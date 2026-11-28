@@ -1,3 +1,6 @@
+# 28/11 ~13h30: KIT MAGNÉTICO GENÉRICO rodando (workflow wf_3a1a598e-272, task wsltlwlf7): plano -> E1 dados -> E2 acumulador -> E3 deslocamento -> E4 zona -> testes 1-5 + modelo "Kit magnético (exemplo)" -> verificador. Análise: docs/explorador/kit-vagn-lacunas.md (1ece2ad). Notas: tmp/rel-kit-magnetico/notas.md. Publicar depois (de commit fixo).
+- Também em voo: 0.6.14 publicando (a910b40f), variações recolhidas em Livros > NPCs (a0399ef7), puzzle Sombra projetada (a45117dc).
+
 # 28/11 ~13h: 0.6.14 PUBLICANDO de b9ef5a6e (a910b40f): líquidos, camadas, deslizantes (+ bronze), arte onda 3 (Vila, Neve, Lava/inferno; 3a719 testes; pendências: animadores girar/vapor sem uso no portal/respiradouro/caldeirão, Árvore de ossos não medida). Depois: kit magnético genérico (análise em docs/explorador/kit-vagn-lacunas.md, agente a04a6836), sombra projetada (a45117dc), arte onda 4 (L10-L12), nova rodada de bugs.
 
 # 28/11 10:50: 0.6.13 PUBLICADA (de 4bec7ef2: cooperação, arte onda 2)
