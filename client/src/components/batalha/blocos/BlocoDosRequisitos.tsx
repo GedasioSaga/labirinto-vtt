@@ -2,9 +2,14 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { normalizar } from '../../../lib/batalha/formula'
 import { ehNaoLido, ehUmDestes, TIPOS_DE_REQUISITO, type ObjetoJson, type OpcaoDoUmDestes, type PecaDoGrupo, type ValorJson } from '../../../lib/batalha/requisitos/modelo'
 import { fraseDoRequisito } from '../../../lib/batalha/requisitos/frases'
+import { NIVEL_DO_ACUMULADOR_MAX } from '../../../lib/batalha/requisitos/modelo'
 import {
   COMO_CONFERE_NA_TELA,
+  contadorComOGasto,
   ehObjetoJson,
+  gastoDoContador,
+  gastosDoContador,
+  type GastoDoContador,
   GRUPOS_DOS_REQUISITOS,
   idNovo,
   LIGACOES_NA_TELA,
@@ -350,6 +355,59 @@ function CampoDaFrase({ campo, peca, fontes, listas, listaId, onChange }: CampoP
 
 // ─── Uma linha ──────────────────────────────────────────────────────────────
 
+/**
+ * Kit magnético (PLANO.md E2): no A4, no lugar do "e gasta", quanto gasta: nada, o nível pedido, tudo, ou de N até
+ * o teto, que quem usa escolhe na hora (o Punho de Massa: de 1 até 3; o Estilhaço: de 0 até 2, sem pedir carga).
+ */
+function GastoDoContadorNaLinha({ peca, gasto, onChange }: { peca: ObjetoJson; gasto: GastoDoContador; onChange: (peca: ObjetoJson) => void }) {
+  const nivel = numeroDoJson(peca, 'nivel') ?? 1
+  const ate = numeroDoJson(peca, 'ate') ?? Math.max(1, nivel)
+  const opcoes = gastosDoContador(nivel)
+  return (
+    <>
+      <select
+        className="lb-req__sel"
+        value={gasto}
+        aria-label="Quanto gasta do acumulador"
+        onChange={(evento) => {
+          const escolhida = opcoes.find((opcao) => opcao.valor === evento.target.value)
+          if (escolhida !== undefined) onChange(contadorComOGasto(peca, escolhida.valor, ate))
+        }}
+      >
+        {opcoes.map((opcao) => (
+          <option key={opcao.valor} value={opcao.valor}>
+            {opcao.rotulo}
+          </option>
+        ))}
+      </select>
+      {gasto === 'ate' && (
+        <label className="lb-req__marca">
+          <span>teto</span>
+          <input
+            className="lb-req__num"
+            type="number"
+            inputMode="numeric"
+            min={Math.max(1, nivel)}
+            max={NIVEL_DO_ACUMULADOR_MAX}
+            value={ate}
+            aria-label="Gasta no máximo"
+            onChange={(evento) => {
+              const lido = Number.parseInt(evento.target.value, 10)
+              if (!Number.isNaN(lido)) onChange(contadorComOGasto(peca, 'ate', Math.min(NIVEL_DO_ACUMULADOR_MAX, lido)))
+            }}
+          />
+        </label>
+      )}
+    </>
+  )
+}
+
+/** O molde do A4 com o "escolhe na hora": o nível pedido aceita 0 (pode gastar sem ter carga). */
+function moldeDaLinha(t: TipoNaTela, gasto: GastoDoContador | null): TipoNaTela['molde'] {
+  if (gasto !== 'ate') return t.molde
+  return t.molde.map((parte) => (typeof parte !== 'string' && parte.tipo === 'numero' && parte.chave === 'nivel' ? { ...parte, minimo: 0 } : parte))
+}
+
 interface LinhaDoRequisitoProps {
   peca: ValorJson
   lida: OpcaoDoUmDestes | undefined
@@ -383,6 +441,8 @@ function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar }: Lin
     onChange(marcado ? { ...resto, [chave]: true } : resto)
   }
   const torto = lida !== undefined && ehNaoLido(lida) ? lida.motivo : null
+  // O A4 diz quanto gasta, no lugar do "e gasta" (com "não ter", o leitor recusa o gasto e a linha mostra o motivo).
+  const gastoDoA4 = t.tipo === 'contador' ? gastoDoContador(objeto) : null
   return (
     <li className="lb-req__lin" data-torto={torto === null ? undefined : ''} data-nao={objeto.nao === true ? '' : undefined}>
       <span className="lb-req__cod" title={t.nome}>
@@ -390,7 +450,7 @@ function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar }: Lin
       </span>
       <span className="lb-req__frase">
         {objeto.nao === true && <b className="lb-req__nao">não: </b>}
-        {t.molde.map((parte, indice) =>
+        {moldeDaLinha(t, gastoDoA4).map((parte, indice) =>
           typeof parte === 'string' ? <span key={indice}>{parte}</span> : <CampoDaFrase key={indice} campo={parte} peca={objeto} fontes={fontes} listas={listas} listaId={listaId} onChange={onChange} />,
         )}
       </span>
@@ -401,7 +461,8 @@ function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar }: Lin
             <span>não ter</span>
           </label>
         )}
-        {ficha.aceitaGasta && (
+        {gastoDoA4 !== null && <GastoDoContadorNaLinha peca={objeto} gasto={gastoDoA4} onChange={onChange} />}
+        {ficha.aceitaGasta && t.tipo !== 'contador' && (
           <label className="lb-req__marca">
             <input type="checkbox" checked={objeto.gasta === true} onChange={(evento) => marcar('gasta', evento.target.checked)} />
             <span>e gasta</span>

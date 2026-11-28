@@ -1,11 +1,13 @@
 import { CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type PorDoAnula } from '../../../../lib/batalha/anulaODano'
 import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
-import { AVISO_DO_GATILHO_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
+import { AVISO_DO_GATILHO_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_DE_GOLPE, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
+import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { Caixa, Campo, EscolherCondicao, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { EscolherCorteDoAnula } from './CorteDoAnula'
 import { EscolherExcecao, NotaDaExcecao } from './ExcecaoDoGolpe'
 import { PagaETesta } from './PagaETesta'
 import type { PropsDaPeca } from './registro'
+import { FiltroDoGolpe } from './ValeEmDoMedidor'
 import { EFEITOS_DO_MAIS_NA_TELA, GATILHOS_NA_TELA, ROTULO_DO_ANULA, STATUS_DAS_PECAS, efeitoDoGatilhoNovo, semOItem, trocado, turnos, vezes, type OpcaoDaPeca } from './vocabulario'
 
 /** A vida que fica no "em vez de cair" quando a caixa liga. */
@@ -141,14 +143,22 @@ function CorpoDoEfeito({ efeito, aoMudar }: { efeito: EfeitoDoGatilho; aoMudar: 
  * ao sair dele, o "Anula o dano" sai também (o leitor recusa os dois fora do lugar).
  */
 function comQuando(peca: Gatilho, quando: Gatilho['quando']): Gatilho {
-  const { ficaCom: _antes, ...sem } = peca
+  // Kit magnético (E2): o "só em" só existe nos gatilhos de golpe (o leitor o recusa nos outros).
+  const { ficaCom: _antes, se: _se, ...semNada } = peca
+  const sem: Gatilho = GATILHOS_DE_GOLPE.includes(quando) && peca.se !== undefined ? { ...semNada, se: peca.se } : semNada
   if (quando === GATILHO_ANTES_DO_DANO) {
     const anula = peca.efeitos.find((efeito) => efeito.tipo === 'anula') ?? efeitoDoGatilhoNovo('anula')
     return { ...sem, quando, vezes: 'sempre', pergunta: false, efeitos: [anula] }
   }
   const outros = peca.efeitos.filter((efeito) => efeito.tipo !== 'anula')
   const efeitos = outros.length > 0 ? outros : PECA_DE_PARTIDA.gatilho.efeitos
-  return quando === 'aoCair' && peca.ficaCom !== undefined ? { ...peca, quando, efeitos } : { ...sem, quando, efeitos }
+  return quando === 'aoCair' && peca.ficaCom !== undefined ? { ...sem, ficaCom: peca.ficaCom, quando, efeitos } : { ...sem, quando, efeitos }
+}
+
+/** O gatilho com o "só em" trocado (ausente = todo golpe). */
+function comSe(peca: Gatilho, se: ValeEmDoGolpe | undefined): Gatilho {
+  const { se: _antes, ...sem } = peca
+  return se === undefined ? sem : { ...sem, se }
 }
 
 /**
@@ -184,6 +194,8 @@ export function PecaGatilho({ peca, aoMudar }: PropsDaPeca<'gatilho'>) {
           />
         )}
       </Frase>
+      {/* Kit magnético (E2): o filtro de golpe de todos (o Alvo Polarizado: "só corpo a corpo"), só nos gatilhos de golpe. */}
+      {GATILHOS_DE_GOLPE.includes(peca.quando) && <FiltroDoGolpe rotulo="Só em" frase="Só dispara no golpe" vale={peca.se} tecnicas={[]} aoMudar={(se) => aoMudar(comSe(peca, se))} />}
       {peca.quando === 'aoCair' && (
         <Frase sub>
           <Caixa

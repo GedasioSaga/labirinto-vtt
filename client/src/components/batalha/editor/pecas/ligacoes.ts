@@ -2,7 +2,7 @@ import { ABA_DAS_TECNICAS } from '../../../../lib/batalha/leituraDaFicha'
 import { mesmaReferencia } from '../../../../lib/batalha/requisitos/contexto'
 import type { ObjetoJson, Referencia, ValorJson } from '../../../../lib/batalha/requisitos/modelo'
 import type { CartaoDaFicha, Personagem } from '../../../../lib/personagem'
-import { ehObjetoJson, idNovo, referenciaJson } from '../../blocos/requisitosNaTela'
+import { contadorComOGasto, ehObjetoJson, gastoDoContador, idNovo, referenciaJson, type GastoDoContador } from '../../blocos/requisitosNaTela'
 import { blocoCru, comUsar, todosCru } from '../requisitosDoCartao'
 
 /**
@@ -57,23 +57,33 @@ function ehNoNivel(peca: ValorJson, acumulador: Referencia): boolean {
   return ref !== null && mesmaReferencia(ref, acumulador)
 }
 
-/** O que a técnica gasta do acumulador ao usar (pedido de 28/11/2026): nada, o nível do marco ou tudo. */
-export type GastoNoMarco = 'nao' | 'nivel' | 'tudo'
+/**
+ * O que a técnica gasta do acumulador ao usar (pedido de 28/11/2026): nada, o nível do marco, tudo ou (kit magnético)
+ * de N até um teto, escolhido na hora. É o gasto do requisito A4 (`gastoDoContador`, um lugar só com a linha Requisitos).
+ */
+export type GastoNoMarco = GastoDoContador
 
 /** Como a técnica liberada no marco gasta o acumulador ao usar; não liberada = 'nao'. */
 export function gastoQuePede(cartao: CartaoDaFicha, acumulador: Referencia): GastoNoMarco {
   const peca = todosCru(blocoCru(cartao), 'usar').find((candidata) => ehNoNivel(candidata, acumulador))
-  if (!ehObjetoJson(peca) || peca.gasta !== true) return 'nao'
-  return peca.tudo === true ? 'tudo' : 'nivel'
+  return ehObjetoJson(peca) ? gastoDoContador(peca) : 'nao'
 }
 
-/** A técnica do marco com o gasto trocado ("Ao usar: gasta N / gasta tudo / não gasta"). Sem a liberação ou já assim = o MESMO cartão. */
-export function comOGastoNoNivel(cartao: CartaoDaFicha, acumulador: Referencia, gasto: GastoNoMarco): CartaoDaFicha {
+/** O teto do "gasta de N até M" da técnica liberada (`ate`); `null` = não escolhe na hora. */
+export function tetoQuePede(cartao: CartaoDaFicha, acumulador: Referencia): number | null {
+  const peca = todosCru(blocoCru(cartao), 'usar').find((candidata) => ehNoNivel(candidata, acumulador))
+  return ehObjetoJson(peca) && typeof peca.ate === 'number' ? peca.ate : null
+}
+
+/**
+ * A técnica do marco com o gasto trocado ("Ao usar: gasta N / gasta tudo / gasta de N até M / não gasta"). `teto` = o M
+ * de partida do "escolhe na hora" (o nível máximo do acumulador). Sem a liberação ou já assim = o MESMO cartão.
+ */
+export function comOGastoNoNivel(cartao: CartaoDaFicha, acumulador: Referencia, gasto: GastoNoMarco, teto = 1): CartaoDaFicha {
   const todos = todosCru(blocoCru(cartao), 'usar')
   const atual = todos.find((peca) => ehNoNivel(peca, acumulador))
   if (!ehObjetoJson(atual) || gastoQuePede(cartao, acumulador) === gasto) return cartao
-  const { gasta: _gasta, tudo: _tudo, ...semGasto } = atual
-  const peca: ObjetoJson = gasto === 'nao' ? semGasto : gasto === 'nivel' ? { ...semGasto, gasta: true } : { ...semGasto, gasta: true, tudo: true }
+  const peca = contadorComOGasto(atual, gasto, teto)
   return comUsar(cartao, todos.map((outra) => (outra === atual ? peca : outra)))
 }
 
@@ -117,7 +127,6 @@ export function comOGastoAte(cartao: CartaoDaFicha, acumulador: Referencia, ate:
   const todos = todosCru(blocoCru(cartao), 'usar')
   const atual = todos.find((peca) => ehNoNivel(peca, acumulador))
   if (!ehObjetoJson(atual)) return cartao
-  const { ate: _ate, tudo: _tudo, ...semTeto } = atual
-  const peca: ObjetoJson = ate === null ? { ...semTeto, gasta: true } : { ...semTeto, gasta: true, ate }
+  const peca = ate === null ? contadorComOGasto(atual, 'nivel', 1) : contadorComOGasto(atual, 'ate', ate)
   return comUsar(cartao, todos.map((outra) => (outra === atual ? peca : outra)))
 }

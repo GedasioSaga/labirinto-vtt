@@ -22,9 +22,10 @@ import {
 import type { CartaoDaFicha } from '../../../../lib/personagem'
 import { acumuladoresNaFicha, ganhoNoNivel, idParaOAcumulador } from '../../acumulador/acumuladoresDaFicha'
 import { Caixa, Campo, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
-import { comATecnicaNoNivel, comOGastoNoNivel, gastoQuePede, nivelQuePede, referenciaDoCartao, tecnicasDaFicha, type GastoNoMarco } from './ligacoes'
+import { gastosDoContador } from '../../blocos/requisitosNaTela'
+import { comATecnicaNoNivel, comOGastoAte, comOGastoNoNivel, gastoQuePede, nivelQuePede, referenciaDoCartao, tecnicasDaFicha, tetoQuePede, type GastoNoMarco } from './ligacoes'
 import type { ArredoresDaPeca, PropsDoAcumulador } from './registro'
-import { FiltrosDaSubida, ValeEmDoMedidor } from './ValeEmDoMedidor'
+import { DanoPeloGasto, FiltrosDaSubida, ValeEmDoMedidor } from './ValeEmDoMedidor'
 import { ATRIBUTOS_DAS_PECAS, semOItem, trocado, type OpcaoDaPeca } from './vocabulario'
 
 /** O acumulador de partida (o `pecaNova('acumulador')` do protótipo: Fúria até 5, sobe ao acertar, +5 de dano por nível). */
@@ -272,42 +273,11 @@ function CadaNivelDa({ a, atributos, gravar }: { a: AcumuladorDaFicha; atributos
 }
 
 /**
- * Kit magnético (docs/design/kit-magnetico/PLANO.md E2, lacuna 2): o dano do medidor (o "Igual em todo nível" e o dos
- * marcos) vale pelo nível de agora, em todo golpe do "Vale em", ou só no golpe que gasta, pelo que gastou.
+ * "Ao usar: gasta N / gasta tudo / gasta de N até um teto / não gasta" (pedido de 28/11/2026; kit magnético E2), por
+ * técnica liberada no marco: as mesmas escolhas da linha Requisitos (`gastosDoContador`).
  */
-function DanoPeloGasto({ a, gravar }: { a: AcumuladorDaFicha; gravar: (a: AcumuladorDaFicha) => void }) {
-  const temDano = a.ganho.ganho === 'dano' || (a.marcos ?? []).some((marco) => marco.dano !== undefined)
-  if (!temDano && a.bonusPor === undefined) return null
-  const trocar = (como: 'nivel' | 'gasto'): void => {
-    const { bonusPor: _antes, ...sem } = a
-    gravar(como === 'gasto' ? { ...sem, bonusPor: 'gasto' } : sem)
-  }
-  return (
-    <>
-      <Frase>
-        <Texto forte>O dano vale</Texto>
-        <Segmentos
-          rotulo="O dano vale"
-          valor={a.bonusPor === 'gasto' ? 'gasto' : 'nivel'}
-          opcoes={[
-            { valor: 'nivel', rotulo: 'pelo nível' },
-            { valor: 'gasto', rotulo: 'pelo que gastou' },
-          ]}
-          onChange={trocar}
-        />
-      </Frase>
-      {a.bonusPor === 'gasto' && <Nota>Só no golpe que gasta (o requisito «gasta»), pelo que gastou: gastou 2 = o valor do nível 2. Os atributos seguem pelo nível.</Nota>}
-    </>
-  )
-}
-
-/** "Ao usar: gasta N / gasta tudo / não gasta" (pedido de 28/11/2026), por técnica liberada no marco. */
 function gastosNoMarco(nivel: number): readonly OpcaoDaPeca<GastoNoMarco>[] {
-  return [
-    { valor: 'nao', rotulo: 'não gasta' },
-    { valor: 'nivel', rotulo: `gasta ${nivel}` },
-    { valor: 'tudo', rotulo: 'gasta tudo' },
-  ]
+  return gastosDoContador(nivel)
 }
 
 /** O que o marco dá: o dano a mais e os atributos (valores livres, com sinal). */
@@ -408,7 +378,10 @@ function Marcos({ a, arredores, atributos, gravar }: { a: AcumuladorDaFicha; arr
                     {mudar === undefined ? (
                       <Texto>{gastosNoMarco(nivel).find((opcao) => opcao.valor === gastoQuePede(cartao, ref))?.rotulo ?? 'não gasta'}</Texto>
                     ) : (
-                      <Segmentos rotulo={`O que ${cartao.nome.trim()} gasta de ${a.nome}`} valor={gastoQuePede(cartao, ref)} opcoes={gastosNoMarco(nivel)} onChange={(gasto) => mudar(comOGastoNoNivel(cartao, ref, gasto))} />
+                      <Segmentos rotulo={`O que ${cartao.nome.trim()} gasta de ${a.nome}`} valor={gastoQuePede(cartao, ref)} opcoes={gastosNoMarco(nivel)} onChange={(gasto) => mudar(comOGastoNoNivel(cartao, ref, gasto, a.maximo))} />
+                    )}
+                    {mudar !== undefined && gastoQuePede(cartao, ref) === 'ate' && (
+                      <Numero rotulo={`Até quanto ${cartao.nome.trim()} gasta de ${a.nome}`} valor={tetoQuePede(cartao, ref) ?? nivel} minimo={nivel} maximo={a.maximo} onChange={(teto) => mudar(comOGastoAte(cartao, ref, teto))} />
                     )}
                     {mudar !== undefined && <Tirar rotulo={`Não liberar mais ${cartao.nome.trim()}`} onClick={() => mudar(comATecnicaNoNivel(cartao, ref, null))} />}
                   </Frase>

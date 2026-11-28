@@ -187,6 +187,42 @@ export function nomeDaReferencia(peca: ObjetoJson, chave: string): string {
   return ehObjetoJson(valor) && typeof valor.nome === 'string' ? valor.nome : ''
 }
 
+/**
+ * Kit magnético (PLANO.md E2): como o requisito A4 (o nível de um acumulador) gasta ao usar: nada, o nível pedido,
+ * tudo, ou de N até M, que quem usa escolhe na hora (`ate`). Um lugar só para a linha dos Requisitos e o marco do
+ * Acumulador (`ligacoes.ts`), que mexem no mesmo requisito.
+ */
+export type GastoDoContador = 'nao' | 'nivel' | 'tudo' | 'ate'
+
+/** As 4 escolhas do gasto, com o nível pedido no rótulo ("gasta 2", "gasta de 0 até um teto"). */
+export function gastosDoContador(nivel: number): readonly { valor: GastoDoContador; rotulo: string }[] {
+  return [
+    { valor: 'nao', rotulo: 'não gasta' },
+    { valor: 'nivel', rotulo: `gasta ${nivel}` },
+    { valor: 'tudo', rotulo: 'gasta tudo' },
+    { valor: 'ate', rotulo: `gasta de ${nivel} até um teto, escolhe na hora` },
+  ]
+}
+
+export function gastoDoContador(peca: ObjetoJson): GastoDoContador {
+  if (peca.gasta !== true) return 'nao'
+  if (peca.tudo === true) return 'tudo'
+  return typeof peca.ate === 'number' ? 'ate' : 'nivel'
+}
+
+/**
+ * O A4 com outro gasto. O "de N até M" começa no teto `ate` (nunca abaixo do nível pedido, nem de 1); quem sai dele
+ * com o nível pedido em 0 volta a 1 (o 0 só vale com o "escolhe na hora", `lerRequisitos`).
+ */
+export function contadorComOGasto(peca: ObjetoJson, gasto: GastoDoContador, ate: number): ObjetoJson {
+  const { gasta: _gasta, tudo: _tudo, ate: _ate, ...sem } = peca
+  const nivel = numeroDoJson(sem, 'nivel') ?? 1
+  if (gasto === 'ate') return { ...sem, gasta: true, ate: Math.max(1, nivel, ate) }
+  const comNivel = nivel < 1 ? { ...sem, nivel: 1 } : sem
+  if (gasto === 'nao') return comNivel
+  return gasto === 'tudo' ? { ...comNivel, gasta: true, tudo: true } : { ...comNivel, gasta: true }
+}
+
 export function ehObjetoJson(valor: ValorJson | undefined): valor is ObjetoJson {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
 }

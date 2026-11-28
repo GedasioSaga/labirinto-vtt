@@ -139,6 +139,37 @@ export function FiltrosDaSubida({ regra, tecnicas, aoMudar }: { regra: SubidaDoA
 }
 
 /**
+ * Kit magnético (docs/design/kit-magnetico/PLANO.md E2, lacuna 2): o dano do medidor (o "Igual em todo nível" e o dos
+ * marcos) vale pelo nível de agora, em todo golpe do "Vale em", ou só no golpe que gasta, pelo que gastou. Um lugar só
+ * para a peça Acumulador da técnica e o editor dos Acumuladores da ficha.
+ */
+export function DanoPeloGasto({ a, gravar }: { a: AcumuladorDaFicha; gravar: (a: AcumuladorDaFicha) => void }) {
+  const temDano = a.ganho.ganho === 'dano' || (a.marcos ?? []).some((marco) => marco.dano !== undefined)
+  if (!temDano && a.bonusPor === undefined) return null
+  const trocar = (como: 'nivel' | 'gasto'): void => {
+    const { bonusPor: _antes, ...sem } = a
+    gravar(como === 'gasto' ? { ...sem, bonusPor: 'gasto' } : sem)
+  }
+  return (
+    <>
+      <Frase>
+        <Texto forte>O dano vale</Texto>
+        <Segmentos
+          rotulo="O dano vale"
+          valor={a.bonusPor === 'gasto' ? 'gasto' : 'nivel'}
+          opcoes={[
+            { valor: 'nivel', rotulo: 'pelo nível' },
+            { valor: 'gasto', rotulo: 'pelo que gastou' },
+          ]}
+          onChange={trocar}
+        />
+      </Frase>
+      {a.bonusPor === 'gasto' && <Nota>Só no golpe que gasta (o requisito «gasta»), pelo que gastou: gastou 2 = o valor do nível 2. Os atributos seguem pelo nível.</Nota>}
+    </>
+  )
+}
+
+/**
  * O "VALE EM" do dano do medidor (pedido do dono de 28/11/2026): em que golpes o dano a mais ("Igual em
  * todo nível" e o dos marcos) soma. Padrão: todo golpe (sem `valeEm` gravado). Os atributos valem sempre,
  * porque são da ficha e não do golpe (decisão do Claude). "Só a técnica dona" = o cartão deste medidor.
