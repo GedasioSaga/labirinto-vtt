@@ -103,3 +103,17 @@ export function alvoComOsValores(alvo: AlvoDaMecanica, valores: readonly ValorDa
     ...(daArea === null ? {} : { forma: formaComAsCasas(alvo.forma, emCasas(daArea.n)) }),
   }
 }
+
+/**
+ * Kit magnético (PLANO.md D8; achado no teste de batalha do kit, 28/11/2026): o cartão com o alcance e a área "do
+ * valor" já trocados pelos valores da ficha de quem usa. Quem chama é a lista das técnicas que valem agora
+ * (`tecnicasComForma`, leituraDaFicha.ts), então o host, a mira e a zona leem o mesmo número; o cartão guardado na
+ * ficha não muda. Nada a trocar (sem valores, sem mecânica, sem "do valor") = o MESMO cartão.
+ */
+export function cartaoComOsValores(cartao: CartaoDaFicha, valores: readonly ValorDaFicha[]): CartaoDaFicha {
+  if (valores.length === 0 || cartao.mecanica === undefined) return cartao
+  const lida = lerMecanica(cartao.mecanica)
+  if (lida.tipo !== 'pecas') return cartao
+  const alvo = alvoComOsValores(lida.mecanica.alvo, valores)
+  return alvo === lida.mecanica.alvo ? cartao : { ...cartao, mecanica: { ...cartao.mecanica, alvo } }
+}

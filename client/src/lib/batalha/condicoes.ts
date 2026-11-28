@@ -5,7 +5,7 @@ import { condicaoDaFabricaDoSelo, type CondicaoDeFabrica } from '../condicoes/fa
 import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
 import { traduzirCondicao } from '../condicoes/traducao'
 import { temEtiqueta } from './etiquetas'
-import { golpeVale, type FatosDoGolpe } from './valeEm'
+import { golpeVale, marcaValeNoGolpe, type FatosDoGolpe } from './valeEm'
 
 /**
  * CONDIÇÕES QUE A REGRA APLICA, conserto das fichas F1 (fatia S4; regras do
@@ -352,12 +352,14 @@ export function selosQueSaemNoGolpe(selos: readonly SeloDaBatalha[] | undefined,
  * reage que pede desvantagem (Preso no Campo de Contenção) vence o que veio no
  * pedido, como o mestre disse ("vai jogar com desvantagem"); sem ele, vale o pedido.
  */
-export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: readonly SeloComARegra[] | undefined, golpe?: Pick<GolpeDaBatalha, 'reacaoComDesvantagem'> & Partial<Pick<GolpeDaBatalha, 'fatos'>>, selosDeQuemBate?: readonly SeloComARegra[]): VantagemDoDado | undefined {
+export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVantagem' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe?: Pick<GolpeDaBatalha, 'reacaoComDesvantagem'> & Partial<Pick<GolpeDaBatalha, 'fatos' | 'atacantePersonagemId'>>, selosDeQuemBate?: readonly SeloComARegra[]): VantagemDoDado | undefined {
   // F2 (fatia E): o golpe com a vantagem de Ogro (a Ryoko respondeu "sim") também faz o alvo rolar com desvantagem.
   if (golpe?.reacaoComDesvantagem === true) return 'desvantagem'
   // Fase ED4: também o selo montado com a regra (o Congelado do tipo do golpe), além da tabela pelo nome.
   // Rework das condições: o "reage com desvantagem" da condição vai em `regra` (a congelada) ou vem da de fábrica pelo nome.
-  const doAlvo = (selos ?? []).some((selo) => selo.regra?.reageComDesvantagem === true || peloNome(selo)?.reageComDesvantagem === true) ? 'desvantagem' : pedida
+  // Kit magnético (lacuna 6): a marca com vantagem (o Puxado) no alvo, quando o golpe a aproveita (de quem pôs, no filtro dela).
+  const marcado = golpe !== undefined && (selos ?? []).some((selo) => selo.marca === true && selo.marcaVantagem === true && marcaValeNoGolpe(selo, golpe))
+  const doAlvo = marcado || (selos ?? []).some((selo) => selo.regra?.reageComDesvantagem === true || peloNome(selo)?.reageComDesvantagem === true) ? 'desvantagem' : pedida
   // Kit magnético (E4): o Ataca com de quem bate vira o contrário em quem reage; vantagem e desvantagem juntas se anulam.
   const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe?.fatos)
   if (deQuemBate === null || deQuemBate.vantagem === doAlvo) return doAlvo

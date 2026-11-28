@@ -21,6 +21,8 @@ import { atributoNoMotor, nomeDoAtributoDaPeca } from './mecanica/pecas'
 import { marcaDoCartao, type MarcaAMao } from './mecanicasAMao'
 import { comSeloNovo, criarSelo, ondeNaVez, pegaOSelo } from './selos'
 import { lerTipo } from './tiposDaHabilidade'
+import type { ValeEmDoGolpe } from './requisitos/modelo'
+import { marcaValeNoGolpe } from './valeEm'
 import type { TurnosDaCena } from './turnos'
 
 /**
@@ -206,11 +208,15 @@ export interface MoldeDaMarca {
   vezes: number
   soDe: string | null
   some: boolean
+  /** Kit magnético (lacuna 6): o golpe que a aproveita sai com vantagem. Ausente = não. */
+  vantagem?: true
+  /** Kit magnético: só o golpe que passa no filtro a aproveita. Ausente = todo golpe. */
+  so?: ValeEmDoGolpe
 }
 
 /** D10: o molde da marca da peça (da técnica ou da forma), para o dono `donoPersonagemId`. */
 export function moldeDaMarca(marca: MarcaAMao, donoPersonagemId: string | null): MoldeDaMarca {
-  return { nome: marca.selo.nome, turnos: marca.selo.turnos, vezes: marca.vezes, soDe: marca.soDoDono ? donoPersonagemId : null, some: marca.some }
+  return { nome: marca.selo.nome, turnos: marca.selo.turnos, vezes: marca.vezes, soDe: marca.soDoDono ? donoPersonagemId : null, some: marca.some, ...(marca.vantagem === true ? { vantagem: true } : {}), ...(marca.so === undefined ? {} : { so: marca.so }) }
 }
 
 /**
@@ -224,6 +230,8 @@ export function criarMarca(turnos: TurnosDaCena, alvoTokenId: string, ids: { sel
   if (molde.soDe !== null) nova.marcaDe = molde.soDe
   if (molde.vezes !== MULTIPLICADOR_DA_MARCA) nova.marcaVezes = molde.vezes
   if (!molde.some) nova.marcaFica = true
+  if (molde.vantagem === true) nova.marcaVantagem = true
+  if (molde.so !== undefined) nova.marcaSo = molde.so
   return nova
 }
 
@@ -269,7 +277,7 @@ export function acertoNaMarca(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo:
   const partes: Reversao[] = []
   const marca = marcaDoToken(turnos.selos, alvo.tokenId)
   // D10: a marca "só do dono" vale só no golpe dele (a dos outros passa sem dobrar nem sair).
-  const vale = marca !== undefined && (marca.marcaDe === undefined || marca.marcaDe === golpe.atacantePersonagemId)
+  const vale = marca !== undefined && marcaValeNoGolpe(marca, golpe)
   if (marca !== undefined && vale && alvo.dano !== null) {
     const vezes = vezesDaMarca(marca)
     // O registro diz o multiplicador certo ("marca ×3"): `marcaVezes` só quando não é o ×2 de sempre.

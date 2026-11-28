@@ -957,6 +957,10 @@ export interface SeloDaBatalha {
   marcaVezes?: number
   /** D10: a marca não some no golpe que a aproveita (fica até acabar os turnos). Ausente = some, como no R1. Só do host. */
   marcaFica?: true
+  /** Kit magnético (lacuna 6): o golpe que aproveita a marca sai com vantagem (o marcado reage com desvantagem). Ausente = não. Só do host. */
+  marcaVantagem?: true
+  /** Kit magnético: só o golpe que passa neste filtro aproveita a marca (o "só corpo a corpo" do Puxado). Ausente = todo golpe. Só do host. */
+  marcaSo?: ValeEmDoGolpe
   /**
    * D7: é o selo da técnica "Ligar e manter" ligada, no dono (`donoId` + `cartaoId`): nasce ao ligar e
    * sai ao desligar; aparece nas passivas ativas como o de toda passiva. Só do host.

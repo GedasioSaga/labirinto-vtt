@@ -10,6 +10,7 @@ import { quantidadeDe } from '../items'
 import type { AtaqueDoItem, BlocosDoItem, PenteDaVaga, RecargaDoItem } from '../itens/modelo'
 import { ACERVO_DA_BATALHA, municoesDaArma, nomeNoAcervo, regraNoAcervo, tiroDaMunicao, versaoDasMunicoes, type MunicaoAceita } from './municoesDoAcervo'
 import { efeitosAoAcertar, temEfeitoAoAcertar, type EfeitosAoAcertar } from './aoAcertarDoItem'
+import { cartaoComOsValores, valoresDaFicha } from './valoresDaFicha'
 
 /**
  * LEITURA DA FICHA PARA A BATALHA, F2 (seção 3.1 de
@@ -199,12 +200,14 @@ export interface TecnicaDaFicha {
 
 /** As técnicas com a forma de onde vêm: Habilidades, depois os subcartões das transformações LIGADAS. */
 export function tecnicasComForma(personagem: Personagem, sistema: SistemaDeRpg): TecnicaDaFicha[] {
-  const tecnicas: TecnicaDaFicha[] = (personagem.abas[ABA_DAS_TECNICAS] ?? []).map((cartao) => ({ cartao }))
+  // Kit magnético (D8): o alcance e a área do valor da ficha (o Campo) valem aqui, o lugar só de onde o host e a mira leem.
+  const valores = valoresDaFicha(personagem)
+  const tecnicas: TecnicaDaFicha[] = (personagem.abas[ABA_DAS_TECNICAS] ?? []).map((cartao) => ({ cartao: cartaoComOsValores(cartao, valores) }))
   for (const aba of sistema.abas) {
     if (aba.subcartoes?.aba !== ABA_DAS_TECNICAS) continue
     for (const forma of personagem.abas[aba.id] ?? []) {
       if (!personagem.cartoesAtivos.includes(forma.id)) continue
-      for (const cartao of forma.subcartoes) tecnicas.push({ cartao, forma: forma.nome })
+      for (const cartao of forma.subcartoes) tecnicas.push({ cartao: cartaoComOsValores(cartao, valores), forma: forma.nome })
     }
   }
   return tecnicas

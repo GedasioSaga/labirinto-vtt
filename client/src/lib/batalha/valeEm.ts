@@ -60,3 +60,13 @@ export function golpeVale(vale: ValeEmDoGolpe | undefined, fatos: FatosDoGolpe, 
   if (vale.etiqueta === undefined) return true
   return temEtiqueta(vale.etiquetaEm === 'alvo' ? fatos.etiquetasDoAlvo : fatos.etiquetas, vale.etiqueta)
 }
+
+/**
+ * D10 e kit magnético (lacuna 6): o golpe aproveita a marca? A "só do dono" (`marcaDe`) só no golpe dele, e a "só em"
+ * (`marcaSo`) só no golpe que passa no filtro (sem os fatos do golpe, a marca com filtro não vale). A mesma conta no
+ * dano da marca (`acertoNaMarca`, marca.ts) e na vantagem da reação (`vantagemDaReacao`, condicoes.ts).
+ */
+export function marcaValeNoGolpe(marca: { marcaDe?: string; marcaSo?: ValeEmDoGolpe }, golpe: { atacantePersonagemId?: string | null; fatos?: FatosDoGolpe }): boolean {
+  if (marca.marcaDe !== undefined && marca.marcaDe !== golpe.atacantePersonagemId) return false
+  return marca.marcaSo === undefined || (golpe.fatos !== undefined && golpeVale(marca.marcaSo, golpe.fatos))
+}
