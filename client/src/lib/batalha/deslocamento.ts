@@ -1,4 +1,4 @@
-import type { Casa } from './area'
+import { distanciaEmCasas, type Casa } from './area'
 import type { MoverDoGolpe } from './combate'
 
 /**
@@ -87,4 +87,24 @@ export function textoDoDeslocamento(mover: Pick<MoverDoGolpe, 'quem' | 'rumo'>, 
 /** A parada bate em algo (parede ou ficha): quem andou toma a colisão. Borda, colado e fim não batem. */
 export function paradaBate(parou: ParadaDoDeslocamento): parou is 'parede' | { ficha: string } {
   return parou === 'parede' || typeof parou === 'object'
+}
+
+/**
+ * Kit magnético (PLANO.md E3, "Área"): a ordem em que os alvos acertados andam no Mover do golpe. No puxão ("perto")
+ * anda antes o mais perto de quem usa; no empurrão ("longe"), o mais longe: assim ninguém bate em quem ainda ia sair
+ * do lugar. Empate, alvo fora do mapa, quem usa fora do mapa, Mover de quem usa ou sem Mover: a MESMA ordem.
+ */
+export function naOrdemDoMover<T extends { tokenId: string }>(alvos: readonly T[], mover: Pick<MoverDoGolpe, 'quem' | 'rumo'> | undefined, deQuemUsa: Casa | null, casaDe: (tokenId: string) => Casa | null): readonly T[] {
+  if (mover === undefined || mover.quem !== 'alvo' || deQuemUsa === null || alvos.length < 2) return alvos
+  const sentido = mover.rumo === 'perto' ? 1 : -1
+  const medidos = alvos.map((alvo, indice) => {
+    const casa = casaDe(alvo.tokenId)
+    return { alvo, indice, distancia: casa === null ? null : distanciaEmCasas(casa, deQuemUsa) }
+  })
+  // O alvo sem casa fica onde estava em relação aos outros sem casa, e depois dos que têm (não há como medir).
+  medidos.sort((a, b) => {
+    if (a.distancia === null || b.distancia === null) return a.distancia === b.distancia ? a.indice - b.indice : a.distancia === null ? 1 : -1
+    return a.distancia === b.distancia ? a.indice - b.indice : (a.distancia - b.distancia) * sentido
+  })
+  return medidos.map((medido) => medido.alvo)
 }

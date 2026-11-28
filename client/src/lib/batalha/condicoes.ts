@@ -367,6 +367,19 @@ export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: read
 }
 
 /**
+ * Kit magnético (PLANO.md E1 e E4, o registro): por que a reação de quem tem `selos` rolou com vantagem ou desvantagem,
+ * pelas mesmas regras de `vantagemDaReacao`: a marca com vantagem que o golpe aproveita ("Puxado: reage com desvantagem
+ * (marca)") e o Ataca com de quem bate ("Arrastado: ataca com desvantagem (Sabre de Ferro)"). Nada mudou = lista vazia.
+ */
+export function motivosDaReacao(selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVantagem' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe: Partial<Pick<GolpeDaBatalha, 'fatos' | 'atacantePersonagemId' | 'nome'>>, selosDeQuemBate?: readonly SeloComARegra[]): string[] {
+  const motivos = (selos ?? []).filter((selo) => selo.marca === true && selo.marcaVantagem === true && marcaValeNoGolpe(selo, golpe)).map((selo) => `${selo.nome}: reage com desvantagem (marca)`)
+  const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe.fatos)
+  if (deQuemBate === null) return motivos
+  const comQue = golpe.nome === undefined || golpe.nome.trim() === '' ? '' : ` (${golpe.nome.trim()})`
+  return [...motivos, ...deQuemBate.nomes.map((nome) => `${nome}: ataca com ${deQuemBate.vantagem === 'vantagem' ? 'desvantagem' : 'vantagem'}${comQue}`)]
+}
+
+/**
  * Kit magnético (PLANO.md E4, a peça Ataca com): como quem reage rola contra o golpe de quem tem o Ataca com que vale
  * nele (o filtro de golpe nos fatos do golpe; sem os fatos, só a peça sem filtro vale). Ataca com desvantagem = o alvo
  * reage com vantagem, e o contrário; as duas juntas se anulam. `nomes` = as condições que mudaram a reação, para a

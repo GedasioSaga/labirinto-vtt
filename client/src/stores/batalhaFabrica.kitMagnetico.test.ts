@@ -295,6 +295,24 @@ describe('3. Repulsão e Atração: empurra e puxa 2, colisão 10, vantagem no p
     expect(b.loja.getState().reagir(CENA, MESTRE, rolar)).toBe(true)
     expect(cena(b.loja).turnos.golpes?.[0]?.alvos[0]?.rolagem?.d20).toBe(3)
   })
+
+  it('na área, o mais perto anda antes no puxão, qualquer que seja a ordem dos alvos (PLANO.md E3): o Goblin de trás não bate no Orc que ainda ia andar', () => {
+    const { vagn, kit } = vagnComOKit()
+    const campo = cartaoDo(kit, 'campoMagnetico')
+    const lido = lerMecanica(campo.mecanica)
+    if (lido.tipo !== 'pecas') throw new Error('o Campo Magnético não leu')
+    const maior = cartaoComAMecanica(campo, { ...lido.mecanica, pecas: [{ tipo: 'valor', valores: [{ nome: VALOR_DO_CAMPO, n: 3 }, { nome: VALOR_DA_PROFICIENCIA, n: 1 }] }] }, 'mestre', { personagem: vagn, sistema: SISTEMA_DO_TESTE })
+    if (maior === null) throw new Error('o editor recusou o Campo 3')
+    const vagnCampo3: Personagem = { ...vagn, abas: { ...vagn.abas, [ABA_DAS_TECNICAS]: (vagn.abas[ABA_DAS_TECNICAS] ?? []).map((cartao) => (cartao.id === campo.id ? maior : cartao)) } }
+    const { goblin } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagnCampo3, lado: 'a' }, { ficha: goblin, lado: 'b' }, { ficha: orc(), lado: 'b' }], { Vagn: { col: 5, row: 5 }, Orc: { col: 7, row: 5 }, Goblin: { col: 8, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    b.fila.push(5, 5)
+    // O de trás escolhido primeiro: sem a ordem, ele batia no Orc parado e ficava na casa 8.
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'atracaoBrutal'), ['Goblin', 'Orc']))).toBe(true)
+    expect(b.casaDe('Orc')).toEqual({ col: 6, row: 5 })
+    expect(b.casaDe('Goblin')).toEqual({ col: 7, row: 5 })
+  })
 })
 
 describe('4. Âncora Magnética: com Carga 1 resiste com vantagem', () => {

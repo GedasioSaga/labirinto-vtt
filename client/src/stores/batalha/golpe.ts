@@ -26,7 +26,8 @@ import { NOME_DA_MARCA, acertoNaMarca, criarMarca, golpeComOAlvo, marcaDoToken, 
 import { bonusDaBatalha, comSeloNovo, selosDoToken } from '../../lib/batalha/selos'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
-import { curaComOsSelos, curaDoDano, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
+import { curaComOsSelos, curaDoDano, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
 import { danoComAsReducoes, nomesDasReducoes, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
@@ -1066,7 +1067,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       }
       partes.push({ tipo: 'golpe', golpeId: golpe.id })
       efeitos.push({ tipo: 'golpe', golpeId: golpe.id, atacanteTokenId: golpe.atacanteTokenId, nome: golpe.nome, alvos: golpe.alvos.map((alvo) => alvo.tokenId), surpresa: golpe.surpresa, overload: golpe.overload })
-      for (const resolvido of lancado.resolvidos) {
+      // Kit magnético (PLANO.md E3): no Mover em área, o mais perto anda antes no puxão e o mais longe no empurrão.
+      const casaDoToken = (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.casa ?? null
+      for (const resolvido of naOrdemDoMover(lancado.resolvidos, golpe.mover, casaDoToken(golpe.atacanteTokenId), casaDoToken)) {
         // R1: a marca antes do dano (o dobro, a marca da técnica, o lembrete da passiva).
         const acerto = acertoComMarca(mesa, novos, golpe, resolvido, paraAnular(autor, novos))
         novos = acerto.turnos
@@ -1512,7 +1515,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const { d20, vantagem } = rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId)))
           // F2 (revisão da fatia E): o Marcado esquiva e contra-ataca com desvantagem (mais um d20, fica o menor); Defender usa o d20.
           const esquiva = esquivaComDesvantagem(selosDoAlvo, vantagem?.modo) ? rolarODadoDaEsquiva(deps.rolarD20, d20) : undefined
-          novo = rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva)
+          // Kit magnético (registro): o porquê da vantagem ou desvantagem na linha ("Puxado: reage com desvantagem (marca)").
+          novo = comMotivosDaReacao(rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva), alvo.tokenId, motivosDaReacao(selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId)))
           efeitos.push({ tipo: 'reacao', golpeId: golpe.id, tokenId: alvo.tokenId, d20, modificador: pedido.modificador, total: d20 + pedido.modificador })
           break
         }
@@ -1728,3 +1732,16 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
 
 /** O que `criarGolpe` devolve. */
 export type GolpeNaStore = ReturnType<typeof criarGolpe>
+
+/** Kit magnético (registro): os motivos da reação com vantagem ou desvantagem no texto do alvo, a linha do golpe (sem repetir na 2ª rolagem). */
+function comMotivosDaReacao(golpe: GolpeDaBatalha, tokenId: string, motivos: readonly string[]): GolpeDaBatalha {
+  if (motivos.length === 0) return golpe
+  return {
+    ...golpe,
+    alvos: golpe.alvos.map((alvo) => {
+      if (alvo.tokenId !== tokenId) return alvo
+      const novos = motivos.filter((motivo) => alvo.disputa?.includes(motivo) !== true)
+      return novos.length === 0 ? alvo : { ...alvo, disputa: [alvo.disputa ?? '', ...novos].filter((texto) => texto !== '').join('; ') }
+    }),
+  }
+}
