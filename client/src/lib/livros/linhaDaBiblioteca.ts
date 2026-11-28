@@ -51,7 +51,7 @@ const ICONE_DO_GRUPO: Readonly<Record<GrupoDaBiblioteca, IconeDaLinha>> = {
   corpo: 'espada', fogo: 'fogo', hibrida: 'fogo', arremesso: 'impacto', consumivel: 'frasco', municao: 'balas', equipamento: 'apoio', outro: 'caixa',
 }
 const ICONES_DO_GOLPE: ReadonlySet<string> = new Set(['impacto', 'cortante', 'perfurante', 'queimadura', 'veneno', 'choque', 'cegueira'])
-const NOME_DA_ACAO: Readonly<Record<string, string>> = { simples: 'Simples', completa: 'Completa', bonus: 'Bônus', livre: 'Livre', perguntar: 'Na hora' }
+const NOME_DA_ACAO: Readonly<Record<string, string>> = { simples: 'Simples', completa: 'Completa', bonus: 'Bônus', livre: 'Livre', perguntar: 'Na hora', movimento: 'Movimento' }
 /** A Ação escrita no cartão de texto ("Ação Completa", "OVERLOAD"), na ordem em que vence. */
 const ACAO_ESCRITA: readonly [RegExp, string][] = [
   [/overload/u, 'Overload'],

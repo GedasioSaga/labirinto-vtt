@@ -2,13 +2,19 @@ import { useId, useRef, useState } from 'react'
 import type { AcaoDaMecanica, MecanicaV1, Teste, UsoDaMecanica } from '../../../../lib/batalha/mecanica/modelo'
 import { trocarUso } from '../../../../lib/batalha/mecanica/modelos'
 import { ACOES } from '../../blocos/BlocosDoComeco'
-import { Escolha } from '../../blocos/controles'
+import { Escolha, type Opcao } from '../../blocos/controles'
 import { categoriaDaHabilidade, nomeDaAcao, type CategoriaDaHabilidade } from '../../../../lib/batalha/mecanica/categoria'
 import { mecanicaNaCategoria, motivoDaCategoria, oQueSaiu } from '../acaoNaTela'
 import type { MudarNoEditor } from '../mudarNoEditor'
 
+/**
+ * Kit magnético (PLANO.md, editor da E1): o cartão "Movimento" é o golpe que gasta a Ação de Movimento (o Passo de
+ * Tração). Nas peças ele não é categoria própria: é o Ataque Simples com `acao: 'movimento'` (`categoriaDaMecanica`).
+ */
+type CartaoDaLinha = CategoriaDaHabilidade | 'movimento'
+
 interface CartaoDaCategoria {
-  valor: CategoriaDaHabilidade
+  valor: CartaoDaLinha
   nome: string
   faz: string
 }
@@ -16,6 +22,7 @@ interface CartaoDaCategoria {
 const ATAQUES: readonly CartaoDaCategoria[] = [
   { valor: 'simples', nome: 'Ataque Simples', faz: 'Gasta a ação simples da vez.' },
   { valor: 'completo', nome: 'Ataque Completo', faz: 'Gasta a vez inteira.' },
+  { valor: 'movimento', nome: 'Movimento', faz: 'Gasta a ação de movimento da vez, não a simples.' },
   { valor: 'overload', nome: 'Overload', faz: '1 por batalha. Não erra: só outra Overload defende.' },
 ]
 
@@ -28,14 +35,18 @@ const SEM_SER_ATAQUE: readonly CartaoDaCategoria[] = [
 
 const OUTRAS_ACOES_DO_ATAQUE = ACOES.filter((acao) => acao.valor !== 'completa')
 
+/** O apoio e o "Ligar e manter" também podem gastar a Ação de Movimento (o ataque tem o cartão dele). */
+const ACOES_SEM_SER_ATAQUE: readonly Opcao<AcaoDaMecanica>[] = [...ACOES, { valor: 'movimento', rotulo: 'Movimento' }]
+
 const QUANDO_A_REACAO_VALE: readonly { valor: Exclude<UsoDaMecanica, 'ativa' | 'passiva' | 'manter'>; rotulo: string }[] = [
   { valor: 'reacao', rotulo: 'Só no lugar da reação' },
   { valor: 'ativaOuReacao', rotulo: 'Na vez ou na reação' },
 ]
 
-const NOME_NO_AVISO: Readonly<Record<CategoriaDaHabilidade, string>> = {
+const NOME_NO_AVISO: Readonly<Record<CartaoDaLinha, string>> = {
   simples: 'Ataque Simples',
   completo: 'Ataque Completo',
+  movimento: 'Movimento',
   overload: 'Overload',
   apoio: 'Apoio',
   reacao: 'Reação',
@@ -52,16 +63,32 @@ function semUsoNovo(mecanica: MecanicaV1): MecanicaV1 {
   return mecanica.uso === 'passiva' || mecanica.uso === 'manter' ? trocarUso(mecanica, 'ativa') : mecanica
 }
 
-/** A mecânica na categoria escolhida: os usos da versão 5 por `trocarUso`, o resto pelo caminho de sempre. */
-function mecanicaNaHabilidade(mecanica: MecanicaV1, nova: CategoriaDaHabilidade, testeAntes: Teste | null): MecanicaV1 {
-  if (nova === 'passiva' || nova === 'manter') return trocarUso(mecanica, nova)
-  return mecanicaNaCategoria(semUsoNovo(mecanica), nova, testeAntes)
+/** O cartão marcado: o Ataque Simples que gasta a Ação de Movimento é o cartão "Movimento". */
+function cartaoDaMecanica(mecanica: MecanicaV1): CartaoDaLinha {
+  const categoria = categoriaDaHabilidade(mecanica)
+  return categoria === 'simples' && mecanica.acao === 'movimento' ? 'movimento' : categoria
 }
 
-/** Por que a categoria não pode ser escolhida agora; a passiva e o "Ligar e manter" sempre podem (as peças avisam, cada uma na sua moldura). */
-function motivoDaHabilidade(mecanica: MecanicaV1, opcao: CategoriaDaHabilidade): string | null {
+/**
+ * Quem sai do Movimento para um cartão que não mostra a escolha da ação (o ataque, a reação, a passiva) volta à
+ * Ação Simples: nenhuma ação escondida fica gravada. O apoio e o "Ligar e manter" mostram a escolha: lá ela fica.
+ */
+function semMovimentoEscondido(mecanica: MecanicaV1, nova: CartaoDaLinha): MecanicaV1 {
+  return mecanica.acao === 'movimento' && nova !== 'apoio' && nova !== 'manter' ? { ...mecanica, acao: 'simples' } : mecanica
+}
+
+/** A mecânica no cartão escolhido: os usos da versão 5 por `trocarUso`, o resto pelo caminho de sempre. */
+function mecanicaNaHabilidade(mecanica: MecanicaV1, nova: CartaoDaLinha, testeAntes: Teste | null): MecanicaV1 {
+  if (nova === 'movimento') return { ...mecanicaNaHabilidade(mecanica, 'simples', testeAntes), acao: 'movimento' }
+  const base = semMovimentoEscondido(mecanica, nova)
+  if (nova === 'passiva' || nova === 'manter') return trocarUso(base, nova)
+  return mecanicaNaCategoria(semUsoNovo(base), nova, testeAntes)
+}
+
+/** Por que o cartão não pode ser escolhido agora; a passiva e o "Ligar e manter" sempre podem (as peças avisam, cada uma na sua moldura). */
+function motivoDaHabilidade(mecanica: MecanicaV1, opcao: CartaoDaLinha): string | null {
   if (opcao === 'passiva' || opcao === 'manter') return null
-  return motivoDaCategoria(semUsoNovo(mecanica), opcao)
+  return motivoDaCategoria(semUsoNovo(mecanica), opcao === 'movimento' ? 'simples' : opcao)
 }
 
 /**
@@ -72,13 +99,13 @@ function motivoDaHabilidade(mecanica: MecanicaV1, opcao: CategoriaDaHabilidade):
  */
 export function LinhaDaAcao({ mecanica, onChange }: { mecanica: MecanicaV1; onChange: MudarNoEditor }) {
   const nome = useId()
-  const categoria = categoriaDaHabilidade(mecanica)
+  const categoria = cartaoDaMecanica(mecanica)
   // O teste de antes da Overload, para voltar a ele quando ela sai (a Overload trava em "não erra").
   const testeAntes = useRef<Teste | null>(null)
   const [outraAcaoAberta, setOutraAcaoAberta] = useState(false)
   const comForma = (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao')
 
-  const escolher = (nova: CategoriaDaHabilidade) => {
+  const escolher = (nova: CartaoDaLinha) => {
     if (nova === 'overload') testeAntes.current = mecanica.teste
     const depois = mecanicaNaHabilidade(mecanica, nova, testeAntes.current)
     const saiu = oQueSaiu(mecanica, depois)
@@ -114,7 +141,8 @@ export function LinhaDaAcao({ mecanica, onChange }: { mecanica: MecanicaV1; onCh
             Gasta a Bônus, a Livre ou pergunta na hora?
           </button>
         ))}
-      {(categoria === 'apoio' || categoria === 'manter') && <Escolha<AcaoDaMecanica> legenda={categoria === 'manter' ? 'Ligar gasta' : 'Gasta'} opcoes={ACOES} valor={mecanica.acao} onChange={(acao) => onChange({ ...mecanica, acao })} />}
+      {categoria === 'movimento' && <p className="lb-ed__dica">Usa a Ação de Movimento da vez: sem ela, a técnica fica apagada no menu. Andar até a casa, puxar ou empurrar vem em Efeitos (Mover).</p>}
+      {(categoria === 'apoio' || categoria === 'manter') && <Escolha<AcaoDaMecanica> legenda={categoria === 'manter' ? 'Ligar gasta' : 'Gasta'} opcoes={ACOES_SEM_SER_ATAQUE} valor={mecanica.acao} onChange={(acao) => onChange({ ...mecanica, acao })} />}
       {categoria === 'manter' && <p className="lb-ed__dica">Fica ligada até desligar. &quot;Livre&quot; liga sem gastar ação, como na aba Transformações; o custo a cada vez, se houver, fica em Custo.</p>}
       {categoria === 'passiva' && <p className="lb-ed__dica">Não tem botão de usar: vale sozinha. O que ela faz vem das peças (Dispara sozinha, Passiva de raça).</p>}
       {categoria === 'reacao' && (
