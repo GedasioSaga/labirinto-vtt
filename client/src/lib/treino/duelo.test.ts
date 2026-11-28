@@ -11,12 +11,12 @@ import { describe, expect, it } from 'vitest'
 import { DANO_MAX, chaveDaVez, type AcaoDaForma, type PedidoDeAcao } from '../batalha/combate'
 import type { VezEsperada } from '../batalha/ponte'
 import { cartaDaVez } from '../batalha/turnos'
-import { mecanicaDoModeloDaArma } from '../batalha/mecanica/arma'
-import { guardarMecanica } from '../batalha/mecanica/modelos'
-import { novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { pecasDoItemGuardadas } from '../itens/editorDoItem'
+import { novoCartao, type Personagem } from '../personagem'
+import type { CarriedItem } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { aplicarJogada, criarDuelo, jogadaDoValor, type DueloGravado, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
-import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
+import { armaEquipada, ESPADA_NA_MOCHILA, idDaArma, LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { lutaAutomatica, type ResumoDaLuta } from './lutaAutomatica'
 import { jogadaDoRobo } from './robo'
 import { criarSorteio, type Sorteio } from './sorteio'
@@ -210,29 +210,34 @@ describe('duelo', () => {
   it('agir repetido com seq velho = recusado', () => {
     const { motor } = motorDaSemente(7)
     const duelo = umContraUmNaVezDoZe(motor)
-    const ataque: PedidoDeAcao = { tipo: 'atacar', armaId: 'arma_espada', alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false }
+    const ataque: PedidoDeAcao = { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false }
     const jogada: JogadaDoDuelo = { tipo: 'agir', seq: duelo.seq, vez: vezDe(duelo), pedido: ataque }
     const primeira = aceita(aplicarJogada(duelo, motor, CONTA_A, jogada), 'o primeiro Atacar')
     expect(primeira.seq).toBe(duelo.seq + 1)
     expect(aplicarJogada(primeira, motor, CONTA_A, jogada)).toEqual({ ok: false, motivo: 'seqVelho' })
   })
 
-  it('construtor C8: a arma só de efeito ("Nada") e a montada sem dano entram no duelo com dano nulo, mesmo forjado', () => {
+  it('itens refeitos (E6a): o item só de efeito e o bumerangue (o Atordoado no acerto) entram no duelo com o dano 0 do item, mesmo forjado', () => {
     const { motor } = motorDaSemente(7)
-    const [espada] = ZE.abas.armas ?? []
-    if (espada === undefined) throw new Error('o Zé do teste sem espada')
-    const soDeEfeito: CartaoDaFicha = { ...espada, id: 'arma_funda', campos: { ...espada.campos, atributoDoAtaque: 'Nada' } }
-    const montada: CartaoDaFicha = { ...espada, id: 'arma_bumerangue', mecanica: guardarMecanica(mecanicaDoModeloDaArma('atordoa', SISTEMA_DO_TESTE)) }
-    const atacarCom = (arma: CartaoDaFicha): DueloGravado => {
-      const duelo = umContraUmNaVezDoZe(motor, { ...ZE, abas: { ...ZE.abas, armas: [arma] } })
-      const ataque: PedidoDeAcao = { tipo: 'atacar', armaId: arma.id, alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: 999 }], surpresa: false, perfurante: false }
-      return aceita(aplicarJogada(duelo, motor, CONTA_A, { tipo: 'agir', seq: duelo.seq, vez: vezDe(duelo), pedido: ataque }), `o Atacar com ${arma.id}`)
+    // Os equivalentes da C8 no item: o "Nada" no Soma vira o dano 0 sem atributo; a arma montada (Atordoa) vira o bumerangue.
+    const soDeEfeito = armaEquipada('vaga_funda', 'Funda', 0, { soma: '' })
+    const base = armaEquipada('vaga_bumerangue', 'Bumerangue', 0, { tipo: 'arremesso', soma: '', acao: 'Ação Simples' })
+    const bumerangue: CarriedItem = { ...base, regra: { ...base.regra, arremesso: { volta: true }, aoAcertar: pecasDoItemGuardadas([{ tipo: 'condicao', nome: 'Atordoado', duracao: 1 }], 'acerto') } }
+    const atacarCom = (vaga: CarriedItem): DueloGravado => {
+      const duelo = umContraUmNaVezDoZe(motor, { ...ZE, mochila: [vaga] })
+      const ataque: PedidoDeAcao = { tipo: 'atacar', armaId: idDaArma(vaga), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: 999 }], surpresa: false, perfurante: false }
+      return aceita(aplicarJogada(duelo, motor, CONTA_A, { tipo: 'agir', seq: duelo.seq, vez: vezDe(duelo), pedido: ataque }), `o Atacar com ${vaga.nome}`)
     }
-    // A montada (Atordoa sem dano): o Marinheiro reage para fugir do Atordoado, sem número.
-    const pelaMontada = atacarCom(montada).cena.turnos.golpes ?? []
-    expect(pelaMontada.map((golpe) => ({ alvos: golpe.alvos.map((alvo) => ({ dano: alvo.dano, reage: alvo.podeReagir })), selo: golpe.selo?.nome }))).toEqual([{ alvos: [{ dano: null, reage: true }], selo: 'Atordoado' }])
-    // A só de efeito sem selo: nada a reagir, e o registro não traz número.
-    expect(atacarCom(soDeEfeito).cena.registro.map((linha) => linha.texto)).toEqual(['Zé usa Espada em Marinheiro: sem reação'])
+    // O dano é o do item (0), nunca o 999 do pedido; o Atordoado do bumerangue fica no Marinheiro.
+    const oQueSaiu = (duelo: DueloGravado): unknown => ({
+      registro: duelo.cena.registro.map((linha) => linha.texto),
+      selosNoMarinheiro: (duelo.cena.turnos.selos ?? []).filter((selo) => selo.tokenId === TOKEN_DO_MARINHEIRO).map((selo) => selo.nome),
+    })
+    expect(oQueSaiu(atacarCom(bumerangue))).toEqual({
+      registro: ['Zé usa Bumerangue em Marinheiro: 0 sem reação (Bumerangue volta para a mão de Zé no começo da próxima vez dele)'],
+      selosNoMarinheiro: ['Atordoado'],
+    })
+    expect(oQueSaiu(atacarCom(soDeEfeito))).toEqual({ registro: ['Zé usa Funda em Marinheiro: 0 sem reação'], selosNoMarinheiro: [] })
   })
 
   // Fatia M1: a grade 12 x 8 da Arena. No 1×1, o Zé nasce na casa (1, 3) e o Marinheiro na (10, 3).

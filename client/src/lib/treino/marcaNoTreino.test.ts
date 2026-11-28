@@ -14,13 +14,15 @@ import { cartaDaVez, type TurnosDaCena } from '../batalha/turnos'
 import { personagemDoArquivo, type Personagem } from '../personagem'
 import { comecarLutaLocal, jogarNaLuta, passoDoInimigo } from '../../lobby-site/telas/treino/lutaDeTreino'
 import { aplicarJogada, criarDuelo, jogadaDoValor, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
-import { LIA, MARINHEIRO, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
+import { armaEquipada, idDaArma, LIA, MARINHEIRO, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
 import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta } from './luta'
 import { criarSorteio } from './sorteio'
 import { dueloParaOsLados } from './vistaDoDuelo'
 import { lutaParaTodos } from './vistaDaLuta'
 
-const ROSA = 'arma_rosa'
+/** A Rosa Fúnebre EQUIPADA na mochila (itens refeitos, E6a: o Atacar lê só a vaga equipada), como a conversão deixa o cartão. */
+const ROSA_NA_MOCHILA = armaEquipada('vaga_rosa', 'Rosa Fúnebre', 20, { tipo: 'fogo', soma: 'percepcao', acao: 'Ação Simples' })
+const ROSA = idDaArma(ROSA_NA_MOCHILA)
 
 function lerFicha(dados: Record<string, unknown>): Personagem {
   const lida = personagemDoArquivo(dados)
@@ -36,7 +38,7 @@ const VINCENT = lerFicha({
   maximos: { hp: 600, sp: 60 },
   atributos: { forca: 10, agilidade: 35, percepcao: 35 },
   abas: {
-    armas: [{ id: ROSA, nome: 'Rosa Fúnebre', campos: { dano: '20', acao: 'Ação Simples', categoria: 'De fogo', atributoDoAtaque: 'Percepção' } }],
+    armas: [{ id: 'arma_rosa', nome: 'Rosa Fúnebre', campos: { dano: '20', acao: 'Ação Simples', categoria: 'De fogo', atributoDoAtaque: 'Percepção' } }],
     habilidades: [
       {
         id: 'tec_olhar',
@@ -50,6 +52,7 @@ const VINCENT = lerFicha({
       },
     ],
   },
+  mochila: [ROSA_NA_MOCHILA],
 })
 
 /** O d20 fixo (o teste da marca e as reações): a mesma luta sempre. */

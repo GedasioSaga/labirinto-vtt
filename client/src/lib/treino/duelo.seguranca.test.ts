@@ -19,7 +19,7 @@ import { cartaDaVez, type AutorDaAcao } from '../batalha/turnos'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { criarBatalhaStore, type BatalhaDaCena } from '../../stores/batalhaFabrica'
 import { aplicarJogada, CENA_DO_DUELO, criarDuelo, jogadaDoValor, lerJogadaDoDuelo, type DueloGravado, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
-import { SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
+import { armaEquipada, idDaArma, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from './mesaEmMemoria'
 
 const CONTA_A = 'conta_a'
@@ -56,8 +56,9 @@ const SALTO = cartao('cart_salto', 'Salto', { acao: 'Simples', custo: '10 SP', d
   { nome: 'Condições da evolução', valor: 'Ter derrubado um inimigo nesta luta' },
 ])
 const RAJADA = cartao('cart_rajada', 'Rajada', { acao: 'Simples', custo: '10 SP', dano: 'Força + 80' })
-const FACA = cartao('arma_faca', 'Faca', { dano: '20' })
-const MACHADO = cartao('arma_machado', 'Machado', { dano: '90' })
+/** Itens refeitos (E6a): as armas valem EQUIPADAS na mochila (o Atacar não lê mais o cartão da aba Armas). */
+const FACA = armaEquipada('vaga_faca', 'Faca', 20)
+const MACHADO = armaEquipada('vaga_machado', 'Machado', 90)
 
 function daConta(base: Personagem, contaId: string, hp?: number): Personagem {
   return { ...base, dono: contaId, recursos: hp === undefined ? base.recursos : { ...base.recursos, hp } }
@@ -65,9 +66,9 @@ function daConta(base: Personagem, contaId: string, hp?: number): Personagem {
 
 /** A Curandeira (a mais rápida: joga primeiro) e o Escudeiro ferido (120 de 400) contra o Rival. */
 function fichasDoTeste(): { a: Personagem[]; b: Personagem[] } {
-  const curandeira = ficha('Curandeira de Teste', { forca: 60, espirito: 50, agilidade: 90 }, { hp: 400, sp: 120, escudo: 0 }, { habilidades: [SOPRO, ESTOCADA, ESTOURO, SALTO], armas: [FACA] })
+  const curandeira = { ...ficha('Curandeira de Teste', { forca: 60, espirito: 50, agilidade: 90 }, { hp: 400, sp: 120, escudo: 0 }, { habilidades: [SOPRO, ESTOCADA, ESTOURO, SALTO] }), mochila: [FACA] }
   const escudeiro = ficha('Escudeiro de Teste', { forca: 30, agilidade: 10 }, { hp: 400, sp: 0, escudo: 0 }, {})
-  const rival = ficha('Rival de Teste', { forca: 50, agilidade: 40 }, { hp: 500, sp: 60, escudo: 0 }, { habilidades: [RAJADA], armas: [MACHADO] })
+  const rival = { ...ficha('Rival de Teste', { forca: 50, agilidade: 40 }, { hp: 500, sp: 60, escudo: 0 }, { habilidades: [RAJADA] }), mochila: [MACHADO] }
   return { a: [daConta(curandeira, CONTA_A), daConta(escudeiro, CONTA_A, 120)], b: [daConta(rival, CONTA_B)] }
 }
 
@@ -199,12 +200,12 @@ describe('a mesma jogada dá o mesmo resultado no app (store direta) e no site (
     const { motor } = motorContado()
     const duelo = novoDuelo(motor)
     const curandeira = copiaDe(duelo, 'Curandeira de Teste')
-    const faca = armasDe(curandeira).find((arma) => arma.id === FACA.id) ?? null
+    const faca = armasDe(curandeira).find((arma) => arma.id === idDaArma(FACA)) ?? null
     const danoDaFaca = danoSugeridoDoAtaque(curandeira, SISTEMA_DO_TESTE, faca, null)
     if (faca === null || danoDaFaca === null) throw new Error('a Faca devia dar dano lido da ficha')
     const casos: readonly { nome: string; doApp: PedidoDeAcao; doSite: PedidoDeAcao }[] = [
       // O app manda o dano que a mira mostra; o site manda o mesmo pedido e o servidor ignora o número.
-      { nome: 'Atacar', doApp: { tipo: 'atacar', armaId: FACA.id, alvos: [{ tokenId: RIVAL, dano: danoDaFaca }], surpresa: false, perfurante: false }, doSite: { tipo: 'atacar', armaId: FACA.id, alvos: [{ tokenId: RIVAL, dano: null }], surpresa: false, perfurante: false } },
+      { nome: 'Atacar', doApp: { tipo: 'atacar', armaId: faca.id, alvos: [{ tokenId: RIVAL, dano: danoDaFaca }], surpresa: false, perfurante: false }, doSite: { tipo: 'atacar', armaId: faca.id, alvos: [{ tokenId: RIVAL, dano: null }], surpresa: false, perfurante: false } },
       { nome: 'Estocada', doApp: tecnica(ESTOCADA.id, RIVAL, 100), doSite: tecnica(ESTOCADA.id, RIVAL) },
       { nome: 'Sopro Morno', doApp: tecnica(SOPRO.id, ESCUDEIRO), doSite: tecnica(SOPRO.id, ESCUDEIRO) },
     ]
@@ -343,7 +344,7 @@ describe('cliente malicioso: técnica e arma que a ficha não tem', () => {
     const duelo = novoDuelo(motor)
     const antes = structuredClone(duelo)
     expect(peloFio(duelo, motor, CONTA_A, agir(duelo, tecnica(RAJADA.id, RIVAL, 9999)))).toEqual({ ok: false, motivo: 'regra', texto: 'Técnica não encontrada na ficha' })
-    const comOMachado = peloFio(duelo, motor, CONTA_A, agir(duelo, { tipo: 'atacar', armaId: MACHADO.id, alvos: [{ tokenId: RIVAL, dano: 9999 }], surpresa: false, perfurante: false }))
+    const comOMachado = peloFio(duelo, motor, CONTA_A, agir(duelo, { tipo: 'atacar', armaId: idDaArma(MACHADO), alvos: [{ tokenId: RIVAL, dano: 9999 }], surpresa: false, perfurante: false }))
     expect(comOMachado).toMatchObject({ ok: false, motivo: 'regra' })
     expect(comOMachado.ok ? '' : (comOMachado.texto ?? '')).not.toBe('')
     expect(duelo).toEqual(antes)
@@ -391,17 +392,18 @@ describe('cliente malicioso: evoluir pagando 0', () => {
 
 // ─── Fechamentos de 10/11/2026: a frase da recusa, os alvos e o número perguntado ───
 
-const PISTOLA = cartao('arma_pistola', 'Pistola de Tinta', { dano: '20', acao: 'Ação Simples', categoria: 'De fogo', atributoDoAtaque: 'Percepção' })
+/** De fogo, sem pente (atira sem bala), soma a Percepção: como a conversão deixa o cartão "De fogo". */
+const PISTOLA = armaEquipada('vaga_pistola', 'Pistola de Tinta', 20, { tipo: 'fogo', soma: 'percepcao', acao: 'Ação Simples' })
 /** A passiva de marca inventada: o teste com CD ou 30 de SP. */
 const OLHAR = cartao('cart_olhar', 'Olhar de Pintor', { acao: 'Passiva', tipo: 'Passiva', efeito: 'Ao acertar um tiro, pode deixar uma marca de tinta no alvo.', custo: 'Teste de Percepção Cd 15 ou Gastar 30 de SP' })
 
 function rivalDeTeste(): Personagem {
-  return daConta(ficha('Rival de Teste', { forca: 50, agilidade: 40 }, { hp: 500, sp: 60, escudo: 0 }, { armas: [MACHADO] }), CONTA_B)
+  return daConta({ ...ficha('Rival de Teste', { forca: 50, agilidade: 40 }, { hp: 500, sp: 60, escudo: 0 }, {}), mochila: [MACHADO] }, CONTA_B)
 }
 
 /** O Pintor (20 de SP: não paga os 30 da marca) abre a luta contra o Rival. */
 function dueloDoPintor(motor: MotorDoDuelo): DueloGravado {
-  const pintor = ficha('Pintor de Teste', { forca: 10, percepcao: 35, agilidade: 90 }, { hp: 400, sp: 20, escudo: 0 }, { habilidades: [OLHAR], armas: [PISTOLA] })
+  const pintor = { ...ficha('Pintor de Teste', { forca: 10, percepcao: 35, agilidade: 90 }, { hp: 400, sp: 20, escudo: 0 }, { habilidades: [OLHAR] }), mochila: [PISTOLA] }
   return dueloCom([daConta(pintor, CONTA_A)], [rivalDeTeste()], motor)
 }
 
@@ -409,7 +411,7 @@ describe('a recusa volta com a frase da regra (a marca e a passiva pedida como t
   it('pagar a marca sem o SP: "SP insuficiente", e o lembrete segue esperando', () => {
     const { motor } = motorContado()
     const inicio = dueloDoPintor(motor)
-    const tiro = { tipo: 'atacar', armaId: PISTOLA.id, alvos: [{ tokenId: RIVAL, dano: null }], surpresa: false, perfurante: false }
+    const tiro = { tipo: 'atacar', armaId: idDaArma(PISTOLA), alvos: [{ tokenId: RIVAL, dano: null }], surpresa: false, perfurante: false }
     const duelo = semReagir(aceita(peloFio(inicio, motor, CONTA_A, agir(inicio, tiro)), 'o tiro'), motor)
     const lembreteId = duelo.cena.turnos.lembretesDaMarca?.[0]?.id
     if (lembreteId === undefined) throw new Error('o tiro que acerta devia lembrar a marca')

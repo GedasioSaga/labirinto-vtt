@@ -31,7 +31,7 @@ import {
   type MotorDoDuelo,
   type ResultadoDaJogada,
 } from './duelo'
-import { MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
+import { ESPADA_NA_MOCHILA, idDaArma, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { criarSorteio } from './sorteio'
 
 const CONTA_A = 'conta_a'
@@ -198,7 +198,7 @@ describe('lerJogadaDoDuelo: o teto de 64 KiB do cliente para o DO', () => {
       tipo: 'agir',
       seq: 0,
       vez: { cartaId: 'c', rodada: 1 },
-      pedido: { tipo: 'atacar', armaId: 'arma_espada', alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: 'abc' }], surpresa: false, perfurante: false },
+      pedido: { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: 'abc' }], surpresa: false, perfurante: false },
     })
     const lida = lerJogadaDoDuelo(texto)
     expect(lida.ok).toBe(true)
@@ -298,7 +298,7 @@ describe('o estado no fio', () => {
   it('o fio não leva a reversão (Desfazer) do registro', () => {
     const m = motor()
     const d = naVezDoZe(daConta(ze(60), CONTA_A), daConta(MARINHEIRO, CONTA_B), m)
-    const depois = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: 'arma_espada', alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'atacar')
+    const depois = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'atacar')
     expect(depois.cena.registro.length).toBeGreaterThan(0)
     for (const linha of dueloParaOFio(depois).registro) expect(linha).not.toHaveProperty('reversao')
   })
@@ -405,7 +405,7 @@ describe('a reação com técnica: saída, custo e selo vêm da ficha, não do p
   /** O Zé ataca o Marinheiro com a Espada: o golpe fica esperando a reação dele. */
   function golpeEsperando(m: MotorDoDuelo): { duelo: DueloGravado; golpeId: string } {
     const d = naVezDoZe(daConta(ze(60), CONTA_A), marinheiroComValsa(), m)
-    const atacou = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: 'arma_espada', alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'o Zé atacar')
+    const atacou = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'o Zé atacar')
     const golpe = atacou.cena.turnos.golpes?.at(-1)
     if (golpe === undefined) throw new Error('o golpe não ficou esperando')
     return { duelo: atacou, golpeId: golpe.id }

@@ -12,6 +12,7 @@ import type { PedidoDeAcao } from '../batalha/combate'
 import { personagemDoArquivo, type Personagem } from '../personagem'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
 import { comecarLuta, lutaAutomatica, retomarLuta, type LutaEmAndamento, type LutaGravada, type PedidoDeLuta } from './lutaAutomatica'
+import { ESPADA_NA_MOCHILA, idDaArma, LIA, MARINHEIRO, ze } from './fichasDeTreino.testkit'
 import { montarLutadores, type EscolhaDaVaga } from './mesaEmMemoria'
 
 function ficha(dados: Record<string, unknown>): Personagem {
@@ -24,37 +25,9 @@ function cartao(id: string, nome: string, campos: Record<string, string>, extra:
   return { id, nome, campos, ...extra }
 }
 
+/** O cartão da Espada (a Vera o tem na aba Armas) e a mesma Espada EQUIPADA: desde os itens refeitos (E6a), o Atacar lê só a vaga equipada. */
 const ESPADA = cartao('arma_espada', 'Espada', { dano: '20' })
-
-const ZE = ficha({
-  id: 'pers_ze',
-  tipo: 'jogador',
-  nome: 'Zé',
-  recursos: { hp: 300, sp: 100 },
-  maximos: { hp: 300, sp: 100 },
-  atributos: { forca: 60, agilidade: 40 },
-  abas: { armas: [ESPADA], habilidades: [cartao('tec_corte', 'Corte Duplo', { acao: 'Simples', custo: '30 SP', tempo: '2', dano: 'Força + 60' })] },
-})
-
-const LIA = ficha({
-  id: 'pers_lia',
-  tipo: 'jogador',
-  nome: 'Lia',
-  recursos: { hp: 250, sp: 0 },
-  maximos: { hp: 250, sp: 60 },
-  atributos: { forca: 50, agilidade: 70 },
-  abas: { armas: [cartao('arma_bastao', 'Bastão', { dano: '15' })] },
-})
-
-const MARINHEIRO = ficha({
-  id: 'pers_marinheiro',
-  tipo: 'npc',
-  nome: 'Marinheiro',
-  recursos: { hp: 600, sp: 0 },
-  maximos: { hp: 600, sp: 0 },
-  atributos: { forca: 80, agilidade: 30 },
-  abas: { armas: [cartao('arma_sabre', 'Sabre', { dano: '30' })] },
-})
+const ZE = ze(60)
 
 /** A Vera do livro com o SP pedido: a Névoa custa 50 SP e bate mais que a Espada; o Golpe Livre (à mão) bate mais que tudo; o Grito não tem conta. */
 function vera(sp: number): Personagem {
@@ -73,6 +46,7 @@ function vera(sp: number): Personagem {
         cartao('tec_nevoa', 'Névoa', { acao: 'Simples', custo: '50 SP', dano: 'Força + 100' }),
       ],
     },
+    mochila: [ESPADA_NA_MOCHILA],
   })
 }
 
@@ -142,7 +116,7 @@ describe('robô do treino', () => {
     const contra: EscolhaDaVaga = { ficha: MARINHEIRO, lado: 'b' }
     // Vera é a vaga a1: token treino_tok_a1; o alvo é o único do Lado B.
     const semSp = primeiroGolpeDe(comecarLuta(pedidoDe([{ ficha: vera(0), lado: 'a' }, contra], 7)), 'treino_tok_a1')
-    expect(semSp).toEqual({ tipo: 'atacar', armaId: 'arma_espada', alvos: [{ tokenId: 'treino_tok_b1', dano: 60 }], surpresa: false, perfurante: false })
+    expect(semSp).toEqual({ tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: 'treino_tok_b1', dano: 60 }], surpresa: false, perfurante: false })
     const comSp = primeiroGolpeDe(comecarLuta(pedidoDe([{ ficha: vera(100), lado: 'a' }, contra], 7)), 'treino_tok_a1')
     expect(comSp).toMatchObject({ tipo: 'habilidade', cartaoId: 'tec_nevoa', alvos: [{ tokenId: 'treino_tok_b1', dano: 140 }] })
   })
