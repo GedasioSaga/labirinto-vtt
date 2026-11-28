@@ -471,7 +471,7 @@ function motivoDoAtacarComArmaMontada(ctx: ContextoDoGolpe, pedido: Extract<Pedi
   const alvosPersonagemIds = pedido.alvos.map((alvo) => ctx.personagemDoToken(alvo.tokenId))
   return (
     motivoDaArmaNaVez(arma, lida, personagem, sistema, combate, acoes) ??
-    motivoDoDanoDasPecas(ctx, arma, { personagem, sistema, arma, bala, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(null, arma)) }) ??
+    motivoDoDanoDasPecas(ctx, arma, { personagem, sistema, arma, bala, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(null, arma, bala)) }) ??
     // Sem peça de dano (o Boomerang), a recusa diz "acerta um inimigo só", não "dá dano".
     motivoDoTetoDeDano(arma, arma.nome.trim() || 'A arma', alvosPersonagemIds, ctx.aliados ?? new Set<string>(), lida.mecanica.dano !== undefined) ??
     motivoDoDivide(arma, pedido.alvos.length)
@@ -693,7 +693,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       if (semMunicao !== null) return semMunicao
       // Construtor C1 (revisão, decisão 2): a mesma conta que `lancarGolpe` faz pelas peças, com a arma, a bala e os selos de quem usa.
       const balaDaFormula = pedido.balaId !== undefined && arma !== null ? balaDaArma(arma, pedido.balaId) : null
-      const semConta = motivoDoDanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma)) })
+      const semConta = motivoDoDanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula)) })
       // REQUISITOS C: o portão dos requisitos entra no meio do motivo da técnica (depois da evolução, antes da recarga).
       const motivo = motivoDaTecnica(tecnica, personagem, sistema, combate, acoes, undefined, undefined, motivoDoPortao(doPortao))
       // F2 (fatia D, Imbuir Fogo): a resposta que a forma ligada não deixa (fogo com a Ignição).
@@ -1267,7 +1267,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     ? pedido.alvos.map((alvo) => ({ ...alvo, dano: null }))
     : tecnica === null || !montada || personagem === null || sistema === null
       ? pedido.alvos
-      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))) }, pedido.alvos)
+      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))) }, pedido.alvos)
   // F2 (fatia D, Explosão): o dano "% da vida do alvo" sai da vida de cada alvo.
   const pelaVida = tecnica === null || personagem === null || sistema === null ? daTela : comDanoPelaVida(ctx, tecnica.cartao, { personagem, sistema, arma }, respostas, daTela)
   // F2 (fatia F, Lua Incandescente): a base dividida entre os marcados, para baixo (71 em 3 = 23 em cada).
