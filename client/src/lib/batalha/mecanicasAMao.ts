@@ -364,6 +364,8 @@ export interface GatilhoAMao {
   umaPorBatalha?: true
   pergunta?: true
   ficaCom?: number
+  /** Kit magnético (E2): só no golpe que passa neste filtro (`golpeVale`); ausente = todo golpe. */
+  se?: ValeEmDoGolpe
   efeitos: readonly EfeitoDoGatilhoAMao[]
 }
 

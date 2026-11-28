@@ -470,10 +470,11 @@ export function precisaDaVersao5(mecanica: Pick<MecanicaV2, 'uso' | 'pecas'>): b
   return (mecanica.pecas !== undefined && mecanica.pecas.length > 0) || mecanica.uso === 'passiva' || mecanica.uso === 'manter'
 }
 
-/** A peça só da 6: os Valores da ficha, o "Vale em" do Imbuir e a Marca x1, com vantagem ou "só em". */
+/** A peça só da 6: os Valores da ficha, o "Vale em" do Imbuir, o "só em" do gatilho e a Marca x1, com vantagem ou "só em". */
 function pecaDaVersao6(peca: PecaDaMecanica): boolean {
   if (peca.tipo === 'valor') return true
   if (peca.tipo === 'imbuir') return peca.valeEm !== undefined
+  if (peca.tipo === 'gatilho') return peca.se !== undefined
   if (peca.tipo === 'marca') return peca.vezes === 1 || peca.vantagem === true || peca.so !== undefined
   return false
 }

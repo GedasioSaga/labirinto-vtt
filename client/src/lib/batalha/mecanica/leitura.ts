@@ -546,6 +546,8 @@ function gatilhoDaPeca(peca: PecaGatilho, nomeDoCartao: string): GatilhoAMao {
   if (peca.vezes === 'umaPorBatalha') gatilho.umaPorBatalha = true
   if (peca.pergunta) gatilho.pergunta = true
   if (peca.ficaCom !== undefined) gatilho.ficaCom = peca.ficaCom
+  // Kit magnético (E2): o "só em" do gatilho de golpe (o disparo confere nos fatos do golpe).
+  if (peca.se !== undefined) gatilho.se = peca.se
   return gatilho
 }
 

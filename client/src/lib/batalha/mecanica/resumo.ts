@@ -635,7 +635,9 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       const vezes = peca.vezes === 'umaPorBatalha' ? ' (uma vez por batalha)' : ''
       const fica = peca.ficaCom === undefined ? '' : `, em vez de cair fica com ${peca.ficaCom} de vida`
       const pergunta = peca.pergunta ? ' Pergunta antes de disparar.' : ''
-      return `Sozinha, sem gastar ação: ${QUANDO_O_GATILHO[peca.quando](peca.n)}${vezes}${fica}, ${peca.efeitos.map((efeito) => fraseDoEfeitoDoGatilho(efeito, ficha)).join(' e ')}.${pergunta}`
+      // Kit magnético (E2): o "só em" do gatilho de golpe ("Ao acertar (só nos golpes corpo a corpo)").
+      const filtro = peca.se === undefined ? '' : ` (${fraseDoValeEm(peca.se)})`
+      return `Sozinha, sem gastar ação: ${QUANDO_O_GATILHO[peca.quando](peca.n)}${filtro}${vezes}${fica}, ${peca.efeitos.map((efeito) => fraseDoEfeitoDoGatilho(efeito, ficha)).join(' e ')}.${pergunta}`
     }
     case 'raca': {
       const partes = [

@@ -32,6 +32,7 @@ import { mecanicaDoCartao, type GatilhoAMao } from './mecanicasAMao'
 import { ehNomeDeSelo, lerDuracao, lerMods, seloPedidoValido, selosDoToken, textoDoMod } from './selos'
 import { lerTipo } from './tiposDaHabilidade'
 import { cartaDaVez, type TurnosDaCena } from './turnos'
+import { golpeVale, type FatosDoGolpe } from './valeEm'
 
 /**
  * PASSIVAS, tipos de habilidade F3 (seções 4b e 7 de
@@ -880,6 +881,8 @@ export interface EventoDoGatilho {
   personagemId?: string
   /** Quem disparou: quem bateu no dono ("Ao receber dano") ou quem o dono acertou ("Ao acertar"). */
   alvoTokenId?: string
+  /** Kit magnético (E2): os fatos do golpe que disparou (o "só em" do gatilho confere); ausente = sem golpe (o filtro não passa). */
+  golpe?: FatosDoGolpe
 }
 
 /** Um gatilho que disparou agora. */
@@ -937,6 +940,8 @@ export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCen
         if (gatilho.umaPorBatalha === true && lembradas.includes(chave)) return
         if (gatilho.pergunta === true && lembreteDe(combate, cartao.id) !== null) return
         if (!gatilhoBateNoEvento(gatilho, evento.momento, turnos.rodada, personagem, sistema)) return
+        // Kit magnético (E2): o "só em" só dispara no golpe que passa no filtro (sem golpe, não passa).
+        if (gatilho.se !== undefined && (evento.golpe === undefined || !golpeVale(gatilho.se, evento.golpe))) return
         const disparo: DisparoDoGatilho = { personagemId, tokenId, cartaoId: cartao.id, indice, gatilho, chave }
         if (evento.alvoTokenId !== undefined) disparo.alvoTokenId = evento.alvoTokenId
         disparos.push(disparo)

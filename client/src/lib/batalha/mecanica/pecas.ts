@@ -198,8 +198,16 @@ export interface PecaGatilho {
   pergunta: boolean
   /** Só no "Ao cair": em vez de cair, fica com esta vida. Ausente = cai. */
   ficaCom?: number
+  /**
+   * Kit magnético (docs/design/kit-magnetico/PLANO.md E2): só dispara no golpe que passa no filtro de golpe de
+   * todos (o "Alvo Polarizado só corpo a corpo"); só nos gatilhos de golpe (`GATILHOS_DE_GOLPE`). Ausente = todo golpe.
+   */
+  se?: ValeEmDoGolpe
   efeitos: readonly EfeitoDoGatilho[]
 }
+
+/** Kit magnético (E2): os gatilhos que vêm de um golpe, os únicos com o "só em" (o "Ao ser atingido" filtra pelo Anula, E4). */
+export const GATILHOS_DE_GOLPE: readonly QuandoOGatilhoDispara[] = ['aoAcertar', 'aoReceber']
 
 /** Sempre ligada: corta dano, soma dano, proíbe desviar (mecânica 4; só na passiva). */
 export interface PecaRaca {
@@ -638,7 +646,7 @@ function efeitoDoGatilho(valor: unknown, onde: string): EfeitoDoGatilho {
 }
 
 function lerGatilho(peca: Cru, onde: string): PecaGatilho {
-  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos'], onde)
+  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se'], onde)
   const partida = PECA_DE_PARTIDA.gatilho
   const quando = umDe(peca.quando ?? partida.quando, QUANDOS, `${onde} (quando)`)
   const efeitos = peca.efeitos === undefined ? partida.efeitos : lista(peca.efeitos, 1, EFEITOS_DO_GATILHO_MAX, `${onde} (efeitos)`).map((item, i) => efeitoDoGatilho(item, `${onde} (efeito ${i + 1})`))
@@ -653,6 +661,12 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
   if (peca.ficaCom !== undefined) {
     if (quando !== 'aoCair') torta(`${onde}: o "fica com N de vida" só vale no "Ao cair"`)
     lido.ficaCom = inteiro(peca.ficaCom, 1, 9999, `${onde} (vida que fica)`)
+  }
+  // Kit magnético (E2): o "só em" só nos gatilhos de golpe; "todo golpe" sem etiqueta não filtra (fica sem o campo).
+  if (peca.se !== undefined) {
+    const se = valeEm(peca.se, `${onde} (só em)`)
+    if (!GATILHOS_DE_GOLPE.includes(quando)) torta(`${onde}: o "só em" só vale no "Ao acertar" e no "Ao receber dano"`)
+    if (se.em !== 'todo' || se.etiqueta !== undefined) lido.se = se
   }
   // Pedido de 27/11/2026: o "Anula o dano" só existe antes do dano, e o "Ao ser atingido" dispara sozinho, só com ele.
   const anula = efeitos.filter((efeito) => efeito.tipo === 'anula').length
