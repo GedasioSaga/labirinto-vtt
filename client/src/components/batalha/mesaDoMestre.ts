@@ -9,6 +9,7 @@ import { acoesDoInvocado, comunsQueSaem, membrosDoBando } from '../../lib/batalh
 import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
 import { reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
 import { bonusDaBatalha, selosDoToken } from '../../lib/batalha/selos'
+import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -126,6 +127,8 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
         // Rework das condições (D10, PENDENCIAS nº 11): os selos da ficha, para o "Não pode ser alvo" do Invisível ficar
         // cinza também na mira do mestre (e na janela da batalha, que monta por aqui); antes só a do jogador sabia.
         selos: selosDoToken(mesa.cena?.turnos.selos, carta.tokenId),
+        // Kit magnético (lacuna 4): o mestre vê a ficha, então as etiquetas dela (o "só em quem é Metálico").
+        ...(personagem === undefined ? {} : { etiquetas: etiquetasDaFicha(personagem) }),
       }),
     )
   }

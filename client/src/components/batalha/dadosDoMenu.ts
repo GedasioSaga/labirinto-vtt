@@ -2,7 +2,8 @@ import { acaoDoGolpe, armaNaVez, motivoDaAcao, motivoDaArmaNaVez, motivoDoAtacar
 import { cartaoDoItem, fichaComOItem, itensQueNarram, vagasDeUsarNaBatalha, type ItemParaJogador } from '../../lib/batalha/itemNaBatalha'
 import { quantidadeDe } from '../../lib/items'
 import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/arma'
-import { bonusParaOGolpe, golpeDoBonus } from '../../lib/batalha/bonusDoGolpe'
+import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/batalha/bonusDoGolpe'
+import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
@@ -27,7 +28,7 @@ import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preench
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
-import { cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
+import { alvoTemOPedido, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
@@ -144,6 +145,11 @@ export interface GolpeNaTela {
   formaDoAlcance?: FormaDoAlcance
   /** Fase 6 (H14): só vale em aliado caído; a mira abre nele e recusa quem está de pé, com o motivo. */
   reviver?: true
+  /**
+   * Kit magnético (lacuna 4, PLANO.md E1 "Mira"): só vale em quem tem o selo OU a etiqueta (basta um); a mira cinza o
+   * alvo sem os dois, com o motivo do host (`motivoDoSeloPedido`). Ausente = qualquer alvo.
+   */
+  soContra?: { nome?: string; etiqueta?: string; motivo: string }
   /** F2 (fatia F, Golpe Baixo): o que a mira lembra (o mestre confere). */
   lembrete?: string
   /** Construtor C1: os multiplicadores extras da técnica montada (furtivo ×3), na ordem; a prévia os mostra na conta. */
@@ -392,6 +398,10 @@ export interface AlvoNaMira {
    * escolhido (a área e a ajuda pegam; `motivoDoAlvoNaTecnica`). Ausente = pode, ou quem monta não sabe os selos dele.
    */
   bloqueioDeAlvo?: string
+  /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
+  nomesDosSelos?: readonly string[]
+  /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo (com os itens equipados). Ausente = quem olha não vê a ficha. */
+  etiquetas?: readonly string[]
   /** A miniatura: a imagem da forma, a foto do token ou o retrato (referência ou embutida, como na faixa); ausente = as iniciais. */
   imagem?: string | null
   /** A cor da equipe, no anel da miniatura; ausente = o anel neutro. */
@@ -440,6 +450,8 @@ export interface DadosDoAlvo {
   vida?: VidaNaMira
   /** Rework das condições (D10): os selos do alvo (o nome basta: vale a de fábrica), para o "Não pode ser alvo". Ausente = não sei. */
   selos?: readonly SeloComARegra[]
+  /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo, com os itens equipados (`etiquetasDaFicha`). Ausente = não sei. */
+  etiquetas?: readonly string[]
 }
 
 /**
@@ -456,6 +468,9 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   }
   const bloqueioDeAlvo = motivoDoBloqueioNosSelos(dados.selos, 'naoAlvo')
   if (bloqueioDeAlvo !== null) alvo.bloqueioDeAlvo = bloqueioDeAlvo
+  // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
+  if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
+  if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
   return alvo
 }
 
@@ -558,6 +573,8 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         vida: vidaNaMira(ficha, sistema) ?? carta.vida ?? vidaPublica(carta.tokenId),
         // Rework das condições (D10): os selos da carta (o nome), para o "Não pode ser alvo" do Invisível.
         ...(carta.selos === undefined ? {} : { selos: carta.selos }),
+        // Kit magnético (lacuna 4): as etiquetas só da ficha que quem olha tem (a dele, a do aliado); a do inimigo, o host confere.
+        ...(ficha === undefined || ficha === null ? {} : { etiquetas: etiquetasDaFicha(ficha) }),
       }),
     )
   }
@@ -991,6 +1008,8 @@ function golpeDaTecnica(
   const selo = seloDaMecanica(cartao, padrao) ?? (semSelo ? null : seloSugeridoDaTecnica(cartao, sistema))
   if (selo !== null) golpe.selo = selo
   const mecanica = mecanicaDoCartao(cartao)
+  // Kit magnético (lacuna 4): o "só em quem tem o selo ou a etiqueta", para a mira dar o motivo no alvo sem os dois.
+  if (mecanica?.soContraOSelo !== undefined) golpe.soContra = mecanica.soContraOSelo
   // Kit magnético (E3): a prévia do Mover na mira só quando a técnica move (pelo efeito ou por alguma resposta).
   if (mecanica?.mover !== undefined || mecanica?.respostasMudam?.some((muda) => muda.mover !== undefined && muda.mover !== null) === true) {
     golpe.moverNaMira = (respostas) => moverDoGolpe(cartao, respostas)
@@ -1046,7 +1065,7 @@ function golpeDaTecnica(
   // F2 (fatia C): mais as perguntas de todo golpe do dono (o Electro da Aira).
   // F2 (fatia D, Imbuir Fogo): a opção que a forma ligada não deixa some (a Ignição ligada deixa só "Não" no fogo).
   // Rework das habilidades (D4): o cartão, não o id, para a técnica montada trazer as perguntas dela; e as ligadas, para o Imbuir.
-  const perguntas = perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos)), id, personagem.cartoesAtivos)
+  const perguntas = perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), id, personagem.cartoesAtivos)
   if (perguntas.length > 0) {
     golpe.perguntas = perguntas
     const ctxDaFormula = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus }
@@ -1293,8 +1312,12 @@ export function distanciaNaMira(alvo: AlvoNaMira): number | null {
  * (D10): o "Não pode ser alvo" (o Invisível) no golpe de alvo escolhido; a área, a ajuda (cura,
  * buff) e quem age em si mesmo pegam, como no host.
  */
-export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area' | 'cura' | 'reacao' | 'contraInimigos'>, alvo: AlvoNaMira): string | null {
+export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area' | 'cura' | 'reacao' | 'contraInimigos' | 'soContra'>, alvo: AlvoNaMira): string | null {
   if (golpe.reviver === true && !alvo.caiu) return motivoDoAlvoDePe(alvo.nome)
+  // Kit magnético (lacuna 4): sem o selo nem a etiqueta pedidos, a mesma regra do host (`alvoTemOPedido`). Sem saber os selos
+  // do alvo, ou a etiqueta pedida de quem a mira não vê a ficha: o host confere.
+  const pedido = golpe.soContra
+  if (pedido !== undefined && alvo.lado !== 'eu' && alvo.nomesDosSelos !== undefined && (pedido.etiqueta === undefined || alvo.etiquetas !== undefined) && !alvoTemOPedido(pedido, alvo.nomesDosSelos, alvo.etiquetas ?? [])) return pedido.motivo
   if (alvo.bloqueioDeAlvo === undefined || alvo.lado === 'eu' || golpe.area !== undefined || golpeDeAjuda(golpe)) return null
   return alvo.bloqueioDeAlvo
 }
@@ -1388,10 +1411,11 @@ function idsDosCartoes(personagem: Personagem): ChaveDaMecanica[] {
  * mantidas e os selos que ele pôs (`ligadasDe`, requisitos/montar.ts); quem confere de verdade é o host,
  * pelo selo `ligada` (`ligadasDoDono`). Sem contexto, nada ligado: o Imbuir não pergunta.
  */
-function ligadasNoMenu(personagem: Personagem, requisitos: ContextoDosRequisitos | undefined): LigadasDoDono {
+function ligadasNoMenu(personagem: Personagem, requisitos: ContextoDosRequisitos | undefined, fatos: FatosDoGolpe): LigadasDoDono {
   const tecnicas = new Set<string>()
   for (const ligada of requisitos?.quemUsa.ligadas ?? []) if (ligada.id !== undefined) tecnicas.add(ligada.id)
-  return { tecnicas, formas: personagem.cartoesAtivos }
+  // Kit magnético (lacuna 14): os fatos do golpe, os mesmos do host (`golpeDoBonus`), para o "Imbuir?" só no golpe do "Vale em".
+  return { tecnicas, formas: personagem.cartoesAtivos, fatos }
 }
 
 /**
@@ -1467,7 +1491,8 @@ export function golpesDeAtaque(
   const carga = combate?.carga ?? 0
   const danoCom = (arma: ArmaDaFicha | null, bala: BalaDaArma | null): DanoNaTela =>
     personagem === null || sistema === null ? danoNaTela({ tipo: 'naoEntende', texto: '' }) : danoNaTela(danoDoAtaque({ personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(null, arma)) }, bala))
-  const perguntasDoAtaque = personagem === null ? [] : perguntasDoGolpe(null, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos))
+  // Kit magnético (lacuna 14): as perguntas do Atacar por arma (o "Imbuir?" do "Vale em" depende da arma do golpe).
+  const perguntasDoAtaque = (arma: ArmaDaFicha | null): PerguntaNaHora[] => (personagem === null ? [] : perguntasDoGolpe(null, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(null, arma))))
   const golpeDe = (arma: ArmaDaFicha | null): GolpeNaTela => {
     const lida = arma === null ? null : lerAcao(arma.campos[CAMPO_DA_ACAO] ?? '').acao
     const acaoDaFicha: AcaoDaTecnica = lida === null || lida === 'passiva' ? 'simples' : lida
@@ -1475,6 +1500,7 @@ export function golpesDeAtaque(
     const dano = danoCom(arma, null)
     const descricao = arma === null ? DESCRICAO_DO_DESARMADO : (arma.campos.descricao ?? arma.campos.efeito ?? '').trim()
     const selo = arma === null ? null : seloDaTecnica(arma)
+    const perguntas = perguntasDoAtaque(arma)
     const categoria = arma === null || arma.categoria === null ? null : (CATEGORIAS_DE_ARMA.find((candidata) => candidata.id === arma.categoria)?.rotulo ?? null)
     const balas: BalaNaTela[] =
       arma === null
@@ -1489,7 +1515,7 @@ export function golpesDeAtaque(
       // Construtor C8: a arma só de efeito ("Nada" no Soma no ataque) não dá dano; com selo, o alvo reage para fugir dele (a regra do host).
       ...(selo !== null && arma !== null && armaSoDeEfeito(arma) ? { reacao: 'sempre' as const } : {}),
       // F2 (fatia C): as perguntas de todo golpe do dono (o Electro da Aira) também no Atacar.
-      ...(perguntasDoAtaque.length === 0 ? {} : { perguntas: perguntasDoAtaque }),
+      ...(perguntas.length === 0 ? {} : { perguntas }),
       ...comBonus(bonus),
       ...(categoria === null ? {} : { categoria }),
       ...(arma === null || arma.capacidade === null ? {} : { capacidade: arma.capacidade }),
