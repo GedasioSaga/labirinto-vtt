@@ -246,7 +246,8 @@ function comNumeros(ficha: Personagem, sistema: SistemaDeRpg, ajustes: AjustesDo
  *
  * A cópia passa pela projeção do treino (`projetarParaTreino`): sem o dono,
  * sem os campos do mestre (combate, cenário, nome de entrada, anotação), sem o
- * bloco de NPC da Dragon Ball e sem mochila nem moedas, que a luta não usa. O
+ * bloco de NPC da Dragon Ball, sem moedas e, da mochila, só as armas equipadas
+ * (o Atacar lê a vaga equipada; o resto a luta não usa). O
  * servidor pode chamar com o doc completo: o Judge não é de ninguém
  * (`ficha.dono`) e não leva segredo do mestre a quem assiste. Sem `combate`,
  * a força do NPC não multiplica o HP, como já é no site (que recebe a ficha

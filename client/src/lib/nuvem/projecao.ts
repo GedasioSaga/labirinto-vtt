@@ -1,11 +1,15 @@
 import { partesDoLivro } from '../../net/protocoloDoLivro'
+import type { CarriedItem } from '../../types/map'
 import { resumoDoLivro, type ResumoDoLivro } from '../livroDeRegras'
 import { semOcultas } from '../habilidadeOculta'
+import { readCarriedItems } from '../items'
 import { semAsPecasDoEfeito } from '../leituraDoItem'
+import { ehArmaEquipada } from '../mochila/armaNaMochila'
 import type { Personagem } from '../personagem'
 import { lerSistemaDeRpg, type SistemaDeRpg } from '../sistemaDeRpg'
 import { alvoDoCaminho, CAMPOS_DO_MESTRE, ESQUEMA_DO_CAMINHO, type NomeDaRegra } from './caminho'
 import { ehRegistro, proprio, type Json } from './json'
+import { ACERVO_DA_VAGA } from './mochilaDoJogador'
 import { podeEscreverNaFicha, podeVer } from './permissao'
 import type { FichaGuardada, FichaNoEstado, Membro, MembroProjetado, OpGravada, Visibilidade } from './tipos'
 
@@ -17,8 +21,9 @@ import type { FichaGuardada, FichaNoEstado, Membro, MembroProjetado, OpGravada, 
  * mochila, sem as peças do efeito do item (decisão C8: só a frase desce).
  *
  * O INIMIGO LIBERADO para o treino (§8.2, T8) tem projeção própria, mais
- * estreita: além dos campos do mestre, também sem mochila, moedas e documentos
- * (o que o NPC carrega é segredo do mestre; o treino luta com a ficha).
+ * estreita: além dos campos do mestre, também sem moedas e documentos, e da
+ * mochila só as ARMAS EQUIPADAS, com o pente (o resto do que o NPC carrega é
+ * segredo do mestre; o Atacar só lê a vaga equipada, bug de 28/11/2026).
  *
  * A remoção é pelo VALOR, não só pelo caminho: a op que cria ou apaga a
  * ficha inteira leva o doc no `valor` ou no `antes`, e os dois saem
@@ -29,7 +34,8 @@ import type { FichaGuardada, FichaNoEstado, Membro, MembroProjetado, OpGravada, 
 /**
  * O que o inimigo liberado deixa para trás, além dos campos do mestre. Os
  * documentos (plano dos puzzles, D4) vão junto da mochila: o que o NPC leva é
- * segredo do mestre, e o treino não os usa.
+ * segredo do mestre, e o treino não os usa. A mochila sai inteira e volta só
+ * com as armas equipadas (`armasDoTreino`).
  */
 const CAMPOS_FORA_DO_TREINO = ['mochila', 'moedas', 'documentos'] as const
 
@@ -66,10 +72,23 @@ export function projetarParaJogador(doc: Personagem): Personagem {
   return copia
 }
 
-/** O inimigo liberado como o jogador o recebe: a projeção do jogador, também sem mochila e moedas. Nunca muda a recebida. */
+/**
+ * A mochila que o inimigo do treino leva (bug de 28/11/2026): só as vagas de ARMA EQUIPADA, com o
+ * pente delas (a munição carregada vai; a solta, as guardadas e a roupa ficam). Desde os itens refeitos
+ * (E6a) o Atacar lê só a vaga equipada: sem ela o NPC lutava de Mão nua. O tipo vem da cópia da vaga
+ * (`ACERVO_DA_VAGA`), como o leem o site e o Worker, que não têm o Acervo.
+ */
+function armasDoTreino(mochila: readonly CarriedItem[]): CarriedItem[] {
+  return mochila.filter((vaga) => ehArmaEquipada(vaga, ACERVO_DA_VAGA))
+}
+
+/** O inimigo liberado como o jogador o recebe: a projeção do jogador, sem moedas, e a mochila só com as armas equipadas. Nunca muda a recebida. */
 export function projetarParaTreino(doc: Personagem): Personagem {
   const copia = projetarParaJogador(doc)
+  // Sem mochila é mochila vazia; sem arma equipada a ficha vai sem a chave, como antes.
+  const armas = armasDoTreino(copia.mochila ?? [])
   for (const campo of CAMPOS_FORA_DO_TREINO) delete copia[campo]
+  if (armas.length > 0) copia.mochila = armas
   return copia
 }
 
@@ -91,6 +110,25 @@ function projetarDocEmJson(valor: Json | undefined, tiradas: ReadonlySet<string>
     publico.dbt = Object.fromEntries(Object.entries(dbt).filter(([chave]) => chave !== 'npc'))
   }
   return publico
+}
+
+/**
+ * `armasDoTreino` sobre a mochila em JSON: a vaga fica se a leitura da mochila (a mesma de quem recebe)
+ * a dá como arma equipada, pelo id. Sai sem as peças do efeito, como na mochila do jogador.
+ */
+function armasDoTreinoEmJson(mochila: Json | undefined): Json[] {
+  if (!Array.isArray(mochila)) return []
+  // Lista vazia ou só lixo: a leitura devolve ausente, que é mochila vazia.
+  const ids = new Set(armasDoTreino(readCarriedItems(mochila) ?? []).map((vaga) => vaga.id))
+  return mochila.filter((vaga) => ehObjetoJson(vaga) && typeof vaga.id === 'string' && ids.has(vaga.id)).map(vagaEmJsonSemAsPecas)
+}
+
+/** O doc do inimigo do treino em JSON, como `projetarParaTreino`: a projeção sem mochila, moedas e documentos, e a mochila de volta só com as armas equipadas. */
+function projetarDocDoTreinoEmJson(valor: Json | undefined): Json | undefined {
+  const publico = projetarDocEmJson(valor, CHAVES_FORA_DO_TREINO)
+  if (!ehObjetoJson(valor) || !ehObjetoJson(publico)) return publico
+  const armas = armasDoTreinoEmJson(proprio(valor, 'mochila'))
+  return armas.length === 0 ? publico : { ...publico, mochila: armas }
 }
 
 /** EFEITO DO ITEM (Fase 7, decisão C8): a vaga em JSON sem as peças do efeito; a frase (`efeitoResumo`) fica. */
@@ -128,10 +166,10 @@ export function projetarOpParaJogador(op: OpGravada, visivel: Visibilidade): OpG
   if (visivel === 'treino' && REGRAS_FORA_DO_TREINO.has(alvo.regra)) return null
   if (alvo.regra === 'vaga') return opDaVagaSemAsPecas(op)
   if (alvo.regra !== 'ficha') return op
-  const tiradas = visivel === 'treino' ? CHAVES_FORA_DO_TREINO : CHAVES_DO_MESTRE
+  const projetar = (doc: Json | undefined): Json | undefined => (visivel === 'treino' ? projetarDocDoTreinoEmJson(doc) : projetarDocEmJson(doc, CHAVES_DO_MESTRE))
   const projetada: OpGravada = { ...op }
-  const valor = projetarDocEmJson(op.valor, tiradas)
-  const antes = projetarDocEmJson(op.antes, tiradas)
+  const valor = projetar(op.valor)
+  const antes = projetar(op.antes)
   if (valor !== undefined) projetada.valor = valor
   if (antes !== undefined) projetada.antes = antes
   return projetada

@@ -59,9 +59,14 @@ function contaNoLimite(vaga: CarriedItem, acervo: Pick<AcervoDaMochila, 'item'>)
   return tipo !== undefined && TIPOS_DE_ARMA.has(tipo)
 }
 
+/** A vaga é uma ARMA EQUIPADA: a que conta no limite e vira arma no Atacar (`armasDe`). A roupa vestida não é. */
+export function ehArmaEquipada(vaga: CarriedItem, acervo: Pick<AcervoDaMochila, 'item'>): boolean {
+  return vaga.equipado === true && contaNoLimite(vaga, acervo)
+}
+
 /** Quantas armas estão equipadas agora (cada vaga conta 1, a pilha de granadas também). */
 export function armasEquipadas(mochila: readonly CarriedItem[], acervo: Pick<AcervoDaMochila, 'item'>): number {
-  return mochila.filter((vaga) => vaga.equipado === true && contaNoLimite(vaga, acervo)).length
+  return mochila.filter((vaga) => ehArmaEquipada(vaga, acervo)).length
 }
 
 /** A vaga se equipa? Só arma, arremesso e equipamento (`TIPOS_QUE_EQUIPAM`). */

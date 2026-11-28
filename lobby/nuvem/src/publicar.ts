@@ -192,7 +192,8 @@ function processarGrupos(sql: SqlStorage, quem: Identidade, grupos: readonly OpD
 
 /**
  * PUBLICAR O TREINO: `copias` é a lista INTEIRA dos inimigos liberados, já
- * pela projeção do treino (o app tira nota, dono, combate e mochila; a saída
+ * pela projeção do treino (o app tira nota, dono, combate e a mochila, menos as
+ * armas equipadas, que o Atacar lê; a saída
  * para o jogador projeta de novo). Cada cópia tem id `treino_<id do NPC>`.
  * - cópia nova (ou tirada antes): `criar`, com `visivel:'treino'`;
  * - cópia que mudou: `apagar` + `criar`, tudo ou nada;

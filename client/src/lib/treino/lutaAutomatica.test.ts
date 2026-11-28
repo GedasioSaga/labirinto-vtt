@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao } from '../batalha/combate'
+import { projetarParaTreino } from '../nuvem/projecao'
 import { personagemDoArquivo, type Personagem } from '../personagem'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
 import { comecarLuta, lutaAutomatica, retomarLuta, type LutaEmAndamento, type LutaGravada, type PedidoDeLuta } from './lutaAutomatica'
@@ -119,6 +120,13 @@ describe('robô do treino', () => {
     expect(semSp).toEqual({ tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: 'treino_tok_b1', dano: 60 }], surpresa: false, perfurante: false })
     const comSp = primeiroGolpeDe(comecarLuta(pedidoDe([{ ficha: vera(100), lado: 'a' }, contra], 7)), 'treino_tok_a1')
     expect(comSp).toMatchObject({ tipo: 'habilidade', cartaoId: 'tec_nevoa', alvos: [{ tokenId: 'treino_tok_b1', dano: 140 }] })
+  })
+
+  it('o NPC liberado para o treino (a cópia pela projeção do treino) ataca com a arma equipada, não de Mão nua', () => {
+    // Bug de 28/11/2026: a projeção do treino tirava a mochila inteira, e o Atacar só lê a vaga equipada (E6a).
+    const doTreino = projetarParaTreino(vera(0))
+    const golpe = primeiroGolpeDe(comecarLuta(pedidoDe([{ ficha: doTreino, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }], 7)), 'treino_tok_a1')
+    expect(golpe).toMatchObject({ tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: 'treino_tok_b1', dano: 60 }] })
   })
 
   it('com a arma de dano que a conta não lê (1d6, Escudo sem dano), ataca sem arma, pela Força', () => {

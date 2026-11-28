@@ -31,6 +31,31 @@ function fichaCheia(): Personagem {
   })
 }
 
+/** O NPC com a mochila de verdade: duas armas equipadas (uma com pente), uma guardada, a munição solta, a roupa vestida, um item e moedas. */
+function npcArmado(): Personagem {
+  return ficha('pers_arlong', {
+    tipo: 'npc',
+    notaDoMestre: 'Chefe',
+    moedas: 500,
+    mochila: [
+      { id: 'vaga_serra', nome: 'Kiribachi', itemId: 'item_serra', tipo: 'corpo', equipado: true, regra: { ataque: { dano: 30, soma: 'forca', acao: '', alvos: 1 }, etiquetas: ['Metálico'] } },
+      {
+        id: 'vaga_pistola',
+        nome: 'Pistola',
+        itemId: 'item_pistola',
+        tipo: 'fogo',
+        equipado: true,
+        regra: { ataque: { dano: 10, soma: '', acao: '', alvos: 1 }, pente: { capacidade: 6, aceita: ['item_bala'] } },
+        pente: { balaId: 'item_bala', n: 4, nome: 'Bala de chumbo' },
+      },
+      { id: 'vaga_balas', nome: 'Bala de chumbo', itemId: 'item_bala', tipo: 'municao', empilhavel: true, quantidade: 12 },
+      { id: 'vaga_sabre', nome: 'Sabre', itemId: 'item_sabre', tipo: 'corpo', regra: { ataque: { dano: 15, soma: 'forca', acao: '', alvos: 1 } } },
+      { id: 'vaga_capa', nome: 'Capa', itemId: 'item_capa', tipo: 'equipamento', equipado: true },
+      { id: 'vaga_mapa', nome: 'Mapa do tesouro', descricao: 'O X fica na ilha do meio.' },
+    ],
+  })
+}
+
 function gravada(extra: Partial<OpGravada> & Pick<OpGravada, 'caminho' | 'acao'>): OpGravada {
   return {
     opId: 'op_1',
@@ -138,6 +163,18 @@ describe('o estado e os membros', () => {
     for (const campo of [...CAMPOS_DO_MESTRE, 'mochila', 'moedas']) expect(paraNami?.doc, campo).not.toHaveProperty(campo)
     expect(paraNami?.doc.dbt).not.toHaveProperty('npc')
     expect(fichaNoEstado(MESTRE, doTreino, nomeDaConta)?.doc).toMatchObject({ notaDoMestre: 'Trai a tripulação no arco 3', moedas: 40 })
+  })
+
+  it('inimigo liberado (bug de 28/11/2026): desce só a vaga de arma EQUIPADA, com o pente; guardada, munição solta, roupa, item e moedas ficam', () => {
+    const npc = npcArmado()
+    const pelaFicha = fichaNoEstado(NAMI, guardada(npc, { visivel: 'treino' }), nomeDaConta)?.doc
+    const pelaOp = projetarOpParaJogador(gravada({ fichaId: 'treino_pers_arlong', caminho: [], acao: 'criar', valor: paraJson(npc) }), 'treino')?.valor
+    for (const [onde, recebida] of Object.entries({ estado: pelaFicha, op: pelaOp })) {
+      // `toMatchObject` confere o tamanho da lista: as duas armas equipadas, e só elas.
+      expect(recebida, onde).toMatchObject({ mochila: [{ id: 'vaga_serra', equipado: true, regra: { etiquetas: ['Metálico'] } }, { id: 'vaga_pistola', pente: { balaId: 'item_bala', n: 4 } }] })
+      const texto = JSON.stringify(recebida)
+      for (const proibido of ['vaga_balas', 'vaga_sabre', 'vaga_capa', 'vaga_mapa', 'ilha do meio', '"moedas"', 'Chefe']) expect(texto, `${onde}: ${proibido}`).not.toContain(proibido)
+    }
   })
 
   it('membros para o jogador: sem e-mail e sem os removidos', () => {
