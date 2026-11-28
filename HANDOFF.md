@@ -1,3 +1,7 @@
+# 28/11 ~14h: dono deixou tudo na mão do Claude de novo ("vou deixar na sua mão agora"). Seguir sem perguntas, publicar a cada entrega, limpeza periódica.
+- Em voo: kit magnético genérico (wsltlwlf7), ícones de condição (ad1f1294), variações em Livros > NPCs (a0399ef7), Sombra projetada (a45117dc), publicação 0.6.14 (a910b40f).
+- Depois do kit: leva das CONDIÇÕES (tudo personalizável sem efeito embutido + variação ligada por habilidade + abas fábrica/mestre/jogadores + jogador cria por pedido + N pilhas/multiplicador), arte onda 4 (L10-L12), próximos puzzles da FILA, nova rodada do workflow de bugs (itens/companions/site), teste de sessão real quando o dono atualizar o app e deixar fechado.
+
 # 28/11 ~13h30: KIT MAGNÉTICO GENÉRICO rodando (workflow wf_3a1a598e-272, task wsltlwlf7): plano -> E1 dados -> E2 acumulador -> E3 deslocamento -> E4 zona -> testes 1-5 + modelo "Kit magnético (exemplo)" -> verificador. Análise: docs/explorador/kit-vagn-lacunas.md (1ece2ad). Notas: tmp/rel-kit-magnetico/notas.md. Publicar depois (de commit fixo).
 - FILA APROVADA (depois do kit magnético, mexe em lib/condicoes): variação ligada por habilidade ("Ajustar só nesta habilidade"), abas De fábrica/do Mestre/dos jogadores, jogador cria condição por pedido (aprovação do mestre), "aplica N pilhas/multiplicador" na técnica. Ícones de condição (~150-200) em construção (ad1f1294).
 - Também em voo: 0.6.14 publicando (a910b40f), variações recolhidas em Livros > NPCs (a0399ef7), puzzle Sombra projetada (a45117dc).
