@@ -97,6 +97,7 @@ import { passosMinimos } from '../puzzles/mistura/solucao'
 import { camadasDoPuzzle, NOME_DA_FIGURA, NOME_DAS_CAMADAS, NOME_DO_MATERIAL_DAS_CAMADAS, quantasLaminas, textoDaMesa } from '../puzzles/camadas/camadas'
 import { deslizantesDoPuzzle, NOME_DA_FIGURA_DAS_DESLIZANTES, NOME_DAS_DESLIZANTES, NOME_DO_MATERIAL_DAS_DESLIZANTES, NOME_DO_MODO_DAS_DESLIZANTES, textoDoTabuleiro } from '../puzzles/deslizantes/deslizantes'
 import { NOME_DA_FIGURA_DA_SOMBRA, NOME_DA_SOMBRA, NOME_DO_MATERIAL_DA_SOMBRA, sombraDoPuzzle, textoDaBancada as textoDaBancadaDaSombra } from '../puzzles/sombra/sombra'
+import { bolinhaDoPuzzle, labirintoDaBolinha, minimoDeInclinacoes, NOME_DA_BOLINHA, textoDaCaixa, textoDasInclinacoes, textoDoLabirinto } from '../puzzles/bolinha/bolinha'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../puzzles/relevo/relevo'
@@ -891,6 +892,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   // A sombra projetada: os movimentos e quantos recortes estão no lugar (só o mestre vê isso).
   const sombraProjetada = sombraDoPuzzle(puzzle)
   if (sombraProjetada !== null) return textoDaBancadaDaSombra(sombraProjetada, progresso)
+  // O labirinto da bolinha: as inclinações, as quedas e a quantas inclinações da saída a bolinha está (só o mestre vê isso).
+  const caixaDaBolinha = bolinhaDoPuzzle(puzzle)
+  if (caixaDaBolinha !== null) return textoDaCaixa(caixaDaBolinha, progresso)
   if (combinacaoDoPuzzle(puzzle) !== null) return progresso.erros === 0 ? 'Ainda não abriu' : progresso.erros === 1 ? 'Ainda não abriu · 1 erro' : `Ainda não abriu · ${progresso.erros} erros`
   const { postos, total } = contagemDoPuzzle(puzzle, progresso)
   const erros = progresso.erros === 0 ? '' : progresso.erros === 1 ? ' · 1 erro' : ` · ${progresso.erros} erros`
@@ -935,7 +939,16 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   const camadas = camadasDoPuzzle(puzzle)
   const deslizantes = deslizantesDoPuzzle(puzzle)
   const sombraProjetada = sombraDoPuzzle(puzzle)
-  const linhas: readonly { rotulo: string; valor: string }[] = sombraProjetada !== null ? [
+  const caixaDaBolinha = bolinhaDoPuzzle(puzzle)
+  const minimoDaCaixa = caixaDaBolinha === null ? null : minimoDeInclinacoes(labirintoDaBolinha(caixaDaBolinha), caixaDaBolinha.aoCair)
+  const linhas: readonly { rotulo: string; valor: string }[] = caixaDaBolinha !== null ? [
+    // O labirinto da bolinha: o visual do quadro é o da caixa, sem troca de peso e sem castigo.
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DA_BOLINHA}: ${textoDoLabirinto(caixaDaBolinha)}` },
+    { rotulo: 'Mínimo', valor: minimoDaCaixa === null ? 'Sem saída alcançável' : textoDasInclinacoes(minimoDaCaixa) },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : sombraProjetada !== null ? [
     // A sombra projetada: o visual do quadro é o dela, sem troca de peso e sem castigo.
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DA_SOMBRA}: ${sombraProjetada.pecas === 1 ? '1 recorte' : `${sombraProjetada.pecas} recortes`} de ${NOME_DO_MATERIAL_DA_SOMBRA[sombraProjetada.material].toLowerCase()}, ${sombraProjetada.luzMove ? 'o lampião corre' : 'o lampião parado'}` },

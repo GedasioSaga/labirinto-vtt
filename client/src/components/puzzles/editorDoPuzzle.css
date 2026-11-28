@@ -978,6 +978,12 @@ body.pze-arrastando * {
   clip-path: circle(44% at 50% 50%);
 }
 
+/* A caixa da bolinha na miniatura de Meus puzzles: o lugar dela na mesa vem de bolinha/arte.ts (CAIXA). */
+.pzm-mini__caixa {
+  position: absolute;
+  display: block;
+}
+
 /* Os interruptores (28/11): o painel em miniatura na ficha (a regra do mestre e o desenho). Cada casa tem 44 px. */
 .pze-lampioes {
   display: grid;

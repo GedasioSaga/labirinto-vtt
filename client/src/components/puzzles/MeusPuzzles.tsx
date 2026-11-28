@@ -15,6 +15,10 @@ import { urlDaBaseDaCooperacao } from '../../puzzles/cooperacao/arte'
 import { cooperacaoDoPuzzle, cooperacaoNaVista } from '../../puzzles/cooperacao/cooperacao'
 import { PainelDaCooperacao } from '../../puzzles/cooperacao/PainelDaCooperacao'
 import { urlDoSvgDoPainel } from '../../puzzles/relevo/miniatura'
+import { ALTURA_DO_QUADRO, CAIXA, LARGURA_DO_QUADRO, urlDaCaixa, urlDaMesaDaBolinha } from '../../puzzles/bolinha/arte'
+import { bolinhaDoPuzzle, labirintoDaBolinha } from '../../puzzles/bolinha/bolinha'
+import { urlDaBaseDaSombra } from '../../puzzles/sombra/arte'
+import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
 import { lerOAcervoSeFaltar } from '../../stores/acervoDeItensStore'
 import { useDesafiosStore } from '../../stores/desafiosStore'
@@ -179,6 +183,26 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBaseDaCooperacao(cooperacao.material, cooperacao.pontos.map((ponto) => ponto.arte))} alt="" draggable={false} />
         <PainelDaCooperacao cooperacao={vista} resolvido />
+      </span>
+    )
+  }
+  // O labirinto da bolinha: a caixa sobre a mesa, no lugar do visual (que a caixa não usa).
+  const bolinha = bolinhaDoPuzzle(puzzle)
+  if (bolinha !== null) {
+    const lugar = { left: `${(CAIXA.x / LARGURA_DO_QUADRO) * 100}%`, top: `${(CAIXA.y / ALTURA_DO_QUADRO) * 100}%`, width: `${(CAIXA.lado / LARGURA_DO_QUADRO) * 100}%`, height: `${(CAIXA.lado / ALTURA_DO_QUADRO) * 100}%` }
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDaMesaDaBolinha()} alt="" draggable={false} />
+        <img className="pzm-mini__caixa" style={lugar} src={urlDaCaixa(labirintoDaBolinha(bolinha), bolinha.material)} alt="" draggable={false} />
+      </span>
+    )
+  }
+  // A sombra projetada: a parede com a moldura e a bancada com os trilhos (os recortes e o bilhete são da camada da tela).
+  const sombra = sombraDoPuzzle(puzzle)
+  if (sombra !== null) {
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDaBaseDaSombra(sombra.pecas, sombra.luzMove)} alt="" draggable={false} />
       </span>
     )
   }

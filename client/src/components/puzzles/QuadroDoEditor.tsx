@@ -11,6 +11,7 @@ import { camadasDoEditor, camadasDoPuzzle } from '../../puzzles/camadas/camadas'
 import { cooperacaoDoPuzzle, cooperacaoNaVista } from '../../puzzles/cooperacao/cooperacao'
 import { casasResolvidas, deslizantesDoPuzzle, deslizantesNaVista } from '../../puzzles/deslizantes/deslizantes'
 import { bancadaResolvida, sombraDoPuzzle, sombraNaVista } from '../../puzzles/sombra/sombra'
+import { bolinhaDoPuzzle, bolinhaNaVista, labirintoDaBolinha, solucaoDaBolinha } from '../../puzzles/bolinha/bolinha'
 import { progressoInicial } from '../../puzzles/motor'
 import { QuadroDoPuzzle } from '../../puzzles/QuadroDoPuzzle'
 import { TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN, type CombinacaoDoPuzzle, type EncaixeDoPuzzle, type Puzzle } from '../../puzzles/tipos'
@@ -99,7 +100,12 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   // A sombra projetada: a bancada como o jogador a encontra, ou resolvida (a sombra fechada na moldura).
   const daSombra = sombraDoPuzzle(puzzle)
   const parede = daSombra === null ? undefined : sombraNaVista(daSombra, progressoInicial(puzzle), verResolvido ? bancadaResolvida(daSombra) : undefined)
-  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined
+  // O labirinto da bolinha: a caixa como o jogador a encontra; Ver resolvido traça a rota mais curta (a bolinha fica no começo).
+  const daBolinha = bolinhaDoPuzzle(puzzle)
+  const vistaDaCaixa = daBolinha === null ? undefined : bolinhaNaVista(daBolinha, progressoInicial(puzzle))
+  const rotaDaCaixa = daBolinha === null || !verResolvido ? undefined : solucaoDaBolinha(labirintoDaBolinha(daBolinha), daBolinha.aoCair)?.paradas
+  const caixa = vistaDaCaixa === undefined || rotaDaCaixa === undefined ? vistaDaCaixa : { ...vistaDaCaixa, rota: rotaDaCaixa }
+  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined
 
   const comecar = (evento: PointerEvent<HTMLButtonElement>, encaixe: EncaixeDoPuzzle) => {
     if (evento.button !== 0 || arrasto.current !== null) return
@@ -218,6 +224,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         camadas={mesa}
         deslizantes={tabuleiro}
         sombra={parede}
+        bolinha={caixa}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (

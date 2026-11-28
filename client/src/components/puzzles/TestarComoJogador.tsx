@@ -16,6 +16,7 @@ import { camadasDoPuzzle } from '../../puzzles/camadas/camadas'
 import { cooperacaoDoPuzzle } from '../../puzzles/cooperacao/cooperacao'
 import { deslizantesDoPuzzle } from '../../puzzles/deslizantes/deslizantes'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
+import { bolinhaDoPuzzle } from '../../puzzles/bolinha/bolinha'
 import { puzzleAbrePorta } from '../../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type PecaDoAcervo, type Puzzle, type QuemMexe, type TrocaDePeso } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -182,6 +183,8 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   if (deslizantesDoPuzzle(puzzle) !== null) return []
   // A sombra projetada também não (só a bancada).
   if (sombraDoPuzzle(puzzle) !== null) return []
+  // A caixa da bolinha também não (só a caixa).
+  if (bolinhaDoPuzzle(puzzle) !== null) return []
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
   const mistura = misturaDoPuzzle(puzzle)
   if (mistura !== null) {
@@ -236,6 +239,8 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   // A sombra: com a imagem própria, os recortes saem dela; sem ela, não há figura.
   const daSombra = sombraDoPuzzle(puzzle)
   if (daSombra !== null) return daSombra.figura === 'imagem' && daSombra.imagem === null ? 'A sombra ainda não tem imagem: escolha uma no editor, em Sombra.' : null
+  // A caixa da bolinha sempre tem saída (o leitor e o gerador conferem).
+  if (bolinhaDoPuzzle(puzzle) !== null) return null
   const combinacao = combinacaoDoPuzzle(puzzle)
   if (combinacao !== null) return combinacao.forma === 'botoes' && combinacao.resposta.length === 0 ? 'A sequência certa está vazia: assim ninguém resolve. Aperte os botões na ordem, no editor.' : null
   const sem = puzzle.encaixes.filter((encaixe) => (encaixe.jeito === 'peca' ? encaixe.itemId === null : encaixe.metades.some((metade) => metade === null))).length
