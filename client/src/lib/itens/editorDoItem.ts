@@ -616,6 +616,9 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
       break
   }
   if (item.luz !== undefined) f.push(`Aceso, ilumina ${String(item.luz.alcanceEmCasas).replace('.', ',')} ${item.luz.alcanceEmCasas === 1 ? 'casa' : 'casas'} em volta de quem carrega.`)
+  // Kit magnético (D5): as etiquetas valem com o item equipado e no golpe com ele (`etiquetasDaFicha`, `etiquetasDoGolpe`).
+  const etiquetas = item.etiquetas ?? []
+  if (etiquetas.length > 0) f.push(`É ${juntar(etiquetas)}: as regras que pedem ${etiquetas.length === 1 ? 'essa etiqueta' : 'uma dessas etiquetas'} valem com ele equipado e no golpe com ele.`)
   return f
 }
 

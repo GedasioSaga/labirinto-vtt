@@ -25,6 +25,7 @@ import type { PrazoDaCondicao } from '../lib/condicoes/modelo'
 import './batalha/editor/pecas/condicoesDoApp'
 import { condicaoDoSeletor, turnosDaCondicao, useCatalogoDoSeletor, type CatalogoDoSeletor } from './batalha/editor/pecas/condicoesNoSeletor'
 import { OpcoesDeCondicao } from './batalha/editor/pecas/controlesDaPeca'
+import { CampoDeEtiquetas } from './SugestoesDeEtiqueta'
 import { avisoDaPeca, MolduraDaPeca } from './batalha/editor/pecas/MolduraDaPeca'
 import { RegraDeAntes } from './batalha/editor/pecas/RegraDeAntes'
 import { entradaDaPeca } from './batalha/editor/pecas/registro'
@@ -140,6 +141,15 @@ function comPecas(item: ItemDoCatalogo, onde: OndeDaPeca, pecas: PecasDoEfeito |
 }
 
 /** Força em porcentagem inteira, para o controle e para ler ("80%"). */
+/** Kit magnético (D5): os tipos que levam etiqueta (a arma, a munição e a roupa equipada; PLANO.md "Dados"). */
+const TIPOS_COM_ETIQUETA: ReadonlySet<TipoDoItem> = new Set(['corpo', 'fogo', 'hibrida', 'arremesso', 'municao', 'equipamento'])
+
+/** O item com as etiquetas trocadas; nenhuma = sem o campo (como o leitor grava). */
+function comEtiquetas(item: ItemDoCatalogo, etiquetas: readonly string[]): ItemDoCatalogo {
+  const { etiquetas: _antes, ...sem } = item
+  return etiquetas.length === 0 ? sem : { ...sem, etiquetas: [...etiquetas] }
+}
+
 function porcento(forca: number): number {
   return Math.round(forca * 100)
 }
@@ -1043,6 +1053,15 @@ export function ItemDoCatalogoDialog({ item, novo, alvos, onSalvar, onApagar, on
                 bloqueio={empilhaSozinho ? 'Liga sozinho neste tipo.' : null}
                 onChange={(empilhavel) => setRascunho((atual) => ({ ...atual, empilhavel }))}
               />
+              {/* Kit magnético (D5): o material da arma, da armadura e da munição ("Metálico"), lido pelas regras «só em». */}
+              {TIPOS_COM_ETIQUETA.has(tipo) && (
+                <CampoDeEtiquetas
+                  idBase={`${idBase}-etiquetas`}
+                  etiquetas={rascunho.etiquetas ?? []}
+                  dica="O material ou o jeito do item (Metálico, Madeira). Vale com ele equipado e no golpe com ele: as regras «só em quem é…» e «com Metálico» leem daqui."
+                  onMudar={(etiquetas) => setRascunho((atual) => comEtiquetas(atual, etiquetas))}
+                />
+              )}
             </Secao>
           )}
 

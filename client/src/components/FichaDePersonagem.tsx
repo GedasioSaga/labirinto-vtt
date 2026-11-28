@@ -16,6 +16,7 @@ import { ABA_DOS_ITENS } from '../lib/livros/coisaERegra'
 import { ABA_DAS_ARMAS } from '../lib/batalha/leituraDaFicha'
 import { ImagemOuIniciais } from './FichaPecas'
 import { AtributosDaFicha, AtributosEditaveis, RecursosDaFicha, RecursosEditaveis } from './FichaNumeros'
+import { CampoDeEtiquetas } from './SugestoesDeEtiqueta'
 import './FichaDePersonagem.css'
 
 /**
@@ -243,23 +244,13 @@ function EscolhasDoPersonagem({ personagem, sistema, editando, onChange }: { per
           </label>
         )
       })}
-      <label className="lb-field" htmlFor={`${idBase}-etiquetas`}>
-        <span className="lb-label">Etiquetas (separadas por vírgula)</span>
-        <input
-          id={`${idBase}-etiquetas`}
-          className="lb-input"
-          defaultValue={personagem.etiquetas.join(', ')}
-          onChange={(event) =>
-            onChange({
-              ...personagem,
-              etiquetas: event.target.value
-                .split(',')
-                .map((etiqueta) => etiqueta.trim())
-                .filter((etiqueta) => etiqueta.length > 0),
-            })
-          }
-        />
-      </label>
+      {/* Kit magnético (D5): o mesmo campo das etiquetas do item, com as do Acervo de sugestão. */}
+      <CampoDeEtiquetas
+        idBase={`${idBase}-etiquetas`}
+        etiquetas={personagem.etiquetas}
+        dica="O que a ficha é (Metálico, Voador). As regras «só em quem é…» leem daqui e dos itens equipados."
+        onMudar={(etiquetas) => onChange({ ...personagem, etiquetas })}
+      />
     </div>
   )
 }
