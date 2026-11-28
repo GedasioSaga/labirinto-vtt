@@ -37,8 +37,15 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra'>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha'>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // O labirinto da bolinha: as inclinações feitas (todos veem a caixa); os buracos só entram no texto quando existem.
+  const bolinha = vista.bolinha
+  if (bolinha !== undefined) {
+    const inclinacoes = `${bolinha.inclinacoes} ${bolinha.inclinacoes === 1 ? 'inclinação' : 'inclinações'}`
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${inclinacoes}.` }
+    return { destaque: bolinha.inclinacoes > 0 ? `${inclinacoes}.` : '', resto: `${bolinha.inclinacoes > 0 ? ' ' : ''}Incline a caixa até a bolinha cair na saída${bolinha.buracos.length > 0 ? ', sem cair nos buracos' : ''}.` }
+  }
   // A sombra projetada: os movimentos feitos (todos veem a parede), nunca quantos recortes estão no lugar.
   const sombra = vista.sombra
   if (sombra !== undefined) {

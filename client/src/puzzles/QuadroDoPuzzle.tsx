@@ -28,9 +28,10 @@ import { BaseDaMistura, PainelDaMistura, type PropsDaBancada } from './mistura/P
 import { BaseDasCamadas, PainelDasCamadas, type PropsDaMesa } from './camadas/MesaDeLuz'
 import { BaseDasDeslizantes, PainelDasDeslizantes } from './deslizantes/TabuleiroDeslizante'
 import { BaseDaSombra, PainelDaSombra } from './sombra/TeatroDeSombra'
+import { BaseDaBolinha, PainelDaBolinha } from './bolinha/CaixaDaBolinha'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { PESO_MAX } from './tipos'
-import type { SombraNaVista } from './tipos'
+import type { BolinhaNaVista, DirecaoDaBolinha, SombraNaVista } from './tipos'
 import type { CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, MisturaNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
 
@@ -96,6 +97,12 @@ export interface PropsDoQuadroDoPuzzle {
   sombra?: SombraNaVista
   /** O que mexer um recorte (ou o lampião) faz. Sem isto, a bancada é só para ver. */
   onMexerSombra?: (alvo: number, casa: number | undefined, giro: number | undefined) => void
+  /** A caixa do labirinto da bolinha (a arte vira a mesa e a caixa); ausente = outro puzzle. */
+  bolinha?: BolinhaNaVista
+  /** O que inclinar a caixa faz. Sem isto, a caixa é só para ver. */
+  onInclinar?: (direcao: DirecaoDaBolinha) => void
+  /** O Recomeçar da caixa (só aparece quando o mestre deixa). */
+  onRecomecarBolinha?: () => void
   /** O nome do quadro para o leitor de tela ("Fonte", o título público). */
   rotulo?: string
   className?: string
@@ -105,10 +112,10 @@ export interface PropsDoQuadroDoPuzzle {
 }
 
 export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
-  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra } = props
+  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha } = props
   const id = useId()
   // O medalhão e os painéis contam como arte: o cartão do desfecho espera as juntas (ou os lampiões) acenderem e o acorde soar.
-  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined, onAbriu)
+  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined, onAbriu)
   const grao = graoDoQuadro()
   // A Porta de brasões: a placa e os encaixes somem quando a porta se abre.
   const encaixesSomem = visual.tipo === 'modelo' && visual.modelo === 'porta'
@@ -123,7 +130,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         'qpz',
         resolvido && 'is-resolvido',
         resolvido && abrindo && 'is-abrindo',
-        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && 'is-porta',
+        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && 'is-porta',
         relevo !== null && 'is-relevo',
         giratorias !== undefined && 'is-giratorias',
         interruptores !== undefined && 'is-interruptores',
@@ -132,6 +139,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         camadas !== undefined && 'is-camadas',
         deslizantes !== undefined && 'is-deslizantes',
         sombra !== undefined && 'is-sombra',
+        bolinha !== undefined && 'is-bolinha',
         props.className,
       )}
       role="group"
@@ -151,6 +159,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         <BaseDasDeslizantes deslizantes={deslizantes} />
       ) : sombra !== undefined ? (
         <BaseDaSombra sombra={sombra} />
+      ) : bolinha !== undefined ? (
+        <BaseDaBolinha />
       ) : relevo !== null ? (
         <ArteDoRelevo visual={relevo} fonte={fonte} />
       ) : (
@@ -207,6 +217,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         {camadas !== undefined && <PainelDasCamadas camadas={camadas} resolvido={resolvido} {...props.acoesDasCamadas} teclado={props.tecladoDoControle} />}
         {deslizantes !== undefined && <PainelDasDeslizantes deslizantes={deslizantes} resolvido={resolvido} onDeslizar={props.onDeslizar} eu={props.eu} teclado={props.tecladoDoControle} />}
         {sombra !== undefined && <PainelDaSombra sombra={sombra} resolvido={resolvido} onMexer={props.onMexerSombra} eu={props.eu} teclado={props.tecladoDoControle} />}
+        {bolinha !== undefined && <PainelDaBolinha bolinha={bolinha} resolvido={resolvido} onInclinar={props.onInclinar} onRecomecar={props.onRecomecarBolinha} eu={props.eu} teclado={props.tecladoDoControle} />}
       </div>
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}

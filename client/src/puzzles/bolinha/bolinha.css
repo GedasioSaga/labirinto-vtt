@@ -1,0 +1,419 @@
+/* O LABIRINTO DA BOLINHA (28/11): a camada que se mexe por cima da base (a mesa e a sombra da caixa). */
+
+.qpz-bl {
+  --bl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --bl-foco: var(--lb-color-brass-bright, #f0cf7a);
+  --bl-outro: #8fd3ff;
+  --bl-angulo: 3.5deg;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.qpz-bl-base img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A caixa: inclina para o lado pedido (entra rápido, volta mais devagar); o teclado e o movimento reduzido não inclinam. */
+.qpz-bl__caixa {
+  position: absolute;
+  z-index: 1;
+  transform: perspective(2400px) rotateX(0deg) rotateY(0deg);
+  transition: transform 220ms var(--bl-ease);
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  border-radius: 1.4%;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.qpz-bl.is-parado .qpz-bl__caixa {
+  cursor: default;
+}
+
+.qpz-bl__caixa:active {
+  cursor: grabbing;
+}
+
+.qpz-bl__caixa[data-inclina] {
+  transition-duration: 130ms;
+}
+
+.qpz-bl__caixa[data-inclina='cima'] {
+  transform: perspective(2400px) rotateX(var(--bl-angulo)) rotateY(0deg);
+}
+
+.qpz-bl__caixa[data-inclina='baixo'] {
+  transform: perspective(2400px) rotateX(calc(var(--bl-angulo) * -1)) rotateY(0deg);
+}
+
+.qpz-bl__caixa[data-inclina='direita'] {
+  transform: perspective(2400px) rotateX(0deg) rotateY(var(--bl-angulo));
+}
+
+.qpz-bl__caixa[data-inclina='esquerda'] {
+  transform: perspective(2400px) rotateX(0deg) rotateY(calc(var(--bl-angulo) * -1));
+}
+
+.qpz-bl__caixa:focus-visible {
+  outline: 3px solid var(--bl-foco);
+  outline-offset: 6px;
+}
+
+.qpz-bl__labirinto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* O copo de latão da saída: um brilho quente parado, que acende quando a bolinha cai nele. */
+.qpz-bl__brilho {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 140, 0.34), rgba(255, 190, 100, 0.1) 52%, rgba(255, 180, 90, 0) 72%);
+  mix-blend-mode: screen;
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity 600ms ease 120ms;
+}
+
+.qpz-bl.is-resolvido .qpz-bl__brilho {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(255, 226, 160, 0.7), rgba(255, 196, 110, 0.26) 50%, rgba(255, 180, 90, 0) 74%);
+}
+
+/* A rota resolvida (só no editor): o traço de latão e as paradas numeradas. */
+.qpz-bl__rota {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.qpz-bl__rota polyline {
+  fill: none;
+  stroke: rgba(255, 222, 150, 0.85);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 16;
+}
+
+.qpz-bl__rota circle {
+  fill: rgba(30, 20, 12, 0.86);
+  stroke: rgba(255, 222, 150, 0.9);
+  stroke-width: 3;
+}
+
+.qpz-bl__rota text {
+  fill: #ffe7b3;
+  font: 600 22px / 1 var(--lb-font-sans);
+  text-anchor: middle;
+}
+
+/* A bolinha: pintada só por transform, quadro a quadro, fora do React. */
+.qpz-bl__bola {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  aspect-ratio: 1;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.qpz-bl__bola img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Encostada na parede: um tranco curto para o lado pedido (ouviu, mas não tem para onde ir). */
+.qpz-bl__bola.is-encosta-cima img {
+  animation: bl-encosta-cima 180ms ease-out;
+}
+
+.qpz-bl__bola.is-encosta-baixo img {
+  animation: bl-encosta-baixo 180ms ease-out;
+}
+
+.qpz-bl__bola.is-encosta-direita img {
+  animation: bl-encosta-direita 180ms ease-out;
+}
+
+.qpz-bl__bola.is-encosta-esquerda img {
+  animation: bl-encosta-esquerda 180ms ease-out;
+}
+
+@keyframes bl-encosta-cima {
+  40% {
+    translate: 0 -7%;
+  }
+}
+
+@keyframes bl-encosta-baixo {
+  40% {
+    translate: 0 7%;
+  }
+}
+
+@keyframes bl-encosta-direita {
+  40% {
+    translate: 7% 0;
+  }
+}
+
+@keyframes bl-encosta-esquerda {
+  40% {
+    translate: -7% 0;
+  }
+}
+
+/* A legenda à esquerda e a coluna dos controles à direita: cartões escuros, como na sombra. */
+.qpz-bl__legenda,
+.qpz-bl__painel {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(14, 10, 8, 0.86);
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  color: var(--lb-color-parchment, #ece0c8);
+}
+
+.qpz-bl__painel {
+  min-width: 164px;
+}
+
+.qpz-bl__legenda p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 400 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-bl__icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.qpz-bl__icone--saida {
+  background: radial-gradient(circle, #2a1a0c 36%, #e6c27a 40%, #a8782e 72%, #5c3c16 100%);
+}
+
+.qpz-bl__icone--buraco {
+  background: radial-gradient(circle at 50% 40%, #000 52%, #2a1c12 70%, #6b4a2a 100%);
+}
+
+.qpz-bl__icone--comeco {
+  border: 2px dashed rgba(236, 224, 200, 0.75);
+  box-sizing: border-box;
+}
+
+.qpz-bl__titulo {
+  margin: 0;
+  font: 400 var(--lb-font-size-md) / 1.2 var(--lb-font-display);
+}
+
+.qpz-bl__dica,
+.qpz-bl__contas {
+  margin: 0;
+  color: var(--lb-color-parchment-dim, #b9ad96);
+  font: 400 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-bl__contas {
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-bl__quem {
+  margin: 0;
+  color: var(--bl-outro);
+  font: 500 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+/* A cruz das setas: quatro botões de 44 px em cruz. */
+.qpz-bl__cruz {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 6px;
+  justify-content: center;
+}
+
+.qpz-bl__seta,
+.qpz-bl__recomecar {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 190, 120, 0.4);
+  background: rgba(60, 40, 22, 0.6);
+  color: #f3dfb4;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--bl-ease),
+    background-color 150ms ease;
+}
+
+.qpz-bl__seta {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.qpz-bl__seta svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qpz-bl__seta--cima {
+  grid-area: 1 / 2;
+}
+
+.qpz-bl__seta--esquerda {
+  grid-area: 2 / 1;
+}
+
+.qpz-bl__seta--esquerda svg {
+  rotate: -90deg;
+}
+
+.qpz-bl__seta--direita {
+  grid-area: 2 / 3;
+}
+
+.qpz-bl__seta--direita svg {
+  rotate: 90deg;
+}
+
+.qpz-bl__seta--baixo {
+  grid-area: 3 / 2;
+}
+
+.qpz-bl__seta--baixo svg {
+  rotate: 180deg;
+}
+
+.qpz-bl__recomecar {
+  padding: 0 12px;
+  font: 500 var(--lb-font-size-xs) / 1 var(--lb-font-sans);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-bl__seta:hover,
+  .qpz-bl__recomecar:hover:not([aria-disabled='true']) {
+    background: rgba(96, 64, 32, 0.75);
+  }
+}
+
+.qpz-bl__seta:active,
+.qpz-bl__recomecar:active:not([aria-disabled='true']) {
+  transform: scale(0.96);
+}
+
+.qpz-bl__seta:focus-visible,
+.qpz-bl__recomecar:focus-visible {
+  outline: 3px solid var(--bl-foco);
+  outline-offset: 2px;
+}
+
+.qpz-bl__recomecar[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* O relógio da tentativa: a barra que esvazia (de 250 em 250 ms, sem quadro a quadro) e os minutos. */
+.qpz-bl__relogio {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.qpz-bl__ampulheta {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(236, 224, 200, 0.14);
+  overflow: hidden;
+}
+
+.qpz-bl__ampulheta span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a8782e, #e6c27a);
+  transform-origin: 0 50%;
+  transition: transform 250ms linear;
+}
+
+.qpz-bl__relogio:not(.is-correndo) .qpz-bl__ampulheta span {
+  opacity: 0.55;
+}
+
+.qpz-bl__relogio.is-pouco .qpz-bl__ampulheta span {
+  background: linear-gradient(90deg, #a83a2e, #e6867a);
+}
+
+.qpz-bl__tempo {
+  font: 500 var(--lb-font-size-xs) / 1 var(--lb-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-bl__relogio.is-pouco .qpz-bl__tempo {
+  color: #ffb3a6;
+}
+
+.qpz-bl__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Movimento reduzido: a caixa não inclina, o tranco vira um piscar; o acender da saída (um esmaecer) fica. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz-bl__caixa {
+    transition: none;
+  }
+
+  .qpz-bl__bola.is-encosta-cima img,
+  .qpz-bl__bola.is-encosta-baixo img,
+  .qpz-bl__bola.is-encosta-direita img,
+  .qpz-bl__bola.is-encosta-esquerda img {
+    animation: bl-aviso 240ms ease;
+  }
+
+  .qpz-bl__seta:active,
+  .qpz-bl__recomecar:active:not([aria-disabled='true']) {
+    transform: none;
+  }
+
+  .qpz-bl__ampulheta span {
+    transition: none;
+  }
+}
+
+@keyframes bl-aviso {
+  50% {
+    opacity: 0.55;
+  }
+}

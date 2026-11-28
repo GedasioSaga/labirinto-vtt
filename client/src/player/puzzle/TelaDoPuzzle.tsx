@@ -22,6 +22,7 @@ import { tocarSomDasCamadas } from '../../puzzles/camadas/somDasCamadas'
 import { tocarSomDasGiratorias } from '../../puzzles/giratorias/somDasGiratorias'
 import { tocarSomDasDeslizantes } from '../../puzzles/deslizantes/somDasDeslizantes'
 import { tocarSomDaSombra } from '../../puzzles/sombra/somDaSombra'
+import type { DirecaoDaBolinha } from '../../puzzles/tipos'
 import { tocarSomDosInterruptores } from '../../puzzles/interruptores/somDosInterruptores'
 import { tocarSomDaCooperacao } from '../../puzzles/cooperacao/somDaCooperacao'
 import { tocarSomDoRelevo } from '../../puzzles/relevo/somDoRelevo'
@@ -99,6 +100,8 @@ const NOTA_DOS_INTERRUPTORES = 'Este puzzle não usa peças: puxe as alavancas d
 const NOTA_DAS_DESLIZANTES = 'Este puzzle não usa a mochila: deslize as peças do tabuleiro.'
 /** O aviso da mochila na sombra projetada (os recortes são os da bancada). */
 const NOTA_DA_SOMBRA = 'Este puzzle não usa a mochila: gire e corra os recortes da bancada.'
+/** O aviso da mochila no labirinto da bolinha (só a caixa se mexe). */
+const NOTA_DA_BOLINHA = 'Este puzzle não usa a mochila: incline a caixa para a bolinha rolar.'
 const NOTA_DA_COOPERACAO = 'Este puzzle não usa peças: acione o seu ponto junto com quem está nos outros.'
 
 export function TelaDoPuzzle({ raiz, ...props }: PropsDaTelaDoPuzzle) {
@@ -373,6 +376,9 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
     (alvo: number, casa: number | undefined, giro: number | undefined) => agir({ tipo: 'mexerSombra', alvo, ...(casa !== undefined ? { casa } : {}), ...(giro !== undefined ? { giro } : {}) }, { tipo: 'controle' }),
     [agir],
   )
+  // O labirinto da bolinha pede só o lado: o host rola a bolinha na regra dele e conta a inclinação (o som do acerto toca na caixa, quando a bolinha cai na saída).
+  const inclinarCaixa = useCallback((direcao: DirecaoDaBolinha) => agir({ tipo: 'inclinar', direcao }, { tipo: 'controle' }), [agir])
+  const recomecarBolinha = useCallback(() => agir({ tipo: 'recomecar' }, { tipo: 'controle' }), [agir])
 
   const trocar = useCallback(() => {
     const troca = vista.troca
@@ -533,7 +539,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   // ---------------------------------------------------------------- o cartão do desfecho: Texto logo, Cena depois da arte
 
   // O medalhão também espera: as juntas acendem e o acorde soa antes do cartão.
-  const comArte = vista.visual.tipo === 'modelo' || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined
+  const comArte = vista.visual.tipo === 'modelo' || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined
   useEffect(() => {
     if (desfechoPendente === null || !vista.resolvido) return
     const mostrar = () => {
@@ -683,6 +689,9 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
               onDeslizar={vista.versaoNova === true ? undefined : deslizarPeca}
               sombra={vista.sombra}
               onMexerSombra={vista.versaoNova === true ? undefined : mexerSombra}
+              bolinha={vista.bolinha}
+              onInclinar={vista.versaoNova === true ? undefined : inclinarCaixa}
+              onRecomecarBolinha={vista.versaoNova === true ? undefined : recomecarBolinha}
               rotulo={titulo}
             >
               {cartao !== null && <CartaoDoDesfecho titulo={titulo} desfecho={cartao} eu={eu} onContinuar={fecharCartao} teste={teste} onVoltar={() => sair(false)} />}
@@ -704,7 +713,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           novas={novas}
           pv={ehTeste ? null : pv}
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
-          nota={vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? NOTA_DAS_DESLIZANTES :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
+          nota={vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? NOTA_DAS_DESLIZANTES :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

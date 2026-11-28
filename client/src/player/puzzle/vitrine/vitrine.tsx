@@ -20,7 +20,8 @@ import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, METAIS_DO_RELEVO } from '
 import type { CamadasDoPuzzle, CooperacaoDoPuzzle, DeslizantesDoPuzzle, IdDaPecaDesenhada, PecaDoAcervo, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../../../puzzles/tipos'
 import { deslizantesPadrao, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
 import { sombraPadrao } from '../../../puzzles/sombra/sombra'
-import type { SombraDoPuzzle } from '../../../puzzles/tipos'
+import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../puzzles/bolinha/bolinha'
+import type { BolinhaDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -378,7 +379,32 @@ function bancadaDeSombra(nomePublico: string, mudar: Partial<SombraDoPuzzle>): (
   }
 }
 
+/**
+ * O labirinto da bolinha (28/11): `?puzzle=bolinha` (o Claustro de fábrica, em
+ * madeira, sem buracos) e `bolinhaBuracos` (um 8 por 8 gerado, de latão, com
+ * buracos e 90 s por tentativa). O Bento já inclinou uma vez (pelo motor).
+ */
+function caixaDaBolinha(nomePublico: string, mudar: Partial<BolinhaDoPuzzle>): () => Exemplo {
+  return () => {
+    const caixa: BolinhaDoPuzzle = { ...bolinhaPadrao(4242), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = caixa
+    puzzle.dica = { tipo: 'texto', texto: caixa.buracos ? 'Antes de inclinar, siga com o olho até onde a bolinha vai parar.' : 'A bolinha só para quando encosta numa parede.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'A bolinha cai no copo de latão. Um trinco estala dentro da caixa, e a porta ao lado destrava.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    let n = 0
+    const pelo = { quem: BENTO, agora: Date.now(), modo: 'jogo' as const, pecaDoAcervo, novoId: () => `vitrine-${++n}` }
+    const comeco = progressoInicial(puzzle)
+    const primeira = solucaoDaBolinha(labirintoDaBolinha(caixa), caixa.aoCair)?.direcoes[0] ?? 'direita'
+    const inclinado = agirNoPuzzle(puzzle, comeco, [], { tipo: 'inclinar', direcao: primeira }, pelo)
+    return { puzzle, mochila: [vaga(CORDA)], progresso: inclinado.progresso }
+  }
+}
+
 const EXEMPLOS = {
+  bolinha: caixaDaBolinha('Caixa do Claustro', {}),
+  bolinhaBuracos: caixaDaBolinha('Caixa do Ferreiro', { desenho: 'gerado', lado: 8, semente: 4242, material: 'latao', buracos: true, tempo: 90 }),
   sombra: bancadaDeSombra('Parede do Corvo', {}),
   sombraLuz: bancadaDeSombra('Sala do Lobo', { figura: 'lobo', material: 'ferro', pecas: 3, luzMove: true }),
   fonte,
