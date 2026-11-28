@@ -1,0 +1,146 @@
+# Plano: mecânicas genéricas a partir do kit "Punho Magnético" do Vagn
+
+Fontes: pedido de 28/11 11:59 (fim do `PEDIDOS.md`) e `docs/explorador/kit-vagn-lacunas.md` (itens A a L, lacunas 1 a 14). Regras do dono: uma coisa, um lugar (a mesma peça e a mesma função no editor, no motor e no texto gerado); nada do que existe some; ficha, técnica, item e condição de antes abrem e jogam igual (tudo aditivo e opcional). O dono não responde: as decisões abaixo são do Claude, pelo recomendado. Caminhos relativos a `client/src/`. Escrito só lendo o código; nada implementado.
+
+## 0. Como construir
+
+- Quatro etapas em sequência (E1 → E4), um dono por vez: `programador` (Opus 5.5 max) faz `lib/` e `stores/`; depois `programador-frontend` (Opus 5.5 max) faz `components/` e `pixi/`. Direto na main, sem worktree nem stash; commit por assunto a cada parte pronta (`git commit -m "<inglês>" -- <caminhos>`).
+- Portões no fim de cada etapa: `rtk proxy npx tsc --noEmit` em `client` e `rtk proxy npx tsc --noEmit -p lobby/nuvem/tsconfig.json`, exit 0; os testes de batalha listados na etapa, verdes (RAM livre ≥ 3 GB). Teste novo só na etapa de testes (§7).
+- Fora de todas as etapas: `net/` inteiro (inclui `net/protocol.ts`), `stores/batalha/ordem.ts`, `docs/verification/*.png`, `src/puzzles/*`, `components/puzzles/*`, `components/livros/PaginaNpcs.tsx`, `ArrastoDoBestiario`, `dbt/mundo/PaginaNpcsDBT.tsx`, `../labirinto-release`. `lobby/nuvem/src` não muda: o Worker embute o motor e sai junto no próximo publicar.
+
+## 1. Decisões (do Claude)
+
+- **D1 Formato.** `mecanica` versão 6 (`mecanica/modelo.ts:39`) = a 5 com os campos novos, todos opcionais. `precisaDaVersao6` só quando a técnica usa um deles; o resto segue gravado como 1 a 5. O app de antes lê a 6 como "atualize o app" (à mão), nunca pela metade.
+- **D2 Nada novo no cartão fora da `mecanica`**: o leitor do cartão apaga chave desconhecida no app velho, no fio LAN e no Worker (`habilidades-rework/MAPA.md` §1.3). Item: chave nova em `BlocosDoItem` (`lib/itens/modelo.ts:141`), lida por `blocosDoItemLidos` (`lib/itens/leitura.ts:187`, o juiz do disco, do fio e do Worker) e levada na `regra` da vaga. Ficha e NPC: o `Personagem.etiquetas` que já existe (`lib/personagem.ts:240`). Condição: campos novos no catálogo (`PrazoDaCondicao` e peças, `lib/condicoes/modelo.ts`).
+- **D3 O motor lê a tradução**, nunca a peça crua: técnica → `MecanicaAMao` (`mecanica/leitura.ts:364`); condição → `RegrasDoSelo` congelada no selo (`lib/condicoes/traducao.ts`).
+- **D4 Um filtro de golpe só.** O "Vale em" do acumulador (`requisitos/modelo.ts:395`) vira `ValeEmDoGolpe` (o nome antigo fica de apelido): os 5 jeitos de hoje + `corpo` e `distancia`, e em qualquer um `etiqueta?` (na arma, bala ou arremesso do golpe; `etiquetaEm: 'alvo'` = no alvo). Uma função casa: `golpeVale` em `bonusDoGolpe.ts` (generaliza `parteValeNoGolpe`), contra os `FatosDoGolpe` (o `GolpeDoBonus` de hoje + corpo a corpo, etiquetas e o `OQueOGolpeTem` do Anula), montados uma vez por golpe em `lib/batalha/golpe.ts`. Uma tela (`editor/pecas/ValeEmDoMedidor.tsx`, generalizada) e uma frase (`fraseDoValeEm`). Usam: dano do acumulador, subida, gatilho, Imbuir, Marca, "Ataca com" e Anula.
+- **D5 Uma etiqueta só**: texto curto comparado sem acento nem caixa (`chaveDaCondicao`). Leitor novo `lib/batalha/etiquetas.ts`: `etiquetasDaFicha` (ficha + itens equipados), `etiquetasDoGolpe` (arma, bala ou arremesso usados), `temEtiqueta`. NPC sem ficha não tem etiqueta. As `marcas` do cartão seguem só do requisito G2 (não viram material).
+- **D6 Um deslocamento só**: `caminhoDoDeslocamento` (generaliza `casasDoEmpurrao`, `aoAcertarDoItem.ts:169`) e `mesa.deslocarToken` (generaliza `empurrarToken`, `lib/batalha/mesa.ts:124`, `stores/mesaDaAventura.ts:220`). Passam por eles o efeito Mover, a resposta da Pergunta, o Impacto com casas e o Empurrar do item. Desfazer = a parte `empurrao` de hoje (`registro.ts:302`).
+- **D7 Um teste só**: `rolarDisputa` (`disputa.ts:135`). O teste ganha a categoria `contra`; vantagem e imunidade saem de uma função (`lib/batalha/resiste.ts`, nova) que todo rolador consulta.
+- **D8 Valor da ficha = variável de fórmula**, lida na hora na ficha de quem usa (CD, dano, cura; `formula.ts`, sem mudar `cdDaExpressao`). No alcance e no tamanho da área a técnica guarda o nome do valor e o número de reserva; UMA função (`alvoComOsValores`) troca pelo valor onde há ficha: host (`golpe.ts:1029`, `:1068`), mira (`components/batalha/dadosDoMenu.ts:984`) e `alcance/doGolpe.ts:42`. Sem o valor na ficha (técnica copiada), vale a reserva.
+- **D9 A zona só põe condições**: todo efeito dela é peça de condição do catálogo; a zona guarda área, prazo, quem pega e o teste.
+- **D10 Sem mapa** (Arena, treino e duelo do Worker, sem `posicaoDoToken`): Mover e zona viram nota no registro ("sem mapa: o mestre move"); teste, dano e condição rodam igual.
+- **D11 O Impacto com `casas` passa a empurrar de verdade** (hoje só escreve "o mestre move a ficha", `mecanica/golpe.ts:71`): mesma regra, agora executada, com linha e Desfazer. Vai nas notas da versão.
+
+## 2. Lacuna → etapa
+
+| Lacunas (kit-vagn-lacunas.md) | Etapa | Fecha no kit |
+|---|---|---|
+| 4 etiqueta de material · 5 corpo a corpo · 14 Imbuir por técnica · 12a Ação de Movimento | E1 | A, H, I, J, K, L |
+| 6 vantagem no próximo ataque · 7 prazo de quem pôs · 8 um alvo por vez · 10 valor da ficha | E1 | C, D, E, G |
+| 2 gasto escolhido e bônus pelo gasto · 3 filtros e teto por rodada | E2 | A, C, I, L |
+| 1 empurrar/puxar com teste · 9 colisão · 11 teste com categoria e resistência · 12b mover a si | E3 | B, F, G, H, I, J |
+| 13 zona no chão com efeitos por etiqueta | E4 | K |
+
+## 3. E1 Base de dados
+
+**Dados.**
+- Etiquetas: `BlocosDoItem.etiquetas?: string[]` (até 8, 24 letras; arma, armadura = equipamento na parte `corpo`, munição, arremesso), lida em `blocosDoItemLidos` e no Acervo (`itemDoCatalogoLido`, `lib/acervoDeItens.ts`). Ficha/NPC: `Personagem.etiquetas`.
+- `AlvoDaMecanica` (`modelo.ts:122`): `corpoACorpo?: true` (caixa; nada derivado do alcance, para o +20 corpo a corpo da raça não mudar nas técnicas de hoje); `exigeEtiqueta?: string` (junto de `exigeSelo`, basta um dos dois: o "Polarizado ou metal" da Repulsão); `alcanceDoValor?` e `areaDoValor?` (nome do valor; área só `raio`, `linha`, `cruz`, `leque`).
+- `AcaoDaMecanica` (`modelo.ts:92`) e `AcaoDaTecnica` (`combate.ts:51`) ganham `movimento`.
+- Peça nova `valor` (`pecas.ts`, qualquer uso, 1 por técnica): `{ valores: { nome, n }[] }`, até 6. Nome único na ficha, nunca nome ou abreviação de atributo nem "arma", "dano da arma", "dano da bala". `valoresDaFicha(personagem)` (novo `lib/batalha/valoresDaFicha.ts`, memo por ficha) lê as técnicas montadas; o primeiro nome vence e o editor avisa o repetido.
+- `PecaImbuir.valeEm?: ValeEmDoGolpe` (ausente = todo golpe, como hoje).
+- Marca da técnica (`PecaMarca`, `pecas.ts:286`) e da condição (peça `marca`): vezes/mult de 1 a 5 (hoje 2, `pecas.ts:739`, `condicoes/modelo.ts:222`), o 1 só junto de `vantagem?: true` (o próximo golpe de quem aproveita sai com vantagem = o marcado reage com desvantagem); `so?: ValeEmDoGolpe`.
+- `PrazoDaCondicao` (`condicoes/modelo.ts:126`): `contaNaVez?: 'quemPos'` (desconta no fim da vez de quem pôs; a vez em que nasceu não conta) e `umAlvo?: true` (pôr em outro tira do anterior, por quem pôs).
+
+**Motor.**
+- `formula.ts`: variável = atributo, depois valor da ficha. "10 + Proficiência em Fruta + mod(Espírito)" fecha na CD, no dano e na cura.
+- `golpe.ts` monta os `FatosDoGolpe` e os guarda no `GolpeDaBatalha` (só do host); corpo a corpo = Atacar por `atacarCorpoACorpo` (`golpe.ts:1529`) ou técnica com a caixa (`linhaDasPecas` põe `corpoACorpo: { somaDaRaca: true }`, a regra da raça que já existe).
+- Imbuir: `extraDeTodoGolpe` e `perguntasDoGolpe` (`mecanicasAMao.ts`) só perguntam se `golpeVale(imbuir.valeEm, fatos)`.
+- Exige etiqueta: `soContraOSelo` (`leitura.ts:413`) vira `soContra { selo?, etiqueta?, motivo }`, conferido no host e na mira.
+- Ação de Movimento: `acoes.ts` gasta 1 Movimento (apagada sem ele; os blocos da vez caem como no andar); `lerAcao` lê "Ação de Movimento" no texto.
+- Selo: `SeloDaBatalha.posPor?` (o personagem que pôs, via `OndeNasceOSelo`, `lib/batalha/selos.ts:147`); `RegrasDoSelo.contaNaVezDeQuemPos?` e `umAlvo?` saem de `traducao.ts`. `contarSelos` (`lib/batalha/selos.ts:500`) desconta esses na vez de quem pôs; `entradaDoSelo` (`:443`) põe em `apagados` a mesma condição do mesmo `posPor` em outra ficha. `quemPos` (`stores/batalha/vez.ts:553`) lê `posPor` primeiro.
+- Marca: `marcaVantagem?`/`marcaSo?` no selo; `vantagemDaReacao` (`lib/batalha/condicoes.ts:353`) dá desvantagem ao marcado contra o golpe de `marcaDe` que passa no `marcaSo`; x1 não multiplica o dano.
+
+**Editor.** `LinhaDaAcao`: cartão "Movimento". `BlocoDoAlvo`: caixa "Golpe corpo a corpo"; "Só em quem tem: [selo] ou [etiqueta]"; ao lado do alcance e do tamanho da área, "do valor [Campo ▾] (2)". `BlocoDoTeste`: embaixo da fórmula da CD, os valores da ficha como atalho. Peça nova "Valores da ficha" (`editor/pecas/PecaValor.tsx` + `registro.ts`). `PecaImbuir`: "Vale em". `PecaMarca` (técnica e condição): x1, "com vantagem", "só em". `PrazoESaida` (condições): "conta na vez de quem pôs" e "um alvo por vez". `ItemDoCatalogoDialog`: "Etiquetas", com as já usadas no Acervo como sugestão.
+**Mira.** Alcance e área pelo valor ("Campo: 2 casas"); custo "Ação de Movimento"; "Imbuir?" só nas técnicas do Vale em; o alvo sem o selo nem a etiqueta sai com o motivo.
+**Registro.** "Polarizado sai do Goblin (um alvo por vez)"; "Polarizado acaba no fim da vez do Vagn"; "Puxado: o alvo reage com desvantagem (marca)".
+**Texto gerado** (`mecanica/resumo.ts`, `textoGerado.ts`, `lib/condicoes/frasesDaCondicao.ts`): "Ação de Movimento"; "corpo a corpo"; "alcance Campo (2 casas)"; "CD 10 + Proficiência em Fruta (1) + mod(Espírito)"; "só em quem tem Polarizado ou é Metálico"; "conta na vez de quem pôs; um alvo por vez".
+**Arquivos.** `lib/batalha/mecanica/{modelo,pecas,leitura,resumo,textoGerado}.ts`; `lib/batalha/{formula,bonusDoGolpe,golpe,acoes,combate,selos,condicoes,marca,mecanicasAMao}.ts`; novos `lib/batalha/{etiquetas,valoresDaFicha}.ts`; `lib/batalha/alcance/doGolpe.ts`; `lib/batalha/requisitos/modelo.ts`; `lib/condicoes/{modelo,leitura,traducao,frasesDaCondicao}.ts`; `lib/itens/{modelo,leitura}.ts`; `lib/acervoDeItens.ts`; `stores/batalha/{selos,vez}.ts`. Tela: `components/batalha/blocos/{BlocoDoAlvo,BlocoDoTeste}.tsx`, `components/batalha/editor/linhas/LinhaDaAcao.tsx`, `components/batalha/editor/pecas/{PecaImbuir,PecaMarca,ValeEmDoMedidor,PecaValor}.tsx` e `registro.ts`, `components/batalha/dadosDoMenu.ts`, `components/condicoes/editor/{PrazoESaida.tsx,pecas/PecaMarca.tsx}`, `components/ItemDoCatalogoDialog.tsx`.
+**Pronto quando:** portões exit 0; verdes, sem mexer em fixture: `src/lib/batalha/mecanica`, `src/lib/condicoes`, `src/stores/batalhaFabrica.{reworkHabilidades,selosNaVez,selosETestes,condicoesPilhasEContra,condicoesNadaSome,prazoDaMesa,mecanicasFatiaF}.test.ts`; uma técnica de hoje lida e gravada de novo continua com a versão de antes (`precisaDaVersao6` falso).
+
+## 4. E2 Acumulador
+
+**Dados.**
+- `SubidaDoAcumulador` (`requisitos/modelo.ts:342`) += `se?: ValeEmDoGolpe` (só nas subidas de golpe: acerta, apanha, esquiva, derruba, "se acertar") e `porRodada?: number` (1 a 99, por regra).
+- `AcumuladorDaFicha.bonusPor?: 'gasto'`: o dano (ganho e marcos) vale só no golpe que gasta, pelo que gastou (gastou 2 = o valor do nível 2); os atributos dos marcos seguem pelo nível. Ausente = pelo nível, como hoje.
+- Requisito A4 `contador` (`:123`) += `ate?: number`: com `gasta`, quem usa escolhe na hora de `nivel` até `ate` (no máximo o que tem); com `ate`, `nivel` aceita 0 (o "pode gastar até 2" não exige carga); não junta com `tudo`.
+- `PecaGatilho.se?: ValeEmDoGolpe` (só em "Ao acertar", "Ao ser atingido" e "Ao receber dano": a Alvo Polarizado "só corpo a corpo").
+- Estado: `CombateDoPersonagem.subidasNaRodada?: { [acumulador#regra]: { rodada, n } }`, que volta no Desfazer pela parte "combate" da linha.
+
+**Motor.**
+- `stores/batalha/nucleo.ts` manda os `FatosDoGolpe` nos eventos de golpe; o "apanha" com filtro sai do laço dos golpes (dano sem golpe, como o Queimando, não passa em filtro). `deltaDoEvento` (`acumuladorNaBatalha.ts:128`) confere `golpeVale(regra.se, evento.golpe)` e o `porRodada`.
+- Mantido e escrito: a carga ganha no golpe só entra depois que ele resolve (`nucleo.ts:429`); o golpe nunca gasta a carga que ele mesmo deu.
+- Gasto escolhido: a mira pergunta (chave `req.<id>`, `PerguntaNaHora` numérica de `nivel` ao teto; NPC e robô = o teto); o host confere contra o nível de agora e o `ate`; `gastosDosRequisitos` gasta o escolhido; `golpe.ts` soma "+20 (Carga Magnética: gastou 2)" por `valorDoGanho` e os marcos do gasto.
+- Gatilho: `EventoDoGatilho` (`passivas.ts`) += `golpe?: FatosDoGolpe`; com `se`, só dispara se passa.
+
+**Editor.** `PecaAcumulador` (e o editor dos Acumuladores): em cada "Sobe", "só em [Vale em]" e "no máximo [N] por rodada"; no ganho, "pelo nível / pelo que gastou". `BlocoDosRequisitos` (A4): "gasta N / tudo / de N até M, escolhe na hora". `PecaGatilho`: "só em [Vale em]".
+**Mira.** "Gastar quantas Cargas? 0 · 1 · 2" com a prévia do dano; o chip do acumulador com o teto ("1/1 nesta rodada").
+**Registro.** "Vagn gastou 2 Cargas (+20)"; "Carga Magnética +1 (corpo a corpo)"; "Carga não sobe: já subiu 1 nesta rodada".
+**Texto gerado.** "Sobe 1 ao acertar golpe corpo a corpo com Metálico (no máximo 1 por rodada)"; "+10 de dano por Carga gasta"; "gasta de 0 a 2 Cargas (escolhe na hora)".
+**Arquivos.** `lib/batalha/requisitos/{modelo,ler,avaliar,gastos,frases}.ts`, `lib/batalha/{acumuladorNaBatalha,combate,golpe,passivas}.ts`, `lib/batalha/mecanica/{pecas,leitura,resumo}.ts`, `stores/batalha/{nucleo,gastosDosRequisitos,passivas}.ts`. Tela: `components/batalha/editor/pecas/{PecaAcumulador,PecaGatilho,ValeEmDoMedidor}.tsx`, `components/batalha/blocos/{BlocoDosRequisitos.tsx,requisitosNaTela.ts}`, `components/batalha/{MiraDoGolpe.tsx,dadosDoMenu.ts}`.
+**Pronto quando:** portões exit 0; verdes: `src/lib/batalha/requisitos`, `src/lib/treino` (robô e duelo), `src/stores/batalhaFabrica.{acumuladorMarcoEValeEm,reworkHabilidades,vezEGolpes}.test.ts`; acumulador sem os campos novos dá o mesmo nível e o mesmo bônus de antes.
+
+## 5. E3 Deslocamento
+
+**Dados.**
+- `Mover = { quem: 'alvo' | 'quemUsa'; rumo: 'longe' | 'perto'; casas: 1-12; teste?: TesteDoTipo; colisao?: number; aoChegarColado?: CondicaoDaPeca }`.
+- `Efeito` += `{ tipo: 'mover' } & Mover` (sai de `EFEITOS_QUE_AINDA_NAO_RODAM`, `modelo.ts:569`); `RespostaDaPeca.mover?` (`pecas.ts:114`; a Polaridade: Atração = perto, Repulsão = longe).
+- `contra?: 'deslocamento' | 'desarme' | 'derrubar'` no teste da técnica (`Teste` resistência e disputa, `modelo.ts:171`) e no teste do selo (`TesteDoTipo`, `:345`); o teste do Mover é sempre "contra deslocamento".
+- Peça nova `resiste` (só na passiva): `{ contra: Categoria[]; como: 'vantagem' | 'imune'; enquanto?: { acumulador, nivel }; testaSempre?: { atributo, cd } }`. A Âncora: vantagem contra as três enquanto Carga 1 ou mais; `testaSempre` = até o deslocamento sem teste pede um teste a ela.
+
+**Motor.**
+- `caminhoDoDeslocamento(referencia, movido, casas, rumo, passa)` → `{ casas, parou: 'fim' | 'colado' | 'parede' | 'borda' | { ficha } }`: casa por casa (diagonal quando estão na diagonal), parando antes da parede (a da visão e do alcance), da ficha e da borda; no "perto", para colado sem colisão. `casasDoEmpurrao` fica como atalho dela.
+- `mesa.deslocarToken(sceneKey, tokenId, { de: tokenId | Casa, rumo, casas })` → `EmpurraoNaMesa` + `parou`, fora do Ctrl+Z do mestre; `empurrarToken` passa a chamá-la.
+- No acerto (`stores/batalha/selos.ts`, junto do `itemNoAcerto`, `:269`): por alvo que pegou o golpe (não passou no teste da técnica), rola o teste do Mover (se houver) com a resistência dele; falhou = move. Área: no "perto" move antes o mais perto de quem usa, no "longe" o mais longe. Parou em parede ou ficha antes do fim = quem andou toma `colisao`, e a ficha batida também (dano comum, sem reação e sem tipo, na mesma linha). Terminou colado com `aoChegarColado` = a condição (o "Puxado" do catálogo: Marca x1 com vantagem, de quem pôs, sai no golpe, só corpo a corpo).
+- Mover a si (`quem: 'quemUsa'`): quem usa anda até N casas rumo à âncora, o alvo escolhido (com `exigeSelo`/`exigeEtiqueta`) ou a casa escolhida (`centro: 'ponto'`; o metal do mapa = requisito J1 "há metal ali?"). Não gasta blocos nem conta como "andou".
+- Impacto com `casas` > 0 (`mecanica/golpe.ts`) e Empurrar do item viram Mover longe (D11).
+- `resiste.ts`: `vantagemContra(contra, ficha, combate)` → vantagem ou imune; os três roladores (o teste do uso, `testeDoSelo`, o teste do Mover) juntam com a vantagem de sempre; imune = passou sem rolar.
+
+**Editor.** `BlocoDosEfeitos`: efeito "Mover" (quem, longe/perto, casas, teste, dano ao bater, condição ao chegar colado); o mapa 13x13 do papel (`ColunaDoPapel`) desenha a seta pela mesma `caminhoDoDeslocamento`. `PecaPergunta`: cada resposta "não move / puxa N / empurra N". `BlocoDoTeste` e `PecasDoSelo`: "teste contra: deslocamento / desarme / derrubar". `LinhaDoGolpe` (Impacto): "empurra N casas", sem o "o mestre move". Peça nova "Resiste" (`editor/pecas/PecaResiste.tsx` + `registro.ts`). O "Testar" do editor diz a frase, sem mapa.
+**Mira.** Prévia por alvo: a seta e a casa onde para ("puxado 2, fica colado"; "bate no Orc: 10 em cada"; "parede: 10"); "Âncora: vantagem" no alvo que resiste; no mover a si, o caminho até a âncora. A prévia usa o mapa do cliente; quem decide é o host.
+**Registro.** "Goblin puxado 2 casas (Força 9 + 1 = 10 contra CD 14)"; "bateu na parede: 10"; "Goblin e Orc se chocam: 10 em cada"; "Orc resiste com vantagem (Âncora Magnética)"; "Vagn anda 3 casas até o Goblin"; "sem mapa: o mestre move". O Desfazer volta a ficha e o dano.
+**Texto gerado.** "Puxa 2 casas para perto de quem usa, sem atravessar parede; batendo em parede ou ficha, 10 de dano em cada"; "teste contra deslocamento"; "Enquanto Carga Magnética 1 ou mais: vantagem nos testes contra deslocamento, desarme e derrubar".
+**Arquivos.** `lib/batalha/mecanica/{modelo,pecas,golpe,leitura,resumo,textoGerado}.ts`, `lib/batalha/{aoAcertarDoItem,mesa,disputa,golpe,registro,condicoes}.ts`, novo `lib/batalha/resiste.ts`, `stores/mesaDaAventura.ts`, `stores/batalha/{selos,golpe}.ts`. Tela: `components/batalha/blocos/{BlocoDosEfeitos,BlocoDoTeste,PecasDoSelo}.tsx`, `components/batalha/editor/{ColunaDoPapel.tsx,linhas/LinhaDoGolpe.tsx,pecas/PecaPergunta.tsx,pecas/PecaResiste.tsx,pecas/registro.ts}`, `components/batalha/MiraDoGolpe.tsx`.
+**Pronto quando:** portões exit 0; verdes: `src/lib/batalha` (inteiro, uma vez), `src/stores/batalhaFabrica.{itemNoAtaque,selosETestes,mecanicasFatiaB,mecanicasFatiaC,mecanicasFatiaD,mecanicasFatiaE,mecanicasF2b}.test.ts`; o empurrão do item anda o mesmo de hoje; Impacto com 0 casas joga igual.
+
+## 6. E4 Zona no chão
+
+**Dados.**
+- `Efeito` += `{ tipo: 'zona'; rodadas: 1-10; presa: 'chao' | 'quemUsa'; pegas: { quem; condicao: CondicaoDaPeca; teste?: TesteDoTipo }[] }` (1 ou 2 pegas). A forma da zona é a área da própria técnica.
+- Estado: `TurnosDaCena.zonas?` (`turnos.ts:94`): `{ id, cartaoId, nome, donoTokenId, centro: Casa | null, forma, ateRodada, pegas, testou: { [tokenId]: rodada } }`, lido e gravado em `batalhaSalva.ts`; `SeloDaBatalha.daZona?`, como o `daAura` (`combate.ts:990`).
+- Peças novas de condição (`condicoes/modelo.ts:95`): `ataque { faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe }` ("ataca com desvantagem com arma Metálico"); `deslocamento { porcento: -100 a 100; se?: { etiqueta; parte? } }` ("−50% com armadura Metálico"); `anula` += `so?: ValeEmDoGolpe` (o contrário do `exceto`: só anula golpe à distância com Metálico = o projétil suspenso).
+
+**Motor.**
+- `lib/batalha/zona.ts` (nova, pura, no molde de `aura.ts`): quem está dentro (centro fixo, ou a pegada de quem usou se presa), as pegas que valem, quem precisa testar.
+- Ao usar: a zona nasce e quem está dentro testa (no lugar do selo da técnica, para não pegar duas vezes). Quem entra e quem começa a vez dentro (a store confere a cada gravação, como `comAurasEmDia` em `stores/batalha/nucleo.ts`, e no começo da vez em `stores/batalha/vez.ts`): pega com teste = rola com a resistência; falhou = a condição pelos turnos dela; passou = testa de novo na próxima vez dentro. Pega sem teste = vale enquanto dentro e sai ao sair. A zona some no começo da vez de quem usou depois de `rodadas` rodadas, ou no fim da batalha.
+- `ataque` → `RegrasDoSelo.atacaCom`, lido em `vantagemDaReacao`: o alvo reage com vantagem contra quem ataca com desvantagem, se o filtro passa nos fatos do golpe dele. `deslocamento` → `limiteDosBlocos` (`acoes.ts:79`) com a %, se um equipado tem a etiqueta. `anula.so` → `anulaODano.ts`/`anulacaoNoGolpe.ts` por `golpeVale`.
+- Mapa do mestre: `pixi/drawZonas.ts` no molde de `drawAuras.ts`, chamado em `pixi/PixiCanvas.tsx`. O jogador vê as condições (pastilhas), como na aura; a zona não vai ao fio.
+
+**Editor.** `BlocoDosEfeitos`: efeito "Zona no chão" (rodadas, no chão / anda com quem usa, até 2 pegas com quem, condição e teste); o papel mostra a área com "fica 2 rodadas". Condições: peças "Ataca com" e "Deslocamento" e o "só em" do Anula (`components/condicoes/editor/pecas/{PecaAtaque,PecaDeslocamento,PecaAnula}.tsx` + `registro.ts`); o boneco da condição mostra o efeito.
+**Mira.** A área com "fica 2 rodadas: inimigo que entrar testa Espírito CD 13".
+**Registro.** "Campo de Arrasto: zona raio 2 por 2 rodadas"; "Goblin entrou na zona: Espírito 8 contra CD 13, Arrastado (2 turnos)"; "Arrastado: ataca com desvantagem (Sabre de Ferro)"; "Bala de Ferro anulada (Campo Magnético)"; "a zona acabou". Desfazer: parte nova `{ tipo: 'zona'; antes; depois }` no `Reversao`.
+**Texto gerado.** "Deixa uma zona (raio 2) por 2 rodadas: inimigo que entra ou começa a vez nela testa Espírito ou fica Arrastado 2 turnos"; na condição: "ataca com desvantagem com arma Metálico; deslocamento −50% com armadura Metálico; anula golpe à distância Metálico".
+**Arquivos.** `lib/batalha/mecanica/{modelo,leitura,resumo,textoGerado}.ts`, novo `lib/batalha/zona.ts`, `lib/batalha/{turnos,batalhaSalva,combate,condicoes,acoes,anulaODano,anulacaoNoGolpe,registro}.ts`, `lib/condicoes/{modelo,leitura,traducao,frasesDaCondicao}.ts`, `stores/batalha/{nucleo,vez}.ts`. Tela: `components/batalha/blocos/BlocoDosEfeitos.tsx`, `components/condicoes/editor/` (peças e `registro.ts`), `pixi/{drawZonas.ts,PixiCanvas.tsx}`.
+**Pronto quando:** portões exit 0; verdes: `src/lib/batalha`, `src/lib/condicoes`, `src/stores/batalhaFabrica.{auraNoMapa,condicoesBloqueioESaida,condicoesNadaSome,prazoDaMesa,recursosDaBatalha}.test.ts`; batalha salva sem `zonas` abre igual; a aura de hoje igual.
+
+## 7. Etapa de testes (depois da E4): 5 batalhas
+
+Fixture nova `lib/batalha/fichasDoKitMagnetico.testkit.ts` (Vagn com o kit inteiro montado só com peças; Goblin com Sabre e armadura Metálico; Orc com "Âncora"; parede no mapa de teste) e `stores/batalhaFabrica.kitMagnetico.test.ts`, um caso por "condição" do pedido:
+1. **Punho de Massa e Estilhaço:** Carga 3, gasta tudo = +30; Estilhaço gasta 2 escolhido = +20 e fica 1; Imbuir pergunta nos dois e não na Atração; a Carga do acerto entra depois do golpe, só no corpo a corpo, 1 por rodada.
+2. **Atração Brutal:** área = Campo (2); mudar o Campo para 3 muda a área sem editar a técnica; dois alvos em fila se chocam (10 em cada); o puxado fica colado e o próximo corpo a corpo do Vagn sai com vantagem, e a marca sai.
+3. **Repulsão Violenta:** recusa quem não é Polarizado nem Metálico; empurra 2 contra a parede, para em 1 e toma 10; o Orc com Carga 1 rola com vantagem, com Carga 0 não.
+4. **Alvo Polarizado e Passo de Tração:** o acerto corpo a corpo põe, à distância não; marcar outro tira do primeiro; acaba no fim da próxima vez do Vagn; o Passo gasta o Movimento e anda até 3 casas rumo ao Polarizado, parando antes da parede.
+5. **Campo de Arrasto:** zona por 2 rodadas; quem entra testa; o Arrastado ataca com desvantagem com o Sabre, tem metade dos blocos com a armadura, a bala Metálico no Vagn é anulada; a zona some na hora certa e o Desfazer devolve tudo.
+
+## 8. Riscos e como ver cedo
+
+- **Chave que some:** a `etiquetas` do item tem de entrar em `blocosDoItemLidos` e no leitor do Acervo; o app velho que regravar o item a apaga. Ver: salvar e reabrir um item com etiqueta e conferir o JSON.
+- **Etiqueta da ficha é editável pelo jogador** (`net/protocoloDoPersonagem.ts:116`): ele pode tirar "Metálico" de si. O mestre vê no registro; se virar problema, a etiqueta de regra passa a ser só do mestre.
+- **Desfazer:** `subidasNaRodada` e `zonas` precisam voltar pela linha (conferir `combateSemALinha` e o `Reversao`). Ver: Desfazer duas vezes seguidas em cada etapa.
+- **Nome de valor:** fórmula de hoje com uma palavra igual a um valor novo passaria a fechar; o leitor recusa valor com nome de atributo e o editor avisa o repetido.
+- **Condição nova no app de antes:** o leitor estrito (`lerPrazoDaCondicao`) a lê torta e cai no "Confira". Aceito: o app é publicado junto.
+- **Respostas no pedido:** o teto é 12 (`perguntaNaHora.ts:19`); 3 perguntas + Marcar + Imbuir + raça + gasto cabem, mas a mira deve avisar antes de o host recusar.
+- **Arena e duelo do Worker:** sem mapa, Mover e zona viram nota (D10); a condição criada pelo mestre não tem regra lá (limite de hoje).
+- **`pixi/PixiCanvas.tsx` é compartilhado:** só a linha que chama `drawZonas`; conferir `git status` antes de editar.
+- **O Impacto com casas passa a mover sozinho** (D11): o mestre que movia à mão moveria duas vezes; o registro diz "empurrado N casas" e o Desfazer volta.
