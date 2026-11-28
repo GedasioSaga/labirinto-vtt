@@ -469,6 +469,10 @@ import { montarLixeiraDeRua } from './lixeiraDeRua'
 import { montarCarroModerno } from './carroModerno'
 import { montarConeDeTransito } from './coneDeTransito'
 import { montarPontoDeOnibus } from './pontoDeOnibus'
+import { montarEsfinge } from './esfinge'
+import { montarColunaEgipcia } from './colunaEgipcia'
+import { montarBarracaDeEspeciarias } from './barracaDeEspeciarias'
+import { montarOssadaGigante } from './ossadaGigante'
 import { cenaEmTresQuartos, girarCena, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from './tresQuartos'
 
 const MONTADORES = {
@@ -1018,6 +1022,11 @@ const MONTADORES = {
   carroModerno: montarCarroModerno,
   coneDeTransito: montarConeDeTransito,
   pontoDeOnibus: montarPontoDeOnibus,
+  // L12, o deserto. A esfinge é a Inteira e a coluna, a Inteira (a 1ª versão de cada).
+  esfinge: montarEsfinge,
+  colunaEgipcia: montarColunaEgipcia,
+  barracaDeEspeciarias: montarBarracaDeEspeciarias,
+  ossadaGigante: montarOssadaGigante,
 } as const satisfies Record<TipoMobilia, MontarMovel>
 
 export type TipoComTextura = keyof typeof MONTADORES
@@ -1126,6 +1135,7 @@ export const TIPOS_COM_TEXTURA: readonly TipoComTextura[] = [
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
+  'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
 ]
 
 export function temTextura(tipo: TipoMobilia | undefined): tipo is TipoComTextura {

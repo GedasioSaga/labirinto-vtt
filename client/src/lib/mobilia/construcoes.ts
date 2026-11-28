@@ -116,6 +116,8 @@ export const GRUPO_DA_CONSTRUCAO = {
   fossoDeArena: 'lazer',
   // A onda 3 do plano de arte por tema (28/11/2026), L08: o iglu, abrigo de blocos de neve.
   iglu: 'abrigosEPassagens',
+  // A onda 4, L12: a esfinge, monumento do deserto.
+  esfinge: 'monumentosEColunas',
 } as const satisfies Partial<Record<TipoMobilia, IdDoGrupoDeConstrucao>>
 
 export type TipoDeConstrucao = keyof typeof GRUPO_DA_CONSTRUCAO
@@ -235,6 +237,8 @@ const REGRA_DE_FABRICA: Readonly<Record<TipoDeConstrucao, RegraDeFabrica>> = {
   fossoDeArena: { barra: false },
   // O iglu (decisão do Claude, como a cabana de lajes): fechado, mais alto que uma pessoa; barra e tapa a visão.
   iglu: { barra: true, tapa: true },
+  // A esfinge (decisão do Claude, como o obelisco): pedra maciça, barra a passagem; baixa, não tapa a visão.
+  esfinge: { barra: true },
 }
 
 /** A construção barra a passagem de fábrica? */

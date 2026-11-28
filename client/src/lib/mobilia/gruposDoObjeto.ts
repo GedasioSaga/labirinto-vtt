@@ -529,6 +529,11 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   carroModerno: 'cidadeEVila',
   coneDeTransito: 'cidadeEVila',
   pontoDeOnibus: 'cidadeEVila',
+  // L12: a coluna egípcia no Templo e masmorra, junto da coluna quebrada; a banca de especiarias na Feira; a ossada
+  // gigante em Destroços e sucata, junto dos Ossos (a esfinge é construção).
+  colunaEgipcia: 'temploEMasmorra',
+  barracaDeEspeciarias: 'feira',
+  ossadaGigante: 'destrocosESucata',
   // As construções (19 de 12/11/2026 e 29 de 14/11/2026), nos 9 grupos da ferramenta Construção, na ordem de
   // `construcoes.ts`.
   ...GRUPO_DA_CONSTRUCAO,
@@ -957,6 +962,10 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   carroModerno: ['carro', 'automóvel', 'sedã', 'táxi', 'viatura', 'polícia', 'ambulância', 'veículo', 'cidade'],
   coneDeTransito: ['cone', 'cavalete', 'barril', 'obra', 'trânsito', 'cidade'],
   pontoDeOnibus: ['ponto de ônibus', 'abrigo', 'parada', 'ônibus', 'rua', 'cidade'],
+  esfinge: ['esfinge', 'deserto', 'egito', 'leão', 'monumento', 'estátua'],
+  colunaEgipcia: ['coluna', 'papiro', 'egito', 'deserto', 'capitel'],
+  barracaDeEspeciarias: ['especiarias', 'temperos', 'mercado', 'bazar', 'deserto', 'banca'],
+  ossadaGigante: ['ossada', 'esqueleto', 'fera', 'costelas', 'chifres', 'deserto', 'inferno'],
 }
 
 const MARCA_DE_ACENTO = /\p{M}/gu

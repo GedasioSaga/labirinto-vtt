@@ -75,6 +75,9 @@ import { versoesDoPlacaDeTransito } from './placaDeTransitoVersoes'
 import { versoesDoLixeiraDeRua } from './lixeiraDeRuaVersoes'
 import { versoesDoCarroModerno } from './carroModernoVersoes'
 import { versoesDoConeDeTransito } from './coneDeTransitoVersoes'
+import { versoesDoTenda } from './tendaVersoes'
+import { versoesDoEsfinge } from './esfingeVersoes'
+import { versoesDoColunaEgipcia } from './colunaEgipciaVersoes'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
@@ -159,6 +162,10 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   lixeiraDeRua: versoesDoLixeiraDeRua,
   carroModerno: versoesDoCarroModerno,
   coneDeTransito: versoesDoConeDeTransito,
+  // L12 (o deserto): a tenda Beduína e a Com neve, a esfinge em ruína e a coluna quebrada.
+  tenda: versoesDoTenda,
+  esfinge: versoesDoEsfinge,
+  colunaEgipcia: versoesDoColunaEgipcia,
 }
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */

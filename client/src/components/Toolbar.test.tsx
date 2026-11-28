@@ -321,7 +321,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(botao('Objeto').closest('[role="group"]')?.getAttribute('aria-label')).toBe('Construir')
   })
 
-  it('o cantinho abre "Opções de Objeto" com Colocar e os 386 objetos nas 24 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
+  it('o cantinho abre "Opções de Objeto" com Colocar e os 389 objetos nas 24 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
     render('select', 'brush')
     act(() => botao('Opções de Objeto').click())
     expect(gruposDoMenu('Objeto')).toEqual(['Colocar', ...PARTES_DO_OBJETO])
@@ -371,7 +371,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Sarcófago entreaberto', 'Sarcófago de bronze', 'Caixão de ferro', 'Laje tumular', 'Nicho funerário', 'Urna funerária',
       'Sarcófago de cristais', 'Relicário de cristal', 'Laje tumular acesa', 'Ossário',
       'Carroça', 'Quadro de avisos', 'Cata-vento de brinquedo', 'Banca de frutas', 'Toldo listrado',
-      'Balança de mercador', 'Gaiola com aves', 'Rolos de tecido', 'Palco de bardo', 'Barril de peixe', 'Trenó',
+      'Balança de mercador', 'Gaiola com aves', 'Rolos de tecido', 'Palco de bardo', 'Barril de peixe', 'Trenó', 'Banca de especiarias',
       'Fornalha de ferreiro', 'Bigorna', 'Balde de água', 'Bancada de ferramentas', 'Pedra de amolar', 'Suporte de armas',
       'Fole', 'Manequim com armadura', 'Pilha de lingotes', 'Serra', 'Carrinho de mina', 'Trilho de mina', 'Escora de mina', 'Pilha de minério',
       // A onda 4 (L10), no fim de Oficina.
@@ -382,6 +382,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Carroça quebrada', 'Barril quebrado', 'Caixa quebrada', 'Viga caída', 'Armadura enferrujada', 'Armadura despedaçada', 'Crânio',
       // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Destroços e sucata: +1.
       'Monte de entulho',
+      // A onda 4 (L12), no fim de Destroços e sucata.
+      'Ossada gigante',
       'Campinho de futebol', 'Boneco de treino', 'Alvo de arco e flecha',
       'Mesa de jogo', 'Ringue de luta', 'Balanço', 'Mesa de sinuca',
       // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Esporte e lazer: +2.
@@ -403,6 +405,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Ídolo dourado', 'Mesinha de cela', 'Placa de pressão', 'Escada de mão', 'Corrente pendurada', 'Portão de jaula', 'Lâmina pendular',
       // A onda 3 (L09), no fim de Templo e masmorra.
       'Respiradouro vulcânico', 'Estaca com crânio', 'Pilar de ossos',
+      // A onda 4 (L12).
+      'Coluna egípcia',
       'Potro de tortura', 'Dama de ferro', 'Tronco de prisioneiro', 'Gaiola suspensa', 'Cadeira de interrogatório', 'Mesa de instrumentos de tortura', 'Sangue no chão',
       // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Sala de tortura: +10.
       'Ralo de masmorra', 'Tábua de pregos', 'Cepo do carrasco', 'Poste de açoite', 'Prancha de tortura', 'Braseiro com ferros de marcar',
@@ -448,7 +452,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(desenhos.every((svg) => svg !== '')).toBe(true)
     // 275 menos a natureza que foi para o Carimbo na Fase 6 (pedras e rochas, toco de árvore, árvore seca e a sebe),
     // mais a caixa quebrada (16/11/2026) e as duas estátuas de cavalo (21/11/2026): cada um com um desenho diferente.
-    expect(new Set(desenhos).size).toBe(386)
+    expect(new Set(desenhos).size).toBe(389)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

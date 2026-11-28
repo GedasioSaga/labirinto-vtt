@@ -119,6 +119,8 @@ import { ESPESSURA_DO_ASSENTO_GIRATORIO } from './cadeiraGiratoria'
 import { ESPESSURA_DA_MAQUINA_DE_ESCREVER } from './maquinaDeEscrever'
 import { ESPESSURA_DA_LAJE } from './lajeDeSacrificio'
 import { ESPESSURA_DA_TAMPA_DO_TUMULO } from './tumuloDePedra'
+import { ESPESSURA_DA_BANCA_DE_ESPECIARIAS } from './barracaDeEspeciarias'
+import { ALTURA_DA_OSSADA_GIGANTE_EM_CASAS } from './ossadaGigante'
 import { contato, type Cena, type CriarPeca, type CurvaY, type MaterialDaPeca, type Peca, type Sombra } from './motor'
 
 /** A frente recebe menos luz que o tampo: o `FRENTE` do protótipo (`objetos.js:654`). */
@@ -675,6 +677,13 @@ export const PERFIS: Readonly<Record<TipoMobilia, PerfilDoTresQuartos>> = {
   carroModerno: { modo: 'derivado', espessura: 0 },
   coneDeTransito: { modo: 'derivado', espessura: 0 },
   pontoDeOnibus: DERIVADO,
+  // L12, com os perfis das folhas do desenhista: a esfinge sobe derivada pelas sombras (o plinto, as patas, o corpo e a
+  // cabeça); a coluna é EM PÉ; o estrado e o toldo da banca são tampos de beirada fina; a ossada inteira sobe a
+  // espessura de um osso grosso, como os Ossos, sem nenhuma peça virar coluna.
+  esfinge: DERIVADO,
+  colunaEgipcia: EM_PE,
+  barracaDeEspeciarias: { modo: 'derivado', espessura: ESPESSURA_DA_BANCA_DE_ESPECIARIAS },
+  ossadaGigante: { modo: 'derivado', alturaSolta: ALTURA_DA_OSSADA_GIGANTE_EM_CASAS * G },
   // Lotes 13 e 16 dos 95 objetos novos (11/11/2026), o templo e a masmorra. O braseiro sobe pelas sombras: cada
   // perna é uma coluna da altura da borda e a bacia sobe em dois pinos, o do bojo e o da boca; a chama animada
   // sobe a mesma altura (`deslocamentoDaChama`), como a da fornalha.

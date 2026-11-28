@@ -659,6 +659,10 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       carroModerno: ['pintura:inox'],
       coneDeTransito: [],
       pontoDeOnibus: ['metal:inox'],
+      esfinge: ['pedra:arenito'],
+      colunaEgipcia: ['pedra:arenito'],
+      barracaDeEspeciarias: ['toldo:azul', 'madeira:pinho'],
+      ossadaGigante: ['ossos:osso'],
     })
   })
 

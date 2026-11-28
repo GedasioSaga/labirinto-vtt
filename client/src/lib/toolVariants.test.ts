@@ -307,8 +307,10 @@ describe('TOOL_VARIANTS', () => {
       'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
       // L11.
       'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
+      // L12 (a esfinge é construção).
+      'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
     ])
-    expect(grupo.options).toHaveLength(386)
+    expect(grupo.options).toHaveLength(389)
     expect(grupo.options.map((o) => o.label)).toEqual([
       'Barril', 'Balde de água', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Cadeira', 'Sofá', 'Poltrona', 'Cerca', 'Jardineira',
       'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira', 'Fornalha de ferreiro', 'Bigorna', 'Tapete', 'Tapete longo',
@@ -374,6 +376,7 @@ describe('TOOL_VARIANTS', () => {
       'Portal mágico', 'Respiradouro vulcânico', 'Estaca com crânio', 'Pilar de ossos',
       'Engrenagem', 'Relógio de pé', 'Caldeira a vapor', 'Autômato', 'Mostrador de relógio', 'Esfera armilar', 'Painel de válvulas',
       'Poste de luz', 'Semáforo', 'Hidrante', 'Placa de trânsito', 'Lixeira de rua', 'Carro moderno', 'Cone de trânsito', 'Ponto de ônibus',
+      'Coluna egípcia', 'Banca de especiarias', 'Ossada gigante',
     ])
     expect(grupo.options.find((o) => o.value === 'catre')?.description).toBe('Clique no mapa para pôr uma cama.')
     const novas = ['mesaQuadrada', 'mesaRedonda', 'lapide', 'vaso', 'lampiao', 'quadroDeAvisos', 'carroca']
@@ -407,7 +410,7 @@ describe('TOOL_VARIANTS', () => {
     expect(grupo.options.find((o) => o.value === 'fogo')?.description).toBe('Clique no mapa para pôr um fogo.')
   })
 
-  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 33, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 20, Cemitério 20, Feira 11, Oficina 19, Fazenda 10, Destroços e sucata 14, Esporte e lazer 9, Porto e navio 8, Templo e masmorra 54, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 11, Tesouro 8, Castelo 14, Cerco e defesa 7, Base militar 15, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 24; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
+  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 33, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 20, Cemitério 20, Feira 12, Oficina 19, Fazenda 10, Destroços e sucata 15, Esporte e lazer 9, Porto e navio 8, Templo e masmorra 55, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 11, Tesouro 8, Castelo 14, Cerco e defesa 7, Base militar 15, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 24; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
     const entry = TOOL_VARIANTS.mobilia
     if (!entry || !entry.available) throw new Error('mobilia deveria estar disponível')
     const catalogo = entry.groups[0].options.map((o) => o.value)
@@ -428,13 +431,13 @@ describe('TOOL_VARIANTS', () => {
       ['Armazenagem', 12],
       ['Rua e jardim', 20],
       ['Cemitério', 20],
-      ['Feira', 11],
+      ['Feira', 12],
       ['Oficina', 19],
       ['Fazenda', 10],
-      ['Destroços e sucata', 14],
+      ['Destroços e sucata', 15],
       ['Esporte e lazer', 9],
       ['Porto e navio', 8],
-      ['Templo e masmorra', 54],
+      ['Templo e masmorra', 55],
       ['Sala de tortura', 17],
       ['Magia e alquimia', 6],
       ['Necrotério e laboratório', 11],
@@ -460,6 +463,8 @@ describe('TOOL_VARIANTS', () => {
       'carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'armaduraDespedacada', 'cranio',
       // A leva de 24/11/2026.
       'monteDeEntulho',
+      // A onda 4 (L12).
+      'ossadaGigante',
     ])
     expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Esporte e lazer')?.tipos).toEqual([
       'campinho', 'bonecoDeTreino', 'alvoDeArcoEFlecha',
@@ -495,6 +500,8 @@ describe('TOOL_VARIANTS', () => {
       'idoloDourado', 'mesinhaDeCela', 'placaDePressao', 'escadaDeMao', 'correntePendurada', 'portaoDeJaula', 'laminaPendular',
       // A onda 3 (L09).
       'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
+      // A onda 4 (L12).
+      'colunaEgipcia',
     ])
     // O grupo novo das referências (16/11/2026), arrumado pelo uso: o corpo, o que corta e ferve, a bancada e a
     // escrivaninha do legista.
@@ -594,7 +601,7 @@ describe('TOOL_VARIANTS', () => {
     ])
     expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Feira')?.tipos).toEqual([
       'carroca', 'quadroDeAvisos', 'cataVentoBrinquedo', 'bancaDeFrutas', 'toldoListrado',
-      'balancaDeMercador', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo', 'barrilDePeixe', 'treno',
+      'balancaDeMercador', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo', 'barrilDePeixe', 'treno', 'barracaDeEspeciarias',
     ])
     expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Oficina')?.tipos).toEqual([
       'fornalha', 'bigorna', 'balde', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas',

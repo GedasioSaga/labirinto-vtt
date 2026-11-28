@@ -142,6 +142,10 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   lixeiraDeRua: { rotulo: 'Versão', opcoes: [{ id: 'lixeira', nome: 'Lixeira' }, { id: 'conteiner', nome: 'Contêiner' }, { id: 'cacamba', nome: 'Caçamba' }] },
   carroModerno: { rotulo: 'Versão', opcoes: [{ id: 'seda', nome: 'Sedã' }, { id: 'hatch', nome: 'Hatch' }, { id: 'taxi', nome: 'Táxi' }, { id: 'viatura', nome: 'Viatura' }, { id: 'ambulancia', nome: 'Ambulância' }] },
   coneDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'cone', nome: 'Cone' }, { id: 'cavalete', nome: 'Cavalete' }, { id: 'barril', nome: 'Barril listrado' }] },
+  // Lote L12: o deserto. A 1ª tenda é a de sempre, a lona de hoje.
+  tenda: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'beduina', nome: 'Beduína' }, { id: 'comNeve', nome: 'Com neve' }] },
+  esfinge: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'emRuina', nome: 'Em ruína' }] },
+  colunaEgipcia: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'quebrada', nome: 'Quebrada' }] },
 }
 
 /** A versão apaga a luz do objeto (o lustre apagado e o caído): `lib/luzDoFogo.ts` não a acende. */

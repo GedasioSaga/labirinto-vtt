@@ -113,6 +113,8 @@ export const PECAS_NOVAS = [
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   // L11.
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
+  // L12.
+  'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -817,6 +819,10 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   carroModerno: { rotulo: 'Carro moderno', artigo: 'um carro moderno', tamanho: { largura: 3, altura: 1.5 }, redonda: false },
   coneDeTransito: { rotulo: 'Cone de trânsito', artigo: 'um cone de trânsito', tamanho: { largura: 1, altura: 0.5 }, redonda: false },
   pontoDeOnibus: { rotulo: 'Ponto de ônibus', artigo: 'um ponto de ônibus', tamanho: { largura: 3, altura: 1 }, redonda: false },
+  esfinge: { rotulo: 'Esfinge', artigo: 'uma esfinge', tamanho: { largura: 2, altura: 4 }, redonda: false },
+  colunaEgipcia: { rotulo: 'Coluna egípcia', artigo: 'uma coluna egípcia', tamanho: { largura: 1, altura: 1 }, redonda: false },
+  barracaDeEspeciarias: { rotulo: 'Banca de especiarias', artigo: 'uma banca de especiarias', tamanho: { largura: 2, altura: 1 }, redonda: false },
+  ossadaGigante: { rotulo: 'Ossada gigante', artigo: 'uma ossada gigante', tamanho: { largura: 4, altura: 3 }, redonda: false },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1277,6 +1283,10 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     carroModerno: valor(f.carroModerno),
     coneDeTransito: valor(f.coneDeTransito),
     pontoDeOnibus: valor(f.pontoDeOnibus),
+    esfinge: valor(f.esfinge),
+    colunaEgipcia: valor(f.colunaEgipcia),
+    barracaDeEspeciarias: valor(f.barracaDeEspeciarias),
+    ossadaGigante: valor(f.ossadaGigante),
   }
 }
 
@@ -1382,6 +1392,7 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   // A onda 4 (L10).
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
+  'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -5074,6 +5085,20 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       return [...aro(largura * 0.45, altura * 0.9), ...aro(largura * 0.15, altura * 0.3), linha(-hw * 0.9, hh * 0.85, hw * 0.9)]
     case 'pontoDeOnibus':
       return [...quadro(-hw * 0.95, -hh * 0.85, hw * 0.95, hh * 0.85), linha(-hw * 0.95, -hh * 0.4, hw * 0.95), linha(-hw * 0.7, hh * 0.3, hw * 0.7)]
+    case 'esfinge':
+      return [...quadro(-hw * 0.8, -hh * 0.2, hw * 0.8, hh * 0.95), ...aro(largura * 0.5, altura * 0.2, 0, -hh * 0.6), linha(-hw * 0.5, hh * 0.6, hw * 0.5)]
+    case 'colunaEgipcia':
+      return [...quadro(-hw * 0.3, -hh * 0.6, hw * 0.3, hh * 0.85), linha(-hw * 0.7, -hh * 0.85, hw * 0.7), linha(-hw * 0.5, hh * 0.85, hw * 0.5), linha(-hw * 0.3, -hh * 0.4, hw * 0.3)]
+    case 'barracaDeEspeciarias':
+      return [
+        ...quadro(-hw * 0.95, -hh * 0.9, hw * 0.95, -hh * 0.3),
+        ...aro(largura * 0.15, altura * 0.3, -hw * 0.6, hh * 0.4), ...aro(largura * 0.15, altura * 0.3, 0, hh * 0.4), ...aro(largura * 0.15, altura * 0.3, hw * 0.6, hh * 0.4),
+      ]
+    case 'ossadaGigante':
+      return [
+        linha(-hw * 0.7, 0, hw * 0.8), ...aro(largura * 0.25, altura * 0.3, -hw * 0.7, 0),
+        { x1: -hw * 0.3, y1: -hh * 0.6, x2: -hw * 0.3, y2: hh * 0.6 }, { x1: 0, y1: -hh * 0.7, x2: 0, y2: hh * 0.7 }, { x1: hw * 0.3, y1: -hh * 0.6, x2: hw * 0.3, y2: hh * 0.6 },
+      ]
   }
 }
 

@@ -937,6 +937,12 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   carroModerno: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'inox')],
   coneDeTransito: [],
   pontoDeOnibus: [lugar('metal', 'Metal', METAIS, 'inox')],
+  // L12, com os padrões das folhas do lote: o arenito na esfinge e na coluna, o toldo azul e o pinho na banca, o osso
+  // na ossada (a obsidiana e o granito de I0-d dão a ossada de pedra do inferno).
+  esfinge: [lugar('pedra', 'Pedra', PEDRAS, 'arenito')],
+  colunaEgipcia: [lugar('pedra', 'Pedra', PEDRAS, 'arenito')],
+  barracaDeEspeciarias: [lugar('toldo', 'Toldo', TECIDOS, 'azul'), lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],
+  ossadaGigante: [lugar('ossos', 'Ossos', PEDRAS, 'osso')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

@@ -284,6 +284,34 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <path d="M2 6h20l-2 2H4z" /><path d="M4 8v13M20 8v13" /><path d="M6 10h12v6H6z" /><path d="M6 18h12" />
         </>
       )
+    case 'esfinge':
+      // O plinto, o corpo deitado e a cabeça com o toucado.
+      return (
+        <>
+          <path d="M2 21h20M3 21v-3h18v3" /><path d="M5 18v-4c0-2 2-3 4-3h5" /><path d="M14 18v-7V7l2-2 2 2v11" />
+        </>
+      )
+    case 'colunaEgipcia':
+      // O fuste amarrado e o capitel aberto em sino.
+      return (
+        <>
+          <path d="M7 21h10" /><path d="M9 21V9h6v12" /><path d="M5 5c2 3 12 3 14 0" /><path d="M6 3h12" /><path d="M9 12h6M9 15h6" />
+        </>
+      )
+    case 'barracaDeEspeciarias':
+      // O toldo nos varais, o estrado e os montes de especiaria.
+      return (
+        <>
+          <path d="M3 4h18l-1 4H4z" /><path d="M5 8v13M19 8v13" /><path d="M4 16h16" /><path d="M7 16a2 2 0 0 1 4 0M13 16a2 2 0 0 1 4 0" />
+        </>
+      )
+    case 'ossadaGigante':
+      // A espinha, as costelas em arco e o crânio na ponta.
+      return (
+        <>
+          <path d="M6 12h15" /><path d="M9 12c0-3 1-5 2-6M13 12V6M17 12c0-3-1-5-2-6M9 12c0 3 1 5 2 6M13 12v6M17 12c0 3-1 5-2 6" /><circle cx="4" cy="12" r="2" />
+        </>
+      )
     default:
       return null
   }

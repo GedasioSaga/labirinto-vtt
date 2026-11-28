@@ -216,6 +216,8 @@ export const TIPOS_MOBILIA = [
   // L11, a cidade moderna: o poste de luz, o semáforo (o Ciclo pisca, em repouso no vermelho até o `piscar` entrar na
   // tela), o hidrante, a placa de trânsito, a lixeira de rua, o carro moderno, o cone de trânsito e o ponto de ônibus.
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
+  // L12, o deserto: a esfinge (construção), a coluna egípcia, a banca de especiarias e a ossada gigante.
+  'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
