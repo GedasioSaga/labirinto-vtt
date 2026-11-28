@@ -293,6 +293,14 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Vidro vulcânico negro-violeta em blocos lascados, com a fratura em conchas e o brilho frio do polido.',
     receita: { fiadasAte: [15, 44], passo: { porFundura: 1.9, min: 15, max: 34 }, varia: 0.45, funde: 0.15, junta: 1, tremor: 0, bisel: 1.6, luz: 0.5, sombra: 0.32, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
   },
+  // A Chapa de latão (L10, a onda 4) é irmã do Ferro: chapas rebitadas, o passo um pouco mais curto e a luz do latão
+  // fosco, com a receita do desenhista (`prova/paredes/materiais/chapa-de-latao.py`).
+  {
+    id: 'chapa-de-latao',
+    nome: 'Chapa de latão',
+    descricao: 'Chapas de latão fosco rebitadas, com pátina e um verdete ralo nas emendas.',
+    receita: { fiadasAte: [], passo: { porFundura: 0, min: 64, max: 64 }, varia: 0.3, funde: 0.12, junta: 1, tremor: 0, bisel: 1.4, luz: 0.42, sombra: 0.44, face: 'reta', tampaComBisel: true, detalhe: 'rebites' },
+  },
 ]
 
 /** O material que a ferramenta lembra antes de qualquer escolha. */
