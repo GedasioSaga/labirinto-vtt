@@ -6,6 +6,7 @@ import type { BlocosDoItem, GatilhoDaCondicao } from '../itens/modelo'
 import type { Personagem } from '../personagem'
 import { fraseDoGatilho } from '../condicoes/fraseDoGatilho'
 import type { Casa } from './area'
+import { caminhoDoDeslocamento } from './deslocamento'
 import { selosDasPecasDoItem } from './mecanica/leitura'
 import { atributoNoMotor, nomeDoAtributoDaPeca } from './mecanica/pecas'
 
@@ -167,17 +168,8 @@ export function ladoDoEmpurrao(deQuem: Casa, alvo: Casa): { col: number; row: nu
  * onde ser empurrado.
  */
 export function casasDoEmpurrao(deQuem: Casa, alvo: Casa, casas: number, passa: (de: Casa, para: Casa) => boolean): Casa[] {
-  const lado = ladoDoEmpurrao(deQuem, alvo)
-  if (lado === null) return []
-  const caminho: Casa[] = []
-  let atual = alvo
-  for (let passo = 0; passo < Math.min(casas, EMPURRAR_MAX); passo += 1) {
-    const proxima = { col: atual.col + lado.col, row: atual.row + lado.row }
-    if (!passa(atual, proxima)) break
-    caminho.push(proxima)
-    atual = proxima
-  }
-  return caminho
+  // Kit magnético (D6): o atalho do caminho único do deslocamento, para longe de quem bateu (a mesma reta de antes).
+  return caminhoDoDeslocamento(deQuem, alvo, Math.min(casas, EMPURRAR_MAX), 'longe', (de, para) => (passa(de, para) ? 'livre' : 'parede')).casas
 }
 
 // ─── O "Testar" do editor ──────────────────────────────────────────────────

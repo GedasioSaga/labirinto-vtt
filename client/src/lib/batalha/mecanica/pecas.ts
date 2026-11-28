@@ -101,10 +101,23 @@ export function atributoNoMotor(id: string): string {
 // ─── Os tipos ───────────────────────────────────────────────────────────────
 
 /** As famílias guardadas na `mecanica` (o Acumulador do protótipo mora no `cartao.acumulador`, D9). */
-export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor'
+export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste'
 
-/** As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha no fim. */
-export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor']
+/** As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha e o Resiste no fim. */
+export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste']
+
+/**
+ * Kit magnético (PLANO.md D7, E3): contra o quê o teste é ("teste contra deslocamento"), no teste da técnica, no do
+ * selo e no do Mover (sempre "deslocamento"). A peça Resiste da passiva dá vantagem ou imunidade nos testes da
+ * categoria (`lib/batalha/resiste.ts`). Mora aqui (e não em `modelo.ts`) porque `modelo.ts` já lê as peças daqui.
+ */
+export type CategoriaDoTeste = 'deslocamento' | 'desarme' | 'derrubar'
+/** As categorias, na ordem da tela. */
+export const CATEGORIAS_DO_TESTE: readonly CategoriaDoTeste[] = ['deslocamento', 'desarme', 'derrubar']
+/** Teto das casas do Mover (da técnica e da resposta da Pergunta). */
+export const CASAS_DO_MOVER_MAX = 12
+/** Teto da CD do "testa sempre" do Resiste. */
+export const CD_DO_RESISTE_MAX = 40
 
 /** Kit magnético (PLANO.md D8): teto de valores na peça "Valores da ficha" e do número de cada um. */
 export const VALORES_MAX = 6
@@ -129,6 +142,18 @@ export interface RespostaDaPeca {
   condicao?: CondicaoDaPeca
   /** A parte do dano que passa do Escudo, de 0 (nada) a 100 (tudo). */
   perfuracao: number
+  /**
+   * Kit magnético (E3): a resposta puxa (`perto`) ou empurra (`longe`) o alvo N casas (a Polaridade: Atração e
+   * Repulsão), com o teste, a colisão e a condição do efeito Mover da técnica, se houver. Ausente = não move: na
+   * técnica cuja Pergunta move em alguma resposta, a resposta sem `mover` tira o Mover do golpe.
+   */
+  mover?: MoverDaResposta
+}
+
+/** Kit magnético (E3): o deslocamento que a resposta da Pergunta escolhe. */
+export interface MoverDaResposta {
+  rumo: 'longe' | 'perto'
+  casas: number
 }
 
 export interface PerguntaDaPeca {
@@ -363,7 +388,27 @@ export interface PecaDevolve {
   soma: string
 }
 
-export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor
+/** O acumulador da ficha (o id, ou o nome quando a peça veio do catálogo), como nos requisitos. */
+export interface AcumuladorDaPeca {
+  id?: string
+  nome: string
+}
+
+/**
+ * Kit magnético (PLANO.md D7, E3): só na passiva. Nos testes contra as categorias de `contra`, quem tem a passiva rola
+ * com vantagem (`vantagem`) ou passa sem rolar (`imune`). `enquanto` = só com o acumulador da ficha no nível ou acima (a
+ * Âncora Magnética: Carga 1 ou mais); `testaSempre` = até o deslocamento sem teste pede um teste a ela (o atributo
+ * contra a CD fixa; passou, não é movida).
+ */
+export interface PecaResiste {
+  tipo: 'resiste'
+  contra: readonly CategoriaDoTeste[]
+  como: 'vantagem' | 'imune'
+  enquanto?: { acumulador: AcumuladorDaPeca; nivel: number }
+  testaSempre?: { atributo: string; cd: number }
+}
+
+export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste
 
 /** A peça de uma família. */
 export type PecaDa<F extends FamiliaDaPeca> = Extract<PecaDaMecanica, { tipo: F }>
@@ -430,6 +475,7 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   invocacao: { tipo: 'invocacao', nome: 'Lobo', vida: 80, dano: 20, casas: 1, max: 2, concentracao: 0, ultra: false, carga: 3 },
   devolve: { tipo: 'devolve', escolha: true, divide: 7, soma: 'forca' },
   valor: { tipo: 'valor', valores: [{ nome: 'Campo', n: 2 }] },
+  resiste: { tipo: 'resiste', contra: ['deslocamento'], como: 'vantagem' },
 }
 
 /** A peça nova da família, com o padrão (o editor põe na lista). */
@@ -517,6 +563,7 @@ const ONDE: Readonly<Record<FamiliaDaPeca, string>> = {
   invocacao: 'a Invocação',
   devolve: 'o Devolve o golpe',
   valor: 'os Valores da ficha',
+  resiste: 'o Resiste',
 }
 
 /** O filtro de golpe da peça (o mesmo leitor do acumulador); torto = a peça inteira é inválida. */
@@ -536,10 +583,15 @@ function atributo(valor: unknown, onde: string): string {
 
 function resposta(valor: unknown, onde: string): RespostaDaPeca {
   const peca = registro(valor, onde)
-  soChaves(peca, ['nome', 'bate', 'dano', 'condicao', 'perfuracao'], onde)
+  soChaves(peca, ['nome', 'bate', 'dano', 'condicao', 'perfuracao', 'mover'], onde)
   const lida: RespostaDaPeca = { nome: texto(peca.nome, NOME_CURTO_MAX, `${onde} (nome)`), dano: inteiro(peca.dano ?? 0, -200, 200, `${onde} (dano)`), perfuracao: inteiro(peca.perfuracao ?? 0, 0, 100, `${onde} (% que passa do Escudo)`) }
   if (peca.bate !== undefined) lida.bate = umDe(peca.bate, BATIDAS, `${onde} (como bate)`)
   if (peca.condicao !== undefined) lida.condicao = condicao(peca.condicao, onde)
+  if (peca.mover !== undefined) {
+    const mover = registro(peca.mover, `${onde} (move)`)
+    soChaves(mover, ['rumo', 'casas'], `${onde} (move)`)
+    lida.mover = { rumo: umDe(mover.rumo, ['longe', 'perto'] as const, `${onde} (puxa ou empurra)`), casas: inteiro(mover.casas, 1, CASAS_DO_MOVER_MAX, `${onde} (casas)`) }
+  }
   return lida
 }
 
@@ -844,6 +896,32 @@ function lerValor(peca: Cru, onde: string): PecaValor {
   return { tipo: 'valor', valores }
 }
 
+/** Kit magnético (E3): o Resiste da passiva (as categorias sem repetir, o "enquanto" do acumulador e o "testa sempre"). */
+function lerResiste(peca: Cru, onde: string): PecaResiste {
+  soChaves(peca, ['tipo', 'contra', 'como', 'enquanto', 'testaSempre'], onde)
+  const partida = PECA_DE_PARTIDA.resiste
+  const contra = peca.contra === undefined ? partida.contra : lista(peca.contra, 1, CATEGORIAS_DO_TESTE.length, `${onde} (contra)`).map((item) => umDe(item, CATEGORIAS_DO_TESTE, `${onde} (contra)`))
+  if (new Set(contra).size !== contra.length) torta(`${onde}: a mesma categoria duas vezes`)
+  const lida: PecaResiste = { tipo: 'resiste', contra, como: umDe(peca.como ?? partida.como, ['vantagem', 'imune'] as const, `${onde} (vantagem ou imune)`) }
+  if (peca.enquanto !== undefined) {
+    const ondeDoEnquanto = `${onde} (enquanto)`
+    const enquanto = registro(peca.enquanto, ondeDoEnquanto)
+    soChaves(enquanto, ['acumulador', 'nivel'], ondeDoEnquanto)
+    const ref = registro(enquanto.acumulador, `${ondeDoEnquanto} (acumulador)`)
+    soChaves(ref, ['id', 'nome'], `${ondeDoEnquanto} (acumulador)`)
+    const acumulador: AcumuladorDaPeca = { nome: texto(ref.nome, NOME_CURTO_MAX, `${ondeDoEnquanto} (nome do acumulador)`) }
+    if (ref.id !== undefined) acumulador.id = texto(ref.id, ATRIBUTO_DA_PECA_MAX, `${ondeDoEnquanto} (id do acumulador)`)
+    lida.enquanto = { acumulador, nivel: inteiro(enquanto.nivel, 1, 99, `${ondeDoEnquanto} (nível)`) }
+  }
+  if (peca.testaSempre !== undefined) {
+    const ondeDoTeste = `${onde} (testa sempre)`
+    const teste = registro(peca.testaSempre, ondeDoTeste)
+    soChaves(teste, ['atributo', 'cd'], ondeDoTeste)
+    lida.testaSempre = { atributo: atributo(teste.atributo, ondeDoTeste), cd: inteiro(teste.cd, 1, CD_DO_RESISTE_MAX, `${ondeDoTeste} (CD)`) }
+  }
+  return lida
+}
+
 /** O nome do valor sem acento, sem caixa e com um espaço entre as palavras (a comparação de nomes). */
 export function chaveDoValor(nome: string): string {
   return nome.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim()
@@ -861,6 +939,7 @@ const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => Pe
   invocacao: lerInvocacao,
   devolve: lerDevolve,
   valor: lerValor,
+  resiste: lerResiste,
 }
 
 function pecaLida(valor: unknown, indice: number): PecaDaMecanica {
@@ -913,6 +992,7 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         break
       case 'gatilho':
       case 'raca':
+      case 'resiste':
         if (!passiva) return `${nome} só vale na passiva`
         break
       case 'transformacao':

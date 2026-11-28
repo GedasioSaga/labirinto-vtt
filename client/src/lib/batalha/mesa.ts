@@ -3,6 +3,7 @@ import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { Casa, Direcao, PegadaNaGrade } from './area'
 import type { MapaDoAlcance } from './alcance/quemEntra'
+import type { ParadaDoDeslocamento, RumoDoDeslocamento } from './deslocamento'
 import type { Equipe } from './equipes'
 
 /**
@@ -122,6 +123,15 @@ export interface MesaDaBatalha {
    * a mesa sem mapa (a Arena, o duelo) não move ninguém.
    */
   empurrarToken?(sceneKey: string, tokenId: string, deQuemTokenId: string, casas: number): EmpurraoNaMesa | null
+  /**
+   * Kit magnético (PLANO.md D6, E3): o deslocamento geral (o empurrão é o `longe` dele). Anda o token `tokenId` até
+   * `casas` casas para longe da referência `de` (um token ou uma casa) ou na direção dela, pelo caminho único
+   * (`caminhoDoDeslocamento`): sem sair do mapa, sem cair em cima de outra ficha do mesmo piso e sem atravessar
+   * parede, FORA do Ctrl+Z do mestre (o Desfazer da batalha o volta por `voltarEmpurrao`). `parou` diz onde parou
+   * (a ficha batida, para a colisão). `null` = ficha ou cena fora de alcance. Opcional: a mesa sem mapa (a Arena, o
+   * treino, o duelo) não move ninguém, e o registro diz "sem mapa: o mestre move".
+   */
+  deslocarToken?(sceneKey: string, tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null
   /** E6c: o Desfazer do empurrão: o token volta a `de`, só se ainda está em `para` (o mestre o arrastou depois: fica). `false` = não voltou. */
   voltarEmpurrao?(sceneKey: string, tokenId: string, empurrao: EmpurraoNaMesa): boolean
 }
@@ -137,6 +147,18 @@ export interface EmpurraoNaMesa {
   de: PontoNoMapa
   para: PontoNoMapa
   casas: number
+}
+
+/** Kit magnético (E3): de onde (o token ou a casa de referência), para que lado e quantas casas. */
+export interface PedidoDeDeslocamento {
+  de: string | Casa
+  rumo: RumoDoDeslocamento
+  casas: number
+}
+
+/** Kit magnético (E3): o que o deslocamento fez, e onde parou. */
+export interface DeslocamentoNaMesa extends EmpurraoNaMesa {
+  parou: ParadaDoDeslocamento
 }
 
 /** F2 (fatia B): onde o token está na grade e para onde olha. */

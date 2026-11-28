@@ -10,6 +10,7 @@ import type { RespostasDoPedido } from './perguntaNaHora'
 import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
 import type { AutorDaAcao } from './turnos'
 import type { FatosDoGolpe } from './valeEm'
+import type { CategoriaDoTeste } from './mecanica/pecas'
 
 /**
  * COMBATE DA BATALHA ONE PIECE, F2 (seção 2.2 de
@@ -772,6 +773,8 @@ export interface GolpeDaBatalha {
    * já entrou no dano). A store o aplica em cada alvo que o golpe ACERTOU. Tirado pelo host. Ausente = nada.
    */
   aoAcertar?: AoAcertarDoGolpe
+  /** Kit magnético (E3): o Mover do golpe; a store o aplica em cada alvo que o golpe ACERTOU (`moverNoAcerto`). Tirado pelo host. Ausente = ninguém anda. */
+  mover?: MoverDoGolpe
   /** F2 (fatia F, Golpe Baixo): o selo que quem usa ganha ao lançar (o "+8 em reação" por 2 turnos). Ausente = nenhum. */
   seloEmQuemUsa?: SeloDoGolpe
   /** Fase 5 (SISTEMA.md): os selos a mais da técnica montada (Sangrando E Enfraquecido); cada um pega como o `selo`. Tirados pelo host. Ausente = nenhum. */
@@ -1103,6 +1106,22 @@ export interface RegraDoSeloNaBatalha {
 export interface TesteDoSeloNoGolpe {
   atributoId: string
   cd: CdDaDisputa
+  /** Kit magnético (E3): a categoria do teste (a Resiste de quem testa dá vantagem ou imunidade nela). */
+  contra?: CategoriaDoTeste
+}
+
+/**
+ * Kit magnético (docs/design/kit-magnetico/PLANO.md E3): o Mover do golpe (o efeito Mover da técnica, a resposta da
+ * Pergunta que puxa ou empurra, o Impacto com casas), aplicado em cada alvo que o golpe acertou. `quem: 'quemUsa'` =
+ * quem usa anda até o primeiro alvo. O teste é sempre "contra deslocamento". Tirado pelo host, nunca do fio.
+ */
+export interface MoverDoGolpe {
+  quem: 'alvo' | 'quemUsa'
+  rumo: 'longe' | 'perto'
+  casas: number
+  teste?: TesteDoSeloNoGolpe
+  colisao?: number
+  aoChegarColado?: SeloDoGolpe
 }
 
 /** Fase 5: a regeneração por vez ("recupera 20 HP por vez"), no fim da vez de quem tem o selo. */

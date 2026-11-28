@@ -1,7 +1,7 @@
 import { MODS_POR_SELO_MAX, NOME_DO_SELO_MAX } from '../combate'
 import { normalizar } from '../formula'
 import { lerMecanica, TESTE_DO_TIPO_DE_PARTIDA, type GolpeDaMecanica, type MecanicaLida, type MecanicaV2, type TipoComRegra, type TipoDoGolpe } from './modelo'
-import { atributoNoMotor, nomeDoAtributoDaPeca, pecasDo, type ItemDoStatus, type PecaStatus } from './pecas'
+import { atributoNoMotor, CASAS_DO_MOVER_MAX, nomeDoAtributoDaPeca, pecasDo, type ItemDoStatus, type PecaStatus } from './pecas'
 
 /**
  * O TIPO DO GOLPE VIRA PEÇAS (fase ED1 do editor novo; docs/design/habilidades/EDITOR.md §3.2).
@@ -67,9 +67,12 @@ type PecaCrua = Readonly<Record<string, unknown>>
 /** O tipo que põe condição (todos menos o Perfurante). */
 type TipoComCondicao = TipoComRegra<Exclude<TipoDoGolpe, 'perfurante'>>
 
-/** "Empurra 2 casas (o mestre move a ficha)." */
+/** A versão em que o Mover existe (kit magnético, E3). */
+const VERSAO_DO_MOVER = 6
+
+/** "Empurra 2 casas para longe de quem usa (sem atravessar parede)." Kit magnético (D11): o app empurra, não mais o mestre. */
 export function fraseDoEmpurrao(casas: number): string {
-  return `Empurra ${casas} ${casas === 1 ? 'casa' : 'casas'} (o mestre move a ficha).`
+  return `Empurra ${casas} ${casas === 1 ? 'casa' : 'casas'} para longe de quem usa (sem atravessar parede).`
 }
 
 /** O nome da condição que o tipo põe. */
@@ -201,7 +204,11 @@ export function pecasParaOMotor(mecanica: MecanicaV2, nome?: string): MecanicaPa
   const status = pecasDo(pecas, 'status')
   if (golpe === undefined && status.length === 0) return { tipo: 'pecas', mecanica }
   const selos = golpe === undefined ? [] : selosDoTipoQueEntram(mecanica, tiposComCondicao(golpe))
-  const empurra = golpe?.bate?.tipo === 'impacto' && golpe.bate.regra.casas > 0 ? [{ tipo: 'aMao', texto: fraseDoEmpurrao(golpe.bate.regra.casas) }] : []
+  // Kit magnético (D11): o Impacto com casas empurra de verdade (o Mover para longe, com linha e Desfazer), se a técnica não
+  // tem o próprio Mover (um Mover por técnica). Até o teto do Mover: a regra do Impacto aceita mais e não pode virar à mão.
+  const temMover = mecanica.efeitos.some((efeito) => efeito.tipo === 'mover')
+  const casasDoImpacto = golpe?.bate?.tipo === 'impacto' ? Math.min(golpe.bate.regra.casas, CASAS_DO_MOVER_MAX) : 0
+  const empurra = casasDoImpacto > 0 && !temMover ? [{ tipo: 'mover', quem: 'alvo', rumo: 'longe', casas: casasDoImpacto }] : []
   const perfura = golpe?.bate?.tipo === 'perfurante' ? golpe.bate.regra.porcento : null
   if (perfura !== null && mecanica.dano === undefined) return { tipo: 'invalida', motivo: 'o golpe perfurante precisa de dano' }
   const dano = mecanica.dano === undefined || perfura === null ? {} : { dano: { ...mecanica.dano, perfurante: true, ...(perfura < 100 ? { perfuracao: perfura } : {}) } }
@@ -210,7 +217,8 @@ export function pecasParaOMotor(mecanica: MecanicaV2, nome?: string): MecanicaPa
   const outras = (pecas ?? []).filter((peca) => peca.tipo !== 'status')
   const crua: PecaCrua = {
     ...semGolpe,
-    versao: Math.max(VERSAO_DAS_PECAS_MONTADAS, mecanica.versao),
+    // O Mover do Impacto só existe na 6: a leitura do motor relê nela (a versão gravada volta logo abaixo).
+    versao: Math.max(VERSAO_DAS_PECAS_MONTADAS, mecanica.versao, empurra.length > 0 ? VERSAO_DO_MOVER : 0),
     ...dano,
     efeitos: [...selos, ...mecanica.efeitos, ...doStatus, ...empurra],
     ...(outras.length === 0 ? {} : { pecas: outras }),

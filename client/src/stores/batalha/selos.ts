@@ -2,7 +2,10 @@
  * A fatia dos SELOS da store da batalha One Piece: o selo que o golpe põe no acerto (e o que renova), os
  * aliados que ele poupa, e o que o mestre põe, edita e tira à mão (`porSelo`, `editarSelo`, `tirarSelo`).
  */
-import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe } from '../../lib/batalha/combate'
+import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
+import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha/deslocamento'
+import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
+import { resistenciaDaFicha, testeSempreDaFicha } from '../../lib/batalha/resisteNaFicha'
 import type { CondicaoPropria } from '../../types/map'
 import type { Ajuste } from '../../lib/ajusteDaFicha'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -48,7 +51,7 @@ import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import type { BatalhaState } from './tipos'
-import { comMudanca, MESTRE, type EfeitoNovo, nomeDoTokenNa, quemNaFicha } from './cena'
+import { comMudanca, MESTRE, type EfeitoNovo, nomeDoTokenNa, personagemDoTokenNa, quemNaFicha } from './cena'
 import { mexerNaFicha, reversaoDaFicha, tirarPastilhasNaMesa } from './naMesa'
 import type { NucleoDaBatalha } from './nucleo'
 
@@ -247,8 +250,12 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const dosSelos = selosNoAcerto(turnos, golpe, alvo)
     // ITENS REFEITOS, E6c: depois dos selos, o "Ao acertar" do item (a condição na ficha, o empurrão), com o Desfazer junto.
     const doItem = itemNoAcerto(sceneKey, dosSelos.selado === null ? turnos : { ...turnos, selos: dosSelos.selado.selos }, golpe, dosSelos.alvo)
-    const juntos: { selado: { selos: SeloDaBatalha[]; parte: Reversao } | null; alvo: AlvoDoGolpe } =
+    const comItem: { selado: { selos: SeloDaBatalha[]; parte: Reversao } | null; alvo: AlvoDoGolpe } =
       doItem === null ? dosSelos : { selado: dosSelos.selado === null ? doItem.selado : { selos: doItem.selado.selos, parte: { tipo: 'composta', partes: [dosSelos.selado.parte, doItem.selado.parte] } }, alvo: doItem.alvo }
+    // Kit magnético (E3): depois do item, o Mover do golpe (o alvo puxado ou empurrado, ou quem usa até ele), com o Desfazer junto.
+    const doMover = moverNoAcerto(sceneKey, comItem.selado === null ? turnos : { ...turnos, selos: comItem.selado.selos }, golpe, comItem.alvo)
+    const juntos: { selado: { selos: SeloDaBatalha[]; parte: Reversao } | null; alvo: AlvoDoGolpe } =
+      doMover === null ? comItem : { selado: comItem.selado === null ? doMover.selado : { selos: doMover.selado.selos, parte: { tipo: 'composta', partes: [comItem.selado.parte, doMover.selado.parte] } }, alvo: doMover.alvo }
     if (juntos.selado === null) return juntos
     // Rework das condições ("ao entrar"): o Efeito na vez de cada selo que entrou agora (o Protegido dá o Escudo).
     const { selos, parte } = juntos.selado
@@ -304,6 +311,95 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comTexto }
   }
 
+  /**
+   * Kit magnético (E3, D7): o teste do Mover no alvo (sempre "contra deslocamento"): a Resiste dele dá vantagem ou o deixa
+   * imune; sem teste no Mover, o "testa sempre" da Resiste pede um (o atributo contra a CD fixa). `move` = falhou (ou não
+   * houve teste); `texto` = a rolagem para a linha do golpe ('' = nada rolado).
+   */
+  const testeDoMover = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, mover: MoverDoGolpe, alvo: AlvoDoGolpe): { move: boolean; texto: string } => {
+    const { personagens, sistema } = mesaDoRpg()
+    const resiste = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
+    const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
+    const resistencia = resistenciaDaFicha(resiste, combate, 'deslocamento')
+    if (resistencia?.como === 'imune') return { move: false, texto: `${textoDaResistencia(resistencia)}, não se move` }
+    const sempre = mover.teste === undefined ? testeSempreDaFicha(resiste, combate, 'deslocamento') : null
+    const teste: TesteDoSeloNoGolpe | null = mover.teste ?? (sempre === null ? null : { atributoId: sempre.atributoId, cd: { tipo: 'fixa', cd: sempre.cd }, contra: 'deslocamento' })
+    if (teste === null) return { move: true, texto: resistencia === null ? '' : textoDaResistencia(resistencia) }
+    const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
+    // O "testa sempre" é contra a CD fixa da própria Resiste: não precisa da ficha de quem usa.
+    if (resiste === undefined || sistema === null || (usa === undefined && sempre === null)) return { move: true, texto: TEXTO_DO_ALVO_SEM_FICHA }
+    const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
+    const deQuemUsa = usa === undefined ? doAlvo : { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId) }
+    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
+    const move = quemUsaVence(resultado, 'alvo')
+    const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
+    const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo
+    const antes = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
+    const daResiste = sempre === null ? '' : ` (${sempre.nome}: testa sempre)`
+    return { move, texto: `${antes}${quem}: ${textoDaDisputa(resultado)}${daResiste}${move ? '' : ', não se move'}` }
+  }
+
+  /** Kit magnético (E3): a colisão (dano comum, sem reação e sem tipo) na ficha do token; o Desfazer junto. Token sem ficha na luta = nada. */
+  const danoDaColisao = (turnos: TurnosDaCena, tokenId: string, dano: number, golpe: GolpeDaBatalha): Reversao[] => {
+    const personagemId = personagemDoTokenNa(turnos)(tokenId)
+    if (personagemId === null || personagemId === undefined) return []
+    const feitas = mexerNaFicha(mesa, personagemId, (atual, sistema) => ajustesDoDano(atual, sistema, dano, false), quemNaFicha(golpe.autor))
+    return feitas === null || feitas === 'recusada' ? [] : reversaoDaFicha(personagemId, feitas)
+  }
+
+  /**
+   * Kit magnético (PLANO.md E3, D6, D10): o Mover do golpe (`golpe.mover`) no alvo que ele ACERTOU (não passou no teste
+   * da técnica). O alvo testa (`testeDoMover`); falhou, ou sem teste, anda pelo caminho único (`mesa.deslocarToken`): para
+   * longe de quem usa ou na direção dele. Quem usa (`quem: 'quemUsa'`) anda até o PRIMEIRO alvo, sem teste, sem gastar
+   * blocos. Parou em parede ou ficha antes do fim = a colisão em quem andou e na ficha batida; terminou colado no puxão =
+   * a condição do puxado. Sem mapa (a Arena, o treino): a nota "sem mapa: o mestre move". `null` = nada a fazer.
+   */
+  const moverNoAcerto = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: { selos: SeloDaBatalha[]; parte: Reversao }; alvo: AlvoDoGolpe } | null => {
+    const mover = golpe.mover
+    if (mover === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) || alvo.passouNoTeste === true) return null
+    if (mover.quem === 'quemUsa' && golpe.alvos[0]?.tokenId !== alvo.tokenId) return null
+    let selos: SeloDaBatalha[] = [...(turnos.selos ?? [])]
+    const partes: Reversao[] = []
+    const notas: string[] = []
+    const fechar = (): { selado: { selos: SeloDaBatalha[]; parte: Reversao }; alvo: AlvoDoGolpe } => {
+      const texto = notas.filter((nota) => nota !== '').join('; ')
+      const comTexto: AlvoDoGolpe = texto === '' ? alvo : { ...alvo, disputa: alvo.disputa === undefined || alvo.disputa === '' ? texto : `${alvo.disputa}; ${texto}` }
+      return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comTexto }
+    }
+    if (mover.quem === 'alvo') {
+      const teste = testeDoMover(turnos, golpe, mover, alvo)
+      notas.push(teste.texto)
+      if (!teste.move) return fechar()
+    }
+    const nomeDo = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
+    const movidoId = mover.quem === 'alvo' ? alvo.tokenId : golpe.atacanteTokenId
+    const deQuem = mover.quem === 'alvo' ? golpe.atacanteTokenId : alvo.tokenId
+    const plano = textoDoMover(mover)
+    const feito = mesa.deslocarToken === undefined ? undefined : mesa.deslocarToken(sceneKey, movidoId, { de: deQuem, rumo: mover.rumo, casas: mover.casas })
+    if (feito === undefined || feito === null) {
+      notas.push(`${feito === undefined ? 'sem mapa' : 'fora do mapa'}: o mestre move (${plano})`)
+      return fechar()
+    }
+    if (feito.casas > 0) partes.push({ tipo: 'empurrao', tokenId: movidoId, empurrao: { de: feito.de, para: feito.para, casas: feito.casas } })
+    notas.push(textoDoDeslocamento(mover, feito.casas, feito.parou, nomeDo(golpe.atacanteTokenId), nomeDo(alvo.tokenId)))
+    const colisao = mover.colisao ?? 0
+    if (colisao > 0 && paradaBate(feito.parou)) {
+      const batido = typeof feito.parou === 'object' ? feito.parou.ficha : null
+      partes.push(...danoDaColisao(turnos, movidoId, colisao, golpe), ...(batido === null ? [] : danoDaColisao(turnos, batido, colisao, golpe)))
+      notas.push(batido === null ? `bateu na parede: ${colisao}` : `${nomeDo(movidoId)} e ${nomeDo(batido)} se chocam: ${colisao} em cada`)
+    }
+    const condicao = mover.aoChegarColado
+    if (condicao !== undefined && mover.quem === 'alvo' && feito.parou === 'colado') {
+      const posto = seloDoGolpe({ ...turnos, selos }, { ...golpe, selo: condicao }, alvo, criadas(), (resolvido) => resolvido)
+      if (posto !== null) {
+        partes.push(posto.parte)
+        selos = posto.selos
+        notas.push(`fica ${condicao.nome}`)
+      }
+    }
+    return fechar()
+  }
+
   /** Os selos do golpe (o da mira ou da técnica, o da bala de texto e os a mais) no alvo acertado. */
   const selosNoAcerto = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: ReturnType<typeof seloDoGolpe>; alvo: AlvoDoGolpe } => {
     // Rework das habilidades (D10): o selo principal com a queda em % também já vai em números (o mesmo golpe nos outros campos).
@@ -348,11 +444,15 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     if (usa === undefined || resiste === undefined || sistema === null) return { pega: true, alvo: comTexto(`${selo.nome}: ${TEXTO_DO_ALVO_SEM_FICHA}`) }
     const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId) }
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
-    const resultado = rolarDisputa(disputaDoTesteDoSelo(pega), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
-    const pegou = quemUsaVence(resultado, 'alvo')
     const atributo = sistema.atributos.find((candidato) => candidato.id === pega.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? pega.atributoId : atributo
-    return { pega: pegou, alvo: comTexto(`${quem}: ${textoDaDisputa(resultado)}, ${pegou ? selo.nome : `sem ${selo.nome}`}`) }
+    // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem ou o deixa passar sem rolar.
+    const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra)
+    if (resistencia?.como === 'imune') return { pega: false, alvo: comTexto(`${quem}: ${textoDaResistencia(resistencia)}, sem ${selo.nome}`) }
+    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(pega), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
+    const pegou = quemUsaVence(resultado, 'alvo')
+    const antes = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
+    return { pega: pegou, alvo: comTexto(`${antes}${quem}: ${textoDaDisputa(resultado)}, ${pegou ? selo.nome : `sem ${selo.nome}`}`) }
   }
 
   /** O selo principal do golpe no alvo, depois do teste dele (`testeDoSelo`); sem selo = nada. */

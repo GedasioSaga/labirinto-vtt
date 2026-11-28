@@ -6,7 +6,8 @@ import { CONDICAO_DO_TIPO } from './mecanica/golpe'
 import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
-import type { AcaoDaTecnica, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
+import type { AcaoDaTecnica, MoverDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
+import type { CategoriaDoTeste, MoverDaResposta } from './mecanica/pecas'
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
@@ -206,6 +207,8 @@ export interface DisputaAMao {
    * não têm o campo e jogam como antes.
    */
   avisaSemFicha?: true
+  /** Kit magnético (E3): a categoria do teste ("contra deslocamento"); a Resiste do alvo dá vantagem ou imunidade nela. */
+  categoria?: CategoriaDoTeste
 }
 
 /** A área do golpe e quem entra nela. */
@@ -244,6 +247,20 @@ export interface MudancaDaResposta {
   bate?: TipoQueBate
   /** D3: de 1 a 99, a parte do dano que passa do Escudo com a resposta (100 = `perfurante`). */
   perfuracao?: number
+  /** Kit magnético (E3): a resposta puxa ou empurra o alvo; `null` = esta resposta não move (a Pergunta move em outra). */
+  mover?: MoverDaResposta | null
+}
+
+/**
+ * Kit magnético (E3): a Resiste da passiva, como o motor a lê (`lib/batalha/resiste.ts`): o nome da técnica (para o
+ * registro), as categorias, vantagem ou imune, o "enquanto" do acumulador e o "testa sempre".
+ */
+export interface ResisteAMao {
+  nome: string
+  contra: readonly CategoriaDoTeste[]
+  como: 'vantagem' | 'imune'
+  enquanto?: { acumulador: { id?: string; nome: string }; nivel: number }
+  testaSempre?: { atributoId: string; cd: number }
 }
 
 /** F2 (fatia B): a parte do golpe que vem depois (Rapid Dash): uma fração do dano base do primeiro, com o próprio perfurante e a própria reação. */
@@ -547,6 +564,10 @@ export interface MecanicaAMao {
    * (lacuna 4): ou com esta etiqueta (a ficha ou um item equipado); com os dois, basta um.
    */
   soContraOSelo?: { nome?: string; etiqueta?: string; motivo: string }
+  /** Kit magnético (E3): o Mover da técnica montada (o efeito Mover, ou o Impacto com casas); a resposta da Pergunta pode trocá-lo (`moverDoGolpe`). */
+  mover?: MoverDoGolpe
+  /** Kit magnético (E3): a Resiste da passiva montada (vantagem ou imunidade nos testes da categoria). */
+  resiste?: ResisteAMao
   /** Fase 6 (técnica montada): até quantas casas de quem usa (o alvo escolhido, ou o centro da área longe); o host confere com o mapa. */
   alcance?: number
   /** Fase 6 (técnica montada, H14): só vale em aliado caído (0 de vida), que volta com esta vida. */
@@ -1514,6 +1535,32 @@ export function idDaChave(chave: ChaveDaMecanica): string {
 export function cartoesLigados(personagem: Pick<Personagem, 'abas' | 'cartoesAtivos'>): ChaveDaMecanica[] {
   const porId = new Map(Object.values(personagem.abas).flatMap((lista) => lista.map((cartao): [string, CartaoDaFicha] => [cartao.id, cartao])))
   return personagem.cartoesAtivos.map((id) => porId.get(id) ?? id)
+}
+
+/** Kit magnético (E3): as Resiste das passivas montadas do dono, na ordem das chaves. */
+export function resistesDoDono(chaves: readonly ChaveDaMecanica[]): ResisteAMao[] {
+  return chaves.flatMap((chave) => {
+    const resiste = mecanicaDoCartao(chave)?.resiste
+    return resiste === undefined ? [] : [resiste]
+  })
+}
+
+/**
+ * Kit magnético (E3): o Mover do golpe com a resposta da Pergunta: a resposta que puxa ou empurra troca o rumo e as
+ * casas (o teste, a colisão e a condição seguem os do efeito Mover, se houver); a resposta que não move (`null`) tira o
+ * Mover. Sem resposta que diga nada: o Mover da técnica. `undefined` = ninguém anda.
+ */
+export function moverDoGolpe(cartao: ChaveDaMecanica, respostas: RespostasDoPedido | undefined): MoverDoGolpe | undefined {
+  const mecanica = mecanicaDoCartao(cartao)
+  const base = mecanica?.mover
+  if (respostas === undefined) return base
+  for (const regra of mecanica?.respostasMudam ?? []) {
+    if (regra.mover === undefined || respostas[regra.chave] !== regra.valor) continue
+    if (regra.mover === null) return undefined
+    const daBase = base === undefined || base.quem === 'quemUsa' ? {} : base
+    return { ...daBase, quem: 'alvo', rumo: regra.mover.rumo, casas: regra.mover.casas }
+  }
+  return base
 }
 
 /** F2 (fatia E): a raça do dono na tabela (a primeira chave com `raca`); `null` = a raça não faz nada no app. */

@@ -3,6 +3,8 @@ import type { AlvoDoGolpe, CombateDoPersonagem } from './combate'
 import { quemUsaVence, rolarDisputa, textoDaDisputa, type FichaNaDisputa } from './disputa'
 import type { GolpeLancado } from './golpe'
 import type { DisputaAMao } from './mecanicasAMao'
+import type { CategoriaDoTeste } from './mecanica/pecas'
+import { disputaComAResistencia, textoDaResistencia, type ResistenciaNoTeste } from './resiste'
 
 /**
  * A DISPUTA ROLADA LOGO AO USAR (conserto das fichas F2, fatia D; resposta
@@ -24,6 +26,11 @@ export interface ContextoDaDisputaNoUso {
   sistema: SistemaDeRpg
   carga: number
   rolarD20: () => number
+  /**
+   * Kit magnético (E3): a Resiste do alvo no teste com categoria ("contra deslocamento"): vantagem no d20 dele, ou
+   * imune (passa sem rolar). Ausente, ou o teste sem categoria = o teste de sempre.
+   */
+  resistenciaDoAlvo?: (alvo: AlvoDoGolpe, categoria: CategoriaDoTeste) => ResistenciaNoTeste | null
 }
 
 export interface UsoComADisputa {
@@ -56,20 +63,24 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
       return disputa.avisaSemFicha === true ? { ...alvo, disputa: TEXTO_DO_ALVO_SEM_FICHA } : alvo
     }
     const alvoTesta = disputa.testa === 'alvo'
-    const resultado = rolarDisputa(disputa, { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
-    const venceu = quemUsaVence(resultado, disputa.testa)
+    // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem no d20 dele ou o deixa passar sem rolar.
+    const resistencia = disputa.categoria === undefined ? null : (ctx.resistenciaDoAlvo?.(alvo, disputa.categoria) ?? null)
+    const daResistencia = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
+    const resultado = resistencia?.como === 'imune' ? null : rolarDisputa(disputaComAResistencia(disputa, resistencia), { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
+    const venceu = resultado !== null && quemUsaVence(resultado, disputa.testa)
+    const textoDoTeste = resultado === null ? daResistencia.replace(/; $/, '') : `${daResistencia}${textoDaDisputa(resultado)}`
     if (venceu) {
       venceuEm.push(alvo.tokenId)
-      return { ...alvo, disputa: `${textoDaDisputa(resultado)}, pegou` }
+      return { ...alvo, disputa: `${textoDoTeste}, pegou` }
     }
     // Fase 5 (B16): passou no teste da Explosão = metade do dano (para baixo), sem o selo.
     if (disputa.seQuemUsaPerde?.metade === true && alvo.dano !== null) {
       const metade = (valor: number): number => Math.floor(valor / 2)
-      const comMetade: AlvoDoGolpe = { ...alvo, disputa: `${textoDaDisputa(resultado)}, passou: toma metade do dano`, dano: metade(alvo.dano), passouNoTeste: true }
+      const comMetade: AlvoDoGolpe = { ...alvo, disputa: `${textoDoTeste}, passou: toma metade do dano`, dano: metade(alvo.dano), passouNoTeste: true }
       if (alvo.danoFinal !== undefined) comMetade.danoFinal = metade(alvo.danoFinal)
       return comMetade
     }
-    return { ...alvo, disputa: `${textoDaDisputa(resultado)}, não pegou: nada acontece`, podeReagir: false, saida: 'esquiva', danoFinal: 0, semDano: true }
+    return { ...alvo, disputa: `${textoDoTeste}, não pegou: nada acontece`, podeReagir: false, saida: 'esquiva', danoFinal: 0, semDano: true }
   })
   const naoGastou = venceuEm.length === 0 && disputa.seQuemUsaPerde?.devolveOCusto === true
   const novo = { ...golpe, alvos: naoGastou ? alvos.map((alvo) => ({ ...alvo, disputa: `${alvo.disputa ?? ''} (não gastou SP nem uso)`.trim() })) : alvos }

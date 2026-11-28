@@ -53,6 +53,7 @@ import { linhaComOGasto, sobraDoUso, textoDoGasto } from '../../lib/batalha/item
 import { lerDano } from '../../lib/batalha/formula'
 import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCura, idDaChave, itemQueATecnicaGasta, limpezaDe, marcaDoCartao, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasDoDono, saidasTiradasPeloAtacante, tecnicaSemRegraPropria } from '../../lib/batalha/mecanicasAMao'
 import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
+import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
 import { motivoDaReacaoComTecnica, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
 import { casaNaAreaVirada, pegadaDaFicha } from '../../lib/batalha/area'
@@ -899,6 +900,11 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             sistema: ctx.sistema,
             carga: bruto.cargaUsada,
             rolarD20: deps.rolarD20,
+            // Kit magnético (E3): a Resiste do alvo (a Âncora) no teste com categoria, pelo nível de agora dos acumuladores dele.
+            resistenciaDoAlvo: (alvo, categoria) => {
+              const dele = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
+              return resistenciaDaFicha(dele, dele === undefined ? undefined : turnos.combate?.[dele.id], categoria)
+            },
           })
     const lancado = usado?.lancado ?? bruto
     const quem = quemNaFicha(autor)

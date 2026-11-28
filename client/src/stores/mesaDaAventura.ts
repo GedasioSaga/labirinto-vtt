@@ -12,7 +12,7 @@ import type { MapData, Token } from '../types/map'
 import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
-import { casasDoEmpurrao } from '../lib/batalha/aoAcertarDoItem'
+import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { hasLineOfSight } from '../lib/linhaDeVisao'
 import { findOccupant } from '../lib/movementRules'
 import { sistemaPorId, useRpgStore } from './rpgStore'
@@ -217,30 +217,45 @@ export const mesaDaAventura: MesaDaBatalha = {
 
   // E6c (A5): o empurrão anda casa por casa para longe de quem bateu, sem sair do mapa, sem cair em cima de outra
   // ficha do mesmo piso e sem atravessar parede (a mesma parede da visão e do alcance). Fora do Ctrl+Z do mestre.
+  // Kit magnético (D6): o empurrão é o "longe" do deslocamento geral (o mesmo caminho, as mesmas paradas).
   empurrarToken: (sceneKey, tokenId, deQuemTokenId, casas) => {
+    const feito = mesaDaAventura.deslocarToken?.(sceneKey, tokenId, { de: deQuemTokenId, rumo: 'longe', casas }) ?? null
+    return feito === null ? null : { de: feito.de, para: feito.para, casas: feito.casas }
+  },
+
+  // Kit magnético (E3): casa por casa para longe da referência (um token ou uma casa) ou na direção dela, sem sair do mapa,
+  // sem cair em cima de outra ficha do mesmo piso e sem atravessar parede (a mesma da visão e do alcance). Fora do Ctrl+Z.
+  deslocarToken: (sceneKey, tokenId, pedido) => {
     const map = mapaDaCena(sceneKey)
-    const alvo = map?.tokens.find((candidato) => candidato.id === tokenId)
-    const deQuem = map?.tokens.find((candidato) => candidato.id === deQuemTokenId)
-    if (map === null || map === undefined || alvo === undefined || deQuem === undefined || !(map.grid > 0)) return null
+    const movido = map?.tokens.find((candidato) => candidato.id === tokenId)
+    if (map === null || map === undefined || movido === undefined || !(map.grid > 0)) return null
     const grid = map.grid
-    const piso = pisoDe(alvo)
+    const referencia = typeof pedido.de === 'string' ? map.tokens.find((candidato) => candidato.id === pedido.de) : undefined
+    if (typeof pedido.de === 'string' && referencia === undefined) return null
+    const casaDaReferencia = referencia === undefined || typeof pedido.de !== 'string' ? (typeof pedido.de === 'string' ? null : pedido.de) : casaDoToken(referencia, referencia.size, grid)
+    if (casaDaReferencia === null) return null
+    const piso = pisoDe(movido)
     const { segmentos } = mapaDoAlcance(map, piso)
     const doPiso = map.tokens.filter((token) => pisoDe(token) === piso)
-    const casaDoAlvo = casaDoToken(alvo, alvo.size, grid)
-    const pontoDa = (casa: { col: number; row: number }) => ({ x: alvo.x + (casa.col - casaDoAlvo.col) * grid, y: alvo.y + (casa.row - casaDoAlvo.row) * grid })
-    const passa = (de: { col: number; row: number }, para: { col: number; row: number }): boolean => {
-      if (para.col < 0 || para.row < 0 || para.col >= Math.ceil(map.width) || para.row >= Math.ceil(map.height)) return false
+    const casaDoMovido = casaDoToken(movido, movido.size, grid)
+    const pontoDa = (casa: { col: number; row: number }) => ({ x: movido.x + (casa.col - casaDoMovido.col) * grid, y: movido.y + (casa.row - casaDoMovido.row) * grid })
+    const passo = (de: { col: number; row: number }, para: { col: number; row: number }): PassoDoDeslocamento => {
+      if (para.col < 0 || para.row < 0 || para.col >= Math.ceil(map.width) || para.row >= Math.ceil(map.height)) return 'borda'
       const ponto = pontoDa(para)
-      return findOccupant(doPiso, tokenId, ponto, grid) === undefined && hasLineOfSight(pontoDa(de), ponto, segmentos)
+      if (!hasLineOfSight(pontoDa(de), ponto, segmentos)) return 'parede'
+      const ocupante = findOccupant(doPiso, tokenId, ponto, grid)
+      if (ocupante === undefined) return 'livre'
+      // A ficha grande de quem puxa ocupa mais de uma casa: chegar nela é ficar colado, não bater.
+      return ocupante.id === referencia?.id ? 'colado' : { ficha: ocupante.id }
     }
-    const caminho = casasDoEmpurrao(casaDoToken(deQuem, deQuem.size, grid), casaDoAlvo, casas, passa)
-    const ultima = caminho[caminho.length - 1]
-    const de = { x: alvo.x, y: alvo.y }
-    if (ultima === undefined) return { de, para: de, casas: 0 }
+    const caminho = caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passo)
+    const ultima = caminho.casas[caminho.casas.length - 1]
+    const de = { x: movido.x, y: movido.y }
+    if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }
     const para = pontoDa(ultima)
     const mover = (mapa: MapData): MapData => mapFactory.setTokenPosition(mapa, tokenId, para.x, para.y)
     const andou = mudarACena(sceneKey, () => useMapStore.getState().applyPlayerChange(mover), mover)
-    return andou ? { de, para, casas: caminho.length } : null
+    return andou ? { de, para, casas: caminho.casas.length, parou: caminho.parou } : null
   },
 
   voltarEmpurrao: (sceneKey, tokenId, empurrao) => {

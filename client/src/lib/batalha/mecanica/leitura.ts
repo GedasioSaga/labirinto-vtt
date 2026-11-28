@@ -4,7 +4,8 @@ import { NOME_DO_SELO_MAX, type SeloDoGolpe, type SeloPedido } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import type { FormaDaArea } from '../area'
 import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDaFicha'
-import type { DevolveAMao, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, SaidaDaReacaoAMao } from '../mecanicasAMao'
+import type { DevolveAMao, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao } from '../mecanicasAMao'
+import type { MoverDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
 import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaMarca, type PecaStatus } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
@@ -308,7 +309,8 @@ function seloDaPeca(selo: SeloDaPeca, valorNaFicha?: (formula: string) => number
   // Fase C do alcance: o selo que muda o alcance de quem o tem segue para a carta (o host lê na hora do golpe).
   if (selo.alcance !== undefined) lido.alcance = selo.alcance
   // Fase ED4: o teste do selo ("com teste"): o alvo acertado rola antes de o selo entrar (`stores/batalha/selos.ts`).
-  if (selo.pega !== undefined) lido.pega = { atributoId: selo.pega.atributo, cd: cdDoTeste(selo.pega.cd) }
+  // Kit magnético (E3): com a categoria ("contra deslocamento"), a Resiste de quem testa entra.
+  if (selo.pega !== undefined) lido.pega = { atributoId: selo.pega.atributo, cd: cdDoTeste(selo.pega.cd), ...(selo.pega.contra === undefined ? {} : { contra: selo.pega.contra }) }
   return lido
 }
 
@@ -421,6 +423,9 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   if (exigeSelo !== undefined || exigeEtiqueta !== undefined) linha.soContraOSelo = { ...(exigeSelo === undefined ? {} : { nome: exigeSelo }), ...(exigeEtiqueta === undefined ? {} : { etiqueta: exigeEtiqueta }), motivo: motivoDoAlvoExigido(exigeSelo, exigeEtiqueta) }
   // Kit magnético (lacuna 5): a caixa "Golpe corpo a corpo" soma o corpo a corpo da raça, como as técnicas à mão.
   if (mecanica.alvo.corpoACorpo === true) linha.corpoACorpo = { somaDaRaca: true }
+  // Kit magnético (E3): o Mover (um por técnica: o primeiro vale; o Impacto com casas já virou Mover em `pecasParaOMotor`).
+  const mover = mecanica.efeitos.find((efeito) => efeito.tipo === 'mover')
+  if (mover !== undefined && mover.tipo === 'mover') linha.mover = moverDaLinha(mover)
   // Fase 5: a cura em quem usa, o roubo de vida e o item da mochila (a Medicina das peças).
   const curaEmQuemUsa = mecanica.efeitos.find((efeito) => efeito.tipo === 'cura' && efeito.em === 'quemUsa')
   // A parte do máximo em quem usa é recusada na leitura (`lerMecanica`): aqui só chega número ou fórmula.
@@ -571,6 +576,8 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
           if (resposta.perfuracao === 100) muda.perfurante = true
           else if (resposta.perfuracao > 0) muda.perfuracao = resposta.perfuracao
           if (resposta.bate !== undefined) muda.bate = resposta.bate
+          // Kit magnético (E3): na pergunta que move em alguma resposta, a resposta que não move tira o Mover (`null`).
+          if (pergunta.respostas.some((outra) => outra.mover !== undefined)) muda.mover = resposta.mover === undefined ? null : { rumo: resposta.mover.rumo, casas: resposta.mover.casas }
           return Object.keys(muda).length > 2 ? [muda] : []
         }),
       )
@@ -638,10 +645,27 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       linha.devolve = devolve
       return
     }
+    // Kit magnético (E3): a Resiste da passiva, com o nome da técnica para o registro ("resiste com vantagem (Âncora)").
+    case 'resiste': {
+      const resiste: ResisteAMao = { nome: linha.nome, contra: peca.contra, como: peca.como }
+      if (peca.enquanto !== undefined) resiste.enquanto = { acumulador: { ...peca.enquanto.acumulador }, nivel: peca.enquanto.nivel }
+      if (peca.testaSempre !== undefined) resiste.testaSempre = { atributoId: atributoNoMotor(peca.testaSempre.atributo), cd: peca.testaSempre.cd }
+      linha.resiste = resiste
+      return
+    }
     // O "Muda atributo" já virou selo dos Efeitos na leitura do motor (`pecasParaOMotor`, golpe.ts).
     case 'status':
       return
   }
+}
+
+/** Kit magnético (E3): o efeito Mover como o golpe o leva (o teste na forma da disputa, a condição como selo). */
+function moverDaLinha(mover: Extract<MecanicaV1['efeitos'][number], { tipo: 'mover' }>): MoverDoGolpe {
+  const lido: MoverDoGolpe = { quem: mover.quem, rumo: mover.rumo, casas: mover.casas }
+  if (mover.teste !== undefined) lido.teste = { atributoId: mover.teste.atributo, cd: cdDoTeste(mover.teste.cd), contra: 'deslocamento' }
+  if (mover.colisao !== undefined) lido.colisao = mover.colisao
+  if (mover.aoChegarColado !== undefined) lido.aoChegarColado = seloDaCondicao(mover.aoChegarColado)
+  return lido
 }
 
 /** As linhas já traduzidas, pela mesma chave da leitura. */

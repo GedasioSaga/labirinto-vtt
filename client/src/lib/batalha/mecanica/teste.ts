@@ -47,7 +47,8 @@ export function cdDoTeste(cd: CdDoTeste): CdDaDisputa {
  * sem ficha não rola (o selo entra e a linha avisa o mestre).
  */
 export function disputaDoTesteDoSelo(pega: TesteDoSeloNoGolpe): DisputaAMao {
-  return { quando: 'acerto', testa: 'alvo', rola: { atributoId: pega.atributoId }, contra: { tipo: 'cd', cd: pega.cd }, avisaSemFicha: true }
+  // Kit magnético (E3): a categoria do teste segue para a Resiste de quem testa (o teste do Mover é sempre "deslocamento").
+  return { quando: 'acerto', testa: 'alvo', rola: { atributoId: pega.atributoId }, contra: { tipo: 'cd', cd: pega.cd }, avisaSemFicha: true, ...(pega.contra === undefined ? {} : { categoria: pega.contra }) }
 }
 
 /** A disputa que o app rola ao usar a técnica montada; `null` = o alvo reage (ou não erra), sem teste. */
@@ -58,12 +59,13 @@ export function disputaDoTeste(teste: Teste): DisputaAMao | null {
       return null
     case 'resistencia': {
       const disputa: DisputaAMao = { quando: 'uso', testa: 'alvo', rola: quemRola(teste.alvo), contra: { tipo: 'cd', cd: cdDoTeste(teste.cd) }, avisaSemFicha: true }
+      if (teste.contra !== undefined) disputa.categoria = teste.contra
       if (teste.sePassar === 'devolveCusto') disputa.seQuemUsaPerde = { devolveOCusto: true }
       // Fase 5 (B16): quem passa toma metade do dano (a Explosão), e o selo não pega nele.
       if (teste.sePassar === 'metade') disputa.seQuemUsaPerde = { metade: true }
       return disputa
     }
     case 'disputa':
-      return { quando: 'uso', testa: 'quemUsa', rola: quemRola(teste.usuario), contra: { tipo: 'rolagem', quem: quemRola(teste.alvo) }, avisaSemFicha: true }
+      return { quando: 'uso', testa: 'quemUsa', rola: quemRola(teste.usuario), contra: { tipo: 'rolagem', quem: quemRola(teste.alvo) }, avisaSemFicha: true, ...(teste.contra === undefined ? {} : { categoria: teste.contra }) }
   }
 }

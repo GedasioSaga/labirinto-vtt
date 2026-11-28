@@ -9,10 +9,10 @@ import { cdDaExpressao } from '../disputa'
 import { lerDano, normalizar } from '../formula'
 import { ADJETIVO_DO_TIPO, ATRIBUTO_DO_ENFRAQUECER, fraseDoEmpurrao, NOME_DO_TIPO } from './golpe'
 import { formulaDoNumero } from './leitura'
-import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type MoverDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -266,11 +266,32 @@ export function fraseDoTeste(mecanica: MecanicaV1, ficha?: FichaDaPrevia): strin
       const devolve = teste.sePassar === 'devolveCusto' ? ' Se todos passarem, a técnica não gasta: o custo e o uso voltam.' : ''
       // Fase 5 (B16): "metade se passar".
       const sePassar = teste.sePassar === 'metade' ? 'Se passar, toma metade do dano (sem o selo).' : 'Se passar, nada acontece.'
-      return `O alvo não reage: testa ${quemRolaNaFrase(teste.alvo, ficha)} (d20 + mod) contra ${textoDaCd(teste.cd, ficha)}. ${sePassar}${devolve}`
+      return `O alvo não reage: testa ${quemRolaNaFrase(teste.alvo, ficha)} (d20 + mod) contra ${textoDaCd(teste.cd, ficha)}${fraseDaCategoria(teste.contra)}. ${sePassar}${devolve}`
     }
     case 'disputa':
-      return `O alvo não reage: disputa de d20 + ${quemRolaNaFrase(teste.usuario, ficha)} de quem usa contra d20 + ${quemRolaNaFrase(teste.alvo, ficha)} do alvo. Empate fica com o alvo; se o alvo vencer, nada acontece.`
+      return `O alvo não reage: disputa de d20 + ${quemRolaNaFrase(teste.usuario, ficha)} de quem usa contra d20 + ${quemRolaNaFrase(teste.alvo, ficha)} do alvo${fraseDaCategoria(teste.contra)}. Empate fica com o alvo; se o alvo vencer, nada acontece.`
   }
+}
+
+/** Kit magnético (E3): " (teste contra deslocamento)"; sem categoria = nada. */
+function fraseDaCategoria(contra: CategoriaDoTeste | undefined): string {
+  return contra === undefined ? '' : ` (teste contra ${contra})`
+}
+
+/** "deslocamento", "deslocamento e desarme", "deslocamento, desarme e derrubar". */
+function listaComE(itens: readonly string[]): string {
+  return itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1] ?? ''}`
+}
+
+/** Kit magnético (E3): "Puxa 2 casas para perto de quem usa, sem atravessar parede; batendo em parede ou ficha, 10 de dano em cada." */
+function fraseDoMover(mover: MoverDaMecanica, ficha?: FichaDaPrevia): string {
+  const casas = `${mover.casas} ${mover.casas === 1 ? 'casa' : 'casas'}`
+  if (mover.quem === 'quemUsa') return `Quem usa anda até ${casas} até o alvo, sem atravessar parede nem ficha (não gasta os blocos da vez).`
+  const comeco = mover.rumo === 'perto' ? `Puxa ${casas} para perto de quem usa` : `Empurra ${casas} para longe de quem usa`
+  const teste = mover.teste === undefined ? '' : ` se o alvo falhar no teste de ${nomeDoAtributo(mover.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(mover.teste.cd, ficha)} (teste contra deslocamento)`
+  const colisao = mover.colisao === undefined ? '' : `; batendo em parede ou ficha, ${mover.colisao} de dano em cada`
+  const colado = mover.aoChegarColado === undefined ? '' : `; chegando colado, fica ${condicaoNaFrase(mover.aoChegarColado)}`
+  return `${comeco}${teste}, sem atravessar parede${colisao}${colado}.`
 }
 
 /** O começo da frase do selo: depende de como o golpe pega ("Se acertar", "Se o alvo falhar"). */
@@ -486,6 +507,8 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
     case 'reviver':
       // Fase 6 (H14): o caído volta e joga de novo na próxima vez dele (a ordem lê a vida de agora).
       return 'porcento' in efeito.volta ? `Quem caiu levanta com ${efeito.volta.porcento}% do HP máximo dele e joga de novo na próxima vez.` : `Quem caiu levanta com ${numeroDaPeca(efeito.volta, ficha)} de HP e joga de novo na próxima vez.`
+    case 'mover':
+      return fraseDoMover(efeito, ficha)
     case 'aMao':
       return `À mão (o app lembra o mestre): ${efeito.texto.trim()}`
   }
@@ -582,6 +605,7 @@ function fraseDaResposta(resposta: RespostaDaPeca): string {
     resposta.dano === 0 ? '' : `${comSinal(resposta.dano)} de dano`,
     resposta.condicao === undefined ? '' : `deixa ${condicaoNaFrase(resposta.condicao)}`,
     resposta.perfuracao === 0 ? '' : `${resposta.perfuracao}% passa do Escudo`,
+    resposta.mover === undefined ? '' : `${resposta.mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${resposta.mover.casas} ${resposta.mover.casas === 1 ? 'casa' : 'casas'}`,
   ].filter((parte) => parte !== '')
   return `${resposta.nome} ${muda.length === 0 ? 'não muda nada' : muda.join(', ')}`
 }
@@ -679,6 +703,14 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
     // Kit magnético (D8): os valores que as fórmulas, o alcance e a área leem pelo nome.
     case 'valor':
       return `Valores da ficha: ${peca.valores.map((valor) => `${valor.nome} ${valor.n}`).join(', ')} (as fórmulas, o alcance e a área das técnicas leem pelo nome).`
+    // Kit magnético (E3): "Enquanto Carga Magnética 1 ou mais: vantagem nos testes contra deslocamento, desarme e derrubar."
+    case 'resiste': {
+      const contra = listaComE(peca.contra)
+      const como = peca.como === 'imune' ? `imune aos testes contra ${contra} (passa sem rolar)` : `vantagem nos testes contra ${contra}`
+      const sempre = peca.testaSempre === undefined ? '' : `; até o deslocamento sem teste pede um: ${nomeDoAtributoNaFrase(peca.testaSempre.atributo, ficha)} contra CD ${peca.testaSempre.cd}`
+      const frase = `${como}${sempre}.`
+      return peca.enquanto === undefined ? `${frase.charAt(0).toLocaleUpperCase('pt-BR')}${frase.slice(1)}` : `Enquanto ${peca.enquanto.acumulador.nome} ${peca.enquanto.nivel} ou mais: ${frase}`
+    }
   }
 }
 

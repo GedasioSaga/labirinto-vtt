@@ -115,6 +115,7 @@ import {
   seloDaMecanica,
   semSeloPelaResposta,
   somaContraOSelo,
+  moverDoGolpe,
   type MecanicaAMao,
 } from './mecanicasAMao'
 import { dividirDano, pegadaDaCasa, type PegadaNaGrade } from './area'
@@ -1353,6 +1354,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     const doDiminui = mecanica?.diminui === undefined ? [] : [seloDoDiminui(mecanica.diminui.selo)]
     const novos = [...dasRespostas.poe, ...doDiminui].map((selo) => seloDaPecaNoGolpe(selo, tecnica))
     if (novos.length > 0 || dasRespostas.tira !== null) comOsSelosNovos(golpe, novos, dasRespostas.tira)
+    // Kit magnético (E3): o Mover da técnica (o efeito, o Impacto com casas), trocado pela resposta da Pergunta que puxa ou empurra.
+    const mover = moverDoGolpe(tecnica.cartao, respostas)
+    if (mover !== undefined) golpe.mover = mover
   }
   // F2 (fatia C): quem bate com a Bênção de uma Raposa recupera parte do dano (o selo de agora); a carga vai junto para a CD da disputa.
   // Fase 5: o roubo de vida da peça (`dreno`) soma na mesma conta; vale o maior, como os selos.
@@ -1462,7 +1466,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const baseDaParte = montada ? pedidosDoDano : pedido.alvos
   const alvosDaParte = baseDaParte.map((alvo): PedidoDeAlvo => ({ ...alvo, dano: alvo.dano === null ? null : Math.floor(alvo.dano * parte.fracao) }))
   const segundos = alvosDoGolpe(ctx, alvosDaParte, carga, surpresaEm, overload, pecas !== null ? reacao : reacaoDoTipo(tecnica?.tipo ?? null))
-  const { selo: _selo, marca: _marca, perfuracao: _perfuracao, bala: _bala, seloDaBala: _seloDaBala, selosAMais: _selosAMais, aoAcertar: _aoAcertar, ...semExtras } = golpe
+  const { selo: _selo, marca: _marca, perfuracao: _perfuracao, bala: _bala, seloDaBala: _seloDaBala, selosAMais: _selosAMais, aoAcertar: _aoAcertar, mover: _mover, ...semExtras } = golpe
   const segundo: GolpeDaBatalha = { ...semExtras, id: ids.segundo.golpe, linhaId: ids.segundo.linha, nome: `${golpe.nome} (2º golpe)`.slice(0, NOME_DO_GOLPE_MAX), perfurante: parte.perfurante, alvos: segundos }
   return { ...lancado, segundo, resolvidosDoSegundo: segundos.filter((alvo) => alvo.danoFinal !== undefined) }
 }

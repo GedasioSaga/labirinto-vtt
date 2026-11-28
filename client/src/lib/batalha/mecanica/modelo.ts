@@ -2,7 +2,7 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { lerPecas, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type PecaDaMecanica } from './pecas'
+import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, lerPecas, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 
 /**
@@ -196,8 +196,9 @@ export interface QuemRolaNoTeste {
 export type Teste =
   | { tipo: 'reacao' }
   | { tipo: 'naoErra' }
-  | { tipo: 'resistencia'; alvo: QuemRolaNoTeste; cd: CdDoTeste; sePassar: 'nada' | 'devolveCusto' | 'metade' }
-  | { tipo: 'disputa'; usuario: QuemRolaNoTeste; alvo: QuemRolaNoTeste }
+  /** Kit magnético (E3): `contra` = a categoria do teste (a Resiste do alvo dá vantagem ou imunidade nela). */
+  | { tipo: 'resistencia'; alvo: QuemRolaNoTeste; cd: CdDoTeste; sePassar: 'nada' | 'devolveCusto' | 'metade'; contra?: CategoriaDoTeste }
+  | { tipo: 'disputa'; usuario: QuemRolaNoTeste; alvo: QuemRolaNoTeste; contra?: CategoriaDoTeste }
 
 /** A fórmula do dano soma a arma (a padrão, ou a que a mira pergunta). */
 export function danoUsaArma(dano: Pick<DanoDaMecanica, 'arma'> | undefined): boolean {
@@ -320,8 +321,26 @@ export type Efeito =
   | { tipo: 'dreno'; recurso: 'hp'; porcentoDoDano: number }
   /** Fase 6 (H14): o caído volta com esta vida (a parte do HP máximo dele, ou um número / fórmula de quem usa). Só com `alvo.estado: 'caido'`. */
   | { tipo: 'reviver'; volta: VoltaDoReviver }
+  /** Kit magnético (E3, D6): empurra ou puxa o alvo acertado, ou leva quem usa até ele, pelo caminho do deslocamento. */
+  | ({ tipo: 'mover' } & MoverDaMecanica)
   /** Porta de escape: o app não executa nada, só lembra o mestre. */
   | { tipo: 'aMao'; texto: string }
+
+/**
+ * Kit magnético (PLANO.md E3, D6): o deslocamento da técnica (`lib/batalha/deslocamento.ts`). `quem: 'alvo'` = o alvo
+ * acertado anda (`longe` = para longe de quem usa, o empurrão; `perto` = na direção dele, o puxão, que para colado sem
+ * colisão); `quem: 'quemUsa'` = quem usa anda até o alvo (só `perto`, sem teste). `teste` = o alvo rola para não ser
+ * movido (sempre "contra deslocamento"); `colisao` = o dano em quem anda e em quem é batido, ao parar em parede ou ficha
+ * antes do fim; `aoChegarColado` = a condição que o puxado ganha ao terminar colado em quem usa (o Puxado).
+ */
+export interface MoverDaMecanica {
+  quem: 'alvo' | 'quemUsa'
+  rumo: 'longe' | 'perto'
+  casas: number
+  teste?: TesteDoTipo
+  colisao?: number
+  aoChegarColado?: CondicaoDaPeca
+}
 
 /**
  * As peças lidas (versão 1 ou 2). A 2 é um SUPERCONJUNTO da 1 (decisão C2):
@@ -370,6 +389,8 @@ export type QuandoOTipoPega = 'sempre' | 'teste' | 'soTipo'
 export interface TesteDoTipo {
   atributo: string
   cd: CdDoTeste
+  /** Kit magnético (E3): a categoria do teste (a Resiste de quem testa dá vantagem ou imunidade nela). */
+  contra?: CategoriaDoTeste
 }
 
 /** A parte da regra de todo tipo que põe uma condição: quando pega e por quantas vezes do alvo (a contagem do selo). */
@@ -476,7 +497,22 @@ function pecaDaVersao6(peca: PecaDaMecanica): boolean {
   if (peca.tipo === 'imbuir') return peca.valeEm !== undefined
   if (peca.tipo === 'gatilho') return peca.se !== undefined
   if (peca.tipo === 'marca') return peca.vezes === 1 || peca.vantagem === true || peca.so !== undefined
+  // E3: o Resiste e a resposta da Pergunta que puxa ou empurra.
+  if (peca.tipo === 'resiste') return true
+  if (peca.tipo === 'pergunta') return peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => resposta.mover !== undefined))
   return false
+}
+
+/** E3: o efeito só da 6: o Mover e o selo com teste de categoria. */
+function efeitoDaVersao6(efeito: Efeito): boolean {
+  return efeito.tipo === 'mover' || (efeito.tipo === 'selo' && efeito.pega?.contra !== undefined)
+}
+
+/** E3: o tipo do golpe com teste de categoria ("com teste" contra deslocamento). */
+function golpeComCategoria(golpe: GolpeDaMecanica | undefined): boolean {
+  if (golpe === undefined) return false
+  const regras: readonly RegraQuePoeCondicao[] = [...(golpe.bate === undefined || golpe.bate.tipo === 'perfurante' ? [] : [golpe.bate.regra]), ...(golpe.causa ?? []).map((causa) => causa.regra)]
+  return regras.some((regra) => regra.teste?.contra !== undefined)
 }
 
 /**
@@ -485,9 +521,12 @@ function pecaDaVersao6(peca: PecaDaMecanica): boolean {
  * 6 só nesse caso: o app de antes (que lê até a 5) lê a 6 como "atualize o app" e o cartão fica à mão sem
  * perder nada; toda outra mecânica continua gravada como 1 a 5.
  */
-export function precisaDaVersao6(mecanica: Pick<MecanicaV2, 'acao' | 'alvo' | 'pecas'>): boolean {
+export function precisaDaVersao6(mecanica: Pick<MecanicaV2, 'acao' | 'alvo' | 'pecas'> & Partial<Pick<MecanicaV2, 'efeitos' | 'teste' | 'golpe'>>): boolean {
   const { alvo } = mecanica
   if (mecanica.acao === 'movimento' || alvo.corpoACorpo === true || alvo.exigeEtiqueta !== undefined || alvo.alcanceDoValor !== undefined || alvo.areaDoValor !== undefined) return true
+  // E3: o Mover, o teste com categoria (o da técnica, o do selo e o do tipo do golpe) e o Resiste.
+  if ((mecanica.efeitos ?? []).some(efeitoDaVersao6) || golpeComCategoria(mecanica.golpe)) return true
+  if (mecanica.teste !== undefined && testeRolado(mecanica.teste) && mecanica.teste.contra !== undefined) return true
   return (mecanica.pecas ?? []).some(pecaDaVersao6)
 }
 
@@ -612,7 +651,7 @@ export const PECAS_QUE_AINDA_NAO_RODAM: Readonly<Record<string, Readonly<Record<
 }
 
 /** Os efeitos da versão 2 que ainda não rodam, pelo tipo. */
-const EFEITOS_QUE_AINDA_NAO_RODAM: Readonly<Record<string, string>> = { mover: 'empurrar e puxar' }
+const EFEITOS_QUE_AINDA_NAO_RODAM: Readonly<Record<string, string>> = {}
 
 /** O que a leitura do campo `mecanica` dá. */
 export type MecanicaLida =
@@ -899,12 +938,44 @@ function teste(valor: unknown): Teste {
       soChaves(peca, ['tipo'], 'teste')
       return { tipo }
     case 'resistencia':
-      soChaves(peca, ['tipo', 'alvo', 'cd', 'sePassar'], 'teste')
-      return { tipo, alvo: quemRola(peca.alvo, 'quem testa'), cd: cd(peca.cd), sePassar: umDe(peca.sePassar ?? 'nada', ['nada', 'devolveCusto', 'metade'] as const, 'se o alvo passar') }
+      soChaves(peca, ['tipo', 'alvo', 'cd', 'sePassar', 'contra'], 'teste')
+      return { tipo, alvo: quemRola(peca.alvo, 'quem testa'), cd: cd(peca.cd), sePassar: umDe(peca.sePassar ?? 'nada', ['nada', 'devolveCusto', 'metade'] as const, 'se o alvo passar'), ...categoriaDoTeste(peca.contra, 'teste') }
     case 'disputa':
-      soChaves(peca, ['tipo', 'usuario', 'alvo'], 'teste')
-      return { tipo, usuario: quemRola(peca.usuario, 'quem usa na disputa'), alvo: quemRola(peca.alvo, 'o alvo na disputa') }
+      soChaves(peca, ['tipo', 'usuario', 'alvo', 'contra'], 'teste')
+      return { tipo, usuario: quemRola(peca.usuario, 'quem usa na disputa'), alvo: quemRola(peca.alvo, 'o alvo na disputa'), ...categoriaDoTeste(peca.contra, 'teste') }
   }
+}
+
+/** E3: a categoria do teste (o `contra`), quando há. */
+function categoriaDoTeste(valor: unknown, onde: string): { contra?: CategoriaDoTeste } {
+  return valor === undefined ? {} : { contra: umDe(valor, CATEGORIAS_DO_TESTE, `${onde} (contra o quê)`) }
+}
+
+/** E3: a condição que o puxado ganha ao chegar colado (o nome e os turnos, como na peça). */
+function condicaoAoChegar(valor: unknown, onde: string): CondicaoDaPeca {
+  const ondeDela = `${onde} (condição ao chegar colado)`
+  const peca = registro(valor, ondeDela)
+  soChaves(peca, ['nome', 'turnos'], ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`) }
+}
+
+/** E3: o Mover (quem anda, para onde, quantas casas, o teste, a colisão e a condição do puxão). */
+function moverLido(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'mover' }> {
+  soChaves(peca, ['tipo', 'quem', 'rumo', 'casas', 'teste', 'colisao', 'aoChegarColado'], onde)
+  const quem = umDe(peca.quem ?? 'alvo', ['alvo', 'quemUsa'] as const, `${onde} (quem anda)`)
+  const rumo = umDe(peca.rumo, ['longe', 'perto'] as const, `${onde} (para longe ou para perto)`)
+  if (quem === 'quemUsa' && rumo !== 'perto') torta(`${onde}: quem usa só anda na direção do alvo`)
+  const lido: Extract<Efeito, { tipo: 'mover' }> = { tipo: 'mover', quem, rumo, casas: inteiro(peca.casas, 1, CASAS_DO_MOVER_MAX, `${onde} (casas)`) }
+  if (peca.teste !== undefined) {
+    if (quem === 'quemUsa') torta(`${onde}: o teste é do alvo que é movido`)
+    lido.teste = testeDoTipo(peca.teste, onde)
+  }
+  if (peca.colisao !== undefined) lido.colisao = inteiro(peca.colisao, 1, DANO_MAX, `${onde} (dano ao bater)`)
+  if (peca.aoChegarColado !== undefined) {
+    if (quem === 'quemUsa' || rumo !== 'perto') torta(`${onde}: a condição ao chegar colado só vale no puxão`)
+    lido.aoChegarColado = condicaoAoChegar(peca.aoChegarColado, onde)
+  }
+  return lido
 }
 
 /**
@@ -1053,8 +1124,10 @@ function efeito(valor: unknown, indice: number): Efeito {
   const peca = registro(valor, onde)
   const novo = typeof peca.tipo === 'string' && Object.hasOwn(EFEITOS_QUE_AINDA_NAO_RODAM, peca.tipo) ? EFEITOS_QUE_AINDA_NAO_RODAM[peca.tipo] : undefined
   if (novo !== undefined) aindaNaoRoda(novo)
-  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'aMao'] as const, onde)
+  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'aMao'] as const, onde)
   switch (tipo) {
+    case 'mover':
+      return moverLido(peca, onde)
     case 'selo': {
       soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho'], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
@@ -1228,8 +1301,8 @@ function conferirReacao(mecanica: Pick<MecanicaV2, 'uso' | 'reacao' | 'efeitos'>
 function testeDoTipo(valor: unknown, onde: string): TesteDoTipo {
   const ondeDoTeste = `${onde} (teste)`
   const peca = registro(valor, ondeDoTeste)
-  soChaves(peca, ['atributo', 'cd'], ondeDoTeste)
-  return { atributo: texto(peca.atributo, ATRIBUTO_MAX, `${ondeDoTeste} (atributo)`), cd: cd(peca.cd) }
+  soChaves(peca, ['atributo', 'cd', 'contra'], ondeDoTeste)
+  return { atributo: texto(peca.atributo, ATRIBUTO_MAX, `${ondeDoTeste} (atributo)`), cd: cd(peca.cd), ...categoriaDoTeste(peca.contra, ondeDoTeste) }
 }
 
 /** Quando pega e por quantas vezes; o que faltar vem da regra de partida do tipo. O teste só existe no "com teste". */
@@ -1390,7 +1463,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 5: as peças novas e os usos "passiva" e "manter" só existem na 5 (o app de antes lê a 5 como "atualize o app").
   if (versao < 5 && precisaDaVersao5(mecanica)) torta(`as peças novas, a passiva e o "Ligar e manter" só existem na versão 5 da mecânica, e esta é a ${versao}`)
   // Versão 6 (kit magnético): o mesmo para a Ação de Movimento, o corpo a corpo, a etiqueta, os valores da ficha e as peças da 6.
-  if (versao < 6 && precisaDaVersao6(mecanica)) torta(`a Ação de Movimento, o corpo a corpo, a etiqueta exigida e os valores da ficha só existem na versão 6 da mecânica, e esta é a ${versao}`)
+  if (versao < 6 && precisaDaVersao6(mecanica)) torta(`a Ação de Movimento, o corpo a corpo, a etiqueta exigida, os valores da ficha, o Mover, o teste com categoria e o Resiste só existem na versão 6 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })
     if (motivo !== null) torta(motivo)
