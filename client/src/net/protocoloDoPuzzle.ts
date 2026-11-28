@@ -23,6 +23,13 @@ import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { ALGARISMOS } from '../puzzles/combinacao'
 import {
   FIGURAS_DAS_DESLIZANTES,
+  ALVO_DA_LUZ,
+  CASAS_DA_LUZ,
+  CASAS_DO_TRILHO,
+  FIGURAS_DA_SOMBRA,
+  GIROS_DA_SOMBRA,
+  MATERIAIS_DA_SOMBRA,
+  PECAS_DA_SOMBRA_MAX,
   LADO_DAS_DESLIZANTES_MAX,
   LADO_DAS_DESLIZANTES_MIN,
   MATERIAIS_DAS_DESLIZANTES,
@@ -88,6 +95,7 @@ import type {
   AcaoNoPuzzle,
   CamadasNaVista,
   DeslizantesNaVista,
+  SombraNaVista,
   LaminaNaVista,
   AlvoDaMisturaNaVista,
   MisturaNaVista,
@@ -489,6 +497,30 @@ function lerCamadasNaVista(value: unknown): CamadasNaVista | null | undefined {
 }
 
 /** O tabuleiro das peças deslizantes: ausente = não é desse tipo (`undefined`); torto = `null`, e a vista cai inteira. */
+/** O maior desvio de sombra que a vista aceita (o trilho inteiro e o lampião na ponta dão bem menos). */
+const DESVIO_DA_SOMBRA_MAX = 5000
+
+/** A bancada da sombra projetada: ausente = não é desse tipo (`undefined`); torta = `null`, e a vista cai inteira. */
+function lerSombraNaVista(value: unknown): SombraNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const figura = umDaLista(FIGURAS_DA_SOMBRA, value.figura)
+  const material = umDaLista(MATERIAIS_DA_SOMBRA, value.material)
+  if (figura === undefined || material === undefined || typeof value.luzMove !== 'boolean' || !inteiroAte(value.luz, CASAS_DA_LUZ - 1) || !inteiroAte(value.movimentos, NUMERO_MAX)) return null
+  const pecas = lerLista(value.pecas, PECAS_DA_SOMBRA_MAX, (peca) =>
+    isRecord(peca) && inteiroAte(peca.fileira, 3) && inteiroAte(peca.casa, CASAS_DO_TRILHO - 1) && inteiroAte(peca.giro, GIROS_DA_SOMBRA - 1) && typeof peca.desvio === 'number' && Number.isFinite(peca.desvio) && Math.abs(peca.desvio) <= DESVIO_DA_SOMBRA_MAX
+      ? { fileira: peca.fileira, casa: peca.casa, giro: peca.giro, desvio: peca.desvio }
+      : null,
+  )
+  if (pecas === null || pecas.length === 0) return null
+  const total = pecas.length
+  const ultimas = lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) =>
+    isRecord(ultima) && typeof ultima.peca === 'number' && Number.isInteger(ultima.peca) && ultima.peca >= ALVO_DA_LUZ && ultima.peca < total && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null,
+  )
+  if (ultimas === null) return null
+  return { figura, imagem: value.imagem === null ? null : imagemDoFio(value.imagem), material, luzMove: value.luzMove, luz: value.luz, movimentos: value.movimentos, pecas, ultimas }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -527,7 +559,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   const mistura = lerMisturaNaVista(value.mistura)
   const camadas = lerCamadasNaVista(value.camadas)
   const deslizantes = lerDeslizantesNaVista(value.deslizantes)
-  if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null) return null
+  const sombra = lerSombraNaVista(value.sombra)
+  if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
   if (giratorias !== undefined) vista.giratorias = giratorias
@@ -536,6 +569,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (mistura !== undefined) vista.mistura = mistura
   if (camadas !== undefined) vista.camadas = camadas
   if (deslizantes !== undefined) vista.deslizantes = deslizantes
+  if (sombra !== undefined) vista.sombra = sombra
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }

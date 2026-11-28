@@ -34,6 +34,7 @@ import { batemComOAlvo, interruptoresDoPuzzle, luzesNoProgresso, puxar } from '.
 import { AGUA, aindaDaReceita, bateComOAlvo, cabeIngrediente, comecoDaMistura, despejo, idsPostos, ingredientesPerdidos, misturaDoPuzzle, misturaNoProgresso, partesVazias, total } from './mistura/mistura'
 import { camadasDoPuzzle, giroAoPousar, girado, mesaCerta, mesaNoProgresso } from './camadas/camadas'
 import { comUltima, deslizantesDoPuzzle, deslizar, tabuleiroCerto, tabuleiroNoProgresso } from './deslizantes/deslizantes'
+import { bancadaNoProgresso, mexerNaBancada, sombraCerta, sombraDoPuzzle } from './sombra/sombra'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -41,6 +42,7 @@ import type {
   CamadasDoPuzzle,
   CamadasNoProgresso,
   DeslizantesDoPuzzle,
+  SombraDoPuzzle,
   CombinacaoDoPuzzle,
   ContextoDoMotor,
   CooperacaoDoPuzzle,
@@ -99,7 +101,7 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -181,12 +183,15 @@ export function agirNoPuzzle(
   const camadas = camadasDoPuzzle(puzzle)
   const deslizantes = deslizantesDoPuzzle(puzzle)
   // Na combinação, nas peças giratórias, nos interruptores, na cooperação, na mistura e no tabuleiro deslizante os encaixes não aparecem: o pedido é de uma tela de antes da troca de mecânica.
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null
+  const sombra = sombraDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null
   switch (acao.tipo) {
     case 'deslizar':
       return deslizantes === null ? recusa(progresso, mochila, 'mudou') : deslizarPeca(puzzle, deslizantes, progresso, mochila, acao.peca, contexto)
+    case 'mexerSombra':
+      return sombra === null ? recusa(progresso, mochila, 'mudou') : mexerNaSombra(puzzle, sombra, progresso, mochila, acao, contexto)
     case 'por':
       // Na mesa de luz a lâmina vai pela pilha (`empilhar`): o host acha o encaixe dela.
       return semEncaixes || camadas !== null ? recusa(progresso, mochila, 'mudou') : por(puzzle, progresso, mochila, acao, contexto)
@@ -478,6 +483,23 @@ function deslizarPeca(puzzle: Puzzle, deslizantes: DeslizantesDoPuzzle, progress
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.deslizantes = { casas, lances: tabuleiro.lances + 1, ultimas: comUltima(tabuleiro.ultimas, peca, contexto.quem) }
   if (tabuleiroCerto(casas, deslizantes)) resolver(a)
+  return fim(a)
+}
+
+// ------------------------------------------------------------------ a sombra projetada
+
+/**
+ * Um recorte (ou o lampião) vai para a casa e o giro pedidos, em valores
+ * absolutos: dois jogadores no mesmo recorte, vale o último. Fora do trilho ou
+ * lampião que não corre é pedido torto. Mexer nunca castiga; a figura que fecha
+ * resolve.
+ */
+function mexerNaSombra(puzzle: Puzzle, sombra: SombraDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'mexerSombra' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const nova = mexerNaBancada(bancadaNoProgresso(progresso, sombra), sombra, acao.alvo, acao.casa, acao.giro, contexto.quem)
+  if (nova === null) return recusa(progresso, mochila, 'mudou')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.sombra = nova
+  if (sombraCerta(nova, sombra)) resolver(a)
   return fim(a)
 }
 
