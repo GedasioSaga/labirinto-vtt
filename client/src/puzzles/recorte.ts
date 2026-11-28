@@ -24,6 +24,7 @@ import { camadasDoPuzzle, camadasNaVista } from './camadas/camadas'
 import { deslizantesDoPuzzle, deslizantesNaVista } from './deslizantes/deslizantes'
 import { sombraDoPuzzle, sombraNaVista } from './sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaNaVista } from './bolinha/bolinha'
+import { espelhosDoPuzzle, espelhosNaVista } from './espelhos/espelhos'
 import { contagemDoPuzzle, pesoDe, postaEm } from './motor'
 import { CATEGORIA_DA_PECA_DE_PUZZLE } from './tipos'
 import type { EncaixeDoPuzzle, EncaixeNaVista, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
@@ -63,7 +64,9 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   const sombra = sombraDoPuzzle(puzzle)
   // Na caixa da bolinha também: só há a bolinha.
   const bolinha = bolinhaDoPuzzle(puzzle)
-  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null ? puzzle.encaixes : []
+  // No tabuleiro dos espelhos também: só há as peças de luz.
+  const espelhos = espelhosDoPuzzle(puzzle)
+  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null ? puzzle.encaixes : []
   const vista: VistaDoPuzzle = {
     desafioId: entrada.desafioId,
     rev: progresso.rev,
@@ -71,7 +74,7 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
     visual: visualNaVista(puzzle.visual),
     encaixes: encaixes.map((encaixe) => encaixeNaVista(encaixe, progresso)),
     // O medalhão não tem troca de peso (o motor a recusa).
-    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null ? trocaNaVista(puzzle, progresso) : null,
+    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null ? trocaNaVista(puzzle, progresso) : null,
     dica: dicaNaVista(puzzle, entrada.documentoDaDica),
     resolvido: progresso.resolvido !== null,
     contagem: contagemDoPuzzle(puzzle, progresso),
@@ -93,6 +96,8 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   if (sombra !== null) vista.sombra = sombraNaVista(sombra, progresso)
   // A caixa da bolinha: o labirinto, a bolinha e as contas; o tempo que falta sai da hora de quem monta a vista.
   if (bolinha !== null) vista.bolinha = bolinhaNaVista(bolinha, progresso, entrada.agora)
+  // Os espelhos: as peças onde estão agora (a semente e a casa certa das que mudam de casa ficam aqui).
+  if (espelhos !== null) vista.espelhos = espelhosNaVista(espelhos, progresso)
   if (mecanicaDesconhecida(puzzle)) vista.versaoNova = true
   return vista
 }

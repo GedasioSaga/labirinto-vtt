@@ -35,6 +35,14 @@ import {
   FIGURAS_DA_SOMBRA,
   GIROS_DA_SOMBRA,
   MATERIAIS_DA_SOMBRA,
+  CORES_DA_LUZ,
+  GIROS_DO_ESPELHO,
+  LADO_DOS_ESPELHOS_MAX,
+  LADO_DOS_ESPELHOS_MIN,
+  MATERIAIS_DOS_ESPELHOS,
+  MOVEIS_DOS_ESPELHOS_MAX,
+  PECAS_DOS_ESPELHOS_MAX,
+  TIPOS_DAS_PECAS_DE_LUZ,
   PECAS_DA_SOMBRA_MAX,
   LADO_DAS_DESLIZANTES_MAX,
   LADO_DAS_DESLIZANTES_MIN,
@@ -102,6 +110,8 @@ import type {
   CamadasNaVista,
   DeslizantesNaVista,
   SombraNaVista,
+  EspelhosNaVista,
+  PecaDeLuzNaVista,
   BolinhaNaVista,
   LaminaNaVista,
   AlvoDaMisturaNaVista,
@@ -556,6 +566,33 @@ function lerBolinhaNaVista(value: unknown): BolinhaNaVista | null | undefined {
   return { material, lado, paredes, buracos, saida: value.saida, inicio: value.inicio, casa: value.casa, aoCair, recomecar: value.recomecar, inclinacoes: value.inclinacoes, quedas: value.quedas, tempo: value.tempo, restaMs, esgotados: value.esgotados, ultima }
 }
 
+/** Uma peça do tabuleiro dos espelhos, na grade de `total` casas. */
+function lerPecaDeLuz(peca: unknown, total: number): PecaDeLuzNaVista | null {
+  if (!isRecord(peca)) return null
+  const tipo = umDaLista(TIPOS_DAS_PECAS_DE_LUZ, peca.tipo)
+  const cor = umDaLista(CORES_DA_LUZ, peca.cor)
+  const movel = peca.movel === null ? null : inteiroAte(peca.movel, MOVEIS_DOS_ESPELHOS_MAX - 1) ? peca.movel : undefined
+  if (tipo === undefined || cor === undefined || movel === undefined || !inteiroAte(peca.casa, total - 1) || !inteiroAte(peca.giro, GIROS_DO_ESPELHO - 1) || typeof peca.divide !== 'boolean') return null
+  return { tipo, casa: peca.casa, giro: peca.giro, cor, divide: peca.divide, movel }
+}
+
+/** O tabuleiro dos espelhos: ausente = não é desse tipo (`undefined`); torto = `null`, e a vista cai inteira. */
+function lerEspelhosNaVista(value: unknown): EspelhosNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const material = umDaLista(MATERIAIS_DOS_ESPELHOS, value.material)
+  const lado = inteiroAte(value.lado, LADO_DOS_ESPELHOS_MAX) && value.lado >= LADO_DOS_ESPELHOS_MIN ? value.lado : null
+  if (material === undefined || lado === null || typeof value.cores !== 'boolean' || typeof value.mover !== 'boolean' || !inteiroAte(value.movimentos, NUMERO_MAX)) return null
+  const pecas = lerLista(value.pecas, PECAS_DOS_ESPELHOS_MAX, (peca) => lerPecaDeLuz(peca, lado * lado))
+  if (pecas === null || new Set(pecas.map((peca) => peca.casa)).size !== pecas.length) return null
+  // As móveis numeradas de 0 em diante, cada número uma vez.
+  const moveis = pecas.flatMap((peca) => (peca.movel === null ? [] : [peca.movel]))
+  if (new Set(moveis).size !== moveis.length || moveis.some((movel) => movel >= moveis.length)) return null
+  const ultimas = lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) => (isRecord(ultima) && inteiroAte(ultima.peca, moveis.length - 1) && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null))
+  if (ultimas === null) return null
+  return { material, lado, cores: value.cores, mover: value.mover, pecas, movimentos: value.movimentos, ultimas }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -597,6 +634,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   const sombra = lerSombraNaVista(value.sombra)
   const bolinha = lerBolinhaNaVista(value.bolinha)
   if (bolinha === null) return null
+  const espelhos = lerEspelhosNaVista(value.espelhos)
+  if (espelhos === null) return null
   if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
@@ -608,6 +647,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (deslizantes !== undefined) vista.deslizantes = deslizantes
   if (sombra !== undefined) vista.sombra = sombra
   if (bolinha !== undefined) vista.bolinha = bolinha
+  if (espelhos !== undefined) vista.espelhos = espelhos
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }

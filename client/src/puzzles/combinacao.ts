@@ -36,6 +36,7 @@ import { camadasDoPuzzle } from './camadas/camadas'
 import { deslizantesDoPuzzle } from './deslizantes/deslizantes'
 import { sombraDoPuzzle } from './sombra/sombra'
 import { bolinhaDoPuzzle } from './bolinha/bolinha'
+import { espelhosDoPuzzle } from './espelhos/espelhos'
 import type { AcaoNoPuzzle, CombinacaoDoPuzzle, CombinacaoNaVista, FormaDaCombinacao, ProgressoDoPuzzle, Puzzle, SimboloDaRoda } from './tipos'
 
 export const NOME_DA_COMBINACAO: Readonly<Record<FormaDaCombinacao, string>> = {
@@ -170,7 +171,7 @@ export function combinacaoDoPuzzle(puzzle: Pick<Puzzle, 'futuro'>): CombinacaoDo
 
 /** O puzzle traz uma mecânica que este app não joga: o "Este puzzle é de uma versão mais nova do app". */
 export function mecanicaDesconhecida(puzzle: Pick<Puzzle, 'futuro'>): boolean {
-  return puzzle.futuro !== undefined && combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && camadasDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null
+  return puzzle.futuro !== undefined && combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && camadasDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null
 }
 
 /** As ações que não olham o `rev`: girar, mexer o ponteiro e apertar valem sobre o que o HOST tem, e o fio as entrega em ordem. */
