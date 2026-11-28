@@ -277,6 +277,7 @@ export function desfazerReversao(mesa: MesaDaBatalha, sceneKey: string, cena: Ba
     case 'contra':
     case 'forma':
     case 'selo':
+    case 'zona':
     case 'evolucao':
     case 'linhaJunto':
     case 'caiu':

@@ -1,5 +1,7 @@
 import { corteLido, excecaoLida } from '../batalha/anulaODano'
 import { gatilhoLido } from '../itens/pecasDoItem'
+import { etiquetaLida } from '../batalha/etiquetas'
+import { valeEmDoGolpeLido } from '../batalha/requisitos/ler'
 import {
   APAGA_MAX,
   COMO_SE_PAGA,
@@ -8,6 +10,9 @@ import {
   DE_NOVO_DA_CONDICAO,
   FAZ_DA_VEZ,
   FAZ_DO_ATRIBUTO,
+  FAZ_DO_ATAQUE,
+  PORCENTO_DO_DESLOCAMENTO_MAX,
+  PORCENTO_DO_DESLOCAMENTO_MIN,
   MODOS_DO_PRAZO,
   O_QUE_SE_PAGA,
   QUANDO_DA_VEZ,
@@ -212,11 +217,33 @@ function contraLida(cru: Registro): PecaDaCondicao | null {
  * e quanto anula (pedido de 28/11/2026, `corteLido`; sem o campo = tudo).
  */
 function anulaLida(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'exceto', 'corte'])) return null
+  if (!soChaves(cru, ['tipo', 'exceto', 'corte', 'so'])) return null
   const exceto = cru.exceto === undefined ? undefined : excecaoLida(cru.exceto)
   const corte = cru.corte === undefined ? undefined : corteLido(cru.corte)
-  if (exceto === null || corte === null) return null
-  return { tipo: 'anula', ...(exceto === undefined ? {} : { exceto }), ...(corte === undefined ? {} : { corte }) }
+  // Kit magnético (E4): o "só em", pelo filtro de golpe único (`valeEmDoGolpeLido`); torto = a peça torta.
+  const so = cru.so === undefined ? undefined : valeEmDoGolpeLido(cru.so)
+  if (exceto === null || corte === null || so === null) return null
+  return { tipo: 'anula', ...(exceto === undefined ? {} : { exceto }), ...(corte === undefined ? {} : { corte }), ...(so === undefined ? {} : { so }) }
+}
+
+/** Kit magnético (E4): o Ataca com (desvantagem ou vantagem), com o filtro de golpe opcional. */
+function ataqueLido(cru: Registro): PecaDaCondicao | null {
+  if (!soChaves(cru, ['tipo', 'faz', 'se'])) return null
+  const faz = umDe(cru.faz, FAZ_DO_ATAQUE)
+  const se = cru.se === undefined ? undefined : valeEmDoGolpeLido(cru.se)
+  if (faz === null || se === null) return null
+  return { tipo: 'ataque', faz, ...(se === undefined ? {} : { se }) }
+}
+
+/** Kit magnético (E4): o Deslocamento em % (o 0 não vale: não muda nada), só com a etiqueta opcional. */
+function deslocamentoLido(cru: Registro): PecaDaCondicao | null {
+  if (!soChaves(cru, ['tipo', 'porcento', 'se'])) return null
+  const porcento = inteiroEntre(cru.porcento, PORCENTO_DO_DESLOCAMENTO_MIN, PORCENTO_DO_DESLOCAMENTO_MAX)
+  if (porcento === null || porcento === 0) return null
+  if (cru.se === undefined) return { tipo: 'deslocamento', porcento }
+  if (!ehRegistro(cru.se) || !soChaves(cru.se, ['etiqueta'])) return null
+  const etiqueta = etiquetaLida(cru.se.etiqueta)
+  return etiqueta === null ? null : { tipo: 'deslocamento', porcento, se: { etiqueta } }
 }
 
 /** Uma peça lida do disco ou do fio. `null` = torta (família desconhecida, chave a mais, valor fora do teto). */
@@ -225,6 +252,10 @@ export function lerPecaDaCondicao(cru: unknown): PecaDaCondicao | null {
   switch (cru.tipo) {
     case 'anula':
       return anulaLida(cru)
+    case 'ataque':
+      return ataqueLido(cru)
+    case 'deslocamento':
+      return deslocamentoLido(cru)
     case 'vez':
       return vezLida(cru)
     case 'atributo':

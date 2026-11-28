@@ -29,6 +29,7 @@ import {
   type LembreteDaPassiva,
   type RastroDoCombate,
   type SeloDaBatalha,
+  type ZonaDaBatalha,
   type UltimaAcaoDoRastro,
 } from './combate'
 import { selosComONivel } from './contador'
@@ -213,6 +214,8 @@ export type Reversao =
    * (desligado, desfeito, acabou), o Desfazer não o põe de volta.
    */
   | { tipo: 'selo'; seloId: string; antes: SeloDaBatalha | null; editado?: true }
+  /** Kit magnético (E4): a zona no chão nasceu (`antes` null), mudou (`antes` = como era) ou acabou (`antes` = como era, e ela não está mais lá). */
+  | { tipo: 'zona'; zonaId: string; antes: ZonaDaBatalha | null }
   /**
    * Tipos de habilidade F1: a reação com técnica (`reagirComTecnica`).
    * `golpe` = o golpe logo DEPOIS da reação; `alvoAntes` = o alvo antes dela.
@@ -1105,6 +1108,15 @@ export function reverterTurnos(turnos: TurnosDaCena, reversao: Reversao): Turnos
       return { ...turnos, formas: comValor(turnos.formas ?? {}, reversao.personagemId, reversao.antes) }
     case 'selo':
       return { ...turnos, selos: comSelo(turnos.selos ?? [], reversao.seloId, reversao.antes, reversao.editado === true) }
+    case 'zona': {
+      // Kit magnético (E4): a zona volta como era (ou sai, se nasceu na linha); a lista vazia some dos turnos.
+      const { antes, zonaId } = reversao
+      const outras = (turnos.zonas ?? []).filter((zona) => zona.id !== zonaId)
+      const zonas = antes === null ? outras : [...outras, antes]
+      if (zonas.length > 0) return { ...turnos, zonas }
+      const { zonas: _fora, ...semZonas } = turnos
+      return semZonas
+    }
     case 'reacaoComTecnica':
       return semAReacaoComTecnica(turnos, reversao)
     case 'evolucao': {

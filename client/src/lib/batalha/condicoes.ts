@@ -2,8 +2,10 @@ import type { GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, Sai
 import { normalizar } from './formula'
 import type { AlcanceDoSelo } from './mecanica/modelo'
 import { condicaoDaFabricaDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
-import { chaveDaCondicao, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
+import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
 import { traduzirCondicao } from '../condicoes/traducao'
+import { temEtiqueta } from './etiquetas'
+import { golpeVale, type FatosDoGolpe } from './valeEm'
 
 /**
  * CONDIÇÕES QUE A REGRA APLICA, conserto das fichas F1 (fatia S4; regras do
@@ -350,12 +352,56 @@ export function selosQueSaemNoGolpe(selos: readonly SeloDaBatalha[] | undefined,
  * reage que pede desvantagem (Preso no Campo de Contenção) vence o que veio no
  * pedido, como o mestre disse ("vai jogar com desvantagem"); sem ele, vale o pedido.
  */
-export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: readonly SeloComARegra[] | undefined, golpe?: Pick<GolpeDaBatalha, 'reacaoComDesvantagem'>): VantagemDoDado | undefined {
+export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: readonly SeloComARegra[] | undefined, golpe?: Pick<GolpeDaBatalha, 'reacaoComDesvantagem'> & Partial<Pick<GolpeDaBatalha, 'fatos'>>, selosDeQuemBate?: readonly SeloComARegra[]): VantagemDoDado | undefined {
   // F2 (fatia E): o golpe com a vantagem de Ogro (a Ryoko respondeu "sim") também faz o alvo rolar com desvantagem.
   if (golpe?.reacaoComDesvantagem === true) return 'desvantagem'
   // Fase ED4: também o selo montado com a regra (o Congelado do tipo do golpe), além da tabela pelo nome.
   // Rework das condições: o "reage com desvantagem" da condição vai em `regra` (a congelada) ou vem da de fábrica pelo nome.
-  return (selos ?? []).some((selo) => selo.regra?.reageComDesvantagem === true || peloNome(selo)?.reageComDesvantagem === true) ? 'desvantagem' : pedida
+  const doAlvo = (selos ?? []).some((selo) => selo.regra?.reageComDesvantagem === true || peloNome(selo)?.reageComDesvantagem === true) ? 'desvantagem' : pedida
+  // Kit magnético (E4): o Ataca com de quem bate vira o contrário em quem reage; vantagem e desvantagem juntas se anulam.
+  const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe?.fatos)
+  if (deQuemBate === null || deQuemBate.vantagem === doAlvo) return doAlvo
+  return doAlvo === undefined ? deQuemBate.vantagem : undefined
+}
+
+/**
+ * Kit magnético (PLANO.md E4, a peça Ataca com): como quem reage rola contra o golpe de quem tem o Ataca com que vale
+ * nele (o filtro de golpe nos fatos do golpe; sem os fatos, só a peça sem filtro vale). Ataca com desvantagem = o alvo
+ * reage com vantagem, e o contrário; as duas juntas se anulam. `nomes` = as condições que mudaram a reação, para a
+ * linha. Nenhuma = `null`.
+ */
+export function atacaComNaReacao(selosDeQuemBate: readonly SeloComARegra[] | undefined, fatos: FatosDoGolpe | undefined): { vantagem: VantagemDoDado; nomes: string[] } | null {
+  let saldo = 0
+  const nomes: string[] = []
+  for (const selo of selosDeQuemBate ?? []) {
+    for (const ataque of regrasDoSelo(selo)?.atacaCom ?? []) {
+      if (fatos === undefined ? ataque.se !== undefined : !golpeVale(ataque.se, fatos)) continue
+      saldo += ataque.faz === 'desvantagem' ? 1 : -1
+      if (!nomes.includes(selo.nome)) nomes.push(selo.nome)
+    }
+  }
+  if (saldo === 0) return null
+  return { vantagem: saldo > 0 ? 'vantagem' : 'desvantagem', nomes }
+}
+
+/**
+ * Kit magnético (PLANO.md E4, a peça Deslocamento): quanto os blocos da vez de `tokenId` mudam, em %, pelos selos dele
+ * (somam, de −100 a +100). O de etiqueta só vale se a ficha (ou um item equipado) a tem. 0 = nada muda.
+ */
+export function porcentoDoDeslocamento(selos: readonly (SeloComARegra & Pick<SeloDaBatalha, 'tokenId'>)[] | undefined, tokenId: string, etiquetasDaFicha: () => readonly string[]): number {
+  let total = 0
+  let etiquetas: readonly string[] | null = null
+  for (const selo of selos ?? []) {
+    if (selo.tokenId !== tokenId) continue
+    for (const regra of regrasDoSelo(selo)?.deslocamento ?? []) {
+      if (regra.etiqueta !== undefined) {
+        etiquetas = etiquetas ?? etiquetasDaFicha()
+        if (!temEtiqueta(etiquetas, regra.etiqueta)) continue
+      }
+      total += regra.porcento
+    }
+  }
+  return Math.max(PORCENTO_DO_DESLOCAMENTO_MIN, Math.min(PORCENTO_DO_DESLOCAMENTO_MAX, total))
 }
 
 /**

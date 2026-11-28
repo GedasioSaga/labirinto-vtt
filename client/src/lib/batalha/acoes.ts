@@ -76,13 +76,18 @@ export interface MovimentoDaForma {
 }
 
 /** As casas da vez: (rank × blocos por rank + o da forma) por Movimento que sobrou, no teto da forma para a vez. */
-function limiteDosBlocos(rankDeAgilidade: number, blocosPorRank: number, sobram: number, forma: MovimentoDaForma | undefined): number {
-  const total = (rankDeAgilidade * blocosPorRank + (forma?.aMais ?? 0)) * sobram
+function limiteDosBlocos(rankDeAgilidade: number, blocosPorRank: number, sobram: number, forma: MovimentoDaForma | undefined, porcento: number): number {
+  const base = (rankDeAgilidade * blocosPorRank + (forma?.aMais ?? 0)) * sobram
+  // Kit magnético (E4, a peça Deslocamento): −50 = metade, para baixo (a casa inteira); 0 = o de sempre.
+  const total = porcento === 0 ? base : Math.max(0, Math.floor((base * (100 + porcento)) / 100))
   return forma?.max === null || forma?.max === undefined ? total : Math.min(total, forma.max)
 }
 
-/** As ações da vez da carta, com o que já gastou e as extras do mestre. */
-export function acoesDaVez(gasto: GastoDaVez | undefined, extras: AcoesExtras | undefined, rankDeAgilidade: number | null, blocosPorRank: number, forma?: MovimentoDaForma): AcoesDaVez {
+/**
+ * As ações da vez da carta, com o que já gastou e as extras do mestre. Kit magnético (E4): `porcentoDoDeslocamento` = o
+ * Deslocamento em % das condições de quem age (`porcentoDoDeslocamento`, condicoes.ts); ausente = 0.
+ */
+export function acoesDaVez(gasto: GastoDaVez | undefined, extras: AcoesExtras | undefined, rankDeAgilidade: number | null, blocosPorRank: number, forma?: MovimentoDaForma, porcentoDoDeslocamento = 0): AcoesDaVez {
   const gastas = gasto ?? GASTO_ZERO
   const movimento: Contagem = { usadas: gastas.movimento, total: 1 + (extras?.mov ?? 0) }
   const sobram = Math.max(0, movimento.total - movimento.usadas)
@@ -90,7 +95,7 @@ export function acoesDaVez(gasto: GastoDaVez | undefined, extras: AcoesExtras | 
     simples: { usadas: gastas.simples, total: 1 + (extras?.simples ?? 0) },
     movimento,
     bonus: { usadas: gastas.bonus, total: extras?.bonus ?? 0 },
-    blocos: { andados: gastas.blocos, limite: rankDeAgilidade === null ? null : limiteDosBlocos(rankDeAgilidade, blocosPorRank, sobram, forma) },
+    blocos: { andados: gastas.blocos, limite: rankDeAgilidade === null ? null : limiteDosBlocos(rankDeAgilidade, blocosPorRank, sobram, forma, porcentoDoDeslocamento) },
   }
   const ataquesExtras = forma?.ataquesExtras
   if (ataquesExtras !== undefined && ataquesExtras.total > 0) acoes.ataqueExtra = { usadas: ataquesExtras.usados, total: ataquesExtras.total, liberado: gastas.atacou === true }

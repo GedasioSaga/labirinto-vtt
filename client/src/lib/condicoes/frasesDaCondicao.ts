@@ -1,4 +1,5 @@
 import { anulaTudo, textoDaExcecao } from '../batalha/anulaODano'
+import { fraseDoValeEm } from '../batalha/requisitos/frases'
 import { nomeDoAtributoDaPeca } from '../batalha/mecanica/pecas'
 import type { PecaDoGatilho } from '../itens/modelo'
 import { ehDaFabrica, ehDeHoje, LISTA_DA_FABRICA } from './fabrica'
@@ -225,11 +226,27 @@ function fraseDaContra(peca: PecaDaCondicaoDa<'contra'>, contexto: ContextoDasFr
 /** A Intangível (pedido de 27/11/2026): "Toma 0 de dano dos golpes, a não ser que o golpe tenha Haki." (a exceção de `anulaODano.ts`). */
 function fraseDoAnula(peca: PecaDaCondicaoDa<'anula'>): PedacoDaFrase[] {
   const exceto = textoDaExcecao(peca.exceto)
-  const resto = corrido(` dos golpes${exceto === '' ? '' : `, ${exceto}`}.`)
+  // Kit magnético (E4): o "só em" na mesma frase do filtro de golpe ("só nos golpes à distância com Metálico").
+  const so = peca.so === undefined ? '' : ` (${fraseDoValeEm(peca.so)})`
+  const resto = corrido(` dos golpes${so}${exceto === '' ? '' : `, ${exceto}`}.`)
   // Pedido de 28/11/2026: "Anula 30% do dano dos golpes." / "Anula 15 do dano dos golpes."; tudo segue "Toma 0 de dano".
   const corte = peca.corte
   if (corte === undefined || anulaTudo(corte)) return [corrido('Toma '), pintado('0 de dano', 'dano'), resto]
   return [corrido('Anula '), pintado('menos' in corte ? `${corte.menos} do dano` : `${corte.porcento}% do dano`, 'dano'), resto]
+}
+
+/** Kit magnético (E4): "Ataca com desvantagem só nos golpes com Metálico." (o filtro na frase única, `fraseDoValeEm`). */
+function fraseDoAtaque(peca: PecaDaCondicaoDa<'ataque'>): PedacoDaFrase[] {
+  return [corrido('Ataca com '), pintado(peca.faz, 'selo'), corrido(`${peca.se === undefined ? '' : ` ${fraseDoValeEm(peca.se)}`} (o alvo reage com ${peca.faz === 'desvantagem' ? 'vantagem' : 'desvantagem'}).`)]
+}
+
+/** Kit magnético (E4): "Deslocamento −50% com Metálico (na ficha ou num item equipado)." */
+export function textoDoDeslocamento(porcento: number, etiqueta: string | undefined): string {
+  return `Deslocamento ${porcento > 0 ? '+' : '−'}${Math.abs(porcento)}%${etiqueta === undefined ? '' : ` com ${etiqueta} (na ficha ou num item equipado)`}`
+}
+
+function fraseDoDeslocamento(peca: PecaDaCondicaoDa<'deslocamento'>): PedacoDaFrase[] {
+  return [pintado(textoDoDeslocamento(peca.porcento, peca.se?.etiqueta), 'selo'), corrido('.')]
 }
 
 /** A frase de uma peça no cartão (o "(vezes as pilhas)" quando a condição soma pilhas). */
@@ -254,6 +271,10 @@ export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 
       return fraseDaContra(peca, contexto)
     case 'anula':
       return fraseDoAnula(peca)
+    case 'ataque':
+      return fraseDoAtaque(peca)
+    case 'deslocamento':
+      return fraseDoDeslocamento(peca)
   }
 }
 

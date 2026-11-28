@@ -107,7 +107,7 @@ interface VezQueComeca {
 
 /** A vez presa ao núcleo da store, às formas e ao golpe. */
 export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore) {
-  const { mesa, deps, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos } = nucleo
+  const { mesa, deps, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos, zonasNoComecoDaVez } = nucleo
   const { desligarAForma } = fatiaDasFormas
   const { fecharGolpesSemResposta } = fatiaDoGolpe
 
@@ -813,6 +813,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     prazos.push(...condicoesDaVez(sceneKey, sai, vez.entra, vez.acabaram, autor, antes.rodada))
     // ITENS REFEITOS, E6a (decisão 3): o pente vazio de quem entra recarrega sozinho, gastando a ação desta vez.
     recargasDaVez(sceneKey, vez.entra)
+    // Kit magnético (E4): as zonas de quem entra que chegaram ao fim acabam; quem começa a vez dentro de uma zona com teste testa.
+    zonasNoComecoDaVez(sceneKey, vez.entra, autor)
     // Rework das habilidades (D6, E5): os gatilhos das passivas montadas: "No início da batalha" na primeira vez, "Na rodada N"
     // na virada (e a rodada 1 no início) e "No começo da vez" de quem entra. Cada disparo sozinho tem a linha dele, com Desfazer.
     const eventos: EventoDoGatilho[] = []

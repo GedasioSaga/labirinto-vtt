@@ -1,5 +1,7 @@
 import type { GrupoNaEscolha } from '../caracteristicas/companions'
 import { idsOcultos } from '../habilidadeOculta'
+import { porcentoDoDeslocamento } from './condicoes'
+import { etiquetasDaFicha } from './etiquetas'
 import { ehImagemDaMesa, ehRefDeMidia } from '../midia'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
@@ -714,7 +716,9 @@ function acoesParaJogador(cena: BatalhaEmTurnos, daVez: CartaDaOrdem, ctx: Conte
   // R6: o mesmo deslocamento e o mesmo ataque adicional das formas que a store usa (`acoesDaCarta`).
   const combate = daVez.personagemId === null ? undefined : turnos.combate?.[daVez.personagemId]
   const forma = personagem === undefined || ctx.sistema === null ? undefined : formaNaVez(personagem, ctx.sistema, combate, turnos.rodada)
-  return acoesDaVez(turnos.gastos[daVez.id], turnos.extras[daVez.id], rank, cena.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma)
+  // Kit magnético (E4): o mesmo Deslocamento em % das condições que a store usa (`acoesDaCarta`).
+  const porcento = porcentoDoDeslocamento(turnos.selos, daVez.tokenId, () => etiquetasDaFicha(personagem ?? null))
+  return acoesDaVez(turnos.gastos[daVez.id], turnos.extras[daVez.id], rank, cena.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento)
 }
 
 /** Ficha que o host não achou: nada oculto a tirar. */

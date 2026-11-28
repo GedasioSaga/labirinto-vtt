@@ -12,7 +12,7 @@ import { formulaDoNumero } from './leitura'
 import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type MoverDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -294,6 +294,22 @@ function fraseDoMover(mover: MoverDaMecanica, ficha?: FichaDaPrevia): string {
   return `${comeco}${teste}, sem atravessar parede${colisao}${colado}.`
 }
 
+const QUEM_DA_ZONA_NA_FRASE: Readonly<Record<PegaDaZonaDaMecanica['quem'], string>> = { inimigos: 'inimigo', aliados: 'aliado (quem usa também)', todos: 'quem' }
+
+/**
+ * Kit magnético (E4): "Deixa a área no chão por 2 rodadas: inimigo que entra ou começa a vez nela testa Espírito (d20 + mod)
+ * contra CD 13 ou fica Arrastado (2 turnos); aliado (quem usa também) dentro dela fica Campo Magnético enquanto estiver dentro."
+ */
+function fraseDaZona(zona: ZonaDaMecanica, ficha?: FichaDaPrevia): string {
+  const onde = zona.presa === 'quemUsa' ? 'Leva a área com quem usa' : 'Deixa a área no chão'
+  const pegas = zona.pegas.map((pega) => {
+    const quem = QUEM_DA_ZONA_NA_FRASE[pega.quem]
+    if (pega.teste === undefined) return `${quem} dentro dela fica ${pega.condicao.nome.trim()} enquanto estiver dentro`
+    return `${quem} que entra ou começa a vez nela testa ${nomeDoAtributo(pega.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(pega.teste.cd, ficha)}${fraseDaCategoria(pega.teste.contra)} ou fica ${condicaoNaFrase(pega.condicao)}`
+  })
+  return `${onde} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}: ${pegas.join('; ')}.`
+}
+
 /** O começo da frase do selo: depende de como o golpe pega ("Se acertar", "Se o alvo falhar"). */
 function quandoOSeloPega(mecanica: MecanicaV1): string {
   switch (mecanica.teste.tipo) {
@@ -509,6 +525,8 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       return 'porcento' in efeito.volta ? `Quem caiu levanta com ${efeito.volta.porcento}% do HP máximo dele e joga de novo na próxima vez.` : `Quem caiu levanta com ${numeroDaPeca(efeito.volta, ficha)} de HP e joga de novo na próxima vez.`
     case 'mover':
       return fraseDoMover(efeito, ficha)
+    case 'zona':
+      return fraseDaZona(efeito, ficha)
     case 'aMao':
       return `À mão (o app lembra o mestre): ${efeito.texto.trim()}`
   }

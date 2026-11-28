@@ -17,8 +17,16 @@ import { avisoAoCairDe, mecanicaDoCartao } from '../../lib/batalha/mecanicasAMao
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
 import { comLembrada, comLembreteDoGatilho, comLembretesDoMomento, custoDaPassiva, disparosDosGatilhos, lembreteDoDisparo, quandoDoGatilho, semLembretes, type DisparoDoGatilho, type EventoDoGatilho, type TurnosComLembretes } from '../../lib/batalha/passivas'
 import { comSeloNovo, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, textoDoSeloComMods } from '../../lib/batalha/selos'
-import { fichasNaAura, mudancaDasAuras, temAura } from '../../lib/batalha/aura'
-import { pegadaDaFicha } from '../../lib/batalha/area'
+import { fichasNaAura, mudancaDasAuras, temAura, type FichaNaAura, type MesmoLadoNaLuta } from '../../lib/batalha/aura'
+import { pegadaDaCasa, pegadaDaFicha } from '../../lib/batalha/area'
+import { entradasNaZona, fichasDentroDaZona, mudancaDasZonas, temPegaSemTeste, testesDaFicha, textoDaZonaNascida, zonaNascida, zonasComANova, zonasQueAcabam } from '../../lib/batalha/zona'
+import type { PegaDaZonaNoGolpe, TesteDoSeloNoGolpe, ZonaDaBatalha } from '../../lib/batalha/combate'
+import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/disputa'
+import { TEXTO_DO_ALVO_SEM_FICHA } from '../../lib/batalha/disputaNoUso'
+import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
+import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
+import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
+import { bonusDaBatalha } from '../../lib/batalha/selos'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { curaComOsSelos } from '../../lib/batalha/condicoes'
@@ -90,17 +98,29 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    * o vaivém na borda do raio não repete o efeito. A mesa sem mapa (`posicaoDoToken` ausente: a Arena, o duelo) não
    * tem aura. Nada muda = a MESMA cena.
    */
-  const comAurasEmDia = (sceneKey: string, cena: BatalhaDaCena): BatalhaDaCena => {
+  /** As fichas da batalha com o lugar delas no mapa (a aura e a zona leem igual); a mesa sem mapa (a Arena, o duelo) = `null`. */
+  const fichasNoMapa = (sceneKey: string, turnos: TurnosDaCena): FichaNaAura[] | null => {
     const posicaoDoToken = mesa.posicaoDoToken
-    const { turnos } = cena
-    if (posicaoDoToken === undefined || !temAura(turnos.selos)) return cena
-    const fichas = fichasNaAura(turnos, (tokenId) => {
+    if (posicaoDoToken === undefined) return null
+    return fichasNaAura(turnos, (tokenId) => {
       const posicao = posicaoDoToken(sceneKey, tokenId)
       return posicao === null ? null : (posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, tokenId)?.size))
     })
+  }
+
+  /** O lado da luta (aliados e inimigos) de agora, como a aura e a zona leem. */
+  const mesmoLadoDe = (turnos: TurnosDaCena): MesmoLadoNaLuta => {
+    const lados = { equipes: mesa.equipes(), personagens: mesaDoRpg().personagens, invocados: quemLutaPeloDono(turnos) }
+    return (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados)
+  }
+
+  const comAurasEmDia = (sceneKey: string, cena: BatalhaDaCena): BatalhaDaCena => {
+    const { turnos } = cena
+    if (!temAura(turnos.selos)) return cena
+    const fichas = fichasNoMapa(sceneKey, turnos)
+    if (fichas === null) return cena
     const { personagens } = mesaDoRpg()
-    const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
-    const mudanca = mudancaDasAuras(turnos.selos, fichas, (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados))
+    const mudanca = mudancaDasAuras(turnos.selos, fichas, mesmoLadoDe(turnos))
     if (mudanca.entram.length === 0 && mudanca.saem.length === 0) return cena
     const nomeDe = nomeDoTokenNa(turnos, personagens)
     const personagemDe = personagemDoTokenNa(turnos)
@@ -133,18 +153,202 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     return comMudanca(cena, { ...turnos, selos }, { tipo: 'selo', texto: textos.join(' · '), tokenIds: [...tokenIds], reversao })
   }
 
-  /** Troca a cena (que tem de estar ligada). As auras entram em dia aqui, num lugar só, para todo caminho que muda selo ou ficha (D9). */
+  /**
+   * Kit magnético (PLANO.md E4): as pegas SEM teste das zonas em dia com o lugar das fichas (`mudancaDasZonas`), como a
+   * aura: quem está dentro ganha a condição (o selo leva `daZona`), quem saiu (ou a zona acabou) perde. Uma linha "selo"
+   * diz o que mudou, com o Desfazer dos selos. A mesa sem mapa não tem zona. Nada muda = a MESMA cena.
+   */
+  const comZonasEmDia = (sceneKey: string, cena: BatalhaDaCena): BatalhaDaCena => {
+    const { turnos } = cena
+    if (!temPegaSemTeste(turnos.zonas, turnos.selos)) return cena
+    const fichas = fichasNoMapa(sceneKey, turnos)
+    if (fichas === null) return cena
+    const mudanca = mudancaDasZonas(turnos.zonas, turnos.selos, fichas, mesmoLadoDe(turnos))
+    if (mudanca.entram.length === 0 && mudanca.saem.length === 0) return cena
+    const nomeDe = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
+    const criadas = mesa.condicoesCriadas?.() ?? []
+    const saem = new Set(mudanca.saem.map((selo) => selo.id))
+    let selos: SeloDaBatalha[] = (turnos.selos ?? []).filter((selo) => !saem.has(selo.id))
+    const partes: Reversao[] = []
+    const textos: string[] = []
+    const tokenIds = new Set<string>()
+    for (const selo of mudanca.saem) {
+      const zona = turnos.zonas?.find((candidata) => candidata.id === selo.daZona)
+      partes.push({ tipo: 'selo', seloId: selo.id, antes: selo })
+      textos.push(`${zona === undefined ? 'A zona acabou' : `${zona.nome}: saiu da zona`}: ${nomeDe(selo.tokenId)} perdeu ${selo.nome}`)
+      tokenIds.add(selo.tokenId)
+    }
+    for (const { zona, pega, tokenId } of mudanca.entram) {
+      const pedido = pedidoComACondicao({ ...pega.selo, turnos: null, daZona: zona.id }, criadas, zona.donoPersonagemId)
+      const natureza = pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff'
+      const novo = criarSelo(tokenId, { ...pedido, natureza }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: zona.nome })
+      const entrada = entradaDoSelo(selos, novo)
+      // Barrada pela Contra-condição de quem está dentro, ou o teto de selos: a pega fica de fora.
+      if (entrada.tipo !== 'entrou') continue
+      selos = entrada.selos
+      partes.push({ tipo: 'selo', seloId: novo.id, antes: null }, ...entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado })))
+      textos.push(`${zona.nome}: ${nomeDe(tokenId)} está na zona e ganhou ${novo.nome}`)
+      tokenIds.add(tokenId)
+    }
+    if (textos.length === 0) return cena
+    const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
+    return comMudanca(cena, { ...turnos, selos }, { tipo: 'selo', texto: textos.join(' · '), tokenIds: [...tokenIds], reversao })
+  }
+
+  /**
+   * Kit magnético (E4, D7): o teste de uma pega da zona na ficha, pela mesma disputa do teste do selo do golpe, com a
+   * resistência dela (a Âncora: vantagem; imune = passou sem rolar). A CD é a de quem usou (a fórmula na ficha dele).
+   * `pegou` = falhou (ou sem ficha: o mestre confere, como no Mover).
+   */
+  const testeDaPega = (turnos: TurnosDaCena, zona: ZonaDaBatalha, teste: TesteDoSeloNoGolpe, ficha: FichaNaAura): { pegou: boolean; texto: string } => {
+    const { personagens, sistema } = mesaDoRpg()
+    const resiste = ficha.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === ficha.personagemId)
+    const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
+    const resistencia = resistenciaDaFicha(resiste, combate, teste.contra)
+    if (resistencia?.como === 'imune') return { pegou: false, texto: textoDaResistencia(resistencia) }
+    const usa = zona.donoPersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === zona.donoPersonagemId)
+    if (resiste === undefined || usa === undefined || sistema === null) return { pegou: true, texto: TEXTO_DO_ALVO_SEM_FICHA }
+    const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, ficha.tokenId) }
+    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, zona.donoTokenId) }
+    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, zona.carga ?? 0, deps.rolarD20)
+    const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
+    const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo
+    return { pegou: quemUsaVence(resultado, 'alvo'), texto: `${resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `}${quem} ${textoDaDisputa(resultado)}` }
+  }
+
+  /**
+   * Kit magnético (PLANO.md E4): os testes das pegas COM teste das zonas: em quem entrou desde a última conferência
+   * ('entradas': o `dentro` de cada zona anda junto) ou em quem começa a vez dentro (`vezDe`). Falhou = a condição pelos
+   * turnos dela (um selo comum, que fica depois de sair); passou = testa de novo na próxima vez dentro; quem já tem a
+   * condição não testa. Rola aqui, nunca na gravação de toda cena: o Desfazer de um teste não rola de novo sozinho.
+   * Nada a fazer = `null`.
+   */
+  const testesNasZonas = (sceneKey: string, turnos: TurnosDaCena, quem: 'entradas' | { vezDe: string }): { turnos: TurnosDaCena; partes: Reversao[]; textos: string[]; tokenIds: string[] } | null => {
+    const zonas = turnos.zonas ?? []
+    if (zonas.length === 0) return null
+    const fichas = fichasNoMapa(sceneKey, turnos)
+    if (fichas === null) return null
+    const mesmoLado = mesmoLadoDe(turnos)
+    const nomeDe = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
+    const criadas = mesa.condicoesCriadas?.() ?? []
+    let selos: readonly SeloDaBatalha[] = turnos.selos ?? []
+    let depois: readonly ZonaDaBatalha[] = zonas
+    const partes: Reversao[] = []
+    const textos: string[] = []
+    const tokenIds = new Set<string>()
+    for (const zona of zonas) {
+      let testam: FichaNaAura[]
+      if (quem === 'entradas') {
+        const { entraram, dentro } = entradasNaZona(zona, fichas)
+        if (dentro.length !== zona.dentro.length || dentro.some((tokenId) => !zona.dentro.includes(tokenId))) {
+          partes.push({ tipo: 'zona', zonaId: zona.id, antes: zona })
+          depois = depois.map((candidata) => (candidata.id === zona.id ? { ...zona, dentro } : candidata))
+        }
+        testam = entraram
+      } else {
+        testam = fichasDentroDaZona(zona, fichas).filter((ficha) => ficha.tokenId === quem.vezDe)
+      }
+      for (const ficha of testam) {
+        for (const pega of testesDaFicha(zona, ficha, selos, mesmoLado)) {
+          const posto = pegaTestada({ ...turnos, selos }, zona, pega, ficha, criadas)
+          if (posto === null) continue
+          selos = posto.selos
+          partes.push(...posto.partes)
+          textos.push(`${nomeDe(ficha.tokenId)} ${quem === 'entradas' ? 'na zona' : 'começa a vez na zona'} (${zona.nome}): ${posto.texto}`)
+          tokenIds.add(ficha.tokenId)
+        }
+      }
+    }
+    if (partes.length === 0) return null
+    return { turnos: { ...turnos, selos: [...selos], zonas: depois }, partes, textos, tokenIds: [...tokenIds] }
+  }
+
+  /** O teste de uma pega e, se pegou, o selo da condição pelos turnos dela (o mesmo caminho do selo da aura). */
+  const pegaTestada = (turnos: TurnosDaCena, zona: ZonaDaBatalha, pega: PegaDaZonaNoGolpe, ficha: FichaNaAura, criadas: readonly CondicaoPropria[]): { selos: readonly SeloDaBatalha[]; partes: Reversao[]; texto: string } | null => {
+    const teste = pega.teste
+    if (teste === undefined) return null
+    const rolado = testeDaPega(turnos, zona, teste, ficha)
+    if (!rolado.pegou) return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, não pegou` }
+    const pedido = pedidoComACondicao(pega.selo, criadas, zona.donoPersonagemId)
+    const novo = criarSelo(ficha.tokenId, { ...pedido, natureza: pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff' }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: zona.nome })
+    const entrada = entradaDoSelo(turnos.selos, novo)
+    const turnosDoSelo = pega.selo.turnos === null ? '' : ` (${pega.selo.turnos} ${pega.selo.turnos === 1 ? 'turno' : 'turnos'})`
+    if (entrada.tipo !== 'entrou') return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, ${novo.nome} não pegou (barrada)` }
+    const partes: Reversao[] = [{ tipo: 'selo', seloId: novo.id, antes: null }, ...entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado }))]
+    return { selos: entrada.selos, partes, texto: `${rolado.texto}, ${novo.nome}${turnosDoSelo}` }
+  }
+
+  /**
+   * Kit magnético (E4): a Zona do golpe nasce quando ele sai: no chão (na pegada de quem usou, ou no centro escolhido) ou
+   * presa a ele; quem já está dentro testa na hora (como quem entra). O Desfazer vai na linha do golpe (as partes). Sem
+   * mapa (a Arena, o treino, o duelo), só a nota (D10).
+   */
+  const comAZonaDoGolpe = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha): { turnos: TurnosDaCena; partes: Reversao[]; nota: string } | null => {
+    const doGolpe = golpe.zona
+    if (doGolpe === undefined) return null
+    const fichas = fichasNoMapa(sceneKey, turnos)
+    const pegadaDe = (tokenId: string) => fichas?.find((ficha) => ficha.tokenId === tokenId)?.pegada ?? null
+    const centro = doGolpe.ponto !== undefined ? pegadaDaCasa(doGolpe.ponto) : doGolpe.centroId !== undefined ? pegadaDe(doGolpe.centroId) : null
+    const quem = { id: `zona_${crypto.randomUUID()}`, nome: golpe.nome, donoTokenId: golpe.atacanteTokenId, donoPersonagemId: golpe.atacantePersonagemId, rodada: turnos.rodada, ...(golpe.carga === undefined ? {} : { carga: golpe.carga }) }
+    const zona = fichas === null ? null : zonaNascida(doGolpe, quem, pegadaDe(golpe.atacanteTokenId), centro)
+    if (zona === null) return { turnos, partes: [], nota: `${golpe.nome}: sem mapa, a zona não fica no chão (o mestre narra)` }
+    const { zonas, saiu } = zonasComANova(turnos.zonas, zona)
+    const partes: Reversao[] = [{ tipo: 'zona', zonaId: zona.id, antes: null }]
+    if (saiu !== null) partes.push({ tipo: 'zona', zonaId: saiu.id, antes: saiu })
+    const notas = [textoDaZonaNascida(golpe.nome, doGolpe)]
+    const comAZona: TurnosDaCena = { ...turnos, zonas }
+    const testes = testesNasZonas(sceneKey, comAZona, 'entradas')
+    if (testes === null) return { turnos: comAZona, partes, nota: notas.join('; ') }
+    return { turnos: testes.turnos, partes: [...partes, ...testes.partes], nota: [...notas, ...testes.textos].join('; ') }
+  }
+
+  /**
+   * Kit magnético (E4): no começo da vez de quem entra, as zonas dele que chegaram na rodada do fim acabam, e quem começa
+   * a vez dentro de uma zona com teste testa. Linha própria (o começo da vez a junta no Desfazer da vez).
+   */
+  const zonasNoComecoDaVez = (sceneKey: string, entra: { tokenId: string } | null, autor: AutorDaAcao): void => {
+    const cena = cenaDe(sceneKey)
+    if (cena === undefined || entra === null || (cena.turnos.zonas ?? []).length === 0) return
+    const { turnos } = cena
+    const acabam = zonasQueAcabam(turnos.zonas, entra.tokenId, turnos.rodada)
+    const partes: Reversao[] = acabam.map((zona): Reversao => ({ tipo: 'zona', zonaId: zona.id, antes: zona }))
+    const textos = acabam.map((zona) => `${zona.nome}: a zona acabou`)
+    const fora = new Set(acabam.map((zona) => zona.id))
+    const restam = (turnos.zonas ?? []).filter((zona) => !fora.has(zona.id))
+    const { zonas: _todas, ...semZonas } = turnos
+    let depois: TurnosDaCena = restam.length > 0 ? { ...turnos, zonas: restam } : semZonas
+    const testes = testesNasZonas(sceneKey, depois, { vezDe: entra.tokenId })
+    if (testes !== null) {
+      depois = testes.turnos
+      partes.push(...testes.partes)
+      textos.push(...testes.textos)
+    }
+    if (partes.length === 0) return
+    const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
+    gravarCena(sceneKey, comMudanca(cena, depois, { tipo: 'selo', autor, texto: textos.join(' · '), tokenIds: [entra.tokenId, ...(testes?.tokenIds ?? [])], reversao }))
+  }
+
+  /** Troca a cena (que tem de estar ligada). As auras e as zonas sem teste entram em dia aqui, num lugar só, para todo caminho que muda selo ou ficha (D9). */
   const gravarCena = (sceneKey: string, cena: BatalhaDaCena): void => {
     // REQUISITOS E (§7.5): passar a vez (ou a rodada) cancela o pedido de ajuda que esperava; num lugar só, para todo caminho que troca a vez.
     const turnos = cena.turnos.pedidosDeAjuda === undefined ? cena.turnos : comAVezDeAgora(cena.turnos, deps.agora === undefined ? Date.now() : deps.agora())
-    set({ cenas: { ...get().cenas, [sceneKey]: comAurasEmDia(sceneKey, turnos === cena.turnos ? cena : { ...cena, turnos }) } })
+    set({ cenas: { ...get().cenas, [sceneKey]: comZonasEmDia(sceneKey, comAurasEmDia(sceneKey, turnos === cena.turnos ? cena : { ...cena, turnos })) } })
   }
 
-  /** D9: o mapa mudou (a ficha andou, entrou ou saiu do mapa): as auras da cena em dia. Nada muda = nada grava. */
+  /**
+   * D9: o mapa mudou (a ficha andou, entrou ou saiu do mapa): as auras e as zonas da cena em dia. Kit magnético (E4): quem
+   * entrou numa zona com teste testa aqui (a linha "selo" com o Desfazer); quem saiu só deixa a conta da zona. Nada muda = nada grava.
+   */
   const recalcularAuras = (sceneKey: string): void => {
     const cena = cenaDe(sceneKey)
     if (cena === undefined) return
-    const depois = comAurasEmDia(sceneKey, cena)
+    let depois = comAurasEmDia(sceneKey, cena)
+    const testes = testesNasZonas(sceneKey, depois.turnos, 'entradas')
+    if (testes !== null) {
+      const reversao: Reversao = testes.partes.length === 1 ? testes.partes[0] : { tipo: 'composta', partes: testes.partes }
+      depois = comMudanca(depois, testes.turnos, testes.textos.length === 0 ? null : { tipo: 'selo', texto: testes.textos.join(' · '), tokenIds: testes.tokenIds, reversao })
+    }
+    depois = comZonasEmDia(sceneKey, depois)
     if (depois !== cena) set({ cenas: { ...get().cenas, [sceneKey]: depois } })
   }
 
@@ -559,7 +763,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, recalcularAuras, mudarTurnos, avisarQuemCaiu, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
 }
 
 /** O que `criarNucleo` devolve. */

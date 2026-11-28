@@ -328,7 +328,7 @@ function contadorDeExtra(valor: number): number {
 
 /** O golpe preso ao núcleo da store, às formas e aos selos. */
 export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDosSelos: SelosDaBatalha) {
-  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao } = nucleo
+  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao, comAZonaDoGolpe } = nucleo
   const { cansarNoOverload, subidaDoPedido, mudarForma } = fatiaDasFormas
   const { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe } = fatiaDosSelos
   /** Pedido de 27/11/2026: o que o "toma 0" do acerto precisa (quem cobra o SP, o d20 do host, o nome do alvo). */
@@ -430,7 +430,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (motivoDoBloqueio(turnos.selos, reageTokenId, 'naoTecnica') !== null) return false
     // F2 (revisão da fatia D): quem está preso no Campo de Contenção rola com desvantagem, sem marcar.
     const selosDeQuemReage = selosDoToken(turnos.selos, reageTokenId)
-    const rolado = pedido.saida === 'rolar' ? rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDeQuemReage, golpe)) : null
+    const rolado = pedido.saida === 'rolar' ? rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId))) : null
     // F2 (revisão da fatia E): o Marcado esquiva com desvantagem também depois da técnica que rola (o Giro da Lança tem a rolagem dele).
     // Fase 4: pelo cartão (não pelo id), para a reação montada que rola o dado (o Aparar) contar como rolagem própria.
     const cartaoDaReacao = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao ?? pedido.cartaoId
@@ -1056,6 +1056,14 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
         }
       }
+      // Kit magnético (E4): a Zona no chão nasce agora (quem já está dentro testa), com o Desfazer na linha do golpe.
+      const daZona = comAZonaDoGolpe(sceneKey, novos, golpe)
+      if (daZona !== null) {
+        partes.push(...daZona.partes)
+        novos = daZona.turnos
+        const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, daZona.nota)
+        if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
+      }
       partes.push({ tipo: 'golpe', golpeId: golpe.id })
       efeitos.push({ tipo: 'golpe', golpeId: golpe.id, atacanteTokenId: golpe.atacanteTokenId, nome: golpe.nome, alvos: golpe.alvos.map((alvo) => alvo.tokenId), surpresa: golpe.surpresa, overload: golpe.overload })
       for (const resolvido of lancado.resolvidos) {
@@ -1501,7 +1509,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           if (naoReageDoToken(turnos.selos, alvo.tokenId) !== null) return false
           // F2 (revisão da fatia D): quem está preso no Campo de Contenção rola com desvantagem, sem marcar.
           const selosDoAlvo = selosDoToken(turnos.selos, alvo.tokenId)
-          const { d20, vantagem } = rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDoAlvo, golpe))
+          const { d20, vantagem } = rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId)))
           // F2 (revisão da fatia E): o Marcado esquiva e contra-ataca com desvantagem (mais um d20, fica o menor); Defender usa o d20.
           const esquiva = esquivaComDesvantagem(selosDoAlvo, vantagem?.modo) ? rolarODadoDaEsquiva(deps.rolarD20, d20) : undefined
           novo = rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva)

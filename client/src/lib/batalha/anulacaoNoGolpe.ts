@@ -12,6 +12,7 @@ import { numeroDoRecurso } from './recursosDaBatalha'
 import type { ReducaoDoDano } from './reducaoDoDano'
 import { bonusDaBatalha, selosDoToken } from './selos'
 import type { TurnosDaCena } from './turnos'
+import { golpeVale } from './valeEm'
 
 /**
  * O GOLPE QUE NÃO TIRA NADA (pedidos do dono de 27/11/2026, "Intangível"): a função única do motor que
@@ -29,7 +30,8 @@ import type { TurnosDaCena } from './turnos'
 
 export interface PedidoDaAnulacao {
   turnos: TurnosDaCena
-  golpe: Pick<GolpeDaBatalha, 'nome' | 'atacanteTokenId'> & Partial<Pick<GolpeDaBatalha, 'tipos'>>
+  /** Kit magnético (E4): os `fatos` do golpe para o "só em" da Intangível (sem eles, a peça com "só em" não anula). */
+  golpe: Pick<GolpeDaBatalha, 'nome' | 'atacanteTokenId'> & Partial<Pick<GolpeDaBatalha, 'tipos' | 'fatos'>>
   alvoTokenId: string
   /** A ficha de quem toma o golpe. */
   alvo: Personagem
@@ -103,6 +105,8 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
   for (const selo of selosDoToken(turnos.selos, pedido.alvoTokenId)) {
     const anula = regrasDoSelo(selo)?.anula
     if (anula === undefined) continue
+    // Kit magnético (E4): o "só em" (o projétil Metálico à distância): o golpe que não passa no filtro não é anulado por este selo.
+    if (anula.so !== undefined && (pedido.golpe.fatos === undefined || !golpeVale(anula.so, pedido.golpe.fatos))) continue
     if (anula.exceto === undefined || !golpeAtravessa(anula.exceto, temOGolpe)) {
       const cortado = comOCorte(nomeDoAlvo, selo.nome, pedido.dano, anula.corte)
       return { anulou: true, paga: 0, combate: null, dano: cortado.dano, texto: comOsMotivos(motivos, cortado.texto) }

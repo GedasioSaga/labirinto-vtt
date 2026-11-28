@@ -323,6 +323,8 @@ export type Efeito =
   | { tipo: 'reviver'; volta: VoltaDoReviver }
   /** Kit magnético (E3, D6): empurra ou puxa o alvo acertado, ou leva quem usa até ele, pelo caminho do deslocamento. */
   | ({ tipo: 'mover' } & MoverDaMecanica)
+  /** Kit magnético (E4, D9): deixa a área da técnica no chão (ou presa a quem usa) por N rodadas, pondo as condições das pegas. */
+  | ({ tipo: 'zona' } & ZonaDaMecanica)
   /** Porta de escape: o app não executa nada, só lembra o mestre. */
   | { tipo: 'aMao'; texto: string }
 
@@ -333,6 +335,29 @@ export type Efeito =
  * movido (sempre "contra deslocamento"); `colisao` = o dano em quem anda e em quem é batido, ao parar em parede ou ficha
  * antes do fim; `aoChegarColado` = a condição que o puxado ganha ao terminar colado em quem usa (o Puxado).
  */
+/**
+ * Kit magnético (PLANO.md E4, D9): a zona no chão (`lib/batalha/zona.ts`). A forma é a área da própria técnica (a técnica
+ * precisa de área); `rodadas` = quanto fica (some no começo da vez de quem usou depois delas); `presa: 'quemUsa'` = anda com
+ * ele (só na área em volta dele). Cada pega: quem pega (pelo lado de quem usou), a condição e o teste (sem teste = vale
+ * enquanto dentro; com teste = quem entra ou começa a vez dentro testa, e quem falha fica com a condição pelos turnos dela).
+ */
+export interface ZonaDaMecanica {
+  rodadas: number
+  presa: 'chao' | 'quemUsa'
+  pegas: readonly PegaDaZonaDaMecanica[]
+}
+
+export interface PegaDaZonaDaMecanica {
+  quem: 'inimigos' | 'aliados' | 'todos'
+  condicao: CondicaoDaPeca
+  teste?: TesteDoTipo
+}
+
+/** Kit magnético (E4): rodadas de uma zona, de 1 a 10. */
+export const RODADAS_DA_ZONA_MAX = 10
+/** Kit magnético (E4): pegas de uma zona, 1 ou 2 (o Arrastado nos inimigos e o Campo Magnético em quem usou). */
+export const PEGAS_DA_ZONA_MAX = 2
+
 export interface MoverDaMecanica {
   quem: 'alvo' | 'quemUsa'
   rumo: 'longe' | 'perto'
@@ -505,7 +530,7 @@ function pecaDaVersao6(peca: PecaDaMecanica): boolean {
 
 /** E3: o efeito só da 6: o Mover e o selo com teste de categoria. */
 function efeitoDaVersao6(efeito: Efeito): boolean {
-  return efeito.tipo === 'mover' || (efeito.tipo === 'selo' && efeito.pega?.contra !== undefined)
+  return efeito.tipo === 'mover' || efeito.tipo === 'zona' || (efeito.tipo === 'selo' && efeito.pega?.contra !== undefined)
 }
 
 /** E3: o tipo do golpe com teste de categoria ("com teste" contra deslocamento). */
@@ -978,6 +1003,43 @@ function moverLido(peca: Record<string, unknown>, onde: string): Extract<Efeito,
   return lido
 }
 
+/** E4: uma pega da zona (quem pega, a condição com os turnos e o teste opcional). */
+function pegaDaZonaLida(valor: unknown, indice: number, onde: string): PegaDaZonaDaMecanica {
+  const ondeDela = `${onde} (pega ${indice + 1})`
+  const peca = registro(valor, ondeDela)
+  soChaves(peca, ['quem', 'condicao', 'teste'], ondeDela)
+  const pega: PegaDaZonaDaMecanica = { quem: umDe(peca.quem, ['inimigos', 'aliados', 'todos'] as const, `${ondeDela} (quem pega)`), condicao: condicaoDaPega(peca.condicao, ondeDela) }
+  if (peca.teste !== undefined) pega.teste = testeDoTipo(peca.teste, ondeDela)
+  return pega
+}
+
+/** E4: a condição da pega (o nome e os turnos, como na peça). */
+function condicaoDaPega(valor: unknown, onde: string): CondicaoDaPeca {
+  const ondeDela = `${onde} (condição)`
+  const peca = registro(valor, ondeDela)
+  soChaves(peca, ['nome', 'turnos'], ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`) }
+}
+
+/** E4: a Zona no chão (as rodadas, presa ou não, e 1 ou 2 pegas). */
+function zonaLida(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'zona' }> {
+  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas'], onde)
+  const pegas = lista(peca.pegas, PEGAS_DA_ZONA_MAX, `${onde} (pegas)`).map((pega, indice) => pegaDaZonaLida(pega, indice, onde))
+  if (pegas.length === 0) torta(`${onde}: a zona precisa de pelo menos uma pega (quem pega qual condição)`)
+  return { tipo: 'zona', rodadas: inteiro(peca.rodadas, 1, RODADAS_DA_ZONA_MAX, `${onde} (rodadas)`), presa: umDe(peca.presa ?? 'chao', ['chao', 'quemUsa'] as const, `${onde} (no chão ou com quem usa)`), pegas }
+}
+
+/** E4: a zona pede a área da técnica (raio, quadrado, linha, cruz, leque); presa a quem usa, só a área em volta dele. Uma por técnica. */
+function conferirZona(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica): void {
+  const zonas = efeitos.filter((item) => item.tipo === 'zona')
+  if (zonas.length > 1) torta('mais de uma zona na mesma técnica')
+  const zona = zonas[0]
+  if (zona === undefined || zona.tipo !== 'zona') return
+  const { forma } = alvoLido
+  if (forma.tipo === 'um' || forma.tipo === 'varios') torta('a zona é a área da técnica: escolha uma área (raio, quadrado, linha, cruz ou leque)')
+  if (zona.presa === 'quemUsa' && centroDaArea(forma) !== null) torta('a zona que anda com quem usa precisa da área em volta dele')
+}
+
 /**
  * As regras do teste rolado com o resto da mecânica: ajuda não testa, e a CD
  * pela Concentração pede a carga, que o dano sem Concentração não gasta.
@@ -1124,10 +1186,12 @@ function efeito(valor: unknown, indice: number): Efeito {
   const peca = registro(valor, onde)
   const novo = typeof peca.tipo === 'string' && Object.hasOwn(EFEITOS_QUE_AINDA_NAO_RODAM, peca.tipo) ? EFEITOS_QUE_AINDA_NAO_RODAM[peca.tipo] : undefined
   if (novo !== undefined) aindaNaoRoda(novo)
-  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'aMao'] as const, onde)
+  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'aMao'] as const, onde)
   switch (tipo) {
     case 'mover':
       return moverLido(peca, onde)
+    case 'zona':
+      return zonaLida(peca, onde)
     case 'selo': {
       soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho'], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
@@ -1427,6 +1491,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   const efeitos = lista(peca.efeitos ?? [], EFEITOS_MAX, 'efeitos').map(efeito)
   conferirEfeitos(efeitos, lidoAlvo.quem, peca.dano !== undefined)
   conferirReviver(efeitos, lidoAlvo, peca.dano !== undefined)
+  conferirZona(efeitos, lidoAlvo)
   const mecanica: MecanicaV2 = {
     versao,
     acao: umDe(peca.acao, ['simples', 'bonus', 'completa', 'livre', 'perguntar', 'movimento'] as const, 'ação'),

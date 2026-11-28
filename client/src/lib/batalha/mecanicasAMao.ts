@@ -6,7 +6,7 @@ import { CONDICAO_DO_TIPO } from './mecanica/golpe'
 import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
-import type { AcaoDaTecnica, MoverDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
+import type { AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
 import type { CategoriaDoTeste, MoverDaResposta } from './mecanica/pecas'
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
@@ -566,6 +566,8 @@ export interface MecanicaAMao {
   soContraOSelo?: { nome?: string; etiqueta?: string; motivo: string }
   /** Kit magnético (E3): o Mover da técnica montada (o efeito Mover, ou o Impacto com casas); a resposta da Pergunta pode trocá-lo (`moverDoGolpe`). */
   mover?: MoverDoGolpe
+  /** Kit magnético (E4): a Zona no chão da técnica montada (a área dela, as rodadas e as pegas); o host a põe no golpe com o centro do pedido. */
+  zona?: ZonaDoGolpe
   /** Kit magnético (E3): a Resiste da passiva montada (vantagem ou imunidade nos testes da categoria). */
   resiste?: ResisteAMao
   /** Fase 6 (técnica montada): até quantas casas de quem usa (o alvo escolhido, ou o centro da área longe); o host confere com o mapa. */

@@ -3,7 +3,7 @@ import type { BloqueioDaCondicao, DeNovoDaCondicao, EfeitoNaVez, SaidaDaCondicao
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { CorteDoAnula, ExcecaoDoAnula } from './anulaODano'
-import type { Direcao } from './area'
+import type { Casa, Direcao, FormaDaArea, PegadaNaGrade } from './area'
 import type { CdDaDisputa } from './disputa'
 import type { MudancaDoAlcance } from './alcance/condicoes'
 import type { RespostasDoPedido } from './perguntaNaHora'
@@ -739,6 +739,8 @@ export interface GolpeDaBatalha {
    * confere no acerto. Tirado pelo host, nunca do fio. Ausente (golpe de antes) = o filtro não passa.
    */
   fatos?: FatosDoGolpe
+  /** Kit magnético (E4): a zona que o golpe deixa no chão (nasce quando ele sai). Tirado pelo host, nunca do fio. */
+  zona?: ZonaDoGolpe
   alvos: readonly AlvoDoGolpe[]
   /** F3: o selo que o golpe põe em cada alvo que ele acerta (Q6). Tipos de habilidade F2: com a natureza e a técnica que o pôs. */
   selo?: SeloDoGolpe
@@ -1010,6 +1012,8 @@ export interface SeloDaBatalha {
   gatilhoNaCarta?: string
   /** Rework das condições (D9): o selo veio da aura do selo com este id; sai fora do raio ou quando a fonte acaba. Só do host. */
   daAura?: string
+  /** Kit magnético (E4): o selo da pega sem teste da zona com este id; sai quando a ficha sai da zona ou a zona acaba. Só do host. */
+  daZona?: string
 }
 
 /**
@@ -1056,6 +1060,22 @@ export interface RegrasDoSelo {
   contra?: ContraDoSelo
   /** Pedido de 27/11/2026 (a peça Intangível): quem tem toma 0 do golpe, a não ser que o golpe tenha `exceto` (`anulaODano.ts`). */
   anula?: AnulaDoSelo
+  /** Kit magnético (E4, a peça Ataca com): quem tem ataca com desvantagem ou vantagem, no golpe que passa no filtro (`atacaComNaReacao`). */
+  atacaCom?: readonly AtaqueDoSelo[]
+  /** Kit magnético (E4, a peça Deslocamento): os blocos da vez de quem tem mudam em %, com a etiqueta opcional (`porcentoDoDeslocamento`). */
+  deslocamento?: readonly DeslocamentoDoSelo[]
+}
+
+/** Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. */
+export interface AtaqueDoSelo {
+  faz: 'desvantagem' | 'vantagem'
+  se?: ValeEmDoGolpe
+}
+
+/** Kit magnético (E4): o Deslocamento do selo em %; `etiqueta` ausente = sempre. */
+export interface DeslocamentoDoSelo {
+  porcento: number
+  etiqueta?: string
 }
 
 /** O "toma 0" do selo (Intangível): a exceção, se houver; o mesmo `golpeAtravessa` da peça Dispara sozinha. */
@@ -1063,6 +1083,8 @@ export interface AnulaDoSelo {
   exceto?: ExcecaoDoAnula
   /** Pedido de 28/11/2026: quanto anula (−N de dano ou −X%). Ausente = tudo (toma 0), como a Intangível de fábrica. */
   corte?: CorteDoAnula
+  /** Kit magnético (E4): só anula o golpe que passa neste filtro (o contrário do `exceto`). Ausente = todo golpe. */
+  so?: ValeEmDoGolpe
 }
 
 /** Um atributo (no id do motor) e o valor em que ele fica, ou o teto dele. */
@@ -1115,6 +1137,51 @@ export interface TesteDoSeloNoGolpe {
  * Pergunta que puxa ou empurra, o Impacto com casas), aplicado em cada alvo que o golpe acertou. `quem: 'quemUsa'` =
  * quem usa anda até o primeiro alvo. O teste é sempre "contra deslocamento". Tirado pelo host, nunca do fio.
  */
+/** Kit magnético (E4): uma pega da zona como o golpe a leva (o teste na forma da disputa, a condição como selo). */
+export interface PegaDaZonaNoGolpe {
+  quem: 'inimigos' | 'aliados' | 'todos'
+  /** A condição que pega (o pedido, como o selo do golpe; os turnos só valem na pega com teste). */
+  selo: SeloDoGolpe
+  teste?: TesteDoSeloNoGolpe
+}
+
+/**
+ * Kit magnético (PLANO.md E4, D9): a zona do golpe (o efeito Zona no chão da técnica), que nasce quando o golpe sai.
+ * `forma` = a área da técnica (`longe` = em volta do ponto ou da ficha escolhida); `ponto`, `centroId` e `direcao` vêm do
+ * pedido. Tirado pelo host, nunca do fio.
+ */
+export interface ZonaDoGolpe {
+  rodadas: number
+  presa: 'chao' | 'quemUsa'
+  forma: FormaDaArea
+  longe: boolean
+  pegas: readonly PegaDaZonaNoGolpe[]
+  ponto?: Casa
+  centroId?: string
+  direcao?: Direcao
+}
+
+/**
+ * Kit magnético (E4): a zona no chão da batalha (`TurnosDaCena.zonas`). `origem` = a pegada onde ela ficou (`null` = anda
+ * com quem usou); `dentro` = as fichas que estavam dentro na última conferência com teste (quem entra testa uma vez).
+ * Some no começo da vez de quem usou na rodada `ateRodada`, ou no fim da batalha.
+ */
+export interface ZonaDaBatalha {
+  id: string
+  nome: string
+  donoTokenId: string
+  donoPersonagemId: string | null
+  forma: FormaDaArea
+  longe: boolean
+  origem: PegadaNaGrade | null
+  direcao: Direcao
+  ateRodada: number
+  pegas: readonly PegaDaZonaNoGolpe[]
+  dentro: readonly string[]
+  /** A carga com que quem usou soltou a técnica (a CD pela Concentração). */
+  carga?: number
+}
+
 export interface MoverDoGolpe {
   quem: 'alvo' | 'quemUsa'
   rumo: 'longe' | 'perto'
@@ -1176,6 +1243,8 @@ export interface SeloDoGolpe extends SeloPedido {
   gatilhoFeito?: true
   /** Rework das condições (D9): o selo nasce da aura do selo com este id. Só do host. */
   daAura?: string
+  /** Kit magnético (E4): o selo nasce da pega sem teste da zona com este id. Só do host. */
+  daZona?: string
   /** Rework das condições (D1, a peça Marca): os campos da marca, que `criarSelo` copia para o selo da batalha (`SeloDaBatalha.marca` e os três seguintes). Só do host. */
   marca?: true
   marcaVezes?: number

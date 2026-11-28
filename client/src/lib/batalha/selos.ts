@@ -185,6 +185,7 @@ export function criarSelo(tokenId: string, pedido: SeloDoGolpe, onde: OndeNasceO
   if (pedido.gatilhoConta !== undefined && pedido.gatilhoConta > 0) selo.gatilhoConta = pedido.gatilhoConta
   if (pedido.gatilhoFeito === true) selo.gatilhoFeito = true
   if (pedido.daAura !== undefined) selo.daAura = pedido.daAura
+  if (pedido.daZona !== undefined) selo.daZona = pedido.daZona
   if (pedido.marca === true) {
     selo.marca = true
     if (pedido.marcaVezes !== undefined) selo.marcaVezes = pedido.marcaVezes
@@ -675,6 +676,7 @@ export function seloEditado(antes: SeloDaBatalha, pedido: SeloPedido): SeloDaBat
     delete depois.gatilhoConta
     delete depois.gatilhoFeito
     delete depois.daAura
+    delete depois.daZona
   }
   return depois
 }

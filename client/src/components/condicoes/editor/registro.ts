@@ -3,6 +3,8 @@ import type { ContextoDasFrases, FraseDaCondicao } from '../../../lib/condicoes/
 import { AURA_DESTA_MESMA, type CondicaoMontada, type FamiliaDaPecaDaCondicao, type PecaDaCondicaoDa, type TipoDeDano } from '../../../lib/condicoes/modelo'
 import type { ConditionSymbol } from '../../../lib/tokenConditions'
 import { PecaAnula } from './pecas/PecaAnula'
+import { PecaAtaque } from './pecas/PecaAtaque'
+import { PecaDeslocamento } from './pecas/PecaDeslocamento'
 import { PecaAtributo } from './pecas/PecaAtributo'
 import { PecaAura } from './pecas/PecaAura'
 import { PecaBloqueio } from './pecas/PecaBloqueio'
@@ -126,6 +128,27 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
     novo: false,
     nova: () => ({ tipo: 'bloqueio', itens: { naoMove: true } }),
     Componente: PecaBloqueio,
+  },
+  // Kit magnético (PLANO.md E4): o Ataca com e o Deslocamento, os efeitos por etiqueta da zona (o Arrastado).
+  ataque: {
+    familia: 'ataque',
+    nome: 'Ataca com',
+    faz: 'Ataca com desvantagem ou vantagem, em todo golpe ou só nos de um jeito (corpo a corpo, com arma Metálico).',
+    icone: 'espada',
+    cor: 'var(--lb-peca-couro)',
+    novo: true,
+    nova: () => ({ tipo: 'ataque', faz: 'desvantagem' }),
+    Componente: PecaAtaque,
+  },
+  deslocamento: {
+    familia: 'deslocamento',
+    nome: 'Deslocamento',
+    faz: 'Anda mais ou menos casas na vez, em %; sempre ou só com uma etiqueta (a armadura Metálico).',
+    icone: 'passos',
+    cor: 'var(--lb-peca-agua)',
+    novo: true,
+    nova: () => ({ tipo: 'deslocamento', porcento: -50 }),
+    Componente: PecaDeslocamento,
   },
   danoCura: {
     familia: 'danoCura',

@@ -279,7 +279,16 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
         break
       case 'anula':
         // Pedido de 27/11/2026: uma peça Intangível vale (a primeira); a exceção vai junto, e quanto anula (28/11; sem = tudo).
-        if (regras.anula === undefined) regras.anula = { ...(peca.exceto === undefined ? {} : { exceto: peca.exceto }), ...(peca.corte === undefined ? {} : { corte: peca.corte }) }
+        // Kit magnético (E4): o "só em" (o filtro de golpe) vai junto.
+        if (regras.anula === undefined) regras.anula = { ...(peca.exceto === undefined ? {} : { exceto: peca.exceto }), ...(peca.corte === undefined ? {} : { corte: peca.corte }), ...(peca.so === undefined ? {} : { so: peca.so }) }
+        break
+      case 'ataque':
+        // Kit magnético (E4): cada Ataca com vale por si (o filtro de cada um); quem lê é `atacaComNaReacao` (lib/batalha/condicoes.ts).
+        regras.atacaCom = [...(regras.atacaCom ?? []), { faz: peca.faz, ...(peca.se === undefined ? {} : { se: peca.se }) }]
+        break
+      case 'deslocamento':
+        // Kit magnético (E4): somam (−50 e −50 = nada); quem lê é `porcentoDoDeslocamento` (lib/batalha/condicoes.ts).
+        regras.deslocamento = [...(regras.deslocamento ?? []), { porcento: peca.porcento, ...(peca.se === undefined ? {} : { etiqueta: peca.se.etiqueta }) }]
         break
     }
   }

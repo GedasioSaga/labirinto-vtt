@@ -4,7 +4,7 @@ import type { CompanionNaBatalha } from '../caracteristicas/tipos'
 import { entraNaBatalha, fichaSemHp } from '../livros/combate'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
-import { combateVazio, type AjudaPendente, type CombateDoPersonagem, type ContraAtaque, type FormaNaBatalha, type FormaPendente, type GolpeDaBatalha, type InvocacaoPendente, type InvocadoNaBatalha, type LembreteDaMarca, type SeloDaBatalha } from './combate'
+import { combateVazio, type AjudaPendente, type CombateDoPersonagem, type ContraAtaque, type FormaNaBatalha, type FormaPendente, type GolpeDaBatalha, type InvocacaoPendente, type InvocadoNaBatalha, type LembreteDaMarca, type SeloDaBatalha, type ZonaDaBatalha } from './combate'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { contarSelos } from './selos'
 import { semODanoDaVez } from './rastro'
@@ -117,6 +117,8 @@ export interface TurnosDaCena {
   formas?: Readonly<Record<string, FormaNaBatalha>>
   /** F3: os selos com duração, por token (no máximo `SELOS_MAX`). Ausente = nenhum. */
   selos?: readonly SeloDaBatalha[]
+  /** Kit magnético (E4): as zonas no chão (o efeito Zona da técnica), no máximo `ZONAS_MAX` (zona.ts). Ausente = nenhuma. */
+  zonas?: readonly ZonaDaBatalha[]
   /** Invocação: os invocados no mapa (no máximo `INVOCADOS_MAX`). Agem na carta do bando do dono. Ausente = nenhum. */
   invocados?: readonly InvocadoNaBatalha[]
   /** Invocação: os pedidos aceitos esperando o mestre pôr no mapa (no máximo `INVOCACOES_PENDENTES_MAX`). Ausente = nenhum. */

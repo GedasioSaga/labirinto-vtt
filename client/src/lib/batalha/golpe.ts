@@ -130,7 +130,7 @@ import { danoFinal, danoQueChega, perfuracaoValida, porcentagemQuePerfura } from
 import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
-import { curaDoDanoDosSelos, motivoDoBloqueio, travaDoToken } from './condicoes'
+import { curaDoDanoDosSelos, motivoDoBloqueio, porcentoDoDeslocamento, travaDoToken } from './condicoes'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
 import { cartaDaVez, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
@@ -332,7 +332,9 @@ export function acoesDaCarta(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'pe
   // R6: o deslocamento das formas ligadas (Ignição +2, Resiliente no máximo 6 na vez) e o ataque adicional da Ignição.
   const combate = ctx.carta.personagemId === null ? undefined : ctx.turnos.combate?.[ctx.carta.personagemId]
   const forma = ctx.personagem === null || ctx.sistema === null ? undefined : formaNaVez(ctx.personagem, ctx.sistema, combate, ctx.turnos.rodada)
-  return acoesDaVez(ctx.turnos.gastos[ctx.carta.id], ctx.turnos.extras[ctx.carta.id], rank, ctx.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma)
+  // Kit magnético (E4): o Deslocamento em % das condições dela (a armadura Metálico no Campo de Arrasto: metade).
+  const porcento = porcentoDoDeslocamento(ctx.turnos.selos, ctx.carta.tokenId, () => etiquetasDaFicha(ctx.personagem))
+  return acoesDaVez(ctx.turnos.gastos[ctx.carta.id], ctx.turnos.extras[ctx.carta.id], rank, ctx.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento)
 }
 
 function combateDe(ctx: ContextoDoGolpe): CombateDoPersonagem {
@@ -1357,6 +1359,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     // Kit magnético (E3): o Mover da técnica (o efeito, o Impacto com casas), trocado pela resposta da Pergunta que puxa ou empurra.
     const mover = moverDoGolpe(tecnica.cartao, respostas)
     if (mover !== undefined) golpe.mover = mover
+    // Kit magnético (E4): a Zona no chão nasce quando o golpe sai (a store), no centro e na direção do pedido.
+    const zona = mecanica?.zona
+    if (zona !== undefined && pedido.tipo === 'habilidade') golpe.zona = { ...zona, ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }), ...(pedido.centroId === undefined ? {} : { centroId: pedido.centroId }), ...(pedido.direcao === undefined ? {} : { direcao: pedido.direcao }) }
   }
   // F2 (fatia C): quem bate com a Bênção de uma Raposa recupera parte do dano (o selo de agora); a carga vai junto para a CD da disputa.
   // Fase 5: o roubo de vida da peça (`dreno`) soma na mesma conta; vale o maior, como os selos.
@@ -1466,7 +1471,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const baseDaParte = montada ? pedidosDoDano : pedido.alvos
   const alvosDaParte = baseDaParte.map((alvo): PedidoDeAlvo => ({ ...alvo, dano: alvo.dano === null ? null : Math.floor(alvo.dano * parte.fracao) }))
   const segundos = alvosDoGolpe(ctx, alvosDaParte, carga, surpresaEm, overload, pecas !== null ? reacao : reacaoDoTipo(tecnica?.tipo ?? null))
-  const { selo: _selo, marca: _marca, perfuracao: _perfuracao, bala: _bala, seloDaBala: _seloDaBala, selosAMais: _selosAMais, aoAcertar: _aoAcertar, mover: _mover, ...semExtras } = golpe
+  const { selo: _selo, marca: _marca, perfuracao: _perfuracao, bala: _bala, seloDaBala: _seloDaBala, selosAMais: _selosAMais, aoAcertar: _aoAcertar, mover: _mover, zona: _zona, ...semExtras } = golpe
   const segundo: GolpeDaBatalha = { ...semExtras, id: ids.segundo.golpe, linhaId: ids.segundo.linha, nome: `${golpe.nome} (2º golpe)`.slice(0, NOME_DO_GOLPE_MAX), perfurante: parte.perfurante, alvos: segundos }
   return { ...lancado, segundo, resolvidosDoSegundo: segundos.filter((alvo) => alvo.danoFinal !== undefined) }
 }

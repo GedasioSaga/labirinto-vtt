@@ -69,6 +69,8 @@ function comTitulo(pedacos: PedacoDoPapel[], titulo: string | null): PedacoDoPap
 const COR_DO_EFEITO: Readonly<Record<Efeito['tipo'], CorDoPedaco | null>> = {
   selo: 'selo',
   tirarSelos: 'selo',
+  // Kit magnético (E4): a zona deixa condições (as pegas), com a cor do selo no papel.
+  zona: 'selo',
   cura: 'cura',
   dreno: 'cura',
   reviver: 'cura',
