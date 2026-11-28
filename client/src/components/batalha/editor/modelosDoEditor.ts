@@ -7,6 +7,7 @@ import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import type { CartaoDaFicha } from '../../../lib/personagem'
 import type { EfeitoDoItem } from '../../../types/map'
 import type { DoQueNoEditor } from './gravarNoCartao'
+import { CARTOES_DO_KIT_MAGNETICO, NOME_DA_CARGA, NOME_DO_KIT_MAGNETICO } from './kitMagnetico'
 
 /**
  * "COMEÇAR DE UM MODELO" para cada coisa que o editor monta (ED7): os 22 da técnica, os 20 da arma
@@ -36,9 +37,11 @@ export interface ModelosDoEditor {
 
 /** D15: o grupo dos 10 modelos com as mecânicas novas, antes dos 22 de hoje. */
 const GRUPO_DAS_NOVAS = 'novas'
+/** Pedido de 28/11/2026: os cartões do kit magnético de exemplo (kitMagnetico.ts), depois das mecânicas novas. */
+const GRUPO_DO_KIT_MAGNETICO = 'kitMagnetico'
 
 const DA_TECNICA: ModelosDoEditor = {
-  grupos: [{ grupo: GRUPO_DAS_NOVAS, nome: 'Com as mecânicas novas' }, ...GRUPOS_DOS_MODELOS],
+  grupos: [{ grupo: GRUPO_DAS_NOVAS, nome: 'Com as mecânicas novas' }, { grupo: GRUPO_DO_KIT_MAGNETICO, nome: NOME_DO_KIT_MAGNETICO }, ...GRUPOS_DOS_MODELOS],
   modelos: [
     // Os novos não leem o texto do cartão: os números são os do exemplo (o nome e a descrição ficam).
     ...MODELOS_NOVOS.map((modelo) => ({
@@ -49,6 +52,16 @@ const DA_TECNICA: ModelosDoEditor = {
       familia: modelo.familia,
       montar: (ficha: FichaDaPrevia) => mecanicaDoModeloNovo(modelo.id, ficha.sistema),
       previa: (ficha: FichaDaPrevia) => mecanicaDoModeloNovo(modelo.id, ficha.sistema),
+    })),
+    // O kit de exemplo: a mecânica de cada cartão, com só o nome da Carga Magnética (a ficha liga pelo nome; os requisitos ficam).
+    ...CARTOES_DO_KIT_MAGNETICO.map((doKit) => ({
+      id: `kit_${doKit.id}`,
+      nome: doKit.nome,
+      dica: doKit.dica,
+      grupo: GRUPO_DO_KIT_MAGNETICO,
+      familia: doKit.familia,
+      montar: (ficha: FichaDaPrevia) => doKit.mecanica(ficha.sistema, { nome: NOME_DA_CARGA }),
+      previa: (ficha: FichaDaPrevia) => doKit.mecanica(ficha.sistema, { nome: NOME_DA_CARGA }),
     })),
     ...MODELOS_PRONTOS.map((modelo) => ({
       ...modelo,

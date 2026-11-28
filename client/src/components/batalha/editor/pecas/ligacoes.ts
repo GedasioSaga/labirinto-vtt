@@ -107,3 +107,17 @@ export function comATecnicaNoNivel(cartao: CartaoDaFicha, acumulador: Referencia
   // A liberação fica onde estava (ou no fim): a ordem dos outros requisitos não muda.
   return comUsar(cartao, ehObjetoJson(atual) ? todos.map((outra) => (outra === atual ? peca : outra)) : [...todos, peca])
 }
+
+/**
+ * Kit magnético (PLANO.md E2): a técnica liberada no marco com "gasta de N até `ate`, escolhe na hora" (o requisito A4
+ * `ate`, com `gasta` e sem `tudo`); `null` = volta a gastar o nível. Sem a liberação = o MESMO cartão. O mesmo lugar do
+ * `comOGastoNoNivel`: o gasto é do requisito, nunca da peça.
+ */
+export function comOGastoAte(cartao: CartaoDaFicha, acumulador: Referencia, ate: number | null): CartaoDaFicha {
+  const todos = todosCru(blocoCru(cartao), 'usar')
+  const atual = todos.find((peca) => ehNoNivel(peca, acumulador))
+  if (!ehObjetoJson(atual)) return cartao
+  const { ate: _ate, tudo: _tudo, ...semTeto } = atual
+  const peca: ObjetoJson = ate === null ? { ...semTeto, gasta: true } : { ...semTeto, gasta: true, ate }
+  return comUsar(cartao, todos.map((outra) => (outra === atual ? peca : outra)))
+}
