@@ -211,8 +211,7 @@
 }
 
 /* as cores: bolinhas de 34 px (alvo de toque), o anel creme na escolhida */
-.lb-cd-cores,
-.lb-cd-desenhos {
+.lb-cd-cores {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -266,7 +265,7 @@
     0 0 0 2px var(--lb-gr-cartao),
     0 0 0 4px var(--lb-color-parchment);
 }
-/* o ponto dourado: a cor e o desenho que entraram nesta versão */
+/* o ponto dourado: as cores que entraram no rework (os desenhos moram em `condicoes/icones/seletorDeDesenho.css`) */
 .lb-cd-novo {
   position: absolute;
   right: -3px;
@@ -279,40 +278,6 @@
   pointer-events: none;
 }
 
-/* os desenhos: a pastilha de verdade, na cor escolhida (a mesma que o mapa desenha) */
-.lb-cd-desenho {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: var(--lb-radius-sm);
-  border: 1px solid var(--lb-gr-filete-forte);
-  background: var(--lb-gr-campo);
-  cursor: pointer;
-  transition:
-    border-color var(--lb-motion-fast, 120ms) ease,
-    transform var(--lb-motion-fast, 120ms) var(--lb-gr-ease-out);
-}
-.lb-cd-desenho:active {
-  transform: scale(0.95);
-}
-.lb-cd-desenho[aria-checked='true'] {
-  border-color: var(--lb-color-brass);
-  box-shadow: inset 0 0 0 1px var(--lb-color-brass);
-}
-.lb-cd-desenho:focus-visible {
-  outline: 2px solid var(--lb-color-brass);
-  outline-offset: 2px;
-}
-.lb-cd-desenho .lb-cd-novo {
-  right: 2px;
-  top: 2px;
-  width: 6px;
-  height: 6px;
-  box-shadow: none;
-}
 .lb-cd-legenda {
   display: inline-flex;
   align-items: center;
@@ -335,9 +300,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lb-cd-desenho:hover:not([aria-checked='true']) {
-    border-color: var(--lb-gr-filete-latao);
-  }
   .lb-cd-bloq:hover:not(:has(input:checked)) {
     border-color: var(--lb-gr-filete-forte);
   }
@@ -354,12 +316,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lb-cd-cor,
-  .lb-cd-desenho {
+  .lb-cd-cor {
     transition: border-color 120ms ease;
   }
-  .lb-cd-cor:active,
-  .lb-cd-desenho:active {
+  .lb-cd-cor:active {
     transform: none;
   }
 }

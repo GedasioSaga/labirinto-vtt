@@ -5,11 +5,8 @@ import {
   camposDoDesenho,
   CORES_DE_CONDICAO,
   cortarNomeDeCondicao,
-  DESENHO_ORDEM,
   desenhoDaCondicao,
-  ehDesenhoNovoDeCondicao,
   limparSimboloDigitado,
-  nomeDoDesenho,
   simboloDaCondicaoPropria,
   type DesenhoDeCondicao,
   type NomeDaCorDeCondicao,
@@ -18,6 +15,7 @@ import type { CondicaoPropria } from '../../../types/map'
 import { Segmentos } from '../../batalha/editor/pecas/controlesDaPeca'
 import { andarPelosRadios } from '../../grimorio/comum'
 import { PastilhaDeCondicao } from '../../PastilhaDeCondicao'
+import { SeletorDeDesenho } from '../icones/SeletorDeDesenho'
 import './pecas/estilo'
 import { TIPOS_NA_TELA } from './pecas/vocabulario'
 
@@ -26,9 +24,8 @@ export type IdentidadeDaCondicao = Pick<CondicaoPropria, 'nome' | 'cor' | 'simbo
 
 /** As duas cores que entraram no rework (decisão 11 do protótipo): levam o ponto dourado. */
 const CORES_NOVAS: readonly NomeDaCorDeCondicao[] = ['Amarelo', 'Cinza']
-/** A prévia grande (`pastilha(cd, 64)` do protótipo) e a de cada desenho na grade. */
+/** A prévia grande (`pastilha(cd, 64)` do protótipo). */
 const PREVIA = 64
-const PASTILHA_DA_GRADE = 24
 
 /**
  * A identidade com só o que difere do padrão: a negativa e o símbolo vazio ficam ausentes (a condição de
@@ -72,9 +69,11 @@ export interface NomeEPastilhaProps {
  * desenho ou o símbolo digitado. A prévia e cada desenho da grade são a pastilha de verdade
  * (`PastilhaDeCondicao` com `simboloDaCondicaoPropria`), a mesma conta que o mapa e a tela de quem joga
  * desenham (`pixi/drawTokenConditions.ts`): o que o mestre escolhe aqui é o que sai em cima da ficha.
- * A cor e o desenho que entraram nesta versão levam um ponto dourado.
+ * As cores que entraram no rework levam um ponto dourado. Os 181 desenhos moram no `SeletorDeDesenho`
+ * (busca e categorias em abas).
  *
- * Teclado: as cores e os desenhos são grupos de rádio (setas andam e escolhem, Home e End vão às pontas).
+ * Teclado: as cores são um grupo de rádio (setas andam e escolhem, Home e End vão às pontas); o seletor de
+ * desenho explica o dele.
  */
 export function NomeEPastilha({ id, identidade, aoMudar, contexto, focarNome = false }: NomeEPastilhaProps) {
   const [nomeTocado, setNomeTocado] = useState(false)
@@ -178,29 +177,13 @@ export function NomeEPastilha({ id, identidade, aoMudar, contexto, focarNome = f
           <span className="lb-cd-rot" id={desenhoId}>
             Desenho
           </span>
-          <div className="lb-cd-desenhos" role="radiogroup" aria-labelledby={desenhoId} onKeyDown={andarPelosRadios}>
-            {DESENHO_ORDEM.map((opcao) => {
-              const novo = ehDesenhoNovoDeCondicao(opcao)
-              const rotulo = novo ? `${nomeDoDesenho(opcao)} (novo)` : nomeDoDesenho(opcao)
-              const escolhido = !digitado && opcao === desenho
-              return (
-                <button
-                  key={opcao}
-                  type="button"
-                  role="radio"
-                  className="lb-cd-desenho"
-                  aria-checked={escolhido}
-                  aria-label={rotulo}
-                  title={rotulo}
-                  tabIndex={opcao === desenho ? 0 : -1}
-                  onClick={() => mudar({ desenho: opcao, texto: '' })}
-                >
-                  <PastilhaDeCondicao symbol={simboloDaCondicaoPropria({ cor: identidade.cor, ...camposDoDesenho(opcao) })} tamanho={PASTILHA_DA_GRADE} />
-                  {novo && <i className="lb-cd-novo" />}
-                </button>
-              )
-            })}
-          </div>
+          <SeletorDeDesenho
+            rotuloId={desenhoId}
+            cor={identidade.cor}
+            desenho={desenho}
+            ativo={!digitado}
+            aoEscolher={(opcao) => mudar({ desenho: opcao, texto: '' })}
+          />
           <div className="lb-cd-digitar">
             <label htmlFor={digitadoId}>ou digite 1 ou 2 letras, números ou um emoji</label>
             {/* Sem `maxLength`, pelo mesmo motivo do nome: quem corta é o `limparSimboloDigitado`, por caractere visto. */}

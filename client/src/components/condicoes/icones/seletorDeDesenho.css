@@ -1,0 +1,154 @@
+/* ---------------------------------------------------------------- Seletor de desenho da pastilha */
+/* A busca, as categorias em abas e a grade. A grade é um poço da cor do campo, com as pastilhas soltas
+   dentro (181 delas com borda cada uma viravam uma tabela); a escolhida leva o anel de latão. */
+.lb-cd-dz {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-cd-dz__busca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lb-cd-dz__busca label {
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-faint);
+}
+.lb-cd-dz__campo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* as categorias: fichas que quebram em duas linhas em vez de esconder metade numa rolagem de lado */
+.lb-cd-dz__abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lb-cd-dz__aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: var(--lb-radius-full);
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  cursor: pointer;
+  transition: transform var(--lb-motion-fast, 120ms) var(--lb-gr-ease-out);
+}
+.lb-cd-dz__aba:active {
+  transform: scale(0.97);
+}
+.lb-cd-dz__aba[aria-selected='true'] {
+  border-color: var(--lb-color-brass);
+  background: var(--lb-gr-campo);
+  color: var(--lb-color-parchment);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass);
+}
+.lb-cd-dz__aba:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+.lb-cd-dz__conta {
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* o poço: altura de quatro linhas, a mesma em toda aba e na busca, para nada pular ao trocar */
+.lb-cd-dz__painel {
+  height: calc(4 * 44px + 3 * 4px + 2 * 6px + 2px);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lb-gr-filete-forte) transparent;
+  border: 1px solid var(--lb-gr-filete);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-gr-campo);
+}
+.lb-cd-dz__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+}
+.lb-cd-dz__desenho {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--lb-motion-fast, 120ms) var(--lb-gr-ease-out);
+}
+.lb-cd-dz__desenho:active {
+  transform: scale(0.95);
+}
+.lb-cd-dz__desenho[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  background: var(--lb-gr-cartao);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass);
+}
+.lb-cd-dz__desenho:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: -2px;
+}
+.lb-cd-dz__achados {
+  margin: 2px 4px 8px;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-cd-dz__escolhido {
+  margin: 0;
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-faint);
+}
+.lb-cd-dz__escolhido b {
+  font-weight: 600;
+  color: var(--lb-color-parchment);
+}
+.lb-cd-dz__ir {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lb-color-brass-bright);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.lb-cd-dz__ir:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-cd-dz__aba:hover:not([aria-selected='true']) {
+    border-color: var(--lb-gr-filete-latao);
+    color: var(--lb-color-parchment);
+  }
+  .lb-cd-dz__desenho:hover:not([aria-checked='true']) {
+    border-color: var(--lb-gr-filete-latao);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-cd-dz__aba,
+  .lb-cd-dz__desenho {
+    transition: none;
+  }
+  .lb-cd-dz__aba:active,
+  .lb-cd-dz__desenho:active {
+    transform: none;
+  }
+}
