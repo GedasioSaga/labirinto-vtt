@@ -18,6 +18,9 @@ import { urlDoSvgDoPainel } from '../../puzzles/relevo/miniatura'
 import { ALTURA_DO_QUADRO, CAIXA, LARGURA_DO_QUADRO, urlDaCaixa, urlDaMesaDaBolinha } from '../../puzzles/bolinha/arte'
 import { bolinhaDoPuzzle, labirintoDaBolinha } from '../../puzzles/bolinha/bolinha'
 import { urlDaBaseDaSombra } from '../../puzzles/sombra/arte'
+import { urlDaBaseDosEspelhos } from '../../puzzles/espelhos/arte'
+import { espelhosDoPuzzle, espelhosNaVista } from '../../puzzles/espelhos/espelhos'
+import { PainelDosEspelhos } from '../../puzzles/espelhos/ParedeDosEspelhos'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
 import { lerOAcervoSeFaltar } from '../../stores/acervoDeItensStore'
@@ -183,6 +186,17 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBaseDaCooperacao(cooperacao.material, cooperacao.pontos.map((ponto) => ponto.arte))} alt="" draggable={false} />
         <PainelDaCooperacao cooperacao={vista} resolvido />
+      </span>
+    )
+  }
+  // Os espelhos: a parede com a grade, e as peças e o feixe como o jogador os encontra.
+  const espelhos = espelhosDoPuzzle(puzzle)
+  if (espelhos !== null) {
+    const grade = espelhosNaVista(espelhos, {})
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDaBaseDosEspelhos(grade.lado, grade.material)} alt="" draggable={false} />
+        <PainelDosEspelhos espelhos={grade} resolvido={false} />
       </span>
     )
   }

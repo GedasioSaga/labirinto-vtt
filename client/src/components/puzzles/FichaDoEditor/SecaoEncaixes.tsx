@@ -11,6 +11,7 @@ import { NOME_DAS_CAMADAS } from '../../../puzzles/camadas/camadas'
 import { NOME_DAS_DESLIZANTES } from '../../../puzzles/deslizantes/deslizantes'
 import { NOME_DA_SOMBRA } from '../../../puzzles/sombra/sombra'
 import { NOME_DA_BOLINHA } from '../../../puzzles/bolinha/bolinha'
+import { NOME_DOS_ESPELHOS } from '../../../puzzles/espelhos/espelhos'
 import { comEncaixe, comMecanica, encaixeComPeca, encaixeComViraDoPar, encaixeDoJeito, encaixeDoTamanho, mecanicaDoEditor, type MecanicaDoEditor } from '../edicao'
 import { imagemDoItem, NOMES_DAS_PECAS_INTEIRAS, viraDoPar, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 import { Secao, SeletorDePeca, type PropsDaSecao, type UsarPeca } from './comum'
@@ -40,6 +41,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'deslizantes', rotulo: NOME_DAS_DESLIZANTES },
   { valor: 'sombra', rotulo: NOME_DA_SOMBRA },
   { valor: 'bolinha', rotulo: NOME_DA_BOLINHA },
+  { valor: 'espelhos', rotulo: NOME_DOS_ESPELHOS },
 ]
 
 const JEITOS: readonly { valor: EncaixeDoPuzzle['jeito']; rotulo: string }[] = [
@@ -67,6 +69,8 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
         <p className="pze-nota">Interruptores com estado: um painel de lampiões a gás, cada um com a sua alavanca. Puxar uma alavanca acende ou apaga o lampião dela e os ligados a ela; o painel cede quando os lampiões ficam como o objetivo pede. A regra fica só com você, e puxar não castiga. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'mistura' ? (
         <p className="pze-nota">Mistura de líquidos: jarras ou frascos numa bancada, com torneira e pia. O jogador despeja de um no outro até chegar à medida, à cor ou à receita certa e leva ao receptáculo. O alvo só se escolhe entre os que a bancada alcança, então sempre tem solução.</p>
+      ) : mecanica === 'espelhos' ? (
+        <p className="pze-nota">Espelhos e feixe de luz: uma grade de pedra com um lampião, espelhos de bronze ou de prata, pedras e olhos de cristal. O jogador gira os espelhos (e, se você deixar, muda-os de casa) até o feixe acender todos os olhos; prismas dividem a luz e vidros de cor a tingem. O editor confere se há solução e mostra a mais curta.</p>
       ) : mecanica === 'bolinha' ? (
         <p className="pze-nota">Labirinto da bolinha: uma caixa de madeira entalhada ou de latão com um labirinto e uma bolinha de aço. O jogador inclina a caixa e a bolinha rola até encostar numa parede; ela precisa cair na saída. Escolha um dos cinco labirintos de fábrica ou gere um, e ligue buracos e tempo se quiser. A saída sempre se alcança. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'sombra' ? (

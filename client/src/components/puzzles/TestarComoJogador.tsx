@@ -17,6 +17,7 @@ import { cooperacaoDoPuzzle } from '../../puzzles/cooperacao/cooperacao'
 import { deslizantesDoPuzzle } from '../../puzzles/deslizantes/deslizantes'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle } from '../../puzzles/bolinha/bolinha'
+import { espelhosDoPuzzle, espelhosResolvidos } from '../../puzzles/espelhos/espelhos'
 import { puzzleAbrePorta } from '../../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type PecaDoAcervo, type Puzzle, type QuemMexe, type TrocaDePeso } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -185,6 +186,8 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   if (sombraDoPuzzle(puzzle) !== null) return []
   // A caixa da bolinha também não (só a caixa).
   if (bolinhaDoPuzzle(puzzle) !== null) return []
+  // Os espelhos também não (só a grade).
+  if (espelhosDoPuzzle(puzzle) !== null) return []
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
   const mistura = misturaDoPuzzle(puzzle)
   if (mistura !== null) {
@@ -241,6 +244,9 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   if (daSombra !== null) return daSombra.figura === 'imagem' && daSombra.imagem === null ? 'A sombra ainda não tem imagem: escolha uma no editor, em Sombra.' : null
   // A caixa da bolinha sempre tem saída (o leitor e o gerador conferem).
   if (bolinhaDoPuzzle(puzzle) !== null) return null
+  // Os espelhos: sem lampião, sem olho ou sem jeito de acender todos, não há o que testar.
+  const daGrade = espelhosDoPuzzle(puzzle)
+  if (daGrade !== null) return espelhosResolvidos(daGrade) === null ? 'Os espelhos ainda não acendem todos os olhos: veja a nota em Espelhos, no editor.' : null
   const combinacao = combinacaoDoPuzzle(puzzle)
   if (combinacao !== null) return combinacao.forma === 'botoes' && combinacao.resposta.length === 0 ? 'A sequência certa está vazia: assim ninguém resolve. Aperte os botões na ordem, no editor.' : null
   const sem = puzzle.encaixes.filter((encaixe) => (encaixe.jeito === 'peca' ? encaixe.itemId === null : encaixe.metades.some((metade) => metade === null))).length

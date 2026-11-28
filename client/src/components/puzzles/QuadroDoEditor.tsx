@@ -12,6 +12,7 @@ import { cooperacaoDoPuzzle, cooperacaoNaVista } from '../../puzzles/cooperacao/
 import { casasResolvidas, deslizantesDoPuzzle, deslizantesNaVista } from '../../puzzles/deslizantes/deslizantes'
 import { bancadaResolvida, sombraDoPuzzle, sombraNaVista } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaNaVista, labirintoDaBolinha, solucaoDaBolinha } from '../../puzzles/bolinha/bolinha'
+import { espelhosDoPuzzle, espelhosNaVista, espelhosResolvidos } from '../../puzzles/espelhos/espelhos'
 import { progressoInicial } from '../../puzzles/motor'
 import { QuadroDoPuzzle } from '../../puzzles/QuadroDoPuzzle'
 import { TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN, type CombinacaoDoPuzzle, type EncaixeDoPuzzle, type Puzzle } from '../../puzzles/tipos'
@@ -105,7 +106,11 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   const vistaDaCaixa = daBolinha === null ? undefined : bolinhaNaVista(daBolinha, progressoInicial(puzzle))
   const rotaDaCaixa = daBolinha === null || !verResolvido ? undefined : solucaoDaBolinha(labirintoDaBolinha(daBolinha), daBolinha.aoCair)?.paradas
   const caixa = vistaDaCaixa === undefined || rotaDaCaixa === undefined ? vistaDaCaixa : { ...vistaDaCaixa, rota: rotaDaCaixa }
-  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined
+  // Os espelhos: a grade como o jogador a encontra, ou a solução mais curta (cada peça na casa e no giro dela).
+  const daGrade = espelhosDoPuzzle(puzzle)
+  const gradeResolvida = daGrade === null || !verResolvido ? null : espelhosResolvidos(daGrade)
+  const grade = daGrade === null ? undefined : espelhosNaVista(daGrade, progressoInicial(puzzle), gradeResolvida ?? undefined)
+  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined
 
   const comecar = (evento: PointerEvent<HTMLButtonElement>, encaixe: EncaixeDoPuzzle) => {
     if (evento.button !== 0 || arrasto.current !== null) return
@@ -216,7 +221,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         visual={puzzle.visual}
         encaixes={relevo !== null && !semEncaixes ? vaosDoEditor(puzzle) : []}
         troca={troca === null || semEncaixes ? null : { x: troca.x, y: troca.y, pesoPedido: troca.peso, naBandeja: [], feita: false }}
-        resolvido={semEncaixes && verResolvido}
+        resolvido={semEncaixes && verResolvido && (daGrade === null || gradeResolvida !== null)}
         giratorias={medalhao}
         interruptores={painel}
         mistura={bancada}
@@ -225,6 +230,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         deslizantes={tabuleiro}
         sombra={parede}
         bolinha={caixa}
+        espelhos={grade}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (

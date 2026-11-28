@@ -1080,3 +1080,89 @@ body.pze-arrastando * {
     border-color: var(--lb-color-line-divider);
   }
 }
+
+/* Os espelhos (28/11): as ferramentas da grade, a grade montada e a ficha da peça escolhida. */
+.pze-ep-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pze-ep-ferramenta {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: 999px;
+  background: #221d18;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-xs);
+  cursor: pointer;
+  transition: border-color var(--lb-motion-fast) ease, transform 160ms var(--lb-gr-ease-out);
+}
+.pze-ep-ferramenta:active {
+  transform: scale(0.96);
+}
+.pze-ep-ferramenta[aria-pressed='true'] {
+  border-color: var(--lb-color-brass-bright);
+  color: var(--lb-color-parchment);
+  box-shadow: 0 0 0 1px var(--lb-color-brass-bright);
+}
+.pze-ep-ferramenta:focus-visible,
+.pze-ep-casa:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 2px;
+}
+.pze-ep-grade {
+  display: grid;
+  gap: 3px;
+  max-width: 340px;
+  padding: 6px;
+  border-radius: 6px;
+  background: #2b2520;
+}
+.pze-ep-casa {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: 4px;
+  background: #3d362f;
+  cursor: pointer;
+  transition: border-color var(--lb-motion-fast) ease, transform 160ms var(--lb-gr-ease-out);
+}
+.pze-ep-casa svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pze-ep-casa:active {
+  transform: scale(0.94);
+}
+.pze-ep-casa.is-escolhida {
+  border-color: var(--lb-color-brass-bright);
+  box-shadow: 0 0 0 1px var(--lb-color-brass-bright);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pze-ep-casa:hover:not(.is-escolhida),
+  .pze-ep-ferramenta:hover:not([aria-pressed='true']) {
+    border-color: var(--lb-color-line-divider);
+  }
+}
+.pze-ep-peca {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: 6px;
+}
+.pze-ep-peca__nome {
+  margin: 0;
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm, 13px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pze-ep-casa:active,
+  .pze-ep-ferramenta:active {
+    transform: none;
+  }
+}

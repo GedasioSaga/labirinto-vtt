@@ -98,6 +98,7 @@ import { camadasDoPuzzle, NOME_DA_FIGURA, NOME_DAS_CAMADAS, NOME_DO_MATERIAL_DAS
 import { deslizantesDoPuzzle, NOME_DA_FIGURA_DAS_DESLIZANTES, NOME_DAS_DESLIZANTES, NOME_DO_MATERIAL_DAS_DESLIZANTES, NOME_DO_MODO_DAS_DESLIZANTES, textoDoTabuleiro } from '../puzzles/deslizantes/deslizantes'
 import { NOME_DA_FIGURA_DA_SOMBRA, NOME_DA_SOMBRA, NOME_DO_MATERIAL_DA_SOMBRA, sombraDoPuzzle, textoDaBancada as textoDaBancadaDaSombra } from '../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, labirintoDaBolinha, minimoDeInclinacoes, NOME_DA_BOLINHA, textoDaCaixa, textoDasInclinacoes, textoDoLabirinto } from '../puzzles/bolinha/bolinha'
+import { espelhosDoPuzzle, NOME_DOS_ESPELHOS, textoDaConferencia, textoDoTabuleiro as textoDoTabuleiroDeLuz, textoDosEspelhos } from '../puzzles/espelhos/espelhos'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../puzzles/relevo/relevo'
@@ -892,6 +893,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   // A sombra projetada: os movimentos e quantos recortes estão no lugar (só o mestre vê isso).
   const sombraProjetada = sombraDoPuzzle(puzzle)
   if (sombraProjetada !== null) return textoDaBancadaDaSombra(sombraProjetada, progresso)
+  // Os espelhos: os movimentos e quantos olhos o feixe acende agora.
+  const tabuleiroDeLuz = espelhosDoPuzzle(puzzle)
+  if (tabuleiroDeLuz !== null) return textoDosEspelhos(tabuleiroDeLuz, progresso)
   // O labirinto da bolinha: as inclinações, as quedas e a quantas inclinações da saída a bolinha está (só o mestre vê isso).
   const caixaDaBolinha = bolinhaDoPuzzle(puzzle)
   if (caixaDaBolinha !== null) return textoDaCaixa(caixaDaBolinha, progresso)
@@ -941,7 +945,15 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   const sombraProjetada = sombraDoPuzzle(puzzle)
   const caixaDaBolinha = bolinhaDoPuzzle(puzzle)
   const minimoDaCaixa = caixaDaBolinha === null ? null : minimoDeInclinacoes(labirintoDaBolinha(caixaDaBolinha), caixaDaBolinha.aoCair)
-  const linhas: readonly { rotulo: string; valor: string }[] = caixaDaBolinha !== null ? [
+  const gradeDeLuz = espelhosDoPuzzle(puzzle)
+  const linhas: readonly { rotulo: string; valor: string }[] = gradeDeLuz !== null ? [
+    // Os espelhos: o visual do quadro é o da grade, sem troca de peso e sem castigo.
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DOS_ESPELHOS}: ${textoDoTabuleiroDeLuz(gradeDeLuz)}` },
+    { rotulo: 'Solução', valor: textoDaConferencia(gradeDeLuz) },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : caixaDaBolinha !== null ? [
     // O labirinto da bolinha: o visual do quadro é o da caixa, sem troca de peso e sem castigo.
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DA_BOLINHA}: ${textoDoLabirinto(caixaDaBolinha)}` },
