@@ -111,6 +111,8 @@ export const PECAS_NOVAS = [
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
   // A onda 4 (L10).
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
+  // L11.
+  'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -807,6 +809,14 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   mostradorDeRelogio: { rotulo: 'Mostrador de relógio', artigo: 'um mostrador de relógio', tamanho: { largura: 2, altura: 2 }, redonda: false },
   esferaArmilar: { rotulo: 'Esfera armilar', artigo: 'uma esfera armilar', tamanho: { largura: 1.5, altura: 1.5 }, redonda: false },
   painelDeValvulas: { rotulo: 'Painel de válvulas', artigo: 'um painel de válvulas', tamanho: { largura: 2, altura: 1 }, redonda: false },
+  posteDeLuzModerno: { rotulo: 'Poste de luz', artigo: 'um poste de luz', tamanho: { largura: 2, altura: 0.5 }, redonda: false },
+  semaforo: { rotulo: 'Semáforo', artigo: 'um semáforo', tamanho: { largura: 1, altura: 0.5 }, redonda: false },
+  hidrante: { rotulo: 'Hidrante', artigo: 'um hidrante', tamanho: { largura: 0.5, altura: 0.5 }, redonda: false },
+  placaDeTransito: { rotulo: 'Placa de trânsito', artigo: 'uma placa de trânsito', tamanho: { largura: 0.5, altura: 0.5 }, redonda: false },
+  lixeiraDeRua: { rotulo: 'Lixeira de rua', artigo: 'uma lixeira de rua', tamanho: { largura: 1.5, altura: 1 }, redonda: false },
+  carroModerno: { rotulo: 'Carro moderno', artigo: 'um carro moderno', tamanho: { largura: 3, altura: 1.5 }, redonda: false },
+  coneDeTransito: { rotulo: 'Cone de trânsito', artigo: 'um cone de trânsito', tamanho: { largura: 1, altura: 0.5 }, redonda: false },
+  pontoDeOnibus: { rotulo: 'Ponto de ônibus', artigo: 'um ponto de ônibus', tamanho: { largura: 3, altura: 1 }, redonda: false },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1259,6 +1269,14 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     mostradorDeRelogio: valor(f.mostradorDeRelogio),
     esferaArmilar: valor(f.esferaArmilar),
     painelDeValvulas: valor(f.painelDeValvulas),
+    posteDeLuzModerno: valor(f.posteDeLuzModerno),
+    semaforo: valor(f.semaforo),
+    hidrante: valor(f.hidrante),
+    placaDeTransito: valor(f.placaDeTransito),
+    lixeiraDeRua: valor(f.lixeiraDeRua),
+    carroModerno: valor(f.carroModerno),
+    coneDeTransito: valor(f.coneDeTransito),
+    pontoDeOnibus: valor(f.pontoDeOnibus),
   }
 }
 
@@ -1363,6 +1381,7 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
   // A onda 4 (L10).
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
+  'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -5027,6 +5046,34 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       return [...aro(largura * 0.85, altura * 0.85), ...aro(largura * 0.85, altura * 0.35), ...aro(largura * 0.35, altura * 0.85)]
     case 'painelDeValvulas':
       return [...quadro(-hw * 0.95, -hh * 0.9, hw * 0.95, hh * 0.9), ...aro(largura * 0.2, altura * 0.35, -hw * 0.45, 0), ...aro(largura * 0.2, altura * 0.35, hw * 0.45, 0)]
+    case 'posteDeLuzModerno':
+      return [linha(-hw * 0.55, 0, hw * 0.45), ...aro(largura * 0.2, altura * 0.6, -hw * 0.75, 0), ...aro(largura * 0.2, altura * 0.6, hw * 0.65, 0)]
+    case 'semaforo':
+      return [
+        ...quadro(-hw * 0.9, -hh * 0.7, hw * 0.9, hh * 0.7),
+        ...aro(largura * 0.22, altura * 0.6, -hw * 0.55, 0), ...aro(largura * 0.22, altura * 0.6, 0, 0), ...aro(largura * 0.22, altura * 0.6, hw * 0.55, 0),
+      ]
+    case 'hidrante':
+      return [...aro(largura * 0.7, altura * 0.7), ...aro(largura * 0.3, altura * 0.3), linha(-hw * 0.95, 0, -hw * 0.35), linha(hw * 0.35, 0, hw * 0.95)]
+    case 'placaDeTransito': {
+      // O octógono do Pare.
+      const cantos: readonly (readonly [number, number])[] = [[-0.35, -0.85], [0.35, -0.85], [0.85, -0.35], [0.85, 0.35], [0.35, 0.85], [-0.35, 0.85], [-0.85, 0.35], [-0.85, -0.35]]
+      return cantos.map(([x, y], i) => {
+        const [xs, ys] = cantos[(i + 1) % cantos.length]
+        return { x1: x * hw, y1: y * hh, x2: xs * hw, y2: ys * hh }
+      })
+    }
+    case 'lixeiraDeRua':
+      return [
+        ...quadro(-hw * 0.85, -hh * 0.8, hw * 0.85, hh * 0.8), linha(-hw * 0.85, -hh * 0.4, hw * 0.85),
+        { x1: -hw * 0.3, y1: -hh * 0.1, x2: -hw * 0.3, y2: hh * 0.6 }, { x1: hw * 0.3, y1: -hh * 0.1, x2: hw * 0.3, y2: hh * 0.6 },
+      ]
+    case 'carroModerno':
+      return [...quadro(-hw * 0.92, -hh * 0.75, hw * 0.92, hh * 0.75), ...quadro(-hw * 0.35, -hh * 0.6, hw * 0.4, hh * 0.6), linha(-hw * 0.35, 0, hw * 0.4)]
+    case 'coneDeTransito':
+      return [...aro(largura * 0.45, altura * 0.9), ...aro(largura * 0.15, altura * 0.3), linha(-hw * 0.9, hh * 0.85, hw * 0.9)]
+    case 'pontoDeOnibus':
+      return [...quadro(-hw * 0.95, -hh * 0.85, hw * 0.95, hh * 0.85), linha(-hw * 0.95, -hh * 0.4, hw * 0.95), linha(-hw * 0.7, hh * 0.3, hw * 0.7)]
   }
 }
 

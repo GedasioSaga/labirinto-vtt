@@ -149,6 +149,10 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   // A onda 4. L10: a fornalha da caldeira ligada, laranja fraca e baixa (o desenhista sugeriu #d08a50, clareado pela
   // regra do `cor`); a Fria apaga (`semLuz`). O planetário e o autômato a vapor ficam sem luz (opcionais no relatório).
   caldeiraAVapor: { alcanceEmCasas: 2, cor: 0xf6cca8, forca: 0.5, fumacaEBrasas: false },
+  // L11: o branco frio do poste (#e2e1d6 do desenhista) e o foco aceso do semáforo, curto e fraco, na cor de cada
+  // versão (#8ac8a8, #dcac5e, #d86e60, clareados). O Ciclo fica sem luz: o `piscar` ainda não está na tela.
+  posteDeLuzModerno: { alcanceEmCasas: 3, cor: 0xf2f2ea, forca: 0.7, fumacaEBrasas: false },
+  semaforo: { alcanceEmCasas: 1, cor: 0xc8ead6, forca: 0.45, fumacaEBrasas: false, corDaVersao: { amarelo: 0xf4dcae, vermelho: 0xf4c0b6 }, soNasVersoes: ['verde', 'amarelo', 'vermelho'] },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

@@ -69,6 +69,12 @@ import { versoesDoCaldeiraAVapor } from './caldeiraAVaporVersoes'
 import { versoesDoAutomato } from './automatoVersoes'
 import { versoesDoMostradorDeRelogio } from './mostradorDeRelogioVersoes'
 import { versoesDoEsferaArmilar } from './esferaArmilarVersoes'
+import { versoesDoPosteDeLuzModerno } from './posteDeLuzModernoVersoes'
+import { versoesDoSemaforo } from './semaforoVersoes'
+import { versoesDoPlacaDeTransito } from './placaDeTransitoVersoes'
+import { versoesDoLixeiraDeRua } from './lixeiraDeRuaVersoes'
+import { versoesDoCarroModerno } from './carroModernoVersoes'
+import { versoesDoConeDeTransito } from './coneDeTransitoVersoes'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
@@ -146,6 +152,13 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   automato: versoesDoAutomato,
   mostradorDeRelogio: versoesDoMostradorDeRelogio,
   esferaArmilar: versoesDoEsferaArmilar,
+  // L11 (a cidade moderna). O Ciclo do semáforo é a imagem inteira em repouso, no vermelho.
+  posteDeLuzModerno: versoesDoPosteDeLuzModerno,
+  semaforo: versoesDoSemaforo,
+  placaDeTransito: versoesDoPlacaDeTransito,
+  lixeiraDeRua: versoesDoLixeiraDeRua,
+  carroModerno: versoesDoCarroModerno,
+  coneDeTransito: versoesDoConeDeTransito,
 }
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */

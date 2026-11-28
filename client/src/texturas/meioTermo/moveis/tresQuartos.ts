@@ -665,6 +665,16 @@ export const PERFIS: Readonly<Record<TipoMobilia, PerfilDoTresQuartos>> = {
   mostradorDeRelogio: EM_PE,
   esferaArmilar: { modo: 'derivado', espessura: 0.035 * G },
   painelDeValvulas: EM_PE,
+  // L11: tudo sobe derivado, como nas folhas do desenhista. O semáforo, o carro e o cone vão sem beirada de tampo (a
+  // pilha de fatias); o poste, o hidrante, a placa, a lixeira e o ponto de ônibus, com a de sempre.
+  posteDeLuzModerno: DERIVADO,
+  semaforo: { modo: 'derivado', espessura: 0 },
+  hidrante: DERIVADO,
+  placaDeTransito: DERIVADO,
+  lixeiraDeRua: DERIVADO,
+  carroModerno: { modo: 'derivado', espessura: 0 },
+  coneDeTransito: { modo: 'derivado', espessura: 0 },
+  pontoDeOnibus: DERIVADO,
   // Lotes 13 e 16 dos 95 objetos novos (11/11/2026), o templo e a masmorra. O braseiro sobe pelas sombras: cada
   // perna é uma coluna da altura da borda e a bacia sobe em dois pinos, o do bojo e o da boca; a chama animada
   // sobe a mesma altura (`deslocamentoDaChama`), como a da fornalha.

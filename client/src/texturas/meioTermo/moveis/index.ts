@@ -461,6 +461,14 @@ import { montarAutomato } from './automato'
 import { montarMostradorDeRelogioInteiro } from './mostradorDeRelogio'
 import { montarEsferaArmilarInteira } from './esferaArmilar'
 import { montarPainelDeValvulas } from './painelDeValvulas'
+import { montarPosteDeLuzModerno } from './posteDeLuzModerno'
+import { montarSemaforo } from './semaforo'
+import { montarHidrante } from './hidrante'
+import { montarPlacaDeTransito } from './placaDeTransito'
+import { montarLixeiraDeRua } from './lixeiraDeRua'
+import { montarCarroModerno } from './carroModerno'
+import { montarConeDeTransito } from './coneDeTransito'
+import { montarPontoDeOnibus } from './pontoDeOnibus'
 import { cenaEmTresQuartos, girarCena, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from './tresQuartos'
 
 const MONTADORES = {
@@ -1000,6 +1008,16 @@ const MONTADORES = {
   mostradorDeRelogio: montarMostradorDeRelogioInteiro,
   esferaArmilar: montarEsferaArmilarInteira,
   painelDeValvulas: montarPainelDeValvulas,
+  // L11, a cidade moderna. A 1ª versão de cada um (o poste Simples, o semáforo Verde, a placa Pare, a Lixeira, o Sedã
+  // e o Cone).
+  posteDeLuzModerno: montarPosteDeLuzModerno,
+  semaforo: montarSemaforo,
+  hidrante: montarHidrante,
+  placaDeTransito: montarPlacaDeTransito,
+  lixeiraDeRua: montarLixeiraDeRua,
+  carroModerno: montarCarroModerno,
+  coneDeTransito: montarConeDeTransito,
+  pontoDeOnibus: montarPontoDeOnibus,
 } as const satisfies Record<TipoMobilia, MontarMovel>
 
 export type TipoComTextura = keyof typeof MONTADORES
@@ -1107,6 +1125,7 @@ export const TIPOS_COM_TEXTURA: readonly TipoComTextura[] = [
   'rodaDeCarroca', 'bancoDeTronco', 'casinhaDeCachorro', 'bonecoDeNeve', 'iglu', 'treno',
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
+  'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
 ]
 
 export function temTextura(tipo: TipoMobilia | undefined): tipo is TipoComTextura {

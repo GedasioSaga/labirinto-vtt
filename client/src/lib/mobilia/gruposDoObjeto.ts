@@ -520,6 +520,15 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   mostradorDeRelogio: 'oficina',
   esferaArmilar: 'magiaEAlquimia',
   painelDeValvulas: 'oficina',
+  // L11: a cidade moderna inteira em Cidade e vila, junto do carro antigo.
+  posteDeLuzModerno: 'cidadeEVila',
+  semaforo: 'cidadeEVila',
+  hidrante: 'cidadeEVila',
+  placaDeTransito: 'cidadeEVila',
+  lixeiraDeRua: 'cidadeEVila',
+  carroModerno: 'cidadeEVila',
+  coneDeTransito: 'cidadeEVila',
+  pontoDeOnibus: 'cidadeEVila',
   // As construções (19 de 12/11/2026 e 29 de 14/11/2026), nos 9 grupos da ferramenta Construção, na ordem de
   // `construcoes.ts`.
   ...GRUPO_DA_CONSTRUCAO,
@@ -940,6 +949,14 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   mostradorDeRelogio: ['mostrador', 'relógio', 'ponteiros', 'relojoaria', 'steampunk'],
   esferaArmilar: ['esfera armilar', 'planetário', 'astronomia', 'astros', 'anéis', 'steampunk'],
   painelDeValvulas: ['painel', 'válvulas', 'canos', 'manômetro', 'vapor', 'steampunk'],
+  posteDeLuzModerno: ['poste', 'poste de luz', 'luz', 'rua', 'iluminação', 'cidade'],
+  semaforo: ['semáforo', 'sinal', 'sinaleiro', 'farol', 'trânsito', 'cidade'],
+  hidrante: ['hidrante', 'bombeiro', 'água', 'rua', 'cidade'],
+  placaDeTransito: ['placa', 'sinalização', 'pare', 'trânsito', 'velocidade', 'cidade'],
+  lixeiraDeRua: ['lixeira', 'lixo', 'contêiner', 'caçamba', 'entulho', 'cidade'],
+  carroModerno: ['carro', 'automóvel', 'sedã', 'táxi', 'viatura', 'polícia', 'ambulância', 'veículo', 'cidade'],
+  coneDeTransito: ['cone', 'cavalete', 'barril', 'obra', 'trânsito', 'cidade'],
+  pontoDeOnibus: ['ponto de ônibus', 'abrigo', 'parada', 'ônibus', 'rua', 'cidade'],
 }
 
 const MARCA_DE_ACENTO = /\p{M}/gu

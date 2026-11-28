@@ -651,6 +651,14 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       mostradorDeRelogio: ['aro:latao', 'ponteiros:ferro'],
       esferaArmilar: ['aneis:latao', 'base:nogueira'],
       painelDeValvulas: ['painel:ferro', 'canos:cobre', 'ferragens:latao'],
+      posteDeLuzModerno: ['metal:inox'],
+      semaforo: ['metal:inox'],
+      hidrante: ['pintura:vinho'],
+      placaDeTransito: [],
+      lixeiraDeRua: ['pintura:musgo'],
+      carroModerno: ['pintura:inox'],
+      coneDeTransito: [],
+      pontoDeOnibus: ['metal:inox'],
     })
   })
 

@@ -213,6 +213,9 @@ export const TIPOS_MOBILIA = [
   // A onda 4 (28/11/2026). L10, os mecanismos: a engrenagem e o mostrador giram, o pêndulo do relógio oscila e a
   // caldeira solta vapor (em repouso até os animadores entrarem na tela); o autômato e o painel de válvulas não mexem.
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
+  // L11, a cidade moderna: o poste de luz, o semáforo (o Ciclo pisca, em repouso no vermelho até o `piscar` entrar na
+  // tela), o hidrante, a placa de trânsito, a lixeira de rua, o carro moderno, o cone de trânsito e o ponto de ônibus.
+  'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

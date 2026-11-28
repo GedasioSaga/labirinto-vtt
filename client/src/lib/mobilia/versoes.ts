@@ -135,6 +135,13 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   automato: { rotulo: 'Versão', opcoes: [{ id: 'deCorda', nome: 'De corda' }, { id: 'aVapor', nome: 'A vapor' }, { id: 'desmontado', nome: 'Desmontado' }] },
   mostradorDeRelogio: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'quebrado', nome: 'Quebrado' }] },
   esferaArmilar: { rotulo: 'Versão', opcoes: [{ id: 'armilar', nome: 'Esfera armilar' }, { id: 'planetario', nome: 'Planetário' }] },
+  // Lote L11: a cidade moderna. A luz do semáforo é a do foco aceso; o Ciclo fica sem luz (`lib/luzDoFogo.ts`).
+  posteDeLuzModerno: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'duplo', nome: 'Duplo' }] },
+  semaforo: { rotulo: 'Versão', opcoes: [{ id: 'verde', nome: 'Verde' }, { id: 'amarelo', nome: 'Amarelo' }, { id: 'vermelho', nome: 'Vermelho' }, { id: 'ciclo', nome: 'Ciclo' }] },
+  placaDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'pare', nome: 'Pare' }, { id: 'preferencia', nome: 'Preferência' }, { id: 'proibidoEstacionar', nome: 'Proibido estacionar' }, { id: 'pedestres', nome: 'Pedestres' }, { id: 'velocidade', nome: 'Velocidade' }] },
+  lixeiraDeRua: { rotulo: 'Versão', opcoes: [{ id: 'lixeira', nome: 'Lixeira' }, { id: 'conteiner', nome: 'Contêiner' }, { id: 'cacamba', nome: 'Caçamba' }] },
+  carroModerno: { rotulo: 'Versão', opcoes: [{ id: 'seda', nome: 'Sedã' }, { id: 'hatch', nome: 'Hatch' }, { id: 'taxi', nome: 'Táxi' }, { id: 'viatura', nome: 'Viatura' }, { id: 'ambulancia', nome: 'Ambulância' }] },
+  coneDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'cone', nome: 'Cone' }, { id: 'cavalete', nome: 'Cavalete' }, { id: 'barril', nome: 'Barril listrado' }] },
 }
 
 /** A versão apaga a luz do objeto (o lustre apagado e o caído): `lib/luzDoFogo.ts` não a acende. */

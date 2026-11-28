@@ -927,6 +927,16 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   mostradorDeRelogio: [lugar('aro', 'Aro', METAIS, 'latao'), lugar('ponteiros', 'Ponteiros', METAIS, 'ferro')],
   esferaArmilar: [lugar('aneis', 'Anéis', METAIS, 'latao'), lugar('base', 'Base', MADEIRAS, 'nogueira')],
   painelDeValvulas: [lugar('painel', 'Painel', METAIS, 'ferro'), lugar('canos', 'Canos', METAIS, 'cobre'), lugar('ferragens', 'Ferragens', METAIS, 'latao')],
+  // L11, com os lugares do desenhista. A lataria do carro é a "Cor do móvel" do plano (a viatura e a ambulância ficam
+  // certas no mármore); a placa e o cone têm as cores fixas da sinalização.
+  posteDeLuzModerno: [lugar('metal', 'Metal', METAIS, 'inox')],
+  semaforo: [lugar('metal', 'Poste', METAIS, 'inox')],
+  hidrante: [lugar('pintura', 'Pintura', ['vinho', 'ocre', 'musgo', 'azul', 'ardosia'], 'vinho')],
+  placaDeTransito: [],
+  lixeiraDeRua: [lugar('pintura', 'Pintura', ['musgo', 'azul', 'ardosia', 'ocre', 'vinho'], 'musgo')],
+  carroModerno: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'inox')],
+  coneDeTransito: [],
+  pontoDeOnibus: [lugar('metal', 'Metal', METAIS, 'inox')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

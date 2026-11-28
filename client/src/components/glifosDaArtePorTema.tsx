@@ -228,6 +228,62 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <rect x="3" y="5" width="18" height="14" rx="1" /><circle cx="8.5" cy="12" r="3" /><circle cx="15.5" cy="12" r="3" /><path d="M8.5 9v6M5.5 12h6M15.5 9v6M12.5 12h6" />
         </>
       )
+    case 'posteDeLuzModerno':
+      // O poste alto, o braço e a luminária na ponta.
+      return (
+        <>
+          <path d="M8 22V4h8" /><path d="M14 4v2h4V4" /><path d="M5 22h6" />
+        </>
+      )
+    case 'semaforo':
+      // A caixa dos três focos no poste.
+      return (
+        <>
+          <rect x="8" y="2" width="8" height="15" rx="2" /><circle cx="12" cy="6" r="1.5" /><circle cx="12" cy="9.5" r="1.5" /><circle cx="12" cy="13" r="1.5" /><path d="M12 17v5" />
+        </>
+      )
+    case 'hidrante':
+      // O corpo, o chapéu, as duas bocas e a porca do alto.
+      return (
+        <>
+          <path d="M8 21h8M9 21V9h6v12" /><path d="M8 9a4 4 0 0 1 8 0" /><path d="M6 13h3M15 13h3" /><path d="M12 3v2" />
+        </>
+      )
+    case 'placaDeTransito':
+      // O octógono do Pare no poste.
+      return (
+        <>
+          <path d="M9 2h6l4 4v6l-4 4H9l-4-4V6z" /><path d="M12 16v6" />
+        </>
+      )
+    case 'lixeiraDeRua':
+      // O cesto, a tampa e a alça.
+      return (
+        <>
+          <path d="M5 7h14" /><path d="M7 7l1 14h8l1-14" /><path d="M10 10v8M14 10v8" /><path d="M10 7V5h4v2" />
+        </>
+      )
+    case 'carroModerno':
+      // O carro de hoje de lado: o capô curto, a cabine longa e as duas rodas.
+      return (
+        <>
+          <path d="M3 16v-4l3-1 3-4h6l3 4 3 1v4z" /><circle cx="7.5" cy="17" r="2" /><circle cx="16.5" cy="17" r="2" /><path d="M9 11h6" />
+        </>
+      )
+    case 'coneDeTransito':
+      // O cone com as duas faixas e a base.
+      return (
+        <>
+          <path d="M5 21h14" /><path d="M8 21l3-17h2l3 17" /><path d="M9.5 13h5M8.7 17h6.6" />
+        </>
+      )
+    case 'pontoDeOnibus':
+      // O teto, as colunas, o painel de fundo e o banco.
+      return (
+        <>
+          <path d="M2 6h20l-2 2H4z" /><path d="M4 8v13M20 8v13" /><path d="M6 10h12v6H6z" /><path d="M6 18h12" />
+        </>
+      )
     default:
       return null
   }
