@@ -1,6 +1,7 @@
 import type { VantagemDoDado } from '../../../lib/batalha/combate'
 import { CD_MAX, FORMULA_MAX, type CdDoTeste, type MecanicaV1, type NumeroDaCd, type NumeroSimples, type QuemRolaNoTeste, type Teste } from '../../../lib/batalha/mecanica/modelo'
 import { ehAjuda, testeNovo } from '../../../lib/batalha/mecanica/modelos'
+import { CATEGORIAS_DO_TESTE, type CategoriaDoTeste } from '../../../lib/batalha/mecanica/pecas'
 import { fraseDoTeste, previaDaCd, type FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, Escolha, Marcar, numeroDoTexto, Texto, textoDoNumero, type BlocosProps, type Opcao } from './controles'
 
@@ -106,6 +107,23 @@ function TesteDeResistencia({ teste, mecanica, ficha, onChange }: { teste: Extra
   )
 }
 
+type ContraNoBloco = CategoriaDoTeste | 'nenhuma'
+
+const CONTRAS: readonly Opcao<ContraNoBloco>[] = [
+  { valor: 'nenhuma', rotulo: 'Teste comum' },
+  ...CATEGORIAS_DO_TESTE.map((categoria): Opcao<ContraNoBloco> => ({ valor: categoria, rotulo: `Contra ${categoria}` })),
+]
+
+/** Kit magnético (E3): "Teste contra: comum / deslocamento / desarme / derrubar". */
+function CategoriaNoBloco({ contra, onChange }: { contra: CategoriaDoTeste | undefined; onChange: (contra: CategoriaDoTeste | undefined) => void }) {
+  return (
+    <>
+      <Escolha<ContraNoBloco> legenda="Teste contra" opcoes={CONTRAS} valor={contra ?? 'nenhuma'} onChange={(valor) => onChange(valor === 'nenhuma' ? undefined : valor)} />
+      {contra !== undefined && <p className="lb-field__hint">Quem tem uma passiva com Resiste em {contra} rola com vantagem, ou passa sem rolar se for imune.</p>}
+    </>
+  )
+}
+
 export function BlocoDoTeste({ mecanica, ficha, onChange }: Pick<BlocosProps, 'mecanica' | 'ficha' | 'onChange'>) {
   const ajuda = ehAjuda(mecanica.alvo.quem)
   const { teste } = mecanica
@@ -124,6 +142,16 @@ export function BlocoDoTeste({ mecanica, ficha, onChange }: Pick<BlocosProps, 'm
             onChange={(tipo) => trocarTeste(testeNovo(tipo, teste, ficha.sistema))}
           />
           {teste.tipo === 'resistencia' && <TesteDeResistencia teste={teste} mecanica={mecanica} ficha={ficha} onChange={trocarTeste} />}
+          {/* Kit magnético (E3): a categoria do teste; a Resiste de quem testa (a Âncora) dá vantagem ou imunidade nela. */}
+          {(teste.tipo === 'resistencia' || teste.tipo === 'disputa') && (
+            <CategoriaNoBloco
+              contra={teste.contra}
+              onChange={(contra) => {
+                const { contra: _antes, ...semCategoria } = teste
+                trocarTeste(contra === undefined ? semCategoria : { ...semCategoria, contra })
+              }}
+            />
+          )}
           {teste.tipo === 'disputa' && (
             <>
               <QuemRolaNoBloco legenda="Quem usa rola" quem={teste.usuario} ficha={ficha} onChange={(usuario) => trocarTeste({ ...teste, usuario })} />

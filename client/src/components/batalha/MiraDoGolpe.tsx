@@ -20,6 +20,7 @@ import {
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
 import { divisaoDoDano } from '../../lib/batalha/reacao'
 import { dividirDano, pegadaDaCasa, type Casa, type Direcao } from '../../lib/batalha/area'
+import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMover'
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
 import { corDoAlcance, type CorDoAlcance } from '../../lib/batalha/alcance/cor'
 import { descreverAlcance, usaDirecao } from '../../lib/batalha/alcance/forma'
@@ -789,6 +790,22 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
   const acendeQuemUsa = golpeDeAjuda(golpe)
   const quemUsaId = alvos.find((alvo) => alvo.lado === 'eu')?.tokenId ?? null
 
+  // Kit magnético (E3): por alvo marcado, onde o Mover o deixa, pelo mapa que a tela tem (o mesmo caminho da mesa; quem decide é o host).
+  const previasDoMover = useMemo(() => {
+    const mover = golpe.moverNaMira?.(respostas)
+    if (mover === undefined) return []
+    const fichas: FichaNaPrevia[] = alvos.flatMap((alvo) => (alvo.naGrade === undefined ? [] : [{ tokenId: alvo.tokenId, nome: alvo.nome, ficha: alvo.naGrade.ficha }]))
+    const nomeDeQuemUsa = alvos.find((alvo) => alvo.lado === 'eu')?.nome ?? 'Quem usa'
+    const quemUsa = gradeDeQuemAge === null ? null : { tokenId: quemUsaId ?? '', nome: nomeDeQuemUsa, ficha: gradeDeQuemAge.deQuemAge }
+    const outros = marcados.filter((tokenId) => tokenId !== quemUsaId)
+    // O mover a si vai até o primeiro alvo, como no host.
+    const movidos = mover.quem === 'quemUsa' ? outros.slice(0, 1) : outros
+    return movidos.flatMap((tokenId) => {
+      const alvo = alvos.find((candidato) => candidato.tokenId === tokenId)
+      return alvo === undefined ? [] : [{ tokenId, texto: previaDoMover(mover, quemUsa, { tokenId, nome: alvo.nome, ficha: alvo.naGrade?.ficha }, gradeDeQuemAge?.mapa, fichas) }]
+    })
+  }, [golpe, respostas, alvos, marcados, quemUsaId, gradeDeQuemAge])
+
   // Fase E do alcance: o mouse no mapa vira a forma (o lado em que o ponteiro está em relação a quem usa).
   const ladoDoMouse = useMiraNoMapa((estado) => estado.lado)
   // Até quantas casas vai o alvo (ou o centro da área longe) agora, com as condições; ausente = a forma sai de quem usa.
@@ -1144,6 +1161,11 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
             </button>
           )}
         </fieldset>
+        {previasDoMover.map((previa) => (
+          <p key={previa.tokenId} className="bt-mira__nota">
+            {previa.texto}
+          </p>
+        ))}
         {golpe.custo.tipo === 'pergunta' && (
           <label className="bt-linha-campo">
             <span>Custo ({golpe.custo.recurso.toUpperCase()})</span>

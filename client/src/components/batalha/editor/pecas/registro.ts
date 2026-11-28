@@ -15,6 +15,7 @@ import { PecaRaca } from './PecaRaca'
 import { PecaStatus } from './PecaStatus'
 import { PecaTransformacao } from './PecaTransformacao'
 import { PecaValor } from './PecaValor'
+import { PecaResiste } from './PecaResiste'
 
 /**
  * O REGISTRO DAS PEÇAS NA TELA (rework do editor de habilidades, E1 o contrato, E4 as entradas;
@@ -133,6 +134,7 @@ const FAMILIAS: EntradasDasFamilias = {
   devolve: { familia: 'devolve', nome: 'Devolve o golpe', faz: 'Na reação: defende uma parte e devolve dano em quem bateu.', icone: 'devolve', cor: 'var(--lb-peca-couro)', novo: false, Componente: PecaDevolve },
   // Kit magnético (PLANO.md D8): os números com nome que as técnicas leem na hora.
   valor: { familia: 'valor', nome: 'Valores da ficha', faz: 'Números com nome ("Campo 2") que as fórmulas, o alcance e a área leem.', icone: 'status', cor: 'var(--lb-peca-latao)', novo: true, Componente: PecaValor },
+  resiste: { familia: 'resiste', nome: 'Resiste', faz: 'Na passiva: vantagem ou imune nos testes contra deslocamento, desarme ou derrubar.', icone: 'devolve', cor: 'var(--lb-peca-latao)', novo: true, Componente: PecaResiste },
 }
 
 /** O Acumulador: fora da mecânica, no `cartao.acumulador` (D9). */
@@ -142,7 +144,8 @@ const ACUMULADOR: AcumuladorNaTela = { nome: 'Acumulador', faz: 'Contador que so
 export const REGISTRO_DAS_PECAS: RegistroDasPecas = { ...FAMILIAS, acumulador: ACUMULADOR }
 
 /** A ordem do catálogo "Pôr peça" (`ORDEM_DAS_PECAS` do protótipo: o Acumulador entre o Diminui e a Marca). */
-export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'acumulador', 'marca', 'invocacao', 'devolve']
+// Kit magnético: os Valores da ficha (E1) e o Resiste (E3) no fim, como em `FAMILIAS_DAS_PECAS`.
+export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'acumulador', 'marca', 'invocacao', 'devolve', 'valor', 'resiste']
 
 /** A entrada de uma família, sempre presente (o registro está completo). */
 export function entradaDaPeca<F extends FamiliaDaPeca>(familia: F): PecaNaTela<F> {

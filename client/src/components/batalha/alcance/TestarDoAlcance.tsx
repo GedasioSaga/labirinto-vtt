@@ -9,6 +9,10 @@ import type { Casa, Direcao } from '../../../lib/batalha/area'
 import { normalizar } from '../../../lib/batalha/formula'
 import { danoDaTecnica } from '../../../lib/batalha/leituraDaTecnica'
 import { pecasDoCartao } from '../../../lib/batalha/mecanica/leitura'
+import type { MoverDoGolpe } from '../../../lib/batalha/combate'
+import { textoDoDeslocamento } from '../../../lib/batalha/deslocamento'
+import { moverDoGolpe } from '../../../lib/batalha/mecanicasAMao'
+import { caminhoNaPrevia, type FichaNaPrevia } from '../../../lib/batalha/previaDoMover'
 import type { CartaoDaFicha, Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import type { Segment } from '../../../lib/visibility'
@@ -102,6 +106,72 @@ function pintarCasa(g: CanvasRenderingContext2D, casa: Casa, tinta: TintaDoCanva
   g.strokeRect(x + dentro, y + dentro, CASA_PX - 2 * dentro, CASA_PX - 2 * dentro)
 }
 
+/**
+ * Kit magnético (E3): o boneco do teste do Mover, na diagonal de cima à direita (a parede do teste corta o caminho):
+ * longe no puxão e no mover a si; colado no empurrão.
+ */
+const BONECO_DO_PUXAO: Casa = { col: MEIO.col + 4, row: MEIO.row - 3 }
+const BONECO_DO_EMPURRAO: Casa = { col: MEIO.col + 1, row: MEIO.row - 1 }
+
+/** A seta do Mover no Testar: o boneco, de onde quem anda sai, onde para e a frase da linha do golpe. */
+interface SetaDoMover {
+  boneco: Casa
+  de: Casa
+  para: Casa
+  texto: string
+}
+
+/** O Mover do cartão no boneco, pelo MESMO caminho da mesa e da mira (`caminhoNaPrevia` → `caminhoDoDeslocamento`). */
+function setaDoMover(mover: MoverDoGolpe | undefined, parede: boolean): SetaDoMover | null {
+  if (mover === undefined) return null
+  const boneco = mover.quem === 'alvo' && mover.rumo === 'longe' ? BONECO_DO_EMPURRAO : BONECO_DO_PUXAO
+  const quemUsa: FichaNaPrevia = { tokenId: 'quemUsa', nome: 'Quem usa', ficha: { ...MEIO, tamanho: 1 } }
+  const alvo: FichaNaPrevia = { tokenId: 'boneco', nome: 'o boneco', ficha: { ...boneco, tamanho: 1 } }
+  const mapa = { segmentos: parede ? PAREDE_DO_TESTE : [], colunas: COLUNAS, linhas: LINHAS, grade: GRADE }
+  const { movido, caminho } = caminhoNaPrevia(mover, quemUsa, alvo, mapa, [quemUsa, alvo])
+  const para = caminho.casas[caminho.casas.length - 1] ?? movido.ficha
+  return { boneco, de: { col: movido.ficha.col, row: movido.ficha.row }, para: { col: para.col, row: para.row }, texto: textoDoDeslocamento(mover, caminho.casas.length, caminho.parou, quemUsa.nome, alvo.nome) }
+}
+
+function centroNaTela(casa: Casa): { x: number; y: number } {
+  return { x: casa.col * CASA_PX + CASA_PX / 2, y: casa.row * CASA_PX + CASA_PX / 2 }
+}
+
+/** O boneco (o anel vermelho do outro lado) onde fica, e a seta tracejada de onde quem anda sai até onde para. */
+function pintarSetaDoMover(g: CanvasRenderingContext2D, seta: SetaDoMover): void {
+  const bonecoAnda = seta.de.col === seta.boneco.col && seta.de.row === seta.boneco.row
+  const boneco = centroNaTela(bonecoAnda ? seta.para : seta.boneco)
+  g.fillStyle = '#34302a'
+  g.beginPath()
+  g.arc(boneco.x, boneco.y, CASA_PX * 0.36, 0, Math.PI * 2)
+  g.fill()
+  g.lineWidth = 2
+  g.strokeStyle = '#c8665a'
+  g.stroke()
+  const de = centroNaTela(seta.de)
+  const para = centroNaTela(seta.para)
+  const comprimento = Math.hypot(para.x - de.x, para.y - de.y)
+  if (comprimento === 0) return
+  const ux = (para.x - de.x) / comprimento
+  const uy = (para.y - de.y) / comprimento
+  const ponta = CASA_PX * 0.32
+  g.strokeStyle = '#e8c77a'
+  g.fillStyle = '#e8c77a'
+  g.lineWidth = 2
+  g.setLineDash([4, 3])
+  g.beginPath()
+  g.moveTo(de.x, de.y)
+  g.lineTo(para.x - ux * ponta, para.y - uy * ponta)
+  g.stroke()
+  g.setLineDash([])
+  g.beginPath()
+  g.moveTo(para.x, para.y)
+  g.lineTo(para.x - ux * ponta - uy * ponta * 0.6, para.y - uy * ponta + ux * ponta * 0.6)
+  g.lineTo(para.x - ux * ponta + uy * ponta * 0.6, para.y - uy * ponta - ux * ponta * 0.6)
+  g.closePath()
+  g.fill()
+}
+
 interface Pintura {
   acesas: readonly Casa[]
   fortes: readonly Casa[]
@@ -109,6 +179,7 @@ interface Pintura {
   parede: boolean
   direcao: Direcao | null
   inicial: string
+  mover: SetaDoMover | null
 }
 
 function pintarGrade(canvas: HTMLCanvasElement, pintura: Pintura): void {
@@ -156,6 +227,7 @@ function pintarGrade(canvas: HTMLCanvasElement, pintura: Pintura): void {
       g.stroke()
     }
   }
+  if (pintura.mover !== null) pintarSetaDoMover(g, pintura.mover)
   const cx = MEIO.col * CASA_PX + CASA_PX / 2
   const cy = MEIO.row * CASA_PX + CASA_PX / 2
   if (pintura.direcao !== null) {
@@ -230,10 +302,13 @@ export function TestarDoAlcance({ cartao, quemUsa, sistema, grupo }: TestarDoAlc
     return casasDaExplosao({ forma, centro: { ...apontadaAcesa, tamanho: 1 }, segmentos: parede ? PAREDE_DO_TESTE : [], colunas: COLUNAS, linhas: LINHAS, grade: GRADE })
   }, [forma, apontadaAcesa, parede])
 
+  // Kit magnético (E3): o Mover do cartão (as respostas de partida) no boneco do teste.
+  const seta = useMemo(() => setaDoMover(moverDoGolpe(cartao, undefined), parede), [cartao, parede])
+
   const inicial = quemUsa.nome.trim().slice(0, 1).toUpperCase() || '?'
   useEffect(() => {
-    if (canvas.current !== null) pintarGrade(canvas.current, { acesas, fortes, cor, parede, direcao: direcional ? direcao : null, inicial })
-  }, [acesas, fortes, cor, parede, direcao, direcional, inicial])
+    if (canvas.current !== null) pintarGrade(canvas.current, { acesas, fortes, cor, parede, direcao: direcional ? direcao : null, inicial, mover: seta })
+  }, [acesas, fortes, cor, parede, direcao, direcional, inicial, seta])
 
   if (base === null || forma === null || efetivo === null) {
     return (
@@ -314,6 +389,7 @@ export function TestarDoAlcance({ cartao, quemUsa, sistema, grupo }: TestarDoAlc
       <p className="lb-alc__testar-nota" aria-live="polite">
         {nota}
       </p>
+      {seta !== null && <p className="lb-alc__testar-nota">Mover, no boneco de teste: {seta.texto}{parede ? ' (com a parede)' : ''}.</p>}
     </section>
   )
 }

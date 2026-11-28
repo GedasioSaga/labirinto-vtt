@@ -4,6 +4,7 @@ import { NOME_DO_TIPO, pecasParaOMotor } from '../../../../lib/batalha/mecanica/
 import { frasesDoGolpe, type FichaDaPrevia } from '../../../../lib/batalha/mecanica/resumo'
 import { DANO_MAX, NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import { CampoInteiro, Escolha, Texto } from '../../blocos/controles'
+import { CASAS_DO_MOVER_MAX } from '../../../../lib/batalha/mecanica/pecas'
 import type { MudarNoEditor } from '../mudarNoEditor'
 
 type EscolhaDoTipo = TipoComRegra<TipoDoGolpe>
@@ -159,7 +160,8 @@ function RegraDoTipo({ escolha, frase, ficha, onMudar, onTirar }: RegraDoTipoPro
             </>
           )
         )}
-        {escolha.tipo === 'impacto' && <CampoInteiro rotulo="Empurra" valor={escolha.regra.casas} minimo={0} maximo={CASAS_MAX} depois="casas (o mestre move a ficha)" onChange={(casas) => onMudar({ casas })} />}
+        {/* Kit magnético (D11): o app empurra (o Mover para longe, sem atravessar parede, com Desfazer), não mais o mestre. */}
+        {escolha.tipo === 'impacto' && <CampoInteiro rotulo="Empurra" valor={escolha.regra.casas} minimo={0} maximo={CASAS_DO_MOVER_MAX} depois="casas para longe de quem usa" onChange={(casas) => onMudar({ casas })} />}
       </div>
       {escolha.tipo !== 'perfurante' && (
         <div className="lb-ed__regra-quando">

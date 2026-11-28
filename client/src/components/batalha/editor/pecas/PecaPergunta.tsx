@@ -1,5 +1,5 @@
 import type { TipoQueBate } from '../../../../lib/batalha/mecanica/modelo'
-import { NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, type PerguntaDaPeca, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
+import { CASAS_DO_MOVER_MAX, NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, type PerguntaDaPeca, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
 import { Campo, EscolherCondicao, Escolher, Frase, Mais, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { PropsDaPeca } from './registro'
 import { BATIDAS_NA_TELA, nomeLivre, semOItem, trocado, type OpcaoDaPeca } from './vocabulario'
@@ -7,6 +7,14 @@ import { BATIDAS_NA_TELA, nomeLivre, semOItem, trocado, type OpcaoDaPeca } from 
 /** "o golpe já bate" = a resposta não troca o tipo (o `bate` fica ausente). */
 const BATE_COMO_JA_BATE = 'mesmo'
 const OPCOES_DE_BATIDA: readonly OpcaoDaPeca<TipoQueBate | typeof BATE_COMO_JA_BATE>[] = [{ valor: BATE_COMO_JA_BATE, rotulo: 'o golpe já bate' }, ...BATIDAS_NA_TELA]
+
+/** Kit magnético (E3): "não move" = a resposta sem `mover`. */
+const NAO_MOVE = 'naoMove'
+const OPCOES_DE_MOVER: readonly OpcaoDaPeca<'perto' | 'longe' | typeof NAO_MOVE>[] = [
+  { valor: NAO_MOVE, rotulo: 'não move' },
+  { valor: 'perto', rotulo: 'puxa' },
+  { valor: 'longe', rotulo: 'empurra' },
+]
 
 function respostaNova(usados: readonly string[]): RespostaDaPeca {
   return { nome: nomeLivre('Resposta', usados), dano: 0, perfuracao: 0 }
@@ -56,6 +64,20 @@ function LinhaDaResposta({ resposta, respostas, indice, podeTirar, aoMudar, aoTi
       <Texto>passa do Escudo</Texto>
       <Numero rotulo={`Porcentagem que passa do Escudo na resposta ${nome}`} valor={resposta.perfuracao} minimo={0} maximo={100} onChange={(perfuracao) => aoMudar({ ...resposta, perfuracao })} />
       <Texto>%</Texto>
+      {/* Kit magnético (E3): a resposta puxa ou empurra o alvo (a Polaridade); o teste e a colisão vêm do efeito Mover, se houver. */}
+      <Escolher
+        rotulo={`Move o alvo na resposta ${nome}`}
+        valor={resposta.mover?.rumo ?? NAO_MOVE}
+        opcoes={OPCOES_DE_MOVER}
+        onChange={(rumo) => {
+          const { mover: antes, ...sem } = resposta
+          aoMudar(rumo === NAO_MOVE ? sem : { ...sem, mover: { rumo, casas: antes?.casas ?? 1 } })
+        }}
+      />
+      {resposta.mover !== undefined && (
+        <Numero rotulo={`Casas que a resposta ${nome} move`} valor={resposta.mover.casas} minimo={1} maximo={CASAS_DO_MOVER_MAX} onChange={(casas) => aoMudar({ ...resposta, mover: { rumo: resposta.mover?.rumo ?? 'perto', casas } })} />
+      )}
+      {resposta.mover !== undefined && <Texto>{resposta.mover.casas === 1 ? 'casa' : 'casas'}</Texto>}
       {podeTirar && <Tirar rotulo={`Tirar a resposta ${nome}`} onClick={aoTirar} />}
     </li>
   )

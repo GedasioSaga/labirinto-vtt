@@ -5,6 +5,7 @@ import { ehAjuda } from '../../../lib/batalha/mecanica/modelos'
 import { fraseDoEfeito } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, CampoInteiro, Escolha, Marcar, numeroDoTexto, semEspaco, Texto, textoDoNumero, type BlocosProps, type Opcao } from './controles'
 import { PecasDoSelo, type SeloDaPeca } from './PecasDoSelo'
+import { MOVER_DE_PARTIDA, PecasDoMover, type MoverDaPeca } from './PecasDoMover'
 
 /**
  * O bloco 7 da mecânica: o que deixa. Fase 5 (SISTEMA.md §2 e §3): até 3
@@ -30,7 +31,7 @@ const QUAIS_TIRA: readonly Opcao<QuaisTira>[] = [
 ]
 
 /** A ordem fixa dos efeitos (a ficha gravada sai sempre igual; os selos guardam a ordem entre eles). */
-const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'aMao']
+const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'aMao']
 
 /** Fase 6 (H14): a parte do HP máximo com que o caído volta, de partida. */
 const REVIVER_DE_PARTIDA = 25
@@ -126,6 +127,7 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
   const dreno = efeitos.find((efeito) => efeito.tipo === 'dreno')
   const revive = efeitos.find((efeito) => efeito.tipo === 'reviver')
   const lembretes = efeitos.flatMap((efeito, indice) => (efeito.tipo === 'aMao' ? [{ indice, texto: efeito.texto }] : []))
+  const mover = efeitos.find((efeito): efeito is MoverDaPeca => efeito.tipo === 'mover')
   // Fase 4: só no lugar da reação, o selo vai em quem atacou e a cura e o "tira selos" (efeitos da vez) não existem.
   const soReacao = mecanica.uso === 'reacao'
   const tambemReacao = mecanica.uso === 'ativaOuReacao'
@@ -231,6 +233,14 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
           <CampoInteiro rotulo="Levanta com" valor={revive.volta.porcento} minimo={1} maximo={100} depois="% do HP máximo dele" onChange={(porcento) => trocarUm((efeito) => efeito.tipo === 'reviver', { tipo: 'reviver', volta: { porcento, de: 'hpMaximo', deQuem: 'alvo' } })} />
         </div>
       )}
+      {/* Kit magnético (E3): puxa, empurra ou leva quem usa até o alvo (um por técnica). */}
+      <Marcar
+        rotulo="Move: puxa, empurra, ou quem usa anda até o alvo"
+        marcado={mover !== undefined}
+        bloqueio={mover === undefined ? cheioOu(soReacao ? daVez : ajuda ? 'Só em inimigo (bloco 4).' : null) : null}
+        onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'mover', sim ? MOVER_DE_PARTIDA : null)}
+      />
+      {mover !== undefined && <PecasDoMover mover={mover} ficha={ficha} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'mover', novo)} />}
       <div className="lb-mec__lembretes">
         {lembretes.map((lembrete, numero) => (
           <div key={lembrete.indice} className="lb-mec__linha">

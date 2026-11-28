@@ -27,7 +27,8 @@ import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preench
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
-import { cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, perguntaAArma, perguntasComAsFormas, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
+import { cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
+import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
 import { direcaoDaRotacao, DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Casa, type Direcao, type PegadaNaGrade } from '../../lib/batalha/area'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
@@ -235,6 +236,11 @@ export interface GolpeNaTela {
   forcarRequisitos?: true
   /** REQUISITOS G: as perguntas dos requisitos na hora de usar (a caixa "Cumpriu?", o "Um destes"), relidas com as respostas. Ausente = não pergunta. */
   perguntasDosRequisitos?: (respostas: RespostasDoPedido) => readonly PerguntaNaHora[]
+  /**
+   * Kit magnético (E3): o Mover do golpe com as respostas de agora (a Polaridade troca puxa por empurra), para a prévia
+   * por alvo na mira; o mesmo `moverDoGolpe` do host. `undefined` = não move com essas respostas. Ausente = a técnica não move.
+   */
+  moverNaMira?: (respostas: RespostasDoPedido) => MoverDoGolpe | undefined
   /** REQUISITOS G (ED1): os tipos do golpe montado, o ícone da tira (fogo, veneno, gelo...). Ausente = sem golpe. */
   tiposDoGolpe?: readonly TipoNaTira[]
   /** REQUISITOS G: o que a técnica soma nos acumuladores (o selo dourado "+1 Polaridade"). Ausente = nada. */
@@ -981,6 +987,10 @@ function golpeDaTecnica(
   const selo = seloDaMecanica(cartao, padrao) ?? (semSelo ? null : seloSugeridoDaTecnica(cartao, sistema))
   if (selo !== null) golpe.selo = selo
   const mecanica = mecanicaDoCartao(cartao)
+  // Kit magnético (E3): a prévia do Mover na mira só quando a técnica move (pelo efeito ou por alguma resposta).
+  if (mecanica?.mover !== undefined || mecanica?.respostasMudam?.some((muda) => muda.mover !== undefined && muda.mover !== null) === true) {
+    golpe.moverNaMira = (respostas) => moverDoGolpe(cartao, respostas)
+  }
   if (mecanica?.semAlvo === true) golpe.semAlvo = true
   // F2 (fatia F): a área (Giro de Pá), o dano dividido (Lua Incandescente) e o lembrete da mira (Golpe Baixo).
   if (mecanica?.area !== undefined) golpe.area = mecanica.area
