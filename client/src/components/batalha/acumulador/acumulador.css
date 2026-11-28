@@ -201,6 +201,11 @@
   flex-wrap: wrap;
   gap: 6px 14px;
 }
+/* Kit magnético (E2): os filtros da regra ("só em", "no máximo por rodada") embaixo dela, na largura toda. */
+.lb-acu__filtros {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
 .lb-acu__regra-campos {
   display: flex;
   flex-wrap: wrap;

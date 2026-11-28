@@ -35,8 +35,10 @@ import {
   type AcumuladorNaFicha,
   type EstadoDoTeste,
 } from './acumuladoresDaFicha'
+import { DanoPeloGasto, FiltrosDaSubida } from '../editor/pecas/ValeEmDoMedidor'
 import '../MecanicaDaTecnica.css'
 import '../editor/editor.css'
+import '../editor/pecas/pecas.css'
 import './acumulador.css'
 
 /** O "a cada N SP" de partida da regra nova (o protótipo começa em 20). */
@@ -460,6 +462,12 @@ function ConfigDoAcumulador({ item, lista, personagem, sistema, tecnicas, nomeId
                     <button type="button" className="lb-ed__bt lb-ed__bt--fantasma lb-ed__bt--p lb-acu__tirar" aria-label={`Tirar este jeito de subir`} onClick={() => trocarSubida(indice, null)}>
                       ×
                     </button>
+                    {/* Kit magnético (E2): o "só em" (corpo a corpo, com a etiqueta) e o "no máximo N por rodada", os mesmos da peça Acumulador. */}
+                    {regra.quando !== 'naoLida' && (
+                      <div className="lb-acu__filtros">
+                        <FiltrosDaSubida regra={regra} tecnicas={tecnicas} aoMudar={(nova) => trocarSubida(indice, nova)} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -553,7 +561,7 @@ function ConfigDoAcumulador({ item, lista, personagem, sistema, tecnicas, nomeId
             {(ganho.ganho === 'dano' || ganho.ganho === 'atributo') && (
               <div className="lb-acu__linha-campos">
                 {ganho.cada !== undefined ? (
-                  <CampoInteiro rotulo="Cada nível +" valor={ganho.cada} minimo={1} maximo={DANO_MAX} depois={ganho.ganho === 'dano' ? 'de dano em todo golpe que acerta, por nível' : undefined} onChange={(cada) => gravar({ ...a, ganho: comValores(ganho, { cada }) })} />
+                  <CampoInteiro rotulo="Cada nível +" valor={ganho.cada} minimo={1} maximo={DANO_MAX} depois={ganho.ganho === 'dano' ? (a.bonusPor === 'gasto' ? 'de dano por nível gasto, no golpe que gasta' : 'de dano em todo golpe que acerta, por nível') : undefined} onChange={(cada) => gravar({ ...a, ganho: comValores(ganho, { cada }) })} />
                 ) : (
                   <span className="lb-ed__campo">
                     <label htmlFor={`${nomeId}-niveis`}>Um valor por nível ({a.maximo})</label>
@@ -616,6 +624,8 @@ function ConfigDoAcumulador({ item, lista, personagem, sistema, tecnicas, nomeId
                 {a.maximo > NIVEIS_NA_TIRA_MAX && <span className="lb-ed__dica">… até o nível {a.maximo}</span>}
               </div>
             )}
+            {/* Kit magnético (E2): o dano pelo nível de agora ou só no golpe que gasta, pelo que gastou (a Carga Magnética). */}
+            <DanoPeloGasto a={a} gravar={gravar} />
           </div>
         </section>
       </fieldset>
