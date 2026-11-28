@@ -1,3 +1,12 @@
+# 28/11 ~20h: KIT MAGNÉTICO no editor (2f531f02..27cb7e3e): A-L com 10 montáveis e 2 parciais (J mover a si até casa/âncora de metal; K zona). 0.6.15 PUBLICANDO de 8d2d5dae (a8d15c74).
+## FILA (ordem)
+1. OTIMIZAR o motor do treino/Arena (cemLutas 6x6 foi de 2,6 s em 06/11 para 22,6 s; setState zustand, fórmula do dano em todo golpe, normalizar, robô) — otimizador-performance; o site e o Worker usam.
+2. Bug: NPC do treino/site luta de Mão nua desde a E6a (lib/nuvem/projecao.ts:70 tira a mochila; dadosDaDemo.ts:206 mochila vazia): descer as vagas de arma equipadas.
+3. Leva das CONDIÇÕES: tudo personalizável (sem efeito embutido), "Ajustar só nesta habilidade" (variação ligada), abas fábrica/mestre/jogadores, jogador cria por pedido, N pilhas/multiplicador.
+4. Sobras do kit: J (mover a si até casa escolhida + "há metal ali?"), mira (+20 por gasto, chip 1/1 na rodada, Âncora: vantagem), registro da reação com técnica, "Só estas técnicas" no gatilho, perguntar na batalha/etiquetaEm.
+5. Testes velhos vermelhos: coisaERegra (2), gruposDaBiblioteca (2), FichaDePersonagemDialog:176.
+6. Puzzles: Fios (em construção, a0f56d86), depois Caixa de música. Arte: animadores girar/oscilar/vapor/piscar sem ligar; tamareira lenta.
+
 - 28/11 ~18h: arrasto do Acervo consertado (20bc98ca, faltava o fantasma desde 7d0e9d70) e testes de estilo da lista (8c178547). Puzzle 10 Espelhos PRONTO (94ddf00c, 003ecd32, bb7348ac, 8d2d5dae; 3 testes). Puzzle 11 Fios e conexões em construção.
 # 28/11 ~17h: ARTE COMPLETA (ondas 1-4; onda 4: 7 tipos de mecanismo, 8 de cidade moderna, deserto; pendências: animadores girar/oscilar/vapor/piscar sem ligar, tamareira lenta, PropertiesPanel.mobilia.test lento). KIT MAGNÉTICO: motor feito (1915abaa..64e02e2c, 7 testes), verificador reprovou (editor sem os campos novos, lacunas 7-8, 17 testes vermelhos em lib/treino + maoNua). FECHAMENTO rodando (wf_6a310ae7-6c2, task wqvdtrso0): vermelhos -> editor 1 -> editor 2 (monta "Vento que empurra" e "Gelo que prende" do zero) -> verificador. NÃO publicar a main até os vermelhos de lib/treino (Arena/site) ficarem verdes. Depois: 0.6.15 com tudo (sombra, bolinha, ícones, variações, arrasto do Acervo, arte onda 4, kit).
 
