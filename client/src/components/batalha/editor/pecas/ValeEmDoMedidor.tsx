@@ -1,17 +1,109 @@
 import { mesmaReferencia } from '../../../../lib/batalha/requisitos/contexto'
-import type { AcumuladorDaFicha, Referencia, ValeEmDoAcumulador } from '../../../../lib/batalha/requisitos/modelo'
-import { Campo, Frase, Nota, PorDaLista, Segmentos, Texto, Tirar } from './controlesDaPeca'
+import type { AcumuladorDaFicha, Referencia, ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
+import { ETIQUETA_MAX } from '../../../../lib/batalha/etiquetas'
+import { Campo, Frase, Nota, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { OpcaoDaPeca } from './vocabulario'
 
-type OndeVale = ValeEmDoAcumulador['em']
+type OndeVale = ValeEmDoGolpe['em']
+type OndeDaEtiqueta = 'nenhuma' | 'golpe' | 'alvo'
 
 const ONDE_VALE: readonly OpcaoDaPeca<OndeVale>[] = [
   { valor: 'todo', rotulo: 'Todo golpe' },
   { valor: 'tecnicas', rotulo: 'Só estas técnicas' },
   { valor: 'fisicos', rotulo: 'Só físicos' },
   { valor: 'tiros', rotulo: 'Só tiros' },
+  { valor: 'corpo', rotulo: 'Só corpo a corpo' },
+  { valor: 'distancia', rotulo: 'Só à distância' },
   { valor: 'dona', rotulo: 'Só a técnica dona' },
 ]
+
+const ONDE_DA_ETIQUETA: readonly OpcaoDaPeca<OndeDaEtiqueta>[] = [
+  { valor: 'nenhuma', rotulo: 'sem etiqueta' },
+  { valor: 'golpe', rotulo: 'com a etiqueta na arma ou bala' },
+  { valor: 'alvo', rotulo: 'com a etiqueta no alvo' },
+]
+
+/** As props do filtro de golpe: o valor (ausente = todo golpe), as técnicas da ficha e se "a técnica dona" faz sentido aqui. */
+export interface PropsDoFiltroDoGolpe {
+  rotulo: string
+  frase: string
+  vale: ValeEmDoGolpe | undefined
+  tecnicas: readonly Referencia[]
+  comDona?: boolean
+  aoMudar: (vale: ValeEmDoGolpe | undefined) => void
+}
+
+/** Tira o que não é do jeito novo (a lista de técnicas sai fora do "Só estas técnicas") e mantém a etiqueta. */
+function comOJeito(vale: ValeEmDoGolpe, em: OndeVale, tecnicas: readonly Referencia[]): ValeEmDoGolpe | null {
+  const etiqueta = vale.etiqueta === undefined ? {} : { etiqueta: vale.etiqueta, ...(vale.etiquetaEm === 'alvo' ? { etiquetaEm: 'alvo' as const } : {}) }
+  if (em !== 'tecnicas') return { em, ...etiqueta }
+  const primeira = tecnicas[0]
+  return primeira === undefined ? null : { em, tecnicas: [primeira], ...etiqueta }
+}
+
+/** "Todo golpe" sem etiqueta não se grava (é o padrão). */
+function gravavel(vale: ValeEmDoGolpe): ValeEmDoGolpe | undefined {
+  return vale.em === 'todo' && vale.etiqueta === undefined ? undefined : vale
+}
+
+/**
+ * O FILTRO DE GOLPE (kit magnético, docs/design/kit-magnetico/PLANO.md D4): a mesma tela para todo "Vale em"
+ * (o dano do acumulador, o Imbuir, a Marca), como o motor confere com uma função só (`golpeVale`). Em que
+ * golpes vale e, se quiser, a etiqueta que a arma, a bala ou o alvo precisa ter ("com Metálico").
+ */
+export function FiltroDoGolpe({ rotulo, frase, vale, tecnicas, comDona = false, aoMudar }: PropsDoFiltroDoGolpe) {
+  const atual: ValeEmDoGolpe = vale ?? { em: 'todo' }
+  const escolhidas = atual.em === 'tecnicas' ? atual.tecnicas : []
+  const livres = tecnicas.filter((tecnica) => !escolhidas.some((ja) => mesmaReferencia(ja, tecnica)))
+  const opcoes = ONDE_VALE.filter((opcao) => (opcao.valor !== 'tecnicas' || tecnicas.length > 0 || atual.em === 'tecnicas') && (opcao.valor !== 'dona' || comDona || atual.em === 'dona'))
+  const trocar = (em: OndeVale): void => {
+    const novo = comOJeito(atual, em, tecnicas)
+    if (novo !== null) aoMudar(gravavel(novo))
+  }
+  // A lista vazia não é gravada (o leitor a recusa): sem técnica nenhuma, volta a valer em todo golpe.
+  const comAs = (lista: readonly Referencia[]): void => {
+    const semLista = comOJeito(atual, 'todo', tecnicas)
+    aoMudar(lista.length === 0 ? (semLista === null ? undefined : gravavel(semLista)) : { ...atual, em: 'tecnicas', tecnicas: lista })
+  }
+  const ondeDaEtiqueta: OndeDaEtiqueta = atual.etiqueta === undefined ? 'nenhuma' : atual.etiquetaEm === 'alvo' ? 'alvo' : 'golpe'
+  const trocarEtiqueta = (onde: OndeDaEtiqueta, texto = atual.etiqueta ?? 'Metálico'): void => {
+    const { etiqueta: _etiqueta, etiquetaEm: _em, ...sem } = atual
+    if (onde === 'nenhuma' || texto.trim() === '') return aoMudar(gravavel(sem))
+    aoMudar({ ...sem, etiqueta: texto, ...(onde === 'alvo' ? { etiquetaEm: 'alvo' as const } : {}) })
+  }
+  return (
+    <Campo rotulo={rotulo}>
+      <Frase>
+        <Texto>{frase}</Texto>
+        <Segmentos rotulo={frase} valor={atual.em} opcoes={opcoes} onChange={trocar} />
+      </Frase>
+      {atual.em === 'tecnicas' && (
+        <Frase>
+          {atual.tecnicas.map((tecnica, indice) => (
+            <span key={tecnica.id ?? tecnica.nome} className="lb-pc__junto">
+              <Texto>{tecnica.nome}</Texto>
+              <Tirar rotulo={`Tirar ${tecnica.nome} de ${rotulo}`} onClick={() => comAs(atual.tecnicas.filter((_, outro) => outro !== indice))} />
+            </span>
+          ))}
+          {livres.length > 0 && (
+            <PorDaLista
+              rotulo={`Mais uma técnica em ${rotulo}`}
+              opcoes={livres.map((tecnica) => ({ valor: tecnica.id ?? tecnica.nome, rotulo: tecnica.nome }))}
+              onPor={(chave) => {
+                const tecnica = livres.find((candidata) => (candidata.id ?? candidata.nome) === chave)
+                if (tecnica !== undefined) comAs([...atual.tecnicas, tecnica])
+              }}
+            />
+          )}
+        </Frase>
+      )}
+      <Frase>
+        <Segmentos rotulo={`${rotulo}: etiqueta`} valor={ondeDaEtiqueta} opcoes={ONDE_DA_ETIQUETA} onChange={(onde) => trocarEtiqueta(onde)} />
+        {ondeDaEtiqueta !== 'nenhuma' && <TextoCurto rotulo={`${rotulo}: qual etiqueta`} valor={atual.etiqueta ?? ''} maximo={ETIQUETA_MAX} placeholder="Metálico" onChange={(texto) => trocarEtiqueta(ondeDaEtiqueta, texto)} />}
+      </Frase>
+    </Campo>
+  )
+}
 
 /**
  * O "VALE EM" do dano do medidor (pedido do dono de 28/11/2026): em que golpes o dano a mais ("Igual em
@@ -19,48 +111,14 @@ const ONDE_VALE: readonly OpcaoDaPeca<OndeVale>[] = [
  * porque são da ficha e não do golpe (decisão do Claude). "Só a técnica dona" = o cartão deste medidor.
  */
 export function ValeEmDoMedidor({ a, tecnicas, gravar }: { a: AcumuladorDaFicha; tecnicas: readonly Referencia[]; gravar: (a: AcumuladorDaFicha) => void }) {
-  const vale: ValeEmDoAcumulador = a.valeEm ?? { em: 'todo' }
-  const comVale = (novo: ValeEmDoAcumulador): AcumuladorDaFicha => {
+  const comVale = (novo: ValeEmDoGolpe | undefined): AcumuladorDaFicha => {
     const { valeEm: _vale, ...sem } = a
-    return novo.em === 'todo' ? sem : { ...sem, valeEm: novo }
+    return novo === undefined ? sem : { ...sem, valeEm: novo }
   }
-  // A lista vazia não é gravada (o leitor a recusa): sem técnica nenhuma, volta a valer em todo golpe.
-  const comAs = (lista: readonly Referencia[]): AcumuladorDaFicha => comVale(lista.length === 0 ? { em: 'todo' } : { em: 'tecnicas', tecnicas: lista })
-  const escolhidas = vale.em === 'tecnicas' ? vale.tecnicas : []
-  const livres = tecnicas.filter((tecnica) => !escolhidas.some((ja) => mesmaReferencia(ja, tecnica)))
-  const trocar = (em: OndeVale): void => {
-    if (em !== 'tecnicas') return gravar(comVale({ em }))
-    const primeira = tecnicas[0]
-    if (vale.em !== 'tecnicas' && primeira !== undefined) gravar(comAs([primeira]))
-  }
-  const opcoes = tecnicas.length === 0 && vale.em !== 'tecnicas' ? ONDE_VALE.filter((opcao) => opcao.valor !== 'tecnicas') : ONDE_VALE
   return (
-    <Campo rotulo="Vale em">
-      <Frase>
-        <Texto>O dano a mais soma em</Texto>
-        <Segmentos rotulo="O dano a mais soma em" valor={vale.em} opcoes={opcoes} onChange={trocar} />
-      </Frase>
-      {vale.em === 'tecnicas' && (
-        <Frase>
-          {vale.tecnicas.map((tecnica, indice) => (
-            <span key={tecnica.id ?? tecnica.nome} className="lb-pc__junto">
-              <Texto>{tecnica.nome}</Texto>
-              <Tirar rotulo={`Tirar ${tecnica.nome} do Vale em`} onClick={() => gravar(comAs(vale.tecnicas.filter((_, outro) => outro !== indice)))} />
-            </span>
-          ))}
-          {livres.length > 0 && (
-            <PorDaLista
-              rotulo="Mais uma técnica no Vale em"
-              opcoes={livres.map((tecnica) => ({ valor: tecnica.id ?? tecnica.nome, rotulo: tecnica.nome }))}
-              onPor={(chave) => {
-                const tecnica = livres.find((candidata) => (candidata.id ?? candidata.nome) === chave)
-                if (tecnica !== undefined) gravar(comAs([...vale.tecnicas, tecnica]))
-              }}
-            />
-          )}
-        </Frase>
-      )}
-      {vale.em !== 'todo' && <Nota>Os atributos dos marcos valem sempre: são da ficha, não do golpe.</Nota>}
-    </Campo>
+    <>
+      <FiltroDoGolpe rotulo="Vale em" frase="O dano a mais soma em" vale={a.valeEm} tecnicas={tecnicas} comDona aoMudar={(novo) => gravar(comVale(novo))} />
+      {a.valeEm !== undefined && <Nota>Os atributos dos marcos valem sempre: são da ficha, não do golpe.</Nota>}
+    </>
   )
 }

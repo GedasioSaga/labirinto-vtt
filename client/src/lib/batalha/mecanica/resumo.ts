@@ -10,7 +10,9 @@ import { lerDano, normalizar } from '../formula'
 import { ADJETIVO_DO_TIPO, ATRIBUTO_DO_ENFRAQUECER, fraseDoEmpurrao, NOME_DO_TIPO } from './golpe'
 import { formulaDoNumero } from './leitura'
 import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
-import { TESTE_DO_TIPO_DE_PARTIDA, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { valoresDaFicha } from '../valoresDaFicha'
+import { fraseDoValeEm } from '../requisitos/frases'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -41,6 +43,7 @@ const ACAO: Readonly<Record<Exclude<MecanicaV1['acao'], 'perguntar'>, string>> =
   bonus: 'a Ação Bônus',
   completa: 'a Ação Completa',
   livre: 'uma Ação Livre',
+  movimento: 'a Ação de Movimento',
 }
 
 /** "1,5": o número com a vírgula da ficha. */
@@ -66,7 +69,42 @@ export function formulaNaFrase(formula: string, ficha?: FichaDaPrevia): string {
     nomes.set(normalizar(atributo.id), nome)
   }
   const comNomes = formula.trim().replace(PALAVRA_DA_FORMULA, (palavra) => nomes.get(normalizar(palavra)) ?? palavra)
-  return comNomes.replace(/\s*\*\s*/g, ' × ')
+  return comOsValoresDaFicha(comNomes, ficha).replace(/\s*\*\s*/g, ' × ')
+}
+
+/**
+ * Kit magnético (PLANO.md D8): na prévia (com a ficha e sem `soNomes`), o valor da ficha ganha o número ao lado
+ * ("Proficiência em Fruta (1)"); no campo do cartão fica só o nome (o número muda com a ficha).
+ */
+function comOsValoresDaFicha(texto: string, ficha?: FichaDaPrevia): string {
+  if (ficha === undefined || ficha.soNomes === true) return texto
+  const valores = valoresDaFicha(ficha.personagem)
+  if (valores.length === 0) return texto
+  const palavras = [...texto.matchAll(/\p{L}+/gu)].map((achada) => ({ chave: normalizar(achada[0]), fim: achada.index + achada[0].length }))
+  const numeros: { fim: number; n: number }[] = []
+  for (let i = 0; i < palavras.length; i += 1) {
+    const valor = valores.find((candidato) => candidato.palavras.every((palavra, k) => palavras[i + k]?.chave === palavra))
+    const ultima = valor === undefined ? undefined : palavras[i + valor.palavras.length - 1]
+    if (valor === undefined || ultima === undefined) continue
+    numeros.push({ fim: ultima.fim, n: valor.n })
+    i += valor.palavras.length - 1
+  }
+  let saida = ''
+  let desde = 0
+  for (const { fim, n } of numeros) {
+    saida += `${texto.slice(desde, fim)} (${n})`
+    desde = fim
+  }
+  return saida + texto.slice(desde)
+}
+
+/** Kit magnético (lacuna 4): " Só vale em quem tem Polarizado ou é Metálico." (o selo, a etiqueta ou os dois: basta um). */
+export function fraseDoQueOAlvoPrecisa(alvo: Pick<AlvoDaMecanica, 'exigeSelo' | 'exigeEtiqueta'>): string {
+  const { exigeSelo: selo, exigeEtiqueta: etiqueta } = alvo
+  if (selo === undefined && etiqueta === undefined) return ''
+  if (etiqueta === undefined) return ` Só vale em quem tem ${selo}.`
+  if (selo === undefined) return ` Só vale em quem é ${etiqueta}.`
+  return ` Só vale em quem tem ${selo} ou é ${etiqueta}.`
 }
 
 function numeroSimples(numero: NumeroSimples, ficha?: FichaDaPrevia): string {
@@ -129,12 +167,24 @@ const QUEM: Readonly<Record<Exclude<QuemOAlvoPega, 'si'>, readonly [string, stri
 
 /** Bloco 3: "Acerta todos os inimigos num quadrado 3x3 à frente." */
 export function fraseDoAlvo(mecanica: MecanicaV1): string {
-  const frase = fraseDaForma(mecanica)
+  const frase = comAAreaDoValor(fraseDaForma(mecanica), mecanica.alvo)
+  // Kit magnético (lacuna 5): a caixa corpo a corpo.
+  const corpo = mecanica.alvo.corpoACorpo === true ? ' Golpe corpo a corpo.' : ''
   // Fase 6: o alcance (o alvo escolhido ou o centro da área longe). Fase B do alcance: o anel diz "de N a M".
-  const { alcance, alcanceMinimo } = mecanica.alvo
-  if (alcance === undefined) return frase
-  if (alcanceMinimo !== undefined) return `${frase.slice(0, -1)}, de ${alcanceMinimo} a ${alcance} casas, nunca colado.`
-  return `${frase.slice(0, -1)}, com alcance de ${alcance} ${alcance === 1 ? 'casa' : 'casas'}.`
+  const { alcance, alcanceMinimo, alcanceDoValor } = mecanica.alvo
+  if (alcance === undefined) return `${frase}${corpo}`
+  if (alcanceMinimo !== undefined) return `${frase.slice(0, -1)}, de ${alcanceMinimo} a ${alcance} casas, nunca colado.${corpo}`
+  // Kit magnético (D8): "com alcance de Campo (2 casas)"; o número é a reserva (sem o valor na ficha).
+  const casas = `${alcance} ${alcance === 1 ? 'casa' : 'casas'}`
+  return `${frase.slice(0, -1)}, com alcance de ${alcanceDoValor === undefined ? casas : `${alcanceDoValor} (${casas})`}.${corpo}`
+}
+
+/** Kit magnético (D8): o tamanho da área do valor da ficha ("a até Campo (2 casas)"). */
+function comAAreaDoValor(frase: string, alvo: AlvoDaMecanica): string {
+  const { forma, areaDoValor } = alvo
+  if (areaDoValor === undefined || !('casas' in forma)) return frase
+  const casas = `${forma.casas} ${forma.casas === 1 ? 'casa' : 'casas'}`
+  return frase.replace(casas, `${areaDoValor} (${casas})`)
 }
 
 function fraseDaForma(mecanica: MecanicaV1): string {
@@ -577,7 +627,9 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
     case 'imbuir': {
       if (peca.elementos.length === 0) return 'Imbuir sem elemento: não pergunta nada.'
       const elementos = peca.elementos.map((elemento) => `${elemento.nome} (${[`${comSinal(elemento.dano)} de dano`, elemento.condicao === undefined ? '' : condicaoNaFrase(elemento.condicao), elemento.desvantagem ? 'o alvo reage com desvantagem' : '', `${elemento.sp} SP`].filter((parte) => parte !== '').join(', ')})`)
-      return `Enquanto ligada, a cada golpe do dono a batalha pergunta "Imbuir?": ${elementos.join('; ')}. Ou "Não", que não gasta nada.`
+      // Kit magnético (lacuna 14): o "Vale em" do Imbuir ("só nos golpes corpo a corpo").
+      const emQue = peca.valeEm === undefined ? '' : ` (${fraseDoValeEm(peca.valeEm)})`
+      return `Enquanto ligada, a cada golpe do dono${emQue} a batalha pergunta "Imbuir?": ${elementos.join('; ')}. Ou "Não", que não gasta nada.`
     }
     case 'gatilho': {
       const vezes = peca.vezes === 'umaPorBatalha' ? ' (uma vez por batalha)' : ''
@@ -610,7 +662,11 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       // Pedido de 27/11/2026: "paga e testa", "paga ou testa", só um dos dois (`pedidoDaMarca`).
       const pede = textoDoPedidoDaMarca(pedidoDaMarca(peca.paga, peca.teste, peca.como), `paga ${peca.paga} SP`, `testa ${nomeDoAtributoNaFrase(peca.teste, ficha)}`)
       const abre = peca.quando === 'aoAcertar' ? 'Ao acertar' : peca.quando === 'tiro' ? 'Ao acertar à distância' : `Ao acertar, a batalha pergunta "Marcar?"${pede === '' ? '' : ` (${pede})`} e`
-      return `${abre} deixa ${peca.nome} no alvo (até ${turnosNaFrase(peca.turnos)}); o próximo golpe ${peca.quem === 'dono' ? 'do dono' : 'de qualquer um do grupo'} nela dá ${peca.vezes}× o dano${peca.some ? ' e a marca some' : ''}.`
+      // Kit magnético (lacuna 6): o x1 com vantagem (o marcado reage com desvantagem) e o "só em".
+      const so = peca.so === undefined ? '' : ` (${fraseDoValeEm(peca.so)})`
+      const vantagem = peca.vantagem === true ? 'sai com vantagem (o marcado reage com desvantagem)' : ''
+      const faz = peca.vezes === 1 ? vantagem : `dá ${peca.vezes}× o dano${vantagem === '' ? '' : ` e ${vantagem}`}`
+      return `${abre} deixa ${peca.nome} no alvo (até ${turnosNaFrase(peca.turnos)}); o próximo golpe ${peca.quem === 'dono' ? 'do dono' : 'de qualquer um do grupo'}${so} nela ${faz}${peca.some ? ' e a marca some' : ''}.`
     }
     case 'invocacao':
       return `Chama ${peca.nome}: ${peca.vida} de vida, ${peca.dano} de dano, ocupa ${peca.casas} ${peca.casas === 1 ? 'bloco' : 'blocos'}; no máximo ${peca.max} ao mesmo tempo${peca.ultra ? `, Ultra com carga ${peca.carga}` : ''}.`
@@ -618,6 +674,9 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       const soma = peca.soma === '' ? '' : ` + ${nomeDoAtributoNaFrase(peca.soma, ficha)}`
       return `${peca.escolha ? 'Na reação, o jogador escolhe: defender o golpe ou devolver' : 'Na reação, defende e devolve'} o dano recebido ÷ ${peca.divide}${soma} em quem bateu.`
     }
+    // Kit magnético (D8): os valores que as fórmulas, o alcance e a área leem pelo nome.
+    case 'valor':
+      return `Valores da ficha: ${peca.valores.map((valor) => `${valor.nome} ${valor.n}`).join(', ')} (as fórmulas, o alcance e a área das técnicas leem pelo nome).`
   }
 }
 
@@ -632,7 +691,7 @@ export function resumoDaMecanica(mecanica: MecanicaV1, ficha?: FichaDaPrevia): s
   // Versão 5 (D6): a passiva não tem alvo, dano nem teste da vez.
   const daVez = mecanica.uso !== 'reacao' && mecanica.uso !== 'passiva'
   // Fase 5: "Só vale em quem tem Redoma" (`alvo.exigeSelo`) e o item da mochila.
-  const exige = mecanica.alvo.exigeSelo === undefined ? '' : ` Só vale em quem tem ${mecanica.alvo.exigeSelo}.`
+  const exige = fraseDoQueOAlvoPrecisa(mecanica.alvo)
   const item = mecanica.custoEmItem
   const doItem = item === undefined ? [] : [`Cada uso gasta ${item.quantos} ${item.nome} da mochila.`]
   // A ajuda não diz "como acerta": pega sempre (`ehAjudaNaFrase`).

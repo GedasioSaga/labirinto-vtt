@@ -2,6 +2,7 @@ import { atributoComposto } from '../ajusteDaFicha'
 import { FORCA_PADRAO, aplicarForca, forcaDe, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { AtributoDoSistema, SistemaDeRpg } from '../sistemaDeRpg'
 import { ALVO_DO_DANO, partesDoBonus, valorComAsPartes, type BonusDaBatalha, type ParteDoBonus } from './combate'
+import { valoresDaFicha } from './valoresDaFicha'
 
 /**
  * O DANO DA FICHA, F2 (seção 3.2 de docs/planos/batalha-one-piece-f2-plano.md):
@@ -379,13 +380,31 @@ class Leitor {
     // Construtor C4: "mod(Carisma)" só com o modificador no contexto, e nunca no lugar de um atributo chamado "mod".
     if (primeira.chave === 'mod' && this.ctx.modificador !== undefined && atributoPelaChave(this.ctx.sistema, primeira.chave) === null) return this.modDoAtributo(this.ctx.modificador)
     const atributo = atributoPelaChave(this.ctx.sistema, primeira.chave)
-    if (atributo === null) return this.falhar({ tipo: 'naoEntende' })
+    // Kit magnético (PLANO.md D8): sem atributo com o nome, um valor da ficha de quem usa ("Proficiência em Fruta").
+    if (atributo === null) return this.valorDaFicha()
     this.i += 1
     const total = atributoComposto(this.ctx.personagem, atributo.id).total
     // Tipos de habilidade F2: o selo soma no atributo, e a conta diz qual ("160 Força +20 (Fúria)"); F2 (fatia A): o Cego deixa a Percepção em 0 ("→ 0 (Cego)").
     const partes = partesDoBonus(this.ctx.bonusDaBatalha, atributo.id)
     const valor = valorComAsPartes(total, partes)
     return { valor, conta: `${formatarNumero(total)} ${atributo.nome}${textoDoBonus(partes)}` }
+  }
+
+  /**
+   * Kit magnético (PLANO.md D8): o valor da ficha (a peça "Valores da ficha" das técnicas de quem usa), lido
+   * na hora; o nome de várias palavras casa inteiro, o mais comprido primeiro ("1 Proficiência em Fruta" na conta).
+   */
+  private valorDaFicha(): Parcial | null {
+    for (const valor of valoresDaFicha(this.ctx.personagem)) {
+      const casa = valor.palavras.every((palavra, k) => {
+        const token = this.olhar(k)
+        return token !== undefined && token.tipo === 'palavra' && token.chave === palavra
+      })
+      if (!casa) continue
+      this.i += valor.palavras.length
+      return { valor: valor.n, conta: `${formatarNumero(valor.n)} ${valor.nome}` }
+    }
+    return this.falhar({ tipo: 'naoEntende' })
   }
 
   /** Construtor C4: "mod(Carisma)" = o modificador do teste de quem usa ("+2 mod(Carisma)" na conta). */

@@ -447,18 +447,25 @@ function fraseDaDescida(regra: DescidaDoAcumulador): string {
 
 /** Pedido de 28/11/2026 ("como eu sei quais técnicas aumentam o dano?"): onde o dano do acumulador vale. */
 export function fraseDoValeEm(valeEm: ValeEmDoAcumulador | undefined): string {
+  // Kit magnético (PLANO.md D4): a mesma frase para todo filtro de golpe, com a etiqueta no fim.
+  const etiqueta = valeEm?.etiqueta === undefined ? '' : valeEm.etiquetaEm === 'alvo' ? ` em quem é ${valeEm.etiqueta}` : ` com ${valeEm.etiqueta}`
   switch (valeEm?.em) {
     case undefined:
-    case 'todo':
       return 'em todo golpe que acerta'
+    case 'todo':
+      return etiqueta === '' ? 'em todo golpe que acerta' : `só nos golpes${etiqueta}`
     case 'tecnicas':
-      return `só nos golpes de ${valeEm.tecnicas.map((tecnica) => tecnica.nome).join(', ')}`
+      return `só nos golpes de ${valeEm.tecnicas.map((tecnica) => tecnica.nome).join(', ')}${etiqueta}`
     case 'fisicos':
-      return 'só nos golpes físicos'
+      return `só nos golpes físicos${etiqueta}`
     case 'tiros':
-      return 'só nos tiros'
+      return `só nos tiros${etiqueta}`
     case 'dona':
-      return 'só na técnica dona do medidor'
+      return `só na técnica dona do medidor${etiqueta}`
+    case 'corpo':
+      return `só nos golpes corpo a corpo${etiqueta}`
+    case 'distancia':
+      return `só nos golpes à distância${etiqueta}`
   }
 }
 

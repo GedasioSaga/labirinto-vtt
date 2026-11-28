@@ -85,7 +85,7 @@ export function lerCusto(texto: string, personagem: Personagem): LeituraDoCusto 
   return { tipo: 'pergunta', recurso: falaDeVida ? 'hp' : 'sp', sugestao: null, texto }
 }
 
-/** "Ação Simples", "Completa", "Bônus", "Livre", "Reação/Ação Completa", "OVERLOAD | TRANSFORMAÇÃO", "Passiva...", "Reação" (livre, `soReacao`). */
+/** "Ação Simples", "Completa", "Bônus", "Livre", "Ação de Movimento", "Reação/Ação Completa", "OVERLOAD | TRANSFORMAÇÃO", "Passiva...", "Reação" (livre, `soReacao`). */
 export function lerAcao(texto: string): LeituraDaAcao {
   const normal = normalizar(texto)
   const leitura: LeituraDaAcao = { acao: null, overload: false, transformacao: false, tambemReacao: false }
@@ -101,6 +101,8 @@ export function lerAcao(texto: string): LeituraDaAcao {
       else if (pedaco === 'completa') leitura.acao = 'completa'
       else if (pedaco === 'bonus') leitura.acao = 'bonus'
       else if (pedaco === 'livre') leitura.acao = 'livre'
+      // Kit magnético (lacuna 12a): "Ação de Movimento" (o "acao " já saiu) ou "Movimento".
+      else if (pedaco === 'de movimento' || pedaco === 'movimento') leitura.acao = 'movimento'
     }
   }
   // Overload e Transformação sem ação escrita gastam a vez inteira.
@@ -280,6 +282,8 @@ export interface BalaDaArma {
   aoAcertar?: EfeitosAoAcertar
   /** Pedido de 26/11: a bala do pente é perfurante (o bloco `bala` do item); a mira já abre com o Perfurante ligado. */
   perfurante?: true
+  /** Kit magnético (PLANO.md D5): as etiquetas do item da bala ("Metálico"); ausente = nenhuma. */
+  etiquetas?: readonly string[]
 }
 
 /** A arma da aba Armas com o que a batalha lê dela. É o próprio cartão, mais as leituras. */
@@ -317,6 +321,8 @@ export interface ArmaDaFicha extends CartaoDaFicha {
    * um só). O host recusa mais que isso e a mira para nele. Ausente = sem teto (a arma de texto, o golpe da Híbrida).
    */
   alvos?: number
+  /** Kit magnético (PLANO.md D5): as etiquetas do item da arma (o arremesso é a arma); ausente = nenhuma. */
+  etiquetas?: readonly string[]
 }
 
 /** O arremesso equipado como a batalha o lê. */
@@ -584,7 +590,8 @@ function balaDoPente(armaVagaId: string, pente: PenteDaVaga, mochila: readonly C
   return {
     ...(temEfeitoAoAcertar(aoAcertar) ? { aoAcertar } : {}),
     ...(blocos?.bala?.perfurante === true ? { perfurante: true as const } : {}),
-    id: `${PREFIXO_DA_MUNICAO}${pente.balaId}`,
+    ...(blocos?.etiquetas === undefined ? {} : { etiquetas: blocos.etiquetas }),
+    id:`${PREFIXO_DA_MUNICAO}${pente.balaId}`,
     nome: nomeDaBala(pente.balaId, mochila, pente.nome),
     dano: danoDaBala(pente.balaId, blocos),
     efeito: tiroDaMunicao(pente.balaId)?.efeito ?? '',
@@ -658,6 +665,7 @@ function armasDaVaga(vaga: CarriedItem, mochila: readonly CarriedItem[]): ArmaDa
     ...daArma,
     ...(vaga.armaPadrao === true ? { armaPadrao: true as const } : {}),
     ...(blocos.ataque === undefined ? {} : { alvos: Math.max(1, blocos.ataque.alvos) }),
+    ...(blocos.etiquetas === undefined ? {} : { etiquetas: blocos.etiquetas }),
   }
   const principal: ArmaDaFicha = temEfeitoAoAcertar(aoAcertar) ? { ...marcada, aoAcertar } : marcada
   if (tipo === 'arremesso') {

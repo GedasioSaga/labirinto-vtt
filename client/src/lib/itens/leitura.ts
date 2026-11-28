@@ -20,6 +20,7 @@ import {
 } from './modelo'
 import { gatilhoLido, TURNOS_DO_GATILHO_MAX } from './pecasDoItem'
 import { lerPilhas } from '../condicoes/leitura'
+import { etiquetasLidas } from '../batalha/etiquetas'
 
 /**
  * Os LEITORES do modelo novo do item (PLANO §1.3: são o juiz do disco, do fio e do Worker). Cada um
@@ -204,6 +205,9 @@ export function blocosDoItemLidos(value: Record<string, unknown>): BlocosDoItem 
   if (aoAcertar !== undefined) blocos.aoAcertar = aoAcertar
   const aoUsar = pecasGuardadas(value.aoUsar)
   if (aoUsar !== undefined) blocos.aoUsar = usoComOAlvoDaAjuda(aoUsar)
+  // Kit magnético (PLANO.md D2): as etiquetas, só as boas (este é o juiz do disco, do fio e do Worker).
+  const etiquetas = etiquetasLidas(value.etiquetas)
+  if (etiquetas !== undefined) blocos.etiquetas = etiquetas
   return blocos
 }
 

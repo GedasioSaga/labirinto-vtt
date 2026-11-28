@@ -134,7 +134,7 @@ export const VOLTA_DO_AUSENTE_MS = 3 * 60_000
  * no duelo o cliente não escolhe (a "Livre" não gasta nada e daria golpes sem
  * fim na vez): vale a Simples, o padrão do Atacar (`dadosDoMenu`).
  */
-const ACAO_SEM_A_FICHA: AcaoDaTecnica = 'simples'
+const ACAO_SEM_A_FICHA = 'simples' satisfies AcaoDaTecnica
 
 /** O que o motor recebe de fora: o sistema do livro (One Piece) e o d20 (no DO, o do crypto; no teste, o da semente). */
 export interface MotorDoDuelo {

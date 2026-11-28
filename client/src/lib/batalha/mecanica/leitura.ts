@@ -351,6 +351,12 @@ export function motivoDoSeloExigido(nome: string): string {
   return `Só vale em quem tem ${nome}`
 }
 
+/** Kit magnético (lacuna 4): "Só vale em quem tem Polarizado ou é Metálico". */
+export function motivoDoAlvoExigido(selo: string | undefined, etiqueta: string | undefined): string {
+  if (etiqueta === undefined) return motivoDoSeloExigido(selo ?? '')
+  return selo === undefined ? `Só vale em quem é ${etiqueta}` : `Só vale em quem tem ${selo} ou é ${etiqueta}`
+}
+
 /** Os lembretes à mão, juntos (a mira mostra um texto só). */
 function lembretesDasPecas(mecanica: MecanicaV1): string | null {
   const textos = mecanica.efeitos.flatMap((efeito) => (efeito.tipo === 'aMao' ? [efeito.texto] : []))
@@ -410,7 +416,11 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   // Fase 5: os outros selos do golpe e o de quem usa (o golpe os relê com a ficha, para a fórmula dos números: `golpe.ts`).
   if (selosAMais.length > 0) linha.selosAMais = selosAMais
   if (emQuemUsa !== null) linha.seloEmQuemUsa = emQuemUsa
-  if (mecanica.alvo.exigeSelo !== undefined) linha.soContraOSelo = { nome: mecanica.alvo.exigeSelo, motivo: motivoDoSeloExigido(mecanica.alvo.exigeSelo) }
+  // Kit magnético (lacuna 4): o selo, a etiqueta ou os dois (basta um).
+  const { exigeSelo, exigeEtiqueta } = mecanica.alvo
+  if (exigeSelo !== undefined || exigeEtiqueta !== undefined) linha.soContraOSelo = { ...(exigeSelo === undefined ? {} : { nome: exigeSelo }), ...(exigeEtiqueta === undefined ? {} : { etiqueta: exigeEtiqueta }), motivo: motivoDoAlvoExigido(exigeSelo, exigeEtiqueta) }
+  // Kit magnético (lacuna 5): a caixa "Golpe corpo a corpo" soma o corpo a corpo da raça, como as técnicas à mão.
+  if (mecanica.alvo.corpoACorpo === true) linha.corpoACorpo = { somaDaRaca: true }
   // Fase 5: a cura em quem usa, o roubo de vida e o item da mochila (a Medicina das peças).
   const curaEmQuemUsa = mecanica.efeitos.find((efeito) => efeito.tipo === 'cura' && efeito.em === 'quemUsa')
   // A parte do máximo em quem usa é recusada na leitura (`lerMecanica`): aqui só chega número ou fórmula.
@@ -490,6 +500,9 @@ function marcaDaPeca(peca: PecaMarca): MarcaAMao {
   if (peca.paga > 0) marca.custoEmSp = peca.paga
   if (peca.teste !== '') marca.teste = peca.teste
   if (peca.como !== undefined) marca.como = peca.como
+  // Kit magnético (lacuna 6): a vantagem e o "só em" da marca.
+  if (peca.vantagem === true) marca.vantagem = true
+  if (peca.so !== undefined) marca.so = peca.so
   return marca
 }
 
@@ -574,7 +587,7 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       // Sem elemento ligado, não pergunta nada (o resumo diz).
       if (elementos.length === 0) return
       const opcoes: OpcaoDaPergunta[] = [{ valor: RESPOSTA_SEM_IMBUIR, rotulo: 'Não' }, ...elementos.map((elemento) => ({ valor: elemento.valor, rotulo: elemento.rotulo }))]
-      linha.imbuir = { pergunta: { chave: CHAVE_DO_IMBUIR, texto: 'Imbuir?', para: 'quemUsa', tipo: 'opcoes', opcoes }, elementos }
+      linha.imbuir = { pergunta: { chave: CHAVE_DO_IMBUIR, texto: 'Imbuir?', para: 'quemUsa', tipo: 'opcoes', opcoes }, elementos, ...(peca.valeEm === undefined ? {} : { valeEm: peca.valeEm }) }
       return
     }
     case 'gatilho': {

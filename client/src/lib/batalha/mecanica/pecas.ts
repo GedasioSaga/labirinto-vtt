@@ -3,6 +3,8 @@ import { NOME_DO_SELO_MAX } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { TipoQueBate } from './modelo'
+import { valeEmDoGolpeLido } from '../requisitos/ler'
+import type { ValeEmDoGolpe } from '../requisitos/modelo'
 
 /**
  * AS PEÇAS DA VERSÃO 5 (rework do editor de habilidades, E1; docs/design/habilidades-rework/PLANO.md
@@ -99,10 +101,16 @@ export function atributoNoMotor(id: string): string {
 // ─── Os tipos ───────────────────────────────────────────────────────────────
 
 /** As famílias guardadas na `mecanica` (o Acumulador do protótipo mora no `cartao.acumulador`, D9). */
-export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve'
+export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor'
 
-/** As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). */
-export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve']
+/** As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha no fim. */
+export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor']
+
+/** Kit magnético (PLANO.md D8): teto de valores na peça "Valores da ficha" e do número de cada um. */
+export const VALORES_MAX = 6
+export const VALOR_DA_FICHA_MAX = 999
+/** As palavras que a fórmula já lê (o dano da arma e o da bala): nunca nome de valor. */
+export const NOMES_QUE_NAO_SAO_VALOR: readonly string[] = ['arma', 'dano da arma', 'dano de arma', 'dano do arma', 'dano da bala', 'mod', 'x']
 
 /** Uma condição que a peça põe: o nome (o comportamento vem dele, como no selo dos Efeitos) e por quantos turnos de quem a tem. */
 export interface CondicaoDaPeca {
@@ -156,6 +164,8 @@ export interface ElementoDaPeca {
 export interface PecaImbuir {
   tipo: 'imbuir'
   elementos: readonly ElementoDaPeca[]
+  /** Kit magnético (PLANO.md D4, lacuna 14): em que golpes a pergunta "Imbuir?" vem (o filtro de golpe). Ausente = todo golpe, como antes. */
+  valeEm?: ValeEmDoGolpe
 }
 
 /**
@@ -295,11 +305,27 @@ export interface PecaMarca {
    */
   como?: ComoPagaAMarca
   nome: string
-  /** O próximo golpe na marca dá `vezes` × o dano. */
+  /** O próximo golpe na marca dá `vezes` × o dano (de 1 a 5; o 1 só com `vantagem`: a marca que só dá vantagem). */
   vezes: number
   quem: 'dono' | 'todos'
   some: boolean
   turnos: number
+  /** Kit magnético (PLANO.md E1, lacuna 6): o golpe de quem aproveita sai com vantagem (o marcado reage com desvantagem). Ausente = não. */
+  vantagem?: true
+  /** Kit magnético: só o golpe que passa neste filtro aproveita a marca (o "só corpo a corpo"). Ausente = todo golpe. */
+  so?: ValeEmDoGolpe
+}
+
+/** Kit magnético (PLANO.md D8): um valor da ficha, pelo nome que as fórmulas, o alcance e a área leem. */
+export interface ValorDaPeca {
+  nome: string
+  n: number
+}
+
+/** Os valores da ficha ("Campo 2"): qualquer uso, uma por técnica; lidos na hora na ficha de quem usa (`valoresDaFicha`). */
+export interface PecaValor {
+  tipo: 'valor'
+  valores: readonly ValorDaPeca[]
 }
 
 /** Chama uma criatura com vida, dano e limite de quantas. */
@@ -329,7 +355,7 @@ export interface PecaDevolve {
   soma: string
 }
 
-export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve
+export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor
 
 /** A peça de uma família. */
 export type PecaDa<F extends FamiliaDaPeca> = Extract<PecaDaMecanica, { tipo: F }>
@@ -395,6 +421,7 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   marca: { tipo: 'marca', quando: 'aoAcertar', paga: 40, teste: 'percepcao', nome: 'Marcado', vezes: 2, quem: 'dono', some: true, turnos: 3 },
   invocacao: { tipo: 'invocacao', nome: 'Lobo', vida: 80, dano: 20, casas: 1, max: 2, concentracao: 0, ultra: false, carga: 3 },
   devolve: { tipo: 'devolve', escolha: true, divide: 7, soma: 'forca' },
+  valor: { tipo: 'valor', valores: [{ nome: 'Campo', n: 2 }] },
 }
 
 /** A peça nova da família, com o padrão (o editor põe na lista). */
@@ -481,6 +508,12 @@ const ONDE: Readonly<Record<FamiliaDaPeca, string>> = {
   marca: 'a Marca',
   invocacao: 'a Invocação',
   devolve: 'o Devolve o golpe',
+  valor: 'os Valores da ficha',
+}
+
+/** O filtro de golpe da peça (o mesmo leitor do acumulador); torto = a peça inteira é inválida. */
+function valeEm(valor: unknown, onde: string): ValeEmDoGolpe {
+  return valeEmDoGolpeLido(valor) ?? torta(`${onde}: o "vale em" está torto`)
 }
 
 function condicao(valor: unknown, onde: string): CondicaoDaPeca {
@@ -539,13 +572,16 @@ function elemento(valor: unknown, onde: string): ElementoDaPeca {
 }
 
 function lerImbuir(peca: Cru, onde: string): PecaImbuir {
-  soChaves(peca, ['tipo', 'elementos'], onde)
-  if (peca.elementos === undefined) return PECA_DE_PARTIDA.imbuir
+  soChaves(peca, ['tipo', 'elementos', 'valeEm'], onde)
+  // Kit magnético: o "Vale em" do Imbuir (aditivo; "todo golpe" sem etiqueta é o mesmo que sem o campo).
+  const vale = peca.valeEm === undefined ? undefined : valeEm(peca.valeEm, onde)
+  const comVale = vale === undefined || (vale.em === 'todo' && vale.etiqueta === undefined) ? {} : { valeEm: vale }
+  if (peca.elementos === undefined) return { ...PECA_DE_PARTIDA.imbuir, ...comVale }
   const elementos = lista(peca.elementos, 0, ELEMENTOS_MAX, `${onde} (elementos)`).map((item, i) => elemento(item, `${onde} (elemento ${i + 1})`))
   const deFabrica = elementos.filter((item) => item.id !== 'proprio').map((item) => item.id)
   if (new Set(deFabrica).size !== deFabrica.length) torta(`${onde}: o mesmo elemento duas vezes`)
   if (new Set(elementos.map((item) => item.nome.trim().toLocaleLowerCase('pt-BR'))).size !== elementos.length) torta(`${onde}: dois elementos com o mesmo nome`)
-  return { tipo: 'imbuir', elementos }
+  return { tipo: 'imbuir', elementos, ...comVale }
 }
 
 const QUANDOS: readonly QuandoOGatilhoDispara[] = ['inicio', 'comeco', 'rodada', 'vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoSerAtingido']
@@ -726,9 +762,16 @@ function lerDiminui(peca: Cru, onde: string): PecaDiminui {
 }
 
 function lerMarca(peca: Cru, onde: string): PecaMarca {
-  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos'], onde)
+  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so'], onde)
   const partida = PECA_DE_PARTIDA.marca
+  // Kit magnético (lacuna 6): a vantagem e o "só em", aditivos; o x1 só junto da vantagem (senão a marca não faz nada).
+  const vantagem = peca.vantagem === undefined ? false : simOuNao(peca.vantagem, `${onde} (com vantagem)`)
+  const vezes = inteiro(peca.vezes ?? partida.vezes, 1, 5, `${onde} (vezes o dano)`)
+  if (vezes === 1 && !vantagem) torta(`${onde}: o x1 só vale junto do "com vantagem"`)
+  const so = peca.so === undefined ? undefined : valeEm(peca.so, `${onde} (só em)`)
   return {
+    ...(vantagem ? { vantagem: true as const } : {}),
+    ...(so === undefined || (so.em === 'todo' && so.etiqueta === undefined) ? {} : { so }),
     tipo: 'marca',
     quando: umDe(peca.quando ?? partida.quando, ['aoAcertar', 'pergunta', 'tiro'] as const, `${onde} (quando marca)`),
     paga: inteiro(peca.paga ?? partida.paga, 0, 200, `${onde} (SP para marcar)`),
@@ -736,7 +779,7 @@ function lerMarca(peca: Cru, onde: string): PecaMarca {
     // Aditivo: a peça de antes, sem o campo, continua 'e' (lida sem ele, gravada sem ele).
     ...(peca.como === undefined ? {} : { como: umDe(peca.como, ['e', 'ou'] as const, `${onde} (paga e/ou testa)`) }),
     nome: texto(peca.nome ?? partida.nome, NOME_DO_SELO_MAX, `${onde} (nome)`),
-    vezes: inteiro(peca.vezes ?? partida.vezes, 2, 5, `${onde} (vezes o dano)`),
+    vezes,
     quem: umDe(peca.quem ?? partida.quem, ['dono', 'todos'] as const, `${onde} (quem aproveita)`),
     some: simOuNao(peca.some ?? partida.some, `${onde} (some)`),
     turnos: inteiro(peca.turnos ?? partida.turnos, 1, 10, `${onde} (turnos)`),
@@ -770,6 +813,28 @@ function lerDevolve(peca: Cru, onde: string): PecaDevolve {
   }
 }
 
+/** Kit magnético (PLANO.md D8): os Valores da ficha, de 1 a 6, nome só de letras, sem repetir nem usar o que a fórmula já lê. */
+function lerValor(peca: Cru, onde: string): PecaValor {
+  soChaves(peca, ['tipo', 'valores'], onde)
+  if (peca.valores === undefined) return PECA_DE_PARTIDA.valor
+  const valores = lista(peca.valores, 1, VALORES_MAX, `${onde} (valores)`).map((item, i): ValorDaPeca => {
+    const ondeDele = `${onde} (valor ${i + 1})`
+    const valor = registro(item, ondeDele)
+    soChaves(valor, ['nome', 'n'], ondeDele)
+    const nome = texto(valor.nome, NOME_CURTO_MAX, `${ondeDele} (nome)`).trim()
+    if (!/^[\p{L} ]+$/u.test(nome)) torta(`${ondeDele}: o nome leva só letras e espaços (a fórmula lê palavras)`)
+    if (NOMES_QUE_NAO_SAO_VALOR.includes(chaveDoValor(nome))) torta(`${ondeDele}: "${nome}" a fórmula já lê`)
+    return { nome, n: inteiro(valor.n, 0, VALOR_DA_FICHA_MAX, `${ondeDele} (número)`) }
+  })
+  if (new Set(valores.map((valor) => chaveDoValor(valor.nome))).size !== valores.length) torta(`${onde}: dois valores com o mesmo nome`)
+  return { tipo: 'valor', valores }
+}
+
+/** O nome do valor sem acento, sem caixa e com um espaço entre as palavras (a comparação de nomes). */
+export function chaveDoValor(nome: string): string {
+  return nome.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim()
+}
+
 const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => PecaDa<F> } = {
   pergunta: lerPergunta,
   imbuir: lerImbuir,
@@ -781,6 +846,7 @@ const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => Pe
   marca: lerMarca,
   invocacao: lerInvocacao,
   devolve: lerDevolve,
+  valor: lerValor,
 }
 
 function pecaLida(valor: unknown, indice: number): PecaDaMecanica {

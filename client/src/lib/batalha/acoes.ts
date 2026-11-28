@@ -134,6 +134,8 @@ export function cabeAcao(acoes: AcoesDaVez, acao: AcaoDaTecnica): boolean {
       return sobra(acoes.simples) && sobra(acoes.movimento)
     case 'bonus':
       return sobra(acoes.bonus)
+    case 'movimento':
+      return sobra(acoes.movimento)
     case 'livre':
       return true
   }
@@ -148,6 +150,9 @@ export function gastarAcao(gasto: GastoDaVez, acao: AcaoDaTecnica): GastoDaVez {
       return { ...gasto, simples: gasto.simples + 1, movimento: gasto.movimento + 1 }
     case 'bonus':
       return { ...gasto, bonus: gasto.bonus + 1 }
+    // Kit magnético (lacuna 12a): a Ação de Movimento gasta o Movimento; os blocos da vez caem como no andar (o limite conta o que sobrou).
+    case 'movimento':
+      return { ...gasto, movimento: gasto.movimento + 1 }
     case 'livre':
       return gasto
   }
@@ -189,6 +194,8 @@ export function motivoDaAcao(acoes: AcoesDaVez, acao: AcaoDaTecnica): string | n
       return 'Completa precisa da Simples e do Movimento'
     case 'bonus':
       return acoes.bonus.total === 0 ? 'Ação bônus: só quando o mestre dá' : 'A ação bônus deste turno já foi usada'
+    case 'movimento':
+      return 'A Ação de Movimento deste turno já foi usada'
     case 'livre':
       return null
   }

@@ -759,6 +759,8 @@ const ROTULO_DA_ACAO: Record<AcaoDaTecnica | 'passiva', string> = {
   completa: 'Completa',
   bonus: 'Bônus',
   livre: 'Livre',
+  // Kit magnético (lacuna 7): a técnica de Ação de Movimento.
+  movimento: 'Movimento',
   passiva: 'Passiva',
 }
 

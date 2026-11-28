@@ -207,6 +207,7 @@ function arrumacaoDoBoneco(cartao: CartaoDaFicha): Arrumacao {
   // "Vários" tem teto de alvos (a Bolha do Tree: 2): nenhum boneco a mais que o teto.
   const quantos = forma === undefined || !area ? 1 : forma.tipo === 'varios' ? Math.min(BONECOS_NA_AREA, forma.max) : BONECOS_NA_AREA
   const seloPedido = linha?.soContraOSelo?.nome ?? null
+  // Kit magnético: a etiqueta pedida não tem boneco de teste (o ensaio não tem itens); o motivo diz o que faltaria.
   // Fase 7 (a Panaceia): só "tira os negativos", sem cura, pede o boneco com uma condição (e um buff, que fica).
   const soTiraNegativos = limpa !== undefined && limpa.tira === undefined && !cura && limpa.recurso === undefined && limpa.tambem === undefined
   const selosParaTirar = soTiraNegativos ? [CONDICAO_QUE_FICA, BUFF_DO_BONECO] : selosParaALimpeza(linha?.limpa?.tira)

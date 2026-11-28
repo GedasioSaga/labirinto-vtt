@@ -25,7 +25,7 @@ export interface TiroDoAcervo {
 }
 
 /** O que a lista precisa de cada item do Acervo (o `ItemDoCatalogo` serve: tem o tipo e os blocos da regra). */
-export interface ItemComMunicoes extends Pick<BlocosDoItem, 'ataque' | 'golpe' | 'pente' | 'bala' | 'arremesso' | 'equipamento' | 'aoAcertar'> {
+export interface ItemComMunicoes extends Pick<BlocosDoItem, 'ataque' | 'golpe' | 'pente' | 'bala' | 'arremesso' | 'equipamento' | 'aoAcertar' | 'etiquetas'> {
   id: string
   nome: string
   municoes?: readonly string[]
@@ -44,7 +44,7 @@ export interface RegraNoAcervo {
    * empurrão da arma e da bala (E6c). Conserto de 27/11/2026 (Bala de Prata): sem ele aqui, o Acervo vencia a
    * `regra` da vaga e o "Ao acertar" sumia no mestre (a Cura reduzida não pegava).
    */
-  blocos: Pick<BlocosDoItem, 'ataque' | 'golpe' | 'pente' | 'bala' | 'arremesso' | 'equipamento' | 'aoAcertar'>
+  blocos: Pick<BlocosDoItem, 'ataque' | 'golpe' | 'pente' | 'bala' | 'arremesso' | 'equipamento' | 'aoAcertar' | 'etiquetas'>
 }
 
 const NENHUMA: readonly MunicaoAceita[] = []
@@ -63,6 +63,8 @@ function regraDoItem(item: ItemComMunicoes): RegraNoAcervo {
   if (item.arremesso !== undefined) blocos.arremesso = item.arremesso
   if (item.equipamento !== undefined) blocos.equipamento = item.equipamento
   if (item.aoAcertar !== undefined) blocos.aoAcertar = item.aoAcertar
+  // Kit magnético (PLANO.md D5): as etiquetas do item (a arma, a bala e a armadura equipadas as levam).
+  if (item.etiquetas !== undefined) blocos.etiquetas = item.etiquetas
   return item.tipo === undefined ? { blocos } : { tipo: item.tipo, blocos }
 }
 

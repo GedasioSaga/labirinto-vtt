@@ -13,7 +13,7 @@ import { ADJETIVO_DO_TIPO } from './golpe'
 import { formulaDoNumero } from './leitura'
 import { lerMecanica, type AcaoDaMecanica, type Efeito, type MecanicaV1, type TipoComRegra, type TipoDoGolpe } from './modelo'
 import { modificadoresDaPecaDaForma, pecasDo, type PecaTransformacao } from './pecas'
-import { ehAjudaNaFrase, fraseDoAlvo, fraseDoCusto, fraseDoEfeito, fraseDoLimite, fraseDoTeste, frasesDaReacao, frasesDoDano, frasesDoGolpe, frasesDasPecas, frasesDosOutrosCustos, quantoCusta, resumoDaMecanica, type FichaDaPrevia } from './resumo'
+import { ehAjudaNaFrase, fraseDoAlvo, fraseDoCusto, fraseDoQueOAlvoPrecisa, fraseDoEfeito, fraseDoLimite, fraseDoTeste, frasesDaReacao, frasesDoDano, frasesDoGolpe, frasesDasPecas, frasesDosOutrosCustos, quantoCusta, resumoDaMecanica, type FichaDaPrevia } from './resumo'
 
 export { modificadoresDaPecaDaForma }
 
@@ -111,7 +111,7 @@ const FRASE_DA_OVERLOAD_DA_FORMA = 'Liga como ação Livre no começo da vez e j
 function pedacosDoCorpo(mecanica: MecanicaV1, ficha: FichaDaPrevia): PedacoDoPapel[] {
   const forma = ehForma(mecanica)
   const daVez = mecanica.uso !== 'reacao' && mecanica.uso !== 'passiva'
-  const exige = mecanica.alvo.exigeSelo === undefined ? '' : ` Só vale em quem tem ${mecanica.alvo.exigeSelo}.`
+  const exige = fraseDoQueOAlvoPrecisa(mecanica.alvo)
   const corpo: PedacoDoPapel[] = []
   if (daVez && !forma) {
     const ajuda = ehAjudaNaFrase(mecanica)
@@ -203,6 +203,7 @@ const ACAO_NO_TEXTO: Readonly<Record<AcaoDaMecanica, string>> = {
   completa: 'Ação Completa',
   livre: 'Ação Livre',
   perguntar: 'Na hora (quem usa escolhe)',
+  movimento: 'Ação de Movimento',
 }
 
 /**

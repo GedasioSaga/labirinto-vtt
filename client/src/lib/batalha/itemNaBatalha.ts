@@ -222,7 +222,9 @@ export function itensParaJogador(mochila: readonly CarriedItem[] | undefined): I
         quantos: quantidadeDe(vaga),
         gasta: vaga.efeito.gasta === 'um',
         // 'perguntar' não serve ao item (o pedido não traz a ação): a mira mostra a Simples, e o host recusa com o motivo.
-        acao: pecas.acao === 'perguntar' ? 'simples' : pecas.acao,
+        // Kit magnético: o fio do jogador fecha a lista das ações (net/ fica fora desta etapa); a Ação de Movimento do item
+        // aparece como Simples para o jogador, e quem gasta o Movimento é o host, pela mecânica.
+        acao: pecas.acao === 'perguntar' || pecas.acao === 'movimento' ? 'simples' : pecas.acao,
         quem: pecas.alvo.quem,
         reacao: reacaoDasPecas(pecas),
       }

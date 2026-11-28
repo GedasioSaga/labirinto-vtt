@@ -55,20 +55,11 @@ export function acumuladoresComODono(personagem: Pick<Personagem, 'abas'>): { ac
 
 /** O "Vale em" na forma do bônus (`ParteDoBonus.soEm`): todo golpe = nada. "Só a técnica dona" = o cartão do medidor. */
 function soEmDoValeEm(valeEm: ValeEmDoAcumulador | undefined, dono: Referencia | undefined): SoEmDoBonus | undefined {
-  switch (valeEm?.em) {
-    case undefined:
-    case 'todo':
-      return undefined
-    case 'tecnicas':
-      return { tecnicas: valeEm.tecnicas }
-    case 'fisicos':
-      return { fisicos: true }
-    case 'tiros':
-      return { tiros: true }
-    case 'dona':
-      // Sem o dono conhecido (quem chama sem `donos`), não soma em golpe nenhum: nunca em todos por engano.
-      return { tecnicas: dono === undefined ? [] : [dono] }
-  }
+  if (valeEm === undefined || (valeEm.em === 'todo' && valeEm.etiqueta === undefined)) return undefined
+  if (valeEm.em !== 'dona') return valeEm
+  // Sem o dono conhecido (quem chama sem `donos`), não soma em golpe nenhum: nunca em todos por engano.
+  const { em: _dona, ...etiqueta } = valeEm
+  return { ...etiqueta, em: 'tecnicas', tecnicas: dono === undefined ? [] : [dono] }
 }
 
 /**

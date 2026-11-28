@@ -3,11 +3,26 @@ import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
 import { Caixa, Escolher, Frase, Nota, Numero, Segmentos, Texto, TextoCurto } from './controlesDaPeca'
 import { PagaETesta } from './PagaETesta'
 import type { PropsDaPeca } from './registro'
+import { FiltroDoGolpe } from './ValeEmDoMedidor'
+import type { PecaDa } from '../../../../lib/batalha/mecanica/pecas'
+import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { turnos } from './vocabulario'
 
 /** O teto do SP para marcar (o mesmo do leitor, `lerMarca`). */
 const SP_DA_MARCA_MAX = 200
 const ROTULOS_DA_MARCA = { paga: 'SP para marcar', como: 'Paga e/ou testa', teste: 'Teste para marcar' }
+
+/** Liga ou tira o "com vantagem"; sem ele, o x1 volta a x2 (o x1 sozinho não faz nada). */
+function comVantagem(peca: PecaDa<'marca'>, com: boolean): PecaDa<'marca'> {
+  const { vantagem: _vantagem, ...sem } = peca
+  return com ? { ...sem, vantagem: true } : { ...sem, vezes: Math.max(2, peca.vezes) }
+}
+
+/** O "só em" da marca; todo golpe = sem o campo. */
+function comSo(peca: PecaDa<'marca'>, so: ValeEmDoGolpe | undefined): PecaDa<'marca'> {
+  const { so: _so, ...sem } = peca
+  return so === undefined ? sem : { ...sem, so }
+}
 
 /**
  * MARCA (D10; `corpoMarca` do protótipo): o acerto deixa uma marca no alvo (sempre, perguntando
@@ -60,7 +75,8 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
       {perguntando && pedido === 'ou' && <Nota>Na hora, quem marca escolhe: pagar o SP ou fazer o teste.</Nota>}
       <Frase>
         <Texto>O próximo golpe na marca dá</Texto>
-        <Numero rotulo="Vezes o dano" valor={peca.vezes} minimo={2} maximo={5} onChange={(vezes) => aoMudar({ ...peca, vezes })} />
+        {/* Kit magnético (lacuna 6): o x1 só junto do "com vantagem" (o leitor recusa a marca que não faz nada). */}
+        <Numero rotulo="Vezes o dano" valor={peca.vezes} minimo={peca.vantagem === true ? 1 : 2} maximo={5} onChange={(vezes) => aoMudar({ ...peca, vezes })} />
         <Texto>vezes o dano; aproveita</Texto>
         <Segmentos
           rotulo="Quem aproveita"
@@ -72,6 +88,10 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
           onChange={(quem) => aoMudar({ ...peca, quem })}
         />
       </Frase>
+      <Frase>
+        <Caixa rotulo="E sai com vantagem (o marcado reage com desvantagem)" marcado={peca.vantagem === true} onChange={(com) => aoMudar(comVantagem(peca, com))} />
+      </Frase>
+      <FiltroDoGolpe rotulo="Só em" frase="Aproveita a marca o golpe" vale={peca.so} tecnicas={[]} aoMudar={(so) => aoMudar(comSo(peca, so))} />
       <Frase>
         <Caixa rotulo="A marca some quando é atingida" marcado={peca.some} onChange={(some) => aoMudar({ ...peca, some })} />
         <Texto>e dura no máximo</Texto>

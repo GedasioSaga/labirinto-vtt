@@ -14,6 +14,7 @@ import { PecaPergunta } from './PecaPergunta'
 import { PecaRaca } from './PecaRaca'
 import { PecaStatus } from './PecaStatus'
 import { PecaTransformacao } from './PecaTransformacao'
+import { PecaValor } from './PecaValor'
 
 /**
  * O REGISTRO DAS PEÇAS NA TELA (rework do editor de habilidades, E1 o contrato, E4 as entradas;
@@ -130,6 +131,8 @@ const FAMILIAS: EntradasDasFamilias = {
   marca: { familia: 'marca', nome: 'Marca', faz: 'Deixa uma marca no alvo; o próximo golpe nela dá mais dano.', icone: 'marca', cor: 'var(--lb-peca-selo)', novo: false, Componente: PecaMarca },
   invocacao: { familia: 'invocacao', nome: 'Invocação', faz: 'Chama uma criatura com vida, dano e limite de quantas.', icone: 'invocacao', cor: 'var(--lb-peca-cura)', novo: false, Componente: PecaInvocacao },
   devolve: { familia: 'devolve', nome: 'Devolve o golpe', faz: 'Na reação: defende uma parte e devolve dano em quem bateu.', icone: 'devolve', cor: 'var(--lb-peca-couro)', novo: false, Componente: PecaDevolve },
+  // Kit magnético (PLANO.md D8): os números com nome que as técnicas leem na hora.
+  valor: { familia: 'valor', nome: 'Valores da ficha', faz: 'Números com nome ("Campo 2") que as fórmulas, o alcance e a área leem.', icone: 'status', cor: 'var(--lb-peca-latao)', novo: true, Componente: PecaValor },
 }
 
 /** O Acumulador: fora da mecânica, no `cartao.acumulador` (D9). */

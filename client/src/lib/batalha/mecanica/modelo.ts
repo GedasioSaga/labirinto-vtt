@@ -2,7 +2,8 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { lerPecas, motivoDasPecasComOUso, type PecaDaMecanica } from './pecas'
+import { lerPecas, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type PecaDaMecanica } from './pecas'
+import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 
 /**
  * AS PEÇAS DA TÉCNICA MONTADA (construtor de mecânicas, fatia C1; seção 1 de
@@ -34,12 +35,15 @@ import { lerPecas, motivoDasPecasComOUso, type PecaDaMecanica } from './pecas'
  * (`pecasParaOMotor`, golpe.ts). Rework do editor de habilidades
  * (docs/design/habilidades-rework/PLANO.md D1): a 5 é a 4 com as peças novas
  * (`pecas`, lidas em pecas.ts) e os usos "passiva" e "manter"; quem grava usa a
- * 5 só com `precisaDaVersao5`.
+ * 5 só com `precisaDaVersao5`. Kit magnético (docs/design/kit-magnetico/PLANO.md D1): a 6 é a 5 com a
+ * Ação de Movimento, o golpe corpo a corpo, a etiqueta exigida, o alcance e a área do valor da ficha e as
+ * peças novas (Valores da ficha, o "Vale em" do Imbuir, a Marca x1 com vantagem e "só em"); quem grava usa
+ * a 6 só com `precisaDaVersao6`.
  */
-export const VERSAO_DA_MECANICA = 5
+export const VERSAO_DA_MECANICA = 6
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -88,8 +92,11 @@ export interface Custo {
   quando: 'aoUsar' | 'porTurno' | 'depois'
 }
 
-/** A ação que a técnica gasta; `perguntar` = quem usa escolhe na hora (a mira pergunta). */
-export type AcaoDaMecanica = 'simples' | 'bonus' | 'completa' | 'livre' | 'perguntar'
+/**
+ * A ação que a técnica gasta; `perguntar` = quem usa escolhe na hora (a mira pergunta). Versão 6 (kit
+ * magnético, lacuna 12a): `movimento` = a Ação de Movimento (o Passo de Tração), que gasta o Movimento da vez.
+ */
+export type AcaoDaMecanica = 'simples' | 'bonus' | 'completa' | 'livre' | 'perguntar' | 'movimento'
 
 /** `overload`: herda as regras da F1 (1 por batalha, gasta a Completa, só outra Overload defende). */
 export interface Limite {
@@ -136,6 +143,24 @@ export interface AlvoDaMecanica {
   alcanceMinimo?: number
   /** Fase 6: 'caido' só com o efeito reviver (e o reviver só com ele). Ausente = 'dePe'. */
   estado?: 'caido'
+  /**
+   * Versão 6 (kit magnético, lacuna 5): a caixa "Golpe corpo a corpo", marcada à mão (nada derivado do
+   * alcance: o +20 corpo a corpo da raça não muda nas técnicas de hoje). Soma o corpo a corpo da raça e
+   * passa no filtro de golpe "corpo a corpo". Ausente = não é.
+   */
+  corpoACorpo?: true
+  /**
+   * Versão 6 (kit magnético, lacuna 4): só vale em quem tem esta etiqueta (a ficha ou um item equipado).
+   * Junto do `exigeSelo`, basta um dos dois (o "Polarizado ou Metálico" da Repulsão). Ausente = em qualquer um.
+   */
+  exigeEtiqueta?: string
+  /**
+   * Versão 6 (kit magnético, lacuna 10): o alcance sai do valor da ficha com este nome (`valoresDaFicha`);
+   * o `alcance` é a reserva (sem o valor na ficha). Só com `alcance`, sem o anel.
+   */
+  alcanceDoValor?: string
+  /** Versão 6: o tamanho da área (raio, linha, cruz, leque) sai do valor da ficha com este nome; o da forma é a reserva. */
+  areaDoValor?: string
 }
 
 /** Fase 6: a área longe (em volta de um ponto ou de uma ficha escolhida); `null` = a área sai de quem usa, ou não há área. */
@@ -443,6 +468,26 @@ export function precisaDaVersao4(mecanica: Pick<MecanicaV2, 'golpe' | 'efeitos'>
  */
 export function precisaDaVersao5(mecanica: Pick<MecanicaV2, 'uso' | 'pecas'>): boolean {
   return (mecanica.pecas !== undefined && mecanica.pecas.length > 0) || mecanica.uso === 'passiva' || mecanica.uso === 'manter'
+}
+
+/** A peça só da 6: os Valores da ficha, o "Vale em" do Imbuir e a Marca x1, com vantagem ou "só em". */
+function pecaDaVersao6(peca: PecaDaMecanica): boolean {
+  if (peca.tipo === 'valor') return true
+  if (peca.tipo === 'imbuir') return peca.valeEm !== undefined
+  if (peca.tipo === 'marca') return peca.vezes === 1 || peca.vantagem === true || peca.so !== undefined
+  return false
+}
+
+/**
+ * Versão 6 (kit magnético, PLANO.md D1): a mecânica usa um campo novo (a Ação de Movimento, o corpo a
+ * corpo, a etiqueta exigida, o alcance ou a área do valor da ficha, ou uma peça só da 6). Quem grava usa a
+ * 6 só nesse caso: o app de antes (que lê até a 5) lê a 6 como "atualize o app" e o cartão fica à mão sem
+ * perder nada; toda outra mecânica continua gravada como 1 a 5.
+ */
+export function precisaDaVersao6(mecanica: Pick<MecanicaV2, 'acao' | 'alvo' | 'pecas'>): boolean {
+  const { alvo } = mecanica
+  if (mecanica.acao === 'movimento' || alvo.corpoACorpo === true || alvo.exigeEtiqueta !== undefined || alvo.alcanceDoValor !== undefined || alvo.areaDoValor !== undefined) return true
+  return (mecanica.pecas ?? []).some(pecaDaVersao6)
 }
 
 /** O nome da fatia C1, mantido para quem já o usa: são as mesmas peças lidas (`MecanicaV2`). */
@@ -762,9 +807,41 @@ function forma(valor: unknown): FormaDoAlvo {
   }
 }
 
+/** Versão 6: o nome de um valor da ficha no alvo (o mesmo teto e as mesmas letras da peça Valores da ficha). */
+function nomeDoValor(valor: unknown, onde: string): string {
+  const nome = texto(valor, NOME_DO_VALOR_MAX, onde).trim()
+  if (!/^[\p{L} ]+$/u.test(nome)) torta(`${onde} leva só letras e espaços`)
+  return nome
+}
+
+/** Versão 6 (kit magnético): a caixa corpo a corpo, a etiqueta exigida e o alcance e a área do valor da ficha. */
+function alvoDaVersao6(peca: Record<string, unknown>, lido: AlvoDaMecanica): AlvoDaMecanica {
+  const comSeis: AlvoDaMecanica = { ...lido }
+  if (peca.corpoACorpo !== undefined) {
+    if (peca.corpoACorpo !== true) torta('o "golpe corpo a corpo" do alvo é sim ou ausente')
+    if (lido.quem === 'si') torta('"em si" não é golpe corpo a corpo')
+    comSeis.corpoACorpo = true
+  }
+  if (peca.exigeEtiqueta !== undefined) {
+    const etiqueta = etiquetaLida(peca.exigeEtiqueta)
+    if (etiqueta === null) torta(`a etiqueta que o alvo precisa ter tem de 1 a ${ETIQUETA_MAX} letras`)
+    comSeis.exigeEtiqueta = etiqueta
+  }
+  if (peca.alcanceDoValor !== undefined) {
+    if (lido.alcance === undefined || lido.alcanceMinimo !== undefined) torta('o alcance do valor da ficha precisa do alcance de reserva, sem o anel')
+    comSeis.alcanceDoValor = nomeDoValor(peca.alcanceDoValor, 'o valor do alcance')
+  }
+  if (peca.areaDoValor !== undefined) {
+    const tipo = lido.forma.tipo
+    if (tipo !== 'raio' && tipo !== 'linha' && tipo !== 'cruz' && tipo !== 'leque') torta('o tamanho da área do valor da ficha só vale no raio, na linha, na cruz e no leque')
+    comSeis.areaDoValor = nomeDoValor(peca.areaDoValor, 'o valor da área')
+  }
+  return comSeis
+}
+
 function alvo(valor: unknown): AlvoDaMecanica {
   const peca = registro(valor, 'alvo')
-  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado'], 'alvo', 'alvo')
+  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor'], 'alvo', 'alvo')
   const quem = umDe(peca.quem, ['inimigos', 'aliados', 'todos', 'si', 'escolha'] as const, 'quem o alvo pega')
   const lida = forma(peca.forma)
   // Construtor C3: a área marca os inimigos, os aliados (a cura em área) ou todos; "em si" não tem área.
@@ -787,7 +864,7 @@ function alvo(valor: unknown): AlvoDaMecanica {
     if (quem !== 'aliados' || (lida.tipo !== 'um' && lida.tipo !== 'varios')) torta('o alvo caído é um aliado escolhido (um ou vários), sem área')
     lido.estado = 'caido'
   }
-  return lido
+  return alvoDaVersao6(peca, lido)
 }
 
 function quemRola(valor: unknown, onde: string): QuemRolaNoTeste {
@@ -1278,7 +1355,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   conferirReviver(efeitos, lidoAlvo, peca.dano !== undefined)
   const mecanica: MecanicaV2 = {
     versao,
-    acao: umDe(peca.acao, ['simples', 'bonus', 'completa', 'livre', 'perguntar'] as const, 'ação'),
+    acao: umDe(peca.acao, ['simples', 'bonus', 'completa', 'livre', 'perguntar', 'movimento'] as const, 'ação'),
     custos,
     limite: limite(peca.limite),
     alvo: lidoAlvo,
@@ -1311,6 +1388,8 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 4 && efeitos.some(seloDaVersao4)) torta(`o teste da condição e o "reage com desvantagem" só existem na versão 4 da mecânica, e esta é a ${versao}`)
   // Versão 5: as peças novas e os usos "passiva" e "manter" só existem na 5 (o app de antes lê a 5 como "atualize o app").
   if (versao < 5 && precisaDaVersao5(mecanica)) torta(`as peças novas, a passiva e o "Ligar e manter" só existem na versão 5 da mecânica, e esta é a ${versao}`)
+  // Versão 6 (kit magnético): o mesmo para a Ação de Movimento, o corpo a corpo, a etiqueta, os valores da ficha e as peças da 6.
+  if (versao < 6 && precisaDaVersao6(mecanica)) torta(`a Ação de Movimento, o corpo a corpo, a etiqueta exigida e os valores da ficha só existem na versão 6 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })
     if (motivo !== null) torta(motivo)
@@ -1332,7 +1411,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : 5) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : 6) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

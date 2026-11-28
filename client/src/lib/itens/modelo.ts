@@ -148,10 +148,16 @@ export type BlocosDoItem = {
   equipamento?: EquipamentoDoItem
   aoAcertar?: PecasDoEfeito
   aoUsar?: PecasDoEfeito
+  /**
+   * Kit magnético (docs/design/kit-magnetico/PLANO.md D2 e D5): as etiquetas do item ("Metálico"), até 8 de
+   * até 24 letras, que as regras conferem na arma, na bala, no arremesso e na armadura equipada
+   * (`lib/batalha/etiquetas.ts`). Vai na `regra` da vaga como os outros blocos. Ausente = nenhuma.
+   */
+  etiquetas?: string[]
 }
 
 /** As chaves dos blocos, na ordem em que se gravam. */
-export const CHAVES_DOS_BLOCOS: readonly (keyof BlocosDoItem)[] = ['ataque', 'golpe', 'pente', 'arremesso', 'bala', 'uso', 'equipamento', 'aoAcertar', 'aoUsar']
+export const CHAVES_DOS_BLOCOS: readonly (keyof BlocosDoItem)[] = ['ataque', 'golpe', 'pente', 'arremesso', 'bala', 'uso', 'equipamento', 'aoAcertar', 'aoUsar', 'etiquetas']
 
 /**
  * A REGRA na vaga (A1): o instantâneo dos blocos do item, sem a imagem, para o Worker do Lobby, que

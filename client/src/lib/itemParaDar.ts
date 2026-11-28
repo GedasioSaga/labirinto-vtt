@@ -50,6 +50,7 @@ export function regraParaDar(item: BlocosDoItem): Pick<ItemParaDar, 'regra'> {
     ...(item.equipamento !== undefined ? { equipamento: item.equipamento } : {}),
     ...(item.aoAcertar !== undefined ? { aoAcertar: item.aoAcertar } : {}),
     ...(item.aoUsar !== undefined ? { aoUsar: item.aoUsar } : {}),
+    ...(item.etiquetas !== undefined ? { etiquetas: item.etiquetas } : {}),
   }
   return Object.keys(blocos).length === 0 ? {} : { regra: structuredClone(blocos) }
 }

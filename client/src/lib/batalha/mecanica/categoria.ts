@@ -41,6 +41,7 @@ const NOME_DO_ATAQUE: Readonly<Record<AcaoDaMecanica, string>> = {
   completa: 'Ataque Completo',
   livre: 'Ataque Livre',
   perguntar: 'Ataque (a ação na hora)',
+  movimento: 'Ataque de Movimento',
 }
 
 /** O nome que abre a frase do papel e a linha curta ("Ataque Completo", "Reação (ou na vez)"). */

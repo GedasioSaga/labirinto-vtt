@@ -74,7 +74,8 @@ import {
 import { aoAcertarDoGolpe, juntarEfeitos } from './aoAcertarDoItem'
 import { danoDaTecnica, danoDaTecnicaComAVida, leituraDaTecnica } from './leituraDaTecnica'
 import { comOBonusDosAcumuladores } from './acumuladorNaBatalha'
-import { bonusParaOGolpe, golpeDoBonus, type GolpeDoBonus } from './bonusDoGolpe'
+import { atacarCorpoACorpo, bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe, type GolpeDoBonus } from './bonusDoGolpe'
+import { etiquetasDaFicha } from './etiquetas'
 import type { ContextoDosRequisitos } from './requisitos/contexto'
 import { contextoDosRequisitos } from './requisitos/montar'
 import { motivoDoPortao, portaoDosRequisitos, spPagoPeloAliado, type ResultadoDoPortao } from './requisitos/portao'
@@ -694,6 +695,8 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       const subida = subidaDeParte(personagem, sistema, tecnica.cartao.id)
       // F2 (fatia F, Florescer): só em quem tem a redoma da Orquídea.
       const selosDosAlvos = pedido.alvos.map((alvo) => (ctx.turnos.selos ?? []).filter((selo) => selo.tokenId === alvo.tokenId).map((selo) => selo.nome))
+      // Kit magnético (lacuna 4): ou a etiqueta (a ficha do alvo e os itens equipados dela).
+      const etiquetasDosAlvos = pedido.alvos.map((alvo) => etiquetasDaFicha(fichaDoToken(ctx, alvo.tokenId)))
       return (
         motivo ??
         vetada ??
@@ -706,7 +709,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
         motivoDoAlvoDasPecas(ctx, tecnica.cartao, pedido.alvos) ??
         motivoDoTetoDeDano(tecnica.cartao, tecnica.cartao.nome.trim() || 'A técnica', alvosPersonagemIds, ctx.aliados ?? new Set<string>()) ??
         motivoDoDivide(tecnica.cartao, pedido.alvos.length) ??
-        motivoDoSeloPedido(tecnica.cartao, selosDosAlvos) ??
+        motivoDoSeloPedido(tecnica.cartao, selosDosAlvos, etiquetasDosAlvos) ??
         motivoDoReviver(ctx, mecanicaDoCartao(tecnica.cartao), pedido.alvos) ??
         motivoDaAreaLonge(ctx, mecanicaDoCartao(tecnica.cartao), pedido) ??
         motivoDaCuraSemFerido(ctx, tecnica.cartao, pedido.alvos, pedido.selo !== undefined && pedido.selo !== null) ??
@@ -1216,7 +1219,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // F2 (fatia C): o Atacar melhorado (Aira com um aliado abençoado): a soma no dano de cada alvo, o selo no acerto e os golpes a mais. O contra-ataque fica de fora.
   const cartoes = cartoesDoDono(personagem)
   // Rework das habilidades (D7): a técnica "Ligar e manter" ligada do dono (o Imbuir pergunta em todo golpe dele).
-  const ligadas = ligadasDoGolpe(ctx)
+  // Kit magnético (lacuna 14): os fatos do golpe (o Atacar com a arma montada é Atacar); o Imbuir só vale no golpe do "Vale em".
+  const ligadas = ligadasDoGolpe(ctx, golpeDoBonus(pedido.tipo === 'atacar' ? null : (tecnica?.cartao ?? null), arma))
   const melhorado = pedido.tipo === 'atacar' && contra === null ? ataqueComOSelo(cartoes, ctx.turnos.selos, ctx.carta.tokenId) : null
   // Construtor C8: a arma de texto com "Nada" no Soma no ataque (só de efeito) não dá dano, venha o número que vier;
   // o alvo reage só quando o golpe leva selo (o da mira ou o do Atacar melhorado). A arma montada segue as peças.
@@ -1470,8 +1474,15 @@ function cartoesDoDono(personagem: Personagem | null): ChaveDaMecanica[] {
 }
 
 /** Rework das habilidades (D7): as técnicas "Ligar e manter" ligadas de quem age (o selo `ligada` dele) e as formas ligadas dele. */
-function ligadasDoGolpe(ctx: ContextoDoGolpe): LigadasDoDono {
-  return ligadasDoDono(ctx.turnos.selos, ctx.carta.personagemId, ctx.personagem?.cartoesAtivos ?? [])
+/** A ficha do token (para as etiquetas do alvo); `null` = sem ficha ou fora da cena. */
+function fichaDoToken(ctx: Pick<ContextoDoGolpe, 'personagens' | 'personagemDoToken'>, tokenId: string): Personagem | null {
+  const id = ctx.personagemDoToken(tokenId)
+  return id === null || id === undefined ? null : (ctx.personagens.find((personagem) => personagem.id === id) ?? null)
+}
+
+function ligadasDoGolpe(ctx: ContextoDoGolpe, fatos?: FatosDoGolpe): LigadasDoDono {
+  const ligadas = ligadasDoDono(ctx.turnos.selos, ctx.carta.personagemId, ctx.personagem?.cartoesAtivos ?? [])
+  return fatos === undefined ? ligadas : { ...ligadas, fatos }
 }
 
 /**
@@ -1525,10 +1536,6 @@ function comOsSelosNovos(golpe: GolpeDaBatalha, novos: readonly SeloDoGolpe[], t
   else delete golpe.selosAMais
 }
 
-/** F2 (fatia E, Força Aumentada do Ogro): o Atacar é corpo a corpo sem arma ou com arma que não atira nem é de arremesso. */
-function atacarCorpoACorpo(arma: ArmaDaFicha | null): boolean {
-  return arma === null || (!categoriaAtira(arma.categoria) && arma.categoria !== 'arremesso')
-}
 
 /**
  * F2 (fatia C): o que o golpe cobra: o custo da técnica e o SP de todo golpe

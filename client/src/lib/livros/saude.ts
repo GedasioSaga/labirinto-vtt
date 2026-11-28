@@ -100,6 +100,8 @@ const NOME_DA_ACAO: Readonly<Record<NonNullable<LeituraDaAcao['acao']>, string>>
   completa: 'Ação Completa',
   bonus: 'Ação Bônus',
   livre: 'Ação Livre',
+  // Kit magnético (lacuna 7): "Ação de Movimento" no campo Ação agora é lida.
+  movimento: 'Ação de Movimento',
   passiva: 'Passiva',
 }
 

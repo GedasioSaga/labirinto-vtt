@@ -389,15 +389,33 @@ export interface MarcoDoAcumulador {
 }
 
 /**
- * Pedido do dono de 28/11/2026 ("como eu sei quais técnicas aumentam o dano?"): em que golpes o DANO do
- * acumulador vale (o atributo vale sempre). Ausente = todo golpe, como antes.
+ * Kit magnético (docs/design/kit-magnetico/PLANO.md D4): a etiqueta que o golpe precisa ter, em qualquer
+ * jeito do "Vale em". Ausente `etiquetaEm` = na arma, na bala ou no arremesso que o golpe usa; 'alvo' = na
+ * ficha do alvo (a etiqueta dela e a dos itens equipados). Comparada sem acento nem caixa (`temEtiqueta`).
  */
-export type ValeEmDoAcumulador =
-  | { em: 'todo' }
-  | { em: 'tecnicas'; tecnicas: readonly Referencia[] }
-  | { em: 'fisicos' }
-  | { em: 'tiros' }
-  | { em: 'dona' }
+export interface EtiquetaDoValeEm {
+  etiqueta?: string
+  etiquetaEm?: 'alvo'
+}
+
+/**
+ * O FILTRO DE GOLPE (PLANO.md D4, um só para todos): em que golpes uma coisa vale. Nasceu do "Vale em" do
+ * dano do acumulador (pedido de 28/11/2026, "como eu sei quais técnicas aumentam o dano?"); agora o usam
+ * também o Imbuir da técnica e a Marca. `corpo` = golpe corpo a corpo (o Atacar sem arma que atira nem
+ * arremesso, ou a técnica com a caixa "Golpe corpo a corpo"); `distancia` = o resto. Ausente = todo golpe.
+ * Quem casa o filtro com o golpe é uma função só (`golpeVale`, bonusDoGolpe.ts).
+ */
+export type ValeEmDoGolpe =
+  | ({ em: 'todo' } & EtiquetaDoValeEm)
+  | ({ em: 'tecnicas'; tecnicas: readonly Referencia[] } & EtiquetaDoValeEm)
+  | ({ em: 'fisicos' } & EtiquetaDoValeEm)
+  | ({ em: 'tiros' } & EtiquetaDoValeEm)
+  | ({ em: 'dona' } & EtiquetaDoValeEm)
+  | ({ em: 'corpo' } & EtiquetaDoValeEm)
+  | ({ em: 'distancia' } & EtiquetaDoValeEm)
+
+/** O nome de antes, mantido de apelido (o acumulador grava o mesmo formato). */
+export type ValeEmDoAcumulador = ValeEmDoGolpe
 
 /** Os marcos de um acumulador: um por nível, no máximo um por nível até o máximo. */
 export const MARCOS_DO_ACUMULADOR_MAX = NIVEL_DO_ACUMULADOR_MAX

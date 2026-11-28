@@ -1,5 +1,6 @@
 import { NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX, CARGA_MAX, DANO_MAX } from '../combate'
 import { normalizar } from '../formula'
+import { etiquetaLida } from '../etiquetas'
 import {
   CASAS_DO_REQUISITO_MAX,
   CATEGORIA_MAX,
@@ -32,6 +33,8 @@ import {
   type AtributoDoMarco,
   type MarcoDoAcumulador,
   type ValeEmDoAcumulador,
+  type EtiquetaDoValeEm,
+  type ValeEmDoGolpe,
   type DescidaDoAcumulador,
   type GanhoDoAcumulador,
   type GrupoDeRequisitos,
@@ -718,17 +721,32 @@ function marcosLidos(cru: unknown, maximo: number, leitura: LeituraDoAcumulador)
   return [...porNivel.values()].sort((a, b) => a.nivel - b.nivel)
 }
 
+const JEITOS_DO_VALE_EM: readonly ValeEmDoGolpe['em'][] = ['todo', 'tecnicas', 'fisicos', 'tiros', 'dona', 'corpo', 'distancia']
+
+/**
+ * O FILTRO DE GOLPE lido (kit magnético, PLANO.md D4), o mesmo para o acumulador, as peças da técnica e as
+ * da condição. Nunca lança: torto (jeito ou chave desconhecida, lista de técnicas vazia, etiqueta vazia ou
+ * comprida) = `null`, e quem chama decide (o acumulador avisa e vale em todo golpe; a peça fica inválida).
+ * "Todo golpe" sem etiqueta = `{ em: 'todo' }` (quem grava o tira).
+ */
+export function valeEmDoGolpeLido(cru: unknown): ValeEmDoGolpe | null {
+  if (!ehRegistro(cru) || typeof cru.em !== 'string') return null
+  const em = JEITOS_DO_VALE_EM.find((jeito) => jeito === cru.em)
+  if (em === undefined || Object.keys(cru).some((chave) => !['em', 'tecnicas', 'etiqueta', 'etiquetaEm'].includes(chave))) return null
+  const etiqueta = cru.etiqueta === undefined ? undefined : etiquetaLida(cru.etiqueta)
+  if (etiqueta === null || (cru.etiquetaEm !== undefined && (cru.etiquetaEm !== 'alvo' || etiqueta === undefined))) return null
+  const comEtiqueta: EtiquetaDoValeEm = etiqueta === undefined ? {} : { etiqueta, ...(cru.etiquetaEm === 'alvo' ? { etiquetaEm: 'alvo' as const } : {}) }
+  if (em !== 'tecnicas') return cru.tecnicas === undefined ? { em, ...comEtiqueta } : null
+  if (!Array.isArray(cru.tecnicas)) return null
+  const tecnicas = cru.tecnicas.map(referenciaOuNulo).filter((ref): ref is Referencia => ref !== null)
+  return tecnicas.length === 0 ? null : { em, tecnicas, ...comEtiqueta }
+}
+
 /** O "Vale em" lido; torto ou ausente = `undefined` (todo golpe). */
 function valeEmLido(cru: unknown, leitura: LeituraDoAcumulador): ValeEmDoAcumulador | undefined {
   if (cru === undefined) return undefined
-  if (ehRegistro(cru)) {
-    if (cru.em === 'fisicos' || cru.em === 'tiros' || cru.em === 'dona') return { em: cru.em }
-    if (cru.em === 'tecnicas' && Array.isArray(cru.tecnicas)) {
-      const tecnicas = cru.tecnicas.map(referenciaOuNulo).filter((ref): ref is Referencia => ref !== null)
-      if (tecnicas.length > 0) return { em: 'tecnicas', tecnicas }
-    }
-    if (cru.em === 'todo') return undefined
-  }
+  const lido = valeEmDoGolpeLido(cru)
+  if (lido !== null) return lido.em === 'todo' && lido.etiqueta === undefined ? undefined : lido
   leitura.avisos.push('Acumulador: "vale em" torto; vale em todo golpe')
   return undefined
 }

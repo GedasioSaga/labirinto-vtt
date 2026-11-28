@@ -12,7 +12,9 @@ import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
 import type { FormaDaArea, QuemEntraNaArea } from './area'
 import { motivoDasRespostas, type OpcaoDaPergunta, type PerguntaNaHora, type RespostasDoPedido } from './perguntaNaHora'
-import { PREFIXO_DA_RESPOSTA } from './requisitos/modelo'
+import { PREFIXO_DA_RESPOSTA, type ValeEmDoGolpe } from './requisitos/modelo'
+import { golpeVale, type FatosDoGolpe } from './valeEm'
+import { temEtiqueta } from './etiquetas'
 import type { QuandoOGatilhoDispara } from './mecanica/pecas'
 
 /**
@@ -334,6 +336,8 @@ export interface ElementoAMao {
 export interface ImbuirAMao {
   pergunta: PerguntaNaHora
   elementos: readonly ElementoAMao[]
+  /** Kit magnético (lacuna 14): só nos golpes que passam neste filtro (`golpeVale`); ausente = todo golpe do dono. */
+  valeEm?: ValeEmDoGolpe
 }
 
 /**
@@ -381,6 +385,10 @@ export interface MarcaAMao {
   teste?: string
   /** Pedido de 27/11/2026: com o SP e o teste, 'e' (os dois) ou 'ou' (um dos dois, na hora). Ausente = 'e'. */
   como?: ComoPagaAMarca
+  /** Kit magnético (lacuna 6): o golpe de quem aproveita sai com vantagem (o marcado reage com desvantagem). */
+  vantagem?: true
+  /** Kit magnético: só o golpe que passa neste filtro aproveita a marca. */
+  so?: ValeEmDoGolpe
 }
 
 /**
@@ -532,8 +540,11 @@ export interface MecanicaAMao {
   perguntaAArma?: true
   /** F2 (fatia F, Florescer): a ação no lugar da da ficha (a Florescer não precisa da Bônus dada pelo mestre). */
   acao?: AcaoDaTecnica
-  /** F2 (fatia F, Florescer): só vale em alvo com este selo (o da Orquídea); o motivo da recusa. */
-  soContraOSelo?: { nome: string; motivo: string }
+  /**
+   * F2 (fatia F, Florescer): só vale em alvo com este selo (o da Orquídea); o motivo da recusa. Kit magnético
+   * (lacuna 4): ou com esta etiqueta (a ficha ou um item equipado); com os dois, basta um.
+   */
+  soContraOSelo?: { nome?: string; etiqueta?: string; motivo: string }
   /** Fase 6 (técnica montada): até quantas casas de quem usa (o alvo escolhido, ou o centro da área longe); o host confere com o mapa. */
   alcance?: number
   /** Fase 6 (técnica montada, H14): só vale em aliado caído (0 de vida), que volta com esta vida. */
@@ -1659,12 +1670,17 @@ export function quantosDoConsumivel(mochila: readonly VagaDoConsumivel[], nome: 
  * pede (pelo nome, sem acento nem caixa), ou `null`. `selosDoAlvo` = os nomes
  * dos selos de cada alvo marcado.
  */
-export function motivoDoSeloPedido(cartao: ChaveDaMecanica, selosDosAlvos: readonly (readonly string[])[]): string | null {
+export function motivoDoSeloPedido(cartao: ChaveDaMecanica, selosDosAlvos: readonly (readonly string[])[], etiquetasDosAlvos: readonly (readonly string[])[] = []): string | null {
   const pedido = mecanicaDoCartao(cartao)?.soContraOSelo
   if (pedido === undefined) return null
-  const nome = normalizar(pedido.nome).trim()
-  const falta = selosDosAlvos.length === 0 || selosDosAlvos.some((nomes) => !nomes.some((outro) => normalizar(outro).trim() === nome))
-  return falta ? pedido.motivo : null
+  return selosDosAlvos.length === 0 || selosDosAlvos.some((nomes, i) => !alvoTemOPedido(pedido, nomes, etiquetasDosAlvos[i] ?? [])) ? pedido.motivo : null
+}
+
+/** Kit magnético (lacuna 4): o alvo tem o selo OU a etiqueta pedidos (basta um). Uma função para o host e a mira. */
+export function alvoTemOPedido(pedido: { nome?: string; etiqueta?: string }, selos: readonly string[], etiquetas: readonly string[]): boolean {
+  const nome = pedido.nome === undefined ? null : normalizar(pedido.nome).trim()
+  if (nome !== null && selos.some((outro) => normalizar(outro).trim() === nome)) return true
+  return pedido.etiqueta !== undefined && temEtiqueta(etiquetas, pedido.etiqueta)
 }
 
 /**
@@ -1742,6 +1758,8 @@ export function perdaNoFimDaVez(chaves: readonly ChaveDaMecanica[]): { cartaoId:
 export interface LigadasDoDono {
   tecnicas: ReadonlySet<string>
   formas: readonly string[]
+  /** Kit magnético (lacuna 14): o golpe de agora; com ele, o Imbuir só vale se o golpe passa no "Vale em". Ausente = não confere. */
+  fatos?: FatosDoGolpe
 }
 
 /** Nada ligado: quem chama sem o estado da batalha (o Imbuir não pergunta). */
@@ -1781,6 +1799,8 @@ function imbuirLigado(cartoesDoDono: readonly ChaveDaMecanica[], ligadas: Ligada
     const cartaoId = idDaChave(chave)
     const imbuir = ligadas.tecnicas.has(cartaoId) ? mecanicaDoCartao(chave)?.imbuir : undefined
     if (imbuir === undefined) continue
+    // Kit magnético: o "Vale em" do Imbuir (o mesmo filtro de golpe do acumulador).
+    if (ligadas.fatos !== undefined && !golpeVale(imbuir.valeEm, ligadas.fatos)) continue
     const vetados = elementosVetados(cartoesDoDono, ligadas.formas)
     if (vetados.size === 0) return { ...imbuir, cartaoId }
     const elementos = imbuir.elementos.filter((elemento) => !vetados.has(elemento.valor))

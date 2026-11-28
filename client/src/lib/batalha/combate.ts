@@ -7,7 +7,7 @@ import type { Direcao } from './area'
 import type { CdDaDisputa } from './disputa'
 import type { MudancaDoAlcance } from './alcance/condicoes'
 import type { RespostasDoPedido } from './perguntaNaHora'
-import type { PedidoDeAjuda, Referencia } from './requisitos/modelo'
+import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
 import type { AutorDaAcao } from './turnos'
 
 /**
@@ -48,7 +48,7 @@ export interface TecnicaDaReacao {
 }
 
 /** A ação que a técnica gasta. "livre" não gasta nada. */
-export type AcaoDaTecnica = 'simples' | 'completa' | 'bonus' | 'livre'
+export type AcaoDaTecnica = 'simples' | 'completa' | 'bonus' | 'livre' | 'movimento'
 
 /** Estado de combate de UM personagem nesta batalha (por personagemId: duas fichas do mesmo personagem dividem). */
 export interface CombateDoPersonagem {
@@ -1200,8 +1200,11 @@ export interface ParteDoBonus {
   soEm?: SoEmDoBonus
 }
 
-/** Em que golpes uma parte do bônus soma: só nas técnicas da lista, só nos físicos ou só nos tiros. */
-export type SoEmDoBonus = { tecnicas: readonly Referencia[] } | { fisicos: true } | { tiros: true }
+/**
+ * Em que golpes uma parte do bônus soma: o filtro de golpe (kit magnético, PLANO.md D4), com o "só a técnica
+ * dona" já trocado pela técnica (`em: 'tecnicas'`). Calculado na hora de cada lado, nunca lido do fio.
+ */
+export type SoEmDoBonus = Exclude<ValeEmDoGolpe, { em: 'dona' }>
 
 /**
  * O que os selos de UMA ficha somam agora (`bonusDaBatalha`): alvo do mod →

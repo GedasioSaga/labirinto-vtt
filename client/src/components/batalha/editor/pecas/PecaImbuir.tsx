@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { ELEMENTOS_DE_FABRICA, ELEMENTOS_MAX, NOME_CURTO_MAX, type ElementoDaPeca } from '../../../../lib/batalha/mecanica/pecas'
 import { Caixa, EscolherCondicao, Frase, Nota, Numero, Texto, TextoCurto, Tirar, useVariavelCss } from './controlesDaPeca'
 import { Glifo } from './glifos'
-import type { PropsDaPeca } from './registro'
+import type { ArredoresDaPeca, PropsDaPeca } from './registro'
+import { FiltroDoGolpe } from './ValeEmDoMedidor'
+import type { Referencia } from '../../../../lib/batalha/requisitos/modelo'
 import { ELEMENTOS_NA_TELA, nomeLivre, semOItem, trocado } from './vocabulario'
 
 /** Os de fábrica na ordem da tabela; os próprios no fim, na ordem em que nasceram. */
@@ -79,7 +81,13 @@ function LinhaDoElemento({ elemento, elementos, indice, focar, aoMudar, aoTirar 
  * técnica "Ligar e manter" está ligada. Ligar a ficha do elemento põe o de fábrica com os números da
  * tabela; o próprio nasce com nome livre. Na batalha, "Não" é sempre uma resposta e não gasta nada.
  */
-export function PecaImbuir({ peca, aoMudar }: PropsDaPeca<'imbuir'>) {
+/** As técnicas da ficha (o "Só estas técnicas" do filtro): os cartões com mecânica das abas. */
+function tecnicasDaFicha(arredores: ArredoresDaPeca | undefined): Referencia[] {
+  if (arredores === undefined) return []
+  return Object.values(arredores.personagem.abas).flatMap((cartoes) => cartoes.filter((cartao) => cartao.mecanica !== undefined && cartao.id !== arredores.cartao.id).map((cartao) => ({ id: cartao.id, nome: cartao.nome.trim() || 'Técnica sem nome' })))
+}
+
+export function PecaImbuir({ peca, aoMudar, arredores }: PropsDaPeca<'imbuir'>) {
   const { elementos } = peca
   const [novoProprio, setNovoProprio] = useState<number | null>(null)
   const cheio = elementos.length >= ELEMENTOS_MAX
@@ -130,6 +138,17 @@ export function PecaImbuir({ peca, aoMudar }: PropsDaPeca<'imbuir'>) {
         </ul>
       )}
       <Nota>Um elemento por golpe. "Não" é sempre uma das respostas; recusar não gasta SP.</Nota>
+      {/* Kit magnético (lacuna 14): em que golpes do dono a pergunta "Imbuir?" vem (o mesmo filtro do acumulador). */}
+      <FiltroDoGolpe
+        rotulo="Vale em"
+        frase="Pergunta nos golpes"
+        vale={peca.valeEm}
+        tecnicas={tecnicasDaFicha(arredores)}
+        aoMudar={(valeEm) => {
+          const { valeEm: _antes, ...sem } = peca
+          aoMudar(valeEm === undefined ? sem : { ...sem, valeEm })
+        }}
+      />
     </>
   )
 }
