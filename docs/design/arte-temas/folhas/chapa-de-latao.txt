@@ -1,0 +1,9 @@
+chapa-de-latao: croma p95 0.286 (DENTRO; teto 0.34), media 0.252
+maior canal das faixas e tampas 192 (DENTRO; teto 245)
+faixa 0: emenda em x 0.0043 contra vizinhas 0.0042 (1.02 vez; teto 1,6) DENTRO
+faixa 1: emenda em x 0.0056 contra vizinhas 0.0041 (1.38 vez; teto 1,6) DENTRO
+faixa 2: emenda em x 0.0038 contra vizinhas 0.0045 (0.85 vez; teto 1,6) DENTRO
+faixa 3: emenda em x 0.0043 contra vizinhas 0.0039 (1.12 vez; teto 1,6) DENTRO
+faixa 4: emenda em x 0.0046 contra vizinhas 0.0043 (1.07 vez; teto 1,6) DENTRO
+faixa 5: emenda em x 0.0048 contra vizinhas 0.0046 (1.05 vez; teto 1,6) DENTRO
+faixa 6: emenda em x 0.0033 contra vizinhas 0.0037 (0.91 vez; teto 1,6) DENTRO
