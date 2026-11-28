@@ -168,4 +168,15 @@ describe('versões dentro do objeto', () => {
     expect(luzDoObjeto(caldeirao)).toBeNull()
     expect(luzDoObjeto(reabrir(mapaCom([{ ...caldeirao, mobiliaVersao: 'verde' }])))?.cor).toBe(0xd4ecb4)
   })
+
+  it('a luz por versão (L10 e L11): a caldeira ligada acende e a fria não; o semáforo acende na cor do foco e o Ciclo, que ainda não pisca, não', () => {
+    const caldeira = criarMovel('caldeiraAVapor', { x: 200, y: 200 }, GRADE, 'caldeira-1')
+    expect(luzDoObjeto(caldeira)).not.toBeNull()
+    expect(luzDoObjeto(reabrir(mapaCom([{ ...caldeira, mobiliaVersao: 'fria' }])))).toBeNull()
+    const semaforo = criarMovel('semaforo', { x: 300, y: 300 }, GRADE, 'semaforo-1')
+    const cores = [undefined, 'amarelo', 'vermelho'].map((versao) => luzDoObjeto({ ...semaforo, mobiliaVersao: versao })?.cor)
+    expect(cores.every((cor) => cor !== undefined)).toBe(true)
+    expect(new Set(cores).size).toBe(3)
+    expect(luzDoObjeto({ ...semaforo, mobiliaVersao: 'ciclo' })).toBeNull()
+  })
 })
