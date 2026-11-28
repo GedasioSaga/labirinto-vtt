@@ -301,6 +301,21 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Chapas de latão fosco rebitadas, com pátina e um verdete ralo nas emendas.',
     receita: { fiadasAte: [], passo: { porFundura: 0, min: 64, max: 64 }, varia: 0.3, funde: 0.12, junta: 1, tremor: 0, bisel: 1.4, luz: 0.42, sombra: 0.44, face: 'reta', tampaComBisel: true, detalhe: 'rebites' },
   },
+  // Os Blocos de arenito (L12) montam como o Castelo, com a junta um nada mais larga da argamassa de areia; o Adobe
+  // (L12) monta como a Parede caiada, porque o reboco é corrido. As duas com a montagem que o desenhista apontou no
+  // estúdio (`prova/paredes/materiais/blocos-de-arenito.py` e `adobe.py`).
+  {
+    id: 'blocos-de-arenito',
+    nome: 'Blocos de arenito',
+    descricao: 'Blocos de arenito cor de mel em fiadas, com a argamassa de areia, a pátina do deserto e os alvéolos do vento.',
+    receita: { fiadasAte: [15, 44], passo: { porFundura: 2.2, min: 16, max: 40 }, varia: 0.4, funde: 0.2, junta: 1.6, tremor: 0, bisel: 2.2, luz: 0.46, sombra: 0.4, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+  },
+  {
+    id: 'adobe',
+    nome: 'Adobe',
+    descricao: 'Reboco de barro claro alisado à mão, rachado, com os tijolos de adobe aparecendo onde o reboco caiu.',
+    receita: { fiadasAte: [], passo: { porFundura: 0, min: 72, max: 72 }, varia: 0.2, funde: 0.1, junta: 1, tremor: 0, bisel: 1.2, luz: 0.32, sombra: 0.38, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+  },
 ]
 
 /** O material que a ferramenta lembra antes de qualquer escolha. */

@@ -141,6 +141,8 @@ export type MaterialDaParede =
   | 'pedra-nevada'
   | 'obsidiana'
   | 'chapa-de-latao'
+  | 'blocos-de-arenito'
+  | 'adobe'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'
