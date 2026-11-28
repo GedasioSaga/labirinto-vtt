@@ -27,6 +27,7 @@ import {
   CASAS_DA_AURA_MAX,
   CD_MAX,
   CD_MIN,
+  MULT_DA_MARCA_COM_VANTAGEM_MIN,
   MULT_DA_MARCA_MAX,
   MULT_DA_MARCA_MIN,
   PAGA_MAX,
@@ -186,11 +187,14 @@ function gatilhoDaPecaLido(cru: Registro): PecaDaCondicao | null {
 }
 
 function marcaLida(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'mult', 'quem', 'sai', 'desvDesv'])) return null
-  const mult = inteiroEntre(cru.mult, MULT_DA_MARCA_MIN, MULT_DA_MARCA_MAX)
+  if (!soChaves(cru, ['tipo', 'mult', 'quem', 'sai', 'desvDesv', 'vantagem', 'so'])) return null
+  // Kit magnético (lacuna 6): o "com vantagem" e o "só em" são opcionais; o x1 só vale com a vantagem.
+  const vantagem = marcaOpcional(cru.vantagem)
+  const so = cru.so === undefined ? undefined : valeEmDoGolpeLido(cru.so)
+  const mult = inteiroEntre(cru.mult, vantagem === true ? MULT_DA_MARCA_COM_VANTAGEM_MIN : MULT_DA_MARCA_MIN, MULT_DA_MARCA_MAX)
   const quem = umDe(cru.quem, QUEM_DA_MARCA)
-  if (mult === null || quem === null || typeof cru.sai !== 'boolean' || typeof cru.desvDesv !== 'boolean') return null
-  return { tipo: 'marca', mult, quem, sai: cru.sai, desvDesv: cru.desvDesv }
+  if (mult === null || quem === null || vantagem === 'torta' || so === null || typeof cru.sai !== 'boolean' || typeof cru.desvDesv !== 'boolean') return null
+  return { tipo: 'marca', mult, quem, sai: cru.sai, desvDesv: cru.desvDesv, ...(vantagem === true ? { vantagem } : {}), ...(so === undefined ? {} : { so }) }
 }
 
 function auraLida(cru: Registro): PecaDaCondicao | null {
@@ -296,13 +300,16 @@ export function lerPecasDaCondicao(cru: unknown): PecaDaCondicao[] | null {
 
 /** O prazo. `null` = torto (modo desconhecido, chave a mais, turnos ou teto fora do teto). */
 export function lerPrazoDaCondicao(cru: unknown): PrazoDaCondicao | null {
-  if (!ehRegistro(cru) || !soChaves(cru, ['modo', 'n', 'deNovo', 'teto'])) return null
+  if (!ehRegistro(cru) || !soChaves(cru, ['modo', 'n', 'deNovo', 'teto', 'contaNaVez', 'umAlvo'])) return null
   const modo = umDe(cru.modo, MODOS_DO_PRAZO)
   const deNovo = umDe(cru.deNovo, DE_NOVO_DA_CONDICAO)
   const n = cru.n === undefined ? undefined : inteiroEntre(cru.n, 1, TURNOS_DO_PRAZO_MAX)
   const teto = cru.teto === undefined ? undefined : inteiroEntre(cru.teto, PILHAS_MIN, PILHAS_MAX)
-  if (modo === null || deNovo === null || n === null || teto === null) return null
-  return { modo, ...(n === undefined ? {} : { n }), deNovo, ...(teto === undefined ? {} : { teto }) }
+  // Kit magnético (lacunas 7 e 8): "conta na vez de quem pôs" e "um alvo por vez", os dois opcionais.
+  const contaNaVez = cru.contaNaVez === undefined ? undefined : cru.contaNaVez === 'quemPos' ? 'quemPos' : null
+  const umAlvo = marcaOpcional(cru.umAlvo)
+  if (modo === null || deNovo === null || n === null || teto === null || contaNaVez === null || umAlvo === 'torta') return null
+  return { modo, ...(n === undefined ? {} : { n }), deNovo, ...(teto === undefined ? {} : { teto }), ...(contaNaVez === undefined ? {} : { contaNaVez }), ...(umAlvo === true ? { umAlvo } : {}) }
 }
 
 // ─── As saídas ─────────────────────────────────────────────────────────────

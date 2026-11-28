@@ -15,7 +15,7 @@ import {
   type SaidaDaCondicao,
   type TipoDaSaida,
 } from '../../../lib/condicoes/modelo'
-import { Campo, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, Tirar } from '../../batalha/editor/pecas/controlesDaPeca'
+import { Caixa, Campo, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, Tirar } from '../../batalha/editor/pecas/controlesDaPeca'
 import { PastilhaDeCondicao } from '../../PastilhaDeCondicao'
 import type { AtributoDaPeca } from './registro'
 import './pecas/estilo'
@@ -63,6 +63,18 @@ function comComo(saida: SaidaPagando, como: SaidaPagando['como']): SaidaPagando 
     atr: saida.atr ?? ATRIBUTO_DO_PAGAR_DE_PARTIDA,
     cd: saida.cd ?? CD_DE_PARTIDA,
   }
+}
+
+/** Kit magnético (lacuna 7): liga ou tira o "conta na vez de quem pôs" (desligado = sem o campo, a condição de antes). */
+function comContaNaVez(prazo: PrazoDaCondicao, liga: boolean): PrazoDaCondicao {
+  const { contaNaVez: _contaNaVez, ...sem } = prazo
+  return liga ? { ...sem, contaNaVez: 'quemPos' } : sem
+}
+
+/** Kit magnético (lacuna 8): liga ou tira o "um alvo por vez". */
+function comUmAlvo(prazo: PrazoDaCondicao, liga: boolean): PrazoDaCondicao {
+  const { umAlvo: _umAlvo, ...sem } = prazo
+  return liga ? { ...sem, umAlvo: true } : sem
 }
 
 interface LinhaDaSaidaProps {
@@ -180,9 +192,17 @@ export function PrazoESaida({ condicao, aoMudarPrazo, aoMudarSaidas, contexto, a
           <>
             <Numero rotulo="Turnos" valor={nTurnos} minimo={1} maximo={TURNOS_DO_PRAZO_MAX} onChange={(n) => aoMudarPrazo({ ...prazo, n })} />
             <Texto>{turnos(nTurnos)}</Texto>
+            <Caixa rotulo="contados na vez de quem pôs" marcado={prazo.contaNaVez === 'quemPos'} onChange={(liga) => aoMudarPrazo(comContaNaVez(prazo, liga))} />
           </>
         )}
       </Frase>
+      {prazo.modo === 'turnos' && prazo.contaNaVez === 'quemPos' && (
+        <Nota>{`Desconta no fim da vez de quem pôs, e a vez em que pôs não conta: ${nTurnos} ${nTurnos === 1 ? 'turno' : 'turnos'} = até o fim da ${nTurnos === 1 ? 'próxima vez' : `${nTurnos}ª vez seguinte`} dele. Posta pelo mestre, conta na vez de quem tem.`}</Nota>
+      )}
+      <Frase>
+        <Caixa rotulo="Um alvo por vez: pôr em outro tira do anterior" marcado={prazo.umAlvo === true} onChange={(liga) => aoMudarPrazo(comUmAlvo(prazo, liga))} />
+      </Frase>
+      {prazo.umAlvo === true && <Nota>Vale para quem pôs: cada personagem mantém a condição em uma ficha só. A posta pelo mestre não troca de alvo.</Nota>}
 
       <Frase>
         <Texto forte>Se ganhar de novo</Texto>

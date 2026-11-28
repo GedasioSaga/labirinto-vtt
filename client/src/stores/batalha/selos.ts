@@ -29,6 +29,7 @@ import {
   seloPedidoValido,
   textoDoSelo,
   textoDoSeloComMods,
+  tiradosDeOutroAlvo,
   type EntradaDoSelo,
 } from '../../lib/batalha/selos'
 import { valorDoRank } from '../../lib/ajusteDaFicha'
@@ -64,6 +65,10 @@ import type { NucleoDaBatalha } from './nucleo'
 function atributoDeAgora(turnos: TurnosDaCena, tokenId: string, dele: Personagem | undefined): (atributo: string) => number {
   const bonus = bonusDaBatalha(turnos.selos, tokenId)
   return (atributo) => (dele === undefined ? 0 : Math.max(0, valorDoRank(dele, atributo) + totalDoBonus(bonus, atributo)))
+}
+/** Kit magnético (lacuna 8): a linha dos selos que o "um alvo por vez" tirou da ficha anterior. */
+function textoDosTrocados(trocados: readonly SeloDaBatalha[], nomeDe: (tokenId: string) => string): string {
+  return trocados.map((selo) => `${selo.nome} sai de ${nomeDe(selo.tokenId)} (um alvo por vez)`).join('; ')
 }
 export function efeitosDosSelos(acabaram: readonly SeloDaBatalha[]): EfeitoNovo[] {
   return acabaram.map((selo): EfeitoNovo => ({ tipo: 'selo', tokenId: selo.tokenId, nome: selo.nome, acabou: true }))
@@ -113,18 +118,20 @@ export function comPilhasDaMesa(criadas: readonly CondicaoPropria[]): (antes: Se
     const condId = antes.regras?.condId
     const condicao = condId === undefined ? condicaoDoSelo(antes.nome, criadas) : (condicaoDoCatalogo(condId, criadas)?.montada ?? null)
     if (condicao === null) return { ...antes, pilhas }
-    const quemPos = antes.marcaDe ?? null
+    const quemPos = antes.marcaDe ?? antes.posPor ?? null
     return seloComPilhas(antes, pilhas, traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos), traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos))
   }
 }
 
 /** A entrada do selo como a store a grava: os selos de agora e a parte do Desfazer (o selo novo e os que o contra apagou, ou o de antes renovado). Não entrou = `null`. */
-function selosDaEntrada(entrada: EntradaDoSelo): { selos: SeloDaBatalha[]; parte: Reversao } | null {
+function selosDaEntrada(entrada: EntradaDoSelo): { selos: SeloDaBatalha[]; parte: Reversao; trocados?: SeloDaBatalha[] } | null {
   switch (entrada.tipo) {
     case 'entrou': {
       const doSelo: Reversao = { tipo: 'selo', seloId: entrada.selo.id, antes: null }
       const apagados = entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado }))
-      return { selos: entrada.selos, parte: apagados.length === 0 ? doSelo : { tipo: 'composta', partes: [doSelo, ...apagados] } }
+      // Kit magnético (lacuna 8): os que saíram de outra ficha pelo "um alvo por vez" vão para a linha (`comOsTrocados`).
+      const trocados = tiradosDeOutroAlvo(entrada)
+      return { selos: entrada.selos, parte: apagados.length === 0 ? doSelo : { tipo: 'composta', partes: [doSelo, ...apagados] }, ...(trocados.length === 0 ? {} : { trocados }) }
     }
     case 'renovou':
     case 'pilha':
@@ -153,7 +160,7 @@ function ajusteAoEntrar(efeito: EfeitoNaVez, selos: readonly SeloDaBatalha[], to
  * igual ou no teto: `null`. `fixarQueda` = a queda em % em números com o atributo do alvo (D10), depois da
  * condição traduzida (a queda em % do Enfraquecido vem dela).
  */
-function seloDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, criadas: readonly CondicaoPropria[], fixarQueda: (pedido: SeloDoGolpe) => SeloDoGolpe): { selos: SeloDaBatalha[]; parte: Reversao } | null {
+function seloDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, criadas: readonly CondicaoPropria[], fixarQueda: (pedido: SeloDoGolpe) => SeloDoGolpe): { selos: SeloDaBatalha[]; parte: Reversao; trocados?: SeloDaBatalha[] } | null {
   // Fase 5 (B16): quem passou no teste da Explosão toma metade, mas o selo não pega.
   if (golpe.selo === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) || alvo.passouNoTeste === true) return null
   // Rework das condições (D2): o selo leva a regra da condição congelada (a de fábrica ou a criada da mesa).
@@ -237,7 +244,9 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const gravada = selosDaEntrada(entrada)
     if (gravada === null) return null
     const aoEntrar = entrada.tipo === 'entrou' ? efeitosAoEntrar(selo, onde.personagemId, quemNaFicha(quem.autor), gravada.selos) : { partes: [], notas: [] }
-    return { selos: gravada.selos, parte: aoEntrar.partes.length === 0 ? gravada.parte : { tipo: 'composta', partes: [gravada.parte, ...aoEntrar.partes] }, notas: aoEntrar.notas }
+    const trocados = gravada.trocados ?? []
+    const notas = trocados.length === 0 ? aoEntrar.notas : [...aoEntrar.notas, textoDosTrocados(trocados, nomeDoTokenNa(turnos, mesaDoRpg().personagens))]
+    return { selos: gravada.selos, parte: aoEntrar.partes.length === 0 ? gravada.parte : { tipo: 'composta', partes: [gravada.parte, ...aoEntrar.partes] }, notas }
   }
 
   /**
@@ -395,6 +404,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
         partes.push(posto.parte)
         selos = posto.selos
         notas.push(`fica ${condicao.nome}`)
+        if (posto.trocados !== undefined) notas.push(textoDosTrocados(posto.trocados, nomeDo))
       }
     }
     return fechar()
@@ -414,7 +424,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       if (!teste.pega) return { ...ate, alvo: teste.alvo }
       const mais = seloDoGolpe(ate.selado === null ? turnos : { ...turnos, selos: ate.selado.selos }, { ...golpe, selo: extra }, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos))
       if (mais === null) return { ...ate, alvo: teste.alvo }
-      return { alvo: teste.alvo, selado: ate.selado === null ? mais : { selos: mais.selos, parte: { tipo: 'composta', partes: [ate.selado.parte, mais.parte] } } }
+      return { alvo: comOsTrocados(teste.alvo, mais, turnos), selado: ate.selado === null ? mais : { selos: mais.selos, parte: { tipo: 'composta', partes: [ate.selado.parte, mais.parte] } } }
     }, feito)
   }
 
@@ -459,7 +469,16 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
   const seloComOTeste = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: ReturnType<typeof seloDoGolpe>; alvo: AlvoDoGolpe } => {
     if (golpe.selo === undefined) return { selado: null, alvo }
     const teste = testeDoSelo(turnos, golpe, golpe.selo, alvo)
-    return { selado: teste.pega ? seloDoGolpe(turnos, golpe, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos)) : null, alvo: teste.alvo }
+    const selado = teste.pega ? seloDoGolpe(turnos, golpe, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos)) : null
+    return { selado, alvo: comOsTrocados(teste.alvo, selado, turnos) }
+  }
+
+  /** Kit magnético (lacuna 8): "Polarizado sai de Goblin (um alvo por vez)" no texto do alvo, a linha do golpe. Nada saiu = o MESMO alvo. */
+  const comOsTrocados = (alvo: AlvoDoGolpe, selado: ReturnType<typeof seloDoGolpe>, turnos: TurnosDaCena): AlvoDoGolpe => {
+    const trocados = selado?.trocados ?? []
+    if (trocados.length === 0) return alvo
+    const texto = textoDosTrocados(trocados, nomeDoTokenNa(turnos, mesaDoRpg().personagens))
+    return { ...alvo, disputa: alvo.disputa === undefined || alvo.disputa === '' ? texto : `${alvo.disputa}; ${texto}` }
   }
 
   /**

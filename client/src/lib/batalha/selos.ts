@@ -151,14 +151,25 @@ export interface OndeNasceOSelo {
   tokenDaVez: string | null
   /** P2: o id da carta da vez agora (o selo posto nela não desconta no fim DESTA vez). Ausente = 1 vez por rodada, como antes. */
   cartaIdDaVez?: string
+  /** Kit magnético (lacuna 7): o personagem da carta da vez agora (o selo que conta na vez de quem pôs, posto na vez dele, não desconta nela). */
+  personagemDaVez?: string
   /** A técnica que o pôs. */
   origem?: string
 }
 
 /** P2: o token e a carta da vez de agora, para o `OndeNasceOSelo`. */
-export function ondeNaVez(turnos: Pick<TurnosDaCena, 'cartas' | 'vez'>): Pick<OndeNasceOSelo, 'tokenDaVez' | 'cartaIdDaVez'> {
+export function ondeNaVez(turnos: Pick<TurnosDaCena, 'cartas' | 'vez'>): Pick<OndeNasceOSelo, 'tokenDaVez' | 'cartaIdDaVez' | 'personagemDaVez'> {
   const carta = turnos.vez === null ? undefined : turnos.cartas.find((candidata) => candidata.id === turnos.vez)
-  return carta === undefined ? { tokenDaVez: null } : { tokenDaVez: carta.tokenId, cartaIdDaVez: carta.id }
+  if (carta === undefined) return { tokenDaVez: null }
+  return carta.personagemId === null ? { tokenDaVez: carta.tokenId, cartaIdDaVez: carta.id } : { tokenDaVez: carta.tokenId, cartaIdDaVez: carta.id, personagemDaVez: carta.personagemId }
+}
+
+/**
+ * Kit magnético (lacuna 7): de quem é a vez que desconta o selo: a de quem pôs (`posPor`) na condição que conta na vez
+ * dele, a de quem tem no resto. `personagem` = o relógio é um personagem (a carta dele), senão o token.
+ */
+export function relogioDoSelo(selo: SeloDaBatalha): { personagem: string } | { token: string } {
+  return selo.posPor !== undefined && regrasDoSelo(selo)?.contaNaVezDeQuemPos === true ? { personagem: selo.posPor } : { token: selo.tokenId }
 }
 
 /**
@@ -191,15 +202,21 @@ export function criarSelo(tokenId: string, pedido: SeloDoGolpe, onde: OndeNasceO
     if (pedido.marcaVezes !== undefined) selo.marcaVezes = pedido.marcaVezes
     if (pedido.marcaFica === true) selo.marcaFica = true
     if (pedido.marcaDe !== undefined) selo.marcaDe = pedido.marcaDe
+    if (pedido.marcaVantagem === true) selo.marcaVantagem = true
+    if (pedido.marcaSo !== undefined) selo.marcaSo = pedido.marcaSo
   }
-  if (onde.tokenDaVez === tokenId) {
+  if (pedido.posPor !== undefined) selo.posPor = pedido.posPor
+  // Kit magnético (lacuna 7): a vez em que nasceu não conta, no relógio do selo (a de quem pôs, ou a de quem tem).
+  const relogio = relogioDoSelo(selo)
+  const nasceuNaVezDoRelogio = 'personagem' in relogio ? onde.personagemDaVez === relogio.personagem : onde.tokenDaVez === relogio.token
+  if (nasceuNaVezDoRelogio) {
     selo.contadoNaRodada = onde.rodada
     if (onde.cartaIdDaVez !== undefined) selo.contadoNaCarta = onde.cartaIdDaVez
-    // Bug de 28/11/2026: o gatilho "depois de X turnos" também não conta a vez em que nasceu (o selo sem turnos não passa pelo prazo).
-    if (regrasDoSelo(selo)?.gatilho !== undefined) {
-      selo.gatilhoNaRodada = onde.rodada
-      if (onde.cartaIdDaVez !== undefined) selo.gatilhoNaCarta = onde.cartaIdDaVez
-    }
+  }
+  // Bug de 28/11/2026: o gatilho "depois de X turnos" também não conta a vez em que nasceu (o selo sem turnos não passa pelo prazo).
+  if (onde.tokenDaVez === tokenId && regrasDoSelo(selo)?.gatilho !== undefined) {
+    selo.gatilhoNaRodada = onde.rodada
+    if (onde.cartaIdDaVez !== undefined) selo.gatilhoNaCarta = onde.cartaIdDaVez
   }
   if (onde.origem !== undefined && onde.origem.trim().length > 0) selo.origem = onde.origem.trim()
   // Rework das habilidades (PLANO.md D10, Diminui atributo): a queda vai com o selo; `desde` 0 já dá o primeiro passo no acerto.
@@ -405,7 +422,7 @@ export function seloComPilhas(antes: SeloDaBatalha, pilhas: number, antigo: Selo
 
 /** Como o selo novo entrou ("ao entrar": a Contra-condição, o "se ganhar de novo" e as pilhas). */
 export type EntradaDoSelo =
-  /** Entrou como selo novo; `apagados` = os que a Contra-condição dele tirou do token. */
+  /** Entrou como selo novo; `apagados` = os que a Contra-condição dele tirou do token e, no "um alvo por vez", a mesma condição de quem pôs em outra ficha. */
   | { tipo: 'entrou'; selos: SeloDaBatalha[]; selo: SeloDaBatalha; apagados: SeloDaBatalha[] }
   /** A mesma condição já estava: o prazo recomeçou ("renova") ou ela ganhou uma pilha. */
   | { tipo: 'renovou' | 'pilha'; selos: SeloDaBatalha[]; antes: SeloDaBatalha; depois: SeloDaBatalha }
@@ -419,6 +436,20 @@ export type EntradaDoSelo =
 export interface OpcoesDaEntrada {
   /** O selo de antes com `pilhas` pilhas e os números traduzidos de novo (a store tem o catálogo). Ausente = só a conta das pilhas muda. */
   comPilhas?: (antes: SeloDaBatalha, pilhas: number) => SeloDaBatalha
+}
+
+/** Kit magnético (lacuna 7): quem pôs e a vez em que nasceu, do selo novo (o renovado passa a contar na vez de quem pôs agora). */
+function relogioDoNovo(novo: SeloDaBatalha): Pick<SeloDaBatalha, 'posPor' | 'contadoNaRodada' | 'contadoNaCarta'> {
+  return {
+    ...(novo.posPor === undefined ? {} : { posPor: novo.posPor }),
+    ...(novo.contadoNaRodada === undefined ? {} : { contadoNaRodada: novo.contadoNaRodada }),
+    ...(novo.contadoNaCarta === undefined ? {} : { contadoNaCarta: novo.contadoNaCarta }),
+  }
+}
+
+/** Kit magnético (lacuna 8): os selos que o selo novo tirou de OUTRA ficha (o "um alvo por vez"), para a linha. */
+export function tiradosDeOutroAlvo(entrada: EntradaDoSelo): SeloDaBatalha[] {
+  return entrada.tipo === 'entrou' ? entrada.apagados.filter((apagado) => apagado.tokenId !== entrada.selo.tokenId) : []
 }
 
 /** O selo é da mesma condição: o mesmo `condId` quando os dois a conhecem, senão o mesmo nome de condição (sem acento nem caixa). */
@@ -465,14 +496,19 @@ export function entradaDoSelo(selos: readonly SeloDaBatalha[] | undefined, novo:
       return { tipo: 'pilha', selos: lista.map((selo) => (selo.id === antes.id ? depois : selo)), antes, depois }
     }
     // Construtor C5 (revisão): a duração vem toda do pedido novo, o "até o próximo golpe" junto com os turnos.
+    // Kit magnético (lacuna 7): no relógio de quem pôs, quem pôs agora e a vez em que nasceu também vêm do novo.
     const { saiNoProximoGolpe: _anterior, ...semADuracao } = antes
-    const depois: SeloDaBatalha = { ...semADuracao, turnos: novo.turnos, total: novo.turnos }
+    const { contadoNaRodada: _rodada, contadoNaCarta: _carta, posPor: _posPor, ...semORelogio } = semADuracao
+    const depois: SeloDaBatalha = regras.contaNaVezDeQuemPos === true ? { ...semORelogio, ...relogioDoNovo(novo), turnos: novo.turnos, total: novo.turnos } : { ...semADuracao, turnos: novo.turnos, total: novo.turnos }
     if (novo.porVez !== undefined) depois.porVez = novo.porVez
     if (novo.saiNoProximoGolpe === true) depois.saiNoProximoGolpe = true
     return { tipo: 'renovou', selos: lista.map((selo) => (selo.id === antes.id ? depois : selo)), antes, depois }
   }
   const apaga = nomesNaChave(regras?.contra?.apaga ?? [])
-  const apagados = apaga.size === 0 ? [] : doToken.filter((selo) => selo.daPastilha !== true && apaga.has(normalizar(nomeDaCondicaoDoSelo(selo)).trim()))
+  const apagadosDoToken = apaga.size === 0 ? [] : doToken.filter((selo) => selo.daPastilha !== true && apaga.has(normalizar(nomeDaCondicaoDoSelo(selo)).trim()))
+  // Kit magnético (lacuna 8): a condição de um alvo por vez sai da ficha anterior em que o mesmo personagem a pôs.
+  const doAlvoAnterior = regras?.umAlvo === true && novo.posPor !== undefined ? lista.filter((selo) => selo.tokenId !== novo.tokenId && selo.daPastilha !== true && selo.posPor === novo.posPor && mesmaCondicao(selo, novo)) : []
+  const apagados = [...apagadosDoToken, ...doAlvoAnterior]
   const ficam = apagados.length === 0 ? lista : lista.filter((selo) => !apagados.includes(selo))
   const comEle = comSeloNovo(ficam, novo)
   return comEle === null ? { tipo: 'cheio' } : { tipo: 'entrou', selos: comEle, selo: novo, apagados }
@@ -498,15 +534,20 @@ export function seloDepoisDasVezes(selo: SeloDaBatalha, vezes: number): SeloDaBa
  * (o de antes) e chamada sem a carta: 1 vez por rodada, como antes. Nada
  * mudou = a MESMA lista em `selos`.
  */
-export function contarSelos(selos: readonly SeloDaBatalha[], tokenIdQueSai: string, rodada: number, cartaIdQueSai?: string): { selos: readonly SeloDaBatalha[]; acabaram: SeloDaBatalha[] } {
+export function contarSelos(selos: readonly SeloDaBatalha[], tokenIdQueSai: string, rodada: number, cartaIdQueSai?: string, personagemIdQueSai?: string | null): { selos: readonly SeloDaBatalha[]; acabaram: SeloDaBatalha[] } {
   const acabaram: SeloDaBatalha[] = []
   let mudou = false
   const ficam: SeloDaBatalha[] = []
   const marca = (selo: SeloDaBatalha, turnos: number | null): SeloDaBatalha => (cartaIdQueSai === undefined ? { ...selo, turnos, contadoNaRodada: rodada } : { ...selo, turnos, contadoNaRodada: rodada, contadoNaCarta: cartaIdQueSai })
+  // Kit magnético (lacuna 7): o selo que conta na vez de quem pôs desconta na vez da carta desse personagem, onde estiver.
+  const daVez = (selo: SeloDaBatalha): boolean => {
+    const relogio = relogioDoSelo(selo)
+    return 'personagem' in relogio ? relogio.personagem === personagemIdQueSai : relogio.token === tokenIdQueSai
+  }
   for (const selo of selos) {
     // Nº 3 do levantamento: o espelho da pastilha não desconta; o prazo da ficha é o relógio dele (`espelhosDasPastilhas`).
     // Rework das habilidades (D10): o selo com queda desce na vez de quem o tem, com turnos ou sem (o "até o fim da batalha").
-    if (selo.tokenId !== tokenIdQueSai || (selo.turnos === null && !temQueda(selo)) || selo.daPastilha === true || jaContouNestaVez(selo, rodada, cartaIdQueSai)) {
+    if (!daVez(selo) || (selo.turnos === null && !temQueda(selo)) || selo.daPastilha === true || jaContouNestaVez(selo, rodada, cartaIdQueSai)) {
       ficam.push(selo)
       continue
     }
@@ -545,8 +586,15 @@ export function textoDoSelo(selo: Pick<SeloDaBatalha, 'nome' | 'turnos'>): strin
 }
 
 /** "Atordoado acabou em Ilo · Cego acabou em Ilo": o pedaço que vai no fim da linha da vez. */
-export function textoDosQueAcabaram(acabaram: readonly SeloDaBatalha[], nomeDe: (tokenId: string) => string): string {
-  return acabaram.map((selo) => `${selo.nome} acabou em ${nomeDe(selo.tokenId)}`).join(' · ')
+export function textoDosQueAcabaram(acabaram: readonly SeloDaBatalha[], nomeDe: (tokenId: string) => string, nomeDoPersonagem?: (personagemId: string) => string | null): string {
+  return acabaram
+    .map((selo) => {
+      // Kit magnético (lacuna 7): "Polarizado acabou em Goblin (no fim da vez de Vagn)", o relógio de quem pôs.
+      const relogio = relogioDoSelo(selo)
+      const dono = 'personagem' in relogio ? (nomeDoPersonagem?.(relogio.personagem) ?? null) : null
+      return `${selo.nome} acabou em ${nomeDe(selo.tokenId)}${dono === null ? '' : ` (no fim da vez de ${dono})`}`
+    })
+    .join(' · ')
 }
 
 // ───────────────────────────────────────────────────────────────────────────

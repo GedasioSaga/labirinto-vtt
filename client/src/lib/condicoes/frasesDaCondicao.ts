@@ -202,10 +202,13 @@ function fraseDoGatilho(peca: PecaDaCondicaoDa<'gatilho'>): PedacoDaFrase[] {
 }
 
 function fraseDaMarca(peca: PecaDaCondicaoDa<'marca'>): PedacoDaFrase[] {
+  // Kit magnético (lacuna 6): o x1 com vantagem não mexe no dano ("sai com vantagem"); o "só em" diz que golpe aproveita.
+  const dano = peca.mult > 1 ? [corrido('O próximo golpe nele dá '), pintado(`${peca.mult}× o dano`, 'dano')] : [corrido('O próximo golpe nele')]
+  const vantagem = peca.vantagem === true ? `${peca.mult > 1 ? ' e' : ''} sai com vantagem (ele reage com desvantagem)` : ''
+  const so = peca.so === undefined ? '' : `, ${fraseDoValeEm(peca.so)}`
   return [
-    corrido('O próximo golpe nele dá '),
-    pintado(`${peca.mult}× o dano`, 'dano'),
-    corrido(`${peca.quem === 'quemPos' ? ', só para quem pôs' : ''}${peca.sai ? '; a marca sai com esse golpe' : ''}${peca.desvDesv ? '. Desvia com desvantagem' : ''}.`),
+    ...dano,
+    corrido(`${vantagem}${so}${peca.quem === 'quemPos' ? ', só para quem pôs' : ''}${peca.sai ? '; a marca sai com esse golpe' : ''}${peca.desvDesv ? '. Desvia com desvantagem' : ''}.`),
   ]
 }
 
@@ -306,7 +309,13 @@ export function fraseSaida(saida: SaidaDaCondicao): FraseDaCondicao {
 
 function duracaoDoPrazo(prazo: PrazoDaCondicao): string {
   const turnos = turnosDoPrazo(prazo)
-  if (turnos !== null) return `Dura ${turnos} ${plural(turnos, 'turno', 'turnos')}`
+  // Kit magnético (lacunas 7 e 8): "Dura 1 turno, contado na vez de quem pôs; um alvo por vez".
+  const umAlvo = prazo.umAlvo === true ? '; um alvo por vez (pôr em outro tira do anterior)' : ''
+  if (turnos !== null) return `Dura ${turnos} ${plural(turnos, 'turno', 'turnos')}${prazo.contaNaVez === 'quemPos' ? ', contado na vez de quem pôs' : ''}${umAlvo}`
+  return `${duracaoSemTurnos(prazo)}${umAlvo}`
+}
+
+function duracaoSemTurnos(prazo: PrazoDaCondicao): string {
   if (prazo.modo === 'proximoGolpe') return 'Dura até o próximo golpe nele'
   return prazo.modo === 'ateTirar' ? 'Dura até alguém tirar' : 'Dura até o fim da batalha'
 }
@@ -325,7 +334,7 @@ export function frasePrazo(prazo: PrazoDaCondicao): FraseDaCondicao {
 /** O prazo curto, para a lista e o "fica X (3 turnos)". */
 export function prazoCurto(prazo: PrazoDaCondicao): string {
   const turnos = turnosDoPrazo(prazo)
-  if (turnos !== null) return `${turnos} ${plural(turnos, 'turno', 'turnos')}`
+  if (turnos !== null) return `${turnos} ${plural(turnos, 'turno', 'turnos')}${prazo.contaNaVez === 'quemPos' ? ' de quem pôs' : ''}`
   if (prazo.modo === 'proximoGolpe') return 'até o próximo golpe'
   return prazo.modo === 'ateTirar' ? 'até tirarem' : 'a batalha toda'
 }

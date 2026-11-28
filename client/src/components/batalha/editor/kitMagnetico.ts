@@ -118,7 +118,7 @@ export const CARTOES_DO_KIT_MAGNETICO: readonly CartaoDoKit[] = [
   {
     id: 'alvoPolarizado',
     nome: 'Alvo Polarizado',
-    dica: 'Passiva: ao acertar corpo a corpo, pergunta e deixa o alvo Polarizado por 1 turno',
+    dica: 'Passiva: ao acertar corpo a corpo, pergunta e deixa o alvo Polarizado até o fim da sua próxima vez (um alvo por vez)',
     familia: 'gatilho',
     mecanica: () => passiva([{ ...PECA_DE_PARTIDA.gatilho, quando: 'aoAcertar', vezes: 'sempre', pergunta: true, se: { em: 'corpo' }, efeitos: [{ tipo: 'condAlvo', condicao: { nome: POLARIZADO, turnos: 1 } }] }]),
   },
@@ -270,10 +270,11 @@ export function definicaoDaCarga(partida: AcumuladorDaFicha, inicial?: number): 
 /**
  * As condições do kit como o editor de condições as grava (o catálogo da aventura). Arrastado: ataca com desvantagem
  * com arma Metálico e anda a metade com algo Metálico equipado. Proteção Magnética: o golpe à distância Metálico não
- * faz dano (o projétil fica suspenso). Polarizado: só o nome (a Repulsão e o Passo de Tração pedem).
+ * faz dano (o projétil fica suspenso). Polarizado: sem peça (a Repulsão e o Passo de Tração pedem o nome), até o fim
+ * da próxima vez de quem pôs e num alvo por vez (lacunas 7 e 8).
  */
 export const CONDICOES_DO_KIT_MAGNETICO: readonly CondicaoPropria[] = [
-  { id: 'cond_kit_polarizado', nome: POLARIZADO, cor: '#5b8def', simbolo: 'olho', tipo: 'negativa', pecas: [], prazo: { modo: 'turnos', n: 1, deNovo: 'renova' } },
+  { id: 'cond_kit_polarizado', nome: POLARIZADO, cor: '#5b8def', simbolo: 'olho', tipo: 'negativa', pecas: [], prazo: { modo: 'turnos', n: 1, deNovo: 'renova', contaNaVez: 'quemPos', umAlvo: true } },
   {
     id: 'cond_kit_arrastado',
     nome: ARRASTADO,

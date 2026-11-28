@@ -962,6 +962,11 @@ export interface SeloDaBatalha {
   /** Kit magnético: só o golpe que passa neste filtro aproveita a marca (o "só corpo a corpo" do Puxado). Ausente = todo golpe. Só do host. */
   marcaSo?: ValeEmDoGolpe
   /**
+   * Kit magnético (lacunas 7 e 8): o personagem que pôs, quando a condição conta na vez dele (`regras.contaNaVezDeQuemPos`:
+   * desconta no fim da vez da carta dele) ou é de um alvo por vez (`regras.umAlvo`). Ausente = conta na vez de quem tem. Só do host.
+   */
+  posPor?: string
+  /**
    * D7: é o selo da técnica "Ligar e manter" ligada, no dono (`donoId` + `cartaoId`): nasce ao ligar e
    * sai ao desligar; aparece nas passivas ativas como o de toda passiva. Só do host.
    */
@@ -1068,6 +1073,10 @@ export interface RegrasDoSelo {
   atacaCom?: readonly AtaqueDoSelo[]
   /** Kit magnético (E4, a peça Deslocamento): os blocos da vez de quem tem mudam em %, com a etiqueta opcional (`porcentoDoDeslocamento`). */
   deslocamento?: readonly DeslocamentoDoSelo[]
+  /** Kit magnético (lacuna 7): os turnos descontam no fim da vez de quem pôs (`SeloDaBatalha.posPor`), não na de quem tem (`contarSelos`). */
+  contaNaVezDeQuemPos?: true
+  /** Kit magnético (lacuna 8): pôr esta condição em outra ficha tira a do mesmo `posPor` da anterior (`entradaDoSelo`). */
+  umAlvo?: true
 }
 
 /** Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. */
@@ -1254,6 +1263,11 @@ export interface SeloDoGolpe extends SeloPedido {
   marcaVezes?: number
   marcaFica?: true
   marcaDe?: string
+  /** Kit magnético (lacuna 6, a Marca da condição): `SeloDaBatalha.marcaVantagem` e `marcaSo`, copiados por `criarSelo`. Só do host. */
+  marcaVantagem?: true
+  marcaSo?: ValeEmDoGolpe
+  /** Kit magnético (lacunas 7 e 8): o personagem que pôs a condição de prazo "na vez de quem pôs" ou de "um alvo por vez" (`SeloDaBatalha.posPor`). Só do host. */
+  posPor?: string
 }
 
 /**

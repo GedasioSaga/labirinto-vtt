@@ -552,7 +552,8 @@ function descontarSelosDaVez(turnos: TurnosDaCena): { turnos: TurnosDaCena; acab
   let selos = turnos.selos
   const acabaram: SeloDaBatalha[] = []
   for (const tokenId of tokenIds) {
-    const contados = contarSelos(selos, tokenId, turnos.rodada, saindo.id)
+    // Kit magnético (lacuna 7): o personagem da carta que sai desconta também os selos que contam na vez de quem pôs.
+    const contados = contarSelos(selos, tokenId, turnos.rodada, saindo.id, saindo.personagemId)
     selos = contados.selos
     acabaram.push(...contados.acabaram)
   }

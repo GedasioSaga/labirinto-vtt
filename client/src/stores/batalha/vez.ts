@@ -552,7 +552,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     /** Quem pôs o selo (o "quem pôs ganha"): o dono da passiva, o da marca, ou o dono do cartão que o pôs. */
     const quemPos = (selo: SeloDaBatalha): CartaDaOrdem | undefined => {
       const cartaoId = selo.cartaoId
-      const donoId = selo.donoId ?? selo.marcaDe ?? (cartaoId === undefined ? undefined : personagens.find((candidato) => chavesDoDono(candidato).some((chave) => idDaChave(chave) === cartaoId))?.id)
+      // Kit magnético (PLANO.md E1): quem pôs a condição (`posPor`) vem primeiro.
+      const donoId = selo.posPor ?? selo.donoId ?? selo.marcaDe ?? (cartaoId === undefined ? undefined : personagens.find((candidato) => chavesDoDono(candidato).some((chave) => idDaChave(chave) === cartaoId))?.id)
       return donoId === undefined ? undefined : novos.cartas.find((carta) => carta.personagemId === donoId && carta.extra === undefined)
     }
     /** Vida tirada de quem tem o selo: o dano na tela, a linha e as saídas "ao tomar dano". Devolve o que saiu da vida. */
@@ -904,7 +905,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       })
       const acabaram = passada.acabaram ?? []
       // F3 (Q4): "· Atordoado acabou em Ilo" no fim da linha da vez.
-      const fimDosSelos = acabaram.length === 0 ? '' : ` · ${textoDosQueAcabaram(acabaram, nomeDoTokenNa(turnos, personagens))}`
+      const fimDosSelos = acabaram.length === 0 ? '' : ` · ${textoDosQueAcabaram(acabaram, nomeDoTokenNa(turnos, personagens), (id) => personagens.find((candidato) => candidato.id === id)?.nome ?? null)}`
       comecarAVez(sceneKey, cena, {
         antes: turnos,
         depois: comLembretes,
@@ -936,7 +937,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       const depois = comLembretesDaVez(dada, { personagens, sistema }).turnos
       const para = cartaDaVez(depois)
       const acabaram = selosQueSairam(antes, depois)
-      const fimDosSelos = acabaram.length === 0 ? '' : ` · ${textoDosQueAcabaram(acabaram, nomeDoTokenNa(antes, personagens))}`
+      const fimDosSelos = acabaram.length === 0 ? '' : ` · ${textoDosQueAcabaram(acabaram, nomeDoTokenNa(antes, personagens), (id) => personagens.find((candidato) => candidato.id === id)?.nome ?? null)}`
       // F2b (revisão da fatia F): o "Dar a vez" do mestre também acaba a vez de quem estava nela (Doença, Chamas, duração da forma).
       const de = cartaDaVez(antes)
       comecarAVez(sceneKey, cena, {

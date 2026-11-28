@@ -261,6 +261,9 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
         const dono = pedido.quemPos?.personagemId
         if (peca.quem === 'quemPos' && dono !== undefined) selo.marcaDe = dono
         if (peca.desvDesv) regras.esquivaComDesvantagem = true
+        // Kit magnético (lacuna 6): o golpe que aproveita sai com vantagem; o "só em" filtra quem aproveita (`vantagemDaReacao`).
+        if (peca.vantagem === true) selo.marcaVantagem = true
+        if (peca.so !== undefined) selo.marcaSo = peca.so
         break
       }
       case 'aura': {
@@ -320,6 +323,12 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
     const contra: ContraDoSelo = { apaga, impede }
     regras.contra = contra
   }
+  // Kit magnético (lacunas 7 e 8): o relógio de quem pôs (só no prazo em turnos) e o "um alvo por vez". Os dois pedem
+  // quem pôs, que vai no selo (`posPor`); a posta pelo mestre (sem quem pôs) conta na vez de quem tem e não troca de alvo.
+  if (condicao.prazo.contaNaVez === 'quemPos' && condicao.prazo.modo === 'turnos') regras.contaNaVezDeQuemPos = true
+  if (condicao.prazo.umAlvo === true) regras.umAlvo = true
+  const quemPos = pedido.quemPos?.personagemId
+  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true)) selo.posPor = quemPos
   selo.regras = regras
   return selo
 }

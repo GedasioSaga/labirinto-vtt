@@ -104,7 +104,7 @@ export type PecaDaCondicao =
   | { tipo: 'bloqueio'; itens: Readonly<Partial<Record<BloqueioDaCondicao, true>>> }
   | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number }
   | { tipo: 'gatilho'; gatilho: GatilhoDaCondicao }
-  | { tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean }
+  | { tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean; vantagem?: true; so?: ValeEmDoGolpe }
   | { tipo: 'aura'; casas: number; quem: 'aliados' | 'inimigos' | 'todos'; cond: string; espalha?: true }
   | { tipo: 'contra'; apaga: readonly string[]; impede: boolean }
   | { tipo: 'anula'; exceto?: ExcecaoDoAnula; corte?: CorteDoAnula; so?: ValeEmDoGolpe }
@@ -136,6 +136,14 @@ export interface PrazoDaCondicao {
   n?: number
   deNovo: DeNovoDaCondicao
   teto?: number
+  /**
+   * Kit magnético (lacuna 7): no modo `turnos`, os turnos descontam no fim da vez de QUEM PÔS, não na de quem
+   * tem; a vez em que nasceu não conta ("até o fim do próximo turno de quem pôs" = 1 turno). Quem pôs é um
+   * personagem; a posta pelo mestre conta na vez de quem tem. Ausente = na vez de quem tem, como sempre.
+   */
+  contaNaVez?: 'quemPos'
+  /** Kit magnético (lacuna 8): quem pôs a mantém num alvo só: pôr em outro tira do anterior. Ausente = em quantos quiser. */
+  umAlvo?: true
 }
 
 /** Os turnos de partida de uma condição sem prazo próprio. */
@@ -230,6 +238,8 @@ export const PORCENTO_DO_DANO_MAX = 300
 /** Multiplicador da Marca: de 2 a 5 (`SeloDaBatalha.marcaVezes`). */
 export const MULT_DA_MARCA_MIN = 2
 export const MULT_DA_MARCA_MAX = 5
+/** Kit magnético (lacuna 6): o x1 da Marca, só junto do "com vantagem" (a marca x1 sem vantagem não faz nada). */
+export const MULT_DA_MARCA_COM_VANTAGEM_MIN = 1
 /** Kit magnético (E4): o Deslocamento em %, de −100 (não anda) a +100 (o dobro); 0 não muda nada. */
 export const PORCENTO_DO_DESLOCAMENTO_MIN = -100
 export const PORCENTO_DO_DESLOCAMENTO_MAX = 100
