@@ -1,3 +1,5 @@
+# 28/11 ~13h: 0.6.14 PUBLICANDO de b9ef5a6e (a910b40f): líquidos, camadas, deslizantes (+ bronze), arte onda 3 (Vila, Neve, Lava/inferno; 3a719 testes; pendências: animadores girar/vapor sem uso no portal/respiradouro/caldeirão, Árvore de ossos não medida). Depois: kit magnético genérico (análise em docs/explorador/kit-vagn-lacunas.md, agente a04a6836), sombra projetada (a45117dc), arte onda 4 (L10-L12), nova rodada de bugs.
+
 # 28/11 10:50: 0.6.13 PUBLICADA (de 4bec7ef2: cooperação, arte onda 2)
 
 - De release/0.6.13 (4bec7ef2 + bump 96fa4940 "chore(release): 0.6.13", 5 arquivos, no Cargo.lock só a entrada labirinto; `git push -u origin release/0.6.13`, branch nova). tsc do client na worktree: exit 0, nenhum erro. lib/nuvem/pureza.test.ts: 5 de 5. Mistura de líquidos fora das notas (não está pronta).
