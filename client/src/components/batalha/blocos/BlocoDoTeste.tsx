@@ -114,8 +114,8 @@ const CONTRAS: readonly Opcao<ContraNoBloco>[] = [
   ...CATEGORIAS_DO_TESTE.map((categoria): Opcao<ContraNoBloco> => ({ valor: categoria, rotulo: `Contra ${categoria}` })),
 ]
 
-/** Kit magnético (E3): "Teste contra: comum / deslocamento / desarme / derrubar". */
-function CategoriaNoBloco({ contra, onChange }: { contra: CategoriaDoTeste | undefined; onChange: (contra: CategoriaDoTeste | undefined) => void }) {
+/** Kit magnético (E3): "Teste contra: comum / deslocamento / desarme / derrubar". E4: também no teste da zona (`PecasDaZona`). */
+export function CategoriaNoBloco({ contra, onChange }: { contra: CategoriaDoTeste | undefined; onChange: (contra: CategoriaDoTeste | undefined) => void }) {
   return (
     <>
       <Escolha<ContraNoBloco> legenda="Teste contra" opcoes={CONTRAS} valor={contra ?? 'nenhuma'} onChange={(valor) => onChange(valor === 'nenhuma' ? undefined : valor)} />

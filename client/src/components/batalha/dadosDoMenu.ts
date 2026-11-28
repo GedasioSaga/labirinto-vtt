@@ -29,6 +29,8 @@ import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
 import { cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import type { MoverDoGolpe } from '../../lib/batalha/combate'
+import { cdDaDisputa } from '../../lib/batalha/disputa'
+import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
 import { direcaoDaRotacao, DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Casa, type Direcao, type PegadaNaGrade } from '../../lib/batalha/area'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
@@ -241,6 +243,8 @@ export interface GolpeNaTela {
    * por alvo na mira; o mesmo `moverDoGolpe` do host. `undefined` = não move com essas respostas. Ausente = a técnica não move.
    */
   moverNaMira?: (respostas: RespostasDoPedido) => MoverDoGolpe | undefined
+  /** Kit magnético (E4): "fica 2 rodadas: inimigo que entrar testa Espírito CD 13" (`textoDaZonaDoGolpe`). Ausente = a técnica não deixa zona. */
+  zonaNaMira?: string
   /** REQUISITOS G (ED1): os tipos do golpe montado, o ícone da tira (fogo, veneno, gelo...). Ausente = sem golpe. */
   tiposDoGolpe?: readonly TipoNaTira[]
   /** REQUISITOS G: o que a técnica soma nos acumuladores (o selo dourado "+1 Polaridade"). Ausente = nada. */
@@ -990,6 +994,11 @@ function golpeDaTecnica(
   // Kit magnético (E3): a prévia do Mover na mira só quando a técnica move (pelo efeito ou por alguma resposta).
   if (mecanica?.mover !== undefined || mecanica?.respostasMudam?.some((muda) => muda.mover !== undefined && muda.mover !== null) === true) {
     golpe.moverNaMira = (respostas) => moverDoGolpe(cartao, respostas)
+  }
+  // Kit magnético (E4): a zona que a técnica deixa, na mira (a CD pela ficha de quem usa, como o host rola).
+  if (mecanica?.zona !== undefined) {
+    const usa = { personagem, ...comBonus(bonus) }
+    golpe.zonaNaMira = textoDaZonaDoGolpe(mecanica.zona, (id) => sistema.atributos.find((atributo) => atributo.id === id)?.nome ?? id, (cd) => cdDaDisputa(cd, usa, sistema, 0))
   }
   if (mecanica?.semAlvo === true) golpe.semAlvo = true
   // F2 (fatia F): a área (Giro de Pá), o dano dividido (Lua Incandescente) e o lembrete da mira (Golpe Baixo).

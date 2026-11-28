@@ -1,0 +1,193 @@
+import { Container, Graphics, type Ticker } from 'pixi.js'
+import type { Casa } from '../lib/batalha/area'
+import type { ZonaDaBatalha } from '../lib/batalha/combate'
+import { pegadaDaFichaEm } from '../lib/batalha/movimentoEmBatalha'
+import { casasDaZona, pegadaDaZona } from '../lib/batalha/zona'
+import type { Token } from '../types/map'
+import { CONTORNO_DO_CAMPO } from './drawMarcasDoCampo'
+
+/**
+ * Kit magnético (docs/design/kit-magnetico/PLANO.md E4): AS ZONAS NO CHÃO no mapa do mestre, no molde do raio das
+ * auras (`drawAuras.ts`). Cada zona da batalha (`turnos.zonas`) pinta exatamente as casas que pegam (`casasDaZona`,
+ * a mesma conta do host): um véu leve e a borda só por fora (casa vizinha fora da zona), por baixo das auras, dos
+ * fios e das fichas. A zona que anda com quem usa segue a ficha dele.
+ *
+ * Movimento: a zona nova aparece em 200 ms (ease-out), sem pular; com `prefers-reduced-motion`, aparece pronta.
+ * Nada pisca: a zona fica no chão as rodadas dela. Traço em px de TELA: o zoom refaz; sem mudança, nada é desenhado.
+ */
+
+/** O véu: um pouco mais forte que o da aura (a zona é chão que pega, não um alcance). */
+const VEU_ALPHA = 0.12
+const BORDA_PX = 1.5
+const BORDA_ALPHA = 0.8
+const CONTORNO_PX = 3.5
+const CONTORNO_ALPHA = 0.35
+const ENTRADA_MS = 200
+/** O azul de aço do campo: a zona não tem uma cor de condição só (pode ter duas pegas). */
+const COR_DA_ZONA = 0x7fb4e8
+
+/** Uma zona pronta para desenhar: as casas dela na grade e o lado da casa, em px do mundo. */
+export interface ZonaNoMapa {
+  chave: string
+  casas: readonly Casa[]
+  casa: number
+  cor: number
+}
+
+export interface MovimentoDasZonas {
+  ticker: Pick<Ticker, 'add' | 'remove'>
+  reducedMotion: () => boolean
+  /** Agora, em ms. Padrão `performance.now()`. */
+  agora?: () => number
+}
+
+/**
+ * As zonas da batalha em casas: a de chão pela origem gravada, a que anda pela ficha de quem usa agora
+ * (`pegadaDaFichaEm`, a mesma conta do host). Quem usa fora do mapa, ou grade sem casa: sem desenho.
+ */
+export function zonasNoMapa(zonas: readonly ZonaDaBatalha[] | undefined, tokens: readonly Pick<Token, 'id' | 'x' | 'y' | 'size'>[], grid: number): ZonaNoMapa[] {
+  if (!(grid > 0) || zonas === undefined || zonas.length === 0) return []
+  const porId = new Map(tokens.map((token) => [token.id, token]))
+  const pegadaDe = (tokenId: string) => {
+    const token = porId.get(tokenId)
+    return token === undefined ? null : pegadaDaFichaEm({ x: token.x, y: token.y }, token.size, grid)
+  }
+  return zonas.flatMap((zona): ZonaNoMapa[] => {
+    const origem = pegadaDaZona(zona, pegadaDe)
+    if (origem === null) return []
+    // A zona no canto do mapa não pinta fora dele.
+    const casas = casasDaZona(zona, origem).filter((casa) => casa.col >= 0 && casa.row >= 0)
+    return casas.length === 0 ? [] : [{ chave: zona.id, casas, casa: grid, cor: COR_DA_ZONA }]
+  })
+}
+
+function geometria(zona: ZonaNoMapa, escala: number): string {
+  return `${zona.casas.map((casa) => `${casa.col},${casa.row}`).join(';')}|${zona.casa}|${zona.cor}|${escala}`
+}
+
+/** A borda por fora: o lado de cada casa cuja vizinha não é da zona. */
+function tracarBorda(grafico: Graphics, zona: ZonaNoMapa, dentro: ReadonlySet<string>): void {
+  const lado = zona.casa
+  for (const { col, row } of zona.casas) {
+    const x = col * lado
+    const y = row * lado
+    if (!dentro.has(`${col},${row - 1}`)) grafico.moveTo(x, y).lineTo(x + lado, y)
+    if (!dentro.has(`${col + 1},${row}`)) grafico.moveTo(x + lado, y).lineTo(x + lado, y + lado)
+    if (!dentro.has(`${col},${row + 1}`)) grafico.moveTo(x, y + lado).lineTo(x + lado, y + lado)
+    if (!dentro.has(`${col - 1},${row}`)) grafico.moveTo(x, y).lineTo(x, y + lado)
+  }
+}
+
+function pintar(grafico: Graphics, zona: ZonaNoMapa, escala: number): void {
+  const px = 1 / (escala > 0 ? escala : 1)
+  const dentro = new Set(zona.casas.map((casa) => `${casa.col},${casa.row}`))
+  grafico.clear()
+  for (const { col, row } of zona.casas) grafico.rect(col * zona.casa, row * zona.casa, zona.casa, zona.casa)
+  grafico.fill({ color: zona.cor, alpha: VEU_ALPHA })
+  tracarBorda(grafico, zona, dentro)
+  grafico.stroke({ width: CONTORNO_PX * px, color: CONTORNO_DO_CAMPO, alpha: CONTORNO_ALPHA })
+  tracarBorda(grafico, zona, dentro)
+  grafico.stroke({ width: BORDA_PX * px, color: zona.cor, alpha: BORDA_ALPHA })
+}
+
+interface ZonaDesenhada {
+  grafico: Graphics
+  geometria: string
+  /** Quando a entrada começou; `null` = já entrou. */
+  desde: number | null
+}
+
+interface ZonasDaCamada {
+  camada: Container
+  desenhar(zonas: readonly ZonaNoMapa[], escala: number): void
+}
+
+function criarZonas(pai: Container, movimento: MovimentoDasZonas): ZonasDaCamada {
+  const camada = new Container()
+  camada.label = 'zonas-da-batalha'
+  camada.eventMode = 'none'
+  camada.interactiveChildren = false
+  // Por baixo de tudo da camada que a recebe (as auras ficam por cima da zona).
+  pai.addChildAt(camada, 0)
+  const desenhadas = new Map<string, ZonaDesenhada>()
+  const agora = movimento.agora ?? (() => performance.now())
+  let andando = false
+
+  const passo = (): void => {
+    // A camada mãe (a das auras) some com a batalha: esta vai junto, e o relógio para aqui.
+    if (camada.destroyed) {
+      parar()
+      return
+    }
+    const instante = agora()
+    let falta = false
+    for (const zona of desenhadas.values()) {
+      if (zona.desde === null) continue
+      const t = Math.min(1, (instante - zona.desde) / ENTRADA_MS)
+      zona.grafico.alpha = 1 - (1 - t) ** 3
+      if (t >= 1) zona.desde = null
+      else falta = true
+    }
+    if (!falta) parar()
+  }
+  const parar = (): void => {
+    if (!andando) return
+    movimento.ticker.remove(passo)
+    andando = false
+  }
+  const andar = (): void => {
+    if (andando) return
+    movimento.ticker.add(passo)
+    andando = true
+  }
+
+  return {
+    camada,
+    desenhar(zonas, escala) {
+      const ficam = new Set(zonas.map((zona) => zona.chave))
+      for (const [chave, desenhada] of desenhadas) {
+        if (ficam.has(chave)) continue
+        desenhada.grafico.destroy()
+        desenhadas.delete(chave)
+      }
+      let entrou = false
+      for (const zona of zonas) {
+        const nova = geometria(zona, escala)
+        const antes = desenhadas.get(zona.chave)
+        if (antes !== undefined) {
+          if (antes.geometria === nova) continue
+          pintar(antes.grafico, zona, escala)
+          antes.geometria = nova
+          continue
+        }
+        const grafico = new Graphics()
+        pintar(grafico, zona, escala)
+        const parado = movimento.reducedMotion()
+        grafico.alpha = parado ? 1 : 0
+        camada.addChild(grafico)
+        desenhadas.set(zona.chave, { grafico, geometria: nova, desde: parado ? null : agora() })
+        if (!parado) entrou = true
+      }
+      if (entrou) andar()
+      if (desenhadas.size === 0) parar()
+    },
+  }
+}
+
+/** A camada de zonas de cada camada mãe: nasce no primeiro desenho e morre com a mãe (`destroy({ children: true })`). */
+const zonasPorCamada = new WeakMap<Container, ZonasDaCamada>()
+
+/**
+ * Desenha as zonas (`zonasNoMapa`) numa camada própria, por baixo do que já está em `pai` (a camada das auras).
+ * Uma chamada só no laço de desenho: a camada nasce no primeiro uso e some com a mãe.
+ */
+export function desenharZonasNaCamada(pai: Container, zonas: readonly ZonaNoMapa[], escala: number, movimento: MovimentoDasZonas): void {
+  if (pai.destroyed) return
+  let daCamada = zonasPorCamada.get(pai)
+  if (daCamada === undefined || daCamada.camada.destroyed) {
+    if (zonas.length === 0) return
+    daCamada = criarZonas(pai, movimento)
+    zonasPorCamada.set(pai, daCamada)
+  }
+  daCamada.desenhar(zonas, escala)
+}

@@ -1,11 +1,12 @@
 import { useId } from 'react'
 import { DANO_MAX, NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { CURAS_NO_ALVO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CURA, NOMES_QUE_TIRA_MAX, SELOS_NO_GOLPE_MAX, TEXTO_A_MAO_MAX, type Efeito, type Numero, type NumeroSimples, type Recurso } from '../../../lib/batalha/mecanica/modelo'
+import { centroDaArea, CURAS_NO_ALVO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CURA, NOMES_QUE_TIRA_MAX, SELOS_NO_GOLPE_MAX, TEXTO_A_MAO_MAX, type Efeito, type Numero, type NumeroSimples, type Recurso } from '../../../lib/batalha/mecanica/modelo'
 import { ehAjuda } from '../../../lib/batalha/mecanica/modelos'
 import { fraseDoEfeito } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, CampoInteiro, Escolha, Marcar, numeroDoTexto, semEspaco, Texto, textoDoNumero, type BlocosProps, type Opcao } from './controles'
 import { PecasDoSelo, type SeloDaPeca } from './PecasDoSelo'
 import { MOVER_DE_PARTIDA, PecasDoMover, type MoverDaPeca } from './PecasDoMover'
+import { PecasDaZona, zonaDePartida, type ZonaDaPeca } from './PecasDaZona'
 
 /**
  * O bloco 7 da mecânica: o que deixa. Fase 5 (SISTEMA.md §2 e §3): até 3
@@ -31,7 +32,7 @@ const QUAIS_TIRA: readonly Opcao<QuaisTira>[] = [
 ]
 
 /** A ordem fixa dos efeitos (a ficha gravada sai sempre igual; os selos guardam a ordem entre eles). */
-const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'aMao']
+const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'aMao']
 
 /** Fase 6 (H14): a parte do HP máximo com que o caído volta, de partida. */
 const REVIVER_DE_PARTIDA = 25
@@ -128,6 +129,10 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
   const revive = efeitos.find((efeito) => efeito.tipo === 'reviver')
   const lembretes = efeitos.flatMap((efeito, indice) => (efeito.tipo === 'aMao' ? [{ indice, texto: efeito.texto }] : []))
   const mover = efeitos.find((efeito): efeito is MoverDaPeca => efeito.tipo === 'mover')
+  const zona = efeitos.find((efeito): efeito is ZonaDaPeca => efeito.tipo === 'zona')
+  const { forma } = mecanica.alvo
+  // Kit magnético (E4): a zona é a área da própria técnica (a leitura recusa sem área, `conferirZona`).
+  const semArea = forma.tipo === 'um' || forma.tipo === 'varios' ? 'A zona é a área da técnica: escolha uma área (bloco 4).' : null
   // Fase 4: só no lugar da reação, o selo vai em quem atacou e a cura e o "tira selos" (efeitos da vez) não existem.
   const soReacao = mecanica.uso === 'reacao'
   const tambemReacao = mecanica.uso === 'ativaOuReacao'
@@ -241,6 +246,14 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
         onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'mover', sim ? MOVER_DE_PARTIDA : null)}
       />
       {mover !== undefined && <PecasDoMover mover={mover} ficha={ficha} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'mover', novo)} />}
+      {/* Kit magnético (E4): a área fica no chão (ou anda com quem usa) por rodadas, com 1 ou 2 pegas (uma por técnica). */}
+      <Marcar
+        rotulo="Zona no chão: a área fica por rodadas"
+        marcado={zona !== undefined}
+        bloqueio={zona === undefined ? cheioOu(daVez ?? semArea) : null}
+        onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'zona', sim ? zonaDePartida(ficha) : null)}
+      />
+      {zona !== undefined && <PecasDaZona zona={zona} ficha={ficha} longe={centroDaArea(forma) !== null} onChange={(nova) => trocarUm((efeito) => efeito.tipo === 'zona', nova)} />}
       <div className="lb-mec__lembretes">
         {lembretes.map((lembrete, numero) => (
           <div key={lembrete.indice} className="lb-mec__linha">

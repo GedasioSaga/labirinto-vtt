@@ -11,7 +11,9 @@ import { danoDaTecnica } from '../../../lib/batalha/leituraDaTecnica'
 import { pecasDoCartao } from '../../../lib/batalha/mecanica/leitura'
 import type { MoverDoGolpe } from '../../../lib/batalha/combate'
 import { textoDoDeslocamento } from '../../../lib/batalha/deslocamento'
-import { moverDoGolpe } from '../../../lib/batalha/mecanicasAMao'
+import { mecanicaDoCartao, moverDoGolpe } from '../../../lib/batalha/mecanicasAMao'
+import { cdDaDisputa } from '../../../lib/batalha/disputa'
+import { textoDaZonaDoGolpe } from '../../../lib/batalha/zona'
 import { caminhoNaPrevia, type FichaNaPrevia } from '../../../lib/batalha/previaDoMover'
 import type { CartaoDaFicha, Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
@@ -304,6 +306,12 @@ export function TestarDoAlcance({ cartao, quemUsa, sistema, grupo }: TestarDoAlc
 
   // Kit magnético (E3): o Mover do cartão (as respostas de partida) no boneco do teste.
   const seta = useMemo(() => setaDoMover(moverDoGolpe(cartao, undefined), parede), [cartao, parede])
+  // Kit magnético (E4): a zona do cartão (a área acesa fica as rodadas dela), na mesma frase da mira.
+  const zona = useMemo(() => {
+    const doCartao = mecanicaDoCartao(cartao)?.zona
+    if (doCartao === undefined) return null
+    return textoDaZonaDoGolpe(doCartao, (id) => sistema.atributos.find((atributo) => atributo.id === id)?.nome ?? id, (cd) => cdDaDisputa(cd, { personagem: quemUsa }, sistema, 0))
+  }, [cartao, quemUsa, sistema])
 
   const inicial = quemUsa.nome.trim().slice(0, 1).toUpperCase() || '?'
   useEffect(() => {
@@ -390,6 +398,7 @@ export function TestarDoAlcance({ cartao, quemUsa, sistema, grupo }: TestarDoAlc
         {nota}
       </p>
       {seta !== null && <p className="lb-alc__testar-nota">Mover, no boneco de teste: {seta.texto}{parede ? ' (com a parede)' : ''}.</p>}
+      {zona !== null && <p className="lb-alc__testar-nota">Zona: a área acesa {zona}.</p>}
     </section>
   )
 }

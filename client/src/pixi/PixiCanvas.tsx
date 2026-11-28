@@ -34,6 +34,7 @@ import { criarFiosDaBatalha } from './fiosDaBatalha'
 import { criarAlcanceDaBatalha } from './alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
 import { aurasNoMapa, criarAurasDaBatalha } from './drawAuras'
+import { desenharZonasNaCamada, zonasNoMapa } from './drawZonas'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarCalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
 import { acoesDaCarta } from '../lib/batalha/golpe'
@@ -2433,6 +2434,7 @@ function PixiCanvasDoContexto({
         // D9: o raio das auras, pelos selos da batalha da cena aberta (a imagem exportada e a grade hexagonal saem sem).
         const selosDaCena = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.selos
         aurasDaBatalha.desenhar(exportScene !== null || map.gridShape === 'hex' ? [] : aurasNoMapa(selosDaCena, map.tokens, map.grid, useCondicoesPropriasStore.getState().catalogo), camera.scale)
+        desenharZonasNaCamada(aurasDaBatalha.camada, exportScene !== null || map.gridShape === 'hex' ? [] : zonasNoMapa(useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.zonas, map.tokens, map.grid), camera.scale, { ticker: app.ticker, reducedMotion: prefersReducedMotion })
       }
       const pararDeOuvirAMira = useMiraNoMapa.subscribe((estado, antes) => {
         if (estado.local !== antes.local || estado.remotas !== antes.remotas || estado.foco !== antes.foco) redesenharAlcance(null)

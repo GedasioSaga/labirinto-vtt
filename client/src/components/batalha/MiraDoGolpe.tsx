@@ -1166,6 +1166,8 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
             {previa.texto}
           </p>
         ))}
+        {/* Kit magnético (E4): a zona que fica no chão depois do golpe. */}
+        {golpe.zonaNaMira !== undefined && <p className="bt-mira__nota">Zona: {golpe.zonaNaMira}.</p>}
         {golpe.custo.tipo === 'pergunta' && (
           <label className="bt-linha-campo">
             <span>Custo ({golpe.custo.recurso.toUpperCase()})</span>
