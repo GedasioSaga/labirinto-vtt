@@ -1,0 +1,414 @@
+/* ESPELHOS E FEIXE DE LUZ (28/11): a camada que se mexe por cima da base (a parede e a grade lavrada). */
+
+.qpz-ep {
+  --ep-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ep-foco: var(--lb-color-brass-bright, #f0cf7a);
+  --ep-outro: #8fd3ff;
+  --ep-nao: #ff6b5a;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.qpz-ep-base img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-ep__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* A moldura lavrada: acende de ouro por dentro quando todos os olhos acendem. */
+.qpz-ep__moldura {
+  position: absolute;
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(255, 214, 140, 0);
+  transition: box-shadow 700ms ease 200ms;
+}
+
+.qpz-ep.is-resolvido .qpz-ep__moldura {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 222, 150, 0.7),
+    inset 0 0 2.4cqw rgba(255, 196, 110, 0.35),
+    0 0 2cqw rgba(255, 190, 100, 0.25);
+}
+
+/* O feixe: soma luz na pedra (screen), por baixo das peças; respira devagar. A respiração é na opacidade do svg
+   inteiro (uma camada só, que o compositor anima), nunca num grupo de dentro (que repintaria o desfoque a cada quadro). */
+.qpz-ep__feixe {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  will-change: opacity;
+  animation: ep-respira 3.2s ease-in-out infinite;
+}
+
+.qpz-ep__halo {
+  opacity: 0.5;
+}
+
+.qpz-ep__brilho {
+  opacity: 0.85;
+}
+
+@keyframes ep-respira {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.86;
+  }
+  70% {
+    opacity: 0.96;
+  }
+}
+
+/* A casa sob o dedo, no arrasto: de bronze se cabe, de vermelho se não. */
+.qpz-ep__alvo {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 2px solid var(--ep-foco);
+  border-radius: 6px;
+  background: rgba(240, 207, 122, 0.14);
+  pointer-events: none;
+}
+
+.qpz-ep__alvo.is-nao-cabe {
+  border-color: var(--ep-nao);
+  background: rgba(255, 107, 90, 0.14);
+}
+
+/* A peça: a caixa da casa; o desenho gira dentro dela. */
+.qpz-ep__peca {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-ep__peca.is-movel {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.qpz-ep.is-parado .qpz-ep__peca.is-movel {
+  cursor: default;
+}
+
+.qpz-ep:not(.is-parado) .qpz-ep__peca.is-movel:active,
+.qpz-ep.is-arrastando .qpz-ep__peca {
+  cursor: grabbing;
+}
+
+/* O pino da peça que gira: um disco de bronze riscado sob ela. A cravada fica numa chapa de ferro com rebites. */
+.qpz-ep__peca::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.qpz-ep__peca.is-movel::before {
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0) 74%);
+  box-shadow: inset 0 0 0 1.5px rgba(226, 180, 106, 0.32);
+}
+
+.qpz-ep__peca.is-fixa:not(.is-pedra):not(.is-olho):not(.is-lampiao)::before {
+  inset: 10%;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 12% 12%, #8b8f94 0 4%, transparent 5%),
+    radial-gradient(circle at 88% 12%, #8b8f94 0 4%, transparent 5%),
+    radial-gradient(circle at 12% 88%, #8b8f94 0 4%, transparent 5%),
+    radial-gradient(circle at 88% 88%, #8b8f94 0 4%, transparent 5%),
+    linear-gradient(135deg, #3a3c40, #1f2124);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  opacity: 0.85;
+}
+
+.qpz-ep__giro {
+  position: absolute;
+  inset: 6%;
+  display: block;
+  transition:
+    transform 180ms var(--ep-ease),
+    scale 120ms var(--ep-ease);
+  filter: drop-shadow(0 0.18cqw 0.22cqw rgba(0, 0, 0, 0.75));
+}
+
+.qpz-ep__giro svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.qpz-ep:not(.is-parado) .qpz-ep__peca.is-movel:active .qpz-ep__giro {
+  scale: 0.95;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-ep:not(.is-parado) .qpz-ep__peca.is-movel:hover .qpz-ep__giro {
+    filter: brightness(1.1) drop-shadow(0 0.18cqw 0.22cqw rgba(0, 0, 0, 0.75));
+  }
+}
+
+.qpz-ep__peca.is-escolhida .qpz-ep__giro {
+  filter: drop-shadow(0 0 0.35cqw rgba(255, 214, 140, 0.95)) drop-shadow(0 0.18cqw 0.22cqw rgba(0, 0, 0, 0.75));
+}
+
+.qpz-ep__peca.is-de-outro .qpz-ep__giro {
+  filter: drop-shadow(0 0 0.3cqw var(--ep-outro)) drop-shadow(0 0.18cqw 0.22cqw rgba(0, 0, 0, 0.75));
+}
+
+.qpz-ep__peca:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--ep-foco);
+}
+
+/* A peça que saiu no arrasto fica como um vulto; o fantasma vai com o dedo. */
+.qpz-ep__peca.is-levantada {
+  opacity: 0.35;
+}
+
+.qpz-ep__fantasma {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 9;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.qpz-ep__fantasma .qpz-ep__giro {
+  scale: 1.08;
+  transition: scale 120ms var(--ep-ease);
+  filter: drop-shadow(0 0.8cqw 0.8cqw rgba(0, 0, 0, 0.6));
+}
+
+@starting-style {
+  .qpz-ep__fantasma .qpz-ep__giro {
+    scale: 1;
+  }
+}
+
+/* Ocupada ou na borda: um tranco curto, ouviu o toque mas não tem para onde ir. */
+.qpz-ep__peca.is-presa .qpz-ep__giro {
+  animation: ep-tranco 240ms ease-out;
+}
+
+@keyframes ep-tranco {
+  30% {
+    translate: -5% 0;
+  }
+  65% {
+    translate: 4% 0;
+  }
+}
+
+/* O olho de cristal: a íris muda de cor e a aura acende devagar. */
+.qpz-ep__peca.is-olho circle {
+  transition: fill 260ms ease-out;
+}
+
+.qpz-ep__aura {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ep-aura) 0%, rgba(0, 0, 0, 0) 66%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease-out;
+}
+
+.qpz-ep__peca.is-aceso .qpz-ep__aura {
+  opacity: 0.55;
+}
+
+.qpz-ep.is-resolvido .qpz-ep__peca.is-aceso .qpz-ep__aura {
+  opacity: 0.8;
+}
+
+.qpz-ep__quem {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: -1.2cqw;
+  translate: -50% 0;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  background: rgba(8, 14, 22, 0.82);
+  border: 1px solid var(--ep-outro);
+  color: #dff3ff;
+  font: 500 var(--lb-font-size-xs) / 1.2 var(--lb-font-utility);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A caixa da peça escolhida: um cartão escuro ao lado da grade, botões de 44 px. */
+.qpz-ep__controles {
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(14, 10, 8, 0.86);
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  color: var(--lb-color-parchment, #ece0c8);
+}
+
+.qpz-ep__titulo {
+  margin: 0;
+  font: 400 var(--lb-font-size-md) / 1.2 var(--lb-font-display);
+}
+
+.qpz-ep__estado,
+.qpz-ep__dica {
+  margin: 0;
+  color: var(--lb-color-parchment-dim, #b9ad96);
+  font: 400 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-ep__contagem {
+  margin: 0;
+  color: var(--ep-foco);
+  font: 500 var(--lb-font-size-xs) / 1.3 var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-ep__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.qpz-ep__cruz {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-areas:
+    '. cima .'
+    'esquerda . direita'
+    '. baixo .';
+  justify-content: center;
+  gap: 4px;
+}
+
+.qpz-ep__seta--cima {
+  grid-area: cima;
+}
+.qpz-ep__seta--esquerda {
+  grid-area: esquerda;
+}
+.qpz-ep__seta--direita {
+  grid-area: direita;
+}
+.qpz-ep__seta--baixo {
+  grid-area: baixo;
+}
+
+.qpz-ep__botao {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 190, 120, 0.4);
+  background: rgba(60, 40, 22, 0.6);
+  color: #f3dfb4;
+  font: 400 20px / 1 var(--lb-font-sans);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ep-ease),
+    background-color 150ms ease;
+}
+
+.qpz-ep__cruz .qpz-ep__botao {
+  font-size: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-ep__botao:hover:not(:disabled) {
+    background: rgba(96, 64, 32, 0.75);
+  }
+}
+
+.qpz-ep__botao:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.qpz-ep__botao:focus-visible {
+  outline: 3px solid var(--ep-foco);
+  outline-offset: 2px;
+}
+
+.qpz-ep__botao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qpz-ep__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* O teclado não anima: a peça já aparece no giro novo. */
+.qpz-ep[data-instantaneo] .qpz-ep__giro {
+  transition: none;
+}
+
+/* Movimento reduzido: nada gira animado e o feixe não respira; o acender dos olhos e da moldura (esmaecer) fica. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz-ep__giro {
+    transition: none;
+  }
+
+  .qpz-ep__feixe {
+    animation: none;
+  }
+
+  .qpz-ep__fantasma .qpz-ep__giro {
+    transition: none;
+  }
+
+  .qpz-ep__peca.is-presa .qpz-ep__giro {
+    animation: ep-aviso 260ms ease;
+  }
+
+  .qpz-ep:not(.is-parado) .qpz-ep__peca.is-movel:active .qpz-ep__giro {
+    scale: none;
+  }
+
+  .qpz-ep__botao:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@keyframes ep-aviso {
+  50% {
+    opacity: 0.55;
+  }
+}

@@ -37,8 +37,15 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha'>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos'>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // Os espelhos: os movimentos feitos (todos veem a grade); quantos olhos o feixe acende já está na grade, à vista de todos.
+  const espelhos = vista.espelhos
+  if (espelhos !== undefined) {
+    const movimentos = `${espelhos.movimentos} ${espelhos.movimentos === 1 ? 'movimento' : 'movimentos'}`
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${movimentos}.` }
+    return { destaque: espelhos.movimentos > 0 ? `${movimentos}.` : '', resto: `${espelhos.movimentos > 0 ? ' ' : ''}Gire os espelhos${espelhos.mover ? ' (e mude-os de casa)' : ''} até o feixe acender todos os olhos${espelhos.cores ? ' com a cor certa' : ''}.` }
+  }
   // O labirinto da bolinha: as inclinações feitas (todos veem a caixa); os buracos só entram no texto quando existem.
   const bolinha = vista.bolinha
   if (bolinha !== undefined) {

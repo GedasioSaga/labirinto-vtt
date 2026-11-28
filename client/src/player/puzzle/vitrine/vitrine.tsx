@@ -21,7 +21,8 @@ import type { CamadasDoPuzzle, CooperacaoDoPuzzle, DeslizantesDoPuzzle, IdDaPeca
 import { deslizantesPadrao, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
 import { sombraPadrao } from '../../../puzzles/sombra/sombra'
 import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../puzzles/bolinha/bolinha'
-import type { BolinhaDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
+import { espelhosPadrao, indicesMoveis, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
+import type { BolinhaDoPuzzle, EspelhosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -402,7 +403,33 @@ function caixaDaBolinha(nomePublico: string, mudar: Partial<BolinhaDoPuzzle>): (
   }
 }
 
+/**
+ * Os espelhos e o feixe de luz (28/11): `?puzzle=espelhos` (Dois olhos, de
+ * bronze: o prisma divide o feixe) e `espelhosCores` (o Vitral, de prata, com
+ * cores e peças que mudam de casa). O Bento já girou um espelho (pelo motor).
+ */
+function paredeDosEspelhos(nomePublico: string, mudar: Partial<EspelhosDoPuzzle>): () => Exemplo {
+  return () => {
+    const parede: EspelhosDoPuzzle = { ...espelhosPadrao(5150), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = parede
+    puzzle.dica = { tipo: 'texto', texto: parede.cores ? 'O vidro de cor tinge a luz que passa; cada olho só acende com a cor da gema dele.' : 'O prisma deixa metade da luz seguir reto e manda a outra metade para o lado.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'O último olho de cristal acende. A luz corre pelos veios da pedra, e a porta ao lado destrava.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    let n = 0
+    const pelo = { quem: BENTO, agora: Date.now(), modo: 'jogo' as const, pecaDoAcervo, novoId: () => `vitrine-${++n}` }
+    const comeco = progressoInicial(puzzle)
+    const moveis = indicesMoveis(tabuleiroDosEspelhos(parede).pecas)
+    const ultima = moveis.length - 1
+    const girado = agirNoPuzzle(puzzle, comeco, [], { tipo: 'mexerEspelho', peca: ultima, giro: ((comeco.espelhos?.giros[ultima] ?? 0) + 1) % 4 }, pelo)
+    return { puzzle, mochila: [vaga(CORDA)], progresso: girado.progresso }
+  }
+}
+
 const EXEMPLOS = {
+  espelhos: paredeDosEspelhos('Galeria dos Dois Olhos', {}),
+  espelhosCores: paredeDosEspelhos('Capela do Vitral', { fabrica: 'vitral', material: 'prata', cores: true, mover: true }),
   bolinha: caixaDaBolinha('Caixa do Claustro', {}),
   bolinhaBuracos: caixaDaBolinha('Caixa do Ferreiro', { desenho: 'gerado', lado: 8, semente: 4242, material: 'latao', buracos: true, tempo: 90 }),
   sombra: bancadaDeSombra('Parede do Corvo', {}),
