@@ -1326,7 +1326,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // Fase ED4: a técnica do golpe, para o "+N se acertar" do acumulador (o rastro da store lê no acerto).
   if (tecnica !== null && pedido.tipo === 'habilidade') golpe.tecnicaId = tecnica.cartao.id
   // Kit magnético (E2): os fatos do golpe (corpo a corpo, etiquetas da arma e da bala), só do host: o "só em" do acumulador e do gatilho.
-  golpe.fatos = fatosDoGolpe
+  // Fatia C7: o golpe fica à vista de todos; nos fatos guardados a técnica oculta vai como "???" (o id segue casando o filtro).
+  golpe.fatos = fatosDoGolpe.tecnica !== null && tecnica !== null && ocultoNaBatalha(personagem, tecnica.cartao) ? { ...fatosDoGolpe, tecnica: { ...fatosDoGolpe.tecnica, nome: NOME_DO_OCULTO } } : fatosDoGolpe
   // R1: a técnica que marca ao acertar (Desenhar o Alvo) e a arma que atira (o acerto lembra a passiva de marca).
   if (tecnica !== null && sistema !== null && lerMarca(tecnica.cartao, sistema)?.tipo === 'aoAcertar') golpe.marca = tecnica.cartao.id
   // F3 (Q6): o selo marcado na mira vai junto; pega em cada alvo que o golpe acerta (a store aplica).
