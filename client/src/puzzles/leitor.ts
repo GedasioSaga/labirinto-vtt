@@ -25,6 +25,7 @@ import { lerMistura } from './mistura/mistura'
 import { lerCamadas } from './camadas/camadas'
 import { LANCES_MAX, lerDeslizantes } from './deslizantes/deslizantes'
 import { lerSombra, MOVIMENTOS_MAX } from './sombra/sombra'
+import { INCLINACOES_MAX, lerBolinha } from './bolinha/bolinha'
 import { lerGiratorias } from './giratorias/giratorias'
 import { lerInterruptores } from './interruptores/interruptores'
 import { aceitaMolduraPorta, PADROES_DOS_MODELOS, POSICAO_DA_TROCA_PADRAO, PESO_DA_TROCA_PADRAO, PV_DO_CASTIGO_PADRAO, puzzleDoModelo, visualEhPorta } from './padroes'
@@ -64,6 +65,8 @@ import {
   CASAS_DO_TRILHO,
   GIROS_DA_SOMBRA,
   PECAS_DA_SOMBRA_MAX,
+  DIRECOES_DA_BOLINHA,
+  LADO_DA_BOLINHA_MAX,
 } from './tipos'
 import { ehPlaca } from './relevo/placas'
 import type { VisualDoRelevo } from './tipos'
@@ -207,7 +210,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
   const padrao = puzzleDoModelo(visual.tipo === 'modelo' ? visual.modelo : 'fonte')
   const futuro = lerFuturo(bruto.futuro)
   // A porta ligada abre com um visual de porta, com o medalhão das peças giratórias, com o painel dos interruptores ou com os pontos da cooperação.
-  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra'
+  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha'
   const puzzle: Puzzle = {
     nome: textoNaoVazio(bruto.nome, NOME_DO_PUZZLE_MAX, padrao.nome),
     nomePublico: textoLido(bruto.nomePublico, NOME_DO_PUZZLE_MAX, padrao.nomePublico),
@@ -394,6 +397,9 @@ function lerFuturo(valor: unknown): Puzzle['futuro'] {
   // A sombra projetada também (a imagem só como referência de mídia).
   const sombra = lerSombra(valor, imagemLida)
   if (sombra !== null) return sombra
+  // O labirinto da bolinha também.
+  const bolinha = lerBolinha(valor)
+  if (bolinha !== null) return bolinha
   if (!isRecord(valor) || typeof valor.tipo !== 'string' || valor.tipo === '') return undefined
   let json: string
   try {
@@ -485,6 +491,25 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
     )
     if (giros.length > 0 && giros.length === casas.length && [...giros, ...casas].every((n) => n !== -1)) {
       progresso.sombra = { giros, casas, luz: inteiroEntre(brutos.luz, 0, CASAS_DA_LUZ - 1, 0), movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_MAX, 0), ultimas }
+    }
+  }
+  // O labirinto da bolinha: a casa, as contas, quando a tentativa começou e a última inclinação (o motor ainda confere com o labirinto).
+  if (isRecord(valor.bolinha)) {
+    const brutos = valor.bolinha
+    const casaMax = LADO_DA_BOLINHA_MAX * LADO_DA_BOLINHA_MAX - 1
+    const casa = inteiroEntre(brutos.casa, 0, casaMax, -1)
+    const ultima = isRecord(brutos.ultima) ? brutos.ultima : null
+    const direcao = ultima === null ? undefined : DIRECOES_DA_BOLINHA.find((lado) => lado === ultima.direcao)
+    const de = ultima === null ? -1 : inteiroEntre(ultima.de, 0, casaMax, -1)
+    if (casa !== -1) {
+      progresso.bolinha = {
+        casa,
+        inclinacoes: inteiroEntre(brutos.inclinacoes, 0, INCLINACOES_MAX, 0),
+        quedas: inteiroEntre(brutos.quedas, 0, INCLINACOES_MAX, 0),
+        esgotados: inteiroEntre(brutos.esgotados, 0, INCLINACOES_MAX, 0),
+        desde: typeof brutos.desde === 'number' && Number.isFinite(brutos.desde) && brutos.desde >= 0 ? brutos.desde : null,
+        ultima: ultima !== null && direcao !== undefined && de !== -1 ? { n: inteiroEntre(ultima.n, 0, INCLINACOES_MAX, 0), de, direcao, por: lerQuem(ultima.por) } : null,
+      }
     }
   }
   return progresso
@@ -618,6 +643,11 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       const giro = valor.giro === undefined ? undefined : indiceLido(valor.giro)
       if (alvo === null || casa === null || giro === null || (casa === undefined && giro === undefined)) return null
       return { tipo: 'mexerSombra', alvo, ...(casa !== undefined ? { casa } : {}), ...(giro !== undefined ? { giro } : {}) }
+    }
+    case 'inclinar': {
+      // Só o lado: a casa onde a bolinha para é o host quem diz.
+      const direcao = DIRECOES_DA_BOLINHA.find((lado) => lado === valor.direcao)
+      return direcao === undefined ? null : { tipo: 'inclinar', direcao }
     }
     default:
       return null

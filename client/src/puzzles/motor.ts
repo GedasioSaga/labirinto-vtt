@@ -35,6 +35,7 @@ import { AGUA, aindaDaReceita, bateComOAlvo, cabeIngrediente, comecoDaMistura, d
 import { camadasDoPuzzle, giroAoPousar, girado, mesaCerta, mesaNoProgresso } from './camadas/camadas'
 import { comUltima, deslizantesDoPuzzle, deslizar, tabuleiroCerto, tabuleiroNoProgresso } from './deslizantes/deslizantes'
 import { bancadaNoProgresso, mexerNaBancada, sombraCerta, sombraDoPuzzle } from './sombra/sombra'
+import { bolinhaDoPuzzle, caixaNoProgresso, inclinarNaCaixa, labirintoDaBolinha, recomecarNaCaixa } from './bolinha/bolinha'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -43,6 +44,7 @@ import type {
   CamadasNoProgresso,
   DeslizantesDoPuzzle,
   SombraDoPuzzle,
+  BolinhaDoPuzzle,
   CombinacaoDoPuzzle,
   ContextoDoMotor,
   CooperacaoDoPuzzle,
@@ -101,7 +103,7 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -184,14 +186,17 @@ export function agirNoPuzzle(
   const deslizantes = deslizantesDoPuzzle(puzzle)
   // Na combinação, nas peças giratórias, nos interruptores, na cooperação, na mistura e no tabuleiro deslizante os encaixes não aparecem: o pedido é de uma tela de antes da troca de mecânica.
   const sombra = sombraDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null
+  const bolinha = bolinhaDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null
   switch (acao.tipo) {
     case 'deslizar':
       return deslizantes === null ? recusa(progresso, mochila, 'mudou') : deslizarPeca(puzzle, deslizantes, progresso, mochila, acao.peca, contexto)
     case 'mexerSombra':
       return sombra === null ? recusa(progresso, mochila, 'mudou') : mexerNaSombra(puzzle, sombra, progresso, mochila, acao, contexto)
+    case 'inclinar':
+      return bolinha === null ? recusa(progresso, mochila, 'mudou') : inclinarACaixa(puzzle, bolinha, progresso, mochila, acao.direcao, contexto)
     case 'por':
       // Na mesa de luz a lâmina vai pela pilha (`empilhar`): o host acha o encaixe dela.
       return semEncaixes || camadas !== null ? recusa(progresso, mochila, 'mudou') : por(puzzle, progresso, mochila, acao, contexto)
@@ -224,6 +229,8 @@ export function agirNoPuzzle(
     case 'deitar':
       return mistura === null ? recusa(progresso, mochila, 'mudou') : deitar(puzzle, mistura, progresso, mochila, acao, contexto)
     case 'recomecar':
+      // Na mistura, a bancada recomeça; no labirinto da bolinha, a bolinha volta ao começo.
+      if (bolinha !== null) return recomecarACaixa(puzzle, bolinha, progresso, mochila, contexto)
       return mistura === null ? recusa(progresso, mochila, 'mudou') : recomecarBancada(puzzle, mistura, progresso, mochila, contexto)
   }
 }
@@ -500,6 +507,33 @@ function mexerNaSombra(puzzle: Puzzle, sombra: SombraDoPuzzle, progresso: Progre
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.sombra = nova
   if (sombraCerta(nova, sombra)) resolver(a)
+  return fim(a)
+}
+
+// ------------------------------------------------------------------ o labirinto da bolinha
+
+/**
+ * Inclina a caixa: a bolinha rola até bater numa parede, cair num buraco (e
+ * voltar) ou cair na saída, que resolve. Inclinar para o lado em que ela já
+ * está encostada não muda nada e não vai para ninguém (a tela nem manda).
+ */
+function inclinarACaixa(puzzle: Puzzle, bolinha: BolinhaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], direcao: Extract<AcaoNoPuzzle, { tipo: 'inclinar' }>['direcao'], contexto: ContextoDoMotor): ResultadoDoMotor {
+  const labirinto = labirintoDaBolinha(bolinha)
+  const feito = inclinarNaCaixa(caixaNoProgresso(progresso, labirinto), bolinha, labirinto, direcao, contexto.quem, contexto.agora)
+  if (feito === null) return recusa(progresso, mochila, 'bolinha_parada')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.bolinha = feito.caixa
+  if (feito.saiu) resolver(a)
+  return fim(a)
+}
+
+/** O Recomeçar do jogador: a bolinha volta ao começo (quando o mestre deixa). */
+function recomecarACaixa(puzzle: Puzzle, bolinha: BolinhaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], contexto: ContextoDoMotor): ResultadoDoMotor {
+  const labirinto = labirintoDaBolinha(bolinha)
+  const nova = recomecarNaCaixa(caixaNoProgresso(progresso, labirinto), bolinha, labirinto)
+  if (nova === null) return recusa(progresso, mochila, 'bolinha_parada')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.bolinha = nova
   return fim(a)
 }
 

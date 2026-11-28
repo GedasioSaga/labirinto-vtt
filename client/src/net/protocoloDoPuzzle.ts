@@ -23,6 +23,12 @@ import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { ALGARISMOS } from '../puzzles/combinacao'
 import {
   FIGURAS_DAS_DESLIZANTES,
+  AO_CAIR_NA_BOLINHA,
+  DIRECOES_DA_BOLINHA,
+  LADO_DA_BOLINHA_MAX,
+  LADO_DA_BOLINHA_MIN,
+  MATERIAIS_DA_BOLINHA,
+  TEMPO_DA_BOLINHA_MAX,
   ALVO_DA_LUZ,
   CASAS_DA_LUZ,
   CASAS_DO_TRILHO,
@@ -96,6 +102,7 @@ import type {
   CamadasNaVista,
   DeslizantesNaVista,
   SombraNaVista,
+  BolinhaNaVista,
   LaminaNaVista,
   AlvoDaMisturaNaVista,
   MisturaNaVista,
@@ -521,6 +528,34 @@ function lerSombraNaVista(value: unknown): SombraNaVista | null | undefined {
   return { figura, imagem: value.imagem === null ? null : imagemDoFio(value.imagem), material, luzMove: value.luzMove, luz: value.luz, movimentos: value.movimentos, pecas, ultimas }
 }
 
+/** A caixa do labirinto da bolinha: ausente = não é desse tipo (`undefined`); torta = `null`, e a vista cai inteira. */
+function lerBolinhaNaVista(value: unknown): BolinhaNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const material = umDaLista(MATERIAIS_DA_BOLINHA, value.material)
+  const aoCair = umDaLista(AO_CAIR_NA_BOLINHA, value.aoCair)
+  const lado = value.lado
+  if (material === undefined || aoCair === undefined || typeof lado !== 'number' || !Number.isInteger(lado) || lado < LADO_DA_BOLINHA_MIN || lado > LADO_DA_BOLINHA_MAX) return null
+  const total = lado * lado
+  const ehCasa = (casa: unknown): casa is number => inteiroAte(casa, total - 1)
+  const { paredes, restaMs } = value
+  if (typeof paredes !== 'string' || paredes.length !== total || !/^[0-9a-f]+$/.test(paredes)) return null
+  if (!ehCasa(value.saida) || !ehCasa(value.inicio) || !ehCasa(value.casa) || typeof value.recomecar !== 'boolean') return null
+  if (!inteiroAte(value.inclinacoes, NUMERO_MAX) || !inteiroAte(value.quedas, NUMERO_MAX) || !inteiroAte(value.esgotados, NUMERO_MAX) || !inteiroAte(value.tempo, TEMPO_DA_BOLINHA_MAX)) return null
+  if (restaMs !== null && !(typeof restaMs === 'number' && Number.isFinite(restaMs) && restaMs >= 0 && restaMs <= TEMPO_DA_BOLINHA_MAX * 1000)) return null
+  const buracos = lerLista(value.buracos, total, (buraco) => (ehCasa(buraco) ? buraco : null))
+  if (buracos === null) return null
+  let ultima: BolinhaNaVista['ultima'] = null
+  if (value.ultima !== null) {
+    const bruta = value.ultima
+    if (!isRecord(bruta)) return null
+    const direcao = umDaLista(DIRECOES_DA_BOLINHA, bruta.direcao)
+    if (direcao === undefined || !inteiroAte(bruta.n, NUMERO_MAX) || !ehCasa(bruta.de) || !textoAte(bruta.por, NOME_NO_FIO_MAX)) return null
+    ultima = { n: bruta.n, de: bruta.de, direcao, por: bruta.por }
+  }
+  return { material, lado, paredes, buracos, saida: value.saida, inicio: value.inicio, casa: value.casa, aoCair, recomecar: value.recomecar, inclinacoes: value.inclinacoes, quedas: value.quedas, tempo: value.tempo, restaMs, esgotados: value.esgotados, ultima }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -560,6 +595,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   const camadas = lerCamadasNaVista(value.camadas)
   const deslizantes = lerDeslizantesNaVista(value.deslizantes)
   const sombra = lerSombraNaVista(value.sombra)
+  const bolinha = lerBolinhaNaVista(value.bolinha)
+  if (bolinha === null) return null
   if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
@@ -570,6 +607,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (camadas !== undefined) vista.camadas = camadas
   if (deslizantes !== undefined) vista.deslizantes = deslizantes
   if (sombra !== undefined) vista.sombra = sombra
+  if (bolinha !== undefined) vista.bolinha = bolinha
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }
