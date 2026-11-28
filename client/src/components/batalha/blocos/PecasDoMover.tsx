@@ -1,7 +1,8 @@
 import { DANO_MAX, NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { CASAS_DO_MOVER_MAX } from '../../../lib/batalha/mecanica/pecas'
-import { CD_MAX, TESTE_DO_TIPO_DE_PARTIDA, type MoverDaMecanica, type TesteDoTipo } from '../../../lib/batalha/mecanica/modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type MoverDaMecanica, type TesteDoTipo } from '../../../lib/batalha/mecanica/modelo'
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
+import { CampoDaCd } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto, type Opcao } from './controles'
 
 /**
@@ -43,7 +44,8 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
     const { teste: _antes, ...semTeste } = mover
     onChange(novo === undefined ? semTeste : { ...semTeste, teste: novo })
   }
-  const cdFixa = teste !== undefined && 'fixo' in teste.cd ? teste.cd.fixo : null
+  // Kit magnético (item I): a CD por número ou fórmula (a da fruta, com os valores da ficha); a da Concentração fica à parte.
+  const cdDeUmValor = teste === undefined || 'porCarga' in teste.cd ? null : teste.cd
   const condicao = mover.aoChegarColado
   return (
     <div className="lb-mec__linha lb-mec__linha--recuo">
@@ -60,10 +62,10 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
       {mover.quem === 'alvo' && teste !== undefined && (
         <>
           <Escolha legenda="O alvo testa" opcoes={atributos.map((atributo) => ({ valor: atributo.id, rotulo: atributo.nome }))} valor={teste.atributo} onChange={(atributo) => trocarTeste({ ...teste, atributo })} />
-          {cdFixa === null ? (
-            <p className="lb-field__hint">A CD deste teste veio por fórmula: o editor mostra só a CD fixa.</p>
+          {cdDeUmValor === null ? (
+            <p className="lb-field__hint">A CD deste teste muda com a Concentração: o editor mostra só a CD de um valor.</p>
           ) : (
-            <CampoInteiro rotulo="Contra CD" valor={cdFixa} minimo={1} maximo={CD_MAX} onChange={(cd) => trocarTeste({ ...teste, cd: { fixo: cd } })} />
+            <CampoDaCd rotulo="Contra CD" numero={cdDeUmValor} ficha={ficha} onChange={(cd) => trocarTeste({ ...teste, cd })} />
           )}
         </>
       )}

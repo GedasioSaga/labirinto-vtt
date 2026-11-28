@@ -1,7 +1,7 @@
 import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { CD_MAX, PEGAS_DA_ZONA_MAX, RODADAS_DA_ZONA_MAX, TESTE_DO_TIPO_DE_PARTIDA, type PegaDaZonaDaMecanica, type TesteDoTipo, type ZonaDaMecanica } from '../../../lib/batalha/mecanica/modelo'
+import { PEGAS_DA_ZONA_MAX, RODADAS_DA_ZONA_MAX, TESTE_DO_TIPO_DE_PARTIDA, type PegaDaZonaDaMecanica, type TesteDoTipo, type ZonaDaMecanica } from '../../../lib/batalha/mecanica/modelo'
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
-import { CategoriaNoBloco } from './BlocoDoTeste'
+import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto, type Opcao } from './controles'
 
 /**
@@ -51,7 +51,8 @@ function PecasDaPega({ pega, ficha, onChange }: { pega: PegaDaZonaDaMecanica; fi
     const { teste: _antes, ...semTeste } = pega
     onChange(novo === undefined ? semTeste : { ...semTeste, teste: novo })
   }
-  const cdFixa = teste !== undefined && 'fixo' in teste.cd ? teste.cd.fixo : null
+  // Kit magnético (item K): a CD por número ou fórmula (a da fruta); a da Concentração fica à parte.
+  const cdDeUmValor = teste === undefined || 'porCarga' in teste.cd ? null : teste.cd
   return (
     <div className="lb-mec__linha lb-mec__linha--recuo">
       <Escolha<PegaDaZonaDaMecanica['quem']> legenda="Quem pega" opcoes={QUEM_PEGA} valor={pega.quem} onChange={(quem) => onChange({ ...pega, quem })} />
@@ -67,10 +68,10 @@ function PecasDaPega({ pega, ficha, onChange }: { pega: PegaDaZonaDaMecanica; fi
       ) : (
         <>
           <Escolha legenda="Testa" opcoes={atributos.map((atributo) => ({ valor: atributo.id, rotulo: atributo.nome }))} valor={teste.atributo} onChange={(atributo) => trocarTeste({ ...teste, atributo })} />
-          {cdFixa === null ? (
-            <p className="lb-field__hint">A CD deste teste veio por fórmula: o editor mostra só a CD fixa.</p>
+          {cdDeUmValor === null ? (
+            <p className="lb-field__hint">A CD deste teste muda com a Concentração: o editor mostra só a CD de um valor.</p>
           ) : (
-            <CampoInteiro rotulo="Contra CD" valor={cdFixa} minimo={1} maximo={CD_MAX} onChange={(cd) => trocarTeste({ ...teste, cd: { fixo: cd } })} />
+            <CampoDaCd rotulo="Contra CD" numero={cdDeUmValor} ficha={ficha} onChange={(cd) => trocarTeste({ ...teste, cd })} />
           )}
           <CategoriaNoBloco
             contra={teste.contra}

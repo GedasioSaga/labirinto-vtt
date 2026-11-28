@@ -3,6 +3,7 @@ import { CD_MAX, FORMULA_MAX, type CdDoTeste, type MecanicaV1, type NumeroDaCd, 
 import { ehAjuda, testeNovo } from '../../../lib/batalha/mecanica/modelos'
 import { CATEGORIAS_DO_TESTE, type CategoriaDoTeste } from '../../../lib/batalha/mecanica/pecas'
 import { fraseDoTeste, previaDaCd, type FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
+import { valoresDaFicha } from '../../../lib/batalha/valoresDaFicha'
 import { Bloco, Escolha, Marcar, numeroDoTexto, Texto, textoDoNumero, type BlocosProps, type Opcao } from './controles'
 
 /** O bloco 5 da mecânica: como acerta (reage, não erra, teste contra CD com "metade se passar", disputa). */
@@ -25,13 +26,34 @@ function QuemRolaNoBloco({ legenda, quem, ficha, onChange }: { legenda: string; 
   )
 }
 
-/** Uma CD de uma carga: o número ou a fórmula num campo só ("12", "12 + mod(Carisma)"), com a prévia na ficha. */
-function CampoDaCd({ rotulo, numero, ficha, onChange }: { rotulo: string; numero: NumeroSimples; ficha: FichaDaPrevia; onChange: (numero: NumeroSimples) => void }) {
+/** O texto da fórmula com mais um nome somado no fim ("10" + Campo = "10 + Campo"). */
+function somadoNaFormula(texto: string, nome: string): string {
+  const limpo = texto.trim()
+  return limpo === '' ? nome : `${limpo} + ${nome}`
+}
+
+/**
+ * Uma CD (de uma carga, do teste, do Mover, da zona): o número ou a fórmula num campo só ("12", "12 + mod(Carisma)"),
+ * com a prévia na ficha. Kit magnético (D8): embaixo, os valores da ficha de quem usa como atalho; o clique soma o
+ * nome na fórmula ("10 + Proficiência em Fruta"), e a fórmula lê o número na hora.
+ */
+export function CampoDaCd({ rotulo, numero, ficha, onChange }: { rotulo: string; numero: NumeroSimples; ficha: FichaDaPrevia; onChange: (numero: NumeroSimples) => void }) {
   const previa = 'formula' in numero ? previaDaCd(numero.formula, ficha) : null
+  const valores = valoresDaFicha(ficha.personagem)
+  const texto = textoDoNumero(numero)
   return (
     <span className="lb-mec__cd">
-      <Texto rotulo={rotulo} valor={textoDoNumero(numero)} maximo={FORMULA_MAX} placeholder="Ex.: 12 + mod(Carisma)" onChange={(texto) => onChange(numeroDoTexto(texto, CD_MAX))} />
+      <Texto rotulo={rotulo} valor={texto} maximo={FORMULA_MAX} placeholder="Ex.: 12 + mod(Carisma)" onChange={(novo) => onChange(numeroDoTexto(novo, CD_MAX))} />
       {previa !== null && <span className="lb-mec__numero-depois">{previa}</span>}
+      {valores.length > 0 && (
+        <span className="lb-mec__linha" role="group" aria-label={`Valores da ficha para somar em ${rotulo}`}>
+          {valores.map((valor) => (
+            <button key={valor.nome} type="button" className="lb-ed__link" onClick={() => onChange(numeroDoTexto(somadoNaFormula(texto, valor.nome), CD_MAX))}>
+              + {valor.nome} ({valor.n})
+            </button>
+          ))}
+        </span>
+      )}
     </span>
   )
 }
@@ -91,7 +113,7 @@ function TesteDeResistencia({ teste, mecanica, ficha, onChange }: { teste: Extra
         />
         {'porCarga' in teste.cd ? <CdPorCarga cd={teste.cd} ficha={ficha} onChange={(cd) => onChange({ ...teste, cd })} /> : <CampoDaCd rotulo="CD" numero={teste.cd} ficha={ficha} onChange={(cd) => onChange({ ...teste, cd })} />}
       </div>
-      <p className="lb-field__hint">O app rola o d20 do alvo + o mod do atributo (metade do rank). Passa com o total igual ou acima da CD. Na fórmula, mod(Carisma) é o mod de quem usa.</p>
+      <p className="lb-field__hint">O app rola o d20 do alvo + o mod do atributo (metade do rank). Passa com o total igual ou acima da CD. Na fórmula, mod(Carisma) é o mod de quem usa, e um valor da ficha (o Campo) entra pelo nome.</p>
       <Escolha<SePassar>
         legenda="Se o alvo passar"
         opcoes={[
