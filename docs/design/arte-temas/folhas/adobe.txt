@@ -1,0 +1,9 @@
+adobe: croma p95 0.231 (DENTRO; teto 0.26), media 0.204
+maior canal das faixas e tampas 244 (DENTRO; teto 245)
+faixa 0: emenda em x 0.0186 contra vizinhas 0.0144 (1.30 vez; teto 1,6) DENTRO
+faixa 1: emenda em x 0.0123 contra vizinhas 0.0139 (0.88 vez; teto 1,6) DENTRO
+faixa 2: emenda em x 0.0173 contra vizinhas 0.0159 (1.09 vez; teto 1,6) DENTRO
+faixa 3: emenda em x 0.0091 contra vizinhas 0.0139 (0.65 vez; teto 1,6) DENTRO
+faixa 4: emenda em x 0.0075 contra vizinhas 0.0148 (0.51 vez; teto 1,6) DENTRO
+faixa 5: emenda em x 0.0111 contra vizinhas 0.0178 (0.62 vez; teto 1,6) DENTRO
+faixa 6: emenda em x 0.0146 contra vizinhas 0.0166 (0.88 vez; teto 1,6) DENTRO

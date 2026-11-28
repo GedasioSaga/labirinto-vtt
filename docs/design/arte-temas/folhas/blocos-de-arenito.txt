@@ -1,0 +1,9 @@
+blocos-de-arenito: croma p95 0.263 (DENTRO; teto 0.28), media 0.234
+maior canal das faixas e tampas 243 (DENTRO; teto 245)
+faixa 0: emenda em x 0.0152 contra vizinhas 0.0172 (0.89 vez; teto 1,6) DENTRO
+faixa 1: emenda em x 0.0169 contra vizinhas 0.0169 (1.00 vez; teto 1,6) DENTRO
+faixa 2: emenda em x 0.0181 contra vizinhas 0.0179 (1.01 vez; teto 1,6) DENTRO
+faixa 3: emenda em x 0.0161 contra vizinhas 0.0165 (0.98 vez; teto 1,6) DENTRO
+faixa 4: emenda em x 0.0226 contra vizinhas 0.0171 (1.32 vez; teto 1,6) DENTRO
+faixa 5: emenda em x 0.0130 contra vizinhas 0.0165 (0.79 vez; teto 1,6) DENTRO
+faixa 6: emenda em x 0.0178 contra vizinhas 0.0183 (0.97 vez; teto 1,6) DENTRO
