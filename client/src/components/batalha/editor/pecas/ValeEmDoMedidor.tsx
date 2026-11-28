@@ -1,7 +1,8 @@
 import { mesmaReferencia } from '../../../../lib/batalha/requisitos/contexto'
-import type { AcumuladorDaFicha, Referencia, ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
+import { subidaDeGolpe } from '../../../../lib/batalha/requisitos/ler'
+import { SUBIDAS_POR_RODADA_MAX, type AcumuladorDaFicha, type Referencia, type SubidaDoAcumulador, type ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { ETIQUETA_MAX } from '../../../../lib/batalha/etiquetas'
-import { Campo, Frase, Nota, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { Caixa, Campo, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { OpcaoDaPeca } from './vocabulario'
 
 type OndeVale = ValeEmDoGolpe['em']
@@ -102,6 +103,38 @@ export function FiltroDoGolpe({ rotulo, frase, vale, tecnicas, comDona = false, 
         {ondeDaEtiqueta !== 'nenhuma' && <TextoCurto rotulo={`${rotulo}: qual etiqueta`} valor={atual.etiqueta ?? ''} maximo={ETIQUETA_MAX} placeholder="Metálico" onChange={(texto) => trocarEtiqueta(ondeDaEtiqueta, texto)} />}
       </Frase>
     </Campo>
+  )
+}
+
+/** A regra com o "só em" e o teto trocados (ausente = sem o campo), sem perder o resto do jeito de subir. */
+function comOsFiltros(regra: SubidaDoAcumulador, se: ValeEmDoGolpe | undefined, porRodada: number | undefined): SubidaDoAcumulador {
+  const nova: SubidaDoAcumulador = { ...regra }
+  delete nova.se
+  delete nova.porRodada
+  if (se !== undefined) nova.se = se
+  if (porRodada !== undefined) nova.porRodada = porRodada
+  return nova
+}
+
+/**
+ * Kit magnético (docs/design/kit-magnetico/PLANO.md E2, lacuna 3): os filtros de UMA regra de subir. O "só em" é o
+ * filtro de golpe de todos (só nas subidas de golpe: acertar, receber dano, esquivar, derrubar e o "se acertar" da
+ * técnica); o "no máximo N por rodada" vale em toda regra. O motor confere com as mesmas funções (`golpeVale`).
+ */
+export function FiltrosDaSubida({ regra, tecnicas, aoMudar }: { regra: SubidaDoAcumulador; tecnicas: readonly Referencia[]; aoMudar: (regra: SubidaDoAcumulador) => void }) {
+  return (
+    <>
+      {subidaDeGolpe(regra) && <FiltroDoGolpe rotulo="Só em" frase="Só sobe em" vale={regra.se} tecnicas={tecnicas} comDona aoMudar={(se) => aoMudar(comOsFiltros(regra, se, regra.porRodada))} />}
+      <Frase>
+        <Caixa rotulo="no máximo por rodada" marcado={regra.porRodada !== undefined} onChange={(marcado) => aoMudar(comOsFiltros(regra, regra.se, marcado ? 1 : undefined))} />
+        {regra.porRodada !== undefined && (
+          <>
+            <Numero rotulo="Quanto sobe por rodada, no máximo" valor={regra.porRodada} minimo={1} maximo={SUBIDAS_POR_RODADA_MAX} onChange={(porRodada) => aoMudar(comOsFiltros(regra, regra.se, porRodada))} />
+            <Texto>{regra.porRodada === 1 ? 'nível por rodada' : 'níveis por rodada'}</Texto>
+          </>
+        )}
+      </Frase>
+    </>
   )
 }
 

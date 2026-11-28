@@ -24,7 +24,7 @@ import { acumuladoresNaFicha, ganhoNoNivel, idParaOAcumulador } from '../../acum
 import { Caixa, Campo, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { comATecnicaNoNivel, comOGastoNoNivel, gastoQuePede, nivelQuePede, referenciaDoCartao, tecnicasDaFicha, type GastoNoMarco } from './ligacoes'
 import type { ArredoresDaPeca, PropsDoAcumulador } from './registro'
-import { ValeEmDoMedidor } from './ValeEmDoMedidor'
+import { FiltrosDaSubida, ValeEmDoMedidor } from './ValeEmDoMedidor'
 import { ATRIBUTOS_DAS_PECAS, semOItem, trocado, type OpcaoDaPeca } from './vocabulario'
 
 /** O acumulador de partida (o `pecaNova('acumulador')` do protótipo: Fúria até 5, sobe ao acertar, +5 de dano por nível). */
@@ -155,6 +155,8 @@ function LinhaDaSubida({ regra, tecnicas, nome, aoMudar, aoTirar }: { regra: Acu
       <Numero rotulo="Quanto soma" valor={regra.quanto} minimo={1} maximo={PASSO_DO_ACUMULADOR_MAX} onChange={(quanto) => aoMudar({ ...regra, quanto })} />
       {regra.quando === 'gastaReacao' && <span className="lb-pc__nota-curta">vira a ação «Carregar {nome}» no menu</span>}
       <Tirar rotulo="Tirar este jeito de subir" onClick={aoTirar} />
+      {/* Kit magnético (E2): o "só em" e o "no máximo N por rodada" desta regra. */}
+      <FiltrosDaSubida regra={regra} tecnicas={tecnicas} aoMudar={aoMudar} />
     </li>
   )
 }
@@ -245,7 +247,7 @@ function CadaNivelDa({ a, atributos, gravar }: { a: AcumuladorDaFicha; atributos
             <>
               <Texto>cada nível +</Texto>
               <Numero rotulo={ganho.ganho === 'dano' ? 'Dano por nível' : 'Pontos por nível'} valor={ganho.cada} minimo={1} maximo={DANO_MAX} onChange={(cada) => gravar({ ...a, ganho: comCada(cada) })} />
-              <Texto>{ganho.ganho === 'dano' ? 'de dano em todo golpe que acerta' : 'de'}</Texto>
+              <Texto>{ganho.ganho === 'dano' ? (a.bonusPor === 'gasto' ? 'de dano por nível gasto, no golpe que gasta' : 'de dano em todo golpe que acerta') : 'de'}</Texto>
             </>
           ) : (
             <Texto>{`um valor por nível: ${ganho.niveis.join(', ')} (o editor dos Acumuladores muda nível por nível)`}</Texto>
@@ -264,6 +266,37 @@ function CadaNivelDa({ a, atributos, gravar }: { a: AcumuladorDaFicha; atributos
         {tipo === 'nada' && <Texto>só libera (usado pelos Requisitos)</Texto>}
       </Frase>
       {ganho.ganho === 'naoLido' && <Nota>O ganho guardado é de um app mais novo e não se lê aqui; escolher de novo troca.</Nota>}
+      <DanoPeloGasto a={a} gravar={gravar} />
+    </>
+  )
+}
+
+/**
+ * Kit magnético (docs/design/kit-magnetico/PLANO.md E2, lacuna 2): o dano do medidor (o "Igual em todo nível" e o dos
+ * marcos) vale pelo nível de agora, em todo golpe do "Vale em", ou só no golpe que gasta, pelo que gastou.
+ */
+function DanoPeloGasto({ a, gravar }: { a: AcumuladorDaFicha; gravar: (a: AcumuladorDaFicha) => void }) {
+  const temDano = a.ganho.ganho === 'dano' || (a.marcos ?? []).some((marco) => marco.dano !== undefined)
+  if (!temDano && a.bonusPor === undefined) return null
+  const trocar = (como: 'nivel' | 'gasto'): void => {
+    const { bonusPor: _antes, ...sem } = a
+    gravar(como === 'gasto' ? { ...sem, bonusPor: 'gasto' } : sem)
+  }
+  return (
+    <>
+      <Frase>
+        <Texto forte>O dano vale</Texto>
+        <Segmentos
+          rotulo="O dano vale"
+          valor={a.bonusPor === 'gasto' ? 'gasto' : 'nivel'}
+          opcoes={[
+            { valor: 'nivel', rotulo: 'pelo nível' },
+            { valor: 'gasto', rotulo: 'pelo que gastou' },
+          ]}
+          onChange={trocar}
+        />
+      </Frase>
+      {a.bonusPor === 'gasto' && <Nota>Só no golpe que gasta (o requisito «gasta»), pelo que gastou: gastou 2 = o valor do nível 2. Os atributos seguem pelo nível.</Nota>}
     </>
   )
 }

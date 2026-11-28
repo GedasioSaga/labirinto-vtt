@@ -14,13 +14,18 @@ export function ehACaixa(pergunta: PerguntaNaHora): boolean {
   return pergunta.tipo === 'opcoes' && pergunta.opcoes.some((opcao) => opcao.valor === RESPOSTA_SIM)
 }
 
+/** A pergunta de número com padrão (o "gasta de N até M, escolhe na hora") pode ficar sem resposta: vale o padrão. */
+function valeOPadrao(pergunta: PerguntaNaHora): boolean {
+  return pergunta.tipo === 'numero' && pergunta.padrao !== undefined
+}
+
 /** O que ainda falta responder (o motivo para o botão); tudo respondido = `null`. */
 export function faltaResponder(perguntas: readonly PerguntaNaHora[], respostas: RespostasDoPedido): string | null {
   for (const pergunta of perguntas) {
     const resposta = respostas[pergunta.chave]
     if (ehACaixa(pergunta)) {
       if (resposta !== RESPOSTA_SIM) return 'Marque a caixa "Cumpriu?": sem cumprir, não dá para usar'
-    } else if (resposta === undefined) return 'Escolha um dos requisitos do "Um destes"'
+    } else if (resposta === undefined && !valeOPadrao(pergunta)) return pergunta.tipo === 'numero' ? `Responda: ${pergunta.texto}` : 'Escolha um dos requisitos do "Um destes"'
   }
   return null
 }
@@ -41,7 +46,7 @@ export interface PerguntasDosRequisitosProps {
   nome: string
   perguntas: readonly PerguntaNaHora[]
   respostas: RespostasDoPedido
-  onResponder: (chave: string, valor: string) => void
+  onResponder: (chave: string, valor: string | number) => void
 }
 
 export function PerguntasDosRequisitos({ idBase, nome, perguntas, respostas, onResponder }: PerguntasDosRequisitosProps) {
@@ -49,8 +54,26 @@ export function PerguntasDosRequisitos({ idBase, nome, perguntas, respostas, onR
   return (
     <>
       {perguntas.map((pergunta) => {
-        if (pergunta.tipo !== 'opcoes') return null
         const idDaPergunta = `${idBase}-req-${pergunta.chave}`
+        if (pergunta.tipo === 'numero') {
+          // Kit magnético E2: o gasto escolhido na hora ("Quanto gastar de Carga Magnética? 0 · 1 · 2"); sem tocar, vale o padrão (o teto).
+          const resposta = respostas[pergunta.chave]
+          const escolhido = typeof resposta === 'number' ? resposta : pergunta.padrao
+          const valores = Array.from({ length: pergunta.maximo - pergunta.minimo + 1 }, (_, indice) => pergunta.minimo + indice)
+          return (
+            <fieldset key={pergunta.chave} className="bt-escolha">
+              <legend>{pergunta.texto}</legend>
+              <div className="bt-escolha__chips">
+                {valores.map((valor) => (
+                  <label key={valor} className="bt-escolha__chip">
+                    <input type="radio" className="bt-sr" name={idDaPergunta} checked={escolhido === valor} onChange={() => onResponder(pergunta.chave, valor)} />
+                    {valor}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )
+        }
         if (ehACaixa(pergunta)) {
           const marcada = respostas[pergunta.chave] === RESPOSTA_SIM
           return (
