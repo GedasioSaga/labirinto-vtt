@@ -99,7 +99,7 @@ describe('biblioteca inicial de texturas', () => {
       'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal',
       'tabuleiro-marmore', 'tabuleiro-madeira', 'tabuleiro-jardim', 'tabuleiro-vermelho', 'tabuleiro-diagonal',
       'chao-de-mina', 'tijolo-de-esgoto', 'calcada-em-leque', 'rua-de-lama',
-      'terra-arada', 'neve-pisada', 'gelo', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem',
+      'terra-arada', 'neve-pisada', 'gelo', 'cinzas', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa',
     ])
     // As formas de um grupo dividem o nome do cartão; o nome da forma as separa.
     expect(new Set(TEXTURAS_EMBUTIDAS.map(rotulo)).size).toBe(ids.length)

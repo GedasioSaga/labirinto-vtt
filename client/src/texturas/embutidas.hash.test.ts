@@ -102,6 +102,9 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'cinzas': '59eaac013da9f507077d6e28c74f0a35143b454cdfc767fccf32121b070a06e5',
   'basalto-com-brasa': 'e11159515180fe6b7c90ad384cccaa7ee119d04d8994548549bad62a3866b241',
   'mosaico-de-engrenagem': '0db7bf8f82d263b923cafc7a6a66cada9d5fa495f7614b9ccb3f24b143dabe4f',
+  'faixa-de-pedestres': '956c436a6253681b649e73494f3eb106266ab9a06f5a0d4b85017e38c029f22e',
+  'faixa-de-pedestres-em-pe': '5762f844b1812bc0c8cf4c9cc84322a3bf10da8bbeea2a1c3755443a4e115be9',
+  'calcada-portuguesa': '1d99a40749b7d67450328dbb1c508073236b3ab1666d23b97f271ad74516acf2',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {

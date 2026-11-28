@@ -45,6 +45,8 @@ import { texturaGelo } from './chaos/gelo'
 import { texturaCinzas } from './chaos/cinzas'
 import { texturaBasaltoComBrasa } from './chaos/basaltoComBrasa'
 import { texturaMosaicoDeEngrenagem } from './chaos/mosaicoDeEngrenagem'
+import { texturaFaixaDePedestres, texturaFaixaDePedestresEmPe } from './chaos/faixaDePedestres'
+import { texturaCalcadaPortuguesa } from './chaos/calcadaPortuguesa'
 import { cobertura, espalhar, naVolta, pontosPerto, pontosQueAlcancam, sorteador, type Cobertura, type Espalhamento } from './espalhar'
 import type { VidaDoChao } from './meioTermo/chaoNoMundo'
 import {
@@ -1524,6 +1526,11 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'basalto-com-brasa', nome: 'Basalto com brasa', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaBasaltoComBrasa },
   // A onda 4 do plano (28/11/2026). L10: o mosaico de engrenagem, latão embutido na pedra em xadrez (piso desenhado).
   { id: 'mosaico-de-engrenagem', nome: 'Mosaico de engrenagem', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaMosaicoDeEngrenagem },
+  // L11: o cartão "Rua e calçada" (L06) ganha a faixa de pedestres, deitada e em pé (a rua nos dois sentidos: o chão
+  // não gira), e a calçada portuguesa em ondas.
+  { id: 'faixa-de-pedestres', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Faixa de pedestres' }, cor: texturaFaixaDePedestres },
+  { id: 'faixa-de-pedestres-em-pe', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Faixa de pedestres (em pé)' }, cor: texturaFaixaDePedestresEmPe },
+  { id: 'calcada-portuguesa', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Calçada portuguesa' }, cor: texturaCalcadaPortuguesa },
 ]
 
 /** Ids da biblioteca: o pacote não pode usar (a embutida ganha, como nas animações). */
