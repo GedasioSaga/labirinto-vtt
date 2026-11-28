@@ -1339,6 +1339,8 @@ export function TokenLibraryPanel({
           </div>,
           document.body,
         )}
+      {/* O retrato da FICHA arrastada e o realce da casa (ou do token) de destino: sem isto o gesto punha o token às cegas. */}
+      {arrastoDaFicha.fantasma}
     </section>
   )
 }
