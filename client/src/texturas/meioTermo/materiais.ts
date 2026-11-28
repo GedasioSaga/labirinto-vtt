@@ -918,6 +918,15 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   respiradouroVulcanico: [],
   estacaComCranio: [lugar('madeira', 'Estaca', MADEIRAS, 'velha')],
   pilarDeOssos: [lugar('pedra', 'Pedra', PEDRAS, 'granito')],
+  // L10, com os padrões das folhas do lote. A engrenagem aceita metal e madeira (a de madeira vira a roda de tábuas
+  // com cavilhas, o clockpunk); o autômato também (o A vapor fica melhor em ferro e cobre).
+  engrenagem: [lugar('engrenagem', 'Engrenagem', [...METAIS, ...MADEIRAS], 'latao'), lugar('base', 'Base', METAIS, 'ferro')],
+  relogioDePe: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('metal', 'Metal', METAIS, 'latao')],
+  caldeiraAVapor: [lugar('corpo', 'Corpo', METAIS, 'cobre'), lugar('ferragens', 'Ferragens', METAIS, 'latao'), lugar('fornalha', 'Fornalha', METAIS, 'ferro')],
+  automato: [lugar('corpo', 'Corpo', [...MADEIRAS, ...METAIS], 'nogueira'), lugar('metal', 'Metal', METAIS, 'latao')],
+  mostradorDeRelogio: [lugar('aro', 'Aro', METAIS, 'latao'), lugar('ponteiros', 'Ponteiros', METAIS, 'ferro')],
+  esferaArmilar: [lugar('aneis', 'Anéis', METAIS, 'latao'), lugar('base', 'Base', MADEIRAS, 'nogueira')],
+  painelDeValvulas: [lugar('painel', 'Painel', METAIS, 'ferro'), lugar('canos', 'Canos', METAIS, 'cobre'), lugar('ferragens', 'Ferragens', METAIS, 'latao')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

@@ -63,6 +63,12 @@ import { versoesDoPortalMagico } from './portalMagicoVersoes'
 import { versoesDoRespiradouroVulcanico } from './respiradouroVulcanicoVersoes'
 import { versoesDoEstacaComCranio } from './estacaComCranioVersoes'
 import { versoesDoCaldeirao } from './caldeiraoVersoes'
+import { versoesDoEngrenagem } from './engrenagemVersoes'
+import { versoesDoRelogioDePe } from './relogioDePeVersoes'
+import { versoesDoCaldeiraAVapor } from './caldeiraAVaporVersoes'
+import { versoesDoAutomato } from './automatoVersoes'
+import { versoesDoMostradorDeRelogio } from './mostradorDeRelogioVersoes'
+import { versoesDoEsferaArmilar } from './esferaArmilarVersoes'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
@@ -133,6 +139,13 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   respiradouroVulcanico: versoesDoRespiradouroVulcanico,
   estacaComCranio: versoesDoEstacaComCranio,
   caldeirao: versoesDoCaldeirao,
+  // L10 (os mecanismos), cada versão inteira e em repouso, como as do portal.
+  engrenagem: versoesDoEngrenagem,
+  relogioDePe: versoesDoRelogioDePe,
+  caldeiraAVapor: versoesDoCaldeiraAVapor,
+  automato: versoesDoAutomato,
+  mostradorDeRelogio: versoesDoMostradorDeRelogio,
+  esferaArmilar: versoesDoEsferaArmilar,
 }
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */

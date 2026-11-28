@@ -656,6 +656,15 @@ export const PERFIS: Readonly<Record<TipoMobilia, PerfilDoTresQuartos>> = {
   respiradouroVulcanico: DERIVADO,
   estacaComCranio: EM_PE,
   pilarDeOssos: EM_PE,
+  // L10 (a onda 4): o relógio de pé, o autômato, o mostrador e o painel de válvulas são EM PÉ; a engrenagem, a
+  // caldeira e a esfera armilar sobem derivadas, com a beirada fina das folhas do desenhista (0,05 e 0,035 casa).
+  engrenagem: { modo: 'derivado', espessura: 0.05 * G },
+  relogioDePe: EM_PE,
+  caldeiraAVapor: { modo: 'derivado', espessura: 0.05 * G },
+  automato: EM_PE,
+  mostradorDeRelogio: EM_PE,
+  esferaArmilar: { modo: 'derivado', espessura: 0.035 * G },
+  painelDeValvulas: EM_PE,
   // Lotes 13 e 16 dos 95 objetos novos (11/11/2026), o templo e a masmorra. O braseiro sobe pelas sombras: cada
   // perna é uma coluna da altura da borda e a bacia sobe em dois pinos, o do bojo e o da boca; a chama animada
   // sobe a mesma altura (`deslocamentoDaChama`), como a da fornalha.

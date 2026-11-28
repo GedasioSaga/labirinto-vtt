@@ -109,6 +109,8 @@ export const PECAS_NOVAS = [
   // A onda 3 (L07, L08 e L09).
   'rodaDeCarroca', 'bancoDeTronco', 'casinhaDeCachorro', 'bonecoDeNeve', 'iglu', 'treno',
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
+  // A onda 4 (L10).
+  'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -798,6 +800,13 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   estacaComCranio: { rotulo: 'Estaca com crânio', artigo: 'uma estaca com crânio', tamanho: { largura: 1, altura: 1 }, redonda: false },
   pilarDeOssos: { rotulo: 'Pilar de ossos', artigo: 'um pilar de ossos', tamanho: { largura: 1, altura: 1 }, redonda: false },
   lapideTorta: { rotulo: 'Lápide torta', artigo: 'uma lápide torta', tamanho: { largura: 0.6, altura: 0.4 }, redonda: false },
+  engrenagem: { rotulo: 'Engrenagem', artigo: 'uma engrenagem', tamanho: { largura: 2, altura: 2 }, redonda: false },
+  relogioDePe: { rotulo: 'Relógio de pé', artigo: 'um relógio de pé', tamanho: { largura: 1, altura: 1 }, redonda: false },
+  caldeiraAVapor: { rotulo: 'Caldeira a vapor', artigo: 'uma caldeira a vapor', tamanho: { largura: 2, altura: 1.5 }, redonda: false },
+  automato: { rotulo: 'Autômato', artigo: 'um autômato', tamanho: { largura: 1, altura: 1 }, redonda: false },
+  mostradorDeRelogio: { rotulo: 'Mostrador de relógio', artigo: 'um mostrador de relógio', tamanho: { largura: 2, altura: 2 }, redonda: false },
+  esferaArmilar: { rotulo: 'Esfera armilar', artigo: 'uma esfera armilar', tamanho: { largura: 1.5, altura: 1.5 }, redonda: false },
+  painelDeValvulas: { rotulo: 'Painel de válvulas', artigo: 'um painel de válvulas', tamanho: { largura: 2, altura: 1 }, redonda: false },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1243,6 +1252,13 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     respiradouroVulcanico: valor(f.respiradouroVulcanico),
     estacaComCranio: valor(f.estacaComCranio),
     pilarDeOssos: valor(f.pilarDeOssos),
+    engrenagem: valor(f.engrenagem),
+    relogioDePe: valor(f.relogioDePe),
+    caldeiraAVapor: valor(f.caldeiraAVapor),
+    automato: valor(f.automato),
+    mostradorDeRelogio: valor(f.mostradorDeRelogio),
+    esferaArmilar: valor(f.esferaArmilar),
+    painelDeValvulas: valor(f.painelDeValvulas),
   }
 }
 
@@ -1345,6 +1361,8 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   // A onda 3 (L07, L08 e L09; o iglu é construção).
   'rodaDeCarroca', 'bancoDeTronco', 'casinhaDeCachorro', 'bonecoDeNeve', 'iglu', 'treno',
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
+  // A onda 4 (L10).
+  'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -4991,6 +5009,24 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       return [{ x1: 0, y1: -hh * 0.2, x2: 0, y2: hh * 0.95 }, ...aro(largura * 0.4, altura * 0.4, 0, -hh * 0.5)]
     case 'pilarDeOssos':
       return [...quadro(-hw * 0.45, -hh * 0.95, hw * 0.45, hh * 0.95), linha(-hw * 0.45, -hh * 0.3, hw * 0.45), linha(-hw * 0.45, hh * 0.3, hw * 0.45)]
+    case 'engrenagem':
+      return [
+        ...aro(largura * 0.85, altura * 0.85), ...aro(largura * 0.3, altura * 0.3),
+        { x1: 0, y1: -hh * 0.98, x2: 0, y2: -hh * 0.85 }, { x1: 0, y1: hh * 0.85, x2: 0, y2: hh * 0.98 },
+        linha(-hw * 0.98, 0, -hw * 0.85), linha(hw * 0.85, 0, hw * 0.98),
+      ]
+    case 'relogioDePe':
+      return [...quadro(-hw * 0.4, -hh * 0.95, hw * 0.4, hh * 0.95), ...aro(largura * 0.5, altura * 0.25, 0, -hh * 0.55), { x1: 0, y1: -hh * 0.2, x2: 0, y2: hh * 0.5 }]
+    case 'caldeiraAVapor':
+      return [...aro(largura * 0.7, altura * 0.7, hw * 0.1, 0), ...quadro(-hw * 0.95, -hh * 0.2, -hw * 0.6, hh * 0.2)]
+    case 'automato':
+      return [...aro(largura * 0.4, altura * 0.3, 0, -hh * 0.6), ...quadro(-hw * 0.35, -hh * 0.3, hw * 0.35, hh * 0.5)]
+    case 'mostradorDeRelogio':
+      return [...aro(largura * 0.9, altura * 0.9), { x1: 0, y1: 0, x2: 0, y2: -hh * 0.6 }, { x1: 0, y1: 0, x2: hw * 0.4, y2: 0 }]
+    case 'esferaArmilar':
+      return [...aro(largura * 0.85, altura * 0.85), ...aro(largura * 0.85, altura * 0.35), ...aro(largura * 0.35, altura * 0.85)]
+    case 'painelDeValvulas':
+      return [...quadro(-hw * 0.95, -hh * 0.9, hw * 0.95, hh * 0.9), ...aro(largura * 0.2, altura * 0.35, -hw * 0.45, 0), ...aro(largura * 0.2, altura * 0.35, hw * 0.45, 0)]
   }
 }
 

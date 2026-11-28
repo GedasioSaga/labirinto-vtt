@@ -146,6 +146,9 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   portalMagico: { alcanceEmCasas: 2, cor: 0xf6c8a8, forca: 0.7, fumacaEBrasas: false, corDaVersao: { arcano: 0xdcd0f0, gelo: 0xd0e6f0 } },
   respiradouroVulcanico: { alcanceEmCasas: 1.5, cor: 0xffc8b0, forca: 0.6, fumacaEBrasas: false },
   caldeirao: { alcanceEmCasas: 2, cor: 0xd4ecb4, forca: 0.6, fumacaEBrasas: false, soNasVersoes: ['verde'] },
+  // A onda 4. L10: a fornalha da caldeira ligada, laranja fraca e baixa (o desenhista sugeriu #d08a50, clareado pela
+  // regra do `cor`); a Fria apaga (`semLuz`). O planetário e o autômato a vapor ficam sem luz (opcionais no relatório).
+  caldeiraAVapor: { alcanceEmCasas: 2, cor: 0xf6cca8, forca: 0.5, fumacaEBrasas: false },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

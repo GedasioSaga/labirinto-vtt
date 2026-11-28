@@ -644,6 +644,13 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       respiradouroVulcanico: [],
       estacaComCranio: ['madeira:velha'],
       pilarDeOssos: ['pedra:granito'],
+      engrenagem: ['engrenagem:latao', 'base:ferro'],
+      relogioDePe: ['madeira:nogueira', 'metal:latao'],
+      caldeiraAVapor: ['corpo:cobre', 'ferragens:latao', 'fornalha:ferro'],
+      automato: ['corpo:nogueira', 'metal:latao'],
+      mostradorDeRelogio: ['aro:latao', 'ponteiros:ferro'],
+      esferaArmilar: ['aneis:latao', 'base:nogueira'],
+      painelDeValvulas: ['painel:ferro', 'canos:cobre', 'ferragens:latao'],
     })
   })
 

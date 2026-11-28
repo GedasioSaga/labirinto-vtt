@@ -210,6 +210,9 @@ export const TIPOS_MOBILIA = [
   'bonecoDeNeve', 'iglu', 'treno',
   // L09: o portal mágico (o redemoinho gira), o respiradouro vulcânico (o vapor), a estaca com crânio e o pilar de ossos.
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
+  // A onda 4 (28/11/2026). L10, os mecanismos: a engrenagem e o mostrador giram, o pêndulo do relógio oscila e a
+  // caldeira solta vapor (em repouso até os animadores entrarem na tela); o autômato e o painel de válvulas não mexem.
+  'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

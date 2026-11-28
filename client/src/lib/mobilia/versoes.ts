@@ -128,6 +128,13 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   respiradouroVulcanico: { rotulo: 'Versão', opcoes: [{ id: 'ativo', nome: 'Ativo' }, { id: 'adormecido', nome: 'Adormecido', semLuz: true }] },
   estacaComCranio: { rotulo: 'Versão', opcoes: [{ id: 'uma', nome: 'Uma' }, { id: 'tres', nome: 'Três' }] },
   caldeirao: { rotulo: 'Versão', opcoes: [{ id: 'caldo', nome: 'Caldo' }, { id: 'verde', nome: 'Verde borbulhando' }] },
+  // Lote L10: os mecanismos. A caldeira fria não tem o fogo da fornalha.
+  engrenagem: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'par', nome: 'Par engrenado' }, { id: 'catraca', nome: 'Com catraca' }] },
+  relogioDePe: { rotulo: 'Versão', opcoes: [{ id: 'classico', nome: 'Clássico' }, { id: 'quebrado', nome: 'Quebrado' }] },
+  caldeiraAVapor: { rotulo: 'Versão', opcoes: [{ id: 'ligada', nome: 'Ligada' }, { id: 'fria', nome: 'Fria', semLuz: true }] },
+  automato: { rotulo: 'Versão', opcoes: [{ id: 'deCorda', nome: 'De corda' }, { id: 'aVapor', nome: 'A vapor' }, { id: 'desmontado', nome: 'Desmontado' }] },
+  mostradorDeRelogio: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'quebrado', nome: 'Quebrado' }] },
+  esferaArmilar: { rotulo: 'Versão', opcoes: [{ id: 'armilar', nome: 'Esfera armilar' }, { id: 'planetario', nome: 'Planetário' }] },
 }
 
 /** A versão apaga a luz do objeto (o lustre apagado e o caído): `lib/luzDoFogo.ts` não a acende. */

@@ -511,6 +511,15 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   respiradouroVulcanico: 'temploEMasmorra',
   estacaComCranio: 'temploEMasmorra',
   pilarDeOssos: 'temploEMasmorra',
+  // L10: os mecanismos na Oficina; o relógio de pé na Sala e quarto; a esfera armilar na Magia e alquimia (o estudo
+  // dos astros, junto da bola de cristal).
+  engrenagem: 'oficina',
+  relogioDePe: 'salaEQuarto',
+  caldeiraAVapor: 'oficina',
+  automato: 'oficina',
+  mostradorDeRelogio: 'oficina',
+  esferaArmilar: 'magiaEAlquimia',
+  painelDeValvulas: 'oficina',
   // As construções (19 de 12/11/2026 e 29 de 14/11/2026), nos 9 grupos da ferramenta Construção, na ordem de
   // `construcoes.ts`.
   ...GRUPO_DA_CONSTRUCAO,
@@ -924,6 +933,13 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   respiradouroVulcanico: ['respiradouro', 'vulcão', 'lava', 'cratera', 'fumarola', 'enxofre'],
   estacaComCranio: ['estaca', 'crânio', 'caveira', 'aviso', 'inferno'],
   pilarDeOssos: ['pilar', 'ossos', 'ossuário', 'caveiras', 'inferno'],
+  engrenagem: ['engrenagem', 'roda dentada', 'mecanismo', 'catraca', 'steampunk', 'relojoaria'],
+  relogioDePe: ['relógio', 'pêndulo', 'carrilhão', 'hora', 'steampunk'],
+  caldeiraAVapor: ['caldeira', 'vapor', 'fornalha', 'máquina a vapor', 'steampunk'],
+  automato: ['autômato', 'robô', 'boneco de corda', 'máquina', 'steampunk', 'clockpunk'],
+  mostradorDeRelogio: ['mostrador', 'relógio', 'ponteiros', 'relojoaria', 'steampunk'],
+  esferaArmilar: ['esfera armilar', 'planetário', 'astronomia', 'astros', 'anéis', 'steampunk'],
+  painelDeValvulas: ['painel', 'válvulas', 'canos', 'manômetro', 'vapor', 'steampunk'],
 }
 
 const MARCA_DE_ACENTO = /\p{M}/gu

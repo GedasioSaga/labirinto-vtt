@@ -179,6 +179,55 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <path d="M7 3h10M7 21h10" /><path d="M9 3v18M15 3v18" /><path d="M9 8h6M9 13h6M9 18h6" />
         </>
       )
+    case 'engrenagem':
+      // A roda com os dentes em volta e o furo do eixo.
+      return (
+        <>
+          <circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" />
+        </>
+      )
+    case 'relogioDePe':
+      // A caixa alta, o mostrador no alto e o pêndulo embaixo.
+      return (
+        <>
+          <path d="M8 2h8v20H8z" /><circle cx="12" cy="7" r="2.5" /><path d="M12 11v6" /><circle cx="12" cy="18" r="1.5" />
+        </>
+      )
+    case 'caldeiraAVapor':
+      // O tambor deitado, a chaminé e o fio de vapor.
+      return (
+        <>
+          <rect x="4" y="10" width="16" height="9" rx="4.5" /><path d="M7 10V5h3v5" /><path d="M8.5 3c1-1 0-2 1-2" /><path d="M14 19v2M18 19v2" />
+        </>
+      )
+    case 'automato':
+      // A cabeça redonda, o tronco de chapa e os braços de corda.
+      return (
+        <>
+          <circle cx="12" cy="5" r="3" /><path d="M8 10h8v7H8z" /><path d="M10 17v5M14 17v5M8 11l-3 4M16 11l3 4" />
+        </>
+      )
+    case 'mostradorDeRelogio':
+      // O mostrador grande, os dois ponteiros e as quatro marcas.
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" /><path d="M12 12V6M12 12l4 2" /><path d="M12 3v1.5M21 12h-1.5M12 21v-1.5M3 12h1.5" />
+        </>
+      )
+    case 'esferaArmilar':
+      // Os anéis cruzados no pé.
+      return (
+        <>
+          <circle cx="12" cy="10" r="7" /><ellipse cx="12" cy="10" rx="7" ry="2.5" /><ellipse cx="12" cy="10" rx="2.5" ry="7" /><path d="M12 17v3M8 21h8" />
+        </>
+      )
+    case 'painelDeValvulas':
+      // A chapa e os dois volantes das válvulas.
+      return (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="1" /><circle cx="8.5" cy="12" r="3" /><circle cx="15.5" cy="12" r="3" /><path d="M8.5 9v6M5.5 12h6M15.5 9v6M12.5 12h6" />
+        </>
+      )
     default:
       return null
   }

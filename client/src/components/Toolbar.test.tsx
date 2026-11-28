@@ -321,7 +321,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(botao('Objeto').closest('[role="group"]')?.getAttribute('aria-label')).toBe('Construir')
   })
 
-  it('o cantinho abre "Opções de Objeto" com Colocar e os 371 objetos nas 24 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
+  it('o cantinho abre "Opções de Objeto" com Colocar e os 378 objetos nas 24 partes da ficha (lib/mobilia/gruposDoObjeto.ts), cada um com o próprio desenho, e Mesa marcada', () => {
     render('select', 'brush')
     act(() => botao('Opções de Objeto').click())
     expect(gruposDoMenu('Objeto')).toEqual(['Colocar', ...PARTES_DO_OBJETO])
@@ -338,6 +338,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Sala e quarto: +9.
       'Catre desarrumado', 'Cama de caixotes', 'Mesa de caixote', 'Cadeira remendada', 'Cortina de passagem', 'Cadeira de plástico',
       'Mesa com computador', 'Vela no pires', 'Cama de trapos',
+      // A onda 4 (L10), no fim de Sala e quarto.
+      'Relógio de pé',
       // A Cozinha e o Banheiro se separaram em 15/11/2026, com as 12 peças do banheiro moderno.
       'Armário de cozinha', 'Balcão', 'Fogão', 'Geladeira', 'Pia', 'Pratos', 'Caldeirão', 'Forno de pão',
       'Prateleira de potes', 'Mesa de corte', 'Gancho com carne pendurada',
@@ -372,6 +374,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Balança de mercador', 'Gaiola com aves', 'Rolos de tecido', 'Palco de bardo', 'Barril de peixe', 'Trenó',
       'Fornalha de ferreiro', 'Bigorna', 'Balde de água', 'Bancada de ferramentas', 'Pedra de amolar', 'Suporte de armas',
       'Fole', 'Manequim com armadura', 'Pilha de lingotes', 'Serra', 'Carrinho de mina', 'Trilho de mina', 'Escora de mina', 'Pilha de minério',
+      // A onda 4 (L10), no fim de Oficina.
+      'Engrenagem', 'Caldeira a vapor', 'Autômato', 'Mostrador de relógio', 'Painel de válvulas',
       'Troncos', 'Feno', 'Espantalho', 'Cocho',
       'Colmeia', 'Arado', 'Toco com machado cravado', 'Plantação em fileiras', 'Roda de carroça', 'Casinha de cachorro',
       'Destroços de madeira', 'Sucata de metal: chapas', 'Sucata de metal: engrenagens', 'Sucata de metal: tambores', 'Escombros de pedra', 'Ossos',
@@ -405,7 +409,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Roda de tortura', 'Guilhotina', 'Guincho de corrente', 'Poço de sangue',
       'Estante de poções', 'Bola de cristal', 'Pedestal com livro aberto',
       // A leva de 24/11/2026 (docs/design/objetos-24-11/LISTA.md), no fim de Magia e alquimia: +1.
-      'Globo de luz rubra', 'Portal mágico',
+      'Globo de luz rubra', 'Portal mágico', 'Esfera armilar',
       // O Necrotério e laboratório (16/11/2026), o lote L1 das referências.
       'Mesa de autópsia', 'Maca com lençol', 'Câmara frigorífica', 'Bandeja de instrumentos', 'Esterilizador', 'Panelas e bacias',
       'Mesa de laboratório', 'Luminária articulada', 'Cadeira giratória', 'Máquina de escrever',
@@ -442,7 +446,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     expect(desenhos.every((svg) => svg !== '')).toBe(true)
     // 275 menos a natureza que foi para o Carimbo na Fase 6 (pedras e rochas, toco de árvore, árvore seca e a sebe),
     // mais a caixa quebrada (16/11/2026) e as duas estátuas de cavalo (21/11/2026): cada um com um desenho diferente.
-    expect(new Set(desenhos).size).toBe(371)
+    expect(new Set(desenhos).size).toBe(378)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

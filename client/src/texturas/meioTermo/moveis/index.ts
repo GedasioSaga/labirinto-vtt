@@ -454,6 +454,13 @@ import { montarPortalMagicoInfernal } from './portalMagico'
 import { montarRespiradouroVulcanico } from './respiradouroVulcanico'
 import { montarEstacaComCranio } from './estacaComCranio'
 import { montarPilarDeOssos } from './pilarDeOssos'
+import { montarEngrenagemSimples } from './engrenagem'
+import { montarRelogioDePeClassico } from './relogioDePe'
+import { montarCaldeiraAVapor } from './caldeiraAVapor'
+import { montarAutomato } from './automato'
+import { montarMostradorDeRelogioInteiro } from './mostradorDeRelogio'
+import { montarEsferaArmilarInteira } from './esferaArmilar'
+import { montarPainelDeValvulas } from './painelDeValvulas'
 import { cenaEmTresQuartos, girarCena, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from './tresQuartos'
 
 const MONTADORES = {
@@ -983,6 +990,16 @@ const MONTADORES = {
   respiradouroVulcanico: montarRespiradouroVulcanico,
   estacaComCranio: montarEstacaComCranio,
   pilarDeOssos: montarPilarDeOssos,
+  // L10. Cada um é a imagem INTEIRA da 1ª versão (a parte parada e a peça que mexe em repouso), como o portal: a do
+  // catálogo e a de "menos movimento". As rodas, os ponteiros, os anéis, o pêndulo e o vapor por cima esperam os
+  // animadores `girar`, `oscilar` e `vapor` na tela (`PECAS_QUE_GIRAM_*` e `ANIMACAO_DO_*` nos arquivos de cada um).
+  engrenagem: montarEngrenagemSimples,
+  relogioDePe: montarRelogioDePeClassico,
+  caldeiraAVapor: montarCaldeiraAVapor,
+  automato: montarAutomato,
+  mostradorDeRelogio: montarMostradorDeRelogioInteiro,
+  esferaArmilar: montarEsferaArmilarInteira,
+  painelDeValvulas: montarPainelDeValvulas,
 } as const satisfies Record<TipoMobilia, MontarMovel>
 
 export type TipoComTextura = keyof typeof MONTADORES
@@ -1089,6 +1106,7 @@ export const TIPOS_COM_TEXTURA: readonly TipoComTextura[] = [
   'carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio', 'cano', 'saidaDeEsgoto', 'comporta', 'fonteDeParede',
   'rodaDeCarroca', 'bancoDeTronco', 'casinhaDeCachorro', 'bonecoDeNeve', 'iglu', 'treno',
   'portalMagico', 'respiradouroVulcanico', 'estacaComCranio', 'pilarDeOssos',
+  'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
 ]
 
 export function temTextura(tipo: TipoMobilia | undefined): tipo is TipoComTextura {
