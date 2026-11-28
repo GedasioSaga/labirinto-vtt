@@ -10,6 +10,7 @@ import { misturaDoPuzzle, misturaNaVista } from '../../puzzles/mistura/mistura'
 import { camadasDoEditor, camadasDoPuzzle } from '../../puzzles/camadas/camadas'
 import { cooperacaoDoPuzzle, cooperacaoNaVista } from '../../puzzles/cooperacao/cooperacao'
 import { casasResolvidas, deslizantesDoPuzzle, deslizantesNaVista } from '../../puzzles/deslizantes/deslizantes'
+import { bancadaResolvida, sombraDoPuzzle, sombraNaVista } from '../../puzzles/sombra/sombra'
 import { progressoInicial } from '../../puzzles/motor'
 import { QuadroDoPuzzle } from '../../puzzles/QuadroDoPuzzle'
 import { TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN, type CombinacaoDoPuzzle, type EncaixeDoPuzzle, type Puzzle } from '../../puzzles/tipos'
@@ -95,7 +96,10 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   // O tabuleiro deslizante: o começo que o jogador encontra, ou a figura pronta (a peça-chave na saída).
   const deslizantes = deslizantesDoPuzzle(puzzle)
   const tabuleiro = deslizantes === null ? undefined : { ...deslizantesNaVista(deslizantes, progressoInicial(puzzle)), ...(verResolvido ? { casas: casasResolvidas(deslizantes) } : {}) }
-  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined
+  // A sombra projetada: a bancada como o jogador a encontra, ou resolvida (a sombra fechada na moldura).
+  const daSombra = sombraDoPuzzle(puzzle)
+  const parede = daSombra === null ? undefined : sombraNaVista(daSombra, progressoInicial(puzzle), verResolvido ? bancadaResolvida(daSombra) : undefined)
+  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined
 
   const comecar = (evento: PointerEvent<HTMLButtonElement>, encaixe: EncaixeDoPuzzle) => {
     if (evento.button !== 0 || arrasto.current !== null) return
@@ -213,6 +217,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         cooperacao={pontos}
         camadas={mesa}
         deslizantes={tabuleiro}
+        sombra={parede}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (

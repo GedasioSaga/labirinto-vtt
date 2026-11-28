@@ -2,7 +2,8 @@ import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS, PESO_DA_TROCA_
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { deslizantesDoPuzzle, deslizantesPadrao } from '../../puzzles/deslizantes/deslizantes'
-import type { DeslizantesDoPuzzle } from '../../puzzles/tipos'
+import type { DeslizantesDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
+import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
 import { misturaDoPuzzle, misturaPadrao } from '../../puzzles/mistura/mistura'
@@ -68,9 +69,10 @@ export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
-export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes'
+export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra'
 
 export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
+  if (sombraDoPuzzle(puzzle) !== null) return 'sombra'
   if (deslizantesDoPuzzle(puzzle) !== null) return 'deslizantes'
   if (camadasDoPuzzle(puzzle) !== null) return 'camadas'
   if (misturaDoPuzzle(puzzle) !== null) return 'mistura'
@@ -104,6 +106,7 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
   if (mecanica === 'camadas') return comAsCamadas(puzzle, camadasPadrao(sementeNovaDasCamadas()), LAMINAS_PADRAO)
   if (mecanica === 'giratorias') return { ...puzzle, futuro: giratoriasPadrao() }
   if (mecanica === 'deslizantes') return { ...puzzle, futuro: deslizantesPadrao() }
+  if (mecanica === 'sombra') return { ...puzzle, futuro: sombraPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }
@@ -120,6 +123,12 @@ export function comGiratorias(puzzle: Puzzle, mudar: (giratorias: GiratoriasDoPu
 export function comDeslizantes(puzzle: Puzzle, mudar: (deslizantes: DeslizantesDoPuzzle) => DeslizantesDoPuzzle): Puzzle {
   const deslizantes = deslizantesDoPuzzle(puzzle)
   return deslizantes === null ? puzzle : { ...puzzle, futuro: mudar(deslizantes) }
+}
+
+/** A bancada da sombra trocada pelo que `mudar` devolver (só quando o puzzle é de sombra projetada). */
+export function comSombra(puzzle: Puzzle, mudar: (sombra: SombraDoPuzzle) => SombraDoPuzzle): Puzzle {
+  const sombra = sombraDoPuzzle(puzzle)
+  return sombra === null ? puzzle : { ...puzzle, futuro: mudar(sombra) }
 }
 
 /** O painel do editor trocado pelo que `mudar` devolver (só quando o puzzle é de interruptores). */
