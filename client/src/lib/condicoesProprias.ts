@@ -1,6 +1,7 @@
 import type { CondicaoPropria, MapData, Token } from '../types/map'
 import { lerPecasDaCondicao, lerPrazoDaCondicao, lerSaidasDaCondicao, lerTipoDaCondicao } from './condicoes/leitura'
 import { chaveDaCondicao, CONFIRA_DA_CONDICAO_MAX, ehIdDeCondicao } from './condicoes/modelo'
+import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, reservaDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
 import { gatilhoLido } from './itens/pecasDoItem'
 import { parseHexColor } from './tokenColor'
 import { CONDITION_INK, TOKEN_CONDITION_SYMBOLS, type ConditionSymbol, type ConditionSymbolPoint } from './tokenConditions'
@@ -72,13 +73,19 @@ export function ehSimboloDeCondicao(value: unknown): value is SimboloDeCondicao 
  * noutro computador e a tela de quem joga ainda sem a versão nova desenham a reserva, e a pastilha não
  * some (o leitor de antes recusa símbolo fora da biblioteca dele).
  */
-export type DesenhoNovoDeCondicao = 'caveira' | 'raiz' | 'ampulheta' | 'calado' | 'espiral' | 'olhoRiscado' | 'lua' | 'bomba' | 'onda' | 'fantasma'
+type DesenhoDoRework = 'caveira' | 'raiz' | 'ampulheta' | 'calado' | 'espiral' | 'olhoRiscado' | 'lua' | 'bomba' | 'onda' | 'fantasma'
 
-/** A ordem dos desenhos novos no formulário (depois dos 14 de antes). */
-export const DESENHO_NOVO_ORDEM: readonly DesenhoNovoDeCondicao[] = ['caveira', 'raiz', 'ampulheta', 'calado', 'espiral', 'olhoRiscado', 'lua', 'bomba', 'onda', 'fantasma']
+/**
+ * Qualquer desenho que mora no campo `desenho`: os 10 do rework e os do catálogo grande de 28/11/2026
+ * (`lib/iconesDeCondicao/`), com a mesma reserva no `simbolo`.
+ */
+export type DesenhoNovoDeCondicao = DesenhoDoRework | IdDoIcone
 
-/** O nome que o leitor de tela diz e a dica mostra em cada desenho novo. */
-export const DESENHO_NOVO_NOMES: Record<DesenhoNovoDeCondicao, string> = {
+/** A ordem dos 10 desenhos do rework no formulário (depois dos 14 de antes). */
+export const DESENHO_NOVO_ORDEM: readonly DesenhoDoRework[] = ['caveira', 'raiz', 'ampulheta', 'calado', 'espiral', 'olhoRiscado', 'lua', 'bomba', 'onda', 'fantasma']
+
+/** O nome que o leitor de tela diz e a dica mostra em cada desenho do rework (os do catálogo: `nomeDoIcone`). */
+export const DESENHO_NOVO_NOMES: Record<DesenhoDoRework, string> = {
   caveira: 'Caveira',
   raiz: 'Raiz',
   ampulheta: 'Ampulheta',
@@ -92,7 +99,7 @@ export const DESENHO_NOVO_NOMES: Record<DesenhoNovoDeCondicao, string> = {
 }
 
 /** O desenho de antes que vai no `simbolo` de cada desenho novo: o mais parecido na biblioteca dos 14. */
-export const RESERVA_DO_DESENHO: Record<DesenhoNovoDeCondicao, SimboloDeCondicao> = {
+export const RESERVA_DO_DESENHO: Record<DesenhoDoRework, SimboloDeCondicao> = {
   caveira: 'xis',
   raiz: 'rede',
   ampulheta: 'desce',
@@ -105,11 +112,16 @@ export const RESERVA_DO_DESENHO: Record<DesenhoNovoDeCondicao, SimboloDeCondicao
   fantasma: 'olho',
 }
 
-export function ehDesenhoNovoDeCondicao(value: unknown): value is DesenhoNovoDeCondicao {
+function ehDesenhoDoRework(value: unknown): value is DesenhoDoRework {
   return typeof value === 'string' && DESENHO_NOVO_ORDEM.some((desenho) => desenho === value)
 }
 
-/** Qualquer desenho da pastilha: os 14 de antes e os 10 novos. */
+/** Um desenho do campo `desenho` que este app conhece; o de fora (de uma versão mais nova) cai na reserva. */
+export function ehDesenhoNovoDeCondicao(value: unknown): value is DesenhoNovoDeCondicao {
+  return ehDesenhoDoRework(value) || ehIconeDoCatalogo(value)
+}
+
+/** Qualquer desenho da pastilha: os 14 de antes, os 10 do rework e os do catálogo grande. */
 export type DesenhoDeCondicao = SimboloDeCondicao | DesenhoNovoDeCondicao
 
 /** Os 24 na ordem do formulário (`DESENHOS` do protótipo). */
@@ -117,7 +129,8 @@ export const DESENHO_ORDEM: readonly DesenhoDeCondicao[] = [...SIMBOLO_ORDEM, ..
 
 /** O nome de qualquer desenho. */
 export function nomeDoDesenho(desenho: DesenhoDeCondicao): string {
-  return ehDesenhoNovoDeCondicao(desenho) ? DESENHO_NOVO_NOMES[desenho] : SIMBOLO_NOMES[desenho]
+  if (ehDesenhoDoRework(desenho)) return DESENHO_NOVO_NOMES[desenho]
+  return ehIconeDoCatalogo(desenho) ? nomeDoIcone(desenho) : SIMBOLO_NOMES[desenho]
 }
 
 /** O desenho que a condição mostra: o novo, se o app o conhece; senão o `simbolo`; senão o alvo (o mesmo de `simboloDaCondicaoPropria`). */
@@ -131,7 +144,8 @@ export function desenhoDaCondicao(condicao: Pick<CondicaoPropria, 'simbolo' | 'd
  * só no `simbolo` (sem `desenho`). Uma regra só para o editor, a fábrica e "Usar como modelo".
  */
 export function camposDoDesenho(desenho: DesenhoDeCondicao): { simbolo: SimboloDeCondicao; desenho?: DesenhoNovoDeCondicao } {
-  return ehDesenhoNovoDeCondicao(desenho) ? { simbolo: RESERVA_DO_DESENHO[desenho], desenho } : { simbolo: desenho }
+  if (ehDesenhoDoRework(desenho)) return { simbolo: RESERVA_DO_DESENHO[desenho], desenho }
+  return ehIconeDoCatalogo(desenho) ? { simbolo: reservaDoIcone(desenho), desenho } : { simbolo: desenho }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -408,7 +422,7 @@ function soODesenho(simbolo: ConditionSymbol): Desenho {
  * Os 10 desenhos novos, no mesmo quadrado e no mesmo idioma dos 14 (forma cheia ou traço grosso). O
  * fantasma e a ampulheta são os das pastilhas de fábrica do Invisível e do Lento: um desenho só.
  */
-const DESENHOS_NOVOS: Record<DesenhoNovoDeCondicao, Desenho> = {
+const DESENHOS_NOVOS: Record<DesenhoDoRework, Desenho> = {
   // Crânio cheio com os olhos vazados (sem os dentes: viravam borrão em 18 px).
   caveira: {
     strokes: [],
@@ -517,7 +531,7 @@ export function simboloDaCondicaoPropria(condicao: Pick<CondicaoPropria, 'cor' |
   const digitado = typeof condicao.texto === 'string' && condicao.texto !== '' ? condicao.texto : null
   // Rework das condições: o desenho novo vence a reserva do `simbolo` (`desenhoDaCondicao`).
   const qual = desenhoDaCondicao(condicao)
-  const desenho = digitado !== null ? SEM_DESENHO : ehDesenhoNovoDeCondicao(qual) ? DESENHOS_NOVOS[qual] : DESENHOS[qual]
+  const desenho = digitado !== null ? SEM_DESENHO : ehDesenhoDoRework(qual) ? DESENHOS_NOVOS[qual] : ehIconeDoCatalogo(qual) ? desenhoDoIcone(qual) : DESENHOS[qual]
   const marca = digitado === null ? desenho : { ...desenho, texto: digitado }
   const cor = parseHexColor(condicao.cor)
   if (cor === null) return { ...marca, fill: CORES_DE_CONDICAO[0].valor }
