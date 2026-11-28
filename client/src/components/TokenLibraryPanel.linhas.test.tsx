@@ -551,7 +551,7 @@ describe('Acervo em linhas — a cascata (TokenLibraryPanel.css antes, main.css 
     expect(com('sim-apertar', nome, () => valor(nome, 'cursor'))).toBe('grabbing')
   })
 
-  it('as ações ficam apagadas em repouso e acendem com o ponteiro na linha, com o foco nela e com o menu Mover aberto', () => {
+  it('as ações ficam apagadas em repouso e acendem com o ponteiro na linha, com o Tab no nome ou numa ação dela e com o menu Mover aberto; o foco que o clique deixa no nome não as acende', () => {
     montar()
     const linha = linhaDe('Goblin')
     const acoes = () => linha.querySelector('.lb-acervo__acoes') as HTMLElement
@@ -560,10 +560,24 @@ describe('Acervo em linhas — a cascata (TokenLibraryPanel.css antes, main.css 
 
     // O jsdom guarda o resultado de `matches` até o DOM mudar, e mudar o foco
     // não muda o DOM: depois de focar ou desfocar, a leitura passa por uma
-    // classe de mentira (`sim-recalcular`) para o `:focus-within` valer de novo.
-    act(() => botao('Colocar Goblin no mapa').focus())
+    // classe de mentira (`sim-recalcular`) para o `:focus` valer de novo.
+    //
+    // No nome, só o foco do TECLADO acende (`:focus-visible`, aqui `sim-foco`):
+    // o Tab que chega nele já mostra o que vem depois. O clique no nome também
+    // deixa o foco nele, sem anel, e a ponta não cobre o nome por isso (27/11:
+    // o clique em "› 3 cópias" deixa o foco dentro da linha do modelo do mesmo
+    // jeito). Conferido no Edge em 28/11: Shift+Tab até o nome acende, o
+    // clique no nome com o ponteiro já fora da linha deixa apagado.
+    const nome = botao('Colocar Goblin no mapa')
+    act(() => nome.focus())
+    expect(com('sim-foco', nome, () => valor(acoes(), 'opacity'))).toBe('1')
+    expect(com('sim-recalcular', linha, () => valor(acoes(), 'opacity'))).toBe('0')
+    act(() => nome.blur())
+
+    // Numa ação dela, qualquer foco acende: o botão focado não pode sumir.
+    act(() => botao('Mover Goblin para outra pasta').focus())
     expect(com('sim-recalcular', linha, () => valor(acoes(), 'opacity'))).toBe('1')
-    act(() => botao('Colocar Goblin no mapa').blur())
+    act(() => botao('Mover Goblin para outra pasta').blur())
     expect(com('sim-recalcular', linha, () => valor(acoes(), 'opacity'))).toBe('0')
 
     act(() => botao('Mover Goblin para outra pasta').click())
@@ -579,17 +593,34 @@ describe('Acervo em linhas — a cascata (TokenLibraryPanel.css antes, main.css 
     expect(com('sim-pairar', topo, () => valor(acoes, 'opacity'))).toBe('1')
   })
 
-  it('arrastando, nada acende sob o ponteiro de passagem: nem o fundo da linha nem as ações', () => {
+  it('arrastando, nada acende sob o ponteiro de passagem: nem o fundo da linha ou da pasta, nem a ponta da linha, nem o × da pasta', () => {
     montar()
     const secao = container.querySelector('.lb-acervo-painel') as HTMLElement
     const linha = linhaDe('Carroça')
-    const acoes = linha.querySelector('.lb-acervo__acoes') as HTMLElement
+    const ponta = linha.querySelector(':scope > .lb-acervo__ponta')
+    if (!ponta) throw new Error('a linha da Carroça está sem a ponta')
+    // As ações, o Mover, o Apagar e o "+": tudo o que a ponta leva.
+    const pecasDaPonta = [...ponta.querySelectorAll('.lb-acervo__acoes, button')]
+    expect(pecasDaPonta.length).toBeGreaterThanOrEqual(4)
     const topo = cabecalhoDe('Veículos')
+    const acoesDaPasta = topo.querySelector('.lb-acervo__acoes')
+    if (!acoesDaPasta) throw new Error('o cabeçalho de Veículos está sem as ações')
+    // Fora do arrasto a ponta não se esconde: o pairar a mostra.
+    expect(com('sim-pairar', linha, () => valor(ponta, 'visibility'))).toBeUndefined()
     secao.classList.add('lb-acervo--arrastando')
     try {
-      expect(com('sim-pairar', linha, () => valor(acoes, 'opacity'))).toBe('0')
+      // As ações e o "+" moram na PONTA (27/11), e é ela que some inteira, por
+      // `visibility`: o pairar continua pondo opacidade 1 nas ações, mas nada
+      // delas se desenha nem pega o ponteiro, porque nenhuma peça da ponta
+      // declara `visibility` e todas herdam o `hidden`. Conferido no Edge em
+      // 28/11: arrastando sobre a linha, ações e "+" com visibility hidden.
+      expect(com('sim-pairar', linha, () => valor(ponta, 'visibility'))).toBe('hidden')
+      for (const peca of pecasDaPonta) {
+        expect(com('sim-pairar', linha, () => valor(peca, 'visibility')), peca.getAttribute('aria-label') ?? peca.className).toBeUndefined()
+      }
       expect(com('sim-pairar', linha, () => valor(linha, 'background-color'))).toBe('transparent')
       expect(com('sim-pairar', topo, () => valor(topo, 'background-color'))).toBe('transparent')
+      expect(com('sim-pairar', topo, () => valor(acoesDaPasta, 'opacity'))).toBe('0')
     } finally {
       secao.classList.remove('lb-acervo--arrastando')
     }
