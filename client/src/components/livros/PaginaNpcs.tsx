@@ -2,14 +2,15 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import { maximoComposto, temMaximo } from '../../lib/ajusteDaFicha'
 import { CAMPO_DO_DANO, lerDano, type ContextoDaFormula } from '../../lib/batalha/formula'
 import { armasDe, tecnicasDe } from '../../lib/batalha/leituraDaFicha'
-import { ATALHOS_DA_FORCA, ehVariacao, entraNaBatalha, semForca, trocarForca, variacoesDe } from '../../lib/livros/combate'
+import { ATALHOS_DA_FORCA, entraNaBatalha, semForca, trocarForca, variacoesDe } from '../../lib/livros/combate'
 import { MOTOR_DRAGON_BALL, motorDoSistema } from '../../lib/motores'
 import { FORCA_MAX, FORCA_MIN, FORCA_PASSO, forcaDe, forcaNoPasso, RECURSO_QUE_A_FORCA_MULTIPLICA, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
-import { FaixaSoltarDoModelo, LinhaDoBestiario, MoverParaOModelo, PROPS_DO_CARTAO_DA_LISTA, soltarDoModeloNoMundo, useArrastoDoBestiario, type ArrastoDoBestiario } from './ArrastoDoBestiario'
+import { MoverParaOModelo, PROPS_DO_CARTAO_DA_LISTA, soltarDoModeloNoMundo, useArrastoDoBestiario } from './ArrastoDoBestiario'
 import { apagarNoMundo, escolhasDaFicha, formatarForca, formatarNumero, forcaMexida, gravarNoMundo, primeiroNome, Retrato, semCenario, trocarFicha } from './comum'
 import { IconeDoMundo } from './icones'
+import { daBatalha, escolhidoNoBestiario, ListaDoBestiario } from './ListaDoBestiario'
 import { NovoNpcDialog, type ModoDoNovoNpc } from './NovoNpcDialog'
 import { EditorDaNota, SoVoceVe } from './PaginaAnotacoes'
 
@@ -85,41 +86,20 @@ function NumeroComForca({ efeito }: { efeito: Efeito }) {
   )
 }
 
-/** "Modelo · 2 variações", "Variação", "NPC único". */
-function papelDoNpc(personagem: Personagem, deCombate: readonly Personagem[]): string {
-  if (ehVariacao(personagem)) return 'Variação'
-  const n = variacoesDe(personagem.id, deCombate).length
-  return n === 0 ? 'NPC único' : `Modelo · ${n} ${n === 1 ? 'variação' : 'variações'}`
-}
-
-const daBatalha = (personagem: Personagem): boolean => personagem.combate?.criadoNaBatalha === true
-
-interface ItemDaListaProps {
-  personagem: Personagem
-  deCombate: readonly Personagem[]
-  escolhido: boolean
-  variacao: boolean
-  forca: number
-  arrasto: ArrastoDoBestiario
-}
-
-function ItemDaLista({ personagem, deCombate, escolhido, variacao, forca, arrasto }: ItemDaListaProps) {
+/** A coluna Força da lista: o número do deslizante (o ao vivo, antes de gravar), em latão quando mexido. */
+function ColunaDaForca({ forca }: { forca: number }) {
   return (
-    <LinhaDoBestiario personagem={personagem} deCombate={deCombate} escolhido={escolhido} variacao={variacao} arrasto={arrasto}>
-      <Retrato imagem={personagem.retrato} nome={personagem.nome} tamanho="p" />
-      <span className="mu-bes-item__txt">
-        <span className="mu-bes-item__nome">{personagem.nome}</span>
-        <span className="mu-bes-item__sub">
-          {papelDoNpc(personagem, deCombate)}
-          {daBatalha(personagem) ? ' · criado na batalha' : ''}
-        </span>
-      </span>
-      <span className={forcaMexida(forca) ? 'mu-bes-item__forca mu-bes-item__forca--mexida' : 'mu-bes-item__forca'} aria-label={`Força ${formatarForca(forca)}`}>
-        {formatarForca(forca)}
-      </span>
-    </LinhaDoBestiario>
+    <span className={forcaMexida(forca) ? 'mu-bes-item__forca mu-bes-item__forca--mexida' : 'mu-bes-item__forca'} aria-label={`Força ${formatarForca(forca)}`}>
+      {formatarForca(forca)}
+    </span>
   )
 }
+
+/**
+ * As fichas reais escolhidas na arena do livro (a luta usa cópias delas): contam como em uso. A arena só baixa
+ * quando abre (`MundoDoLivro`), e o import aqui é na hora do clique, para o bestiário não trazê-la junto.
+ */
+const idsNaArena = async (): Promise<readonly string[]> => (await import('../../stores/arenaStore')).useArenaStore.getState().sessao?.montagem.escolhas.map((escolha) => escolha.personagemId) ?? []
 
 interface DetalheProps {
   personagem: Personagem
@@ -333,17 +313,7 @@ function PaginaNpcsPadrao({ personagens, sistema }: PaginaNpcsProps) {
   const npcs = personagens.filter((personagem) => personagem.tipo === 'npc')
   const deCombate = npcs.filter(entraNaBatalha)
   const cenario = npcs.filter((personagem) => !entraNaBatalha(personagem))
-  const idsDeCombate = new Set(deCombate.map((personagem) => personagem.id))
-  // No topo: quem não é variação, e a variação cujo modelo não está entre os de combate (foi para o cenário).
-  const topo = deCombate.filter((personagem) => {
-    const modeloId = personagem.combate?.modeloId
-    return modeloId === undefined || modeloId === personagem.id || !idsDeCombate.has(modeloId)
-  })
-  const ordem = topo.flatMap((personagem) => [
-    { personagem, variacao: false },
-    ...(ehVariacao(personagem) ? [] : variacoesDe(personagem.id, deCombate).map((variacao) => ({ personagem: variacao, variacao: true }))),
-  ])
-  const escolhido = ordem.find((item) => item.personagem.id === escolhidoId)?.personagem ?? ordem[0]?.personagem
+  const escolhido = escolhidoNoBestiario(deCombate, escolhidoId)
   const arrasto = useArrastoDoBestiario(deCombate)
 
   /** Grava a força que o deslizante deixou (a pendente), se ainda há uma. */
@@ -392,25 +362,18 @@ function PaginaNpcsPadrao({ personagens, sistema }: PaginaNpcsProps) {
               <span>Modelos e variações</span>
               <span aria-hidden="true">Força</span>
             </h3>
-            {ordem.length === 0 ? (
+            {escolhido === undefined ? (
               <p className="mu-pg-nota" style={{ padding: '4px 8px 8px' }}>
                 Nenhum NPC de combate.
               </p>
             ) : (
-              <ul>
-                {ordem.map(({ personagem, variacao }) => (
-                  <ItemDaLista
-                    key={personagem.id}
-                    personagem={personagem}
-                    deCombate={deCombate}
-                    escolhido={escolhido?.id === personagem.id}
-                    variacao={variacao}
-                    forca={forcaNaLista(personagem)}
-                    arrasto={arrasto}
-                  />
-                ))}
-                <FaixaSoltarDoModelo arrasto={arrasto} />
-              </ul>
+              <ListaDoBestiario
+                deCombate={deCombate}
+                escolhido={escolhido}
+                arrasto={arrasto}
+                coluna={(personagem) => <ColunaDaForca forca={forcaNaLista(personagem)} />}
+                idsNaArena={idsNaArena}
+              />
             )}
           </div>
           <div className="mu-cartao mu-bes-grupo mu-bes-cenario">

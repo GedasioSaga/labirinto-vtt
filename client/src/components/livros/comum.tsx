@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { copiasForaDosMapas } from '../../lib/fichasNoAcervo'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { lerIndiceDasPastas } from '../../lib/pastasDeMapas'
 import { FORCA_PADRAO, type Personagem } from '../../lib/personagem'
@@ -143,6 +144,52 @@ export function apagarNoMundo(personagens: readonly Personagem[], apagado: Perso
       return familia.size === 0 ? comOModelo : comOModelo.map(religar)
     },
   })
+}
+
+/** Uma ficha que saiu da lista e o lugar em que estava, para o Desfazer a pôr de volta ali. */
+interface FichaQueSaiu {
+  personagem: Personagem
+  indice: number
+}
+
+/** Põe de volta as fichas que saíram, no lugar de antes e com o mesmo id; a que já voltou (outro Desfazer) não duplica. */
+function devolverNoLugar(lista: Personagem[], voltam: readonly FichaQueSaiu[]): Personagem[] {
+  const presentes = new Set(lista.map((personagem) => personagem.id))
+  const resultado = [...lista]
+  // Em ordem crescente de lugar: cada uma volta ao índice que tinha com as de antes dela já no lugar.
+  for (const { personagem, indice } of [...voltam].sort((a, b) => a.indice - b.indice)) {
+    if (presentes.has(personagem.id)) continue
+    resultado.splice(Math.min(indice, resultado.length), 0, personagem)
+  }
+  return resultado
+}
+
+/**
+ * "APAGAR CÓPIAS QUE NÃO ESTÃO EM NENHUM MAPA" do bestiário, já confirmado.
+ * A conta (`copiasForaDosMapas`: só cópia numerada, sem token em mapa nenhum)
+ * roda de novo sobre a lista do disco, na mesma gravação: a tela pode estar
+ * um passo atrás. Grava na pasta em que o mestre pediu, e o Desfazer também,
+ * mesmo que outro mundo abra no meio. Devolve quantas saíram (0 = nada mudou,
+ * e não há aviso).
+ */
+export async function apagarCopiasNoMundo(nomeDoModelo: string, ids: readonly string[], usadas: ReadonlySet<string>): Promise<number> {
+  const pastaId = useMundoDoLivroStore.getState().aberto?.pastaId
+  if (pastaId === undefined) return 0
+  let saidas: FichaQueSaiu[] = []
+  const gravou = await gravarNoMundo(
+    (lista) => {
+      const saem = new Set(copiasForaDosMapas(lista, ids, usadas).map((copia) => copia.id))
+      saidas = lista.flatMap((personagem, indice) => (saem.has(personagem.id) ? [{ personagem, indice }] : []))
+      return saem.size === 0 ? lista : lista.filter((personagem) => !saem.has(personagem.id))
+    },
+    undefined,
+    pastaId,
+  )
+  const voltam = saidas
+  if (!gravou || voltam.length === 0) return 0
+  const texto = voltam.length === 1 ? `${nomeDoModelo}: 1 cópia apagada.` : `${nomeDoModelo}: ${voltam.length} cópias apagadas.`
+  avisarComDesfazer(texto, () => void gravarNoMundo((lista) => devolverNoLugar(lista, voltam), { texto: 'Desfeito.' }, pastaId))
+  return voltam.length
 }
 
 /** O aviso com Desfazer do mundo que está na tela agora (id do toast), ou nenhum. */

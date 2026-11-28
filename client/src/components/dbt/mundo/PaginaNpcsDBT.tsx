@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { avisosDosAtributosDoNpc } from '../../../lib/dbt/regras/npc'
 import type { TabelaDeRanksDBT } from '../../../lib/dbt/regras/tecnicas'
-import { ehVariacao, entraNaBatalha, variacoesDe } from '../../../lib/livros/combate'
+import { entraNaBatalha, variacoesDe } from '../../../lib/livros/combate'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { useMundoDoLivroStore } from '../../../stores/mundoDoLivroStore'
-import { FaixaSoltarDoModelo, LinhaDoBestiario, MoverParaOModelo, PROPS_DO_CARTAO_DA_LISTA, soltarDoModeloNoMundo, useArrastoDoBestiario, type ArrastoDoBestiario } from '../../livros/ArrastoDoBestiario'
+import { MoverParaOModelo, PROPS_DO_CARTAO_DA_LISTA, soltarDoModeloNoMundo, useArrastoDoBestiario } from '../../livros/ArrastoDoBestiario'
 import { apagarNoMundo, gravarNoMundo, Retrato, semCenario, trocarFicha } from '../../livros/comum'
 import { IconeDoMundo } from '../../livros/icones'
+import { daBatalha, escolhidoNoBestiario, ListaDoBestiario } from '../../livros/ListaDoBestiario'
 import { EditorDaNota, SoVoceVe } from '../../livros/PaginaAnotacoes'
 import { fichaDe, notacaoDoNpc, RANKS_DO_LIVRO } from './contasDoMundo'
 import { NovoNpcDBTDialog, type ModoDoNovoNpcDBT } from './NovoNpcDBTDialog'
@@ -22,14 +23,8 @@ import './mundoDBT.css'
  * do NPC sai do ND (Livro do Narrador 4.0.2), que se muda na ficha.
  */
 
-const daBatalha = (personagem: Personagem): boolean => personagem.combate?.criadoNaBatalha === true
-
-/** "Modelo · 2 variações", "Variação", "NPC único". */
-function papelDoNpc(personagem: Personagem, deCombate: readonly Personagem[]): string {
-  if (ehVariacao(personagem)) return 'Variação'
-  const n = variacoesDe(personagem.id, deCombate).length
-  return n === 0 ? 'NPC único' : `Modelo · ${n} ${n === 1 ? 'variação' : 'variações'}`
-}
+/** As fichas reais escolhidas na arena do Dragon Ball (a luta usa cópias delas): contam como em uso. Import na hora do clique, como no bestiário padrão. */
+const idsNaArena = async (): Promise<readonly string[]> => (await import('../../../stores/arenaDBTStore')).useArenaDBTStore.getState().sessao?.montagem.escolhas.map((escolha) => escolha.personagemId) ?? []
 
 /** "ND 3 – Rank E (Comum)" ou, sem o bloco de NPC na ficha, o aviso curto. */
 function notacaoDe(personagem: Personagem): string {
@@ -42,29 +37,12 @@ function rankDe(personagem: Personagem): string {
   return npc === undefined ? 'Sem rank de NPC' : `Rank ${npc.rank}`
 }
 
-interface ItemDaListaProps {
-  personagem: Personagem
-  deCombate: readonly Personagem[]
-  escolhido: boolean
-  variacao: boolean
-  arrasto: ArrastoDoBestiario
-}
-
-function ItemDaLista({ personagem, deCombate, escolhido, variacao, arrasto }: ItemDaListaProps) {
+/** A coluna Rank da lista (no lugar da Força do motor padrão). */
+function ColunaDoRank({ personagem }: { personagem: Personagem }) {
   return (
-    <LinhaDoBestiario personagem={personagem} deCombate={deCombate} escolhido={escolhido} variacao={variacao} arrasto={arrasto}>
-      <Retrato imagem={personagem.retrato} nome={personagem.nome} tamanho="p" />
-      <span className="mu-bes-item__txt">
-        <span className="mu-bes-item__nome">{personagem.nome}</span>
-        <span className="mu-bes-item__sub">
-          {papelDoNpc(personagem, deCombate)}
-          {daBatalha(personagem) ? ' · criado na batalha' : ''}
-        </span>
-      </span>
-      <span className="mu-bes-item__forca" aria-label={rankDe(personagem)}>
-        {fichaDe(personagem).npc?.rank ?? '—'}
-      </span>
-    </LinhaDoBestiario>
+    <span className="mu-bes-item__forca" aria-label={rankDe(personagem)}>
+      {fichaDe(personagem).npc?.rank ?? '—'}
+    </span>
   )
 }
 
@@ -210,17 +188,7 @@ export function PaginaNpcsDBT({ personagens, sistema }: PaginaNpcsDBTProps) {
   const npcs = personagens.filter((personagem) => personagem.tipo === 'npc')
   const deCombate = npcs.filter(entraNaBatalha)
   const cenario = npcs.filter((personagem) => !entraNaBatalha(personagem))
-  const idsDeCombate = new Set(deCombate.map((personagem) => personagem.id))
-  // No topo: quem não é variação, e a variação cujo modelo não está entre os de combate (foi para o cenário).
-  const topo = deCombate.filter((personagem) => {
-    const modeloId = personagem.combate?.modeloId
-    return modeloId === undefined || modeloId === personagem.id || !idsDeCombate.has(modeloId)
-  })
-  const ordem = topo.flatMap((personagem) => [
-    { personagem, variacao: false },
-    ...(ehVariacao(personagem) ? [] : variacoesDe(personagem.id, deCombate).map((variacao) => ({ personagem: variacao, variacao: true }))),
-  ])
-  const escolhido = ordem.find((item) => item.personagem.id === escolhidoId)?.personagem ?? ordem[0]?.personagem
+  const escolhido = escolhidoNoBestiario(deCombate, escolhidoId)
   const arrasto = useArrastoDoBestiario(deCombate)
 
   const voltarParaABatalha = (personagem: Personagem) =>
@@ -264,17 +232,12 @@ export function PaginaNpcsDBT({ personagens, sistema }: PaginaNpcsDBTProps) {
               <span>Modelos e variações</span>
               <span aria-hidden="true">Rank</span>
             </h3>
-            {ordem.length === 0 ? (
+            {escolhido === undefined ? (
               <p className="mu-pg-nota" style={{ padding: '4px 8px 8px' }}>
                 Nenhum NPC de combate.
               </p>
             ) : (
-              <ul>
-                {ordem.map(({ personagem, variacao }) => (
-                  <ItemDaLista key={personagem.id} personagem={personagem} deCombate={deCombate} escolhido={escolhido?.id === personagem.id} variacao={variacao} arrasto={arrasto} />
-                ))}
-                <FaixaSoltarDoModelo arrasto={arrasto} />
-              </ul>
+              <ListaDoBestiario deCombate={deCombate} escolhido={escolhido} arrasto={arrasto} coluna={(personagem) => <ColunaDoRank personagem={personagem} />} idsNaArena={idsNaArena} />
             )}
           </div>
           <div className="mu-cartao mu-bes-grupo mu-bes-cenario">

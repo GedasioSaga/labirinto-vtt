@@ -520,10 +520,12 @@ interface LinhaDoBestiarioProps {
   arrasto: ArrastoDoBestiario
   /** Retrato, nome, papel e a coluna da direita (força ou rank). */
   children: ReactNode
+  /** O que mora na linha depois do botão: no modelo, o "› 14 variações" e a família aberta. */
+  depois?: ReactNode
 }
 
 /** Uma linha da lista "Modelos e variações": escolhe o NPC no clique e arrasta para outra família. */
-export function LinhaDoBestiario({ personagem, deCombate, escolhido, variacao, arrasto, children }: LinhaDoBestiarioProps) {
+export function LinhaDoBestiario({ personagem, deCombate, escolhido, variacao, arrasto, children, depois }: LinhaDoBestiarioProps) {
   // Modelo com variações não vira variação de ninguém (`podeVirarVariacaoDe`): a linha dele não arrasta.
   const arrasta = variacoesDe(personagem.id, deCombate).length === 0
   return (
@@ -546,6 +548,7 @@ export function LinhaDoBestiario({ personagem, deCombate, escolhido, variacao, a
       >
         {children}
       </button>
+      {depois}
     </li>
   )
 }

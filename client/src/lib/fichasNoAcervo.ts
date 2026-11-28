@@ -209,6 +209,31 @@ export function fichasDasPecas(personagens: readonly Personagem[], lugares: Luga
   return mapa
 }
 
+/** O nome de que a cópia nova sai ("Goblin" dá "Goblin 2"): o do modelo-raiz, ou "NPC" sem nome. */
+function baseDaCopia(raiz: Personagem): string {
+  return raiz.nome.trim() || 'NPC'
+}
+
+/** O número da cópia que só leva o nome do modelo e um número ("Hector 2" → "2"); `null` = a ficha tem nome próprio. */
+function numeroDaCopia(copia: Personagem, modelo: Personagem): string | null {
+  const nome = copia.nome.trim()
+  const base = baseDaCopia(modelo)
+  if (!nome.toLocaleLowerCase('pt-BR').startsWith(base.toLocaleLowerCase('pt-BR'))) return null
+  const resto = nome.slice(base.length).trim()
+  return /^\d+$/.test(resto) ? resto : null
+}
+
+/**
+ * CÓPIA NUMERADA x VARIAÇÃO COM NOME (pedido de 28/11/2026: "você não ia
+ * remover as variações?"). As duas são `combate.modeloId`; o que as separa é o
+ * nome. "Hector 2" e "Cavaleiro com Clava 2" são o nome que o mapa dá ao pôr o
+ * NPC de novo (`nomeDaProximaCopia`): cópia. "Cavaleiro com Maça" foi o mestre
+ * quem batizou: variação de verdade, que nunca entra no "Apagar cópias".
+ */
+export function ehCopiaNumerada(copia: Personagem, modelo: Personagem): boolean {
+  return numeroDaCopia(copia, modelo) !== null
+}
+
 /**
  * O nome curto da cópia na lista embaixo do modelo (pedido de 27/11/2026: "eu
  * nem consigo ver o nome deles"): "Hector 2" vira "#2", porque o nome do
@@ -216,11 +241,16 @@ export function fichasDasPecas(personagens: readonly Personagem[], lugares: Luga
  * fica com o nome dela inteiro: o número sozinho mentiria.
  */
 export function rotuloCurtoDaCopia(copia: Personagem, modelo: Personagem): string {
-  const nome = nomeDaFicha(copia)
-  const base = nomeDaFicha(modelo)
-  if (!nome.toLocaleLowerCase('pt-BR').startsWith(base.toLocaleLowerCase('pt-BR'))) return nome
-  const resto = nome.slice(base.length).trim()
-  return /^\d+$/.test(resto) ? `#${resto}` : nome
+  const numero = numeroDaCopia(copia, modelo)
+  return numero === null ? nomeDaFicha(copia) : `#${numero}`
+}
+
+/** As variações de um modelo em duas levas: as com nome próprio e as cópias numeradas, cada uma na ordem em que veio. */
+export function separarCopiasNumeradas(modelo: Personagem, variacoes: readonly Personagem[]): { nomeadas: Personagem[]; copias: Personagem[] } {
+  const nomeadas: Personagem[] = []
+  const copias: Personagem[] = []
+  for (const variacao of variacoes) (ehCopiaNumerada(variacao, modelo) ? copias : nomeadas).push(variacao)
+  return { nomeadas, copias }
 }
 
 /**
@@ -246,11 +276,31 @@ export function copiasQuePodemSair(personagens: readonly Personagem[], ids: read
   return personagens.filter((personagem) => saem.has(personagem.id))
 }
 
+/**
+ * "APAGAR CÓPIAS QUE NÃO ESTÃO EM NENHUM MAPA" do bestiário: das pedidas, só
+ * a cópia NUMERADA do modelo-raiz (`ehCopiaNumerada`) sem token em mapa algum
+ * (`usadas`: os `characterId` de todas as cenas da pasta e as fichas na
+ * arena), e pelo mesmo filtro do acervo (`copiasQuePodemSair`). A variação com
+ * nome nunca sai por aqui, mesmo pedida.
+ */
+export function copiasForaDosMapas(personagens: readonly Personagem[], ids: readonly string[], usadas: ReadonlySet<string>): Personagem[] {
+  const porId = new Map(personagens.map((personagem) => [personagem.id, personagem]))
+  const pedidas = personagens.filter((personagem) => {
+    if (!ids.includes(personagem.id) || usadas.has(personagem.id)) return false
+    const raiz = raizDaCopia(personagem, porId)
+    return raiz !== null && ehCopiaNumerada(personagem, raiz)
+  })
+  return copiasQuePodemSair(
+    personagens,
+    pedidas.map((personagem) => personagem.id),
+  )
+}
+
 /** O nome da cópia nova: "Goblin 2", "Goblin 3"… a partir do nome do modelo-raiz, sem repetir nome da lista. */
 export function nomeDaProximaCopia(ficha: Personagem, personagens: readonly Personagem[]): string {
   const porId = new Map(personagens.map((personagem) => [personagem.id, personagem]))
   const raiz = raizDaCopia(ficha, porId) ?? ficha
-  const base = raiz.nome.trim() || 'NPC'
+  const base = baseDaCopia(raiz)
   const usados = new Set(personagens.map((personagem) => textoDeBusca(personagem.nome)))
   let n = 2
   while (usados.has(textoDeBusca(`${base} ${n}`))) n += 1

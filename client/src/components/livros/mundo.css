@@ -466,10 +466,83 @@
 }
 .mu-bes-item[aria-current='true'] { background: var(--lb-color-brass-soft); box-shadow: inset 2px 0 0 var(--lb-color-brass); }
 .mu-bes-item__txt { min-width: 0; }
-.mu-bes-item__nome { display: block; font-size: var(--lb-font-size-md); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* O nome quebra em até duas linhas antes das reticências (28/11/2026: "Cavaleiro com Cl…" não dizia qual era); o inteiro no `title`. */
+.mu-bes-item__nome {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: var(--lb-font-size-md);
+  font-weight: 500;
+  line-height: 1.25;
+}
 .mu-bes-item__sub { display: block; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mu-bes-item__forca { font: 500 var(--lb-font-size-sm) / 1 var(--lb-font-utility); color: var(--lb-color-parchment-faint); font-variant-numeric: tabular-nums; }
 .mu-bes-item__forca--mexida { color: var(--lb-color-brass-bright); }
+/*
+ * A família recolhida embaixo do modelo (ListaDoBestiario.tsx, 28/11/2026, no
+ * molde do acervo do livro do mestre): "› 14 variações" alinhado com o nome do
+ * modelo; aberta, as variações com nome e o subgrupo "› cópias (N)", com as
+ * cópias "#2" atrás de um filete. Só a seta gira (140 ms): abrir e fechar é
+ * gesto de todo minuto, e a lista entra na hora.
+ */
+.mu-bes-abre {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 24px;
+  margin: 0;
+  /* 8 de folga + 28 do retrato + 10 do vão: a seta começa onde começa o nome do modelo. */
+  padding: 0 8px 4px 46px;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: var(--lb-color-parchment-faint);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--lb-motion-fast) ease, background-color var(--lb-motion-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mu-bes-abre:hover { color: var(--lb-color-parchment); background: var(--lb-gr-hover); }
+}
+.mu-bes-abre__seta { display: inline-flex; transition: transform 140ms var(--lb-gr-ease-out); }
+.mu-bes-abre__seta svg { width: 12px; height: 12px; }
+.mu-bes-abre[aria-expanded='false'] .mu-bes-abre__seta { transform: rotate(-90deg); }
+/* O "› cópias (N)" na altura do retrato das variações, com a mesma folga em cima e embaixo. */
+.mu-bes-abre--copias { min-height: 28px; padding: 2px 8px 2px 30px; }
+/* As cópias: linha baixa, atrás do filete que desce da seta do "cópias". */
+.mu-bes-copias__caixa { margin: 0 0 4px 35px; border-left: 1px solid var(--lb-gr-filete-forte); }
+.mu-bes-copias__caixa .mu-bes-item--var { min-height: 36px; padding: 4px 8px 4px 10px; }
+.mu-bes-copias__apagar {
+  height: auto;
+  min-height: 28px;
+  margin: 2px 0 2px 4px;
+  padding: 4px 6px;
+  justify-content: flex-start;
+  color: var(--mu-erro-texto);
+  text-align: left;
+  white-space: normal;
+}
+.mu-bes-copias__aviso { margin: 4px 8px 0 10px; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.mu-bes-confirma {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 6px 8px;
+  padding: 8px;
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-gr-cartao-alto);
+}
+.mu-bes-confirma p { margin: 0; font-size: var(--lb-font-size-sm); line-height: 1.4; text-wrap: pretty; }
+.mu-bes-confirma__botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-bes-confirma [aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+.mu-bes-copias__apagar[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+
 .mu-bes-cenario .mu-bes-item { cursor: default; }
 .mu-bes-cenario .mu-retrato,
 .mu-bes-cenario .mu-bes-item__txt { opacity: 0.85; }
