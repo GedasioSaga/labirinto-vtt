@@ -44,6 +44,7 @@ import { texturaNevePisada } from './chaos/nevePisada'
 import { texturaGelo } from './chaos/gelo'
 import { texturaCinzas } from './chaos/cinzas'
 import { texturaBasaltoComBrasa } from './chaos/basaltoComBrasa'
+import { texturaMosaicoDeEngrenagem } from './chaos/mosaicoDeEngrenagem'
 import { cobertura, espalhar, naVolta, pontosPerto, pontosQueAlcancam, sorteador, type Cobertura, type Espalhamento } from './espalhar'
 import type { VidaDoChao } from './meioTermo/chaoNoMundo'
 import {
@@ -1521,6 +1522,8 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   // L09: a lava e o inferno, as cinzas com brasinhas e o basalto com veio de brasa.
   { id: 'cinzas', nome: 'Cinzas', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaCinzas },
   { id: 'basalto-com-brasa', nome: 'Basalto com brasa', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaBasaltoComBrasa },
+  // A onda 4 do plano (28/11/2026). L10: o mosaico de engrenagem, latão embutido na pedra em xadrez (piso desenhado).
+  { id: 'mosaico-de-engrenagem', nome: 'Mosaico de engrenagem', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaMosaicoDeEngrenagem },
 ]
 
 /** Ids da biblioteca: o pacote não pode usar (a embutida ganha, como nas animações). */

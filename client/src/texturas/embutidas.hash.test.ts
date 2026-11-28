@@ -101,6 +101,7 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'gelo': '430b154cbdeabb9ae953243aa1a3287e570237e276b7be3bf6c3af3b56290554',
   'cinzas': '59eaac013da9f507077d6e28c74f0a35143b454cdfc767fccf32121b070a06e5',
   'basalto-com-brasa': 'e11159515180fe6b7c90ad384cccaa7ee119d04d8994548549bad62a3866b241',
+  'mosaico-de-engrenagem': '0db7bf8f82d263b923cafc7a6a66cada9d5fa495f7614b9ccb3f24b143dabe4f',
 }
 
 async function sha256(bytes: Uint8ClampedArray): Promise<string> {
