@@ -32,9 +32,13 @@ export interface OpcaoDaPergunta {
 /** Quem responde: quem usa a técnica, ou o mestre (o mestre sempre pode responder por quem usa). */
 export type QuemResponde = 'quemUsa' | 'mestre'
 
+/**
+ * Kit magnético (PLANO.md E2): o número com `padrao` é pergunta que pode ficar sem resposta (vale o padrão): o
+ * "Gastar quantas Cargas?" do requisito que escolhe na hora, em que o NPC e o robô ficam com o teto.
+ */
 export type PerguntaNaHora =
   | { chave: string; texto: string; para: QuemResponde; tipo: 'opcoes'; opcoes: readonly OpcaoDaPergunta[] }
-  | { chave: string; texto: string; para: QuemResponde; tipo: 'numero'; minimo: number; maximo: number }
+  | { chave: string; texto: string; para: QuemResponde; tipo: 'numero'; minimo: number; maximo: number; padrao?: number }
 
 /** As respostas que o fio aceita: até `RESPOSTAS_MAX`, chave e texto curtos, número inteiro de 0 a `RESPOSTA_NUMERO_MAX`. `null` = torto. */
 export function lerRespostas(value: unknown): RespostasDoPedido | null {
@@ -63,6 +67,7 @@ export function motivoDasRespostas(perguntas: readonly PerguntaNaHora[], respost
   }
   for (const pergunta of perguntas) {
     const resposta = dadas[pergunta.chave]
+    if (resposta === undefined && pergunta.tipo === 'numero' && pergunta.padrao !== undefined) continue
     if (resposta === undefined) return `Responda: ${pergunta.texto}`
     if (pergunta.tipo === 'opcoes' && !pergunta.opcoes.some((opcao) => opcao.valor === resposta)) return `Resposta fora das opções: ${pergunta.texto}`
     if (pergunta.tipo === 'numero' && (typeof resposta !== 'number' || resposta < pergunta.minimo || resposta > pergunta.maximo)) return `Número fora da faixa (${pergunta.minimo} a ${pergunta.maximo}): ${pergunta.texto}`

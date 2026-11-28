@@ -9,6 +9,7 @@ import type { MudancaDoAlcance } from './alcance/condicoes'
 import type { RespostasDoPedido } from './perguntaNaHora'
 import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
 import type { AutorDaAcao } from './turnos'
+import type { FatosDoGolpe } from './valeEm'
 
 /**
  * COMBATE DA BATALHA ONE PIECE, F2 (seção 2.2 de
@@ -144,6 +145,18 @@ export interface CombateDoPersonagem {
    * gasto pelo A4), id → rodada. A regra "cai por rodada sem uso" lê daqui na virada. Ausente = nunca.
    */
   acumuladoresUsados?: Readonly<Record<string, number>>
+  /**
+   * Kit magnético (docs/design/kit-magnetico/PLANO.md E2): quanto cada regra de subir com "no máximo N por rodada"
+   * já deu, "<id do acumulador>#<índice da regra>" → a rodada e os níveis. Volta no Desfazer pela parte "combate"
+   * da linha (`combateSemALinha`). Ausente = nenhuma regra com teto subiu.
+   */
+  subidasNaRodada?: Readonly<Record<string, SubidaNaRodada>>
+}
+
+/** Kit magnético (E2): o que uma regra com teto por rodada já deu, e em que rodada. */
+export interface SubidaNaRodada {
+  rodada: number
+  n: number
 }
 
 /**
@@ -719,6 +732,12 @@ export interface GolpeDaBatalha {
   tipos?: readonly TipoDoGolpe[]
   /** O golpe é um contra-ataque ganho no golpe com este id. */
   contraDe?: string
+  /**
+   * Kit magnético (docs/design/kit-magnetico/PLANO.md E2): os fatos do golpe (a técnica, o tiro, o corpo a corpo e as
+   * etiquetas da arma e da bala), montados uma vez em `lancarGolpe`: o "só em" da subida do acumulador e do gatilho
+   * confere no acerto. Tirado pelo host, nunca do fio. Ausente (golpe de antes) = o filtro não passa.
+   */
+  fatos?: FatosDoGolpe
   alvos: readonly AlvoDoGolpe[]
   /** F3: o selo que o golpe põe em cada alvo que ele acerta (Q6). Tipos de habilidade F2: com a natureza e a técnica que o pôs. */
   selo?: SeloDoGolpe

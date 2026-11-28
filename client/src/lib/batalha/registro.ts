@@ -18,6 +18,7 @@ import {
   combateVazio,
   type AlvoDoGolpe,
   type CombateDoPersonagem,
+  type SubidaNaRodada,
   type ContraAtaque,
   type FormaNaBatalha,
   type FormaPendente,
@@ -681,7 +682,7 @@ function lembretesSemALinha(
  * Lista vazia e campo ausente saem do objeto.
  */
 function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem, depois: CombateDoPersonagem, ligadas: ReadonlySet<string>, daVez = false): CombateDoPersonagem {
-  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, ...fixos } = atual
+  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, ...fixos } = atual
   // F2 (revisão da fatia D): as técnicas mantidas voltam uma a uma (a linha que ligou o Giro desliga só ele).
   const mantidas = listaSemALinha(atual.mantidas ?? [], antes.mantidas ?? [], depois.mantidas ?? [])
   // Conserto das fichas F1: o "+10 SP por vez" (jaJogou, gastouSp) volta campo a campo.
@@ -703,6 +704,8 @@ function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem
   const acumuladores = numerosSemALinha(atual.acumuladores ?? {}, antes.acumuladores ?? {}, depois.acumuladores ?? {})
   // REQUISITOS C: a rodada do último uso de cada acumulador, também por delta.
   const acumuladoresUsados = numerosSemALinha(atual.acumuladoresUsados ?? {}, antes.acumuladoresUsados ?? {}, depois.acumuladoresUsados ?? {})
+  // Kit magnético (E2): o teto por rodada de cada regra de subir volta chave a chave (a linha que subiu devolve a conta dela).
+  const subidasNaRodada = subidasSemALinha(atual.subidasNaRodada ?? {}, antes.subidasNaRodada ?? {}, depois.subidasNaRodada ?? {})
   return {
     ...fixos,
     recargas: numerosSemALinha(atual.recargas, antes.recargas, depois.recargas, daVez),
@@ -725,7 +728,21 @@ function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem
     ...(rastro === undefined ? {} : { rastro }),
     ...(Object.keys(acumuladores).length === 0 ? {} : { acumuladores }),
     ...(Object.keys(acumuladoresUsados).length === 0 ? {} : { acumuladoresUsados }),
+    ...(Object.keys(subidasNaRodada).length === 0 ? {} : { subidasNaRodada }),
   }
+}
+
+/** Kit magnético (E2): a chave que a linha mudou (e que ninguém mudou depois) volta ao antes; o resto fica como está. */
+function subidasSemALinha(atual: Readonly<Record<string, SubidaNaRodada>>, antes: Readonly<Record<string, SubidaNaRodada>>, depois: Readonly<Record<string, SubidaNaRodada>>): Record<string, SubidaNaRodada> {
+  const volta: Record<string, SubidaNaRodada> = { ...atual }
+  const mesma = (a: SubidaNaRodada | undefined, b: SubidaNaRodada | undefined): boolean => a === b || (a !== undefined && b !== undefined && a.rodada === b.rodada && a.n === b.n)
+  for (const chave of new Set([...Object.keys(antes), ...Object.keys(depois)])) {
+    const deAntes = antes[chave]
+    if (mesma(deAntes, depois[chave]) || !mesma(atual[chave], depois[chave])) continue
+    if (deAntes === undefined) delete volta[chave]
+    else volta[chave] = deAntes
+  }
+  return volta
 }
 
 function mesmaUltimaAcao(a: UltimaAcaoDoRastro | undefined, b: UltimaAcaoDoRastro | undefined): boolean {

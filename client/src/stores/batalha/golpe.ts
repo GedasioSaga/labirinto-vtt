@@ -634,7 +634,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const atual = cenaDe(sceneKey) ?? cena
     const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(golpeFeito, nomeDoToken), []) }
     const quemReage = por === undefined ? textoDaReacaoComTecnica(depois, nomeDoToken) : `${nomeDoToken(por)} reage com ${depois.tecnica?.nome ?? 'técnica'} por ${nomeDoToken(depois.tokenId)}: o golpe não pega`
-    const texto = quemReage + textoDoRebate + textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`)
+    const texto = quemReage + textoDoRebate + textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`) + (rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`)
     gravarCena(sceneKey, {
       ...comMudanca(comOGolpe, novos, { id: linhaId, tipo: 'reacao', texto, autor, tokenIds: [...new Set([reageTokenId, depois.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'composta', partes } }),
       efeitos: comEfeitos(atual.efeitos, efeitos),
@@ -1288,6 +1288,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       tipo = 'acao'
     }
     const tokenIds = [...new Set([carta.tokenId, ...(golpe?.alvos.map((alvo) => alvo.tokenId) ?? [])])]
+    // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram no golpe ("Carga Magnética não sobe: já subiu 1 nesta rodada").
+    if (rastreado.notas.length > 0) texto = `${texto} (${rastreado.notas.join('; ')})`
     // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
     const atual = cenaDe(sceneKey) ?? cena
     gravarCena(sceneKey, {
@@ -1380,7 +1382,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const nomeDoToken = nomeDoTokenNa(cena.turnos, mesaDoRpg().personagens)
       const nomes = resolvidos.map((alvo) => nomeDoToken(alvo.tokenId))
       const quem = nomes.length === 1 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1] ?? ''}`
-      const texto = `${quem} não ${nomes.length === 1 ? 'reagiu' : 'reagiram'} ${porque} (${golpe.nome} de ${nomeDoToken(golpe.atacanteTokenId)})`
+      // Kit magnético (E2): mais o que os acumuladores com "só em" ou teto fizeram ("Carga Magnética +1 (só nos golpes corpo a corpo)").
+      const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
+      const texto = `${quem} não ${nomes.length === 1 ? 'reagiu' : 'reagiram'} ${porque} (${golpe.nome} de ${nomeDoToken(golpe.atacanteTokenId)})${doAcumulador}`
       const linhaId = novoIdDeLinha()
       const linha: LinhaNova = { id: linhaId, tipo: 'reacao', texto, tokenIds: [...new Set([golpe.atacanteTokenId, ...resolvidos.map((alvo) => alvo.tokenId)])], reversao: { tipo: 'composta', partes } }
       const personagemIds = resolvidos.flatMap((alvo) => (alvo.personagemId === null ? [] : [alvo.personagemId]))
@@ -1569,7 +1573,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         novos = lembrados.turnos
       }
       const atual = cenaDe(sceneKey) ?? cena
-      const registro = linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(novo, nomeDoToken), partes)
+      // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram neste alvo vai no fim da linha do golpe.
+      const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
+      const registro = linhaAtualizada(atual.registro, golpe.linhaId, `${textoDoGolpe(novo, nomeDoToken)}${doAcumulador}`, partes)
       gravarCena(sceneKey, { ...atual, turnos: novos, registro, efeitos: comEfeitos(atual.efeitos, efeitos), turnosRev: atual.turnosRev + 1 })
       avisarQuemCaiu(sceneKey, autor)
       return true

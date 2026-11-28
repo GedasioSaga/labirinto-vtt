@@ -73,7 +73,7 @@ import {
 } from './leituraDaFicha'
 import { aoAcertarDoGolpe, juntarEfeitos } from './aoAcertarDoItem'
 import { danoDaTecnica, danoDaTecnicaComAVida, leituraDaTecnica } from './leituraDaTecnica'
-import { comOBonusDosAcumuladores } from './acumuladorNaBatalha'
+import { comOBonusDoGasto, comOBonusDosAcumuladores, type GastoDoAcumulador } from './acumuladorNaBatalha'
 import { atacarCorpoACorpo, bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe, type GolpeDoBonus } from './bonusDoGolpe'
 import { etiquetasDaFicha } from './etiquetas'
 import type { ContextoDosRequisitos } from './requisitos/contexto'
@@ -480,10 +480,16 @@ function motivoDoAtacarComArmaMontada(ctx: ContextoDoGolpe, pedido: Extract<Pedi
  * de AGORA: o golpe que gasta o acumulador conta o dano pelo nível de antes do gasto (decisão de 23/11).
  * O "Vale em" (28/11/2026): só as partes do dano que valem NESTE golpe (`bonusParaOGolpe`), como na tela.
  */
-export function bonusDeQuemAge(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem'>, golpe: GolpeDoBonus): BonusDaBatalha | undefined {
+export function bonusDeQuemAge(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem'>, golpe: GolpeDoBonus, gastos: readonly GastoDoAcumulador[] = []): BonusDaBatalha | undefined {
   const personagemId = ctx.carta.personagemId
   const combate = personagemId === null ? undefined : ctx.turnos.combate?.[personagemId]
-  return bonusParaOGolpe(comOBonusDosAcumuladores(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, combate), golpe)
+  // Kit magnético (E2): o dano do acumulador "pelo que gastou" entra só no golpe que gasta, pelo gasto do portão.
+  return bonusParaOGolpe(comOBonusDoGasto(comOBonusDosAcumuladores(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, combate), ctx.personagem, gastos), golpe)
+}
+
+/** Kit magnético (E2): o que o portão do pedido gasta dos acumuladores (com a escolha na hora); não passa = nada. */
+export function gastosDeAcumuladorDoPortao(resultado: ResultadoDoPortao): GastoDoAcumulador[] {
+  return resultado.tipo === 'passa' ? resultado.gastos.flatMap((gasto) => (gasto.recurso === 'acumulador' ? [{ acumulador: gasto.acumulador, n: gasto.n }] : [])) : []
 }
 
 /** REQUISITOS C: o retrato dos requisitos de quem age, pelo host (tudo), com os alvos do pedido (ausente = o menu). */
@@ -1218,9 +1224,14 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // Construtor C1: na técnica montada, quem reage sai das peças (o teste e o selo), não do Tipo escrito.
   // F2 (fatia C): o Atacar melhorado (Aira com um aliado abençoado): a soma no dano de cada alvo, o selo no acerto e os golpes a mais. O contra-ataque fica de fora.
   const cartoes = cartoesDoDono(personagem)
+  // ITENS REFEITOS, E6c: o "Ao acertar" da arma equipada e da bala do tiro (mais abaixo); a bala entra também nos fatos do golpe.
+  // Bug de 28/11/2026: a técnica que atira com a bala do pente ("Dano da Bala") leva o "Ao acertar" da bala (o da arma fica no Atacar).
+  const balaDoTiro = arma === null ? null : pedido.tipo === 'atacar' ? balaDoPedido(arma, pedido.balaId) : pedido.balaId !== undefined ? balaDaArma(arma, pedido.balaId) : null
   // Rework das habilidades (D7): a técnica "Ligar e manter" ligada do dono (o Imbuir pergunta em todo golpe dele).
   // Kit magnético (lacuna 14): os fatos do golpe (o Atacar com a arma montada é Atacar); o Imbuir só vale no golpe do "Vale em".
-  const ligadas = ligadasDoGolpe(ctx, golpeDoBonus(pedido.tipo === 'atacar' ? null : (tecnica?.cartao ?? null), arma))
+  // Kit magnético (E2): os mesmos fatos (com a bala) vão no golpe, para o "só em" da subida e do gatilho no acerto.
+  const fatosDoGolpe = golpeDoBonus(pedido.tipo === 'atacar' ? null : (tecnica?.cartao ?? null), arma, balaDoTiro)
+  const ligadas = ligadasDoGolpe(ctx, fatosDoGolpe)
   const melhorado = pedido.tipo === 'atacar' && contra === null ? ataqueComOSelo(cartoes, ctx.turnos.selos, ctx.carta.tokenId) : null
   // Construtor C8: a arma de texto com "Nada" no Soma no ataque (só de efeito) não dá dano, venha o número que vier;
   // o alvo reage só quando o golpe leva selo (o da mira ou o do Atacar melhorado). A arma montada segue as peças.
@@ -1243,10 +1254,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const daRaca = pedido.tipo === 'atacar' || tecnica !== null ? somaCorpoACorpo(cartoes, daTecnicaNaRaca, atacarCorpoACorpo(arma)) + somaNosFisicos(cartoes, daTecnicaNaRaca, bate) : 0
   // F2b (Imbuir Fogo do Siegfried): o +10 da resposta soma por cima da fórmula (a da arma escolhida), em cada alvo.
   const doFogo = tecnica === null ? 0 : somaDasRespostas(tecnica.cartao, respostas)
-  // ITENS REFEITOS, E6c: o "Ao acertar" da arma equipada e da bala do tiro; o Dano extra que conta soma em cada alvo
-  // (o igual ao dano de cima já ficou de fora, decisão 14), e as condições e o empurrão vão no golpe para a store.
-  // Bug de 28/11/2026: a técnica que atira com a bala do pente ("Dano da Bala") leva o "Ao acertar" da bala (o da arma fica no Atacar).
-  const balaDoTiro = arma === null ? null : pedido.tipo === 'atacar' ? balaDoPedido(arma, pedido.balaId) : pedido.balaId !== undefined ? balaDaArma(arma, pedido.balaId) : null
+  // ITENS REFEITOS, E6c: o Dano extra que conta soma em cada alvo (o igual ao dano de cima já ficou de fora, decisão 14),
+  // e as condições e o empurrão vão no golpe para a store.
   const efeitosDoItem = arma === null || soDeEfeito ? null : pedido.tipo === 'atacar' ? juntarEfeitos(arma.aoAcertar, balaDoTiro?.aoAcertar) : balaDoTiro?.aoAcertar === undefined ? null : juntarEfeitos(balaDoTiro.aoAcertar)
   const soma = somaDoAtaque + deTodoGolpe.dano + daRaca + doFogo + (efeitosDoItem?.danoExtra ?? 0)
   // Construtor C1 (decisão 2): na técnica montada, a base do jogador sai das peças, com a arma, a bala e o bônus dos selos de quem usa.
@@ -1255,7 +1264,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     ? pedido.alvos.map((alvo) => ({ ...alvo, dano: null }))
     : tecnica === null || !montada || personagem === null || sistema === null
       ? pedido.alvos
-      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma)) }, pedido.alvos)
+      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))) }, pedido.alvos)
   // F2 (fatia D, Explosão): o dano "% da vida do alvo" sai da vida de cada alvo.
   const pelaVida = tecnica === null || personagem === null || sistema === null ? daTela : comDanoPelaVida(ctx, tecnica.cartao, { personagem, sistema, arma }, respostas, daTela)
   // F2 (fatia F, Lua Incandescente): a base dividida entre os marcados, para baixo (71 em 3 = 23 em cada).
@@ -1313,6 +1322,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   }
   // Fase ED4: a técnica do golpe, para o "+N se acertar" do acumulador (o rastro da store lê no acerto).
   if (tecnica !== null && pedido.tipo === 'habilidade') golpe.tecnicaId = tecnica.cartao.id
+  // Kit magnético (E2): os fatos do golpe (corpo a corpo, etiquetas da arma e da bala), só do host: o "só em" do acumulador e do gatilho.
+  golpe.fatos = fatosDoGolpe
   // R1: a técnica que marca ao acertar (Desenhar o Alvo) e a arma que atira (o acerto lembra a passiva de marca).
   if (tecnica !== null && sistema !== null && lerMarca(tecnica.cartao, sistema)?.tipo === 'aoAcertar') golpe.marca = tecnica.cartao.id
   // F3 (Q6): o selo marcado na mira vai junto; pega em cada alvo que o golpe acerta (a store aplica).

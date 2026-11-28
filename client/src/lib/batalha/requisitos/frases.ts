@@ -110,6 +110,11 @@ function textosDoRecurso(r: RequisitoDo<'sp' | 'pagaVida' | 'reacaoLivre' | 'con
       // O nome do acumulador é do dono: vai como ele escreveu ("Polaridade 2, tem 1"), como o da técnica ligada.
       const nome = r.acumulador.nome
       if (r.nao === true) return iguais(`${nome} abaixo de ${r.nivel}`)
+      // Kit magnético (E2): o "escolhe na hora" ("Carga Magnética: gasta de 0 a 2 (escolhe na hora)"); com nível 0 não pede carga.
+      if (r.gasta === true && r.ate !== undefined) {
+        const gasta = `gasta de ${r.nivel} a ${r.ate} (escolhe na hora)`
+        return { frase: r.nivel === 0 ? `${nome}: ${gasta}` : `${nome} ${r.nivel} ou mais, ${gasta}`, curto: r.nivel === 0 ? `${nome}: até ${r.ate}` : `${nome} ${r.nivel}` }
+      }
       return { frase: `${nome} ${r.nivel} ou mais${r.gasta === true ? (r.tudo === true ? ', gasta tudo' : `, gasta ${r.nivel}`) : ''}`, curto: `${nome} ${r.nivel}` }
     }
     case 'concentracao':
@@ -411,7 +416,14 @@ export function fraseDoAprovado(requisitos: readonly RequisitoDo<'mestreDecide'>
 
 /* ------------------------------------------------------------------ o acumulador ---------- */
 
+/** Kit magnético (E2): a subida com o "só em" e o teto por rodada ("+1 ao acertar um golpe (só nos golpes corpo a corpo com Metálico), no máximo 1 por rodada"). */
 function fraseDaSubida(regra: SubidaDoAcumulador): string {
+  const filtro = regra.se === undefined ? '' : ` (${fraseDoValeEm(regra.se)})`
+  const teto = regra.porRodada === undefined ? '' : `, no máximo ${regra.porRodada} por rodada`
+  return `${fraseDaSubidaSemFiltros(regra)}${filtro}${teto}`
+}
+
+function fraseDaSubidaSemFiltros(regra: SubidaDoAcumulador): string {
   switch (regra.quando) {
     case 'gastaReacao':
       return `+${regra.quanto} ao gastar a reação`
@@ -469,17 +481,31 @@ export function fraseDoValeEm(valeEm: ValeEmDoAcumulador | undefined): string {
   }
 }
 
-function fraseDoGanho(ganho: GanhoDoAcumulador, valeEm: ValeEmDoAcumulador | undefined): string | null {
+/** Kit magnético (E2): o dano "pelo que gastou" vale só no golpe que gasta ("+10 de dano por nível gasto, no golpe que gasta"). */
+const NO_GOLPE_QUE_GASTA = 'no golpe que gasta'
+
+function fraseDoGanho(ganho: GanhoDoAcumulador, valeEm: ValeEmDoAcumulador | undefined, bonusPor: AcumuladorDaFicha['bonusPor']): string | null {
   if (ganho.ganho === 'nada') return null
+  if (ganho.ganho === 'dano' && bonusPor === 'gasto') {
+    const onde = valeEm === undefined ? NO_GOLPE_QUE_GASTA : `${NO_GOLPE_QUE_GASTA}, ${fraseDoValeEm(valeEm)}`
+    if (ganho.cada !== undefined) return `+${ganho.cada} de dano por nível gasto, ${onde}`
+    return `${ganho.niveis.map((valor, indice) => `${indice === 0 ? 'Gastou' : 'gastou'} ${indice + 1}: +${valor}`).join(', ')} de dano, ${onde}`
+  }
   const doQue = ganho.ganho === 'dano' ? `de dano ${fraseDoValeEm(valeEm)}` : `de ${ganho.atributo.nome}`
   // Pedido de 28/11/2026: a regra antiga "cada nível +10" é o atalho "Igual em todo nível: +10".
   if (ganho.cada !== undefined) return `Igual em todo nível: +${ganho.cada} ${doQue}`
   return `${ganho.niveis.map((valor, indice) => `${indice === 0 ? 'Nível' : 'nível'} ${indice + 1}: +${valor}`).join(', ')} ${doQue}`
 }
 
-/** "Ao chegar a 2: +15 de dano, +10 Agilidade"; o marco sem ganho: "Ao chegar a 2 (só libera)". */
-function fraseDoMarco(marco: MarcoDoAcumulador): string {
-  const partes = [...(marco.dano === undefined ? [] : [`${marco.dano < 0 ? '−' : '+'}${Math.abs(marco.dano)} de dano`]), ...(marco.atributos ?? []).map(({ atributo, n }) => `${n < 0 ? '−' : '+'}${Math.abs(n)} ${atributo.nome}`)]
+/**
+ * "Ao chegar a 2: +15 de dano, +10 Agilidade"; o marco sem ganho: "Ao chegar a 2 (só libera)". Kit magnético (E2): com o
+ * dano pelo que gastou, o dano do marco é do gasto ("Ao chegar a 2: +10 Agilidade; ao gastar 2: +15 de dano").
+ */
+function fraseDoMarco(marco: MarcoDoAcumulador, bonusPor: AcumuladorDaFicha['bonusPor']): string {
+  const dano = marco.dano === undefined ? null : `${marco.dano < 0 ? '−' : '+'}${Math.abs(marco.dano)} de dano`
+  const atributos = (marco.atributos ?? []).map(({ atributo, n }) => `${n < 0 ? '−' : '+'}${Math.abs(n)} ${atributo.nome}`)
+  if (bonusPor === 'gasto' && dano !== null) return atributos.length === 0 ? `Ao gastar ${marco.nivel}: ${dano}` : `Ao chegar a ${marco.nivel}: ${atributos.join(', ')}; ao gastar ${marco.nivel}: ${dano}`
+  const partes = [...(dano === null ? [] : [dano]), ...atributos]
   return partes.length === 0 ? `Ao chegar a ${marco.nivel} (só libera)` : `Ao chegar a ${marco.nivel}: ${partes.join(', ')}`
 }
 
@@ -492,14 +518,14 @@ export function frasesDoAcumulador(acumulador: AcumuladorDaFicha): string[] {
   const sobe = acumulador.sobe.map((regra) => (regra.quando === 'naoLida' ? textoDaNaoLida(regra.porque) : fraseDaSubida(regra)))
   const desce = acumulador.desce.map((regra) => (regra.quando === 'naoLida' ? textoDaNaoLida(regra.porque) : fraseDaDescida(regra)))
   const marcos = acumulador.marcos ?? []
-  const ganho = acumulador.ganho.ganho === 'naoLido' ? `Cada nível: ${textoDaNaoLida(acumulador.ganho.porque)}` : fraseDoGanho(acumulador.ganho, acumulador.valeEm)
+  const ganho = acumulador.ganho.ganho === 'naoLido' ? `Cada nível: ${textoDaNaoLida(acumulador.ganho.porque)}` : fraseDoGanho(acumulador.ganho, acumulador.valeEm, acumulador.bonusPor)
   const danoNosMarcos = marcos.some((marco) => marco.dano !== undefined)
   return [
     `${acumulador.nome}, até o nível ${acumulador.maximo}`,
     sobe.length === 0 ? 'Sobe: só por uma técnica que dá "+N"' : `Sobe: ${sobe.join('; ')}`,
     desce.length === 0 ? 'Cai: só quando um requisito gasta' : `Cai: ${desce.join('; ')}`,
     ...(ganho === null ? (marcos.length === 0 ? ['Cada nível: nada a mais (só conta)'] : []) : [ganho]),
-    ...marcos.map(fraseDoMarco),
+    ...marcos.map((marco) => fraseDoMarco(marco, acumulador.bonusPor)),
     ...(marcos.length > 1 ? [acumulador.somaOsDeBaixo === true ? 'Os marcos de baixo somam com o de agora' : 'Vale o maior marco até o nível de agora'] : []),
     ...(danoNosMarcos && (ganho === null || acumulador.ganho.ganho !== 'dano') ? [`O dano dos marcos vale ${fraseDoValeEm(acumulador.valeEm)}`] : []),
   ]

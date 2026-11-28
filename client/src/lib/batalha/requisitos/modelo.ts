@@ -119,8 +119,12 @@ export type Requisito = ComId &
     | ({ tipo: 'sp'; n: number } & ComNao & ComGasto)
     | { tipo: 'vida'; porcento: number; lado: LadoDaVida }
     | ({ tipo: 'escudo' } & ComNao)
-    /** Pedido de 28/11/2026: `tudo` (com `gasta`) = ao usar, gasta o nível inteiro de agora, não só o `nivel`. */
-    | ({ tipo: 'contador'; acumulador: Referencia; nivel: number; tudo?: true } & ComNao & ComGasto)
+    /**
+     * Pedido de 28/11/2026: `tudo` (com `gasta`) = ao usar, gasta o nível inteiro de agora, não só o `nivel`.
+     * Kit magnético (PLANO.md E2): `ate` (com `gasta`, sem `tudo`) = quem usa escolhe na hora quanto gasta, de
+     * `nivel` até `ate` (no máximo o que tem; sem resposta = o teto). Com `ate`, `nivel` aceita 0.
+     */
+    | ({ tipo: 'contador'; acumulador: Referencia; nivel: number; tudo?: true; ate?: number } & ComNao & ComGasto)
     | ({ tipo: 'concentracao'; n: number } & ComNao & ComGasto)
     | ({ tipo: 'pagaVida' } & QuantoPagaDeVida)
     | { tipo: 'reacaoLivre' }
@@ -339,7 +343,18 @@ export type QuandoSobe =
   | { quando: 'esquiva' }
   | { quando: 'gastaSp'; cada: number }
 
-export type SubidaDoAcumulador = QuandoSobe & { quanto: number }
+/** Kit magnético (PLANO.md E2): o teto de níveis que UMA regra de subir dá numa rodada ("no máximo 1 por rodada"). */
+export const SUBIDAS_POR_RODADA_MAX = 99
+
+/** As subidas que vêm de um golpe: só nelas cabe o filtro "só em" (`se`). O "apanha" sem golpe (Queimando) não passa no filtro. */
+export const SUBIDAS_DE_GOLPE: readonly QuandoSobe['quando'][] = ['acerta', 'apanha', 'esquiva', 'derruba', 'usaTecnica']
+
+/**
+ * Kit magnético (PLANO.md E2, lacuna 3): `se` = só sobe no golpe que passa no filtro (o mesmo `ValeEmDoGolpe`
+ * de todos; só nas subidas de golpe, e no "usar a técnica" só com o "se acertar"); `porRodada` = no máximo N
+ * níveis por rodada por esta regra. Ausentes = como antes.
+ */
+export type SubidaDoAcumulador = QuandoSobe & { quanto: number; se?: ValeEmDoGolpe; porRodada?: number }
 
 /**
  * Rework das habilidades (docs/design/habilidades-rework/PLANO.md D9 e regra 9): a descida nova, "zera
@@ -441,6 +456,11 @@ export interface AcumuladorDaFicha {
   somaOsDeBaixo?: true
   /** Em que golpes o dano dele vale; ausente = todo golpe. */
   valeEm?: ValeEmDoAcumulador
+  /**
+   * Kit magnético (PLANO.md E2, lacuna 2): 'gasto' = o DANO (o ganho e o dos marcos) vale só no golpe que gasta o
+   * acumulador, pelo que gastou (gastou 2 = o valor do nível 2). Os atributos seguem pelo nível. Ausente = pelo nível.
+   */
+  bonusPor?: 'gasto'
 }
 
 /** A peça de efeito "+N <acumulador>" (o motor a liga a uma mecânica em fase posterior). */

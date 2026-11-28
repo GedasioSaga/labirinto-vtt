@@ -2,7 +2,7 @@ import type { Ajuste } from '../../ajusteDaFicha'
 import { numeroDaFicha, type Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { recursoDeVida } from '../../vidaDaFicha'
-import { acumuladorDaReferencia, comGastoNoAcumulador, comOEventoNosAcumuladores } from '../acumuladorNaBatalha'
+import { comGastoNoAcumulador, comOEventoNosAcumuladores, textoDoGastoNoAcumulador } from '../acumuladorNaBatalha'
 import type { CombateDoPersonagem } from '../combate'
 import { recursoDoCusto, recursoDoEscudo } from '../leituraDaFicha'
 import type { Gasto } from './avaliar'
@@ -66,9 +66,9 @@ export function aplicarGastos(combate: CombateDoPersonagem, gastos: readonly Gas
         hp += gasto.n
         break
       case 'acumulador': {
-        const nome = acumuladorDaReferencia(definicoes, gasto.acumulador)?.nome ?? gasto.acumulador.nome
         const depois = comGastoNoAcumulador(novo, definicoes, gasto.acumulador, gasto.n, rodada)
-        if (depois !== novo) textos.push(`${nome} ${gasto.n}`)
+        // Kit magnético (E2): o acumulador "pelo que gastou" diz o dano do gasto ("gastou Carga Magnética 2 (+20)").
+        if (depois !== novo) textos.push(textoDoGastoNoAcumulador(definicoes, gasto.acumulador, gasto.n))
         novo = depois
         break
       }

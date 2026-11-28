@@ -26,6 +26,8 @@ import {
   VERSAO_DOS_REQUISITOS,
   ATRIBUTOS_DO_MARCO_MAX,
   MARCOS_DO_ACUMULADOR_MAX,
+  SUBIDAS_DE_GOLPE,
+  SUBIDAS_POR_RODADA_MAX,
   ehNaoLido,
   ehTipoDeRequisito,
   ehUmDestes,
@@ -194,7 +196,7 @@ const CHAVES_DO_TIPO: Readonly<Record<TipoDeRequisito, readonly string[]>> = {
   sp: ['n'],
   vida: ['porcento', 'lado'],
   escudo: [],
-  contador: ['acumulador', 'nivel', 'tudo'],
+  contador: ['acumulador', 'nivel', 'tudo', 'ate'],
   concentracao: ['n'],
   pagaVida: ['porcento', 'hp'],
   reacaoLivre: [],
@@ -282,9 +284,15 @@ function requisitoLido(valor: unknown): Requisito {
     case 'semInimigoColado':
     case 'aliadoCaiu':
       return { id, tipo, ...marcas }
-    case 'contador':
+    case 'contador': {
       // Pedido de 28/11/2026: o "gasta tudo" (`tudo`) só vale junto do `gasta`; sem ele, o campo é ignorado.
-      return { id, tipo, acumulador: referencia(peca.acumulador, `${onde} (acumulador)`), nivel: inteiro(peca.nivel, 1, NIVEL_DO_ACUMULADOR_MAX, `${onde} (nível)`), ...(peca.tudo === true && peca.gasta === true ? { tudo: true } : {}), ...marcas }
+      // Kit magnético (E2): o "escolhe na hora" (`ate`) só com o `gasta` e sem o `tudo`; com ele, o nível pedido aceita 0.
+      const ate = peca.ate === undefined ? undefined : inteiro(peca.ate, 1, NIVEL_DO_ACUMULADOR_MAX, `${onde} (gasta até)`)
+      if (ate !== undefined && (peca.gasta !== true || peca.tudo === true)) torta(`${onde}: "escolhe na hora" só com "gasta" e sem "gasta tudo"`)
+      const nivel = inteiro(peca.nivel, ate === undefined ? 1 : 0, NIVEL_DO_ACUMULADOR_MAX, `${onde} (nível)`)
+      if (ate !== undefined && ate < nivel) torta(`${onde}: o "gasta até" (${ate}) é menor que o nível pedido (${nivel})`)
+      return { id, tipo, acumulador: referencia(peca.acumulador, `${onde} (acumulador)`), nivel, ...(peca.tudo === true && peca.gasta === true ? { tudo: true } : {}), ...(ate === undefined ? {} : { ate }), ...marcas }
+    }
     case 'concentracao':
       return { id, tipo, n: inteiro(peca.n, 1, CARGA_MAX, `${onde} (cargas)`), ...marcas }
     case 'pagaVida':
@@ -593,22 +601,49 @@ function ouNaoLida<T>(valor: unknown, ler: (valor: unknown) => T, leitura: Leitu
   }
 }
 
+/** As chaves dos filtros (kit magnético, E2), aceitas em toda regra de subir; quem não cabe é recusado em `filtrosDaSubida`. */
+const CHAVES_DOS_FILTROS_DA_SUBIDA = ['se', 'porRodada']
+
+function subidaSemFiltros(peca: Readonly<Record<string, unknown>>, quando: QuandoSobe['quando'], onde: string): SubidaDoAcumulador {
+  switch (quando) {
+    case 'usaTecnica':
+      soChaves(peca, ['quando', 'quanto', 'tecnica', 'seAcertar', ...CHAVES_DOS_FILTROS_DA_SUBIDA], onde)
+      if (peca.seAcertar !== undefined && peca.seAcertar !== true) torta(`${onde} (se acertar): só "sim"`)
+      return { quando, tecnica: referencia(peca.tecnica, `${onde} (técnica)`), quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, `${onde} (quanto)`), ...(peca.seAcertar === true ? { seAcertar: true } : {}) }
+    case 'gastaSp':
+      soChaves(peca, ['quando', 'quanto', 'cada', ...CHAVES_DOS_FILTROS_DA_SUBIDA], onde)
+      return { quando, cada: inteiro(peca.cada, 1, RECURSO_DO_REQUISITO_MAX, `${onde} (a cada quanto SP)`), quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, `${onde} (quanto)`) }
+    default:
+      soChaves(peca, ['quando', 'quanto', ...CHAVES_DOS_FILTROS_DA_SUBIDA], onde)
+      return { quando, quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, `${onde} (quanto)`) }
+  }
+}
+
+/** A subida vem de um golpe (só nela cabe o "só em"): acerta, apanha, esquiva, derruba, e o "usar a técnica" com o "se acertar". */
+export function subidaDeGolpe(regra: SubidaDoAcumulador): boolean {
+  return SUBIDAS_DE_GOLPE.includes(regra.quando) && (regra.quando !== 'usaTecnica' || regra.seAcertar === true)
+}
+
+/** Kit magnético (E2, lacuna 3): o "só em" (o filtro de golpe de todos, só nas subidas de golpe) e o "no máximo N por rodada". */
+function filtrosDaSubida(peca: Readonly<Record<string, unknown>>, regra: SubidaDoAcumulador, onde: string): Pick<SubidaDoAcumulador, 'se' | 'porRodada'> {
+  const filtros: { se?: ValeEmDoGolpe; porRodada?: number } = {}
+  if (peca.se !== undefined) {
+    const se = valeEmDoGolpeLido(peca.se)
+    if (se === null) torta(`${onde} (só em) torto`)
+    if (!subidaDeGolpe(regra)) torta(`${onde}: "só em" só nas subidas de golpe`)
+    // "Todo golpe" sem etiqueta não filtra nada: fica sem o campo (quem grava o tira).
+    if (se.em !== 'todo' || se.etiqueta !== undefined) filtros.se = se
+  }
+  if (peca.porRodada !== undefined) filtros.porRodada = inteiro(peca.porRodada, 1, SUBIDAS_POR_RODADA_MAX, `${onde} (no máximo por rodada)`)
+  return filtros
+}
+
 function subidaLida(valor: unknown): SubidaDoAcumulador {
   const peca = registro(valor, 'regra de subir')
   const quando = umDe(peca.quando, QUANDO_SOBE, 'regra de subir (quando)')
   const onde = `regra de subir "${quando}"`
-  switch (quando) {
-    case 'usaTecnica':
-      soChaves(peca, ['quando', 'quanto', 'tecnica', 'seAcertar'], onde)
-      if (peca.seAcertar !== undefined && peca.seAcertar !== true) torta(`${onde} (se acertar): só "sim"`)
-      return { quando, tecnica: referencia(peca.tecnica, `${onde} (técnica)`), quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, `${onde} (quanto)`), ...(peca.seAcertar === true ? { seAcertar: true } : {}) }
-    case 'gastaSp':
-      soChaves(peca, ['quando', 'quanto', 'cada'], onde)
-      return { quando, cada: inteiro(peca.cada, 1, RECURSO_DO_REQUISITO_MAX, `${onde} (a cada quanto SP)`), quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, `${onde} (quanto)`) }
-    default:
-      soChaves(peca, ['quando', 'quanto'], onde)
-      return { quando, quanto: inteiro(peca.quanto, 1, PASSO_DO_ACUMULADOR_MAX, `${onde} (quanto)`) }
-  }
+  const regra = subidaSemFiltros(peca, quando, onde)
+  return { ...regra, ...filtrosDaSubida(peca, regra, onde) }
 }
 
 function descidaLida(valor: unknown): DescidaDoAcumulador {
@@ -669,7 +704,7 @@ function ehRegraNaoLida<T extends object>(regra: T | RegraNaoLida): regra is Reg
   return 'bruto' in regra
 }
 
-const CHAVES_DO_ACUMULADOR = ['v', 'id', 'nome', 'maximo', 'inicial', 'sobe', 'desce', 'ganho', 'marcos', 'somaOsDeBaixo', 'valeEm']
+const CHAVES_DO_ACUMULADOR = ['v', 'id', 'nome', 'maximo', 'inicial', 'sobe', 'desce', 'ganho', 'marcos', 'somaOsDeBaixo', 'valeEm', 'bonusPor']
 
 /** Um marco lido (pedido de 28/11/2026); torto = `null` (sai com aviso, o resto fica). */
 function marcoLido(cru: unknown, maximo: number): MarcoDoAcumulador | null {
@@ -789,6 +824,9 @@ export function lerAcumulador(valor: unknown): AcumuladorLido {
   if (valor.somaOsDeBaixo === true) lido.somaOsDeBaixo = true
   const valeEm = valeEmLido(valor.valeEm, leitura)
   if (valeEm !== undefined) lido.valeEm = valeEm
+  // Kit magnético (E2): o dano pelo que o golpe gastou; outro valor = pelo nível, com aviso.
+  if (valor.bonusPor === 'gasto') lido.bonusPor = 'gasto'
+  else if (valor.bonusPor !== undefined) leitura.avisos.push('Acumulador: "bônus pelo que gastou" torto; vale pelo nível')
   return { acumulador: lido, deAppNovo: leitura.appNovo, avisos: leitura.avisos }
 }
 
@@ -805,7 +843,9 @@ export function acumuladorParaGuardar(acumulador: AcumuladorDaFicha): ObjetoJson
     ganho: acumulador.ganho.ganho === 'naoLido' ? acumulador.ganho.bruto : comoJson(acumulador.ganho),
     ...(acumulador.marcos === undefined || acumulador.marcos.length === 0 ? {} : { marcos: acumulador.marcos.map((marco) => comoJson(marco)) }),
     ...(acumulador.somaOsDeBaixo === true ? { somaOsDeBaixo: true } : {}),
-    ...(acumulador.valeEm === undefined || acumulador.valeEm.em === 'todo' ? {} : { valeEm: comoJson(acumulador.valeEm) }),
+    // Kit magnético: o "todo golpe" COM etiqueta ("só com Metálico") fica; só o "todo golpe" puro sai.
+    ...(acumulador.valeEm === undefined || (acumulador.valeEm.em === 'todo' && acumulador.valeEm.etiqueta === undefined) ? {} : { valeEm: comoJson(acumulador.valeEm) }),
+    ...(acumulador.bonusPor === 'gasto' ? { bonusPor: 'gasto' } : {}),
   }
 }
 

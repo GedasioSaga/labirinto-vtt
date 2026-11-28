@@ -3,10 +3,12 @@
  * cena, avisar quem caiu, os lembretes depois do dano, a revelação ao usar e o Desfazer de uma linha.
  */
 import type { StoreApi } from 'zustand/vanilla'
-import { acumuladoresDoPersonagem, comOEventoNosAcumuladores, type EventoDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
+import { acumuladoresComODono, acumuladoresDoPersonagem, comOEventoNosAcumuladores, eventoNosAcumuladores, type EventoDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
 import { combateVazio, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type UltimaAcaoDoRastro } from '../../lib/batalha/combate'
+import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comDanoNoRastro, comGolpeNoRastro, comQueda, comReacaoNoRastro } from '../../lib/batalha/rastro'
-import type { AcumuladorDaFicha } from '../../lib/batalha/requisitos/modelo'
+import type { AcumuladorDaFicha, Referencia } from '../../lib/batalha/requisitos/modelo'
+import type { FatosDoGolpe } from '../../lib/batalha/valeEm'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { recursoDoCusto, recursoDoEscudo, tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
@@ -369,12 +371,14 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    * acumuladores sobem e descem com isso (`acumuladorNaBatalha.ts`). Devolve os turnos novos e as
    * partes da linha: uma "combate" por personagem que mudou e uma "caiu" por queda.
    */
-  const rastrear = (turnos: TurnosDaCena, efeitos: readonly EfeitoNovo[], partes: readonly Reversao[], golpes: readonly GolpeNaLinha[] = []): { turnos: TurnosDaCena; partes: Reversao[] } => {
+  const rastrear = (turnos: TurnosDaCena, efeitos: readonly EfeitoNovo[], partes: readonly Reversao[], golpes: readonly GolpeNaLinha[] = []): { turnos: TurnosDaCena; partes: Reversao[]; notas: string[] } => {
     const { personagens, sistema } = mesaDoRpg()
     const vida = sistema === null ? null : recursoDeVida(sistema)
     const doToken = personagemDoTokenNa(turnos)
     const mudados = new Map<string, CombateDoPersonagem>()
-    const definicoes = new Map<string, readonly AcumuladorDaFicha[]>()
+    const definicoes = new Map<string, { lista: readonly AcumuladorDaFicha[]; donos: ReadonlyMap<string, Referencia> }>()
+    // Kit magnético (E2): as notas do registro das regras com "só em" ou teto ("Carga Magnética não sobe: já subiu 1 nesta rodada").
+    const notas: string[] = []
     const combateDe = (personagemId: string): CombateDoPersonagem => mudados.get(personagemId) ?? turnos.combate?.[personagemId] ?? combateVazio()
     const anotar = (personagemId: string, mudar: (combate: CombateDoPersonagem) => CombateDoPersonagem): void => {
       const antes = combateDe(personagemId)
@@ -385,11 +389,23 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       let dele = definicoes.get(personagemId)
       if (dele === undefined) {
         const personagem = personagens.find((candidato) => candidato.id === personagemId)
-        dele = personagem === undefined ? [] : acumuladoresDoPersonagem(personagem)
+        const comDono = personagem === undefined ? [] : acumuladoresComODono(personagem)
+        dele = { lista: comDono.map((item) => item.acumulador), donos: new Map(comDono.map((item) => [item.acumulador.id, item.dono])) }
         definicoes.set(personagemId, dele)
       }
-      const daFicha = dele
-      if (daFicha.length > 0) anotar(personagemId, (combate) => comOEventoNosAcumuladores(combate, daFicha, evento, turnos.rodada))
+      const { lista, donos } = dele
+      if (lista.length === 0) return
+      anotar(personagemId, (combate) => {
+        const feito = eventoNosAcumuladores(combate, lista, evento, turnos.rodada, donos)
+        notas.push(...feito.notas)
+        return feito.combate
+      })
+    }
+    // Kit magnético (E2): os fatos do golpe com as etiquetas do alvo dele (a ficha e os itens equipados), para o "só em".
+    const fatosNoAlvo = (golpe: GolpeDaBatalha, alvoPersonagemId: string | null): FatosDoGolpe | undefined => {
+      if (golpe.fatos === undefined) return undefined
+      const doAlvo = alvoPersonagemId === null ? null : (personagens.find((candidato) => candidato.id === alvoPersonagemId) ?? null)
+      return { ...golpe.fatos, etiquetasDoAlvo: etiquetasDaFicha(doAlvo) }
     }
     // REQUISITOS C: o SP que a linha tirou (o custo, o gasto do requisito) sobe o acumulador "a cada N SP gastos".
     const sp = sistema === null ? null : recursoDoCusto(sistema, 'sp')
@@ -426,31 +442,40 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       if (agora.length === 0 || quem === null) continue
       anotar(quem, (combate) => comGolpeNoRastro(combate, depois, vezDeAgora))
       for (const alvo of agora) {
-        if (acertouOAlvo(alvo) === true) noAcumulador(quem, { quando: 'acerta' })
-        else if (alvo.saida === 'esquiva' && alvo.personagemId !== null) noAcumulador(alvo.personagemId, { quando: 'esquiva' })
-        if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) noAcumulador(quem, { quando: 'derruba' })
+        const golpe = fatosNoAlvo(depois, alvo.personagemId)
+        const comGolpe = golpe === undefined ? {} : { golpe }
+        if (acertouOAlvo(alvo) === true) {
+          noAcumulador(quem, { quando: 'acerta', ...comGolpe })
+          // Kit magnético (E2): o "apanha" com "só em" sobe aqui, com o golpe que bateu (o laço do dano, sem golpe, só sobe as regras sem filtro).
+          if (alvo.personagemId !== null && apanharam.has(alvo.personagemId) && golpe !== undefined) noAcumulador(alvo.personagemId, { quando: 'apanha', golpe, soComFiltro: true })
+        } else if (alvo.saida === 'esquiva' && alvo.personagemId !== null) noAcumulador(alvo.personagemId, { quando: 'esquiva', ...comGolpe })
+        if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) noAcumulador(quem, { quando: 'derruba', ...comGolpe })
       }
       // Fase ED4: o "+N se acertar" da técnica, uma vez por golpe: no primeiro alvo que ele acerta (o de antes já resolvido não conta de novo).
       const tecnicaId = depois.tecnicaId
       const jaAcertara = antes !== null && alvosResolvidosAgora(null, antes).some((alvo) => acertouOAlvo(alvo) === true)
-      if (tecnicaId !== undefined && !jaAcertara && agora.some((alvo) => acertouOAlvo(alvo) === true)) noAcumulador(quem, { quando: 'acertaComTecnica', tecnica: { id: tecnicaId, nome: depois.nome } })
+      const primeiroAcertado = agora.find((alvo) => acertouOAlvo(alvo) === true)
+      const doPrimeiro = primeiroAcertado === undefined ? undefined : fatosNoAlvo(depois, primeiroAcertado.personagemId)
+      if (tecnicaId !== undefined && !jaAcertara && primeiroAcertado !== undefined) noAcumulador(quem, { quando: 'acertaComTecnica', tecnica: { id: tecnicaId, nome: depois.nome }, ...(doPrimeiro === undefined ? {} : { golpe: doPrimeiro }) })
     }
     // Rework das habilidades (D6, E5): o que dispara os gatilhos das passivas montadas fica na fila até a linha gravar
     // (`avisarQuemCaiu`): quem acertou ("Ao acertar", com o alvo), quem apanhou ("Ao receber dano", com quem bateu, e
     // "Vida abaixo de N%") e quem caiu ("Ao cair").
     if (sistema !== null) {
-      const quemBateu = new Map<string, string>()
+      const quemBateu = new Map<string, { tokenId: string; golpe: FatosDoGolpe | undefined }>()
       for (const { antes, depois } of golpes) {
         const quem = depois.atacantePersonagemId
         for (const alvo of alvosResolvidosAgora(antes, depois)) {
           if (acertouOAlvo(alvo) !== true) continue
-          if (alvo.personagemId !== null && !quemBateu.has(alvo.personagemId)) quemBateu.set(alvo.personagemId, depois.atacanteTokenId)
-          if (quem !== null) filaDosGatilhos.push({ momento: 'aoAcertar', personagemId: quem, alvoTokenId: alvo.tokenId })
+          // Kit magnético (E2): o gatilho leva os fatos do golpe (o "só em" do "Ao acertar" e do "Ao receber dano").
+          const golpe = fatosNoAlvo(depois, alvo.personagemId)
+          if (alvo.personagemId !== null && !quemBateu.has(alvo.personagemId)) quemBateu.set(alvo.personagemId, { tokenId: depois.atacanteTokenId, golpe })
+          if (quem !== null) filaDosGatilhos.push({ momento: 'aoAcertar', personagemId: quem, alvoTokenId: alvo.tokenId, ...(golpe === undefined ? {} : { golpe }) })
         }
       }
       for (const personagemId of apanharam.keys()) {
         const atacante = quemBateu.get(personagemId)
-        filaDosGatilhos.push(atacante === undefined ? { momento: 'aoReceber', personagemId } : { momento: 'aoReceber', personagemId, alvoTokenId: atacante })
+        filaDosGatilhos.push(atacante === undefined ? { momento: 'aoReceber', personagemId } : { momento: 'aoReceber', personagemId, alvoTokenId: atacante.tokenId, ...(atacante.golpe === undefined ? {} : { golpe: atacante.golpe }) })
         filaDosGatilhos.push({ momento: cairam.has(personagemId) ? 'aoCair' : 'vidaAbaixo', personagemId })
       }
     }
@@ -481,7 +506,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
         }
       }
     }
-    return { turnos: novos, partes: novas }
+    return { turnos: novos, partes: novas, notas }
   }
 
   /**

@@ -1,9 +1,11 @@
 import type { CartaoDaFicha, Personagem } from '../personagem'
-import { ALVO_DO_DANO, combateVazio, type BonusDaBatalha, type CombateDoPersonagem, type ParteDoBonus, type SoEmDoBonus } from './combate'
+import { ALVO_DO_DANO, combateVazio, type BonusDaBatalha, type CombateDoPersonagem, type ParteDoBonus, type SoEmDoBonus, type SubidaNaRodada } from './combate'
 import type { TurnosDaCena } from './turnos'
 import { mesmaReferencia } from './requisitos/contexto'
+import { fraseDoValeEm } from './requisitos/frases'
 import { lerAcumulador } from './requisitos/ler'
-import type { AcumuladorDaFicha, GanhoDoAcumulador, MarcoDoAcumulador, Referencia, ValeEmDoAcumulador } from './requisitos/modelo'
+import type { AcumuladorDaFicha, GanhoDoAcumulador, MarcoDoAcumulador, Referencia, SubidaDoAcumulador, ValeEmDoAcumulador } from './requisitos/modelo'
+import { golpeVale, type FatosDoGolpe } from './valeEm'
 
 /**
  * REQUISITOS, fases B3 e C: o NÍVEL de cada acumulador genérico na batalha (Polaridade, Fúria, Cargas).
@@ -20,15 +22,19 @@ import type { AcumuladorDaFicha, GanhoDoAcumulador, MarcoDoAcumulador, Referenci
  * Puro: sem store, sem rede, sem Pixi.
  */
 
-/** O que aconteceu com a ficha, para as regras de subir e de cair. */
+/**
+ * O que aconteceu com a ficha, para as regras de subir e de cair. Kit magnético (E2): os eventos de golpe levam os
+ * fatos do golpe (`golpe`), que o "só em" da regra confere; sem eles (o dano sem golpe, como o Queimando) o filtro não passa.
+ */
 export type EventoDoAcumulador =
-  | { quando: 'acerta' }
-  | { quando: 'apanha' }
+  | { quando: 'acerta'; golpe?: FatosDoGolpe }
+  /** `soComFiltro`: o "apanha" do golpe que bateu (o rastro manda à parte do dano): só as regras com "só em" sobem, e nada cai. */
+  | { quando: 'apanha'; golpe?: FatosDoGolpe; soComFiltro?: true }
   | { quando: 'usaTecnica'; tecnica: Referencia }
   /** Fase ED4: o golpe da técnica acertou alguém (o "+N se acertar"); uma vez por golpe. */
-  | { quando: 'acertaComTecnica'; tecnica: Referencia }
-  | { quando: 'derruba' }
-  | { quando: 'esquiva' }
+  | { quando: 'acertaComTecnica'; tecnica: Referencia; golpe?: FatosDoGolpe }
+  | { quando: 'derruba'; golpe?: FatosDoGolpe }
+  | { quando: 'esquiva'; golpe?: FatosDoGolpe }
   | { quando: 'gastaReacao' }
   | { quando: 'comecoDaVez' }
   /** `sp`: quanto SP saiu agora (a regra sobe `quanto` a cada `cada` SP inteiros). */
@@ -115,45 +121,130 @@ function comUso(combate: CombateDoPersonagem, acumuladorId: string, rodada: numb
   return { ...combate, acumuladoresUsados: { ...(combate.acumuladoresUsados ?? {}), [acumuladorId]: rodada } }
 }
 
-/** Quanto o evento sobe (as regras de subir) menos quanto desce (as de cair) num acumulador. "tudo" = o nível inteiro. */
-function deltaDoEvento(acumulador: AcumuladorDaFicha, nivel: number, evento: EventoDoAcumulador): number {
-  let delta = 0
-  for (const regra of acumulador.sobe) {
-    if (regra.quando === 'usaTecnica') {
-      // Fase ED4: o "+N ao usar" sobe no uso; o "+N se acertar", quando o golpe da técnica acerta.
-      const espera = regra.seAcertar === true ? 'acertaComTecnica' : 'usaTecnica'
-      if ((evento.quando === 'usaTecnica' || evento.quando === 'acertaComTecnica') && evento.quando === espera && mesmaReferencia(regra.tecnica, evento.tecnica)) delta += regra.quanto
-      continue
-    }
-    if (regra.quando !== evento.quando) continue
-    if (regra.quando === 'gastaSp') {
-      // "Sobe 1 a cada 10 SP gastos": só os inteiros (25 SP = 2 vezes); o resto não guarda.
-      if (evento.quando !== 'gastaSp' || !(regra.cada > 0)) continue
-      delta += Math.floor(evento.sp / regra.cada) * regra.quanto
-      continue
-    }
-    delta += regra.quanto
+/** Quanto UMA regra de subir quer subir com o evento (0 = não é com ela), antes do filtro e do teto. */
+function quantoARegraSobe(regra: SubidaDoAcumulador, evento: EventoDoAcumulador): number {
+  if (regra.quando === 'usaTecnica') {
+    // Fase ED4: o "+N ao usar" sobe no uso; o "+N se acertar", quando o golpe da técnica acerta.
+    const espera = regra.seAcertar === true ? 'acertaComTecnica' : 'usaTecnica'
+    return (evento.quando === 'usaTecnica' || evento.quando === 'acertaComTecnica') && evento.quando === espera && mesmaReferencia(regra.tecnica, evento.tecnica) ? regra.quanto : 0
   }
-  for (const regra of acumulador.desce) {
-    if (evento.quando !== 'apanha' || regra.quando !== 'apanha') continue
-    delta -= regra.quanto === 'tudo' ? nivel + Math.max(0, delta) : regra.quanto
-  }
-  return delta
+  if (regra.quando !== evento.quando) return 0
+  // "Sobe 1 a cada 10 SP gastos": só os inteiros (25 SP = 2 vezes); o resto não guarda.
+  if (regra.quando === 'gastaSp') return evento.quando === 'gastaSp' && regra.cada > 0 ? Math.floor(evento.sp / regra.cada) * regra.quanto : 0
+  return regra.quanto
+}
+
+/** Kit magnético (E2): a chave do teto por rodada de uma regra de subir ("<id>#<índice da regra>"). */
+export function chaveDaSubida(acumuladorId: string, indiceDaRegra: number): string {
+  return `${acumuladorId}#${indiceDaRegra}`
+}
+
+/** Kit magnético (E2): quanto a regra com teto já deu na `rodada` (outra rodada = 0). */
+export function jaSubiuNaRodada(combate: Pick<CombateDoPersonagem, 'subidasNaRodada'> | undefined, chave: string, rodada: number): number {
+  const conta = combate?.subidasNaRodada?.[chave]
+  return conta !== undefined && conta.rodada === rodada ? conta.n : 0
+}
+
+/** O que o evento fez num acumulador: o delta, o que as regras com teto pediram e as barradas pelo teto (para o registro). */
+interface DeltaDoEvento {
+  delta: number
+  comTeto: { chave: string; regra: SubidaDoAcumulador; quer: number }[]
+  /** As regras com "só em" e sem teto que passaram no filtro (a nota do registro). */
+  comFiltro: { regra: SubidaDoAcumulador; quer: number }[]
+  barradas: { regra: SubidaDoAcumulador; ja: number }[]
 }
 
 /**
- * O combate com as regras de todos os acumuladores da ficha aplicadas ao evento. `rodada` marca o
- * uso de quem mudou (a queda por rodada sem uso lê); ausente = não marca. Nada muda = o MESMO combate.
+ * Quanto o evento sobe (as regras de subir) menos quanto desce (as de cair) num acumulador. "tudo" = o nível inteiro.
+ * Kit magnético (E2): a regra com "só em" só sobe no golpe que passa no filtro (`golpeVale`, o mesmo de todos); a com
+ * teto, até o que falta para o teto na `rodada` (sem rodada = sem conta). Sem os campos novos = a conta de antes.
  */
-export function comOEventoNosAcumuladores(combate: CombateDoPersonagem, definicoes: readonly AcumuladorDaFicha[], evento: EventoDoAcumulador, rodada?: number): CombateDoPersonagem {
-  let volta = combate
-  for (const acumulador of definicoes) {
-    const delta = deltaDoEvento(acumulador, nivelDoAcumulador(volta, acumulador.id), evento)
-    if (delta === 0) continue
-    const mudado = comNivelSomado(volta, acumulador, delta)
-    if (mudado !== volta) volta = comUso(mudado, acumulador.id, rodada)
+function deltaDoEvento(acumulador: AcumuladorDaFicha, nivel: number, evento: EventoDoAcumulador, combate: CombateDoPersonagem, rodada: number | undefined, dono: Referencia | undefined): DeltaDoEvento {
+  const volta: DeltaDoEvento = { delta: 0, comTeto: [], comFiltro: [], barradas: [] }
+  const golpe = 'golpe' in evento ? evento.golpe : undefined
+  const soComFiltro = evento.quando === 'apanha' && evento.soComFiltro === true
+  for (const [indice, regra] of acumulador.sobe.entries()) {
+    if (regra.quando === 'naoLida' || (soComFiltro && regra.se === undefined)) continue
+    let quer = quantoARegraSobe(regra, evento)
+    if (quer <= 0) continue
+    if (regra.se !== undefined && (golpe === undefined || !golpeVale(regra.se, golpe, dono))) continue
+    if (regra.porRodada !== undefined && rodada !== undefined) {
+      const chave = chaveDaSubida(acumulador.id, indice)
+      const ja = jaSubiuNaRodada(combate, chave, rodada)
+      const cabe = Math.max(0, regra.porRodada - ja)
+      if (cabe === 0) {
+        volta.barradas.push({ regra, ja })
+        continue
+      }
+      quer = Math.min(quer, cabe)
+      volta.comTeto.push({ chave, regra, quer })
+    } else if (regra.se !== undefined) volta.comFiltro.push({ regra, quer })
+    volta.delta += quer
+  }
+  for (const regra of acumulador.desce) {
+    if (evento.quando !== 'apanha' || soComFiltro || regra.quando !== 'apanha') continue
+    volta.delta -= regra.quanto === 'tudo' ? nivel + Math.max(0, volta.delta) : regra.quanto
   }
   return volta
+}
+
+/** Kit magnético (E2): as regras com teto contam só o que de fato subiu (o nível no máximo não sobe, nem conta), na ordem das regras. */
+function comSubidasContadas(combate: CombateDoPersonagem, comTeto: DeltaDoEvento['comTeto'], subiu: number, rodada: number): { combate: CombateDoPersonagem; contadas: { regra: SubidaDoAcumulador; n: number }[] } {
+  let resta = Math.max(0, subiu)
+  const contas: Record<string, SubidaNaRodada> = { ...(combate.subidasNaRodada ?? {}) }
+  const contadas: { regra: SubidaDoAcumulador; n: number }[] = []
+  for (const { chave, regra, quer } of comTeto) {
+    const n = Math.min(quer, resta)
+    if (n <= 0) continue
+    resta -= n
+    contas[chave] = { rodada, n: jaSubiuNaRodada(combate, chave, rodada) + n }
+    contadas.push({ regra, n })
+  }
+  return contadas.length === 0 ? { combate, contadas } : { combate: { ...combate, subidasNaRodada: contas }, contadas }
+}
+
+/** O evento nos acumuladores, com as notas do registro das regras com filtro ou teto ("Carga Magnética +1 (só nos golpes corpo a corpo)"). */
+export interface EventoNosAcumuladores {
+  combate: CombateDoPersonagem
+  notas: string[]
+}
+
+/** Kit magnético (E2): a nota de uma regra com filtro ou teto que subiu ("+1 (só nos golpes corpo a corpo)"). */
+function notaDaSubida(nome: string, regra: SubidaDoAcumulador, n: number): string {
+  return `${nome} +${n}${regra.se === undefined ? '' : ` (${fraseDoValeEm(regra.se)})`}`
+}
+
+/**
+ * O combate com as regras de todos os acumuladores da ficha aplicadas ao evento. `rodada` marca o uso de quem mudou
+ * (a queda por rodada sem uso lê) e conta o teto por rodada; ausente = não marca nem conta. `donos` = o cartão dono
+ * de cada acumulador (o "só em: a técnica dona"). Nada muda = o MESMO combate. As notas: só das regras com filtro ou
+ * teto (as de sempre seguem sem nota, como antes).
+ */
+export function eventoNosAcumuladores(combate: CombateDoPersonagem, definicoes: readonly AcumuladorDaFicha[], evento: EventoDoAcumulador, rodada?: number, donos?: ReadonlyMap<string, Referencia>): EventoNosAcumuladores {
+  let volta = combate
+  const notas: string[] = []
+  for (const acumulador of definicoes) {
+    const antes = nivelDoAcumulador(volta, acumulador.id)
+    const nome = acumulador.nome.trim() || 'Acumulador'
+    const { delta, comTeto, comFiltro, barradas } = deltaDoEvento(acumulador, antes, evento, volta, rodada, donos?.get(acumulador.id))
+    for (const { ja } of barradas) notas.push(`${nome} não sobe: já subiu ${ja} nesta rodada`)
+    if (delta === 0) continue
+    const mudado = comNivelSomado(volta, acumulador, delta)
+    if (mudado === volta) continue
+    volta = comUso(mudado, acumulador.id, rodada)
+    const subiu = nivelDoAcumulador(volta, acumulador.id) - antes
+    for (const { regra, quer } of comFiltro) if (subiu > 0) notas.push(notaDaSubida(nome, regra, Math.min(quer, subiu)))
+    if (rodada === undefined || comTeto.length === 0) continue
+    const contado = comSubidasContadas(volta, comTeto, nivelDoAcumulador(volta, acumulador.id) - antes, rodada)
+    volta = contado.combate
+    for (const { regra, n } of contado.contadas) notas.push(notaDaSubida(nome, regra, n))
+  }
+  return { combate: volta, notas }
+}
+
+/** O evento nos acumuladores, só o combate (quem não escreve no registro). Nada muda = o MESMO combate. */
+export function comOEventoNosAcumuladores(combate: CombateDoPersonagem, definicoes: readonly AcumuladorDaFicha[], evento: EventoDoAcumulador, rodada?: number, donos?: ReadonlyMap<string, Referencia>): CombateDoPersonagem {
+  return eventoNosAcumuladores(combate, definicoes, evento, rodada, donos).combate
 }
 
 /**
@@ -269,13 +360,16 @@ export function bonusDosAcumuladores(definicoes: readonly AcumuladorDaFicha[], c
       if (alvo !== undefined && n !== 0) doAcumulador.set(alvo, (doAcumulador.get(alvo) ?? 0) + n)
     }
     const { ganho } = acumulador
+    // Kit magnético (E2): com "pelo que gastou", o DANO sai daqui e vai só no golpe que gasta (`bonusDoGasto`); os atributos ficam.
+    const danoPeloNivel = acumulador.bonusPor !== 'gasto'
     // O "Igual em todo nível: +N" (a regra antiga "cada nível +10") ou o valor por nível.
     const valor = valorDoGanho(ganho, nivel)
-    if (ganho.ganho === 'dano') somar(ALVO_DO_DANO, valor)
-    else if (ganho.ganho === 'atributo') somar(ganho.atributo.id, valor)
+    if (ganho.ganho === 'dano') {
+      if (danoPeloNivel) somar(ALVO_DO_DANO, valor)
+    } else if (ganho.ganho === 'atributo') somar(ganho.atributo.id, valor)
     // Pedido de 28/11/2026: o que os marcos dão no nível de agora (o maior até ele, ou todos com "soma os níveis de baixo").
     const doMarco = ganhoDosMarcos(acumulador, nivel)
-    somar(ALVO_DO_DANO, doMarco.dano)
+    if (danoPeloNivel) somar(ALVO_DO_DANO, doMarco.dano)
     for (const [alvo, n] of doMarco.atributos) somar(alvo, n)
     // O "Vale em" (28/11/2026) só no dano: os atributos são da ficha, não do golpe.
     const soEm = soEmDoValeEm(acumulador.valeEm, donos?.get(acumulador.id))
@@ -319,6 +413,59 @@ export function comOBonusDosAcumuladores(bonus: BonusDaBatalha | undefined, pers
   const somado: Record<string, readonly ParteDoBonus[]> = { ...(bonus ?? {}) }
   for (const alvo of alvos) somado[alvo] = [...(somado[alvo] ?? []), ...(dos[alvo] ?? [])]
   return somado
+}
+
+// ─── Kit magnético (docs/design/kit-magnetico/PLANO.md E2, lacuna 2): o dano pelo que o golpe gastou ───
+
+/** O que uma ação gasta de um acumulador (o gasto do requisito A4, já com a escolha na hora). */
+export interface GastoDoAcumulador {
+  acumulador: Referencia
+  n: number
+}
+
+/** O dano que gastar `n` dá no acumulador "pelo que gastou": o ganho de dano do nível `n` e o dano dos marcos até ele. */
+export function danoDoGasto(acumulador: Pick<AcumuladorDaFicha, 'ganho' | 'marcos' | 'somaOsDeBaixo'>, n: number): number {
+  if (!(n > 0)) return 0
+  const { ganho } = acumulador
+  return (ganho.ganho === 'dano' ? valorDoGanho(ganho, n) : 0) + ganhoDosMarcos(acumulador, n).dano
+}
+
+/**
+ * O dano dos acumuladores "pelo que gastou" no golpe que gasta, uma parte por acumulador ("+20 (Carga Magnética:
+ * gastou 2)"), com o "Vale em" dele. O acumulador pelo nível (o de sempre) não entra: o dele já está no bônus.
+ */
+export function bonusDoGasto(definicoes: readonly AcumuladorDaFicha[], gastos: readonly GastoDoAcumulador[], donos?: ReadonlyMap<string, Referencia>): readonly ParteDoBonus[] {
+  const partes: ParteDoBonus[] = []
+  for (const { acumulador: ref, n } of gastos) {
+    const acumulador = acumuladorDaReferencia(definicoes, ref)
+    if (acumulador === null || acumulador.bonusPor !== 'gasto') continue
+    const dano = danoDoGasto(acumulador, n)
+    if (dano === 0) continue
+    const soEm = soEmDoValeEm(acumulador.valeEm, donos?.get(acumulador.id))
+    partes.push({ nome: `${acumulador.nome.trim() || 'Acumulador'}: gastou ${n}`, delta: dano, ...(soEm === undefined ? {} : { soEm }) })
+  }
+  return partes
+}
+
+/** O bônus da batalha com o dano do que o golpe gasta somado (o host e a mira, a mesma conta). Nada a somar = o MESMO bônus. */
+export function comOBonusDoGasto(bonus: BonusDaBatalha | undefined, personagem: Pick<Personagem, 'abas'> | null | undefined, gastos: readonly GastoDoAcumulador[]): BonusDaBatalha | undefined {
+  if (personagem === null || personagem === undefined || gastos.length === 0) return bonus
+  const comDono = acumuladoresComODono(personagem)
+  const partes = bonusDoGasto(
+    comDono.map((item) => item.acumulador),
+    gastos,
+    new Map(comDono.map((item) => [item.acumulador.id, item.dono])),
+  )
+  if (partes.length === 0) return bonus
+  return { ...(bonus ?? {}), [ALVO_DO_DANO]: [...(bonus?.[ALVO_DO_DANO] ?? []), ...partes] }
+}
+
+/** O texto do gasto com o dano dele ("Carga Magnética 2 (+20)"); o acumulador pelo nível fica só com o nível. */
+export function textoDoGastoNoAcumulador(definicoes: readonly AcumuladorDaFicha[], ref: Referencia, n: number): string {
+  const acumulador = acumuladorDaReferencia(definicoes, ref)
+  const nome = acumulador?.nome ?? ref.nome
+  const dano = acumulador !== null && acumulador.bonusPor === 'gasto' ? danoDoGasto(acumulador, n) : 0
+  return dano === 0 ? `${nome} ${n}` : `${nome} ${n} (${dano > 0 ? '+' : '−'}${Math.abs(dano)})`
 }
 
 // ─── Rework das habilidades (PLANO.md D9, E5): "zera quando a técnica desliga" ───

@@ -196,7 +196,32 @@ function vidaDoLado(atual: number, max: number, porcento: number, lado: 'abaixo'
   return lado === 'abaixo' ? atual * 100 < porcento * max : atual * 100 > porcento * max
 }
 
-function julgarRecurso(r: RequisitoDo<'sp' | 'vida' | 'escudo' | 'contador' | 'concentracao' | 'pagaVida' | 'reacaoLivre'>, ctx: ContextoDosRequisitos): Julgamento {
+/**
+ * A4. Kit magnético (PLANO.md E2, lacuna 2): com `ate`, quem usa escolhe na hora quanto gasta, de `nivel` até o teto
+ * (`ate`, no máximo o que tem). A pergunta numérica só sai quando há escolha, e pode ficar sem resposta: vale o teto
+ * (o NPC e o robô). O host confere a resposta pela mesma pergunta (`motivoDasRespostas`).
+ */
+function julgarContador(r: RequisitoDo<'contador'>, ctx: ContextoDosRequisitos, pedido: RespostasDosRequisitos): Julgamento {
+  const quem = ctx.quemUsa
+  if (quem.acumuladores === undefined) return naoSei()
+  const id = r.acumulador.id
+  const achado = (id === undefined ? undefined : quem.acumuladores.find((a) => a.id === id)) ?? quem.acumuladores.find((a) => mesmoNome(a.nome, r.acumulador.nome))
+  const nivel = achado?.nivel ?? 0 // a ficha sem esse acumulador está no nível 0
+  if (r.nao === true) return nivel < r.nivel ? OK : falta(nivel)
+  if (nivel < r.nivel) return falta(nivel)
+  if (r.gasta !== true) return OK
+  const gasto = (n: number): Gasto[] => (n > 0 ? [{ requisitoId: r.id, recurso: 'acumulador', acumulador: r.acumulador, n }] : [])
+  // Pedido de 28/11/2026: o "gasta tudo" leva o nível inteiro de agora (o nível pedido é só o mínimo).
+  if (r.ate === undefined) return ok(gasto(r.tudo === true ? nivel : r.nivel))
+  const teto = Math.min(r.ate, nivel)
+  if (teto <= r.nivel) return ok(gasto(r.nivel))
+  const pergunta: PerguntaNaHora = { chave: chaveDaResposta(r.id), texto: `Quanto gastar de ${r.acumulador.nome}?`, para: 'quemUsa', tipo: 'numero', minimo: r.nivel, maximo: teto, padrao: teto }
+  const resposta = pedido.respostas?.[pergunta.chave]
+  const escolhido = typeof resposta === 'number' && Number.isInteger(resposta) && resposta >= r.nivel && resposta <= teto ? resposta : teto
+  return { estado: 'ok', gastos: gasto(escolhido), perguntaNaHora: pergunta }
+}
+
+function julgarRecurso(r: RequisitoDo<'sp' | 'vida' | 'escudo' | 'concentracao' | 'pagaVida' | 'reacaoLivre'>, ctx: ContextoDosRequisitos): Julgamento {
   const quem = ctx.quemUsa
   switch (r.tipo) {
     case 'sp': {
@@ -213,16 +238,6 @@ function julgarRecurso(r: RequisitoDo<'sp' | 'vida' | 'escudo' | 'contador' | 'c
       return vidaDoLado(quem.vida.atual, quem.vida.max, r.porcento, r.lado) ? OK : falta(porcentoDaVida(quem.vida.atual, quem.vida.max, r.lado))
     case 'escudo':
       return conforme(quem.escudo === undefined ? undefined : quem.escudo > 0, r.nao)
-    case 'contador': {
-      if (quem.acumuladores === undefined) return naoSei()
-      const id = r.acumulador.id
-      const achado = (id === undefined ? undefined : quem.acumuladores.find((a) => a.id === id)) ?? quem.acumuladores.find((a) => mesmoNome(a.nome, r.acumulador.nome))
-      const nivel = achado?.nivel ?? 0 // a ficha sem esse acumulador está no nível 0
-      if (r.nao === true) return nivel < r.nivel ? OK : falta(nivel)
-      if (nivel < r.nivel) return falta(nivel)
-      // Pedido de 28/11/2026: o "gasta tudo" leva o nível inteiro de agora (o nível pedido é só o mínimo).
-      return ok(r.gasta === true ? [{ requisitoId: r.id, recurso: 'acumulador', acumulador: r.acumulador, n: r.tudo === true ? nivel : r.nivel }] : [])
-    }
     case 'concentracao': {
       if (quem.carga === undefined) return naoSei()
       if (r.nao === true) return quem.carga < r.n ? OK : falta(quem.carga)
@@ -469,10 +484,11 @@ function julgarDeclarado(r: RequisitoDo<'personalizado' | 'mestreDecide'>, ctx: 
 
 function julgarRequisito(r: Requisito, ctx: ContextoDosRequisitos, pedido: RespostasDosRequisitos): Julgamento {
   switch (r.tipo) {
+    case 'contador':
+      return julgarContador(r, ctx, pedido)
     case 'sp':
     case 'vida':
     case 'escudo':
-    case 'contador':
     case 'concentracao':
     case 'pagaVida':
     case 'reacaoLivre':
