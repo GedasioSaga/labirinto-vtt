@@ -7,7 +7,7 @@ import { formaDoAlcanceGuardada } from '../alcanceDoCartao'
 import { CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, type LeituraDaAcao, type LeituraDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
 import { leituraDaTecnica } from '../leituraDaTecnica'
 import { formulaDaMecanica } from '../mecanicasAMao'
-import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
+import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
 import { ELEMENTOS_DE_FABRICA, PECA_DE_PARTIDA, pecasParaGuardar, type FamiliaDaPeca, type PecaDaMecanica, type PecaTransformacao } from './pecas'
 import type { FichaDaPrevia } from './resumo'
 
@@ -804,8 +804,24 @@ export function trocarQuem(mecanica: MecanicaV1, quem: QuemOAlvoPega): MecanicaV
   const { alcance, alcanceMinimo } = mecanica.alvo
   // Fase B do alcance: o anel vai junto com o alcance (`alvoComForma` confere onde ele cabe).
   const alcances = quem === 'si' || alcance === undefined ? {} : { alcance, ...(alcanceMinimo === undefined ? {} : { alcanceMinimo }) }
-  const alvo = alvoComForma({ quem, forma, ...alcances, ...(quem === 'aliados' && mecanica.alvo.estado !== undefined ? { estado: mecanica.alvo.estado } : {}) }, forma)
+  const alvo = alvoComForma({ quem, forma, ...alcances, ...(quem === 'aliados' && mecanica.alvo.estado !== undefined ? { estado: mecanica.alvo.estado } : {}), ...doAlvoQueFica(mecanica.alvo, quem) }, forma)
   return { ...mecanica, alvo, efeitos, teste }
+}
+
+/**
+ * Kit magnético (editor): trocar em quem pega não apaga o que a pessoa marcou e ainda vale. O selo e a etiqueta
+ * exigidos ficam sempre; o corpo a corpo fica fora de "em si" (o leitor o recusa lá); o alcance e a área "do valor"
+ * passam pelo `alvoComForma`, que confere onde cabem.
+ */
+function doAlvoQueFica(antes: AlvoDaMecanica, quem: QuemOAlvoPega): Partial<AlvoDaMecanica> {
+  const { exigeSelo, exigeEtiqueta, corpoACorpo, alcanceDoValor, areaDoValor } = antes
+  return {
+    ...(exigeSelo === undefined ? {} : { exigeSelo }),
+    ...(exigeEtiqueta === undefined ? {} : { exigeEtiqueta }),
+    ...(corpoACorpo === undefined || quem === 'si' ? {} : { corpoACorpo }),
+    ...(alcanceDoValor === undefined ? {} : { alcanceDoValor }),
+    ...(areaDoValor === undefined ? {} : { areaDoValor }),
+  }
 }
 
 /** A forma nova com números de partida razoáveis (3x3 à frente, linha de 5, raio de 1, até 3). */
@@ -841,12 +857,15 @@ export function ladoValido(lado: number, centro: 'si' | 'frente' | 'ponto'): num
  * alvo escolhido ou o centro da área longe) e o caído só no alvo escolhido.
  */
 export function alvoComForma(alvo: AlvoDaMecanica, forma: FormaDoAlvo): AlvoDaMecanica {
-  const { alcance, alcanceMinimo, estado, ...resto } = alvo
+  const { alcance, alcanceMinimo, estado, alcanceDoValor, areaDoValor, ...resto } = alvo
   const escolhido = forma.tipo === 'um' || forma.tipo === 'varios'
   const novo: AlvoDaMecanica = { ...resto, forma }
   if (alcance !== undefined && (escolhido || centroDaArea(forma) !== null)) novo.alcance = alcance
   // Fase B do alcance: o anel só no alvo escolhido, e só com o alcance que ele limita.
   if (alcanceMinimo !== undefined && escolhido && novo.alcance !== undefined) novo.alcanceMinimo = alcanceMinimo
   if (estado !== undefined && escolhido) novo.estado = estado
+  // Kit magnético (D8): o "do valor" só fica onde o número de reserva dele fica (o leitor recusa o resto).
+  if (alcanceDoValor !== undefined && alcanceAceitaOValor(novo)) novo.alcanceDoValor = alcanceDoValor
+  if (areaDoValor !== undefined && areaAceitaOValor(forma)) novo.areaDoValor = areaDoValor
   return novo
 }

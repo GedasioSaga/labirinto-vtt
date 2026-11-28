@@ -163,6 +163,16 @@ export interface AlvoDaMecanica {
   areaDoValor?: string
 }
 
+/** Versão 6 (kit magnético, D8): as formas cujo tamanho pode sair de um valor da ficha (`areaDoValor`): as que têm `casas`. */
+export function areaAceitaOValor(forma: FormaDoAlvo): boolean {
+  return forma.tipo === 'raio' || forma.tipo === 'linha' || forma.tipo === 'cruz' || forma.tipo === 'leque'
+}
+
+/** Versão 6 (D8): o alcance pode sair de um valor da ficha só com o alcance de reserva e sem o anel (`alcanceDoValor`). */
+export function alcanceAceitaOValor(alvo: Pick<AlvoDaMecanica, 'alcance' | 'alcanceMinimo'>): boolean {
+  return alvo.alcance !== undefined && alvo.alcanceMinimo === undefined
+}
+
 /** Fase 6: a área longe (em volta de um ponto ou de uma ficha escolhida); `null` = a área sai de quem usa, ou não há área. */
 export function centroDaArea(forma: FormaDoAlvo): 'ponto' | 'alvo' | null {
   if (forma.tipo === 'quadrado') return forma.centro === 'ponto' ? 'ponto' : null
@@ -893,12 +903,11 @@ function alvoDaVersao6(peca: Record<string, unknown>, lido: AlvoDaMecanica): Alv
     comSeis.exigeEtiqueta = etiqueta
   }
   if (peca.alcanceDoValor !== undefined) {
-    if (lido.alcance === undefined || lido.alcanceMinimo !== undefined) torta('o alcance do valor da ficha precisa do alcance de reserva, sem o anel')
+    if (!alcanceAceitaOValor(lido)) torta('o alcance do valor da ficha precisa do alcance de reserva, sem o anel')
     comSeis.alcanceDoValor = nomeDoValor(peca.alcanceDoValor, 'o valor do alcance')
   }
   if (peca.areaDoValor !== undefined) {
-    const tipo = lido.forma.tipo
-    if (tipo !== 'raio' && tipo !== 'linha' && tipo !== 'cruz' && tipo !== 'leque') torta('o tamanho da área do valor da ficha só vale no raio, na linha, na cruz e no leque')
+    if (!areaAceitaOValor(lido.forma)) torta('o tamanho da área do valor da ficha só vale no raio, na linha, na cruz e no leque')
     comSeis.areaDoValor = nomeDoValor(peca.areaDoValor, 'o valor da área')
   }
   return comSeis

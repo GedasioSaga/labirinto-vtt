@@ -73,6 +73,14 @@ export function etiquetasDaFicha(personagem: Pick<Personagem, 'etiquetas' | 'moc
   return juntas([personagem.etiquetas, ...dosItens])
 }
 
+/**
+ * As etiquetas já usadas, para sugerir nos campos de etiqueta (o item do Acervo, a ficha, o alvo da técnica): as
+ * dos itens e as das fichas dadas, sem repetir (sem acento nem caixa), em ordem alfabética.
+ */
+export function etiquetasUsadas(itens: readonly { etiquetas?: readonly string[] }[], fichas: readonly { etiquetas?: readonly string[] }[] = []): string[] {
+  return juntas([...itens.map((item) => item.etiquetas), ...fichas.map((ficha) => ficha.etiquetas)]).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+}
+
 /** O que o golpe usa e pode ter etiqueta: a arma (ou o arremesso, que é a arma) e a bala. */
 export interface UsadosNoGolpe {
   arma: { etiquetas?: readonly string[] } | null

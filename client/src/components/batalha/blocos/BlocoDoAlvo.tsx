@@ -1,18 +1,23 @@
+import { useId, useState } from 'react'
 import { alcanceDaMecanica } from '../../../lib/batalha/alcanceDoCartao'
 import { corDoAlcance } from '../../../lib/batalha/alcance/cor'
 import { descreverAlcance } from '../../../lib/batalha/alcance/forma'
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { CASAS_MAX, type AlvoDaMecanica, type QuemOAlvoPega } from '../../../lib/batalha/mecanica/modelo'
+import { ETIQUETA_MAX } from '../../../lib/batalha/etiquetas'
+import { CASAS_MAX, alcanceAceitaOValor, areaAceitaOValor, type AlvoDaMecanica, type QuemOAlvoPega } from '../../../lib/batalha/mecanica/modelo'
 import { alvoComForma, ehAjuda, formaNova, ladoValido, motivoDoQuem, trocarQuem } from '../../../lib/batalha/mecanica/modelos'
-import { fraseDoAlvo } from '../../../lib/batalha/mecanica/resumo'
+import { fraseDoAlvo, fraseDoQueOAlvoPrecisa } from '../../../lib/batalha/mecanica/resumo'
+import { valorDaFicha, valoresDaFicha, type ValorDaFicha } from '../../../lib/batalha/valoresDaFicha'
+import { ListaDeEtiquetas, useEtiquetasSugeridas } from '../../SugestoesDeEtiqueta'
 import { EscolhaDaForma } from '../alcance/EscolhaDaForma'
 import { ANEL_MINIMO, FORMAS_NA_TELA, alvoNaForma, formaNaTelaDoAlvo } from '../alcance/formaNaTela'
 import { Bloco, CampoInteiro, Escolha, Marcar, Texto, type BlocosProps } from './controles'
 
 /**
  * O bloco 4 da mecânica: em quem pega, a forma do alcance (fase F do alcance, ALCANCE.md §8: os
- * 7 desenhos do protótipo mais a área num ponto e numa ficha, o número em toda forma) e (fase 5)
- * o selo que o alvo precisa ter.
+ * 7 desenhos do protótipo mais a área num ponto e numa ficha, o número em toda forma), (fase 5)
+ * o selo que o alvo precisa ter e (kit magnético, PLANO.md D8 e lacunas 4 e 5) o golpe corpo a
+ * corpo, a etiqueta que o alvo precisa ter e o alcance e a área "do valor" da ficha.
  */
 
 /** Por que a arma montada não pega em aliado nem em quem usa: o Atacar com ela vai em inimigo. */
@@ -56,21 +61,80 @@ function QuantosAlvos({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Muda
   )
 }
 
+/**
+ * Kit magnético (D8): "do valor [Campo ▾]": o número segue um valor da ficha de quem usa (a peça Valores da ficha)
+ * e o número do campo fica de reserva, para a técnica copiada para outra ficha. Sem valor na ficha, nada a escolher.
+ */
+function DoValor({ oQue, nome, reserva, valores, onChange }: { oQue: string; nome: string | undefined; reserva: number; valores: readonly ValorDaFicha[]; onChange: (nome: string | undefined) => void }) {
+  const id = useId()
+  const achado = nome === undefined ? null : valorDaFicha(valores, nome)
+  if (valores.length === 0 && nome === undefined) return null
+  return (
+    <>
+      <span className="lb-mec__texto">
+        <label className="lb-mec__numero-rotulo" htmlFor={id}>
+          do valor
+        </label>
+        <select id={id} className="lb-input" aria-label={`do valor da ficha (${oQue})`} value={nome ?? ''} onChange={(evento) => onChange(evento.target.value === '' ? undefined : evento.target.value)}>
+          <option value="">não: o número</option>
+          {valores.map((valor) => (
+            <option key={valor.nome} value={valor.nome}>
+              {valor.nome} ({valor.n})
+            </option>
+          ))}
+          {nome !== undefined && achado === null && <option value={nome}>{nome} (não está nesta ficha)</option>}
+        </select>
+      </span>
+      {nome !== undefined && (
+        <p className="lb-field__hint">
+          {achado === null ? `Esta ficha não tem o valor ${nome}: vale o ${reserva}.` : `${oQue} segue o ${achado.nome} da ficha (agora ${achado.n}); o ${reserva} vale na ficha sem ele.`}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** O alvo com o "do valor" do alcance trocado (ausente = sem o campo). */
+function comOAlcanceDoValor(alvo: AlvoDaMecanica, nome: string | undefined): AlvoDaMecanica {
+  const { alcanceDoValor: _antes, ...sem } = alvo
+  return nome === undefined ? sem : { ...sem, alcanceDoValor: nome }
+}
+
+/** O alvo com o "do valor" do tamanho da área trocado (ausente = sem o campo). */
+function comAAreaDoValor(alvo: AlvoDaMecanica, nome: string | undefined): AlvoDaMecanica {
+  const { areaDoValor: _antes, ...sem } = alvo
+  return nome === undefined ? sem : { ...sem, areaDoValor: nome }
+}
+
 /** O alcance do alvo escolhido ou do centro da área longe; sem marcar = sem limite (a mesa não confere, como antes). */
-function AteQuantasCasas({ alvo, rotulo, onChange }: { alvo: AlvoDaMecanica; rotulo: string; onChange: Mudar }) {
+function AteQuantasCasas({ alvo, rotulo, valores, onChange }: { alvo: AlvoDaMecanica; rotulo: string; valores: readonly ValorDaFicha[]; onChange: Mudar }) {
   const trocar = (casas: number | null) => {
-    const { alcance: _antes, alcanceMinimo: _minimo, ...sem } = alvo
-    onChange(casas === null ? sem : { ...sem, alcance: casas })
+    // O "do valor" vai junto com o alcance de reserva dele.
+    const { alcance: _antes, alcanceMinimo: _minimo, alcanceDoValor: _doValor, ...sem } = alvo
+    onChange(casas === null ? sem : { ...sem, alcance: casas, ...(alvo.alcanceDoValor === undefined ? {} : { alcanceDoValor: alvo.alcanceDoValor }) })
   }
   return (
     <>
       {alvo.alcance !== undefined && <CampoInteiro rotulo={rotulo} valor={alvo.alcance} minimo={1} maximo={CASAS_MAX} depois="casas de quem usa" onChange={(casas) => trocar(casas)} />}
+      {alcanceAceitaOValor(alvo) && alvo.alcance !== undefined && <DoValor oQue="O alcance" nome={alvo.alcanceDoValor} reserva={alvo.alcance} valores={valores} onChange={(nome) => onChange(comOAlcanceDoValor(alvo, nome))} />}
       <Marcar rotulo="Sem limite de distância" marcado={alvo.alcance === undefined} onChange={(sim) => trocar(sim ? null : ALCANCE_DE_PARTIDA)} />
     </>
   )
 }
 
-function NumerosDoAlvo({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Mudar }) {
+/** O tamanho da área (raio, linha, cruz, leque) com o "do valor" ao lado. */
+function TamanhoDaArea({ alvo, casas, rotulo, depois, valores, onChange }: { alvo: AlvoDaMecanica; casas: number; rotulo: string; depois: string; valores: readonly ValorDaFicha[]; onChange: Mudar }) {
+  const { forma } = alvo
+  if (!('casas' in forma) || !areaAceitaOValor(forma)) return null
+  return (
+    <>
+      <CampoInteiro rotulo={rotulo} valor={casas} minimo={1} maximo={CASAS_MAX} depois={depois} onChange={(novas) => onChange(alvoComForma(alvo, { ...forma, casas: novas }))} />
+      <DoValor oQue="O tamanho da área" nome={alvo.areaDoValor} reserva={casas} valores={valores} onChange={(nome) => onChange(comAAreaDoValor(alvo, nome))} />
+    </>
+  )
+}
+
+function NumerosDoAlvo({ alvo, valores, onChange }: { alvo: AlvoDaMecanica; valores: readonly ValorDaFicha[]; onChange: Mudar }) {
   const { forma } = alvo
   switch (forma.tipo) {
     case 'um':
@@ -89,26 +153,26 @@ function NumerosDoAlvo({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Mud
       return (
         <>
           <QuantosAlvos alvo={alvo} onChange={onChange} />
-          <AteQuantasCasas alvo={alvo} rotulo="Até" onChange={onChange} />
+          <AteQuantasCasas alvo={alvo} rotulo="Até" valores={valores} onChange={onChange} />
         </>
       )
     }
     case 'linha':
     case 'cruz':
     case 'leque':
-      return <CampoInteiro rotulo="Distância" valor={forma.casas} minimo={1} maximo={CASAS_MAX} depois="casas" onChange={(casas) => onChange(alvoComForma(alvo, { ...forma, casas }))} />
+      return <TamanhoDaArea alvo={alvo} casas={forma.casas} rotulo="Distância" depois="casas" valores={valores} onChange={onChange} />
     case 'raio':
-      if (forma.centro === undefined) return <CampoInteiro rotulo="Distância" valor={forma.casas} minimo={1} maximo={CASAS_MAX} depois="casas em volta de quem usa" onChange={(casas) => onChange(alvoComForma(alvo, { ...forma, casas }))} />
+      if (forma.centro === undefined) return <TamanhoDaArea alvo={alvo} casas={forma.casas} rotulo="Distância" depois="casas em volta de quem usa" valores={valores} onChange={onChange} />
       return (
         <>
-          <AteQuantasCasas alvo={alvo} rotulo={forma.centro === 'ponto' ? 'O ponto a até' : 'A ficha a até'} onChange={onChange} />
-          <CampoInteiro rotulo="Explode" valor={forma.casas} minimo={1} maximo={CASAS_MAX} depois={`${forma.casas === 1 ? 'casa' : 'casas'} em volta ${forma.centro === 'ponto' ? 'do ponto' : 'da ficha'}`} onChange={(casas) => onChange(alvoComForma(alvo, { ...forma, casas }))} />
+          <AteQuantasCasas alvo={alvo} rotulo={forma.centro === 'ponto' ? 'O ponto a até' : 'A ficha a até'} valores={valores} onChange={onChange} />
+          <TamanhoDaArea alvo={alvo} casas={forma.casas} rotulo="Explode" depois={`${forma.casas === 1 ? 'casa' : 'casas'} em volta ${forma.centro === 'ponto' ? 'do ponto' : 'da ficha'}`} valores={valores} onChange={onChange} />
         </>
       )
     case 'quadrado':
       return (
         <>
-          {forma.centro === 'ponto' && <AteQuantasCasas alvo={alvo} rotulo="O ponto a até" onChange={onChange} />}
+          {forma.centro === 'ponto' && <AteQuantasCasas alvo={alvo} rotulo="O ponto a até" valores={valores} onChange={onChange} />}
           <CampoInteiro rotulo="Lado" valor={forma.lado} minimo={1} maximo={CASAS_MAX} depois={`casas (${forma.lado} x ${forma.lado})`} onChange={(lado) => onChange(alvoComForma(alvo, { ...forma, lado: ladoValido(lado, forma.centro) }))} />
           {forma.centro !== 'frente' && <p className="lb-field__hint">Em volta, o lado é ímpar: 3 x 3 pega 1 casa para cada lado.</p>}
         </>
@@ -116,28 +180,63 @@ function NumerosDoAlvo({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Mud
   }
 }
 
+/** O texto digitado de um campo do "só em quem tem": vazio (só espaço) = sem o campo. */
+function textoOuNada(texto: string): string | undefined {
+  return texto.trim() === '' ? undefined : texto
+}
+
 /**
- * Na arma montada o alvo é 1 ou vários, marcados na mira (`motivoDaArmaNasPecas`, lib/batalha/mecanica/arma.ts):
- * só o alvo até N e o anel. A arma sem mecânica guarda qualquer forma no campo do cartão.
+ * Fase 5 (`exigeSelo`) e kit magnético (lacuna 4, `exigeEtiqueta`): só vale em quem tem o selo, a etiqueta (a da
+ * ficha ou de um item equipado) ou um dos dois; a mira recusa os outros com o motivo. Marcada e vazia, nada vale
+ * ainda: a caixa fica aberta para escrever (apagar o texto para trocar não a fecha).
  */
-const FORMAS_DA_ARMA = FORMAS_NA_TELA.filter((opcao) => opcao.tipo === 'alvo' || opcao.tipo === 'anel')
+function SoEmQuemTem({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Mudar }) {
+  const listaId = useId()
+  const etiquetas = useEtiquetasSugeridas()
+  const { exigeSelo: selo, exigeEtiqueta: etiqueta } = alvo
+  const [aberta, setAberta] = useState(selo !== undefined || etiqueta !== undefined)
+  const marcada = aberta || selo !== undefined || etiqueta !== undefined
+  const trocar = (novoSelo: string | undefined, novaEtiqueta: string | undefined) => {
+    const { exigeSelo: _selo, exigeEtiqueta: _etiqueta, ...sem } = alvo
+    onChange({ ...sem, ...(novoSelo === undefined ? {} : { exigeSelo: novoSelo }), ...(novaEtiqueta === undefined ? {} : { exigeEtiqueta: novaEtiqueta }) })
+  }
+  return (
+    <>
+      <Marcar
+        rotulo={ehAjuda(alvo.quem) ? 'Só em quem já tem um selo ou uma etiqueta' : 'Só contra quem já tem um selo ou uma etiqueta'}
+        marcado={marcada}
+        onChange={(sim) => {
+          setAberta(sim)
+          if (!sim) trocar(undefined, undefined)
+        }}
+      />
+      {marcada && (
+        <>
+          <div className="lb-mec__linha lb-mec__linha--recuo">
+            <Texto rotulo="O selo" valor={selo ?? ''} maximo={NOME_DO_SELO_MAX} placeholder="Ex.: Polarizado" onChange={(texto) => trocar(textoOuNada(texto), etiqueta)} />
+            <Texto rotulo="ou a etiqueta" valor={etiqueta ?? ''} maximo={ETIQUETA_MAX} placeholder="Ex.: Metálico" lista={etiquetas.length === 0 ? undefined : listaId} onChange={(texto) => trocar(selo, textoOuNada(texto))} />
+            <ListaDeEtiquetas id={listaId} etiquetas={etiquetas} />
+          </div>
+          <p className="lb-field__hint">Basta um dos dois. A etiqueta é a da ficha ou de um item equipado (o Sabre Metálico). Vazio, vale em qualquer um.</p>
+        </>
+      )}
+    </>
+  )
+}
 
-/** O selo de partida do "só vale em quem tem" (a redoma da Florescer). */
-const SELO_EXIGIDO_DE_PARTIDA = 'Redoma'
-
-export function BlocoDoAlvo({ mecanica, onChange, naArma = false }: Pick<BlocosProps, 'mecanica' | 'onChange' | 'naArma'>) {
+export function BlocoDoAlvo({ mecanica, ficha, onChange, naArma = false }: Pick<BlocosProps, 'mecanica' | 'ficha' | 'onChange' | 'naArma'>) {
   const { alvo } = mecanica
-  const exige = alvo.exigeSelo
   // A cor das casas: a de toda a mesa (`corDoAlcance`): a arma é o Atacar, e sem peça de dano não há dano (`danoDasPecas`).
   const cor = corDoAlcance(naArma || mecanica.dano !== undefined ? { tipo: 'atacar' } : { tipo: 'cartao', dano: { tipo: 'semDano' } })
   const forma = alcanceDaMecanica(mecanica)
+  const valores = valoresDaFicha(ficha.personagem)
   const trocarAlvo = (novo: AlvoDaMecanica) => onChange({ ...mecanica, alvo: novo })
-  const trocarExige = (nome: string | null) => {
-    const { exigeSelo: _antes, ...sem } = alvo
-    onChange({ ...mecanica, alvo: nome === null ? sem : { ...sem, exigeSelo: nome } })
+  const trocarCorpo = (sim: boolean) => {
+    const { corpoACorpo: _antes, ...sem } = alvo
+    trocarAlvo(sim ? { ...sem, corpoACorpo: true } : sem)
   }
   return (
-    <Bloco numero={4} titulo="Em quem pega" frase={`${fraseDoAlvo(mecanica)}${exige === undefined ? '' : ` Só em quem tem ${exige}.`}`} abertoAoMontar>
+    <Bloco numero={4} titulo="Em quem pega" frase={`${fraseDoAlvo(mecanica)}${fraseDoQueOAlvoPrecisa(alvo)}`} abertoAoMontar>
       <Escolha
         legenda="Pega"
         // ED7: na arma montada, o Atacar vai em inimigo (`motivoDaArmaNasPecas`): ajuda e "em quem usa" ficam cinza com o motivo.
@@ -150,23 +249,30 @@ export function BlocoDoAlvo({ mecanica, onChange, naArma = false }: Pick<BlocosP
           <EscolhaDaForma legenda="Forma do alcance" opcoes={naArma ? FORMAS_DA_ARMA : FORMAS_NA_TELA} valor={formaNaTelaDoAlvo(alvo)} cor={cor} onChange={(tipo) => trocarAlvo(alvoNaForma(alvo, tipo))} />
           {naArma && <p className="lb-field__hint">Na arma montada, o Atacar vai em 1 ou vários alvos: alvo até N ou anel. Linha, leque e área ficam nas técnicas, ou no alcance da arma sem mecânica.</p>}
           <div className="lb-mec__linha lb-mec__linha--recuo">
-            <NumerosDoAlvo alvo={alvo} onChange={trocarAlvo} />
+            <NumerosDoAlvo alvo={alvo} valores={valores} onChange={trocarAlvo} />
           </div>
           <p className="lb-field__hint">
             {forma === null ? 'Sem limite de distância: na mesa nada acende e a distância não é conferida.' : `${descreverAlcance(forma)}. Casas em ${cor === 'azul' ? 'azul: dá dano' : 'verde claro: não dá dano'}.`}
           </p>
+          {/* Kit magnético (lacuna 5): marcada à mão, nada sai do alcance; a arma diz o dela pelo próprio tipo. */}
+          {!naArma && (
+            <>
+              <Marcar rotulo="Golpe corpo a corpo" marcado={alvo.corpoACorpo === true} onChange={trocarCorpo} />
+              {alvo.corpoACorpo === true && <p className="lb-field__hint">Soma o corpo a corpo da raça e passa nos filtros «Só corpo a corpo» (acumulador, gatilho, marca).</p>}
+            </>
+          )}
         </>
       ) : (
         <p className="lb-field__hint">Só em quem usa: na mesa acende a casa dele.</p>
       )}
       {alvo.estado === 'caido' && <p className="lb-field__hint">Só em aliado caído (0 de vida): é o reviver.</p>}
-      {/* Fase 5 (`alvo.exigeSelo`): só vale em quem já tem o selo; a mira recusa os outros. */}
-      <Marcar rotulo={ehAjuda(alvo.quem) ? 'Só em quem já tem um selo' : 'Só contra quem já tem um selo'} marcado={exige !== undefined} onChange={(sim) => trocarExige(sim ? SELO_EXIGIDO_DE_PARTIDA : null)} />
-      {exige !== undefined && (
-        <div className="lb-mec__linha lb-mec__linha--recuo">
-          <Texto rotulo="O selo" valor={exige} maximo={NOME_DO_SELO_MAX} placeholder="Ex.: Redoma" onChange={(nome) => trocarExige(nome)} />
-        </div>
-      )}
+      <SoEmQuemTem alvo={alvo} onChange={trocarAlvo} />
     </Bloco>
   )
 }
+
+/**
+ * Na arma montada o alvo é 1 ou vários, marcados na mira (`motivoDaArmaNasPecas`, lib/batalha/mecanica/arma.ts):
+ * só o alvo até N e o anel. A arma sem mecânica guarda qualquer forma no campo do cartão.
+ */
+const FORMAS_DA_ARMA = FORMAS_NA_TELA.filter((opcao) => opcao.tipo === 'alvo' || opcao.tipo === 'anel')

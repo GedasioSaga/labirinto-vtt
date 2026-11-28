@@ -2911,6 +2911,28 @@ label.lb-switch[data-dica-linha='aberta'] > span:first-child::after,
   overflow-wrap: anywhere;
 }
 
+/* As etiquetas do item e da ficha (kit magnético, CampoDeEtiquetas): os chips de cima e a linha de pôr mais uma. */
+.lb-etq__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-etq__nova {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  min-width: 0;
+}
+
+.lb-etq__nova > .lb-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* 24 px, o alvo mínimo da casa (WCAG 2.5.8), encostado na borda direita do
    chip: no hover, a ponta do chip inteira fica da cor de perigo. */
 .lb-chip__remove {
