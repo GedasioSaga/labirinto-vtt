@@ -1,0 +1,393 @@
+/* A SOMBRA PROJETADA (28/11): a camada que se mexe por cima da base (a parede, a moldura, o bilhete e a bancada). */
+
+.qpz-sb {
+  --sb-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --sb-foco: var(--lb-color-brass-bright, #f0cf7a);
+  --sb-outro: #8fd3ff;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.qpz-sb-base img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A luz do lampião na parede: quente no meio, morrendo nas bordas; corre com ele. */
+.qpz-sb__luz {
+  position: absolute;
+  background: radial-gradient(ellipse 44% 92% at var(--sb-luz-x) 100%, rgba(255, 196, 120, 0.62), rgba(255, 158, 74, 0.26) 46%, rgba(255, 140, 60, 0) 78%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transition: background-position 220ms var(--sb-ease);
+  animation: sb-tremula 3.4s ease-in-out infinite;
+}
+
+@keyframes sb-tremula {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  31% {
+    opacity: 0.93;
+  }
+  47% {
+    opacity: 0.98;
+  }
+  73% {
+    opacity: 0.9;
+  }
+}
+
+/* A moldura lavrada: acende de ouro por dentro quando a figura fecha. */
+.qpz-sb__moldura {
+  position: absolute;
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(255, 214, 140, 0);
+  transition: box-shadow 700ms ease 200ms;
+}
+
+.qpz-sb.is-resolvido .qpz-sb__moldura {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 222, 150, 0.7),
+    inset 0 0 2.4cqw rgba(255, 196, 110, 0.35),
+    0 0 2cqw rgba(255, 190, 100, 0.25);
+}
+
+/* A sombra: o escuro da parede sem luz, com a borda mole do tamanho que a física pede (mais mole na fileira da frente). */
+.qpz-sb__sombra {
+  position: absolute;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  filter: blur(calc(var(--sb-borda) * 0.55cqw));
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  transition:
+    transform 200ms var(--sb-ease),
+    filter 600ms ease;
+  will-change: transform;
+}
+
+.qpz-sb__sombra svg,
+.qpz-sb__bilhete svg,
+.qpz-sb__corpo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.qpz-sb.is-resolvido .qpz-sb__sombra {
+  filter: blur(calc(var(--sb-borda) * 0.2cqw));
+}
+
+/* O bilhete: a figura a carvão, levemente torta como o papel, e os cortes tracejados. */
+.qpz-sb__bilhete {
+  position: absolute;
+  transform: rotate(-2.5deg);
+  opacity: 0.86;
+  pointer-events: none;
+}
+
+.qpz-sb__corte {
+  position: absolute;
+  top: -4%;
+  bottom: -4%;
+  border-left: 1.5px dashed rgba(60, 38, 18, 0.55);
+}
+
+/* O trilho é um alvo também: tocar leva o recorte da fileira até ali. */
+.qpz-sb__trilho {
+  position: absolute;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.qpz-sb.is-parado .qpz-sb__trilho {
+  cursor: default;
+}
+
+/* O recorte: o pino no trilho e o corpo que gira em cima dele. */
+.qpz-sb__recorte {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  transition: transform 200ms var(--sb-ease);
+}
+
+.qpz-sb.is-parado .qpz-sb__recorte {
+  cursor: default;
+}
+
+.qpz-sb__corpo {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  filter: drop-shadow(0 0.25cqw 0.3cqw rgba(0, 0, 0, 0.7));
+  transition: transform 200ms var(--sb-ease);
+}
+
+.qpz-sb__pino {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0.5cqw;
+  height: 1.1cqw;
+  translate: -50% 0;
+  border-radius: 0.2cqw;
+  background: linear-gradient(90deg, #1b1d21, #6b717a 45%, #1b1d21);
+}
+
+.qpz-sb__recorte.is-escolhido .qpz-sb__corpo {
+  filter: drop-shadow(0 0 0.35cqw rgba(255, 214, 140, 0.95)) drop-shadow(0 0.25cqw 0.3cqw rgba(0, 0, 0, 0.7));
+}
+
+.qpz-sb__recorte:focus-visible .qpz-sb__corpo,
+.qpz-sb__lampiao:focus-visible img {
+  outline: 3px solid var(--sb-foco);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.qpz-sb__recorte:active .qpz-sb__pino {
+  scale: 1 0.9;
+}
+
+.qpz-sb__recorte.is-de-outro .qpz-sb__corpo {
+  filter: drop-shadow(0 0 0.3cqw var(--sb-outro)) drop-shadow(0 0.25cqw 0.3cqw rgba(0, 0, 0, 0.7));
+}
+
+/* No fim do trilho: um tranco curto, ouviu o toque mas não tem para onde ir. */
+.qpz-sb__recorte.is-preso .qpz-sb__corpo,
+.qpz-sb__lampiao.is-preso img {
+  animation: sb-tranco 240ms ease-out;
+}
+
+@keyframes sb-tranco {
+  30% {
+    translate: -46% 0;
+  }
+  65% {
+    translate: -53% 0;
+  }
+}
+
+.qpz-sb__lampiao.is-preso img {
+  animation-name: sb-tranco-lampiao;
+}
+
+@keyframes sb-tranco-lampiao {
+  30% {
+    translate: 4% 0;
+  }
+  65% {
+    translate: -3% 0;
+  }
+}
+
+.qpz-sb__quem {
+  position: absolute;
+  left: 50%;
+  top: -1.6cqw;
+  translate: -50% 0;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  background: rgba(8, 14, 22, 0.82);
+  border: 1px solid var(--sb-outro);
+  color: #dff3ff;
+  font: 500 var(--lb-font-size-xs) / 1.2 var(--lb-font-utility);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* O lampião: o brilho no tampo em volta, a arte e a chama que tremula dentro do vidro. */
+.qpz-sb__lampiao {
+  position: absolute;
+  z-index: 7;
+  outline: none;
+  transition: transform 220ms var(--sb-ease);
+}
+
+.qpz-sb__lampiao.is-movel {
+  cursor: grab;
+  touch-action: none;
+}
+
+.qpz-sb__lampiao img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-sb__lampiao.is-escolhido img {
+  filter: drop-shadow(0 0 0.4cqw rgba(255, 214, 140, 0.9));
+}
+
+.qpz-sb__brilho {
+  position: absolute;
+  left: -140%;
+  right: -140%;
+  top: 10%;
+  bottom: -30%;
+  background: radial-gradient(ellipse 50% 48% at 50% 62%, rgba(255, 190, 110, 0.42), rgba(255, 160, 80, 0.12) 55%, transparent 75%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.qpz-sb__chama {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 18%;
+  height: 26%;
+  translate: -50% 0;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse 50% 60% at 50% 70%, #fffbe8 0%, #ffd98a 38%, #ff9a3c 70%, rgba(255, 120, 40, 0) 100%);
+  transform-origin: 50% 90%;
+  pointer-events: none;
+  animation: sb-chama 1.7s ease-in-out infinite;
+}
+
+@keyframes sb-chama {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  23% {
+    transform: scale(0.94, 1.07);
+  }
+  51% {
+    transform: scale(1.03, 0.95);
+  }
+  77% {
+    transform: scale(0.97, 1.04);
+  }
+}
+
+.qpz-sb.is-resolvido .qpz-sb__chama {
+  scale: 1.15;
+  transition: scale 500ms var(--sb-ease);
+}
+
+/* Os controles do escolhido: um cartão escuro sobre a bancada, botões de 44 px. */
+.qpz-sb__controles {
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(14, 10, 8, 0.86);
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  color: var(--lb-color-parchment, #ece0c8);
+}
+
+.qpz-sb__titulo {
+  margin: 0;
+  font: 400 var(--lb-font-size-md) / 1.2 var(--lb-font-display);
+}
+
+.qpz-sb__dica {
+  margin: 0;
+  color: var(--lb-color-parchment-dim, #b9ad96);
+  font: 400 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-sb__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.qpz-sb__botao {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 190, 120, 0.4);
+  background: rgba(60, 40, 22, 0.6);
+  color: #f3dfb4;
+  font: 400 20px / 1 var(--lb-font-sans);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--sb-ease),
+    background-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-sb__botao:hover:not(:disabled) {
+    background: rgba(96, 64, 32, 0.75);
+  }
+}
+
+.qpz-sb__botao:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.qpz-sb__botao:focus-visible {
+  outline: 3px solid var(--sb-foco);
+  outline-offset: 2px;
+}
+
+.qpz-sb__botao:disabled,
+.qpz-sb__botao[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qpz-sb__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* O teclado não anima: o recorte e a sombra já aparecem no lugar novo. */
+.qpz-sb[data-instantaneo] .qpz-sb__recorte,
+.qpz-sb[data-instantaneo] .qpz-sb__corpo,
+.qpz-sb[data-instantaneo] .qpz-sb__sombra,
+.qpz-sb[data-instantaneo] .qpz-sb__lampiao {
+  transition: none;
+}
+
+/* Movimento reduzido: nada corre nem gira animado, a chama e a luz não tremulam; o acender da moldura (um esmaecer) fica. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz-sb__recorte,
+  .qpz-sb__corpo,
+  .qpz-sb__sombra,
+  .qpz-sb__lampiao,
+  .qpz-sb__luz {
+    transition: none;
+  }
+
+  .qpz-sb__luz,
+  .qpz-sb__chama {
+    animation: none;
+  }
+
+  .qpz-sb__recorte.is-preso .qpz-sb__corpo,
+  .qpz-sb__lampiao.is-preso img {
+    animation: sb-aviso 260ms ease;
+  }
+
+  .qpz-sb__botao:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@keyframes sb-aviso {
+  50% {
+    opacity: 0.55;
+  }
+}

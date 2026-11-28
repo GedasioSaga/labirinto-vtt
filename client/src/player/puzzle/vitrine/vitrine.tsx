@@ -19,6 +19,8 @@ import { descricaoDaPlaca, idDoItemDaPlaca, nomeDaPlaca, placasDoPuzzle, puzzleD
 import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, METAIS_DO_RELEVO } from '../../../puzzles/tipos'
 import type { CamadasDoPuzzle, CooperacaoDoPuzzle, DeslizantesDoPuzzle, IdDaPecaDesenhada, PecaDoAcervo, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../../../puzzles/tipos'
 import { deslizantesPadrao, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
+import { sombraPadrao } from '../../../puzzles/sombra/sombra'
+import type { SombraDoPuzzle } from '../../../puzzles/tipos'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -354,7 +356,31 @@ function deslizantes(nomePublico: string, mudar: Partial<DeslizantesDoPuzzle>): 
   }
 }
 
+/**
+ * A sombra projetada (28/11): `?puzzle=sombra` (o corvo em 2 recortes de
+ * madeira) e `sombraLuz` (o lobo em 3 recortes de ferro, com o lampião que
+ * corre). O Bento já girou um recorte (pelo motor, como o host faria).
+ */
+function bancadaDeSombra(nomePublico: string, mudar: Partial<SombraDoPuzzle>): () => Exemplo {
+  return () => {
+    const bancada: SombraDoPuzzle = { ...sombraPadrao(2611), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = bancada
+    puzzle.dica = { tipo: 'texto', texto: bancada.luzMove ? 'Quando tudo parece certo e a sombra ainda não fecha, olhe para o lampião.' : 'Cada recorte é um pedaço do bilhete: em pé, no lugar certo.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'A sombra fecha na moldura. A pedra range, e a porta ao lado cede um palmo.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    let n = 0
+    const pelo = { quem: BENTO, agora: Date.now(), modo: 'jogo' as const, pecaDoAcervo, novoId: () => `vitrine-${++n}` }
+    const comeco = progressoInicial(puzzle)
+    const girado = agirNoPuzzle(puzzle, comeco, [], { tipo: 'mexerSombra', alvo: 0, giro: ((comeco.sombra?.giros[0] ?? 1) + 1) % 8 }, pelo)
+    return { puzzle, mochila: [vaga(CORDA)], progresso: girado.progresso }
+  }
+}
+
 const EXEMPLOS = {
+  sombra: bancadaDeSombra('Parede do Corvo', {}),
+  sombraLuz: bancadaDeSombra('Sala do Lobo', { figura: 'lobo', material: 'ferro', pecas: 3, luzMove: true }),
   fonte,
   porta,
   altar,
