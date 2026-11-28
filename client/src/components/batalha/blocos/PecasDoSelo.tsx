@@ -1,13 +1,14 @@
 import { useId } from 'react'
 import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import type { DuracaoDoSelo, Efeito } from '../../../lib/batalha/mecanica/modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type DuracaoDoSelo, type Efeito, type TesteDoTipo } from '../../../lib/batalha/mecanica/modelo'
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { prazoCurto, fraseCurta } from '../../../lib/condicoes/frasesDaCondicao'
 import { legadoDoSelo, seloSoComACondicao } from '../../../lib/condicoes/legado'
 import { condicaoDoSeletor, duracaoDoPrazo, useCatalogoDoSeletor, type OpcaoDeCondicao } from '../editor/pecas/condicoesNoSeletor'
 import { OpcoesDeCondicao } from '../editor/pecas/controlesDaPeca'
 import { RegraDeAntes } from '../editor/pecas/RegraDeAntes'
-import { CampoInteiro, Escolha, Texto } from './controles'
+import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
+import { CampoInteiro, Escolha, Marcar, Texto } from './controles'
 
 /**
  * O SELO DA PEÇA (construtor C5; rework das condições, E7, D4 e D6): quem põe escolhe QUAL condição, do
@@ -64,7 +65,53 @@ interface PecasDoSeloProps {
 
 const ROTULO_DE_EM_QUEM: Readonly<Record<EmQuemDoSelo, string>> = { alvo: 'No alvo', quemUsa: 'Em quem usa', atacante: 'Em quem atacou (só quando reage)' }
 
-export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaId, onChange }: PecasDoSeloProps) {
+/** O selo sem o teste (`pega`): só o alvo acertado testa, então o selo em quem usa ou em quem atacou não o guarda escondido. */
+function semTeste(selo: SeloDaPeca): SeloDaPeca {
+  const { pega: _pega, ...sem } = selo
+  return sem
+}
+
+/**
+ * Kit magnético (E3, PLANO.md §5 "PecasDoSelo: teste contra"): o teste do selo (`pega`). O alvo acertado testa o
+ * atributo contra a CD (número, fórmula ou valor da ficha) para não pegar a condição; "teste contra deslocamento,
+ * desarme ou derrubar" deixa a Resiste de quem testa dar vantagem ou imunidade. Sem teste = pega no acerto.
+ */
+function TesteDoSelo({ selo, ficha, onChange }: { selo: SeloDaPeca; ficha: FichaDaPrevia; onChange: (selo: SeloDaPeca) => void }) {
+  const atributos = ficha.sistema.atributos
+  const teste = selo.pega
+  const trocarTeste = (novo: TesteDoTipo | undefined) => onChange(novo === undefined ? semTeste(selo) : { ...semTeste(selo), pega: novo })
+  const cdDeUmValor = teste === undefined || 'porCarga' in teste.cd ? null : teste.cd
+  const atributoDePartida = atributos.some((atributo) => atributo.id === TESTE_DO_TIPO_DE_PARTIDA.atributo) ? TESTE_DO_TIPO_DE_PARTIDA.atributo : (atributos[0]?.id ?? TESTE_DO_TIPO_DE_PARTIDA.atributo)
+  return (
+    <div className="lb-mec__linha">
+      <Marcar
+        rotulo="Com teste: o alvo testa para não pegar a condição"
+        marcado={teste !== undefined}
+        bloqueio={teste === undefined && atributos.length === 0 ? 'O sistema da ficha não tem atributos para testar.' : null}
+        onChange={(sim) => trocarTeste(sim ? { atributo: atributoDePartida, cd: TESTE_DO_TIPO_DE_PARTIDA.cd } : undefined)}
+      />
+      {teste !== undefined && (
+        <>
+          <Escolha legenda="O alvo testa" opcoes={atributos.map((atributo) => ({ valor: atributo.id, rotulo: atributo.nome }))} valor={teste.atributo} onChange={(atributo) => trocarTeste({ ...teste, atributo })} />
+          {cdDeUmValor === null ? (
+            <p className="lb-field__hint">A CD deste teste muda com a Concentração: o editor mostra só a CD de um valor.</p>
+          ) : (
+            <CampoDaCd rotulo="Contra CD" numero={cdDeUmValor} ficha={ficha} onChange={(cd) => trocarTeste({ ...teste, cd })} />
+          )}
+          <CategoriaNoBloco
+            contra={teste.contra}
+            onChange={(contra) => {
+              const { contra: _antes, ...semCategoria } = teste
+              trocarTeste(contra === undefined ? semCategoria : { ...semCategoria, contra })
+            }}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
+export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaId, ficha, onChange }: PecasDoSeloProps) {
   const idDaCondicao = useId()
   const catalogo = useCatalogoDoSeletor()
   const naLista = catalogo.opcoes.find((opcao) => opcao.nome === selo.nome)
@@ -123,9 +170,10 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
           legenda="Em quem cai"
           opcoes={emQuemPode.map((valor) => ({ valor, rotulo: valor === 'alvo' && ajuda ? 'Em quem recebe' : ROTULO_DE_EM_QUEM[valor], bloqueio: valor === 'quemUsa' && em !== 'quemUsa' ? bloqueioEmQuemUsa : null }))}
           valor={em}
-          onChange={(novo) => onChange(novo === 'alvo' ? semEmQuem(selo) : { ...selo, em: novo })}
+          onChange={(novo) => onChange(novo === 'alvo' ? semEmQuem(selo) : { ...semTeste(selo), em: novo })}
         />
       )}
+      {em === 'alvo' && <TesteDoSelo selo={selo} ficha={ficha} onChange={onChange} />}
       {legado !== null && (
         <RegraDeAntes
           legado={legado}
