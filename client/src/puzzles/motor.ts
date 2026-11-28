@@ -37,6 +37,7 @@ import { comUltima, deslizantesDoPuzzle, deslizar, tabuleiroCerto, tabuleiroNoPr
 import { bancadaNoProgresso, mexerNaBancada, sombraCerta, sombraDoPuzzle } from './sombra/sombra'
 import { bolinhaDoPuzzle, caixaNoProgresso, inclinarNaCaixa, labirintoDaBolinha, recomecarNaCaixa } from './bolinha/bolinha'
 import { espelhosCertos, espelhosDoPuzzle, espelhosNoProgresso, mexerNosEspelhos } from './espelhos/espelhos'
+import { fiosCertos, fiosDoPuzzle, fiosNoProgresso, girarNaPlaca, ligarNaPlaca } from './fios/fios'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -47,6 +48,7 @@ import type {
   SombraDoPuzzle,
   BolinhaDoPuzzle,
   EspelhosDoPuzzle,
+  FiosDoPuzzle,
   CombinacaoDoPuzzle,
   ContextoDoMotor,
   CooperacaoDoPuzzle,
@@ -105,7 +107,7 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -190,10 +192,14 @@ export function agirNoPuzzle(
   const sombra = sombraDoPuzzle(puzzle)
   const bolinha = bolinhaDoPuzzle(puzzle)
   const espelhos = espelhosDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null
+  const placaDeFios = fiosDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null
   switch (acao.tipo) {
+    case 'girarFio':
+    case 'ligarFio':
+      return placaDeFios === null ? recusa(progresso, mochila, 'mudou') : mexerNosFios(puzzle, placaDeFios, progresso, mochila, acao, contexto)
     case 'mexerEspelho':
       return espelhos === null ? recusa(progresso, mochila, 'mudou') : mexerNoTabuleiroDeLuz(puzzle, espelhos, progresso, mochila, acao, contexto)
     case 'deslizar':
@@ -530,6 +536,25 @@ function mexerNoTabuleiroDeLuz(puzzle: Puzzle, espelhos: EspelhosDoPuzzle, progr
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.espelhos = nova
   if (espelhosCertos(nova, espelhos)) resolver(a)
+  return fim(a)
+}
+
+// ------------------------------------------------------------------ fios e conexões
+
+/**
+ * Gira uma peça de fio (modo girar) ou troca o fio de um par (modo pares), em
+ * valores absolutos: dois jogadores na mesma peça, vale o último. Fio que cruza
+ * outro, ou que passa por terminal de outra cor, é recusa `ocupado`; pedido
+ * torto, `mudou`. Mexer nunca castiga; a placa toda ligada resolve.
+ */
+function mexerNosFios(puzzle: Puzzle, fios: FiosDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'girarFio' | 'ligarFio' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const estado = fiosNoProgresso(progresso, fios)
+  const nova = acao.tipo === 'girarFio' ? girarNaPlaca(estado, fios, acao.peca, acao.giro, contexto.quem) : ligarNaPlaca(estado, fios, acao.par, acao.caminho, contexto.quem)
+  if (nova === null) return recusa(progresso, mochila, 'mudou')
+  if (nova === 'ocupado') return recusa(progresso, mochila, 'ocupado')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.fios = nova
+  if (fiosCertos(nova, fios)) resolver(a)
   return fim(a)
 }
 

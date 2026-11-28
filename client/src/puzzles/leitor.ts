@@ -27,6 +27,7 @@ import { LANCES_MAX, lerDeslizantes } from './deslizantes/deslizantes'
 import { lerSombra, MOVIMENTOS_MAX } from './sombra/sombra'
 import { INCLINACOES_MAX, lerBolinha } from './bolinha/bolinha'
 import { lerEspelhos, MOVIMENTOS_DOS_ESPELHOS_MAX } from './espelhos/espelhos'
+import { lerFios, MOVIMENTOS_DOS_FIOS_MAX } from './fios/fios'
 import { lerGiratorias } from './giratorias/giratorias'
 import { lerInterruptores } from './interruptores/interruptores'
 import { aceitaMolduraPorta, PADROES_DOS_MODELOS, POSICAO_DA_TROCA_PADRAO, PESO_DA_TROCA_PADRAO, PV_DO_CASTIGO_PADRAO, puzzleDoModelo, visualEhPorta } from './padroes'
@@ -71,6 +72,9 @@ import {
   GIROS_DO_ESPELHO,
   LADO_DOS_ESPELHOS_MAX,
   MOVEIS_DOS_ESPELHOS_MAX,
+  CORES_DOS_FIOS,
+  GIROS_DO_FIO,
+  LADO_DOS_FIOS_MAX,
 } from './tipos'
 import { ehPlaca } from './relevo/placas'
 import type { VisualDoRelevo } from './tipos'
@@ -214,7 +218,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
   const padrao = puzzleDoModelo(visual.tipo === 'modelo' ? visual.modelo : 'fonte')
   const futuro = lerFuturo(bruto.futuro)
   // A porta ligada abre com um visual de porta, com o medalhão das peças giratórias, com o painel dos interruptores ou com os pontos da cooperação.
-  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos'
+  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios'
   const puzzle: Puzzle = {
     nome: textoNaoVazio(bruto.nome, NOME_DO_PUZZLE_MAX, padrao.nome),
     nomePublico: textoLido(bruto.nomePublico, NOME_DO_PUZZLE_MAX, padrao.nomePublico),
@@ -407,6 +411,9 @@ function lerFuturo(valor: unknown): Puzzle['futuro'] {
   // Os espelhos e o feixe de luz também.
   const espelhos = lerEspelhos(valor)
   if (espelhos !== null) return espelhos
+  // Os fios e conexões também.
+  const fios = lerFios(valor)
+  if (fios !== null) return fios
   if (!isRecord(valor) || typeof valor.tipo !== 'string' || valor.tipo === '') return undefined
   let json: string
   try {
@@ -510,6 +517,19 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
     )
     if (giros.length === casas.length && [...giros, ...casas].every((n) => n !== -1)) {
       progresso.espelhos = { giros, casas, movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DOS_ESPELHOS_MAX, 0), ultimas }
+    }
+  }
+  // Fios e conexões: o giro de cada peça que gira, o fio de cada par, os movimentos e quem mexeu por último (o motor ainda confere com a placa).
+  if (isRecord(valor.fios)) {
+    const brutos = valor.fios
+    const total = LADO_DOS_FIOS_MAX * LADO_DOS_FIOS_MAX
+    const giros = (Array.isArray(brutos.giros) ? brutos.giros.slice(0, total) : []).map((giro) => inteiroEntre(giro, 0, GIROS_DO_FIO - 1, -1))
+    const caminhos = (Array.isArray(brutos.caminhos) ? brutos.caminhos.slice(0, CORES_DOS_FIOS) : []).map((caminho) => (Array.isArray(caminho) ? caminho.slice(0, total).map((casa) => inteiroEntre(casa, 0, total - 1, -1)) : [-1]))
+    const ultimas = (Array.isArray(brutos.ultimas) ? brutos.ultimas.slice(-ULTIMAS_DESLIZADAS_MAX) : []).flatMap((ultima) =>
+      isRecord(ultima) && inteiroEntre(ultima.peca, 0, total - 1, -1) !== -1 ? [{ peca: inteiroEntre(ultima.peca, 0, total - 1, 0), por: lerQuem(ultima.por) }] : [],
+    )
+    if (giros.every((n) => n !== -1) && caminhos.every((caminho) => caminho.every((n) => n !== -1))) {
+      progresso.fios = { giros, caminhos, movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DOS_FIOS_MAX, 0), ultimas }
     }
   }
   // O labirinto da bolinha: a casa, as contas, quando a tentativa começou e a última inclinação (o motor ainda confere com o labirinto).
@@ -670,6 +690,25 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       const giro = valor.giro === undefined ? undefined : indiceLido(valor.giro)
       if (peca === null || casa === null || giro === null || (casa === undefined && giro === undefined)) return null
       return { tipo: 'mexerEspelho', peca, ...(casa !== undefined ? { casa } : {}), ...(giro !== undefined ? { giro } : {}) }
+    }
+    case 'girarFio': {
+      // A peça é o número dela entre as que giram; o giro, absoluto (o host confere na placa).
+      const peca = indiceLido(valor.peca)
+      const giro = indiceLido(valor.giro)
+      if (peca === null || giro === null || giro >= GIROS_DO_FIO) return null
+      return { tipo: 'girarFio', peca, giro }
+    }
+    case 'ligarFio': {
+      // O fio inteiro do par, de um terminal: o host confere se começa no terminal, anda de vizinha em vizinha e não cruza.
+      const par = indiceLido(valor.par)
+      if (par === null || par >= CORES_DOS_FIOS || !Array.isArray(valor.caminho) || valor.caminho.length > LADO_DOS_FIOS_MAX * LADO_DOS_FIOS_MAX) return null
+      const caminho: number[] = []
+      for (const bruta of valor.caminho) {
+        const casa = indiceLido(bruta)
+        if (casa === null) return null
+        caminho.push(casa)
+      }
+      return { tipo: 'ligarFio', par, caminho }
     }
     case 'inclinar': {
       // Só o lado: a casa onde a bolinha para é o host quem diz.

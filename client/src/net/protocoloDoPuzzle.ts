@@ -43,6 +43,13 @@ import {
   MOVEIS_DOS_ESPELHOS_MAX,
   PECAS_DOS_ESPELHOS_MAX,
   TIPOS_DAS_PECAS_DE_LUZ,
+  CORES_DOS_FIOS,
+  FORMAS_DO_FIO,
+  GIROS_DO_FIO,
+  LADO_DOS_FIOS_MAX,
+  LADO_DOS_FIOS_MIN,
+  MATERIAIS_DOS_FIOS,
+  MODOS_DOS_FIOS,
   PECAS_DA_SOMBRA_MAX,
   LADO_DAS_DESLIZANTES_MAX,
   LADO_DAS_DESLIZANTES_MIN,
@@ -112,6 +119,8 @@ import type {
   SombraNaVista,
   EspelhosNaVista,
   PecaDeLuzNaVista,
+  FiosNaVista,
+  PecaDeFioNaVista,
   BolinhaNaVista,
   LaminaNaVista,
   AlvoDaMisturaNaVista,
@@ -593,6 +602,40 @@ function lerEspelhosNaVista(value: unknown): EspelhosNaVista | null | undefined 
   return { material, lado, cores: value.cores, mover: value.mover, pecas, movimentos: value.movimentos, ultimas }
 }
 
+/** Uma peça da placa de fios, na grade de `total` casas. */
+function lerPecaDeFio(peca: unknown, total: number): PecaDeFioNaVista | null {
+  if (!isRecord(peca)) return null
+  const forma = umDaLista(FORMAS_DO_FIO, peca.forma)
+  const movel = peca.movel === null ? null : inteiroAte(peca.movel, total - 1) ? peca.movel : undefined
+  if (forma === undefined || movel === undefined || !inteiroAte(peca.casa, total - 1) || !inteiroAte(peca.giro, GIROS_DO_FIO - 1) || !inteiroAte(peca.cor, CORES_DOS_FIOS - 1)) return null
+  return { forma, casa: peca.casa, giro: peca.giro, cor: peca.cor, movel }
+}
+
+/** A placa de fios: ausente = não é desse tipo (`undefined`); torta = `null`, e a vista cai inteira. */
+function lerFiosNaVista(value: unknown): FiosNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const modo = umDaLista(MODOS_DOS_FIOS, value.modo)
+  const material = umDaLista(MATERIAIS_DOS_FIOS, value.material)
+  const lado = inteiroAte(value.lado, LADO_DOS_FIOS_MAX) && value.lado >= LADO_DOS_FIOS_MIN ? value.lado : null
+  if (modo === undefined || material === undefined || lado === null || typeof value.cores !== 'boolean' || typeof value.cobrir !== 'boolean' || !inteiroAte(value.movimentos, NUMERO_MAX)) return null
+  const total = lado * lado
+  const pecas = lerLista(value.pecas, total, (peca) => lerPecaDeFio(peca, total))
+  if (pecas === null || new Set(pecas.map((peca) => peca.casa)).size !== pecas.length) return null
+  // As que giram numeradas de 0 em diante, cada número uma vez.
+  const moveis = pecas.flatMap((peca) => (peca.movel === null ? [] : [peca.movel]))
+  if (new Set(moveis).size !== moveis.length || moveis.some((movel) => movel >= moveis.length)) return null
+  // Os fios: casas da grade, e nenhuma casa em dois fios (fio não cruza).
+  const caminhos = lerLista(value.caminhos, CORES_DOS_FIOS, (caminho) => lerLista(caminho, total, (casa) => (inteiroAte(casa, total - 1) ? casa : null)))
+  if (caminhos === null) return null
+  const comFio = caminhos.flat()
+  if (new Set(comFio).size !== comFio.length) return null
+  const quantas = Math.max(moveis.length, caminhos.length, 1)
+  const ultimas = lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) => (isRecord(ultima) && inteiroAte(ultima.peca, quantas - 1) && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null))
+  if (ultimas === null) return null
+  return { modo, material, lado, cores: value.cores, cobrir: value.cobrir, pecas, caminhos, movimentos: value.movimentos, ultimas }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -636,6 +679,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (bolinha === null) return null
   const espelhos = lerEspelhosNaVista(value.espelhos)
   if (espelhos === null) return null
+  const fios = lerFiosNaVista(value.fios)
+  if (fios === null) return null
   if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
@@ -648,6 +693,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (sombra !== undefined) vista.sombra = sombra
   if (bolinha !== undefined) vista.bolinha = bolinha
   if (espelhos !== undefined) vista.espelhos = espelhos
+  if (fios !== undefined) vista.fios = fios
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }
