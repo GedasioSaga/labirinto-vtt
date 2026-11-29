@@ -78,6 +78,7 @@ import { versoesDoConeDeTransito } from './coneDeTransitoVersoes'
 import { versoesDoTenda } from './tendaVersoes'
 import { versoesDoEsfinge } from './esfingeVersoes'
 import { versoesDoColunaEgipcia } from './colunaEgipciaVersoes'
+import { versoesDoPintura } from './pinturaVersoes'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
@@ -166,6 +167,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   tenda: versoesDoTenda,
   esfinge: versoesDoEsfinge,
   colunaEgipcia: versoesDoColunaEgipcia,
+  // A pintura de parede (28/11/2026): as 5 pinturas de fábrica depois da Paisagem e a janela da imagem do mestre.
+  pintura: versoesDoPintura,
 }
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */

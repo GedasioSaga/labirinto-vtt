@@ -8,6 +8,14 @@ import { textureFromDataUrl } from './tokenPhotoSprite'
 import { WALL_COLOR } from './drawWalls'
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
+import {
+  criarImagemNaPintura,
+  destruirImagemNaPintura,
+  encaixarImagemNaPintura,
+  imagemMostradaNaPintura,
+  trocarMidiaDaPintura,
+  type ImagemNaPintura,
+} from './imagemDaPintura'
 
 /**
  * OBJETO COM RÓTULO OU IMAGEM — o que a silhueta sozinha não diz, na tela do
@@ -125,7 +133,10 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
   // ESTRELA DO ITEM: a da tela (um relógio para todas); sem ela (testes), uma própria, parada.
   const estrelas = estrelasDaTela ?? createEstrelasDosItens()
   const estrelaViews = new Map<string, EstrelaDoItem>()
+  // A PINTURA COM A IMAGEM DO MESTRE ("Imagem sua"): o recorte na janela da moldura, por id (`imagemDaPintura.ts`).
+  const pinturaViews = new Map<string, { no: ImagemNaPintura; prop: Prop }>()
   let lastCameraScale = 1
+  let lastGrid = 0
 
   function dropImage(id: string, view: ImageView): void {
     view.sprite.destroy()
@@ -199,6 +210,56 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
     return wanted.size
   }
 
+  /**
+   * PINTURA COM A IMAGEM DO MESTRE (28/11/2026): a referência `midia:<id>` resolvida pela tela (a URL da sala
+   * no jogador, como os retratos), recortada na janela da moldura. Sem o resolvedor, só o desenho da moldura.
+   */
+  function drawPinturas(container: Container, props: readonly Prop[], imagemDaMesa: ResolverDeImagem | undefined): number {
+    const wanted = new Map<string, { prop: Prop; url: string }>()
+    for (const prop of props) {
+      const imagem = imagemMostradaNaPintura(prop)
+      const url = imagem === undefined || imagemDaMesa === undefined ? null : imagemDaMesa(imagem.midia)
+      if (url !== null) wanted.set(prop.id, { prop, url })
+    }
+    for (const [id, view] of pinturaViews) {
+      if (wanted.has(id)) continue
+      destruirImagemNaPintura(view.no)
+      pinturaViews.delete(id)
+    }
+    for (const [id, { prop, url }] of wanted) {
+      let view = pinturaViews.get(id)
+      if (view === undefined) {
+        view = { no: criarImagemNaPintura(url), prop }
+        pinturaViews.set(id, view)
+        carregarPintura(id, view.no)
+      } else if (view.no.midia !== url) {
+        trocarMidiaDaPintura(view.no, url)
+        carregarPintura(id, view.no)
+      }
+      view.prop = prop
+      if (view.no.sprite.parent !== container) container.addChild(view.no.sprite)
+      const imagem = imagemMostradaNaPintura(prop)
+      if (imagem !== undefined) encaixarImagemNaPintura(view.no, prop, imagem, lastGrid)
+    }
+    return wanted.size
+  }
+
+  function carregarPintura(id: string, no: ImagemNaPintura): void {
+    const url = no.midia
+    loadTexture(url)
+      .then((texture) => {
+        const view = pinturaViews.get(id)
+        // Trocou de imagem ou saiu da tela no meio do carregamento: a antiga não vence.
+        if (no.sprite.destroyed || view?.no !== no || no.midia !== url) return
+        no.base = texture
+        const imagem = imagemMostradaNaPintura(view.prop)
+        if (imagem !== undefined) encaixarImagemNaPintura(no, view.prop, imagem, lastGrid)
+      })
+      .catch(() => {
+        // Imagem que não abre deixa a tela escura da moldura: a mesa não cai por uma imagem ruim.
+      })
+  }
+
   function drawLabels(container: Container, props: readonly Prop[], grid: number): number {
     const fontSize = labelFontSize(grid)
     const wanted = new Map<string, { prop: Prop; label: string }>()
@@ -238,7 +299,9 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
   return {
     draw(images, labels, props, grid, cameraScale, imagemDaMesa) {
       lastCameraScale = cameraScale
-      return { images: drawImages(images, props, imagemDaMesa), labels: drawLabels(labels, props, grid) }
+      lastGrid = grid
+      const pinturas = drawPinturas(images, props, imagemDaMesa)
+      return { images: drawImages(images, props, imagemDaMesa) + pinturas, labels: drawLabels(labels, props, grid) }
     },
     setCameraScale(cameraScale) {
       lastCameraScale = cameraScale
@@ -247,6 +310,8 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
     destruir() {
       for (const estrela of estrelaViews.values()) estrela.destruir()
       estrelaViews.clear()
+      for (const view of pinturaViews.values()) destruirImagemNaPintura(view.no)
+      pinturaViews.clear()
       // A instância própria (sem a da tela) solta as texturas dela; a da tela é de quem a criou.
       if (estrelasDaTela === undefined) estrelas.destruir()
     },

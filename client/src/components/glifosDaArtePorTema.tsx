@@ -312,6 +312,13 @@ export function glifoDaArtePorTema(tipo: TipoMobilia): ReactNode {
           <path d="M6 12h15" /><path d="M9 12c0-3 1-5 2-6M13 12V6M17 12c0-3-1-5-2-6M9 12c0 3 1 5 2 6M13 12v6M17 12c0 3-1 5-2 6" /><circle cx="4" cy="12" r="2" />
         </>
       )
+    case 'pintura':
+      // O quadro pendurado: o prego, o cordão em V, a moldura, a janela e o morro da paisagem.
+      return (
+        <>
+          <circle cx="12" cy="3" r="1" /><path d="M8 7l4-3.2L16 7" /><rect x="4" y="7" width="16" height="13" /><rect x="6.5" y="9.5" width="11" height="8" /><path d="M6.5 16l3.5-3.5 2.5 2 2-1.5 3 3" />
+        </>
+      )
     default:
       return null
   }

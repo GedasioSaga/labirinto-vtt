@@ -7,6 +7,7 @@ import { varianteDoChafariz } from '../lib/mobilia/chafariz'
 import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { varianteDaCova } from '../lib/mobilia/cova'
 import { ehMontanha, varianteDaMontanha } from '../lib/mobilia/montanha'
+import { ehPintura, varianteDaPintura } from '../lib/mobilia/pintura'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../lib/stairCurve'
@@ -270,6 +271,8 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
     ...(prop.mobilia === 'cova' ? { variante: varianteDaCova(prop.mobiliaForma) } : {}),
     // A montanha (16/11/2026): com neve é a variante 1; sem neve fica sem variante (a chave de partida).
     ...(ehMontanha(prop.mobilia) && varianteDaMontanha(prop.mobiliaForma) === 1 ? { variante: 1 } : {}),
+    // A pintura (28/11/2026): a moldura e o tamanho são a variante do desenho; madeira e médio ficam sem variante.
+    ...(ehPintura(prop.mobilia) && varianteDaPintura(prop.mobiliaForma) !== 0 ? { variante: varianteDaPintura(prop.mobiliaForma) } : {}),
     // O moinho de torre (03/11/2026) é a variante 1; o Clássico fica sem variante, com a chave (e a semente) de antes.
     ...(prop.mobilia === 'moinho' && formaDoMoinho(prop.mobiliaForma) === 'torre' ? { variante: 1 } : {}),
     // Na semente o giro entra só na placa de seta, como sempre: girar a cama não troca o veio dela.

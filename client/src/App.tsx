@@ -819,6 +819,7 @@ function App() {
   const trocarFormaDaCova = useMapStore((state) => state.trocarFormaDaCova)
   const trocarVersaoDoMovel = useMapStore((state) => state.trocarVersaoDoMovel)
   const trocarNeveDaMontanha = useMapStore((state) => state.trocarNeveDaMontanha)
+  const trocarPintura = useMapStore((state) => state.trocarPintura)
   const trocarFormaDoMoinho = useMapStore((state) => state.trocarFormaDoMoinho)
   const setAparenciaDoMovel = useMapStore((state) => state.setAparenciaDoMovel)
   const setGridOffset = useMapStore((state) => state.setGridOffset)
@@ -4552,6 +4553,7 @@ function App() {
               onFormaDaCovaChange: trocarFormaDaCova,
               onVersaoChange: trocarVersaoDoMovel,
               onNeveDaMontanhaChange: trocarNeveDaMontanha,
+              onPinturaChange: trocarPintura,
               onFormaDoMoinhoChange: trocarFormaDoMoinho,
               onAparenciaChange: setAparenciaDoMovel,
             }}

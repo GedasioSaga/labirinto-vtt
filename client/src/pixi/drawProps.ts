@@ -16,6 +16,14 @@ import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQu
 import { createChamasDasFogueiras, type OpcoesDasChamas } from './chamasDasFogueiras'
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
+import {
+  criarImagemNaPintura,
+  destruirImagemNaPintura,
+  encaixarImagemNaPintura,
+  imagemMostradaNaPintura,
+  trocarMidiaDaPintura,
+  type ImagemNaPintura,
+} from './imagemDaPintura'
 
 /**
  * Onda 2, item 12 (notificação) — reduz um caminho de arquivo ao nome
@@ -139,6 +147,8 @@ interface FurnitureEntry {
   painted: { prop: Prop; cameraScale: number; rendererResolution: number; vistaDosMoveis: MapData['vistaDosMoveis']; gradeDoMapa: number | undefined; estilo: string } | null
   /** A chama da fogueira (o nó logo acima do desenho), para a ordem da 3/4 levá-la junto. */
   chama: Container | null
+  /** A imagem do mestre na pintura de parede ("Imagem sua"), logo acima do desenho, só na janela da moldura. */
+  pintura: ImagemNaPintura | null
 }
 
 /**
@@ -195,8 +205,11 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   // O objeto como está AGORA, por id: a textura que chega depois do carregamento
   // encaixa no tamanho de agora (o mestre pode ter redimensionado no meio).
   const propsById = new Map<string, Prop>()
+  // A grade do último `draw`: a imagem da pintura que chega depois encaixa na janela de agora.
+  let ultimaGrade: number | undefined
 
   function draw(container: Container, props: Prop[], selectedPropId: string | null, view: PropsView): void {
+    ultimaGrade = view.gradeDoMapa
     if (!highlightAttached) {
       container.addChild(highlightGraphics)
       highlightAttached = true
@@ -223,8 +236,9 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
         estrelaCache.delete(id)
       }
     }
-    for (const [id, { drawing, sombra }] of furnitureCache) {
+    for (const [id, { drawing, sombra, pintura }] of furnitureCache) {
       if (!furnitureIds.has(id)) {
+        if (pintura !== null) destruirImagemNaPintura(pintura)
         // Do chão (tapete) ou dos objetos: sai de onde estiver.
         drawing.removeFromParent()
         drawing.destroy()
@@ -358,7 +372,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       drawing.label = FURNITURE_LABEL
       const sombra = new Graphics()
       sombras.addChild(sombra)
-      entry = { drawing, sombra, painted: null, chama: null }
+      entry = { drawing, sombra, painted: null, chama: null, pintura: null }
       furnitureCache.set(prop.id, entry)
     }
     // O tapete (e o tapete longo, MT5) mora no chão; o resto, nos objetos (o "Tipo" do painel pode trocar um pelo outro).
@@ -369,6 +383,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     } else if (entry.drawing.parent !== container) {
       container.addChildAt(entry.drawing, 0)
     }
+    colocarImagemDaPintura(container, entry, prop)
     const { painted } = entry
     const { cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa } = view
     const estilo = versaoDoEstilo()
@@ -397,6 +412,51 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   }
 
   /**
+   * PINTURA COM A IMAGEM DO MESTRE: o sprite da imagem logo acima do desenho, na janela da moldura
+   * (`imagemDaPintura.ts`). A imagem sai da mídia da mesa pela ponte do Tauri, como a do item no chão; a que não
+   * abre avisa uma vez e deixa a tela escura do desenho. Outra versão (ou outro tipo) tira o sprite.
+   */
+  function colocarImagemDaPintura(container: Container, entry: FurnitureEntry, prop: Prop): void {
+    const imagem = imagemMostradaNaPintura(prop)
+    if (imagem === undefined) {
+      if (entry.pintura !== null) destruirImagemNaPintura(entry.pintura)
+      entry.pintura = null
+      return
+    }
+    let no = entry.pintura
+    if (no === null) {
+      no = criarImagemNaPintura(imagem.midia)
+      entry.pintura = no
+      carregarImagemDaPintura(no, prop.id)
+    } else if (no.midia !== imagem.midia) {
+      trocarMidiaDaPintura(no, imagem.midia)
+      carregarImagemDaPintura(no, prop.id)
+    }
+    if (no.sprite.parent !== container) container.addChildAt(no.sprite, container.getChildIndex(entry.drawing) + 1)
+    no.sprite.alpha = propAlpha(prop)
+    encaixarImagemNaPintura(no, prop, imagem, ultimaGrade)
+  }
+
+  function carregarImagemDaPintura(no: ImagemNaPintura, id: string): void {
+    const midia = no.midia
+    urlDaMidiaNoMestre(midia)
+      .then((endereco) => (endereco === null ? Promise.reject(new Error('sem mídia')) : Assets.load<Texture>(endereco)))
+      .then((textura) => {
+        // Trocou de imagem, saiu do mapa ou o nó da camada foi descartado no meio: a antiga não vence.
+        if (no.sprite.destroyed || furnitureCache.get(id)?.pintura !== no || no.midia !== midia) return
+        no.base = textura
+        const prop = propsById.get(id)
+        const imagem = prop === undefined ? undefined : imagemMostradaNaPintura(prop)
+        if (prop !== undefined && imagem !== undefined) encaixarImagemNaPintura(no, prop, imagem, ultimaGrade)
+      })
+      .catch(() => {
+        if (warnedSrcPaths.has(midia)) return
+        warnedSrcPaths.add(midia)
+        useToastStore.getState().push('error', 'A imagem da pintura não carregou. Encaixe outra no painel do objeto.')
+      })
+  }
+
+  /**
    * VISTA 3/4 (MT11, por objeto desde 15/11/2026): entre os móveis dos objetos
    * (o chão fica como está), os que estão em 3/4 trocam de lugar entre si pela
    * BASE, o mais ao sul por cima; o móvel de cima fica onde a lista manda
@@ -409,8 +469,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     for (const prop of emOrdemDasVistas(props.filter((p) => p.mobilia !== undefined && !ehMovelDoChao(p.mobilia)), vistaDoMapa)) {
       const entry = furnitureCache.get(prop.id)
       if (entry === undefined || entry.drawing.parent !== container) continue
-      nos.push(entry.drawing)
-      if (entry.chama !== null && !entry.chama.destroyed && entry.chama.parent === container) nos.push(entry.chama)
+      nos.push(...nosDoMovel(container, entry))
     }
     reordenar(container, nos)
   }
@@ -433,9 +492,16 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       }
       const entry = furnitureCache.get(prop.id)
       if (entry === undefined || entry.drawing.parent !== container) continue
-      nos.push(entry.drawing)
-      if (entry.chama !== null && !entry.chama.destroyed && entry.chama.parent === container) nos.push(entry.chama)
+      nos.push(...nosDoMovel(container, entry))
     }
+    return nos
+  }
+
+  /** Os nós de um móvel solto no contêiner, de baixo para cima: o desenho, a chama da fogueira e a imagem da pintura. */
+  function nosDoMovel(container: Container, entry: FurnitureEntry): Container[] {
+    const nos: Container[] = [entry.drawing]
+    if (entry.chama !== null && !entry.chama.destroyed && entry.chama.parent === container) nos.push(entry.chama)
+    if (entry.pintura !== null && !entry.pintura.sprite.destroyed && entry.pintura.sprite.parent === container) nos.push(entry.pintura.sprite)
     return nos
   }
 
@@ -483,6 +549,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     // A instância própria (sem a da tela) solta as texturas dela; a da tela é de quem a criou.
     if (estrelasDaTela === undefined) estrelas.destruir()
     spriteCache.clear()
+    for (const entry of furnitureCache.values()) if (entry.pintura !== null) destruirImagemNaPintura(entry.pintura)
     furnitureCache.clear()
     propsById.clear()
   }

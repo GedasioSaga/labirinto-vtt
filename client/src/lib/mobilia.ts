@@ -27,6 +27,19 @@ import { ehMovelDeVento, formaDoMoinho, gravarFormaDoVento, normalizarFormaDoVen
 import { ehPonte, gravarFormaDaPonte, normalizarFormaDaPonte, type FormaDaPonte } from './mobilia/ponte'
 import { ehCova, gravarFormaDaCova, normalizarFormaDaCova, type FormaDaCova } from './mobilia/cova'
 import { ehMontanha, gravarNeveDaMontanha, normalizarNeveDaMontanha, type NeveDaMontanha } from './mobilia/montanha'
+import {
+  ehPintura,
+  gravarOpcoesDaPintura,
+  MEDIDAS_DO_TAMANHO,
+  mesmaImagemDaPintura,
+  normalizarFormaDaPintura,
+  normalizarImagemDaPintura,
+  opcoesDaPintura,
+  VERSAO_IMAGEM_SUA,
+  type ImagemDaPintura,
+  type MolduraDaPintura,
+  type TamanhoDaPintura,
+} from './mobilia/pintura'
 import { lerTracadoDoMuro, tracosDoMuroDeFogo } from './mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from './mobilia/versoes'
 
@@ -306,7 +319,9 @@ function normalizarFormaDoMovel(tipo: TipoMobilia | undefined, valor: unknown): 
     // A cova (07/11/2026): a antiga ou a com pedras (ausente = fresca).
     normalizarFormaDaCova(tipo, valor) ??
     // A montanha (16/11/2026): com neve (ausente = sem neve).
-    normalizarNeveDaMontanha(tipo, valor)
+    normalizarNeveDaMontanha(tipo, valor) ??
+    // A pintura (28/11/2026): a moldura e o tamanho (ausente = madeira e médio).
+    normalizarFormaDaPintura(tipo, valor)
   )
 }
 
@@ -1639,7 +1654,9 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
     normalizarVersaoDoMovel(tipo, prop.mobiliaVersao),
   )
   // A versão em linhas só existe nos 11 de antes (MT12): a peça nova sai sempre com textura.
-  const movel = ofereceDesenhoEmLinhas(tipo) ? curvado : comDesenhoGravado(curvado, undefined)
+  // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
+  const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
+  const movel = ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined)
   if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in movel)) return movel
   const { mobiliaPreenchido: _preenchido, ...semPreenchido } = movel
   return semPreenchido
@@ -1780,6 +1797,13 @@ function comVersaoGravada(prop: Prop, versao: string | undefined): Prop {
   return versao === undefined ? semVersao : { ...semVersao, mobiliaVersao: versao }
 }
 
+/** O objeto com esta imagem do mestre (`undefined` = sem o campo). A mesma imagem devolve o mesmo objeto. */
+function comImagemGravada(prop: Prop, imagem: ImagemDaPintura | undefined): Prop {
+  if (mesmaImagemDaPintura(prop.mobiliaImagem, imagem)) return prop
+  const { mobiliaImagem: _imagem, ...semImagem } = prop
+  return imagem === undefined ? semImagem : { ...semImagem, mobiliaImagem: imagem }
+}
+
 /**
  * A "Versão" do painel (I0-a, `lib/mobilia/versoes.ts`): o mesmo objeto na outra versão, no MESMO tamanho (toda
  * versão tem a pegada do tipo, e o mestre pode ter esticado). A 1ª apaga o campo. Tipo sem versão, ou versão que o
@@ -1789,6 +1813,31 @@ export function movelComOutraVersao(prop: Prop, versao: string): Prop {
   const versoes = versoesDoMovel(prop.mobilia)
   if (versoes === undefined || !versoes.opcoes.some((opcao) => opcao.id === versao)) return prop
   return comVersaoGravada(prop, normalizarVersaoDoMovel(prop.mobilia, versao))
+}
+
+/** O que o painel da PINTURA troca (`components/PinturaControls.tsx`): o campo ausente fica como está. */
+export interface MudancaDaPintura {
+  readonly versao?: string
+  readonly moldura?: MolduraDaPintura
+  readonly tamanho?: TamanhoDaPintura
+  readonly imagem?: ImagemDaPintura
+}
+
+/**
+ * A PINTURA com a mudança do painel (28/11/2026): a pintura (a versão), a moldura, o tamanho e a imagem do mestre.
+ * O TAMANHO troca a pegada pela da folha (`MEDIDAS_DO_TAMANHO`), no mesmo centro; a moldura, a pintura e a imagem
+ * não mexem nela. Outro tipo, ou nada mudando, devolve o mesmo objeto.
+ */
+export function movelComOutraPintura(prop: Prop, mudanca: MudancaDaPintura, grade: number): Prop {
+  if (!ehPintura(prop.mobilia)) return prop
+  const atual = opcoesDaPintura(prop.mobiliaForma)
+  const tamanho = mudanca.tamanho ?? atual.tamanho
+  let movel = comFormaGravada(prop, gravarOpcoesDaPintura(mudanca.moldura ?? atual.moldura, tamanho))
+  if (mudanca.imagem !== undefined) movel = comImagemGravada(movel, normalizarImagemDaPintura(prop.mobilia, mudanca.imagem))
+  if (mudanca.versao !== undefined) movel = movelComOutraVersao(movel, mudanca.versao)
+  if (tamanho === atual.tamanho) return movel
+  const [largura, altura] = MEDIDAS_DO_TAMANHO[tamanho].pegada
+  return { ...movel, width: largura * grade, height: altura * grade }
 }
 
 export function movelComOutraForma(prop: Prop, forma: FormaDoTapete, grade: number): Prop {
@@ -1965,6 +2014,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('mobiliaCurva' in prop) &&
     !('mobiliaForma' in prop) &&
     !('mobiliaVersao' in prop) &&
+    !('mobiliaImagem' in prop) &&
     !('mobiliaCorDoTravesseiro' in prop) &&
     !('mobiliaCorDoCobertor' in prop) &&
     !('mobiliaDesenho' in prop) &&
@@ -1981,6 +2031,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     mobiliaCurva: _curva,
     mobiliaForma: _forma,
     mobiliaVersao: _versao,
+    mobiliaImagem: _imagem,
     mobiliaCorDoTravesseiro: _corDoTravesseiro,
     mobiliaCorDoCobertor: _corDoCobertor,
     mobiliaDesenho: _desenho,
@@ -2025,7 +2076,8 @@ export function propMobiliaFromFile(prop: Prop): Prop {
     normalizarFormaDoMovel(prop.mobilia, prop.mobiliaForma),
   ), normalizarDesenhoDoMovel(prop.mobilia, prop.mobiliaDesenho)), normalizarTracadoDoMuro(prop.mobilia, prop.tracado)), normalizarTresQuartosDoMovel(prop.mobilia, prop.mobiliaTresQuartos))
   // VERSÃO (I0-a): só um id da tabela do tipo que não seja o 1º; o resto (a versão futura, a de outro tipo) some.
-  const comVersao = comVersaoGravada(lido, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao))
+  // A IMAGEM DO MESTRE (a pintura, 28/11/2026): só a referência de mídia e números finitos na faixa; o resto some.
+  const comVersao = comImagemGravada(comVersaoGravada(lido, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)), normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem))
   const mesmo =
     comVersao.tracado === prop.tracado &&
     mesmaAparenciaDoMovel(comVersao, prop) &&
@@ -2033,6 +2085,7 @@ export function propMobiliaFromFile(prop: Prop): Prop {
     comVersao.mobiliaCurva === prop.mobiliaCurva &&
     comVersao.mobiliaForma === prop.mobiliaForma &&
     comVersao.mobiliaVersao === prop.mobiliaVersao &&
+    comVersao.mobiliaImagem === prop.mobiliaImagem &&
     comVersao.mobiliaDesenho === prop.mobiliaDesenho
   return mesmo ? prop : comVersao
 }
@@ -2065,6 +2118,10 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // A VERSÃO (I0-a): só um id da tabela do tipo que não seja o 1º; a 1ª não vira campo.
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
   if (versao !== undefined) paraJogador.mobiliaVersao = versao
+  // A IMAGEM DO MESTRE na pintura: só na versão "Imagem sua" (a guardada atrás de uma pintura de fábrica não viaja),
+  // e só a referência de mídia e o enquadramento. O jogador busca a mídia pela rota da sala, como o retrato.
+  const imagem = normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
+  if (imagem !== undefined && versao === VERSAO_IMAGEM_SUA) paraJogador.mobiliaImagem = imagem
   // As cores de TECIDO da cama: só na cama e só `#rrggbb`.
   const corDoTravesseiro = normalizarCorDeTecido(prop.mobilia, prop.mobiliaCorDoTravesseiro)
   if (corDoTravesseiro !== undefined) paraJogador.mobiliaCorDoTravesseiro = corDoTravesseiro

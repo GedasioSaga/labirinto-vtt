@@ -1384,6 +1384,8 @@ interface MapStoreState {
   trocarVersaoDoMovel: (id: string, versao: string) => void
   /** "Neve" do painel da montanha (Sem | Com): só o desenho muda. */
   trocarNeveDaMontanha: (id: string, neve: import('../lib/mobilia/montanha').NeveDaMontanha) => void
+  /** O painel da PINTURA de parede: a pintura, a moldura, o tamanho e a imagem do mestre. Um passo no desfazer. */
+  trocarPintura: (id: string, mudanca: import('../lib/mobilia').MudancaDaPintura) => void
   /** "Forma" do MOINHO (Clássico | Torre): no lugar, o tamanho e o vento ficam.
    *  Um passo no desfazer; a mesma forma ou outro tipo não entram. */
   trocarFormaDoMoinho: (id: string, forma: FormaDoMoinho) => void
@@ -3694,6 +3696,10 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     trocarVersaoDoMovel: (id, versao) => {
       if (mapFactory.trocarVersaoDoMovel(get().map, id, versao) === get().map) return
       withHistory((map) => mapFactory.trocarVersaoDoMovel(map, id, versao))
+    },
+    trocarPintura: (id, mudanca) => {
+      if (mapFactory.trocarPintura(get().map, id, mudanca) === get().map) return
+      withHistory((map) => mapFactory.trocarPintura(map, id, mudanca))
     },
     trocarNeveDaMontanha: (id, neve) => {
       if (mapFactory.trocarNeveDaMontanha(get().map, id, neve) === get().map) return

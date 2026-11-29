@@ -55,6 +55,8 @@ import {
 import { FORMAS_DA_PONTE, ROTULO_DA_FORMA_DA_PONTE, formaDaPonte, type FormaDaPonte } from '../lib/mobilia/ponte'
 import { FORMAS_DA_COVA, ROTULO_DA_FORMA_DA_COVA, formaDaCova, type FormaDaCova } from '../lib/mobilia/cova'
 import { NEVES_DA_MONTANHA, ROTULO_DA_NEVE_DA_MONTANHA, ehMontanha, neveDaMontanha, type NeveDaMontanha } from '../lib/mobilia/montanha'
+import type { MudancaDaPintura } from '../lib/mobilia'
+import { PinturaControls } from './PinturaControls'
 import { versaoEmVigor, versoesDoMovel } from '../lib/mobilia/versoes'
 import { Toggle } from './Toggle'
 import './MobiliaControls.css'
@@ -137,6 +139,8 @@ export interface MobiliaControlsProps {
   onVersaoChange?: (id: string, versao: string) => void
   /** "Neve" da montanha (Sem | Com). */
   onNeveDaMontanhaChange?: (id: string, neve: NeveDaMontanha) => void
+  /** O painel da PINTURA de parede (28/11/2026): a pintura, a moldura, o tamanho e a imagem do mestre. */
+  onPinturaChange?: (id: string, mudanca: MudancaDaPintura) => void
   /**
    * Moinho: troca a forma (Clássico | Torre) no lugar; o tamanho e o vento
    * ficam. Ausente = o painel não oferece a forma.
@@ -351,6 +355,7 @@ export function MobiliaControls({
   onFormaDaCovaChange,
   onVersaoChange,
   onNeveDaMontanhaChange,
+  onPinturaChange,
   onFormaDoMoinhoChange,
   onAparenciaChange,
 }: MobiliaControlsProps & { parte: ParteDoMovel }) {
@@ -641,7 +646,10 @@ export function MobiliaControls({
         {/* VERSÃO DENTRO DO OBJETO (I0-a, 28/11/2026): um segmentado só para todo tipo da tabela
             `lib/mobilia/versoes.ts`. Como o da cova, só onde o desenho a mostra (o Atual sem o Desenhado):
             no Simples o objeto é a silhueta e o segmentado não teria efeito. A pegada não muda. */}
-        {versoes !== undefined && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
+        {/* A PINTURA DE PAREDE (28/11/2026): a pintura, a moldura e o tamanho num lugar só, e o encaixe da imagem do
+            mestre. Em todo estilo: o tamanho mexe na pegada e a imagem do mestre aparece também no Simples. */}
+        {tipo === 'pintura' && onPinturaChange !== undefined && <PinturaControls prop={prop} onChange={onPinturaChange} />}
+        {versoes !== undefined && tipo !== 'pintura' && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             <div className="lb-seg" role="radiogroup" aria-label={versoes.rotulo}>

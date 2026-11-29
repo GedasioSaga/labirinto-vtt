@@ -146,6 +146,15 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   tenda: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'beduina', nome: 'Beduína' }, { id: 'comNeve', nome: 'Com neve' }] },
   esfinge: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'emRuina', nome: 'Em ruína' }] },
   colunaEgipcia: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'quebrada', nome: 'Quebrada' }] },
+  // A pintura de parede (28/11/2026, docs/design/pintura-objeto/): as 6 de fábrica e a imagem do mestre (o encaixe
+  // abre no painel: `components/PinturaControls.tsx`).
+  pintura: {
+    rotulo: 'Pintura',
+    opcoes: [
+      { id: 'paisagem', nome: 'Paisagem' }, { id: 'retrato', nome: 'Retrato de nobre' }, { id: 'naturezaMorta', nome: 'Natureza-morta' },
+      { id: 'mar', nome: 'Mar com navio' }, { id: 'castelo', nome: 'Castelo' }, { id: 'abstrato', nome: 'Abstrato escuro' }, { id: 'imagemSua', nome: 'Imagem sua' },
+    ],
+  },
 }
 
 /** A versão apaga a luz do objeto (o lustre apagado e o caído): `lib/luzDoFogo.ts` não a acende. */

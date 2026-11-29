@@ -473,6 +473,7 @@ import { montarEsfinge } from './esfinge'
 import { montarColunaEgipcia } from './colunaEgipcia'
 import { montarBarracaDeEspeciarias } from './barracaDeEspeciarias'
 import { montarOssadaGigante } from './ossadaGigante'
+import { montarPintura } from './pintura'
 import { cenaEmTresQuartos, girarCena, perfilDoTresQuartos, pintaOGiroNaTresQuartos } from './tresQuartos'
 
 const MONTADORES = {
@@ -1027,6 +1028,8 @@ const MONTADORES = {
   colunaEgipcia: montarColunaEgipcia,
   barracaDeEspeciarias: montarBarracaDeEspeciarias,
   ossadaGigante: montarOssadaGigante,
+  // A pintura de parede (28/11/2026): a Paisagem; as outras e a imagem do mestre são versões (`versoes/pinturaVersoes.ts`).
+  pintura: montarPintura,
 } as const satisfies Record<TipoMobilia, MontarMovel>
 
 export type TipoComTextura = keyof typeof MONTADORES
@@ -1136,6 +1139,7 @@ export const TIPOS_COM_TEXTURA: readonly TipoComTextura[] = [
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
+  'pintura',
 ]
 
 export function temTextura(tipo: TipoMobilia | undefined): tipo is TipoComTextura {

@@ -684,6 +684,8 @@ export const PERFIS: Readonly<Record<TipoMobilia, PerfilDoTresQuartos>> = {
   colunaEgipcia: EM_PE,
   barracaDeEspeciarias: { modo: 'derivado', espessura: ESPESSURA_DA_BANCA_DE_ESPECIARIAS },
   ossadaGigante: { modo: 'derivado', alturaSolta: ALTURA_DA_OSSADA_GIGANTE_EM_CASAS * G },
+  // A pintura de parede (28/11/2026): de frente nas duas vistas, rente à parede, como a tapeçaria.
+  pintura: EM_PE,
   // Lotes 13 e 16 dos 95 objetos novos (11/11/2026), o templo e a masmorra. O braseiro sobe pelas sombras: cada
   // perna é uma coluna da altura da borda e a bacia sobe em dois pinos, o do bojo e o da boca; a chama animada
   // sobe a mesma altura (`deslocamentoDaChama`), como a da fornalha.

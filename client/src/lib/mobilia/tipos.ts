@@ -218,6 +218,9 @@ export const TIPOS_MOBILIA = [
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
   // L12, o deserto: a esfinge (construção), a coluna egípcia, a banca de especiarias e a ossada gigante.
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
+  // A pintura de parede (folha aprovada em 28/11/2026, docs/design/pintura-objeto/): a pintura é a versão; a moldura e
+  // o tamanho, a forma (`lib/mobilia/pintura.ts`).
+  'pintura',
 ] as const
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

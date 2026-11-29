@@ -115,6 +115,8 @@ export const PECAS_NOVAS = [
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
   // L12.
   'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
+  // A pintura de parede (28/11/2026).
+  'pintura',
 ] as const satisfies readonly TipoMobilia[]
 
 export type PecaNova = (typeof PECAS_NOVAS)[number]
@@ -823,6 +825,8 @@ export const FICHAS_DAS_PECAS_NOVAS: Readonly<Record<PecaNova, FichaDaPecaNova>>
   colunaEgipcia: { rotulo: 'Coluna egípcia', artigo: 'uma coluna egípcia', tamanho: { largura: 1, altura: 1 }, redonda: false },
   barracaDeEspeciarias: { rotulo: 'Banca de especiarias', artigo: 'uma banca de especiarias', tamanho: { largura: 2, altura: 1 }, redonda: false },
   ossadaGigante: { rotulo: 'Ossada gigante', artigo: 'uma ossada gigante', tamanho: { largura: 4, altura: 3 }, redonda: false },
+  // O Médio (deitado) é o de partida; o Pequeno e o Grande trocam a pegada pelo painel (`MEDIDAS_DO_TAMANHO`).
+  pintura: { rotulo: 'Pintura', artigo: 'uma pintura', tamanho: { largura: 1, altura: 0.82 }, redonda: false },
 }
 
 /** Um valor por peça nova, lido da ficha (o nome, o artigo, o tamanho), para juntar às tabelas de `lib/mobilia.ts`. */
@@ -1287,6 +1291,7 @@ export function porPecaNova<T>(valor: (ficha: FichaDaPecaNova) => T): Readonly<R
     colunaEgipcia: valor(f.colunaEgipcia),
     barracaDeEspeciarias: valor(f.barracaDeEspeciarias),
     ossadaGigante: valor(f.ossadaGigante),
+    pintura: valor(f.pintura),
   }
 }
 
@@ -1392,7 +1397,7 @@ export const PECAS_NOVAS_PRONTAS: readonly PecaNova[] = [
   // A onda 4 (L10).
   'engrenagem', 'relogioDePe', 'caldeiraAVapor', 'automato', 'mostradorDeRelogio', 'esferaArmilar', 'painelDeValvulas',
   'posteDeLuzModerno', 'semaforo', 'hidrante', 'placaDeTransito', 'lixeiraDeRua', 'carroModerno', 'coneDeTransito', 'pontoDeOnibus',
-  'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
+  'esfinge', 'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante', 'pintura',
   'fossoDeBrasas', 'fossoDoSalao', 'plataformaDeRitual', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada',
   'ponteDeCorrente', 'columbario', 'estradoEmMeiaLua', 'arcossolio', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada',
   'calcadaSobreAgua', 'cabanaDeLajes', 'tanqueComBorda', 'piramideEmDegraus', 'topoDoTemplo', 'cascataEmDegraus',
@@ -1420,7 +1425,8 @@ const DEPOIS_DE: Readonly<Partial<Record<TipoMobilia, readonly PecaNova[]>>> = {
   cadeira: ['sofa', 'poltrona'],
   aparador: ['balcao'],
   cerca: ['sebe', 'jardineira'],
-  tapete: ['tapeteLongo'],
+  // A pintura de parede (28/11/2026) com os tapetes: a decoração da sala.
+  tapete: ['tapeteLongo', 'pintura'],
   // O fogo de casa fica com a fogueira e o fogo (a mesma chama), a bigorna com a fornalha e o balde com o barril.
   fogueira: ['fogo', 'muroDeFogo', 'lareira', 'fornalha', 'bigorna'],
   barril: ['balde'],
@@ -5098,6 +5104,13 @@ function tracosDeFrente(tipo: PecaNova, largura: number, altura: number, variant
       return [
         linha(-hw * 0.7, 0, hw * 0.8), ...aro(largura * 0.25, altura * 0.3, -hw * 0.7, 0),
         { x1: -hw * 0.3, y1: -hh * 0.6, x2: -hw * 0.3, y2: hh * 0.6 }, { x1: 0, y1: -hh * 0.7, x2: 0, y2: hh * 0.7 }, { x1: hw * 0.3, y1: -hh * 0.6, x2: hw * 0.3, y2: hh * 0.6 },
+      ]
+    // A pintura (28/11/2026): a moldura, a janela, o cordão em V até o prego na parede (a beira de cima) e o morro da paisagem.
+    case 'pintura':
+      return [
+        ...quadro(-hw * 0.88, -hh * 0.7, hw * 0.88, hh * 0.9), ...quadro(-hw * 0.74, -hh * 0.52, hw * 0.74, hh * 0.72),
+        { x1: -hw * 0.5, y1: -hh * 0.7, x2: 0, y2: -hh * 0.93 }, { x1: 0, y1: -hh * 0.93, x2: hw * 0.5, y2: -hh * 0.7 },
+        { x1: -hw * 0.6, y1: hh * 0.55, x2: -hw * 0.15, y2: 0 }, { x1: -hw * 0.15, y1: 0, x2: hw * 0.6, y2: hh * 0.55 },
       ]
   }
 }

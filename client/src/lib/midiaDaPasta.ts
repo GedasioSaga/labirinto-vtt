@@ -104,7 +104,11 @@ function idsDaMochila(token: Token, ids: Set<string>): void {
 /** ITEM NO MAPA (entrega 5): a imagem do pino de item e a do item deitado no chão (objeto). */
 function idsDosItensNoMapa(mapa: MapData, ids: Set<string>): void {
   for (const pin of mapa.pins) guardarId(pin.item?.imagem, ids)
-  for (const prop of mapa.props) guardarId(prop.item?.imagem, ids)
+  for (const prop of mapa.props) {
+    guardarId(prop.item?.imagem, ids)
+    // A PINTURA DE PAREDE (28/11/2026): a imagem do mestre viaja com a pasta, como o retrato.
+    guardarId(prop.mobiliaImagem?.midia, ids)
+  }
 }
 
 /**

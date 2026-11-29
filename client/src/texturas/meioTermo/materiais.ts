@@ -943,6 +943,8 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   colunaEgipcia: [lugar('pedra', 'Pedra', PEDRAS, 'arenito')],
   barracaDeEspeciarias: [lugar('toldo', 'Toldo', TECIDOS, 'azul'), lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],
   ossadaGigante: [lugar('ossos', 'Ossos', PEDRAS, 'osso')],
+  // A pintura (28/11/2026): a moldura é escolha do painel do objeto (madeira escura, dourada, ferro, `lib/mobilia/pintura.ts`).
+  pintura: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

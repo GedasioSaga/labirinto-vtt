@@ -47,7 +47,7 @@ import { aceitaTresQuartos } from './mobilia/vistaTresQuartos'
 import { ehPonte, formaDaPonte, type FormaDaPonte } from './mobilia/ponte'
 import { ehCova, formaDaCova, type FormaDaCova } from './mobilia/cova'
 import { ehMontanha, neveDaMontanha, type NeveDaMontanha } from './mobilia/montanha'
-import { movelComOutraNeveDaMontanha } from './mobilia'
+import { movelComOutraNeveDaMontanha, movelComOutraPintura, type MudancaDaPintura } from './mobilia'
 import { aguaDoChafariz, formaDoChafariz, type AguaDoChafariz, type FormaDoChafariz } from './mobilia/chafariz'
 import { ehMovelDeVento, formaDoMoinho, ventoDoMovel, type FormaDoMoinho, type VentoDoMovel } from './mobilia/cataVento'
 import { CASAS_DO_TAMANHO_DO_FOGO, tamanhoDoFogo, type TamanhoDoFogo } from './mobilia/fogo'
@@ -1061,6 +1061,18 @@ export function trocarNeveDaMontanha(map: MapData, propId: string, neve: NeveDaM
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo === undefined || !ehMontanha(alvo.mobilia) || neveDaMontanha(alvo.mobiliaForma) === neve) return map
   return { ...map, props: map.props.map((p) => (p === alvo ? movelComOutraNeveDaMontanha(p, neve) : p)) }
+}
+
+/**
+ * O painel da PINTURA de parede (28/11/2026): a pintura, a moldura, o tamanho e a imagem do mestre num passo só
+ * (`movelComOutraPintura`). Nada mudando, outro tipo ou id que não existe devolvem o MESMO mapa.
+ */
+export function trocarPintura(map: MapData, propId: string, mudanca: MudancaDaPintura): MapData {
+  const alvo = map.props.find((p) => p.id === propId)
+  if (alvo === undefined) return map
+  const trocado = movelComOutraPintura(alvo, mudanca, map.grid)
+  if (trocado === alvo) return map
+  return { ...map, props: map.props.map((p) => (p === alvo ? trocado : p)) }
 }
 
 export function trocarFormaDaCova(map: MapData, propId: string, forma: FormaDaCova): MapData {

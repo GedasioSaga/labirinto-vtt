@@ -1,0 +1,67 @@
+/* A pintura de parede (28/11/2026): o painel e o encaixe da imagem do mestre. */
+
+.lb-pintura__encaixar {
+  margin-top: var(--lb-space-1);
+  justify-self: start;
+}
+
+.lb-encaixe__corpo {
+  display: grid;
+  gap: var(--lb-space-3);
+  padding: var(--lb-space-4);
+}
+
+.lb-encaixe__recorte {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: #151412;
+  cursor: grab;
+  touch-action: none;
+}
+
+.lb-encaixe__recorte[data-arrastando='true'] {
+  cursor: grabbing;
+}
+
+.lb-encaixe__recorte[aria-disabled='true'] {
+  cursor: default;
+}
+
+.lb-encaixe__recorte:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 2px;
+}
+
+.lb-encaixe__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+}
+
+.lb-encaixe__zoom {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+.lb-encaixe__zoom input {
+  width: 100%;
+  accent-color: var(--lb-color-brass);
+}
+
+.lb-encaixe__aviso {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--lb-color-ember);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-encaixe__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lb-space-2);
+  flex-wrap: wrap;
+  padding: 0 var(--lb-space-4) var(--lb-space-4);
+}

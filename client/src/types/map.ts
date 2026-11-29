@@ -2213,7 +2213,7 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  Clássico. A PONTE (03/11/2026) guarda `'pedra'` ou `'corda'`; ausente =
    *  a ponte de madeira. A COVA (07/11/2026) guarda a versão do Atual:
    *  `'antiga'` ou `'pedras'`; ausente = a fresca. */
-  mobiliaForma?: Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha
+  mobiliaForma?: Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha | FormaGravadaDaPintura
   /** VERSÃO DENTRO DO OBJETO (I0-a do plano de arte por tema, 28/11/2026,
    *  `docs/design/arte-temas/PLANO.md`): o id de uma das versões do tipo na
    *  tabela `lib/mobilia/versoes.ts` (nicho funerário `'aberto'`, pirâmide em
@@ -2223,6 +2223,11 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  (`lib/mobilia.ts`). Separada de `mobiliaForma` e da `variante` da imagem
    *  (o fogo, a pilha, a lápide): as duas coisas convivem no mesmo objeto. */
   mobiliaVersao?: string
+  /** A IMAGEM DO MESTRE na pintura de parede (28/11/2026, `lib/mobilia/pintura.ts`): a referência de mídia
+   *  `midia:<id>` (o mesmo caminho dos retratos das fichas) e o enquadramento (o ponto do meio e a aproximação).
+   *  Só na pintura; fica guardada quando o mestre volta para uma pintura de fábrica e só viaja ao jogador na
+   *  versão "Imagem sua" (`mobiliaParaJogador`). */
+  mobiliaImagem?: ImagemDaPintura
   /** CAMA EM TRÊS CORES (pedido de 15/10/2026): cor do travesseiro, `#rrggbb`
    *  minúsculo como `mobiliaCor`. Ausente = o travesseiro pinta com a cama,
    *  o desenho de sempre — sem linha de migração. Vale só nas camas (`catre`
@@ -2328,6 +2333,9 @@ export type FormaDaCova = import('../lib/mobilia/cova').FormaDaCova
 export type FormaGravadaDaCova = import('../lib/mobilia/cova').FormaGravadaDaCova
 /** A montanha (`lib/mobilia/montanha.ts`): sem neve ou com neve; o mapa grava só a com neve. */
 export type FormaGravadaDaMontanha = import('../lib/mobilia/montanha').FormaGravadaDaMontanha
+/** A pintura (`lib/mobilia/pintura.ts`): a moldura e o tamanho que não são os de partida, e a imagem do mestre. */
+export type FormaGravadaDaPintura = import('../lib/mobilia/pintura').FormaGravadaDaPintura
+export type ImagemDaPintura = import('../lib/mobilia/pintura').ImagemDaPintura
 
 export interface DrawingPoint {
   x: number

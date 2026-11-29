@@ -534,6 +534,8 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   colunaEgipcia: 'temploEMasmorra',
   barracaDeEspeciarias: 'feira',
   ossadaGigante: 'destrocosESucata',
+  // A pintura de parede (28/11/2026), na sala com os tapetes.
+  pintura: 'salaEQuarto',
   // As construções (19 de 12/11/2026 e 29 de 14/11/2026), nos 9 grupos da ferramenta Construção, na ordem de
   // `construcoes.ts`.
   ...GRUPO_DA_CONSTRUCAO,
@@ -966,6 +968,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   colunaEgipcia: ['coluna', 'papiro', 'egito', 'deserto', 'capitel'],
   barracaDeEspeciarias: ['especiarias', 'temperos', 'mercado', 'bazar', 'deserto', 'banca'],
   ossadaGigante: ['ossada', 'esqueleto', 'fera', 'costelas', 'chifres', 'deserto', 'inferno'],
+  pintura: ['quadro', 'pintura', 'tela', 'retrato', 'paisagem', 'moldura', 'imagem'],
 }
 
 const MARCA_DE_ACENTO = /\p{M}/gu
