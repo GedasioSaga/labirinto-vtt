@@ -11,12 +11,14 @@ import {
   chaveDaCondicao,
   NOMES_DOS_TIPOS_DE_DANO,
   PECAS_DA_CONDICAO_MAX,
+  pilhasMultiplicamDo,
   SAIDAS_DA_CONDICAO_MAX,
   TETO_DE_PILHAS_PADRAO,
   turnosDoPrazo,
   type BloqueioDaCondicao,
   type CondicaoMontada,
   type FamiliaDaPecaDaCondicao,
+  type FamiliaQueAsPilhasMultiplicam,
   type PecaDaCondicao,
   type PecaDaCondicaoDa,
   type PrazoDaCondicao,
@@ -36,6 +38,12 @@ import {
  *
  * Os nomes das condições que uma peça cita (a Aura, a Contra-condição) vêm do catálogo do `contexto`
  * (as de fábrica e as criadas, já montadas); sem ele, só as de fábrica.
+ *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md D3, E1): a frase cita só o que está
+ * ligado e diz o que executa: o "Não desvia" de uma reação só nomeia a reação, o "Não pode ser alvo" diz se a área ou
+ * a ajuda também não pegam, a Marca x1 sem vantagem não fala em vezes o dano (e o cartão avisa quando ela não faz
+ * nada), o "(vezes as pilhas)" segue o `pilhasMultiplicam` do prazo, o "até o próximo golpe" diz se vale o de ajuda,
+ * e a Nota diz que só lembra.
  *
  * Puro: sem store, sem Tauri, sem DOM.
  *
@@ -126,6 +134,11 @@ function nomeDaCondicao(id: string, contexto: ContextoDasFrases): string {
 
 const temPilha = (condicao: Pick<CondicaoMontada, 'prazo'>): boolean => condicao.prazo.deNovo === 'pilha'
 
+/** A família que as pilhas desta condição multiplicam (o `pilhasMultiplicam` do prazo; ausente = a vez e o atributo). */
+function pilhaMultiplica(condicao: Pick<CondicaoMontada, 'prazo'>, familia: FamiliaQueAsPilhasMultiplicam): boolean {
+  return temPilha(condicao) && pilhasMultiplicamDo(condicao.prazo).includes(familia)
+}
+
 // ─── As peças ──────────────────────────────────────────────────────────────
 
 const FRASE_DO_QUANDO: Readonly<Record<PecaDaCondicaoDa<'vez'>['quando'], string>> = { entrar: 'Ao entrar', comeco: 'No começo de cada vez dele', fim: 'No fim de cada vez dele' }
@@ -164,18 +177,34 @@ function fraseDoAtributo(peca: PecaDaCondicaoDa<'atributo'>, pilha: string): Ped
   return [numero, corrido(` enquanto durar${pilha}.`)]
 }
 
+/** O "Não desvia" de uma reação só (§1 linha 12); as duas (ou ausente) = a frase de sempre. */
+const FRASE_DO_NAO_DESVIA_DE_UMA: Readonly<Record<'esquiva' | 'contra', string>> = { esquiva: 'não pode usar a Esquiva', contra: 'não pode contra-atacar' }
+
+/** A frase de um bloqueio ligado, com as sub-opções dele (§1 linhas 12 e 13). */
+function fraseDeUmBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>, bloqueio: BloqueioDaCondicao): string {
+  if (bloqueio === 'naoDesvia' && peca.desviaTira?.length === 1) {
+    const [reacao] = peca.desviaTira
+    if (reacao !== undefined) return FRASE_DO_NAO_DESVIA_DE_UMA[reacao]
+  }
+  if (bloqueio === 'naoAlvo' && peca.alvoMas !== undefined) {
+    const tambem = [...(peca.alvoMas.area === false ? ['nem em área'] : []), ...(peca.alvoMas.ajuda === false ? ['nem de ajuda'] : [])]
+    if (tambem.length > 0) return `${FRASE_DO_BLOQUEIO.naoAlvo} (${tambem.join(', ')})`
+  }
+  return FRASE_DO_BLOQUEIO[bloqueio]
+}
+
 function fraseDoBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>): PedacoDaFrase[] {
-  const ligados = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => peca.itens[bloqueio] === true).map((bloqueio) => [corrido(FRASE_DO_BLOQUEIO[bloqueio])])
+  const ligados = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => peca.itens[bloqueio] === true).map((bloqueio) => [corrido(fraseDeUmBloqueio(peca, bloqueio))])
   return ligados.length > 0 ? [...comMaiuscula(juntar(ligados)), corrido('.')] : [corrido('Bloqueio sem nada marcado: não impede nada.')]
 }
 
-function fraseDoDanoCura(peca: PecaDaCondicaoDa<'danoCura'>): PedacoDaFrase[] {
+function fraseDoDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, pilha: string): PedacoDaFrase[] {
   const partes: FraseDaCondicao[] = []
   if (peca.recV !== undefined) partes.push([corrido('toma '), pintado(`${sinal(peca.recV)}% de dano${deTipo(peca.recTipo)}`, peca.recV > 0 ? 'dano' : 'cura')])
   if (peca.cauV !== undefined) partes.push([corrido('causa '), pintado(`${sinal(peca.cauV)}% de dano`, peca.cauV < 0 ? 'dano' : 'cura')])
   if (peca.curaV !== undefined) partes.push([corrido('recebe '), pintado(peca.curaV === METADE ? 'metade da cura' : `${sinal(peca.curaV)}% de cura`, peca.curaV < 0 ? 'dano' : 'cura')])
   if (peca.cddV !== undefined) partes.push([corrido('recupera '), pintado(`${peca.cddV}% do dano que causa`, 'cura'), corrido(', em vida')])
-  return partes.length > 0 ? [...comMaiuscula(juntar(partes)), corrido('.')] : [corrido('Dano e cura sem nada marcado: não muda nada.')]
+  return partes.length > 0 ? [...comMaiuscula(juntar(partes)), corrido(`${pilha}.`)] : [corrido('Dano e cura sem nada marcado: não muda nada.')]
 }
 
 function fraseDoEfeitoDoGatilho(efeito: PecaDoGatilho): FraseDaCondicao {
@@ -203,7 +232,8 @@ function fraseDoGatilho(peca: PecaDaCondicaoDa<'gatilho'>): PedacoDaFrase[] {
 
 function fraseDaMarca(peca: PecaDaCondicaoDa<'marca'>): PedacoDaFrase[] {
   // Kit magnético (lacuna 6): o x1 com vantagem não mexe no dano ("sai com vantagem"); o "só em" diz que golpe aproveita.
-  const dano = peca.mult > 1 ? [corrido('O próximo golpe nele dá '), pintado(`${peca.mult}× o dano`, 'dano')] : [corrido('O próximo golpe nele')]
+  // Condições personalizáveis (§1 linha 4): o x1 sem vantagem diz que o dano não muda (o aviso do cartão diz se não faz nada).
+  const dano = peca.mult > 1 ? [corrido('O próximo golpe nele dá '), pintado(`${peca.mult}× o dano`, 'dano')] : [corrido(peca.vantagem === true ? 'O próximo golpe nele' : 'O próximo golpe nele dá o dano normal')]
   const vantagem = peca.vantagem === true ? `${peca.mult > 1 ? ' e' : ''} sai com vantagem (ele reage com desvantagem)` : ''
   const so = peca.so === undefined ? '' : `, ${fraseDoValeEm(peca.so)}`
   return [
@@ -252,9 +282,14 @@ function fraseDoDeslocamento(peca: PecaDaCondicaoDa<'deslocamento'>): PedacoDaFr
   return [pintado(textoDoDeslocamento(peca.porcento, peca.se?.etiqueta), 'selo'), corrido('.')]
 }
 
-/** A frase de uma peça no cartão (o "(vezes as pilhas)" quando a condição soma pilhas). */
+/** Condições personalizáveis (D7): a Nota, às claras que o app não faz. */
+function fraseDaNota(peca: PecaDaCondicaoDa<'nota'>): PedacoDaFrase[] {
+  return [corrido('Nota (só lembra; o app não aplica): '), corrido(peca.texto), corrido(/[.!?]$/.test(peca.texto) ? '' : '.')]
+}
+
+/** A frase de uma peça no cartão (o "(vezes as pilhas)" nas famílias que as pilhas da condição multiplicam). */
 export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 'prazo'>, contexto: ContextoDasFrases = {}): FraseDaCondicao {
-  const pilha = temPilha(condicao) && (peca.tipo === 'vez' || peca.tipo === 'atributo') ? ' (vezes as pilhas)' : ''
+  const pilha = (peca.tipo === 'vez' || peca.tipo === 'atributo' || peca.tipo === 'danoCura') && pilhaMultiplica(condicao, peca.tipo) ? ' (vezes as pilhas)' : ''
   switch (peca.tipo) {
     case 'vez':
       return fraseDaVez(peca, pilha)
@@ -263,7 +298,7 @@ export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 
     case 'bloqueio':
       return fraseDoBloqueio(peca)
     case 'danoCura':
-      return fraseDoDanoCura(peca)
+      return fraseDoDanoCura(peca, pilha)
     case 'gatilho':
       return fraseDoGatilho(peca)
     case 'marca':
@@ -278,6 +313,8 @@ export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 
       return fraseDoAtaque(peca)
     case 'deslocamento':
       return fraseDoDeslocamento(peca)
+    case 'nota':
+      return fraseDaNota(peca)
   }
 }
 
@@ -316,7 +353,8 @@ function duracaoDoPrazo(prazo: PrazoDaCondicao): string {
 }
 
 function duracaoSemTurnos(prazo: PrazoDaCondicao): string {
-  if (prazo.modo === 'proximoGolpe') return 'Dura até o próximo golpe nele'
+  // Condições personalizáveis (§1 linha 16): o "tira com ajuda" só muda o "até o próximo golpe".
+  if (prazo.modo === 'proximoGolpe') return prazo.tiraComAjuda === true ? 'Dura até o próximo golpe nele, até um de ajuda' : 'Dura até o próximo golpe nele'
   return prazo.modo === 'ateTirar' ? 'Dura até alguém tirar' : 'Dura até o fim da batalha'
 }
 
@@ -492,8 +530,20 @@ function avisosDasPecas(condicao: CondicaoMontada, contexto: ContextoDasFrases):
   if (bloqueio !== undefined && bloqueio.itens.perdeVez === true && (bloqueio.itens.naoMove === true || bloqueio.itens.naoTecnica === true || bloqueio.itens.soSimples === true)) {
     textos.push('"Perde a vez" já impede andar, usar técnica e agir: os outros bloqueios da vez sobram.')
   }
-  if (temPilha(condicao) && !pecas.some((peca) => peca.tipo === 'vez' || (peca.tipo === 'atributo' && (peca.faz === 'tira' || peca.faz === 'soma')))) {
-    textos.push('Soma pilhas, mas só o Efeito na vez e o Muda atributo usam pilhas: aqui elas não mudam nada.')
+  // Condições personalizáveis (D6): as pilhas mudam só as famílias do `pilhasMultiplicam` (ausente = a vez e o atributo).
+  const multiplicada = (peca: PecaDaCondicao): boolean =>
+    (peca.tipo === 'vez' && pilhaMultiplica(condicao, 'vez')) ||
+    (peca.tipo === 'atributo' && (peca.faz === 'tira' || peca.faz === 'soma') && pilhaMultiplica(condicao, 'atributo')) ||
+    (peca.tipo === 'danoCura' && pilhaMultiplica(condicao, 'danoCura'))
+  if (temPilha(condicao) && !pecas.some(multiplicada)) {
+    textos.push(
+      condicao.prazo.pilhasMultiplicam === undefined
+        ? 'Soma pilhas, mas só o Efeito na vez e o Muda atributo usam pilhas: aqui elas não mudam nada.'
+        : 'Soma pilhas, mas nenhuma peça que as pilhas multiplicam está aqui: elas não mudam nada.',
+    )
+  }
+  if (pecas.some((peca) => peca.tipo === 'marca' && peca.mult <= 1 && peca.vantagem !== true && !peca.desvDesv)) {
+    textos.push('Marca sem efeito: não multiplica o dano, não dá vantagem e não faz desviar com desvantagem.')
   }
   if (pecas.some((peca) => peca.tipo === 'aura' && peca.cond === AURA_DESTA_MESMA && peca.espalha === true)) textos.push('Passa adiante sem limite: pode pegar o grupo todo.')
   if (pecas.some((peca) => peca.tipo === 'contra' && peca.apaga.includes(condicao.id))) textos.push('A Contra-condição apaga a própria condição.')

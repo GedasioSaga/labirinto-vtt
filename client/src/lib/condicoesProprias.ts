@@ -1,4 +1,4 @@
-import type { CondicaoPropria, MapData, Token } from '../types/map'
+import type { CondicaoPropria, MapData, OrigemDaCondicao, Token } from '../types/map'
 import { lerPecasDaCondicao, lerPrazoDaCondicao, lerSaidasDaCondicao, lerTipoDaCondicao } from './condicoes/leitura'
 import { chaveDaCondicao, CONFIRA_DA_CONDICAO_MAX, ehIdDeCondicao } from './condicoes/modelo'
 import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, reservaDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
@@ -650,7 +650,28 @@ function comCamposDoRework(lida: CondicaoPropria, cru: object): CondicaoPropria 
   }
   const confira = deFora.length > 0 ? `Ficou de fora na leitura: ${juntarComE(deFora)}. Confira e monte de novo.` : confiraLido(campoDe(cru, 'confira'))
   if (confira !== null) comCampos.confira = confira
+  const origem = origemLida(campoDe(cru, 'origem'))
+  if (origem !== null) comCampos.origem = origem
   return comCampos
+}
+
+/** Condições personalizáveis (PLANO.md §3): o teto do nome do jogador na `origem`. */
+export const JOGADOR_DA_ORIGEM_MAX = 40
+/** O id da ficha na `origem`: o mesmo molde dos ids de condição (letras, números, `_` e `-`). */
+const ID_DA_FICHA_DA_ORIGEM = /^[\w-]{1,64}$/
+
+/**
+ * Condições personalizáveis (PLANO.md §3 e D8): de que jogador e de que ficha a condição veio. Só as duas chaves,
+ * o nome aparado e no teto, o id no molde. Ausente ou torta = `null` (a condição fica do Mestre; nada mais muda).
+ */
+function origemLida(valor: unknown): OrigemDaCondicao | null {
+  if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) return null
+  if (!Object.keys(valor).every((chave) => chave === 'jogador' || chave === 'personagemId')) return null
+  const jogadorCru = campoDe(valor, 'jogador')
+  const personagemId = campoDe(valor, 'personagemId')
+  if (typeof jogadorCru !== 'string' || typeof personagemId !== 'string' || !ID_DA_FICHA_DA_ORIGEM.test(personagemId)) return null
+  const jogador = jogadorCru.replace(METADE_SOLTA, '').replace(/\s+/g, ' ').trim()
+  return jogador === '' || jogador.length > JOGADOR_DA_ORIGEM_MAX ? null : { jogador, personagemId }
 }
 
 function juntarComE(partes: readonly string[]): string {
@@ -676,7 +697,8 @@ export function temCampoDoRework(condicao: CondicaoPropria): boolean {
     condicao.pecas !== undefined ||
     condicao.prazo !== undefined ||
     condicao.saidas !== undefined ||
-    condicao.confira !== undefined
+    condicao.confira !== undefined ||
+    condicao.origem !== undefined
   )
 }
 
@@ -737,7 +759,7 @@ export function listaSemCondicao(lista: readonly CondicaoPropria[], id: string):
 }
 
 /** O que o formulário entrega: tudo menos o id. Rework das condições: também o tipo, o desenho novo, as peças, o prazo e as saídas. */
-export type RascunhoDeCondicao = Pick<CondicaoPropria, 'nome' | 'cor' | 'simbolo' | 'texto' | 'regra' | 'n' | 'gatilho' | 'tipo' | 'desenho' | 'pecas' | 'prazo' | 'saidas'>
+export type RascunhoDeCondicao = Pick<CondicaoPropria, 'nome' | 'cor' | 'simbolo' | 'texto' | 'regra' | 'n' | 'gatilho' | 'tipo' | 'desenho' | 'pecas' | 'prazo' | 'saidas' | 'origem'>
 
 /** Condição nova a partir do formulário; `null` quando o rascunho não passa na leitura (nome vazio, cor torta). */
 export function criarCondicaoPropria(rascunho: RascunhoDeCondicao, id: string = `cond_${crypto.randomUUID()}`): CondicaoPropria | null {

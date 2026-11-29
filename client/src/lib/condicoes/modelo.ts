@@ -1,6 +1,7 @@
 import type { CorteDoAnula, ExcecaoDoAnula } from '../batalha/anulaODano'
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { ValeEmDoGolpe } from '../batalha/requisitos/modelo'
+import type { DesenhoNovoDeCondicao } from '../condicoesProprias'
 
 /**
  * O MODELO DA CONDIÇÃO MONTADA COM PEÇAS (rework das condições, docs/design/condicoes-rework/PLANO.md §2,
@@ -22,6 +23,14 @@ import type { ValeEmDoGolpe } from '../batalha/requisitos/modelo'
  * `ModoDoPrazo`, `DeNovoDaCondicao`, `PrazoDaCondicao`, `PRAZO_PADRAO`, `TETO_DE_PILHAS_PADRAO`,
  * `SaidaDaCondicao`, `TipoDaSaida`, `TIPOS_DE_SAIDA`, `CondicaoMontada`, os tetos (`*_MAX`, `*_MIN`),
  * `chaveDaCondicao`, `ehIdDeCondicao`, `turnosDoPrazo`, `tetoDePilhasDo`.
+ *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md §3, E1), tudo opcional e aditivo (ausente =
+ * o de antes): a peça `nota`; no bloqueio, `desviaTira` e `alvoMas`; a Marca x1 sem vantagem; no prazo,
+ * `pilhasMultiplicam` e `tiraComAjuda`; a força (`FORCA_MIN`, `FORCA_MAX`); a variação (`AjusteDaCondicao`,
+ * `AjusteDoPrazo`, `CAMPOS_DO_PRAZO`) e a condição própria da habilidade (`CondicaoNaHabilidade`). Mais na API:
+ * `ReacaoQueONaoDesviaTira`, `REACOES_QUE_O_NAO_DESVIA_TIRA`, `AlvoMasDoBloqueio`, `FamiliaQueAsPilhasMultiplicam`,
+ * `FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM`, `PILHAS_MULTIPLICAM_PADRAO`, `pilhasMultiplicamDo`, `NOTA_DA_CONDICAO_MAX`,
+ * `ROTULO_DA_VARIACAO_MAX`.
  */
 
 // ─── Tipos de dano ─────────────────────────────────────────────────────────
@@ -58,10 +67,16 @@ export type TipoDaCondicao = 'negativa' | 'positiva'
 /** Ausente = negativa, como toda condição de antes deste campo. */
 export const TIPO_PADRAO_DA_CONDICAO: TipoDaCondicao = 'negativa'
 
-/** As 8 famílias de peça (`PECAS` do protótipo), a Intangível (`anula`, pedido de 27/11/2026) e, do kit magnético (E4), o Ataca com e o Deslocamento. */
-export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque' | 'deslocamento' | 'danoCura' | 'anula' | 'gatilho' | 'marca' | 'aura' | 'contra'
+/**
+ * As 8 famílias de peça (`PECAS` do protótipo), a Intangível (`anula`, pedido de 27/11/2026), do kit magnético (E4) o
+ * Ataca com e o Deslocamento, e das condições personalizáveis (D7) a Nota (`nota`).
+ */
+export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque' | 'deslocamento' | 'danoCura' | 'anula' | 'gatilho' | 'marca' | 'aura' | 'contra' | 'nota'
 
-/** As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo; a Intangível ao lado do Dano e cura). */
+/**
+ * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo; a Intangível ao lado do Dano e cura): o que o "Pôr
+ * peça" oferece. A Nota fica de fora até a E5 das condições personalizáveis (a tela dela); as 6 das fichas já a levam.
+ */
 export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra']
 
 /** O que quem está com a condição não pode fazer (`BLOQUEIOS` do protótipo). */
@@ -69,6 +84,18 @@ export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDes
 
 /** Os bloqueios na ordem da tela e da frase. */
 export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez', 'naoReage', 'reageDesv', 'naoDesvia', 'naoMove', 'naoTecnica', 'soSimples', 'naoAlvo']
+
+/** As reações que o bloqueio "Não pode desviar" tira (§1 linha 12): a Esquiva e o Contra-ataque (Defender e Receber ficam). */
+export type ReacaoQueONaoDesviaTira = 'esquiva' | 'contra'
+
+/** As duas, na ordem da tela: o padrão de sempre (ausente = as duas). */
+export const REACOES_QUE_O_NAO_DESVIA_TIRA: readonly ReacaoQueONaoDesviaTira[] = ['esquiva', 'contra']
+
+/** O "Não pode ser alvo" também aqui: `area: false` = a área também não pega; `ajuda: false` = a ajuda também não. */
+export interface AlvoMasDoBloqueio {
+  area?: false
+  ajuda?: false
+}
 
 /**
  * Uma peça da condição. Os números são sempre positivos: o verbo (`faz`) diz o sentido. Só o Dano e
@@ -79,12 +106,17 @@ export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez',
  *  - `atributo`: tira, soma, prende (`fica`) ou limita (`maximo`) um atributo (o id do sistema, ou
  *    `velocidade`, `ca`, `dano`, `alcance`); de uma vez, a cada turno (`cada`) ou a partir do turno
  *    `aPartirN`; `tetoN` = o total que a soma não passa (ausente = sem teto).
- *  - `bloqueio`: os bloqueios ligados (só os `true` ficam gravados).
+ *  - `bloqueio`: os bloqueios ligados (só os `true` ficam gravados). Condições personalizáveis (§1 linhas 12 e 13):
+ *    `desviaTira` = as reações que o "Não pode desviar" tira, quando não são as duas (ausente = Esquiva e
+ *    Contra-ataque); `alvoMas` = o "Não pode ser alvo" também na área (`area: false`) ou também na ajuda
+ *    (`ajuda: false`); ausente = a área pega e a ajuda pode. Os dois ficam gravados com o bloqueio desligado, para
+ *    voltar quando o mestre o liga de novo.
  *  - `danoCura`: dano recebido % (`recV`, só do `recTipo`; ausente = qualquer), dano causado %
  *    (`cauV`), cura recebida % (`curaV`) e cura de % do dano causado (`cddV`).
  *  - `gatilho`: o "Depois de X turnos" da 0.6.4, igual (`GatilhoDaCondicao`, lib/itens/modelo.ts).
  *  - `marca`: o próximo golpe nele dá `mult` vezes o dano (de todos, ou só de quem pôs); `sai` = a
- *    marca sai com esse golpe; `desvDesv` = quem tem desvia com desvantagem.
+ *    marca sai com esse golpe; `desvDesv` = quem tem desvia com desvantagem. `mult` 1 = não multiplica (vale com e,
+ *    desde as condições personalizáveis, sem o "com vantagem"; sem nada ligado, o cartão avisa).
  *  - `aura`: quem estiver a até `casas` casas (aliados, inimigos ou todos) pega `cond` (o id de uma
  *    condição do catálogo, ou `esta`) enquanto ficar perto; `espalha` = quem pegou passa adiante.
  *  - `contra`: ao entrar, apaga as condições `apaga` (ids do catálogo); `impede` = enquanto durar, elas
@@ -97,11 +129,13 @@ export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez',
  *    alvo reage com desvantagem); `se` = só no golpe que passa no filtro ("com arma Metálico"). Ausente = todo golpe.
  *  - `deslocamento` (kit magnético, E4): os blocos da vez de quem tem mudam em % (−50 = metade, −100 = nada);
  *    `se` = só se quem tem leva a etiqueta (na ficha ou num item equipado: "com armadura Metálico").
+ *  - `nota` (condições personalizáveis, D7): só lembra o mestre de algo que nenhuma peça faz (`texto`, até
+ *    `NOTA_DA_CONDICAO_MAX`); o app não aplica nada, e o cartão e a pílula dizem isso às claras.
  */
 export type PecaDaCondicao =
   | { tipo: 'vez'; quando: 'entrar' | 'comeco' | 'fim'; faz: 'tira' | 'da'; v: number; conta: 'fixo' | 'pctMax' | 'pctAtual'; recurso: 'vida' | 'sp' | 'escudo'; direto?: true; rouba?: true }
   | { tipo: 'atributo'; atr: string; faz: 'tira' | 'soma' | 'fica' | 'maximo'; v: number; conta: 'fixo' | 'pct'; ritmo: 'umaVez' | 'cada' | 'aPartir'; aPartirN?: number; tetoN?: number }
-  | { tipo: 'bloqueio'; itens: Readonly<Partial<Record<BloqueioDaCondicao, true>>> }
+  | { tipo: 'bloqueio'; itens: Readonly<Partial<Record<BloqueioDaCondicao, true>>>; desviaTira?: readonly ReacaoQueONaoDesviaTira[]; alvoMas?: AlvoMasDoBloqueio }
   | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number }
   | { tipo: 'gatilho'; gatilho: GatilhoDaCondicao }
   | { tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean; vantagem?: true; so?: ValeEmDoGolpe }
@@ -110,6 +144,7 @@ export type PecaDaCondicao =
   | { tipo: 'anula'; exceto?: ExcecaoDoAnula; corte?: CorteDoAnula; so?: ValeEmDoGolpe }
   | { tipo: 'ataque'; faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe }
   | { tipo: 'deslocamento'; porcento: number; se?: { etiqueta: string } }
+  | { tipo: 'nota'; texto: string }
 
 /** A peça de uma família ("a peça `vez`"). */
 export type PecaDaCondicaoDa<F extends FamiliaDaPecaDaCondicao> = Extract<PecaDaCondicao, { tipo: F }>
@@ -144,7 +179,49 @@ export interface PrazoDaCondicao {
   contaNaVez?: 'quemPos'
   /** Kit magnético (lacuna 8): quem pôs a mantém num alvo só: pôr em outro tira do anterior. Ausente = em quantos quiser. */
   umAlvo?: true
+  /**
+   * Condições personalizáveis (§1 linha 15, D6): que famílias as pilhas (e a força da técnica) multiplicam: os números do
+   * Efeito na vez, do Muda atributo e as % do Dano e cura. Ausente = `PILHAS_MULTIPLICAM_PADRAO` (a vez e o atributo, o
+   * de sempre); lista vazia = nada multiplica.
+   */
+  pilhasMultiplicam?: readonly FamiliaQueAsPilhasMultiplicam[]
+  /** Condições personalizáveis (§1 linha 16): no modo `proximoGolpe`, sai também com golpe de ajuda (a Redoma). Ausente = não. */
+  tiraComAjuda?: true
 }
+
+/** As famílias cujos números as pilhas e a força podem multiplicar. */
+export type FamiliaQueAsPilhasMultiplicam = 'vez' | 'atributo' | 'danoCura'
+
+/** Na ordem da tela. */
+export const FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM: readonly FamiliaQueAsPilhasMultiplicam[] = ['vez', 'atributo', 'danoCura']
+
+/** Sem `pilhasMultiplicam`: o Efeito na vez e o Muda atributo (rework D7), nunca as % do Dano e cura. */
+export const PILHAS_MULTIPLICAM_PADRAO: readonly FamiliaQueAsPilhasMultiplicam[] = ['vez', 'atributo']
+
+/** O que as pilhas multiplicam nesta condição (o padrão, se ausente). */
+export function pilhasMultiplicamDo(prazo: PrazoDaCondicao): readonly FamiliaQueAsPilhasMultiplicam[] {
+  return prazo.pilhasMultiplicam ?? PILHAS_MULTIPLICAM_PADRAO
+}
+
+/**
+ * Cada campo do prazo: `fixo` nunca falta (o modo e o "se ganhar de novo"); `opcional` pode faltar (o ajuste o tira
+ * com `null`). Um `Record` sobre `keyof PrazoDaCondicao`: campo novo no prazo sem entrada aqui não compila.
+ */
+export const CAMPOS_DO_PRAZO: Readonly<Record<keyof PrazoDaCondicao, 'fixo' | 'opcional'>> = {
+  modo: 'fixo',
+  n: 'opcional',
+  deNovo: 'fixo',
+  teto: 'opcional',
+  contaNaVez: 'opcional',
+  umAlvo: 'opcional',
+  pilhasMultiplicam: 'opcional',
+  tiraComAjuda: 'opcional',
+}
+
+type CampoOpcionalDoPrazo = Exclude<keyof PrazoDaCondicao, 'modo' | 'deNovo'>
+
+/** A seção do prazo mexida numa variação, campo a campo: ausente = o da base; `null` = o campo opcional some (o padrão). */
+export type AjusteDoPrazo = Partial<Pick<PrazoDaCondicao, 'modo' | 'deNovo'>> & { [C in CampoOpcionalDoPrazo]?: Exclude<PrazoDaCondicao[C], undefined> | null }
 
 /** Os turnos de partida de uma condição sem prazo próprio. */
 export const TURNOS_PADRAO_DA_CONDICAO = 3
@@ -209,6 +286,36 @@ export interface CondicaoMontada {
   saidas: readonly SaidaDaCondicao[]
 }
 
+// ─── A variação e a condição própria da habilidade (condições personalizáveis, D4) ───
+
+/**
+ * "Ajustar só nesta habilidade": o que a técnica mexeu na condição base, só as seções mexidas. O tipo, as peças e as
+ * saídas vão inteiros quando mexidos; o prazo, campo a campo (`null` = o campo volta ao padrão: o §3 dizia
+ * `Partial<PrazoDaCondicao>`, que não sabe dizer "tirei o teto"). A variação herda da base de agora o que não mexeu
+ * (`aplicarAjuste`, lib/condicoes/variacao.ts). `rotulo` = o nome da técnica ("Punho Tóxico").
+ */
+export interface AjusteDaCondicao {
+  rotulo: string
+  tipo?: TipoDaCondicao
+  pecas?: readonly PecaDaCondicao[]
+  prazo?: AjusteDoPrazo
+  saidas?: readonly SaidaDaCondicao[]
+}
+
+/** "+ Criar condição nova" na técnica: a condição inteira, morando nela (a pastilha e a regra; sem id de catálogo). */
+export interface CondicaoNaHabilidade {
+  nome: string
+  /** `#rrggbb` minúsculo. */
+  cor: string
+  /** O desenho de reserva (`SimboloDeCondicao`). */
+  simbolo: string
+  desenho?: DesenhoNovoDeCondicao
+  tipo: TipoDaCondicao
+  pecas: readonly PecaDaCondicao[]
+  prazo: PrazoDaCondicao
+  saidas: readonly SaidaDaCondicao[]
+}
+
 // ─── Tetos ─────────────────────────────────────────────────────────────────
 
 /** Peças numa condição. */
@@ -235,10 +342,17 @@ export const A_PARTIR_DO_TURNO_PADRAO = 2
 /** Dano recebido, dano causado e cura recebida, em %: de −100 (nada) a +300. */
 export const PORCENTO_DO_DANO_MIN = -100
 export const PORCENTO_DO_DANO_MAX = 300
-/** Multiplicador da Marca: de 2 a 5 (`SeloDaBatalha.marcaVezes`). */
+/**
+ * Multiplicador da Marca (`SeloDaBatalha.marcaVezes`): o x2 de partida do editor e o do selo sem `marcaVezes`; o teto
+ * é o x5. O menor que se lê é o x1 (`MULT_DA_MARCA_COM_VANTAGEM_MIN`).
+ */
 export const MULT_DA_MARCA_MIN = 2
 export const MULT_DA_MARCA_MAX = 5
-/** Kit magnético (lacuna 6): o x1 da Marca, só junto do "com vantagem" (a marca x1 sem vantagem não faz nada). */
+/**
+ * O x1 da Marca (1 = não multiplica). Kit magnético (lacuna 6): nasceu junto do "com vantagem"; condições
+ * personalizáveis (§1 linha 4): vale também sem ela (a marca que só faz desviar com desvantagem). Sem nada ligado, o
+ * cartão avisa (`avisosDe`).
+ */
 export const MULT_DA_MARCA_COM_VANTAGEM_MIN = 1
 /** Kit magnético (E4): o Deslocamento em %, de −100 (não anda) a +100 (o dobro); 0 não muda nada. */
 export const PORCENTO_DO_DESLOCAMENTO_MIN = -100
@@ -254,6 +368,16 @@ export const CD_MAX = 30
 export const PAGA_MAX = 9999
 /** O texto do "Confira" de uma condição lida torta. */
 export const CONFIRA_DA_CONDICAO_MAX = 300
+/**
+ * Condições personalizáveis (D7): o texto da Nota. O plano dizia 200; ficou no teto do "Confira" (300) porque o lembrete
+ * de hoje do Campo de Contenção (a Nota das fichas) tem 235 letras, e o "Usar como modelo" precisa relê-lo inteiro.
+ */
+export const NOTA_DA_CONDICAO_MAX = CONFIRA_DA_CONDICAO_MAX
+/** Condições personalizáveis (D6): a força xN da técnica, de 1 (nada muda) a 5. */
+export const FORCA_MIN = 1
+export const FORCA_MAX = 5
+/** Condições personalizáveis (D4): o rótulo da variação é o nome da técnica (o mesmo teto, `NOME_DA_HABILIDADE_MAX`). */
+export const ROTULO_DA_VARIACAO_MAX = 40
 
 // ─── Chaves e ids ──────────────────────────────────────────────────────────
 

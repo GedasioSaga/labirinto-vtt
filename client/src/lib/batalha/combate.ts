@@ -1077,6 +1077,24 @@ export interface RegrasDoSelo {
   contaNaVezDeQuemPos?: true
   /** Kit magnético (lacuna 8): pôr esta condição em outra ficha tira a do mesmo `posPor` da anterior (`entradaDoSelo`). */
   umAlvo?: true
+  /*
+   * CONDIÇÕES PERSONALIZÁVEIS (docs/design/condicoes-personalizaveis/PLANO.md §3, E1): o que a tradução congela das
+   * opções novas. Todas opcionais: ausente = o comportamento de antes (as 36 de fábrica traduzem sem nenhuma delas).
+   */
+  /** D4: o nome da condição de que esta é variação ("Envenenado"); Contra, impede, "Tira condições" e "se ganhar de novo" comparam por ele. Ausente = ela mesma. */
+  base?: string
+  /** D4: o rótulo da variação (o nome da técnica, "Punho Tóxico"): a pílula diz "Envenenado (Punho Tóxico)". */
+  variacao?: string
+  /** D6: a força (2 a 5) com que a técnica pôs: já multiplicou os números que `pilhasMultiplicam` diz; não muda quando pega de novo. Ausente = 1. */
+  forca?: number
+  /** A peça Nota (D7): o que a condição só lembra, na ordem das peças (o app não aplica nada). */
+  notas?: readonly string[]
+  /** O bloqueio "Não desvia" (§1 linha 12): as reações que ele tira, quando não são as duas. Ausente = Esquiva e Contra-ataque. */
+  desviaTira?: readonly ('esquiva' | 'contra')[]
+  /** O bloqueio "Não pode ser alvo" (§1 linha 13): `area: false` = a área também não pega; `ajuda: false` = a ajuda também não. Ausente = área pega e ajuda pode. */
+  alvoMas?: { area?: false; ajuda?: false }
+  /** O prazo "até o próximo golpe" (§1 linha 16): sai também com golpe de ajuda (a Redoma da Orquídea). Ausente = só com golpe que não é de ajuda. */
+  tiraComAjuda?: true
 }
 
 /** Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. */
@@ -1250,6 +1268,8 @@ export interface SeloDoGolpe extends SeloPedido {
   regras?: RegrasDoSelo
   /** Rework das condições (D7): com quantas pilhas o selo nasce (ausente = 1). Só do host. */
   pilhas?: number
+  /** Condições personalizáveis (D6): a força ×N (2 a 5) que a técnica pediu, a levar à tradução (`PedidoDaCondicao.forca`). Ausente = 1. Só do host. */
+  forca?: number
   /** Rework das condições: a conta do gatilho que o selo traz (o espelho da condição da ficha, que já contou). Só do host. */
   gatilhoConta?: number
   /** O gatilho de "uma vez" já disparou (o espelho da ficha). Só do host. */

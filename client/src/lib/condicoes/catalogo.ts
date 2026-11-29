@@ -1,7 +1,7 @@
 import type { CondicaoPropria, RegraDaCondicao, TokenCondition } from '../../types/map'
 import { lerCondicaoPropria } from '../condicoesProprias'
 import type { GatilhoDaCondicao } from '../itens/modelo'
-import { condicaoDaFabrica, condicaoDaFabricaPeloApelido, ehDaFabrica, ehDeHoje, IDS_DE_HOJE, LISTA_DA_FABRICA, pastilhaDaFabrica, pastilhaDeFabricaDoMapa, type CondicaoDeFabrica } from './fabrica'
+import { condicaoDaFabrica, condicaoDaFabricaPeloApelido, ehDaFabrica, ehDeHoje, IDS_DE_HOJE, LISTA_DA_FABRICA, LISTA_DAS_FICHAS, pastilhaDaFabrica, pastilhaDeFabricaDoMapa, type CondicaoDeFabrica } from './fabrica'
 import { chaveDaCondicao, type CondicaoMontada } from './modelo'
 import { gatilhoDeHoje, montarCondicao, regraDeHoje } from './montadaDaAntiga'
 
@@ -26,7 +26,15 @@ import { gatilhoDeHoje, montarCondicao, regraDeHoje } from './montadaDaAntiga'
  * as 25 novas (a nova sai da lista, `sombreada`, e só aparece para "Usar como modelo"). Pelo id, cada uma
  * continua achada: a ficha que já a leva não perde a marca.
  *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md D7 e D8, E1): as 6 "Das fichas"
+ * (`CONDICOES_DAS_FICHAS`, marcadas `dasFichas`) já são achadas pelo id, mas ainda não entram na lista nem no nome: a
+ * aba "De fábrica" (E7) as mostra, e a batalha passa a lê-las na E3 (até lá, a tabela pelo nome faz o mesmo).
+ *
  * Puro: sem store, sem rede, sem Pixi.
+ *
+ * API pública: `PastilhaDoCatalogo`, `CondicaoDoCatalogo`, `OpcoesDoCatalogo`, `CONDICOES_DE_FABRICA`,
+ * `CONDICOES_DAS_FICHAS`, `condicaoCriadaNoCatalogo`, `catalogoDeCondicoes`, `condicaoDoCatalogo`,
+ * `condicaoDoCatalogoPeloNome`.
  */
 
 /** A pastilha da condição: uma de fábrica (desenho de `TOKEN_CONDITION_SYMBOLS`) ou no molde das criadas (cor e desenho da biblioteca). */
@@ -50,6 +58,8 @@ export interface CondicaoDoCatalogo {
   nova?: true
   /** De fábrica com o nome de uma criada: a criada vale pelo nome (D5); esta só aparece com `comSombreadas` ("Usar como modelo"). */
   sombreada?: true
+  /** Condições personalizáveis (D7): uma das 6 de fábrica "Das fichas" (a Bênção de uma Raposa, a Redoma...). */
+  dasFichas?: true
 }
 
 /** As opções da lista. */
@@ -84,7 +94,14 @@ const DE_ANTES: readonly CondicaoDeFabrica[] = IDS_DE_HOJE.flatMap((id) => {
 /** As 35 de fábrica: as 10 de antes primeiro (a lista de hoje não muda de lugar), depois as 25 novas na ordem do protótipo. */
 export const CONDICOES_DE_FABRICA: readonly CondicaoDoCatalogo[] = [...DE_ANTES, ...LISTA_DA_FABRICA.filter((condicao) => !ehDeHoje(condicao.id))].map(deFabricaNoCatalogo)
 
-const DE_FABRICA_POR_ID: ReadonlyMap<string, CondicaoDoCatalogo> = new Map(CONDICOES_DE_FABRICA.map((condicao) => [condicao.id, condicao]))
+/** Condições personalizáveis (D7): as 6 das fichas, no formato do catálogo (fora da lista e do nome até a E3 e a E7). */
+export const CONDICOES_DAS_FICHAS: readonly CondicaoDoCatalogo[] = LISTA_DAS_FICHAS.map((condicao) => {
+  // Não são das 25 que o rework trouxe (`nova`): são as da tabela de antes, agora à vista.
+  const { nova: _nova, ...semNova } = deFabricaNoCatalogo(condicao)
+  return { ...semNova, dasFichas: true }
+})
+
+const DE_FABRICA_POR_ID: ReadonlyMap<string, CondicaoDoCatalogo> = new Map([...CONDICOES_DE_FABRICA, ...CONDICOES_DAS_FICHAS].map((condicao) => [condicao.id, condicao]))
 /** As chaves dos nomes das 10 de antes: a criada com um destes nomes fica de fora da lista (como era). */
 const CHAVES_DE_ANTES: ReadonlySet<string> = new Set(DE_ANTES.map((condicao) => chaveDaCondicao(condicao.nome)))
 

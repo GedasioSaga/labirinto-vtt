@@ -1676,6 +1676,20 @@ export interface CondicaoPropria {
   saidas?: readonly SaidaDaCondicao[]
   /** A leitura achou campo torto e o deixou de fora: a frase para o mestre conferir. O editor a apaga ao salvar. */
   confira?: string
+  /**
+   * CONDIÇÕES PERSONALIZÁVEIS (docs/design/condicoes-personalizaveis/PLANO.md §3 e D8): quem a criou, quando veio
+   * de um jogador ("Guardar no catálogo" de um pedido aprovado). Ausente = do Mestre (a aba "Condições do Mestre").
+   * Lida em `lerCondicaoPropria` (lib/condicoesProprias.ts); torta some (a condição fica do Mestre).
+   */
+  origem?: OrigemDaCondicao
+}
+
+/** De que jogador e de que ficha a condição veio (`CondicaoPropria.origem`). */
+export interface OrigemDaCondicao {
+  /** O nome do jogador, como a mesa o vê. */
+  jogador: string
+  /** A ficha (`Personagem.id`) em que ele a criou. */
+  personagemId: string
 }
 
 /**

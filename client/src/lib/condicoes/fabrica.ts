@@ -30,9 +30,16 @@ import {
  *
  * Puro: sem store, sem Tauri, sem `lib/batalha/condicoes.ts` e sem `catalogo.ts` (que importa daqui).
  *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md D7, E1): as 6 "Das fichas"
+ * (`LISTA_DAS_FICHAS`), que moravam escondidas na tabela pelo nome de `lib/batalha/condicoes.ts`, viram de fábrica
+ * montadas com as mesmas peças, o mesmo nome e o mesmo começo de nome; o que peça não expressa vai numa Nota com o
+ * texto de hoje. Ficam FORA das 36 (e de `condicaoDaFabrica`/`condicaoDaFabricaDoSelo`): quem as lê é a E3, que tira
+ * a tabela; até lá a batalha segue pela tabela, igual.
+ *
  * API pública: `CondicaoDeFabrica`, `LISTA_DA_FABRICA`, `IDS_DE_HOJE`, `condicaoDaFabrica`, `ehDaFabrica`,
  * `ehDeHoje`, `condicaoDaFabricaPeloNome`, `condicaoDaFabricaPeloApelido`, `condicaoDaFabricaDoSelo`,
- * `apelidosDaFabrica`, `pastilhaDaFabrica`, `pastilhaDeFabricaDoMapa`.
+ * `apelidosDaFabrica`, `pastilhaDaFabrica`, `pastilhaDeFabricaDoMapa`, `LISTA_DAS_FICHAS`, `condicaoDasFichas`,
+ * `ehDasFichas`, `condicaoDasFichasDoSelo`.
  */
 
 /** Uma condição de fábrica: a pastilha e a regra inteiras, já com o tipo, as peças, o prazo e as saídas. */
@@ -79,6 +86,11 @@ function contra(apaga: readonly string[], impede: boolean): PecaDaCondicao {
 /** A Intangível (pedido de 27/11/2026): toma 0 do golpe; a de fábrica sem exceção (a "Usar como modelo" põe o Haki). */
 function anula(): PecaDaCondicao {
   return { tipo: 'anula' }
+}
+
+/** Condições personalizáveis (D7): a Nota, o que a condição só lembra (o app não aplica). */
+function nota(texto: string): PecaDaCondicao {
+  return { tipo: 'nota', texto }
 }
 
 /** Por N turnos; "se ganhar de novo" e o teto de pilhas só quando diferem do padrão (o prazo recomeça). */
@@ -283,4 +295,72 @@ export function pastilhaDaFabrica(condicao: CondicaoDeFabrica): CondicaoPropria 
 /** A pastilha de sempre do mapa (as 6 de `TokenCondition`, D11: mantêm o desenho do mapa); `null` = a de fábrica usa a pastilha no molde das criadas. */
 export function pastilhaDeFabricaDoMapa(id: string): TokenCondition | null {
   return TOKEN_CONDITION_ORDER.find((condicao) => condicao === id) ?? null
+}
+
+// ─── As 6 das fichas (condições personalizáveis, D7) ──────────────────────────
+
+/**
+ * As 6 da tabela pelo nome (`COMPORTAMENTOS_DOS_SELOS`, lib/batalha/condicoes.ts), na mesma ordem, com o mesmo nome e o
+ * mesmo efeito: Bênção (cura 10% do dano), Imã-Gumelo, Atração e Chamas Celestes (só lembram), Campo de Contenção
+ * (reage com desvantagem) e Redoma (Percepção 0, sai no golpe, até no de ajuda). As notas são o lembrete de hoje,
+ * letra por letra. O tipo e o "se ganhar de novo" são escolha da E1 (a tabela não os tinha): a Bênção é positiva e as
+ * outras negativas; todas recomeçam o prazo.
+ */
+export const LISTA_DAS_FICHAS: readonly CondicaoDeFabrica[] = [
+  fabricada('bencao-da-raposa', 'Bênção de uma Raposa', 'positiva', 'Rosa', 'coracao', [danoCura({ cddV: 10 })], turnos(3)),
+  fabricada('preso-pelo-ima', 'Preso pelo Imã-Gumelo', 'negativa', 'Cinza', 'raiz', [nota('para se mover ou arremessar, d20 12 ou mais (senão fica no lugar)')], turnos(3)),
+  fabricada(
+    'preso-no-campo',
+    'Preso no Campo de Contenção',
+    'negativa',
+    'Amarelo',
+    'raio',
+    [
+      bloqueio('reageDesv'),
+      nota(
+        'reage com desvantagem (o app rola 2 d20); para se aproximar ou atacar o Vagn com metal, teste de Espírito contra a CD da fruta (11 + mod. de Espírito do Vagn; com carga: 11, 14, ou pega sem teste na 3ª); de armadura, fica paralisado',
+      ),
+    ],
+    turnos(3),
+  ),
+  fabricada('puxado-pela-atracao', 'Puxado pela Atração', 'negativa', 'Turquesa', 'espiral', [nota('puxado até o Vagn (o mestre move a ficha) e vulnerável a ataques até o fim da próxima vez dele')], turnos(3)),
+  fabricada(
+    'redoma-da-orquidea',
+    'Redoma da Orquídea',
+    'negativa',
+    'Roxo',
+    'olhoRiscado',
+    [atributo('percepcao', { faz: 'fica', v: 0 }), nota('cego e sem poder se mexer; se tentar atacar ou sair: 30 de fogo e o Siegfried ganha um golpe de oportunidade (a Florescer sai sem a Bônus)')],
+    { modo: 'proximoGolpe', deNovo: 'renova', tiraComAjuda: true },
+  ),
+  fabricada('chamas-celestes', 'Chamas Celestes', 'negativa', 'Laranja', 'chama', [nota('no fim de cada vez dele: -15 SP nele, +10 SP e -3% do HP no Siegfried (o app faz)')], turnos(3)),
+]
+
+/** O começo de nome de cada uma, já na chave: o `sinal` da tabela de antes ("Bênção de uma Raposa 2", "Puxada pela Atração"). */
+const PREFIXOS_DAS_FICHAS: Readonly<Record<string, readonly string[]>> = {
+  'bencao-da-raposa': ['bencao de uma raposa'],
+  'preso-pelo-ima': ['preso pelo ima'],
+  'preso-no-campo': ['preso no campo'],
+  'puxado-pela-atracao': ['puxado pela atracao', 'puxada pela atracao'],
+  'redoma-da-orquidea': ['redoma da orquidea'],
+  'chamas-celestes': ['chamas celestes'],
+}
+
+const DAS_FICHAS_POR_ID: ReadonlyMap<string, CondicaoDeFabrica> = new Map(LISTA_DAS_FICHAS.map((condicao) => [condicao.id, condicao]))
+
+/** A das fichas deste id; `null` = não é das fichas. */
+export function condicaoDasFichas(id: string): CondicaoDeFabrica | null {
+  return DAS_FICHAS_POR_ID.get(id) ?? null
+}
+
+/** O id é de uma das 6 das fichas? */
+export function ehDasFichas(id: string): boolean {
+  return DAS_FICHAS_POR_ID.has(id)
+}
+
+/** A das fichas pelo nome de um SELO: o começo de nome da tabela de antes, sem acento nem caixa. `null` = nenhuma. */
+export function condicaoDasFichasDoSelo(nomeDoSelo: string): CondicaoDeFabrica | null {
+  const chave = chaveDaCondicao(nomeDoSelo)
+  if (chave === '') return null
+  return LISTA_DAS_FICHAS.find((condicao) => (PREFIXOS_DAS_FICHAS[condicao.id] ?? []).some((prefixo) => chave.startsWith(prefixo))) ?? null
 }

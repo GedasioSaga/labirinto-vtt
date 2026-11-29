@@ -1,0 +1,4389 @@
+{
+ "_o_que_e": "Foto de hoje (main de ae0f6864, antes da E1 das condições personalizáveis): a tradução das 36 de fábrica em 6 pedidos e o comportamento das 6 da tabela das fichas pelo nome.",
+ "pedidos": [
+  {},
+  {
+   "pilhas": 2
+  },
+  {
+   "pilhas": 3,
+   "quemPos": {
+    "personagemId": "p-quem-pos"
+   }
+  },
+  {
+   "turnos": 5,
+   "nome": "Outro nome"
+  },
+  {
+   "turnos": null
+  },
+  {
+   "pilhas": 9
+  }
+ ],
+ "traducoes": {
+  "envenenado": [
+   {
+    "nome": "Envenenado",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "envenenado",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5,
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 3,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Envenenado",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "pilhas": 2,
+    "regras": {
+     "condId": "envenenado",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5,
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 6,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Envenenado",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "pilhas": 3,
+    "regras": {
+     "condId": "envenenado",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5,
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 9,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "envenenado",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5,
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 3,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Envenenado",
+    "turnos": null,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "envenenado",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5,
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 3,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Envenenado",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "pilhas": 5,
+    "regras": {
+     "condId": "envenenado",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5,
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 12
+      }
+     ]
+    }
+   }
+  ],
+  "sangrando": [
+   {
+    "nome": "Sangrando",
+    "turnos": 3,
+    "porVez": 10,
+    "regras": {
+     "condId": "sangrando",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 3,
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Sangrando",
+    "turnos": 3,
+    "porVez": 20,
+    "pilhas": 2,
+    "regras": {
+     "condId": "sangrando",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 3,
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Sangrando",
+    "turnos": 3,
+    "porVez": 30,
+    "pilhas": 3,
+    "regras": {
+     "condId": "sangrando",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 3,
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "porVez": 10,
+    "regras": {
+     "condId": "sangrando",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 3,
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Sangrando",
+    "turnos": null,
+    "porVez": 10,
+    "regras": {
+     "condId": "sangrando",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 3,
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Sangrando",
+    "turnos": 3,
+    "porVez": 30,
+    "pilhas": 3,
+    "regras": {
+     "condId": "sangrando",
+     "tipo": "negativa",
+     "deNovo": "pilha",
+     "tetoDePilhas": 3,
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ]
+    }
+   }
+  ],
+  "queimando": [
+   {
+    "nome": "Queimando",
+    "turnos": 3,
+    "regras": {
+     "condId": "queimando",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 10,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Queimando",
+    "turnos": 3,
+    "regras": {
+     "condId": "queimando",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 10,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Queimando",
+    "turnos": 3,
+    "regras": {
+     "condId": "queimando",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 10,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "queimando",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 10,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Queimando",
+    "turnos": null,
+    "regras": {
+     "condId": "queimando",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 10,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Queimando",
+    "turnos": 3,
+    "regras": {
+     "condId": "queimando",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 10,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   }
+  ],
+  "congelado": [
+   {
+    "nome": "Congelado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "congelado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "impacto",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": []
+     }
+    }
+   },
+   {
+    "nome": "Congelado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "congelado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "impacto",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": []
+     }
+    }
+   },
+   {
+    "nome": "Congelado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "congelado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "impacto",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": []
+     }
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "congelado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "impacto",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": []
+     }
+    }
+   },
+   {
+    "nome": "Congelado",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "congelado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "impacto",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": []
+     }
+    }
+   },
+   {
+    "nome": "Congelado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "congelado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "impacto",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": []
+     }
+    }
+   }
+  ],
+  "molhado": [
+   {
+    "nome": "Molhado",
+    "turnos": 2,
+    "regras": {
+     "condId": "molhado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "eletricidade",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": [
+       "Queimando"
+      ]
+     }
+    }
+   },
+   {
+    "nome": "Molhado",
+    "turnos": 2,
+    "regras": {
+     "condId": "molhado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "eletricidade",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": [
+       "Queimando"
+      ]
+     }
+    }
+   },
+   {
+    "nome": "Molhado",
+    "turnos": 2,
+    "regras": {
+     "condId": "molhado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "eletricidade",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": [
+       "Queimando"
+      ]
+     }
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "molhado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "eletricidade",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": [
+       "Queimando"
+      ]
+     }
+    }
+   },
+   {
+    "nome": "Molhado",
+    "turnos": null,
+    "regras": {
+     "condId": "molhado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "eletricidade",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": [
+       "Queimando"
+      ]
+     }
+    }
+   },
+   {
+    "nome": "Molhado",
+    "turnos": 2,
+    "regras": {
+     "condId": "molhado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoPorTipo": [
+      {
+       "tipo": "eletricidade",
+       "porcento": 50
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "fogo"
+      }
+     ],
+     "contra": {
+      "apaga": [
+       "Queimando"
+      ],
+      "impede": [
+       "Queimando"
+      ]
+     }
+    }
+   }
+  ],
+  "eletrocutado": [
+   {
+    "nome": "Eletrocutado",
+    "turnos": 2,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 0
+    },
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "eletrocutado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Eletrocutado",
+    "turnos": 2,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 0
+    },
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "eletrocutado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Eletrocutado",
+    "turnos": 2,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 0
+    },
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "eletrocutado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 0
+    },
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "eletrocutado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Eletrocutado",
+    "turnos": null,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 0
+    },
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "eletrocutado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Eletrocutado",
+    "turnos": 2,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 0
+    },
+    "regra": {
+     "reageComDesvantagem": true
+    },
+    "regras": {
+     "condId": "eletrocutado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   }
+  ],
+  "atordoado": [
+   {
+    "nome": "Atordoado",
+    "turnos": 1,
+    "regras": {
+     "condId": "atordoado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ]
+    }
+   },
+   {
+    "nome": "Atordoado",
+    "turnos": 1,
+    "regras": {
+     "condId": "atordoado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ]
+    }
+   },
+   {
+    "nome": "Atordoado",
+    "turnos": 1,
+    "regras": {
+     "condId": "atordoado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "atordoado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ]
+    }
+   },
+   {
+    "nome": "Atordoado",
+    "turnos": null,
+    "regras": {
+     "condId": "atordoado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ]
+    }
+   },
+   {
+    "nome": "Atordoado",
+    "turnos": 1,
+    "regras": {
+     "condId": "atordoado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ]
+    }
+   }
+  ],
+  "paralisado": [
+   {
+    "nome": "Paralisado",
+    "turnos": 2,
+    "regras": {
+     "condId": "paralisado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 14
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Paralisado",
+    "turnos": 2,
+    "regras": {
+     "condId": "paralisado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 14
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Paralisado",
+    "turnos": 2,
+    "regras": {
+     "condId": "paralisado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 14
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "paralisado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 14
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Paralisado",
+    "turnos": null,
+    "regras": {
+     "condId": "paralisado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 14
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Paralisado",
+    "turnos": 2,
+    "regras": {
+     "condId": "paralisado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "resistencia",
+       "cd": 14
+      }
+     ]
+    }
+   }
+  ],
+  "aereo": [
+   {
+    "nome": "Aéreo",
+    "turnos": 1,
+    "regras": {
+     "condId": "aereo",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoDesvia"
+     ]
+    }
+   },
+   {
+    "nome": "Aéreo",
+    "turnos": 1,
+    "regras": {
+     "condId": "aereo",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoDesvia"
+     ]
+    }
+   },
+   {
+    "nome": "Aéreo",
+    "turnos": 1,
+    "regras": {
+     "condId": "aereo",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoDesvia"
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "aereo",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoDesvia"
+     ]
+    }
+   },
+   {
+    "nome": "Aéreo",
+    "turnos": null,
+    "regras": {
+     "condId": "aereo",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoDesvia"
+     ]
+    }
+   },
+   {
+    "nome": "Aéreo",
+    "turnos": 1,
+    "regras": {
+     "condId": "aereo",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoDesvia"
+     ]
+    }
+   }
+  ],
+  "enraizado": [
+   {
+    "nome": "Enraizado",
+    "turnos": null,
+    "regras": {
+     "condId": "enraizado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoMove"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "forca",
+       "cd": 15
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Enraizado",
+    "turnos": null,
+    "regras": {
+     "condId": "enraizado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoMove"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "forca",
+       "cd": 15
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Enraizado",
+    "turnos": null,
+    "regras": {
+     "condId": "enraizado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoMove"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "forca",
+       "cd": 15
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "enraizado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoMove"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "forca",
+       "cd": 15
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Enraizado",
+    "turnos": null,
+    "regras": {
+     "condId": "enraizado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoMove"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "forca",
+       "cd": 15
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Enraizado",
+    "turnos": null,
+    "regras": {
+     "condId": "enraizado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoMove"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "forca",
+       "cd": 15
+      }
+     ]
+    }
+   }
+  ],
+  "lento": [
+   {
+    "nome": "Lento",
+    "turnos": 3,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "agilidade",
+       "delta": -10
+      }
+     ],
+     "desde": 1,
+     "teto": 30
+    },
+    "regras": {
+     "condId": "lento",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ]
+    }
+   },
+   {
+    "nome": "Lento",
+    "turnos": 3,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "agilidade",
+       "delta": -10
+      }
+     ],
+     "desde": 1,
+     "teto": 30
+    },
+    "regras": {
+     "condId": "lento",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ]
+    }
+   },
+   {
+    "nome": "Lento",
+    "turnos": 3,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "agilidade",
+       "delta": -10
+      }
+     ],
+     "desde": 1,
+     "teto": 30
+    },
+    "regras": {
+     "condId": "lento",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "agilidade",
+       "delta": -10
+      }
+     ],
+     "desde": 1,
+     "teto": 30
+    },
+    "regras": {
+     "condId": "lento",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ]
+    }
+   },
+   {
+    "nome": "Lento",
+    "turnos": null,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "agilidade",
+       "delta": -10
+      }
+     ],
+     "desde": 1,
+     "teto": 30
+    },
+    "regras": {
+     "condId": "lento",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ]
+    }
+   },
+   {
+    "nome": "Lento",
+    "turnos": 3,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "agilidade",
+       "delta": -10
+      }
+     ],
+     "desde": 1,
+     "teto": 30
+    },
+    "regras": {
+     "condId": "lento",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ]
+    }
+   }
+  ],
+  "cego": [
+   {
+    "nome": "Cego",
+    "turnos": 1,
+    "regras": {
+     "condId": "cego",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "ficaEm": [
+      {
+       "alvo": "percepcao",
+       "v": 0
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Cego",
+    "turnos": 1,
+    "regras": {
+     "condId": "cego",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "ficaEm": [
+      {
+       "alvo": "percepcao",
+       "v": 0
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Cego",
+    "turnos": 1,
+    "regras": {
+     "condId": "cego",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "ficaEm": [
+      {
+       "alvo": "percepcao",
+       "v": 0
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "cego",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "ficaEm": [
+      {
+       "alvo": "percepcao",
+       "v": 0
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Cego",
+    "turnos": null,
+    "regras": {
+     "condId": "cego",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "ficaEm": [
+      {
+       "alvo": "percepcao",
+       "v": 0
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Cego",
+    "turnos": 1,
+    "regras": {
+     "condId": "cego",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "ficaEm": [
+      {
+       "alvo": "percepcao",
+       "v": 0
+      }
+     ]
+    }
+   }
+  ],
+  "silenciado": [
+   {
+    "nome": "Silenciado",
+    "turnos": 2,
+    "regras": {
+     "condId": "silenciado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoTecnica"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "ou",
+       "paga": "sp",
+       "v": 20,
+       "atr": "espirito",
+       "cd": 13
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Silenciado",
+    "turnos": 2,
+    "regras": {
+     "condId": "silenciado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoTecnica"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "ou",
+       "paga": "sp",
+       "v": 20,
+       "atr": "espirito",
+       "cd": 13
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Silenciado",
+    "turnos": 2,
+    "regras": {
+     "condId": "silenciado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoTecnica"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "ou",
+       "paga": "sp",
+       "v": 20,
+       "atr": "espirito",
+       "cd": 13
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "silenciado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoTecnica"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "ou",
+       "paga": "sp",
+       "v": 20,
+       "atr": "espirito",
+       "cd": 13
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Silenciado",
+    "turnos": null,
+    "regras": {
+     "condId": "silenciado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoTecnica"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "ou",
+       "paga": "sp",
+       "v": 20,
+       "atr": "espirito",
+       "cd": 13
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Silenciado",
+    "turnos": 2,
+    "regras": {
+     "condId": "silenciado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoTecnica"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "ou",
+       "paga": "sp",
+       "v": 20,
+       "atr": "espirito",
+       "cd": 13
+      }
+     ]
+    }
+   }
+  ],
+  "amedrontado": [
+   {
+    "nome": "Amedrontado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "amedrontado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -20,
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "determinacao",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Amedrontado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "amedrontado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -20,
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "determinacao",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Amedrontado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "amedrontado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -20,
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "determinacao",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "amedrontado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -20,
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "determinacao",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Amedrontado",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "amedrontado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -20,
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "determinacao",
+       "cd": 12
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Amedrontado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "amedrontado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -20,
+     "saidas": [
+      {
+       "tipo": "teste",
+       "atr": "determinacao",
+       "cd": 12
+      }
+     ]
+    }
+   }
+  ],
+  "confuso": [
+   {
+    "nome": "Confuso",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "intuicao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "confuso",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Confuso",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "intuicao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "confuso",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Confuso",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "intuicao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "confuso",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "intuicao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "confuso",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Confuso",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "intuicao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "confuso",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Confuso",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "intuicao",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "confuso",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "bloqueios": [
+      "soSimples"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   }
+  ],
+  "enfraquecido": [
+   {
+    "nome": "Enfraquecido",
+    "turnos": 2,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "forca",
+       "delta": -20
+      }
+     ],
+     "desde": 0,
+     "vezes": 1,
+     "emPorcento": true
+    },
+    "regras": {
+     "condId": "enfraquecido",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -10
+    }
+   },
+   {
+    "nome": "Enfraquecido",
+    "turnos": 2,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "forca",
+       "delta": -20
+      }
+     ],
+     "desde": 0,
+     "vezes": 1,
+     "emPorcento": true
+    },
+    "regras": {
+     "condId": "enfraquecido",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -10
+    }
+   },
+   {
+    "nome": "Enfraquecido",
+    "turnos": 2,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "forca",
+       "delta": -20
+      }
+     ],
+     "desde": 0,
+     "vezes": 1,
+     "emPorcento": true
+    },
+    "regras": {
+     "condId": "enfraquecido",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -10
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "forca",
+       "delta": -20
+      }
+     ],
+     "desde": 0,
+     "vezes": 1,
+     "emPorcento": true
+    },
+    "regras": {
+     "condId": "enfraquecido",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -10
+    }
+   },
+   {
+    "nome": "Enfraquecido",
+    "turnos": null,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "forca",
+       "delta": -20
+      }
+     ],
+     "desde": 0,
+     "vezes": 1,
+     "emPorcento": true
+    },
+    "regras": {
+     "condId": "enfraquecido",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -10
+    }
+   },
+   {
+    "nome": "Enfraquecido",
+    "turnos": 2,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "forca",
+       "delta": -20
+      }
+     ],
+     "desde": 0,
+     "vezes": 1,
+     "emPorcento": true
+    },
+    "regras": {
+     "condId": "enfraquecido",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "danoCausado": -10
+    }
+   }
+  ],
+  "vulneravel": [
+   {
+    "nome": "Vulnerável",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "vulneravel",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Vulnerável",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "vulneravel",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Vulnerável",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "vulneravel",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "vulneravel",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Vulnerável",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "vulneravel",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Vulnerável",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "vulneravel",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   }
+  ],
+  "cura-reduzida": [
+   {
+    "nome": "Cura reduzida",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "cura-reduzida",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Cura reduzida",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "cura-reduzida",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Cura reduzida",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "cura-reduzida",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "cura-reduzida",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Cura reduzida",
+    "turnos": null,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "cura-reduzida",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Cura reduzida",
+    "turnos": 3,
+    "regra": {
+     "curaRecebida": -50
+    },
+    "regras": {
+     "condId": "cura-reduzida",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   }
+  ],
+  "fadiga": [
+   {
+    "nome": "Fadiga",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "fadiga",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Fadiga",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "fadiga",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Fadiga",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "fadiga",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "fadiga",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Fadiga",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "fadiga",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Fadiga",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": -10
+     }
+    ],
+    "regras": {
+     "condId": "fadiga",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   }
+  ],
+  "marcado": [
+   {
+    "nome": "Marcado",
+    "turnos": 3,
+    "marca": true,
+    "regras": {
+     "condId": "marcado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "esquivaComDesvantagem": true
+    }
+   },
+   {
+    "nome": "Marcado",
+    "turnos": 3,
+    "marca": true,
+    "regras": {
+     "condId": "marcado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "esquivaComDesvantagem": true
+    }
+   },
+   {
+    "nome": "Marcado",
+    "turnos": 3,
+    "marca": true,
+    "regras": {
+     "condId": "marcado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "esquivaComDesvantagem": true
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "marca": true,
+    "regras": {
+     "condId": "marcado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "esquivaComDesvantagem": true
+    }
+   },
+   {
+    "nome": "Marcado",
+    "turnos": null,
+    "marca": true,
+    "regras": {
+     "condId": "marcado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "esquivaComDesvantagem": true
+    }
+   },
+   {
+    "nome": "Marcado",
+    "turnos": 3,
+    "marca": true,
+    "regras": {
+     "condId": "marcado",
+     "tipo": "negativa",
+     "deNovo": "renova",
+     "esquivaComDesvantagem": true
+    }
+   }
+  ],
+  "drenado": [
+   {
+    "nome": "Drenado",
+    "turnos": 3,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 10
+    },
+    "regras": {
+     "condId": "drenado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Drenado",
+    "turnos": 3,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 10
+    },
+    "regras": {
+     "condId": "drenado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Drenado",
+    "turnos": 3,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 10
+    },
+    "regras": {
+     "condId": "drenado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 10
+    },
+    "regras": {
+     "condId": "drenado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Drenado",
+    "turnos": null,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 10
+    },
+    "regras": {
+     "condId": "drenado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Drenado",
+    "turnos": 3,
+    "drenaSp": {
+     "quanto": 10,
+     "paraQuemUsa": 10
+    },
+    "regras": {
+     "condId": "drenado",
+     "tipo": "negativa",
+     "deNovo": "renova"
+    }
+   }
+  ],
+  "corroido": [
+   {
+    "nome": "Corroído",
+    "turnos": 4,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "reacao",
+       "delta": -1
+      }
+     ],
+     "desde": 2,
+     "teto": 3
+    },
+    "regras": {
+     "condId": "corroido",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Corroído",
+    "turnos": 4,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "reacao",
+       "delta": -1
+      }
+     ],
+     "desde": 2,
+     "teto": 3
+    },
+    "regras": {
+     "condId": "corroido",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Corroído",
+    "turnos": 4,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "reacao",
+       "delta": -1
+      }
+     ],
+     "desde": 2,
+     "teto": 3
+    },
+    "regras": {
+     "condId": "corroido",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "reacao",
+       "delta": -1
+      }
+     ],
+     "desde": 2,
+     "teto": 3
+    },
+    "regras": {
+     "condId": "corroido",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Corroído",
+    "turnos": null,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "reacao",
+       "delta": -1
+      }
+     ],
+     "desde": 2,
+     "teto": 3
+    },
+    "regras": {
+     "condId": "corroido",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   },
+   {
+    "nome": "Corroído",
+    "turnos": 4,
+    "queda": {
+     "passo": [
+      {
+       "alvo": "reacao",
+       "delta": -1
+      }
+     ],
+     "desde": 2,
+     "teto": 3
+    },
+    "regras": {
+     "condId": "corroido",
+     "tipo": "negativa",
+     "deNovo": "nada"
+    }
+   }
+  ],
+  "infectado": [
+   {
+    "nome": "Infectado",
+    "turnos": 3,
+    "regras": {
+     "condId": "infectado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 5,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ],
+     "auras": [
+      {
+       "casas": 1,
+       "quem": "aliados",
+       "nome": "Infectado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Infectado",
+    "turnos": 3,
+    "regras": {
+     "condId": "infectado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 5,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ],
+     "auras": [
+      {
+       "casas": 1,
+       "quem": "aliados",
+       "nome": "Infectado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Infectado",
+    "turnos": 3,
+    "regras": {
+     "condId": "infectado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 5,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ],
+     "auras": [
+      {
+       "casas": 1,
+       "quem": "aliados",
+       "nome": "Infectado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "infectado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 5,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ],
+     "auras": [
+      {
+       "casas": 1,
+       "quem": "aliados",
+       "nome": "Outro nome"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Infectado",
+    "turnos": null,
+    "regras": {
+     "condId": "infectado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 5,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ],
+     "auras": [
+      {
+       "casas": 1,
+       "quem": "aliados",
+       "nome": "Infectado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Infectado",
+    "turnos": 3,
+    "regras": {
+     "condId": "infectado",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "tira",
+       "v": 5,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ],
+     "saidas": [
+      {
+       "tipo": "cura"
+      }
+     ],
+     "auras": [
+      {
+       "casas": 1,
+       "quem": "aliados",
+       "nome": "Infectado"
+      }
+     ]
+    }
+   }
+  ],
+  "dormindo": [
+   {
+    "nome": "Dormindo",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "dormindo",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Dormindo",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "dormindo",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Dormindo",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "dormindo",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "dormindo",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Dormindo",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "dormindo",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Dormindo",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": 25
+    },
+    "regras": {
+     "condId": "dormindo",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "perdeVez",
+      "naoReage"
+     ],
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   }
+  ],
+  "caido": [
+   {
+    "nome": "Caído",
+    "turnos": null,
+    "regras": {
+     "condId": "caido",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoDesvia"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Caído",
+    "turnos": null,
+    "regras": {
+     "condId": "caido",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoDesvia"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Caído",
+    "turnos": null,
+    "regras": {
+     "condId": "caido",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoDesvia"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "caido",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoDesvia"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Caído",
+    "turnos": null,
+    "regras": {
+     "condId": "caido",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoDesvia"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Caído",
+    "turnos": null,
+    "regras": {
+     "condId": "caido",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "bloqueios": [
+      "naoDesvia"
+     ],
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "pagar",
+       "paga": "acao"
+      }
+     ]
+    }
+   }
+  ],
+  "pavio": [
+   {
+    "nome": "Pavio aceso",
+    "turnos": null,
+    "regras": {
+     "condId": "pavio",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "gatilho": {
+      "turnos": 2,
+      "vezes": "uma",
+      "aoDisparar": "some",
+      "pecas": [
+       {
+        "tipo": "dano",
+        "valor": 30
+       },
+       {
+        "tipo": "condicao",
+        "nome": "Queimando",
+        "duracao": 2
+       }
+      ]
+     },
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "agilidade",
+       "cd": 12
+      },
+      {
+       "tipo": "dano",
+       "dano": "gelo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Pavio aceso",
+    "turnos": null,
+    "regras": {
+     "condId": "pavio",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "gatilho": {
+      "turnos": 2,
+      "vezes": "uma",
+      "aoDisparar": "some",
+      "pecas": [
+       {
+        "tipo": "dano",
+        "valor": 30
+       },
+       {
+        "tipo": "condicao",
+        "nome": "Queimando",
+        "duracao": 2
+       }
+      ]
+     },
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "agilidade",
+       "cd": 12
+      },
+      {
+       "tipo": "dano",
+       "dano": "gelo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Pavio aceso",
+    "turnos": null,
+    "regras": {
+     "condId": "pavio",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "gatilho": {
+      "turnos": 2,
+      "vezes": "uma",
+      "aoDisparar": "some",
+      "pecas": [
+       {
+        "tipo": "dano",
+        "valor": 30
+       },
+       {
+        "tipo": "condicao",
+        "nome": "Queimando",
+        "duracao": 2
+       }
+      ]
+     },
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "agilidade",
+       "cd": 12
+      },
+      {
+       "tipo": "dano",
+       "dano": "gelo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "pavio",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "gatilho": {
+      "turnos": 2,
+      "vezes": "uma",
+      "aoDisparar": "some",
+      "pecas": [
+       {
+        "tipo": "dano",
+        "valor": 30
+       },
+       {
+        "tipo": "condicao",
+        "nome": "Queimando",
+        "duracao": 2
+       }
+      ]
+     },
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "agilidade",
+       "cd": 12
+      },
+      {
+       "tipo": "dano",
+       "dano": "gelo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Pavio aceso",
+    "turnos": null,
+    "regras": {
+     "condId": "pavio",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "gatilho": {
+      "turnos": 2,
+      "vezes": "uma",
+      "aoDisparar": "some",
+      "pecas": [
+       {
+        "tipo": "dano",
+        "valor": 30
+       },
+       {
+        "tipo": "condicao",
+        "nome": "Queimando",
+        "duracao": 2
+       }
+      ]
+     },
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "agilidade",
+       "cd": 12
+      },
+      {
+       "tipo": "dano",
+       "dano": "gelo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Pavio aceso",
+    "turnos": null,
+    "regras": {
+     "condId": "pavio",
+     "tipo": "negativa",
+     "deNovo": "nada",
+     "gatilho": {
+      "turnos": 2,
+      "vezes": "uma",
+      "aoDisparar": "some",
+      "pecas": [
+       {
+        "tipo": "dano",
+        "valor": 30
+       },
+       {
+        "tipo": "condicao",
+        "nome": "Queimando",
+        "duracao": 2
+       }
+      ]
+     },
+     "saidas": [
+      {
+       "tipo": "pagar",
+       "como": "e",
+       "paga": "acao",
+       "atr": "agilidade",
+       "cd": 12
+      },
+      {
+       "tipo": "dano",
+       "dano": "gelo"
+      }
+     ]
+    }
+   }
+  ],
+  "regenerando": [
+   {
+    "nome": "Regenerando",
+    "turnos": 3,
+    "regras": {
+     "condId": "regenerando",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "da",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Regenerando",
+    "turnos": 3,
+    "regras": {
+     "condId": "regenerando",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "da",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Regenerando",
+    "turnos": 3,
+    "regras": {
+     "condId": "regenerando",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "da",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "regenerando",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "da",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Regenerando",
+    "turnos": null,
+    "regras": {
+     "condId": "regenerando",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "da",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Regenerando",
+    "turnos": 3,
+    "regras": {
+     "condId": "regenerando",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "comeco",
+       "faz": "da",
+       "v": 15,
+       "conta": "fixo",
+       "recurso": "vida"
+      }
+     ]
+    }
+   }
+  ],
+  "fortalecido": [
+   {
+    "nome": "Fortalecido",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 20
+     }
+    ],
+    "regras": {
+     "condId": "fortalecido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10
+    }
+   },
+   {
+    "nome": "Fortalecido",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 20
+     }
+    ],
+    "regras": {
+     "condId": "fortalecido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10
+    }
+   },
+   {
+    "nome": "Fortalecido",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 20
+     }
+    ],
+    "regras": {
+     "condId": "fortalecido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 20
+     }
+    ],
+    "regras": {
+     "condId": "fortalecido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10
+    }
+   },
+   {
+    "nome": "Fortalecido",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 20
+     }
+    ],
+    "regras": {
+     "condId": "fortalecido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10
+    }
+   },
+   {
+    "nome": "Fortalecido",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 20
+     }
+    ],
+    "regras": {
+     "condId": "fortalecido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10
+    }
+   }
+  ],
+  "acelerado": [
+   {
+    "nome": "Acelerado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": 25
+     }
+    ],
+    "regras": {
+     "condId": "acelerado",
+     "tipo": "positiva",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Acelerado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": 25
+     }
+    ],
+    "regras": {
+     "condId": "acelerado",
+     "tipo": "positiva",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Acelerado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": 25
+     }
+    ],
+    "regras": {
+     "condId": "acelerado",
+     "tipo": "positiva",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": 25
+     }
+    ],
+    "regras": {
+     "condId": "acelerado",
+     "tipo": "positiva",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Acelerado",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": 25
+     }
+    ],
+    "regras": {
+     "condId": "acelerado",
+     "tipo": "positiva",
+     "deNovo": "renova"
+    }
+   },
+   {
+    "nome": "Acelerado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "agilidade",
+      "delta": 25
+     }
+    ],
+    "regras": {
+     "condId": "acelerado",
+     "tipo": "positiva",
+     "deNovo": "renova"
+    }
+   }
+  ],
+  "protegido": [
+   {
+    "nome": "Protegido",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": -20
+    },
+    "regras": {
+     "condId": "protegido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "entrar",
+       "faz": "da",
+       "v": 30,
+       "conta": "fixo",
+       "recurso": "escudo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Protegido",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": -20
+    },
+    "regras": {
+     "condId": "protegido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "entrar",
+       "faz": "da",
+       "v": 30,
+       "conta": "fixo",
+       "recurso": "escudo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Protegido",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": -20
+    },
+    "regras": {
+     "condId": "protegido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "entrar",
+       "faz": "da",
+       "v": 30,
+       "conta": "fixo",
+       "recurso": "escudo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regra": {
+     "danoRecebido": -20
+    },
+    "regras": {
+     "condId": "protegido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "entrar",
+       "faz": "da",
+       "v": 30,
+       "conta": "fixo",
+       "recurso": "escudo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Protegido",
+    "turnos": null,
+    "regra": {
+     "danoRecebido": -20
+    },
+    "regras": {
+     "condId": "protegido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "entrar",
+       "faz": "da",
+       "v": 30,
+       "conta": "fixo",
+       "recurso": "escudo"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Protegido",
+    "turnos": 2,
+    "regra": {
+     "danoRecebido": -20
+    },
+    "regras": {
+     "condId": "protegido",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "vez": [
+      {
+       "quando": "entrar",
+       "faz": "da",
+       "v": 30,
+       "conta": "fixo",
+       "recurso": "escudo"
+      }
+     ]
+    }
+   }
+  ],
+  "focado": [
+   {
+    "nome": "Focado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "percepcao",
+      "delta": 15
+     },
+     {
+      "alvo": "intuicao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "focado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Focado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "percepcao",
+      "delta": 15
+     },
+     {
+      "alvo": "intuicao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "focado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Focado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "percepcao",
+      "delta": 15
+     },
+     {
+      "alvo": "intuicao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "focado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "percepcao",
+      "delta": 15
+     },
+     {
+      "alvo": "intuicao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "focado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Focado",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "percepcao",
+      "delta": 15
+     },
+     {
+      "alvo": "intuicao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "focado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Focado",
+    "turnos": 3,
+    "mods": [
+     {
+      "alvo": "percepcao",
+      "delta": 15
+     },
+     {
+      "alvo": "intuicao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "focado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "saidas": [
+      {
+       "tipo": "dano",
+       "dano": "qualquer"
+      }
+     ]
+    }
+   }
+  ],
+  "inspirado": [
+   {
+    "nome": "Inspirado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "inspirado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10,
+     "auras": [
+      {
+       "casas": 2,
+       "quem": "aliados",
+       "nome": "Inspirado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Inspirado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "inspirado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10,
+     "auras": [
+      {
+       "casas": 2,
+       "quem": "aliados",
+       "nome": "Inspirado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Inspirado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "inspirado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10,
+     "auras": [
+      {
+       "casas": 2,
+       "quem": "aliados",
+       "nome": "Inspirado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "inspirado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10,
+     "auras": [
+      {
+       "casas": 2,
+       "quem": "aliados",
+       "nome": "Outro nome"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Inspirado",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "inspirado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10,
+     "auras": [
+      {
+       "casas": 2,
+       "quem": "aliados",
+       "nome": "Inspirado"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Inspirado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "determinacao",
+      "delta": 10
+     }
+    ],
+    "regras": {
+     "condId": "inspirado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "danoCausado": 10,
+     "auras": [
+      {
+       "casas": 2,
+       "quem": "aliados",
+       "nome": "Inspirado"
+      }
+     ]
+    }
+   }
+  ],
+  "invisivel": [
+   {
+    "nome": "Invisível",
+    "turnos": 2,
+    "regras": {
+     "condId": "invisivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoAlvo"
+     ],
+     "saidas": [
+      {
+       "tipo": "agir"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Invisível",
+    "turnos": 2,
+    "regras": {
+     "condId": "invisivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoAlvo"
+     ],
+     "saidas": [
+      {
+       "tipo": "agir"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Invisível",
+    "turnos": 2,
+    "regras": {
+     "condId": "invisivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoAlvo"
+     ],
+     "saidas": [
+      {
+       "tipo": "agir"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "invisivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoAlvo"
+     ],
+     "saidas": [
+      {
+       "tipo": "agir"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Invisível",
+    "turnos": null,
+    "regras": {
+     "condId": "invisivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoAlvo"
+     ],
+     "saidas": [
+      {
+       "tipo": "agir"
+      }
+     ]
+    }
+   },
+   {
+    "nome": "Invisível",
+    "turnos": 2,
+    "regras": {
+     "condId": "invisivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "bloqueios": [
+      "naoAlvo"
+     ],
+     "saidas": [
+      {
+       "tipo": "agir"
+      }
+     ]
+    }
+   }
+  ],
+  "intangivel": [
+   {
+    "nome": "Intangível",
+    "turnos": 2,
+    "regras": {
+     "condId": "intangivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "anula": {}
+    }
+   },
+   {
+    "nome": "Intangível",
+    "turnos": 2,
+    "regras": {
+     "condId": "intangivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "anula": {}
+    }
+   },
+   {
+    "nome": "Intangível",
+    "turnos": 2,
+    "regras": {
+     "condId": "intangivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "anula": {}
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "intangivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "anula": {}
+    }
+   },
+   {
+    "nome": "Intangível",
+    "turnos": null,
+    "regras": {
+     "condId": "intangivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "anula": {}
+    }
+   },
+   {
+    "nome": "Intangível",
+    "turnos": 2,
+    "regras": {
+     "condId": "intangivel",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "anula": {}
+    }
+   }
+  ],
+  "abencoado": [
+   {
+    "nome": "Abençoado",
+    "turnos": 3,
+    "regras": {
+     "condId": "abencoado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "curaDoDano": 10
+    }
+   },
+   {
+    "nome": "Abençoado",
+    "turnos": 3,
+    "regras": {
+     "condId": "abencoado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "curaDoDano": 10
+    }
+   },
+   {
+    "nome": "Abençoado",
+    "turnos": 3,
+    "regras": {
+     "condId": "abencoado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "curaDoDano": 10
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "regras": {
+     "condId": "abencoado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "curaDoDano": 10
+    }
+   },
+   {
+    "nome": "Abençoado",
+    "turnos": null,
+    "regras": {
+     "condId": "abencoado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "curaDoDano": 10
+    }
+   },
+   {
+    "nome": "Abençoado",
+    "turnos": 3,
+    "regras": {
+     "condId": "abencoado",
+     "tipo": "positiva",
+     "deNovo": "renova",
+     "curaDoDano": 10
+    }
+   }
+  ],
+  "embalado": [
+   {
+    "nome": "Embalado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 5
+     }
+    ],
+    "regras": {
+     "condId": "embalado",
+     "tipo": "positiva",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5
+    }
+   },
+   {
+    "nome": "Embalado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 10
+     }
+    ],
+    "pilhas": 2,
+    "regras": {
+     "condId": "embalado",
+     "tipo": "positiva",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5
+    }
+   },
+   {
+    "nome": "Embalado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 15
+     }
+    ],
+    "pilhas": 3,
+    "regras": {
+     "condId": "embalado",
+     "tipo": "positiva",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5
+    }
+   },
+   {
+    "nome": "Outro nome",
+    "turnos": 5,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 5
+     }
+    ],
+    "regras": {
+     "condId": "embalado",
+     "tipo": "positiva",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5
+    }
+   },
+   {
+    "nome": "Embalado",
+    "turnos": null,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 5
+     }
+    ],
+    "regras": {
+     "condId": "embalado",
+     "tipo": "positiva",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5
+    }
+   },
+   {
+    "nome": "Embalado",
+    "turnos": 2,
+    "mods": [
+     {
+      "alvo": "forca",
+      "delta": 25
+     }
+    ],
+    "pilhas": 5,
+    "regras": {
+     "condId": "embalado",
+     "tipo": "positiva",
+     "deNovo": "pilha",
+     "tetoDePilhas": 5
+    }
+   }
+  ]
+ },
+ "dasFichas": {
+  "Bênção de uma Raposa": {
+   "nome": "Bênção de uma Raposa",
+   "sinal": "^bencao de uma raposa",
+   "curaDoDano": 10
+  },
+  "Bênção de uma Raposa 2": {
+   "nome": "Bênção de uma Raposa",
+   "sinal": "^bencao de uma raposa",
+   "curaDoDano": 10
+  },
+  "Preso pelo Imã-Gumelo": {
+   "nome": "Preso pelo Imã-Gumelo",
+   "sinal": "^preso pelo ima",
+   "lembrete": "para se mover ou arremessar, d20 12 ou mais (senão fica no lugar)"
+  },
+  "Preso no Campo de Contenção": {
+   "nome": "Preso no Campo de Contenção",
+   "sinal": "^preso no campo",
+   "reageComDesvantagem": true,
+   "lembrete": "reage com desvantagem (o app rola 2 d20); para se aproximar ou atacar o Vagn com metal, teste de Espírito contra a CD da fruta (11 + mod. de Espírito do Vagn; com carga: 11, 14, ou pega sem teste na 3ª); de armadura, fica paralisado"
+  },
+  "Puxado pela Atração": {
+   "nome": "Puxado pela Atração",
+   "sinal": "^puxad[oa] pela atracao",
+   "lembrete": "puxado até o Vagn (o mestre move a ficha) e vulnerável a ataques até o fim da próxima vez dele"
+  },
+  "Puxada pela Atração": {
+   "nome": "Puxado pela Atração",
+   "sinal": "^puxad[oa] pela atracao",
+   "lembrete": "puxado até o Vagn (o mestre move a ficha) e vulnerável a ataques até o fim da próxima vez dele"
+  },
+  "Redoma da Orquídea": {
+   "nome": "Redoma da Orquídea",
+   "sinal": "^redoma da orquidea",
+   "zera": "percepcao",
+   "saiNoProximoGolpe": true,
+   "lembrete": "cego e sem poder se mexer; se tentar atacar ou sair: 30 de fogo e o Siegfried ganha um golpe de oportunidade (a Florescer sai sem a Bônus)"
+  },
+  "Chamas Celestes": {
+   "nome": "Chamas Celestes",
+   "sinal": "^chamas celestes",
+   "lembrete": "no fim de cada vez dele: -15 SP nele, +10 SP e -3% do HP no Siegfried (o app faz)"
+  }
+ }
+}

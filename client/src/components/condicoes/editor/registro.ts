@@ -12,6 +12,7 @@ import { PecaContra } from './pecas/PecaContra'
 import { PecaDanoCura } from './pecas/PecaDanoCura'
 import { PecaGatilho } from './pecas/PecaGatilho'
 import { PecaMarca } from './pecas/PecaMarca'
+import { PecaNota } from './pecas/PecaNota'
 import { PecaVez } from './pecas/PecaVez'
 
 /**
@@ -210,6 +211,18 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
     novo: true,
     nova: () => ({ tipo: 'contra', apaga: ['queimando'], impede: true }),
     Componente: PecaContra,
+  },
+  // Condições personalizáveis (PLANO.md D7, E1): a Nota, que só lembra. Fora de `FAMILIAS_DA_CONDICAO` até a E5 (o
+  // "Pôr peça" não a oferece ainda); a entrada existe para abrir a condição que já a leva (as 6 das fichas).
+  nota: {
+    familia: 'nota',
+    nome: 'Nota',
+    faz: 'Só lembra o mestre de algo que nenhuma peça faz; o app não aplica nada.',
+    icone: 'gatilho',
+    cor: 'var(--lb-peca-latao)',
+    novo: true,
+    nova: () => ({ tipo: 'nota', texto: 'Lembrete para o mestre' }),
+    Componente: PecaNota,
   },
 }
 

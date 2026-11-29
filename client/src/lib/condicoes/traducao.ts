@@ -17,15 +17,22 @@ import {
   A_PARTIR_DO_TURNO_PADRAO,
   AURA_DESTA_MESMA,
   BLOQUEIOS_DA_CONDICAO,
+  FORCA_MAX,
+  FORCA_MIN,
   MULT_DA_MARCA_MIN,
+  pilhasMultiplicamDo,
   PORCENTO_DO_DANO_MAX,
   PORCENTO_DO_DANO_MIN,
+  REACOES_QUE_O_NAO_DESVIA_TIRA,
   tetoDePilhasDo,
   turnosDoPrazo,
+  type AlvoMasDoBloqueio,
   type BloqueioDaCondicao,
   type CondicaoMontada,
   type EfeitoNaVez,
+  type FamiliaQueAsPilhasMultiplicam,
   type PecaDaCondicaoDa,
+  type ReacaoQueONaoDesviaTira,
   type TipoDoGolpe,
 } from './modelo'
 
@@ -49,6 +56,12 @@ import {
  * As pilhas (D7) multiplicam os números do Efeito na vez e do Muda atributo, nunca as % do Dano e cura.
  * A natureza do selo não se põe: a cor da pílula é a da condição ("condicao", a ausência).
  *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md §3, E1), tudo com o padrão de hoje:
+ *  - o que as pilhas multiplicam sai do prazo (`pilhasMultiplicam`; ausente = a vez e o atributo), e a força da
+ *    técnica (`PedidoDaCondicao.forca`, 1 a 5) multiplica o mesmo, junto das pilhas; fica em `regras.forca`;
+ *  - o "Não desvia" de uma reação só = `regras.desviaTira`; o "Não pode ser alvo" na área ou na ajuda = `regras.alvoMas`;
+ *  - o "sai com golpe de ajuda" do prazo = `regras.tiraComAjuda`; a Nota = `regras.notas` (só lembra).
+ *
  * Puro: sem store, sem Tauri, sem `lib/batalha/condicoes.ts`.
  *
  * API pública: `PedidoDaCondicao`, `traduzirCondicao`, `alvoNoMotor`, `ATRIBUTO_DA_CA`, `ATRIBUTO_DO_ALCANCE`.
@@ -68,6 +81,11 @@ export interface PedidoDaCondicao {
   turnos?: number | null
   /** Com quantas pilhas o selo nasce (ausente = 1); acima do teto do prazo, fica no teto. */
   pilhas?: number
+  /**
+   * Condições personalizáveis (D6): a força xN da técnica (ausente = 1; fora de 1 a 5, fica no teto). Multiplica o que
+   * as pilhas multiplicam (`PrazoDaCondicao.pilhasMultiplicam`), não conta no teto de pilhas e não muda quando pega de novo.
+   */
+  forca?: number
   /** Quem pôs: a Marca "só para quem pôs" guarda este personagem (`SeloDaBatalha.marcaDe`). Sem ele, a marca vale para todos. */
   quemPos?: { personagemId?: string }
   /** O nome do selo; ausente = o nome da condição. */
@@ -108,6 +126,10 @@ interface Juntado {
   curaRecebida?: number
   curaDoDano?: number
   bloqueios: Set<BloqueioDaCondicao>
+  /** As reações que os "Não desvia" tiram (a união das peças; vazio = nenhum "Não desvia"). */
+  desviaTira: Set<ReacaoQueONaoDesviaTira>
+  /** O "Não pode ser alvo" também na área ou na ajuda (basta uma peça dizer). */
+  alvoMas: AlvoMasDoBloqueio
   reageComDesvantagem: boolean
   porVez?: number
   regenera?: SeloDoGolpe['regenera']
@@ -178,14 +200,16 @@ function juntarAtributo(peca: PecaDaCondicaoDa<'atributo'>, pilhas: number, junt
   juntado.quedas.push(queda)
 }
 
-function juntarDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, juntado: Juntado): void {
+/** As % do Dano e cura, vezes `vezes` (1 = o de sempre: as pilhas não as multiplicam sem o `pilhasMultiplicam`). */
+function juntarDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, vezes: number, juntado: Juntado): void {
   if (peca.recV !== undefined) {
-    if (peca.recTipo === undefined || peca.recTipo === 'qualquer') juntado.danoRecebido = somado(juntado.danoRecebido, peca.recV)
-    else juntado.danoPorTipo.set(peca.recTipo, somado(juntado.danoPorTipo.get(peca.recTipo), peca.recV))
+    const recebido = peca.recV * vezes
+    if (peca.recTipo === undefined || peca.recTipo === 'qualquer') juntado.danoRecebido = somado(juntado.danoRecebido, recebido)
+    else juntado.danoPorTipo.set(peca.recTipo, somado(juntado.danoPorTipo.get(peca.recTipo), recebido))
   }
-  if (peca.cauV !== undefined) juntado.danoCausado = somado(juntado.danoCausado, peca.cauV)
-  if (peca.curaV !== undefined) juntado.curaRecebida = somado(juntado.curaRecebida, peca.curaV)
-  if (peca.cddV !== undefined) juntado.curaDoDano = somado(juntado.curaDoDano, peca.cddV)
+  if (peca.cauV !== undefined) juntado.danoCausado = somado(juntado.danoCausado, peca.cauV * vezes)
+  if (peca.curaV !== undefined) juntado.curaRecebida = somado(juntado.curaRecebida, peca.curaV * vezes)
+  if (peca.cddV !== undefined) juntado.curaDoDano = somado(juntado.curaDoDano, peca.cddV * vezes)
 }
 
 function juntarBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>, juntado: Juntado): void {
@@ -194,6 +218,17 @@ function juntarBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>, juntado: Juntado): v
     if (bloqueio === 'reageDesv') juntado.reageComDesvantagem = true
     else juntado.bloqueios.add(bloqueio)
   }
+  // Condições personalizáveis (§1 linhas 12 e 13): as sub-opções só contam com o bloqueio delas ligado.
+  if (peca.itens.naoDesvia === true) for (const reacao of peca.desviaTira ?? REACOES_QUE_O_NAO_DESVIA_TIRA) juntado.desviaTira.add(reacao)
+  if (peca.itens.naoAlvo === true) {
+    if (peca.alvoMas?.area === false) juntado.alvoMas.area = false
+    if (peca.alvoMas?.ajuda === false) juntado.alvoMas.ajuda = false
+  }
+}
+
+/** A força pedida: inteiro de 1 a 5 (fora disso, no teto; torta = 1). */
+function forcaDoPedido(pedida: number | undefined): number {
+  return pedida !== undefined && Number.isInteger(pedida) ? entre(pedida, FORCA_MIN, FORCA_MAX) : FORCA_MIN
 }
 
 /** A regra de hoje do selo (o dano e a cura que quem tem recebe, a reação com desvantagem); `undefined` = nenhuma. */
@@ -227,10 +262,15 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   const turnos = pedido.turnos !== undefined ? pedido.turnos : turnosDoPrazo(condicao.prazo)
   const selo: SeloDoGolpe = { nome, turnos }
   if (pedido.turnos === undefined && condicao.prazo.modo === 'proximoGolpe') selo.saiNoProximoGolpe = true
+  // Condições personalizáveis (D6): as pilhas e a força multiplicam só as famílias que o prazo diz (ausente = a vez e o atributo).
+  const forca = forcaDoPedido(pedido.forca)
+  const multiplicadas = pilhasMultiplicamDo(condicao.prazo)
+  const vezes = (familia: FamiliaQueAsPilhasMultiplicam): number => (multiplicadas.includes(familia) ? pilhas * forca : 1)
 
-  const juntado: Juntado = { mods: new Map(), quedas: [], ficaEm: [], noMaximo: [], danoPorTipo: new Map(), bloqueios: new Set(), reageComDesvantagem: false, vez: [] }
+  const juntado: Juntado = { mods: new Map(), quedas: [], ficaEm: [], noMaximo: [], danoPorTipo: new Map(), bloqueios: new Set(), desviaTira: new Set(), alvoMas: {}, reageComDesvantagem: false, vez: [] }
   const regras: RegrasDoSelo = { condId: condicao.id, tipo: condicao.tipo, deNovo: condicao.prazo.deNovo }
   if (condicao.prazo.deNovo === 'pilha') regras.tetoDePilhas = tetoDePilhas
+  const notas: string[] = []
   const auras: AuraDoSelo[] = []
   const apaga: string[] = []
   const impede: string[] = []
@@ -238,16 +278,20 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   for (const peca of condicao.pecas) {
     switch (peca.tipo) {
       case 'vez':
-        juntarVez(peca, pilhas, juntado)
+        juntarVez(peca, vezes('vez'), juntado)
         break
       case 'atributo':
-        juntarAtributo(peca, pilhas, juntado)
+        juntarAtributo(peca, vezes('atributo'), juntado)
         break
       case 'bloqueio':
         juntarBloqueio(peca, juntado)
         break
       case 'danoCura':
-        juntarDanoCura(peca, juntado)
+        juntarDanoCura(peca, vezes('danoCura'), juntado)
+        break
+      case 'nota':
+        // Condições personalizáveis (D7): só lembra; o motor não aplica nada, a pílula mostra.
+        notas.push(peca.texto)
         break
       case 'gatilho':
         // Um gatilho por selo (a conta dele mora no selo): o aviso do editor diz quando há mais de um.
@@ -310,6 +354,12 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   if (pilhas > 1) selo.pilhas = pilhas
 
   if (juntado.bloqueios.size > 0) regras.bloqueios = [...juntado.bloqueios]
+  // Condições personalizáveis (§1 linhas 12, 13 e 16; D6, D7): só o que difere do de sempre entra no selo.
+  if (juntado.desviaTira.size > 0 && juntado.desviaTira.size < REACOES_QUE_O_NAO_DESVIA_TIRA.length) regras.desviaTira = REACOES_QUE_O_NAO_DESVIA_TIRA.filter((reacao) => juntado.desviaTira.has(reacao))
+  if (juntado.alvoMas.area === false || juntado.alvoMas.ajuda === false) regras.alvoMas = juntado.alvoMas
+  if (condicao.prazo.tiraComAjuda === true) regras.tiraComAjuda = true
+  if (forca > FORCA_MIN) regras.forca = forca
+  if (notas.length > 0) regras.notas = notas
   if (juntado.ficaEm.length > 0) regras.ficaEm = juntado.ficaEm
   if (juntado.noMaximo.length > 0) regras.noMaximo = juntado.noMaximo
   const danoPorTipo: DanoDeUmTipo[] = [...juntado.danoPorTipo].filter(([, porcento]) => porcento !== 0).map(([tipo, porcento]) => ({ tipo, porcento: entre(porcento, PORCENTO_DO_DANO_MIN, PORCENTO_DO_DANO_MAX) }))

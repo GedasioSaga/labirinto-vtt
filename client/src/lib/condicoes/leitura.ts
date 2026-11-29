@@ -27,10 +27,14 @@ import {
   CASAS_DA_AURA_MAX,
   CD_MAX,
   CD_MIN,
+  FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM,
   MULT_DA_MARCA_COM_VANTAGEM_MIN,
   MULT_DA_MARCA_MAX,
-  MULT_DA_MARCA_MIN,
+  NOTA_DA_CONDICAO_MAX,
   PAGA_MAX,
+  PILHAS_MULTIPLICAM_PADRAO,
+  REACOES_QUE_O_NAO_DESVIA_TIRA,
+  ROTULO_DA_VARIACAO_MAX,
   PECAS_DA_CONDICAO_MAX,
   PILHAS_MAX,
   PILHAS_MIN,
@@ -44,9 +48,14 @@ import {
   VALOR_DO_ATRIBUTO_MAX,
   A_PARTIR_DO_TURNO_MAX,
   ehIdDeCondicao,
+  type AjusteDaCondicao,
+  type AjusteDoPrazo,
+  type AlvoMasDoBloqueio,
   type BloqueioDaCondicao,
+  type FamiliaQueAsPilhasMultiplicam,
   type PecaDaCondicao,
   type PrazoDaCondicao,
+  type ReacaoQueONaoDesviaTira,
   type SaidaDaCondicao,
   type TipoDaCondicao,
   type TipoDeDano,
@@ -68,8 +77,14 @@ import {
  *
  * Puro: sem store, sem Tauri, sem `lib/batalha/condicoes.ts`.
  *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md §3, E1): a peça Nota, as sub-opções do
+ * bloqueio (`desviaTira`, `alvoMas`), a Marca x1 sem vantagem, o `pilhasMultiplicam` e o `tiraComAjuda` do prazo, e o
+ * ajuste da variação (`lerAjusteDaCondicao`: as seções mexidas, o prazo campo a campo com `null`). O que é igual ao
+ * padrão sai como ausente (as duas reações do "Não desvia", a vez e o atributo das pilhas): o objeto lido diz só o que
+ * difere.
+ *
  * API pública: `lerPecaDaCondicao`, `lerPecasDaCondicao`, `lerPrazoDaCondicao`, `lerSaidaDaCondicao`,
- * `lerSaidasDaCondicao`, `lerTipoDaCondicao`, `lerPilhas`, `ehIdDeAtributo`.
+ * `lerSaidasDaCondicao`, `lerTipoDaCondicao`, `lerPilhas`, `ehIdDeAtributo`, `lerAjusteDaCondicao`.
  */
 
 type Registro = Record<string, unknown>
@@ -135,15 +150,56 @@ function atributoLido(cru: Registro): PecaDaCondicao | null {
   return { tipo: 'atributo', atr: cru.atr, faz, v, conta, ritmo, ...(aPartirN === undefined ? {} : { aPartirN }), ...(tetoN === undefined ? {} : { tetoN }) }
 }
 
+/** Uma lista de escolhas sem repetir, na ordem da tela; `null` = não é lista, ou tem valor fora das opções ou repetido. */
+function listaDe<T extends string>(cru: unknown, opcoes: readonly T[]): T[] | null {
+  if (!Array.isArray(cru)) return null
+  const lidas = new Set<T>()
+  for (const valor of cru) {
+    const opcao = umDe(valor, opcoes)
+    if (opcao === null || lidas.has(opcao)) return null
+    lidas.add(opcao)
+  }
+  return opcoes.filter((opcao) => lidas.has(opcao))
+}
+
+/** As reações que o "Não desvia" tira: ao menos uma; as duas = o padrão (ausente). */
+function desviaTiraLido(cru: unknown): readonly ReacaoQueONaoDesviaTira[] | undefined | 'torta' {
+  if (cru === undefined) return undefined
+  const reacoes = listaDe(cru, REACOES_QUE_O_NAO_DESVIA_TIRA)
+  if (reacoes === null || reacoes.length === 0) return 'torta'
+  return reacoes.length === REACOES_QUE_O_NAO_DESVIA_TIRA.length ? undefined : reacoes
+}
+
+/** O desligado opcional: `false` fica; `true` e ausente somem (é o padrão); outra coisa é torta. */
+function desligadaOpcional(valor: unknown): false | undefined | 'torta' {
+  if (valor === false) return false
+  if (valor === undefined || valor === true) return undefined
+  return 'torta'
+}
+
+/** O "Não pode ser alvo" também na área ou na ajuda; nada desligado = o padrão (ausente). */
+function alvoMasLido(cru: unknown): AlvoMasDoBloqueio | undefined | 'torta' {
+  if (cru === undefined) return undefined
+  if (!ehRegistro(cru) || !soChaves(cru, ['area', 'ajuda'])) return 'torta'
+  const area = desligadaOpcional(cru.area)
+  const ajuda = desligadaOpcional(cru.ajuda)
+  if (area === 'torta' || ajuda === 'torta') return 'torta'
+  if (area === undefined && ajuda === undefined) return undefined
+  return { ...(area === undefined ? {} : { area }), ...(ajuda === undefined ? {} : { ajuda }) }
+}
+
 function bloqueioLido(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'itens']) || !ehRegistro(cru.itens) || !soChaves(cru.itens, BLOQUEIOS_DA_CONDICAO)) return null
+  if (!soChaves(cru, ['tipo', 'itens', 'desviaTira', 'alvoMas']) || !ehRegistro(cru.itens) || !soChaves(cru.itens, BLOQUEIOS_DA_CONDICAO)) return null
   const itens: Partial<Record<BloqueioDaCondicao, true>> = {}
   for (const bloqueio of BLOQUEIOS_DA_CONDICAO) {
     const ligado = marcaOpcional(cru.itens[bloqueio])
     if (ligado === 'torta') return null
     if (ligado === true) itens[bloqueio] = true
   }
-  return { tipo: 'bloqueio', itens }
+  const desviaTira = desviaTiraLido(cru.desviaTira)
+  const alvoMas = alvoMasLido(cru.alvoMas)
+  if (desviaTira === 'torta' || alvoMas === 'torta') return null
+  return { tipo: 'bloqueio', itens, ...(desviaTira === undefined ? {} : { desviaTira }), ...(alvoMas === undefined ? {} : { alvoMas }) }
 }
 
 function danoCuraLido(cru: Registro): PecaDaCondicao | null {
@@ -188,10 +244,11 @@ function gatilhoDaPecaLido(cru: Registro): PecaDaCondicao | null {
 
 function marcaLida(cru: Registro): PecaDaCondicao | null {
   if (!soChaves(cru, ['tipo', 'mult', 'quem', 'sai', 'desvDesv', 'vantagem', 'so'])) return null
-  // Kit magnético (lacuna 6): o "com vantagem" e o "só em" são opcionais; o x1 só vale com a vantagem.
+  // Kit magnético (lacuna 6): o "com vantagem" e o "só em" são opcionais. Condições personalizáveis (§1 linha 4): o x1
+  // vale também sem a vantagem (não multiplica; a marca que só faz desviar com desvantagem).
   const vantagem = marcaOpcional(cru.vantagem)
   const so = cru.so === undefined ? undefined : valeEmDoGolpeLido(cru.so)
-  const mult = inteiroEntre(cru.mult, vantagem === true ? MULT_DA_MARCA_COM_VANTAGEM_MIN : MULT_DA_MARCA_MIN, MULT_DA_MARCA_MAX)
+  const mult = inteiroEntre(cru.mult, MULT_DA_MARCA_COM_VANTAGEM_MIN, MULT_DA_MARCA_MAX)
   const quem = umDe(cru.quem, QUEM_DA_MARCA)
   if (mult === null || quem === null || vantagem === 'torta' || so === null || typeof cru.sai !== 'boolean' || typeof cru.desvDesv !== 'boolean') return null
   return { tipo: 'marca', mult, quem, sai: cru.sai, desvDesv: cru.desvDesv, ...(vantagem === true ? { vantagem } : {}), ...(so === undefined ? {} : { so }) }
@@ -250,10 +307,19 @@ function deslocamentoLido(cru: Registro): PecaDaCondicao | null {
   return etiqueta === null ? null : { tipo: 'deslocamento', porcento, se: { etiqueta } }
 }
 
+/** Condições personalizáveis (D7): a Nota, texto aparado de 1 a `NOTA_DA_CONDICAO_MAX`. */
+function notaLida(cru: Registro): PecaDaCondicao | null {
+  if (!soChaves(cru, ['tipo', 'texto']) || typeof cru.texto !== 'string') return null
+  const texto = cru.texto.trim()
+  return texto === '' || texto.length > NOTA_DA_CONDICAO_MAX ? null : { tipo: 'nota', texto }
+}
+
 /** Uma peça lida do disco ou do fio. `null` = torta (família desconhecida, chave a mais, valor fora do teto). */
 export function lerPecaDaCondicao(cru: unknown): PecaDaCondicao | null {
   if (!ehRegistro(cru)) return null
   switch (cru.tipo) {
+    case 'nota':
+      return notaLida(cru)
     case 'anula':
       return anulaLida(cru)
     case 'ataque':
@@ -298,18 +364,102 @@ export function lerPecasDaCondicao(cru: unknown): PecaDaCondicao[] | null {
 
 // ─── O prazo ───────────────────────────────────────────────────────────────
 
+const CHAVES_DO_PRAZO: readonly string[] = ['modo', 'n', 'deNovo', 'teto', 'contaNaVez', 'umAlvo', 'pilhasMultiplicam', 'tiraComAjuda']
+
+/** Os turnos do prazo; `null` = torto. */
+const turnosLidos = (cru: unknown): number | null => inteiroEntre(cru, 1, TURNOS_DO_PRAZO_MAX)
+/** O teto de pilhas; `null` = torto. */
+const tetoLido = (cru: unknown): number | null => inteiroEntre(cru, PILHAS_MIN, PILHAS_MAX)
+/** Kit magnético (lacuna 7): só existe o "na vez de quem pôs"; `null` = torto. */
+const contaNaVezLida = (cru: unknown): 'quemPos' | null => (cru === 'quemPos' ? 'quemPos' : null)
+
+/** Condições personalizáveis (D6): o que as pilhas multiplicam. Igual ao padrão = `undefined` (ausente); `null` = torto. Vazia vale. */
+function pilhasMultiplicamLidas(cru: unknown): readonly FamiliaQueAsPilhasMultiplicam[] | undefined | null {
+  const familias = listaDe(cru, FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM)
+  if (familias === null) return null
+  const igualAoPadrao = familias.length === PILHAS_MULTIPLICAM_PADRAO.length && PILHAS_MULTIPLICAM_PADRAO.every((familia) => familias.includes(familia))
+  return igualAoPadrao ? undefined : familias
+}
+
 /** O prazo. `null` = torto (modo desconhecido, chave a mais, turnos ou teto fora do teto). */
 export function lerPrazoDaCondicao(cru: unknown): PrazoDaCondicao | null {
-  if (!ehRegistro(cru) || !soChaves(cru, ['modo', 'n', 'deNovo', 'teto', 'contaNaVez', 'umAlvo'])) return null
+  if (!ehRegistro(cru) || !soChaves(cru, CHAVES_DO_PRAZO)) return null
   const modo = umDe(cru.modo, MODOS_DO_PRAZO)
   const deNovo = umDe(cru.deNovo, DE_NOVO_DA_CONDICAO)
-  const n = cru.n === undefined ? undefined : inteiroEntre(cru.n, 1, TURNOS_DO_PRAZO_MAX)
-  const teto = cru.teto === undefined ? undefined : inteiroEntre(cru.teto, PILHAS_MIN, PILHAS_MAX)
+  const n = cru.n === undefined ? undefined : turnosLidos(cru.n)
+  const teto = cru.teto === undefined ? undefined : tetoLido(cru.teto)
   // Kit magnético (lacunas 7 e 8): "conta na vez de quem pôs" e "um alvo por vez", os dois opcionais.
-  const contaNaVez = cru.contaNaVez === undefined ? undefined : cru.contaNaVez === 'quemPos' ? 'quemPos' : null
+  const contaNaVez = cru.contaNaVez === undefined ? undefined : contaNaVezLida(cru.contaNaVez)
   const umAlvo = marcaOpcional(cru.umAlvo)
-  if (modo === null || deNovo === null || n === null || teto === null || contaNaVez === null || umAlvo === 'torta') return null
-  return { modo, ...(n === undefined ? {} : { n }), deNovo, ...(teto === undefined ? {} : { teto }), ...(contaNaVez === undefined ? {} : { contaNaVez }), ...(umAlvo === true ? { umAlvo } : {}) }
+  // Condições personalizáveis (§1 linhas 15 e 16): o que as pilhas multiplicam e o "tira com ajuda", os dois opcionais.
+  const pilhasMultiplicam = cru.pilhasMultiplicam === undefined ? undefined : pilhasMultiplicamLidas(cru.pilhasMultiplicam)
+  const tiraComAjuda = marcaOpcional(cru.tiraComAjuda)
+  if (modo === null || deNovo === null || n === null || teto === null || contaNaVez === null || umAlvo === 'torta' || pilhasMultiplicam === null || tiraComAjuda === 'torta') return null
+  return {
+    modo,
+    ...(n === undefined ? {} : { n }),
+    deNovo,
+    ...(teto === undefined ? {} : { teto }),
+    ...(contaNaVez === undefined ? {} : { contaNaVez }),
+    ...(umAlvo === true ? { umAlvo } : {}),
+    ...(pilhasMultiplicam === undefined ? {} : { pilhasMultiplicam }),
+    ...(tiraComAjuda === true ? { tiraComAjuda } : {}),
+  }
+}
+
+/**
+ * Um campo opcional do ajuste do prazo: ausente = não mexeu; `null` = volta ao padrão (some); senão o leitor do campo.
+ * `'torto'` = valor que o leitor recusa.
+ */
+function campoDoAjuste<T>(cru: unknown, ler: (valor: unknown) => T | null): T | null | undefined | 'torto' {
+  if (cru === undefined || cru === null) return cru
+  const lido = ler(cru)
+  return lido === null ? 'torto' : lido
+}
+
+/** A marca opcional como campo do ajuste: só `true` liga. */
+const ligadaLida = (cru: unknown): true | null => (cru === true ? true : null)
+
+/** Condições personalizáveis (D4): a seção do prazo mexida, campo a campo. `null` = torta ou vazia (nada mexido). */
+function lerAjusteDoPrazo(cru: unknown): AjusteDoPrazo | null {
+  if (!ehRegistro(cru) || !soChaves(cru, CHAVES_DO_PRAZO) || Object.keys(cru).length === 0) return null
+  const modo = cru.modo === undefined ? undefined : umDe(cru.modo, MODOS_DO_PRAZO)
+  const deNovo = cru.deNovo === undefined ? undefined : umDe(cru.deNovo, DE_NOVO_DA_CONDICAO)
+  const n = campoDoAjuste(cru.n, turnosLidos)
+  const teto = campoDoAjuste(cru.teto, tetoLido)
+  const contaNaVez = campoDoAjuste(cru.contaNaVez, contaNaVezLida)
+  const umAlvo = campoDoAjuste(cru.umAlvo, ligadaLida)
+  // A lista igual ao padrão chega como ela mesma (a base pode ter outra): no ajuste, vale o que veio.
+  const pilhasMultiplicam = campoDoAjuste(cru.pilhasMultiplicam, (valor) => listaDe(valor, FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM))
+  const tiraComAjuda = campoDoAjuste(cru.tiraComAjuda, ligadaLida)
+  if (modo === null || deNovo === null || n === 'torto' || teto === 'torto' || contaNaVez === 'torto' || umAlvo === 'torto' || pilhasMultiplicam === 'torto' || tiraComAjuda === 'torto') return null
+  return {
+    ...(modo === undefined ? {} : { modo }),
+    ...(n === undefined ? {} : { n }),
+    ...(deNovo === undefined ? {} : { deNovo }),
+    ...(teto === undefined ? {} : { teto }),
+    ...(contaNaVez === undefined ? {} : { contaNaVez }),
+    ...(umAlvo === undefined ? {} : { umAlvo }),
+    ...(pilhasMultiplicam === undefined ? {} : { pilhasMultiplicam }),
+    ...(tiraComAjuda === undefined ? {} : { tiraComAjuda }),
+  }
+}
+
+/**
+ * Condições personalizáveis (D4): o ajuste de uma variação (`Efeito selo.ajuste`), estrito. O rótulo (o nome da
+ * técnica) de 1 a `ROTULO_DA_VARIACAO_MAX`, e ao menos uma seção; cada seção pelo leitor dela. `null` = torto.
+ */
+export function lerAjusteDaCondicao(cru: unknown): AjusteDaCondicao | null {
+  if (!ehRegistro(cru) || !soChaves(cru, ['rotulo', 'tipo', 'pecas', 'prazo', 'saidas']) || typeof cru.rotulo !== 'string') return null
+  const rotulo = cru.rotulo.trim()
+  if (rotulo === '' || rotulo.length > ROTULO_DA_VARIACAO_MAX) return null
+  const tipo = cru.tipo === undefined ? undefined : lerTipoDaCondicao(cru.tipo)
+  const pecas = cru.pecas === undefined ? undefined : lerPecasDaCondicao(cru.pecas)
+  const prazo = cru.prazo === undefined ? undefined : lerAjusteDoPrazo(cru.prazo)
+  const saidas = cru.saidas === undefined ? undefined : lerSaidasDaCondicao(cru.saidas)
+  if (tipo === null || pecas === null || prazo === null || saidas === null) return null
+  if (tipo === undefined && pecas === undefined && prazo === undefined && saidas === undefined) return null
+  return { rotulo, ...(tipo === undefined ? {} : { tipo }), ...(pecas === undefined ? {} : { pecas }), ...(prazo === undefined ? {} : { prazo }), ...(saidas === undefined ? {} : { saidas }) }
 }
 
 // ─── As saídas ─────────────────────────────────────────────────────────────
