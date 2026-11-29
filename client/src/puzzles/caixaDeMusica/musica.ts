@@ -71,15 +71,23 @@ export const FABRICA_DA_CAIXA_DE_MUSICA: Readonly<Record<MelodiaDeFabrica, Melod
 export const SEGUNDOS_POR_PASSO = 0.3
 
 /**
+ * O pico da nota de uma lâmina. Medido em 29/11 com a régua dos outros puzzles
+ * (`docs/design/puzzles/caixa-de-musica/medir-outros.mts`): com 0,085 a volta
+ * da Canção de ninar dava -28,7 LUFS momentâneo, uns 3 LU acima do acorde mais
+ * forte dos outros (o relevo e o medalhão, -31,4); com 0,066 ela fica junto deles.
+ */
+export const PICO_DA_LAMINA = 0.066
+
+/**
  * A lâmina do pente tocada por um pino: o estalo do pino na ponta da lâmina,
  * a nota limpa que morre devagar e um parcial agudo (o metal fino) que morre
  * antes. Sem glissando: lâmina de aço não desafina.
  */
 export function vozesDaLamina(hz: number, inicio: number, forca = 1): Voz[] {
   return [
-    { fonte: 'ruido', inicio, ataque: 0.001, duracao: 0.012, pico: 0.03 * forca, filtro: { tipo: 'bandpass', hz: 4200, q: 6 } },
-    { fonte: 'osc', forma: 'sine', hzIni: hz, inicio, ataque: 0.003, duracao: 1.3, pico: 0.085 * forca },
-    { fonte: 'osc', forma: 'sine', hzIni: hz * 3.01, inicio, ataque: 0.002, duracao: 0.32, pico: 0.016 * forca },
+    { fonte: 'ruido', inicio, ataque: 0.001, duracao: 0.012, pico: 0.024 * forca, filtro: { tipo: 'bandpass', hz: 4200, q: 6 } },
+    { fonte: 'osc', forma: 'sine', hzIni: hz, inicio, ataque: 0.003, duracao: 1.3, pico: PICO_DA_LAMINA * forca },
+    { fonte: 'osc', forma: 'sine', hzIni: hz * 3.01, inicio, ataque: 0.002, duracao: 0.32, pico: 0.0125 * forca },
   ]
 }
 
@@ -102,11 +110,16 @@ export function receitaDaVolta(notasPorPasso: readonly (readonly number[])[], es
   })
 }
 
-/** O pino entra ou sai do furo do cilindro: um tique de metal miúdo, mais grave ao tirar. */
+/**
+ * O pino entra ou sai do furo do cilindro: um tique de metal miúdo, mais grave ao
+ * tirar. Medido em 29/11: com 0,05 dava uns -58 LUFS momentâneo, abaixo de todo
+ * gesto dos outros puzzles menos o giro do espelho; com 0,19 dá -46,4, perto do
+ * giro do medalhão (-43,9) e um pouco abaixo, porque é o gesto que mais se repete.
+ */
 export function receitaDoPino(ligado: boolean): Voz[] {
   return [
-    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.014, pico: 0.05, filtro: { tipo: 'bandpass', hz: ligado ? 3300 : 2100, q: 5 } },
-    { fonte: 'osc', forma: 'sine', hzIni: ligado ? 1900 : 1300, hzFim: ligado ? 1500 : 1000, inicio: 0.002, ataque: 0.002, duracao: 0.05, pico: 0.012 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.014, pico: 0.19, filtro: { tipo: 'bandpass', hz: ligado ? 3300 : 2100, q: 5 } },
+    { fonte: 'osc', forma: 'sine', hzIni: ligado ? 1900 : 1300, hzFim: ligado ? 1500 : 1000, inicio: 0.002, ataque: 0.002, duracao: 0.05, pico: 0.048 },
   ]
 }
 
