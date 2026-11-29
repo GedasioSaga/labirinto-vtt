@@ -3157,7 +3157,7 @@ function PlayerViewDoCanvas({
     }
     // Fogueira que sai da visão (ou da camada visível) leva a chama junto.
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto)) {
-      sincronizarChamas(scene.chamasPorNo.de(no), no, itens, { cameraScale: scale, vistaDosMoveis })
+      sincronizarChamas(scene.chamasPorNo.de(no), no, itens, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
     }
     // O objeto Fogo que sai da visão (e do telhado à vista) some junto: fogo na névoa nem é criado.
     scene.fogos.sincronizar(props, { cameraScale: scale, grade: currentMap.grid })
@@ -3174,7 +3174,7 @@ function PlayerViewDoCanvas({
     const { naParede: noDaParede } = scene
     const silhuetasNaParede = naParede.filter(temSilhueta)
     desenhadas += drawPropSilhouettes(noDaParede.silhuetas, silhuetasNaParede, scale, res, vistaDosMoveis, currentMap.grid)
-    sincronizarChamas(noDaParede.chamas, noDaParede.chamasNo, silhuetasNaParede, { cameraScale: scale, vistaDosMoveis })
+    sincronizarChamas(noDaParede.chamas, noDaParede.chamasNo, silhuetasNaParede, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
     const feitoNaParede = noDaParede.looks.draw(noDaParede.imagens, noDaParede.rotulos, naParede, currentMap.grid, scale, latestRef.current.imagemDaMesa)
     contagem.images += feitoNaParede.images
     contagem.labels += feitoNaParede.labels

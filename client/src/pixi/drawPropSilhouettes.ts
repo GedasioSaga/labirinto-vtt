@@ -402,7 +402,7 @@ const IMAGE_ALPHA = 1
 export const COR_DA_SOMBRA_DOS_MOVEIS = COR_DA_SOMBRA
 export const ALFA_DA_SOMBRA_DOS_MOVEIS = FORCA_DA_SOMBRA
 
-type ModuloDoRaster = typeof import('./rasterDosMoveis')
+export type ModuloDoRaster = typeof import('./rasterDosMoveis')
 type CarregadorDoRaster = () => Promise<ModuloDoRaster>
 
 const carregarDoChunk: CarregadorDoRaster = () => import('./rasterDosMoveis')
@@ -458,6 +458,11 @@ export function carregarMoveisDoMeioTermo(): Promise<ModuloDoRaster> {
   return carregandoORaster
 }
 
+/** O módulo dos móveis, se já chegou (`null` = ainda não: quem precisa dele pede com `carregarMoveisDoMeioTermo`). */
+export function moduloDosMoveisCarregado(): ModuloDoRaster | null {
+  return moduloDoRaster
+}
+
 /** A falha já foi tratada em `carregarMoveisDoMeioTermo`: aqui só fica o aviso, e a passada segue no desenho de linhas. */
 function avisarFalhaDoRaster(erro: unknown): void {
   console.warn('[meio-termo] o desenho com textura dos móveis não carregou; fica o desenho de linhas', erro)
@@ -506,7 +511,8 @@ function drawTexturedFurniture(
   gradeDoMapa: number | undefined,
   sombra: Graphics | undefined,
 ): boolean {
-  const imagem = raster.imagemParaDesenhar(prop, cameraScale, rendererResolution, vista, gradeDoMapa)
+  // O móvel que mexe (I0-e) cola só a parte parada: as peças vêm por cima, no nó da tela (`pecasQueMexem.ts`).
+  const imagem = raster.imagemParaDesenhar(prop, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(prop, vista))
   if (imagem === null) return false
   const mostrar = imagem.mostrar
   if (mostrar === null) {

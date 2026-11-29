@@ -65,3 +65,33 @@ export function anguloDaAnimacao(a: AnimacaoDoMovel, ms: number): number {
 export function acesoNaAnimacao(a: AnimacaoDoMovel, ms: number): boolean {
   return a.animador !== 'piscar' || faseDaAnimacao(a, ms) < 0.5
 }
+
+/**
+ * Como o pivô (em fração 0..1) vira distância na pegada do objeto:
+ * - `quadrada`: o desenho é um quadrado que escala com o MENOR lado e fica no meio (engrenagem, relógios, esfera,
+ *   portal, respiradouro, caldeirão): o pivô anda o menor lado nos dois eixos;
+ * - `pegada`: o desenho estica com a pegada (a lâmina, o semáforo, a caldeira): cada eixo anda o seu lado.
+ */
+export type EscalaDoPivo = 'quadrada' | 'pegada'
+
+/** O pivô em px de mundo a partir do meio do objeto, no plano dele (antes do giro). */
+export function pivoNoObjeto(a: AnimacaoDoMovel, escala: EscalaDoPivo, largura: number, altura: number): { x: number; y: number } {
+  const menor = Math.min(largura, altura)
+  const lx = escala === 'quadrada' ? menor : largura
+  const ly = escala === 'quadrada' ? menor : altura
+  return { x: (a.pivo.x - 0.5) * lx, y: (a.pivo.y - 0.5) * ly }
+}
+
+/**
+ * Os tipos com peça que mexe (girar, oscilar, piscar) ou vapor em ALGUMA versão, ligados na tela em 29/11/2026
+ * (`pixi/pecasQueMexem.ts`, `pixi/vaporDosMoveis.ts`). Quem diz QUAL versão mexe é o registro do lado do raster
+ * (`texturas/meioTermo/moveis/pecasQueMexem.ts`); um teste confere que as duas listas batem.
+ */
+export const TIPOS_QUE_MEXEM: readonly string[] = [
+  'engrenagem', 'mostradorDeRelogio', 'esferaArmilar', 'portalMagico', 'relogioDePe', 'laminaPendular', 'semaforo',
+  'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao',
+]
+
+export function ehMovelQueMexe(tipo: string | undefined): boolean {
+  return tipo !== undefined && TIPOS_QUE_MEXEM.includes(tipo)
+}

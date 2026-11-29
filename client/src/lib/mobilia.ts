@@ -25,6 +25,7 @@ import {
 } from './mobilia/chafariz'
 import { ehMovelDeVento, formaDoMoinho, gravarFormaDoVento, normalizarFormaDoVento, ventoDoMovel, type FormaDoMoinho, type VentoDoMovel } from './mobilia/cataVento'
 import { ehPonte, gravarFormaDaPonte, normalizarFormaDaPonte, type FormaDaPonte } from './mobilia/ponte'
+import { ehMovelQueMexe } from './mobilia/animadores'
 import { ehCova, gravarFormaDaCova, normalizarFormaDaCova, type FormaDaCova } from './mobilia/cova'
 import { ehMontanha, gravarNeveDaMontanha, normalizarNeveDaMontanha, type NeveDaMontanha } from './mobilia/montanha'
 import {
@@ -1078,7 +1079,7 @@ export function temChama(tipo: TipoMobilia | undefined): boolean {
  * de quem cuidar no fim da passada.
  */
 export function temParteAnimada(tipo: TipoMobilia | undefined): boolean {
-  return temChama(tipo) || ehChafariz(tipo) || ehMovelDeVento(tipo) || tipo === 'saidaDeEsgoto' || tipo === 'fonteDeParede'
+  return temChama(tipo) || ehChafariz(tipo) || ehMovelDeVento(tipo) || tipo === 'saidaDeEsgoto' || tipo === 'fonteDeParede' || ehMovelQueMexe(tipo)
 }
 
 /**

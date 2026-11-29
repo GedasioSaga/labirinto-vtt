@@ -439,6 +439,13 @@ export const montarPortalMagicoQueMexe: MontarMovel = (c, cena) => vortice(c, ce
 const queMexeArcano: MontarMovel = (c, cena) => vortice(c, cena, VORTICE_ARCANO)
 const queMexeGelo: MontarMovel = (c, cena) => vortice(c, cena, VORTICE_DE_GELO)
 
+/** A parte parada de cada versão que gira, pelo id da versão (o que fica no mapa por baixo do redemoinho, 29/11/2026). */
+export const PARTES_PARADAS_DO_PORTAL_MAGICO: Readonly<Record<string, MontarMovel>> = {
+  infernal: montarPortalMagico,
+  arcano: paradoArcano,
+  gelo: paradoGelo,
+}
+
 /** O redemoinho de cada versão que gira (o Apagado não tem), pelo id da versão. */
 export const VORTICE_DO_PORTAL_MAGICO: Readonly<Record<string, MontarMovel>> = {
   infernal: montarPortalMagicoQueMexe,

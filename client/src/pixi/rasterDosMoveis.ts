@@ -13,7 +13,7 @@ import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../lib/stairCurve'
 import { FATIA_DO_LADRILHO_MS } from '../texturas/ladrilhos'
 import { LUGARES_DE_MATERIAL, materialMaisPerto, type OpcaoDeMaterial } from '../texturas/meioTermo/materiais'
-import { escalaDoNivel, GRADE_DE_REFERENCIA, montarCena, preparoDaCena, temTextura, type DesenhoDoMovel } from '../texturas/meioTermo/moveis'
+import { escalaDoNivel, GRADE_DE_REFERENCIA, montarCena, preparoDaCena, temTextura, type DesenhoDoMovel, type ParteDoMovel } from '../texturas/meioTermo/moveis'
 import { pintaOGiroNaTresQuartos } from '../texturas/meioTermo/moveis/tresQuartos'
 import { G } from '../texturas/meioTermo/moveis/contexto'
 import { BYTES_DE_TRABALHO_POR_PIXEL, limitesDaCena, pintarCenaEmPassos, type Cena, type LimitesDaImagem } from '../texturas/meioTermo/moveis/motor'
@@ -26,6 +26,12 @@ import { planejarMovel, type GeometriaDaCercaEmCasas, type MovelCarregado, type 
 import { pedirTrechoDesenhado, planejarTrecho, type PlanoDaPlanta } from '../texturas/desenhado/trecho'
 import { pedirVasoDesenhado, planejarVaso } from '../texturas/desenhado/vaso'
 import { varianteDoGiro } from '../lib/carimbos'
+import { movelQueMexe as movelQueMexeDoRegistro } from '../texturas/meioTermo/moveis/pecasQueMexem'
+
+// O MÓVEL QUE MEXE (I0-e, 29/11/2026): a tela (`pecasQueMexem.ts`, `vaporDosMoveis.ts`) lê o registro por este
+// módulo, que já carrega sob demanda; nada do desenho dos móveis entra no pacote de partida.
+export { movelQueMexe, vaporDoMovel, TIPOS_COM_PECA_QUE_MEXE, TIPOS_COM_VAPOR, type MovelQueMexe, type PecaQueMexe, type VaporDoMovel } from '../texturas/meioTermo/moveis/pecasQueMexem'
+export type { ParteDoMovel } from '../texturas/meioTermo/moveis'
 
 /**
  * IMAGEM PRONTA DOS MÓVEIS do Meio-Termo (plano
@@ -197,6 +203,8 @@ function textoDoDesenho(chave: Omit<ChaveDoMovel, 'nivel'>): string {
   // A VERSÃO (I0-a) entra no fim, separada da variante (o fogo, a pilha, a lápide): as duas convivem no mesmo objeto.
   // Ausente (a 1ª versão) não entra, e a chave de todo objeto de antes fica a mesma.
   if (d.versao !== undefined) partes.push(`w${d.versao}`)
+  // A PARTE do móvel que mexe (I0-e): a parada ou uma peça; a imagem inteira não leva nada, e a chave dela fica a mesma.
+  if (d.parte !== undefined) partes.push(`p${d.parte}`)
   return partes.join('|')
 }
 
@@ -244,7 +252,7 @@ function sementeDoTexto(texto: string): number {
 }
 
 /** A chave da imagem do móvel, ou `null` se o tipo ainda não tem desenho com textura. */
-export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos'): ChaveDoMovel | null {
+export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', parte?: ParteDoMovel): ChaveDoMovel | null {
   const tipo = prop.mobilia
   if (!temTextura(tipo)) return null
   const giro = giroDaImagem(prop)
@@ -289,11 +297,23 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   // (que entra no texto da chave: até 4 imagens por móvel girado): é o que a cena da imagem lê.
   // A VERSÃO (I0-a) entra DEPOIS da semente: trocar a versão não troca o veio da madeira nem o desenho das pedras.
   const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
-  const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}) }
+  // A PARTE (I0-e) também entra depois da semente: a parada e as peças têm o veio da imagem inteira.
+  const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}), ...(parte !== undefined ? { parte } : {}) }
   const nivel = nivelDeResolucao(cameraScale, rendererResolution)
   if (vista !== 'tres-quartos') return { ...parcial, desenho, nivel }
   // 3/4 (MT11): outra imagem (a vista entra no texto da chave), com o mesmo quarto de volta pintado.
   return { ...parcial, vistaDoMapa: 'tres-quartos', desenho: { ...desenho, vista }, nivel }
+}
+
+/**
+ * O MÓVEL QUE MEXE no mapa (I0-e, 29/11/2026): a imagem de baixo é só a PARTE PARADA (`parada`), e as peças vêm por
+ * cima, num nó da tela (`pecasQueMexem.ts`), no repouso com "menos movimento". Na 3/4 (`vista`), na versão que não
+ * mexe e em tipo sem textura: `undefined`, a imagem inteira de sempre.
+ */
+export function parteParadaDoMovel(prop: Pick<MovelParaImagem, 'mobilia' | 'mobiliaVersao'>, vista?: 'tres-quartos'): ParteDoMovel | undefined {
+  const tipo = prop.mobilia
+  if (vista !== undefined || !temTextura(tipo)) return undefined
+  return movelQueMexeDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)) === null ? undefined : 'parada'
 }
 
 // ---------- DESENHADO (plano de 29/10/2026, F3; CONTRATO.md 10.8) ----------
@@ -796,14 +816,15 @@ export class RasterDosMoveis {
    * pronta de outro nível do mesmo desenho (a troca de zoom não volta ao
    * desenho de linhas); senão nenhuma.
    */
-  imagemParaDesenhar(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', gradeDoMapa?: number): ImagemParaDesenhar | null {
-    const desenhada = ehPlanta(prop.mobilia) ? chaveDaPlanta(prop, cameraScale, rendererResolution, vista, gradeDoMapa) : chaveDesenhada(prop, cameraScale, rendererResolution, vista, gradeDoMapa)
+  imagemParaDesenhar(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', gradeDoMapa?: number, parte?: ParteDoMovel): ImagemParaDesenhar | null {
+    // A parte do móvel que mexe (I0-e) só existe no Atual: o Desenhado não tem as peças separadas.
+    const desenhada = parte !== undefined ? null : ehPlanta(prop.mobilia) ? chaveDaPlanta(prop, cameraScale, rendererResolution, vista, gradeDoMapa) : chaveDesenhada(prop, cameraScale, rendererResolution, vista, gradeDoMapa)
     if (desenhada === 'esperando' && this.aberta !== null) this.esperandoODesenhado.set(this.aberta.dono, this.aberta.repintar)
     if (desenhada !== null && desenhada !== 'esperando') {
       const pronta = this.imagemDesenhada(desenhada, prop, cameraScale, rendererResolution, vista)
       if (pronta !== null) return pronta
     }
-    const chave = chaveDoMovel(prop, cameraScale, rendererResolution, vista)
+    const chave = chaveDoMovel(prop, cameraScale, rendererResolution, vista, parte)
     if (chave === null) return null
     const pedida = this.pedir(chave)
     if (pedida.pronta) return { pedida, mostrar: pedida }

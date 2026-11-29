@@ -12,6 +12,7 @@ import { LUGARES_DE_MATERIAL, ehMaterial, type OpcaoDeMaterial } from '../materi
 import { G, materialDaPeca, type LadoDoMovel, type MateriaisDoMovel, type MontarMovel, type PrepararCena } from './contexto'
 import { criarPecas, pintarCena, type Cena, type LimitesDaImagem, type MaterialDaPeca } from './motor'
 import { montadorDaVersao } from './versoes'
+import { movelQueMexe } from './pecasQueMexem'
 import { montarBarril } from './barril'
 import { montarCaixa } from './caixa'
 import { montarBau } from './bau'
@@ -998,14 +999,14 @@ const MONTADORES = {
   iglu: montarIglu,
   treno: montarTreno,
   // L09. O portal é a imagem INTEIRA da 1ª versão (a parte parada e o redemoinho em repouso): a do catálogo e a de
-  // "menos movimento"; o redemoinho que gira por cima é do animador `girar`, ainda não ligado na tela.
+  // "menos movimento"; no mapa, a parte parada e o redemoinho por cima, no animador `girar` (`pecasQueMexem.ts`).
   portalMagico: montarPortalMagicoInfernal,
   respiradouroVulcanico: montarRespiradouroVulcanico,
   estacaComCranio: montarEstacaComCranio,
   pilarDeOssos: montarPilarDeOssos,
   // L10. Cada um é a imagem INTEIRA da 1ª versão (a parte parada e a peça que mexe em repouso), como o portal: a do
-  // catálogo e a de "menos movimento". As rodas, os ponteiros, os anéis, o pêndulo e o vapor por cima esperam os
-  // animadores `girar`, `oscilar` e `vapor` na tela (`PECAS_QUE_GIRAM_*` e `ANIMACAO_DO_*` nos arquivos de cada um).
+  // catálogo. No mapa (29/11/2026), a parte parada e, por cima, as rodas, os ponteiros, os anéis e o pêndulo nos
+  // animadores `girar` e `oscilar`, e o vapor no `vapor` (`pecasQueMexem.ts`, `pixi/pecasQueMexem.ts`).
   engrenagem: montarEngrenagemSimples,
   relogioDePe: montarRelogioDePeClassico,
   caldeiraAVapor: montarCaldeiraAVapor,
@@ -1182,6 +1183,29 @@ export interface DesenhoDoMovel {
    * 1ª, o desenho de `MONTADORES`. Separada da `variante` (o fogo, a pilha, a lápide), que segue para o contexto.
    */
   readonly versao?: string
+  /**
+   * Só no MÓVEL QUE MEXE (I0-e ligado em 29/11/2026, `pecasQueMexem.ts`): `parada` = só a parte parada (a que fica no
+   * mapa), `peca:<i>` = só a i-ésima peça que mexe, em repouso (a imagem que a tela gira, balança ou acende por cima).
+   * Ausente = a imagem inteira, a de sempre (catálogo, folha, 3/4).
+   */
+  readonly parte?: ParteDoMovel
+}
+
+/** A parte do móvel que mexe que a imagem pinta (`DesenhoDoMovel.parte`). */
+export type ParteDoMovel = 'parada' | `peca:${number}`
+
+/** Não pinta nada: a peça pedida não existe nesta versão (a imagem sai vazia, transparente). */
+const NADA: MontarMovel = () => undefined
+
+/** O montador da parte pedida, ou o de sempre sem parte (ou se o tipo não mexe nesta versão). */
+function montadorDaParte(d: DesenhoDoMovel): MontarMovel {
+  const inteira = montadorDaVersao(d.tipo, d.versao) ?? MONTADORES[d.tipo]
+  if (d.parte === undefined) return inteira
+  const mexe = movelQueMexe(d.tipo, d.versao)
+  if (mexe === null) return inteira
+  if (d.parte === 'parada') return mexe.parada
+  const indice = Number(d.parte.slice('peca:'.length))
+  return mexe.pecas[indice]?.montar ?? NADA
 }
 
 /**
@@ -1230,9 +1254,9 @@ export function montarCena(d: DesenhoDoMovel): Cena {
   const h = d.casasH * G
   const cena: Cena = { partes: [], sombras: [] }
   const contexto = { w, h, hw: w / 2, hh: h / 2, g: G, lado: d.lado, m: materiaisDoDesenho(d), peca: criarPecas(d.semente), forma: d.forma ?? 'retangular', curva: d.curva ?? 0, variante: d.variante ?? 0, giro: d.giro ?? 0, tracado: d.tracado, vista: d.vista }
-  // A VERSÃO (I0-a, 28/11/2026): o desenho dela, se o tipo tem (`versoes/index.ts`); senão o de sempre.
-  const montar = montadorDaVersao(d.tipo, d.versao) ?? MONTADORES[d.tipo]
-  montar(contexto, cena)
+  // A VERSÃO (I0-a, 28/11/2026): o desenho dela, se o tipo tem (`versoes/index.ts`); senão o de sempre. No móvel que
+  // mexe (I0-e, 29/11/2026), a parte pedida: a parada ou uma das peças.
+  montadorDaParte(d)(contexto, cena)
   // O quarto de volta é pintado NAS DUAS VISTAS (achado V2 de 12/11/2026): a forma das sombras gira com a cena e o
   // deslocamento delas entra depois, na pintura, então a sombra cai sempre para baixo à direita. Na 3/4 é pintado
   // antes de subir o tampo (a frente fica embaixo na tela). A placa já pinta o dela no desenho.
