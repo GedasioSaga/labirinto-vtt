@@ -3,21 +3,26 @@ import { quemApaga } from '../../../lib/condicoes/frasesDaCondicao'
 import {
   CD_MAX,
   CD_MIN,
+  FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM,
   PAGA_MAX,
   PILHAS_MAX,
   PILHAS_MIN,
+  PILHAS_MULTIPLICAM_PADRAO,
+  pilhasMultiplicamDo,
   SAIDAS_DA_CONDICAO_MAX,
   TETO_DE_PILHAS_PADRAO,
   TURNOS_DO_PRAZO_MAX,
   TURNOS_PADRAO_DA_CONDICAO,
   type CondicaoMontada,
+  type FamiliaDaPecaDaCondicao,
+  type FamiliaQueAsPilhasMultiplicam,
   type PrazoDaCondicao,
   type SaidaDaCondicao,
   type TipoDaSaida,
 } from '../../../lib/condicoes/modelo'
 import { Caixa, Campo, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, Tirar } from '../../batalha/editor/pecas/controlesDaPeca'
 import { PastilhaDeCondicao } from '../../PastilhaDeCondicao'
-import type { AtributoDaPeca } from './registro'
+import { REGISTRO_DAS_PECAS_DA_CONDICAO, type AtributoDaPeca } from './registro'
 import './pecas/estilo'
 import {
   ATRIBUTO_DO_PAGAR_DE_PARTIDA,
@@ -75,6 +80,29 @@ function comContaNaVez(prazo: PrazoDaCondicao, liga: boolean): PrazoDaCondicao {
 function comUmAlvo(prazo: PrazoDaCondicao, liga: boolean): PrazoDaCondicao {
   const { umAlvo: _umAlvo, ...sem } = prazo
   return liga ? { ...sem, umAlvo: true } : sem
+}
+
+/** Condições personalizáveis (§1 linha 16): liga ou tira o "sai também com golpe de ajuda" do "até o próximo golpe". */
+function comTiraComAjuda(prazo: PrazoDaCondicao, liga: boolean): PrazoDaCondicao {
+  const { tiraComAjuda: _tiraComAjuda, ...sem } = prazo
+  return liga ? { ...sem, tiraComAjuda: true } : sem
+}
+
+/**
+ * Condições personalizáveis (§1 linha 15, D6): uma família a mais ou a menos no que as pilhas e a força multiplicam.
+ * A lista fica na ordem da tela; igual ao padrão (a vez e o atributo) = sem o campo, como a condição de antes; vazia vale.
+ */
+function comMultiplicada(prazo: PrazoDaCondicao, familia: FamiliaQueAsPilhasMultiplicam, liga: boolean): PrazoDaCondicao {
+  const atuais = pilhasMultiplicamDo(prazo)
+  const lista = FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM.filter((cada) => (cada === familia ? liga : atuais.includes(cada)))
+  const { pilhasMultiplicam: _pilhasMultiplicam, ...sem } = prazo
+  const comoOPadrao = lista.length === PILHAS_MULTIPLICAM_PADRAO.length && PILHAS_MULTIPLICAM_PADRAO.every((cada) => lista.includes(cada))
+  return comoOPadrao ? sem : { ...sem, pilhasMultiplicam: lista }
+}
+
+/** A peça é de uma família que as pilhas e a força podem multiplicar. */
+function ehMultiplicavel(tipo: FamiliaDaPecaDaCondicao): tipo is FamiliaQueAsPilhasMultiplicam {
+  return FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM.some((familia) => familia === tipo)
 }
 
 interface LinhaDaSaidaProps {
@@ -171,6 +199,11 @@ export interface PrazoESaidaProps {
  *
  * Os turnos e o teto ficam gravados mesmo fora do modo deles (`PrazoDaCondicao`): o número volta quando
  * o mestre volta ao modo.
+ *
+ * Condições personalizáveis (§1 linhas 15 e 16, E5): o que vinha embutido virou caixa. O que as pilhas e a força da
+ * habilidade multiplicam (`pilhasMultiplicam`; padrão o Efeito na vez e o Muda atributo) e, no "até o próximo golpe",
+ * o "sai também com golpe de ajuda" (`tiraComAjuda`; padrão não, a Redoma das fichas sim). O "sai com ajuda" também
+ * fica gravado fora do modo dele.
  */
 export function PrazoESaida({ condicao, aoMudarPrazo, aoMudarSaidas, contexto, atributos = ATRIBUTOS_DA_FICHA, pastilhaDe = simboloDaFabricaPeloId, aoVerCondicao }: PrazoESaidaProps) {
   const { prazo, saidas } = condicao
@@ -179,6 +212,9 @@ export function PrazoESaida({ condicao, aoMudarPrazo, aoMudarSaidas, contexto, a
   const nTurnos = prazo.n ?? TURNOS_PADRAO_DA_CONDICAO
   const teto = prazo.teto ?? TETO_DE_PILHAS_PADRAO
   const podePor = SAIDAS_NA_TELA.filter((opcao) => !SAIDAS_UNICAS.includes(opcao.valor) || !saidas.some((saida) => saida.tipo === opcao.valor))
+  const multiplicadas = pilhasMultiplicamDo(prazo)
+  // O "multiplicam" só aparece quando conta: com pilha, ou com peça de número que a força da habilidade multiplicaria.
+  const mostraMultiplica = prazo.deNovo === 'pilha' || condicao.pecas.some((peca) => ehMultiplicavel(peca.tipo))
 
   const mudarSaida = (indice: number, saida: SaidaDaCondicao) => aoMudarSaidas(saidas.map((outra, i) => (i === indice ? saida : outra)))
   const tirarSaida = (indice: number) => aoMudarSaidas(saidas.filter((_, i) => i !== indice))
@@ -196,6 +232,11 @@ export function PrazoESaida({ condicao, aoMudarPrazo, aoMudarSaidas, contexto, a
           </>
         )}
       </Frase>
+      {prazo.modo === 'proximoGolpe' && (
+        <Frase sub>
+          <Caixa rotulo="Sai também com golpe de ajuda (cura ou reforço nele)" marcado={prazo.tiraComAjuda === true} onChange={(liga) => aoMudarPrazo(comTiraComAjuda(prazo, liga))} />
+        </Frase>
+      )}
       {prazo.modo === 'turnos' && prazo.contaNaVez === 'quemPos' && (
         <Nota>{`Desconta no fim da vez de quem pôs, e a vez em que pôs não conta: ${nTurnos} ${nTurnos === 1 ? 'turno' : 'turnos'} = até o fim da ${nTurnos === 1 ? 'próxima vez' : `${nTurnos}ª vez seguinte`} dele. Posta pelo mestre, conta na vez de quem tem.`}</Nota>
       )}
@@ -215,7 +256,23 @@ export function PrazoESaida({ condicao, aoMudarPrazo, aoMudarSaidas, contexto, a
           </>
         )}
       </Frase>
-      {prazo.deNovo === 'pilha' && <Nota>Cada pilha soma de novo os números do Efeito na vez e do Muda atributo. As % de Dano e cura não acumulam.</Nota>}
+      {mostraMultiplica && (
+        <Frase sub>
+          <Texto>{prazo.deNovo === 'pilha' ? 'As pilhas e a força da habilidade multiplicam' : 'A força da habilidade multiplica'}</Texto>
+          {FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM.map((familia) => (
+            <Caixa key={familia} rotulo={REGISTRO_DAS_PECAS_DA_CONDICAO[familia].nome} marcado={multiplicadas.includes(familia)} onChange={(liga) => aoMudarPrazo(comMultiplicada(prazo, familia, liga))} />
+          ))}
+        </Frase>
+      )}
+      {mostraMultiplica && (
+        <Nota>
+          {multiplicadas.length === 0
+            ? 'Nada multiplica: as pilhas só contam, e a força da habilidade não muda os números.'
+            : prazo.deNovo === 'pilha'
+              ? 'Cada pilha soma de novo os números das peças marcadas; a força ×N da habilidade que a põe multiplica as mesmas.'
+              : 'A habilidade que a põe pode dar força ×N: ela multiplica os números das peças marcadas.'}
+        </Nota>
+      )}
 
       <Campo rotulo="Sai antes, se (basta uma)">
         {saidas.length > 0 || derivadas.length > 0 ? (

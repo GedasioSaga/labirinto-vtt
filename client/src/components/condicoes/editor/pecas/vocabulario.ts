@@ -20,11 +20,14 @@ import {
   TIPOS_DA_CONDICAO,
   TIPOS_DE_DANO,
   TIPOS_DE_SAIDA,
+  REACOES_QUE_O_NAO_DESVIA_TIRA,
+  type AlvoMasDoBloqueio,
   type BloqueioDaCondicao,
   type CondicaoMontada,
   type DeNovoDaCondicao,
   type ModoDoPrazo,
   type PecaDaCondicaoDa,
+  type ReacaoQueONaoDesviaTira,
   type SaidaDaCondicao,
   type TipoDaCondicao,
   type TipoDaSaida,
@@ -71,11 +74,22 @@ export function casas(n: number): string {
 
 const comNome = (id: string): AtributoDaPeca => ({ id, nome: nomeDoAtributoDaPeca(id) })
 
+/**
+ * Condições personalizáveis (§1 linha 17): o rótulo diz o que o motor mexe de verdade (rework D10, `alvoNoMotor` em
+ * lib/condicoes/traducao.ts): a Velocidade é a Agilidade, e a CA é o mod da reação.
+ */
+const NO_MOTOR: Readonly<Record<string, string>> = { velocidade: 'no motor, a Agilidade', ca: 'no motor, o mod da reação' }
+
+const comNomeEMotor = (id: string): AtributoDaPeca => {
+  const noMotor = NO_MOTOR[id]
+  return noMotor === undefined ? comNome(id) : { id, nome: `${nomeDoAtributoDaPeca(id)} (${noMotor})` }
+}
+
 /** Os 8 atributos da ficha de One Piece: os testes de saída (d20 + o mod do atributo). */
 export const ATRIBUTOS_DA_FICHA: readonly AtributoDaPeca[] = ['forca', 'agilidade', 'percepcao', 'resistencia', 'intuicao', 'espirito', 'carisma', 'determinacao'].map(comNome)
 
 /** O que o Muda atributo mexe sem o sistema da mesa (`STATUS` do protótipo): os 8, mais Velocidade, CA, Dano e Alcance. */
-export const ATRIBUTOS_DO_STATUS: readonly AtributoDaPeca[] = [...ATRIBUTOS_DA_FICHA, ...['velocidade', 'ca', 'dano', 'alcance'].map(comNome)]
+export const ATRIBUTOS_DO_STATUS: readonly AtributoDaPeca[] = [...ATRIBUTOS_DA_FICHA, ...['velocidade', 'ca', 'dano', 'alcance'].map(comNomeEMotor)]
 
 /** Os atributos como escolhas da lista. */
 export function opcoesDosAtributos(atributos: readonly AtributoDaPeca[]): readonly OpcaoDaCondicao<string>[] {
@@ -123,6 +137,34 @@ const EXPLICACAO_DO_BLOQUEIO: Readonly<Record<BloqueioDaCondicao, { nome: string
 
 /** Os bloqueios na ordem da frase, com o nome e o que querem dizer na mesa (`BLOQUEIOS` do protótipo). */
 export const BLOQUEIOS_NA_TELA: readonly { bloqueio: BloqueioDaCondicao; nome: string; explica: string }[] = BLOQUEIOS_DA_CONDICAO.map((bloqueio) => ({ bloqueio, ...EXPLICACAO_DO_BLOQUEIO[bloqueio] }))
+
+/** Condições personalizáveis (§1 linha 12): o que o "Não pode desviar" tira; `duas` = a Esquiva e o Contra-ataque (o padrão, sem `desviaTira`). */
+export type ReacoesDoNaoDesvia = 'duas' | ReacaoQueONaoDesviaTira
+
+export const REACOES_DO_NAO_DESVIA_NA_TELA = opcoes<ReacoesDoNaoDesvia>(['duas', ...REACOES_QUE_O_NAO_DESVIA_TIRA], { duas: 'a Esquiva e o Contra-ataque', esquiva: 'só a Esquiva', contra: 'só o Contra-ataque' })
+
+/** O que o cartão do "Não pode desviar" explica, conforme o que ele tira. */
+export const EXPLICA_DO_NAO_DESVIA: Readonly<Record<ReacoesDoNaoDesvia, string>> = {
+  duas: EXPLICACAO_DO_BLOQUEIO.naoDesvia.explica,
+  esquiva: 'sem Esquiva; o Contra-ataque fica',
+  contra: 'sem Contra-ataque; a Esquiva fica',
+}
+
+/** As reações que a peça tira, na escolha da tela (uma só = ela; ausente ou as duas = `duas`). */
+export function reacoesDoNaoDesvia(peca: PecaDaCondicaoDa<'bloqueio'>): ReacoesDoNaoDesvia {
+  const tira = peca.desviaTira ?? REACOES_QUE_O_NAO_DESVIA_TIRA
+  return tira.length === 1 && tira[0] !== undefined ? tira[0] : 'duas'
+}
+
+/**
+ * Condições personalizáveis (§1 linha 13, rework D10): o "Não pode ser alvo" à vista. O golpe de um alvo não mira nele;
+ * a área pega e a ajuda pode, a não ser que o mestre desligue (`alvoMas`).
+ */
+export function explicaDoNaoPodeSerAlvo(alvoMas: AlvoMasDoBloqueio | undefined): string {
+  const area = alvoMas?.area === false ? 'a área também não pega' : 'a área pega'
+  const ajuda = alvoMas?.ajuda === false ? 'a ajuda também não' : 'a ajuda pode'
+  return `golpe de um alvo não mira nele; ${area}, ${ajuda}`
+}
 
 // ─── Marca e Aura ──────────────────────────────────────────────────────────
 

@@ -75,9 +75,9 @@ export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque'
 
 /**
  * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo; a Intangível ao lado do Dano e cura): o que o "Pôr
- * peça" oferece. A Nota fica de fora até a E5 das condições personalizáveis (a tela dela); as 6 das fichas já a levam.
+ * peça" oferece. A Nota, por último, entrou na E5 das condições personalizáveis (a tela dela).
  */
-export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra']
+export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra', 'nota']
 
 /** O que quem está com a condição não pode fazer (`BLOQUEIOS` do protótipo). */
 export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDesvia' | 'naoMove' | 'naoTecnica' | 'soSimples' | 'naoAlvo'

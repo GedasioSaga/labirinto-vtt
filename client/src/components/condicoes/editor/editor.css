@@ -33,6 +33,10 @@
 [data-familia='contra'] {
   --cor-peca: var(--lb-peca-gelo);
 }
+/* Condições personalizáveis (E5): a Nota, que só lembra (a cor do registro). */
+[data-familia='nota'] {
+  --cor-peca: var(--lb-peca-latao);
+}
 
 /* ---------------------------------------------------------------- primitivos */
 .lb-cde-rot {
@@ -68,6 +72,14 @@
   color: var(--lb-color-brass-bright);
   font: 600 10px / 16px var(--lb-font-sans);
   vertical-align: 2px;
+}
+/* A caixa da Nota: o campo das peças (`lb-pc__txt`) em várias linhas, na largura da peça; cresce só para baixo. */
+.lb-pc__txt.lb-cde-lembrete {
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 8px;
+  line-height: 1.45;
+  resize: vertical;
 }
 .lb-cde-frase {
   display: flex;

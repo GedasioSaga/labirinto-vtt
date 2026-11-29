@@ -639,8 +639,11 @@ export function ligacaoDoCartaoDoArquivo(value: Record<string, unknown>): Pick<C
   }
 }
 
-/** Teto do JSON da mecânica guardada: as peças cabem folgadas (8 efeitos, fórmulas de 200); mais que isto é lixo. */
-const MECANICA_GUARDADA_MAX = 16_000
+/**
+ * Teto do JSON da mecânica guardada: as peças cabem folgadas (8 efeitos, fórmulas de 200); mais que isto é lixo.
+ * Exportado para o aviso de tamanho do editor da condição na habilidade (condições personalizáveis, E5).
+ */
+export const MECANICA_GUARDADA_MAX = 16_000
 
 /**
  * A mecânica do cartão como veio, em cópia funda e só JSON. Objeto que passa

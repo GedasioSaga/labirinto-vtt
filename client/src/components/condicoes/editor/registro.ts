@@ -182,14 +182,16 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
     nova: () => ({ tipo: 'gatilho', gatilho: { turnos: 3, vezes: 'uma', aoDisparar: 'some', pecas: [{ tipo: 'dano', valor: 30 }] } }),
     Componente: PecaGatilho,
   },
+  // Condições personalizáveis (§1 linha 3, E5): a Marca nova nasce só com o que o nome diz (×2, sai com o golpe); o
+  // "desvia com desvantagem" é caixa à parte, desligada, como na Marca da técnica (E2). A Marcado de fábrica segue com ela.
   marca: {
     familia: 'marca',
     nome: 'Marca',
-    faz: 'O próximo golpe nele dá mais dano; quem tem desvia com desvantagem.',
+    faz: 'O próximo golpe nele: multiplica o dano, sai com vantagem ou o faz desviar com desvantagem, cada um à parte.',
     icone: 'marca',
     cor: 'var(--lb-peca-selo)',
     novo: false,
-    nova: () => ({ tipo: 'marca', mult: 2, quem: 'todos', sai: true, desvDesv: true }),
+    nova: () => ({ tipo: 'marca', mult: 2, quem: 'todos', sai: true, desvDesv: false }),
     Componente: PecaMarca,
   },
   aura: {
@@ -212,13 +214,13 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
     nova: () => ({ tipo: 'contra', apaga: ['queimando'], impede: true }),
     Componente: PecaContra,
   },
-  // Condições personalizáveis (PLANO.md D7, E1): a Nota, que só lembra. Fora de `FAMILIAS_DA_CONDICAO` até a E5 (o
-  // "Pôr peça" não a oferece ainda); a entrada existe para abrir a condição que já a leva (as 6 das fichas).
+  // Condições personalizáveis (PLANO.md D7, E1 a entrada, E5 a tela): a Nota, que só lembra; desde a E5 o "Pôr peça" a
+  // oferece (`FAMILIAS_DA_CONDICAO`). As 6 das fichas a levam com o lembrete de antes.
   nota: {
     familia: 'nota',
     nome: 'Nota',
-    faz: 'Só lembra o mestre de algo que nenhuma peça faz; o app não aplica nada.',
-    icone: 'gatilho',
+    faz: 'Lembra o mestre de algo que nenhuma peça faz; o app não aplica nada.',
+    icone: 'aviso',
     cor: 'var(--lb-peca-latao)',
     novo: true,
     nova: () => ({ tipo: 'nota', texto: 'Lembrete para o mestre' }),
