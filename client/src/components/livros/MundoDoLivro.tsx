@@ -286,7 +286,7 @@ export function MundoDoLivro({ onFechar }: MundoDoLivroProps) {
     // A chave pela aba: trocar de página começa a busca e o filtro do zero (as duas são o mesmo componente).
     pagina = <PaginaItens key={aba} personagens={personagens} sistema={sistema} pagina={aba} />
   } else if (aba === 'condicoes' && !dragonBall) {
-    pagina = <PaginaCondicoes personagens={personagens} />
+    pagina = <PaginaCondicoes personagens={personagens} sistema={sistema} />
   } else if (aba === 'anotacoes') {
     pagina = <PaginaAnotacoes personagens={personagens} />
   } else if (aba === 'arena' && dragonBall) {

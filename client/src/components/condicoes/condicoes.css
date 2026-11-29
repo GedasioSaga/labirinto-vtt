@@ -204,6 +204,102 @@
   white-space: nowrap;
 }
 
+/* Condições personalizáveis (E7, D8): as três abas, no visual das abas de Comparar e balancear (`.bl-aba`). */
+.cdl-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--lb-gr-filete, rgba(255, 255, 255, 0.1));
+}
+
+.cdl-aba {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: var(--lb-font-size-md);
+  cursor: pointer;
+  transition: color var(--lb-motion-fast, 120ms) var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.cdl-aba[aria-selected='true'] {
+  color: var(--lb-color-parchment);
+}
+
+.cdl-aba[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--lb-color-brass-bright, var(--lb-color-brass));
+}
+
+.cdl-aba:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+  border-radius: var(--lb-radius-sm, 6px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cdl-aba:hover {
+    color: var(--lb-color-parchment);
+  }
+}
+
+/* O número de pedidos na aba dos jogadores. */
+.cdl-aba__pedidos {
+  min-width: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--lb-color-brass);
+  border-radius: 999px;
+  color: var(--lb-color-brass);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cdl-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A lista em grupos: a principal da aba sem título, depois Das fichas, Pedidos, Variações de Envenenado... */
+.cdl-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cdl-grupo {
+  margin: 0;
+  padding: 12px 10px 2px;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-xs, 0.75rem);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.cdl-grupos > .cdl-grupo:first-child {
+  padding-top: 2px;
+}
+
+/* A variação logo abaixo da original criada pelo mestre (D4: "sob a original"). */
+.cdl-sob {
+  margin-left: 18px;
+  border-left: 2px solid var(--lb-gr-filete-forte, rgba(255, 255, 255, 0.18));
+}
+
 .cdl-barra {
   display: flex;
   gap: 8px;
@@ -543,6 +639,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cdl-aba,
   .cdl-filtro,
   .cdl-linha {
     transition: none;

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { join } from '@tauri-apps/api/path'
 import type { CondicaoPropria } from '../types/map'
-import { lerCatalogoDeCondicoes, lerCondicaoPropria, listaComCondicao, listaSemCondicao } from '../lib/condicoesProprias'
+import { CATALOGO_MAX, criarCondicaoPropria, lerCatalogoDeCondicoes, lerCondicaoPropria, listaComCondicao, listaSemCondicao, type RascunhoDeCondicao } from '../lib/condicoesProprias'
 import { lerCondicoesDaPasta, mudarCondicoesDaPasta, type CondicoesLidas } from '../lib/condicoesNoDisco'
 import { idDePastaValido, pastaDasPastas } from '../lib/pastasDeMapas'
 import type { HostWorld } from '../net/hostSession'
@@ -262,6 +262,28 @@ export const useCondicoesPropriasStore = create<CondicoesPropriasState>()((set, 
     },
   }
 })
+
+/** O que o "Guardar no catálogo" responde: a condição que entrou na lista, ou o porquê de não ter entrado. */
+export type GuardadaNoCatalogo = { tipo: 'guardou'; condicao: CondicaoPropria } | { tipo: 'falhou'; motivo: string }
+
+/** O aviso de antes do "Guardar no catálogo" (§3 do PLANO: respeita as 40 criadas): `null` = cabe. */
+export function catalogoCheio(catalogo: readonly CondicaoPropria[]): string | null {
+  return catalogo.length >= CATALOGO_MAX ? `O catálogo já tem as ${CATALOGO_MAX} condições criadas que cabem: apague uma antes de guardar outra.` : null
+}
+
+/**
+ * CONDIÇÕES PERSONALIZÁVEIS (PLANO.md E7, D5): "Guardar no catálogo" a condição que mora numa habilidade (a variação ou
+ * a própria, de um pedido aprovado ou do mestre), com a `origem` quando veio de um jogador. Id novo, nome livre na lista
+ * (`rascunhoParaOCatalogo`, lib/condicoes/dosJogadores.ts); a habilidade continua com a dela.
+ */
+export function guardarNoCatalogo(rascunho: RascunhoDeCondicao): GuardadaNoCatalogo {
+  const { catalogo, salvar } = useCondicoesPropriasStore.getState()
+  const cheio = catalogoCheio(catalogo)
+  if (cheio !== null) return { tipo: 'falhou', motivo: cheio }
+  const condicao = criarCondicaoPropria(rascunho)
+  if (condicao === null || !salvar(condicao)) return { tipo: 'falhou', motivo: 'A condição não passou na leitura da lista (o nome ou a pastilha estão tortos).' }
+  return { tipo: 'guardou', condicao }
+}
 
 /**
  * CONDIÇÕES NA FICHA (E4a): o mundo que o host serve leva a lista do mestre,

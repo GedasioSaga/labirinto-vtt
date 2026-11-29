@@ -1,13 +1,13 @@
 import type { CarriedItem, CondicaoPropria, PecasDoEfeito, ValorDasPecas } from '../../types/map'
 import { CONDICAO_DO_TIPO } from '../batalha/mecanica/golpe'
-import { TIPOS_QUE_BATEM, TIPOS_QUE_CAUSAM } from '../batalha/mecanica/modelo'
+import { lerMecanica, TIPOS_QUE_BATEM, TIPOS_QUE_CAUSAM } from '../batalha/mecanica/modelo'
 import { NOME_DA_FADIGA } from '../batalha/mecanica/pecas'
 import type { CondicaoNaFicha, GatilhoDaCondicao, PecaDoGatilho } from '../itens/modelo'
 import type { ItemDoCatalogo, TipoDoCatalogo } from '../livros/catalogo'
-import type { CartaoDaFicha, Personagem } from '../personagem'
+import type { CartaoDaFicha, MecanicaGuardada, Personagem } from '../personagem'
 import { catalogoDeCondicoes, condicaoDoCatalogo, condicaoDoCatalogoPeloNome } from './catalogo'
 import { condicaoDaFabricaDoSelo } from './fabrica'
-import { chaveDaCondicao } from './modelo'
+import { chaveDaCondicao, type AjusteDaCondicao, type CondicaoNaHabilidade } from './modelo'
 
 /**
  * QUEM PÕE OU CITA UMA CONDIÇÃO (rework das condições, docs/design/condicoes-rework/PLANO.md D5, etapa
@@ -28,9 +28,16 @@ import { chaveDaCondicao } from './modelo'
  *
  * Puro: nada grava; sem mudança, volta a MESMA referência.
  *
+ * CONDIÇÕES PERSONALIZÁVEIS (PLANO.md E7, D4 e D8): a variação (`ajuste`) e a condição própria (`propria`) moram na
+ * habilidade, não no catálogo. `condicoesNaFicha`, `condicoesNoItemDoCatalogo` e `condicoesNasHabilidades` as acham nos
+ * Efeitos da mecânica LIDA (o leitor estrito, o mesmo da batalha: mecânica torta não executa, então não entra), na
+ * mecânica e na proposta de cada cartão. É o que Livros › Condições lista sob a original e na aba dos jogadores.
+ *
  * API pública: `ComoUsaACondicao`, `PorQueNaoRenomeia`, `NomeAchado`, `AoAcharONome`, `LugarDoUso`,
  * `UsoDaCondicao`, `FontesDosUsos`, `nomesNaFicha`, `nomesNoItemDoCatalogo`, `nomesNaCriada`,
- * `resolvedorDeNomes`, `usosDaCondicao`, `textoDoUso`, `nomeDaCondicaoPosta`, `fichaTocaEmCondicao`.
+ * `resolvedorDeNomes`, `usosDaCondicao`, `textoDoUso`, `nomeDaCondicaoPosta`, `fichaTocaEmCondicao`,
+ * `CondicaoQueMoraNaHabilidade`, `LugarDaHabilidade`, `CondicaoNaHabilidadeAchada`, `condicoesNaFicha`,
+ * `condicoesNoItemDoCatalogo`, `condicoesNasHabilidades`.
  */
 
 /** Como o lugar usa a condição: põe, tira, só vale em quem tem (`exige`), apaga (Contra-condição) ou põe pela aura. */
@@ -435,4 +442,62 @@ export function fichaTocaEmCondicao(personagem: Personagem): boolean {
     return null
   })
   return achou
+}
+
+// ─── A condição que mora na habilidade (condições personalizáveis, E7) ──────
+
+/** A variação de uma condição do catálogo (o nome da base e o que a técnica mexeu) ou a condição própria da técnica. */
+export type CondicaoQueMoraNaHabilidade = { tipo: 'ajuste'; nomeDaBase: string; ajuste: AjusteDaCondicao } | { tipo: 'propria'; propria: CondicaoNaHabilidade }
+
+/** Onde ela mora: o cartão de uma ficha (na mecânica, ou na proposta do dono, com `proposta`) ou um item do catálogo do livro. */
+export type LugarDaHabilidade = Extract<LugarDoUso, { tipo: 'cartao' | 'catalogo' }>
+
+/** Uma variação ou condição própria achada numa habilidade. */
+export interface CondicaoNaHabilidadeAchada {
+  lugar: LugarDaHabilidade
+  /** A posição do selo nos Efeitos da mecânica lida: o "Ajustar" de Livros grava no mesmo selo. */
+  efeito: number
+  condicao: CondicaoQueMoraNaHabilidade
+}
+
+/** Algum selo dos Efeitos guardados traz a variação ou a própria? (o leitor estrito pesa: só a mecânica que tem passa por ele). */
+function temCondicaoNaHabilidade(guardada: MecanicaGuardada): boolean {
+  const efeitos = guardada.efeitos
+  return Array.isArray(efeitos) && efeitos.some((efeito: unknown) => ehRegistro(efeito) && efeito.tipo === 'selo' && (efeito.ajuste !== undefined || efeito.propria !== undefined))
+}
+
+/** Os selos dos Efeitos da mecânica LIDA (a da batalha) com a condição morando neles. Mecânica que não se lê não executa: fica de fora. */
+function condicoesNaMecanica(guardada: MecanicaGuardada, lugar: LugarDaHabilidade): CondicaoNaHabilidadeAchada[] {
+  if (!temCondicaoNaHabilidade(guardada)) return []
+  const lida = lerMecanica(guardada)
+  if (lida.tipo !== 'pecas') return []
+  return lida.mecanica.efeitos.flatMap((efeito, indice): CondicaoNaHabilidadeAchada[] => {
+    if (efeito.tipo !== 'selo') return []
+    if (efeito.propria !== undefined) return [{ lugar, efeito: indice, condicao: { tipo: 'propria', propria: efeito.propria } }]
+    if (efeito.ajuste !== undefined) return [{ lugar, efeito: indice, condicao: { tipo: 'ajuste', nomeDaBase: efeito.nome, ajuste: efeito.ajuste } }]
+    return []
+  })
+}
+
+function condicoesNoCartao(cartao: CartaoDaFicha, personagem: Personagem): CondicaoNaHabilidadeAchada[] {
+  const lugar: LugarDaHabilidade = { tipo: 'cartao', personagemId: personagem.id, personagemNome: nomeDaFicha(personagem), cartaoId: cartao.id, cartaoNome: cartao.nome.trim() || 'Cartão sem nome' }
+  const naMecanica = cartao.mecanica === undefined ? [] : condicoesNaMecanica(cartao.mecanica, lugar)
+  const naProposta = cartao.mecanicaProposta === undefined ? [] : condicoesNaMecanica(cartao.mecanicaProposta, { ...lugar, proposta: true })
+  return [...naMecanica, ...naProposta, ...cartao.subcartoes.flatMap((sub) => condicoesNoCartao(sub, personagem))]
+}
+
+/** As variações e próprias dos cartões da ficha (os de dentro também), na mecânica e na proposta do dono. */
+export function condicoesNaFicha(personagem: Personagem): CondicaoNaHabilidadeAchada[] {
+  return Object.values(personagem.abas).flatMap((cartoes) => cartoes.flatMap((cartao) => condicoesNoCartao(cartao, personagem)))
+}
+
+/** As variações e próprias de um item do catálogo do livro (a arma, a habilidade, o item). */
+export function condicoesNoItemDoCatalogo(item: ItemDoCatalogo): CondicaoNaHabilidadeAchada[] {
+  if (item.mecanica === undefined) return []
+  return condicoesNaMecanica(item.mecanica, { tipo: 'catalogo', itemId: item.id, itemNome: item.nome.trim() || 'Sem nome', itemTipo: item.tipo })
+}
+
+/** As variações e próprias de todas as fichas e do catálogo do livro. */
+export function condicoesNasHabilidades(fontes: Pick<FontesDosUsos, 'personagens' | 'catalogo'>): CondicaoNaHabilidadeAchada[] {
+  return [...(fontes.personagens ?? []).flatMap(condicoesNaFicha), ...(fontes.catalogo ?? []).flatMap(condicoesNoItemDoCatalogo)]
 }

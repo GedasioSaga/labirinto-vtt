@@ -4,7 +4,7 @@ import { categoriaDaMecanica } from '../../../lib/batalha/mecanica/categoria'
 import { converterCartao } from '../../../lib/batalha/mecanica/conversao/ficha'
 import type { RelatorioDoCartao } from '../../../lib/batalha/mecanica/conversao/comum'
 import { avisoDaMecanica, lerMecanica, type MecanicaV1 } from '../../../lib/batalha/mecanica/modelo'
-import { guardarMecanica } from '../../../lib/batalha/mecanica/modelos'
+import { decidirProposta } from '../../../lib/batalha/mecanica/proposta'
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { cartaoComTextoGerado } from '../../../lib/batalha/mecanica/textoGerado'
 import { ABA_DAS_TECNICAS } from '../../../lib/batalha/leituraDaFicha'
@@ -308,17 +308,16 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
     if (aviso !== undefined) avisar(aviso, true)
   }
 
-  /** O mestre decide a proposta do dono: aceita = vira a mecânica, com o texto gerado; recusa = a proposta sai. */
-  const decidirProposta = (aceitar: boolean) => {
-    const { mecanicaProposta: _fora, ...semProposta } = cartao
-    const proposta = lerMecanica(cartao.mecanicaProposta)
+  /**
+   * O mestre decide a proposta do dono: aceita = vira a mecânica, com o texto gerado; recusa = a proposta sai. A regra
+   * mora em `lib/batalha/mecanica/proposta.ts`, a mesma da aba "Condições dos jogadores" de Livros › Condições.
+   */
+  const decidirAProposta = (aceitar: boolean) => {
     guardarPasso('novo')
-    if (!aceitar || proposta.tipo !== 'pecas') {
-      onChange(semProposta)
-      return
-    }
-    setRascunho(proposta.mecanica)
-    onChange(comTextoGerado({ ...semProposta, mecanica: guardarMecanica(proposta.mecanica) }))
+    const decisao = decidirProposta(cartao, aceitar, fichaFixa.sistema, doQue === 'item' ? null : doQue === 'arma' ? 'arma' : 'tecnica')
+    onChange(decisao.cartao)
+    if (decisao.tipo === 'recusada') return
+    setRascunho(decisao.mecanica)
     avisar('Proposta aceita: vale depois que você salvar a ficha.', true)
   }
 
@@ -475,10 +474,10 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
                   {proposta.tipo === 'pecas' ? 'O dono da ficha propôs uma mecânica para esta técnica. Ela só vale depois que você aceitar e salvar a ficha.' : `O dono da ficha propôs uma mecânica que não se lê aqui${proposta.tipo === 'nenhuma' ? '' : `: ${avisoDaMecanica(proposta)}`}`}
                 </p>
                 <div className="lb-ed__linha-acoes">
-                  <button type="button" className="lb-ed__bt lb-ed__bt--primario lb-ed__bt--p" disabled={proposta.tipo !== 'pecas'} onClick={() => decidirProposta(true)}>
+                  <button type="button" className="lb-ed__bt lb-ed__bt--primario lb-ed__bt--p" disabled={proposta.tipo !== 'pecas'} onClick={() => decidirAProposta(true)}>
                     Aceitar a proposta
                   </button>
-                  <button type="button" className="lb-ed__bt lb-ed__bt--fantasma lb-ed__bt--p" onClick={() => decidirProposta(false)}>
+                  <button type="button" className="lb-ed__bt lb-ed__bt--fantasma lb-ed__bt--p" onClick={() => decidirAProposta(false)}>
                     Recusar
                   </button>
                 </div>
