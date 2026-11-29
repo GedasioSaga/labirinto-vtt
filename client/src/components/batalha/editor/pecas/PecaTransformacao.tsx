@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
 import { MODS_DA_FORMA_MAX, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, type MarcaDaForma, type ModDaForma, type PecaTransformacao } from '../../../../lib/batalha/mecanica/pecas'
@@ -6,8 +7,9 @@ import { condicaoDaFabrica, desviaComDesvantagem } from '../../../../lib/condico
 import { fraseCurta } from '../../../../lib/condicoes/frasesDaCondicao'
 import { legadoDaFadiga } from '../../../../lib/condicoes/legado'
 import { chaveDaCondicao } from '../../../../lib/condicoes/modelo'
+import { SeletorDeCondicao } from '../../blocos/SeletorDeCondicao'
 import { condicaoDoSeletor, useCatalogoDoSeletor } from './condicoesNoSeletor'
-import { Caixa, Campo, Escolher, Frase, Mais, Nota, Numero, OpcoesDeCondicao, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { Caixa, Campo, Escolher, Frase, Mais, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
 import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
@@ -274,25 +276,35 @@ function MarcaDaFormaNaTela({ peca, aoMudar }: { peca: PecaTransformacao; aoMuda
   )
 }
 
-/** "Quando acaba, vem: [condição]" (§1 linha 6): a Fadiga de partida, ou outra do catálogo; escolher a Fadiga tira a chave. */
+/**
+ * "Quando acaba, vem: [condição]" (§1 linha 6): a Fadiga de partida, ou outra do catálogo; escolher a Fadiga tira a chave.
+ * Pedido de 29/11: pelo seletor com as pastilhas (o do selo da técnica), sem o "Outro nome" nem o "Nenhuma": a forma
+ * sempre põe uma condição, e o nome guardado fora do catálogo fica no botão até a pessoa escolher outra.
+ */
 function EscolherAFadiga({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
   const catalogo = useCatalogoDoSeletor()
+  const id = useId()
   const atual = peca.fadigaCond ?? NOME_DA_FADIGA
-  const naLista = catalogo.opcoes.some((opcao) => opcao.nome === atual)
+  const naLista = catalogo.opcoes.find((opcao) => opcao.nome === atual)
   return (
-    <select
-      className="lb-pc__sel"
-      aria-label="Condição do fim da forma"
-      value={atual}
-      onChange={(evento) => {
-        const nome = evento.target.value
-        const { fadigaCond: _antes, ...sem } = peca
-        aoMudar(chaveDaCondicao(nome) === chaveDaCondicao(NOME_DA_FADIGA) ? sem : { ...sem, fadigaCond: nome })
-      }}
-    >
-      {!naLista && <option value={atual}>{atual}</option>}
-      <OpcoesDeCondicao catalogo={catalogo} />
-    </select>
+    <>
+      <span className="lb-sr-only" id={`${id}-rotulo`}>
+        Condição do fim da forma
+      </span>
+      <SeletorDeCondicao
+        id={id}
+        rotuloId={`${id}-rotulo`}
+        catalogo={catalogo}
+        escolhida={naLista}
+        propria={undefined}
+        foraDaLista={atual}
+        classeDoCampo="lb-pc__sel"
+        onEscolher={(opcao) => {
+          const { fadigaCond: _antes, ...sem } = peca
+          aoMudar(chaveDaCondicao(opcao.nome) === chaveDaCondicao(NOME_DA_FADIGA) ? sem : { ...sem, fadigaCond: opcao.nome })
+        }}
+      />
+    </>
   )
 }
 

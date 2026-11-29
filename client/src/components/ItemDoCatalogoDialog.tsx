@@ -24,7 +24,7 @@ import type { PrazoDaCondicao } from '../lib/condicoes/modelo'
 // Rework das condições (E7): registra as criadas da pasta nos seletores; só o app abre este editor.
 import './batalha/editor/pecas/condicoesDoApp'
 import { condicaoDoSeletor, turnosDaCondicao, useCatalogoDoSeletor, type CatalogoDoSeletor } from './batalha/editor/pecas/condicoesNoSeletor'
-import { OpcoesDeCondicao } from './batalha/editor/pecas/controlesDaPeca'
+import { SeletorDeCondicao } from './batalha/blocos/SeletorDeCondicao'
 import { CampoDeEtiquetas } from './SugestoesDeEtiqueta'
 import { avisoDaPeca, MolduraDaPeca } from './batalha/editor/pecas/MolduraDaPeca'
 import { RegraDeAntes } from './batalha/editor/pecas/RegraDeAntes'
@@ -555,32 +555,37 @@ function PecaDeAtributoDoItem({ peca, mecanica, onMudar, onTirar }: { peca: Peca
  * A peça Condição do item (rework das condições, E7, D4 e D6): escolhe QUAL condição, do catálogo, e por
  * quanto tempo; a regra é da condição, com a frase curta dela. O `n` e o gatilho próprios de antes
  * continuam valendo e ficam à vista em "Regra própria (de antes)"; número novo se põe na condição.
+ *
+ * Pedido de 29/11: escolhe pelo seletor com as pastilhas (o do selo da técnica), sem o "Outro nome" nem o
+ * "Nenhuma", como o `<select>` de antes; o nome guardado fora do catálogo fica no botão até escolherem outra. O
+ * rótulo fica ao lado do seletor, e não em volta: dentro de um `<label>`, o clique numa linha do painel voltaria
+ * ao botão e o abriria de novo.
  */
 function PecaCondicaoDoItem({ peca, onde, catalogo, onMudar }: { peca: PecaDoItemQuePoe; onde: OndeDaPeca; catalogo: CatalogoDoSeletor; onMudar: (peca: PecaDoItemQuePoe) => void }) {
   const id = useId()
   const condicao = peca.nome.trim() === '' ? null : condicaoDoSeletor(catalogo, peca.nome)
   const frase = condicao === null ? '' : fraseCurta(condicao.montada, catalogo.contexto)
   const legado = legadoDaPecaDoItem(peca, condicao === null ? null : condicao.regra)
-  const naLista = catalogo.opcoes.some((opcao) => opcao.nome === peca.nome)
+  const naLista = catalogo.opcoes.find((opcao) => opcao.nome === peca.nome)
   return (
     <>
-      <label className="lb-field" htmlFor={id}>
-        <span className="lb-label">{onde === 'uso' ? 'Quem recebe fica' : 'Quem é atingido fica'}</span>
-        <select
+      <div className="lb-field">
+        <label className="lb-label" htmlFor={id} id={`${id}-rotulo`}>
+          {onde === 'uso' ? 'Quem recebe fica' : 'Quem é atingido fica'}
+        </label>
+        <SeletorDeCondicao
           id={id}
-          className="lb-input"
-          value={peca.nome}
-          onChange={(evento) => {
-            const opcao = catalogo.opcoes.find((candidata) => candidata.nome === evento.target.value)
-            if (opcao === undefined) return
+          rotuloId={`${id}-rotulo`}
+          catalogo={catalogo}
+          escolhida={naLista}
+          propria={undefined}
+          foraDaLista={peca.nome.trim() === '' ? undefined : peca.nome}
+          onEscolher={(opcao) => {
             // A condição nova traz o prazo dela; o número de antes era da outra condição e sai; o gatilho de antes fica.
             onMudar({ tipo: 'condicao', nome: opcao.nome, duracao: duracaoDoItem(opcao.condicao.montada.prazo, peca.duracao), ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }) })
           }}
-        >
-          {!naLista && <option value={peca.nome}>{peca.nome === '' ? 'Nenhuma' : peca.nome}</option>}
-          <OpcoesDeCondicao catalogo={catalogo} />
-        </select>
-      </label>
+        />
+      </div>
       <CampoEscolha
         rotulo="Quanto tempo dura"
         valor={String(peca.duracao)}

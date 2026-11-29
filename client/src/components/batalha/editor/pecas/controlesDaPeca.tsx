@@ -1,6 +1,7 @@
 import { useCallback, useId, useState, type ReactNode } from 'react'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import { TURNOS_DA_PECA_MAX, type CondicaoDaPeca } from '../../../../lib/batalha/mecanica/pecas'
+import { SeletorDeCondicao } from '../../blocos/SeletorDeCondicao'
 import { opcaoDoNome, turnosDaCondicao, useCatalogoDoSeletor, type CatalogoDoSeletor, type OpcaoDeCondicao } from './condicoesNoSeletor'
 import { Glifo } from './glifos'
 import { turnos, type OpcaoDaPeca } from './vocabulario'
@@ -261,38 +262,42 @@ export function OpcoesDeCondicao({ catalogo }: { catalogo: CatalogoDoSeletor }) 
 /**
  * A condição que a peça põe (rework das condições, E7 e D6): qual, da lista do catálogo (de fábrica e,
  * no app, as criadas), e por quantos turnos. Escolher já traz o prazo dela; o número muda só os turnos.
- * A frase curta da escolhida aparece ao lado. O nome guardado fora do catálogo fica como estava.
- * `nenhuma` = dá para escolher "nenhuma condição" (fica ausente).
+ * A frase curta da escolhida aparece ao lado. O nome guardado fora do catálogo fica como estava (no botão,
+ * sem pastilha, até a pessoa escolher outra).
+ * `nenhuma` = dá para escolher "Nenhuma condição" (fica ausente).
+ *
+ * Pedido de 29/11: escolhe pelo seletor com as pastilhas (`SeletorDeCondicao`, o do selo da técnica), no
+ * lugar do `<select>`; o botão veste o campo da frase (`lb-pc__sel`) e o rótulo fica só para o leitor de tela,
+ * como o `aria-label` de antes.
  */
 export function EscolherCondicao({ rotulo, valor, nenhuma, onChange }: { rotulo: string; valor: CondicaoDaPeca | undefined; nenhuma: boolean; onChange: (valor: CondicaoDaPeca | undefined) => void }) {
   const catalogo = useCatalogoDoSeletor()
+  const id = useId()
   const nomeAtual = valor?.nome ?? SEM_CONDICAO
   const escolhida = nomeAtual === SEM_CONDICAO ? undefined : opcaoDoNome(catalogo, nomeAtual)
   const naLista = escolhida !== undefined && escolhida.nome === nomeAtual
   const prazoDela = escolhida === undefined ? null : turnosDaCondicao(escolhida.condicao.montada.prazo, TURNOS_DA_PECA_MAX)
+  const escolher = (opcao: OpcaoDeCondicao) => {
+    if (opcao.nome.length > NOME_DO_SELO_MAX) return
+    const turnosDela = turnosDaCondicao(opcao.condicao.montada.prazo, TURNOS_DA_PECA_MAX)
+    onChange({ nome: opcao.nome, turnos: turnosDela ?? valor?.turnos ?? 1 })
+  }
   return (
     <>
-      <select
-        className="lb-pc__sel"
-        aria-label={rotulo}
-        value={nomeAtual}
-        title={escolhida === undefined || escolhida.frase === '' ? undefined : escolhida.frase}
-        onChange={(evento) => {
-          const nome = evento.target.value
-          if (nome === SEM_CONDICAO) {
-            if (nenhuma) onChange(undefined)
-            return
-          }
-          if (nome.length > NOME_DO_SELO_MAX) return
-          const nova = opcaoDoNome(catalogo, nome)
-          const turnosDela = nova === undefined ? null : turnosDaCondicao(nova.condicao.montada.prazo, TURNOS_DA_PECA_MAX)
-          onChange({ nome, turnos: turnosDela ?? valor?.turnos ?? 1 })
-        }}
-      >
-        {nenhuma && <option value={SEM_CONDICAO}>nenhuma condição</option>}
-        {!naLista && nomeAtual !== SEM_CONDICAO && <option value={nomeAtual}>{nomeAtual}</option>}
-        <OpcoesDeCondicao catalogo={catalogo} />
-      </select>
+      <span className="lb-sr-only" id={`${id}-rotulo`}>
+        {rotulo}
+      </span>
+      <SeletorDeCondicao
+        id={id}
+        rotuloId={`${id}-rotulo`}
+        catalogo={catalogo}
+        escolhida={naLista ? escolhida : undefined}
+        propria={undefined}
+        onEscolher={escolher}
+        foraDaLista={nomeAtual === SEM_CONDICAO ? undefined : nomeAtual}
+        classeDoCampo="lb-pc__sel"
+        nenhuma={nenhuma ? { escolhida: valor === undefined, onEscolher: () => onChange(undefined) } : undefined}
+      />
       {valor !== undefined && (
         <>
           <Texto>por</Texto>

@@ -25,6 +25,12 @@ import './SeletorDeCondicao.css'
  * O painel sobe para a camada do topo (`popover`): o editor da habilidade é um `<dialog>` modal com corpo que rola e
  * `overflow: hidden`, que cortaria qualquer filho flutuante, e um portal para o `body` ficaria atrás do modal.
  * Navegador sem `popover` (e o jsdom dos testes): o painel abre no lugar, logo abaixo do botão.
+ *
+ * Os outros lugares que escolhem condição (pedido de 29/11: o "Pôr selo" da batalha, as peças "Se acertar", o fim da
+ * forma e a peça Condição do item) usam este mesmo seletor. O que muda entre eles é o que a lista oferece além das
+ * condições (o extra): o nome livre do selo, no pé (`onNomeLivre`), o "Nenhuma condição" de quem pode ficar sem, no
+ * alto (`nenhuma`), ou nada; o texto do botão quando o guardado está fora da lista (`foraDaLista`); e a classe do
+ * campo, para o botão vestir a dos vizinhos (`classeDoCampo`).
  */
 
 /** O painel nunca fica mais estreito que isto (o nome e a frase curta cabem numa linha). */
@@ -46,27 +52,42 @@ const COM_CAMADA_DO_TOPO = typeof HTMLElement !== 'undefined' && typeof HTMLElem
 
 type AberturaDoPainel = 'ponteiro' | 'teclado'
 type GrupoDoCatalogo = 'fabrica' | 'mestre' | 'jogadores'
-type GrupoDoSeletor = 'habilidade' | GrupoDoCatalogo | 'livre'
+type GrupoDoSeletor = 'nenhuma' | 'habilidade' | GrupoDoCatalogo | 'livre'
+
+/**
+ * O que a lista oferece além das condições: o nome livre do selo, no pé ("Outro nome (sem regra)", que aceita o nome
+ * digitado); o "Nenhuma condição" de quem pode ficar sem, no alto (onde o `<select>` de antes o punha); ou nada.
+ */
+export type ExtraDaLista = 'nomeLivre' | 'nenhuma' | 'nada'
 
 const GRUPOS_DO_CATALOGO: readonly GrupoDoCatalogo[] = ['fabrica', 'mestre', 'jogadores']
 const TITULO_DO_GRUPO: Readonly<Record<GrupoDoSeletor, string>> = {
+  nenhuma: 'Sem condição',
   habilidade: 'Nesta habilidade',
   fabrica: 'De fábrica',
   mestre: 'Do Mestre',
   jogadores: 'Dos jogadores',
   livre: 'Sem condição do catálogo',
 }
-/** A chave da "criada nesta habilidade" e a do "Outro nome" (a das condições começa com "c:"). */
+/** Os grupos sem título visível (uma linha só, que se explica sozinha): o nome vai para o leitor de tela. */
+const GRUPOS_SEM_TITULO: ReadonlySet<GrupoDoSeletor> = new Set(['nenhuma', 'livre'])
+/** A chave da "criada nesta habilidade", a do "Outro nome" e a do "Nenhuma condição" (a das condições começa com "c:"). */
 const CHAVE_DA_PROPRIA = 'propria'
 const CHAVE_DO_LIVRE = 'livre'
+const CHAVE_DA_NENHUMA = 'nenhuma'
 const NOME_LIVRE = 'Outro nome (sem regra)'
+const NOME_DA_NENHUMA = 'Nenhuma condição'
+/** O botão quando nada está escolhido e a lista não tem o "Outro nome" nem o "Nenhuma". */
+const SEM_ESCOLHA = 'Escolha uma condição'
 
-/** Uma linha do painel: uma condição do catálogo, a criada nesta habilidade ou o nome fora do catálogo. */
+/** Uma linha do painel: uma condição do catálogo, a criada nesta habilidade, o nome fora do catálogo ou nenhuma. */
 export type ItemDoSeletor =
   | { tipo: 'opcao'; chave: string; grupo: GrupoDoCatalogo; opcao: OpcaoDeCondicao }
   | { tipo: 'propria'; chave: string; grupo: 'habilidade'; propria: CondicaoNaHabilidade }
   /** `nome` = o que a busca digitou e vira o nome do selo; '' = escolher só tira a condição (o nome fica vazio). */
   | { tipo: 'livre'; chave: string; grupo: 'livre'; nome: string }
+  /** Quem põe fica sem condição (as peças que podem não pôr nenhuma). */
+  | { tipo: 'nenhuma'; chave: string; grupo: 'nenhuma' }
 
 /** O jogador de quem a criada veio ("Guardar no catálogo" de um pedido aprovado); `null` = do Mestre ou de fábrica. */
 function jogadorDaOpcao(opcao: OpcaoDeCondicao): string | null {
@@ -88,23 +109,27 @@ function palavrasDaBusca(busca: string): string[] {
 }
 
 /**
- * As linhas do painel, na ordem da tela: a criada nesta habilidade, as do catálogo por grupo (negativas antes das
- * positivas, como a lista de antes) e o "Outro nome" sempre no pé. A busca acha pelo nome e pela frase curta: cada
- * palavra precisa aparecer em um dos dois. Com texto que não é o nome de nenhuma, o "Outro nome" oferece usá-lo.
+ * As linhas do painel, na ordem da tela: o "Nenhuma condição" (com o extra `nenhuma`), a criada nesta habilidade,
+ * as do catálogo por grupo (negativas antes das positivas, como a lista de antes) e o "Outro nome" no pé (com o extra
+ * `nomeLivre`, o padrão). A busca acha pelo nome e pela frase curta: cada palavra precisa aparecer em um dos dois. Com
+ * texto que não é o nome de nenhuma, o "Outro nome" oferece usá-lo. O "Nenhuma" só fica na busca que casa com ele:
+ * no alto, ele roubaria o Enter de quem buscou uma condição.
  */
-export function itensDoSeletor(catalogo: CatalogoDoSeletor, propria: CondicaoNaHabilidade | undefined, busca: string): ItemDoSeletor[] {
+export function itensDoSeletor(catalogo: CatalogoDoSeletor, propria: CondicaoNaHabilidade | undefined, busca: string, extra: ExtraDaLista = 'nomeLivre'): ItemDoSeletor[] {
   const palavras = palavrasDaBusca(busca)
   const casa = (texto: string) => {
     const chave = chaveDaCondicao(texto)
     return palavras.every((palavra) => chave.includes(palavra))
   }
   const itens: ItemDoSeletor[] = []
+  if (extra === 'nenhuma' && casa(NOME_DA_NENHUMA)) itens.push({ tipo: 'nenhuma', chave: CHAVE_DA_NENHUMA, grupo: 'nenhuma' })
   if (propria !== undefined && casa(propria.nome)) itens.push({ tipo: 'propria', chave: CHAVE_DA_PROPRIA, grupo: 'habilidade', propria })
   for (const grupo of GRUPOS_DO_CATALOGO) {
     const doGrupo = catalogo.opcoes.filter((opcao) => grupoDaOpcao(opcao) === grupo && casa(`${opcao.nome} ${opcao.frase}`))
     const emOrdem = [...doGrupo.filter((opcao) => opcao.tipo !== 'positiva'), ...doGrupo.filter((opcao) => opcao.tipo === 'positiva')]
     for (const opcao of emOrdem) itens.push({ tipo: 'opcao', chave: `c:${opcao.condicao.id}`, grupo, opcao })
   }
+  if (extra !== 'nomeLivre') return itens
   const digitado = busca.trim().slice(0, NOME_DO_SELO_MAX).trim()
   // O nome exato de uma condição não vira nome livre: ela mesma está na lista, logo acima.
   const ehDeUma = digitado !== '' && catalogo.opcoes.some((opcao) => chaveDaCondicao(opcao.nome) === chaveDaCondicao(digitado))
@@ -169,6 +194,7 @@ function simboloDoItem(item: ItemDoSeletor): ConditionSymbol | null {
 function nomeDoItem(item: ItemDoSeletor): string {
   if (item.tipo === 'opcao') return item.opcao.nome
   if (item.tipo === 'propria') return item.propria.nome
+  if (item.tipo === 'nenhuma') return NOME_DA_NENHUMA
   return item.nome === '' ? NOME_LIVRE : `Usar “${item.nome}” como nome (sem regra)`
 }
 
@@ -186,6 +212,7 @@ function etiquetasDoItem(item: ItemDoSeletor): { texto: string; tipo: 'positiva'
 function fraseDoItem(item: ItemDoSeletor): string {
   if (item.tipo === 'opcao') return item.opcao.frase
   if (item.tipo === 'livre') return 'Na carta aparece só o nome, sem regra nenhuma.'
+  if (item.tipo === 'nenhuma') return 'Não põe condição.'
   return ''
 }
 
@@ -213,12 +240,13 @@ interface PainelProps {
   abertura: AberturaDoPainel
   catalogo: CatalogoDoSeletor
   propria: CondicaoNaHabilidade | undefined
+  extra: ExtraDaLista
   chaveDaEscolhida: string
   onEscolher: (item: ItemDoSeletor) => void
   onFechar: () => void
 }
 
-function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, chaveDaEscolhida, onEscolher, onFechar }: PainelProps) {
+function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, extra, chaveDaEscolhida, onEscolher, onFechar }: PainelProps) {
   const [busca, setBusca] = useState('')
   const [ativaChave, setAtivaChave] = useState<string>(chaveDaEscolhida)
   const [lugar, setLugar] = useState<LugarDoPainel>(() => medirLugar(ancora))
@@ -235,12 +263,12 @@ function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, chaveDaEscol
     onFecharRef.current = onFechar
   })
 
-  const itens = useMemo(() => itensDoSeletor(catalogo, propria, busca), [catalogo, propria, busca])
+  const itens = useMemo(() => itensDoSeletor(catalogo, propria, busca, extra), [catalogo, propria, busca, extra])
   const ativa = itens.find((item) => item.chave === ativaChave) ?? itens[0]
   const indiceAtivo = ativa === undefined ? -1 : itens.indexOf(ativa)
   const idDoItem = (indice: number) => `${listaId}-${indice}`
   const idDaAtiva = indiceAtivo < 0 ? undefined : idDoItem(indiceAtivo)
-  const achadas = itens.filter((item) => item.tipo !== 'livre').length
+  const achadas = itens.filter((item) => item.tipo === 'opcao' || item.tipo === 'propria').length
   const total = catalogo.opcoes.length + (propria === undefined ? 0 : 1)
   const buscando = busca.trim() !== ''
 
@@ -438,11 +466,11 @@ function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, chaveDaEscol
           <div
             key={bloco.grupo}
             role="group"
-            className={bloco.grupo === 'livre' ? 'lb-cs-sel__grupo lb-cs-sel__grupo--livre' : 'lb-cs-sel__grupo'}
-            aria-label={bloco.grupo === 'livre' ? TITULO_DO_GRUPO.livre : undefined}
-            aria-labelledby={bloco.grupo === 'livre' ? undefined : `${listaId}-g-${bloco.grupo}`}
+            className={GRUPOS_SEM_TITULO.has(bloco.grupo) ? `lb-cs-sel__grupo lb-cs-sel__grupo--${bloco.grupo}` : 'lb-cs-sel__grupo'}
+            aria-label={GRUPOS_SEM_TITULO.has(bloco.grupo) ? TITULO_DO_GRUPO[bloco.grupo] : undefined}
+            aria-labelledby={GRUPOS_SEM_TITULO.has(bloco.grupo) ? undefined : `${listaId}-g-${bloco.grupo}`}
           >
-            {bloco.grupo !== 'livre' && (
+            {!GRUPOS_SEM_TITULO.has(bloco.grupo) && (
               <div className="lb-cs-sel__titulo" id={`${listaId}-g-${bloco.grupo}`}>
                 {TITULO_DO_GRUPO[bloco.grupo]}
               </div>
@@ -495,25 +523,40 @@ function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, chaveDaEscol
 export interface SeletorDeCondicaoProps {
   /** O `id` do botão (o `<label htmlFor>` de quem usa aponta para ele). */
   id: string
-  /** O `id` do rótulo visível: o nome do botão é o rótulo e a escolhida ("Condição Envenenado"). */
+  /** O `id` do rótulo (visível ou só para o leitor de tela): o nome do botão é o rótulo e a escolhida ("Condição Envenenado"). */
   rotuloId: string
+  /** O `id` da frase que explica a escolhida, quando quem usa a mostra logo abaixo. */
+  descricaoId?: string
   catalogo: CatalogoDoSeletor
-  /** A condição da lista que o selo põe; `undefined` = fora da lista (a criada aqui ou o nome livre). */
+  /** A condição da lista que o selo põe; `undefined` = fora da lista (a criada aqui, o nome livre ou nenhuma). */
   escolhida: OpcaoDeCondicao | undefined
   /** A condição criada nesta habilidade, quando é ela que o selo põe. */
   propria: CondicaoNaHabilidade | undefined
   /** Escolheu outra condição da lista (escolher a mesma só fecha). */
   onEscolher: (opcao: OpcaoDeCondicao) => void
-  /** "Outro nome (sem regra)": o nome que a busca digitou, ou '' (o selo fica sem nome, para escrever embaixo). */
-  onNomeLivre: (nome: string) => void
+  /** O texto do botão quando o guardado está fora da lista (o nome de antes, "Escolha uma condição…"); padrão: o do extra. */
+  foraDaLista?: string
+  /** A classe do campo dos vizinhos (`lb-pc__sel` na frase da peça, `bt-num` na janela da batalha); padrão: `lb-input`. */
+  classeDoCampo?: 'lb-input' | 'lb-pc__sel' | 'bt-num'
+  /**
+   * O extra "Outro nome (sem regra)", no pé: o nome que a busca digitou, ou '' (o selo fica sem nome, para escrever
+   * embaixo). Com ele, o `nenhuma` não vale (o selo sem condição é o de nome livre).
+   */
+  onNomeLivre?: (nome: string) => void
+  /** O extra "Nenhuma condição", no alto: `escolhida` = é o que está guardado agora; `onEscolher` = quem põe fica sem. */
+  nenhuma?: { escolhida: boolean; onEscolher: () => void }
 }
 
-export function SeletorDeCondicao({ id, rotuloId, catalogo, escolhida, propria, onEscolher, onNomeLivre }: SeletorDeCondicaoProps) {
+export function SeletorDeCondicao({ id, rotuloId, descricaoId, catalogo, escolhida, propria, onEscolher, foraDaLista, classeDoCampo = 'lb-input', onNomeLivre, nenhuma }: SeletorDeCondicaoProps) {
   const [aberto, setAberto] = useState<{ abertura: AberturaDoPainel; ancora: HTMLButtonElement } | null>(null)
   const valorId = useId()
   const painelId = useId()
-  const chaveDaEscolhida = propria !== undefined ? CHAVE_DA_PROPRIA : escolhida !== undefined ? `c:${escolhida.condicao.id}` : CHAVE_DO_LIVRE
+  const extra: ExtraDaLista = onNomeLivre !== undefined ? 'nomeLivre' : nenhuma !== undefined ? 'nenhuma' : 'nada'
+  // Fora da lista, a marcada é a linha do extra que vale agora; o nome de antes (fora do catálogo) não marca nenhuma.
+  const chaveDoExtra = extra === 'nomeLivre' ? CHAVE_DO_LIVRE : extra === 'nenhuma' && nenhuma?.escolhida === true ? CHAVE_DA_NENHUMA : ''
+  const chaveDaEscolhida = propria !== undefined ? CHAVE_DA_PROPRIA : escolhida !== undefined ? `c:${escolhida.condicao.id}` : chaveDoExtra
   const simbolo = propria !== undefined ? simboloDaCondicaoPropria(propria) : escolhida !== undefined ? simboloDoCatalogo(escolhida.condicao) : null
+  const textoDoExtra = chaveDoExtra === CHAVE_DO_LIVRE ? NOME_LIVRE : chaveDoExtra === CHAVE_DA_NENHUMA ? NOME_DA_NENHUMA : SEM_ESCOLHA
 
   const escolherItem = (item: ItemDoSeletor) => {
     if (item.tipo === 'opcao') {
@@ -521,7 +564,11 @@ export function SeletorDeCondicao({ id, rotuloId, catalogo, escolhida, propria, 
       if (item.chave !== chaveDaEscolhida) onEscolher(item.opcao)
       return
     }
-    if (item.tipo === 'livre' && (item.nome !== '' || chaveDaEscolhida !== CHAVE_DO_LIVRE)) onNomeLivre(item.nome)
+    if (item.tipo === 'nenhuma') {
+      if (extra === 'nenhuma' && nenhuma !== undefined && !nenhuma.escolhida) nenhuma.onEscolher()
+      return
+    }
+    if (item.tipo === 'livre' && onNomeLivre !== undefined && (item.nome !== '' || chaveDaEscolhida !== CHAVE_DO_LIVRE)) onNomeLivre(item.nome)
   }
 
   return (
@@ -529,11 +576,12 @@ export function SeletorDeCondicao({ id, rotuloId, catalogo, escolhida, propria, 
       <button
         type="button"
         id={id}
-        className="lb-input lb-cs-sel__botao"
+        className={`${classeDoCampo} lb-cs-sel__botao`}
         aria-haspopup="dialog"
         aria-expanded={aberto !== null}
         aria-controls={aberto === null ? undefined : painelId}
         aria-labelledby={`${rotuloId} ${valorId}`}
+        aria-describedby={descricaoId}
         onClick={(evento) => {
           const ancora = evento.currentTarget
           // `detail` 0 = clique do teclado (Enter ou Espaço): o painel aparece parado.
@@ -547,7 +595,7 @@ export function SeletorDeCondicao({ id, rotuloId, catalogo, escolhida, propria, 
       >
         <Marca simbolo={simbolo} tamanho={18} />
         <span className="lb-cs-sel__valor" id={valorId}>
-          {propria !== undefined ? propria.nome : escolhida !== undefined ? escolhida.nome : NOME_LIVRE}
+          {propria !== undefined ? propria.nome : escolhida !== undefined ? escolhida.nome : (foraDaLista ?? textoDoExtra)}
           {propria !== undefined && <span className="lb-cs-sel__extra"> (criada nesta habilidade)</span>}
         </span>
         <span className="lb-cs-sel__seta">
@@ -561,6 +609,7 @@ export function SeletorDeCondicao({ id, rotuloId, catalogo, escolhida, propria, 
           abertura={aberto.abertura}
           catalogo={catalogo}
           propria={propria}
+          extra={extra}
           chaveDaEscolhida={chaveDaEscolhida}
           onEscolher={escolherItem}
           onFechar={() => setAberto(null)}

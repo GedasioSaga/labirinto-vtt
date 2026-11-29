@@ -18,6 +18,8 @@ const HEROI = 'Hector'
 const PIRATA = 'Pirata'
 const MINHA = 'Corte Profundo'
 const GRADE = 50
+/** As de fábrica no Livros › Condições: as 35 do rework e o Intangível (e623144b, 27/11), que veio depois desta jornada. */
+const DE_FABRICA = 36
 const FOTOS = '../docs/qualidade-de-vida/depois'
 
 function mapa(): MapData {
@@ -68,11 +70,11 @@ async function criarPeloEditor(page: Page): Promise<void> {
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: 'Condições' }).click()
   const lista = page.getByRole('list', { name: 'Catálogo de condições' })
-  await expect(lista.getByRole('listitem')).toHaveCount(35)
+  await expect(lista.getByRole('listitem')).toHaveCount(DE_FABRICA)
   await page.getByRole('group', { name: 'Filtrar pela peça' }).getByRole('button').nth(1).click()
   await page.screenshot({ path: `${FOTOS}/rework-cond-01-livros-condicoes-com-o-filtro.png` })
   await page.getByRole('group', { name: 'Filtrar pela peça' }).getByRole('button').nth(1).click()
-  await expect(lista.getByRole('listitem')).toHaveCount(35)
+  await expect(lista.getByRole('listitem')).toHaveCount(DE_FABRICA)
 
   // O Sangrando de fábrica como modelo: a cópia abre no editor com as peças dele.
   await lista.getByRole('button', { name: /^Sangrando/ }).click()
@@ -111,7 +113,12 @@ async function usarNaBatalha(page: Page): Promise<void> {
   await mesa.getByRole('button', { name: /^Pirata .*: menu da carta$/ }).click()
   await page.getByRole('menuitem', { name: /^Pôr selo/ }).click()
   const dialogo = page.getByRole('dialog', { name: `Pôr selo em ${PIRATA}` })
-  await dialogo.getByRole('combobox', { name: 'Condição' }).selectOption({ label: MINHA })
+  // Pelo seletor com as pastilhas (29/11): o botão da Condição abre o painel e o clique na linha da nova escolhe.
+  await dialogo.getByRole('button', { name: /^Condição/ }).click()
+  const painel = dialogo.getByRole('dialog', { name: 'Escolher a condição' })
+  await painel.getByRole('option', { name: new RegExp(`^${MINHA}`) }).click()
+  await expect(painel).toBeHidden()
+  await expect(dialogo.getByRole('button', { name: /^Condição/ })).toHaveAccessibleName(`Condição ${MINHA}`)
   await expect(dialogo).toContainText('25')
   await dialogo.getByRole('button', { name: /^Pôr / }).click()
   await expect(dialogo).toBeHidden()

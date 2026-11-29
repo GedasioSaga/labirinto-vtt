@@ -5,8 +5,8 @@ import { prazoCurto } from '../../lib/condicoes/frasesDaCondicao'
 import { lerInteiro } from './dadosDoMenu'
 // Só o app abre esta janela: registra as criadas da pasta nos seletores (o site não a carrega).
 import './editor/pecas/condicoesDoApp'
-import { condicaoDoSeletor, turnosDaCondicao, useCatalogoDoSeletor } from './editor/pecas/condicoesNoSeletor'
-import { OpcoesDeCondicao } from './editor/pecas/controlesDaPeca'
+import { condicaoDoSeletor, turnosDaCondicao, useCatalogoDoSeletor, type OpcaoDeCondicao } from './editor/pecas/condicoesNoSeletor'
+import { SeletorDeCondicao } from './blocos/SeletorDeCondicao'
 import { JanelaDaBatalha } from './JanelaDaBatalha'
 import { LinhasDeMods, linhasDosMods, modsDasLinhas, resumoDasLinhas, type LinhaDeMod } from './LinhasDeMods'
 import './batalha.css'
@@ -61,10 +61,8 @@ export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTir
   const condicao = limpo === '' ? null : condicaoDoSeletor(catalogo, limpo)
   const frase = condicao === null ? null : (catalogo.opcoes.find((opcao) => opcao.condicao.id === condicao.id)?.frase ?? '')
   /** D6: escolher a condição traz o prazo dela; os turnos ainda mudam à mão. */
-  const escolher = (escolhido: string) => {
+  const escolher = (opcao: OpcaoDeCondicao) => {
     setErro(null)
-    const opcao = catalogo.opcoes.find((candidata) => candidata.nome === escolhido)
-    if (opcao === undefined) return
     setNome(opcao.nome)
     const prazo = opcao.condicao.montada.prazo
     if (prazo.modo === 'ateTirar' || prazo.modo === 'batalha') {
@@ -75,6 +73,15 @@ export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTir
     if (turnosDela === null) return
     setAteTirar(false)
     setTurnosTexto(String(turnosDela))
+  }
+  /**
+   * O "Outro nome (sem regra)" do seletor: o nome que a busca digitou vira o nome do selo; sem nome digitado, o campo
+   * Nome fica vazio e recebe o foco, para escrever ali (o seletor fecha quando o foco sai dele).
+   */
+  const usarNomeLivre = (digitado: string) => {
+    setErro(null)
+    setNome(digitado)
+    if (digitado === '') document.getElementById(`${idBase}-nome`)?.focus()
   }
   const turnos = ateTirar ? null : lerInteiro(turnosTexto, TURNOS_DO_SELO_MAX)
   const nomeValido = ehNomeDeSelo(limpo)
@@ -120,15 +127,27 @@ export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTir
       onFechar={onFechar}
     >
       <form className="bt-form bt-selo-form" onSubmit={confirmar} noValidate>
-        <label className="bt-form__linha" htmlFor={`${idBase}-condicao`}>
-          <span>Condição</span>
-          <select id={`${idBase}-condicao`} className="bt-num bt-num--texto" value={naLista === undefined ? '' : naLista.nome} aria-describedby={`${idBase}-frase`} onChange={(evento) => escolher(evento.target.value)}>
-            <option value="" disabled>
-              {limpo === '' ? 'Escolha uma condição…' : 'Nome seu, fora da lista'}
-            </option>
-            <OpcoesDeCondicao catalogo={catalogo} />
-          </select>
-        </label>
+        {/*
+          Pedido de 29/11: o seletor com as pastilhas (o do selo da técnica) no lugar do <select>. O rótulo fica ao lado,
+          e não em volta: dentro de um <label>, o clique numa linha do painel voltaria ao botão e o abriria de novo.
+        */}
+        <div className="bt-form__linha">
+          <label htmlFor={`${idBase}-condicao`} id={`${idBase}-condicao-rotulo`}>
+            Condição
+          </label>
+          <SeletorDeCondicao
+            id={`${idBase}-condicao`}
+            rotuloId={`${idBase}-condicao-rotulo`}
+            descricaoId={`${idBase}-frase`}
+            catalogo={catalogo}
+            escolhida={naLista}
+            propria={undefined}
+            foraDaLista={limpo === '' ? 'Escolha uma condição…' : 'Nome seu, fora da lista'}
+            classeDoCampo="bt-num"
+            onEscolher={escolher}
+            onNomeLivre={usarNomeLivre}
+          />
+        </div>
         <p id={`${idBase}-frase`} className="bt-selo-form__conta">
           {condicao === null
             ? limpo === ''
