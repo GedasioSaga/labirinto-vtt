@@ -1,11 +1,16 @@
 import { useId, useMemo } from 'react'
 import { CD_MAX, CASAS_MAX, REGRA_DE_PARTIDA, SELOS_NO_GOLPE_MAX, TESTE_DO_TIPO_DE_PARTIDA, TIPOS_QUE_BATEM, TIPOS_QUE_CAUSAM, type GolpeDaMecanica, type MecanicaV1, type QuandoOTipoPega, type RegraQuePoeCondicao, type TesteDoTipo, type TipoComRegra, type TipoDoGolpe, type TipoQueBate, type TipoQueCausa } from '../../../../lib/batalha/mecanica/modelo'
-import { NOME_DO_TIPO, pecasParaOMotor } from '../../../../lib/batalha/mecanica/golpe'
+import { CONDICAO_DO_TIPO, NOME_DO_TIPO, pecasParaOMotor } from '../../../../lib/batalha/mecanica/golpe'
 import { frasesDoGolpe, type FichaDaPrevia } from '../../../../lib/batalha/mecanica/resumo'
 import { DANO_MAX, NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../../lib/batalha/combate'
+import type { ConditionSymbol } from '../../../../lib/tokenConditions'
+import { simboloDoCatalogo } from '../../../condicoes/PorCondicao'
+import { PastilhaDeCondicao } from '../../../PastilhaDeCondicao'
 import { CampoInteiro, Escolha, Texto } from '../../blocos/controles'
 import { CASAS_DO_MOVER_MAX } from '../../../../lib/batalha/mecanica/pecas'
 import type { MudarNoEditor } from '../mudarNoEditor'
+import { condicaoDoSeletor, useCatalogoDoSeletor, type CatalogoDoSeletor } from '../pecas/condicoesNoSeletor'
+import '../../blocos/SeletorDeCondicao.css'
 
 type EscolhaDoTipo = TipoComRegra<TipoDoGolpe>
 
@@ -118,6 +123,29 @@ function comGolpe(mecanica: MecanicaV1, golpe: GolpeDaMecanica): MecanicaV1 {
   return { ...sem, golpe: { ...(golpe.bate === undefined ? {} : { bate: golpe.bate }), ...(causa === undefined ? {} : { causa }) } }
 }
 
+/** A condição que o tipo põe, no botão do tipo (pedido de 29/11): o nome e a pastilha dela; sem `nome` = não põe. */
+interface CondicaoDoBotao {
+  nome: string | null
+  simbolo: ConditionSymbol | null
+}
+
+/**
+ * A condição de cada tipo, pela lista dos seletores (uma criada com o mesmo nome vence a de fábrica, como na batalha).
+ * O Perfurante não põe; o Outro põe a do nome escolhido, e sem estar escolhido ainda não tem nome.
+ */
+function condicaoDoBotao(tipo: TipoDoGolpe, escolha: EscolhaDoTipo | undefined, catalogo: CatalogoDoSeletor): CondicaoDoBotao {
+  const nome = tipo === 'perfurante' ? null : tipo === 'outro' ? (escolha?.tipo === 'outro' && escolha.regra.nome.trim() !== '' ? escolha.regra.nome.trim() : null) : CONDICAO_DO_TIPO[tipo]
+  const condicao = nome === null ? null : condicaoDoSeletor(catalogo, nome)
+  return { nome, simbolo: condicao === null ? null : simboloDoCatalogo(condicao) }
+}
+
+/** O `title` do botão do tipo: a condição que ele põe e, travado, o porquê. */
+function dicaDoBotao(tipo: TipoDoGolpe, condicao: CondicaoDoBotao, travado: boolean): string | undefined {
+  const poe = condicao.nome !== null ? `Põe ${condicao.nome}` : tipo === 'outro' ? 'Põe a condição com o nome que você escrever' : null
+  const partes = [poe, travado ? `Até ${SELOS_NO_GOLPE_MAX} condições no mesmo golpe` : null].filter((parte): parte is string => parte !== null)
+  return partes.length === 0 ? undefined : partes.join('. ')
+}
+
 /** Quantas condições o golpe põe: os tipos que pegam (o Perfurante e o "só o tipo" não) e os selos dos Efeitos no alvo. */
 function condicoesNoGolpe(mecanica: MecanicaV1): number {
   const { bate, causa = [] } = mecanica.golpe ?? {}
@@ -227,6 +255,7 @@ function RegraDoTipo({ escolha, frase, ficha, onMudar, onTirar }: RegraDoTipoPro
  */
 export function LinhaDoGolpe({ mecanica, ficha, onChange }: { mecanica: MecanicaV1; ficha: FichaDaPrevia; onChange: MudarNoEditor }) {
   const rotuloId = useId()
+  const catalogo = useCatalogoDoSeletor()
   const golpe = mecanica.golpe ?? {}
   const causa = golpe.causa ?? []
   const cheio = condicoesNoGolpe(mecanica) >= SELOS_NO_GOLPE_MAX
@@ -255,11 +284,15 @@ export function LinhaDoGolpe({ mecanica, ficha, onChange }: { mecanica: Mecanica
           Como bate
         </span>
         <div className="lb-ed__tipos" role="group" aria-labelledby={`${rotuloId}-bate`}>
-          {TIPOS_QUE_BATEM.map((tipo) => (
-            <button key={tipo} type="button" className="lb-ed__tipo" aria-pressed={golpe.bate?.tipo === tipo} data-tipo={tipo} onClick={() => trocarBate(tipo)}>
-              {NOME_DO_TIPO[tipo]}
-            </button>
-          ))}
+          {TIPOS_QUE_BATEM.map((tipo) => {
+            const condicao = condicaoDoBotao(tipo, golpe.bate?.tipo === tipo ? golpe.bate : undefined, catalogo)
+            return (
+              <button key={tipo} type="button" className="lb-ed__tipo lb-cs-tipo" aria-pressed={golpe.bate?.tipo === tipo} title={dicaDoBotao(tipo, condicao, false)} data-tipo={tipo} onClick={() => trocarBate(tipo)}>
+                {condicao.simbolo !== null && <PastilhaDeCondicao symbol={condicao.simbolo} tamanho={18} />}
+                {NOME_DO_TIPO[tipo]}
+              </button>
+            )
+          })}
         </div>
       </div>
       <div className="lb-ed__tipos-linha">
@@ -268,19 +301,22 @@ export function LinhaDoGolpe({ mecanica, ficha, onChange }: { mecanica: Mecanica
         </span>
         <div className="lb-ed__tipos" role="group" aria-labelledby={`${rotuloId}-causa`}>
           {TIPOS_QUE_CAUSAM.map((tipo) => {
-            const marcado = causa.some((escolha) => escolha.tipo === tipo)
+            const escolhido = causa.find((escolha) => escolha.tipo === tipo)
+            const marcado = escolhido !== undefined
             const travado = !marcado && cheio
+            const condicao = condicaoDoBotao(tipo, escolhido, catalogo)
             return (
               <button
                 key={tipo}
                 type="button"
-                className="lb-ed__tipo"
+                className="lb-ed__tipo lb-cs-tipo"
                 aria-pressed={marcado}
                 aria-disabled={travado || undefined}
-                title={travado ? `Até ${SELOS_NO_GOLPE_MAX} condições no mesmo golpe` : undefined}
+                title={dicaDoBotao(tipo, condicao, travado)}
                 data-tipo={tipo}
                 onClick={() => trocarCausa(tipo)}
               >
+                {condicao.simbolo !== null && <PastilhaDeCondicao symbol={condicao.simbolo} tamanho={18} />}
                 {NOME_DO_TIPO[tipo]}
               </button>
             )
