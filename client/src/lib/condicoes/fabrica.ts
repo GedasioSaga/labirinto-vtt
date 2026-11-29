@@ -285,6 +285,16 @@ export function condicaoDaFabricaDoSelo(nomeDoSelo: string): CondicaoDeFabrica |
 }
 
 /**
+ * Condições personalizáveis (D2, §1 linha 3): a marca da técnica (a peça Marca ou a marca da forma) desvia com
+ * desvantagem? A escolha gravada (`desvDesv`) vale; sem ela (a de antes), o nome decide como o motor faz hoje: o
+ * nome que acende uma de fábrica com a Marca que desvia (o "Marcado", "Marcada 2") desvia. Mora aqui, e não no leitor
+ * da mecânica, porque a lista de fábrica carregada de dentro de `mecanica/` fecharia um ciclo de módulos.
+ */
+export function desviaComDesvantagem(marca: { readonly nome: string; readonly desvDesv?: boolean }): boolean {
+  return marca.desvDesv ?? (condicaoDaFabricaDoSelo(marca.nome)?.pecas.some((peca) => peca.tipo === 'marca' && peca.desvDesv) === true)
+}
+
+/**
  * A pastilha da de fábrica no molde das criadas, só com o que se desenha (id, nome, cor, desenho e a
  * reserva): é o que vai na ficha (`Token.condicoesProprias`) quando o nome a acende, sem a regra.
  */

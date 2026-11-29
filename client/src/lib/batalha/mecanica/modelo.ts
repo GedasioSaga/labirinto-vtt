@@ -2,8 +2,12 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, lerPecas, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica } from './pecas'
+import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DO_PEDIDO_DA_CONDICAO, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
+// Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
+import { lerAjusteDaCondicao } from '../../condicoes/leitura'
+import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../condicoes/modelo'
+import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
 
 /**
  * AS PEÇAS DA TÉCNICA MONTADA (construtor de mecânicas, fatia C1; seção 1 de
@@ -38,12 +42,16 @@ import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
  * 5 só com `precisaDaVersao5`. Kit magnético (docs/design/kit-magnetico/PLANO.md D1): a 6 é a 5 com a
  * Ação de Movimento, o golpe corpo a corpo, a etiqueta exigida, o alcance e a área do valor da ficha e as
  * peças novas (Valores da ficha, o "Vale em" do Imbuir, a Marca x1 com vantagem e "só em"); quem grava usa
- * a 6 só com `precisaDaVersao6`.
+ * a 6 só com `precisaDaVersao6`. Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md §3, E2):
+ * a 7 é a 6 com o que a técnica escolhe da condição que põe (a variação `ajuste`, a `propria`, as pilhas, a força e o
+ * "só o nome" no selo e em toda `CondicaoDaPeca`), o "desvia" e o x1 sozinho da Marca, o "só o nome" do Diminui, o
+ * jeito da marca e a condição do fim da forma, e o "Só o que o tipo diz" do tipo do golpe; quem grava usa a 7 só com
+ * `precisaDaVersao7`, então a técnica de antes regrava igual.
  */
-export const VERSAO_DA_MECANICA = 6
+export const VERSAO_DA_MECANICA = 7
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -321,7 +329,13 @@ export type Efeito =
   /** Fase 5: `em: 'quemUsa'` (a postura), `mods` (Força +20) e `regra` (dano e cura recebidos). Versão 3: `alcance` (o selo muda o alcance). */
   /** Versão 4 (fase ED4): `pega` = o teste do selo (o alvo acertado rola d20 + mod do atributo contra a CD; passou, o selo não entra). Só no selo do alvo. */
   /** Pedido de 26/11: `gatilho` = "depois de X turnos" da condição que o "Ao acertar" do item põe na ficha (lib/condicoes/gatilho.ts); o motor das técnicas não o lê. */
-  | { tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao }
+  /**
+   * Versão 7 (condições personalizáveis, D1, D4 e D6): a condição que o selo põe é UMA destas, gravada: a do catálogo
+   * pelo nome (sem chave), a variação dela (`ajuste`, com o nome da base em `nome`), a criada na técnica (`propria`,
+   * com o mesmo nome) ou "só o nome" (`semRegra`). A variação e a própria dizem o que a condição faz, então não juntam
+   * com a regra de antes do selo (`natureza`, `porTurno`, `mods`, `regra`, `alcance`). Mais as pilhas e a força.
+   */
+  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade } & PedidoDaCondicaoPosta)
   /** Fase 5: recuperar SP, dar Escudo (a Barreira) e curar quem usa (`em: 'quemUsa'`, o golpe que cura quem bate). */
   /** Fase 7: `quanto` pela parte do máximo do alvo (a Poção Suprema, 50% do HP máximo); HP e SP juntos no mesmo alvo (o Elixir). */
   | { tipo: 'cura'; recurso: Recurso; quanto: Numero | PorcentoDaCura; emQuem: 'alvo'; em?: 'quemUsa' }
@@ -434,6 +448,12 @@ export interface RegraQuePoeCondicao {
   /** Só no "com teste". */
   teste?: TesteDoTipo
   vezes: number
+  /**
+   * Versão 7 (condições personalizáveis, §1 linha 8): "Só o que o tipo diz": a condição do tipo põe só os números dele,
+   * sem o resto da de fábrica (o Congelamento sem o -10 de Velocidade nem o +50% de Impacto). Ausente = "A condição
+   * inteira", como hoje. Não vale no "só dá o nome" (que não põe condição).
+   */
+  soOQueOTipoDiz?: true
 }
 
 /** A regra de cada tipo: o que o mestre pode mudar nele. */
@@ -563,6 +583,55 @@ export function precisaDaVersao6(mecanica: Pick<MecanicaV2, 'acao' | 'alvo' | 'p
   if ((mecanica.efeitos ?? []).some(efeitoDaVersao6) || golpeComCategoria(mecanica.golpe)) return true
   if (mecanica.teste !== undefined && testeRolado(mecanica.teste) && mecanica.teste.contra !== undefined) return true
   return (mecanica.pecas ?? []).some(pecaDaVersao6)
+}
+
+/** Condições personalizáveis (D6): a condição posta com pilhas, força ou "só o nome". */
+function pedidoDaVersao7(pedido: PedidoDaCondicaoPosta | undefined): boolean {
+  return pedido !== undefined && (pedido.pilhas !== undefined || pedido.forca !== undefined || pedido.semRegra === true)
+}
+
+/** O efeito só da 7: o selo com a condição escolhida (variação, própria, pilhas, força, "só o nome"), e a condição da zona e do puxão com o pedido. */
+function efeitoDaVersao7(efeito: Efeito): boolean {
+  if (efeito.tipo === 'selo') return efeito.ajuste !== undefined || efeito.propria !== undefined || pedidoDaVersao7(efeito)
+  if (efeito.tipo === 'zona') return efeito.pegas.some((pega) => pedidoDaVersao7(pega.condicao))
+  if (efeito.tipo === 'mover') return pedidoDaVersao7(efeito.aoChegarColado)
+  return false
+}
+
+/** A peça só da 7: o "desvia" e o x1 sozinho da Marca, o "só o nome" do Diminui, a marca e o fim da forma, e o pedido nas condições das peças. */
+function pecaDaVersao7(peca: PecaDaMecanica): boolean {
+  switch (peca.tipo) {
+    case 'marca':
+      return peca.desvDesv !== undefined || (peca.vezes === 1 && peca.vantagem !== true)
+    case 'diminui':
+      return peca.semRegra === true
+    case 'transformacao':
+      return peca.marcaComo !== undefined || peca.fadigaCond !== undefined
+    case 'pergunta':
+      return peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => pedidoDaVersao7(resposta.condicao)))
+    case 'imbuir':
+      return peca.elementos.some((elemento) => pedidoDaVersao7(elemento.condicao))
+    case 'gatilho':
+      return peca.efeitos.some((efeito) => (efeito.tipo === 'condSi' || efeito.tipo === 'condAlvo') && pedidoDaVersao7(efeito.condicao))
+    default:
+      return false
+  }
+}
+
+/** O tipo do golpe com "Só o que o tipo diz" em algum tipo que põe condição. */
+function golpeDaVersao7(golpe: GolpeDaMecanica | undefined): boolean {
+  if (golpe === undefined) return false
+  const regras: readonly RegraQuePoeCondicao[] = [...(golpe.bate === undefined || golpe.bate.tipo === 'perfurante' ? [] : [golpe.bate.regra]), ...(golpe.causa ?? []).map((causa) => causa.regra)]
+  return regras.some((regra) => regra.soOQueOTipoDiz === true)
+}
+
+/**
+ * Versão 7 (condições personalizáveis, PLANO.md §3 e E2): a mecânica usa um campo novo da condição posta (no selo, nas
+ * peças, na zona, no puxão ou no tipo do golpe). Quem grava usa a 7 só nesse caso: o app de antes (que lê até a 6) lê a
+ * 7 como "atualize o app" e o cartão fica à mão sem perder nada; toda outra mecânica continua gravada como 1 a 6.
+ */
+export function precisaDaVersao7(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial<Pick<MecanicaV2, 'pecas' | 'golpe'>>): boolean {
+  return mecanica.efeitos.some(efeitoDaVersao7) || golpeDaVersao7(mecanica.golpe) || (mecanica.pecas ?? []).some(pecaDaVersao7)
 }
 
 /** O nome da fatia C1, mantido para quem já o usa: são as mesmas peças lidas (`MecanicaV2`). */
@@ -985,12 +1054,18 @@ function categoriaDoTeste(valor: unknown, onde: string): { contra?: CategoriaDoT
   return valor === undefined ? {} : { contra: umDe(valor, CATEGORIAS_DO_TESTE, `${onde} (contra o quê)`) }
 }
 
-/** E3: a condição que o puxado ganha ao chegar colado (o nome e os turnos, como na peça). */
+/** Versão 7 (D6): as pilhas, a força e o "só o nome" da condição posta, pelo leitor das peças (`lerPedidoDaCondicao`). */
+function pedidoNaCondicao(peca: Record<string, unknown>, onde: string): PedidoDaCondicaoPosta {
+  const lido = lerPedidoDaCondicao(peca, onde)
+  return lido.ok ? lido.pedido : torta(lido.motivo)
+}
+
+/** E3: a condição que o puxado ganha ao chegar colado (o nome e os turnos, como na peça). Versão 7: com o pedido. */
 function condicaoAoChegar(valor: unknown, onde: string): CondicaoDaPeca {
   const ondeDela = `${onde} (condição ao chegar colado)`
   const peca = registro(valor, ondeDela)
-  soChaves(peca, ['nome', 'turnos'], ondeDela)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`) }
+  soChaves(peca, ['nome', 'turnos', ...CHAVES_DO_PEDIDO_DA_CONDICAO], ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoNaCondicao(peca, ondeDela) }
 }
 
 /** E3: o Mover (quem anda, para onde, quantas casas, o teste, a colisão e a condição do puxão). */
@@ -1022,12 +1097,12 @@ function pegaDaZonaLida(valor: unknown, indice: number, onde: string): PegaDaZon
   return pega
 }
 
-/** E4: a condição da pega (o nome e os turnos, como na peça). */
+/** E4: a condição da pega (o nome e os turnos, como na peça). Versão 7: com o pedido. */
 function condicaoDaPega(valor: unknown, onde: string): CondicaoDaPeca {
   const ondeDela = `${onde} (condição)`
   const peca = registro(valor, ondeDela)
-  soChaves(peca, ['nome', 'turnos'], ondeDela)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`) }
+  soChaves(peca, ['nome', 'turnos', ...CHAVES_DO_PEDIDO_DA_CONDICAO], ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoNaCondicao(peca, ondeDela) }
 }
 
 /** E4: a Zona no chão (as rodadas, presa ou não, e 1 ou 2 pegas). */
@@ -1202,7 +1277,7 @@ function efeito(valor: unknown, indice: number): Efeito {
     case 'zona':
       return zonaLida(peca, onde)
     case 'selo': {
-      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho'], onde, 'selo')
+      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', ...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
       const lido: Efeito = { tipo, nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome do selo)`), duracao }
       if (peca.natureza !== undefined) lido.natureza = umDe(peca.natureza, ['buff', 'debuff'] as const, `${onde} (natureza)`)
@@ -1223,7 +1298,7 @@ function efeito(valor: unknown, indice: number): Efeito {
         if (gatilho === undefined) torta(`${onde}: o "depois de X turnos" da condição está torto`)
         lido.gatilho = gatilho
       }
-      return lido
+      return { ...lido, ...condicaoEscolhidaDoSelo(peca, lido, onde) }
     }
     case 'cura': {
       soChaves(peca, ['tipo', 'recurso', 'quanto', 'emQuem', 'em'], onde, 'cura')
@@ -1257,6 +1332,32 @@ function efeito(valor: unknown, indice: number): Efeito {
       soChaves(peca, ['tipo', 'texto'], onde)
       return { tipo, texto: texto(peca.texto, TEXTO_A_MAO_MAX, `${onde} (texto)`) }
   }
+}
+
+/** O que a versão 7 acrescenta ao selo: a condição escolhida e o pedido. */
+type CondicaoEscolhida = Pick<Extract<Efeito, { tipo: 'selo' }>, 'ajuste' | 'propria' | 'pilhas' | 'forca' | 'semRegra'>
+
+/**
+ * Versão 7 (D1, D4, D6): a condição que o selo põe, gravada. Uma só entre a variação, a própria e "só o nome"; a
+ * variação e a própria dizem o que a condição faz, então a regra de antes do selo não junta com elas (uma coisa, um
+ * lugar); a própria tem o nome do selo; as pilhas pedem a condição que soma pilha, quando dá para saber aqui.
+ */
+function condicaoEscolhidaDoSelo(peca: Record<string, unknown>, lido: Extract<Efeito, { tipo: 'selo' }>, onde: string): CondicaoEscolhida {
+  const escolhida: CondicaoEscolhida = { ...pedidoNaCondicao(peca, onde) }
+  if (peca.ajuste !== undefined) escolhida.ajuste = lerAjusteDaCondicao(peca.ajuste) ?? torta(`${onde}: o ajuste da condição (só nesta habilidade) está torto`)
+  if (peca.propria !== undefined) {
+    const propria = lerCondicaoNaHabilidade(peca.propria) ?? torta(`${onde}: a condição criada na técnica está torta`)
+    if (propria.nome !== lido.nome) torta(`${onde}: o selo e a condição criada na técnica têm nomes diferentes`)
+    escolhida.propria = propria
+  }
+  const jeitos = [escolhida.ajuste, escolhida.propria, escolhida.semRegra].filter((jeito) => jeito !== undefined).length
+  if (jeitos > 1) torta(`${onde}: a condição é uma só (a ajustada, a criada na técnica ou só o nome)`)
+  if ((escolhida.ajuste !== undefined || escolhida.propria !== undefined) && (lido.natureza !== undefined || lido.porTurno !== undefined || lido.mods !== undefined || lido.regra !== undefined || lido.alcance !== undefined)) {
+    torta(`${onde}: o que a condição faz mora nela (a ajustada ou a criada), não também na regra do selo`)
+  }
+  const deNovo = escolhida.propria?.prazo.deNovo ?? escolhida.ajuste?.prazo?.deNovo
+  if (escolhida.pilhas !== undefined && deNovo !== undefined && deNovo !== 'pilha') torta(`${onde}: "aplica N pilhas" só vale na condição que soma uma pilha`)
+  return escolhida
 }
 
 /** Fase 6: a vida com que o caído volta; a parte da vida é só do HP máximo dele, de 1% a 100%. */
@@ -1384,8 +1485,17 @@ function regraQuePoeCondicao(peca: Record<string, unknown>, partida: RegraQuePoe
   const lida: RegraQuePoeCondicao = { quando, vezes: inteiro(peca.vezes ?? partida.vezes, 1, TURNOS_DO_SELO_MAX, `${onde} (vezes)`) }
   if (quando === 'teste') lida.teste = testeDoTipo(peca.teste ?? partida.teste ?? TESTE_DO_TIPO_DE_PARTIDA, onde)
   else if (peca.teste !== undefined) torta(`${onde}: o teste só vale no "com teste"`)
+  // Versão 7 (§1 linha 8): "Só o que o tipo diz"; o "só dá o nome" não põe condição, então não tem o que cortar.
+  if (peca.soOQueOTipoDiz !== undefined) {
+    if (peca.soOQueOTipoDiz !== true) torta(`${onde} (só o que o tipo diz): só "sim"`)
+    if (quando === 'soTipo') torta(`${onde}: o "só o que o tipo diz" não vale no "só dá o nome", que não põe condição`)
+    lida.soOQueOTipoDiz = true
+  }
   return lida
 }
+
+/** As chaves da regra de todo tipo que põe condição (`RegraQuePoeCondicao`), para o `soChaves` de cada tipo. */
+const CHAVES_DA_REGRA_QUE_POE: readonly string[] = ['quando', 'teste', 'vezes', 'soOQueOTipoDiz']
 
 /** O HP ou o SP por vez. Sangrando e Queimando tiram pelo nome se a peça não disser, então neles e no Choque o mínimo é 1. */
 function porVezDoTipo(peca: Record<string, unknown>, partida: number, minimo: 0 | 1, onde: string): number {
@@ -1406,12 +1516,12 @@ function tipoQueBate(valor: unknown): TipoComRegra<TipoQueBate> {
   const onde = `o golpe ${tipo}`
   switch (tipo) {
     case 'impacto': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'casas'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'casas'], onde)
       const partida = REGRA_DE_PARTIDA.impacto
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), casas: inteiro(regra.casas ?? partida.casas, 0, CASAS_MAX, `${onde} (casas que empurra)`) } }
     }
     case 'cortante': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'porVez'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'porVez'], onde)
       const partida = REGRA_DE_PARTIDA.cortante
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), porVez: porVezDoTipo(regra, partida.porVez, 1, onde) } }
     }
@@ -1429,31 +1539,31 @@ function tipoQueCausa(valor: unknown, indice: number): TipoComRegra<TipoQueCausa
   switch (tipo) {
     case 'queimadura':
     case 'choque': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'porVez'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'porVez'], onde)
       const partida = REGRA_DE_PARTIDA[tipo]
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), porVez: porVezDoTipo(regra, partida.porVez, 1, onde) } }
     }
     case 'veneno': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'porVez'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'porVez'], onde)
       const partida = REGRA_DE_PARTIDA.veneno
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), porVez: porVezDoTipo(regra, partida.porVez, 0, onde) } }
     }
     case 'congelamento': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'casas'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'casas'], onde)
       const partida = REGRA_DE_PARTIDA.congelamento
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), casas: inteiro(regra.casas ?? partida.casas, 1, CASAS_MAX, `${onde} (casas a menos no alcance)`) } }
     }
     case 'cegueira':
-      soChaves(regra, ['quando', 'teste', 'vezes'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE], onde)
       return { tipo, regra: regraQuePoeCondicao(regra, REGRA_DE_PARTIDA.cegueira, onde) }
     case 'enfraquecer': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'forca', 'dano'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'forca', 'dano'], onde)
       const partida = REGRA_DE_PARTIDA.enfraquecer
       const forca = inteiro(regra.forca ?? partida.forca, 0, DANO_MAX, `${onde} (Força a menos)`)
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), forca, dano: inteiro(regra.dano ?? partida.dano, 0, DANO_MAX, `${onde} (Dano a menos)`) } }
     }
     case 'outro': {
-      soChaves(regra, ['quando', 'teste', 'vezes', 'nome', 'porVez'], onde)
+      soChaves(regra, [...CHAVES_DA_REGRA_QUE_POE, 'nome', 'porVez'], onde)
       const partida = REGRA_DE_PARTIDA.outro
       const nome = texto(regra.nome ?? partida.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`)
       return { tipo, regra: { ...regraQuePoeCondicao(regra, partida, onde), nome, porVez: porVezDoTipo(regra, partida.porVez, 0, onde) } }
@@ -1538,6 +1648,8 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 5 && precisaDaVersao5(mecanica)) torta(`as peças novas, a passiva e o "Ligar e manter" só existem na versão 5 da mecânica, e esta é a ${versao}`)
   // Versão 6 (kit magnético): o mesmo para a Ação de Movimento, o corpo a corpo, a etiqueta, os valores da ficha e as peças da 6.
   if (versao < 6 && precisaDaVersao6(mecanica)) torta(`a Ação de Movimento, o corpo a corpo, a etiqueta exigida, os valores da ficha, o Mover, o teste com categoria e o Resiste só existem na versão 6 da mecânica, e esta é a ${versao}`)
+  // Versão 7 (condições personalizáveis): o mesmo para a condição escolhida, as pilhas, a força, o "só o nome", o "desvia" e o x1 sozinho da Marca, a marca e o fim da forma e o "Só o que o tipo diz".
+  if (versao < 7 && precisaDaVersao7(mecanica)) torta(`a condição ajustada ou criada na técnica, as pilhas, a força, o "só o nome", o "desvia com desvantagem" e o x1 sozinho da Marca, o jeito da marca e a condição do fim da forma e o "Só o que o tipo diz" só existem na versão 7 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })
     if (motivo !== null) torta(motivo)
@@ -1559,7 +1671,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : 6) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : 7) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

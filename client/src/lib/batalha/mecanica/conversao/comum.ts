@@ -1,6 +1,6 @@
 import type { CartaoDaFicha, MecanicaGuardada, Personagem } from '../../../personagem'
 import type { SistemaDeRpg } from '../../../sistemaDeRpg'
-import { golpeQueVale, lerMecanica, precisaDaVersao5, precisaDaVersao6, type MecanicaV2 } from '../modelo'
+import { golpeQueVale, lerMecanica, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, type MecanicaV2 } from '../modelo'
 import { guardarMecanica } from '../modelos'
 import { pecasParaGuardar } from '../pecas'
 
@@ -143,9 +143,9 @@ function ehObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
 }
 
-/** Kit magnético (D1): a 6 quando a mecânica usa um campo dela; senão a 5. */
-function versaoDasPecas(mecanica: MecanicaV2): 5 | 6 {
-  return precisaDaVersao6(mecanica) ? 6 : 5
+/** Kit magnético (D1): a 6 quando a mecânica usa um campo dela; senão a 5. Condições personalizáveis (E2): a 7 antes da 6. */
+function versaoDasPecas(mecanica: MecanicaV2): 5 | 6 | 7 {
+  return precisaDaVersao7(mecanica) ? 7 : precisaDaVersao6(mecanica) ? 6 : 5
 }
 
 /** Versão 5 (D1): as peças só com o que difere do padrão; o tipo do golpe como a escolha que vale. Cópia funda, só JSON. */
@@ -164,6 +164,6 @@ function guardarNaVersao5(mecanica: MecanicaV2): MecanicaGuardada {
  * recusaria (o cartão fica no texto: nunca gravar mecânica que ninguém lê).
  */
 export function guardarConvertida(mecanica: MecanicaV2): MecanicaGuardada | null {
-  const guardada = precisaDaVersao6(mecanica) || precisaDaVersao5(mecanica) ? guardarNaVersao5(mecanica) : guardarMecanica(mecanica)
+  const guardada = precisaDaVersao7(mecanica) || precisaDaVersao6(mecanica) || precisaDaVersao5(mecanica) ? guardarNaVersao5(mecanica) : guardarMecanica(mecanica)
   return lerMecanica(guardada).tipo === 'pecas' ? guardada : null
 }

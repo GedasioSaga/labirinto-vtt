@@ -3,6 +3,7 @@ import { NOME_DO_SELO_MAX } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { TipoQueBate } from './modelo'
+import { FORCA_MAX, FORCA_MIN, PILHAS_MAX } from '../../condicoes/modelo'
 import { valeEmDoGolpeLido } from '../requisitos/ler'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
 
@@ -26,11 +27,12 @@ import type { ValeEmDoGolpe } from '../requisitos/modelo'
  * API pública (estável para E2 a E7):
  * - tipos: `FamiliaDaPeca`, `PecaDaMecanica` e uma interface por família (`PecaPergunta` ... `PecaDevolve`),
  *   `CondicaoDaPeca`, `RespostaDaPeca`, `PerguntaDaPeca`, `ElementoDaPeca`, `EfeitoDoGatilho`,
- *   `QuandoOGatilhoDispara`, `ModDaForma`, `ItemDoStatus`;
+ *   `QuandoOGatilhoDispara`, `ModDaForma`, `ItemDoStatus`; condições personalizáveis (mecânica 7):
+ *   `PedidoDaCondicaoPosta` e `MarcaDaForma`;
  * - dados: `FAMILIAS_DAS_PECAS` (a ordem da tela), `PECA_DE_PARTIDA`, `ELEMENTOS_DE_FABRICA`,
  *   `NOME_DA_FADIGA`, `ATRIBUTO_DA_VELOCIDADE` e os tetos (`PECAS_MAX` ...);
  * - funções: `lerPecas` (nunca lança), `pecaNova`, `pecaParaGuardar`, `pecasParaGuardar`, `pecasDo`,
- *   `motivoDasPecasComOUso`.
+ *   `motivoDasPecasComOUso`, `lerPedidoDaCondicao` (nunca lança; o selo dos Efeitos usa o mesmo).
  *
  * Puro: sem store, sem rede.
  */
@@ -125,8 +127,22 @@ export const VALOR_DA_FICHA_MAX = 999
 /** As palavras que a fórmula já lê (o dano da arma e o da bala): nunca nome de valor. */
 export const NOMES_QUE_NAO_SAO_VALOR: readonly string[] = ['arma', 'dano da arma', 'dano de arma', 'dano do arma', 'dano da bala', 'mod', 'x']
 
+/**
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md D6, mecânica 7): o que quem põe a condição
+ * pede dela, no Efeito selo e em toda `CondicaoDaPeca`. Tudo opcional; ausente = hoje (1 pilha, força x1, a regra da
+ * condição pelo nome). O igual ao padrão (1 pilha, força 1, "só o nome" desligado) é lido como ausente.
+ */
+export interface PedidoDaCondicaoPosta {
+  /** "Aplica N pilhas": de 2 a `PILHAS_MAX` (lib/condicoes/modelo.ts); o teto da condição corta na hora. Só vale na que soma pilha. */
+  pilhas?: number
+  /** "Força xN": de 2 a `FORCA_MAX`; multiplica o que `pilhasMultiplicam` da condição diz, não conta no teto. */
+  forca?: number
+  /** "Só o nome (sem a regra de X)": a condição posta não traz regra nenhuma, nem a de fábrica pelo nome. Sem pilhas nem força. */
+  semRegra?: true
+}
+
 /** Uma condição que a peça põe: o nome (o comportamento vem dele, como no selo dos Efeitos) e por quantos turnos de quem a tem. */
-export interface CondicaoDaPeca {
+export interface CondicaoDaPeca extends PedidoDaCondicaoPosta {
   nome: string
   turnos: number
 }
@@ -276,12 +292,19 @@ export interface PecaTransformacao {
   grupo: string
   /** Só na Overload: os golpes enquanto dura também não erram (só outra Overload defende). */
   naoErra: boolean
-  /** Cada acerto do dono deixa uma marca no alvo; o próximo golpe DELE na marca dá o dobro e ela some (D10). */
+  /** Cada acerto do dono deixa uma marca no alvo; o próximo golpe DELE na marca dá o dobro e ela some (D10). `marcaComo` muda isso. */
   marca: boolean
-  /** Quando acaba, vem a Fadiga (`NOME_DA_FADIGA`), por `fadigaTurnos`, tirando `fadigaMods`. */
+  /** Quando acaba, vem a Fadiga (`NOME_DA_FADIGA`), por `fadigaTurnos`, tirando `fadigaMods`. `fadigaCond` troca a condição. */
   fadiga: boolean
   fadigaTurnos: number
   fadigaMods: readonly ModDaForma[]
+  /**
+   * Condições personalizáveis (§1 linha 5, mecânica 7): a marca da forma com as opções da peça Marca. Só com `marca`.
+   * Ausente = a de hoje (x2, só do dono, some, 3 turnos, "Marcado", e o "desvia" pelo nome).
+   */
+  marcaComo?: MarcaDaForma
+  /** Condições personalizáveis (§1 linha 6, mecânica 7): "Quando acaba, vem: [condição]", pelo nome. Só com `fadiga`. Ausente = a Fadiga. */
+  fadigaCond?: string
 }
 
 /** Uma linha do "Muda atributo". */
@@ -323,6 +346,11 @@ export interface PecaDiminui {
   voltaEm: number
   /** O nome da condição no alvo. */
   nome: string
+  /**
+   * Condições personalizáveis (§1 linha 7, mecânica 7): a condição no alvo é só o nome, sem a regra da de fábrica
+   * dele (o "Lento" sem o "só ação simples"). Ausente = "Com a regra de Lento", como hoje; a peça nova nasce com ele.
+   */
+  semRegra?: true
 }
 
 /** Deixa uma marca no alvo; o próximo golpe nela dá mais dano. */
@@ -338,7 +366,10 @@ export interface PecaMarca {
    */
   como?: ComoPagaAMarca
   nome: string
-  /** O próximo golpe na marca dá `vezes` × o dano (de 1 a 5; o 1 só com `vantagem`: a marca que só dá vantagem). */
+  /**
+   * O próximo golpe na marca dá `vezes` × o dano (de 1 a 5). Na 6, o 1 só com `vantagem` (a marca que só dá vantagem);
+   * condições personalizáveis (§1 linha 4, mecânica 7): o 1 vale sozinho (1 = não multiplica; a marca sem nada é aviso, não erro).
+   */
   vezes: number
   quem: 'dono' | 'todos'
   some: boolean
@@ -347,7 +378,16 @@ export interface PecaMarca {
   vantagem?: true
   /** Kit magnético: só o golpe que passa neste filtro aproveita a marca (o "só corpo a corpo"). Ausente = todo golpe. */
   so?: ValeEmDoGolpe
+  /**
+   * Condições personalizáveis (§1 linha 3, D2, mecânica 7): o marcado desvia com desvantagem. Ausente = a peça de antes,
+   * em que o nome decide como hoje (o "Marcado" desvia, pela de fábrica): `desviaComDesvantagem` (lib/condicoes/fabrica.ts)
+   * lê isso. A peça nova nasce com `false` (`pecaNova`): nada vem escondido pelo nome.
+   */
+  desvDesv?: boolean
 }
+
+/** Condições personalizáveis (§1 linha 5): a marca da forma (`PecaTransformacao.marcaComo`), com as opções da peça Marca. */
+export type MarcaDaForma = Pick<PecaMarca, 'nome' | 'vezes' | 'quem' | 'some' | 'turnos' | 'vantagem' | 'so' | 'desvDesv'>
 
 /** Kit magnético (PLANO.md D8): um valor da ficha, pelo nome que as fórmulas, o alcance e a área leem. */
 export interface ValorDaPeca {
@@ -478,9 +518,20 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   resiste: { tipo: 'resiste', contra: ['deslocamento'], como: 'vantagem' },
 }
 
+/**
+ * Condições personalizáveis (E2): a peça nova nasce sem nada escondido pelo nome. A Marca nasce sem o "desvia com
+ * desvantagem" e o Diminui sem a regra de Lento, os dois gravados (a peça de antes, sem a chave, segue pelo nome).
+ * O padrão do disco (`PECA_DE_PARTIDA`) não muda: é ele que diz o que falta na peça guardada.
+ */
+const PECA_NOVA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
+  ...PECA_DE_PARTIDA,
+  marca: { ...PECA_DE_PARTIDA.marca, desvDesv: false },
+  diminui: { ...PECA_DE_PARTIDA.diminui, semRegra: true },
+}
+
 /** A peça nova da família, com o padrão (o editor põe na lista). */
 export function pecaNova<F extends FamiliaDaPeca>(familia: F): PecaDa<F> {
-  return PECA_DE_PARTIDA[familia]
+  return PECA_NOVA[familia]
 }
 
 /** As peças de uma família, na ordem da lista. */
@@ -571,10 +622,49 @@ function valeEm(valor: unknown, onde: string): ValeEmDoGolpe {
   return valeEmDoGolpeLido(valor) ?? torta(`${onde}: o "vale em" está torto`)
 }
 
+/** As chaves do pedido (`PedidoDaCondicaoPosta`), para o `soChaves` de quem o lê. */
+export const CHAVES_DO_PEDIDO_DA_CONDICAO: readonly string[] = ['pilhas', 'forca', 'semRegra']
+
+/** O pedido da condição posta, estrito; o igual ao padrão sai como ausente (a peça de antes regrava igual). */
+function pedidoDaCondicao(peca: Cru, onde: string): PedidoDaCondicaoPosta {
+  const pedido: PedidoDaCondicaoPosta = {}
+  if (peca.pilhas !== undefined) {
+    const pilhas = inteiro(peca.pilhas, 1, PILHAS_MAX, `${onde} (pilhas que aplica)`)
+    if (pilhas > 1) pedido.pilhas = pilhas
+  }
+  if (peca.forca !== undefined) {
+    const forca = inteiro(peca.forca, FORCA_MIN, FORCA_MAX, `${onde} (força)`)
+    if (forca > FORCA_MIN) pedido.forca = forca
+  }
+  if (peca.semRegra !== undefined && simOuNao(peca.semRegra, `${onde} (só o nome)`)) {
+    if (pedido.pilhas !== undefined || pedido.forca !== undefined) torta(`${onde}: "só o nome" não traz regra, então não tem pilhas nem força`)
+    pedido.semRegra = true
+  }
+  return pedido
+}
+
+/** O que `lerPedidoDaCondicao` dá. */
+export type PedidoLido = { ok: true; pedido: PedidoDaCondicaoPosta } | { ok: false; motivo: string }
+
+/**
+ * Condições personalizáveis (mecânica 7): o pedido da condição posta (`pilhas`, `forca`, `semRegra`) de uma peça crua,
+ * pelas mesmas regras da `CondicaoDaPeca`. Nunca lança: o leitor da mecânica (o selo dos Efeitos, a pega da zona, a
+ * condição do puxão) transforma o motivo na peça torta dele. As outras chaves da peça ficam com quem chama.
+ */
+export function lerPedidoDaCondicao(peca: Readonly<Record<string, unknown>>, onde: string): PedidoLido {
+  try {
+    return { ok: true, pedido: pedidoDaCondicao(peca, onde) }
+  } catch (erro) {
+    if (erro instanceof PecaTorta) return { ok: false, motivo: erro.message }
+    throw erro
+  }
+}
+
 function condicao(valor: unknown, onde: string): CondicaoDaPeca {
-  const peca = registro(valor, `${onde} (condição)`)
-  soChaves(peca, ['nome', 'turnos'], `${onde} (condição)`)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(peca.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`) }
+  const ondeDela = `${onde} (condição)`
+  const peca = registro(valor, ondeDela)
+  soChaves(peca, ['nome', 'turnos', ...CHAVES_DO_PEDIDO_DA_CONDICAO], ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(peca.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`), ...pedidoDaCondicao(peca, ondeDela) }
 }
 
 function atributo(valor: unknown, onde: string): string {
@@ -760,9 +850,42 @@ function modsDaForma(valor: unknown, minimo: number, onde: string): ModDaForma[]
   return mods
 }
 
+/** Condições personalizáveis (mecânica 7): a marca da forma, com as opções da Marca; inteira (o nome, as vezes, quem, se some e os turnos). */
+function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
+  const ondeDela = `${onde} (como marca)`
+  const peca = registro(valor, ondeDela)
+  soChaves(peca, ['nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so', 'desvDesv'], ondeDela)
+  return {
+    ...vantagemESo(peca, ondeDela),
+    nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`),
+    vezes: inteiro(peca.vezes, 1, 5, `${ondeDela} (vezes o dano)`),
+    quem: umDe(peca.quem, ['dono', 'todos'] as const, `${ondeDela} (quem aproveita)`),
+    some: simOuNao(peca.some, `${ondeDela} (some)`),
+    turnos: inteiro(peca.turnos, 1, 10, `${ondeDela} (turnos)`),
+    ...desviaDaMarca(peca, ondeDela),
+  }
+}
+
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
+  const lida = lerTransformacaoDeAntes(peca, onde, partida)
+  // Condições personalizáveis (mecânica 7): o jeito da marca e a condição do fim, cada um só junto do que ele muda.
+  if (peca.marcaComo !== undefined) {
+    if (!lida.marca) torta(`${onde}: o jeito da marca só vale com a marca ligada`)
+    lida.marcaComo = marcaDaForma(peca.marcaComo, onde)
+  }
+  if (peca.fadigaCond !== undefined) {
+    if (!lida.fadiga) torta(`${onde}: a condição do fim só vale com a Fadiga ligada`)
+    const nome = texto(peca.fadigaCond, NOME_DO_SELO_MAX, `${onde} (a condição do fim)`)
+    // A Fadiga é a de hoje: o mesmo que sem o campo.
+    if (nome !== NOME_DA_FADIGA) lida.fadigaCond = nome
+  }
+  return lida
+}
+
+/** Os campos da forma que já existiam na 6, na mesma ordem (a peça de antes regrava igual). */
+function lerTransformacaoDeAntes(peca: Cru, onde: string, partida: PecaTransformacao): PecaTransformacao {
   return {
     tipo: 'transformacao',
     dura: inteiro(peca.dura ?? partida.dura, 0, 20, `${onde} (quanto dura)`),
@@ -808,7 +931,15 @@ function lerStatus(peca: Cru, onde: string): PecaStatus {
 }
 
 function lerDiminui(peca: Cru, onde: string): PecaDiminui {
-  soChaves(peca, ['tipo', 'atributo', 'modo', 'valor', 'ritmo', 'dura', 'depoisDe', 'depoisVezes', 'teto', 'tetoValor', 'volta', 'voltaEm', 'nome'], onde)
+  soChaves(peca, ['tipo', 'atributo', 'modo', 'valor', 'ritmo', 'dura', 'depoisDe', 'depoisVezes', 'teto', 'tetoValor', 'volta', 'voltaEm', 'nome', 'semRegra'], onde)
+  const lida = lerDiminuiDeAntes(peca, onde)
+  // Condições personalizáveis (mecânica 7): "só o nome", sem a regra de Lento; o "não" é o de hoje (fica sem o campo).
+  if (peca.semRegra !== undefined && simOuNao(peca.semRegra, `${onde} (com a regra de ${lida.nome})`)) lida.semRegra = true
+  return lida
+}
+
+/** Os campos do Diminui que já existiam na 6, na mesma ordem (a peça de antes regrava igual). */
+function lerDiminuiDeAntes(peca: Cru, onde: string): PecaDiminui {
   const partida = PECA_DE_PARTIDA.diminui
   return {
     tipo: 'diminui',
@@ -827,17 +958,25 @@ function lerDiminui(peca: Cru, onde: string): PecaDiminui {
   }
 }
 
-function lerMarca(peca: Cru, onde: string): PecaMarca {
-  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so'], onde)
-  const partida = PECA_DE_PARTIDA.marca
-  // Kit magnético (lacuna 6): a vantagem e o "só em", aditivos; o x1 só junto da vantagem (senão a marca não faz nada).
+/** Kit magnético (lacuna 6): a vantagem e o "só em" da marca, aditivos ("todo golpe" sem etiqueta = sem o campo). */
+function vantagemESo(peca: Cru, onde: string): Pick<PecaMarca, 'vantagem' | 'so'> {
   const vantagem = peca.vantagem === undefined ? false : simOuNao(peca.vantagem, `${onde} (com vantagem)`)
-  const vezes = inteiro(peca.vezes ?? partida.vezes, 1, 5, `${onde} (vezes o dano)`)
-  if (vezes === 1 && !vantagem) torta(`${onde}: o x1 só vale junto do "com vantagem"`)
   const so = peca.so === undefined ? undefined : valeEm(peca.so, `${onde} (só em)`)
+  return { ...(vantagem ? { vantagem: true as const } : {}), ...(so === undefined || (so.em === 'todo' && so.etiqueta === undefined) ? {} : { so }) }
+}
+
+/** Condições personalizáveis (D2): o "desvia com desvantagem" como veio; ausente fica ausente (o nome decide, como hoje). */
+function desviaDaMarca(peca: Cru, onde: string): Pick<PecaMarca, 'desvDesv'> {
+  return peca.desvDesv === undefined ? {} : { desvDesv: simOuNao(peca.desvDesv, `${onde} (desvia com desvantagem)`) }
+}
+
+function lerMarca(peca: Cru, onde: string): PecaMarca {
+  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so', 'desvDesv'], onde)
+  const partida = PECA_DE_PARTIDA.marca
+  // Condições personalizáveis (§1 linha 4): o x1 vale sozinho, e a versão o confere (`precisaDaVersao7`: na 6, só com a vantagem).
+  const vezes = inteiro(peca.vezes ?? partida.vezes, 1, 5, `${onde} (vezes o dano)`)
   return {
-    ...(vantagem ? { vantagem: true as const } : {}),
-    ...(so === undefined || (so.em === 'todo' && so.etiqueta === undefined) ? {} : { so }),
+    ...vantagemESo(peca, onde),
     tipo: 'marca',
     quando: umDe(peca.quando ?? partida.quando, ['aoAcertar', 'pergunta', 'tiro'] as const, `${onde} (quando marca)`),
     paga: inteiro(peca.paga ?? partida.paga, 0, 200, `${onde} (SP para marcar)`),
@@ -849,6 +988,7 @@ function lerMarca(peca: Cru, onde: string): PecaMarca {
     quem: umDe(peca.quem ?? partida.quem, ['dono', 'todos'] as const, `${onde} (quem aproveita)`),
     some: simOuNao(peca.some ?? partida.some, `${onde} (some)`),
     turnos: inteiro(peca.turnos ?? partida.turnos, 1, 10, `${onde} (turnos)`),
+    ...desviaDaMarca(peca, onde),
   }
 }
 
