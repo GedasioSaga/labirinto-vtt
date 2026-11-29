@@ -22,7 +22,8 @@ import { deslizantesPadrao, pecasQueDeslizam, tabuleiroNoProgresso } from '../..
 import { sombraPadrao } from '../../../puzzles/sombra/sombra'
 import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../puzzles/bolinha/bolinha'
 import { espelhosPadrao, indicesMoveis, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
-import type { BolinhaDoPuzzle, EspelhosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
+import { fiosNoProgresso, fiosPadrao, indicesQueGiram, placaDosFios } from '../../../puzzles/fios/fios'
+import type { BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -427,7 +428,42 @@ function paredeDosEspelhos(nomePublico: string, mudar: Partial<EspelhosDoPuzzle>
   }
 }
 
+/**
+ * Os fios e conexões (28/11): `?puzzle=fios` (o Painel do elevador, de latão:
+ * gire as peças de cano), `fiosCores` (a Casa de máquinas, de ferro, com duas
+ * fontes de cor: o curto acende se as cores se encontram) e `fiosPares` (a
+ * Central da pensão: ligue os pares sem cruzar). O Bento já mexeu (pelo motor).
+ */
+function painelDosFios(nomePublico: string, mudar: Partial<FiosDoPuzzle>): () => Exemplo {
+  return () => {
+    const painel: FiosDoPuzzle = { ...fiosPadrao(6120), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = painel
+    puzzle.dica = { tipo: 'texto', texto: painel.modo === 'pares' ? 'Cada fio vai de um terminal ao outro da mesma cor; nenhum fio passa por cima de outro.' : painel.cores ? 'Cada lâmpada só acende com a corrente da cor dela; duas cores na mesma rede dão curto.' : 'Gire os canos de cobre até a corrente da fonte chegar às lâmpadas.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'O ponteiro do amperímetro sobe, o painel zumbe e, no corredor, a fechadura elétrica destrava.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    let n = 0
+    const pelo = { quem: BENTO, agora: Date.now(), modo: 'jogo' as const, pecaDoAcervo, novoId: () => `vitrine-${++n}` }
+    const comeco = progressoInicial(puzzle)
+    const placa = placaDosFios(painel)
+    if (placa.modo === 'pares') {
+      // O Bento puxou meio fio do primeiro par (a solução guardada, só o começo).
+      const meio = (placa.solucao?.[0] ?? []).slice(0, 3)
+      const puxado = meio.length >= 2 ? agirNoPuzzle(puzzle, comeco, [], { tipo: 'ligarFio', par: 0, caminho: meio }, pelo) : null
+      return { puzzle, mochila: [vaga(CORDA)], progresso: puxado?.progresso ?? comeco }
+    }
+    const moveis = indicesQueGiram(placa.pecas)
+    const ultima = moveis.length - 1
+    const girado = agirNoPuzzle(puzzle, comeco, [], { tipo: 'girarFio', peca: ultima, giro: ((fiosNoProgresso(comeco, painel).giros[ultima] ?? 0) + 1) % 4 }, pelo)
+    return { puzzle, mochila: [vaga(CORDA)], progresso: girado.progresso }
+  }
+}
+
 const EXEMPLOS = {
+  fios: painelDosFios('Painel do Elevador', {}),
+  fiosCores: painelDosFios('Casa de Máquinas', { fabrica: 'maquinas', material: 'ferro', cores: true }),
+  fiosPares: painelDosFios('Central da Pensão', { modo: 'pares', fabrica: 'central' }),
   espelhos: paredeDosEspelhos('Galeria dos Dois Olhos', {}),
   espelhosCores: paredeDosEspelhos('Capela do Vitral', { fabrica: 'vitral', material: 'prata', cores: true, mover: true }),
   bolinha: caixaDaBolinha('Caixa do Claustro', {}),

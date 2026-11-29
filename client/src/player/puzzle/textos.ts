@@ -37,8 +37,16 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos'>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios'>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // Os fios: os movimentos feitos (todos veem o painel); quantas lâmpadas acendem (ou quantos pares ligam) já está no painel.
+  const fios = vista.fios
+  if (fios !== undefined) {
+    const movimentos = `${fios.movimentos} ${fios.movimentos === 1 ? 'movimento' : 'movimentos'}`
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${movimentos}.` }
+    const pedido = fios.modo === 'pares' ? `Ligue cada par de terminais da mesma cor sem cruzar os fios${fios.cobrir ? ', passando por todas as casas' : ''}.` : `Gire as peças até a corrente chegar a todas as lâmpadas${fios.cores ? ' da cor certa' : ''}.`
+    return { destaque: fios.movimentos > 0 ? `${movimentos}.` : '', resto: `${fios.movimentos > 0 ? ' ' : ''}${pedido}` }
+  }
   // Os espelhos: os movimentos feitos (todos veem a grade); quantos olhos o feixe acende já está na grade, à vista de todos.
   const espelhos = vista.espelhos
   if (espelhos !== undefined) {

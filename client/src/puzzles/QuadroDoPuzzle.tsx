@@ -30,9 +30,10 @@ import { BaseDasDeslizantes, PainelDasDeslizantes } from './deslizantes/Tabuleir
 import { BaseDaSombra, PainelDaSombra } from './sombra/TeatroDeSombra'
 import { BaseDaBolinha, PainelDaBolinha } from './bolinha/CaixaDaBolinha'
 import { BaseDosEspelhos, PainelDosEspelhos } from './espelhos/ParedeDosEspelhos'
+import { BaseDosFios, PainelDosFios } from './fios/PainelDosFios'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { PESO_MAX } from './tipos'
-import type { BolinhaNaVista, DirecaoDaBolinha, EspelhosNaVista, SombraNaVista } from './tipos'
+import type { BolinhaNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
 import type { CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, MisturaNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
 
@@ -108,6 +109,11 @@ export interface PropsDoQuadroDoPuzzle {
   espelhos?: EspelhosNaVista
   /** O que girar (ou mudar de casa) uma peça faz. Sem isto, a grade é só para ver. */
   onMexerEspelho?: (peca: number, casa: number | undefined, giro: number | undefined) => void
+  /** O painel dos fios (a arte vira a parede, o painel e o amperímetro); ausente = outro puzzle. */
+  fios?: FiosNaVista
+  /** O que girar uma peça (modo girar) e puxar um fio (modo pares) fazem. Sem isto, o painel é só para ver. */
+  onGirarFio?: (peca: number, giro: number) => void
+  onLigarFio?: (par: number, caminho: number[]) => void
   /** O nome do quadro para o leitor de tela ("Fonte", o título público). */
   rotulo?: string
   className?: string
@@ -117,10 +123,10 @@ export interface PropsDoQuadroDoPuzzle {
 }
 
 export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
-  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos } = props
+  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios } = props
   const id = useId()
   // O medalhão e os painéis contam como arte: o cartão do desfecho espera as juntas (ou os lampiões) acenderem e o acorde soar.
-  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined, onAbriu)
+  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined, onAbriu)
   const grao = graoDoQuadro()
   // A Porta de brasões: a placa e os encaixes somem quando a porta se abre.
   const encaixesSomem = visual.tipo === 'modelo' && visual.modelo === 'porta'
@@ -135,7 +141,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         'qpz',
         resolvido && 'is-resolvido',
         resolvido && abrindo && 'is-abrindo',
-        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && 'is-porta',
+        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && 'is-porta',
         relevo !== null && 'is-relevo',
         giratorias !== undefined && 'is-giratorias',
         interruptores !== undefined && 'is-interruptores',
@@ -146,6 +152,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         sombra !== undefined && 'is-sombra',
         bolinha !== undefined && 'is-bolinha',
         espelhos !== undefined && 'is-espelhos',
+        fios !== undefined && 'is-fios',
         props.className,
       )}
       role="group"
@@ -169,6 +176,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         <BaseDaBolinha />
       ) : espelhos !== undefined ? (
         <BaseDosEspelhos espelhos={espelhos} />
+      ) : fios !== undefined ? (
+        <BaseDosFios fios={fios} />
       ) : relevo !== null ? (
         <ArteDoRelevo visual={relevo} fonte={fonte} />
       ) : (
@@ -227,6 +236,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         {sombra !== undefined && <PainelDaSombra sombra={sombra} resolvido={resolvido} onMexer={props.onMexerSombra} eu={props.eu} teclado={props.tecladoDoControle} />}
         {bolinha !== undefined && <PainelDaBolinha bolinha={bolinha} resolvido={resolvido} onInclinar={props.onInclinar} onRecomecar={props.onRecomecarBolinha} eu={props.eu} teclado={props.tecladoDoControle} />}
         {espelhos !== undefined && <PainelDosEspelhos espelhos={espelhos} resolvido={resolvido} onMexer={props.onMexerEspelho} eu={props.eu} teclado={props.tecladoDoControle} />}
+        {fios !== undefined && <PainelDosFios fios={fios} resolvido={resolvido} onGirar={props.onGirarFio} onLigar={props.onLigarFio} eu={props.eu} teclado={props.tecladoDoControle} />}
       </div>
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}

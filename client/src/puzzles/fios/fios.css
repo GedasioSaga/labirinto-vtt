@@ -1,0 +1,671 @@
+/* FIOS E CONEXÕES (28/11): a camada que se mexe por cima da base (a parede, o painel, a grade e o amperímetro). */
+
+.qpz-fi {
+  --fi-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fi-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --fi-foco: var(--lb-color-brass-bright, #f0cf7a);
+  --fi-outro: #8fd3ff;
+  --fi-nao: #ff6b5a;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.qpz-fi-base img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-fi__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* A borda da placa de baquelite: acende por dentro quando o painel inteiro liga. */
+.qpz-fi__moldura {
+  position: absolute;
+  border-radius: 10px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(255, 214, 140, 0);
+  transition: box-shadow 700ms ease 200ms;
+}
+
+.qpz-fi.is-resolvido .qpz-fi__moldura {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 222, 150, 0.65),
+    inset 0 0 2.4cqw rgba(255, 196, 110, 0.3),
+    0 0 2cqw rgba(255, 190, 100, 0.22);
+}
+
+/* ------------------------------------------------------------ as peças */
+
+.qpz-fi__peca {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-fi__peca.is-movel,
+.qpz-fi__peca.is-terminal {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.qpz-fi.is-parado .qpz-fi__peca {
+  cursor: default;
+}
+
+/* A sombra da plaqueta que gira fica parada embaixo dela (não gira junto). */
+.qpz-fi__peca.is-movel::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  translate: 0 5%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 72%);
+  pointer-events: none;
+}
+
+/* A escolhida e a de outra pessoa: um anel, sem filtro (o filtro repintaria a peça a cada quadro do giro). */
+.qpz-fi__peca::after {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 transparent;
+  pointer-events: none;
+}
+
+.qpz-fi__peca.is-escolhida::after {
+  box-shadow:
+    0 0 0 2px rgba(255, 222, 150, 0.85),
+    0 0 1cqw rgba(255, 200, 110, 0.55);
+}
+
+.qpz-fi__peca.is-de-outro::after {
+  box-shadow:
+    0 0 0 2px var(--fi-outro),
+    0 0 0.9cqw rgba(143, 211, 255, 0.5);
+}
+
+.qpz-fi__peca:focus-visible::after {
+  box-shadow:
+    0 0 0 3px var(--fi-foco),
+    0 0 0 5px rgba(0, 0, 0, 0.6);
+}
+
+.qpz-fi__giro {
+  position: absolute;
+  inset: 4%;
+  display: block;
+  transition:
+    transform 180ms var(--fi-ease),
+    scale 120ms var(--fi-ease);
+}
+
+.qpz-fi__giro svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.qpz-fi:not(.is-parado) .qpz-fi__peca.is-movel:active .qpz-fi__giro {
+  scale: 0.95;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-fi:not(.is-parado) .qpz-fi__peca.is-movel:hover .qpz-fi__giro {
+    filter: brightness(1.12);
+  }
+}
+
+/* A que não gira: um tranco curto, ouviu o toque mas não sai do lugar. */
+.qpz-fi__peca.is-presa .qpz-fi__giro {
+  animation: fi-tranco 240ms ease-out;
+}
+
+@keyframes fi-tranco {
+  30% {
+    translate: -5% 0;
+  }
+  65% {
+    translate: 4% 0;
+  }
+}
+
+/* A lâmpada: o vidro muda de cor e a aura acende devagar. */
+.qpz-fi__aura {
+  position: absolute;
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--fi-aura) 0%, rgba(0, 0, 0, 0) 64%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease-out;
+}
+
+.qpz-fi__peca.is-acesa .qpz-fi__aura {
+  opacity: 0.6;
+}
+
+.qpz-fi.is-resolvido .qpz-fi__peca.is-acesa .qpz-fi__aura {
+  opacity: 0.85;
+}
+
+.qpz-fi__quem {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: -1.1cqw;
+  translate: -50% 0;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  background: rgba(8, 14, 22, 0.82);
+  border: 1px solid var(--fi-outro);
+  color: #dff3ff;
+  font: 500 var(--lb-font-size-xs) / 1.2 var(--lb-font-utility);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* No modo pares o nome vai na ponta do fio: a caixa é a casa, o crachá em cima dela. */
+.qpz-fi__quem.is-solto {
+  top: auto;
+  left: auto;
+  translate: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.qpz-fi__quem.is-solto > span {
+  position: absolute;
+  left: 50%;
+  top: -1.1cqw;
+  translate: -50% 0;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  background: rgba(8, 14, 22, 0.82);
+  border: 1px solid var(--fi-outro);
+}
+
+/* ------------------------------------------------------------ a corrente (modo girar) */
+
+/* Soma luz no cobre (screen), por cima das peças. A corrente corre da fonte para fora: só o traço do miolo anda. */
+.qpz-fi__corrente {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.qpz-fi__corrente path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qpz-fi__halo {
+  stroke-width: 0.34;
+  opacity: 0.26;
+}
+
+.qpz-fi__nucleo {
+  stroke-width: 0.12;
+  opacity: 0.9;
+}
+
+.qpz-fi__corre {
+  stroke-width: 0.05;
+  stroke-dasharray: 0.14 0.26;
+  animation: fi-corre 360ms linear infinite;
+}
+
+@keyframes fi-corre {
+  to {
+    stroke-dashoffset: -0.4;
+  }
+}
+
+.qpz-fi__ponta {
+  opacity: 0.9;
+}
+
+/* O curto pisca irregular, como uma faísca que não firma. */
+.qpz-fi__rede.is-curto {
+  animation: fi-pisca 900ms steps(1, end) infinite;
+}
+
+@keyframes fi-pisca {
+  0% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.35;
+  }
+  22% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.6;
+  }
+  56% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.2;
+  }
+  88% {
+    opacity: 0.9;
+  }
+}
+
+/* As faíscas do curto, na fonte. */
+.qpz-fi__chispa {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  animation: fi-chispa 700ms steps(1, end) infinite;
+}
+
+.qpz-fi__chispa svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes fi-chispa {
+  0% {
+    opacity: 1;
+    rotate: 0deg;
+  }
+  18% {
+    opacity: 0;
+  }
+  34% {
+    opacity: 0.9;
+    rotate: 24deg;
+  }
+  52% {
+    opacity: 0.15;
+  }
+  68% {
+    opacity: 1;
+    rotate: -18deg;
+  }
+  86% {
+    opacity: 0;
+  }
+}
+
+/* O estalo de quando o circuito fecha: abre e some, uma vez. */
+.qpz-fi__estalo {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: fi-estalo 380ms var(--fi-ease);
+}
+
+.qpz-fi__estalo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes fi-estalo {
+  0% {
+    opacity: 1;
+    scale: 0.55;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+
+/* ------------------------------------------------------------ os fios (modo pares) */
+
+.qpz-fi__fios {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.qpz-fi__fios path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qpz-fi__sombra {
+  stroke-width: 0.44;
+  opacity: 0.45;
+  translate: 0.03px 0.07px;
+}
+
+.qpz-fi__contorno {
+  stroke-width: 0.38;
+}
+
+.qpz-fi__isolante {
+  stroke-width: 0.3;
+}
+
+/* A trama do pano do isolante. */
+.qpz-fi__trama {
+  stroke-width: 0.3;
+  stroke-dasharray: 0.035 0.06;
+  opacity: 0.32;
+}
+
+.qpz-fi__reflexo {
+  stroke-width: 0.07;
+  opacity: 0.5;
+}
+
+.qpz-fi__fio.is-puxado .qpz-fi__isolante {
+  opacity: 0.92;
+}
+
+/* O par ligado: um brilho em volta do pano e a corrente correndo por dentro. */
+.qpz-fi__fios .qpz-fi__brilho {
+  stroke-width: 0.6;
+  opacity: 0.2;
+  mix-blend-mode: screen;
+}
+
+.qpz-fi__fios .qpz-fi__corre {
+  stroke-width: 0.06;
+  stroke-dasharray: 0.16 0.24;
+  opacity: 0.9;
+}
+
+/* A casa de outro fio: acende de vermelho e não deixa passar. */
+.qpz-fi__alvo {
+  position: absolute;
+  z-index: 7;
+  box-sizing: border-box;
+  border: 2px solid var(--fi-foco);
+  border-radius: 8px;
+  background: rgba(240, 207, 122, 0.14);
+  pointer-events: none;
+}
+
+.qpz-fi__alvo.is-barrada {
+  border-color: var(--fi-nao);
+  background: rgba(255, 107, 90, 0.18);
+}
+
+/* Onde o dedo puxa os fios. */
+.qpz-fi__toque {
+  position: absolute;
+  z-index: 8;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-fi.is-puxando .qpz-fi__toque {
+  cursor: grabbing;
+}
+
+/* ------------------------------------------------------------ o amperímetro */
+
+.qpz-fi__ponteiro {
+  position: absolute;
+  z-index: 4;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: rotate 560ms var(--fi-move);
+}
+
+.qpz-fi__agulha {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  background: linear-gradient(#1f0a05, #8a2414 70%, #2a120a);
+  clip-path: polygon(50% 0, 68% 82%, 68% 100%, 32% 100%, 32% 82%);
+  filter: drop-shadow(0 0 0.1cqw rgba(0, 0, 0, 0.6));
+}
+
+/* No curto o ponteiro bate no vermelho e treme. */
+.qpz-fi.is-curto .qpz-fi__agulha {
+  animation: fi-tremor 110ms ease-in-out infinite alternate;
+}
+
+@keyframes fi-tremor {
+  from {
+    rotate: -2.5deg;
+  }
+  to {
+    rotate: 2.5deg;
+  }
+}
+
+.qpz-fi__pino {
+  position: absolute;
+  z-index: 5;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff0c4, #c99a4e 45%, #4d3413);
+  box-shadow: 0 0.1cqw 0.25cqw rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.qpz-fi[data-material='ferro'] .qpz-fi__pino {
+  background: radial-gradient(circle at 38% 34%, #f4f7fa, #8a9097 45%, #2a2d31);
+}
+
+/* ------------------------------------------------------------ a caixa de controles */
+
+.qpz-fi__controles {
+  position: absolute;
+  z-index: 9;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(14, 10, 8, 0.86);
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  color: var(--lb-color-parchment, #ece0c8);
+}
+
+.qpz-fi__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 400 var(--lb-font-size-md) / 1.2 var(--lb-font-display);
+}
+
+.qpz-fi__amostra {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(232, 190, 120, 0.45);
+}
+
+.qpz-fi__estado,
+.qpz-fi__dica {
+  margin: 0;
+  color: var(--lb-color-parchment-dim, #b9ad96);
+  font: 400 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-fi__contagem {
+  margin: 0;
+  color: var(--fi-foco);
+  font: 500 var(--lb-font-size-xs) / 1.3 var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-fi__alerta {
+  margin: 0;
+  color: #ff9a82;
+  font: 500 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-fi__botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.qpz-fi__cruz {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-areas:
+    '. cima .'
+    'esquerda . direita'
+    '. baixo .';
+  justify-content: center;
+  gap: 4px;
+}
+
+.qpz-fi__seta--cima {
+  grid-area: cima;
+}
+.qpz-fi__seta--esquerda {
+  grid-area: esquerda;
+}
+.qpz-fi__seta--direita {
+  grid-area: direita;
+}
+.qpz-fi__seta--baixo {
+  grid-area: baixo;
+}
+
+.qpz-fi__botao {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 190, 120, 0.4);
+  background: rgba(60, 40, 22, 0.6);
+  color: #f3dfb4;
+  font: 400 20px / 1 var(--lb-font-sans);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--fi-ease),
+    background-color 150ms ease;
+}
+
+.qpz-fi__cruz .qpz-fi__botao {
+  font-size: 14px;
+}
+
+.qpz-fi__apagar {
+  font-size: var(--lb-font-size-sm, 14px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-fi__botao:hover:not(:disabled) {
+    background: rgba(96, 64, 32, 0.75);
+  }
+}
+
+.qpz-fi__botao:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.qpz-fi__botao:focus-visible {
+  outline: 3px solid var(--fi-foco);
+  outline-offset: 2px;
+}
+
+.qpz-fi__botao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qpz-fi__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* O teclado não anima: a peça já aparece no giro novo. */
+.qpz-fi[data-instantaneo] .qpz-fi__giro {
+  transition: none;
+}
+
+/* Movimento reduzido: nada gira animado, a corrente não corre (fica acesa parada), o curto e as faíscas não piscam
+   e o ponteiro salta; o acender das lâmpadas, da borda e o estalo (só esmaecer) ficam. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz-fi__giro,
+  .qpz-fi__ponteiro {
+    transition: none;
+  }
+
+  .qpz-fi__corre,
+  .qpz-fi__fios .qpz-fi__corre {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.55;
+  }
+
+  .qpz-fi__rede.is-curto,
+  .qpz-fi__chispa,
+  .qpz-fi.is-curto .qpz-fi__agulha {
+    animation: none;
+  }
+
+  .qpz-fi__estalo {
+    animation: fi-esmaece 300ms ease-out;
+  }
+
+  .qpz-fi__peca.is-presa .qpz-fi__giro {
+    animation: fi-aviso 260ms ease;
+  }
+
+  .qpz-fi:not(.is-parado) .qpz-fi__peca.is-movel:active .qpz-fi__giro {
+    scale: none;
+  }
+
+  .qpz-fi__botao:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@keyframes fi-esmaece {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fi-aviso {
+  50% {
+    opacity: 0.55;
+  }
+}
