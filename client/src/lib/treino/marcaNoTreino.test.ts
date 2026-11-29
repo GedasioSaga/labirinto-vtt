@@ -10,50 +10,19 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { GolpeDaBatalha } from '../batalha/combate'
+import { NOME_DA_MARCA } from '../batalha/marca'
 import { cartaDaVez, type TurnosDaCena } from '../batalha/turnos'
-import { personagemDoArquivo, type Personagem } from '../personagem'
 import { comecarLutaLocal, jogarNaLuta, passoDoInimigo } from '../../lobby-site/telas/treino/lutaDeTreino'
 import { aplicarJogada, criarDuelo, jogadaDoValor, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
-import { armaEquipada, idDaArma, LIA, MARINHEIRO, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
+import { idDaArma, LIA, lutadoresDe, MARINHEIRO, ROSA_NA_MOCHILA, SISTEMA_DO_TESTE, VINCENT, vincentComOCusto } from './fichasDeTreino.testkit'
 import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta } from './luta'
+import { comecarLuta, lutaContada, type PedidoDeLuta } from './lutaAutomatica'
+import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { criarSorteio } from './sorteio'
 import { dueloParaOsLados } from './vistaDoDuelo'
 import { lutaParaTodos } from './vistaDaLuta'
 
-/** A Rosa Fúnebre EQUIPADA na mochila (itens refeitos, E6a: o Atacar lê só a vaga equipada), como a conversão deixa o cartão. */
-const ROSA_NA_MOCHILA = armaEquipada('vaga_rosa', 'Rosa Fúnebre', 20, { tipo: 'fogo', soma: 'percepcao', acao: 'Ação Simples' })
 const ROSA = idDaArma(ROSA_NA_MOCHILA)
-
-function lerFicha(dados: Record<string, unknown>): Personagem {
-  const lida = personagemDoArquivo(dados)
-  if (lida === null) throw new Error('ficha de teste inválida')
-  return lida
-}
-
-const VINCENT = lerFicha({
-  id: 'pers_vincent',
-  tipo: 'jogador',
-  nome: 'Vincent G.',
-  recursos: { hp: 600, sp: 60 },
-  maximos: { hp: 600, sp: 60 },
-  atributos: { forca: 10, agilidade: 35, percepcao: 35 },
-  abas: {
-    armas: [{ id: 'arma_rosa', nome: 'Rosa Fúnebre', campos: { dano: '20', acao: 'Ação Simples', categoria: 'De fogo', atributoDoAtaque: 'Percepção' } }],
-    habilidades: [
-      {
-        id: 'tec_olhar',
-        nome: 'Olhar artístico',
-        campos: {
-          acao: 'Passiva',
-          tipo: 'Passiva',
-          efeito: 'Ao atingir inimigos com disparos de sua pistola, ao passar em um teste de percepção, Vincent pode realizar uma marca de tinta em seu alvo.',
-          custo: 'Teste de Percepção Cd 15 ou Gastar 30 de SP',
-        },
-      },
-    ],
-  },
-  mochila: [ROSA_NA_MOCHILA],
-})
 
 /** O d20 fixo (o teste da marca e as reações): a mesma luta sempre. */
 function motorDoD20(d20: number): MotorDoDuelo {
@@ -165,6 +134,43 @@ describe('a marca do Vincent no treino solo', () => {
     }
     expect(luta.duelo.cena.registro.map((linha) => linha.texto)).toContainEqual(expect.stringMatching(/^Vincent G\. (não )?marcou Marinheiro \(Olhar artístico · Percepção d20 \d+\+1 = \d+ contra CD 15( · falhou)?\)$/))
     expect(luta.duelo.cena.turnos.lembretesDaMarca ?? []).toEqual([])
+  })
+})
+
+describe('a marca do Vincent nas 100 lutas (B3 do balanceador completo: a luta automática)', () => {
+  /** O Vincent contra o Marinheiro, os dois pelo robô das 100 lutas, com a semente fixa. */
+  const pedido = (): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: VINCENT, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), semente: 7 })
+
+  it('o robô responde o "Marcar o alvo?" no passo seguinte, o Marcado entra no Marinheiro e o uso conta no balanceador', () => {
+    const luta = comecarLuta(pedido())
+    let entrou = false
+    let esperando: readonly string[] = []
+    while (luta.fim() === null) {
+      luta.passo()
+      const { turnos } = luta.cena()
+      const agora = (turnos.lembretesDaMarca ?? []).map((lembrete) => lembrete.id)
+      // O lembrete de antes do passo já foi respondido: nenhum espera dois passos (antes da B3, ficava preso até o fim).
+      expect(agora.filter((id) => esperando.includes(id))).toEqual([])
+      esperando = agora
+      entrou ||= (turnos.selos ?? []).some((selo) => selo.marca === true && selo.nome === NOME_DA_MARCA)
+    }
+    expect(entrou).toBe(true)
+    expect(luta.cena().registro.map((linha) => linha.texto)).toContainEqual(expect.stringMatching(/^Vincent G\. marcou Marinheiro \(Olhar artístico · Percepção d20 \d+\+1 = \d+ contra CD 15\)$/))
+    // A aba das 100 lutas conta a passiva da marca nas "mais usadas".
+    expect(lutaContada(pedido()).contadores.some((contador) => (contador.usos['tec_olhar'] ?? 0) > 0)).toBe(true)
+  })
+
+  it('o teste sem CD (o "rolei fora" da mesa) o robô dá por passado e marca; com a opção marca desligada, ninguém marca', () => {
+    // "Teste de Percepção" sem CD e sem SP: antes, o robô só tinha o teste (recusado sem CD), o SP e "Agora não".
+    const semCd = (opcoes: OpcoesDoRobo): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: vincentComOCusto('Teste de Percepção'), lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), semente: 7, opcoes })
+    const registroAteOFim = (opcoes: OpcoesDoRobo): string[] => {
+      const luta = comecarLuta(semCd(opcoes))
+      while (luta.fim() === null) luta.passo()
+      return luta.cena().registro.map((linha) => linha.texto)
+    }
+    expect(registroAteOFim(OPCOES_DE_HOJE)).toContain('Vincent G. marcou Marinheiro (Olhar artístico · teste rolado fora)')
+    expect(registroAteOFim({ ...OPCOES_DE_HOJE, marca: false }).filter((texto) => texto.includes('marcou Marinheiro'))).toEqual([])
+    expect(lutaContada(semCd(OPCOES_DE_HOJE)).contadores.some((contador) => (contador.usos['tec_olhar'] ?? 0) > 0)).toBe(true)
   })
 })
 

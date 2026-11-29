@@ -1,6 +1,6 @@
 /**
  * Fichas inventadas para os testes das 100 lutas (T4): o 2×1 da T3 (Zé e Lia
- * contra o Marinheiro) e o pedido montado. Só dados de teste; nada de ficha real.
+ * contra o Marinheiro) e o pedido montado; e o Vincent da marca. Só dados de teste; nada de ficha real.
  */
 import { PREFIXO_DA_ARMA_DA_MOCHILA } from '../batalha/leituraDaFicha'
 import { personagemDoArquivo, type Personagem } from '../personagem'
@@ -84,6 +84,43 @@ export const MARINHEIRO = ficha({
   abas: { armas: [cartao('arma_sabre', 'Sabre', { dano: '30' })] },
   mochila: [SABRE_NA_MOCHILA],
 })
+
+/** A Rosa Fúnebre EQUIPADA na mochila do Vincent (itens refeitos, E6a: o Atacar lê só a vaga equipada), como a conversão deixa o cartão. */
+export const ROSA_NA_MOCHILA = armaEquipada('vaga_rosa', 'Rosa Fúnebre', 20, { tipo: 'fogo', soma: 'percepcao', acao: 'Ação Simples' })
+
+/**
+ * O Vincent da marca (bug de 09/11 e o conserto da B3 do balanceador completo), inventado com os campos da ficha real que
+ * importam: a Rosa Fúnebre (De fogo) e a passiva Olhar artístico com o custo "Teste de Percepção Cd 15 ou Gastar 30 de SP".
+ */
+export const VINCENT = vincentComOCusto('Teste de Percepção Cd 15 ou Gastar 30 de SP')
+
+/** O mesmo Vincent com outro custo na passiva da marca (o teste sem CD, só o SP...). */
+export function vincentComOCusto(custo: string): Personagem {
+  return ficha({
+    id: 'pers_vincent',
+    tipo: 'jogador',
+    nome: 'Vincent G.',
+    recursos: { hp: 600, sp: 60 },
+    maximos: { hp: 600, sp: 60 },
+    atributos: { forca: 10, agilidade: 35, percepcao: 35 },
+    abas: {
+      armas: [{ id: 'arma_rosa', nome: 'Rosa Fúnebre', campos: { dano: '20', acao: 'Ação Simples', categoria: 'De fogo', atributoDoAtaque: 'Percepção' } }],
+      habilidades: [
+        {
+          id: 'tec_olhar',
+          nome: 'Olhar artístico',
+          campos: {
+            acao: 'Passiva',
+            tipo: 'Passiva',
+            efeito: 'Ao atingir inimigos com disparos de sua pistola, ao passar em um teste de percepção, Vincent pode realizar uma marca de tinta em seu alvo.',
+            custo,
+          },
+        },
+      ],
+    },
+    mochila: [ROSA_NA_MOCHILA],
+  })
+}
 
 export const SISTEMA_DO_TESTE = SISTEMA_ONE_PIECE
 
