@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BatalhaDoJogador, type ConexaoDaBatalha } from '../../../components/batalha/BatalhaDoJogador'
+import { MOTIVO_SEM_INVOCAR_NO_SITE } from '../../../lib/batalha/acoes'
 import { linhasDoJogador } from '../../../components/batalha/dadosDaFaixa'
 import { tremer } from '../../../components/batalha/EfeitosDaBatalha'
 import { FaixaDaOrdem } from '../../../components/batalha/FaixaDaOrdem'
@@ -165,6 +166,8 @@ export function ArenaDaLuta({ titulo, icone, fio, vista, meuLado, ehMinha, grade
       passarVez: jogadas.passarVez,
       // R4: as armas da batalha, as passivas (com os lembretes) e o Evoluir vão pela regra da batalha, como na mesa.
       escolherArmas: jogadas.escolherArmas,
+      // L2 (laboratório §3.3, D7): sem o Invocar, a técnica de invocação sai apagada com o motivo do site.
+      semInvocar: MOTIVO_SEM_INVOCAR_NO_SITE,
       passiva: jogadas.passiva,
       evoluir: jogadas.evoluir,
       marcar: (pedido) => {

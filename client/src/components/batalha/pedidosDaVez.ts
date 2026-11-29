@@ -34,6 +34,8 @@ export interface ConexaoDaBatalha {
   evoluir?: (pedido: PedidoDeEvolucao) => boolean
   /** Invocação F3: pedir a técnica de Tipo Invocação (o mestre põe no campo). Ausente = a técnica fica apagada. */
   invocar?: (pedido: PedidoDeInvocacao) => boolean
+  /** L2: sem o `invocar`, o motivo que a técnica apagada mostra; ausente = `MOTIVO_SEM_INVOCAR_NA_MESA` (o site diz o dele). */
+  semInvocar?: string
   /** R1 (lote de 01/11): responder o lembrete da marca. Ausente = sem os lembretes da marca. */
   marcar?: (pedido: PedidoDeMarca) => boolean
   /** REQUISITOS E: responder ao pedido de ajuda (Aceitar/Recusar) ou cancelar o dele. Ausente = sem os cartões do pedido. */

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { MOTIVO_JA_CONCENTROU, type AcoesDaVez } from '../../lib/batalha/acoes'
+import { MOTIVO_JA_CONCENTROU, MOTIVO_SEM_INVOCAR_NA_MESA, type AcoesDaVez } from '../../lib/batalha/acoes'
 import type { AcaoDaTecnica, PedidoDeAcao } from '../../lib/batalha/combate'
 import type { OpcaoDaInvocacao } from '../../lib/batalha/invocacao'
 import type { MotivoDaOpcao } from './dadosDaInvocacao'
@@ -54,7 +54,6 @@ export interface InvocarNoMenu {
 }
 
 /** A técnica de Tipo Invocação numa mesa sem o Invocar, ou fora da vez. */
-const SEM_INVOCAR = 'Invocação: não vale nesta mesa'
 const INVOCAR_SO_NA_VEZ = 'Invocação: só na sua vez'
 
 /** "1 Lobo", "2 Lobos e 1 Ultra Lobo": quem espera o mestre, contado por nome. */
@@ -126,6 +125,8 @@ export interface MenuDaVezProps {
   evoluir?: EvoluirNaTela
   /** Invocação F3: a mira da invocação. Ausente = a técnica de Tipo Invocação fica apagada. */
   invocacao?: InvocarNoMenu
+  /** L2: sem `invocacao`, o motivo da técnica apagada; ausente = `MOTIVO_SEM_INVOCAR_NA_MESA`. */
+  motivoSemInvocar?: string
   /** Conserto das fichas F1 (S4): Atordoado ou Paralisado (o motivo); só o Encerrar vez fica aceso. Ausente ou `null` = livre. */
   travado?: string | null
   /**
@@ -217,7 +218,7 @@ const SEM_FORMAS: readonly FormaNoMenu[] = []
 const SEM_TRANSFORMACAO = 'Nenhuma transformação na ficha'
 
 export function MenuDaVez(props: MenuDaVezProps) {
-  const { quem, acoes, carga, motivoDoConcentrar, alvos, contras = SEM_CONTRAS, golpesDoContra, onAgir, onZerarCarga, onEncerrar, alvoDoMapa, onMirando, consulta, esperando, formas = SEM_FORMAS, personagemId = null, passivas, evoluir, invocacao, travado = null, formasEsperando, medidores } = props
+  const { quem, acoes, carga, motivoDoConcentrar, alvos, contras = SEM_CONTRAS, golpesDoContra, onAgir, onZerarCarga, onEncerrar, alvoDoMapa, onMirando, consulta, esperando, formas = SEM_FORMAS, personagemId = null, passivas, evoluir, invocacao, motivoSemInvocar: semInvocarNestaMesa = MOTIVO_SEM_INVOCAR_NA_MESA, travado = null, formasEsperando, medidores } = props
   // REQUISITOS G: as Partes da forma no topo ("Forma Híbrida · Parte 2"), das formas que o menu já tem.
   const partes = partesDaFicha(formas)
   const [tela, setTela] = useState<Tela>(() => telaDeAbrir(props.telaInicial))
@@ -231,7 +232,7 @@ export function MenuDaVez(props: MenuDaVezProps) {
   const armas = modoContra && golpesDoContra !== undefined ? golpesDoContra.armas : props.armas
   // Invocação F3: sem o Invocar (Arena) ou no contra-ataque, a técnica de Tipo Invocação fica apagada.
   const habilidadesDaFicha = modoContra && golpesDoContra !== undefined ? golpesDoContra.habilidades : props.habilidades
-  const motivoSemInvocar = invocacao === undefined ? SEM_INVOCAR : modoContra || foraDaVez ? INVOCAR_SO_NA_VEZ : null
+  const motivoSemInvocar = invocacao === undefined ? semInvocarNestaMesa : modoContra || foraDaVez ? INVOCAR_SO_NA_VEZ : null
   const habilidades = motivoSemInvocar === null ? habilidadesDaFicha : habilidadesDaFicha.map((golpe) => (golpe.invocacao === true ? { ...golpe, motivo: motivoSemInvocar } : golpe))
   const [recolhido, setRecolhido] = useState(false)
   const [porTeclado, setPorTeclado] = useState(false)

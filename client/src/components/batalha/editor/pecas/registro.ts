@@ -3,6 +3,7 @@ import type { MecanicaV1 } from '../../../../lib/batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDa } from '../../../../lib/batalha/mecanica/pecas'
 import type { AcumuladorDaFicha, Referencia } from '../../../../lib/batalha/requisitos/modelo'
 import type { CartaoDaFicha, Personagem } from '../../../../lib/personagem'
+import type { SistemaDeRpg } from '../../../../lib/sistemaDeRpg'
 import { PecaAcumulador } from './PecaAcumulador'
 import { PecaDevolve } from './PecaDevolve'
 import { PecaDiminui } from './PecaDiminui'
@@ -51,6 +52,8 @@ export interface ArredoresDaPeca {
    * troca pelo `id`). Ausente = a peça só mostra as ligações, sem mudar.
    */
   aoMudarOutroCartao?: (cartao: CartaoDaFicha) => void
+  /** L2 parte 2: a ficha aberta inteira e o sistema, para a prévia dos números com fórmula ("Ultra: 450 de vida"). */
+  fichaAberta?: { personagem: Personagem; sistema: SistemaDeRpg }
 }
 
 /** O que o componente de uma peça recebe. */

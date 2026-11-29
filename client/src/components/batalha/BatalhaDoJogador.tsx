@@ -322,7 +322,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
       const passivas = passivasNoRecorte(dele, sistema, estado.rodada, meu, selosDoDono)
       // U1: os alvos do lembrete do ponto de vista do DONO da passiva (na Arena, cada lado vê o outro como o outro lado).
       const cartaDoDono = estado.cartas.find((carta) => carta.tokenId === primeiro.tokenId && carta.bando === undefined) ?? null
-      itens.push(...lembretesNaTela(meu.lembretes, passivas, alvosPara(cartaDoDono), varios ? nomeDe(primeiro.tokenId) : undefined, custosDasFormasNaTela(dele, sistema)))
+      // E9 (rework das condições): o "Tentar sair" diz qual selo e como sai pelo que o recorte do dono traz (`meu.saidas`).
+      itens.push(...lembretesNaTela(meu.lembretes, passivas, alvosPara(cartaDoDono), varios ? nomeDe(primeiro.tokenId) : undefined, custosDasFormasNaTela(dele, sistema), undefined, meu.saidas))
     }
     return itens
   }, [comPassiva, estado.meus, estado.rodada, estado.cartas, meus, sistema, alvosPara, nomeDe])
@@ -615,6 +616,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
             passivas={conexao.passiva === undefined || menu.passivas.length === 0 ? undefined : { itens: menu.passivas, tokenId: cartaQueAge.tokenId, sistema, onPedir: conexao.passiva }}
             evoluir={evoluir}
             invocacao={invocacao}
+            {...(conexao.semInvocar === undefined ? {} : { motivoSemInvocar: conexao.semInvocar })}
             travado={travaDosSelos(estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos)}
           />
         </div>

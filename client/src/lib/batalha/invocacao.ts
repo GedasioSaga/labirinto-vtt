@@ -19,7 +19,8 @@ import {
 } from './combate'
 import { lerFormula, normalizar } from './formula'
 import type { NumeroSimples } from './mecanica/modelo'
-import type { CondicaoDaPeca, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
+import { invocacaoDaPeca as invocacaoAMaoDaPeca } from './mecanica/leitura'
+import type { CondicaoDaPeca, NumeroDaInvocacao, PecaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { ajustesDoCusto, depoisDaTecnica } from './golpe'
 import { CAMPO_DO_EFEITO, tecnicaPorId, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { leituraDaTecnica } from './leituraDaTecnica'
@@ -265,6 +266,17 @@ export function numeroNaFicha(numero: NumeroDaInvocacao, ficha: FichaDeQuemInvoc
   if (ficha === undefined) return null
   const lido = lerFormula(simples.formula, { personagem: ficha.personagem, sistema: ficha.sistema, arma: null, vidaDoAlvo: null })
   return lido.tipo === 'valor' && Number.isFinite(lido.valor) ? Math.trunc(lido.valor) : null
+}
+
+/**
+ * L2 parte 2 (laboratório §3.1): a prévia do editor, ao lado dos números ("Ultra: 450 de vida, 150 de dano"): o comum e
+ * o Ultra da peça na ficha aberta, pela mesma conta do Invocar (`numerosNaFicha` e `numerosDoUltra`). `null` no lugar
+ * de um deles = a fórmula não fecha nesta ficha (ou a peça não tem Ultra).
+ */
+export function previaDaInvocacao(peca: PecaInvocacao, ficha: FichaDeQuemInvoca): { comum: NumerosDoInvocado | null; ultra: NumerosDoInvocado | null } {
+  const aMao = invocacaoAMaoDaPeca(peca)
+  const comum = numerosNaFicha(aMao.vida, aMao.dano, aMao.casas, ficha)
+  return { comum, ultra: aMao.ultra === undefined ? null : numerosDoUltra(aMao, comum, aMao.max > 0 ? aMao.max : null, ficha) }
 }
 
 /** L2: os números da peça na ficha, no teto do motor (a fórmula alta demais não some: fica no teto). */

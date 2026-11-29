@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { CONDICOES_AO_NASCER_MAX, MOD_DO_DESVIO_MAX, NOME_CURTO_MAX, POR_USO_MAX, VEZES_DO_ULTRA_MAX, CASAS_DO_INVOCADO_MAX, type CondicaoDaPeca, type ForcaDoUltra, type NumeroDaInvocacao, type PecaInvocacao } from '../../../../lib/batalha/mecanica/pecas'
-import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
+import { NOME_DO_SELO_MAX, type NumerosDoInvocado } from '../../../../lib/batalha/combate'
+import { previaDaInvocacao } from '../../../../lib/batalha/invocacao'
 import { buildTokenPhotoData, fitsTokenPhotoSend, TOKEN_PHOTO_TOO_BIG_MESSAGE } from '../../../../lib/tokenPhoto'
 import { Caixa, Frase, Nota, Numero, OpcoesDeCondicao, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { useCatalogoDoSeletor } from './condicoesNoSeletor'
@@ -206,7 +207,16 @@ function FrasesDoUltra({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (peca:
   )
 }
 
-export function PecaInvocacao({ peca, aoMudar }: PropsDaPeca<'invocacao'>) {
+/** "150 de vida e 50 de dano": os números da prévia; `null` = a fórmula não fecha na ficha aberta. */
+function textoDaPrevia(numeros: NumerosDoInvocado | null): string {
+  return numeros === null ? 'a fórmula não fecha nesta ficha' : `${numeros.hp} de vida, ${numeros.dano} de dano`
+}
+
+export function PecaInvocacao({ peca, aoMudar, arredores }: PropsDaPeca<'invocacao'>) {
+  // §3.1: ao lado dos números com fórmula, o resultado na ficha aberta; o Ultra sempre (ele sai da conta do comum).
+  const ficha = arredores?.fichaAberta
+  const previa = ficha === undefined ? null : previaDaInvocacao(peca, { personagem: ficha.personagem, sistema: ficha.sistema, carga: 0 })
+  const comFormula = typeof peca.vida !== 'number' || typeof peca.dano !== 'number'
   const tamanho = peca.tamanho === 3 ? '3' : peca.tamanho === 2 ? '2' : '1'
   const desvio: ModoDoDesvio = peca.reage === undefined ? 'nao' : 'sozinho'
   return (
@@ -226,6 +236,7 @@ export function PecaInvocacao({ peca, aoMudar }: PropsDaPeca<'invocacao'>) {
         <Numero rotulo="Quanto anda" valor={peca.casas} minimo={0} maximo={CASAS_DO_INVOCADO_MAX} onChange={(casas) => aoMudar({ ...peca, casas })} />
         <Texto>{peca.casas === 0 ? 'casas (fica parado)' : peca.casas === 1 ? 'casa' : 'casas'} · ocupa</Texto>
         <Segmentos<'1' | '2' | '3'> rotulo="Tamanho do token" valor={tamanho} opcoes={TAMANHOS} onChange={(lado) => aoMudar(lado === '1' ? sem(peca, 'tamanho') : { ...peca, tamanho: lado === '3' ? 3 : 2 })} />
+        {previa !== null && comFormula && ficha !== undefined && <Nota>{`Na ficha de ${ficha.personagem.nome}: ${textoDaPrevia(previa.comum)}`}</Nota>}
       </Frase>
       <Frase>
         <Texto>Nascem</Texto>
@@ -255,6 +266,11 @@ export function PecaInvocacao({ peca, aoMudar }: PropsDaPeca<'invocacao'>) {
         <Caixa rotulo="Tem Ultra" marcado={peca.ultra} onChange={(ultra) => aoMudar({ ...peca, ultra })} />
       </Frase>
       {peca.ultra && <FrasesDoUltra peca={peca} aoMudar={aoMudar} />}
+      {peca.ultra && previa !== null && (
+        <Frase sub>
+          <Nota>{`Ultra: ${textoDaPrevia(previa.ultra)}`}</Nota>
+        </Frase>
+      )}
     </>
   )
 }

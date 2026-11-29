@@ -230,6 +230,12 @@ export const MOTIVO_DA_REACAO_PURA = 'Reação: use na caixa REAÇÃO'
 /** Invocação: a técnica de Tipo Invocação não lança golpe; ela pede um invocado (`batalha.invocar`). */
 export const MOTIVO_DA_INVOCACAO = 'Invocação: use Invocar'
 
+/** A mesa sem o Invocar (sem campo onde pôr o token): a técnica de invocação sai apagada com isto. */
+export const MOTIVO_SEM_INVOCAR_NA_MESA = 'Invocação: não vale nesta mesa'
+
+/** L2 (laboratório §3.3, D7): o duelo e a luta do site (o Worker) ainda não criam o invocado. */
+export const MOTIVO_SEM_INVOCAR_NO_SITE = 'No duelo do site a invocação ainda não entra'
+
 /**
  * Por que a técnica está apagada, ou `null` (pode). `acoes` null = fora da
  * vez (contra-ataque, Q6): a ação da vez não conta. Na ordem do menu:

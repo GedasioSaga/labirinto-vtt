@@ -485,7 +485,7 @@ const SIM_E_NAO: readonly OpcaoDaPergunta[] = [
  * A peça Invocação como o motor a lê (`InvocacaoAMao`). L2 (versão 8): cada opção nova só vai quando a peça a diz; a
  * peça de antes (v7) sai igual à de sempre (§3.4).
  */
-function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
+export function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
   const invocacao: InvocacaoAMao = { nome: peca.nome, vida: peca.vida, dano: peca.dano, casas: peca.casas, max: peca.max, concentracao: peca.concentracao }
   if (peca.ultra) {
     const ultra: UltraAMao = { carga: peca.carga }

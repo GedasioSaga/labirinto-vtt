@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { MOTIVO_JA_CONCENTROU, type AcoesDaVez } from '../../lib/batalha/acoes'
+import { MOTIVO_JA_CONCENTROU, MOTIVO_SEM_INVOCAR_NA_MESA, type AcoesDaVez } from '../../lib/batalha/acoes'
 import type { PedidoDeAcao } from '../../lib/batalha/combate'
 import type { FormaNoMenu } from '../../lib/batalha/transformacao'
 import { ImagemOuIniciais } from '../FichaPecas'
@@ -78,7 +78,6 @@ export interface PainelDaVezDoNpcProps {
 }
 
 /** A técnica de Tipo Invocação numa mesa sem o Invocar (a Arena). */
-const SEM_INVOCAR = 'Invocação: não vale nesta mesa'
 
 const SEM_FORMAS: readonly FormaNoMenu[] = []
 
@@ -87,7 +86,7 @@ export function PainelDaVezDoNpc(props: PainelDaVezDoNpcProps) {
     props
   const { formas = SEM_FORMAS, personagemId = null, selos, lembretes, passivas, evoluir, invocacao, acoesNoCentro = false } = props
   const [formaAberta, setFormaAberta] = useState<string | null>(null)
-  const habilidadesNaTela = invocacao !== undefined ? habilidades : habilidades.map((golpe) => (golpe.invocacao === true ? { ...golpe, motivo: SEM_INVOCAR } : golpe))
+  const habilidadesNaTela = invocacao !== undefined ? habilidades : habilidades.map((golpe) => (golpe.invocacao === true ? { ...golpe, motivo: MOTIVO_SEM_INVOCAR_NA_MESA } : golpe))
   const itens = props.itens ?? []
   const golpes = [...habilidadesNaTela, ...itens, ...armas]
   // A invocação não começa escolhida: o de sempre é o golpe (e a sugestão nunca é invocação).
