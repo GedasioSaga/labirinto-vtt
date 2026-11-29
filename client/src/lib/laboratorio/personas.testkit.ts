@@ -5,8 +5,12 @@
  * persona e condições com id `lab_`.
  *
  * As técnicas saem do Salvar do editor (`cartaoComAMecanica`, o modelo "golpe" com o que cada uma pede), como o mestre
- * as montaria; a Invocação sai como o editor grava a peça (o Tipo pelas peças). Todas com o Golpe livre de custo, para
- * a vez nunca passar por falta do que fazer.
+ * as montaria; a Invocação sai como o editor grava a peça (o Tipo pelas peças).
+ *
+ * Sem Golpe genérico (sobras da L1, 29/11/2026): a reserva de toda persona é o Atacar (sem arma, o dano é a Força), que
+ * o app aceita sempre, e a técnica de golpe de cada uma bate mais que a Força dela. O robô do balanceador bate com o
+ * golpe mais forte (`golpesNoAlvo` em `lib/treino/robo.ts`): o Golpe livre de 40 de antes ganhava de 7 técnicas, o
+ * Atacar do Brakka (Força 60) ganhava do Golpe Sangrento de 55, e o estresse nunca via essas técnicas saírem.
  *
  * Só para teste: o estresse (`estresse.test.ts`), a Arena (`components/arena/arenaComoMesa.test.ts`) e a jornada por
  * cliques (`e2e/helpers/laboratorio.ts`, que grava estas fichas no disco de mentira).
@@ -40,7 +44,7 @@ export const FERIDA_ABERTA: CondicaoPropria = lida(FERIDA_ABERTA_CRUA)
 export const CONDICOES_DO_LABORATORIO: readonly CondicaoPropria[] = [FERIDA_ABERTA]
 
 /** A técnica pelo Salvar do editor: o modelo (o "golpe", se nada for dito) com o que `mudar` pede. Recusada = erro (é bug da persona). */
-function tecnica(nome: string, dono: Personagem, mudar: (modelo: MecanicaV1) => MecanicaV1, modelo: IdDoModelo = 'golpe'): CartaoDaFicha {
+export function tecnica(nome: string, dono: Personagem, mudar: (modelo: MecanicaV1) => MecanicaV1, modelo: IdDoModelo = 'golpe'): CartaoDaFicha {
   const doModelo = mecanicaDoModelo(modelo, SISTEMA_DO_LABORATORIO)
   const montado = cartaoComAMecanica(novoCartao(nome), mudar(doModelo), 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
   if (montado === null) throw new Error(`o editor recusou ${nome}`)
@@ -48,11 +52,11 @@ function tecnica(nome: string, dono: Personagem, mudar: (modelo: MecanicaV1) => 
 }
 
 /** O dano fixo do modelo "golpe" trocado por `n`. */
-function comDano(golpe: MecanicaV1, n: number): MecanicaV1['dano'] {
+export function comDano(golpe: MecanicaV1, n: number): MecanicaV1['dano'] {
   return golpe.dano === undefined ? undefined : { ...golpe.dano, base: { formula: String(n) } }
 }
 
-/** O Golpe de toda persona: Ação Simples, sem custo, 1 inimigo. */
+/** O golpe simples de uma persona: Ação Simples, sem custo, 1 inimigo. */
 function golpeLivre(nome: string, dono: Personagem, dano: number, alcance?: number): CartaoDaFicha {
   return tecnica(nome, dono, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, ...(alcance === undefined ? {} : { alcance }) }, dano: comDano(golpe, dano) }))
 }
@@ -70,7 +74,8 @@ function invocacao(id: string, nome: string, criatura: string, vida: number, dan
   return { id, nome, campos: camposComTextoGerado({}, mecanica, SISTEMA_DO_LABORATORIO, 'tecnica'), extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica }
 }
 
-const comAs = (personagem: Personagem, cartoes: readonly CartaoDaFicha[]): Personagem => ({ ...personagem, abas: { ...personagem.abas, [ABA_DAS_TECNICAS]: [...(personagem.abas[ABA_DAS_TECNICAS] ?? []), ...cartoes] } })
+/** A ficha com mais técnicas no fim da aba (o teste que precisa de uma técnica que a persona não tem). */
+export const comAs = (personagem: Personagem, cartoes: readonly CartaoDaFicha[]): Personagem => ({ ...personagem, abas: { ...personagem.abas, [ABA_DAS_TECNICAS]: [...(personagem.abas[ABA_DAS_TECNICAS] ?? []), ...cartoes] } })
 
 /** A ficha base da persona: atributos de 20 (mais o que ela pede), a vida e o SP pedidos, sem Escudo. */
 function base(nome: string, atributos: Record<string, number>, hp: number, sp = 200): Personagem {
@@ -85,14 +90,14 @@ export interface PersonaDoLaboratorio {
 
 function persona(nome: string, estilo: string, atributos: Record<string, number>, hp: number, cartoes: (dono: Personagem) => CartaoDaFicha[]): PersonaDoLaboratorio {
   const dono = base(nome, atributos, hp)
-  return { ficha: comAs(dono, [golpeLivre('Golpe', dono, 40), ...cartoes(dono)]), estilo }
+  return { ficha: comAs(dono, cartoes(dono)), estilo }
 }
 
 // ── As técnicas que a L1 prova na Arena ──
 
 export const geomante = persona('Geomante', 'terreno', { espirito: 40, agilidade: 30 }, 500, (dono) => [
-  // Onda Sísmica: Mover longe 2 (o empurrão do kit magnético), sem teste para não sair do lugar.
-  tecnica('Onda Sísmica', dono, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 10), efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'longe', casas: 2 }] })),
+  // Onda Sísmica: Mover longe 2 (o empurrão do kit magnético), sem teste para não sair do lugar. 25 de dano: acima da Força 20.
+  tecnica('Onda Sísmica', dono, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 25), efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'longe', casas: 2 }] })),
   // Lamaçal: a zona de 2 rodadas em volta de quem usa; o inimigo dentro fica Lento.
   tecnica('Lamaçal', dono, (golpe) => ({
     ...golpe,
@@ -104,7 +109,9 @@ export const geomante = persona('Geomante', 'terreno', { espirito: 40, agilidade
   })),
 ])
 
-export const bastiao = persona('Bastião', 'tanque', { resistencia: 60, agilidade: 10 }, 700, (dono) => [golpeLivre('Golpe de Escudo', dono, 30)])
+// Golpe de Escudo de 40 (era 30, perdia para o Golpe livre de 40): com 30, contra a Clériga que se cura, a luta passava
+// das 40 rodadas (3 de 10, no estresse das sobras da L1).
+export const bastiao = persona('Bastião', 'tanque', { resistencia: 60, agilidade: 10 }, 700, (dono) => [golpeLivre('Golpe de Escudo', dono, 40)])
 
 /** A Presa, a loba da Mira (a ficha ligada como companion; NPC). */
 const presaBase: Personagem = { ...base('Presa', { agilidade: 45, forca: 35 }, 300), tipo: 'npc' }
@@ -115,9 +122,8 @@ const GRUPO_DA_PRESA: Caracteristica = { tipo: 'companion', id: 'lab_grupo_da_pr
 const miraBase: Personagem = { ...base('Mira', { agilidade: 50, carisma: 40 }, 500), caracteristicas: [GRUPO_DA_PRESA] }
 export const mira: PersonaDoLaboratorio = {
   ficha: comAs(miraBase, [
-    golpeLivre('Golpe', miraBase, 40),
-    // Comando: Morder: a condição criada do catálogo ("Ferida Aberta", Efeito na vez 5) no inimigo, sem errar.
-    tecnica('Comando: Morder', miraBase, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 10), efeitos: [{ tipo: 'selo', nome: FERIDA_ABERTA.nome, duracao: 3 }] })),
+    // Comando: Morder: a condição criada do catálogo ("Ferida Aberta", Efeito na vez 5) no inimigo, sem errar. 25 de dano: acima da Força 20.
+    tecnica('Comando: Morder', miraBase, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 25), efeitos: [{ tipo: 'selo', nome: FERIDA_ABERTA.nome, duracao: 3 }] })),
   ]),
   estilo: 'domadora',
 }
@@ -129,15 +135,19 @@ export const morvath = persona('Morvath', 'necromante', { espirito: 45 }, 450, (
 export const yume = persona('Yume', 'ilusionista', { carisma: 50, agilidade: 40 }, 450, (dono) => [
   tecnica('Lâmina Ilusória', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 25), efeitos: [{ tipo: 'selo', nome: 'Confuso', duracao: 2 }] })),
 ])
-export const cleriga = persona('Clériga', 'cura e luz', { espirito: 50 }, 500, (dono) => [
+// Força 40: sem técnica de dano, a reserva dela é o Atacar, e com a Força 20 de todos a luta contra a Yume e contra o
+// Bastião passava das 40 rodadas (7 de 10 em cada par, no estresse das sobras da L1). 40 é o dano do Golpe de antes.
+export const cleriga = persona('Clériga', 'cura e luz', { espirito: 50, forca: 40 }, 500, (dono) => [
   // Luz Sagrada: o modelo "cura" do editor (com o custo de SP dele) curando 40. Sem custo, o estresse da L1 achou a
   // cura sem fim empatando a luta com o robô além das 40 rodadas (10 de 10 contra o Bastião).
   tecnica('Luz Sagrada', dono, (cura) => ({ ...cura, efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { formula: '40' }, emQuem: 'alvo' }] }), 'cura'),
 ])
 export const sombra = persona('Sombra', 'assassino', { agilidade: 60, forca: 40 }, 450, (dono) => [
-  tecnica('Toxina Cumulativa', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 20), efeitos: [{ tipo: 'selo', nome: 'Envenenado', duracao: 3 }] })),
+  // 45 de dano: acima da Força 40 dela.
+  tecnica('Toxina Cumulativa', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 45), efeitos: [{ tipo: 'selo', nome: 'Envenenado', duracao: 3 }] })),
 ])
-export const brakka = persona('Brakka', 'berserker', { forca: 60 }, 600, (dono) => [golpeLivre('Golpe Sangrento', dono, 55)])
+// 70 de dano: acima da Força 60 dele (com 55, o Atacar sem arma ganhava sempre).
+export const brakka = persona('Brakka', 'berserker', { forca: 60 }, 600, (dono) => [golpeLivre('Golpe Sangrento', dono, 70)])
 export const lyra = persona('Lyra', 'maga de fogo e gelo', { espirito: 60 }, 450, (dono) => [
   tecnica('Sangue em Chamas', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 35), efeitos: [{ tipo: 'selo', nome: 'Queimando', duracao: 2 }] })),
 ])

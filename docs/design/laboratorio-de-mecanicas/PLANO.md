@@ -68,7 +68,11 @@ Regras do ciclo:
 - **Estresse** (`lib/laboratorio/estresse.test.ts`, nasce na L1, projeto pesado, 1 vez no fim de cada etapa): as personas
   em todos os pares, 10 lutas cada, semente fixa. Reprova com exceção, vez passada sem motivo, vida que não é número ou
   passa do máximo, luta com mais de 40 rodadas, ou a mesma semente com resultado diferente. Imprime "persona x técnica:
-  usos" e, depois da B4 do balanceador, o "o que ficou de fora" de cada persona. É a caça a bug e à falta de
+  usos" e, depois da B4 do balanceador, o "o que ficou de fora" de cada persona. Sobras da L1 (29/11): joga com o robô
+  do balanceador (`OPCOES_DO_TREINO`, com a invocação), lista toda técnica (a que nunca saiu, com 0) e reprova a que
+  nunca sai, menos a que o registro de cobertura diz que a luta de teste não exercita (o Lamaçal: zona sem mapa). A
+  técnica de golpe de cada persona bate mais que a Força dela (o robô bate com o golpe mais forte; o Golpe livre de 40
+  de antes escondia 7 técnicas). É a caça a bug e à falta de
   personalização que o dono pediu, sem depender de alguém lembrar.
 
 As personas desta rodada:

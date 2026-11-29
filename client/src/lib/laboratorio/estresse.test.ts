@@ -2,16 +2,24 @@
 /**
  * O ESTRESSE DO LABORATÓRIO DE MECÂNICAS (docs/design/laboratorio-de-mecanicas/PLANO.md §2, nasce na L1; projeto
  * 'lento', 1 vez no fim de cada etapa): as personas (`personas.testkit.ts`) em todos os pares, 10 lutas cada, pelo
- * motor do balanceador (`comecarLuta`, o robô de hoje) com semente fixa. Reprova com exceção, vez passada sem motivo
- * (sem agir, de pé e sem condição nenhuma), vida que não é número ou passa do máximo, luta com mais de 40 rodadas, ou
- * a mesma semente com resultado diferente. Imprime "persona x técnica: usos": a técnica que nunca sai é a falta de
- * personalização (ou o bug) que o dono pediu para caçar.
+ * motor do balanceador (`comecarLuta` com `OPCOES_DO_TREINO`, o robô do balanceador e das 100 lutas: o de hoje mais a
+ * invocação) com semente fixa. Reprova com exceção, vez passada sem motivo (sem agir, de pé e sem condição nenhuma),
+ * vida que não é número ou passa do máximo, luta com mais de 40 rodadas, a mesma semente com resultado diferente, ou
+ * técnica de persona que nunca sai: a falta de personalização (ou o bug) que o dono pediu para caçar. Imprime "persona
+ * x técnica: usos" com toda técnica (a que nunca saiu, com 0) e o que mais saiu (o Atacar, o golpe do bando).
+ *
+ * Sobras da L1 (29/11/2026): antes, 11 técnicas ficavam com 0 e ninguém via (a tabela só listava o que saía). O robô
+ * bate com o golpe mais forte; o Golpe livre de 40 das personas ganhava de 7 técnicas, o Atacar do Brakka (Força 60)
+ * ganhava do Golpe Sangrento, as 2 invocações ficavam de fora (o estresse jogava com `OPCOES_DE_HOJE`) e o Lamaçal é
+ * zona, que a luta de teste não exercita (`foraDoTreino`).
  */
 import { describe, expect, it } from 'vitest'
 import { selosDoToken } from '../batalha/selos'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
+import { COBERTURA_DOS_EFEITOS } from '../treino/coberturaDoRobo'
 import { lutadoresDe } from '../treino/fichasDeTreino.testkit'
 import { comecarLuta, type ResumoDaLuta } from '../treino/lutaAutomatica'
+import { OPCOES_DO_TREINO } from '../treino/opcoesDoRobo'
 import { recursoDeVida } from '../vidaDaFicha'
 import { numeroDaFicha } from '../personagem'
 import { PERSONAS, SISTEMA_DO_LABORATORIO, type PersonaDoLaboratorio } from './personas.testkit'
@@ -36,23 +44,44 @@ function nomeDaTecnica(persona: PersonaDoLaboratorio, cartaoId: string): string 
   return (persona.ficha.abas[ABA_DAS_TECNICAS] ?? []).find((cartao) => cartao.id === cartaoId)?.nome ?? cartaoId
 }
 
+/**
+ * As técnicas que a luta de teste não exercita, com o motivo do registro de cobertura do robô (`coberturaDoRobo.ts`,
+ * um lugar só). A linha que virar "robô" tira a técnica daqui sozinha, e o estresse passa a cobrar o uso dela.
+ */
+function foraDoTreino(): ReadonlyMap<string, string> {
+  const fora = new Map<string, string>()
+  const zona = COBERTURA_DOS_EFEITOS.zona
+  if (zona.como === 'pula') fora.set('Geomante x Lamaçal', zona.motivo)
+  return fora
+}
+
 function lutar(a: PersonaDoLaboratorio, b: PersonaDoLaboratorio, semente: number): LutaContada {
-  const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: a.ficha, lado: 'a' }, { ficha: b.ficha, lado: 'b' }]), semente, tetos: TETOS })
+  const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: a.ficha, lado: 'a' }, { ficha: b.ficha, lado: 'b' }]), semente, tetos: TETOS, opcoes: OPCOES_DO_TREINO })
   const usos = new Map<string, number>()
   const semMotivo: string[] = []
   const agiram = new Set<string>()
   const idDaVida = recursoDeVida(SISTEMA_DO_LABORATORIO)?.id ?? 'hp'
+  /** Mais um uso na linha "persona x técnica" de quem tem a carta do token. */
+  const contar = (tokenId: string, tecnica: (dona: PersonaDoLaboratorio) => string): void => {
+    const nome = luta.cena().turnos.cartas.find((candidata) => candidata.tokenId === tokenId)?.nome
+    const dona = [a, b].find((persona) => persona.ficha.nome === nome) ?? a
+    const chave = `${nome ?? '?'} x ${tecnica(dona)}`
+    usos.set(chave, (usos.get(chave) ?? 0) + 1)
+  }
   while (luta.fim() === null) {
     const passo = luta.passo()
     if (passo === null) break
     if (passo.tipo === 'agir') {
       agiram.add(passo.tokenId)
-      const carta = luta.cena().turnos.cartas.find((candidata) => candidata.tokenId === passo.tokenId)
-      const dona = [a, b].find((persona) => persona.ficha.nome === carta?.nome) ?? a
-      const tecnica = passo.pedido.tipo === 'habilidade' ? nomeDaTecnica(dona, passo.pedido.cartaoId) : passo.pedido.tipo
-      const chave = `${carta?.nome ?? '?'} x ${tecnica}`
-      usos.set(chave, (usos.get(chave) ?? 0) + 1)
+      const { pedido } = passo
+      contar(passo.tokenId, (dona) => (pedido.tipo === 'habilidade' ? nomeDaTecnica(dona, pedido.cartaoId) : pedido.tipo))
     }
+    if (passo.tipo === 'invocar') {
+      agiram.add(passo.tokenId)
+      const { cartaoId } = passo.pedido
+      contar(passo.tokenId, (dona) => nomeDaTecnica(dona, cartaoId))
+    }
+    if (passo.tipo === 'bando') contar(passo.donoTokenId, () => 'golpe do bando')
     if (passo.tipo === 'passarVez' && passo.aceito) {
       const { turnos } = luta.cena()
       const carta = turnos.cartas.find((candidata) => candidata.tokenId === passo.tokenId)
@@ -66,7 +95,7 @@ function lutar(a: PersonaDoLaboratorio, b: PersonaDoLaboratorio, semente: number
 }
 
 describe('o estresse das personas (L1, primeira rodada)', () => {
-  it('todos os pares, 10 lutas cada, sem exceção, sem vez perdida, vida legível, até 40 rodadas e a mesma semente dá o mesmo fim', { timeout: TETO_DO_TESTE_MS }, () => {
+  it('todos os pares, 10 lutas cada, sem exceção, sem vez perdida, vida legível, até 40 rodadas, a mesma semente dá o mesmo fim e toda técnica sai', { timeout: TETO_DO_TESTE_MS }, () => {
     const usos = new Map<string, number>()
     const problemas: string[] = []
     const inicio = performance.now()
@@ -101,7 +130,21 @@ describe('o estresse das personas (L1, primeira rodada)', () => {
       }
     }
     const ms = Math.round(performance.now() - inicio)
-    const linhas = [...usos.entries()].sort(([x], [y]) => x.localeCompare(y, 'pt-BR')).map(([chave, quantos]) => `  ${chave}: ${quantos}`)
+    // Toda técnica de toda persona entra na tabela, a que nunca saiu com 0; a que nunca saiu reprova, menos a de fora do treino.
+    const fora = foraDoTreino()
+    for (const persona of PERSONAS) {
+      for (const cartao of persona.ficha.abas[ABA_DAS_TECNICAS] ?? []) {
+        const chave = `${persona.ficha.nome} x ${cartao.nome}`
+        if ((usos.get(chave) ?? 0) > 0) continue
+        usos.set(chave, 0)
+        if (!fora.has(chave)) problemas.push(`${chave}: nunca saiu em ${lutas} lutas`)
+      }
+    }
+    const motivo = (chave: string): string => {
+      const porque = fora.get(chave)
+      return porque === undefined ? '' : ` (fora do treino: ${porque})`
+    }
+    const linhas = [...usos.entries()].sort(([x], [y]) => x.localeCompare(y, 'pt-BR')).map(([chave, quantos]) => `  ${chave}: ${quantos}${motivo(chave)}`)
     console.log(`Estresse do laboratório: ${lutas} lutas em ${ms} ms\npersona x técnica: usos\n${linhas.join('\n')}`)
     expect(problemas).toEqual([])
   })
