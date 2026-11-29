@@ -4090,6 +4090,7 @@ function PixiCanvasDoContexto({
           if (prefersReducedMotion()) applyCamera(alvo, 'pedido')
           else glideDaCamera.deslizar(alvo)
         },
+        destino: () => glideDaCamera.destino(),
       })
       const syncLabelsToScale = umaVezPorQuadro(() => {
         const { scale } = useMapStore.getState().camera

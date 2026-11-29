@@ -39,6 +39,8 @@ export interface GlideDaCamera {
   /** Para onde estiver: pedido instantâneo, clique no mapa, desmonte. Sem deslize, nada. */
   parar: () => void
   emCurso: () => boolean
+  /** Para onde o deslize em curso vai; `null` = parado (a câmera da mira confere se o mestre mexeu na câmera). */
+  destino: () => Camera | null
 }
 
 export function createGlideDaCamera(opcoes: GlideDaCameraOpcoes): GlideDaCamera {
@@ -90,5 +92,5 @@ export function createGlideDaCamera(opcoes: GlideDaCameraOpcoes): GlideDaCamera 
     opcoes.ticker.add(quadro, undefined, UPDATE_PRIORITY.HIGH)
   }
 
-  return { deslizar, parar, emCurso: () => atual !== null }
+  return { deslizar, parar, emCurso: () => atual !== null, destino: () => (atual === null ? null : atual.glide.to) }
 }

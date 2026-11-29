@@ -1,3 +1,5 @@
+import { useMiraNoMapa, type MiraNoMapa } from '../stores/batalha/miraNoMapa'
+import { caixaDasCasas, casasDaMiraInteira, enquadrarAMira, mesmaCamera } from './cameraDaMira'
 import type { Camera } from './world'
 
 /**
@@ -26,6 +28,8 @@ export interface TelaDaCamera {
    * faixa da ordem, o menu da vez) está por cima da ficha. Sem ele, vale só a borda da tela.
    */
   elemento?: () => HTMLElement | null
+  /** Para onde o deslize em curso leva a câmera; `null` = parada. A câmera da mira sabe se o usuário mexeu nela. */
+  destino?: () => Camera | null
 }
 
 /** O mapa aparece neste ponto (px da tela do mapa)? */
@@ -128,11 +132,95 @@ export function arrastandoAgora(): boolean {
 }
 
 export function registrarCameraDaBatalha(tela: TelaDaCamera): () => void {
-  if (telas.size === 0 && typeof window !== 'undefined') vigiarPonteiros(true)
+  if (telas.size === 0 && typeof window !== 'undefined') {
+    vigiarPonteiros(true)
+    pararDeVigiarAMira = vigiarAMira()
+  }
   telas.add(tela)
   return () => {
     telas.delete(tela)
-    if (telas.size === 0 && typeof window !== 'undefined') vigiarPonteiros(false)
+    enquadradas.delete(tela)
+    if (telas.size === 0 && typeof window !== 'undefined') {
+      vigiarPonteiros(false)
+      pararDeVigiarAMira?.()
+      pararDeVigiarAMira = null
+    }
+  }
+}
+
+/**
+ * A CÂMERA DA MIRA (29/11/2026, `cameraDaMira.ts`): ao abrir a mira, cada tela registrada põe o alcance inteiro no
+ * pedaço do mapa que o menu da mira (e os painéis) deixam à vista, mexendo o mínimo; ao fechar, a câmera volta para
+ * onde estava, se ninguém mexeu nela no meio. Guarda, por tela, a câmera de antes e a que a mira pôs.
+ */
+const enquadradas = new Map<TelaDaCamera, { antes: Camera; alvo: Camera }>()
+let pararDeVigiarAMira: (() => void) | null = null
+
+/** A câmera desta tela ainda é a que a mira pôs (parada nela, ou deslizando até ela)? */
+function aindaNaDaMira(tela: TelaDaCamera, alvo: Camera): boolean {
+  return mesmaCamera(tela.camera(), alvo) || mesmaCamera(tela.destino?.() ?? null, alvo)
+}
+
+function enquadrarEmCadaTela(mira: MiraNoMapa): void {
+  if (sessaoDesligada || !cameraDaBatalhaLigada() || arrastandoAgora()) return
+  const caixa = caixaDasCasas(casasDaMiraInteira(mira), mira.mapa.grade)
+  if (caixa === null) return
+  for (const tela of telas) {
+    const elemento = tela.elemento?.() ?? null
+    if (elemento === null) continue
+    const camera = tela.camera()
+    const alvo = enquadrarAMira({ camera, tela: tela.tela(), caixa, livre: livreNaTela(elemento) })
+    if (alvo === null) continue
+    // Outra mira abriu sem a câmera sair da anterior: a volta continua sendo para a de antes da primeira.
+    const anterior = enquadradas.get(tela)
+    const antes = anterior !== undefined && aindaNaDaMira(tela, anterior.alvo) ? anterior.antes : camera
+    enquadradas.set(tela, { antes, alvo })
+    tela.irPara(alvo)
+  }
+}
+
+function voltarDeCadaTela(): void {
+  for (const [tela, { antes, alvo }] of enquadradas) if (aindaNaDaMira(tela, alvo)) tela.irPara(antes)
+  enquadradas.clear()
+}
+
+/**
+ * Ouve a mira desta tela (`useMiraNoMapa.local`). Abrir (ou trocar de quem mira) enquadra dois quadros depois: o
+ * menu da mira já está no lugar dele quando a tela é amostrada. Fechar volta.
+ */
+function vigiarAMira(): () => void {
+  let quadro: number | null = null
+  const cancelarQuadro = () => {
+    if (quadro !== null) cancelAnimationFrame(quadro)
+    quadro = null
+  }
+  const parar = useMiraNoMapa.subscribe((agora, antes) => {
+    const aberta = agora.local
+    if (aberta === antes.local) return
+    if (aberta === null) {
+      // Um quadro depois: fechar e abrir outra no mesmo instante (trocar de técnica) não vai e volta, e a volta segue
+      // sendo para a câmera de antes da primeira.
+      cancelarQuadro()
+      quadro = requestAnimationFrame(() => {
+        quadro = null
+        voltarDeCadaTela()
+      })
+      return
+    }
+    if (antes.local !== null && antes.local.tokenId === aberta.tokenId) return
+    cancelarQuadro()
+    quadro = requestAnimationFrame(() => {
+      quadro = requestAnimationFrame(() => {
+        quadro = null
+        const mira = useMiraNoMapa.getState().local
+        if (mira !== null && mira.tokenId === aberta.tokenId) enquadrarEmCadaTela(mira)
+      })
+    })
+  })
+  return () => {
+    cancelarQuadro()
+    parar()
+    enquadradas.clear()
   }
 }
 

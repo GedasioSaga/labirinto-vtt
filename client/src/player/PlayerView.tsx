@@ -5196,6 +5196,8 @@ function PlayerViewDoCanvas({
           scene.zoomAnimation = null
           scene.cameraGlide = startCameraGlide(scene.camera, alvo, performance.now())
         },
+        // Parada (sem deslize) é o caso comum: a câmera da mira compara com a câmera de agora.
+        destino: () => (scene.cameraGlide === null ? null : scene.cameraGlide.to),
       })
 
       // PORTA POR CIMA DO TELHADO: enquanto um telhado desbota, as portas dele
