@@ -1,18 +1,21 @@
 import type { Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
-import type { SaidaDaReacao } from '../combate'
+import type { CondicaoPropria } from '../../../types/map'
+import type { SeloDoGolpe } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import { PORCENTO_QUE_ANULA, textoDaExcecao, textoDoCorte, textoDoLimiteDoAnula, type RegraDoAnula } from '../anulaODano'
-import { comportamentoDoSelo } from '../condicoes'
-import { legadoDaFadiga } from '../../condicoes/legado'
+import { fraseDoSelo, textoDoSeloResultante, type FraseDoSelo } from '../../condicoes/frasesDaCondicao'
+import { condicaoDoPedido, condicaoDoSelo, pedidoComACondicao, pedidoDaFadiga } from '../../condicoes/seloResultante'
 import { cdDaExpressao } from '../disputa'
 import { lerDano, normalizar } from '../formula'
-import { ADJETIVO_DO_TIPO, ATRIBUTO_DO_ENFRAQUECER, fraseDoEmpurrao, NOME_DO_TIPO } from './golpe'
-import { formulaDoNumero } from './leitura'
-import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import type { MarcaAMao } from '../mecanicasAMao'
+import { regrasDaMarca } from '../marca'
+import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
+import { formulaDoNumero, linhaDasPecas, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
+import { atributoNoMotor, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -34,6 +37,11 @@ export interface FichaDaPrevia {
    * coisa que o golpe. Ausente = com a prévia.
    */
   soNomes?: true
+  /**
+   * Condições personalizáveis (D3): o catálogo do mestre (as criadas), para a frase dizer a condição que a mesa resolve
+   * pelo nome. Ausente = só as de fábrica e as das fichas, o mesmo que a Arena e o site resolvem (eles não veem o catálogo).
+   */
+  condicoes?: readonly CondicaoPropria[]
 }
 
 const RECURSO: Readonly<Record<'sp' | 'hp', string>> = { sp: 'SP', hp: 'HP' }
@@ -290,7 +298,7 @@ function fraseDoMover(mover: MoverDaMecanica, ficha?: FichaDaPrevia): string {
   const comeco = mover.rumo === 'perto' ? `Puxa ${casas} para perto de quem usa` : `Empurra ${casas} para longe de quem usa`
   const teste = mover.teste === undefined ? '' : ` se o alvo falhar no teste de ${nomeDoAtributo(mover.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(mover.teste.cd, ficha)} (teste contra deslocamento)`
   const colisao = mover.colisao === undefined ? '' : `; batendo em parede ou ficha, ${mover.colisao} de dano em cada`
-  const colado = mover.aoChegarColado === undefined ? '' : `; chegando colado, fica ${condicaoNaFrase(mover.aoChegarColado)}`
+  const colado = mover.aoChegarColado === undefined ? '' : `; chegando colado, fica ${condicaoNaFrase(mover.aoChegarColado, ficha)}`
   return `${comeco}${teste}, sem atravessar parede${colisao}${colado}.`
 }
 
@@ -304,8 +312,8 @@ function fraseDaZona(zona: ZonaDaMecanica, ficha?: FichaDaPrevia): string {
   const onde = zona.presa === 'quemUsa' ? 'Leva a área com quem usa' : 'Deixa a área no chão'
   const pegas = zona.pegas.map((pega) => {
     const quem = QUEM_DA_ZONA_NA_FRASE[pega.quem]
-    if (pega.teste === undefined) return `${quem} dentro dela fica ${pega.condicao.nome.trim()} enquanto estiver dentro`
-    return `${quem} que entra ou começa a vez nela testa ${nomeDoAtributo(pega.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(pega.teste.cd, ficha)}${fraseDaCategoria(pega.teste.contra)} ou fica ${condicaoNaFrase(pega.condicao)}`
+    if (pega.teste === undefined) return `${quem} dentro dela fica ${condicaoEnquantoDentro(pega.condicao, ficha)}`
+    return `${quem} que entra ou começa a vez nela testa ${nomeDoAtributo(pega.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(pega.teste.cd, ficha)}${fraseDaCategoria(pega.teste.contra)} ou fica ${condicaoNaFrase(pega.condicao, ficha)}`
   })
   return `${onde} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}: ${pegas.join('; ')}.`
 }
@@ -366,33 +374,101 @@ function vezesDele(vezes: number): string {
   return `${vezes} ${vezes === 1 ? 'vez' : 'vezes'} dele`
 }
 
-/** Fase ED1: a regra de cada tipo do golpe, nas frases do protótipo aprovado (editor/prototipo.html). */
-function regraDoTipoEmFrase(escolha: TipoComRegra<TipoDoGolpe>, ficha?: FichaDaPrevia): string {
-  switch (escolha.tipo) {
-    case 'impacto':
-      return `Atordoado por ${vezesDele(escolha.regra.vezes)}: perde a vez e não reage.`
-    case 'cortante':
-      return `Sangrando por ${vezesDele(escolha.regra.vezes)}: tira ${escolha.regra.porVez} de HP no começo de cada vez, direto (sem o Escudo).`
-    case 'perfurante':
-      return escolha.regra.porcento >= 100 ? 'Todo o dano vai direto no HP: o Escudo não segura nada.' : `${escolha.regra.porcento}% do dano vai direto no HP; o resto bate no Escudo antes.`
-    case 'queimadura':
-      return `Queimando por ${vezesDele(escolha.regra.vezes)}: tira ${escolha.regra.porVez} de HP no começo de cada vez. Acertar de novo renova a conta.`
-    case 'veneno':
-      return `Envenenado por ${vezesDele(escolha.regra.vezes)}: ${escolha.regra.porVez > 0 ? `tira ${escolha.regra.porVez} de HP por vez e ` : ''}a cura que ele recebe cai pela metade.`
-    case 'congelamento':
-      return `Congelado por ${vezesDele(escolha.regra.vezes)}: reage com desvantagem e alcança ${escolha.regra.casas} ${escolha.regra.casas === 1 ? 'casa' : 'casas'} a menos.`
-    case 'choque':
-      return `Eletrizado por ${vezesDele(escolha.regra.vezes)}: perde ${escolha.regra.porVez} de SP no fim de cada vez.`
-    case 'cegueira':
-      return `Cego por ${vezesDele(escolha.regra.vezes)}: a ${nomeDoAtributo('percepcao', ficha)} fica em 0.`
-    case 'enfraquecer': {
-      const { forca, dano, vezes } = escolha.regra
-      const partes = [...(forca > 0 ? [`${nomeDoAtributo(ATRIBUTO_DO_ENFRAQUECER, ficha)} −${forca}`] : []), ...(dano > 0 ? [`Dano −${dano}`] : [])]
-      return `Enfraquecido por ${vezesDele(vezes)}${partes.length === 0 ? '' : `: ${partes.join(' e ')}`}.`
-    }
-    case 'outro':
-      return `${escolha.regra.nome} por ${vezesDele(escolha.regra.vezes)}${escolha.regra.porVez > 0 ? `: tira ${escolha.regra.porVez} de HP por vez` : ''}.`
-  }
+// ─── Condições personalizáveis (D3): a frase da condição posta é a do selo resultante ───
+
+/** Sem o catálogo do mestre na ficha da prévia: só as de fábrica e as das fichas. */
+const SO_AS_DE_FABRICA: readonly CondicaoPropria[] = []
+/**
+ * Quem pôs, na frase: a técnica sempre tem quem a usa, então a Marca "só para quem pôs" e o relógio "na vez de quem pôs"
+ * aparecem (no golpe, é o personagem de quem bate). Só a frase usa este nome; ele nunca vai a um selo da batalha.
+ */
+const QUEM_POS_NA_FRASE = 'quem usa'
+/** A fórmula do número próprio só tem valor na ficha de quem usa, na hora: na frase ela conta como número próprio (vence a da condição, como no golpe) e se lê como fórmula. */
+const FORMULA_COMO_NUMERO_PROPRIO = 1
+
+/** O selo que a batalha põe por este pedido (a condição escolhida já traduzida, `pedidoComACondicao`), e de que condição ele veio. */
+function seloResultante(pedido: SeloDoGolpe, ficha?: FichaDaPrevia): { selo: SeloDoGolpe; frase: (selo: SeloDoGolpe) => FraseDoSelo } {
+  const criadas = ficha?.condicoes ?? SO_AS_DE_FABRICA
+  const origem = condicaoDoPedido(pedido, criadas)?.montada ?? null
+  return { selo: pedidoComACondicao(pedido, criadas, QUEM_POS_NA_FRASE), frase: (selo) => fraseDoSelo(selo, { origem, nomeDoAtributo: (id) => nomeDoAtributoNaFrase(id, ficha) }) }
+}
+
+/** As orações do selo, sem o "se ganhar de novo" quando quem põe não passa por ele (a marca, a queda do Diminui, a Fadiga). */
+function oracoesDoSelo(frase: FraseDoSelo, comODeNovo: boolean): string[] {
+  return textoDoSeloResultante(comODeNovo ? frase : { ...frase, deNovo: null })
+}
+
+/** " (a; b)"; nenhuma oração = nada. */
+function entreParenteses(oracoes: readonly string[]): string {
+  return oracoes.length === 0 ? '' : ` (${oracoes.join('; ')})`
+}
+
+/** O tipo que põe condição (todos menos o Perfurante). */
+type TipoComCondicao = TipoComRegra<Exclude<TipoDoGolpe, 'perfurante'>>
+
+/** O selo que o tipo do golpe põe, pelo mesmo caminho do motor (`pecasParaOMotor`), com só este tipo; `null` = não virou peça. */
+function seloDoTipo(mecanica: MecanicaV1, isolado: GolpeDaMecanica): SeloDoGolpe | null {
+  const lida = pecasParaOMotor({ ...mecanica, golpe: isolado, efeitos: [], pecas: undefined })
+  return lida.tipo === 'pecas' ? (selosDasPecas(lida.mecanica).noAlvo[0] ?? null) : null
+}
+
+/** "Congelado por 2 vezes dele: reage com desvantagem; −10 de Velocidade; …": a condição do tipo, do selo resultante (§1 linha 8). */
+function regraDoTipoEmFrase(escolha: TipoComCondicao, isolado: GolpeDaMecanica, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
+  const nome = condicaoDoTipo(escolha)
+  const vezes = vezesDele(escolha.regra.vezes)
+  // O selo dos Efeitos com o mesmo nome entra no lugar do do tipo (`selosDoTipoQueEntram`, golpe.ts).
+  const chave = normalizar(nome).trim()
+  if (mecanica.efeitos.some((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && normalizar(efeito.nome).trim() === chave)) return `${nome}: vale o ${nome} dos Efeitos (o tipo não põe outro).`
+  const pedido = seloDoTipo(mecanica, isolado)
+  if (pedido === null) return `${nome} por ${vezes}.`
+  const { selo, frase } = seloResultante(pedido, ficha)
+  const oracoes = [...oracoesDoSelo(frase(selo), true), ...(escolha.regra.soOQueOTipoDiz === true ? ['só o que o tipo diz'] : [])]
+  return `${selo.nome} por ${vezes}${oracoes.length === 0 ? '' : `: ${oracoes.join('; ')}`}.`
+}
+
+/** O Perfurante: a parte do dano que passa o Escudo (não põe condição). */
+function fraseDoPerfurante(porcento: number): string {
+  return porcento >= 100 ? 'Todo o dano vai direto no HP: o Escudo não segura nada.' : `${porcento}% do dano vai direto no HP; o resto bate no Escudo antes.`
+}
+
+/** A condição posta por uma peça (Pergunta, Imbuir, Gatilho, Zona, Mover), como o golpe a põe: o nome, os turnos e o selo resultante. */
+function condicaoNaFrase(condicao: CondicaoDaPeca, ficha?: FichaDaPrevia): string {
+  const { selo, frase } = seloResultante(seloDaCondicao(condicao), ficha)
+  return `${selo.nome} por ${turnosNaFrase(condicao.turnos)}${entreParenteses(oracoesDoSelo(frase(selo), true))}`
+}
+
+/** A Zona sem teste: a condição vale enquanto dentro (sem turnos, como `stores/batalha/nucleo.ts` a põe). */
+function condicaoEnquantoDentro(condicao: CondicaoDaPeca, ficha?: FichaDaPrevia): string {
+  const { selo, frase } = seloResultante({ ...seloDaCondicao(condicao), turnos: null }, ficha)
+  return `${selo.nome.trim()} enquanto estiver dentro${entreParenteses(oracoesDoSelo(frase(selo), false))}`
+}
+
+/** A marca que a peça ou a forma deixa, no molde da batalha (`MarcaAMao`): o nome, os turnos e o que o golpe nela faz. */
+type MarcaNaFrase = Pick<MarcaAMao, 'vezes' | 'soDoDono' | 'some' | 'vantagem' | 'so' | 'desvDesv'> & { nome: string; turnos: number | null }
+
+function marcaDaPecaNaFrase(peca: PecaMarca): MarcaNaFrase {
+  return { nome: peca.nome, turnos: peca.turnos, vezes: peca.vezes, soDoDono: peca.quem === 'dono', some: peca.some, ...(peca.vantagem === true ? { vantagem: true } : {}), ...(peca.so === undefined ? {} : { so: peca.so }), ...(peca.desvDesv === undefined ? {} : { desvDesv: peca.desvDesv }) }
+}
+
+function marcaDaLinhaNaFrase(marca: MarcaAMao): MarcaNaFrase {
+  return { ...marca, nome: marca.selo.nome, turnos: marca.selo.turnos }
+}
+
+/**
+ * "deixa Marcado no alvo (até 3 turnos); o próximo golpe do dono nela dá 2× o dano e a marca some; enquanto marcado,
+ * desvia (Esquiva e Contra-ataque) com desvantagem". O que a marca herda vem da regra congelada dela (`regrasDaMarca`,
+ * lib/batalha/marca.ts: a da condição do nome, com o "desvia" que a peça escolheu, §1 linha 3), nunca de frase fixa.
+ */
+function fraseDaMarca(marca: MarcaNaFrase, ficha?: FichaDaPrevia): string {
+  const so = marca.so === undefined ? '' : ` (${fraseDoValeEm(marca.so)})`
+  const vantagem = marca.vantagem === true ? 'sai com vantagem (o marcado reage com desvantagem)' : ''
+  // Condições personalizáveis (§1 linha 4): o ×1 sem vantagem dá o dano normal.
+  const faz = marca.vezes === 1 ? vantagem || 'dá o dano normal' : `dá ${marca.vezes}× o dano${vantagem === '' ? '' : ` e ${vantagem}`}`
+  const duracao = marca.turnos === null ? '' : ` (até ${turnosNaFrase(marca.turnos)})`
+  const regras = regrasDaMarca(marca.nome, marca.desvDesv)
+  const origem = condicaoDoSelo(marca.nome, ficha?.condicoes ?? SO_AS_DE_FABRICA)
+  const herda = regras === undefined ? [] : oracoesDoSelo(fraseDoSelo({ nome: marca.nome, turnos: marca.turnos, regras }, { origem, nomeDoAtributo: (id) => nomeDoAtributoNaFrase(id, ficha) }), false)
+  return `deixa ${marca.nome} no alvo${duracao}; o próximo golpe ${marca.soDoDono ? 'do dono' : 'de qualquer um do grupo'}${so} nela ${faz}${marca.some ? ' e a marca some' : ''}${herda.length === 0 ? '' : `; enquanto marcado, ${herda.join('; ')}`}`
 }
 
 /** O "acertar" do "sempre que acertar", pelo jeito que a técnica pega. */
@@ -409,24 +485,27 @@ function quandoATecnicaPega(mecanica: MecanicaV1): string {
 }
 
 /** Fase ED1: um tipo do golpe em frase: o nome, quando pega e a regra ("Veneno, sempre que acertar. Envenenado por 3 vezes dele: ..."). */
-function fraseDoTipo(escolha: TipoComRegra<TipoDoGolpe>, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
+function fraseDoTipo(escolha: TipoComRegra<TipoDoGolpe>, isolado: GolpeDaMecanica, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const nome = NOME_DO_TIPO[escolha.tipo]
-  if (escolha.tipo === 'perfurante') return `${nome}. ${regraDoTipoEmFrase(escolha, ficha)}`
+  if (escolha.tipo === 'perfurante') return `${nome}. ${fraseDoPerfurante(escolha.regra.porcento)}`
   // O empurrão do Impacto é lembrete ao mestre e vale em todo modo, como no protótipo.
   const empurra = escolha.tipo === 'impacto' && escolha.regra.casas > 0 ? ` ${fraseDoEmpurrao(escolha.regra.casas)}` : ''
   const { regra } = escolha
   if (regra.quando === 'soTipo') return `${nome}, só o tipo: só marca o golpe como ${escolha.tipo === 'outro' ? `de ${escolha.regra.nome}` : ADJETIVO_DO_TIPO[escolha.tipo]}.${empurra}`
   const teste = regra.teste ?? TESTE_DO_TIPO_DE_PARTIDA
   const quando = regra.quando === 'teste' ? `com teste: se ${quandoATecnicaPega(mecanica)}, o alvo testa ${nomeDoAtributo(teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(teste.cd, ficha)} e, se falhar, pega` : `sempre que ${quandoATecnicaPega(mecanica)}`
-  return `${nome}, ${quando}. ${regraDoTipoEmFrase(escolha, ficha)}${empurra}`
+  return `${nome}, ${quando}. ${regraDoTipoEmFrase(escolha, isolado, mecanica, ficha)}${empurra}`
 }
 
-/** Fase ED1: o tipo do golpe em frases, um por linha (como bate, depois o que causa); sem tipo = nenhuma. */
+/** Fase ED1: o tipo do golpe em frases, um por linha (como bate, depois o que causa); sem tipo = nenhuma. Cada tipo vai sozinho ao motor (D3: a frase é o selo que ele põe). */
 export function frasesDoGolpe(mecanica: MecanicaV1, ficha?: FichaDaPrevia): string[] {
   const { golpe } = mecanica
   if (golpe === undefined) return []
-  const tipos: TipoComRegra<TipoDoGolpe>[] = [...(golpe.bate === undefined ? [] : [golpe.bate]), ...(golpe.causa ?? [])]
-  return tipos.map((escolha) => fraseDoTipo(escolha, mecanica, ficha))
+  const tipos: { escolha: TipoComRegra<TipoDoGolpe>; isolado: GolpeDaMecanica }[] = [
+    ...(golpe.bate === undefined ? [] : [{ escolha: golpe.bate, isolado: { bate: golpe.bate } }]),
+    ...(golpe.causa ?? []).map((escolha) => ({ escolha, isolado: { causa: [escolha] } })),
+  ]
+  return tipos.map(({ escolha, isolado }) => fraseDoTipo(escolha, isolado, mecanica, ficha))
 }
 
 /** Construtor C5: o número conta na vez de quem tem o selo (a regra do sistema), e a frase diz de quem. */
@@ -440,50 +519,30 @@ function duracaoDoSelo(duracao: DuracaoDoSelo, ajuda: boolean): string {
 function nomeDoAlvoDoMod(alvo: string, ficha?: FichaDaPrevia): string {
   if (alvo === 'dano') return 'Dano'
   if (alvo === 'reacao') return 'Reação'
-  return nomeDoAtributo(alvo, ficha)
+  return nomeDoAtributoNaFrase(alvo, ficha)
 }
 
-/** As saídas da reação em verbo, para "não pode esquivar nem contra-atacar". */
-const SAIDA_EM_VERBO: Readonly<Record<SaidaDaReacao, string>> = {
-  critico: 'acertar crítico',
-  cheio: 'receber',
-  metade: 'defender',
-  esquiva: 'esquivar',
-  contra: 'contra-atacar',
-  naoReagiu: 'não reagir',
-  passou: 'passar',
-  semReacao: 'ficar sem reação',
+/** O selo da peça dos Efeitos. */
+type SeloDosEfeitos = Extract<Efeito, { tipo: 'selo' }>
+
+/** "−10 de Força", "+(Espírito × 2) de Força": o número próprio do selo dos Efeitos, com a fórmula lida como fórmula (o valor é da ficha de quem usa, na hora). */
+function modProprioNaFrase(mod: NonNullable<SeloDosEfeitos['mods']>[number], ficha?: FichaDaPrevia): string | null {
+  if ('fixo' in mod.delta) return mod.delta.fixo === 0 ? null : `${comSinal(mod.delta.fixo)} de ${nomeDoAlvoDoMod(mod.alvo, ficha)}`
+  return `+(${formulaNaFrase(mod.delta.formula, ficha)}) de ${nomeDoAlvoDoMod(mod.alvo, ficha)}`
 }
 
 /**
- * Construtor C5: o que o selo FAZ, em frases curtas, pela regra do nome
- * (`condicoes.ts`) e pelo "tira X por vez" da peça. Vazio = selo sem regra
- * própria (o app só mostra o selo na carta).
+ * Condições personalizáveis (D3): o selo dos Efeitos como a batalha o põe (`seloDaPeca` e o selo resultante): o nome (o da
+ * variação, "Envenenado (Punho Tóxico)") e o que ele faz, em orações. O número próprio vence a família da condição inteira
+ * (`seloComACondicao`), então os mods da frase são os da peça, com a fórmula escrita. O "até o próximo golpe" já está na
+ * duração. Nenhuma oração = selo comum, sem número.
  */
-export function frasesDoSelo(selo: Pick<Extract<Efeito, { tipo: 'selo' }>, 'nome' | 'porTurno' | 'mods' | 'regra'>, ficha?: FichaDaPrevia): string[] {
-  const regra = comportamentoDoSelo(selo.nome)
-  const frases: string[] = []
-  // Fase 5: os números do selo ("Força +20") e a regra própria (dano e cura recebidos).
-  for (const mod of selo.mods ?? []) frases.push(`${nomeDoAlvoDoMod(mod.alvo, ficha)} ${'fixo' in mod.delta ? (mod.delta.fixo < 0 ? `${mod.delta.fixo}` : `+${mod.delta.fixo}`) : `+ (${formulaNaFrase(mod.delta.formula, ficha)})`}`)
-  const recebido = selo.regra?.danoRecebido
-  if (recebido !== undefined && recebido !== 0) frases.push(recebido < 0 ? `toma ${-recebido}% a menos de dano` : `toma ${recebido}% a mais de dano`)
-  // CURA REDUZIDA (25/11/2026): sem a regra no selo, vale o corte da condição pelo nome (−50).
-  const curaRecebida = selo.regra?.curaRecebida ?? regra?.curaRecebida
-  if (curaRecebida !== undefined && curaRecebida !== 0) frases.push(curaRecebida < 0 ? `recebe ${-curaRecebida}% a menos de cura` : `recebe ${curaRecebida}% a mais de cura`)
-  if (regra?.trava === true) frases.push('na vez dele só passa a vez, e não reage')
-  if (regra?.tiraSaidas !== undefined && regra.tiraSaidas.length > 0) frases.push(`não pode ${regra.tiraSaidas.map((saida) => SAIDA_EM_VERBO[saida]).join(' nem ')}`)
-  if (regra?.zera !== undefined) frases.push(`${nomeDoAtributo(regra.zera, ficha)} fica em 0`)
-  if (regra?.reageComDesvantagem === true) frases.push('reage com desvantagem')
-  if (regra?.esquivaComDesvantagem === true) frases.push('esquiva com desvantagem')
-  if (regra?.curaDoDano !== undefined) frases.push(`recupera em vida ${regra.curaDoDano}% do dano que causa`)
-  const { porTurno } = selo
-  if (porTurno?.sinal === 'da') frases.push(`ganha ${porTurno.quanto.fixo} de ${porTurno.recurso === 'hp' ? 'HP' : 'SP'} no fim de cada vez dele`)
-  else if (porTurno?.recurso === 'sp') frases.push(`perde ${porTurno.quanto.fixo} de SP no fim de cada vez dele${(porTurno.paraQuemUsa ?? 0) > 0 ? `, e quem usou ganha ${porTurno.paraQuemUsa ?? 0}` : ''}`)
-  const porVez = porTurno?.recurso === 'sp' || porTurno?.sinal === 'da' ? undefined : (porTurno?.quanto.fixo ?? regra?.porVez)
-  if (porVez !== undefined) frases.push(`perde ${porVez} de HP no começo de cada vez dele, direto, quando o mestre clica Aplicar`)
-  if (regra?.renova === true) frases.push('acertar de novo renova a duração')
-  if (regra?.lembrete !== undefined) frases.push(`o app só lembra: ${regra.lembrete}`)
-  return frases
+export function fraseDoSeloDoEfeito(efeito: SeloDosEfeitos, ficha?: FichaDaPrevia): { nome: string; oracoes: string[] } {
+  const pedido = seloDaPeca(efeito, () => FORMULA_COMO_NUMERO_PROPRIO)
+  const { selo, frase } = seloResultante(pedido, ficha)
+  const proprios = (efeito.mods ?? []).flatMap((mod) => modProprioNaFrase(mod, ficha) ?? [])
+  const descrito: SeloDoGolpe = { ...selo, ...(proprios.length > 0 ? { mods: undefined } : {}), ...(efeito.duracao === 'proximoGolpe' ? { saiNoProximoGolpe: undefined } : {}) }
+  return { nome: selo.nome, oracoes: [...proprios, ...oracoesDoSelo(frase(descrito), true)] }
 }
 
 /** Bloco 6: uma frase por efeito. */
@@ -495,10 +554,10 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       const noAtacante = efeito.em === 'atacante'
       // Fase 5: o selo em quem usa (a postura) pega ao usar, sem depender do acerto.
       const emQuemUsa = efeito.em === 'quemUsa'
-      const comeco = noAtacante ? `Ao reagir, marca quem atacou: ${efeito.nome}` : emQuemUsa ? `Quem usa ganha ${efeito.nome}` : ajuda ? `Dá ${efeito.nome}` : `${quandoOSeloPega(mecanica)}: ${efeito.nome}`
-      const regra = frasesDoSelo(efeito, ficha)
+      const { nome, oracoes } = fraseDoSeloDoEfeito(efeito, ficha)
+      const comeco = noAtacante ? `Ao reagir, marca quem atacou: ${nome}` : emQuemUsa ? `Quem usa ganha ${nome}` : ajuda ? `Dá ${nome}` : `${quandoOSeloPega(mecanica)}: ${nome}`
       const duracao = emQuemUsa ? (typeof efeito.duracao === 'number' ? `por ${efeito.duracao} ${efeito.duracao === 1 ? 'vez' : 'vezes'} dele` : duracaoDoSelo(efeito.duracao, true)) : duracaoDoSelo(efeito.duracao, ajuda && !noAtacante)
-      return `${comeco} ${duracao}${regra.length === 0 ? '' : ` (${regra.join('; ')})`}.`
+      return `${comeco} ${duracao}${entreParenteses(oracoes)}.`
     }
     case 'cura': {
       // Fase 7 (itens): a parte do máximo do alvo ("Cura 50% do HP máximo"); 100% enche.
@@ -575,9 +634,6 @@ function primeiraMaiuscula(texto: string): string {
   return `${texto.charAt(0).toLocaleUpperCase('pt-BR')}${texto.slice(1)}`
 }
 
-function condicaoNaFrase(condicao: CondicaoDaPeca): string {
-  return `${condicao.nome} por ${turnosNaFrase(condicao.turnos)}`
-}
 
 const QUANDO_O_GATILHO: Readonly<Record<QuandoOGatilhoDispara, (n: number) => string>> = {
   inicio: () => 'no início da batalha',
@@ -607,9 +663,9 @@ function fraseDoEfeitoDoGatilho(efeito: EfeitoDoGatilho, ficha?: FichaDaPrevia):
     case 'escudo':
       return `ganha ${efeito.valor} de Escudo`
     case 'condSi':
-      return `fica ${condicaoNaFrase(efeito.condicao)}`
+      return `fica ${condicaoNaFrase(efeito.condicao, ficha)}`
     case 'condAlvo':
-      return `o alvo fica ${condicaoNaFrase(efeito.condicao)}`
+      return `o alvo fica ${condicaoNaFrase(efeito.condicao, ficha)}`
     case 'aviso':
       return `avisa o mestre ("${efeito.texto}")`
     case 'anula':
@@ -617,11 +673,11 @@ function fraseDoEfeitoDoGatilho(efeito: EfeitoDoGatilho, ficha?: FichaDaPrevia):
   }
 }
 
-function fraseDaResposta(resposta: RespostaDaPeca): string {
+function fraseDaResposta(resposta: RespostaDaPeca, ficha?: FichaDaPrevia): string {
   const muda = [
     resposta.bate === undefined ? '' : `bate como ${NOME_DO_TIPO[resposta.bate]}`,
     resposta.dano === 0 ? '' : `${comSinal(resposta.dano)} de dano`,
-    resposta.condicao === undefined ? '' : `deixa ${condicaoNaFrase(resposta.condicao)}`,
+    resposta.condicao === undefined ? '' : `deixa ${condicaoNaFrase(resposta.condicao, ficha)}`,
     resposta.perfuracao === 0 ? '' : `${resposta.perfuracao}% passa do Escudo`,
     resposta.mover === undefined ? '' : `${resposta.mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${resposta.mover.casas} ${resposta.mover.casas === 1 ? 'casa' : 'casas'}`,
   ].filter((parte) => parte !== '')
@@ -630,6 +686,8 @@ function fraseDaResposta(resposta: RespostaDaPeca): string {
 
 function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const usos = mecanica.limite.usosPorBatalha
+  // A marca e a fadiga como a forma as põe (`linhaDasPecas`: a marca da peça Marca de partida ou a do `marcaComo`, a `fadigaCond`).
+  const { forma } = linhaDasPecas('', { ...mecanica, pecas: [peca] })
   const abre = mecanica.limite.overload === true ? 'Overload de transformação, 1 por batalha; ligar não erra e ninguém desvia. ' : usos === undefined ? '' : `Liga até ${usos} ${usos === 1 ? 'vez' : 'vezes'} por batalha. `
   const partes = [
     peca.dura === 0 ? 'fica até desligar' : `dura ${turnosNaFrase(peca.dura)}`,
@@ -639,15 +697,37 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     peca.deslocamento === 0 ? '' : `anda ${comSinal(peca.deslocamento)} casas${peca.deslocamentoMax > 0 ? ` (no máximo ${peca.deslocamentoMax})` : ''}`,
     mecanica.limite.overload === true && peca.naoErra ? 'os golpes também não erram' : '',
     peca.grupo.trim() === '' ? '' : `troca com as formas do grupo ${peca.grupo.trim()}`,
-    peca.marca ? 'cada ataque deixa uma marca; o próximo golpe na marca dá o dobro e ela some' : '',
+    forma?.marca === undefined ? '' : `cada ataque ${fraseDaMarca(marcaDaLinhaNaFrase(forma.marca), ficha)}`,
   ].filter((parte) => parte !== '')
-  // Rework das condições (E7): com os números da Fadiga de fábrica, a frase diz só o nome e os turnos (a regra é da condição); os números próprios de antes continuam escritos.
-  const fadigaPropria = peca.fadigaMods.length > 0 && legadoDaFadiga(peca) !== null
-  const fadiga = peca.fadiga ? ` Quando acaba: ${NOME_DA_FADIGA} por ${turnosNaFrase(peca.fadigaTurnos)}${fadigaPropria ? ` (${peca.fadigaMods.map((mod) => `${comSinal(mod.valor)} de ${nomeDoAtributoNaFrase(mod.atributo, ficha)}`).join(', ')})` : ''}.` : ''
-  return `${abre}${primeiraMaiuscula(partes.join('; '))}.${fadiga}`
+  return `${abre}${primeiraMaiuscula(partes.join('; '))}.${fadigaDaFormaNaFrase(forma?.fadiga, ficha)}`
 }
 
-function fraseDoDiminui(peca: PecaDiminui, ficha?: FichaDaPrevia): string {
+/**
+ * " Quando acaba: Fadiga por 2 turnos (−10 de Agilidade)." (D3): o selo que a forma põe ao acabar (`pedidoDaFadiga`, o
+ * mesmo de stores/batalha/formas.ts), resolvido. A forma põe sem o "se ganhar de novo" (`comSeloNovo`). Sem fadiga = nada.
+ */
+function fadigaDaFormaNaFrase(fadiga: SeloDoGolpe | undefined, ficha?: FichaDaPrevia): string {
+  if (fadiga === undefined) return ''
+  const { selo, frase } = seloResultante(pedidoDaFadiga(fadiga), ficha)
+  const turnos = selo.turnos === null ? '' : ` por ${turnosNaFrase(selo.turnos)}`
+  return ` Quando acaba: ${selo.nome}${turnos}${entreParenteses(oracoesDoSelo(frase(selo), false))}.`
+}
+
+/**
+ * "No alvo aparece como Lento (…)": o selo que o Diminui põe, resolvido (D3). A queda já está na frase do ritmo, e o número
+ * da peça vence a família da condição inteira (`seloComACondicao`), então a frase diz só o resto da condição. O acerto de
+ * novo soma a queda (`seloComQuedaNoToken`), sem o "se ganhar de novo" da condição.
+ */
+function seloDoDiminuiNaFrase(peca: PecaDiminui, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
+  const pedido = linhaDasPecas('', { ...mecanica, pecas: [peca] }).diminui?.selo
+  if (pedido === undefined) return peca.nome
+  const { selo, frase } = seloResultante(pedido, ficha)
+  const oracoes = oracoesDoSelo(frase({ ...selo, mods: undefined, queda: undefined }), false)
+  const daCondicao = selo.semRegra === true ? condicaoDoSelo(selo.nome, ficha?.condicoes ?? SO_AS_DE_FABRICA) : null
+  return `${selo.nome}${entreParenteses(oracoes)}${daCondicao === null ? '' : `, só o nome (sem a regra de ${daCondicao.nome})`}`
+}
+
+function fraseDoDiminui(peca: PecaDiminui, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const unidade = peca.modo === 'porcento' ? '%' : ''
   const q = `${peca.valor}${unidade} de ${nomeDoAtributoNaFrase(atributoNoMotor(peca.atributo), ficha)}`
   const teto = peca.teto ? `, até no máximo ${peca.tetoValor}${unidade}` : ''
@@ -658,17 +738,17 @@ function fraseDoDiminui(peca: PecaDiminui, ficha?: FichaDaPrevia): string {
         ? `perde ${q} a cada turno, somando${teto}`
         : `começa a perder do ${peca.depoisDe + 1}º turno em diante: ${q} ${peca.depoisVezes === 'cada' ? `a cada turno, somando${teto}` : 'uma vez só'}`
   const volta = peca.volta === 'batalha' ? 'Volta ao normal no fim da batalha.' : peca.volta === 'curar' ? 'Volta ao normal quando tirarem a condição.' : peca.ritmo === 'umaVez' ? 'Depois volta ao normal.' : `Volta ao normal ${turnosNaFrase(peca.voltaEm)} depois do golpe.`
-  return `Ao acertar, o alvo ${ritmo}. ${volta} No alvo aparece como ${peca.nome}.`
+  return `Ao acertar, o alvo ${ritmo}. ${volta} No alvo aparece como ${seloDoDiminuiNaFrase(peca, mecanica, ficha)}.`
 }
 
 /** A frase de uma peça da versão 5 (exportada para o "O que acontece" do item, que usa as de atributo: pedido de 27/11/2026). */
 export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   switch (peca.tipo) {
     case 'pergunta':
-      return peca.perguntas.map((pergunta) => `Antes de bater, a batalha pergunta "${pergunta.texto}": ${pergunta.respostas.map(fraseDaResposta).join('; ')}.`).join(' ') + (peca.npc === 'primeira' ? ' Para NPC vale a primeira resposta.' : ' Para NPC, o mestre responde.')
+      return peca.perguntas.map((pergunta) => `Antes de bater, a batalha pergunta "${pergunta.texto}": ${pergunta.respostas.map((resposta) => fraseDaResposta(resposta, ficha)).join('; ')}.`).join(' ') + (peca.npc === 'primeira' ? ' Para NPC vale a primeira resposta.' : ' Para NPC, o mestre responde.')
     case 'imbuir': {
       if (peca.elementos.length === 0) return 'Imbuir sem elemento: não pergunta nada.'
-      const elementos = peca.elementos.map((elemento) => `${elemento.nome} (${[`${comSinal(elemento.dano)} de dano`, elemento.condicao === undefined ? '' : condicaoNaFrase(elemento.condicao), elemento.desvantagem ? 'o alvo reage com desvantagem' : '', `${elemento.sp} SP`].filter((parte) => parte !== '').join(', ')})`)
+      const elementos = peca.elementos.map((elemento) => `${elemento.nome} (${[`${comSinal(elemento.dano)} de dano`, elemento.condicao === undefined ? '' : condicaoNaFrase(elemento.condicao, ficha), elemento.desvantagem ? 'o alvo reage com desvantagem' : '', `${elemento.sp} SP`].filter((parte) => parte !== '').join(', ')})`)
       // Kit magnético (lacuna 14): o "Vale em" do Imbuir ("só nos golpes corpo a corpo").
       const emQue = peca.valeEm === undefined ? '' : ` (${fraseDoValeEm(peca.valeEm)})`
       return `Enquanto ligada, a cada golpe do dono${emQue} a batalha pergunta "Imbuir?": ${elementos.join('; ')}. Ou "Não", que não gasta nada.`
@@ -701,16 +781,13 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return `${onde}, ao usar: ${itens.join('; ')}.`
     }
     case 'diminui':
-      return fraseDoDiminui(peca, ficha)
+      return fraseDoDiminui(peca, mecanica, ficha)
     case 'marca': {
       // Pedido de 27/11/2026: "paga e testa", "paga ou testa", só um dos dois (`pedidoDaMarca`).
       const pede = textoDoPedidoDaMarca(pedidoDaMarca(peca.paga, peca.teste, peca.como), `paga ${peca.paga} SP`, `testa ${nomeDoAtributoNaFrase(peca.teste, ficha)}`)
       const abre = peca.quando === 'aoAcertar' ? 'Ao acertar' : peca.quando === 'tiro' ? 'Ao acertar à distância' : `Ao acertar, a batalha pergunta "Marcar?"${pede === '' ? '' : ` (${pede})`} e`
-      // Kit magnético (lacuna 6): o x1 com vantagem (o marcado reage com desvantagem) e o "só em".
-      const so = peca.so === undefined ? '' : ` (${fraseDoValeEm(peca.so)})`
-      const vantagem = peca.vantagem === true ? 'sai com vantagem (o marcado reage com desvantagem)' : ''
-      const faz = peca.vezes === 1 ? vantagem : `dá ${peca.vezes}× o dano${vantagem === '' ? '' : ` e ${vantagem}`}`
-      return `${abre} deixa ${peca.nome} no alvo (até ${turnosNaFrase(peca.turnos)}); o próximo golpe ${peca.quem === 'dono' ? 'do dono' : 'de qualquer um do grupo'}${so} nela ${faz}${peca.some ? ' e a marca some' : ''}.`
+      // Kit magnético (lacuna 6) e condições personalizáveis (D3): o x1, a vantagem, o "só em" e o que a marca herda, do selo dela.
+      return `${abre} ${fraseDaMarca(marcaDaPecaNaFrase(peca), ficha)}.`
     }
     case 'invocacao':
       return `Chama ${peca.nome}: ${peca.vida} de vida, ${peca.dano} de dano, ocupa ${peca.casas} ${peca.casas === 1 ? 'bloco' : 'blocos'}; no máximo ${peca.max} ao mesmo tempo${peca.ultra ? `, Ultra com carga ${peca.carga}` : ''}.`

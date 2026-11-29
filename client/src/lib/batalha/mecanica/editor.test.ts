@@ -39,7 +39,7 @@ describe('modelos prontos e resumo em frases', () => {
       // Fase G do alcance: o Golpe simples já vem com o alcance de fábrica (1 casa).
       'Acerta 1 inimigo, com alcance de 1 casa. O alvo reage normal (o d20 de sempre).',
       'Dano: Força + 20 (= 80 com a ficha de hoje).',
-      'Se acertar: Atordoado por 1 vez do alvo (na vez dele só passa a vez, e não reage).',
+      'Se acertar: Atordoado por 1 vez do alvo (trava: perde a vez e não pode reagir; se ganhar de novo, nada muda).',
       'Espera 3 rodadas para usar de novo.',
     ])
     expect(etiquetaDaMecanica(espadada)).toBe('O app faz tudo')

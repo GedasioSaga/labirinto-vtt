@@ -1,14 +1,18 @@
+import type { EscopoDoAlcance, MudancaDoAlcance } from '../batalha/alcance/condicoes'
 import { anulaTudo, textoDaExcecao } from '../batalha/anulaODano'
+import type { AuraDoSelo, ContraDoSelo, ModDoSelo, QuedaDoSelo, RegrasDoSelo, SeloDoGolpe } from '../batalha/combate'
 import { fraseDoValeEm } from '../batalha/requisitos/frases'
 import { nomeDoAtributoDaPeca } from '../batalha/mecanica/pecas'
 import type { PecaDoGatilho } from '../itens/modelo'
 import { ehDaFabrica, ehDeHoje, LISTA_DA_FABRICA } from './fabrica'
+import { alvoNoMotor } from './traducao'
 import {
   A_PARTIR_DO_TURNO_PADRAO,
   ATRIBUTOS_DA_CONDICAO_MAX,
   AURA_DESTA_MESMA,
   BLOQUEIOS_DA_CONDICAO,
   chaveDaCondicao,
+  MULT_DA_MARCA_MIN,
   NOMES_DOS_TIPOS_DE_DANO,
   PECAS_DA_CONDICAO_MAX,
   pilhasMultiplicamDo,
@@ -50,7 +54,8 @@ import {
  * API pública (estável para E4, E6 e E7): `TintaDaFrase`, `PedacoDaFrase`, `FraseDaCondicao`,
  * `ContextoDasFrases`, `LinhaDoCartao`, `AvisoDaCondicao`, `CitacaoDaCondicao`, `FRASE_DO_BLOQUEIO`,
  * `textoDaFrase`, `frasePeca`, `fraseSaida`, `frasePrazo`, `prazoCurto`, `quemApaga`, `quemCita`,
- * `frasesDoCartao`, `fraseCurta`, `naBatalha`, `avisosDe`, `temAvisoQueImpede`.
+ * `frasesDoCartao`, `fraseCurta`, `naBatalha`, `avisosDe`, `temAvisoQueImpede`; da E4, `ContextoDoSelo`, `FraseDoSelo`, `fraseDoSelo` e
+ * `textoDoSeloResultante` (a frase do selo resultante, D3).
  */
 
 /** A cor de um pedaço: o que tira (dano), o que dá (cura), o que se paga ou prende (gasto), o nome de outra condição (selo). */
@@ -586,4 +591,202 @@ export function avisosDe(condicao: CondicaoMontada, contexto: ContextoDasFrases 
 /** Algum aviso impede salvar? */
 export function temAvisoQueImpede(avisos: readonly AvisoDaCondicao[]): boolean {
   return avisos.some((aviso) => aviso.impedeSalvar)
+}
+
+// ─── O selo resultante (condições personalizáveis, D3: o texto é o que executa) ───
+
+/** O que a frase do selo sabe em volta dele. */
+export interface ContextoDoSelo {
+  /** A condição de onde o selo saiu: o atributo da peça dá o nome ("Velocidade", e não a Agilidade do motor). Ausente = o nome do motor. */
+  origem?: CondicaoMontada | null
+  /** O nome do atributo (o id da peça ou do motor) no sistema da ficha; ausente = o nome da peça. */
+  nomeDoAtributo?: (id: string) => string
+}
+
+/** A frase do selo em orações curtas (sem ponto, em minúscula): o que ele faz, depois como sai e o "se ganhar de novo". */
+export interface FraseDoSelo {
+  faz: FraseDaCondicao[]
+  prazo: FraseDaCondicao[]
+  /** O "se ganhar de novo" congelado; `null` = o selo não traz a regra (o comum, o "só o nome"). Quem põe sem passar por ele (a marca, a queda do Diminui, a Fadiga) não o cita. */
+  deNovo: FraseDaCondicao | null
+}
+
+const ALVO_DO_DANO_NO_SELO = 'dano'
+const ALVO_DA_REACAO_NO_SELO = 'reacao'
+
+const NOME_DO_ESCOPO_DO_ALCANCE: Readonly<Record<EscopoDoAlcance, string>> = { tudo: '', armas: ' com armas', habilidades: ' nas técnicas', itens: ' com itens' }
+
+/** A oração: a 1ª letra em minúscula e sem o ponto final (a frase de uma peça vira parte da lista do selo). */
+function comoOracao(frase: FraseDaCondicao): FraseDaCondicao {
+  const pedacos = [...frase]
+  const ultimo = pedacos.at(-1)
+  if (ultimo !== undefined && /[.]$/.test(ultimo.texto)) {
+    const texto = ultimo.texto.replace(/\.$/, '')
+    pedacos[pedacos.length - 1] = ultimo.tinta === undefined ? corrido(texto) : pintado(texto, ultimo.tinta)
+  }
+  const primeiro = pedacos[0]
+  if (primeiro === undefined || primeiro.texto === '') return pedacos.filter((pedaco) => pedaco.texto !== '')
+  const texto = `${primeiro.texto.charAt(0).toLocaleLowerCase('pt-BR')}${primeiro.texto.slice(1)}`
+  pedacos[0] = primeiro.tinta === undefined ? corrido(texto) : pintado(texto, primeiro.tinta)
+  return pedacos.filter((pedaco) => pedaco.texto !== '')
+}
+
+/** O nome do atributo do mod no selo: o da peça da condição de origem que caiu nele (a Velocidade é a Agilidade no motor), senão o do motor. */
+function nomeDoAlvo(alvo: string, contexto: ContextoDoSelo): string {
+  const daPeca = contexto.origem?.pecas.find((peca): peca is PecaDaCondicaoDa<'atributo'> => peca.tipo === 'atributo' && alvoNoMotor(peca.atr) === alvo)
+  const id = daPeca?.atr ?? alvo
+  if (id === ALVO_DO_DANO_NO_SELO) return 'Dano'
+  if (id === ALVO_DA_REACAO_NO_SELO) return 'Reação'
+  return contexto.nomeDoAtributo?.(id) ?? nomeDoAtributoDaPeca(id)
+}
+
+function oracaoDoMod(mod: ModDoSelo, contexto: ContextoDoSelo): FraseDaCondicao {
+  return [pintado(`${sinal(mod.delta)} de ${nomeDoAlvo(mod.alvo, contexto)}`, mod.delta < 0 ? 'dano' : 'cura')]
+}
+
+/** "−5 de Força a cada vez dele, somando, até no máximo 15": a queda do selo (D10), na conta do motor (`QuedaDoSelo`). */
+function oracaoDaQueda(queda: QuedaDoSelo, contexto: ContextoDoSelo): FraseDaCondicao[] {
+  const porcento = queda.emPorcento === true ? '%' : ''
+  const teto = queda.teto === undefined ? '' : `, até no máximo ${queda.teto}${porcento} no total`
+  const vezes = queda.vezes === undefined || queda.vezes === 1 ? '' : `, até ${queda.vezes} vezes`
+  const quando =
+    queda.vezes === 1
+      ? queda.desde === 0
+        ? ' de uma vez'
+        : ` uma vez só, na ${queda.desde}ª vez dele`
+      : queda.desde === 0
+        ? ` no acerto e em cada vez dele, somando${teto}${vezes}`
+        : queda.desde === 1
+          ? ` a cada vez dele, somando${teto}${vezes}`
+          : ` a cada vez dele a partir da ${queda.desde}ª, somando${teto}${vezes}`
+  return queda.passo.map((mod) => [corrido(mod.delta < 0 ? 'perde ' : 'ganha '), pintado(`${Math.abs(mod.delta)}${porcento} de ${nomeDoAlvo(mod.alvo, contexto)}`, mod.delta < 0 ? 'dano' : 'cura'), corrido(quando)])
+}
+
+function oracaoDoAlcance(alcance: MudancaDoAlcance): FraseDaCondicao {
+  const onde = NOME_DO_ESCOPO_DO_ALCANCE[alcance.vale]
+  const casas = (n: number): string => `${n} ${plural(n, 'casa', 'casas')}`
+  if (alcance.mexe === 'teto') return [corrido(`alcança no máximo ${casas(alcance.n)}${onde}`)]
+  return [corrido(`alcança ${casas(Math.abs(alcance.n))} a ${alcance.n < 0 ? 'menos' : 'mais'}${onde}`)]
+}
+
+/** Os bloqueios do selo, com as sub-opções congeladas (§1 linhas 12, 13 e 14: "Perde a vez" e "Não reage" juntos travam). */
+function oracoesDosBloqueios(regras: RegrasDoSelo): FraseDaCondicao[] {
+  const bloqueios = regras.bloqueios ?? []
+  const desviaTira = regras.desviaTira
+  const trava = bloqueios.includes('perdeVez') && bloqueios.includes('naoReage')
+  const ligados = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => bloqueios.includes(bloqueio) && !(trava && (bloqueio === 'perdeVez' || bloqueio === 'naoReage')))
+  const frases = ligados.map((bloqueio): string => {
+    if (bloqueio === 'naoDesvia' && desviaTira?.length === 1) {
+      const [reacao] = desviaTira
+      if (reacao !== undefined) return FRASE_DO_NAO_DESVIA_DE_UMA[reacao]
+    }
+    if (bloqueio === 'naoAlvo' && regras.alvoMas !== undefined) {
+      const tambem = [...(regras.alvoMas.area === false ? ['nem em área'] : []), ...(regras.alvoMas.ajuda === false ? ['nem de ajuda'] : [])]
+      if (tambem.length > 0) return `${FRASE_DO_BLOQUEIO.naoAlvo} (${tambem.join(', ')})`
+    }
+    return FRASE_DO_BLOQUEIO[bloqueio]
+  })
+  return [...(trava ? [`trava: ${FRASE_DO_BLOQUEIO.perdeVez} e ${FRASE_DO_BLOQUEIO.naoReage}`] : []), ...frases].map((frase) => [corrido(frase)])
+}
+
+function oracaoDaMarca(selo: SeloDoGolpe): FraseDaCondicao[] {
+  const vezes = selo.marcaVezes ?? MULT_DA_MARCA_MIN
+  const dano: PedacoDaFrase[] = vezes > 1 ? [corrido('o próximo golpe nele dá '), pintado(`${vezes}× o dano`, 'dano')] : [corrido('o próximo golpe nele dá o dano normal')]
+  const vantagem = selo.marcaVantagem === true ? ' e sai com vantagem (ele reage com desvantagem)' : ''
+  const so = selo.marcaSo === undefined ? '' : `, ${fraseDoValeEm(selo.marcaSo)}`
+  const de = selo.marcaDe === undefined ? '' : ', só para quem pôs'
+  return [[...dano, corrido(`${vantagem}${so}${de}`)], ...(selo.marcaFica === true ? [] : [[corrido('a marca sai com esse golpe')]])]
+}
+
+function oracaoDaAura(aura: AuraDoSelo): FraseDaCondicao {
+  return [corrido(`${FRASE_DE_QUEM_PEGA[aura.quem]} a até ${aura.casas} ${plural(aura.casas, 'casa', 'casas')} ficam `), pintado(aura.nome, 'selo'), corrido(`${aura.espalha === true ? ' e passam adiante' : ''}, enquanto estiverem perto`)]
+}
+
+function oracaoDaContra(contra: ContraDoSelo): FraseDaCondicao {
+  const impede = contra.impede.length === 0 ? [] : [corrido('; enquanto durar, '), ...juntar(contra.impede.map((nome) => [pintado(nome, 'selo')])), corrido(contra.impede.length > 1 ? ' não pegam nele' : ' não pega nele')]
+  return [corrido('ao entrar, apaga '), ...juntar(contra.apaga.map((nome) => [pintado(nome, 'selo')])), ...impede]
+}
+
+/** O dano, a cura e o recebido em % do selo (a regra de hoje e a congelada), na ordem das peças Dano e cura. */
+function oracoesDoDanoECura(selo: SeloDoGolpe, regras: RegrasDoSelo | undefined): FraseDaCondicao[] {
+  const oracoes: FraseDaCondicao[] = []
+  const recebido = selo.regra?.danoRecebido
+  if (recebido !== undefined && recebido !== 0) oracoes.push([corrido('toma '), pintado(`${sinal(recebido)}% de dano`, recebido > 0 ? 'dano' : 'cura')])
+  for (const umTipo of regras?.danoPorTipo ?? []) oracoes.push([corrido('toma '), pintado(`${sinal(umTipo.porcento)}% de dano${deTipo(umTipo.tipo)}`, umTipo.porcento > 0 ? 'dano' : 'cura')])
+  const causado = regras?.danoCausado
+  if (causado !== undefined && causado !== 0) oracoes.push([corrido('causa '), pintado(`${sinal(causado)}% de dano`, causado < 0 ? 'dano' : 'cura')])
+  const cura = selo.regra?.curaRecebida
+  if (cura !== undefined && cura !== 0) oracoes.push([corrido('recebe '), pintado(cura === METADE ? 'metade da cura' : `${sinal(cura)}% de cura`, cura < 0 ? 'dano' : 'cura')])
+  if (regras?.curaDoDano !== undefined) oracoes.push([corrido('recupera '), pintado(`${regras.curaDoDano}% do dano que causa`, 'cura'), corrido(', em vida')])
+  return oracoes
+}
+
+/** O que o selo faz enquanto está nele, campo a campo do que a batalha executa. */
+function oracoesDoQueFaz(selo: SeloDoGolpe, contexto: ContextoDoSelo): FraseDaCondicao[] {
+  const { regras } = selo
+  const faz: FraseDaCondicao[] = []
+  if ((selo.pilhas ?? 1) > 1) faz.push([corrido(`com ${selo.pilhas ?? 1} pilhas`)])
+  if (regras?.forca !== undefined) faz.push([corrido(`força ×${regras.forca}`)])
+  if (regras !== undefined) faz.push(...oracoesDosBloqueios(regras))
+  if (selo.regra?.reageComDesvantagem === true) faz.push([corrido(FRASE_DO_BLOQUEIO.reageDesv)])
+  for (const mod of selo.mods ?? []) faz.push(oracaoDoMod(mod, contexto))
+  for (const queda of [...(selo.queda === undefined ? [] : [selo.queda]), ...(regras?.quedasAMais ?? [])]) faz.push(...oracaoDaQueda(queda, contexto))
+  for (const fica of regras?.ficaEm ?? []) faz.push([corrido(`${nomeDoAlvo(fica.alvo, contexto)} fica em `), pintado(String(fica.v), 'gasto')])
+  for (const teto of regras?.noMaximo ?? []) faz.push([corrido(`${nomeDoAlvo(teto.alvo, contexto)} fica no máximo em `), pintado(String(teto.v), 'gasto')])
+  if (selo.alcance !== undefined) faz.push(oracaoDoAlcance(selo.alcance))
+  if (selo.porVez !== undefined) faz.push([corrido('perde '), pintado(`${selo.porVez} de vida`, 'dano'), corrido(' no começo de cada vez dele, direto (o mestre clica Aplicar)')])
+  for (const efeito of regras?.vez ?? []) faz.push(comoOracao(fraseDaVez({ tipo: 'vez', ...efeito }, '')))
+  if (selo.regenera !== undefined) faz.push([corrido('ganha '), pintado(`${selo.regenera.quanto} de ${selo.regenera.recurso === 'hp' ? 'vida' : 'SP'}`, 'cura'), corrido(' no fim de cada vez dele')])
+  if (selo.drenaSp !== undefined) faz.push([corrido('perde '), pintado(`${selo.drenaSp.quanto} de SP`, 'gasto'), corrido(` no fim de cada vez dele${selo.drenaSp.paraQuemUsa > 0 ? `, e quem pôs ganha ${selo.drenaSp.paraQuemUsa}` : ''}`)])
+  faz.push(...oracoesDoDanoECura(selo, regras))
+  if (regras?.esquivaComDesvantagem === true) faz.push([corrido('desvia (Esquiva e Contra-ataque) com desvantagem')])
+  if (selo.marca === true) faz.push(...oracaoDaMarca(selo))
+  for (const ataque of regras?.atacaCom ?? []) faz.push(comoOracao(fraseDoAtaque({ tipo: 'ataque', ...ataque })))
+  for (const deslocamento of regras?.deslocamento ?? []) faz.push([pintado(comMinusculaNoTexto(textoDoDeslocamento(deslocamento.porcento, deslocamento.etiqueta)), 'selo')])
+  if (regras?.anula !== undefined) faz.push(comoOracao(fraseDoAnula({ tipo: 'anula', ...regras.anula })))
+  for (const aura of regras?.auras ?? []) faz.push(comoOracao(oracaoDaAura(aura)))
+  if (regras?.contra !== undefined) faz.push(oracaoDaContra(regras.contra))
+  if (regras?.gatilho !== undefined) faz.push(comoOracao(fraseDoGatilho({ tipo: 'gatilho', gatilho: regras.gatilho })))
+  for (const nota of regras?.notas ?? []) faz.push([corrido(`lembra (o app não aplica): ${nota.replace(/\.$/, '')}`)])
+  return faz
+}
+
+function comMinusculaNoTexto(texto: string): string {
+  return `${texto.charAt(0).toLocaleLowerCase('pt-BR')}${texto.slice(1)}`
+}
+
+/** Como o selo sai antes do prazo e o "se ganhar de novo" que ele congelou. */
+function oracoesDoPrazo(selo: SeloDoGolpe): FraseDaCondicao[] {
+  const { regras } = selo
+  const prazo: FraseDaCondicao[] = []
+  // Condições personalizáveis (§1 linha 16): o "tira com ajuda" faz o selo sair com qualquer golpe (`selosQueSaemNoGolpe`), mesmo posto com turnos.
+  if (regras?.tiraComAjuda === true) prazo.push([corrido('sai no próximo golpe que tomar, até um de ajuda')])
+  else if (selo.saiNoProximoGolpe === true) prazo.push([corrido('sai no próximo golpe que tomar')])
+  for (const saida of regras?.saidas ?? []) prazo.push(comoOracao(fraseSaida(saida)))
+  if (regras?.contaNaVezDeQuemPos === true) prazo.push([corrido('os turnos contam na vez de quem pôs')])
+  if (regras?.umAlvo === true) prazo.push([corrido('um alvo por vez (pôr em outro tira do anterior)')])
+  return prazo
+}
+
+/** O "se ganhar de novo" que o selo congelou; o prazo só recomeça no selo com turnos. */
+function oracaoDoDeNovo(selo: SeloDoGolpe): FraseDaCondicao | null {
+  const { regras } = selo
+  if (regras === undefined) return null
+  if (regras.deNovo === 'pilha') return [corrido(`se ganhar de novo, soma uma pilha (até ${regras.tetoDePilhas ?? TETO_DE_PILHAS_PADRAO})`)]
+  return [corrido(regras.deNovo === 'renova' && selo.turnos !== null ? 'se ganhar de novo, o prazo recomeça' : 'se ganhar de novo, nada muda')]
+}
+
+/**
+ * D3: a frase do selo RESULTANTE, o que a batalha executa: o selo do pedido com a condição escolhida já traduzida
+ * (`pedidoComACondicao`, lib/condicoes/seloResultante.ts) ou o selo da batalha. Cita só o que está no selo: o desligado
+ * não aparece, e o que veio calado pelo nome (o -10 de Velocidade do Congelado) aparece. O selo "só o nome" diz só os
+ * números próprios dele. Uma função só para a técnica, o tipo do golpe, as peças, a forma e o item.
+ */
+export function fraseDoSelo(selo: SeloDoGolpe, contexto: ContextoDoSelo = {}): FraseDoSelo {
+  return { faz: oracoesDoQueFaz(selo, contexto), prazo: oracoesDoPrazo(selo), deNovo: oracaoDoDeNovo(selo) }
+}
+
+/** As orações do selo em texto corrido, na ordem: o que faz, como sai e o "se ganhar de novo". */
+export function textoDoSeloResultante(frase: FraseDoSelo): string[] {
+  return [...frase.faz, ...frase.prazo, ...(frase.deNovo === null ? [] : [frase.deNovo])].map(textoDaFrase)
 }

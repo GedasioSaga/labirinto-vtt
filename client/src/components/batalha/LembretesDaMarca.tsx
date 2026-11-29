@@ -14,7 +14,7 @@ import './combate.css'
  * "Marcar o alvo? Pagar 40 SP · Teste de Percepção · Agora não". Nunca
  * automático. O teste rola no host (d20 + modificador, a CD da ficha) e, para
  * quem rolou na mesa, "Rolei fora: Passou / Falhou". A marca não tem turnos:
- * o próximo golpe que acertar o marcado dá o dobro e ela some.
+ * o próximo golpe que acertar o marcado usa o multiplicador da marca (o selo dela diz qual).
  */
 
 /** Um lembrete de marca pronto para a tela. */

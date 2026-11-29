@@ -18,7 +18,7 @@ import {
 import { comAcoesDaForma, gastarAcao, semAcoesDaForma } from '../../lib/batalha/acoes'
 import { comADonaDesligada } from '../../lib/batalha/acumuladorNaBatalha'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
-import { condicaoDaFabricaDoSelo } from '../../lib/condicoes/fabrica'
+import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
 import { acaoDaForma, acoesAMaisDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, subidaDeParte, usosDaForma } from '../../lib/batalha/transformacao'
 import {
@@ -96,9 +96,8 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       // D10: a forma montada deixa a Fadiga da peça no dono (no lugar do cansaço de antes) e leva as ações a mais que deu.
       const fadiga = montada.forma.fadiga
       if (fadiga !== undefined && sistema !== null) {
-        // Rework das condições (E5): a Fadiga é a de fábrica (a peça só dá os turnos); sem ela no catálogo, a da peça, como antes.
-        const daFabrica = condicaoDaFabricaDoSelo(fadiga.nome) !== null
-        const pedido = daFabrica ? { nome: fadiga.nome, turnos: fadiga.turnos, cartaoId } : { ...fadiga, cartaoId }
+        // Rework das condições (E5): a Fadiga é a de fábrica (a peça só dá os turnos); sem ela no catálogo, a da peça, como antes (`pedidoDaFadiga`).
+        const pedido = { ...pedidoDaFadiga(fadiga), cartaoId }
         const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, mesa.condicoesCriadas?.() ?? [], personagemId), (atributo) => (dona === undefined ? 0 : valorDoRank(dona, atributo)))
         const selo = criarSelo(tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: fadiga.nome })
         const selos = comSeloNovo(novos.selos, selo)

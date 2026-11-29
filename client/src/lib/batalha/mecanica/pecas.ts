@@ -292,7 +292,7 @@ export interface PecaTransformacao {
   grupo: string
   /** Só na Overload: os golpes enquanto dura também não erram (só outra Overload defende). */
   naoErra: boolean
-  /** Cada acerto do dono deixa uma marca no alvo; o próximo golpe DELE na marca dá o dobro e ela some (D10). `marcaComo` muda isso. */
+  /** Cada acerto do dono deixa uma marca no alvo; o golpe DELE na marca segue a peça Marca de partida (D10: 2× o dano, a marca sai com o golpe). `marcaComo` muda isso. */
   marca: boolean
   /** Quando acaba, vem a Fadiga (`NOME_DA_FADIGA`), por `fadigaTurnos`, tirando `fadigaMods`. `fadigaCond` troca a condição. */
   fadiga: boolean

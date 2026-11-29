@@ -242,7 +242,7 @@ export function moldeDaMarca(marca: MarcaAMao, donoPersonagemId: string | null):
  * desvantagem" da escolha da peça no lugar do da condição. O nome que não acende condição só ganha regra com a caixa
  * marcada. `undefined` = a marca sem regra (nada a herdar).
  */
-function regrasDaMarca(nome: string, desvDesv: boolean | undefined): RegrasDoSelo | undefined {
+export function regrasDaMarca(nome: string, desvDesv: boolean | undefined): RegrasDoSelo | undefined {
   const desvia = desviaComDesvantagem(desvDesv === undefined ? { nome } : { nome, desvDesv })
   const daCondicao = regrasDoSelo({ nome })
   if (daCondicao === null) return desvia ? { condId: `${PREFIXO_DA_MARCA_SEM_CONDICAO}${chaveDaCondicao(nome)}`, tipo: 'negativa', deNovo: 'renova', esquivaComDesvantagem: true } : undefined

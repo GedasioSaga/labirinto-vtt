@@ -7,7 +7,7 @@ import { selosDasPecasDoItem } from '../batalha/mecanica/leitura'
 import { lerMecanica, VERSAO_GRAVADA, type Efeito, type MecanicaV1 } from '../batalha/mecanica/modelo'
 import { guardarMecanica } from '../batalha/mecanica/modelos'
 import { pecaNova, pecasParaGuardar } from '../batalha/mecanica/pecas'
-import { fraseDaPeca as fraseDaPecaDaTecnica } from '../batalha/mecanica/resumo'
+import { fraseDaPeca as fraseDaPecaDaTecnica, fraseDoSeloDoEfeito } from '../batalha/mecanica/resumo'
 import { pecasDoEfeito } from '../leituraDoItem'
 import { usoComOAlvoDaAjuda } from './leitura'
 import type { PecasDoEfeito, ValorDasPecas } from '../../types/map'
@@ -148,9 +148,8 @@ export function pecaNovaDoItem(tipo: PecaDoItem['tipo'], condicoes: readonly str
 export function pecaDePartida(tipo: PecaSimplesDoItem['tipo'], condicoes: readonly string[]): PecaSimplesDoItem {
   switch (tipo) {
     case 'condicao': {
-      const nome = condicoes[0] ?? NOME_DA_CURA_REDUZIDA
-      const n = nDePartida(nome)
-      return { tipo, nome, duracao: 'fim', ...(n === undefined ? {} : { n }) }
+      // Condições personalizáveis (D3): a peça nova nasce só com o nome; o que ela faz é o da condição (o `n` guardado das peças de antes continua valendo).
+      return { tipo, nome: condicoes[0] ?? NOME_DA_CURA_REDUZIDA, duracao: 'fim' }
     }
     case 'dano':
       return { tipo, valor: 5 }
@@ -163,17 +162,21 @@ export function pecaDePartida(tipo: PecaSimplesDoItem['tipo'], condicoes: readon
   }
 }
 
+/** O selo da peça Condição: o que a mesa põe e o que a frase descreve (`fraseDaPeca`). */
+function seloDaPecaDeCondicao(peca: Extract<PecaSimplesDoItem, { tipo: 'condicao' }>): Extract<Efeito, { tipo: 'selo' }> {
+  const regra = regraDaCondicaoPeloNome(peca.nome)
+  const duracao = peca.duracao === 'fim' ? 'ateTirar' : peca.duracao
+  // Pedido de 26/11: o "depois de X turnos" vai no selo, depois das outras chaves (sem ele, o selo de antes byte a byte).
+  const base: Extract<Efeito, { tipo: 'selo' }> = { tipo: 'selo', nome: peca.nome, duracao, natureza: 'debuff', ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }) }
+  if (regra === 'cura' && peca.n !== undefined) return { ...base, regra: { curaRecebida: -Math.min(100, Math.max(1, peca.n)) } }
+  if (regra === 'vida' && peca.n !== undefined) return { ...base, porTurno: { recurso: 'hp', quanto: { fixo: peca.n }, direto: true } }
+  return base
+}
+
 function efeitoDaPeca(peca: Exclude<PecaSimplesDoItem, { tipo: 'dano' } | { tipo: 'empurrar' }>): Efeito {
   switch (peca.tipo) {
-    case 'condicao': {
-      const regra = regraDaCondicaoPeloNome(peca.nome)
-      const duracao = peca.duracao === 'fim' ? 'ateTirar' : peca.duracao
-      // Pedido de 26/11: o "depois de X turnos" vai no selo, depois das outras chaves (sem ele, o selo de antes byte a byte).
-      const base: Extract<Efeito, { tipo: 'selo' }> = { tipo: 'selo', nome: peca.nome, duracao, natureza: 'debuff', ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }) }
-      if (regra === 'cura' && peca.n !== undefined) return { ...base, regra: { curaRecebida: -Math.min(100, Math.max(1, peca.n)) } }
-      if (regra === 'vida' && peca.n !== undefined) return { ...base, porTurno: { recurso: 'hp', quanto: { fixo: peca.n }, direto: true } }
-      return base
-    }
+    case 'condicao':
+      return seloDaPecaDeCondicao(peca)
     case 'curar':
       return { tipo: 'cura', recurso: 'hp', quanto: { fixo: peca.fixo }, emQuem: 'alvo' }
     case 'tirar':
@@ -508,12 +511,12 @@ function fraseDaPeca(peca: PecaDoItem, onde: OndeDaPeca, mecanica: MecanicaV1): 
       return fraseDaPecaDaTecnica(peca, mecanica)
     case 'condicao': {
       const duracao = rotuloDaDuracao(peca.duracao)
-      const regra = regraDaCondicaoPeloNome(peca.nome)
       // Pedido de 26/11: o "depois de X turnos" da peça entra na mesma frase.
       const depois = peca.gatilho === undefined ? '' : ` Na vez dele, ${fraseDoGatilho(peca.gatilho)}.`
-      if (regra === 'cura') return `${quem} fica com ${peca.nome}${peca.n === undefined ? '' : ` ${peca.n}%`} ${duracao}: toda cura nele vem cortada.${depois}`
-      if (regra === 'vida') return `${quem} fica ${peca.nome} ${duracao}${peca.n === undefined ? '' : `, perdendo ${peca.n} de vida no começo de cada vez`}.${depois}`
-      return `${quem} fica ${peca.nome} ${duracao} (o mestre narra).${depois}`
+      // Condições personalizáveis (D3): o que a condição faz é o do selo que o acerto põe (o mesmo da técnica); nenhum número = o mestre narra.
+      const { nome, oracoes } = fraseDoSeloDoEfeito(seloDaPecaDeCondicao(peca))
+      const fica = regraDaCondicaoPeloNome(peca.nome) === 'cura' ? 'fica com' : 'fica'
+      return `${quem} ${fica} ${nome} ${duracao} (${oracoes.length === 0 ? 'o mestre narra' : oracoes.join('; ')}).${depois}`
     }
     case 'dano':
       return `Mais ${peca.valor} de dano extra.`

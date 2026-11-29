@@ -3,7 +3,7 @@ import { danoPorVezDoSelo, porVezDoSelo } from '../condicoes'
 import { ficha, sistema } from '../fichasDaFatiaB.testkit'
 import { linhaDasPecas } from './leitura'
 import { lerMecanica, type MecanicaV1 } from './modelo'
-import { frasesDoSelo, resumoDaMecanica } from './resumo'
+import { fraseDoSeloDoEfeito, resumoDaMecanica } from './resumo'
 
 /**
  * Construtor de mecânicas, fatia C5 (selos vivos): a peça `selo` com o "tira
@@ -48,15 +48,16 @@ describe('a peça selo da C5', () => {
 
   it('o resumo diz o que o selo faz pela regra do nome, com a contagem na vez do alvo', () => {
     const lutador = { personagem: ficha('Lutador de Teste', { forca: 10 }, { hp: 100, sp: 10, escudo: 0 }, {}), sistema }
-    // Rework das condições (E1): o Aéreo de fábrica dura 1 turno e renova ao acertar de novo (o padrão dos turnos da fábrica).
-    expect(frasesDoSelo({ nome: 'Aéreo' })).toEqual(['não pode esquivar nem contra-atacar', 'acertar de novo renova a duração'])
-    expect(frasesDoSelo({ nome: 'Cego' }, lutador)[0]).toMatch(/ fica em 0$/)
-    expect(frasesDoSelo({ nome: 'Queimando', porTurno: { recurso: 'hp', quanto: { fixo: 20 }, direto: true } })).toEqual([
-      'perde 20 de HP no começo de cada vez dele, direto, quando o mestre clica Aplicar',
-      'acertar de novo renova a duração',
+    // Condições personalizáveis (D3): a frase é a do selo resultante (o Aéreo de fábrica não desvia e o prazo recomeça ao ganhar de novo).
+    expect(fraseDoSeloDoEfeito({ tipo: 'selo', nome: 'Aéreo', duracao: 1 }).oracoes).toEqual(['não pode desviar', 'se ganhar de novo, o prazo recomeça'])
+    expect(fraseDoSeloDoEfeito({ tipo: 'selo', nome: 'Cego', duracao: 2 }, lutador).oracoes[0]).toMatch(/ fica em 0$/)
+    expect(fraseDoSeloDoEfeito({ tipo: 'selo', nome: 'Queimando', duracao: 2, porTurno: { recurso: 'hp', quanto: { fixo: 20 }, direto: true } }).oracoes).toEqual([
+      'perde 20 de vida no começo de cada vez dele, direto (o mestre clica Aplicar)',
+      'na vez dele, sai pagando a ação simples',
+      'se ganhar de novo, o prazo recomeça',
     ])
-    expect(frasesDoSelo({ nome: 'Selo da Lua' })).toEqual([])
+    expect(fraseDoSeloDoEfeito({ tipo: 'selo', nome: 'Selo da Lua', duracao: 2 }).oracoes).toEqual([])
     const resumo = resumoDaMecanica(pecas(comSelo({ tipo: 'selo', nome: 'Sangrando', duracao: 3 })))
-    expect(resumo).toContain('Se acertar: Sangrando por 3 vezes do alvo (perde 10 de HP no começo de cada vez dele, direto, quando o mestre clica Aplicar).')
+    expect(resumo).toContain('Se acertar: Sangrando por 3 vezes do alvo (perde 10 de vida no começo de cada vez dele, direto (o mestre clica Aplicar); sai ao receber qualquer cura; se ganhar de novo, soma uma pilha (até 3)).')
   })
 })

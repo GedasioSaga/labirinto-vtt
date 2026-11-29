@@ -283,7 +283,7 @@ type SeloDaPeca = Extract<MecanicaV1['efeitos'][number], { tipo: 'selo' }>
  * fórmula é lida na ficha de quem usa, e sem `valorNaFicha` o número da
  * fórmula fica de fora), a regra, a regeneração e o dreno de SP por vez.
  */
-function seloDaPeca(selo: SeloDaPeca, valorNaFicha?: (formula: string) => number | null): SeloDoGolpe {
+export function seloDaPeca(selo: SeloDaPeca, valorNaFicha?: (formula: string) => number | null): SeloDoGolpe {
   const lido: SeloDoGolpe = { nome: selo.nome, turnos: typeof selo.duracao === 'number' ? selo.duracao : null }
   if (selo.natureza !== undefined) lido.natureza = selo.natureza
   const porTurno = selo.porTurno
@@ -482,7 +482,7 @@ const SIM_E_NAO: readonly OpcaoDaPergunta[] = [
 ]
 
 /** A condição posta por peça, como o golpe a guarda (o nome dá o comportamento, como no selo dos Efeitos). */
-function seloDaCondicao(condicao: CondicaoDaPeca, natureza: 'buff' | 'debuff' = 'debuff'): SeloDoGolpe {
+export function seloDaCondicao(condicao: CondicaoDaPeca, natureza: 'buff' | 'debuff' = 'debuff'): SeloDoGolpe {
   return comOPedidoDaCondicao({ nome: condicao.nome, turnos: condicao.turnos, natureza }, condicao)
 }
 
