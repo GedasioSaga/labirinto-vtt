@@ -1,4 +1,5 @@
 import { acaoDoGolpe, armaNaVez, motivoDaAcao, motivoDaArmaNaVez, motivoDoAtacar, motivoDaTecnica, tecnicasNoMenu, type AcoesDaVez, type TecnicaNoMenu } from '../../lib/batalha/acoes'
+import { ehInvocacao } from '../../lib/batalha/invocacao'
 import { cartaoDoItem, fichaComOItem, itensQueNarram, vagasDeUsarNaBatalha, type ItemParaJogador } from '../../lib/batalha/itemNaBatalha'
 import { quantidadeDe } from '../../lib/items'
 import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/arma'
@@ -990,7 +991,9 @@ function golpeDaTecnica(
   }
   if (tecnica.forma !== undefined) golpe.forma = tecnica.forma
   // Invocação F3: a regra do Invocar (`motivoDaInvocacao`): a técnica como toda técnica, sem a carga virar Completa.
-  if (tipo === 'invocacao') {
+  // Conserto de 29/11/2026 (print #89, Arena): a montada com a peça Invocação também (`ehInvocacao`, E5). O editor escreve o
+  // Tipo pelas peças ("Ativa"); pelo Tipo escrito ela abria a mira de golpe comum, a Simples saía e ninguém era chamado.
+  if (ehInvocacao(tecnica.cartao)) {
     golpe.invocacao = true
     const { transformacao } = lerAcao(tecnica.cartao.campos[CAMPO_DA_ACAO] ?? '')
     golpe.motivo = motivoDaTecnica({ ...tecnica, transformacao }, personagem, sistema, combate === undefined ? undefined : { ...combate, carga: 0 }, acoes, false, true)

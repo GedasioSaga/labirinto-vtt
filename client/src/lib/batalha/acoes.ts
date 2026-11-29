@@ -256,7 +256,10 @@ export function motivoDaTecnica(
   const tipo = lerTipo(cartao).tipo
   if (tecnica.acao === 'passiva' || tipo === 'passiva') return 'Passiva: use a tira Passivas'
   if (tipo === 'reacao' && comoReacao !== true) return MOTIVO_DA_REACAO_PURA
-  if (tipo === 'invocacao' && comoInvocacao !== true) return MOTIVO_DA_INVOCACAO
+  // Conserto de 29/11/2026 (print #89): a montada com a peça Invocação também não sai como golpe comum (a Simples ia
+  // embora e ninguém vinha). A mesma leitura de `ehInvocacao` (invocacao.ts importa este arquivo): o cartão montado com a peça.
+  const invocacao = tipo === 'invocacao' || (cartao.mecanica !== undefined && mecanicaDoCartao(cartao)?.invocacao !== undefined)
+  if (invocacao && comoInvocacao !== true) return MOTIVO_DA_INVOCACAO
   if (tecnica.transformacao) return 'É transformação: use a tira Transformação'
   const evolucao = motivoDaEvolucao(cartao, tecnicasDe(personagem, sistema), combate?.evoluidas)
   // F2 (fatia F, CAÇA AS BRUXAS!): depois da evoluída (Overload) usada, a base volta.
