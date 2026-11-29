@@ -1,4 +1,4 @@
-# 28/11 ~20h: KIT MAGNÉTICO no editor (2f531f02..27cb7e3e): A-L com 10 montáveis e 2 parciais (J mover a si até casa/âncora de metal; K zona). 0.6.15 PUBLICANDO de 8d2d5dae (a8d15c74).
+# 28/11 ~20h: KIT MAGNÉTICO no editor (2f531f02..27cb7e3e): A-L com 10 montáveis e 2 parciais (J mover a si até casa/âncora de metal; K zona). 0.6.15 NÃO PUBLICADA: release/0.6.15 pronta (8d2d5dae + bump fcfe7fc1, no remoto; worktree C:devlabirinto-release montada). Retomar: powershell -File C:devlabirinto	mpel-0.6.15orquestra.ps1 com RAM e disco >= 8 GB (disco 7,78; pagefile). Recomendado ao dono: reiniciar o PC.
 ## FILA (ordem)
 1. OTIMIZAR o motor do treino/Arena (cemLutas 6x6 foi de 2,6 s em 06/11 para 22,6 s; setState zustand, fórmula do dano em todo golpe, normalizar, robô) — otimizador-performance; o site e o Worker usam.
 2. Bug: NPC do treino/site luta de Mão nua desde a E6a (lib/nuvem/projecao.ts:70 tira a mochila; dadosDaDemo.ts:206 mochila vazia): descer as vagas de arma equipadas.
