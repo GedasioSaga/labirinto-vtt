@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as TeclaDoReact, type ReactNode, type RefObject } from 'react'
-import type { Direcao } from '../lib/batalha/area'
-import { LADOS_DA_AREA, textoDaAreaNaMira } from '../components/batalha/ladosDaMira'
+import type { LadoDaMira } from '../lib/batalha/area'
+import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, textoDaAreaNaMira } from '../components/batalha/ladosDaMira'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
 import { iniciais } from '../components/FichaPecas'
 import type { AjusteDoGolpe, AlcanceDoPedido, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, ItemDaCartaNoEspelho, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
@@ -295,12 +295,13 @@ function golpeAoAbrir(golpes: readonly GolpeNoEspelho[], sugestao: { golpe: stri
  * Item 16 do levantamento (25/11/2026): quem a área montada pega virada para `lado`, pela regra do menu da
  * vez (contada na principal, que tem a grade). `null` = o golpe sem área: os alvos são marcados à mão.
  */
-function marcasDaArea(golpe: GolpeNoEspelho | null, lado: Direcao | null): readonly string[] | null {
-  return golpe === null || golpe.area === undefined || lado === null ? null : golpe.area.pega[lado]
+function marcasDaArea(golpe: GolpeNoEspelho | null, lado: LadoDaMira | null): readonly string[] | null {
+  // A diagonal só vem contada na linha com "Inclui diagonal"; sem ela, os alvos ficam como estão.
+  return golpe === null || golpe.area === undefined || lado === null ? null : (golpe.area.pega[lado] ?? null)
 }
 
 /** Item 16: o lado de abrir do golpe, preso nele (trocar de golpe volta ao lado de abrir do outro). */
-function viradaAoAbrir(golpe: GolpeNoEspelho | null): { golpe: string; lado: Direcao } | null {
+function viradaAoAbrir(golpe: GolpeNoEspelho | null): { golpe: string; lado: LadoDaMira } | null {
   return golpe === null || golpe.lado === undefined ? null : { golpe: golpe.chave, lado: golpe.lado.aoAbrir }
 }
 
@@ -320,13 +321,13 @@ interface EscolhaProps {
   /** Presente = a escolha acende as casas do alcance no mapa do app; `null` = apagar (lançou, Esc, saiu). */
   onMira?: AoMirar
   /** Item 16: o lado do mouse no mapa do app (a forma que olha vira com ele, como no menu da vez); `null` = nenhum. */
-  ladoNoMapa: Direcao | null
+  ladoNoMapa: LadoDaMira | null
 }
 
 type AoLancar = (golpe: GolpeNoEspelho, alvos: readonly string[], ajuste: AjusteDoGolpe | undefined, alcance: AlcanceDoPedido) => Promise<RespostaDaMesa>
 
 /** O golpe, os alvos e o lado escolhidos agora, para as casas no mapa do app; `null` = apagar. */
-type AoMirar = (escolha: { golpe: string; alvos: readonly string[]; direcao?: Direcao } | null) => void
+type AoMirar = (escolha: { golpe: string; alvos: readonly string[]; direcao?: LadoDaMira } | null) => void
 
 /** O golpe e o alvo da vez do NPC (e do contra-ataque dele): a lista, os alvos em duas colunas, o ajuste do dano e o Lançar. */
 function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, desligado, onLancar, menuDoMapa, onMira, ladoNoMapa }: EscolhaProps) {
@@ -392,7 +393,7 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
   }
 
   /** Item 16: virar a forma (as setas, ou o mouse no mapa); a área remarca quem está nela, como no menu da vez. */
-  const virar = (lado: Direcao) => {
+  const virar = (lado: LadoDaMira) => {
     if (golpe === null || golpe.lado === undefined) return
     setMiraApagada(false)
     setForaDoAlcance(null)
@@ -520,9 +521,10 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
       {vira && (
         <fieldset className="mb-grupo" data-escolha disabled={desligado}>
           <legend>Para onde a forma aponta · ou aponte com o mouse no mapa</legend>
-          <div className="mb-lados">
-            {LADOS_DA_AREA.map((lado) => (
-              <label key={lado.direcao} className="mb-op mb-op--lado" title={lado.rotulo}>
+          {/* A linha reta com "Inclui diagonal" (29/11/2026): as 8 setas, numa rosa dos ventos; as outras formas, as 4. */}
+          <div className="mb-lados" data-oito={golpe?.lado?.diagonal === true ? 'sim' : undefined}>
+            {(golpe?.lado?.diagonal === true ? LADOS_COM_DIAGONAL : LADOS_DA_AREA).map((lado) => (
+              <label key={lado.direcao} className="mb-op mb-op--lado" title={lado.rotulo} data-lado={lado.direcao}>
                 <input type="radio" className="mb-sr" name={`mb-lado-${chave}`} checked={direcao === lado.direcao} onChange={() => virar(lado.direcao)} />
                 <span aria-hidden="true">{lado.seta}</span>
                 <span className="mb-sr">{lado.rotulo}</span>
@@ -725,7 +727,7 @@ interface ContraProps {
   onContra: AoLancar
   onAbrirMao: () => void
   onMira?: AoMirar
-  ladoNoMapa: Direcao | null
+  ladoNoMapa: LadoDaMira | null
 }
 
 /** O contra-ataque: a única hora em que a ação não é de quem tem a vez. Quem tirou 20 escolhe o golpe; depois a vez volta. */

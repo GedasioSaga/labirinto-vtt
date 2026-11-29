@@ -43,6 +43,16 @@ export function formaOlhaParaUmLado(golpe: GolpeNaTela, alvos: readonly AlvoNaMi
 }
 
 /**
+ * A linha reta com "Inclui diagonal" (29/11/2026) vira nos 8 lados (as setas e o mouse no mapa), com a área montada
+ * ou sem ela, como no menu da vez; as outras formas, nos 4. A Mesa da batalha mostra as 8 setas por aqui.
+ */
+export function formaViraNaDiagonal(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): boolean {
+  if (!formaOlhaParaUmLado(golpe, alvos)) return false
+  const alcance = alcanceDosAlvos(golpe, alvos)
+  return alcance !== null && olhaNaDiagonal(alcance.forma)
+}
+
+/**
  * Fase C do alcance: a área pela grade manda o lado escolhido (o host vira a mesma área). Fase E: a forma
  * que olha sem área montada também manda (o host confere as casas do lado que o chão mostrou). `false` = o
  * pedido vai sem lado.

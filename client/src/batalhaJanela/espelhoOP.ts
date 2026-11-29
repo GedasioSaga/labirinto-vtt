@@ -1,4 +1,4 @@
-import type { Direcao } from '../lib/batalha/area'
+import { DIRECOES, LADOS_DA_MIRA, ladoReto, type LadoDaMira } from '../lib/batalha/area'
 import { MOTIVO_FORA_DO_ALCANCE } from '../lib/batalha/alcance/doGolpe'
 import { motivoDoConcentrar } from '../lib/batalha/acoes'
 import { ALVOS_MAX, chaveDaVez, type PedidoDeAcao } from '../lib/batalha/combate'
@@ -19,7 +19,7 @@ import { itensDaCartaDoMestre } from '../components/batalha/menuDaCartaDoMestre'
 import { alvosDaOrdem, nomeDaFicha } from '../components/batalha/mesaDoMestre'
 import { deixarParaDepois, deveAReacao, travasDeixadas } from '../components/batalha/travaDoPassar'
 import { pedidoDoGolpe } from '../components/batalha/MiraDoGolpe'
-import { areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from '../components/batalha/regraDaMira'
+import { areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, formaViraNaDiagonal, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from '../components/batalha/regraDaMira'
 import { ligarSomDoCombate, somDoCombateLigado } from '../lib/sons/sonsDoCombate'
 import { cameraDaBatalhaLigada, ligarCameraDaBatalha } from '../pixi/cameraDaBatalha'
 import type { MiraNoMapa } from '../stores/batalha/miraNoMapa'
@@ -107,11 +107,14 @@ function casaDeQuemUsa(alvos: readonly AlvoNaMira[]): string | null {
  */
 function ladoEAreaNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Pick<GolpeNoEspelho, 'lado' | 'area'> {
   if (!mandaOLado(golpe, alvos)) return {}
-  const lado = { aoAbrir: direcaoAoAbrirAMira(golpe, alvos), vira: formaOlhaParaUmLado(golpe, alvos) }
+  const lado: NonNullable<GolpeNoEspelho['lado']> = { aoAbrir: direcaoAoAbrirAMira(golpe, alvos), vira: formaOlhaParaUmLado(golpe, alvos) }
+  // A linha reta com "Inclui diagonal" (29/11/2026): a mesa mostra as 8 setas, como o menu da vez.
+  if (formaViraNaDiagonal(golpe, alvos)) lado.diagonal = true
   const casa = casaDeQuemUsa(alvos)
   if (casa === null || !aMesaMarcaAArea(golpe, alvos)) return { lado }
-  const pega = (direcao: Direcao): string[] => marcasDaAreaVirada(golpe, alvos, direcao) ?? []
-  return { lado, area: { pega: { norte: pega('norte'), sul: pega('sul'), leste: pega('leste'), oeste: pega('oeste') }, casa } }
+  const pega: Partial<Record<LadoDaMira, readonly string[]>> = {}
+  for (const direcao of lado.diagonal === true ? LADOS_DA_MIRA : DIRECOES) pega[direcao] = marcasDaAreaVirada(golpe, alvos, direcao) ?? []
+  return { lado, area: { pega, casa } }
 }
 
 function detalheDoGolpe(golpe: GolpeNaTela): string {
@@ -476,13 +479,18 @@ function recusaDoAlcance(quem: string | null, alvos: readonly AlvoNaMira[]): Res
   return { ok: false, motivo: textoDoForaDoAlcance(quem, alvos), foraDoAlcance: true }
 }
 
+/** A diagonal vale só na forma que vira nela (a linha com "Inclui diagonal"); nas outras, o lado reto antes dela, como o host. */
+function ladoDaForma(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], lado: LadoDaMira): LadoDaMira {
+  return formaViraNaDiagonal(golpe, alvos) ? lado : ladoReto(lado)
+}
+
 /**
  * Item 16 do levantamento (25/11/2026): o alcance como o menu da vez manda e confere. O lado vai só no golpe
  * que o manda (o que a mesa virou, ou o de abrir); sem a confirmação, quem sai das casas acesas (a conta da
  * mira, com as paredes do mapa do mestre) pede o "usar mesmo assim?" com o nome dele.
  */
 function alcanceDoPedido(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], pedido: { alvos: readonly string[] } & AlcanceDoPedido): { alcance: AlcanceDoPedido; fora: RespostaDaMesa | null } {
-  const direcao = mandaOLado(golpe, alvos) ? (pedido.direcao ?? direcaoAoAbrirAMira(golpe, alvos)) : null
+  const direcao = mandaOLado(golpe, alvos) ? ladoDaForma(golpe, alvos, pedido.direcao ?? direcaoAoAbrirAMira(golpe, alvos)) : null
   const alcance: AlcanceDoPedido = {}
   if (direcao !== null) alcance.direcao = direcao
   if (pedido.foraDoAlcance === true) {

@@ -375,6 +375,22 @@ button.mb-linha__quem:focus-visible,
 /* Item 16 (25/11/2026): os quatro lados da forma, como os chips do menu da vez (o rádio fica para o leitor de tela). */
 .mb-lados { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
 .mb-op--lado { grid-template-columns: minmax(0, 1fr); justify-items: center; min-height: 34px; font: 600 16px/1 var(--lb-font-utility); }
+/*
+ * A linha reta com "Inclui diagonal" (29/11/2026): as 8 setas numa rosa dos ventos 3x3 (o meio vazio é quem usa), cada
+ * seta onde ela aponta. A ordem do teclado segue a da lista (o sentido horário a partir da esquerda, como no menu da vez).
+ */
+.mb-lados[data-oito] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: 'noroeste norte nordeste' 'oeste . leste' 'sudoeste sul sudeste';
+}
+.mb-lados[data-oito] > [data-lado='noroeste'] { grid-area: noroeste; }
+.mb-lados[data-oito] > [data-lado='norte'] { grid-area: norte; }
+.mb-lados[data-oito] > [data-lado='nordeste'] { grid-area: nordeste; }
+.mb-lados[data-oito] > [data-lado='oeste'] { grid-area: oeste; }
+.mb-lados[data-oito] > [data-lado='leste'] { grid-area: leste; }
+.mb-lados[data-oito] > [data-lado='sudoeste'] { grid-area: sudoeste; }
+.mb-lados[data-oito] > [data-lado='sul'] { grid-area: sul; }
+.mb-lados[data-oito] > [data-lado='sudeste'] { grid-area: sudeste; }
 /* Item 16: o "Fora do alcance, usar mesmo assim?" do menu da vez, em latão, acima do Lançar. */
 .mb-fora { display: grid; gap: 4px; padding: 10px; border-radius: var(--lb-radius-md); background: var(--lb-color-brass-soft); box-shadow: inset 0 0 0 1px rgba(224, 164, 74, 0.6); }
 .mb-fora__titulo { margin: 0; font-weight: 600; color: var(--lb-color-brass-bright); }

@@ -1,4 +1,4 @@
-import { DIRECOES, type Direcao } from '../lib/batalha/area'
+import { LADOS_DA_MIRA, type LadoDaMira } from '../lib/batalha/area'
 import type { AjusteDoGolpe, AlcanceDoPedido, EspelhoDaBatalha, PedidoDaMesa, RespostaDaMesa, TelaDoMenuDoMapa } from './tipos'
 
 /** As telas do menu da vez que a mesa pode pedir (26/11/2026). */
@@ -82,10 +82,13 @@ function lerConfirmacao(valor: unknown): true | undefined | null {
   return valor === true ? true : null
 }
 
-/** Item 16 do levantamento (25/11/2026): o lado da forma: ausente = `undefined`; um dos quatro; outro valor = torto (`null`). */
-function lerLado(valor: unknown): Direcao | undefined | null {
+/**
+ * Item 16 do levantamento (25/11/2026): o lado da forma: ausente = `undefined`; um dos oito (a diagonal, da linha com
+ * "Inclui diagonal", desde 29/11; quem conta a forma endireita a diagonal que ela não tem); outro valor = torto (`null`).
+ */
+function lerLado(valor: unknown): LadoDaMira | undefined | null {
   if (valor === undefined) return undefined
-  return DIRECOES.find((direcao) => direcao === valor) ?? null
+  return LADOS_DA_MIRA.find((lado) => lado === valor) ?? null
 }
 
 /** O lado e a confirmação do fora do alcance, opcionais, postos em `pedido`; torto = `false`. */

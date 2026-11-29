@@ -13,7 +13,7 @@
  * isso o estado nunca diverge entre as janelas.
  */
 
-import type { Direcao } from '../lib/batalha/area'
+import type { Direcao, LadoDaMira } from '../lib/batalha/area'
 
 /** O motor da batalha da cena aberta. */
 export type SistemaDaMesa = 'op' | 'dbt'
@@ -103,13 +103,19 @@ export interface GolpeNoEspelho {
    * mais; `vira` = a forma olha para um lado (a mesa mostra as setas e segue o mouse no mapa). Ausente = o
    * pedido vai sem lado (a forma não olha, ou o motor não tem alcance: Dragon Ball).
    */
-  lado?: { aoAbrir: Direcao; vira: boolean }
+  lado?: {
+    aoAbrir: Direcao
+    vira: boolean
+    /** A linha reta com "Inclui diagonal" (29/11/2026): as 8 setas, e o mouse no mapa vira nas diagonais. */
+    diagonal?: true
+  }
   /**
    * Item 16: a área montada que marca sozinha pela grade (`alvosNaAreaPelaGrade`, a regra do menu da vez):
    * quem ela pega virada para cada lado e a casa de quem usa (andou, a mesa remarca). Ausente = os alvos
    * são marcados à mão.
    */
-  area?: { pega: Readonly<Record<Direcao, readonly string[]>>; casa: string }
+  /** `pega` tem os 4 lados retos e, na linha com "Inclui diagonal" (`lado.diagonal`), também as 4 diagonais. */
+  area?: { pega: Readonly<Partial<Record<LadoDaMira, readonly string[]>>>; casa: string }
 }
 
 /** Um alvo possível da vez. */
@@ -272,7 +278,7 @@ export interface EspelhoDaBatalha {
    * Item 16 do levantamento (25/11/2026): o lado do mouse no mapa do app em relação a quem usa, enquanto a
    * mira no chão é a da mesa; a forma que olha vira com ele, como no menu da vez. `null` ou ausente = nenhum.
    */
-  ladoNoMapa?: Direcao | null
+  ladoNoMapa?: LadoDaMira | null
 }
 
 /** As chaves do combate, guardadas no computador do mestre (as mesmas do painel da batalha). */
@@ -296,7 +302,7 @@ export interface AjusteDoGolpe {
  * alcance, usar mesmo assim?".
  */
 export interface AlcanceDoPedido {
-  direcao?: Direcao
+  direcao?: LadoDaMira
   foraDoAlcance?: true
 }
 
@@ -340,8 +346,8 @@ export interface MiraDaMesa {
   id: string
   golpe: string
   alvos: readonly string[]
-  /** Item 16: o lado que a mesa virou; ausente = o lado de abrir do menu da vez. */
-  direcao?: Direcao
+  /** Item 16: o lado que a mesa virou (a diagonal, só na linha com "Inclui diagonal"); ausente = o lado de abrir do menu da vez. */
+  direcao?: LadoDaMira
 }
 
 /** A volta de um pedido: `ok`, ou a frase do porquê não. */

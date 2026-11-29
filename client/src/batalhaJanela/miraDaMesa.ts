@@ -1,4 +1,4 @@
-import { ladoReto, type Direcao } from '../lib/batalha/area'
+import type { LadoDaMira } from '../lib/batalha/area'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { golpeDeAjuda, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
 import { acaoDaMiraDoGolpe, corDoGolpe } from '../components/batalha/MiraDoGolpe'
@@ -23,7 +23,7 @@ let postaPelaMesa: MiraNoMapa | null = null
  * mecânicas duplicadas, item 16): a direção é a que a mesa virou (`direcao`) ou, sem ela, a de abrir do
  * menu da vez (a área montada olha para o lado que pega mais quando a ficha não tem frente).
  */
-export function miraDaMesaNoChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], marcados: readonly string[], direcao?: Direcao): MiraNoMapa | null {
+export function miraDaMesaNoChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], marcados: readonly string[], direcao?: LadoDaMira): MiraNoMapa | null {
   const grade = alvos.find((alvo) => alvo.naGrade !== undefined)?.naGrade
   const quemUsaId = alvos.find((alvo) => alvo.lado === 'eu')?.tokenId
   const alcance = alcanceDaMira(golpe, grade?.condicoes)
@@ -80,10 +80,10 @@ function seguirOMapa(): void {
  * enquanto a mira no chão é a da mesa: vai no espelho, e a mesa vira a forma como o menu da vez vira.
  * `null` = outra mira no chão, nenhuma, ou o mouse na zona morta do meio.
  */
-export function ladoDoMouseNaMiraDaMesa(): Direcao | null {
+export function ladoDoMouseNaMiraDaMesa(): LadoDaMira | null {
   const { local, lado } = useMiraNoMapa.getState()
-  // A Mesa vira só nos 4 lados (o espelho dela não leva a diagonal da linha): a diagonal vira o lado reto antes dela.
-  return postaPelaMesa !== null && local === postaPelaMesa && lado !== null ? ladoReto(lado) : null
+  // 29/11/2026: a Mesa vira também nas diagonais. A store só dá a diagonal na forma que olha nela (a linha com "Inclui diagonal").
+  return postaPelaMesa !== null && local === postaPelaMesa ? lado : null
 }
 
 function pararDeSeguirOMapa(): void {
