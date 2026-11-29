@@ -1,0 +1,656 @@
+# Plano: laboratório de mecânicas (29/11/2026)
+
+Fonte: os literais de 29/11 no fim de `PEDIDOS.md`: ~01h35 (prints #89 da Arena e #90 da peça Invocação) e ~01h45
+(print #91 da peça "Devolve o golpe"). Os trechos que mandam neste plano:
+
+- "A Arena de testes está muito bugada tentei invocar uma armadura e o token nem apareceu."
+- "a mecanica de invocação, tem pede a imagem do token, nem pergunta se o token desvia ou não e nem pergunta o quanto
+  oa criatura fica forte no ultra [...] da para melhorar bastante."
+- "criar um workflow para testes de mecanicas e criação de mecanicas [...] testar as mecanicas intensivamente a procura
+  de bugs e de personalização [...] dentro da Arena de Testes [...] e dentro do Balanceamento tambem."
+- "faça personagens, teste estilos, se pergunte e se o personagem fizer x tem como o programa fazer, claro, eu não quero
+  que você saia repetindo efeito de formas extremamente diferentes mas quero que você analise e por se só aumente o leque
+  de opções dos jogadores para fazer habilidades. [...] OPUS 5.5 max, fazendo 1-3 testes."
+- "Devolver golpe, e se eu quiser ainda tomar dano mas devolver o golpe na reação, e se eu quiser desviar e devolver
+  totalmente o golpe"
+
+O dono não responde perguntas: cada escolha é **decisão do Claude** (§9), pelo recomendado. Plano escrito em 29/11/2026
+02h52 (date), lendo a main em `4b35d3ea` (as linhas citadas são dessa main; a leva das condições vai mexer em várias).
+Caminhos relativos a `client/src/`.
+
+**Ordem dura:** nada daqui é construído antes de a leva das condições (`docs/design/condicoes-personalizaveis/PLANO.md`)
+fechar e sair publicada. Depois, este plano e o do balanceador (`docs/design/balanceador-completo/PLANO.md`) andam numa
+**fila única** (§5), 1 dono por vez, sem repetir o que o do balanceador cobre.
+
+---
+
+## 1. Onde estamos
+
+- **O token que não apareceu: consertado em `4b35d3ea`, ainda não publicado.** A técnica montada com a peça Invocação
+  grava o Tipo "Ativa" (`lib/batalha/mecanica/categoria.ts:83`), e o menu da vez (`golpeDaTecnica` em
+  `components/batalha/dadosDoMenu.ts`) e a trava da regra (`motivoDaTecnica` em `lib/batalha/acoes.ts`) olhavam só o
+  Tipo: o menu abria a mira de golpe comum, a ação era gasta e nada esperava o mestre. Agora os dois leem a peça
+  (`ehInvocacao`). Prova: `components/arena/invocacaoPelaPeca.test.ts`, vermelho antes e verde depois. Não testado no app.
+- **A figura grande do print #89 é o Judge árbitro**, não o invocado: nasce 2 casas ao norte da primeira ficha, e o corpo
+  tem 2,3 casas de altura.
+- Pendências do conserto, todas com dono neste plano: a tira do menu ainda diz "Ativa" (L2); o invocado pode nascer
+  embaixo do Judge, e o Judge passa da borda de cima (L1); a regressão em `contratoDoCombate.test.ts` (L1); o robô não
+  invoca (L2); a peça sem imagem, sem "desvia" e sem a força do Ultra (L2).
+- **Recomendação de agora (não é construção):** publicar `4b35d3ea` como 0.6.17, de um worktree limpo nesse commit, pela
+  regra "lançar logo" (09/11: conserto que o dono espera sai na hora). Se o orquestrador seguir a regra de 26/11 ("várias
+  frentes = esperar o conjunto"), sai junto com a leva.
+- **Fase 1 do laboratório (feita nesta rodada):** 11 personas, uns 45 "se o personagem fizer X, o programa faz?", cada um
+  com prova no código. Este plano junta tudo numa fila só.
+
+---
+
+## 2. O laboratório: o ciclo que se repete
+
+O "workflow de testes e criação de mecânicas" que o dono pediu é este ciclo. A fase 1 já rodou; ele roda de novo a cada
+fila fechada.
+
+| Fase | O que faz | Quem | Saída |
+|---|---|---|---|
+| A. Personas | Cada persona é um personagem com um estilo e lista o que quer fazer em batalha. Para cada desejo: o programa **faz, faz em parte, não faz ou tem bug**, com arquivo:linha | 3 a 8 `batedor-fundo` em paralelo (só leitura), 3 ou 4 personas cada | desejos com prova |
+| B. Consolidação | Junta o que é a mesma ideia, descarta o que já existe ou repete um efeito de outro jeito, ordena por valor e escreve a proposta genérica (primeiro **uma opção numa peça que já existe**; peça nova só quando não cabe) | 1 `arquiteto-solucoes` | este PLANO |
+| C. Construção | Uma etapa por vez, na fila do §5 | 1 dono por etapa | commit só dos próprios caminhos |
+| D. Prova | 1 a 3 testes da etapa; o **estresse** das personas; **jornada por cliques na Arena**; **o robô usa a peça no balanceador** (com a linha no registro de cobertura) | o dono; `verificador-realidade` no fim | provas em `docs/design/laboratorio-de-mecanicas/provas/Lx/` |
+| E. Publicação | app, Worker e site pelo `scripts/publicar-versao.cjs` | `automacao-devops` | versão no ar |
+
+Regras do ciclo:
+- **Um mecanismo por ideia.** Dois desejos que pedem a mesma coisa com nomes diferentes viram uma opção só (interceptar,
+  elo vital e guardião são a mesma "parte do dano vai para quem pôs a condição").
+- **Nada embutido** (regra do dono de 28/11): todo efeito novo é uma opção que liga e desliga, com valor. O padrão é o
+  comportamento de hoje, e a peça de antes roda igual, à vista (a D2 da leva das condições).
+- **As personas não tocam nada do dono.** Viram fichas de teste no código, `lib/laboratorio/personas.testkit.ts` (nasce
+  na L1; cada etapa acrescenta a técnica que destravou). A jornada por cliques usa o "disco de mentira" das jornadas de
+  hoje (`e2e/task-jornada-*.spec.ts`), nunca as fichas, mapas ou livros do dono.
+- **Estresse** (`lib/laboratorio/estresse.test.ts`, nasce na L1, projeto pesado, 1 vez no fim de cada etapa): as personas
+  em todos os pares, 10 lutas cada, semente fixa. Reprova com exceção, vez passada sem motivo, vida que não é número ou
+  passa do máximo, luta com mais de 40 rodadas, ou a mesma semente com resultado diferente. Imprime "persona x técnica:
+  usos" e, depois da B4 do balanceador, o "o que ficou de fora" de cada persona. É a caça a bug e à falta de
+  personalização que o dono pediu, sem depender de alguém lembrar.
+
+As personas desta rodada:
+
+| Persona | Estilo | Desejos que puxaram lacunas |
+|---|---|---|
+| Kael | invocador de armaduras, vira Lobo e Urso | Armadura Viva, Colosso (Ultra), Pele de Pedra, Rugido da Fera, Casca Viva, Instinto, Duplo de Sombra |
+| Morvath | necromante | 3 esqueletos por uso, Esqueleto Arqueiro do bestiário, erguer o inimigo caído, esqueleto ao derrubar |
+| Yume | ilusionista | cópias de si, Substituição, Encantar |
+| Mira | domadora (a loba Presa, companion) | Comando: Ataque!, fúria quando a Presa cai |
+| Bastião | tanque | Interceptar, Provocar, Sentinela, Guardião, Postura de Muralha |
+| Clériga | cura e luz | Totem de cura, Elo Vital, Luz Sagrada, Inspirar Pressa |
+| Geomante | terreno | Muralha de Pedra, Vórtice, Permuta, Golem 2x2, Lamaçal, Onda Sísmica |
+| Sombra | assassino | Punhalada pelas Costas, Golpe Executor, Sumir na Sombra, Toxina Cumulativa, Olho da Garganta |
+| Brakka | berserker | Fúria Crescente, Fúria Automática, Revide, Sede de Sangue, Limiar Sangrento, Golpe Sangrento |
+| Lyra | maga de fogo e gelo | Sangue em Chamas, Égide, Choque Térmico, Supernova, Pacto Variável, Corrente Elétrica, Ritual de Mana, Runa Explosiva |
+| Rosa | atiradora | Torreta, Tiro na Nuca, Rajada, Ricochete, Mirar e Tiro Certeiro, Vigília |
+
+---
+
+## 3. Invocação completa (prioridade 1)
+
+Hoje a peça só tem nome, vida, dano, "blocos que ocupa", máximo, Concentração e Ultra com carga
+(`components/batalha/editor/pecas/PecaInvocacao.tsx:9-38`; `lib/batalha/mecanica/pecas.ts:365-376`). O que o código
+mostra:
+- **"Blocos que ocupa" é, no motor, o MOVIMENTO** (`lib/batalha/invocacao.ts:231`, `:676-684`;
+  `lib/batalha/combate.ts:282`, `:349-350`), e o token nasce sempre 1x1 (`stores/batalha/invocacao.ts:130`). A tela
+  trava em 4; o motor aceita 99 (`BLOCOS_DO_INVOCADO_MAX`).
+- **O Ultra é sempre "os comuns juntos + 1"** (`invocacao.ts:202-205`, `:236`): com máximo 1, o Ultra tem só +1 de vida e
+  +1 de dano. Carga de 4 a 10 e Concentração 4 e 5 viram 3 em silêncio (`invocacao.ts:233`, `:237`; `CARGA_MAX = 3` em
+  `combate.ts:1388`).
+- **A imagem é sempre a do cartão** (`invocacao.ts:239`; o aviso em `components/batalha/InvocacoesDoMestre.tsx:256`).
+- **Nenhum invocado reage** (regra fixa: `stores/batalha/golpe.ts:725-728`, `combate.ts:335-339`), e a ficha dele é um
+  NPC mínimo com só o "Golpe" (`lib/livros/combate.ts:462-483`).
+
+### 3.1 A peça na tela (frases do editor, como as de hoje)
+
+1. **Quem é:** Chama [nome] · Imagem do token [escolher] (vazio = a do cartão) · Molde [criatura simples, ficha do
+   bestiário (escolhe o NPC) ou cópia de quem invoca] · Leva [todas as técnicas do molde, ou só estas, até 3].
+2. **Números:** com [vida] de vida e [dano] de dano (os dois aceitam o mesmo Número do dano: fixo, fórmula da ficha de
+   quem invoca como "Espírito x 5", ou por carga) · anda [0 a 99] casas (0 = fica parado: torre, totem) · ocupa [1x1, 2x2
+   ou 3x3].
+3. **Quantas:** nascem [1 a 6] por uso · no máximo [1 a 6] ao mesmo tempo (cada criatura conta) · exige carga [0 a 3]
+   [x] gasta toda.
+4. **Como age:** Desvia [não (a pílula "Não reage") ou sozinho, com d20 + N] · Quem comanda [o mestre ou o dono] · Nasce
+   [onde o mestre clicar ou colado no dono] · Ao nascer, ganha [até 3 condições] (a aura de cura do totem, o estandarte,
+   o "não pode ser alvo" da ilusão).
+5. **Quanto dura:** [até o fim da batalha, N vezes do dono, ou enquanto a técnica estiver ligada (só na "Ligar e
+   manter")] · [ ] some quando o dono cai.
+6. **Ultra:** [ ] Tem Ultra · exige carga [1 a 3] [x] gasta toda · força [os comuns juntos + 1, N vezes o comum, ou
+   números próprios: vida, dano, anda] · nome, imagem e tamanho próprios · [x] ao entrar, os comuns saem · no máximo [1].
+
+Ao lado de cada número com fórmula, o editor mostra o resultado na ficha aberta ("Ultra: 450 de vida, 150 de dano"). O
+texto da carta e o Tipo "Invocação" saem da peça (`lib/batalha/mecanica/{resumo,textoGerado,categoria}.ts`).
+
+### 3.2 Como a criatura age
+- **Vez:** a carta do bando, logo depois do dono (decisão 3 do dono, 31/10). Na vez, cada membro anda até N casas e usa
+  o golpe da peça; com molde, as técnicas do molde (ou as escolhidas). Quem joga: o mestre, ou o jogador dono na tela
+  dele (o mesmo painel do bando, `InvocacoesDoMestre.tsx:326-469`), com o host conferindo o pedido do jeito que confere o
+  do companion. Sem mestre (o treino do balanceador), joga o robô do lado do dono.
+- **Reação:** "não reage" deixa de ser regra escondida. Vira a condição de fábrica de bloqueio "Não reage", posta ao
+  nascer (pílula à vista), e a regra fixa sai de `stores/batalha/golpe.ts` e `lib/batalha/combate.ts`. "Sozinho, d20 + N"
+  = o host rola na hora, como o boneco da Arena (`lib/arena/reacaoDoBoneco.ts`), com os bônus dos selos dele; com molde,
+  o N de partida é o da ficha molde.
+- **Condições:** como qualquer ficha. As "ao nascer" valem enquanto ele estiver em campo; a aura (peça Aura da condição,
+  que já existe) faz o totem e o estandarte.
+- **Força:** as fórmulas são lidas na ficha de quem invoca na hora do Invocar e ficam congeladas no invocado. O mestre
+  continua podendo ajustar no Colocar.
+- **Saída:** vida 0 e fim da batalha (hoje); N vezes do dono (contadas como a duração da forma); "enquanto ligada" (sai
+  quando a técnica mantida desliga); "some quando o dono cai" (no mesmo passo do cair do dono). Sempre pelo
+  `tirarInvocado` de hoje, com Desfazer.
+- **Nascer:** a casa confere a área N x N inteira livre (Arena: `casaLivrePertoDe` com o tamanho; mapa: o clique recusa
+  casa sem área). Com N por uso, o mestre clica N casas, ou nascem todas coladas. As que passam do máximo não nascem, com
+  aviso.
+
+### 3.3 Onde aparece
+
+| Onde | O que muda |
+|---|---|
+| **Arena de testes** | Invocar: nascem coladas no dono, sem clique, com imagem e tamanho, nunca na casa do Judge; a carta do bando joga; a reação segue a peça. |
+| **Mapa (mestre)** | O aviso "invocou N · Colocar" de hoje; com "colado no dono", nasce sozinho e o aviso diz onde. O Colocar mostra os números já calculados e segue editável. |
+| **Jogador (LAN no navegador) e site** | O mesmo editor (`quemEditaAMecanica`) mostra a peça inteira, e o texto da carta sai dela. Com "o dono comanda", o jogador joga a vez do bando na tela dele. O **duelo do site** (Worker) ainda não invoca: a técnica sai apagada com o motivo "No duelo do site a invocação ainda não entra" (D7). |
+| **Balanceador** | A mesa em memória ganha `criarInvocado`, `tirarInvocado` e `limparInvocados`, ligados só pela opção `invocacao`; o robô invoca e joga a carta do bando; o dano do invocado soma na linha do dono. É a metade "invocação" da B8 do balanceador, que vem para cá (D1). |
+
+### 3.4 A peça de antes (v7) roda igual, à vista
+Sem as chaves novas: `casas` = anda (o que o motor já faz); 1x1; 1 por uso; não reage (agora com a pílula); o mestre
+comanda e escolhe a casa; dura até o fim; o Ultra é os comuns juntos + 1, tira os comuns e gasta a carga; a imagem é a do
+cartão. Concentração 4 e 5 e carga de 4 a 10 leem 3 (o que o motor já faz), e o editor passa a mostrar 3. O Cavaleiro do
+print #90 (150, 50, "2 blocos") abre dizendo "anda 2 casas".
+
+### 3.5 Modelo (ilustrativo; versão 8 da mecânica, toda chave nova é opcional)
+```ts
+// ilustrativo: as chaves de hoje ficam (nome, vida, dano, casas, max, concentracao, ultra, carga)
+interface PecaInvocacao {
+  vida: number | Numero; dano: number | Numero     // a v8 aceita o Número (fixo, fórmula de quem invoca, por carga)
+  casas: number                                   // o MOVIMENTO, de 0 a 99 (tela: "anda N casas")
+  tamanho?: 2 | 3; porUso?: number; imagem?: string
+  reage?: { mod: number }                         // ausente = não reage (a pílula "Não reage")
+  molde?: { bestiario: string } | { copia: true }; tecnicas?: readonly string[]
+  comanda?: 'dono'; nasce?: 'colado'; aoNascer?: readonly CondicaoDaPeca[]
+  dura?: { vezes: number } | 'ligada'; someComODono?: true
+  ultraForca?: { vezes: number } | { vida: Numero; dano: Numero; casas: number }
+  ultraNome?: string; ultraImagem?: string; ultraTamanho?: 2 | 3; ultraTiraComuns?: false; ultraGastaCarga?: false
+}
+```
+
+### 3.6 Rejeitados
+- A caixa REAÇÃO para cada invocado: um clique a mais por criatura para o mestre; "sozinho, d20 + N" cobre.
+- Campo "age: sim/não" para o totem: o totem é "anda 0, dano 0" com a aura ao nascer; a condição "Perde a vez" já existe.
+- "Ataca com a arma do dono" (a Torreta): é o molde "cópia de quem invoca" sem técnicas e com anda 0.
+- Carta própria para cada invocado: contra a decisão 3 do dono (carta do bando).
+
+---
+
+## 4. As lacunas, sem repetidas, por valor
+
+Valor = quantas personas destrava e quanto o dono sente na mesa, contra o custo. A ordem de construção (§5) segue o
+valor, menos quando a etapa precisa antes de algo do balanceador.
+
+| # | ID | Proposta genérica (uma opção, muitas técnicas) | Destrava | Valor | Etapa |
+|---|---|---|---|---|---|
+| 1 | INV | A peça Invocação completa (§3) | Kael, Morvath, Yume, Bastião, Clériga, Geomante, Rosa | alto | L2 |
+| 2 | ARE | A Arena vira mesa completa: deslocar, empurrar e voltar na grade; companions colados no dono; o catálogo de condições do mestre; zona e aura desenhadas; o Judge não ocupa nem tapa casa | todas | alto | L1 |
+| 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 |
+| 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
+| 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 |
+| 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 |
+| 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 |
+| 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 |
+| 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
+| 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6 |
+| 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 |
+| 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
+| 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
+| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6 |
+| 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada | Bastião, Rosa | médio | L7 |
+| 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
+| 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles) | Kael, Lyra | médio | L10 |
+| 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada | Lyra, Rosa, Brakka | médio | L10 |
+| 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele | Rosa, Lyra | médio | L8 |
+| 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 |
+| 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 |
+| 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M" | Sombra | baixo | L10 |
+
+### 4.1 Juntadas (eram a mesma ideia)
+- O Tipo que contradiz a peça, nascer colado, o Golem 2x2, a força do Ultra, o desvia, a imagem, o molde, quem comanda,
+  a duração, o totem e o robô que invoca: tudo é INV.
+- A armadura que entra na frente, o Interceptar, o Elo Vital e o guardião: GUA. Rejeitada a outra forma (reagir no
+  lugar do aliado), que seria um segundo mecanismo para a mesma coisa.
+- Comando: Ataque!, Revide, Riposte, o golpe grátis da Sentinela e a Sede de Sangue: o mesmo FORA. "Ganha +1 Simples na
+  próxima vez" é outro tempo (ACO), não outro jeito.
+- Pele de Pedra, Fúria Automática, Égide (ligar forma ou técnica por gatilho) e "ao derrubar, ergue um esqueleto": o FORA
+  com técnica sem alvo, chamado pelo GAT. Nada de efeito "liga forma" à parte.
+- Punhalada, Executor, Choque Térmico, Tiro na Nuca, "mais dano contra Envenenado", Limiar Sangrento, Manto de Chamas e
+  "com o Escudo de pé": o mesmo componente SOS, um "Só se" usado em dois lugares.
+- Vórtice, Permuta, Substituição, salto e resgate: MOV. As três entradas "testar na Arena" (empurrão, zona, companion) e
+  a condição do mestre na Arena: ARE.
+
+### 4.2 Descartadas (já existem, ou repetem um efeito de outro jeito)
+- "Invisível até atacar": a condição com a saída "ao agir" já faz.
+- "Mais dano no marcado" e "2x e some": a Marca já faz; o combo que mora na técnica que finaliza é o SOS.
+- Gastar do acumulador quanto quiser e técnica liberada pelo acumulador N: o requisito A4 (com `ate`) já faz.
+- Pilhas com teto: já existem; só o gatilho é novo (PIL).
+- Tirar condição pelo nome: o efeito `tirarSelos` já existe; o que faltava era o lado (EMQ).
+- Nascer ao lado do dono na Arena: já existe (`colocarInvocadoNaArena`); no mapa vira a opção "colado no dono" (INV).
+
+### 4.3 Já no plano do balanceador (não entram aqui)
+O robô que reage com técnica e contra-ataca (B6); vários alvos, "não pode ser alvo", Reviver, Imbuir e itens (B5); área e
+mapa no treino (B7); companions no treino (B8); a Esperta (abate, a resposta de mais dano, formas, acumulador: B9); as
+condições do mestre no treino (B4). Este plano só **usa** essas etapas: cada etapa L entra na fila depois da B de que o
+robô dela precisa.
+
+---
+
+## 5. A fila única (laboratório + balanceador)
+
+1 dono por vez, nesta ordem. "B" = etapa do plano do balanceador, que não muda por dentro, só de lugar na fila (D1).
+
+| # | Etapa | Precisa de | Por que aqui |
+|---|---|---|---|
+| 0 | a leva das condições (E1 a E8) publicada | - | ordem dura dos dois planos |
+| 1 | **L1** Arena completa e a bancada do laboratório | 0 | a queixa do dono; toda etapa seguinte prova na Arena |
+| 2 | B3 marca, opções do robô e registro de cobertura | 0 | o "sempre": cada etapa L põe a linha dela no registro |
+| 3 | **L2** Invocação completa | L1, B3 | prioridade 1 do dono |
+| 4 | B4 menu "o que considerar" e "o que ficou de fora" | B3, L1 | o pedido de 01h25 |
+| 5 | B6 robô com técnica de reação e contra-ataque | B3 | a L3 precisa |
+| 6 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 |
+| 7 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7) |
+| 8 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
+| 9 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
+| 10 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
+| 11 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
+| 12 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
+| 13 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
+| 14 | **L8** Salto e armadilha | B7 | |
+| 15 | B8 só os companions (a invocação veio na L2) | - | |
+| 16 | B9 Estratégia Esperta | B5 a B8 | |
+| 17 | **L9** O robô esperto: o que falta | B9 | estende a Esperta |
+| 18 | **L10** Forma, custo na Pergunta e crítico | B9 | a Esperta escolhe a resposta que paga |
+| 19 | B10 e **L11** fechamento | tudo | verificador e publicação |
+
+Avisos para os donos das B (anotar no plano do balanceador quando a etapa começar; este commit não mexe nele):
+- **B4:** a condição do mestre no treino entra por `catalogoDeCondicoes` (o contrato da L1), **não** por
+  `condicoesCriadas`, que também liga "guarda a condição na ficha" (`lib/batalha/mesa.ts:113-118`;
+  `stores/batalha/condicoesNaFicha.ts`).
+- **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só.
+- **B7:** a escolha de área do robô lê o "em quem" de cada efeito (L4): cura em aliado na área conta como ganho. As casas
+  de uma Muralha (L7) contam como parede no `movimentoDoRobo`.
+- **B8:** só companions; `criarInvocado` na mesa em memória, o robô que invoca e a soma no dono já vieram na L2.
+- **B9:** o dano esperado da Esperta lê o "Só se" (L4) em cada alvo.
+
+---
+
+## 6. As etapas do laboratório
+
+Em todas: dono `programador-frontend` (TS do motor e da tela; skills do Emil antes de mexer na tela, CLAUDE.md §2l), Opus
+5.5 max; `verificador-realidade` no fim; `automacao-devops` publica. Provas = 1 a 3 testes (vitest, 1 por lacuna) + o
+estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de publicar.
+
+### L1. Arena completa e a bancada do laboratório (ARE)
+- **Arquivos:** `stores/arenaStore.ts` (`mesaDaArena`), `lib/arena/{grade,montagem,tipos}.ts`, `lib/batalha/mesa.ts` (o
+  contrato), `stores/batalha/{selos,nucleo,companions,condicoesNaFicha}.ts`, `pixi/palcoDaArena.ts`,
+  `components/arena/PalcoDaArena.tsx` (usa `pixi/drawZonas.ts` e `pixi/drawAuras.ts`), `lib/batalha/zona.ts` (o
+  comentário velho da linha 12); novos `lib/laboratorio/personas.testkit.ts`, `lib/laboratorio/estresse.test.ts`,
+  `e2e/lab-arena.spec.ts` e `e2e/helpers/laboratorio.ts`.
+- **Faz:**
+  - `mesaDaArena` ganha `deslocarToken`, `empurrarToken` e `voltarEmpurrao` pelo caminho único
+    (`caminhoDoDeslocamento`, `lib/batalha/deslocamento.ts:50`) na grade da Arena: sem paredes, parando em ficha e na
+    borda.
+  - Ganha `porCompanionsAoLado` e `tirarTokensDosCompanions` (casas livres coladas no dono; hoje o companion é recusado
+    em `stores/batalha/companions.ts:14` e `:30`).
+  - Contrato novo `catalogoDeCondicoes?()`, só leitura, separado de `condicoesCriadas?()` (que continua querendo dizer
+    "guarda na ficha"); a resolução do selo (`stores/batalha/selos.ts:200`, `nucleo.ts:127`) lê o catálogo de qualquer
+    um dos dois. A Arena lê o catálogo do mestre, como a mesa da aventura (`stores/mesaDaAventura.ts:216`).
+  - O palco da Arena desenha zonas e auras com a mesma camada do mapa (hoje só chão, grade, alcance, fichas e Judge:
+    `pixi/palcoDaArena.ts:168`).
+  - A casa do Judge conta como ocupada em `casaLivrePertoDe`, e o Judge nasce ao sul quando o norte cairia nas linhas 0
+    e 1 (`lib/arena/montagem.ts:63`).
+  - A bancada: as 11 personas como fichas de teste (só o que já dá para montar hoje), o estresse (§2) e o ajudante da
+    jornada que sobe o app com as personas no disco de mentira.
+- **Pronto quando:** empurrar, puxar e levar quem usa funcionam na Arena, com Desfazer; companions nascem; a condição do
+  catálogo vale na Arena com as peças dela; zona e aura aparecem; nada nasce embaixo do Judge; `contratoDoCombate.test.ts`
+  verde (a regressão do conserto); tsc do client e do Worker limpos.
+- **Testes (3):** (1) `components/arena/arenaComoMesa.test.ts`: a Onda Sísmica do Geomante (Mover longe 2) leva o Bastião
+  2 casas na grade 12x8, e o Desfazer o devolve; o Lamaçal (zona) chega ao palco. (2) no mesmo arquivo, a Mira com a
+  Presa: a Presa nasce colada e fora da casa do Judge; a técnica que põe uma condição criada no catálogo com "Efeito na
+  vez 5" tira 5 no começo da vez do alvo, e nenhuma ficha de verdade muda. (3) o estresse, primeira rodada.
+- **Arena (jornada):** Geomante contra Bastião: Onda Sísmica (o Bastião anda 2), Lamaçal (a zona aparece), Desfazer; a
+  Mira entra com a Presa ao lado. De 3 a 5 prints em `provas/L1/`.
+- **Balanceador:** nada muda (mesma semente, mesmo resumo); o `catalogoDeCondicoes` é o que a B4 vai usar.
+- **O dono percebe:** na Arena, empurrão e puxão mexem as fichas de verdade, zonas e auras aparecem no chão, os
+  companions entram, as condições que você criou funcionam com as regras delas, e nada nasce escondido embaixo do Judge.
+
+### L2. Invocação completa (INV, §3)
+- **Precisa de:** L1, B3.
+- **Arquivos:** `lib/batalha/mecanica/{pecas,modelo,leitura,resumo,textoGerado,categoria}.ts` (a peça v8;
+  `VERSAO_DA_MECANICA` 8 com `precisaDaVersao8`; `tipoDasPecas` devolve "invocacao" quando há a peça),
+  `lib/batalha/invocacao.ts`, `lib/batalha/combate.ts` (`NumerosDoInvocado`, `InvocacaoPendente` e `InvocadoNaBatalha`
+  com os campos novos), `stores/batalha/{invocacao,golpe,naMesa}.ts`, `lib/livros/combate.ts` (a ficha do invocado com
+  molde), `lib/arena/{invocados,reacaoDoBoneco}.ts`, `stores/arenaStore.ts` (`colocarInvocadoNaArena` com tamanho e N por
+  uso), `components/batalha/editor/pecas/PecaInvocacao.tsx`,
+  `components/batalha/{InvocacoesDoMestre.tsx,dadosDaInvocacao.ts,mesaDoMestre.ts,pedidosDaVez.ts}`,
+  `lib/batalha/vistaDoJogador.ts`, `net/batalhaNoHost.ts` (o pedido do dono pelo invocado dele, como o do companion;
+  `net/protocol.ts` intocado), `lib/treino/{mesaEmMemoria,robo,lutaAutomatica,balanceador,opcoesDoRobo,coberturaDoRobo}.ts`
+  e o novo `lib/treino/roboDosInvocados.ts`.
+- **Faz:** o §3 inteiro. No robô: invoca quando o máximo não está cheio e ele paga (com a carga cheia e Ultra, o Ultra) e
+  joga a carta do bando (cada membro no alvo sugerido; andar, só depois da B7). No registro, `COBERTURA_DA_INVOCACAO`,
+  com uma linha por opção da peça.
+- **Pronto quando:** as 6 frases do §3.1 na tela, e a tira do menu diz "Invocação"; a peça v7 roda igual (§3.4); Arena,
+  mapa, jogador e balanceador como no §3.3; tsc do client e do Worker limpos e `lib/nuvem/pureza.test.ts` verde.
+- **Testes (3):** (1) leitura e colocação: a Armadura Viva v8 (2x2, anda 3, imagem própria, desvia sozinho com d20 + 5,
+  vida "Espírito x 5", 2 por uso, Ultra "3x o comum" com a imagem do Colosso) nasce com os números certos (Espírito 30 =
+  150 de vida), `size` 2 e a imagem da peça; o Cavaleiro v7 do print #90 lê anda 2, 1x1, não reage, Ultra comuns + 1 e a
+  imagem do cartão. (2) `components/arena/invocacaoPelaPeca.test.ts`, estendido: na Arena, a Armadura ocupa 2x2 livres
+  colada no Kael; o golpe nela rola o d20 + 5 dela; com "não reage", a pílula aparece e o dano vai direto; com "some
+  quando o dono cai", o bando sai quando o Kael cai. (3) `lib/treino/roboDosInvocados.test.ts`: Kael contra 2
+  Marinheiros, 20 lutas: o robô invoca, o bando golpeia e o dano das Armaduras soma na linha do Kael; com a opção
+  desligada, o registro é o de antes.
+- **Arena (jornada):** editor > Kael > Armadura Viva: imagem, 2x2, "desvia sozinho +5", Ultra "3x" > Salvar > Arena >
+  Invocar > nascem coladas > atacar uma: a caixa mostra o d20 dela > Concentrar 3 > Ultra: os comuns saem e o Colosso
+  nasce com a imagem dele.
+- **Balanceador:** as lutas do Kael e do Morvath mostram as invocações nas "mais usadas" e o dano delas na linha do dono.
+- **O dono percebe:** a peça pergunta tudo: a imagem do token, se ele desvia (e com quanto), quanto anda, o tamanho,
+  quantas nascem, quem comanda, quanto duram e quão forte é o Ultra, com o número já calculado ao lado. A criatura pode
+  usar a ficha de um monstro do bestiário ou ser uma cópia sua. A Armadura que você fez com "2 blocos" passa a dizer
+  "anda 2 casas", porque era isso que o programa fazia; o tamanho agora é outra opção.
+
+### L3. Reação combinável, ação fora da vez e guarda (DEV, FORA, GUA)
+- **Precisa de:** B6.
+- **Arquivos:** DEV: `lib/batalha/mecanica/{pecas,modelo,leitura,resumo}.ts` (`PecaDevolve`; o `reacao.devolve` e as
+  travas em `modelo.ts:1342`, `:1356-1357` e `:1544-1545`), `lib/batalha/mecanicasAMao.ts` (`reacaoComODevolve`,
+  `:1403-1419`), `lib/batalha/{reacao,reacaoComTecnica}.ts`, `stores/batalha/golpe.ts`,
+  `components/batalha/editor/pecas/PecaDevolve.tsx`, `components/batalha/blocos/BlocosDoFim.tsx`. FORA:
+  `lib/batalha/combate.ts` (`ContraAtaque`, `:847-863`, ganha "só isto" e "de graça"), `lib/batalha/mecanica/modelo.ts`
+  (o efeito), `components/batalha/blocos/BlocoDosEfeitos.tsx`, `components/batalha/{MenuDaVez.tsx,dadosDoMenu.ts}`. GUA:
+  `lib/condicoes/{modelo,traducao,leitura}.ts`, `lib/batalha/{condicoes,selos}.ts` (onde o corte do dano recebido
+  entra), `components/condicoes/editor/pecas/PecaDanoCura.tsx`. Robô: `lib/treino/roboDaReacao.ts` (da B6) e
+  `coberturaDoRobo.ts`.
+- **Faz:**
+  - DEV, o literal de 01h45. A defesa: toma inteiro, toma N%, anula, ou rola o d20 (anula com X), como hoje. O que volta,
+    ligado à parte: N% (1 a 100) **do golpe inteiro, do que eu tomei ou do que a defesa segurou**, mais um atributo, com
+    ou sem a reação de quem atacou; ou "revida com um golpe" (o FORA, em quem atacou, que reage). Quando volta: sempre,
+    só se o d20 anular (desviou), ou só se não anular. O "escolhe na hora" vira "quem reage escolhe: só defender, ou
+    defender e devolver". O d20 passa a aceitar o devolve (hoje `aindaNaoRoda`). **Uma coisa, um lugar:** o "Devolve em
+    quem atacou" sai do bloco da reação e mora só na peça; a de antes lê como hoje (o "metade do que ficou").
+  - FORA: o efeito "Age fora da vez", que nasce como o contra-ataque de hoje (fica guardado até ser usado, o golpe de
+    origem ser desfeito ou a batalha acabar), com "só Atacar", "só a técnica X" ou "qualquer", de graça ou pagando, e "de
+    quem usa" ou "do alvo" (o aliado ou a criatura). A técnica X sem alvo sai na hora. Teto: 1 ação fora da vez por
+    golpe de origem; o revide não gera revide.
+  - GUA: no Dano e cura da condição, "parte do dano que eu recebo vai para quem pôs: X%, se estiver a até N casas" (sem
+    posição, como no treino sem mapa, vale). A parte vai direto para quem pôs (passa pelo Escudo e pelos cortes dele, sem
+    reação); o Desfazer volta os dois.
+- **Pronto quando:** DEV: as 4 combinações do dono funcionam, e a técnica de antes é igual. FORA: o golpe fora da vez
+  nasce só com o permitido, e o Desfazer o tira. GUA: a parte do dano vai para quem pôs, com Desfazer.
+- **Testes (3):** (1) `lib/batalha/devolveCombinavel.test.ts`: (a) toma inteiro e devolve 100% do golpe; (b) rola o d20
+  com "só se desviar": desviou, volta o golpe inteiro; não desviou, toma e nada volta; (c) fica com 50% e revida com o
+  Atacar, e o atacante reage; (d) a de antes (escolha + metade) igual a hoje. (2) a Mira usa o "Comando: Ataque!"
+  (Bônus): a Presa ganha o golpe fora da vez, o menu mostra só o Atacar, de graça; o Desfazer tira. (3) o Bastião põe
+  "Guardado" (100%, 1 casa) na Clériga: o golpe de 40 nela vai inteiro para ele; em `lutaAutomatica` (Bastião e Clériga
+  contra 2 Marinheiros, 20 lutas) o robô usa a Guarda, e a reação combinada aparece nas "mais usadas".
+- **Arena (jornada):** Brakka com o Revide contra o Bastião: a caixa da reação mostra "rola o d20 e devolve o golpe";
+  desviou, o golpe volta inteiro.
+- **O dono percebe:** o "Devolve o golpe" faz as duas coisas que você perguntou: tomar o dano e devolver, ou desviar e
+  devolver o golpe inteiro, e cada parte liga e desliga com o número. Aparecem o "age fora da vez" (o comando para o
+  bicho atacar na hora) e a guarda (o dano do aliado vem para você).
+
+### L4. "Só se" e "Enquanto", variáveis na fórmula e "em quem" (SOS, FOR, EMQ)
+- **Precisa de:** L1 (o "pelas costas" usa a frente da ficha na Arena).
+- **Arquivos:** SOS: `lib/batalha/requisitos/{modelo,avaliar}.ts` (avaliar em cada alvo; o requisito novo "pelas
+  costas", pela frente da ficha, `lib/batalha/mesa.ts:165-167`), `lib/batalha/mecanica/{modelo,pecas,leitura}.ts` (o
+  multiplicador extra, `modelo.ts:223-227`, com "só se" e "soma +N"; Raça, Muda atributo, Dispara sozinha e Resiste com
+  "enquanto"; a Resiste de antes lê o `enquanto` dela como o requisito do acumulador), `stores/batalha/nucleo.ts`
+  (`:609-613`, os fatos de cada alvo), `lib/batalha/{passivas,resiste}.ts`, `components/batalha/blocos/BlocoDoDano.tsx` e
+  o componente novo `components/batalha/blocos/SoSe.tsx` (o mesmo nos dois lugares). FOR: `lib/batalha/formula.ts`
+  (`:17-20`, `:361-407`), `lib/batalha/mecanica/modelo.ts` (`:629-633`, `:740-748`), `BlocoDoDano.tsx` (`:68-101`). EMQ:
+  `lib/batalha/mecanica/{modelo,leitura}.ts` (`leitura.ts:405`), `stores/batalha/selos.ts`,
+  `components/batalha/blocos/BlocoDosEfeitos.tsx` (`:139`, `:177`, `:191`).
+- **Faz:** SOS como na tabela, com até 3 estados por "Só se", todos valendo, conferidos em cada alvo na hora do golpe e
+  de novo a cada leitura da passiva. FOR: as variáveis são lidas na hora, como os Valores da ficha; o nome de atributo do
+  sistema vence a variável, e o editor avisa. EMQ: o campo "em" em cada efeito.
+- **Pronto quando:** SOS: o x2 só nos alvos que cumprem, e a passiva liga e desliga com o estado; a Resiste de antes
+  igual. FOR: as variáveis valem em dano, cura, CD e custo. EMQ: na área, cada efeito pega o lado dele; cura e tirar
+  condições aceitam o inimigo.
+- **Testes (3):** (1) a Execução do Brakka (x2 só se o alvo estiver abaixo de 30%) em 2 alvos, um a 25% e outro a 80%:
+  só o primeiro leva x2; o Limiar Sangrento (+20 de Força enquanto a minha vida estiver abaixo de 30%) liga ao cair
+  abaixo e desliga ao curar. (2) a Fúria Crescente ("10 + Vida que falta / 10") a 50 de 100 dá 15; em `lutaAutomatica`
+  (Brakka, 20 lutas) ela aparece nas "mais usadas". (3) a Luz Sagrada da Clériga (raio 1, todos): o inimigo leva o dano,
+  e o aliado cura; o Choque Térmico da Lyra tira o Queimando do inimigo.
+- **Arena (jornada):** a Sombra pelas costas do Bastião (a frente dele virada): a Punhalada mostra x2; de frente, não.
+- **Balanceador:** é motor (o robô não decide nada novo); linhas `motor` no registro.
+- **O dono percebe:** "só se" e "enquanto" em toda parte: dobro de dano só no inimigo ferido, envenenado ou pelas costas,
+  e a passiva que só vale com pouca vida. A fórmula entende "vida que falta", "SP", "Escudo" e o nome do acumulador. Na
+  área, a cura pega os aliados e o dano, os inimigos.
+
+### L5. Gatilhos novos e pilhas (GAT, PIL)
+- **Precisa de:** L3 (o "Age fora da vez").
+- **Arquivos:** `lib/batalha/mecanica/pecas.ts` (`QuandoOGatilhoDispara`, `:200`; `EfeitoDoGatilho`, `:206-213`; o "de
+  quem"), `stores/batalha/nucleo.ts` (`:652-684`: a fila dos gatilhos passa a levar o "derrubou" e o "esquivou" que o
+  acumulador já calcula), `lib/batalha/passivas.ts`, `stores/batalha/formas.ts` (`:151-173`, ligar a forma pelo
+  gatilho), `lib/batalha/transformacao.ts`, `components/batalha/editor/pecas/PecaGatilho.tsx`. PIL:
+  `lib/itens/modelo.ts` (`:231-236`), `lib/condicoes/{gatilho,traducao}.ts`,
+  `components/condicoes/editor/pecas/PecaGatilho.tsx`.
+- **Faz:** os momentos, o "de quem" e o efeito. No "ao ser atingido (antes do dano)", a forma ligada pelo gatilho já corta
+  o dano daquele golpe. PIL: o gatilho da condição "ao chegar a N pilhas".
+- **Pronto quando:** GAT: os 2 momentos novos, o "de quem" e o efeito na tela e no motor, com Desfazer. PIL: a condição
+  estoura em N pilhas e some ou continua, como escolhido.
+- **Testes (3):** (1) a Sede de Sangue do Brakka (ao derrubar: cura 30 e age fora da vez) e o Instinto do Kael (ao
+  esquivar: o próximo golpe com vantagem). (2) a Pele de Pedra do Kael (ao ser atingido: liga a forma Pedra, -50% de dano
+  recebido): o mesmo golpe já sai com -50%; a Fúria da Mira (de quem: minhas criaturas; ao cair): a Presa cai, e a Mira
+  ganha +20 de Força. (3) a Toxina Cumulativa da Sombra (5 pilhas: Paralisado, e some): 5 acertos paralisam; em
+  `lutaAutomatica` (Sombra contra Bastião, 20 lutas) os gatilhos novos disparam.
+- **Arena (jornada):** Kael com a Pele de Pedra apanha: a forma liga, e o registro mostra o dano já cortado.
+- **Balanceador:** motor (o "Ativar?" é respondido pelo `passivasDoRobo` de hoje); a ação fora da vez é usada como o
+  contra-ataque da B6.
+- **O dono percebe:** a passiva dispara quando você derruba alguém, quando desvia, quando a sua criatura cai, e pode ligar
+  uma forma ou chamar uma invocação sozinha. A condição pode estourar ao juntar N pilhas.
+
+### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
+- **Precisa de:** B5, L2.
+- **Arquivos:** PRO: `lib/condicoes/modelo.ts` (o bloqueio novo; o "contra quem pôs" no filtro do Ataca com),
+  `lib/batalha/valeEm.ts` (`FatosDoGolpe` com "o alvo é quem pôs"), `lib/batalha/golpe.ts` (`:398-405`, a conferência;
+  `:1746-1759`, o alvo sugerido), `lib/batalha/condicoes.ts`,
+  `components/condicoes/editor/pecas/{PecaBloqueio,PecaAtaque}.tsx`. ACO: `lib/condicoes/{modelo,traducao}.ts` (a família
+  nova), `lib/batalha/acoes.ts` (`:87-98`), a peça nova `components/condicoes/editor/pecas/PecaAcoes.tsx`. LAD:
+  `lib/batalha/mecanica/modelo.ts` (o efeito), `lib/batalha/{equipes,turnos,invocacao,vistaDoJogador}.ts`
+  (`equipes.ts:134-138`, `:155-158`), `lib/treino/robo.ts`.
+- **Faz:** PRO e ACO como na tabela. LAD: em quem está de pé, uma condição que troca o lado na luta até o prazo (o PJ
+  encantado passa a ser comandado pelo mestre e volta ao jogador no fim); em quem caiu ("erguer"), volta com a vida do
+  Reviver e entra no bando de quem usou, como invocado com o molde dele (L2). O robô usa no inimigo de pé que mais bate,
+  ou no caído.
+- **Pronto quando:** PRO: a regra recusa o alvo errado com o motivo, e o sugerido e o robô respeitam. ACO: as ações da
+  vez somam e tiram enquanto a condição dura. LAD: o lado troca e volta no prazo; o caído erguido entra no bando; o
+  Desfazer volta tudo.
+- **Testes (3):** (1) o Provocar do Bastião (forte, 2 turnos): o Marinheiro provocado não mira a Clériga com técnica de
+  alvo único ("Provocado: só mira Bastião"), e o alvo sugerido é o Bastião; o leve dá desvantagem contra outro. (2) a
+  Inspirar Pressa da Clériga (+1 Simples na próxima vez): a Rosa dá 2 golpes Simples; a Lentidão (-1 Bônus) tira a
+  Bônus. (3) o Encantar da Yume (2 turnos): o Marinheiro bate no outro e volta ao lado dele no prazo; o Morvath ergue o
+  caído, e ele entra no bando; em `lutaAutomatica` (20 lutas) o robô usa os dois, e o placar fecha.
+- **Arena (jornada):** o Bastião provoca, e a mira do inimigo só acende o Bastião.
+- **O dono percebe:** provocar de verdade, dar ou tirar ações de alguém por alguns turnos, encantar um inimigo e erguer um
+  caído para lutar do seu lado.
+
+### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
+- **Precisa de:** B7, L3.
+- **Arquivos:** MOV: `lib/batalha/mecanica/modelo.ts` (`:371-378`), `lib/batalha/deslocamento.ts`,
+  `stores/batalha/selos.ts` (`:361-399`), `lib/batalha/mesa.ts`, `stores/{mesaDaAventura,arenaStore}.ts`,
+  `lib/treino/mesaEmMemoria.ts`, `components/batalha/blocos/{PecasDoMover,BlocoDosEfeitos}.tsx` (o "Só em inimigo" de
+  `:242-246` sai), a mira (o ponto que o golpe já leva, `lib/batalha/golpe.ts:1365`). MUR:
+  `lib/batalha/{zona,deslocamento}.ts`, `lib/batalha/alcance/quemEntra.ts`, `stores/mesaDaAventura.ts`,
+  `lib/treino/movimentoDoRobo.ts`, `components/batalha/blocos/PecasDaZona.tsx`, `pixi/drawZonas.ts`. PER:
+  `lib/batalha/mecanica/pecas.ts`, `stores/batalha/nucleo.ts` (depois de cada passo de andar e de cada deslocamento),
+  `lib/batalha/movimentoEmBatalha.ts`.
+- **Faz:** os rumos (trocar de lugar são 2 deslocamentos com 1 Desfazer); a Muralha não nasce em casa ocupada; o "perto"
+  usa o FORA, 1 por rodada. O robô escolhe a casa do salto (a livre mais perto do alvo mais ferido, de onde o melhor
+  golpe alcança).
+- **Pronto quando:** MOV: os 5 rumos na Arena e no mapa, com Desfazer. MUR: as casas da zona são parede para andar,
+  empurrar e mirar enquanto ela dura. PER: o golpe em quem entra ou sai de perto, 1 por rodada.
+- **Testes (3):** (1) a Substituição da Yume troca de lugar com a cópia; o Vórtice do Geomante puxa os 3 do raio para o
+  centro; o Resgate do Bastião puxa a Clériga; o Desfazer volta todos. (2) a Muralha de Pedra (linha de 3, 2 rodadas): o
+  espadachim não passa, o empurrão bate nela, e depois de 2 rodadas passa; com "passagem e visão", o tiro não passa. (3)
+  a Sentinela do Bastião: o inimigo que sai de perto leva o golpe; em `lutaAutomatica` com mapa (20 lutas) ela dispara, e
+  o portão de tempo da B7 (até 1,4x) continua.
+- **Arena (jornada):** o Geomante ergue a Muralha, e o Bastião não atravessa; a Yume troca de lugar com a cópia.
+- **O dono percebe:** trocar de lugar, saltar para a casa escolhida, puxar todos para o centro, salvar o aliado puxando-o,
+  erguer muralhas que ninguém atravessa e o golpe em quem foge de perto.
+
+### L8. Salto e armadilha (SAL, ARM)
+- **Precisa de:** B7.
+- **Arquivos:** SAL: `lib/batalha/mecanica/modelo.ts` (`:241-251`), `lib/batalha/{golpe,area}.ts` (`area.ts:191`),
+  `components/batalha/blocos/BlocoDoDano.tsx` (`:122-131`). ARM: `lib/batalha/zona.ts`, `lib/batalha/mecanica/modelo.ts`
+  (a pega da zona), `components/batalha/blocos/PecasDaZona.tsx`.
+- **Pronto quando:** SAL: até K saltos, cada um com a reação do novo alvo. ARM: a zona tira o dano da técnica e some
+  depois de N disparos.
+- **Testes (2):** (1) o Ricochete da Rosa (1 salto, até 3 casas, 50%): o 2º alvo é o mais perto e leva a metade, com a
+  reação dele; com "para se errar", para. (2) a Runa Explosiva da Lyra (some no 1º disparo): explode em quem entra e
+  some; em `lutaAutomatica` com mapa, ela dispara.
+- **Arena (jornada):** a Rosa ricocheteia entre 2 bonecos colados.
+- **O dono percebe:** o tiro que ricocheteia, o raio que salta de inimigo em inimigo e a mina que explode em quem pisa.
+
+### L9. O robô esperto: o que falta (ROB)
+- **Precisa de:** B9.
+- **Arquivos:** `lib/treino/{robo,roboEsperto,coberturaDoRobo,inventarioDaLuta}.ts`.
+- **Faz:** o papel pelas peças (`robo.ts:253-259` lê o Tipo escrito): inimigo que só ganha condição negativa = Debuff;
+  Escudo = proteção antes do golpe; tirar condições = em quem tem a negativa. O custo que derruba soma o "ao usar", o
+  "depois" (`custoEmHp`) e o "paga vida" (`robo.ts:221-227`); vale também na Simples, porque é conserto. A cura pelo
+  recurso: SP quando o SP não paga a melhor técnica; Escudo em quem vai apanhar. O preparo segue a regra do Concentrar:
+  só quando o golpe liberado vale 2x o melhor de agora (`robo.ts:135`).
+- **Pronto quando:** as 4 regras na Esperta e a do custo também na Simples; o inventário da B4 para de listar essas
+  técnicas como puladas.
+- **Testes (3):** (1) a técnica montada que só põe Lento, num cartão com o Tipo "Ativa" escrito: a Esperta a usa como
+  Debuff. (2) o Brakka com 50 de vida não usa o Golpe Sangrento (60 "depois"), nas duas estratégias. (3) a Lyra sem SP
+  usa o Ritual de Mana; a Rosa usa o Mirar antes do Tiro Certeiro quando ele vale 2x o melhor golpe.
+- **Arena e site:** seguem com `OPCOES_DE_HOJE` (a decisão 3 do balanceador); só o conserto do custo muda lá (o NPC deixa
+  de se derrubar).
+- **O dono percebe:** o balanceador deixa de errar com fichas montadas no editor: o robô não se mata com custo de vida,
+  recupera SP quando precisa e prepara o golpe grande.
+
+### L10. Forma, custo na Pergunta e crítico (FRM, PCU, CRI)
+- **Precisa de:** B9.
+- **Arquivos:** FRM: `lib/batalha/mecanica/pecas.ts` (`PecaTransformacao`, `:263-285`), `lib/batalha/transformacao.ts`,
+  `stores/batalha/formas.ts`, `components/batalha/dadosDoMenu.ts` (`:1057-1058`: o Ativar ganha mira quando o "ao ligar"
+  tem área), `components/batalha/editor/pecas/PecaTransformacao.tsx`. PCU: `lib/batalha/mecanica/{pecas,leitura}.ts`
+  (`pecas.ts:135-151`; o caminho do SP do Imbuir, `leitura.ts:594`), `lib/batalha/golpe.ts` (`:1431-1432`),
+  `components/batalha/editor/pecas/PecaPergunta.tsx`, a mira. CRI: `lib/batalha/reacao.ts`, `lib/condicoes/modelo.ts`,
+  `components/condicoes/editor/pecas/{PecaAtaque,PecaMarca}.tsx`.
+- **Pronto quando:** FRM: o "ao ligar" com área, o "acaba quando" e o "ao acabar" rodam, e a Fadiga de antes é igual.
+  PCU: a resposta cobra o preço dela, e a que não cabe fica apagada. CRI: o crítico vale na faixa e com o multiplicador
+  escolhidos.
+- **Testes (3):** (1) o Urso do Kael ("ao ligar: Amedrontado a 2 casas"; "Escudo da forma 150, acaba quando zera"): o
+  Rugido pega os 2, e a forma acaba ao zerar o Escudo; o Manto da Lyra explode ao acabar. (2) o Pacto Variável da Lyra
+  (10, 20 ou 40 de HP): a resposta que a vida não paga fica apagada, e o HP cobrado é o da resposta. (3) o Olho da
+  Garganta da Sombra (crita com 1 a 3, x2): o 2 natural crita x2; em `lutaAutomatica` a Esperta escolhe a resposta paga
+  de mais dano.
+- **Arena (jornada):** o Kael vira Urso, e o Rugido pega quem está a 2 casas.
+- **O dono percebe:** a forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; a pergunta "quanto você
+  paga?" que muda o dano; o crítico mais fácil contra o alvo marcado.
+
+### L11. Fechamento (junto da B10)
+- `verificador-realidade` item a item contra os literais de 29/11 (01h35 e 01h45) e as 22 linhas do §4; o estresse com
+  todas as personas completas; `automacao-devops` publica app, Worker e site; `HANDOFF.md` e a linha de feito no
+  `PEDIDOS.md`.
+- A próxima fila: uma rodada nova da fase A (§2), com estilos que ainda não passaram (bardo, alquimista, vampiro, piloto,
+  pistoleiro de duas armas), sobre a main publicada.
+
+---
+
+## 7. Regras de toda etapa L
+- Antes: `git status` (não pegar arquivo de outra frente; `net/protocol.ts` e `stores/batalha/ordem.ts` intocados), disco
+  de 8 GB ou mais (abaixo de 5 GB, parar), RAM de 6 GB ou mais, **1 tsc por vez**
+  (`NODE_OPTIONS=--max-old-space-size=7168`, `rtk proxy npx tsc --noEmit`), 1 suíte pesada por vez (o estresse e a
+  jornada não rodam juntos).
+- Commit só dos próprios caminhos (`git commit -m ... -- <caminhos>`), mensagem em inglês.
+- **Versão da mecânica:** cada etapa publicada que cria chave nova sobe `VERSAO_DA_MECANICA` em 1 (a L2 leva a 8; depois
+  9, 10...), com `precisaDaVersaoN` só quando a chave nova aparece: a técnica de antes regrava byte a byte igual, e o app
+  velho mostra "atualize o app".
+- **O "sempre" do balanceador:** todo membro novo de união (efeito, momento do gatilho, família ou bloqueio de condição,
+  rumo do Mover, opção da invocação) ganha a linha em `lib/treino/coberturaDoRobo.ts`; a tabela que ainda não existe
+  (gatilhos, efeitos do gatilho, rumos, invocação) nasce na etapa que cria o primeiro membro. Se o robô decide, a decisão
+  fica atrás de uma chave de `OpcoesDoRobo`, e o site e a Arena seguem com `OPCOES_DE_HOJE`.
+- **Site e Worker:** o editor é o mesmo (`quemEditaAMecanica`), sem código próprio do site. O motor vai embutido no
+  Worker: a etapa que mexe no motor roda `tsc -p lobby/nuvem/tsconfig.json` e `lib/nuvem/pureza.test.ts` e publica o
+  Worker junto.
+- **Uma coisa, um lugar** (26/11): nenhum campo duplicado entre a peça e o texto; o texto da carta sai das peças.
+- Fim da etapa: os 1 a 3 testes, o estresse, a jornada só por cliques (vista vermelha antes, regra de 23/11), o
+  `verificador-realidade` contra o pedido literal, publicar (`scripts/publicar-versao.cjs --publicar --com-google`) e a
+  limpeza segura de disco (28/11).
+- Um `Workflow` por etapa: `pipeline(construir, provar, verificar, publicar)`, 1 escritor, sem fan-out de escrita (o
+  motor é acoplado); leitura em paralelo só nos revisores.
+
+---
+
+## 8. Riscos
+1. **A técnica de antes mudar de comportamento.** Cada etapa tem um teste com a peça de antes igual (L2-1, L3-1d, L4-1) e
+   a regra de regravar igual.
+2. **App velho e técnica nova** (versão 8 em diante): "atualize o app"; avisar para atualizar todos os PCs no dia. A
+   condição com família nova (Ações na vez) num app velho segue o que a E1 da leva fizer com a Nota.
+3. **Mudar o duelo do site sem querer.** Tudo novo no robô fica atrás de `OpcoesDoRobo`; a mesa em memória só invoca com
+   a opção; teste "opção desligada = o registro de antes" em toda etapa que mexe no robô.
+4. **Invocação forte demais por fórmula** (Espírito x 5 com Espírito alto). O editor mostra o número final, o balanceador
+   mede, e o mestre ainda ajusta no Colocar.
+5. **Ação fora da vez em cadeia.** 1 por golpe de origem; o revide sai sem Devolve.
+6. **Converter um PJ.** Quem comanda vira o mestre até o prazo; a vista do jogador mostra "Encantado por Yume" e devolve
+   no fim.
+7. **Muralha em cima de ficha.** A zona pula as casas ocupadas.
+8. **Desempenho.** Invocados, gatilhos de "perto" e saltos deixam a luta mais longa: o portão de 1,4x da B7 vale para a
+   L7 e a L8, e o estresse imprime o tempo.
+9. **Linhas citadas velhas.** A leva das condições mexe em boa parte destes arquivos: o dono de cada etapa confere as
+   linhas antes de começar.
+10. **Máquina** (pouca RAM, disco a 97%): 1 tsc, 1 suíte pesada, nada em paralelo com outra frente que rode tsc.
+
+---
+
+## 9. Decisões do Claude (o dono não responde perguntas; todas desfazíveis)
+1. **Fila única com o balanceador** (§5): a B3 vai para a frente (é o registro que toda etapa L usa); a B4 e a B6 vêm
+   antes da B1 e da B2, que só precisam vir antes da B7; a metade "invocação" da B8 vem na L2. O plano do balanceador não
+   muda por dentro.
+2. **Padrão = hoje:** a peça de antes roda igual e à vista (a D2 da leva das condições).
+3. **"Blocos que ocupa" é o movimento:** a chave `casas` continua sendo o movimento, a tela diz "anda N casas" (0 a 99), e
+   o tamanho é um campo novo.
+4. **Invocado novo nasce "não reage"** (decisão 8 do dono, 31/10), agora como pergunta da peça e pílula à vista; a regra
+   escondida sai do motor.
+5. **Ultra:** padrão "os comuns juntos + 1" (decisão 10), mais "N vezes o comum" e "números próprios"; tirar os comuns e
+   gastar a carga viram caixas, marcadas como hoje.
+6. **Força pela ficha:** vida e dano aceitam o Número (fórmula de quem invoca), lido na hora do Invocar.
+7. **Sem mestre** (o treino), o bando é do robô do lado do dono; **o duelo do site não invoca** nesta fila (motivo na
+   tela), porque pede a tela do bando no site.
+8. **Um mecanismo por ideia** (§4.1): guarda = parte do dano para quem pôs; ação fora da vez = o contra-ataque de hoje
+   generalizado; ligar forma por gatilho = a mesma ação fora da vez; "Só se" e "Enquanto" = um componente.
+9. **Devolve num lugar só:** a peça Devolve; o "devolve" do bloco da reação vira a peça.
+10. **Modelo:** Opus 5.5 max nas etapas L (pedido de 29/11, só nesta frente; vence aqui o "nada de max" de 18/10); as B
+    seguem o plano delas.
+11. **Testes:** 1 a 3 por etapa, 1 por lacuna, mais o estresse e 1 jornada por cliques.
+12. **Personas = fichas de teste no código** (`lib/laboratorio/`), nunca fichas do dono.
+13. **Judge:** a casa dele conta como ocupada, e ele nasce ao sul quando o norte cairia nas linhas 0 e 1.
+14. **Publicar ao fim de cada etapa L** (regra de 26/11), e o conserto `4b35d3ea` já (regra de 09/11), se o orquestrador
+    concordar.
+15. Sem diagrama neste commit (o commit é só deste PLANO); o diagrama da fila pode entrar em `docs/diagrams/` na L1.
+
+---
+
+## 10. O que o dono vai perceber
+- **Primeiro, a Arena:** empurrão e puxão mexem as fichas, zonas e auras aparecem no chão, os companions entram, as
+  condições que você criou valem com as regras delas, e nada nasce escondido embaixo do Judge.
+- **Depois, a Invocação inteira:** a peça pergunta a imagem do token, se ele desvia (e com quanto), quanto anda, o tamanho
+  (1x1, 2x2, 3x3), quantas nascem por vez, quem comanda (você ou o jogador), quanto tempo duram e quão forte é o Ultra,
+  com o número já calculado ao lado. A criatura pode ser um monstro do seu bestiário ou uma cópia do invocador, e cresce
+  com os atributos dele. No balanceador, o robô passa a invocar.
+- **O "Devolve o golpe"** faz o que você perguntou: tomar o dano e devolver, ou desviar e devolver o golpe inteiro; cada
+  parte liga e desliga com o número.
+- **Mais opções sem repetir efeito:** "só se" (dobro no inimigo ferido, envenenado ou pelas costas), "enquanto" (a passiva
+  da vida baixa), a fórmula com "vida que falta", a cura que pega os aliados na mesma área do dano, a passiva que dispara
+  ao derrubar ou ao desviar, o golpe fora da vez, a guarda, o provocar, ganhar e perder ações, encantar e erguer caídos,
+  muralhas, trocar de lugar, ricochete, minas, formas que explodem e perguntas com preço.
+- **Toda peça nova entra no balanceador**, e o laboratório roda as 11 personas a cada etapa procurando bug e o que ainda
+  falta.
+- **Como conferir a primeira entrega:** abrir a Arena, pôr o Geomante contra o Bastião, usar a Onda Sísmica e ver o
+  Bastião andar 2 casas; Desfazer e ver voltar.
+
+---
+
+## Próximo passo
+Quando a leva das condições estiver publicada, o `programador-frontend` (Opus 5.5 max) começa a **L1** com este arquivo
+(§2 e §6 L1), o `contratoDoCombate.testkit.ts` (a `entradaDaArena`) e as jornadas de hoje (`e2e/task-jornada-*.spec.ts`)
+como molde do disco de mentira. Antes disso, se o orquestrador concordar, o `automacao-devops` publica o conserto
+`4b35d3ea` (§1).
