@@ -36,6 +36,9 @@ const ESPERADO_QUE_CAUSA: Readonly<Record<Exclude<TipoQueCausa, 'outro'>, Espera
   enfraquecer: { daCondicao: ['causa −10% de dano'], doTipo: ['−20 de Força', '−10 de Dano'] },
 }
 
+/** Os 6 que causam e põem condição de fábrica (o "Outro" põe a do nome que o mestre escolhe). */
+const QUE_CAUSAM_COM_CONDICAO: readonly Exclude<TipoQueCausa, 'outro'>[] = ['queimadura', 'veneno', 'congelamento', 'choque', 'cegueira', 'enfraquecer']
+
 function fraseDoGolpe(golpe: GolpeDaMecanica): string {
   const frases = frasesDoGolpe({ ...TECNICA, golpe })
   expect(frases).toHaveLength(1)
@@ -57,7 +60,8 @@ describe('E4: o texto da condição posta é o selo resultante', () => {
     confereOTipo('impacto', fraseDoGolpe({ bate: { tipo: 'impacto', regra: impacto } }), fraseDoGolpe({ bate: { tipo: 'impacto', regra: { ...impacto, soOQueOTipoDiz: true } } }), ESPERADO_QUE_BATE.impacto)
     const cortante = { ...REGRA_DE_PARTIDA.cortante, quando: 'sempre' as const }
     confereOTipo('cortante', fraseDoGolpe({ bate: { tipo: 'cortante', regra: cortante } }), fraseDoGolpe({ bate: { tipo: 'cortante', regra: { ...cortante, soOQueOTipoDiz: true } } }), ESPERADO_QUE_BATE.cortante)
-    for (const [tipo, esperado] of Object.entries(ESPERADO_QUE_CAUSA) as [Exclude<TipoQueCausa, 'outro'>, EsperadoDoTipo][]) {
+    for (const tipo of QUE_CAUSAM_COM_CONDICAO) {
+      const esperado = ESPERADO_QUE_CAUSA[tipo]
       const causa = (soOQueOTipoDiz: boolean): GolpeDaMecanica => ({ causa: [{ tipo, regra: { ...REGRA_DE_PARTIDA[tipo], quando: 'sempre', ...(soOQueOTipoDiz ? { soOQueOTipoDiz: true } : {}) } } as NonNullable<GolpeDaMecanica['causa']>[number]] }) // a regra de partida do MESMO `tipo` da chave: o mapeado do Record não liga a chave ao valor
       confereOTipo(tipo, fraseDoGolpe(causa(false)), fraseDoGolpe(causa(true)), esperado)
     }
