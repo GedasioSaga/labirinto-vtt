@@ -408,6 +408,8 @@ export interface MarcaAMao {
   vantagem?: true
   /** Kit magnético: só o golpe que passa neste filtro aproveita a marca. */
   so?: ValeEmDoGolpe
+  /** Condições personalizáveis (§1 linha 3): a caixa "Desvia com desvantagem" da peça (`PecaMarca.desvDesv`). Ausente = o nome decide (D2). */
+  desvDesv?: boolean
 }
 
 /**

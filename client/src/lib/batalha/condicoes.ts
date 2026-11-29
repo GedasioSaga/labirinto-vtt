@@ -1,7 +1,6 @@
 import type { GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, VantagemDoDado } from './combate'
-import { normalizar } from './formula'
 import type { AlcanceDoSelo } from './mecanica/modelo'
-import { condicaoDaFabricaDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
+import { condicaoDaFabricaDoSelo, condicaoDasFichasDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
 import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
 import { traduzirCondicao } from '../condicoes/traducao'
 import { temEtiqueta } from './etiquetas'
@@ -23,8 +22,9 @@ import { golpeVale, marcaValeNoGolpe, type FatosDoGolpe } from './valeEm'
  * FÁBRICA (`lib/condicoes/fabrica.ts`). O selo que nasceu de uma condição do catálogo traz a regra dela
  * congelada (`SeloDaBatalha.regras`, `criarSelo`); o que não traz (batalha salva antes, nome digitado,
  * Worker antes do deploy, a carta do jogador) acha a de fábrica pelo nome na hora, pela tradução dela
- * (`traduzirCondicao`). Na tabela ficam só as de uma ficha (Imã-Gumelo, Campo de Contenção, Atração,
- * Redoma, Chamas Celestes e a Bênção de uma Raposa). "Perde a vez" e "não reage" são dois bloqueios:
+ * (`traduzirCondicao`). Condições personalizáveis (D7, E3): as 6 de uma ficha (Imã-Gumelo, Campo de Contenção,
+ * Atração, Redoma, Chamas Celestes e a Bênção de uma Raposa) saíram da tabela e são de fábrica "Das fichas"
+ * (`LISTA_DAS_FICHAS`), achadas pelo mesmo começo de nome antes das 36. "Perde a vez" e "não reage" são dois bloqueios:
  * `travaDosSelos` é o primeiro (só "Passar a vez"), `naoReageDosSelos` o segundo.
  *
  * Puro: sem store, sem rede.
@@ -86,9 +86,9 @@ export interface ComportamentoDoSelo {
   danoRecebido?: number
   /** Rework das condições (E3, a marca pela condição): a Marca da de fábrica (Marcado: o dobro, sai no golpe que a usa), para o selo sem a regra congelada. */
   marca?: { vezes?: number; fica?: true }
-  /** Rework das condições (D3): o id da de fábrica ("queimando"). Ausente = da tabela das de uma ficha. */
+  /** Rework das condições (D3): o id da de fábrica ("queimando"; as das fichas também, desde a E3 das condições personalizáveis). */
   condId?: string
-  /** Rework das condições (D1): a regra da de fábrica, traduzida (os bloqueios, o tipo, as saídas, o contra...). Ausente = da tabela. */
+  /** Rework das condições (D1): a regra da de fábrica, traduzida (os bloqueios, o tipo, as saídas, o contra...). Ausente = a condição não tem regra a congelar. */
   regras?: RegrasDoSelo
 }
 
@@ -100,40 +100,6 @@ const ID_DO_SANGRAMENTO = 'sangrando'
 /** CURA REDUZIDA (decisão do dono de 25/11/2026): o nome da condição e o corte de partida, em % (a bala de prata: metade). */
 export const NOME_DA_CURA_REDUZIDA = 'Cura reduzida'
 export const CURA_REDUZIDA_PADRAO = 50
-
-/**
- * A tabela das de UMA FICHA, na ordem em que o nome é procurado (antes da fábrica). As gerais (Atordoado,
- * Paralisado, Aéreo, Cego, Marcado, Cura reduzida, Sangrando, Queimando, Enraizado) moraram aqui até a
- * 0.6.6; agora são de fábrica (D3) e fazem o mesmo pela tradução.
- */
-const COMPORTAMENTOS_DOS_SELOS: readonly ComportamentoDoSelo[] = [
-  // Aira (texto novo do mestre): "toda vez que um aliado com esse buff causar dano ele vai recuperar na vida 10% do dano que ele causou".
-  { nome: 'Bênção de uma Raposa', sinal: /^bencao de uma raposa/, curaDoDano: 10 },
-  { nome: 'Preso pelo Imã-Gumelo', sinal: /^preso pelo ima/, lembrete: 'para se mover ou arremessar, d20 12 ou mais (senão fica no lugar)' },
-  // Vagn (Campo de Contenção; o golpe põe nos marcados, e sai quando ele para de manter): "se alguém que foi pego no campo usar
-  // reação de algum golpe vai jogar com desvantagem". O teste para se aproximar ou atacar o Vagn é do mestre (o app não sabe quem
-  // entra na área); a pílula diz a CD da fruta (respostas de 08/11: Proficiência em Fruta 1, `CD_DA_FRUTA_DO_VAGN` em mecanicasAMao.ts).
-  {
-    nome: 'Preso no Campo de Contenção',
-    sinal: /^preso no campo/,
-    reageComDesvantagem: true,
-    lembrete:
-      'reage com desvantagem (o app rola 2 d20); para se aproximar ou atacar o Vagn com metal, teste de Espírito contra a CD da fruta (11 + mod. de Espírito do Vagn; com carga: 11, 14, ou pega sem teste na 3ª); de armadura, fica paralisado',
-  },
-  // Vagn (Atração Relâmpago): quem falhou no teste de Força é puxado até ele; o mestre move a ficha.
-  { nome: 'Puxado pela Atração', sinal: /^puxad[oa] pela atracao/, lembrete: 'puxado até o Vagn (o mestre move a ficha) e vulnerável a ataques até o fim da próxima vez dele' },
-  // Siegfried (Orquídea): "Cego" (Percepção 0) e "Imobilizado" dentro da redoma, até o próximo golpe nele. Os 30 de fogo e o golpe de
-  // oportunidade quando o preso tenta atacar ou sair: o mestre dá (a pílula lembra).
-  {
-    nome: 'Redoma da Orquídea',
-    sinal: /^redoma da orquidea/,
-    zera: 'percepcao',
-    saiNoProximoGolpe: true,
-    lembrete: 'cego e sem poder se mexer; se tentar atacar ou sair: 30 de fogo e o Siegfried ganha um golpe de oportunidade (a Florescer sai sem a Bônus)',
-  },
-  // Siegfried (Chamas Celestes): o app tira e dá o SP sozinho no fim de cada vez de quem tem o selo (`mecanicasAMao.ts`).
-  { nome: 'Chamas Celestes', sinal: /^chamas celestes/, lembrete: 'no fim de cada vez dele: -15 SP nele, +10 SP e -3% do HP no Siegfried (o app faz)' },
-]
 
 /**
  * Construtor C5: os selos com regra que a tela de montar oferece em botões, na
@@ -161,11 +127,14 @@ function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** A de fábrica pelo nome do selo (o exato, o apelido, o começo de nome de antes), com memória. */
+/**
+ * A de fábrica pelo nome do selo, com memória: primeiro as 6 das fichas pelo começo de nome da tabela de antes (a ordem
+ * de sempre: elas eram procuradas antes da fábrica), depois as 36 (o exato, o apelido, o começo de nome de antes).
+ */
 function fabricaDoSelo(nomeDoSelo: string): CondicaoDeFabrica | null {
   const lembrada = FABRICA_DO_NOME.get(nomeDoSelo)
   if (lembrada !== undefined) return lembrada
-  const achada = condicaoDaFabricaDoSelo(nomeDoSelo)
+  const achada = condicaoDasFichasDoSelo(nomeDoSelo) ?? condicaoDaFabricaDoSelo(nomeDoSelo)
   if (FABRICA_DO_NOME.size >= NOMES_NA_MEMORIA_MAX) FABRICA_DO_NOME.clear()
   FABRICA_DO_NOME.set(nomeDoSelo, achada)
   return achada
@@ -243,43 +212,46 @@ function comportamentoDaFabrica(condicao: CondicaoDeFabrica): ComportamentoDoSel
   if (regras?.esquivaComDesvantagem === true) comportamento.esquivaComDesvantagem = true
   if (traduzido.saiNoProximoGolpe === true) comportamento.saiNoProximoGolpe = true
   if (traduzido.alcance !== undefined) comportamento.alcance = traduzido.alcance
+  // Condições personalizáveis (D7): a Nota das fichas é o lembrete de sempre, letra por letra.
+  if (regras?.notas !== undefined) comportamento.lembrete = regras.notas.join('; ')
   COMPORTAMENTO_DA_FABRICA.set(condicao.id, comportamento)
   return comportamento
 }
 
 /**
- * O comportamento do selo pelo nome (sem acento nem caixa): a tabela das de uma ficha, depois a de fábrica
- * (o nome, o apelido e o começo de nome de antes: "Atordoado 2", "Ferida por prata"); `null` = selo comum.
- * O mesmo nome dá sempre o MESMO objeto ("Atordoado" e "Atordoado 2" também).
+ * O comportamento do selo pelo nome (sem acento nem caixa): as 6 das fichas (`LISTA_DAS_FICHAS`, pelo começo de nome
+ * da tabela de antes), depois a de fábrica (o nome, o apelido e o começo de nome de antes: "Atordoado 2", "Ferida por
+ * prata"); `null` = selo comum. O mesmo nome dá sempre o MESMO objeto ("Atordoado" e "Atordoado 2" também).
  */
 export function comportamentoDoSelo(nomeDoSelo: string): ComportamentoDoSelo | null {
-  const normal = normalizar(nomeDoSelo).trim()
-  const daTabela = COMPORTAMENTOS_DOS_SELOS.find((comportamento) => comportamento.sinal.test(normal))
-  if (daTabela !== undefined) return daTabela
   const daFabrica = fabricaDoSelo(nomeDoSelo)
   return daFabrica === null ? null : comportamentoDaFabrica(daFabrica)
 }
 
 // ─── O selo como as regras o leem (D2) ───────────────────────────────────────
 
-/** O selo para as regras: o nome e, no host, a regra congelada e a própria (o jogador só tem o nome). */
-export type SeloComARegra = Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras' | 'regra'>>
+/** O selo como a regra pelo nome o lê: o nome e, no host, a regra congelada e o "só o nome" (o jogador só tem o nome). */
+export type SeloPeloNome = Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras' | 'semRegra'>>
+
+/** O selo para as regras: o nome e, no host, a regra congelada, a própria e o "só o nome" (o jogador só tem o nome). */
+export type SeloComARegra = SeloPeloNome & Partial<Pick<SeloDaBatalha, 'regra'>>
 
 /**
  * A regra da condição do selo: a congelada quando ele nasceu (D2) ou, sem ela, a da de fábrica pelo nome
- * (D3). `null` = selo comum ou da tabela das de uma ficha.
+ * (D3). `null` = selo comum, ou o "só o nome" (condições personalizáveis, D1: nada chega pelo nome).
  */
-export function regrasDoSelo(selo: Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras'>>): RegrasDoSelo | null {
-  return selo.regras ?? comportamentoDoSelo(selo.nome)?.regras ?? null
+export function regrasDoSelo(selo: SeloPeloNome): RegrasDoSelo | null {
+  if (selo.regras !== undefined) return selo.regras
+  return selo.semRegra === true ? null : (comportamentoDoSelo(selo.nome)?.regras ?? null)
 }
 
-/** O que vale pelo nome: só no selo sem regra congelada (o congelado de uma criada não volta para a de fábrica). */
-function peloNome(selo: Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras'>>): ComportamentoDoSelo | null {
-  return selo.regras === undefined ? comportamentoDoSelo(selo.nome) : null
+/** O que vale pelo nome: só no selo sem regra congelada e sem o "só o nome" (o congelado de uma criada não volta para a de fábrica). */
+function peloNome(selo: SeloPeloNome): ComportamentoDoSelo | null {
+  return selo.regras === undefined && selo.semRegra !== true ? comportamentoDoSelo(selo.nome) : null
 }
 
 /** Negativa ou positiva, pela condição do selo; `null` = selo comum (vale a natureza, como antes). */
-export function tipoDoSelo(selo: Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras'>>): TipoDaCondicao | null {
+export function tipoDoSelo(selo: SeloPeloNome): TipoDaCondicao | null {
   return regrasDoSelo(selo)?.tipo ?? null
 }
 
@@ -288,8 +260,14 @@ export function seloComBloqueio(selo: SeloComARegra, bloqueio: BloqueioDaCondica
   return regrasDoSelo(selo)?.bloqueios?.includes(bloqueio) === true
 }
 
-/** O nome da condição do selo: o da de fábrica ("Atordoado 2" é o "Atordoado"), senão o do selo. É o que o contra e a frase do motivo comparam. */
-export function nomeDaCondicaoDoSelo(selo: Pick<SeloDaBatalha, 'nome'>): string {
+/**
+ * O nome da condição do selo: o da de fábrica ("Atordoado 2" é o "Atordoado"), senão o do selo. É o que o contra, o
+ * "impede", o "se ganhar de novo" e a frase do motivo comparam. Condições personalizáveis (D4): a variação é a base
+ * ("Envenenado (Punho Tóxico)" é o "Envenenado", `regras.base`); o "só o nome" (D1) é o próprio nome, sem a tolerância.
+ */
+export function nomeDaCondicaoDoSelo(selo: SeloPeloNome): string {
+  if (selo.regras?.base !== undefined) return selo.regras.base
+  if (selo.semRegra === true) return selo.nome
   return comportamentoDoSelo(selo.nome)?.nome ?? selo.nome
 }
 
@@ -340,11 +318,13 @@ export function motivoDoBloqueioNosSelos(selos: readonly SeloComARegra[] | undef
  * montado com a duração "até o próximo golpe", mas esse só sai com golpe de
  * verdade: a técnica de ajuda (`ajuda`: em si, nos aliados, o Buff) não o
  * tira (revisão da C5: a cura de um aliado levava o "Protegido até o próximo
- * golpe"). A redoma da tabela sai com qualquer golpe, como na F2.
+ * golpe"). A redoma da tabela sai com qualquer golpe, como na F2. Condições personalizáveis (§1 linha 16): a condição
+ * congelada com "sai também com golpe de ajuda" (`regras.tiraComAjuda`, a Redoma das fichas) sai com qualquer golpe,
+ * mesmo posta com turnos, como a redoma da tabela saía.
  */
 export function selosQueSaemNoGolpe(selos: readonly SeloDaBatalha[] | undefined, alvosTokenIds: readonly string[], ajuda = false): SeloDaBatalha[] {
   const alvos = new Set(alvosTokenIds)
-  return (selos ?? []).filter((selo) => alvos.has(selo.tokenId) && (peloNome(selo)?.saiNoProximoGolpe === true || (!ajuda && selo.saiNoProximoGolpe === true)))
+  return (selos ?? []).filter((selo) => alvos.has(selo.tokenId) && (peloNome(selo)?.saiNoProximoGolpe === true || selo.regras?.tiraComAjuda === true || (!ajuda && selo.saiNoProximoGolpe === true)))
 }
 
 /**
@@ -497,9 +477,12 @@ export function saidasComOsSelos(saidas: readonly SaidaDaReacao[], selos: readon
   return saidas.filter((saida) => !tiradas.has(saida))
 }
 
-/** As saídas que os selos de quem reage tiram (Aéreo, Caído: Esquiva e Contra-ataque); nenhuma = vazio. */
+/**
+ * As saídas que os selos de quem reage tiram (Aéreo, Caído: Esquiva e Contra-ataque); nenhuma = vazio. Condições
+ * personalizáveis (§1 linha 12): o "Não desvia" de uma reação só tira só ela (`regras.desviaTira`).
+ */
 export function saidasTiradas(selos: readonly SeloComARegra[] | undefined): SaidaDaReacao[] {
-  return [...new Set((selos ?? []).flatMap((selo) => (seloComBloqueio(selo, 'naoDesvia') ? SAIDAS_DE_QUEM_NAO_DESVIA : (peloNome(selo)?.tiraSaidas ?? []))))]
+  return [...new Set((selos ?? []).flatMap((selo) => (seloComBloqueio(selo, 'naoDesvia') ? (regrasDoSelo(selo)?.desviaTira ?? SAIDAS_DE_QUEM_NAO_DESVIA) : (peloNome(selo)?.tiraSaidas ?? []))))]
 }
 
 /**
@@ -509,10 +492,11 @@ export function saidasTiradas(selos: readonly SeloComARegra[] | undefined): Said
  * ou da condição (o Queimando da Aira). Rework das condições: o da condição é a 1ª vida fixa que ela tira
  * no começo da vez (a congelada no selo, já vezes as pilhas; ou a da de fábrica pelo nome).
  */
-export function danoPorVezDoSelo(selo: Pick<SeloDaBatalha, 'nome' | 'porVez'> & Partial<Pick<SeloDaBatalha, 'regras'>>, vida?: VidaNaHora): number | null {
+export function danoPorVezDoSelo(selo: Pick<SeloDaBatalha, 'nome' | 'porVez'> & Partial<Pick<SeloDaBatalha, 'regras' | 'semRegra'>>, vida?: VidaNaHora): number | null {
   const doSelo = selo.porVez !== undefined && Number.isInteger(selo.porVez) && selo.porVez > 0 ? selo.porVez : null
   // PENDENCIAS nº 7: a vida em % da condição também pede o "Aplicar"; o número sai da vida da ficha na hora (`vida`).
-  const daCondicao = selo.regras !== undefined ? vidaNoComecoDaVez(selo.regras, vida) : comportamentoDoSelo(selo.nome)?.porVez
+  // Condições personalizáveis (D1): o "só o nome" tira só o que o pedido trouxe.
+  const daCondicao = selo.regras !== undefined ? vidaNoComecoDaVez(selo.regras, vida) : peloNome(selo)?.porVez
   return doSelo ?? daCondicao ?? null
 }
 

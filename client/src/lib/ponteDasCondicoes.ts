@@ -1,6 +1,6 @@
 import type { CondicaoPropria, MapData, PrazoDeCondicao, Token } from '../types/map'
 import type { SeloDaBatalha, SeloDoGolpe } from './batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo } from './batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, nomeDaCondicaoDoSelo, type SeloPeloNome } from './batalha/condicoes'
 import { comSeloNovo, criarSelo, ehNomeDeSelo, seloComACondicao, seloDepoisDasVezes } from './batalha/selos'
 import { traduzirCondicao } from './condicoes/traducao'
 import { ehDaFabrica } from './condicoes/fabrica'
@@ -51,6 +51,14 @@ export function chaveDoSelo(nome: string): string {
   return chaveDaCondicao(comportamentoDoSelo(nome)?.nome ?? nome)
 }
 
+/**
+ * A chave do selo da batalha: a da condição dele (`nomeDaCondicaoDoSelo`). Condições personalizáveis (D4): a variação
+ * acende a pastilha da base ("Envenenado (Punho Tóxico)" acende o Envenenado); fora dela, a mesma de `chaveDoSelo`.
+ */
+function chaveDoSeloDaBatalha(selo: SeloPeloNome): string {
+  return chaveDaCondicao(nomeDaCondicaoDoSelo(selo))
+}
+
 function juntar(mapa: Map<string, Set<string>>, tokenId: string, chave: string): void {
   if (chave === '') return
   const chaves = mapa.get(tokenId)
@@ -65,7 +73,7 @@ function juntar(mapa: Map<string, Set<string>>, tokenId: string, chave: string):
  */
 export function chavesDosSelos(selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'nome' | 'daPastilha'>[] | undefined): Map<string, Set<string>> {
   const porFicha = new Map<string, Set<string>>()
-  for (const selo of selos ?? []) if (selo.daPastilha !== true) juntar(porFicha, selo.tokenId, chaveDoSelo(selo.nome))
+  for (const selo of selos ?? []) if (selo.daPastilha !== true) juntar(porFicha, selo.tokenId, chaveDoSeloDaBatalha(selo))
   return porFicha
 }
 
@@ -197,7 +205,7 @@ export function pedidosDasCondicoesDaFicha(personagem: Pick<Personagem, 'condico
  * token só entra com nome que a ficha não tem.
  */
 function pedidosDaFicha(selos: readonly SeloDaBatalha[], ficha: Token, daFicha?: CondicoesDasFichas): Map<string, SeloDoGolpe> {
-  const daBatalha = new Set(selos.filter((selo) => selo.tokenId === ficha.id && selo.daPastilha !== true).map((selo) => chaveDoSelo(selo.nome)))
+  const daBatalha = new Set(selos.filter((selo) => selo.tokenId === ficha.id && selo.daPastilha !== true).map((selo) => chaveDoSeloDaBatalha(selo)))
   const pedidos = new Map<string, SeloDoGolpe>()
   for (const [chave, pedido] of daFicha?.(ficha) ?? []) if (!daBatalha.has(chave)) pedidos.set(chave, pedido)
   for (const nome of pastilhasAcesas(ficha)) {
@@ -229,7 +237,7 @@ export function espelhosDasPastilhas(selos: readonly SeloDaBatalha[] | undefined
     const pedidos = pedidosDaFicha(lista, ficha, daFicha)
     lista = lista.flatMap((selo) => {
       if (selo.tokenId !== ficha.id || selo.daPastilha !== true) return [selo]
-      const chave = chaveDoSelo(selo.nome)
+      const chave = chaveDoSeloDaBatalha(selo)
       const pedido = pedidos.get(chave)
       pedidos.delete(chave)
       if (pedido !== undefined && espelhoEmDia(selo, pedido)) return [selo]
@@ -255,7 +263,7 @@ export function espelhosDasPastilhas(selos: readonly SeloDaBatalha[] | undefined
  * começo da vez. Nenhum a tirar = a MESMA ficha.
  */
 export function semAVidaQueOSeloPede(token: Token, selos: readonly SeloDaBatalha[] | undefined): Token {
-  const pedem = new Set((selos ?? []).filter((selo) => selo.tokenId === token.id && danoPorVezDoSelo(selo) !== null).map((selo) => chaveDoSelo(selo.nome)))
+  const pedem = new Set((selos ?? []).filter((selo) => selo.tokenId === token.id && danoPorVezDoSelo(selo) !== null).map((selo) => chaveDoSeloDaBatalha(selo)))
   const prazos = token.prazosDasCondicoes
   if (pedem.size === 0 || !Array.isArray(prazos)) return token
   const ficam = prazos.filter((prazo) => !pedem.has(chaveDoSelo(lerPrazo(prazo)?.nome ?? '')))

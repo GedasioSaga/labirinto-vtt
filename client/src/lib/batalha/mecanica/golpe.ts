@@ -117,7 +117,9 @@ function seloDoTipo(escolha: TipoComCondicao): PecaCrua | null {
   if (regra.quando === 'soTipo') return null
   // A leitura sempre traz o teste no "com teste"; a escolha montada na tela sem ele usa o de partida (nunca vira "sempre").
   const pega = regra.quando === 'teste' ? { pega: regra.teste ?? TESTE_DO_TIPO_DE_PARTIDA } : {}
-  return { tipo: 'selo', nome: condicaoDoTipo(escolha), duracao: regra.vezes, natureza: 'debuff', ...pecasDaCondicao(escolha), ...pega }
+  // Condições personalizáveis (§1 linha 8): "Só o que o tipo diz" = o selo só com os números do tipo, sem a condição de fábrica pelo nome.
+  const soOTipo = regra.soOQueOTipoDiz === true ? { semRegra: true } : {}
+  return { tipo: 'selo', nome: condicaoDoTipo(escolha), duracao: regra.vezes, natureza: 'debuff', ...pecasDaCondicao(escolha), ...pega, ...soOTipo }
 }
 
 /** O nome do selo para comparar (sem acento nem caixa, como a tabela dos selos). */

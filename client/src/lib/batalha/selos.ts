@@ -192,6 +192,8 @@ export function criarSelo(tokenId: string, pedido: SeloDoGolpe, onde: OndeNasceO
   if (pedido.alcance !== undefined) selo.alcance = pedido.alcance
   // Rework das condições (D1, D2): a regra congelada da condição, as pilhas, a conta do gatilho, a aura e a marca da peça (só do host).
   if (pedido.regras !== undefined) selo.regras = pedido.regras
+  // Condições personalizáveis (D1): o "só o nome" vai junto, para nada chegar pelo nome depois (`regrasDoSelo`).
+  else if (pedido.semRegra === true) selo.semRegra = true
   if (pedido.pilhas !== undefined && pedido.pilhas > 1) selo.pilhas = pedido.pilhas
   if (pedido.gatilhoConta !== undefined && pedido.gatilhoConta > 0) selo.gatilhoConta = pedido.gatilhoConta
   if (pedido.gatilhoFeito === true) selo.gatilhoFeito = true
@@ -452,8 +454,13 @@ export function tiradosDeOutroAlvo(entrada: EntradaDoSelo): SeloDaBatalha[] {
   return entrada.tipo === 'entrou' ? entrada.apagados.filter((apagado) => apagado.tokenId !== entrada.selo.tokenId) : []
 }
 
-/** O selo é da mesma condição: o mesmo `condId` quando os dois a conhecem, senão o mesmo nome de condição (sem acento nem caixa). */
+/**
+ * O selo é da mesma condição: o mesmo `condId` quando os dois a conhecem (a variação guarda o da base, D4), senão o
+ * mesmo nome de condição (sem acento nem caixa; a variação pela base). Condições personalizáveis (D1): o "só o nome"
+ * nunca é a mesma condição de um selo com regra (é um selo comum com aquele nome).
+ */
 function mesmaCondicao(a: SeloDaBatalha, b: SeloDaBatalha): boolean {
+  if ((a.semRegra === true) !== (b.semRegra === true)) return false
   const [ra, rb] = [regrasDoSelo(a), regrasDoSelo(b)]
   if (ra !== null && rb !== null) return ra.condId === rb.condId
   return normalizar(nomeDaCondicaoDoSelo(a)).trim() === normalizar(nomeDaCondicaoDoSelo(b)).trim()
@@ -607,7 +614,7 @@ export function ehAlvoDeMod(value: unknown): value is string {
 }
 
 /** O que um selo precisa ter para somar: de quem é, o nome (que a conta mostra) e os mods. */
-export type SeloQueSoma = Pick<SeloDaBatalha, 'tokenId' | 'nome' | 'mods'> & Partial<Pick<SeloDaBatalha, 'regras'>>
+export type SeloQueSoma = Pick<SeloDaBatalha, 'tokenId' | 'nome' | 'mods'> & Partial<Pick<SeloDaBatalha, 'regras' | 'semRegra'>>
 
 /**
  * O bônus dos selos da ficha `tokenId`: por alvo, as partes "+20 (Fúria)" na
@@ -633,7 +640,7 @@ export function bonusDaBatalha(selos: readonly SeloQueSoma[] | undefined, tokenI
   for (const selo of doToken) {
     const regras = regrasDoSelo(selo)
     const zeram = new Set((regras?.ficaEm ?? []).filter((fica) => fica.v === 0).map((fica) => fica.alvo))
-    const daTabela = selo.regras === undefined ? comportamentoDoSelo(selo.nome)?.zera : undefined
+    const daTabela = selo.regras === undefined && selo.semRegra !== true ? comportamentoDoSelo(selo.nome)?.zera : undefined
     if (daTabela !== undefined) zeram.add(daTabela)
     for (const zera of zeram) comParte(zera, { nome: selo.nome, delta: 0, zera: true })
     // Nº 5 das pendências do rework: o "fica em N" (N ≠ 0) e o "no máximo N" da condição, lidos na hora como o que zera.

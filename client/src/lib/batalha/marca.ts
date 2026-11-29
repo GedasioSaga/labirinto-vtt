@@ -9,10 +9,13 @@ import {
   type BonusDaBatalha,
   type GolpeDaBatalha,
   type LembreteDaMarca,
+  type RegrasDoSelo,
   type SeloDaBatalha,
 } from './combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca, type ComoPagaAMarca, type PedidoDaMarca } from './comoMarca'
-import { comportamentoDoSelo } from './condicoes'
+import { comportamentoDoSelo, regrasDoSelo } from './condicoes'
+import { desviaComDesvantagem } from '../condicoes/fabrica'
+import { chaveDaCondicao } from '../condicoes/modelo'
 import { normalizar } from './formula'
 import { CAMPO_DO_CUSTO, tecnicasDe } from './leituraDaFicha'
 import type { Reversao } from './registro'
@@ -212,19 +215,53 @@ export interface MoldeDaMarca {
   vantagem?: true
   /** Kit magnético: só o golpe que passa no filtro a aproveita. Ausente = todo golpe. */
   so?: ValeEmDoGolpe
+  /**
+   * Condições personalizáveis (§1 linha 3, D2): quem tem a marca desvia com desvantagem (a caixa "Desvia com desvantagem"
+   * da peça). Ausente = a peça de antes: o nome decide, como hoje (`desviaComDesvantagem`: o "Marcado" desvia).
+   */
+  desvDesv?: boolean
 }
 
 /** D10: o molde da marca da peça (da técnica ou da forma), para o dono `donoPersonagemId`. */
 export function moldeDaMarca(marca: MarcaAMao, donoPersonagemId: string | null): MoldeDaMarca {
-  return { nome: marca.selo.nome, turnos: marca.selo.turnos, vezes: marca.vezes, soDe: marca.soDoDono ? donoPersonagemId : null, some: marca.some, ...(marca.vantagem === true ? { vantagem: true } : {}), ...(marca.so === undefined ? {} : { so: marca.so }) }
+  return {
+    nome: marca.selo.nome,
+    turnos: marca.selo.turnos,
+    vezes: marca.vezes,
+    soDe: marca.soDoDono ? donoPersonagemId : null,
+    some: marca.some,
+    ...(marca.vantagem === true ? { vantagem: true } : {}),
+    ...(marca.so === undefined ? {} : { so: marca.so }),
+    ...(marca.desvDesv === undefined ? {} : { desvDesv: marca.desvDesv }),
+  }
 }
 
 /**
+ * Condições personalizáveis (D1, E3): a regra que a marca nova leva congelada, para nada chegar pelo nome depois. É a
+ * da condição que o nome acende (a de fábrica ou das fichas, a mesma que o motor acharia pelo nome), com o "desvia com
+ * desvantagem" da escolha da peça no lugar do da condição. O nome que não acende condição só ganha regra com a caixa
+ * marcada. `undefined` = a marca sem regra (nada a herdar).
+ */
+function regrasDaMarca(nome: string, desvDesv: boolean | undefined): RegrasDoSelo | undefined {
+  const desvia = desviaComDesvantagem(desvDesv === undefined ? { nome } : { nome, desvDesv })
+  const daCondicao = regrasDoSelo({ nome })
+  if (daCondicao === null) return desvia ? { condId: `${PREFIXO_DA_MARCA_SEM_CONDICAO}${chaveDaCondicao(nome)}`, tipo: 'negativa', deNovo: 'renova', esquivaComDesvantagem: true } : undefined
+  const { esquivaComDesvantagem: _daCondicao, ...semODesvio } = daCondicao
+  return desvia ? { ...semODesvio, esquivaComDesvantagem: true } : semODesvio
+}
+
+/** O `condId` da marca cujo nome não acende condição e que desvia com desvantagem (a regra não é de nenhuma condição do catálogo). */
+const PREFIXO_DA_MARCA_SEM_CONDICAO = 'marca:'
+
+/**
  * A marca nova no alvo: "Marcado", sem turnos, debuff. `linhaId` = a linha que a pôs (o Desfazer de quem a usou só a devolve com ela de pé).
- * D10: com `molde`, o nome, os turnos, quem aproveita, as vezes e se fica vêm da peça.
+ * D10: com `molde`, o nome, os turnos, quem aproveita, as vezes e se fica vêm da peça. Condições personalizáveis (E3): a
+ * regra nasce congelada (`regrasDaMarca`), com o "desvia com desvantagem" que a peça escolheu.
  */
 export function criarMarca(turnos: TurnosDaCena, alvoTokenId: string, ids: { selo: string; linha: string }, origem: Pick<CartaoDaFicha, 'id' | 'nome'>, molde?: MoldeDaMarca): SeloDaBatalha {
-  const selo = criarSelo(alvoTokenId, { nome: molde?.nome ?? NOME_DA_MARCA, turnos: molde?.turnos ?? null, natureza: 'debuff', cartaoId: origem.id }, { id: ids.selo, rodada: turnos.rodada, ...ondeNaVez(turnos), origem: origem.nome })
+  const nome = molde?.nome ?? NOME_DA_MARCA
+  const regras = regrasDaMarca(nome, molde?.desvDesv)
+  const selo = criarSelo(alvoTokenId, { nome, turnos: molde?.turnos ?? null, natureza: 'debuff', cartaoId: origem.id, ...(regras === undefined ? {} : { regras }) }, { id: ids.selo, rodada: turnos.rodada, ...ondeNaVez(turnos), origem: origem.nome })
   const nova: SeloDaBatalha = { ...selo, marca: true, linhaDaMarca: ids.linha }
   if (molde === undefined) return nova
   if (molde.soDe !== null) nova.marcaDe = molde.soDe

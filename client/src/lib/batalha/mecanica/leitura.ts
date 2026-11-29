@@ -7,7 +7,7 @@ import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDa
 import type { DevolveAMao, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao } from '../mecanicasAMao'
 import type { MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
-import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaMarca, type PecaStatus } from './pecas'
+import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
 import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
@@ -311,6 +311,17 @@ function seloDaPeca(selo: SeloDaPeca, valorNaFicha?: (formula: string) => number
   // Fase ED4: o teste do selo ("com teste"): o alvo acertado rola antes de o selo entrar (`stores/batalha/selos.ts`).
   // Kit magnético (E3): com a categoria ("contra deslocamento"), a Resiste de quem testa entra.
   if (selo.pega !== undefined) lido.pega = { atributoId: selo.pega.atributo, cd: cdDoTeste(selo.pega.cd), ...(selo.pega.contra === undefined ? {} : { contra: selo.pega.contra }) }
+  // Condições personalizáveis (D1, D4, D6): a escolha da condição vai à store, que a resolve ao pôr (`pedidoComACondicao`).
+  if (selo.propria !== undefined) lido.propria = selo.propria
+  if (selo.ajuste !== undefined) lido.ajuste = selo.ajuste
+  return comOPedidoDaCondicao(lido, selo)
+}
+
+/** Condições personalizáveis (D6): as pilhas, a força e o "só o nome" de quem põe a condição, no selo do golpe. */
+function comOPedidoDaCondicao(lido: SeloDoGolpe, pedido: PedidoDaCondicaoPosta): SeloDoGolpe {
+  if (pedido.pilhas !== undefined) lido.pilhas = pedido.pilhas
+  if (pedido.forca !== undefined) lido.forca = pedido.forca
+  if (pedido.semRegra === true) lido.semRegra = true
   return lido
 }
 
@@ -472,7 +483,7 @@ const SIM_E_NAO: readonly OpcaoDaPergunta[] = [
 
 /** A condição posta por peça, como o golpe a guarda (o nome dá o comportamento, como no selo dos Efeitos). */
 function seloDaCondicao(condicao: CondicaoDaPeca, natureza: 'buff' | 'debuff' = 'debuff'): SeloDoGolpe {
-  return { nome: condicao.nome, turnos: condicao.turnos, natureza }
+  return comOPedidoDaCondicao({ nome: condicao.nome, turnos: condicao.turnos, natureza }, condicao)
 }
 
 /** O selo de atributos do cartão (o nome do cartão, até o teto do nome do selo), com a natureza pelo sinal. */
@@ -511,6 +522,8 @@ function marcaDaPeca(peca: PecaMarca): MarcaAMao {
   // Kit magnético (lacuna 6): a vantagem e o "só em" da marca.
   if (peca.vantagem === true) marca.vantagem = true
   if (peca.so !== undefined) marca.so = peca.so
+  // Condições personalizáveis (§1 linha 3): a caixa "Desvia com desvantagem"; ausente (a peça de antes) = o nome decide (D2, `criarMarca`).
+  if (peca.desvDesv !== undefined) marca.desvDesv = peca.desvDesv
   return marca
 }
 
@@ -521,6 +534,8 @@ function diminuiDaPeca(peca: PecaDiminui): DiminuiAMao {
   const teto = peca.teto ? { teto: peca.tetoValor } : {}
   const turnos = peca.volta !== 'turnos' ? null : peca.ritmo === 'umaVez' ? peca.dura : peca.voltaEm
   const selo: SeloDoGolpe = { nome: peca.nome, turnos, natureza: 'debuff' }
+  // Condições personalizáveis (§1 linha 7): sem a caixa "Com a regra de Lento", o selo é só o nome (nada pelo nome depois).
+  if (peca.semRegra === true) selo.semRegra = true
   // O protótipo (`perdaNaRodada`): de uma vez perde no acerto; a cada turno perde no acerto e de novo em cada vez do alvo; "depois de N" começa na vez N+1.
   if (peca.ritmo === 'umaVez' && peca.modo === 'fixo') selo.mods = passo
   else if (peca.ritmo === 'umaVez') selo.queda = { passo, desde: 0, vezes: 1, ...emPorcento }
@@ -621,10 +636,13 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
     case 'transformacao': {
       const forma: FormaAMao = { acoesAMais: peca.acoes, danoRecebido: peca.danoRecebido, deslocamento: peca.deslocamento, deslocamentoMax: peca.deslocamentoMax }
       if (peca.grupo.trim() !== '') forma.grupo = peca.grupo.trim()
-      // D10: a marca da forma é a da peça Marca de partida (só o dono aproveita, o dobro, some no golpe).
-      if (peca.marca) forma.marca = marcaDaPeca(PECA_DE_PARTIDA.marca)
-      if (peca.fadiga && peca.fadigaMods.length > 0) forma.fadiga = seloDeAtributos(NOME_DA_FADIGA, peca.fadigaTurnos, peca.fadigaMods)
-      else if (peca.fadiga) forma.fadiga = { nome: NOME_DA_FADIGA, turnos: peca.fadigaTurnos, natureza: 'debuff' }
+      // D10: a marca da forma é a da peça Marca de partida (só o dono aproveita, o dobro, some no golpe). Condições
+      // personalizáveis (§1 linha 5): com `marcaComo`, as opções da peça Marca no lugar das de partida.
+      if (peca.marca) forma.marca = marcaDaPeca(peca.marcaComo === undefined ? PECA_DE_PARTIDA.marca : { ...PECA_DE_PARTIDA.marca, ...peca.marcaComo })
+      // §1 linha 6: a condição que vem quando a forma acaba (`fadigaCond`; ausente = a Fadiga). Os números próprios valem com ela.
+      const nomeDaFadiga = peca.fadigaCond ?? NOME_DA_FADIGA
+      if (peca.fadiga && peca.fadigaMods.length > 0) forma.fadiga = seloDeAtributos(nomeDaFadiga, peca.fadigaTurnos, peca.fadigaMods)
+      else if (peca.fadiga) forma.fadiga = { nome: nomeDaFadiga, turnos: peca.fadigaTurnos, natureza: 'debuff' }
       linha.forma = forma
       if (peca.dura > 0) linha.duraVezesDoDono = peca.dura
       if (mecanica.limite.overload === true && peca.naoErra) linha.golpesSaoOverload = true

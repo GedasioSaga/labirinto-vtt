@@ -36,9 +36,10 @@ import { valorDoRank } from '../../lib/ajusteDaFicha'
 import { curaComOsSelos } from '../../lib/batalha/condicoes'
 import { ajustesDaCura, ajustesDoDano } from '../../lib/batalha/reacao'
 import { ajustesDoRecursoDaCura } from '../../lib/batalha/curaDoRecurso'
-import { condicaoDaFabricaDoSelo } from '../../lib/condicoes/fabrica'
+import { condicaoDaFabricaDoSelo, condicaoDasFichasDoSelo } from '../../lib/condicoes/fabrica'
 import { chaveDaCondicao, type CondicaoMontada, type EfeitoNaVez } from '../../lib/condicoes/modelo'
 import { traduzirCondicao } from '../../lib/condicoes/traducao'
+import { aplicarAjuste, montadaDaHabilidade, nomeDaVariacao } from '../../lib/condicoes/variacao'
 import type { AoAcertarDoGolpe } from '../../lib/batalha/aoAcertarDoItem'
 import { condicaoDoCatalogo, condicaoDoCatalogoPeloNome } from '../../lib/condicoes/catalogo'
 import { condicoesNaFicha, espelhoNaHora, porCondicoesDoAcerto, tirarDaFichaPeloEspelho } from './condicoesNaFicha'
@@ -76,31 +77,90 @@ export function efeitosDosSelos(acabaram: readonly SeloDaBatalha[]): EfeitoNovo[
 
 // ─── Rework das condições (PLANO.md D2, D4, D7, E3): o selo congela a condição ao nascer ───
 
-/** D2: a condição montada que o selo de nome `nome` põe (o catálogo pelo nome, com a precedência de D5; senão a de fábrica pela tolerância do selo, "Atordoado 2"); `null` = selo comum. */
+/**
+ * D2: a condição montada que o selo de nome `nome` põe: o catálogo pelo nome (a precedência de D5), as 6 das fichas pelo
+ * começo de nome (condições personalizáveis, D7: antes da fábrica, como a tabela de antes), a de fábrica pela tolerância
+ * do selo ("Atordoado 2"). `null` = selo comum.
+ */
 function condicaoDoSelo(nome: string, criadas: readonly CondicaoPropria[]): CondicaoMontada | null {
-  return condicaoDoCatalogoPeloNome(nome, criadas)?.montada ?? condicaoDaFabricaDoSelo(nome)
+  return condicaoDoCatalogoPeloNome(nome, criadas)?.montada ?? condicaoDasFichasDoSelo(nome) ?? condicaoDaFabricaDoSelo(nome)
 }
 
-/** A condição traduzida para o selo `pedido` (o nome e os turnos dele), com as pilhas e quem pôs (a Marca "só de quem pôs"). */
-function traducaoDaCondicao(condicao: CondicaoMontada, pedido: Pick<SeloDoGolpe, 'nome' | 'turnos'>, criadas: readonly CondicaoPropria[], pilhas: number | undefined, quemPos: string | null): SeloDoGolpe {
+/** Condições personalizáveis (D1, D4): a condição que o pedido escolheu, montada, e a base e o rótulo da variação. */
+export interface CondicaoDoPedido {
+  montada: CondicaoMontada
+  /** A variação (D4): o nome da base ("Envenenado") e o rótulo (o nome da técnica). Ausentes = a condição mesma. */
+  base?: string
+  variacao?: string
+}
+
+/** O começo do `condId` da condição própria da habilidade: as pilhas a acham de novo só pelo pedido novo (`comPilhasDaMesa`). */
+const PREFIXO_DA_PROPRIA = 'propria:'
+/** O que corta o rótulo da variação que não cabe no nome do selo. */
+const RETICENCIAS = '…'
+
+/**
+ * Condições personalizáveis (D1), nesta ordem: a condição própria da habilidade (`propria`), a variação (o `ajuste` sobre
+ * a base de AGORA, achada pelo nome do selo), o catálogo pelo nome, a de fábrica. "Só o nome" e o selo comum = `null`. A
+ * variação cuja base não está (a criada do mestre na Arena, que não tem o catálogo) vale pelo nome, como hoje (risco 5).
+ */
+export function condicaoDoPedido(pedido: Pick<SeloDoGolpe, 'nome' | 'ajuste' | 'propria' | 'semRegra'>, criadas: readonly CondicaoPropria[]): CondicaoDoPedido | null {
+  if (pedido.semRegra === true) return null
+  if (pedido.propria !== undefined) return { montada: montadaDaHabilidade(pedido.propria, `${PREFIXO_DA_PROPRIA}${chaveDaCondicao(pedido.propria.nome)}`) }
+  const base = condicaoDoSelo(pedido.nome, criadas)
+  if (base === null) return null
+  if (pedido.ajuste === undefined) return { montada: base }
+  return { montada: aplicarAjuste(base, pedido.ajuste), base: base.nome, variacao: pedido.ajuste.rotulo }
+}
+
+/**
+ * D4: o nome da pílula da variação ("Envenenado (Punho Tóxico)", `nomeDaVariacao`) no teto do nome do selo: o rótulo que
+ * não cabe é cortado com reticências ("Envenenado (Punho Tóxi…)"); sem lugar nem para isso, o nome da base.
+ */
+function nomeDoSeloDaVariacao(base: string, rotulo: string): string {
+  const inteiro = nomeDaVariacao(base, rotulo)
+  if (inteiro.length <= NOME_DO_SELO_MAX) return inteiro
+  const cabe = NOME_DO_SELO_MAX - base.length - ' ()'.length - RETICENCIAS.length
+  return cabe < 1 ? base.slice(0, NOME_DO_SELO_MAX) : `${base} (${rotulo.trim().slice(0, cabe).trimEnd()}${RETICENCIAS})`
+}
+
+/** A condição traduzida para o selo `pedido` (o nome e os turnos dele), com as pilhas, a força (D6) e quem pôs (a Marca "só de quem pôs"). */
+function traducaoDaCondicao(condicao: CondicaoMontada, pedido: Pick<SeloDoGolpe, 'nome' | 'turnos'>, criadas: readonly CondicaoPropria[], pilhas: number | undefined, quemPos: string | null, forca: number | undefined): SeloDoGolpe {
   return traduzirCondicao(condicao, {
     turnos: pedido.turnos,
     nome: pedido.nome,
     nomeDoId: (id) => condicaoDoCatalogo(id, criadas)?.nome ?? null,
     ...(pilhas === undefined ? {} : { pilhas }),
+    ...(forca === undefined ? {} : { forca }),
     ...(quemPos === null ? {} : { quemPos: { personagemId: quemPos } }),
   })
+}
+
+/** O pedido sem a escolha da técnica (a condição já virou a regra congelada, ou o "só o nome"). Sem escolha = o MESMO pedido. */
+function semAEscolha(pedido: SeloDoGolpe): SeloDoGolpe {
+  if (pedido.ajuste === undefined && pedido.propria === undefined && pedido.semRegra === undefined && pedido.forca === undefined) return pedido
+  const { ajuste: _ajuste, propria: _propria, semRegra: _semRegra, forca: _forca, ...resto } = pedido
+  return resto
 }
 
 /**
  * D2 (congela ao nascer): o pedido com a regra da condição dele traduzida (D4: o número próprio do pedido
  * vence, campo a campo). Selo comum, ou que já traz a regra: o MESMO pedido. `quemPos` = o personagem que
- * pôs (a Marca "só de quem pôs"); `null` = o mestre.
+ * pôs (a Marca "só de quem pôs"); `null` = o mestre. Condições personalizáveis (D1, D6): a condição é a que o pedido
+ * escolheu (`condicaoDoPedido`), com as pilhas e a força dele; a variação leva a base e o rótulo (`regras.base`,
+ * `regras.variacao`) e o nome da pílula; o "só o nome" nasce sem regra nenhuma (`SeloDaBatalha.semRegra`).
  */
 export function pedidoComACondicao(pedido: SeloDoGolpe, criadas: readonly CondicaoPropria[], quemPos: string | null): SeloDoGolpe {
-  if (pedido.regras !== undefined) return pedido
-  const condicao = condicaoDoSelo(pedido.nome, criadas)
-  return condicao === null ? pedido : seloComACondicao(pedido, traducaoDaCondicao(condicao, pedido, criadas, pedido.pilhas, quemPos))
+  if (pedido.regras !== undefined) return semAEscolha(pedido)
+  if (pedido.semRegra === true) return { ...semAEscolha(pedido), semRegra: true }
+  const escolhida = condicaoDoPedido(pedido, criadas)
+  if (escolhida === null) return semAEscolha(pedido)
+  // As pilhas do selo saem da tradução (no teto da condição), nunca do pedido cru.
+  const { pilhas, ...resto } = semAEscolha(pedido)
+  const comONome: SeloDoGolpe = escolhida.base === undefined || escolhida.variacao === undefined ? resto : { ...resto, nome: nomeDoSeloDaVariacao(escolhida.base, escolhida.variacao) }
+  const selo = seloComACondicao(comONome, traducaoDaCondicao(escolhida.montada, comONome, criadas, pilhas, quemPos, pedido.forca))
+  if (escolhida.base !== undefined && selo.regras !== undefined) selo.regras = { ...selo.regras, base: escolhida.base, ...(escolhida.variacao === undefined ? {} : { variacao: escolhida.variacao }) }
+  return selo
 }
 
 /**
@@ -112,14 +172,30 @@ export function criarSeloComACondicao(tokenId: string, pedido: SeloDoGolpe, onde
   return criarSelo(tokenId, pedidoComACondicao(pedido, criadas, quemPos), onde)
 }
 
-/** D7: o selo de antes com `pilhas` pilhas, pela condição dele achada de novo (o `condId` congelado; sem ele, pelo nome). Exportada para o gatilho também somar a pilha (PENDENCIAS nº 5). */
-export function comPilhasDaMesa(criadas: readonly CondicaoPropria[]): (antes: SeloDaBatalha, pilhas: number) => SeloDaBatalha {
+/**
+ * A condição do selo de antes, achada de novo para as pilhas: pelo `condId` congelado (o catálogo, a de fábrica, as das
+ * fichas); sem ele, pelo nome (fora o "só o nome"). A variação e a própria moram na técnica (D4): só o pedido novo da
+ * mesma (`doNovo`, o mesmo `condId` e o mesmo rótulo) as traz de volta; sem ele, `null` (só a conta das pilhas muda).
+ */
+function condicaoDoSeloNaMesa(antes: SeloDaBatalha, criadas: readonly CondicaoPropria[], doNovo: CondicaoDoPedido | null): CondicaoMontada | null {
+  const regras = antes.regras
+  if (regras === undefined) return antes.semRegra === true ? null : condicaoDoSelo(antes.nome, criadas)
+  if (regras.variacao !== undefined || regras.condId.startsWith(PREFIXO_DA_PROPRIA)) return doNovo !== null && doNovo.montada.id === regras.condId && doNovo.variacao === regras.variacao ? doNovo.montada : null
+  return condicaoDoCatalogo(regras.condId, criadas)?.montada ?? null
+}
+
+/**
+ * D7: o selo de antes com `pilhas` pilhas, pela condição dele achada de novo (`condicaoDoSeloNaMesa`), com a mesma força
+ * de quando pegou (D6: a força não muda quando pega de novo). Exportada para o gatilho também somar a pilha (PENDENCIAS
+ * nº 5). `doNovo` = a condição que o pedido novo escolheu (a variação e a própria da técnica que acertou de novo).
+ */
+export function comPilhasDaMesa(criadas: readonly CondicaoPropria[], doNovo: CondicaoDoPedido | null = null): (antes: SeloDaBatalha, pilhas: number) => SeloDaBatalha {
   return (antes, pilhas) => {
-    const condId = antes.regras?.condId
-    const condicao = condId === undefined ? condicaoDoSelo(antes.nome, criadas) : (condicaoDoCatalogo(condId, criadas)?.montada ?? null)
+    const condicao = condicaoDoSeloNaMesa(antes, criadas, doNovo)
     if (condicao === null) return { ...antes, pilhas }
     const quemPos = antes.marcaDe ?? antes.posPor ?? null
-    return seloComPilhas(antes, pilhas, traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos), traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos))
+    const forca = antes.regras?.forca
+    return seloComPilhas(antes, pilhas, traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos, forca), traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos, forca))
   }
 }
 
@@ -173,7 +249,8 @@ function seloDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGo
   }
   // Rework das condições ("ao entrar"): a Contra-condição, o "se ganhar de novo" (o Queimando renova, o Envenenado soma pilha) e o teto.
   const selo = criarSelo(alvo.tokenId, pedido, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: golpe.nome })
-  return selosDaEntrada(entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas) }))
+  // Condições personalizáveis (D4): a variação e a própria da técnica somam pilha pela condição que ela escolheu.
+  return selosDaEntrada(entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas, condicaoDoPedido(golpe.selo, criadas)) }))
 }
 
 /**

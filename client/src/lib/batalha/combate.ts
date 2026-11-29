@@ -1,5 +1,5 @@
 import type { Modificador } from '../personagem'
-import type { BloqueioDaCondicao, DeNovoDaCondicao, EfeitoNaVez, SaidaDaCondicao, TipoDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
+import type { AjusteDaCondicao, BloqueioDaCondicao, CondicaoNaHabilidade, DeNovoDaCondicao, EfeitoNaVez, SaidaDaCondicao, TipoDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { CorteDoAnula, ExcecaoDoAnula } from './anulaODano'
@@ -1007,6 +1007,11 @@ export interface SeloDaBatalha {
    * achada pelo nome na hora. Só do host.
    */
   regras?: RegrasDoSelo
+  /**
+   * Condições personalizáveis (D1, "Só o nome"): quem pôs escolheu o nome sem a regra da condição. Nada chega pelo nome
+   * depois (`regrasDoSelo`): o selo é o de sempre, com o que o pedido trouxe. Ausente = a regra congelada, ou o nome. Só do host.
+   */
+  semRegra?: true
   /** Rework das condições (D7): as pilhas, de 2 ao `regras.tetoDePilhas`. Ausente = 1. Só do host. */
   pilhas?: number
   /** Rework das condições: os turnos que o gatilho (`regras.gatilho`) já contou, a mesma conta da ficha (`lib/condicoes/gatilho.ts`). Ausente = 0. Só do host. */
@@ -1270,6 +1275,13 @@ export interface SeloDoGolpe extends SeloPedido {
   pilhas?: number
   /** Condições personalizáveis (D6): a força ×N (2 a 5) que a técnica pediu, a levar à tradução (`PedidoDaCondicao.forca`). Ausente = 1. Só do host. */
   forca?: number
+  /**
+   * Condições personalizáveis (D1, D4): a escolha da técnica, que a store resolve ao pôr (`pedidoComACondicao`): a própria
+   * da habilidade, a variação (o ajuste sobre a base de agora) ou "só o nome". Nunca vão para o selo da batalha. Só do host.
+   */
+  ajuste?: AjusteDaCondicao
+  propria?: CondicaoNaHabilidade
+  semRegra?: true
   /** Rework das condições: a conta do gatilho que o selo traz (o espelho da condição da ficha, que já contou). Só do host. */
   gatilhoConta?: number
   /** O gatilho de "uma vez" já disparou (o espelho da ficha). Só do host. */

@@ -22,7 +22,7 @@ import { normalizar } from './formula'
  */
 
 /** O selo como a limpeza o lê: os campos de sempre e, no host, a regra congelada da condição. */
-type SeloDaLimpeza = Pick<SeloDaBatalha, 'nome' | 'origem' | 'natureza' | 'contador' | 'marca' | 'ajuste'> & Partial<Pick<SeloDaBatalha, 'regras'>>
+type SeloDaLimpeza = Pick<SeloDaBatalha, 'nome' | 'origem' | 'natureza' | 'contador' | 'marca' | 'ajuste'> & Partial<Pick<SeloDaBatalha, 'regras' | 'semRegra'>>
 
 /** O selo é negativo. */
 export function seloNegativo(selo: SeloDaLimpeza): boolean {
@@ -51,6 +51,7 @@ function seloDeRegra(selo: Pick<SeloDaBatalha, 'contador' | 'marca' | 'ajuste' |
  * Fase 5 (SISTEMA.md, `tirarSelos`): os selos do token que a limpeza tira. O
  * antídoto tira só os de nome igual (sem acento nem caixa: "Tira Envenenado"
  * deixa o Sangrando); "positivos" = os Buffs e as condições positivas; "todos" = negativos e positivos.
+ * Condições personalizáveis (D4): a variação sai pelo nome da base ("Tira Envenenado" tira o "Envenenado (Punho Tóxico)").
  */
 export function selosQueALimpezaTira(selos: readonly SeloDaBatalha[] | undefined, tokenId: string, quais: QuaisSelosTira | undefined): SeloDaBatalha[] {
   if (quais === undefined) return debuffsDoToken(selos, tokenId)
@@ -58,7 +59,8 @@ export function selosQueALimpezaTira(selos: readonly SeloDaBatalha[] | undefined
   if (quais === 'positivos') return doToken.filter((selo) => !seloDeRegra(selo) && seloPositivo(selo))
   if (quais === 'todos') return doToken.filter((selo) => seloNegativo(selo) || (!seloDeRegra(selo) && seloPositivo(selo)))
   const nomes = new Set(quais.nomes.map((nome) => normalizar(nome).trim()))
-  return doToken.filter((selo) => !seloDeRegra(selo) && nomes.has(normalizar(selo.nome).trim()))
+  const temONome = (nome: string | undefined): boolean => nome !== undefined && nomes.has(normalizar(nome).trim())
+  return doToken.filter((selo) => !seloDeRegra(selo) && (temONome(selo.nome) || temONome(selo.regras?.base)))
 }
 
 /** Os selos negativos do token, na ordem da cena. */
