@@ -1821,6 +1821,8 @@ function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'): void
   // TERRENO ALTO: a vista do piso de baixo fica na câmera da tela de cima, venha de onde vier a mudança (o encaixe da chegada, o teclado).
   const seguida = scene.espelho?.modo === 'segue' ? scene.espelho.espelho.atual() : null
   if (seguida !== null) scene.camera = { ...seguida }
+  // A câmera em px de tela, como o `dataset.camera` do palco da Arena: a jornada por cliques acha a casa na tela.
+  scene.app.canvas.dataset.camera = `${scene.camera.x} ${scene.camera.y} ${scene.camera.scale}`
   const res = scene.app.renderer.resolution
   // Pixel físico inteiro: traço fino alinhado (pixelAlign.ts) não depende do pan.
   scene.world.position.set(snapToPhysicalPixel(scene.camera.x, res), snapToPhysicalPixel(scene.camera.y, res))
@@ -4603,7 +4605,10 @@ function PlayerViewDoCanvas({
       const alcanceDaBatalha = criarAlcanceDaBatalha()
       const fiosDaBatalha = criarFiosDaBatalha()
       // Fase E do alcance: o golpe na mira, entre o alcance de andar e os fios; o relógio CRU (o brilho troca o alfa a 30 por segundo).
-      const alcanceDoGolpe = criarAlcanceDoGolpe({ ticker: app.ticker, reducedMotion: prefersReducedMotion })
+      // O que o chão mostra fica no elemento (miras:casas:anima), como no mestre (PixiCanvas): a jornada lê sem tocar na store.
+      const alcanceDoGolpe = criarAlcanceDoGolpe({ ticker: app.ticker, reducedMotion: prefersReducedMotion }, (estado) => {
+        el.dataset.alcanceDoGolpe = `${estado.miras}:${estado.casas}:${estado.animando ? 'anima' : 'parado'}`
+      })
       gradeDaBatalha.camada.addChild(alcanceDaBatalha.camada, alcanceDoGolpe.camada, fiosDaBatalha.grafico)
       const pins = new Container()
       // O selo do objeto que abre mora no container de hoje dos pinos, acima da névoa como eles (o pintor dos
