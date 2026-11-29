@@ -543,17 +543,23 @@ export interface SeletorDeCondicaoProps {
    * embaixo). Com ele, o `nenhuma` não vale (o selo sem condição é o de nome livre).
    */
   onNomeLivre?: (nome: string) => void
+  /**
+   * Com o `onNomeLivre`: nada escolhido ainda (o "Pôr selo" novo, sem nome). Nenhuma linha fica marcada e o painel abre
+   * no alto; ausente = o nome guardado fora da lista é o "Outro nome" (conserto de 29/11: ele aparecia marcado com o
+   * botão dizendo "Escolha uma condição…").
+   */
+  semEscolha?: boolean
   /** O extra "Nenhuma condição", no alto: `escolhida` = é o que está guardado agora; `onEscolher` = quem põe fica sem. */
   nenhuma?: { escolhida: boolean; onEscolher: () => void }
 }
 
-export function SeletorDeCondicao({ id, rotuloId, descricaoId, catalogo, escolhida, propria, onEscolher, foraDaLista, classeDoCampo = 'lb-input', onNomeLivre, nenhuma }: SeletorDeCondicaoProps) {
+export function SeletorDeCondicao({ id, rotuloId, descricaoId, catalogo, escolhida, propria, onEscolher, foraDaLista, classeDoCampo = 'lb-input', onNomeLivre, semEscolha = false, nenhuma }: SeletorDeCondicaoProps) {
   const [aberto, setAberto] = useState<{ abertura: AberturaDoPainel; ancora: HTMLButtonElement } | null>(null)
   const valorId = useId()
   const painelId = useId()
   const extra: ExtraDaLista = onNomeLivre !== undefined ? 'nomeLivre' : nenhuma !== undefined ? 'nenhuma' : 'nada'
   // Fora da lista, a marcada é a linha do extra que vale agora; o nome de antes (fora do catálogo) não marca nenhuma.
-  const chaveDoExtra = extra === 'nomeLivre' ? CHAVE_DO_LIVRE : extra === 'nenhuma' && nenhuma?.escolhida === true ? CHAVE_DA_NENHUMA : ''
+  const chaveDoExtra = extra === 'nomeLivre' ? (semEscolha ? '' : CHAVE_DO_LIVRE) : extra === 'nenhuma' && nenhuma?.escolhida === true ? CHAVE_DA_NENHUMA : ''
   const chaveDaEscolhida = propria !== undefined ? CHAVE_DA_PROPRIA : escolhida !== undefined ? `c:${escolhida.condicao.id}` : chaveDoExtra
   const simbolo = propria !== undefined ? simboloDaCondicaoPropria(propria) : escolhida !== undefined ? simboloDoCatalogo(escolhida.condicao) : null
   const textoDoExtra = chaveDoExtra === CHAVE_DO_LIVRE ? NOME_LIVRE : chaveDoExtra === CHAVE_DA_NENHUMA ? NOME_DA_NENHUMA : SEM_ESCOLHA

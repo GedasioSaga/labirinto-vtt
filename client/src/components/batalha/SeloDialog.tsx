@@ -146,6 +146,7 @@ export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTir
             classeDoCampo="bt-num"
             onEscolher={escolher}
             onNomeLivre={usarNomeLivre}
+            semEscolha={limpo === ''}
           />
         </div>
         <p id={`${idBase}-frase`} className="bt-selo-form__conta">
