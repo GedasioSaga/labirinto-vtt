@@ -4,6 +4,7 @@
  */
 import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
 import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha/deslocamento'
+import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
 import { resistenciaDaFicha, testeSempreDaFicha } from '../../lib/batalha/resisteNaFicha'
 import type { CondicaoPropria } from '../../types/map'
@@ -191,8 +192,8 @@ function selosDasCondicoesDoAcerto(aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes'
 /** Os selos presos ao núcleo da store. */
 export function criarSelos(nucleo: NucleoDaBatalha) {
   const { mesa, deps, mesaDoRpg, cenaDe, gravarCena } = nucleo
-  /** D2: as condições criadas da mesa (a de fábrica vale em toda mesa; o treino e a Arena não têm criadas). */
-  const criadas = (): readonly CondicaoPropria[] => mesa.condicoesCriadas?.() ?? []
+  /** D2: as condições criadas da mesa (a de fábrica vale em toda mesa; o treino não tem criadas; a Arena lê o catálogo do mestre, L1). */
+  const criadas = (): readonly CondicaoPropria[] => catalogoDaMesa(mesa)
 
   /**
    * "Ao entrar" (E3): os Efeitos na vez da condição que valem quando o selo entra (Protegido: +30 de Escudo), na

@@ -9,7 +9,9 @@
  * é da zona: quem usou, de pé no centro, está dentro (o "Campo Magnético" no próprio Vagn).
  *
  * Puro: a store (`stores/batalha/nucleo.ts`) põe e tira os selos, rola os testes e escreve as linhas; o mapa do mestre
- * desenha as casas (`pixi/drawZonas.ts`). Sem mapa (a Arena, o treino, o duelo do Worker) a zona não nasce (D10).
+ * desenha as casas (`pixi/drawZonas.ts`), e o palco da Arena também, com a mesma camada (L1 do laboratório de
+ * mecânicas). Sem onde cada ficha está (`MesaDaBatalha.posicaoDoToken`: o treino, o duelo do Worker) a zona não nasce
+ * (D10); a Arena tem a grade dela e a zona nasce lá.
  */
 import { distanciaEntreFichas, fichaNaArea, fichaPertoDoCentro, pegadaDaCasa, type Casa, type FormaDaArea, type PegadaNaGrade } from './area'
 import type { FichaNaAura, MesmoLadoNaLuta } from './aura'

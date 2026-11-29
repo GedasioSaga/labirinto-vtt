@@ -53,11 +53,11 @@ export function PalcoDaArena(props: PalcoDaArenaProps) {
     if (atual !== null) onConsulta(atual.consulta)
   }, [onConsulta])
 
-  const { tokens, grade, vezTokenId, vidas, selos, fotoDaForma, judge, judgeAlvo, gestoDoJudge, bonecoTokenId } = props
+  const { tokens, grade, vezTokenId, vidas, selos, fotoDaForma, judge, judgeAlvo, gestoDoJudge, bonecoTokenId, zonas, selosDaBatalha, condicoesCriadas } = props
   // Antes da pintura: a ficha solta já aparece na casa nova no mesmo quadro.
   useLayoutEffect(() => {
     palco.current?.atualizar()
-  }, [tokens, grade, vezTokenId, vidas, selos, fotoDaForma, judge, judgeAlvo, gestoDoJudge, bonecoTokenId])
+  }, [tokens, grade, vezTokenId, vidas, selos, fotoDaForma, judge, judgeAlvo, gestoDoJudge, bonecoTokenId, zonas, selosDaBatalha, condicoesCriadas])
 
   return <div ref={caixa} className="arena-palco" aria-label="Palco da arena" style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }} />
 }
@@ -97,5 +97,8 @@ function dadosDe(props: PalcoDaArenaProps): DadosDoPalco {
     judgeAlvo: props.judgeAlvo,
     gestoDoJudge: props.gestoDoJudge,
     bonecoTokenId: props.bonecoTokenId,
+    zonas: props.zonas,
+    selosDaBatalha: props.selosDaBatalha,
+    condicoesCriadas: props.condicoesCriadas,
   }
 }

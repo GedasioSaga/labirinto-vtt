@@ -97,12 +97,37 @@ export function casaOcupadaNaArena(tokens: readonly Pick<Token, 'id' | 'x' | 'y'
 }
 
 /**
- * O centro da casa livre mais perto de `origem` (px do mundo), para quem nasce
- * ao lado de alguém (o invocado ao lado do dono): os anéis em volta da casa de
- * origem, do mais perto ao mais longe, e em cada anel as casas em linha reta
- * antes das diagonais. `null` = nenhuma casa livre na grade.
+ * Quantas casas ACIMA da dos pés o corpo do Judge cobre. O corpo tem `ALTURA_DO_CORPO_EM_CASAS` (2,3) casas acima do
+ * centro da casa dos pés (`pixi/judgeDoMapa.ts`, o `acertou`): o alto da cabeça fica 1,8 casa acima da borda de cima da
+ * casa dele, então cobre a casa dos pés e as 2 de cima. Mora aqui (puro) e não lá (Pixi): o site e o Worker importam a grade.
  */
-export function casaLivrePertoDe(tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[], origem: PontoNaArena, grade: GradeDaArena): PontoNaArena | null {
+export const CASAS_DO_JUDGE_ACIMA = 2
+
+/**
+ * As casas que o Judge cobre de pé em `judge` (px do mundo): a dos pés e as `CASAS_DO_JUDGE_ACIMA` de cima, de cima
+ * para baixo. L1 (docs/design/laboratorio-de-mecanicas/PLANO.md, decisão 13): ninguém nasce embaixo dele.
+ */
+export function casasDoJudge(judge: PontoNaArena): CasaDaArena[] {
+  const pes = casaSobOPonto(judge)
+  const casas: CasaDaArena[] = []
+  for (let acima = CASAS_DO_JUDGE_ACIMA; acima >= 0; acima -= 1) casas.push({ col: pes.col, row: pes.row - acima })
+  return casas
+}
+
+/** A casa está no corpo do Judge? `null` = sem Judge na grade. */
+function noCorpoDoJudge(casa: CasaDaArena, judge: PontoNaArena | null): boolean {
+  return judge !== null && casasDoJudge(judge).some((coberta) => coberta.col === casa.col && coberta.row === casa.row)
+}
+
+/**
+ * O centro da casa livre mais perto de `origem` (px do mundo), para quem nasce
+ * ao lado de alguém (o invocado ao lado do dono, o companion): os anéis em volta
+ * da casa de origem, do mais perto ao mais longe, e em cada anel as casas em
+ * linha reta antes das diagonais. Casa com ficha ou no corpo do `judge` (L1: o
+ * corpo dele tem 2,3 casas e tapava quem nascia ali) não serve. `null` =
+ * nenhuma casa livre na grade.
+ */
+export function casaLivrePertoDe(tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[], origem: PontoNaArena, grade: GradeDaArena, judge: PontoNaArena | null = null): PontoNaArena | null {
   const centro = casaSobOPonto(origem)
   const alcance = Math.max(grade.colunas, grade.linhas)
   for (let raio = 1; raio <= alcance; raio += 1) {
@@ -119,7 +144,7 @@ export function casaLivrePertoDe(tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[
     for (const { casa } of anel) {
       const ponto = centroDaCasaNaArena(casa)
       // Id vazio: nenhuma ficha fica de fora da conta (quem nasce ainda não está no palco).
-      if (!casaOcupadaNaArena(tokens, '', ponto)) return ponto
+      if (!casaOcupadaNaArena(tokens, '', ponto) && !noCorpoDoJudge(casa, judge)) return ponto
     }
   }
   return null

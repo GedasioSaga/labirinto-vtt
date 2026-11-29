@@ -117,6 +117,13 @@ export interface MesaDaBatalha {
    */
   condicoesCriadas?(): readonly CondicaoPropria[]
   /**
+   * L1 do laboratório de mecânicas (docs/design/laboratorio-de-mecanicas/PLANO.md §6): o CATÁLOGO das condições
+   * criadas, só para ler (o nome, as peças e a cor de cada uma), SEM querer dizer "guarda na ficha" como o
+   * `condicoesCriadas`. A Arena lê o catálogo do mestre por aqui e a condição dela vira selo da batalha. Quem
+   * resolve o selo lê `catalogoDaMesa` (este, senão o `condicoesCriadas`). Opcional: sem nenhum dos dois, só as de fábrica.
+   */
+  catalogoDeCondicoes?(): readonly CondicaoPropria[]
+  /**
    * E6c (A5): empurra o token `tokenId` até `casas` casas para longe de `deQuemTokenId`, uma por vez, pela
    * casa livre e sem atravessar parede, FORA do Ctrl+Z do mestre (o Desfazer da batalha o volta). `null` =
    * ficha ou cena fora de alcance; `casas: 0` = não tinha para onde ser empurrado (nada mudou). Opcional:
@@ -134,6 +141,15 @@ export interface MesaDaBatalha {
   deslocarToken?(sceneKey: string, tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null
   /** E6c: o Desfazer do empurrão: o token volta a `de`, só se ainda está em `para` (o mestre o arrastou depois: fica). `false` = não voltou. */
   voltarEmpurrao?(sceneKey: string, tokenId: string, empurrao: EmpurraoNaMesa): boolean
+}
+
+/**
+ * As condições criadas que a batalha usa para resolver o selo (o nome, as peças, a cor): o catálogo só de leitura
+ * (`catalogoDeCondicoes`, a Arena) ou, sem ele, as da mesa que guarda na ficha (`condicoesCriadas`, a aventura).
+ * Nenhum dos dois (o treino, o duelo) = só as de fábrica.
+ */
+export function catalogoDaMesa(mesa: Pick<MesaDaBatalha, 'catalogoDeCondicoes' | 'condicoesCriadas'>): readonly CondicaoPropria[] {
+  return mesa.catalogoDeCondicoes?.() ?? mesa.condicoesCriadas?.() ?? []
 }
 
 /** Um ponto do mapa (px de mundo, o centro do token). */

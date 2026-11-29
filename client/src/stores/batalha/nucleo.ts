@@ -30,7 +30,7 @@ import { bonusDaBatalha } from '../../lib/batalha/selos'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { curaComOsSelos } from '../../lib/batalha/condicoes'
-import type { MesaDaBatalha } from '../../lib/batalha/mesa'
+import { catalogoDaMesa, type MesaDaBatalha } from '../../lib/batalha/mesa'
 import { marcarDesfeita, nomeDoAutor, semOContraGasto, semARecargaNasVezes, semOGastoNaFotoDaVez, type Reversao } from '../../lib/batalha/registro'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import { motivoDoOcultoParaJogador, nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
@@ -124,7 +124,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     if (mudanca.entram.length === 0 && mudanca.saem.length === 0) return cena
     const nomeDe = nomeDoTokenNa(turnos, personagens)
     const personagemDe = personagemDoTokenNa(turnos)
-    const criadas = mesa.condicoesCriadas?.() ?? []
+    const criadas = catalogoDaMesa(mesa)
     const saem = new Set(mudanca.saem.map((selo) => selo.id))
     let selos: SeloDaBatalha[] = (turnos.selos ?? []).filter((selo) => !saem.has(selo.id))
     const partes: Reversao[] = []
@@ -166,7 +166,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const mudanca = mudancaDasZonas(turnos.zonas, turnos.selos, fichas, mesmoLadoDe(turnos))
     if (mudanca.entram.length === 0 && mudanca.saem.length === 0) return cena
     const nomeDe = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
-    const criadas = mesa.condicoesCriadas?.() ?? []
+    const criadas = catalogoDaMesa(mesa)
     const saem = new Set(mudanca.saem.map((selo) => selo.id))
     let selos: SeloDaBatalha[] = (turnos.selos ?? []).filter((selo) => !saem.has(selo.id))
     const partes: Reversao[] = []
@@ -230,7 +230,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     if (fichas === null) return null
     const mesmoLado = mesmoLadoDe(turnos)
     const nomeDe = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
-    const criadas = mesa.condicoesCriadas?.() ?? []
+    const criadas = catalogoDaMesa(mesa)
     let selos: readonly SeloDaBatalha[] = turnos.selos ?? []
     let depois: readonly ZonaDaBatalha[] = zonas
     const partes: Reversao[] = []
@@ -489,7 +489,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       return true
     }
     const porSelo = (em: string, pedido: Parameters<typeof criarSelo>[1]): string | null => {
-      const selo: SeloDaBatalha = { ...criarSeloComACondicao(em, { ...pedido, cartaoId: disparo.cartaoId }, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: nome }, mesa.condicoesCriadas?.() ?? [], personagemId), donoId: personagemId }
+      const selo: SeloDaBatalha = { ...criarSeloComACondicao(em, { ...pedido, cartaoId: disparo.cartaoId }, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: nome }, catalogoDaMesa(mesa), personagemId), donoId: personagemId }
       const selos = comSeloNovo(novos.selos, selo)
       if (selos === null) return null
       partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
@@ -703,7 +703,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
         const personagem = personagens.find((candidato) => candidato.id === parte.personagemId)
         const jaEram = new Set(parte.antes?.mantidas ?? [])
         for (const cartaoId of parte.depois.mantidas ?? []) {
-          const ligada = personagem === undefined || jaEram.has(cartaoId) ? null : comOSeloDaLigada(novos, personagem, sistema, cartaoId, mesa.condicoesCriadas?.() ?? [])
+          const ligada = personagem === undefined || jaEram.has(cartaoId) ? null : comOSeloDaLigada(novos, personagem, sistema, cartaoId, catalogoDaMesa(mesa))
           if (ligada === null) continue
           novos = ligada.turnos
           novas.push(ligada.parte)

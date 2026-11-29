@@ -17,6 +17,7 @@ import {
 } from '../../lib/batalha/combate'
 import { comAcoesDaForma, gastarAcao, semAcoesDaForma } from '../../lib/batalha/acoes'
 import { comADonaDesligada } from '../../lib/batalha/acumuladorNaBatalha'
+import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
@@ -70,7 +71,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
     const { personagens, sistema } = mesaDoRpg()
     const personagem = personagens.find((candidato) => candidato.id === personagemId)
     if (personagem === undefined || sistema === null) return null
-    const cansado = comOCansaco(turnos, tokenId, modsDoCansaco(personagem, sistema), novoIdDeSelo, (em, pedido, onde) => criarSeloComACondicao(em, pedido, onde, mesa.condicoesCriadas?.() ?? [], personagemId))
+    const cansado = comOCansaco(turnos, tokenId, modsDoCansaco(personagem, sistema), novoIdDeSelo, (em, pedido, onde) => criarSeloComACondicao(em, pedido, onde, catalogoDaMesa(mesa), personagemId))
     return cansado === null ? null : { turnos: cansado.turnos, partes: cansado.selos.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: null })) }
   }
 
@@ -98,7 +99,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       if (fadiga !== undefined && sistema !== null) {
         // Rework das condições (E5): a Fadiga é a de fábrica (a peça só dá os turnos); sem ela no catálogo, a da peça, como antes (`pedidoDaFadiga`).
         const pedido = { ...pedidoDaFadiga(fadiga), cartaoId }
-        const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, mesa.condicoesCriadas?.() ?? [], personagemId), (atributo) => (dona === undefined ? 0 : valorDoRank(dona, atributo)))
+        const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, catalogoDaMesa(mesa), personagemId), (atributo) => (dona === undefined ? 0 : valorDoRank(dona, atributo)))
         const selo = criarSelo(tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: fadiga.nome })
         const selos = comSeloNovo(novos.selos, selo)
         if (selos !== null) {

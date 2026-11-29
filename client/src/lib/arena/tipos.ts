@@ -1,6 +1,7 @@
 import type { ConsultaDaFicha } from '../../components/batalha/MiraDoGolpe'
 import type { FotosDaForma, SelosNasFichas } from '../../pixi/tokenPhotoSprite'
-import type { Token } from '../../types/map'
+import type { CondicaoPropria, Token } from '../../types/map'
+import type { SeloDaBatalha, ZonaDaBatalha } from '../batalha/combate'
 import type { JudgeNaCena } from '../batalha/judge'
 import type { Personagem } from '../personagem'
 import type { VidasDaCena } from '../vidaDaFicha'
@@ -199,6 +200,15 @@ export interface PalcoDaArenaProps {
    * `null` = modo "lados".
    */
   bonecoTokenId: string | null
+  /**
+   * L1 (laboratório de mecânicas): as zonas da batalha (`turnos.zonas`), no chão da grade como no mapa
+   * (`pixi/drawZonas.ts`). Ausente = chão sem zona (a Arena do Dragon Ball, motor próprio, não tem zona).
+   */
+  zonas?: readonly ZonaDaBatalha[]
+  /** L1: os selos da batalha (`turnos.selos`): o raio de cada aura no chão, como no mapa (`pixi/drawAuras.ts`). Ausente = sem aura. */
+  selosDaBatalha?: readonly SeloDaBatalha[]
+  /** L1: as condições criadas do mestre, para a cor do raio da aura (a de fábrica vem pelo id). Ausente = só as de fábrica. */
+  condicoesCriadas?: readonly CondicaoPropria[]
   /** Soltou a ficha: (x, y) já encaixado no centro da casa, px do mundo. */
   onMover: (tokenId: string, x: number, y: number) => void
   /** Clique (ou toque) na ficha: vira o `alvoDoMapa` da mira. */

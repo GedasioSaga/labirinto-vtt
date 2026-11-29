@@ -30,6 +30,7 @@ import {
   textoDoSeloComMods,
   textoDosMods,
 } from '../../lib/batalha/selos'
+import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { formaDaFicha } from '../../lib/batalha/transformacao'
 import { ehLembreteDoSangramento, porVezDoLembrete, selosQueSaemCom, textoDasSaidasDoSelo, travaDoToken, verboDoPorVez } from '../../lib/batalha/condicoes'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
@@ -86,7 +87,7 @@ import { novoIdDaMarca } from './golpe'
 export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha) {
   const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, aplicarDisparo } = nucleo
   /** PENDENCIAS nº 6: as criadas da mesa, para todo selo desta fatia nascer pela condição do nome (`criarSeloComACondicao`). */
-  const criadas = (): readonly CondicaoPropria[] => mesa.condicoesCriadas?.() ?? []
+  const criadas = (): readonly CondicaoPropria[] => catalogoDaMesa(mesa)
   const { custoDaFormaNaVez, custoDaMantidaNaVez } = fatiaDasFormas
 
   /**

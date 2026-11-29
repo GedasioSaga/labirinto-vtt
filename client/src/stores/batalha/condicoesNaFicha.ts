@@ -10,7 +10,8 @@
  *  - o FIM DA BATALHA tira as que têm duração e deixa as "até alguém tirar" (`tirarNoFimDaBatalhaNaMesa`).
  *
  * Só na mesa que guarda as condições na ficha (`mesa.condicoesCriadas`); no treino do Lobby e na Arena nada
- * daqui roda (A10: o treino não deixa marca).
+ * daqui roda (A10: o treino não deixa marca). O catálogo só de leitura (`mesa.catalogoDeCondicoes`, a Arena desde a
+ * L1 do laboratório de mecânicas) não liga nada daqui: a condição criada vira selo da batalha com as peças dela.
  */
 import type { SeloDaBatalha } from '../../lib/batalha/combate'
 import { fichaComAsCondicoesDoAcerto, type AoAcertarDoGolpe } from '../../lib/batalha/aoAcertarDoItem'

@@ -4,7 +4,7 @@ import { equipesDaArena, vistaDaArena, AUTOR_DA_ARENA } from '../../lib/arena/es
 import { CASA_DA_ARENA, GRADES_DA_ARENA } from '../../lib/arena/grade'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { CENA_DA_ARENA, type ContaDoPlacar, type SessaoDaArena } from '../../lib/arena/tipos'
-import type { FormaPendente } from '../../lib/batalha/combate'
+import type { FormaPendente, SeloDaBatalha, ZonaDaBatalha } from '../../lib/batalha/combate'
 import { contadorNoMenu } from '../../lib/batalha/contadorNoMenu'
 import type { Equipe } from '../../lib/batalha/equipes'
 import { recursoDoEscudo } from '../../lib/batalha/leituraDaFicha'
@@ -21,6 +21,7 @@ import type { FotosDaForma, SelosNasFichas } from '../../pixi/tokenPhotoSprite'
 import { ultimoGestoDoJudge } from '../../pixi/judgeDoMapa'
 import { batalhaDaArena, colocarInvocadoNaArena, useArenaStore, usePlacarDaArena } from '../../stores/arenaStore'
 import { efeitosDaCena } from '../../stores/batalhaStore'
+import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore, usePersonagensDoMundo } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
 import { AcoesExtrasDialog } from '../batalha/AcoesExtrasDialog'
@@ -83,6 +84,8 @@ type DialogoDaArena =
 
 const SEM_SELOS: SelosNasFichas = new Map()
 const SEM_FOTOS: FotosDaForma = new Map()
+const SEM_ZONAS: readonly ZonaDaBatalha[] = []
+const SEM_SELOS_DA_BATALHA: readonly SeloDaBatalha[] = []
 const PLACAR_VAZIO: ContaDoPlacar = { golpes: [], total: 0, rodadas: 0, mediaPorRodada: 0 }
 const SEM_FORMAS_PENDENTES: readonly FormaPendente[] = []
 
@@ -308,6 +311,10 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   const selos = useSelosEstaveis(selosNasFichasDoMestre(turnos)) ?? SEM_SELOS
   const fotoDaForma = useFotosEstaveis(fotosDoPalco(fotosDaFormaDoMestre(turnos, sessao.copias, resolver), sessao.tokens, sessao.copias, resolver)) ?? SEM_FOTOS
   const gestoDoJudge = ultimoGestoDoJudge(efeitos)
+  // L1 (laboratório de mecânicas): as zonas e as auras no chão do palco, e a cor das condições criadas do mestre.
+  const zonas = turnos.zonas ?? SEM_ZONAS
+  const selosDaBatalha = turnos.selos ?? SEM_SELOS_DA_BATALHA
+  const condicoesCriadas = useCondicoesPropriasStore((state) => state.catalogo)
 
   const daVez = cartaDaVez(turnos)
   const vezTokenId = daVez?.tokenId ?? null
@@ -462,6 +469,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
           judgeAlvo={judgeAlvo}
           gestoDoJudge={gestoDoJudge}
           bonecoTokenId={boneco?.tokenId ?? null}
+          zonas={zonas}
+          selosDaBatalha={selosDaBatalha}
+          condicoesCriadas={condicoesCriadas}
           onMover={(tokenId, x, y) => {
             useArenaStore.getState().moverFicha(tokenId, x, y)
           }}

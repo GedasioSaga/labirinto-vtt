@@ -6,6 +6,7 @@
 import { chaveDaVez, combateVazio, type SeloDaBatalha, type SeloDoGolpe } from '../../lib/batalha/combate'
 import { combatesNoComecoDaVez } from '../../lib/batalha/acumuladorNaBatalha'
 import { comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
+import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { bonusDaBatalha, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDosQueAcabaram } from '../../lib/batalha/selos'
 import {
   efeitosDaVez,
@@ -512,7 +513,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     if (cena === undefined || sistema === null) return []
     const quem = quemNaFicha(autor)
     const nomeDe = nomeDoTokenNa(cena.turnos, personagens)
-    const criadas = mesa.condicoesCriadas?.() ?? []
+    const criadas = catalogoDaMesa(mesa)
     const partes: Reversao[] = []
     const textos: string[] = []
     const tokenIds = new Set<string>()

@@ -3,9 +3,11 @@ import type { ConsultaDaFicha } from '../components/batalha/MiraDoGolpe'
 import { CASA_DA_ARENA, centroDaCasaSob } from '../lib/arena/grade'
 import type { PalcoDaArenaProps } from '../lib/arena/tipos'
 import { tokenRadiusOf } from '../lib/doorReach'
-import type { Token } from '../types/map'
+import type { CondicaoPropria, Token } from '../types/map'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
+import { aurasNoMapa, criarAurasDaBatalha, type AuraNoMapa } from './drawAuras'
+import { desenharZonasNaCamada, zonasNoMapa, type ZonaNoMapa } from './drawZonas'
 import { criarGradeDaBatalha } from './gradeDaBatalha'
 import { ALTURA_DO_CORPO_EM_CASAS, createJudgeDoMapa } from './judgeDoMapa'
 import { snapToPhysicalPixel } from './pixelAlign'
@@ -74,6 +76,8 @@ const MARGEM_DO_ENQUADRE = 48
 const LIMIAR_DO_ARRASTO = 4
 /** Teto da espera pela foto das fichas com o relógio ligado (a que não carrega fica vazia, sem segurar o relógio). */
 const PRAZO_DAS_FOTOS_MS = 3000
+/** Sem as condições criadas (o palco do Dragon Ball): a cor do raio sai da de fábrica ou do tipo. */
+const SEM_CRIADAS: readonly CondicaoPropria[] = []
 const COR_DO_FUNDO = 0x141417
 const COR_DO_CHAO = 0x3b3934
 const COR_DA_BORDA = 0x5a564d
@@ -165,7 +169,18 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
     const alcanceDoGolpe = criarAlcanceDoGolpe({ ticker: relogio, reducedMotion: prefersReducedMotion }, (estado) => {
       el.dataset.alcanceDoGolpe = `${estado.miras}:${estado.casas}:${estado.animando ? 'anima' : 'parado'}`
     })
-    world.addChild(chao, grade.camada, alcanceDoGolpe.camada, fichas, judge.camada)
+    // L1 (laboratório de mecânicas): AS ZONAS E AS AURAS NO CHÃO, com a mesma camada do mapa (`drawAuras.ts`, e as zonas
+    // por baixo dela, `drawZonas.ts`), sobre a grade e por baixo do alcance e das fichas. A entrada anda no relógio do palco.
+    const auras = criarAurasDaBatalha({ ticker: relogio, reducedMotion: prefersReducedMotion })
+    let aurasDeAgora: AuraNoMapa[] = []
+    let zonasDeAgora: ZonaNoMapa[] = []
+    const desenharOChaoDaBatalha = () => {
+      auras.desenhar(aurasDeAgora, camera.scale)
+      desenharZonasNaCamada(auras.camada, zonasDeAgora, camera.scale, { ticker: relogio, reducedMotion: prefersReducedMotion })
+      el.dataset.zonas = String(zonasDeAgora.length)
+      el.dataset.auras = String(aurasDeAgora.length)
+    }
+    world.addChild(chao, grade.camada, auras.camada, alcanceDoGolpe.camada, fichas, judge.camada)
     const desenharAlcance = () => {
       if (destruido) return
       alcanceDoGolpe.desenhar(mirasParaDesenhar(useMiraNoMapa.getState()), camera.scale)
@@ -212,8 +227,11 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       grade.ajustarAVista({ left: minX, top: minY, right: maxX, bottom: maxY }, camera.scale, res)
       judge.ajustarAVista({ minX, minY, maxX, maxY })
       tokensRenderer.setCameraScale(camera.scale)
+      // A câmera em px de tela, como o `dataset.relogio`: a jornada por cliques acha a casa na tela e arrasta a ficha.
+      el.dataset.camera = `${camera.x} ${camera.y} ${camera.scale}`
       // A borda das casas é em px de tela: o zoom a refaz (a mesma lista e a mesma escala não refazem nada).
       alcanceDoGolpe.desenhar(mirasParaDesenhar(useMiraNoMapa.getState()), camera.scale)
+      desenharOChaoDaBatalha()
       pedirQuadro()
     }
 
@@ -258,6 +276,10 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       )
       if (nomesNovos > 0) sincronizarTextos()
       esperarFotos()
+      // As zonas e as auras pelas fichas de agora: a que anda com quem usa segue a ficha (até a que está na mão).
+      zonasDeAgora = zonasNoMapa(dados.zonas, fichasDeAgora, CASA_DA_ARENA)
+      aurasDeAgora = aurasNoMapa(dados.selosDaBatalha, fichasDeAgora, CASA_DA_ARENA, dados.condicoesCriadas ?? SEM_CRIADAS)
+      desenharOChaoDaBatalha()
       pedirQuadro()
     }
 
@@ -461,6 +483,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       judge.destruir()
       pararDeOuvirAMira()
       alcanceDoGolpe.destruir()
+      auras.destruir()
       app.ticker.stop()
       app.destroy({ removeView: true }, { children: true }) // `true` limparia o TexturePool GLOBAL e quebraria Text do editor vivo atrás
     }

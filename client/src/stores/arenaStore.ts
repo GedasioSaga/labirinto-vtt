@@ -1,9 +1,19 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { ajustesValidos, comAjustesDoBoneco, fichaDoBoneco } from '../lib/arena/boneco'
-import { copiasDaMontagem, novoIdDeCopia } from '../lib/arena/copias'
+import { comOsCompanionsCopiados, copiasDaMontagem, novoIdDeCopia } from '../lib/arena/copias'
 import { AUTOR_DA_ARENA, equipesDaArena } from '../lib/arena/estadoDaArena'
-import { auraDaFichaNaCena, CASA_DA_ARENA, casaLivrePertoDe, casaOcupadaNaArena, GRADES_DA_ARENA, tokensDaArena, type FichaNaGrade } from '../lib/arena/grade'
+import {
+  auraDaFichaNaCena,
+  CASA_DA_ARENA,
+  casaLivrePertoDe,
+  casaOcupadaNaArena,
+  EQUIPE_DO_LADO,
+  GRADES_DA_ARENA,
+  PREFIXO_DO_TOKEN,
+  tokensDaArena,
+  type FichaNaGrade,
+} from '../lib/arena/grade'
 import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../lib/arena/invocados'
 import { comEscolha, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
@@ -19,20 +29,28 @@ import {
   type MontagemDaArena,
   type SessaoDaArena,
 } from '../lib/arena/tipos'
-import { direcaoDaRotacao } from '../lib/batalha/area'
+import { direcaoDaRotacao, type Casa } from '../lib/batalha/area'
 import type { ParedeDoPasso } from '../lib/batalha/blocos'
 import type { EfeitoDaBatalha, GolpeDaBatalha } from '../lib/batalha/combate'
+import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { pendenciaPorId } from '../lib/batalha/invocacao'
+import type { JudgeNaCena } from '../lib/batalha/judge'
 import { recursoDoEscudo } from '../lib/batalha/leituraDaFicha'
 import { esquecerCopiaDaFicha, registrarCopiaDaFicha } from '../lib/batalha/mecanicasAMao'
-import type { MesaDaBatalha } from '../lib/batalha/mesa'
+import type { DeslocamentoNaMesa, MesaDaBatalha, PedidoDeDeslocamento, PontoNoMapa } from '../lib/batalha/mesa'
 import { casaDoToken, passoEmBatalha } from '../lib/batalha/movimentoEmBatalha'
 import { REGISTRO_MAX, type LinhaDoRegistro } from '../lib/batalha/registro'
 import { combatentesIniciais, tokensCaidos } from '../lib/batalha/turnos'
+import { gruposParaEscolha } from '../lib/caracteristicas/companions'
+import { fichaComOsCompanions } from '../lib/caracteristicas/naBatalha'
+import { findOccupant } from '../lib/movementRules'
 import type { Personagem } from '../lib/personagem'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
+import { isTokenPhotoData } from '../lib/tokenPhoto'
 import { recursoDeVida } from '../lib/vidaDaFicha'
+import type { Token } from '../types/map'
 import { criarBatalhaStore, type AjusteDaColocacao, type LojaDaBatalha } from './batalhaStore'
+import { useCondicoesPropriasStore } from './condicoesPropriasStore'
 import { useMapStore } from './mapStore'
 import { sistemaPorId, useRpgStore } from './rpgStore'
 
@@ -79,6 +97,102 @@ function juntarAjustes(atual: AjustesDoBoneco, ajuste: Partial<AjustesDoBoneco>)
     modificador: ajuste.modificador ?? atual.modificador,
     reage: ajuste.reage ?? atual.reage,
   })
+}
+
+/** Onde o Judge está agora (o árbitro, ou o corpo do boneco); `null` = antes de ele entrar na grade. */
+function judgeDaArena(): JudgeNaCena | null {
+  return batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.judge ?? null
+}
+
+/**
+ * Põe a ficha em `ponto` (o centro da casa), FORA do registro: o Desfazer da batalha a volta por `voltarEmpurrao`.
+ * A ficha do boneco leva o Judge (que é o corpo dela) depois que a ação da batalha que a moveu termina: mexer na
+ * batalha DENTRO da ação dela perderia o Judge na gravação da cena.
+ */
+function porFichaEm(tokenId: string, ponto: PontoNoMapa): boolean {
+  const sessao = useArenaStore.getState().sessao
+  if (sessao === null || !sessao.tokens.some((token) => token.id === tokenId)) return false
+  useArenaStore.setState({ sessao: { ...sessao, tokens: sessao.tokens.map((token) => (token.id === tokenId ? { ...token, x: ponto.x, y: ponto.y } : token)) } })
+  if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) queueMicrotask(() => batalhaDaArena.getState().moverJudge(CENA_DA_ARENA, ponto.x, ponto.y))
+  return true
+}
+
+/**
+ * L1 (docs/design/laboratorio-de-mecanicas/PLANO.md §6): o deslocamento na grade da Arena pelo caminho único
+ * (`caminhoDoDeslocamento`, o mesmo do mapa), casa por casa para longe da referência (um token ou uma casa) ou na
+ * direção dela. Sem paredes: para na borda e na outra ficha (a de quem puxa = "colado"). `null` = fora da luta,
+ * ficha ou referência que não está no palco.
+ */
+function deslocarNaArena(tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null {
+  const sessao = useArenaStore.getState().sessao
+  const movido = sessao?.tokens.find((token) => token.id === tokenId)
+  if (sessao === null || sessao.fase !== 'lutando' || movido === undefined) return null
+  let referencia: Casa
+  let referenciaId: string | null = null
+  if (typeof pedido.de === 'string') {
+    const deQuem = sessao.tokens.find((token) => token.id === pedido.de)
+    if (deQuem === undefined) return null
+    referencia = casaDoToken(deQuem, deQuem.size, CASA_DA_ARENA)
+    referenciaId = deQuem.id
+  } else referencia = pedido.de
+  const grade = GRADES_DA_ARENA[sessao.montagem.grade]
+  const casaDoMovido = casaDoToken(movido, movido.size, CASA_DA_ARENA)
+  const pontoDa = (casa: Casa): PontoNoMapa => ({ x: movido.x + (casa.col - casaDoMovido.col) * CASA_DA_ARENA, y: movido.y + (casa.row - casaDoMovido.row) * CASA_DA_ARENA })
+  const passo = (_de: Casa, para: Casa): PassoDoDeslocamento => {
+    if (para.col < 0 || para.row < 0 || para.col >= grade.colunas || para.row >= grade.linhas) return 'borda'
+    const ocupante = findOccupant(sessao.tokens, tokenId, pontoDa(para), CASA_DA_ARENA)
+    if (ocupante === undefined) return 'livre'
+    return ocupante.id === referenciaId ? 'colado' : { ficha: ocupante.id }
+  }
+  const caminho = caminhoDoDeslocamento(referencia, casaDoMovido, pedido.casas, pedido.rumo, passo)
+  const ultima = caminho.casas[caminho.casas.length - 1]
+  const de = { x: movido.x, y: movido.y }
+  if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }
+  const para = pontoDa(ultima)
+  return porFichaEm(tokenId, para) ? { de, para, casas: caminho.casas.length, parou: caminho.parou } : null
+}
+
+/**
+ * L1: os COMPANIONS na Arena (no mapa: `mesaDaAventura.porCompanionsAoLado`). Cada um nasce na casa livre mais perto
+ * do dono, fora do corpo do Judge, do lado e na cor do dono; a cópia que já tem token usa o dela. `null` = fora da
+ * luta, dono fora do palco ou a grade cheia, e nada fica.
+ */
+function porCompanionsNaArena(donoTokenId: string, quem: readonly { personagemId: string; nome: string }[]): { personagemId: string; tokenId: string; criado: boolean }[] | null {
+  const sessao = useArenaStore.getState().sessao
+  const dono = sessao?.tokens.find((token) => token.id === donoTokenId)
+  const lado = dono === undefined ? undefined : sessao?.ladoDe[dono.id]
+  if (sessao === null || sessao.fase !== 'lutando' || dono === undefined || lado === undefined) return null
+  const grade = GRADES_DA_ARENA[sessao.montagem.grade]
+  const judge = judgeDaArena()
+  let tokens: Token[] = sessao.tokens
+  const ladoDe = { ...sessao.ladoDe }
+  const postos: { personagemId: string; tokenId: string; criado: boolean }[] = []
+  for (const { personagemId, nome } of quem) {
+    const ja = tokens.find((token) => token.characterId === personagemId)
+    if (ja !== undefined) {
+      postos.push({ personagemId, tokenId: ja.id, criado: false })
+      continue
+    }
+    const onde = casaLivrePertoDe(tokens, dono, grade, judge)
+    if (onde === null) return null
+    const retrato = sessao.copias.find((copia) => copia.id === personagemId)?.retrato
+    const token: Token = {
+      id: `${PREFIXO_DO_TOKEN}companion_${crypto.randomUUID()}`,
+      characterId: personagemId,
+      name: nome,
+      x: onde.x,
+      y: onde.y,
+      size: 1,
+      image: null,
+      imageData: isTokenPhotoData(retrato) ? retrato : null,
+      color: EQUIPE_DO_LADO[lado === 'boneco' ? 'b' : lado].cor,
+    }
+    tokens = [...tokens, token]
+    ladoDe[token.id] = lado
+    postos.push({ personagemId, tokenId: token.id, criado: true })
+  }
+  if (tokens !== sessao.tokens) useArenaStore.setState({ sessao: { ...sessao, tokens, ladoDe } })
+  return postos
 }
 
 /**
@@ -132,6 +246,46 @@ export const mesaDaArena: MesaDaBatalha = {
     const token = useArenaStore.getState().sessao?.tokens.find((candidato) => candidato.id === tokenId)
     return token === undefined ? null : { casa: casaDoToken(token, token.size, CASA_DA_ARENA), direcao: direcaoDaRotacao(token.rotation) }
   },
+  // L1 (laboratório de mecânicas): o catálogo das condições criadas do mestre, só para ler, como a mesa da aventura. A
+  // condição do acerto vira selo da batalha com as peças dela; sem `condicoesCriadas`, nada vai para ficha nenhuma.
+  catalogoDeCondicoes: () => useCondicoesPropriasStore.getState().catalogo,
+  // L1: empurrão, puxão e "leva quem usa" mexem as fichas do palco pelo caminho único; o Desfazer da batalha as volta.
+  deslocarToken: (_sceneKey, tokenId, pedido) => deslocarNaArena(tokenId, pedido),
+  empurrarToken: (_sceneKey, tokenId, deQuemTokenId, casas) => {
+    const feito = deslocarNaArena(tokenId, { de: deQuemTokenId, rumo: 'longe', casas })
+    return feito === null ? null : { de: feito.de, para: feito.para, casas: feito.casas }
+  },
+  voltarEmpurrao: (_sceneKey, tokenId, empurrao) => {
+    const token = useArenaStore.getState().sessao?.tokens.find((candidato) => candidato.id === tokenId)
+    // O mestre arrastou a ficha depois: ela fica onde ele pôs.
+    if (token === undefined || token.x !== empurrao.para.x || token.y !== empurrao.para.y) return false
+    return porFichaEm(tokenId, empurrao.de)
+  },
+  // L1: os companions nascem colados no dono (fora do corpo do Judge) e saem no fim da luta.
+  porCompanionsAoLado: (_sceneKey, donoTokenId, quem) => porCompanionsNaArena(donoTokenId, quem),
+  tirarTokensDosCompanions: (_sceneKey, tokenIds) => {
+    const sessao = useArenaStore.getState().sessao
+    const saem = new Set(tokenIds)
+    if (sessao === null || !sessao.tokens.some((token) => saem.has(token.id))) return
+    const ladoDe = Object.fromEntries(Object.entries(sessao.ladoDe).filter(([tokenId]) => !saem.has(tokenId)))
+    useArenaStore.setState({ sessao: { ...sessao, tokens: sessao.tokens.filter((token) => !saem.has(token.id)), ladoDe } })
+  },
+}
+
+/**
+ * L1: quem tem companion entra com a escolha de sempre da ficha (a da última batalha, senão os primeiros de pé até o
+ * limite), colados no dono. A Arena não tem a caixa "Escolher os companions" do painel do mestre: quem quer outra
+ * escolha muda a ficha (a última escolha) ou tira a carta pelo menu dela.
+ */
+function entrarComOsCompanions(sistema: SistemaDeRpg): void {
+  const escolhendo = batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.escolhendoCompanions ?? []
+  for (const donoId of escolhendo) {
+    const copias = useArenaStore.getState().sessao?.copias ?? SEM_FICHAS
+    const ficha = copias.find((copia) => copia.id === donoId)
+    if (ficha === undefined) continue
+    const escolhidos = gruposParaEscolha(fichaComOsCompanions(ficha, copias), copias, sistema).flatMap((grupo) => grupo.padrao)
+    batalhaDaArena.getState().escolherCompanions(CENA_DA_ARENA, AUTOR_DA_ARENA, donoId, escolhidos)
+  }
 }
 
 /** A batalha da arena: sempre na cena `CENA_DA_ARENA`, com as cópias. */
@@ -149,7 +303,8 @@ export function colocarInvocadoNaArena(invocacaoId: string, ajuste?: AjusteDaCol
   const pendente = pendenciaPorId(batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos ?? {}, invocacaoId)
   if (sessao === null || sessao.fase !== 'lutando' || pendente === null) return null
   const dono = sessao.tokens.find((token) => token.id === pendente.donoTokenId)
-  const onde = dono === undefined ? null : casaLivrePertoDe(sessao.tokens, dono, GRADES_DA_ARENA[sessao.montagem.grade])
+  // L1: fora do corpo do Judge (2,3 casas de altura): o invocado nascia escondido embaixo dele.
+  const onde = dono === undefined ? null : casaLivrePertoDe(sessao.tokens, dono, GRADES_DA_ARENA[sessao.montagem.grade], judgeDaArena())
   return onde === null ? null : batalhaDaArena.getState().colocarInvocado(CENA_DA_ARENA, invocacaoId, onde, ajuste)
 }
 
@@ -268,8 +423,10 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
   const comecar = (sessao: SessaoDaArena, fichas: readonly Personagem[]): boolean => {
     const sistema = sistemaDaSessao(sessao)
     if (sistema === null || !montagemPronta(sessao.montagem, fichas)) return false
-    const copias = copiasDaMontagem(sessao.montagem, fichas)
-    if (copias.length === 0) return false
+    const montadas = copiasDaMontagem(sessao.montagem, fichas)
+    if (montadas.length === 0) return false
+    // L1: as fichas ligadas como companion também viram cópia, fora da grade (entram coladas no dono depois de ligar).
+    const { copias, companions } = comOsCompanionsCopiados(montadas, fichas)
     const grade = GRADES_DA_ARENA[sessao.montagem.grade]
     // A aura vem do token da mesma ficha na cena aberta do mapa (pedido de 14/11/2026: "herda do mapa").
     const tokensDaCena = useMapStore.getState().map.tokens
@@ -283,19 +440,20 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
     const { tokens, ladoDe } = tokensDaArena(naGrade, grade)
     const tokenDoBoneco = fichaBoneco === null ? undefined : tokens.find((token) => token.characterId === fichaBoneco.id)
     const boneco: BonecoDaArena | null = fichaBoneco === null || tokenDoBoneco === undefined ? null : { ...ajustes, tokenId: tokenDoBoneco.id, personagemId: fichaBoneco.id }
-    const personagens = naGrade.map((ficha) => ficha.personagem)
+    const personagens = [...naGrade.map((ficha) => ficha.personagem), ...companions.map((companion) => companion.personagem)]
+    const todasAsCopias = [...copias, ...companions]
 
     encerrarALuta()
     // U5: cada cópia diz de qual ficha veio, ANTES de ligar: a regra presa à ficha (a esquiva normal da Ryoko, a pergunta da
     // arma do Siegfried) vale na cópia desde a primeira vez.
-    for (const copia of copias) registrarCopiaDaFicha(copia.personagem.id, copia.origem)
+    for (const copia of todasAsCopias) registrarCopiaDaFicha(copia.personagem.id, copia.origem)
     // A sessão vem ANTES de ligar: a ordem pela Agilidade lê as cópias pela mesa da arena.
     set({
       sessao: {
         ...sessao,
         fase: 'lutando',
         copias: personagens,
-        origemDe: Object.fromEntries(copias.map((copia) => [copia.personagem.id, copia.origem])),
+        origemDe: Object.fromEntries(todasAsCopias.map((copia) => [copia.personagem.id, copia.origem])),
         tokens,
         ladoDe,
         boneco,
@@ -305,11 +463,13 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
     const batalha = batalhaDaArena.getState()
     const combatentes = combatentesIniciais(tokens, personagens, sistema, new Set(tokens.map((token) => token.id)))
     batalha.ligar(CENA_DA_ARENA, {}, { combatentes, regras: null, desempate: 'd20' })
-    // O Judge: no modo boneco ele É o boneco; nos dois lados, árbitro ao norte da 1ª ficha da ordem.
+    // O Judge: no modo boneco ele É o boneco; nos dois lados, árbitro perto da 1ª ficha da ordem, sem o corpo (2,3 casas)
+    // tapar ninguém nem passar da borda de cima (L1). Ele entra ANTES dos companions: eles nascem fora do corpo dele.
     const primeiraId = batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.cartas[0]?.tokenId
     const primeira = tokens.find((token) => token.id === primeiraId) ?? null
-    const judge = tokenDoBoneco ?? judgeDoArbitro(primeira, grade)
+    const judge = tokenDoBoneco ?? judgeDoArbitro(primeira, grade, tokens)
     batalhaDaArena.getState().moverJudge(CENA_DA_ARENA, judge.x, judge.y)
+    entrarComOsCompanions(sistema)
     return true
   }
 
