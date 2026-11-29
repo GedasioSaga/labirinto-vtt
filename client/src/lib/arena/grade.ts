@@ -114,18 +114,31 @@ export function casasDoJudge(judge: PontoNaArena): CasaDaArena[] {
   return casas
 }
 
-/** A casa está no corpo do Judge? `null` = sem Judge na grade. */
-function noCorpoDoJudge(casa: CasaDaArena, judge: PontoNaArena | null): boolean {
-  return judge !== null && casasDoJudge(judge).some((coberta) => coberta.col === casa.col && coberta.row === casa.row)
+/**
+ * Sobras da L1 (o print L1-03): A FAIXA DO NOME acima da cabeça do Judge. O nome da ficha sai embaixo do círculo dela,
+ * e os chifres sobem até 0,2 casa da borda de cima do corpo e abrem para os lados: a ficha na linha logo acima da
+ * cabeça, na coluna dele ou numa das duas do lado, ficava com o nome encostado nos chifres. As 3 casas dessa linha, da
+ * esquerda para a direita (fora da grade, quando a cabeça está na linha 0 ou na borda).
+ */
+export function casasDoNomeAcimaDoJudge(judge: PontoNaArena): CasaDaArena[] {
+  const pes = casaSobOPonto(judge)
+  const row = pes.row - CASAS_DO_JUDGE_ACIMA - 1
+  return [-1, 0, 1].map((lado) => ({ col: pes.col + lado, row }))
+}
+
+/** O Judge tira a casa: o corpo dele ou a faixa do nome acima da cabeça. `null` = sem Judge na grade. */
+function tiradaPeloJudge(casa: CasaDaArena, judge: PontoNaArena | null): boolean {
+  return judge !== null && [...casasDoJudge(judge), ...casasDoNomeAcimaDoJudge(judge)].some((tirada) => tirada.col === casa.col && tirada.row === casa.row)
 }
 
 /**
  * O centro da casa livre mais perto de `origem` (px do mundo), para quem nasce
  * ao lado de alguém (o invocado ao lado do dono, o companion): os anéis em volta
  * da casa de origem, do mais perto ao mais longe, e em cada anel as casas em
- * linha reta antes das diagonais. Casa com ficha ou no corpo do `judge` (L1: o
- * corpo dele tem 2,3 casas e tapava quem nascia ali) não serve. `null` =
- * nenhuma casa livre na grade.
+ * linha reta antes das diagonais. Casa com ficha, no corpo do `judge` (L1: o
+ * corpo dele tem 2,3 casas e tapava quem nascia ali) ou na faixa do nome acima
+ * da cabeça dele (`casasDoNomeAcimaDoJudge`) não serve. `null` = nenhuma casa
+ * livre na grade.
  */
 export function casaLivrePertoDe(tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[], origem: PontoNaArena, grade: GradeDaArena, judge: PontoNaArena | null = null): PontoNaArena | null {
   const centro = casaSobOPonto(origem)
@@ -144,7 +157,7 @@ export function casaLivrePertoDe(tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[
     for (const { casa } of anel) {
       const ponto = centroDaCasaNaArena(casa)
       // Id vazio: nenhuma ficha fica de fora da conta (quem nasce ainda não está no palco).
-      if (!casaOcupadaNaArena(tokens, '', ponto) && !noCorpoDoJudge(casa, judge)) return ponto
+      if (!casaOcupadaNaArena(tokens, '', ponto) && !tiradaPeloJudge(casa, judge)) return ponto
     }
   }
   return null
@@ -168,7 +181,8 @@ export function centroDoBloco(canto: CasaDaArena, lado: number): PontoNaArena {
 /**
  * L2 (laboratório de mecânicas §3.2, "Nascer"): o centro do bloco livre de lado `lado` (1, 2 ou 3) mais perto de
  * `origem`, para o invocado nascer colado no dono. O bloco inteiro fica dentro da grade, sem casa de outra ficha (pelo
- * tamanho dela, `casasDaFicha`) nem do corpo do Judge. Do anel mais perto ao mais longe (a distância da casa do dono à
+ * tamanho dela, `casasDaFicha`), do corpo do Judge ou da faixa do nome acima da cabeça dele (sobras da L1: o nome do
+ * invocado também encostaria nos chifres). Do anel mais perto ao mais longe (a distância da casa do dono à
  * casa do bloco mais perto dela) e, no mesmo anel, em linha reta antes da diagonal. `null` = nenhum bloco livre.
  */
 export function blocoLivrePertoDe(tokens: readonly Pick<Token, 'x' | 'y' | 'size'>[], origem: PontoNaArena, lado: number, grade: GradeDaArena, judge: PontoNaArena | null = null): PontoNaArena | null {
@@ -188,7 +202,7 @@ export function blocoLivrePertoDe(tokens: readonly Pick<Token, 'x' | 'y' | 'size
     for (let dRow = 0; dRow < n; dRow += 1) {
       for (let dCol = 0; dCol < n; dCol += 1) {
         const casa = { col: canto.col + dCol, row: canto.row + dRow }
-        if (ocupadas.has(`${casa.col},${casa.row}`) || noCorpoDoJudge(casa, judge)) return false
+        if (ocupadas.has(`${casa.col},${casa.row}`) || tiradaPeloJudge(casa, judge)) return false
       }
     }
     return true

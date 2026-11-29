@@ -8,6 +8,7 @@ import {
   casaOcupadaNaArena,
   casaSobOPonto,
   casasDoJudge,
+  casasDoNomeAcimaDoJudge,
   centroDaCasaNaArena,
   limitesDaArena,
   type CasaDaArena,
@@ -73,20 +74,28 @@ function modoPronto(modo: ModoDaArena, temA: boolean, temB: boolean): boolean {
 
 /** Casas ao norte da 1ª ficha onde o árbitro nasce (o `CASAS_AO_NORTE` do `judgeInicial`). */
 const NORTE_DO_ARBITRO = 2
-/** Ao sul, a 1ª casa em que o corpo (a dos pés e as 2 de cima) não tapa a ficha: 3 abaixo dela. */
-const SUL_DO_ARBITRO = CASAS_DO_JUDGE_ACIMA + 1
+/**
+ * Ao sul, a 1ª casa em que o corpo (a dos pés e as 2 de cima) não tapa a ficha e os chifres não encostam no nome dela:
+ * 4 abaixo, com a linha do nome livre entre os dois (sobras da L1, o print L1-03; com 3, os chifres tocavam o nome).
+ */
+const SUL_DO_ARBITRO = CASAS_DO_JUDGE_ACIMA + 2
 
-/** O Judge de pé em `pes` cabe? Dentro da grade, a cabeça sem passar da borda de cima e nenhuma ficha no corpo. */
+/**
+ * O Judge de pé em `pes` cabe? Dentro da grade, a cabeça sem passar da borda de cima, nenhuma ficha no corpo e nenhuma
+ * na faixa do nome acima da cabeça (`casasDoNomeAcimaDoJudge`: o nome dela encostaria nos chifres).
+ */
 function judgeCabe(pes: CasaDaArena, grade: GradeDaArena, tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[]): boolean {
   if (pes.col < 0 || pes.col >= grade.colunas || pes.row < CASAS_DO_JUDGE_ACIMA || pes.row >= grade.linhas) return false
-  return !casasDoJudge(centroDaCasaNaArena(pes)).some((casa) => casaOcupadaNaArena(tokens, '', centroDaCasaNaArena(casa)))
+  const judge = centroDaCasaNaArena(pes)
+  return ![...casasDoJudge(judge), ...casasDoNomeAcimaDoJudge(judge)].some((casa) => casaOcupadaNaArena(tokens, '', centroDaCasaNaArena(casa)))
 }
 
 /**
  * O Judge árbitro. Sem ficha: o centro da grade. Com a 1ª ficha da ordem: 2 casas ao norte dela; quando o norte
- * cairia nas linhas 0 e 1 (a cabeça, 2,3 casas acima, passava da borda de cima) ou o corpo tapava alguém, ao sul, 3
- * casas abaixo (o corpo fica entre ele e a ficha, sem tapá-la); sem nenhum dos dois, a casa mais perto da ficha em que
- * ele cabe (L1, decisão 13 do plano do laboratório: o corpo de 2,3 casas não ocupa nem tapa casa de ninguém). Nenhuma
+ * cairia nas linhas 0 e 1 (a cabeça, 2,3 casas acima, passava da borda de cima) ou o corpo tapava alguém, ao sul, 4
+ * casas abaixo (o corpo fica entre ele e a ficha, sem tapá-la nem encostar os chifres no nome dela); sem nenhum dos
+ * dois, a casa mais perto da ficha em que ele cabe (L1, decisão 13 do plano do laboratório: o corpo de 2,3 casas não
+ * ocupa nem tapa casa de ninguém; sobras da L1: nem encosta no nome de quem está logo acima da cabeça). Nenhuma
  * casa serve (a grade cheia): 2 ao norte preso na grade, como antes. `tokens` ausente = como antes (sem conferir o corpo).
  */
 export function judgeDoArbitro(primeiraFicha: { x: number; y: number } | null, grade: GradeDaArena, tokens?: readonly Pick<Token, 'id' | 'x' | 'y'>[]): JudgeNaCena {
