@@ -10,7 +10,7 @@ import { CAMPO_DO_EFEITO, type LeituraDoCusto } from '../../lib/batalha/leituraD
 import { gatilhosDaPassiva, passivasDe, passivasLigadas, seloDaPassiva, textoDoPorTurno, type EstadoDaPassiva, type PassivaNaTira } from '../../lib/batalha/passivas'
 import { alvosDeMod, ehNomeDeSelo, selosDoToken } from '../../lib/batalha/selos'
 import type { CartaDaOrdem, TurnosDaCena } from '../../lib/batalha/turnos'
-import type { CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
+import type { CombateParaJogador, SaidaParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { lerInteiro, textoDoCusto, type AlvoNaMira, type OpcaoNaTela, type PipDaVez } from './dadosDoMenu'
@@ -1061,7 +1061,7 @@ function textoDaSaidaPagando(saida: SaidaPagando, sistema: SistemaDeRpg | null):
 export type LembreteNaTela = LembreteDaPassivaNaTela | LembreteDoCustoNaTela | LembreteDaRegraNaTela
 
 /** S4: o lembrete do Sangramento ou da Preparação na tela; `null` = é de passiva ou de forma. */
-export function lembreteDaRegraNaTela(lembrete: LembreteDaPassiva, quem?: string, selos?: readonly SeloDaBatalha[]): LembreteDaRegraNaTela | null {
+export function lembreteDaRegraNaTela(lembrete: LembreteDaPassiva, quem?: string, selos?: readonly SeloDaBatalha[], saidas?: readonly SaidaParaJogador[]): LembreteDaRegraNaTela | null {
   const regra = ehLembreteDoSangramento(lembrete) ? 'sangramento' : ehLembreteDaPreparacao(lembrete) ? 'preparacao' : ehLembreteDaSaida(lembrete) ? 'saida' : null
   if (regra === null) return null
   const item: LembreteDaRegraNaTela = quem === undefined ? { lembrete, regra } : { lembrete, regra, quem }
@@ -1073,6 +1073,9 @@ export function lembreteDaRegraNaTela(lembrete: LembreteDaPassiva, quem?: string
   const selo = regra === 'saida' ? selos?.find((candidato) => candidato.id === lembrete.cartaoId) : undefined
   const saida = selo === undefined ? undefined : saidasPagandoDe(selo)[0]
   if (selo !== undefined && saida !== undefined) item.saida = { nome: selo.nome, saida }
+  // E9: a tela do jogador não tem os selos com a regra; o recorte do dono traz o nome e a mesma saída (`SaidaParaJogador`).
+  const doRecorte = regra === 'saida' && item.saida === undefined ? saidas?.find((candidata) => candidata.seloId === lembrete.cartaoId) : undefined
+  if (doRecorte !== undefined) item.saida = { nome: doRecorte.nome, saida: doRecorte.saida }
   return item
 }
 
@@ -1089,10 +1092,12 @@ export function lembretesNaTela(
   custos?: readonly CustoDaFormaNaTela[],
   /** E5: os selos da cena, para o "Tentar sair" dizer qual selo e como sai. Ausente = o texto geral. */
   selos?: readonly SeloDaBatalha[],
+  /** E9: na tela do jogador, o selo e a saída de cada "Tentar sair" dele (`CombateParaJogador.saidas`), no lugar dos selos. */
+  saidas?: readonly SaidaParaJogador[],
 ): LembreteNaTela[] {
   const itens: LembreteNaTela[] = []
   for (const lembrete of lembretes ?? []) {
-    const daRegra = lembreteDaRegraNaTela(lembrete, quem, selos)
+    const daRegra = lembreteDaRegraNaTela(lembrete, quem, selos, saidas)
     if (daRegra !== null) {
       itens.push(daRegra)
       continue

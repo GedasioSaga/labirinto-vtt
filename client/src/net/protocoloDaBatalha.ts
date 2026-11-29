@@ -105,9 +105,11 @@ import {
   type LadoNaCarta,
   type MembroDoBandoParaJogador,
   type ReacaoParaJogador,
+  type SaidaParaJogador,
   type SeloParaJogador,
   type VidaNaCarta,
 } from '../lib/batalha/vistaDoJogador'
+import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX } from '../lib/batalha/requisitos/modelo'
 
 /**
@@ -1150,6 +1152,11 @@ function lerSeloVisto(value: unknown): SeloParaJogador | null {
   // Fase B do alcance: aditivo e tolerante; o torto (de um host mais novo) sai calado, sem recusar o selo nem a lista.
   const alcance = value.alcance === undefined ? null : lerAlcanceDoSelo(value.alcance)
   if (alcance !== null) selo.alcance = alcance
+  // Rework das condições (E9): o tipo e as pilhas, aditivos e tolerantes como o alcance.
+  const tipo = lerTipoDaCondicao(value.tipo)
+  if (tipo !== null) selo.tipo = tipo
+  const pilhas = lerPilhas(value.pilhas)
+  if (pilhas !== null) selo.pilhas = pilhas
   return selo
 }
 
@@ -1256,6 +1263,15 @@ function lerChaveLembrada(value: unknown): string | null {
   return textoAte(value, 1, CHAVE_DA_LEMBRADA_MAX) ? value : null
 }
 
+/** Rework das condições (E9): o selo e a saída de um "Tentar sair" do dono; a saída pelo leitor das condições (só a "pagar"). */
+function lerSaidaParaJogador(value: unknown): SaidaParaJogador | null {
+  if (!isRecord(value)) return null
+  const { seloId, nome } = value
+  const saida = lerSaidaDaCondicao(value.saida)
+  if (!textoAte(seloId, 1, CARTAO_ID_MAX) || !ehNomeDeSelo(nome) || saida === null || saida.tipo !== 'pagar') return null
+  return { seloId, nome, saida }
+}
+
 /**
  * Tipos de habilidade F3: `lembretes`, `lembradas` e `passivasAtivas`, cada um ausente ou lista no teto.
  * F4: `evoluidas` também. Torto = `null` (derruba o combate).
@@ -1276,6 +1292,9 @@ function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unk
   if (lembradas !== undefined) combate.lembradas = lembradas
   if (ativas !== undefined) combate.passivasAtivas = ativas
   if (evoluidas !== undefined) combate.evoluidas = evoluidas
+  // E9: o selo e a saída de cada "Tentar sair" dele; aditivo e tolerante (a lista torta sai calada, o combate fica).
+  const saidas = value.saidas === undefined ? null : lerLista(value.saidas, LEMBRETES_MAX, lerSaidaParaJogador)
+  if (saidas !== null && saidas.length > 0) combate.saidas = saidas
   // REQUISITOS C: os níveis dos acumuladores dele (id no teto, inteiro de 1 ao máximo).
   if (value.acumuladores !== undefined) {
     if (!isRecord(value.acumuladores)) return null

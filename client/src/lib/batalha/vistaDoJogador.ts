@@ -1,6 +1,8 @@
 import type { GrupoNaEscolha } from '../caracteristicas/companions'
 import { idsOcultos } from '../habilidadeOculta'
-import { porcentoDoDeslocamento } from './condicoes'
+import { porcentoDoDeslocamento, tipoDoSelo } from './condicoes'
+import { ehLembreteDaSaida, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
+import { PILHAS_MAX, PILHAS_MIN, type TipoDaCondicao } from '../condicoes/modelo'
 import { etiquetasDaFicha } from './etiquetas'
 import { ehImagemDaMesa, ehRefDeMidia } from '../midia'
 import { numeroDaFicha, type Personagem } from '../personagem'
@@ -188,6 +190,25 @@ export interface SeloParaJogador {
    * selo montado e, sem ele, da tabela de condições (`mudancaDoSelo`).
    */
   alcance?: AlcanceDoSelo
+  /**
+   * Rework das condições (E9): negativa ou positiva, pela condição do selo (`tipoDoSelo`, a mesma leitura do host).
+   * Ausente = selo comum (vale a natureza). Aditivo: o jogador de antes ignora.
+   */
+  tipo?: TipoDaCondicao
+  /** E9: as pilhas, de 2 ao teto (`PILHAS_MAX`), como a pílula do mestre ("Envenenado ×2"). Ausente = 1. */
+  pilhas?: number
+}
+
+/**
+ * Rework das condições (E9): o "Tentar sair" de um selo do personagem DELE, esperando na vez dele: o nome do selo e a
+ * 1ª saída pagando (a mesma que o host usa, `saidasPagandoDe`), para o lembrete dizer qual selo e como sai. Só a saída,
+ * nunca o resto da regra do selo.
+ */
+export interface SaidaParaJogador {
+  /** O id do selo: o `cartaoId` do lembrete "Tentar sair" (`lembreteDaSaida`). */
+  seloId: string
+  nome: string
+  saida: SaidaPagando
 }
 
 export interface EstadoParaJogador {
@@ -278,6 +299,8 @@ export interface CombateParaJogador {
   limiteDeArmas: number | null
   /** Tipos de habilidade F3: os lembretes de passiva esperando ESTE dono ("Ativar / Agora não", "Aplicar / pular"). Ausente = nenhum. */
   lembretes?: LembreteDaPassiva[]
+  /** Rework das condições (E9): o selo e a saída de cada lembrete "Tentar sair" de `lembretes`. Ausente = nenhum. */
+  saidas?: SaidaParaJogador[]
   /** Tipos de habilidade F3: as chaves de gatilho que já lembraram. Ausente = nenhuma. */
   lembradas?: string[]
   /** Tipos de habilidade F3: os cartaoIds das passivas ligadas (o "Ativa" da tira; o selo na carta não leva o cartaoId). Ausente = nenhuma. */
@@ -487,6 +510,10 @@ function seloNaCarta(selo: SeloDaBatalha): SeloParaJogador {
   // Fase C do alcance: o do selo montado e, sem ele, o da tabela de condições (`mudancaDoSelo`, a mesma leitura do host).
   const alcance = mudancaDoSelo(selo)
   if (alcance !== null) saida.alcance = alcance
+  // Rework das condições (E9): o tipo e as pilhas, os mesmos que a pílula do mestre lê do selo.
+  const tipo = tipoDoSelo(selo)
+  if (tipo !== null) saida.tipo = tipo
+  if (selo.pilhas !== undefined && Number.isInteger(selo.pilhas) && selo.pilhas >= PILHAS_MIN && selo.pilhas <= PILHAS_MAX) saida.pilhas = selo.pilhas
   return saida
 }
 
@@ -776,7 +803,7 @@ function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): CombatePa
     // Fase 8: os itens da mochila da cópia do host (a ficha que ele opera na vez): só a frase e a mira.
     const itens = personagem === undefined ? [] : itensParaJogador(personagem.mochila)
     if (itens.length > 0) meu.itens = itens
-    meus.push(ctx.meusPersonagens.has(personagemId) ? comFormasEsperando(comInvocacoesDoDono(comPassivasDoDono(meu, combate, [...passivasLigadas(turnos.selos, personagemId)], visivel), turnos, personagemId), turnos, personagemId) : meu)
+    meus.push(ctx.meusPersonagens.has(personagemId) ? comSaidasDoDono(comFormasEsperando(comInvocacoesDoDono(comPassivasDoDono(meu, combate, [...passivasLigadas(turnos.selos, personagemId)], visivel), turnos, personagemId), turnos, personagemId), turnos) : meu)
   }
   return meus
 }
@@ -808,6 +835,26 @@ function comPassivasDoDono(meu: CombateParaJogador, combate: CombateDoPersonagem
   // REQUISITOS C: os níveis dos acumuladores dele (só id e número; o nome vem da ficha dele).
   const acumuladores = Object.entries(combate.acumuladores ?? {}).filter(([id, nivel]) => id.length >= 1 && id.length <= ID_DO_CARTAO_MAX && Number.isInteger(nivel) && nivel > 0 && nivel <= NIVEL_DO_ACUMULADOR_MAX)
   if (acumuladores.length > 0) meu.acumuladores = Object.fromEntries(acumuladores.slice(0, ACUMULADORES_DO_DONO_MAX))
+  return meu
+}
+
+/**
+ * Rework das condições (E9): para cada lembrete "Tentar sair" que já saiu em `meu.lembretes` (o filtro do dono), o
+ * nome do selo e a 1ª saída pagando dele, a mesma que o host executa no pedido. O selo que já saiu (ou que perdeu a
+ * saída) fica de fora: o lembrete diz o texto geral e o host só o tira. Nenhum = campo ausente.
+ */
+function comSaidasDoDono(meu: CombateParaJogador, turnos: TurnosDaCena): CombateParaJogador {
+  const saidas: SaidaParaJogador[] = []
+  for (const lembrete of meu.lembretes ?? []) {
+    if (!ehLembreteDaSaida(lembrete)) continue
+    const selo = (turnos.selos ?? []).find((candidato) => candidato.id === lembrete.cartaoId && candidato.tokenId === lembrete.tokenId)
+    const saida = selo === undefined ? undefined : saidasPagandoDe(selo)[0]
+    if (selo === undefined || saida === undefined || !ehNomeDeSelo(selo.nome)) continue
+    // Só os campos da saída (o leitor do fio recusa chave a mais).
+    const { como, paga, v, atr, cd } = saida
+    saidas.push({ seloId: selo.id, nome: selo.nome, saida: { tipo: 'pagar', como, paga, ...(v === undefined ? {} : { v }), ...(atr === undefined ? {} : { atr }), ...(cd === undefined ? {} : { cd }) } })
+  }
+  if (saidas.length > 0) meu.saidas = saidas.slice(0, LEMBRETES_MAX)
   return meu
 }
 

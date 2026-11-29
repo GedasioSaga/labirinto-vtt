@@ -221,7 +221,7 @@ export function CartaDaOrdem({ carta, posicao, vez, proxima, doMestre, rotuloDoC
               </span>
             )}
             {selos.map((selo, i) => (
-              <span key={selo.id ?? `${i}:${selo.texto}`} className="bt-selo" data-natureza={selo.natureza} title={textoLongoDoSelo(selo)}>
+              <span key={selo.id ?? `${i}:${selo.texto}`} className="bt-selo" data-natureza={selo.natureza} data-tipo={selo.tipo} title={textoLongoDoSelo(selo)}>
                 {selo.texto}
                 {selo.mods !== '' && <span className="bt-selo__mods">{selo.mods}</span>}
               </span>
@@ -310,6 +310,7 @@ export function CartaDaOrdem({ carta, posicao, vez, proxima, doMestre, rotuloDoC
               className="bt-selo"
               data-selo={doMestre && selo.id !== null ? selo.id : undefined}
               data-natureza={selo.natureza}
+              data-tipo={selo.tipo}
               title={doMestre && selo.id !== null ? `${textoLongoDoSelo(selo)}. Clique para editar ou tirar` : textoLongoDoSelo(selo)}
             >
               {selo.texto}

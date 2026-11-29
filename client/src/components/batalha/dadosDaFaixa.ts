@@ -9,6 +9,7 @@ import type { FormaNaBatalha, ModDoSelo, NaturezaDoSelo } from '../../lib/batalh
 import { lembreteDoSelo } from '../../lib/batalha/condicoes'
 import { condicaoDaFabricaDoSelo } from '../../lib/condicoes/fabrica'
 import { fraseCurta } from '../../lib/condicoes/frasesDaCondicao'
+import type { TipoDaCondicao } from '../../lib/condicoes/modelo'
 import { selosDoToken, textoDoSelo, textoDosMods } from '../../lib/batalha/selos'
 import { aparenciaDaForma, nomeDaFormaLigada } from '../../lib/batalha/transformacao'
 import { proximaCarta, tokensCaidos, turnoNoM, type CartaDaOrdem, type DuracaoDaExtra, type TurnoNoM, type TurnosDaCena } from '../../lib/batalha/turnos'
@@ -111,6 +112,8 @@ export interface SeloNaCarta {
   pilhas?: number
   /** Rework das condições (E3): a frase da condição de fábrica do nome ("Na vez dele, só Passar a vez..."); ausente = selo comum. */
   frase?: string
+  /** Rework das condições (E9): negativa ou positiva (o triângulo na pílula e a palavra no título); ausente = selo comum. Hoje só o recorte do jogador traz. */
+  tipo?: TipoDaCondicao
 }
 
 /** Um selo como a store (mestre) ou o recorte (jogador) o guardam: só o que a pílula lê. */
@@ -121,6 +124,7 @@ interface SeloLido {
   mods?: readonly ModDoSelo[]
   natureza?: NaturezaDoSelo
   pilhas?: number
+  tipo?: TipoDaCondicao
 }
 
 /** Quantas frases de condição a memória da pílula guarda (o nome do selo é digitado à vontade). */
@@ -145,6 +149,7 @@ function selosNaCarta(selos: readonly SeloLido[] | undefined, sistema: SistemaDe
     const naCarta: SeloNaCarta = { id: selo.id ?? null, nome: selo.nome, turnos: selo.turnos, texto: pilhas === null ? textoDoSelo(selo) : `${textoDoSelo(selo)} ×${pilhas}`, mods: textoDosMods(selo.mods, sistema) }
     if (selo.natureza !== undefined && selo.natureza !== 'condicao') naCarta.natureza = selo.natureza
     if (pilhas !== null) naCarta.pilhas = pilhas
+    if (selo.tipo !== undefined) naCarta.tipo = selo.tipo
     const frase = fraseDoSelo(selo.nome)
     if (frase !== null) naCarta.frase = frase
     return naCarta
@@ -152,6 +157,7 @@ function selosNaCarta(selos: readonly SeloLido[] | undefined, sistema: SistemaDe
 }
 
 const NOME_DA_NATUREZA: Record<Exclude<NaturezaDoSelo, 'condicao'>, string> = { buff: 'Buff', debuff: 'Debuff', passiva: 'Passiva' }
+const NOME_DO_TIPO: Record<TipoDaCondicao, string> = { negativa: 'Negativa', positiva: 'Positiva' }
 
 /** "Buff · Fúria: FOR +20, 2 turnos"; "Cego: até o mestre tirar". O título da pílula e o que o leitor de tela diz. */
 export function textoLongoDoSelo(selo: SeloNaCarta): string {
@@ -159,7 +165,9 @@ export function textoLongoDoSelo(selo: SeloNaCarta): string {
   const ateTirar = selo.natureza === 'passiva' ? 'até desligar' : 'até o mestre tirar'
   const duracao = selo.turnos === null ? ateTirar : `${selo.turnos} ${selo.turnos === 1 ? 'turno' : 'turnos'}`
   const corpo = `${selo.nome}${selo.pilhas === undefined ? '' : ` (${selo.pilhas} pilhas)`}: ${selo.mods === '' ? duracao : `${selo.mods}, ${duracao}`}`
-  const comNatureza = selo.natureza === undefined ? corpo : `${NOME_DA_NATUREZA[selo.natureza]} · ${corpo}`
+  // E9: o tipo da condição vence o nome da natureza no texto (a cor da pílula segue a da natureza).
+  const rotulo = selo.tipo !== undefined ? NOME_DO_TIPO[selo.tipo] : selo.natureza === undefined ? null : NOME_DA_NATUREZA[selo.natureza]
+  const comNatureza = rotulo === null ? corpo : `${rotulo} · ${corpo}`
   // Rework das condições (E3): a frase da condição (o que ela faz), depois do prazo.
   const comFrase = selo.frase === undefined ? comNatureza : `${comNatureza} · ${selo.frase}`
   // F2 (fatia A): o selo que só lembra o mestre (Ferido por prata) diz o quê.

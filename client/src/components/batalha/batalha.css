@@ -586,6 +586,24 @@ button.bt-carta__corpo {
   --selo-cor: var(--bt-passiva);
   --selo-fundo: var(--bt-passiva-fundo);
 }
+/*
+ * Rework das condições (E9): o tipo da condição é um triângulo pequeno na cor da pílula, antes do nome
+ * (para baixo = negativa, para cima = positiva). A palavra vai no título e no leitor de tela.
+ */
+.bt-selo[data-tipo]::before {
+  content: '';
+  display: inline-block;
+  margin-right: 3px;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  vertical-align: 1px;
+}
+.bt-selo[data-tipo='negativa']::before {
+  border-top: 4px solid currentColor;
+}
+.bt-selo[data-tipo='positiva']::before {
+  border-bottom: 4px solid currentColor;
+}
 /* "FOR +20" depois do nome: mesma cor, peso menor, sem caixa alta (é número, não rótulo). */
 .bt-selo__mods {
   margin-left: 4px;
