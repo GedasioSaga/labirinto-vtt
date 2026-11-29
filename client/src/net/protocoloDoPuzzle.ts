@@ -20,8 +20,9 @@
  */
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
-import { ALGARISMOS } from '../puzzles/combinacao'
+import { ALGARISMOS, NOTAS_TOCADAS_MAX } from '../puzzles/combinacao'
 import { NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from '../puzzles/caixaDeMusica/musica'
+import { TECLAS_DO_PIANO } from '../puzzles/piano/piano'
 import {
   FIGURAS_DAS_DESLIZANTES,
   AO_CAIR_NA_BOLINHA,
@@ -410,6 +411,11 @@ function lerCombinacaoNaVista(value: unknown): CombinacaoNaVista | null | undefi
       if (rotulos === null || rotulos.length < BOTOES_MIN || !inteiroAte(value.total, SEQUENCIA_MAX) || !inteiroAte(value.certos, value.total)) return null
       return { x, y, s, forma: 'botoes', rotulos, total: value.total, certos: value.certos }
     }
+    case 'piano': {
+      if (typeof value.nomesDasNotas !== 'boolean' || !inteiroAte(value.tocadas, NOTAS_TOCADAS_MAX)) return null
+      const ultima = value.ultima === null ? null : inteiroAte(value.ultima, TECLAS_DO_PIANO - 1) ? value.ultima : undefined
+      return ultima === undefined ? null : { x, y, s, forma: 'piano', nomesDasNotas: value.nomesDasNotas, tocadas: value.tocadas, ultima }
+    }
     default:
       return null
   }
@@ -682,7 +688,10 @@ function lerCaixaDeMusicaNaVista(value: unknown): CaixaDeMusicaNaVista | null | 
     partitura = lerLista(value.partitura, passos, (nota) => (nota === PAUSA ? PAUSA : inteiroAte(nota, notas - 1) ? nota : null))
     if (partitura === null || partitura.length !== passos) return null
   }
-  return { material, passos, escala, nomesDasNotas: value.nomesDasNotas, partitura, pinos, movimentos: value.movimentos }
+  // O último furo de cada pessoa; o host de antes de 29/11 não manda (ninguém marcado).
+  const ultimas = value.ultimas === undefined ? [] : lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) => (isRecord(ultima) && inteiroAte(ultima.peca, total - 1) && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null))
+  if (ultimas === null) return null
+  return { material, passos, escala, nomesDasNotas: value.nomesDasNotas, partitura, pinos, movimentos: value.movimentos, ultimas }
 }
 
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {

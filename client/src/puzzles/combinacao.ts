@@ -39,6 +39,7 @@ import { bolinhaDoPuzzle } from './bolinha/bolinha'
 import { espelhosDoPuzzle } from './espelhos/espelhos'
 import { fiosDoPuzzle } from './fios/fios'
 import { caixaDeMusicaDoPuzzle } from './caixaDeMusica/caixaDeMusica'
+import { MELODIA_DO_PIANO_MAX, MELODIA_PADRAO_DO_PIANO, NOME_DO_PIANO, TECLAS_DO_PIANO } from './piano/piano'
 import type { AcaoNoPuzzle, CombinacaoDoPuzzle, CombinacaoNaVista, FormaDaCombinacao, ProgressoDoPuzzle, Puzzle, SimboloDaRoda } from './tipos'
 
 export const NOME_DA_COMBINACAO: Readonly<Record<FormaDaCombinacao, string>> = {
@@ -46,6 +47,7 @@ export const NOME_DA_COMBINACAO: Readonly<Record<FormaDaCombinacao, string>> = {
   simbolos: 'Rodas de símbolos',
   relogio: 'Relógio',
   botoes: 'Sequência de botões',
+  piano: NOME_DO_PIANO,
 }
 
 export const NOME_DO_SIMBOLO: Readonly<Record<SimboloDaRoda, string>> = {
@@ -72,6 +74,10 @@ const SEQUENCIA_PADRAO: readonly number[] = [1, 3, 0, 2]
 const CHAVE_DAS_RODAS = 'rodas'
 const CHAVE_DO_RELOGIO = 'relogio'
 const CHAVE_DA_SEQUENCIA = 'sequencia'
+/** O piano: `[a tecla da última nota, quantas notas já tocaram]`. */
+const CHAVE_DO_PIANO = 'piano'
+/** O teto da conta das notas tocadas (o fio aceita até aqui). */
+export const NOTAS_TOCADAS_MAX = 999_999
 
 export function combinacaoPadrao(forma: FormaDaCombinacao): CombinacaoDoPuzzle {
   switch (forma) {
@@ -83,6 +89,8 @@ export function combinacaoPadrao(forma: FormaDaCombinacao): CombinacaoDoPuzzle {
       return { tipo: 'combinacao', forma, resposta: HORA_PADRAO }
     case 'botoes':
       return { tipo: 'combinacao', forma, rotulos: [...ROTULOS_PADRAO], resposta: [...SEQUENCIA_PADRAO] }
+    case 'piano':
+      return { tipo: 'combinacao', forma, resposta: [...MELODIA_PADRAO_DO_PIANO], nomesDasNotas: true }
   }
 }
 
@@ -163,6 +171,15 @@ export function lerCombinacao(valor: unknown): CombinacaoDoPuzzle | null {
       })
       return { tipo: 'combinacao', forma, rotulos, resposta: resposta.slice(0, SEQUENCIA_MAX) }
     }
+    case 'piano': {
+      // A melodia vazia fica vazia (a ficha avisa); campo torto volta ao padrão.
+      const lida: readonly unknown[] = Array.isArray(valor.resposta) ? valor.resposta : MELODIA_PADRAO_DO_PIANO
+      const resposta = lida.flatMap((item) => {
+        const tecla = inteiroEm(item, TECLAS_DO_PIANO)
+        return tecla === null ? [] : [tecla]
+      })
+      return { tipo: 'combinacao', forma, resposta: resposta.slice(0, MELODIA_DO_PIANO_MAX), nomesDasNotas: typeof valor.nomesDasNotas === 'boolean' ? valor.nomesDasNotas : true }
+    }
   }
 }
 
@@ -230,6 +247,21 @@ export function comCertos(progresso: ProgressoDoPuzzle, certos: number): Progres
   return comControle(progresso, CHAVE_DA_SEQUENCIA, certos)
 }
 
+/** A última nota do piano e quantas já tocaram; ninguém tocou = `null` e 0. */
+export function notaNoProgresso(progresso: Pick<ProgressoDoPuzzle, 'controles'>): { ultima: number | null; tocadas: number } {
+  const guardado = controleDe(progresso, CHAVE_DO_PIANO)
+  if (!Array.isArray(guardado)) return { ultima: null, tocadas: 0 }
+  const [ultima, tocadas] = guardado
+  const tecla = inteiroEm(ultima, TECLAS_DO_PIANO)
+  return { ultima: tecla, tocadas: tecla === null || typeof tocadas !== 'number' || !Number.isInteger(tocadas) ? 0 : Math.min(NOTAS_TOCADAS_MAX, Math.max(0, tocadas)) }
+}
+
+/** O piano com mais uma nota tocada (a conta volta a 1 depois do teto, para o fio sempre ver a mudança). */
+export function comNotaTocada(progresso: ProgressoDoPuzzle, tecla: number): ProgressoDoPuzzle {
+  const { tocadas } = notaNoProgresso(progresso)
+  return comControle(progresso, CHAVE_DO_PIANO, [tecla, tocadas >= NOTAS_TOCADAS_MAX ? 1 : tocadas + 1])
+}
+
 /** O "Tentar" das rodas e do relógio: o que está nos controles é a resposta? */
 export function combinacaoCerta(combinacao: CombinacaoDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'controles'>): boolean {
   switch (combinacao.forma) {
@@ -244,6 +276,7 @@ export function combinacaoCerta(combinacao: CombinacaoDoPuzzle, progresso: Pick<
     case 'relogio':
       return minutosNoProgresso(progresso) === combinacao.resposta
     case 'botoes':
+    case 'piano':
       return combinacao.resposta.length > 0 && certosNoProgresso(progresso, combinacao.resposta.length) === combinacao.resposta.length
   }
 }
@@ -259,6 +292,11 @@ export function combinacaoNaVista(combinacao: CombinacaoDoPuzzle, progresso: Pic
       return { x, y, s, forma: 'relogio', minutos: minutosNoProgresso(progresso) }
     case 'botoes':
       return { x, y, s, forma: 'botoes', rotulos: [...combinacao.rotulos], total: combinacao.resposta.length, certos: certosNoProgresso(progresso, combinacao.resposta.length) }
+    case 'piano': {
+      // Nunca a melodia nem a conta dela: só o que todos ouvem (a última nota e quantas já tocaram).
+      const { ultima, tocadas } = notaNoProgresso(progresso)
+      return { x, y, s, forma: 'piano', nomesDasNotas: combinacao.nomesDasNotas, tocadas, ultima }
+    }
   }
 }
 

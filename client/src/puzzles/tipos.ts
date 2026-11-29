@@ -232,9 +232,14 @@ export const MECANICAS_PREVISTAS: readonly MecanicaPrevista[] = ['combinacao', '
 
 // ------------------------------------------------------------------ a combinação (leva 2, antecipada em 20/11)
 
-/** Os 4 tipos do grilling de 19/11: rodas de números, rodas de símbolos, ponteiros de relógio e sequência de botões. */
-export type FormaDaCombinacao = 'numeros' | 'simbolos' | 'relogio' | 'botoes'
-export const FORMAS_DA_COMBINACAO: readonly FormaDaCombinacao[] = ['numeros', 'simbolos', 'relogio', 'botoes']
+/**
+ * Os 4 tipos do grilling de 19/11 (rodas de números, rodas de símbolos,
+ * ponteiros de relógio e sequência de botões) e o piano (29/11, o 9º da fila
+ * de puzzles: a sequência musical, com som). Um app de antes do piano lê o
+ * piano como "versão mais nova" e o guarda como veio.
+ */
+export type FormaDaCombinacao = 'numeros' | 'simbolos' | 'relogio' | 'botoes' | 'piano'
+export const FORMAS_DA_COMBINACAO: readonly FormaDaCombinacao[] = ['numeros', 'simbolos', 'relogio', 'botoes', 'piano']
 
 /** Os 6 glifos das rodas de símbolos do v2 (`SIMBOLOS`), nesta ordem: a roda gira por eles. */
 export type SimboloDaRoda = 'ancora' | 'estrela' | 'peixe' | 'coroa' | 'chave' | 'olho'
@@ -264,6 +269,8 @@ export type CombinacaoDoPuzzle =
   | { tipo: 'combinacao'; forma: 'simbolos'; resposta: SimboloDaRoda[] }
   | { tipo: 'combinacao'; forma: 'relogio'; resposta: number }
   | { tipo: 'combinacao'; forma: 'botoes'; rotulos: string[]; resposta: number[] }
+  /** A melodia em teclas (0 = Dó ... 12 = Dó agudo, `piano/piano.ts`); `nomesDasNotas` = os nomes nas teclas. */
+  | { tipo: 'combinacao'; forma: 'piano'; resposta: number[]; nomesDasNotas: boolean }
 
 /** O controle como o jogador o vê (lista branca do recorte): onde está, e o que está nele agora. */
 export type CombinacaoNaVista = { x: number; y: number; s: number } & (
@@ -272,6 +279,12 @@ export type CombinacaoNaVista = { x: number; y: number; s: number } & (
   | { forma: 'relogio'; minutos: number }
   /** `total` = os toques da sequência (as luzes do v2); `certos` = quantos já acenderam. */
   | { forma: 'botoes'; rotulos: string[]; total: number; certos: number }
+  /**
+   * O piano não diz o tamanho da melodia nem quantas notas já valem (como nos
+   * jogos). `tocadas` conta as notas tocadas por todos e `ultima` é a tecla da
+   * mais recente: quem não tocou ouve a nota quando a conta muda.
+   */
+  | { forma: 'piano'; nomesDasNotas: boolean; tocadas: number; ultima: number | null }
 )
 
 // ------------------------------------------------------------------ as peças giratórias (28/11, 2º da fila de puzzles)
@@ -1170,6 +1183,8 @@ export interface CaixaDeMusicaNoProgresso {
   grade: string
   pinos: number[]
   movimentos: number
+  /** O último furo que cada pessoa mexeu (`peca` = a casa), o mais recente no fim. Ausente = ninguém ainda (a caixa salva antes de 29/11). */
+  ultimas?: { peca: number; por: QuemMexe }[]
 }
 
 /**
@@ -1186,6 +1201,8 @@ export interface CaixaDeMusicaNaVista {
   partitura: number[] | null
   pinos: number[]
   movimentos: number
+  /** O último furo que cada pessoa mexeu (`peca` = a casa), com o nome ("Bento"), para acender. */
+  ultimas: { peca: number; por: string }[]
 }
 
 /**

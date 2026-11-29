@@ -207,7 +207,7 @@ function cofre(): Exemplo {
 }
 
 /** As outras três combinações do v2, sobre o mesmo Cofre (`?puzzle=simbolos`, `relogio`, `botoes`). */
-function combinacaoNoCofre(forma: 'simbolos' | 'relogio' | 'botoes', nome: string, castigo: Puzzle['castigo']): () => Exemplo {
+function combinacaoNoCofre(forma: 'simbolos' | 'relogio' | 'botoes' | 'piano', nome: string, castigo: Puzzle['castigo']): () => Exemplo {
   return () => {
     const exemplo = cofre()
     exemplo.puzzle.futuro = combinacaoPadrao(forma)
@@ -490,7 +490,8 @@ function painelDosFios(nomePublico: string, mudar: Partial<FiosDoPuzzle>): () =>
  * nogueira, com os nomes das notas), `caixaDeMusicaEbano` (a Canção do
  * faroleiro, 16 passos, no ébano, sem os nomes) e `caixaDeMusicaSemPartitura`
  * (a partitura está em outro lugar). `&quase=1` começa com a melodia quase
- * certa: falta só o último pino.
+ * certa: falta só o último pino. `&outro=1`: o Bento já mexeu num pino, e o
+ * furo dele fica marcado com o nome.
  */
 function caixaDeMusica(nomePublico: string, mudar: Partial<CaixaDeMusicaDoPuzzle>): () => Exemplo {
   return () => {
@@ -502,6 +503,14 @@ function caixaDeMusica(nomePublico: string, mudar: Partial<CaixaDeMusicaDoPuzzle
     puzzle.dica = { tipo: 'texto', texto: caixa.partituraNaTampa ? 'A partitura da tampa diz a melodia: um pino por nota, na coluna do passo e na lâmina da nota.' : 'A melodia está escrita em algum lugar da casa.' }
     puzzle.desfecho = { modo: 'cena', texto: 'A última nota soa, e a gaveta secreta da caixa se abre com um estalo.', itens: [], moedas: 0, documentos: [], abrePorta: true }
     const resolvida = caixaDeMusicaResolvida(caixa)
+    if (parametros.get('outro') === '1') {
+      const pelo = { quem: BENTO, agora: Date.now(), modo: 'jogo' as const, pecaDoAcervo, novoId: () => 'vitrine-pino' }
+      const comeco = progressoInicial(puzzle)
+      // O furo 3: o Bento põe o pino se está vazio, ou tira se já tem.
+      const posto = agirNoPuzzle(puzzle, comeco, [], { tipo: 'pino', casa: 3, ligado: true }, pelo).progresso
+      const mexido = (posto.caixaDeMusica?.ultimas?.length ?? 0) > 0 ? posto : agirNoPuzzle(puzzle, comeco, [], { tipo: 'pino', casa: 3, ligado: false }, pelo).progresso
+      return { puzzle, mochila: [], progresso: mexido }
+    }
     if (parametros.get('quase') !== '1' || resolvida === null) return { puzzle, mochila: [], progresso: progressoInicial(puzzle) }
     return { puzzle, mochila: [], progresso: { ...progressoInicial(puzzle), caixaDeMusica: { ...resolvida, pinos: resolvida.pinos.slice(0, -1) } } }
   }
@@ -573,6 +582,8 @@ const EXEMPLOS = {
   simbolos: combinacaoNoCofre('simbolos', 'Cofre das Marés', { tipo: 'barulho', texto: '' }),
   relogio: combinacaoNoCofre('relogio', 'Relógio da Torre', { tipo: 'armadilha', pv: 2, texto: '' }),
   botoes: combinacaoNoCofre('botoes', 'Painel dos Quatro Botões', { tipo: 'nada' }),
+  // O piano (29/11): a Canção de ninar da caixa de música, com os nomes nas teclas.
+  piano: combinacaoNoCofre('piano', 'Piano da Sala de Música', { tipo: 'nada' }),
   giro: medalhao('Medalhão do Dragão', {}),
   giroSimbolos: medalhao('Selo das Marés', { desenho: 'simbolos', material: 'pedra', aneis: 4, simbolos: ['lua', 'peixe', 'estrela', 'olho'] }),
   giroVizinhas: medalhao('Medalhão do Cavaleiro', { cena: 'cavaleiro', material: 'ferro', aneis: 6, vizinhas: true }),
@@ -646,7 +657,7 @@ function Fora({ jogo, onExaminar }: { jogo: JogoLocalDoPuzzle; onExaminar: () =>
         </button>
         <p style={{ margin: 0, fontSize: 10.5, color: 'var(--lb-color-parchment-faint)' }}>
           Outros exemplos: <a href="?puzzle=fonte">Fonte</a> · <a href="?puzzle=porta">Porta</a> · <a href="?puzzle=altar">Altar</a> · <a href="?puzzle=imagem">Imagem própria</a> · <a href="?puzzle=cofre">Cofre</a> · <a href="?puzzle=simbolos">Símbolos</a> ·{' '}
-          <a href="?puzzle=relogio">Relógio</a> · <a href="?puzzle=botoes">Botões</a> · <a href="?puzzle=relevo">Relevo</a> · <a href="?puzzle=giro">Medalhão</a> · <a href="?puzzle=giroSimbolos">Selo</a> · <a href="?puzzle=giroVizinhas">Medalhão difícil</a> · <a href="?puzzle=luzes">Lampiões</a> · <a href="?puzzle=luzesDesenho">Plaqueta</a> · <a href="?puzzle=luzesRegra">Regra própria</a> · <a href="?puzzle=coop">Dois lugares</a> · <a href="?puzzle=coopTres">Três lugares</a>
+          <a href="?puzzle=relogio">Relógio</a> · <a href="?puzzle=botoes">Botões</a> · <a href="?puzzle=piano">Piano</a> · <a href="?puzzle=relevo">Relevo</a> · <a href="?puzzle=giro">Medalhão</a> · <a href="?puzzle=giroSimbolos">Selo</a> · <a href="?puzzle=giroVizinhas">Medalhão difícil</a> · <a href="?puzzle=luzes">Lampiões</a> · <a href="?puzzle=luzesDesenho">Plaqueta</a> · <a href="?puzzle=luzesRegra">Regra própria</a> · <a href="?puzzle=coop">Dois lugares</a> · <a href="?puzzle=coopTres">Três lugares</a>
         </p>
       </div>
     </main>

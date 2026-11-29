@@ -89,7 +89,8 @@ import {
   type DificuldadeBolha,
   type MinigameBolha,
 } from '../minigames/bolha/tipos'
-import { combinacaoDoPuzzle, mecanicaDesconhecida, NOME_DA_COMBINACAO } from '../puzzles/combinacao'
+import { certosNoProgresso, combinacaoDoPuzzle, mecanicaDesconhecida, NOME_DA_COMBINACAO, notaNoProgresso } from '../puzzles/combinacao'
+import { melodiaDoPianoEmNotas } from '../puzzles/piano/piano'
 import { NOME_DO_MODELO, puzzleAbrePorta } from '../puzzles/padroes'
 import { aneisNoLugar, giratoriasDoPuzzle, NOME_DAS_GIRATORIAS, NOME_DO_MATERIAL } from '../puzzles/giratorias/giratorias'
 import { misturaDoPuzzle, NOME_DA_MISTURA, NOME_DO_AO_ERRAR, NOME_DO_MODO, textoDaBancada } from '../puzzles/mistura/mistura'
@@ -907,6 +908,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   // O labirinto da bolinha: as inclinações, as quedas e a quantas inclinações da saída a bolinha está (só o mestre vê isso).
   const caixaDaBolinha = bolinhaDoPuzzle(puzzle)
   if (caixaDaBolinha !== null) return textoDaCaixa(caixaDaBolinha, progresso)
+  // O piano: quantas das últimas notas já formam o começo da melodia (só o mestre vê isso).
+  const doPiano = combinacaoDoPuzzle(puzzle)
+  if (doPiano?.forma === 'piano') return `${certosNoProgresso(progresso, doPiano.resposta.length)} de ${doPiano.resposta.length} notas da melodia seguidas, ${notaNoProgresso(progresso).tocadas} tocadas`
   if (combinacaoDoPuzzle(puzzle) !== null) return progresso.erros === 0 ? 'Ainda não abriu' : progresso.erros === 1 ? 'Ainda não abriu · 1 erro' : `Ainda não abriu · ${progresso.erros} erros`
   const { postos, total } = contagemDoPuzzle(puzzle, progresso)
   const erros = progresso.erros === 0 ? '' : progresso.erros === 1 ? ' · 1 erro' : ` · ${progresso.erros} erros`
@@ -1030,7 +1034,7 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Visual', valor: textoDoVisual(puzzle.visual) },
     ...(combinacao !== null
-      ? [{ rotulo: 'Mecânica', valor: `Combinação: ${NOME_DA_COMBINACAO[combinacao.forma].toLowerCase()}` }]
+      ? [{ rotulo: 'Mecânica', valor: combinacao.forma === 'piano' ? `Piano, a melodia: ${combinacao.resposta.length === 0 ? 'vazia' : melodiaDoPianoEmNotas(combinacao.resposta)}` : `Combinação: ${NOME_DA_COMBINACAO[combinacao.forma].toLowerCase()}` }]
       : [
           { rotulo: 'Regra', valor: TEXTO_DA_REGRA[puzzle.regra] },
           { rotulo: 'Encaixes', valor: textoDosEncaixes(puzzle.encaixes) },

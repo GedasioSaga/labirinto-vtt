@@ -20,6 +20,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as EventoDePonteiro, type RefObject, type SVGProps } from 'react'
 import { classes, movimentoReduzido } from '../lib/primitivosDaTela'
 import { ALGARISMOS, minutosNoMostrador, modulo, NOME_DO_SIMBOLO, textoDaHora } from './combinacao'
+import { TecladoDoPiano } from './piano/TecladoDoPiano'
 import { SIMBOLOS_DA_RODA } from './tipos'
 import type { CombinacaoNaVista, SimboloDaRoda } from './tipos'
 
@@ -71,6 +72,9 @@ export function CorpoDoControle({ combinacao, travado, acoes, teclado }: PropsDo
       return <Relogio minutos={combinacao.minutos} bloqueado={bloqueado} acoes={acoes} teclado={teclado} />
     case 'botoes':
       return <Botoes rotulos={combinacao.rotulos} total={combinacao.total} certos={combinacao.certos} bloqueado={bloqueado} acoes={acoes} />
+    case 'piano':
+      // A tecla vai ao host como o botão da sequência (`apertar`), e a nota soa na hora.
+      return <TecladoDoPiano nomesDasNotas={combinacao.nomesDasNotas} bloqueado={bloqueado} resolvido={travado && acoes !== undefined} onTecla={acoes?.onApertar} tocadas={combinacao.tocadas} ultima={combinacao.ultima} teclado={teclado} />
   }
 }
 
@@ -530,5 +534,7 @@ export function nomeDoControle(combinacao: CombinacaoNaVista): string {
       return 'Relógio'
     case 'botoes':
       return `${combinacao.rotulos.length} botões`
+    case 'piano':
+      return 'Piano'
   }
 }

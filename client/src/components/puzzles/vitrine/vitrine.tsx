@@ -9,6 +9,11 @@ import { puzzleDoRelevo, visualDoRelevo } from '../../../puzzles/relevo/relevo'
 import { CENAS_DO_RELEVO, METAIS_DO_RELEVO } from '../../../puzzles/tipos'
 import { themeCss } from '../../../theme'
 import { EditorDoPuzzleNaTela } from '../EditorDoPuzzle'
+import { MiniaturaDoPuzzle } from '../MeusPuzzles'
+import { MinigameControls } from '../../MinigameControls'
+import { caixaDeMusicaPadrao } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
+import { combinacaoPadrao } from '../../../puzzles/combinacao'
+import { VERSAO_DO_PUZZLE, type Puzzle } from '../../../puzzles/tipos'
 import { useEditorDoPuzzleStore } from '../editorDoPuzzleStore'
 
 /**
@@ -22,6 +27,8 @@ import { useEditorDoPuzzleStore } from '../editorDoPuzzleStore'
  *   ?modelo=giratorias  o medalhão das peças giratórias (&desenho=simbolos)
  *   ?modelo=interruptores  o painel de lampiões (&ligacao=propria mostra a grade de quem vira quem)
  *   ?modelo=cooperacao  os dois pontos da cooperação (a Cripta e a Ponte)
+ *   ?mestre=1  sem o editor: a miniatura de Meus puzzles e o painel do desafio do mestre
+ *              (o da ficha em Jogos, sem mapa) das caixas de música e do piano
  */
 
 const parametros = new URLSearchParams(location.search)
@@ -53,6 +60,29 @@ function doisLugares() {
 }
 useEditorDoPuzzleStore.getState().abrir({ tipo: 'rascunho', puzzle })
 
+/** `?mestre=1`: o que o mestre vê fora do editor, para cada amostra (a miniatura e o painel do desafio, sem progresso). */
+function AmostrasDoMestre() {
+  const base = puzzleDoModelo('fonte')
+  const amostras: Puzzle[] = [
+    { ...base, nome: 'Caixa da Bailarina', nomePublico: 'Caixa da Bailarina', encaixes: [], futuro: caixaDeMusicaPadrao(2911) },
+    { ...base, nome: 'Caixa do Faroleiro', nomePublico: 'Caixa do Faroleiro', encaixes: [], futuro: { ...caixaDeMusicaPadrao(2911), fabrica: 'farol', material: 'ebano', nomesDasNotas: false } },
+    { ...base, nome: 'Caixa do Relojoeiro', nomePublico: 'Caixa do Relojoeiro', encaixes: [], futuro: { ...caixaDeMusicaPadrao(2911), fabrica: 'relojoeiro', partituraNaTampa: false } },
+    { ...base, nome: 'Piano da Sala de Música', nomePublico: 'Piano da Sala de Música', encaixes: [], futuro: combinacaoPadrao('piano') },
+  ]
+  return (
+    <main style={{ display: 'grid', gap: 24, padding: 16, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      {amostras.map((amostra) => (
+        <section key={amostra.nome} data-amostra={amostra.nome} style={{ display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 12, alignItems: 'start' }}>
+          <div style={{ width: 220 }}>
+            <MiniaturaDoPuzzle puzzle={amostra} prefixo={amostra.nome} />
+          </div>
+          <MinigameControls pinId="vitrine" minigame={{ jogo: 'puzzle', versao: VERSAO_DO_PUZZLE, npc: '', modeloId: null, puzzle: amostra }} onChange={() => undefined} porta={{ value: null, options: [], onChange: () => undefined }} aoVivo={null} naFicha />
+        </section>
+      ))}
+    </main>
+  )
+}
+
 const raiz = document.getElementById('raiz')
 if (raiz !== null) {
   // Sem exports, o Fast Refresh recarrega a página inteira em vez de montar uma segunda raiz.
@@ -61,7 +91,7 @@ if (raiz !== null) {
     Reflect.set(window, '__vitrineDoEditorMontada', true)
     createRoot(raiz).render(
       <ImagemDaMesa.Provider value={resolverDaVitrine}>
-        <EditorDoPuzzleNaTela />
+        {parametros.get('mestre') === '1' ? <AmostrasDoMestre /> : <EditorDoPuzzleNaTela />}
       </ImagemDaMesa.Provider>,
     )
   }

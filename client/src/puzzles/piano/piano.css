@@ -1,0 +1,181 @@
+/*
+ * O PIANO (29/11): a caixa de laca escura, o feltro vermelho e as teclas de
+ * marfim velho e ébano. No quadro, tudo em cqw (o quadro é o contêiner); na
+ * ficha do mestre, em px. O controle de latão da combinação some por baixo:
+ * a caixa do piano é a casca.
+ */
+
+.qpz-controle:has(> .qpz-pn) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  gap: 0;
+}
+
+.qpz-pn {
+  --pn-branca: max(30px, 4.1cqw);
+  --pn-altura: calc(var(--pn-branca) * 3.5);
+  --pn-afunda: max(2px, 0.3cqw);
+  --pn-borda: max(10px, 1.4cqw);
+  --pn-laca: #1d1511;
+  --pn-laca-fundo: #0c0907;
+  --pn-marfim: #efe6cf;
+  --pn-marfim-sombra: #d3c6a3;
+  --pn-ebano: #1f1916;
+  --pn-feltro: #6b1b1d;
+  --pn-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  display: grid;
+  gap: max(4px, 0.5cqw);
+  padding: var(--pn-borda) var(--pn-borda) calc(var(--pn-borda) * 1.25);
+  border-radius: max(8px, 1cqw) max(8px, 1cqw) max(5px, 0.6cqw) max(5px, 0.6cqw);
+  background:
+    linear-gradient(180deg, rgba(255, 236, 205, 0.1), transparent 22%),
+    linear-gradient(180deg, var(--pn-laca), var(--pn-laca-fundo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 190, 0.18),
+    0 0 0 max(1px, 0.15cqw) #3b2a1d,
+    0 max(6px, 1cqw) max(14px, 2cqw) rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.qpz-pn--ficha {
+  --pn-branca: 34px;
+  --pn-afunda: 2px;
+  --pn-borda: 10px;
+  justify-self: start;
+}
+
+/* O feltro que corre por cima das teclas. */
+.qpz-pn__feltro {
+  position: relative;
+  height: max(4px, 0.5cqw);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8a2a2c, var(--pn-feltro));
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.qpz-pn__teclas {
+  position: relative;
+  display: flex;
+  width: calc(var(--pn-branca) * var(--pn-brancas));
+  height: var(--pn-altura);
+}
+
+.qpz-pn__tecla {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  /* Sobe na mola (140 ms); a descida está em [data-baixa]. Transição, não quadro-chave: o trinado retoma de onde a tecla está. */
+  transition:
+    transform 140ms var(--pn-ease),
+    filter 140ms ease;
+}
+
+/* O anel de latão da nota de outra pessoa: o TecladoDoPiano acende e apaga só a opacidade. */
+.qpz-pn__tecla::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qpz-pn__tecla.is-branca {
+  position: relative;
+  flex: 0 0 var(--pn-branca);
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: max(6px, 0.8cqw);
+  border-radius: 0 0 max(3px, 0.45cqw) max(3px, 0.45cqw);
+  background: linear-gradient(180deg, var(--pn-marfim-sombra), var(--pn-marfim) 12%, var(--pn-marfim) 86%, #ddd0ad);
+  box-shadow:
+    inset -1px 0 0 rgba(70, 52, 30, 0.35),
+    inset 0 calc(var(--pn-afunda) * -1.5) 0 rgba(120, 98, 62, 0.35);
+}
+
+.qpz-pn__tecla.is-preta {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  width: calc(var(--pn-branca) * 0.6);
+  height: 62%;
+  translate: -50% 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: max(4px, 0.5cqw);
+  border-radius: 0 0 max(2px, 0.3cqw) max(2px, 0.3cqw);
+  background: linear-gradient(180deg, #0b0908, var(--pn-ebano) 70%, #3a312b 92%, #120e0c);
+  box-shadow:
+    0 max(2px, 0.25cqw) max(3px, 0.4cqw) rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.qpz-pn__nome {
+  font: 600 max(10px, 1.05cqw) / 1 var(--lb-font-display);
+  color: #6b5634;
+  pointer-events: none;
+}
+
+.qpz-pn__tecla.is-preta .qpz-pn__nome {
+  font-size: max(8px, 0.78cqw);
+  color: #cdbf9c;
+}
+
+.qpz-pn--ficha .qpz-pn__nome {
+  font-size: 11px;
+}
+
+.qpz-pn--ficha .qpz-pn__tecla.is-preta .qpz-pn__nome {
+  font-size: 8px;
+}
+
+/* A tecla baixa (o dedo segurando, a letra do teclado, a nota de outro): desce quase na hora. */
+.qpz-pn__tecla[data-baixa] {
+  transform: translateY(var(--pn-afunda));
+  transition-duration: 40ms;
+}
+
+.qpz-pn__tecla:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: -4px;
+}
+
+.qpz-pn.is-parado .qpz-pn__tecla {
+  cursor: default;
+}
+
+/*
+ * O piano cedeu: o feltro acende de latão, como a chapa que destravou, junto com
+ * o trinco (--pn-destrave vem do TecladoDoPiano). Uma vez por puzzle: 400 ms.
+ * O piano que abre já resolvido nasce aceso, sem a transição.
+ */
+.qpz-pn__feltro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #f3c06a, #b8842f);
+  opacity: 0;
+  transition: opacity 400ms var(--pn-ease) var(--pn-destrave, 0ms);
+}
+
+.qpz-pn.is-resolvido .qpz-pn__feltro::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-pn__tecla[data-baixa] {
+    transform: none;
+    filter: brightness(0.85);
+  }
+}

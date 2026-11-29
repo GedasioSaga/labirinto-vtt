@@ -285,7 +285,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
           />
         )}
         {/* A grade nova (o mestre trocou a melodia ou a escala) começa do zero: foco, previsões e a volta tocando. */}
-        {caixaDeMusica !== undefined && <PainelDaCaixaDeMusica key={`${caixaDeMusica.passos}x${caixaDeMusica.escala}`} caixa={caixaDeMusica} resolvido={resolvido} onPino={props.onPino} teclado={props.tecladoDoControle} />}
+        {caixaDeMusica !== undefined && <PainelDaCaixaDeMusica key={`${caixaDeMusica.passos}x${caixaDeMusica.escala}`} caixa={caixaDeMusica} resolvido={resolvido} onPino={props.onPino} teclado={props.tecladoDoControle} eu={props.eu} />}
       </div>
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}

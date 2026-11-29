@@ -15,6 +15,35 @@ import { MELODIAS_DE_FABRICA } from './musica'
  * um pino a mais, nem um a menos), e a caixa salva lê igual.
  */
 describe('a caixa de música', () => {
+  it('o último furo de cada pessoa vai na vista com o nome, e a mesma pessoa troca o dela', () => {
+    const caixa: CaixaDeMusicaDoPuzzle = caixaDeMusicaPadrao(77)
+    const bento = { personagemId: 'p-bento', tokenId: 't-bento', nome: 'Bento' }
+    const lara = { personagemId: 'p-lara', tokenId: 't-lara', nome: 'Lara' }
+    const livres = Array.from({ length: 40 }, (_, c) => c).filter((c) => !comecoDaCaixa(caixa).includes(c))
+    let progresso = aplicarPino(undefined, caixa, { tipo: 'pino', casa: livres[0] ?? 0, ligado: true }, bento)
+    progresso = aplicarPino(progresso, caixa, { tipo: 'pino', casa: livres[1] ?? 1, ligado: true }, lara)
+    progresso = aplicarPino(progresso, caixa, { tipo: 'pino', casa: livres[2] ?? 2, ligado: true }, bento)
+    // Repetir um pedido que não muda nada não move o crachá.
+    progresso = aplicarPino(progresso, caixa, { tipo: 'pino', casa: livres[1] ?? 1, ligado: true }, bento)
+    expect(caixaDeMusicaNaVista(caixa, progresso).ultimas).toEqual([
+      { peca: livres[1], por: 'Lara' },
+      { peca: livres[2], por: 'Bento' },
+    ])
+    // O progresso salvo lê igual; o fio leva e lê igual; a vista do host de antes (sem `ultimas`) ainda lê, sem ninguém marcado.
+    const base = puzzleDoModelo('fonte')
+    const puzzle: Puzzle = { ...base, encaixes: [], futuro: caixa }
+    const salvo = lerProgressoDoPuzzle(JSON.parse(JSON.stringify({ ...progressoInicial(puzzle), caixaDeMusica: progresso })))
+    expect(salvo?.caixaDeMusica?.ultimas).toEqual(progresso.ultimas)
+    const vista = vistaDoPuzzle({ desafioId: 'd1', puzzle, progresso: { ...progressoInicial(puzzle), caixaDeMusica: progresso }, mochila: [] })
+    expect(lerVistaDoPuzzle(JSON.parse(JSON.stringify(vista)) as unknown)?.caixaDeMusica?.ultimas).toEqual([
+      { peca: livres[1], por: 'Lara' },
+      { peca: livres[2], por: 'Bento' },
+    ])
+    const antiga = JSON.parse(JSON.stringify(vista)) as { caixaDeMusica: Record<string, unknown> }
+    delete antiga.caixaDeMusica.ultimas
+    expect(lerVistaDoPuzzle(antiga as unknown)?.caixaDeMusica?.ultimas).toEqual([])
+  })
+
   it('só a melodia certa resolve: o começo nunca bate, falta ou sobra de pino não bate, e pôr os certos bate', () => {
     for (const fabrica of MELODIAS_DE_FABRICA) {
       for (const embaralho of [1, 77, 5150, 90210]) {
@@ -56,7 +85,7 @@ describe('a caixa de música', () => {
 
     const vista = caixaDeMusicaNaVista(montada, undefined)
     expect(vista.partitura).toBeNull()
-    expect(Object.keys(vista).sort()).toEqual(['escala', 'material', 'movimentos', 'nomesDasNotas', 'partitura', 'passos', 'pinos'])
+    expect(Object.keys(vista).sort()).toEqual(['escala', 'material', 'movimentos', 'nomesDasNotas', 'partitura', 'passos', 'pinos', 'ultimas'])
     expect(vista.pinos).toEqual(comecoDaCaixa(montada))
     // Mudou a grade no meio do jogo: o cilindro volta ao começo.
     const progresso = aplicarPino(undefined, montada, { tipo: 'pino', casa: 0, ligado: true })

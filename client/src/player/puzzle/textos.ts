@@ -128,6 +128,8 @@ export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolv
   if (combinacao !== undefined) {
     if (combinacao.forma === 'relogio') return { destaque: '', resto: 'Acerte os ponteiros e tente.' }
     if (combinacao.forma === 'botoes') return { destaque: `${combinacao.certos} de ${combinacao.total}`, resto: ' na sequência' }
+    // O piano não conta para o jogador: a melodia é a pista.
+    if (combinacao.forma === 'piano') return { destaque: '', resto: 'Toque a melodia no piano.' }
     return { destaque: '', resto: 'Gire as rodas e tente abrir.' }
   }
   if (vista.contagem.total === 0) return { destaque: '', resto: vista.troca !== null ? 'Ponha na bandeja o peso que o pedestal pede.' : 'Nada para encaixar aqui.' }

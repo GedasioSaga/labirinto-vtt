@@ -35,6 +35,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'simbolos', rotulo: NOME_DA_COMBINACAO.simbolos },
   { valor: 'relogio', rotulo: NOME_DA_COMBINACAO.relogio },
   { valor: 'botoes', rotulo: NOME_DA_COMBINACAO.botoes },
+  { valor: 'piano', rotulo: NOME_DA_COMBINACAO.piano },
   { valor: 'giratorias', rotulo: NOME_DAS_GIRATORIAS },
   { valor: 'interruptores', rotulo: NOME_DOS_INTERRUPTORES },
   { valor: 'cooperacao', rotulo: NOME_DA_COOPERACAO },

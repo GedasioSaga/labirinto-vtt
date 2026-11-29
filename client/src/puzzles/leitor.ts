@@ -543,8 +543,12 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
     const total = PASSOS_DA_CAIXA_DE_MUSICA_MAX * LAMINAS_DA_CAIXA_DE_MUSICA_MAX
     const grade = typeof brutos.grade === 'string' && /^\d{1,2}x\d$/.test(brutos.grade) ? brutos.grade : null
     const pinos = (Array.isArray(brutos.pinos) ? brutos.pinos.slice(0, total) : []).map((casa) => inteiroEntre(casa, 0, total - 1, -1))
+    // O último furo de cada pessoa (a caixa salva antes de 29/11 não tem: ninguém marcado).
+    const ultimas = (Array.isArray(brutos.ultimas) ? brutos.ultimas.slice(-ULTIMAS_DESLIZADAS_MAX) : []).flatMap((ultima) =>
+      isRecord(ultima) && inteiroEntre(ultima.peca, 0, total - 1, -1) !== -1 ? [{ peca: inteiroEntre(ultima.peca, 0, total - 1, 0), por: lerQuem(ultima.por) }] : [],
+    )
     if (grade !== null && pinos.every((casa) => casa !== -1)) {
-      progresso.caixaDeMusica = { grade, pinos: [...new Set(pinos)].sort((a, b) => a - b), movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, 0) }
+      progresso.caixaDeMusica = { grade, pinos: [...new Set(pinos)].sort((a, b) => a - b), movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, 0), ultimas }
     }
   }
   // O labirinto da bolinha: a casa, as contas, quando a tentativa começou e a última inclinação (o motor ainda confere com o labirinto).

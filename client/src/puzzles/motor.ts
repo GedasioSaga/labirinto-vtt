@@ -27,7 +27,8 @@
  */
 import { mochilaComItemDoAcervo, quantidadeDe } from '../lib/items'
 import type { CarriedItem } from '../types/map'
-import { certosNoProgresso, combinacaoCerta, combinacaoDoPuzzle, comCertos, comMinutos, comRodas, mecanicaDesconhecida, modulo, rodasNoProgresso, tamanhoDaRoda } from './combinacao'
+import { certosNoProgresso, combinacaoCerta, combinacaoDoPuzzle, comCertos, comMinutos, comNotaTocada, comRodas, mecanicaDesconhecida, modulo, rodasNoProgresso, tamanhoDaRoda } from './combinacao'
+import { certosDepoisDaNota, TECLAS_DO_PIANO } from './piano/piano'
 import { acionadosNoProgresso, comAcionamento, cooperacaoDoPuzzle, todosAcesos } from './cooperacao/cooperacao'
 import { alinhadas, errosNoProgresso, girarAneis, giratoriasDoPuzzle } from './giratorias/giratorias'
 import { batemComOAlvo, interruptoresDoPuzzle, luzesNoProgresso, puxar } from './interruptores/interruptores'
@@ -650,7 +651,7 @@ function mexerNosFios(puzzle: Puzzle, fios: FiosDoPuzzle, progresso: ProgressoDo
 function mexerNoCilindro(puzzle: Puzzle, caixa: CaixaDeMusicaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'pino' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
   const grade = gradeDaCaixa(caixa)
   if (acao.casa >= grade.passos * grade.notas) return recusa(progresso, mochila, 'mudou')
-  const nova = aplicarPino(progresso.caixaDeMusica, caixa, acao)
+  const nova = aplicarPino(progresso.caixaDeMusica, caixa, acao, contexto.quem)
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.caixaDeMusica = nova
   if (melodiaBate(nova.pinos, grade)) resolver(a)
@@ -734,6 +735,7 @@ function ponteiro(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progres
  * (o v2: `p.seq = i === seq[0] ? 1 : 0`).
  */
 function apertar(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], botao: number, contexto: ContextoDoMotor): ResultadoDoMotor {
+  if (combinacao !== null && combinacao.forma === 'piano') return tocarNoPiano(puzzle, combinacao.resposta, progresso, mochila, botao, contexto)
   if (combinacao === null || combinacao.forma !== 'botoes') return recusa(progresso, mochila, 'mudou')
   if (!Number.isInteger(botao) || botao < 0 || botao >= combinacao.rotulos.length) return recusa(progresso, mochila, 'mudou')
   const sequencia = combinacao.resposta
@@ -749,10 +751,24 @@ function apertar(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progress
   return fim(a)
 }
 
+/**
+ * Uma tecla do piano: a nota vale para todos (a conta das tocadas sobe) e a
+ * conta da melodia anda pelas últimas notas; a melodia inteira resolve. Tocar
+ * outra coisa não castiga, só recomeça a conta (como os pianos dos jogos).
+ */
+function tocarNoPiano(puzzle: Puzzle, melodia: readonly number[], progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], tecla: number, contexto: ContextoDoMotor): ResultadoDoMotor {
+  if (!Number.isInteger(tecla) || tecla < 0 || tecla >= TECLAS_DO_PIANO || melodia.length === 0) return recusa(progresso, mochila, 'mudou')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  const certos = certosDepoisDaNota(melodia, certosNoProgresso(progresso, melodia.length), tecla)
+  a.progresso = comCertos(comNotaTocada(a.progresso, tecla), certos)
+  if (certos === melodia.length) resolver(a)
+  return fim(a)
+}
+
 /** O "Tentar abrir" das rodas e o "Tentar" do relógio: certo resolve; errado castiga, e os controles ficam onde estão (v2). */
 function tentar(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], contexto: ContextoDoMotor): ResultadoDoMotor {
-  // A sequência de botões confere a cada toque: não tem "Tentar".
-  if (combinacao === null || combinacao.forma === 'botoes') return recusa(progresso, mochila, 'mudou')
+  // A sequência de botões e o piano conferem a cada toque: não têm "Tentar".
+  if (combinacao === null || combinacao.forma === 'botoes' || combinacao.forma === 'piano') return recusa(progresso, mochila, 'mudou')
   const a = andamento(puzzle, progresso, mochila, contexto)
   if (combinacaoCerta(combinacao, progresso)) resolver(a)
   else errar(a, { tipo: 'errou', em: combinacao.forma === 'relogio' ? 'hora' : 'combinacao' })

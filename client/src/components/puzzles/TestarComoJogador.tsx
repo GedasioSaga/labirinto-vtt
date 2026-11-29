@@ -264,7 +264,10 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   const daGrade = espelhosDoPuzzle(puzzle)
   if (daGrade !== null) return espelhosResolvidos(daGrade) === null ? 'Os espelhos ainda não acendem todos os olhos: veja a nota em Espelhos, no editor.' : null
   const combinacao = combinacaoDoPuzzle(puzzle)
-  if (combinacao !== null) return combinacao.forma === 'botoes' && combinacao.resposta.length === 0 ? 'A sequência certa está vazia: assim ninguém resolve. Aperte os botões na ordem, no editor.' : null
+  if (combinacao !== null) {
+    if (combinacao.forma === 'piano' && combinacao.resposta.length === 0) return 'A melodia do piano está vazia: assim ninguém resolve. Toque as notas na ordem, na ficha.'
+    return combinacao.forma === 'botoes' && combinacao.resposta.length === 0 ? 'A sequência certa está vazia: assim ninguém resolve. Aperte os botões na ordem, no editor.' : null
+  }
   const sem = puzzle.encaixes.filter((encaixe) => (encaixe.jeito === 'peca' ? encaixe.itemId === null : encaixe.metades.some((metade) => metade === null))).length
   if (sem === 0) return null
   return `${sem} ${sem > 1 ? 'encaixes ainda não têm' : 'encaixe ainda não tem'} peça certa: assim ninguém resolve. Escolha no editor.`

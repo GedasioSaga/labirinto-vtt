@@ -571,7 +571,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                 )}
                 <SecaoDica puzzle={puzzle} mudar={mudar} />
                 <SecaoDesfecho puzzle={puzzle} mudar={mudar} porta={porta} />
-                {(!semPecas || mistura !== null) && <SecaoCastigo puzzle={puzzle} mudar={mudar} />}
+                {/* O piano não castiga: tocar outra nota só recomeça a conta. */}
+                {(!semPecas || mistura !== null) && combinacaoDoPuzzle(puzzle)?.forma !== 'piano' && <SecaoCastigo puzzle={puzzle} mudar={mudar} />}
               </div>
               <div className="pze-palco">
                 <QuadroDoEditor

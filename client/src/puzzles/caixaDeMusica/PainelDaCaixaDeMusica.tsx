@@ -15,6 +15,9 @@
  * bate, o tambor dá a volta sozinho, a gaveta secreta abre e o trinco soa. Com
  * movimento reduzido, nada gira nem vibra: a coluna lida e a lâmina acendem.
  * Sem `onPino` (o editor, a miniatura), tudo é só para ver.
+ *
+ * Como nas outras mecânicas, o último furo de cada outra pessoa fica marcado
+ * com o nome dela (a vista leva `ultimas`), e o leitor de tela diz quem mexeu.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
@@ -69,9 +72,11 @@ export interface PropsDaCaixaDeMusica {
   miniatura?: boolean
   /** Onde a tela do jogador pendura o teclado do tambor; ausente = o tambor ouve as teclas ele mesmo. */
   teclado?: RefObject<TecladoDoControle | null>
+  /** O nome de quem joga nesta tela: o último furo dele não leva nome (só o dos outros). */
+  eu?: string
 }
 
-export function PainelDaCaixaDeMusica({ caixa, resolvido, onPino, miniatura = false, teclado }: PropsDaCaixaDeMusica) {
+export function PainelDaCaixaDeMusica({ caixa, resolvido, onPino, miniatura = false, teclado, eu }: PropsDaCaixaDeMusica) {
   const interativo = onPino !== undefined && !resolvido
   const notas = NOTAS_DA_ESCALA[caixa.escala]
   const g = geometriaDaCaixa(caixa.passos, notas.length)
@@ -88,15 +93,24 @@ export function PainelDaCaixaDeMusica({ caixa, resolvido, onPino, miniatura = fa
   const mostradosAgora = useRef(mostrados)
   mostradosAgora.current = mostrados
 
-  // A vista chegou: o que ela já confirma sai da previsão; um pino que mudou sem ser daqui (outro jogador) faz o tique.
+  // A vista chegou: o que ela já confirma sai da previsão; um pino que mudou sem ser daqui (outro jogador) faz o tique e o leitor diz quem foi.
   const vistaAnterior = useRef(daVista)
   const enviados = useRef(new Map<number, boolean>())
+  const ultimasAgora = useRef(caixa.ultimas)
+  ultimasAgora.current = caixa.ultimas
   useEffect(() => {
     const antes = vistaAnterior.current
     vistaAnterior.current = daVista
     if (antes === daVista) return
     const mudou = [...daVista].find((casa) => !antes.has(casa)) ?? [...antes].find((casa) => !daVista.has(casa))
-    if (mudou !== undefined && enviados.current.get(mudou) !== daVista.has(mudou)) tocarPino(daVista.has(mudou))
+    if (mudou !== undefined && enviados.current.get(mudou) !== daVista.has(mudou)) {
+      const ligado = daVista.has(mudou)
+      tocarPino(ligado)
+      const quem = ultimasAgora.current.at(-1)
+      if (quem !== undefined && quem.peca === mudou && quem.por !== '' && quem.por !== eu) {
+        setAviso(`${quem.por} ${ligado ? 'pôs um pino' : 'tirou um pino'}: passo ${Math.floor(mudou / notas.length) + 1}, ${notas[mudou % notas.length]?.falado ?? ''}.`)
+      }
+    }
     for (const casa of [...enviados.current.keys()]) if (daVista.has(casa) === enviados.current.get(casa)) enviados.current.delete(casa)
     setPendentes((agora) => {
       const restam = new Map([...agora].filter(([casa, ligado]) => daVista.has(casa) !== ligado))
@@ -319,6 +333,9 @@ export function PainelDaCaixaDeMusica({ caixa, resolvido, onPino, miniatura = fa
   const casas = Array.from({ length: total }, (_, casa) => casa)
   const girando = tocando === 'volta'
   const postos = mostrados.size
+  // O último furo de cada outra pessoa, com o nome (some na volta, que corre a tira por baixo).
+  const deOutros = onPino === undefined || resolvido || girando ? [] : caixa.ultimas.filter((ultima) => ultima.por !== '' && ultima.por !== eu && ultima.peca < total)
+  const quemMexeu = new Map(deOutros.map((ultima) => [ultima.peca, ultima.por]))
   const movimentos = `${caixa.movimentos} ${caixa.movimentos === 1 ? 'movimento' : 'movimentos'}`
 
   return (
@@ -365,12 +382,21 @@ export function PainelDaCaixaDeMusica({ caixa, resolvido, onPino, miniatura = fa
                 data-casa={casa}
                 tabIndex={casa === foco ? 0 : -1}
                 aria-pressed={mostrados.has(casa)}
-                aria-label={`Passo ${passo + 1}, ${notas[nota]?.falado ?? ''}`}
+                aria-label={`Passo ${passo + 1}, ${notas[nota]?.falado ?? ''}${quemMexeu.has(casa) ? `, ${quemMexeu.get(casa) ?? ''} mexeu aqui` : ''}`}
                 onFocus={() => setFoco(casa)}
                 onClick={() => clicar(casa)}
               />
             )
           })}
+        {deOutros.map((ultima) => {
+          const passo = Math.floor(ultima.peca / notas.length)
+          const lugar: CSSProperties = { left: pct((passo + 0.5) * largura.coluna), top: pct(linhaDaNota(ultima.peca % notas.length, notas.length) * largura.linha) }
+          return (
+            <span key={`quem-${ultima.por}`} className="qpz-cm__quem" style={lugar} aria-hidden="true">
+              {ultima.por}
+            </span>
+          )
+        })}
       </div>
 
       {!miniatura && (

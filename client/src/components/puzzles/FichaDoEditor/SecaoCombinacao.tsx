@@ -3,6 +3,10 @@ import { Botao } from '../../grimorio/Botao'
 import { ALGARISMOS, combinacaoDoPuzzle, minutosNoMostrador, NOME_DO_SIMBOLO } from '../../../puzzles/combinacao'
 import { BOTOES_MAX, BOTOES_MIN, PASSO_DO_RELOGIO, RODAS_MAX, RODAS_MIN, ROTULO_DO_BOTAO_MAX, SEQUENCIA_MAX, SIMBOLOS_DA_RODA, type CombinacaoDoPuzzle, type SimboloDaRoda } from '../../../puzzles/tipos'
 import { comCombinacao } from '../edicao'
+import { CampoLiga } from '../../grimorio/CampoLiga'
+import { MELODIA_DO_PIANO_MAX, TECLAS, melodiaDoPianoEmNotas } from '../../../puzzles/piano/piano'
+import { tocarMelodiaDoPiano } from '../../../puzzles/piano/somDoPiano'
+import { TecladoDoPiano } from '../../../puzzles/piano/TecladoDoPiano'
 import { Secao, type PropsDaSecao } from './comum'
 
 /**
@@ -31,6 +35,8 @@ export function SecaoCombinacao({ puzzle, mudar }: PropsDaSecao) {
       return <HoraCerta resposta={combinacao.resposta} mudar={mudarCombinacao} />
     case 'botoes':
       return <SequenciaDeBotoes rotulos={combinacao.rotulos} resposta={combinacao.resposta} mudar={mudarCombinacao} />
+    case 'piano':
+      return <MelodiaDoPiano resposta={combinacao.resposta} nomesDasNotas={combinacao.nomesDasNotas} mudar={mudarCombinacao} />
   }
 }
 
@@ -215,6 +221,43 @@ function SequenciaDeBotoes({ rotulos, resposta, mudar }: { rotulos: readonly str
         </div>
       </div>
       <p className="pze-nota">Cada botão fora da ordem castiga e a sequência recomeça.</p>
+    </Secao>
+  )
+}
+
+/**
+ * A melodia do piano (29/11): o mestre toca as notas na ordem no teclado da
+ * ficha (cada tecla soa e entra no fim), ouve a melodia inteira, apaga a
+ * última ou limpa. Os nomes nas teclas do jogador ligam e desligam.
+ */
+function MelodiaDoPiano({ resposta, nomesDasNotas, mudar }: { resposta: readonly number[]; nomesDasNotas: boolean; mudar: MudarCombinacao }) {
+  const cheia = resposta.length >= MELODIA_DO_PIANO_MAX
+  const escrever = (tecla: number) => mudar((atual) => (atual.forma === 'piano' && atual.resposta.length < MELODIA_DO_PIANO_MAX ? { ...atual, resposta: [...atual.resposta, tecla] } : atual))
+  return (
+    <Secao titulo="Melodia do piano">
+      <div className="gr-campo">
+        <span className="gr-campo__rot">
+          Melodia certa <small>{resposta.length === 1 ? '1 nota' : `${resposta.length} notas`}</small>
+        </span>
+        <div className="pze-seq" aria-live="polite" aria-label={resposta.length === 0 ? 'Melodia vazia' : `Melodia: ${melodiaDoPianoEmNotas(resposta)}`}>
+          {resposta.length === 0 ? <span className="pze-nota">Vazia: toque as notas abaixo, na ordem.</span> : resposta.map((tecla, i) => <b key={i}>{TECLAS[tecla]?.curto ?? '?'}{tecla === TECLAS.length - 1 ? '\u2032' : ''}</b>)}
+        </div>
+      </div>
+      <TecladoDoPiano nomesDasNotas bloqueado={cheia} onTecla={escrever} naFicha />
+      {cheia && <p className="pze-nota">A melodia tem no máximo {MELODIA_DO_PIANO_MAX} notas.</p>}
+      <div className="pze-seq">
+        <Botao tamanho="p" disabled={resposta.length === 0} onClick={() => tocarMelodiaDoPiano(resposta)}>
+          Ouvir a melodia
+        </Botao>
+        <Botao variante="fantasma" tamanho="p" disabled={resposta.length === 0} onClick={() => mudar((atual) => (atual.forma === 'piano' ? { ...atual, resposta: atual.resposta.slice(0, -1) } : atual))}>
+          Apagar a última
+        </Botao>
+        <Botao variante="fantasma" tamanho="p" disabled={resposta.length === 0} onClick={() => mudar((atual) => (atual.forma === 'piano' ? { ...atual, resposta: [] } : atual))}>
+          Limpar
+        </Botao>
+      </div>
+      <CampoLiga rotulo="Nomes das notas nas teclas" ajuda="Desligado, o jogador acha as notas pelo som e pela posição." ligado={nomesDasNotas} onChange={(ligado) => mudar((atual) => (atual.forma === 'piano' ? { ...atual, nomesDasNotas: ligado } : atual), 'piano:nomes')} />
+      <p className="pze-nota">O piano cede quando as últimas notas tocadas são a melodia inteira. Tocar outra nota não castiga, só recomeça a conta, e o jogador não vê quantas notas faltam: entregue a melodia de outro jeito (uma partitura no mapa, a caixa de música, um NPC).</p>
     </Secao>
   )
 }

@@ -20,8 +20,9 @@
  * Puro: sem React, sem rede.
  */
 import { sementeNova, sorteio } from '../giratorias/giratorias'
+import { comUltima } from '../deslizantes/deslizantes'
 import { ESCALAS_DA_CAIXA_DE_MUSICA, MATERIAIS_DA_CAIXA_DE_MUSICA, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX } from '../tipos'
-import type { AcaoNoPuzzle, CaixaDeMusicaDoPuzzle, CaixaDeMusicaNaVista, CaixaDeMusicaNoProgresso, EscalaDaCaixaDeMusica, MaterialDaCaixaDeMusica, PassosDaCaixaDeMusica, ProgressoDoPuzzle, Puzzle } from '../tipos'
+import type { AcaoNoPuzzle, CaixaDeMusicaDoPuzzle, CaixaDeMusicaNaVista, CaixaDeMusicaNoProgresso, EscalaDaCaixaDeMusica, MaterialDaCaixaDeMusica, PassosDaCaixaDeMusica, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
 import { FABRICA_DA_CAIXA_DE_MUSICA, MELODIAS_DE_FABRICA, NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from './musica'
 
 export { sementeNova }
@@ -195,13 +196,26 @@ export function furosCertos(pinos: readonly number[], grade: GradeDaCaixa): { ce
   return { certos, total }
 }
 
-/** O jogador pôs ou tirou um pino: o progresso novo (o movimento só conta se mudou algo). */
-export function aplicarPino(progresso: CaixaDeMusicaNoProgresso | undefined, caixa: CaixaDeMusicaDoPuzzle, acao: AcaoNaCaixaDeMusica): CaixaDeMusicaNoProgresso {
+/** O último furo de cada pessoa na grade de agora (a grade trocou = ninguém mexeu nela ainda). */
+function ultimasNoProgresso(progresso: CaixaDeMusicaNoProgresso | undefined, grade: GradeDaCaixa): { peca: number; por: QuemMexe }[] {
+  if (progresso?.grade !== formaDaGrade(grade)) return []
+  const total = grade.passos * grade.notas
+  return (progresso.ultimas ?? []).filter((ultima) => ultima.peca >= 0 && ultima.peca < total)
+}
+
+/**
+ * O jogador pôs ou tirou um pino: o progresso novo (o movimento só conta se
+ * mudou algo). `quem` mexeu passa a ter este furo como o último dele (sem
+ * `quem`, como nos testes do cilindro, ninguém fica marcado).
+ */
+export function aplicarPino(progresso: CaixaDeMusicaNoProgresso | undefined, caixa: CaixaDeMusicaDoPuzzle, acao: AcaoNaCaixaDeMusica, quem?: QuemMexe): CaixaDeMusicaNoProgresso {
   const grade = gradeDaCaixa(caixa)
   const antes = pinosNoProgresso(progresso, caixa)
   const depois = ligarPino(antes, acao.casa, acao.ligado, grade)
-  const movimentos = Math.min(MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, (progresso?.grade === formaDaGrade(grade) ? progresso.movimentos : 0) + (mesmasCasas(antes, depois) ? 0 : 1))
-  return { grade: formaDaGrade(grade), pinos: depois, movimentos }
+  const mudou = !mesmasCasas(antes, depois)
+  const movimentos = Math.min(MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, (progresso?.grade === formaDaGrade(grade) ? progresso.movimentos : 0) + (mudou ? 1 : 0))
+  const ultimas = ultimasNoProgresso(progresso, grade)
+  return { grade: formaDaGrade(grade), pinos: depois, movimentos, ultimas: mudou && quem !== undefined ? comUltima(ultimas, acao.casa, quem) : ultimas }
 }
 
 /** O cilindro resolvido (os pinos da melodia), para o Ver resolvido do editor e a vitrine. `null` = a melodia só tem pausas. */
@@ -245,5 +259,6 @@ export function caixaDeMusicaNaVista(caixa: CaixaDeMusicaDoPuzzle, progresso: Ca
     partitura: caixa.partituraNaTampa ? [...grade.melodia] : null,
     pinos: pinosNoProgresso(progresso, caixa),
     movimentos: progresso?.grade === formaDaGrade(grade) ? progresso.movimentos : 0,
+    ultimas: ultimasNoProgresso(progresso, grade).map((ultima) => ({ peca: ultima.peca, por: ultima.por.nome })),
   }
 }
