@@ -501,6 +501,8 @@ const TAMANHOS: Readonly<Record<string, readonly [number, number]>> = {
   colunaEgipcia: [1, 1],
   barracaDeEspeciarias: [2, 1],
   ossadaGigante: [4, 3],
+  // A pintura de parede (28/11/2026): nasce Média (1 x 0,82); Pequena e Grande são escolhas do painel.
+  pintura: [1, 0.82],
 }
 
 const NOMES: Readonly<Record<string, readonly [string, string]>> = {
@@ -963,6 +965,7 @@ const NOMES: Readonly<Record<string, readonly [string, string]>> = {
   colunaEgipcia: ['Coluna egípcia', 'uma coluna egípcia'],
   barracaDeEspeciarias: ['Banca de especiarias', 'uma banca de especiarias'],
   ossadaGigante: ['Ossada gigante', 'uma ossada gigante'],
+  pintura: ['Pintura', 'uma pintura'],
 }
 
 describe('peças novas: registro', () => {
@@ -1149,7 +1152,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E o muro de fogo de 15/11/2026, logo depois do fogo, as 12 peças do banheiro moderno e as 22 das referências;
     // a caixa quebrada de 16/11/2026, logo depois do barril quebrado; e as 4 da leva E2 (a torre do dragão e as
     // três montanhas); e as 2 da estátua de cavalo (21/11/2026); e as 6 peças novas do plano de arte por tema (28/11/2026).
-    expect(TIPOS_NO_CATALOGO).toHaveLength(469)
+    // E a pintura de parede (28/11/2026), logo depois do tapete longo.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(470)
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
   })

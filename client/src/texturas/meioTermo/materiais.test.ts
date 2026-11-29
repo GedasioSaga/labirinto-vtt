@@ -181,6 +181,8 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       arcoDoPortao: ['madeira:nogueira', 'placa:pinho'],
       placaDeSeta: ['madeira:pinho'],
       tapeteLongo: ['tecido:vinho'],
+      // A pintura de parede (28/11/2026): sem material do painel (a moldura e a pintura têm as cores da folha).
+      pintura: [],
       // Objeto Fogo (27/10/2026): sem material, como a chama da fogueira (o chão queimado tem cor própria).
       fogo: [],
       // Muro de fogo (15/11/2026): sem material, como o Fogo.

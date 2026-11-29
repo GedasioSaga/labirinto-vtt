@@ -238,7 +238,7 @@ describe('TOOL_VARIANTS', () => {
     // sem o pedestal, no fim: 274.
     expect(grupo.options.map((o) => o.value)).toEqual([
       'barril', 'balde', 'caixa', 'bau', 'catre', 'mesa', 'mesaQuadrada', 'mesaRedonda', 'pratos', 'cadeira', 'sofa', 'poltrona', 'cerca', 'jardineira',
-      'armario', 'fogao', 'geladeira', 'pia', 'privada', 'aparador', 'balcao', 'fogueira', 'fogo', 'muroDeFogo', 'lareira', 'fornalha', 'bigorna', 'tapete', 'tapeteLongo',
+      'armario', 'fogao', 'geladeira', 'pia', 'privada', 'aparador', 'balcao', 'fogueira', 'fogo', 'muroDeFogo', 'lareira', 'fornalha', 'bigorna', 'tapete', 'tapeteLongo', 'pintura',
       'lapide', 'cova', 'caixao', 'caixaoAberto', 'vaso', 'lampiao', 'quadroDeAvisos', 'ponte', 'carroca', 'placaDeSeta', 'troncos', 'feno',
       'cataVentoBrinquedo',
       'destrocosDeMadeira', 'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'campinho',
@@ -310,10 +310,11 @@ describe('TOOL_VARIANTS', () => {
       // L12 (a esfinge é construção).
       'colunaEgipcia', 'barracaDeEspeciarias', 'ossadaGigante',
     ])
-    expect(grupo.options).toHaveLength(389)
+    // E a pintura de parede (28/11/2026), logo depois do tapete longo: 390.
+    expect(grupo.options).toHaveLength(390)
     expect(grupo.options.map((o) => o.label)).toEqual([
       'Barril', 'Balde de água', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Pratos', 'Cadeira', 'Sofá', 'Poltrona', 'Cerca', 'Jardineira',
-      'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira', 'Fornalha de ferreiro', 'Bigorna', 'Tapete', 'Tapete longo',
+      'Armário de cozinha', 'Fogão', 'Geladeira', 'Pia', 'Privada', 'Aparador', 'Balcão', 'Fogueira', 'Fogo', 'Muro de fogo', 'Lareira', 'Fornalha de ferreiro', 'Bigorna', 'Tapete', 'Tapete longo', 'Pintura',
       'Lápide', 'Cova', 'Caixão', 'Caixão aberto', 'Vaso de planta', 'Lampião', 'Quadro de avisos', 'Ponte', 'Carroça', 'Placa de seta', 'Troncos', 'Feno',
       'Cata-vento de brinquedo',
       'Destroços de madeira', 'Sucata de metal: chapas', 'Sucata de metal: engrenagens', 'Sucata de metal: tambores', 'Campinho de futebol',
@@ -410,7 +411,7 @@ describe('TOOL_VARIANTS', () => {
     expect(grupo.options.find((o) => o.value === 'fogo')?.description).toBe('Clique no mapa para pôr um fogo.')
   })
 
-  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 33, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 20, Cemitério 20, Feira 12, Oficina 19, Fazenda 10, Destroços e sucata 15, Esporte e lazer 9, Porto e navio 8, Templo e masmorra 55, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 11, Tesouro 8, Castelo 14, Cerco e defesa 7, Base militar 15, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 24; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
+  it('o menu do Objeto se divide nas 24 partes da ficha (Sala e quarto 34, Cozinha 12, Banheiro 20, Armazenagem 12, Rua e jardim 20, Cemitério 20, Feira 12, Oficina 19, Fazenda 10, Destroços e sucata 15, Esporte e lazer 9, Porto e navio 8, Templo e masmorra 55, Sala de tortura 17, Magia e alquimia 6, Necrotério e laboratório 11, Tesouro 8, Castelo 14, Cerco e defesa 7, Base militar 15, Mar e piratas 14, Taverna e festa 13, Descanso e brincadeira 15, Cidade e vila 24; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
     const entry = TOOL_VARIANTS.mobilia
     if (!entry || !entry.available) throw new Error('mobilia deveria estar disponível')
     const catalogo = entry.groups[0].options.map((o) => o.value)
@@ -425,7 +426,7 @@ describe('TOOL_VARIANTS', () => {
     // elevador e o carro). A Fase 6 (16/11/2026) levou a natureza com carimbo para o Carimbo: Rua e jardim -3 (as
     // pedras, o toco e, com a "Sebe aparada", a sebe) e Cemitério -1 (a árvore seca).
     expect(PARTES_DO_MENU_DE_OBJETO.map((p) => [p.titulo, p.tipos.length])).toEqual([
-      ['Sala e quarto', 33],
+      ['Sala e quarto', 34],
       ['Cozinha', 12],
       ['Banheiro', 20],
       ['Armazenagem', 12],
@@ -561,13 +562,15 @@ describe('TOOL_VARIANTS', () => {
     ])
     expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Magia e alquimia')?.tipos).toEqual(['estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'portalMagico', 'esferaArmilar'])
     expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Sala e quarto')?.tipos.slice(-22)).toEqual([
-      'estanteDeLivros', 'guardaRoupa', 'escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao',
+      'guardaRoupa', 'escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao',
       'cadeiraDeEspaldarAlto', 'centroDeMesa',
     // A leva de 24/11/2026.
       'catreDesarrumado', 'camaDeCaixotes', 'mesaDeCaixote', 'cadeiraRemendada', 'cortinaDePassagem', 'cadeiraDePlastico',
       'mesaComComputador', 'velaNoPires', 'camaDeTrapos',
       // A onda 4 (L10).
       'relogioDePe',
+      // A pintura de parede (28/11/2026).
+      'pintura',
     ])
     expect(PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Cozinha')?.tipos.slice(-6)).toEqual([
       'caldeirao', 'fornoDePao', 'prateleiraDePotes', 'mesaDeCorte', 'ganchoComCarne',
