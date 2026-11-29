@@ -12,6 +12,7 @@ import { NOME_DAS_DESLIZANTES } from '../../../puzzles/deslizantes/deslizantes'
 import { NOME_DA_SOMBRA } from '../../../puzzles/sombra/sombra'
 import { NOME_DA_BOLINHA } from '../../../puzzles/bolinha/bolinha'
 import { NOME_DOS_ESPELHOS } from '../../../puzzles/espelhos/espelhos'
+import { NOME_DOS_FIOS } from '../../../puzzles/fios/fios'
 import { comEncaixe, comMecanica, encaixeComPeca, encaixeComViraDoPar, encaixeDoJeito, encaixeDoTamanho, mecanicaDoEditor, type MecanicaDoEditor } from '../edicao'
 import { imagemDoItem, NOMES_DAS_PECAS_INTEIRAS, viraDoPar, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 import { Secao, SeletorDePeca, type PropsDaSecao, type UsarPeca } from './comum'
@@ -42,6 +43,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'sombra', rotulo: NOME_DA_SOMBRA },
   { valor: 'bolinha', rotulo: NOME_DA_BOLINHA },
   { valor: 'espelhos', rotulo: NOME_DOS_ESPELHOS },
+  { valor: 'fios', rotulo: NOME_DOS_FIOS },
 ]
 
 const JEITOS: readonly { valor: EncaixeDoPuzzle['jeito']; rotulo: string }[] = [
@@ -69,6 +71,8 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
         <p className="pze-nota">Interruptores com estado: um painel de lampiões a gás, cada um com a sua alavanca. Puxar uma alavanca acende ou apaga o lampião dela e os ligados a ela; o painel cede quando os lampiões ficam como o objetivo pede. A regra fica só com você, e puxar não castiga. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'mistura' ? (
         <p className="pze-nota">Mistura de líquidos: jarras ou frascos numa bancada, com torneira e pia. O jogador despeja de um no outro até chegar à medida, à cor ou à receita certa e leva ao receptáculo. O alvo só se escolhe entre os que a bancada alcança, então sempre tem solução.</p>
+      ) : mecanica === 'fios' ? (
+        <p className="pze-nota">Fios e conexões: um painel elétrico de latão ou de ferro. No modo girar, o jogador gira as peças de cano de cobre até a corrente da fonte chegar a todas as lâmpadas; no de pares, puxa um fio de cada terminal ao outro da mesma cor, sem cruzar. Abre a porta ligada ao resolver; a placa, o modo e cada efeito você escolhe embaixo.</p>
       ) : mecanica === 'espelhos' ? (
         <p className="pze-nota">Espelhos e feixe de luz: uma grade de pedra com um lampião, espelhos de bronze ou de prata, pedras e olhos de cristal. O jogador gira os espelhos (e, se você deixar, muda-os de casa) até o feixe acender todos os olhos; prismas dividem a luz e vidros de cor a tingem. O editor confere se há solução e mostra a mais curta.</p>
       ) : mecanica === 'bolinha' ? (

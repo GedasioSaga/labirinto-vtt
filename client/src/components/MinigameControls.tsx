@@ -99,6 +99,7 @@ import { deslizantesDoPuzzle, NOME_DA_FIGURA_DAS_DESLIZANTES, NOME_DAS_DESLIZANT
 import { NOME_DA_FIGURA_DA_SOMBRA, NOME_DA_SOMBRA, NOME_DO_MATERIAL_DA_SOMBRA, sombraDoPuzzle, textoDaBancada as textoDaBancadaDaSombra } from '../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, labirintoDaBolinha, minimoDeInclinacoes, NOME_DA_BOLINHA, textoDaCaixa, textoDasInclinacoes, textoDoLabirinto } from '../puzzles/bolinha/bolinha'
 import { espelhosDoPuzzle, NOME_DOS_ESPELHOS, textoDaConferencia, textoDoTabuleiro as textoDoTabuleiroDeLuz, textoDosEspelhos } from '../puzzles/espelhos/espelhos'
+import { fiosDoPuzzle, NOME_DOS_FIOS, textoDaConferencia as textoDaConferenciaDosFios, textoDaPlaca, textoDosFios } from '../puzzles/fios/fios'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../puzzles/relevo/relevo'
@@ -893,6 +894,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   // A sombra projetada: os movimentos e quantos recortes estão no lugar (só o mestre vê isso).
   const sombraProjetada = sombraDoPuzzle(puzzle)
   if (sombraProjetada !== null) return textoDaBancadaDaSombra(sombraProjetada, progresso)
+  // Os fios: os movimentos e quantas lâmpadas acendem (ou quantos pares ligam) agora.
+  const placaDosFios = fiosDoPuzzle(puzzle)
+  if (placaDosFios !== null) return textoDosFios(placaDosFios, progresso)
   // Os espelhos: os movimentos e quantos olhos o feixe acende agora.
   const tabuleiroDeLuz = espelhosDoPuzzle(puzzle)
   if (tabuleiroDeLuz !== null) return textoDosEspelhos(tabuleiroDeLuz, progresso)
@@ -946,7 +950,15 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   const caixaDaBolinha = bolinhaDoPuzzle(puzzle)
   const minimoDaCaixa = caixaDaBolinha === null ? null : minimoDeInclinacoes(labirintoDaBolinha(caixaDaBolinha), caixaDaBolinha.aoCair)
   const gradeDeLuz = espelhosDoPuzzle(puzzle)
-  const linhas: readonly { rotulo: string; valor: string }[] = gradeDeLuz !== null ? [
+  const painelDosFios = fiosDoPuzzle(puzzle)
+  const linhas: readonly { rotulo: string; valor: string }[] = painelDosFios !== null ? [
+    // Os fios: o visual do quadro é o do painel, sem troca de peso e sem castigo.
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DOS_FIOS}: ${textoDaPlaca(painelDosFios)}` },
+    { rotulo: 'Solução', valor: textoDaConferenciaDosFios(painelDosFios) },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : gradeDeLuz !== null ? [
     // Os espelhos: o visual do quadro é o da grade, sem troca de peso e sem castigo.
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DOS_ESPELHOS}: ${textoDoTabuleiroDeLuz(gradeDeLuz)}` },

@@ -2,10 +2,11 @@ import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS, PESO_DA_TROCA_
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { deslizantesDoPuzzle, deslizantesPadrao } from '../../puzzles/deslizantes/deslizantes'
-import type { BolinhaDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
+import type { BolinhaDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
 import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaPadrao } from '../../puzzles/bolinha/bolinha'
 import { espelhosDoPuzzle, espelhosPadrao } from '../../puzzles/espelhos/espelhos'
+import { fiosDoPuzzle, fiosPadrao } from '../../puzzles/fios/fios'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
 import { misturaDoPuzzle, misturaPadrao } from '../../puzzles/mistura/mistura'
@@ -71,9 +72,10 @@ export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
-export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos'
+export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios'
 
 export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
+  if (fiosDoPuzzle(puzzle) !== null) return 'fios'
   if (espelhosDoPuzzle(puzzle) !== null) return 'espelhos'
   if (bolinhaDoPuzzle(puzzle) !== null) return 'bolinha'
   if (sombraDoPuzzle(puzzle) !== null) return 'sombra'
@@ -113,6 +115,7 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
   if (mecanica === 'sombra') return { ...puzzle, futuro: sombraPadrao() }
   if (mecanica === 'bolinha') return { ...puzzle, futuro: bolinhaPadrao() }
   if (mecanica === 'espelhos') return { ...puzzle, futuro: espelhosPadrao() }
+  if (mecanica === 'fios') return { ...puzzle, futuro: fiosPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }
@@ -147,6 +150,12 @@ export function comBolinha(puzzle: Puzzle, mudar: (bolinha: BolinhaDoPuzzle) => 
 export function comEspelhos(puzzle: Puzzle, mudar: (espelhos: EspelhosDoPuzzle) => EspelhosDoPuzzle): Puzzle {
   const espelhos = espelhosDoPuzzle(puzzle)
   return espelhos === null ? puzzle : { ...puzzle, futuro: mudar(espelhos) }
+}
+
+/** A placa dos fios trocada pelo que `mudar` devolver (só quando o puzzle é de fios e conexões). */
+export function comFios(puzzle: Puzzle, mudar: (fios: FiosDoPuzzle) => FiosDoPuzzle): Puzzle {
+  const fios = fiosDoPuzzle(puzzle)
+  return fios === null ? puzzle : { ...puzzle, futuro: mudar(fios) }
 }
 
 /** O painel do editor trocado pelo que `mudar` devolver (só quando o puzzle é de interruptores). */

@@ -21,6 +21,9 @@ import { urlDaBaseDaSombra } from '../../puzzles/sombra/arte'
 import { urlDaBaseDosEspelhos } from '../../puzzles/espelhos/arte'
 import { espelhosDoPuzzle, espelhosNaVista } from '../../puzzles/espelhos/espelhos'
 import { PainelDosEspelhos } from '../../puzzles/espelhos/ParedeDosEspelhos'
+import { urlDaBaseDosFios } from '../../puzzles/fios/arte'
+import { fiosDoPuzzle, fiosNaVista } from '../../puzzles/fios/fios'
+import { PainelDosFios } from '../../puzzles/fios/PainelDosFios'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
 import { lerOAcervoSeFaltar } from '../../stores/acervoDeItensStore'
@@ -186,6 +189,17 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBaseDaCooperacao(cooperacao.material, cooperacao.pontos.map((ponto) => ponto.arte))} alt="" draggable={false} />
         <PainelDaCooperacao cooperacao={vista} resolvido />
+      </span>
+    )
+  }
+  // Os fios: a parede com o painel, e as peças (ou os terminais) como o jogador os encontra.
+  const daPlaca = fiosDoPuzzle(puzzle)
+  if (daPlaca !== null) {
+    const painel = fiosNaVista(daPlaca, {})
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDaBaseDosFios(painel.lado, painel.modo, painel.material)} alt="" draggable={false} />
+        <PainelDosFios fios={painel} resolvido={false} />
       </span>
     )
   }

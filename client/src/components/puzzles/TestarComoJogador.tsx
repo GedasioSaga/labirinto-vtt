@@ -18,6 +18,7 @@ import { deslizantesDoPuzzle } from '../../puzzles/deslizantes/deslizantes'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle } from '../../puzzles/bolinha/bolinha'
 import { espelhosDoPuzzle, espelhosResolvidos } from '../../puzzles/espelhos/espelhos'
+import { fiosDoPuzzle, fiosResolvidos } from '../../puzzles/fios/fios'
 import { puzzleAbrePorta } from '../../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type PecaDoAcervo, type Puzzle, type QuemMexe, type TrocaDePeso } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -186,6 +187,8 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   if (sombraDoPuzzle(puzzle) !== null) return []
   // A caixa da bolinha também não (só a caixa).
   if (bolinhaDoPuzzle(puzzle) !== null) return []
+  // Os fios também não (só o painel).
+  if (fiosDoPuzzle(puzzle) !== null) return []
   // Os espelhos também não (só a grade).
   if (espelhosDoPuzzle(puzzle) !== null) return []
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
@@ -244,6 +247,9 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   if (daSombra !== null) return daSombra.figura === 'imagem' && daSombra.imagem === null ? 'A sombra ainda não tem imagem: escolha uma no editor, em Sombra.' : null
   // A caixa da bolinha sempre tem saída (o leitor e o gerador conferem).
   if (bolinhaDoPuzzle(puzzle) !== null) return null
+  // Os fios: sem fonte, sem lâmpada, sem par ou sem solução, não há o que testar.
+  const daPlaca = fiosDoPuzzle(puzzle)
+  if (daPlaca !== null) return fiosResolvidos(daPlaca) === null ? 'Os fios ainda não têm solução: veja a nota em Fios e conexões, no editor.' : null
   // Os espelhos: sem lampião, sem olho ou sem jeito de acender todos, não há o que testar.
   const daGrade = espelhosDoPuzzle(puzzle)
   if (daGrade !== null) return espelhosResolvidos(daGrade) === null ? 'Os espelhos ainda não acendem todos os olhos: veja a nota em Espelhos, no editor.' : null
