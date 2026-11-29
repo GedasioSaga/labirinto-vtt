@@ -2,6 +2,7 @@ import { CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, 
 import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
 import { AVISO_DO_GATILHO_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_DE_GOLPE, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
+import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Caixa, Campo, EscolherCondicao, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { EscolherCorteDoAnula } from './CorteDoAnula'
 import { EscolherExcecao, NotaDaExcecao } from './ExcecaoDoGolpe'
@@ -123,6 +124,7 @@ function CorpoDoEfeito({ efeito, aoMudar }: { efeito: EfeitoDoGatilho; aoMudar: 
               if (condicao !== undefined) aoMudar({ ...efeito, condicao })
             }}
           />
+          <PedidoDaCondicaoNaFrase condicao={efeito.condicao} onChange={(condicao) => aoMudar({ ...efeito, condicao })} />
         </>
       )
     case 'aviso':

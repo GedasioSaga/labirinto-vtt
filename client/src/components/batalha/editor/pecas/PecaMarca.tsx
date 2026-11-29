@@ -1,5 +1,6 @@
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
+import { desviaComDesvantagem } from '../../../../lib/condicoes/fabrica'
 import { Caixa, Escolher, Frase, Nota, Numero, Segmentos, Texto, TextoCurto } from './controlesDaPeca'
 import { PagaETesta } from './PagaETesta'
 import type { PropsDaPeca } from './registro'
@@ -12,10 +13,13 @@ import { turnos } from './vocabulario'
 const SP_DA_MARCA_MAX = 200
 const ROTULOS_DA_MARCA = { paga: 'SP para marcar', como: 'Paga e/ou testa', teste: 'Teste para marcar' }
 
-/** Liga ou tira o "com vantagem"; sem ele, o x1 volta a x2 (o x1 sozinho não faz nada). */
+/**
+ * Liga ou tira o "com vantagem". Condições personalizáveis (§1 linha 4, mecânica 7): cada opção liga e desliga sozinha,
+ * então tirar a vantagem não mexe mais no "vezes o dano" (o x1 vale sem ela; a marca que não faz nada é aviso).
+ */
 function comVantagem(peca: PecaDa<'marca'>, com: boolean): PecaDa<'marca'> {
   const { vantagem: _vantagem, ...sem } = peca
-  return com ? { ...sem, vantagem: true } : { ...sem, vezes: Math.max(2, peca.vezes) }
+  return com ? { ...sem, vantagem: true } : sem
 }
 
 /** O "só em" da marca; todo golpe = sem o campo. */
@@ -34,6 +38,8 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
   // Pedido de 27/11/2026 (o Olhar Artístico): na passiva a Marca vale e sempre pergunta "Marcar?" depois do acerto do dono.
   const naPassiva = mecanica.uso === 'passiva'
   const perguntando = naPassiva || peca.quando === 'pergunta'
+  const desvia = desviaComDesvantagem(peca)
+  const semEfeito = peca.vezes === 1 && peca.vantagem !== true && !desvia
   return (
     <>
       <Frase>
@@ -75,8 +81,8 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
       {perguntando && pedido === 'ou' && <Nota>Na hora, quem marca escolhe: pagar o SP ou fazer o teste.</Nota>}
       <Frase>
         <Texto>O próximo golpe na marca dá</Texto>
-        {/* Kit magnético (lacuna 6): o x1 só junto do "com vantagem" (o leitor recusa a marca que não faz nada). */}
-        <Numero rotulo="Vezes o dano" valor={peca.vezes} minimo={peca.vantagem === true ? 1 : 2} maximo={5} onChange={(vezes) => aoMudar({ ...peca, vezes })} />
+        {/* Condições personalizáveis (§1 linha 4): o x1 vale sozinho (1 = não multiplica). */}
+        <Numero rotulo="Vezes o dano" valor={peca.vezes} minimo={1} maximo={5} onChange={(vezes) => aoMudar({ ...peca, vezes })} />
         <Texto>vezes o dano; aproveita</Texto>
         <Segmentos
           rotulo="Quem aproveita"
@@ -91,6 +97,11 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
       <Frase>
         <Caixa rotulo="E sai com vantagem (o marcado reage com desvantagem)" marcado={peca.vantagem === true} onChange={(com) => aoMudar(comVantagem(peca, com))} />
       </Frase>
+      <Frase>
+        {/* D2: a de antes (sem a chave) aparece como roda hoje, pelo nome; só o clique grava a escolha. */}
+        <Caixa rotulo="Quem tem a marca desvia com desvantagem" marcado={desvia} onChange={(desvDesv) => aoMudar({ ...peca, desvDesv })} />
+      </Frase>
+      {semEfeito && <Nota>Assim a marca não faz nada: o golpe dá o dano normal, sem vantagem, e o marcado desvia como sempre. Ligue uma das opções acima.</Nota>}
       <FiltroDoGolpe rotulo="Só em" frase="Aproveita a marca o golpe" vale={peca.so} tecnicas={[]} aoMudar={(so) => aoMudar(comSo(peca, so))} />
       <Frase>
         <Caixa rotulo="A marca some quando é atingida" marcado={peca.some} onChange={(some) => aoMudar({ ...peca, some })} />

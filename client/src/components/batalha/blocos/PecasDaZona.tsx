@@ -3,6 +3,7 @@ import { PEGAS_DA_ZONA_MAX, RODADAS_DA_ZONA_MAX, TESTE_DO_TIPO_DE_PARTIDA, type 
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto, type Opcao } from './controles'
+import { PedidoDaCondicaoNoBloco } from './PilhasEForca'
 
 /**
  * Kit magnético (docs/design/kit-magnetico/PLANO.md E4): o efeito "Zona no chão" no bloco "O que deixa". A área da
@@ -56,7 +57,9 @@ function PecasDaPega({ pega, ficha, onChange }: { pega: PegaDaZonaDaMecanica; fi
   return (
     <div className="lb-mec__linha lb-mec__linha--recuo">
       <Escolha<PegaDaZonaDaMecanica['quem']> legenda="Quem pega" opcoes={QUEM_PEGA} valor={pega.quem} onChange={(quem) => onChange({ ...pega, quem })} />
-      <Texto rotulo="Condição" valor={pega.condicao.nome} maximo={NOME_DO_SELO_MAX} placeholder="Ex.: Arrastado" onChange={(nome) => onChange({ ...pega, condicao: { ...pega.condicao, nome } })} />
+      {/* Nome novo = condição nova: o pedido de antes (pilhas, força, só o nome) era da outra e sai, como no seletor. */}
+      <Texto rotulo="Condição" valor={pega.condicao.nome} maximo={NOME_DO_SELO_MAX} placeholder="Ex.: Arrastado" onChange={(nome) => onChange({ ...pega, condicao: { nome, turnos: pega.condicao.turnos } })} />
+      <PedidoDaCondicaoNoBloco condicao={pega.condicao} onChange={(condicao) => onChange({ ...pega, condicao })} />
       <Marcar
         rotulo="Com teste: quem entra ou começa a vez nela testa; falhou, fica com a condição"
         marcado={teste !== undefined}

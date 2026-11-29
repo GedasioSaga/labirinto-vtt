@@ -1,10 +1,14 @@
+import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
-import { MODS_DA_FORMA_MAX, NOME_CURTO_MAX, NOME_DA_FADIGA, type ModDaForma, type PecaTransformacao } from '../../../../lib/batalha/mecanica/pecas'
-import { condicaoDaFabrica } from '../../../../lib/condicoes/fabrica'
+import { MODS_DA_FORMA_MAX, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, type MarcaDaForma, type ModDaForma, type PecaTransformacao } from '../../../../lib/batalha/mecanica/pecas'
+import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
+import { condicaoDaFabrica, desviaComDesvantagem } from '../../../../lib/condicoes/fabrica'
 import { fraseCurta } from '../../../../lib/condicoes/frasesDaCondicao'
 import { legadoDaFadiga } from '../../../../lib/condicoes/legado'
-import { useCatalogoDoSeletor } from './condicoesNoSeletor'
-import { Caixa, Campo, Escolher, Frase, Mais, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { chaveDaCondicao } from '../../../../lib/condicoes/modelo'
+import { condicaoDoSeletor, useCatalogoDoSeletor } from './condicoesNoSeletor'
+import { Caixa, Campo, Escolher, Frase, Mais, Nota, Numero, OpcoesDeCondicao, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { FiltroDoGolpe } from './ValeEmDoMedidor'
 import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
 import { comATecnicaNaForma, pedeAForma, tecnicasDaFicha } from './ligacoes'
@@ -178,12 +182,14 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         </Frase>
       )}
       <Frase>
-        <Caixa rotulo="Cada ataque deixa uma marca no alvo; o próximo golpe do dono na marca dá o dobro e a marca some" marcado={peca.marca} onChange={(marca) => aoMudar({ ...peca, marca })} />
+        <Caixa rotulo="Cada ataque deixa uma marca no alvo" marcado={peca.marca} onChange={(marca) => aoMudar(comMarca(peca, marca))} />
       </Frase>
+      {peca.marca && <MarcaDaFormaNaTela peca={peca} aoMudar={aoMudar} />}
       <Frase>
-        <Caixa rotulo={`Quando acaba, vem a ${NOME_DA_FADIGA}`} marcado={peca.fadiga} onChange={(fadiga) => aoMudar({ ...peca, fadiga })} />
+        <Caixa rotulo="Quando acaba, vem" marcado={peca.fadiga} onChange={(fadiga) => aoMudar(comFadiga(peca, fadiga))} />
         {peca.fadiga && (
           <>
+            <EscolherAFadiga peca={peca} aoMudar={aoMudar} />
             <Texto>por</Texto>
             <Numero rotulo="Turnos da Fadiga" valor={peca.fadigaTurnos} minimo={1} maximo={10} onChange={(fadigaTurnos) => aoMudar({ ...peca, fadigaTurnos })} />
             <Texto>{turnos(peca.fadigaTurnos)}</Texto>
@@ -192,6 +198,101 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
       </Frase>
       {peca.fadiga && <FadigaDaForma peca={peca} aoMudar={aoMudar} />}
     </>
+  )
+}
+
+/** A marca liga e desliga; desligada, as opções dela saem (o leitor recusa `marcaComo` sem a marca). */
+function comMarca(peca: PecaTransformacao, marca: boolean): PecaTransformacao {
+  const { marcaComo: _marcaComo, ...sem } = peca
+  return marca ? { ...peca, marca } : { ...sem, marca }
+}
+
+/** A Fadiga liga e desliga; desligada, a condição escolhida sai (o leitor recusa `fadigaCond` sem a Fadiga). */
+function comFadiga(peca: PecaTransformacao, fadiga: boolean): PecaTransformacao {
+  const { fadigaCond: _fadigaCond, ...sem } = peca
+  return fadiga ? { ...peca, fadiga } : { ...sem, fadiga }
+}
+
+/** A marca da forma como roda: a de partida, ou a escolhida por cima dela (o mesmo que a leitura do motor faz). */
+function marcaDaFormaDeAgora(peca: PecaTransformacao): MarcaDaForma {
+  const { nome, vezes, quem, some, turnos: turnosDaMarca } = PECA_DE_PARTIDA.marca
+  return peca.marcaComo ?? { nome, vezes, quem, some, turnos: turnosDaMarca }
+}
+
+/** O "Só em" da marca da forma; todo golpe = sem o campo. */
+function marcaComSo(marca: MarcaDaForma, so: ValeEmDoGolpe | undefined): MarcaDaForma {
+  const { so: _so, ...sem } = marca
+  return so === undefined ? sem : { ...sem, so }
+}
+
+function marcaComVantagem(marca: MarcaDaForma, com: boolean): MarcaDaForma {
+  const { vantagem: _vantagem, ...sem } = marca
+  return com ? { ...sem, vantagem: true } : sem
+}
+
+/**
+ * Condições personalizáveis (§1 linha 5): a marca da forma com as opções da peça Marca. Abrir mostra a de hoje (x2, só
+ * do dono, some, 3 turnos, "Marcado", e o "desvia" pelo nome, D2); só a primeira mudança grava `marcaComo`, inteira.
+ */
+function MarcaDaFormaNaTela({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
+  const marca = marcaDaFormaDeAgora(peca)
+  const desvia = desviaComDesvantagem(marca)
+  const mudar = (nova: MarcaDaForma) => aoMudar({ ...peca, marcaComo: nova })
+  return (
+    <>
+      <Frase sub>
+        <Texto>com o nome</Texto>
+        <TextoCurto rotulo="Nome da marca da forma" valor={marca.nome} maximo={NOME_DO_SELO_MAX} placeholder="Marcado" onChange={(nome) => mudar({ ...marca, nome })} />
+        <Texto>; o próximo golpe na marca dá</Texto>
+        <Numero rotulo="Vezes o dano da marca da forma" valor={marca.vezes} minimo={1} maximo={5} onChange={(vezes) => mudar({ ...marca, vezes })} />
+        <Texto>vezes o dano; aproveita</Texto>
+        <Segmentos
+          rotulo="Quem aproveita a marca da forma"
+          valor={marca.quem}
+          opcoes={[
+            { valor: 'dono', rotulo: 'só o dono' },
+            { valor: 'todos', rotulo: 'qualquer um do grupo' },
+          ]}
+          onChange={(quem) => mudar({ ...marca, quem })}
+        />
+      </Frase>
+      <Frase sub>
+        <Caixa rotulo="E sai com vantagem (o marcado reage com desvantagem)" marcado={marca.vantagem === true} onChange={(com) => mudar(marcaComVantagem(marca, com))} />
+      </Frase>
+      <Frase sub>
+        <Caixa rotulo="Quem tem a marca desvia com desvantagem" marcado={desvia} onChange={(desvDesv) => mudar({ ...marca, desvDesv })} />
+      </Frase>
+      <FiltroDoGolpe rotulo="Só em" frase="Aproveita a marca da forma o golpe" vale={marca.so} tecnicas={[]} aoMudar={(so) => mudar(marcaComSo(marca, so))} />
+      <Frase sub>
+        <Caixa rotulo="A marca some quando é atingida" marcado={marca.some} onChange={(some) => mudar({ ...marca, some })} />
+        <Texto>e dura no máximo</Texto>
+        <Numero rotulo="Turnos da marca da forma" valor={marca.turnos} minimo={1} maximo={10} onChange={(n) => mudar({ ...marca, turnos: n })} />
+        <Texto>{turnos(marca.turnos)}</Texto>
+      </Frase>
+      {marca.vezes === 1 && marca.vantagem !== true && !desvia && <Nota>Assim a marca não faz nada: ligue uma das opções acima.</Nota>}
+    </>
+  )
+}
+
+/** "Quando acaba, vem: [condição]" (§1 linha 6): a Fadiga de partida, ou outra do catálogo; escolher a Fadiga tira a chave. */
+function EscolherAFadiga({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
+  const catalogo = useCatalogoDoSeletor()
+  const atual = peca.fadigaCond ?? NOME_DA_FADIGA
+  const naLista = catalogo.opcoes.some((opcao) => opcao.nome === atual)
+  return (
+    <select
+      className="lb-pc__sel"
+      aria-label="Condição do fim da forma"
+      value={atual}
+      onChange={(evento) => {
+        const nome = evento.target.value
+        const { fadigaCond: _antes, ...sem } = peca
+        aoMudar(chaveDaCondicao(nome) === chaveDaCondicao(NOME_DA_FADIGA) ? sem : { ...sem, fadigaCond: nome })
+      }}
+    >
+      {!naLista && <option value={atual}>{atual}</option>}
+      <OpcoesDeCondicao catalogo={catalogo} />
+    </select>
   )
 }
 
@@ -209,6 +310,16 @@ function modsDaFadigaDeFabrica(): ModDaForma[] {
  */
 function FadigaDaForma({ peca, aoMudar }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void }) {
   const catalogo = useCatalogoDoSeletor()
+  if (peca.fadigaCond !== undefined) {
+    // Condições personalizáveis (§1 linha 6): outra condição no fim da forma; a regra é a dela, à vista.
+    const outra = condicaoDoSeletor(catalogo, peca.fadigaCond)
+    const fraseDela = outra === null ? '' : fraseCurta(outra.montada, catalogo.contexto)
+    return (
+      <div className="lb-pc__frase--sub">
+        <Nota>{outra === null ? `${peca.fadigaCond}: nome fora do catálogo, só o nome na carta.` : fraseDela === '' ? `${outra.nome}: sem peça, o mestre narra.` : `${outra.nome}: ${fraseDela}.`}</Nota>
+      </div>
+    )
+  }
   const legado = legadoDaFadiga(peca)
   const deFabrica = condicaoDaFabrica('fadiga')
   const frase = deFabrica === null ? '' : fraseCurta(deFabrica, catalogo.contexto)

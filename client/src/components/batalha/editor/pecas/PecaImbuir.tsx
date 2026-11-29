@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ELEMENTOS_DE_FABRICA, ELEMENTOS_MAX, NOME_CURTO_MAX, type ElementoDaPeca } from '../../../../lib/batalha/mecanica/pecas'
+import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Caixa, EscolherCondicao, Frase, Nota, Numero, Texto, TextoCurto, Tirar, useVariavelCss } from './controlesDaPeca'
 import { Glifo } from './glifos'
 import type { ArredoresDaPeca, PropsDaPeca } from './registro'
@@ -66,6 +67,7 @@ function LinhaDoElemento({ elemento, elementos, indice, focar, aoMudar, aoTirar 
             aoMudar(condicao === undefined ? sem : { ...sem, condicao })
           }}
         />
+        <PedidoDaCondicaoNaFrase condicao={elemento.condicao} onChange={(condicao) => aoMudar({ ...elemento, condicao })} />
         <Texto>e custa</Texto>
         <Numero rotulo={`SP de ${nome}`} valor={elemento.sp} minimo={0} maximo={200} onChange={(sp) => aoMudar({ ...elemento, sp })} />
         <Texto>SP</Texto>

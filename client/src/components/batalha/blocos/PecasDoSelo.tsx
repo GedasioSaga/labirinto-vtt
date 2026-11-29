@@ -1,28 +1,43 @@
-import { useId } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { TESTE_DO_TIPO_DE_PARTIDA, type DuracaoDoSelo, type Efeito, type TesteDoTipo } from '../../../lib/batalha/mecanica/modelo'
-import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
-import { prazoCurto, fraseCurta } from '../../../lib/condicoes/frasesDaCondicao'
-import { legadoDoSelo, seloSoComACondicao } from '../../../lib/condicoes/legado'
-import { condicaoDoSeletor, duracaoDoPrazo, useCatalogoDoSeletor, type OpcaoDeCondicao } from '../editor/pecas/condicoesNoSeletor'
+import type { PedidoDaCondicaoPosta } from '../../../lib/batalha/mecanica/pecas'
+import { fraseDoSeloDoEfeito, type FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
+import type { CondicaoDoCatalogo } from '../../../lib/condicoes/catalogo'
+import { prazoCurto } from '../../../lib/condicoes/frasesDaCondicao'
+import { legadoDoSelo, rascunhoDoLegado, seloSoComACondicao, type LegadoDaCondicao } from '../../../lib/condicoes/legado'
+import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../../lib/condicoes/modelo'
+import { condicaoDoPedido } from '../../../lib/condicoes/seloResultante'
+import { aplicarAjuste, nomeDaVariacao } from '../../../lib/condicoes/variacao'
+import { EditorPuroDaCondicao, type CondicaoAbertaNaHabilidade, type EscolhaDaHabilidade, type GravacaoDoEditor } from '../../condicoes/editor/EditorPuroDaCondicao'
+import { condicaoDoSeletor, duracaoDoPrazo, useCatalogoDoSeletor, useHabilidadeNoEditor, virarCondicaoNovaRegistrado, type OpcaoDeCondicao } from '../editor/pecas/condicoesNoSeletor'
 import { OpcoesDeCondicao } from '../editor/pecas/controlesDaPeca'
 import { RegraDeAntes } from '../editor/pecas/RegraDeAntes'
 import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto } from './controles'
+import { PilhasEForca } from './PilhasEForca'
 
 /**
  * O SELO DA PEÇA (construtor C5; rework das condições, E7, D4 e D6): quem põe escolhe QUAL condição, do
  * catálogo (as 35 de fábrica e, no app, as criadas), em quem cai e por quanto tempo. A regra é da
- * condição: a frase curta dela aparece logo abaixo. O nome livre (fora do catálogo) continua valendo, sem
+ * condição: a frase dela aparece logo abaixo. O nome livre (fora do catálogo) continua valendo, sem
  * regra, como antes.
+ *
+ * Condições personalizáveis (docs/design/condicoes-personalizaveis/PLANO.md E6, D1, D4, D5 e D6): além da condição
+ * como ela é, o selo pode pôr
+ *  - a VARIAÇÃO dela, só nesta habilidade ("Ajustar só nesta habilidade": o editor puro preenchido, que grava o `ajuste`
+ *    com o rótulo = o nome da habilidade), com "Voltar à original" e, só no app, "Virar condição própria";
+ *  - uma condição NOVA, criada aqui ("+ Criar condição nova": a `propria`, com o nome do selo);
+ *  - "Só o nome (sem a regra de X)" (`semRegra`), e as pilhas e a força (`PilhasEForca`).
+ * Quem edita decide o botão do editor: o mestre salva na habilidade; o dono da ficha manda ao mestre, dentro da
+ * proposta da técnica (D5). O app do mestre, o jogador da LAN e o site usam este mesmo bloco.
  *
  * Os números próprios de antes (`mods`, `regra`, `porTurno`, `alcance`, `gatilho`) continuam guardados e
  * valendo por cima dos da condição (D4); a tela os mostra em "Regra própria (de antes)", sem campo para
- * mudar, com "Usar só a condição" e "Virar condição nova". Número novo se põe na condição (Livros ›
- * Condições), não aqui.
+ * mudar, com "Usar só a condição" e "Virar condição nova". Enquanto eles estão, o "Ajustar" e o "Criar" ficam
+ * apagados: a variação e a própria dizem tudo o que a condição faz, e os de antes sumiriam calados.
  *
- * O selo é o mesmo nas técnicas, nas armas e nos itens do editor de habilidades: o formato guardado não
- * muda.
+ * O selo é o mesmo nas técnicas, nas armas e nos itens do editor de habilidades.
  */
 
 export type SeloDaPeca = Extract<Efeito, { tipo: 'selo' }>
@@ -31,6 +46,9 @@ type EmQuemDoSelo = 'alvo' | 'quemUsa' | 'atacante'
 
 /** O valor do `<select>` para o nome fora do catálogo (um nome de condição nunca começa com "_"). */
 const NOME_LIVRE = '__nome_livre__'
+/** O valor do `<select>` para a condição criada nesta habilidade. */
+const DESTA_HABILIDADE = '__desta_habilidade__'
+const COM_A_REGRA_DE_ANTES = 'Primeiro escolha, na Regra própria (de antes), "Usar só a condição" ou "Virar condição nova".'
 
 /** O selo sem o "em quem" (o padrão é o alvo). */
 function semEmQuem(selo: SeloDaPeca): SeloDaPeca {
@@ -38,9 +56,50 @@ function semEmQuem(selo: SeloDaPeca): SeloDaPeca {
   return resto
 }
 
-/** A condição escolhida: o nome, a natureza pelo tipo dela e o prazo dela (D6: o padrão é o prazo da condição). */
+/** O selo sem a escolha da condição (a variação, a própria, o "só o nome") e sem o pedido (pilhas e força). */
+function semAEscolha(selo: SeloDaPeca): SeloDaPeca {
+  const { ajuste: _ajuste, propria: _propria, semRegra: _semRegra, pilhas: _pilhas, forca: _forca, ...resto } = selo
+  return resto
+}
+
+/** O selo sem a regra de antes: a variação e a própria dizem o que a condição faz (o leitor recusa as duas juntas). */
+function semARegraDeAntes(selo: SeloDaPeca): SeloDaPeca {
+  const { natureza: _natureza, porTurno: _porTurno, mods: _mods, regra: _regra, alcance: _alcance, ...resto } = selo
+  return resto
+}
+
+/** A natureza do selo pelo tipo da condição (o que o seletor grava ao escolher). */
+function naturezaDoTipo(tipo: 'positiva' | 'negativa'): 'buff' | 'debuff' {
+  return tipo === 'positiva' ? 'buff' : 'debuff'
+}
+
+/** A condição escolhida: o nome, a natureza pelo tipo dela e o prazo dela (D6: o padrão é o prazo da condição). Condição nova = a escolha de antes sai. */
 function comACondicao(selo: SeloDaPeca, opcao: OpcaoDeCondicao): SeloDaPeca {
-  return { ...selo, nome: opcao.nome, natureza: opcao.tipo === 'positiva' ? 'buff' : 'debuff', duracao: duracaoDoPrazo(opcao.condicao.montada.prazo) }
+  return { ...semAEscolha(selo), nome: opcao.nome, natureza: naturezaDoTipo(opcao.tipo), duracao: duracaoDoPrazo(opcao.condicao.montada.prazo) }
+}
+
+/**
+ * A variação ou a própria no selo, no lugar da regra de antes. As pilhas ficam só se a condição que resulta soma
+ * pilha; a força fica (vale em toda condição com número).
+ */
+function comAEscolha(selo: SeloDaPeca, escolha: { ajuste: AjusteDaCondicao } | { propria: CondicaoNaHabilidade }, somaPilha: boolean): SeloDaPeca {
+  const base = semARegraDeAntes(semAEscolha(selo))
+  const pedido: PedidoDaCondicaoPosta = { ...(selo.pilhas !== undefined && somaPilha ? { pilhas: selo.pilhas } : {}), ...(selo.forca === undefined ? {} : { forca: selo.forca }) }
+  if ('ajuste' in escolha) return { ...base, ...pedido, ajuste: escolha.ajuste }
+  return { ...base, ...pedido, nome: escolha.propria.nome, propria: escolha.propria }
+}
+
+/** "Voltar à original": sem a variação, com a natureza da condição de volta (o mesmo selo que escolher a original dá). */
+function semAVariacao(selo: SeloDaPeca, original: CondicaoDoCatalogo | null): SeloDaPeca {
+  const { ajuste: _ajuste, ...resto } = selo
+  return original === null ? resto : { ...resto, natureza: naturezaDoTipo(original.montada.tipo) }
+}
+
+/** O pedido novo (pilhas, força, "só o nome") no selo. "Só o nome" tira também a variação e a própria. */
+function seloComOPedido(selo: SeloDaPeca, pedido: PedidoDaCondicaoPosta): SeloDaPeca {
+  const { pilhas: _pilhas, forca: _forca, semRegra: _semRegra, ...resto } = selo
+  if (pedido.semRegra === true) return { ...semAEscolha(selo), semRegra: true }
+  return { ...resto, ...pedido }
 }
 
 /** "3 vezes", "até o próximo golpe", "até tirarem": a duração do selo em palavras. */
@@ -114,14 +173,58 @@ function TesteDoSelo({ selo, ficha, onChange }: { selo: SeloDaPeca; ficha: Ficha
 export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaId, ficha, onChange }: PecasDoSeloProps) {
   const idDaCondicao = useId()
   const catalogo = useCatalogoDoSeletor()
-  const naLista = catalogo.opcoes.find((opcao) => opcao.nome === selo.nome)
-  // Pelo nome, como a batalha acha (D5: o apelido e o "Atordoado 2" também acham a de fábrica).
-  const condicao = selo.nome.trim() === '' ? null : condicaoDoSeletor(catalogo, selo.nome.trim())
-  const frase = condicao === null ? '' : fraseCurta(condicao.montada, catalogo.contexto)
+  const habilidade = useHabilidadeNoEditor()
+  const [aberta, setAberta] = useState<CondicaoAbertaNaHabilidade | null>(null)
+  const [erroAoVirar, setErroAoVirar] = useState<string | null>(null)
+  const catalogoDoEditor = useMemo(() => catalogo.opcoes.map((opcao) => opcao.condicao), [catalogo])
+  const propria = selo.propria
+  const naLista = propria === undefined ? catalogo.opcoes.find((opcao) => opcao.nome === selo.nome) : undefined
+  // Pelo nome, como a batalha acha (D5: o apelido e o "Atordoado 2" também acham a de fábrica): a original da variação.
+  const original = propria !== undefined || selo.nome.trim() === '' ? null : condicaoDoSeletor(catalogo, selo.nome.trim())
+  // D1: a condição que o selo põe de fato (a própria, a variação sobre a original, ou ela mesma); `null` = só o nome ou nome livre.
+  const resolvida = condicaoDoPedido(selo, catalogo.criadas)
+  // D3: a frase e a pílula saem do selo resultante, o mesmo que a batalha põe (com o catálogo do mestre, quando há).
+  const descrito = fraseDoSeloDoEfeito(selo, ficha.condicoes === undefined ? { ...ficha, condicoes: catalogo.criadas } : ficha)
   const legado = legadoDoSelo(selo)
   const como: ComoDura = typeof selo.duracao === 'number' ? 'vezes' : selo.duracao
   const em: EmQuemDoSelo = selo.em ?? 'alvo'
-  const prazoDela = condicao === null ? null : duracaoDoPrazo(condicao.montada.prazo)
+  const prazoDela = resolvida === null ? null : duracaoDoPrazo(resolvida.montada.prazo)
+  const virar = virarCondicaoNovaRegistrado()
+  const comVariacao = selo.ajuste !== undefined || propria !== undefined
+
+  const textoDoGravado = habilidade.quemEdita === 'dono' ? 'Vai ao mestre junto da técnica, quando você salvar a ficha.' : 'Salvo só nesta habilidade.'
+  const gravar = (escolha: EscolhaDaHabilidade): GravacaoDoEditor => {
+    if (escolha.tipo === 'propria') {
+      onChange({ ...comAEscolha(selo, { propria: escolha.propria }, escolha.propria.prazo.deNovo === 'pilha'), duracao: duracaoDoPrazo(escolha.propria.prazo) })
+      return { tipo: 'gravou', texto: textoDoGravado }
+    }
+    if (escolha.ajuste === null || original === null) {
+      onChange(semAVariacao(selo, original))
+      return { tipo: 'gravou', texto: 'Igual à original: a habilidade usa a condição como ela é.' }
+    }
+    // O "se ganhar de novo" que vale é o da variação sobre a original de agora (o ajuste guarda só o que mudou).
+    onChange(comAEscolha(selo, { ajuste: escolha.ajuste }, aplicarAjuste(original.montada, escolha.ajuste).prazo.deNovo === 'pilha'))
+    return { tipo: 'gravou', texto: textoDoGravado }
+  }
+
+  // "Virar condição própria" (só no app): a variação vira uma condição do catálogo; o selo passa a pôr essa, sem o ajuste.
+  const virarPropria = () => {
+    if (virar === null || original === null || resolvida === null) return
+    const semNada: LegadoDaCondicao = { pecas: [], confira: [] }
+    const nome = nomeDaVariacao(original.nome, habilidade.nome).slice(0, NOME_DO_SELO_MAX).trim()
+    const abriu = virar(rascunhoDoLegado(semNada, { ...original, montada: resolvida.montada }, nome, catalogo.ocupados), (nomeNovo) => onChange({ ...semAVariacao(selo, null), nome: nomeNovo }))
+    setErroAoVirar(abriu ? null : 'Não abriu o editor: o nome ou a pastilha desta condição não valem. Confira em Livros › Condições.')
+  }
+
+  const oQueFaz =
+    selo.semRegra === true
+      ? `Só o nome: na carta aparece ${selo.nome.trim() === '' ? 'o selo' : selo.nome.trim()}, sem regra nenhuma.`
+      : resolvida === null
+        ? 'Nome fora do catálogo: o app só mostra o selo na carta (crie a condição em Livros › Condições para ela ter regra).'
+        : descrito.oracoes.length === 0
+          ? `${descrito.nome}: sem peça, o mestre narra.`
+          : `${naLista === undefined && !comVariacao ? `Vale como ${resolvida.montada.nome}: ` : 'O que faz: '}${descrito.oracoes.join('; ')}.`
+
   return (
     <div className="lb-mec__selo">
       <datalist id={listaId}>
@@ -137,34 +240,71 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
           <select
             id={idDaCondicao}
             className="lb-input"
-            value={naLista === undefined ? NOME_LIVRE : naLista.nome}
+            value={propria !== undefined ? DESTA_HABILIDADE : naLista === undefined ? NOME_LIVRE : naLista.nome}
             onChange={(evento) => {
               const valor = evento.target.value
+              if (valor === DESTA_HABILIDADE) return
               if (valor === NOME_LIVRE) {
-                if (naLista !== undefined) onChange({ ...selo, nome: '' })
+                if (naLista !== undefined || propria !== undefined) onChange({ ...semAEscolha(selo), nome: '' })
                 return
               }
               const opcao = catalogo.opcoes.find((candidata) => candidata.nome === valor)
               if (opcao !== undefined) onChange(comACondicao(selo, opcao))
             }}
           >
+            {propria !== undefined && <option value={DESTA_HABILIDADE}>{`${propria.nome} (criada nesta habilidade)`}</option>}
             <OpcoesDeCondicao catalogo={catalogo} />
             <option value={NOME_LIVRE}>Outro nome (sem regra)</option>
           </select>
         </span>
       </div>
-      {naLista === undefined && (
+      {naLista === undefined && propria === undefined && (
         <div className="lb-mec__linha lb-mec__linha--recuo">
-          <Texto rotulo="Nome do selo" valor={selo.nome} maximo={NOME_DO_SELO_MAX} lista={listaId} placeholder="Ex.: Selo da Lua" onChange={(nome) => onChange({ ...selo, nome })} />
+          <Texto rotulo="Nome do selo" valor={selo.nome} maximo={NOME_DO_SELO_MAX} lista={listaId} placeholder="Ex.: Selo da Lua" onChange={(nome) => onChange({ ...semAEscolha(selo), nome })} />
         </div>
       )}
-      <p className="lb-field__hint lb-mec__regra">
-        {condicao === null
-          ? 'Nome fora do catálogo: o app só mostra o selo na carta (crie a condição em Livros › Condições para ela ter regra).'
-          : frase === ''
-            ? `${condicao.nome}: sem peça, o mestre narra.`
-            : `${naLista === undefined ? `Vale como ${condicao.nome}: ` : 'O que faz: '}${frase}`}
-      </p>
+      <p className="lb-field__hint lb-mec__regra">{oQueFaz}</p>
+      {comVariacao && resolvida !== null && (
+        <section className="lb-cs-antes" aria-label={propria !== undefined ? 'Condição criada nesta habilidade' : 'Condição ajustada só nesta habilidade'}>
+          <h4 className="lb-cs-antes__tit">{propria !== undefined ? 'Criada nesta habilidade' : 'Ajustada só nesta habilidade'}</h4>
+          <p className="lb-cs-antes__nota" data-pilula-prevista="" title={resolvida.base === undefined || resolvida.variacao === undefined ? undefined : nomeDaVariacao(resolvida.base, resolvida.variacao)}>
+            {`Na carta: ${descrito.nome}`}
+          </p>
+          <div className="lb-cs-antes__acoes">
+            <button type="button" className="lb-btn lb-btn--compact" onClick={() => setAberta(propria !== undefined ? { tipo: 'propria', propria } : original === null ? null : { tipo: 'variacao', base: original, ...(selo.ajuste === undefined ? {} : { ajuste: selo.ajuste }) })}>
+              {propria !== undefined ? 'Editar a condição' : 'Ajustar'}
+            </button>
+            {selo.ajuste !== undefined && (
+              <button type="button" className="lb-btn lb-btn--compact" onClick={() => onChange(semAVariacao(selo, original))}>
+                Voltar à original
+              </button>
+            )}
+            {selo.ajuste !== undefined && virar !== null && original !== null && (
+              <button type="button" className="lb-btn lb-btn--compact" onClick={virarPropria}>
+                Virar condição própria
+              </button>
+            )}
+          </div>
+          {erroAoVirar !== null && (
+            <p className="lb-cs-antes__erro" role="alert">
+              {erroAoVirar}
+            </p>
+          )}
+        </section>
+      )}
+      {!comVariacao && selo.semRegra !== true && (
+        <div className="lb-mec__linha">
+          {original !== null && (
+            <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" disabled={legado !== null} title={legado !== null ? COM_A_REGRA_DE_ANTES : undefined} onClick={() => setAberta({ tipo: 'variacao', base: original })}>
+              Ajustar só nesta habilidade
+            </button>
+          )}
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" disabled={legado !== null} title={legado !== null ? COM_A_REGRA_DE_ANTES : undefined} onClick={() => setAberta({ tipo: 'propria' })}>
+            + Criar condição nova
+          </button>
+        </div>
+      )}
+      <PilhasEForca pedido={selo} condicao={selo.semRegra === true ? (original?.montada ?? null) : (resolvida?.montada ?? null)} soONomePode={!comVariacao} onChange={(pedido) => onChange(seloComOPedido(selo, pedido))} />
       {emQuemPode.length > 1 && (
         <Escolha<EmQuemDoSelo>
           legenda="Em quem cai"
@@ -196,9 +336,9 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
         />
         {typeof selo.duracao === 'number' && <CampoInteiro rotulo="Dura" valor={selo.duracao} minimo={1} maximo={TURNOS_DO_SELO_MAX} depois={selo.duracao === 1 ? 'vez' : 'vezes'} onChange={(duracao) => onChange({ ...selo, duracao })} />}
       </div>
-      {condicao !== null && prazoDela !== null && (
+      {resolvida !== null && prazoDela !== null && (
         <p className="lb-field__hint lb-mec__regra lb-cs-prazo">
-          <span>{`O prazo de ${condicao.nome}: ${prazoCurto(condicao.montada.prazo)}.`}</span>
+          <span>{`O prazo de ${descrito.nome}: ${prazoCurto(resolvida.montada.prazo)}.`}</span>
           {prazoDela !== selo.duracao && (
             <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => onChange({ ...selo, duracao: prazoDela })}>
               {`Usar o prazo dela (${duracaoEmPalavras(prazoDela)})`}
@@ -213,6 +353,13 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
             ? 'Sai quando outro golpe chegar em quem tem o selo.'
             : 'Fica até o mestre tirar na carta.'}
       </p>
+      {aberta !== null && (
+        <EditorPuroDaCondicao
+          modo={{ tipo: habilidade.quemEdita === 'dono' ? 'mestre' : 'habilidade', rotulo: habilidade.nome, condicao: aberta, gravar }}
+          catalogo={catalogoDoEditor}
+          onFechar={() => setAberta(null)}
+        />
+      )}
     </div>
   )
 }

@@ -1,5 +1,7 @@
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import { TURNOS_DA_PECA_MAX, type PecaDiminui as Diminui } from '../../../../lib/batalha/mecanica/pecas'
+import { fraseCurta } from '../../../../lib/condicoes/frasesDaCondicao'
+import { condicaoDoSeletor, useCatalogoDoSeletor } from './condicoesNoSeletor'
 import { Caixa, Campo, Escolher, Frase, Nota, Numero, Segmentos, Texto, TextoCurto } from './controlesDaPeca'
 import type { PropsDaPeca } from './registro'
 import { STATUS_DAS_PECAS, turnos, type OpcaoDaPeca } from './vocabulario'
@@ -37,7 +39,17 @@ function Teto({ peca, aoMudar }: { peca: Diminui; aoMudar: (peca: Diminui) => vo
  * turno, e volta ao normal no fim dos turnos, da batalha ou quando tirarem a condição. Golpe novo no
  * mesmo alvo recomeça a contagem, sem somar por cima.
  */
+/** "Com a regra de X": ligada = sem a chave (o de hoje); desligada = só o nome (`semRegra`). */
+function comARegra(peca: Diminui, com: boolean): Diminui {
+  const { semRegra: _semRegra, ...sem } = peca
+  return com ? sem : { ...sem, semRegra: true }
+}
+
 export function PecaDiminui({ peca, aoMudar }: PropsDaPeca<'diminui'>) {
+  const catalogo = useCatalogoDoSeletor()
+  const nomeLimpo = peca.nome.trim()
+  const daCondicao = nomeLimpo === '' ? null : condicaoDoSeletor(catalogo, nomeLimpo)
+  const fraseDela = daCondicao === null ? '' : fraseCurta(daCondicao.montada, catalogo.contexto)
   const unidade = peca.modo === 'porcento' ? '%' : ''
   const nomeDoAtributo = STATUS_DAS_PECAS.find((opcao) => opcao.valor === peca.atributo)?.rotulo ?? peca.atributo
   return (
@@ -117,6 +129,13 @@ export function PecaDiminui({ peca, aoMudar }: PropsDaPeca<'diminui'>) {
         <Texto>No alvo aparece como a condição</Texto>
         <TextoCurto rotulo="Nome da condição no alvo" valor={peca.nome} maximo={NOME_DO_SELO_MAX} placeholder="Lento" onChange={(nome) => aoMudar({ ...peca, nome })} />
       </Frase>
+      {daCondicao !== null && (
+        <Frase sub>
+          {/* Condições personalizáveis (§1 linha 7): a regra que o nome acende fica à vista e liga e desliga aqui. */}
+          <Caixa rotulo={`Com a regra de ${daCondicao.nome}`} marcado={peca.semRegra !== true} onChange={(com) => aoMudar(comARegra(peca, com))} />
+          {peca.semRegra !== true && fraseDela !== '' && <span className="lb-cs-frase">{fraseDela}</span>}
+        </Frase>
+      )}
       <Nota>Golpe novo no mesmo alvo recomeça a contagem; não soma por cima.</Nota>
     </>
   )

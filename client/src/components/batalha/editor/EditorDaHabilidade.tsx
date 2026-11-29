@@ -18,6 +18,7 @@ import { ColunaDoPapel } from './ColunaDoPapel'
 import { ComecarDeUmModelo } from './ComecarDeUmModelo'
 import type { IdDaLinha } from './fraseDoPapel'
 import { cartaoComAMecanica, cartaoDaTela, mecanicaQueAbre, problemaNoEditor, TAMANHO_DA_MECANICA_MAX, tamanhoDaMecanica, type DoQueNoEditor, type QuemEditaNoEditor } from './gravarNoCartao'
+import { HabilidadeDoEditor, useCatalogoDoSeletor } from './pecas/condicoesNoSeletor'
 import { ancoraDaLinha, Linha } from './Linha'
 import { LinhaDaAcao, semGolpeNaTela } from './linhas/LinhaDaAcao'
 import { LinhaDaEvolucao } from './linhas/LinhaDaEvolucao'
@@ -197,7 +198,12 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
   const [escolhendoModelo, setEscolhendoModelo] = useState(false)
   const [brilho, setBrilho] = useState<{ linha: IdDaLinha; vez: number } | null>(null)
   // A ficha chega montada a cada render da janela de trás; fixa, o papel e o Testar só refazem quando ela muda de verdade.
-  const fichaFixa = useMemo<FichaDaPrevia>(() => ({ personagem: ficha.personagem, sistema: ficha.sistema }), [ficha.personagem, ficha.sistema])
+  // Condições personalizáveis (E6; pendência da E4): a prévia resolve também as condições criadas pelo mestre (no app;
+  // no site e no jogador a lista vem vazia, e valem as de fábrica e as das fichas, como na Arena).
+  const { criadas } = useCatalogoDoSeletor()
+  const fichaFixa = useMemo<FichaDaPrevia>(() => ({ personagem: ficha.personagem, sistema: ficha.sistema, condicoes: criadas }), [ficha.personagem, ficha.sistema, criadas])
+  // E6: o nome da habilidade (o rótulo da variação) e quem edita, para o "Ajustar só nesta habilidade" e o "Criar condição nova".
+  const habilidadeNoEditor = useMemo(() => ({ nome: cartao.nome, quemEdita }), [cartao.nome, quemEdita])
 
   // O papel, o mapa e o Testar seguem um passo atrás da digitação (EDITOR.md §5, "Fluidez").
   const naTela = useMemo(() => cartaoDaTela(cartao, rascunho, fichaFixa, doQue), [cartao, rascunho, fichaFixa, doQue])
@@ -396,230 +402,232 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
   const abrirModelos = () => setEscolhendoModelo(true)
 
   return createPortal(
-    <dialog
-      ref={janela}
-      className="lb-ed"
-      // O papel explícito: as janelas do app reconhecem uma camada por cima pelo [role="dialog"] (o Esc da ficha atrás não dispara).
-      role="dialog"
-      aria-labelledby={tituloId}
-      onKeyDown={aoTeclar}
-      onCancel={(evento) => {
-        evento.preventDefault()
-        onFechar()
-      }}
-    >
-      <header className="lb-ed__cab">
-        <h2 className="lb-ed__tit" id={tituloId}>
-          {textos === null ? 'Editor da habilidade' : textos.titulo}
-        </h2>
-        <span className="lb-ed__trilha">
-          {naTecnica ? ficha.personagem.nome : cartao.nome.trim() || 'Sem nome'} · {trilha ?? (quemEdita === 'dono' ? 'vai ao mestre quando você salvar a ficha' : 'entra no cartão; o Salvar da ficha grava')}
-        </span>
-        <div className="lb-ed__cab-acoes">
-          <button type="button" className="lb-ed__bt lb-ed__bt--latao" disabled={futura} onClick={abrirModelos}>
-            <svg className="lb-ed__ic" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="2" width="5" height="5" rx="1" />
-              <rect x="9" y="2" width="5" height="5" rx="1" />
-              <rect x="2" y="9" width="5" height="5" rx="1" />
-              <path d="M11.5 9v5M9 11.5h5" />
-            </svg>
-            Começar de um modelo
-          </button>
-          {quemEdita === 'mestre' && cartao.mecanica !== undefined && textos !== null && (
-            <button type="button" className="lb-ed__bt lb-ed__bt--fantasma" onClick={tirar}>
-              {textos.tirar}
+    <HabilidadeDoEditor value={habilidadeNoEditor}>
+      <dialog
+        ref={janela}
+        className="lb-ed"
+        // O papel explícito: as janelas do app reconhecem uma camada por cima pelo [role="dialog"] (o Esc da ficha atrás não dispara).
+        role="dialog"
+        aria-labelledby={tituloId}
+        onKeyDown={aoTeclar}
+        onCancel={(evento) => {
+          evento.preventDefault()
+          onFechar()
+        }}
+      >
+        <header className="lb-ed__cab">
+          <h2 className="lb-ed__tit" id={tituloId}>
+            {textos === null ? 'Editor da habilidade' : textos.titulo}
+          </h2>
+          <span className="lb-ed__trilha">
+            {naTecnica ? ficha.personagem.nome : cartao.nome.trim() || 'Sem nome'} · {trilha ?? (quemEdita === 'dono' ? 'vai ao mestre quando você salvar a ficha' : 'entra no cartão; o Salvar da ficha grava')}
+          </span>
+          <div className="lb-ed__cab-acoes">
+            <button type="button" className="lb-ed__bt lb-ed__bt--latao" disabled={futura} onClick={abrirModelos}>
+              <svg className="lb-ed__ic" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="1" />
+                <rect x="9" y="2" width="5" height="5" rx="1" />
+                <rect x="2" y="9" width="5" height="5" rx="1" />
+                <path d="M11.5 9v5M9 11.5h5" />
+              </svg>
+              Começar de um modelo
             </button>
-          )}
-          <button type="button" className="lb-ed__bt lb-ed__bt--fantasma" disabled={pilha.length === 0} aria-keyshortcuts="Control+Z" title="Ctrl+Z" onClick={desfazer}>
-            Desfazer
-          </button>
-          {naTecnica ? (
-            <>
-              <button type="button" className="lb-ed__bt lb-ed__bt--fantasma" title="Fecha com a última versão completa (o Salvar da ficha grava)" onClick={onFechar}>
-                Fechar
+            {quemEdita === 'mestre' && cartao.mecanica !== undefined && textos !== null && (
+              <button type="button" className="lb-ed__bt lb-ed__bt--fantasma" onClick={tirar}>
+                {textos.tirar}
               </button>
-              {guardarNoCatalogo !== undefined && !foraDaFicha && (
-                <label className="lb-ed__tambem" htmlFor={tambemId}>
-                  <input id={tambemId} type="checkbox" checked={tambemNoCatalogo} onChange={(evento) => setTambemNoCatalogo(evento.target.checked)} />
-                  Guardar também no catálogo do livro
-                </label>
-              )}
-              <button type="button" className="lb-ed__bt lb-ed__bt--primario" aria-keyshortcuts="Control+S" disabled={problema !== null} title={problema === null ? 'Ctrl+S' : `Ainda não salva: ${problema}`} onClick={salvar}>
-                {foraDaFicha ? 'Salvar no catálogo' : 'Salvar na ficha'} <kbd className="lb-ed__kbd">Ctrl S</kbd>
-              </button>
-            </>
-          ) : (
-            <button type="button" className="lb-ed__bt lb-ed__bt--primario" onClick={onFechar}>
-              Voltar à ficha
+            )}
+            <button type="button" className="lb-ed__bt lb-ed__bt--fantasma" disabled={pilha.length === 0} aria-keyshortcuts="Control+Z" title="Ctrl+Z" onClick={desfazer}>
+              Desfazer
             </button>
-          )}
-        </div>
-      </header>
-
-      <div className="lb-ed__corpo">
-        <div className="lb-ed__editor">
-          {naTecnica && (
-            <TopoDaHabilidade cartao={cartao} onChange={mudarCartaoComAviso} campoDoNome={campoDoNome} comImagem={!foraDaFicha} sugestoesDeMarca={listas.marcas} ficouNoTexto={ficouNoTexto} />
-          )}
-
-          {proposta !== null && (
-            <div className="lb-ed__proposta" role="group" aria-label="Proposta do dono da ficha">
-              <p>
-                {proposta.tipo === 'pecas' ? 'O dono da ficha propôs uma mecânica para esta técnica. Ela só vale depois que você aceitar e salvar a ficha.' : `O dono da ficha propôs uma mecânica que não se lê aqui${proposta.tipo === 'nenhuma' ? '' : `: ${avisoDaMecanica(proposta)}`}`}
-              </p>
-              <div className="lb-ed__linha-acoes">
-                <button type="button" className="lb-ed__bt lb-ed__bt--primario lb-ed__bt--p" disabled={proposta.tipo !== 'pecas'} onClick={() => decidirProposta(true)}>
-                  Aceitar a proposta
-                </button>
-                <button type="button" className="lb-ed__bt lb-ed__bt--fantasma lb-ed__bt--p" onClick={() => decidirProposta(false)}>
-                  Recusar
-                </button>
-              </div>
-            </div>
-          )}
-
-          {(lida.tipo === 'futura' || lida.tipo === 'invalida') && (
-            <p className="lb-ed__alerta" role="note">
-              {avisoDaMecanica(lida)}
-              {lida.tipo === 'invalida' && ' Um modelo troca a mecânica que não se lê.'}
-            </p>
-          )}
-
-          <BlocoSemCaixa.Provider value={true}>
-            {rascunho === null && textos !== null ? (
-              <Linha prefixo={prefixo} linha="acao" nome="O que faz" dica="ainda sem peças" brilho={brilhoDe('acao')}>
-                <p className="lb-ed__vazio">{textos.semNada}</p>
-                {!futura && (
-                  <div className="lb-ed__linha-acoes">
-                    <button type="button" className="lb-ed__bt lb-ed__bt--latao lb-ed__bt--p" onClick={abrirModelos}>
-                      Começar de um modelo
-                    </button>
-                  </div>
-                )}
-              </Linha>
-            ) : rascunho === null ? (
-              // D14: a técnica que a conversão não montou (ou a de regra escrita à mão no app) começa de um modelo.
-              <Linha prefixo={prefixo} linha="acao" nome="O que faz" dica="ainda sem peças" brilho={brilhoDe('acao')}>
-                <p className="lb-ed__vazio">Ainda sem peças: a batalha lê o texto de antes (a Ação, o Custo e o Dano escritos no cartão). Comece de um modelo e ajuste; o texto de antes fica guardado em Campos extras.</p>
-                {!futura && (
-                  <div className="lb-ed__linha-acoes">
-                    <button type="button" className="lb-ed__bt lb-ed__bt--primario lb-ed__bt--p" onClick={abrirModelos}>
-                      Começar de um modelo
-                    </button>
-                  </div>
-                )}
-              </Linha>
-            ) : (
+            {naTecnica ? (
               <>
-                <Linha prefixo={prefixo} linha="acao" nome="Ação" dica={naTecnica ? 'o que é e o que gasta' : doQue === 'arma' ? 'que ação o Atacar gasta' : 'que ação usar gasta'} brilho={brilhoDe('acao')}>
-                  {naTecnica ? (
-                    <LinhaDaAcao mecanica={rascunho} onChange={mudarNaLinha} />
-                  ) : (
-                    <Escolha legenda="A ação" opcoes={doQue === 'arma' ? ACOES_DA_ARMA : ACOES} valor={rascunho.acao} onChange={(acao) => mudarNaLinha({ ...rascunho, acao })} />
-                  )}
-                </Linha>
-                {comGolpe && (
-                  <Linha prefixo={prefixo} linha="golpe" nome="Golpe" dica="que tipo de golpe é" brilho={brilhoDe('golpe')}>
-                    <LinhaDoGolpe mecanica={rascunho} ficha={fichaFixa} onChange={mudarNaLinha} />
-                  </Linha>
+                <button type="button" className="lb-ed__bt lb-ed__bt--fantasma" title="Fecha com a última versão completa (o Salvar da ficha grava)" onClick={onFechar}>
+                  Fechar
+                </button>
+                {guardarNoCatalogo !== undefined && !foraDaFicha && (
+                  <label className="lb-ed__tambem" htmlFor={tambemId}>
+                    <input id={tambemId} type="checkbox" checked={tambemNoCatalogo} onChange={(evento) => setTambemNoCatalogo(evento.target.checked)} />
+                    Guardar também no catálogo do livro
+                  </label>
                 )}
-                {naVez && !semGolpe && (
-                  <Linha prefixo={prefixo} linha="alcance" nome="Alcance" dica={categoria === 'apoio' ? 'em quem ajuda' : 'onde pega'} brilho={brilhoDe('alcance')}>
-                    <LinhaDoAlcance mecanica={rascunho} ficha={fichaFixa} naArma={doQue === 'arma'} onChange={mudarNaLinha} />
-                  </Linha>
-                )}
-                {((naVez && categoria !== 'apoio' && !semGolpe) || rascunho.dano !== undefined) && (
-                  <Linha prefixo={prefixo} linha="dano" nome="Dano" dica="quanto tira" brilho={brilhoDe('dano')}>
-                    <LinhaDoDano mecanica={rascunho} cartao={cartao} ficha={fichaFixa} naArma={doQue === 'arma'} onChange={mudarNaLinha} />
-                  </Linha>
-                )}
-                {!semGolpe && (
-                  <Linha prefixo={prefixo} linha="acerto" nome={rascunho.uso === 'reacao' ? 'Defesa' : 'Acerto'} dica={rascunho.uso === 'reacao' ? 'o que faz no lugar da reação' : 'como o golpe pega'} brilho={brilhoDe('acerto')}>
-                    <LinhaDoAcerto mecanica={rascunho} ficha={fichaFixa} onChange={mudarNaLinha} />
-                  </Linha>
-                )}
-                {naTecnica && (
-                  <Linha prefixo={prefixo} linha="pecas" nome="Mecânicas" dica="peças que mudam a regra" brilho={brilhoDe('pecas')}>
-                    <PecasDaHabilidade
-                      mecanica={rascunho}
-                      cartao={cartao}
-                      personagem={fichaFixa.personagem}
-                      sistema={fichaFixa.sistema}
-                      onMudar={mudarNaLinha}
-                      onMudarCartao={mudarCartaoComAviso}
-                      {...(aoMudarOutroCartao === undefined || foraDaFicha ? {} : { onMudarOutroCartao: aoMudarOutroCartao })}
-                      prefixo={prefixo}
-                    />
-                  </Linha>
-                )}
-                {(!semGolpe || rascunho.efeitos.length > 0) && (
-                  <Linha prefixo={prefixo} linha="efeitos" nome="Efeitos" dica={categoria === 'apoio' ? 'o que faz no aliado' : 'o que mais faz'} brilho={brilhoDe('efeitos')}>
-                    <LinhaDosEfeitos mecanica={rascunho} cartao={cartao} ficha={fichaFixa} comAcumulador={naTecnica} onChange={mudarNaLinha} />
-                  </Linha>
-                )}
-                {comCusto && (
-                  <Linha prefixo={prefixo} linha="custo" nome={doQue === 'arma' ? 'Custo e usos' : 'Custo'} dica={doQue === 'arma' ? 'o que gasta e quantas vezes por batalha' : doQue === 'item' ? 'o que gasta além do item' : 'o que gasta e quando volta'} brilho={brilhoDe('custo')}>
-                    <LinhaDoCusto mecanica={rascunho} onChange={mudarNaLinha} />
-                  </Linha>
-                )}
+                <button type="button" className="lb-ed__bt lb-ed__bt--primario" aria-keyshortcuts="Control+S" disabled={problema !== null} title={problema === null ? 'Ctrl+S' : `Ainda não salva: ${problema}`} onClick={salvar}>
+                  {foraDaFicha ? 'Salvar no catálogo' : 'Salvar na ficha'} <kbd className="lb-ed__kbd">Ctrl S</kbd>
+                </button>
               </>
-            )}
-            {gastoDoItem !== undefined && rascunho !== null && (
-              <Linha prefixo={prefixo} linha="gasto" nome="Gasto" dica="quanto gasta e onde vale" brilho={brilhoDe('gasto')}>
-                <LinhaDoGasto gasto={gastoDoItem.gasto} onChange={gastoDoItem.onChange} />
-              </Linha>
-            )}
-            <Linha prefixo={prefixo} linha="requisitos" nome="Requisitos" dica="o que precisa para usar" brilho={brilhoDe('requisitos')}>
-              <LinhaDosRequisitos cartao={cartao} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} comMarcas={doQue !== 'item' && !naTecnica} {...(textos === null ? {} : { vazio: textos.semRequisito })} />
-            </Linha>
-            {daFicha && (
-              <Linha prefixo={prefixo} linha="evolucao" nome="Evolução" dica="vira outra versão" brilho={brilhoDe('evolucao')}>
-                <LinhaDaEvolucao cartao={cartao} tecnicas={tecnicas} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} />
-              </Linha>
-            )}
-            {daFicha && podeOcultar && (
-              <Linha prefixo={prefixo} linha="jogadores" nome="Jogadores" dica="o que eles veem" brilho={brilhoDe('jogadores')}>
-                <OcultaNoCartao cartao={cartao} onChange={mudarCartao} />
-              </Linha>
-            )}
-            {daFicha && (
-              <Linha prefixo={prefixo} linha="campos" nome="Campos extras" dica="anotações do cartão" brilho={brilhoDe('campos')}>
-                <LinhaDosCampos cartao={cartao} onChange={mudarCartao} />
-              </Linha>
-            )}
-          </BlocoSemCaixa.Provider>
-        </div>
-
-        <aside className="lb-ed__ver" aria-label="Como fica, alcance e teste">
-          {problema !== null && (
-            <p className="lb-ed__problema" role="status">
-              {quemEdita === 'dono' ? 'Ainda não vai ao mestre' : 'Ainda não vale na batalha'}: {problema}. Até completar, a ficha guarda a última versão completa.
-            </p>
-          )}
-          <ColunaDoPapel cartao={telaAdiada} mecanica={mecanicaAdiada} ficha={fichaFixa} prefixo={prefixo} onIr={irPara} doQue={doQue} {...(gastoDoItem === undefined ? {} : { gastoDoItem: gastoDoItem.gasto })} />
-          {naTecnica && tamanho !== null && (
-            <p className="lb-ed__tamanho" data-passou={tamanho > TAMANHO_DA_MECANICA_MAX ? '' : undefined}>
-              Tamanho da mecânica: {tamanho.toLocaleString('pt-BR')} de {TAMANHO_DA_MECANICA_MAX.toLocaleString('pt-BR')} letras
-            </p>
-          )}
-        </aside>
-      </div>
-
-      <div className="lb-ed__avisos" role="status" aria-live="polite">
-        {aviso !== null && (
-          <div key={aviso.vez} className="lb-ed__aviso" data-saindo={aviso.saindo ? '' : undefined}>
-            <span>{aviso.texto}</span>
-            {aviso.comDesfazer && (
-              <button type="button" className="lb-ed__bt lb-ed__bt--latao lb-ed__bt--p" onClick={desfazer}>
-                Desfazer
+            ) : (
+              <button type="button" className="lb-ed__bt lb-ed__bt--primario" onClick={onFechar}>
+                Voltar à ficha
               </button>
             )}
           </div>
-        )}
-      </div>
+        </header>
 
-      {escolhendoModelo && <ComecarDeUmModelo ficha={fichaFixa} doQue={doQue} onEscolher={aplicarModelo} onFechar={() => setEscolhendoModelo(false)} />}
-    </dialog>,
+        <div className="lb-ed__corpo">
+          <div className="lb-ed__editor">
+            {naTecnica && (
+              <TopoDaHabilidade cartao={cartao} onChange={mudarCartaoComAviso} campoDoNome={campoDoNome} comImagem={!foraDaFicha} sugestoesDeMarca={listas.marcas} ficouNoTexto={ficouNoTexto} />
+            )}
+
+            {proposta !== null && (
+              <div className="lb-ed__proposta" role="group" aria-label="Proposta do dono da ficha">
+                <p>
+                  {proposta.tipo === 'pecas' ? 'O dono da ficha propôs uma mecânica para esta técnica. Ela só vale depois que você aceitar e salvar a ficha.' : `O dono da ficha propôs uma mecânica que não se lê aqui${proposta.tipo === 'nenhuma' ? '' : `: ${avisoDaMecanica(proposta)}`}`}
+                </p>
+                <div className="lb-ed__linha-acoes">
+                  <button type="button" className="lb-ed__bt lb-ed__bt--primario lb-ed__bt--p" disabled={proposta.tipo !== 'pecas'} onClick={() => decidirProposta(true)}>
+                    Aceitar a proposta
+                  </button>
+                  <button type="button" className="lb-ed__bt lb-ed__bt--fantasma lb-ed__bt--p" onClick={() => decidirProposta(false)}>
+                    Recusar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(lida.tipo === 'futura' || lida.tipo === 'invalida') && (
+              <p className="lb-ed__alerta" role="note">
+                {avisoDaMecanica(lida)}
+                {lida.tipo === 'invalida' && ' Um modelo troca a mecânica que não se lê.'}
+              </p>
+            )}
+
+            <BlocoSemCaixa.Provider value={true}>
+              {rascunho === null && textos !== null ? (
+                <Linha prefixo={prefixo} linha="acao" nome="O que faz" dica="ainda sem peças" brilho={brilhoDe('acao')}>
+                  <p className="lb-ed__vazio">{textos.semNada}</p>
+                  {!futura && (
+                    <div className="lb-ed__linha-acoes">
+                      <button type="button" className="lb-ed__bt lb-ed__bt--latao lb-ed__bt--p" onClick={abrirModelos}>
+                        Começar de um modelo
+                      </button>
+                    </div>
+                  )}
+                </Linha>
+              ) : rascunho === null ? (
+                // D14: a técnica que a conversão não montou (ou a de regra escrita à mão no app) começa de um modelo.
+                <Linha prefixo={prefixo} linha="acao" nome="O que faz" dica="ainda sem peças" brilho={brilhoDe('acao')}>
+                  <p className="lb-ed__vazio">Ainda sem peças: a batalha lê o texto de antes (a Ação, o Custo e o Dano escritos no cartão). Comece de um modelo e ajuste; o texto de antes fica guardado em Campos extras.</p>
+                  {!futura && (
+                    <div className="lb-ed__linha-acoes">
+                      <button type="button" className="lb-ed__bt lb-ed__bt--primario lb-ed__bt--p" onClick={abrirModelos}>
+                        Começar de um modelo
+                      </button>
+                    </div>
+                  )}
+                </Linha>
+              ) : (
+                <>
+                  <Linha prefixo={prefixo} linha="acao" nome="Ação" dica={naTecnica ? 'o que é e o que gasta' : doQue === 'arma' ? 'que ação o Atacar gasta' : 'que ação usar gasta'} brilho={brilhoDe('acao')}>
+                    {naTecnica ? (
+                      <LinhaDaAcao mecanica={rascunho} onChange={mudarNaLinha} />
+                    ) : (
+                      <Escolha legenda="A ação" opcoes={doQue === 'arma' ? ACOES_DA_ARMA : ACOES} valor={rascunho.acao} onChange={(acao) => mudarNaLinha({ ...rascunho, acao })} />
+                    )}
+                  </Linha>
+                  {comGolpe && (
+                    <Linha prefixo={prefixo} linha="golpe" nome="Golpe" dica="que tipo de golpe é" brilho={brilhoDe('golpe')}>
+                      <LinhaDoGolpe mecanica={rascunho} ficha={fichaFixa} onChange={mudarNaLinha} />
+                    </Linha>
+                  )}
+                  {naVez && !semGolpe && (
+                    <Linha prefixo={prefixo} linha="alcance" nome="Alcance" dica={categoria === 'apoio' ? 'em quem ajuda' : 'onde pega'} brilho={brilhoDe('alcance')}>
+                      <LinhaDoAlcance mecanica={rascunho} ficha={fichaFixa} naArma={doQue === 'arma'} onChange={mudarNaLinha} />
+                    </Linha>
+                  )}
+                  {((naVez && categoria !== 'apoio' && !semGolpe) || rascunho.dano !== undefined) && (
+                    <Linha prefixo={prefixo} linha="dano" nome="Dano" dica="quanto tira" brilho={brilhoDe('dano')}>
+                      <LinhaDoDano mecanica={rascunho} cartao={cartao} ficha={fichaFixa} naArma={doQue === 'arma'} onChange={mudarNaLinha} />
+                    </Linha>
+                  )}
+                  {!semGolpe && (
+                    <Linha prefixo={prefixo} linha="acerto" nome={rascunho.uso === 'reacao' ? 'Defesa' : 'Acerto'} dica={rascunho.uso === 'reacao' ? 'o que faz no lugar da reação' : 'como o golpe pega'} brilho={brilhoDe('acerto')}>
+                      <LinhaDoAcerto mecanica={rascunho} ficha={fichaFixa} onChange={mudarNaLinha} />
+                    </Linha>
+                  )}
+                  {naTecnica && (
+                    <Linha prefixo={prefixo} linha="pecas" nome="Mecânicas" dica="peças que mudam a regra" brilho={brilhoDe('pecas')}>
+                      <PecasDaHabilidade
+                        mecanica={rascunho}
+                        cartao={cartao}
+                        personagem={fichaFixa.personagem}
+                        sistema={fichaFixa.sistema}
+                        onMudar={mudarNaLinha}
+                        onMudarCartao={mudarCartaoComAviso}
+                        {...(aoMudarOutroCartao === undefined || foraDaFicha ? {} : { onMudarOutroCartao: aoMudarOutroCartao })}
+                        prefixo={prefixo}
+                      />
+                    </Linha>
+                  )}
+                  {(!semGolpe || rascunho.efeitos.length > 0) && (
+                    <Linha prefixo={prefixo} linha="efeitos" nome="Efeitos" dica={categoria === 'apoio' ? 'o que faz no aliado' : 'o que mais faz'} brilho={brilhoDe('efeitos')}>
+                      <LinhaDosEfeitos mecanica={rascunho} cartao={cartao} ficha={fichaFixa} comAcumulador={naTecnica} onChange={mudarNaLinha} />
+                    </Linha>
+                  )}
+                  {comCusto && (
+                    <Linha prefixo={prefixo} linha="custo" nome={doQue === 'arma' ? 'Custo e usos' : 'Custo'} dica={doQue === 'arma' ? 'o que gasta e quantas vezes por batalha' : doQue === 'item' ? 'o que gasta além do item' : 'o que gasta e quando volta'} brilho={brilhoDe('custo')}>
+                      <LinhaDoCusto mecanica={rascunho} onChange={mudarNaLinha} />
+                    </Linha>
+                  )}
+                </>
+              )}
+              {gastoDoItem !== undefined && rascunho !== null && (
+                <Linha prefixo={prefixo} linha="gasto" nome="Gasto" dica="quanto gasta e onde vale" brilho={brilhoDe('gasto')}>
+                  <LinhaDoGasto gasto={gastoDoItem.gasto} onChange={gastoDoItem.onChange} />
+                </Linha>
+              )}
+              <Linha prefixo={prefixo} linha="requisitos" nome="Requisitos" dica="o que precisa para usar" brilho={brilhoDe('requisitos')}>
+                <LinhaDosRequisitos cartao={cartao} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} comMarcas={doQue !== 'item' && !naTecnica} {...(textos === null ? {} : { vazio: textos.semRequisito })} />
+              </Linha>
+              {daFicha && (
+                <Linha prefixo={prefixo} linha="evolucao" nome="Evolução" dica="vira outra versão" brilho={brilhoDe('evolucao')}>
+                  <LinhaDaEvolucao cartao={cartao} tecnicas={tecnicas} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} />
+                </Linha>
+              )}
+              {daFicha && podeOcultar && (
+                <Linha prefixo={prefixo} linha="jogadores" nome="Jogadores" dica="o que eles veem" brilho={brilhoDe('jogadores')}>
+                  <OcultaNoCartao cartao={cartao} onChange={mudarCartao} />
+                </Linha>
+              )}
+              {daFicha && (
+                <Linha prefixo={prefixo} linha="campos" nome="Campos extras" dica="anotações do cartão" brilho={brilhoDe('campos')}>
+                  <LinhaDosCampos cartao={cartao} onChange={mudarCartao} />
+                </Linha>
+              )}
+            </BlocoSemCaixa.Provider>
+          </div>
+
+          <aside className="lb-ed__ver" aria-label="Como fica, alcance e teste">
+            {problema !== null && (
+              <p className="lb-ed__problema" role="status">
+                {quemEdita === 'dono' ? 'Ainda não vai ao mestre' : 'Ainda não vale na batalha'}: {problema}. Até completar, a ficha guarda a última versão completa.
+              </p>
+            )}
+            <ColunaDoPapel cartao={telaAdiada} mecanica={mecanicaAdiada} ficha={fichaFixa} prefixo={prefixo} onIr={irPara} doQue={doQue} {...(gastoDoItem === undefined ? {} : { gastoDoItem: gastoDoItem.gasto })} />
+            {naTecnica && tamanho !== null && (
+              <p className="lb-ed__tamanho" data-passou={tamanho > TAMANHO_DA_MECANICA_MAX ? '' : undefined}>
+                Tamanho da mecânica: {tamanho.toLocaleString('pt-BR')} de {TAMANHO_DA_MECANICA_MAX.toLocaleString('pt-BR')} letras
+              </p>
+            )}
+          </aside>
+        </div>
+
+        <div className="lb-ed__avisos" role="status" aria-live="polite">
+          {aviso !== null && (
+            <div key={aviso.vez} className="lb-ed__aviso" data-saindo={aviso.saindo ? '' : undefined}>
+              <span>{aviso.texto}</span>
+              {aviso.comDesfazer && (
+                <button type="button" className="lb-ed__bt lb-ed__bt--latao lb-ed__bt--p" onClick={desfazer}>
+                  Desfazer
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {escolhendoModelo && <ComecarDeUmModelo ficha={fichaFixa} doQue={doQue} onEscolher={aplicarModelo} onFechar={() => setEscolhendoModelo(false)} />}
+      </dialog>
+    </HabilidadeDoEditor>,
     document.body,
   )
 }

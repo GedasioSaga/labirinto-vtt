@@ -20,12 +20,21 @@ interface MudancaNaRegra {
   forca?: number
   dano?: number
   nome?: string
+  /** Condições personalizáveis (§1 linha 8): "Só o que o tipo diz" (`true`) ou "A condição inteira" (`false`). */
+  soOQueOTipoDiz?: boolean
 }
 
 const QUANDO_PEGA: readonly { valor: QuandoOTipoPega; rotulo: string }[] = [
   { valor: 'sempre', rotulo: 'Sempre que acertar' },
   { valor: 'teste', rotulo: 'Com teste' },
   { valor: 'soTipo', rotulo: 'Só o tipo, sem efeito' },
+]
+
+type OQueATipoTraz = 'inteira' | 'soOTipo'
+
+const O_QUE_O_TIPO_TRAZ: readonly { valor: OQueATipoTraz; rotulo: string }[] = [
+  { valor: 'inteira', rotulo: 'A condição inteira' },
+  { valor: 'soOTipo', rotulo: 'Só o que o tipo diz' },
 ]
 
 /** O teto do "por cento que passa o Escudo" e do "quanto cai" do Enfraquecer. */
@@ -35,7 +44,9 @@ function regraQuePoe(regra: RegraQuePoeCondicao, mudanca: MudancaNaRegra): Regra
   const quando = mudanca.quando ?? regra.quando
   // O teste só existe no "com teste"; voltar a ele traz o de antes (ou o de partida).
   const teste = quando === 'teste' ? (mudanca.teste ?? regra.teste ?? TESTE_DO_TIPO_DE_PARTIDA) : undefined
-  return { quando, vezes: mudanca.vezes ?? regra.vezes, ...(teste === undefined ? {} : { teste }) }
+  // A escolha da condição segue a regra em toda mudança; no "só o tipo" não há condição, então ela sai (o leitor a recusa ali).
+  const soOQueOTipoDiz = quando !== 'soTipo' && (mudanca.soOQueOTipoDiz ?? regra.soOQueOTipoDiz === true)
+  return { quando, vezes: mudanca.vezes ?? regra.vezes, ...(teste === undefined ? {} : { teste }), ...(soOQueOTipoDiz ? { soOQueOTipoDiz: true } : {}) }
 }
 
 /** A escolha com a regra mudada, no tipo dela. */
@@ -166,6 +177,14 @@ function RegraDoTipo({ escolha, frase, ficha, onMudar, onTirar }: RegraDoTipoPro
       {escolha.tipo !== 'perfurante' && (
         <div className="lb-ed__regra-quando">
           <Escolha<QuandoOTipoPega> legenda={`Quando ${nome} pega`} opcoes={QUANDO_PEGA} valor={escolha.regra.quando} onChange={(quando) => onMudar({ quando })} />
+          {escolha.regra.quando !== 'soTipo' && (
+            <Escolha<OQueATipoTraz>
+              legenda="O que a condição traz"
+              opcoes={O_QUE_O_TIPO_TRAZ}
+              valor={escolha.regra.soOQueOTipoDiz === true ? 'soOTipo' : 'inteira'}
+              onChange={(traz) => onMudar({ soOQueOTipoDiz: traz === 'soOTipo' })}
+            />
+          )}
           {escolha.regra.quando === 'teste' && (
             <div className="lb-mec__linha">
               <span className="lb-mec__numero">

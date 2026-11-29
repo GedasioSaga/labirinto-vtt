@@ -4,6 +4,7 @@ import { TESTE_DO_TIPO_DE_PARTIDA, type MoverDaMecanica, type TesteDoTipo } from
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { CampoDaCd } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto, type Opcao } from './controles'
+import { PedidoDaCondicaoNoBloco } from './PilhasEForca'
 
 /**
  * Kit magnético (docs/design/kit-magnetico/PLANO.md E3): o efeito Mover no bloco "O que deixa": quem anda (o alvo, ou
@@ -91,7 +92,9 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
       {condicao !== undefined && (
         <>
           <Texto rotulo="Condição" valor={condicao.nome} maximo={NOME_DO_SELO_MAX} placeholder="Ex.: Puxado" onChange={(nome) => onChange({ ...mover, aoChegarColado: { nome, turnos: condicao.turnos } })} />
-          <CampoInteiro rotulo="Por" valor={condicao.turnos} minimo={1} maximo={TURNOS_DO_SELO_MAX} depois="turnos dele" onChange={(turnos) => onChange({ ...mover, aoChegarColado: { nome: condicao.nome, turnos } })} />
+          {/* Os turnos mudam só os turnos: o pedido (pilhas, força, só o nome) fica. */}
+          <CampoInteiro rotulo="Por" valor={condicao.turnos} minimo={1} maximo={TURNOS_DO_SELO_MAX} depois="turnos dele" onChange={(turnos) => onChange({ ...mover, aoChegarColado: { ...condicao, turnos } })} />
+          <PedidoDaCondicaoNoBloco condicao={condicao} onChange={(aoChegarColado) => onChange({ ...mover, aoChegarColado })} />
         </>
       )}
       <p className="lb-field__hint">

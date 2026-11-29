@@ -1,11 +1,12 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
 import { TURNOS_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { DuracaoDoSelo } from '../../../../lib/batalha/mecanica/modelo'
 import { catalogoDeCondicoes, condicaoDoCatalogoPeloNome, type CondicaoDoCatalogo } from '../../../../lib/condicoes/catalogo'
 import { fraseCurta, type ContextoDasFrases } from '../../../../lib/condicoes/frasesDaCondicao'
 import { nomesQueImpedem, type RascunhoDoLegado } from '../../../../lib/condicoes/legado'
-import { chaveDaCondicao, turnosDoPrazo, type PrazoDaCondicao, type TipoDaCondicao } from '../../../../lib/condicoes/modelo'
+import { chaveDaCondicao, ROTULO_DA_VARIACAO_MAX, turnosDoPrazo, type PrazoDaCondicao, type TipoDaCondicao } from '../../../../lib/condicoes/modelo'
 import type { CondicaoPropria } from '../../../../types/map'
+import type { QuemEditaNoEditor } from '../gravarNoCartao'
 
 /**
  * O CATÁLOGO DE CONDIÇÕES NOS SELETORES (rework das condições, docs/design/condicoes-rework/PLANO.md
@@ -108,6 +109,32 @@ export function useCatalogoDoSeletor(): CatalogoDoSeletor {
 /** Quem grava a condição nova; `null` fora do app (site e jogador): o botão não aparece. */
 export function virarCondicaoNovaRegistrado(): VirarCondicaoNova | null {
   return doApp === null ? null : doApp.virar
+}
+
+/**
+ * A HABILIDADE ABERTA NO EDITOR (condições personalizáveis, PLANO.md E6, D4 e D5): o nome dela (o rótulo da variação,
+ * "Envenenado (Punho Tóxico)") e quem edita (o mestre salva na habilidade; o dono da ficha manda ao mestre, junto da
+ * proposta). O editor de habilidades dá isto uma vez, em volta de todas as linhas; o app do mestre, o jogador da LAN e o
+ * site usam o mesmo editor, então o "Ajustar" e o "Criar" valem nos três sem código próprio.
+ */
+export interface HabilidadeNoEditor {
+  nome: string
+  quemEdita: QuemEditaNoEditor
+}
+
+const ContextoDaHabilidade = createContext<HabilidadeNoEditor | null>(null)
+
+/** Em volta das linhas do editor de habilidades. */
+export const HabilidadeDoEditor = ContextoDaHabilidade.Provider
+
+/** O rótulo quando a habilidade ainda não tem nome (o leitor pede de 1 a `ROTULO_DA_VARIACAO_MAX` letras). */
+const ROTULO_SEM_NOME = 'Esta habilidade'
+
+/** A habilidade aberta; fora do editor de habilidades, a do mestre sem nome. */
+export function useHabilidadeNoEditor(): HabilidadeNoEditor {
+  const aberta = useContext(ContextoDaHabilidade)
+  const nome = aberta?.nome.trim().slice(0, ROTULO_DA_VARIACAO_MAX).trim() ?? ''
+  return { nome: nome === '' ? ROTULO_SEM_NOME : nome, quemEdita: aberta?.quemEdita ?? 'mestre' }
 }
 
 /** Os turnos do prazo da condição ("o prazo dela", D6) dentro do teto de quem põe; `null` = o prazo não é em turnos. */

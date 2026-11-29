@@ -1,5 +1,6 @@
 import type { TipoQueBate } from '../../../../lib/batalha/mecanica/modelo'
 import { CASAS_DO_MOVER_MAX, NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, type PerguntaDaPeca, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
+import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Campo, EscolherCondicao, Escolher, Frase, Mais, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { PropsDaPeca } from './registro'
 import { BATIDAS_NA_TELA, nomeLivre, semOItem, trocado, type OpcaoDaPeca } from './vocabulario'
@@ -61,6 +62,7 @@ function LinhaDaResposta({ resposta, respostas, indice, podeTirar, aoMudar, aoTi
           aoMudar(condicao === undefined ? sem : { ...sem, condicao })
         }}
       />
+      <PedidoDaCondicaoNaFrase condicao={resposta.condicao} onChange={(condicao) => aoMudar({ ...resposta, condicao })} />
       <Texto>passa do Escudo</Texto>
       <Numero rotulo={`Porcentagem que passa do Escudo na resposta ${nome}`} valor={resposta.perfuracao} minimo={0} maximo={100} onChange={(perfuracao) => aoMudar({ ...resposta, perfuracao })} />
       <Texto>%</Texto>
