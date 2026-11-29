@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarPino, caixaDeMusicaNaVista, caixaDeMusicaPadrao, comecoDaCaixa, gradeDaCaixa, lerCaixaDeMusica, melodiaBate, pinosDaMelodia, pinosNoProgresso, type CaixaDeMusicaDoPuzzle, type ProgressoDaCaixaDeMusica } from './caixaDeMusica'
+import { lerVistaDoPuzzle } from '../../net/protocoloDoPuzzle'
+import { acaoDeControle } from '../combinacao'
+import { lerAcaoNoPuzzle, lerProgressoDoPuzzle, lerPuzzle } from '../leitor'
+import { agirNoPuzzle, progressoInicial } from '../motor'
+import { puzzleDoModelo } from '../padroes'
+import { vistaDoPuzzle } from '../recorte'
+import type { ContextoDoMotor, Puzzle } from '../tipos'
+import { aplicarPino, caixaDeMusicaNaVista, caixaDeMusicaPadrao, comecoDaCaixa, gradeDaCaixa, lerCaixaDeMusica, melodiaBate, pinosDaMelodia, pinosNoProgresso } from './caixaDeMusica'
+import type { CaixaDeMusicaDoPuzzle, CaixaDeMusicaNoProgresso } from '../tipos'
 import { MELODIAS_DE_FABRICA } from './musica'
 
 /**
@@ -17,7 +25,7 @@ describe('a caixa de música', () => {
         const comeco = comecoDaCaixa(caixa)
         expect(melodiaBate(comeco, grade), `${fabrica}/${embaralho} começa resolvida`).toBe(false)
         // Tira os errados e põe os certos, um pino por vez, como o jogador.
-        let progresso: ProgressoDaCaixaDeMusica | undefined
+        let progresso: CaixaDeMusicaNoProgresso | undefined
         for (const casa of comeco.filter((c) => !alvo.includes(c))) progresso = aplicarPino(progresso, caixa, { tipo: 'pino', casa, ligado: false })
         const faltam = alvo.filter((c) => !pinosNoProgresso(progresso, caixa).includes(c))
         for (const casa of faltam.slice(0, -1)) progresso = aplicarPino(progresso, caixa, { tipo: 'pino', casa, ligado: true })
@@ -53,5 +61,43 @@ describe('a caixa de música', () => {
     // Mudou a grade no meio do jogo: o cilindro volta ao começo.
     const progresso = aplicarPino(undefined, montada, { tipo: 'pino', casa: 0, ligado: true })
     expect(pinosNoProgresso(progresso, { ...montada, escala: 'pentatonica' })).toEqual(comecoDaCaixa({ ...montada, escala: 'pentatonica' }))
+  })
+
+  it('pelo motor e pelo fio: só a melodia certa destrava, o puzzle salvo lê igual e o fio leva só o pino', () => {
+    const contexto: ContextoDoMotor = { quem: { personagemId: 'p-lara', tokenId: 't-lara', nome: 'Lara' }, agora: 1_700_000_000_000, modo: 'jogo', pecaDoAcervo: () => null, novoId: () => 'novo' }
+    const base = puzzleDoModelo('fonte')
+    const puzzle: Puzzle = { ...base, encaixes: [], futuro: { ...caixaDeMusicaPadrao(5150), fabrica: 'capela' }, desfecho: { ...base.desfecho, abrePorta: true } }
+    // O puzzle salvo lê igual (o desafio do mapa passa por JSON) e abre a porta ligada.
+    const lido = lerPuzzle(JSON.parse(JSON.stringify(puzzle)))
+    expect(lido.futuro).toEqual(puzzle.futuro)
+    const caixa = puzzle.futuro as CaixaDeMusicaDoPuzzle
+    const grade = gradeDaCaixa(caixa)
+    const alvo = pinosDaMelodia(grade)
+    let progresso = progressoInicial(puzzle)
+    const comeco = pinosNoProgresso(progresso.caixaDeMusica, caixa)
+    // Tira os errados e põe os certos pelo motor; só no último pino a caixa destrava.
+    const pedidos = [...comeco.filter((casa) => !alvo.includes(casa)).map((casa) => ({ casa, ligado: false })), ...alvo.filter((casa) => !comeco.includes(casa)).map((casa) => ({ casa, ligado: true }))]
+    pedidos.forEach((pedido, i) => {
+      const feito = agirNoPuzzle(puzzle, progresso, [], { tipo: 'pino', ...pedido }, contexto)
+      expect(feito.efeitos.some((efeito) => efeito.tipo === 'recusado'), `pedido ${i}`).toBe(false)
+      progresso = feito.progresso
+      expect(progresso.resolvido !== null).toBe(i === pedidos.length - 1)
+    })
+    // O progresso salvo lê igual; casa fora da grade é recusada.
+    expect(lerProgressoDoPuzzle(JSON.parse(JSON.stringify(progresso)))?.caixaDeMusica).toEqual(progresso.caixaDeMusica)
+    expect(agirNoPuzzle({ ...puzzle, futuro: caixaDeMusicaPadrao(5150) }, progressoInicial(puzzle), [], { tipo: 'pino', casa: 60, ligado: true }, contexto).efeitos).toEqual([{ tipo: 'recusado', motivo: 'mudou' }])
+
+    // O fio: o pedido é só a casa e o lado do pino (absoluto, vale sobre o que o host tem); a vista vai sem a semente.
+    expect(lerAcaoNoPuzzle({ tipo: 'pino', casa: 9, ligado: true, melodia: [0] })).toEqual({ tipo: 'pino', casa: 9, ligado: true })
+    expect(lerAcaoNoPuzzle({ tipo: 'pino', casa: 9, ligado: 'sim' })).toBeNull()
+    expect(lerAcaoNoPuzzle({ tipo: 'pino', casa: 128, ligado: true })).toBeNull()
+    expect(acaoDeControle({ tipo: 'pino', casa: 0, ligado: true })).toBe(true)
+    const vista = vistaDoPuzzle({ desafioId: 'd1', puzzle, progresso: progressoInicial(puzzle), mochila: [] })
+    expect(vista.encaixes).toEqual([])
+    expect(lerVistaDoPuzzle(JSON.parse(JSON.stringify(vista)) as unknown)?.caixaDeMusica).toEqual(vista.caixaDeMusica)
+    expect(JSON.stringify(vista.caixaDeMusica)).not.toMatch(/embaralho|fabrica|desenho/)
+    const torta = JSON.parse(JSON.stringify(vista)) as { caixaDeMusica: { pinos: number[] } }
+    torta.caixaDeMusica.pinos = [3, 3]
+    expect(lerVistaDoPuzzle(torta)).toBeNull()
   })
 })

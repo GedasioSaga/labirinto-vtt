@@ -38,6 +38,7 @@ import { bancadaNoProgresso, mexerNaBancada, sombraCerta, sombraDoPuzzle } from 
 import { bolinhaDoPuzzle, caixaNoProgresso, inclinarNaCaixa, labirintoDaBolinha, recomecarNaCaixa } from './bolinha/bolinha'
 import { encaixeDoEspelhoNoPuzzle, espelhosCertos, espelhosDoPuzzle, espelhosNoProgresso, faltaNosEspelhos, indicesMoveis, mexerNosEspelhos, tabuleiroDosEspelhos } from './espelhos/espelhos'
 import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosCertos, fiosDoPuzzle, fiosNoProgresso, girarNaPlaca, ligarNaPlaca } from './fios/fios'
+import { aplicarPino, caixaDeMusicaDoPuzzle, gradeDaCaixa, melodiaBate } from './caixaDeMusica/caixaDeMusica'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -49,6 +50,7 @@ import type {
   BolinhaDoPuzzle,
   EspelhosDoPuzzle,
   FiosDoPuzzle,
+  CaixaDeMusicaDoPuzzle,
   CombinacaoDoPuzzle,
   ContextoDoMotor,
   CooperacaoDoPuzzle,
@@ -107,7 +109,7 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -193,10 +195,13 @@ export function agirNoPuzzle(
   const bolinha = bolinhaDoPuzzle(puzzle)
   const espelhos = espelhosDoPuzzle(puzzle)
   const placaDeFios = fiosDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null
+  const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null
   switch (acao.tipo) {
+    case 'pino':
+      return caixaDeMusica === null ? recusa(progresso, mochila, 'mudou') : mexerNoCilindro(puzzle, caixaDeMusica, progresso, mochila, acao, contexto)
     case 'girarFio':
     case 'ligarFio':
       return placaDeFios === null ? recusa(progresso, mochila, 'mudou') : mexerNosFios(puzzle, placaDeFios, progresso, mochila, acao, contexto)
@@ -632,6 +637,23 @@ function mexerNosFios(puzzle: Puzzle, fios: FiosDoPuzzle, progresso: ProgressoDo
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.fios = nova
   if (fiosCertos(nova, fios, faltaNosFios(puzzle, fios, progresso))) resolver(a)
+  return fim(a)
+}
+
+// ------------------------------------------------------------------ a caixa de música
+
+/**
+ * Põe ou tira um pino do cilindro (absoluto: repetir não muda nada). A tampa
+ * destrava quando os pinos são exatamente os da melodia. Casa fora da grade de
+ * agora = o mestre trocou a melodia ou a escala no meio do jogo.
+ */
+function mexerNoCilindro(puzzle: Puzzle, caixa: CaixaDeMusicaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'pino' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const grade = gradeDaCaixa(caixa)
+  if (acao.casa >= grade.passos * grade.notas) return recusa(progresso, mochila, 'mudou')
+  const nova = aplicarPino(progresso.caixaDeMusica, caixa, acao)
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.caixaDeMusica = nova
+  if (melodiaBate(nova.pinos, grade)) resolver(a)
   return fim(a)
 }
 

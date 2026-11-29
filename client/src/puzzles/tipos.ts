@@ -15,6 +15,8 @@
  * quer dizer outra coisa.
  */
 import type { CarriedItem, ItemNoConteudo } from '../types/map'
+import type { EscalaDaCaixaDeMusica, MelodiaDeFabrica, PassosDaCaixaDeMusica } from './caixaDeMusica/musica'
+export type { EscalaDaCaixaDeMusica, MelodiaDeFabrica, PassosDaCaixaDeMusica } from './caixaDeMusica/musica'
 
 /** A versão do desafio gravado. O leitor (`puzzles/leitor.ts`) migra ao subir. */
 export const VERSAO_DO_PUZZLE = 1
@@ -86,7 +88,7 @@ export interface Puzzle {
    * futura, guardada como veio. Lida sempre por `combinacaoDoPuzzle`
    * (`puzzles/combinacao.ts`): o que ela não reconhece é "versão nova".
    */
-  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | MecanicaFutura
+  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | MecanicaFutura
 }
 
 /**
@@ -1128,6 +1130,64 @@ export interface FiosNaVista {
   pecaQueFalta?: PecaQueFaltaNaVista
 }
 
+// ------------------------------------------------------------------ a caixa de música (29/11, 8º da fila de puzzles)
+
+/**
+ * A CAIXA DE MÚSICA (`docs/design/puzzles/FILA.md`): um cilindro de latão com
+ * uma grade de furos (passos x lâminas do pente). O jogador põe e tira pinos
+ * até a volta do cilindro tocar a melodia da partitura; aí a tampa destrava.
+ * O pino da casa `passo * notas + nota` toca a lâmina `nota` no passo `passo`.
+ * A melodia é uma das cinco de fábrica ou a do mestre (`montado`). Mora no `futuro`.
+ */
+export interface CaixaDeMusicaDoPuzzle {
+  tipo: 'caixaDeMusica'
+  /** `fabrica` = uma das cinco melodias; `montado` = a do mestre (`melodia`, `passos`, `escala`). */
+  desenho: 'fabrica' | 'montado'
+  fabrica: MelodiaDeFabrica
+  passos: PassosDaCaixaDeMusica
+  escala: EscalaDaCaixaDeMusica
+  /** A melodia do mestre: uma nota ou `PAUSA` (-1) por passo. Só vale no `montado`. */
+  melodia: number[]
+  /** Os nomes das notas no pente e na partitura. */
+  nomesDasNotas: boolean
+  /** A partitura presa na tampa; `false` = o mestre a entrega de outro jeito (um documento no mapa). */
+  partituraNaTampa: boolean
+  material: MaterialDaCaixaDeMusica
+  embaralho: number
+}
+
+export type MaterialDaCaixaDeMusica = 'nogueira' | 'ebano'
+export const MATERIAIS_DA_CAIXA_DE_MUSICA: readonly MaterialDaCaixaDeMusica[] = ['nogueira', 'ebano']
+export const ESCALAS_DA_CAIXA_DE_MUSICA: readonly EscalaDaCaixaDeMusica[] = ['pentatonica', 'maior']
+/** Os passos de uma volta e as lâminas do pente no maior caso (a escala maior tem 8). */
+export const PASSOS_DA_CAIXA_DE_MUSICA_MAX = 16
+export const LAMINAS_DA_CAIXA_DE_MUSICA_MAX = 8
+/** O teto dos movimentos contados (o leitor corta o que passar). */
+export const MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX = 99_999
+
+/** No cilindro: a forma da grade quando os pinos foram postos (`passos x notas`), as casas com pino (sem repetir, em ordem) e os movimentos. */
+export interface CaixaDeMusicaNoProgresso {
+  grade: string
+  pinos: number[]
+  movimentos: number
+}
+
+/**
+ * A caixa como o jogador a vê (lista branca do recorte): o pente, os pinos de
+ * agora e a partitura, se ela está na tampa. Nunca vão a semente nem, sem a
+ * partitura na tampa, a melodia.
+ */
+export interface CaixaDeMusicaNaVista {
+  material: MaterialDaCaixaDeMusica
+  passos: PassosDaCaixaDeMusica
+  escala: EscalaDaCaixaDeMusica
+  nomesDasNotas: boolean
+  /** A melodia da partitura; `null` = ela não está na tampa. */
+  partitura: number[] | null
+  pinos: number[]
+  movimentos: number
+}
+
 /**
  * A mecânica de uma leva futura, guardada COMO VEIO: o objeto do disco
  * inteiro, e não `{ tipo, bruto }` embrulhado, porque o mapa é gravado por
@@ -1195,6 +1255,8 @@ export interface ProgressoDoPuzzle {
   espelhos?: EspelhosNoProgresso
   /** Em fios e conexões: o giro de cada peça, o fio de cada par e os movimentos. Ausente = o começo. */
   fios?: FiosNoProgresso
+  /** Na caixa de música: os pinos do cilindro e os movimentos. Ausente = o começo. */
+  caixaDeMusica?: CaixaDeMusicaNoProgresso
 }
 
 // ------------------------------------------------------------------ "Meus puzzles" (§1.3)
@@ -1368,6 +1430,8 @@ export type AcaoNoPuzzle =
   | { tipo: 'girarFio'; peca: number; giro: number }
   /** Fios, modo pares: o fio do par `par` passa a ser `caminho` (as casas, de um terminal; vazio apaga). O host recusa o que cruza. */
   | { tipo: 'ligarFio'; par: number; caminho: number[] }
+  /** Caixa de música: põe (`ligado`) ou tira o pino da casa `casa` do cilindro (valor absoluto: repetir não muda nada). */
+  | { tipo: 'pino'; casa: number; ligado: boolean }
 
 /**
  * Por que o pedido não valeu. Os 6 primeiros são os da mensagem
@@ -1561,6 +1625,8 @@ export interface VistaDoPuzzle {
   espelhos?: EspelhosNaVista
   /** A placa de fios e conexões; ausente = não é desse tipo (e então os encaixes não vão). */
   fios?: FiosNaVista
+  /** O cilindro da caixa de música; ausente = não é desse tipo (e então os encaixes não vão). */
+  caixaDeMusica?: CaixaDeMusicaNaVista
   /** O puzzle traz uma mecânica de uma leva que este app não joga. */
   versaoNova?: true
 }

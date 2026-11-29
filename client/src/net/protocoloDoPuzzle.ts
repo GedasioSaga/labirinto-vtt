@@ -21,6 +21,7 @@
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { ALGARISMOS } from '../puzzles/combinacao'
+import { NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from '../puzzles/caixaDeMusica/musica'
 import {
   FIGURAS_DAS_DESLIZANTES,
   AO_CAIR_NA_BOLINHA,
@@ -49,6 +50,8 @@ import {
   LADO_DOS_FIOS_MAX,
   LADO_DOS_FIOS_MIN,
   MATERIAIS_DOS_FIOS,
+  MATERIAIS_DA_CAIXA_DE_MUSICA,
+  ESCALAS_DA_CAIXA_DE_MUSICA,
   MODOS_DOS_FIOS,
   PECAS_DA_SOMBRA_MAX,
   LADO_DAS_DESLIZANTES_MAX,
@@ -120,6 +123,7 @@ import type {
   EspelhosNaVista,
   PecaDeLuzNaVista,
   FiosNaVista,
+  CaixaDeMusicaNaVista,
   PecaDeFioNaVista,
   PecaQueFaltaNaVista,
   BolinhaNaVista,
@@ -657,6 +661,30 @@ function lerFiosNaVista(value: unknown): FiosNaVista | null | undefined {
   return fios
 }
 
+/**
+ * O cilindro da caixa de música: ausente = não é desse tipo (`undefined`);
+ * torto = `null`, e a vista cai inteira. Os pinos são casas da grade, sem
+ * repetir; a partitura, uma nota da escala ou a pausa por passo.
+ */
+function lerCaixaDeMusicaNaVista(value: unknown): CaixaDeMusicaNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const material = umDaLista(MATERIAIS_DA_CAIXA_DE_MUSICA, value.material)
+  const escala = umDaLista(ESCALAS_DA_CAIXA_DE_MUSICA, value.escala)
+  const passos = PASSOS_DA_CAIXA_DE_MUSICA.find((candidato) => candidato === value.passos)
+  if (material === undefined || escala === undefined || passos === undefined || typeof value.nomesDasNotas !== 'boolean' || !inteiroAte(value.movimentos, NUMERO_MAX)) return null
+  const notas = NOTAS_DA_ESCALA[escala].length
+  const total = passos * notas
+  const pinos = lerLista(value.pinos, total, (casa) => (inteiroAte(casa, total - 1) ? casa : null))
+  if (pinos === null || new Set(pinos).size !== pinos.length) return null
+  let partitura: number[] | null = null
+  if (value.partitura !== null) {
+    partitura = lerLista(value.partitura, passos, (nota) => (nota === PAUSA ? PAUSA : inteiroAte(nota, notas - 1) ? nota : null))
+    if (partitura === null || partitura.length !== passos) return null
+  }
+  return { material, passos, escala, nomesDasNotas: value.nomesDasNotas, partitura, pinos, movimentos: value.movimentos }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -705,6 +733,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (espelhos === null) return null
   const fios = lerFiosNaVista(value.fios)
   if (fios === null) return null
+  const caixaDeMusica = lerCaixaDeMusicaNaVista(value.caixaDeMusica)
+  if (caixaDeMusica === null) return null
   if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
@@ -718,6 +748,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (bolinha !== undefined) vista.bolinha = bolinha
   if (espelhos !== undefined) vista.espelhos = espelhos
   if (fios !== undefined) vista.fios = fios
+  if (caixaDeMusica !== undefined) vista.caixaDeMusica = caixaDeMusica
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }

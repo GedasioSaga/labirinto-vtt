@@ -14,64 +14,30 @@
  * escala ou os passos no meio do jogo, a grade muda e o cilindro volta ao
  * começo (o progresso guarda a forma da grade).
  *
- * ESTADO: só o motor e o som (29/11). A tela, o editor, a miniatura, o fio e o
- * registro em `tipos.ts`, `leitor.ts`, `motor.ts` e `recorte.ts` ainda faltam;
- * por isso os tipos moram aqui por enquanto.
+ * Os tipos moram em `tipos.ts` (o contrato); a música e as receitas do som,
+ * em `musica.ts`.
  *
  * Puro: sem React, sem rede.
  */
 import { sementeNova, sorteio } from '../giratorias/giratorias'
-import { FABRICA_DA_CAIXA_DE_MUSICA, MELODIAS_DE_FABRICA, NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA, type EscalaDaCaixaDeMusica, type MelodiaDeFabrica, type PassosDaCaixaDeMusica } from './musica'
+import { ESCALAS_DA_CAIXA_DE_MUSICA, MATERIAIS_DA_CAIXA_DE_MUSICA, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX } from '../tipos'
+import type { AcaoNoPuzzle, CaixaDeMusicaDoPuzzle, CaixaDeMusicaNaVista, CaixaDeMusicaNoProgresso, EscalaDaCaixaDeMusica, MaterialDaCaixaDeMusica, PassosDaCaixaDeMusica, ProgressoDoPuzzle, Puzzle } from '../tipos'
+import { FABRICA_DA_CAIXA_DE_MUSICA, MELODIAS_DE_FABRICA, NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from './musica'
 
 export { sementeNova }
 
-export type MaterialDaCaixaDeMusica = 'nogueira' | 'ebano'
-export const MATERIAIS_DA_CAIXA_DE_MUSICA: readonly MaterialDaCaixaDeMusica[] = ['nogueira', 'ebano']
-export const ESCALAS_DA_CAIXA_DE_MUSICA: readonly EscalaDaCaixaDeMusica[] = ['pentatonica', 'maior']
+/** O nome da mecânica no editor e no painel do mestre. */
+export const NOME_DA_CAIXA_DE_MUSICA = 'Caixa de música'
 export const NOME_DO_MATERIAL_DA_CAIXA: Readonly<Record<MaterialDaCaixaDeMusica, string>> = { nogueira: 'Nogueira', ebano: 'Ébano' }
 export const NOME_DA_ESCALA: Readonly<Record<EscalaDaCaixaDeMusica, string>> = { pentatonica: '5 lâminas (pentatônica)', maior: '8 lâminas (escala maior)' }
 
-export interface CaixaDeMusicaDoPuzzle {
-  tipo: 'caixaDeMusica'
-  /** `fabrica` = uma das cinco melodias; `montado` = a do mestre (`melodia`, `passos`, `escala`). */
-  desenho: 'fabrica' | 'montado'
-  fabrica: MelodiaDeFabrica
-  passos: PassosDaCaixaDeMusica
-  escala: EscalaDaCaixaDeMusica
-  /** A melodia do mestre: uma nota ou `PAUSA` por passo. Só vale no `montado`. */
-  melodia: number[]
-  /** Os nomes das notas no pente e na partitura. */
-  nomesDasNotas: boolean
-  /** A partitura presa na tampa; `false` = o mestre a entrega de outro jeito (um documento no mapa). */
-  partituraNaTampa: boolean
-  material: MaterialDaCaixaDeMusica
-  embaralho: number
-}
+type AcaoNaCaixaDeMusica = Extract<AcaoNoPuzzle, { tipo: 'pino' }>
 
-export interface ProgressoDaCaixaDeMusica {
-  /** A forma da grade quando os pinos foram postos (`passos x notas`). */
-  grade: string
-  /** As casas com pino, sem repetir, em ordem. */
-  pinos: number[]
-  movimentos: number
-}
-
-export interface CaixaDeMusicaNaVista {
-  material: MaterialDaCaixaDeMusica
-  passos: PassosDaCaixaDeMusica
-  escala: EscalaDaCaixaDeMusica
-  nomesDasNotas: boolean
-  /** A melodia da partitura; `null` = ela não está na tampa. */
-  partitura: number[] | null
-  pinos: number[]
-  movimentos: number
-}
-
-/** O pedido do jogador: pôr (`ligado`) ou tirar o pino da casa. Absoluto: repetir não muda nada. */
-export interface AcaoNaCaixaDeMusica {
-  tipo: 'pino'
-  casa: number
-  ligado: boolean
+/** A caixa de música do puzzle; `null` = é outra mecânica. */
+export function caixaDeMusicaDoPuzzle(puzzle: Pick<Puzzle, 'futuro'>): CaixaDeMusicaDoPuzzle | null {
+  const futuro = puzzle.futuro
+  if (futuro === undefined || futuro.tipo !== 'caixaDeMusica') return null
+  return lerCaixaDeMusica(futuro)
 }
 
 /** O teto da semente (o mesmo das peças giratórias). */
@@ -210,7 +176,7 @@ export function comecoDaCaixa(caixa: Pick<CaixaDeMusicaDoPuzzle, 'desenho' | 'fa
 }
 
 /** Os pinos de agora: os guardados, se a grade é a mesma; senão, o começo. */
-export function pinosNoProgresso(progresso: ProgressoDaCaixaDeMusica | undefined, caixa: CaixaDeMusicaDoPuzzle): number[] {
+export function pinosNoProgresso(progresso: CaixaDeMusicaNoProgresso | undefined, caixa: CaixaDeMusicaDoPuzzle): number[] {
   const grade = gradeDaCaixa(caixa)
   if (progresso !== undefined && progresso.grade === formaDaGrade(grade)) {
     const total = grade.passos * grade.notas
@@ -230,16 +196,46 @@ export function furosCertos(pinos: readonly number[], grade: GradeDaCaixa): { ce
 }
 
 /** O jogador pôs ou tirou um pino: o progresso novo (o movimento só conta se mudou algo). */
-export function aplicarPino(progresso: ProgressoDaCaixaDeMusica | undefined, caixa: CaixaDeMusicaDoPuzzle, acao: AcaoNaCaixaDeMusica): ProgressoDaCaixaDeMusica {
+export function aplicarPino(progresso: CaixaDeMusicaNoProgresso | undefined, caixa: CaixaDeMusicaDoPuzzle, acao: AcaoNaCaixaDeMusica): CaixaDeMusicaNoProgresso {
   const grade = gradeDaCaixa(caixa)
   const antes = pinosNoProgresso(progresso, caixa)
   const depois = ligarPino(antes, acao.casa, acao.ligado, grade)
-  const movimentos = (progresso?.grade === formaDaGrade(grade) ? progresso.movimentos : 0) + (mesmasCasas(antes, depois) ? 0 : 1)
+  const movimentos = Math.min(MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, (progresso?.grade === formaDaGrade(grade) ? progresso.movimentos : 0) + (mesmasCasas(antes, depois) ? 0 : 1))
   return { grade: formaDaGrade(grade), pinos: depois, movimentos }
 }
 
+/** O cilindro resolvido (os pinos da melodia), para o Ver resolvido do editor e a vitrine. `null` = a melodia só tem pausas. */
+export function caixaDeMusicaResolvida(caixa: CaixaDeMusicaDoPuzzle): CaixaDeMusicaNoProgresso | null {
+  const grade = gradeDaCaixa(caixa)
+  const pinos = pinosDaMelodia(grade)
+  return pinos.length === 0 ? null : { grade: formaDaGrade(grade), pinos, movimentos: 0 }
+}
+
+/** A melodia em uma linha, para a ficha e o painel do mestre ("Canção de ninar, 8 passos, 5 lâminas"). */
+export function textoDaMelodia(caixa: CaixaDeMusicaDoPuzzle): string {
+  const grade = gradeDaCaixa(caixa)
+  const nome = caixa.desenho === 'fabrica' ? FABRICA_DA_CAIXA_DE_MUSICA[caixa.fabrica].nome : 'Melodia do mestre'
+  const notas = pinosDaMelodia(grade).length
+  return `${nome}, ${grade.passos} passos, ${grade.notas} lâminas, ${notas} ${notas === 1 ? 'nota' : 'notas'}`
+}
+
+/** O andamento para o mestre: os movimentos e quantos furos já estão como a melodia pede. */
+export function textoDaCaixaDeMusica(caixa: CaixaDeMusicaDoPuzzle, progresso: ProgressoDoPuzzle): string {
+  const grade = gradeDaCaixa(caixa)
+  const doCilindro = progresso.caixaDeMusica?.grade === formaDaGrade(grade) ? progresso.caixaDeMusica : undefined
+  const movimentos = doCilindro?.movimentos ?? 0
+  const { certos, total } = furosCertos(pinosNoProgresso(doCilindro, caixa), grade)
+  return `${movimentos} ${movimentos === 1 ? 'movimento' : 'movimentos'}; ${certos} de ${total} furos como a partitura pede`
+}
+
+/** A melodia nas notas da escala ("Lá Mi Sol Ré Mi Dó Ré —"), para o leitor de tela e a ficha. */
+export function melodiaEmNotas(melodia: readonly number[], escala: EscalaDaCaixaDeMusica): string {
+  const notas = NOTAS_DA_ESCALA[escala]
+  return melodia.map((nota) => (nota === PAUSA ? 'pausa' : notas[nota]?.falado ?? 'pausa')).join(', ')
+}
+
 /** A caixa para o jogador, por lista branca: os pinos e a partitura (se está na tampa), nunca a semente. */
-export function caixaDeMusicaNaVista(caixa: CaixaDeMusicaDoPuzzle, progresso: ProgressoDaCaixaDeMusica | undefined): CaixaDeMusicaNaVista {
+export function caixaDeMusicaNaVista(caixa: CaixaDeMusicaDoPuzzle, progresso: CaixaDeMusicaNoProgresso | undefined): CaixaDeMusicaNaVista {
   const grade = gradeDaCaixa(caixa)
   return {
     material: caixa.material,

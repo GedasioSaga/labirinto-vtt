@@ -21,6 +21,7 @@ import { sombraDoPuzzle } from './sombra/sombra'
 import { bolinhaDoPuzzle } from './bolinha/bolinha'
 import { espelhosDoPuzzle } from './espelhos/espelhos'
 import { fiosDoPuzzle } from './fios/fios'
+import { caixaDeMusicaDoPuzzle } from './caixaDeMusica/caixaDeMusica'
 import type {
   CastigoDoPuzzle,
   CombinacaoDoPuzzle,
@@ -290,5 +291,5 @@ export function visualEhPorta(visual: Puzzle['visual']): boolean {
  * giratórias (o medalhão, como o painel em relevo, guarda a passagem ao lado).
  */
 export function puzzleAbrePorta(puzzle: Pick<Puzzle, 'visual' | 'futuro'>): boolean {
-  return visualEhPorta(puzzle.visual) || giratoriasDoPuzzle(puzzle) !== null || interruptoresDoPuzzle(puzzle) !== null || cooperacaoDoPuzzle(puzzle) !== null || misturaDoPuzzle(puzzle) !== null || camadasDoPuzzle(puzzle) !== null || deslizantesDoPuzzle(puzzle) !== null || sombraDoPuzzle(puzzle) !== null || bolinhaDoPuzzle(puzzle) !== null || espelhosDoPuzzle(puzzle) !== null || fiosDoPuzzle(puzzle) !== null
+  return visualEhPorta(puzzle.visual) || giratoriasDoPuzzle(puzzle) !== null || interruptoresDoPuzzle(puzzle) !== null || cooperacaoDoPuzzle(puzzle) !== null || misturaDoPuzzle(puzzle) !== null || camadasDoPuzzle(puzzle) !== null || deslizantesDoPuzzle(puzzle) !== null || sombraDoPuzzle(puzzle) !== null || bolinhaDoPuzzle(puzzle) !== null || espelhosDoPuzzle(puzzle) !== null || fiosDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null
 }

@@ -26,6 +26,7 @@ import { sombraDoPuzzle, sombraNaVista } from './sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaNaVista } from './bolinha/bolinha'
 import { encaixeDoEspelhoNoPuzzle, espelhosDoPuzzle, espelhosNaVista, faltaNosEspelhos } from './espelhos/espelhos'
 import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosDoPuzzle, fiosNaVista } from './fios/fios'
+import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from './caixaDeMusica/caixaDeMusica'
 import { contagemDoPuzzle, pesoDe, postaEm } from './motor'
 import { CATEGORIA_DA_PECA_DE_PUZZLE } from './tipos'
 import type { EncaixeDoPuzzle, EncaixeNaVista, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
@@ -69,10 +70,12 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   const espelhos = espelhosDoPuzzle(puzzle)
   // Na placa de fios também: só há as peças e os terminais.
   const placaDeFios = fiosDoPuzzle(puzzle)
+  // Na caixa de música também: só há o cilindro.
+  const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   // No tabuleiro deslizante com a peça que falta fora, a casa vazia é o encaixe dela (o item certo fica aqui, como em todo encaixe).
   // Nos espelhos e nos fios, o encaixe da peça que falta (o espelho, o fusível) vai do mesmo jeito.
   const daPecaQueFalta = deslizantes !== null ? encaixeDaPecaNoPuzzle(puzzle, deslizantes) : espelhos !== null ? encaixeDoEspelhoNoPuzzle(puzzle, espelhos) : placaDeFios !== null ? encaixeDoFusivelNoPuzzle(puzzle, placaDeFios) : null
-  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
+  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
   const vista: VistaDoPuzzle = {
     desafioId: entrada.desafioId,
     rev: progresso.rev,
@@ -80,7 +83,7 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
     visual: visualNaVista(puzzle.visual),
     encaixes: encaixes.map((encaixe) => encaixeNaVista(encaixe, progresso)),
     // O medalhão não tem troca de peso (o motor a recusa).
-    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null ? trocaNaVista(puzzle, progresso) : null,
+    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null ? trocaNaVista(puzzle, progresso) : null,
     dica: dicaNaVista(puzzle, entrada.documentoDaDica),
     resolvido: progresso.resolvido !== null,
     contagem: contagemDoPuzzle(puzzle, progresso),
@@ -106,6 +109,8 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   if (espelhos !== null) vista.espelhos = espelhosNaVista(espelhos, progresso, undefined, faltaNosEspelhos(puzzle, espelhos, progresso))
   // Os fios: as peças no giro de agora e os fios puxados (a semente, o embaralho e a solução ficam aqui).
   if (placaDeFios !== null) vista.fios = fiosNaVista(placaDeFios, progresso, undefined, faltaNosFios(puzzle, placaDeFios, progresso))
+  // A caixa de música: os pinos de agora e a partitura, se está na tampa (a semente fica aqui).
+  if (caixaDeMusica !== null) vista.caixaDeMusica = caixaDeMusicaNaVista(caixaDeMusica, progresso.caixaDeMusica)
   if (mecanicaDesconhecida(puzzle)) vista.versaoNova = true
   return vista
 }

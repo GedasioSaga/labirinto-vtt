@@ -28,6 +28,8 @@ import { lerSombra, MOVIMENTOS_MAX } from './sombra/sombra'
 import { INCLINACOES_MAX, lerBolinha } from './bolinha/bolinha'
 import { lerEspelhos, MOVIMENTOS_DOS_ESPELHOS_MAX } from './espelhos/espelhos'
 import { lerFios, MOVIMENTOS_DOS_FIOS_MAX } from './fios/fios'
+import { lerCaixaDeMusica } from './caixaDeMusica/caixaDeMusica'
+import { LAMINAS_DA_CAIXA_DE_MUSICA_MAX, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, PASSOS_DA_CAIXA_DE_MUSICA_MAX } from './tipos'
 import { lerGiratorias } from './giratorias/giratorias'
 import { lerInterruptores } from './interruptores/interruptores'
 import { aceitaMolduraPorta, PADROES_DOS_MODELOS, POSICAO_DA_TROCA_PADRAO, PESO_DA_TROCA_PADRAO, PV_DO_CASTIGO_PADRAO, puzzleDoModelo, visualEhPorta } from './padroes'
@@ -218,7 +220,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
   const padrao = puzzleDoModelo(visual.tipo === 'modelo' ? visual.modelo : 'fonte')
   const futuro = lerFuturo(bruto.futuro)
   // A porta ligada abre com um visual de porta, com o medalhão das peças giratórias, com o painel dos interruptores ou com os pontos da cooperação.
-  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios'
+  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios' || futuro?.tipo === 'caixaDeMusica'
   const puzzle: Puzzle = {
     nome: textoNaoVazio(bruto.nome, NOME_DO_PUZZLE_MAX, padrao.nome),
     nomePublico: textoLido(bruto.nomePublico, NOME_DO_PUZZLE_MAX, padrao.nomePublico),
@@ -414,6 +416,9 @@ function lerFuturo(valor: unknown): Puzzle['futuro'] {
   // Os fios e conexões também.
   const fios = lerFios(valor)
   if (fios !== null) return fios
+  // A caixa de música também.
+  const caixaDeMusica = lerCaixaDeMusica(valor)
+  if (caixaDeMusica !== null) return caixaDeMusica
   if (!isRecord(valor) || typeof valor.tipo !== 'string' || valor.tipo === '') return undefined
   let json: string
   try {
@@ -530,6 +535,16 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
     )
     if (giros.every((n) => n !== -1) && caminhos.every((caminho) => caminho.every((n) => n !== -1))) {
       progresso.fios = { giros, caminhos, movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DOS_FIOS_MAX, 0), ultimas }
+    }
+  }
+  // A caixa de música: a forma da grade, os pinos e os movimentos (o motor ainda confere a grade com a melodia de agora).
+  if (isRecord(valor.caixaDeMusica)) {
+    const brutos = valor.caixaDeMusica
+    const total = PASSOS_DA_CAIXA_DE_MUSICA_MAX * LAMINAS_DA_CAIXA_DE_MUSICA_MAX
+    const grade = typeof brutos.grade === 'string' && /^\d{1,2}x\d$/.test(brutos.grade) ? brutos.grade : null
+    const pinos = (Array.isArray(brutos.pinos) ? brutos.pinos.slice(0, total) : []).map((casa) => inteiroEntre(casa, 0, total - 1, -1))
+    if (grade !== null && pinos.every((casa) => casa !== -1)) {
+      progresso.caixaDeMusica = { grade, pinos: [...new Set(pinos)].sort((a, b) => a - b), movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, 0) }
     }
   }
   // O labirinto da bolinha: a casa, as contas, quando a tentativa começou e a última inclinação (o motor ainda confere com o labirinto).
@@ -690,6 +705,12 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       const giro = valor.giro === undefined ? undefined : indiceLido(valor.giro)
       if (peca === null || casa === null || giro === null || (casa === undefined && giro === undefined)) return null
       return { tipo: 'mexerEspelho', peca, ...(casa !== undefined ? { casa } : {}), ...(giro !== undefined ? { giro } : {}) }
+    }
+    case 'pino': {
+      // A casa do cilindro e se o pino entra ou sai (absoluto); o host confere a casa na grade de agora.
+      const casa = indiceLido(valor.casa)
+      if (casa === null || casa >= PASSOS_DA_CAIXA_DE_MUSICA_MAX * LAMINAS_DA_CAIXA_DE_MUSICA_MAX || typeof valor.ligado !== 'boolean') return null
+      return { tipo: 'pino', casa, ligado: valor.ligado }
     }
     case 'girarFio': {
       // A peça é o número dela entre as que giram; o giro, absoluto (o host confere na placa).
