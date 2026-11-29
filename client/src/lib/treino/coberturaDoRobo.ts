@@ -3,7 +3,7 @@ import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } fro
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
-import type { FamiliaDaPeca, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
+import type { FamiliaDaPeca, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
@@ -51,7 +51,8 @@ const SEM_MAPA_AREA = 'área: a luta de teste não tem mapa, a técnica pega só
 const SEM_MAPA_CHAO = 'zona e aura no chão: a luta de teste não tem mapa, elas não pegam ninguém'
 const SO_O_D20 = 'técnica de reação: o robô ainda se defende só com o d20'
 const SEM_ITENS = 'item da mochila: o robô ainda não usa consumíveis nem balas especiais'
-const SEM_INVOCAR = 'invocação: a luta de teste ainda não cria o invocado'
+const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
+const SEM_TAMANHO = 'tamanho do token: a luta de teste não tem mapa, o invocado ocupa só a casa dele'
 const SO_OS_ESCOLHIDOS = 'companions: na luta de teste entram só as fichas escolhidas'
 const DO_MESTRE = 'ferramenta do mestre na mesa: a luta de teste não tem mestre'
 const FORMA_DO_MESTRE = 'forma em que o mestre decide os números: a luta de teste não tem mestre'
@@ -88,7 +89,7 @@ export const COBERTURA_DAS_PECAS = {
   diminui: MOTOR,
   /** Na técnica, marca no acerto (o motor) ou pela 1ª resposta do "Marcar?"; na passiva, o lembrete que o robô responde. */
   marca: pelaOpcao('marca'),
-  invocacao: pula(SEM_INVOCAR),
+  invocacao: pelaOpcao('invocacao'),
   devolve: pula('Devolve o golpe: vem com a técnica de reação, e o robô ainda se defende só com o d20'),
   valor: MOTOR,
   resiste: MOTOR,
@@ -270,6 +271,34 @@ export const COBERTURA_DOS_PEDIDOS = {
   marcar: pelaOpcao('marca'),
 } satisfies Record<PedidoDeAcao['tipo'] | PedidoDeReacao['tipo'] | PedidoDePassiva['tipo'] | PedidoDeMarca['tipo'], Cobertura>
 
+/**
+ * L2 (laboratório §3.1): cada opção da peça Invocação. A opção `invocacao` liga a invocação inteira (`COBERTURA_DAS_PECAS`);
+ * aqui, o que o robô decide (o Ultra primeiro, o desvio sozinho) e o que o motor faz sozinho quando ele invoca.
+ */
+export const COBERTURA_DA_INVOCACAO = {
+  nome: MOTOR,
+  vida: MOTOR,
+  dano: MOTOR,
+  casas: pula(SEM_MAPA_ANDAR),
+  max: MOTOR,
+  concentracao: MOTOR,
+  ultra: pelaOpcao('invocacao'),
+  carga: MOTOR,
+  imagem: MOTOR,
+  tamanho: pula(SEM_TAMANHO),
+  porUso: MOTOR,
+  gastaCarga: MOTOR,
+  reage: pelaOpcao('invocacao'),
+  aoNascer: MOTOR,
+  someComODono: MOTOR,
+  ultraForca: MOTOR,
+  ultraNome: MOTOR,
+  ultraImagem: MOTOR,
+  ultraTamanho: pula(SEM_TAMANHO),
+  ultraTiraComuns: MOTOR,
+  ultraGastaCarga: MOTOR,
+} satisfies Record<Exclude<keyof PecaInvocacao, 'tipo'>, Cobertura>
+
 /** As respostas ao "Marcar o alvo?" (`COMO_MARCA`), na ordem em que o robô tenta (`RESPOSTAS_DA_MARCA` em robo.ts). */
 export const COBERTURA_DAS_RESPOSTAS_DA_MARCA = {
   /** O d20 do motor contra a CD da passiva. */
@@ -336,12 +365,12 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   passiva: SEMPRE,
   evoluir: pula('evoluir: o custo é digitado na tela, o robô não evolui'),
   motivoDoEvoluir: MOTOR,
-  invocar: pula(SEM_INVOCAR),
-  colocarInvocado: pula(SEM_INVOCAR),
-  cancelarInvocacao: pula(SEM_INVOCAR),
+  invocar: pelaOpcao('invocacao'),
+  colocarInvocado: pelaOpcao('invocacao'),
+  cancelarInvocacao: pula(SO_O_MESTRE_DESISTE),
   decidirForma: pula(FORMA_DO_MESTRE),
   cancelarForma: pula(FORMA_DO_MESTRE),
-  agirComInvocado: pula(SEM_INVOCAR),
+  agirComInvocado: pelaOpcao('invocacao'),
   escolherCompanions: pula(SO_OS_ESCOLHIDOS),
   marcar: pelaOpcao('marca'),
   ajustar: pula(DO_MESTRE),
@@ -358,9 +387,9 @@ export const COBERTURA_DA_MESA = {
   ajustarPersonagem: MOTOR,
   trocarEquipe: pula('trocar de equipe: as equipes da luta de teste são fixas'),
   salvarEquipes: pula('trocar de equipe: as equipes da luta de teste são fixas'),
-  criarInvocado: pula(SEM_INVOCAR),
-  tirarInvocado: pula(SEM_INVOCAR),
-  limparInvocados: pula(SEM_INVOCAR),
+  criarInvocado: pelaOpcao('invocacao'),
+  tirarInvocado: pelaOpcao('invocacao'),
+  limparInvocados: pelaOpcao('invocacao'),
   porCompanionsAoLado: pula(SO_OS_ESCOLHIDOS),
   tirarTokensDosCompanions: pula(SO_OS_ESCOLHIDOS),
   posicaoDoToken: pula(SEM_MAPA_AREA),
@@ -397,6 +426,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
   pedidos: COBERTURA_DOS_PEDIDOS,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
+  invocacao: COBERTURA_DA_INVOCACAO,
   acoesDaLoja: COBERTURA_DAS_ACOES_DA_LOJA,
   mesa: COBERTURA_DA_MESA,
 }

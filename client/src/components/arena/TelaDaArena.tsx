@@ -306,7 +306,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   // tamanho da peça). O que não nasce sozinho fica na lista, com o "Escolher" de sempre.
   const pendentesDaArena = turnos.invocacoes
   useEffect(() => {
-    if ((pendentesDaArena?.length ?? 0) > 0) colocarPendentesNaArena()
+    // A foto `midia:` do cartão é lida antes (assíncrona); a pendência que já nasceu numa chamada anterior é pulada.
+    if ((pendentesDaArena?.length ?? 0) > 0) void colocarPendentesNaArena()
   }, [pendentesDaArena])
   useEffect(() => {
     if (colocacao === null || colocacao.sceneKey !== CENA_DA_ARENA) return

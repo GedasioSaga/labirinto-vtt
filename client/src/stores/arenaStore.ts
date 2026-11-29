@@ -34,6 +34,7 @@ import { direcaoDaRotacao, type Casa } from '../lib/batalha/area'
 import type { ParedeDoPasso } from '../lib/batalha/blocos'
 import type { EfeitoDaBatalha, GolpeDaBatalha } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
+import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { pendenciaPorId } from '../lib/batalha/invocacao'
 import type { JudgeNaCena } from '../lib/batalha/judge'
 import { recursoDoEscudo } from '../lib/batalha/leituraDaFicha'
@@ -314,13 +315,18 @@ export function colocarInvocadoNaArena(invocacaoId: string, ajuste?: AjusteDaCol
  * L2 (laboratório §3.3, Arena): as pendências da arena nascem coladas no dono, sem clique, na ordem do pedido (o "N
  * por uso" inteiro). A que não nasce (número que o mestre precisa digitar, grade cheia) fica na lista de sempre, com
  * o "Escolher". Devolve os tokens novos.
+ *
+ * L2 parte 2: a imagem `midia:` do cartão vira a foto do token antes de nascer (`fotoDoCartao`, a mesma do "Colocar" do
+ * mapa); sem isso a criatura nascia com o disco de iniciais. As fotos saem juntas; a colocação segue a ordem do pedido.
  */
-export function colocarPendentesNaArena(): string[] {
+export async function colocarPendentesNaArena(): Promise<string[]> {
+  const pendentes = batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.invocacoes ?? []
+  const fotos = await Promise.all(pendentes.map((pendente) => fotoDoCartao(pendente.imagem)))
   const postos: string[] = []
-  for (const pendente of batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.invocacoes ?? []) {
-    const tokenId = colocarInvocadoNaArena(pendente.id)
+  pendentes.forEach((pendente, indice) => {
+    const tokenId = colocarInvocadoNaArena(pendente.id, { imageData: fotos[indice] ?? null })
     if (tokenId !== null) postos.push(tokenId)
-  }
+  })
   return postos
 }
 

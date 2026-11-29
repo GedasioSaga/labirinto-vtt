@@ -1,10 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { AcoesDaVez } from '../../lib/batalha/acoes'
 import { BLOCOS_DO_INVOCADO_MAX, DANO_MAX, NOME_DO_INVOCADO_MAX, type NumerosDoInvocado, type PedidoDeAcao } from '../../lib/batalha/combate'
+import { fotoDoCartao } from '../../lib/batalha/fotoDoCartao'
 import { numerosValidos } from '../../lib/batalha/invocacao'
-import { ehRefDeMidia } from '../../lib/midia'
-import { urlDaMidiaNoMestre } from '../../lib/midiaNoDisco'
-import { buildTokenPhotoData, isTokenPhotoData } from '../../lib/tokenPhoto'
+import { isTokenPhotoData } from '../../lib/tokenPhoto'
 import { ImagemOuIniciais } from '../FichaPecas'
 import { useColocacaoDoMestre } from './colocacaoDoMestre'
 import { economiaDoInvocado, pluralDoNome, textoDosNumeros } from './dadosDaInvocacao'
@@ -41,26 +40,6 @@ export interface PendenciaNaTela {
   saem: number
   /** O nome dos comuns que saem ("Lobo"). */
   nomeDosQueSaem: string | null
-}
-
-/**
- * A foto do token a partir da imagem do cartão: a embutida vai como está; a
- * `midia:` passa pela ponte de arquivos do mestre e é reduzida como toda
- * foto de token (`buildTokenPhotoData`). Falhou = `null` (disco de iniciais).
- */
-async function fotoDoCartao(imagem: string | null): Promise<string | null> {
-  if (imagem === null) return null
-  if (isTokenPhotoData(imagem)) return imagem
-  if (!ehRefDeMidia(imagem)) return null
-  try {
-    const url = await urlDaMidiaNoMestre(imagem)
-    if (url === null) return null
-    const resposta = await fetch(url)
-    if (!resposta.ok) return null
-    return await buildTokenPhotoData(await resposta.blob())
-  } catch {
-    return null
-  }
 }
 
 type Foto = { estado: 'lendo' } | { estado: 'pronta'; imageData: string | null }

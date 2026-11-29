@@ -1,13 +1,15 @@
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
-import { chaveDaVez, type PedidoDeAcao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
-import { combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
+import { GRADE_MEDIA } from '../arena/grade'
+import { chaveDaVez, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
+import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { fimDaLuta, type FimDaLuta, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
-import { criarMesaEmMemoria, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
+import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
+import { casaParaOInvocado, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
 /**
@@ -88,6 +90,10 @@ export type PassoDaLuta =
   /** R2: a passiva do robô (fora da vez, sem gastar ação): o lembrete respondido ou a passiva ativada. */
   | { tipo: 'passiva'; pedido: PedidoDePassiva }
   | { tipo: 'agir'; tokenId: string; pedido: PedidoDeAcao }
+  /** L2: o dono invocou (a opção `invocacao`) e `postos` nasceram na grade, colados nele. */
+  | { tipo: 'invocar'; tokenId: string; pedido: PedidoDeInvocacao; postos: number }
+  /** L2: um membro do bando golpeou na carta do bando; o dano dele conta na linha do dono (`donoTokenId`). */
+  | { tipo: 'bando'; donoTokenId: string; tokenId: string; pedido: PedidoDeAcao }
   | { tipo: 'passarVez'; tokenId: string; aceito: boolean }
   | { tipo: 'parado' }
 
@@ -167,10 +173,42 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
 
   const golpesNaVez = (chave: string): number => (golpesDaVez !== null && golpesDaVez.chave === chave ? golpesDaVez.golpes : 0)
 
-  const executar = (jogada: JogadaDoRobo | null): PassoDaLuta => {
+  /** L2: o "Colocar" do robô: cada pendência nasce na casa livre mais perto do dono; devolve quantas nasceram. */
+  const colocarPendentes = (): number => {
+    let postos = 0
+    for (const pendente of cenaDeAgora().turnos.invocacoes ?? []) {
+      const grade = soOsDoisLados(mesa.vagas()) ? GRADE_DO_TREINO : GRADE_MEDIA
+      const casa = casaParaOInvocado(mesa.tokens(), pendente.donoTokenId, grade)
+      if (casa !== null && loja.getState().colocarInvocado(CENA_DO_TREINO, pendente.id, pontoDaCasaDoTreino(casa)) !== null) postos += 1
+    }
+    return postos
+  }
+
+  /** L2 (opção `invocacao`): na vez do dono, a invocação antes do golpe; na carta do bando, o golpe de cada membro. `null` = nada disso. */
+  const invocadosNaVez = (vista: VistaDoRobo, jogada: Extract<JogadaDoRobo, { tipo: 'vez' }>, chave: string): PassoDaLuta | null => {
+    const carta = cartaDaVez(vista.turnos)
+    if (carta === null || carta.id !== jogada.esperado.cartaId) return null
+    for (const pedido of invocacoesDoRobo(vista, carta, opcoes)) {
+      if (!loja.getState().invocar(CENA_DO_TREINO, AUTOR_DO_ROBO, pedido)) continue
+      golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
+      return { tipo: 'invocar', tokenId: jogada.tokenId, pedido, postos: colocarPendentes() }
+    }
+    const donoDoBando = carta.bando?.donoTokenId
+    if (donoDoBando === undefined) return null
+    for (const golpe of golpesDoBando(vista, carta, opcoes)) {
+      if (!loja.getState().agirComInvocado(CENA_DO_TREINO, jogada.esperado, golpe.tokenId, golpe.pedido)) continue
+      golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
+      return { tipo: 'bando', donoTokenId: donoDoBando, tokenId: golpe.tokenId, pedido: golpe.pedido }
+    }
+    return null
+  }
+
+  const executar = (jogada: JogadaDoRobo | null, vista: VistaDoRobo): PassoDaLuta => {
     if (jogada === null) return { tipo: 'parado' }
     if (jogada.tipo === 'reagir') return { tipo: 'reagir', pedido: jogada.pedido, aceito: loja.getState().reagir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.pedido) }
     const chave = chaveDaVez(jogada.esperado.rodada, jogada.esperado.cartaId)
+    const dosInvocados = opcoes.invocacao ? invocadosNaVez(vista, jogada, chave) : null
+    if (dosInvocados !== null) return dosInvocados
     for (const pedido of jogada.golpes) {
       if (!loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.esperado, pedido)) continue
       golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
@@ -224,7 +262,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       golpesNaVez: vez === null ? 0 : golpesNaVez(chaveDaVez(cena.turnos.rodada, vez)),
     }
     // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
-    const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? executar(jogadaDoRobo(vista, opcoes))
+    const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? executar(jogadaDoRobo(vista, opcoes), vista)
     passos += 1
     fim = fimDaLuta(mesa, relogio(), tetos)
     return feito
@@ -258,14 +296,15 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
 export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoDeLuta<L>): LutaEmAndamento<L> {
   const tetos = pedido.tetos ?? TETOS_DO_TREINO
   const sorteio = criarSorteio(pedido.semente)
-  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores))
+  const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
+  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao)
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   const tokens = mesa.tokens()
   const combatentes = combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id)))
   loja.getState().ligar(CENA_DO_TREINO, {}, { combatentes, regras: null, desempate: 'd20' })
-  return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null }, pedido.opcoes ?? OPCOES_DE_HOJE)
+  return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null }, opcoes)
 }
 
 /** A luta inteira, do começo ao fim: o resumo. */
@@ -331,6 +370,8 @@ function usoDoPasso(passo: PassoDaLuta): string | null {
     return pedido.tipo === 'habilidade' ? pedido.cartaoId : pedido.tipo
   }
   if (passo.tipo === 'reagir' && passo.aceito && 'cartaoId' in passo.pedido) return passo.pedido.cartaoId
+  // L2: a invocação é uso da técnica do dono; o golpe do bando não é uso de técnica da ficha (o Golpe é do invocado).
+  if (passo.tipo === 'invocar') return passo.pedido.cartaoId
   if (passo.tipo === 'passiva' && passo.pedido.tipo === 'passiva') return passo.pedido.cartaoId
   // B3: a marca respondida (o teste rolado ou o SP pago) é uso da passiva da marca; o "Agora não" não usa nada.
   if (passo.tipo === 'marcar') return passo.pedido.como === 'agoraNao' ? null : passo.cartaoId
@@ -383,8 +424,9 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     const passo = luta.passo()
     const depois = fotografar()
     const rodada = luta.relogio().rodada
-    const autor = passo !== null && (passo.tipo === 'agir' || passo.tipo === 'passarVez') ? vagaDoToken(passo.tokenId) : null
-    if (passo !== null && passo.tipo === 'agir' && autor !== null) agressor = autor
+    // L2: o golpe do bando é do dono (o dano das Armaduras soma na linha do Kael); a invocação também é a vez dele.
+    const autor = passo === null ? null : passo.tipo === 'bando' ? vagaDoToken(passo.donoTokenId) : passo.tipo === 'agir' || passo.tipo === 'passarVez' || passo.tipo === 'invocar' ? vagaDoToken(passo.tokenId) : null
+    if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'bando') && autor !== null) agressor = autor
     const uso = passo === null ? null : usoDoPasso(passo)
     const quemReagiu = passo === null ? null : passo.tipo === 'reagir' || passo.tipo === 'passiva' ? vagaDoToken(passo.pedido.tokenId) : passo.tipo === 'marcar' ? vagaDoToken(passo.tokenId) : null
     const quemUsou = autor ?? quemReagiu
@@ -451,7 +493,7 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   if (!gravadaValida(gravada)) throw new RangeError('luta gravada do treino inválida')
   const copia = structuredClone(gravada)
   const sorteio = retomarSorteio(copia.sorteio)
-  const mesa = criarMesaEmMemoria(sistema, copia.lutadores)
+  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.

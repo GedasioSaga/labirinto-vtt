@@ -34,7 +34,7 @@ import { bonusDaBatalha, bonusDaReacao, seloPedidoValido, selosDoToken } from '.
 import { seloSugeridoDaTecnica } from '../batalha/tiposDaHabilidade'
 import { formasNoMenu } from '../batalha/transformacao'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
-import { reacaoDoBoneco } from '../arena/reacaoDoBoneco'
+import { reacaoDoBoneco, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
@@ -112,7 +112,8 @@ import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
  * (`marcaDoRobo`, o Olhar Artístico do Vincent) e as passivas
  * (`passivasDoRobo`: o lembrete esperando resposta e a passiva cujo gatilho
  * bateu). O robô nunca põe selo por conta própria ("Pôr selo..."), nunca
- * desfaz forma e nunca invoca.
+ * desfaz forma. A invocação (o dono invoca, o bando golpeia) mora em
+ * `roboDosInvocados.ts`, ligada pela opção `invocacao` (L2 do laboratório).
  *
  * AS OPÇÕES (`opcoesDoRobo.ts`, B3 do balanceador completo): a cura, a ajuda,
  * o concentrar, as passivas, a marca e as formas ligam e desligam aqui; sem
@@ -189,7 +190,8 @@ function dePe(personagem: Personagem, sistema: SistemaDeRpg | null): boolean {
 function lutadoresDePe(vista: VistaDasPassivas): Lutador[] {
   const recurso = recursoDeVida(vista.sistema)
   const porId = new Map(vista.personagens.map((personagem) => [personagem.id, personagem]))
-  const naOrdem = new Set(vista.turnos.cartas.map((carta) => carta.tokenId))
+  // L2: o invocado em campo também luta (a carta é a do bando, não a dele): é alvo e aliado como as fichas.
+  const naOrdem = new Set([...vista.turnos.cartas.map((carta) => carta.tokenId), ...(vista.turnos.invocados ?? []).map((invocado) => invocado.tokenId)])
   const lista: Lutador[] = []
   for (const vaga of vista.vagas) {
     if (!naOrdem.has(vaga.tokenId)) continue
@@ -209,6 +211,9 @@ function doMaisFerido(lutadores: readonly Lutador[]): Lutador[] {
 
 /** O pedido de reação da primeira vaga (na ordem das vagas) com golpe esperando por ela; `null` = ninguém. */
 function reacaoPendente(vista: VistaDoRobo): PedidoDeReacao | null {
+  // L2: o invocado que desvia sozinho rola o d20 + N da peça (a mesma decisão da Arena e do mapa); o sem desvio nem espera.
+  const doInvocado = reacaoDosInvocados(vista.turnos)
+  if (doInvocado !== null) return doInvocado
   for (const vaga of vista.vagas) {
     const modificador = bonusDaReacao(bonusDaBatalha(vista.turnos.selos, vaga.tokenId))
     const pedido = reacaoDoBoneco(vista.turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', modificador, vista.turnos.selos)

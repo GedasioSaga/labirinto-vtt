@@ -26,6 +26,7 @@ import {
 } from './balanceadorComum'
 import { sementeDaLuta } from './cemLutas'
 import { lutaAutomatica, lutaContada } from './lutaAutomatica'
+import { OPCOES_DO_TREINO } from './opcoesDoRobo'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
 
 /**
@@ -113,7 +114,7 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
 
   for (let indice = 0; indice < n; indice += 1) {
     const semente = sementeDaLuta(pedido.semente, indice)
-    const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente })
+    const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes: OPCOES_DO_TREINO })
     const { fim, rodada } = resumo
     const vencedor = fim.tipo === 'vitoria' ? fim.vencedor : null
     if (vencedor !== null) vitorias[vencedor] += 1
@@ -195,7 +196,7 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
   const escolhida =
     lutas.find((luta) => luta.rodada === alvo && luta.vencedor === comum) ??
     lutas.reduce<(typeof lutas)[number] | null>((melhor, luta) => (melhor === null || Math.abs(luta.rodada - mediana) < Math.abs(melhor.rodada - mediana) ? luta : melhor), null)
-  const tipica = escolhida === null ? null : { ...escolhida, registro: lutaAutomatica({ sistema, lutadores, semente: escolhida.semente }).registro }
+  const tipica = escolhida === null ? null : { ...escolhida, registro: lutaAutomatica({ sistema, lutadores, semente: escolhida.semente, opcoes: OPCOES_DO_TREINO }).registro }
 
   return {
     n,
@@ -247,7 +248,7 @@ function medir(ctx: Contexto, ajuste: AjusteDaFicha, n: number, semente: number)
   const rodadas: number[] = []
   let vitorias = 0
   for (let indice = 0; indice < n; indice += 1) {
-    const resumo = lutaAutomatica({ sistema, lutadores, semente: sementeDaLuta(semente, indice) })
+    const resumo = lutaAutomatica({ sistema, lutadores, semente: sementeDaLuta(semente, indice), opcoes: OPCOES_DO_TREINO })
     rodadas.push(resumo.rodada)
     if (resumo.fim.tipo === 'vitoria' && resumo.fim.vencedor === 'a') vitorias += 1
     ctx.feitas += 1

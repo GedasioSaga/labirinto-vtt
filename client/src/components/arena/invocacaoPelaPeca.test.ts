@@ -134,7 +134,7 @@ function golpeNo(arena: ReturnType<typeof entradaDaArena>, tokenId: string) {
 }
 
 describe('a Invocação completa (L2) na Arena', () => {
-  it('as 2 Armaduras nascem 2x2 coladas no Kael, o golpe nelas rola d20 + 5 e o bando sai quando o Kael cai', () => {
+  it('as 2 Armaduras nascem 2x2 coladas no Kael, o golpe nelas rola d20 + 5 e o bando sai quando o Kael cai', async () => {
     const arena = entradaDaArena({ a: [{ ficha: KAEL, casa: { col: 3, row: 2 } }], b: [{ ficha: ALGOZ, casa: { col: 8, row: 2 } }] })
     arena.vezDe(KAEL.nome)
     const kaelTokenId = arena.token(KAEL.nome)
@@ -145,7 +145,7 @@ describe('a Invocação completa (L2) na Arena', () => {
       [{ hp: 150, dano: 50, blocos: 3 }, 2],
       [{ hp: 150, dano: 50, blocos: 3 }, 2],
     ])
-    expect(colocarPendentesNaArena()).toHaveLength(2)
+    expect(await colocarPendentesNaArena()).toHaveLength(2)
     expect(turnosDaArena().invocacoes ?? []).toEqual([])
 
     // Cada uma num bloco 2x2 inteiro da grade, sem casa de outra ficha, colado na casa do Kael.
@@ -181,13 +181,13 @@ describe('a Invocação completa (L2) na Arena', () => {
     expect((turnosDaArena().invocados ?? []).filter((invocado) => invocado.donoTokenId === kaelTokenId)).toEqual([])
   })
 
-  it('o Cavaleiro de antes (sem desvio na peça) nasce com a pílula "Não reage" e o golpe nele vai direto ao dano', () => {
+  it('o Cavaleiro de antes (sem desvio na peça) nasce com a pílula "Não reage" e o golpe nele vai direto ao dano', async () => {
     const arena = entradaDaArena({ a: [{ ficha: KAEL, casa: { col: 3, row: 2 } }], b: [{ ficha: ALGOZ, casa: { col: 5, row: 2 } }] })
     arena.vezDe(KAEL.nome)
     const kaelTokenId = arena.token(KAEL.nome)
     const pedidos = pedidosDaVez(batalhaDaArena, CENA_DA_ARENA, AUTOR_DA_ARENA)
     expect(pedidos.invocar?.(pedidoDeInvocacao(kaelTokenId, CHAMADO.id, OPCAO_PRINCIPAL, null, null))).toBe(true)
-    const [cavaleiro] = colocarPendentesNaArena()
+    const [cavaleiro] = await colocarPendentesNaArena()
     if (cavaleiro === undefined) throw new Error('o Cavaleiro não nasceu')
     expect((turnosDaArena().selos ?? []).filter((selo) => selo.tokenId === cavaleiro).map((selo) => selo.nome)).toEqual([NOME_DO_NAO_REAGE])
 

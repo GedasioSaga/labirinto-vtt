@@ -13,7 +13,7 @@ import { tecnicasNoMenu, type TecnicaNoMenu } from '../batalha/acoes'
 import { SELOS_COM_REGRA } from '../batalha/condicoes'
 import { COMO_MARCA } from '../batalha/marca'
 import { TIPOS_QUE_BATEM, TIPOS_QUE_CAUSAM } from '../batalha/mecanica/modelo'
-import { CHAVES_DO_PEDIDO_DA_CONDICAO, FAMILIAS_DAS_PECAS } from '../batalha/mecanica/pecas'
+import { CHAVES_DA_INVOCACAO, CHAVES_DO_PEDIDO_DA_CONDICAO, FAMILIAS_DAS_PECAS } from '../batalha/mecanica/pecas'
 import { BLOQUEIOS_DA_CONDICAO, FAMILIAS_DA_CONDICAO, TIPOS_DE_SAIDA } from '../condicoes/modelo'
 import { TIPOS_DO_ITEM } from '../itens/modelo'
 import type { Personagem } from '../personagem'
@@ -67,6 +67,7 @@ describe('o registro de cobertura do robô (B3)', () => {
       ...diferencas('selosComRegra', SELOS_COM_REGRA),
       ...diferencas('itens', TIPOS_DO_ITEM),
       ...diferencas('respostasDaMarca', COMO_MARCA),
+      ...diferencas('invocacao', CHAVES_DA_INVOCACAO.filter((chave) => chave !== 'tipo')),
       ...diferencas('acoesDaLoja', acoesDaLoja),
     ]).toEqual([])
   })

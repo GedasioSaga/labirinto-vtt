@@ -1,6 +1,7 @@
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { FimDaLuta, TetosDaLuta } from './fimDaLuta'
 import { lutaAutomatica } from './lutaAutomatica'
+import { OPCOES_DO_TREINO } from './opcoesDoRobo'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
 import { sementeValida } from './sorteio'
 
@@ -109,7 +110,7 @@ function serieSobre(pedido: PedidoDaSerie, aviso: AvisoDeProgresso | undefined, 
   const lutas: LutaDaSerie[] = []
   for (let indice = 0; indice < LUTAS_DA_SERIE; indice += 1) {
     const semente = sementeDaLuta(pedido.semente, indice)
-    const resumo = lutaAutomatica({ sistema: pedido.sistema, lutadores: pedido.lutadores, semente, tetos: pedido.tetos })
+    const resumo = lutaAutomatica({ sistema: pedido.sistema, lutadores: pedido.lutadores, semente, tetos: pedido.tetos, opcoes: OPCOES_DO_TREINO })
     const { fim } = resumo
     if (fim.tipo === 'vitoria') vitorias[fim.vencedor] += 1
     else if (fim.tipo === 'todosCaidos') empates.todosCaidos += 1

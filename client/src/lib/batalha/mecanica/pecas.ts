@@ -1153,7 +1153,7 @@ function opcoesDaInvocacaoV8(peca: Cru, onde: string): Partial<PecaInvocacao> {
 /** L2: as chaves que só a versão 8 diz (todas opcionais). */
 const CHAVES_DA_INVOCACAO_V8 = ['imagem', 'tamanho', 'porUso', 'gastaCarga', 'reage', 'aoNascer', 'someComODono', 'ultraForca', 'ultraNome', 'ultraImagem', 'ultraTamanho', 'ultraTiraComuns', 'ultraGastaCarga'] as const satisfies readonly (keyof PecaInvocacao)[]
 /** As chaves que a peça Invocação aceita. */
-const CHAVES_DA_INVOCACAO: readonly string[] = ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga', ...CHAVES_DA_INVOCACAO_V8]
+export const CHAVES_DA_INVOCACAO: readonly string[] = ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga', ...CHAVES_DA_INVOCACAO_V8]
 
 function lerInvocacao(peca: Cru, onde: string): PecaInvocacao {
   soChaves(peca, CHAVES_DA_INVOCACAO, onde)

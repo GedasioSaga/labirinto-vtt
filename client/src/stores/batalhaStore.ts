@@ -2,6 +2,7 @@ import { useStore, type StoreApi, type UseBoundStore } from 'zustand'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import type { PonteDaBatalha } from '../lib/batalha/ponte'
 import { secureRollDie } from '../lib/dice'
+import { ligarDesvioDosInvocados } from './batalha/desvioDosInvocados'
 import { useBatalhaDBTStore } from './batalhaDBTStore'
 import {
   criarBatalhaStore as criarBatalhaStoreComDependencias,
@@ -78,6 +79,10 @@ export function criarBatalhaStore(mesa: MesaDaBatalha): LojaDaBatalha {
 
 /** A batalha da mesa de verdade (aventura ou pasta): a que o App, o host e a ponte usam. */
 export const useBatalhaStore: LojaDaBatalha = criarBatalhaStore(mesaDaAventura)
+
+// L2 parte 2 (laboratório §3.2): no mapa, o host rola sozinho o d20 + N do invocado que "desvia sozinho" (a Arena roda
+// a mesma decisão no relógio do boneco). Fica ligado a vida toda: a loja da mesa de verdade nunca é trocada.
+ligarDesvioDosInvocados(useBatalhaStore, { tipo: 'mestre' })
 
 /**
  * A ponte que o host usa (S1: `App.tsx` a passa às duas pontes como

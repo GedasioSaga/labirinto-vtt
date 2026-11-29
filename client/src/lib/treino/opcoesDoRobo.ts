@@ -27,7 +27,17 @@ export interface OpcoesDoRobo {
   readonly marca: boolean
   /** Transformações (a forma desligada que ele paga). Desligada: nunca ativa forma. */
   readonly formas: boolean
+  /**
+   * L2 (laboratório de mecânicas §3.3): a INVOCAÇÃO. Ligada, a mesa da luta de teste cria o invocado (`criarMesaEmMemoria`
+   * com `comInvocados`), o robô invoca quando o máximo não está cheio e ele paga (o Ultra primeiro: com a carga cheia,
+   * ele vale) e joga a carta do bando (cada membro no alvo sugerido); o dano do bando soma na linha do dono. Desligada:
+   * a técnica de invocação fica de fora, como antes (o duelo e a luta do site ainda não invocam).
+   */
+  readonly invocacao: boolean
 }
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false }
+
+/** O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação. O site segue com `OPCOES_DE_HOJE`. */
+export const OPCOES_DO_TREINO: OpcoesDoRobo = { ...OPCOES_DE_HOJE, invocacao: true }

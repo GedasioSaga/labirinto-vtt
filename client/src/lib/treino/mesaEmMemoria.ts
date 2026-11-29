@@ -3,7 +3,8 @@ import type { Casa } from '../batalha/blocos'
 import type { Equipe } from '../batalha/equipes'
 import { registrarCopiaDaFicha } from '../batalha/mecanicasAMao'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import { fichaSemHp } from '../livros/combate'
+import type { Token } from '../../types/map'
+import { ehInvocadoTemporario, fichaSemHp } from '../livros/combate'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 
@@ -316,12 +317,12 @@ export function equipesDasVagas(vagas: readonly VagaDaLuta[]): Equipe[] {
  * e a luta que volta do servidor reiniciado também. Por isso ninguém chama
  * `esquecerCopiaDaFicha`: os ids são poucos e fixos, o registro não cresce.
  */
-export function criarMesaEmMemoria<L extends LadoDaLuta>(sistema: SistemaDeRpg | null, lutadores: LutadoresDaLuta<L>, grade?: GradeDaArena): MesaDaLuta<L> {
-  const vagas = lutadores.vagas
+export function criarMesaEmMemoria<L extends LadoDaLuta>(sistema: SistemaDeRpg | null, lutadores: LutadoresDaLuta<L>, grade?: GradeDaArena, comInvocados = false): MesaDaLuta<L> {
+  let vagas = lutadores.vagas
   for (const vaga of vagas) registrarCopiaDaFicha(vaga.personagemId, vaga.origem)
   const porId = new Map(lutadores.personagens.map((personagem) => [personagem.id, personagem]))
   const casas = casasIniciais(vagas, grade ?? (soOsDoisLados(vagas) ? GRADE_DO_TREINO : GRADE_MEDIA))
-  const tokens: readonly TokenDaVaga[] = vagas.map((vaga) => {
+  let tokens: readonly TokenDaVaga[] = vagas.map((vaga) => {
     const copia = porId.get(vaga.personagemId)
     if (copia === undefined) throw new RangeError(`vaga ${vaga.id} do treino sem a cópia ${vaga.personagemId}`)
     const casa = casas.get(vaga.tokenId)
@@ -331,7 +332,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(sistema: SistemaDeRpg |
   const equipes = equipesDasVagas(vagas)
   let personagens = lutadores.personagens
 
-  return {
+  const mesa: MesaDaLuta<L> = {
     personagens: () => personagens,
     sistema: () => sistema,
     equipes: () => equipes,
@@ -347,4 +348,60 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(sistema: SistemaDeRpg |
     tokens: () => tokens,
     lutadores: () => ({ vagas, personagens }),
   }
+  if (!comInvocados) return mesa
+
+  // L2 parte 2 (laboratório §3.3, Balanceador): a opção `invocacao` do robô liga a invocação na luta de teste. O
+  // invocado é mais uma vaga do lado do dono (`a1i1`, `a1i2`...), com a cópia e o token dele, e sai pelo `tirarInvocado`
+  // (vida 0 do dono com "some quando o dono cai", o Ultra que tira os comuns, o Desfazer) ou no fim da luta. A luta
+  // retomada de JSON reconhece os dela pela marca da ficha (`invocadoPor`).
+  const nascidos = new Map<string, number>()
+  const donoDaVaga = (personagem: Personagem): VagaDaLuta<L> | undefined => vagas.find((vaga) => vaga.personagemId === personagem.combate?.invocadoPor)
+  const ehNascido = (vaga: VagaDaLuta<L>): boolean => {
+    const copia = personagens.find((personagem) => personagem.id === vaga.personagemId)
+    return copia !== undefined && ehInvocadoTemporario(copia)
+  }
+  const tirar = (tokenId: string): { personagem: Personagem | null; token: Token | null } => {
+    const vaga = vagas.find((candidata) => candidata.tokenId === tokenId && ehNascido(candidata))
+    const token = tokens.find((candidato) => candidato.id === tokenId)
+    if (vaga === undefined || token === undefined) return { personagem: null, token: null }
+    const personagem = personagens.find((candidato) => candidato.id === vaga.personagemId) ?? null
+    vagas = vagas.filter((candidata) => candidata !== vaga)
+    tokens = tokens.filter((candidato) => candidato !== token)
+    personagens = personagens.filter((candidato) => candidato.id !== vaga.personagemId)
+    return { personagem, token: { id: token.id, characterId: token.characterId, name: token.name, x: token.col, y: token.row, size: 1, image: null } }
+  }
+  return {
+    ...mesa,
+    criarInvocado: (_sceneKey, personagem, token) => {
+      if (personagem === null || token === null || tokens.some((candidato) => candidato.id === token.id)) return false
+      const dono = donoDaVaga(personagem)
+      if (dono === undefined) return false
+      let numero = (nascidos.get(dono.id) ?? 0) + 1
+      // A luta retomada de JSON já traz os dela: o número segue depois do maior.
+      while (vagas.some((vaga) => vaga.id === `${dono.id}i${numero}`)) numero += 1
+      nascidos.set(dono.id, numero)
+      const casa = casaDoPontoDoTreino(token)
+      vagas = [...vagas, { id: `${dono.id}i${numero}`, lado: dono.lado, personagemId: personagem.id, tokenId: token.id, origem: personagem.id, reage: 'parado' }]
+      tokens = [...tokens, { id: token.id, characterId: personagem.id, name: token.name, col: casa.col, row: casa.row }]
+      personagens = [...personagens, personagem]
+      return true
+    },
+    tirarInvocado: (_sceneKey, _personagemId, tokenId) => tirar(tokenId),
+    limparInvocados: () => {
+      for (const vaga of vagas.filter(ehNascido)) tirar(vaga.tokenId)
+    },
+  }
+}
+
+/**
+ * A casa de um ponto da luta de teste: a grade dela não tem pixels (1 unidade = 1 casa), então o "Colocar" do robô
+ * manda a coluna e a linha como x e y (`pontoDaCasaDoTreino`).
+ */
+export function casaDoPontoDoTreino(ponto: { x: number; y: number }): CasaDoTreino {
+  return { col: Math.round(ponto.x), row: Math.round(ponto.y) }
+}
+
+/** O ponto que o "Colocar" da luta de teste manda para nascer na `casa`. */
+export function pontoDaCasaDoTreino(casa: CasaDoTreino): { x: number; y: number } {
+  return { x: casa.col, y: casa.row }
 }
