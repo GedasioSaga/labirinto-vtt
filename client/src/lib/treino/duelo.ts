@@ -620,12 +620,21 @@ function reacaoRecalculada(pedido: PedidoDeReacao, turnos: TurnosDaCena, persona
 }
 
 /**
+ * O "rolei fora" da marca (`passou`/`falhou`): só na mesa, com o mestre. O
+ * duelo e a luta do site recusam (`foraDoDuelo`); o robô do Judge na luta
+ * (`luta.ts`) pula o mesmo, para jogar como a regra deixa as pessoas.
+ */
+export function marcaRoladaFora(pedido: Pick<PedidoDeMarca, 'como'>): boolean {
+  return pedido.como === 'passou' || pedido.como === 'falhou'
+}
+
+/**
  * A resposta à marca refeita: o "rolei fora" é da mesa; o teste rola com o
  * modificador da ficha (o rank do atributo com os selos, `modificadorDoTeste`
  * na store), nunca o digitado, como o bônus da reação.
  */
 function marcaRecalculada(pedido: PedidoDeMarca): Recalculo<PedidoDeMarca> {
-  if (pedido.como === 'passou' || pedido.como === 'falhou') return recusa('foraDoDuelo')
+  if (marcaRoladaFora(pedido)) return recusa('foraDoDuelo')
   return { ok: true, pedido: { tipo: 'marcar', lembreteId: pedido.lembreteId, como: pedido.como } }
 }
 

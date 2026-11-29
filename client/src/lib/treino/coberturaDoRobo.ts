@@ -1,0 +1,402 @@
+import type { BatalhaState } from '../../stores/batalha/tipos'
+import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../batalha/combate'
+import type { SELOS_COM_REGRA } from '../batalha/condicoes'
+import type { ComoMarca } from '../batalha/marca'
+import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
+import type { FamiliaDaPeca, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
+import type { MesaDaBatalha } from '../batalha/mesa'
+import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
+import type { TipoDoItem } from '../itens/modelo'
+import type { PecaDoItem } from '../itens/pecasDoItem'
+import type { OpcoesDoRobo } from './opcoesDoRobo'
+
+/**
+ * O REGISTRO DE COBERTURA DO ROBÔ (balanceador completo, docs/design/balanceador-completo/PLANO.md §4, B3): o "sempre"
+ * do pedido de 29/11 ("sempre que tiver uma mudança ou adição, adicionar no balanceamento"). Uma tabela por eixo do
+ * motor, cada uma um `Record` exaustivo da união dele com `satisfies`: tipo novo na união sem linha aqui = erro do tsc
+ * do client e do Worker (o robô lê os motivos daqui, e o robô vai embutido no Worker pelo `duelo.ts`).
+ *
+ * QUEM CRIA MECÂNICA NOVA faz 3 coisas: a linha aqui (como o robô a usa, ou por que pula); se for `robo`, o uso no
+ * robô atrás da opção; se pedir opção nova, a chave em `opcoesDoRobo.ts` (e no menu "O que considerar", B4).
+ *
+ * - `motor`: a regra da batalha aplica sozinha, ninguém decide (já vale no balanceador: a luta é a mesma do app).
+ * - `robo`: o robô decide e usa; `opcao` = a chave de `OpcoesDoRobo` que liga isso (`null` = sempre).
+ * - `pula`: o robô, ou a mesa do teste, ainda não faz; o `motivo` vai para a tela "O que ficou de fora" (B4).
+ *
+ * O teste `coberturaDoRobo.test.ts` confere o que o tsc não vê: as listas de execução (as famílias, os bloqueios, as
+ * saídas, os tipos, as funções da store) têm linha e nenhuma linha sobra; toda `opcao` existe; todo motivo diz algo.
+ * Puro: só tipos de fora, nenhum import de valor (o Worker não ganha nada no pacote).
+ */
+
+export type Cobertura =
+  | { readonly como: 'motor' }
+  | { readonly como: 'robo'; readonly opcao: keyof OpcoesDoRobo | null }
+  | { readonly como: 'pula'; readonly motivo: string; readonly opcao?: keyof OpcoesDoRobo }
+
+const MOTOR: Cobertura = { como: 'motor' }
+const SEMPRE: Cobertura = { como: 'robo', opcao: null }
+
+function pelaOpcao(opcao: keyof OpcoesDoRobo): Cobertura {
+  return { como: 'robo', opcao }
+}
+
+function pula(motivo: string): Cobertura {
+  return { como: 'pula', motivo }
+}
+
+// ─── Os motivos que se repetem (uma coisa, um lugar) ─────────────────────────
+
+const SEM_MAPA_ANDAR = 'andar, empurrar e puxar: a luta de teste não tem mapa, ninguém sai do lugar'
+const SEM_MAPA_AREA = 'área: a luta de teste não tem mapa, a técnica pega só o alvo escolhido'
+const SEM_MAPA_CHAO = 'zona e aura no chão: a luta de teste não tem mapa, elas não pegam ninguém'
+const SO_O_D20 = 'técnica de reação: o robô ainda se defende só com o d20'
+const SEM_ITENS = 'item da mochila: o robô ainda não usa consumíveis nem balas especiais'
+const SEM_INVOCAR = 'invocação: a luta de teste ainda não cria o invocado'
+const SO_OS_ESCOLHIDOS = 'companions: na luta de teste entram só as fichas escolhidas'
+const DO_MESTRE = 'ferramenta do mestre na mesa: a luta de teste não tem mestre'
+const FORMA_DO_MESTRE = 'forma em que o mestre decide os números: a luta de teste não tem mestre'
+const SO_DA_AVENTURA = 'batalha salva da aventura: a luta de teste não fica salva no mapa'
+
+// ─── A técnica que o robô deixa de fora pela leitura dela (`motivoDoPulo` em robo.ts) ─────────────
+
+/** Por que o robô nunca manda a técnica na vez, lida a ficha. */
+export type PuloDoRobo = 'aMao' | 'custoPerguntado' | 'semAcao' | 'custoQueDerruba' | 'curaQueNaoDevolve' | 'curaComDano' | 'ajudaComDano' | 'danoIlegivel' | 'semPapel'
+
+export const PULOS_DO_ROBO: Readonly<Record<PuloDoRobo, string>> = {
+  aMao: 'marcada À mão: o mestre a resolve na mesa, o robô não a usa',
+  custoPerguntado: 'custo perguntado na hora: a tela perguntaria quanto pagar, o robô não usa',
+  semAcao: 'sem ação que o robô leia na ficha: ele não sabe quando usar',
+  custoQueDerruba: 'o custo em HP derrubaria quem usa',
+  curaQueNaoDevolve: 'cura que não devolve vida (só tira condições): o robô usa só a cura que devolve vida',
+  curaComDano: 'cura que também dá dano: o robô não sabe se cura ou bate',
+  ajudaComDano: 'ajuda com número de dano: o robô usa só a ajuda sem dano',
+  danoIlegivel: 'dano que a conta não lê (sem número, ou "Dano da arma" sem arma)',
+  semPapel: 'sem dano, cura, Buff nem Debuff: o robô não sabe o que ela faz',
+}
+
+// ─── As peças da técnica (`FAMILIAS_DAS_PECAS`, mais o Acumulador do editor) ─────────────────────
+
+export const COBERTURA_DAS_PECAS = {
+  /** A 1ª resposta de cada pergunta (`respostasPadrao`); a Esperta (B9) escolhe a de mais dano. */
+  pergunta: SEMPRE,
+  imbuir: pula('Imbuir: o robô sempre responde "Não" (nunca imbui a arma)'),
+  /** Dispara sozinha; o "Ativar" vira lembrete, que o robô responde pelas passivas. */
+  gatilho: MOTOR,
+  raca: MOTOR,
+  transformacao: pelaOpcao('formas'),
+  status: MOTOR,
+  diminui: MOTOR,
+  /** Na técnica, marca no acerto (o motor) ou pela 1ª resposta do "Marcar?"; na passiva, o lembrete que o robô responde. */
+  marca: pelaOpcao('marca'),
+  invocacao: pula(SEM_INVOCAR),
+  devolve: pula('Devolve o golpe: vem com a técnica de reação, e o robô ainda se defende só com o d20'),
+  valor: MOTOR,
+  resiste: MOTOR,
+  /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
+  acumulador: MOTOR,
+} satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>
+
+// ─── Os efeitos da mecânica ─────────────────────────────────────────────────
+
+export const COBERTURA_DOS_EFEITOS = {
+  /** O golpe com selo sempre; o Buff e o Debuff sem dano pela opção `apoio`. */
+  selo: SEMPRE,
+  cura: pelaOpcao('cura'),
+  /**
+   * Conferido na B3: a limpeza das peças (`limpezaDasPecas`) lê o "tira condições" como cura de 0, e o robô deixa de
+   * fora a cura que não devolve nada. Junto com uma cura, a limpeza vai com ela (o motor tira).
+   */
+  tirarSelos: pula('só tirar condições: o robô usa a técnica apenas quando ela também cura'),
+  dreno: MOTOR,
+  reviver: pula('reviver: o robô ainda não olha os aliados caídos'),
+  mover: pula(SEM_MAPA_ANDAR),
+  zona: pula(SEM_MAPA_CHAO),
+  aMao: pula('efeito à mão: o app só lembra o mestre, e a luta de teste não tem mestre'),
+} satisfies Record<Efeito['tipo'], Cobertura>
+
+/** Versão 7 (condições personalizáveis): a condição que o selo põe (a variação, a própria) e o pedido dela. O motor resolve tudo. */
+export const COBERTURA_DA_CONDICAO_POSTA = {
+  ajuste: MOTOR,
+  propria: MOTOR,
+  pilhas: MOTOR,
+  forca: MOTOR,
+  semRegra: MOTOR,
+} satisfies Record<keyof PedidoDaCondicaoPosta | keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'ajuste' | 'propria'>, Cobertura>
+
+export const COBERTURA_DOS_USOS = {
+  ativa: SEMPRE,
+  reacao: pula(SO_O_D20),
+  /** Na vez, como ativa; como reação, o d20 (o pedido `tecnica`, abaixo). */
+  ativaOuReacao: SEMPRE,
+  passiva: pelaOpcao('passivas'),
+  /**
+   * Conferido na B3 ("Ligar e manter"): entra como ajuda quando o selo dela muda alguma conta (`ajudaComEfeito`); a
+   * mantida sem selo (o Imbuir mantido) fica de fora enquanto há golpe. O custo por vez chega como lembrete, que o robô paga.
+   */
+  manter: pelaOpcao('apoio'),
+} satisfies Record<UsoDaMecanica, Cobertura>
+
+export const COBERTURA_DAS_FORMAS = {
+  um: SEMPRE,
+  varios: pula('vários alvos (até N): o robô acerta só 1'),
+  linha: pula(SEM_MAPA_AREA),
+  quadrado: pula(SEM_MAPA_AREA),
+  raio: pula(SEM_MAPA_AREA),
+  cruz: pula(SEM_MAPA_AREA),
+  leque: pula(SEM_MAPA_AREA),
+} satisfies Record<FormaDoAlvo['tipo'], Cobertura>
+
+/** Como o golpe bate e o que ele causa: a regra de cada tipo é do motor. */
+export const COBERTURA_DOS_TIPOS_DO_GOLPE = {
+  impacto: MOTOR,
+  cortante: MOTOR,
+  perfurante: MOTOR,
+  queimadura: MOTOR,
+  veneno: MOTOR,
+  congelamento: MOTOR,
+  choque: MOTOR,
+  cegueira: MOTOR,
+  enfraquecer: MOTOR,
+  outro: MOTOR,
+} satisfies Record<TipoDoGolpe, Cobertura>
+
+// ─── As condições (`lib/condicoes/modelo.ts`) ──────────────────────────────
+
+export const COBERTURA_DA_CONDICAO = {
+  vez: MOTOR,
+  atributo: MOTOR,
+  /** Cada bloqueio tem a linha dele (`COBERTURA_DOS_BLOQUEIOS`). */
+  bloqueio: MOTOR,
+  ataque: MOTOR,
+  deslocamento: pula('deslocamento (o Lento): na luta de teste ninguém anda'),
+  danoCura: MOTOR,
+  anula: MOTOR,
+  gatilho: MOTOR,
+  marca: MOTOR,
+  aura: pula(SEM_MAPA_CHAO),
+  contra: MOTOR,
+  /** Versão 7: a Nota só lembra. */
+  nota: pula('nota da condição: só lembra o mestre, nada acontece na luta de teste'),
+} satisfies Record<FamiliaDaPecaDaCondicao, Cobertura>
+
+export const COBERTURA_DOS_BLOQUEIOS = {
+  perdeVez: MOTOR,
+  naoReage: MOTOR,
+  reageDesv: MOTOR,
+  naoDesvia: MOTOR,
+  naoMove: pula('não pode se mover: na luta de teste ninguém anda, então não muda nada'),
+  naoTecnica: MOTOR,
+  soSimples: MOTOR,
+  /** O motor recusa o golpe; o robô monta todos para um alvo só e perde a vez (B5). */
+  naoAlvo: pula('não pode ser alvo: o robô ainda não troca de alvo e perde a vez'),
+} satisfies Record<BloqueioDaCondicao, Cobertura>
+
+export const COBERTURA_DAS_SAIDAS = {
+  /** O d20 do fim da vez. */
+  teste: MOTOR,
+  /** O "Tentar sair": o robô sempre tenta (o motor paga se puder, senão rola). */
+  pagar: SEMPRE,
+  cura: MOTOR,
+  dano: MOTOR,
+  agir: MOTOR,
+} satisfies Record<TipoDaSaida, Cobertura>
+
+/** As de fábrica com regra pelo nome (`SELOS_COM_REGRA`): o motor aplica. */
+export const COBERTURA_DOS_SELOS_COM_REGRA = {
+  Atordoado: MOTOR,
+  Paralisado: MOTOR,
+  Aéreo: MOTOR,
+  Cego: MOTOR,
+  Marcado: MOTOR,
+  Sangrando: MOTOR,
+  Queimando: MOTOR,
+  'Cura reduzida': MOTOR,
+  Envenenado: MOTOR,
+  /** O "só ação simples" é do motor; o deslocamento dele, a linha `deslocamento` acima. */
+  Lento: MOTOR,
+  Confuso: MOTOR,
+} satisfies Record<(typeof SELOS_COM_REGRA)[number], Cobertura>
+
+// ─── Itens e armas ──────────────────────────────────────────────────────────
+
+export const COBERTURA_DOS_ITENS = {
+  corpo: SEMPRE,
+  fogo: SEMPRE,
+  hibrida: SEMPRE,
+  municao: pula(SEM_ITENS),
+  arremesso: SEMPRE,
+  consumivel: pula(SEM_ITENS),
+  /** O bônus de CA, Escudo e atributo vale sozinho. */
+  equipamento: MOTOR,
+  /** Só narra: nada a decidir. */
+  outros: MOTOR,
+} satisfies Record<TipoDoItem, Cobertura>
+
+/** As peças do "Ao acertar" da arma (o motor) e do "Ao usar" do consumível (que o robô ainda não usa: `consumivel`). */
+export const COBERTURA_DAS_PECAS_DO_ITEM = {
+  condicao: MOTOR,
+  dano: MOTOR,
+  curar: MOTOR,
+  tirar: MOTOR,
+  empurrar: pula(SEM_MAPA_ANDAR),
+  status: MOTOR,
+  diminui: MOTOR,
+} satisfies Record<PecaDoItem['tipo'], Cobertura>
+
+// ─── Os pedidos à batalha ───────────────────────────────────────────────────
+
+export const COBERTURA_DOS_PEDIDOS = {
+  atacar: SEMPRE,
+  habilidade: SEMPRE,
+  concentrar: pelaOpcao('concentrar'),
+  mover: pula(SEM_MAPA_ANDAR),
+  transformar: pelaOpcao('formas'),
+  destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
+  item: pula(SEM_ITENS),
+  rolar: SEMPRE,
+  rerolar: pula('rerolar com Ponto Saga: o robô não gasta Ponto Saga'),
+  /** A melhor saída que o dado liberou (esquiva, metade, cheio), nunca o contra-ataque. */
+  escolher: SEMPRE,
+  /** A vaga "Fica parado", e o golpe de Overload ou Surpresa. */
+  naoReagir: SEMPRE,
+  passar: pula('tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'),
+  tecnica: pula(SO_O_D20),
+  semDano: pula('passar sem dano: é decisão do mestre na mesa, a luta de teste não tem mestre'),
+  /** O "Ativar" da passiva pronta; o lembrete, abaixo. */
+  passiva: pelaOpcao('passivas'),
+  /** A Preparação e o "Ativar" pela opção `passivas`; o "a cada turno" e o "Tentar sair" sempre. */
+  lembrete: SEMPRE,
+  /** O conserto da B3: a luta automática também responde (como, abaixo em `COBERTURA_DAS_RESPOSTAS_DA_MARCA`). */
+  marcar: pelaOpcao('marca'),
+} satisfies Record<PedidoDeAcao['tipo'] | PedidoDeReacao['tipo'] | PedidoDePassiva['tipo'] | PedidoDeMarca['tipo'], Cobertura>
+
+/** As respostas ao "Marcar o alvo?" (`COMO_MARCA`), na ordem em que o robô tenta (`RESPOSTAS_DA_MARCA` em robo.ts). */
+export const COBERTURA_DAS_RESPOSTAS_DA_MARCA = {
+  /** O d20 do motor contra a CD da passiva. */
+  teste: pelaOpcao('marca'),
+  /** O "Marcar" da passiva sem custo, e o teste sem CD (o "rolei fora"), que o robô dá por passado: o teto de cima. */
+  passou: pelaOpcao('marca'),
+  sp: pelaOpcao('marca'),
+  falhou: pula('teste rolado fora que falhou: sem CD o robô dá o teste por passado (desligue a marca para ver a passiva sem ela)'),
+  /** Quando nada vale (SP curto, alvo já marcado), e sempre com a opção `marca` desligada. */
+  agoraNao: SEMPRE,
+} satisfies Record<ComoMarca, Cobertura>
+
+// ─── As funções da store da batalha e as capacidades da mesa ────────────────
+
+/** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
+export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
+
+export const COBERTURA_DAS_ACOES_DA_LOJA = {
+  /** A luta automática liga a batalha (`comecarLuta`). */
+  ligar: SEMPRE,
+  desligar: pula('desligar a batalha: a luta de teste acaba pelo próprio fim (vitória ou teto)'),
+  zerarCaminhos: pula(SEM_MAPA_ANDAR),
+  somarCaminho: pula(SEM_MAPA_ANDAR),
+  ligada: MOTOR,
+  reset: pula('zerar a store inteira: só o app, ao trocar de aventura'),
+  retomar: pula('retomar a batalha salva: a luta de teste volta pela luta gravada dela'),
+  encerrarSalva: pula(SO_DA_AVENTURA),
+  esquecerCenas: pula(SO_DA_AVENTURA),
+  passarVez: SEMPRE,
+  espelharPastilhas: MOTOR,
+  recalcularAuras: MOTOR,
+  /** O robô tenta e a regra recusa o que não vale. */
+  motivoDoAgir: MOTOR,
+  alcanceDaMira: pula('alcance da mira: a luta de teste não tem mapa, o alcance não é conferido'),
+  darVez: pula(DO_MESTRE),
+  moverCarta: pula(DO_MESTRE),
+  ordenarPelaAgilidade: pula(DO_MESTRE),
+  trocarDesempate: pula(DO_MESTRE),
+  incluirCombatente: pula(DO_MESTRE),
+  tirarCombatente: pula(DO_MESTRE),
+  adicionarCartaExtra: pula(DO_MESTRE),
+  removerCarta: pula(DO_MESTRE),
+  definirRegras: pula('regras do campo da cena: a luta de teste não tem cena'),
+  normalizarCena: MOTOR,
+  trocarEquipe: pula('trocar de equipe: as equipes da luta de teste são fixas'),
+  revelar: pula('revelar técnica oculta: a luta de teste não esconde nada de ninguém'),
+  registrarAjuste: MOTOR,
+  desfazer: pula('desfazer: a luta de teste não volta atrás'),
+  agir: SEMPRE,
+  reagir: SEMPRE,
+  darDano: pula(DO_MESTRE),
+  darAcoesExtras: pula(DO_MESTRE),
+  escolherArmas: pula('escolher as armas da luta: o robô usa as equipadas'),
+  zerarCarga: pula(DO_MESTRE),
+  motivoDoDarNaLuta: MOTOR,
+  recebeuNaLuta: MOTOR,
+  trocarPerfurante: pula('trocar o Perfurante do golpe: o robô manda o da ficha'),
+  moverJudge: pula(SEM_MAPA_ANDAR),
+  porSelo: pula('pôr selo à mão: o robô nunca põe selo por conta própria'),
+  editarSelo: pula(DO_MESTRE),
+  tirarSelo: pula(DO_MESTRE),
+  tirarSelosPeloUso: pula(SEM_ITENS),
+  renomearSelos: pula('renomear condições: só o catálogo do mestre'),
+  passiva: SEMPRE,
+  evoluir: pula('evoluir: o custo é digitado na tela, o robô não evolui'),
+  motivoDoEvoluir: MOTOR,
+  invocar: pula(SEM_INVOCAR),
+  colocarInvocado: pula(SEM_INVOCAR),
+  cancelarInvocacao: pula(SEM_INVOCAR),
+  decidirForma: pula(FORMA_DO_MESTRE),
+  cancelarForma: pula(FORMA_DO_MESTRE),
+  agirComInvocado: pula(SEM_INVOCAR),
+  escolherCompanions: pula(SO_OS_ESCOLHIDOS),
+  marcar: pelaOpcao('marca'),
+  ajustar: pula(DO_MESTRE),
+  contador: pula('contador manual: quem joga o mexe na mesa, o robô não'),
+  ajuda: pula('pedir ajuda ao aliado: no treino fica "Só na mesa"'),
+  vencerAjudas: MOTOR,
+} satisfies Record<AcaoDaLoja, Cobertura>
+
+/** O que a mesa da batalha oferece (`MesaDaBatalha`); a do teste (`mesaEmMemoria.ts`) oferece só as obrigatórias. */
+export const COBERTURA_DA_MESA = {
+  personagens: MOTOR,
+  sistema: MOTOR,
+  equipes: MOTOR,
+  ajustarPersonagem: MOTOR,
+  trocarEquipe: pula('trocar de equipe: as equipes da luta de teste são fixas'),
+  salvarEquipes: pula('trocar de equipe: as equipes da luta de teste são fixas'),
+  criarInvocado: pula(SEM_INVOCAR),
+  tirarInvocado: pula(SEM_INVOCAR),
+  limparInvocados: pula(SEM_INVOCAR),
+  porCompanionsAoLado: pula(SO_OS_ESCOLHIDOS),
+  tirarTokensDosCompanions: pula(SO_OS_ESCOLHIDOS),
+  posicaoDoToken: pula(SEM_MAPA_AREA),
+  mapaDoAlcance: pula('alcance da mira: a luta de teste não tem mapa, o alcance não é conferido'),
+  naLuz: pula('luz e escuridão: a luta de teste não tem luz'),
+  /** Sem mapa, a condição é selo da batalha, que conta o prazo sozinho: nada se perde. */
+  fichaDaCena: MOTOR,
+  fichasDaCena: MOTOR,
+  mudarFichaDaCena: MOTOR,
+  /** Sem mapa, a mochila que manda é a da ficha. */
+  mochilaDoBoneco: MOTOR,
+  gravarMochilaDoBoneco: MOTOR,
+  /** Ausente: a condição do acerto vira selo da batalha (o treino não deixa marca na ficha). */
+  condicoesCriadas: MOTOR,
+  catalogoDeCondicoes: pula('condição criada no catálogo do mestre: na luta de teste vale só pelo nome'),
+  empurrarToken: pula(SEM_MAPA_ANDAR),
+  deslocarToken: pula(SEM_MAPA_ANDAR),
+  voltarEmpurrao: pula(SEM_MAPA_ANDAR),
+} satisfies Record<keyof MesaDaBatalha, Cobertura>
+
+/** Todas as tabelas, pelo nome do eixo (o teste e a tela "O que ficou de fora" leem daqui). */
+export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<string, Cobertura>>>> = {
+  pecas: COBERTURA_DAS_PECAS,
+  efeitos: COBERTURA_DOS_EFEITOS,
+  condicaoPosta: COBERTURA_DA_CONDICAO_POSTA,
+  usos: COBERTURA_DOS_USOS,
+  formas: COBERTURA_DAS_FORMAS,
+  tiposDoGolpe: COBERTURA_DOS_TIPOS_DO_GOLPE,
+  condicao: COBERTURA_DA_CONDICAO,
+  bloqueios: COBERTURA_DOS_BLOQUEIOS,
+  saidas: COBERTURA_DAS_SAIDAS,
+  selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
+  itens: COBERTURA_DOS_ITENS,
+  pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
+  pedidos: COBERTURA_DOS_PEDIDOS,
+  respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
+  acoesDaLoja: COBERTURA_DAS_ACOES_DA_LOJA,
+  mesa: COBERTURA_DA_MESA,
+}

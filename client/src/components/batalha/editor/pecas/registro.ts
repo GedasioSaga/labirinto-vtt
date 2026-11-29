@@ -29,6 +29,7 @@ import { PecaResiste } from './PecaResiste'
  * mecânica (`aoMudarAMecanica`). O Acumulador não é peça da mecânica: edita o `cartao.acumulador` (D9).
  * As ligações noutro cartão (D8: a técnica da forma, a técnica que o acumulador libera) a peça grava
  * pelo requisito do outro cartão (`ArredoresDaPeca.aoMudarOutroCartao`, ligacoes.ts).
+ * Peça nova aqui também ganha a linha dela em lib/treino/coberturaDoRobo.ts (como o robô do balanceador a usa, ou por que pula).
  *
  * API pública (estável para E6): `PropsDaPeca`, `PecaNaTela`, `PropsDoAcumulador`, `AcumuladorNaTela`,
  * `RegistroDasPecas`, `REGISTRO_DAS_PECAS`, `ArredoresDaPeca`, `ORDEM_NA_TELA`, `entradaDaPeca`.

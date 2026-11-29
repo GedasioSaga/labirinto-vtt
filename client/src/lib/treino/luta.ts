@@ -7,7 +7,7 @@ import { bonusDaBatalha, bonusDaReacao } from '../batalha/selos'
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao } from '../batalha/turnos'
 import { projetarParaTreino } from '../nuvem/projecao'
 import type { Personagem } from '../personagem'
-import { aplicarSangramentos, fimDaMesaDaJogada, jogarNaMesa, VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type QuemJoga, type RegraDoAndar } from './duelo'
+import { aplicarSangramentos, fimDaMesaDaJogada, jogarNaMesa, marcaRoladaFora, VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type QuemJoga, type RegraDoAndar } from './duelo'
 import type { FimDaLuta } from './fimDaLuta'
 import { fichaDoJuiz, juizNaoReage, type AjustesDoJuiz } from './juiz'
 import { AUTOR_DO_ROBO, type GolpesDaVez } from './lutaAutomatica'
@@ -26,6 +26,7 @@ import {
   type MesaDaLuta,
   type VagaDaLuta,
 } from './mesaEmMemoria'
+import { OPCOES_DE_HOJE } from './opcoesDoRobo'
 import { golpesDoRobo, marcaDoRobo, passivasDoRobo } from './robo'
 
 /**
@@ -427,12 +428,14 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
     if (pedido !== null) return batalha.reagir(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido) ? { jogou: true, golpesDaVez } : ROBO_PAROU
   }
   // O lembrete da marca de uma ficha dele (o teste, o SP ou "Agora não", que sempre passa).
-  const marca = marcaDoRobo(turnos, tokenDoRobo)
-  for (const pedido of marca?.pedidos ?? []) {
+  // B3 do balanceador completo: o robô da luta do site joga sempre com as opções de hoje (tudo ligado), e sem o
+  // "rolei fora", que a luta recusa das pessoas (`marcaRoladaFora`).
+  const marca = marcaDoRobo(turnos, tokenDoRobo, OPCOES_DE_HOJE)
+  for (const pedido of (marca?.pedidos ?? []).filter((candidato) => !marcaRoladaFora(candidato))) {
     if (batalha.marcar(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido)) return { jogou: true, golpesDaVez }
   }
   // R2: as passivas de uma ficha dele (fora da vez, sem gastar ação).
-  for (const pedido of passivasDoRobo({ turnos, vagas: aberta.mesa.vagas(), personagens: aberta.mesa.personagens(), sistema: aberta.mesa.sistema() }, tokenDoRobo)) {
+  for (const pedido of passivasDoRobo({ turnos, vagas: aberta.mesa.vagas(), personagens: aberta.mesa.personagens(), sistema: aberta.mesa.sistema() }, tokenDoRobo, OPCOES_DE_HOJE)) {
     if (batalha.passiva(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido)) return { jogou: true, golpesDaVez }
   }
   if ((turnos.golpes ?? []).some((golpe) => golpe.alvos.some((alvo) => alvo.danoFinal === undefined))) return ROBO_PAROU
@@ -442,7 +445,7 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
   const esperado = { cartaId: carta.id, rodada: turnos.rodada }
   const chave = chaveDaVez(turnos.rodada, carta.id)
   const jaDeu = golpesDaVez !== null && golpesDaVez.chave === chave ? golpesDaVez.golpes : 0
-  const golpes = golpesDoRobo({ turnos, regras, vagas: aberta.mesa.vagas(), personagens: aberta.mesa.personagens(), sistema: aberta.mesa.sistema(), golpesNaVez: jaDeu }, carta)
+  const golpes = golpesDoRobo({ turnos, regras, vagas: aberta.mesa.vagas(), personagens: aberta.mesa.personagens(), sistema: aberta.mesa.sistema(), golpesNaVez: jaDeu }, carta, OPCOES_DE_HOJE)
   for (const pedido of golpes) {
     if (batalha.agir(CENA_DA_LUTA, AUTOR_DO_ROBO, esperado, pedido)) return { jogou: true, golpesDaVez: { chave, golpes: jaDeu + 1 } }
   }

@@ -38,7 +38,9 @@ import { reacaoDoBoneco } from '../arena/reacaoDoBoneco'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
+import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
+import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -111,6 +113,13 @@ import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
  * (`passivasDoRobo`: o lembrete esperando resposta e a passiva cujo gatilho
  * bateu). O robô nunca põe selo por conta própria ("Pôr selo..."), nunca
  * desfaz forma e nunca invoca.
+ *
+ * AS OPÇÕES (`opcoesDoRobo.ts`, B3 do balanceador completo): a cura, a ajuda,
+ * o concentrar, as passivas, a marca e as formas ligam e desligam aqui; sem
+ * opções, `OPCOES_DE_HOJE` (tudo ligado, o robô de antes). O que o robô faz e
+ * o que pula, eixo por eixo do motor, está em `coberturaDoRobo.ts`: a peça, o
+ * efeito ou o pedido novo sem linha lá quebra o tsc. O motivo de pular uma
+ * técnica sai de lá (`motivoDoPulo`).
  *
  * Nada aqui olha id aleatório para decidir (carta, golpe e linha têm
  * `crypto.randomUUID`): só a ordem das vagas, das cartas e dos golpes, a vida
@@ -244,6 +253,12 @@ function semNumero(tecnica: TecnicaNoMenu): boolean {
   return tecnica.dano.tipo === 'semDano' || tecnica.dano.tipo === 'naoEntende'
 }
 
+/** A técnica de ajuda: o Tipo Buff, ou a montada que vale "em si" ou "nos aliados". */
+function ehDeAjuda(tecnica: TecnicaNoMenu): boolean {
+  const quem = pecasDoCartao(tecnica.cartao)?.alvo.quem
+  return tecnica.tipo.tipo === 'buff' || quem === 'si' || quem === 'aliados'
+}
+
 /**
  * O papel da técnica; `null` = o robô não usa (a de ajuda com número de dano,
  * a sem dano que não é cura, Buff nem Debuff). A cura é a que a regra chama
@@ -252,8 +267,7 @@ function semNumero(tecnica: TecnicaNoMenu): boolean {
  */
 function papelDaTecnica(tecnica: TecnicaNoMenu): PapelDaTecnica | null {
   if (limpezaDe(tecnica.cartao) !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
-  const quem = pecasDoCartao(tecnica.cartao)?.alvo.quem
-  if (tecnica.tipo.tipo === 'buff' || quem === 'si' || quem === 'aliados') return semNumero(tecnica) ? 'ajuda' : null
+  if (ehDeAjuda(tecnica)) return semNumero(tecnica) ? 'ajuda' : null
   if (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo') return 'golpe'
   return tecnica.tipo.tipo === 'debuff' && semNumero(tecnica) ? 'debuff' : null
 }
@@ -428,7 +442,7 @@ function tecnicasDeApoio(vez: VezDoRobo): readonly TecnicaNoMenu[] {
  * carga de agora, lida por `lerDano` como a store lê). `null` = a conta não
  * fecha (a regra recusa o pedido sem cobrar) ou a técnica não diz.
  */
-function quantoCura(tecnica: TecnicaNoMenu, vez: VezDoRobo): number | null {
+function quantoCura(tecnica: TecnicaNoMenu, vez: Pick<VezDoRobo, 'personagem' | 'sistema' | 'combate' | 'bonus'>): number | null {
   const limpeza = limpezaDe(tecnica.cartao)
   if (limpeza === null) return null
   const lida = lerDano(formulaDaCura(limpeza, vez.combate?.carga ?? 0), { personagem: vez.personagem, sistema: vez.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: vez.bonus })
@@ -578,8 +592,9 @@ function maiorEmRecarga(vez: VezDoRobo): number {
 /**
  * O que a carta da vez tenta, em ordem (ver "A ORDEM DA VEZ" no topo): cura,
  * forma, ajuda, concentrar, golpes, concentrar. Lista vazia = passar a vez.
+ * A opção desligada tira o passo dela (`opcoes`): o resto segue igual.
  */
-export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem): PedidoDeAcao[] {
+export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): PedidoDeAcao[] {
   const { sistema, turnos } = vista
   if (sistema === null || carta.personagemId === null || carta.bando !== undefined || vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return []
   const minhaVaga = vista.vagas.find((vaga) => vaga.tokenId === carta.tokenId)
@@ -599,7 +614,7 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem): PedidoDeA
   const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: vista.regras })
   const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
   const armas = armasUtilizaveis(personagem, combate)
-  const opcoes: readonly (ArmaDaFicha | null)[] = armas.length > 0 ? armas : [null]
+  const armasDoMenu: readonly (ArmaDaFicha | null)[] = armas.length > 0 ? armas : [null]
   const vez: VezDoRobo = {
     turnos,
     sistema,
@@ -608,7 +623,7 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem): PedidoDeA
     combate,
     acoes,
     bonus,
-    menus: opcoes.map((arma) => ({ arma, tecnicas: tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus) })),
+    menus: armasDoMenu.map((arma) => ({ arma, tecnicas: tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus) })),
     eu: naLuta.find((lutador) => lutador.vaga.tokenId === carta.tokenId),
     aliados: naLuta.filter((lutador) => lutador.vaga.lado === minhaVaga.lado),
     inimigos,
@@ -617,13 +632,13 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem): PedidoDeA
   const golpes = golpesNoAlvo(vez, alvo, sugestao)
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
-  const preparo = ultimo ? [] : [...formas(vez), ...ajudas(vez, golpes.length > 0)]
-  const podeConcentrar = motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
+  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.apoio ? ajudas(vez, golpes.length > 0) : [])]
+  const podeConcentrar = opcoes.concentrar && motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
   const antesDoGolpe = deGraca || (emRecarga > 0 && emRecarga >= VANTAGEM_PARA_ESPERAR * (golpes[0]?.dano ?? 0))
   return [
-    ...curas(vez),
+    ...(opcoes.cura ? curas(vez) : []),
     ...preparo,
     ...(antesDoGolpe ? [CONCENTRAR] : []),
     ...golpes.map((golpe) => golpe.pedido),
@@ -634,22 +649,40 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem): PedidoDeA
 /**
  * Como o robô responde ao lembrete da marca (o Olhar Artístico do Vincent),
  * na ordem de tentar: o TESTE primeiro (o d20 do motor, como a reação do
- * boneco rola o dela: com semente, a mesma luta), o SP só quando a passiva não
- * tem teste com CD (o SP é o que paga os golpes dele) e, se nenhum valer
- * (SP curto, alvo já marcado), "Agora não", que sempre tira o lembrete.
+ * boneco rola o dela: com semente, a mesma luta); "Passou" quando a store
+ * recusa o teste por não ter CD (a passiva montada pela peça Marca nunca tem:
+ * na mesa, a pessoa rola fora e o mestre diz) ou quando a passiva não pede
+ * nada (é o "Marcar" sem custo); o SP só depois (o SP é o que paga os golpes
+ * dele) e, se nenhum valer (SP curto, alvo já marcado), "Agora não", que
+ * sempre tira o lembrete. Sem CD, o robô dá o teste por passado: é o teto de
+ * cima da passiva, e a opção `marca` desligada mostra o de baixo. O duelo e a
+ * luta do site recusam o "rolei fora" (`marcaRoladaFora`, em `duelo.ts`), e o
+ * robô deles segue como antes.
  */
-const RESPOSTAS_DA_MARCA: readonly ComoMarca[] = ['teste', 'sp', 'agoraNao']
+const RESPOSTAS_DA_MARCA: readonly ComoMarca[] = ['teste', 'passou', 'sp', 'agoraNao']
+
+/** Com a opção `marca` desligada: só "Agora não" (o lembrete sai, ninguém marca). */
+const SEM_A_MARCA: readonly ComoMarca[] = ['agoraNao']
+
+/** O lembrete da marca que o robô responde: a ficha que acertou, a passiva da marca e os pedidos, na ordem de tentar. */
+export interface MarcaDoRobo {
+  tokenId: string
+  /** O cartão da passiva da marca (o uso que a aba das 100 lutas conta). */
+  cartaoId: string
+  pedidos: PedidoDeMarca[]
+}
 
 /**
  * O primeiro lembrete da marca (na ordem) de uma ficha que o robô joga
- * (`doRobo`): a ficha que atirou e os pedidos, na ordem de tentar; `null` =
- * nenhum. Quem executa tenta um por um: a store recusa o que não vale (sem
- * CD, SP insuficiente).
+ * (`doRobo`); `null` = nenhum. Quem executa tenta um por um: a store recusa o
+ * que não vale (o teste sem CD, o "Passou" com o teste que rola no app, SP
+ * insuficiente), e "Agora não" sempre passa.
  */
-export function marcaDoRobo(turnos: Pick<TurnosDaCena, 'lembretesDaMarca'>, doRobo: (tokenId: string) => boolean): { tokenId: string; pedidos: PedidoDeMarca[] } | null {
+export function marcaDoRobo(turnos: Pick<TurnosDaCena, 'lembretesDaMarca'>, doRobo: (tokenId: string) => boolean, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): MarcaDoRobo | null {
   const lembrete = (turnos.lembretesDaMarca ?? []).find((candidato) => doRobo(candidato.tokenId))
   if (lembrete === undefined) return null
-  return { tokenId: lembrete.tokenId, pedidos: RESPOSTAS_DA_MARCA.map((como): PedidoDeMarca => ({ tipo: 'marcar', lembreteId: lembrete.id, como })) }
+  const respostas = opcoes.marca ? RESPOSTAS_DA_MARCA : SEM_A_MARCA
+  return { tokenId: lembrete.tokenId, cartaoId: lembrete.cartaoId, pedidos: respostas.map((como): PedidoDeMarca => ({ tipo: 'marcar', lembreteId: lembrete.id, como })) }
 }
 
 /** O atributo de maior valor da cópia (empate: a ordem do sistema): o que a Preparação para a Batalha reforça. */
@@ -679,19 +712,23 @@ function ativarPassiva(passiva: PassivaNaTira, tokenId: string, inimigo: Lutador
  * pular) sempre tira o lembrete. A Preparação para a Batalha: +20 no atributo
  * mais alto. O "a cada turno" (o efeito da passiva, o custo da forma e da
  * técnica mantida, o selo que tira por vez): Aplicar. O "ativar" de uma
- * passiva: Ativar.
+ * passiva: Ativar. Com a opção `passivas` desligada, a Preparação e o "ativar"
+ * vão direto ao "Agora não"; o "a cada turno" e o "Tentar sair" seguem iguais
+ * (são regra e custo: o "Agora não" neles tiraria o dano e o custo).
  */
-function respostasDoLembrete(lembrete: LembreteDaPassiva, lutador: Lutador, turnos: TurnosDaCena, sistema: SistemaDeRpg, inimigo: Lutador | undefined): PedidoDePassiva[] {
+function respostasDoLembrete(lembrete: LembreteDaPassiva, lutador: Lutador, turnos: TurnosDaCena, sistema: SistemaDeRpg, inimigo: Lutador | undefined, opcoes: OpcoesDoRobo): PedidoDePassiva[] {
   const { tokenId } = lutador.vaga
   const { cartaoId } = lembrete
   const pular: PedidoDePassiva = { tipo: 'lembrete', tokenId, cartaoId, aplicar: false }
   if (ehLembreteDaPreparacao(lembrete)) {
+    if (!opcoes.passivas) return [pular]
     const atributoId = atributoMaisAlto(lutador.copia, sistema)
     return atributoId === null ? [pular] : [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true, atributoId }, pular]
   }
   if (lembrete.tipo === 'porTurno') return [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true }, pular]
   // Rework das condições (D8, E5): o robô sempre tenta sair (o host paga se puder, senão rola, como o NPC).
   if (ehLembreteDaSaida(lembrete)) return [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true }, pular]
+  if (!opcoes.passivas) return [pular]
   const passiva = passivasDoLutador(turnos, sistema, lutador).find((candidata) => candidata.cartao.id === cartaoId)
   const ativar = passiva === undefined ? null : ativarPassiva(passiva, tokenId, inimigo)
   return ativar === null ? [pular] : [ativar, pular]
@@ -708,9 +745,9 @@ function respostasDoLembrete(lembrete: LembreteDaPassiva, lutador: Lutador, turn
  *    pode pagar: Ativar, como o jogador que abre a tira Passivas na vez dele.
  * A passiva nunca ativa sozinha na regra: quem executa o robô chama isto antes
  * da vez. A "sempre" (vale sempre) e a de requisito que o app não confere
- * ficam como estão.
+ * ficam como estão. Com a opção `passivas` desligada, nenhuma pronta ativa.
  */
-export function passivasDoRobo(vista: VistaDasPassivas, doRobo: (tokenId: string) => boolean): PedidoDePassiva[] {
+export function passivasDoRobo(vista: VistaDasPassivas, doRobo: (tokenId: string) => boolean, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): PedidoDePassiva[] {
   const { turnos, sistema } = vista
   if (sistema === null) return []
   const naLuta = lutadoresDePe(vista)
@@ -718,8 +755,9 @@ export function passivasDoRobo(vista: VistaDasPassivas, doRobo: (tokenId: string
   for (const lutador of naLuta) {
     if (!doRobo(lutador.vaga.tokenId)) continue
     const lembrete = turnos.combate?.[lutador.copia.id]?.lembretes?.[0]
-    if (lembrete !== undefined) return respostasDoLembrete(lembrete, lutador, turnos, sistema, inimigoDe(lutador))
+    if (lembrete !== undefined) return respostasDoLembrete(lembrete, lutador, turnos, sistema, inimigoDe(lutador), opcoes)
   }
+  if (!opcoes.passivas) return []
   const carta = cartaDaVez(turnos)
   const daVez = carta === null ? undefined : naLuta.find((lutador) => lutador.vaga.tokenId === carta.tokenId)
   if (daVez === undefined || !doRobo(daVez.vaga.tokenId)) return []
@@ -734,10 +772,43 @@ export function passivasDoRobo(vista: VistaDasPassivas, doRobo: (tokenId: string
 }
 
 /** A próxima jogada do robô: a reação esperando, ou a vez; `null` = sem vez (a luta não começou ou a vez sumiu). */
-export function jogadaDoRobo(vista: VistaDoRobo): JogadaDoRobo | null {
+export function jogadaDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): JogadaDoRobo | null {
   const pedido = reacaoPendente(vista)
   if (pedido !== null) return { tipo: 'reagir', pedido }
   const carta = cartaDaVez(vista.turnos)
   if (carta === null) return null
-  return { tipo: 'vez', tokenId: carta.tokenId, esperado: { cartaId: carta.id, rodada: vista.turnos.rodada }, golpes: golpesDoRobo(vista, carta) }
+  return { tipo: 'vez', tokenId: carta.tokenId, esperado: { cartaId: carta.id, rodada: vista.turnos.rodada }, golpes: golpesDoRobo(vista, carta, opcoes) }
+}
+
+/**
+ * Por que o robô deixa a técnica de fora, lida a ficha como o menu a lê (a
+ * técnica com a arma que quem chama escolheu); `null` = ele a usa quando o
+ * papel dela aparece (a passiva fica com `passivasDoRobo`). O texto é o de
+ * `PULOS_DO_ROBO` (`coberturaDoRobo.ts`): a tela "O que ficou de fora" (B4)
+ * mostra o mesmo que o robô segue. O que muda na luta (o SP curto, a recarga,
+ * a ação gasta) não entra: isso é o `motivo` do menu, na hora.
+ */
+export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): string | null {
+  if (tecnica.acao === 'passiva') return null
+  const pulo = puloDaTecnica(tecnica, personagem, sistema)
+  return pulo === null ? null : PULOS_DO_ROBO[pulo]
+}
+
+/** A linha de `PULOS_DO_ROBO` da técnica, na ordem em que o robô confere (`legivel`, `custoQueDerruba`, `papelDaTecnica`, `curas`). */
+function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): PuloDoRobo | null {
+  if (tecnica.cartao.aMao === true) return 'aMao'
+  if (tecnica.custo.tipo === 'pergunta') return 'custoPerguntado'
+  if (tecnica.acao === null) return 'semAcao'
+  if (custoQueDerruba(tecnica, personagem, sistema)) return 'custoQueDerruba'
+  const papel = papelDaTecnica(tecnica)
+  if (papel === 'cura') {
+    // A cura de fora da luta: sem carga guardada e sem selo somando, como no começo da luta (o mesmo corte de `curas`).
+    const quanto = quantoCura(tecnica, { personagem, sistema, combate: undefined, bonus: bonusDaBatalha(undefined, '') })
+    return quanto !== null && quanto <= 0 ? 'curaQueNaoDevolve' : null
+  }
+  if (papel !== null) return null
+  if (limpezaDe(tecnica.cartao) !== null) return 'curaComDano'
+  if (ehDeAjuda(tecnica)) return 'ajudaComDano'
+  if (tecnica.dano.tipo === 'naoEntende' || tecnica.dano.tipo === 'precisaArma') return 'danoIlegivel'
+  return 'semPapel'
 }

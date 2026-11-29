@@ -4,6 +4,7 @@ import type { TurnosDaCena } from '../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { aplicarJogada, type DueloGravado, type JogadaDoDuelo, type JogadorDoDuelo, type MotorDoDuelo } from '../../lib/treino/duelo'
 import type { LadoDoTreino, LutadoresDoTreino } from '../../lib/treino/mesaEmMemoria'
+import { OPCOES_DE_HOJE } from '../../lib/treino/opcoesDoRobo'
 import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo } from '../../lib/treino/robo'
 
 /**
@@ -13,6 +14,8 @@ import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo } from '..
  * esperando, ou os golpes do mais forte ao mais fraco até um ser aceito, e
  * senão passar a vez. Serve à luta de treino turno a turno (o inimigo, e o
  * "robô joga por mim") e ao colega inventado do duelo da demonstração.
+ * Joga sempre com as opções de hoje (`OPCOES_DE_HOJE`, B3 do balanceador
+ * completo): o robô do site não muda com o menu do balanceador.
  */
 
 /** Os golpes que a carta da vez já deu (a mesma conta da `lutaAutomatica`): o teto do robô por vez. */
@@ -48,7 +51,7 @@ export function golpesNaVezDe(turnos: TurnosDaCena, golpesDaVez: GolpesDaVez | n
 /** A próxima jogada do robô e o lado de quem a faria; `null` = ninguém tem jogada (a luta não começou ou acabou). */
 export function proximaDoRobo(vista: VistaDoDuelo, sistema: SistemaDeRpg, golpesDaVez: GolpesDaVez | null): { lado: LadoDoTreino; jogada: JogadaDoRobo } | null {
   const { turnos, regras, lutadores } = vista
-  const jogada = jogadaDoRobo({ turnos, regras, vagas: lutadores.vagas, personagens: lutadores.personagens, sistema, golpesNaVez: golpesNaVezDe(turnos, golpesDaVez) })
+  const jogada = jogadaDoRobo({ turnos, regras, vagas: lutadores.vagas, personagens: lutadores.personagens, sistema, golpesNaVez: golpesNaVezDe(turnos, golpesDaVez) }, OPCOES_DE_HOJE)
   if (jogada === null) return null
   const lado = ladoDoToken(lutadores, jogada.tipo === 'reagir' ? jogada.pedido.tokenId : jogada.tokenId)
   return lado === null ? null : { lado, jogada }
@@ -81,7 +84,7 @@ function tokenDoRobo(duelo: DueloGravado, podeJogar: (lado: LadoDoTreino) => boo
  */
 function passivaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lado: LadoDoTreino) => boolean): DueloGravado | null {
   const { vagas, personagens } = duelo.lutadores
-  for (const pedido of passivasDoRobo({ turnos: duelo.cena.turnos, vagas, personagens, sistema: motor.sistema }, tokenDoRobo(duelo, podeJogar))) {
+  for (const pedido of passivasDoRobo({ turnos: duelo.cena.turnos, vagas, personagens, sistema: motor.sistema }, tokenDoRobo(duelo, podeJogar), OPCOES_DE_HOJE)) {
     const lado = ladoDoToken(duelo.lutadores, pedido.tokenId)
     if (lado === null) continue
     const feito = aplicarJogada(duelo, motor, duelo.jogadores[lado].contaId, { tipo: 'passiva', seq: duelo.seq, pedido })
@@ -96,7 +99,7 @@ function passivaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (l
  * vez: o lembrete não segura a luta, mas o segundo golpe da vez já dobra.
  */
 function marcaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lado: LadoDoTreino) => boolean): DueloGravado | null {
-  const marca = marcaDoRobo(duelo.cena.turnos, tokenDoRobo(duelo, podeJogar))
+  const marca = marcaDoRobo(duelo.cena.turnos, tokenDoRobo(duelo, podeJogar), OPCOES_DE_HOJE)
   const lado = marca === null ? null : ladoDoToken(duelo.lutadores, marca.tokenId)
   if (marca === null || lado === null) return null
   for (const pedido of marca.pedidos) {

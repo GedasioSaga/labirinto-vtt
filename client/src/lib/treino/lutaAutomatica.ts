@@ -1,12 +1,13 @@
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
-import { chaveDaVez, type PedidoDeAcao, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
-import { combatentesIniciais, type AutorDaAcao } from '../batalha/turnos'
+import { chaveDaVez, type PedidoDeAcao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
+import { combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { fimDaLuta, type FimDaLuta, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { criarMesaEmMemoria, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
-import { jogadaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
+import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
+import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
 /**
@@ -16,10 +17,12 @@ import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from
  * (`criarBatalhaStore`, a fábrica da T1) e a mesa em memória com as cópias
  * (`mesaEmMemoria.ts`): a ficha de verdade nunca é tocada.
  *
- * Um PASSO é uma chamada à batalha: uma reação (rolar ou escolher a saída),
- * uma passiva (o lembrete respondido, ou a que o gatilho deixou pronta), um
- * golpe (ou a cura, a forma, a ajuda e o concentrar do robô), ou passar a
- * vez. Depois de cada passo, `fimDaLuta` decide se
+ * Um PASSO é uma chamada à batalha: a resposta ao lembrete da marca (o teste,
+ * o SP ou "Agora não"; B3 do balanceador completo, como em `luta.ts`), uma
+ * reação (rolar ou escolher a saída), uma passiva (o lembrete respondido, ou a
+ * que o gatilho deixou pronta), um golpe (ou a cura, a forma, a ajuda e o
+ * concentrar do robô), ou passar a vez. O robô joga com as opções do pedido
+ * (`opcoesDoRobo.ts`; sem elas, as de hoje). Depois de cada passo, `fimDaLuta` decide se
  * acabou (vitória, todos caídos, ou tempo pelos tetos de rodada e de passo:
  * é o teto que garante que a luta sempre para).
  *
@@ -56,6 +59,8 @@ export interface PedidoDeLuta<L extends LadoDaLuta = LadoDoTreino> {
   semente: number
   /** Ausente = `TETOS_DO_TREINO`. */
   tetos?: TetosDaLuta
+  /** O que o robô considera (B3 do balanceador completo). Ausente = `OPCOES_DE_HOJE` (o robô de antes). */
+  opcoes?: OpcoesDoRobo
 }
 
 /** Os golpes que a carta da vez já deu: a chave da vez (`chaveDaVez`) e quantos. */
@@ -77,6 +82,8 @@ export interface LutaGravada<L extends LadoDaLuta = LadoDoTreino> {
 
 /** O que um passo fez. "parado" = não havia vez nem reação esperando (o passo conta, e o teto acaba a luta). */
 export type PassoDaLuta =
+  /** B3: o lembrete da marca respondido (fora da vez): a ficha que acertou e o cartão da passiva da marca. */
+  | { tipo: 'marcar'; tokenId: string; cartaoId: string; pedido: PedidoDeMarca }
   | { tipo: 'reagir'; pedido: PedidoDeReacao; aceito: boolean }
   /** R2: a passiva do robô (fora da vez, sem gastar ação): o lembrete respondido ou a passiva ativada. */
   | { tipo: 'passiva'; pedido: PedidoDePassiva }
@@ -145,8 +152,8 @@ function lutadoresNoResumo<L extends LadoDaLuta>(mesa: MesaDaLuta<L>): LutadorNo
   })
 }
 
-/** A luta sobre a mesa, o sorteio e a store já com a cena ligada (nova ou retomada). */
-function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, loja: LojaDaBatalha, inicial: EstadoDoRelogio): LutaEmAndamento<L> {
+/** A luta sobre a mesa, o sorteio e a store já com a cena ligada (nova ou retomada), com o robô das `opcoes`. */
+function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, loja: LojaDaBatalha, inicial: EstadoDoRelogio, opcoes: OpcoesDoRobo): LutaEmAndamento<L> {
   let { passos, golpesDaVez } = inicial
   const { tetos } = inicial
 
@@ -186,9 +193,19 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     }
   }
 
+  /** O lembrete da marca do robô (todas as vagas são dele): a primeira resposta que a batalha aceitar; `null` = nenhum esperando. */
+  const marcaAceita = (turnos: TurnosDaCena): PassoDaLuta | null => {
+    const marca = marcaDoRobo(turnos, () => true, opcoes)
+    if (marca === null) return null
+    for (const pedido of marca.pedidos) {
+      if (loja.getState().marcar(CENA_DO_TREINO, AUTOR_DO_ROBO, pedido)) return { tipo: 'marcar', tokenId: marca.tokenId, cartaoId: marca.cartaoId, pedido }
+    }
+    return null
+  }
+
   /** A passiva do robô (todas as vagas são dele): o primeiro pedido que a batalha aceitar; `null` = nenhum. */
   const passivaAceita = (vista: VistaDoRobo): PassoDaLuta | null => {
-    for (const pedido of passivasDoRobo(vista, () => true)) {
+    for (const pedido of passivasDoRobo(vista, () => true, opcoes)) {
       if (loja.getState().passiva(CENA_DO_TREINO, AUTOR_DO_ROBO, pedido)) return { tipo: 'passiva', pedido }
     }
     return null
@@ -206,8 +223,8 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       sistema: mesa.sistema(),
       golpesNaVez: vez === null ? 0 : golpesNaVez(chaveDaVez(cena.turnos.rodada, vez)),
     }
-    // As passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez.
-    const feito = passivaAceita(vista) ?? executar(jogadaDoRobo(vista))
+    // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
+    const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? executar(jogadaDoRobo(vista, opcoes))
     passos += 1
     fim = fimDaLuta(mesa, relogio(), tetos)
     return feito
@@ -248,7 +265,7 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const tokens = mesa.tokens()
   const combatentes = combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id)))
   loja.getState().ligar(CENA_DO_TREINO, {}, { combatentes, regras: null, desempate: 'd20' })
-  return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null })
+  return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null }, pedido.opcoes ?? OPCOES_DE_HOJE)
 }
 
 /** A luta inteira, do começo ao fim: o resumo. */
@@ -315,6 +332,8 @@ function usoDoPasso(passo: PassoDaLuta): string | null {
   }
   if (passo.tipo === 'reagir' && passo.aceito && 'cartaoId' in passo.pedido) return passo.pedido.cartaoId
   if (passo.tipo === 'passiva' && passo.pedido.tipo === 'passiva') return passo.pedido.cartaoId
+  // B3: a marca respondida (o teste rolado ou o SP pago) é uso da passiva da marca; o "Agora não" não usa nada.
+  if (passo.tipo === 'marcar') return passo.pedido.como === 'agoraNao' ? null : passo.cartaoId
   return null
 }
 
@@ -367,7 +386,7 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     const autor = passo !== null && (passo.tipo === 'agir' || passo.tipo === 'passarVez') ? vagaDoToken(passo.tokenId) : null
     if (passo !== null && passo.tipo === 'agir' && autor !== null) agressor = autor
     const uso = passo === null ? null : usoDoPasso(passo)
-    const quemReagiu = passo !== null && (passo.tipo === 'reagir' || passo.tipo === 'passiva') ? vagaDoToken(passo.pedido.tokenId) : null
+    const quemReagiu = passo === null ? null : passo.tipo === 'reagir' || passo.tipo === 'passiva' ? vagaDoToken(passo.pedido.tokenId) : passo.tipo === 'marcar' ? vagaDoToken(passo.tokenId) : null
     const quemUsou = autor ?? quemReagiu
     if (uso !== null && quemUsou !== null) {
       const usos = contador(quemUsou).usos
@@ -425,9 +444,10 @@ function gravadaValida(gravada: LutaGravada<LadoDaLuta>): boolean {
  * A luta pausada de volta (de `gravar`, depois de JSON), com o mesmo sistema:
  * os próximos passos são os que viriam. Forma torta = `RangeError` (o
  * sorteio, a mesa e os tetos também conferem os deles). A gravada não é
- * mudada: a luta trabalha numa cópia.
+ * mudada: a luta trabalha numa cópia. As opções do robô não vão na gravada:
+ * passe as mesmas do começo (ausente = `OPCOES_DE_HOJE`).
  */
-export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGravada<L>, sistema: SistemaDeRpg | null): LutaEmAndamento<L> {
+export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGravada<L>, sistema: SistemaDeRpg | null, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): LutaEmAndamento<L> {
   if (!gravadaValida(gravada)) throw new RangeError('luta gravada do treino inválida')
   const copia = structuredClone(gravada)
   const sorteio = retomarSorteio(copia.sorteio)
@@ -436,5 +456,5 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.
   loja.setState({ cenas: { [CENA_DO_TREINO]: copia.cena } })
-  return lutaSobre(mesa, sorteio, loja, { passos: copia.passos, tetos: copia.tetos, golpesDaVez: copia.golpesDaVez })
+  return lutaSobre(mesa, sorteio, loja, { passos: copia.passos, tetos: copia.tetos, golpesDaVez: copia.golpesDaVez }, opcoes)
 }
