@@ -63,7 +63,7 @@ export function alcanceDaMecanica(mecanica: Pick<MecanicaV1, 'alvo'>): FormaDoAl
       if (alcance === undefined) return null
       return alcanceMinimo === undefined ? { tipo: 'alvo', ate: alcance } : { tipo: 'alvo', ate: alcance, de: alcanceMinimo }
     case 'linha':
-      return { tipo: 'linha', ate: forma.casas }
+      return forma.diagonal === true ? { tipo: 'linha', ate: forma.casas, diagonal: true } : { tipo: 'linha', ate: forma.casas }
     case 'cruz':
       return { tipo: 'cruz', ate: forma.casas }
     case 'leque':
@@ -101,7 +101,7 @@ export function alcanceDaTabela(linha: Pick<MecanicaAMao, 'area' | 'alcance'>): 
     case 'frente':
       return { tipo: 'frente', lado: forma.lado }
     case 'linha':
-      return { tipo: 'linha', ate: forma.alcance }
+      return forma.diagonal === true ? { tipo: 'linha', ate: forma.alcance, diagonal: true } : { tipo: 'linha', ate: forma.alcance }
     case 'cruz':
       return { tipo: 'cruz', ate: forma.casas }
     case 'leque':
@@ -143,6 +143,10 @@ export function formaDoAlcanceGuardada(peca: unknown): FormaDoAlcance | null {
     case 'frente':
       return soChaves(peca, ['tipo', 'lado']) && inteiroEntre(peca.lado, 1, CASAS_MAX) ? { tipo: 'frente', lado: peca.lado } : null
     case 'linha':
+      // "Inclui diagonal" (29/11/2026): só `true`; ausente = só os 4 lados (o campo de antes).
+      if (!soChaves(peca, ['tipo', 'ate', 'diagonal']) || !inteiroEntre(peca.ate, 1, CASAS_MAX)) return null
+      if (peca.diagonal === undefined) return { tipo: 'linha', ate: peca.ate }
+      return peca.diagonal === true ? { tipo: 'linha', ate: peca.ate, diagonal: true } : null
     case 'volta':
     case 'cruz':
     case 'leque':

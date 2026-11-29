@@ -61,7 +61,7 @@ import { NOME_DA_EQUIPE_MAX } from '../lib/batalha/equipes'
 import { lerJudgeNaCena } from '../lib/batalha/judge'
 import type { GrupoNaEscolha, OpcaoDeCompanion } from '../lib/caracteristicas/companions'
 import { LIMITE_DE_ARMAS_MAX } from '../lib/batalha/leituraDaFicha'
-import { DIRECOES, type Casa, type Direcao, type FormaDaArea, type QuemEntraNaArea } from '../lib/batalha/area'
+import { LADOS_DA_MIRA, type Casa, type FormaDaArea, type LadoDaMira, type QuemEntraNaArea } from '../lib/batalha/area'
 import { formaDoAlcanceGuardada } from '../lib/batalha/alcanceDoCartao'
 import type { CorDoAlcance } from '../lib/batalha/alcance/cor'
 import type { FormaDoAlcance } from '../lib/batalha/alcance/forma'
@@ -469,10 +469,10 @@ function lerCentroId(value: unknown): string | undefined | false {
   return textoAte(value, 1, ID_DA_BATALHA_MAX) ? value : false
 }
 
-/** Fase C do alcance: o lado que a mira escolheu; ausente, ou `false` = torto. */
-function lerDirecao(value: unknown): Direcao | undefined | false {
+/** Fase C do alcance: o lado que a mira escolheu (as 4 diagonais da linha com "Inclui diagonal" também); ausente, ou `false` = torto. */
+function lerDirecao(value: unknown): LadoDaMira | undefined | false {
   if (value === undefined) return undefined
-  return DIRECOES.find((direcao) => direcao === value) ?? false
+  return LADOS_DA_MIRA.find((direcao) => direcao === value) ?? false
 }
 
 /** Fase C do alcance: a confirmação do "Fora do alcance, usar mesmo assim?" (só `true`); ausente, ou `false` = torto. */
@@ -482,7 +482,7 @@ function lerForaDoAlcance(value: unknown): true | undefined | false {
 }
 
 /** Fase C do alcance: a direção e a confirmação do pedido, juntas (o `false` torna o pedido torto). */
-function lerAlcanceDoPedido(value: Record<string, unknown>): { direcao?: Direcao; foraDoAlcance?: true } | false {
+function lerAlcanceDoPedido(value: Record<string, unknown>): { direcao?: LadoDaMira; foraDoAlcance?: true } | false {
   const direcao = lerDirecao(value.direcao)
   const foraDoAlcance = lerForaDoAlcance(value.foraDoAlcance)
   if (direcao === false || foraDoAlcance === false) return false
@@ -1746,7 +1746,7 @@ export function parseBatalhaResultado(value: unknown): BatalhaResultadoMessage |
  * mouse fica só na tela dele.
  */
 export type BatalhaMiraMessage =
-  | { type: 'batalha.mira'; tokenId: string; acao: AcaoDaMira; direcao?: Direcao; ponto?: Casa; centroId?: string }
+  | { type: 'batalha.mira'; tokenId: string; acao: AcaoDaMira; direcao?: LadoDaMira; ponto?: Casa; centroId?: string }
   | { type: 'batalha.mira'; off: true }
 
 /**
@@ -1758,7 +1758,7 @@ export interface MiraNaMesaNoFio {
   forma: FormaDoAlcance
   cor: CorDoAlcance
   acendeQuemUsa: boolean
-  direcao?: Direcao
+  direcao?: LadoDaMira
   /** O centro da área num ponto (a casa da granada). */
   ponto?: Casa
   /** O centro da área numa ficha; só vai a quem vê essa ficha. */
@@ -1777,8 +1777,8 @@ function lerCasaDaMira(value: unknown): Casa | null {
   return inteiroAte(col, 0, CASA_DA_MIRA_MAX) && inteiroAte(row, 0, CASA_DA_MIRA_MAX) ? { col, row } : null
 }
 
-function lerDirecaoDaMira(value: unknown): Direcao | null {
-  return DIRECOES.find((direcao) => direcao === value) ?? null
+function lerDirecaoDaMira(value: unknown): LadoDaMira | null {
+  return LADOS_DA_MIRA.find((direcao) => direcao === value) ?? null
 }
 
 function lerAcaoDaMira(value: unknown): AcaoDaMira | null {
@@ -1796,8 +1796,8 @@ function lerAcaoDaMira(value: unknown): AcaoDaMira | null {
 }
 
 /** Os campos opcionais da mira (lado, ponto, centro): ausente fica ausente; torto derruba a mensagem inteira. */
-function lerOndeDaMira(value: Record<string, unknown>): { direcao?: Direcao; ponto?: Casa; centroId?: string } | null {
-  const onde: { direcao?: Direcao; ponto?: Casa; centroId?: string } = {}
+function lerOndeDaMira(value: Record<string, unknown>): { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } | null {
+  const onde: { direcao?: LadoDaMira; ponto?: Casa; centroId?: string } = {}
   if (value.direcao !== undefined) {
     const direcao = lerDirecaoDaMira(value.direcao)
     if (direcao === null) return null

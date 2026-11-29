@@ -1,4 +1,4 @@
-import type { Direcao } from '../lib/batalha/area'
+import { ladoReto, type Direcao } from '../lib/batalha/area'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { golpeDeAjuda, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
 import { acaoDaMiraDoGolpe, corDoGolpe } from '../components/batalha/MiraDoGolpe'
@@ -82,7 +82,8 @@ function seguirOMapa(): void {
  */
 export function ladoDoMouseNaMiraDaMesa(): Direcao | null {
   const { local, lado } = useMiraNoMapa.getState()
-  return postaPelaMesa !== null && local === postaPelaMesa ? lado : null
+  // A Mesa vira só nos 4 lados (o espelho dela não leva a diagonal da linha): a diagonal vira o lado reto antes dela.
+  return postaPelaMesa !== null && local === postaPelaMesa && lado !== null ? ladoReto(lado) : null
 }
 
 function pararDeSeguirOMapa(): void {

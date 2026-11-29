@@ -125,7 +125,8 @@ export interface Limite {
 export type FormaDoAlvo =
   | { tipo: 'um' }
   | { tipo: 'varios'; max: number; dividirDano?: true }
-  | { tipo: 'linha'; casas: number }
+  // `diagonal`: "Inclui diagonal" (29/11/2026), a linha também nas 4 diagonais; ausente = só os 4 lados (as técnicas de antes).
+  | { tipo: 'linha'; casas: number; diagonal?: true }
   | { tipo: 'quadrado'; lado: number; centro: 'si' | 'frente' | 'ponto' }
   | { tipo: 'raio'; casas: number; centro?: 'alvo' | 'ponto' }
   | { tipo: 'cruz'; casas: number }
@@ -940,9 +941,13 @@ function forma(valor: unknown): FormaDoAlvo {
       else if (peca.dividirDano !== undefined) torta('dividir o dano só aceita "sim"')
       return lida
     }
-    case 'linha':
-      soChaves(peca, ['tipo', 'casas'], 'alvo')
-      return { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }
+    case 'linha': {
+      soChaves(peca, ['tipo', 'casas', 'diagonal'], 'alvo')
+      const lida: FormaDoAlvo = { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }
+      if (peca.diagonal === true) lida.diagonal = true
+      else if (peca.diagonal !== undefined) torta('incluir a diagonal só aceita "sim"')
+      return lida
+    }
     case 'raio': {
       soChaves(peca, ['tipo', 'casas', 'centro'], 'alvo')
       const lida: FormaDoAlvo = { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }

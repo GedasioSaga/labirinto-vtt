@@ -1,5 +1,5 @@
 import { CanvasSource, Container, Graphics, Sprite, Texture, type Ticker } from 'pixi.js'
-import { pegadaDaCasa, type Casa, type PegadaNaGrade } from '../lib/batalha/area'
+import { PASSO_DO_LADO, pegadaDaCasa, type Casa, type PegadaNaGrade } from '../lib/batalha/area'
 import { casasDaExplosao, casasDoAlcance } from '../lib/batalha/alcance/casas'
 import type { CorDoAlcance } from '../lib/batalha/alcance/cor'
 import { TINTA_DO_ALVO_ATINGIDO, TINTAS_DO_ALCANCE, type TintaDoAlcance } from '../lib/batalha/alcance/cores'
@@ -229,15 +229,17 @@ function pintarCantos(g: Graphics, pegadas: readonly PegadaNaGrade[], grid: numb
   g.stroke({ width: 3 * px, color: LATAO_CLARO, cap: 'round', join: 'round' })
 }
 
-const VETOR: Readonly<Record<'norte' | 'sul' | 'leste' | 'oeste', readonly [number, number]>> = { norte: [0, -1], sul: [0, 1], leste: [1, 0], oeste: [-1, 0] }
-
 /** A seta da direção, a meia casa da borda da ficha, na cor da borda com contorno escuro. */
 function pintarSeta(g: Graphics, mira: MiraNoDesenho, grid: number, px: number, tinta: TintaDoAlcance): void {
   if (mira.direcao === null || !usaDirecao(mira.forma)) return
-  const [vx, vy] = VETOR[mira.direcao]
+  // O passo de casa do lado (na diagonal, uma coluna e uma linha): a seta fica na borda (na diagonal, na quina) e aponta pelo vetor de comprimento 1.
+  const passo = PASSO_DO_LADO[mira.direcao]
+  const comprimento = Math.hypot(passo.col, passo.row)
+  const vx = passo.col / comprimento
+  const vy = passo.row / comprimento
   const meio = (mira.quemUsa.tamanho * grid) / 2
-  const cx = mira.quemUsa.col * grid + meio + vx * (meio - grid / 2 + grid * 0.5)
-  const cy = mira.quemUsa.row * grid + meio + vy * (meio - grid / 2 + grid * 0.5)
+  const cx = mira.quemUsa.col * grid + meio + passo.col * meio
+  const cy = mira.quemUsa.row * grid + meio + passo.row * meio
   const t = grid * 0.13
   // A ponta, e a base atrás dela, girada para o lado (vx, vy).
   const pontos = [cx + vx * t, cy + vy * t, cx - vx * t * 0.7 - vy * t, cy - vy * t * 0.7 + vx * t, cx - vx * t * 0.7 + vy * t, cy - vy * t * 0.7 - vx * t]

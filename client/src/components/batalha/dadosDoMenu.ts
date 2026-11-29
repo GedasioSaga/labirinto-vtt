@@ -34,7 +34,7 @@ import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
-import { direcaoDaRotacao, DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Casa, type Direcao, type PegadaNaGrade } from '../../lib/batalha/area'
+import { direcaoDaRotacao, DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Casa, type Direcao, type LadoDaMira, type PegadaNaGrade } from '../../lib/batalha/area'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
 import { casasDaExplosao, casasDoAlcance } from '../../lib/batalha/alcance/casas'
 import type { FormaDoAlcance } from '../../lib/batalha/alcance/forma'
@@ -662,7 +662,7 @@ export interface AberturaDaMira {
   /** Quem está na área, quando quem monta já calculou; ausente = a conta daqui (a grade, ou a casa de cada alvo). */
   daArea?: readonly string[]
   /** Para onde a área montada aponta; ausente = a frente de quem age (`direcaoDaAreaAoAbrir`). */
-  direcao?: Direcao
+  direcao?: LadoDaMira
 }
 
 /**
@@ -1281,7 +1281,7 @@ export function alvosNaAreaDaMira(area: AreaAMao, alvos: readonly AlvoNaMira[], 
  * `acendeQuemUsa` (a ajuda que o pega: a Bênção "com ele", as casas dele acesas no chão); alvo sem
  * posição fica de fora (quem usa marca à mão).
  */
-export function alvosNaAreaPelaGrade(area: AreaAMao, alvos: readonly AlvoNaMira[], direcao: Direcao, comCondicoes?: FormaDoAlcance, acendeQuemUsa = false): string[] {
+export function alvosNaAreaPelaGrade(area: AreaAMao, alvos: readonly AlvoNaMira[], direcao: LadoDaMira, comCondicoes?: FormaDoAlcance, acendeQuemUsa = false): string[] {
   const grade = quemAgeNaGrade(alvos)
   // Fase E do alcance: a mira passa a forma com as condições de quem usa (o host conta com elas).
   const forma = comCondicoes ?? formaDaAreaDeQuemUsa(area)
@@ -1328,7 +1328,7 @@ export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area
 /** O que a mira escolheu, para a conferência do alcance. `direcao` `null` = a forma não olha para um lado escolhido. */
 export interface EscolhaNoAlcance {
   marcados: readonly string[]
-  direcao: Direcao | null
+  direcao: LadoDaMira | null
   ponto: Casa | null
   centroId: string | null
 }

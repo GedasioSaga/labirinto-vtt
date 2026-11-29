@@ -158,6 +158,12 @@ function NumerosDoAlvo({ alvo, valores, onChange }: { alvo: AlvoDaMecanica; valo
       )
     }
     case 'linha':
+      return (
+        <>
+          <TamanhoDaArea alvo={alvo} casas={forma.casas} rotulo="Distância" depois="casas" valores={valores} onChange={onChange} />
+          <Marcar rotulo="Inclui diagonal" marcado={forma.diagonal === true} onChange={(sim) => onChange(alvoComForma(alvo, sim ? { tipo: 'linha', casas: forma.casas, diagonal: true } : { tipo: 'linha', casas: forma.casas }))} />
+        </>
+      )
     case 'cruz':
     case 'leque':
       return <TamanhoDaArea alvo={alvo} casas={forma.casas} rotulo="Distância" depois="casas" valores={valores} onChange={onChange} />

@@ -17,15 +17,25 @@ export interface Casa {
 export type Direcao = 'norte' | 'sul' | 'leste' | 'oeste'
 
 /**
+ * As quatro diagonais: só a linha reta com "Inclui diagonal" olha para elas (pedido do dono de
+ * 29/11/2026, a Rosa Fúnebre atirando em diagonal). A frente da ficha continua nos 4 lados.
+ */
+export type Diagonal = 'nordeste' | 'sudeste' | 'sudoeste' | 'noroeste'
+
+/** O lado que a mira escolhe: um dos 4 lados ou, na linha com diagonal, uma das 4 diagonais. */
+export type LadoDaMira = Direcao | Diagonal
+
+/**
  * A forma da área. `raio`: todas as casas até `casas` de distância, menos a
  * do centro (Giro de Pá 1; 3x3 = raio 1, 5x5 = raio 2). `frente`: o quadrado
  * `lado` x `lado` logo à frente, centrado na linha de quem usa (Aplauso 6x6).
- * `linha`: a linha reta à frente até `alcance` casas (Projeção Letal).
+ * `linha`: a linha reta à frente até `alcance` casas (Projeção Letal); com
+ * `diagonal`, ela também vai nas 4 diagonais.
  */
 export type FormaDaArea =
   | { tipo: 'raio'; casas: number }
   | { tipo: 'frente'; lado: number }
-  | { tipo: 'linha'; alcance: number }
+  | { tipo: 'linha'; alcance: number; diagonal?: true }
   // Fase C do alcance: as quatro linhas retas até `casas`, e o leque à frente (1, 3, 5 por fileira).
   | { tipo: 'cruz'; casas: number }
   | { tipo: 'leque'; casas: number }
@@ -73,6 +83,48 @@ export function casaNaArea(forma: FormaDaArea, origem: Casa, direcao: Direcao, c
 
 /** Os 4 lados, no sentido horário a partir de cima. */
 export const DIRECOES: readonly Direcao[] = ['norte', 'leste', 'sul', 'oeste']
+
+/** As 4 diagonais, no sentido horário a partir de cima e à direita. */
+export const DIAGONAIS: readonly Diagonal[] = ['nordeste', 'sudeste', 'sudoeste', 'noroeste']
+
+/** Os 8 lados da mira, no sentido horário a partir de cima. */
+export const LADOS_DA_MIRA: readonly LadoDaMira[] = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste']
+
+/** Um passo de casa em cada um dos 8 lados (a linha diagonal anda uma coluna e uma linha por casa). */
+export const PASSO_DO_LADO: Readonly<Record<LadoDaMira, Casa>> = {
+  norte: { col: 0, row: -1 },
+  nordeste: { col: 1, row: -1 },
+  leste: { col: 1, row: 0 },
+  sudeste: { col: 1, row: 1 },
+  sul: { col: 0, row: 1 },
+  sudoeste: { col: -1, row: 1 },
+  oeste: { col: -1, row: 0 },
+  noroeste: { col: -1, row: -1 },
+}
+
+export function ehDiagonal(lado: LadoDaMira): lado is Diagonal {
+  return DIAGONAIS.some((diagonal) => diagonal === lado)
+}
+
+/**
+ * O lado reto de um lado da mira: a diagonal vira o lado antes dela no sentido horário (nordeste =
+ * norte). Para as formas que só olham para os 4 lados, quando chega uma diagonal (a forma sem
+ * "Inclui diagonal", ou um pedido torto): nunca acende casa fora da forma.
+ */
+export function ladoReto(lado: LadoDaMira): Direcao {
+  switch (lado) {
+    case 'nordeste':
+      return 'norte'
+    case 'sudeste':
+      return 'leste'
+    case 'sudoeste':
+      return 'sul'
+    case 'noroeste':
+      return 'oeste'
+    default:
+      return lado
+  }
+}
 const QUARTO_DE_VOLTA = 90
 const VOLTA = 360
 

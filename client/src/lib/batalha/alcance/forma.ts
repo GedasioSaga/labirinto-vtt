@@ -18,7 +18,8 @@ export type ExplosaoDoAlcance = { raio: number; lado?: undefined } | { lado: num
 
 /**
  * - `alvo`: uma casa por alvo, a até `ate`; com `de`, o anel (de `de` a `ate`, nunca colado).
- * - `linha`: a linha reta à frente, da largura da ficha, até `ate`.
+ * - `linha`: a linha reta à frente, da largura da ficha, até `ate`; com `diagonal` ("Inclui diagonal"),
+ *   também nas 4 diagonais (a mira escolhe entre 8 lados).
  * - `volta`: tudo em volta de quem usa, até `ate` (o quadrado ímpar em quem usa é esta forma).
  * - `frente`: o quadrado de `lado` x `lado` colado na frente, centrado na ficha.
  * - `cruz`: as quatro linhas retas, da largura da ficha, até `ate`.
@@ -30,7 +31,7 @@ export type ExplosaoDoAlcance = { raio: number; lado?: undefined } | { lado: num
  */
 export type FormaDoAlcance =
   | { tipo: 'alvo'; ate: number; de?: number }
-  | { tipo: 'linha'; ate: number }
+  | { tipo: 'linha'; ate: number; diagonal?: true }
   | { tipo: 'volta'; ate: number }
   | { tipo: 'frente'; lado: number }
   | { tipo: 'cruz'; ate: number }
@@ -50,6 +51,11 @@ export const DIRECIONAIS: ReadonlySet<TipoDoAlcance> = new Set<TipoDoAlcance>(['
 /** A forma depende da direção para onde quem usa está virado. */
 export function usaDirecao(forma: FormaDoAlcance): boolean {
   return DIRECIONAIS.has(forma.tipo)
+}
+
+/** A forma olha também para as 4 diagonais (só a linha reta com "Inclui diagonal"). */
+export function olhaNaDiagonal(forma: FormaDoAlcance): boolean {
+  return forma.tipo === 'linha' && forma.diagonal === true
 }
 
 /** Quantas casas a explosão vai além do centro (o quadrado de lado ímpar: 3x3 = 1). */
@@ -72,7 +78,7 @@ function textoDaForma(forma: FormaDoAlcance): string {
     case 'alvo':
       return forma.de === undefined ? `Um alvo a até ${casas(forma.ate)}` : `De ${forma.de} a ${casas(forma.ate)}, nunca colado`
     case 'linha':
-      return `Linha reta de ${casas(forma.ate)}`
+      return forma.diagonal === true ? `Linha reta de ${casas(forma.ate)}, também na diagonal` : `Linha reta de ${casas(forma.ate)}`
     case 'volta':
       return `Em volta, ${casas(forma.ate)}`
     case 'frente':

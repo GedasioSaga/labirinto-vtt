@@ -19,11 +19,11 @@ import {
 } from '../../lib/batalha/combate'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
 import { divisaoDoDano } from '../../lib/batalha/reacao'
-import { dividirDano, pegadaDaCasa, type Casa, type Direcao } from '../../lib/batalha/area'
+import { dividirDano, pegadaDaCasa, type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMover'
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
 import { corDoAlcance, type CorDoAlcance } from '../../lib/batalha/alcance/cor'
-import { descreverAlcance, usaDirecao } from '../../lib/batalha/alcance/forma'
+import { descreverAlcance, olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
 import { useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
 import type { AcaoDaMira } from '../../lib/batalha/golpe'
 import { ehNomeDeSelo, textoDoSelo } from '../../lib/batalha/selos'
@@ -56,7 +56,7 @@ import {
   type GolpeNaTela,
   type OpcaoNaTela,
 } from './dadosDoMenu'
-import { LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
+import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
 import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, ladoQueCabeSemChao, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from './regraDaMira'
 import './batalha.css'
 import './combate.css'
@@ -118,7 +118,7 @@ export interface EscolhaDaMira {
   ponto?: { col: number; row: number }
   centroId?: string
   /** Fase C do alcance: o lado da área pela grade (o host confere a mesma área virada); ausente = a forma não olha para um lado. */
-  direcao?: Direcao
+  direcao?: LadoDaMira
   /** Fase C do alcance: quem usa confirmou o "Fora do alcance, usar mesmo assim?". */
   foraDoAlcance?: true
 }
@@ -389,7 +389,7 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
   // Fase E: a forma olha para um lado (linha, quadrado à frente, leque): o mouse no mapa e os chips viram.
   const olhaParaUmLado = formaOlhaParaUmLado(golpe, alvos)
   // Construtor C3: a área montada aponta para a frente de quem age (ou o lado que pega mais); quem usa pode virar.
-  const [direcao, setDirecao] = useState<Direcao>(() => direcaoAoAbrirAMira(golpe, alvos))
+  const [direcao, setDirecao] = useState<LadoDaMira>(() => direcaoAoAbrirAMira(golpe, alvos))
   // U1 (decisão 3): a regra única de quem vem marcado; sem ninguém que sirva, abre sem alvo (a nota diz por quê).
   const [marcados, setMarcados] = useState<readonly string[]>(() => {
     // Fase E: a condição que encolhe ou estica a área muda quem ela pega já ao abrir.
@@ -535,7 +535,7 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
   }
 
   /** Construtor C3: virar a área remarca quem está nela (o que quem usa mudou à mão sai junto: é outra mira). */
-  const virarArea = (lado: Direcao) => {
+  const virarArea = (lado: LadoDaMira) => {
     setErro(null)
     setDirecao(lado)
     // Fase E do alcance: a forma que olha sem área montada (o alcance do cartão de texto) só vira; não marca ninguém.
@@ -934,7 +934,8 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
           <fieldset className="bt-escolha">
             <legend>Para onde a área aponta · ou aponte com o mouse no mapa</legend>
             <div className="bt-escolha__chips">
-              {LADOS_DA_AREA.map((lado) => (
+              {/* A linha reta com "Inclui diagonal" (29/11/2026): os 8 lados; as outras formas, os 4. */}
+              {(alcanceAgora !== null && olhaNaDiagonal(alcanceAgora.forma) ? LADOS_COM_DIAGONAL : LADOS_DA_AREA).map((lado) => (
                 <label key={lado.direcao} className="bt-escolha__chip bt-mira__lado" title={lado.rotulo}>
                   <input type="radio" className="bt-sr" name={`${idBase}-area`} checked={direcao === lado.direcao} onChange={() => virarArea(lado.direcao)} />
                   <span aria-hidden="true">{lado.seta}</span>

@@ -4,8 +4,8 @@ import { casasDaExplosao, casasDoAlcance } from '../../../lib/batalha/alcance/ca
 import { alcanceComCondicoes, type GrupoDoAlcance, type MudancaDoAlcance, type SeloQueMudaOAlcance } from '../../../lib/batalha/alcance/condicoes'
 import { corDoAlcance, type CorDoAlcance } from '../../../lib/batalha/alcance/cor'
 import { TINTAS_DO_CANVAS, type TintaDoCanvas } from '../../../lib/batalha/alcance/cores'
-import { descreverAlcance, usaDirecao, type FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
-import type { Casa, Direcao } from '../../../lib/batalha/area'
+import { descreverAlcance, olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
+import { PASSO_DO_LADO, type Casa, type LadoDaMira } from '../../../lib/batalha/area'
 import { normalizar } from '../../../lib/batalha/formula'
 import { danoDaTecnica } from '../../../lib/batalha/leituraDaTecnica'
 import { pecasDoCartao } from '../../../lib/batalha/mecanica/leitura'
@@ -45,11 +45,20 @@ const PAREDE_DO_TESTE: readonly Segment[] = [{ x1: 9 * GRADE, y1: 2 * GRADE, x2:
 /** As tintas das casas, as da mesa (`lib/batalha/alcance/cores.ts`). */
 const TINTAS = TINTAS_DO_CANVAS
 
-const SETAS: readonly { direcao: Direcao; seta: string; rotulo: string }[] = [
+const SETAS: readonly { direcao: LadoDaMira; seta: string; rotulo: string }[] = [
   { direcao: 'oeste', seta: '←', rotulo: 'Virado para a esquerda' },
   { direcao: 'norte', seta: '↑', rotulo: 'Virado para cima' },
   { direcao: 'sul', seta: '↓', rotulo: 'Virado para baixo' },
   { direcao: 'leste', seta: '→', rotulo: 'Virado para a direita' },
+]
+
+/** A linha reta com "Inclui diagonal" (29/11/2026): as 4 de cima mais as diagonais. */
+const SETAS_COM_DIAGONAL: readonly { direcao: LadoDaMira; seta: string; rotulo: string }[] = [
+  ...SETAS,
+  { direcao: 'noroeste', seta: '↖', rotulo: 'Virado para cima e à esquerda' },
+  { direcao: 'nordeste', seta: '↗', rotulo: 'Virado para cima e à direita' },
+  { direcao: 'sudoeste', seta: '↙', rotulo: 'Virado para baixo e à esquerda' },
+  { direcao: 'sudeste', seta: '↘', rotulo: 'Virado para baixo e à direita' },
 ]
 
 const NOME_DO_VALE: Record<MudancaDoAlcance['vale'], string> = { tudo: 'tudo', armas: 'só armas', habilidades: 'só habilidades', itens: 'só itens' }
@@ -179,7 +188,7 @@ interface Pintura {
   fortes: readonly Casa[]
   cor: CorDoAlcance
   parede: boolean
-  direcao: Direcao | null
+  direcao: LadoDaMira | null
   inicial: string
   mover: SetaDoMover | null
 }
@@ -234,7 +243,8 @@ function pintarGrade(canvas: HTMLCanvasElement, pintura: Pintura): void {
   const cy = MEIO.row * CASA_PX + CASA_PX / 2
   if (pintura.direcao !== null) {
     // A seta de para onde ele está virado, encostada na ficha.
-    const [dx, dy] = pintura.direcao === 'norte' ? [0, -1] : pintura.direcao === 'sul' ? [0, 1] : pintura.direcao === 'leste' ? [1, 0] : [-1, 0]
+    const passo = PASSO_DO_LADO[pintura.direcao]
+    const [dx, dy] = [passo.col, passo.row]
     const ponta = CASA_PX * 0.62
     const base = CASA_PX * 0.44
     const meia = CASA_PX * 0.16
@@ -279,7 +289,7 @@ export function TestarDoAlcance({ cartao, quemUsa, sistema, grupo }: TestarDoAlc
   const tituloId = useId()
   const condicaoId = useId()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [direcao, setDirecao] = useState<Direcao>('norte')
+  const [direcao, setDirecao] = useState<LadoDaMira>('norte')
   const [parede, setParede] = useState(false)
   const [condicao, setCondicao] = useState('')
   const [apontada, setApontada] = useState<Casa | null>(null)
@@ -369,7 +379,7 @@ export function TestarDoAlcance({ cartao, quemUsa, sistema, grupo }: TestarDoAlc
       />
       <div className="lb-alc__testar-comandos">
         <div className="lb-alc__setas" role="group" aria-label="Para onde ele está virado">
-          {SETAS.map((seta) => (
+          {(forma !== null && olhaNaDiagonal(forma) ? SETAS_COM_DIAGONAL : SETAS).map((seta) => (
             <button key={seta.direcao} type="button" className="lb-alc__seta" aria-label={seta.rotulo} aria-pressed={direcional && seta.direcao === direcao} disabled={!direcional} onClick={() => setDirecao(seta.direcao)}>
               {seta.seta}
             </button>

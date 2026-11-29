@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import type { Casa, Direcao, PegadaNaGrade } from '../../lib/batalha/area'
+import type { Casa, LadoDaMira, PegadaNaGrade } from '../../lib/batalha/area'
 import type { CorDoAlcance } from '../../lib/batalha/alcance/cor'
-import { usaDirecao, type FormaDoAlcance } from '../../lib/batalha/alcance/forma'
+import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../../lib/batalha/alcance/forma'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import type { AcaoDaMira } from '../../lib/batalha/golpe'
 
@@ -37,8 +37,8 @@ export interface MiraNoMapa {
   cor: CorDoAlcance
   /** A ficha inteira de quem usa, na grade. */
   quemUsa: PegadaNaGrade
-  /** Para onde a forma olha; `null` = a forma não olha para um lado. */
-  direcao: Direcao | null
+  /** Para onde a forma olha (a diagonal, só na linha com "Inclui diagonal"); `null` = a forma não olha para um lado. */
+  direcao: LadoDaMira | null
   /** As casas de quem usa também acendem (a ajuda que o pega, a forma `si`). */
   acendeQuemUsa: boolean
   /** As paredes e a grade da conta (as que esta tela tem). */
@@ -65,7 +65,7 @@ interface EstadoDaMiraNoMapa {
   /** A casa sob o mouse (só da tela local); `null` = fora do mapa ou sem mira. */
   foco: Casa | null
   /** O lado do mouse em relação a quem usa, só nas formas que olham; `null` = no meio ou sem mira. */
-  lado: Direcao | null
+  lado: LadoDaMira | null
   mostrar: (mira: MiraNoMapa | null) => void
   /** Fase D: as miras dos outros, já resolvidas com a ficha e as paredes desta tela (a lista inteira troca). */
   mostrarDaMesa: (miras: readonly MiraNoMapa[]) => void
@@ -83,12 +83,29 @@ interface EstadoDaMiraNoMapa {
 /** Perto do meio da ficha, o lado fica como está (o protótipo: 0,3 casa). */
 const ZONA_MORTA_EM_CASAS = 0.3
 
-/** O lado para onde o mouse está, visto do meio da ficha de quem usa; `null` = na zona morta. */
-export function ladoDoPonteiro(quemUsa: PegadaNaGrade, col: number, row: number): Direcao | null {
+/**
+ * A diagonal pega o mouse entre 22,5° e 67,5° de um eixo: a tangente de 22,5° (a fatia de 45° em volta de
+ * cada um dos 8 lados, como a rosa dos ventos).
+ */
+const TANGENTE_DA_FATIA = Math.tan(Math.PI / 8)
+
+/**
+ * O lado para onde o mouse está, visto do meio da ficha de quem usa; `null` = na zona morta. `comDiagonal`
+ * (a linha reta com "Inclui diagonal"): os 8 lados; sem ele, os 4.
+ */
+export function ladoDoPonteiro(quemUsa: PegadaNaGrade, col: number, row: number, comDiagonal = false): LadoDaMira | null {
   const dx = col - (quemUsa.col + quemUsa.tamanho / 2)
   const dy = row - (quemUsa.row + quemUsa.tamanho / 2)
   const zona = quemUsa.tamanho / 2 - 0.5 + ZONA_MORTA_EM_CASAS
   if (Math.abs(dx) < zona && Math.abs(dy) < zona) return null
+  if (comDiagonal) {
+    const menor = Math.min(Math.abs(dx), Math.abs(dy))
+    const maior = Math.max(Math.abs(dx), Math.abs(dy))
+    if (menor > maior * TANGENTE_DA_FATIA) {
+      if (dy < 0) return dx > 0 ? 'nordeste' : 'noroeste'
+      return dx > 0 ? 'sudeste' : 'sudoeste'
+    }
+  }
   if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'leste' : 'oeste'
   return dy > 0 ? 'sul' : 'norte'
 }
@@ -116,7 +133,7 @@ export const useMiraNoMapa = create<EstadoDaMiraNoMapa>()((set, get) => ({
     const casa = { col: Math.floor(col), row: Math.floor(row) }
     const novoFoco = mesmaCasa(foco, casa) ? foco : casa
     // Fora da zona morta o lado segue o mouse; dentro dela, fica o último.
-    const novoLado = usaDirecao(local.forma) ? (ladoDoPonteiro(local.quemUsa, col, row) ?? lado) : null
+    const novoLado = usaDirecao(local.forma) ? (ladoDoPonteiro(local.quemUsa, col, row, olhaNaDiagonal(local.forma)) ?? lado) : null
     if (novoFoco !== foco || novoLado !== lado) set({ foco: novoFoco, lado: novoLado })
   },
   soltarPonteiro: () => {

@@ -3,7 +3,7 @@ import type { AjusteDaCondicao, BloqueioDaCondicao, CondicaoNaHabilidade, DeNovo
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { CorteDoAnula, ExcecaoDoAnula } from './anulaODano'
-import type { Casa, Direcao, FormaDaArea, PegadaNaGrade } from './area'
+import type { Casa, Direcao, FormaDaArea, LadoDaMira, PegadaNaGrade } from './area'
 import type { CdDaDisputa } from './disputa'
 import type { MudancaDoAlcance } from './alcance/condicoes'
 import type { RespostasDoPedido } from './perguntaNaHora'
@@ -505,7 +505,7 @@ export type PedidoDeAcao =
        * virada para ele; ausente = qualquer lado, como o pedido de antes) e a confirmação do
        * "Fora do alcance, usar mesmo assim?": sem ela, alvo ou centro fora das casas acesas é recusado.
        */
-      direcao?: Direcao
+      direcao?: LadoDaMira
       foraDoAlcance?: true
       /** REQUISITOS, fase C: o mestre usa mesmo sem cumprir os requisitos da arma (o custo normal continua). Só vale com autor mestre. */
       forcarRequisitos?: true
@@ -558,7 +558,7 @@ export type PedidoDeAcao =
        * virada para ele; ausente = qualquer lado, como o pedido de antes) e a confirmação do
        * "Fora do alcance, usar mesmo assim?": sem ela, alvo ou centro fora das casas acesas é recusado.
        */
-      direcao?: Direcao
+      direcao?: LadoDaMira
       foraDoAlcance?: true
       /** REQUISITOS, fase C: o mestre usa mesmo sem cumprir os requisitos (o custo normal continua). Só vale com autor mestre. */
       forcarRequisitos?: true
@@ -586,7 +586,7 @@ export type PedidoDeAcao =
    * das peças). `ponto`/`centroId` = o centro da área longe (a granada), como
    * na habilidade. Nunca é contra-ataque.
    */
-  | { tipo: 'item'; vagaId: string; alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string; direcao?: Direcao; foraDoAlcance?: true; contraDe?: undefined; respostas?: RespostasDoPedido; forcarRequisitos?: true; ajudaDe?: string }
+  | { tipo: 'item'; vagaId: string; alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string; direcao?: LadoDaMira; foraDoAlcance?: true; contraDe?: undefined; respostas?: RespostasDoPedido; forcarRequisitos?: true; ajudaDe?: string }
 
 /** Os tipos de pedido de ação, para o enum fechado do fio. */
 export type TipoDoPedidoDeAcao = PedidoDeAcao['tipo']

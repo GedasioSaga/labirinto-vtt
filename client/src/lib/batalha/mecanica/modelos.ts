@@ -203,7 +203,7 @@ export function mecanicaDoModelo(id: IdDoModelo, sistema: SistemaDeRpg): Mecanic
     case 'giro':
       return { ...base, acao: 'simples', custos: [...custo30], limite: { recarga: 1 }, alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 1 } }, dano: danoDe(formulaComAtributos(sistema, ['forca', 'agilidade'], 30)) }
     case 'linha':
-      return { ...base, acao: 'simples', custos: [{ recurso: 'sp', quanto: { fixo: 20 }, quando: 'aoUsar' }], limite: { recarga: 1 }, alvo: { quem: 'todos', forma: { tipo: 'linha', casas: 6 } }, dano: danoDe(formulaComAtributos(sistema, ['espirito'], 20)) }
+      return { ...base, acao: 'simples', custos: [{ recurso: 'sp', quanto: { fixo: 20 }, quando: 'aoUsar' }], limite: { recarga: 1 }, alvo: { quem: 'todos', forma: { tipo: 'linha', casas: 6, diagonal: true } }, dano: danoDe(formulaComAtributos(sistema, ['espirito'], 20)) }
     case 'explosao': {
       // H05: teste de Agilidade CD 13, metade se passar; sem atributo no sistema, o alvo reage normal.
       const agilidade = atributoDePartida(sistema, 'agilidade')
@@ -586,6 +586,7 @@ function alvoDoCartao(modelo: MecanicaV1, cartao: CartaoDaFicha): AlvoDaMecanica
       if (!escolhe) return null
       return forma.de === undefined ? { ...semAlcance, alcance: forma.ate } : { ...semAlcance, alcance: forma.ate, alcanceMinimo: forma.de }
     case 'linha':
+      return { ...semAlcance, forma: forma.diagonal === true ? { tipo: 'linha', casas: forma.ate, diagonal: true } : { tipo: 'linha', casas: forma.ate } }
     case 'cruz':
     case 'leque':
       return { ...semAlcance, forma: { tipo: forma.tipo, casas: forma.ate } }
@@ -839,7 +840,8 @@ export function formaNova(tipo: FormaDoAlvo['tipo'], atual: FormaDoAlvo): FormaD
     case 'varios':
       return { tipo, max: 3 }
     case 'linha':
-      return { tipo, casas: 5 }
+      // "Inclui diagonal" ligada na linha nova (29/11/2026).
+      return { tipo, casas: 5, diagonal: true }
     case 'quadrado':
       return { tipo, lado: 3, centro: 'frente' }
     case 'raio':

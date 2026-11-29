@@ -1,6 +1,6 @@
-import { DIRECOES, type Direcao } from '../../lib/batalha/area'
+import { DIRECOES, LADOS_DA_MIRA, type Direcao, type LadoDaMira } from '../../lib/batalha/area'
 import { alcanceComCondicoes, type AlcanceComCondicoes, type GrupoDoAlcance, type SeloQueMudaOAlcance } from '../../lib/batalha/alcance/condicoes'
-import { usaDirecao } from '../../lib/batalha/alcance/forma'
+import { olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
 import { ALVOS_MAX } from '../../lib/batalha/combate'
 import type { AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import { alvosNaAreaPelaGrade, areaComFrente, direcaoDaAreaAoAbrir, golpeDeAjuda, miraComGrade, quemSaiDoAlcanceNaMira, type AlvoNaMira, type EscolhaNoAlcance, type GolpeNaTela } from './dadosDoMenu'
@@ -62,7 +62,7 @@ export function direcaoAoAbrirAMira(golpe: GolpeNaTela, alvos: readonly AlvoNaMi
  * andar remarcam por esta conta; o que quem usa mudou à mão sai junto: é outra mira). `null` = o golpe
  * sem área pela grade.
  */
-export function marcasDaAreaVirada(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], direcao: Direcao): string[] | null {
+export function marcasDaAreaVirada(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], direcao: LadoDaMira): string[] | null {
   const area = areaDaGrade(golpe, alvos)
   if (area === null) return null
   const alcance = alcanceDosAlvos(golpe, alvos)
@@ -83,10 +83,13 @@ export function quemSaiAoMandar(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]
  * site não tem frente) e o inimigo a 2 casas a leste, em linha reta, caía no "Fora do alcance". `null` = vale o lado
  * escolhido (com chão, a área pela grade, ou nenhum lado em que todos caibam).
  */
-export function ladoQueCabeSemChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance & { direcao: Direcao }): Direcao | null {
+export function ladoQueCabeSemChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance & { direcao: LadoDaMira }): LadoDaMira | null {
   const grade = alvos.find((alvo) => alvo.naGrade !== undefined)?.naGrade
   if (grade === undefined || grade.mapa !== undefined || areaDaGrade(golpe, alvos) !== null || !formaOlhaParaUmLado(golpe, alvos)) return null
-  const lados = [escolha.direcao, ...DIRECOES.filter((lado) => lado !== escolha.direcao)]
+  // A linha com "Inclui diagonal" procura também nas 4 diagonais.
+  const forma = alcanceDosAlvos(golpe, alvos)?.forma
+  const todos: readonly LadoDaMira[] = forma !== undefined && olhaNaDiagonal(forma) ? LADOS_DA_MIRA : DIRECOES
+  const lados = [escolha.direcao, ...todos.filter((lado) => lado !== escolha.direcao)]
   return lados.find((lado) => quemSaiAoMandar(golpe, alvos, { ...escolha, direcao: lado }) === null) ?? null
 }
 

@@ -120,6 +120,8 @@ export function alvoNaForma(alvo: AlvoDaMecanica, tipo: FormaNaTela): AlvoDaMeca
     case 'anel':
       return alvoComForma({ ...base, alcance: Math.max(ANEL_MINIMO + 1, n), alcanceMinimo: ANEL_MINIMO }, escolhido)
     case 'linha':
+      // A linha escolhida agora nasce com "Inclui diagonal" ligada (29/11/2026); a de antes fica como estava.
+      return alvoComForma(base, { tipo, casas: n, diagonal: true })
     case 'cruz':
     case 'leque':
       return alvoComForma(base, { tipo, casas: n })
@@ -162,6 +164,7 @@ export function formaComOutroDesenho(antes: FormaDoAlcance, tipo: FormaDoCampo):
     case 'anel':
       return { tipo: 'alvo', ate: Math.max(ANEL_MINIMO + 1, n), de: ANEL_MINIMO }
     case 'linha':
+      return { tipo, ate: n, diagonal: true }
     case 'volta':
     case 'cruz':
     case 'leque':

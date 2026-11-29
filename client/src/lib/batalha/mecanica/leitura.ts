@@ -216,7 +216,7 @@ export function divisaoDasPecas(mecanica: MecanicaV1): number | null {
 function areaDaForma(forma: FormaDoAlvo): FormaDaArea | null {
   switch (forma.tipo) {
     case 'linha':
-      return { tipo: 'linha', alcance: forma.casas }
+      return forma.diagonal === true ? { tipo: 'linha', alcance: forma.casas, diagonal: true } : { tipo: 'linha', alcance: forma.casas }
     case 'raio':
       return { tipo: 'raio', casas: forma.casas }
     case 'quadrado':

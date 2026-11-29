@@ -16,7 +16,7 @@
  */
 
 import { hasLineOfSight, type Segment } from '../../linhaDeVisao'
-import type { Casa, Direcao, PegadaNaGrade } from '../area'
+import { PASSO_DO_LADO, ehDiagonal, ladoReto, type Casa, type Diagonal, type Direcao, type LadoDaMira, type PegadaNaGrade } from '../area'
 import { centroDaCasa } from '../blocos'
 import { raioDaExplosao, type FormaDaAreaLonge, type FormaDoAlcance } from './forma'
 
@@ -35,8 +35,8 @@ export interface PedidoDasCasas extends GradeDoAlcance {
   forma: FormaDoAlcance
   /** A ficha inteira de quem usa (`pegadaDaFicha`). */
   quemUsa: PegadaNaGrade
-  /** Para onde a mira aponta; só a linha, o quadrado à frente e o leque olham. */
-  direcao: Direcao
+  /** Para onde a mira aponta; só a linha, o quadrado à frente e o leque olham (a diagonal, só a linha com "Inclui diagonal"). */
+  direcao: LadoDaMira
   /**
    * As casas da ficha de quem usa também acendem: a regra de hoje deixa ele ser alvo (ajuda que
    * inclui quem usa, área "todos" num ponto colado). A forma `si` acende sempre.
@@ -85,8 +85,28 @@ function frenteELado(ficha: PegadaNaGrade, direcao: Direcao, casa: Casa): { fren
   }
 }
 
-/** A casa (fora da ficha) está na forma, sem olhar parede. */
-function naForma(forma: FormaDoAlcance, ficha: PegadaNaGrade, direcao: Direcao, casa: Casa, vista: CasaVistaDaFicha): boolean {
+/**
+ * A linha diagonal (a linha reta com "Inclui diagonal" virada para `diagonal`): a casa está no raio
+ * diagonal que sai de alguma casa da ficha, a até `ate` casas da borda. Na ficha de 1 casa, a diagonal
+ * de casas; na ficha grande, a faixa da largura dela.
+ */
+function naLinhaDiagonal(ate: number, ficha: PegadaNaGrade, diagonal: Diagonal, casa: Casa, vista: CasaVistaDaFicha): boolean {
+  if (vista.distancia < 1 || vista.distancia > ate) return false
+  const passo = PASSO_DO_LADO[diagonal]
+  for (let row = ficha.row; row < ficha.row + ficha.tamanho; row += 1) {
+    for (let col = ficha.col; col < ficha.col + ficha.tamanho; col += 1) {
+      const andouNaCol = (casa.col - col) * passo.col
+      const andouNaRow = (casa.row - row) * passo.row
+      if (andouNaCol >= 1 && andouNaCol === andouNaRow) return true
+    }
+  }
+  return false
+}
+
+/** A casa (fora da ficha) está na forma, sem olhar parede. A diagonal só vale na linha com "Inclui diagonal"; as outras formas olham para o lado reto. */
+function naForma(forma: FormaDoAlcance, ficha: PegadaNaGrade, lado: LadoDaMira, casa: Casa, vista: CasaVistaDaFicha): boolean {
+  if (forma.tipo === 'linha' && forma.diagonal === true && ehDiagonal(lado)) return naLinhaDiagonal(forma.ate, ficha, lado, casa, vista)
+  const direcao = ladoReto(lado)
   switch (forma.tipo) {
     case 'si':
       return false

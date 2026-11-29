@@ -118,7 +118,7 @@ import {
   moverDoGolpe,
   type MecanicaAMao,
 } from './mecanicasAMao'
-import { dividirDano, pegadaDaCasa, type PegadaNaGrade } from './area'
+import { dividirDano, ladoReto, pegadaDaCasa, type PegadaNaGrade } from './area'
 import { cartaoMontado, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { armaPadraoEntre } from './mecanica/arma'
 import { danoUsaArma, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
@@ -1362,7 +1362,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     if (mover !== undefined) golpe.mover = mover
     // Kit magnético (E4): a Zona no chão nasce quando o golpe sai (a store), no centro e na direção do pedido.
     const zona = mecanica?.zona
-    if (zona !== undefined && pedido.tipo === 'habilidade') golpe.zona = { ...zona, ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }), ...(pedido.centroId === undefined ? {} : { centroId: pedido.centroId }), ...(pedido.direcao === undefined ? {} : { direcao: pedido.direcao }) }
+    if (zona !== undefined && pedido.tipo === 'habilidade') golpe.zona = { ...zona, ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }), ...(pedido.centroId === undefined ? {} : { centroId: pedido.centroId }), ...(pedido.direcao === undefined ? {} : { direcao: ladoReto(pedido.direcao) }) }
   }
   // F2 (fatia C): quem bate com a Bênção de uma Raposa recupera parte do dano (o selo de agora); a carga vai junto para a CD da disputa.
   // Fase 5: o roubo de vida da peça (`dreno`) soma na mesma conta; vale o maior, como os selos.

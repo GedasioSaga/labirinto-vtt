@@ -38,6 +38,13 @@ function NumerosDoCampo({ forma, onChange }: { forma: FormaDoAlcance; onChange: 
         </>
       )
     }
+    case 'linha':
+      return (
+        <>
+          <CampoInteiro rotulo="Distância" valor={forma.ate} minimo={1} maximo={CASAS_MAX} depois="casas" onChange={(ate) => onChange({ ...forma, ate })} />
+          <Marcar rotulo="Inclui diagonal" marcado={forma.diagonal === true} onChange={(sim) => onChange(sim ? { tipo: 'linha', ate: forma.ate, diagonal: true } : { tipo: 'linha', ate: forma.ate })} />
+        </>
+      )
     default:
       return <CampoInteiro rotulo="Distância" valor={forma.ate} minimo={1} maximo={CASAS_MAX} depois="casas" onChange={(ate) => onChange({ ...forma, ate })} />
   }

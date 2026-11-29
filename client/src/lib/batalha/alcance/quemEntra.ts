@@ -9,9 +9,9 @@
  */
 
 import type { Segment } from '../../linhaDeVisao'
-import { DIRECOES, distanciaEntreFichas, type Casa, type Direcao, type PegadaNaGrade } from '../area'
+import { DIRECOES, LADOS_DA_MIRA, distanciaEntreFichas, type Casa, type LadoDaMira, type PegadaNaGrade } from '../area'
 import { casasDaExplosao, casasDoAlcance } from './casas'
-import { usaDirecao, type FormaDoAlcance } from './forma'
+import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from './forma'
 
 /** O mapa como a conta das casas o lê: os obstáculos de visão do piso, as casas da grade e o tamanho da casa. */
 export interface MapaDoAlcance {
@@ -110,11 +110,12 @@ export function fichasNaForma(casas: readonly Casa[], candidatos: readonly Candi
  * `acendeQuemUsa`: as casas da ficha de quem usa também acendem (a ajuda que o pega, como no chão),
  * e por isso ele entra em `fichasNaForma` como qualquer ficha do lado dele.
  */
-export function casasDaFormaDeQuemUsa(forma: FormaDoAlcance, quemUsa: PegadaNaGrade, direcao: Direcao | null, mapa: MapaDoAlcance, acendeQuemUsa = false): Casa[] {
+export function casasDaFormaDeQuemUsa(forma: FormaDoAlcance, quemUsa: PegadaNaGrade, direcao: LadoDaMira | null, mapa: MapaDoAlcance, acendeQuemUsa = false): Casa[] {
   if (direcao !== null || !usaDirecao(forma)) return casasDoAlcance({ forma, quemUsa, direcao: direcao ?? 'norte', acendeQuemUsa, ...mapa })
   const vistas = new Set<string>()
   const todas: Casa[] = []
-  for (const lado of DIRECOES) {
+  // A linha com "Inclui diagonal" acende os 8 lados juntos; as outras formas, os 4.
+  for (const lado of olhaNaDiagonal(forma) ? LADOS_DA_MIRA : DIRECOES) {
     for (const casa of casasDoAlcance({ forma, quemUsa, direcao: lado, acendeQuemUsa, ...mapa })) {
       const chave = chaveDaCasa(casa)
       if (vistas.has(chave)) continue
@@ -131,7 +132,7 @@ export interface GolpeNoAlcance {
   forma: FormaDoAlcance
   quemUsa: PegadaNaGrade
   quemUsaTokenId: string
-  direcao: Direcao | null
+  direcao: LadoDaMira | null
   mapa: MapaDoAlcance
   /** O centro da área longe: a casa (`ponto`) ou a ficha (`ficha`); `null` = não escolhido. */
   centro: PegadaNaGrade | null
