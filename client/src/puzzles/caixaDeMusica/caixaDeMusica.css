@@ -228,6 +228,11 @@
   outline-offset: -3px;
 }
 
+/* O furo que outra pessoa mexeu por último: um anel de latão na casa, logo embaixo do nome dela. */
+.qpz-cm__furo[data-quem] {
+  box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .qpz-cm__furo[aria-pressed='false']:hover::before {
     opacity: 0.38;

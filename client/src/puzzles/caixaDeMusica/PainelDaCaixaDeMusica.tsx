@@ -380,6 +380,7 @@ export function PainelDaCaixaDeMusica({ caixa, resolvido, onPino, miniatura = fa
                 className="qpz-cm__furo"
                 style={lugar}
                 data-casa={casa}
+                data-quem={quemMexeu.has(casa) || undefined}
                 tabIndex={casa === foco ? 0 : -1}
                 aria-pressed={mostrados.has(casa)}
                 aria-label={`Passo ${passo + 1}, ${notas[nota]?.falado ?? ''}${quemMexeu.has(casa) ? `, ${quemMexeu.get(casa) ?? ''} mexeu aqui` : ''}`}

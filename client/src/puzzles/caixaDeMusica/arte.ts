@@ -24,8 +24,12 @@ const CAIXA = { x: 20, y: 18, largura: 1236, altura: 962 } as const
 const PAREDE = 30
 /** A emenda das dobradiças entre a tampa e o corpo. */
 const EMENDA_Y = 352
-/** O tambor: no máximo 1024 de largo e 480 de alto; a coluna e a linha têm teto para a caixa pequena não virar botão gigante. */
-const TAMBOR_LARGURA_MAX = 1024
+/**
+ * O tambor: no máximo 948 de largo e 480 de alto; a coluna e a linha têm teto para a caixa pequena não virar botão gigante.
+ * Com 948, a folha do tambor largo (12 e 16 passos) ainda sobra 34 de cada lado dentro do friso da tampa (com 1024, ela
+ * passava do friso, e a pausa do último passo caía embaixo da barra final).
+ */
+const TAMBOR_LARGURA_MAX = 948
 const COLUNA_MAX = 112
 const TAMBOR_ALTURA_MAX = 480
 const LINHA_MAX = 84
@@ -35,6 +39,8 @@ const BLOCO_DO_PENTE = 44
 const LAMINA = 78
 /** A folha da partitura sobra isto de cada lado do tambor. */
 const MARGEM_DA_FOLHA = 34
+/** A folha não passa do friso de latão da tampa: no tambor largo (12 e 16 passos), a sobra da direita encolhe. */
+const FOLGA_DO_FRISO = 18
 
 export interface Retangulo {
   x: number
@@ -75,6 +81,8 @@ export function geometriaDaCaixa(passos: number, notas: number): GeometriaDaCaix
   const mecanismo = BLOCO_DO_PENTE + LAMINA + largura
   const xDoPente = CAIXA.x + PAREDE + (CAIXA.largura - 2 * PAREDE - mecanismo) / 2
   const tambor = { x: xDoPente + BLOCO_DO_PENTE + LAMINA, y: TAMBOR_CENTRO_Y - altura / 2, largura, altura }
+  const folhaX = Math.max(CAIXA.x + PAREDE + FOLGA_DO_FRISO, tambor.x - MARGEM_DA_FOLHA)
+  const folhaFim = Math.min(CAIXA.x + CAIXA.largura - PAREDE - FOLGA_DO_FRISO, tambor.x + largura + MARGEM_DA_FOLHA)
   const geometria: GeometriaDaCaixa = {
     passos,
     notas,
@@ -82,7 +90,7 @@ export function geometriaDaCaixa(passos: number, notas: number): GeometriaDaCaix
     linha,
     tambor,
     pente: { x: xDoPente, y: tambor.y - 10, largura: BLOCO_DO_PENTE, altura: altura + 20 },
-    folha: { x: tambor.x - MARGEM_DA_FOLHA, y: 62, largura: largura + 2 * MARGEM_DA_FOLHA, altura: 262 },
+    folha: { x: folhaX, y: 62, largura: folhaFim - folhaX, altura: 262 },
     pauta: { y: 146, espaco: 21 },
     manivela: { x: CAIXA.x + CAIXA.largura + 4, y: TAMBOR_CENTRO_Y, braco: 64 },
     gaveta: { x: CAIXA.x + CAIXA.largura / 2 - 150, y: CAIXA.y + CAIXA.altura - 56, largura: 300, altura: 40 },
