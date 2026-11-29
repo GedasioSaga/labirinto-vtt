@@ -32,9 +32,10 @@ import { BaseDaSombra, PainelDaSombra } from './sombra/TeatroDeSombra'
 import { BaseDaBolinha, PainelDaBolinha } from './bolinha/CaixaDaBolinha'
 import { BaseDosEspelhos, PainelDosEspelhos } from './espelhos/ParedeDosEspelhos'
 import { BaseDosFios, PainelDosFios } from './fios/PainelDosFios'
+import { ATRASO_DA_VOLTA_FINAL_MS, BaseDaCaixaDeMusica, duracaoDaVoltaMs, PainelDaCaixaDeMusica } from './caixaDeMusica/CaixaDeMusica'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { PESO_MAX } from './tipos'
-import type { BolinhaNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
+import type { BolinhaNaVista, CaixaDeMusicaNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
 import type { CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, MisturaNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
 
@@ -42,6 +43,8 @@ import './QuadroDoPuzzle.css'
 const ESPERA_DA_PORTA_MS = 1000
 const ESPERA_SEM_ARTE_MS = 260
 const ESPERA_REDUZIDA_MS = 160
+/** Na caixa de música, depois da volta: a gaveta secreta desliza e o trinco soa antes do cartão. */
+const ESPERA_DA_GAVETA_MS = 700
 
 /** A caixa da troca do v1 (`left 69,4%`, `top 12%`, `19,4% x 84%`), centrada em (x, y). */
 const MEIA_LARGURA_DA_TROCA = 9.7
@@ -115,6 +118,10 @@ export interface PropsDoQuadroDoPuzzle {
   /** O que girar uma peça (modo girar) e puxar um fio (modo pares) fazem. Sem isto, o painel é só para ver. */
   onGirarFio?: (peca: number, giro: number) => void
   onLigarFio?: (par: number, caminho: number[]) => void
+  /** A caixa de música (a arte vira a mesa, a tampa com a partitura e o tambor); ausente = outro puzzle. */
+  caixaDeMusica?: CaixaDeMusicaNaVista
+  /** O que pôr ou tirar um pino faz. Sem isto, o tambor é só para ver (a manivela ainda toca). */
+  onPino?: (casa: number, ligado: boolean) => void
   /** O nome do quadro para o leitor de tela ("Fonte", o título público). */
   rotulo?: string
   className?: string
@@ -124,10 +131,10 @@ export interface PropsDoQuadroDoPuzzle {
 }
 
 export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
-  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios } = props
+  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios, caixaDeMusica } = props
   const id = useId()
   // O medalhão e os painéis contam como arte: o cartão do desfecho espera as juntas (ou os lampiões) acenderem e o acorde soar.
-  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined, onAbriu)
+  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined, onAbriu, caixaDeMusica === undefined ? undefined : ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS)
   const grao = graoDoQuadro()
   // A Porta de brasões: a placa e os encaixes somem quando a porta se abre.
   const encaixesSomem = visual.tipo === 'modelo' && visual.modelo === 'porta'
@@ -142,7 +149,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         'qpz',
         resolvido && 'is-resolvido',
         resolvido && abrindo && 'is-abrindo',
-        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && 'is-porta',
+        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && caixaDeMusica === undefined && 'is-porta',
         relevo !== null && 'is-relevo',
         giratorias !== undefined && 'is-giratorias',
         interruptores !== undefined && 'is-interruptores',
@@ -154,6 +161,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         bolinha !== undefined && 'is-bolinha',
         espelhos !== undefined && 'is-espelhos',
         fios !== undefined && 'is-fios',
+        caixaDeMusica !== undefined && 'is-caixa-de-musica',
         props.className,
       )}
       role="group"
@@ -179,6 +187,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         <BaseDosEspelhos espelhos={espelhos} />
       ) : fios !== undefined ? (
         <BaseDosFios fios={fios} />
+      ) : caixaDeMusica !== undefined ? (
+        <BaseDaCaixaDeMusica caixa={caixaDeMusica} />
       ) : relevo !== null ? (
         <ArteDoRelevo visual={relevo} fonte={fonte} />
       ) : (
@@ -274,6 +284,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
             onTocarEncaixe={props.onTocarEncaixe}
           />
         )}
+        {/* A grade nova (o mestre trocou a melodia ou a escala) começa do zero: foco, previsões e a volta tocando. */}
+        {caixaDeMusica !== undefined && <PainelDaCaixaDeMusica key={`${caixaDeMusica.passos}x${caixaDeMusica.escala}`} caixa={caixaDeMusica} resolvido={resolvido} onPino={props.onPino} teclado={props.tecladoDoControle} />}
       </div>
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}
@@ -286,13 +298,15 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
  * até o fim da espera, quando `onAbriu` é chamado. Montar já resolvido não
  * conta (o quadro nasce aberto).
  */
-function useAbertura(resolvido: boolean, comArte: boolean, onAbriu: (() => void) | undefined): boolean {
+function useAbertura(resolvido: boolean, comArte: boolean, onAbriu: (() => void) | undefined, esperaPropria?: number): boolean {
   const [resolvidoVisto, setResolvidoVisto] = useState(resolvido)
   const [abertura, setAbertura] = useState<{ vez: number; comArte: boolean } | null>(null)
   const [abrindo, setAbrindo] = useState(false)
   const onAbriuAgora = useRef(onAbriu)
+  const esperaAgora = useRef(esperaPropria)
   useEffect(() => {
     onAbriuAgora.current = onAbriu
+    esperaAgora.current = esperaPropria
   })
 
   // O ajuste de estado na mudança da prop (o padrão do React), no mesmo render: a classe já sai com a porta.
@@ -305,7 +319,8 @@ function useAbertura(resolvido: boolean, comArte: boolean, onAbriu: (() => void)
 
   useEffect(() => {
     if (abertura === null) return
-    const espera = movimentoReduzido() ? ESPERA_REDUZIDA_MS : abertura.comArte ? ESPERA_DA_PORTA_MS : ESPERA_SEM_ARTE_MS
+    // A caixa de música espera a melodia inteira tocar e a gaveta abrir (também com movimento reduzido: o som é o mesmo).
+    const espera = esperaAgora.current ?? (movimentoReduzido() ? ESPERA_REDUZIDA_MS : abertura.comArte ? ESPERA_DA_PORTA_MS : ESPERA_SEM_ARTE_MS)
     const timer = window.setTimeout(() => {
       setAbrindo(false)
       onAbriuAgora.current?.()

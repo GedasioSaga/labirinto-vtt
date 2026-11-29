@@ -110,6 +110,8 @@ const NOTA_DA_BOLINHA = 'Este puzzle não usa a mochila: incline a caixa para a 
 const NOTA_DOS_ESPELHOS = 'Este puzzle não usa a mochila: gire os espelhos até a luz chegar aos olhos.'
 /** O aviso da mochila na grade com o espelho que falta fora (29/11): ele vai da mochila para a casa tracejada. */
 const NOTA_DO_ESPELHO_QUE_FALTA = 'Achou o espelho que falta? Toque nele e depois na casa tracejada da grade, ou arraste-o até lá.'
+/** O aviso da mochila na caixa de música (só os pinos do tambor). */
+const NOTA_DA_CAIXA_DE_MUSICA = 'Este puzzle não usa a mochila: ponha e tire os pinos do tambor.'
 /** O aviso da mochila nos fios (as peças são as do painel). */
 const NOTA_DOS_FIOS = 'Este puzzle não usa a mochila: ligue os fios do painel.'
 /** O aviso da mochila no painel com o fusível que falta fora (29/11): ele vai da mochila para o soquete vazio. */
@@ -399,6 +401,8 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   // O labirinto da bolinha pede só o lado: o host rola a bolinha na regra dele e conta a inclinação (o som do acerto toca na caixa, quando a bolinha cai na saída).
   const inclinarCaixa = useCallback((direcao: DirecaoDaBolinha) => agir({ tipo: 'inclinar', direcao }, { tipo: 'controle' }), [agir])
   const recomecarBolinha = useCallback(() => agir({ tipo: 'recomecar' }, { tipo: 'controle' }), [agir])
+  // A caixa de música pede só o pino (a casa e se entra ou sai, absoluto); a melodia certa toca no próprio tambor.
+  const mexerPino = useCallback((casa: number, ligado: boolean) => agir({ tipo: 'pino', casa, ligado }, { tipo: 'controle' }), [agir])
 
   const trocar = useCallback(() => {
     const troca = vista.troca
@@ -565,7 +569,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   // ---------------------------------------------------------------- o cartão do desfecho: Texto logo, Cena depois da arte
 
   // O medalhão também espera: as juntas acendem e o acorde soa antes do cartão.
-  const comArte = vista.visual.tipo === 'modelo' || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined || vista.espelhos !== undefined || vista.fios !== undefined
+  const comArte = vista.visual.tipo === 'modelo' || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined || vista.espelhos !== undefined || vista.fios !== undefined || vista.caixaDeMusica !== undefined
   useEffect(() => {
     if (desfechoPendente === null || !vista.resolvido) return
     const mostrar = () => {
@@ -723,6 +727,8 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
               fios={vista.fios}
               onGirarFio={vista.versaoNova === true ? undefined : girarFio}
               onLigarFio={vista.versaoNova === true ? undefined : ligarFio}
+              caixaDeMusica={vista.caixaDeMusica}
+              onPino={vista.versaoNova === true ? undefined : mexerPino}
               rotulo={titulo}
             >
               {cartao !== null && <CartaoDoDesfecho titulo={titulo} desfecho={cartao} eu={eu} onContinuar={fecharCartao} teste={teste} onVoltar={() => sair(false)} />}
@@ -744,7 +750,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           novas={novas}
           pv={ehTeste ? null : pv}
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
-          nota={vista.fios !== undefined ? (vista.fios.pecaQueFalta !== undefined ? NOTA_DO_FUSIVEL_QUE_FALTA : NOTA_DOS_FIOS) : vista.espelhos !== undefined ? (vista.espelhos.pecaQueFalta !== undefined ? NOTA_DO_ESPELHO_QUE_FALTA : NOTA_DOS_ESPELHOS) : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
+          nota={vista.caixaDeMusica !== undefined ? NOTA_DA_CAIXA_DE_MUSICA : vista.fios !== undefined ? (vista.fios.pecaQueFalta !== undefined ? NOTA_DO_FUSIVEL_QUE_FALTA : NOTA_DOS_FIOS) : vista.espelhos !== undefined ? (vista.espelhos.pecaQueFalta !== undefined ? NOTA_DO_ESPELHO_QUE_FALTA : NOTA_DOS_ESPELHOS) : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

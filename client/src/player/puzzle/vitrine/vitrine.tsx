@@ -25,7 +25,8 @@ import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../pu
 import { comEspelhoQueFalta, descricaoDoEspelhoQueFalta, espelhoQueFalta, espelhosCertos, espelhosDoPuzzle, espelhosPadrao, espelhosResolvidos, idDoItemDoEspelhoQueFalta, indicesMoveis, nomeDoEspelhoQueFalta, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
 import { comFusivelQueFalta, descricaoDoFusivelQueFalta, fiosDoPuzzle, fiosNoProgresso, fiosPadrao, fiosResolvidos, idDoItemDoFusivelQueFalta, indicesQueGiram, nomeDoFusivelQueFalta, placaDosFios } from '../../../puzzles/fios/fios'
 import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelQueFalta } from '../../../puzzles/pecaQueFaltaEmPng'
-import type { BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
+import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
+import { caixaDeMusicaPadrao, caixaDeMusicaResolvida } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -484,6 +485,28 @@ function painelDosFios(nomePublico: string, mudar: Partial<FiosDoPuzzle>): () =>
   }
 }
 
+/**
+ * A caixa de música (29/11): `?puzzle=caixaDeMusica` (a Canção de ninar na
+ * nogueira, com os nomes das notas), `caixaDeMusicaEbano` (a Canção do
+ * faroleiro, 16 passos, no ébano, sem os nomes) e `caixaDeMusicaSemPartitura`
+ * (a partitura está em outro lugar). `&quase=1` começa com a melodia quase
+ * certa: falta só o último pino.
+ */
+function caixaDeMusica(nomePublico: string, mudar: Partial<CaixaDeMusicaDoPuzzle>): () => Exemplo {
+  return () => {
+    const caixa: CaixaDeMusicaDoPuzzle = { ...caixaDeMusicaPadrao(2911), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = caixa
+    puzzle.dica = { tipo: 'texto', texto: caixa.partituraNaTampa ? 'A partitura da tampa diz a melodia: um pino por nota, na coluna do passo e na lâmina da nota.' : 'A melodia está escrita em algum lugar da casa.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'A última nota soa, e a gaveta secreta da caixa se abre com um estalo.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    const resolvida = caixaDeMusicaResolvida(caixa)
+    if (parametros.get('quase') !== '1' || resolvida === null) return { puzzle, mochila: [], progresso: progressoInicial(puzzle) }
+    return { puzzle, mochila: [], progresso: { ...progressoInicial(puzzle), caixaDeMusica: { ...resolvida, pinos: resolvida.pinos.slice(0, -1) } } }
+  }
+}
+
 /** A imagem do item como a mochila a mostra: o mesmo PNG que o editor põe no acervo. */
 async function urlDoPng(svg: string): Promise<string> {
   return URL.createObjectURL(new Blob([new Uint8Array(await pngDoSvg(svg))], { type: 'image/png' }))
@@ -530,6 +553,9 @@ async function fiosComOFusivelFora(): Promise<Exemplo> {
 }
 
 const EXEMPLOS = {
+  caixaDeMusica: caixaDeMusica('Caixa da Bailarina', {}),
+  caixaDeMusicaEbano: caixaDeMusica('Caixa do Faroleiro', { fabrica: 'farol', material: 'ebano', nomesDasNotas: false }),
+  caixaDeMusicaSemPartitura: caixaDeMusica('Caixa do Relojoeiro', { fabrica: 'relojoeiro', partituraNaTampa: false }),
   fios: painelDosFios('Painel do Elevador', {}),
   fiosCores: painelDosFios('Casa de Máquinas', { fabrica: 'maquinas', material: 'ferro', cores: true }),
   fiosPares: painelDosFios('Central da Pensão', { modo: 'pares', fabrica: 'central' }),

@@ -38,8 +38,16 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // A caixa de música: os movimentos feitos (todos veem o tambor); a partitura está na tampa ou em outro lugar.
+  const caixa = vista.caixaDeMusica
+  if (caixa !== undefined) {
+    const movimentos = `${caixa.movimentos} ${caixa.movimentos === 1 ? 'movimento' : 'movimentos'}`
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${movimentos}.` }
+    const pedido = caixa.partitura !== null ? 'Ponha os pinos no tambor até a volta tocar a melodia da partitura.' : 'Ponha os pinos no tambor até a volta tocar a melodia certa; a partitura não está na tampa.'
+    return { destaque: caixa.movimentos > 0 ? `${movimentos}.` : '', resto: `${caixa.movimentos > 0 ? ' ' : ''}${pedido}` }
+  }
   // Os fios: os movimentos feitos (todos veem o painel); quantas lâmpadas acendem (ou quantos pares ligam) já está no painel.
   const fios = vista.fios
   if (fios !== undefined) {
