@@ -57,12 +57,21 @@ export async function casaNaTela(page: Page, casa: CasaDaArena): Promise<{ x: nu
   return { x: caixa.x + x + (casa.col + 0.5) * CASA_DA_ARENA * escala, y: caixa.y + y + (casa.row + 0.5) * CASA_DA_ARENA * escala }
 }
 
-/** Arrasta a ficha de uma casa para outra no palco, como o mestre (aperta, anda em passos, solta). */
+/**
+ * A pausa de gente no arrasto (sobras da L1): quem pega a ficha segura um instante antes de andar e, na casa de destino,
+ * confere antes de soltar. O soltar no mesmo quadro da última passada não é o de ninguém (o tempo de reação de ~250 ms
+ * das regras de teste).
+ */
+const PAUSA_DE_GENTE_MS = 250
+
+/** Arrasta a ficha de uma casa para outra no palco, como o mestre (aperta, segura, anda em passos, confere, solta). */
 export async function arrastarFicha(page: Page, de: CasaDaArena, para: CasaDaArena): Promise<void> {
   const inicio = await casaNaTela(page, de)
   const fim = await casaNaTela(page, para)
   await page.mouse.move(inicio.x, inicio.y)
   await page.mouse.down()
+  await page.waitForTimeout(PAUSA_DE_GENTE_MS)
   await page.mouse.move(fim.x, fim.y, { steps: 12 })
+  await page.waitForTimeout(PAUSA_DE_GENTE_MS)
   await page.mouse.up()
 }
