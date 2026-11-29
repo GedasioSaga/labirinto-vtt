@@ -15,11 +15,16 @@
  * A nota de outra pessoa chega pela vista (`tocadas` muda): soa aqui também e
  * a tecla afunda com um brilho de latão. A nota que este jogador mandou não soa
  * duas vezes. Quando a melodia bate, o mecanismo destrava (o trinco).
+ *
+ * Desde 29/11 (as sobras do piano): o nome de quem tocou sobe numa plaquinha de
+ * latão sobre a tecla (e o leitor de tela diz "Bento tocou Mi"), o mestre pode
+ * dar duas oitavas (25 teclas; Shift com as letras toca a de cima) e escrever as
+ * teclas pretas com bemol (Si♭ no lugar de Lá♯).
  */
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
-import { TECLAS } from './piano'
+import { nomeDaTecla, TECLAS, teclasDoPiano, type OitavasDoPiano } from './piano'
 import { tocarDestrave, tocarTecla } from './somDoPiano'
 import './piano.css'
 
@@ -31,14 +36,20 @@ const ATRASO_DO_DESTRAVE_MS = 420
 const MINIMO_BAIXA_MS = 90
 /** O brilho de latão na nota de outra pessoa: o jogador não fez aquilo, então o aviso dura o bastante para ser visto. */
 const BRILHO_MS = 600
+/** A plaquinha com o nome de quem tocou: o bastante para ler um nome curto (o CSS some com ela no fim). */
+const NOME_MS = 1500
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)'
-/** As letras de um teclado de música no computador, na ordem das teclas (Dó, Dó♯, Ré...). */
+/** As letras de um teclado de música no computador, na ordem das teclas (Dó, Dó♯, Ré...); com duas oitavas, Shift toca a de cima. */
 const LETRAS = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k']
 /** A tecla branca de cada nota (as pretas ficam na junta depois da branca de antes). */
-const BRANCAS = TECLAS.filter((tecla) => !tecla.preta).length
-
 function brancaAntes(indice: number): number {
   return TECLAS.slice(0, indice).filter((tecla) => !tecla.preta).length
+}
+
+/** O meio da tecla, em % da largura do teclado (a branca no meio dela; a preta na junta). */
+function meioDaTecla(indice: number, brancas: number): number {
+  const antes = brancaAntes(indice)
+  return ((TECLAS[indice]?.preta ? antes : antes + 0.5) / brancas) * 100
 }
 
 export interface PropsDoTeclado {
@@ -56,9 +67,17 @@ export interface PropsDoTeclado {
   teclado?: RefObject<TecladoDoControle | null>
   /** A ficha do mestre: teclas de tamanho fixo, fora do quadro. */
   naFicha?: boolean
+  /** Uma oitava (13 teclas, o padrão) ou duas (25). */
+  oitavas?: OitavasDoPiano
+  /** As teclas pretas escritas com bemol (Ré♭) no lugar do sustenido (Dó♯). */
+  bemois?: boolean
+  /** Quem tocou a nota mais recente (a vista do host); o nome aparece quando a nota é de outra pessoa. */
+  por?: string | null
 }
 
-export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, onTecla, tocadas = 0, ultima = null, teclado, naFicha = false }: PropsDoTeclado) {
+export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, onTecla, tocadas = 0, ultima = null, teclado, naFicha = false, oitavas = 1, bemois = false, por = null }: PropsDoTeclado) {
+  const total = teclasDoPiano(oitavas)
+  const brancas = TECLAS.slice(0, total).filter((tecla) => !tecla.preta).length
   const caixa = useRef<HTMLDivElement>(null)
   const teclas = useRef<(HTMLButtonElement | null)[]>([])
   const foco = useRef(0)
@@ -100,6 +119,16 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
   const tocarAgora = useRef(tocar)
   tocarAgora.current = tocar
 
+  // O nome de quem tocou (só a nota de outra pessoa): uma plaquinha sobre a tecla, que some sozinha.
+  const [quem, setQuem] = useState<{ tecla: number; nome: string; vez: number } | null>(null)
+  const someQuem = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(someQuem.current), [])
+  function mostrarQuem(tecla: number, nome: string, vez: number): void {
+    window.clearTimeout(someQuem.current)
+    setQuem({ tecla, nome, vez })
+    someQuem.current = window.setTimeout(() => setQuem(null), NOME_MS)
+  }
+
   // A nota de outra pessoa: a conta da vista andou sem ser daqui.
   const vistas = useRef(tocadas)
   useEffect(() => {
@@ -116,6 +145,7 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
     baixar(ultima)
     subir(ultima)
     brilhar(ultima)
+    if (por !== null) mostrarQuem(ultima, por, tocadas)
     // As funções da tecla só mexem em refs: a nota de fora depende só da vista.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tocadas, ultima])
@@ -141,15 +171,17 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
     const alvo = evento.target instanceof Element ? evento.target.closest<HTMLElement>('[data-tecla]') : null
     if (alvo === null || caixa.current === null || !caixa.current.contains(alvo)) return false
     const atual = Number(alvo.dataset.tecla)
-    const destino: Partial<Record<string, number>> = { ArrowRight: Math.min(TECLAS.length - 1, atual + 1), ArrowLeft: Math.max(0, atual - 1), Home: 0, End: TECLAS.length - 1 }
+    const destino: Partial<Record<string, number>> = { ArrowRight: Math.min(total - 1, atual + 1), ArrowLeft: Math.max(0, atual - 1), Home: 0, End: total - 1 }
     const mover = destino[evento.key]
     if (mover !== undefined) {
       evento.preventDefault()
       focar(mover)
       return true
     }
-    const porLetra = LETRAS.indexOf(evento.key.toLowerCase())
-    if (porLetra === -1) return false
+    const letra = LETRAS.indexOf(evento.key.toLowerCase())
+    if (letra === -1) return false
+    // Com duas oitavas, Shift sobe uma (Shift+K = o Dó mais agudo); numa oitava, Shift não muda a nota.
+    const porLetra = oitavas === 2 && evento.shiftKey ? letra + 12 : letra
     evento.preventDefault()
     if (!evento.repeat) {
       focar(porLetra)
@@ -201,9 +233,9 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
   return (
     <div
       ref={caixa}
-      className={classes('qpz-pn', naFicha && 'qpz-pn--ficha', resolvido && 'is-resolvido', !mexe && 'is-parado')}
+      className={classes('qpz-pn', naFicha && 'qpz-pn--ficha', oitavas === 2 && 'qpz-pn--duas', resolvido && 'is-resolvido', !mexe && 'is-parado')}
       role="group"
-      aria-label={resolvido ? 'Piano: a melodia bateu' : 'Teclado do piano, de Dó a Dó agudo'}
+      aria-label={resolvido ? 'Piano: a melodia bateu' : oitavas === 2 ? 'Teclado do piano, duas oitavas, de Dó a Dó mais agudo' : 'Teclado do piano, de Dó a Dó agudo'}
       style={{ '--pn-destrave': `${ATRASO_DO_DESTRAVE_MS}ms` } as CSSProperties}
       onKeyDown={teclado === undefined ? (evento: EventoDeTecla<HTMLDivElement>) => void tecla(evento.nativeEvent) : undefined}
       onPointerDown={apertar}
@@ -212,17 +244,17 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
       onPointerCancel={soltar}
     >
       <span className="qpz-pn__feltro" aria-hidden="true" />
-      <div className="qpz-pn__teclas" style={{ '--pn-brancas': String(BRANCAS) } as CSSProperties}>
-        {TECLAS.map((nota, i) => (
+      <div className="qpz-pn__teclas" style={{ '--pn-brancas': String(brancas) } as CSSProperties}>
+        {TECLAS.slice(0, total).map((nota, i) => (
           <button
             key={i}
             ref={(el) => void (teclas.current[i] = el)}
             type="button"
             className={classes('qpz-pn__tecla', nota.preta ? 'is-preta' : 'is-branca')}
-            style={nota.preta ? { left: `${(brancaAntes(i) / BRANCAS) * 100}%` } : undefined}
+            style={nota.preta ? { left: `${(brancaAntes(i) / brancas) * 100}%` } : undefined}
             data-tecla={i}
             tabIndex={!mexe ? -1 : i === foco.current ? 0 : -1}
-            aria-label={nota.falado}
+            aria-label={nomeDaTecla(i, bemois).falado}
             aria-disabled={!mexe || undefined}
             onFocus={() => {
               foco.current = i
@@ -232,10 +264,18 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
               if (evento.detail === 0) tocar(i)
             }}
           >
-            {nomesDasNotas && <span className="qpz-pn__nome">{nota.curto}</span>}
+            {nomesDasNotas && <span className="qpz-pn__nome">{nomeDaTecla(i, bemois).curto}</span>}
           </button>
         ))}
+        {quem !== null && quem.tecla < total && (
+          <span key={quem.vez} className="qpz-pn__quem" style={{ left: `${meioDaTecla(quem.tecla, brancas)}%` }} aria-hidden="true">
+            {quem.nome}
+          </span>
+        )}
       </div>
+      <span className="lb-sr-only" role="status">
+        {quem === null ? '' : `${quem.nome} tocou ${nomeDaTecla(quem.tecla, bemois).falado}`}
+      </span>
     </div>
   )
 }

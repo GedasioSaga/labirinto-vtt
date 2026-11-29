@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoSeg } from '../../grimorio/CampoSeg'
-import { colunasDoPainel, interruptoresDoPuzzle, lerInterruptores, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, sementeNova, viradosPor } from '../../../puzzles/interruptores/interruptores'
-import { INTERRUPTORES_MAX, INTERRUPTORES_MIN, LIGACOES_DOS_INTERRUPTORES, MATERIAIS_DOS_INTERRUPTORES, OBJETIVOS_DOS_INTERRUPTORES, type InterruptoresDoPuzzle } from '../../../puzzles/tipos'
+import { colunasDoPainel, interruptoresDoPuzzle, lerInterruptores, NOME_DA_LIGACAO, NOME_DO_CONTROLE, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, sementeNova, viradosPor } from '../../../puzzles/interruptores/interruptores'
+import { CONTROLES_DOS_INTERRUPTORES, INTERRUPTORES_MAX, INTERRUPTORES_MIN, LIGACOES_DOS_INTERRUPTORES, MATERIAIS_DOS_INTERRUPTORES, OBJETIVOS_DOS_INTERRUPTORES, type ControleDosInterruptores, type InterruptoresDoPuzzle } from '../../../puzzles/tipos'
 import { comInterruptores } from '../edicao'
-import { Secao, type PropsDaSecao } from './comum'
+import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
 
 /**
  * OS INTERRUPTORES NA FICHA DO EDITOR (28/11): o metal da chapa, quantos
@@ -56,6 +56,9 @@ function GradeDeLampioes({ quantos, rotulo, aceso, destaque = null, nome, onToca
   )
 }
 
+/** Alavanca, botão de apertar ou disjuntor (29/11): só a arte e o som mudam. */
+const OPCOES_DO_CONTROLE: readonly { valor: ControleDosInterruptores; rotulo: string }[] = CONTROLES_DOS_INTERRUPTORES.map((controle) => ({ valor: controle, rotulo: NOME_DO_CONTROLE[controle] }))
+
 export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
   const interruptores = interruptoresDoPuzzle(puzzle)
   // A alavanca que o mestre está ligando na regra dele (só na tela do editor).
@@ -64,6 +67,7 @@ export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
   const { quantos } = interruptores
   const alavanca = ligando !== null && ligando < quantos ? ligando : null
   /** Uma mudança no painel, relida pelo leitor (as ligações e o desenho acompanham o número de lampiões). */
+  const controle = interruptores.controle ?? 'alavanca'
   const trocar = (mudanca: Partial<InterruptoresDoPuzzle>) => mudar((atual) => comInterruptores(atual, (antes) => lerInterruptores({ ...antes, ...mudanca }) ?? antes))
 
   const tocarNaRegra = (i: number) => {
@@ -79,6 +83,7 @@ export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
   return (
     <Secao titulo="Painel de lampiões">
       <CampoSeg rotulo="Chapa" opcoes={OPCOES_DO_MATERIAL} valor={interruptores.material} onChange={(material) => material !== interruptores.material && trocar({ material })} />
+      <CampoSeg rotulo="Controle" opcoes={OPCOES_DO_CONTROLE} valor={controle} onChange={(novo) => novo !== controle && trocar({ controle: novo })} />
       <CampoSeg
         rotulo="Lampiões"
         opcoes={OPCOES_DE_QUANTOS}
@@ -88,7 +93,7 @@ export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
           if (n !== quantos) trocar({ quantos: n })
         }}
       />
-      <CampoSeg rotulo="Cada alavanca vira" opcoes={OPCOES_DA_LIGACAO} valor={interruptores.ligacao} onChange={(ligacao) => ligacao !== interruptores.ligacao && trocar({ ligacao })} />
+      <CampoSeg rotulo={`Cada ${NOME_DO_CONTROLE[controle].toLowerCase()} vira`} opcoes={OPCOES_DA_LIGACAO} valor={interruptores.ligacao} onChange={(ligacao) => ligacao !== interruptores.ligacao && trocar({ ligacao })} />
       <p className="pze-nota">{AJUDA_DA_LIGACAO[interruptores.ligacao]}</p>
       {interruptores.ligacao === 'propria' && (
         <div className="gr-campo">
@@ -125,7 +130,8 @@ export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
       <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>
         Embaralhar de novo
       </Botao>
-      <p className="pze-nota">O jogador começa do embaralho que o quadro mostra, e sempre tem volta. Puxar não castiga: o painel certo destrava o que você escolher em Ao resolver.</p>
+      <CampoDoCastigoACada aCada={interruptores.castigoACada ?? 0} movimentos="puxadas" onChange={(castigoACada) => trocar({ castigoACada })} />
+      <p className="pze-nota">O jogador começa do embaralho que o quadro mostra, e sempre tem volta. O painel certo destrava o que você escolher em Ao resolver.</p>
     </Secao>
   )
 }

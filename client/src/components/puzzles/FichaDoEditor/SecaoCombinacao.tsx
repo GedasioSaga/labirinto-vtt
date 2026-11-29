@@ -4,7 +4,8 @@ import { ALGARISMOS, combinacaoDoPuzzle, minutosNoMostrador, NOME_DO_SIMBOLO } f
 import { BOTOES_MAX, BOTOES_MIN, PASSO_DO_RELOGIO, RODAS_MAX, RODAS_MIN, ROTULO_DO_BOTAO_MAX, SEQUENCIA_MAX, SIMBOLOS_DA_RODA, type CombinacaoDoPuzzle, type SimboloDaRoda } from '../../../puzzles/tipos'
 import { comCombinacao } from '../edicao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
-import { MELODIA_DO_PIANO_MAX, TECLAS, melodiaDoPianoEmNotas } from '../../../puzzles/piano/piano'
+import { MELODIA_DO_PIANO_MAX, TECLAS_DO_PIANO, melodiaDoPianoEmNotas, notaEscrita, teclasDoPiano, type OitavasDoPiano } from '../../../puzzles/piano/piano'
+import { CampoSeg } from '../../grimorio/CampoSeg'
 import { tocarMelodiaDoPiano } from '../../../puzzles/piano/somDoPiano'
 import { TecladoDoPiano } from '../../../puzzles/piano/TecladoDoPiano'
 import { Secao, type PropsDaSecao } from './comum'
@@ -36,7 +37,7 @@ export function SecaoCombinacao({ puzzle, mudar }: PropsDaSecao) {
     case 'botoes':
       return <SequenciaDeBotoes rotulos={combinacao.rotulos} resposta={combinacao.resposta} mudar={mudarCombinacao} />
     case 'piano':
-      return <MelodiaDoPiano resposta={combinacao.resposta} nomesDasNotas={combinacao.nomesDasNotas} mudar={mudarCombinacao} />
+      return <MelodiaDoPiano resposta={combinacao.resposta} nomesDasNotas={combinacao.nomesDasNotas} oitavas={combinacao.oitavas ?? 1} bemois={combinacao.bemois ?? false} mudar={mudarCombinacao} />
   }
 }
 
@@ -230,20 +231,38 @@ function SequenciaDeBotoes({ rotulos, resposta, mudar }: { rotulos: readonly str
  * ficha (cada tecla soa e entra no fim), ouve a melodia inteira, apaga a
  * última ou limpa. Os nomes nas teclas do jogador ligam e desligam.
  */
-function MelodiaDoPiano({ resposta, nomesDasNotas, mudar }: { resposta: readonly number[]; nomesDasNotas: boolean; mudar: MudarCombinacao }) {
+const OPCOES_DE_OITAVAS: readonly { valor: string; rotulo: string }[] = [
+  { valor: '1', rotulo: 'Uma oitava' },
+  { valor: '2', rotulo: 'Duas oitavas' },
+]
+
+function MelodiaDoPiano({ resposta, nomesDasNotas, oitavas, bemois, mudar }: { resposta: readonly number[]; nomesDasNotas: boolean; oitavas: OitavasDoPiano; bemois: boolean; mudar: MudarCombinacao }) {
   const cheia = resposta.length >= MELODIA_DO_PIANO_MAX
-  const escrever = (tecla: number) => mudar((atual) => (atual.forma === 'piano' && atual.resposta.length < MELODIA_DO_PIANO_MAX ? { ...atual, resposta: [...atual.resposta, tecla] } : atual))
+  const escrever = (tecla: number) => mudar((atual) => (atual.forma === 'piano' && atual.resposta.length < MELODIA_DO_PIANO_MAX && tecla < teclasDoPiano(atual.oitavas) ? { ...atual, resposta: [...atual.resposta, tecla] } : atual))
+  // Voltar a uma oitava apagaria as notas de cima: a escolha fica parada e a ficha diz por quê.
+  const usaACima = resposta.some((tecla) => tecla >= TECLAS_DO_PIANO)
   return (
     <Secao titulo="Melodia do piano">
       <div className="gr-campo">
         <span className="gr-campo__rot">
           Melodia certa <small>{resposta.length === 1 ? '1 nota' : `${resposta.length} notas`}</small>
         </span>
-        <div className="pze-seq" aria-live="polite" aria-label={resposta.length === 0 ? 'Melodia vazia' : `Melodia: ${melodiaDoPianoEmNotas(resposta)}`}>
-          {resposta.length === 0 ? <span className="pze-nota">Vazia: toque as notas abaixo, na ordem.</span> : resposta.map((tecla, i) => <b key={i}>{TECLAS[tecla]?.curto ?? '?'}{tecla === TECLAS.length - 1 ? '\u2032' : ''}</b>)}
+        <div className="pze-seq" aria-live="polite" aria-label={resposta.length === 0 ? 'Melodia vazia' : `Melodia: ${melodiaDoPianoEmNotas(resposta, bemois)}`}>
+          {resposta.length === 0 ? <span className="pze-nota">Vazia: toque as notas abaixo, na ordem.</span> : resposta.map((tecla, i) => <b key={i}>{notaEscrita(tecla, bemois)}</b>)}
         </div>
       </div>
-      <TecladoDoPiano nomesDasNotas bloqueado={cheia} onTecla={escrever} naFicha />
+      <CampoSeg
+        rotulo="Teclado"
+        opcoes={OPCOES_DE_OITAVAS}
+        valor={String(oitavas)}
+        onChange={(valor) => {
+          const nova: OitavasDoPiano = valor === '2' ? 2 : 1
+          if (nova === oitavas || (nova === 1 && usaACima)) return
+          mudar((atual) => (atual.forma === 'piano' ? { ...atual, oitavas: nova } : atual), 'piano:oitavas')
+        }}
+      />
+      {oitavas === 2 && usaACima && <p className="pze-nota">A melodia usa a oitava de cima (as notas com \u2032 e \u2033): apague essas notas para voltar a uma oitava.</p>}
+      <TecladoDoPiano nomesDasNotas bloqueado={cheia} onTecla={escrever} naFicha oitavas={oitavas} bemois={bemois} />
       {cheia && <p className="pze-nota">A melodia tem no máximo {MELODIA_DO_PIANO_MAX} notas.</p>}
       <div className="pze-seq">
         <Botao tamanho="p" disabled={resposta.length === 0} onClick={() => tocarMelodiaDoPiano(resposta)}>
@@ -257,6 +276,12 @@ function MelodiaDoPiano({ resposta, nomesDasNotas, mudar }: { resposta: readonly
         </Botao>
       </div>
       <CampoLiga rotulo="Nomes das notas nas teclas" ajuda="Desligado, o jogador acha as notas pelo som e pela posição." ligado={nomesDasNotas} onChange={(ligado) => mudar((atual) => (atual.forma === 'piano' ? { ...atual, nomesDasNotas: ligado } : atual), 'piano:nomes')} />
+      <CampoLiga
+        rotulo="Teclas pretas com bemol"
+        ajuda={bemois ? 'As teclas pretas se chamam Ré♭, Mi♭, Sol♭, Lá♭ e Si♭, como numa partitura em bemol.' : 'As teclas pretas se chamam Dó♯, Ré♯, Fá♯, Sol♯ e Lá♯.'}
+        ligado={bemois}
+        onChange={(ligado) => mudar((atual) => (atual.forma === 'piano' ? { ...atual, bemois: ligado } : atual), 'piano:bemois')}
+      />
       <p className="pze-nota">O piano cede quando as últimas notas tocadas são a melodia inteira. Tocar outra nota não castiga, só recomeça a conta, e o jogador não vê quantas notas faltam: entregue a melodia de outro jeito (uma partitura no mapa, a caixa de música, um NPC).</p>
     </Secao>
   )

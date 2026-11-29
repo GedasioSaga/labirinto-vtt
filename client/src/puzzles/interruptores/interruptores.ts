@@ -20,9 +20,9 @@
  *
  * Puro: sem React, sem rede.
  */
-import { sementeNova, sorteio } from '../giratorias/giratorias'
-import { INTERRUPTORES_MAX, INTERRUPTORES_MIN, INTERRUPTORES_PADRAO, LIGACOES_DOS_INTERRUPTORES, MATERIAIS_DOS_INTERRUPTORES, OBJETIVOS_DOS_INTERRUPTORES } from '../tipos'
-import type { InterruptoresDoPuzzle, InterruptoresNaVista, LigacaoDosInterruptores, MaterialDosInterruptores, ObjetivoDosInterruptores, ProgressoDoPuzzle, Puzzle } from '../tipos'
+import { castigoACadaLido, sementeNova, sorteio } from '../giratorias/giratorias'
+import { CONTROLES_DOS_INTERRUPTORES, INTERRUPTORES_MAX, INTERRUPTORES_MIN, INTERRUPTORES_PADRAO, LIGACOES_DOS_INTERRUPTORES, MATERIAIS_DOS_INTERRUPTORES, OBJETIVOS_DOS_INTERRUPTORES } from '../tipos'
+import type { ControleDosInterruptores, InterruptoresDoPuzzle, InterruptoresNaVista, LigacaoDosInterruptores, MaterialDosInterruptores, ObjetivoDosInterruptores, ProgressoDoPuzzle, Puzzle } from '../tipos'
 
 export { sementeNova }
 
@@ -33,6 +33,8 @@ export const NOME_DO_MATERIAL_DO_PAINEL: Readonly<Record<MaterialDosInterruptore
 export const NOME_DA_LIGACAO: Readonly<Record<LigacaoDosInterruptores, string>> = { vizinhos: 'Os do lado', linha: 'Linha e coluna', propria: 'Sua regra' }
 
 export const NOME_DO_OBJETIVO: Readonly<Record<ObjetivoDosInterruptores, string>> = { todas: 'Todos acesos', desenho: 'Igual ao desenho' }
+
+export const NOME_DO_CONTROLE: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'Alavanca', botao: 'Botão de apertar', disjuntor: 'Disjuntor' }
 
 /** O teto da semente (o mesmo das peças giratórias). */
 const SEMENTE_MAX = 0x7fffffff
@@ -105,6 +107,8 @@ export function lerInterruptores(valor: unknown): InterruptoresDoPuzzle | null {
   const quantos = typeof valor.quantos === 'number' && Number.isInteger(valor.quantos) && valor.quantos >= INTERRUPTORES_MIN && valor.quantos <= INTERRUPTORES_MAX ? valor.quantos : INTERRUPTORES_PADRAO
   const embaralho = typeof valor.embaralho === 'number' && Number.isInteger(valor.embaralho) && valor.embaralho > 0 && valor.embaralho <= SEMENTE_MAX ? valor.embaralho : 1
   const desenho: readonly unknown[] = Array.isArray(valor.desenho) ? valor.desenho : []
+  const controle = umDaLista(CONTROLES_DOS_INTERRUPTORES, valor.controle) ?? 'alavanca'
+  const castigoACada = castigoACadaLido(valor.castigoACada)
   return {
     tipo: 'interruptores',
     material: umDaLista(MATERIAIS_DOS_INTERRUPTORES, valor.material) ?? 'latao',
@@ -115,6 +119,9 @@ export function lerInterruptores(valor: unknown): InterruptoresDoPuzzle | null {
     desenho: Array.from({ length: quantos }, (_, i) => desenho[i] === true),
     desenhoNoPainel: valor.desenhoNoPainel !== false,
     embaralho,
+    // Só entram quando o mestre escolheu: o painel salvo antes de 29/11 relê igual.
+    ...(controle !== 'alavanca' ? { controle } : {}),
+    ...(castigoACada > 0 ? { castigoACada } : {}),
   }
 }
 
@@ -247,5 +254,6 @@ export function interruptoresNaVista(interruptores: InterruptoresDoPuzzle, progr
     luzes: luzesNoProgresso(progresso, interruptores),
     objetivo: interruptores.objetivo,
     desenho: interruptores.objetivo === 'desenho' && interruptores.desenhoNoPainel ? [...interruptores.desenho] : null,
+    controle: interruptores.controle ?? 'alavanca',
   }
 }

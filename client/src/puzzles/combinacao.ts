@@ -39,7 +39,7 @@ import { bolinhaDoPuzzle } from './bolinha/bolinha'
 import { espelhosDoPuzzle } from './espelhos/espelhos'
 import { fiosDoPuzzle } from './fios/fios'
 import { caixaDeMusicaDoPuzzle } from './caixaDeMusica/caixaDeMusica'
-import { MELODIA_DO_PIANO_MAX, MELODIA_PADRAO_DO_PIANO, NOME_DO_PIANO, TECLAS_DO_PIANO } from './piano/piano'
+import { MELODIA_DO_PIANO_MAX, MELODIA_PADRAO_DO_PIANO, NOME_DO_PIANO, TECLAS_DO_PIANO_MAX, teclasDoPiano } from './piano/piano'
 import type { AcaoNoPuzzle, CombinacaoDoPuzzle, CombinacaoNaVista, FormaDaCombinacao, ProgressoDoPuzzle, Puzzle, SimboloDaRoda } from './tipos'
 
 export const NOME_DA_COMBINACAO: Readonly<Record<FormaDaCombinacao, string>> = {
@@ -173,12 +173,14 @@ export function lerCombinacao(valor: unknown): CombinacaoDoPuzzle | null {
     }
     case 'piano': {
       // A melodia vazia fica vazia (a ficha avisa); campo torto volta ao padrão.
+      // Duas oitavas e os bemóis (29/11): só entram quando ligados, então o piano salvo antes relê igual (uma oitava, em sustenidos).
+      const oitavas = valor.oitavas === 2 ? 2 : 1
       const lida: readonly unknown[] = Array.isArray(valor.resposta) ? valor.resposta : MELODIA_PADRAO_DO_PIANO
       const resposta = lida.flatMap((item) => {
-        const tecla = inteiroEm(item, TECLAS_DO_PIANO)
+        const tecla = inteiroEm(item, teclasDoPiano(oitavas))
         return tecla === null ? [] : [tecla]
       })
-      return { tipo: 'combinacao', forma, resposta: resposta.slice(0, MELODIA_DO_PIANO_MAX), nomesDasNotas: typeof valor.nomesDasNotas === 'boolean' ? valor.nomesDasNotas : true }
+      return { tipo: 'combinacao', forma, resposta: resposta.slice(0, MELODIA_DO_PIANO_MAX), nomesDasNotas: typeof valor.nomesDasNotas === 'boolean' ? valor.nomesDasNotas : true, ...(oitavas === 2 ? { oitavas } : {}), ...(valor.bemois === true ? { bemois: true } : {}) }
     }
   }
 }
@@ -252,7 +254,7 @@ export function notaNoProgresso(progresso: Pick<ProgressoDoPuzzle, 'controles'>)
   const guardado = controleDe(progresso, CHAVE_DO_PIANO)
   if (!Array.isArray(guardado)) return { ultima: null, tocadas: 0 }
   const [ultima, tocadas] = guardado
-  const tecla = inteiroEm(ultima, TECLAS_DO_PIANO)
+  const tecla = inteiroEm(ultima, TECLAS_DO_PIANO_MAX)
   return { ultima: tecla, tocadas: tecla === null || typeof tocadas !== 'number' || !Number.isInteger(tocadas) ? 0 : Math.min(NOTAS_TOCADAS_MAX, Math.max(0, tocadas)) }
 }
 
@@ -282,7 +284,7 @@ export function combinacaoCerta(combinacao: CombinacaoDoPuzzle, progresso: Pick<
 }
 
 /** O controle para o jogador, por lista branca: nada da resposta além de quantas rodas e quantos toques. */
-export function combinacaoNaVista(combinacao: CombinacaoDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'controles'>, lugar: Puzzle['controle']): CombinacaoNaVista {
+export function combinacaoNaVista(combinacao: CombinacaoDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'controles' | 'notaPor'>, lugar: Puzzle['controle']): CombinacaoNaVista {
   const { x, y, s } = lugar
   switch (combinacao.forma) {
     case 'numeros':
@@ -295,7 +297,9 @@ export function combinacaoNaVista(combinacao: CombinacaoDoPuzzle, progresso: Pic
     case 'piano': {
       // Nunca a melodia nem a conta dela: só o que todos ouvem (a última nota e quantas já tocaram).
       const { ultima, tocadas } = notaNoProgresso(progresso)
-      return { x, y, s, forma: 'piano', nomesDasNotas: combinacao.nomesDasNotas, tocadas, ultima }
+      // Quem tocou a última nota vai pelo nome, como as `ultimas` da caixa de música (os ids nunca).
+      const por = ultima === null ? null : (progresso.notaPor?.nome ?? null)
+      return { x, y, s, forma: 'piano', nomesDasNotas: combinacao.nomesDasNotas, tocadas, ultima, oitavas: combinacao.oitavas === 2 ? 2 : 1, bemois: combinacao.bemois === true, por }
     }
   }
 }

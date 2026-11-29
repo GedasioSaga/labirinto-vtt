@@ -20,13 +20,23 @@ import { vozesDaLamina } from '../caixaDeMusica/musica'
 
 export const NOME_DO_PIANO = 'Piano'
 
-/** As teclas, da mais grave (Dó 4, 261,63 Hz) à mais aguda (Dó 5). */
+/** As teclas de uma oitava, da mais grave (Dó 4, 261,63 Hz) à mais aguda (Dó 5). */
 export const TECLAS_DO_PIANO = 13
+/** Com duas oitavas (29/11, as sobras do piano): de Dó 4 ao Dó 6, 25 teclas. */
+export const TECLAS_DO_PIANO_MAX = 25
 /** A melodia mais longa que o mestre escreve. */
 export const MELODIA_DO_PIANO_MAX = 16
 
+/** Uma oitava (o padrão, e o piano salvo antes de 29/11) ou duas. */
+export type OitavasDoPiano = 1 | 2
+
+/** Quantas teclas o piano tem: 13 numa oitava, 25 em duas. */
+export function teclasDoPiano(oitavas: OitavasDoPiano | undefined): number {
+  return oitavas === 2 ? TECLAS_DO_PIANO_MAX : TECLAS_DO_PIANO
+}
+
 export interface TeclaDoPiano {
-  /** O nome na tecla ("Dó", "Dó♯"). */
+  /** O nome na tecla ("Dó", "Dó♯"), com sustenido. */
   curto: string
   /** O nome falado pelo leitor de tela ("Dó sustenido", "Dó agudo"). */
   falado: string
@@ -35,23 +45,31 @@ export interface TeclaDoPiano {
 }
 
 const DO_4_HZ = 261.63
-const NOMES: readonly [string, string, boolean][] = [
-  ['Dó', 'Dó', false],
-  ['Dó♯', 'Dó sustenido', true],
-  ['Ré', 'Ré', false],
-  ['Ré♯', 'Ré sustenido', true],
-  ['Mi', 'Mi', false],
-  ['Fá', 'Fá', false],
-  ['Fá♯', 'Fá sustenido', true],
-  ['Sol', 'Sol', false],
-  ['Sol♯', 'Sol sustenido', true],
-  ['Lá', 'Lá', false],
-  ['Lá♯', 'Lá sustenido', true],
-  ['Si', 'Si', false],
-  ['Dó', 'Dó agudo', false],
-]
+/** Os doze semitons, escritos com sustenido e com bemol (a tecla preta tem os dois nomes). */
+const CURTOS_COM_SUSTENIDO = ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Lá♯', 'Si']
+const CURTOS_COM_BEMOL = ['Dó', 'Ré♭', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Sol♭', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si']
+const FALADOS_COM_SUSTENIDO = ['Dó', 'Dó sustenido', 'Ré', 'Ré sustenido', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Lá sustenido', 'Si']
+const FALADOS_COM_BEMOL = ['Dó', 'Ré bemol', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Sol bemol', 'Sol', 'Lá bemol', 'Lá', 'Si bemol', 'Si']
+const SEMITONS_PRETOS: ReadonlySet<number> = new Set([1, 3, 6, 8, 10])
 
-export const TECLAS: readonly TeclaDoPiano[] = NOMES.map(([curto, falado, preta], i) => ({ curto, falado, preta, hz: Math.round(DO_4_HZ * Math.pow(2, i / 12) * 100) / 100 }))
+/**
+ * O nome da tecla `tecla` (0 = Dó 4): com sustenido (o padrão) ou com bemol
+ * (`bemois`, a tecla preta escrita como na partitura em bemol: Si♭ no lugar de
+ * Lá♯). O falado leva a oitava: "Mi", "Mi agudo" (a de cima), "Dó mais agudo" (a última de duas).
+ */
+export function nomeDaTecla(tecla: number, bemois = false): { curto: string; falado: string } {
+  const semitom = ((tecla % 12) + 12) % 12
+  const curto = (bemois ? CURTOS_COM_BEMOL : CURTOS_COM_SUSTENIDO)[semitom] ?? '?'
+  const base = (bemois ? FALADOS_COM_BEMOL : FALADOS_COM_SUSTENIDO)[semitom] ?? '?'
+  return { curto, falado: tecla >= 24 ? `${base} mais agudo` : tecla >= 12 ? `${base} agudo` : base }
+}
+
+/** As 25 teclas possíveis; o piano de uma oitava usa as 13 primeiras (Dó a Dó agudo, como antes). */
+export const TECLAS: readonly TeclaDoPiano[] = Array.from({ length: TECLAS_DO_PIANO_MAX }, (_, i) => ({
+  ...nomeDaTecla(i),
+  preta: SEMITONS_PRETOS.has(i % 12),
+  hz: Math.round(DO_4_HZ * Math.pow(2, i / 12) * 100) / 100,
+}))
 
 /**
  * A melodia de todo piano novo: a Canção de ninar da caixa de música (Lá Mi
@@ -60,8 +78,13 @@ export const TECLAS: readonly TeclaDoPiano[] = NOMES.map(([curto, falado, preta]
 export const MELODIA_PADRAO_DO_PIANO: readonly number[] = [9, 4, 7, 2, 4, 0, 2]
 
 /** "Lá, Mi, Sol": a melodia falada, para o leitor de tela, a ficha e o painel do mestre. */
-export function melodiaDoPianoEmNotas(melodia: readonly number[]): string {
-  return melodia.map((tecla) => TECLAS[tecla]?.falado ?? '?').join(', ')
+export function melodiaDoPianoEmNotas(melodia: readonly number[], bemois = false): string {
+  return melodia.map((tecla) => (Number.isInteger(tecla) && tecla >= 0 && tecla < TECLAS_DO_PIANO_MAX ? nomeDaTecla(tecla, bemois).falado : '?')).join(', ')
+}
+
+/** A nota escrita na fila da ficha: "Mi", "Mi′" (a oitava de cima), "Dó″" (o Dó mais agudo). */
+export function notaEscrita(tecla: number, bemois = false): string {
+  return `${nomeDaTecla(tecla, bemois).curto}${tecla >= 24 ? '″' : tecla >= 12 ? '′' : ''}`
 }
 
 /**

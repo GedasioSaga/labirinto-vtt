@@ -6,7 +6,7 @@ import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
 import { DIRECOES_DA_BOLINHA, LABIRINTOS_DE_FABRICA } from '../tipos'
 import type { BolinhaDoPuzzle, ContextoDoMotor, DirecaoDaBolinha, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
-import { BIT_DA_DIRECAO, bolinhaPadrao, labirintoDaBolinha, paradaDaRolagem, rolar, semArmadilha, solucaoDaBolinha, vizinha } from './bolinha'
+import { BIT_DA_DIRECAO, bolinhaPadrao, labirintoDaBolinha, lerBolinha, paradaDaRolagem, rolar, semArmadilha, solucaoDaBolinha, vizinha } from './bolinha'
 import type { Labirinto } from './bolinha'
 import { filaDasInclinacoes, posicaoNaTrajetoria, trajetoriaDaRolagem } from './fisica'
 
@@ -210,5 +210,25 @@ describe('labirinto da bolinha', () => {
     // O pedido leva só o lado: nunca uma casa.
     expect(lerAcaoNoPuzzle({ tipo: 'inclinar', direcao: 'esquerda', casa: 3 })).toEqual({ tipo: 'inclinar', direcao: 'esquerda' })
     expect(lerAcaoNoPuzzle({ tipo: 'inclinar', direcao: 'norte' })).toBeNull()
+  })
+})
+
+describe('o castigo a cada queda (29/11)', () => {
+  it('cair num buraco castiga quem inclinou só com a opção ligada, e a caixa salva antes relê igual', () => {
+    for (const castigoNaQueda of [false, true]) {
+      const base = caixa({ desenho: 'fabrica', fabrica: 'cripta', buracos: true, aoCair: 'antes', ...(castigoNaQueda ? { castigoNaQueda } : {}) })
+      const puzzle: Puzzle = { ...base, castigo: { tipo: 'armadilha', pv: 3, texto: '' } }
+      const queda = quedaLongeDoComeco(labirintoDe(puzzle))
+      expect(queda).not.toBeNull()
+      if (queda === null) return
+      let progresso = progressoInicial(puzzle)
+      for (const direcao of queda.caminho) progresso = inclinar(puzzle, progresso, direcao).progresso
+      const caiu = agirNoPuzzle(puzzle, progresso, [], { tipo: 'inclinar', direcao: queda.cai }, contexto(BENTO, T0 + 5_000))
+      expect(caiu.progresso.bolinha?.quedas).toBe(1)
+      const castigou = caiu.efeitos.filter((efeito) => efeito.tipo === 'castigar')
+      expect(castigou).toEqual(castigoNaQueda ? [{ tipo: 'castigar', para: BENTO, castigo: { tipo: 'armadilha', pv: 3, texto: '' } }] : [])
+      expect(caiu.efeitos.some((efeito) => efeito.tipo === 'errou')).toBe(castigoNaQueda)
+      if (!castigoNaQueda) expect(lerBolinha(JSON.parse(JSON.stringify(puzzle.futuro)))).toEqual(puzzle.futuro)
+    }
   })
 })

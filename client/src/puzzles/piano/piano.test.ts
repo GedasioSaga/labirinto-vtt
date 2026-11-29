@@ -6,7 +6,7 @@ import { agirNoPuzzle, progressoInicial } from '../motor'
 import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
 import type { ContextoDoMotor, Puzzle } from '../tipos'
-import { certosDepoisDaNota, MELODIA_PADRAO_DO_PIANO } from './piano'
+import { certosDepoisDaNota, MELODIA_PADRAO_DO_PIANO, melodiaDoPianoEmNotas } from './piano'
 
 /**
  * O PIANO (29/11): cede quando as últimas notas tocadas são a melodia, não
@@ -76,5 +76,33 @@ describe('o piano', () => {
     const botoes = { ...pianoCom([]), futuro: combinacaoPadrao('botoes') }
     expect(lerPuzzle(JSON.parse(JSON.stringify(botoes))).futuro).toEqual(combinacaoPadrao('botoes'))
     expect(agirNoPuzzle(botoes, progressoInicial(botoes), [], { tipo: 'apertar', botao: 0 }, LARA).efeitos.map((efeito) => efeito.tipo)).toContain('castigar')
+  })
+})
+
+describe('as sobras do piano (29/11): duas oitavas, bemóis e o nome de quem tocou', () => {
+  it('a oitava de cima só vale com duas oitavas, os bemóis mudam só o nome, e quem tocou vai à vista, ao fio e ao disco', () => {
+    // A melodia com o Dó mais agudo (24) e o Si bemol agudo (22).
+    const duas: Puzzle = { ...pianoCom([]), futuro: { tipo: 'combinacao', forma: 'piano', resposta: [24, 22, 0], nomesDasNotas: true, oitavas: 2, bemois: true } }
+    expect(lerPuzzle(JSON.parse(JSON.stringify(duas))).futuro).toEqual(duas.futuro)
+    // Numa oitava, a nota de cima cai na leitura e a tecla 13 é recusada; em duas, a melodia resolve.
+    expect(lerCombinacao({ tipo: 'combinacao', forma: 'piano', resposta: [24, 22, 0], nomesDasNotas: true })).toEqual({ tipo: 'combinacao', forma: 'piano', resposta: [0], nomesDasNotas: true })
+    expect(tocarTudo(duas, [3, 24, 22, 0]).resolvidoEm).toBe(3)
+    expect(agirNoPuzzle(duas, progressoInicial(duas), [], { tipo: 'apertar', botao: 25 }, LARA).efeitos).toEqual([{ tipo: 'recusado', motivo: 'mudou' }])
+    expect(melodiaDoPianoEmNotas([24, 22, 1], true)).toBe('Dó mais agudo, Si bemol agudo, Ré bemol')
+    expect(melodiaDoPianoEmNotas([1, 12])).toBe('Dó sustenido, Dó agudo')
+    // Quem tocou: o nome (nunca o id) vai na vista, passa pelo fio e volta do disco; a vista antiga lê como ninguém.
+    const { progresso } = tocarTudo(duas, [22])
+    const vista = vistaDoPuzzle({ desafioId: 'd1', puzzle: duas, progresso, mochila: [] })
+    expect(vista.combinacao).toMatchObject({ forma: 'piano', ultima: 22, oitavas: 2, bemois: true, por: 'Lara' })
+    const noFio = JSON.stringify(vista)
+    expect(noFio).not.toContain('p-lara')
+    expect(lerVistaDoPuzzle(JSON.parse(noFio) as unknown)?.combinacao).toEqual(vista.combinacao)
+    const antiga = JSON.parse(noFio) as { combinacao: Record<string, unknown> }
+    delete antiga.combinacao.por
+    delete antiga.combinacao.oitavas
+    delete antiga.combinacao.bemois
+    antiga.combinacao.ultima = 7
+    expect(lerVistaDoPuzzle(antiga)?.combinacao).toMatchObject({ forma: 'piano', ultima: 7, oitavas: 1, bemois: false, por: null })
+    expect(lerProgressoDoPuzzle(JSON.parse(JSON.stringify(progresso)))?.notaPor).toEqual(LARA.quem)
   })
 })

@@ -15,7 +15,7 @@
  *
  * Puro: sem React, sem rede.
  */
-import { ANEIS_MAX, ANEIS_MIN, ANEIS_PADRAO, CENAS_DO_RELEVO, DESENHOS_DAS_GIRATORIAS, MATERIAIS_DAS_GIRATORIAS, PASSOS_DO_GIRO, SIMBOLOS_DO_ANEL } from '../tipos'
+import { ANEIS_MAX, ANEIS_MIN, ANEIS_PADRAO, CASTIGO_A_CADA_MAX, CASTIGO_A_CADA_MIN, CENAS_DO_RELEVO, DESENHOS_DAS_GIRATORIAS, MATERIAIS_DAS_GIRATORIAS, PASSOS_DO_GIRO, SIMBOLOS_DO_ANEL } from '../tipos'
 import type { GiratoriasDoPuzzle, GiratoriasNaVista, MaterialDasGiratorias, ProgressoDoPuzzle, Puzzle, SimboloDoAnel } from '../tipos'
 
 export const NOME_DAS_GIRATORIAS = 'Peças giratórias'
@@ -94,6 +94,11 @@ function simbolosLidos(valor: unknown, aneis: number): SimboloDoAnel[] {
  * `null` = não são peças giratórias. `lerImagem` confere a referência de mídia
  * (o leitor do mapa passa a dele; sem ela, qualquer texto curto passa).
  */
+/** O N do "castigo a cada N" (giros ou puxadas): fora da régua = nunca (0). */
+export function castigoACadaLido(valor: unknown): number {
+  return typeof valor === 'number' && Number.isInteger(valor) && valor >= CASTIGO_A_CADA_MIN && valor <= CASTIGO_A_CADA_MAX ? valor : 0
+}
+
 export function lerGiratorias(valor: unknown, lerImagem: (valor: unknown) => string | null = imagemCurta): GiratoriasDoPuzzle | null {
   if (!isRecord(valor) || valor.tipo !== 'giratorias') return null
   const aneis = typeof valor.aneis === 'number' && Number.isInteger(valor.aneis) && valor.aneis >= ANEIS_MIN && valor.aneis <= ANEIS_MAX ? valor.aneis : ANEIS_PADRAO
@@ -108,6 +113,8 @@ export function lerGiratorias(valor: unknown, lerImagem: (valor: unknown) => str
     simbolos: simbolosLidos(valor.simbolos, aneis),
     vizinhas: valor.vizinhas === true,
     embaralho,
+    // O castigo a cada N giros (29/11) só entra ligado: o medalhão salvo antes relê igual.
+    ...(castigoACadaLido(valor.castigoACada) > 0 ? { castigoACada: castigoACadaLido(valor.castigoACada) } : {}),
   }
 }
 

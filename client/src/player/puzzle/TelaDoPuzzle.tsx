@@ -518,6 +518,8 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
             }
             // A combinação errada: o controle diz "não" de lado, como o encaixe recusado.
             if (em === 'combinacao' || em === 'hora' || em === 'sequencia') tremer(elDoQuadro('[data-controle]'))
+            // Giros ou puxadas demais: o medalhão ou o painel diz "não" de lado (a queda já tem a bolinha voltando).
+            if (em === 'giros' || em === 'puxadas') tremer(elDoQuadro('.qpz-giro, .qpz-int'))
             if (castigo === null) return
             piscar(elDoQuadro('.qpz__flash'), castigo.tipo)
             if (castigo.tipo !== 'barulho') sacudir(quadro.current)

@@ -2,10 +2,13 @@
  * O PIANO (29/11): a caixa de laca escura, o feltro vermelho e as teclas de
  * marfim velho e ébano. No quadro, tudo em cqw (o quadro é o contêiner); na
  * ficha do mestre, em px. O controle de latão da combinação some por baixo:
- * a caixa do piano é a casca.
+ * a caixa do piano é a casca. No quadro do editor o teclado mora dentro do
+ * miolo (display: contents) do controle arrastável: a casca some lá também, e a
+ * moldura de latão que só o editor mostrava (29/11) não aparece mais.
  */
 
-.qpz-controle:has(> .qpz-pn) {
+.qpz-controle:has(> .qpz-pn),
+.qpz-controle:has(> .pze-controle__miolo > .qpz-pn) {
   padding: 0;
   background: none;
   box-shadow: none;
@@ -39,6 +42,11 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Duas oitavas (15 brancas): a tecla um pouco mais estreita, para o piano caber no quadro. */
+.qpz-pn--duas {
+  --pn-branca: max(26px, 3.3cqw);
 }
 
 .qpz-pn--ficha {
@@ -177,5 +185,72 @@
   .qpz-pn__tecla[data-baixa] {
     transform: none;
     filter: brightness(0.85);
+  }
+}
+
+/* Duas oitavas na ficha: 15 brancas de 24 px cabem na coluna (com rolagem, se a coluna for estreita). */
+.qpz-pn--ficha.qpz-pn--duas {
+  --pn-branca: 24px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/*
+ * O nome de quem tocou (29/11): uma plaquinha de latão sobre a tecla de outra
+ * pessoa, como o nome no furo da caixa de música. Entra subindo um pouco e some
+ * sozinha (a nota já passou); com movimento reduzido, só aparece e some.
+ */
+.qpz-pn__quem {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  translate: -50% calc(-100% - max(6px, 0.8cqw));
+  max-width: max(120px, 14cqw);
+  padding: max(2px, 0.25cqw) max(6px, 0.7cqw);
+  overflow: hidden;
+  border-radius: max(3px, 0.35cqw);
+  background: linear-gradient(180deg, #e2c482, #b8924f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.6),
+    0 0 0 1px #6e5931,
+    0 2px 5px rgba(0, 0, 0, 0.45);
+  color: #2b1d0d;
+  font: 600 max(10px, 1cqw) / 1.15 var(--lb-font-display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: qpz-pn-quem 1500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes qpz-pn-quem {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-pn__quem {
+    animation-name: qpz-pn-quem-parado;
+  }
+
+  @keyframes qpz-pn-quem-parado {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    10%,
+    80% {
+      opacity: 1;
+    }
   }
 }

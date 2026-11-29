@@ -296,3 +296,83 @@
     transition: none;
   }
 }
+
+/* ------------------------------------------------------------------ o botão de apertar e o disjuntor (29/11) */
+
+.qpz-int__botao,
+.qpz-int__disjuntor,
+.qpz-int__alca {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.qpz-int__botao > img,
+.qpz-int__disjuntor > img,
+.qpz-int__alca > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* O brilho do passar do mouse vem antes do apertar: apertando, vale o escuro do botão afundado. */
+@media (hover: hover) and (pointer: fine) {
+  .qpz-int__chave:not([aria-disabled='true']):hover .qpz-int__botao,
+  .qpz-int__chave:not([aria-disabled='true']):hover .qpz-int__alca {
+    filter: brightness(1.12);
+  }
+}
+
+/* O botão afunda rápido no apertar e volta na mola ao soltar. */
+.qpz-int__botao {
+  transition:
+    transform 260ms var(--int-mola),
+    filter 150ms ease;
+}
+
+.qpz-int__chave:active:not([aria-disabled='true']) .qpz-int__botao {
+  transform: scale(0.9);
+  filter: brightness(0.78);
+  transition:
+    transform 90ms var(--int-ease),
+    filter 90ms ease;
+}
+
+/* O disjuntor: a alça fica em cima com o circuito ligado e embaixo desligado, e vira quando a vista chega. */
+.qpz-int__alca {
+  transform-origin: 50% 100%;
+  transition:
+    transform 160ms var(--int-ease),
+    filter 150ms ease;
+}
+
+.qpz-int__chave:not(.is-aceso) .qpz-int__alca {
+  transform: scaleY(-1);
+}
+
+.qpz-int__disjuntor {
+  transition: transform 200ms var(--int-mola);
+}
+
+.qpz-int__chave:active:not([aria-disabled='true']) .qpz-int__disjuntor {
+  transform: scale(0.97);
+  transition: transform 90ms var(--int-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-int__botao,
+  .qpz-int__alca,
+  .qpz-int__disjuntor,
+  .qpz-int__chave:active:not([aria-disabled='true']) .qpz-int__botao,
+  .qpz-int__chave:active:not([aria-disabled='true']) .qpz-int__disjuntor {
+    transition: none;
+  }
+
+  /* Sem movimento: o botão só escurece ao apertar, e o disjuntor não encolhe. */
+  .qpz-int__chave:active:not([aria-disabled='true']) .qpz-int__botao,
+  .qpz-int__chave:active:not([aria-disabled='true']) .qpz-int__disjuntor {
+    transform: none;
+  }
+}

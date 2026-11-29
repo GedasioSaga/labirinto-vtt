@@ -19,7 +19,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
-import type { InterruptoresNaVista } from '../tipos'
+import type { ControleDosInterruptores, InterruptoresNaVista } from '../tipos'
 import { ALTURA_DO_QUADRO, BRACO_DA_ALAVANCA, LADO_DO_PUNHO, LARGURA_DO_QUADRO, arteDoLampiao, geometriaDoPainel, urlDaBaseDoPainel, type Caixa } from './arte'
 import { colunasDoPainel } from './interruptores'
 import { tocarSomDosInterruptores } from './somDosInterruptores'
@@ -35,7 +35,7 @@ const DEFASAGEM_DA_CHAMA = 0.53
 export function BaseDosInterruptores({ interruptores }: { interruptores: InterruptoresNaVista }) {
   return (
     <div className="qpz__arte qpz-int-base">
-      <img src={urlDaBaseDoPainel(interruptores.material, interruptores.luzes.length, interruptores.desenho)} alt="" draggable={false} />
+      <img src={urlDaBaseDoPainel(interruptores.material, interruptores.luzes.length, interruptores.desenho, interruptores.controle)} alt="" draggable={false} />
     </div>
   )
 }
@@ -76,6 +76,10 @@ function textoDosAcesos(luzes: readonly boolean[]): string {
   return `${acesos.length === 1 ? 'Aceso' : 'Acesos'}: ${lista}.`
 }
 
+/** O nome de cada controle (29/11): o que o leitor de tela diz e o verbo do painel. */
+const NOME_NA_CELULA: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'Alavanca', botao: 'Botão', disjuntor: 'Disjuntor' }
+const COMO_ACIONAR: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'puxe as alavancas', botao: 'aperte os botões', disjuntor: 'vire os disjuntores' }
+
 /** A seta anda quantas células; 0 = não é seta (ou sai da grade pelo lado). */
 function passoDaSeta(evento: KeyboardEvent, i: number, quantos: number): number {
   if (evento.ctrlKey || evento.metaKey || evento.altKey) return 0
@@ -89,7 +93,7 @@ function passoDaSeta(evento: KeyboardEvent, i: number, quantos: number): number 
 }
 
 export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, teclado }: PropsDoPainel) {
-  const { luzes, material, desenho } = interruptores
+  const { luzes, material, desenho, controle } = interruptores
   const quantos = luzes.length
   const comPlaqueta = desenho !== null
   const geometria = useMemo(() => geometriaDoPainel(quantos, comPlaqueta), [quantos, comPlaqueta])
@@ -122,7 +126,7 @@ export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, tecla
   const puxar = (alavanca: number) => {
     if (onPuxar === undefined || !interativo) return
     onPuxar(alavanca)
-    tocarSomDosInterruptores('alavanca')
+    tocarSomDosInterruptores(controle)
   }
 
   /** A seta numa célula: o foco anda pela grade, sem animar. Devolve se a tecla era do painel. */
@@ -157,10 +161,11 @@ export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, tecla
       ref={caixa}
       className={classes('qpz-int', resolvido && 'is-resolvido', !interativo && 'is-parado')}
       data-material={material}
+      data-controle={controle}
       data-arranjo={geometria.arranjo}
       style={{ '--int-curso': CURSO_DO_PUNHO } as CSSProperties}
       role="group"
-      aria-label={interativo ? `Painel de lampiões: puxe as alavancas ${como}` : 'Painel de lampiões'}
+      aria-label={interativo ? `Painel de lampiões: ${COMO_ACIONAR[controle]} ${como}` : 'Painel de lampiões'}
     >
       <div className="qpz-int__claroes" aria-hidden="true">
         {geometria.celulas.map((celula, i) => (
@@ -178,7 +183,7 @@ export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, tecla
             style={noQuadro(celula)}
             data-alavanca={i}
             tabIndex={onPuxar !== undefined ? 0 : -1}
-            aria-label={`Alavanca ${i + 1}, lampião ${acesa ? 'aceso' : 'apagado'}`}
+            aria-label={`${NOME_NA_CELULA[controle]} ${i + 1}, lampião ${acesa ? 'aceso' : 'apagado'}`}
             aria-disabled={!interativo || undefined}
             onClick={() => puxar(i)}
             onKeyDown={teclado === undefined ? (evento: EventoDeTecla<HTMLButtonElement>) => void tecla(evento.nativeEvent) : undefined}
@@ -190,12 +195,31 @@ export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, tecla
               <img className="qpz-int__corpo" src={arte.corpo} alt="" draggable={false} />
               <img className="qpz-int__reflexo" src={arte.reflexo} alt="" draggable={false} />
             </span>
-            <span className="qpz-int__haste" style={naCelula(celula.haste, celula)} aria-hidden="true">
-              <img src={arte.haste} alt="" draggable={false} />
-            </span>
-            <span className="qpz-int__punho" style={naCelula(celula.punho, celula)} aria-hidden="true">
-              <img src={arte.punho} alt="" draggable={false} />
-            </span>
+            {controle === 'alavanca' && (
+              <>
+                <span className="qpz-int__haste" style={naCelula(celula.haste, celula)} aria-hidden="true">
+                  <img src={arte.haste} alt="" draggable={false} />
+                </span>
+                <span className="qpz-int__punho" style={naCelula(celula.punho, celula)} aria-hidden="true">
+                  <img src={arte.punho} alt="" draggable={false} />
+                </span>
+              </>
+            )}
+            {controle === 'botao' && (
+              <span className="qpz-int__botao" style={naCelula(celula.botao, celula)} aria-hidden="true">
+                <img src={arte.tampa} alt="" draggable={false} />
+              </span>
+            )}
+            {controle === 'disjuntor' && (
+              <>
+                <span className="qpz-int__disjuntor" style={naCelula(celula.disjuntor, celula)} aria-hidden="true">
+                  <img src={arte.caixaDoDisjuntor} alt="" draggable={false} />
+                </span>
+                <span className="qpz-int__alca" style={naCelula(celula.alca, celula)} aria-hidden="true">
+                  <img src={arte.alca} alt="" draggable={false} />
+                </span>
+              </>
+            )}
           </button>
         )
       })}

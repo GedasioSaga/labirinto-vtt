@@ -459,6 +459,8 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
   if (rotacoes !== undefined) progresso.rotacoes = rotacoes
   const luzes = listaDe(valor.luzes, (n): n is boolean => typeof n === 'boolean')
   if (luzes !== undefined) progresso.luzes = luzes
+  // O piano: quem tocou a última nota (o piano salvo antes de 29/11 não tem: ninguém).
+  if (isRecord(valor.notaPor)) progresso.notaPor = lerQuem(valor.notaPor)
   // A cooperação: o último acionamento de cada ponto, com a hora do host e quem acionou.
   if (Array.isArray(valor.acionados)) {
     const acionados = valor.acionados.slice(0, PONTOS_MAX).map((acionado): AcionamentoDoPonto | null => {

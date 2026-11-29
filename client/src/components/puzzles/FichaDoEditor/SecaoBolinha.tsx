@@ -71,6 +71,14 @@ export function SecaoBolinha({ puzzle, mudar }: PropsDaSecao) {
       <CampoSeg rotulo="Material" opcoes={OPCOES_DO_MATERIAL} valor={bolinha.material} onChange={(material) => material !== bolinha.material && trocar({ material })} />
       <CampoLiga rotulo="Buracos" ajuda="Buracos no fundo da caixa, fora da rota mais curta. Cair num deles faz a bolinha voltar." ligado={bolinha.buracos} onChange={(buracos) => trocar({ buracos })} />
       {bolinha.buracos && <CampoSeg rotulo="Ao cair num buraco" opcoes={OPCOES_DO_AO_CAIR} valor={bolinha.aoCair} onChange={(aoCair) => aoCair !== bolinha.aoCair && trocar({ aoCair })} />}
+      {bolinha.buracos && (
+        <CampoLiga
+          rotulo="Castigo a cada queda"
+          ajuda={bolinha.castigoNaQueda === true ? 'Quem inclinou a caixa leva o castigo de "Se errar", logo abaixo, a cada queda num buraco.' : 'Desligado, cair só faz a bolinha voltar.'}
+          ligado={bolinha.castigoNaQueda === true}
+          onChange={(castigoNaQueda) => trocar({ castigoNaQueda })}
+        />
+      )}
       <CampoLiga rotulo="Tempo por tentativa" ajuda="Conta da primeira inclinação. Acabou, a bolinha volta ao começo e o relógio espera a próxima." ligado={bolinha.tempo > 0} onChange={(ligado) => trocar({ tempo: ligado ? TEMPO_AO_LIGAR : 0 })} />
       {bolinha.tempo > 0 && <CampoSeg rotulo="Duração" opcoes={tempos.map((segundos) => ({ valor: String(segundos), rotulo: textoDoTempo(segundos) }))} valor={String(bolinha.tempo)} onChange={(valor) => Number(valor) !== bolinha.tempo && trocar({ tempo: Number(valor) })} />}
       <CampoLiga rotulo="O jogador pode recomeçar" ajuda="Mostra o Recomeçar na tela do jogador: a bolinha volta ao começo, sem castigo." ligado={bolinha.recomecar} onChange={(recomecar) => trocar({ recomecar })} />

@@ -456,6 +456,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
   const fios = fiosDoPuzzle(puzzle)
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   // O medalhão, o painel de lampiões, os pontos da cooperação, a mesa de luz e o tabuleiro não usam o visual, a troca de peso, o castigo nem a biblioteca de peças.
+  // O castigo a cada N giros ou puxadas, ou a cada queda da bolinha (29/11): aí o "Se errar" aparece.
+  const castigaAoMexer = (giratorias?.castigoACada ?? 0) > 0 || (interruptores?.castigoACada ?? 0) > 0 || (bolinha?.castigoNaQueda === true && bolinha.buracos)
   const semPecas = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || fios !== null || caixaDeMusica !== null
   const solucaoDaCaixa = bolinha === null ? null : solucaoDaBolinha(labirintoDaBolinha(bolinha), bolinha.aoCair)
   const minimoDoComeco = deslizantes === null ? null : minimoDeLances(comecoDasDeslizantes(deslizantes), deslizantes)
@@ -571,8 +573,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                 )}
                 <SecaoDica puzzle={puzzle} mudar={mudar} />
                 <SecaoDesfecho puzzle={puzzle} mudar={mudar} porta={porta} />
-                {/* O piano não castiga: tocar outra nota só recomeça a conta. */}
-                {(!semPecas || mistura !== null) && combinacaoDoPuzzle(puzzle)?.forma !== 'piano' && <SecaoCastigo puzzle={puzzle} mudar={mudar} />}
+                {/* O piano não castiga: tocar outra nota só recomeça a conta. As mecânicas sem erro só castigam com o castigo a cada N (ou a queda) ligado. */}
+                {(!semPecas || mistura !== null || castigaAoMexer) && combinacaoDoPuzzle(puzzle)?.forma !== 'piano' && <SecaoCastigo puzzle={puzzle} mudar={mudar} />}
               </div>
               <div className="pze-palco">
                 <QuadroDoEditor

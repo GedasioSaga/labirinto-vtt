@@ -148,6 +148,10 @@ export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErra
   if (em === 'combinacao') return 'A trava não cede.'
   if (em === 'hora') return 'Os ponteiros voltam a tremer: não é essa hora.'
   if (em === 'sequencia') return 'Os botões voltam para cima: a sequência recomeça.'
+  // O castigo a cada N movimentos e a queda (29/11): o mestre ligou na ficha.
+  if (em === 'giros') return 'O medalhão range e trava um instante: foram giros demais.'
+  if (em === 'puxadas') return 'O painel dá um estalo seco: foram puxadas demais.'
+  if (em === 'queda') return 'A bolinha cai no buraco, e algo dispara lá dentro.'
   if (soma === 0) return 'Você tira a joia sem nada no lugar: o pedestal sobe de estalo.'
   return `O pedestal ${soma < pedido ? 'sobe' : 'afunda'}: ${tracos(soma)} não é ${tracos(pedido)}.`
 }

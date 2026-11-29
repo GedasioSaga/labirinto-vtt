@@ -513,6 +513,10 @@ const COMO_ERROU: Readonly<Record<Exclude<ErroDoPuzzleNoFio['em'], 'peso'>, stri
   hora: 'a hora',
   sequencia: 'a sequência',
   mistura: 'a mistura',
+  // O castigo a cada N giros ou puxadas e a queda da bolinha (29/11).
+  giros: 'o medalhão (giros demais)',
+  puxadas: 'o painel (puxadas demais)',
+  queda: 'a caixa (a bolinha caiu num buraco)',
 }
 
 interface OQueAconteceu {

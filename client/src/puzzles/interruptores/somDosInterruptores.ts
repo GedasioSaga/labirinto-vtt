@@ -17,7 +17,7 @@ import { estaCalado, useSomStore } from '../../stores/somStore'
  * Respeita o mudo e o volume gerais da mesa (`somStore`). Não toca antes de um
  * gesto destravar o áudio, e o mesmo som não repete em rajada.
  */
-export type SomDosInterruptores = 'alavanca' | 'acende' | 'apaga' | 'acerto'
+export type SomDosInterruptores = 'alavanca' | 'botao' | 'disjuntor' | 'acende' | 'apaga' | 'acerto'
 
 export const RECEITAS_DOS_INTERRUPTORES: Readonly<Record<SomDosInterruptores, readonly Voz[]>> = {
   alavanca: [
@@ -25,6 +25,18 @@ export const RECEITAS_DOS_INTERRUPTORES: Readonly<Record<SomDosInterruptores, re
     { fonte: 'ruido', inicio: 0.052, ataque: 0.001, duracao: 0.018, pico: 0.11, filtro: { tipo: 'bandpass', hz: 2600, q: 4.5 } },
     { fonte: 'osc', forma: 'sine', hzIni: 150, hzFim: 62, inicio: 0.052, ataque: 0.002, duracao: 0.12, pico: 0.1 },
     { fonte: 'osc', forma: 'triangle', hzIni: 540, hzFim: 520, inicio: 0.06, ataque: 0.002, duracao: 0.2, pico: 0.012, filtro: { tipo: 'lowpass', hz: 1600 } },
+  ],
+  // O botão de apertar (29/11): o estalo de descer e o de voltar, curtos e agudos, com um baque leve.
+  botao: [
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.014, pico: 0.18, filtro: { tipo: 'bandpass', hz: 3100, q: 5 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 300, hzFim: 160, inicio: 0, ataque: 0.001, duracao: 0.06, pico: 0.13 },
+    { fonte: 'ruido', inicio: 0.085, ataque: 0.001, duracao: 0.012, pico: 0.11, filtro: { tipo: 'bandpass', hz: 2300, q: 5 } },
+  ],
+  // O disjuntor (29/11): a alça bate seca na baquelite e a mola do contato ressoa grave.
+  disjuntor: [
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.022, pico: 0.12, filtro: { tipo: 'bandpass', hz: 1700, q: 3 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 120, hzFim: 52, inicio: 0.002, ataque: 0.002, duracao: 0.15, pico: 0.11 },
+    { fonte: 'ruido', inicio: 0.006, ataque: 0.004, duracao: 0.07, pico: 0.045, filtro: { tipo: 'lowpass', hz: 900 } },
   ],
   acende: [
     { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.014, pico: 0.05, filtro: { tipo: 'bandpass', hz: 3400, q: 3 } },

@@ -177,10 +177,10 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
   const interruptores = interruptoresDoPuzzle(puzzle)
   if (interruptores !== null) {
     const desenho = interruptores.objetivo === 'desenho' && interruptores.desenhoNoPainel ? interruptores.desenho : null
-    const vista = { material: interruptores.material, luzes: alvoDosInterruptores(interruptores), objetivo: interruptores.objetivo, desenho }
+    const vista = { material: interruptores.material, luzes: alvoDosInterruptores(interruptores), objetivo: interruptores.objetivo, desenho, controle: interruptores.controle ?? 'alavanca' }
     return (
       <span className="pzm-mini" aria-hidden="true">
-        <img className="pzm-mini__arte" src={urlDaBaseDoPainel(interruptores.material, interruptores.quantos, desenho)} alt="" draggable={false} />
+        <img className="pzm-mini__arte" src={urlDaBaseDoPainel(interruptores.material, interruptores.quantos, desenho, interruptores.controle)} alt="" draggable={false} />
         <PainelDeInterruptores interruptores={vista} resolvido={false} />
       </span>
     )

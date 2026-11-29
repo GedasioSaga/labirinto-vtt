@@ -74,7 +74,7 @@ export function CorpoDoControle({ combinacao, travado, acoes, teclado }: PropsDo
       return <Botoes rotulos={combinacao.rotulos} total={combinacao.total} certos={combinacao.certos} bloqueado={bloqueado} acoes={acoes} />
     case 'piano':
       // A tecla vai ao host como o botão da sequência (`apertar`), e a nota soa na hora.
-      return <TecladoDoPiano nomesDasNotas={combinacao.nomesDasNotas} bloqueado={bloqueado} resolvido={travado && acoes !== undefined} onTecla={acoes?.onApertar} tocadas={combinacao.tocadas} ultima={combinacao.ultima} teclado={teclado} />
+      return <TecladoDoPiano nomesDasNotas={combinacao.nomesDasNotas} bloqueado={bloqueado} resolvido={travado && acoes !== undefined} onTecla={acoes?.onApertar} tocadas={combinacao.tocadas} ultima={combinacao.ultima} teclado={teclado} oitavas={combinacao.oitavas} bemois={combinacao.bemois} por={combinacao.por} />
   }
 }
 

@@ -28,7 +28,7 @@
 import { mochilaComItemDoAcervo, quantidadeDe } from '../lib/items'
 import type { CarriedItem } from '../types/map'
 import { certosNoProgresso, combinacaoCerta, combinacaoDoPuzzle, comCertos, comMinutos, comNotaTocada, comRodas, mecanicaDesconhecida, modulo, rodasNoProgresso, tamanhoDaRoda } from './combinacao'
-import { certosDepoisDaNota, TECLAS_DO_PIANO } from './piano/piano'
+import { certosDepoisDaNota, teclasDoPiano } from './piano/piano'
 import { acionadosNoProgresso, comAcionamento, cooperacaoDoPuzzle, todosAcesos } from './cooperacao/cooperacao'
 import { alinhadas, errosNoProgresso, girarAneis, giratoriasDoPuzzle } from './giratorias/giratorias'
 import { batemComOAlvo, interruptoresDoPuzzle, luzesNoProgresso, puxar } from './interruptores/interruptores'
@@ -494,6 +494,7 @@ function girarAnel(
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.rotacoes = erros
   if (alinhadas(erros)) resolver(a)
+  else contarMovimento(a, giratorias.castigoACada, 'giros')
   return fim(a)
 }
 
@@ -667,11 +668,14 @@ function mexerNoCilindro(puzzle: Puzzle, caixa: CaixaDeMusicaDoPuzzle, progresso
  */
 function inclinarACaixa(puzzle: Puzzle, bolinha: BolinhaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], direcao: Extract<AcaoNoPuzzle, { tipo: 'inclinar' }>['direcao'], contexto: ContextoDoMotor): ResultadoDoMotor {
   const labirinto = labirintoDaBolinha(bolinha)
-  const feito = inclinarNaCaixa(caixaNoProgresso(progresso, labirinto), bolinha, labirinto, direcao, contexto.quem, contexto.agora)
+  const antes = caixaNoProgresso(progresso, labirinto)
+  const feito = inclinarNaCaixa(antes, bolinha, labirinto, direcao, contexto.quem, contexto.agora)
   if (feito === null) return recusa(progresso, mochila, 'bolinha_parada')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.bolinha = feito.caixa
   if (feito.saiu) resolver(a)
+  // Cair num buraco castiga quem inclinou, quando o mestre ligou (29/11): o castigo da ficha.
+  else if (bolinha.castigoNaQueda === true && bolinha.buracos && feito.caixa.quedas > antes.quedas) errar(a, { tipo: 'errou', em: 'queda' })
   return fim(a)
 }
 
@@ -698,6 +702,7 @@ function puxarAlavanca(puzzle: Puzzle, interruptores: InterruptoresDoPuzzle, pro
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.luzes = luzes
   if (batemComOAlvo(luzes, interruptores)) resolver(a)
+  else contarMovimento(a, interruptores.castigoACada, 'puxadas')
   return fim(a)
 }
 
@@ -735,7 +740,7 @@ function ponteiro(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progres
  * (o v2: `p.seq = i === seq[0] ? 1 : 0`).
  */
 function apertar(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], botao: number, contexto: ContextoDoMotor): ResultadoDoMotor {
-  if (combinacao !== null && combinacao.forma === 'piano') return tocarNoPiano(puzzle, combinacao.resposta, progresso, mochila, botao, contexto)
+  if (combinacao !== null && combinacao.forma === 'piano') return tocarNoPiano(puzzle, combinacao, progresso, mochila, botao, contexto)
   if (combinacao === null || combinacao.forma !== 'botoes') return recusa(progresso, mochila, 'mudou')
   if (!Number.isInteger(botao) || botao < 0 || botao >= combinacao.rotulos.length) return recusa(progresso, mochila, 'mudou')
   const sequencia = combinacao.resposta
@@ -756,9 +761,12 @@ function apertar(puzzle: Puzzle, combinacao: CombinacaoDoPuzzle | null, progress
  * conta da melodia anda pelas últimas notas; a melodia inteira resolve. Tocar
  * outra coisa não castiga, só recomeça a conta (como os pianos dos jogos).
  */
-function tocarNoPiano(puzzle: Puzzle, melodia: readonly number[], progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], tecla: number, contexto: ContextoDoMotor): ResultadoDoMotor {
-  if (!Number.isInteger(tecla) || tecla < 0 || tecla >= TECLAS_DO_PIANO || melodia.length === 0) return recusa(progresso, mochila, 'mudou')
+function tocarNoPiano(puzzle: Puzzle, piano: Extract<CombinacaoDoPuzzle, { forma: 'piano' }>, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], tecla: number, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const melodia = piano.resposta
+  if (!Number.isInteger(tecla) || tecla < 0 || tecla >= teclasDoPiano(piano.oitavas) || melodia.length === 0) return recusa(progresso, mochila, 'mudou')
   const a = andamento(puzzle, progresso, mochila, contexto)
+  // Quem tocou: o nome vai a todos com a nota (os ids ficam no host).
+  a.progresso.notaPor = structuredClone(contexto.quem)
   const certos = certosDepoisDaNota(melodia, certosNoProgresso(progresso, melodia.length), tecla)
   a.progresso = comCertos(comNotaTocada(a.progresso, tecla), certos)
   if (certos === melodia.length) resolver(a)
@@ -960,6 +968,20 @@ function naOrdem(encaixe: EncaixeDoPuzzle, progresso: ProgressoDoPuzzle): boolea
   if (encaixe.jeito === 'metades') return true
   const posta = postaEm(progresso, encaixe.id)
   return posta !== null && 'vaga' in posta && encaixe.itemId !== null && posta.vaga.itemId === encaixe.itemId
+}
+
+/** Onde o "castigo a cada N" conta os movimentos (`ProgressoDoPuzzle.controles`, que o leitor já guarda). */
+const CHAVE_DOS_MOVIMENTOS = 'movimentos'
+
+/**
+ * Mais um giro ou uma puxada: com o castigo a cada N ligado, o N-ésimo (e o 2N-ésimo...)
+ * castiga quem mexeu, com o castigo da ficha (29/11). O movimento que resolve não castiga.
+ */
+function contarMovimento(a: Andamento, aCada: number | undefined, em: 'giros' | 'puxadas'): void {
+  const antes = a.progresso.controles?.[CHAVE_DOS_MOVIMENTOS]
+  const feitos = (typeof antes === 'number' ? antes : 0) + 1
+  a.progresso.controles = { ...(a.progresso.controles ?? {}), [CHAVE_DOS_MOVIMENTOS]: feitos }
+  if (aCada !== undefined && aCada > 0 && feitos % aCada === 0) errar(a, { tipo: 'errou', em })
 }
 
 function errar(a: Andamento, efeito: Extract<EfeitoDoPuzzle, { tipo: 'errou' }>): void {

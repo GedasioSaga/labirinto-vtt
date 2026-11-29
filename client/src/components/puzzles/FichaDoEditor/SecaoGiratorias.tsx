@@ -6,7 +6,7 @@ import { giratoriasDoPuzzle, lerGiratorias, NOME_DO_MATERIAL, NOME_DO_SIMBOLO_DO
 import { NOME_DA_CENA } from '../../../puzzles/relevo/arte'
 import { ANEIS_MAX, ANEIS_MIN, CENAS_DO_RELEVO, MATERIAIS_DAS_GIRATORIAS, SIMBOLOS_DO_ANEL, type DesenhoDasGiratorias, type GiratoriasDoPuzzle, type MaterialDasGiratorias, type SimboloDoAnel } from '../../../puzzles/tipos'
 import { comGiratorias } from '../edicao'
-import { Secao, type PropsDaSecao } from './comum'
+import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
 import { useUmaPorQuadro } from './SecaoRelevo'
 
 /**
@@ -111,7 +111,8 @@ export function SecaoGiratorias({ puzzle, mudar, onImagem }: PropsDaSecao & { on
       <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>
         Embaralhar de novo
       </Botao>
-      <p className="pze-nota">O jogador começa do embaralho que o quadro mostra, e sempre tem volta. Girar errado não castiga: o medalhão fechado destrava o que você escolher em Ao resolver.</p>
+      <CampoDoCastigoACada aCada={giratorias.castigoACada ?? 0} movimentos="giros" onChange={(castigoACada) => trocar({ castigoACada })} />
+      <p className="pze-nota">O jogador começa do embaralho que o quadro mostra, e sempre tem volta. O medalhão fechado destrava o que você escolher em Ao resolver.</p>
     </Secao>
   )
 }

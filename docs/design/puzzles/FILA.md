@@ -34,8 +34,9 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 
 ## Pendente no piano
 
-- **O nome de quem tocou.** A nota de outra pessoa soa e acende a tecla de latão, mas sem o nome, como a caixa fazia antes de 29/11. Decisão do Claude em 29/11: a vista leva só a última nota; o nome pede guardar quem tocou no progresso, e um rótulo a cada nota tapa o teclado.
-- **Uma oitava só.** A melodia fica entre o Dó e o Dó agudo, com os sustenidos; não há bemóis escritos (o Si bemol aparece como Lá sustenido). Decisão do Claude em 29/11: as melodias de fábrica e as de jogo cabem numa oitava, e mais teclas não cabem no quadro.
+- **O nome de quem tocou: resolvido em 29/11** (o progresso guarda quem tocou, a vista leva só o nome, e uma placa de latão com o nome aparece 1,5 s sobre a tecla, como na caixa; o leitor de tela diz "Bento tocou Si bemol agudo"). Antes: A nota de outra pessoa soa e acende a tecla de latão, mas sem o nome, como a caixa fazia antes de 29/11. Decisão do Claude em 29/11: a vista leva só a última nota; o nome pede guardar quem tocou no progresso, e um rótulo a cada nota tapa o teclado.
+- **A moldura dourada só no quadro do editor: resolvida em 29/11.** O editor embrulha o piano num miolo e o fundo de latão do controle não pegava lá; agora pega nos dois. O contorno tracejado do editor fica de propósito: é ele que diz que dá para arrastar o controle.
+- **Uma oitava só: resolvido em 29/11** (opção Teclado na ficha, 1 ou 2 oitavas, de Dó a Dó mais agudo, 25 teclas, Shift + letra toca a oitava de cima; e a opção Teclas pretas com bemol, que escreve Si bemol no lugar de Lá sustenido nas teclas, na melodia e no painel do mestre; as duas desligadas por padrão, e o piano salvo antes relê igual). Antes: A melodia fica entre o Dó e o Dó agudo, com os sustenidos; não há bemóis escritos (o Si bemol aparece como Lá sustenido). Decisão do Claude em 29/11: as melodias de fábrica e as de jogo cabem numa oitava, e mais teclas não cabem no quadro.
 - **As teclas pretas são estreitas para o dedo** (uns 60% da branca). Decisão do Claude em 29/11: o foco é o PC; no celular, o arrasto e o teclado continuam valendo.
 
 ## Pendente na caixa de música
@@ -68,7 +69,7 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 ## Pendente no labirinto da bolinha
 
 - **O mestre desenhar o labirinto à mão.** Hoje é de fábrica ou gerado. O motor já lê um desenho em texto (`lerDesenho`); falta a ficha de pintar paredes, buracos, começo e saída.
-- **Castigo por queda.** Cair só faz a bolinha voltar. Se quiser, entra como opção à parte ("castigo a cada queda", liga e desliga) usando o castigo que já existe.
+- **Castigo por queda: resolvido em 29/11** (opção Castigo a cada queda, liga e desliga, só com buracos; usa o castigo de Se errar, que aparece na ficha quando liga). Antes: Cair só faz a bolinha voltar. Se quiser, entra como opção à parte ("castigo a cada queda", liga e desliga) usando o castigo que já existe.
 - **O fim do tempo no host é preguiçoso.** A tela do jogador volta a bolinha ao começo na hora; o host só aplica na próxima inclinação, então a ficha do mestre mostra a bolinha onde parou até alguém inclinar de novo.
 - **Duas bolinhas, portinholas dentro da caixa, inclinar na diagonal ou pelo giroscópio do celular:** não entraram (o pedido era uma bolinha e quatro lados; o foco é o PC, regra de 24/10).
 
@@ -109,14 +110,14 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 ## Pendente nos interruptores
 
 - **O fusível que falta como encaixe.** A ideia da fila juntava um encaixe ao painel. Decisão do Claude em 28/11: ficou de fora, porque o painel não usa a mochila. Desde 29/11 o fusível que falta existe nos Fios e conexões (ver Feito); no painel de lampiões continua de fora, e dá para encadear: um painel em relevo abre a porta e o painel de lampiões fica atrás dela.
-- **Botões de apertar e disjuntores** no lugar das alavancas. O pedido dava os dois como exemplo; foram feitos alavanca e lampião. Cabem no mesmo motor, porque só a arte muda.
-- **Castigo depois de N puxadas** e **o mestre montar o embaralho à mão.** Ficaram de fora pelo mesmo motivo das peças giratórias.
+- **Botões de apertar e disjuntores: resolvido em 29/11** (opção Controle na ficha: Alavanca, Botão de apertar ou Disjuntor; muda a arte, o som e o nome que o leitor de tela diz, a regra é a mesma; o painel salvo antes continua de alavanca). Antes: no lugar das alavancas. O pedido dava os dois como exemplo; foram feitos alavanca e lampião. Cabem no mesmo motor, porque só a arte muda.
+- **Castigo depois de N puxadas: resolvido em 29/11** (opção liga e desliga na ficha, a cada 3 a 99 puxadas, 12 ao ligar, com o castigo de Se errar; a puxada que resolve não castiga, e o Testar como jogador não castiga de verdade). Continua pendente: **o mestre montar o embaralho à mão.** Ficaram de fora pelo mesmo motivo das peças giratórias.
 
 ## Pendente nas peças giratórias
 
 - **Alvo de toque com 5 e 6 anéis: resolvido em 28/11** sem mexer no desenho. Quando a faixa do anel medida na tela fica abaixo de 44 px, aparece ao lado do medalhão uma régua com dois botões de 44 px por anel. Apontar uma linha acende o anel dela.
 
-- **Castigo depois de N giros.** Estava na ideia da fila; não entrou. Decisão do Claude em 28/11: o pedido do dono não pedia castigo e girar é tentativa e erro por natureza; se quiser, entra como "castigo a cada N giros" usando o castigo que já existe.
+- **Castigo depois de N giros: resolvido em 29/11** (a mesma opção das puxadas, a cada 3 a 99 giros). Antes: Estava na ideia da fila; não entrou. Decisão do Claude em 28/11: o pedido do dono não pedia castigo e girar é tentativa e erro por natureza; se quiser, entra como "castigo a cada N giros" usando o castigo que já existe.
 - **Grade de peças quadradas (2x2 a 4x4).** A fila falava de grade ou anéis; o pedido de 28/11 falava de anéis, discos e estátuas, e foram feitos os anéis. A grade cabe no mesmo motor (cada peça com 4 posições).
 - **O mestre escolher o embaralho à mão.** Hoje o começo é sorteado (botão "Embaralhar de novo"); o quadro do editor mostra o começo e o resolvido.
 
@@ -138,3 +139,13 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 9. ~~Piano com som~~ ficou pronto em 29/11 (ver Feito).
 
 Ficam para depois: empurrar estátuas (colisão no mapa), xadrez com regras, revelar com luz (mexe na névoa). Reflexo e tempo real ficam fora (mesa de RPG é por turno).
+
+## Pendente da leva de 29/11 (2ª), sem esconder
+
+O agente desta leva bateu o limite de passos antes destes itens. Nenhum foi cortado por decisão: ficam na fila com o próximo passo.
+
+- **O fusível que falta nos interruptores** (pedido de 29/11). Próximo passo: o mesmo molde do fusível dos fios (`comFusivelQueFalta`, o encaixe da peça que falta no recorte e no editor), com o soquete tracejado no painel.
+- **O mestre montar o embaralho à mão** nas peças giratórias e nos interruptores (o "bem personalizado" de 19/11). Próximo passo: na ficha, tocar no anel ou no lampião do quadro do editor muda o começo, e o editor confere que ainda tem volta.
+- **O mestre desenhar o labirinto da bolinha à mão.** Próximo passo: a ficha de pintar paredes, buracos, começo e saída sobre o `lerDesenho` que o motor já lê.
+- **Empurrar estátuas dentro da tela** (o próximo puzzle novo, escolhido em 29/11). Dos três da lista, é o único que cabe sem a colisão do mapa nem a névoa: o xadrez com regras pede um motor de regras de xadrez inteiro, e revelar com luz depende da luz e da névoa do mapa. Não começou nesta leva. O desenho está em `tmp/rel-puzzles-2/notas.md` (grade de 5 a 7, estátuas e marcas no chão, empurrar só com espaço atrás, o embaralho sorteado de trás para frente, a solução mínima por busca e o Recomeçar). Referências: RE1 e REmake (as estátuas da galeria e do jardim), RE0 (as estátuas do centro de treinamento) e RE2 (a estátua do salão principal), em REFERENCIAS.md. A versão no mapa, que o dono pediu em 19/11, continua dependendo da colisão do mapa (outra fila).
+- **As ideias do Claude que ficaram** (montar direto no quadro grande nos fios e nos espelhos, a ponte que cruza sem tocar, curto sem cores, misturar cores da luz, o mestre escolher qual espelho ou cano falta): nenhuma entrou nesta leva, pelo mesmo limite de passos. As de valor alto e custo baixo, para a próxima: o mestre escolher qual espelho ou cano falta (só a ficha muda).

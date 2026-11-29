@@ -20,7 +20,7 @@
  */
 import { DOMO_CUPULA, DOMO_MEIO, alt, circulo, defsDeAltura, friso, num, polar, reiniciarDomos, tubo } from '../relevo/cenas/comum'
 import { FILTROS_DA_PAREDE, LUZ_DE_LADO, MATERIAIS, filtroDeMetal, parede, type Material } from '../giratorias/arte'
-import type { MaterialDosInterruptores } from '../tipos'
+import type { ControleDosInterruptores, MaterialDosInterruptores } from '../tipos'
 import { colunasDoPainel } from './interruptores'
 
 // ------------------------------------------------------------------ a geometria (em unidades do quadro, 1600 x 1000)
@@ -58,6 +58,12 @@ export const ALTURA_DO_LAMPIAO = 240
 /** Do eixo ao centro do punho, e o tamanho do punho e da haste (no molde). */
 export const BRACO_DA_ALAVANCA = 58
 export const LADO_DO_PUNHO = 46
+/** O botão de apertar, a caixa do disjuntor e a alça dele (29/11), no molde. */
+const LADO_DO_BOTAO = 68
+const LARGURA_DO_DISJUNTOR = 52
+const ALTURA_DO_DISJUNTOR = 116
+const LARGURA_DA_ALCA = 18
+const ALTURA_DA_ALCA = 46
 export const LARGURA_DA_HASTE = 12
 /** O centro da chama no lampião (o clarão nasce dele). */
 const CHAMA_NO_LAMPIAO = { x: 60, y: 132 }
@@ -76,6 +82,11 @@ export interface CelulaDoPainel extends Caixa {
   lampiao: Caixa
   haste: Caixa
   punho: Caixa
+  /** O botão de apertar (29/11): a tampa, centrada no eixo. */
+  botao: Caixa
+  /** O disjuntor (29/11): a caixa de baquelite em volta do eixo e a alça, de pé sobre o eixo (vira para baixo desligada). */
+  disjuntor: Caixa
+  alca: Caixa
   clarao: Caixa
   numero: { x: number; y: number }
   eixo: { x: number; y: number }
@@ -140,6 +151,9 @@ export function geometriaDoPainel(quantos: number, comPlaqueta: boolean): Geomet
       lampiao: { ...lampiao, largura: LARGURA_DO_LAMPIAO * escala * kl, altura: ALTURA_DO_LAMPIAO * escala * kl },
       haste: { x: eixo.x - (LARGURA_DA_HASTE * escala) / 2, y: eixo.y - BRACO_DA_ALAVANCA * escala, largura: LARGURA_DA_HASTE * escala, altura: BRACO_DA_ALAVANCA * escala },
       punho: { x: eixo.x - (LADO_DO_PUNHO * escala) / 2, y: eixo.y - BRACO_DA_ALAVANCA * escala - (LADO_DO_PUNHO * escala) / 2, largura: LADO_DO_PUNHO * escala, altura: LADO_DO_PUNHO * escala },
+      botao: { x: eixo.x - (LADO_DO_BOTAO * escala) / 2, y: eixo.y - (LADO_DO_BOTAO * escala) / 2, largura: LADO_DO_BOTAO * escala, altura: LADO_DO_BOTAO * escala },
+      disjuntor: { x: eixo.x - (LARGURA_DO_DISJUNTOR * escala) / 2, y: eixo.y - (ALTURA_DO_DISJUNTOR * escala) / 2, largura: LARGURA_DO_DISJUNTOR * escala, altura: ALTURA_DO_DISJUNTOR * escala },
+      alca: { x: eixo.x - (LARGURA_DA_ALCA * escala) / 2, y: eixo.y - ALTURA_DA_ALCA * escala, largura: LARGURA_DA_ALCA * escala, altura: ALTURA_DA_ALCA * escala },
       clarao: { x: chama.x - ladoDoClarao / 2, y: chama.y - ladoDoClarao / 2, largura: ladoDoClarao, altura: ladoDoClarao },
       numero: em(molde.numero.x, molde.numero.y),
       eixo,
@@ -197,17 +211,37 @@ export function chapa(placa: Caixa): string {
   return partes.join('')
 }
 
-/** O cartucho de um lampião: a moldura rasa, a roseta e o gancho do lampião, a fenda da alavanca e o número. */
-function cartucho(celula: CelulaDoPainel, n: number): string {
+/** O assento do controle no metal: a fenda da alavanca, o aro fundo do botão ou o encaixe raso da caixa do disjuntor. */
+function assentoDoControle(celula: CelulaDoPainel, controle: ControleDosInterruptores): string {
+  const k = celula.escala
+  const { x, y } = celula.eixo
+  if (controle === 'botao') {
+    return [
+      `<circle cx="${num(x)}" cy="${num(y)}" r="${num(44 * k)}" fill="${alt(0.72)}"/>`,
+      `<circle cx="${num(x)}" cy="${num(y)}" r="${num(39 * k)}" fill="none" stroke="${alt(0.92)}" stroke-width="${num(3 * k)}"/>`,
+      `<circle cx="${num(x)}" cy="${num(y)}" r="${num(33 * k)}" fill="${alt(0.04)}"/>`,
+    ].join('')
+  }
+  const meia = (BRACO_DA_ALAVANCA + 12) * k
+  const fenda: Caixa = controle === 'disjuntor' ? { x: x - 30 * k, y: y - 62 * k, largura: 60 * k, altura: 124 * k } : { x: x - 12 * k, y: y - meia, largura: 24 * k, altura: 2 * meia }
+  const em = (d: number): Caixa => ({ x: fenda.x - d, y: fenda.y - d, largura: fenda.largura + 2 * d, altura: fenda.altura + 2 * d })
+  return [
+    retangulo(em(14 * k), 22 * k, `fill="${alt(0.72)}"`),
+    retangulo(em(9 * k), 18 * k, `fill="none" stroke="${alt(0.9)}" stroke-width="${num(3 * k)}"`),
+    retangulo(fenda, controle === 'disjuntor' ? 8 * k : 12 * k, `fill="${alt(0.04)}"`),
+    circulo(fenda.x + fenda.largura / 2, fenda.y - 7 * k, 5 * k, DOMO_CUPULA),
+    circulo(fenda.x + fenda.largura / 2, fenda.y + fenda.altura + 7 * k, 5 * k, DOMO_CUPULA),
+  ].join('')
+}
+
+/** O cartucho de um lampião: a moldura rasa, a roseta e o gancho do lampião, o assento do controle e o número. */
+function cartucho(celula: CelulaDoPainel, n: number, controle: ControleDosInterruptores): string {
   const k = celula.escala
   const margem = 10 * k
   const moldura: Caixa = { x: celula.x + margem, y: celula.y + margem, largura: celula.largura - 2 * margem, altura: celula.altura - 2 * margem }
   // O gancho acompanha o tamanho do lampião (a argola dele pendura ali).
   const kl = celula.lampiao.altura / ALTURA_DO_LAMPIAO
   const roseta = { x: celula.lampiao.x + celula.lampiao.largura / 2, y: celula.lampiao.y + 14 * kl }
-  const meia = (BRACO_DA_ALAVANCA + 12) * k
-  const fenda: Caixa = { x: celula.eixo.x - 12 * k, y: celula.eixo.y - meia, largura: 24 * k, altura: 2 * meia }
-  const em = (d: number): Caixa => ({ x: fenda.x - d, y: fenda.y - d, largura: fenda.largura + 2 * d, altura: fenda.altura + 2 * d })
   return [
     retangulo(moldura, 14 * k, `fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="${num(4 * k)}"`),
     retangulo({ ...moldura, x: moldura.x + 3 * k, y: moldura.y + 3 * k }, 14 * k, `fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="${num(2 * k)}"`),
@@ -216,12 +250,8 @@ function cartucho(celula: CelulaDoPainel, n: number): string {
     circulo(roseta.x, roseta.y, 12 * kl, DOMO_CUPULA),
     // o gancho: sobe da roseta e faz a curva onde a argola do lampião pendura
     tubo(`M${num(roseta.x)},${num(roseta.y)}C${num(roseta.x + 30 * kl)},${num(roseta.y - 26 * kl)} ${num(roseta.x + 8 * kl)},${num(roseta.y - 40 * kl)} ${num(roseta.x - 4 * kl)},${num(roseta.y - 22 * kl)}`, 9 * kl, 0.55, 0.95),
-    // a fenda: o espelho levantado em volta e o vão fundo
-    retangulo(em(14 * k), 22 * k, `fill="${alt(0.72)}"`),
-    retangulo(em(9 * k), 18 * k, `fill="none" stroke="${alt(0.9)}" stroke-width="${num(3 * k)}"`),
-    retangulo(fenda, 12 * k, `fill="${alt(0.04)}"`),
-    circulo(fenda.x + fenda.largura / 2, fenda.y - 7 * k, 5 * k, DOMO_CUPULA),
-    circulo(fenda.x + fenda.largura / 2, fenda.y + fenda.altura + 7 * k, 5 * k, DOMO_CUPULA),
+    // o assento do controle: o espelho levantado em volta e o vão fundo
+    assentoDoControle(celula, controle),
     // o número, gravado (afunda o metal)
     `<text x="${num(celula.numero.x)}" y="${num(celula.numero.y)}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${num(30 * k)}" font-weight="700" fill="#000" fill-opacity="0.5">${n}</text>`,
   ].join('')
@@ -249,7 +279,7 @@ function plaquetaDoDesenho(plaqueta: Caixa, desenho: readonly boolean[], colunas
   return partes.join('')
 }
 
-function svgDaBase(material: MaterialDosInterruptores, quantos: number, desenho: readonly boolean[] | null): string {
+function svgDaBase(material: MaterialDosInterruptores, quantos: number, desenho: readonly boolean[] | null, controle: ControleDosInterruptores = 'alavanca'): string {
   reiniciarDomos()
   const g = geometriaDoPainel(quantos, desenho !== null)
   const caixaDoFiltro = `x="${num(g.placa.x - 12)}" y="${num(g.placa.y - 12)}" width="${num(g.placa.largura + 24)}" height="${num(g.placa.altura + 24)}"`
@@ -263,7 +293,7 @@ function svgDaBase(material: MaterialDosInterruptores, quantos: number, desenho:
     parede(),
     // a sombra da chapa na parede (a luz vem de cima à esquerda)
     `<g filter="url(#grt-sombra)" opacity="0.85">${retangulo({ ...g.placa, x: g.placa.x + 18, y: g.placa.y + 24 }, 26, 'fill="#000"')}</g>`,
-    `<g filter="url(#int-chapa)">${chapa(g.placa)}${g.celulas.map((celula, i) => cartucho(celula, i + 1)).join('')}${g.plaqueta !== null && desenho !== null ? plaquetaDoDesenho(g.plaqueta, desenho, g.colunas) : ''}</g>`,
+    `<g filter="url(#int-chapa)">${chapa(g.placa)}${g.celulas.map((celula, i) => cartucho(celula, i + 1, controle)).join('')}${g.plaqueta !== null && desenho !== null ? plaquetaDoDesenho(g.plaqueta, desenho, g.colunas) : ''}</g>`,
     '</svg>',
   ].join('')
 }
@@ -271,11 +301,11 @@ function svgDaBase(material: MaterialDosInterruptores, quantos: number, desenho:
 const bases = new Map<string, string>()
 
 /** A base do painel como dado de `<img>`, guardada por material, tamanho e desenho da plaqueta. */
-export function urlDaBaseDoPainel(material: MaterialDosInterruptores, quantos: number, desenho: readonly boolean[] | null): string {
-  const chave = `${material}|${quantos}|${desenho === null ? '-' : desenho.map((acesa) => (acesa ? 1 : 0)).join('')}`
+export function urlDaBaseDoPainel(material: MaterialDosInterruptores, quantos: number, desenho: readonly boolean[] | null, controle: ControleDosInterruptores = 'alavanca'): string {
+  const chave = `${material}|${controle}|${quantos}|${desenho === null ? '-' : desenho.map((acesa) => (acesa ? 1 : 0)).join('')}`
   const pronta = bases.get(chave)
   if (pronta !== undefined) return pronta
-  const url = paraUrl(svgDaBase(material, quantos, desenho))
+  const url = paraUrl(svgDaBase(material, quantos, desenho, controle))
   bases.set(chave, url)
   return url
 }
@@ -445,6 +475,48 @@ function svgDoPunho(): string {
   ].join('')
 }
 
+/** A tampa do botão de apertar: esmalte vermelho no latão, marfim velho no ferro, abaulada, com o brilho da sala em cima à esquerda. */
+function svgDaTampa(material: MaterialDosInterruptores): string {
+  const [claro, meio, escuro] = material === 'latao' ? ['#e0574a', '#9c1f1a', '#4a0a08'] : ['#f4ead2', '#bfb08a', '#5e533c']
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" width="136" height="136">',
+    `<defs><radialGradient id="t" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="${claro}"/><stop offset="0.55" stop-color="${meio}"/><stop offset="1" stop-color="${escuro}"/></radialGradient>`,
+    '<filter id="s" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.5"/></filter></defs>',
+    '<circle cx="34" cy="36" r="27" fill="#000" fill-opacity="0.45"/>',
+    '<circle cx="34" cy="34" r="26" fill="url(#t)"/>',
+    '<circle cx="34" cy="34" r="25.4" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="1.2"/>',
+    '<circle cx="34" cy="34" r="17" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="1.4"/>',
+    '<g filter="url(#s)"><ellipse cx="25" cy="23" rx="9" ry="5.5" fill="#fff4e8" fill-opacity="0.55" transform="rotate(-32 25 23)"/></g>',
+    '</svg>',
+  ].join('')
+}
+
+/** A caixa do disjuntor: baquelite preta com o vão da alça, o I (ligado) em cima e o O (desligado) embaixo, gravados em marfim. */
+function svgDaCaixaDoDisjuntor(): string {
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 116" width="104" height="232">',
+    '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d332c"/><stop offset="0.5" stop-color="#1d1714"/><stop offset="1" stop-color="#0e0b09"/></linearGradient></defs>',
+    '<rect x="1" y="1" width="50" height="114" rx="7" fill="url(#b)" stroke="#000" stroke-opacity="0.65" stroke-width="1.5"/>',
+    '<rect x="3.5" y="3.5" width="45" height="109" rx="5.5" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="1.4"/>',
+    '<rect x="18" y="26" width="16" height="64" rx="7" fill="#050403"/>',
+    '<rect x="18" y="26" width="16" height="64" rx="7" fill="none" stroke="#fff" stroke-opacity="0.06" stroke-width="1"/>',
+    '<text x="26" y="19" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="13" font-weight="700" fill="#e3d6b3" fill-opacity="0.82">I</text>',
+    '<text x="26" y="108" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="13" font-weight="700" fill="#e3d6b3" fill-opacity="0.82">O</text>',
+    '</svg>',
+  ].join('')
+}
+
+/** A alça do disjuntor: uma haste de baquelite marfim com a ponta redonda, de pé sobre o eixo (o pé dela é o eixo). */
+function svgDaAlca(): string {
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 46" width="36" height="92" preserveAspectRatio="none">',
+    '<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f8264"/><stop offset="0.38" stop-color="#f4ebd3"/><stop offset="0.62" stop-color="#e3d7b8"/><stop offset="1" stop-color="#83775a"/></linearGradient></defs>',
+    '<rect x="5" y="9" width="8" height="37" rx="3" fill="url(#a)"/>',
+    '<rect x="1" y="0.5" width="16" height="15" rx="7.5" fill="url(#a)" stroke="#3b3326" stroke-opacity="0.5" stroke-width="0.8"/>',
+    '</svg>',
+  ].join('')
+}
+
 // ------------------------------------------------------------------ as URLs, uma vez cada
 
 const prontas = new Map<string, string>()
@@ -466,6 +538,10 @@ export interface ArteDoLampiao {
   clarao: string
   haste: string
   punho: string
+  /** O botão de apertar e o disjuntor (29/11). */
+  tampa: string
+  caixaDoDisjuntor: string
+  alca: string
 }
 
 /** As camadas do lampião e da alavanca no material do painel. */
@@ -479,6 +555,9 @@ export function arteDoLampiao(material: MaterialDosInterruptores): ArteDoLampiao
     clarao: guardada('clarao', svgDoClarao),
     haste: guardada(`haste|${material}`, () => svgDaHaste(material)),
     punho: guardada('punho', svgDoPunho),
+    tampa: guardada(`tampa|${material}`, () => svgDaTampa(material)),
+    caixaDoDisjuntor: guardada('caixaDoDisjuntor', svgDaCaixaDoDisjuntor),
+    alca: guardada('alca', svgDaAlca),
   }
 }
 

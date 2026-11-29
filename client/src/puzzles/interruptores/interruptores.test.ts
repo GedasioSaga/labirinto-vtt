@@ -4,7 +4,8 @@ import { agirNoPuzzle, progressoInicial } from '../motor'
 import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
 import type { ContextoDoMotor, InterruptoresDoPuzzle, ProgressoDoPuzzle, Puzzle } from '../tipos'
-import { interruptoresPadrao } from './interruptores'
+import { interruptoresPadrao, lerInterruptores } from './interruptores'
+import { giratoriasPadrao } from '../giratorias/giratorias'
 
 /**
  * OS INTERRUPTORES COM ESTADO (28/11): cada alavanca vira o lampião dela e os
@@ -101,12 +102,64 @@ describe('interruptores com estado', () => {
     expect(fio).not.toMatch(/ligados|ligacao|embaralho/)
 
     const lida = lerVistaDoPuzzle(JSON.parse(fio))
-    expect(lida?.interruptores).toEqual({ material: 'latao', luzes: luzesVistas(puzzle, progresso), objetivo: 'desenho', desenho: [true, true, false, false, true, true, false, false] })
+    expect(lida?.interruptores).toEqual({ material: 'latao', controle: 'alavanca', luzes: luzesVistas(puzzle, progresso), objetivo: 'desenho', desenho: [true, true, false, false, true, true, false, false] })
     expect(lida?.encaixes).toEqual([])
     expect(lida?.troca).toBeNull()
 
     // O desenho fora do painel fica com o mestre: o fio leva `null`.
     const escondido = { ...puzzle, futuro: { ...interruptoresPadrao(777), objetivo: 'desenho' as const, desenhoNoPainel: false } }
     expect(lerVistaDoPuzzle(JSON.parse(JSON.stringify(vistaDoPuzzle({ desafioId: 'd1', puzzle: escondido, progresso: progressoInicial(escondido), mochila: [] }))))?.interruptores?.desenho).toBeNull()
+  })
+})
+
+describe('o castigo a cada N e o controle do painel (29/11)', () => {
+  it('castiga só a cada N puxadas ou giros (nunca no teste, nunca no que resolve), e o painel salvo antes relê igual', () => {
+    // Sem a opção, nada muda: o painel e o medalhão salvos antes relêem sem campo novo e puxar nunca castiga.
+    const antigo = painel()
+    expect(lerInterruptores(JSON.parse(JSON.stringify(antigo.futuro)))).toEqual(antigo.futuro)
+    expect(agirNoPuzzle(antigo, progressoInicial(antigo), [], { tipo: 'apertar', botao: 0 }, contexto()).efeitos).toEqual([])
+    // A cada 3 puxadas, com dano de 2: a 3ª e a 6ª castigam quem puxou; a 1ª, a 2ª, a 4ª e a 5ª, não.
+    const comCastigo: Puzzle = { ...painel({ castigoACada: 3, ligacao: 'propria', ligados: [[], [], [], [], [], []], objetivo: 'desenho', desenho: [true, true, true, true, true, true] }), castigo: { tipo: 'dano', pv: 2, texto: '' } }
+    let progresso = progressoInicial(comCastigo)
+    const castigos: number[] = []
+    for (let vez = 1; vez <= 6; vez++) {
+      // Puxa sempre a mesma alavanca: o lampião só pisca, e o painel nunca fecha.
+      const feito = agirNoPuzzle(comCastigo, progresso, [], { tipo: 'apertar', botao: 0 }, contexto())
+      if (feito.efeitos.some((efeito) => efeito.tipo === 'castigar')) castigos.push(vez)
+      if (vez % 3 === 0) expect(feito.efeitos).toContainEqual({ tipo: 'errou', em: 'puxadas' })
+      progresso = feito.progresso
+    }
+    expect(castigos).toEqual([3, 6])
+    expect(progresso.erros).toBe(2)
+    // No Testar como jogador, a conta é a mesma mas ninguém é castigado de verdade.
+    const teste = { ...contexto(), modo: 'teste' as const }
+    let noTeste = progressoInicial(comCastigo)
+    for (let vez = 1; vez <= 3; vez++) noTeste = agirNoPuzzle(comCastigo, noTeste, [], { tipo: 'apertar', botao: 0 }, teste).progresso
+    expect(noTeste.erros).toBe(1)
+    // O medalhão: a cada 3 giros (o mínimo; abaixo disso o disco relê desligado). O 3º castiga, a menos que feche o medalhão.
+    const medalhao: Puzzle = { ...painel(), futuro: { ...giratoriasPadrao(4242), aneis: 3, castigoACada: 3 }, castigo: { tipo: 'dano', pv: 1, texto: '' } }
+    const primeiro = agirNoPuzzle(medalhao, progressoInicial(medalhao), [], { tipo: 'girar', roda: 0, passo: 1 }, contexto())
+    const segundo = agirNoPuzzle(medalhao, primeiro.progresso, [], { tipo: 'girar', roda: 0, passo: -1 }, contexto())
+    const terceiro = agirNoPuzzle(medalhao, segundo.progresso, [], { tipo: 'girar', roda: 0, passo: 1 }, contexto())
+    expect(primeiro.efeitos.map((efeito) => efeito.tipo)).not.toContain('castigar')
+    expect(segundo.efeitos.map((efeito) => efeito.tipo)).not.toContain('castigar')
+    expect(terceiro.progresso.resolvido === null ? terceiro.efeitos.map((efeito) => efeito.tipo) : ['castigar']).toContain('castigar')
+  })
+
+  it('o botão de apertar e o disjuntor vão pela vista e pelo fio; a vista de antes lê como alavanca', () => {
+    for (const controle of ['botao', 'disjuntor'] as const) {
+      const puzzle = painel({ controle })
+      expect(lerInterruptores(JSON.parse(JSON.stringify(puzzle.futuro)))?.controle).toBe(controle)
+      const vista = vistaDoPuzzle({ desafioId: 'd1', puzzle, progresso: progressoInicial(puzzle), mochila: [] })
+      expect(vista.interruptores?.controle).toBe(controle)
+      expect(lerVistaDoPuzzle(JSON.parse(JSON.stringify(vista)) as unknown)?.interruptores).toEqual(vista.interruptores)
+    }
+    const vista = JSON.parse(JSON.stringify(vistaDoPuzzle({ desafioId: 'd1', puzzle: painel({ controle: 'botao' }), progresso: progressoInicial(painel()), mochila: [] }))) as { interruptores: Record<string, unknown> }
+    delete vista.interruptores.controle
+    expect(lerVistaDoPuzzle(vista)?.interruptores?.controle).toBe('alavanca')
+    vista.interruptores.controle = 'manivela'
+    expect(lerVistaDoPuzzle(vista)).toBeNull()
+    // O controle torto no disco volta à alavanca (e some do arquivo).
+    expect(lerInterruptores({ ...painel().futuro, controle: 'manivela' })).not.toHaveProperty('controle')
   })
 })

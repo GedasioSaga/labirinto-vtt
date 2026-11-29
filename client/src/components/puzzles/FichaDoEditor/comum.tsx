@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ItemDoCatalogo } from '../../../lib/acervoDeItens'
-import type { Puzzle } from '../../../puzzles/tipos'
+import { CASTIGO_A_CADA_MAX, CASTIGO_A_CADA_MIN, CASTIGO_A_CADA_PADRAO, type Puzzle } from '../../../puzzles/tipos'
+import { CampoLiga } from '../../grimorio/CampoLiga'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
 import { gruposDaBiblioteca, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 
@@ -175,5 +176,30 @@ export function EscolhaDeItem({ aoEscolher, aoFechar, verbo }: { aoEscolher: (it
       )}
       <p className="lb-field__hint">Enter {verbo} · Esc fecha</p>
     </div>
+  )
+}
+
+/**
+ * O "castigo a cada N" das mecânicas sem erro (29/11; o grilling de 19/11: o
+ * mestre escolhe o castigo de cada puzzle, padrão nada): liga e desliga, e o N.
+ * O castigo em si (dano, armadilha ou barulho) se escolhe em "Se errar", que
+ * aparece quando liga. O movimento que resolve não castiga.
+ */
+export function CampoDoCastigoACada({ aCada, movimentos, onChange }: { aCada: number; movimentos: string; onChange: (aCada: number) => void }) {
+  return (
+    <>
+      <CampoLiga
+        rotulo={`Castigo a cada tantos ${movimentos}`}
+        ajuda={aCada > 0 ? `A cada ${aCada} ${movimentos}, quem mexeu leva o castigo de "Se errar", logo abaixo.` : `Desligado, mexer nunca castiga.`}
+        ligado={aCada > 0}
+        onChange={(ligado) => onChange(ligado ? CASTIGO_A_CADA_PADRAO : 0)}
+      />
+      {aCada > 0 && (
+        <label className="gr-campo">
+          <span className="gr-campo__rot">Castigar a cada quantos {movimentos}</span>
+          <NumeroDoCampo valor={aCada} min={CASTIGO_A_CADA_MIN} max={CASTIGO_A_CADA_MAX} rotulo={`Castigar a cada quantos ${movimentos}`} onChange={onChange} />
+        </label>
+      )}
+    </>
   )
 }

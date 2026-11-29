@@ -206,6 +206,19 @@ function cofre(): Exemplo {
   return { puzzle, mochila: [vaga(CORDA), vaga(POCAO)] }
 }
 
+/**
+ * O piano de duas oitavas com bemóis (29/11): `?puzzle=pianoDuas`. O Bento toca
+ * pelo `window.__vitrinePuzzle.colegaToca(tecla)`, e a placa com o nome dele
+ * aparece sobre a tecla.
+ */
+function pianoDeDuasOitavas(): Exemplo {
+  const exemplo = combinacaoNoCofre('piano', 'Piano do Salão de Baile', { tipo: 'nada' })()
+  const piano = combinacaoPadrao('piano')
+  if (piano.forma !== 'piano') throw new Error('o padrão do piano mudou de forma')
+  exemplo.puzzle.futuro = { ...piano, oitavas: 2, bemois: true }
+  return exemplo
+}
+
 /** As outras três combinações do v2, sobre o mesmo Cofre (`?puzzle=simbolos`, `relogio`, `botoes`). */
 function combinacaoNoCofre(forma: 'simbolos' | 'relogio' | 'botoes' | 'piano', nome: string, castigo: Puzzle['castigo']): () => Exemplo {
   return () => {
@@ -584,11 +597,15 @@ const EXEMPLOS = {
   botoes: combinacaoNoCofre('botoes', 'Painel dos Quatro Botões', { tipo: 'nada' }),
   // O piano (29/11): a Canção de ninar da caixa de música, com os nomes nas teclas.
   piano: combinacaoNoCofre('piano', 'Piano da Sala de Música', { tipo: 'nada' }),
+  pianoDuas: pianoDeDuasOitavas,
   giro: medalhao('Medalhão do Dragão', {}),
   giroSimbolos: medalhao('Selo das Marés', { desenho: 'simbolos', material: 'pedra', aneis: 4, simbolos: ['lua', 'peixe', 'estrela', 'olho'] }),
   giroVizinhas: medalhao('Medalhão do Cavaleiro', { cena: 'cavaleiro', material: 'ferro', aneis: 6, vizinhas: true }),
   luzes: painel('Lampiões da Cripta', {}),
   luzesDesenho: painel('Painel do Farol', { quantos: 9, objetivo: 'desenho', desenho: [false, true, false, true, true, true, false, true, false] }),
+  // Os outros controles do painel (29/11): o botão de apertar e o disjuntor.
+  luzesBotao: painel('Painel da Casa de Força', { controle: 'botao' }),
+  luzesDisjuntor: painel('Quadro de Disjuntores', { controle: 'disjuntor', material: 'ferro', quantos: 6 }),
   luzesRegra: painel('Corredor dos Lampiões', { quantos: 5, material: 'ferro', ligacao: 'propria', ligados: [[1], [2], [3], [4], [0]] }),
   liquidos: bancada('Bancada do Alquimista', {}),
   liquidosCores: bancada('Tintas da Capela', { modo: 'cores', fonte: false, litros: null, cor: [0, 2, 1, 0, 0], recipientes: [{ capacidade: 4, comeca: 'vermelho', quanto: 4 }, { capacidade: 3, comeca: 'amarelo', quanto: 3 }, { capacidade: 6, comeca: null, quanto: 0 }] }),
@@ -630,7 +647,9 @@ function Vitrine({ exemplo }: { exemplo: Exemplo }) {
   const [dentro, setDentro] = useState(true)
   // O colega da cooperação: o Bento (ou a Cora, para o terceiro ponto), no ponto pedido, aciona como o host deixaria.
   const colega = (ponto: number, nome: 'Bento' | 'Cora' = 'Bento') => jogo.agir({ tipo: 'apertar', botao: ponto }, jogo.progresso.rev, { quem: nome === 'Cora' ? CORA : BENTO, ponto })
-  Reflect.set(window, '__vitrinePuzzle', { estado: () => ({ progresso: jogo.progresso, mochila: jogo.vista.mochila, pv: jogo.pv, dentro }), colega })
+  // O Bento tocando uma tecla do piano, como o host deixaria (29/11: a placa com o nome dele).
+  const colegaToca = (tecla: number) => jogo.agir({ tipo: 'apertar', botao: tecla }, jogo.progresso.rev, { quem: BENTO })
+  Reflect.set(window, '__vitrinePuzzle', { estado: () => ({ progresso: jogo.progresso, mochila: jogo.vista.mochila, pv: jogo.pv, dentro }), colega, colegaToca })
   return (
     <ImagemDaMesa.Provider value={resolverDaVitrine}>
       {dentro ? (

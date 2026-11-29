@@ -1034,7 +1034,7 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Visual', valor: textoDoVisual(puzzle.visual) },
     ...(combinacao !== null
-      ? [{ rotulo: 'Mecânica', valor: combinacao.forma === 'piano' ? `Piano, a melodia: ${combinacao.resposta.length === 0 ? 'vazia' : melodiaDoPianoEmNotas(combinacao.resposta)}` : `Combinação: ${NOME_DA_COMBINACAO[combinacao.forma].toLowerCase()}` }]
+      ? [{ rotulo: 'Mecânica', valor: combinacao.forma === 'piano' ? `Piano, a melodia: ${combinacao.resposta.length === 0 ? 'vazia' : melodiaDoPianoEmNotas(combinacao.resposta, combinacao.bemois)}` : `Combinação: ${NOME_DA_COMBINACAO[combinacao.forma].toLowerCase()}` }]
       : [
           { rotulo: 'Regra', valor: TEXTO_DA_REGRA[puzzle.regra] },
           { rotulo: 'Encaixes', valor: textoDosEncaixes(puzzle.encaixes) },

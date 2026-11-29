@@ -22,7 +22,7 @@ import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { ALGARISMOS, NOTAS_TOCADAS_MAX } from '../puzzles/combinacao'
 import { NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from '../puzzles/caixaDeMusica/musica'
-import { TECLAS_DO_PIANO } from '../puzzles/piano/piano'
+import { teclasDoPiano } from '../puzzles/piano/piano'
 import {
   FIGURAS_DAS_DESLIZANTES,
   AO_CAIR_NA_BOLINHA,
@@ -91,6 +91,7 @@ import {
   INTERRUPTORES_MAX,
   INTERRUPTORES_MIN,
   MATERIAIS_DOS_INTERRUPTORES,
+  CONTROLES_DOS_INTERRUPTORES,
   OBJETIVOS_DOS_INTERRUPTORES,
   ARTES_DO_PONTO,
   JANELA_MAX,
@@ -204,7 +205,7 @@ export function textoDaRecusaDoPuzzle(motivo: PuzzleMotivoDaRecusa): string {
  * O erro que castigou: a Ordem certa cheia na ordem errada, o peso errado na
  * bandeja, ou, na combinação, as rodas, a hora ou o botão fora da sequência.
  */
-export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' } | { em: 'peso'; soma: number; pedido: number }
+export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' } | { em: 'peso'; soma: number; pedido: number }
 
 /**
  * O castigo como ele chegou a quem errou. `texto` já é o do mestre ou o padrão
@@ -413,8 +414,13 @@ function lerCombinacaoNaVista(value: unknown): CombinacaoNaVista | null | undefi
     }
     case 'piano': {
       if (typeof value.nomesDasNotas !== 'boolean' || !inteiroAte(value.tocadas, NOTAS_TOCADAS_MAX)) return null
-      const ultima = value.ultima === null ? null : inteiroAte(value.ultima, TECLAS_DO_PIANO - 1) ? value.ultima : undefined
-      return ultima === undefined ? null : { x, y, s, forma: 'piano', nomesDasNotas: value.nomesDasNotas, tocadas: value.tocadas, ultima }
+      // A vista de antes de 29/11 não tem as oitavas, os bemóis nem quem tocou: uma oitava, sustenidos, ninguém.
+      const oitavas = value.oitavas === undefined ? 1 : value.oitavas === 1 || value.oitavas === 2 ? value.oitavas : null
+      const bemois = value.bemois === undefined ? false : typeof value.bemois === 'boolean' ? value.bemois : null
+      const por = value.por === undefined || value.por === null ? null : textoAte(value.por, NOME_NO_FIO_MAX) ? value.por : undefined
+      if (oitavas === null || bemois === null || por === undefined) return null
+      const ultima = value.ultima === null ? null : inteiroAte(value.ultima, teclasDoPiano(oitavas) - 1) ? value.ultima : undefined
+      return ultima === undefined ? null : { x, y, s, forma: 'piano', nomesDasNotas: value.nomesDasNotas, tocadas: value.tocadas, ultima, oitavas, bemois, por }
     }
     default:
       return null
@@ -447,8 +453,10 @@ function lerInterruptoresNaVista(value: unknown): InterruptoresNaVista | null | 
   const objetivo = umDaLista(OBJETIVOS_DOS_INTERRUPTORES, value.objetivo)
   const luzes = lerLampioes(value.luzes)
   const desenho = value.desenho === null ? null : lerLampioes(value.desenho)
-  if (material === undefined || objetivo === undefined || luzes === null || (value.desenho !== null && (desenho === null || desenho.length !== luzes.length))) return null
-  return { material, luzes, objetivo, desenho }
+  // O controle (29/11): a vista de antes não o tem e lê como alavanca.
+  const controle = value.controle === undefined ? 'alavanca' : umDaLista(CONTROLES_DOS_INTERRUPTORES, value.controle)
+  if (material === undefined || objetivo === undefined || controle === undefined || luzes === null || (value.desenho !== null && (desenho === null || desenho.length !== luzes.length))) return null
+  return { material, luzes, objetivo, desenho, controle }
 }
 
 /** O nome de quem acionou um ponto (o teto do nome no progresso, com folga). */
@@ -764,7 +772,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
 
 function lerErro(value: unknown): ErroDoPuzzleNoFio | null {
   if (!isRecord(value)) return null
-  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura') return { em: value.em }
+  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'queda') return { em: value.em }
   if (value.em === 'peso' && inteiroAte(value.soma, NUMERO_MAX) && inteiroAte(value.pedido, PESO_MAX)) return { em: 'peso', soma: value.soma, pedido: value.pedido }
   return null
 }

@@ -270,7 +270,7 @@ export type CombinacaoDoPuzzle =
   | { tipo: 'combinacao'; forma: 'relogio'; resposta: number }
   | { tipo: 'combinacao'; forma: 'botoes'; rotulos: string[]; resposta: number[] }
   /** A melodia em teclas (0 = Dó ... 12 = Dó agudo, `piano/piano.ts`); `nomesDasNotas` = os nomes nas teclas. */
-  | { tipo: 'combinacao'; forma: 'piano'; resposta: number[]; nomesDasNotas: boolean }
+  | { tipo: 'combinacao'; forma: 'piano'; resposta: number[]; nomesDasNotas: boolean; oitavas?: 1 | 2; bemois?: boolean }
 
 /** O controle como o jogador o vê (lista branca do recorte): onde está, e o que está nele agora. */
 export type CombinacaoNaVista = { x: number; y: number; s: number } & (
@@ -284,7 +284,7 @@ export type CombinacaoNaVista = { x: number; y: number; s: number } & (
    * jogos). `tocadas` conta as notas tocadas por todos e `ultima` é a tecla da
    * mais recente: quem não tocou ouve a nota quando a conta muda.
    */
-  | { forma: 'piano'; nomesDasNotas: boolean; tocadas: number; ultima: number | null }
+  | { forma: 'piano'; nomesDasNotas: boolean; tocadas: number; ultima: number | null; oitavas: 1 | 2; bemois: boolean; por: string | null }
 )
 
 // ------------------------------------------------------------------ as peças giratórias (28/11, 2º da fila de puzzles)
@@ -314,6 +314,8 @@ export interface GiratoriasDoPuzzle {
   simbolos: SimboloDoAnel[]
   vizinhas: boolean
   embaralho: number
+  /** Castiga a cada N giros (de `CASTIGO_A_CADA_MIN` a `CASTIGO_A_CADA_MAX`); ausente = nunca, como antes de 29/11. */
+  castigoACada?: number
 }
 
 export type DesenhoDasGiratorias = 'cena' | 'imagem' | 'simbolos'
@@ -376,10 +378,32 @@ export interface InterruptoresDoPuzzle {
   desenho: boolean[]
   desenhoNoPainel: boolean
   embaralho: number
+  /** Alavanca (ausente, como antes de 29/11), botão de apertar ou disjuntor. */
+  controle?: ControleDosInterruptores
+  /** Castiga a cada N puxadas (de `CASTIGO_A_CADA_MIN` a `CASTIGO_A_CADA_MAX`); ausente = nunca. */
+  castigoACada?: number
 }
 
 export type MaterialDosInterruptores = 'latao' | 'ferro'
 export const MATERIAIS_DOS_INTERRUPTORES: readonly MaterialDosInterruptores[] = ['latao', 'ferro']
+
+/**
+ * O que o jogador aciona em cada lampião (29/11, os exemplos do pedido da fila:
+ * chaves e disjuntores): a alavanca que desce e volta na mola, o botão de
+ * apertar que afunda, ou o disjuntor, cuja alça fica em cima com o circuito
+ * ligado e embaixo desligado. Só a arte e o som mudam; a regra é a mesma.
+ */
+export type ControleDosInterruptores = 'alavanca' | 'botao' | 'disjuntor'
+export const CONTROLES_DOS_INTERRUPTORES: readonly ControleDosInterruptores[] = ['alavanca', 'botao', 'disjuntor']
+
+/**
+ * O castigo a cada N movimentos (29/11; o grilling de 19/11: o mestre escolhe o
+ * castigo de cada puzzle, padrão nada). Vale nas peças giratórias (giros) e nos
+ * interruptores (puxadas); ausente ou 0 = nunca castiga, como antes.
+ */
+export const CASTIGO_A_CADA_MIN = 3
+export const CASTIGO_A_CADA_MAX = 99
+export const CASTIGO_A_CADA_PADRAO = 12
 
 export type LigacaoDosInterruptores = 'vizinhos' | 'linha' | 'propria'
 export const LIGACOES_DOS_INTERRUPTORES: readonly LigacaoDosInterruptores[] = ['vizinhos', 'linha', 'propria']
@@ -402,6 +426,8 @@ export interface InterruptoresNaVista {
   objetivo: ObjetivoDosInterruptores
   /** Só no objetivo `desenho` com a plaqueta no painel. */
   desenho: boolean[] | null
+  /** O que se aciona: alavanca, botão ou disjuntor (a vista de antes de 29/11 lê como alavanca). */
+  controle: ControleDosInterruptores
 }
 
 // ------------------------------------------------------------------ a cooperação em dois lugares (28/11, 4º da fila de puzzles)
@@ -854,6 +880,8 @@ export interface BolinhaDoPuzzle {
   tempo: number
   /** O jogador pode pôr a bolinha de volta no começo quando quiser. */
   recomecar: boolean
+  /** Cair num buraco castiga quem inclinou (29/11, com o castigo da ficha); ausente = cair só faz voltar. */
+  castigoNaQueda?: boolean
 }
 
 export type DesenhoDaBolinha = 'fabrica' | 'gerado'
@@ -1272,6 +1300,8 @@ export interface ProgressoDoPuzzle {
   espelhos?: EspelhosNoProgresso
   /** Em fios e conexões: o giro de cada peça, o fio de cada par e os movimentos. Ausente = o começo. */
   fios?: FiosNoProgresso
+  /** No piano: quem tocou a última nota (o nome vai ao jogador, como as `ultimas` da caixa). Ausente = ninguém, ou um piano salvo antes de 29/11. */
+  notaPor?: QuemMexe
   /** Na caixa de música: os pinos do cilindro e os movimentos. Ausente = o começo. */
   caixaDeMusica?: CaixaDeMusicaNoProgresso
 }
@@ -1515,7 +1545,7 @@ export type EfeitoDoPuzzle =
    * Tudo cheio na ordem errada, ou a bandeja com o peso errado; na combinação,
    * o "Tentar" com as rodas erradas, a hora errada, ou o botão fora da sequência.
    */
-  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' }
+  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' }
   | { tipo: 'errou'; em: 'peso'; soma: number; pedido: number }
   | { tipo: 'resolveu' }
   /** A peça guardada saiu do pedestal e foi para a mochila de quem trocou. */

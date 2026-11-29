@@ -100,6 +100,8 @@ export function lerBolinha(valor: unknown): BolinhaDoPuzzle | null {
     aoCair: umDaLista(AO_CAIR_NA_BOLINHA, valor.aoCair) ?? 'comeco',
     tempo: inteiroEntre(valor.tempo, 0, TEMPO_DA_BOLINHA_MAX) ?? 0,
     recomecar: valor.recomecar !== false,
+    // Castigar a queda (29/11) só entra ligado: a caixa salva antes relê igual.
+    ...(valor.castigoNaQueda === true ? { castigoNaQueda: true } : {}),
   }
 }
 
