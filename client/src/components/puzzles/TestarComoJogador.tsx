@@ -19,6 +19,7 @@ import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle } from '../../puzzles/bolinha/bolinha'
 import { espelhosDoPuzzle, espelhosResolvidos } from '../../puzzles/espelhos/espelhos'
 import { fiosDoPuzzle, fiosResolvidos } from '../../puzzles/fios/fios'
+import { caixaDeMusicaDoPuzzle, caixaDeMusicaResolvida } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { puzzleAbrePorta } from '../../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type PecaDoAcervo, type Puzzle, type QuemMexe, type TrocaDePeso } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -195,8 +196,8 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   if (deslizantesDoPuzzle(puzzle) !== null || fiosDoPuzzle(puzzle) !== null || espelhosDoPuzzle(puzzle) !== null) return mochilaDaPecaQueFalta(puzzle, pecas, itens)
   // A sombra projetada também não (só a bancada).
   if (sombraDoPuzzle(puzzle) !== null) return []
-  // A caixa da bolinha também não (só a caixa).
-  if (bolinhaDoPuzzle(puzzle) !== null) return []
+  // A caixa da bolinha também não (só a caixa), nem a caixa de música (só os pinos do tambor).
+  if (bolinhaDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null) return []
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
   const mistura = misturaDoPuzzle(puzzle)
   if (mistura !== null) {
@@ -253,6 +254,9 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   if (daSombra !== null) return daSombra.figura === 'imagem' && daSombra.imagem === null ? 'A sombra ainda não tem imagem: escolha uma no editor, em Sombra.' : null
   // A caixa da bolinha sempre tem saída (o leitor e o gerador conferem).
   if (bolinhaDoPuzzle(puzzle) !== null) return null
+  // A caixa de música: a melodia só de pausas nunca abre.
+  const daCaixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  if (daCaixaDeMusica !== null) return caixaDeMusicaResolvida(daCaixaDeMusica) === null ? 'A melodia da caixa só tem pausas: ponha pelo menos uma nota em Caixa de música, no editor.' : null
   // Os fios: sem fonte, sem lâmpada, sem par ou sem solução, não há o que testar.
   const daPlaca = fiosDoPuzzle(puzzle)
   if (daPlaca !== null) return fiosResolvidos(daPlaca) === null ? 'Os fios ainda não têm solução: veja a nota em Fios e conexões, no editor.' : null

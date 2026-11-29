@@ -1176,3 +1176,58 @@ body.pze-arrastando * {
     transform: none;
   }
 }
+
+/* A caixa de música (29/11): a melodia do mestre na grade (uma coluna por passo, uma linha por lâmina, a mais aguda em cima; um compasso de quatro passos sim, outro não, um tom mais claro). */
+.pze-cm-grade {
+  display: grid;
+  gap: 2px;
+  max-width: 360px;
+  padding: 6px;
+  border-radius: 6px;
+  background: #2b2520;
+}
+.pze-cm-grade__linha {
+  display: contents;
+}
+.pze-cm-grade__nome {
+  align-self: center;
+  padding-right: 4px;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-xs);
+  font-style: italic;
+  text-align: right;
+}
+.pze-cm-grade__casa {
+  min-width: 0;
+  min-height: 22px;
+  padding: 0;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: 3px;
+  background: #3d362f;
+  cursor: pointer;
+  transition: border-color var(--lb-motion-fast) ease, transform 160ms var(--lb-gr-ease-out);
+}
+.pze-cm-grade__casa[data-compasso-impar] {
+  background: #4a4239;
+}
+.pze-cm-grade__casa[aria-pressed='true'] {
+  border-color: var(--lb-color-brass-bright);
+  background: radial-gradient(circle, var(--lb-color-brass-bright) 0 34%, #221d18 40%);
+}
+.pze-cm-grade__casa:active {
+  transform: scale(0.92);
+}
+.pze-cm-grade__casa:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pze-cm-grade__casa:hover:not([aria-pressed='true']) {
+    border-color: var(--lb-color-line-divider);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pze-cm-grade__casa:active {
+    transform: none;
+  }
+}

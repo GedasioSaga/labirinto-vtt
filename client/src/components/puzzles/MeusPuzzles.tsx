@@ -24,6 +24,10 @@ import { PainelDosEspelhos } from '../../puzzles/espelhos/ParedeDosEspelhos'
 import { urlDaBaseDosFios } from '../../puzzles/fios/arte'
 import { fiosDoPuzzle, fiosNaVista } from '../../puzzles/fios/fios'
 import { PainelDosFios } from '../../puzzles/fios/PainelDosFios'
+import { urlDaCaixaDeMusica } from '../../puzzles/caixaDeMusica/arte'
+import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from '../../puzzles/caixaDeMusica/caixaDeMusica'
+import { PainelDaCaixaDeMusica } from '../../puzzles/caixaDeMusica/CaixaDeMusica'
+import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
 import { lerOAcervoSeFaltar } from '../../stores/acervoDeItensStore'
@@ -189,6 +193,17 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBaseDaCooperacao(cooperacao.material, cooperacao.pontos.map((ponto) => ponto.arte))} alt="" draggable={false} />
         <PainelDaCooperacao cooperacao={vista} resolvido />
+      </span>
+    )
+  }
+  // A caixa de música: a caixa aberta na mesa, com a partitura na tampa e o tambor como o jogador o encontra.
+  const daCaixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  if (daCaixaDeMusica !== null) {
+    const caixa = caixaDeMusicaNaVista(daCaixaDeMusica, undefined)
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDaCaixaDeMusica(caixa.material, caixa.passos, NOTAS_DA_ESCALA[caixa.escala].length, caixa.partitura !== null)} alt="" draggable={false} />
+        <PainelDaCaixaDeMusica caixa={caixa} resolvido={false} miniatura />
       </span>
     )
   }

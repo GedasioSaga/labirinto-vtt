@@ -100,6 +100,7 @@ import { NOME_DA_FIGURA_DA_SOMBRA, NOME_DA_SOMBRA, NOME_DO_MATERIAL_DA_SOMBRA, s
 import { bolinhaDoPuzzle, labirintoDaBolinha, minimoDeInclinacoes, NOME_DA_BOLINHA, textoDaCaixa, textoDasInclinacoes, textoDoLabirinto } from '../puzzles/bolinha/bolinha'
 import { espelhosDoPuzzle, NOME_DOS_ESPELHOS, textoDaConferencia, textoDoTabuleiro as textoDoTabuleiroDeLuz, textoDosEspelhos } from '../puzzles/espelhos/espelhos'
 import { fiosDoPuzzle, NOME_DOS_FIOS, textoDaConferencia as textoDaConferenciaDosFios, textoDaPlaca, textoDosFios } from '../puzzles/fios/fios'
+import { caixaDeMusicaDoPuzzle, melodiaEmNotas, gradeDaCaixa, NOME_DA_CAIXA_DE_MUSICA, textoDaCaixaDeMusica, textoDaMelodia } from '../puzzles/caixaDeMusica/caixaDeMusica'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../puzzles/relevo/relevo'
@@ -894,6 +895,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   // A sombra projetada: os movimentos e quantos recortes estão no lugar (só o mestre vê isso).
   const sombraProjetada = sombraDoPuzzle(puzzle)
   if (sombraProjetada !== null) return textoDaBancadaDaSombra(sombraProjetada, progresso)
+  // A caixa de música: os movimentos e quantos furos do tambor já estão como a partitura pede (só o mestre vê isso).
+  const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  if (caixaDeMusica !== null) return textoDaCaixaDeMusica(caixaDeMusica, progresso)
   // Os fios: os movimentos e quantas lâmpadas acendem (ou quantos pares ligam) agora.
   const placaDosFios = fiosDoPuzzle(puzzle)
   if (placaDosFios !== null) return textoDosFios(placaDosFios, progresso)
@@ -951,7 +955,16 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   const minimoDaCaixa = caixaDaBolinha === null ? null : minimoDeInclinacoes(labirintoDaBolinha(caixaDaBolinha), caixaDaBolinha.aoCair)
   const gradeDeLuz = espelhosDoPuzzle(puzzle)
   const painelDosFios = fiosDoPuzzle(puzzle)
-  const linhas: readonly { rotulo: string; valor: string }[] = painelDosFios !== null ? [
+  const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  const linhas: readonly { rotulo: string; valor: string }[] = caixaDeMusica !== null ? [
+    // A caixa de música: o mestre lê a melodia por extenso (o jogador só tem a partitura, se ela estiver na tampa).
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DA_CAIXA_DE_MUSICA}: ${textoDaMelodia(caixaDeMusica)}` },
+    { rotulo: 'Melodia', valor: melodiaEmNotas(gradeDaCaixa(caixaDeMusica).melodia, gradeDaCaixa(caixaDeMusica).escala) },
+    { rotulo: 'Partitura', valor: caixaDeMusica.partituraNaTampa ? `Na tampa, ${caixaDeMusica.nomesDasNotas ? 'com' : 'sem'} os nomes das notas` : 'Fora da caixa: entregue de outro jeito' },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : painelDosFios !== null ? [
     // Os fios: o visual do quadro é o do painel, sem troca de peso e sem castigo.
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DOS_FIOS}: ${textoDaPlaca(painelDosFios)}` },

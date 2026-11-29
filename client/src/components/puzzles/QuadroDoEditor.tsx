@@ -14,6 +14,9 @@ import { bancadaResolvida, sombraDoPuzzle, sombraNaVista } from '../../puzzles/s
 import { bolinhaDoPuzzle, bolinhaNaVista, labirintoDaBolinha, solucaoDaBolinha } from '../../puzzles/bolinha/bolinha'
 import { espelhosDoPuzzle, espelhosNaVista, espelhosResolvidos } from '../../puzzles/espelhos/espelhos'
 import { fiosDoPuzzle, fiosNaVista, fiosResolvidos } from '../../puzzles/fios/fios'
+import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista, caixaDeMusicaResolvida } from '../../puzzles/caixaDeMusica/caixaDeMusica'
+import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
+import { vistaDoPuzzle } from '../../puzzles/recorte'
 import { progressoInicial } from '../../puzzles/motor'
 import { QuadroDoPuzzle } from '../../puzzles/QuadroDoPuzzle'
 import { TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN, type CombinacaoDoPuzzle, type EncaixeDoPuzzle, type Puzzle } from '../../puzzles/tipos'
@@ -115,7 +118,13 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   const daGrade = espelhosDoPuzzle(puzzle)
   const gradeResolvida = daGrade === null || !verResolvido ? null : espelhosResolvidos(daGrade)
   const grade = daGrade === null ? undefined : espelhosNaVista(daGrade, progressoInicial(puzzle), gradeResolvida ?? undefined)
-  const semEncaixes = medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined || painelDosFios !== undefined
+  // A caixa de música: o tambor como o jogador o encontra, ou o tambor certo (Ver resolvido toca a melodia e abre a gaveta).
+  const daCaixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  const cilindro = daCaixaDeMusica === null ? undefined : caixaDeMusicaNaVista(daCaixaDeMusica, verResolvido ? (caixaDeMusicaResolvida(daCaixaDeMusica) ?? undefined) : undefined)
+  // A peça que falta fora do quadro (deslizantes, espelhos e fios com "Está fora"): a casa tracejada aparece como o jogador a encontra (no Ver resolvido, a peça já está no lugar).
+  const vistaDoJogador = (deslizantes !== null || daGrade !== null || daPlaca !== null) && !verResolvido ? vistaDoPuzzle({ desafioId: 'editor', puzzle, progresso: progressoInicial(puzzle), mochila: [] }) : null
+  const pecaQueFalta = vistaDoJogador?.encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)
+  const semEncaixes = cilindro !== undefined || medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined || painelDosFios !== undefined
 
   const comecar = (evento: PointerEvent<HTMLButtonElement>, encaixe: EncaixeDoPuzzle) => {
     if (evento.button !== 0 || arrasto.current !== null) return
@@ -224,7 +233,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
     >
       <QuadroDoPuzzle
         visual={puzzle.visual}
-        encaixes={relevo !== null && !semEncaixes ? vaosDoEditor(puzzle) : []}
+        encaixes={pecaQueFalta !== undefined ? [pecaQueFalta] : relevo !== null && !semEncaixes ? vaosDoEditor(puzzle) : []}
         troca={troca === null || semEncaixes ? null : { x: troca.x, y: troca.y, pesoPedido: troca.peso, naBandeja: [], feita: false }}
         resolvido={semEncaixes && verResolvido && (daGrade === null || gradeResolvida !== null) && (daPlaca === null || placaResolvida !== null)}
         giratorias={medalhao}
@@ -232,11 +241,12 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         mistura={bancada}
         cooperacao={pontos}
         camadas={mesa}
-        deslizantes={tabuleiro}
+        deslizantes={vistaDoJogador?.deslizantes ?? tabuleiro}
         sombra={parede}
         bolinha={caixa}
-        espelhos={grade}
-        fios={painelDosFios}
+        espelhos={vistaDoJogador?.espelhos ?? grade}
+        fios={vistaDoJogador?.fios ?? painelDosFios}
+        caixaDeMusica={cilindro}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (

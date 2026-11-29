@@ -13,6 +13,7 @@ import { NOME_DA_SOMBRA } from '../../../puzzles/sombra/sombra'
 import { NOME_DA_BOLINHA } from '../../../puzzles/bolinha/bolinha'
 import { NOME_DOS_ESPELHOS } from '../../../puzzles/espelhos/espelhos'
 import { NOME_DOS_FIOS } from '../../../puzzles/fios/fios'
+import { NOME_DA_CAIXA_DE_MUSICA } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { comEncaixe, comMecanica, encaixeComPeca, encaixeComViraDoPar, encaixeDoJeito, encaixeDoTamanho, mecanicaDoEditor, type MecanicaDoEditor } from '../edicao'
 import { imagemDoItem, NOMES_DAS_PECAS_INTEIRAS, viraDoPar, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 import { Secao, SeletorDePeca, type PropsDaSecao, type UsarPeca } from './comum'
@@ -44,6 +45,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'bolinha', rotulo: NOME_DA_BOLINHA },
   { valor: 'espelhos', rotulo: NOME_DOS_ESPELHOS },
   { valor: 'fios', rotulo: NOME_DOS_FIOS },
+  { valor: 'caixaDeMusica', rotulo: NOME_DA_CAIXA_DE_MUSICA },
 ]
 
 const JEITOS: readonly { valor: EncaixeDoPuzzle['jeito']; rotulo: string }[] = [
@@ -71,6 +73,8 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
         <p className="pze-nota">Interruptores com estado: um painel de lampiões a gás, cada um com a sua alavanca. Puxar uma alavanca acende ou apaga o lampião dela e os ligados a ela; o painel cede quando os lampiões ficam como o objetivo pede. A regra fica só com você, e puxar não castiga. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'mistura' ? (
         <p className="pze-nota">Mistura de líquidos: jarras ou frascos numa bancada, com torneira e pia. O jogador despeja de um no outro até chegar à medida, à cor ou à receita certa e leva ao receptáculo. O alvo só se escolhe entre os que a bancada alcança, então sempre tem solução.</p>
+      ) : mecanica === 'caixaDeMusica' ? (
+        <p className="pze-nota">Caixa de música: uma caixa de nogueira ou de ébano aberta, com o tambor de latão, o pente de aço e a partitura presa na tampa. O jogador põe e tira pinos no tambor e gira a manivela para ouvir; quando o tambor fica igual à partitura, a melodia toca inteira e a gaveta secreta abre. Escolha uma das cinco melodias de fábrica ou escreva a sua.</p>
       ) : mecanica === 'fios' ? (
         <p className="pze-nota">Fios e conexões: um painel elétrico de latão ou de ferro. No modo girar, o jogador gira as peças de cano de cobre até a corrente da fonte chegar a todas as lâmpadas; no de pares, puxa um fio de cada terminal ao outro da mesma cor, sem cruzar. Abre a porta ligada ao resolver; a placa, o modo e cada efeito você escolhe embaixo.</p>
       ) : mecanica === 'espelhos' ? (
