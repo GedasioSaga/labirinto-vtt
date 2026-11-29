@@ -1,7 +1,7 @@
 import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS, PESO_DA_TROCA_PADRAO, POSICAO_DA_TROCA_PADRAO, puzzleAbrePorta, puzzleDoModelo } from '../../puzzles/padroes'
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
-import { deslizantesDoPuzzle, deslizantesPadrao } from '../../puzzles/deslizantes/deslizantes'
+import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import type { BolinhaDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
 import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaPadrao } from '../../puzzles/bolinha/bolinha'
@@ -104,6 +104,10 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
     const { futuro: _camadas, ...semCamadas } = puzzle
     return comMecanica({ ...semCamadas, encaixes: [] }, mecanica)
   }
+  // A peça que falta é a casa vazia do tabuleiro: fora dele, não serve para nada (o Desfazer a traz de volta).
+  if (antes === 'deslizantes' && puzzle.encaixes.some((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)) {
+    return comMecanica({ ...puzzle, encaixes: puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA) }, mecanica)
+  }
   if (mecanica === 'encaixe' || mecanica === 'ordem') {
     const { futuro: _combinacao, ...semCombinacao } = puzzle
     return comPortaCoerente({ ...semCombinacao, regra: mecanica === 'ordem' ? 'ordem' : puzzle.regra === 'ordem' ? 'lugarCerto' : puzzle.regra })
@@ -131,7 +135,8 @@ export function comGiratorias(puzzle: Puzzle, mudar: (giratorias: GiratoriasDoPu
 /** O tabuleiro do editor trocado pelo que `mudar` devolver (só quando o puzzle é de peças deslizantes). */
 export function comDeslizantes(puzzle: Puzzle, mudar: (deslizantes: DeslizantesDoPuzzle) => DeslizantesDoPuzzle): Puzzle {
   const deslizantes = deslizantesDoPuzzle(puzzle)
-  return deslizantes === null ? puzzle : { ...puzzle, futuro: mudar(deslizantes) }
+  // O encaixe da peça que falta acompanha o tabuleiro (a figura, o material e a grade mudam o item dela).
+  return deslizantes === null ? puzzle : comPecaQueFalta({ ...puzzle, futuro: mudar(deslizantes) })
 }
 
 /** A bancada da sombra trocada pelo que `mudar` devolver (só quando o puzzle é de sombra projetada). */

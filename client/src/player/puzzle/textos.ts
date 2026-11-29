@@ -3,6 +3,7 @@
  * `docs/design/puzzles/prototipo-v2.html`; a troca de peso, do v1). Puro: a
  * tela só escolhe onde mostrar.
  */
+import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { TEXTO_DO_CASTIGO_PADRAO } from '../../puzzles/padroes'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
 import type { AoErrarNaMistura, VistaDoPuzzle } from '../../puzzles/tipos'
@@ -37,7 +38,7 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios'>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
   // Os fios: os movimentos feitos (todos veem o painel); quantas lâmpadas acendem (ou quantos pares ligam) já está no painel.
   const fios = vista.fios
@@ -74,7 +75,10 @@ export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolv
   // O tabuleiro deslizante: os lances feitos (todos veem as peças), nunca quantas estão no lugar nem quanto falta.
   if (deslizantes !== undefined) {
     const como = deslizantes.modo === 'chave' ? 'até a peça-chave chegar à saída' : 'até a figura fechar'
-    return { destaque: deslizantes.lances > 0 ? `${lances}.` : '', resto: `${deslizantes.lances > 0 ? ' ' : ''}Deslize as peças para a casa vazia ${como}.` }
+    // A peça que falta fora do quadro: o encaixe dela (a casa vazia) diz se já está posta.
+    const tapada = deslizantes.pecaFora === true && (vista.encaixes ?? []).some((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA && encaixe.posta !== null)
+    const pedido = tapada ? 'A peça que faltava está na casa vazia, mas a figura ainda não fecha: toque nela para tirá-la e deslizar.' : `Deslize as peças para a casa vazia ${como}.${deslizantes.pecaFora === true ? ' Falta uma peça: ache-a e encaixe na casa vazia.' : ''}`
+    return { destaque: deslizantes.lances > 0 ? `${lances}.` : '', resto: `${deslizantes.lances > 0 ? ' ' : ''}${pedido}` }
   }
   // A mesa de luz: quantas lâminas estão na mesa (isso todos veem), nunca quantas estão certas.
   const camadas = vista.camadas

@@ -21,6 +21,7 @@ import { ESCALA_DO_CONTROLE_MAX, ESCALA_DO_CONTROLE_MIN } from '../../puzzles/ti
 import { comCamadas, comControle, comDeslizantes, comEncaixeNovo, comGiratorias, comModelo, comSombra, comVisual, encaixeComPeca, semEncaixe } from './edicao'
 import { SecaoCamadas } from './FichaDoEditor/SecaoCamadas'
 import { useGarantirLaminasNoAcervo } from './camadasNoEditor'
+import { useGarantirPecaQueFaltaNoAcervo } from './deslizantesNoEditor'
 import { camadasDoPuzzle, NOME_DO_MATERIAL_DAS_CAMADAS, quantasLaminas } from '../../puzzles/camadas/camadas'
 import { SecaoGiratorias } from './FichaDoEditor/SecaoGiratorias'
 import { SecaoDeslizantes } from './FichaDoEditor/SecaoDeslizantes'
@@ -146,6 +147,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
   useGarantirPlacasNoAcervo(edicao?.puzzle ?? null, (texto, tipo = 'info') => setAviso({ texto, tipo }))
   // As camadas: as lâminas entram no acervo sozinhas do mesmo jeito.
   useGarantirLaminasNoAcervo(edicao?.puzzle ?? null, (texto, tipo = 'info') => setAviso({ texto, tipo }))
+  // As deslizantes com a peça que falta fora: ela entra no acervo sozinha do mesmo jeito.
+  useGarantirPecaQueFaltaNoAcervo(edicao?.puzzle ?? null, (texto, tipo = 'info') => setAviso({ texto, tipo }))
   // Só paredes e salas: o resto do mapa (fichas andando na sessão) não redesenha o editor.
   const walls = useMapStore((estado) => estado.map.walls)
   const regions = useMapStore((estado) => estado.map.regions)

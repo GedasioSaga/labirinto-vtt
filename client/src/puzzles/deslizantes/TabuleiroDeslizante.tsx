@@ -15,13 +15,19 @@
  * mexeu por último fica acesa, com o nome dela.
  *
  * Sem `onDeslizar` (o editor), tudo é só para ver.
+ *
+ * A peça que falta fora do quadro (29/11): a casa vazia é um encaixe, com o
+ * contorno de "falta uma peça". A peça vem da mochila como nos outros encaixes
+ * (tocar nela e depois na casa, ou arrastar até lá); solta, tapa a casa e as
+ * outras não deslizam; tocar nela a devolve. Com a figura certa, ela assenta.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { useImagemDaMesa } from '../../components/ImagemDaMesa'
 import { classes } from '../../lib/primitivosDaTela'
 import { urlDaFigura } from '../camadas/arte'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
-import type { DeslizantesNaVista } from '../tipos'
+import { TEXTO_DA_RECUSA } from '../tipos'
+import type { DeslizantesNaVista, EncaixeNaVista, PostaNaVista } from '../tipos'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, PLAQUETA, POCO, posicaoNaFigura, urlDaBaseDasDeslizantes, urlDaMolduraDaPeca, urlDoBloco } from './arte'
 import { casasVizinhas, deslizar, pecaVazia } from './deslizantes'
 import { tocarSomDasDeslizantes } from './somDasDeslizantes'
@@ -116,11 +122,86 @@ export interface PropsDoTabuleiro {
   eu?: string
   /** Onde a tela do jogador pendura o teclado do tabuleiro; ausente = as peças ouvem as setas elas mesmas. */
   teclado?: RefObject<TecladoDoControle | null>
+  /** A peça que falta fora do quadro: o encaixe dela (a casa vazia), com a peça posta. `null` = a vista não o trouxe. */
+  pecaQueFalta?: EncaixeNaVista | null
+  /** A peça da mão pode ir para a casa vazia (o tracejado de latão, como nos outros encaixes). */
+  alvoDaPeca?: boolean
+  /** Tocar na casa vazia: pôr a peça da mão ou tirar a posta (o mesmo dos outros encaixes). Ausente = só para ver. */
+  onTocarEncaixe?: (encaixeId: string, botao: HTMLButtonElement) => void
 }
 
-export function PainelDasDeslizantes({ deslizantes, resolvido, onDeslizar, eu, teclado }: PropsDoTabuleiro) {
+interface PropsDaCasaVazia {
+  encaixe: EncaixeNaVista | null
+  casa: number
+  lado: number
+  rosto: CSSProperties
+  resolvido: boolean
+  alvo: boolean
+  eu: string | undefined
+  onTocar: PropsDoTabuleiro['onTocarEncaixe']
+}
+
+/** O rótulo da casa vazia para o leitor de tela: o que há nela e o que tocar faz. */
+function rotuloDaCasaVazia(posta: PostaNaVista | null, resolvido: boolean, alvo: boolean, eu: string | undefined): string {
+  if (posta === null) return `A casa vazia: falta uma peça aqui${alvo ? '. Ponha a peça da mão' : ''}`
+  if (resolvido) return 'A peça que faltava, assentada'
+  return `A peça que faltava, posta por ${posta.por === eu ? 'você' : posta.por}, ainda solta: toque para tirar`
+}
+
+/**
+ * A casa vazia quando a peça que falta está fora do quadro (29/11): o contorno
+ * tracejado de "falta uma peça" e, posta, a peça solta (torta), que assenta
+ * quando a figura fecha. O lugar anda com a casa vazia; o botão de dentro é o
+ * encaixe (`data-alvo`), e o tremor da recusa mexe só nele.
+ */
+function CasaDaPecaQueFalta({ encaixe, casa, lado, rosto, resolvido, alvo, eu, onTocar }: PropsDaCasaVazia) {
+  // A vista sem o encaixe (o host o tirou no meio): só o contorno.
+  const posta = encaixe === null ? null : encaixe.posta
+  const className = classes('qpz-dz__falta', posta === null ? 'is-vazia' : 'is-posta', alvo && !resolvido && 'is-pode')
+  const miolo = (
+    <>
+      <span className="qpz-dz__contorno" aria-hidden="true" />
+      {posta !== null && (
+        <span className="qpz-dz__solta" aria-hidden="true">
+          <span className="qpz-dz__rosto" style={rosto} />
+        </span>
+      )}
+      {posta !== null && posta.por !== '' && posta.por !== eu && !resolvido && (
+        <span className="qpz-dz__quem" aria-hidden="true">
+          {posta.por}
+        </span>
+      )}
+    </>
+  )
+  return (
+    <span className="qpz-dz__lugar" style={{ transform: posicao(casa, lado) }}>
+      {encaixe === null || onTocar === undefined ? (
+        <span className={className} aria-hidden="true">
+          {miolo}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={className}
+          data-alvo="encaixe"
+          data-enc={encaixe.id}
+          aria-label={rotuloDaCasaVazia(posta, resolvido, alvo, eu)}
+          aria-disabled={resolvido || undefined}
+          onClick={(evento) => onTocar(encaixe.id, evento.currentTarget)}
+        >
+          {miolo}
+        </button>
+      )}
+    </span>
+  )
+}
+
+export function PainelDasDeslizantes({ deslizantes, resolvido, onDeslizar, eu, teclado, pecaQueFalta = null, alvoDaPeca = false, onTocarEncaixe }: PropsDoTabuleiro) {
   const { lado, casas, modo, material } = deslizantes
   const vazia = pecaVazia(lado)
+  const fora = deslizantes.pecaFora === true
+  // A peça que faltava posta e solta tapa a casa vazia: nada desliza até alguém tirá-la.
+  const tapada = fora && !resolvido && pecaQueFalta !== null && pecaQueFalta.posta !== null
   const resolverImagem = useImagemDaMesa()
   const figura = modo !== 'figura' ? null : deslizantes.figura === 'imagem' ? resolverImagem(deslizantes.imagem) : urlDaFigura(deslizantes.figura, '')
   const proporcao = useProporcao(figura)
@@ -170,6 +251,12 @@ export function PainelDasDeslizantes({ deslizantes, resolvido, onDeslizar, eu, t
 
   const pedir = (peca: number, semAnimar: boolean): boolean => {
     if (onDeslizar === undefined || !interativo) return false
+    if (tapada) {
+      setTremendo(peca)
+      setAviso(TEXTO_DA_RECUSA.casa_tapada)
+      tocarSomDasDeslizantes('presa', material)
+      return false
+    }
     const novas = deslizar(naTela, peca, lado)
     if (novas === null) {
       setTremendo(peca)
@@ -187,7 +274,7 @@ export function PainelDasDeslizantes({ deslizantes, resolvido, onDeslizar, eu, t
   }
 
   const apertar = (evento: EventoDePonteiro<HTMLButtonElement>, peca: number, casa: number) => {
-    if (!interativo || arrasto.current !== null || evento.button !== 0 || !casasVizinhas(casa, ondeVazia, lado)) return
+    if (!interativo || tapada || arrasto.current !== null || evento.button !== 0 || !casasVizinhas(casa, ondeVazia, lado)) return
     const mesmaLinha = Math.floor(casa / lado) === Math.floor(ondeVazia / lado)
     evento.currentTarget.setPointerCapture(evento.pointerId)
     arrasto.current = {
@@ -290,7 +377,7 @@ export function PainelDasDeslizantes({ deslizantes, resolvido, onDeslizar, eu, t
     }
   }
 
-  const como = modo === 'chave' ? 'até a peça-chave chegar à saída' : 'até a figura fechar'
+  const como = modo === 'chave' ? 'até a peça-chave chegar à saída' : fora ? 'até a figura fechar e encaixe a peça que falta' : 'até a figura fechar'
   return (
     <div
       ref={caixa}
@@ -308,15 +395,18 @@ export function PainelDasDeslizantes({ deslizantes, resolvido, onDeslizar, eu, t
         </div>
       )}
       <div className="qpz-dz__poco" style={emPorcento(POCO)}>
-        {/* A peça que faltava assenta na casa vazia quando a figura fecha. */}
-        {figura !== null && (
+        {/* A peça que faltava assenta na casa vazia quando a figura fecha (fora do quadro, é a casa vazia que a recebe). */}
+        {figura !== null && !fora && (
           <span className="qpz-dz__ultima" style={{ transform: posicao(vazia, lado) }} aria-hidden="true">
             <span className="qpz-dz__rosto" style={rosto(vazia)} />
           </span>
         )}
+        {fora && ondeVazia !== -1 && (
+          <CasaDaPecaQueFalta encaixe={pecaQueFalta} casa={ondeVazia} lado={lado} rosto={rosto(vazia)} resolvido={resolvido} alvo={alvoDaPeca} eu={eu} onTocar={onTocarEncaixe} />
+        )}
         {naTela.map((peca, casa) => {
           if (peca === vazia) return null
-          const pode = interativo && casasVizinhas(casa, ondeVazia, lado)
+          const pode = interativo && !tapada && casasVizinhas(casa, ondeVazia, lado)
           const deOutro = acesas.get(peca)
           const nome = modo === 'chave' ? (peca === deslizantes.chave ? 'Peça-chave' : 'Bloco') : `Peça ${peca + 1}${peca === casa ? ', no lugar' : ''}`
           return (

@@ -1,7 +1,7 @@
 import { Botao } from '../../grimorio/Botao'
-import { CampoSeg } from '../../grimorio/CampoSeg'
+import { CampoSeg, type OpcaoDoSeg } from '../../grimorio/CampoSeg'
 import { urlDaFigura } from '../../../puzzles/camadas/arte'
-import { comecoDasDeslizantes, deslizantesDoPuzzle, lerDeslizantes, minimoDeLances, NOME_DA_FIGURA_DAS_DESLIZANTES, NOME_DO_MATERIAL_DAS_DESLIZANTES, NOME_DO_MODO_DAS_DESLIZANTES, pecaVazia, textoDoMinimo } from '../../../puzzles/deslizantes/deslizantes'
+import { comecoDasDeslizantes, deslizantesDoPuzzle, idDoItemDaPecaQueFalta, lerDeslizantes, minimoDeLances, nomeDaPecaQueFalta, NOME_DA_FIGURA_DAS_DESLIZANTES, NOME_DO_MATERIAL_DAS_DESLIZANTES, NOME_DO_MODO_DAS_DESLIZANTES, pecaVazia, textoDoMinimo } from '../../../puzzles/deslizantes/deslizantes'
 import { sementeNova } from '../../../puzzles/giratorias/giratorias'
 import { FIGURAS_DAS_DESLIZANTES, LADO_DAS_DESLIZANTES_MAX, LADO_DAS_DESLIZANTES_MIN, MATERIAIS_DAS_DESLIZANTES, MODOS_DAS_DESLIZANTES, type DeslizantesDoPuzzle, type FiguraDasDeslizantes } from '../../../puzzles/tipos'
 import { comDeslizantes } from '../edicao'
@@ -21,7 +21,12 @@ const OPCOES_DO_LADO = Array.from({ length: LADO_DAS_DESLIZANTES_MAX - LADO_DAS_
   const n = LADO_DAS_DESLIZANTES_MIN + i
   return { valor: String(n), rotulo: `${n} x ${n}` }
 })
-const FIGURAS_DE_FABRICA = FIGURAS_DAS_DESLIZANTES.filter((figura): figura is Exclude<FiguraDasDeslizantes, 'imagem'> => figura !== 'imagem')
+/** Onde a peça que falta está: no quadro (assenta sozinha, como antes) ou fora, como um item que o jogador acha. */
+const OPCOES_DA_PECA_QUE_FALTA: readonly OpcaoDoSeg<'dentro' | 'fora'>[] = [
+  { valor: 'dentro', rotulo: 'Já vem no quadro' },
+  { valor: 'fora', rotulo: 'Está fora: vira um item' },
+]
+const FIGURAS_DE_FABRICA =FIGURAS_DAS_DESLIZANTES.filter((figura): figura is Exclude<FiguraDasDeslizantes, 'imagem'> => figura !== 'imagem')
 
 function nomeDaCasa(casa: number, lado: number): string {
   return `linha ${Math.floor(casa / lado) + 1}, coluna ${(casa % lado) + 1}`
@@ -84,6 +89,18 @@ export function SecaoDeslizantes({ puzzle, mudar, onImagem }: PropsDaSecao & { o
             </>
           )}
         </div>
+      )}
+      {modo === 'figura' && (
+        <>
+          <CampoSeg rotulo="A peça que falta" opcoes={OPCOES_DA_PECA_QUE_FALTA} valor={deslizantes.pecaFora === true ? 'fora' : 'dentro'} onChange={(onde) => trocar({ pecaFora: onde === 'fora' ? true : undefined })} />
+          {deslizantes.pecaFora === true && (
+            <p className="pze-nota">
+              {idDoItemDaPecaQueFalta(deslizantes) === null
+                ? 'Escolha a imagem do tabuleiro primeiro: a peça que falta sai dela.'
+                : `A peça vai para o acervo, na pasta Peça de puzzle, como "${nomeDaPecaQueFalta(deslizantes)}". Esconda-a num baú, no chão ou com um NPC. O jogador desliza as outras; o tabuleiro só fecha quando alguém a encaixa na casa vazia com a figura certa.`}
+            </p>
+          )}
+        </>
       )}
       <CampoSeg rotulo="Material" opcoes={OPCOES_DO_MATERIAL} valor={deslizantes.material} onChange={(material) => material !== deslizantes.material && trocar({ material })} />
       <CampoSeg

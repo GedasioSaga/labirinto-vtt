@@ -27,6 +27,7 @@ import { BaseDaCooperacao, PainelDaCooperacao } from './cooperacao/PainelDaCoope
 import { BaseDaMistura, PainelDaMistura, type PropsDaBancada } from './mistura/PainelDaMistura'
 import { BaseDasCamadas, PainelDasCamadas, type PropsDaMesa } from './camadas/MesaDeLuz'
 import { BaseDasDeslizantes, PainelDasDeslizantes } from './deslizantes/TabuleiroDeslizante'
+import { ENCAIXE_DA_PECA_QUE_FALTA } from './deslizantes/deslizantes'
 import { BaseDaSombra, PainelDaSombra } from './sombra/TeatroDeSombra'
 import { BaseDaBolinha, PainelDaBolinha } from './bolinha/CaixaDaBolinha'
 import { BaseDosEspelhos, PainelDosEspelhos } from './espelhos/ParedeDosEspelhos'
@@ -185,7 +186,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
       )}
       {grao !== null && <div className="qpz__grao" style={{ backgroundImage: `url(${grao})` }} aria-hidden="true" />}
       <div className="qpz__camada">
-        {encaixes.map((encaixe, i) =>
+        {/* No tabuleiro deslizante, o único encaixe (a peça que falta) mora na casa vazia, dentro do tabuleiro. */}
+        {deslizantes === undefined && encaixes.map((encaixe, i) =>
           relevo !== null && encaixe.placa !== undefined ? (
             <PlacaNoQuadro
               key={encaixe.id}
@@ -232,7 +234,18 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         {cooperacao !== undefined && <PainelDaCooperacao cooperacao={cooperacao} resolvido={resolvido} onAcionar={props.onAcionarPonto} />}
         {mistura !== undefined && <PainelDaMistura mistura={mistura} resolvido={resolvido} {...props.acoesDaMistura} teclado={props.tecladoDoControle} />}
         {camadas !== undefined && <PainelDasCamadas camadas={camadas} resolvido={resolvido} {...props.acoesDasCamadas} teclado={props.tecladoDoControle} />}
-        {deslizantes !== undefined && <PainelDasDeslizantes deslizantes={deslizantes} resolvido={resolvido} onDeslizar={props.onDeslizar} eu={props.eu} teclado={props.tecladoDoControle} />}
+        {deslizantes !== undefined && (
+          <PainelDasDeslizantes
+            deslizantes={deslizantes}
+            resolvido={resolvido}
+            onDeslizar={props.onDeslizar}
+            eu={props.eu}
+            teclado={props.tecladoDoControle}
+            pecaQueFalta={encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA) ?? null}
+            alvoDaPeca={props.alvos?.has(ENCAIXE_DA_PECA_QUE_FALTA) ?? false}
+            onTocarEncaixe={props.onTocarEncaixe}
+          />
+        )}
         {sombra !== undefined && <PainelDaSombra sombra={sombra} resolvido={resolvido} onMexer={props.onMexerSombra} eu={props.eu} teclado={props.tecladoDoControle} />}
         {bolinha !== undefined && <PainelDaBolinha bolinha={bolinha} resolvido={resolvido} onInclinar={props.onInclinar} onRecomecar={props.onRecomecarBolinha} eu={props.eu} teclado={props.tecladoDoControle} />}
         {espelhos !== undefined && <PainelDosEspelhos espelhos={espelhos} resolvido={resolvido} onMexer={props.onMexerEspelho} eu={props.eu} teclado={props.tecladoDoControle} />}

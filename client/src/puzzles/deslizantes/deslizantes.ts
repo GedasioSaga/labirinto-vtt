@@ -25,9 +25,13 @@ import {
   LADO_DAS_DESLIZANTES_PADRAO,
   MATERIAIS_DAS_DESLIZANTES,
   MODOS_DAS_DESLIZANTES,
+  NOME_DA_PECA_MAX,
+  TAMANHO_DO_ENCAIXE_MAX,
+  TAMANHO_DO_ENCAIXE_MIN,
   ULTIMAS_DESLIZADAS_MAX,
 } from '../tipos'
-import type { DeslizantesDoPuzzle, DeslizantesNaVista, DeslizantesNoProgresso, FiguraDasDeslizantes, MaterialDasDeslizantes, ModoDasDeslizantes, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
+import type { DeslizantesDoPuzzle, DeslizantesNaVista, DeslizantesNoProgresso, EncaixeDoPuzzle, FiguraDasDeslizantes, MaterialDasDeslizantes, ModoDasDeslizantes, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
+import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, POCO } from './arte'
 
 export const NOME_DAS_DESLIZANTES = 'Peças deslizantes'
 
@@ -67,6 +71,94 @@ export function pecaVazia(lado: number): number {
   return lado * lado - 1
 }
 
+// ------------------------------------------------------------------ a peça que falta fora do quadro (29/11)
+
+/**
+ * O id do encaixe da peça que falta: a casa vazia vira um encaixe (como as
+ * placas do painel em relevo), e a peça posta mora no `progresso.encaixes`
+ * dele. O mestre esconde o item no mapa; tirar devolve a quem pôs.
+ */
+export const ENCAIXE_DA_PECA_QUE_FALTA = 'peca-que-falta'
+
+const ARTIGO_DA_FIGURA: Readonly<Record<FiguraDasDeslizantes, string>> = { farol: 'do', rosa: 'da', chave: 'da', mariposa: 'da', imagem: 'da' }
+
+/** A peça que falta está fora do quadro. Só no modo figura: na chave, a casa vazia é um bloco liso qualquer. */
+export function pecaForaAtiva(deslizantes: Pick<DeslizantesDoPuzzle, 'modo' | 'pecaFora'>): boolean {
+  return deslizantes.pecaFora === true && deslizantes.modo === 'figura'
+}
+
+/** O pedaço do id de mídia que nomeia a peça da imagem do mestre (`midia:<sha256>`), como nas placas do relevo. */
+function marcaDaImagem(imagem: string): string {
+  return imagem.replace(/^midia:/, '').replace(/[^0-9a-z]/gi, '').slice(0, 12).toLowerCase()
+}
+
+/**
+ * O id do item da peça que falta: o mesmo para a mesma figura, material e
+ * grade em todos os puzzles (a de bronze não serve no tabuleiro de madeira).
+ * Na imagem do mestre, pela imagem. `null` = a imagem ainda não foi escolhida.
+ */
+export function idDoItemDaPecaQueFalta(deslizantes: Pick<DeslizantesDoPuzzle, 'figura' | 'imagem' | 'material' | 'lado'>): string | null {
+  const { figura, material, lado } = deslizantes
+  if (figura !== 'imagem') return `item_deslizante_${figura}_${material}_${lado}`
+  if (deslizantes.imagem === null) return null
+  return `item_deslizante_img${marcaDaImagem(deslizantes.imagem)}_${material}_${lado}`
+}
+
+/** "Peça do Farol (madeira)": o que distingue vem primeiro, a mochila corta o nome comprido. */
+export function nomeDaPecaQueFalta(deslizantes: Pick<DeslizantesDoPuzzle, 'figura' | 'material'>): string {
+  const figura = deslizantes.figura === 'imagem' ? 'imagem' : NOME_DA_FIGURA_DAS_DESLIZANTES[deslizantes.figura]
+  const material = deslizantes.material === 'bronze' ? 'bronze' : 'madeira'
+  return `Peça ${ARTIGO_DA_FIGURA[deslizantes.figura]} ${figura} (${material})`.slice(0, NOME_DA_PECA_MAX)
+}
+
+export function descricaoDaPecaQueFalta(deslizantes: Pick<DeslizantesDoPuzzle, 'material'>): string {
+  const de = deslizantes.material === 'bronze' ? 'de bronze' : 'de madeira entalhada'
+  return `Uma peça quadrada ${de}, com um pedaço de figura. Parece faltar num tabuleiro de peças deslizantes.`
+}
+
+/**
+ * O encaixe da peça que falta: a peça certa é o item dela. `x`, `y` e `t` ficam
+ * na casa de baixo à direita (onde ela mora na figura pronta), para o app que
+ * não conhece a peça fora mostrar ao menos um encaixe no lugar; a tela nova o
+ * desenha na casa vazia de agora.
+ */
+export function encaixeDaPecaQueFalta(deslizantes: DeslizantesDoPuzzle): EncaixeDoPuzzle {
+  const { lado } = deslizantes
+  const casa = POCO.lado / lado
+  const vazia = pecaVazia(lado)
+  const arredondar = (n: number) => Math.round(n * 100) / 100
+  return {
+    id: ENCAIXE_DA_PECA_QUE_FALTA,
+    x: arredondar(((POCO.x + ((vazia % lado) + 0.5) * casa) / LARGURA_DO_QUADRO) * 100),
+    y: arredondar(((POCO.y + (Math.floor(vazia / lado) + 0.5) * casa) / ALTURA_DO_QUADRO) * 100),
+    t: arredondar(Math.min(TAMANHO_DO_ENCAIXE_MAX, Math.max(TAMANHO_DO_ENCAIXE_MIN, (casa / LARGURA_DO_QUADRO) * 100))),
+    forma: 'quadrado',
+    jeito: 'peca',
+    itemId: idDoItemDaPecaQueFalta(deslizantes),
+  }
+}
+
+type EncaixeDePeca = Extract<EncaixeDoPuzzle, { jeito: 'peca' }>
+
+/** O encaixe da peça que falta guardado no puzzle; `null` = a peça vem no quadro (ou o arquivo veio sem ele). */
+export function encaixeDaPecaNoPuzzle(puzzle: Pick<Puzzle, 'encaixes'>, deslizantes: Pick<DeslizantesDoPuzzle, 'modo' | 'pecaFora'>): EncaixeDePeca | null {
+  if (!pecaForaAtiva(deslizantes)) return null
+  return puzzle.encaixes.find((encaixe): encaixe is EncaixeDePeca => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA && encaixe.jeito === 'peca') ?? null
+}
+
+/**
+ * O puzzle com o encaixe da peça que falta em dia com o tabuleiro (a figura, o
+ * material e a grade mudam o item; a peça no quadro tira o encaixe). Os outros
+ * encaixes guardados ficam como estão.
+ */
+export function comPecaQueFalta(puzzle: Puzzle): Puzzle {
+  const deslizantes = deslizantesDoPuzzle(puzzle)
+  const outros = puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA)
+  if (deslizantes === null || !pecaForaAtiva(deslizantes)) return outros.length === puzzle.encaixes.length ? puzzle : { ...puzzle, encaixes: outros }
+  // Na frente: o leitor corta no teto de encaixes, e o que sobra de outra mecânica é que deve cair.
+  return { ...puzzle, encaixes: [encaixeDaPecaQueFalta(deslizantes), ...outros] }
+}
+
 // ------------------------------------------------------------------ a leitura (o `futuro` é entrada hostil)
 
 function isRecord(valor: unknown): valor is Record<string, unknown> {
@@ -93,7 +185,7 @@ export function lerDeslizantes(valor: unknown, lerImagem: (valor: unknown) => st
   if (!isRecord(valor) || valor.tipo !== 'deslizantes') return null
   const lado = inteiroEntre(valor.lado, LADO_DAS_DESLIZANTES_MIN, LADO_DAS_DESLIZANTES_MAX) ?? LADO_DAS_DESLIZANTES_PADRAO
   const vazia = pecaVazia(lado)
-  return {
+  const lidas: DeslizantesDoPuzzle = {
     tipo: 'deslizantes',
     modo: umDaLista(MODOS_DAS_DESLIZANTES, valor.modo) ?? 'figura',
     material: umDaLista(MATERIAIS_DAS_DESLIZANTES, valor.material) ?? 'madeira',
@@ -104,6 +196,9 @@ export function lerDeslizantes(valor: unknown, lerImagem: (valor: unknown) => st
     alvo: inteiroEntre(valor.alvo, 0, vazia) ?? vazia,
     embaralho: inteiroEntre(valor.embaralho, 1, SEMENTE_MAX) ?? 1,
   }
+  // Só o `true` vale; ausente (o puzzle salvo antes de 29/11) continua sem o campo, igual ao que era.
+  if (valor.pecaFora === true) lidas.pecaFora = true
+  return lidas
 }
 
 /** As peças deslizantes do puzzle; `null` = ele é de outra mecânica. */
@@ -288,7 +383,7 @@ export function casasResolvidas(deslizantes: Pick<DeslizantesDoPuzzle, 'modo' | 
 export function deslizantesNaVista(deslizantes: DeslizantesDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'deslizantes'>): DeslizantesNaVista {
   const tabuleiro = tabuleiroNoProgresso(progresso, deslizantes)
   const chave = deslizantes.modo === 'chave'
-  return {
+  const vista: DeslizantesNaVista = {
     modo: deslizantes.modo,
     material: deslizantes.material,
     figura: deslizantes.figura,
@@ -300,6 +395,8 @@ export function deslizantesNaVista(deslizantes: DeslizantesDoPuzzle, progresso: 
     alvo: chave ? deslizantes.alvo : null,
     ultimas: tabuleiro.ultimas.map((ultima) => ({ peca: ultima.peca, por: ultima.por.nome })),
   }
+  if (pecaForaAtiva(deslizantes)) vista.pecaFora = true
+  return vista
 }
 
 // ------------------------------------------------------------------ o mínimo de lances (só para o mestre)
@@ -437,9 +534,12 @@ export function textoDoMinimo(minimo: MinimoDeLances): string {
 }
 
 /** O que a ficha do desafio mostra ao mestre: os lances feitos e quanto falta, no mínimo. */
-export function textoDoTabuleiro(deslizantes: DeslizantesDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'deslizantes' | 'resolvido'>): string {
+export function textoDoTabuleiro(deslizantes: DeslizantesDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'deslizantes' | 'resolvido'> & Partial<Pick<ProgressoDoPuzzle, 'encaixes'>>): string {
   const tabuleiro = tabuleiroNoProgresso(progresso, deslizantes)
   const feitos = `${tabuleiro.lances} ${tabuleiro.lances === 1 ? 'lance feito' : 'lances feitos'}`
   if (progresso.resolvido !== null) return `Resolvido: ${feitos}`
-  return `${feitos}, ${textoDoMinimo(minimoDeLances(tabuleiro.casas, deslizantes))}`
+  const encaixes = progresso.encaixes ?? {}
+  const posta = Object.hasOwn(encaixes, ENCAIXE_DA_PECA_QUE_FALTA) && (encaixes[ENCAIXE_DA_PECA_QUE_FALTA] ?? null) !== null
+  const fora = pecaForaAtiva(deslizantes) ? (posta ? '; a peça que faltava está na casa vazia' : '; a peça que falta ainda não foi encaixada') : ''
+  return `${feitos}, ${textoDoMinimo(minimoDeLances(tabuleiro.casas, deslizantes))}${fora}`
 }

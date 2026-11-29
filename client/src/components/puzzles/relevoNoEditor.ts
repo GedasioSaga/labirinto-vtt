@@ -38,8 +38,8 @@ async function painelDasPlacas(visual: VisualDoRelevo): Promise<HTMLCanvasElemen
   }
 }
 
-/** O item na pasta "Peça de puzzle" (criada se faltar e couber), como as peças desenhadas. */
-function naPastaDasPecas(item: ItemDoCatalogo, pastas: readonly PastaDeItens[]): { item: ItemDoCatalogo; pastas: PastaDeItens[] } {
+/** O item na pasta "Peça de puzzle" (criada se faltar e couber), como as peças desenhadas. Também a peça que falta das deslizantes. */
+export function naPastaDasPecas(item: ItemDoCatalogo, pastas: readonly PastaDeItens[]): { item: ItemDoCatalogo; pastas: PastaDeItens[] } {
   const achada = pastaDaPecaDePuzzle(pastas)
   if (achada !== undefined) return { item: { ...item, pasta: achada.id }, pastas: [...pastas] }
   if (pastas.length >= PASTAS_MAX) return { item, pastas: [...pastas] }

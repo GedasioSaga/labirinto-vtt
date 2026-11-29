@@ -24,7 +24,8 @@
 }
 
 .qpz-dz__peca,
-.qpz-dz__ultima {
+.qpz-dz__ultima,
+.qpz-dz__lugar {
   position: absolute;
   left: 0;
   top: 0;
@@ -164,6 +165,113 @@
   box-shadow: none;
 }
 
+/*
+ * A PEÇA QUE FALTA FORA DO QUADRO (29/11): a casa vazia é um encaixe. Vazia,
+ * mostra o rebaixo do poço com o contorno tracejado da peça que falta; com a
+ * peça na mão, o tracejado acende em latão (o mesmo dos outros encaixes). Posta
+ * sem a figura certa, a peça fica solta (torta e um pouco menor); quando a
+ * figura fecha, ela assenta. O lugar não anima ao andar: pula para a casa nova
+ * enquanto a peça que deslizou a cobre.
+ */
+.qpz-dz__lugar {
+  pointer-events: none;
+}
+
+.qpz-dz__falta {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+span.qpz-dz__falta,
+.qpz-dz__falta[aria-disabled='true'] {
+  cursor: default;
+}
+
+span.qpz-dz__falta {
+  pointer-events: none;
+}
+
+.qpz-dz__contorno {
+  position: absolute;
+  inset: 9%;
+  border-radius: 4%;
+  border: 2px dashed rgba(246, 220, 158, 0.42);
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0.3em 0.6em rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    opacity 160ms ease;
+}
+
+.qpz-dz__falta.is-pode .qpz-dz__contorno {
+  border-color: var(--lb-color-brass-bright, #f3ba66);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-dz__falta.is-pode:hover .qpz-dz__contorno {
+    background: rgba(243, 186, 102, 0.1);
+  }
+}
+
+.qpz-dz__falta.is-pairando-ok .qpz-dz__contorno {
+  border-style: solid;
+  border-color: var(--lb-color-brass-bright, #f3ba66);
+  background: rgba(243, 186, 102, 0.16);
+}
+
+.qpz-dz__falta.is-pairando-nao .qpz-dz__contorno {
+  border-style: solid;
+  border-color: var(--lb-color-ember, #e0603a);
+}
+
+.qpz-dz__falta:focus-visible .qpz-dz__contorno {
+  border-style: solid;
+  border-color: var(--dz-foco);
+}
+
+.qpz-dz__falta.is-posta .qpz-dz__contorno {
+  opacity: 0;
+}
+
+.qpz-dz__solta {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-3deg) scale(0.94);
+  transition:
+    transform 220ms var(--dz-ease),
+    opacity 160ms ease;
+}
+
+/* Entra de leve, de um pouco acima e maior: a peça foi posta, não apareceu do nada. */
+@starting-style {
+  .qpz-dz__solta {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.06);
+  }
+}
+
+.qpz-dz__falta.is-posta:focus-visible .qpz-dz__rosto {
+  box-shadow:
+    0 0 0 3px var(--dz-foco),
+    0 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+/* A figura fechou: a peça assenta reta no lugar, junto com as outras. */
+.qpz-dz.is-resolvido .qpz-dz__solta {
+  transform: none;
+  transition: transform 320ms var(--dz-ease) 60ms;
+}
+
 .qpz-dz__plaqueta {
   position: absolute;
   overflow: hidden;
@@ -262,6 +370,12 @@
   .qpz-dz.is-resolvido .qpz-dz__poco::after {
     animation: none;
     display: none;
+  }
+
+  /* A peça solta fica torta (é o estado), mas não gira nem cresce: só esmaece ao entrar. */
+  .qpz-dz__solta,
+  .qpz-dz.is-resolvido .qpz-dz__solta {
+    transition: opacity 160ms ease;
   }
 }
 

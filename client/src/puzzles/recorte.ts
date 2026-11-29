@@ -21,7 +21,7 @@ import { giratoriasDoPuzzle, giratoriasNaVista } from './giratorias/giratorias'
 import { interruptoresDoPuzzle, interruptoresNaVista } from './interruptores/interruptores'
 import { misturaDoPuzzle, misturaNaVista } from './mistura/mistura'
 import { camadasDoPuzzle, camadasNaVista } from './camadas/camadas'
-import { deslizantesDoPuzzle, deslizantesNaVista } from './deslizantes/deslizantes'
+import { deslizantesDoPuzzle, deslizantesNaVista, encaixeDaPecaNoPuzzle } from './deslizantes/deslizantes'
 import { sombraDoPuzzle, sombraNaVista } from './sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaNaVista } from './bolinha/bolinha'
 import { espelhosDoPuzzle, espelhosNaVista } from './espelhos/espelhos'
@@ -69,7 +69,9 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   const espelhos = espelhosDoPuzzle(puzzle)
   // Na placa de fios também: só há as peças e os terminais.
   const placaDeFios = fiosDoPuzzle(puzzle)
-  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null ? puzzle.encaixes : []
+  // No tabuleiro deslizante com a peça que falta fora, a casa vazia é o encaixe dela (o item certo fica aqui, como em todo encaixe).
+  const daPecaQueFalta = deslizantes === null ? null : encaixeDaPecaNoPuzzle(puzzle, deslizantes)
+  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
   const vista: VistaDoPuzzle = {
     desafioId: entrada.desafioId,
     rev: progresso.rev,

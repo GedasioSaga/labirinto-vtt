@@ -653,7 +653,10 @@ function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | unde
   if (chave === undefined || alvo === undefined || (modo === 'chave') !== (chave !== null && alvo !== null)) return null
   const ultimas = lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) => (isRecord(ultima) && inteiroAte(ultima.peca, total - 2) && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null))
   if (ultimas === null) return null
-  return { modo, material, figura, imagem: value.imagem === null ? null : imagemDoFio(value.imagem), lado, casas, lances: value.lances, chave, alvo, ultimas }
+  const deslizantes: DeslizantesNaVista = { modo, material, figura, imagem: value.imagem === null ? null : imagemDoFio(value.imagem), lado, casas, lances: value.lances, chave, alvo, ultimas }
+  // A peça que falta fora do quadro (29/11): só o `true` vale; ausente = como antes.
+  if (value.pecaFora === true) deslizantes.pecaFora = true
+  return deslizantes
 }
 
 /** A vista inteira, campo a campo; um campo torto derruba a mensagem. */

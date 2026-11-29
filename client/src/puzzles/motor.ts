@@ -33,7 +33,7 @@ import { alinhadas, errosNoProgresso, girarAneis, giratoriasDoPuzzle } from './g
 import { batemComOAlvo, interruptoresDoPuzzle, luzesNoProgresso, puxar } from './interruptores/interruptores'
 import { AGUA, aindaDaReceita, bateComOAlvo, cabeIngrediente, comecoDaMistura, despejo, idsPostos, ingredientesPerdidos, misturaDoPuzzle, misturaNoProgresso, partesVazias, total } from './mistura/mistura'
 import { camadasDoPuzzle, giroAoPousar, girado, mesaCerta, mesaNoProgresso } from './camadas/camadas'
-import { comUltima, deslizantesDoPuzzle, deslizar, tabuleiroCerto, tabuleiroNoProgresso } from './deslizantes/deslizantes'
+import { comUltima, deslizantesDoPuzzle, deslizar, ENCAIXE_DA_PECA_QUE_FALTA, encaixeDaPecaNoPuzzle, tabuleiroCerto, tabuleiroNoProgresso } from './deslizantes/deslizantes'
 import { bancadaNoProgresso, mexerNaBancada, sombraCerta, sombraDoPuzzle } from './sombra/sombra'
 import { bolinhaDoPuzzle, caixaNoProgresso, inclinarNaCaixa, labirintoDaBolinha, recomecarNaCaixa } from './bolinha/bolinha'
 import { espelhosCertos, espelhosDoPuzzle, espelhosNoProgresso, mexerNosEspelhos } from './espelhos/espelhos'
@@ -209,9 +209,12 @@ export function agirNoPuzzle(
     case 'inclinar':
       return bolinha === null ? recusa(progresso, mochila, 'mudou') : inclinarACaixa(puzzle, bolinha, progresso, mochila, acao.direcao, contexto)
     case 'por':
+      // No tabuleiro deslizante, só a peça que falta (quando ela está fora) entra, na casa vazia.
+      if (deslizantes !== null) return porNaCasaVazia(puzzle, deslizantes, progresso, mochila, acao, contexto)
       // Na mesa de luz a lâmina vai pela pilha (`empilhar`): o host acha o encaixe dela.
       return semEncaixes || camadas !== null ? recusa(progresso, mochila, 'mudou') : por(puzzle, progresso, mochila, acao, contexto)
     case 'tirar':
+      if (deslizantes !== null) return tirarDaCasaVazia(puzzle, progresso, mochila, acao.encaixeId, contexto)
       if (camadas !== null) return tirarLamina(puzzle, camadas, progresso, mochila, acao.encaixeId, contexto)
       return semEncaixes ? recusa(progresso, mochila, 'mudou') : tirar(puzzle, progresso, mochila, acao.encaixeId, contexto)
     case 'empilhar':
@@ -495,12 +498,53 @@ function girarAnel(
  */
 function deslizarPeca(puzzle: Puzzle, deslizantes: DeslizantesDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], peca: number, contexto: ContextoDoMotor): ResultadoDoMotor {
   if (!Number.isInteger(peca) || peca < 0 || peca >= deslizantes.lado * deslizantes.lado - 1) return recusa(progresso, mochila, 'mudou')
+  // A peça que faltava posta na casa vazia tapa o único lugar para onde as outras deslizam.
+  if (postaEm(progresso, ENCAIXE_DA_PECA_QUE_FALTA) !== null) return recusa(progresso, mochila, 'casa_tapada')
   const tabuleiro = tabuleiroNoProgresso(progresso, deslizantes)
   const casas = deslizar(tabuleiro.casas, peca, deslizantes.lado)
   if (casas === null) return recusa(progresso, mochila, 'peca_presa')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.deslizantes = { casas, lances: tabuleiro.lances + 1, ultimas: comUltima(tabuleiro.ultimas, peca, contexto.quem) }
-  if (tabuleiroCerto(casas, deslizantes)) resolver(a)
+  // Com a peça que falta fora, a figura certa só prepara o lugar: quem fecha é o encaixe dela.
+  if (tabuleiroCerto(casas, deslizantes) && encaixeDaPecaNoPuzzle(puzzle, deslizantes) === null) resolver(a)
+  return fim(a)
+}
+
+/**
+ * A peça que falta, da mochila para a casa vazia, onde ela estiver agora (pode
+ * a qualquer hora: decisão de 29/11). Só o item dela entra. Com as outras peças
+ * no lugar, ela assenta e o tabuleiro fecha; senão fica solta na casa vazia,
+ * tapando-a, até alguém tirá-la (volta a quem pôs). Nunca castiga.
+ */
+function porNaCasaVazia(puzzle: Puzzle, deslizantes: DeslizantesDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'por' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const encaixe = encaixeDaPecaNoPuzzle(puzzle, deslizantes)
+  if (encaixe === null || acao.encaixeId !== encaixe.id) return recusa(progresso, mochila, 'mudou')
+  const vaga = mochila.find((v) => v.id === acao.vagaId)
+  if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
+  if (postaEm(progresso, encaixe.id) !== null) return recusa(progresso, mochila, 'ocupado')
+  if (encaixe.itemId === null) return recusa(progresso, mochila, 'sem_peca_certa')
+  if (vaga.itemId !== encaixe.itemId) return recusa(progresso, mochila, 'nao_encaixa')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.mochila = semUmaDaVaga(a.mochila, vaga.id)
+  a.progresso.encaixes[encaixe.id] = { vaga: vagaPosta(vaga), por: { ...contexto.quem } }
+  if (tabuleiroCerto(tabuleiroNoProgresso(a.progresso, deslizantes).casas, deslizantes)) resolver(a)
+  return fim(a)
+}
+
+/**
+ * Tirar a peça que faltava da casa vazia: volta a quem a pôs. Vale mesmo que o
+ * mestre tenha posto a peça de volta no quadro depois (a de alguém não some).
+ */
+function tirarDaCasaVazia(puzzle: Puzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], encaixeId: string, contexto: ContextoDoMotor): ResultadoDoMotor {
+  if (encaixeId !== ENCAIXE_DA_PECA_QUE_FALTA) return recusa(progresso, mochila, 'mudou')
+  const antes = postaEm(progresso, encaixeId)
+  if (antes === null) return recusa(progresso, mochila, 'vazio')
+  if (!('vaga' in antes)) return recusa(progresso, mochila, 'mudou')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  // A cópia do andamento, e não a de quem chamou: a vaga que volta não pode ser o mesmo objeto do progresso de antes.
+  const posta = postaEm(a.progresso, encaixeId)
+  if (posta !== null && 'vaga' in posta) devolver(a, posta)
+  a.progresso.encaixes[encaixeId] = null
   return fim(a)
 }
 

@@ -18,7 +18,8 @@ import { poligonoDaPlaca } from '../../../puzzles/relevo/placas'
 import { descricaoDaPlaca, idDoItemDaPlaca, nomeDaPlaca, placasDoPuzzle, puzzleDoRelevo, visualDoRelevo } from '../../../puzzles/relevo/relevo'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, METAIS_DO_RELEVO } from '../../../puzzles/tipos'
 import type { CamadasDoPuzzle, CooperacaoDoPuzzle, DeslizantesDoPuzzle, IdDaPecaDesenhada, PecaDoAcervo, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../../../puzzles/tipos'
-import { deslizantesPadrao, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
+import { comPecaQueFalta, descricaoDaPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, idDoItemDaPecaQueFalta, nomeDaPecaQueFalta, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
+import { pngDaPecaQueFalta } from '../../../puzzles/deslizantes/raster'
 import { sombraPadrao } from '../../../puzzles/sombra/sombra'
 import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../puzzles/bolinha/bolinha'
 import { espelhosPadrao, indicesMoveis, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
@@ -360,6 +361,28 @@ function deslizantes(nomePublico: string, mudar: Partial<DeslizantesDoPuzzle>): 
 }
 
 /**
+ * A peça que falta fora do quadro (29/11): `?puzzle=deslizantesPecaFora`. O farol
+ * em madeira, 3 x 3, com a casa vazia como encaixe; a peça que falta está na
+ * mochila, com o mesmo PNG do item do acervo. `&quase=1` começa com a figura a
+ * um lance de fechar (para ver a peça assentar).
+ */
+async function deslizantesComAPecaFora(): Promise<Exemplo> {
+  const exemplo = deslizantes('Painel do Farol', { pecaFora: true })()
+  const puzzle = comPecaQueFalta(exemplo.puzzle)
+  puzzle.dica = { tipo: 'texto', texto: 'Falta uma peça no tabuleiro. Alguém a guardou longe daqui.' }
+  const tabuleiro = deslizantesDoPuzzle(puzzle)
+  if (tabuleiro === null) throw new Error('o tabuleiro da vitrine nasceu sem as peças deslizantes')
+  const bytes = await pngDaPecaQueFalta(tabuleiro)
+  const imagem = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
+  const peca: PecaDoAcervo = { nome: nomeDaPecaQueFalta(tabuleiro), descricao: descricaoDaPecaQueFalta(tabuleiro), imagem, categoria: CATEGORIA_DA_PECA_DE_PUZZLE, itemId: idDoItemDaPecaQueFalta(tabuleiro) ?? undefined }
+  const total = tabuleiro.lado * tabuleiro.lado
+  // A figura pronta com a vazia e a última peça trocadas: um lance para fechar.
+  const quase = Array.from({ length: total }, (_, casa) => (casa === total - 2 ? total - 1 : casa === total - 1 ? total - 2 : casa))
+  const progresso = parametros.get('quase') === '1' ? { ...(exemplo.progresso ?? progressoInicial(puzzle)), deslizantes: { casas: quase, lances: 23, ultimas: [] } } : exemplo.progresso
+  return { puzzle, mochila: [vaga(peca), vaga(CORDA)], progresso }
+}
+
+/**
  * A sombra projetada (28/11): `?puzzle=sombra` (o corvo em 2 recortes de
  * madeira) e `sombraLuz` (o lobo em 3 recortes de ferro, com o lampião que
  * corre). O Bento já girou um recorte (pelo motor, como o host faria).
@@ -511,7 +534,7 @@ const MESAS_DE_LUZ: Readonly<Record<string, () => Promise<Exemplo>>> = {
 /** O exemplo pedido; o relevo espera o painel virar bitmap para recortar as placas (e as camadas, as lâminas). */
 async function exemploPedido(): Promise<Exemplo> {
   const mesaDeLuz = MESAS_DE_LUZ[pedido]
-  const escolhido = pedido === 'relevo' ? await relevo() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
+  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
   const modo = parametros.get('desfecho')
   if (modo === 'texto' || modo === 'cena') escolhido.puzzle.desfecho.modo = modo
   return escolhido

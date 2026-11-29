@@ -100,6 +100,8 @@ const NOTA_DAS_GIRATORIAS = 'Este puzzle não usa peças: gire os anéis do meda
 const NOTA_DOS_INTERRUPTORES = 'Este puzzle não usa peças: puxe as alavancas do painel.'
 /** O aviso da mochila nas peças deslizantes (as peças são as do tabuleiro). */
 const NOTA_DAS_DESLIZANTES = 'Este puzzle não usa a mochila: deslize as peças do tabuleiro.'
+/** O aviso da mochila no tabuleiro com a peça que falta fora do quadro: ela vai da mochila para a casa vazia. */
+const NOTA_DA_PECA_QUE_FALTA = 'Achou a peça que falta? Toque nela e depois na casa vazia do tabuleiro, ou arraste-a até lá.'
 /** O aviso da mochila na sombra projetada (os recortes são os da bancada). */
 const NOTA_DA_SOMBRA = 'Este puzzle não usa a mochila: gire e corra os recortes da bancada.'
 /** O aviso da mochila no labirinto da bolinha (só a caixa se mexe). */
@@ -738,7 +740,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           novas={novas}
           pv={ehTeste ? null : pv}
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
-          nota={vista.fios !== undefined ? NOTA_DOS_FIOS : vista.espelhos !== undefined ? NOTA_DOS_ESPELHOS : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? NOTA_DAS_DESLIZANTES :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
+          nota={vista.fios !== undefined ? NOTA_DOS_FIOS : vista.espelhos !== undefined ? NOTA_DOS_ESPELHOS : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

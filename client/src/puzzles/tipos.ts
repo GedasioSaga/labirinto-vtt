@@ -681,6 +681,15 @@ export interface DeslizantesDoPuzzle {
   chave: number
   alvo: number
   embaralho: number
+  /**
+   * A peça que falta (29/11, pedido do dono): `true` = está FORA do quadro e
+   * vira um item do acervo (o encaixe `peca-que-falta`, em `encaixes`), que o
+   * mestre esconde no mapa. O jogador desliza as outras; o tabuleiro só fecha
+   * quando alguém com o item o encaixa na casa vazia com a figura certa.
+   * Ausente = a peça já vem no quadro e assenta sozinha (como antes). Só vale no
+   * modo `figura`.
+   */
+  pecaFora?: true
 }
 
 export type ModoDasDeslizantes = 'figura' | 'chave'
@@ -724,6 +733,8 @@ export interface DeslizantesNaVista {
   alvo: number | null
   /** A última peça de cada pessoa ("Bento"), para acender. */
   ultimas: { peca: number; por: string }[]
+  /** A peça que falta está fora do quadro: a casa vazia é um encaixe (o dela vai em `encaixes`). Ausente = como antes. */
+  pecaFora?: true
 }
 
 // ------------------------------------------------------------------ a sombra projetada (28/11, 8º da fila de puzzles)
@@ -1352,6 +1363,7 @@ export type MotivoDaRecusa =
   | 'lamina_repetida'
   | 'peca_presa'
   | 'bolinha_parada'
+  | 'casa_tapada'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1375,6 +1387,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   lamina_repetida: 'Essa lâmina já está na mesa.',
   peca_presa: 'Essa peça não tem para onde deslizar.',
   bolinha_parada: 'A bolinha já está encostada desse lado.',
+  casa_tapada: 'A peça que faltava tapa a casa vazia. Tire-a para deslizar.',
 }
 
 /** O castigo que de fato faz algo (o `nada` não sai como efeito). */
@@ -1505,7 +1518,7 @@ export interface VistaDoPuzzle {
   mistura?: MisturaNaVista
   /** A mesa de luz de sobrepor camadas; ausente = não é desse tipo (e então os encaixes não vão: as lâminas vão aqui). */
   camadas?: CamadasNaVista
-  /** O tabuleiro das peças deslizantes; ausente = não é desse tipo (e então os encaixes não vão). */
+  /** O tabuleiro das peças deslizantes; ausente = não é desse tipo (e então os encaixes não vão; nas deslizantes, só o da peça que falta, quando ela está fora). */
   deslizantes?: DeslizantesNaVista
   /** A bancada da sombra projetada; ausente = não é desse tipo (e então os encaixes não vão). */
   sombra?: SombraNaVista
