@@ -17,10 +17,11 @@
  *
  * Puro: sem React, sem rede.
  */
-import { comUltima } from '../deslizantes/deslizantes'
+import { comUltima, ENCAIXE_DA_PECA_QUE_FALTA } from '../deslizantes/deslizantes'
+import { ALTURA_DO_QUADRO, GRADE, LARGURA_DO_QUADRO } from './arte'
 import { sementeNova, sorteio } from '../giratorias/giratorias'
-import { CORES_DA_LUZ, DESENHOS_DOS_ESPELHOS, GIROS_DO_ESPELHO, LADO_DOS_ESPELHOS_MAX, LADO_DOS_ESPELHOS_MIN, LADO_DOS_ESPELHOS_PADRAO, MATERIAIS_DOS_ESPELHOS, MOVEIS_DOS_ESPELHOS_MAX, PECAS_DOS_ESPELHOS_MAX, TABULEIROS_DE_FABRICA, TIPOS_DAS_PECAS_DE_LUZ, ULTIMAS_DESLIZADAS_MAX } from '../tipos'
-import type { CorDaLuz, EspelhosDoPuzzle, EspelhosNaVista, EspelhosNoProgresso, MaterialDosEspelhos, PecaDeLuz, PecaDeLuzNaVista, ProgressoDoPuzzle, Puzzle, QuemMexe, TipoDaPecaDeLuz } from '../tipos'
+import { CORES_DA_LUZ, DESENHOS_DOS_ESPELHOS, GIROS_DO_ESPELHO, LADO_DOS_ESPELHOS_MAX, LADO_DOS_ESPELHOS_MIN, LADO_DOS_ESPELHOS_PADRAO, MATERIAIS_DOS_ESPELHOS, MOVEIS_DOS_ESPELHOS_MAX, PECAS_DOS_ESPELHOS_MAX, TABULEIROS_DE_FABRICA, TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN, TIPOS_DAS_PECAS_DE_LUZ, ULTIMAS_DESLIZADAS_MAX } from '../tipos'
+import type { CorDaLuz, EncaixeDoPuzzle, EspelhosDoPuzzle, EspelhosNaVista, EspelhosNoProgresso, MaterialDosEspelhos, PecaDeLuz, PecaDeLuzNaVista, PecaQueFaltaNaVista, ProgressoDoPuzzle, Puzzle, QuemMexe, TipoDaPecaDeLuz } from '../tipos'
 import { TABULEIROS } from './tabuleiros'
 
 export const NOME_DOS_ESPELHOS = 'Espelhos e feixe de luz'
@@ -115,6 +116,8 @@ export function lerEspelhos(valor: unknown): EspelhosDoPuzzle | null {
     cores: valor.cores === true,
     mover: valor.mover === true,
     embaralho: inteiroEntre(valor.embaralho, 1, SEMENTE_MAX) ?? 1,
+    // Só o `true` vale; ausente (o puzzle salvo antes de 29/11) continua sem o campo, igual ao que era.
+    ...(valor.pecaFora === true ? { pecaFora: true as const } : {}),
   }
 }
 
@@ -346,8 +349,13 @@ export function pecasNoEstado(tabuleiro: TabuleiroDeLuz, estado: Pick<EspelhosNo
   return pecas
 }
 
-function resolvidoEm(tabuleiro: TabuleiroDeLuz, cores: boolean, estado: Pick<EspelhosNoProgresso, 'giros' | 'casas'>): boolean {
-  const pecas = pecasNoEstado(tabuleiro, estado)
+/** As peças sem a que falta (`fora`, o índice no tabuleiro): ela sai da grade (casa -1) e o feixe passa reto pela casa dela. */
+function semAQueFalta<T extends { casa: number }>(pecas: readonly T[], fora: number | null): readonly T[] {
+  return fora === null || fora < 0 ? pecas : pecas.map((peca, i) => (i === fora ? { ...peca, casa: -1 } : peca))
+}
+
+function resolvidoEm(tabuleiro: TabuleiroDeLuz, cores: boolean, estado: Pick<EspelhosNoProgresso, 'giros' | 'casas'>, fora: number | null = null): boolean {
+  const pecas = semAQueFalta(pecasNoEstado(tabuleiro, estado), fora)
   return todosAcesos(pecas, tracarFeixe(tabuleiro.lado, pecas, cores))
 }
 
@@ -447,18 +455,101 @@ export function mexerNosEspelhos(estado: EspelhosNoProgresso, espelhos: Espelhos
   return { giros, casas, movimentos: Math.min(MOVIMENTOS_DOS_ESPELHOS_MAX, estado.movimentos + (mudou ? 1 : 0)), ultimas: mudou ? comUltima(estado.ultimas, peca, quem).slice(-ULTIMAS_DESLIZADAS_MAX) : estado.ultimas }
 }
 
-/** Todos os olhos acesos no estado (a regra do host). */
-export function espelhosCertos(estado: Pick<EspelhosNoProgresso, 'giros' | 'casas'>, espelhos: EspelhosDoPuzzle): boolean {
-  return resolvidoEm(tabuleiroDosEspelhos(espelhos), espelhos.cores, estado)
+/** Todos os olhos acesos no estado (a regra do host). `falta`: o espelho que falta, que só conta encaixado. */
+export function espelhosCertos(estado: Pick<EspelhosNoProgresso, 'giros' | 'casas'>, espelhos: EspelhosDoPuzzle, falta: PecaQueFaltaNaVista | null = null): boolean {
+  return resolvidoEm(tabuleiroDosEspelhos(espelhos), espelhos.cores, estado, falta === null || falta.posta ? null : falta.peca)
+}
+
+// ------------------------------------------------------------------ o espelho que falta, fora da grade (29/11)
+
+type EncaixeDePeca = Extract<EncaixeDoPuzzle, { jeito: 'peca' }>
+
+/**
+ * O espelho que falta: o índice (no tabuleiro) do primeiro espelho móvel que o
+ * feixe toca no resolvido do mestre (sem ele o feixe nem sai do lugar certo);
+ * sem nenhum no caminho, o primeiro espelho móvel. `null` = sem `pecaFora`, ou
+ * o tabuleiro não tem espelho que o jogador mexa.
+ */
+export function espelhoQueFalta(espelhos: Pick<EspelhosDoPuzzle, 'desenho' | 'fabrica' | 'lado' | 'pecas' | 'cores' | 'pecaFora'>): number | null {
+  if (espelhos.pecaFora !== true) return null
+  const tabuleiro = tabuleiroDosEspelhos(espelhos)
+  const moveis = new Set(indicesMoveis(tabuleiro.pecas))
+  const ehEspelho = (indice: number): boolean => moveis.has(indice) && tabuleiro.pecas[indice]?.tipo === 'espelho'
+  const tocado = tracarFeixe(tabuleiro.lado, tabuleiro.pecas, espelhos.cores, ehEspelho).parou
+  if (tocado !== null) return tocado
+  const primeiro = tabuleiro.pecas.findIndex((_, indice) => ehEspelho(indice))
+  return primeiro >= 0 ? primeiro : null
+}
+
+/** O id do item: o mesmo espelho para o mesmo metal em todas as grades (como as placas do relevo). */
+export function idDoItemDoEspelhoQueFalta(espelhos: Pick<EspelhosDoPuzzle, 'material'>): string {
+  return `item_espelho_${espelhos.material}`
+}
+
+export function nomeDoEspelhoQueFalta(espelhos: Pick<EspelhosDoPuzzle, 'material'>): string {
+  return espelhos.material === 'prata' ? 'Espelho de prata velha' : 'Espelho de bronze'
+}
+
+export function descricaoDoEspelhoQueFalta(espelhos: Pick<EspelhosDoPuzzle, 'material'>): string {
+  const de = espelhos.material === 'prata' ? 'de prata velha' : 'de bronze polido'
+  return `Um espelho comprido ${de}, preso num disco com um eixo no meio para girar. Parece faltar numa grade de espelhos e feixe de luz.`
+}
+
+/**
+ * O encaixe do espelho que falta: a peça certa é o item dele; `x`, `y` e `t`
+ * ficam na casa dele no resolvido, para o app que não conhece a peça fora
+ * mostrar ao menos um encaixe no lugar (a tela nova o desenha na casa de agora).
+ */
+export function encaixeDoEspelhoQueFalta(espelhos: EspelhosDoPuzzle): EncaixeDePeca | null {
+  const indice = espelhoQueFalta(espelhos)
+  const tabuleiro = tabuleiroDosEspelhos(espelhos)
+  const peca = indice === null ? undefined : tabuleiro.pecas[indice]
+  if (peca === undefined) return null
+  const passo = GRADE.lado / tabuleiro.lado
+  const arredondar = (n: number) => Math.round(n * 100) / 100
+  return {
+    id: ENCAIXE_DA_PECA_QUE_FALTA,
+    x: arredondar(((GRADE.x + ((peca.casa % tabuleiro.lado) + 0.5) * passo) / LARGURA_DO_QUADRO) * 100),
+    y: arredondar(((GRADE.y + (Math.floor(peca.casa / tabuleiro.lado) + 0.5) * passo) / ALTURA_DO_QUADRO) * 100),
+    t: arredondar(Math.min(TAMANHO_DO_ENCAIXE_MAX, Math.max(TAMANHO_DO_ENCAIXE_MIN, (passo / LARGURA_DO_QUADRO) * 100))),
+    forma: 'redondo',
+    jeito: 'peca',
+    itemId: idDoItemDoEspelhoQueFalta(espelhos),
+  }
+}
+
+/** O encaixe do espelho que falta guardado no puzzle; `null` = o espelho vem na grade (ou o arquivo veio sem ele). */
+export function encaixeDoEspelhoNoPuzzle(puzzle: Pick<Puzzle, 'encaixes'>, espelhos: EspelhosDoPuzzle): EncaixeDePeca | null {
+  if (espelhoQueFalta(espelhos) === null) return null
+  return puzzle.encaixes.find((encaixe): encaixe is EncaixeDePeca => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA && encaixe.jeito === 'peca') ?? null
+}
+
+/** O puzzle com o encaixe do espelho que falta em dia com a grade (o metal muda o item; o espelho na grade tira o encaixe). */
+export function comEspelhoQueFalta(puzzle: Puzzle): Puzzle {
+  const espelhos = espelhosDoPuzzle(puzzle)
+  const outros = puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA)
+  const encaixe = espelhos === null ? null : encaixeDoEspelhoQueFalta(espelhos)
+  if (encaixe === null) return outros.length === puzzle.encaixes.length ? puzzle : { ...puzzle, encaixes: outros }
+  // Na frente: o leitor corta no teto de encaixes, e o que sobra de outra mecânica é que deve cair.
+  return { ...puzzle, encaixes: [encaixe, ...outros] }
+}
+
+/** O espelho que falta agora: o índice dele e se já foi encaixado; `null` = nada falta (ou o arquivo veio sem o encaixe). */
+export function faltaNosEspelhos(puzzle: Pick<Puzzle, 'encaixes'>, espelhos: EspelhosDoPuzzle, progresso: Partial<Pick<ProgressoDoPuzzle, 'encaixes'>>): PecaQueFaltaNaVista | null {
+  const encaixe = encaixeDoEspelhoNoPuzzle(puzzle, espelhos)
+  const peca = espelhoQueFalta(espelhos)
+  if (encaixe === null || peca === null) return null
+  const encaixes = progresso.encaixes ?? {}
+  return { peca, posta: Object.hasOwn(encaixes, encaixe.id) && (encaixes[encaixe.id] ?? null) !== null }
 }
 
 // ------------------------------------------------------------------ a vista e o que a tela prevê
 
 /** O tabuleiro para o jogador, por lista branca: as peças onde estão agora, nunca a semente nem a casa certa. */
-export function espelhosNaVista(espelhos: EspelhosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'espelhos'>, estado: EspelhosNoProgresso = espelhosNoProgresso(progresso, espelhos)): EspelhosNaVista {
+export function espelhosNaVista(espelhos: EspelhosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'espelhos'>, estado: EspelhosNoProgresso = espelhosNoProgresso(progresso, espelhos), falta: PecaQueFaltaNaVista | null = null): EspelhosNaVista {
   const tabuleiro = tabuleiroDosEspelhos(espelhos)
   const moveis = indicesMoveis(tabuleiro.pecas)
-  return {
+  const vista: EspelhosNaVista = {
     material: espelhos.material,
     lado: tabuleiro.lado,
     cores: espelhos.cores,
@@ -467,17 +558,25 @@ export function espelhosNaVista(espelhos: EspelhosDoPuzzle, progresso: Pick<Prog
     movimentos: estado.movimentos,
     ultimas: estado.ultimas.map((ultima) => ({ peca: ultima.peca, por: ultima.por.nome })),
   }
+  if (falta !== null) vista.pecaQueFalta = { ...falta }
+  return vista
 }
 
-/** O feixe da vista (a tela traça o mesmo que o host). */
-export function feixeDaVista(vista: Pick<EspelhosNaVista, 'lado' | 'pecas' | 'cores'>): FeixeTracado {
-  return tracarFeixe(vista.lado, vista.pecas, vista.cores)
+/** O índice da peça que ainda falta na vista (fora da grade); `null` = todas estão nela. */
+export function foraDaVista(vista: Pick<EspelhosNaVista, 'pecaQueFalta'>): number | null {
+  return vista.pecaQueFalta === undefined || vista.pecaQueFalta.posta ? null : vista.pecaQueFalta.peca
 }
 
-/** O lance previsto na tela, sem esperar o host: `null` = o host recusaria (casa ocupada, fora da grade, giro no vidro). */
+/** O feixe da vista (a tela traça o mesmo que o host); o espelho que falta não reflete. */
+export function feixeDaVista(vista: Pick<EspelhosNaVista, 'lado' | 'pecas' | 'cores' | 'pecaQueFalta'>): FeixeTracado {
+  return tracarFeixe(vista.lado, semAQueFalta(vista.pecas, foraDaVista(vista)), vista.cores)
+}
+
+/** O lance previsto na tela, sem esperar o host: `null` = o host recusaria (casa ocupada, fora da grade, giro no vidro, o espelho que ainda falta). */
 export function preverNaVista(vista: EspelhosNaVista, peca: number, casa: number | undefined, giro: number | undefined): EspelhosNaVista | null {
   const atual = vista.pecas.find((p) => p.movel === peca)
   if (atual === undefined) return null
+  if (vista.pecas.indexOf(atual) === foraDaVista(vista)) return null
   if (giro !== undefined && !giravel(atual)) return null
   if (casa !== undefined) {
     if (!vista.mover || casa < 0 || casa >= vista.lado * vista.lado) return null
@@ -516,10 +615,15 @@ export function textoDaConferencia(espelhos: EspelhosDoPuzzle): string {
 }
 
 /** O progresso para o mestre (ficha do desafio): os movimentos e quantos olhos estão acesos. */
-export function textoDosEspelhos(espelhos: EspelhosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'espelhos' | 'resolvido'>): string {
+export function textoDosEspelhos(espelhos: EspelhosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'espelhos' | 'resolvido'> & Partial<Pick<ProgressoDoPuzzle, 'encaixes'>>): string {
   const movimentos = plural(espelhosNoProgresso(progresso, espelhos).movimentos, 'movimento', 'movimentos')
   if (progresso.resolvido) return `Resolvido em ${movimentos}.`
-  const vista = espelhosNaVista(espelhos, progresso)
+  // O mestre não tem o puzzle aqui: o espelho que falta conta pelo campo do tabuleiro e pelo encaixe no progresso.
+  const indice = espelhoQueFalta(espelhos)
+  const encaixes = progresso.encaixes ?? {}
+  const posta = Object.hasOwn(encaixes, ENCAIXE_DA_PECA_QUE_FALTA) && (encaixes[ENCAIXE_DA_PECA_QUE_FALTA] ?? null) !== null
+  const vista = espelhosNaVista(espelhos, progresso, undefined, indice === null ? null : { peca: indice, posta })
   const olhos = vista.pecas.filter((peca) => peca.tipo === 'olho').length
-  return `${movimentos}; ${feixeDaVista(vista).acesos.length} de ${plural(olhos, 'olho aceso', 'olhos acesos')}.`
+  const fora = indice === null ? '' : posta ? '; o espelho que faltava está na grade' : '; o espelho que falta ainda não foi encaixado'
+  return `${movimentos}; ${feixeDaVista(vista).acesos.length} de ${plural(olhos, 'olho aceso', 'olhos acesos')}${fora}.`
 }

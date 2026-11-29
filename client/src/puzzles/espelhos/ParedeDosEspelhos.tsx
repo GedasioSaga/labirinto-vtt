@@ -14,13 +14,18 @@
  * por rajada (o último estado de cada peça, depois de uma pausa curta) e o host
  * confirma pela vista. O que cada outra pessoa mexeu por último fica aceso, com
  * o nome. Sem `onMexer` (o editor, Meus puzzles), tudo é só para ver.
+ *
+ * O espelho que falta (29/11): com ele fora da grade, a casa dele é um encaixe
+ * redondo e tracejado (`data-alvo="encaixe"`); o feixe passa reto por ela. O
+ * espelho vem da mochila como nos outros encaixes (tocar nele e depois na casa,
+ * ou arrastar até lá) e assenta de vez, girando como os outros.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
-import type { EspelhosNaVista, MaterialDosEspelhos, PecaDeLuzNaVista } from '../tipos'
+import type { EncaixeNaVista, EspelhosNaVista, MaterialDosEspelhos, PecaDeLuzNaVista } from '../tipos'
 import { ALTURA_DO_QUADRO, CORES_DA_LUZ_NA_TELA, CORES_DO_METAL, GRADE, LARGURA_DO_QUADRO, MOLDURA_DA_GRADE, urlDaBaseDosEspelhos } from './arte'
-import { feixeDaVista, giravel, NOME_DA_PECA_DE_LUZ, NOME_DO_GIRO, preverNaVista } from './espelhos'
+import { feixeDaVista, foraDaVista, giravel, NOME_DA_PECA_DE_LUZ, NOME_DO_GIRO, preverNaVista } from './espelhos'
 import { tocarSomDosEspelhos } from './somDosEspelhos'
 import './espelhos.css'
 
@@ -31,6 +36,8 @@ const RAJADA_MS = 140
 const TREMOR_MS = 260
 /** Até aqui o gesto é um toque, não um arrasto (px). */
 const FOLGA_DO_TOQUE = 6
+/** O espelho que faltava assenta: o tempo da entrada (a classe sai depois). */
+const ASSENTAR_MS = 420
 
 function px(valor: number): string {
   return `${((valor / LARGURA_DO_QUADRO) * 100).toFixed(3)}%`
@@ -184,9 +191,53 @@ export interface PropsDoPainelDosEspelhos {
   eu?: string
   /** Onde a tela do jogador pendura o teclado do tabuleiro; ausente = as peças ouvem as teclas elas mesmas. */
   teclado?: RefObject<TecladoDoControle | null>
+  /** O espelho que falta fora da grade: o encaixe dele (a casa tracejada). `null` = a vista não o trouxe. */
+  pecaQueFalta?: EncaixeNaVista | null
+  /** O item da mão pode ir para a casa tracejada (o tracejado de bronze, como nos outros encaixes). */
+  alvoDaPeca?: boolean
+  /** Tocar na casa tracejada: pôr o item da mão (o mesmo dos outros encaixes). Ausente = só para ver. */
+  onTocarEncaixe?: (encaixeId: string, botao: HTMLButtonElement) => void
 }
 
-export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado }: PropsDoPainelDosEspelhos) {
+/**
+ * A casa do espelho que falta: o rebaixo redondo na pedra, o eixo de bronze sem
+ * espelho e o contorno tracejado que acende quando o item da mão cabe. É o
+ * botão do encaixe (`data-alvo`, `data-enc`): o arrasto da mochila o acha.
+ */
+function CasaDoEspelhoQueFalta({ casa, lado, encaixe, alvo, resolvido, onTocar }: { casa: number; lado: number; encaixe: EncaixeNaVista | null; alvo: boolean; resolvido: boolean; onTocar: PropsDoPainelDosEspelhos['onTocarEncaixe'] }) {
+  const desenho = (
+    <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle cx="50" cy="50" r="31" className="qpz-ep__rebaixo" />
+      <circle cx="50" cy="50" r="31" className="qpz-ep__contorno" />
+      <circle cx="50" cy="50" r="7.5" className="qpz-ep__eixo" />
+      <circle cx="48" cy="48" r="2.4" fill="#fff" opacity="0.35" />
+    </svg>
+  )
+  const className = classes('qpz-ep__falta', alvo && !resolvido && 'is-pode')
+  if (encaixe === null || onTocar === undefined) {
+    return (
+      <span className={className} style={lugarDaCasa(casa, lado)} aria-hidden="true">
+        {desenho}
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      style={lugarDaCasa(casa, lado)}
+      data-alvo="encaixe"
+      data-enc={encaixe.id}
+      aria-label={`A casa do espelho que falta, ${`linha ${Math.floor(casa / lado) + 1}, coluna ${(casa % lado) + 1}`}${alvo ? ': ponha o espelho da mão' : ': ache o espelho e encaixe aqui'}`}
+      aria-disabled={resolvido || undefined}
+      onClick={(evento) => onTocar(encaixe.id, evento.currentTarget)}
+    >
+      {desenho}
+    </button>
+  )
+}
+
+export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado, pecaQueFalta = null, alvoDaPeca = false, onTocarEncaixe }: PropsDoPainelDosEspelhos) {
   const id = `ep${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const interativo = onMexer !== undefined && !resolvido
   const raiz = useRef<HTMLDivElement>(null)
@@ -258,7 +309,9 @@ export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado }:
     return angulo
   }
 
-  const moveis = vista.pecas.filter((peca) => peca.movel !== null)
+  // O espelho que falta não é escolhido nem girado: a casa dele é o encaixe.
+  const fora = foraDaVista(vista)
+  const moveis = vista.pecas.filter((peca, indice) => peca.movel !== null && indice !== fora)
   const atual = moveis.find((peca) => peca.movel === escolhida) ?? moveis[0]
   const pecaDe = (movel: number) => vista.pecas.find((peca) => peca.movel === movel)
 
@@ -399,6 +452,19 @@ export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado }:
     if (gesto.alvo !== null && gesto.alvo !== pecaDe(gesto.peca)?.casa) mexer(gesto.peca, gesto.alvo, undefined, false)
   }
 
+  // O espelho que faltava acaba de assentar (a vista do host trouxe-o encaixado): entra com um assento curto e o raspar da pedra.
+  const foraAntes = useRef(fora)
+  const [assentando, setAssentando] = useState<number | null>(null)
+  useEffect(() => {
+    const antes = foraAntes.current
+    foraAntes.current = fora
+    if (antes === null || fora !== null) return
+    setAssentando(antes)
+    tocarSomDosEspelhos('move', material)
+    const fim = window.setTimeout(() => setAssentando(null), ASSENTAR_MS)
+    return () => window.clearTimeout(fim)
+  }, [fora, material])
+
   const deOutros = new Map(vista.ultimas.filter((ultima) => ultima.por !== '' && ultima.por !== eu).map((ultima) => [ultima.peca, ultima.por]))
   const ultima = espelhos.ultimas.at(-1)
   const daUltima = ultima === undefined ? undefined : pecaDe(ultima.peca)
@@ -414,7 +480,7 @@ export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado }:
       data-material={material}
       data-instantaneo={instantaneo || undefined}
       role="group"
-      aria-label={interativo ? `Grade de ${lado} por ${lado} com ${moveis.length} ${moveis.length === 1 ? 'peça' : 'peças'} para girar${vista.mover ? ' e mudar de casa' : ''}: leve o feixe do lampião a todos os olhos de cristal` : 'Grade dos espelhos'}
+      aria-label={interativo ? `Grade de ${lado} por ${lado} com ${moveis.length} ${moveis.length === 1 ? 'peça' : 'peças'} para girar${vista.mover ? ' e mudar de casa' : ''}: leve o feixe do lampião a todos os olhos de cristal${fora !== null ? '. Falta um espelho: ache-o e encaixe na casa tracejada' : ''}` : 'Grade dos espelhos'}
     >
       <Gradientes id={id} material={material} />
       {/* A moldura que acende quando todos os olhos acendem. */}
@@ -449,6 +515,7 @@ export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado }:
 
       {/* As peças, na ordem do tabuleiro: as móveis são botões. */}
       {vistaDoFeixe.pecas.map((peca, indice) => {
+        if (indice === fora) return <CasaDoEspelhoQueFalta key={indice} casa={peca.casa} lado={lado} encaixe={pecaQueFalta} alvo={alvoDaPeca} resolvido={resolvido} onTocar={onTocarEncaixe} />
         const aceso = acesos.has(indice)
         const movel = peca.movel
         const angulo = peca.tipo === 'espelho' || peca.tipo === 'lampiao' || (peca.tipo === 'prisma' && peca.divide) ? anguloDe(indice, peca) : 0
@@ -475,7 +542,7 @@ export function PainelDosEspelhos({ espelhos, resolvido, onMexer, eu, teclado }:
           <button
             key={indice}
             type="button"
-            className={classes('qpz-ep__peca', 'is-movel', `is-${peca.tipo}`, atual?.movel === movel && interativo && 'is-escolhida', tremendo === movel && 'is-presa', deOutro !== undefined && 'is-de-outro', arrastando?.peca === movel && 'is-levantada')}
+            className={classes('qpz-ep__peca', 'is-movel', `is-${peca.tipo}`, atual?.movel === movel && interativo && 'is-escolhida', tremendo === movel && 'is-presa', deOutro !== undefined && 'is-de-outro', arrastando?.peca === movel && 'is-levantada', assentando === indice && 'is-assentando')}
             style={lugarDaCasa(peca.casa, lado)}
             data-peca={movel}
             tabIndex={onMexer !== undefined ? 0 : -1}

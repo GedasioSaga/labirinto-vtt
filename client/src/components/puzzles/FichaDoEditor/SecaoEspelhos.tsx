@@ -5,7 +5,7 @@ import { CampoSeg } from '../../grimorio/CampoSeg'
 import { classes } from '../../../lib/primitivosDaTela'
 import { sementeNova } from '../../../puzzles/giratorias/giratorias'
 import { CORES_DA_LUZ_NA_TELA, CORES_DO_METAL } from '../../../puzzles/espelhos/arte'
-import { espelhosDoPuzzle, indicesMoveis, lerEspelhos, NOME_DA_COR_DA_LUZ, NOME_DA_PECA_DE_LUZ, NOME_DO_GIRO, NOME_DO_LADO, NOME_DO_MATERIAL_DOS_ESPELHOS, tabuleiroDosEspelhos, textoDaConferencia } from '../../../puzzles/espelhos/espelhos'
+import { espelhoQueFalta, espelhosDoPuzzle, indicesMoveis, nomeDoEspelhoQueFalta, lerEspelhos, NOME_DA_COR_DA_LUZ, NOME_DA_PECA_DE_LUZ, NOME_DO_GIRO, NOME_DO_LADO, NOME_DO_MATERIAL_DOS_ESPELHOS, tabuleiroDosEspelhos, textoDaConferencia } from '../../../puzzles/espelhos/espelhos'
 import { TABULEIROS } from '../../../puzzles/espelhos/tabuleiros'
 import { CORES_DA_LUZ, LADO_DOS_ESPELHOS_MAX, LADO_DOS_ESPELHOS_MIN, MATERIAIS_DOS_ESPELHOS, MOVEIS_DOS_ESPELHOS_MAX, PECAS_DOS_ESPELHOS_MAX, TABULEIROS_DE_FABRICA, TIPOS_DAS_PECAS_DE_LUZ, type EspelhosDoPuzzle, type MaterialDosEspelhos, type PecaDeLuz, type TipoDaPecaDeLuz } from '../../../puzzles/tipos'
 import { comEspelhos } from '../edicao'
@@ -22,6 +22,11 @@ import { Secao, type PropsDaSecao } from './comum'
 
 type Ferramenta = TipoDaPecaDeLuz | 'escolher' | 'apagar'
 
+/** Onde o espelho que falta está: na grade (como antes) ou fora, como um item que o jogador acha. */
+const OPCOES_DO_ESPELHO_QUE_FALTA = [
+  { valor: 'dentro' as const, rotulo: 'Já vem na grade' },
+  { valor: 'fora' as const, rotulo: 'Está fora: vira um item' },
+]
 const OPCOES_DO_MATERIAL = MATERIAIS_DOS_ESPELHOS.map((material) => ({ valor: material, rotulo: NOME_DO_MATERIAL_DOS_ESPELHOS[material] }))
 const OPCOES_DA_COR = CORES_DA_LUZ.map((cor) => ({ valor: cor, rotulo: NOME_DA_COR_DA_LUZ[cor] }))
 const OPCOES_DO_LADO = Array.from({ length: LADO_DOS_ESPELHOS_MAX - LADO_DOS_ESPELHOS_MIN + 1 }, (_, i) => {
@@ -259,6 +264,14 @@ export function SecaoEspelhos({ puzzle, mudar }: PropsDaSecao) {
       )}
 
       <CampoSeg rotulo="Metal" opcoes={OPCOES_DO_MATERIAL} valor={espelhos.material} onChange={(material) => material !== espelhos.material && trocar({ material })} />
+      <CampoSeg rotulo="O espelho que falta" opcoes={OPCOES_DO_ESPELHO_QUE_FALTA} valor={espelhos.pecaFora === true ? 'fora' : 'dentro'} onChange={(onde) => trocar({ pecaFora: onde === 'fora' ? true : undefined })} />
+      {espelhos.pecaFora === true && (
+        <p className="pze-nota">
+          {espelhoQueFalta(espelhos) === null
+            ? 'Esta grade não tem espelho que o jogador mexa: solte um espelho para ele poder faltar.'
+            : `O primeiro espelho que o feixe toca sai da grade e vai para o acervo, na pasta Peça de puzzle, como "${nomeDoEspelhoQueFalta(espelhos)}". Esconda-o num baú, no chão ou com um NPC. A casa dele fica tracejada; o tabuleiro só fecha depois que alguém o encaixa ali.`}
+        </p>
+      )}
       <CampoLiga rotulo="Cores" ajuda="A luz ganha cor ao passar por um vidro de cor, e cada olho só acende com a cor dele. Desligado, qualquer luz acende qualquer olho." ligado={espelhos.cores} onChange={(cores) => trocar({ cores })} />
       <CampoLiga rotulo="As peças mudam de casa" ajuda="Além de girar, o jogador arrasta os espelhos e prismas para outra casa livre. Começam fora do lugar." ligado={espelhos.mover} onChange={(mover) => trocar({ mover })} />
       <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>

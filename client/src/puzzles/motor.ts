@@ -36,8 +36,8 @@ import { camadasDoPuzzle, giroAoPousar, girado, mesaCerta, mesaNoProgresso } fro
 import { comUltima, deslizantesDoPuzzle, deslizar, ENCAIXE_DA_PECA_QUE_FALTA, encaixeDaPecaNoPuzzle, tabuleiroCerto, tabuleiroNoProgresso } from './deslizantes/deslizantes'
 import { bancadaNoProgresso, mexerNaBancada, sombraCerta, sombraDoPuzzle } from './sombra/sombra'
 import { bolinhaDoPuzzle, caixaNoProgresso, inclinarNaCaixa, labirintoDaBolinha, recomecarNaCaixa } from './bolinha/bolinha'
-import { espelhosCertos, espelhosDoPuzzle, espelhosNoProgresso, mexerNosEspelhos } from './espelhos/espelhos'
-import { fiosCertos, fiosDoPuzzle, fiosNoProgresso, girarNaPlaca, ligarNaPlaca } from './fios/fios'
+import { encaixeDoEspelhoNoPuzzle, espelhosCertos, espelhosDoPuzzle, espelhosNoProgresso, faltaNosEspelhos, indicesMoveis, mexerNosEspelhos, tabuleiroDosEspelhos } from './espelhos/espelhos'
+import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosCertos, fiosDoPuzzle, fiosNoProgresso, girarNaPlaca, ligarNaPlaca } from './fios/fios'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -211,6 +211,9 @@ export function agirNoPuzzle(
     case 'por':
       // No tabuleiro deslizante, só a peça que falta (quando ela está fora) entra, na casa vazia.
       if (deslizantes !== null) return porNaCasaVazia(puzzle, deslizantes, progresso, mochila, acao, contexto)
+      // Nos espelhos e nos fios, só a peça que falta (quando ela está fora), na casa tracejada dela.
+      if (espelhos !== null) return porAPecaQueFalta(puzzle, encaixeDoEspelhoNoPuzzle(puzzle, espelhos), progresso, mochila, acao, contexto, (agora) => espelhosCertos(espelhosNoProgresso(agora, espelhos), espelhos))
+      if (placaDeFios !== null) return porAPecaQueFalta(puzzle, encaixeDoFusivelNoPuzzle(puzzle, placaDeFios), progresso, mochila, acao, contexto, (agora) => fiosCertos(fiosNoProgresso(agora, placaDeFios), placaDeFios))
       // Na mesa de luz a lâmina vai pela pilha (`empilhar`): o host acha o encaixe dela.
       return semEncaixes || camadas !== null ? recusa(progresso, mochila, 'mudou') : por(puzzle, progresso, mochila, acao, contexto)
     case 'tirar':
@@ -574,12 +577,42 @@ function mexerNaSombra(puzzle: Puzzle, sombra: SombraDoPuzzle, progresso: Progre
  * castiga; todos os olhos acesos resolve.
  */
 function mexerNoTabuleiroDeLuz(puzzle: Puzzle, espelhos: EspelhosDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'mexerEspelho' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  // O espelho que falta, fora da grade, não gira nem anda (a casa dele fica guardada para ele).
+  const falta = faltaNosEspelhos(puzzle, espelhos, progresso)
+  if (falta !== null && !falta.posta && indicesMoveis(tabuleiroDosEspelhos(espelhos).pecas)[acao.peca] === falta.peca) return recusa(progresso, mochila, 'peca_que_falta')
   const nova = mexerNosEspelhos(espelhosNoProgresso(progresso, espelhos), espelhos, acao.peca, acao.casa, acao.giro, contexto.quem)
   if (nova === null) return recusa(progresso, mochila, 'mudou')
   if (nova === 'ocupado') return recusa(progresso, mochila, 'ocupado')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.espelhos = nova
-  if (espelhosCertos(nova, espelhos)) resolver(a)
+  if ((falta === null || falta.posta) && espelhosCertos(nova, espelhos)) resolver(a)
+  return fim(a)
+}
+
+/**
+ * A peça que falta dos espelhos e dos fios, da mochila para a casa tracejada.
+ * Só o item dela entra; ela assenta de vez (não volta à mochila: não tapa nada)
+ * e, se o resto já estiver certo, `fecha` resolve na hora. Nunca castiga.
+ */
+function porAPecaQueFalta(
+  puzzle: Puzzle,
+  encaixe: Extract<EncaixeDoPuzzle, { jeito: 'peca' }> | null,
+  progresso: ProgressoDoPuzzle,
+  mochila: readonly CarriedItem[],
+  acao: Extract<AcaoNoPuzzle, { tipo: 'por' }>,
+  contexto: ContextoDoMotor,
+  fecha: (progresso: ProgressoDoPuzzle) => boolean,
+): ResultadoDoMotor {
+  if (encaixe === null || acao.encaixeId !== encaixe.id) return recusa(progresso, mochila, 'mudou')
+  const vaga = mochila.find((v) => v.id === acao.vagaId)
+  if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
+  if (postaEm(progresso, encaixe.id) !== null) return recusa(progresso, mochila, 'ocupado')
+  if (encaixe.itemId === null) return recusa(progresso, mochila, 'sem_peca_certa')
+  if (vaga.itemId !== encaixe.itemId) return recusa(progresso, mochila, 'nao_encaixa')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.mochila = semUmaDaVaga(a.mochila, vaga.id)
+  a.progresso.encaixes[encaixe.id] = { vaga: vagaPosta(vaga), por: { ...contexto.quem } }
+  if (fecha(a.progresso)) resolver(a)
   return fim(a)
 }
 
@@ -598,7 +631,7 @@ function mexerNosFios(puzzle: Puzzle, fios: FiosDoPuzzle, progresso: ProgressoDo
   if (nova === 'ocupado') return recusa(progresso, mochila, 'ocupado')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.fios = nova
-  if (fiosCertos(nova, fios)) resolver(a)
+  if (fiosCertos(nova, fios, faltaNosFios(puzzle, fios, progresso))) resolver(a)
   return fim(a)
 }
 

@@ -22,8 +22,9 @@ import { comPecaQueFalta, descricaoDaPecaQueFalta, deslizantesDoPuzzle, deslizan
 import { pngDaPecaQueFalta } from '../../../puzzles/deslizantes/raster'
 import { sombraPadrao } from '../../../puzzles/sombra/sombra'
 import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../puzzles/bolinha/bolinha'
-import { espelhosPadrao, indicesMoveis, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
-import { fiosNoProgresso, fiosPadrao, indicesQueGiram, placaDosFios } from '../../../puzzles/fios/fios'
+import { comEspelhoQueFalta, descricaoDoEspelhoQueFalta, espelhoQueFalta, espelhosCertos, espelhosDoPuzzle, espelhosPadrao, espelhosResolvidos, idDoItemDoEspelhoQueFalta, indicesMoveis, nomeDoEspelhoQueFalta, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
+import { comFusivelQueFalta, descricaoDoFusivelQueFalta, fiosDoPuzzle, fiosNoProgresso, fiosPadrao, fiosResolvidos, idDoItemDoFusivelQueFalta, indicesQueGiram, nomeDoFusivelQueFalta, placaDosFios } from '../../../puzzles/fios/fios'
+import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelQueFalta } from '../../../puzzles/pecaQueFaltaEmPng'
 import type { BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
@@ -483,6 +484,51 @@ function painelDosFios(nomePublico: string, mudar: Partial<FiosDoPuzzle>): () =>
   }
 }
 
+/** A imagem do item como a mochila a mostra: o mesmo PNG que o editor põe no acervo. */
+async function urlDoPng(svg: string): Promise<string> {
+  return URL.createObjectURL(new Blob([new Uint8Array(await pngDoSvg(svg))], { type: 'image/png' }))
+}
+
+/**
+ * O espelho que falta fora da grade (29/11): `?puzzle=espelhosEspelhoFora`. Dois
+ * olhos, de bronze, com a casa do primeiro espelho tracejada; o espelho está na
+ * mochila, com o mesmo PNG do item do acervo, junto da corda (que não encaixa).
+ * `&quase=1` começa com as outras peças no giro da solução (só falta o espelho).
+ */
+async function espelhosComOEspelhoFora(): Promise<Exemplo> {
+  const exemplo = paredeDosEspelhos('Galeria dos Dois Olhos', { pecaFora: true })()
+  const puzzle = comEspelhoQueFalta(exemplo.puzzle)
+  puzzle.dica = { tipo: 'texto', texto: 'Falta um espelho na grade. Alguém o guardou longe daqui.' }
+  const parede = espelhosDoPuzzle(puzzle)
+  if (parede === null || espelhoQueFalta(parede) === null) throw new Error('a grade da vitrine nasceu sem o espelho que falta')
+  const peca: PecaDoAcervo = { nome: nomeDoEspelhoQueFalta(parede), descricao: descricaoDoEspelhoQueFalta(parede), imagem: await urlDoPng(svgDoEspelhoQueFalta(parede.material)), categoria: CATEGORIA_DA_PECA_DE_PUZZLE, itemId: idDoItemDoEspelhoQueFalta(parede) }
+  const resolvido = espelhosResolvidos(parede)
+  const m = indicesMoveis(tabuleiroDosEspelhos(parede).pecas).indexOf(espelhoQueFalta(parede) ?? -1)
+  const tortos = resolvido === null ? [] : [1, 2, 3].map((passo) => ({ ...resolvido, giros: resolvido.giros.map((giro, i) => (i === m ? (giro + passo) % 4 : giro)) }))
+  // O espelho que falta num giro que não fecha a grade (um giro vizinho às vezes também acende tudo).
+  const torto = tortos.find((estado) => !espelhosCertos(estado, parede))
+  const progresso = parametros.get('quase') === '1' && torto !== undefined ? { ...progressoInicial(puzzle), espelhos: torto } : exemplo.progresso
+  return { puzzle, mochila: [vaga(peca), vaga(CORDA)], progresso }
+}
+
+/**
+ * O fusível que falta fora do painel (29/11): `?puzzle=fiosFusivelFora`. O
+ * Painel do elevador, de latão, com o soquete vazio; o fusível está na mochila,
+ * com o mesmo PNG do item do acervo, junto da corda. `&quase=1` começa com os
+ * canos no giro da solução (só falta o fusível).
+ */
+async function fiosComOFusivelFora(): Promise<Exemplo> {
+  const exemplo = painelDosFios('Painel do Elevador', { pecaFora: true })()
+  const puzzle = comFusivelQueFalta(exemplo.puzzle)
+  puzzle.dica = { tipo: 'texto', texto: 'Falta o fusível do painel. Alguém o tirou e levou embora.' }
+  const painel = fiosDoPuzzle(puzzle)
+  if (painel === null) throw new Error('o painel da vitrine nasceu sem os fios')
+  const peca: PecaDoAcervo = { nome: nomeDoFusivelQueFalta(painel), descricao: descricaoDoFusivelQueFalta(painel), imagem: await urlDoPng(svgDoFusivelQueFalta(painel.material)), categoria: CATEGORIA_DA_PECA_DE_PUZZLE, itemId: idDoItemDoFusivelQueFalta(painel) }
+  const resolvido = fiosResolvidos(painel)
+  const progresso = parametros.get('quase') === '1' && resolvido !== null ? { ...progressoInicial(puzzle), fios: resolvido } : exemplo.progresso
+  return { puzzle, mochila: [vaga(peca), vaga(CORDA)], progresso }
+}
+
 const EXEMPLOS = {
   fios: painelDosFios('Painel do Elevador', {}),
   fiosCores: painelDosFios('Casa de Máquinas', { fabrica: 'maquinas', material: 'ferro', cores: true }),
@@ -534,7 +580,7 @@ const MESAS_DE_LUZ: Readonly<Record<string, () => Promise<Exemplo>>> = {
 /** O exemplo pedido; o relevo espera o painel virar bitmap para recortar as placas (e as camadas, as lâminas). */
 async function exemploPedido(): Promise<Exemplo> {
   const mesaDeLuz = MESAS_DE_LUZ[pedido]
-  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
+  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : pedido === 'espelhosEspelhoFora' ? await espelhosComOEspelhoFora() : pedido === 'fiosFusivelFora' ? await fiosComOFusivelFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
   const modo = parametros.get('desfecho')
   if (modo === 'texto' || modo === 'cena') escolhido.puzzle.desfecho.modo = modo
   return escolhido

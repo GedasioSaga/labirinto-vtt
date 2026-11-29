@@ -25,6 +25,7 @@ import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { useDocumentosStore } from '../../stores/documentosStore'
 import type { CarriedItem } from '../../types/map'
 import { ImagemDaMesa, useImagemDaMesa } from '../ImagemDaMesa'
+import { itemDaPecaQueFalta } from './deslizantesNoEditor'
 import { usePecasDoEditor, type PecasDoEditor } from './pecasDoEditor'
 
 /**
@@ -168,6 +169,15 @@ function embaralhado<T>(lista: readonly T[], chave: (item: T, i: number) => stri
   return lista.map((item, i) => ({ item, ordem: semente(chave(item, i)) })).sort((a, b) => a.ordem - b.ordem).map(({ item }) => item)
 }
 
+/** A peça que falta (deslizantes, espelhos, fios com "Está fora: vira um item"), a do acervo ou pelo nome; sem ela o quadro não fecha. */
+function mochilaDaPecaQueFalta(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly ItemDoCatalogo[]): CarriedItem[] {
+  const falta = itemDaPecaQueFalta(puzzle)
+  if (falta === null) return []
+  const noAcervo = itens.some((item) => item.id === falta.itemId)
+  const item: ItemParaDar = noAcervo ? itemDaPeca(falta.itemId, pecas, itens) : { nome: falta.nome, itemId: falta.itemId, categoria: CATEGORIA_DA_PECA_DE_PUZZLE }
+  return [{ ...item, id: 'vaga-de-teste-0' }]
+}
+
 /**
  * As peças certas, as pedras e duas que não servem, numa mochila que só existe
  * nesta tela: uma vaga por peça, sem a regra de pilha do acervo, que também
@@ -181,16 +191,12 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   if (interruptoresDoPuzzle(puzzle) !== null) return []
   // Os pontos da cooperação também não (só os controles).
   if (cooperacaoDoPuzzle(puzzle) !== null) return []
-  // As peças deslizantes também não (só o tabuleiro).
-  if (deslizantesDoPuzzle(puzzle) !== null) return []
+  // As peças deslizantes, os fios e os espelhos usam só o quadro; com "Está fora", a mochila traz a peça que falta.
+  if (deslizantesDoPuzzle(puzzle) !== null || fiosDoPuzzle(puzzle) !== null || espelhosDoPuzzle(puzzle) !== null) return mochilaDaPecaQueFalta(puzzle, pecas, itens)
   // A sombra projetada também não (só a bancada).
   if (sombraDoPuzzle(puzzle) !== null) return []
   // A caixa da bolinha também não (só a caixa).
   if (bolinhaDoPuzzle(puzzle) !== null) return []
-  // Os fios também não (só o painel).
-  if (fiosDoPuzzle(puzzle) !== null) return []
-  // Os espelhos também não (só a grade).
-  if (espelhosDoPuzzle(puzzle) !== null) return []
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
   const mistura = misturaDoPuzzle(puzzle)
   if (mistura !== null) {

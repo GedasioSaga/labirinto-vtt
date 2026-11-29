@@ -20,10 +20,11 @@
  *
  * Puro: sem React, sem rede.
  */
-import { comUltima } from '../deslizantes/deslizantes'
+import { comUltima, ENCAIXE_DA_PECA_QUE_FALTA } from '../deslizantes/deslizantes'
 import { sementeNova, sorteio } from '../giratorias/giratorias'
-import { CORES_DOS_FIOS, DESENHOS_DOS_FIOS, FONTES_DOS_FIOS_MAX, FORMAS_DO_FIO, GIROS_DO_FIO, LADO_DOS_FIOS_MAX, LADO_DOS_FIOS_MIN, LADO_DOS_FIOS_PADRAO, LAMPADAS_DOS_FIOS_MAX, MATERIAIS_DOS_FIOS, MODOS_DOS_FIOS, PARES_DOS_FIOS_MAX, PARES_DOS_FIOS_MIN, PLACAS_DE_FABRICA, ULTIMAS_DESLIZADAS_MAX } from '../tipos'
-import type { FiosDoPuzzle, FiosNaVista, FiosNoProgresso, FormaDoFio, MaterialDosFios, ModoDosFios, PecaDeFio, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
+import { CORES_DOS_FIOS, DESENHOS_DOS_FIOS, FONTES_DOS_FIOS_MAX, FORMAS_DO_FIO, GIROS_DO_FIO, LADO_DOS_FIOS_MAX, LADO_DOS_FIOS_MIN, LADO_DOS_FIOS_PADRAO, LAMPADAS_DOS_FIOS_MAX, MATERIAIS_DOS_FIOS, MODOS_DOS_FIOS, PARES_DOS_FIOS_MAX, PARES_DOS_FIOS_MIN, PLACAS_DE_FABRICA, TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN, ULTIMAS_DESLIZADAS_MAX } from '../tipos'
+import type { EncaixeDoPuzzle, FiosDoPuzzle, FiosNaVista, FiosNoProgresso, FormaDoFio, MaterialDosFios, ModoDosFios, PecaDeFio, PecaQueFaltaNaVista, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
+import { ALTURA_DO_QUADRO, GRADE, LARGURA_DO_QUADRO } from './arte'
 import { PLACAS } from './placas'
 
 export const NOME_DOS_FIOS = 'Fios e conexões'
@@ -149,6 +150,8 @@ export function lerFios(valor: unknown): FiosDoPuzzle | null {
     cores: valor.cores === true,
     cobrir: valor.cobrir !== false,
     embaralho: inteiroEntre(valor.embaralho, 1, SEMENTE_MAX) ?? 1,
+    // Só o `true` vale; ausente (o puzzle salvo antes de 29/11) continua sem o campo, igual ao que era.
+    ...(valor.pecaFora === true ? { pecaFora: true as const } : {}),
   }
 }
 
@@ -394,12 +397,52 @@ export interface PlacaDosFios {
   pecas: PecaDeFio[]
   /** Pares: o fio de cada par numa solução conhecida (a gerada e a de fábrica); `null` na montada (a busca acha). */
   solucao: number[][] | null
+  /** O fusível que falta (29/11): o índice da peça que virou fusível, cravada no giro certo. Ausente = sem fusível. */
+  fusivel?: number
 }
 
 const placas = new Map<string, PlacaDosFios>()
 
-/** A placa do puzzle: a de fábrica, a gerada (em cache pela semente) ou a montada pelo mestre. */
-export function placaDosFios(fios: Pick<FiosDoPuzzle, 'modo' | 'desenho' | 'fabrica' | 'lado' | 'quantos' | 'fontes' | 'semente' | 'pecas'>): PlacaDosFios {
+/**
+ * O fusível de uma placa do modo girar: o primeiro cano reto que a corrente
+ * atravessa no resolvido, na ordem em que ela sai das fontes; sem reto no
+ * caminho, a primeira curva ou tê. `null` = a corrente não passa por cano nenhum.
+ */
+function acharFusivel(placa: PlacaDosFios): number | null {
+  const energia = energiaDaPlaca(placa.lado, placa.pecas, false)
+  const naCasa = new Map(placa.pecas.map((peca, i) => [peca.casa, i]))
+  const noCaminho = [...energia.corrente.keys()].flatMap((casa) => {
+    const i = naCasa.get(casa)
+    return i === undefined ? [] : [i]
+  })
+  const reta = noCaminho.find((i) => placa.pecas[i]?.forma === 'reta')
+  if (reta !== undefined) return reta
+  return noCaminho.find((i) => placa.pecas[i]?.forma === 'curva' || placa.pecas[i]?.forma === 'te') ?? null
+}
+
+/** A placa com o fusível que falta: a peça dele cravada no giro do resolvido (o começo não a embaralha). Sem fusível possível, a placa como era. */
+function comFusivel(placa: PlacaDosFios): PlacaDosFios {
+  if (placa.modo !== 'girar') return placa
+  const fusivel = acharFusivel(placa)
+  if (fusivel === null) return placa
+  return { ...placa, pecas: placa.pecas.map((peca, i) => (i === fusivel ? { ...peca, fixa: true } : peca)), fusivel }
+}
+
+/** A placa do puzzle: a de fábrica, a gerada (em cache pela semente) ou a montada pelo mestre; com `pecaFora`, com o fusível. */
+export function placaDosFios(fios: Pick<FiosDoPuzzle, 'modo' | 'desenho' | 'fabrica' | 'lado' | 'quantos' | 'fontes' | 'semente' | 'pecas'> & Partial<Pick<FiosDoPuzzle, 'pecaFora'>>): PlacaDosFios {
+  const placa = placaSemFusivel(fios)
+  if (fios.pecaFora !== true || placa.modo !== 'girar') return placa
+  if (fios.desenho === 'montado') return comFusivel(placa)
+  const chave = `fusivel:${placa.lado}:${fios.desenho}:${fios.fabrica}:${fios.quantos}:${fios.fontes}:${fios.semente}`
+  const guardada = placas.get(chave)
+  if (guardada !== undefined) return guardada
+  const comEle = comFusivel(placa)
+  if (placas.size >= LEMBRADAS_MAX) placas.delete(placas.keys().next().value ?? '')
+  placas.set(chave, comEle)
+  return comEle
+}
+
+export function placaSemFusivel(fios: Pick<FiosDoPuzzle, 'modo' | 'desenho' | 'fabrica' | 'lado' | 'quantos' | 'fontes' | 'semente' | 'pecas'>): PlacaDosFios {
   if (fios.desenho === 'montado') return { modo: fios.modo, lado: fios.lado, pecas: fios.pecas, solucao: null }
   const pronta = fios.desenho === 'fabrica' ? PLACAS[fios.fabrica] : null
   const modo = pronta?.modo ?? fios.modo
@@ -843,19 +886,88 @@ export function ligarNaPlaca(estado: FiosNoProgresso, fios: FiosDoPuzzle, par: n
 }
 
 /** A placa resolvida (a regra do host): todas as lâmpadas acesas, ou todos os pares ligados (e a placa coberta). */
-export function fiosCertos(estado: Pick<FiosNoProgresso, 'giros' | 'caminhos'>, fios: FiosDoPuzzle): boolean {
+export function fiosCertos(estado: Pick<FiosNoProgresso, 'giros' | 'caminhos'>, fios: FiosDoPuzzle, falta: PecaQueFaltaNaVista | null = null): boolean {
   const placa = placaDosFios(fios)
   if (placa.modo === 'pares') return estadoDosPares(placa.lado, placa.pecas, estado.caminhos, fios.cobrir).resolvido
+  // Sem o fusível no soquete, a corrente para ali: nada resolve.
+  if (falta !== null && !falta.posta) return false
   return resolvidoNosGiros(placa, fios.cores, estado.giros)
+}
+
+// ------------------------------------------------------------------ o fusível que falta, fora do painel (29/11)
+
+type EncaixeDePeca = Extract<EncaixeDoPuzzle, { jeito: 'peca' }>
+
+/** O índice (na placa) do fusível que falta; `null` = sem `pecaFora`, no modo pares, ou a corrente não passa por cano nenhum. */
+export function fusivelQueFalta(fios: FiosDoPuzzle): number | null {
+  if (fios.pecaFora !== true) return null
+  return placaDosFios(fios).fusivel ?? null
+}
+
+/** O id do item: o mesmo fusível para o mesmo metal em todos os painéis. */
+export function idDoItemDoFusivelQueFalta(fios: Pick<FiosDoPuzzle, 'material'>): string {
+  return `item_fusivel_${fios.material}`
+}
+
+export function nomeDoFusivelQueFalta(fios: Pick<FiosDoPuzzle, 'material'>): string {
+  return fios.material === 'ferro' ? 'Fusível de ferro' : 'Fusível de latão'
+}
+
+export function descricaoDoFusivelQueFalta(fios: Pick<FiosDoPuzzle, 'material'>): string {
+  const de = fios.material === 'ferro' ? 'de ferro' : 'de latão'
+  return `Um fusível de vidro com as pontas ${de} e um fio fino por dentro. Parece faltar num painel de fios e conexões.`
+}
+
+/** O encaixe do fusível que falta: a peça certa é o item dele; `x`, `y` e `t` ficam no soquete, para o app que não conhece o fusível mostrar ao menos um encaixe no lugar. */
+export function encaixeDoFusivelQueFalta(fios: FiosDoPuzzle): EncaixeDePeca | null {
+  const indice = fusivelQueFalta(fios)
+  const placa = placaDosFios(fios)
+  const peca = indice === null ? undefined : placa.pecas[indice]
+  if (peca === undefined) return null
+  const passo = GRADE.lado / placa.lado
+  const arredondar = (n: number) => Math.round(n * 100) / 100
+  return {
+    id: ENCAIXE_DA_PECA_QUE_FALTA,
+    x: arredondar(((GRADE.x + ((peca.casa % placa.lado) + 0.5) * passo) / LARGURA_DO_QUADRO) * 100),
+    y: arredondar(((GRADE.y + (Math.floor(peca.casa / placa.lado) + 0.5) * passo) / ALTURA_DO_QUADRO) * 100),
+    t: arredondar(Math.min(TAMANHO_DO_ENCAIXE_MAX, Math.max(TAMANHO_DO_ENCAIXE_MIN, (passo / LARGURA_DO_QUADRO) * 100))),
+    forma: 'quadrado',
+    jeito: 'peca',
+    itemId: idDoItemDoFusivelQueFalta(fios),
+  }
+}
+
+/** O encaixe do fusível guardado no puzzle; `null` = o painel não tem fusível fora (ou o arquivo veio sem ele). */
+export function encaixeDoFusivelNoPuzzle(puzzle: Pick<Puzzle, 'encaixes'>, fios: FiosDoPuzzle): EncaixeDePeca | null {
+  if (fusivelQueFalta(fios) === null) return null
+  return puzzle.encaixes.find((encaixe): encaixe is EncaixeDePeca => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA && encaixe.jeito === 'peca') ?? null
+}
+
+/** O puzzle com o encaixe do fusível em dia com a placa (o metal muda o item; o modo pares e o fusível no painel tiram o encaixe). */
+export function comFusivelQueFalta(puzzle: Puzzle): Puzzle {
+  const fios = fiosDoPuzzle(puzzle)
+  const outros = puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA)
+  const encaixe = fios === null ? null : encaixeDoFusivelQueFalta(fios)
+  if (encaixe === null) return outros.length === puzzle.encaixes.length ? puzzle : { ...puzzle, encaixes: outros }
+  return { ...puzzle, encaixes: [encaixe, ...outros] }
+}
+
+/** O fusível que falta agora: o índice dele e se já foi encaixado; `null` = nada falta (ou o arquivo veio sem o encaixe). */
+export function faltaNosFios(puzzle: Pick<Puzzle, 'encaixes'>, fios: FiosDoPuzzle, progresso: Partial<Pick<ProgressoDoPuzzle, 'encaixes'>>): PecaQueFaltaNaVista | null {
+  const encaixe = encaixeDoFusivelNoPuzzle(puzzle, fios)
+  const peca = fusivelQueFalta(fios)
+  if (encaixe === null || peca === null) return null
+  const encaixes = progresso.encaixes ?? {}
+  return { peca, posta: Object.hasOwn(encaixes, encaixe.id) && (encaixes[encaixe.id] ?? null) !== null }
 }
 
 // ------------------------------------------------------------------ a vista e o que a tela prevê
 
 /** A placa para o jogador, por lista branca: as peças no giro de agora e os fios, nunca a semente nem a solução. */
-export function fiosNaVista(fios: FiosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'fios'>, estado: FiosNoProgresso = fiosNoProgresso(progresso, fios)): FiosNaVista {
+export function fiosNaVista(fios: FiosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'fios'>, estado: FiosNoProgresso = fiosNoProgresso(progresso, fios), falta: PecaQueFaltaNaVista | null = null): FiosNaVista {
   const placa = placaDosFios(fios)
   const moveis = indicesQueGiram(placa.pecas)
-  return {
+  const vista: FiosNaVista = {
     modo: placa.modo,
     material: fios.material,
     lado: placa.lado,
@@ -869,11 +981,19 @@ export function fiosNaVista(fios: FiosDoPuzzle, progresso: Pick<ProgressoDoPuzzl
     movimentos: estado.movimentos,
     ultimas: estado.ultimas.map((ultima) => ({ peca: ultima.peca, por: ultima.por.nome })),
   }
+  if (falta !== null) vista.pecaQueFalta = { ...falta }
+  return vista
 }
 
-/** A corrente da vista (a tela calcula a mesma que o host). */
-export function energiaDaVista(vista: Pick<FiosNaVista, 'lado' | 'pecas' | 'cores'>): EnergiaDaPlaca {
-  return energiaDaPlaca(vista.lado, vista.pecas, vista.cores)
+/** O índice do fusível que ainda falta na vista; `null` = está no soquete (ou não há). */
+export function fusivelForaDaVista(vista: Pick<FiosNaVista, 'pecaQueFalta'>): number | null {
+  return vista.pecaQueFalta === undefined || vista.pecaQueFalta.posta ? null : vista.pecaQueFalta.peca
+}
+
+/** A corrente da vista (a tela calcula a mesma que o host); o soquete vazio não conduz. */
+export function energiaDaVista(vista: Pick<FiosNaVista, 'lado' | 'pecas' | 'cores' | 'pecaQueFalta'>): EnergiaDaPlaca {
+  const fora = fusivelForaDaVista(vista)
+  return energiaDaPlaca(vista.lado, fora === null ? vista.pecas : vista.pecas.map((peca, i) => (i === fora ? { ...peca, casa: -1 } : peca)), vista.cores)
 }
 
 /** Os pares da vista: quais estão ligados e quantas casas têm fio. */
@@ -959,8 +1079,16 @@ export function textoDaConferencia(fios: FiosDoPuzzle): string {
 }
 
 /** O progresso para o mestre (ficha do desafio): os movimentos e quantas lâmpadas (ou pares) estão prontos. */
-export function textoDosFios(fios: FiosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'fios' | 'resolvido'>): string {
-  const vista = fiosNaVista(fios, progresso)
+export function textoDosFios(fios: FiosDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'fios' | 'resolvido'> & Partial<Pick<ProgressoDoPuzzle, 'encaixes'>>): string {
+  // O mestre não tem o puzzle aqui: o fusível conta pelo campo da placa e pelo encaixe no progresso.
+  const indice = fusivelQueFalta(fios)
+  const encaixes = progresso.encaixes ?? {}
+  const posto = Object.hasOwn(encaixes, ENCAIXE_DA_PECA_QUE_FALTA) && (encaixes[ENCAIXE_DA_PECA_QUE_FALTA] ?? null) !== null
+  const vista = fiosNaVista(fios, progresso, undefined, indice === null ? null : { peca: indice, posta: posto })
+  if (indice !== null && !progresso.resolvido) {
+    const energia = energiaDaVista(vista)
+    return `${plural(vista.movimentos, 'movimento', 'movimentos')}; ${energia.acesas.length} de ${plural(energia.lampadas.length, 'lâmpada acesa', 'lâmpadas acesas')}${posto ? '; o fusível que faltava está no soquete' : '; o fusível que falta ainda não foi encaixado'}.`
+  }
   const movimentos = plural(vista.movimentos, 'movimento', 'movimentos')
   if (progresso.resolvido) return `Resolvido em ${movimentos}.`
   if (vista.modo === 'pares') {

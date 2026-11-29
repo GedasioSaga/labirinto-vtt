@@ -24,8 +24,8 @@ import { camadasDoPuzzle, camadasNaVista } from './camadas/camadas'
 import { deslizantesDoPuzzle, deslizantesNaVista, encaixeDaPecaNoPuzzle } from './deslizantes/deslizantes'
 import { sombraDoPuzzle, sombraNaVista } from './sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaNaVista } from './bolinha/bolinha'
-import { espelhosDoPuzzle, espelhosNaVista } from './espelhos/espelhos'
-import { fiosDoPuzzle, fiosNaVista } from './fios/fios'
+import { encaixeDoEspelhoNoPuzzle, espelhosDoPuzzle, espelhosNaVista, faltaNosEspelhos } from './espelhos/espelhos'
+import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosDoPuzzle, fiosNaVista } from './fios/fios'
 import { contagemDoPuzzle, pesoDe, postaEm } from './motor'
 import { CATEGORIA_DA_PECA_DE_PUZZLE } from './tipos'
 import type { EncaixeDoPuzzle, EncaixeNaVista, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
@@ -70,7 +70,8 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   // Na placa de fios também: só há as peças e os terminais.
   const placaDeFios = fiosDoPuzzle(puzzle)
   // No tabuleiro deslizante com a peça que falta fora, a casa vazia é o encaixe dela (o item certo fica aqui, como em todo encaixe).
-  const daPecaQueFalta = deslizantes === null ? null : encaixeDaPecaNoPuzzle(puzzle, deslizantes)
+  // Nos espelhos e nos fios, o encaixe da peça que falta (o espelho, o fusível) vai do mesmo jeito.
+  const daPecaQueFalta = deslizantes !== null ? encaixeDaPecaNoPuzzle(puzzle, deslizantes) : espelhos !== null ? encaixeDoEspelhoNoPuzzle(puzzle, espelhos) : placaDeFios !== null ? encaixeDoFusivelNoPuzzle(puzzle, placaDeFios) : null
   const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
   const vista: VistaDoPuzzle = {
     desafioId: entrada.desafioId,
@@ -102,9 +103,9 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   // A caixa da bolinha: o labirinto, a bolinha e as contas; o tempo que falta sai da hora de quem monta a vista.
   if (bolinha !== null) vista.bolinha = bolinhaNaVista(bolinha, progresso, entrada.agora)
   // Os espelhos: as peças onde estão agora (a semente e a casa certa das que mudam de casa ficam aqui).
-  if (espelhos !== null) vista.espelhos = espelhosNaVista(espelhos, progresso)
+  if (espelhos !== null) vista.espelhos = espelhosNaVista(espelhos, progresso, undefined, faltaNosEspelhos(puzzle, espelhos, progresso))
   // Os fios: as peças no giro de agora e os fios puxados (a semente, o embaralho e a solução ficam aqui).
-  if (placaDeFios !== null) vista.fios = fiosNaVista(placaDeFios, progresso)
+  if (placaDeFios !== null) vista.fios = fiosNaVista(placaDeFios, progresso, undefined, faltaNosFios(puzzle, placaDeFios, progresso))
   if (mecanicaDesconhecida(puzzle)) vista.versaoNova = true
   return vista
 }

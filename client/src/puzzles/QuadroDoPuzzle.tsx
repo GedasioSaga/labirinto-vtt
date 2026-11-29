@@ -187,7 +187,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
       {grao !== null && <div className="qpz__grao" style={{ backgroundImage: `url(${grao})` }} aria-hidden="true" />}
       <div className="qpz__camada">
         {/* No tabuleiro deslizante, o único encaixe (a peça que falta) mora na casa vazia, dentro do tabuleiro. */}
-        {deslizantes === undefined && encaixes.map((encaixe, i) =>
+        {deslizantes === undefined && espelhos === undefined && fios === undefined && encaixes.map((encaixe, i) =>
           relevo !== null && encaixe.placa !== undefined ? (
             <PlacaNoQuadro
               key={encaixe.id}
@@ -248,8 +248,32 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         )}
         {sombra !== undefined && <PainelDaSombra sombra={sombra} resolvido={resolvido} onMexer={props.onMexerSombra} eu={props.eu} teclado={props.tecladoDoControle} />}
         {bolinha !== undefined && <PainelDaBolinha bolinha={bolinha} resolvido={resolvido} onInclinar={props.onInclinar} onRecomecar={props.onRecomecarBolinha} eu={props.eu} teclado={props.tecladoDoControle} />}
-        {espelhos !== undefined && <PainelDosEspelhos espelhos={espelhos} resolvido={resolvido} onMexer={props.onMexerEspelho} eu={props.eu} teclado={props.tecladoDoControle} />}
-        {fios !== undefined && <PainelDosFios fios={fios} resolvido={resolvido} onGirar={props.onGirarFio} onLigar={props.onLigarFio} eu={props.eu} teclado={props.tecladoDoControle} />}
+        {/* Nos espelhos e nos fios, o único encaixe (a peça que falta) mora na casa tracejada, dentro da grade. */}
+        {espelhos !== undefined && (
+          <PainelDosEspelhos
+            espelhos={espelhos}
+            resolvido={resolvido}
+            onMexer={props.onMexerEspelho}
+            eu={props.eu}
+            teclado={props.tecladoDoControle}
+            pecaQueFalta={encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA) ?? null}
+            alvoDaPeca={props.alvos?.has(ENCAIXE_DA_PECA_QUE_FALTA) ?? false}
+            onTocarEncaixe={props.onTocarEncaixe}
+          />
+        )}
+        {fios !== undefined && (
+          <PainelDosFios
+            fios={fios}
+            resolvido={resolvido}
+            onGirar={props.onGirarFio}
+            onLigar={props.onLigarFio}
+            eu={props.eu}
+            teclado={props.tecladoDoControle}
+            pecaQueFalta={encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA) ?? null}
+            alvoDaPeca={props.alvos?.has(ENCAIXE_DA_PECA_QUE_FALTA) ?? false}
+            onTocarEncaixe={props.onTocarEncaixe}
+          />
+        )}
       </div>
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}

@@ -20,13 +20,18 @@
  * vista. Os giros de uma rajada viram um pedido só. O que cada outra pessoa
  * mexeu por último fica marcado, com o nome. Sem `onGirar` e `onLigar` (o editor,
  * Meus puzzles), tudo é só para ver.
+ *
+ * O fusível que falta (29/11, modo girar): sem ele, a casa dele é um soquete
+ * vazio, com as duas presilhas e o contorno tracejado (`data-alvo="encaixe"`), e
+ * a corrente para ali. O fusível vem da mochila como nos outros encaixes e
+ * assenta de vez, já no giro certo; com corrente, o filamento dele acende.
  */
 import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
-import type { FiosNaVista, FormaDoFio, MaterialDosFios, PecaDeFioNaVista } from '../tipos'
+import type { EncaixeNaVista, FiosNaVista, FormaDoFio, MaterialDosFios, PecaDeFioNaVista } from '../tipos'
 import { ALTURA_DO_QUADRO, ANGULO_DO_PONTEIRO, CORES_DO_METAL_DOS_FIOS, CORES_DOS_FIOS_NA_TELA, GRADE, LARGURA_DO_QUADRO, LUZ_DO_CURTO, LUZ_SEM_COR, MOSTRADOR, PLACA, urlDaBaseDosFios } from './arte'
-import { energiaDaVista, formaQueGira, NOME_DA_COR_DO_FIO, NOME_DA_FORMA_DO_FIO, paresDaVista, preverCaminho, preverGiro, saidasDaPeca, SEM_COR, type EnergiaDaPlaca, type EstadoDosPares } from './fios'
+import { energiaDaVista, formaQueGira, fusivelForaDaVista, NOME_DA_COR_DO_FIO, NOME_DA_FORMA_DO_FIO, paresDaVista, preverCaminho, preverGiro, saidasDaPeca, SEM_COR, type EnergiaDaPlaca, type EstadoDosPares } from './fios'
 import { tocarSomDosFios } from './somDosFios'
 import './fios.css'
 
@@ -227,6 +232,45 @@ const DesenhoDoFio = memo(function DesenhoDoFio({ forma, cor, id, material, core
   )
 })
 
+/**
+ * O fusível, de pé numa caixa de 100 x 100 (o giro é da tela): a base de
+ * baquelite com as duas presilhas, os tocos de cobre até a borda e, posto, o
+ * tubo de vidro com as pontas de metal e o filamento, que acende com corrente.
+ * Vazio, no lugar do tubo fica o contorno tracejado do encaixe.
+ */
+function DesenhoDoFusivel({ id, material, posto, aceso }: { id: string; material: MaterialDosFios; posto: boolean; aceso: boolean }) {
+  const metal = CORES_DO_METAL_DOS_FIOS[material]
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <rect x="22" y="7" width="56" height="86" rx="9" fill="#2a1d14" stroke="#120c08" strokeWidth="2" />
+      <rect x="26" y="11" width="48" height="78" rx="7" fill="none" stroke="#5c4330" strokeWidth="1.2" opacity="0.7" />
+      <Cano d="M50 0V16" />
+      <Cano d="M50 84V100" />
+      {[16, 84].map((y) => (
+        <path key={y} d={`M37 ${y}H63`} stroke={metal.escuro} strokeWidth="7" strokeLinecap="round" />
+      ))}
+      {[16, 84].map((y) => (
+        <path key={`b${y}`} d={`M38 ${y - 1.5}H62`} stroke={metal.brilho} strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+      ))}
+      {posto ? (
+        <>
+          <rect x="38" y="24" width="24" height="52" rx="5" fill={aceso ? '#ffe7b0' : '#d9e6ea'} fillOpacity={aceso ? 0.5 : 0.22} stroke="#eef6f8" strokeOpacity="0.7" strokeWidth="1.6" />
+          <path d="M50 28L46 36L54 44L46 52L54 60L46 68L50 72" fill="none" stroke={aceso ? '#fff8e6' : '#6b5844'} strokeWidth={aceso ? 2.4 : 1.6} strokeLinejoin="round" />
+          {aceso && <rect x="41" y="30" width="18" height="40" rx="6" fill="#ffd27a" opacity="0.45" className="qpz-fi__filamento" />}
+          <rect x="36" y="16" width="28" height="12" rx="3" fill={`url(#${id}-casco)`} stroke={metal.escuro} strokeWidth="1.8" />
+          <rect x="36" y="72" width="28" height="12" rx="3" fill={`url(#${id}-casco)`} stroke={metal.escuro} strokeWidth="1.8" />
+          <path d="M41 30V68" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.45" />
+        </>
+      ) : (
+        <>
+          <rect x="35" y="22" width="30" height="56" rx="6" className="qpz-fi__rebaixo" />
+          <rect x="35" y="22" width="30" height="56" rx="6" className="qpz-fi__tracejado" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 export function BaseDosFios({ fios }: { fios: Pick<FiosNaVista, 'lado' | 'modo' | 'material'> }) {
   return (
     <div className="qpz__arte qpz-fi-base">
@@ -329,9 +373,18 @@ export interface PropsDoPainelDosFios {
   eu?: string
   /** Onde a tela do jogador pendura o teclado do tabuleiro; ausente = as peças ouvem as teclas elas mesmas. */
   teclado?: RefObject<TecladoDoControle | null>
+  /** O fusível que falta: o encaixe dele (o soquete vazio). `null` = a vista não o trouxe. */
+  pecaQueFalta?: EncaixeNaVista | null
+  /** O item da mão pode ir para o soquete (o tracejado acende, como nos outros encaixes). */
+  alvoDaPeca?: boolean
+  /** Tocar no soquete: pôr o item da mão (o mesmo dos outros encaixes). Ausente = só para ver. */
+  onTocarEncaixe?: (encaixeId: string, botao: HTMLButtonElement) => void
 }
 
-export function PainelDosFios({ fios, resolvido, onGirar, onLigar, eu, teclado }: PropsDoPainelDosFios) {
+/** O que dura a entrada do fusível que acaba de assentar. */
+const ASSENTAR_MS = 420
+
+export function PainelDosFios({ fios, resolvido, onGirar, onLigar, eu, teclado, pecaQueFalta = null, alvoDaPeca = false, onTocarEncaixe }: PropsDoPainelDosFios) {
   const id = `fi${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const modo = fios.modo
   const mexe = modo === 'girar' ? onGirar !== undefined : onLigar !== undefined
@@ -683,6 +736,21 @@ export function PainelDosFios({ fios, resolvido, onGirar, onLigar, eu, teclado }
   }, [teclado])
 
   // ---------------------------------------------------------------- textos
+  // O fusível que falta: a peça dele e se ainda está fora; ao assentar (a vista do host o trouxe), entra curto e o relé estala.
+  const fusivel = vista.pecaQueFalta?.peca ?? null
+  const fusivelFora = fusivelForaDaVista(vista) !== null
+  const foraAntes = useRef(fusivelFora)
+  const [assentando, setAssentando] = useState(false)
+  useEffect(() => {
+    const antes = foraAntes.current
+    foraAntes.current = fusivelFora
+    if (!antes || fusivelFora) return
+    setAssentando(true)
+    tocarSomDosFios('liga', material)
+    const fim = window.setTimeout(() => setAssentando(false), ASSENTAR_MS)
+    return () => window.clearTimeout(fim)
+  }, [fusivelFora, material])
+
   const deOutros = new Map(vista.ultimas.filter((ultima) => ultima.por !== '' && ultima.por !== eu).map((ultima) => [ultima.peca, ultima.por]))
   const ultima = fios.ultimas.at(-1)
   const lampadas = energia?.lampadas.length ?? 0
@@ -765,6 +833,32 @@ export function PainelDosFios({ fios, resolvido, onGirar, onLigar, eu, teclado }
 
       {/* As peças, na ordem da placa: as que giram são botões (modo girar); os bornes também (modo pares, para o teclado). */}
       {vista.pecas.map((peca, indice) => {
+        if (indice === fusivel) {
+          const giro = <span className="qpz-fi__giro" style={{ transform: `rotate(${anguloDe(indice, peca.giro)}deg)` }} aria-hidden="true"><DesenhoDoFusivel id={id} material={material} posto={!fusivelFora} aceso={!fusivelFora && (energia?.corrente.has(peca.casa) ?? false)} /></span>
+          // Posto: uma peça cravada como as outras fixas (não gira). Fora: o soquete é o botão do encaixe.
+          if (!fusivelFora || pecaQueFalta === null || onTocarEncaixe === undefined) {
+            return (
+              <span key={indice} className={classes('qpz-fi__peca', 'is-fixa', 'is-fusivel', fusivelFora && 'is-vazio', assentando && 'is-assentando')} style={lugarDaCasa(peca.casa, lado)} aria-hidden="true">
+                {giro}
+              </span>
+            )
+          }
+          return (
+            <button
+              key={indice}
+              type="button"
+              className={classes('qpz-fi__peca', 'qpz-fi__falta', 'is-fusivel', 'is-vazio', alvoDaPeca && !resolvido && 'is-pode')}
+              style={lugarDaCasa(peca.casa, lado)}
+              data-alvo="encaixe"
+              data-enc={pecaQueFalta.id}
+              aria-label={`O soquete do fusível que falta, ${ondeNaGrade(peca.casa, lado)}${alvoDaPeca ? ': ponha o fusível da mão' : ': ache o fusível e encaixe aqui'}`}
+              aria-disabled={resolvido || undefined}
+              onClick={(evento) => onTocarEncaixe(pecaQueFalta.id, evento.currentTarget)}
+            >
+              {giro}
+            </button>
+          )
+        }
         const movel = peca.movel
         const gira = movel !== null
         const acesa = acesas.has(indice)

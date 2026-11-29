@@ -46,14 +46,18 @@ export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolv
     const movimentos = `${fios.movimentos} ${fios.movimentos === 1 ? 'movimento' : 'movimentos'}`
     if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${movimentos}.` }
     const pedido = fios.modo === 'pares' ? `Ligue cada par de terminais da mesma cor sem cruzar os fios${fios.cobrir ? ', passando por todas as casas' : ''}.` : `Gire as peças até a corrente chegar a todas as lâmpadas${fios.cores ? ' da cor certa' : ''}.`
-    return { destaque: fios.movimentos > 0 ? `${movimentos}.` : '', resto: `${fios.movimentos > 0 ? ' ' : ''}${pedido}` }
+    // O fusível que falta (29/11): sem ele no soquete, a corrente para ali.
+    const falta = fios.pecaQueFalta !== undefined && !fios.pecaQueFalta.posta ? ' Falta o fusível: ache-o e encaixe no soquete tracejado.' : ''
+    return { destaque: fios.movimentos > 0 ? `${movimentos}.` : '', resto: `${fios.movimentos > 0 ? ' ' : ''}${pedido}${falta}` }
   }
   // Os espelhos: os movimentos feitos (todos veem a grade); quantos olhos o feixe acende já está na grade, à vista de todos.
   const espelhos = vista.espelhos
   if (espelhos !== undefined) {
     const movimentos = `${espelhos.movimentos} ${espelhos.movimentos === 1 ? 'movimento' : 'movimentos'}`
     if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${movimentos}.` }
-    return { destaque: espelhos.movimentos > 0 ? `${movimentos}.` : '', resto: `${espelhos.movimentos > 0 ? ' ' : ''}Gire os espelhos${espelhos.mover ? ' (e mude-os de casa)' : ''} até o feixe acender todos os olhos${espelhos.cores ? ' com a cor certa' : ''}.` }
+    // O espelho que falta (29/11): sem ele na grade, o feixe passa reto pela casa tracejada.
+    const falta = espelhos.pecaQueFalta !== undefined && !espelhos.pecaQueFalta.posta ? ' Falta um espelho: ache-o e encaixe na casa tracejada.' : ''
+    return { destaque: espelhos.movimentos > 0 ? `${movimentos}.` : '', resto: `${espelhos.movimentos > 0 ? ' ' : ''}Gire os espelhos${espelhos.mover ? ' (e mude-os de casa)' : ''} até o feixe acender todos os olhos${espelhos.cores ? ' com a cor certa' : ''}.${falta}` }
   }
   // O labirinto da bolinha: as inclinações feitas (todos veem a caixa); os buracos só entram no texto quando existem.
   const bolinha = vista.bolinha

@@ -925,6 +925,25 @@ export interface EspelhosDoPuzzle {
   /** As peças móveis também mudam de casa; desligado, só giram. */
   mover: boolean
   embaralho: number
+  /**
+   * O espelho que falta (29/11, pedido do dono): `true` = o primeiro espelho
+   * móvel que o feixe toca no resolvido está FORA da grade e vira um item do
+   * acervo (o encaixe `peca-que-falta`, em `encaixes`), que o mestre esconde no
+   * mapa. A casa dele fica tracejada até alguém encaixar o item; depois ele gira
+   * (e muda de casa) como os outros. Só resolve com ele na grade. Ausente = como
+   * antes.
+   */
+  pecaFora?: true
+}
+
+/**
+ * A peça que falta na vista (espelhos e fios, 29/11): o índice dela em `pecas`
+ * e se já foi encaixada. Fora (`posta: false`), a casa é um encaixe tracejado e a
+ * peça não conta para o feixe nem para a corrente.
+ */
+export interface PecaQueFaltaNaVista {
+  peca: number
+  posta: boolean
 }
 
 /** Uma peça do tabuleiro dos espelhos. */
@@ -987,6 +1006,8 @@ export interface EspelhosNaVista {
   movimentos: number
   /** A última peça móvel de cada pessoa ("Bento"). */
   ultimas: { peca: number; por: string }[]
+  /** O espelho que falta, quando ele está fora da grade (o encaixe dele vai em `encaixes`). Ausente = como antes. */
+  pecaQueFalta?: PecaQueFaltaNaVista
 }
 
 // ------------------------------------------------------------------ fios e conexões (28/11, 11º da fila de puzzles)
@@ -1029,6 +1050,14 @@ export interface FiosDoPuzzle {
   cobrir: boolean
   /** O começo do modo girar: os giros das peças saem desta semente. */
   embaralho: number
+  /**
+   * O fusível que falta (29/11, pedido do dono), só no modo girar: `true` = o
+   * primeiro cano reto que a corrente atravessa no resolvido vira um fusível
+   * cravado no giro certo, FORA do painel: um item do acervo (o encaixe
+   * `peca-que-falta`), que o mestre esconde no mapa. Sem ele a corrente para no
+   * soquete vazio; só resolve com ele encaixado. Ausente = como antes.
+   */
+  pecaFora?: true
 }
 
 /** Uma peça da placa. */
@@ -1095,6 +1124,8 @@ export interface FiosNaVista {
   movimentos: number
   /** A última peça (ou par) de cada pessoa ("Bento"). */
   ultimas: { peca: number; por: string }[]
+  /** O fusível que falta (o soquete; o encaixe dele vai em `encaixes`). Ausente = como antes. */
+  pecaQueFalta?: PecaQueFaltaNaVista
 }
 
 /**
@@ -1364,6 +1395,7 @@ export type MotivoDaRecusa =
   | 'peca_presa'
   | 'bolinha_parada'
   | 'casa_tapada'
+  | 'peca_que_falta'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1388,6 +1420,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   peca_presa: 'Essa peça não tem para onde deslizar.',
   bolinha_parada: 'A bolinha já está encostada desse lado.',
   casa_tapada: 'A peça que faltava tapa a casa vazia. Tire-a para deslizar.',
+  peca_que_falta: 'Esta peça ainda falta: ache-a e encaixe na casa tracejada.',
 }
 
 /** O castigo que de fato faz algo (o `nada` não sai como efeito). */

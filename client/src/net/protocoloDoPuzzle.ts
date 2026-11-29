@@ -121,6 +121,7 @@ import type {
   PecaDeLuzNaVista,
   FiosNaVista,
   PecaDeFioNaVista,
+  PecaQueFaltaNaVista,
   BolinhaNaVista,
   LaminaNaVista,
   AlvoDaMisturaNaVista,
@@ -599,7 +600,20 @@ function lerEspelhosNaVista(value: unknown): EspelhosNaVista | null | undefined 
   if (new Set(moveis).size !== moveis.length || moveis.some((movel) => movel >= moveis.length)) return null
   const ultimas = lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) => (isRecord(ultima) && inteiroAte(ultima.peca, moveis.length - 1) && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null))
   if (ultimas === null) return null
-  return { material, lado, cores: value.cores, mover: value.mover, pecas, movimentos: value.movimentos, ultimas }
+  const espelhos: EspelhosNaVista = { material, lado, cores: value.cores, mover: value.mover, pecas, movimentos: value.movimentos, ultimas }
+  // O espelho que falta (29/11): ausente = como antes; torto derruba a vista.
+  if (value.pecaQueFalta !== undefined) {
+    const falta = lerPecaQueFalta(value.pecaQueFalta, pecas.length)
+    if (falta === null) return null
+    espelhos.pecaQueFalta = falta
+  }
+  return espelhos
+}
+
+/** A peça que falta (espelhos e fios): o índice de uma das `quantas` peças e se já foi encaixada. */
+function lerPecaQueFalta(value: unknown, quantas: number): PecaQueFaltaNaVista | null {
+  if (!isRecord(value) || !inteiroAte(value.peca, quantas - 1) || typeof value.posta !== 'boolean') return null
+  return { peca: value.peca, posta: value.posta }
 }
 
 /** Uma peça da placa de fios, na grade de `total` casas. */
@@ -633,7 +647,14 @@ function lerFiosNaVista(value: unknown): FiosNaVista | null | undefined {
   const quantas = Math.max(moveis.length, caminhos.length, 1)
   const ultimas = lerLista(value.ultimas, ULTIMAS_DESLIZADAS_MAX, (ultima) => (isRecord(ultima) && inteiroAte(ultima.peca, quantas - 1) && textoAte(ultima.por, NOME_NO_FIO_MAX) ? { peca: ultima.peca, por: ultima.por } : null))
   if (ultimas === null) return null
-  return { modo, material, lado, cores: value.cores, cobrir: value.cobrir, pecas, caminhos, movimentos: value.movimentos, ultimas }
+  const fios: FiosNaVista = { modo, material, lado, cores: value.cores, cobrir: value.cobrir, pecas, caminhos, movimentos: value.movimentos, ultimas }
+  // O fusível que falta (29/11): ausente = como antes; torto derruba a vista.
+  if (value.pecaQueFalta !== undefined) {
+    const falta = lerPecaQueFalta(value.pecaQueFalta, pecas.length)
+    if (falta === null) return null
+    fios.pecaQueFalta = falta
+  }
+  return fios
 }
 
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {

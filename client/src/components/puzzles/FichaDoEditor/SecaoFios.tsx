@@ -5,7 +5,7 @@ import { CampoSeg } from '../../grimorio/CampoSeg'
 import { classes } from '../../../lib/primitivosDaTela'
 import { sementeNova } from '../../../puzzles/giratorias/giratorias'
 import { CORES_DO_METAL_DOS_FIOS, CORES_DOS_FIOS_NA_TELA } from '../../../puzzles/fios/arte'
-import { fiosDoPuzzle, formaQueGira, indicesQueGiram, lampadasMaxDoLado, lerFios, NOME_DA_COR_DO_FIO, NOME_DA_FORMA_DO_FIO, NOME_DO_MATERIAL_DOS_FIOS, NOME_DO_MODO_DOS_FIOS, paresMaxDoLado, placaDosFios, saidasDaPeca, textoDaConferencia } from '../../../puzzles/fios/fios'
+import { fiosDoPuzzle, formaQueGira, fusivelQueFalta, nomeDoFusivelQueFalta, placaSemFusivel, indicesQueGiram, lampadasMaxDoLado, lerFios, NOME_DA_COR_DO_FIO, NOME_DA_FORMA_DO_FIO, NOME_DO_MATERIAL_DOS_FIOS, NOME_DO_MODO_DOS_FIOS, paresMaxDoLado, placaDosFios, saidasDaPeca, textoDaConferencia } from '../../../puzzles/fios/fios'
 import { PLACAS } from '../../../puzzles/fios/placas'
 import { CORES_DOS_FIOS, FONTES_DOS_FIOS_MAX, LADO_DOS_FIOS_MAX, LADO_DOS_FIOS_MIN, MATERIAIS_DOS_FIOS, MODOS_DOS_FIOS, PARES_DOS_FIOS_MIN, PLACAS_DE_FABRICA, type FiosDoPuzzle, type FormaDoFio, type MaterialDosFios, type ModoDosFios, type PecaDeFio } from '../../../puzzles/tipos'
 import { comFios } from '../edicao'
@@ -24,6 +24,11 @@ import { Secao, type PropsDaSecao } from './comum'
 type Ferramenta = 'escolher' | 'apagar' | FormaDoFio | `terminal-${number}`
 
 const OPCOES_DO_MODO = MODOS_DOS_FIOS.map((modo) => ({ valor: modo, rotulo: NOME_DO_MODO_DOS_FIOS[modo] }))
+/** Onde o fusível que falta está: no painel (como antes) ou fora, como um item que o jogador acha. */
+const OPCOES_DO_FUSIVEL_QUE_FALTA = [
+  { valor: 'dentro' as const, rotulo: 'Já vem no painel' },
+  { valor: 'fora' as const, rotulo: 'Está fora: vira um item' },
+]
 const OPCOES_DO_MATERIAL = MATERIAIS_DOS_FIOS.map((material) => ({ valor: material, rotulo: NOME_DO_MATERIAL_DOS_FIOS[material] }))
 const OPCOES_DO_LADO = Array.from({ length: LADO_DOS_FIOS_MAX - LADO_DOS_FIOS_MIN + 1 }, (_, i) => {
   const lado = LADO_DOS_FIOS_MIN + i
@@ -105,7 +110,8 @@ export function SecaoFios({ puzzle, mudar }: PropsDaSecao) {
   const trocar = (mudanca: Partial<FiosDoPuzzle>) => mudar((atual) => comFios(atual, (antes) => lerFios({ ...antes, ...mudanca }) ?? antes))
   const montado = fios.desenho === 'montado'
   const gerado = fios.desenho === 'gerado'
-  const placa = placaDosFios(fios)
+  // A grade de montar edita a placa como o mestre a deixou: o fusível (cravado só no jogo) não volta para as peças dele.
+  const placa = placaSemFusivel(fios)
   const { lado, pecas, modo } = placa
   const naCasa = (casa: number) => pecas.findIndex((peca) => peca.casa === casa)
   const pecaEscolhida = escolhida === null ? undefined : pecas[naCasa(escolhida)]
@@ -307,6 +313,18 @@ export function SecaoFios({ puzzle, mudar }: PropsDaSecao) {
       )}
 
       <CampoSeg rotulo="Metal" opcoes={OPCOES_DO_MATERIAL} valor={fios.material} onChange={(material) => material !== fios.material && trocar({ material })} />
+      {modo === 'girar' && (
+        <>
+          <CampoSeg rotulo="O fusível que falta" opcoes={OPCOES_DO_FUSIVEL_QUE_FALTA} valor={fios.pecaFora === true ? 'fora' : 'dentro'} onChange={(onde) => trocar({ pecaFora: onde === 'fora' ? true : undefined })} />
+          {fios.pecaFora === true && (
+            <p className="pze-nota">
+              {fusivelQueFalta(fios) === null
+                ? 'A corrente desta placa não passa por cano nenhum: ponha um cano entre a fonte e a lâmpada para o fusível poder faltar.'
+                : `O primeiro cano reto que a corrente atravessa vira um fusível, cravado no lugar certo, e vai para o acervo, na pasta Peça de puzzle, como "${nomeDoFusivelQueFalta(fios)}". Esconda-o num baú, no chão ou com um NPC. Sem ele a corrente para no soquete; a placa só fecha depois que alguém o encaixa ali.`}
+            </p>
+          )}
+        </>
+      )}
       {modo === 'girar' ? (
         <>
           <CampoLiga rotulo="Cores" ajuda="Cada fonte manda corrente da cor dela e cada lâmpada só acende com a sua; duas cores na mesma rede dão curto. Desligado, qualquer corrente acende qualquer lâmpada." ligado={fios.cores} onChange={(cores) => trocar({ cores })} />

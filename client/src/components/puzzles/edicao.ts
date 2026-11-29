@@ -5,8 +5,8 @@ import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PEC
 import type { BolinhaDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
 import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaPadrao } from '../../puzzles/bolinha/bolinha'
-import { espelhosDoPuzzle, espelhosPadrao } from '../../puzzles/espelhos/espelhos'
-import { fiosDoPuzzle, fiosPadrao } from '../../puzzles/fios/fios'
+import { comEspelhoQueFalta, espelhosDoPuzzle, espelhosPadrao } from '../../puzzles/espelhos/espelhos'
+import { comFusivelQueFalta, fiosDoPuzzle, fiosPadrao } from '../../puzzles/fios/fios'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
 import { misturaDoPuzzle, misturaPadrao } from '../../puzzles/mistura/mistura'
@@ -105,7 +105,8 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
     return comMecanica({ ...semCamadas, encaixes: [] }, mecanica)
   }
   // A peça que falta é a casa vazia do tabuleiro: fora dele, não serve para nada (o Desfazer a traz de volta).
-  if (antes === 'deslizantes' && puzzle.encaixes.some((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)) {
+  // O mesmo com o espelho e o fusível que faltam: são casas da grade deles.
+  if ((antes === 'deslizantes' || antes === 'espelhos' || antes === 'fios') && puzzle.encaixes.some((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)) {
     return comMecanica({ ...puzzle, encaixes: puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA) }, mecanica)
   }
   if (mecanica === 'encaixe' || mecanica === 'ordem') {
@@ -154,13 +155,15 @@ export function comBolinha(puzzle: Puzzle, mudar: (bolinha: BolinhaDoPuzzle) => 
 /** O tabuleiro dos espelhos trocado pelo que `mudar` devolver (só quando o puzzle é de espelhos e feixe de luz). */
 export function comEspelhos(puzzle: Puzzle, mudar: (espelhos: EspelhosDoPuzzle) => EspelhosDoPuzzle): Puzzle {
   const espelhos = espelhosDoPuzzle(puzzle)
-  return espelhos === null ? puzzle : { ...puzzle, futuro: mudar(espelhos) }
+  // O encaixe do espelho que falta acompanha a grade (o metal muda o item; a peça na grade tira o encaixe).
+  return espelhos === null ? puzzle : comEspelhoQueFalta({ ...puzzle, futuro: mudar(espelhos) })
 }
 
 /** A placa dos fios trocada pelo que `mudar` devolver (só quando o puzzle é de fios e conexões). */
 export function comFios(puzzle: Puzzle, mudar: (fios: FiosDoPuzzle) => FiosDoPuzzle): Puzzle {
   const fios = fiosDoPuzzle(puzzle)
-  return fios === null ? puzzle : { ...puzzle, futuro: mudar(fios) }
+  // O encaixe do fusível que falta acompanha a placa (o metal, o modo e a placa mudam o soquete).
+  return fios === null ? puzzle : comFusivelQueFalta({ ...puzzle, futuro: mudar(fios) })
 }
 
 /** O painel do editor trocado pelo que `mudar` devolver (só quando o puzzle é de interruptores). */

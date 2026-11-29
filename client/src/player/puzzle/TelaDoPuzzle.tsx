@@ -108,8 +108,12 @@ const NOTA_DA_SOMBRA = 'Este puzzle não usa a mochila: gire e corra os recortes
 const NOTA_DA_BOLINHA = 'Este puzzle não usa a mochila: incline a caixa para a bolinha rolar.'
 /** O aviso da mochila nos espelhos (as peças são as da grade). */
 const NOTA_DOS_ESPELHOS = 'Este puzzle não usa a mochila: gire os espelhos até a luz chegar aos olhos.'
+/** O aviso da mochila na grade com o espelho que falta fora (29/11): ele vai da mochila para a casa tracejada. */
+const NOTA_DO_ESPELHO_QUE_FALTA = 'Achou o espelho que falta? Toque nele e depois na casa tracejada da grade, ou arraste-o até lá.'
 /** O aviso da mochila nos fios (as peças são as do painel). */
 const NOTA_DOS_FIOS = 'Este puzzle não usa a mochila: ligue os fios do painel.'
+/** O aviso da mochila no painel com o fusível que falta fora (29/11): ele vai da mochila para o soquete vazio. */
+const NOTA_DO_FUSIVEL_QUE_FALTA = 'Achou o fusível que falta? Toque nele e depois no soquete tracejado do painel, ou arraste-o até lá.'
 const NOTA_DA_COOPERACAO = 'Este puzzle não usa peças: acione o seu ponto junto com quem está nos outros.'
 
 export function TelaDoPuzzle({ raiz, ...props }: PropsDaTelaDoPuzzle) {
@@ -740,7 +744,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           novas={novas}
           pv={ehTeste ? null : pv}
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
-          nota={vista.fios !== undefined ? NOTA_DOS_FIOS : vista.espelhos !== undefined ? NOTA_DOS_ESPELHOS : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
+          nota={vista.fios !== undefined ? (vista.fios.pecaQueFalta !== undefined ? NOTA_DO_FUSIVEL_QUE_FALTA : NOTA_DOS_FIOS) : vista.espelhos !== undefined ? (vista.espelhos.pecaQueFalta !== undefined ? NOTA_DO_ESPELHO_QUE_FALTA : NOTA_DOS_ESPELHOS) : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

@@ -669,3 +669,85 @@
     opacity: 0.55;
   }
 }
+
+/*
+ * O FUSÍVEL QUE FALTA (29/11): vazio, o soquete mostra as presilhas e o rebaixo
+ * com o contorno tracejado; com o fusível na mão, o tracejado acende (o mesmo
+ * dos outros encaixes). Posto, ele entra de um pouco maior e transparente, como
+ * encaixado ali, e o relé estala.
+ */
+.qpz-fi__falta {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.qpz-fi__falta[aria-disabled='true'] {
+  cursor: default;
+}
+
+.qpz-fi__rebaixo {
+  fill: rgba(6, 5, 4, 0.6);
+}
+
+.qpz-fi__tracejado {
+  fill: none;
+  stroke: rgba(246, 220, 158, 0.5);
+  stroke-width: 2.4;
+  stroke-dasharray: 6 4;
+  transition:
+    stroke 120ms ease,
+    fill 120ms ease;
+}
+
+.qpz-fi__falta.is-pode .qpz-fi__tracejado {
+  stroke: var(--fi-foco);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-fi__falta.is-pode:hover .qpz-fi__tracejado {
+    fill: rgba(243, 186, 102, 0.12);
+  }
+}
+
+.qpz-fi__falta.is-pairando-ok .qpz-fi__tracejado {
+  stroke: var(--fi-foco);
+  stroke-dasharray: none;
+  fill: rgba(243, 186, 102, 0.18);
+}
+
+.qpz-fi__falta.is-pairando-nao .qpz-fi__tracejado {
+  stroke: var(--fi-nao);
+  stroke-dasharray: none;
+}
+
+.qpz-fi__falta:focus-visible .qpz-fi__tracejado {
+  stroke: var(--fi-foco);
+  stroke-dasharray: none;
+  stroke-width: 3.6;
+}
+
+.qpz-fi__peca.is-assentando {
+  animation: fi-assenta 260ms var(--fi-ease);
+}
+
+@keyframes fi-assenta {
+  from {
+    opacity: 0;
+    scale: 1.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-fi__peca.is-assentando {
+    animation: fi-assenta-quieto 160ms ease;
+  }
+  .qpz-fi__tracejado {
+    transition: none;
+  }
+}
+
+@keyframes fi-assenta-quieto {
+  from {
+    opacity: 0;
+  }
+}
