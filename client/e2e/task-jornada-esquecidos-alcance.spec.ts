@@ -11,6 +11,14 @@
 // alvo cai no host. O log diz quantas casas acesas ficam à vista (sem painel por cima; a câmera vem do `data-camera`).
 // Nenhum setState nem store na jornada: o disco é de mentira, o resto é clique, arrasto, tecla e texto.
 // Em 29/11/2026 a jornada passou inteira no código de então: o "só na 1ª vez" NÃO se reproduziu por estes caminhos.
+//
+// A CÂMERA DA MIRA (29/11/2026, pixi/cameraDaMira.ts): ao abrir a mira sem a jogadora mexer na câmera, as casas
+// acesas ficam TODAS à vista, fora do menu da mira (antes: 17 a 25 das 48); ao fechar, a câmera volta para onde
+// estava. E o "Pôr selo" do mestre (seletor com as pastilhas): nada marcado até escolher.
+//
+// Roda pela config normal do projeto (client/playwright.config.ts), de client/:
+//   npx playwright test e2e/task-jornada-esquecidos-alcance.spec.ts
+// Com um vite próprio já de pé (porta e navegador da máquina): LAB_PORTA=1682 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
@@ -74,7 +82,7 @@ function mapa(): MapData {
 function disco(): Record<string, string> {
   const atributos = { forca: 40, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }
   const habilidades = [cartao('cart_tiro', TIRO, TECNICA_DO_TIRO), cartao('cart_tiro_livre', TIRO_LIVRE, TECNICA_DO_TIRO_LIVRE), cartao('cart_rosa', ROSA, TECNICA_DA_ROSA)]
-  const npc = (id: string, nome: string) => ({ id, tipo: 'npc', nome, atributos: { ...atributos, agilidade: 5 }, recursos: { hp: 2000, sp: 50 }, maximos: { hp: 2000, sp: 50 } })
+  const npc = (id: string, nome: string, abas?: object) => ({ id, tipo: 'npc', nome, atributos: { ...atributos, agilidade: 5 }, recursos: { hp: 2000, sp: 50 }, maximos: { hp: 2000, sp: 50 }, ...(abas === undefined ? {} : { abas }) })
   const aventura = {
     version: 1,
     id: 'adv_alcance',
@@ -85,7 +93,8 @@ function disco(): Record<string, string> {
     personagens: [
       { id: 'p-ana', tipo: 'jogador', nome: ANA, atributos: { ...atributos, agilidade: 60 }, recursos: { hp: 800, sp: 200 }, maximos: { hp: 800, sp: 200 }, abas: { habilidades } },
       npc('p-lobo', 'Lobo'),
-      npc('p-corvo', 'Corvo'),
+      // O Corvo também tem a Rosa: a Mesa da batalha do mestre oferece as 8 setas dela (29/11/2026).
+      npc('p-corvo', 'Corvo', { habilidades: [cartao('cart_rosa_corvo', ROSA, TECNICA_DA_ROSA)] }),
     ],
   }
   return {
@@ -270,6 +279,18 @@ async function casasAVista(jogadora: Page, casas: readonly { col: number; row: n
   )
 }
 
+/** A câmera que a tela da jogadora publica (`data-camera`: x, y e o zoom). */
+async function cameraDaJogadora(jogadora: Page): Promise<{ x: number; y: number; escala: number }> {
+  const texto = (await jogadora.locator('canvas[data-camera]').first().getAttribute('data-camera')) ?? ''
+  const [x, y, escala] = texto.split(' ').map(Number)
+  return { x, y, escala }
+}
+
+/** A câmera voltou para `antes` (meio px, um milésimo de zoom)? */
+function mesmaCamera(a: { x: number; y: number; escala: number }, b: { x: number; y: number; escala: number }): boolean {
+  return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.escala - b.escala) < 1e-3
+}
+
 /** As casas até `ate` casas (xadrez) em volta de quem está em `centro`, sem a dele. */
 function casasEmVolta(centro: { col: number; row: number }, ate: number): { col: number; row: number }[] {
   const casas: { col: number; row: number }[] = []
@@ -379,6 +400,9 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
    */
   async function usar(tecnica: string, alvo: string, quando: string, virar?: Virar, foto?: string, encerrar = true): Promise<void> {
     await ateAVezDaAna(mestre, jogadora, menuDaAna)
+    // A câmera de antes da mira: ao fechar, ela volta para cá (se a jogadora não mexeu no meio).
+    await jogadora.waitForTimeout(500)
+    const cameraAntes = await cameraDaJogadora(jogadora)
     await menuDaAna.getByRole('button', { name: /^Habilidades/ }).click()
     await jogadora.getByRole('button', { name: new RegExp(`^${tecnica}`) }).first().click()
     await expect(mira).toBeVisible()
@@ -403,6 +427,9 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
     // As casas azuis no chão da jogadora: pelo menos uma mira e uma casa acesa.
     await expect.poll(() => chaoDaJogadora(jogadora), { timeout: ESPERA, message: `${quando}: as casas azuis no chão` }).toMatch(/^[1-9]\d*:[1-9]\d*:/)
     const acesas = tecnica === ROSA ? [1, 2, 3, 4].map((passo) => ({ col: anaEm.col + passo, row: anaEm.row - passo })) : casasEmVolta(anaEm, 3)
+    // A câmera da mira: sem a jogadora mexer na câmera, todas as casas acesas ficam à vista, fora do menu da mira.
+    const mexeuNaCamera = virar?.por === 'mouse'
+    if (!mexeuNaCamera) await expect.poll(() => casasAVista(jogadora, acesas), { timeout: ESPERA, message: `${quando}: as casas acesas à vista` }).toBe(acesas.length)
     usos.push(`${quando}: chão ${await chaoDaJogadora(jogadora)}, à vista ${await casasAVista(jogadora, acesas)} de ${acesas.length} casas, Ana à vista ${await casasAVista(jogadora, [anaEm])}`)
     if (foto !== undefined) {
       await jogadora.waitForTimeout(500)
@@ -418,6 +445,8 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
     await expect(mesa).toContainText(`HP ${vida[alvo]} de 2000`)
     // O chão apaga ao fechar a mira.
     await expect.poll(() => chaoDaJogadora(jogadora), { timeout: ESPERA }).toMatch(/^0:0:/)
+    // Fechou a mira: a câmera volta para onde estava antes dela.
+    if (!mexeuNaCamera) await expect.poll(async () => mesmaCamera(await cameraDaJogadora(jogadora), cameraAntes), { timeout: ESPERA, message: `${quando}: a câmera volta ao fechar` }).toBe(true)
     if (!encerrar) return
     await menuDaAna.getByRole('button', { name: /^Encerrar vez/ }).click()
     await expect(menuDaAna).toBeHidden()
@@ -426,16 +455,62 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
   const vida: Record<string, number> = { Lobo: 2000, Corvo: 2000 }
 
   try {
-    await usar(TIRO, 'Lobo', '1º Tiro Distante', undefined, 'esquecidos-01.png')
+    await usar(TIRO, 'Lobo', '1º Tiro Distante', undefined, 'mira-camera-01.png')
     await usar(TIRO, 'Lobo', '2º Tiro Distante (vez seguinte)')
-    await usar(ROSA, 'Corvo', '1ª Rosa Fúnebre na diagonal (mouse)', { lado: 'Cima e direita', por: 'mouse', dx: 230, dy: -230 }, 'esquecidos-02.png')
+    await usar(ROSA, 'Corvo', '1ª Rosa Fúnebre na diagonal (mouse)', { lado: 'Cima e direita', por: 'mouse', dx: 230, dy: -230 })
     await usar(ROSA, 'Corvo', '2ª Rosa Fúnebre na diagonal (mouse, vez seguinte)', { lado: 'Cima e direita', por: 'mouse', dx: 230, dy: -230 })
-    await usar(ROSA, 'Corvo', '3ª Rosa Fúnebre na diagonal (seta)', { lado: 'Cima e direita', por: 'seta' })
+    await usar(ROSA, 'Corvo', '3ª Rosa Fúnebre na diagonal (seta)', { lado: 'Cima e direita', por: 'seta' }, 'mira-camera-02.png')
     await andar(0, 1)
-    await usar(TIRO, 'Lobo', '3º Tiro Distante (depois da Rosa e de andar 1 casa)', undefined, 'esquecidos-03.png')
+    await usar(TIRO, 'Lobo', '3º Tiro Distante (depois da Rosa e de andar 1 casa)')
     await usar(TIRO_LIVRE, 'Lobo', '1º Tiro Ligeiro (livre)', undefined, undefined, false)
     await usar(TIRO_LIVRE, 'Lobo', '2º Tiro Ligeiro (livre, mesma vez)', undefined, undefined, false)
     await usar(TIRO, 'Lobo', '4º Tiro Distante (mesma vez, depois do livre)')
+
+    // O "Pôr selo" do mestre, pelo seletor com as pastilhas (5f77f7de): nada marcado até escolher (conserto de 29/11).
+    const mesa = mestre.getByRole('complementary', { name: 'Mesa da batalha' })
+    const cartaDoLobo = mesa.getByRole('button', { name: /^Lobo .*: menu da carta$/ })
+    await cartaDoLobo.click()
+    await mestre.getByRole('menuitem', { name: /^Pôr selo/ }).click()
+    const selo = mestre.getByRole('dialog', { name: 'Pôr selo em Lobo' })
+    const condicao = selo.getByRole('button', { name: /^Condição/ })
+    await expect(condicao).toHaveAccessibleName(/Escolha uma condição/)
+    await condicao.click()
+    const painel = selo.getByRole('dialog', { name: 'Escolher a condição' })
+    const envenenado = painel.getByRole('option', { name: /^Envenenado/ })
+    await expect(envenenado).toBeVisible()
+    await expect(painel.getByRole('option', { name: /^Outro nome/ })).toBeVisible()
+    await expect(painel.locator('[data-escolhida]'), 'nada marcado antes de escolher').toHaveCount(0)
+    // Cada condição com a pastilha dela (sem pastilha, o lugar fica vazio: `.lb-cs-sel__vaga`).
+    await expect(envenenado.locator('.lb-cs-sel__vaga')).toHaveCount(0)
+    await envenenado.click()
+    await expect(painel).toBeHidden()
+    await expect(condicao).toHaveAccessibleName('Condição Envenenado')
+    await expect(condicao.locator('.lb-cs-sel__vaga')).toHaveCount(0)
+    // Reaberto, só a escolhida fica marcada; escolher a mesma só fecha.
+    await condicao.click()
+    await expect(painel.locator('[data-escolhida]')).toHaveCount(1)
+    await expect(envenenado).toHaveAttribute('data-escolhida', 'true')
+    await envenenado.click()
+    await expect(painel).toBeHidden()
+    await selo.getByRole('button', { name: /^Pôr / }).click()
+    await expect(selo).toBeHidden()
+    await expect(cartaDoLobo).toHaveAccessibleName(/Envenenado/)
+
+    // A Mesa da batalha com a diagonal (29/11/2026): na vez do Corvo, a Rosa Fúnebre dele oferece as 8 setas, e a
+    // diagonal escolhida acende a linha inteira no mapa do mestre (do Corvo em 7,1 até 3,5: 4 casas).
+    const rosaNaMesa = mesa.getByRole('radio', { name: new RegExp(`^${ROSA}`) })
+    for (let vezes = 0; vezes < 4 && !(await rosaNaMesa.isVisible()); vezes += 1) {
+      await mesa.getByRole('button', { name: 'Passar a vez' }).click()
+      await mestre.waitForTimeout(1500)
+    }
+    await rosaNaMesa.click()
+    const lados = mesa.getByRole('group', { name: /Para onde a forma aponta/ })
+    await expect(lados.getByRole('radio')).toHaveCount(8)
+    await lados.getByTitle('Baixo e esquerda', { exact: true }).click()
+    await expect(lados.getByRole('radio', { name: 'Baixo e esquerda', exact: true })).toBeChecked()
+    const chaoDoMestre = () => mestre.locator('[data-alcance-do-golpe]').first().getAttribute('data-alcance-do-golpe')
+    await expect.poll(chaoDoMestre, { timeout: ESPERA, message: 'a linha na diagonal acesa no mapa do mestre' }).toMatch(/^1:4:/)
+    await mesa.screenshot({ path: `${FOTOS}/mesa-diagonal-01.png` })
   } finally {
     console.log(usos.join(String.fromCharCode(10)))
     await jogadora.screenshot({ path: test.info().outputPath('jogadora-no-fim.png') })
