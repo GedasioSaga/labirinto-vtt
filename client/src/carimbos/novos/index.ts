@@ -74,6 +74,7 @@ import { carimbo as galinhas, paleta as paletaDasGalinhas } from './galinhas'
 import { carimbo as pedrasComNeve, paleta as paletaDasPedrasComNeve } from './pedrasComNeve'
 import { carimbo as pegadasNaNeve, paleta as paletaDasPegadasNaNeve } from './pegadasNaNeve'
 import { carimbo as arvoreDeOssos, paleta as paletaDaArvoreDeOssos } from './arvoreDeOssos'
+import { carimbo as tamareira, paleta as paletaDaTamareira } from './tamareira'
 
 /**
  * OS CARIMBOS NOVOS de 14/11/2026 (itens 111 a 152 da lista do mestre,
@@ -215,6 +216,8 @@ export const CARIMBOS_NOVOS: readonly DefinicaoDeCarimbo[] = [
   pegadasNaNeve,
   // L09: o inferno. A árvore de ossos é a árvore congelada em vértebras, costelas e dedos.
   arvoreDeOssos,
+  // L12: o deserto. A tamareira ficou fora até pintar no tempo das outras árvores (29/11/2026: 616 ms para 259 ms na régua).
+  tamareira,
 ]
 
 /** Todas as cores chapadas dos novos, para o teste de "não estoura" (`embutidos.test.ts`). */
@@ -301,4 +304,5 @@ export const PALETA_DOS_NOVOS: readonly Rgb[] = [
   ...paletaDasPedrasComNeve,
   ...paletaDasPegadasNaNeve,
   ...paletaDaArvoreDeOssos,
+  ...paletaDaTamareira,
 ]
