@@ -1,0 +1,672 @@
+# Plano: balanceador completo ("considerar tudo", 29/11/2026)
+
+Fonte: o literal de 29/11 ~01h25 no fim de `PEDIDOS.md` (print #88, a tabela do que o balanceador considera):
+"sobre isso eu quero que você melhore, é para considerar tudo, coloque para sempre que ter uma mudança ou
+adição adicionar no balanceamento e ter até um menu do que considerar e não considerar."
+
+O dono não responde perguntas: cada escolha deste plano é **decisão do Claude** (lista no §9), pelo
+recomendado. Plano escrito em 29/11/2026 01h28 (date), lendo o código da main em `ae0f6864`.
+
+**Ordem dura:** a construção começa **depois** que a leva das condições
+(`docs/design/condicoes-personalizaveis/PLANO.md`, workflow `wf_d5315db6-c40`) fechar e for publicada.
+Ela mexe em `lib/condicoes/*`, `lib/batalha/{selos,condicoes,marca,debuffs}.ts`,
+`lib/batalha/mecanica/*` e `stores/batalha/selos.ts`, e cria a mecânica v7. Os arquivos que se cruzam
+estão marcados com **[CRUZA]** no §6 e resumidos numa tabela no fim dele.
+
+---
+
+## 1. O que existe hoje (diagnóstico conferido no código)
+
+O caminho do "Testar" da tela **Comparar e balancear** (Livros > aba Testar a luta):
+
+```
+BalanceadorDaLuta.tsx:178  testarNoWorker(pedido)
+  -> balanceadorNoWorker.ts      (1 worker por pedido)
+  -> atendimentoDoBalanceador.ts:71  rodarBalanco
+  -> balanceador.ts:116          lutaContada (N lutas, semente por índice)
+  -> lutaAutomatica.ts:197-213   passo(): passivasDoRobo, depois jogadaDoRobo
+       -> robo.ts                decide (reação d20, cura, forma, ajuda, concentrar, golpe)
+       -> criarBatalhaStore      A MESMA regra da batalha do app (lutaAutomatica.ts:135)
+       -> mesaEmMemoria.ts       cópias das fichas, grade 12x8 só para nascer
+```
+
+Conferido:
+
+- **O motor é o mesmo da batalha** (`lutaAutomatica.ts:133-136`). Toda regra que o motor aplica sozinho
+  (selos, condições, dano, resistências, acumuladores, passiva de raça) já vale no balanceador. O que falta é
+  o que **alguém precisa decidir** (o robô) e o que **a mesa precisa oferecer** (posição, companion,
+  invocado, condições do mestre).
+- **Bug da marca: CONFIRMADO.** `lutaAutomatica.ts:189-214` responde passivas e a vez, mas nunca chama
+  `marcaDoRobo` (`robo.ts:649`). O caminho da Arena (`luta.ts:430`) e o do site (`roboDoDuelo.ts:99`) chamam.
+  Efeito: na luta automática o lembrete "Marcar o alvo?" (o Olhar Artístico do Vincent) fica parado na fila
+  (`marca.ts:326`), a marca nunca entra e o kit sai mais fraco do que é. O teste da marca no treino
+  (`marcaNoTreino.test.ts:148`) passa pelo treino do site (`lutaDeTreino`), não por `lutaAutomatica`: por isso
+  ninguém viu.
+- **Sem mapa:** a mesa do treino tem casas de nascer (`mesaEmMemoria.ts:323-330`) mas não oferece
+  `posicaoDoToken`, `mapaDoAlcance`, `deslocarToken`, `empurrarToken` (`mesaEmMemoria.ts:334-349`). Por isso o
+  alcance nunca é conferido (`lib/batalha/golpe.ts:1038`: sem pegada, `null`), aura e zona não existem
+  (`stores/batalha/nucleo.ts:93-108`: "a mesa sem mapa não tem aura") e empurrar/puxar não move ninguém
+  (`mesa.ts:125-134`).
+- **Achado novo, não estava no diagnóstico:** a mesa do treino também não tem `condicoesCriadas`
+  (`mesa.ts:113-118`, lida em `stores/batalha/selos.ts:200` e `nucleo.ts:127`). No balanceador, a condição
+  **criada pelo mestre no catálogo** entra só pelo nome, sem as peças dela. Depois da leva das condições, a
+  variação e a própria que moram na técnica valem; a do catálogo continua só nome. Entra na B4.
+- **Achado novo:** o robô monta todos os golpes da vez para **um alvo só** (`robo.ts:596`, `:389`). Se esse
+  alvo "não pode ser alvo" (bloqueio `naoAlvo`, `golpe.ts:401`), a regra recusa todos e o robô passa a vez.
+  A sugestão de alvo (`golpe.ts:1746-1760`) não confere o bloqueio. E a técnica de "vários alvos (até N)"
+  acerta só 1. Entra na B5.
+- **Achado novo:** o treino liga a batalha com `regras: null` (`lutaAutomatica.ts:250`): as regras do campo
+  da cena não entram. Fica de fora de propósito (a luta de teste não tem cena) e aparece na lista "o que
+  ficou de fora".
+
+---
+
+## 2. Inventário: tudo o que uma ficha pode ter x o que o robô faz
+
+Legenda: **SABE** = o robô decide e usa. **MOTOR** = a regra aplica sozinha, ninguém decide (já conta).
+**PULA** = o robô vê e não usa, calado. **IGNORA** = a mesa do treino não oferece, a regra nunca dispara.
+**Etapa** = onde passa a valer, e a opção do menu (§3) que a liga.
+
+### 2.1 Decisões da vez (ações)
+
+| Coisa | Hoje | Onde | Etapa / opção |
+|---|---|---|---|
+| Atacar com cada arma equipada (a mais forte primeiro) | SABE | `robo.ts:307-334` | fica |
+| Técnica de golpe com dano lido (ou "% da vida do alvo") | SABE | `robo.ts:379-393`, `:371-376` | fica |
+| Técnica marcada **À mão** no cartão, ou efeito "aMao" | PULA | `robo.ts:231` | fica pulada, com motivo (B3) |
+| Técnica de **custo "pergunta"** (a tela perguntaria) | PULA | `robo.ts:231`; passiva `:729` | B5, opção `custoPerguntado` (paga o custo de partida) |
+| Técnica sem ação ou de ação "passiva" | PULA | `robo.ts:231` | é passiva: vai pelas passivas |
+| Dano ilegível (sem número; "Dano da arma" sem arma) | PULA | `robo.ts:385-386`, `:374-375` | fica pulada, com motivo |
+| Custo em HP que derruba quem usa | PULA | `robo.ts:222-227` | fica (decisão sensata), com motivo |
+| Buff, "em si" ou "nos aliados" **com** número de dano | PULA | `robo.ts:256` | B9 (esperta: vira golpe com selo) |
+| Técnica sem dano que não é cura, Buff nem Debuff | PULA | `robo.ts:258` | fica, com motivo ("o robô não sabe o que ela faz") |
+| Cura abaixo de 60% (crítica 30%), 2 feridos no máximo | SABE | `robo.ts:127-133`, `:456-476` | opção `cura` |
+| Buff/Debuff sem dano só em rodada ímpar; sem selo só na rodada 1 | SABE (simples) | `robo.ts:266-269`, `:541-562` | opção `apoio`; B9 tira a paridade na esperta |
+| Concentrar (de graça na 3ª carga, ou esperando recarga 2x maior) | SABE | `robo.ts:621-631` | opção `concentrar` |
+| Alvo = inimigo de pé mais ferido | SABE (simples) | `robo.ts:596`, `golpe.ts:1746` | B5 (muda de alvo se recusado); B9 (esperta: abate) |
+| Vários alvos (até N) | PULA (só 1) | `robo.ts:389` | B5, sempre |
+| Área (linha, quadrado, raio, cruz, leque) | IGNORA (1 alvo, sem casas) | `robo.ts:389`; `golpe.ts:1038` | B7, opção `mapa` |
+| Variante da técnica (os chips da mira) | PULA (vai sem) | `robo.ts:349-368` | fica (a de partida), com motivo |
+| Bala especial da arma (`balaId`, a Bala de Prata) | PULA | `robo.ts:315`, `:349-368` | B5, opção `consumiveis` (a melhor bala que tiver) |
+| Surpresa | PULA (sempre `false`) | `robo.ts:315`, `:359` | fica (decisão de mesa, não de ficha) |
+| Perfurante | SABE (o da ficha) | `robo.ts:389` | fica |
+| Pergunta na hora | 1ª resposta | `robo.ts:353` | B9 (esperta: a resposta de mais dano) |
+| Imbuir | nunca ("Não") | `robo.ts:351-352` | B5, opção `imbuir` (Sim quando paga e sobra SP do golpe) |
+| Item consumível (pedido `item`) | PULA (nunca pede) | `combate.ts:569`; nenhum pedido de item em `robo.ts` | B5, opção `consumiveis` |
+| Transformação desligada que ele paga | SABE | `robo.ts:483-492` | opção `formas` |
+| Forma que **troca** outra ligada do mesmo grupo | PULA | `robo.ts:487` | B9 (esperta: troca se a nova é melhor) |
+| Forma em que **o mestre decide os números** | PULA | `robo.ts:487`, `mecanica/formaDoMestre.ts` | B9 (números de partida; sem eles, pula com motivo) |
+| Desfazer forma | PULA (nunca) | `robo.ts:112-113` | B9 (esperta: desfaz quando o custo por turno come o SP do golpe) |
+| Andar | IGNORA | `mesaEmMemoria.ts:334-349`; `duelo.ts:93-96` | B7, opção `mapa` |
+| Contra-ataque gasto em se mover (`mover` com `contraDe`) | PULA | `combate.ts:550` | B7 |
+| Evoluir (custo digitado) | PULA | `stores/batalha/tipos.ts:271` | fica, com motivo |
+| Contador manual | PULA | `stores/batalha/tipos.ts:350` | fica, com motivo |
+| Pedir ajuda ao aliado (`ajudaDe`) | "Só na mesa" | `lutaAutomatica.ts:134` | fica, com motivo |
+| Pôr selo à mão ("Pôr selo...") | PULA (de propósito) | `robo.ts:112` | fica |
+| Carta de **bando** (invocados) | PULA | `robo.ts:584` | B8, opção `invocacao` |
+
+### 2.2 Defesa (reação)
+
+| Coisa | Hoje | Onde | Etapa / opção |
+|---|---|---|---|
+| Rolar d20 com o bônus dos selos, ficar com a melhor saída (esquiva > metade > cheio) | SABE | `robo.ts:202-209`; `reacaoDoBoneco.ts:28-31`, `:56-58` | fica |
+| Vaga "Fica parado" | SABE | `reacaoDoBoneco.ts:55` | fica |
+| Saída **contra-ataque** | PULA (nunca) | `reacaoDoBoneco.ts:30` | B6, opção `contraAtaque` |
+| **Técnica de reação** (uso reação ou ativa-ou-reação, pedido `tecnica`) | PULA | `reacaoDoBoneco.ts:54-55`; `combate.ts:591-603`; `reacaoComTecnica.ts:204` | B6, opção `reacoes` |
+| Overload e Surpresa: só a técnica que vale contra elas defende | toma cheio | `reacaoDoBoneco.ts:54-55` | B6 (a técnica com `valeContra`) |
+| Devolve (peça `devolve`), defesa anula / fica / rola | PULA (vem com a técnica de reação) | `pecas.ts:383`; `modelo.ts:669-676` | B6 |
+| Reagir por perto (no lugar do aliado, `por`) | PULA | `combate.ts:601-602`; `reacaoComTecnica.ts:230` | B6 (só com o mapa: precisa de "perto") |
+| Rerolar com Ponto Saga | PULA | `combate.ts:577` | fica, com motivo |
+
+### 2.3 Fora da vez (passivas, lembretes)
+
+| Coisa | Hoje | Onde | Etapa / opção |
+|---|---|---|---|
+| Lembrete da passiva, "a cada turno", Preparação para a Batalha (+20 no maior atributo) | SABE | `robo.ts:684-698` | opção `passivas` |
+| Lembrete da saída da condição (sempre tenta sair) | SABE | `robo.ts:693-694` | fica |
+| Passiva "pronta" pelo gatilho, que ele paga | SABE | `robo.ts:723-733` | opção `passivas` |
+| Passiva de custo "pergunta" | PULA | `robo.ts:729` | B5, opção `custoPerguntado` |
+| Passiva "sempre" e passiva de raça | MOTOR | `robo.ts:709-711`; `pecas.ts:238` | fica |
+| Lembrete da **marca** ("Marcar o alvo?") | **BUG: nunca responde** | `lutaAutomatica.ts:189-214` x `luta.ts:430` | B3, sempre (é conserto) |
+
+### 2.4 Peças da técnica (`FAMILIAS_DAS_PECAS`, `lib/batalha/mecanica/pecas.ts:107`, mais o acumulador do editor)
+
+| Peça | Hoje | Onde | Etapa |
+|---|---|---|---|
+| `pergunta` | 1ª resposta | `robo.ts:353` | B9 (esperta escolhe) |
+| `imbuir` | nunca | `robo.ts:351-352` | B5 |
+| `gatilho` (Dispara sozinha, ao acertar / ao receber) | MOTOR; o "ativar" vira lembrete que o robô responde | `pecas.ts:216`, `:235`; `robo.ts:695-697` | fica |
+| `raca` | MOTOR | `pecas.ts:238` | fica |
+| `transformacao` (Overload, agir 2x, técnica nova) | SABE pelas formas; a carta extra é MOTOR | `robo.ts:483-492` | B9 completa |
+| `status` (muda atributo) | MOTOR (vem no golpe ou na forma) | `pecas.ts:301` | fica |
+| `diminui` | MOTOR | `pecas.ts:308` | fica |
+| `marca` | MOTOR no acerto; a pergunta "Marcar?" vai pela 1ª resposta | `pecas.ts:329`; `robo.ts:353` | B3 (lembrete) |
+| `invocacao` | PULA (sem dano: papel `null`) | `pecas.ts:365`; `robo.ts:253-259` | B8 |
+| `devolve` | PULA | `pecas.ts:383` | B6 |
+| `valor` (valores da ficha) | MOTOR (leitura) | `pecas.ts:359` | fica |
+| `resiste` | MOTOR | `pecas.ts:403` | fica |
+| `acumulador` (editor: `REGISTRO_DAS_PECAS`) | MOTOR (eventos, bônus); o gasto "na hora" vai pela resposta de partida | `acumuladorNaBatalha.ts:223`, `:403`; `robo.ts:353` | B9 (esperta gasta quando dá abate) |
+| peças novas da **v7** (leva das condições) | a mapear quando a leva fechar | `docs/design/condicoes-personalizaveis/PLANO.md` | B3 (o registro obriga) |
+
+### 2.5 Mecânica geral (`lib/batalha/mecanica/modelo.ts`)
+
+| Campo | Hoje | Onde | Etapa |
+|---|---|---|---|
+| `uso` ativa | SABE | `modelo.ts:651` | fica |
+| `uso` reacao / ativaOuReacao | PULA | idem; `reacaoDoBoneco.ts` | B6 |
+| `uso` passiva | SABE (passivas) | idem | fica |
+| `uso` manter ("Ligar e manter") | A CONFERIR na B3 (entra como ajuda se tiver selo; o custo por turno é lembrete) | `modelo.ts:646-651`; `robo.ts:692` | B3 classifica |
+| `teste` reação / não erra / resistência / disputa | MOTOR | `modelo.ts:206-211` | fica |
+| `alvo.forma` um | SABE | `modelo.ts:116` | fica |
+| `alvo.forma` varios (até N, dividir dano) | PULA (1 alvo) | `modelo.ts:117`; `robo.ts:389` | B5 |
+| `alvo.forma` linha / quadrado / raio / cruz / leque | IGNORA (1 alvo) | `modelo.ts:118-122` | B7 |
+| `alvo.quem` si / aliados | SABE (cura, ajuda) | `robo.ts:467`, `:556` | fica |
+| `alvo.quem` todos / escolha | PARCIAL (1 inimigo) | `modelo.ts:124` | B7 (a área poupa aliado) |
+| `alvo.estado` caído (Reviver) | PULA (caídos saem da lista) | `robo.ts:190`; efeito `reviver` `modelo.ts:333` | B5, opção `cura` (revive aliado caído) |
+| `corpoACorpo`, `alcanceDoValor`, `areaDoValor` | IGNORA (sem conferir alcance) | `modelo.ts:559-561`; `golpe.ts:1038` | B7 |
+| `exigeEtiqueta` (material, kit magnético) | MOTOR | `modelo.ts:561` | fica |
+| `custos` SP / HP / Escudo | SABE (a regra cobra) | `robo.ts:222-236` | fica |
+| `custoEmItem` (gasta da mochila) | MOTOR (a regra apaga sem item) | `modelo.ts:398-399` | fica |
+| `limite` (usos, recarga) | MOTOR | `modelo.ts:102` | fica |
+| `acao` movimento | MOTOR (a regra cobra a Ação de Movimento) | `modelo.ts:561` | B7 (o robô também anda) |
+| `golpe` bate (impacto, cortante, perfurante) e causa (queimadura, veneno, congelamento, choque, cegueira, enfraquecer, outro) | MOTOR | `modelo.ts:469-470`, `:484-495` | fica |
+| Efeito `selo` | SABE (ajuda, debuff, golpe com selo) | `modelo.ts:324`; `robo.ts:494-529` | fica |
+| Efeito `cura` | SABE | `modelo.ts:327`; `robo.ts:431-476` | fica |
+| Efeito `tirarSelos` | A CONFERIR na B3 (entra como cura quando `limpezaDe` lê; senão pula) | `modelo.ts:329`; `mecanicasAMao.ts:1441` | B5 (esperta tira o negativo pior) |
+| Efeito `dreno` | MOTOR | `modelo.ts:331` | fica |
+| Efeito `reviver` | PULA | `modelo.ts:333` | B5 |
+| Efeito `mover` (empurra, puxa, leva quem usa) | IGNORA (sem `deslocarToken`) | `modelo.ts:335`; `mesa.ts:134` | B7 |
+| Efeito `zona` | IGNORA (sem posição) | `modelo.ts:337`; `nucleo.ts:98` | B7 |
+| Efeito `aMao` | PULA | `modelo.ts:339` | fica, com motivo |
+
+### 2.6 Condições (`lib/condicoes/modelo.ts`)
+
+| Família (`FAMILIAS_DA_CONDICAO`, `:65`) | Hoje | Etapa |
+|---|---|---|
+| `vez`, `atributo`, `danoCura`, `gatilho`, `marca`, `contra`, `anula`, `ataque` | MOTOR | fica |
+| `bloqueio` perdeVez, naoReage, reageDesv, naoDesvia, naoTecnica, soSimples | MOTOR | fica |
+| `bloqueio` **naoAlvo** | MOTOR recusa, e o robô perde a vez (alvo único) | B5 |
+| `bloqueio` **naoMove** | IGNORA (ninguém anda) | B7 (o robô respeita) |
+| `deslocamento` (% do passo, Lento) | IGNORA (ninguém anda; o limite já lê o %: `acoes.ts:98`) | B7 |
+| `aura` | IGNORA (`nucleo.ts:93-108`) | B7 |
+| Saídas (`TIPOS_DE_SAIDA`, `:174`): teste, pagar, cura, dano, agir | SABE (sempre tenta sair, `robo.ts:694`) | fica |
+| Prazo (turnos, próximo golpe, até tirar, batalha) | MOTOR | fica |
+| Condição **criada pelo mestre no catálogo** | IGNORA as peças (só o nome) | B4, opção `condicoesDoMestre` |
+| Selos com regra pelo nome (`SELOS_COM_REGRA`, `lib/batalha/condicoes.ts:144`) | MOTOR | fica |
+
+### 2.7 Itens e armas (`lib/itens/modelo.ts:18`, `lib/batalha/itemNaBatalha.ts`)
+
+| Coisa | Hoje | Onde | Etapa |
+|---|---|---|---|
+| Arma corpo / fogo / híbrida / arremesso | SABE (Atacar) | `robo.ts:216-219`, `:323-334` | fica |
+| Arma **montada** (construtor C8, efeito com usos) | PULA | `robo.ts:308-310` | B5 (o dano das peças pela mesma leitura do item) |
+| Arma de dano à mão | PULA | `robo.ts:218` | fica, com motivo |
+| Arma de pente vazio ou recarregando | PULA até voltar | `robo.ts:218` | fica |
+| Munição / balas especiais | PULA a especial | `robo.ts:315` | B5 |
+| **Consumível** ("Ao usar": curar, tirar condição, condição, dano, muda atributo) | PULA | `itemNaBatalha.ts:46`, `:157` | B5 |
+| Equipamento (bônus de CA, Escudo, atributo) | MOTOR | `lib/itens/editorDoItem.ts:74` | fica |
+| "Ao acertar" da arma | MOTOR | `lib/batalha/aoAcertarDoItem.ts` | fica |
+| Outros (só narra) | não se aplica | `itemNaBatalha.ts:56-69` | fica |
+
+### 2.8 Companions, invocação
+
+| Coisa | Hoje | Onde | Etapa |
+|---|---|---|---|
+| Companions da ficha (Rei Lázaro com 3) | IGNORA (mesa sem `porCompanionsAoLado`, vagas fixas) | `mesaEmMemoria.ts:25-26`, `:334-349`; `mesa.ts:57-65` | B8, opção `companions` |
+| Técnica de invocação | PULA (e a mesa sem `criarInvocado`) | `robo.ts:113`; `mesa.ts:45-56` | B8, opção `invocacao` |
+| Dano de vaga nascida no meio da luta | fica FORA do balanço | `balanceador.ts:130` | B8 (soma no dono) |
+
+### 2.9 Mapa e cena
+
+| Coisa | Hoje | Etapa |
+|---|---|---|
+| Posição, alcance, parede | IGNORA (`golpe.ts:1031-1038`; `MAPA_SEM_PAREDES` em `lib/batalha/alcance/quemEntra.ts:25`) | B7 |
+| Luz e escuridão (requisito) | IGNORA ("não sei", `mesa.ts:80-83`) | fica, com motivo (a arena de teste não tem luz) |
+| Regras do campo da cena | IGNORA (`lutaAutomatica.ts:250`) | fica, com motivo |
+
+---
+
+## 3. O menu "O que considerar"
+
+### 3.1 Onde e como
+
+Um bloco recolhível **"O que considerar"** na tela, entre a meta e os botões Testar / Achar os números
+(`BalanceadorDaLuta.tsx:445`). Uma linha por opção com chave liga/desliga e uma frase do que ela faz.
+Embaixo, o seletor **Estratégia do robô: Simples ou Esperta**. Padrão: **tudo ligado** e **Esperta**.
+Botão "Ligar tudo". O menu mostra **só as opções já construídas** (cada etapa acrescenta as suas): nada de
+chave apagada esperando etapa futura.
+
+As opções vivem em um objeto só, `OpcoesDoRobo` (arquivo novo `lib/treino/opcoesDoRobo.ts`, puro):
+
+```ts
+// ilustrativo
+interface OpcoesDoRobo {
+  estrategia: 'simples' | 'esperta'
+  cura: boolean; apoio: boolean; concentrar: boolean; passivas: boolean; marca: boolean
+  formas: boolean; consumiveis: boolean; imbuir: boolean; custoPerguntado: boolean
+  reacoes: boolean; contraAtaque: boolean; mapa: boolean
+  companions: boolean; invocacao: boolean; condicoesDoMestre: boolean
+}
+OPCOES_DE_HOJE        // exatamente o robô de hoje: o site e a Arena usam este
+OPCOES_DO_BALANCEADOR // tudo ligado + 'esperta': o padrão da tela
+```
+
+| Opção (rótulo na tela) | Desligada = | Etapa |
+|---|---|---|
+| Curar aliados | o robô nunca cura | B4 (já existe) |
+| Buff e Debuff | nunca usa técnica de apoio | B4 (já existe) |
+| Concentrar | nunca concentra | B4 (já existe) |
+| Passivas e lembretes | responde todo lembrete com "Agora não" e nunca ativa | B4 (já existe) |
+| Marca | responde "Agora não" à marca | B4 |
+| Transformações | nunca ativa forma | B4 (já existe) |
+| Condições do mestre | a criada no catálogo vale só pelo nome (o de hoje) | B4 |
+| Itens consumíveis e balas | nunca usa item nem bala especial | B5 |
+| Imbuir | sempre "Não" | B5 |
+| Custo perguntado na hora | pula a técnica de custo "pergunta" | B5 |
+| Técnicas de reação | defende só com o d20 | B6 |
+| Contra-ataque | nunca escolhe a saída contra | B6 |
+| Mapa (andar, alcance, área, aura, zona, empurrar) | luta sem posição, como hoje | B7 |
+| Companions | entram só as fichas escolhidas | B8 |
+| Invocação | pula a técnica de invocar | B8 |
+| Estratégia Simples / Esperta | Simples = o robô de hoje | B9 (Esperta) |
+
+### 3.2 A opção vale no Worker
+
+- `protocoloDoBalanceador.ts`: os dois pedidos (`balanco`, `achar`) ganham `opcoes?: OpcoesDoRobo`.
+- `atendimentoDoBalanceador.ts`: `opcoesDoFio(valor)` relê; chave desconhecida é ignorada, chave ausente
+  vale o padrão do balanceador (página e worker saem no mesmo pacote), tipo torto = erro de forma.
+- `balanceador.ts`: `rodarBalanco` e `medir` (do "Achar os números") passam `opcoes` para
+  `lutaContada`/`lutaAutomatica` (`PedidoDeLuta.opcoes`, ausente = `OPCOES_DE_HOJE`). A luta típica refeita
+  (`balanceador.ts:198`) leva as mesmas opções.
+- `stores/balanceadorStore.ts`: `opcoes` no estado e na chave da montagem (`chaveDaMontagem(..., extra)`):
+  mudar uma opção deixa o resultado de antes marcado como velho, como mudar a semente.
+- Mesma semente + mesmas opções = mesma luta. Opção diferente = outra luta (dito no resultado).
+
+### 3.3 O resultado diz o que ficou de fora
+
+`BalancoDaSerie` ganha `cobertura` (tipo em `balanceadorComum.ts`), montada no worker:
+
+1. **Desligado por você:** as opções desligadas, por nome.
+2. **O robô ainda não faz:** as linhas `pula` do registro (§4) que aparecem nas fichas desta luta, com o
+   motivo do registro ("luz e escuridão: a arena de teste não tem luz").
+3. **Técnicas puladas, por ficha:** inventário estático das fichas (arquivo novo
+   `lib/treino/inventarioDaLuta.ts`, roda uma vez antes das lutas, usa as mesmas leituras do robô:
+   `tecnicasNoMenu`, `formasNoMenu`, `passivasDe`, `vagasDeUsarNaBatalha`). Frase:
+   "Vincent: pulou 3 técnicas: Olhar Artístico (custo perguntado na hora), Desenho Livre (dano à mão),
+   Golpe Final (o custo em HP o derrubaria)."
+4. **Nunca usou em N lutas:** técnica que o robô sabe usar mas teve 0 usos (dos `usos` que `lutaContada` já
+   conta). Frase: "Bolha: nunca usada em 100 lutas (ninguém ficou abaixo de 60%)", quando o motivo é
+   conhecido, ou só "nunca usada".
+
+Na tela (`ResultadoDoBalanco.tsx`), um cartão **"O que ficou de fora"** logo abaixo do placar, recolhido
+quando está vazio ("Considerou tudo o que as fichas têm").
+
+---
+
+## 4. O "sempre": toda peça nova entra no balanceador
+
+### 4.1 O registro único
+
+Arquivo novo **`client/src/lib/treino/coberturaDoRobo.ts`** (puro, sem React, sem store). Uma tabela por
+eixo, cada uma tipada como `Record` exaustivo da união do motor, com `satisfies`:
+
+```ts
+// ilustrativo
+type Cobertura =
+  | { como: 'motor' }                                            // a regra aplica sozinha
+  | { como: 'robo'; opcao: keyof OpcoesDoRobo | null }           // o robô decide (null = sempre)
+  | { como: 'pula'; motivo: string; opcao?: keyof OpcoesDoRobo } // o motivo vai para a tela
+
+COBERTURA_DAS_PECAS          satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>
+COBERTURA_DOS_EFEITOS        satisfies Record<Efeito['tipo'], Cobertura>
+COBERTURA_DOS_USOS           satisfies Record<UsoDaMecanica, Cobertura>
+COBERTURA_DAS_FORMAS         satisfies Record<FormaDoAlvo['tipo'], Cobertura>
+COBERTURA_DOS_TIPOS_DO_GOLPE satisfies Record<TipoDoGolpe, Cobertura>
+COBERTURA_DA_CONDICAO        satisfies Record<FamiliaDaPecaDaCondicao, Cobertura>
+COBERTURA_DOS_BLOQUEIOS      satisfies Record<BloqueioDaCondicao, Cobertura>
+COBERTURA_DAS_SAIDAS         satisfies Record<TipoDaSaida, Cobertura>
+COBERTURA_DOS_ITENS          satisfies Record<TipoDoItem, Cobertura>
+COBERTURA_DAS_PECAS_DO_ITEM  satisfies Record<PecaDoItem['tipo'], Cobertura>
+COBERTURA_DOS_PEDIDOS        satisfies Record<PedidoDeAcao['tipo'] | PedidoDeReacao['tipo'] | PedidoDePassiva['tipo'], Cobertura>
+COBERTURA_DAS_ACOES_DA_LOJA  satisfies Record<AcaoDaLoja, Cobertura>          // cada função da store da batalha
+COBERTURA_DA_MESA            satisfies Record<keyof MesaDaBatalha, Cobertura> // cada capacidade da mesa
+```
+
+O robô **lê os motivos daqui** (o "pula" do `robo.ts` deixa de ser texto solto). Assim o registro entra no
+pacote do Worker (o robô é embutido em `lobby/nuvem` via `duelo.ts`): o tsc do Worker também confere.
+
+### 4.2 Como falha
+
+1. **tsc (portão principal, roda em toda publicação):** tipo novo na união (peça, efeito, uso, forma,
+   família de condição, bloqueio, saída, tipo de item, pedido, função nova da store, capacidade nova da
+   mesa) sem linha na tabela = erro de tipo no `satisfies`. O `scripts/publicar-versao.cjs` roda o tsc de
+   `lobby/nuvem` e a publicação do app roda o tsc do client: nada sai sem a linha. É o portão que não
+   depende de alguém lembrar de rodar teste (o dono pediu testes só quando ele mandar).
+2. **`coberturaDoRobo.test.ts` (o que o tsc não vê):**
+   - cada lista de execução (`FAMILIAS_DAS_PECAS`, `FAMILIAS_DA_CONDICAO`, `BLOQUEIOS_DA_CONDICAO`,
+     `TIPOS_DE_SAIDA`, `TIPOS_DO_ITEM`, `TIPOS_QUE_BATEM` + `TIPOS_QUE_CAUSAM`, `SELOS_COM_REGRA`, as chaves
+     de `REGISTRO_DAS_PECAS` do editor, as funções do estado da store criada por `criarBatalhaStore`) tem
+     linha, e nenhuma linha sobra;
+   - cada `opcao` citada existe em `OpcoesDoRobo`, e cada motivo tem pelo menos 12 caracteres;
+   - o inventário (`inventarioDaLuta`) passado em **todos os modelos de técnica e de item de fábrica**
+     (`mecanica/modelos.ts`, `modelosDaArma.ts`, `modelosDeItem.ts`) e nas condições de fábrica não dá
+     nenhuma classificação "desconhecida".
+   Mensagem do vermelho: "Peça nova XYZ sem linha em lib/treino/coberturaDoRobo.ts: diga como o robô a usa
+   ou por que pula."
+3. **Quem cria mecânica nova** faz 3 coisas: a linha no registro; se for `robo`, o uso no robô atrás da
+   opção; se pedir opção nova, a chave no menu. O cabeçalho de `coberturaDoRobo.ts` e o do registro do
+   editor (`components/batalha/editor/pecas/registro.ts`) dizem isso em uma linha.
+
+---
+
+## 5. Mapa simples e custo de performance
+
+### 5.1 O custo de hoje (medido em 28/11, `tmp/rel-kit-magnetico/notas.md:100-122`)
+
+| Medida | Valor |
+|---|---|
+| 100 lutas 6x6 (sonda `rodarSerie`, Marinheiro, semente 1) | 2,6 a 4,2 s em 06/11; **22,6 s** em 28/11 (1540 rodadas) |
+| Por luta | ~225 ms (~15 rodadas, ~1,2 ms por vez) |
+| Perfil dos 22,6 s | `setState` do zustand 3,0 s (copia o estado a cada gravação), `normalizar` 1,0 s, `danoSugeridoDoAtaque` 1,6 s, o robô decidindo 4,1 s, o resto espalhado |
+| "Testar" 500 lutas 6x6 hoje (conta sobre o medido) | ~110 s |
+| "Achar os números" 6x6 hoje (40 lutas x 8 a 20 tentativas + 200 de conferência; conta) | ~2 a 4 min |
+
+### 5.2 Estimativa do mapa (ordem de grandeza, sobre o perfil medido)
+
+- Andar: uma busca em largura em 96 casas (12x8) por vez: 10^2 a 10^3 operações, menos de 0,05 ms.
+- Conferir alcance e área: `foraDasCasas` por tentativa de golpe, 3 a 10 tentativas por vez: menos de 1 ms
+  por luta.
+- Aura e zona: `fichasNaAura` com 12 fichas, só quando há selo de aura (`temAura` corta antes).
+- **O caro é o passo a mais:** andar é uma gravação a mais na store por vez (~180 por luta 6x6, sobre ~500
+  passos de hoje). Com o `setState` de hoje, **+25% a +40%** no tempo. Sem otimizar: 22,6 s viram ~30 s por
+  100 lutas 6x6. Por isso a otimização (B1) vem antes e o mapa (B7) tem portão de tempo medido.
+
+### 5.3 O mapa do teste
+
+- **Grade:** a da Arena que a mesa já usa para nascer: 12x8 com 2 lados (`GRADE_DO_TREINO`), casas iniciais
+  de `casasIniciais` (Lado A nas 2 colunas da esquerda, B nas 2 da direita, `mesaEmMemoria.ts:271-291`).
+  Distância entre os lados: 8 a 11 casas. Sem paredes (o mapa do alcance com a grade real e sem segmentos).
+- **Mesa:** `criarMesaEmMemoria` ganha posições mutáveis (só com `opcoes.mapa`) e passa a oferecer
+  `posicaoDoToken`, `mapaDoAlcance`, `deslocarToken`, `empurrarToken`, `voltarEmpurrao`. Com isso o motor
+  liga sozinho o alcance (`golpe.ts:1038`), a aura e a zona (`nucleo.ts:98`) e o empurrar/puxar.
+- **Andar do robô** (arquivo novo `lib/treino/movimentoDoRobo.ts`, puro e determinístico):
+  1. a vez começa; se `naoMove`, não anda;
+  2. para cada golpe candidato, na ordem de hoje: se o alvo já está no alcance, nada a andar;
+  3. senão, busca a casa mais perto (passos de `passoEmBatalha`, sem paredes, casas ocupadas fora) dentro do
+     limite da vez (`acoes.blocos.limite`, que já lê o rank de Agilidade e o % de deslocamento,
+     `acoes.ts:98`) de onde o golpe alcança; vale o primeiro golpe que dá; empate pela ordem das casas;
+  4. nenhum alcança: anda o limite inteiro na direção do alvo e tenta o que couber (concentrar, apoio);
+  5. limite nulo (ficha sem rank de Agilidade): 6 casas por vez, e o resultado avisa.
+  Cada andar é um passo da luta: `somarCaminho` na store e a posição na mesa.
+- **Área:** com o mapa, a técnica de área escolhe o centro e a direção que pegam mais inimigos e nenhum
+  aliado (quando pega todos), por `fichasNaForma` (`lib/batalha/alcance/quemEntra.ts:102`); o pedido leva
+  `ponto`, `centroId` e `direcao`.
+- **A luta gravada** (`LutaGravada`, pausar e voltar) ganha as posições: `VERSAO_DA_LUTA_GRAVADA` 2; a 1
+  continua sendo lida (sem mapa).
+- **Portão de tempo da B7:** 100 lutas 6x6 com mapa até 1,4x o número da B1 (meta: 7 s ou menos).
+
+---
+
+## 6. Etapas (em sequência, 1 dono por vez)
+
+Antes de cada etapa: `git status` (não pegar `net/protocol.ts`, `stores/batalha/ordem.ts` nem arquivos de
+outras frentes), disco de 8 GB ou mais, RAM de 6 GB ou mais, **1 tsc por vez**
+(`NODE_OPTIONS=--max-old-space-size=6656`). Commit só dos próprios caminhos (`git commit -- <caminhos>`). Ao
+fim de cada etapa: tsc do client e, quando mexer no robô ou na store, `tsc -p lobby/nuvem/tsconfig.json` +
+`lib/nuvem/pureza.test.ts`. Testes: os 1 a 3 de cada etapa, e só eles (a B1 é linha de otimização: com
+testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
+
+### B0. Esperar a leva das condições
+
+- Pronto quando: o workflow `wf_d5315db6-c40` fechou (E1-E8), passou no verificador e saiu publicado; a
+  0.6.16 também.
+- Nada a construir. Ler o PLANO das condições para as famílias novas da v7 (entram no registro da B3).
+
+### B1. Otimizar o motor do treino (1 thread)
+
+- Dono: `otimizador-performance`.
+- Arquivos: `stores/batalha/*` (**[CRUZA]** `stores/batalha/selos.ts`, E3 das condições; `nucleo.ts`, onde a
+  leva lê `condicoesCriadas`), `stores/batalhaFabrica.ts`, `lib/batalha/golpe.ts` (cache de
+  `danoSugeridoDoAtaque` por ficha e arma dentro da vez), `lib/treino/robo.ts` (o que não muda dentro da vez
+  calculado uma vez), `lib/treino/lutaAutomatica.ts`.
+- Rumo (medir antes de cada mudança, perfil no `cemLutas.desempenho`): gravação da store sem copiar o estado
+  inteiro no modo treino (`criarBatalhaStore` já recebe `treino: true`), `normalizar` só do que mudou,
+  registro de texto opcional nas lutas contadas (a luta típica é refeita com registro), a fórmula do dano
+  lida uma vez por vez.
+- Pronto quando: 100 lutas 6x6 em **5 s ou menos** (o alvo do teste de desempenho), medido 3 vezes; e a
+  mesma semente dá **o mesmo resumo** de antes, byte a byte, no treino, no duelo e na luta v4.
+- Testes (3): `cemLutas.desempenho.test.ts` (existe); novo `lutaAutomatica.igual.test.ts`: 20 sementes 2x1 e
+  6x6, o hash do registro igual ao gravado antes da otimização (gravado na main antes de mexer);
+  `lutasNoWorker.test.ts` (existe).
+
+### B2. Lutas em paralelo
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/treino/balanceadorNoWorker.ts`, `balanceador.worker.ts`, `atendimentoDoBalanceador.ts`,
+  `balanceador.ts` (as N lutas por índice divididas em K partes; a soma na ordem do índice), novo
+  `lib/treino/divisaoDasLutas.ts` (puro: dividir e juntar).
+- K = o menor entre 4 e `navigator.hardwareConcurrency - 1`, e 1 quando `navigator.deviceMemory` é 4 ou
+  menos (a máquina do dono fica sem RAM). O "Achar os números" divide cada tentativa de 40 lutas. Cancelar
+  fecha todos.
+- Pronto quando: K workers dão o **mesmo** `BalancoDaSerie` e a mesma proposta que 1 worker; 500 lutas 6x6
+  na metade do tempo da B1 ou menos numa máquina de 4 núcleos.
+- Testes (2): `divisaoDasLutas.test.ts` (dividir + juntar = o de 1 worker, com 3 partes); medir 500 lutas com
+  1 e com K workers (impresso, sem teto).
+
+### B3. Conserto da marca, as opções e o registro (o "sempre")
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/treino/lutaAutomatica.ts` (a marca antes das passivas, como `luta.ts:429-433`;
+  `PedidoDeLuta.opcoes`), novo `lib/treino/opcoesDoRobo.ts`, novo `lib/treino/coberturaDoRobo.ts` + teste,
+  `lib/treino/robo.ts` (recebe `opcoes`, padrão `OPCOES_DE_HOJE`; motivos do registro), `lib/treino/luta.ts`
+  e `lobby-site/dados/roboDoDuelo.ts` (passam `OPCOES_DE_HOJE` de forma explícita), cabeçalho de
+  `components/batalha/editor/pecas/registro.ts` (1 linha) **[CRUZA: lê `FamiliaDaPeca`, `Efeito`,
+  `FamiliaDaPecaDaCondicao`, `BLOQUEIOS_DA_CONDICAO` e a v7, que a leva muda]**.
+- Pronto quando: a luta automática responde a marca; o registro cobre tudo do §2 (inclusive a v7) e as duas
+  linhas "A CONFERIR" (`manter`, `tirarSelos`) estão classificadas; tsc do client e do Worker limpos.
+- Testes (3): (1) Vincent contra Marinheiro em `lutaAutomatica`: o lembrete é respondido e o "Marcado" entra;
+  (2) `coberturaDoRobo.test.ts`; (3) o duelo e a luta v4 com `OPCOES_DE_HOJE` dão o mesmo registro de antes
+  (o site não muda).
+
+### B4. O menu e o "o que ficou de fora" (mais as condições do mestre)
+
+- Dono: `programador-frontend` (com as skills de design do §2l para o bloco novo).
+- Arquivos: `components/livros/BalanceadorDaLuta.tsx`, `ResultadoDoBalanco.tsx`, `balancear.css`,
+  `stores/balanceadorStore.ts`, `lib/treino/protocoloDoBalanceador.ts`, `atendimentoDoBalanceador.ts`,
+  `balanceador.ts`, `balanceadorComum.ts`, novo `lib/treino/inventarioDaLuta.ts`, `lib/treino/mesaEmMemoria.ts`
+  (`condicoesCriadas` com o catálogo do mestre que o pedido leva) **[CRUZA: `condicoesCriadas` é lida em
+  `stores/batalha/selos.ts:200` e `nucleo.ts`, que a leva mexe]**.
+- Opções desta etapa: cura, apoio, concentrar, passivas, marca, formas, condições do mestre.
+- Pronto quando: desligar uma opção muda o resultado e aparece em "Desligado por você"; o cartão "O que
+  ficou de fora" lista as técnicas puladas por ficha com o motivo; a condição criada no catálogo vale com as
+  peças. Até 3 prints da tela e passeio só por cliques (memória "jornada só por gesto").
+- Testes (3): (1) `opcoesDoFio`: torto recusado, ausente = padrão; (2) `inventarioDaLuta` de uma ficha com
+  técnica À mão, custo perguntado e custo em HP que derruba: as 3 com os motivos certos; (3) técnica que põe
+  uma condição criada do mestre com "Efeito na vez 5" tira 5 no balanceador com a opção ligada, e só o nome
+  vale com ela desligada.
+
+### B5. Itens, vários alvos, alvo trancado, Imbuir, custo perguntado
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/treino/robo.ts` e arquivo novo `lib/treino/roboDosItens.ts` (o robô já tem 743 linhas: os
+  itens moram à parte), `coberturaDoRobo.ts`, `inventarioDaLuta.ts`. Lê `lib/batalha/itemNaBatalha.ts`
+  **[CRUZA: `aoAcertarDoItem.ts` é da E3 das condições; aqui só leitura]**.
+- O que entra: consumível de cura no lugar da técnica de cura que falta (mesmo limiar de 60% e 30%);
+  consumível de dano ou de condição como golpe candidato; a melhor bala que tiver; arma montada pelo dano das
+  peças; "vários (até N)" nos N inimigos mais feridos; alvo que a regra recusa (`naoAlvo`) = o próximo
+  inimigo; Reviver no aliado caído; Imbuir "Sim" quando paga e sobra SP para o golpe mais forte; custo
+  "pergunta" pago pelo valor de partida.
+- Pronto quando: as opções novas aparecem no menu e as coisas delas somem do "ficou de fora".
+- Testes (3): (1) ficha só com Poção, abaixo de 60%: bebe; (2) técnica "até 3 alvos" contra 3 inimigos: os 3
+  levam dano; (3) o alvo mais ferido com "não pode ser alvo": o robô bate no seguinte e não passa a vez.
+
+### B6. Defesa: técnica de reação e contra-ataque
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/arena/reacaoDoBoneco.ts` (função nova `reacaoDoRobo` com as opções; `reacaoDoBoneco` fica
+  igual para a Arena do app), arquivo novo `lib/treino/roboDaReacao.ts`, `lib/treino/robo.ts`
+  (`reacaoPendente`), `lib/treino/lutaAutomatica.ts` (o contra-ataque guardado em `turnos.contras` vira golpe
+  com `contraDe`). Lê `lib/batalha/reacaoComTecnica.ts`.
+- Regra (Simples e Esperta iguais aqui): golpe de Overload ou Surpresa = a técnica com `valeContra`, se tiver;
+  senão, a técnica de reação que anula quando o golpe tira 25% ou mais da vida de agora e ele paga; senão, o
+  d20 de hoje. Contra-ataque: quando o dado o libera e o melhor golpe dele vale mais que a metade do dano que
+  a esquiva evitaria.
+- Pronto quando: reação com técnica e contra-ataque aparecem nos usos da tabela "mais usadas".
+- Testes (3): (1) golpe de Overload contra quem tem reação que vale contra Overload: usa; (2) golpe forte
+  contra quem tem "anula": usa e paga; (3) mesma semente, opção desligada = o registro de hoje.
+
+### B7. Mapa simples
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/treino/mesaEmMemoria.ts`, `lib/treino/lutaAutomatica.ts` (o passo de andar, `LutaGravada`
+  v2), novo `lib/treino/movimentoDoRobo.ts`, `lib/treino/robo.ts` (golpe filtrado pelo alcance, área com
+  centro e direção), `coberturaDoRobo.ts`, `cemLutas.desempenho.test.ts` (caso com mapa). Lê
+  `lib/batalha/{movimentoEmBatalha,deslocamento,zona,aura}.ts` e `lib/batalha/alcance/quemEntra.ts`.
+- Pronto quando: com o mapa ligado, o corpo a corpo anda até o alvo, a área pega quem está junto, a aura e
+  a zona valem, empurrar move; **portão de tempo**: 100 lutas 6x6 com mapa até 1,4x a B1.
+- Testes (3): (1) espadachim a 9 casas: anda e bate na mesma vez quando o limite deixa, e só anda quando
+  não deixa; (2) raio 1 em 2 inimigos colados e 1 aliado longe: pega os 2 e poupa o aliado; (3) o desempenho
+  com mapa (impresso, com o teto).
+
+### B8. Companions e invocação
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/treino/mesaEmMemoria.ts` (vagas que nascem na luta, ids como `a1c1` e `a1i1`;
+  `porCompanionsAoLado`, `tirarTokensDosCompanions`, `criarInvocado`, `tirarInvocado`, `limparInvocados`),
+  `lib/treino/lutaAutomatica.ts` (`escolherCompanions` com todos os companions da ficha antes da 1ª vez),
+  arquivo novo `lib/treino/roboDosInvocados.ts` (invocar, colocar ao lado, jogar a carta do bando com
+  `agirComInvocado`), `lib/treino/balanceador.ts` (a vaga nascida soma no dono: "Rei Lázaro (com
+  companions)").
+- Pronto quando: os companions da ficha entram e batem; a técnica de invocação invoca e o invocado age; o dano
+  deles aparece na linha do dono.
+- Testes (3): (1) Rei Lázaro com 3 companions: 3 vagas novas no Lado A, cada uma com dano acima de 0 em 20
+  lutas; (2) técnica de invocação: o invocado nasce e golpeia na carta do bando; (3) o contador do companion
+  soma no dono e o total do lado fecha.
+
+### B9. Estratégia Esperta e formas completas
+
+- Dono: `programador-frontend`.
+- Arquivos: `lib/treino/robo.ts` e arquivo novo `lib/treino/roboEsperto.ts`, `coberturaDoRobo.ts`.
+- Esperta = a Simples mais: (a) o alvo que cai com um golpe vem primeiro (abate); (b) o dano esperado com o
+  que o alvo anula, resiste e recebe a mais (selos dele), não o dano cru; (c) apoio quando não há abate, sem a
+  regra da rodada ímpar; (d) a Pergunta na hora com a resposta de mais dano; (e) troca de forma quando a nova
+  dá mais; forma do mestre com os números de partida (sem eles, pula com motivo); desfaz a forma quando o
+  custo por turno deixaria sem SP para o golpe; (f) gasta o acumulador "na hora" quando dá abate; (g) Buff
+  com número de dano vira golpe com selo.
+- Pronto quando: Esperta é o padrão da tela e o resultado diz "Estratégia: Esperta".
+- Testes (3): (1) dois inimigos, um a 1 golpe de cair: a Esperta o derruba, a Simples bate no mais ferido em
+  %; (2) alvo que anula fogo: a Esperta usa o golpe físico; (3) mesma semente + mesmas opções = mesmo resumo
+  (determinismo).
+
+### B10. Fechamento
+
+- Donos: `verificador-realidade` (item a item contra o literal do dono e o §2: cada linha PULA ou IGNORA
+  virou SABE ou tem motivo na tela), depois `automacao-devops` (publicar o app e o Worker juntos, pelo
+  `scripts/publicar-versao.cjs`).
+- Arquivos: `docs/design/balanceamento/NOTAS.md` (o que o robô considera agora), `PEDIDOS.md` (linha de
+  feito), `HANDOFF.md`.
+- Pronto quando: o verificador aprova; a release está no ar (`gh release view`, `latest.json`); o Worker
+  publicado.
+
+### Resumo dos cruzamentos com a leva das condições
+
+| Arquivo | Leva das condições | Aqui |
+|---|---|---|
+| `stores/batalha/selos.ts`, `stores/batalha/nucleo.ts` | E3 (selos, condições criadas) | B1 (otimizar), B4 (`condicoesCriadas` na mesa do treino) |
+| `lib/batalha/mecanica/{modelo,pecas}.ts` | E2 (v7, opções das peças) | B3 (só leitura de tipos para o registro) |
+| `lib/condicoes/modelo.ts` | E1 (modelo aditivo) | B3 (só leitura de tipos e listas) |
+| `lib/batalha/{condicoes,marca}.ts` | E3 | B3 (lê `SELOS_COM_REGRA`), B9 (lê o que o alvo anula) |
+| `lib/batalha/aoAcertarDoItem.ts` | E3 | B5 (só leitura) |
+| `components/batalha/editor/pecas/*` | E5 | B3 (1 linha no cabeçalho de `registro.ts`) |
+| `lib/treino/duelo.ts` (Worker) | o teste (2) da E3 confere o duelo | B3 e B6 (o site com `OPCOES_DE_HOJE`) |
+
+---
+
+## 7. A Arena do site e o Worker
+
+- O robô é o mesmo na Arena do app, no treino do site e no Worker (`lib/treino/duelo.ts` e `luta.ts`
+  embutidos em `lobby/nuvem`). **Fica igual:** todo comportamento novo está atrás de `OpcoesDoRobo`, e o site
+  e a Arena passam `OPCOES_DE_HOJE` de forma explícita (B3). O duelo online não muda de resultado.
+- **Muda para todos:** a otimização da B1 (as mesmas lutas, mais rápidas, também no Worker). O conserto da
+  marca mora só em `lutaAutomatica` (o site já respondia a marca).
+- **O pacote do Worker cresce** com os arquivos novos do robô (todos puros): `pureza.test.ts` e o tsc de
+  `lobby/nuvem` em cada etapa que mexe no robô. `VERSAO_DO_MOTOR_DA_LUTA` não sobe (o estado do duelo não
+  muda).
+- Fora deste plano e já na FILA (item 2 do HANDOFF): o NPC do treino do site luta de mão nua
+  (`lib/nuvem/projecao.ts:70` tira a mochila). Enquanto isso não for consertado, consumível e arma no site
+  não existem, com ou sem opção.
+
+---
+
+## 8. Riscos
+
+1. **Mudar o resultado do site sem querer.** Detecta: o teste (3) da B3 (registro igual com `OPCOES_DE_HOJE`)
+   e o (3) da B6.
+2. **A otimização mudar a regra.** Detecta: o hash do registro em 20 sementes (B1). Se mudar, a otimização
+   volta.
+3. **O mapa deixar tudo lento de novo.** Detecta: o portão de 1,4x da B7. Se passar, o mapa sai como opção
+   desligada por padrão até otimizar mais (o dono vê no menu).
+4. **A Esperta deixar o NPC forte demais**, e o "Achar os números" passar a enfraquecer inimigos que na mesa
+   real o mestre joga pior. Mitiga: o seletor Simples ou Esperta e a frase "Estratégia: Esperta" no resultado.
+5. **Registro com motivo genérico** ("não sabe") para fugir do vermelho. Detecta: o verificador da B10 lê
+   cada motivo; o teste rejeita motivo com menos de 12 caracteres.
+6. **Peça da v7 que a leva cria e este plano não viu.** O tsc da B3 obriga a linha: é o próprio mecanismo.
+7. **RAM da máquina** (o dono joga Minecraft): os K workers da B2 caem para 1 com pouca memória; 1 tsc por
+   vez; nenhuma etapa em paralelo com outra frente que rode tsc.
+8. **Luta gravada de antes** (pausada antes da B7): a versão 1 continua lida, sem mapa.
+
+---
+
+## 9. Decisões do Claude (o dono não responde perguntas; todas desfazíveis)
+
+1. **Registro único com `Record` exaustivo + `satisfies`** em `lib/treino/coberturaDoRobo.ts`, com o tsc
+   como portão principal (roda em toda publicação) e um teste para as listas de execução. Rejeitados: só um
+   teste (não roda se ninguém mandar) e uma lista em documento (ninguém atualiza).
+2. **Padrão = tudo ligado e Estratégia Esperta** na tela; o menu mostra só o que já foi construído.
+3. **O site e a Arena ficam com o robô de hoje** (`OPCOES_DE_HOJE`); só a otimização e o conserto da marca
+   (que só existe na luta automática) mudam algo fora da tela.
+4. **Otimizar antes de ligar o mapa**: meta de 5 s por 100 lutas 6x6 em 1 thread, e lutas em paralelo
+   depois (até 4 workers, 1 com pouca RAM).
+5. **Mapa = a grade 12x8 da Arena, sem paredes**, com as casas de nascer de hoje; o limite de passo é o da
+   ficha, 6 casas quando a ficha não diz.
+6. Fica pulado de propósito, com motivo na tela: À mão, dano ilegível, custo em HP que derruba, Surpresa,
+   Ponto Saga, Evoluir, contador manual, pedir ajuda ao aliado, pôr selo à mão, variante dos chips, luz e
+   escuridão, regras do campo.
+7. Companion e invocado **somam na linha do dono** no balanço.
+8. As condições criadas pelo mestre entram na luta pelo catálogo que a página manda ao worker (B4).
+9. Forma do mestre: os números de partida; sem eles, pula com motivo.
+10. Cada etapa tem 1 a 3 testes; a B1 é linha de otimização, com os testes dela.
+11. A aba das 100 lutas do treino (`cemLutas`) e o treino do site seguem com `OPCOES_DE_HOJE`: o pedido foi
+    sobre o Comparar e balancear.
+
+---
+
+## 10. O que o dono vai perceber
+
+- Na tela **Comparar e balancear** aparece o bloco **"O que considerar"**: uma lista de chaves (curar, buff,
+  transformações, itens, reações, mapa, companions...) e a escolha **Simples ou Esperta**. Vem tudo ligado.
+  Desligar uma coisa e testar de novo mostra a luta sem ela.
+- Embaixo do resultado aparece **"O que ficou de fora"**: o que você desligou, o que o robô ainda não faz e,
+  ficha por ficha, as técnicas que ele pulou e por quê ("pulou 3 técnicas: ..."). Quando não sobra nada:
+  "Considerou tudo o que as fichas têm".
+- O robô passa a **beber poção, usar bala especial, imbuir, se defender com técnica de reação, contra-atacar,
+  andar até o alvo, acertar vários de uma vez, usar aura e zona, levar os companions e invocar**. A marca do
+  Vincent passa a valer: antes ele nunca marcava nas lutas do balanceador, e o resultado de fichas com marca
+  saía mais fraco do que é.
+- **Fica mais rápido antes de ficar mais completo**: as 100 lutas grandes (6 contra 6) voltam a levar poucos
+  segundos em vez de ~20, e o "Achar os números" usa mais de um núcleo do PC.
+- **Daqui para frente, toda mecânica nova entra no balanceador**: se alguém (eu inclusive) criar uma peça e
+  não disser ao robô como usá-la ou por que pula, o programa nem publica.
+- Na **Arena e no site nada muda** na luta online; só fica mais rápido.
+- Como verificar, no fim: abrir Livros > Testar a luta > Comparar e balancear, pôr o Vincent contra 2
+  Marinheiros, Testar 100 lutas e ver o "Marcar" na tabela de técnicas mais usadas; desligar "Marca" e testar
+  de novo: o número cai.
+
+---
+
+## Próximo passo
+
+Quando a leva das condições e a 0.6.16 estiverem publicadas (B0), o `otimizador-performance` começa a **B1**
+com: este arquivo (§5.1 e §6 B1), o perfil em `tmp/rel-kit-magnetico/notas.md:100-122` e a regra de gravar
+o hash do registro de 20 sementes na main **antes** de mexer. Depois, uma etapa por vez, o
+`programador-frontend` da B2 à B9, e `verificador-realidade` + `automacao-devops` na B10.
