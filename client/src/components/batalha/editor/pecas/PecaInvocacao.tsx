@@ -1,39 +1,260 @@
-import { NOME_CURTO_MAX } from '../../../../lib/batalha/mecanica/pecas'
-import { Caixa, Frase, Numero, Texto, TextoCurto } from './controlesDaPeca'
+import { useId, useState } from 'react'
+import { CONDICOES_AO_NASCER_MAX, MOD_DO_DESVIO_MAX, NOME_CURTO_MAX, POR_USO_MAX, VEZES_DO_ULTRA_MAX, CASAS_DO_INVOCADO_MAX, type CondicaoDaPeca, type ForcaDoUltra, type NumeroDaInvocacao, type PecaInvocacao } from '../../../../lib/batalha/mecanica/pecas'
+import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
+import { buildTokenPhotoData, fitsTokenPhotoSend, TOKEN_PHOTO_TOO_BIG_MESSAGE } from '../../../../lib/tokenPhoto'
+import { Caixa, Frase, Nota, Numero, OpcoesDeCondicao, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { useCatalogoDoSeletor } from './condicoesNoSeletor'
 import type { PropsDaPeca } from './registro'
 
 /**
- * INVOCAÇÃO (`corpoInvocacao` do protótipo): chama uma criatura com nome, vida, dano e quantos blocos
- * ocupa, com o limite de quantas ao mesmo tempo, a Concentração (0 = não usa) e a Ultra com carga.
+ * INVOCAÇÃO (`corpoInvocacao` do protótipo; laboratório de mecânicas §3.1, L2): as frases da peça. Quem é (o nome e a
+ * imagem do token), os números (vida e dano fixos ou por fórmula da ficha de quem invoca, quanto anda e o tamanho),
+ * quantas, como age (o desvio sozinho e as condições ao nascer), quanto dura e o Ultra (a força, o nome, a imagem e o
+ * tamanho próprios). Cada opção nova é uma chave opcional da peça: ausente = o de antes (§3.4), e o editor mostra o de
+ * antes como ele roda ("anda N casas", Concentração no máximo 3).
  */
+
+/** O que o motor lê da Concentração (`CARGA_MAX`): a peça de antes com 4 ou 5 (carga até 10) lê 3, e o editor mostra 3. */
+const CARGA_NA_TELA_MAX = 3
+
+/** As chaves opcionais da v8 (tirar uma = voltar ao de antes). */
+type ChaveOpcional = 'imagem' | 'tamanho' | 'porUso' | 'gastaCarga' | 'reage' | 'aoNascer' | 'someComODono' | 'ultraForca' | 'ultraNome' | 'ultraImagem' | 'ultraTamanho' | 'ultraTiraComuns' | 'ultraGastaCarga'
+
+/** A peça sem a chave opcional. */
+function sem(peca: PecaInvocacao, ...chaves: readonly ChaveOpcional[]): PecaInvocacao {
+  const copia: PecaInvocacao = { ...peca }
+  for (const chave of chaves) delete copia[chave]
+  return copia
+}
+
+type ModoDoNumero = 'numero' | 'formula'
+
+const MODOS_DO_NUMERO = [
+  { valor: 'numero', rotulo: 'número' },
+  { valor: 'formula', rotulo: 'fórmula' },
+] as const satisfies readonly { valor: ModoDoNumero; rotulo: string }[]
+
+/** A fórmula do número (o "por carga" mostra a da carga 0, a de sempre). */
+function formulaDe(numero: NumeroDaInvocacao): string | null {
+  if (typeof numero === 'number') return null
+  const simples = 'porCarga' in numero ? numero.porCarga[0] : numero
+  return 'formula' in simples ? simples.formula : String(simples.fixo)
+}
+
+/** Vida ou dano: o número fixo de antes, ou a fórmula da ficha de quem invoca ("Espírito x 5"), lida ao invocar. */
+function NumeroOuFormula({ rotulo, valor, minimo, maximo, partida, onChange }: { rotulo: string; valor: NumeroDaInvocacao; minimo: number; maximo: number; partida: number; onChange: (valor: NumeroDaInvocacao) => void }) {
+  const formula = formulaDe(valor)
+  return (
+    <>
+      <Segmentos<ModoDoNumero> rotulo={`${rotulo}: como conta`} valor={formula === null ? 'numero' : 'formula'} opcoes={MODOS_DO_NUMERO} onChange={(modo) => onChange(modo === 'numero' ? partida : { formula: '' })} />
+      {typeof valor === 'number' ? (
+        <Numero rotulo={rotulo} valor={valor} minimo={minimo} maximo={maximo} onChange={onChange} />
+      ) : (
+        <TextoCurto rotulo={`${rotulo}: fórmula`} valor={formula ?? ''} maximo={200} largo placeholder="Espírito x 5" vazioVale onChange={(texto) => onChange({ formula: texto })} />
+      )}
+    </>
+  )
+}
+
+/** A imagem do token: escolher um arquivo (reduzido como a foto do token que sai na rede) ou voltar à do cartão. */
+function ImagemDoToken({ rotulo, valor, vazio, onChange }: { rotulo: string; valor: string | undefined; vazio: string; onChange: (imagem: string | undefined) => void }) {
+  const id = useId()
+  const [erro, setErro] = useState<string | null>(null)
+  return (
+    <>
+      {valor !== undefined && <img className="lb-pc__imagem" src={valor} alt="" width={28} height={28} />}
+      <label className="lb-ed__bt lb-ed__bt--p" htmlFor={id}>
+        {valor === undefined ? 'Escolher imagem' : 'Trocar imagem'}
+      </label>
+      <input
+        id={id}
+        className="lb-sr-only"
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        aria-label={rotulo}
+        onChange={(evento) => {
+          const arquivo = evento.target.files?.[0]
+          evento.target.value = ''
+          if (arquivo === undefined) return
+          buildTokenPhotoData(arquivo)
+            .then((imagem) => {
+              if (!fitsTokenPhotoSend(imagem)) throw new Error(TOKEN_PHOTO_TOO_BIG_MESSAGE)
+              setErro(null)
+              onChange(imagem)
+            })
+            .catch((falha: unknown) => setErro(falha instanceof Error ? falha.message : TOKEN_PHOTO_TOO_BIG_MESSAGE))
+        }}
+      />
+      {valor === undefined ? <Texto>{vazio}</Texto> : <Tirar rotulo={`Tirar ${rotulo.toLowerCase()}`} onClick={() => onChange(undefined)} />}
+      {erro !== null && <Nota>{erro}</Nota>}
+    </>
+  )
+}
+
+const TAMANHOS = [
+  { valor: '1', rotulo: '1x1' },
+  { valor: '2', rotulo: '2x2' },
+  { valor: '3', rotulo: '3x3' },
+] as const satisfies readonly { valor: '1' | '2' | '3'; rotulo: string }[]
+
+const TAMANHOS_DO_ULTRA = [{ valor: 'comum', rotulo: 'o do comum' }, ...TAMANHOS] as const satisfies readonly { valor: 'comum' | '1' | '2' | '3'; rotulo: string }[]
+
+type ModoDoDesvio = 'nao' | 'sozinho'
+const MODOS_DO_DESVIO = [
+  { valor: 'nao', rotulo: 'não reage' },
+  { valor: 'sozinho', rotulo: 'sozinho, d20 + N' },
+] as const satisfies readonly { valor: ModoDoDesvio; rotulo: string }[]
+
+type ModoDaForca = 'juntos' | 'vezes' | 'proprios'
+const MODOS_DA_FORCA = [
+  { valor: 'juntos', rotulo: 'os comuns juntos + 1' },
+  { valor: 'vezes', rotulo: 'N vezes o comum' },
+  { valor: 'proprios', rotulo: 'números próprios' },
+] as const satisfies readonly { valor: ModoDaForca; rotulo: string }[]
+
+function modoDaForca(forca: ForcaDoUltra | undefined): ModoDaForca {
+  if (forca === undefined) return 'juntos'
+  return 'vezes' in forca ? 'vezes' : 'proprios'
+}
+
+/** "Ao nascer, ganha": a condição do catálogo (a aura do totem, o estandarte), que vale enquanto ele estiver em campo. */
+function CondicoesAoNascer({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (peca: PecaInvocacao) => void }) {
+  const catalogo = useCatalogoDoSeletor()
+  const condicoes = peca.aoNascer ?? []
+  const trocar = (novas: readonly CondicaoDaPeca[]) => aoMudar(novas.length === 0 ? sem(peca, 'aoNascer') : { ...peca, aoNascer: novas })
+  return (
+    <Frase sub>
+      <Texto>Ao nascer, ganha</Texto>
+      {condicoes.map((condicao, indice) => (
+        <span key={`${condicao.nome}-${indice}`} className="lb-pc__grupo">
+          <Texto forte>{condicao.nome}</Texto>
+          <Tirar rotulo={`Tirar ${condicao.nome}`} onClick={() => trocar(condicoes.filter((_, outro) => outro !== indice))} />
+        </span>
+      ))}
+      {condicoes.length < CONDICOES_AO_NASCER_MAX && (
+        <select
+          className="lb-pc__sel lb-pc__sel--por"
+          aria-label="Condição ao nascer"
+          value=""
+          onChange={(evento) => {
+            const nome = evento.target.value
+            if (nome === '' || nome.length > NOME_DO_SELO_MAX) return
+            // O prazo é o tempo em campo (o selo nasce sem turnos); o número da peça só cumpre a forma da condição.
+            trocar([...condicoes, { nome, turnos: 1 }])
+          }}
+        >
+          <option value="">{condicoes.length === 0 ? 'nenhuma condição' : '+ condição'}</option>
+          <OpcoesDeCondicao catalogo={catalogo} />
+        </select>
+      )}
+      <Texto>(enquanto estiver em campo)</Texto>
+    </Frase>
+  )
+}
+
+/** As frases do Ultra (§3.1, frase 6). */
+function FrasesDoUltra({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (peca: PecaInvocacao) => void }) {
+  const forca = peca.ultraForca
+  const modo = modoDaForca(forca)
+  const tamanho = peca.ultraTamanho === undefined ? 'comum' : peca.ultraTamanho === 3 ? '3' : peca.ultraTamanho === 2 ? '2' : '1'
+  return (
+    <>
+      <Frase sub>
+        <Texto>O Ultra exige Concentração</Texto>
+        <Numero rotulo="Carga do Ultra" valor={Math.min(CARGA_NA_TELA_MAX, peca.carga)} minimo={1} maximo={CARGA_NA_TELA_MAX} onChange={(carga) => aoMudar({ ...peca, carga })} />
+        <Caixa rotulo="gasta toda" marcado={peca.ultraGastaCarga !== false} onChange={(gasta) => aoMudar(gasta ? sem(peca, 'ultraGastaCarga') : { ...peca, ultraGastaCarga: false })} />
+        <Texto>· no máximo 1</Texto>
+      </Frase>
+      <Frase sub>
+        <Texto>Força:</Texto>
+        <Segmentos<ModoDaForca>
+          rotulo="Força do Ultra"
+          valor={modo}
+          opcoes={MODOS_DA_FORCA}
+          onChange={(novo) => aoMudar(novo === 'juntos' ? sem(peca, 'ultraForca') : novo === 'vezes' ? { ...peca, ultraForca: { vezes: 3 } } : { ...peca, ultraForca: { vida: typeof peca.vida === 'number' ? Math.min(999, peca.vida * 3) : 300, dano: typeof peca.dano === 'number' ? Math.min(300, peca.dano * 3) : 90, casas: peca.casas } })}
+        />
+        {forca !== undefined && 'vezes' in forca && (
+          <>
+            <Numero rotulo="Quantas vezes o comum" valor={forca.vezes} minimo={2} maximo={VEZES_DO_ULTRA_MAX} onChange={(vezes) => aoMudar({ ...peca, ultraForca: { vezes } })} />
+            <Texto>vezes a vida e o dano do comum</Texto>
+          </>
+        )}
+      </Frase>
+      {forca !== undefined && !('vezes' in forca) && (
+        <Frase sub>
+          <Texto>com</Texto>
+          <NumeroOuFormula rotulo="Vida do Ultra" valor={forca.vida} minimo={1} maximo={999} partida={300} onChange={(vida) => aoMudar({ ...peca, ultraForca: { ...forca, vida } })} />
+          <Texto>de vida e</Texto>
+          <NumeroOuFormula rotulo="Dano do Ultra" valor={forca.dano} minimo={0} maximo={300} partida={90} onChange={(dano) => aoMudar({ ...peca, ultraForca: { ...forca, dano } })} />
+          <Texto>de dano; anda</Texto>
+          <Numero rotulo="Quanto o Ultra anda" valor={forca.casas} minimo={0} maximo={CASAS_DO_INVOCADO_MAX} onChange={(casas) => aoMudar({ ...peca, ultraForca: { ...forca, casas } })} />
+          <Texto>{forca.casas === 1 ? 'casa' : 'casas'}</Texto>
+        </Frase>
+      )}
+      <Frase sub>
+        <Texto>Chama</Texto>
+        <TextoCurto rotulo="Nome do Ultra" valor={peca.ultraNome ?? ''} maximo={NOME_CURTO_MAX} placeholder={`Ultra ${peca.nome}`} vazioVale onChange={(nome) => aoMudar(nome.trim() === '' ? sem(peca, 'ultraNome') : { ...peca, ultraNome: nome })} />
+        <Texto>· imagem</Texto>
+        <ImagemDoToken rotulo="Imagem do Ultra" valor={peca.ultraImagem} vazio="(a do comum)" onChange={(imagem) => aoMudar(imagem === undefined ? sem(peca, 'ultraImagem') : { ...peca, ultraImagem: imagem })} />
+        <Texto>· ocupa</Texto>
+        <Segmentos<'comum' | '1' | '2' | '3'> rotulo="Tamanho do Ultra" valor={tamanho} opcoes={TAMANHOS_DO_ULTRA} onChange={(lado) => aoMudar(lado === 'comum' ? sem(peca, 'ultraTamanho') : { ...peca, ultraTamanho: lado === '3' ? 3 : lado === '2' ? 2 : 1 })} />
+      </Frase>
+      <Frase sub>
+        <Caixa rotulo="ao entrar, os comuns saem" marcado={peca.ultraTiraComuns !== false} onChange={(tira) => aoMudar(tira ? sem(peca, 'ultraTiraComuns') : { ...peca, ultraTiraComuns: false })} />
+      </Frase>
+    </>
+  )
+}
+
 export function PecaInvocacao({ peca, aoMudar }: PropsDaPeca<'invocacao'>) {
+  const tamanho = peca.tamanho === 3 ? '3' : peca.tamanho === 2 ? '2' : '1'
+  const desvio: ModoDoDesvio = peca.reage === undefined ? 'nao' : 'sozinho'
   return (
     <>
       <Frase>
         <Texto forte>Chama</Texto>
         <TextoCurto rotulo="Nome da criatura" valor={peca.nome} maximo={NOME_CURTO_MAX} placeholder="Lobo" onChange={(nome) => aoMudar({ ...peca, nome })} />
-        <Texto>com</Texto>
-        <Numero rotulo="Vida" valor={peca.vida} minimo={1} maximo={999} onChange={(vida) => aoMudar({ ...peca, vida })} />
-        <Texto>de vida,</Texto>
-        <Numero rotulo="Dano" valor={peca.dano} minimo={0} maximo={300} onChange={(dano) => aoMudar({ ...peca, dano })} />
-        <Texto>de dano e</Texto>
-        <Numero rotulo="Blocos que ocupa" valor={peca.casas} minimo={1} maximo={4} onChange={(casas) => aoMudar({ ...peca, casas })} />
-        <Texto>{peca.casas === 1 ? 'bloco' : 'blocos'}</Texto>
+        <Texto>· imagem do token</Texto>
+        <ImagemDoToken rotulo="Imagem do token" valor={peca.imagem} vazio="(a do cartão)" onChange={(imagem) => aoMudar(imagem === undefined ? sem(peca, 'imagem') : { ...peca, imagem })} />
       </Frase>
       <Frase>
-        <Texto>No máximo</Texto>
+        <Texto>com</Texto>
+        <NumeroOuFormula rotulo="Vida" valor={peca.vida} minimo={1} maximo={999} partida={80} onChange={(vida) => aoMudar({ ...peca, vida })} />
+        <Texto>de vida e</Texto>
+        <NumeroOuFormula rotulo="Dano" valor={peca.dano} minimo={0} maximo={300} partida={20} onChange={(dano) => aoMudar({ ...peca, dano })} />
+        <Texto>de dano · anda</Texto>
+        <Numero rotulo="Quanto anda" valor={peca.casas} minimo={0} maximo={CASAS_DO_INVOCADO_MAX} onChange={(casas) => aoMudar({ ...peca, casas })} />
+        <Texto>{peca.casas === 0 ? 'casas (fica parado)' : peca.casas === 1 ? 'casa' : 'casas'} · ocupa</Texto>
+        <Segmentos<'1' | '2' | '3'> rotulo="Tamanho do token" valor={tamanho} opcoes={TAMANHOS} onChange={(lado) => aoMudar(lado === '1' ? sem(peca, 'tamanho') : { ...peca, tamanho: lado === '3' ? 3 : 2 })} />
+      </Frase>
+      <Frase>
+        <Texto>Nascem</Texto>
+        <Numero rotulo="Quantas nascem por uso" valor={peca.porUso ?? 1} minimo={1} maximo={POR_USO_MAX} onChange={(porUso) => aoMudar(porUso <= 1 ? sem(peca, 'porUso') : { ...peca, porUso })} />
+        <Texto>por uso · no máximo</Texto>
         <Numero rotulo="Quantas ao mesmo tempo" valor={peca.max} minimo={1} maximo={6} onChange={(max) => aoMudar({ ...peca, max })} />
-        <Texto>ao mesmo tempo; Concentração</Texto>
-        <Numero rotulo="Concentração" valor={peca.concentracao} minimo={0} maximo={5} onChange={(concentracao) => aoMudar({ ...peca, concentracao })} />
-        <Texto>× (0 = não usa)</Texto>
-        <Caixa rotulo="Tem Ultra" marcado={peca.ultra} onChange={(ultra) => aoMudar({ ...peca, ultra })} />
-        {peca.ultra && (
+        <Texto>ao mesmo tempo · exige Concentração</Texto>
+        <Numero rotulo="Concentração" valor={Math.min(CARGA_NA_TELA_MAX, peca.concentracao)} minimo={0} maximo={CARGA_NA_TELA_MAX} onChange={(concentracao) => aoMudar({ ...peca, concentracao })} />
+        {peca.concentracao > 0 ? <Caixa rotulo="gasta toda" marcado={peca.gastaCarga !== false} onChange={(gasta) => aoMudar(gasta ? sem(peca, 'gastaCarga') : { ...peca, gastaCarga: false })} /> : <Texto>(0 = não usa)</Texto>}
+      </Frase>
+      <Frase>
+        <Texto>Desvia:</Texto>
+        <Segmentos<ModoDoDesvio> rotulo="Como desvia" valor={desvio} opcoes={MODOS_DO_DESVIO} onChange={(modo) => aoMudar(modo === 'nao' ? sem(peca, 'reage') : { ...peca, reage: { mod: 5 } })} />
+        {peca.reage !== undefined && (
           <>
-            <Texto>com carga</Texto>
-            <Numero rotulo="Carga da Ultra" valor={peca.carga} minimo={1} maximo={10} onChange={(carga) => aoMudar({ ...peca, carga })} />
+            <Texto>d20 +</Texto>
+            <Numero rotulo="O N do d20 + N" valor={peca.reage.mod} minimo={-MOD_DO_DESVIO_MAX} maximo={MOD_DO_DESVIO_MAX} onChange={(mod) => aoMudar({ ...peca, reage: { mod } })} />
           </>
         )}
       </Frase>
+      <CondicoesAoNascer peca={peca} aoMudar={aoMudar} />
+      <Frase>
+        <Texto>Dura até o fim da batalha ou até a vida acabar ·</Texto>
+        <Caixa rotulo="some quando o dono cai" marcado={peca.someComODono === true} onChange={(some) => aoMudar(some ? { ...peca, someComODono: true } : sem(peca, 'someComODono'))} />
+      </Frase>
+      <Frase>
+        <Caixa rotulo="Tem Ultra" marcado={peca.ultra} onChange={(ultra) => aoMudar({ ...peca, ultra })} />
+      </Frase>
+      {peca.ultra && <FrasesDoUltra peca={peca} aoMudar={aoMudar} />}
     </>
   )
 }

@@ -7,7 +7,7 @@ import { formaDoAlcanceGuardada } from '../alcanceDoCartao'
 import { CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, type LeituraDaAcao, type LeituraDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
 import { leituraDaTecnica } from '../leituraDaTecnica'
 import { formulaDaMecanica } from '../mecanicasAMao'
-import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
+import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
 import { ELEMENTOS_DE_FABRICA, PECA_DE_PARTIDA, pecasParaGuardar, type FamiliaDaPeca, type PecaDaMecanica, type PecaTransformacao } from './pecas'
 import type { FichaDaPrevia } from './resumo'
 
@@ -673,7 +673,10 @@ export function guardarMecanica(mecanica: MecanicaV1): MecanicaGuardada {
   // Kit magnético (D1): a Ação de Movimento, o corpo a corpo, a etiqueta, os valores e as peças da 6 gravam 6; sem eles, a de antes.
   const comPecas = { ...comGolpe, ...(pecas === undefined || pecas.length === 0 ? {} : { pecas: pecasParaGuardar(pecas) }) }
   // Condições personalizáveis (E2): a condição escolhida, as pilhas, a força e as opções novas das peças gravam 7; sem elas, a de antes.
-  const versionada = precisaDaVersao7(mecanica)
+  // Laboratório (L2): a Invocação completa grava 8; a Invocação de antes, a de antes.
+  const versionada = precisaDaVersao8(mecanica)
+    ? { ...comPecas, versao: 8 }
+    : precisaDaVersao7(mecanica)
     ? { ...comPecas, versao: 7 }
     : precisaDaVersao6(mecanica)
     ? { ...comPecas, versao: 6 }

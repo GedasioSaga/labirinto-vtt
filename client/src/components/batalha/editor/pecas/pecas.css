@@ -294,6 +294,24 @@
   accent-color: var(--lb-color-brass);
 }
 
+/* L2 (Invocação): a imagem do token escolhida na peça, redonda como o token no mapa. */
+.lb-pc__imagem {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  outline: 1px solid var(--lb-color-brass);
+  outline-offset: 1px;
+}
+
+/* L2: a condição "ao nascer" já escolhida, com o "x" colado no nome. */
+.lb-pc__grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 /* ---------------------------------------------------------------- listas da peça */
 .lb-pc__lista {
   display: grid;

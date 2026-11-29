@@ -150,6 +150,53 @@ export function casaLivrePertoDe(tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[
   return null
 }
 
+/** L2: as casas que a ficha cobre: o token de lado N tem o centro no meio do bloco N x N (o círculo do palco). */
+export function casasDaFicha(token: Pick<Token, 'x' | 'y' | 'size'>): CasaDaArena[] {
+  const lado = Math.max(1, Math.round(token.size))
+  const col = Math.round(token.x / CASA_DA_ARENA - lado / 2)
+  const row = Math.round(token.y / CASA_DA_ARENA - lado / 2)
+  const casas: CasaDaArena[] = []
+  for (let dRow = 0; dRow < lado; dRow += 1) for (let dCol = 0; dCol < lado; dCol += 1) casas.push({ col: col + dCol, row: row + dRow })
+  return casas
+}
+
+/** L2: o centro do bloco de lado `lado` com o canto de cima à esquerda em `canto` (onde o token de lado N fica). */
+export function centroDoBloco(canto: CasaDaArena, lado: number): PontoNaArena {
+  return { x: (canto.col + lado / 2) * CASA_DA_ARENA, y: (canto.row + lado / 2) * CASA_DA_ARENA }
+}
+
+/**
+ * L2 (laboratório de mecânicas §3.2, "Nascer"): o centro do bloco livre de lado `lado` (1, 2 ou 3) mais perto de
+ * `origem`, para o invocado nascer colado no dono. O bloco inteiro fica dentro da grade, sem casa de outra ficha (pelo
+ * tamanho dela, `casasDaFicha`) nem do corpo do Judge. Do anel mais perto ao mais longe (a distância da casa do dono à
+ * casa do bloco mais perto dela) e, no mesmo anel, em linha reta antes da diagonal. `null` = nenhum bloco livre.
+ */
+export function blocoLivrePertoDe(tokens: readonly Pick<Token, 'x' | 'y' | 'size'>[], origem: PontoNaArena, lado: number, grade: GradeDaArena, judge: PontoNaArena | null = null): PontoNaArena | null {
+  const n = Math.max(1, Math.trunc(lado))
+  const dono = casaSobOPonto(origem)
+  const ocupadas = new Set(tokens.flatMap((token) => casasDaFicha(token)).map((casa) => `${casa.col},${casa.row}`))
+  const candidatos: { canto: CasaDaArena; anel: number; passos: number }[] = []
+  for (let row = 0; row + n <= grade.linhas; row += 1) {
+    for (let col = 0; col + n <= grade.colunas; col += 1) {
+      const dCol = dono.col < col ? col - dono.col : dono.col > col + n - 1 ? dono.col - (col + n - 1) : 0
+      const dRow = dono.row < row ? row - dono.row : dono.row > row + n - 1 ? dono.row - (row + n - 1) : 0
+      candidatos.push({ canto: { col, row }, anel: Math.max(dCol, dRow), passos: dCol + dRow })
+    }
+  }
+  candidatos.sort((a, b) => a.anel - b.anel || a.passos - b.passos)
+  const livre = (canto: CasaDaArena): boolean => {
+    for (let dRow = 0; dRow < n; dRow += 1) {
+      for (let dCol = 0; dCol < n; dCol += 1) {
+        const casa = { col: canto.col + dCol, row: canto.row + dRow }
+        if (ocupadas.has(`${casa.col},${casa.row}`) || noCorpoDoJudge(casa, judge)) return false
+      }
+    }
+    return true
+  }
+  const achado = candidatos.find((candidato) => livre(candidato.canto))
+  return achado === undefined ? null : centroDoBloco(achado.canto, n)
+}
+
 /** As casas do lado, em zigue-zague nas 2 colunas da borda (a de dentro primeiro), centradas na altura. */
 export function casasDoLado(quantas: number, lado: LadoDaArena, grade: GradeDaArena): CasaDaArena[] {
   const dentro = lado === 'a' ? Math.min(1, grade.colunas - 1) : Math.max(0, grade.colunas - 2)

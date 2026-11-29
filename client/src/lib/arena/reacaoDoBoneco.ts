@@ -60,6 +60,20 @@ export function reacaoDoBoneco(
   return null
 }
 
+/**
+ * L2 (laboratório §3.2, "Reação"): o próximo pedido de reação de um invocado que desvia sozinho (a peça com "d20 +
+ * N"): o mesmo passo do boneco que rola, com o N da peça; os selos dele entram como os do boneco. `null` = nenhum
+ * golpe esperando um invocado assim (o sem desvio tem a pílula "Não reage" e nem chega a esperar).
+ */
+export function reacaoDosInvocados(turnos: Pick<TurnosDaCena, 'golpes' | 'invocados' | 'selos'>): PedidoDeReacao | null {
+  for (const invocado of turnos.invocados ?? []) {
+    if (invocado.reage === undefined) continue
+    const pedido = reacaoDoBoneco(turnos.golpes, invocado.tokenId, 'd20', invocado.reage.mod, turnos.selos)
+    if (pedido !== null) return pedido
+  }
+  return null
+}
+
 /** A vez é do boneco? A vez esperada para passá-la; senão `null`. */
 export function vezDoBoneco(turnos: TurnosDaCena, bonecoTokenId: string): VezEsperada | null {
   const carta = cartaDaVez(turnos)

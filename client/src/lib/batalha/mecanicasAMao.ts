@@ -7,7 +7,7 @@ import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQueP
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
-import type { CategoriaDoTeste, MoverDaResposta } from './mecanica/pecas'
+import type { CategoriaDoTeste, CondicaoDaPeca, ForcaDoUltra, MoverDaResposta, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
@@ -441,15 +441,41 @@ export interface DiminuiAMao {
   volta: 'turnos' | 'batalha' | 'curar'
 }
 
-/** D3 (a peça Invocação): a criatura que a técnica chama. `ultra` = a versão Ultra com a carga. */
+/** L2 (laboratório, §3.5): o Ultra da peça, com a carga e as opções da versão 8 (ausente = o de antes). */
+export interface UltraAMao {
+  carga: number
+  /** Ausente = os comuns juntos + 1 (decisão 10). */
+  forca?: ForcaDoUltra
+  nome?: string
+  imagem?: string
+  tamanho?: TamanhoDoInvocado
+  /** `false` = ao entrar, os comuns ficam. */
+  tiraComuns?: false
+  /** `false` = a carga exigida não é gasta. */
+  gastaCarga?: false
+}
+
+/**
+ * D3 (a peça Invocação): a criatura que a técnica chama. `ultra` = a versão Ultra com a carga. L2 (versão 8): a vida e
+ * o dano podem ser o Número da v8 (fórmula da ficha de quem invoca, lida ao invocar), e as opções novas da peça vêm
+ * junto, cada uma ausente = o de antes.
+ */
 export interface InvocacaoAMao {
   nome: string
-  vida: number
-  dano: number
+  vida: NumeroDaInvocacao
+  dano: NumeroDaInvocacao
+  /** O movimento por vez do bando. */
   casas: number
   max: number
   concentracao: number
-  ultra?: { carga: number }
+  ultra?: UltraAMao
+  imagem?: string
+  tamanho?: 2 | 3
+  porUso?: number
+  gastaCarga?: false
+  reage?: { mod: number }
+  aoNascer?: readonly CondicaoDaPeca[]
+  someComODono?: true
 }
 
 /**

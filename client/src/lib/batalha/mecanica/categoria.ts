@@ -54,8 +54,12 @@ export function nomeDaAcao(mecanica: MecanicaV1): string {
   return categoria === 'overload' ? 'Overload' : 'Apoio'
 }
 
-/** Os tipos que as peças dizem; Evolução, Escolha e Invocação as peças não dizem. Versão 5 (D6): a passiva montada diz Passiva. */
-export type TipoDasPecas = Extract<TipoDaHabilidade, 'ativa' | 'buff' | 'debuff' | 'reacao' | 'passiva'>
+/**
+ * Os tipos que as peças dizem; Evolução e Escolha as peças não dizem. Versão 5 (D6): a passiva montada diz Passiva.
+ * Laboratório (L2): a peça Invocação diz Invocação (o print #89: a técnica montada saía "Ativa" e o menu a tratava
+ * como golpe comum).
+ */
+export type TipoDasPecas = Extract<TipoDaHabilidade, 'ativa' | 'buff' | 'debuff' | 'reacao' | 'passiva' | 'invocacao'>
 
 /**
  * A técnica não dá dano e o que ela põe no alvo é só condição: os Efeitos e o tipo do golpe (o
@@ -82,6 +86,8 @@ function condicoesDoGolpe(mecanica: MecanicaV1): number {
  */
 export function tipoDasPecas(mecanica: MecanicaV1): TipoDasPecas {
   if (mecanica.uso === 'passiva') return 'passiva'
+  // L2: a Invocação vale só na vez (`motivoDasPecasComOUso`), então nunca briga com a passiva nem com a reação pura.
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'invocacao')) return 'invocacao'
   if (mecanica.uso === 'reacao') return 'reacao'
   if (ehAjuda(mecanica.alvo.quem)) return 'buff'
   return soPoeCondicao(mecanica) ? 'debuff' : 'ativa'

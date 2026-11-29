@@ -10,7 +10,7 @@ import type { RespostasDoPedido } from './perguntaNaHora'
 import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
 import type { AutorDaAcao } from './turnos'
 import type { FatosDoGolpe } from './valeEm'
-import type { CategoriaDoTeste } from './mecanica/pecas'
+import type { CategoriaDoTeste, CondicaoDaPeca } from './mecanica/pecas'
 
 /**
  * COMBATE DA BATALHA ONE PIECE, F2 (seção 2.2 de
@@ -330,12 +330,24 @@ export interface InvocacaoPendente {
   numeros: NumerosDoInvocado | null
   sugeridos: boolean
   imagem: string | null
+  /** L2 (laboratório, peça v8): o lado do token (2x2, 3x3); ausente = 1x1. */
+  tamanho?: 2 | 3
+  /** L2: desvia sozinho com d20 + `mod`; ausente = não reage (a pílula "Não reage" posta ao nascer). */
+  reage?: { mod: number }
+  /** L2: as condições que o invocado ganha ao nascer (viram selos no Colocar). */
+  aoNascer?: readonly CondicaoDaPeca[]
+  /** L2: o bando sai quando o dono cai. */
+  someComODono?: true
+  /** L2 (só o Ultra): `false` = ao entrar, os comuns ficam. */
+  tiraComuns?: false
 }
 
 /**
  * Invocação: um invocado no mapa. Tem token e personagem temporário próprios
  * (o HP mora no personagem); não tem carta: age na carta do bando do dono
- * (`CartaDaOrdem.bando`). Não reage (golpe nele vai direto ao dano).
+ * (`CartaDaOrdem.bando`). L2 (laboratório): reage pela peça. Sem `reage`, nasce
+ * com a pílula "Não reage" (o golpe nele vai direto ao dano, à vista); com
+ * `reage`, o host rola o d20 + `mod` na hora.
  */
 export interface InvocadoNaBatalha {
   tokenId: string
@@ -356,6 +368,14 @@ export interface InvocadoNaBatalha {
   linhaDoPedido: string
   /** A linha "invocacao" que o pôs no mapa. Desfeita = nada traz este invocado de volta. */
   linhaId: string
+  /** L2: o lado do token (2x2, 3x3); ausente = 1x1. */
+  tamanho?: 2 | 3
+  /** L2: desvia sozinho com d20 + `mod` (o host rola); ausente = não reage. */
+  reage?: { mod: number }
+  /** L2: sai quando o dono cai. */
+  someComODono?: true
+  /** L2 (o Ultra): `false` = os comuns ficam ao lado dele. */
+  tiraComuns?: false
 }
 
 /**

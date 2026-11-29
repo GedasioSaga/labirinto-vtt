@@ -238,7 +238,12 @@ export function semOsCaidos(mesa: MesaDaBatalha, sceneKey: string, turnos: Turno
   for (const invocado of turnos.invocados ?? []) {
     const personagem = personagens.find((candidato) => candidato.id === invocado.personagemId)
     const vida = personagem === undefined ? null : vidaDoPersonagem(personagem, recurso)
-    if (vida === null || vida.atual > 0) continue
+    // L2 (laboratório §3.2, "Saída"): o da peça com "some quando o dono cai" sai no mesmo passo do cair do dono.
+    const dono = invocado.someComODono === true ? personagens.find((candidato) => candidato.id === invocado.donoPersonagemId) : undefined
+    const vidaDoDono = dono === undefined ? null : vidaDoPersonagem(dono, recurso)
+    const caiu = vida !== null && vida.atual <= 0
+    const donoCaiu = vidaDoDono !== null && vidaDoDono.atual <= 0
+    if (!caiu && !donoCaiu) continue
     const tirado = tirarDoMapa(mesa, sceneKey, novos, invocado)
     novos = tirado.turnos
     partes.push(tirado.parte)

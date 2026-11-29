@@ -2,7 +2,7 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DO_PEDIDO_DA_CONDICAO, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
+import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DO_PEDIDO_DA_CONDICAO, invocacaoDaVersao8, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 // Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
@@ -46,12 +46,14 @@ import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
  * a 7 é a 6 com o que a técnica escolhe da condição que põe (a variação `ajuste`, a `propria`, as pilhas, a força e o
  * "só o nome" no selo e em toda `CondicaoDaPeca`), o "desvia" e o x1 sozinho da Marca, o "só o nome" do Diminui, o
  * jeito da marca e a condição do fim da forma, e o "Só o que o tipo diz" do tipo do golpe; quem grava usa a 7 só com
- * `precisaDaVersao7`, então a técnica de antes regrava igual.
+ * `precisaDaVersao7`, então a técnica de antes regrava igual. Laboratório de mecânicas (docs/design/laboratorio-de-mecanicas/
+ * PLANO.md §3, L2): a 8 é a 7 com a Invocação completa (imagem, tamanho, quantas por uso, desvio, condições ao nascer,
+ * fórmula e a força do Ultra); quem grava usa a 8 só com `precisaDaVersao8`.
  */
-export const VERSAO_DA_MECANICA = 7
+export const VERSAO_DA_MECANICA = 8
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -632,6 +634,15 @@ function golpeDaVersao7(golpe: GolpeDaMecanica | undefined): boolean {
  */
 export function precisaDaVersao7(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial<Pick<MecanicaV2, 'pecas' | 'golpe'>>): boolean {
   return mecanica.efeitos.some(efeitoDaVersao7) || golpeDaVersao7(mecanica.golpe) || (mecanica.pecas ?? []).some(pecaDaVersao7)
+}
+
+/**
+ * Versão 8 (laboratório de mecânicas, PLANO.md §3.5 e L2): a peça Invocação usa uma chave nova, o Número com fórmula ou
+ * anda fora de 1 a 4 casas (`invocacaoDaVersao8`). Quem grava usa a 8 só nesse caso: o app de antes lê a 8 como
+ * "atualize o app", e a Invocação de antes (v7) continua gravada igual.
+ */
+export function precisaDaVersao8(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
+  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'invocacao' && invocacaoDaVersao8(peca))
 }
 
 /** O nome da fatia C1, mantido para quem já o usa: são as mesmas peças lidas (`MecanicaV2`). */
@@ -1650,6 +1661,8 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 6 && precisaDaVersao6(mecanica)) torta(`a Ação de Movimento, o corpo a corpo, a etiqueta exigida, os valores da ficha, o Mover, o teste com categoria e o Resiste só existem na versão 6 da mecânica, e esta é a ${versao}`)
   // Versão 7 (condições personalizáveis): o mesmo para a condição escolhida, as pilhas, a força, o "só o nome", o "desvia" e o x1 sozinho da Marca, a marca e o fim da forma e o "Só o que o tipo diz".
   if (versao < 7 && precisaDaVersao7(mecanica)) torta(`a condição ajustada ou criada na técnica, as pilhas, a força, o "só o nome", o "desvia com desvantagem" e o x1 sozinho da Marca, o jeito da marca e a condição do fim da forma e o "Só o que o tipo diz" só existem na versão 7 da mecânica, e esta é a ${versao}`)
+  // Versão 8 (laboratório, L2): o mesmo para a Invocação completa.
+  if (versao < 8 && precisaDaVersao8(mecanica)) torta(`a imagem, o tamanho, quantas por uso, o desvio, as condições ao nascer, a fórmula, o "anda N casas" fora de 1 a 4 e a força do Ultra da Invocação só existem na versão 8 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })
     if (motivo !== null) torta(motivo)
@@ -1671,7 +1684,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : 7) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : 8) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

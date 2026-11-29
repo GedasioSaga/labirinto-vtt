@@ -21,7 +21,7 @@ import {
   type SeloDaBatalha,
   type UltimaAcaoDoRastro,
 } from '../../lib/batalha/combate'
-import { comBandosEmDia, invocadoDoToken } from '../../lib/batalha/invocacao'
+import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { NOME_DA_MARCA, acertoNaMarca, criarMarca, golpeComOAlvo, marcaDoToken, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../lib/batalha/marca'
 import { bonusDaBatalha, comSeloNovo, selosDoToken } from '../../lib/batalha/selos'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
@@ -722,10 +722,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       autor,
       personagens,
       personagemDoToken: personagemDoTokenNa(turnos),
-      // Invocação (decisão 8): o invocado não reage; o dano nele resolve na hora.
+      // L2 (laboratório §3.2): o "invocado não reage" saiu daqui; é a pílula "Não reage" que ele ganha ao nascer.
       // R5: quem gastou a reação no contador também não reage (até a vez dele).
       // Conserto das fichas F1 (S4): Atordoado ou Paralisado não reage (o golpe nele resolve na hora).
-      semReacao: (tokenId) => invocadoDoToken(turnos, tokenId) !== null || gastouAReacao(turnos, tokenId) || naoReageDoToken(turnos.selos, tokenId) !== null,
+      semReacao: (tokenId) => gastouAReacao(turnos, tokenId) || naoReageDoToken(turnos.selos, tokenId) !== null,
       // Conserto das fichas F1: o golpe Overload espera só quem tem outra Overload de reação disponível.
       // Bug G1-08 (28/11/2026): contra Overload só técnica defende, e o Silenciado não usa técnica nem na reação.
       reageAOverload: (tokenId) => {
@@ -1584,6 +1584,13 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const rastreado = rastrear(novos, efeitos, partes, [{ antes: golpe, depois: novo }])
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
+      // L2 (laboratório §3.2): o invocado agora pode reagir, então o dano depois da reação também tira do mapa quem caiu
+      // (e o bando com "some quando o dono cai", se o dono caiu), como no golpe sem reação.
+      const caidos = mexeuNaFicha ? semOsCaidos(mesa, sceneKey, novos) : null
+      if (caidos !== null && caidos.partes.length > 0) {
+        partes.push(...caidos.partes)
+        novos = comBandosEmDia(caidos.turnos, nomeDoBandoNa(caidos.turnos, mesa.personagens()))
+      }
       // Tipos de habilidade F3: o alvo resolvido tomou o dano: o gatilho de vida lê a ficha de agora (a reversão vai na linha do golpe).
       if (mexeuNaFicha) {
         const lembrados = lembrarDepoisDoDano(novos)
@@ -1593,7 +1600,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const atual = cenaDe(sceneKey) ?? cena
       // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram neste alvo vai no fim da linha do golpe.
       const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
-      const registro = linhaAtualizada(atual.registro, golpe.linhaId, `${textoDoGolpe(novo, nomeDoToken)}${doAcumulador}`, partes)
+      const registro = linhaAtualizada(atual.registro, golpe.linhaId, `${textoDoGolpe(novo, nomeDoToken)}${doAcumulador}${textoDosQueSairam(caidos?.nomes ?? [])}`, partes)
       gravarCena(sceneKey, { ...atual, turnos: novos, registro, efeitos: comEfeitos(atual.efeitos, efeitos), turnosRev: atual.turnosRev + 1 })
       avisarQuemCaiu(sceneKey, autor)
       return true

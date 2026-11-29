@@ -2,7 +2,7 @@ import type { Modificador } from '../../personagem'
 import { NOME_DO_SELO_MAX } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
-import type { TipoQueBate } from './modelo'
+import type { Numero, NumeroSimples, TipoQueBate } from './modelo'
 import { FORCA_MAX, FORCA_MIN, PILHAS_MAX } from '../../condicoes/modelo'
 import { valeEmDoGolpeLido } from '../requisitos/ler'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
@@ -401,18 +401,84 @@ export interface PecaValor {
   valores: readonly ValorDaPeca[]
 }
 
-/** Chama uma criatura com vida, dano e limite de quantas. */
+/**
+ * L2 (laboratório de mecânicas §3.5, versão 8): um número da invocação. O número puro é o fixo de antes (v7); o
+ * Número da v8 é a fórmula da ficha de quem invoca ("Espírito x 5") ou por carga, lido na hora do Invocar
+ * (`lib/batalha/invocacao.ts`). O `{ fixo }` volta número puro na leitura: o fixo mora num lugar só.
+ */
+export type NumeroDaInvocacao = number | Numero
+
+/** L2: o tamanho do token do invocado, em casas por lado (1 = 1x1, o de antes). */
+export type TamanhoDoInvocado = 1 | 2 | 3
+export const TAMANHOS_DO_INVOCADO: readonly TamanhoDoInvocado[] = [1, 2, 3]
+
+/**
+ * L2: a força do Ultra. Ausente = os comuns juntos + 1 (decisão 10, o de antes); `vezes` = N vezes o comum (vida,
+ * dano e anda); os números próprios = vida, dano e anda do Ultra, sem conta.
+ */
+export type ForcaDoUltra = { vezes: number } | { vida: NumeroDaInvocacao; dano: NumeroDaInvocacao; casas: number }
+
+/** L2: teto do movimento do invocado (o `BLOCOS_DO_INVOCADO_MAX` do motor). */
+export const CASAS_DO_INVOCADO_MAX = 99
+/** L2: quantos nascem por uso e o teto do "N vezes o comum". */
+export const POR_USO_MAX = 6
+export const VEZES_DO_ULTRA_MAX = 6
+/** L2: as condições "ao nascer". */
+export const CONDICOES_AO_NASCER_MAX = 3
+/** L2: o N do "desvia sozinho, d20 + N". */
+export const MOD_DO_DESVIO_MAX = 30
+/**
+ * L2: teto da imagem própria (`data:image/...`), o mesmo da foto que sai na rede (`TOKEN_PHOTO_SEND_MAX_CHARS`,
+ * lib/tokenPhoto.ts; não importado aqui porque esta pasta vai embutida no Worker).
+ */
+export const IMAGEM_DA_PECA_MAX = 48_000
+const IMAGEM_DA_PECA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/
+/** L2: teto da fórmula de um número da invocação (o `FORMULA_MAX` de modelo.ts). */
+const FORMULA_DA_INVOCACAO_MAX = 200
+
+/**
+ * Chama uma criatura com vida, dano e limite de quantas. L2 (versão 8, toda chave nova é opcional e ausente = o de
+ * antes, §3.4): a imagem e o tamanho do token, quantas nascem por uso, o desvio sozinho, as condições ao nascer, o
+ * "some quando o dono cai" e a força, o nome, a imagem e o tamanho do Ultra.
+ */
 export interface PecaInvocacao {
   tipo: 'invocacao'
   nome: string
-  vida: number
-  dano: number
+  vida: NumeroDaInvocacao
+  dano: NumeroDaInvocacao
+  /** O MOVIMENTO por vez do bando, de 0 a 99 (0 = fica parado). A v7 dizia "blocos que ocupa", e o motor sempre leu como movimento. */
   casas: number
   max: number
-  /** Concentração (×); 0 = não usa. */
+  /** Concentração (×); 0 = não usa. A v7 aceita até 5 e o motor lê no máximo 3 (`CARGA_MAX`). */
   concentracao: number
   ultra: boolean
   carga: number
+  /** v8: a imagem do token (`data:image/...`); ausente = a do cartão. */
+  imagem?: string
+  /** v8: ocupa 2x2 ou 3x3; ausente = 1x1. */
+  tamanho?: 2 | 3
+  /** v8: quantos nascem por uso, de 2 a 6; ausente = 1. Os que passam do máximo não nascem. */
+  porUso?: number
+  /** v8: a carga exigida NÃO é gasta; ausente = gasta toda (o de antes). */
+  gastaCarga?: false
+  /** v8: desvia sozinho com d20 + `mod` (o host rola na hora); ausente = não reage (a pílula "Não reage"). */
+  reage?: { mod: number }
+  /** v8: as condições que ganha ao nascer (até 3). */
+  aoNascer?: readonly CondicaoDaPeca[]
+  /** v8: o bando sai quando o dono cai. */
+  someComODono?: true
+  /** v8: a força do Ultra; ausente = os comuns juntos + 1. */
+  ultraForca?: ForcaDoUltra
+  /** v8: o nome do Ultra; ausente = "Ultra <nome>". */
+  ultraNome?: string
+  /** v8: a imagem do Ultra; ausente = a do comum. */
+  ultraImagem?: string
+  /** v8: o tamanho do Ultra; ausente = o do comum. */
+  ultraTamanho?: TamanhoDoInvocado
+  /** v8: ao entrar, o Ultra NÃO tira os comuns; ausente = tira (o de antes). */
+  ultraTiraComuns?: false
+  /** v8: a carga do Ultra NÃO é gasta; ausente = gasta toda (o de antes). */
+  ultraGastaCarga?: false
 }
 
 /**
@@ -992,20 +1058,128 @@ function lerMarca(peca: Cru, onde: string): PecaMarca {
   }
 }
 
+/** L2: um número simples da invocação (fixo ou fórmula), como o `numeroSimples` de modelo.ts. */
+function numeroSimplesDaInvocacao(valor: unknown, minimo: number, maximo: number, onde: string): NumeroSimples {
+  const peca = registro(valor, onde)
+  if ('fixo' in peca) {
+    soChaves(peca, ['fixo'], onde)
+    return { fixo: inteiro(peca.fixo, minimo, maximo, onde) }
+  }
+  soChaves(peca, ['formula'], onde)
+  // A fórmula vazia vale (o editor acabou de trocar para fórmula): sem número, o mestre digita ao colocar.
+  return { formula: texto(peca.formula, FORMULA_DA_INVOCACAO_MAX, `${onde} (fórmula)`, true) }
+}
+
+/** L2: o número da invocação: o puro da v7 ou o Número da v8 (o `{ fixo }` sozinho volta número puro). */
+function numeroDaInvocacao(valor: unknown, minimo: number, maximo: number, onde: string): NumeroDaInvocacao {
+  if (typeof valor === 'number') return inteiro(valor, minimo, maximo, onde)
+  const peca = registro(valor, onde)
+  if (!('porCarga' in peca)) {
+    const simples = numeroSimplesDaInvocacao(peca, minimo, maximo, onde)
+    return 'fixo' in simples ? simples.fixo : simples
+  }
+  soChaves(peca, ['porCarga'], onde)
+  const [zero, um, dois, tres, ...sobra] = lista(peca.porCarga, 4, 4, `${onde} por carga`).map((item, carga) => numeroSimplesDaInvocacao(item, minimo, maximo, `${onde} na carga ${carga}`))
+  if (zero === undefined || um === undefined || dois === undefined || tres === undefined || sobra.length > 0) torta(`${onde} por carga precisa de 4 números (carga 0 a 3)`)
+  return { porCarga: [zero, um, dois, tres] }
+}
+
+/** L2: a imagem própria do token (`data:image/...`, no teto da foto que sai na rede). */
+function imagemDaPeca(valor: unknown, onde: string): string {
+  if (typeof valor !== 'string' || valor.length > IMAGEM_DA_PECA_MAX || !IMAGEM_DA_PECA.test(valor)) torta(`${onde} não é uma imagem pequena (data:image, até ${IMAGEM_DA_PECA_MAX} caracteres)`)
+  return valor
+}
+
+/** L2: o tamanho 1, 2 ou 3 (casas por lado). */
+function tamanhoDoInvocado(valor: unknown, onde: string): TamanhoDoInvocado {
+  const lado = inteiro(valor, 1, 3, onde)
+  return lado === 3 ? 3 : lado === 2 ? 2 : 1
+}
+
+/** L2: a força do Ultra (N vezes o comum, ou os números próprios). */
+function forcaDoUltra(valor: unknown, onde: string): ForcaDoUltra {
+  const peca = registro(valor, onde)
+  if ('vezes' in peca) {
+    soChaves(peca, ['vezes'], onde)
+    return { vezes: inteiro(peca.vezes, 2, VEZES_DO_ULTRA_MAX, `${onde} (vezes o comum)`) }
+  }
+  soChaves(peca, ['vida', 'dano', 'casas'], onde)
+  return {
+    vida: numeroDaInvocacao(peca.vida, 1, 999, `${onde} (vida do Ultra)`),
+    dano: numeroDaInvocacao(peca.dano, 0, 300, `${onde} (dano do Ultra)`),
+    casas: inteiro(peca.casas, 0, CASAS_DO_INVOCADO_MAX, `${onde} (quanto o Ultra anda)`),
+  }
+}
+
+/** L2: as chaves da versão 8 (opcionais; ausente = o de antes). */
+function opcoesDaInvocacaoV8(peca: Cru, onde: string): Partial<PecaInvocacao> {
+  const lidas: Partial<PecaInvocacao> = {}
+  if (peca.imagem !== undefined) lidas.imagem = imagemDaPeca(peca.imagem, `${onde} (imagem)`)
+  if (peca.tamanho !== undefined) {
+    const lado = tamanhoDoInvocado(peca.tamanho, `${onde} (tamanho)`)
+    if (lado === 1) torta(`${onde} (tamanho): o 1x1 é o de sempre, sem a chave`)
+    lidas.tamanho = lado
+  }
+  if (peca.porUso !== undefined) lidas.porUso = inteiro(peca.porUso, 2, POR_USO_MAX, `${onde} (quantas nascem por uso)`)
+  if (peca.gastaCarga !== undefined) {
+    if (peca.gastaCarga !== false) torta(`${onde} (gasta a carga): só "false" (gastar toda é o de sempre)`)
+    lidas.gastaCarga = false
+  }
+  if (peca.reage !== undefined) {
+    const reage = registro(peca.reage, `${onde} (desvia)`)
+    soChaves(reage, ['mod'], `${onde} (desvia)`)
+    lidas.reage = { mod: inteiro(reage.mod, -MOD_DO_DESVIO_MAX, MOD_DO_DESVIO_MAX, `${onde} (o N do d20 + N)`) }
+  }
+  if (peca.aoNascer !== undefined) lidas.aoNascer = lista(peca.aoNascer, 1, CONDICOES_AO_NASCER_MAX, `${onde} (condições ao nascer)`).map((item) => condicao(item, `${onde} (ao nascer)`))
+  if (peca.someComODono !== undefined) {
+    if (peca.someComODono !== true) torta(`${onde} (some quando o dono cai): só "true"`)
+    lidas.someComODono = true
+  }
+  if (peca.ultraForca !== undefined) lidas.ultraForca = forcaDoUltra(peca.ultraForca, `${onde} (força do Ultra)`)
+  if (peca.ultraNome !== undefined) lidas.ultraNome = texto(peca.ultraNome, NOME_CURTO_MAX, `${onde} (nome do Ultra)`)
+  if (peca.ultraImagem !== undefined) lidas.ultraImagem = imagemDaPeca(peca.ultraImagem, `${onde} (imagem do Ultra)`)
+  if (peca.ultraTamanho !== undefined) lidas.ultraTamanho = tamanhoDoInvocado(peca.ultraTamanho, `${onde} (tamanho do Ultra)`)
+  if (peca.ultraTiraComuns !== undefined) {
+    if (peca.ultraTiraComuns !== false) torta(`${onde} (o Ultra tira os comuns): só "false" (tirar é o de sempre)`)
+    lidas.ultraTiraComuns = false
+  }
+  if (peca.ultraGastaCarga !== undefined) {
+    if (peca.ultraGastaCarga !== false) torta(`${onde} (o Ultra gasta a carga): só "false" (gastar toda é o de sempre)`)
+    lidas.ultraGastaCarga = false
+  }
+  return lidas
+}
+
+/** L2: as chaves que só a versão 8 diz (todas opcionais). */
+const CHAVES_DA_INVOCACAO_V8 = ['imagem', 'tamanho', 'porUso', 'gastaCarga', 'reage', 'aoNascer', 'someComODono', 'ultraForca', 'ultraNome', 'ultraImagem', 'ultraTamanho', 'ultraTiraComuns', 'ultraGastaCarga'] as const satisfies readonly (keyof PecaInvocacao)[]
+/** As chaves que a peça Invocação aceita. */
+const CHAVES_DA_INVOCACAO: readonly string[] = ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga', ...CHAVES_DA_INVOCACAO_V8]
+
 function lerInvocacao(peca: Cru, onde: string): PecaInvocacao {
-  soChaves(peca, ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga'], onde)
+  soChaves(peca, CHAVES_DA_INVOCACAO, onde)
   const partida = PECA_DE_PARTIDA.invocacao
   return {
     tipo: 'invocacao',
     nome: texto(peca.nome ?? partida.nome, NOME_CURTO_MAX, `${onde} (nome)`),
-    vida: inteiro(peca.vida ?? partida.vida, 1, 999, `${onde} (vida)`),
-    dano: inteiro(peca.dano ?? partida.dano, 0, 300, `${onde} (dano)`),
-    casas: inteiro(peca.casas ?? partida.casas, 1, 4, `${onde} (blocos)`),
+    vida: numeroDaInvocacao(peca.vida ?? partida.vida, 1, 999, `${onde} (vida)`),
+    dano: numeroDaInvocacao(peca.dano ?? partida.dano, 0, 300, `${onde} (dano)`),
+    // L2: "casas" é o movimento (0 a 99); a v7 só aceitava 1 a 4 (`precisaDaVersao8` sobe a versão fora disso).
+    casas: inteiro(peca.casas ?? partida.casas, 0, CASAS_DO_INVOCADO_MAX, `${onde} (quanto anda)`),
     max: inteiro(peca.max ?? partida.max, 1, 6, `${onde} (quantas ao mesmo tempo)`),
     concentracao: inteiro(peca.concentracao ?? partida.concentracao, 0, 5, `${onde} (Concentração)`),
     ultra: simOuNao(peca.ultra ?? partida.ultra, `${onde} (Ultra)`),
     carga: inteiro(peca.carga ?? partida.carga, 1, 10, `${onde} (carga da Ultra)`),
+    ...opcoesDaInvocacaoV8(peca, onde),
   }
+}
+
+/**
+ * L2: a peça Invocação usa o que só a versão 8 diz: o Número com fórmula ou por carga, anda 0 ou mais de 4 casas, ou
+ * qualquer chave nova. Sem nada disso, a peça é a da v7 e grava igual (§3.4).
+ */
+export function invocacaoDaVersao8(peca: PecaInvocacao): boolean {
+  if (typeof peca.vida !== 'number' || typeof peca.dano !== 'number' || peca.casas < 1 || peca.casas > 4) return true
+  return CHAVES_DA_INVOCACAO_V8.some((chave) => peca[chave] !== undefined)
 }
 
 function lerDevolve(peca: Cru, onde: string): PecaDevolve {

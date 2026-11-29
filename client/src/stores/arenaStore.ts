@@ -6,6 +6,7 @@ import { AUTOR_DA_ARENA, equipesDaArena } from '../lib/arena/estadoDaArena'
 import {
   auraDaFichaNaCena,
   CASA_DA_ARENA,
+  blocoLivrePertoDe,
   casaLivrePertoDe,
   casaOcupadaNaArena,
   EQUIPE_DO_LADO,
@@ -17,7 +18,7 @@ import {
 import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../lib/arena/invocados'
 import { comEscolha, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
-import { passoDoBoneco, type PassoDoBoneco } from '../lib/arena/reacaoDoBoneco'
+import { passoDoBoneco, reacaoDosInvocados, type PassoDoBoneco } from '../lib/arena/reacaoDoBoneco'
 import {
   BONECO_PADRAO,
   CENA_DA_ARENA,
@@ -304,8 +305,23 @@ export function colocarInvocadoNaArena(invocacaoId: string, ajuste?: AjusteDaCol
   if (sessao === null || sessao.fase !== 'lutando' || pendente === null) return null
   const dono = sessao.tokens.find((token) => token.id === pendente.donoTokenId)
   // L1: fora do corpo do Judge (2,3 casas de altura): o invocado nascia escondido embaixo dele.
-  const onde = dono === undefined ? null : casaLivrePertoDe(sessao.tokens, dono, GRADES_DA_ARENA[sessao.montagem.grade], judgeDaArena())
+  // L2: o bloco inteiro do tamanho da peça (2x2, 3x3), sem casa de outra ficha (pelo tamanho dela).
+  const onde = dono === undefined ? null : blocoLivrePertoDe(sessao.tokens, dono, pendente.tamanho ?? 1, GRADES_DA_ARENA[sessao.montagem.grade], judgeDaArena())
   return onde === null ? null : batalhaDaArena.getState().colocarInvocado(CENA_DA_ARENA, invocacaoId, onde, ajuste)
+}
+
+/**
+ * L2 (laboratório §3.3, Arena): as pendências da arena nascem coladas no dono, sem clique, na ordem do pedido (o "N
+ * por uso" inteiro). A que não nasce (número que o mestre precisa digitar, grade cheia) fica na lista de sempre, com
+ * o "Escolher". Devolve os tokens novos.
+ */
+export function colocarPendentesNaArena(): string[] {
+  const postos: string[] = []
+  for (const pendente of batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.invocacoes ?? []) {
+    const tokenId = colocarInvocadoNaArena(pendente.id)
+    if (tokenId !== null) postos.push(tokenId)
+  }
+  return postos
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -364,6 +380,9 @@ function proximoPassoDoBoneco(): PassoDoBoneco | null {
   const sessao = useArenaStore.getState().sessao
   const boneco = sessao !== null && sessao.fase === 'lutando' ? sessao.boneco : null
   const cena = batalhaDaArena.getState().cenas[CENA_DA_ARENA]
+  // L2: o invocado que desvia sozinho (d20 + N da peça) rola antes, com ou sem boneco na luta.
+  const doInvocado = sessao === null || sessao.fase !== 'lutando' || cena === undefined ? null : reacaoDosInvocados(cena.turnos)
+  if (doInvocado !== null) return { tipo: 'reagir', pedido: doInvocado }
   if (sessao === null || boneco === null || cena === undefined) return null
   const caidos = tokensCaidos(cena.turnos.cartas, sessao.copias, sistemaDaSessao(sessao))
   return passoDoBoneco(cena.turnos, boneco.tokenId, boneco.reage, boneco.modificador, caidos)

@@ -19,6 +19,11 @@ import {
   type ContextoDaInvocacao,
 } from '../../lib/batalha/invocacao'
 import { fichaDoInvocado } from '../../lib/livros/combate'
+import type { InvocacaoPendente, RegrasDoSelo, SeloDaBatalha } from '../../lib/batalha/combate'
+import { catalogoDaMesa } from '../../lib/batalha/mesa'
+import { seloDaCondicao } from '../../lib/batalha/mecanica/leitura'
+import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez } from '../../lib/batalha/selos'
+import { criarSeloComACondicao } from './selos'
 import { isTokenPhotoData } from '../../lib/tokenPhoto'
 import type { Token } from '../../types/map'
 import { travaDoToken } from '../../lib/batalha/condicoes'
@@ -32,6 +37,34 @@ import { MESTRE, GASTO_ZERO, comMudanca, quemNaFicha, nomeDoTokenNa, nomeDoBando
 import { tirarDoMapa, mexerNaFicha, textoDosQueSairam, reversaoDaFicha } from './naMesa'
 import type { NucleoDaBatalha } from './nucleo'
 import type { GolpeNaStore } from './golpe'
+
+/**
+ * L2 (laboratório §3.2, "Reação", decisão 8 do dono): o invocado sem desvio na peça nasce com esta pílula. Antes era
+ * uma regra escondida no golpe ("invocado não reage"); agora é a condição à vista, com o bloqueio "Não pode reagir".
+ */
+export const NOME_DO_NAO_REAGE = 'Não reage'
+const REGRAS_DO_NAO_REAGE: RegrasDoSelo = { condId: 'nao-reage-do-invocado', tipo: 'negativa', deNovo: 'nada', bloqueios: ['naoReage'] }
+
+/**
+ * L2: os selos que o invocado ganha ao nascer: as condições da peça (a aura do totem, o estandarte) e, sem desvio, a
+ * pílula "Não reage". Os que não cabem no teto de selos ficam de fora (a lista diz quais entraram).
+ */
+function selosAoNascer(turnos: TurnosDaCena, tokenId: string, pendente: InvocacaoPendente, criadas: Parameters<typeof criarSeloComACondicao>[3]): { selos: TurnosDaCena['selos']; novos: SeloDaBatalha[] } {
+  // A origem do selo é o nome do invocado (a pílula diz de onde veio, como a da técnica).
+  const onde = () => ({ id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: pendente.nome })
+  // As "ao nascer" valem enquanto ele estiver em campo (§3.2): o selo nasce sem turnos e sai com o invocado.
+  const pedidos = (pendente.aoNascer ?? []).map((condicao) => criarSeloComACondicao(tokenId, { ...seloDaCondicao(condicao, 'buff'), turnos: null }, onde(), criadas, pendente.donoPersonagemId))
+  if (pendente.reage === undefined) pedidos.push(criarSelo(tokenId, { nome: NOME_DO_NAO_REAGE, turnos: null, regras: REGRAS_DO_NAO_REAGE }, onde()))
+  let selos = turnos.selos
+  const novos: SeloDaBatalha[] = []
+  for (const selo of pedidos) {
+    const com = comSeloNovo(selos, selo)
+    if (com === null) continue
+    selos = com
+    novos.push(selo)
+  }
+  return { selos, novos }
+}
 
 /** A invocação presa ao núcleo da store e ao golpe. */
 export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaStore) {
@@ -71,7 +104,7 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       const ctx: ContextoDaInvocacao = { personagem, sistema, turnos, acoes: acoesDaCarta({ turnos, carta: daVez, personagem, sistema, regras: cena.regras }) }
       if (ocultoParaQuemPede(autor, personagem, pedido.cartaoId) || motivoDaInvocacao(ctx, pedido) !== null) return false
       const linhaId = novoIdDeLinha()
-      const pedida = pedirInvocacao({ ...ctx, autor, donoTokenId: dono.tokenId }, pedido, { pendente: novoIdDeInvocacao(), linha: linhaId })
+      const pedida = pedirInvocacao({ ...ctx, autor, donoTokenId: dono.tokenId }, pedido, { pendente: novoIdDeInvocacao, linha: linhaId })
       if (pedida === null) return false
       // Desfazer de trás para a frente: lembretes, a pendência (e o invocado que veio dela), o SP, a recarga e a carga, a ação.
       const partes: Reversao[] = [
@@ -86,12 +119,13 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
         if (doCusto === 'recusada') return false
         partes.push(...reversaoDaFicha(personagemId, doCusto))
       }
-      partes.push({ tipo: 'invocacaoPedida', pendente: pedida.pendente })
+      // L2: o "N por uso" da peça = N pendências da mesma linha (o Desfazer tira todas).
+      for (const pendente of pedida.pendentes) partes.push({ tipo: 'invocacaoPedida', pendente })
       let novos: TurnosDaCena = {
         ...turnos,
         gastos: { ...turnos.gastos, [daVez.id]: pedida.gasto },
         combate: { ...(turnos.combate ?? {}), [personagemId]: pedida.combate },
-        invocacoes: [...(turnos.invocacoes ?? []), pedida.pendente],
+        invocacoes: [...(turnos.invocacoes ?? []), ...pedida.pendentes],
       }
       // O custo de HP pode levar o dono abaixo do gatilho de vida (o mesmo ponto do golpe).
       const lembrados = lembrarDepoisDoDano(novos)
@@ -103,7 +137,10 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       // Fatia C7 (revisão): a técnica de invocação oculta sai como "???" (o invocado aparece no mapa de todo jeito).
       const daTecnica = personagem === null ? null : cartaoEmQualquerNivel(personagem, pedido.cartaoId)
       const tecnica = daTecnica !== null && ocultoNaBatalha(personagem, daTecnica) ? NOME_DO_OCULTO : pedida.tecnica
-      const texto = `${nomeDoTokenNa(turnos, personagens)(dono.tokenId)} invocou 1 ${pedida.pendente.nome} com ${tecnica}${pago}`
+      const [primeira] = pedida.pendentes
+      const quantas = pedida.pendentes.length
+      const fora = pedida.foraDoMaximo > 0 ? ` (${pedida.foraDoMaximo} não ${pedida.foraDoMaximo === 1 ? 'coube' : 'couberam'} no máximo)` : ''
+      const texto = `${nomeDoTokenNa(turnos, personagens)(dono.tokenId)} invocou ${quantas} ${primeira?.nome ?? 'invocado'} com ${tecnica}${pago}${fora}`
       // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
       const atual = cenaDe(sceneKey) ?? cena
       gravarCena(sceneKey, comMudanca(atual, novos, { id: linhaId, tipo: 'habilidade', texto, autor, tokenIds: [dono.tokenId], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))
@@ -127,7 +164,8 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       // "Lobo 1", "Lobo 2", "Lobo 3": os do mesmo dono com o mesmo nome ganham número (a lista "Quem age" e o mapa dizem qual é qual).
       const nome = nomeNumerado(turnos, pendente, nomeDaColocacao(pendente, ajuste.nome))
       const personagem = fichaDoInvocado(sistema, nome, { hp: numeros.hp, dano: numeros.dano }, pendente.donoPersonagemId, sceneKey)
-      const token: Token = { id: crypto.randomUUID(), characterId: personagem.id, name: nome, x: onde.x, y: onde.y, size: 1, image: null }
+      // L2: o tamanho da peça (2x2, 3x3); a casa do clique é o canto de cima à esquerda, como no token de sempre.
+      const token: Token = { id: crypto.randomUUID(), characterId: personagem.id, name: nome, x: onde.x, y: onde.y, size: pendente.tamanho ?? 1, image: null }
       // A foto só vale embutida (`data:image/...`); `midia:` do cartão quem chama resolve e manda em `ajuste.imageData`.
       const foto = ajuste.imageData === undefined ? pendente.imagem : ajuste.imageData
       if (isTokenPhotoData(foto)) token.imageData = foto
@@ -140,7 +178,10 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
         invocacoes: (turnos.invocacoes ?? []).filter((candidata) => candidata.id !== pendente.id),
         invocados: [...(turnos.invocados ?? []), invocado],
       }
-      // Desfazer de trás para a frente: os comuns voltam, depois o invocado sai e a pendência volta.
+      // L2: as condições ao nascer e a pílula "Não reage" (o invocado sem desvio na peça).
+      const aoNascer = selosAoNascer(novos, token.id, pendente, catalogoDaMesa(mesa))
+      if (aoNascer.novos.length > 0) novos = { ...novos, selos: aoNascer.selos }
+      // Desfazer de trás para a frente: os selos ao nascer saem, os comuns voltam, depois o invocado sai e a pendência volta.
       const partes: Reversao[] = [{ tipo: 'invocacaoColocada', pendente, invocado }]
       // Ultra (decisão 10): os comuns do mesmo dono e da mesma técnica saem quando ele entra.
       const saem = comunsQueSaem(turnos, pendente)
@@ -149,6 +190,7 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
         novos = tirado.turnos
         partes.push(tirado.parte)
       }
+      for (const selo of aoNascer.novos) partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
       const personagens = mesa.personagens()
       novos = comBandosEmDia(novos, nomeDoBandoNa(novos, personagens))
       const texto = `${nomeDoTokenNa(turnos, personagens)(pendente.donoTokenId)}: ${nome} entrou no mapa${textoDosQueSairam(saem.map((comum) => comum.nome))}`

@@ -4,10 +4,10 @@ import { NOME_DO_SELO_MAX, type SeloDoGolpe, type SeloPedido } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import type { FormaDaArea } from '../area'
 import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDaFicha'
-import type { DevolveAMao, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao } from '../mecanicasAMao'
+import type { DevolveAMao, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
 import type { MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
-import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
+import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
 import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
@@ -481,6 +481,32 @@ const SIM_E_NAO: readonly OpcaoDaPergunta[] = [
   { valor: 'nao', rotulo: 'Não' },
 ]
 
+/**
+ * A peça Invocação como o motor a lê (`InvocacaoAMao`). L2 (versão 8): cada opção nova só vai quando a peça a diz; a
+ * peça de antes (v7) sai igual à de sempre (§3.4).
+ */
+function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
+  const invocacao: InvocacaoAMao = { nome: peca.nome, vida: peca.vida, dano: peca.dano, casas: peca.casas, max: peca.max, concentracao: peca.concentracao }
+  if (peca.ultra) {
+    const ultra: UltraAMao = { carga: peca.carga }
+    if (peca.ultraForca !== undefined) ultra.forca = peca.ultraForca
+    if (peca.ultraNome !== undefined && peca.ultraNome.trim() !== '') ultra.nome = peca.ultraNome.trim()
+    if (peca.ultraImagem !== undefined) ultra.imagem = peca.ultraImagem
+    if (peca.ultraTamanho !== undefined) ultra.tamanho = peca.ultraTamanho
+    if (peca.ultraTiraComuns === false) ultra.tiraComuns = false
+    if (peca.ultraGastaCarga === false) ultra.gastaCarga = false
+    invocacao.ultra = ultra
+  }
+  if (peca.imagem !== undefined) invocacao.imagem = peca.imagem
+  if (peca.tamanho !== undefined) invocacao.tamanho = peca.tamanho
+  if (peca.porUso !== undefined) invocacao.porUso = peca.porUso
+  if (peca.gastaCarga === false) invocacao.gastaCarga = false
+  if (peca.reage !== undefined) invocacao.reage = { mod: peca.reage.mod }
+  if (peca.aoNascer !== undefined && peca.aoNascer.length > 0) invocacao.aoNascer = peca.aoNascer
+  if (peca.someComODono === true) invocacao.someComODono = true
+  return invocacao
+}
+
 /** A condição posta por peça, como o golpe a guarda (o nome dá o comportamento, como no selo dos Efeitos). */
 export function seloDaCondicao(condicao: CondicaoDaPeca, natureza: 'buff' | 'debuff' = 'debuff'): SeloDoGolpe {
   return comOPedidoDaCondicao({ nome: condicao.nome, turnos: condicao.turnos, natureza }, condicao)
@@ -654,12 +680,9 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
     case 'marca':
       linha.marca = marcaDaPeca(peca)
       return
-    case 'invocacao': {
-      const invocacao: InvocacaoAMao = { nome: peca.nome, vida: peca.vida, dano: peca.dano, casas: peca.casas, max: peca.max, concentracao: peca.concentracao }
-      if (peca.ultra) invocacao.ultra = { carga: peca.carga }
-      linha.invocacao = invocacao
+    case 'invocacao':
+      linha.invocacao = invocacaoDaPeca(peca)
       return
-    }
     case 'devolve': {
       const devolve: DevolveAMao = { escolha: peca.escolha, divididoPor: peca.divide }
       if (peca.soma !== '') devolve.soma = nomeDoAtributoDaPeca(peca.soma)

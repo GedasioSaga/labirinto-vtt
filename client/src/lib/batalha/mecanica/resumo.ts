@@ -12,7 +12,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type PecaDiminui, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
@@ -124,6 +124,49 @@ function numeroDaPeca(numero: Numero, ficha?: FichaDaPrevia): string {
   if (!('porCarga' in numero)) return numeroSimples(numero, ficha)
   const [zero, um, dois, tres] = numero.porCarga
   return `${numeroSimples(zero, ficha)} (com Concentração: ${numeroSimples(um, ficha)} / ${numeroSimples(dois, ficha)} / ${numeroSimples(tres, ficha)})`
+}
+
+/** L2: o número da invocação numa frase ("150", "Espírito × 5", "100 (com Concentração: ...)"). */
+function numeroDaInvocacaoNaFrase(numero: NumeroDaInvocacao, ficha?: FichaDaPrevia): string {
+  return typeof numero === 'number' ? String(numero) : numeroDaPeca(numero, ficha)
+}
+
+/** L2: a Concentração que a Invocação exige, como o motor a lê (no máximo 3, `CARGA_MAX`). */
+const CARGA_DA_INVOCACAO_MAX = 3
+
+/** L2 (§3.1, frase 6): o Ultra numa frase: o nome, a força, o tamanho próprio, a carga e se os comuns saem. */
+function fraseDoUltra(peca: PecaInvocacao, ficha?: FichaDaPrevia): string {
+  const nome = peca.ultraNome === undefined || peca.ultraNome.trim() === '' ? `Ultra ${peca.nome}` : peca.ultraNome.trim()
+  const { ultraForca: forca } = peca
+  const quanto =
+    forca === undefined
+      ? 'os comuns juntos + 1'
+      : 'vezes' in forca
+        ? `${forca.vezes}x o comum`
+        : `${numeroDaInvocacaoNaFrase(forca.vida, ficha)} de vida, ${numeroDaInvocacaoNaFrase(forca.dano, ficha)} de dano, anda ${forca.casas}`
+  const ladoDoComum = peca.tamanho ?? 1
+  const lado = peca.ultraTamanho ?? ladoDoComum
+  const tamanho = lado === ladoDoComum ? '' : `, ocupa ${lado}x${lado}`
+  const carga = `exige Concentração ${Math.min(CARGA_DA_INVOCACAO_MAX, peca.carga)}${peca.ultraGastaCarga === false ? ' (não gasta)' : ''}`
+  const saem = peca.ultraTiraComuns === false ? ', os comuns ficam' : ', ao entrar os comuns saem'
+  return `${nome} (no máximo 1): ${quanto}${tamanho}; ${carga}${saem}`
+}
+
+/**
+ * L2 (§3.1): a Invocação numa frase, só com o que a peça diz. A de antes (v7) diz "anda N casas" (o que o motor sempre
+ * fez com os "blocos") e "não reage" (a pílula que o invocado ganha ao nascer).
+ */
+function fraseDaInvocacao(peca: PecaInvocacao, ficha?: FichaDaPrevia): string {
+  const lado = peca.tamanho ?? 1
+  const numeros = [`${numeroDaInvocacaoNaFrase(peca.vida, ficha)} de vida`, `${numeroDaInvocacaoNaFrase(peca.dano, ficha)} de dano`, peca.casas === 0 ? 'fica parado' : `anda ${peca.casas} ${peca.casas === 1 ? 'casa' : 'casas'}`]
+  if (lado > 1) numeros.push(`ocupa ${lado}x${lado}`)
+  const quantas = peca.porUso === undefined ? '' : `; nascem ${peca.porUso} por uso`
+  const carga = peca.concentracao > 0 ? `; exige Concentração ${Math.min(CARGA_DA_INVOCACAO_MAX, peca.concentracao)}${peca.gastaCarga === false ? ' (não gasta)' : ''}` : ''
+  const desvia = peca.reage === undefined ? 'não reage' : `desvia sozinho com d20 ${peca.reage.mod < 0 ? '−' : '+'} ${Math.abs(peca.reage.mod)}`
+  const aoNascer = peca.aoNascer === undefined || peca.aoNascer.length === 0 ? '' : `; ao nascer, ganha ${peca.aoNascer.map((condicao) => condicao.nome).join(', ')}`
+  const some = peca.someComODono === true ? '; some quando o dono cai' : ''
+  const ultra = peca.ultra ? `; ${fraseDoUltra(peca, ficha)}` : ''
+  return `Chama ${peca.nome}: ${numeros.join(', ')}; no máximo ${peca.max} ao mesmo tempo${quantas}${carga}; ${desvia}${aoNascer}${some}${ultra}.`
 }
 
 /** "30 SP", "10% do HP máximo", "Força de SP". Fase ED2: é também o campo Custo que o app escreve (`textoGerado.ts`). */
@@ -790,7 +833,7 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return `${abre} ${fraseDaMarca(marcaDaPecaNaFrase(peca), ficha)}.`
     }
     case 'invocacao':
-      return `Chama ${peca.nome}: ${peca.vida} de vida, ${peca.dano} de dano, ocupa ${peca.casas} ${peca.casas === 1 ? 'bloco' : 'blocos'}; no máximo ${peca.max} ao mesmo tempo${peca.ultra ? `, Ultra com carga ${peca.carga}` : ''}.`
+      return fraseDaInvocacao(peca, ficha)
     case 'devolve': {
       const soma = peca.soma === '' ? '' : ` + ${nomeDoAtributoNaFrase(peca.soma, ficha)}`
       return `${peca.escolha ? 'Na reação, o jogador escolhe: defender o golpe ou devolver' : 'Na reação, defende e devolve'} o dano recebido ÷ ${peca.divide}${soma} em quem bateu.`

@@ -19,7 +19,7 @@ import type { Token } from '../../types/map'
 import { recursoDeVida, vidasDaCena } from '../../lib/vidaDaFicha'
 import type { FotosDaForma, SelosNasFichas } from '../../pixi/tokenPhotoSprite'
 import { ultimoGestoDoJudge } from '../../pixi/judgeDoMapa'
-import { batalhaDaArena, colocarInvocadoNaArena, useArenaStore, usePlacarDaArena } from '../../stores/arenaStore'
+import { batalhaDaArena, colocarInvocadoNaArena, colocarPendentesNaArena, useArenaStore, usePlacarDaArena } from '../../stores/arenaStore'
 import { efeitosDaCena } from '../../stores/batalhaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore, usePersonagensDoMundo } from '../../stores/mundoDoLivroStore'
@@ -302,6 +302,12 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   // U4: o "Escolher no mapa" da invocação. No mapa o mestre clica na casa; o palco da arena não tem esse clique, então o
   // invocado nasce na casa livre mais perto de quem invocou (`colocarInvocadoNaArena`) e o mestre arrasta depois.
   const colocacao = useColocacaoDoMestre((state) => state.armada)
+  // L2 (laboratório §3.3): na Arena o invocado nasce colado no dono sem clique (o "N por uso" inteiro, cada um com o
+  // tamanho da peça). O que não nasce sozinho fica na lista, com o "Escolher" de sempre.
+  const pendentesDaArena = turnos.invocacoes
+  useEffect(() => {
+    if ((pendentesDaArena?.length ?? 0) > 0) colocarPendentesNaArena()
+  }, [pendentesDaArena])
   useEffect(() => {
     if (colocacao === null || colocacao.sceneKey !== CENA_DA_ARENA) return
     const nasceu = colocarInvocadoNaArena(colocacao.invocacaoId, colocacao.ajuste) !== null

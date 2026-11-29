@@ -17,7 +17,9 @@ import {
   type NumerosDoInvocado,
   type PedidoDeInvocacao,
 } from './combate'
-import { normalizar } from './formula'
+import { lerFormula, normalizar } from './formula'
+import type { NumeroSimples } from './mecanica/modelo'
+import type { CondicaoDaPeca, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { ajustesDoCusto, depoisDaTecnica } from './golpe'
 import { CAMPO_DO_EFEITO, tecnicaPorId, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { leituraDaTecnica } from './leituraDaTecnica'
@@ -73,6 +75,33 @@ export interface OpcaoDaInvocacao {
   /** A carga de Concentrar exigida (e gasta inteira); 0 = nenhuma. */
   carga: number
   texto: string
+  /** L2 (peça v8): `false` = a carga exigida não é gasta. Ausente = gasta toda (o de antes). */
+  gastaCarga?: false
+  /** L2: quantos nascem por uso (2 a 6); ausente = 1. */
+  porUso?: number
+  /** L2: o lado do token (2x2, 3x3); ausente = 1x1. */
+  tamanho?: 2 | 3
+  /** L2: a imagem própria (`data:image/...`); ausente = a do cartão (`LeituraDaInvocacao.imagem`). */
+  imagem?: string
+  /** L2: desvia sozinho com d20 + `mod`; ausente = não reage (a pílula "Não reage" ao nascer). */
+  reage?: { mod: number }
+  /** L2: as condições que ganha ao nascer. */
+  aoNascer?: readonly CondicaoDaPeca[]
+  /** L2: o bando sai quando o dono cai. */
+  someComODono?: true
+  /** L2 (só o Ultra): `false` = ao entrar, os comuns ficam. Ausente = saem (decisão 10). */
+  tiraComuns?: false
+}
+
+/**
+ * L2 (§3.2, "Força"): a ficha de quem invoca, para as fórmulas da peça. Lidas na hora do Invocar e congeladas na
+ * pendência (o mestre ainda ajusta no Colocar). Sem ela (o menu, o Desfazer), o número com fórmula fica `null`.
+ */
+export interface FichaDeQuemInvoca {
+  personagem: Personagem
+  sistema: SistemaDeRpg
+  /** A carga de Concentrar de agora (o Número "por carga" lê a dela). */
+  carga: number
 }
 
 export interface LeituraDaInvocacao {
@@ -219,22 +248,113 @@ function invocacaoDaPeca(cartao: Partial<Pick<CartaoDaFicha, 'id' | 'mecanica'>>
 /** A chave da opção Ultra da peça Invocação. */
 const CHAVE_DO_ULTRA_DA_PECA = 'ultra'
 
+/** L2: o número da carga 0 a 3 do Número "por carga". */
+function naCarga(porCarga: readonly [NumeroSimples, NumeroSimples, NumeroSimples, NumeroSimples], carga: number): NumeroSimples {
+  const [zero, um, dois, tres] = porCarga
+  return carga >= 3 ? tres : carga === 2 ? dois : carga === 1 ? um : zero
+}
+
+/**
+ * L2: o número da peça na ficha de quem invoca (inteiro, para baixo). `null` = fórmula sem ficha, ou que não fecha
+ * com ela: o mestre digita ao colocar, como na técnica de texto que não diz o número.
+ */
+export function numeroNaFicha(numero: NumeroDaInvocacao, ficha: FichaDeQuemInvoca | undefined): number | null {
+  if (typeof numero === 'number') return numero
+  const simples = 'porCarga' in numero ? naCarga(numero.porCarga, Math.min(CARGA_MAX, Math.max(0, Math.trunc(ficha?.carga ?? 0)))) : numero
+  if ('fixo' in simples) return simples.fixo
+  if (ficha === undefined) return null
+  const lido = lerFormula(simples.formula, { personagem: ficha.personagem, sistema: ficha.sistema, arma: null, vidaDoAlvo: null })
+  return lido.tipo === 'valor' && Number.isFinite(lido.valor) ? Math.trunc(lido.valor) : null
+}
+
+/** L2: os números da peça na ficha, no teto do motor (a fórmula alta demais não some: fica no teto). */
+function numerosNaFicha(vida: NumeroDaInvocacao, dano: NumeroDaInvocacao, casas: number, ficha: FichaDeQuemInvoca | undefined): NumerosDoInvocado | null {
+  const hp = numeroNaFicha(vida, ficha)
+  const golpe = numeroNaFicha(dano, ficha)
+  if (hp === null || golpe === null) return null
+  return numerosValidos({ hp: Math.min(DANO_MAX, Math.max(1, hp)), dano: Math.min(DANO_MAX, Math.max(0, golpe)), blocos: Math.min(BLOCOS_DO_INVOCADO_MAX, Math.max(0, casas)) })
+}
+
+/**
+ * L2 (§3.1, frase 6): os números do Ultra. Sem força = a sugestão de sempre (os comuns juntos + 1, decisão 10); "N
+ * vezes o comum" = a vida e o dano do comum vezes N (anda o mesmo que o comum, como a sugestão); os números próprios =
+ * os da peça, na ficha de quem invoca.
+ */
+function numerosDoUltra(peca: InvocacaoAMao, comum: NumerosDoInvocado | null, maximo: number | null, ficha: FichaDeQuemInvoca | undefined): NumerosDoInvocado | null {
+  const forca = peca.ultra?.forca
+  if (forca !== undefined && !('vezes' in forca)) return numerosNaFicha(forca.vida, forca.dano, forca.casas, ficha)
+  if (comum === null) return null
+  if (forca === undefined) return numerosValidos(sugestaoDoUltra(comum, maximo ?? 1))
+  return numerosValidos({ hp: Math.min(DANO_MAX, comum.hp * forca.vezes), dano: Math.min(DANO_MAX, comum.dano * forca.vezes), blocos: comum.blocos })
+}
+
+/** L2: o lado do token sem o 1x1 (ausente = 1x1). */
+function ladoMaiorQueUm(lado: TamanhoDoInvocado | undefined): { tamanho?: 2 | 3 } {
+  return lado === 2 || lado === 3 ? { tamanho: lado } : {}
+}
+
+/** L2: o que a peça v8 diz e vale para o comum e para o Ultra (o desvio, as condições ao nascer, o "some com o dono"). */
+function doBandoDaPeca(peca: InvocacaoAMao): Pick<OpcaoDaInvocacao, 'reage' | 'aoNascer' | 'someComODono'> {
+  return {
+    ...(peca.reage === undefined ? {} : { reage: { mod: peca.reage.mod } }),
+    ...(peca.aoNascer === undefined || peca.aoNascer.length === 0 ? {} : { aoNascer: peca.aoNascer }),
+    ...(peca.someComODono === true ? { someComODono: true as const } : {}),
+  }
+}
+
 /**
  * E5 ("Invocação lida da peça antes do texto"): as opções que a peça dá. A comum, com a vida, o dano, as
  * casas, o teto de quantas e a Concentração; com Ultra, a opção forte (1 só, com a sugestão de números do
  * Ultra, decisão 10) e a carga dela.
  */
-function leituraDaPeca(cartao: CartaoDaFicha, peca: InvocacaoAMao): LeituraDaInvocacao {
+function leituraDaPeca(cartao: CartaoDaFicha, peca: InvocacaoAMao, ficha: FichaDeQuemInvoca | undefined): LeituraDaInvocacao {
   const nomeDaTecnica = cartao.nome.trim()
   const texto = (cartao.campos.descricao ?? '').trim()
   const nome = noTetoDoNome(peca.nome.trim(), nomeDaTecnica)
-  const numeros = numerosValidos({ hp: peca.vida, dano: peca.dano, blocos: peca.casas })
+  // L2: a vida e o dano podem ser fórmula da ficha de quem invoca (lida aqui, na hora do Invocar).
+  const numeros = numerosNaFicha(peca.vida, peca.dano, peca.casas, ficha)
   const maximo = peca.max > 0 ? peca.max : null
-  const comum: OpcaoDaInvocacao = { chave: OPCAO_PRINCIPAL, rotulo: nomeDaTecnica || 'Invocação', nome, ultra: false, numeros, sugeridos: false, maximo, carga: Math.min(CARGA_MAX, Math.max(0, peca.concentracao)), texto }
+  const doBando = doBandoDaPeca(peca)
+  const comum: OpcaoDaInvocacao = {
+    chave: OPCAO_PRINCIPAL,
+    rotulo: nomeDaTecnica || 'Invocação',
+    nome,
+    ultra: false,
+    numeros,
+    sugeridos: false,
+    maximo,
+    carga: Math.min(CARGA_MAX, Math.max(0, peca.concentracao)),
+    texto,
+    ...(peca.gastaCarga === false ? { gastaCarga: false as const } : {}),
+    ...(peca.porUso === undefined || peca.porUso < 2 ? {} : { porUso: peca.porUso }),
+    ...ladoMaiorQueUm(peca.tamanho),
+    ...(peca.imagem === undefined ? {} : { imagem: peca.imagem }),
+    ...doBando,
+  }
   const opcoes: OpcaoDaInvocacao[] = [comum]
-  if (peca.ultra !== undefined) {
-    const doUltra = numeros === null ? null : numerosValidos(sugestaoDoUltra(numeros, maximo ?? 1))
-    opcoes.push({ chave: CHAVE_DO_ULTRA_DA_PECA, rotulo: `Ultra ${nome}`, nome: noTetoDoNome(`Ultra ${nome}`, nomeDaTecnica), ultra: true, numeros: doUltra, sugeridos: doUltra !== null, maximo: 1, carga: Math.min(CARGA_MAX, Math.max(0, peca.ultra.carga)), texto })
+  const { ultra } = peca
+  if (ultra !== undefined) {
+    const doUltra = numerosDoUltra(peca, numeros, maximo, ficha)
+    const nomeDoUltra = noTetoDoNome(ultra.nome ?? `Ultra ${nome}`, nomeDaTecnica)
+    const imagem = ultra.imagem ?? peca.imagem
+    opcoes.push({
+      chave: CHAVE_DO_ULTRA_DA_PECA,
+      // O rótulo sem nome próprio fica o de sempre (v7: "Ultra <nome>" inteiro, sem o teto do nome).
+      rotulo: ultra.nome === undefined ? `Ultra ${nome}` : nomeDoUltra,
+      nome: nomeDoUltra,
+      ultra: true,
+      numeros: doUltra,
+      // Só a sugestão de sempre (os comuns juntos + 1) é "sugerida"; a força da peça é a conta dela.
+      sugeridos: doUltra !== null && ultra.forca === undefined,
+      maximo: 1,
+      carga: Math.min(CARGA_MAX, Math.max(0, ultra.carga)),
+      texto,
+      ...(ultra.gastaCarga === false ? { gastaCarga: false as const } : {}),
+      ...ladoMaiorQueUm(ultra.tamanho ?? peca.tamanho),
+      ...(imagem === undefined ? {} : { imagem }),
+      ...(ultra.tiraComuns === false ? { tiraComuns: false as const } : {}),
+      ...doBando,
+    })
   }
   return { cartaoId: cartao.id, nome: nomeDaTecnica, imagem: cartao.imagem, opcoes }
 }
@@ -254,10 +374,10 @@ interface Candidata {
  * 30 de dano, máximo 3), ULTRA LOBO (Ultra Lobo, carga 3, máximo 1, sugere
  * 121 HP e 91 de dano)].
  */
-export function lerInvocacao(cartao: CartaoDaFicha): LeituraDaInvocacao | null {
+export function lerInvocacao(cartao: CartaoDaFicha, ficha?: FichaDeQuemInvoca): LeituraDaInvocacao | null {
   // E5: a peça Invocação vale antes do texto (os números vêm dela, não da leitura do Efeito).
   const daPeca = invocacaoDaPeca(cartao)
-  if (daPeca !== null) return leituraDaPeca(cartao, daPeca)
+  if (daPeca !== null) return leituraDaPeca(cartao, daPeca, ficha)
   if (!ehInvocacao(cartao)) return null
   const descricao = cartao.campos.descricao ?? ''
   const candidatas: Candidata[] = []
@@ -349,8 +469,9 @@ export function quantosNoCampo(turnos: Pick<TurnosDaCena, 'invocados' | 'invocac
 }
 
 /** Ultra entrando: os comuns (não-Ultra) do MESMO dono e da MESMA técnica, que saem (decisão 10). Comum entrando: nenhum. */
-export function comunsQueSaem(turnos: Pick<TurnosDaCena, 'invocados'>, pendente: Pick<InvocacaoPendente, 'ultra' | 'donoPersonagemId' | 'cartaoId'>): InvocadoNaBatalha[] {
-  if (!pendente.ultra) return []
+export function comunsQueSaem(turnos: Pick<TurnosDaCena, 'invocados'>, pendente: Pick<InvocacaoPendente, 'ultra' | 'donoPersonagemId' | 'cartaoId' | 'tiraComuns'>): InvocadoNaBatalha[] {
+  // L2: o Ultra com "os comuns ficam" (`tiraComuns: false`) entra ao lado deles.
+  if (!pendente.ultra || pendente.tiraComuns === false) return []
   return (turnos.invocados ?? SEM_INVOCADOS).filter((invocado) => !invocado.ultra && invocado.donoPersonagemId === pendente.donoPersonagemId && invocado.cartaoId === pendente.cartaoId)
 }
 
@@ -361,7 +482,8 @@ export function comunsQueSaem(turnos: Pick<TurnosDaCena, 'invocados'>, pendente:
  */
 export function ultraEmCampo(turnos: Pick<TurnosDaCena, 'invocados'>, de: Pick<InvocacaoPendente, 'ultra' | 'donoPersonagemId' | 'cartaoId'>): boolean {
   if (de.ultra) return false
-  return (turnos.invocados ?? SEM_INVOCADOS).some((invocado) => invocado.ultra && invocado.donoPersonagemId === de.donoPersonagemId && invocado.cartaoId === de.cartaoId)
+  // L2: o Ultra que deixa os comuns ficarem não trava o comum novo.
+  return (turnos.invocados ?? SEM_INVOCADOS).some((invocado) => invocado.ultra && invocado.tiraComuns !== false && invocado.donoPersonagemId === de.donoPersonagemId && invocado.cartaoId === de.cartaoId)
 }
 
 /**
@@ -471,7 +593,8 @@ export function motivoDaInvocacao(ctx: ContextoDaInvocacao, pedido: PedidoDeInvo
   const combate = combateDo(turnos, personagem.id)
   const tecnica = tecnicaDoPedido(personagem, sistema, pedido, combate.evoluidas)
   if (tecnica === null) return 'Técnica não encontrada na ficha'
-  const leitura = lerInvocacao(tecnica.cartao)
+  // L2: as fórmulas da peça na ficha de quem invoca (a mesma leitura do `pedirInvocacao`).
+  const leitura = lerInvocacao(tecnica.cartao, { personagem, sistema, carga: combate.carga })
   if (leitura === null) return 'A técnica não é de Tipo Invocação'
   const opcao = opcaoDaInvocacao(leitura, pedido.opcao)
   if (opcao === null) return 'Opção não encontrada na técnica'
@@ -488,7 +611,10 @@ export function motivoDaInvocacao(ctx: ContextoDaInvocacao, pedido: PedidoDeInvo
 
 /** O pedido aceito, para a store aplicar (o custo pela aventura, o resto nos turnos). */
 export interface InvocacaoPedida {
-  pendente: InvocacaoPendente
+  /** L2: as pendências que nascem deste uso (1, ou o "N por uso" da peça que ainda cabe no máximo e no teto). */
+  pendentes: readonly InvocacaoPendente[]
+  /** L2: quantas do "N por uso" não nasceram (o máximo ou o teto cheios), para o aviso da linha. */
+  foraDoMaximo: number
   /** O combate do dono depois: recarga, usos, Overload e a carga gasta (a opção que exige concentração gasta TODA a carga). */
   combate: CombateDoPersonagem
   /** O gasto novo da carta da vez. */
@@ -506,26 +632,43 @@ export interface InvocacaoPedida {
 const GASTO_ZERO: GastoDaVez = { simples: 0, movimento: 0, bonus: 0, blocos: 0 }
 
 /**
+ * L2 (§3.2, "Nascer"): quantas do uso cabem: o "N por uso" da opção (ausente = 1), no que sobra do máximo dela
+ * (colocados + pendentes) e dos tetos da cena. `motivoDaInvocacao` já garantiu que ao menos 1 cabe.
+ */
+function quantasCabem(turnos: TurnosDaCena, donoPersonagemId: string, cartaoId: string, opcao: OpcaoDaInvocacao): { nascem: number; fora: number } {
+  const pedidas = Math.max(1, opcao.porUso ?? 1)
+  const doMaximo = opcao.maximo === null ? pedidas : opcao.maximo - quantosNoCampo(turnos, donoPersonagemId, cartaoId, opcao.chave)
+  const doTetoDasPendencias = INVOCACOES_PENDENTES_MAX - (turnos.invocacoes?.length ?? 0)
+  const doTetoDosInvocados = INVOCADOS_MAX - (turnos.invocados?.length ?? 0) - (turnos.invocacoes?.length ?? 0)
+  const nascem = Math.max(0, Math.min(pedidas, doMaximo, doTetoDasPendencias, doTetoDosInvocados))
+  return { nascem, fora: pedidas - nascem }
+}
+
+/**
  * O pedido aceito. Só depois de `motivoDaInvocacao` devolver `null` (aqui
  * não se confere de novo; `null` = o mesmo que recusa).
  */
 export function pedirInvocacao(
   ctx: ContextoDaInvocacao & { autor: AutorDaAcao; donoTokenId: string },
   pedido: PedidoDeInvocacao,
-  ids: { pendente: string; linha: string },
+  ids: { pendente: () => string; linha: string },
 ): InvocacaoPedida | null {
   const { personagem, sistema, turnos } = ctx
   const daVez = cartaDaVez(turnos)
   if (personagem === null || sistema === null || daVez === null) return null
   const combateAntes = combateDo(turnos, personagem.id)
   const tecnica = tecnicaDoPedido(personagem, sistema, pedido, combateAntes.evoluidas)
-  const leitura = tecnica === null ? null : lerInvocacao(tecnica.cartao)
+  // L2: a fórmula da peça lê a ficha e a carga de ANTES do gasto (o Número "por carga" é o da carga que tinha).
+  const leitura = tecnica === null ? null : lerInvocacao(tecnica.cartao, { personagem, sistema, carga: combateAntes.carga })
   const opcao = leitura === null ? null : opcaoDaInvocacao(leitura, pedido.opcao)
   if (tecnica === null || leitura === null || opcao === null || tecnica.acao === null || tecnica.acao === 'passiva') return null
+  const { nascem, fora } = quantasCabem(turnos, personagem.id, tecnica.cartao.id, opcao)
+  if (nascem === 0) return null
   let combate = depoisDaTecnica(combateAntes, tecnica)
-  if (opcao.carga > 0 && combate.carga !== 0) combate = { ...combate, carga: 0 }
-  const pendente: InvocacaoPendente = {
-    id: ids.pendente,
+  // L2: "gasta toda" é o padrão; a peça pode só exigir a carga (`gastaCarga: false`).
+  if (opcao.carga > 0 && opcao.gastaCarga !== false && combate.carga !== 0) combate = { ...combate, carga: 0 }
+  const imagem = opcao.imagem ?? leitura.imagem
+  const pendente: Omit<InvocacaoPendente, 'id'> = {
     linhaId: ids.linha,
     rodada: turnos.rodada,
     autor: ctx.autor,
@@ -538,10 +681,17 @@ export function pedirInvocacao(
     nome: opcao.nome,
     numeros: opcao.numeros,
     sugeridos: opcao.sugeridos,
-    imagem: leitura.imagem,
+    imagem,
+    ...(opcao.tamanho === undefined ? {} : { tamanho: opcao.tamanho }),
+    ...(opcao.reage === undefined ? {} : { reage: opcao.reage }),
+    ...(opcao.aoNascer === undefined ? {} : { aoNascer: opcao.aoNascer }),
+    ...(opcao.someComODono === true ? { someComODono: true as const } : {}),
+    ...(opcao.tiraComuns === false ? { tiraComuns: false as const } : {}),
   }
+  const pendentes = Array.from({ length: nascem }, (): InvocacaoPendente => ({ ...pendente, id: ids.pendente() }))
   return {
-    pendente,
+    pendentes,
+    foraDoMaximo: fora,
     combate,
     gasto: gastarAcao(turnos.gastos[daVez.id] ?? GASTO_ZERO, tecnica.acao),
     custo: ajustesDoCusto(personagem, sistema, tecnica.custo),
@@ -593,6 +743,11 @@ export function invocadoDaPendencia(
     pedidoId: pendente.id,
     linhaDoPedido: pendente.linhaId,
     linhaId: feito.linhaId,
+    // L2: o que a peça v8 disse e o invocado leva para a batalha (o desvio, o "some com o dono", o Ultra que deixa os comuns).
+    ...(pendente.tamanho === undefined ? {} : { tamanho: pendente.tamanho }),
+    ...(pendente.reage === undefined ? {} : { reage: pendente.reage }),
+    ...(pendente.someComODono === true ? { someComODono: true as const } : {}),
+    ...(pendente.tiraComuns === false ? { tiraComuns: false as const } : {}),
   }
 }
 
