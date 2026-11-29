@@ -11,11 +11,11 @@ import { condicaoDoPedido } from '../../../lib/condicoes/seloResultante'
 import { aplicarAjuste, nomeDaVariacao } from '../../../lib/condicoes/variacao'
 import { EditorPuroDaCondicao, type CondicaoAbertaNaHabilidade, type EscolhaDaHabilidade, type GravacaoDoEditor } from '../../condicoes/editor/EditorPuroDaCondicao'
 import { condicaoDoSeletor, duracaoDoPrazo, useCatalogoDoSeletor, useHabilidadeNoEditor, virarCondicaoNovaRegistrado, type OpcaoDeCondicao } from '../editor/pecas/condicoesNoSeletor'
-import { OpcoesDeCondicao } from '../editor/pecas/controlesDaPeca'
 import { RegraDeAntes } from '../editor/pecas/RegraDeAntes'
 import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto } from './controles'
 import { PilhasEForca } from './PilhasEForca'
+import { SeletorDeCondicao } from './SeletorDeCondicao'
 
 /**
  * O SELO DA PEÇA (construtor C5; rework das condições, E7, D4 e D6): quem põe escolhe QUAL condição, do
@@ -44,10 +44,6 @@ export type SeloDaPeca = Extract<Efeito, { tipo: 'selo' }>
 type ComoDura = 'vezes' | 'proximoGolpe' | 'ateTirar'
 type EmQuemDoSelo = 'alvo' | 'quemUsa' | 'atacante'
 
-/** O valor do `<select>` para o nome fora do catálogo (um nome de condição nunca começa com "_"). */
-const NOME_LIVRE = '__nome_livre__'
-/** O valor do `<select>` para a condição criada nesta habilidade. */
-const DESTA_HABILIDADE = '__desta_habilidade__'
 const COM_A_REGRA_DE_ANTES = 'Primeiro escolha, na Regra própria (de antes), "Usar só a condição" ou "Virar condição nova".'
 
 /** O selo sem o "em quem" (o padrão é o alvo). */
@@ -234,28 +230,19 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
       </datalist>
       <div className="lb-mec__linha">
         <span className="lb-mec__texto">
-          <label className="lb-mec__numero-rotulo" htmlFor={idDaCondicao}>
+          <label className="lb-mec__numero-rotulo" htmlFor={idDaCondicao} id={`${idDaCondicao}-rotulo`}>
             Condição
           </label>
-          <select
+          {/* Pedido de 29/11: a pastilha e o nome, com busca e grupos; grava o mesmo selo que o <select> de antes. */}
+          <SeletorDeCondicao
             id={idDaCondicao}
-            className="lb-input"
-            value={propria !== undefined ? DESTA_HABILIDADE : naLista === undefined ? NOME_LIVRE : naLista.nome}
-            onChange={(evento) => {
-              const valor = evento.target.value
-              if (valor === DESTA_HABILIDADE) return
-              if (valor === NOME_LIVRE) {
-                if (naLista !== undefined || propria !== undefined) onChange({ ...semAEscolha(selo), nome: '' })
-                return
-              }
-              const opcao = catalogo.opcoes.find((candidata) => candidata.nome === valor)
-              if (opcao !== undefined) onChange(comACondicao(selo, opcao))
-            }}
-          >
-            {propria !== undefined && <option value={DESTA_HABILIDADE}>{`${propria.nome} (criada nesta habilidade)`}</option>}
-            <OpcoesDeCondicao catalogo={catalogo} />
-            <option value={NOME_LIVRE}>Outro nome (sem regra)</option>
-          </select>
+            rotuloId={`${idDaCondicao}-rotulo`}
+            catalogo={catalogo}
+            escolhida={naLista}
+            propria={propria}
+            onEscolher={(opcao) => onChange(comACondicao(selo, opcao))}
+            onNomeLivre={(nome) => onChange({ ...semAEscolha(selo), nome })}
+          />
         </span>
       </div>
       {naLista === undefined && propria === undefined && (
