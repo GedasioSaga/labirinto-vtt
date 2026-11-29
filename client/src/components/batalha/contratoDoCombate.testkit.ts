@@ -406,13 +406,14 @@ function ninguemReageComoMestre(pedidos: PedidosDaVez, l: Leituras): void {
 // (A) Arena
 // ───────────────────────────────────────────────────────────────────────────
 
-export function entradaDaArena(elenco: Elenco): EntradaDoContrato {
+/** `naPasta` (L1): as outras fichas da pasta, fora da montagem (a Presa, companion da Mira, entra pelo grupo dela). */
+export function entradaDaArena(elenco: Elenco, naPasta: readonly Personagem[] = []): EntradaDoContrato {
   const arena = useArenaStore.getState()
   arena.abrir(ID_ONE_PIECE)
   for (const { ficha: real } of elenco.a) arena.escolher(real.id, 'a')
   for (const { ficha: real } of elenco.b) arena.escolher(real.id, 'b')
   const todos = [...elenco.a, ...elenco.b]
-  if (!useArenaStore.getState().lutar(todos.map((lutador) => lutador.ficha))) throw new Error('a Arena não começou a luta')
+  if (!useArenaStore.getState().lutar([...todos.map((lutador) => lutador.ficha), ...naPasta])) throw new Error('a Arena não começou a luta')
   const sessao = () => {
     const atual = useArenaStore.getState().sessao
     if (atual === null) throw new Error('a Arena fechou')

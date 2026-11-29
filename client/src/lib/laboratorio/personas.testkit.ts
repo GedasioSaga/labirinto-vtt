@@ -1,0 +1,150 @@
+/**
+ * AS PERSONAS DO LABORATÓRIO DE MECÂNICAS (docs/design/laboratorio-de-mecanicas/PLANO.md §2, nasce na L1): as 11
+ * personas da fase A como fichas de TESTE, só com o que já dá para montar hoje. Cada etapa L acrescenta a técnica que
+ * destravou (a Invocação completa na L2, a reação combinável na L3...). Nunca fichas, mapas ou livros do dono: nomes de
+ * persona e condições com id `lab_`.
+ *
+ * As técnicas saem do Salvar do editor (`cartaoComAMecanica`, o modelo "golpe" com o que cada uma pede), como o mestre
+ * as montaria; a Invocação sai como o editor grava a peça (o Tipo pelas peças). Todas com o Golpe livre de custo, para
+ * a vez nunca passar por falta do que fazer.
+ *
+ * Só para teste: o estresse (`estresse.test.ts`), a Arena (`components/arena/arenaComoMesa.test.ts`) e a jornada por
+ * cliques (`e2e/helpers/laboratorio.ts`, que grava estas fichas no disco de mentira).
+ */
+import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
+import type { CondicaoPropria } from '../../types/map'
+import type { Caracteristica } from '../caracteristicas/tipos'
+import { lerCondicaoPropria } from '../condicoesProprias'
+import { ficha } from '../batalha/fichasDaFatiaB.testkit'
+import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
+import type { MecanicaV1 } from '../batalha/mecanica/modelo'
+import { mecanicaDoModelo, type IdDoModelo } from '../batalha/mecanica/modelos'
+import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
+import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../personagem'
+import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
+
+export const SISTEMA_DO_LABORATORIO = SISTEMA_ONE_PIECE
+
+/** A condição criada pelo mestre do teste: "Efeito na vez" de 5 (a criada de antes, `regra: 'vida'`, lida como peças). */
+const FERIDA_ABERTA_CRUA = { id: 'lab_cond_ferida_aberta', nome: 'Ferida Aberta', cor: '#b8433a', simbolo: 'gota', regra: 'vida', n: 5 }
+
+function lida(cru: Record<string, unknown>): CondicaoPropria {
+  const propria = lerCondicaoPropria(cru)
+  if (propria === null) throw new Error(`a condição ${String(cru.nome)} não leu`)
+  return propria
+}
+
+export const FERIDA_ABERTA: CondicaoPropria = lida(FERIDA_ABERTA_CRUA)
+
+/** O catálogo do mestre do laboratório (o que a Arena lê por `catalogoDeCondicoes`). */
+export const CONDICOES_DO_LABORATORIO: readonly CondicaoPropria[] = [FERIDA_ABERTA]
+
+/** A técnica pelo Salvar do editor: o modelo (o "golpe", se nada for dito) com o que `mudar` pede. Recusada = erro (é bug da persona). */
+function tecnica(nome: string, dono: Personagem, mudar: (modelo: MecanicaV1) => MecanicaV1, modelo: IdDoModelo = 'golpe'): CartaoDaFicha {
+  const doModelo = mecanicaDoModelo(modelo, SISTEMA_DO_LABORATORIO)
+  const montado = cartaoComAMecanica(novoCartao(nome), mudar(doModelo), 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
+  if (montado === null) throw new Error(`o editor recusou ${nome}`)
+  return montado
+}
+
+/** O dano fixo do modelo "golpe" trocado por `n`. */
+function comDano(golpe: MecanicaV1, n: number): MecanicaV1['dano'] {
+  return golpe.dano === undefined ? undefined : { ...golpe.dano, base: { formula: String(n) } }
+}
+
+/** O Golpe de toda persona: Ação Simples, sem custo, 1 inimigo. */
+function golpeLivre(nome: string, dono: Personagem, dano: number, alcance?: number): CartaoDaFicha {
+  return tecnica(nome, dono, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, ...(alcance === undefined ? {} : { alcance }) }, dano: comDano(golpe, dano) }))
+}
+
+/** A Invocação como o editor grava a peça (o Tipo sai "Ativa"; o menu a reconhece pela peça). */
+function invocacao(id: string, nome: string, criatura: string, vida: number, dano: number, max: number): CartaoDaFicha {
+  const mecanica: MecanicaGuardada = {
+    versao: 5,
+    acao: 'simples',
+    custos: [],
+    alvo: { quem: 'escolha', forma: { tipo: 'um' } },
+    teste: { tipo: 'reacao' },
+    pecas: [{ tipo: 'invocacao', nome: criatura, vida, dano, casas: 2, max, concentracao: 0, ultra: false, carga: 3 }],
+  }
+  return { id, nome, campos: camposComTextoGerado({}, mecanica, SISTEMA_DO_LABORATORIO, 'tecnica'), extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica }
+}
+
+const comAs = (personagem: Personagem, cartoes: readonly CartaoDaFicha[]): Personagem => ({ ...personagem, abas: { ...personagem.abas, [ABA_DAS_TECNICAS]: [...(personagem.abas[ABA_DAS_TECNICAS] ?? []), ...cartoes] } })
+
+/** A ficha base da persona: atributos de 20 (mais o que ela pede), a vida e o SP pedidos, sem Escudo. */
+function base(nome: string, atributos: Record<string, number>, hp: number, sp = 200): Personagem {
+  return ficha(nome, { forca: 20, agilidade: 20, percepcao: 20, resistencia: 20, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20, ...atributos }, { hp, sp, escudo: 0 }, {})
+}
+
+export interface PersonaDoLaboratorio {
+  ficha: Personagem
+  /** O estilo (a tabela do §2 do plano). */
+  estilo: string
+}
+
+function persona(nome: string, estilo: string, atributos: Record<string, number>, hp: number, cartoes: (dono: Personagem) => CartaoDaFicha[]): PersonaDoLaboratorio {
+  const dono = base(nome, atributos, hp)
+  return { ficha: comAs(dono, [golpeLivre('Golpe', dono, 40), ...cartoes(dono)]), estilo }
+}
+
+// ── As técnicas que a L1 prova na Arena ──
+
+export const geomante = persona('Geomante', 'terreno', { espirito: 40, agilidade: 30 }, 500, (dono) => [
+  // Onda Sísmica: Mover longe 2 (o empurrão do kit magnético), sem teste para não sair do lugar.
+  tecnica('Onda Sísmica', dono, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 10), efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'longe', casas: 2 }] })),
+  // Lamaçal: a zona de 2 rodadas em volta de quem usa; o inimigo dentro fica Lento.
+  tecnica('Lamaçal', dono, (golpe) => ({
+    ...golpe,
+    custos: [],
+    alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 2 } },
+    teste: { tipo: 'naoErra' },
+    dano: undefined,
+    efeitos: [{ tipo: 'zona', rodadas: 2, presa: 'chao', pegas: [{ quem: 'inimigos', condicao: { nome: 'Lento', turnos: 2 } }] }],
+  })),
+])
+
+export const bastiao = persona('Bastião', 'tanque', { resistencia: 60, agilidade: 10 }, 700, (dono) => [golpeLivre('Golpe de Escudo', dono, 30)])
+
+/** A Presa, a loba da Mira (a ficha ligada como companion; NPC). */
+const presaBase: Personagem = { ...base('Presa', { agilidade: 45, forca: 35 }, 300), tipo: 'npc' }
+export const presa: PersonaDoLaboratorio = { ficha: comAs(presaBase, [golpeLivre('Mordida', presaBase, 20)]), estilo: 'companion da Mira' }
+
+const GRUPO_DA_PRESA: Caracteristica = { tipo: 'companion', id: 'lab_grupo_da_presa', nome: 'Loba', limite: 1, ligados: [{ personagemId: presa.ficha.id, modo: 'luta' }] }
+
+const miraBase: Personagem = { ...base('Mira', { agilidade: 50, carisma: 40 }, 500), caracteristicas: [GRUPO_DA_PRESA] }
+export const mira: PersonaDoLaboratorio = {
+  ficha: comAs(miraBase, [
+    golpeLivre('Golpe', miraBase, 40),
+    // Comando: Morder: a condição criada do catálogo ("Ferida Aberta", Efeito na vez 5) no inimigo, sem errar.
+    tecnica('Comando: Morder', miraBase, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 10), efeitos: [{ tipo: 'selo', nome: FERIDA_ABERTA.nome, duracao: 3 }] })),
+  ]),
+  estilo: 'domadora',
+}
+
+// ── As outras personas da fase A (o que já dá para montar hoje) ──
+
+export const kael = persona('Kael', 'invocador de armaduras', { espirito: 50 }, 500, () => [invocacao('lab_tec_armadura_viva', 'Armadura Viva', 'Armadura', 150, 40, 1)])
+export const morvath = persona('Morvath', 'necromante', { espirito: 45 }, 450, (dono) => [invocacao('lab_tec_erguer_esqueleto', 'Erguer Esqueleto', 'Esqueleto', 80, 20, 3), golpeLivre('Toque Gélido', dono, 30)])
+export const yume = persona('Yume', 'ilusionista', { carisma: 50, agilidade: 40 }, 450, (dono) => [
+  tecnica('Lâmina Ilusória', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 25), efeitos: [{ tipo: 'selo', nome: 'Confuso', duracao: 2 }] })),
+])
+export const cleriga = persona('Clériga', 'cura e luz', { espirito: 50 }, 500, (dono) => [
+  // Luz Sagrada: o modelo "cura" do editor (com o custo de SP dele) curando 40. Sem custo, o estresse da L1 achou a
+  // cura sem fim empatando a luta com o robô além das 40 rodadas (10 de 10 contra o Bastião).
+  tecnica('Luz Sagrada', dono, (cura) => ({ ...cura, efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { formula: '40' }, emQuem: 'alvo' }] }), 'cura'),
+])
+export const sombra = persona('Sombra', 'assassino', { agilidade: 60, forca: 40 }, 450, (dono) => [
+  tecnica('Toxina Cumulativa', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 20), efeitos: [{ tipo: 'selo', nome: 'Envenenado', duracao: 3 }] })),
+])
+export const brakka = persona('Brakka', 'berserker', { forca: 60 }, 600, (dono) => [golpeLivre('Golpe Sangrento', dono, 55)])
+export const lyra = persona('Lyra', 'maga de fogo e gelo', { espirito: 60 }, 450, (dono) => [
+  tecnica('Sangue em Chamas', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 35), efeitos: [{ tipo: 'selo', nome: 'Queimando', duracao: 2 }] })),
+])
+export const rosa = persona('Rosa', 'atiradora', { percepcao: 60, agilidade: 40 }, 450, (dono) => [golpeLivre('Tiro Certeiro', dono, 45, 8)])
+
+/** As 11 personas da fase A, na ordem do plano (a Presa fica de fora: é companion da Mira). */
+export const PERSONAS: readonly PersonaDoLaboratorio[] = [kael, morvath, yume, mira, bastiao, cleriga, geomante, sombra, brakka, lyra, rosa]
+
+/** As fichas que vão para o disco de mentira da jornada: as personas e a Presa. */
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha]
