@@ -119,7 +119,7 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 5. ~~Labirinto da bolinha~~ ficou pronto em 28/11 (ver Feito).
 6. ~~Espelhos e feixe de luz~~ ficou pronto em 28/11 (ver Feito).
 7. ~~Fios e conexões~~ ficou pronto em 28/11 (ver Feito).
-8. **Caixa de música (cilindro).** É o próximo: uma grade de pinos num cilindro que o jogador liga e desliga até a melodia bater com a partitura (RE3, Village); o som é sintetizado como o dos outros puzzles.
+8. **Caixa de música (cilindro).** Em construção (29/11): o motor e o som estão prontos em `client/src/puzzles/caixaDeMusica/` (com teste, e o .wav medido em `docs/design/puzzles/caixa-de-musica/`); faltam a tela, o editor, a miniatura em Meus puzzles, o fio e o registro do tipo em `tipos.ts`, `leitor.ts`, `motor.ts` e `recorte.ts`. É o próximo: uma grade de pinos num cilindro que o jogador liga e desliga até a melodia bater com a partitura (RE3, Village); o som é sintetizado como o dos outros puzzles.
 9. **Piano com som.** Depois da caixa de música (escolha do Claude em 28/11): a sequência musical, que hoje é uma sequência de botões sem som, vira um teclado de piano com as notas sintetizadas pela mesma voz da caixa de música (RE1/REmake, RE0, Village). É pequeno e aproveita o sintetizador que a caixa de música deixa pronto.
 
 Ficam para depois: empurrar estátuas (colisão no mapa), xadrez com regras, revelar com luz (mexe na névoa). Reflexo e tempo real ficam fora (mesa de RPG é por turno).
