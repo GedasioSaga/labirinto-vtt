@@ -13,7 +13,9 @@ import { contarFimDaVez, passarTurnoNoMapa, porCondicaoNaFicha, prazoDaCondicao,
 import { toggleTokenCondition } from './tokenConditions'
 
 const GRID = 50
-const QUEIMANDO: CondicaoPropria = { id: 'cond_queimando', nome: 'Queimando', cor: '#ff7043', simbolo: 'chama' }
+// 30/11 (LC): era 'Queimando' e 'Aéreo'. Desde 071dcc6e (E1, D5) a Queimando de fábrica (uma das 10 de antes) vence a criada
+// de mesmo nome e o Aéreo (uma das 25 novas) acende a pastilha dele: o teste ficou velho, a precedência está certa.
+const BRASA: CondicaoPropria = { id: 'cond_brasa', nome: 'Brasa Viva', cor: '#ff7043', simbolo: 'chama' }
 
 function ficha(id: string, extra: Partial<Token> = {}): Token {
   return { id, characterId: `pers_${id}`, name: id, x: 125, y: 125, size: 1, image: null, ...extra }
@@ -102,13 +104,13 @@ describe('o prazo e quem mais mexe na pastilha', () => {
   })
 
   it('condição criada pelo mestre também leva prazo; nome sem pastilha, prazo torto e lixo do disco não acendem nada', () => {
-    const queimando = porCondicaoNaFicha(ficha('ilo'), 'queimando', [QUEIMANDO], { turnos: 2, porVez: 10 })
-    expect(queimando.condicoesProprias).toEqual([QUEIMANDO])
+    const queimando = porCondicaoNaFicha(ficha('ilo'), 'brasa viva', [BRASA], { turnos: 2, porVez: 10 })
+    expect(queimando.condicoesProprias).toEqual([BRASA])
     expect(vidaDoComecoDaVez(queimando).dano).toBe(10)
-    expect(tirarCondicaoDaFicha(queimando, 'Queimando')).toEqual(ficha('ilo'))
+    expect(tirarCondicaoDaFicha(queimando, 'Brasa Viva')).toEqual(ficha('ilo'))
 
     const semFicha = ficha('lia')
-    expect(porCondicaoNaFicha(semFicha, 'Aéreo', [], { turnos: 2 })).toBe(semFicha)
+    expect(porCondicaoNaFicha(semFicha, 'Nas Nuvens', [], { turnos: 2 })).toBe(semFicha)
     expect(porCondicaoNaFicha(semFicha, 'Envenenado', [], { turnos: 0, porVez: 4 })).toBe(semFicha)
     const doDisco = { conditions: ['envenenado'], prazosDasCondicoes: [{ nome: 'Envenenado', turnos: 2.5 }, { nome: '', turnos: 2 }, 'lixo', { nome: 'Caído', turnos: 2 }, { nome: 'ENVENENADO', turnos: 2, porVez: -1 }] }
     expect(prazosDaFicha(doDisco)).toEqual([{ nome: 'ENVENENADO', turnos: 2 }])

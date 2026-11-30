@@ -9,7 +9,9 @@ import { createEmptyMap } from './mapFactory'
 import { chavesDoDragonBall, chavesDosSelos, espelharNoMapa, mudancasDaPonte } from './ponteDasCondicoes'
 import { porCondicaoNaFicha } from './prazoDaCondicao'
 
-const QUEIMANDO: CondicaoPropria = { id: 'cond_queimando', nome: 'Queimando', cor: '#ff7043', simbolo: 'chama' }
+// 30/11 (LC): era 'Queimando' e 'Aéreo'. Desde 071dcc6e (E1, D5) a Queimando de fábrica (uma das 10 de antes) vence a criada
+// de mesmo nome e o Aéreo (uma das 25 novas) acende a pastilha dele: o teste ficou velho, a precedência está certa.
+const BRASA: CondicaoPropria = { id: 'cond_brasa', nome: 'Brasa Viva', cor: '#ff7043', simbolo: 'chama' }
 const NENHUMA = new Map<string, Set<string>>()
 
 function ficha(id: string, extra: Partial<Token> = {}): Token {
@@ -30,13 +32,13 @@ function espelhar(map: MapData, antes: ReadonlyMap<string, ReadonlySet<string>>,
 }
 
 describe('One Piece: o selo acende e apaga a pastilha', () => {
-  it('"Atordoado 2" entra: a estrela acende; sai: apaga. "Atordoada" é o mesmo selo; "Queimando" acende a criada pelo mestre', () => {
+  it('"Atordoado 2" entra: a estrela acende; sai: apaga. "Atordoada" é o mesmo selo; "Brasa Viva" acende a criada pelo mestre', () => {
     const vazio = mapaCom([ficha('ilo'), ficha('lia')])
-    const comSelos = chavesDosSelos([selo('ilo', 'Atordoada'), selo('lia', 'Queimando'), selo('lia', 'Aéreo')])
-    const aceso = espelhar(vazio, NENHUMA, comSelos, [QUEIMANDO])
+    const comSelos = chavesDosSelos([selo('ilo', 'Atordoada'), selo('lia', 'Brasa Viva'), selo('lia', 'Nas Nuvens')])
+    const aceso = espelhar(vazio, NENHUMA, comSelos, [BRASA])
     expect(aceso.tokens[0].conditions).toEqual(['atordoado'])
-    expect(aceso.tokens[1].condicoesProprias).toEqual([QUEIMANDO])
-    // "Aéreo" não tem pastilha: nada acende por ele.
+    expect(aceso.tokens[1].condicoesProprias).toEqual([BRASA])
+    // "Nas Nuvens" não tem pastilha: nada acende por ele.
     expect(aceso.tokens[1].conditions).toBeUndefined()
     const apagado = espelhar(aceso, comSelos, NENHUMA)
     expect(apagado.tokens).toEqual(vazio.tokens)

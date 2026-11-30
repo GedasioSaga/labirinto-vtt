@@ -38,7 +38,9 @@ const { createEmptyMap } = await import('../lib/mapFactory')
 
 /** A chave da cena: mapa solto, então o id do mapa (a mesma regra do `App.tsx`). */
 const CENA = 'vale'
-const QUEIMANDO: CondicaoPropria = { id: 'cond_queimando', nome: 'Queimando', cor: '#ff7043', simbolo: 'chama' }
+// 30/11 (LC): era 'Queimando' e 'Aéreo'. Desde 071dcc6e (E1, D5) a Queimando de fábrica (uma das 10 de antes) vence a criada
+// de mesmo nome e o Aéreo (uma das 25 novas) acende a pastilha dele: o teste ficou velho, a precedência está certa.
+const BRASA: CondicaoPropria = { id: 'cond_brasa', nome: 'Brasa Viva', cor: '#ff7043', simbolo: 'chama' }
 
 function ficha(id: string): Token {
   return { id, characterId: null, name: id, x: 96, y: 96, size: 1, image: null }
@@ -68,7 +70,7 @@ beforeEach(() => {
   useAdventureStore.getState().reset()
   useBatalhaStore.getState().reset()
   useBatalhaDBTStore.getState().reset()
-  useCondicoesPropriasStore.setState({ catalogo: [QUEIMANDO] })
+  useCondicoesPropriasStore.setState({ catalogo: [BRASA] })
   useMapStore.getState().loadMap({ ...createEmptyMap(CENA, 'Vale', 30, 20, 64), tokens: [ficha('ilo'), ficha('lia')] })
   desligarAPonte = ligarPonteDasCondicoes()
 })
@@ -76,21 +78,21 @@ beforeEach(() => {
 afterEach(() => desligarAPonte())
 
 describe('a ponte ligada à batalha da mesa', () => {
-  it('One Piece: o selo acende a pastilha, a criada "Queimando" também, o Ctrl+Z do mestre não a desfaz e o fim da batalha apaga', () => {
+  it('One Piece: o selo acende a pastilha, a criada "Brasa Viva" também, o Ctrl+Z do mestre não a desfaz e o fim da batalha apaga', () => {
     useBatalhaStore.getState().ligar(CENA)
     expect(useBatalhaStore.getState().ligada(CENA)).toBe(true)
     // Um passo do mestre no mapa, para o Ctrl+Z ter o que desfazer.
     useMapStore.getState().renameToken('lia', 'Lia')
-    comSelos([selo('selo_1', 'ilo', 'Atordoado'), selo('selo_2', 'lia', 'Queimando')])
+    comSelos([selo('selo_1', 'ilo', 'Atordoado'), selo('selo_2', 'lia', 'Brasa Viva')])
     expect(fichaNoMapa('ilo').conditions).toEqual(['atordoado'])
-    expect(fichaNoMapa('lia').condicoesProprias).toEqual([QUEIMANDO])
+    expect(fichaNoMapa('lia').condicoesProprias).toEqual([BRASA])
     expect(chavesDaFichaNaBatalha(CENA, 'ilo')).toEqual(new Set(['atordoado']))
 
     useMapStore.getState().undo()
     expect(fichaNoMapa('lia').name).toBe('lia')
-    expect(fichaNoMapa('lia').condicoesProprias).toEqual([QUEIMANDO])
+    expect(fichaNoMapa('lia').condicoesProprias).toEqual([BRASA])
 
-    comSelos([selo('selo_2', 'lia', 'Queimando')])
+    comSelos([selo('selo_2', 'lia', 'Brasa Viva')])
     expect(fichaNoMapa('ilo').conditions).toBeUndefined()
     useBatalhaStore.getState().desligar(CENA)
     expect(fichaNoMapa('lia').condicoesProprias).toBeUndefined()
