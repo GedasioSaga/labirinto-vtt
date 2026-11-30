@@ -246,6 +246,15 @@ export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
   alvoMas: MOTOR,
 } satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'bloqueio' }>, 'tipo' | 'itens'>, Cobertura>
 
+/**
+ * L3 do laboratório (GUA): a guarda da peça Dano e cura (os números de sempre estão em `danoCura`, acima). O motor manda a
+ * parte do dano para quem pôs; o robô põe a condição com a guarda num colega, nunca nele (`ajudas` em `robo.ts`), pela opção
+ * `apoio`. O caso: o Bastião guarda a Clériga contra 2 Marinheiros (`lib/treino/roboDaGuarda.test.ts`).
+ */
+export const COBERTURA_DAS_OPCOES_DO_DANO_CURA = {
+  guarda: pelaOpcao('apoio'),
+} satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'danoCura' }>, 'tipo' | 'recV' | 'recTipo' | 'cauV' | 'curaV' | 'cddV'>, Cobertura>
+
 export const COBERTURA_DAS_SAIDAS = {
   /** O d20 do fim da vez. */
   teste: MOTOR,
@@ -518,6 +527,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   condicao: COBERTURA_DA_CONDICAO,
   bloqueios: COBERTURA_DOS_BLOQUEIOS,
   opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
+  opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   saidas: COBERTURA_DAS_SAIDAS,
   selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
   itens: COBERTURA_DOS_ITENS,

@@ -31,6 +31,7 @@ import {
   type CondicaoMontada,
   type EfeitoNaVez,
   type FamiliaQueAsPilhasMultiplicam,
+  type GuardaDaCondicao,
   type PecaDaCondicaoDa,
   type ReacaoQueONaoDesviaTira,
   type TipoDoGolpe,
@@ -125,6 +126,7 @@ interface Juntado {
   danoCausado?: number
   curaRecebida?: number
   curaDoDano?: number
+  guarda?: GuardaDaCondicao
   bloqueios: Set<BloqueioDaCondicao>
   /** As reações que os "Não desvia" tiram (a união das peças; vazio = nenhum "Não desvia"). */
   desviaTira: Set<ReacaoQueONaoDesviaTira>
@@ -210,6 +212,8 @@ function juntarDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, vezes: number, junta
   if (peca.cauV !== undefined) juntado.danoCausado = somado(juntado.danoCausado, peca.cauV * vezes)
   if (peca.curaV !== undefined) juntado.curaRecebida = somado(juntado.curaRecebida, peca.curaV * vezes)
   if (peca.cddV !== undefined) juntado.curaDoDano = somado(juntado.curaDoDano, peca.cddV * vezes)
+  // L3 (GUA): a primeira guarda vale; as pilhas e a força não a multiplicam (é uma parte do dano, não um número que soma).
+  if (peca.guarda !== undefined && juntado.guarda === undefined) juntado.guarda = peca.guarda
 }
 
 function juntarBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>, juntado: Juntado): void {
@@ -377,8 +381,10 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   // quem pôs, que vai no selo (`posPor`); a posta pelo mestre (sem quem pôs) conta na vez de quem tem e não troca de alvo.
   if (condicao.prazo.contaNaVez === 'quemPos' && condicao.prazo.modo === 'turnos') regras.contaNaVezDeQuemPos = true
   if (condicao.prazo.umAlvo === true) regras.umAlvo = true
+  // L3 (GUA): a guarda também pede quem pôs (a parte do dano vai para ele); a posta pelo mestre não guarda ninguém.
+  if (juntado.guarda !== undefined) regras.guarda = juntado.guarda
   const quemPos = pedido.quemPos?.personagemId
-  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true)) selo.posPor = quemPos
+  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true || regras.guarda !== undefined)) selo.posPor = quemPos
   selo.regras = regras
   return selo
 }

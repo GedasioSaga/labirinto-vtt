@@ -25,6 +25,10 @@ import {
   AURA_DESTA_MESMA,
   BLOQUEIOS_DA_CONDICAO,
   CASAS_DA_AURA_MAX,
+  CASAS_DA_GUARDA_MAX,
+  CASAS_DA_GUARDA_MIN,
+  PORCENTO_DA_GUARDA_MAX,
+  PORCENTO_DA_GUARDA_MIN,
   CD_MAX,
   CD_MIN,
   FAMILIAS_QUE_AS_PILHAS_MULTIPLICAM,
@@ -53,6 +57,7 @@ import {
   type AlvoMasDoBloqueio,
   type BloqueioDaCondicao,
   type FamiliaQueAsPilhasMultiplicam,
+  type GuardaDaCondicao,
   type PecaDaCondicao,
   type PrazoDaCondicao,
   type ReacaoQueONaoDesviaTira,
@@ -202,8 +207,19 @@ function bloqueioLido(cru: Registro): PecaDaCondicao | null {
   return { tipo: 'bloqueio', itens, ...(desviaTira === undefined ? {} : { desviaTira }), ...(alvoMas === undefined ? {} : { alvoMas }) }
 }
 
+/** L3 (GUA): a guarda do Dano e cura; ausente = sem guarda; torta = `null` (a peça não lê). */
+function guardaLida(cru: unknown): GuardaDaCondicao | null | undefined {
+  if (cru === undefined) return undefined
+  if (!ehRegistro(cru) || !soChaves(cru, ['porcento', 'casas'])) return null
+  const porcento = inteiroEntre(cru.porcento, PORCENTO_DA_GUARDA_MIN, PORCENTO_DA_GUARDA_MAX)
+  const casas = inteiroEntre(cru.casas, CASAS_DA_GUARDA_MIN, CASAS_DA_GUARDA_MAX)
+  return porcento === null || casas === null ? null : { porcento, casas }
+}
+
 function danoCuraLido(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'recV', 'recTipo', 'cauV', 'curaV', 'cddV'])) return null
+  if (!soChaves(cru, ['tipo', 'recV', 'recTipo', 'cauV', 'curaV', 'cddV', 'guarda'])) return null
+  const guarda = guardaLida(cru.guarda)
+  if (guarda === null) return null
   const porcento = (valor: unknown): number | null | undefined => (valor === undefined ? undefined : inteiroEntre(valor, PORCENTO_DO_DANO_MIN, PORCENTO_DO_DANO_MAX))
   const recV = porcento(cru.recV)
   const cauV = porcento(cru.cauV)
@@ -218,6 +234,7 @@ function danoCuraLido(cru: Registro): PecaDaCondicao | null {
     ...(cauV === undefined ? {} : { cauV }),
     ...(curaV === undefined ? {} : { curaV }),
     ...(cddV === undefined ? {} : { cddV }),
+    ...(guarda === undefined ? {} : { guarda }),
   }
 }
 

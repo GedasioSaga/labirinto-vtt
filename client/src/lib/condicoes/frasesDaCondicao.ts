@@ -23,6 +23,7 @@ import {
   type CondicaoMontada,
   type FamiliaDaPecaDaCondicao,
   type FamiliaQueAsPilhasMultiplicam,
+  type GuardaDaCondicao,
   type PecaDaCondicao,
   type PecaDaCondicaoDa,
   type PrazoDaCondicao,
@@ -220,7 +221,17 @@ function fraseDoDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, pilha: string): Ped
   if (peca.cauV !== undefined) partes.push([corrido('causa '), pintado(`${sinal(peca.cauV)}% de dano`, peca.cauV < 0 ? 'dano' : 'cura')])
   if (peca.curaV !== undefined) partes.push([corrido('recebe '), pintado(peca.curaV === METADE ? 'metade da cura' : `${sinal(peca.curaV)}% de cura`, peca.curaV < 0 ? 'dano' : 'cura')])
   if (peca.cddV !== undefined) partes.push([corrido('recupera '), pintado(`${peca.cddV}% do dano que causa`, 'cura'), corrido(', em vida')])
-  return partes.length > 0 ? [...comMaiuscula(juntar(partes)), corrido(`${pilha}.`)] : [corrido('Dano e cura sem nada marcado: não muda nada.')]
+  // L3 (GUA): a guarda não é multiplicada pelas pilhas; vai fora do "(vezes as pilhas)".
+  if (peca.guarda === undefined) return partes.length > 0 ? [...comMaiuscula(juntar(partes)), corrido(`${pilha}.`)] : [corrido('Dano e cura sem nada marcado: não muda nada.')]
+  const guarda = fraseDaGuarda(peca.guarda)
+  if (partes.length === 0) return [...comMaiuscula(guarda), corrido('.')]
+  return [...comMaiuscula(juntar(partes)), corrido(`${pilha}; `), ...guarda, corrido('.')]
+}
+
+/** "100% do dano que recebe vai para quem pôs, se estiver a até 1 casa" (L3, GUA). */
+function fraseDaGuarda(guarda: GuardaDaCondicao): PedacoDaFrase[] {
+  const casas = guarda.casas === 1 ? '1 casa' : `${guarda.casas} casas`
+  return [pintado(`${guarda.porcento}% do dano que recebe`, 'cura'), corrido(` vai para quem pôs, se estiver a até ${casas}`)]
 }
 
 function fraseDoEfeitoDoGatilho(efeito: PecaDoGatilho): FraseDaCondicao {
@@ -526,7 +537,7 @@ function ajuda(peca: PecaDaCondicao): boolean {
     case 'atributo':
       return peca.faz === 'soma'
     case 'danoCura':
-      return (peca.recV ?? 0) < 0 || (peca.cauV ?? 0) > 0 || (peca.curaV ?? 0) > 0 || peca.cddV !== undefined
+      return (peca.recV ?? 0) < 0 || (peca.cauV ?? 0) > 0 || (peca.curaV ?? 0) > 0 || peca.cddV !== undefined || peca.guarda !== undefined
     case 'bloqueio':
       return peca.itens.naoAlvo === true
     case 'anula':

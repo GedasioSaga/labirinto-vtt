@@ -18,6 +18,7 @@
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import type { CondicaoPropria } from '../../types/map'
 import type { Caracteristica } from '../caracteristicas/tipos'
+import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import { lerCondicaoPropria } from '../condicoesProprias'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
@@ -131,9 +132,28 @@ export const geomante = persona('Geomante', 'terreno', { espirito: 40, agilidade
   })),
 ])
 
+/**
+ * L3 (GUA): o "Guardado" criado na técnica (a `propria`, como o editor grava): no Dano e cura, 100% do dano que quem tem
+ * recebe vai para quem pôs, se estiver a até 1 casa (o interceptar). Positiva, 2 turnos.
+ */
+export const GUARDADO: CondicaoNaHabilidade = {
+  nome: 'Guardado',
+  cor: '#4a7fb5',
+  simbolo: 'escudo',
+  tipo: 'positiva',
+  pecas: [{ tipo: 'danoCura', guarda: { porcento: 100, casas: 1 } }],
+  prazo: { modo: 'turnos', n: 2, deNovo: 'renova' },
+  saidas: [],
+}
+
+/** A Guarda do Bastião (L3, GUA): Ação Simples, sem custo, em um aliado, que fica Guardado (o dano dele vem para o Bastião). */
+export function guarda(dono: Personagem): CartaoDaFicha {
+  return tecnica('Guarda', dono, (buff) => ({ ...buff, acao: 'simples', custos: [], efeitos: [{ tipo: 'selo', nome: GUARDADO.nome, duracao: 2, propria: GUARDADO }] }), 'buff')
+}
+
 // Golpe de Escudo de 40 (era 30, perdia para o Golpe livre de 40): com 30, contra a Clériga que se cura, a luta passava
-// das 40 rodadas (3 de 10, no estresse das sobras da L1).
-export const bastiao = persona('Bastião', 'tanque', { resistencia: 60, agilidade: 10 }, 700, (dono) => [golpeLivre('Golpe de Escudo', dono, 40)])
+// das 40 rodadas (3 de 10, no estresse das sobras da L1). L3 (GUA): a Guarda.
+export const bastiao = persona('Bastião', 'tanque', { resistencia: 60, agilidade: 10 }, 700, (dono) => [golpeLivre('Golpe de Escudo', dono, 40), guarda(dono)])
 
 /** A Presa, a loba da Mira (a ficha ligada como companion; NPC). */
 const presaBase: Personagem = { ...base('Presa', { agilidade: 45, forca: 35 }, 300), tipo: 'npc' }

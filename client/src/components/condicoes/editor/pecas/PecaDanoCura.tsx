@@ -1,5 +1,17 @@
 import type { ReactNode } from 'react'
-import { PORCENTO_DO_DANO_MAX, PORCENTO_DO_DANO_MIN, PORCENTO_MAX, type PecaDaCondicaoDa, type TipoDeDano } from '../../../../lib/condicoes/modelo'
+import {
+  CASAS_DA_GUARDA_MAX,
+  CASAS_DA_GUARDA_MIN,
+  GUARDA_DE_PARTIDA,
+  PORCENTO_DA_GUARDA_MAX,
+  PORCENTO_DA_GUARDA_MIN,
+  PORCENTO_DO_DANO_MAX,
+  PORCENTO_DO_DANO_MIN,
+  PORCENTO_MAX,
+  type GuardaDaCondicao,
+  type PecaDaCondicaoDa,
+  type TipoDeDano,
+} from '../../../../lib/condicoes/modelo'
 import { Caixa, Escolher, Frase, Nota, Numero, Texto } from '../../../batalha/editor/pecas/controlesDaPeca'
 import type { PropsDaPecaDaCondicao } from '../registro'
 import './estilo'
@@ -78,7 +90,37 @@ export function PecaDanoCura({ peca, aoMudar }: PropsDaPecaDaCondicao<'danoCura'
       <Linha peca={peca} campo="cauV" rotulo="Dano que causa" minimo={PORCENTO_DO_DANO_MIN} maximo={PORCENTO_DO_DANO_MAX} depois="%" aoMudar={aoMudar} />
       <Linha peca={peca} campo="curaV" rotulo="Cura que recebe" minimo={PORCENTO_DO_DANO_MIN} maximo={PORCENTO_DO_DANO_MAX} depois="%" aoMudar={aoMudar} />
       <Linha peca={peca} campo="cddV" rotulo="Recupera do dano que causa" minimo={1} maximo={PORCENTO_MAX} depois="%, em vida" aoMudar={aoMudar} />
+      <LinhaDaGuarda peca={peca} aoMudar={aoMudar} />
       <Nota>−20 = 20% a menos; +50 = 50% a mais.</Nota>
     </>
+  )
+}
+
+/** A peça com a guarda ligada neste número, ou sem ela (desligada = ausente). */
+function comGuarda(peca: PecaDoDanoCura, guarda: GuardaDaCondicao | null): PecaDoDanoCura {
+  const com: PecaDoDanoCura = { ...peca }
+  if (guarda === null) delete com.guarda
+  else com.guarda = guarda
+  return com
+}
+
+/**
+ * L3 do laboratório (GUA): "Parte do dano vai para quem pôs: X%, se estiver a até N casas" (100% = interceptar; 50% = elo
+ * vital). Sem mapa vale sempre. A parte passa pelo Escudo e pelos cortes de quem pôs.
+ */
+function LinhaDaGuarda({ peca, aoMudar }: Pick<LinhaProps, 'peca' | 'aoMudar'>) {
+  const { guarda } = peca
+  return (
+    <Frase>
+      <Caixa rotulo="Parte do dano vai para quem pôs" marcado={guarda !== undefined} onChange={(ligado) => aoMudar(comGuarda(peca, ligado ? GUARDA_DE_PARTIDA : null))} />
+      {guarda !== undefined && (
+        <>
+          <Numero rotulo="Parte do dano em %" valor={guarda.porcento} minimo={PORCENTO_DA_GUARDA_MIN} maximo={PORCENTO_DA_GUARDA_MAX} onChange={(porcento) => aoMudar(comGuarda(peca, { ...guarda, porcento }))} />
+          <Texto>%, se estiver a até</Texto>
+          <Numero rotulo="Casas até quem pôs" valor={guarda.casas} minimo={CASAS_DA_GUARDA_MIN} maximo={CASAS_DA_GUARDA_MAX} onChange={(casas) => aoMudar(comGuarda(peca, { ...guarda, casas }))} />
+          <Texto>{guarda.casas === 1 ? 'casa (sem mapa, vale sempre)' : 'casas (sem mapa, vale sempre)'}</Texto>
+        </>
+      )}
+    </Frase>
   )
 }

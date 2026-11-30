@@ -396,6 +396,9 @@ export function seloComACondicao(pedido: SeloDoGolpe, traduzido: SeloDoGolpe): S
     if (traduzido.marcaSo !== undefined) selo.marcaSo = traduzido.marcaSo
   }
   if (traduzido.pilhas !== undefined) selo.pilhas = traduzido.pilhas
+  // L3 (GUA): quem pôs, que a tradução põe com a guarda (e com o relógio de quem pôs e o "um alvo por vez" do kit
+  // magnético), passa ao selo; sem esta linha o caminho da store o perdia e só `traduzirCondicao` direto o tinha.
+  if (selo.posPor === undefined && traduzido.posPor !== undefined) selo.posPor = traduzido.posPor
   return selo
 }
 

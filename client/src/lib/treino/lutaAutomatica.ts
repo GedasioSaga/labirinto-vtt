@@ -289,6 +289,8 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       personagens: mesa.personagens(),
       sistema: mesa.sistema(),
       golpesNaVez: vez === null ? 0 : golpesNaVez(chaveDaVez(cena.turnos.rodada, vez)),
+      // L3 (GUA): o robô lê a condição que a técnica põe com o mesmo catálogo que a mesa dá à store.
+      ...(mesa.catalogoDeCondicoes === undefined ? {} : { catalogo: mesa.catalogoDeCondicoes() }),
     }
     // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
     const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? jogar(vista)

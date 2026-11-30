@@ -57,14 +57,15 @@ import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
 import { contaDaVolta, motivoDaReacaoComTecnica, quantoVolta, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
-import { casaNaAreaVirada, pegadaDaFicha } from '../../lib/batalha/area'
+import { casaNaAreaVirada, distanciaEntreFichas, pegadaDaFicha } from '../../lib/batalha/area'
+import { guardaNoAlvo, parteDaGuarda } from '../../lib/batalha/guarda'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { armasDe, limiteDeArmas, recursoDoEscudo, tecnicaPorId, tecnicasDe } from '../../lib/batalha/leituraDaFicha'
 import { fichaComAMochilaDoBoneco } from '../../lib/batalha/municaoDaFicha'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import { ajustesDaCura, ajustesDoDano, curaQueCabe, notaDaCura, perfuracaoValida, rolarComVantagem, rolarODadoDaEsquiva, saidaDoPassar, saidasDaRolagem } from '../../lib/batalha/reacao'
 import { escudoMaisAlto, nomeDoAutor, novoIdDeLinha, type Reversao, type TipoDaLinha } from '../../lib/batalha/registro'
-import { cartaDaVez, contraGanhoAgora, type AcoesExtras, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { cartaDaVez, contraGanhoAgora, tokensCaidos, type AcoesExtras, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import { foraDaVezDoGolpe } from '../../lib/batalha/foraDaVez'
 import { revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { tirarCondicaoDaFicha } from '../../lib/prazoDaCondicao'
@@ -208,6 +209,32 @@ interface ContextoDaAnulacao {
   quem: string
   rolarD20: () => number
   nomeDoToken: (tokenId: string) => string
+  /** L3 (GUA): a distância entre duas fichas na cena do golpe; `null` = sem posição (a guarda vale). */
+  casasEntre: (deTokenId: string, ateTokenId: string) => number | null
+}
+
+/**
+ * L3 do laboratório (GUA): antes dos cortes do alvo, a parte do dano que a guarda dele manda para quem pôs a condição
+ * (`guardaNoAlvo`). A parte passa pelo "toma 0" e pelos cortes de quem pôs (`acertoComOsCortes`) e pelo Escudo dele, sem
+ * reação, nas partes desta linha (o Desfazer volta os dois); o alvo fica com o resto. A ficha de quem pôs que a mesa
+ * recusa = o dano fica todo no alvo. Sem guarda, ou parte 0: o MESMO acerto.
+ */
+function acertoComAGuarda(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: GolpeDaBatalha, atacante: Personagem | undefined, contexto: ContextoDaAnulacao): AcertoNaMarca {
+  const { alvo, turnos } = acerto
+  const dano = alvo.danoFinal
+  if (dano === undefined || dano <= 0) return acerto
+  const caidos = tokensCaidos(turnos.cartas, mesa.personagens(), mesa.sistema())
+  const guarda = guardaNoAlvo(turnos.selos, alvo.tokenId, golpe.atacanteTokenId, { cartas: turnos.cartas, caidos, casasEntre: contexto.casasEntre })
+  const parte = guarda === null ? 0 : parteDaGuarda(dano, guarda.porcento)
+  if (guarda === null || parte <= 0) return acerto
+  const noGuardiao: AlvoDoGolpe = { tokenId: guarda.tokenId, personagemId: guarda.personagemId, dano: parte, podeReagir: false, saida: 'semReacao', danoFinal: parte }
+  const cortado = acertoComOsCortes(mesa, { alvo: noGuardiao, turnos, partes: [] }, golpe, atacante, contexto)
+  const valor = cortado.alvo.danoFinal ?? 0
+  const tomou = valor <= 0 ? null : mexerNaFicha(mesa, guarda.personagemId, (atual, sistema) => ajustesDoDano(atual, sistema, valor, golpe.perfurante, golpe.perfuracao), contexto.quem)
+  if (tomou === 'recusada') return acerto
+  const partes: Reversao[] = [...acerto.partes, ...cortado.partes, ...(tomou === null ? [] : reversaoDaFicha(guarda.personagemId, tomou))]
+  const texto = `${guarda.nome}: ${valor} foi para ${contexto.nomeDoToken(guarda.tokenId)} (${guarda.porcento}% de ${dano}${notaDosCortes(cortado.alvo)})`
+  return { turnos: cortado.turnos, partes, alvo: comNotaNoAlvo({ ...alvo, danoFinal: dano - parte }, texto) }
 }
 
 /**
@@ -257,7 +284,8 @@ function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeD
   const tecnicaQueMarca = golpe.marca === undefined ? null : { id: golpe.marca, nome: golpe.nome }
   // Rework das habilidades (PLANO.md D10): a peça Marca da técnica (o molde dela) e a forma ligada de quem atacou que marca a cada acerto.
   const acerto = acertoNaMarca(turnos, golpe, alvo, { linhaId: golpe.linhaId, novoId: novoIdDaMarca, passiva, passivaEmTodoAcerto, tecnicaQueMarca, ...marcasDasPecas(atacante, golpe.marca) })
-  return acertoComOsCortes(mesa, acerto, golpe, atacante, contexto)
+  // L3 (GUA): depois da marca e antes dos cortes do alvo, a parte da guarda vai para quem pôs.
+  return acertoComOsCortes(mesa, acertoComAGuarda(mesa, acerto, golpe, atacante, contexto), golpe, atacante, contexto)
 }
 
 /** O que os cortes do dano leem do golpe: o nome e os tipos (as exceções) e quem bate (o dano causado dele). */
@@ -334,7 +362,19 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   const { cansarNoOverload, subidaDoPedido, mudarForma } = fatiaDasFormas
   const { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe } = fatiaDosSelos
   /** Pedido de 27/11/2026: o que o "toma 0" do acerto precisa (quem cobra o SP, o d20 do host, o nome do alvo). */
-  const paraAnular = (autor: AutorDaAcao, turnos: TurnosDaCena): ContextoDaAnulacao => ({ quem: quemNaFicha(autor), rolarD20: deps.rolarD20, nomeDoToken: nomeDoTokenNa(turnos, mesa.personagens()) })
+  /** L3 (GUA): a distância de borda a borda entre duas fichas da cena; a mesa sem mapa (o treino, a Arena) ou a ficha fora dele = `null`. */
+  const casasNaCena =
+    (sceneKey: string) =>
+    (deTokenId: string, ateTokenId: string): number | null => {
+      const pegada = (tokenId: string) => {
+        const posicao = mesa.posicaoDoToken?.(sceneKey, tokenId) ?? null
+        return posicao === null ? null : (posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, tokenId)?.size))
+      }
+      const de = pegada(deTokenId)
+      const ate = pegada(ateTokenId)
+      return de === null || ate === null ? null : distanciaEntreFichas(de, ate)
+    }
+  const paraAnular = (autor: AutorDaAcao, turnos: TurnosDaCena, sceneKey: string): ContextoDaAnulacao => ({ quem: quemNaFicha(autor), rolarD20: deps.rolarD20, nomeDoToken: nomeDoTokenNa(turnos, mesa.personagens()), casasEntre: casasNaCena(sceneKey) })
 
   /**
    * O que sai da ficha `tokenId` no mapa, só lido (nada gravado): as pastilhas
@@ -441,7 +481,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const lida = reagirComTecnica(golpe, alvo.tokenId, pedido, personagem, sistema, combateBase, rolado?.d20 ?? null, rolado?.vantagem, esquiva)
     if (lida === null) return false
     // R1: resolvido na reação, o alvo passa pela marca antes do dano (o golpe da reversão já leva o dobro).
-    const acerto = lida.alvo.danoFinal === undefined ? null : acertoComMarca(mesa, turnos, lida.golpe, lida.alvo, paraAnular(autor, turnos))
+    const acerto = lida.alvo.danoFinal === undefined ? null : acertoComMarca(mesa, turnos, lida.golpe, lida.alvo, paraAnular(autor, turnos, sceneKey))
     const feita = acerto === null ? lida : { ...lida, alvo: acerto.alvo, golpe: golpeComOAlvo(lida.golpe, acerto.alvo) }
     const quem = quemNaFicha(autor)
     const partes: Reversao[] = [{ tipo: 'reacaoComTecnica', golpe: feita.golpe, tokenId: alvo.tokenId, alvoAntes: alvo }, ...(acerto?.partes ?? [])]
@@ -548,7 +588,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const quemReage = depois.tecnica?.nome ?? golpe.nome
       const cortarNoAtacante = (total: number): AcertoNaMarca => {
         const noAtacante: AlvoDoGolpe = { tokenId: golpe.atacanteTokenId, personagemId: golpe.atacantePersonagemId, dano: total, podeReagir: false, saida: 'semReacao', danoFinal: total }
-        return acertoComOsCortes(mesa, { alvo: noAtacante, turnos: novos, partes: [] }, { nome: quemReage, atacanteTokenId: reageTokenId }, personagem, paraAnular(autor, novos))
+        return acertoComOsCortes(mesa, { alvo: noAtacante, turnos: novos, partes: [] }, { nome: quemReage, atacanteTokenId: reageTokenId }, personagem, paraAnular(autor, novos, sceneKey))
       }
       if (devolve > 0) {
         const cortado = cortarNoAtacante(devolve)
@@ -1096,7 +1136,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const casaDoToken = (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.casa ?? null
       for (const resolvido of naOrdemDoMover(lancado.resolvidos, golpe.mover, casaDoToken(golpe.atacanteTokenId), casaDoToken)) {
         // R1: a marca antes do dano (o dobro, a marca da técnica, o lembrete da passiva).
-        const acerto = acertoComMarca(mesa, novos, golpe, resolvido, paraAnular(autor, novos))
+        const acerto = acertoComMarca(mesa, novos, golpe, resolvido, paraAnular(autor, novos, sceneKey))
         novos = acerto.turnos
         golpe = golpeComOAlvo(golpe, acerto.alvo)
         const alvo = acerto.alvo
@@ -1387,7 +1427,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const semMarca = semResposta.alvos.find((candidato) => candidato.tokenId === esperando.tokenId)
         if (semMarca === undefined) continue
         // R1: a marca antes do dano, como em toda reação.
-        const acerto = acertoComMarca(mesa, novos, semResposta, semMarca, paraAnular(MESTRE, novos))
+        const acerto = acertoComMarca(mesa, novos, semResposta, semMarca, paraAnular(MESTRE, novos, sceneKey))
         novos = acerto.turnos
         golpe = golpeComOAlvo(semResposta, acerto.alvo)
         const feito = danoNoAlvo(mesa, acerto.alvo, golpe, MESTRE, novos.selos)
@@ -1570,7 +1610,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const semMarca = novo.alvos.find((candidato) => candidato.tokenId === alvo.tokenId)
           if (semMarca === undefined) return false
           // R1: a marca antes do dano (o dobro, a marca da técnica, o lembrete da passiva).
-          const acerto = acertoComMarca(mesa, turnos, novo, semMarca, paraAnular(autor, turnos))
+          const acerto = acertoComMarca(mesa, turnos, novo, semMarca, paraAnular(autor, turnos, sceneKey))
           marcados = acerto.turnos
           selos = marcados.selos
           novo = golpeComOAlvo(novo, acerto.alvo)

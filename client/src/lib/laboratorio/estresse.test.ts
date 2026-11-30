@@ -58,6 +58,9 @@ function foraDoTreino(): ReadonlyMap<string, string> {
   // L3 (FORA): o "Comando: Ataque!" da Mira dá a ação à Presa, que não entra no 1 contra 1 do estresse; o robô do balanceador
   // o usa (lib/treino/roboForaDaVez.test.ts).
   if (!OPCOES_DO_TREINO.contraAtaque) fora.set('Mira x Comando: Ataque!', 'age fora da vez: o estresse joga 1 contra 1 com o robô das 100 lutas, sem a Presa e sem o contra-ataque do balanceador')
+  // L3 (GUA): a Guarda do Bastião põe o "Guardado" num colega (nunca nele), e o 1 contra 1 do estresse não tem colega; o robô
+  // do balanceador a usa com a Clériga (lib/treino/roboDaGuarda.test.ts).
+  fora.set('Bastião x Guarda', 'guarda: o estresse joga 1 contra 1, sem um colega para guardar')
   return fora
 }
 

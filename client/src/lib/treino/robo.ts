@@ -37,6 +37,8 @@ import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '
 import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
+import { pedidoComACondicao } from '../condicoes/seloResultante'
+import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
@@ -159,6 +161,11 @@ export interface VistaDoRobo {
   sistema: SistemaDeRpg | null
   /** Quantos golpes a carta da vez já deu nesta vez (quem executa conta). */
   golpesNaVez: number
+  /**
+   * L3 (GUA): o catálogo do mestre que a mesa oferece (`catalogoDeCondicoes`), para o robô ler a condição que a técnica põe
+   * como a store a lê (a guarda). Ausente = só as de fábrica e as criadas na técnica.
+   */
+  catalogo?: readonly CondicaoPropria[]
 }
 
 /** O que o robô lê para as passivas (fora da vez). */
@@ -356,6 +363,8 @@ interface VezDoRobo {
   /** Os de pé dos outros lados, do mais ferido ao menos. */
   inimigos: readonly Lutador[]
   golpesNaVez: number
+  /** O catálogo do mestre que a mesa oferece (`VistaDoRobo.catalogo`; vazio = só as de fábrica e as criadas na técnica). */
+  catalogo: readonly CondicaoPropria[]
 }
 
 interface GolpeCandidato {
@@ -602,6 +611,16 @@ function ajudaComEfeito(cartao: TecnicaNoMenu['cartao'], sistema: SistemaDeRpg):
  * golpe para dar (`haGolpe`): ela gastava o golpe da vez e o SP da técnica, e
  * o lado dele caía de 96 para 81 vitórias em 100 lutas (semente 7).
  */
+/**
+ * L3 do laboratório (GUA): a técnica põe a condição com a guarda (a parte do dano de quem tem vai para quem pôs), lida
+ * como a store a lê (`pedidoComACondicao`: a criada na técnica, o catálogo, a de fábrica). O robô a põe num colega, nunca
+ * nele: guardar a si mesmo não muda nada.
+ */
+function seloQueGuarda(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolean {
+  const selo = seloQueOGolpePoe(cartao, vez.sistema)
+  return selo !== null && pedidoComACondicao(selo, vez.catalogo, vez.personagem.id).regras?.guarda !== undefined
+}
+
 function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   const { personagem, sistema, turnos, eu } = vez
   const preparo = rodadaDePreparo(turnos.rodada)
@@ -614,11 +633,12 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
     const papel = papelDaTecnica(tecnica)
     if (papel !== 'ajuda' && papel !== 'debuff') continue
     if (custaOGolpe(tecnica.acao) && !preparo) continue
-    if (haGolpe && !ajudaComEfeito(tecnica.cartao, sistema)) continue
+    const guarda = papel === 'ajuda' && seloQueGuarda(vez, tecnica.cartao)
+    if (haGolpe && !guarda && !ajudaComEfeito(tecnica.cartao, sistema)) continue
     const nomeDoSelo = seloQueFica(tecnica.cartao, sistema)
     if (nomeDoSelo === null && (!abrindo || tecnica.tempo.tipo === 'livre')) continue
     const nosAliados = pecasDoCartao(tecnica.cartao)?.alvo.quem === 'aliados'
-    const candidatos = papel === 'debuff' ? vez.inimigos : nosAliados ? [...meus, ...colegas] : meus
+    const candidatos = papel === 'debuff' ? vez.inimigos : guarda ? colegas : nosAliados ? [...meus, ...colegas] : meus
     const alvo = candidatos.find((lutador) => !temOSelo(turnos, lutador.vaga.tokenId, tecnica.cartao.id, nomeDoSelo))
     if (alvo !== undefined) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvo.vaga.tokenId, dano: null }], false))
   }
@@ -703,6 +723,7 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     aliados: naLuta.filter((lutador) => lutador.vaga.lado === minhaVaga.lado),
     inimigos,
     golpesNaVez: vista.golpesNaVez,
+    catalogo: vista.catalogo ?? [],
   }
   return { vez, alvo, sugestao }
 }

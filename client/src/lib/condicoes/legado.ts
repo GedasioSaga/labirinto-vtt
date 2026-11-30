@@ -389,13 +389,15 @@ function danoCuraSemOsCampos(peca: PecaDaCondicaoDa<'danoCura'>, trocados: Reado
     sobra[campo] = valor
   }
   if (sobra.recV !== undefined && peca.recTipo !== undefined) sobra.recTipo = peca.recTipo
-  return CAMPOS_DO_DANO_CURA.some((campo) => sobra[campo] !== undefined) ? sobra : null
+  // L3 (GUA): a guarda não é campo que o número de antes troca; fica sempre com a condição.
+  if (peca.guarda !== undefined) sobra.guarda = peca.guarda
+  return CAMPOS_DO_DANO_CURA.some((campo) => sobra[campo] !== undefined) || sobra.guarda !== undefined ? sobra : null
 }
 
 /** A peça própria que não faz nada (o 0 de antes): troca o campo da condição, mas não entra na lista. */
 function semEfeito(peca: PecaDaCondicao): boolean {
   if (peca.tipo === 'vez') return peca.v === 0
-  if (peca.tipo === 'danoCura') return CAMPOS_DO_DANO_CURA.every((campo) => peca[campo] === undefined || peca[campo] === 0)
+  if (peca.tipo === 'danoCura') return peca.guarda === undefined && CAMPOS_DO_DANO_CURA.every((campo) => peca[campo] === undefined || peca[campo] === 0)
   return false
 }
 

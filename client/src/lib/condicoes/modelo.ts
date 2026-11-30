@@ -112,7 +112,8 @@ export interface AlvoMasDoBloqueio {
  *    (`ajuda: false`); ausente = a área pega e a ajuda pode. Os dois ficam gravados com o bloqueio desligado, para
  *    voltar quando o mestre o liga de novo.
  *  - `danoCura`: dano recebido % (`recV`, só do `recTipo`; ausente = qualquer), dano causado %
- *    (`cauV`), cura recebida % (`curaV`) e cura de % do dano causado (`cddV`).
+ *    (`cauV`), cura recebida % (`curaV`) e cura de % do dano causado (`cddV`). L3 do laboratório (GUA): `guarda` =
+ *    parte do dano que quem tem recebe vai para quem pôs (`GuardaDaCondicao`).
  *  - `gatilho`: o "Depois de X turnos" da 0.6.4, igual (`GatilhoDaCondicao`, lib/itens/modelo.ts).
  *  - `marca`: o próximo golpe nele dá `mult` vezes o dano (de todos, ou só de quem pôs); `sai` = a
  *    marca sai com esse golpe; `desvDesv` = quem tem desvia com desvantagem. `mult` 1 = não multiplica (vale com e,
@@ -136,7 +137,7 @@ export type PecaDaCondicao =
   | { tipo: 'vez'; quando: 'entrar' | 'comeco' | 'fim'; faz: 'tira' | 'da'; v: number; conta: 'fixo' | 'pctMax' | 'pctAtual'; recurso: 'vida' | 'sp' | 'escudo'; direto?: true; rouba?: true }
   | { tipo: 'atributo'; atr: string; faz: 'tira' | 'soma' | 'fica' | 'maximo'; v: number; conta: 'fixo' | 'pct'; ritmo: 'umaVez' | 'cada' | 'aPartir'; aPartirN?: number; tetoN?: number }
   | { tipo: 'bloqueio'; itens: Readonly<Partial<Record<BloqueioDaCondicao, true>>>; desviaTira?: readonly ReacaoQueONaoDesviaTira[]; alvoMas?: AlvoMasDoBloqueio }
-  | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number }
+  | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number; guarda?: GuardaDaCondicao }
   | { tipo: 'gatilho'; gatilho: GatilhoDaCondicao }
   | { tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean; vantagem?: true; so?: ValeEmDoGolpe }
   | { tipo: 'aura'; casas: number; quem: 'aliados' | 'inimigos' | 'todos'; cond: string; espalha?: true }
@@ -364,6 +365,23 @@ export const PORCENTO_DO_DESLOCAMENTO_MIN = -100
 export const PORCENTO_DO_DESLOCAMENTO_MAX = 100
 /** Casas da Aura (o campo do protótipo vai de 1 a 6). */
 export const CASAS_DA_AURA_MAX = 6
+
+/**
+ * L3 do laboratório (GUA, docs/design/laboratorio-de-mecanicas/PLANO.md §6): no Dano e cura, "parte do dano que eu recebo
+ * vai para quem pôs a condição: `porcento`%, se estiver a até `casas` casas" (100% = interceptar; 50% = elo vital). Sem
+ * posição (o treino sem mapa, a Arena) vale sempre. A parte vai direto para quem pôs, pelo Escudo e pelos cortes dele, sem
+ * reação; a pilha e a força não a multiplicam.
+ */
+export interface GuardaDaCondicao {
+  porcento: number
+  casas: number
+}
+export const PORCENTO_DA_GUARDA_MIN = 1
+export const PORCENTO_DA_GUARDA_MAX = 100
+export const CASAS_DA_GUARDA_MIN = 1
+export const CASAS_DA_GUARDA_MAX = CASAS_DA_AURA_MAX
+/** O número com que a guarda liga no editor: o interceptar do Bastião (tudo, colado). */
+export const GUARDA_DE_PARTIDA: GuardaDaCondicao = { porcento: 100, casas: 1 }
 /** Condições que uma Contra-condição apaga. */
 export const APAGA_MAX = 10
 /** CD dos testes de saída. */

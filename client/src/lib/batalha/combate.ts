@@ -1,5 +1,5 @@
 import type { Modificador } from '../personagem'
-import type { AjusteDaCondicao, BloqueioDaCondicao, CondicaoNaHabilidade, DeNovoDaCondicao, EfeitoNaVez, SaidaDaCondicao, TipoDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
+import type { AjusteDaCondicao, BloqueioDaCondicao, CondicaoNaHabilidade, DeNovoDaCondicao, EfeitoNaVez, GuardaDaCondicao, SaidaDaCondicao, TipoDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { CorteDoAnula, ExcecaoDoAnula } from './anulaODano'
@@ -1034,7 +1034,8 @@ export interface SeloDaBatalha {
   marcaSo?: ValeEmDoGolpe
   /**
    * Kit magnético (lacunas 7 e 8): o personagem que pôs, quando a condição conta na vez dele (`regras.contaNaVezDeQuemPos`:
-   * desconta no fim da vez da carta dele) ou é de um alvo por vez (`regras.umAlvo`). Ausente = conta na vez de quem tem. Só do host.
+   * desconta no fim da vez da carta dele) ou é de um alvo por vez (`regras.umAlvo`). L3 (GUA): também com a guarda
+   * (`regras.guarda`: a parte do dano vai para ele). Ausente = conta na vez de quem tem. Só do host.
    */
   posPor?: string
   /**
@@ -1171,6 +1172,11 @@ export interface RegrasDoSelo {
   alvoMas?: { area?: false; ajuda?: false }
   /** O prazo "até o próximo golpe" (§1 linha 16): sai também com golpe de ajuda (a Redoma da Orquídea). Ausente = só com golpe que não é de ajuda. */
   tiraComAjuda?: true
+  /**
+   * L3 do laboratório (GUA): parte do dano que quem tem recebe vai para quem pôs (`SeloDaBatalha.posPor`), se estiver a até
+   * `casas` casas (sem posição, vale); a primeira peça Dano e cura com a guarda vale. Ausente = o dano fica todo em quem tem.
+   */
+  guarda?: GuardaDaCondicao
 }
 
 /** Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. */
