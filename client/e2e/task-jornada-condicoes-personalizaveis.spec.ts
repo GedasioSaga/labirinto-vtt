@@ -7,6 +7,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token } from '../src/types/map'
+import { medir, servidorDeDev, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
@@ -22,7 +23,6 @@ const MARCADO = 'Golpe Marcado'
 const GRADE = 50
 const FOTOS = '../docs/design/condicoes-personalizaveis/provas'
 /** Tarefa longa de 200 ms ou mais reprova o gesto (CLAUDE.md §2i, modo design). */
-const TAREFA_LONGA_MS = 200
 
 /** Técnica de antes (versão 6), sem chave nova: acerta sempre e põe o Envenenado de fábrica por 3 turnos. */
 const TECNICA_DO_PUNHO = { versao: 6, acao: 'simples', custos: [], limite: {}, alvo: { quem: 'inimigos', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, efeitos: [{ tipo: 'selo', nome: 'Envenenado', duracao: 3 }], dano: { base: { fixo: 20 } } }
@@ -186,57 +186,4 @@ async function usarOPunho(page: Page, mesa: Locator): Promise<void> {
   // o que o app roda) dá 0 ms. Reprova só no build: no dev o número mede o React de desenvolvimento, não o app.
   if (!(await servidorDeDev(page))) expect(quente.longtaskMaxMs).toBeLessThan(TAREFA_LONGA_MS)
   await expect(cartaDoPirata).toHaveAccessibleName(/Envenenado \(Punho Tóxi/)
-}
-
-/** A página veio do vite de dev (o cliente do HMR está nela) e não do build? */
-async function servidorDeDev(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.querySelector('script[src*="/@vite/client"]') !== null)
-}
-
-/** O que o `ux-driver medir` devolve, medido aqui porque a tela só existe com o disco de mentira do addInitScript. */
-type Medida = { longtaskMaxMs: number; inpMs: number; frameP95Ms: number | null }
-
-/** Observa tarefas longas, eventos (INP) e quadros do gesto até 500 ms depois dele; imprime a linha da medida. */
-async function medir(page: Page, rotulo: string, gesto: () => Promise<void>): Promise<Medida> {
-  await page.evaluate(() => {
-    const coleta = { longtasks: [0], eventos: [0], quadros: [] as number[], ativo: true, observadores: [] as PerformanceObserver[] }
-    const tarefas = new PerformanceObserver((lista) => {
-      for (const entrada of lista.getEntries()) coleta.longtasks.push(entrada.duration)
-    })
-    tarefas.observe({ type: 'longtask' })
-    const eventos = new PerformanceObserver((lista) => {
-      for (const entrada of lista.getEntries()) coleta.eventos.push(entrada.duration)
-    })
-    // O limiar de 16 ms é o mesmo do ux-driver (abaixo disso o INP fica 0).
-    const opcoesDosEventos = { type: 'event', durationThreshold: 16 }
-    eventos.observe(opcoesDosEventos)
-    coleta.observadores.push(tarefas, eventos)
-    let antes = performance.now()
-    const quadro = (agora: number): void => {
-      coleta.quadros.push(agora - antes)
-      antes = agora
-      if (coleta.ativo) requestAnimationFrame(quadro)
-    }
-    requestAnimationFrame(quadro)
-    Reflect.set(window, '__medidaDaJornada', coleta)
-  })
-  await gesto()
-  await page.waitForTimeout(500)
-  const medida = await page.evaluate((): Medida => {
-    const coleta: unknown = Reflect.get(window, '__medidaDaJornada')
-    const lista = (chave: string): number[] => {
-      const valor: unknown = typeof coleta === 'object' && coleta !== null ? Reflect.get(coleta, chave) : undefined
-      return Array.isArray(valor) ? valor.filter((n): n is number => typeof n === 'number') : []
-    }
-    if (typeof coleta === 'object' && coleta !== null) {
-      Reflect.set(coleta, 'ativo', false)
-      const observadores: unknown = Reflect.get(coleta, 'observadores')
-      if (Array.isArray(observadores)) for (const o of observadores) if (o instanceof PerformanceObserver) o.disconnect()
-    }
-    const quadros = lista('quadros').sort((a, b) => a - b)
-    const p95 = quadros.length < 10 ? null : quadros[Math.min(quadros.length - 1, Math.floor(quadros.length * 0.95))]
-    return { longtaskMaxMs: Math.max(...lista('longtasks')), inpMs: Math.max(...lista('eventos')), frameP95Ms: p95 === undefined ? null : p95 }
-  })
-  console.log(`MEDIDA ${rotulo}: ${JSON.stringify({ longtask_max_ms: medida.longtaskMaxMs, inp_ms: medida.inpMs, frame_p95_ms: medida.frameP95Ms })}`)
-  return medida
 }
