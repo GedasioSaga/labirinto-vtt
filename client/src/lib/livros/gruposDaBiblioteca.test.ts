@@ -34,12 +34,12 @@ function fichaCom(nome: string, cartoes: { abaId: string; nome: string }[], moch
 }
 
 describe('grupoNaBiblioteca', () => {
-  it('as do livro caem no grupo do tipo; a arma em Armas; a habilidade sem peças e sem tipo é Ataque', () => {
+  it('as do livro caem no grupo do tipo; a arma sem categoria em Corpo a corpo; a habilidade sem peças e sem tipo é Ataque', () => {
     const arma: ItemDoCatalogo = { id: 'cat_sabre', tipo: 'arma', nome: 'Sabre de Teste', texto: '', campos: { dano: '10' } }
     expect(grupoNaBiblioteca(doLivro('pericia', 'Furtividade'), SEM_ACERVO)).toBe('pericia')
     expect(grupoNaBiblioteca(doLivro('vantagem', 'Sorte'), SEM_ACERVO)).toBe('vantagem')
     expect(grupoNaBiblioteca(doLivro('desvantagem', 'Medo de altura'), SEM_ACERVO)).toBe('desvantagem')
-    expect(grupoNaBiblioteca(arma, SEM_ACERVO)).toBe('arma')
+    expect(grupoNaBiblioteca(arma, SEM_ACERVO)).toBe('corpo')
     expect(grupoNaBiblioteca(habilidade('cat_golpe', 'Golpe de Teste'), SEM_ACERVO)).toBe('ataque')
   })
 })
@@ -81,7 +81,7 @@ describe('ordenarNaBiblioteca', () => {
 describe('pendenciasDasFerramentas', () => {
   it('sem pasta, sem Acervo e sem livro: tudo em dia', () => {
     const dados = { sistema, catalogo: [], acervo: [], pastasDoAcervo: [], pastaId: null, personagens: [], propostasDoAlcance: SEM_ALCANCE, propostasDosRequisitos: SEM_REQUISITOS }
-    expect(pendenciasDasFerramentas(dados)).toEqual({ juntar: 0, ligar: 0, armas: 0, alcance: 0, requisitos: 0 })
+    expect(pendenciasDasFerramentas(dados)).toEqual({ juntar: 0, ligar: 0, alcance: 0, requisitos: 0 })
   })
 
   it('conta o que o Juntar traria das fichas e o que o Ligar ligaria pelo nome', () => {
