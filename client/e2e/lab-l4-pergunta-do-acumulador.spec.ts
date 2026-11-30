@@ -2,8 +2,8 @@
 // pedido do dono de 27-28/11: "coloque uma opção de perguntar na batalha pois um jogador queria que só subisse quando ele
 // acertasse o golpe e o personagem tivesse algo magnético"). Na Arena de testes, o Vagn (o Soco Magnético leva a Carga
 // Magnética, que sobe ao acertar só com Sim em "O alvo tem algo magnético?") contra o Bastião. A mira pergunta, com o
-// padrão Não já marcado; com Sim a Carga sobe 1 (o chip do teto: "1/1 nesta rodada"), e com Não o registro diz que não
-// subiu. Nenhum setState: o disco é de
+// padrão Não já marcado; com Sim a Carga sobe 1 (o chip do teto: "1/1 nesta rodada"), e com Não, na rodada seguinte (sem o
+// teto segurando), o medidor segue em 1 e o registro diz que não subiu. Nenhum setState: o disco é de
 // mentira (helpers/laboratorio.ts, as personas do laboratório), o resto é clique.
 import { test, expect, type Page } from '@playwright/test'
 import { abrirArenaDoLaboratorio, palcoDaArena } from './helpers/laboratorio'
@@ -40,15 +40,22 @@ test('na Arena, o Soco Magnético pergunta "O alvo tem algo magnético?": com Si
   await page.screenshot({ path: `${PROVAS}/L4-ACU-01-mira-pergunta-1280.png` })
   await lancar(page)
   await expect(registro.getByRole('listitem').filter({ hasText: /Carga Magnética \+1 \(«O alvo tem algo magnético\?» Sim\)/ })).toBeVisible()
+  // O medidor do topo do menu em 1 de 3, com o teto da regra ao lado (a sobra do kit: "1/1 nesta rodada").
+  const medidor = page.locator('.bt-vez__economia').first()
+  await expect(medidor).toHaveAttribute('aria-label', /Carga Magnética 1 de 3, subiu 1 de 1 nesta rodada/)
+  await expect(page.locator('.bt-pip--teto').first()).toHaveText('1/1 nesta rodada')
 
-  // 2º Soco (Ação Livre): fica no Não do padrão; a Carga não sobe, e o registro diz por quê.
+  // 2º Soco numa rodada nova (achado 6 do auditor do bloco 4: na mesma rodada, o teto de 1 segura a Carga de qualquer
+  // jeito, e o medidor não provava o Não). Fica no Não do padrão: a Carga segue em 1, "subiu 0 de 1" (um Não que subisse
+  // daria "2 de 3, subiu 1 de 1"), e o registro diz por quê. O medidor só é lido depois que a linha do 2º Soco chega ao registro.
+  await page.getByRole('button', { name: 'Passar a vez' }).click()
+  await vezDe(page, 'Vagn')
   await mirarOSoco(page)
   await expect(page.getByRole('group', { name: PERGUNTA }).getByRole('radio', { name: 'Não' })).toBeChecked()
   await lancar(page)
+  await expect(registro.getByRole('listitem').filter({ hasText: /^R2 · .*Soco Magnético/ }).first()).toBeVisible()
+  await expect(medidor).toHaveAttribute('aria-label', /Carga Magnética 1 de 3, subiu 0 de 1 nesta rodada/)
   await expect(registro.getByRole('listitem').filter({ hasText: /Carga Magnética não sobe: «O alvo tem algo magnético\?» Não/ })).toBeVisible()
-  // O medidor do topo do menu continua em 1 de 3, com o teto da regra ao lado (a sobra do kit: "1/1 nesta rodada").
-  await expect(page.locator('.bt-vez__economia').first()).toHaveAttribute('aria-label', /Carga Magnética 1 de 3, subiu 1 de 1 nesta rodada/)
-  await expect(page.locator('.bt-pip--teto').first()).toHaveText('1/1 nesta rodada')
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${PROVAS}/L4-ACU-02-registro-sim-e-nao-1280.png` })
 })
