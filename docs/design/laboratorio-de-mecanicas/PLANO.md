@@ -201,7 +201,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 |
 | 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou na L3) |
 | 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 |
-| 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 |
+| 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 (FEITA 30/11, `e85570882` e `84f1301cf`; a cor da pílula e as saídas em quem guarda ficaram na L5) |
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
 | 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6 |
 | 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 |
@@ -261,7 +261,7 @@ robô dela precisa.
 | 5 | B6 robô com técnica de reação e contra-ataque | B3 | a L3 precisa |
 | 6 | **LC** Sobras das condições personalizáveis | 0 | o que a leva das condições e o kit magnético deixaram aberto; vem antes da L3, que também mexe em condição (a guarda) |
 | 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); antes da L3, que mexe em condição |
-| 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 |
+| 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 (FEITA 30/11: DEV `601a6af38`, FORA `75cf047b2`, GUA `e85570882`; as sobras foram para a L5) |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7) |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
@@ -800,7 +800,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   (`dac4f9a67`): na Arena a linha sai "Brakka reage com Revide: d20 11+1 = 12 · devolveu 40 em Bastião (40)" e a do golpe
   "… d20 11+1 = 12 com Revide · esquivou" (prova `L3-02-revide-devolveu-1280.png`; a jornada confere o texto).
 - **L3 DEV: FEITA em 30/11/2026** (commits `601a6af38` motor, robô, editor e testes; `dac4f9a67` jornada da Arena e provas;
-  `5ce008c6c` teste do editor). GUA continua A FAZER (outra etapa). FORA: FEITA em 30/11 (abaixo).
+  `5ce008c6c` teste do editor). FORA e GUA: FEITAS em 30/11 (abaixo).
   - **Modelo:** a peça Devolve ganha `porcento` (1 a 100), `de` ('golpe' · 'tomou' · 'segurou'), `quando` ('desviou' ·
     'naoDesviou'; ausente = sempre) e `revida` (`lib/batalha/mecanica/pecas.ts`, `devolveCombinavel`). Com qualquer uma, a
     mecânica grava a **versão 10** (`precisaDaVersao10`, `VERSAO_DA_MECANICA = 10`); sem nenhuma, a peça é a de antes e
@@ -883,6 +883,55 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     pontas), porque a técnica é da ficha de quem ganha a ação e não de quem usa. (3) "Do alvo" é o primeiro alvo que o golpe
     pegou na hora, nunca quem usa (o teto de 1 por golpe). (4) A ação fora da vez e o contra-ataque usam a mesma opção do
     robô.
+- **L3 GUA: FEITA em 30/11/2026** (commits `e85570882` modelo, leitura, tradução, store, editor, frase, robô, cobertura,
+  persona e testes; `84f1301cf` a jornada da Arena, a prova L3-04 e o teste do editor).
+  - **Modelo:** a peça Dano e cura ganha `guarda: { porcento (1 a 100), casas (1 a 6) }` (`GuardaDaCondicao`,
+    `lib/condicoes/modelo.ts`; leitor em `leitura.ts`; `legado.ts` a mantém quando o número de antes troca os outros
+    campos). A tradução congela `regras.guarda` e põe quem pôs no selo (`posPor`); as pilhas e a força não a multiplicam.
+    Sem chave de versão: a condição não tem versão (como as opções do kit magnético).
+  - **Motor e store:** `lib/batalha/guarda.ts` (`guardaNoAlvo`, `parteDaGuarda`) acha a guarda que vale; em
+    `stores/batalha/golpe.ts`, `acertoComAGuarda` entra depois da marca e antes dos cortes do alvo: a parte passa pelo
+    "toma 0" e pelos cortes de quem pôs (`acertoComOsCortes`) e pelo Escudo dele (`ajustesDoDano`), sem reação, nas partes
+    da mesma linha (o Desfazer volta os dois). A distância é a de borda a borda (`distanciaEntreFichas`) pela
+    `posicaoDoToken` da cena; sem ela (o treino), vale. A linha diz "Guardado: 40 foi para Bastião (100% de 40)".
+  - **Conserto junto:** `seloComACondicao` (`lib/batalha/selos.ts`) passa o `posPor` da tradução ao selo. Antes, pelo
+    caminho da store, o `posPor` se perdia (só o `traduzirCondicao` direto o tinha), então o relógio de quem pôs e o "um
+    alvo por vez" do kit magnético (lacunas 7 e 8) também passam a valer pelo golpe.
+  - **Telas:** no editor da condição (`PecaDanoCura.tsx`), a linha "Parte do dano vai para quem pôs: X %, se estiver a até
+    N casas (sem mapa, vale sempre)"; a frase sai "100% do dano que recebe vai para quem pôs, se estiver a até 1 casa"
+    (`frasesDaCondicao.ts`, e a guarda conta como ajuda).
+  - **Robô:** `ajudas` (`lib/treino/robo.ts`) lê a condição que a técnica põe como a store a lê (`pedidoComACondicao`, com o
+    catálogo da mesa na `VistaDoRobo.catalogo`) e põe a que guarda só num colega, nunca nele; a guarda conta como ajuda com
+    efeito. Linha `COBERTURA_DAS_OPCOES_DO_DANO_CURA.guarda = pelaOpcao('apoio')` (`lib/treino/coberturaDoRobo.ts`); o caso:
+    `lib/treino/roboDaGuarda.test.ts`.
+  - **Personas:** o Bastião ganha a Guarda (`guarda` e `GUARDADO` em `personas.testkit.ts`: Ação Simples, sem custo, o
+    "Guardado" criado na técnica, 100% a até 1 casa, 2 turnos). No estresse (1 contra 1) ela fica "fora do treino": não há
+    colega para guardar.
+  - **Testes (vistos vermelhos):** `lib/batalha/guarda.test.ts` (3) da L3, com a store de antes: "AssertionError: expected
+    460 to be 500"; e o do mapa (colado guarda, a 3 casas não): "expected [ 460, 700 ] to deeply equal [ 500, 660 ]". Robô
+    (`roboDaGuarda.test.ts`, Bastião e Clériga contra 2 Marinheiros, 20 lutas pelo `rodarBalanco`), com o `robo.ts` de
+    antes: "expected [ 'Marinheiro: Atacar', …(6) ] to include 'Bastião: Guarda'". Editor (`PecaDanoCura.test.tsx`), com
+    a peça de antes: "expected undefined to be truthy". Jornada `e2e/lab-l3-guarda.spec.ts` (só cliques e o arrasto da
+    Rosa), com a store de antes: "expect(locator).toBeVisible() failed" na linha do "Guardado: … foi para Bastião". Prova:
+    `L3-04-guarda-foi-para-o-bastiao-1280.png` (Clériga 500/500, Bastião 655/700).
+  - **Decisões do Claude:** (1) a parte sai depois da marca e antes do "toma 0" e dos cortes de quem tem (é o golpe que
+    chega nela; os cortes dela valem no resto, os de quem pôs na parte dele). (2) O golpe perfurante fura o Escudo de quem
+    pôs também. (3) Vale a primeira guarda do alvo cujo guardião pode guardar: na luta, de pé, não é o alvo nem quem bate.
+    (4) A parte de quem pôs é para baixo (50% de 45 = 22 nele, 23 no alvo). (5) No teste (3), a "reação combinada nas mais
+    usadas" foi lida como a Guarda nas "Técnicas mais usadas" do balanço: a guarda não é reação (o §4.1 rejeitou a forma
+    "reagir no lugar do aliado").
+- **L3 inteira: FEITA em 30/11/2026** (DEV `601a6af38`, `dac4f9a67`, `5ce008c6c`; FORA `75cf047b2`, `7f5c4ad74`; GUA
+  `e85570882`, `84f1301cf`). **O dono percebe, conferido:** o Revide toma ou desvia e devolve o golpe inteiro, com cada
+  parte ligando pelo número (L3-01, L3-02); o "Comando: Ataque!" dá à Presa o golpe na hora, só o Atacar, de graça (L3-03);
+  a Guarda manda o tiro da Rosa na Clériga para o Bastião (L3-04). O que o "Faz" pedia e ficou para depois está abaixo e
+  nas etapas donas (a L5 recebe as três sobras de motor).
+- **Ficou da L3 GUA (com dono):**
+  - (g) Visto de passagem, não conferido: na Arena, a pílula "Guardado" da Clériga saiu na cor de condição (vermelha), não
+    no azul da condição criada na técnica (`#4a7fb5`). Pode ser a regra da pílula (a cor pela natureza), não um defeito.
+    Dono: `programador-frontend`, na L5 (mesma tela de condições).
+  - (h) A guarda não passa adiante as saídas de quem pôs (o "sai com dano" do selo dele, como o Dormindo) nem anima o dano
+    nele (o registro e a carta mostram). Recorte: `saidasDoDano` e o efeito "dano" no `acertoComAGuarda`, com 1 caso no
+    `guarda.test.ts`. Dono: `programador-frontend`, na L5.
 - **Ficou da L3 FORA (com dono):**
   - (d) "A técnica X sem alvo sai na hora" (forma, "Ligar e manter", invocação): hoje a ação fica guardada e quem a ganha
     usa pelo menu, e a técnica sem alvo sai pela mira de sempre. Recorte: no `foraDaVezDoGolpe`, quando o `so` aponta uma
@@ -892,7 +941,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - (e) O robô do balanceador não usa um comando de Bônus (ninguém dá a Bônus na luta de teste). Recorte: nada no motor; se
     o dono quiser, uma opção "o mestre dá a Bônus na vez" no `opcoesDoRobo.ts`. Dono: `programador-frontend`, na B7.
   - (a) e (b) da "Ficou da L3 DEV" (o "com a reação de quem atacou" na parte em % e a jornada do editor) **não** entraram
-    nesta etapa por passos e continuam com o mesmo dono (`programador-frontend`), na próxima etapa que mexer na peça Devolve.
+    nesta etapa por passos e continuam com o mesmo dono (`programador-frontend`). A GUA também não as fez (outra peça);
+    passam para a **L5** (a "Sobras da L3" lá), que já mexe no golpe fora da vez.
   - (f) Achado de passagem: `npx tsc --noEmit -p tsconfig.e2e.json` acusa `e2e/task-camadas-desempenho.spec.ts(207,23):
     error TS2589` no `import('/src/stores/mapStore.ts')`, sem esta etapa tocar o mapa (não conferi se já estava antes). Dono:
     `programador-frontend`.
@@ -958,6 +1008,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
+- **Sobras da L3 (dono `programador-frontend`, nesta etapa; o recorte de cada uma está na L3):** DEV (a) o "com a reação
+  de quem atacou" na parte em % do Devolve; DEV (b) a jornada só de cliques do editor do Revide; FORA (d) a técnica X sem
+  alvo sai na hora; GUA (g) a cor da pílula do "Guardado" na Arena; GUA (h) as saídas e a animação do dano em quem guarda.
 - **Arquivos:** `lib/batalha/mecanica/pecas.ts` (`QuandoOGatilhoDispara`, `:200`; `EfeitoDoGatilho`, `:206-213`; o "de
   quem"), `stores/batalha/nucleo.ts` (`:652-684`: a fila dos gatilhos passa a levar o "derrubou" e o "esquivou" que o
   acumulador já calcula), `lib/batalha/passivas.ts`, `stores/batalha/formas.ts` (`:151-173`, ligar a forma pelo

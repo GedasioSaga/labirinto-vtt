@@ -604,6 +604,12 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
     nele), e `contraDoRobo` não gasta no Mover a ação com "só isto". A linha `COBERTURA_DOS_EFEITOS.foraDaVez` e o caso
     `roboForaDaVez.test.ts`. Ficou para a **B7** (dono `programador-frontend`): o robô não usa comando de Ação Bônus,
     porque ninguém dá a Bônus na luta de teste. Se o dono quiser, isso vira a opção "o mestre dá a Bônus na vez".
+    **L3 GUA do laboratório (`e85570882`):** a guarda (peça Dano e cura) vale no motor da luta de teste (sem posição,
+    vale sempre); o robô a põe pela opção `apoio`, lendo a condição como a store (`pedidoComACondicao` com o catálogo da
+    mesa, `VistaDoRobo.catalogo`), só num colega. A linha `COBERTURA_DAS_OPCOES_DO_DANO_CURA.guarda` e o caso
+    `roboDaGuarda.test.ts` (20 lutas, a Guarda nas "Técnicas mais usadas"). Na **B7** (o mapa no treino), a distância passa a
+    contar: a Guarda de 1 casa só vale colada, e o robô precisa andar para perto do colega que guarda (dono
+    `programador-frontend`, junto do Mover da B7).
   - `lib/treino/lutaAutomatica.ts`: a reação esperando primeiro, depois o contra-ataque guardado (fora da vez, sem vez
     esperada, sem contar nos golpes da vez), depois a vez; o golpe com `contraDe` conta nos usos como `USO_DO_CONTRA`
     ("Contra-ataque" nas "Técnicas mais usadas", `balanceador.ts`).
