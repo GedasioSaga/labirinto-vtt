@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
-import { novoPersonagem } from '../personagem'
-import { armasDe } from '../batalha/leituraDaFicha'
+import { cartoesDaAba, novoPersonagem } from '../personagem'
+import { ABA_DAS_ARMAS, armasDe } from '../batalha/leituraDaFicha'
 import { catalogoDoArquivo, ligarPeloNome, type ItemDoCatalogo } from './catalogo'
 import { ABA_DOS_ITENS, desfazerPosto, porCoisaNaFicha, porEntradaNaFicha } from './coisaERegra'
 
@@ -26,12 +26,14 @@ describe('o "Pôr em" da porta única e a ligação coisa x regra', () => {
     const ficha = novoPersonagem(sistema, 'jogador', 'Aira')
     const posto = porEntradaNaFicha(ficha, regra, sistema, GARRUCHA_DO_ACERVO, 'vaga_1')
     if (!posto.ok) throw new Error(`recusou: ${posto.motivo}`)
-    const armas = armasDe(posto.personagem)
-    // Uma arma só: o cartão da regra cobre a Garrucha da mochila (mesmo itemId).
-    expect(armas.map((arma) => [arma.nome, arma.itemId, arma.campos.dano])).toEqual([['garrucha', 'item_garrucha', '40']])
+    // O cartão da regra leva o mesmo itemId da Garrucha da mochila. Desde a E6a o Atacar só lê a arma
+    // EQUIPADA da mochila: a que acabou de chegar ainda não está na mão.
+    const cartoes = cartoesDaAba(posto.personagem, ABA_DAS_ARMAS)
+    expect(cartoes.map((cartao) => [cartao.nome, cartao.itemId, cartao.campos.dano])).toEqual([['garrucha', 'item_garrucha', '40']])
+    expect(armasDe(posto.personagem)).toEqual([])
     expect(posto.personagem.mochila).toEqual([{ id: 'vaga_1', nome: 'Garrucha', itemId: 'item_garrucha', categoria: 'Arma', imagem: FOTO }])
     const desfeito = desfazerPosto(posto.personagem, posto)
-    expect(armasDe(desfeito)).toEqual([])
+    expect(cartoesDaAba(desfeito, ABA_DAS_ARMAS)).toEqual([])
     expect(desfeito.mochila).toBeUndefined()
   })
 
@@ -47,6 +49,6 @@ describe('o "Pôr em" da porta única e a ligação coisa x regra', () => {
     const daCoisa = porCoisaNaFicha(ficha, GARRUCHA_DO_ACERVO, regra, sistema, 'vaga_g')
     if (!daCoisa.ok) throw new Error(`recusou: ${daCoisa.motivo}`)
     expect(daCoisa.cartao).not.toBeNull()
-    expect(armasDe(daCoisa.personagem).map((arma) => arma.campos.dano)).toEqual(['40'])
+    expect(cartoesDaAba(daCoisa.personagem, ABA_DAS_ARMAS).map((cartao) => cartao.campos.dano)).toEqual(['40'])
   })
 })
