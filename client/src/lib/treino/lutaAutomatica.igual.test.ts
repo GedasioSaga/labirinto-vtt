@@ -1,0 +1,213 @@
+// @vitest-environment node
+/**
+ * B1 DO BALANCEADOR (docs/design/balanceador-completo/PLANO.md §6, B1): a otimização do motor do treino não muda
+ * regra nenhuma. 20 sementes 2×1 e 6×6 no treino (`comecarLuta`, passo a passo), no duelo (`aplicarJogada`) e na
+ * luta v4 (`aplicarJogadaNaLuta`): o hash de cada passo, do registro e do fim tem de ser igual ao gravado na main
+ * ANTES da otimização (30/11/2026, sobre 5988dd7c0).
+ *
+ * As mecânicas que nasceram depois do plano entram pelo 6×6 e pelos 2×1 das personas do laboratório, com o robô do
+ * balanceador: o Devolve (Revide do Brakka), o "Age fora da vez" (o comando da Mira na Presa), a Guarda (Bastião na
+ * Clériga) e a condição criada do catálogo (Ferida Aberta, do comando da Mira).
+ *
+ * Hash diferente = a otimização mudou a regra (risco 2 do plano). Só regrave as constantes quando uma etapa que
+ * MUDA a regra (não a B1) pedir, e diga no commit qual mudança de regra foi.
+ */
+import { createHash } from 'node:crypto'
+import { describe, expect, it } from 'vitest'
+import { chaveDaVez } from '../batalha/combate'
+import { CONDICOES_DO_LABORATORIO, PERSONAS, presa, SISTEMA_DO_LABORATORIO, bastiao, brakka, cleriga, mira, kael, morvath, yume, sombra, geomante, lyra, rosa } from '../laboratorio/personas.testkit'
+import type { Personagem } from '../personagem'
+import type { SistemaDeRpg } from '../sistemaDeRpg'
+import { sementeDaLuta } from './cemLutas'
+import { aplicarJogada, criarDuelo, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo } from './duelo'
+import { doisContraUm, LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
+import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta, type InscricaoNaLuta } from './luta'
+import { comecarLuta, type PedidoDeLuta } from './lutaAutomatica'
+import type { EscolhaDaVaga, LadoDoTreino } from './mesaEmMemoria'
+import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO } from './opcoesDoRobo'
+import { jogadaDoRobo } from './robo'
+import { criarSorteio } from './sorteio'
+
+const SEMENTES = Array.from({ length: 20 }, (_, indice) => sementeDaLuta(1, indice))
+/** Um passo a mais que o teto do treino: o duelo e a luta v4 acabam sozinhos antes (o teto deles é o mesmo). */
+const JOGADAS_MAX = 20_000
+const TETO_DO_TESTE_MS = 600_000
+
+/** Os hashes gravados na main antes da B1 (5988dd7c0, 30/11/2026). */
+const GRAVADO = {
+  treino2x1: 'f8970f74c88467bd39ef4eb02afeb3d1dfdf3e8ffbca687fc1e83cf5eb367356',
+  treino6x6: '260c7658901c7338b0d6731634a7aa99e0d12017954fe03418c71356efcbcc6b',
+  personas6x6: '03312af835be14585944e044f9e42b9b0d11f93956fc7580aa12ff078d13fddb',
+  personas2x1: '7686ef85aa13d7fa84bb52d5f6f85c2e32e5b43ca7f45938b007f011e34bac73',
+  // O duelo e a luta v4 em times dão o mesmo hash: a luta v4 joga pelo mesmo motor do duelo (jogarNaMesa).
+  duelo2x1: '1fe4b344946e47249240242f6a6280a381729202dd8809c183446bbe6d5a4cf1',
+  duelo6x6: '1ea2663c7baf4116b93bd7b5090e622dfcaf03fec127dc2654fdf7904732a2f5',
+  lutaV4_2x1: '1fe4b344946e47249240242f6a6280a381729202dd8809c183446bbe6d5a4cf1',
+  lutaV4_6x6: '1ea2663c7baf4116b93bd7b5090e622dfcaf03fec127dc2654fdf7904732a2f5',
+}
+
+/** Os campos de relógio (a hora de cada linha e do duelo): mudam de uma execução para outra, não são regra. */
+const CAMPOS_DE_RELOGIO = new Set(['quando', 'ausenteDesde', 'criadoEm', 'atualizadoEm'])
+/** Os ids sorteados (`crypto.randomUUID`): viram o número da primeira aparição, por luta. */
+const ID_SORTEADO = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
+
+/** O hash de tudo o que a luta mostrou, sem a hora e com os ids sorteados na ordem em que apareceram; `novaLuta` zera a numeração. */
+function novoHash(): { somar: (valor: unknown) => void; novaLuta: () => void; fim: () => string } {
+  const hash = createHash('sha256')
+  let ids = new Map<string, string>()
+  const semRelogio = (chave: string, valor: unknown): unknown => (CAMPOS_DE_RELOGIO.has(chave) ? undefined : valor)
+  const somar = (valor: unknown): void => {
+    const texto = (JSON.stringify(valor, semRelogio) ?? 'undefined').replace(ID_SORTEADO, (id) => {
+      const visto = ids.get(id) ?? `#${ids.size}`
+      ids.set(id, visto)
+      return visto
+    })
+    hash.update(`${texto}\n`)
+  }
+  return { somar, novaLuta: () => { ids = new Map() }, fim: () => hash.digest('hex') }
+}
+
+const seisDe = (ficha: Personagem, lado: LadoDoTreino): EscolhaDaVaga[] => Array.from({ length: 6 }, () => ({ ficha, lado }))
+const lado = (fichas: readonly Personagem[], deQual: LadoDoTreino): EscolhaDaVaga[] => fichas.map((ficha) => ({ ficha, lado: deQual }))
+
+/** O treino passo a passo: cada passo, a linha nova do registro e o resumo do fim. */
+function hashDoTreino(pedidoDa: (semente: number) => PedidoDeLuta): string {
+  const hash = novoHash()
+  for (const semente of SEMENTES) {
+    hash.novaLuta()
+    const luta = comecarLuta(pedidoDa(semente))
+    while (luta.fim() === null) {
+      const passo = luta.passo()
+      const registro = luta.cena().registro
+      hash.somar([passo, registro.length, registro[registro.length - 1]?.texto ?? null])
+    }
+    hash.somar(luta.resumo())
+  }
+  return hash.fim()
+}
+
+const CONTA_A = 'conta_a'
+const CONTA_B = 'conta_b'
+const daConta = (ficha: Personagem, contaId: string): Personagem => ({ ...ficha, dono: contaId })
+
+function motorDa(sistema: SistemaDeRpg, semente: number): MotorDoDuelo {
+  const sorteio = criarSorteio(semente)
+  return { sistema, rolarD20: () => sorteio.d20() }
+}
+
+function contaDoToken(duelo: DueloGravado, tokenId: string): string {
+  const vaga = duelo.lutadores.vagas.find((candidata) => candidata.tokenId === tokenId)
+  if (vaga === undefined) throw new Error(`token ${tokenId} sem vaga`)
+  return duelo.jogadores[vaga.lado].contaId
+}
+
+/** O duelo jogado pelos dois robôs (como `duelarComRobos` de duelo.test.ts): o hash de cada estado e do fim. */
+function hashDoDuelo(a: readonly Personagem[], b: readonly Personagem[]): string {
+  const hash = novoHash()
+  for (const semente of SEMENTES) {
+    hash.novaLuta()
+    const motor = motorDa(SISTEMA_DO_TESTE, semente)
+    const criado = criarDuelo({ id: 'duelo_igual', a: { contaId: CONTA_A, nome: 'Ana', fichas: a.map((ficha) => daConta(ficha, CONTA_A)) }, b: { contaId: CONTA_B, nome: 'Bia', fichas: b.map((ficha) => daConta(ficha, CONTA_B)) } }, motor)
+    if (!criado.ok) throw new Error(`duelo recusado: ${JSON.stringify(criado)}`)
+    let duelo = criado.duelo
+    let golpesDaVez: { chave: string; golpes: number } | null = null
+    for (let jogadas = 0; duelo.fim === null; jogadas += 1) {
+      if (jogadas > JOGADAS_MAX) throw new Error('o duelo não acabou')
+      const { turnos, regras } = duelo.cena
+      const chaveDeAgora = turnos.vez === null ? null : chaveDaVez(turnos.rodada, turnos.vez)
+      const golpesNaVez = golpesDaVez !== null && golpesDaVez.chave === chaveDeAgora ? golpesDaVez.golpes : 0
+      const jogada = jogadaDoRobo({ turnos, regras, vagas: duelo.lutadores.vagas, personagens: duelo.lutadores.personagens, sistema: motor.sistema, golpesNaVez })
+      if (jogada === null) throw new Error('o robô ficou sem jogada')
+      let tentativas: JogadaDoDuelo[]
+      let conta: string
+      if (jogada.tipo === 'reagir') {
+        conta = contaDoToken(duelo, jogada.pedido.tokenId)
+        tentativas = [{ tipo: 'reagir', seq: duelo.seq, pedido: jogada.pedido }]
+      } else {
+        conta = contaDoToken(duelo, jogada.tokenId)
+        tentativas = [...jogada.golpes.map((pedido): JogadaDoDuelo => ({ tipo: 'agir', seq: duelo.seq, vez: jogada.esperado, pedido })), { tipo: 'passar', seq: duelo.seq, vez: jogada.esperado }]
+      }
+      const atual: DueloGravado = duelo
+      const feita = tentativas.map((tentativa) => ({ tentativa, resultado: aplicarJogada(atual, motor, conta, tentativa) })).find(({ resultado }) => resultado.ok)
+      if (feita === undefined || !feita.resultado.ok) throw new Error('nenhuma jogada do robô foi aceita')
+      if (feita.tentativa.tipo === 'agir' && jogada.tipo === 'vez') golpesDaVez = { chave: chaveDaVez(jogada.esperado.rodada, jogada.esperado.cartaId), golpes: golpesNaVez + 1 }
+      duelo = feita.resultado.duelo
+      hash.somar([feita.tentativa, duelo.passos, duelo.cena.registro.length, duelo.cena.registro[duelo.cena.registro.length - 1]?.texto ?? null])
+    }
+    hash.somar([duelo.fim, duelo.passos, duelo.cena.turnos.rodada, duelo.cena.registro.map((linha) => linha.texto), duelo.lutadores.personagens])
+  }
+  return hash.fim()
+}
+
+/** A luta v4 em times, as duas contas jogadas pelo robô (como `proximaDoRobo` de luta.test.ts). */
+function hashDaLutaV4(a: readonly Personagem[], b: readonly Personagem[]): string {
+  const hash = novoHash()
+  const inscricao = (contaId: string, nome: string, deQual: LadoDoTreino, fichas: readonly Personagem[]): InscricaoNaLuta => ({ contaId, nome, papel: 'jogador', lado: deQual, fichas: fichas.map((ficha) => daConta(ficha, contaId)) })
+  for (const semente of SEMENTES) {
+    hash.novaLuta()
+    const motor = motorDa(SISTEMA_DO_TESTE, semente)
+    const criada = criarLuta({ id: 'luta_igual', modo: 'times', inscricoes: [inscricao(CONTA_A, 'Ana', 'a', a), inscricao(CONTA_B, 'Bia', 'b', b)] }, motor)
+    if (!criada.ok) throw new Error(`luta recusada: ${JSON.stringify(criada)}`)
+    let luta: EstadoDaLuta = criada.luta
+    for (let jogadas = 0; luta.fim === null; jogadas += 1) {
+      if (jogadas > JOGADAS_MAX) throw new Error('a luta v4 não acabou')
+      const { turnos, regras } = luta.cena
+      const jogada = jogadaDoRobo({ turnos, regras, vagas: luta.lutadores.vagas, personagens: luta.lutadores.personagens, sistema: SISTEMA_DO_TESTE, golpesNaVez: 0 })
+      if (jogada === null) throw new Error('o robô ficou sem jogada na luta v4')
+      const tokenId = jogada.tipo === 'reagir' ? jogada.pedido.tokenId : jogada.tokenId
+      const contaId = luta.lutadores.vagas.find((vaga) => vaga.tokenId === tokenId)?.contaId
+      if (contaId === undefined) throw new Error(`token ${tokenId} sem conta`)
+      const { seq } = luta
+      const tentativas: JogadaDoDuelo[] = jogada.tipo === 'reagir'
+        ? [{ tipo: 'reagir', seq, pedido: jogada.pedido }]
+        : [...jogada.golpes.map((pedido): JogadaDoDuelo => ({ tipo: 'agir', seq, vez: jogada.esperado, pedido })), { tipo: 'passar', seq, vez: jogada.esperado }]
+      const atual: EstadoDaLuta = luta
+      const feita = tentativas.map((tentativa) => ({ tentativa, resultado: aplicarJogadaNaLuta(atual, motor, contaId, tentativa) })).find(({ resultado }) => resultado.ok)
+      if (feita === undefined || !feita.resultado.ok) throw new Error('nenhuma jogada do robô foi aceita na luta v4')
+      luta = feita.resultado.luta
+      hash.somar([feita.tentativa, luta.passos, luta.cena.registro.length, luta.cena.registro[luta.cena.registro.length - 1]?.texto ?? null])
+    }
+    hash.somar([luta.fim, luta.passos, luta.cena.turnos.rodada, luta.cena.registro.map((linha) => linha.texto), luta.lutadores.personagens])
+  }
+  return hash.fim()
+}
+
+const MARINHEIROS = Array.from({ length: 6 }, () => MARINHEIRO)
+
+describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
+  it('as personas do laboratório estão todas no 6×6', () => {
+    expect(new Set([...PERSONAS, presa].map((persona) => persona.ficha.nome)).size).toBe(12)
+  })
+
+  it('treino, duelo e luta v4: o mesmo hash de antes', { timeout: TETO_DO_TESTE_MS }, () => {
+    const visto = {
+      treino2x1: hashDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: doisContraUm(), semente, opcoes: OPCOES_DO_TREINO })),
+      treino6x6: hashDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...seisDe(MARINHEIRO, 'a'), ...seisDe(MARINHEIRO, 'b')]), semente, opcoes: OPCOES_DO_TREINO })),
+      personas6x6: hashDoTreino((semente) => ({
+        sistema: SISTEMA_DO_LABORATORIO,
+        lutadores: lutadoresDe([
+          ...lado([kael, morvath, yume, mira, presa, sombra].map((persona) => persona.ficha), 'a'),
+          ...lado([bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => persona.ficha), 'b'),
+        ]),
+        semente,
+        opcoes: OPCOES_DO_BALANCEADOR,
+        catalogo: CONDICOES_DO_LABORATORIO,
+      })),
+      personas2x1: hashDoTreino((semente) => ({
+        sistema: SISTEMA_DO_LABORATORIO,
+        lutadores: semente % 2 === 0
+          ? lutadoresDe([...lado([mira.ficha, presa.ficha], 'a'), ...lado([bastiao.ficha], 'b')])
+          : lutadoresDe([...lado([bastiao.ficha, cleriga.ficha], 'a'), ...lado([brakka.ficha], 'b')]),
+        semente,
+        opcoes: OPCOES_DO_BALANCEADOR,
+        catalogo: CONDICOES_DO_LABORATORIO,
+      })),
+      duelo2x1: hashDoDuelo([ze(60), LIA], [MARINHEIRO]),
+      duelo6x6: hashDoDuelo(MARINHEIROS, MARINHEIROS),
+      lutaV4_2x1: hashDaLutaV4([ze(60), LIA], [MARINHEIRO]),
+      lutaV4_6x6: hashDaLutaV4(MARINHEIROS, MARINHEIROS),
+    }
+    console.info(`[B1 igual] ${JSON.stringify(visto)}`)
+    expect(visto).toEqual(GRAVADO)
+  })
+})
