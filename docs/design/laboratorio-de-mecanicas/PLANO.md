@@ -282,6 +282,10 @@ Avisos para os donos das B (anotar no plano do balanceador quando a etapa começ
 - **B4 (a tela do balanceador a 1280 x 800, sobra anotada em 30/11):** com o Assistente aberto, o nome da ficha fica com
   largura zero nas listas Aliados e Inimigos; a dica sai cortada; e as "Técnicas mais usadas" quebram em 3 linhas. A B4
   mexe nesta tela (o menu e o "o que ficou de fora"): conferir e consertar junto, com print a 1280 x 800.
+- **B4 (30/11, fechamento 2):** conferir com print, na tela do balanceador, o NPC do bestiário como molde da invocação
+  (a sobra do G1 na L2).
+- **B5 (30/11, fechamento 2):** os testes e bugs que o G2 não fechou estão no plano do balanceador, na B5, em "Sobras do
+  fechamento 2" (já escritos lá neste commit).
 - **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só.
 - **B7:** a escolha de área do robô lê o "em quem" de cada efeito (L4): cura em aliado na área conta como ganho. As casas
   de uma Muralha (L7) contam como parede no `movimentoDoRobo`.
@@ -363,12 +367,39 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   quantas nascem, quem comanda, quanto duram e quão forte é o Ultra, com o número já calculado ao lado. A criatura pode
   usar a ficha de um monstro do bestiário ou ser uma cópia sua. A Armadura que você fez com "2 blocos" passa a dizer
   "anda 2 casas", porque era isso que o programa fazia; o tamanho agora é outra opção.
+- **Sobras do fechamento 2 (30/11; fonte: o retorno do G1 no workflow do fechamento, commits 50abab02, d30ff6d5,
+  3b4f9019, a019a1a4 e b974f3ed).** O que o G1 fechou: o jogador dono comanda o bando pela tela dele, o desvio d20 + N
+  com o N da ficha do molde, as "N vezes do dono", o teto do HP da cópia, o molde do bestiário no balanceador e a foto
+  `midia:` do token colado. O que ficou, para o próximo dono da L2 (ou da L11, se a L2 não reabrir):
+  - **Tela (G1):** na Arena, o painel do bando na tela do jogador tem ~576 px de largura (o menu da vez tem ~345 px) e,
+    com o Registro aberto, cobre parte da lista e a borda esquerda do mapa (`provas/L2-04.png`). Conserto: uma largura
+    própria em `.pp-batalha-menu > .bt-secao`, com a skill `emil-design-eng` antes, e print novo.
+  - **Prova não vista (G1):** a LAN de ponta a ponta, com o host Tauri e um 2º navegador de jogador comandando o
+    invocado. Hoje está coberta por partes: a conexão (b974f3ed), o host com o parser (`net/batalhaNoHost.recusa.test.ts`)
+    e a tela (a jornada na Arena, pela store local). Fazer junto da jornada do jogador da LAN com WebSocket de mentira do
+    item 11 da LC: o mesmo ajudante serve as duas.
+  - **Prova não vista (G1):** o NPC do bestiário como molde na tela do balanceador (`components/livros/BalanceadorDaLuta.tsx`). Só a lib
+    foi testada (`lib/treino/sobrasDaInvocacao.test.ts`, `comOsMoldesDoBestiario`). Conferir com print na B4, que mexe
+    nessa tela.
+  - **Prova não vista (G1):** o invocado que nasce colado (`casaAoLadoDoDono`, `stores/mesaDaAventura.ts:227`) com um
+    arquivo `midia:` de verdade no mapa do app. A store e a mesa foram testadas separadamente; falta o passeio no app.
+  - **Teste que falta (G1, item 6):** o HP máximo da cópia é a vida da peça, e o +HP do modificador da ficha do molde não
+    passa (testado). Num sistema em que os atributos somam HP por fórmula, não foi testado: ler `vidaDoPersonagem` (`lib/vidaDaFicha.ts:61`) e
+    pôr 1 teste.
+  - **Escape hatch herdado (G1):** `components/batalha/PainelDoBando.tsx:55`, `({ '--lado': cor } as CSSProperties)`,
+    sem comentário de justificativa (o código veio do `InvocacoesDoMestre.tsx`). Pôr o comentário (o React repassa custom
+    property no `style`; na tela do jogador `cor` é sempre `null`; o pior caso é a cor do lado não pintar) ou tirar o
+    cast com um tipo de estilo que aceite a custom property.
+  - O erro do `tsc -p tsconfig.e2e.json` em `e2e/task-camadas-desempenho.spec.ts(207,23)` (TS2589) está na lista da B5
+    (balanceador, "Sobras do fechamento 2").
 
 ### LC. Sobras das condições personalizáveis (CON)
 - **Precisa de:** a leva das condições publicada (fila nº 0).
-- **Fonte:** `docs/design/condicoes-personalizaveis/PENDENCIAS.md` (os itens 1 a 13 abaixo têm os números de lá),
-  `docs/design/condicoes-rework/PENDENCIAS.md:70` (o 23, do rework anterior) e a lista "O que ainda falta" do kit
-  magnético (`tmp/rel-kit-magnetico/notas.md`, 28/11; os itens "Kit"). Anotadas aqui em 30/11 para o dono da etapa ver.
+- **Fonte:** `docs/design/condicoes-personalizaveis/PENDENCIAS.md` (os itens 1 a 17 abaixo têm os números de lá; os
+  3, 4, 6 a 10, 12 e 14 a 17 entraram em 30/11, no fechamento 2, achado E5 do auditor),
+  `docs/design/condicoes-rework/PENDENCIAS.md:70` (o 23, do rework anterior), o achado E6 do auditor do fechamento 2
+  (o seletor do site e da LAN) e a lista "O que ainda falta" do kit magnético (`tmp/rel-kit-magnetico/notas.md`, 28/11;
+  os itens "Kit"). Anotadas aqui em 30/11 para o dono da etapa ver.
 - **Faz:**
   - **1. O `alvoMas` sem efeito no motor.** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
@@ -388,17 +419,64 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     botão, e o host recusa com o motivo. É a E9 do plano do rework (`docs/design/condicoes-rework/PLANO.md:152`): uma
     parte isolada em `lib/batalha/vistaDoJogador.ts` e `net/protocoloDaBatalha.ts`, só depois que a outra sessão fechar
     `net/protocol.ts`.
+  - **E6 (auditor do fechamento 2, 30/11), junto do 23: no site e na LAN o seletor lista só as condições de fábrica.**
+    O seletor de condição do editor (`components/batalha/editor/pecas/condicoesNoSeletor.ts`: `seguirCriadas`, linha 55,
+    e `useCatalogoDoSeletor`, linha 111) só lê as criadas quando há `doApp`; fora do app (jogador da LAN no navegador e
+    site) a lista é só a de fábrica. Ação: o jogador recebe as condições do mestre (só o que a vista dele pode ver, pelo
+    mesmo recorte do 23) e o seletor do site e da LAN as lista, sem o botão "Criar" do app (`virarCondicaoNovaRegistrado`
+    segue `null` fora do app). O mesmo dado serve o 23 (o menu apagado) e o E6 (a lista): uma coisa, um lugar.
   - **Kit: o prazo do Polarizado.** "Até o fim do próximo turno de quem pôs" e "um alvo por vez" ainda não existem no
     prazo da condição.
   - **Kit: o Puxado.** Hoje é a marca da técnica, porque a Marca da condição ainda não aceita x1 com vantagem.
   - **Kit: o "Começar de".** As condições que o kit usa (`components/batalha/editor/kitMagnetico.ts:55-57`: Polarizado,
     Arrastado e Proteção Magnética) não estão nele: o mestre as cria à mão.
+  - **Entraram em 30/11 (fechamento 2, achado E5 do auditor; os números são os do `PENDENCIAS.md` das condições):**
+    - **3. O alcance da condição ignora o "só o nome".** `lib/batalha/alcance/doGolpe.ts:24` (`mudancaDoSelo`) lê o
+      alcance pelo nome sem olhar o `semRegra`. Hoje sem efeito (nenhuma de fábrica tem peça de Alcance), mas uma
+      condição criada com Alcance e posta "só o nome" mudaria a mira. Conserto: olhar o `semRegra` como as outras
+      leituras do selo.
+    - **4. O Lento "só o nome" acende o marcador do mapa.** O marcador do Lento corta o movimento pela metade mesmo com
+      `semRegra`. O PLANO das condições (§1) aceitou o marcador como não editável; a LC faz o marcador ler o `semRegra`
+      (só o nome = sem corte), o mesmo critério do item 3. Não é corte de regra: o Lento com a regra continua cortando.
+    - **6. "Regra própria (de antes)" apaga o Ajustar e o Criar.** Os botões ficam apagados com um `title` que explica.
+      A LC confere, na jornada, se o `title` diz como sair da regra própria; se não houver caminho por clique, pôr um
+      botão ao lado que leva às peças.
+    - **7. Livros não tem "Abrir a habilidade".** O texto manda abrir, mas nenhum botão leva até o cartão: pôr o botão.
+    - **8. A variação cuja original saiu do catálogo some da lista.** Hoje só é contada numa nota: listar a variação com
+      a marca "a original saiu".
+    - **9. A condição própria da habilidade não guarda o símbolo digitado.** `CondicaoNaHabilidade` não tem `texto` (a
+      tela avisa). Campo opcional novo; a gravada antes segue igual.
+    - **10. O `BonecoDaCondicao` puxa `stores/` para o editor puro.** Pelo fecho dos imports, o bundle do site cresce.
+      Cortar o import (passar o dado por prop) e conferir o tamanho do bundle do site antes e depois.
+    - **12. Fica (só observação, sem ação no app):** o papel do editor atualiza com um atraso curto
+      (`useDeferredValue`), de propósito, para a digitação não travar. Porquê "fica": não é defeito; é uma regra para
+      quem escreve jornada (esperar o texto novo antes do print), que vai para o §7 deste plano.
+    - **14. `frasePrazo` erra no "renova".** Um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada
+      muda" (aparece na Redoma das fichas). Defeito de antes da leva; 1 teste de frase.
+    - **15. Condição no item.** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
+      (`lib/batalha/aoAcertarDoItem.ts:125`) chama `condicaoDoCatalogoPeloNome(nome, [])`, sem as criadas; o item põe a
+      condição por `porCondicao`/`condId`, não pelo selo; `LinhaDoGatilho.tsx` ainda põe o `n` por `nDePartida`. Passar
+      o catálogo (as criadas) nas três leituras e pôr a condição do item pelo selo, como a técnica. Cruza com a B5
+      (itens no robô): quem vier depois só lê.
+    - **16. Compatibilidade, avisar o dono.** A técnica gravada na mecânica v7 aparece como "atualize o app" num app de
+      antes, e o Diminui novo de item (`lib/itens/editorDoItem.ts:145`) nasce com `semRegra: true`, que o app de antes lê
+      como torto. Ação: a frase "atualize todos os PCs no mesmo dia" entra na nota de cada versão que mexer em mecânica
+      ou item (quem publica), até a L11.
+    - **17. O `ux-driver medir` não roda nessas telas.** Elas só existem com o disco de mentira do `addInitScript`
+      (`e2e/helpers/mestreDeMentira.ts`), que o ux-driver não instala. Ação: medir pela jornada (os mesmos sinais, como a
+      E8 fez) em toda tela que a LC mexer, e anotar no `PENDENCIAS.md` que o ux-driver precisa do disco de mentira.
 - **Pronto quando:** cada item acima fechado ou, se o dono decidir que fica como está, escrito como "fica" no
   `PENDENCIAS.md`.
-- **Testes (1 a 3):** os itens de motor (1, 2, 23 e o prazo do Polarizado) e as frases do 13 em vitest; a jornada do 11,
-  só por cliques.
-- **Balanceador:** o 1 e o 23 mudam o que se pode mirar e usar: conferir o robô (`lib/treino/robo.ts`) e pôr a linha em
-  `lib/treino/coberturaDoRobo.ts`.
+- **Testes (1 a 3 por grupo, no máximo 2 por caso):** os itens de motor (1, 2, 3, 4, 23 e o prazo do Polarizado) e as
+  frases do 13 e do 14 em vitest; o 15 e o seletor do E6 em vitest; a jornada do 11, só por cliques, que também passa
+  pelo 6, 7 e 8.
+- **Vermelhos de condição sem dono (30/11; `docs/design/condicoes-personalizaveis/PENDENCIAS.md`, "Vermelhos da suíte"):**
+  `lib/ponteDasCondicoes.test.ts`, `stores/ponteDasCondicoes.test.ts` e `lib/prazoDaCondicao.test.ts` (a "Queimando"
+  criada pelo mestre perde para a de fábrica, e o "Aéreo" acende; a regra está em `marcaDoNome`, `condicaoPorNome.ts`, e
+  em `DE_HOJE`, `fabrica.ts`, mudados em 071dcc6e). A LC decide se o teste está velho (citar o commit) ou se a
+  precedência quebrou (consertar), e roda os 3 arquivos.
+- **Balanceador:** o 1 e o 23 mudam o que se pode mirar e usar; o 3 muda o alcance; o 15 muda a condição do item:
+  conferir o robô (`lib/treino/robo.ts`) e pôr a linha em `lib/treino/coberturaDoRobo.ts`.
 - **O dono percebe:** a condição criada vale igual à de fábrica em todo lugar: a nota aparece na pílula, o "não pode ser
   alvo" vale de verdade, o "Ajustar" existe em todas as peças, e o bloqueio apaga o botão do jogador. As condições do
   kit já aparecem no "Começar de".
@@ -472,6 +550,26 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **O dono percebe:** "só se" e "enquanto" em toda parte: dobro de dano só no inimigo ferido, envenenado ou pelas costas,
   e a passiva que só vale com pouca vida. A fórmula entende "vida que falta", "SP", "Escudo" e o nome do acumulador. Na
   área, a cura pega os aliados e o dano, os inimigos.
+- **O pedido literal do subir do acumulador (E1 do auditor do fechamento 2, 30/11; fonte: `PEDIDOS.md:3157`, marcado
+  PENDENTE na 0.6.10):** *"coloque uma opção de perguntar na batalha pois um jogador queria que só subisse quando ele
+  acertasse o golpe e o personagem tivesse algo magnético"*. É sobre **subir**, não sobre quanto gastar (o item de gastar,
+  abaixo, é outra sobra, do kit).
+  - **Modelo:** `SubidaDoAcumulador` (`lib/batalha/requisitos/modelo.ts:357`, hoje `QuandoSobe & { quanto, se?,
+    porRodada? }`) ganha a opção `pergunta?: { texto: string; padrao: boolean }`, só nas subidas de golpe
+    (`SUBIDAS_DE_GOLPE`, `modelo.ts:349`). Ausente = como hoje (a técnica e a ficha de antes seguem iguais).
+  - **Na batalha:** a regra só sobe quando o golpe **acerta** e quem joga responde Sim à pergunta, com o texto que o mestre
+    escreveu (o exemplo do jogador: "O alvo tem algo magnético?"). A conta mora em `quantoARegraSobe`
+    (`lib/batalha/acumuladorNaBatalha.ts:125`); a pergunta usa a `PerguntaNaHora` de `tipo: 'opcoes'` (Sim · Não)
+    (`lib/batalha/perguntaNaHora.ts:38-40`), com a resposta no pedido do golpe, conferida pelo host como as outras respostas.
+    O NPC e o robô ficam com o `padrao` da regra.
+  - **No editor:** a frase da regra de subir ganha "[ ] pergunta na batalha: [texto] (o NPC responde [Sim/Não])"
+    (`lib/batalha/requisitos/frases.ts:420`, `fraseDaSubida`; o `EditorDoAcumulador`). Tudo personalizável: o texto e o
+    padrão.
+  - **Balanceador (regra do dono):** linha nova em `lib/treino/coberturaDoRobo.ts` (o `acumulador` hoje é `MOTOR`,
+    `coberturaDoRobo.ts:97`; a pergunta entra como "o robô responde o padrão") e 1 caso no robô: com a pergunta e o
+    padrão Não, a regra não sobe nas 20 lutas; com Sim, sobe como hoje.
+  - **Testes (no máximo 2, vistos vermelhos antes):** (1) acerta + Sim sobe, acerta + Não não sobe, erra + Sim não sobe;
+    (2) o caso do robô acima.
 - **Sobras de antes (kit magnético, HANDOFF de 28/11, FILA item 4; `docs/design/kit-magnetico/PLANO.md:78` e `:101`):**
   - Perguntar na batalha quanto do acumulador gastar ("Gastar quantas Cargas? 0 · 1 · 2", com a prévia do dano). O
     motor já tem o `ate` do requisito (`lib/batalha/requisitos/modelo.ts:124`: quem usa escolhe na hora quanto gasta) e
@@ -509,6 +607,22 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **Sobra de antes (kit magnético, HANDOFF de 28/11, FILA item 4):** o "Só estas técnicas" no gatilho (Dispara sozinha),
   como o "Vale em" do acumulador já tem (`ValeEmDoGolpe`, `lib/batalha/requisitos/modelo.ts:423`; a conferência em
   `lib/batalha/valeEm.ts`). A GAT mexe no momento e no "de quem" do gatilho: o filtro entra junto.
+- **Sobras do rework das habilidades (E4 do auditor do fechamento 2, 30/11; fonte:
+  `docs/design/habilidades-rework/PENDENCIAS.md`, as linhas citadas):**
+  - **Linha 82, a fila dos gatilhos dispara em ação recusada.** Se uma ação é recusada depois do `rastrear` (por
+    `devolverFichasDaAcao`), os eventos que ele guardou podem disparar no próximo `avisarQuemCaiu`, porque a fila
+    (`filaDosGatilhos`, `stores/batalha/nucleo.ts`) só esvazia a cada chamada. Conserto: a recusa esvazia a fila da ação
+    recusada. A GAT já mexe nessa fila (`nucleo.ts:652-684`): fazer antes dos momentos novos. 1 teste: a ação recusada
+    não dispara o gatilho na ação seguinte (visto vermelho antes).
+  - **Linha 81, o lembrete do gatilho que pergunta não tem linha no registro.** O lembrete e a chave da "uma por
+    batalha" entram sem linha própria: o Desfazer da linha que provocou o gatilho não os tira (o "Agora não" tira o
+    lembrete). Conserto: linha própria no registro (`stores/batalha/nucleo.ts`), desfeita junto da que provocou.
+  - **Linha 50, provas não executadas:** o "Marcar?" do robô no treino (sem SP, o host recusa a técnica); a reação com
+    técnica contra `alvoNaoDesvia`; a troca do nome para "???" dos selos novos na técnica oculta; o envio dos selos com
+    queda ao jogador ("só do host"). Um teste curto por caso (no máximo 2), ou a nota "fica" com o porquê, se o caso já
+    for coberto por outro teste (citar qual).
+  - **Linha 72, o selo "também no catálogo" nas linhas da ficha.** Recurso de tela que ficou de fora: a linha da
+    habilidade que também está no catálogo do livro mostra o selo. Skill `emil-design-eng` antes; print a 1280 x 800.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
@@ -628,6 +742,15 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - `verificador-realidade` item a item contra os literais de 29/11 (01h35 e 01h45) e as 22 linhas do §4; o estresse com
   todas as personas completas; `automacao-devops` publica app, Worker e site; `HANDOFF.md` e a linha de feito no
   `PEDIDOS.md`.
+- **Provas que só o app instalado ou a medição dão (30/11, fechamento 2; fonte:
+  `docs/design/habilidades-rework/PENDENCIAS.md` linhas 29, 39, 73 e 98):** o `ux-driver medir` (longtask, p95 do quadro
+  e INP) no editor de habilidades e na lista da ficha, que nunca rodou (linhas 29, 73 e 98); no app instalado (fs do
+  Tauri), o `gravarCatalogo` com a cópia e o `guardarCopiaDasHabilidadesAoAbrir` na abertura real (linha 39). Se uma
+  etapa L antes daqui mexer nessas telas, a medição vai com ela.
+- **A suíte inteira uma vez, com dono para cada vermelho (30/11; `docs/design/condicoes-personalizaveis/PENDENCIAS.md`,
+  "Outras áreas" e "Por tempo"):** os vermelhos fora das etapas (loja, `player/main.*`, caminhamento, contas,
+  `fogFilter`, `mapFile`, e os que caem por tempo com a máquina carregada) ganham dono ou são consertados aqui; os de
+  item e mochila já estão na B5, e os de texturas, mobília, minigames e animações vão às frentes de arte.
 - A próxima fila: uma rodada nova da fase A (§2), com estilos que ainda não passaram (bardo, alquimista, vampiro, piloto,
   pistoleiro de duas armas), sobre a main publicada.
 
@@ -650,6 +773,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   Worker: a etapa que mexe no motor roda `tsc -p lobby/nuvem/tsconfig.json` e `lib/nuvem/pureza.test.ts` e publica o
   Worker junto.
 - **Uma coisa, um lugar** (26/11): nenhum campo duplicado entre a peça e o texto; o texto da carta sai das peças.
+- **Jornada e o papel do editor** (30/11, item 12 das condições): o papel atualiza com um atraso curto
+  (`useDeferredValue`); a jornada espera o texto novo aparecer antes do print, nunca um tempo fixo.
 - Fim da etapa: os 1 a 3 testes, o estresse, a jornada só por cliques (vista vermelha antes, regra de 23/11), o
   `verificador-realidade` contra o pedido literal, publicar (`scripts/publicar-versao.cjs --publicar --com-google`) e a
   limpeza segura de disco (28/11).

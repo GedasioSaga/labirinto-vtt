@@ -20,6 +20,12 @@ Fonte: `PLANO.md` desta pasta, mais os retornos das etapas E1 a E7. Aqui fica o 
 
 ## Abertas desta leva
 
+**Para onde foi cada item (30/11, fechamento 2):** todos os 17 entraram na etapa **LC** de
+`docs/design/laboratorio-de-mecanicas/PLANO.md` (§6). Os 1, 2, 5, 11 e 13 entraram antes; os 3, 4, 6 a 10, 12 e 14 a 17
+entraram em 30/11 (achado E5 do auditor). O 12 está lá como "fica", porque é só observação (o atraso do papel é de
+propósito), e virou regra de jornada no §7 do mesmo plano. O 16 virou uma frase na nota de cada versão que mexer em
+mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condições de fábrica) entrou na LC junto do 23.
+
 ### Motor
 1. **`alvoMas` gravado sem efeito.** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem. A tela avisa isso.
 2. **A nota da condição personalizada não chega à pílula.** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
@@ -59,12 +65,12 @@ Fonte: `PLANO.md` desta pasta, mais os retornos das etapas E1 a E7. Aqui fica o 
 Os caminhos de código desses testes não estão no diff da leva (`7f3dcabd~1..896ab772`), ou o teste passa sozinho.
 
 - **Jornada `e2e/task-jornada-condicao-do-editor.spec.ts:71`**: espera 35 condições, e o catálogo tem 36 desde o Intangível, que entrou antes desta leva. A jornada não foi editada (regra das jornadas); quem decide é o dono da jornada.
-- **`tsc -p tsconfig.e2e.json`**: `e2e/task-camadas-desempenho.spec.ts(207)` TS2589. O mesmo erro aparece na árvore de antes da leva, conferido com `git archive 7f3dcabd~1`.
-- **`lib/ponteDasCondicoes.test.ts`, `stores/ponteDasCondicoes.test.ts` e `lib/prazoDaCondicao.test.ts`**: a "Queimando" criada pelo mestre perde para a de fábrica, e "Aéreo" acende. A regra está em `condicaoPorNome.ts` (`marcaDoNome`) e em `DE_HOJE` (`fabrica.ts`), mudados em 071dcc6e (27/11, rework anterior). A leva não mexeu neles.
-- **`components/FichaAbas.trazer.test.tsx`**: o aviso "Bolha veio de Tree" sumiu. É `ListaDeHabilidades.tsx`, do rework das habilidades de 27/11.
+- **`tsc -p tsconfig.e2e.json`**: `e2e/task-camadas-desempenho.spec.ts(207)` TS2589. O mesmo erro aparece na árvore de antes da leva, conferido com `git archive 7f3dcabd~1`. **Destino (30/11):** B5 do plano do balanceador, "Sobras do fechamento 2".
+- **`lib/ponteDasCondicoes.test.ts`, `stores/ponteDasCondicoes.test.ts` e `lib/prazoDaCondicao.test.ts`**: a "Queimando" criada pelo mestre perde para a de fábrica, e "Aéreo" acende. A regra está em `condicaoPorNome.ts` (`marcaDoNome`) e em `DE_HOJE` (`fabrica.ts`), mudados em 071dcc6e (27/11, rework anterior). A leva não mexeu neles. **Destino (30/11):** LC do laboratório (é regra de condição); a LC confere se o teste está velho (mudança de propósito em 071dcc6e) ou se a precedência quebrou.
+- **`components/FichaAbas.trazer.test.tsx`**: o aviso "Bolha veio de Tree" sumiu. É `ListaDeHabilidades.tsx`, do rework das habilidades de 27/11. **Destino (30/11):** B5 do plano do balanceador, "Sobras do fechamento 2" (o teste procura `.lb-cartao--edit`, que saiu no 82419b02).
 - **Por tempo, com a máquina carregada (verdes rodando sozinhos):** `lib/nuvem/pureza.test.ts` (878 ms sozinho), `lib/treino/robo.ajuda.test.ts`, `lib/treino/lutasNoWorker.test.ts` e `net/hostSession.batalha.test.ts`. Muitos outros caíram em "timed out in 5000ms".
-- **Já conhecidos:** `lib/livros/coisaERegra` (2), `lib/livros/gruposDaBiblioteca` (2), `FichaDePersonagemDialog:176` e a lentidão do `cemLutas`.
-- **Outras áreas, sem relação com condições:**
+- **Já conhecidos:** `lib/livros/coisaERegra` (2), `lib/livros/gruposDaBiblioteca` (2), `FichaDePersonagemDialog:176` e a lentidão do `cemLutas`. **30/11:** os 5 primeiros passam (95fe3d74, e9fc4146, e1d7e8e2: os testes estavam velhos); a lentidão do `cemLutas` é da B1 (otimizar o motor do treino).
+- **Outras áreas, sem relação com condições:** **Destino (30/11):** os de item, mochila e inventário vão com a B5 do balanceador ("Sobras do fechamento 2"); os de texturas, mobília, minigames e animações são das frentes de arte, que a B5 só avisa; os demais (loja, `player/main.*`, caminhamento, contas, `fogFilter`, `mapFile`) entram na L11 do laboratório, na conferência da suíte inteira. Os "por tempo" também.
   - texturas: `embutidas.hash`, `tresQuartos`, `moveis*`, `telhado*`, `chamine`, `chaoNoMundo`;
   - `pixi/rasterDosMoveis.sementes*`;
   - `fogFilter.*`, `mapFile.*`, `party.itens`;

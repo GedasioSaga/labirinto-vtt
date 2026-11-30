@@ -499,6 +499,39 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
 - Pronto quando: as opções novas aparecem no menu e as coisas delas somem do "ficou de fora".
 - Testes (3): (1) ficha só com Poção, abaixo de 60%: bebe; (2) técnica "até 3 alvos" contra 3 inimigos: os 3
   levam dano; (3) o alvo mais ferido com "não pode ser alvo": o robô bate no seguinte e não passa a vez.
+- **Sobras do fechamento 2 (30/11; fonte: o retorno do G2 no workflow do fechamento, commits 6e0129a7 e c1b24782, e o
+  do G1).** O G2 fechou os 5 testes vermelhos sem dono (`coisaERegra` 2, `gruposDaBiblioteca` 2,
+  `FichaDePersonagemDialog:176`: 95fe3d74, e9fc4146, e1d7e8e2) e os 3 bugs de 28/11 (o golpe Híbrido sem teto de alvos e
+  as armas convertidas com Alvos 1 em 6e0129a7; o jogador que não marcava a Arma padrão em c1b24782). O que ficou:
+  - **Arma convertida antes do 6e0129a7 continua com Alvos 1 no Acervo.** A conversão só roda uma vez; o dado salvo não
+    foi reescrito, porque o mestre pode ter posto 1 de propósito. Decisão do Claude (30/11, o dono não responde
+    perguntas; desfazível): um reparo de uma vez só, só nos itens que ainda têm a linha "Confira" da conversão não
+    conferida e `ataque.alvos` 1, que passam a `ALVOS_MAX` (12) com uma linha "Confira" nova; antes, a cópia
+    `rpg.json.antes-do-reparo-dos-alvos` (como a dos requisitos); nada é apagado. 1 teste (o item conferido fica com 1).
+  - **Vermelhos de teste sem dono (o G2 viu; pelas mensagens, nenhum vem dos commits dele, mas não rodou no commit pai):**
+    `components/AcervoDeItensPanel.test.tsx` (2: o editor novo do item não tem o campo "categoria" nem o texto "Nenhum
+    personagem com token"), `components/RpgDialogs.mochila.test.tsx` (6: a aba Itens não existe desde a E4b, 030a5d29),
+    `player/PlayerFicha.inventario.test.tsx` (4: mesma causa), `components/FichaAbas.trazer.test.tsx` (1: procura
+    `.lb-cartao--edit`, que saiu no 82419b02), `components/TokenContextMenu.test.tsx` (3: o menu ganhou itens),
+    `components/PinLojaControls.test.tsx` (1), `components/SistemaDeRpg.lugar.test.tsx` (1) e
+    `components/ScenesSection.miniaturas.test.tsx` (1). Os de item e mochila são desta etapa: conferir se o teste está
+    velho (mudança de propósito, citar o commit) ou se o código quebrou. `components/TexturasControls.test.tsx` (6) e
+    `components/PropertiesPanel.mobilia.test.tsx` (2) estão nas áreas de texturas e mobília: a B5 só confere a causa e
+    entrega ao dono da frente de arte, sem editar `texturas/*` nem `lib/mobilia/*`.
+  - **`tsc -p tsconfig.e2e.json`: `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589** ("type instantiation is
+    excessively deep"). Já existia antes da leva das condições (conferido com `git archive 7f3dcabd~1`,
+    `docs/design/condicoes-personalizaveis/PENDENCIAS.md:62`; também em `docs/design/habilidades-rework/PENDENCIAS.md:90`
+    e no retorno do G1). O `MapData` não alcança `combate.ts` nem `mecanica/pecas.ts`. A B5 tenta o conserto (tipar o
+    ponto da linha 207); se não for de item, anota o dono.
+  - **Não visto no navegador (G2):** o botão "Arma padrão" na tela do jogador (LAN e site) e o campo "Alvos do golpe" no
+    editor do item (`components/ItemDoCatalogoDialog.tsx`). Só a lógica foi testada. 1 jornada só por cliques, vista
+    vermelha antes.
+  - **Não visto de ponta a ponta (G2):** a LAN com host Tauri e um navegador de jogador marcando a arma padrão
+    (`mochila.padrao`, `net/protocoloDaMochila.ts`); no site, o Worker de verdade aplicando `pedidoDeArmaPadrao`. Fazer
+    junto da jornada do jogador da LAN de mentira (item 11 da LC do laboratório).
+  - **Fica (só observação):** nenhum diagrama do `docs/diagrams/INDEX.md` cobre `protocoloDaMochila`, a conversão nem a
+    `leituraDaFicha`, então o G2 não tinha diagrama a atualizar. Se a B5 criar um diagrama de itens na batalha, ele
+    entra no INDEX.
 
 ### B6. Defesa: técnica de reação e contra-ataque
 
