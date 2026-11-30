@@ -19,7 +19,7 @@ import { ALVOS_MAX } from '../lib/batalha/combate'
 import { resumoDoEfeitoDoItem } from '../lib/batalha/mecanica/resumoDoItem'
 import { testeNoBoneco } from '../lib/batalha/aoAcertarDoItem'
 import { novoPersonagem } from '../lib/personagem'
-import { fraseCurta, prazoCurto } from '../lib/condicoes/frasesDaCondicao'
+import { dicaDaCondicaoDoItem } from '../lib/condicoes/dicaDaPecaDoItem'
 import { legadoDaPecaDoItem, pecaDoItemSoComACondicao, type PecaDoItemQuePoe } from '../lib/condicoes/legado'
 import type { PrazoDaCondicao } from '../lib/condicoes/modelo'
 // Rework das condições (E7): registra as criadas da pasta nos seletores; só o app abre este editor.
@@ -578,7 +578,7 @@ function pecaDoItemComOPedido(peca: PecaDoItemQuePoe, condicao: CondicaoDaPeca):
 function PecaCondicaoDoItem({ peca, onde, catalogo, nomeDoItem, onMudar }: { peca: PecaDoItemQuePoe; onde: OndeDaPeca; catalogo: CatalogoDoSeletor; nomeDoItem: string; onMudar: (peca: PecaDoItemQuePoe) => void }) {
   const id = useId()
   const condicao = peca.nome.trim() === '' ? null : condicaoDoSeletor(catalogo, peca.nome)
-  const frase = condicao === null ? '' : fraseCurta(condicao.montada, catalogo.contexto)
+  const dica = condicao === null ? 'Fora do catálogo: o mestre narra.' : dicaDaCondicaoDoItem(condicao.montada, peca.ajuste, catalogo.contexto)
   const legado = legadoDaPecaDoItem(peca, condicao === null ? null : condicao.regra)
   const naLista = catalogo.opcoes.find((opcao) => opcao.nome === peca.nome)
   return (
@@ -610,7 +610,7 @@ function PecaCondicaoDoItem({ peca, onde, catalogo, nomeDoItem, onMudar }: { pec
         }}
       />
       <span className="lb-field__hint">
-        {condicao === null ? 'Fora do catálogo: o mestre narra.' : `${frase === '' ? 'Sem peça: o mestre narra' : frase}. O prazo dela: ${prazoCurto(condicao.montada.prazo)}.`}
+        {dica}
       </span>
       {legado !== null && (
         <RegraDeAntes legado={legado} nome={peca.nome} catalogo={catalogo} onUsarSoACondicao={() => onMudar(pecaDoItemSoComACondicao(peca))} onVirou={(nome) => onMudar({ ...pecaDoItemSoComACondicao(peca), nome })} />

@@ -110,6 +110,8 @@ export type ModoDoEditorDaCondicao =
       gravar: (escolha: EscolhaDaHabilidade) => GravacaoDoEditor
       /** As letras que cabem na técnica; ausente = `ESPACO_DA_CONDICAO_NA_HABILIDADE`. */
       espaco?: number
+      /** LC-3c (nº 7c (c)): aberto pelo "Ajustar só neste item" (a peça Condição do item); o Salvar diz "neste item". */
+      noItem?: true
     }
 
 /** Os usos da condição salva ("Onde ela aparece") e em quantas fichas ela está posta (o Apagar fica cinza com uso). */
@@ -284,6 +286,7 @@ const ROTULO_DO_SALVAR: Readonly<Record<ModoDoEditorDaCondicao['tipo'], string>>
   habilidade: 'Salvar só nesta habilidade',
   mestre: 'Mandar ao mestre',
 }
+const ROTULO_DO_SALVAR_NO_ITEM = 'Salvar só neste item'
 
 /** A frase do cabeçalho: onde a regra mora e o que vai acontecer ao salvar. */
 function trilhaDo(modo: ModoDoEditorDaCondicao, nova: boolean): string {
@@ -716,7 +719,7 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
             {fechando ? 'Descartar e fechar' : 'Fechar'}
           </button>
           <button type="button" className="lb-ed__bt lb-ed__bt--primario" aria-keyshortcuts="Control+S" aria-disabled={problema !== null} title={problema === null ? 'Ctrl+S' : `Ainda não salva: ${problema}`} onClick={salvar}>
-            {ROTULO_DO_SALVAR[modo.tipo]} <kbd className="lb-ed__kbd">Ctrl S</kbd>
+            {modo.tipo === 'habilidade' && modo.noItem === true ? ROTULO_DO_SALVAR_NO_ITEM : ROTULO_DO_SALVAR[modo.tipo]} <kbd className="lb-ed__kbd">Ctrl S</kbd>
           </button>
         </div>
       </header>

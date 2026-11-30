@@ -12,6 +12,7 @@ import { pedidoComACondicao } from '../../../lib/condicoes/seloResultante'
 import { nomeDaVariacao } from '../../../lib/condicoes/variacao'
 import { catalogoDoSeletor, duracaoDoPrazo, HabilidadeDoEditor } from '../editor/pecas/condicoesNoSeletor'
 import { PecasDoSelo, type SeloDaPeca } from './PecasDoSelo'
+import { PedidoDaCondicaoNoBloco } from './PilhasEForca'
 
 const ROTULO = 'Punho Tóxico'
 const ENVENENADO: SeloDaPeca = { tipo: 'selo', nome: 'Envenenado', natureza: 'debuff', duracao: 3 }
@@ -209,5 +210,36 @@ describe('PecasDoSelo', () => {
     expect(registro.at(-1)).toEqual({ tipo: 'selo', nome: 'Selo da Lua', natureza: 'debuff', duracao: 3 })
     expect(botaoDaCondicao().textContent).toContain('Outro nome (sem regra)')
     expect(document.body.querySelector<HTMLInputElement>('input[list="lista-do-teste"]')?.value).toBe('Selo da Lua')
+  })
+})
+
+/**
+ * LC-3c (fila nº 7c (c)): a peça Condição do item (`PedidoDaCondicaoNoBloco` com `noItem`), Envenenado › Ajustar só neste
+ * item: o editor que abre salva "só neste item", não "só nesta habilidade" (o rótulo do modo da técnica).
+ */
+describe('PedidoDaCondicaoNoBloco no item', () => {
+  let raiz: Root | null = null
+
+  afterEach(() => {
+    act(() => raiz?.unmount())
+    raiz = null
+    document.body.innerHTML = ''
+  })
+
+  it('o "Ajustar só neste item" abre o editor com "Salvar só neste item"', () => {
+    const lugar = document.createElement('div')
+    document.body.append(lugar)
+    const montada = createRoot(lugar)
+    raiz = montada
+    act(() =>
+      montada.render(
+        <HabilidadeDoEditor value={{ nome: 'Adaga Venenosa', quemEdita: 'mestre' }}>
+          <PedidoDaCondicaoNoBloco condicao={{ nome: 'Envenenado', turnos: 3 }} noItem onChange={() => undefined} />
+        </HabilidadeDoEditor>,
+      ),
+    )
+    act(() => botao('Ajustar só neste item').click())
+    const rotulos = Array.from(document.body.querySelectorAll('button')).map((um) => um.textContent?.trim() ?? '')
+    expect([rotulos.some((rotulo) => rotulo.startsWith('Salvar só neste item')), rotulos.some((rotulo) => rotulo.startsWith('Salvar só nesta habilidade'))]).toEqual([true, false])
   })
 })

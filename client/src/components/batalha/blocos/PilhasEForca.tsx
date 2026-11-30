@@ -213,7 +213,7 @@ function AjustarNaPeca({ condicao, catalogo, noItem = false, onChange }: { condi
       )}
       {aberta !== null && (
         <EditorPuroDaCondicao
-          modo={{ tipo: habilidade.quemEdita === 'dono' ? 'mestre' : 'habilidade', rotulo: habilidade.nome, condicao: aberta, gravar }}
+          modo={{ tipo: habilidade.quemEdita === 'dono' ? 'mestre' : 'habilidade', rotulo: habilidade.nome, condicao: aberta, gravar, ...(noItem ? { noItem: true } : {}) }}
           catalogo={catalogoDoEditor}
           onFechar={() => setAberta(null)}
         />
