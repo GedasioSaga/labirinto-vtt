@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { CondicaoDaPeca, PedidoDaCondicaoPosta } from '../../../lib/batalha/mecanica/pecas'
 import { FORCA_MAX, FORCA_MIN, pilhasMultiplicamDo, tetoDePilhasDo, type CondicaoMontada } from '../../../lib/condicoes/modelo'
+import { condicaoDoPedido } from '../../../lib/condicoes/seloResultante'
 import { aplicarAjuste, nomeDaVariacao } from '../../../lib/condicoes/variacao'
-import { EditorPuroDaCondicao, type EscolhaDaHabilidade, type GravacaoDoEditor } from '../../condicoes/editor/EditorPuroDaCondicao'
+import { EditorPuroDaCondicao, type CondicaoAbertaNaHabilidade, type EscolhaDaHabilidade, type GravacaoDoEditor } from '../../condicoes/editor/EditorPuroDaCondicao'
 import { condicaoDoSeletor, useCatalogoDoSeletor, useHabilidadeNoEditor, type CatalogoDoSeletor } from '../editor/pecas/condicoesNoSeletor'
 import { Caixa, Numero, Texto } from '../editor/pecas/controlesDaPeca'
 import { CampoInteiro, Marcar } from './controles'
@@ -62,9 +63,10 @@ function comSoONome(pedido: PedidoDaCondicaoPosta, soONome: boolean): PedidoDaCo
 
 /** A condição da peça com o pedido novo no lugar do de antes (o nome e os turnos ficam). */
 export function condicaoComOPedido(condicao: CondicaoDaPeca, pedido: PedidoDaCondicaoPosta): CondicaoDaPeca {
-  // LC-2 (nº 5): o ajuste fica, menos com o "só o nome" (que não traz regra; o leitor recusa os dois juntos).
+  // LC-2 (nº 5): o ajuste fica, menos com o "só o nome" (que não traz regra; o leitor recusa os dois juntos). LC-3c: a criada também.
   const ajuste = pedido.semRegra === true || condicao.ajuste === undefined ? {} : { ajuste: condicao.ajuste }
-  return { nome: condicao.nome, turnos: condicao.turnos, ...pedidoDe(pedido), ...ajuste }
+  const propria = pedido.semRegra === true || condicao.propria === undefined ? {} : { propria: condicao.propria }
+  return { nome: condicao.nome, turnos: condicao.turnos, ...pedidoDe(pedido), ...ajuste, ...propria }
 }
 
 interface PilhasEForcaProps {
@@ -93,7 +95,9 @@ export function PilhasEForca({ pedido, condicao, soONomePode = true, onChange }:
 }
 
 /** A condição que um nome posto acende, pelo mesmo caminho da batalha (`condicaoDoSeletor`), com a variação da peça; `null` = nome livre. */
-function montadaDoNome(catalogo: CatalogoDoSeletor, condicao: Pick<CondicaoDaPeca, 'nome' | 'ajuste'>): CondicaoMontada | null {
+function montadaDoNome(catalogo: CatalogoDoSeletor, condicao: Pick<CondicaoDaPeca, 'nome' | 'ajuste' | 'propria'>): CondicaoMontada | null {
+  // LC-3c: a criada na peça pelo mesmo caminho da batalha (`condicaoDoPedido`).
+  if (condicao.propria !== undefined) return condicaoDoPedido(condicao, catalogo.criadas)?.montada ?? null
   const limpo = condicao.nome.trim()
   const montada = limpo === '' ? null : (condicaoDoSeletor(catalogo, limpo)?.montada ?? null)
   return montada === null || condicao.ajuste === undefined ? montada : aplicarAjuste(montada, condicao.ajuste)
@@ -111,64 +115,107 @@ export function PedidoDaCondicaoNaFrase({ condicao, onChange }: { condicao: Cond
   )
 }
 
-/** A condição de um bloco (a pega da Zona, o "ao chegar colado" do Mover): o pedido dela no visual do bloco. */
-export function PedidoDaCondicaoNoBloco({ condicao, onChange }: { condicao: CondicaoDaPeca; onChange: (condicao: CondicaoDaPeca) => void }) {
+/**
+ * A condição de um bloco (a pega da Zona, o "ao chegar colado" do Mover; LC-3c: a peça Condição do item): o pedido dela
+ * no visual do bloco. `noItem` tira o "Só o nome" e o "+ Criar condição nova" (o item guarda só pilhas, força e ajuste)
+ * e diz "Ajustar só neste item".
+ */
+export function PedidoDaCondicaoNoBloco({ condicao, noItem = false, onChange }: { condicao: CondicaoDaPeca; noItem?: boolean; onChange: (condicao: CondicaoDaPeca) => void }) {
   const catalogo = useCatalogoDoSeletor()
   return (
     <>
-      <PilhasEForca pedido={condicao} condicao={montadaDoNome(catalogo, condicao)} onChange={(pedido) => onChange(condicaoComOPedido(condicao, pedido))} />
+      <PilhasEForca pedido={condicao} condicao={montadaDoNome(catalogo, condicao)} soONomePode={!noItem} onChange={(pedido) => onChange(condicaoComOPedido(condicao, pedido))} />
       <div className="lb-mec__linha">
-        <AjustarNaPeca condicao={condicao} catalogo={catalogo} onChange={onChange} />
+        <AjustarNaPeca condicao={condicao} catalogo={catalogo} noItem={noItem} onChange={onChange} />
       </div>
     </>
   )
 }
 
-/** A condição sem a variação ("Voltar à original"). */
+/** A condição sem a variação ("Voltar à original") e sem a criada ("Tirar a criada": o nome fica, livre). */
 function semOAjuste(condicao: CondicaoDaPeca): CondicaoDaPeca {
-  const { ajuste: _ajuste, ...sem } = condicao
+  const { ajuste: _ajuste, propria: _propria, ...sem } = condicao
   return sem
+}
+
+/** LC-3c: a peça com a condição criada nela (o nome dela; as pilhas só ficam se ela soma pilha, como o leitor pede). */
+function comACriada(condicao: CondicaoDaPeca, propria: NonNullable<CondicaoDaPeca['propria']>): CondicaoDaPeca {
+  const { pilhas, ...sem } = semOAjuste(condicao)
+  return { ...sem, nome: propria.nome, propria, ...(pilhas !== undefined && propria.prazo.deNovo === 'pilha' ? { pilhas } : {}) }
 }
 
 /**
  * LC-2 (PENDENCIAS das condições personalizáveis, nº 5): o "Ajustar só nesta habilidade" da condição de uma peça
  * (Pergunta, Imbuir, Gatilho, Zona, Mover), com o mesmo editor puro e a mesma gravação do selo dos Efeitos
  * (`PecasDoSelo`): a variação mora na peça, com o rótulo = o nome da habilidade. Sem condição do catálogo (nome livre)
- * ou com "só o nome", não aparece: não há regra para ajustar.
+ * ou com "só o nome", o Ajustar não aparece: não há regra para ajustar. LC-3c (parte 5): o "+ Criar condição nova" (a
+ * criada mora na peça, `propria`) aparece também no nome livre, menos com "só o nome" e onde não se grava (`noItem`:
+ * a peça Condição do item, que guarda só pilhas, força e ajuste, e diz "neste item").
  */
-function AjustarNaPeca({ condicao, catalogo, onChange }: { condicao: CondicaoDaPeca; catalogo: CatalogoDoSeletor; onChange: (condicao: CondicaoDaPeca) => void }) {
+function AjustarNaPeca({ condicao, catalogo, noItem = false, onChange }: { condicao: CondicaoDaPeca; catalogo: CatalogoDoSeletor; noItem?: boolean; onChange: (condicao: CondicaoDaPeca) => void }) {
   const habilidade = useHabilidadeNoEditor()
-  const [aberto, setAberto] = useState(false)
+  const [aberta, setAberta] = useState<CondicaoAbertaNaHabilidade | null>(null)
   const catalogoDoEditor = useMemo(() => catalogo.opcoes.map((opcao) => opcao.condicao), [catalogo])
   const limpo = condicao.nome.trim()
-  const original = limpo === '' || condicao.semRegra === true ? null : condicaoDoSeletor(catalogo, limpo)
-  if (original === null) return null
+  const propria = condicao.propria
+  const original = propria !== undefined || limpo === '' || condicao.semRegra === true ? null : condicaoDoSeletor(catalogo, limpo)
+  // "Só o nome" não traz regra: nem ajuste nem criada.
+  if (condicao.semRegra === true) return null
+  const textoDoGravado = habilidade.quemEdita === 'dono' ? 'Vai ao mestre junto da técnica, quando você salvar a ficha.' : noItem ? 'Salvo só neste item.' : 'Salvo só nesta habilidade.'
   const gravar = (escolha: EscolhaDaHabilidade): GravacaoDoEditor => {
-    // O modo "variação" só devolve ajuste; a própria fica no selo dos Efeitos.
-    if (escolha.tipo === 'propria') return { tipo: 'falhou', texto: 'Na peça, a condição se ajusta; para criar uma nova, use o selo dos Efeitos.' }
+    // LC-3c (parte 5): o "+ Criar condição nova" também na peça, como no selo dos Efeitos (a criada mora nela).
+    if (escolha.tipo === 'propria') {
+      onChange(comACriada(condicao, escolha.propria))
+      return { tipo: 'gravou', texto: textoDoGravado }
+    }
     if (escolha.ajuste === null) {
       onChange(semOAjuste(condicao))
       return { tipo: 'gravou', texto: 'Igual à original: a peça usa a condição como ela é.' }
     }
     onChange({ ...condicao, ajuste: escolha.ajuste })
-    return { tipo: 'gravou', texto: habilidade.quemEdita === 'dono' ? 'Vai ao mestre junto da técnica, quando você salvar a ficha.' : 'Salvo só nesta habilidade.' }
+    return { tipo: 'gravou', texto: textoDoGravado }
   }
   const ajuste = condicao.ajuste
   return (
     <>
-      <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => setAberto(true)} title={ajuste === undefined ? undefined : `Na carta: ${nomeDaVariacao(original.nome, ajuste.rotulo)}`}>
-        {ajuste === undefined ? 'Ajustar só nesta habilidade' : `Ajustada: ${nomeDaVariacao(original.nome, ajuste.rotulo)}`}
-      </button>
-      {ajuste !== undefined && (
-        <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => onChange(semOAjuste(condicao))}>
-          Voltar à original
-        </button>
+      {propria !== undefined ? (
+        <>
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => setAberta({ tipo: 'propria', propria })}>
+            {`Criada nesta habilidade: ${propria.nome}`}
+          </button>
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => onChange(semOAjuste(condicao))}>
+            Tirar a criada
+          </button>
+        </>
+      ) : (
+        <>
+          {original !== null && (
+            <button
+              type="button"
+              className="lb-btn lb-btn--ghost lb-btn--compact"
+              onClick={() => setAberta({ tipo: 'variacao', base: original, ...(ajuste === undefined ? {} : { ajuste }) })}
+              title={ajuste === undefined ? undefined : `Na carta: ${nomeDaVariacao(original.nome, ajuste.rotulo)}`}
+            >
+              {ajuste === undefined ? (noItem ? 'Ajustar só neste item' : 'Ajustar só nesta habilidade') : `Ajustada: ${nomeDaVariacao(original.nome, ajuste.rotulo)}`}
+            </button>
+          )}
+          {original !== null && ajuste !== undefined && (
+            <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => onChange(semOAjuste(condicao))}>
+              Voltar à original
+            </button>
+          )}
+          {ajuste === undefined && !noItem && (
+            <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => setAberta({ tipo: 'propria' })}>
+              + Criar condição nova
+            </button>
+          )}
+        </>
       )}
-      {aberto && (
+      {aberta !== null && (
         <EditorPuroDaCondicao
-          modo={{ tipo: habilidade.quemEdita === 'dono' ? 'mestre' : 'habilidade', rotulo: habilidade.nome, condicao: { tipo: 'variacao', base: original, ...(ajuste === undefined ? {} : { ajuste }) }, gravar }}
+          modo={{ tipo: habilidade.quemEdita === 'dono' ? 'mestre' : 'habilidade', rotulo: habilidade.nome, condicao: aberta, gravar }}
           catalogo={catalogoDoEditor}
-          onFechar={() => setAberto(false)}
+          onFechar={() => setAberta(null)}
         />
       )}
     </>

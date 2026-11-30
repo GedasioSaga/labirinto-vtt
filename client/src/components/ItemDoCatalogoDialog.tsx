@@ -24,7 +24,9 @@ import { legadoDaPecaDoItem, pecaDoItemSoComACondicao, type PecaDoItemQuePoe } f
 import type { PrazoDaCondicao } from '../lib/condicoes/modelo'
 // Rework das condições (E7): registra as criadas da pasta nos seletores; só o app abre este editor.
 import './batalha/editor/pecas/condicoesDoApp'
-import { condicaoDoSeletor, turnosDaCondicao, useCatalogoDoSeletor, type CatalogoDoSeletor } from './batalha/editor/pecas/condicoesNoSeletor'
+import { condicaoDoSeletor, HabilidadeDoEditor, turnosDaCondicao, useCatalogoDoSeletor, type CatalogoDoSeletor } from './batalha/editor/pecas/condicoesNoSeletor'
+import { PedidoDaCondicaoNoBloco } from './batalha/blocos/PilhasEForca'
+import type { CondicaoDaPeca } from '../lib/batalha/mecanica/pecas'
 import { SeletorDeCondicao } from './batalha/blocos/SeletorDeCondicao'
 import { CampoDeEtiquetas } from './SugestoesDeEtiqueta'
 import { avisoDaPeca, MolduraDaPeca } from './batalha/editor/pecas/MolduraDaPeca'
@@ -429,7 +431,7 @@ function PecasDoBloco({
             return (
               <li key={indice} className="lb-edi-peca" data-erro={dobra ? '' : undefined}>
                 <div className="lb-edi-peca__campos">
-                  {peca.tipo === 'condicao' && <PecaCondicaoDoItem peca={peca} onde={onde} catalogo={catalogo} onMudar={(nova) => mudarUma(indice, nova)} />}
+                  {peca.tipo === 'condicao' && <PecaCondicaoDoItem peca={peca} onde={onde} catalogo={catalogo} nomeDoItem={item.nome} onMudar={(nova) => mudarUma(indice, nova)} />}
                   {peca.tipo === 'dano' && <CampoInteiro rotulo="Mais dano extra" valor={peca.valor} minimo={1} maximo={NUMERO_DO_ITEM_MAX} onChange={(valor) => mudarUma(indice, { tipo: 'dano', valor })} />}
                   {peca.tipo === 'empurrar' && <CampoInteiro rotulo="O alvo é empurrado" valor={peca.casas} minimo={1} maximo={CASAS_DO_ITEM_MAX} depois={peca.casas === 1 ? 'casa para trás' : 'casas para trás'} onChange={(casas) => mudarUma(indice, { tipo: 'empurrar', casas })} />}
                   {peca.tipo === 'curar' && <CampoInteiro rotulo="Cura" valor={peca.fixo} minimo={1} maximo={NUMERO_DO_ITEM_MAX} depois="de vida" onChange={(fixo) => mudarUma(indice, { tipo: 'curar', fixo })} />}
@@ -552,6 +554,17 @@ function PecaDeAtributoDoItem({ peca, mecanica, onMudar, onTirar }: { peca: Peca
   )
 }
 
+/** LC-3c (nº 5 no item): a peça do item como a condição de peça das técnicas (os turnos não contam no pedido). */
+function condicaoDaPecaDoItem(peca: PecaDoItemQuePoe): CondicaoDaPeca {
+  return { nome: peca.nome, turnos: typeof peca.duracao === 'number' ? peca.duracao : 1, ...(peca.pilhas === undefined ? {} : { pilhas: peca.pilhas }), ...(peca.forca === undefined ? {} : { forca: peca.forca }), ...(peca.ajuste === undefined ? {} : { ajuste: peca.ajuste }) }
+}
+
+/** A peça do item com o pedido novo (pilhas, força, ajuste) no lugar do de antes; o nome, a duração e o gatilho ficam. */
+function pecaDoItemComOPedido(peca: PecaDoItemQuePoe, condicao: CondicaoDaPeca): PecaDoItemQuePoe {
+  const { pilhas: _pilhas, forca: _forca, ajuste: _ajuste, ...sem } = peca
+  return { ...sem, ...(condicao.pilhas === undefined ? {} : { pilhas: condicao.pilhas }), ...(condicao.forca === undefined ? {} : { forca: condicao.forca }), ...(condicao.ajuste === undefined ? {} : { ajuste: condicao.ajuste }) }
+}
+
 /**
  * A peça Condição do item (rework das condições, E7, D4 e D6): escolhe QUAL condição, do catálogo, e por
  * quanto tempo; a regra é da condição, com a frase curta dela. O `n` e o gatilho próprios de antes
@@ -562,7 +575,7 @@ function PecaDeAtributoDoItem({ peca, mecanica, onMudar, onTirar }: { peca: Peca
  * rótulo fica ao lado do seletor, e não em volta: dentro de um `<label>`, o clique numa linha do painel voltaria
  * ao botão e o abriria de novo.
  */
-function PecaCondicaoDoItem({ peca, onde, catalogo, onMudar }: { peca: PecaDoItemQuePoe; onde: OndeDaPeca; catalogo: CatalogoDoSeletor; onMudar: (peca: PecaDoItemQuePoe) => void }) {
+function PecaCondicaoDoItem({ peca, onde, catalogo, nomeDoItem, onMudar }: { peca: PecaDoItemQuePoe; onde: OndeDaPeca; catalogo: CatalogoDoSeletor; nomeDoItem: string; onMudar: (peca: PecaDoItemQuePoe) => void }) {
   const id = useId()
   const condicao = peca.nome.trim() === '' ? null : condicaoDoSeletor(catalogo, peca.nome)
   const frase = condicao === null ? '' : fraseCurta(condicao.montada, catalogo.contexto)
@@ -601,6 +614,12 @@ function PecaCondicaoDoItem({ peca, onde, catalogo, onMudar }: { peca: PecaDoIte
       </span>
       {legado !== null && (
         <RegraDeAntes legado={legado} nome={peca.nome} catalogo={catalogo} onUsarSoACondicao={() => onMudar(pecaDoItemSoComACondicao(peca))} onVirou={(nome) => onMudar({ ...pecaDoItemSoComACondicao(peca), nome })} />
+      )}
+      {/* LC-3c (nº 5 no item): pilhas, força e "Ajustar só neste item", como na técnica; com a regra de antes (o `n`), só depois de resolvê-la (uma coisa, um lugar). */}
+      {legado === null && condicao !== null && (
+        <HabilidadeDoEditor value={{ nome: nomeDoItem, quemEdita: 'mestre' }}>
+          <PedidoDaCondicaoNoBloco condicao={condicaoDaPecaDoItem(peca)} noItem onChange={(nova) => onMudar(pecaDoItemComOPedido(peca, nova))} />
+        </HabilidadeDoEditor>
       )}
     </>
   )
