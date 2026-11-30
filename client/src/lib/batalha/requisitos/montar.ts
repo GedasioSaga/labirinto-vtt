@@ -2,7 +2,7 @@ import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../person
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
 import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../acumuladorNaBatalha'
-import { distanciaEntreFichas, type PegadaNaGrade } from '../area'
+import { atrasDaFrente, distanciaEntreFichas, type Direcao, type PegadaNaGrade } from '../area'
 import { chaveDaVez, type CombateDoPersonagem } from '../combate'
 import { armasDe, recursoDoCusto } from '../leituraDaFicha'
 import { marcaDoToken } from '../marca'
@@ -41,6 +41,8 @@ export interface EntradaDoMontador {
   aliados?: ReadonlySet<string>
   /** A pegada na grade (as distâncias); ausente = a mesa sem mapa (as distâncias ficam "não sei"). */
   pegadaDoToken?: (tokenId: string) => PegadaNaGrade | null
+  /** Laboratório L4 (D7): para onde a ficha olha (`null` = o mestre nunca deu frente); ausente = a mesa não sabe. */
+  frenteDoToken?: (tokenId: string) => Direcao | null
   visao: 'tudo' | 'jogador'
   /** Os alvos escolhidos (tokenIds); ausente = o menu, antes da mira. */
   alvos?: readonly string[]
@@ -203,6 +205,14 @@ function jaAgiuNaRodada(turnos: TurnosDaCena, tokenId: string): boolean {
   return turnos.cartas.some((carta, indice) => indice < daVez && carta.tokenId === tokenId)
 }
 
+/** Laboratório L4 (D7): quem usa está atrás da frente do alvo; `undefined` = não sei (sem mapa, sem frente, ou ele mesmo). */
+function deCostasPara(entrada: Pick<EntradaDoMontador, 'pegadaDoToken' | 'frenteDoToken' | 'tokenId'>, minhaPegada: PegadaNaGrade | null, alvoTokenId: string): boolean | undefined {
+  if (alvoTokenId === entrada.tokenId || minhaPegada === null) return undefined
+  const frente = entrada.frenteDoToken?.(alvoTokenId) ?? null
+  const pegada = entrada.pegadaDoToken?.(alvoTokenId) ?? null
+  return frente === null || pegada === null ? undefined : atrasDaFrente(pegada, frente, minhaPegada)
+}
+
 /**
  * O retrato dos requisitos a partir do estado da batalha. O que a `visao` não conhece fica de fora
  * (o avaliador dá `naoSei`).
@@ -291,6 +301,8 @@ export function contextoDosRequisitos(entrada: EntradaDoMontador): ContextoDosRe
       }
       const vida = ficha === undefined ? undefined : vidaDe(ficha, sistema)
       if (vida !== undefined) alvo.vida = vida
+      const deCostas = deCostasPara(entrada, minhaPegada, alvoTokenId)
+      if (deCostas !== undefined) alvo.deCostas = deCostas
       const invocado = (turnos.invocados ?? []).some((candidato) => candidato.tokenId === alvoTokenId)
       if (invocado) alvo.tipo = 'invocacao'
       else if (ficha !== undefined) alvo.tipo = ficha.tipo === 'npc' ? 'npc' : 'jogador'

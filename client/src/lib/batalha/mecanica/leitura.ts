@@ -10,7 +10,7 @@ import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
 import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
-import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
+import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type MultiplicadorExtra, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
 import { cdDoTeste, disputaDoTeste } from './teste'
 
 /**
@@ -198,12 +198,30 @@ export function reacaoDasPecas(mecanica: MecanicaV1): ReacaoDoTipo {
 /** Os multiplicadores do golpe montado, na ordem de `danoQueChega` (os extras na ordem da lista). */
 export interface MultiplicadoresDasPecas {
   surpresa: boolean
+  /** Os extras que valem em todo alvo (sem "só se"). */
   extras: readonly number[]
+  /** Laboratório L4: o "soma +N" dos extras sem "só se" (todo alvo), somado à base. Ausente = nada. */
+  soma?: number
+  /** L4 (SOS): os extras com "só se", conferidos em cada alvo na hora do golpe (`extrasNoAlvo`). */
+  soSe?: readonly MultiplicadorExtra[]
 }
 
 export function multiplicadoresDasPecas(mecanica: MecanicaV1): MultiplicadoresDasPecas {
   const mult = mecanica.dano?.multiplicadores
-  return { surpresa: mult?.surpresa !== false, extras: (mult?.extra ?? []).map((extra) => extra.vezes) }
+  const extras = mult?.extra ?? []
+  const sempre = extras.filter((extra) => extra.soSe === undefined)
+  const lidos: MultiplicadoresDasPecas = { surpresa: mult?.surpresa !== false, extras: sempre.map((extra) => extra.vezes) }
+  const soma = sempre.reduce((total, extra) => total + (extra.soma ?? 0), 0)
+  if (soma > 0) lidos.soma = soma
+  const condicionais = extras.filter((extra) => extra.soSe !== undefined)
+  if (condicionais.length > 0) lidos.soSe = condicionais
+  return lidos
+}
+
+/** L4 (SOS): o que os extras com "só se" dão num alvo: os que cumprem (`vale`) multiplicam e somam o "+N". */
+export function extrasNoAlvo(condicionais: readonly MultiplicadorExtra[], vale: (extra: MultiplicadorExtra) => boolean): { extras: number[]; soma: number } {
+  const valem = condicionais.filter(vale)
+  return { extras: valem.map((extra) => extra.vezes), soma: valem.reduce((total, extra) => total + (extra.soma ?? 0), 0) }
 }
 
 /** O dano divide entre os marcados (com o teto de alvos); `null` = cada um toma o golpe inteiro. */

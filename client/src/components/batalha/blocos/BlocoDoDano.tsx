@@ -1,10 +1,11 @@
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { CAMPO_DO_DANO } from '../../../lib/batalha/formula'
-import { danoUsaArma, EXTRAS_MAX, FORMULA_MAX, type DanoDaMecanica, type Porcento } from '../../../lib/batalha/mecanica/modelo'
+import { danoUsaArma, EXTRAS_MAX, FORMULA_MAX, SOMA_DO_EXTRA_MAX, type DanoDaMecanica, type MultiplicadorExtra, type Porcento } from '../../../lib/batalha/mecanica/modelo'
 import { frasesDoDano } from '../../../lib/batalha/mecanica/resumo'
 import type { CartaoDaFicha } from '../../../lib/personagem'
 import { CampoDeDano } from '../../CampoDeDano'
 import { Bloco, CampoDasVezes, CampoInteiro, Escolha, Marcar, Texto, textoDoNumero, type BlocosProps } from './controles'
+import { SoSe } from './SoSe'
 
 /**
  * O bloco 6 da mecânica: quanto dano. Fase 5: a base pela vida do alvo (B10:
@@ -27,6 +28,18 @@ function sem<K extends 'perfuracao' | 'segundoGolpe' | 'arma'>(dano: DanoDaMecan
   return resto
 }
 
+/** L4: o extra com o "soma +N" (0 tira a soma: a técnica de antes segue gravada igual). */
+function comSoma(extra: MultiplicadorExtra, soma: number): MultiplicadorExtra {
+  const { soma: _antes, ...resto } = extra
+  return soma > 0 ? { ...resto, soma } : resto
+}
+
+/** L4: o extra com o "Só se" (ausente = em todo alvo). */
+function comSoSe(extra: MultiplicadorExtra, soSe: MultiplicadorExtra['soSe']): MultiplicadorExtra {
+  const { soSe: _antes, ...resto } = extra
+  return soSe === undefined ? resto : { ...resto, soSe }
+}
+
 export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: BlocosProps) {
   const { dano } = mecanica
   const pelaVida = dano !== undefined && 'porcento' in dano.base ? dano.base : null
@@ -43,7 +56,7 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
     trocarDano({ ...sem(dano, 'arma'), base: { formula: texto.slice(0, FORMULA_MAX) }, ...(comArma ? { arma } : {}) })
   }
   const extras = dano?.multiplicadores.extra ?? []
-  const trocarExtras = (novos: { nome: string; vezes: number }[]) => {
+  const trocarExtras = (novos: MultiplicadorExtra[]) => {
     if (dano === undefined) return
     const { extra: _velhos, ...mult } = dano.multiplicadores
     trocarDano({ ...dano, multiplicadores: novos.length === 0 ? mult : { ...mult, extra: novos } })
@@ -149,6 +162,23 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
               <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-label={`Tirar o multiplicador ${indice + 1}`} onClick={() => trocarExtras(extras.filter((_, j) => j !== indice))}>
                 ×
               </button>
+              {/* Laboratório L4 (SOS): o dano a mais (+N) e o "Só se", conferido em cada alvo na hora do golpe. */}
+              <CampoInteiro
+                rotulo={`Soma do multiplicador ${indice + 1}`}
+                valor={extra.soma ?? 0}
+                minimo={0}
+                maximo={SOMA_DO_EXTRA_MAX}
+                depois="de dano a mais (0 = só multiplica)"
+                onChange={(soma) => trocarExtras(extras.map((atual, j) => (j === indice ? comSoma(atual, soma) : atual)))}
+              />
+              <SoSe
+                onde="golpe"
+                estados={extra.soSe}
+                ficha={ficha}
+                cartaoId={cartao.id}
+                de={extra.nome.trim() || `Multiplicador ${indice + 1}`}
+                onChange={(soSe) => trocarExtras(extras.map((atual, j) => (j === indice ? comSoSe(atual, soSe) : atual)))}
+              />
             </div>
           ))}
           {extras.length < EXTRAS_MAX && (

@@ -217,6 +217,7 @@ const CHAVES_DO_TIPO: Readonly<Record<TipoDeRequisito, readonly string[]>> = {
   alvoMarcado: [],
   alvoTipo: ['quem'],
   alvoJaAgiu: [],
+  alvoDeCostas: [],
   aliadoPerto: ['casas'],
   sozinho: ['casas'],
   semInimigoColado: [],
@@ -281,6 +282,7 @@ function requisitoLido(valor: unknown): Requisito {
     case 'errou':
     case 'alvoMarcado':
     case 'alvoJaAgiu':
+    case 'alvoDeCostas':
     case 'semInimigoColado':
     case 'aliadoCaiu':
       return { id, tipo, ...marcas }
@@ -413,6 +415,19 @@ function naoLido(valor: unknown, erro: PecaTorta | PecaDeAppNovo, leitura: Leitu
   leitura.avisos.push(porque === 'appNovo' ? `Requisito de app mais novo (${erro.message}): atualize o app` : `Requisito torto (${erro.message}): refaça no editor`)
   const tipoLido = ehRegistro(valor) && typeof valor.tipo === 'string' ? valor.tipo : null
   return { id: '', tipo: 'naoLido', tipoLido, porque, motivo: erro.message, bruto: comoJson(valor) }
+}
+
+/**
+ * Laboratório L4 (o "Só se"): um requisito solto, fora do bloco do cartão (o estado de um "Só se" ou de um "Enquanto"),
+ * com o `id` dado. O texto = o motivo de não ter lido (torto, ou de app mais novo).
+ */
+export function requisitoSoltoLido(valor: unknown, id: string): Requisito | string {
+  try {
+    return { ...requisitoLido(valor), id }
+  } catch (erro) {
+    if (erro instanceof PecaTorta || erro instanceof PecaDeAppNovo) return erro.message
+    throw erro
+  }
 }
 
 function lerRequisito(valor: unknown, leitura: Leitura): Requisito | RequisitoNaoLido {

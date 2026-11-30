@@ -119,8 +119,9 @@ import {
   moverDoGolpe,
   type MecanicaAMao,
 } from './mecanicasAMao'
-import { dividirDano, ladoReto, pegadaDaCasa, type PegadaNaGrade } from './area'
-import { cartaoMontado, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
+import { dividirDano, ladoReto, pegadaDaCasa, type Direcao, type PegadaNaGrade } from './area'
+import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
+import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
 import { danoUsaArma, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
 import { chaveDaCondicao, NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type TipoDoGolpe as TipoDoDanoDoGolpe } from '../condicoes/modelo'
@@ -192,6 +193,8 @@ export interface ContextoDoGolpe {
    * mapa. Ausente = a mesa sem mapa (o Testar): só o centro é pedido.
    */
   pegadaDoToken?: (tokenId: string) => PegadaNaGrade | null
+  /** Laboratório L4 (o "pelas costas"): para onde a ficha olha (`null` = sem frente); ausente = a mesa não sabe. */
+  frenteDoToken?: (tokenId: string) => Direcao | null
   /**
    * Fase C do alcance (ALCANCE.md §5): as paredes e a grade da conta das casas, no piso de quem
    * usa. Para a ficha de um jogador, só as paredes que ESSE jogador vê (o recorte dele): a recusa
@@ -523,6 +526,7 @@ export function contextoDosRequisitosDoGolpe(ctx: ContextoDoGolpe, alvos: readon
     personagemDoToken: ctx.personagemDoToken,
     ...(ctx.aliados === undefined ? {} : { aliados: ctx.aliados }),
     ...(ctx.pegadaDoToken === undefined ? {} : { pegadaDoToken: ctx.pegadaDoToken }),
+    ...(ctx.frenteDoToken === undefined ? {} : { frenteDoToken: ctx.frenteDoToken }),
     visao: 'tudo',
     ...(alvos === undefined ? {} : { alvos }),
     ...(custoEmSp === undefined ? {} : { custoEmSp }),
@@ -813,7 +817,11 @@ function alvosDoGolpe(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], carg
     const surpresa = surpresaEm(pedido.tokenId)
     // Construtor C1: a técnica montada pode não multiplicar a Surpresa e soma os extras e a divisão (a ordem é a de `danoQueChega`).
     const multiplica = surpresa && pecas?.surpresa !== false
-    const dano = pedido.dano === null ? null : danoQueChega(pedido.dano, carga, multiplica, pecas === undefined ? undefined : { extras: pecas.extras, dividirPor: pecas.dividirPor })
+    // Laboratório L4 (SOS): os extras com "só se" conferidos NESTE alvo, e o "soma +N" na base antes de multiplicar.
+    const noAlvo = pecas?.noAlvo?.(pedido.tokenId) ?? { extras: [], soma: 0 }
+    const somado = (pecas?.soma ?? 0) + noAlvo.soma
+    const extras = pecas === undefined ? undefined : { extras: [...pecas.extras, ...noAlvo.extras], dividirPor: pecas.dividirPor }
+    const dano = pedido.dano === null ? null : danoQueChega(pedido.dano + somado, carga, multiplica, extras)
     // F2 (fatia B): Overload em alvo perto de quem rebate (Aplauso) também espera, pela pergunta a ela.
     const porPerto = overload && ctx.quemRebatePor !== undefined ? ctx.quemRebatePor(pedido.tokenId) : []
     const overloadDeixa = !overload || ctx.reageAOverload?.(pedido.tokenId) === true || porPerto.length > 0
@@ -839,13 +847,27 @@ function alvosDoGolpe(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], carg
 /** Construtor C1: os multiplicadores da técnica montada mais a divisão entre os marcados (`dividirPor`, ausente = cada um toma inteiro). */
 interface MultiplicadoresNoGolpe extends MultiplicadoresDasPecas {
   dividirPor?: number
+  /** Laboratório L4 (SOS): os extras com "só se" que este alvo cumpre (ausente = nenhum "só se"). */
+  noAlvo?: (tokenId: string) => { extras: number[]; soma: number }
 }
 
-/** Construtor C1: os multiplicadores da técnica montada para estes alvos; `undefined` = técnica de texto (como sempre). */
-function multiplicadoresNoGolpe(pecas: ReturnType<typeof pecasDoCartao>, alvos: number): MultiplicadoresNoGolpe | undefined {
+/**
+ * Construtor C1: os multiplicadores da técnica montada para estes alvos; `undefined` = técnica de texto (como sempre).
+ * L4 (SOS): o "só se" de cada extra confere o retrato dos requisitos com aquele alvo só (`contextoDosRequisitosDoGolpe`).
+ */
+function multiplicadoresNoGolpe(ctx: ContextoDoGolpe, pecas: ReturnType<typeof pecasDoCartao>, alvos: number): MultiplicadoresNoGolpe | undefined {
   if (pecas === null) return undefined
   const teto = divisaoDasPecas(pecas)
-  return teto === null ? multiplicadoresDasPecas(pecas) : { ...multiplicadoresDasPecas(pecas), dividirPor: Math.max(1, alvos) }
+  const lidos: MultiplicadoresNoGolpe = teto === null ? multiplicadoresDasPecas(pecas) : { ...multiplicadoresDasPecas(pecas), dividirPor: Math.max(1, alvos) }
+  const condicionais = lidos.soSe
+  if (condicionais === undefined) return lidos
+  return {
+    ...lidos,
+    noAlvo: (tokenId) => {
+      const retrato = contextoDosRequisitosDoGolpe(ctx, [tokenId])
+      return extrasNoAlvo(condicionais, (extra) => retrato !== null && soSeVale(extra.soSe, retrato))
+    },
+  }
 }
 
 /**
@@ -1304,7 +1326,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const inofensiva = deTodoGolpe.surpresaEmQuemNaoViu !== null && contra === null
   const surpresaEm = (tokenId: string): boolean => pedido.surpresa || (inofensiva && !viram.has(tokenId))
   const surpresosPelaAparencia = inofensiva && !pedido.surpresa && pedidos.some((alvo) => !viram.has(alvo.tokenId))
-  const multiplicadores = multiplicadoresNoGolpe(pecas, pedidos.length)
+  const multiplicadores = multiplicadoresNoGolpe(ctx, pecas, pedidos.length)
   const alvos = alvosDoGolpe(ctx, pedidos, carga, surpresaEm, overload, reacao, multiplicadores)
   const golpe: GolpeDaBatalha = {
     id: ids.golpe,

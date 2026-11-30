@@ -99,7 +99,8 @@ export type QuantoPagaDeVida = { porcento: number; hp?: undefined } | { hp: numb
  *   `cartao` (a ação anterior dele). C3 `jaUsada`: `cartao` já usado nesta batalha. C4
  *   `ordemNaVez`: a primeira (ou a última) ação da vez.
  * - D1 `alvoComSelo`, D2 `alvoVida`, D3 `alvoMarcado` (pela marca de quem usa), D5 `alvoTipo`, D6
- *   `alvoJaAgiu` (nesta rodada).
+ *   `alvoJaAgiu` (nesta rodada). D7 `alvoDeCostas` (laboratório L4, o "pelas costas"): quem usa está atrás da
+ *   frente do alvo (a frente da ficha na grade; sem frente ou sem mapa = o mestre confere).
  * - E1 `aliadoPerto`: um aliado a até N casas. E2 `sozinho`: nenhum aliado a até N casas. E3
  *   `semInimigoColado`. E4 `inimigosPerto`: N inimigos ou mais a até `casas` (ausente = no alcance
  *   da técnica). E5 `luz`: na luz ou no escuro.
@@ -145,6 +146,7 @@ export type Requisito = ComId &
     | ({ tipo: 'alvoMarcado' } & ComNao)
     | ({ tipo: 'alvoTipo'; quem: TipoDoAlvo } & ComNao)
     | ({ tipo: 'alvoJaAgiu' } & ComNao)
+    | ({ tipo: 'alvoDeCostas' } & ComNao)
     | { tipo: 'aliadoPerto'; casas: number }
     | { tipo: 'sozinho'; casas: number }
     | ({ tipo: 'semInimigoColado' } & ComNao)
@@ -252,7 +254,7 @@ export interface FichaDoTipo {
 
 const auto = (letra: string, aceitaNao = false, aceitaGasta = false): FichaDoTipo => ({ letra, confere: 'auto', aceitaNao, aceitaGasta })
 
-/** Os 41 tipos, na ordem da lista. `nao` e `gasta` fora daqui = peça de app mais novo. */
+/** Os 42 tipos, na ordem da lista. `nao` e `gasta` fora daqui = peça de app mais novo. */
 export const TIPOS_DE_REQUISITO: Readonly<Record<TipoDeRequisito, FichaDoTipo>> = {
   sp: auto('A1', true, true),
   vida: auto('A2'),
@@ -278,6 +280,7 @@ export const TIPOS_DE_REQUISITO: Readonly<Record<TipoDeRequisito, FichaDoTipo>> 
   alvoMarcado: auto('D3', true),
   alvoTipo: auto('D5', true),
   alvoJaAgiu: auto('D6', true),
+  alvoDeCostas: auto('D7', true),
   aliadoPerto: auto('E1'),
   sozinho: auto('E2'),
   semInimigoColado: auto('E3', true),

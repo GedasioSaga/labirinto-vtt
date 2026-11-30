@@ -139,6 +139,19 @@ export function direcaoDaRotacao(graus: number | undefined): Direcao | null {
   return DIRECOES[lado] ?? null
 }
 
+/**
+ * Laboratório L4 (o "pelas costas"): `quem` está atrás da linha da frente de `alvo`, que olha para `frente`. Mede do
+ * centro de uma ficha ao centro da outra (a ficha grande tem o centro no meio da pegada); ao lado (na mesma linha) não é
+ * pelas costas.
+ */
+export function atrasDaFrente(alvo: PegadaNaGrade, frente: Direcao, quem: PegadaNaGrade): boolean {
+  const passo = PASSO_DO_LADO[frente]
+  const meio = (pegada: PegadaNaGrade, eixo: number): number => eixo + (pegada.tamanho - 1) / 2
+  const col = meio(quem, quem.col) - meio(alvo, alvo.col)
+  const row = meio(quem, quem.row) - meio(alvo, alvo.row)
+  return col * passo.col + row * passo.row < 0
+}
+
 /** F2 (fatia B): a casa está na área de quem olha para `direcao`; sem frente (`null`), vale qualquer dos 4 lados. */
 export function casaNaAreaVirada(forma: FormaDaArea, origem: Casa, direcao: Direcao | null, casa: Casa): boolean {
   if (direcao !== null) return casaNaArea(forma, origem, direcao, casa)

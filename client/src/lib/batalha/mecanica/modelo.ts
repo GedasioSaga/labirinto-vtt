@@ -8,6 +8,7 @@ import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
 import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../condicoes/modelo'
 import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
+import { lerSoSe, type SoSe } from '../requisitos/soSe'
 
 /**
  * AS PEÇAS DA TÉCNICA MONTADA (construtor de mecânicas, fatia C1; seção 1 de
@@ -245,7 +246,17 @@ export function testeRolado(teste: Teste): teste is Extract<Teste, { tipo: 'resi
 export interface MultiplicadorExtra {
   nome: string
   vezes: number
+  /**
+   * Laboratório L4 (SOS, versão 10): só nos alvos que cumprem todos os estados (até 3), conferidos em cada alvo na hora
+   * do golpe (`soSe.ts`). Ausente = em todos os alvos, como antes.
+   */
+  soSe?: SoSe
+  /** L4 (versão 10): o dano a mais nesse alvo (+N), somado à base antes de multiplicar. Ausente = só multiplica. */
+  soma?: number
 }
+
+/** L4: o teto do "soma +N" do multiplicador extra. */
+export const SOMA_DO_EXTRA_MAX = 9999
 
 export interface DanoDaMecanica {
   /** Fase 5 (B10): ou a parte da vida do alvo ("25% do HP máximo do alvo"), no lugar da fórmula. */
@@ -679,10 +690,12 @@ export function precisaDaVersao9(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial
  * quando e o revide). Quem grava usa a 10 só nesse caso: o app de antes lê a 10 como "atualize o app", e o Devolve de antes
  * continua gravado igual.
  */
-export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos'>>): boolean {
+export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos' | 'dano'>>): boolean {
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
   // Bug do dono (30/11/2026): e o "para quando a condição sair do alvo" escrito na técnica mantida (a 10 ainda não saiu).
   if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined)) return true
+  // L4 (SOS): o "só se" e o "soma +N" do multiplicador extra.
+  if ((mecanica.dano?.multiplicadores.extra ?? []).some(extraDaVersao10)) return true
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca)) || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'foraDaVez')
 }
 
@@ -1237,10 +1250,23 @@ function conferirTeste(mecanica: Pick<MecanicaV2, 'teste' | 'alvo' | 'dano'>): v
 function multiplicador(valor: unknown, indice: number): MultiplicadorExtra {
   const onde = `multiplicador ${indice + 1}`
   const peca = registro(valor, onde)
-  soChaves(peca, ['nome', 'vezes'], onde)
+  soChaves(peca, ['nome', 'vezes', 'soSe', 'soma'], onde)
   const vezes = peca.vezes
   if (typeof vezes !== 'number' || !Number.isFinite(vezes) || vezes <= 0 || vezes > VEZES_MAX) torta(`${onde}: vezes de 0 a ${VEZES_MAX}`)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome)`), vezes }
+  const lido: MultiplicadorExtra = { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome)`), vezes }
+  // L4 (SOS): o "só se" de cada alvo e o "soma +N".
+  if (peca.soSe !== undefined) {
+    const soSe = lerSoSe(peca.soSe, 'golpe')
+    if (!soSe.ok) torta(`${onde}: ${soSe.motivo}`)
+    lido.soSe = soSe.soSe
+  }
+  if (peca.soma !== undefined) lido.soma = inteiro(peca.soma, 1, SOMA_DO_EXTRA_MAX, `${onde} (soma)`)
+  return lido
+}
+
+/** L4: o multiplicador extra com "só se" ou "soma +N" (só a versão 10 os entende). */
+function extraDaVersao10(extra: MultiplicadorExtra): boolean {
+  return extra.soSe !== undefined || extra.soma !== undefined
 }
 
 function dano(valor: unknown): DanoDaMecanica {
@@ -1766,7 +1792,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 8 && precisaDaVersao8(mecanica)) torta(`a imagem, o tamanho, quantas por uso, o desvio, as condições ao nascer, a fórmula, o "anda N casas" fora de 1 a 4 e a força do Ultra da Invocação só existem na versão 8 da mecânica, e esta é a ${versao}`)
   // Versão 9 (LC-2): o mesmo para o símbolo digitado da condição criada na técnica.
   // Versão 10 (laboratório, L3): o mesmo para o Devolve o golpe combinável.
-  if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe, o "age fora da vez" e o "para quando a condição sair do alvo" só existem na versão 10 da mecânica, e esta é a ${versao}`)
+  if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe, o "age fora da vez", o "para quando a condição sair do alvo" e o "só se" e o "soma" do multiplicador só existem na versão 10 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
   if (versao < 9 && precisaDaVersao9(mecanica)) torta(`o símbolo digitado da condição criada na técnica só existe na versão 9 da mecânica, e esta é a ${versao}`)

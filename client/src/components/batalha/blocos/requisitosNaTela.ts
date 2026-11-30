@@ -106,6 +106,7 @@ export const TIPOS_NA_TELA: readonly TipoNaTela[] = [
   tipo('alvoMarcado', 'Alvo marcado', 'Só no alvo que você marcou', ['O alvo marcado por quem usa']),
   tipo('alvoTipo', 'Tipo do alvo', 'Só em NPC', ['O alvo é ', { tipo: 'escolha', chave: 'quem', rotulo: 'Tipo do alvo', opcoes: [{ valor: 'npc', rotulo: 'NPC' }, { valor: 'jogador', rotulo: 'jogador' }, { valor: 'invocacao', rotulo: 'invocação' }] }]),
   tipo('alvoJaAgiu', 'Alvo já agiu', 'Contra-golpe: o alvo já agiu', ['O alvo já agiu nesta rodada']),
+  tipo('alvoDeCostas', 'Pelas costas', 'Punhalada: pelas costas do alvo', ['Pelas costas do alvo (atrás da frente dele)']),
   tipo('aliadoPerto', 'Aliado perto', 'Um aliado a até 2 casas', ['Um aliado a até ', num('casas', 'Casas', 1, CASAS_DO_REQUISITO_MAX, 2), ' casas']),
   tipo('sozinho', 'Sozinho', 'Nenhum aliado a até 3 casas', ['Nenhum aliado a até ', num('casas', 'Casas', 1, CASAS_DO_REQUISITO_MAX, 3), ' casas']),
   tipo('semInimigoColado', 'Sem inimigo colado', 'Tiro: nenhum inimigo do lado', ['Nenhum inimigo colado']),

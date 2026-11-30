@@ -807,6 +807,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
               const posicao = mesa.posicaoDoToken?.(sceneKey, tokenId) ?? null
               return posicao === null ? null : (posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, tokenId)?.size))
             },
+            // Laboratório L4 (o "pelas costas"): a frente de cada ficha, pela mesma posição (a Arena e o mapa).
+            frenteDoToken: (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.direcao ?? null,
             // Fase C do alcance: o pedido do jogador mede com as paredes que ELE vê (a tela dele); o do mestre, com o mapa inteiro.
             mapaDoAlcance: () => (tela === undefined ? (mesa.mapaDoAlcance?.(sceneKey, carta.tokenId) ?? null) : tela.mapaDoAlcance(carta.tokenId)),
           }),

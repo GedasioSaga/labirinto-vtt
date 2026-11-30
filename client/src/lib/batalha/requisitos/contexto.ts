@@ -114,6 +114,8 @@ export interface AlvoNoContexto {
   tipo?: TipoDoAlvo
   /** Já agiu nesta rodada (D6, pela ordem). */
   jaAgiuNaRodada?: boolean
+  /** Laboratório L4 (D7): quem usa está atrás da frente dele. Ausente = não sei (sem frente ou sem mapa). */
+  deCostas?: boolean
 }
 
 /** Um aliado ou um inimigo no campo (quem usa fica de fora da lista dos aliados). */

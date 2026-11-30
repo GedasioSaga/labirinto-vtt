@@ -415,9 +415,12 @@ interface LinhaDoRequisitoProps {
   listas: ListasDosRequisitos
   onChange: (peca: ObjetoJson) => void
   onTirar: () => void
+  /** Laboratório L4: o estado do "Só se" e do "Enquanto" só confere (sem "e gasta" nem o gasto do A4). */
+  semGasto?: boolean
 }
 
-function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar }: LinhaDoRequisitoProps) {
+/** Uma linha de requisito em frase, com os campos dele; também a linha de um estado do "Só se" (`SoSe.tsx`). */
+export function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar, semGasto = false }: LinhaDoRequisitoProps) {
   const listaId = useId()
   const objeto = ehObjetoJson(peca) ? peca : {}
   const tipoLido = textoDoJson(objeto, 'tipo')
@@ -442,7 +445,7 @@ function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar }: Lin
   }
   const torto = lida !== undefined && ehNaoLido(lida) ? lida.motivo : null
   // O A4 diz quanto gasta, no lugar do "e gasta" (com "não ter", o leitor recusa o gasto e a linha mostra o motivo).
-  const gastoDoA4 = t.tipo === 'contador' ? gastoDoContador(objeto) : null
+  const gastoDoA4 = t.tipo === 'contador' && !semGasto ? gastoDoContador(objeto) : null
   return (
     <li className="lb-req__lin" data-torto={torto === null ? undefined : ''} data-nao={objeto.nao === true ? '' : undefined}>
       <span className="lb-req__cod" title={t.nome}>
@@ -462,7 +465,7 @@ function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar }: Lin
           </label>
         )}
         {gastoDoA4 !== null && <GastoDoContadorNaLinha peca={objeto} gasto={gastoDoA4} onChange={onChange} />}
-        {ficha.aceitaGasta && t.tipo !== 'contador' && (
+        {ficha.aceitaGasta && t.tipo !== 'contador' && !semGasto && (
           <label className="lb-req__marca">
             <input type="checkbox" checked={objeto.gasta === true} onChange={(evento) => marcar('gasta', evento.target.checked)} />
             <span>e gasta</span>

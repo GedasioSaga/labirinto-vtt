@@ -307,8 +307,11 @@ function julgarTempo(r: RequisitoDo<'rodada' | 'depoisDe' | 'jaUsada' | 'ordemNa
   }
 }
 
+/** Os requisitos que se conferem em cada alvo (D1 a D7). */
+type RequisitoDeAlvo = RequisitoDo<'alvoComSelo' | 'alvoVida' | 'alvoMarcado' | 'alvoTipo' | 'alvoJaAgiu' | 'alvoDeCostas'>
+
 /** Um alvo contra o requisito de alvo. A vida só entra no motivo para quem vê a barra. */
-function julgarUmAlvo(r: RequisitoDo<'alvoComSelo' | 'alvoVida' | 'alvoMarcado' | 'alvoTipo' | 'alvoJaAgiu'>, alvo: AlvoNoContexto): Julgamento {
+function julgarUmAlvo(r: RequisitoDeAlvo, alvo: AlvoNoContexto): Julgamento {
   switch (r.tipo) {
     case 'alvoComSelo':
       return conforme(alvo.selos?.some((selo) => mesmoNome(selo, r.nome)), r.nao)
@@ -323,11 +326,13 @@ function julgarUmAlvo(r: RequisitoDo<'alvoComSelo' | 'alvoVida' | 'alvoMarcado' 
       return conforme(alvo.tipo === undefined ? undefined : alvo.tipo === r.quem, r.nao)
     case 'alvoJaAgiu':
       return conforme(alvo.jaAgiuNaRodada, r.nao)
+    case 'alvoDeCostas':
+      return conforme(alvo.deCostas, r.nao)
   }
 }
 
 /** Com vários alvos, todos têm de cumprir. Sem alvo ainda (o menu), espera a mira. */
-function julgarAlvos(r: RequisitoDo<'alvoComSelo' | 'alvoVida' | 'alvoMarcado' | 'alvoTipo' | 'alvoJaAgiu'>, ctx: ContextoDosRequisitos): Julgamento {
+function julgarAlvos(r: RequisitoDeAlvo, ctx: ContextoDosRequisitos): Julgamento {
   if (ctx.alvos === undefined) return naoSei(NOTA_NO_ALVO)
   if (ctx.alvos.length === 0) return falta()
   const julgados = ctx.alvos.map((alvo) => julgarUmAlvo(r, alvo))
@@ -512,6 +517,7 @@ function julgarRequisito(r: Requisito, ctx: ContextoDosRequisitos, pedido: Respo
     case 'alvoMarcado':
     case 'alvoTipo':
     case 'alvoJaAgiu':
+    case 'alvoDeCostas':
       return julgarAlvos(r, ctx)
     case 'aliadoPerto':
     case 'sozinho':

@@ -6,6 +6,7 @@ import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/
 import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/batalha/bonusDoGolpe'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
+import type { MultiplicadorExtra } from '../../lib/batalha/mecanica/modelo'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
   ALVOS_MAX,
@@ -1049,7 +1050,8 @@ function golpeDaTecnica(
   if (mecanica?.lembreteNaMira !== undefined) golpe.lembrete = mecanica.lembreteNaMira
   // Construtor C1: os multiplicadores da peça entram na prévia (o host recalcula de qualquer jeito).
   const multiplicadores = pecasDoCartao(cartao)?.dano?.multiplicadores
-  if (multiplicadores?.extra !== undefined && multiplicadores.extra.length > 0) golpe.multiplicadores = multiplicadores.extra
+  const extrasDeTodos = extrasEmTodoAlvo(multiplicadores?.extra)
+  if (extrasDeTodos.length > 0) golpe.multiplicadores = extrasDeTodos
   if (multiplicadores?.surpresa === false) golpe.semSurpresa = true
   // F2 (fatia F, Siegfried): qual arma, quando o dano muda com ela (a técnica com "Dano da Arma").
   // Construtor C8: a técnica montada pergunta pela peça (`arma: 'perguntar'`), já marcada a arma padrão.
@@ -1621,8 +1623,8 @@ function golpeDaArmaMontada(
   if (linha?.tetoDeAlvosComDano !== undefined) golpe.tetoDeAlvos = linha.tetoDeAlvosComDano
   if (linha?.divide !== undefined) golpe.divide = linha.divide.teto
   if (linha?.lembreteNaMira !== undefined) golpe.lembrete = linha.lembreteNaMira
-  const extras = mecanica.dano?.multiplicadores.extra
-  if (extras !== undefined && extras.length > 0) golpe.multiplicadores = extras
+  const extras = extrasEmTodoAlvo(mecanica.dano?.multiplicadores.extra)
+  if (extras.length > 0) golpe.multiplicadores = extras
   if (mecanica.dano?.multiplicadores.surpresa === false) golpe.semSurpresa = true
   return golpe
 }
@@ -1697,6 +1699,14 @@ export function lerPerfuracao(texto: string): number | null {
 /** O que o Perfurante faz: "direto no HP, sem gastar o Escudo" (100%) ou "30% direto no HP, o resto passa pelo Escudo". */
 export function textoDoPerfurante(porcentagem: number): string {
   return porcentagem >= PERFURACAO_MAX ? 'direto no HP, sem gastar o Escudo' : `${porcentagem}% direto no HP, o resto passa pelo Escudo`
+}
+
+/**
+ * Laboratório L4 (SOS): a prévia da mira mostra só os extras que valem em todo alvo; o do "só se" o host confere em cada
+ * alvo na hora do golpe (o registro mostra o dano de verdade).
+ */
+function extrasEmTodoAlvo(extras: readonly MultiplicadorExtra[] | undefined): MultiplicadorExtra[] {
+  return (extras ?? []).filter((extra) => extra.soSe === undefined)
 }
 
 /**

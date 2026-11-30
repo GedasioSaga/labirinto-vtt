@@ -3,7 +3,7 @@ import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, Said
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { ComoMarca } from '../batalha/marca'
-import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
+import type { Efeito, FormaDoAlvo, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -120,6 +120,19 @@ export const COBERTURA_DO_DEVOLVE = {
   /** "Só defender, ou defender e devolver": o robô defende E devolve (no empate da parte que fica, a saída que devolve). */
   escolha: pelaOpcao('reacoes'),
 } satisfies Record<Exclude<keyof PecaDevolve, 'tipo' | 'divide' | 'soma'>, Cobertura>
+
+/**
+ * Laboratório L4 (SOS): as opções do multiplicador extra. É motor: o host confere o "só se" em cada alvo na hora do golpe
+ * e soma o "+N" na base; o robô não decide nada novo (ataca como antes, e o dano sai maior só no alvo que cumpre). O caso
+ * do motor: lib/batalha/soSeNoGolpe.test.ts (1).
+ */
+export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
+  vezes: MOTOR,
+  /** Só se (até 3 estados, de quem usa e do alvo, o "pelas costas" incluído): o motor confere cada alvo. */
+  soSe: MOTOR,
+  /** Soma +N: o dano a mais, na base antes de multiplicar. */
+  soma: MOTOR,
+} satisfies Record<Exclude<keyof MultiplicadorExtra, 'nome'>, Cobertura>
 
 // ─── Os efeitos da mecânica ─────────────────────────────────────────────────
 

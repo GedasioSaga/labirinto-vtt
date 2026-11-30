@@ -159,7 +159,7 @@ function textosDoEstado(r: RequisitoDo<'escudo' | 'vida' | 'ligada' | 'selo' | '
   }
 }
 
-function textosDoTempoEDoAlvo(r: RequisitoDo<'rodada' | 'depoisDe' | 'jaUsada' | 'ordemNaVez' | 'alvoComSelo' | 'alvoVida' | 'alvoMarcado' | 'alvoTipo' | 'alvoJaAgiu'>): TextosDoRequisito {
+function textosDoTempoEDoAlvo(r: RequisitoDo<'rodada' | 'depoisDe' | 'jaUsada' | 'ordemNaVez' | 'alvoComSelo' | 'alvoVida' | 'alvoMarcado' | 'alvoTipo' | 'alvoJaAgiu' | 'alvoDeCostas'>): TextosDoRequisito {
   switch (r.tipo) {
     case 'rodada':
       return iguais(r.ate === true ? `até a rodada ${r.n}` : `a partir da rodada ${r.n}`)
@@ -181,6 +181,8 @@ function textosDoTempoEDoAlvo(r: RequisitoDo<'rodada' | 'depoisDe' | 'jaUsada' |
       return iguais(r.nao === true ? `não contra ${ALVOS[r.quem]}` : `só contra ${ALVOS[r.quem]}`)
     case 'alvoJaAgiu':
       return iguais(r.nao === true ? 'alvo que ainda não agiu nesta rodada' : 'alvo que já agiu nesta rodada')
+    case 'alvoDeCostas':
+      return r.nao === true ? { frase: 'de frente para o alvo', curto: 'de frente' } : { frase: 'pelas costas do alvo', curto: 'pelas costas' }
   }
 }
 
@@ -267,6 +269,7 @@ function textosDoRequisito(r: Requisito): TextosDoRequisito {
     case 'alvoMarcado':
     case 'alvoTipo':
     case 'alvoJaAgiu':
+    case 'alvoDeCostas':
       return textosDoTempoEDoAlvo(r)
     case 'aliadoPerto':
     case 'sozinho':

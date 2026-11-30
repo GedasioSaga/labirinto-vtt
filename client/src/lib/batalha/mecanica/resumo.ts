@@ -15,6 +15,7 @@ import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, 
 import { atributoNoMotor, devolveCombinavel, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
+import { fraseDoSoSe } from '../requisitos/soSe'
 import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
@@ -434,7 +435,12 @@ export function frasesDoDano(mecanica: MecanicaV1, ficha?: FichaDaPrevia): strin
   const { concentracao, surpresa, extra = [] } = dano.multiplicadores
   const sem = [concentracao ? null : 'a Concentração', surpresa ? null : 'a Surpresa'].filter((item): item is string => item !== null)
   if (sem.length > 0) frases.push(`Não multiplica com ${sem.join(' nem com ')}.`)
-  for (const mult of extra) frases.push(`× ${numeroComVirgula(mult.vezes)} (${mult.nome}).`)
+  // Laboratório L4 (SOS): o "+N" e o "só se" de cada alvo na frase do multiplicador.
+  for (const mult of extra) {
+    const soma = mult.soma === undefined ? '' : ` + ${mult.soma} de dano`
+    const soSe = mult.soSe === undefined ? '' : `, ${fraseDoSoSe(mult.soSe, 'golpe')}`
+    frases.push(`× ${numeroComVirgula(mult.vezes)}${soma} (${mult.nome}${soSe}).`)
+  }
   // Construtor C8: o Siegfried escolhe a arma na hora, e a padrão já vem marcada.
   if (dano.arma === 'perguntar') frases.push('Pergunta qual arma na hora (a padrão vem marcada).')
   return frases
