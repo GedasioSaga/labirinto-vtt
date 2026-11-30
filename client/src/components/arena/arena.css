@@ -376,6 +376,12 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+/* Bug da 0.6.20 (print AGR-01): com o Registro aberto, os lembretes (até 560 px) cobriam a 1ª linha dele. Ficam na
+   mesma coluna livre do menu da vez (S0, acima): 1280 → 280 px, e o Registro começa 12 px depois. */
+.ar-tela:has(.bt-faixa__registro) .pp-batalha-lembretes { max-width: min(clamp(280px, 34vw, 470px), max(280px, 50vw - 442px)); }
+/* Na coluna de 280 px os três botões do "Tentar sair" (Pagar, Rolar, Agora não) não cabem numa linha: descem para a de baixo
+   em vez de o último sair cortado pela borda da faixa. */
+.ar-tela:has(.bt-faixa__registro) .pp-batalha-lembretes .bt-lembrete__acoes { flex: 1 1 100%; }
 
 /* o véu atrás do menu aberto: escurece a esquerda para o texto ler sobre a grade */
 .ar-tela .pp-batalha-veu {

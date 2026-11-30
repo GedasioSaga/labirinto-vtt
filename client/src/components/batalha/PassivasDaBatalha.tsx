@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { CUSTO_MAX, NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, type LembreteDaPassiva, type PedidoDePassiva, type SeloDaBatalha, type SeloPedido } from '../../lib/batalha/combate'
 import { DANO_DO_SANGRAMENTO, ehLembreteDoSangramento, porVezDoLembrete } from '../../lib/batalha/condicoes'
-import { aplicarPassaPeloEscudo, ehLembreteDaSaida, motivoDaEscolha, saidasPagandoDe, textoDaPaga, type EscolhaDaSaida, type RecursosDeQuemTenta, type SaidaPagando } from '../../lib/batalha/condicoesNaVez'
+import { aplicarPassaPeloEscudo, ehLembreteDaSaida, ehSaidaSemOSelo, motivoDaEscolha, saidasPagandoDe, textoDaPaga, type EscolhaDaSaida, type RecursosDeQuemTenta, type SaidaPagando } from '../../lib/batalha/condicoesNaVez'
 import { alvoNoMotor } from '../../lib/condicoes/traducao'
 import { ehLembreteDoCustoDaForma, type CustoDaFormaNaTela } from '../../lib/batalha/custoPorTurno'
 import { BONUS_DA_PREPARACAO, NOME_DA_PREPARACAO, ehLembreteDaPreparacao } from '../../lib/batalha/preparacao'
@@ -1127,6 +1127,8 @@ export function lembretesNaTela(
 ): LembreteNaTela[] {
   const itens: LembreteNaTela[] = []
   for (const lembrete of lembretes ?? []) {
+    // Bug da 0.6.20 (print AGR-01): o "Tentar sair" do selo que já saiu some da faixa (o Desfazer que o devolve o traz).
+    if (selos !== undefined && ehSaidaSemOSelo(lembrete, selos)) continue
     const daRegra = lembreteDaRegraNaTela(lembrete, quem, selos, saidas, recursos)
     if (daRegra !== null) {
       itens.push(daRegra)

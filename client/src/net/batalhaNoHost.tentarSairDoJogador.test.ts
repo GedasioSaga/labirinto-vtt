@@ -141,4 +141,30 @@ describe('E9: a jogadora tenta sair pela tela dela e vê o tipo e as pilhas', ()
     // O lembrete foi respondido: some do recorte, e a saída junto.
     expect(recorte().meus?.[0]?.saidas).toBeUndefined()
   })
+
+  // Bug da 0.6.20 (auditor do bloco 5, print AGR-01): o selo saiu na vez dela (aqui o mestre o tira; na Arena, o par
+  // ligado soltou com dano) e o "Tentar sair" ficava na faixa, com o texto geral e o botão, até o fim da vez.
+  it('o mestre tira o Silenciado na vez dela: o Tentar sair some do recorte dela e da faixa do mestre; o Desfazer o devolve', () => {
+    const { loja, helena, recorte, passarAVezDoMestre, selosDela, tokenDela } = mesaDaJogadora()
+    expect(loja.getState().porSelo(CENA, tokenDela, { nome: 'Silenciado', turnos: 2 })).toBe(true)
+    passarAVezDoMestre()
+    const silenciado = selosDela().find((selo) => selo.nome === 'Silenciado')
+    if (silenciado === undefined) throw new Error('sem o Silenciado')
+    expect((recorte().meus?.[0]?.lembretes ?? []).some(ehLembreteDaSaida)).toBe(true)
+
+    expect(loja.getState().tirarSelo(CENA, silenciado.id)).toBe(true)
+    const saidaNaFaixaDoMestre = (): boolean => {
+      const turnos = loja.getState().cenas[CENA]?.turnos
+      const itens = lembretesNaTela(turnos?.combate?.[helena().id]?.lembretes, [], [], undefined, undefined, turnos?.selos ?? [])
+      return itens.some((item) => 'regra' in item && item.regra === 'saida')
+    }
+    expect([(recorte().meus?.[0]?.lembretes ?? []).some(ehLembreteDaSaida), saidaNaFaixaDoMestre()]).toEqual([false, false])
+
+    const registro = loja.getState().cenas[CENA]?.registro ?? []
+    const linha = registro[registro.length - 1]
+    expect(linha?.texto).toContain('Mestre tirou')
+    expect(loja.getState().desfazer(CENA, linha?.id ?? '', MESTRE)).toBe(true)
+    const meu = recorte().meus?.[0]
+    expect([(meu?.lembretes ?? []).some(ehLembreteDaSaida), meu?.saidas?.[0]?.nome, saidaNaFaixaDoMestre()]).toEqual([true, 'Silenciado', true])
+  })
 })

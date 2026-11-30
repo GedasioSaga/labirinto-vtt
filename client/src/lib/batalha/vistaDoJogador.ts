@@ -1,7 +1,7 @@
 import type { GrupoNaEscolha } from '../caracteristicas/companions'
 import { idsOcultos } from '../habilidadeOculta'
 import { porcentoDoDeslocamento, tipoDoSelo } from './condicoes'
-import { ehLembreteDaSaida, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
+import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
 import { PILHAS_MAX, PILHAS_MIN, type TipoDaCondicao } from '../condicoes/modelo'
 import { etiquetasDaFicha } from './etiquetas'
 import { ehImagemDaMesa, ehRefDeMidia } from '../midia'
@@ -897,10 +897,15 @@ export const CHAVE_DA_SUBIDA_MAX = 40
 
 /**
  * Rework das condições (E9): para cada lembrete "Tentar sair" que já saiu em `meu.lembretes` (o filtro do dono), o
- * nome do selo e a 1ª saída pagando dele, a mesma que o host executa no pedido. O selo que já saiu (ou que perdeu a
- * saída) fica de fora: o lembrete diz o texto geral e o host só o tira. Nenhum = campo ausente.
+ * nome do selo e a 1ª saída pagando dele, a mesma que o host executa no pedido. O selo que perdeu a saída fica de
+ * fora: o lembrete diz o texto geral e o host só o tira. Nenhum = campo ausente. O lembrete do selo que já saiu sai
+ * de `meu.lembretes` (`ehSaidaSemOSelo`): o "Tentar sair" dele some da tela dela.
  */
 function comSaidasDoDono(meu: CombateParaJogador, turnos: TurnosDaCena): CombateParaJogador {
+  // Bug da 0.6.20 (print AGR-01): o "Tentar sair" do selo que já saiu não vai à tela dela (o botão sobrava até o fim da vez).
+  const ficam = (meu.lembretes ?? []).filter((lembrete) => !ehSaidaSemOSelo(lembrete, turnos.selos ?? []))
+  if (ficam.length > 0) meu.lembretes = ficam
+  else delete meu.lembretes
   const saidas: SaidaParaJogador[] = []
   for (const lembrete of meu.lembretes ?? []) {
     if (!ehLembreteDaSaida(lembrete)) continue

@@ -20,7 +20,7 @@ import type { PecaDoGatilho } from '../itens/modelo'
  *
  * API pública: `efeitoDoAplicar`, `aplicarPassaPeloEscudo`, `EfeitoDoSelo`, `efeitosDaVez`, `quantoDoEfeito`,
  * `DisparoDoSelo`, `GatilhosDaVez`, `gatilhosDaVez`, `TesteDoSelo`, `testesDoFimDaVez`, `SaidaPagando`,
- * `saidasPagandoDe`, `chaveDaSaida`, `ehLembreteDaSaida`, `lembreteDaSaida`, `RecursosDeQuemTenta`,
+ * `saidasPagandoDe`, `chaveDaSaida`, `ehLembreteDaSaida`, `lembreteDaSaida`, `ehSaidaSemOSelo`, `RecursosDeQuemTenta`,
  * `Tentativa`, `podePagar`, `tentarSair`, `textoDaPaga`.
  */
 
@@ -202,6 +202,15 @@ export function ehLembreteDaSaida(lembrete: Pick<LembreteDaPassiva, 'cartaoId' |
 /** O lembrete "Tentar sair" do selo, na vez de quem o tem (vai ao jogador dono pelo combate de sempre). */
 export function lembreteDaSaida(selo: Pick<SeloDaBatalha, 'id' | 'tokenId'>, rodada: number): LembreteDaPassiva {
   return { cartaoId: selo.id, tokenId: selo.tokenId, tipo: 'ativar', chave: chaveDaSaida(selo.id), rodada }
+}
+
+/**
+ * Bug da 0.6.20 (print AGR-01): o "Tentar sair" cujo selo já saiu, por qualquer caminho (pagou, passou no teste, o par
+ * ligado saiu, soltou ao cair ou com dano, o mestre tirou). O lembrete fica no combate até o fim da vez (o Desfazer que
+ * devolve o selo o traz de volta junto); a faixa do mestre e o recorte do jogador o deixam de fora.
+ */
+export function ehSaidaSemOSelo(lembrete: Pick<LembreteDaPassiva, 'cartaoId' | 'chave' | 'tokenId'>, selos: readonly Pick<SeloDaBatalha, 'id' | 'tokenId'>[]): boolean {
+  return ehLembreteDaSaida(lembrete) && !selos.some((selo) => selo.id === lembrete.cartaoId && selo.tokenId === lembrete.tokenId)
 }
 
 /** O que quem tenta sair tem para pagar agora. */
