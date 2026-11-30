@@ -41,10 +41,22 @@ export interface OpcoesDoRobo {
    * vale só pelo nome, como antes.
    */
   readonly condicoesDoMestre: boolean
+  /**
+   * B6: as TÉCNICAS DE REAÇÃO (`roboDaReacao.ts`). Ligada, no golpe de Overload ou Surpresa a técnica que vale contra ele
+   * defende; no golpe que tira 25% ou mais da vida de agora, a técnica que anula o golpe, se ele paga. Desligada: defende
+   * só com o d20 (o Overload e a Surpresa entram cheios), como antes.
+   */
+  readonly reacoes: boolean
+  /**
+   * B6: o CONTRA-ATAQUE. Ligada, com o 20 no dado o robô escolhe "Contra-atacar" quando o melhor golpe dele vale mais que a
+   * metade do dano que a esquiva evitaria, e usa o contra-ataque guardado com esse golpe (`contraDoRobo`, em robo.ts).
+   * Desligada: nunca escolhe a saída contra, como antes.
+   */
+  readonly contraAtaque: boolean
 }
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -52,8 +64,11 @@ export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentra
  */
 export const OPCOES_DO_TREINO: OpcoesDoRobo = { ...OPCOES_DE_HOJE, invocacao: true, condicoesDoMestre: true }
 
-/** B4: o padrão da tela "O que considerar" (tudo ligado) e do pedido ao worker do balanceador sem opções. */
-export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = OPCOES_DO_TREINO
+/**
+ * B4: o padrão da tela "O que considerar" (tudo ligado) e do pedido ao worker do balanceador sem opções. B6: as reações e o
+ * contra-ataque ligam só aqui; as 100 lutas da Arena (`OPCOES_DO_TREINO`) seguem defendendo só com o d20, sem menu para mudar.
+ */
+export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = { ...OPCOES_DO_TREINO, reacoes: true, contraAtaque: true }
 
 /** Uma linha do menu "O que considerar": o rótulo da chave e a frase do que ela faz. */
 export interface OpcaoNoMenu {
@@ -75,6 +90,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'formas', rotulo: 'Transformações', frase: 'ativa a forma que ele consegue pagar' },
   { chave: 'invocacao', rotulo: 'Invocação', frase: 'invoca e joga a carta do bando' },
   { chave: 'condicoesDoMestre', rotulo: 'Condições do mestre', frase: 'a condição criada no catálogo vale com as peças dela, não só pelo nome' },
+  { chave: 'reacoes', rotulo: 'Técnicas de reação', frase: 'defende com a técnica que vale contra Overload e Surpresa, e anula o golpe forte' },
+  { chave: 'contraAtaque', rotulo: 'Contra-ataque', frase: 'com 20 no dado, contra-ataca quando o golpe dele vale mais que a metade do que evitaria' },
 ]
 
 /** As opções desligadas, pelo rótulo do menu (na ordem da tela): o "Desligado por você" do resultado. */

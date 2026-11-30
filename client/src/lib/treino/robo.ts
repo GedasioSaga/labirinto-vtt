@@ -34,13 +34,14 @@ import { bonusDaBatalha, bonusDaReacao, seloPedidoValido, selosDoToken } from '.
 import { seloSugeridoDaTecnica } from '../batalha/tiposDaHabilidade'
 import { formasNoMenu } from '../batalha/transformacao'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
-import { reacaoDoBoneco, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
+import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
+import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReacao'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -52,7 +53,10 @@ import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
  *    (`reacaoDoBoneco` no modo "d20"): rola com o bônus de reação dos selos e
  *    escolhe a melhor saída que o dado liberou (esquiva > metade > cheio,
  *    nunca o contra-ataque). A vaga marcada `reage: 'parado'` (o Judge com
- *    "Fica parado", fatia J) não reage: o golpe entra cheio, sem d20;
+ *    "Fica parado", fatia J) não reage: o golpe entra cheio, sem d20. B6: com
+ *    a opção `reacoes`, a técnica de reação antes do d20, e com `contraAtaque`,
+ *    o contra-ataque no 20 (`roboDaReacao.ts`); o guardado vira golpe com
+ *    `contraDe` (`contraDoRobo`), que quem executa tenta antes da vez;
  *  - depois a VEZ: a lista do que tentar, em ordem. Quem executa tenta um por
  *    um; a regra da batalha recusa o que não vale, e se nada passar ele passa
  *    a vez.
@@ -234,14 +238,28 @@ function invocadoQueCaiLogo(inimigos: readonly Lutador[], invocados: ReadonlySet
   return maisFraco
 }
 
-/** O pedido de reação da primeira vaga (na ordem das vagas) com golpe esperando por ela; `null` = ninguém. */
-function reacaoPendente(vista: VistaDoRobo): PedidoDeReacao | null {
+/** B6: a ficha da vaga como a escolha da reação a lê (a vida de agora mede os 25% do golpe forte); `null` = sem ficha ou sem sistema. */
+function quemReage(vista: VistaDoRobo, vaga: VagaDaLuta): QuemReage | null {
+  const { sistema } = vista
+  const personagem = vista.personagens.find((candidato) => candidato.id === vaga.personagemId)
+  if (sistema === null || personagem === undefined) return null
+  const recurso = recursoDeVida(sistema)
+  return { personagem, sistema, combate: vista.turnos.combate?.[personagem.id], vida: recurso === null ? null : vidaDoPersonagem(personagem, recurso) }
+}
+
+/**
+ * O pedido de reação da primeira vaga (na ordem das vagas) com golpe esperando por ela; `null` = ninguém. B6: com as
+ * opções `reacoes` e `contraAtaque`, as escolhas de `roboDaReacao.ts` (a técnica antes do d20, o contra-ataque com o 20);
+ * desligadas, o passo do boneco de antes.
+ */
+function reacaoPendente(vista: VistaDoRobo, opcoes: OpcoesDoRobo): PedidoDeReacao | null {
   // L2: o invocado que desvia sozinho rola o d20 + N da peça (a mesma decisão da Arena e do mapa); o sem desvio nem espera.
   const doInvocado = reacaoDosInvocados(vista.turnos)
   if (doInvocado !== null) return doInvocado
   for (const vaga of vista.vagas) {
     const modificador = bonusDaReacao(bonusDaBatalha(vista.turnos.selos, vaga.tokenId))
-    const pedido = reacaoDoBoneco(vista.turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', modificador, vista.turnos.selos)
+    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId))
+    const pedido = reacaoDoRobo(vista.turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', modificador, vista.turnos.selos, escolhas)
     if (pedido !== null) return pedido
   }
   return null
@@ -325,7 +343,8 @@ interface VezDoRobo {
   carta: CartaDaOrdem
   personagem: Personagem
   combate: CombateDoPersonagem | undefined
-  acoes: AcoesDaVez
+  /** `null` = o contra-ataque (Q6, B6): fora da vez, a ação da vez não conta (como em `podeAgir`). */
+  acoes: AcoesDaVez | null
   /** O que os selos de quem age somam. */
   bonus: BonusDaBatalha
   /** Um menu por arma utilizável; sem arma, um só (sem arma). */
@@ -366,7 +385,7 @@ function ataqueCom(personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFi
  */
 function ataques(vez: VezDoRobo, alvo: string): GolpeCandidato[] {
   const { personagem, sistema } = vez
-  if (motivoDoAtacar(vez.acoes) !== null) return []
+  if (vez.acoes !== null && motivoDoAtacar(vez.acoes) !== null) return []
   const lista: GolpeCandidato[] = []
   for (const { arma } of vez.menus) {
     const golpe = arma === null ? null : ataqueCom(personagem, sistema, arma, alvo)
@@ -525,6 +544,7 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
  * o mestre decidir os números. A que custa o golpe, só na rodada de preparo.
  */
 function formas(vez: VezDoRobo): PedidoDeAcao[] {
+  if (vez.acoes === null) return []
   const preparo = rodadaDePreparo(vez.turnos.rodada)
   const lista: PedidoDeAcao[] = []
   for (const forma of formasNoMenu(vez.personagem, vez.sistema, vez.acoes, vez.combate)) {
@@ -619,17 +639,23 @@ function maiorEmRecarga(vez: VezDoRobo): number {
   return maior
 }
 
+/** A carta lida para o robô: a vez dela (ou o contra-ataque, com `acoes` null), o alvo que o app sugere e a sugestão. */
+interface CartaLida<A extends AcoesDaVez | null> {
+  vez: VezDoRobo & { acoes: A }
+  alvo: Lutador
+  sugestao: SugestaoDoNpc
+}
+
 /**
- * O que a carta da vez tenta, em ordem (ver "A ORDEM DA VEZ" no topo): cura,
- * forma, ajuda, concentrar, golpes, concentrar. Lista vazia = passar a vez.
- * A opção desligada tira o passo dela (`opcoes`): o resto segue igual.
+ * Lê a carta de uma ficha de pé para o robô; `null` = ela não joga (sem sistema, sem ficha, caída, do bando, sem inimigo de
+ * pé). `acoesDe` = as ações da vez (`acoesDaCarta`) ou `null` no contra-ataque (B6), que é fora da vez.
  */
-export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): PedidoDeAcao[] {
+function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: CartaDaOrdem, acoesDe: (personagem: Personagem) => A): CartaLida<A> | null {
   const { sistema, turnos } = vista
-  if (sistema === null || carta.personagemId === null || carta.bando !== undefined || vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return []
+  if (sistema === null || carta.personagemId === null || carta.bando !== undefined) return null
   const minhaVaga = vista.vagas.find((vaga) => vaga.tokenId === carta.tokenId)
   const personagem = vista.personagens.find((candidato) => candidato.id === carta.personagemId)
-  if (minhaVaga === undefined || personagem === undefined || !dePe(personagem, sistema)) return []
+  if (minhaVaga === undefined || personagem === undefined || !dePe(personagem, sistema)) return null
   const naLuta = doMaisFerido(lutadoresDePe(vista))
   const inimigos = naLuta.filter((lutador) => lutador.vaga.lado !== minhaVaga.lado)
   // O alvo e o golpe que o app sugere para o NPC (a escolha do painel do mestre), sobre as equipes da luta.
@@ -639,13 +665,13 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
     { personagens: vista.personagens, sistema, equipes: equipesDasVagas(vista.vagas), caidos: tokensCaidos(turnos.cartas, vista.personagens, sistema) },
   )
   const alvo = inimigos.find((lutador) => lutador.vaga.tokenId === sugestao.alvoTokenId) ?? inimigos[0]
-  if (alvo === undefined) return []
+  if (alvo === undefined) return null
   const combate = turnos.combate?.[personagem.id]
-  const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: vista.regras })
+  const acoes = acoesDe(personagem)
   const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
   const armas = armasUtilizaveis(personagem, combate)
   const armasDoMenu: readonly (ArmaDaFicha | null)[] = armas.length > 0 ? armas : [null]
-  const vez: VezDoRobo = {
+  const vez: VezDoRobo & { acoes: A } = {
     turnos,
     sistema,
     carta,
@@ -659,6 +685,21 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
     inimigos,
     golpesNaVez: vista.golpesNaVez,
   }
+  return { vez, alvo, sugestao }
+}
+
+/**
+ * O que a carta da vez tenta, em ordem (ver "A ORDEM DA VEZ" no topo): cura,
+ * forma, ajuda, concentrar, golpes, concentrar. Lista vazia = passar a vez.
+ * A opção desligada tira o passo dela (`opcoes`): o resto segue igual.
+ */
+export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): PedidoDeAcao[] {
+  if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return []
+  const { turnos } = vista
+  const lida = lerACarta(vista, carta, (personagem) => acoesDaCarta({ turnos, carta, personagem, sistema: vista.sistema, regras: vista.regras }))
+  if (lida === null) return []
+  const { vez, alvo, sugestao } = lida
+  const { combate, acoes, inimigos } = vez
   const noSugerido = golpesNoAlvo(vez, alvo, sugestao)
   // L2: com a invocação ligada, o invocado inimigo que cai logo vem antes do sugerido (`invocadoQueCaiLogo`).
   const invocados = new Set((turnos.invocados ?? []).map((invocado) => invocado.tokenId))
@@ -679,6 +720,55 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
     ...golpes.map((golpe) => golpe.pedido),
     ...(podeConcentrar && !antesDoGolpe ? [CONCENTRAR] : []),
   ]
+}
+
+/**
+ * B6: os golpes do contra-ataque da carta (fora da vez: a ação da vez não conta, `acoes` null) em quem a atacou, de pé
+ * (senão o alvo que o app sugere), do mais forte ao mais fraco; a mesma ordem dos golpes da vez.
+ */
+function golpesDoContra(vista: VistaDoRobo, carta: CartaDaOrdem, atacanteTokenId: string): GolpeCandidato[] {
+  const lida = lerACarta(vista, carta, () => null)
+  if (lida === null) return []
+  const atacante = lida.vez.inimigos.find((lutador) => lutador.vaga.tokenId === atacanteTokenId)
+  return golpesNoAlvo(lida.vez, atacante ?? lida.alvo, lida.sugestao)
+}
+
+/** B6: o dano do melhor golpe que a vaga daria no contra-ataque em quem a atacou (0 = nenhum): a conta de `contraVale`. */
+function melhorGolpeDoContra(vista: VistaDoRobo, tokenId: string, atacanteTokenId: string): number {
+  const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === tokenId)
+  return carta === undefined ? 0 : (golpesDoContra(vista, carta, atacanteTokenId)[0]?.dano ?? 0)
+}
+
+/** O golpe com o `contraDe` do contra-ataque guardado; `null` = pedido que não golpeia (só o Atacar e a técnica contra-atacam). */
+function comContraDe(pedido: PedidoDeAcao, golpeId: string): PedidoDeAcao | null {
+  if (pedido.tipo === 'atacar' || pedido.tipo === 'habilidade') return { ...pedido, contraDe: golpeId }
+  return null
+}
+
+/** B6: o contra-ataque guardado que o robô usa agora: a vaga que o ganhou e o que tentar, em ordem. */
+export interface ContraDoRobo {
+  tokenId: string
+  pedidos: readonly PedidoDeAcao[]
+}
+
+/**
+ * B6 (opção `contraAtaque`): o primeiro contra-ataque guardado (`turnos.contras`, na ordem) de uma vaga da luta. Os golpes
+ * dela em quem a atacou, com `contraDe`, e por último o Mover, que gasta o contra sem golpe (sem ele, o guardado que
+ * nenhum golpe usa seria tentado de novo a cada passo). Quem executa tenta um por um, fora da vez, e a vez espera
+ * (`contrasQueSeguramAVez`). `null` = nenhum guardado, ou a opção desligada.
+ */
+export function contraDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): ContraDoRobo | null {
+  if (!opcoes.contraAtaque) return null
+  for (const contra of vista.turnos.contras ?? []) {
+    const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId)
+    if (carta === undefined || !vista.vagas.some((vaga) => vaga.tokenId === contra.tokenId)) continue
+    const golpes = golpesDoContra(vista, carta, contra.atacanteTokenId).flatMap((golpe) => {
+      const pedido = comContraDe(golpe.pedido, contra.golpeId)
+      return pedido === null ? [] : [pedido]
+    })
+    return { tokenId: contra.tokenId, pedidos: [...golpes, { tipo: 'mover', contraDe: contra.golpeId }] }
+  }
+  return null
 }
 
 /**
@@ -811,7 +901,7 @@ export function passivasDoRobo(vista: VistaDasPassivas, doRobo: (tokenId: string
 
 /** A próxima jogada do robô: a reação esperando, ou a vez; `null` = sem vez (a luta não começou ou a vez sumiu). */
 export function jogadaDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): JogadaDoRobo | null {
-  const pedido = reacaoPendente(vista)
+  const pedido = reacaoPendente(vista, opcoes)
   if (pedido !== null) return { tipo: 'reagir', pedido }
   const carta = cartaDaVez(vista.turnos)
   if (carta === null) return null
@@ -836,7 +926,9 @@ export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sis
  * B4: a opção do menu que liga a técnica que o robô usa na vez (a cura em `cura`; o Buff e o Debuff sem dano em
  * `apoio`); `null` = o golpe, que sai sempre. O "nunca usada" da tela diz a opção quando ela estava desligada.
  */
-export function opcaoDaTecnica(tecnica: TecnicaNoMenu): 'cura' | 'apoio' | null {
+export function opcaoDaTecnica(tecnica: TecnicaNoMenu): 'cura' | 'apoio' | 'reacoes' | null {
+  // B6: a técnica só de reação sai no lugar do d20, pela opção `reacoes`.
+  if (tecnica.tipo.tipo === 'reacao') return 'reacoes'
   const papel = papelDaTecnica(tecnica)
   if (papel === 'cura') return 'cura'
   return papel === 'ajuda' || papel === 'debuff' ? 'apoio' : null
@@ -848,6 +940,8 @@ function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: 
   if (tecnica.custo.tipo === 'pergunta') return 'custoPerguntado'
   if (tecnica.acao === null) return 'semAcao'
   if (custoQueDerruba(tecnica, personagem, sistema)) return 'custoQueDerruba'
+  // B6: a só de reação nunca sai na vez; no lugar do d20, a que anula ou vale contra Overload e Surpresa (`roboDaReacao.ts`).
+  if (tecnica.tipo.tipo === 'reacao') return reacaoQueORoboUsa(tecnica.cartao, tecnica.overload) ? null : 'reacaoQueNaoAnula'
   const papel = papelDaTecnica(tecnica)
   if (papel === 'cura') {
     // A cura de fora da luta: sem carga guardada e sem selo somando, como no começo da luta (o mesmo corte de `curas`).

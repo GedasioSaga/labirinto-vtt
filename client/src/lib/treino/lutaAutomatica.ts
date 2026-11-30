@@ -9,7 +9,7 @@ import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFich
 import { fimDaLuta, type FimDaLuta, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
-import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
+import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
 import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
@@ -261,6 +261,23 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     return null
   }
 
+  /** B6 (opção `contraAtaque`): o contra-ataque guardado vira golpe com `contraDe`, fora da vez (sem vez esperada, sem contar na vez). */
+  const contraAceito = (vista: VistaDoRobo): PassoDaLuta | null => {
+    const contra = contraDoRobo(vista, opcoes)
+    if (contra === null) return null
+    for (const pedido of contra.pedidos) {
+      if (loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, null, pedido)) return { tipo: 'agir', tokenId: contra.tokenId, pedido }
+    }
+    return null
+  }
+
+  /** A reação esperando primeiro; depois o contra-ataque guardado (a vez espera por ele, `contrasQueSeguramAVez`); depois a vez. */
+  const jogar = (vista: VistaDoRobo): PassoDaLuta => {
+    const jogada = jogadaDoRobo(vista, opcoes)
+    const contra = jogada?.tipo === 'reagir' ? null : contraAceito(vista)
+    return contra ?? executar(jogada, vista)
+  }
+
   const passo = (): PassoDaLuta | null => {
     if (fim !== null) return null
     const cena = cenaDeAgora()
@@ -274,7 +291,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       golpesNaVez: vez === null ? 0 : golpesNaVez(chaveDaVez(cena.turnos.rodada, vez)),
     }
     // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
-    const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? executar(jogadaDoRobo(vista, opcoes), vista)
+    const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? jogar(vista)
     passos += 1
     fim = fimDaLuta(mesa, relogio(), tetos)
     return feito
@@ -374,11 +391,15 @@ function contadorVazio(vaga: string): ContadorDaVaga {
   return { vaga, danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiuNaRodada: null, semSpNaRodada: null, usos: {} }
 }
 
+/** B6: a chave dos usos do contra-ataque (o golpe com `contraDe`): a tabela "mais usadas" o mostra como "Contra-ataque". */
+export const USO_DO_CONTRA = 'contra'
+
 /** O que o passo usou, pela chave dos usos; `null` = passo que não é uso (passar a vez, mover, parado). */
 function usoDoPasso(passo: PassoDaLuta): string | null {
   if (passo.tipo === 'agir') {
     const { pedido } = passo
     if (pedido.tipo === 'mover') return null
+    if ('contraDe' in pedido && pedido.contraDe !== undefined) return USO_DO_CONTRA
     return pedido.tipo === 'habilidade' ? pedido.cartaoId : pedido.tipo
   }
   if (passo.tipo === 'reagir' && passo.aceito && 'cartaoId' in passo.pedido) return passo.pedido.cartaoId

@@ -1,4 +1,4 @@
-import { MODIFICADOR_DA_REACAO_MAX, type GolpeDaBatalha, type PedidoDeReacao, type RolagemDaReacao, type SaidaDaReacao, type SeloDaBatalha } from '../batalha/combate'
+import { MODIFICADOR_DA_REACAO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type PedidoDeReacao, type RolagemDaReacao, type SaidaDaReacao, type SeloDaBatalha } from '../batalha/combate'
 import { saidasComOsSelos } from '../batalha/condicoes'
 import type { VezEsperada } from '../batalha/ponte'
 import { saidasDaRolagem } from '../batalha/reacao'
@@ -48,14 +48,46 @@ export function reacaoDoBoneco(
   modificador: number,
   selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'nome'>[] | undefined,
 ): PedidoDeReacao | null {
+  return reacaoDoRobo(golpes, bonecoTokenId, reage, modificador, selos, null)
+}
+
+/**
+ * B6 do balanceador completo: o que o robô do treino decide além do boneco (`lib/treino/roboDaReacao.ts` monta pelas
+ * opções dele). Sem escolhas (`null`), o passo é exatamente o do boneco.
+ */
+export interface EscolhasDaReacao {
+  /** A técnica de reação no lugar do d20 (antes dele); `null` = o d20 de sempre, e no Overload ou na Surpresa, receber o golpe. */
+  tecnica: (golpe: GolpeDaBatalha, alvo: AlvoDoGolpe) => PedidoDeReacao | null
+  /** Com o dado liberando o contra-ataque: `true` = "Contra-atacar" no lugar da melhor defesa. */
+  contra: (golpe: GolpeDaBatalha, alvo: AlvoDoGolpe) => boolean
+}
+
+/**
+ * O passo do boneco com as escolhas do robô do treino (B6): a técnica de reação vem antes do d20 (e é a única defesa do
+ * Overload e da Surpresa), e o contra-ataque, quando o dado o libera e as escolhas o querem, no lugar da melhor defesa.
+ * `escolhas` `null` = `reacaoDoBoneco`, letra por letra (a Arena do app e o site seguem com ele).
+ */
+export function reacaoDoRobo(
+  golpes: readonly GolpeDaBatalha[] | undefined,
+  tokenId: string,
+  reage: ReacaoDoBoneco,
+  modificador: number,
+  selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'nome'>[] | undefined,
+  escolhas: EscolhasDaReacao | null,
+): PedidoDeReacao | null {
   for (const golpe of golpes ?? []) {
-    const alvo = golpe.alvos.find((candidato) => candidato.tokenId === bonecoTokenId)
+    const alvo = golpe.alvos.find((candidato) => candidato.tokenId === tokenId)
     if (alvo === undefined || alvo.danoFinal !== undefined || !alvo.podeReagir) continue
+    if (reage === 'parado') return { tipo: 'naoReagir', golpeId: golpe.id, tokenId }
+    const tecnica = alvo.rolagem === undefined && escolhas !== null ? escolhas.tecnica(golpe, alvo) : null
+    if (tecnica !== null) return tecnica
     // Overload e Surpresa não rolam o d20 (só a técnica que vale contra eles defende, e o boneco não usa técnica): recebe o golpe.
-    if (reage === 'parado' || golpe.overload || golpe.surpresa) return { tipo: 'naoReagir', golpeId: golpe.id, tokenId: bonecoTokenId }
-    if (alvo.rolagem === undefined) return { tipo: 'rolar', golpeId: golpe.id, tokenId: bonecoTokenId, modificador: modificadorValido(modificador) }
-    const selosDoBoneco = (selos ?? []).filter((selo) => selo.tokenId === bonecoTokenId)
-    return { tipo: 'escolher', golpeId: golpe.id, tokenId: bonecoTokenId, saida: melhorDefesa(alvo.rolagem, selosDoBoneco) }
+    if (golpe.overload || golpe.surpresa) return { tipo: 'naoReagir', golpeId: golpe.id, tokenId }
+    if (alvo.rolagem === undefined) return { tipo: 'rolar', golpeId: golpe.id, tokenId, modificador: modificadorValido(modificador) }
+    const selosDeQuemReage = (selos ?? []).filter((selo) => selo.tokenId === tokenId)
+    const liberaOContra = escolhas !== null && saidasComOsSelos(saidasDaRolagem(alvo.rolagem), selosDeQuemReage).includes('contra')
+    const saida = liberaOContra && escolhas.contra(golpe, alvo) ? 'contra' : melhorDefesa(alvo.rolagem, selosDeQuemReage)
+    return { tipo: 'escolher', golpeId: golpe.id, tokenId, saida }
   }
   return null
 }

@@ -25,7 +25,7 @@ import {
   type VagaNoBalanco,
 } from './balanceadorComum'
 import { sementeDaLuta } from './cemLutas'
-import { lutaAutomatica, lutaContada } from './lutaAutomatica'
+import { lutaAutomatica, lutaContada, USO_DO_CONTRA } from './lutaAutomatica'
 import { coberturaDoBalanco, inventarioDaLuta } from './inventarioDaLuta'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
@@ -63,6 +63,7 @@ const NOME_DO_USO: Readonly<Record<string, string>> = {
   concentrar: 'Concentrar',
   transformar: 'Transformar',
   destransformar: 'Destransformar',
+  [USO_DO_CONTRA]: 'Contra-ataque',
 }
 
 /** B4: o que o robô considera e o catálogo do mestre, iguais no "Testar", no "Achar os números" e na luta típica. */

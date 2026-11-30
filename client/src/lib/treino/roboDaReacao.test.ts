@@ -1,0 +1,122 @@
+// @vitest-environment node
+/**
+ * B6 do balanceador completo (docs/design/balanceador-completo/PLANO.md, B6): o robô do treino DEFENDE COM A TÉCNICA DE
+ * REAÇÃO e CONTRA-ATACA. (1) O golpe de Overload contra quem tem a reação que vale contra Overload: ele usa. (2) O golpe
+ * forte (36% da vida de agora) contra quem tem a reação que anula: ele usa e paga o SP. (3) A mesma semente com as duas
+ * opções desligadas dá o registro de antes da B6, letra por letra (gravado em 30/11/2026 com o robô da main em 95b3a6fc,
+ * antes de a B6 mexer nele); ligadas, a técnica e o contra-ataque aparecem nos usos. Fichas inventadas; 3 testes.
+ */
+import { describe, expect, it } from 'vitest'
+import { hashEstavel } from '../itens/conversao/comum'
+import { numeroDaFicha, personagemDoArquivo, type Personagem } from '../personagem'
+import { lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
+import { comecarLuta, lutaAutomatica, lutaContada, type PedidoDeLuta } from './lutaAutomatica'
+import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './opcoesDoRobo'
+
+/** Teto de passos dos testes passo a passo: a luta acaba bem antes. */
+const PASSOS_MAX = 800
+/** 10 lutas contadas e 2 automáticas: acima dos 5 s de sempre do vitest numa máquina carregada. */
+const TEMPO_DAS_LUTAS_MS = 60_000
+
+function ficha(dados: Record<string, unknown>): Personagem {
+  const lida = personagemDoArquivo(dados)
+  if (lida === null) throw new Error('ficha de teste inválida')
+  return lida
+}
+
+/** O Zé (Força 60, 300 HP, 100 SP) com o Corte Duplo e as reações pedidas. */
+function zeCom(reacoes: readonly Record<string, unknown>[]): Personagem {
+  const base = ze(60)
+  return ficha({
+    id: base.id,
+    tipo: 'jogador',
+    nome: 'Zé',
+    recursos: { hp: 300, sp: 100 },
+    maximos: { hp: 300, sp: 100 },
+    atributos: { forca: 60, agilidade: 40 },
+    abas: {
+      armas: [{ id: 'arma_espada', nome: 'Espada', campos: { dano: '20' } }],
+      habilidades: [{ id: 'tec_corte', nome: 'Corte Duplo', campos: { acao: 'Simples', custo: '30 SP', tempo: '2', dano: 'Força + 60' } }, ...reacoes],
+    },
+    mochila: base.mochila,
+  })
+}
+
+/** Reação comum que anula ("esquiva do golpe"), 20 SP. */
+const PASSO_RAPIDO = { id: 'tec_passo', nome: 'Passo Rápido', campos: { acao: 'Reação', tipo: 'Reação', custo: '20 SP', efeito: 'Esquiva do golpe' } }
+/** Reação Overload que anula: a única que defende o golpe de Overload. */
+const MURALHA = { id: 'tec_muralha', nome: 'Muralha', campos: { acao: 'Reação | OVERLOAD', tipo: 'Reação', custo: '10 SP', efeito: 'Anula o golpe' } }
+
+/** O Marinheiro com o Canhão de Overload (Força 80 + 100 = 180: o golpe mais forte dele, uma vez por batalha). */
+const MARINHEIRO_DO_CANHAO = ficha({
+  id: 'pers_marinheiro',
+  tipo: 'npc',
+  nome: 'Marinheiro',
+  recursos: { hp: 600, sp: 0 },
+  maximos: { hp: 600, sp: 0 },
+  atributos: { forca: 80, agilidade: 30 },
+  abas: {
+    armas: [{ id: 'arma_sabre', nome: 'Sabre', campos: { dano: '30' } }],
+    habilidades: [{ id: 'tec_canhao', nome: 'Canhão', campos: { acao: 'Simples | OVERLOAD', dano: 'Força + 100' } }],
+  },
+  mochila: MARINHEIRO.mochila,
+})
+
+function pedido(a: Personagem, b: Personagem, semente: number, opcoes: OpcoesDoRobo): PedidoDeLuta {
+  return { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: a, lado: 'a' }, { ficha: b, lado: 'b' }]), semente, opcoes }
+}
+
+/** O SP de agora da cópia do Zé na mesa da luta. */
+function spDoZe(personagens: readonly Personagem[]): number {
+  const copia = personagens.find((personagem) => personagem.nome === 'Zé')
+  return copia === undefined ? Number.NaN : numeroDaFicha(copia.recursos, 'sp')
+}
+
+describe('a reação com técnica e o contra-ataque do robô (B6)', () => {
+  it('(1) golpe de Overload contra quem tem a reação que vale contra Overload: usa a técnica', () => {
+    const luta = comecarLuta(pedido(zeCom([PASSO_RAPIDO, MURALHA]), MARINHEIRO_DO_CANHAO, 7, OPCOES_DO_BALANCEADOR))
+    let defendeuOOverload = false
+    for (let passo = 0; passo < PASSOS_MAX && luta.fim() === null && !defendeuOOverload; passo += 1) {
+      const golpes = luta.cena().turnos.golpes ?? []
+      const feito = luta.passo()
+      if (feito?.tipo !== 'reagir' || feito.pedido.tipo !== 'tecnica') continue
+      const { golpeId, cartaoId } = feito.pedido
+      const golpe = golpes.find((candidato) => candidato.id === golpeId)
+      if (golpe?.overload !== true) continue
+      expect({ cartaoId, aceito: feito.aceito }).toEqual({ cartaoId: 'tec_muralha', aceito: true })
+      defendeuOOverload = true
+    }
+    expect(defendeuOOverload).toBe(true)
+  })
+
+  it('(2) golpe forte contra quem tem a reação que anula: usa e paga o SP', () => {
+    const luta = comecarLuta(pedido(zeCom([PASSO_RAPIDO]), MARINHEIRO, 7, OPCOES_DO_BALANCEADOR))
+    let pagou: { antes: number; depois: number } | null = null
+    for (let passo = 0; passo < PASSOS_MAX && luta.fim() === null && pagou === null; passo += 1) {
+      const antes = spDoZe(luta.mesa().personagens())
+      const feito = luta.passo()
+      if (feito?.tipo !== 'reagir' || feito.pedido.tipo !== 'tecnica') continue
+      expect({ cartaoId: feito.pedido.cartaoId, saida: feito.pedido.saida, aceito: feito.aceito }).toEqual({ cartaoId: 'tec_passo', saida: 'esquiva', aceito: true })
+      pagou = { antes, depois: spDoZe(luta.mesa().personagens()) }
+    }
+    expect(pagou).not.toBeNull()
+    expect((pagou?.antes ?? 0) - (pagou?.depois ?? 0)).toBe(20)
+  })
+
+  it(
+    '(3) mesma semente com as opções desligadas = o registro de antes; ligadas, a técnica e o contra-ataque nos usos',
+    () => {
+      const desligadas: OpcoesDoRobo = { ...OPCOES_DO_TREINO, reacoes: false, contraAtaque: false }
+      const resumo = lutaAutomatica(pedido(zeCom([PASSO_RAPIDO]), MARINHEIRO, 7, desligadas))
+      expect({ linhas: resumo.registro.length, hash: hashEstavel(JSON.stringify(resumo.registro)) }).toEqual({ linhas: 15, hash: '5e03380a3bdc9f02' })
+      const usos = new Map<string, number>()
+      for (let semente = 1; semente <= 10; semente += 1) {
+        for (const contador of lutaContada(pedido(zeCom([PASSO_RAPIDO]), MARINHEIRO, semente, OPCOES_DO_BALANCEADOR)).contadores) {
+          for (const [uso, vezes] of Object.entries(contador.usos)) usos.set(uso, (usos.get(uso) ?? 0) + vezes)
+        }
+      }
+      expect({ tecnica: (usos.get('tec_passo') ?? 0) > 0, contra: (usos.get('contra') ?? 0) > 0 }).toEqual({ tecnica: true, contra: true })
+    },
+    TEMPO_DAS_LUTAS_MS,
+  )
+})

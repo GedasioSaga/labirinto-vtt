@@ -1,5 +1,5 @@
 import type { BatalhaState } from '../../stores/batalha/tipos'
-import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../batalha/combate'
+import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, SaidaDaReacao } from '../batalha/combate'
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
@@ -49,8 +49,8 @@ function pula(motivo: string): Cobertura {
 const SEM_MAPA_ANDAR = 'andar, empurrar e puxar: a luta de teste não tem mapa, ninguém sai do lugar'
 const SEM_MAPA_AREA = 'área: a luta de teste não tem mapa, a técnica pega só o alvo escolhido'
 const SEM_MAPA_CHAO = 'zona e aura no chão: a luta de teste não tem mapa, elas não pegam ninguém'
-const SO_O_D20 = 'técnica de reação: o robô ainda se defende só com o d20'
-const SEM_ITENS = 'item da mochila: o robô ainda não usa consumíveis nem balas especiais'
+const TOMAR_DEPOIS_DO_DADO = 'tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'
+const SEM_ITENS ='item da mochila: o robô ainda não usa consumíveis nem balas especiais'
 const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
 const SEM_TAMANHO = 'tamanho do token: a luta de teste não tem mapa, o invocado ocupa só a casa dele'
 const SO_OS_ESCOLHIDOS = 'companions: na luta de teste entram só as fichas escolhidas'
@@ -61,13 +61,14 @@ const SO_DA_AVENTURA = 'batalha salva da aventura: a luta de teste não fica sal
 // ─── A técnica que o robô deixa de fora pela leitura dela (`motivoDoPulo` em robo.ts) ─────────────
 
 /** Por que o robô nunca manda a técnica na vez, lida a ficha. */
-export type PuloDoRobo = 'aMao' | 'custoPerguntado' | 'semAcao' | 'custoQueDerruba' | 'curaQueNaoDevolve' | 'curaComDano' | 'ajudaComDano' | 'danoIlegivel' | 'semPapel'
+export type PuloDoRobo = 'aMao' | 'custoPerguntado' | 'semAcao' | 'custoQueDerruba' | 'reacaoQueNaoAnula' | 'curaQueNaoDevolve' | 'curaComDano' | 'ajudaComDano' | 'danoIlegivel' | 'semPapel'
 
 export const PULOS_DO_ROBO: Readonly<Record<PuloDoRobo, string>> = {
   aMao: 'marcada À mão: o mestre a resolve na mesa, o robô não a usa',
   custoPerguntado: 'custo perguntado na hora: a tela perguntaria quanto pagar, o robô não usa',
   semAcao: 'sem ação que o robô leia na ficha: ele não sabe quando usar',
   custoQueDerruba: 'o custo em HP derrubaria quem usa',
+  reacaoQueNaoAnula: 'reação que não anula o golpe (metade, rolar o d20, ou o texto não diz): o robô só usa a que anula, ou a que vale contra Overload e Surpresa',
   curaQueNaoDevolve: 'cura que não devolve vida (só tira condições): o robô usa só a cura que devolve vida',
   curaComDano: 'cura que também dá dano: o robô não sabe se cura ou bate',
   ajudaComDano: 'ajuda com número de dano: o robô usa só a ajuda sem dano',
@@ -90,7 +91,8 @@ export const COBERTURA_DAS_PECAS = {
   /** Na técnica, marca no acerto (o motor) ou pela 1ª resposta do "Marcar?"; na passiva, o lembrete que o robô responde. */
   marca: pelaOpcao('marca'),
   invocacao: pelaOpcao('invocacao'),
-  devolve: pula('Devolve o golpe: vem com a técnica de reação, e o robô ainda se defende só com o d20'),
+  /** B6: vem com a técnica de reação; com "duas saídas", o robô defende (a saída que anula) e nunca toma o golpe para devolver. */
+  devolve: pelaOpcao('reacoes'),
   valor: MOTOR,
   resiste: MOTOR,
   /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
@@ -126,8 +128,9 @@ export const COBERTURA_DA_CONDICAO_POSTA = {
 
 export const COBERTURA_DOS_USOS = {
   ativa: SEMPRE,
-  reacao: pula(SO_O_D20),
-  /** Na vez, como ativa; como reação, o d20 (o pedido `tecnica`, abaixo). */
+  /** B6 (`roboDaReacao.ts`): no lugar do d20, a que anula o golpe forte e a que vale contra Overload e Surpresa. */
+  reacao: pelaOpcao('reacoes'),
+  /** Na vez, como ativa; como reação, a mesma escolha da `reacao` (o pedido `tecnica`, abaixo). */
   ativaOuReacao: SEMPRE,
   passiva: pelaOpcao('passivas'),
   /**
@@ -251,18 +254,20 @@ export const COBERTURA_DOS_PEDIDOS = {
   atacar: SEMPRE,
   habilidade: SEMPRE,
   concentrar: pelaOpcao('concentrar'),
+  /** B6: só gasta o contra-ataque guardado que nenhum golpe usou (`contraDoRobo`); andar de verdade é do mapa (B7). */
   mover: pula(SEM_MAPA_ANDAR),
   transformar: pelaOpcao('formas'),
   destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
   item: pula(SEM_ITENS),
   rolar: SEMPRE,
   rerolar: pula('rerolar com Ponto Saga: o robô não gasta Ponto Saga'),
-  /** A melhor saída que o dado liberou (esquiva, metade, cheio), nunca o contra-ataque. */
+  /** A melhor saída que o dado liberou (esquiva, metade, cheio); o contra-ataque, só com a opção `contraAtaque` (B6). */
   escolher: SEMPRE,
   /** A vaga "Fica parado", e o golpe de Overload ou Surpresa. */
   naoReagir: SEMPRE,
-  passar: pula('tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'),
-  tecnica: pula(SO_O_D20),
+  passar: pula(TOMAR_DEPOIS_DO_DADO),
+  /** B6: a técnica de reação antes do d20 (`tecnicaDaReacao`, a escolha única); "por perto" (`por`) fica para o mapa (B7). */
+  tecnica: pelaOpcao('reacoes'),
   semDano: pula('passar sem dano: é decisão do mestre na mesa, a luta de teste não tem mestre'),
   /** O "Ativar" da passiva pronta; o lembrete, abaixo. */
   passiva: pelaOpcao('passivas'),
@@ -327,6 +332,22 @@ export const COBERTURA_DAS_RESPOSTAS_DA_MARCA = {
   /** Quando nada vale (SP curto, alvo já marcado), e sempre com a opção `marca` desligada. */
   agoraNao: SEMPRE,
 } satisfies Record<ComoMarca, Cobertura>
+
+/** B6: as saídas da reação (`SaidaDaReacao`): a que o robô escolhe depois do d20 (`escolher`) e as que o motor dá sozinho. */
+export const COBERTURA_DAS_SAIDAS_DA_REACAO = {
+  /** O 1 natural: o motor manda, nenhuma saída o tira. */
+  critico: MOTOR,
+  cheio: SEMPRE,
+  metade: SEMPRE,
+  esquiva: SEMPRE,
+  /** Com o 20: quando o melhor golpe dele vale mais que a metade do dano que a esquiva evitaria (`contraVale`), e o guardado vira golpe. */
+  contra: pelaOpcao('contraAtaque'),
+  /** O "Fica parado" (a vaga do Judge), e o golpe de Overload ou Surpresa sem técnica que valha contra ele. */
+  naoReagiu: SEMPRE,
+  passou: pula(TOMAR_DEPOIS_DO_DADO),
+  /** O golpe que não deixa reagir (o Buff, o de Overload contra quem não tem a técnica): o motor resolve. */
+  semReacao: MOTOR,
+} satisfies Record<SaidaDaReacao, Cobertura>
 
 // ─── As funções da store da batalha e as capacidades da mesa ────────────────
 
@@ -447,6 +468,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
   pedidos: COBERTURA_DOS_PEDIDOS,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
+  saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,
   acoesDaLoja: COBERTURA_DAS_ACOES_DA_LOJA,
   mesa: COBERTURA_DA_MESA,
