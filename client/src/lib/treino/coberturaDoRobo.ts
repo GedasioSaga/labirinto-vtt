@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
-import type { FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
@@ -159,6 +159,20 @@ export const COBERTURA_DO_ENQUANTO_DA_PASSIVA = {
   gatilho: MOTOR,
   resiste: MOTOR,
 } satisfies Record<PecaComEnquanto['tipo'], Cobertura>
+
+/**
+ * Laboratório L5 (GAT): os gatilhos novos da peça Dispara sozinha. O "ao derrubar" e o "ao esquivar" e o "de quem" são motor:
+ * o host vê no rastro do golpe quem derrubou e quem desviou e dispara a passiva de quem escuta (o dono, as criaturas dele,
+ * o aliado perto). O "Age fora da vez" do gatilho dá a ação guardada, que o robô usa como o contra-ataque (a opção
+ * `contraAtaque`, como o efeito da técnica na L3). O caso do robô: lib/treino/roboDosGatilhos.test.ts.
+ */
+export const COBERTURA_DOS_GATILHOS_NOVOS = {
+  aoDerrubar: MOTOR,
+  aoEsquivar: MOTOR,
+  'deQuem:criaturas': MOTOR,
+  'deQuem:aliado': MOTOR,
+  foraDaVez: pelaOpcao('contraAtaque'),
+} satisfies Record<Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'>, Cobertura>
 
 /**
  * Laboratório L4 (FOR): as variáveis da batalha na fórmula (a vida, a máxima e a que falta, o SP, o máximo e o que falta, e
@@ -748,6 +762,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,
   requisitosDoSoSe: COBERTURA_DOS_REQUISITOS_DO_SO_SE,
   enquantoDaPassiva: COBERTURA_DO_ENQUANTO_DA_PASSIVA,
+  gatilhosNovos: COBERTURA_DOS_GATILHOS_NOVOS,
   ondeAFormulaLe: COBERTURA_DE_ONDE_A_FORMULA_LE,
   opcoesDaSaida: COBERTURA_DAS_OPCOES_DA_SAIDA,
   saidas: COBERTURA_DAS_SAIDAS,

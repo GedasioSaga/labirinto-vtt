@@ -12,7 +12,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
@@ -730,15 +730,30 @@ function primeiraMaiuscula(texto: string): string {
 }
 
 
-const QUANDO_O_GATILHO: Readonly<Record<QuandoOGatilhoDispara, (n: number) => string>> = {
+/** L5 (GAT): quem vive o acontecimento na frase ("o dono", "uma criatura do dono", "um aliado a até 3 casas") e o "de" dele. */
+interface QuemNaFrase {
+  quem: string
+  de: string
+}
+const O_DONO: QuemNaFrase = { quem: 'o dono', de: 'do dono' }
+
+function quemNaFrase(deQuem: DeQuemDoGatilho | undefined): QuemNaFrase {
+  if (deQuem === undefined) return O_DONO
+  const quem = deQuem.tipo === 'criaturas' ? 'uma criatura do dono' : `um aliado a até ${deQuem.casas} ${deQuem.casas === 1 ? 'casa' : 'casas'}`
+  return { quem, de: `de ${quem}` }
+}
+
+const QUANDO_O_GATILHO: Readonly<Record<QuandoOGatilhoDispara, (n: number, de: QuemNaFrase) => string>> = {
   inicio: () => 'no início da batalha',
   comeco: () => 'no começo de cada vez do dono',
   rodada: (n) => `na rodada ${n}`,
-  vidaAbaixo: (n) => `quando a vida do dono cair abaixo de ${n}%`,
-  aoReceber: () => 'quando o dono recebe dano',
-  aoAcertar: () => 'quando o dono acerta um golpe',
-  aoCair: () => 'quando o dono cai a 0 de vida',
+  vidaAbaixo: (n, de) => `quando a vida ${de.de} cair abaixo de ${n}%`,
+  aoReceber: (_n, de) => `quando ${de.quem} recebe dano`,
+  aoAcertar: (_n, de) => `quando ${de.quem} acerta um golpe`,
+  aoCair: (_n, de) => `quando ${de.quem} cai a 0 de vida`,
   aoSerAtingido: () => 'quando o dono é atingido, antes do dano',
+  aoDerrubar: (_n, de) => `quando ${de.quem} derruba alguém (leva a 0 de vida)`,
+  aoEsquivar: (_n, de) => `quando ${de.quem} esquiva de um golpe`,
 }
 
 /** O "Anula o dano": "não toma o dano (toma 0), a não ser que o golpe tenha Haki, até 1 vez por rodada; para anular, paga 20 SP ou passa num teste de Agilidade CD 12". */
@@ -765,6 +780,10 @@ function fraseDoEfeitoDoGatilho(efeito: EfeitoDoGatilho, ficha?: FichaDaPrevia):
       return `avisa o mestre ("${efeito.texto}")`
     case 'anula':
       return fraseDoAnula(efeito, ficha)
+    case 'foraDaVez': {
+      const pode = efeito.acao === 'qualquer' ? 'Atacar, Habilidade ou Mover' : efeito.acao === 'atacar' ? 'só Atacar' : `só ${efeito.acao.tecnica}`
+      return `age fora da vez na hora (${pode}${efeito.deGraca ? ', de graça' : ''})`
+    }
   }
 }
 
@@ -854,7 +873,7 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       const pergunta = peca.pergunta ? ' Pergunta antes de disparar.' : ''
       // Kit magnético (E2): o "só em" do gatilho de golpe ("Ao acertar (só nos golpes corpo a corpo)").
       const filtro = peca.se === undefined ? '' : ` (${fraseDoValeEm(peca.se)})`
-      return `Sozinha, sem gastar ação: ${QUANDO_O_GATILHO[peca.quando](peca.n)}${filtro}${vezes}${fica}, ${peca.efeitos.map((efeito) => fraseDoEfeitoDoGatilho(efeito, ficha)).join(' e ')}.${pergunta}`
+      return `Sozinha, sem gastar ação: ${QUANDO_O_GATILHO[peca.quando](peca.n, quemNaFrase(peca.deQuem))}${filtro}${vezes}${fica}, ${peca.efeitos.map((efeito) => fraseDoEfeitoDoGatilho(efeito, ficha)).join(' e ')}.${pergunta}`
     }
     case 'raca': {
       const partes = [

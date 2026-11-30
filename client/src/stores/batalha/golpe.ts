@@ -58,7 +58,7 @@ import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
 import { contaDaVolta, motivoDaReacaoComTecnica, quantoVolta, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
-import { casaNaAreaVirada, distanciaEntreFichas, pegadaDaFicha } from '../../lib/batalha/area'
+import { casaNaAreaVirada, pegadaDaFicha } from '../../lib/batalha/area'
 import { guardaNoAlvo, parteDaGuarda } from '../../lib/batalha/guarda'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { armasDe, limiteDeArmas, recursoDoEscudo, tecnicaPorId, tecnicasDe } from '../../lib/batalha/leituraDaFicha'
@@ -373,22 +373,11 @@ function contadorDeExtra(valor: number): number {
 
 /** O golpe preso ao núcleo da store, às formas e aos selos. */
 export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDosSelos: SelosDaBatalha) {
-  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao, comAZonaDoGolpe } = nucleo
+  // L3 (GUA) e L5 (GAT): a distância entre duas fichas da cena mora no núcleo (`casasNaCena`), um lugar só.
+  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao, comAZonaDoGolpe, casasNaCena } = nucleo
   const { cansarNoOverload, subidaDoPedido, mudarForma } = fatiaDasFormas
   const { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe } = fatiaDosSelos
   /** Pedido de 27/11/2026: o que o "toma 0" do acerto precisa (quem cobra o SP, o d20 do host, o nome do alvo). */
-  /** L3 (GUA): a distância de borda a borda entre duas fichas da cena; a mesa sem mapa (o treino, a Arena) ou a ficha fora dele = `null`. */
-  const casasNaCena =
-    (sceneKey: string) =>
-    (deTokenId: string, ateTokenId: string): number | null => {
-      const pegada = (tokenId: string) => {
-        const posicao = mesa.posicaoDoToken?.(sceneKey, tokenId) ?? null
-        return posicao === null ? null : (posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, tokenId)?.size))
-      }
-      const de = pegada(deTokenId)
-      const ate = pegada(ateTokenId)
-      return de === null || ate === null ? null : distanciaEntreFichas(de, ate)
-    }
   const paraAnular = (autor: AutorDaAcao, turnos: TurnosDaCena, sceneKey: string): ContextoDaAnulacao => ({ quem: quemNaFicha(autor), rolarD20: deps.rolarD20, nomeDoToken: nomeDoTokenNa(turnos, mesa.personagens()), casasEntre: casasNaCena(sceneKey) })
 
   /**

@@ -23,8 +23,8 @@ import { lerCondicaoPropria } from '../condicoesProprias'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import type { MecanicaV1, ReacaoDaMecanica } from '../batalha/mecanica/modelo'
-import type { PecaDevolve } from '../batalha/mecanica/pecas'
-import { mecanicaDoModelo, type IdDoModelo } from '../batalha/mecanica/modelos'
+import type { PecaDevolve, PecaGatilho } from '../batalha/mecanica/pecas'
+import { mecanicaDoModelo, mecanicaDoModeloNovo, type IdDoModelo } from '../batalha/mecanica/modelos'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../batalha/requisitos/modelo'
 import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
 import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../personagem'
@@ -96,6 +96,17 @@ export function revide(dono: Personagem): CartaoDaFicha {
  */
 export function comandoAtaque(dono: Personagem): CartaoDaFicha {
   return tecnica('Comando: Ataque!', dono, (buff) => ({ ...buff, custos: [], limite: { recarga: 2 }, efeitos: [{ tipo: 'foraDaVez', acao: 'atacar', deGraca: true, de: 'alvo' }] }), 'buff')
+}
+
+/**
+ * L5 (GAT): a passiva com uma peça Dispara sozinha, como o Salvar do editor grava (a base de toda passiva montada, o Fôlego
+ * de Batalha, só com esta peça). Recusada = erro (é bug do caso).
+ */
+export function passivaComGatilho(nome: string, dono: Personagem, gatilho: Omit<PecaGatilho, 'tipo' | 'n' | 'vezes' | 'pergunta'>): CartaoDaFicha {
+  const mecanica: MecanicaV1 = { ...mecanicaDoModeloNovo('folegoDeBatalha', SISTEMA_DO_LABORATORIO), pecas: [{ tipo: 'gatilho', n: 2, vezes: 'sempre', pergunta: false, ...gatilho }] }
+  const montado = cartaoComAMecanica(novoCartao(nome), mecanica, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
+  if (montado === null) throw new Error(`o editor recusou ${nome}`)
+  return montado
 }
 
 /** A ficha com mais técnicas no fim da aba (o teste que precisa de uma técnica que a persona não tem). */

@@ -26,7 +26,7 @@ import { normalizar } from './formula'
 import { motivoDoAtivarDaMarca, passivaDaMarca, textoDoCustoDaMarca } from './marca'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, CAMPO_DO_TEMPO, ehOverload, lerCusto, lerTempo, recursoDoCusto, tecnicaPorId, tecnicasComForma, vezesDeRecarga, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
-import { GATILHO_ANTES_DO_DANO, type QuandoOGatilhoDispara } from './mecanica/pecas'
+import { GATILHO_ANTES_DO_DANO, type DeQuemDoGatilho, type QuandoOGatilhoDispara } from './mecanica/pecas'
 import { textoDoLimiteDoAnula, type RegraDoAnula } from './anulaODano'
 import { mecanicaDoCartao, type GatilhoAMao } from './mecanicasAMao'
 import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
@@ -823,13 +823,19 @@ const QUANDO_NA_TIRA: Readonly<Record<QuandoOGatilhoDispara, string>> = {
   aoAcertar: 'Ao acertar',
   aoCair: 'Ao cair',
   aoSerAtingido: 'Ao ser atingido (antes do dano)',
+  aoDerrubar: 'Ao derrubar',
+  aoEsquivar: 'Ao esquivar',
 }
 
-/** "Ao receber dano", "Na rodada 3", "Vida abaixo de 50%": quando o gatilho dispara. */
-export function quandoDoGatilho(gatilho: Pick<GatilhoAMao, 'quando' | 'n'>): string {
-  if (gatilho.quando === 'rodada') return `Na rodada ${gatilho.n}`
-  if (gatilho.quando === 'vidaAbaixo') return `Vida abaixo de ${gatilho.n}%`
-  return QUANDO_NA_TIRA[gatilho.quando]
+/** L5 (GAT): o "de quem" na tira e no registro: "das minhas criaturas", "de um aliado a até 3 casas". */
+export function textoDoDeQuem(deQuem: DeQuemDoGatilho): string {
+  return deQuem.tipo === 'criaturas' ? 'das minhas criaturas' : `de um aliado a até ${deQuem.casas} ${deQuem.casas === 1 ? 'casa' : 'casas'}`
+}
+
+/** "Ao receber dano", "Na rodada 3", "Vida abaixo de 50%", "Ao cair (das minhas criaturas)": quando o gatilho dispara. */
+export function quandoDoGatilho(gatilho: Pick<GatilhoAMao, 'quando' | 'n'> & Partial<Pick<GatilhoAMao, 'deQuem'>>): string {
+  const quando = gatilho.quando === 'rodada' ? `Na rodada ${gatilho.n}` : gatilho.quando === 'vidaAbaixo' ? `Vida abaixo de ${gatilho.n}%` : QUANDO_NA_TIRA[gatilho.quando]
+  return gatilho.deQuem === undefined ? quando : `${quando} (${textoDoDeQuem(gatilho.deQuem)})`
 }
 
 /** A linha do gatilho na tira: quando, quantas vezes e se pergunta antes. O "Anula o dano" diz o limite dele. */
@@ -885,6 +891,32 @@ export interface EventoDoGatilho {
   alvoTokenId?: string
   /** Kit magnético (E2): os fatos do golpe que disparou (o "só em" do gatilho confere); ausente = sem golpe (o filtro não passa). */
   golpe?: FatosDoGolpe
+  /** L5 (GAT): a ficha de quem o acontecimento é (a distância do "aliado a até N casas"); ausente = sem distância (vale). */
+  tokenId?: string
+  /** L5 (GAT): o golpe que disparou já era fora da vez (o "Age fora da vez" do gatilho não gera outro). */
+  foraDaVez?: true
+}
+
+/**
+ * L5 (GAT): o que o "de quem" lê da luta: o lado de cada um, a distância entre duas fichas (`null` = sem mapa, vale) e as
+ * criaturas de cada dono (invocados e companions). Ausente = só o "do próprio dono" dispara.
+ */
+export interface VizinhancaDoGatilho {
+  mesmoLado: (personagemId: string, outroId: string) => boolean
+  casasEntre: (deTokenId: string, ateTokenId: string) => number | null
+  criaturasDe: (donoPersonagemId: string) => ReadonlySet<string>
+}
+
+/** L5 (GAT): o acontecimento é de quem o gatilho escuta (o próprio dono, uma criatura dele, um aliado perto). */
+function deQuemOuve(gatilho: GatilhoAMao, evento: EventoDoGatilho, personagemId: string, tokenId: string, vizinhanca: VizinhancaDoGatilho | undefined): boolean {
+  const deQuem = gatilho.deQuem
+  const sujeito = evento.personagemId
+  if (deQuem === undefined) return sujeito === undefined || sujeito === personagemId
+  if (sujeito === undefined || sujeito === personagemId || vizinhanca === undefined) return false
+  if (deQuem.tipo === 'criaturas') return vizinhanca.criaturasDe(personagemId).has(sujeito)
+  if (!vizinhanca.mesmoLado(personagemId, sujeito)) return false
+  const casas = evento.tokenId === undefined ? null : vizinhanca.casasEntre(tokenId, evento.tokenId)
+  return casas === null || casas <= deQuem.casas
 }
 
 /** Um gatilho que disparou agora. */
@@ -899,6 +931,8 @@ export interface DisparoDoGatilho {
   chave: string
   /** Onde vai o selo "no alvo" (quem bateu, quem o dono acertou); ausente = o selo no alvo não pega. */
   alvoTokenId?: string
+  /** L5 (GAT): o golpe que disparou já era fora da vez: o "Age fora da vez" do gatilho não dá outra ação. */
+  doForaDaVez?: true
 }
 
 /** A vida acima de 0 e abaixo de `porcento`% (o "Vida abaixo de N%": quem caiu é o "Ao cair"). */
@@ -925,12 +959,13 @@ function gatilhoBateNoEvento(gatilho: GatilhoAMao, momento: QuandoOGatilhoDispar
  * disparou (chave em `lembradas`) fica de fora, e o gatilho com lembrete esperando também (um lembrete
  * por passiva). A passiva de texto nunca entra aqui (segue `passivasQueDisparam`).
  */
-export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCena, mesa: FichasDaPassiva): DisparoDoGatilho[] {
+export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCena, mesa: FichasDaPassiva, vizinhanca?: VizinhancaDoGatilho): DisparoDoGatilho[] {
   const { sistema } = mesa
   if (sistema === null) return []
   const disparos: DisparoDoGatilho[] = []
+  // L5 (GAT): a vida do "Vida abaixo de N%" é a de quem o acontecimento é (o dono, a criatura, o aliado).
+  const sujeito = evento.personagemId === undefined ? undefined : mesa.personagens.find((candidato) => candidato.id === evento.personagemId)
   for (const { personagemId, tokenId } of combatentes(turnos)) {
-    if (evento.personagemId !== undefined && evento.personagemId !== personagemId) continue
     const personagem = mesa.personagens.find((candidato) => candidato.id === personagemId)
     if (personagem === undefined) continue
     const combate = turnos.combate?.[personagemId]
@@ -939,15 +974,17 @@ export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCen
       if (!ehPassivaMontada(cartao)) continue
       gatilhosDaPassiva(cartao).forEach((gatilho, indice) => {
         const chave = chaveDoGatilhoDaPeca(cartao.id, indice)
+        if (!deQuemOuve(gatilho, evento, personagemId, tokenId, vizinhanca)) return
         if (gatilho.umaPorBatalha === true && lembradas.includes(chave)) return
         if (gatilho.pergunta === true && lembreteDe(combate, cartao.id) !== null) return
-        if (!gatilhoBateNoEvento(gatilho, evento.momento, turnos.rodada, personagem, sistema)) return
+        if (!gatilhoBateNoEvento(gatilho, evento.momento, turnos.rodada, sujeito ?? personagem, sistema)) return
         // Kit magnético (E2): o "só em" só dispara no golpe que passa no filtro (sem golpe, não passa).
         if (gatilho.se !== undefined && (evento.golpe === undefined || !golpeVale(gatilho.se, evento.golpe))) return
         // L4 (SOS 1): o "Enquanto" só deixa disparar com o estado de agora do dono.
         if (gatilho.enquanto !== undefined && !enquantoVale(gatilho.enquanto, retratoDoDono(personagem, sistema, combate, nomesDosSelos(turnos.selos, tokenId)))) return
         const disparo: DisparoDoGatilho = { personagemId, tokenId, cartaoId: cartao.id, indice, gatilho, chave }
         if (evento.alvoTokenId !== undefined) disparo.alvoTokenId = evento.alvoTokenId
+        if (evento.foraDaVez === true) disparo.doForaDaVez = true
         disparos.push(disparo)
       })
     }

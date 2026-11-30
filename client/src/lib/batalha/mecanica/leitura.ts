@@ -675,6 +675,12 @@ function gatilhoDaPeca(peca: PecaGatilho, nomeDoCartao: string): GatilhoAMao {
         const { tipo: _tipo, ...regra } = efeito
         return { tipo: 'anula', regra }
       }
+      case 'foraDaVez': {
+        const fora: Extract<EfeitoDoGatilhoAMao, { tipo: 'foraDaVez' }> = { tipo: 'foraDaVez' }
+        if (efeito.acao !== 'qualquer') fora.so = efeito.acao
+        if (efeito.deGraca) fora.deGraca = true
+        return fora
+      }
     }
   })
   const gatilho: GatilhoAMao = { quando: peca.quando, n: peca.n, efeitos }
@@ -685,6 +691,8 @@ function gatilhoDaPeca(peca: PecaGatilho, nomeDoCartao: string): GatilhoAMao {
   if (peca.se !== undefined) gatilho.se = peca.se
   // L4 (SOS 1): o "Enquanto", conferido no disparo com o retrato do dono.
   if (peca.soSe !== undefined) gatilho.enquanto = peca.soSe
+  // L5 (GAT): o "de quem", conferido no disparo.
+  if (peca.deQuem !== undefined) gatilho.deQuem = peca.deQuem
   return gatilho
 }
 

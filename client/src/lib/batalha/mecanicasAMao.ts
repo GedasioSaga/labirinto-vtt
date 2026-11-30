@@ -6,7 +6,7 @@ import { CONDICAO_DO_TIPO } from './mecanica/golpe'
 import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type LadoDoEfeito, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
-import type { AcaoDaTecnica, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, ParteDoBonus, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
+import type { AcaoDaTecnica, ForaDaVezDoGolpe, SoForaDaVez, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, ParteDoBonus, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
 import { textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DesvioDoInvocado, type DuracaoDoInvocado, type ForcaDoUltra, type MoldeDoInvocado, type MoverDaResposta, type NumeroDaInvocacao, type TamanhoDoInvocado, type VoltaDoGolpe } from './mecanica/pecas'
 export { textoDaVolta, type VoltaDoGolpe }
 import { CAMPO_DO_DANO, normalizar } from './formula'
@@ -19,7 +19,7 @@ import { enquantoVale, type SoSe } from './requisitos/soSe'
 import type { QuemUsaNoContexto } from './requisitos/contexto'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 import { temEtiqueta } from './etiquetas'
-import type { QuandoOGatilhoDispara } from './mecanica/pecas'
+import type { DeQuemDoGatilho, QuandoOGatilhoDispara } from './mecanica/pecas'
 
 /**
  * AS MECÂNICAS DAS FICHAS DE HOJE, PROGRAMADAS À MÃO (conserto das fichas F2;
@@ -397,6 +397,8 @@ export type EfeitoDoGatilhoAMao =
   | { tipo: 'escudo'; valor: number }
   | { tipo: 'aviso'; texto: string }
   | { tipo: 'anula'; regra: RegraDoAnula }
+  /** L5 (GAT): o dono ganha a ação fora da vez na hora (`so` ausente = qualquer; `deGraca` = sem pagar o custo). */
+  | { tipo: 'foraDaVez'; so?: SoForaDaVez; deGraca?: true }
 
 /**
  * D3 e D6 (a peça Dispara sozinha, só na passiva): quando `quando` acontece (`n` = a rodada do
@@ -415,6 +417,8 @@ export interface GatilhoAMao {
   efeitos: readonly EfeitoDoGatilhoAMao[]
   /** L4 (SOS 1): o "Enquanto": só dispara enquanto o estado do dono for verdade; ausente = sempre. */
   enquanto?: SoSe
+  /** L5 (GAT): de quem é o acontecimento; ausente = do próprio dono. */
+  deQuem?: DeQuemDoGatilho
 }
 
 /** L4 (SOS 1): o Muda atributo da passiva: soma no dono (os `mods`, pelo id do motor), enquanto o "Enquanto" valer. */

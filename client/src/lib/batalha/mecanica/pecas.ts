@@ -1,5 +1,5 @@
 import type { Modificador } from '../../personagem'
-import { NOME_DO_SELO_MAX } from '../combate'
+import { NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX, type SoForaDaVez } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { Numero, NumeroSimples, TipoQueBate } from './modelo'
@@ -226,9 +226,22 @@ export interface PecaImbuir {
 
 /**
  * Quando o gatilho dispara (`GATILHOS` do protótipo). Pedido de 27/11/2026: `aoSerAtingido` = "Ao ser
- * atingido (antes do dano)", que dispara dentro do golpe, sozinho, e só leva o "Anula o dano".
+ * atingido (antes do dano)", que dispara dentro do golpe, sozinho, e só leva o "Anula o dano". L5 do laboratório (GAT):
+ * `aoDerrubar` = quem bate leva alguém a 0; `aoEsquivar` = desviou do golpe (a reação deu "esquiva").
  */
-export type QuandoOGatilhoDispara = 'inicio' | 'comeco' | 'rodada' | 'vidaAbaixo' | 'aoReceber' | 'aoAcertar' | 'aoCair' | 'aoSerAtingido'
+export type QuandoOGatilhoDispara = 'inicio' | 'comeco' | 'rodada' | 'vidaAbaixo' | 'aoReceber' | 'aoAcertar' | 'aoCair' | 'aoSerAtingido' | 'aoDerrubar' | 'aoEsquivar'
+
+/**
+ * L5 do laboratório (GAT): de quem é o acontecimento que dispara o gatilho. Ausente = do próprio dono (o de antes);
+ * `criaturas` = de um invocado ou companion dele; `aliado` = de um aliado na luta a até `casas` casas (sem mapa, vale).
+ */
+export type DeQuemDoGatilho = { tipo: 'criaturas' } | { tipo: 'aliado'; casas: number }
+
+/** L5 (GAT): os gatilhos que vêm de um acontecimento com alguém (o "de quem" só vale neles). */
+export const GATILHOS_COM_DE_QUEM: readonly QuandoOGatilhoDispara[] = ['vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoDerrubar', 'aoEsquivar']
+
+/** L5 (GAT): o teto do "aliado a até N casas". */
+export const CASAS_DO_DE_QUEM_MAX = 30
 
 /** O gatilho que dispara antes do dano, no golpe (o único que leva o "Anula o dano"). */
 export const GATILHO_ANTES_DO_DANO: QuandoOGatilhoDispara = 'aoSerAtingido'
@@ -242,6 +255,11 @@ export type EfeitoDoGatilho =
   | { tipo: 'condAlvo'; condicao: CondicaoDaPeca }
   | { tipo: 'aviso'; texto: string }
   | ({ tipo: 'anula' } & RegraDoAnula)
+  /**
+   * L5 do laboratório (GAT): o "Age fora da vez" do gatilho: o dono ganha uma ação na hora (o contra-ataque de hoje,
+   * generalizado na L3): qualquer, só o Atacar (o golpe grátis) ou só a técnica X (ligar a forma, chamar a invocação).
+   */
+  | { tipo: 'foraDaVez'; acao: 'qualquer' | SoForaDaVez; deGraca: boolean }
 
 /** Quando algo acontece, faz o efeito sem gastar ação (mecânica 3; só na passiva). */
 export interface PecaGatilho {
@@ -262,10 +280,12 @@ export interface PecaGatilho {
   efeitos: readonly EfeitoDoGatilho[]
   /** L4 (SOS 1, versão 10): o "Enquanto": só dispara enquanto o estado do dono for verdade. Ausente = sempre. */
   soSe?: SoSe
+  /** L5 (GAT, versão 11): de quem é o acontecimento (`GATILHOS_COM_DE_QUEM`). Ausente = do próprio dono. */
+  deQuem?: DeQuemDoGatilho
 }
 
 /** Kit magnético (E2): os gatilhos que vêm de um golpe, os únicos com o "só em" (o "Ao ser atingido" filtra pelo Anula, E4). */
-export const GATILHOS_DE_GOLPE: readonly QuandoOGatilhoDispara[] = ['aoAcertar', 'aoReceber']
+export const GATILHOS_DE_GOLPE: readonly QuandoOGatilhoDispara[] = ['aoAcertar', 'aoReceber', 'aoDerrubar', 'aoEsquivar']
 
 /** Sempre ligada: corta dano, soma dano, proíbe desviar (mecânica 4; só na passiva). */
 export interface PecaRaca {
@@ -962,7 +982,7 @@ function lerImbuir(peca: Cru, onde: string): PecaImbuir {
   return { tipo: 'imbuir', elementos, ...comVale }
 }
 
-const QUANDOS: readonly QuandoOGatilhoDispara[] = ['inicio', 'comeco', 'rodada', 'vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoSerAtingido']
+const QUANDOS: readonly QuandoOGatilhoDispara[] = ['inicio', 'comeco', 'rodada', 'vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoSerAtingido', 'aoDerrubar', 'aoEsquivar']
 
 function excecaoDoAnula(valor: unknown, onde: string): ExcecaoDoAnula {
   return excecaoLida(valor) ?? torta(`${onde}: a exceção é um tipo de dano ou um nome (até ${NOME_DA_EXCECAO_MAX} letras)`)
@@ -989,7 +1009,7 @@ function lerAnula(peca: Cru, onde: string): EfeitoDoGatilho {
 
 function efeitoDoGatilho(valor: unknown, onde: string): EfeitoDoGatilho {
   const peca = registro(valor, onde)
-  const tipo = umDe(peca.tipo, ['atributo', 'recuperar', 'escudo', 'condSi', 'condAlvo', 'aviso', 'anula'] as const, `${onde} (tipo)`)
+  const tipo = umDe(peca.tipo, ['atributo', 'recuperar', 'escudo', 'condSi', 'condAlvo', 'aviso', 'anula', 'foraDaVez'] as const, `${onde} (tipo)`)
   switch (tipo) {
     case 'atributo': {
       soChaves(peca, ['tipo', 'atributo', 'valor', 'turnos'], onde)
@@ -1012,7 +1032,18 @@ function efeitoDoGatilho(valor: unknown, onde: string): EfeitoDoGatilho {
       return { tipo, texto: texto(peca.texto, AVISO_DO_GATILHO_MAX, `${onde} (texto do aviso)`) }
     case 'anula':
       return lerAnula(peca, onde)
+    case 'foraDaVez':
+      soChaves(peca, ['tipo', 'acao', 'deGraca'], onde)
+      return { tipo, acao: acaoDoGatilho(peca.acao, onde), deGraca: simOuNao(peca.deGraca, `${onde} (de graça)`) }
   }
+}
+
+/** L5 (GAT): o que o "Age fora da vez" do gatilho deixa: qualquer ação, só o Atacar ou só a técnica X (pelo nome). */
+function acaoDoGatilho(valor: unknown, onde: string): 'qualquer' | SoForaDaVez {
+  if (typeof valor !== 'object' || valor === null) return umDe(valor, ['qualquer', 'atacar'] as const, `${onde} (o que pode)`)
+  const peca = registro(valor, `${onde} (só a técnica)`)
+  soChaves(peca, ['tecnica'], `${onde} (só a técnica)`)
+  return { tecnica: texto(peca.tecnica, NOME_DO_GOLPE_MAX, `${onde} (o nome da técnica)`) }
 }
 
 /** L4 (SOS 1): as peças que levam o "Enquanto" na passiva. */
@@ -1053,7 +1084,7 @@ function enquantoDaPeca(valor: unknown, onde: string): SoSe {
 }
 
 function lerGatilho(peca: Cru, onde: string): PecaGatilho {
-  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se', 'soSe'], onde)
+  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se', 'soSe', 'deQuem'], onde)
   const partida = PECA_DE_PARTIDA.gatilho
   const quando = umDe(peca.quando ?? partida.quando, QUANDOS, `${onde} (quando)`)
   const efeitos = peca.efeitos === undefined ? partida.efeitos : lista(peca.efeitos, 1, EFEITOS_DO_GATILHO_MAX, `${onde} (efeitos)`).map((item, i) => efeitoDoGatilho(item, `${onde} (efeito ${i + 1})`))
@@ -1072,7 +1103,7 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
   // Kit magnético (E2): o "só em" só nos gatilhos de golpe; "todo golpe" sem etiqueta não filtra (fica sem o campo).
   if (peca.se !== undefined) {
     const se = valeEm(peca.se, `${onde} (só em)`)
-    if (!GATILHOS_DE_GOLPE.includes(quando)) torta(`${onde}: o "só em" só vale no "Ao acertar" e no "Ao receber dano"`)
+    if (!GATILHOS_DE_GOLPE.includes(quando)) torta(`${onde}: o "só em" só vale nos gatilhos de golpe ("Ao acertar", "Ao receber dano", "Ao derrubar", "Ao esquivar")`)
     if (se.em !== 'todo' || se.etiqueta !== undefined) lido.se = se
   }
   // Pedido de 27/11/2026: o "Anula o dano" só existe antes do dano, e o "Ao ser atingido" dispara sozinho, só com ele.
@@ -1084,7 +1115,24 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
     if (lido.vezes !== 'sempre') torta(`${onde}: o limite do "Ao ser atingido (antes do dano)" é o do "Anula o dano"`)
   } else if (anula > 0) torta(`${onde}: o "Anula o dano" só vale no "Ao ser atingido (antes do dano)"`)
   if (peca.soSe !== undefined) lido.soSe = enquantoDaPeca(peca.soSe, `${onde} (enquanto)`)
+  // L5 (GAT): o "de quem" só nos gatilhos de um acontecimento com alguém.
+  if (peca.deQuem !== undefined) {
+    if (!GATILHOS_COM_DE_QUEM.includes(quando)) torta(`${onde}: o "de quem" só vale nos gatilhos de um acontecimento (receber dano, acertar, cair, derrubar, esquivar, vida abaixo)`)
+    lido.deQuem = deQuemDoGatilho(peca.deQuem, `${onde} (de quem)`)
+  }
   return lido
+}
+
+/** L5 (GAT): o "de quem" do gatilho: das minhas criaturas, ou de um aliado a até N casas. */
+function deQuemDoGatilho(valor: unknown, onde: string): DeQuemDoGatilho {
+  const peca = registro(valor, onde)
+  const tipo = umDe(peca.tipo, ['criaturas', 'aliado'] as const, `${onde} (tipo)`)
+  if (tipo === 'criaturas') {
+    soChaves(peca, ['tipo'], onde)
+    return { tipo }
+  }
+  soChaves(peca, ['tipo', 'casas'], onde)
+  return { tipo, casas: inteiro(peca.casas, 1, CASAS_DO_DE_QUEM_MAX, `${onde} (casas)`) }
 }
 
 function lerRaca(peca: Cru, onde: string): PecaRaca {

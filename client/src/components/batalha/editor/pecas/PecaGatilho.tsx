@@ -1,6 +1,7 @@
 import { CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type PorDoAnula } from '../../../../lib/batalha/anulaODano'
 import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
-import { AVISO_DO_GATILHO_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_DE_GOLPE, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
+import { NOME_DO_GOLPE_MAX } from '../../../../lib/batalha/combate'
+import { AVISO_DO_GATILHO_MAX, CASAS_DO_DE_QUEM_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_COM_DE_QUEM, GATILHOS_DE_GOLPE, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Caixa, Campo, EscolherCondicao, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
@@ -9,12 +10,36 @@ import { EscolherExcecao, NotaDaExcecao } from './ExcecaoDoGolpe'
 import { PagaETesta } from './PagaETesta'
 import type { PropsDaPeca } from './registro'
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
-import { EFEITOS_DO_MAIS_NA_TELA, GATILHOS_NA_TELA, ROTULO_DO_ANULA, STATUS_DAS_PECAS, efeitoDoGatilhoNovo, semOItem, trocado, turnos, vezes, type OpcaoDaPeca } from './vocabulario'
+import { EFEITOS_DO_MAIS_NA_TELA, GATILHOS_NA_TELA, ROTULO_DO_ANULA, STATUS_DAS_PECAS, efeitoDoGatilhoNovo, semOItem, tecnicasDaFicha, trocado, turnos, vezes, type OpcaoDaPeca } from './vocabulario'
 
 /** A vida que fica no "em vez de cair" quando a caixa liga. */
 const FICA_COM_DE_PARTIDA = 1
 
 type EfeitoDoAnula = Extract<EfeitoDoGatilho, { tipo: 'anula' }>
+
+/** L5 (GAT): o que o "Age fora da vez" do gatilho deixa (as mesmas opções do efeito da técnica, L3). */
+type PodeForaDaVez = 'qualquer' | 'atacar' | 'tecnica'
+const PODE_FORA_DA_VEZ: readonly OpcaoDaPeca<PodeForaDaVez>[] = [
+  { valor: 'atacar', rotulo: 'só Atacar (golpe grátis)' },
+  { valor: 'tecnica', rotulo: 'só uma técnica (a forma, a invocação)' },
+  { valor: 'qualquer', rotulo: 'qualquer (Atacar, Habilidade ou Mover)' },
+]
+
+/** L5 (GAT): de quem é o acontecimento: do dono (o de antes), das criaturas dele, de um aliado perto. */
+type DeQuemNaTela = 'dono' | DeQuemDoGatilho['tipo']
+const DE_QUEM_NA_TELA: readonly OpcaoDaPeca<DeQuemNaTela>[] = [
+  { valor: 'dono', rotulo: 'do próprio dono' },
+  { valor: 'criaturas', rotulo: 'das minhas criaturas (invocados e companions)' },
+  { valor: 'aliado', rotulo: 'de um aliado a até' },
+]
+const CASAS_DO_ALIADO_DE_PARTIDA = 3
+
+/** O gatilho com o "de quem" trocado ("do próprio dono" tira o campo, como a peça de antes). */
+function comDeQuem(peca: Gatilho, quem: DeQuemNaTela, casas: number): Gatilho {
+  const { deQuem: _antes, ...sem } = peca
+  if (quem === 'dono') return sem
+  return { ...sem, deQuem: quem === 'criaturas' ? { tipo: 'criaturas' } : { tipo: 'aliado', casas } }
+}
 
 const LIMITES_DO_ANULA: readonly OpcaoDaPeca<PorDoAnula>[] = [
   { valor: 'sempre', rotulo: 'toda vez' },
@@ -136,6 +161,19 @@ function CorpoDoEfeito({ efeito, aoMudar }: { efeito: EfeitoDoGatilho; aoMudar: 
       )
     case 'anula':
       return <CorpoDoAnula efeito={efeito} aoMudar={aoMudar} />
+    case 'foraDaVez': {
+      const pode: PodeForaDaVez = typeof efeito.acao === 'object' ? 'tecnica' : efeito.acao
+      return (
+        <>
+          <Texto>Age fora da vez na hora:</Texto>
+          <Escolher rotulo="O que pode fazer fora da vez" valor={pode} opcoes={PODE_FORA_DA_VEZ} onChange={(nova) => aoMudar({ ...efeito, acao: nova === 'tecnica' ? { tecnica: '' } : nova })} />
+          {typeof efeito.acao === 'object' && (
+            <TextoCurto rotulo="Nome da técnica (na ficha do dono)" valor={efeito.acao.tecnica} maximo={NOME_DO_GOLPE_MAX} placeholder="Ex.: Forma de Pedra" onChange={(tecnica) => aoMudar({ ...efeito, acao: { tecnica } })} />
+          )}
+          <Caixa rotulo="de graça (sem pagar o custo)" marcado={efeito.deGraca} onChange={(deGraca) => aoMudar({ ...efeito, deGraca })} />
+        </>
+      )
+    }
   }
 }
 
@@ -146,8 +184,10 @@ function CorpoDoEfeito({ efeito, aoMudar }: { efeito: EfeitoDoGatilho; aoMudar: 
  */
 function comQuando(peca: Gatilho, quando: Gatilho['quando']): Gatilho {
   // Kit magnético (E2): o "só em" só existe nos gatilhos de golpe (o leitor o recusa nos outros).
-  const { ficaCom: _antes, se: _se, ...semNada } = peca
-  const sem: Gatilho = GATILHOS_DE_GOLPE.includes(quando) && peca.se !== undefined ? { ...semNada, se: peca.se } : semNada
+  // L5 (GAT): o "de quem" só nos gatilhos de um acontecimento com alguém.
+  const { ficaCom: _antes, se: _se, deQuem: _deQuem, ...semNada } = peca
+  const comSoEm: Gatilho = GATILHOS_DE_GOLPE.includes(quando) && peca.se !== undefined ? { ...semNada, se: peca.se } : semNada
+  const sem: Gatilho = GATILHOS_COM_DE_QUEM.includes(quando) && peca.deQuem !== undefined ? { ...comSoEm, deQuem: peca.deQuem } : comSoEm
   if (quando === GATILHO_ANTES_DO_DANO) {
     const anula = peca.efeitos.find((efeito) => efeito.tipo === 'anula') ?? efeitoDoGatilhoNovo('anula')
     return { ...sem, quando, vezes: 'sempre', pergunta: false, efeitos: [anula] }
@@ -168,7 +208,7 @@ function comSe(peca: Gatilho, se: ValeEmDoGolpe | undefined): Gatilho {
  * 5 efeitos sem gastar ação. Sem "Pergunta antes de disparar", aplica na hora com Desfazer (D6); com ela,
  * é o "Ativar / Agora não" de hoje.
  */
-export function PecaGatilho({ peca, aoMudar }: PropsDaPeca<'gatilho'>) {
+export function PecaGatilho({ peca, aoMudar, arredores }: PropsDaPeca<'gatilho'>) {
   const { efeitos } = peca
   const antesDoDano = peca.quando === GATILHO_ANTES_DO_DANO
   const mudarEfeito = (indice: number, novo: EfeitoDoGatilho): void => aoMudar({ ...peca, efeitos: trocado(efeitos, indice, novo) })
@@ -197,7 +237,20 @@ export function PecaGatilho({ peca, aoMudar }: PropsDaPeca<'gatilho'>) {
         )}
       </Frase>
       {/* Kit magnético (E2): o filtro de golpe de todos (o Alvo Polarizado: "só corpo a corpo"), só nos gatilhos de golpe. */}
-      {GATILHOS_DE_GOLPE.includes(peca.quando) && <FiltroDoGolpe rotulo="Só em" frase="Só dispara no golpe" vale={peca.se} tecnicas={[]} aoMudar={(se) => aoMudar(comSe(peca, se))} />}
+      {GATILHOS_DE_GOLPE.includes(peca.quando) && <FiltroDoGolpe rotulo="Só em" frase="Só dispara no golpe" vale={peca.se} tecnicas={tecnicasDaFicha(arredores)} aoMudar={(se) => aoMudar(comSe(peca, se))} />}
+      {/* L5 (GAT): de quem é o acontecimento (o dono, as criaturas dele, um aliado perto; sem mapa, o aliado vale a qualquer distância). */}
+      {GATILHOS_COM_DE_QUEM.includes(peca.quando) && (
+        <Frase sub>
+          <Texto>Vale para o que acontece</Texto>
+          <Escolher rotulo="De quem" valor={peca.deQuem?.tipo ?? 'dono'} opcoes={DE_QUEM_NA_TELA} onChange={(quem) => aoMudar(comDeQuem(peca, quem, CASAS_DO_ALIADO_DE_PARTIDA))} />
+          {peca.deQuem?.tipo === 'aliado' && (
+            <>
+              <Numero rotulo="Até quantas casas" valor={peca.deQuem.casas} minimo={1} maximo={CASAS_DO_DE_QUEM_MAX} onChange={(casas) => aoMudar(comDeQuem(peca, 'aliado', casas))} />
+              <Texto>{peca.deQuem.casas === 1 ? 'casa' : 'casas'}</Texto>
+            </>
+          )}
+        </Frase>
+      )}
       {peca.quando === 'aoCair' && (
         <Frase sub>
           <Caixa

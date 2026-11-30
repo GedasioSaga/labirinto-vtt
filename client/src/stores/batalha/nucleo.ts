@@ -4,23 +4,24 @@
  */
 import type { StoreApi } from 'zustand/vanilla'
 import { acumuladoresComODono, acumuladoresDoPersonagem, comOEventoNosAcumuladores, eventoNosAcumuladores, type EventoDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
-import { combateVazio, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type UltimaAcaoDoRastro } from '../../lib/batalha/combate'
+import { combateVazio, CONTRAS_MAX, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type SoForaDaVez, type UltimaAcaoDoRastro } from '../../lib/batalha/combate'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comDanoNoRastro, comGolpeNoRastro, comQueda, comReacaoNoRastro } from '../../lib/batalha/rastro'
 import type { AcumuladorDaFicha, Referencia } from '../../lib/batalha/requisitos/modelo'
 import type { FatosDoGolpe } from '../../lib/batalha/valeEm'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { agarroesEmDia, textoDosPares, textoDosSoltos, type ContextoDoAgarrao } from '../../lib/batalha/agarrao'
-import { textoDaLinha } from '../../lib/batalha/registro'
+import { novoIdDeLinha, textoDaLinha } from '../../lib/batalha/registro'
+import { textoDoPermitido } from '../../lib/batalha/foraDaVez'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { recursoDoCusto, recursoDoEscudo, tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoCusto, textoDoGolpe } from '../../lib/batalha/golpe'
 import { avisoAoCairDe, mecanicaDoCartao } from '../../lib/batalha/mecanicasAMao'
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
-import { comLembrada, comLembreteDoGatilho, comLembretesDoMomento, custoDaPassiva, disparosDosGatilhos, lembreteDoDisparo, quandoDoGatilho, semLembretes, type DisparoDoGatilho, type EventoDoGatilho, type TurnosComLembretes } from '../../lib/batalha/passivas'
+import { comLembrada, comLembreteDoGatilho, comLembretesDoMomento, custoDaPassiva, disparosDosGatilhos, type VizinhancaDoGatilho, lembreteDoDisparo, quandoDoGatilho, semLembretes, type DisparoDoGatilho, type EventoDoGatilho, type TurnosComLembretes } from '../../lib/batalha/passivas'
 import { comSeloNovo, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { fichasNaAura, mudancaDasAuras, temAura, type FichaNaAura, type MesmoLadoNaLuta } from '../../lib/batalha/aura'
-import { pegadaDaCasa, pegadaDaFicha } from '../../lib/batalha/area'
+import { distanciaEntreFichas, pegadaDaCasa, pegadaDaFicha } from '../../lib/batalha/area'
 import { entradasNaZona, fichasDentroDaZona, mudancaDasZonas, temPegaSemTeste, testesDaFicha, textoDaZonaNascida, zonaNascida, zonasComANova, zonasQueAcabam } from '../../lib/batalha/zona'
 import type { PegaDaZonaNoGolpe, TesteDoSeloNoGolpe, ZonaDaBatalha } from '../../lib/batalha/combate'
 import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/disputa'
@@ -35,7 +36,7 @@ import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { curaComOsSelos } from '../../lib/batalha/condicoes'
 import { catalogoDaMesa, type MesaDaBatalha } from '../../lib/batalha/mesa'
 import { marcarDesfeita, nomeDoAutor, semOContraGasto, semARecargaNasVezes, semOGastoNaFotoDaVez, type Reversao } from '../../lib/batalha/registro'
-import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
+import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
 import { motivoDoOcultoParaJogador, nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -46,6 +47,9 @@ import { criarSeloComACondicao, pedidoComACondicao } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
+
+/** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
+const FORA_DA_VEZ: { foraDaVez: true } = { foraDaVez: true }
 
 /** REQUISITOS B3: um golpe que a linha lançou (`antes` `null`) ou resolveu (alvo a alvo), para o rastro de quem atacou. */
 export interface GolpeNaLinha {
@@ -488,10 +492,38 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     for (const evento of eventos) {
       const cena = cenaDe(sceneKey)
       if (cena === undefined) return
-      for (const disparo of disparosDosGatilhos(evento, cena.turnos, mesaDoRpg())) {
+      for (const disparo of disparosDosGatilhos(evento, cena.turnos, mesaDoRpg(), vizinhancaNaCena(sceneKey, cena.turnos))) {
         if (disparo.gatilho.pergunta === true) lembrarDoDisparo(sceneKey, disparo)
         else aplicarDisparo(sceneKey, disparo, MESTRE)
       }
+    }
+  }
+
+  /** L3 (GUA) e L5 (GAT): a distância de borda a borda entre duas fichas da cena; a mesa sem mapa (o treino, a Arena) ou a ficha fora dele = `null`. */
+  const casasNaCena =
+    (sceneKey: string) =>
+    (deTokenId: string, ateTokenId: string): number | null => {
+      const pegada = (tokenId: string) => {
+        const posicao = mesa.posicaoDoToken?.(sceneKey, tokenId) ?? null
+        return posicao === null ? null : (posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, tokenId)?.size))
+      }
+      const de = pegada(deTokenId)
+      const ate = pegada(ateTokenId)
+      return de === null || ate === null ? null : distanciaEntreFichas(de, ate)
+    }
+
+  /** L5 (GAT): o que o "de quem" do gatilho lê da luta (o lado, a distância e as criaturas de cada dono). */
+  const vizinhancaNaCena = (sceneKey: string, turnos: TurnosDaCena): VizinhancaDoGatilho => {
+    const lados = { equipes: mesa.equipes(), personagens: mesaDoRpg().personagens, invocados: quemLutaPeloDono(turnos) }
+    return {
+      mesmoLado: (personagemId, outroId) => mesmoLadoNaBatalha(personagemId, outroId, lados),
+      casasEntre: casasNaCena(sceneKey),
+      // As criaturas: os invocados e companions em campo e os companions ligados na ficha do dono (o que luta sem a escolha).
+      criaturasDe: (donoPersonagemId) => {
+        const dono = lados.personagens.find((personagem) => personagem.id === donoPersonagemId)
+        const ligados = (dono?.caracteristicas ?? []).flatMap((caracteristica) => (caracteristica.tipo === 'companion' ? caracteristica.ligados.map((ligado) => ligado.personagemId) : []))
+        return new Set([...lados.invocados.filter((ficha) => ficha.donoPersonagemId === donoPersonagemId).map((ficha) => ficha.personagemId), ...ligados])
+      },
     }
   }
 
@@ -547,6 +579,18 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       partes.push(...reversaoDaFicha(personagemId, feito))
       return true
     }
+    // L5 (GAT): o "Age fora da vez" do gatilho: o dono ganha a ação guardada (o contra-ataque de hoje, L3), que o Desfazer
+    // da linha tira (a parte "golpe" com o id da ação). O golpe fora da vez não gera outro; o teto das guardadas vale.
+    const foraDaVezDoGatilho = (efeito: { so?: SoForaDaVez; deGraca?: true }): string => {
+      if (disparo.doForaDaVez === true) return 'ninguém age fora da vez: o golpe fora da vez não gera outro'
+      const contras = novos.contras ?? []
+      if (contras.length >= CONTRAS_MAX) return 'ninguém age fora da vez: ações guardadas demais'
+      const golpeId = `gatilho_${novoIdDeLinha()}`
+      const contra = contraGanhoAgora(novos, { golpeId, tokenId, personagemId, atacanteTokenId: tokenId, origem: nome, ...(efeito.so === undefined ? {} : { so: efeito.so }), ...(efeito.deGraca === true ? { deGraca: efeito.deGraca } : {}) })
+      novos = { ...novos, contras: [...contras, contra] }
+      partes.push({ tipo: 'golpe', golpeId })
+      return `age fora da vez: ${textoDoPermitido(contra)}`
+    }
     const porSelo = (em: string, pedido: Parameters<typeof criarSelo>[1]): string | null => {
       const selo: SeloDaBatalha = { ...criarSeloComACondicao(em, { ...pedido, cartaoId: disparo.cartaoId }, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: nome }, catalogoDaMesa(mesa), personagemId), donoId: personagemId }
       const selos = comSeloNovo(novos.selos, selo)
@@ -578,6 +622,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
         textos.push(deu ? `+${efeito.valor} de Escudo` : 'Escudo: o sistema não tem')
       } else if (efeito.tipo === 'aviso') {
         textos.push(efeito.texto)
+      } else if (efeito.tipo === 'foraDaVez') {
+        textos.push(foraDaVezDoGatilho(efeito))
       }
       // O "Anula o dano" não passa por aqui: vale dentro do golpe, antes do dano (`anulacaoNoGolpe`).
     }
@@ -724,22 +770,30 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     // Rework das habilidades (D6, E5): o que dispara os gatilhos das passivas montadas fica na fila até a linha gravar
     // (`avisarQuemCaiu`): quem acertou ("Ao acertar", com o alvo), quem apanhou ("Ao receber dano", com quem bateu, e
     // "Vida abaixo de N%") e quem caiu ("Ao cair").
+    // L5 (GAT): quem bateu derrubou ("Ao derrubar", com o caído) e quem desviou ("Ao esquivar", com quem bateu); cada evento leva a
+    // ficha de quem o viveu (a distância do "de quem") e se o golpe já era fora da vez (o "Age fora da vez" não gera outro).
     if (sistema !== null) {
-      const quemBateu = new Map<string, { tokenId: string; golpe: FatosDoGolpe | undefined }>()
+      const quemBateu = new Map<string, { tokenId: string; golpe: FatosDoGolpe | undefined; foraDaVez: boolean }>()
       for (const { antes, depois } of golpes) {
         const quem = depois.atacantePersonagemId
+        const fora = depois.contraDe === undefined ? {} : FORA_DA_VEZ
         for (const alvo of alvosResolvidosAgora(antes, depois)) {
-          if (acertouOAlvo(alvo) !== true) continue
           // Kit magnético (E2): o gatilho leva os fatos do golpe (o "só em" do "Ao acertar" e do "Ao receber dano").
           const golpe = fatosNoAlvo(depois, alvo.personagemId)
-          if (alvo.personagemId !== null && !quemBateu.has(alvo.personagemId)) quemBateu.set(alvo.personagemId, { tokenId: depois.atacanteTokenId, golpe })
-          if (quem !== null) filaDosGatilhos.push({ momento: 'aoAcertar', personagemId: quem, alvoTokenId: alvo.tokenId, ...(golpe === undefined ? {} : { golpe }) })
+          const comGolpe = golpe === undefined ? {} : { golpe }
+          if (alvo.saida === 'esquiva' && alvo.personagemId !== null) filaDosGatilhos.push({ momento: 'aoEsquivar', personagemId: alvo.personagemId, tokenId: alvo.tokenId, alvoTokenId: depois.atacanteTokenId, ...comGolpe, ...fora })
+          if (acertouOAlvo(alvo) !== true) continue
+          if (alvo.personagemId !== null && !quemBateu.has(alvo.personagemId)) quemBateu.set(alvo.personagemId, { tokenId: depois.atacanteTokenId, golpe, foraDaVez: depois.contraDe !== undefined })
+          if (quem === null) continue
+          filaDosGatilhos.push({ momento: 'aoAcertar', personagemId: quem, tokenId: depois.atacanteTokenId, alvoTokenId: alvo.tokenId, ...comGolpe, ...fora })
+          if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) filaDosGatilhos.push({ momento: 'aoDerrubar', personagemId: quem, tokenId: depois.atacanteTokenId, alvoTokenId: alvo.tokenId, ...comGolpe, ...fora })
         }
       }
-      for (const personagemId of apanharam.keys()) {
+      for (const [personagemId, tokenId] of apanharam) {
         const atacante = quemBateu.get(personagemId)
-        filaDosGatilhos.push(atacante === undefined ? { momento: 'aoReceber', personagemId } : { momento: 'aoReceber', personagemId, alvoTokenId: atacante.tokenId, ...(atacante.golpe === undefined ? {} : { golpe: atacante.golpe }) })
-        filaDosGatilhos.push({ momento: cairam.has(personagemId) ? 'aoCair' : 'vidaAbaixo', personagemId })
+        const fora = atacante?.foraDaVez === true ? FORA_DA_VEZ : {}
+        filaDosGatilhos.push(atacante === undefined ? { momento: 'aoReceber', personagemId, tokenId } : { momento: 'aoReceber', personagemId, tokenId, alvoTokenId: atacante.tokenId, ...(atacante.golpe === undefined ? {} : { golpe: atacante.golpe }), ...fora })
+        filaDosGatilhos.push({ momento: cairam.has(personagemId) ? 'aoCair' : 'vidaAbaixo', personagemId, tokenId, ...fora })
       }
     }
     let novos = turnos
@@ -822,7 +876,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
 }
 
 /** O que `criarNucleo` devolve. */

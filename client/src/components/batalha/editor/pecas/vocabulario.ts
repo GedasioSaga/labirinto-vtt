@@ -3,6 +3,8 @@ import { ATRIBUTO_DA_VELOCIDADE, nomeDoAtributoDaPeca, type EfeitoDoGatilho, typ
 import { ANULA_DE_PARTIDA, TIPOS_DA_EXCECAO, type ExcecaoDoAnula } from '../../../../lib/batalha/anulaODano'
 import { NOMES_DOS_TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
 import type { NomeDoGlifo } from './glifos'
+import type { ArredoresDaPeca } from './registro'
+import type { Referencia } from '../../../../lib/batalha/requisitos/modelo'
 
 /**
  * O VOCABULÁRIO DAS PEÇAS NA TELA (rework do editor de habilidades, E4; o "vocabulário do app" do
@@ -55,6 +57,9 @@ export const GATILHOS_NA_TELA: readonly OpcaoDaPeca<QuandoOGatilhoDispara>[] = [
   { valor: 'aoSerAtingido', rotulo: 'Ao ser atingido (antes do dano)' },
   { valor: 'aoAcertar', rotulo: 'Ao acertar um golpe' },
   { valor: 'aoCair', rotulo: 'Ao cair a 0 de vida' },
+  // L5 do laboratório (GAT): o golpe de quem tem a passiva leva alguém a 0; a reação dele desviou o golpe.
+  { valor: 'aoDerrubar', rotulo: 'Ao derrubar alguém (levar a 0)' },
+  { valor: 'aoEsquivar', rotulo: 'Ao esquivar de um golpe' },
 ]
 
 /** O nome do "Anula o dano" na tela (pedido de 28/11/2026: o quanto, tudo ou só uma parte, vem logo abaixo). */
@@ -69,6 +74,8 @@ export const EFEITOS_DO_GATILHO_NA_TELA: readonly OpcaoDaPeca<EfeitoDoGatilho['t
   { valor: 'aviso', rotulo: 'Aviso ao mestre' },
   // Pedido de 27/11/2026: só no "Ao ser atingido (antes do dano)", onde é o único efeito (o editor põe sozinho).
   { valor: 'anula', rotulo: ROTULO_DO_ANULA },
+  // L5 (GAT): a ação na hora (golpe grátis, ligar a forma ou chamar a invocação pela técnica X).
+  { valor: 'foraDaVez', rotulo: 'Age fora da vez' },
 ]
 
 /** O que o "+ efeito" oferece fora do "Ao ser atingido": tudo menos o "Anula o dano" (o leitor recusa lá). */
@@ -91,7 +98,15 @@ export function efeitoDoGatilhoNovo(tipo: EfeitoDoGatilho['tipo']): EfeitoDoGati
       return { tipo, texto: 'Avise a mesa: a passiva disparou.' }
     case 'anula':
       return { tipo, ...ANULA_DE_PARTIDA }
+    case 'foraDaVez':
+      return { tipo, acao: 'atacar', deGraca: true }
   }
+}
+
+/** As técnicas da ficha (o "Só estas técnicas" do filtro de golpe): os cartões com mecânica das abas, menos o que está aberto. */
+export function tecnicasDaFicha(arredores: ArredoresDaPeca | undefined): Referencia[] {
+  if (arredores === undefined) return []
+  return Object.values(arredores.personagem.abas).flatMap((cartoes) => cartoes.filter((cartao) => cartao.mecanica !== undefined && cartao.id !== arredores.cartao.id).map((cartao) => ({ id: cartao.id, nome: cartao.nome.trim() || 'Técnica sem nome' })))
 }
 
 /** "a não ser que o golpe tenha": nada, um tipo de dano ou elemento, ou um nome (o valor da tela de cada exceção). */

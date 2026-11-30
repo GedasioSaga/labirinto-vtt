@@ -3,10 +3,9 @@ import { ELEMENTOS_DE_FABRICA, ELEMENTOS_MAX, NOME_CURTO_MAX, type ElementoDaPec
 import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Caixa, EscolherCondicao, Frase, Nota, Numero, Texto, TextoCurto, Tirar, useVariavelCss } from './controlesDaPeca'
 import { Glifo } from './glifos'
-import type { ArredoresDaPeca, PropsDaPeca } from './registro'
+import type { PropsDaPeca } from './registro'
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
-import type { Referencia } from '../../../../lib/batalha/requisitos/modelo'
-import { ELEMENTOS_NA_TELA, nomeLivre, semOItem, trocado } from './vocabulario'
+import { ELEMENTOS_NA_TELA, nomeLivre, semOItem, tecnicasDaFicha, trocado } from './vocabulario'
 
 /** Os de fábrica na ordem da tabela; os próprios no fim, na ordem em que nasceram. */
 function emOrdem(elementos: readonly ElementoDaPeca[]): ElementoDaPeca[] {
@@ -83,12 +82,6 @@ function LinhaDoElemento({ elemento, elementos, indice, focar, aoMudar, aoTirar 
  * técnica "Ligar e manter" está ligada. Ligar a ficha do elemento põe o de fábrica com os números da
  * tabela; o próprio nasce com nome livre. Na batalha, "Não" é sempre uma resposta e não gasta nada.
  */
-/** As técnicas da ficha (o "Só estas técnicas" do filtro): os cartões com mecânica das abas. */
-function tecnicasDaFicha(arredores: ArredoresDaPeca | undefined): Referencia[] {
-  if (arredores === undefined) return []
-  return Object.values(arredores.personagem.abas).flatMap((cartoes) => cartoes.filter((cartao) => cartao.mecanica !== undefined && cartao.id !== arredores.cartao.id).map((cartao) => ({ id: cartao.id, nome: cartao.nome.trim() || 'Técnica sem nome' })))
-}
-
 export function PecaImbuir({ peca, aoMudar, arredores }: PropsDaPeca<'imbuir'>) {
   const { elementos } = peca
   const [novoProprio, setNovoProprio] = useState<number | null>(null)
