@@ -110,6 +110,34 @@ describe('as sobras da Invocação (G1)', () => {
     expect(ficha?.abas[ABA_DAS_TECNICAS]?.map((cartao) => cartao.nome)).toEqual(['Golpe do Guarda'])
   })
 
+  it('o Colocar sem a foto resolvida (o "nasce colado") pede à mesa a foto midia: do cartão para o token novo', () => {
+    const eco: CartaoDaFicha = { ...invocacaoCom('tec_eco_com_foto', { tipo: 'invocacao', nome: 'Eco', vida: 50, dano: 5, casas: 1, max: 1, concentracao: 0, ultra: false, carga: 3 }), imagem: 'midia:eco.png' }
+    const naMemoria = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: kaelCom(eco), lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), undefined, true)
+    const pedidas: string[] = []
+    const mesa = { ...naMemoria, fotoDoInvocado: (_cena: string, tokenId: string, imagem: string) => void pedidas.push(`${tokenId} ${imagem}`) }
+    const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = mesa.tokens()
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+    const turnos = () => {
+      const cena = loja.getState().cenas[CENA]
+      if (cena === undefined) throw new Error('sem a cena')
+      return cena.turnos
+    }
+    const copia = mesa.personagens().find((personagem) => personagem.nome === 'Kael')
+    const doKael = tokens.find((token) => token.characterId === copia?.id)
+    if (copia === undefined || doKael === undefined) throw new Error('sem Kael na mesa')
+    for (let passe = 0; passe < 4 && cartaDaVez(turnos())?.tokenId !== doKael.id; passe += 1) loja.getState().passarVez(CENA)
+    const opcao = lerInvocacao(eco, { personagem: copia, sistema: SISTEMA_DO_TESTE, carga: 0 })?.opcoes[0]
+    if (opcao === undefined) throw new Error('a peça não leu')
+    expect(loja.getState().invocar(CENA, MESTRE, { tipo: 'invocar', tokenId: doKael.id, cartaoId: eco.id, opcao: opcao.chave, custo: null, acao: 'simples' })).toBe(true)
+    const pendente = turnos().invocacoes?.[0]
+    if (pendente === undefined) throw new Error('sem a pendência')
+    // Sem `ajuste.imageData` (ninguém leu o arquivo antes): o token nasce sem foto e a mesa a põe depois.
+    expect(loja.getState().colocarInvocado(CENA, pendente.id, { x: 25, y: 25 })).not.toBeNull()
+    const tokenId = turnos().invocados?.[0]?.tokenId
+    expect(pedidas).toEqual([`${tokenId} midia:eco.png`])
+  })
+
   it('o Testar da técnica de invocação dá a nota neutra que diz onde ver o invocado, não a recusa vermelha', () => {
     const eco = invocacaoCom('tec_eco_no_testar', { tipo: 'invocacao', nome: 'Eco', vida: 50, dano: 5, casas: 1, max: 1, concentracao: 0, ultra: false, carga: 3 })
     const resultado = ensaiar({ cartao: eco, quemUsa: kaelCom(eco), sistema: SISTEMA_DO_TESTE, semente: 7 })
