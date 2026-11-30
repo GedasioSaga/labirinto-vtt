@@ -2,27 +2,26 @@ import { useId, useMemo, useState, type CSSProperties } from 'react'
 import type { AcoesDaVez } from '../../lib/batalha/acoes'
 import type { PedidoDeAcao } from '../../lib/batalha/combate'
 import { ImagemOuIniciais } from '../FichaPecas'
+import { partesDoNomeDoMembro } from './dadosDaFaixa'
 import { economiaDoInvocado } from './dadosDaInvocacao'
 import { formatarNumero, type AlvoNaMira, type GolpeNaTela } from './dadosDoMenu'
 import { MarcasDaMira, MiraDoGolpe, pedidoDoGolpe, type ConsultaDaFicha } from './MiraDoGolpe'
 import './batalha.css'
 import './combate.css'
 
-/** "Lobo 2": o nome e o número do membro (o que separa um do outro). */
-const NOME_COM_NUMERO = /^(.*\S)(\s+\d+)$/
-
 /**
  * S0 (sobras do fechamento 4): o nome comprido corta com reticências, mas o
  * número do fim ("1", "2") fica inteiro: cortado junto, os membros ficavam
  * iguais na lista. O espaço antes do número fica no texto (o nome lido é o mesmo).
+ * As partes saem de `partesDoNomeDoMembro`, o mesmo corte da carta na faixa (uma coisa, um lugar).
  */
 function NomeDoMembro({ nome }: { nome: string }) {
-  const partes = NOME_COM_NUMERO.exec(nome)
+  const partes = partesDoNomeDoMembro(nome)
   if (partes === null) return <span className="bt-bando__nome">{nome}</span>
   return (
     <span className="bt-bando__nome">
-      <span className="bt-bando__base">{partes[1]}</span>
-      <span className="bt-bando__numero">{partes[2]}</span>
+      <span className="bt-bando__base">{partes.base}</span>
+      <span className="bt-bando__numero">{partes.numero}</span>
     </span>
   )
 }
