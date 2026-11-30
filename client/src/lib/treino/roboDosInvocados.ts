@@ -1,10 +1,11 @@
 import { motivoDoConcentrar, tecnicasNoMenu } from '../batalha/acoes'
 import { chaveDaVez, combateVazio, type CombateDoPersonagem, type PedidoDeAcao, type PedidoDeInvocacao } from '../batalha/combate'
 import { acoesDaCarta } from '../batalha/golpe'
-import { chaveDoGastoDoInvocado, lerInvocacao, membrosDoBando, motivoDaInvocacao } from '../batalha/invocacao'
+import { chaveDoGastoDoInvocado, ehInvocacao, lerInvocacao, membrosDoBando, motivoDaInvocacao } from '../batalha/invocacao'
 import { bonusDaBatalha } from '../batalha/selos'
 import type { CartaDaOrdem, TurnosDaCena } from '../batalha/turnos'
 import type { GradeDaArena } from '../arena/grade'
+import type { Personagem } from '../personagem'
 import type { CasaDoTreino, TokenDaVaga } from './mesaEmMemoria'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 import { GOLPES_POR_VEZ_MAX, golpesDoRobo, type VistaDoRobo } from './robo'
@@ -65,7 +66,7 @@ export function concentrarParaInvocar(vista: VistaDoRobo, carta: CartaDaOrdem, o
   const { sistema, turnos } = vista
   if (!opcoes.invocacao || !opcoes.concentrar || sistema === null || carta.personagemId === null || carta.bando !== undefined) return null
   const personagem = vista.personagens.find((candidato) => candidato.id === carta.personagemId)
-  if (personagem === undefined) return null
+  if (personagem === undefined || !temInvocacaoNaFicha(personagem)) return null
   const combate = turnos.combate?.[personagem.id] ?? combateVazio()
   const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: vista.regras })
   if (motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) !== null) return null
@@ -82,6 +83,14 @@ export function concentrarParaInvocar(vista: VistaDoRobo, carta: CartaDaOrdem, o
     }
   }
   return null
+}
+
+/**
+ * Algum cartão da ficha (ou um que evolui dele) é de Tipo Invocação. Sem nenhum, `concentrarParaInvocar` nem lê o menu:
+ * a vez de quem não invoca não paga a 2ª leitura (com ela, as lutas de `cemLutas.test.ts` levavam ~1/3 a mais).
+ */
+function temInvocacaoNaFicha(personagem: Personagem): boolean {
+  return Object.values(personagem.abas).some((cartoes) => cartoes.some((cartao) => ehInvocacao(cartao) || cartao.subcartoes.some((sub) => ehInvocacao(sub))))
 }
 
 /** Os turnos como o membro do bando os lê: a vez da carta do bando com o gasto DELE (o que `agirComInvocado` monta). */
