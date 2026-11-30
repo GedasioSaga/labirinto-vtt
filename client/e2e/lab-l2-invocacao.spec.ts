@@ -93,7 +93,20 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   const naoReagir = page.getByRole('button', { name: /^Não reagir/ }).first()
   if (await naoReagir.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await naoReagir.click()
   await expect(registro.getByRole('listitem').filter({ hasText: /Armadura 1\b.*\bRosa/ })).toHaveCount(1)
+  // H1 (fechamento 3): com o Registro aberto, o painel do bando ficava com ~576 px e a linha "Armadura 2" caía em cima
+  // do texto do Registro. Agora ele tem a largura do menu da vez, presa à coluna livre à esquerda da faixa da ordem.
+  await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
+  // Em 1280x800 o painel rola na altura do lugar (o clique no Atacar desceu até ele): a roda do mouse volta ao alto,
+  // onde a linha "Armadura 2" caía em cima do Registro.
+  await bando.hover({ position: { x: 8, y: 8 } })
+  await page.mouse.wheel(0, -2000)
+  await expect(bando.getByText(/^Vez de /)).toBeInViewport()
+  await painelLongeDoRegistro(page, bando)
   await page.screenshot({ path: `${PROVAS}/L2-04.png` })
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await painelLongeDoRegistro(page, bando)
+  await page.screenshot({ path: `${PROVAS}/L2-04-1920.png` })
+  await page.setViewportSize({ width: 1280, height: 800 })
   await bando.getByRole('button', { name: 'Encerrar vez' }).click()
   await expect(page.locator('.bt-turno__quem')).not.toHaveText(/Bando de Kael/)
 
@@ -123,6 +136,26 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   await expect(miraDoUltra.getByRole('checkbox', { name: /Armadura/ })).toHaveCount(0)
   await page.screenshot({ path: `${PROVAS}/L2-03.png` })
 })
+
+/**
+ * O painel do bando (no lugar do menu da vez) termina antes de o Registro aberto começar e nada dele vaza para o lado:
+ * a borda direita da caixa do painel fica à esquerda da borda esquerda da caixa do Registro, na janela de agora.
+ */
+async function painelLongeDoRegistro(page: Page, painel: Locator): Promise<void> {
+  const caixaDoRegistro = page.locator('.bt-faixa__registro')
+  await expect(caixaDoRegistro).toBeVisible()
+  // `poll`: depois de mudar a janela, a faixa e o menu se medem de novo (ResizeObserver) antes de assentar.
+  await expect
+    .poll(async () => {
+      const doPainel = await painel.boundingBox()
+      const doRegistro = await caixaDoRegistro.boundingBox()
+      if (doPainel === null || doRegistro === null) return Number.POSITIVE_INFINITY
+      return Math.round(doPainel.x + doPainel.width - doRegistro.x)
+    }, { message: 'a direita do painel do bando passa da esquerda do Registro (px)' })
+    .toBeLessThanOrEqual(0)
+  // Nome comprido corta com reticências: nada do painel pede rolagem para o lado.
+  expect(await painel.evaluate((caixa) => caixa.scrollWidth - caixa.clientWidth)).toBeLessThanOrEqual(0)
+}
 
 /** Passa a vez (o botão do mestre) e espera a ordem andar. */
 async function passarAVez(page: Page): Promise<void> {
