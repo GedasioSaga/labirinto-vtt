@@ -273,7 +273,9 @@ export const COBERTURA_DOS_PEDIDOS = {
 
 /**
  * L2 (laboratório §3.1): cada opção da peça Invocação. A opção `invocacao` liga a invocação inteira (`COBERTURA_DAS_PECAS`);
- * aqui, o que o robô decide (o Ultra primeiro, o desvio sozinho) e o que o motor faz sozinho quando ele invoca.
+ * aqui, o que o robô decide (o Ultra primeiro, o desvio sozinho; a concentração e a carga que a opção pede, ele concentra
+ * até ela, `concentrarParaInvocar`) e o que o motor faz sozinho quando ele invoca. Do outro lado, o robô bate no invocado
+ * inimigo que cai em até 2 golpes (`invocadoQueCaiLogo`, em `robo.ts`): o invocado cai e o dono invoca de novo.
  */
 export const COBERTURA_DA_INVOCACAO = {
   nome: MOTOR,
@@ -281,9 +283,9 @@ export const COBERTURA_DA_INVOCACAO = {
   dano: MOTOR,
   casas: pula(SEM_MAPA_ANDAR),
   max: MOTOR,
-  concentracao: MOTOR,
+  concentracao: pelaOpcao('invocacao'),
   ultra: pelaOpcao('invocacao'),
-  carga: MOTOR,
+  carga: pelaOpcao('invocacao'),
   imagem: MOTOR,
   tamanho: pula(SEM_TAMANHO),
   porUso: MOTOR,

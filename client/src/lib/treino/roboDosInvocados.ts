@@ -1,5 +1,5 @@
-import { tecnicasNoMenu } from '../batalha/acoes'
-import type { PedidoDeAcao, PedidoDeInvocacao } from '../batalha/combate'
+import { motivoDoConcentrar, tecnicasNoMenu } from '../batalha/acoes'
+import { chaveDaVez, combateVazio, type CombateDoPersonagem, type PedidoDeAcao, type PedidoDeInvocacao } from '../batalha/combate'
 import { acoesDaCarta } from '../batalha/golpe'
 import { chaveDoGastoDoInvocado, lerInvocacao, membrosDoBando, motivoDaInvocacao } from '../batalha/invocacao'
 import { bonusDaBatalha } from '../batalha/selos'
@@ -52,6 +52,36 @@ export function invocacoesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes
     }
   }
   return pedidos
+}
+
+/**
+ * CONCENTRAR PARA INVOCAR (L2, o Ultra): na vez do dono, se uma opção de invocação da ficha só não sai pela carga (o Ultra
+ * de carga 3, ou o comum que pede concentração), o Concentrar (antes do golpe); `null` = nada a concentrar. Com a carga
+ * dela a opção valeria (`motivoDaInvocacao` com a carga cheia); o Concentrar apagado (já concentrou nesta vez) não entra.
+ * Ex.: Kael com as 2 Armaduras em campo e o Colosso de carga 3: Concentrar nas 3 vezes seguintes (a 3ª sem gastar ação)
+ * e, na mesma vez da 3ª, o Colosso (`invocacoesDoRobo`, o Ultra primeiro).
+ */
+export function concentrarParaInvocar(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo): PedidoDeAcao | null {
+  const { sistema, turnos } = vista
+  if (!opcoes.invocacao || !opcoes.concentrar || sistema === null || carta.personagemId === null || carta.bando !== undefined) return null
+  const personagem = vista.personagens.find((candidato) => candidato.id === carta.personagemId)
+  if (personagem === undefined) return null
+  const combate = turnos.combate?.[personagem.id] ?? combateVazio()
+  const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: vista.regras })
+  if (motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) !== null) return null
+  for (const tecnica of tecnicasNoMenu(personagem, sistema, combate, acoes, null, bonusDaBatalha(turnos.selos, carta.tokenId))) {
+    if (tecnica.cartao.aMao === true || tecnica.custo.tipo === 'pergunta' || tecnica.acao === null || tecnica.acao === 'passiva') continue
+    const leitura = lerInvocacao(tecnica.cartao, { personagem, sistema, carga: combate.carga })
+    for (const opcao of leitura?.opcoes ?? []) {
+      if (opcao.carga <= combate.carga) continue
+      // A mesma regra com a carga que a opção pede: só a carga faltava.
+      const cargaDaOpcao: CombateDoPersonagem['carga'] = opcao.carga >= 3 ? 3 : opcao.carga === 2 ? 2 : 1
+      const comACarga: TurnosDaCena = { ...turnos, combate: { ...turnos.combate, [personagem.id]: { ...combate, carga: cargaDaOpcao } } }
+      const pedido: PedidoDeInvocacao = { tipo: 'invocar', tokenId: carta.tokenId, cartaoId: tecnica.cartao.id, opcao: opcao.chave, custo: null, acao: tecnica.acao }
+      if (motivoDaInvocacao({ personagem, sistema, turnos: comACarga, acoes }, pedido) === null) return { tipo: 'concentrar' }
+    }
+  }
+  return null
 }
 
 /** Os turnos como o membro do bando os lê: a vez da carta do bando com o gasto DELE (o que `agirComInvocado` monta). */

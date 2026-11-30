@@ -209,6 +209,29 @@ function doMaisFerido(lutadores: readonly Lutador[]): Lutador[] {
   return [...lutadores].sort((a, b) => a.proporcao - b.proporcao)
 }
 
+/** L2: em até quantos golpes do melhor golpe de agora o invocado inimigo cai para valer o alvo no lugar do sugerido. */
+const GOLPES_PARA_DERRUBAR_O_INVOCADO = 2
+
+/**
+ * L2 (opção `invocacao`): o invocado inimigo com menos vida que cai em até `GOLPES_PARA_DERRUBAR_O_INVOCADO` golpes de
+ * `dano` (o melhor golpe no sugerido); `undefined` = fica o sugerido. O app só sugere quem tem carta na ordem (o invocado
+ * age na carta do bando), e sem isto o robô nunca batia num invocado: ele nunca caía e o dono nunca invocava de novo (o
+ * estresse dava sempre o máximo por luta). O mais duro que isso o robô deixa e bate no dono, que o chamaria de novo de
+ * graça: bater sempre no invocado travava a luta de dois invocadores (Kael x Morvath passava das 40 rodadas).
+ */
+function invocadoQueCaiLogo(inimigos: readonly Lutador[], invocados: ReadonlySet<string>, dano: number): Lutador | undefined {
+  if (dano <= 0) return undefined
+  let maisFraco: Lutador | undefined
+  let vidaDoMaisFraco = Number.POSITIVE_INFINITY
+  for (const lutador of inimigos) {
+    const atual = lutador.vida?.atual
+    if (atual === undefined || !invocados.has(lutador.vaga.tokenId) || atual > dano * GOLPES_PARA_DERRUBAR_O_INVOCADO || atual >= vidaDoMaisFraco) continue
+    maisFraco = lutador
+    vidaDoMaisFraco = atual
+  }
+  return maisFraco
+}
+
 /** O pedido de reação da primeira vaga (na ordem das vagas) com golpe esperando por ela; `null` = ninguém. */
 function reacaoPendente(vista: VistaDoRobo): PedidoDeReacao | null {
   // L2: o invocado que desvia sozinho rola o d20 + N da peça (a mesma decisão da Arena e do mapa); o sem desvio nem espera.
@@ -634,7 +657,12 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
     inimigos,
     golpesNaVez: vista.golpesNaVez,
   }
-  const golpes = golpesNoAlvo(vez, alvo, sugestao)
+  const noSugerido = golpesNoAlvo(vez, alvo, sugestao)
+  // L2: com a invocação ligada, o invocado inimigo que cai logo vem antes do sugerido (`invocadoQueCaiLogo`).
+  const invocados = new Set((turnos.invocados ?? []).map((invocado) => invocado.tokenId))
+  const invocado = opcoes.invocacao ? invocadoQueCaiLogo(inimigos, invocados, noSugerido[0]?.dano ?? 0) : undefined
+  const noInvocado = invocado === undefined ? [] : golpesNoAlvo(vez, invocado, sugestao)
+  const golpes = noInvocado.length > 0 ? noInvocado : noSugerido
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
   const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.apoio ? ajudas(vez, golpes.length > 0) : [])]

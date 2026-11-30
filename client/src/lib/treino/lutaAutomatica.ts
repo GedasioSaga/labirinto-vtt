@@ -9,7 +9,7 @@ import { fimDaLuta, type FimDaLuta, type RelogioDaLuta, type TetosDaLuta } from 
 import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
-import { casaParaOInvocado, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
+import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
 /**
@@ -192,6 +192,12 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       if (!loja.getState().invocar(CENA_DO_TREINO, AUTOR_DO_ROBO, pedido)) continue
       golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
       return { tipo: 'invocar', tokenId: jogada.tokenId, pedido, postos: colocarPendentes() }
+    }
+    // L2: a opção que só não sai pela carga (o Ultra): o dono concentra antes do golpe, até a carga dela.
+    const concentrar = concentrarParaInvocar(vista, carta, opcoes)
+    if (concentrar !== null && loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.esperado, concentrar)) {
+      golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
+      return { tipo: 'agir', tokenId: jogada.tokenId, pedido: concentrar }
     }
     const donoDoBando = carta.bando?.donoTokenId
     if (donoDoBando === undefined) return null

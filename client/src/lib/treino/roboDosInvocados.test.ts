@@ -47,6 +47,22 @@ function pedido(semente: number, opcoes: OpcoesDoRobo): PedidoDeLuta {
   return { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: KAEL, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }, { ficha: MARINHEIRO, lado: 'b' }]), semente, opcoes }
 }
 
+/** A Armadura Viva com o Ultra da peça v8 (carga 3, 3 vezes o comum, "Colosso"), como o editor grava com "Tem Ultra". */
+const ARMADURA_COM_ULTRA: MecanicaGuardada = {
+  versao: 8,
+  acao: 'simples',
+  custos: [],
+  alvo: { quem: 'escolha', forma: { tipo: 'um' } },
+  teste: { tipo: 'reacao' },
+  pecas: [{ tipo: 'invocacao', nome: 'Armadura', vida: { formula: 'Espírito x 3' }, dano: 40, casas: 3, max: 2, concentracao: 0, ultra: true, carga: 3, porUso: 2, reage: { mod: 5 }, ultraForca: { vezes: 3 }, ultraNome: 'Colosso' }],
+}
+const KAEL_COM_ULTRA: Personagem = { ...KAEL, abas: { ...KAEL.abas, [ABA_DAS_TECNICAS]: [{ ...ARMADURA_VIVA, mecanica: ARMADURA_COM_ULTRA }] } }
+
+/** Uma ficha do Lado A contra 1 Marinheiro, com as opções do balanceador. */
+function contraUmMarinheiro(ficha: Personagem, semente: number): PedidoDeLuta {
+  return { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), semente, opcoes: OPCOES_DO_TREINO }
+}
+
 /** HP + Escudo do Lado B (os 2 Marinheiros), como os contadores do balanceador contam. */
 function defesaDoLadoB(luta: LutaEmAndamento): number {
   const mesa = luta.mesa()
@@ -100,6 +116,33 @@ describe('o robô dos invocados no treino (L2)', () => {
 
     // A mesma semente dá a mesma luta, invocação e bando inclusos.
     expect(lutaAutomatica(pedido(7, OPCOES_DO_TREINO)).registro).toEqual(lutaAutomatica(pedido(7, OPCOES_DO_TREINO)).registro)
+  }, TEMPO_DAS_20_LUTAS_MS)
+
+  it('Ultra: com as Armaduras em campo, Kael concentra até a carga 3 e chama o Colosso, e os comuns saem', () => {
+    const lutas = [1, 2, 3, 4, 5].map((semente) => lutaAutomatica(contraUmMarinheiro(KAEL_COM_ULTRA, semente)).registro)
+    for (const registro of lutas) {
+      const colosso = registro.findIndex((linha) => linha.includes('Kael invocou 1 Colosso com Armadura Viva'))
+      // A carga sobe vez a vez (a 3ª sem gastar ação) e o Colosso sai na mesma vez da 3ª.
+      expect(colosso).toBeGreaterThan(registro.findIndex((linha) => linha.includes('Kael concentrou (carga 3, sem gastar ação)')))
+      expect(registro.findIndex((linha) => linha.includes('Kael concentrou (carga 3'))).toBeGreaterThan(registro.findIndex((linha) => linha.includes('Kael concentrou (carga 2)')))
+      expect(registro.some((linha) => /Colosso entrou no mapa · Armadura .*sa(iu|íram) do mapa/.test(linha))).toBe(true)
+    }
+  }, TEMPO_DAS_20_LUTAS_MS)
+
+  it('o robô bate no invocado que cai em até 2 golpes: a Armadura cai e Kael invoca de novo (mais que o máximo por luta)', () => {
+    for (const semente of [1, 2, 3]) {
+      const luta = comecarLuta(contraUmMarinheiro(kael.ficha, semente))
+      let invocacoes = 0
+      let caiuAntesDaSegunda = false
+      while (luta.resumo() === null) {
+        const passo = luta.passo()
+        if (passo?.tipo === 'invocar') invocacoes += 1
+        if (passo?.tipo === 'agir' && invocacoes === 1 && luta.cena().registro.some((linha) => /Armadura.* saiu do mapa/.test(linha.texto))) caiuAntesDaSegunda = true
+      }
+      // A peça do Kael do laboratório é "no máximo 1": antes, ele invocava 1 vez por luta, porque o Marinheiro só batia nele.
+      expect(caiuAntesDaSegunda).toBe(true)
+      expect(invocacoes).toBeGreaterThanOrEqual(2)
+    }
   }, TEMPO_DAS_20_LUTAS_MS)
 
   it('com a opção desligada (o robô do site), ninguém invoca e o registro é o de antes da L2, letra por letra', () => {
