@@ -54,7 +54,7 @@ import { comAMantida } from './custoPorTurno'
 import { debuffsDoToken } from './debuffs'
 import { equipeDe, type Equipe } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
-import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, normalizar, type ContextoDaFormula } from './formula'
+import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
 import {
   armasDe,
   balaDaArma,
@@ -447,13 +447,14 @@ function comOPagoPeloAliado<T extends { custo: LeituraDoCusto }>(tecnica: T, pag
  * A técnica do pedido. `evoluidas` (tipos de habilidade F4) = as do combate
  * de quem age: a base evoluída sem link cujo texto diz OVERLOAD vira Overload.
  */
-function tecnicaPedida(personagem: Personagem, sistema: SistemaDeRpg, pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }>, evoluidas: readonly string[] | undefined): TecnicaPedida | null {
+function tecnicaPedida(personagem: Personagem, sistema: SistemaDeRpg, pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }>, combate: Pick<CombateDoPersonagem, 'evoluidas' | 'acumuladores'>): TecnicaPedida | null {
   const achada = tecnicaPorId(personagem, sistema, pedido.cartaoId)
   if (achada === null) return null
   const { cartao } = achada
   const todas = tecnicasDe(personagem, sistema)
   // F2 (fatia A): a leitura única. A tela confirma o custo: o número dela vale sobre o da ficha, no recurso que a ficha diz (SP por padrão).
-  const lida = leituraDaTecnica(cartao, { personagem, sistema, evoluidas, todas, custoDaTela: pedido.custo })
+  // L4 (FOR, nº 9b): o custo por fórmula lê o acumulador de quem usa pelo nome.
+  const lida = leituraDaTecnica(cartao, { personagem, sistema, evoluidas: combate.evoluidas, todas, custoDaTela: pedido.custo, acumuladores: combate.acumuladores })
   return {
     cartao,
     custo: lida.custo,
@@ -463,7 +464,7 @@ function tecnicaPedida(personagem: Personagem, sistema: SistemaDeRpg, pedido: Ex
     overload: lida.overload,
     transformacao: lida.transformacao,
     tipo: lida.tipo.tipo,
-    evoluida: usoEvoluido(cartao, todas, evoluidas),
+    evoluida: usoEvoluido(cartao, todas, combate.evoluidas),
   }
 }
 
@@ -564,7 +565,7 @@ export function portaoDoPedido(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): Resu
   }
   switch (pedido.tipo) {
     case 'habilidade': {
-      const tecnica = tecnicaPedida(personagem, sistema, pedido, combateDe(ctx).evoluidas)
+      const tecnica = tecnicaPedida(personagem, sistema, pedido, combateDe(ctx))
       if (tecnica === null) return { tipo: 'livre' }
       return noPortao(tecnica.cartao.requisitos, custoEmSp(tecnica.custo) && tecnica.custo.tipo === 'valor' ? tecnica.custo.valor : 0)
     }
@@ -690,7 +691,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       // Rework das condições (D10): "Não pode usar técnica" (o Silenciado) deixa só o golpe comum e o item (o item virado técnica passa).
       const semTecnica = pedido.cartaoId.startsWith(idDoCartaoDoItem('')) ? null : motivoDoBloqueio(ctx.turnos.selos, ctx.carta.tokenId, 'naoTecnica')
       if (semTecnica !== null) return semTecnica
-      const lida = tecnicaPedida(personagem, sistema, pedido, combate.evoluidas)
+      const lida = tecnicaPedida(personagem, sistema, pedido, combate)
       if (lida === null) return 'Técnica não encontrada na ficha'
       // REQUISITOS E: o portão uma vez só; o SP que o aliado paga sai do custo de quem pede.
       const doPortao = portaoDoPedido(ctx, pedido)
@@ -926,14 +927,16 @@ function motivoDoDanoDasPecas(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, formu
 function motivoDaCuraSemConta(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, carga: number): string | null {
   const limpeza = limpezaDe(cartao)
   if (limpeza === null) return null
-  const contexto = { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId) }
+  // L4 (FOR, nº 9b): o acumulador de quem usa pelo nome; o "do alvo" (`precisaAlvo`) fecha depois, alvo a alvo, na store.
+  const contexto = { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), acumuladores: combateDe(ctx).acumuladores }
+  const fecha = (lida: LeituraDoDano): boolean => lida.tipo === 'valor' || lida.tipo === 'semDano' || lida.tipo === 'precisaAlvo'
   // Fase 7 (o Elixir): a segunda cura também precisa fechar a conta (a pela parte do máximo é "0" aqui e fecha).
   const outra = limpeza.tambem
   const lidaOutra = outra === undefined ? null : lerDano(outra.formula, contexto)
-  const outraNaoFecha = outra !== undefined && lidaOutra !== null && lidaOutra.tipo !== 'valor' && lidaOutra.tipo !== 'semDano'
+  const outraNaoFecha = outra !== undefined && lidaOutra !== null && !fecha(lidaOutra)
   const formula = outraNaoFecha ? outra.formula : formulaDaCura(limpeza, carga)
   const lida = lerDano(formula, contexto)
-  if (!outraNaoFecha && (lida.tipo === 'valor' || lida.tipo === 'semDano')) return null
+  if (!outraNaoFecha && fecha(lida)) return null
   const nome = cartao.nome.trim() || 'A técnica'
   // O jogador não conserta a fórmula; o mestre lê qual é (cortada: o motivo tem teto no fio).
   if (ctx.autor.tipo !== 'mestre') return `${nome}: o mestre precisa conferir a fórmula da cura desta técnica`
@@ -1256,7 +1259,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const arma = armaDoPedido(ctx, pedido.armaId) ?? null
   // Construtor C8: o Atacar com a arma montada (o Boomerang) vira a "técnica" do golpe: dano, selo, custo e usos pelas peças.
   const daArma = pedido.tipo === 'atacar' && arma !== null && personagem !== null && sistema !== null && cartaoMontado(arma) ? tecnicaDaArma(personagem, sistema, arma) : null
-  const pedida = pedido.tipo === 'habilidade' && personagem !== null && sistema !== null ? tecnicaPedida(personagem, sistema, pedido, combate.evoluidas) : null
+  const pedida = pedido.tipo === 'habilidade' && personagem !== null && sistema !== null ? tecnicaPedida(personagem, sistema, pedido, combate) : null
   // REQUISITOS E: o G1 aceito paga o custo de quem pede (o SP sai do aliado; nada passa para quem pede).
   const tecnica = pedida === null ? daArma : comOPagoPeloAliado(pedida, pedido.ajudaDe === undefined ? 0 : spPagoPeloAliado(portaoDoPedido(ctx, pedido)))
   const acaoBase = pedido.tipo === 'atacar' ? (daArma?.acao ?? 'simples') : tecnica?.acao

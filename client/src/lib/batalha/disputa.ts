@@ -63,6 +63,8 @@ export type ResultadoDaDisputa =
 export interface FichaNaDisputa {
   personagem: Personagem
   bonus?: BonusDaBatalha
+  /** L4 (FOR, nº 9b): o nível de agora dos acumuladores desta ficha (id → nível), que a CD por fórmula lê pelo nome. Ausente = 0. */
+  acumuladores?: Readonly<Record<string, number>>
 }
 
 /** O modificador de quem rola: d20 puro = 0. */
@@ -77,7 +79,7 @@ export function modificadorDaDisputa(ficha: FichaNaDisputa, sistema: SistemaDeRp
  * (Fúria +30) e a força do NPC são do dano, não da CD.
  */
 export function cdDaExpressao(formula: string, usa: FichaNaDisputa, sistema: SistemaDeRpg): number | null {
-  const lido = lerFormula(formula, { personagem: usa.personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: usa.bonus, modificador: (atributoId) => modificadorDaDisputa(usa, sistema, atributoId) })
+  const lido = lerFormula(formula, { personagem: usa.personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: usa.bonus, acumuladores: usa.acumuladores, modificador: (atributoId) => modificadorDaDisputa(usa, sistema, atributoId) })
   return lido.tipo === 'valor' ? lido.valor : null
 }
 

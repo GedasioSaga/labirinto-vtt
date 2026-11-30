@@ -174,6 +174,18 @@ export const COBERTURA_DAS_VARIAVEIS_DA_FORMULA = {
 } satisfies Record<RecursoDaVariavel | 'acumulador', Cobertura>
 
 /**
+ * Laboratório L4 (FOR, nº 9b): onde as variáveis da batalha (o acumulador pelo nome e o "do alvo") valem além do dano das
+ * peças. A cura fecha o "do alvo" alvo a alvo na store; a CD e o custo leem o acumulador de quem usa. O robô passa pela
+ * mesma store e pelo mesmo menu: motor. O caso do robô: lib/treino/roboDaCuraPeloAlvo.test.ts.
+ */
+export const COBERTURA_DE_ONDE_A_FORMULA_LE = {
+  dano: MOTOR,
+  cura: MOTOR,
+  cd: MOTOR,
+  custo: MOTOR,
+} satisfies Record<'dano' | 'cura' | 'cd' | 'custo', Cobertura>
+
+/**
  * Laboratório L4 (EMQ): o lado de cada efeito entre os alvos (o dano, a cura e o tirar condições: só nos inimigos ou só nos
  * aliados) e a cura e o tirar condições também no inimigo. É motor: o host tira o dano do outro lado e a store cura e tira
  * alvo a alvo pelo lado. O robô usa a técnica de golpe que também tira condições do inimigo como golpe (`papelDaTecnica`).
@@ -688,6 +700,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,
   requisitosDoSoSe: COBERTURA_DOS_REQUISITOS_DO_SO_SE,
   enquantoDaPassiva: COBERTURA_DO_ENQUANTO_DA_PASSIVA,
+  ondeAFormulaLe: COBERTURA_DE_ONDE_A_FORMULA_LE,
   opcoesDaSaida: COBERTURA_DAS_OPCOES_DA_SAIDA,
   saidas: COBERTURA_DAS_SAIDAS,
   escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,

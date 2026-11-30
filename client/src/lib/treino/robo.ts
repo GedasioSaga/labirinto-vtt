@@ -510,7 +510,8 @@ function tecnicasDeApoio(vez: VezDoRobo): readonly TecnicaNoMenu[] {
 function quantoCura(tecnica: TecnicaNoMenu, vez: Pick<VezDoRobo, 'personagem' | 'sistema' | 'combate' | 'bonus'>): number | null {
   const limpeza = limpezaDe(tecnica.cartao)
   if (limpeza === null) return null
-  const lida = lerDano(formulaDaCura(limpeza, vez.combate?.carga ?? 0), { personagem: vez.personagem, sistema: vez.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: vez.bonus })
+  // L4 (FOR, nº 9b): o acumulador de quem usa pelo nome, como a store; o "do alvo" fica `null` (fecha alvo a alvo na store).
+  const lida = lerDano(formulaDaCura(limpeza, vez.combate?.carga ?? 0), { personagem: vez.personagem, sistema: vez.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: vez.bonus, acumuladores: vez.combate?.acumuladores })
   return lida.tipo === 'valor' ? lida.valor : lida.tipo === 'semDano' ? 0 : null
 }
 

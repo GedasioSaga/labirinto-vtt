@@ -405,7 +405,8 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // O "testa sempre" é contra a CD fixa da própria Resiste: não precisa da ficha de quem usa.
     if (resiste === undefined || sistema === null || (usa === undefined && sempre === null)) return { move: true, texto: TEXTO_DO_ALVO_SEM_FICHA }
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
-    const deQuemUsa = usa === undefined ? doAlvo : { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId) }
+    // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
+    const deQuemUsa = usa === undefined ? doAlvo : { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
     const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
     const move = quemUsaVence(resultado, 'alvo')
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
@@ -530,7 +531,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const resiste = personagens.find((candidato) => candidato.id === alvo.personagemId)
     // O alvo sem ficha (token genérico) não rola: o selo entra e a linha avisa, como no teste da técnica montada.
     if (usa === undefined || resiste === undefined || sistema === null) return { pega: true, alvo: comTexto(`${selo.nome}: ${TEXTO_DO_ALVO_SEM_FICHA}`) }
-    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId) }
+    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
     const atributo = sistema.atributos.find((candidato) => candidato.id === pega.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? pega.atributoId : atributo
@@ -578,7 +579,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const resiste = personagens.find((candidato) => candidato.id === alvo.personagemId)
     if (disputa === null || usa === undefined || resiste === undefined || sistema === null) return seloComOTeste(turnos, golpe, alvo)
-    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId) }
+    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
     const quemUsaTesta = disputa.testa === 'quemUsa'
     // F2 (fatia C): a carga gasta no golpe entra na CD (a dança da Aira).

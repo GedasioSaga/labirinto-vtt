@@ -30,6 +30,8 @@ export interface ContextoDaLeitura {
   todas?: readonly CartaoDaFicha[]
   /** O custo confirmado na tela: vale sobre o da ficha, no recurso que a ficha diz (SP por padrão). Ausente ou `null` = o da ficha. */
   custoDaTela?: number | null
+  /** L4 (FOR, nº 9b): o nível de agora dos acumuladores de quem usa (`CombateDoPersonagem.acumuladores`), que o custo por fórmula lê pelo nome. Ausente = 0. */
+  acumuladores?: Readonly<Record<string, number>>
 }
 
 export interface LeituraDaTecnica {
@@ -75,7 +77,7 @@ function leituraDasPecas(cartao: CartaoDaFicha, ctx: ContextoDaLeitura): Leitura
   }
   // O custo é número da ficha, não dano: sem a força do NPC (`lerDano` multiplicava "Espírito + 10" por ela).
   const lerNumero = (formula: string): number | null => {
-    const lido = lerFormula(formula, { personagem, sistema, arma: null, vidaDoAlvo: null })
+    const lido = lerFormula(formula, { personagem, sistema, arma: null, vidaDoAlvo: null, acumuladores: ctx.acumuladores })
     return lido.tipo === 'valor' ? lido.valor : null
   }
   const acaoDaFicha = acaoDasPecas(pecas)

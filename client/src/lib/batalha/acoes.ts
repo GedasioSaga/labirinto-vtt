@@ -386,7 +386,7 @@ export function tecnicasNoMenu(
   const todas = tecnicas.map((tecnica) => tecnica.cartao)
   return tecnicas.map(({ cartao, forma }) => {
     // F2 (fatia A): a leitura única. Tipos de habilidade F4: a base evoluída sem "Evolui para" cujo texto diz OVERLOAD conta como Overload.
-    const lida = leituraDaTecnica(cartao, { personagem, sistema, evoluidas: combate?.evoluidas, todas })
+    const lida = leituraDaTecnica(cartao, { personagem, sistema, evoluidas: combate?.evoluidas, todas, acumuladores: combate?.acumuladores })
     const base = {
       cartao,
       custo: lida.custo,
@@ -401,7 +401,8 @@ export function tecnicasNoMenu(
       custo: base.custo,
       acao: base.acao,
       tempo: base.tempo,
-      dano: danoDaTecnica(cartao, { personagem, sistema, arma, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(cartao, arma)) }),
+      // L4 (FOR, nº 9b): a prévia lê o acumulador de quem usa pelo nome, como o host.
+      dano: danoDaTecnica(cartao, { personagem, sistema, arma, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(cartao, arma)), acumuladores: combate?.acumuladores }),
       overload: base.overload,
       // F2 (fatia B): o perfurante da mecânica à mão vence a leitura do texto (Rapid Dash: só o 2º golpe perfura).
       // Construtor C1: o cartão montado dá o perfurante da peça (passa o cartão, não o id).

@@ -885,7 +885,7 @@ const ABA_DAS_ARMAS = 'armas'
  * Construtor C1 (revisão): no cartão montado, a fórmula e a prévia são as da
  * peça (o campo Dano é só descrição), a mesma conta que o host confere.
  */
-function balasDaTecnica(cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null, bonus: BonusDaBatalha | undefined): BalaNaTela[] {
+function balasDaTecnica(cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null, bonus: BonusDaBatalha | undefined, acumuladores: Readonly<Record<string, number>> | undefined): BalaNaTela[] {
   const formula = formulaDoDanoDasPecas(cartao) ?? cartao.campos[CAMPO_DO_DANO] ?? ''
   if (arma === null || arma.balas.length === 0 || !formulaUsaBala(formula)) return []
   const montado = cartaoMontado(cartao)
@@ -896,7 +896,7 @@ function balasDaTecnica(cartao: CartaoDaFicha, personagem: Personagem, sistema: 
     efeito: bala.efeito,
     quantidade: bala.quantidade,
     ...municaoNaTela(bala),
-    dano: danoNaTela(montado ? danoDaTecnica(cartao, { personagem, sistema, arma, bala, bonusDaBatalha: bonus }) : lerDano(formula, { personagem, sistema, arma, vidaDoAlvo: null, bala, bonusDaBatalha: bonus })),
+    dano: danoNaTela(montado ? danoDaTecnica(cartao, { personagem, sistema, arma, bala, bonusDaBatalha: bonus, acumuladores }) : lerDano(formula, { personagem, sistema, arma, vidaDoAlvo: null, bala, bonusDaBatalha: bonus, acumuladores })),
   }))
 }
 
@@ -935,10 +935,10 @@ function evolucaoNaTela(cartao: CartaoDaFicha, todas: readonly CartaoDaFicha[], 
 }
 
 /** Tipos de habilidade F4: as opções da técnica com o pré-preenchimento de cada uma; uma só (sem escolha) = `undefined`. */
-function opcoesNaTela(cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null, bonus: BonusDaBatalha | undefined): OpcaoNaTela[] | undefined {
+function opcoesNaTela(cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null, bonus: BonusDaBatalha | undefined, acumuladores: Readonly<Record<string, number>> | undefined): OpcaoNaTela[] | undefined {
   const variantes = variantesDe(cartao)
   if (variantes.length < 2) return undefined
-  const ctx = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus }
+  const ctx = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores }
   return variantes.map((variante) => {
     // A principal é a técnica como sempre: o dano e o selo do golpe.
     const lido = variante.principal ? { dano: null, selo: null } : preenchimentoDaVariante(cartao, variante, ctx)
@@ -968,7 +968,8 @@ function golpeDaTecnica(
   // Pedido de 28/11/2026 (o "Vale em" do acumulador): só as partes do dano que valem nesta técnica com esta arma.
   const bonus = bonusParaOGolpe(bonusDaVez, golpeDoBonus(tecnica.cartao, arma))
   const dano = danoNaTela(tecnica.dano)
-  const balas = balasDaTecnica(tecnica.cartao, personagem, sistema, arma, bonus)
+  // L4 (FOR, nº 9b): as prévias leem o acumulador de quem usa pelo nome, como o host.
+  const balas = balasDaTecnica(tecnica.cartao, personagem, sistema, arma, bonus, combate?.acumuladores)
   const tipo = tecnica.tipo.tipo
   const golpe: GolpeNaTela = {
     ...(balas.length === 0 ? {} : { balas }),
@@ -1027,7 +1028,7 @@ function golpeDaTecnica(
   }
   // Kit magnético (E4): a zona que a técnica deixa, na mira (a CD pela ficha de quem usa, como o host rola).
   if (mecanica?.zona !== undefined) {
-    const usa = { personagem, ...comBonus(bonus) }
+    const usa = { personagem, ...comBonus(bonus), acumuladores: combate?.acumuladores }
     golpe.zonaNaMira = textoDaZonaDoGolpe(mecanica.zona, (id) => sistema.atributos.find((atributo) => atributo.id === id)?.nome ?? id, (cd) => cdDaDisputa(cd, usa, sistema, 0))
   }
   if (mecanica?.semAlvo === true) golpe.semAlvo = true
@@ -1085,7 +1086,7 @@ function golpeDaTecnica(
   const perguntas = [...perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), id, personagem.cartoesAtivos), ...perguntasDasSubidasNoMenu(personagem, { id: tecnica.cartao.id, nome: tecnica.cartao.nome })]
   if (perguntas.length > 0) {
     golpe.perguntas = perguntas
-    const ctxDaFormula = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus }
+    const ctxDaFormula = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores: combate?.acumuladores }
     golpe.respostasMudam = (mecanicaDoCartao(tecnica.cartao)?.respostasMudam ?? []).map((regra) => ({
       chave: regra.chave,
       valor: regra.valor,
@@ -1102,7 +1103,7 @@ function golpeDaTecnica(
     // A linha da tira vinha do Efeito (sem Descrição): passa a ser o evoluído, o que vale agora.
     if ((tecnica.cartao.campos.descricao ?? '').trim() === '' && efeito.trim() !== '') golpe.descricao = efeito.trim()
   }
-  const opcoes = opcoesNaTela(tecnica.cartao, personagem, sistema, arma, bonus)
+  const opcoes = opcoesNaTela(tecnica.cartao, personagem, sistema, arma, bonus, combate?.acumuladores)
   if (opcoes !== undefined) golpe.opcoes = opcoes
   // As linhas "atributo / delta" do selo: Buff e Debuff, ou a opção cujo texto traz mods (senão a mira os perderia).
   const comMods = selo?.natureza === 'buff' || selo?.natureza === 'debuff' || (opcoes ?? []).some((opcao) => (opcao.selo?.mods?.length ?? 0) > 0)
@@ -1250,7 +1251,7 @@ export function golpesDosItensDoJogador(itens: readonly ItemParaJogador[], acoes
 function armasDaTecnica(cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, bonus: BonusDaBatalha | undefined): { id: string; nome: string; dano: DanoNaTela }[] | null {
   const armas = comAPadraoNaFrente(armasNaBatalha(personagem, combate))
   if (armas.length < 2) return null
-  const comDano = armas.map((arma) => ({ id: arma.id, nome: arma.nome.trim() || 'Arma sem nome', dano: danoNaTela(danoDaTecnica(cartao, { personagem, sistema, arma, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(cartao, arma)) })) }))
+  const comDano = armas.map((arma) => ({ id: arma.id, nome: arma.nome.trim() || 'Arma sem nome', dano: danoNaTela(danoDaTecnica(cartao, { personagem, sistema, arma, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(cartao, arma)), acumuladores: combate?.acumuladores })) }))
   const valores = new Set(comDano.map((arma) => arma.dano.valor))
   return valores.size < 2 ? null : comDano
 }
