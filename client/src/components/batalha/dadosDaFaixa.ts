@@ -97,6 +97,20 @@ export interface MembroNaCarta {
   vida: { atual: number; maximo: number } | null
 }
 
+/** "Lobo 2": o nome e o número do membro (o que separa um do outro). */
+const NOME_COM_NUMERO = /^(.*\S)(\s+\d+)$/
+
+/**
+ * S1 (sobras do S0): o nome do membro em duas partes, para a carta cortar só a
+ * primeira com reticências e deixar o número ("1", "2") inteiro, como o
+ * `NomeDoMembro` do painel do bando. O espaço antes do número fica no `numero`
+ * (o texto lido continua o mesmo). `null` = o nome não termina em número.
+ */
+export function partesDoNomeDoMembro(nome: string): { base: string; numero: string } | null {
+  const partes = NOME_COM_NUMERO.exec(nome)
+  return partes === null ? null : { base: partes[1], numero: partes[2] }
+}
+
 /** F3: um selo como a carta o mostra. `id` só no mestre (clicar edita ou tira). */
 export interface SeloNaCarta {
   id: string | null

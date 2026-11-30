@@ -4326,6 +4326,19 @@
   flex: none;
   white-space: pre;
 }
+/* S1 (sobras do S0): na carta do bando da faixa da ordem, o mesmo corte: o nome com reticências e o número inteiro. */
+.bt-carta__membro-nome:has(> .bt-carta__membro-numero) {
+  display: flex;
+}
+.bt-carta__membro-base {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-carta__membro-numero {
+  flex: none;
+  white-space: pre;
+}
 @media (prefers-reduced-motion: reduce) {
   .bt-aviso-colocacao {
     transition: opacity 180ms ease;

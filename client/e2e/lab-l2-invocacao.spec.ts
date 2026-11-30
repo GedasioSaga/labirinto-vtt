@@ -92,9 +92,14 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   await expect(bando).toBeVisible()
   await expect(bando.getByRole('button', { name: 'Dar dano' })).toHaveCount(0)
   const rosaNoBando = bando.getByRole('checkbox', { name: /Rosa/ })
-  if (!(await rosaNoBando.isChecked())) await rosaNoBando.check()
   // A faixa "Vez de Bando de Kael" passa primeiro (os efeitos cobrem a tela); a leitura e o print são do painel depois dela.
   await expect(page.locator('.pp-batalha-efeitos[data-pulavel="sim"]')).toHaveCount(0)
+  // S1 (sobras do S0): em 1280 x 800, sem rolar, o alvo da mira fica à vista acima do pé preso (Atacar e Encerrar
+  // vez). Medido antes de marcar: o "check" rola o painel até o alvo e esconderia o defeito.
+  await alvoAcimaDoPe(bando, 'Rosa')
+  if (!(await rosaNoBando.isChecked())) await rosaNoBando.check()
+  // S1: na carta do bando, na faixa da ordem, o nome comprido do membro corta e o número dele fica à vista.
+  await numeroDoMembroNaCarta(page)
   // S0 (fechamento 4), em 1280 x 800 com o Registro aberto: o painel rola por dentro, mas o pé da mira (Atacar) e o
   // Encerrar vez ficam à vista em qualquer ponto da rolagem; as etiquetas do alvo ("OUTRO LADO", "vida 410/450") não
   // quebram ao meio nem vazam; o nome comprido do membro corta com reticências. `soft`: um vermelho não esconde o outro.
@@ -142,6 +147,9 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   await longeDoRegistro(page, menuDaVez, 'a mira do menu da vez')
   // Na coluna de 280 px a mira normal também deixa as etiquetas inteiras (o "chega" desce para a linha de baixo).
   await etiquetasInteiras(mira)
+  // S1: a prova que morde da regra do "chega" (arena.css, abaixo de 1444 px): ele fica embaixo do nome do alvo, que
+  // assim tem a largura da linha. As etiquetas inteiras passavam mesmo com o "chega" ao lado do nome.
+  await chegaEmbaixoDoNome(mira)
   await page.screenshot({ path: `${PROVAS}/S0-02-menu-da-vez-1280.png` })
   await page.getByRole('button', { name: /Enter/ }).click()
   // A linha do golpe traz o d20 dela com o + 5 da peça ("d20 13+5 = 18 · esquivou", medido no 1º verde).
@@ -228,6 +236,57 @@ async function nomesCortados(caixa: Locator): Promise<void> {
     }),
   )
   suave(leitura, 'o nome comprido do membro deveria cortar com reticências e deixar o número à vista').toEqual(leitura.map(() => ({ corta: true, numeroAVista: true })))
+}
+
+/** S1: o cartaz do alvo termina acima do pé da mira (o Atacar preso), sem rolar o painel. */
+async function alvoAcimaDoPe(painel: Locator, nomeDoAlvo: string): Promise<void> {
+  const cartaz = painel.locator('.bt-mira .bt-alvo').filter({ hasText: nomeDoAlvo })
+  const pe = painel.locator('.bt-mira__pe')
+  await expect(cartaz).toBeVisible()
+  await suave
+    .poll(async () => {
+      const doCartaz = await cartaz.boundingBox()
+      const doPe = await pe.boundingBox()
+      if (doCartaz === null || doPe === null) return Number.POSITIVE_INFINITY
+      return Math.round(doCartaz.y + doCartaz.height - doPe.y)
+    }, { message: 'o alvo da mira do bando passa por baixo do pé preso (px)' })
+    .toBeLessThanOrEqual(0)
+}
+
+/** S1: na carta do bando da faixa, o nome de cada membro corta com reticências e o número dele fica inteiro à vista. */
+async function numeroDoMembroNaCarta(page: Page): Promise<void> {
+  const nomes = page.locator('.bt-carta[data-bando="sim"] .bt-carta__membro-nome')
+  await expect(nomes.first()).toContainText(CRIATURA)
+  const leitura = await nomes.evaluateAll((todos) =>
+    todos.map((nome) => {
+      const base = nome.querySelector<HTMLElement>('.bt-carta__membro-base')
+      const numero = nome.querySelector<HTMLElement>('.bt-carta__membro-numero')
+      const daLinha = nome.getBoundingClientRect()
+      return {
+        corta: base !== null && base.scrollWidth > base.clientWidth && getComputedStyle(base).textOverflow === 'ellipsis',
+        numeroAVista: numero !== null && numero.getBoundingClientRect().width > 0 && numero.getBoundingClientRect().right <= daLinha.right + 1,
+      }
+    }),
+  )
+  suave(leitura, 'na carta do bando, o nome comprido do membro deveria cortar e deixar o número à vista').toEqual(leitura.map(() => ({ corta: true, numeroAVista: true })))
+}
+
+/**
+ * S1: em cada alvo com conta, o "chega" começa abaixo do bloco do nome (nome, etiquetas e vida), na linha própria, e
+ * não ao lado dele (centrado na altura do cartaz, ao lado, ele também ficava abaixo da 1ª linha do nome).
+ */
+async function chegaEmbaixoDoNome(mira: Locator): Promise<void> {
+  const cartazes = mira.locator('.bt-alvo:has(.bt-alvo__conta)')
+  await expect(cartazes.first()).toBeVisible()
+  const aoLado = await cartazes.evaluateAll((todos) =>
+    todos.flatMap((cartaz) => {
+      const nome = cartaz.querySelector('.bt-alvo__texto')?.getBoundingClientRect()
+      const conta = cartaz.querySelector('.bt-alvo__conta')?.getBoundingClientRect()
+      if (nome === undefined || conta === undefined) return []
+      return conta.top >= nome.bottom - 1 ? [] : [`${cartaz.querySelector('.bt-alvo__quem')?.textContent ?? ''} (chega ${Math.round(nome.bottom - conta.top)} px acima do pé do nome)`]
+    }),
+  )
+  suave(aoLado, 'o "chega" da mira de 280 px deveria ficar embaixo do nome do alvo').toEqual([])
 }
 
 /** Passa a vez (o botão do mestre) e espera a ordem andar. */

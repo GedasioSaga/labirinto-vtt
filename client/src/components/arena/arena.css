@@ -338,6 +338,13 @@
    cima. A faixa começa em max(312px, (100vw - 820px) / 2) (a regra dela, acima), o menu em 20px, e sobram 12px de vão:
    1280 → 280 px (o mínimo do menu da vez); 1920 → os 470 px do menu da vez. */
 .ar-tela .pp-batalha-menu > .bt-secao { width: min(clamp(280px, 34vw, 470px), max(280px, 50vw - 442px)); }
+/* S1 (sobras do S0): essa coluna nunca chega à faixa (a borda direita dela fica 12 px ou mais antes do começo da
+   faixa), então o painel do bando sobe ao lado da faixa, a partir da barra. Em 1280 x 800 ele começava embaixo da
+   faixa e o alvo da mira ficava 144 px por baixo do pé preso (Atacar e Encerrar vez). Com lembrete das passivas ou
+   pendência do mestre no alto da coluna, o painel fica embaixo deles, como antes. */
+.ar-tela:not(:has(.pp-batalha-lembretes)):not(:has(.ar-pendencias:not(.ar-pendencias--bando) > .ar-pendencias__rolo:not(:empty))) .pp-batalha-menu:has(> .bt-secao) {
+  top: calc(var(--ar-barra) + 10px);
+}
 /* S0 (sobras do fechamento 4): com o Registro aberto, o menu da vez normal (as tiras; a lista e a mira, de 46vw) fica na
    mesma coluna livre e não passa mais por baixo dele. Fechado, as tiras e a mira voltam à largura de sempre. */
 .ar-tela:has(.bt-faixa__registro) .pp-batalha-menu > .bt-vez { width: min(clamp(280px, 34vw, 470px), max(280px, 50vw - 442px)); }

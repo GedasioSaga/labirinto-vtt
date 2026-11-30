@@ -1,9 +1,10 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
 import { ImagemOuIniciais } from '../FichaPecas'
 import { comSinal } from '../../lib/mochila/bonusDaRoupa'
-import { textoLongoDoSelo, type DadosDaCarta, type MembroNaCarta, type RecursoNaCarta } from './dadosDaFaixa'
+import { partesDoNomeDoMembro, textoLongoDoSelo, type DadosDaCarta, type MembroNaCarta, type RecursoNaCarta } from './dadosDaFaixa'
 import { movimentoReduzido } from './dadosDoMenu'
 import './batalha.css'
+import './combate.css'
 
 /**
  * Uma carta da ordem dos turnos (o `.carta` do protótipo aprovado): retrato
@@ -117,6 +118,21 @@ function RostosDoBando({ membros, nome }: { membros: readonly MembroNaCarta[]; n
   )
 }
 
+/**
+ * S1 (sobras do S0): o nome comprido corta com reticências e o número do membro
+ * ("1", "2") fica à vista; cortado junto, as linhas do bando ficavam iguais.
+ */
+function NomeDoMembroNaCarta({ nome }: { nome: string }) {
+  const partes = partesDoNomeDoMembro(nome)
+  if (partes === null) return <span className="bt-carta__membro-nome">{nome}</span>
+  return (
+    <span className="bt-carta__membro-nome" title={nome}>
+      <span className="bt-carta__membro-base">{partes.base}</span>
+      <span className="bt-carta__membro-numero">{partes.numero}</span>
+    </span>
+  )
+}
+
 /** Invocação F3: a lista curta do bando: nome e, se quem olha pode ver, a vida em número e barra. */
 function MembrosDoBando({ membros }: { membros: readonly MembroNaCarta[] }) {
   const vistos = membros.slice(0, MEMBROS_NA_CARTA)
@@ -128,7 +144,7 @@ function MembrosDoBando({ membros }: { membros: readonly MembroNaCarta[] }) {
         return (
           <span key={membro.tokenId} className="bt-carta__membro">
             <span className="bt-carta__linha">
-              <span className="bt-carta__membro-nome">{membro.nome}</span>
+              <NomeDoMembroNaCarta nome={membro.nome} />
               {membro.vida === null ? <span className="bt-carta__oculta">oculta</span> : <span className="bt-carta__num">{numero.format(membro.vida.atual)}/{numero.format(membro.vida.maximo)}</span>}
             </span>
             {membro.vida !== null && (
