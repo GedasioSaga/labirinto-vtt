@@ -168,13 +168,14 @@ describe('FichaDePersonagemDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('em edição, "+ Habilidade" cria um cartão aberto e o nome vazio do personagem vira "Personagem sem nome" ao salvar', () => {
+  it('em edição, "+ Habilidade" põe uma linha nova na lista e o nome vazio do personagem vira "Personagem sem nome" ao salvar', () => {
     const { onSalvar } = abrir()
     act(() => botao('Editar').click())
     act(() => botao('+ Habilidade').click())
-    const cartoes = document.body.querySelectorAll<HTMLDetailsElement>('details.lb-cartao--edit')
-    expect(cartoes).toHaveLength(2)
-    expect(cartoes[1].open).toBe(true)
+    // Rework das habilidades (E7): a aba só lista; a linha nova vem marcada e o editor abre nela.
+    const linhas = document.body.querySelectorAll<HTMLLIElement>('li.lb-habs__linha')
+    expect(linhas).toHaveLength(2)
+    expect(linhas[1].hasAttribute('data-nova')).toBe(true)
     const nome = document.body.querySelector<HTMLInputElement>('.lb-ficha__bloco--edit input')
     if (nome === null) throw new Error('o campo Nome deveria existir')
     digitar(nome, '   ')
