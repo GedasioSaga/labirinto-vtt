@@ -93,7 +93,6 @@ import { mexerNaFicha, type Recusada, type CuraDoItemNoAlvo, gastarMunicaoNaMesa
 import { armaNaMesa, gastarDoPenteNaMesa, recargaDepoisDoTiro } from './recargaDoPente'
 import { arremessoDepoisDoAtaque } from './arremessoNaMesa'
 import { linhaDoItemQueNarra, vagaQueNarra } from '../../lib/batalha/itemNaBatalha'
-import { devolverFichasDaAcao } from './desfazer'
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
 import { nomeDaAcaoDaAjuda, pedirAjuda, pedirAoMestre } from './ajuda'
 import type { AceitesDoPedido } from '../../lib/batalha/requisitos/ajuda'
@@ -374,7 +373,7 @@ function contadorDeExtra(valor: number): number {
 
 /** O golpe preso ao núcleo da store, às formas e aos selos. */
 export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDosSelos: SelosDaBatalha) {
-  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao, comAZonaDoGolpe } = nucleo
+  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao, comAZonaDoGolpe } = nucleo
   const { cansarNoOverload, subidaDoPedido, mudarForma } = fatiaDasFormas
   const { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe } = fatiaDosSelos
   /** Pedido de 27/11/2026: o que o "toma 0" do acerto precisa (quem cobra o SP, o d20 do host, o nome do alvo). */
@@ -526,7 +525,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (doPortao.tipo === 'passa') {
       const gastos = gastarOsRequisitos(mesa, sceneKey, personagemId, reageTokenId, novos, doPortao.gastos, autor)
       if (gastos === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       partes.push(...gastos.partes)
@@ -542,7 +541,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const gastou = gastarConsumivelNaMesa(mesa, sceneKey, reageTokenId, personagemId, gastoDaTecnica)
       partes.push(...gastou.partes)
       if (!gastou.ok) {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       textoDoItem = ` · gastou ${gastoDaTecnica.porUso} ${gastoDaTecnica.nome}`
@@ -564,7 +563,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const dano = danoNoAlvo(mesa, depois, golpe, autor, novos.selos)
       // Bug 11: o dano recusado leva o custo junto de volta; a reação não sai.
       if (dano === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       partes.push(...dano.partes)
@@ -612,7 +611,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         novos = cortado.turnos
         const devolvido = danoNoAlvo(mesa, cortado.alvo, { perfurante: false }, autor)
         if (devolvido === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         partes.push(...devolvido.partes)
@@ -641,7 +640,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         novos = cortado.turnos
         const rebatido = danoNoAlvo(mesa, cortado.alvo, { perfurante: false }, autor)
         if (rebatido === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         partes.push(...rebatido.partes)
@@ -657,7 +656,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const cura = curaComOsSelos(feita.cura ?? 0, novos.selos, reageTokenId)
       const curou = cura <= 0 ? null : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDaCura(atual, sistemaDaMesa, cura), quem)
       if (curou === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       if (curou !== null) {
@@ -1010,7 +1009,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (doPortao.tipo === 'passa' && carta.personagemId !== null) {
       const gastos = gastarOsRequisitos(mesa, sceneKey, carta.personagemId, carta.tokenId, novos, doPortao.gastos, autor)
       if (gastos === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       partes.push(...gastos.partes)
@@ -1039,7 +1038,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const doPente = armaNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId)?.pente !== undefined
       const parte = doPente ? gastarDoPenteNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId) : gastarMunicaoNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId, balaId)
       if (parte === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       if (parte !== null) partes.push(parte)
@@ -1047,7 +1046,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       if (doPente) {
         const recarga = recargaDepoisDoTiro(mesa, sceneKey, { carta, chaveDoGasto, regras: ctx.regras }, novos, armaId)
         if (recarga === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         partes.push(...recarga.partes)
@@ -1059,7 +1058,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (pedido.tipo === 'atacar' && pedido.armaId !== null && carta.personagemId !== null) {
       const jogado = arremessoDepoisDoAtaque(mesa, sceneKey, { carta, chaveDoGasto, regras: ctx.regras }, novos, pedido.armaId)
       if (jogado === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       partes.push(...jogado.partes)
@@ -1070,7 +1069,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (doItem !== null && doItem.uso.vaga.efeito.gasta === 'um' && carta.personagemId !== null) {
       const parte = gastarItemNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, doItem.uso.vaga.id)
       if (parte === 'recusada' || parte === null) {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       partes.push(parte)
@@ -1082,7 +1081,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const gastou = gastarConsumivelNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, gastoDaTecnica)
       partes.push(...gastou.partes)
       if (!gastou.ok) {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
     }
@@ -1162,7 +1161,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const feito = danoNoAlvo(mesa, alvo, golpe, autor, novos.selos)
         // Bug 11: o dano recusado leva de volta o custo e o dano dos alvos anteriores; o golpe não sai.
         if (feito === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         partes.push(...feito.partes, ...acerto.partes)
@@ -1224,7 +1223,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const coube = fichaDoAlvo === undefined ? 0 : recursoDaCura === 'hp' ? curaQueCabe(fichaDoAlvo, sistemaDaCura, cura) : quantoCabeNoRecurso(fichaDoAlvo, sistemaDaCura, recursoDaCura, cura)
           const curou = alvo.personagemId === null || cura <= 0 ? null : mexerNaFicha(mesa, alvo.personagemId, (atual, sistema) => (recursoDaCura === 'hp' ? ajustesDaCura(atual, sistema, cura) : ajustesDoRecursoDaCura(atual, sistema, recursoDaCura, cura)), quem)
           if (curou === 'recusada') {
-            devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+            recusarAcao(sceneKey, cena, partes, autor)
             return false
           }
           if (curou !== null && alvo.personagemId !== null) partes.push(...reversaoDaFicha(alvo.personagemId, curou))
@@ -1247,7 +1246,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             const coubeOutra = fichaAgora === undefined ? 0 : recursoDaOutra === 'hp' ? curaQueCabe(fichaAgora, sistemaDaCura, outra) : quantoCabeNoRecurso(fichaAgora, sistemaDaCura, recursoDaOutra, outra)
             const curouOutra = outra <= 0 ? null : mexerNaFicha(mesa, alvo.personagemId, (atual, sistema) => (recursoDaOutra === 'hp' ? ajustesDaCura(atual, sistema, outra) : ajustesDoRecursoDaCura(atual, sistema, recursoDaOutra, outra)), quem)
             if (curouOutra === 'recusada') {
-              devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+              recusarAcao(sceneKey, cena, partes, autor)
               return false
             }
             if (curouOutra !== null) partes.push(...reversaoDaFicha(alvo.personagemId, curouOutra))
@@ -1300,7 +1299,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const volta = Math.max(1, 'porcento' in reviver ? Math.floor((vidaDoAlvo.maximo * reviver.porcento) / 100) : lida?.tipo === 'valor' ? lida.valor : 1)
           const voltou = mexerNaFicha(mesa, alvo.personagemId, (atual, sistema) => ajustesDaCura(atual, sistema, volta), quem)
           if (voltou === 'recusada') {
-            devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+            recusarAcao(sceneKey, cena, partes, autor)
             return false
           }
           if (voltou !== null) partes.push(...reversaoDaFicha(alvo.personagemId, voltou))
@@ -1316,7 +1315,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const cura = emQuemUsa.recurso === 'hp' ? curaComOsSelos(base, novos.selos, carta.tokenId) : base
         const curou = cura <= 0 ? null : mexerNaFicha(mesa, carta.personagemId, (atual, sistema) => (emQuemUsa.recurso === 'hp' ? ajustesDaCura(atual, sistema, cura) : ajustesDoRecursoDaCura(atual, sistema, emQuemUsa.recurso, cura)), quem)
         if (curou === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         if (curou !== null) partes.push(...reversaoDaFicha(carta.personagemId, curou))
@@ -1342,7 +1341,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       for (const resolvido of parte.resolvidos) {
         const feito = danoNoAlvo(mesa, resolvido, golpeDaParte, autor, novos.selos)
         if (feito === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, [...partes, ...seguintes.flatMap((anterior) => anterior.partes), ...daParte], autor)
+          recusarAcao(sceneKey, cena, [...partes, ...seguintes.flatMap((anterior) => anterior.partes), ...daParte], autor)
           return false
         }
         daParte.push(...feito.partes)
@@ -1461,7 +1460,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const feito = danoNoAlvo(mesa, acerto.alvo, golpe, MESTRE, novos.selos)
         // Bug 11: dano recusado = este golpe segue esperando (o dano dos outros alvos dele volta); a próxima virada tenta de novo.
         if (feito === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, MESTRE)
+          recusarAcao(sceneKey, cena, partes, MESTRE)
           recusou = true
           break
         }

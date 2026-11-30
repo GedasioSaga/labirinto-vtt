@@ -44,7 +44,7 @@ import { comAVezDeAgora } from '../../lib/batalha/requisitos/ajuda'
 import { type EfeitoNovo, type FichasDaMesa, fichasDaMesa, type LinhaNova, comMudanca, comEfeitos, nomeDoTokenNa, nomeDoBandoNa, linhaAtualizada, personagemDoTokenNa, MESTRE, quemNaFicha } from './cena'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
 import type { CondicaoPropria } from '../../types/map'
-import { desfazerReversao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
+import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
 
 /** REQUISITOS B3: um golpe que a linha lançou (`antes` `null`) ou resolveu (alvo a alvo), para o rastro de quem atacou. */
@@ -462,6 +462,16 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     return null
   }
 
+  /**
+   * Bug 11 e L5 (sobra E4 do rework das habilidades, PENDENCIAS linha 82): a ação parou no meio. O que ela gravou nas
+   * fichas volta (`devolverFichasDaAcao`), e os eventos que o `rastrear` dela guardou saem da fila: a linha não gravou,
+   * então o gatilho não dispara no aviso da próxima ação.
+   */
+  const recusarAcao = (sceneKey: string, cena: BatalhaDaCena, partes: readonly Reversao[], autor: AutorDaAcao): void => {
+    devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+    filaDosGatilhos = []
+  }
+
   /** E5 (D6): a fila de eventos dos gatilhos, disparada depois que a linha que os causou gravou. */
   const dispararAFila = (sceneKey: string): void => {
     const fila = filaDosGatilhos
@@ -812,7 +822,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
 }
 
 /** O que `criarNucleo` devolve. */

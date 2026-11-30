@@ -73,7 +73,6 @@ import { comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoToken
 import { criarSeloComACondicao } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { mexerNaFicha, semOsCaidos, textoDosQueSairam, tirouSp, reversaoDaFicha, mudancaValida } from './naMesa'
-import { devolverFichasDaAcao } from './desfazer'
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
 import { pedirAjuda, pedirAoMestre } from './ajuda'
 import type { AceitesDoPedido } from '../../lib/batalha/requisitos/ajuda'
@@ -85,7 +84,7 @@ import { novoIdDaMarca } from './golpe'
 
 /** As passivas presas ao núcleo da store e às formas. */
 export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha) {
-  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, aplicarDisparo } = nucleo
+  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, aplicarDisparo, recusarAcao } = nucleo
   /** PENDENCIAS nº 6: as criadas da mesa, para todo selo desta fatia nascer pela condição do nome (`criarSeloComACondicao`). */
   const criadas = (): readonly CondicaoPropria[] => catalogoDaMesa(mesa)
   const { custoDaFormaNaVez, custoDaMantidaNaVez } = fatiaDasFormas
@@ -351,7 +350,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
         const feito = mexerNaFicha(mesa, doSelo, (atual, sistemaDaMesa) => ajustesDoPorTurno(atual, sistemaDaMesa, efeito), quem)
         // Bug 11: a ficha recusada não leva o "a cada turno" (o custo já pago volta; o lembrete fica para o Aplicar de novo).
         if (feito === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, fichas, autor)
+          recusarAcao(sceneKey, cena, fichas, autor)
           return false
         }
         doPorTurno = feito
@@ -507,7 +506,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     if (doPortao.tipo === 'passa') {
       const gastos = gastarOsRequisitos(mesa, sceneKey, personagemId, carta.tokenId, novos, doPortao.gastos, autor)
       if (gastos === 'recusada') {
-        devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+        recusarAcao(sceneKey, cena, partes, autor)
         return false
       }
       partes.push(...gastos.partes)

@@ -48,7 +48,6 @@ import {
 } from '../../lib/batalha/custoPorTurno'
 import { ajustesDoCusto, custoEmSp, podeAgir, portaoDoPedido, type ContextoDoGolpe } from '../../lib/batalha/golpe'
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
-import { devolverFichasDaAcao } from './desfazer'
 import { cartoesLigados, fatorDaVelocidade } from '../../lib/batalha/mecanicasAMao'
 import { semLembretes } from '../../lib/batalha/passivas'
 import { recursoDoCusto, tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
@@ -69,7 +68,7 @@ const ROTULO_DA_ACAO_DA_FORMA: Readonly<Record<AcaoDaForma, string>> = { simples
 
 /** As formas presas ao núcleo da store. */
 export function criarFormas(nucleo: NucleoDaBatalha) {
-  const { mesa, mesaDoRpg, cenaDe, gravarCena, desfazerLinha, rastrear } = nucleo
+  const { mesa, mesaDoRpg, cenaDe, gravarCena, desfazerLinha, rastrear, recusarAcao } = nucleo
 
   /**
    * Conserto das fichas F1 (Overload): depois dele, os atributos base do
@@ -290,7 +289,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       if (custoAoLigar !== null) {
         const pago = mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoCusto(atual, sistemaDaMesa, custoAoLigar), quem)
         if (pago === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         partes.push(...reversaoDaFicha(personagemId, pago))
@@ -300,7 +299,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       if (doPortao?.tipo === 'passa') {
         const gastosDoPortao = gastarOsRequisitos(mesa, sceneKey, personagemId, carta.tokenId, novos, doPortao.gastos, autor)
         if (gastosDoPortao === 'recusada') {
-          devolverFichasDaAcao(mesa, sceneKey, cena, partes, autor)
+          recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         partes.push(...gastosDoPortao.partes)
