@@ -1,5 +1,6 @@
 import { CUSTO_MAX, NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { FORMULA_MAX, ITENS_POR_USO_MAX, type AcaoDaMecanica, type Custo, type CustoEmItem } from '../../../lib/batalha/mecanica/modelo'
+import { mantidaParaNaMecanica, selosNoAlvoDaMecanica } from '../../../lib/batalha/mecanica/leitura'
 import { fraseDoCusto, frasesDosOutrosCustos } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, CampoInteiro, Escolha, Marcar, Texto, type BlocosProps, type Opcao } from './controles'
 
@@ -54,6 +55,7 @@ export function BlocoDoCusto({ mecanica, onChange }: Pick<BlocosProps, 'mecanica
   const aoUsar = custoDe('aoUsar')
   const porTurno = custoDe('porTurno')
   const depois = custoDe('depois')
+  const comCondicao = selosNoAlvoDaMecanica(mecanica).length > 0
   const como = aoUsar === undefined ? null : comoCusta(aoUsar)
   const trocarComo = (novo: ComoCusta) => {
     if (aoUsar === undefined) return
@@ -89,11 +91,21 @@ export function BlocoDoCusto({ mecanica, onChange }: Pick<BlocosProps, 'mecanica
           {'formula' in aoUsar.quanto && <Texto rotulo="Fórmula" valor={aoUsar.quanto.formula} maximo={FORMULA_MAX} placeholder="Ex.: Espírito + 10" onChange={(formula) => trocar('aoUsar', { ...aoUsar, quanto: { formula } })} />}
         </div>
       )}
-      <Marcar rotulo="Técnica mantida: cobra a cada vez (o mestre aplica ou pula)" marcado={porTurno !== undefined} onChange={(sim) => trocar('porTurno', sim ? { recurso: 'sp', quanto: { fixo: 10 }, quando: 'porTurno' } : null)} />
+      <Marcar
+        rotulo="Técnica mantida: cobra a cada vez (o mestre aplica ou pula)"
+        marcado={porTurno !== undefined}
+        // Bug do dono (30/11/2026): a mantida nova com condição no alvo já nasce parando quando a condição sai.
+        onChange={(sim) => trocar('porTurno', sim ? { recurso: 'sp', quanto: { fixo: 10 }, quando: 'porTurno', ...(comCondicao ? { paraComACondicao: true } : {}) } : null)}
+      />
       {porTurno !== undefined && 'fixo' in porTurno.quanto && (
         <div className="lb-mec__linha lb-mec__linha--recuo">
           <Escolha legenda="Recurso" opcoes={RECURSOS} valor={porTurno.recurso} onChange={(recurso) => trocar('porTurno', { ...porTurno, recurso })} />
           <CampoInteiro rotulo="A cada vez" valor={porTurno.quanto.fixo} minimo={0} maximo={CUSTO_MAX} depois={porTurno.recurso.toUpperCase()} onChange={(fixo) => trocar('porTurno', { ...porTurno, quanto: { fixo } })} />
+        </div>
+      )}
+      {porTurno !== undefined && comCondicao && (
+        <div className="lb-mec__linha--recuo">
+          <Marcar rotulo="Para quando a condição sair do alvo (e Parar tira a condição)" marcado={mantidaParaNaMecanica(mecanica)} onChange={(sim) => trocar('porTurno', { ...porTurno, paraComACondicao: sim })} />
         </div>
       )}
       <Marcar rotulo="Depois de usar, perde HP (sem bloquear o uso)" marcado={depois !== undefined} onChange={(sim) => trocar('depois', sim ? { recurso: 'hp', quanto: { fixo: 100 }, quando: 'depois' } : null)} />

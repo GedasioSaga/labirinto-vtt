@@ -2,7 +2,9 @@
  * A fatia dos SELOS da store da batalha One Piece: o selo que o golpe põe no acerto (e o que renova), os
  * aliados que ele poupa, e o que o mestre põe, edita e tira à mão (`porSelo`, `editarSelo`, `tirarSelo`).
  */
-import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
+import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
+import { comCondicaoDaMantida } from '../../lib/batalha/custoPorTurno'
+import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha/deslocamento'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
@@ -43,7 +45,7 @@ import { condicaoDoCatalogo, condicaoDoCatalogoPeloNome } from '../../lib/condic
 import { condicoesNaFicha, espelhoNaHora, porCondicoesDoAcerto, tirarDaFichaPeloEspelho } from './condicoesNaFicha'
 import { aliadosNaLuta, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/disputa'
-import { disputaNoAcerto, seloPegaNoAlvo } from '../../lib/batalha/mecanicasAMao'
+import { disputaNoAcerto, mantidaDe, seloPegaNoAlvo } from '../../lib/batalha/mecanicasAMao'
 import { TEXTO_DO_ALVO_SEM_FICHA } from '../../lib/batalha/disputaNoUso'
 import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
 import { novoIdDeLinha, type Reversao } from '../../lib/batalha/registro'
@@ -194,6 +196,24 @@ function selosDasCondicoesDoAcerto(aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes'
 }
 
 /** Os selos presos ao núcleo da store. */
+/**
+ * O que o acerto deixou: os selos de agora, a parte do Desfazer e, bug do dono (30/11/2026), o combate de quem bateu
+ * com a condição que a técnica mantida dele pôs (`condicoesDaMantida`). Quem grava usa `comOSelado`.
+ */
+export interface SeladoNoAcerto {
+  selos: SeloDaBatalha[]
+  parte: Reversao
+  trocados?: SeloDaBatalha[]
+  combate?: { personagemId: string; depois: CombateDoPersonagem }
+}
+
+/** Os turnos com o que o acerto deixou: os selos e, se a mantida guardou a condição, o combate de quem bateu. */
+export function comOSelado(turnos: TurnosDaCena, selado: SeladoNoAcerto): TurnosDaCena {
+  const { combate } = selado
+  if (combate === undefined) return { ...turnos, selos: selado.selos }
+  return { ...turnos, selos: selado.selos, combate: { ...(turnos.combate ?? {}), [combate.personagemId]: combate.depois } }
+}
+
 export function criarSelos(nucleo: NucleoDaBatalha) {
   const { mesa, deps, mesaDoRpg, cenaDe, gravarCena } = nucleo
   /** D2: as condições criadas da mesa (a de fábrica vale em toda mesa; o treino não tem criadas; a Arena lê o catálogo do mestre, L1). */
@@ -255,7 +275,37 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
    * app rola e o selo só pega se quem usou vencer. O resultado vai no alvo
    * (`disputa`) para a linha do golpe. Sem disputa: o selo de sempre.
    */
-  const seloNoAcerto = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: ReturnType<typeof seloDoGolpe>; alvo: AlvoDoGolpe } => {
+  const seloNoAcerto = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: SeladoNoAcerto | null; alvo: AlvoDoGolpe } => {
+    // Bug do dono (30/11/2026, o Abraço Armado): a técnica mantida guarda as condições que pôs (para parar quando saem).
+    return comAsCondicoesDaMantida(turnos, golpe, seloNoAcertoSemAMantida(sceneKey, turnos, golpe, alvo))
+  }
+
+  /**
+   * Bug do dono (30/11/2026): os selos que a técnica MANTIDA do golpe (`golpe.selo.cartaoId`, ainda nas `mantidas` de
+   * quem bateu, com "para quando a condição sair do alvo") acabou de pôr no alvo vão para o registro dela
+   * (`condicoesDaMantida`); a parte "combate" vai no Desfazer do golpe. Quem chama aplica o `combate` (`comOSelado`).
+   */
+  const comAsCondicoesDaMantida = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, feito: { selado: SeladoNoAcerto | null; alvo: AlvoDoGolpe }): { selado: SeladoNoAcerto | null; alvo: AlvoDoGolpe } => {
+    const { selado } = feito
+    const cartaoId = golpe.selo?.cartaoId
+    const quemPos = golpe.atacantePersonagemId
+    if (selado === null || cartaoId === undefined || quemPos === null) return feito
+    const antes = turnos.combate?.[quemPos]
+    if (antes === undefined || !(antes.mantidas ?? []).includes(cartaoId)) return feito
+    const { personagens, sistema } = mesaDoRpg()
+    const dono = personagens.find((candidato) => candidato.id === quemPos)
+    const cartao = dono === undefined || sistema === null ? null : (tecnicaPorId(dono, sistema, cartaoId)?.cartao ?? null)
+    if (mantidaDe(cartao ?? cartaoId)?.paraComACondicao !== true) return feito
+    let depois = antes
+    for (const selo of selado.selos) {
+      if (selo.tokenId === feito.alvo.tokenId && selo.cartaoId === cartaoId) depois = comCondicaoDaMantida(depois, cartaoId, { seloId: selo.id, tokenId: selo.tokenId, nome: selo.nome })
+    }
+    if (depois === antes) return feito
+    const parte: Reversao = { tipo: 'composta', partes: [selado.parte, { tipo: 'combate', personagemId: quemPos, antes, depois }] }
+    return { ...feito, selado: { ...selado, parte, combate: { personagemId: quemPos, depois } } }
+  }
+
+  const seloNoAcertoSemAMantida = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: ReturnType<typeof seloDoGolpe>; alvo: AlvoDoGolpe } => {
     const dosSelos = selosNoAcerto(turnos, golpe, alvo)
     // ITENS REFEITOS, E6c: depois dos selos, o "Ao acertar" do item (a condição na ficha, o empurrão), com o Desfazer junto.
     const doItem = itemNoAcerto(sceneKey, dosSelos.selado === null ? turnos : { ...turnos, selos: dosSelos.selado.selos }, golpe, dosSelos.alvo)

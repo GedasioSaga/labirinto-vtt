@@ -35,6 +35,7 @@ import { ajustesDaRecuperacao, textoDaRecuperacaoGravada, type AjusteDaRecuperac
 import { chavesDoDono, idDaChave, mecanicaDoCartao, perdaNoFimDaVez, porcentoDoMaximo } from '../../lib/batalha/mecanicasAMao'
 import { curaComOsSelos, notaDosSelosNaCura, selosQueSaemCom, textoDasSaidasDoSelo, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { comLembretesDaVez, comLembretesDoMomento, type EventoDoGatilho } from '../../lib/batalha/passivas'
+import { condicoesQueSairamDaMantida, ehLembreteDoCustoDaForma, mantidasComCusto } from '../../lib/batalha/custoPorTurno'
 import { ehOverload } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDaCura, ajustesDoDano } from '../../lib/batalha/reacao'
 import { mudancasDaVez, novoIdDeLinha, type ParteDaFicha, type Reversao } from '../../lib/batalha/registro'
@@ -109,8 +110,33 @@ interface VezQueComeca {
 /** A vez presa ao núcleo da store, às formas e ao golpe. */
 export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore) {
   const { mesa, deps, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos, zonasNoComecoDaVez } = nucleo
-  const { desligarAForma } = fatiaDasFormas
+  const { desligarAForma, custoDaMantidaNaVez } = fatiaDasFormas
   const { fecharGolpesSemResposta } = fatiaDoGolpe
+
+  /**
+   * Bug do dono (30/11/2026, o Abraço Armado): no começo da vez do dono, a técnica mantida com "para quando a condição
+   * sair do alvo" cujas condições já saíram todas (pagou, passou no teste, o mestre tirou, o prazo acabou) para sozinha:
+   * pelo mesmo caminho do "Parar" do lembrete (sem cobrar, a recarga começa, o lembrete do custo sai), numa linha com
+   * Desfazer: "Abraço Armado parou: Goblin saiu do Agarrado".
+   */
+  const mantidasSemACondicao = (sceneKey: string, entra: CartaDaOrdem | null): void => {
+    const cena = cenaDe(sceneKey)
+    const { personagens, sistema } = mesaDoRpg()
+    if (cena === undefined || entra === null || entra.personagemId === null || sistema === null) return
+    const personagemId = entra.personagemId
+    const personagem = personagens.find((candidato) => candidato.id === personagemId)
+    if (personagem === undefined) return
+    for (const { cartao } of mantidasComCusto(personagem, sistema, cena.turnos.combate?.[personagemId])) {
+      const atual = cenaDe(sceneKey) ?? cena
+      const combate = atual.turnos.combate?.[personagemId]
+      if (condicoesQueSairamDaMantida(combate, cartao.id, atual.turnos.selos) === null) continue
+      // O lembrete do custo é da carta dele (`comLembretesDaVez`); a ficha que tem o lembrete é a que pede.
+      const lembrete = (combate?.lembretes ?? []).find((candidato) => candidato.cartaoId === cartao.id && ehLembreteDoCustoDaForma(candidato))
+      if (lembrete === undefined) continue
+      const carta = atual.turnos.cartas.find((candidata) => candidata.tokenId === lembrete.tokenId) ?? entra
+      custoDaMantidaNaVez(sceneKey, atual, MESTRE, carta, personagem, sistema, { tipo: 'lembrete', tokenId: lembrete.tokenId, cartaoId: cartao.id, aplicar: false })
+    }
+  }
 
   /**
    * Conserto de 18/11/2026 (análise, seção 2.3): a carta que sai da ordem tinha a vez. Antes a vez só pulava
@@ -833,6 +859,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     espelharPastilhas(sceneKey)
     // Rework das condições (E5): o Efeito na vez, o gatilho, o teste para sair e o "Tentar sair" dos selos.
     prazos.push(...condicoesDaVez(sceneKey, sai, vez.entra, vez.acabaram, autor, antes.rodada))
+    // Bug do dono (30/11/2026): a técnica mantida cujas condições já saíram todas para sozinha (depois do prazo e do teste de quem saiu).
+    mantidasSemACondicao(sceneKey, vez.entra)
     // ITENS REFEITOS, E6a (decisão 3): o pente vazio de quem entra recarrega sozinho, gastando a ação desta vez.
     recargasDaVez(sceneKey, vez.entra)
     // Kit magnético (E4): as zonas de quem entra que chegaram ao fim acabam; quem começa a vez dentro de uma zona com teste testa.

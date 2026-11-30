@@ -11,7 +11,7 @@ import { lerDano, normalizar } from '../formula'
 import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
-import { formulaDoNumero, linhaDasPecas, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
+import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
 import { atributoNoMotor, devolveCombinavel, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
@@ -220,7 +220,9 @@ export function fraseDoCusto(mecanica: MecanicaV1, ficha?: FichaDaPrevia): strin
 export function frasesDosOutrosCustos(mecanica: MecanicaV1, ficha?: FichaDaPrevia): string[] {
   const frases: string[] = []
   const porTurno = mecanica.custos.find((custo) => custo.quando === 'porTurno')
-  if (porTurno !== undefined) frases.push(`Enquanto mantida, custa ${custoNaFrase(porTurno, ficha)} a cada vez (o mestre aplica ou pula).`)
+  // Bug do dono (30/11/2026): a mantida ligada à condição que pôs diz que para sozinha.
+  const para = porTurno !== undefined && mantidaParaNaMecanica(mecanica) ? '; para sozinha quando a condição sai do alvo' : ''
+  if (porTurno !== undefined) frases.push(`Enquanto mantida, custa ${custoNaFrase(porTurno, ficha)} a cada vez (o mestre aplica ou pula)${para}.`)
   const depois = mecanica.custos.find((custo) => custo.quando === 'depois')
   if (depois !== undefined) frases.push(`Depois de usar, perde ${custoNaFrase(depois, ficha)}.`)
   return frases

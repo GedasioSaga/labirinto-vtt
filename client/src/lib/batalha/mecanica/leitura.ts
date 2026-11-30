@@ -370,6 +370,28 @@ export function motivoDoAlvoExigido(selo: string | undefined, etiqueta: string |
   return selo === undefined ? `Só vale em quem é ${etiqueta}` : `Só vale em quem tem ${selo} ou é ${etiqueta}`
 }
 
+/**
+ * Bug do dono (30/11/2026): a técnica mantida (`custo` = o "por vez") para quando a condição que ela põe no alvo sai?
+ * Sem condição no alvo, nunca. Com a opção escrita, ela. Sem a opção (a técnica gravada antes): sim quando alguma é
+ * "até tirarem" (`turnos: null`); a de prazo em turnos sai sozinha e a técnica seguia, então fica como era.
+ */
+export function mantidaParaComACondicao(custo: Pick<Custo, 'paraComACondicao'>, noAlvo: readonly Pick<SeloDoGolpe, 'turnos'>[]): boolean {
+  if (noAlvo.length === 0) return false
+  return custo.paraComACondicao ?? noAlvo.some((selo) => selo.turnos === null)
+}
+
+/** `mantidaParaComACondicao` da mecânica como o editor a tem (o tipo do golpe ainda não virou peças): a frase e a caixa do editor. */
+export function mantidaParaNaMecanica(mecanica: MecanicaV1): boolean {
+  const porTurno = mecanica.custos.find((custo) => custo.quando === 'porTurno')
+  return porTurno !== undefined && mantidaParaComACondicao(porTurno, selosNoAlvoDaMecanica(mecanica))
+}
+
+/** Os selos que a técnica põe no alvo acertado, com o tipo do golpe já em peças (o mesmo que `linhaDasPecas` vê). */
+export function selosNoAlvoDaMecanica(mecanica: MecanicaV1): SeloDoGolpe[] {
+  const lida = pecasParaOMotor(mecanica)
+  return selosDasPecas(lida.tipo === 'pecas' ? lida.mecanica : mecanica).noAlvo
+}
+
 /** Os lembretes à mão, juntos (a mira mostra um texto só). */
 function lembretesDasPecas(mecanica: MecanicaV1): string | null {
   const textos = mecanica.efeitos.flatMap((efeito) => (efeito.tipo === 'aMao' ? [efeito.texto] : []))
@@ -428,6 +450,9 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   if (selo !== undefined) linha.selo = selo
   // Fase 5: os outros selos do golpe e o de quem usa (o golpe os relê com a ficha, para a fórmula dos números: `golpe.ts`).
   if (selosAMais.length > 0) linha.selosAMais = selosAMais
+  // Bug do dono (30/11/2026, o Abraço Armado): a técnica mantida que para quando a condição dela sai do alvo.
+  const porTurno = mecanica.custos.find((custo) => custo.quando === 'porTurno')
+  if (linha.mantida !== undefined && porTurno !== undefined && mantidaParaComACondicao(porTurno, noAlvo)) linha.mantida = { ...linha.mantida, paraComACondicao: true }
   if (emQuemUsa !== null) linha.seloEmQuemUsa = emQuemUsa
   // Kit magnético (lacuna 4): o selo, a etiqueta ou os dois (basta um).
   const { exigeSelo, exigeEtiqueta } = mecanica.alvo

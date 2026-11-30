@@ -1,7 +1,7 @@
 import { cartoesQueLigam } from '../ajusteDaFicha'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
-import { CARGA_MAX, type CombateDoPersonagem, type LembreteDaPassiva, type PedidoDePassiva } from './combate'
+import { CARGA_MAX, type CombateDoPersonagem, type CondicaoDaMantida, type LembreteDaPassiva, type PedidoDePassiva, type SeloDaBatalha } from './combate'
 import { normalizar } from './formula'
 import { CAMPO_DO_CUSTO, CAMPO_DO_TEMPO, lerCusto, lerTempo, recursoDoCusto, tecnicaPorId, tecnicasComForma, type LeituraDoCusto } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
@@ -123,9 +123,49 @@ export function manterNaVez(combate: CombateDoPersonagem, cartaoId: string): Com
 export function pararAMantida(combate: CombateDoPersonagem, cartao: Pick<CartaoDaFicha, 'id' | 'campos'>): CombateDoPersonagem {
   const { mantidas = [], ...semAsMantidas } = combate
   const resto = mantidas.filter((cartaoId) => cartaoId !== cartao.id)
-  const parado: CombateDoPersonagem = resto.length === 0 ? semAsMantidas : { ...semAsMantidas, mantidas: resto }
+  // Bug do dono (30/11/2026): as condições que ela pôs saem do registro dela junto.
+  const parado: CombateDoPersonagem = semCondicoesDaMantida(resto.length === 0 ? semAsMantidas : { ...semAsMantidas, mantidas: resto }, cartao.id)
   const tempo = lerTempo(cartao.campos[CAMPO_DO_TEMPO] ?? '')
   return tempo.tipo === 'recarga' ? { ...parado, recargas: { ...parado.recargas, [cartao.id]: tempo.turnos } } : parado
+}
+
+/** Bug do dono (30/11/2026): o combate sem o registro das condições da mantida `cartaoId` (o campo some vazio). */
+function semCondicoesDaMantida(combate: CombateDoPersonagem, cartaoId: string): CombateDoPersonagem {
+  const { condicoesDaMantida, ...sem } = combate
+  if (condicoesDaMantida?.[cartaoId] === undefined) return combate
+  const { [cartaoId]: _parada, ...resto } = condicoesDaMantida
+  return Object.keys(resto).length === 0 ? sem : { ...sem, condicoesDaMantida: resto }
+}
+
+/** Bug do dono (30/11/2026): a condição que a técnica mantida `cartaoId` pôs entra no registro dela (o mesmo selo, renovado, não repete). */
+export function comCondicaoDaMantida(combate: CombateDoPersonagem, cartaoId: string, condicao: CondicaoDaMantida): CombateDoPersonagem {
+  const atuais = combate.condicoesDaMantida?.[cartaoId] ?? []
+  if (atuais.some((atual) => atual.seloId === condicao.seloId)) return combate
+  return { ...combate, condicoesDaMantida: { ...combate.condicoesDaMantida, [cartaoId]: [...atuais, condicao] } }
+}
+
+/**
+ * Bug do dono (30/11/2026): as condições que a mantida `cartaoId` pôs, quando TODAS já saíram da cena (pagou, passou no
+ * teste, o mestre tirou, o prazo acabou): a lista, para a linha. Alguma ainda está, ou ela não pôs nenhuma: `null`.
+ */
+export function condicoesQueSairamDaMantida(combate: Pick<CombateDoPersonagem, 'condicoesDaMantida'> | undefined, cartaoId: string, selos: readonly Pick<SeloDaBatalha, 'id'>[] | undefined): readonly CondicaoDaMantida[] | null {
+  const postas = combate?.condicoesDaMantida?.[cartaoId] ?? []
+  if (postas.length === 0) return null
+  const naCena = new Set((selos ?? []).map((selo) => selo.id))
+  return postas.some((posta) => naCena.has(posta.seloId)) ? null : postas
+}
+
+/** Bug do dono (30/11/2026): "Goblin saiu do Agarrado" (uma vez por ficha e nome, na ordem em que entraram). */
+export function textoDasCondicoesQueSairam(condicoes: readonly Pick<CondicaoDaMantida, 'tokenId' | 'nome'>[], nomeDe: (tokenId: string) => string): string {
+  const vistas = new Set<string>()
+  const partes: string[] = []
+  for (const { tokenId, nome } of condicoes) {
+    const chave = `${tokenId}\u0000${nome}`
+    if (vistas.has(chave)) continue
+    vistas.add(chave)
+    partes.push(`${nomeDe(tokenId)} saiu do ${nome}`)
+  }
+  return partes.join('; ')
 }
 
 /** "SP insuficiente: custa 20, você tem 5"; `null` = dá para pagar (ou o sistema não tem o recurso). */

@@ -6,6 +6,7 @@ import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
+import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
@@ -280,6 +281,19 @@ export const COBERTURA_DAS_ESCOLHAS_DA_SAIDA = {
   teste: SEMPRE,
 } satisfies Record<EscolhaDaSaida, Cobertura>
 
+/**
+ * Bug do dono (30/11/2026): as opções da técnica mantida (`MantidaAMao`). O "para quando a condição sair do alvo" é do
+ * motor: a mantida para sozinha no começo da vez do dono (o robô nem vê o lembrete); o Parar dela tira a condição do
+ * alvo. O caso: o Abraço que para depois que o Goblin robô paga para sair (`lib/treino/roboDoAgarrao.test.ts`).
+ */
+export const COBERTURA_DA_MANTIDA = {
+  /** O lembrete "Manter / Parar": o robô sempre mantém (`respostasDoLembrete`); sem o recurso, o motor para. */
+  custoPorVez: SEMPRE,
+  /** O Campo: cada vez mantida dá +1 de Concentração (o motor). */
+  cargaPorVez: MOTOR,
+  paraComACondicao: MOTOR,
+} satisfies Record<keyof MantidaAMao, Cobertura>
+
 /** As de fábrica com regra pelo nome (`SELOS_COM_REGRA`): o motor aplica. */
 export const COBERTURA_DOS_SELOS_COM_REGRA = {
   Atordoado: MOTOR,
@@ -546,6 +560,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   saidas: COBERTURA_DAS_SAIDAS,
   escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,
+  mantida: COBERTURA_DA_MANTIDA,
   selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
   itens: COBERTURA_DOS_ITENS,
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,

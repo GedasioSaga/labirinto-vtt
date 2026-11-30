@@ -190,6 +190,12 @@ export interface DrenoNoFimDaVezAMao {
 export interface MantidaAMao {
   custoPorVez?: { recurso: 'sp' | 'hp'; valor: number }
   cargaPorVez?: true
+  /**
+   * Bug do dono (30/11/2026, o Abraço Armado): a técnica para sozinha quando as condições que ela pôs saíram do alvo, e
+   * Parar tira do alvo o que ela pôs (`condicoesDaMantida` no combate). Só a montada (`mantidaParaComACondicao`); as da
+   * tabela à mão (o Campo) seguem como sempre.
+   */
+  paraComACondicao?: true
 }
 
 /**

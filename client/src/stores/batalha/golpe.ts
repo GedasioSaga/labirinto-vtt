@@ -104,7 +104,7 @@ import { perdeAAcaoNosTestes, rolarOsTestes, testesDoPortao, textoDosTestes, typ
 import type { Personagem } from '../../lib/personagem'
 import type { NucleoDaBatalha } from './nucleo'
 import type { FormasDaBatalha } from './formas'
-import type { SelosDaBatalha } from './selos'
+import { comOSelado, type SelosDaBatalha } from './selos'
 import { tirarDaFichaPeloEspelho } from './condicoesNaFicha'
 
 function novoIdDeGolpe(): string {
@@ -566,7 +566,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const selado = noAcerto.selado
       if (selado !== null) {
         partes.push(selado.parte)
-        novos = { ...novos, selos: selado.selos }
+        novos = comOSelado(novos, selado)
       }
       // F2 (fatia B, Aplauso da May): a técnica que REBATE devolve o dano que chegou + a Força dela em quem atacou, na hora (no lugar do contra-ataque).
       const rebate = depois.saida === 'contra' && depois.tecnica !== undefined ? mecanicaDoCartao(depois.tecnica.cartaoId)?.rebate : undefined
@@ -1158,7 +1158,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const selado = noAcerto.selado
         if (selado !== null) {
           partes.push(selado.parte)
-          novos = { ...novos, selos: selado.selos }
+          novos = comOSelado(novos, selado)
         }
       }
       // F2 (fatia D, Explosão): em quem falhou, os selos negativos dobram os turnos que faltam (Atordoado 2 vira 4).
@@ -1327,7 +1327,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         golpeDaParte = golpeComOAlvo(golpeDaParte, noAcerto.alvo)
         if (noAcerto.selado !== null) {
           daParte.push(noAcerto.selado.parte)
-          novos = { ...novos, selos: noAcerto.selado.selos }
+          novos = comOSelado(novos, noAcerto.selado)
         }
       }
       novos = { ...novos, golpes: comGolpe(novos.golpes, golpeDaParte) }
@@ -1448,7 +1448,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const selado = noAcerto.selado
         if (selado !== null) {
           partes.push(selado.parte)
-          novos = { ...novos, selos: selado.selos }
+          novos = comOSelado(novos, selado)
         }
         resolvidos.push(acerto.alvo)
       }
@@ -1631,7 +1631,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const selado = noAcerto.selado
           if (selado !== null) {
             partes.push(selado.parte)
-            selos = selado.selos
+            marcados = comOSelado(marcados, selado)
+            selos = marcados.selos
           }
           // Q6: 20 e Contra-atacar = sem dano e uma ação a mais na hora, fora da vez (Atacar, Habilidade ou Mover).
           if (saida === 'contra' && (contras?.length ?? 0) < CONTRAS_MAX) {

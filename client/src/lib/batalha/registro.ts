@@ -18,6 +18,7 @@ import {
   combateVazio,
   type AlvoDoGolpe,
   type CombateDoPersonagem,
+  type CondicaoDaMantida,
   type SubidaNaRodada,
   type ContraAtaque,
   type FormaNaBatalha,
@@ -685,9 +686,11 @@ function lembretesSemALinha(
  * Lista vazia e campo ausente saem do objeto.
  */
 function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem, depois: CombateDoPersonagem, ligadas: ReadonlySet<string>, daVez = false): CombateDoPersonagem {
-  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, vezesDoDono: _vezesDoDono, ...fixos } = atual
+  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, condicoesDaMantida: _condicoesDaMantida, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, vezesDoDono: _vezesDoDono, ...fixos } = atual
   // F2 (revisão da fatia D): as técnicas mantidas voltam uma a uma (a linha que ligou o Giro desliga só ele).
   const mantidas = listaSemALinha(atual.mantidas ?? [], antes.mantidas ?? [], depois.mantidas ?? [])
+  // Bug do dono (30/11/2026): as condições de cada mantida voltam chave a chave (a linha que parou o Abraço devolve só as dele).
+  const condicoesDaMantida = condicoesDaMantidaSemALinha(atual.condicoesDaMantida ?? {}, antes.condicoesDaMantida ?? {}, depois.condicoesDaMantida ?? {})
   // Conserto das fichas F1: o "+10 SP por vez" (jaJogou, gastouSp) volta campo a campo.
   const jaJogou = campoSemALinha(atual.jaJogou, antes.jaJogou, depois.jaJogou)
   const gastouSp = campoSemALinha(atual.gastouSp, antes.gastouSp, depois.gastouSp)
@@ -726,6 +729,7 @@ function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem
     ...(lembretes.length === 0 ? {} : { lembretes }),
     ...(evoluidas.length === 0 ? {} : { evoluidas }),
     ...(mantidas.length === 0 ? {} : { mantidas }),
+    ...(Object.keys(condicoesDaMantida).length === 0 ? {} : { condicoesDaMantida }),
     ...(jaJogou === undefined ? {} : { jaJogou }),
     ...(gastouSp === undefined ? {} : { gastouSp }),
     ...(viramLutar.length === 0 ? {} : { viramLutar }),
@@ -736,6 +740,23 @@ function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem
     ...(Object.keys(subidasNaRodada).length === 0 ? {} : { subidasNaRodada }),
     ...(vezesDoDono === 0 ? {} : { vezesDoDono }),
   }
+}
+
+/** Bug do dono (30/11/2026): a técnica cuja lista a linha mudou (e que ninguém mudou depois) volta à de antes; as outras ficam. */
+function condicoesDaMantidaSemALinha(
+  atual: Readonly<Record<string, readonly CondicaoDaMantida[]>>,
+  antes: Readonly<Record<string, readonly CondicaoDaMantida[]>>,
+  depois: Readonly<Record<string, readonly CondicaoDaMantida[]>>,
+): Record<string, readonly CondicaoDaMantida[]> {
+  const ids = (lista: readonly CondicaoDaMantida[] | undefined): string => (lista ?? []).map((condicao) => condicao.seloId).join('|')
+  const volta: Record<string, readonly CondicaoDaMantida[]> = { ...atual }
+  for (const cartaoId of new Set([...Object.keys(antes), ...Object.keys(depois)])) {
+    if (ids(antes[cartaoId]) === ids(depois[cartaoId]) || ids(atual[cartaoId]) !== ids(depois[cartaoId])) continue
+    const deAntes = antes[cartaoId]
+    if (deAntes === undefined || deAntes.length === 0) delete volta[cartaoId]
+    else volta[cartaoId] = deAntes
+  }
+  return volta
 }
 
 /** Kit magnético (E2): a chave que a linha mudou (e que ninguém mudou depois) volta ao antes; o resto fica como está. */

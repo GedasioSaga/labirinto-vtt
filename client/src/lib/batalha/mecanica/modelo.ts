@@ -104,6 +104,12 @@ export interface Custo {
   recurso: 'sp' | 'hp'
   quanto: NumeroSimples | { porcento: number; de: 'maximo' | 'atual' }
   quando: 'aoUsar' | 'porTurno' | 'depois'
+  /**
+   * Bug do dono (30/11/2026, o Abraço Armado): só no `porTurno`. A técnica mantida para sozinha quando as condições que
+   * ela pôs saíram do alvo (e Parar tira do alvo o que ela pôs). Ausente = a técnica gravada antes: liga quando a condição
+   * que ela põe no alvo é "até tirarem" (`mantidaParaComACondicao`, leitura.ts). Decisão do Claude, anotada no relatório.
+   */
+  paraComACondicao?: boolean
 }
 
 /**
@@ -673,8 +679,10 @@ export function precisaDaVersao9(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial
  * quando e o revide). Quem grava usa a 10 só nesse caso: o app de antes lê a 10 como "atualize o app", e o Devolve de antes
  * continua gravado igual.
  */
-export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos'>>): boolean {
+export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos'>>): boolean {
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
+  // Bug do dono (30/11/2026): e o "para quando a condição sair do alvo" escrito na técnica mantida (a 10 ainda não saiu).
+  if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined)) return true
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca)) || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'foraDaVez')
 }
 
@@ -957,7 +965,7 @@ function quantoDoCusto(valor: unknown, onde: string): Custo['quanto'] {
 function custo(valor: unknown, indice: number): Custo {
   const onde = `custo ${indice + 1}`
   const peca = registro(valor, onde)
-  soChaves(peca, ['recurso', 'quanto', 'quando'], onde)
+  soChaves(peca, ['recurso', 'quanto', 'quando', 'paraComACondicao'], onde)
   const lido = quantoDoCusto(peca.quanto, onde)
   const quando = umDe(peca.quando, ['aoUsar', 'porTurno', 'depois'] as const, `${onde} (quando)`)
   // A técnica mantida cobra o mesmo número a cada vez (`MantidaAMao.custoPorVez`): só o fixo cabe nela.
@@ -965,7 +973,11 @@ function custo(valor: unknown, indice: number): Custo {
   const recurso = umDe(peca.recurso, ['sp', 'hp'] as const, `${onde} (recurso)`)
   // O "depois" cobra pelo `custoEmHp` da linha (Sai Dai Rin): só HP fixo. Outro "depois" seria lido e nunca cobrado.
   if (quando === 'depois' && (recurso !== 'hp' || !('fixo' in lido))) torta(`${onde}: o custo depois de usar, por enquanto, só aceita HP em número fixo`)
-  return { recurso, quanto: lido, quando }
+  // Bug do dono (30/11/2026): o "para quando a condição sair do alvo" só existe na técnica mantida.
+  const { paraComACondicao } = peca
+  if (paraComACondicao === undefined) return { recurso, quanto: lido, quando }
+  if (typeof paraComACondicao !== 'boolean' || quando !== 'porTurno') torta(`${onde}: "para quando a condição sair do alvo" só vale na técnica mantida, sim ou não`)
+  return { recurso, quanto: lido, quando, paraComACondicao: paraComACondicao === true }
 }
 
 function limite(valor: unknown): Limite {
@@ -1754,7 +1766,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 8 && precisaDaVersao8(mecanica)) torta(`a imagem, o tamanho, quantas por uso, o desvio, as condições ao nascer, a fórmula, o "anda N casas" fora de 1 a 4 e a força do Ultra da Invocação só existem na versão 8 da mecânica, e esta é a ${versao}`)
   // Versão 9 (LC-2): o mesmo para o símbolo digitado da condição criada na técnica.
   // Versão 10 (laboratório, L3): o mesmo para o Devolve o golpe combinável.
-  if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe e o "age fora da vez" só existem na versão 10 da mecânica, e esta é a ${versao}`)
+  if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe, o "age fora da vez" e o "para quando a condição sair do alvo" só existem na versão 10 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
   if (versao < 9 && precisaDaVersao9(mecanica)) torta(`o símbolo digitado da condição criada na técnica só existe na versão 9 da mecânica, e esta é a ${versao}`)

@@ -34,7 +34,18 @@ import {
   type EscritoPelaDecisao,
 } from '../../lib/batalha/mecanica/formaDoMestre'
 import { comOCansaco, modsDoCansaco } from '../../lib/batalha/recursosDaBatalha'
-import { custoDaFormaMantida, custoPorTurno, manterNaVez, mantidasComCusto, motivoDoCustoPorTurno, motivoDoPedidoDoCusto, pararAMantida, textoDoCustoPorTurno } from '../../lib/batalha/custoPorTurno'
+import {
+  condicoesQueSairamDaMantida,
+  custoDaFormaMantida,
+  custoPorTurno,
+  manterNaVez,
+  mantidasComCusto,
+  motivoDoCustoPorTurno,
+  motivoDoPedidoDoCusto,
+  pararAMantida,
+  textoDasCondicoesQueSairam,
+  textoDoCustoPorTurno,
+} from '../../lib/batalha/custoPorTurno'
 import { ajustesDoCusto, custoEmSp, podeAgir, portaoDoPedido, type ContextoDoGolpe } from '../../lib/batalha/golpe'
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
 import { devolverFichasDaAcao } from './desfazer'
@@ -454,7 +465,9 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
     const partes: Reversao[] = []
     let novos: TurnosDaCena
     let texto: string
-    if (pedido.aplicar && motivoDoCustoPorTurno(personagem, sistema, custo) === null) {
+    // Bug do dono (30/11/2026, o Abraço Armado): as condições que ela pôs já saíram todas: ela para (Manter não cobra).
+    const sairam = condicoesQueSairamDaMantida(combateAntes ?? undefined, cartao.id, turnos.selos)
+    if (pedido.aplicar && sairam === null && motivoDoCustoPorTurno(personagem, sistema, custo) === null) {
       // Rework (D7): a "Ligar e manter" sem custo só mantém (nada a cobrar na ficha).
       const semCusto = custo.valor === 0
       const doCusto = semCusto ? [] : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoCusto(atual, sistemaDaMesa, custo), quemNaFicha(autor))
@@ -480,7 +493,14 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       }
       const recarga = parado.recargas[cartao.id]
       const porque = pedido.aplicar ? `sem ${recursoDoCusto(sistema, custo.recurso)?.nome ?? custo.recurso.toUpperCase()} para manter` : 'parou'
-      texto = `${dono} ${porque} ${nome}${recarga === undefined ? '' : ` (recarga ${recarga})`}${textoDosQueSairam(acabaram.nomes)}`
+      // Bug do dono (30/11/2026): a linha diz quem saiu do quê ("Goblin saiu do Agarrado"): as que ela tirou agora, ou as que já tinham saído.
+      const nomeDe = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
+      const deOutros = tirados.filter((selo) => selo.tokenId !== carta.tokenId)
+      const quemSaiu = deOutros.length === 0 ? '' : `; ${textoDasCondicoesQueSairam(deOutros, nomeDe)}`
+      texto =
+        sairam === null
+          ? `${dono} ${porque} ${nome}${recarga === undefined ? '' : ` (recarga ${recarga})`}${quemSaiu}${textoDosQueSairam(acabaram.nomes)}`
+          : `${nome} parou: ${textoDasCondicoesQueSairam(sairam, nomeDe)}${textoDosQueSairam(acabaram.nomes)}`
     }
     const atual = cenaDe(sceneKey) ?? cena
     gravarCena(sceneKey, comMudanca(atual, novos, { tipo: 'habilidade', texto, autor, tokenIds: [carta.tokenId], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))

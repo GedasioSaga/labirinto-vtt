@@ -136,6 +136,13 @@ export interface CombateDoPersonagem {
    */
   mantidas?: readonly string[]
   /**
+   * Bug do dono (30/11/2026, o Abraço Armado): as condições que cada técnica mantida com "para quando a condição sair do
+   * alvo" (`MantidaAMao.paraComACondicao`) pôs, cartaoId → os selos (em quem, qual). Todas fora da cena = a técnica para
+   * sozinha no começo da vez do dono; Parar tira as que ainda estão. Volta no Desfazer chave a chave. Só do host.
+   * Ausente = nenhuma.
+   */
+  condicoesDaMantida?: Readonly<Record<string, readonly CondicaoDaMantida[]>>
+  /**
    * REQUISITOS, fase B3 (docs/design/habilidades/REQUISITOS.md §5): o que ele fez e sofreu nesta
    * batalha, para os requisitos de estado e de tempo (andou, acertou, errou, apanhou, a ação de
    * antes, as já usadas). Ausente = nada ainda (a batalha salva antes da B3 abre assim).
@@ -157,6 +164,13 @@ export interface CombateDoPersonagem {
    * da linha (`combateSemALinha`). Ausente = nenhuma regra com teto subiu.
    */
   subidasNaRodada?: Readonly<Record<string, SubidaNaRodada>>
+}
+
+/** Bug do dono (30/11/2026): uma condição que a técnica mantida pôs: o selo, a ficha e o nome (para a linha "Goblin saiu do Agarrado"). */
+export interface CondicaoDaMantida {
+  seloId: string
+  tokenId: string
+  nome: string
 }
 
 /** Kit magnético (E2): o que uma regra com teto por rodada já deu, e em que rodada. */
