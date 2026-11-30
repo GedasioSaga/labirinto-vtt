@@ -504,6 +504,68 @@ da cobertura), `d4a97bac2` (o hash por Web Crypto e o teste no grupo `lento`). N
 - Testes (2): `divisaoDasLutas.test.ts` (dividir + juntar = o de 1 worker, com 3 partes); medir 500 lutas com
   1 e com K workers (impresso, sem teto).
 
+**B2: FEITA em 30/11/2026** (`programador-frontend`). Commits: `cc9e2f250` (as lutas em K workers e o
+`divisaoDasLutas.test.ts`), `75b5cd907` (a medida com os workers de verdade, `e2e/b2-lutas-em-paralelo.spec.ts`, e os
+tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhuma mecânica nova (nada entra no
+`coberturaDoRobo.ts`).
+
+- **Como:** K = `quantosWorkers(navigator.hardwareConcurrency, navigator.deviceMemory)` (`divisaoDasLutas.ts`): o menor
+  entre 4 e os núcleos menos 1; 1 com `deviceMemory` de 4 ou menos, ou sem saber os núcleos; fora do Chromium (sem
+  `deviceMemory`), pelos núcleos. **Testar:** `dividirLutas(n, K)` em partes contíguas por índice; cada worker luta a
+  sua (pedido `lutas`, `lutasDoBalanco`) e devolve cada luta (rodada, vencedor, de pé, contadores); a página junta na
+  ordem do índice (`juntarLutas`) e o worker 0 soma (pedido `fecharBalanco`, `balancoDasLutas`: a mesma função que o
+  `rodarBalanco` de 1 worker usa, na mesma ordem, então o mesmo balanço byte a byte; a luta típica é refeita lá). Os
+  outros workers fecham assim que entregam. **Achar os números:** a busca virou gerador (`buscarNumeros` pede cada
+  medida e recebe as lutas); com 1 worker o `acharNumeros` conduz dentro do worker, como antes; com K a página conduz
+  (`acharEmPartes`) e divide cada medida (as 40 lutas de cada tentativa e as 200 da conferência) nos K (pedido
+  `medida`). A página relê o pedido do Achar pela mesma função do worker (`pedidoDoAchar`): pedido torto dá a mesma
+  mensagem. Cancelar, erro de qualquer worker ou o fim fecham todos (`emTurma` em `balanceadorNoWorker.ts`).
+- **Testes:** `divisaoDasLutas.test.ts` (2, grupo `rapido`, ~9 s): o Testar de 100 lutas 2x1 em 3 workers dá o mesmo
+  JSON que 1 worker, as partes de `dividirLutas(100, 3)`, o `juntarLutas` recusando parte que falta, o K por núcleo e
+  memória, e o Cancelar fechando os 3; o Achar (meta de 6 turnos, botão HP) em 3 workers dá a mesma proposta que 1.
+  Visto vermelho antes do conserto: `AssertionError: expected [ 1, 1, 1 ] to deeply equal [ 1, 3, 3 ]` (só 1 worker
+  abria). A medida (`e2e/b2-lutas-em-paralelo.spec.ts`) vista vermelha sobre o `balanceadorNoWorker.ts` de antes:
+  `TypeError: workersDaMaquina is not a function`.
+- **Medida** (Edge pelo Playwright, o vite de desenvolvimento na porta 1466 sem HMR, 500 lutas 6x6 em espelho, semente
+  1, 3 rodadas alternadas; esta máquina: 20 núcleos, `deviceMemory` 32, então K = 4):
+
+  | Rodada | 1 worker | CPU de fora | 4 workers | CPU de fora |
+  |---|---|---|---|---|
+  | 1 | 13 992 ms (com o vite transformando os módulos pela 1ª vez) | 24% | 5 912 ms | 14% |
+  | 2 | 8 311 ms | 19% | 3 728 ms | 20% |
+  | 3 | 7 750 ms | 20% | 3 698 ms | 14% |
+
+  4 workers = 0,45 a 0,48 do tempo de 1 nas rodadas 2 e 3. Contra a B1 (100 lutas 6x6 em 2,4 a 2,7 s no vitest, então
+  500 em ~12 a 13,5 s numa thread), os 3,7 s ficam abaixo da metade. O balanço de 4 workers saiu igual ao de 1 nas 3
+  rodadas, pelo clone estruturado de verdade. A jornada `e2e/b3-marca-no-balanceador.spec.ts` (o Testar pela tela, com
+  os 4 workers) também passou (24,6 s); os prints dela voltaram ao commitado (tela igual).
+- **Memória** (privada, do processo do Edge e dos filhos dele; os workers são threads do processo da página; amostra a
+  cada 200 ms): 1 worker, pico de 456 / 701 / 735 MB (+199 / +15 / +61 MB sobre o começo da rodada); 4 workers, pico
+  de 860 / 846 / 855 MB (+473 / +438 / +185 MB). Pior caso: +0,47 GB sobre o começo da rodada e ~0,4 GB acima do menor
+  pico de 1 worker (860 − 456 MB). Abaixo do limite de ~1,5 GB a mais. O começo de cada rodada varia porque o coletor de
+  lixo devolve a memória da rodada anterior aos poucos.
+- **Decisões do Claude:** (1) com K = 1 o caminho é o de antes, sem mudança (um pedido `balanco` ou `achar`); (2) a soma
+  e a luta típica ficam num worker (`fecharBalanco`), não na página, que não refaz luta; (3) a busca do Achar roda na
+  página (só contas; as lutas ficam nos workers), então a página passa a importar `balanceador.ts` e
+  `atendimentoDoBalanceador.ts`; (4) cada luta volta inteira, e não em somas parciais, para a soma sair na ordem do
+  índice igual à de 1 worker até nos números com vírgula; (5) os workers do Testar que entregam a parte fecham antes do
+  fim, para a memória voltar mais cedo.
+
+**Ficou da B2:**
+- (a) Dono `programador-frontend`, na **B10**: medir o pacote da página "Comparar e balancear" antes e depois da B2. A
+  página importa `balanceador.ts` (a busca) e `atendimentoDoBalanceador.ts` (a releitura do pedido); o tree-shaking do
+  build deve deixar o motor de fora, e isso não foi conferido.
+- (b) Dono `verificador-realidade`, na **B10**: o "Pronto quando" pede a metade do tempo "numa máquina de 4 núcleos"
+  (lá K = 3). Só foi medido nesta, de 20 núcleos. Medir num PC de 4 núcleos, se houver; senão, anotar que ficou sem
+  medida.
+- (c) Dono `otimizador-performance`, na **B7**: o portão de tempo do mapa mede com K workers e com 1, pelo mesmo
+  `e2e/b2-lutas-em-paralelo.spec.ts` (3 vezes, com a CPU de fora anotada, sobra (c) da B1).
+- (d) Dono `verificador-realidade`, na **B10**: o `navigator.deviceMemory` é a RAM instalada (o Edge desta máquina diz
+  32), não a livre; não há no navegador leitura da memória livre. Com o Minecraft aberto o K continua 4 (o risco 7 do
+  §7 dizia "caem para 1 com pouca memória"). Decisão do Claude: seguir o PLANO (1 só com `deviceMemory` de 4 ou menos),
+  porque o custo medido é de +0,2 a +0,5 GB. Medir a memória da B2 com o Minecraft aberto; se a máquina trocar para o
+  disco, a saída é uma opção liga/desliga "Lutas em paralelo" no menu do balanceador (dono `programador-frontend`).
+
 ### B3. Conserto da marca, as opções e o registro (o "sempre")
 
 - Dono: `programador-frontend`.
