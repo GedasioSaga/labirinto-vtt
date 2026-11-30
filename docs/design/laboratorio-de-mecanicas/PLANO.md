@@ -266,7 +266,7 @@ robô dela precisa.
 | 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram; as sobras, com dono, estão nos 4 blocos "Ficou da L4-…" (§6, L4) |
-| 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`); P1 (partes 2 a 5) e P3 em andamento (§6, AGR) |
+| 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`), **P1 partes 2 a 5 e P3 FEITAS** (`318697b7b`, `143245454`). **AGR FEITA (30/11)**; sobras com dono em §6, AGR |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1305,10 +1305,20 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
 - **P5 "Recupera tudo no começo de cada rodada" no modo Dois lados: FEITA (30/11)** — `f149f7fd4` (modelo, store e teste)
   e `22313e08e` (menu da carta, chave da barra e da montagem, passos 5 a 7 da jornada `e2e/arena-recuperar.spec.ts`, prints
   01 a 03 em `docs/qualidade-de-vida/depois/`).
-- **P1 Agarrão completo, partes 2 a 5, e P3 a espera da mantida: EM ANDAMENTO (30/11)** — as duas condições ligadas
-  (Agarrado e Segurando), sair por Força contra Força, arrastar o agarrado e soltar ao cair ou com dano forte; e a opção
-  "A espera começa: ao usar · quando parar". A parte 6 (a mantida ligada à condição) já estava feita (`3643a67e2`,
-  `790d0bd3a`).
+- **P1 Agarrão completo, partes 2 a 5, e P3 a espera da mantida: FEITAS (30/11)** — `318697b7b` (motor, frase, editor,
+  robô) e `143245454` (jornada só de cliques `e2e/agarrao-ligado-arrasta-e-solta.spec.ts`, o print
+  `provas/AGR-01-agarrao-ligado-arrasta-e-solta-1280.png`, a linha "X arrastou Y" no registro da Arena e o rótulo do
+  "Rolar" com o teste resistido). Peça nova **Agarrão** (`agarra`: `segura` = o nome da condição de quem pôs, padrão
+  "Segurando"; `arrasta`; `soltaAoCair`; `soltaComDano` com o número, padrão 50), cada opção liga e desliga sozinha.
+  As duas ficam ligadas (`SeloDaBatalha.ligadoA`): uma sai, a outra sai, em `lib/batalha/agarrao.ts`, posto em dia em
+  `gravarCena` (`stores/batalha/nucleo.ts`) e escrito na mesma linha do registro ("· Juggernaut fica Segurando").
+  A saída "teste" ou "pagar" ganha "contra" (`contra`: o atributo de quem pôs, rolado na hora; empate segura). A técnica
+  mantida ganha "A espera começa: ao usar · quando parar" (`Custo.esperaAoUsar`, só no custo por turno; padrão "quando
+  parar", como antes) e o cartão diz "Espera N rodadas depois de parar" (ou "a partir do uso"). Robô:
+  `COBERTURA_DA_CONDICAO.agarra`, `COBERTURA_DAS_OPCOES_DO_AGARRA`, `COBERTURA_DAS_OPCOES_DA_SAIDA.contra`,
+  `COBERTURA_DA_MANTIDA.esperaAoUsar` e os dois casos de `lib/treino/roboDoAgarraoLigado.test.ts`. Condição e técnica
+  gravadas antes não mudam (sem as chaves novas, nada muda). A parte 6 (a mantida ligada à condição) já estava feita
+  (`3643a67e2`, `790d0bd3a`).
 
 **Ficou da AGR (P2, P4, P5), com dono:**
 
@@ -1326,6 +1336,25 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    nasceu vermelha.
 5. **O `tsc -p tsconfig.e2e.json` acusa `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589**, de antes (arquivo sem
    mudança, último commit `c9727f240`). Dono: a L11 (fechamento), se a sessão das camadas não o fechar antes.
+
+**Ficou da AGR (P1 partes 2 a 5, P3), com dono:**
+
+6. **O arrastar só vale na Arena.** No mapa da aventura a posição das fichas vem do host (`App.tsx`, `onBatalhaAndou`)
+   e o agarrado não vai junto: o mestre o move à mão (a nota do editor diz isso). Dono: a L7 (Mover), `programador-frontend`.
+7. **O robô não arrasta** (`COBERTURA_DAS_OPCOES_DO_AGARRA.arrasta` = pula, a luta automática não tem mapa). Dono: a B7
+   do plano do balanceador (o andar no robô), junto do resto do "sem mapa".
+8. **O botão "Rolar Força (CD 15)" da tela do jogador (e da Arena) não diz "contra Força de quem pôs"**: o motor rola o
+   teste resistido certo e o registro mostra "contra Força de Juggernaut", mas `lib/batalha/vistaDoJogador.ts:911` tira
+   o `contra` porque o leitor do fio (`net/protocol.ts`) recusa chave a mais, e o `protocol.ts` está com outra sessão
+   (sem commit, proibido nesta etapa). O CD mostrado engana. Dono: a L6, `programador-frontend`, quando o `protocol.ts`
+   voltar livre (pôr `contra` no leitor do fio e na cópia da linha 911; o rótulo já sai certo em `PassivasDaBatalha.tsx`).
+9. **A linha "X arrastou Y" não volta pelo Desfazer** (o andar da Arena nunca voltou; a linha só conta). E a saída do par
+   ("Segurando saiu de ...") numa linha própria, quando não cai junto da linha que a causou, volta com ela pelo Desfazer da
+   linha, mas não tem caso de teste. Decisão do Claude (30/11): aceito assim. Dono do caso de teste do Desfazer: a L11.
+10. **A jornada da AGR foi vista vermelha no passo 3** (o rótulo do "Rolar" com o "contra", o que levou à sobra 8), não no
+   passo 4 do arrasto com o arrastar desligado. Decisão do Claude (30/11): aceito assim; o arrasto só tem o passo 4 da
+   jornada (verde), sem teste de unidade da store, e o robô não o cobre (sobra 7). O editor da peça Agarrão, do "contra" da saída e do "A espera começa" não tem print.
+   Dono do print de layout: o nº 7c, `programador-frontend`.
 
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
