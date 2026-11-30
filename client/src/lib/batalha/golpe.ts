@@ -130,7 +130,7 @@ import { danoFinal, danoQueChega, perfuracaoValida, porcentagemQuePerfura } from
 import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
-import { curaDoDanoDosSelos, motivoDoBloqueio, porcentoDoDeslocamento, travaDoToken } from './condicoes'
+import { curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, porcentoDoDeslocamento, travaDoToken } from './condicoes'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
 import { cartaDaVez, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
@@ -394,11 +394,13 @@ function motivoDosAlvos(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], mi
 /**
  * Rework das condições (D10, "Não pode ser alvo"): o golpe de alvo escolhido (sem centro de área) não pega quem tem
  * o bloqueio (o Invisível); a área pega e a ajuda (cura, buff) pode. Quem age em si mesmo também pode. `null` = pode.
+ * LC item 1: o `alvoMas` da condição ("a área também não pega", "a ajuda também não") vale aqui. A área é a da técnica
+ * (`temArea`, a forma em volta de quem usa) ou a do pedido (o centro escolhido).
  */
-function motivoDoAlvoProibido(ctx: ContextoDoGolpe, pedido: { alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string }, ajuda: boolean): string | null {
-  if (ajuda || pedido.ponto !== undefined || pedido.centroId !== undefined) return null
+function motivoDoAlvoProibido(ctx: ContextoDoGolpe, pedido: { alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string }, ajuda: boolean, temArea = false): string | null {
+  const area = temArea || pedido.ponto !== undefined || pedido.centroId !== undefined
   for (const alvo of pedido.alvos) {
-    const motivo = alvo.tokenId === ctx.carta.tokenId ? null : motivoDoBloqueio(ctx.turnos.selos, alvo.tokenId, 'naoAlvo')
+    const motivo = alvo.tokenId === ctx.carta.tokenId ? null : motivoDoNaoAlvo(ctx.turnos.selos, alvo.tokenId, { area, ajuda })
     if (motivo !== null) return motivo
   }
   return null
@@ -711,7 +713,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
         vetada ??
         (subida !== null && 'motivo' in subida ? subida.motivo : null) ??
         motivoDosAlvos(ctx, pedido.alvos, 0) ??
-        motivoDoAlvoProibido(ctx, pedido, cartaoDeAjuda(tecnica.cartao)) ??
+        motivoDoAlvoProibido(ctx, pedido, cartaoDeAjuda(tecnica.cartao), mecanicaDoCartao(tecnica.cartao)?.area !== undefined) ??
         semConta ??
         motivoDaCuraSemConta(ctx, tecnica.cartao, personagem, sistema, gastaACarga(tecnica.cartao) ? combate.carga : 0) ??
         motivoDaLimpeza(ctx, tecnica.cartao, pedido.alvos) ??

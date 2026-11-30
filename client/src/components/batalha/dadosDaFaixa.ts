@@ -6,7 +6,7 @@ import { bonusDaRoupa } from '../../lib/mochila/bonusDaRoupa'
 import { membrosDoBando } from '../../lib/batalha/invocacao'
 import { escudoMaisAlto, nomeDoAutor, podeDesfazer, type LinhaDoRegistro, type LinhaParaJogador } from '../../lib/batalha/registro'
 import type { FormaNaBatalha, ModDoSelo, NaturezaDoSelo } from '../../lib/batalha/combate'
-import { lembreteDoSelo } from '../../lib/batalha/condicoes'
+import { lembreteDoSelo, type SeloPeloNome } from '../../lib/batalha/condicoes'
 import { condicaoDaFabricaDoSelo } from '../../lib/condicoes/fabrica'
 import { fraseCurta } from '../../lib/condicoes/frasesDaCondicao'
 import type { TipoDaCondicao } from '../../lib/condicoes/modelo'
@@ -114,6 +114,8 @@ export interface SeloNaCarta {
   frase?: string
   /** Rework das condições (E9): negativa ou positiva (o triângulo na pílula e a palavra no título); ausente = selo comum. Hoje só o recorte do jogador traz. */
   tipo?: TipoDaCondicao
+  /** O que o selo só lembra ao mestre (`lembreteDoSelo`: a nota da condição criada, ou o lembrete pelo nome); ausente = nada. */
+  lembrete?: string
 }
 
 /** Um selo como a store (mestre) ou o recorte (jogador) o guardam: só o que a pílula lê. */
@@ -125,6 +127,9 @@ interface SeloLido {
   natureza?: NaturezaDoSelo
   pilhas?: number
   tipo?: TipoDaCondicao
+  /** LC item 2: a regra congelada (a nota da condição criada) e o "só o nome"; o recorte do jogador não os traz. */
+  regras?: SeloPeloNome['regras']
+  semRegra?: true
 }
 
 /** Quantas frases de condição a memória da pílula guarda (o nome do selo é digitado à vontade). */
@@ -152,6 +157,8 @@ function selosNaCarta(selos: readonly SeloLido[] | undefined, sistema: SistemaDe
     if (selo.tipo !== undefined) naCarta.tipo = selo.tipo
     const frase = fraseDoSelo(selo.nome)
     if (frase !== null) naCarta.frase = frase
+    const lembrete = lembreteDoSelo(selo)
+    if (lembrete !== null) naCarta.lembrete = lembrete
     return naCarta
   })
 }
@@ -170,9 +177,8 @@ export function textoLongoDoSelo(selo: SeloNaCarta): string {
   const comNatureza = rotulo === null ? corpo : `${rotulo} · ${corpo}`
   // Rework das condições (E3): a frase da condição (o que ela faz), depois do prazo.
   const comFrase = selo.frase === undefined ? comNatureza : `${comNatureza} · ${selo.frase}`
-  // F2 (fatia A): o selo que só lembra o mestre (Ferido por prata) diz o quê.
-  const lembrete = lembreteDoSelo(selo.nome)
-  return lembrete === null ? comFrase : `${comFrase} · ${lembrete}`
+  // F2 (fatia A): o selo que só lembra o mestre (Ferido por prata) diz o quê. LC item 2: a nota da condição criada também.
+  return selo.lembrete === undefined ? comFrase : `${comFrase} · ${selo.lembrete}`
 }
 
 export interface DadosDaFaixa {

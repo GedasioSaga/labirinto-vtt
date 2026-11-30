@@ -70,10 +70,12 @@ function juntar(mapa: Map<string, Set<string>>, tokenId: string, chave: string):
  * One Piece: os nomes que os selos da cena seguram, por ficha. O espelho de
  * uma pastilha (`daPastilha`) não segura nada: a pastilha é do mestre, e a
  * batalha que acaba (ou o prazo que chega a 0) não depende dele.
+ * LC item 4: o selo "só o nome" (`semRegra`, D1) também não: a pastilha leva a regra para o mapa (o Lento corta o passo,
+ * o "Não pode se mover" prende), e o "só o nome" não tem regra nenhuma. A pílula da batalha segue com o nome.
  */
-export function chavesDosSelos(selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'nome' | 'daPastilha'>[] | undefined): Map<string, Set<string>> {
+export function chavesDosSelos(selos: readonly (Pick<SeloDaBatalha, 'tokenId' | 'nome' | 'daPastilha'> & Partial<Pick<SeloDaBatalha, 'semRegra'>>)[] | undefined): Map<string, Set<string>> {
   const porFicha = new Map<string, Set<string>>()
-  for (const selo of selos ?? []) if (selo.daPastilha !== true) juntar(porFicha, selo.tokenId, chaveDoSeloDaBatalha(selo))
+  for (const selo of selos ?? []) if (selo.daPastilha !== true && selo.semRegra !== true) juntar(porFicha, selo.tokenId, chaveDoSeloDaBatalha(selo))
   return porFicha
 }
 

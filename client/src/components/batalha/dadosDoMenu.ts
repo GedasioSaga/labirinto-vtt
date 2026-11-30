@@ -24,7 +24,7 @@ import {
   type SeloDoGolpe,
 } from '../../lib/batalha/combate'
 import { alvosDeMod, seloDaTecnica, type AlvoDeMod } from '../../lib/batalha/selos'
-import { motivoDoBloqueioNosSelos, type SeloComARegra } from '../../lib/batalha/condicoes'
+import { motivoDoBloqueioNosSelos, motivoDoNaoAlvoNosSelos, seloComBloqueio, type SeloComARegra } from '../../lib/batalha/condicoes'
 import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preenchimentoDaVariante, usoEvoluido, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
@@ -395,10 +395,11 @@ export interface AlvoNaMira {
   /** Presente = não pode ser alvo (ficha sem personagem), com a frase. */
   motivo?: string | null
   /**
-   * Rework das condições (D10): o motivo do bloqueio "Não pode ser alvo" (o Invisível), que só vale no golpe de alvo
-   * escolhido (a área e a ajuda pegam; `motivoDoAlvoNaTecnica`). Ausente = pode, ou quem monta não sabe os selos dele.
+   * Rework das condições (D10): os selos do alvo com o bloqueio "Não pode ser alvo" (o Invisível). Vale no golpe de alvo
+   * escolhido; a área e a ajuda pegam, a não ser que a condição as desligue (`alvoMas`, LC item 1; `motivoDoAlvoNaTecnica`).
+   * Ausente = pode, ou quem monta não sabe os selos dele.
    */
-  bloqueioDeAlvo?: string
+  selosDoNaoAlvo?: readonly SeloComARegra[]
   /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
   nomesDosSelos?: readonly string[]
   /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo (com os itens equipados). Ausente = quem olha não vê a ficha. */
@@ -467,8 +468,8 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
     alvo.vida = vida
     alvo.ferido = vida.atual < vida.maximo
   }
-  const bloqueioDeAlvo = motivoDoBloqueioNosSelos(dados.selos, 'naoAlvo')
-  if (bloqueioDeAlvo !== null) alvo.bloqueioDeAlvo = bloqueioDeAlvo
+  const selosDoNaoAlvo = (dados.selos ?? []).filter((selo) => seloComBloqueio(selo, 'naoAlvo'))
+  if (selosDoNaoAlvo.length > 0) alvo.selosDoNaoAlvo = selosDoNaoAlvo
   // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
@@ -1313,7 +1314,8 @@ export function distanciaNaMira(alvo: AlvoNaMira): number | null {
  * mesma frase do host). `null` = pode. Fase C do alcance: o alvo longe é marcável (as casas só
  * mostram); ao mandar, a mira pede a confirmação (`foraDoAlcanceNaMira`). Rework das condições
  * (D10): o "Não pode ser alvo" (o Invisível) no golpe de alvo escolhido; a área, a ajuda (cura,
- * buff) e quem age em si mesmo pegam, como no host.
+ * buff) e quem age em si mesmo pegam, como no host. LC item 1: a área e a ajuda que a condição desliga
+ * (`alvoMas`) também não; a área não acende quem tem o motivo (`candidatosDaArea`).
  */
 export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area' | 'cura' | 'reacao' | 'contraInimigos' | 'soContra'>, alvo: AlvoNaMira): string | null {
   if (golpe.reviver === true && !alvo.caiu) return motivoDoAlvoDePe(alvo.nome)
@@ -1321,8 +1323,8 @@ export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area
   // do alvo, ou a etiqueta pedida de quem a mira não vê a ficha: o host confere.
   const pedido = golpe.soContra
   if (pedido !== undefined && alvo.lado !== 'eu' && alvo.nomesDosSelos !== undefined && (pedido.etiqueta === undefined || alvo.etiquetas !== undefined) && !alvoTemOPedido(pedido, alvo.nomesDosSelos, alvo.etiquetas ?? [])) return pedido.motivo
-  if (alvo.bloqueioDeAlvo === undefined || alvo.lado === 'eu' || golpe.area !== undefined || golpeDeAjuda(golpe)) return null
-  return alvo.bloqueioDeAlvo
+  if (alvo.lado === 'eu') return null
+  return motivoDoNaoAlvoNosSelos(alvo.selosDoNaoAlvo, { area: golpe.area !== undefined, ajuda: golpeDeAjuda(golpe) })
 }
 
 /** O que a mira escolheu, para a conferência do alcance. `direcao` `null` = a forma não olha para um lado escolhido. */

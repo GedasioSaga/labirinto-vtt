@@ -304,6 +304,34 @@ export function motivoDoBloqueio(selos: readonly (SeloComARegra & Pick<SeloDaBat
   )
 }
 
+/** Como o golpe chega no alvo, para o "Não pode ser alvo": `area` = pela área; `ajuda` = a técnica de ajuda (cura, buff). */
+export interface GolpeNoAlvo {
+  area: boolean
+  ajuda: boolean
+}
+
+/**
+ * LC item 1 (o `alvoMas`, §1 linha 13 do plano das condições): o selo proíbe este golpe? O "Não pode ser alvo" vale no
+ * golpe de alvo escolhido; a área pega, a não ser que o mestre desligue (`alvoMas.area: false`), e a ajuda pode, a não
+ * ser que desligue (`alvoMas.ajuda: false`). A ajuda em área precisa das duas soltas para pegar.
+ */
+function naoAlvoProibe(selo: SeloComARegra, golpe: GolpeNoAlvo): boolean {
+  const regras = regrasDoSelo(selo)
+  if (regras?.bloqueios?.includes('naoAlvo') !== true) return false
+  return (!golpe.area || regras.alvoMas?.area === false) && (!golpe.ajuda || regras.alvoMas?.ajuda === false)
+}
+
+/** O motivo do "Não pode ser alvo" entre os selos de UMA ficha, para este golpe (o host e a mira leem daqui). `null` = pode. */
+export function motivoDoNaoAlvoNosSelos(selos: readonly SeloComARegra[] | undefined, golpe: GolpeNoAlvo): string | null {
+  for (const selo of selos ?? []) if (naoAlvoProibe(selo, golpe)) return `${nomeNoMotivo(selo)}: ${MOTIVO_DO_BLOQUEIO.naoAlvo}`
+  return null
+}
+
+/** O mesmo, pelos selos da batalha inteira, só os da ficha `tokenId`. */
+export function motivoDoNaoAlvo(selos: readonly (SeloComARegra & Pick<SeloDaBatalha, 'tokenId'>)[] | undefined, tokenId: string, golpe: GolpeNoAlvo): string | null {
+  return motivoDoNaoAlvoNosSelos((selos ?? []).filter((selo) => selo.tokenId === tokenId), golpe)
+}
+
 /** O mesmo motivo, com os selos de UMA ficha (a carta do jogador traz só os dela, sem o token). `null` = pode. */
 export function motivoDoBloqueioNosSelos(selos: readonly SeloComARegra[] | undefined, bloqueio: BloqueioDaCondicao): string | null {
   const condicao = condicaoComBloqueio(selos, bloqueio)
@@ -458,9 +486,16 @@ export function curaDoDano(dano: number, porcento: number): number {
   return dano > 0 && porcento > 0 ? Math.floor((dano * porcento) / 100) : 0
 }
 
-/** O que o selo só lembra ao mestre (Preso no Campo de Contenção), para o título da pílula; `null` = nada a lembrar. */
-export function lembreteDoSelo(nomeDoSelo: string): string | null {
-  return comportamentoDoSelo(nomeDoSelo)?.lembrete ?? null
+/**
+ * O que o selo só lembra ao mestre (Preso no Campo de Contenção), para o título da pílula; `null` = nada a lembrar.
+ * LC item 2: a nota congelada da condição personalizada (`regras.notas`, a peça Nota) vence o lembrete pelo nome; o
+ * selo congelado sem nota e o "só o nome" (D1) não lembram nada pelo nome. Um texto = o selo só pelo nome, como antes.
+ */
+export function lembreteDoSelo(selo: SeloPeloNome | string): string | null {
+  const lido = typeof selo === 'string' ? { nome: selo } : selo
+  const notas = lido.regras?.notas
+  if (notas !== undefined && notas.length > 0) return notas.join('; ')
+  return peloNome(lido)?.lembrete ?? null
 }
 
 /** Fase B do alcance: o que a condição, pelo nome, faz no alcance de quem a tem; `null` = não mexe. */

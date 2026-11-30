@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
-import { catalogoDeCondicoes } from '../../../lib/condicoes/catalogo'
+import { catalogoDeCondicoes, comOsModelos } from '../../../lib/condicoes/catalogo'
 import { chaveDaCondicao } from '../../../lib/condicoes/modelo'
 import { renomearCondicao, type RenomeacaoDaCondicao } from '../../../lib/condicoes/renomear'
 import { nomeDaCondicaoPosta, usosDaCondicao, type FontesDosUsos, type UsoDaCondicao } from '../../../lib/condicoes/usos'
@@ -10,6 +10,7 @@ import { renomearSelosNasBatalhas, trocarCondicaoEmTodasAsCenas } from '../../..
 import { useCondicoesPropriasStore } from '../../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore } from '../../../stores/mundoDoLivroStore'
 import type { CondicaoPropria } from '../../../types/map'
+import { CONDICOES_DO_KIT_MAGNETICO } from '../../batalha/editor/kitMagnetico'
 import { gravarNoMundo } from '../../livros/comum'
 import { EditorPuroDaCondicao, type AberturaDoEditor, type GravacaoDoEditor, type UsosNoEditor } from './EditorPuroDaCondicao'
 import type { MotorDoBoneco } from './registro'
@@ -113,7 +114,8 @@ async function renomearNosLugares(salvo: CondicaoPropria, final: CondicaoPropria
 export function EditorDaCondicao({ abertura, onFechar, onSalvou, onApagar, personagens, motor, nota }: EditorDaCondicaoProps) {
   const criadas = useCondicoesPropriasStore((state) => state.catalogo)
   const catalogo = useMemo(() => catalogoDeCondicoes(criadas), [criadas])
-  const comSombreadas = useMemo(() => catalogoDeCondicoes(criadas, { comSombreadas: true }), [criadas])
+  // LC (kit magnético): as condições do kit entram no "Começar de" como modelo, se o mestre ainda não tem uma com o nome.
+  const comSombreadas = useMemo(() => comOsModelos(catalogoDeCondicoes(criadas, { comSombreadas: true }), CONDICOES_DO_KIT_MAGNETICO), [criadas])
   const fontes = useMemo(() => fontesDeAgora(personagens, criadas), [personagens, criadas])
   const nomeDaCondicao = useMemo(() => nomeDaCondicaoPosta(criadas), [criadas])
   const usosDe = useCallback(

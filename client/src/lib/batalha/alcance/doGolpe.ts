@@ -19,9 +19,13 @@ import type { FormaDoAlcance } from './forma'
  */
 export const MOTIVO_FORA_DO_ALCANCE = 'Fora do alcance: confirme para usar mesmo assim'
 
-/** O que o selo da batalha faz no alcance: o da peça montada e, sem ele, o da condição pelo nome. */
-export function mudancaDoSelo(selo: Pick<SeloDaBatalha, 'nome' | 'alcance'>): MudancaDoAlcance | null {
-  return selo.alcance ?? alcanceDaCondicao(selo.nome)
+/**
+ * O que o selo da batalha faz no alcance: o da peça montada e, sem ele, o da condição pelo nome. LC item 3: o "só o
+ * nome" (`semRegra`, D1) não lê nada pelo nome, como as outras leituras do selo (`regrasDoSelo`).
+ */
+export function mudancaDoSelo(selo: Pick<SeloDaBatalha, 'nome' | 'alcance'> & Partial<Pick<SeloDaBatalha, 'semRegra'>>): MudancaDoAlcance | null {
+  if (selo.alcance !== undefined) return selo.alcance
+  return selo.semRegra === true ? null : alcanceDaCondicao(selo.nome)
 }
 
 /** Os selos ativos de `tokenId` que mexem no alcance, na ordem da carta (a ordem dos nomes no aviso). */

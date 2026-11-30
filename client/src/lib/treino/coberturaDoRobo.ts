@@ -5,7 +5,7 @@ import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
+import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
@@ -123,6 +123,7 @@ export const COBERTURA_DA_CONDICAO_POSTA = {
   propria: MOTOR,
   pilhas: MOTOR,
   forca: MOTOR,
+  /** LC itens 3 e 4 (30/11): o "só o nome" também não muda o alcance pelo nome nem acende a pastilha do mapa (o Lento não corta o passo). */
   semRegra: MOTOR,
 } satisfies Record<keyof PedidoDaCondicaoPosta | keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'ajuste' | 'propria'>, Cobertura>
 
@@ -191,9 +192,22 @@ export const COBERTURA_DOS_BLOQUEIOS = {
   naoMove: pula('não pode se mover: na luta de teste ninguém anda, então não muda nada'),
   naoTecnica: MOTOR,
   soSimples: MOTOR,
-  /** O motor recusa o golpe; o robô monta todos para um alvo só e perde a vez (B5). */
+  /**
+   * O motor recusa o golpe de alvo escolhido; o robô monta todos para um alvo só e perde a vez (B5). LC item 1 (30/11): a
+   * técnica com área (a forma em volta de quem usa) pega quem tem, a não ser que a condição desligue (`alvoMas`, abaixo).
+   */
   naoAlvo: pula('não pode ser alvo: o robô ainda não troca de alvo e perde a vez'),
 } satisfies Record<BloqueioDaCondicao, Cobertura>
+
+/**
+ * As sub-opções da peça Bloqueio (condições personalizáveis, §1 linhas 12 e 13): o "Não desvia" de uma reação só e o
+ * "Não pode ser alvo" também na área e na ajuda (`alvoMas`, LC item 1: o host e a mira leem `motivoDoNaoAlvo`). O
+ * robô não decide nada: o motor vale na luta de teste como no app. A troca de alvo recusado é a linha `naoAlvo` (B5).
+ */
+export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
+  desviaTira: MOTOR,
+  alvoMas: MOTOR,
+} satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'bloqueio' }>, 'tipo' | 'itens'>, Cobertura>
 
 export const COBERTURA_DAS_SAIDAS = {
   /** O d20 do fim da vez. */
@@ -462,6 +476,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   tiposDoGolpe: COBERTURA_DOS_TIPOS_DO_GOLPE,
   condicao: COBERTURA_DA_CONDICAO,
   bloqueios: COBERTURA_DOS_BLOQUEIOS,
+  opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
   saidas: COBERTURA_DAS_SAIDAS,
   selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
   itens: COBERTURA_DOS_ITENS,

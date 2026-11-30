@@ -8,7 +8,7 @@ import { fraseDoGatilho } from '../condicoes/fraseDoGatilho'
 import type { Casa } from './area'
 import { caminhoDoDeslocamento } from './deslocamento'
 import { selosDasPecasDoItem } from './mecanica/leitura'
-import { atributoNoMotor, nomeDoAtributoDaPeca } from './mecanica/pecas'
+import { nomeDoAtributoDaPeca } from './mecanica/pecas'
 
 /**
  * O "AO ACERTAR" DO ITEM NA BATALHA (sistema de itens refeito, PLANO §3 E6c; decisões 10, 11 e 14):
@@ -105,13 +105,14 @@ function comSinal(valor: number): string {
 }
 
 /**
- * A peça de atributo em poucas palavras, para a prévia da mira e o boneco: "Lento (perde 10 de Agilidade)",
- * "Força +10 no dono". A frase inteira é a do resumo das técnicas (o "O que acontece" do editor).
+ * A peça de atributo em poucas palavras, para a prévia da mira e o boneco: "Lento (perde 10 de Velocidade)",
+ * "Força +10 no dono". A frase inteira é a do resumo das técnicas (o "O que acontece" do editor). §1 linha 17 do plano
+ * das condições (LC item 13): o nome é o da peça (a Velocidade), não o do motor (a Agilidade), como o editor diz.
  */
 export function textoCurtoDaPecaDeAtributo(peca: PecaDeAtributo): string {
-  if (peca.tipo === 'diminui') return `${peca.nome} (perde ${peca.valor}${peca.modo === 'porcento' ? '%' : ''} de ${nomeDoAtributoDaPeca(atributoNoMotor(peca.atributo))})`
+  if (peca.tipo === 'diminui') return `${peca.nome} (perde ${peca.valor}${peca.modo === 'porcento' ? '%' : ''} de ${nomeDoAtributoDaPeca(peca.atributo)})`
   const onde = peca.quem === 'si' ? 'no dono' : peca.quem === 'aliado' ? 'num aliado' : 'em todos os aliados'
-  const itens = peca.itens.map((item) => `${nomeDoAtributoDaPeca(atributoNoMotor(item.atributo))} ${item.modo === 'fixo' ? comSinal(item.valor) : `${comSinal(item.porcento)}% da ${nomeDoAtributoDaPeca(item.de)}`}`)
+  const itens = peca.itens.map((item) => `${nomeDoAtributoDaPeca(item.atributo)} ${item.modo === 'fixo' ? comSinal(item.valor) : `${comSinal(item.porcento)}% da ${nomeDoAtributoDaPeca(item.de)}`}`)
   return `${itens.join(', ')} ${onde}`
 }
 

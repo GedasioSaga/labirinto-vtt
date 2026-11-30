@@ -198,8 +198,19 @@ function fraseDeUmBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>, bloqueio: Bloquei
   return FRASE_DO_BLOQUEIO[bloqueio]
 }
 
+/**
+ * Os bloqueios ligados, cada um pela frase dele; "Perde a vez" e "Não reage" juntos viram "trava: ..." (§1 linha 14; LC
+ * item 13). O cartão (`fraseDoBloqueio`) e o selo (`oracoesDosBloqueios`) dizem igual.
+ */
+function frasesComTrava(ligados: readonly BloqueioDaCondicao[], deUm: (bloqueio: BloqueioDaCondicao) => string): string[] {
+  const trava = ligados.includes('perdeVez') && ligados.includes('naoReage')
+  const resto = ligados.filter((bloqueio) => !(trava && (bloqueio === 'perdeVez' || bloqueio === 'naoReage'))).map(deUm)
+  return trava ? [`trava: ${FRASE_DO_BLOQUEIO.perdeVez} e ${FRASE_DO_BLOQUEIO.naoReage}`, ...resto] : resto
+}
+
 function fraseDoBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>): PedacoDaFrase[] {
-  const ligados = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => peca.itens[bloqueio] === true).map((bloqueio) => [corrido(fraseDeUmBloqueio(peca, bloqueio))])
+  const itens = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => peca.itens[bloqueio] === true)
+  const ligados = frasesComTrava(itens, (bloqueio) => fraseDeUmBloqueio(peca, bloqueio)).map((frase) => [corrido(frase)])
   return ligados.length > 0 ? [...comMaiuscula(juntar(ligados)), corrido('.')] : [corrido('Bloqueio sem nada marcado: não impede nada.')]
 }
 
@@ -368,7 +379,7 @@ export function frasePrazo(prazo: PrazoDaCondicao): FraseDaCondicao {
   const deNovo =
     prazo.deNovo === 'pilha'
       ? `se ganhar de novo, soma uma pilha (até ${prazo.teto ?? TETO_DE_PILHAS_PADRAO})`
-      : prazo.deNovo === 'renova' && prazo.modo === 'turnos'
+      : prazo.deNovo === 'renova' && (prazo.modo === 'turnos' || prazo.modo === 'proximoGolpe')
         ? 'se ganhar de novo, o prazo recomeça'
         : 'se ganhar de novo, nada muda'
   return [corrido(`${duracaoDoPrazo(prazo)}; ${deNovo}.`)]
@@ -430,9 +441,29 @@ export type LinhaDoCartao =
 /** O id do Lento de sempre: no mapa, anda metade do passo (`lib/movementRules.ts`), regra da pastilha e não peça. */
 const ID_DO_LENTO = 'lento'
 
+/**
+ * §1 linha 18 (LC item 13): o que a tradução deixa de fora numa peça, no fim da linha dela no cartão (antes, só o
+ * aviso dizia). Uma Marca, um Gatilho e um Intangível por condição; no Alcance, a primeira peça, de uma vez e em casas.
+ * `null` = a peça vale inteira.
+ */
+function oQueNaoValeNaPeca(peca: PecaDaCondicao, indice: number, pecas: readonly PecaDaCondicao[]): string | null {
+  const repetida = (mesma: (outra: PecaDaCondicao) => boolean): boolean => pecas.findIndex(mesma) !== indice
+  if ((peca.tipo === 'gatilho' || peca.tipo === 'marca' || peca.tipo === 'anula') && repetida((outra) => outra.tipo === peca.tipo)) return 'Não vale: só a primeira peça desta conta.'
+  if (peca.tipo !== 'atributo' || peca.atr !== ATRIBUTO_DO_ALCANCE) return null
+  if (repetida((outra) => outra.tipo === 'atributo' && outra.atr === ATRIBUTO_DO_ALCANCE)) return 'Não vale: só a primeira peça no Alcance conta.'
+  return (peca.faz === 'tira' || peca.faz === 'soma') && (peca.ritmo !== 'umaVez' || peca.conta !== 'fixo') ? 'No Alcance vale de uma vez e em casas: o ritmo e a % não contam.' : null
+}
+
+/** A frase da peça no cartão, com o que não vale nela no fim. */
+function fraseDaPecaNoCartao(peca: PecaDaCondicao, indice: number, condicao: CondicaoMontada, contexto: ContextoDasFrases): FraseDaCondicao {
+  const frase = frasePeca(peca, condicao, contexto)
+  const naoVale = oQueNaoValeNaPeca(peca, indice, condicao.pecas)
+  return naoVale === null ? frase : [...frase, corrido(` ${naoVale}`)]
+}
+
 /** As linhas do cartão, na ordem: as peças, o prazo, as saídas, quem a apaga e a regra do mapa. */
 export function frasesDoCartao(condicao: CondicaoMontada, contexto: ContextoDasFrases = {}): LinhaDoCartao[] {
-  const linhas = condicao.pecas.map((peca, indice): LinhaDoCartao => ({ de: 'peca', indice, familia: peca.tipo, frase: frasePeca(peca, condicao, contexto) }))
+  const linhas = condicao.pecas.map((peca, indice): LinhaDoCartao => ({ de: 'peca', indice, familia: peca.tipo, frase: fraseDaPecaNoCartao(peca, indice, condicao, contexto) }))
   if (condicao.pecas.length === 0) linhas.push({ de: 'semPeca', frase: [corrido('Sem peça: o mestre narra o que ela faz.')] })
   linhas.push({ de: 'prazo', frase: frasePrazo(condicao.prazo) })
   condicao.saidas.forEach((saida, indice) => linhas.push({ de: 'saida', indice, frase: fraseSaida(saida) }))
@@ -673,9 +704,8 @@ function oracaoDoAlcance(alcance: MudancaDoAlcance): FraseDaCondicao {
 function oracoesDosBloqueios(regras: RegrasDoSelo): FraseDaCondicao[] {
   const bloqueios = regras.bloqueios ?? []
   const desviaTira = regras.desviaTira
-  const trava = bloqueios.includes('perdeVez') && bloqueios.includes('naoReage')
-  const ligados = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => bloqueios.includes(bloqueio) && !(trava && (bloqueio === 'perdeVez' || bloqueio === 'naoReage')))
-  const frases = ligados.map((bloqueio): string => {
+  const ligados = BLOQUEIOS_DA_CONDICAO.filter((bloqueio) => bloqueios.includes(bloqueio))
+  const frases = frasesComTrava(ligados, (bloqueio): string => {
     if (bloqueio === 'naoDesvia' && desviaTira?.length === 1) {
       const [reacao] = desviaTira
       if (reacao !== undefined) return FRASE_DO_NAO_DESVIA_DE_UMA[reacao]
@@ -686,7 +716,7 @@ function oracoesDosBloqueios(regras: RegrasDoSelo): FraseDaCondicao[] {
     }
     return FRASE_DO_BLOQUEIO[bloqueio]
   })
-  return [...(trava ? [`trava: ${FRASE_DO_BLOQUEIO.perdeVez} e ${FRASE_DO_BLOQUEIO.naoReage}`] : []), ...frases].map((frase) => [corrido(frase)])
+  return frases.map((frase) => [corrido(frase)])
 }
 
 function oracaoDaMarca(selo: SeloDoGolpe): FraseDaCondicao[] {

@@ -149,6 +149,17 @@ export function catalogoDeCondicoes(criadas: readonly CondicaoPropria[], opcoes:
   return lista
 }
 
+/**
+ * O "Começar de" com modelos prontos de fora do catálogo (LC, kit magnético: Polarizado, Arrastado e Proteção Magnética):
+ * cada modelo entra no fim, no formato das criadas, só se o catálogo ainda não tem uma com o mesmo nome (a do mestre
+ * vale no lugar do modelo). O modelo não entra no catálogo da aventura: só serve de partida.
+ */
+export function comOsModelos(lista: readonly CondicaoDoCatalogo[], modelos: readonly CondicaoPropria[]): CondicaoDoCatalogo[] {
+  const vistas = new Set(lista.map((condicao) => chaveDaCondicao(condicao.nome)))
+  const novos = criadasDaLista(modelos).filter((modelo) => !vistas.has(chaveDaCondicao(modelo.nome)))
+  return [...lista, ...novos.map(condicaoCriadaNoCatalogo)]
+}
+
 /** A condição de um `condId`: de fábrica, ou criada. `null` = a criada foi apagada (a ficha a guarda, ninguém a desenha). */
 export function condicaoDoCatalogo(condId: string, criadas: readonly CondicaoPropria[]): CondicaoDoCatalogo | null {
   const deFabrica = DE_FABRICA_POR_ID.get(condId)

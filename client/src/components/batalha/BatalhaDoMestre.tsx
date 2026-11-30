@@ -88,7 +88,7 @@ function SelosDaVez({ turnos, tokenId, nome, sistema, onDialogo }: { turnos: Tur
       {selos.map((selo) => {
         const mods = textoDosMods(selo.mods, sistema)
         // F2 (fatia A): o selo que só lembra o mestre (Ferido por prata) diz o quê no título e para o leitor de tela.
-        const lembrete = lembreteDoSelo(selo.nome)
+        const lembrete = lembreteDoSelo(selo)
         return (
           <button
             key={selo.id}
