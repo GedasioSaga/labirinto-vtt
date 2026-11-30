@@ -267,7 +267,7 @@ robô dela precisa.
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA em parte (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram, mas o "Pronto quando" da L4 não está cumprido (a passiva que liga e desliga, as variáveis na cura, na CD e no custo, a outra metade do teste (1) e a jornada da Arena); o resto vai para a nº 9b (achado 1 do auditor do bloco 4) |
 | 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`), **P1 partes 2 a 5 e P3 FEITAS** (`318697b7b`, `143245454`). **AGR FEITA (30/11)**; sobras com dono em §6, AGR |
-| 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **SOS 1 e 2 FEITOS, SOS 3 em parte (30/11, `f8549d4f2`, `0953aa5be`)**; o SOS 4, as sobras "Ficou da 9b-SOS" (a) a (g), FOR, EMQ, ACU e o achado 5 seguem abertos |
+| 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **SOS 1 e 2 FEITOS, SOS 3 em parte (30/11, `f8549d4f2`, `0953aa5be`)**. **FOR 1 e 2 (a cura), EMQ 1 e 2, ACU 5 e o achado 5 FEITOS (30/11, `e8c3cae94`, `f02a13afd`, `bb5634a0c`, `719de69e0`)**. Seguem abertos, com dono, na lista do §6 ("Ficou da 9b-FOR/EMQ/ACU"): o SOS 4, as sobras "Ficou da 9b-SOS" (a) a (g), o "do alvo" na CD, FOR 3 e 4, EMQ 3 e 4, ACU 1 a 4. **A 9b e a L4 seguem FEITAS em parte** (o "Pronto quando" conferido item a item no §6) |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1223,8 +1223,25 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
      `balasDaTecnica`, `opcoesNaTela`, a prévia da técnica), a cura da store (`stores/batalha/golpe.ts`, o `lerDano` da
      limpeza), a CD (`lib/batalha/disputa.ts:80`) e o custo não passam `acumuladores` e leem o nível 0. Vida, SP e Escudo de
      quem usa já valem nos quatro (leem a ficha). Dono: `programador-frontend`, na nº 9b.
+     **FEITO na 9b (30/11, `e8c3cae94`):** o nível dos acumuladores de quem usa chega à cura da store (a do alvo, a 2ª
+     do Elixir, a em quem usa e o reviver), à CD por fórmula (`FichaNaDisputa.acumuladores`, nas 5 fichas de quem usa de
+     `stores/batalha/{golpe,nucleo,selos}.ts`), ao custo por fórmula (`ContextoDaLeitura.acumuladores`, no menu e no
+     pedido) e às prévias do menu (`acoes.ts` e `dadosDoMenu.ts`: dano, balas, opções, armas, respostas e a CD da zona).
+     Teste `lib/batalha/variaveisNaCuraECd.test.ts` (2), vermelho antes: "AssertionError: expected [ 10, 5 ] to deeply
+     equal [ 13, 20 ]" (a CD "10 + Fé" e o custo "5 + Fé × 5" com a Fé 3).
   2. **"do alvo" na cura, na CD e no custo:** sem o alvo no contexto, a cura com "Vida que falta do alvo" é recusada ("o
      mestre precisa conferir a fórmula da cura"); falta fechar alvo a alvo na store, como o dano. Dono: `programador-frontend`.
+     **FEITO na cura na 9b (30/11, `e8c3cae94`):** o `motivoDaCuraSemConta` aceita o `precisaAlvo`, e a store fecha a
+     conta alvo a alvo com `alvoDaFormula` da ficha do alvo (também na 2ª cura do Elixir e no reviver). Teste (1) do
+     mesmo arquivo, vermelho antes: "AssertionError: expected 'Prece não saiu: a fórmula da cura ("V…' to be null"; verde:
+     o Bastião (300 de 700) cura 220 e a Lyra (250 de 450) 120 com a Fé 2. Caso do robô
+     `lib/treino/roboDaCuraPeloAlvo.test.ts` (20 lutas, a Prece "Vida que falta do alvo / 2" nas mais usadas), vermelho
+     com o aceite desligado: "AssertionError: expected [ 'Clériga: Atacar', …(7) ] to include 'Clériga: Prece'". Linha
+     `COBERTURA_DE_ONDE_A_FORMULA_LE` (dano, cura, CD, custo: `MOTOR`). **Ficou (dono `programador-frontend`):** o "do
+     alvo" na CD (a disputa rola alvo a alvo, mas `cdDaExpressao` não recebe o alvo: passar `vidaDoAlvo` de quem testa em
+     `rolarDisputa`); no custo, **decisão do Claude:** fica "precisa do alvo" (vira pergunta), porque o custo é cobrado
+     uma vez, antes dos alvos, e a técnica pode ter vários. A prévia da cura na mira com o "do alvo" também não mostra o
+     número por alvo (`MiraDoGolpe.tsx`).
   3. **As teclas das variáveis novas** no teclado do campo da fórmula (`CampoDeDano.tsx`, hoje só os atributos): "Vida que
      falta", "SP", "Escudo" e os acumuladores da ficha. Dono: `programador-frontend` (com `emil-design-eng`).
   4. **A jornada só de cliques do bloco 6** ("A que falta", "De quem usa" e o aviso do atributo que vence), vista
@@ -1256,8 +1273,18 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **Ficou da L4-EMQ (com dono; nada cortado):**
   1. **O selo com lado:** o selo no alvo ainda pega todos os alvos acertados; falta o `lado` no selo do alvo e o filtro
      no `seloNoAcerto` (`stores/batalha/selos.ts`). Dono: `programador-frontend`, na nº 9b.
+     **FEITO na 9b (30/11, `f02a13afd`):** o selo do alvo ganhou `lado` (versão 10; a leitura recusa no selo em quem usa
+     ou em quem atacou), vira `seloSoEm` no motor (`leitura.ts`), e `seloPegaNoAlvo` confere o lado (quem usa conta como
+     aliado); a store passa o CARTÃO de quem usou (a técnica montada não está na tabela pelo id). O "Pega em" aparece
+     embaixo de cada selo do alvo no bloco 7 quando a técnica pega todos (`BlocoDosEfeitos.tsx`, o mesmo
+     `EscolhaDoLado`). Teste `lib/batalha/seloComLado.test.ts` (3); vermelho no HEAD de antes: "Error: o editor recusou Luz
+     Ofuscante", e com a leitura nova mas o id no lugar do cartão: "AssertionError: expected { bastiao: true, brakka: true }
+     to deeply equal { bastiao: false, brakka: true }". Linha `seloComLado: MOTOR` em `COBERTURA_DO_LADO_DO_EFEITO`; o
+     caso do robô é o (3) do mesmo arquivo (20 lutas, a Luz Ofuscante sai).
   2. **A frase do resumo** (`lib/batalha/mecanica/resumo.ts`, `fraseDoEfeito` e `frasesDoDano`) não diz o lado ("só nos
      inimigos"). Dono: `programador-frontend`, junto do item 1.
+     **FEITO na 9b (30/11, `f02a13afd`):** ", só nos inimigos" / ", só nos aliados" no dano, no selo, na cura e no tirar
+     condições (`noLado`). Teste (2) do `seloComLado.test.ts`, vermelho junto (o arquivo não carregava no HEAD de antes).
   3. **A mira:** na técnica que pega todos, a prévia ainda mostra o dano no aliado (o host zera) e a cura no inimigo. Dono:
      `programador-frontend`.
   4. **A jornada só de cliques** "a Luz Sagrada na Arena: o aliado cura, o inimigo apanha" (raio 1 de verdade), vista
@@ -1356,6 +1383,17 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
      recebe · você e aliados" (prova L4-ACU-01); e o `tsc -p tsconfig.e2e.json` acusa
      `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589, arquivo sem mudança minha. Donos: `programador-frontend` (o
      primeiro, na etapa da mira) e a sessão das camadas (o segundo).
+     **O primeiro FEITO na 9b (30/11, `719de69e0`):** o golpe que não erra nos inimigos (`contraInimigos`) não é mais
+     Buff na mira: a legenda diz "Alvos · …" e a nota "Não erra: o alvo não reage." (`MiraDoGolpe.tsx`). Visto vermelho
+     na jornada da LAN: "Expected substring: not "Buff: ninguém reage"". Prints L4-ACU-01 a 03 refeitos. Ficou: o golpe
+     certo em "todos" (sem `contraInimigos`) ainda lê como Buff. O TS2589 segue com a sessão das camadas (conferido de
+     novo em 30/11: é o único erro do `tsc -p tsconfig.e2e.json`).
+  6. **Achado 5 do auditor do bloco 4: FEITO na 9b (30/11, `bb5634a0c`).** `client/e2e/lab-l4-pergunta-do-acumulador-pela-lan.spec.ts`:
+     a Vagna (ficha de jogador da Bia, o Soco Magnético com a Carga) na LAN de mentira; na tela DELA a mira pergunta com
+     o Não marcado, ela responde Sim e lança, e a Mesa da batalha do mestre diz "Vagna usa Soco Magnético em Boneco: 25
+     sem reação (Carga Magnética +1 («O alvo tem algo magnético?» Sim))". Vista vermelha com a pergunta tirada do menu da
+     ficha de jogador (`perguntasDasSubidasNoMenu`): "Error: a jogadora deveria ver a pergunta do acumulador na mira dela
+     … element(s) not found"; verde "1 passed (30.0s)", msedge, porta 1467. Print `provas/L4-ACU-03-jogadora-lan-pergunta-1280.png`.
 - **L4: FEITA em parte (30/11; era "L4 inteira: FEITA", corrigido pelo achado 1 do auditor do bloco 4).** SOS parte 1
   (`e41171677`), FOR (`66b212d01`), EMQ (`af6a7540c`), ACU (`2c395d818`, `a1c1a1704`, `7255c5169`); documentação:
   `4abb60836`, `20c7989dd` e `bfcc54d8e`. O "Pronto quando" não está cumprido: falta a passiva que liga e desliga com o
@@ -1379,12 +1417,38 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - ACU: 1 (o +20 por Carga gasta na prévia), 2 ("Âncora: vantagem" na mira), 3 (ver "Gastar quantas Cargas?" na tela),
     4 (o "Testar" do editor com a pergunta) e 5 (o primeiro achado: o Soco Magnético chamado de "Buff" na mira; o
     TS2589 de `e2e/task-camadas-desempenho.spec.ts` segue com a sessão das camadas).
-  - **Achado 5 do auditor do bloco 4:** a jornada que prova que a jogadora da LAN vê a pergunta do acumulador na tela
-    dela (`e2e/helpers/lanDeMentira`): ela responde Sim e o registro do mestre diz "+1". Só de cliques, vista vermelha.
+  - **Achado 5 do auditor do bloco 4: FEITO na 9b (30/11, `bb5634a0c`).** A jornada que prova que a jogadora da LAN vê
+    a pergunta do acumulador na tela dela (`e2e/helpers/lanDeMentira`): ela responde Sim e o registro do mestre diz
+    "+1". Só de cliques, vista vermelha (item 6 de "Ficou da L4-ACU").
   - **Achado 6 do auditor do bloco 4: FEITO na N1 (30/11, `48561f378`).** A jornada ACU confere o Não numa rodada nova:
     o medidor diz "Carga Magnética 1 de 3, subiu 0 de 1 nesta rodada" (lido só depois que a linha "R2 · … Soco
     Magnético" chega). Vermelha com o Não subindo no rastro: "Received string: 'Simples 1, Mov 0/1, Carga Magnética 2 de
     3, subiu 1 de 1 nesta rodada'"; verde "1 passed (39.4s)", msedge, porta 1467. O print `L4-ACU-02` refeito (rodada 2).
+  - **FOR, EMQ e ACU na 9b (30/11, `programador-frontend`):** FOR 1 FEITO e FOR 2 FEITO na cura (`e8c3cae94`); EMQ 1 e 2
+    FEITOS (`f02a13afd`); ACU 5 (o "Buff" na mira) FEITO (`719de69e0`); o achado 5 FEITO (`bb5634a0c`). Detalhes e
+    linhas vermelhas nos blocos "Ficou da L4-…" de origem.
+  - **Ficou da 9b-FOR/EMQ/ACU (30/11; dono `programador-frontend`, na próxima etapa da nº 9b, porta própria do Vite;
+    nada cortado):** (a) o "do alvo" na CD (`cdDaExpressao` sem o alvo; passar a vida de quem testa em `rolarDisputa`) e
+    a prévia da cura por alvo na mira; (b) FOR 3, as teclas "Vida que falta", "SP", "Escudo" e os acumuladores no
+    teclado do campo da fórmula (`CampoDeDano.tsx`, com `emil-design-eng`); (c) FOR 4, a jornada só de cliques do bloco
+    6 ("A que falta", "De quem usa" e o aviso do atributo que vence); (d) EMQ 3, a prévia da mira na técnica que pega
+    todos (o dano no aliado e a cura no inimigo, que o host zera); (e) EMQ 4, a jornada da Luz Sagrada na Arena com raio
+    1 de verdade (o teste (3a) usa "vários", decisão k), agora também com o "Pega em" do selo; (f) ACU 1 a 4 (o +20 por
+    Carga gasta na prévia, a "Âncora: vantagem" na mira, ver "Gastar quantas Cargas?" na tela, o "Testar" do editor com
+    a pergunta); (g) a jornada só de cliques do "Pega em" do selo no bloco 7 (UI nova, sem print ainda); (h) o golpe
+    certo em "todos" ainda lido como Buff na mira. Mais o SOS 4 e as sobras (a) a (g) de "Ficou da 9b-SOS".
+  - **O "Pronto quando" da L4, conferido item a item (30/11):** SOS: o x2 só nos alvos que cumprem (`e41171677`), a
+    passiva que liga e desliga com o estado (`f8549d4f2`) e a Resiste de antes igual (o `enquanto` grava igual,
+    `f8549d4f2`): **cumprido**. FOR: as variáveis valem no dano (`66b212d01`), na cura, na CD e no custo pelo nome do
+    acumulador e, na cura, pelo "do alvo" (`e8c3cae94`): **cumprido em parte** (falta o "do alvo" na CD, item (a)).
+    EMQ: na área, cada efeito pega o lado dele, agora também o selo (`af6a7540c`, `f02a13afd`), e cura e tirar
+    condições aceitam o inimigo (`af6a7540c`): **cumprido**. Testes (1), (2) e (3): **feitos** (`e41171677`,
+    `f8549d4f2`, `66b212d01`, `af6a7540c`; o (3a) com "vários"). A jornada da Arena (a Sombra pelas costas): **não
+    feita** (SOS 4). **O dono percebe, conferido:** o dobro só no alvo que cumpre, no motor e na prévia do mestre; a
+    passiva que só vale com pouca vida (o Limiar Sangrento); a fórmula com "vida que falta", "SP", "Escudo" e o nome do
+    acumulador, agora também na cura, na CD e no custo; na área, a cura nos aliados, o dano e a condição nos inimigos;
+    a pergunta do acumulador na tela do jogador pela LAN. **Ainda não percebe:** a frente da ficha na Arena (SOS 4) e as
+    prévias da mira do EMQ e do ACU. **A L4 e a 9b seguem FEITAS em parte**: não marco FEITA com itens abertos.
   - **Pronto quando:** o "Pronto quando" da L4 inteiro (acima) e cada item desta lista fechado, com o teste visto vermelho.
 
 ### AGR. Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena)
