@@ -55,7 +55,7 @@ export const VALOR_DA_PROFICIENCIA = 'Proficiência em Fruta'
 export const POLARIZADO = 'Polarizado'
 export const ARRASTADO = 'Arrastado'
 export const PROTECAO_MAGNETICA = 'Proteção Magnética'
-/** A marca do puxão (a peça Marca x1 com vantagem). */
+/** A condição do puxão (LC-3): a Marca x1 com vantagem, só de quem pôs, só corpo a corpo, 1 turno. */
 export const PUXADO = 'Puxado'
 
 const CARGA_MAXIMA = 3
@@ -164,8 +164,7 @@ export const CARTOES_DO_KIT_MAGNETICO: readonly CartaoDoKit[] = [
   {
     id: 'atracaoBrutal',
     nome: 'Atração Brutal',
-    dica: 'Área do Campo: puxa 2 casas (teste de Força), colisão 10; o próximo corpo a corpo no puxado sai com vantagem',
-    familia: 'marca',
+    dica: 'Área do Campo: puxa 2 casas (teste de Força), colisão 10; deixa Puxado (o próximo corpo a corpo de quem puxou sai com vantagem)',
     mecanica: (sistema) => ({
       versao: 6,
       acao: 'simples',
@@ -173,8 +172,10 @@ export const CARTOES_DO_KIT_MAGNETICO: readonly CartaoDoKit[] = [
       limite: { recarga: 1 },
       alvo: noCampo(),
       teste: testeDaFruta(sistema, 'forca'),
-      efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: 2, colisao: COLISAO }],
-      pecas: [{ tipo: 'marca', quando: 'aoAcertar', paga: 0, teste: '', nome: PUXADO, vezes: 1, quem: 'dono', some: true, turnos: 1, vantagem: true, so: { em: 'corpo' } }],
+      efeitos: [
+        { tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: 2, colisao: COLISAO },
+        { tipo: 'selo', nome: PUXADO, duracao: 1, natureza: 'debuff' },
+      ],
     }),
   },
   {
@@ -271,7 +272,8 @@ export function definicaoDaCarga(partida: AcumuladorDaFicha, inicial?: number): 
  * As condições do kit como o editor de condições as grava (o catálogo da aventura). Arrastado: ataca com desvantagem
  * com arma Metálico e anda a metade com algo Metálico equipado. Proteção Magnética: o golpe à distância Metálico não
  * faz dano (o projétil fica suspenso). Polarizado: sem peça (a Repulsão e o Passo de Tração pedem o nome), até o fim
- * da próxima vez de quem pôs e num alvo por vez (lacunas 7 e 8).
+ * da próxima vez de quem pôs e num alvo por vez (lacunas 7 e 8). Puxado (LC-3): a Marca x1 que o próximo golpe corpo a
+ * corpo de quem pôs aproveita com vantagem (o alvo reage com desvantagem) e sai com ele; 1 turno.
  */
 export const CONDICOES_DO_KIT_MAGNETICO: readonly CondicaoPropria[] = [
   { id: 'cond_kit_polarizado', nome: POLARIZADO, cor: '#5b8def', simbolo: 'olho', tipo: 'negativa', pecas: [], prazo: { modo: 'turnos', n: 1, deNovo: 'renova', contaNaVez: 'quemPos', umAlvo: true } },
@@ -287,6 +289,7 @@ export const CONDICOES_DO_KIT_MAGNETICO: readonly CondicaoPropria[] = [
     ],
     prazo: { modo: 'turnos', n: 2, deNovo: 'renova' },
   },
+  { id: 'cond_kit_puxado', nome: PUXADO, cor: '#d9534f', simbolo: 'alvo', tipo: 'negativa', pecas: [{ tipo: 'marca', mult: 1, quem: 'quemPos', sai: true, desvDesv: false, vantagem: true, so: { em: 'corpo' } }], prazo: { modo: 'turnos', n: 1, deNovo: 'renova' } },
   { id: 'cond_kit_protecao', nome: PROTECAO_MAGNETICA, cor: '#c9a227', simbolo: 'gota', tipo: 'positiva', pecas: [{ tipo: 'anula', so: { em: 'distancia', etiqueta: ETIQUETA_DO_METAL } }], prazo: { modo: 'turnos', n: 2, deNovo: 'renova' } },
 ]
 

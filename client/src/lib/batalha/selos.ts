@@ -391,6 +391,9 @@ export function seloComACondicao(pedido: SeloDoGolpe, traduzido: SeloDoGolpe): S
     if (traduzido.marcaVezes !== undefined) selo.marcaVezes = traduzido.marcaVezes
     if (traduzido.marcaFica === true) selo.marcaFica = true
     if (traduzido.marcaDe !== undefined) selo.marcaDe = traduzido.marcaDe
+    // LC-3 (o Puxado do kit): a vantagem e o "só em" da Marca da condição criada também passam ao selo.
+    if (traduzido.marcaVantagem === true) selo.marcaVantagem = true
+    if (traduzido.marcaSo !== undefined) selo.marcaSo = traduzido.marcaSo
   }
   if (traduzido.pilhas !== undefined) selo.pilhas = traduzido.pilhas
   return selo
