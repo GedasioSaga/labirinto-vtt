@@ -832,6 +832,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   a Esperta pode guardar o SP do golpe que derruba em vez de esquivar. (3) A técnica que só saiu no contra-ataque conta
   como "Contra-ataque" nos usos (`USO_DO_CONTRA`, `lutaAutomatica.ts`) e aparece como "nunca usada": junto do item (2)
   das sobras da B4, dizer "usada só no contra-ataque" quando for o caso.
+- **Da L4 do laboratório (EMQ, 30/11, `af6a7540c`):** a técnica sem dano que só tira condições do inimigo (o dissipar
+  puro) está `pula` no registro (`COBERTURA_DO_LADO_DO_EFEITO.dissipaSemDano`, `lib/treino/coberturaDoRobo.ts`): o robô
+  ainda não escolhe em quem dissipar. A Esperta pode usá-la no inimigo com a condição positiva mais forte. A de dano que
+  também limpa no inimigo já é golpe (`papelDaTecnica`, `lib/treino/robo.ts`). Dono: quem fizer a B9.
 
 ### B10. Fechamento
 

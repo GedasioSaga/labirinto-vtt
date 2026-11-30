@@ -198,13 +198,13 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 2 | ARE | A Arena vira mesa completa: deslocar, empurrar e voltar na grade; companions colados no dono; o catálogo de condições do mestre; zona e aura desenhadas; o Judge não ocupa nem tapa casa | todas | alto | L1 |
 | 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 (FEITA 30/11, `601a6af38`; o "com reação de quem atacou" na parte em % ficou para a L5, "Sobras da L3") |
 | 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
-| 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 |
+| 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 (FEITA 30/11, `66b212d01`; o que ficou está em "Ficou da L4-FOR") |
 | 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou para a L5, "Sobras da L3") |
 | 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 |
 | 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 (FEITA 30/11, `e85570882` e `84f1301cf`; a cor da pílula e as saídas em quem guarda ficaram na L5) |
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
 | 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6 |
-| 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 |
+| 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 (FEITA 30/11, `af6a7540c`; o que ficou está em "Ficou da L4-EMQ") |
 | 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
 | 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
 | 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6 |
@@ -265,7 +265,7 @@ robô dela precisa.
 | 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
 | 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
-| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4); FOR e EMQ não começaram |
+| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4) |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1116,6 +1116,77 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   6. Achado de passagem, não meu: o tsc do client acusa `src/stores/batalhaFabrica.mantidaComCondicao.test.ts(39,149)`
      TS2322 (`umAlvo: boolean` contra `true`), arquivo sem rastreio de outra sessão. Dono: a sessão do conserto da técnica
      mantida (`3643a67e2`).
+- **FOR: FEITA (30/11, `66b212d01`).** O que entrou:
+  - `lib/batalha/formula.ts`: as variáveis da batalha, lidas na hora como os Valores da ficha: "Vida", "Vida máxima",
+    "Vida que falta", "SP", "SP máximo", "SP que falta" e "Escudo", de quem usa (sem nada, ou "de quem usa" no fim) e "do
+    alvo"; e o nível de agora de cada acumulador de quem usa pelo nome (`ContextoDaFormula.acumuladores`, o
+    `CombateDoPersonagem.acumuladores`; o host passa no dano das peças, `lib/batalha/golpe.ts`). "do alvo" sem o alvo =
+    `precisaAlvo`, e a conta fecha alvo a alvo (`alvoDaFormula`, em `comDanoPelaVida` e no ensaio). O atributo do sistema
+    com o mesmo nome vence, e o campo da fórmula avisa (`variaveisEscondidasPeloAtributo`, `components/CampoDeDano.tsx`).
+  - A base "pela vida" (bloco 6) ganhou "A que falta" e "De quem: do alvo / de quem usa" (`porcentoDaBase` deixou de
+    recusar; `formulaDoNumero` escreve "Vida que falta do alvo × N / 100"); a atual e a máxima do alvo seguem o atalho de
+    sempre. A que falta e a de quem usa gravam a versão 10 (`baseDaVersao10`).
+  - Para quebrar um laço de imports (a fórmula importando a leitura da ficha derrubava o catálogo das condições na carga):
+    `normalizar` mora em `lib/normalizar.ts` e `recursoDoCusto`/`recursoDoEscudo` em `lib/vidaDaFicha.ts`; quem importava
+    dos lugares de antes continua importando (reexportados).
+  - Balanceador: `COBERTURA_DAS_VARIAVEIS_DA_FORMULA` (hp, sp, escudo, acumulador: `MOTOR`), `lib/treino/coberturaDoRobo.ts`.
+  - Testes (vistos vermelhos antes, com as variáveis desligadas no leitor): `lib/batalha/variaveisNaFormula.test.ts` (1)
+    "AssertionError: expected { tipo: 'naoEntende', …(1) } to deeply equal { tipo: 'valor', valor: 15, …(1) }";
+    `lib/treino/roboDaFormula.test.ts` (1, o caso do robô) "AssertionError: expected [ 'Brakka: Golpe Sangrento', …(4) ] to
+    include 'Brakka: Fúria Crescente'". Verdes.
+  - **Decisões do Claude (30/11):** (a) a variável sem dono é de quem usa; (b) a ordem é atributo do sistema, depois as
+    variáveis da batalha, depois o acumulador pelo nome, depois os Valores da ficha; (c) fora da batalha (o editor), o
+    acumulador vale 0, como fora do mapa; (d) o Escudo não tem "máximo" nem "que falta" (a fórmula não entende); (e) o
+    "SP máximo" como base pela vida segue "ainda não executa" (não estava pedido; a variável "SP máximo" na fórmula vale);
+    (f) o caso do robô usa a Fúria Crescente "40 + Vida que falta / 4": a "10 + Vida que falta / 10" do teste (2) nunca
+    passa do Golpe Sangrento de 70 do Brakka, e o robô bate com o golpe mais forte; os 15 a 50 de 100 são conferidos no
+    teste do motor; (g) o dono testa o "lida na hora" no caso do robô: cheia, ela dá 40 e perde; ferido, ganha.
+- **Ficou da L4-FOR (com dono; nada cortado):**
+  1. **O acumulador pelo nome fora do dano das peças:** a prévia do menu e da mira (`components/batalha/dadosDoMenu.ts`,
+     `balasDaTecnica`, `opcoesNaTela`, a prévia da técnica), a cura da store (`stores/batalha/golpe.ts`, o `lerDano` da
+     limpeza), a CD (`lib/batalha/disputa.ts:80`) e o custo não passam `acumuladores` e leem o nível 0. Vida, SP e Escudo de
+     quem usa já valem nos quatro (leem a ficha). Dono: `programador-frontend`, na próxima rodada da L4.
+  2. **"do alvo" na cura, na CD e no custo:** sem o alvo no contexto, a cura com "Vida que falta do alvo" é recusada ("o
+     mestre precisa conferir a fórmula da cura"); falta fechar alvo a alvo na store, como o dano. Dono: `programador-frontend`.
+  3. **As teclas das variáveis novas** no teclado do campo da fórmula (`CampoDeDano.tsx`, hoje só os atributos): "Vida que
+     falta", "SP", "Escudo" e os acumuladores da ficha. Dono: `programador-frontend` (com `emil-design-eng`).
+  4. **A jornada só de cliques do bloco 6** ("A que falta", "De quem usa" e o aviso do atributo que vence), vista
+     vermelha, até 3 prints. Não subi o Vite na porta 1466 (nada a derrubar, sem pasta `.vite-1466`). Dono:
+     `programador-frontend`, porta própria.
+- **EMQ: FEITA (30/11, `af6a7540c`).** O que entrou:
+  - O campo do plano virou `lado` (`'inimigos' | 'aliados'`, `LadoDoEfeito`, `lib/batalha/mecanica/modelo.ts`) no dano, na
+    cura do alvo e no tirar condições; ausente = em todos os alvos; quem usa conta como aliado. A cura e o tirar condições
+    numa técnica que não é de ajuda passaram a ler (antes: "cura e tirar selos só pegam em quem usa ou num aliado"); o
+    lado e essa limpeza gravam a versão 10.
+  - O host tira o dano do outro lado (`danoSoNoLado`, `lib/batalha/golpe.ts`); `motivoDaLimpeza` só barra o inimigo na
+    técnica de ajuda de sempre; a store cura e tira alvo a alvo pelo lado (`ladoVale`, `lib/batalha/mecanicasAMao.ts`;
+    `LimpezaAMao.ladoDaCura`/`ladoDoTira`); o menu não trata a técnica que limpa no inimigo como cura em si.
+  - Editor: "Pega em" (Todos · Só inimigos · Só aliados) no dano (bloco 6) e na cura e no tirar condições (bloco 7) quando
+    a técnica pega "todos" (`components/batalha/blocos/EscolhaDoLado.tsx`, o mesmo nos dois blocos); a cura e o "Tira
+    selos" deixaram de ficar presos à técnica de ajuda.
+  - Robô: o golpe que também limpa no inimigo é golpe (`papelDaTecnica`, `lib/treino/robo.ts`); registro
+    `COBERTURA_DO_LADO_DO_EFEITO` (inimigos e aliados: `MOTOR`; o dissipar sem dano: `pula`).
+  - Testes (vistos vermelhos antes, com a regra de antes de volta na leitura): `lib/batalha/emQuemPorEfeito.test.ts` (2:
+    a Luz Sagrada e o Choque Térmico) "Error: o editor recusou Luz Sagrada" e "Error: o editor recusou Choque Térmico";
+    `lib/treino/roboDoEmQuem.test.ts` (1, o caso do robô) "Error: o editor recusou Choque Térmico" e, com a leitura nova e
+    o robô de antes, "AssertionError: expected [ 'Brakka: Golpe Sangrento', …(3) ] to include 'Lyra: Choque Térmico'".
+    Verdes, com todo `lib/treino`, `lib/batalha/mecanica`, o ensaio, `components/batalha` e as curas da store: 75
+    arquivos, 335 testes. `tsc` do client e do Worker sem erro.
+  - **Decisões do Claude (30/11):** (h) `lado`, não `em` (o `em` já diz "em quem usa / em quem atacou", e "em ausente = no
+    alvo" é lido em dezenas de pontos); (i) a técnica de ajuda (aliado ou em si) segue a regra de sempre; (j) o "Pega em"
+    só aparece quando a técnica pega "todos"; (k) o teste (3a) usa "vários" no lugar do raio 1 (a mesa em memória não tem
+    mapa; o lado é o mesmo código); (l) a 2ª cura do Elixir segue o lado da 1ª.
+- **Ficou da L4-EMQ (com dono; nada cortado):**
+  1. **O selo com lado:** o selo no alvo ainda pega todos os alvos acertados; falta o `lado` no selo do alvo e o filtro
+     no `seloNoAcerto` (`stores/batalha/selos.ts`). Dono: `programador-frontend`, na próxima rodada da L4.
+  2. **A frase do resumo** (`lib/batalha/mecanica/resumo.ts`, `fraseDoEfeito` e `frasesDoDano`) não diz o lado ("só nos
+     inimigos"). Dono: `programador-frontend`, junto do item 1.
+  3. **A mira:** na técnica que pega todos, a prévia ainda mostra o dano no aliado (o host zera) e a cura no inimigo. Dono:
+     `programador-frontend`.
+  4. **A jornada só de cliques** "a Luz Sagrada na Arena: o aliado cura, o inimigo apanha" (raio 1 de verdade), vista
+     vermelha, até 3 prints. Dono: `programador-frontend`, porta própria do Vite.
+  5. **O robô e o dissipar puro** (sem dano) no inimigo: `pula` no registro; o robô ainda não escolhe em quem dissipar.
+     Dono: a B9 do balanceador (a Esperta).
 - **O pedido literal do subir do acumulador (E1 do auditor do fechamento 2, 30/11; fonte: `PEDIDOS.md:3157`, marcado
   PENDENTE na 0.6.10):** *"coloque uma opção de perguntar na batalha pois um jogador queria que só subisse quando ele
   acertasse o golpe e o personagem tivesse algo magnético"*. É sobre **subir**, não sobre quanto gastar (o item de gastar,
@@ -1146,7 +1217,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     nota do registro diz "já subiu 1 nesta rodada", `stores/batalha/nucleo.ts:584`); e a "Âncora: vantagem" no alvo
     que resiste (o motor já dá a vantagem, `stores/batalha/nucleo.ts:200`).
   - A mira ainda não filtra o "Imbuir?" pelo "Vale em" (o host já filtra; lista do kit, `tmp/rel-kit-magnetico/notas.md`).
-  - A FOR põe o nome do acumulador na fórmula: fechar junto.
+  - A FOR põe o nome do acumulador na fórmula: fechar junto. **FEITA 30/11** (`66b212d01`: o nível do acumulador pelo nome
+    na fórmula; a prévia do menu ainda lê 0, item 1 de "Ficou da L4-FOR").
 
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
