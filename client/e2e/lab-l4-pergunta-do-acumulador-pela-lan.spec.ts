@@ -108,6 +108,9 @@ test('a jogadora vê a pergunta da Carga na tela dela pela LAN, responde Sim, e 
   const pergunta = mira.getByRole('group', { name: PERGUNTA })
   await expect(pergunta, 'a jogadora deveria ver a pergunta do acumulador na mira dela').toBeVisible()
   await expect(pergunta.getByRole('radio', { name: 'Não' })).toBeChecked()
+  // ACU 5 (o achado da prova L4-ACU-01): o golpe que não erra nos inimigos não é Buff na mira, nem "você e aliados".
+  await expect(mira, 'o Soco (não erra, nos inimigos) não deveria virar Buff na mira').not.toContainText('Buff: ninguém reage')
+  await expect(mira).toContainText('Não erra: o alvo não reage')
   await pergunta.getByText('Sim', { exact: true }).click()
   await expect(pergunta.getByRole('radio', { name: 'Sim' })).toBeChecked()
   await jogadora.waitForTimeout(600)

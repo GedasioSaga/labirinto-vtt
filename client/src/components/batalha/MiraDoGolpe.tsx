@@ -324,6 +324,8 @@ const NOTA_SEM_FERIDO_DO_LADO = 'Ninguém do lado de quem usa está ferido. Marq
 const ACOES_PERGUNTADAS: readonly AcaoDaTecnica[] = ['simples', 'completa', 'bonus', 'livre']
 const NOTA_DA_REACAO = 'O alvo rola 1d20 para reagir: 10+ defende (metade), 15+ esquiva, 20 contra-ataca; 1 é crítico (×1,5).'
 const NOTA_DO_BUFF = 'Buff: ninguém reage. O selo pega em todos que você marcar.'
+/** L4 (ACU 5, nº 9b): o golpe certo nos inimigos (a peça "não erra") também não tem reação, mas não é Buff. */
+const NOTA_DO_GOLPE_CERTO = 'Não erra: o alvo não reage.'
 const NOTA_DO_ITEM = 'Ninguém reage com o d20: o item vale em quem você marcar (o teste, quando ele pede, é rolado ao usar).'
 const NOTA_DO_DEBUFF_SEM_DANO = 'O alvo rola 1d20 para reagir: se esquivar ou contra-atacar, o selo não pega.'
 
@@ -341,6 +343,7 @@ const MIRA_ALTURA_MIN = 260
 function notaDaReacao(golpe: GolpeNaTela, semReacao: boolean, semDano: boolean): string {
   // Fase 8: o item não é Buff: ninguém reage, e o efeito vale em quem foi marcado (o teste da granada é rolado ao usar).
   if (golpe.reacao === 'nunca' && golpe.vagaId !== undefined) return NOTA_DO_ITEM
+  if (golpe.reacao === 'nunca' && golpe.contraInimigos === true) return NOTA_DO_GOLPE_CERTO
   if (golpe.reacao === 'nunca') return NOTA_DO_BUFF
   if (semReacao) return golpe.overload ? 'Overload: o alvo não reage.' : 'Surpresa: o alvo não reage.'
   if (semDano) return golpe.reacao === 'sempre' ? NOTA_DO_DEBUFF_SEM_DANO : 'Sem dano: o alvo não reage.'
@@ -527,7 +530,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const base = semDano ? null : lerInteiro(baseTexto, DANO_MAX)
   const comSurpresa = surpresa && !contra
   const semReacao = comSurpresa || golpe.overload
-  const buff = golpe.reacao === 'nunca'
+  // L4 (ACU 5, nº 9b): o golpe certo nos inimigos não é Buff ("Quem recebe · você e aliados" mentia no Soco Magnético).
+  const buff = golpe.reacao === 'nunca' && golpe.contraInimigos !== true
   const comPerfurante = !semDano && perfurante
   /** A porcentagem digitada (1 a 100); `null` = torta. Só conta com o Perfurante ligado. */
   const perfuracao = lerPerfuracao(perfuracaoTexto)
