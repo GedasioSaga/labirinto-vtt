@@ -1,0 +1,141 @@
+import { seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
+import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
+import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
+import { fichaComMochila } from '../lib/mochila/juncao'
+import type { Personagem } from '../lib/personagem'
+import { moedasDe } from '../lib/troca'
+import { progressoInicial } from '../puzzles/motor'
+import type { CarriedItem, DoorState, Token } from '../types/map'
+import type { PuzzleMotivoDaRecusa } from './protocoloDoPuzzle'
+import { fichaDoBoneco, mochilaQueConta, quemEhOBoneco, type AppliedPuzzle, type AvisoDoPuzzle } from './puzzleNoHost'
+
+/**
+ * FECHADURAS NO HOST (docs/design/fechaduras/PLANO.md, "Via de rede"): a regra
+ * pura de quem tenta abrir uma porta trancada. A sessão (`hostSession`) acha a
+ * porta, as fichas dele encostadas e o fôlego, e chama daqui; o resultado vira
+ * a resposta pelo fio do puzzle e o `AppliedPuzzle` que destranca e abre a
+ * porta, tira o lock pick quebrado ou a peça gasta e grava os erros da senha.
+ *
+ * Confiança: nos jogos de destreza o "venceu" vem da tela do jogador (LAN entre
+ * amigos); a senha é a exceção e nunca sai do host.
+ */
+
+export interface PedidoNaFechadura {
+  wallId: string
+  /** A porta no mapa do mestre. */
+  door: DoorState
+  /** As fichas dele encostadas na porta, no mapa do mestre, sem as paradas: a primeira age. */
+  fichas: readonly Token[]
+  /** Havia ficha dele encostada, mas todas paradas. */
+  paradas: boolean
+  personagens: readonly Personagem[]
+  /** `null` = ele abriu o minigame (o host recusa cedo o que já se sabe). */
+  jogada: JogadaNaFechadura | null
+  nomeDoJogador: string
+  agora: number
+  /** Até quando (ms do host) esta ficha está sem fôlego nesta porta; ausente = descansada. */
+  semFolegoAte?: number
+  /** Sorteio do host, 0 a 1: a quebra do lock pick. */
+  sorteio: number
+}
+
+type Aplicado = Omit<AppliedPuzzle, 'sceneId'>
+
+export type RespostaDaFechadura =
+  | { ok: false; motivo: PuzzleMotivoDaRecusa }
+  | { ok: true; tipo: 'entrou' }
+  | { ok: true; tipo: 'falhou'; texto: string; barulho: boolean; aplicado: Aplicado | null; semFolegoAte?: number }
+  | { ok: true; tipo: 'abriu'; por: string; texto: string; aplicado: Aplicado }
+
+const TEXTO_DE_ABRIU = 'A fechadura cedeu. A porta abriu.'
+const TEXTO_DE_FALHOU = 'Não abriu. Tente de novo.'
+
+/** O que muda na mochila de quem age, no formato do `AppliedPuzzle`: a ficha de personagem ou o boneco sem ficha. */
+function mochilaGravada(token: Token, ficha: Personagem | null, mochila: readonly CarriedItem[]): Pick<Aplicado, 'personagens' | 'mochilasDosBonecos'> {
+  if (ficha !== null) return { personagens: [fichaComMochila(ficha, mochila, moedasDe(ficha))], mochilasDosBonecos: [] }
+  return { personagens: [], mochilasDosBonecos: [{ tokenId: token.id, mochila: [...mochila] }] }
+}
+
+function aplicadoDaPorta(wallId: string, partes: Partial<Aplicado> & { aviso: AvisoDoPuzzle }): Aplicado {
+  // O selo não é desafio do mapa: o progresso não grava nada (`mapaComProgressoDoPuzzle` não acha o id).
+  return { desafioId: seloDaFechadura(wallId), progresso: progressoInicial({ encaixes: [] }), personagens: [], mochilasDosBonecos: [], ...partes }
+}
+
+function aviso(wallId: string, tipo: AvisoDoPuzzle['tipo'], titulo: string, linhas: string[]): AvisoDoPuzzle {
+  return { desafioId: seloDaFechadura(wallId), tipo, titulo, linhas }
+}
+
+function plural(n: number): string {
+  return n === 1 ? 'Resta 1 tentativa' : `Restam ${n} tentativas`
+}
+
+/** O que já se sabe antes de jogar: porta, alcance, fôlego, trava e o lock pick. `null` = pode. */
+function recusaDeEntrada(p: PedidoNaFechadura, fechadura: Fechadura, mochila: readonly CarriedItem[]): PuzzleMotivoDaRecusa | null {
+  if (p.semFolegoAte !== undefined && p.semFolegoAte > p.agora) return 'sem_folego'
+  if (fechadura.tipo === 'senha' && senhaTravada(fechadura)) return 'fechadura_travada'
+  if (fechadura.tipo === 'lockpick' && !temLockPick(mochila)) return 'sem_lock_pick'
+  return null
+}
+
+export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
+  const fechadura = p.door.fechadura
+  if (!p.door.locked) return { ok: false, motivo: 'porta_destrancada' }
+  if (fechadura === undefined) return { ok: false, motivo: 'indisponivel' }
+  const token = p.fichas[0]
+  if (token === undefined) return { ok: false, motivo: p.paradas ? 'congelado' : 'longe' }
+  const ficha = fichaDoBoneco(token, p.personagens)
+  const mochila = mochilaQueConta(token, ficha)
+  const recusa = recusaDeEntrada(p, fechadura, mochila)
+  if (recusa !== null) return { ok: false, motivo: recusa }
+  const jogada = p.jogada
+  if (jogada === null) return { ok: true, tipo: 'entrou' }
+  const por = quemEhOBoneco(token).nome
+  // Na Senha só a senha abre; nos outros tipos não há senha a conferir.
+  if ((fechadura.tipo === 'senha') !== (jogada.resultado === 'senha') && jogada.resultado !== 'falhou') return { ok: false, motivo: 'indisponivel' }
+  switch (jogada.resultado) {
+    case 'senha':
+      return senhaConfere(fechadura, jogada.senha) ? abriu(p, fechadura, por, {}) : senhaErrada(p, fechadura)
+    case 'venceu': {
+      const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
+      if (peca === undefined) return abriu(p, fechadura, por, {})
+      if (vagaDoItem(mochila, peca) === undefined) return { ok: false, motivo: 'sem_a_peca' }
+      return abriu(p, fechadura, por, mochilaGravada(token, ficha, mochilaSemUm(mochila, peca)), `${peca} ficou no mecanismo.`)
+    }
+    case 'falhou':
+      return falhou(p, fechadura, token, ficha, mochila)
+  }
+}
+
+function abriu(p: PedidoNaFechadura, fechadura: Fechadura, por: string, mochilas: Partial<Aplicado>, linhaExtra?: string): RespostaDaFechadura {
+  const linhas = [`${NOME_DA_FECHADURA[fechadura.tipo]}, ${NOME_DA_DIFICULDADE[fechadura.dificuldade]}.`, ...(linhaExtra === undefined ? [] : [linhaExtra])]
+  const aplicado = aplicadoDaPorta(p.wallId, { ...mochilas, abrirPorta: p.wallId, aviso: aviso(p.wallId, 'resolveu', `${p.nomeDoJogador} abriu a porta`, linhas) })
+  return { ok: true, tipo: 'abriu', por, texto: TEXTO_DE_ABRIU, aplicado }
+}
+
+function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura): RespostaDaFechadura {
+  const nova = comMaisUmErro(fechadura)
+  const travou = senhaTravada(nova)
+  const sobram = tentativasQueSobram(nova)
+  const texto = travou ? 'Senha errada. A fechadura travou.' : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
+  const linhas = travou ? ['A fechadura travou: destrave no editor da porta.'] : [texto]
+  const aplicado = aplicadoDaPorta(p.wallId, { fechadura: { wallId: p.wallId, fechadura: nova }, aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} errou a senha`, linhas) })
+  return { ok: true, tipo: 'falhou', texto, barulho: false, aplicado }
+}
+
+function falhou(p: PedidoNaFechadura, fechadura: Fechadura, token: Token, ficha: Personagem | null, mochila: readonly CarriedItem[]): RespostaDaFechadura {
+  if (fechadura.tipo === 'lockpick' && fechadura.quebra !== false && p.sorteio < CHANCE_DE_QUEBRAR[fechadura.dificuldade]) {
+    const aplicado = aplicadoDaPorta(p.wallId, {
+      ...mochilaGravada(token, ficha, mochilaSemUm(mochila, NOME_DO_LOCK_PICK)),
+      aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} quebrou um ${NOME_DO_LOCK_PICK}`, [`Na fechadura ${NOME_DA_DIFICULDADE[fechadura.dificuldade]}.`]),
+    })
+    return { ok: true, tipo: 'falhou', texto: `Seu ${NOME_DO_LOCK_PICK} quebrou.`, barulho: false, aplicado }
+  }
+  if (fechadura.tipo === 'arrombar') {
+    const semFolegoAte = fechadura.cansaS === undefined ? undefined : p.agora + fechadura.cansaS * 1000
+    const texto = fechadura.cansaS === undefined ? 'A porta aguentou.' : `A porta aguentou. Recupere o fôlego por ${fechadura.cansaS} s.`
+    const barulho = fechadura.barulho !== false
+    const aplicado = barulho ? aplicadoDaPorta(p.wallId, { aviso: aviso(p.wallId, 'errou', `Barulho: ${p.nomeDoJogador} tentou arrombar uma porta`, ['A porta aguentou.']) }) : null
+    return { ok: true, tipo: 'falhou', texto, barulho, aplicado, ...(semFolegoAte === undefined ? {} : { semFolegoAte }) }
+  }
+  return { ok: true, tipo: 'falhou', texto: TEXTO_DE_FALHOU, barulho: false, aplicado: null }
+}

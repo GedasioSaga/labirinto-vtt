@@ -185,6 +185,8 @@ import {
   type PuzzleAoVivo,
 } from './puzzleNoHost'
 import type { PuzzleFechadoMotivo, PuzzleMotivoDaRecusa, PuzzlePlayerMessage } from './protocoloDoPuzzle'
+import { agirNaFechadura } from './fechaduraNoHost'
+import { paredeDoSelo } from '../lib/fechaduras/fechadura'
 import { acaoDeControle } from '../puzzles/combinacao'
 import type { VistaDoPuzzle } from '../puzzles/tipos'
 import { fichaComODocumento, lerDaLista, lerNoMapa, semNovo, type AppliedDocumento } from './documentoNoHost'
@@ -2400,6 +2402,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const puzzlesAbertos = porJogador.registrar('jogador', new Map<string, PuzzleAberto>())
   /** PUZZLES — por clientId: a última vista mandada (o texto), para só mandar a que mudou. */
   const vistasDoPuzzleEnviadas = porConexao.registrar('conexao', new Map<string, string>())
+  /** FECHADURAS — por playerId e parede: até quando (ms do host) ele está sem fôlego para arrombar aquela porta. */
+  const semFolegoNasPortas = porJogador.registrar('jogador', new Map<string, Map<string, number>>())
   const pecaDoAcervo = options.pecaDoAcervo ?? (() => null)
   /**
    * DOCUMENTOS: a biblioteca do app (o texto mora nela, nunca no mapa). Ausente =
@@ -9761,6 +9765,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const record = players.get(playerId)
     // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
     if (record === undefined || statusOf(playerId) !== 'playing') return { outbound: [] }
+    // FECHADURAS: o selo `fechadura:<wallId>` é a porta trancada, não um desafio do mapa.
+    const paredeDaFechadura = paredeDoSelo(msg.desafioId)
+    if (paredeDaFechadura !== null) return handleFechadura(clientId, playerId, record.name, paredeDaFechadura, msg, world)
     if (msg.type === 'puzzle.sair') {
       if (puzzlesAbertos.get(playerId)?.desafioId === msg.desafioId) puzzlesAbertos.delete(playerId)
       vistasDoPuzzleEnviadas.delete(clientId)
@@ -9821,6 +9828,53 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       }
     }
     return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
+  }
+
+  /**
+   * FECHADURAS (docs/design/fechaduras/PLANO.md): o jogador tenta abrir uma
+   * porta trancada com fechadura, pelo fio do puzzle. `puzzle.entrar` = abriu o
+   * minigame (recusa cedo o que já se sabe); `puzzle.acao` com a jogada = o fim
+   * ou uma tentativa de senha; `puzzle.sair` não guarda nada. A porta e o
+   * alcance são os do toque na porta (`doorSeenBy`); a regra é de
+   * `fechaduraNoHost.agirNaFechadura`. Abrir destranca e abre a porta pelo
+   * `applyPuzzle`, com o aviso ao mestre.
+   */
+  function handleFechadura(clientId: string, playerId: string, nomeDoJogador: string, wallId: string, msg: PuzzlePlayerMessage, world: HostWorld): HostResult {
+    if (msg.type === 'puzzle.sair') return { outbound: [] }
+    const desafioId = msg.desafioId
+    const recusa = (motivo: PuzzleMotivoDaRecusa): HostResult => reply(clientId, { type: 'puzzle.recusado', desafioId, motivo })
+    const scene = sceneFor(playerId, world)
+    if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
+    const seen = doorSeenBy(playerId, scene.map, wallId, world)
+    if (seen === null) return recusa('indisponivel')
+    const jogada = msg.type === 'puzzle.acao' ? (msg.acao.tipo === 'fechadura' ? msg.acao.jogada : undefined) : null
+    if (jogada === undefined) return recusa('indisponivel')
+    const fichas = seen.nearTokens.filter((t) => congeladaPresaA(scene.map, [t.id]) === null)
+    const folego = semFolegoNasPortas.get(playerId)
+    const resposta = agirNaFechadura({
+      wallId,
+      door: seen.door,
+      fichas,
+      paradas: seen.nearTokens.length > 0 && fichas.length === 0,
+      personagens: personagensDoMundo(world),
+      jogada,
+      nomeDoJogador,
+      agora: now(),
+      semFolegoAte: folego?.get(wallId),
+      sorteio: Math.random(),
+    })
+    if (!resposta.ok) return recusa(resposta.motivo)
+    if (resposta.tipo === 'entrou') return { outbound: [] }
+    const aplicar = (aplicado: Omit<AppliedPuzzle, 'sceneId'> | null): Partial<HostResult> => (aplicado === null ? {} : { applyPuzzle: { ...backgroundSceneId(scene, world), ...aplicado } })
+    if (resposta.tipo === 'abriu') {
+      const premio = { itens: [], moedas: 0, documentos: [] }
+      return { outbound: [{ clientId, msg: { type: 'puzzle.resolvido', desafioId, por: resposta.por, modo: 'texto', texto: resposta.texto, premio, abriuPorta: true } }], ...aplicar(resposta.aplicado) }
+    }
+    if (resposta.semFolegoAte !== undefined) semFolegoNasPortas.set(playerId, new Map(folego ?? []).set(wallId, resposta.semFolegoAte))
+    return {
+      outbound: [{ clientId, msg: { type: 'puzzle.castigo', desafioId, erro: { em: 'fechadura' }, castigo: { tipo: resposta.barulho ? 'barulho' : 'nada', texto: resposta.texto, pv: 0 } } }],
+      ...aplicar(resposta.aplicado),
+    }
   }
 
   /** PUZZLES: quem volta (resume, F5) e estava dentro de um puzzle recebe a vista de novo, se ele ainda vale. */

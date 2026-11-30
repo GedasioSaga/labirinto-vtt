@@ -6,6 +6,7 @@ import { itemParaAMochila } from '../lib/conteudoDoObjeto'
 import { mapaComProgressoDoPuzzle, seloDoPonto } from '../lib/desafios'
 import { mochilaComItemDoAcervo, type ItemParaDar } from '../lib/items'
 import { fichaComMochila } from '../lib/mochila/juncao'
+import type { Fechadura } from '../lib/fechaduras/tipos'
 import type { Personagem } from '../lib/personagem'
 import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
@@ -164,6 +165,8 @@ export interface AppliedPuzzle {
   mochilasDosBonecos: { tokenId: string; mochila: CarriedItem[] }[]
   /** A parede-porta ligada (`Desafio.portaLigada`) que destranca e abre: resolvido com "Abre a porta". */
   abrirPorta?: string
+  /** FECHADURAS: a fechadura nova desta parede-porta (os erros da senha), gravada no mapa do mestre. */
+  fechadura?: { wallId: string; fechadura: Fechadura }
   aviso?: AvisoDoPuzzle
 }
 
@@ -183,9 +186,17 @@ function mapaComPortaAberta(map: MapData, wallId: string): MapData {
  * progresso, a mochila dos bonecos sem ficha e a porta ligada aberta. Num passo
  * em que o desafio, o boneco ou a porta não existem, o resto vale.
  */
-export function mapaComPuzzle(map: MapData, aplicado: Pick<AppliedPuzzle, 'desafioId' | 'progresso' | 'mochilasDosBonecos' | 'abrirPorta'>): MapData {
+export function mapaComPuzzle(map: MapData, aplicado: Pick<AppliedPuzzle, 'desafioId' | 'progresso' | 'mochilasDosBonecos' | 'abrirPorta' | 'fechadura'>): MapData {
   const novo = mapaComMochilasDosBonecos(mapaComProgressoDoPuzzle(map, aplicado.desafioId, aplicado.progresso), aplicado.mochilasDosBonecos)
-  return aplicado.abrirPorta === undefined ? novo : mapaComPortaAberta(novo, aplicado.abrirPorta)
+  const comFechadura = aplicado.fechadura === undefined ? novo : mapaComFechadura(novo, aplicado.fechadura.wallId, aplicado.fechadura.fechadura)
+  return aplicado.abrirPorta === undefined ? comFechadura : mapaComPortaAberta(comFechadura, aplicado.abrirPorta)
+}
+
+/** FECHADURAS: a porta com a fechadura nova (pura e reaplicável; a parede que não é mais porta fica como está). */
+function mapaComFechadura(map: MapData, wallId: string, fechadura: Fechadura): MapData {
+  const door = map.walls.find((w) => w.id === wallId)?.door
+  if (door === undefined || door === null) return map
+  return { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, door: { ...door, fechadura } } : w)) }
 }
 
 /** A mochila nova de cada boneco sem ficha (pura e reaplicável: o boneco que não existe no passo fica como está). */
@@ -519,6 +530,8 @@ const COMO_ERROU: Readonly<Record<Exclude<ErroDoPuzzleNoFio['em'], 'peso'>, stri
   empurroes: 'a sala (empurrões demais)',
   lances: 'o tabuleiro (lances demais)',
   queda: 'a caixa (a bolinha caiu num buraco)',
+  // FECHADURAS: o aviso da porta é montado em `net/fechaduraNoHost.ts`; aqui só fecha a tabela.
+  fechadura: 'a fechadura',
 }
 
 interface OQueAconteceu {

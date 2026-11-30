@@ -212,7 +212,7 @@ export function textoDaRecusaDoPuzzle(motivo: PuzzleMotivoDaRecusa): string {
  * O erro que castigou: a Ordem certa cheia na ordem errada, o peso errado na
  * bandeja, ou, na combinação, as rodas, a hora ou o botão fora da sequência.
  */
-export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' } | { em: 'peso'; soma: number; pedido: number }
+export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' | 'fechadura' } | { em: 'peso'; soma: number; pedido: number }
 
 /**
  * O castigo como ele chegou a quem errou. `texto` já é o do mestre ou o padrão
@@ -896,7 +896,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
 
 function lerErro(value: unknown): ErroDoPuzzleNoFio | null {
   if (!isRecord(value)) return null
-  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'lances' || value.em === 'queda') return { em: value.em }
+  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'lances' || value.em === 'queda' || value.em === 'fechadura') return { em: value.em }
   if (value.em === 'peso' && inteiroAte(value.soma, NUMERO_MAX) && inteiroAte(value.pedido, PESO_MAX)) return { em: 'peso', soma: value.soma, pedido: value.pedido }
   return null
 }

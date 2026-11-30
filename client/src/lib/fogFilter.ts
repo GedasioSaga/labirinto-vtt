@@ -71,6 +71,7 @@ import { abrivelParaJogador } from './conteudoDoObjeto'
 import { readMoedas } from './troca'
 import { lojaParaJogador } from './loja'
 import { keyForPin } from './doorKey'
+import { fechaduraParaOJogador } from './fechaduras/fechadura'
 import { computeVisibility, hasLineOfSight, visionSegments, wallLetsSightThrough, type Segment } from './visibility'
 import { isDoorPassable } from './collision'
 import { closeIfLocked } from './doorLock'
@@ -2221,8 +2222,11 @@ function unseenDoor(door: DoorState): DoorState {
  * (`isDoorPassable`), e sem isso o jogador a receberia aberta e destrancada.
  */
 function withoutLock(door: DoorState): DoorState {
-  const { abreCom: _chave, ...semChave } = closeIfLocked(door)
-  return { ...semChave, locked: false }
+  const { abreCom: _chave, fechadura, ...semChave } = closeIfLocked(door)
+  // FECHADURA: vai só enquanto a porta está trancada, sem o segredo (é o que dá o "Tentar abrir");
+  // destrancada, some. Diz ao jogador que esta porta está trancada: o cadeado, o teclado e o disco se veem.
+  if (!door.locked || fechadura === undefined) return { ...semChave, locked: false }
+  return { ...semChave, locked: false, fechadura: fechaduraParaOJogador(fechadura) }
 }
 
 /**

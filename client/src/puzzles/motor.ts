@@ -210,6 +210,9 @@ export function agirNoPuzzle(
   switch (acao.tipo) {
     case 'lance':
       return xadrez === null ? recusa(progresso, mochila, 'mudou') : jogarLance(puzzle, xadrez, progresso, mochila, acao, contexto)
+    case 'fechadura':
+      // FECHADURAS: a jogada da porta trancada é do host (`net/fechaduraNoHost.ts`); num puzzle de verdade não vale.
+      return recusa(progresso, mochila, 'mudou')
     case 'empurrar':
       return estatuas === null ? recusa(progresso, mochila, 'mudou') : empurrarEstatua(puzzle, estatuas, progresso, mochila, acao, contexto)
     case 'pino':

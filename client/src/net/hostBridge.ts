@@ -153,6 +153,7 @@ import { giveNewItemChange } from '../lib/items'
 import { aplicarDesfecho, type AplicadoresDeDesfecho } from '../minigames/desfecho'
 import type { AppliedObjetoAberto } from './objetoNoHost'
 import type { AppliedPuzzle, PuzzleAoVivo } from './puzzleNoHost'
+import { paredeDoSelo } from '../lib/fechaduras/fechadura'
 import type { AppliedDocumento } from './documentoNoHost'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
@@ -2024,6 +2025,11 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     const aviso = aplicado.aviso
     if (aviso === undefined) return
     const tom = aviso.tipo === 'errou' || aviso.tipo === 'perdeu' ? 'error' : 'info'
+    // FECHADURAS: o selo da porta não é desafio da página Jogos; o aviso fica sem "Ver".
+    if (paredeDoSelo(aviso.desafioId) !== null) {
+      toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS)
+      return
+    }
     toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS, {
       actions: [
         {

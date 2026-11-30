@@ -15,6 +15,7 @@
  * desta leva não apague nem estrague um puzzle mais novo ao salvar o mapa.
  */
 import { lerConteudoDoArquivo, MOEDAS_NO_CONTEUDO_MAX } from '../lib/conteudoDoObjeto'
+import { jogadaLida } from '../lib/fechaduras/fechadura'
 import { readCarriedItems } from '../lib/items'
 import { ehIdDeItemDoAcervo } from '../lib/leituraDoItem'
 import { ehRefDeMidia } from '../lib/midia'
@@ -785,6 +786,11 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       // A peça da promoção à escolha (30/11); outra coisa = sem pedido (o host usa a dama).
       const promove = PROMOCOES_DO_XADREZ.find((tipo) => tipo === valor.promove)
       return { tipo: 'lance', de, para, ...(promove !== undefined ? { promove } : {}) }
+    }
+    case 'fechadura': {
+      // FECHADURAS: o fim do minigame da porta ou uma tentativa de senha; o host confere o resto.
+      const jogada = jogadaLida(valor.jogada)
+      return jogada === null ? null : { tipo: 'fechadura', jogada }
     }
     case 'pino': {
       // A casa do cilindro e se o pino entra ou sai (absoluto); o host confere a casa na grade de agora.

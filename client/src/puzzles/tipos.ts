@@ -15,6 +15,7 @@
  * quer dizer outra coisa.
  */
 import type { CarriedItem, ItemNoConteudo } from '../types/map'
+import type { JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import type { EscalaDaCaixaDeMusica, MelodiaDeFabrica, PassosDaCaixaDeMusica } from './caixaDeMusica/musica'
 export type { EscalaDaCaixaDeMusica, MelodiaDeFabrica, PassosDaCaixaDeMusica } from './caixaDeMusica/musica'
 
@@ -1502,6 +1503,12 @@ export type AcaoNoPuzzle =
   | { tipo: 'empurrar'; casa: number; direcao: DirecaoDaBolinha; puxar?: true }
   /** Xadrez: a peça branca da casa `de` vai à casa `para`. O host confere a regra e, no mate, responde pelas pretas. */
   | { tipo: 'lance'; de: number; para: number; promove?: TipoDaPeca }
+  /**
+   * FECHADURAS (docs/design/fechaduras/PLANO.md): o fim do minigame da porta, ou
+   * uma tentativa de senha. Só vale no selo `fechadura:<wallId>`; quem a confere
+   * é `net/fechaduraNoHost.ts`, nunca o motor dos puzzles.
+   */
+  | { tipo: 'fechadura'; jogada: JogadaNaFechadura }
 
 /**
  * Por que o pedido não valeu. Os 6 primeiros são os da mensagem
@@ -1537,6 +1544,12 @@ export type MotivoDaRecusa =
   | 'casa_guardada'
   | 'partida_parada'
   | 'tabuleiro_no_comeco'
+  // FECHADURAS: as recusas da porta trancada (`net/fechaduraNoHost.ts`).
+  | 'sem_lock_pick'
+  | 'fechadura_travada'
+  | 'sem_a_peca'
+  | 'sem_folego'
+  | 'porta_destrancada'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1567,6 +1580,11 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   sala_no_comeco: 'A sala já está como começou: não há o que recomeçar.',
   lance_ilegal: 'Essa peça não anda assim (ou deixaria o seu rei em xeque).',
   casa_guardada: 'Essa casa está guardada por uma sentinela preta: a peça não pode parar ali.',
+  sem_lock_pick: 'Você precisa de um Lock pick na mochila.',
+  fechadura_travada: 'A fechadura travou. Só o mestre destrava.',
+  sem_a_peca: 'Falta uma peça no mecanismo. Ache-a e tente de novo.',
+  sem_folego: 'Você ainda está sem fôlego. Espere um pouco.',
+  porta_destrancada: 'Esta porta já está destrancada.',
   partida_parada: 'A partida parou: o Recomeçar põe o tabuleiro como estava.',
   tabuleiro_no_comeco: 'O tabuleiro já está como começou: não há o que recomeçar.',
 }
