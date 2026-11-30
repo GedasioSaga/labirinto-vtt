@@ -1,9 +1,10 @@
-import { LUTAS_POR_TESTE, BOTOES_DO_AJUSTE, type BotaoDoAjuste, type MetaDoAchar } from './balanceadorComum'
-import { acharNumeros, rodarBalanco } from './balanceador'
+import { LUTAS_DA_CONFERENCIA, LUTAS_POR_TESTE, BOTOES_DO_AJUSTE, type AjusteDaFicha, type BotaoDoAjuste, type MetaDoAchar } from './balanceadorComum'
+import { acharNumeros, balancoDasLutas, lutasDaMedida, lutasDoBalanco, rodarBalanco, type PedidoDoAchar } from './balanceador'
 import { pedidoDoFio, type Relogio } from './atendimentoDasLutas'
+import type { ParteDasLutas } from './divisaoDasLutas'
 import { OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type OpcoesDoRobo } from './opcoesDoRobo'
 import { ehRegistro } from './protocoloDasLutas'
-import type { RespostaDoBalanceador } from './protocoloDoBalanceador'
+import { ehLutaDoBalanco, listaDe, type RespostaDoBalanceador } from './protocoloDoBalanceador'
 import { lerCatalogoDeCondicoes } from '../condicoesProprias'
 import type { CondicaoPropria } from '../../types/map'
 
@@ -18,6 +19,11 @@ import type { CondicaoPropria } from '../../types/map'
 const INTERVALO_DO_PROGRESSO_MS = 40
 const TURNOS_DA_META: [number, number] = [1, 30]
 const VITORIA_DA_META: [number, number] = [0.05, 0.95]
+/** B2: o tamanho que uma parte pode ter (o maior "Testar" ou a conferência do "Achar os números", com 1 worker). */
+const LUTAS_NA_PARTE_NO_MAXIMO = Math.max(...LUTAS_POR_TESTE, LUTAS_DA_CONFERENCIA)
+const PEDIDO_TORTO = 'pedido do balanceador com forma inválida'
+const OPCOES_TORTAS = 'opções do robô com forma inválida'
+const PARTE_TORTA = 'parte das lutas do balanceador inválida'
 
 function serieDoFio(valor: unknown) {
   const lido = pedidoDoFio({ tipo: 'serie', pedido: valor })
@@ -76,11 +82,44 @@ function catalogoDoFio(valor: unknown): readonly CondicaoPropria[] | undefined {
   return valor === undefined ? undefined : lerCatalogoDeCondicoes(valor)
 }
 
+/** B2: uma parte das lutas: inteiros, de 0 em diante, não vazia e no máximo `LUTAS_NA_PARTE_NO_MAXIMO`. */
+function parteDoFio(inicio: unknown, fim: unknown): ParteDasLutas | null {
+  if (typeof inicio !== 'number' || typeof fim !== 'number' || !Number.isInteger(inicio) || !Number.isInteger(fim)) return null
+  return inicio >= 0 && fim > inicio && fim <= LUTAS_NA_PARTE_NO_MAXIMO ? { inicio, fim } : null
+}
+
+function ajusteDoFio(valor: unknown): AjusteDaFicha | null {
+  if (!ehRegistro(valor)) return null
+  const { hp, escudo, dano, atributos } = valor
+  const finito = (numero: unknown): numero is number => typeof numero === 'number' && Number.isFinite(numero)
+  return finito(hp) && finito(escudo) && finito(dano) && finito(atributos) ? { hp, escudo, dano, atributos } : null
+}
+
+function alvosDoFio(valor: unknown): string[] {
+  return Array.isArray(valor) ? valor.filter((alvo): alvo is string => typeof alvo === 'string') : []
+}
+
+/**
+ * O pedido do "Achar os números" relido: a série, as opções, o catálogo, a meta, os botões e os alvos. Torto =
+ * `RangeError`. B2: a página relê o mesmo pedido para conduzir a busca com K workers (`balanceadorNoWorker.ts`).
+ */
+export function pedidoDoAchar(valor: unknown): PedidoDoAchar {
+  const serie = ehRegistro(valor) ? serieDoFio(valor.serie) : null
+  if (!ehRegistro(valor) || serie === null) throw new RangeError(PEDIDO_TORTO)
+  const opcoes = opcoesDoFio(valor.opcoes)
+  if (opcoes === null) throw new RangeError(OPCOES_TORTAS)
+  const meta = metaDoFio(valor.meta)
+  const botoes = botoesDoFio(valor.botoes)
+  const alvos = alvosDoFio(valor.alvos)
+  if (meta === null || botoes === null || alvos.length === 0) throw new RangeError('meta, botões ou alvo do "Achar os números" inválidos')
+  return { sistema: serie.sistema, lutadores: serie.lutadores, semente: serie.semente, alvos, meta, botoes, opcoes, catalogo: catalogoDoFio(valor.catalogo) }
+}
+
 /** Atende UM pedido do balanceador. */
 export function atenderBalanceador(valor: unknown, enviar: (resposta: RespostaDoBalanceador) => void, agora: Relogio): void {
   const serie = ehRegistro(valor) ? serieDoFio(valor.serie) : null
   if (!ehRegistro(valor) || serie === null) {
-    enviar({ tipo: 'erro', motivo: 'pedido do balanceador com forma inválida' })
+    enviar({ tipo: 'erro', motivo: PEDIDO_TORTO })
     return
   }
   const inicio = agora()
@@ -93,25 +132,43 @@ export function atenderBalanceador(valor: unknown, enviar: (resposta: RespostaDo
   }
   try {
     const opcoes = opcoesDoFio(valor.opcoes)
-    if (opcoes === null) throw new RangeError('opções do robô com forma inválida')
+    if (opcoes === null) throw new RangeError(OPCOES_TORTAS)
     const catalogo = catalogoDoFio(valor.catalogo)
-    if (valor.tipo === 'balanco') {
+    const base = { sistema: serie.sistema, lutadores: serie.lutadores, semente: serie.semente, opcoes, catalogo }
+    // B2: a parte de um worker avisa de 1 até o tamanho da parte; a página soma as partes.
+    const avisoDaParte = (parte: ParteDasLutas) => (feitas: number) => aviso(feitas, parte.fim - parte.inicio, 'Lutando')
+    if (valor.tipo === 'balanco' || valor.tipo === 'fecharBalanco') {
       const n = LUTAS_POR_TESTE.find((quantas) => quantas === valor.n)
       if (n === undefined) throw new RangeError(`lutas por teste inválidas: ${String(valor.n)}`)
-      const balanco = rodarBalanco({ sistema: serie.sistema, lutadores: serie.lutadores, semente: serie.semente, n, opcoes, catalogo }, aviso)
-      enviar({ tipo: 'balanco', balanco, ms: agora() - inicio })
+      if (valor.tipo === 'balanco') {
+        enviar({ tipo: 'balanco', balanco: rodarBalanco({ ...base, n }, aviso), ms: agora() - inicio })
+        return
+      }
+      const lutas = listaDe(valor.lutas, ehLutaDoBalanco)
+      if (lutas === null || lutas.length !== n) throw new RangeError(`as lutas juntadas do balanço não são ${n}`)
+      enviar({ tipo: 'balanco', balanco: balancoDasLutas({ ...base, n }, lutas), ms: agora() - inicio })
+      return
+    }
+    if (valor.tipo === 'lutas') {
+      const parte = parteDoFio(valor.inicio, valor.fim)
+      if (parte === null) throw new RangeError(PARTE_TORTA)
+      enviar({ tipo: 'lutas', lutas: lutasDoBalanco(base, parte, avisoDaParte(parte)), ms: agora() - inicio })
+      return
+    }
+    if (valor.tipo === 'medida') {
+      const parte = parteDoFio(valor.inicio, valor.fim)
+      const ajuste = ajusteDoFio(valor.ajuste)
+      const alvos = alvosDoFio(valor.alvos)
+      const semente = valor.semente
+      if (parte === null || ajuste === null || alvos.length === 0 || typeof semente !== 'number') throw new RangeError(PARTE_TORTA)
+      enviar({ tipo: 'medida', lutas: lutasDaMedida({ ...base, alvos }, { ajuste, semente }, parte, avisoDaParte(parte)), ms: agora() - inicio })
       return
     }
     if (valor.tipo === 'achar') {
-      const meta = metaDoFio(valor.meta)
-      const botoes = botoesDoFio(valor.botoes)
-      const alvos = Array.isArray(valor.alvos) ? valor.alvos.filter((alvo): alvo is string => typeof alvo === 'string') : []
-      if (meta === null || botoes === null || alvos.length === 0) throw new RangeError('meta, botões ou alvo do "Achar os números" inválidos')
-      const proposta = acharNumeros({ sistema: serie.sistema, lutadores: serie.lutadores, semente: serie.semente, alvos, meta, botoes, opcoes, catalogo }, aviso)
-      enviar({ tipo: 'achar', proposta, ms: agora() - inicio })
+      enviar({ tipo: 'achar', proposta: acharNumeros(pedidoDoAchar(valor), aviso), ms: agora() - inicio })
       return
     }
-    enviar({ tipo: 'erro', motivo: 'pedido do balanceador com forma inválida' })
+    enviar({ tipo: 'erro', motivo: PEDIDO_TORTO })
   } catch (erro) {
     enviar({ tipo: 'erro', motivo: textoDoErro(erro) })
   }

@@ -25,8 +25,9 @@ import {
   type VagaNoBalanco,
 } from './balanceadorComum'
 import { sementeDaLuta } from './cemLutas'
-import { lutaAutomatica, lutaContada, USO_DO_CONTRA } from './lutaAutomatica'
-import { coberturaDoBalanco, inventarioDaLuta } from './inventarioDaLuta'
+import type { ParteDasLutas } from './divisaoDasLutas'
+import { lutaAutomatica, lutaContada, USO_DO_CONTRA, type ContadorDaVaga } from './lutaAutomatica'
+import { coberturaDoBalanco, inventarioDaLuta, type InventarioDaLuta } from './inventarioDaLuta'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
 import type { CondicaoPropria } from '../../types/map'
@@ -111,35 +112,69 @@ function nomeDoUso(lutadores: LutadoresDoTreino, personagemId: string, uso: stri
   return (copia === undefined ? null : cartaoPorId(copia, uso)?.nome) ?? 'Técnica'
 }
 
-/** As N lutas da semente com os contadores somados: o "Testar". */
-export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador): BalancoDaSerie {
-  const { lutadores, sistema, n, catalogo } = pedido
+/** Uma luta do "Testar" como sai do worker: o que a soma do balanço lê dela (`balancoDasLutas`). */
+export interface LutaDoBalanco {
+  semente: number
+  rodada: number
+  vencedor: LadoDoTreino | null
+  noTeto: boolean
+  /** Quantos ficaram de pé em cada lado no fim. */
+  dePe: Record<LadoDoTreino, number>
+  contadores: ContadorDaVaga[]
+  primeiraACair: string | null
+}
+
+/** As lutas `parte.inicio` a `parte.fim - 1` do "Testar" (B2: uma parte por worker); `aoLutar` recebe quantas já foram. */
+export function lutasDoBalanco(pedido: Omit<PedidoDoBalanco, 'n'>, parte: ParteDasLutas, aoLutar?: (feitas: number) => void): LutaDoBalanco[] {
+  const { lutadores, sistema, catalogo } = pedido
   const opcoes = pedido.opcoes ?? OPCOES_DO_BALANCEADOR
+  const lutas: LutaDoBalanco[] = []
+  for (let indice = parte.inicio; indice < parte.fim; indice += 1) {
+    const semente = sementeDaLuta(pedido.semente, indice)
+    const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes, catalogo })
+    const { fim, rodada } = resumo
+    const dePe = { a: 0, b: 0 }
+    for (const lutador of resumo.lutadores) if (lutador.vida !== null && lutador.vida.atual > 0) dePe[lutador.lado] += 1
+    lutas.push({ semente, rodada, vencedor: fim.tipo === 'vitoria' ? fim.vencedor : null, noTeto: fim.tipo === 'tempo', dePe, contadores, primeiraACair })
+    aoLutar?.(lutas.length)
+  }
+  return lutas
+}
+
+/** As N lutas da semente com os contadores somados: o "Testar" num worker só. */
+export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador): BalancoDaSerie {
   // O inventário sai antes das lutas: as fichas da luta são as do pedido, e as lutas trabalham em cópias.
-  const inventario = inventarioDaLuta(lutadores, sistema)
+  const inventario = inventarioDaLuta(pedido.lutadores, pedido.sistema)
+  const lutas = lutasDoBalanco(pedido, { inicio: 0, fim: pedido.n }, (feitas) => aviso?.(feitas, pedido.n, 'Lutando'))
+  return balancoDasLutas(pedido, lutas, inventario)
+}
+
+/**
+ * O balanço das lutas na ordem do índice: com 1 worker (`rodarBalanco`) ou com as partes de K workers juntadas (B2,
+ * `juntarLutas`), a mesma soma na mesma ordem, então o mesmo balanço byte a byte. A luta típica é refeita aqui.
+ */
+export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoBalanco[], inventario: InventarioDaLuta = inventarioDaLuta(pedido.lutadores, pedido.sistema)): BalancoDaSerie {
+  const { lutadores, sistema, catalogo } = pedido
+  const n = lutas.length
+  const opcoes = pedido.opcoes ?? OPCOES_DO_BALANCEADOR
   const somas = new Map<string, SomaDaVaga>()
   const vitorias = { a: 0, b: 0, empate: 0 }
   let noTeto = 0
   const rodadas: number[] = []
   const porTurno = new Map<number, TurnoNoHistograma>()
   const dePe = { a: 0, b: 0 }
-  const lutas: { semente: number; rodada: number; vencedor: LadoDoTreino | null }[] = []
   for (const vaga of lutadores.vagas) somas.set(vaga.id, { danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiu: 0, caiuSoma: 0, primeiro: 0, semSp: 0, semSpSoma: 0, usos: new Map() })
 
-  for (let indice = 0; indice < n; indice += 1) {
-    const semente = sementeDaLuta(pedido.semente, indice)
-    const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes, catalogo })
-    const { fim, rodada } = resumo
-    const vencedor = fim.tipo === 'vitoria' ? fim.vencedor : null
+  for (const { rodada, vencedor, contadores, primeiraACair, ...luta } of lutas) {
     if (vencedor !== null) vitorias[vencedor] += 1
     else vitorias.empate += 1
-    if (fim.tipo === 'tempo') noTeto += 1
+    if (luta.noTeto) noTeto += 1
     rodadas.push(rodada)
-    lutas.push({ semente, rodada, vencedor })
     const turno = porTurno.get(rodada) ?? { turno: rodada, a: 0, b: 0, empate: 0 }
     turno[vencedor ?? 'empate'] += 1
     porTurno.set(rodada, turno)
-    for (const lutador of resumo.lutadores) if (lutador.vida !== null && lutador.vida.atual > 0) dePe[lutador.lado] += 1
+    dePe.a += luta.dePe.a
+    dePe.b += luta.dePe.b
     for (const contador of contadores) {
       const soma = somas.get(contador.vaga)
       if (soma === undefined) continue // vaga que nasceu na luta (invocado): fora do balanço por ficha
@@ -161,7 +196,6 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
       const soma = somas.get(primeiraACair)
       if (soma !== undefined) soma.primeiro += 1
     }
-    aviso?.(indice + 1, n, 'Lutando')
   }
 
   const ordenadas = [...rodadas].sort((x, y) => x - y)
@@ -209,8 +243,11 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
   const alvo = Math.round(mediana)
   const escolhida =
     lutas.find((luta) => luta.rodada === alvo && luta.vencedor === comum) ??
-    lutas.reduce<(typeof lutas)[number] | null>((melhor, luta) => (melhor === null || Math.abs(luta.rodada - mediana) < Math.abs(melhor.rodada - mediana) ? luta : melhor), null)
-  const tipica = escolhida === null ? null : { ...escolhida, registro: lutaAutomatica({ sistema, lutadores, semente: escolhida.semente, opcoes, catalogo }).registro }
+    lutas.reduce<LutaDoBalanco | null>((melhor, luta) => (melhor === null || Math.abs(luta.rodada - mediana) < Math.abs(melhor.rodada - mediana) ? luta : melhor), null)
+  const tipica =
+    escolhida === null
+      ? null
+      : { semente: escolhida.semente, rodada: escolhida.rodada, vencedor: escolhida.vencedor, registro: lutaAutomatica({ sistema, lutadores, semente: escolhida.semente, opcoes, catalogo }).registro }
 
   return {
     n,
@@ -257,19 +294,55 @@ interface Contexto {
   fase: string
 }
 
-function medir(ctx: Contexto, ajuste: AjusteDaFicha, n: number, semente: number): Medida {
-  const { sistema } = ctx.pedido
-  const lutadores = ajustarLutadores(ctx.pedido.lutadores, ctx.alvos, ajuste, sistema)
-  const rodadas: number[] = []
-  let vitorias = 0
-  for (let indice = 0; indice < n; indice += 1) {
-    const resumo = lutaAutomatica({ sistema, lutadores, semente: sementeDaLuta(semente, indice), opcoes: ctx.pedido.opcoes ?? OPCOES_DO_BALANCEADOR, catalogo: ctx.pedido.catalogo })
-    rodadas.push(resumo.rodada)
-    if (resumo.fim.tipo === 'vitoria' && resumo.fim.vencedor === 'a') vitorias += 1
-    ctx.feitas += 1
-    ctx.total = Math.max(ctx.total, ctx.feitas + 1)
-    ctx.aviso?.(ctx.feitas, ctx.total, ctx.fase)
+/**
+ * B2: a busca não luta; pede cada medida (`n` lutas da `semente` com o `ajuste` nos alvos) a quem a conduz, que luta
+ * num worker só (`acharNumeros`) ou divide as lutas em K workers (`balanceadorNoWorker.ts`). `feitas`, `total` e
+ * `fase` são o progresso de antes da medida, para quem luta avisar luta a luta como antes.
+ */
+export interface PedidoDeMedida {
+  ajuste: AjusteDaFicha
+  n: number
+  semente: number
+  feitas: number
+  total: number
+  fase: string
+}
+
+/** O que uma luta da medida devolve. */
+export interface LutaDaMedida {
+  rodada: number
+  /** Os aliados (lado `a`) venceram. */
+  aVenceu: boolean
+}
+
+/** A busca do "Achar os números": dá pedidos de medida, recebe as lutas de cada um na ordem do índice, e termina na proposta. */
+export type BuscaDoAchar = Generator<PedidoDeMedida, PropostaDoAchar, readonly LutaDaMedida[]>
+type PassoDaBusca<T> = Generator<PedidoDeMedida, T, readonly LutaDaMedida[]>
+
+/** O que as lutas de uma medida precisam do pedido do "Achar os números". */
+export type PedidoDasLutasDaMedida = Pick<PedidoDoAchar, 'sistema' | 'lutadores' | 'alvos' | 'opcoes' | 'catalogo'>
+
+/** As lutas `parte.inicio` a `parte.fim - 1` de uma medida (B2: uma parte por worker); `aoLutar` recebe quantas já foram. */
+export function lutasDaMedida(pedido: PedidoDasLutasDaMedida, medida: Pick<PedidoDeMedida, 'ajuste' | 'semente'>, parte: ParteDasLutas, aoLutar?: (feitas: number) => void): LutaDaMedida[] {
+  const { sistema, catalogo } = pedido
+  const lutadores = ajustarLutadores(pedido.lutadores, new Set(pedido.alvos), medida.ajuste, sistema)
+  const opcoes = pedido.opcoes ?? OPCOES_DO_BALANCEADOR
+  const lutas: LutaDaMedida[] = []
+  for (let indice = parte.inicio; indice < parte.fim; indice += 1) {
+    const resumo = lutaAutomatica({ sistema, lutadores, semente: sementeDaLuta(medida.semente, indice), opcoes, catalogo })
+    lutas.push({ rodada: resumo.rodada, aVenceu: resumo.fim.tipo === 'vitoria' && resumo.fim.vencedor === 'a' })
+    aoLutar?.(lutas.length)
   }
+  return lutas
+}
+
+function* medir(ctx: Contexto, ajuste: AjusteDaFicha, n: number, semente: number): PassoDaBusca<Medida> {
+  const lutas = yield { ajuste, n, semente, feitas: ctx.feitas, total: ctx.total, fase: ctx.fase }
+  if (lutas.length !== n) throw new RangeError(`a medida pediu ${n} lutas e voltou com ${lutas.length}`)
+  const rodadas = lutas.map((luta) => luta.rodada)
+  const vitorias = lutas.filter((luta) => luta.aVenceu).length
+  ctx.feitas += n
+  ctx.total = Math.max(ctx.total, ctx.feitas + 1)
   rodadas.sort((x, y) => x - y)
   return { mediana: medianaSuave(rodadas), q25: quantil(rodadas, 0.25), q75: quantil(rodadas, 0.75), vitoria: vitorias / Math.max(1, n), n }
 }
@@ -309,7 +382,7 @@ function dominio(ctx: Contexto, botao: BotaoDoAjuste): [number, number] {
  * meta ÷ turnos de agora), depois falsa posição dentro do intervalo cercado e,
  * fora dele, a secante com passo limitado. Porte do `procurar` do protótipo.
  */
-function procurar(ctx: Contexto, botao: BotaoDoAjuste, meta: 'turnos' | 'vitoria', alvo: number, base: AjusteDaFicha, tentativasMax: number): Achado {
+function* procurar(ctx: Contexto, botao: BotaoDoAjuste, meta: 'turnos' | 'vitoria', alvo: number, base: AjusteDaFicha, tentativasMax: number): PassoDaBusca<Achado> {
   const log = botao !== 'escudo'
   const [minimo, maximo] = dominio(ctx, botao)
   if (maximo <= minimo) return { ajuste: base, ok: false, limite: true }
@@ -323,9 +396,9 @@ function procurar(ctx: Contexto, botao: BotaoDoAjuste, meta: 'turnos' | 'vitoria
   const tolerancia = meta === 'turnos' ? TOLERANCIA_DOS_TURNOS : TOLERANCIA_DA_VITORIA
   const metrica = (medida: Medida): number => (meta === 'turnos' ? medida.mediana : medida.vitoria)
 
-  const avaliar = (u: number): Ponto & { medida: Medida } => {
+  const avaliar = function* (u: number): PassoDaBusca<Ponto & { medida: Medida }> {
     const ajuste = { ...base, [botao]: deU(u) }
-    const medida = medir(ctx, ajuste, LUTAS_POR_TENTATIVA, ctx.pedido.semente)
+    const medida = yield* medir(ctx, ajuste, LUTAS_POR_TENTATIVA, ctx.pedido.semente)
     ctx.tentativas.push({ botao, meta, ajuste, valor: metrica(medida) })
     ctx.fase = textoDaTentativa(ctx.tentativas.length, botao, ajuste, meta, medida)
     ctx.aviso?.(ctx.feitas, ctx.total, ctx.fase)
@@ -341,7 +414,7 @@ function procurar(ctx: Contexto, botao: BotaoDoAjuste, meta: 'turnos' | 'vitoria
     if (cerca.melhor === null || Math.abs(ponto.g) < Math.abs(cerca.melhor.g)) cerca.melhor = ponto
   }
 
-  let atual = avaliar(prender(paraU(base[botao] === 0 && log ? 1 : base[botao])))
+  let atual = yield* avaliar(prender(paraU(base[botao] === 0 && log ? 1 : base[botao])))
   anotar(atual)
   const resposta = (ok: boolean, limite: boolean): Achado => ({ ajuste: (cerca.melhor ?? atual).ajuste, ok, limite })
   if (Math.abs(atual.g) <= tolerancia) return resposta(true, false)
@@ -365,7 +438,7 @@ function procurar(ctx: Contexto, botao: BotaoDoAjuste, meta: 'turnos' | 'vitoria
       break
     }
     const anterior = atual
-    atual = avaliar(proximo)
+    atual = yield* avaliar(proximo)
     anotar(atual)
     if (Math.abs(atual.g) <= tolerancia) return resposta(true, false)
     if (cercado === null) {
@@ -392,8 +465,23 @@ function arredondar(ajuste: AjusteDaFicha): AjusteDaFicha {
   }
 }
 
-/** "Achar os números": o ajuste do(s) alvo(s) que leva a luta à meta, com a conferência em lutas novas. */
+/** "Achar os números" num worker só: a busca com as lutas de cada medida feitas aqui, na ordem do índice. */
 export function acharNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador): PropostaDoAchar {
+  const busca = buscarNumeros(pedido, aviso)
+  let passo = busca.next()
+  while (passo.done !== true) {
+    const medida = passo.value
+    const aoLutar = aviso === undefined ? undefined : (feitas: number) => aviso(medida.feitas + feitas, Math.max(medida.total, medida.feitas + feitas + 1), medida.fase)
+    passo = busca.next(lutasDaMedida(pedido, medida, { inicio: 0, fim: medida.n }, aoLutar))
+  }
+  return passo.value
+}
+
+/**
+ * "Achar os números": o ajuste do(s) alvo(s) que leva a luta à meta, com a conferência em lutas novas. B2: a busca pede
+ * cada medida a quem a conduz (`PedidoDeMedida`) e segue com as lutas que voltam.
+ */
+export function* buscarNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador): BuscaDoAchar {
   const alvos = new Set(pedido.alvos)
   const fichasDoAlvo = pedido.lutadores.personagens.filter((personagem) => pedido.lutadores.vagas.some((vaga) => vaga.personagemId === personagem.id && alvos.has(vaga.origem)))
   const vidaDoAlvo = fichasDoAlvo.reduce((soma, personagem) => soma + (hpMaximo(personagem, pedido.sistema) ?? 0) + escudoDe(personagem, pedido.sistema), 0)
@@ -414,7 +502,7 @@ export function acharNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador):
     aviso,
     fase: 'Medindo a luta de agora',
   }
-  const hojeMedida = medir(ctx, AJUSTE_NEUTRO, LUTAS_POR_TENTATIVA, pedido.semente)
+  const hojeMedida = yield* medir(ctx, AJUSTE_NEUTRO, LUTAS_POR_TENTATIVA, pedido.semente)
   let ajuste: AjusteDaFicha = { ...AJUSTE_NEUTRO }
   const avisos: AvisoDoAchar[] = []
   let duracao: Achado | null = null
@@ -422,25 +510,25 @@ export function acharNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador):
   if (turnos !== null && vitoria !== null && pool !== null && ameaca !== null) {
     for (let ciclo = 0; ciclo < CICLOS_DAS_DUAS_METAS; ciclo += 1) {
       const tentativas = ciclo === 0 ? TENTATIVAS_NA_PRIMEIRA : TENTATIVAS_DEPOIS
-      duracao = procurar(ctx, pool, 'turnos', turnos, ajuste, tentativas)
+      duracao = yield* procurar(ctx, pool, 'turnos', turnos, ajuste, tentativas)
       ajuste = duracao.ajuste
-      vence = { ...procurar(ctx, ameaca, 'vitoria', vitoria, ajuste, tentativas), botao: ameaca }
+      vence = { ...(yield* procurar(ctx, ameaca, 'vitoria', vitoria, ajuste, tentativas)), botao: ameaca }
       ajuste = vence.ajuste
       ctx.fase = 'Conferindo as duas metas juntas'
-      const confere = medir(ctx, ajuste, LUTAS_POR_TENTATIVA, pedido.semente)
+      const confere = yield* medir(ctx, ajuste, LUTAS_POR_TENTATIVA, pedido.semente)
       if (Math.abs(confere.mediana - turnos) <= 0.5 && Math.abs(confere.vitoria - vitoria) <= 0.04) break
     }
   } else if (turnos !== null && pool !== null) {
-    duracao = procurar(ctx, pool, 'turnos', turnos, ajuste, TENTATIVAS_NA_PRIMEIRA + 1)
+    duracao = yield* procurar(ctx, pool, 'turnos', turnos, ajuste, TENTATIVAS_NA_PRIMEIRA + 1)
     ajuste = duracao.ajuste
     if (vitoria !== null) avisos.push({ tipo: 'semAmeaca' })
   } else if (vitoria !== null) {
     const primeiro = pool ?? ameaca
     if (primeiro !== null) {
-      vence = { ...procurar(ctx, primeiro, 'vitoria', vitoria, ajuste, TENTATIVAS_NA_PRIMEIRA + 1), botao: primeiro }
+      vence = { ...(yield* procurar(ctx, primeiro, 'vitoria', vitoria, ajuste, TENTATIVAS_NA_PRIMEIRA + 1)), botao: primeiro }
       ajuste = vence.ajuste
       if (!vence.ok && pool !== null && ameaca !== null) {
-        vence = { ...procurar(ctx, ameaca, 'vitoria', vitoria, ajuste, TENTATIVAS_NA_PRIMEIRA + 1), botao: ameaca }
+        vence = { ...(yield* procurar(ctx, ameaca, 'vitoria', vitoria, ajuste, TENTATIVAS_NA_PRIMEIRA + 1)), botao: ameaca }
         ajuste = vence.ajuste
       }
     }
@@ -451,7 +539,7 @@ export function acharNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador):
   const final = arredondar(ajuste)
   ctx.fase = `Conferindo com ${LUTAS_DA_CONFERENCIA} lutas novas`
   const sementeNova = sementeDaLuta(pedido.semente ^ MISTURA_DA_CONFERENCIA, 0)
-  const conferida = medir(ctx, final, LUTAS_DA_CONFERENCIA, sementeNova)
+  const conferida = yield* medir(ctx, final, LUTAS_DA_CONFERENCIA, sementeNova)
   const [vitoriaMin, vitoriaMax] = wilson(conferida.vitoria, conferida.n)
   return {
     ajuste: final,
