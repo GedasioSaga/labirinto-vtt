@@ -487,6 +487,9 @@ da cobertura), `d4a97bac2` (o hash por Web Crypto e o teste no grupo `lento`). N
   `pula(SEM_ITENS)`), então a condição do item com pilhas, força e ajuste (LC-3c) e a condição criada na peça
   ainda não estão nele. Quando a B5 ligar o item no robô, somar um caso com item ao `lutaAutomatica.igual.test.ts`
   e regravar os hashes NO MESMO commit da regra nova, dizendo qual regra mudou.
+  **FEITO na B5a (`2a854b919`):** caso `itens2x1` (o Zé com Poção, Frasco de Ácido e Pluma, a Lia com a Granada de
+  Clarão, contra o Marinheiro, robô do balanceador), hash gravado no mesmo commit; os 8 hashes de antes **não mudaram**
+  (as opções novas não mudam escolha nenhuma das personas e ficam desligadas no site, no duelo e na luta v4).
 - (c) A medida de tempo mente sob carga (2,4 s quieta, 4,4 s disputada, mesmo código): quem medir a B2 e a B7
   mede 3 vezes e anota a CPU de fora.
 
@@ -646,6 +649,39 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - Pronto quando: as opções novas aparecem no menu e as coisas delas somem do "ficou de fora".
 - Testes (3): (1) ficha só com Poção, abaixo de 60%: bebe; (2) técnica "até 3 alvos" contra 3 inimigos: os 3
   levam dano; (3) o alvo mais ferido com "não pode ser alvo": o robô bate no seguinte e não passa a vez.
+- **Parte do robô (B5a) FEITA em 30/11/2026** (`programador-frontend`; commits `2a854b919` lib, testes e o hash da B1,
+  `9626881df` jornada e provas B5-01 e B5-02):
+  - 7 opções novas em `opcoesDoRobo.ts` (tudo personalizável), ligadas **só** no `OPCOES_DO_BALANCEADOR`; o site, o
+    duelo, a luta v4 e as 100 lutas da Arena seguem iguais (como as reações na B6): "Itens consumíveis e balas"
+    (`consumiveis`), "Imbuir", "Custo perguntado na hora", "Vários alvos", "Trocar o alvo recusado", "Reviver aliados" e
+    "Arma montada", cada uma com a frase no menu "O que considerar".
+  - `lib/treino/roboDosItens.ts` (novo): o item lido como a técnica que ele vira (`cartaoDoItem`/`fichaComOItem`, o
+    caminho do host), o pedido `item`, a melhor bala, a resposta do Imbuir e o custo de partida. `robo.ts`: cura por item
+    onde falta a técnica (60% e 30%), item de dano como golpe candidato, item de condição sem dano como Debuff, reviver
+    (técnica ou item) antes da cura no 1º aliado caído, "vários (até N)" nos N mais feridos (dividir o dano = 1 alvo),
+    `naoAlvo` = o próximo inimigo, a arma montada pelo dano das peças, a bala de mais dano, o Imbuir "Sim" no elemento de
+    mais dano que deixa SP para a técnica mais forte.
+  - Cobertura: as linhas de item, Imbuir, reviver, vários e `naoAlvo` saíram de `pula` para `pelaOpcao`; tabela nova
+    `COBERTURA_DAS_ESCOLHAS_DA_MIRA` (bala, arma montada, custo perguntado). O inventário lê a mochila (o item pulado com
+    o motivo, o usável com o id `item:<vaga>`) e o "ficou de fora" diz a opção desligada ("<rótulo> desligado").
+  - Testes: `roboDosItens.test.ts` (os 3 do plano; vermelhos por sabotagem das 3 opções: (1) "expected { tipo:
+    'atacar', armaId: null, …(3) } to match object { tipo: 'item', vagaId: 'vaga_pocao' }", (2) "expected 1 to be 3",
+    (3) "Error: a vez não chegou"); `inventarioDaLuta.test.ts` mudou de propósito (o "10% do SP" tem valor de partida e
+    saiu das puladas). Jornada `e2e/b5-itens-no-balanceador.spec.ts` vista vermelha ("expect(locator).toBeChecked()
+    failed … element(s) not found", a linha do menu tirada) e verde.
+  - **Decisões do Claude (30/11, o dono não responde perguntas; desfazíveis):** as opções ligam só no balanceador; o
+    custo perguntado **sem** sugestão continua pulado (a tela começa vazia, o robô não chuta); o Imbuir com "Vale em" não
+    é respondido (evita a recusa; vale o "Não"); o item de condição sem dano entra como Debuff; o reviver vem antes da
+    cura; "vários alvos" ordena pela soma do dano; a bala só troca com dano estritamente maior.
+  - **Ficou da B5a (com dono):**
+    - (a) No caso `itens2x1` (20 sementes) o robô usou a Poção (36x) e a Pluma (14x); o Frasco de Ácido e a Granada de
+      Clarão **não saíram**. Não separei a causa (o Frasco perde no dano para o golpe do Zé? a Granada de área recusada
+      sem mapa?). Dono: a **B5b** (`programador-frontend`), 1 teste com a ficha só com o Frasco e outro só com a Granada.
+    - (b) A granada e o item de área sem mapa podem ser recusados pela regra da área: dono a **B7** (o mapa).
+    - (c) As balas e a arma montada não entram no inventário de técnicas (o "ficou de fora" não as lista): dono a **B10**.
+    - (d) O Imbuir com "Vale em" e o custo perguntado sem sugestão ficam fora do robô com o motivo: dono a **B9**
+      (Estratégia Esperta), se ela quiser escolher.
+  - As "Sobras do fechamento 2" acima **não são do robô**: ficam para a **B5b** (`programador-frontend`), inteiras.
 - **Sobras do fechamento 2 (30/11; fonte: o retorno do G2 no workflow do fechamento, commits 6e0129a7 e c1b24782, e o
   do G1).** O G2 fechou os 5 testes vermelhos sem dono (`coisaERegra` 2, `gruposDaBiblioteca` 2,
   `FichaDePersonagemDialog:176`: 95fe3d74, e9fc4146, e1d7e8e2) e os 3 bugs de 28/11 (o golpe Híbrido sem teto de alvos e
@@ -703,7 +739,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   - **Fica (só observação):** nenhum diagrama do `docs/diagrams/INDEX.md` cobre `protocoloDaMochila`, a conversão nem a
     `leituraDaFicha`, então o G2 não tinha diagrama a atualizar. Se a B5 criar um diagrama de itens na batalha, ele
     entra no INDEX.
-- **Sobra da B4 (30/11, commit `0a9474d7`):** o "O robô ainda não faz" do cartão "O que ficou de fora"
+- **Sobra da B4 (30/11, commit `0a9474d7`): FEITA na B5a (`2a854b919`: o inventário lê a mochila).** o "O robô ainda não faz" do cartão "O que ficou de fora"
   (`lib/treino/inventarioDaLuta.ts`, `coberturasDaTecnica`) lê só as técnicas (uso, forma do alvo, efeitos, peças). Ler
   também a mochila de cada ficha (`COBERTURA_DOS_ITENS` e `COBERTURA_DAS_PECAS_DO_ITEM`), junto com as opções desta
   etapa (consumíveis, Imbuir, custo perguntado): o item que o robô não usa aparece com o motivo, e some quando a opção
