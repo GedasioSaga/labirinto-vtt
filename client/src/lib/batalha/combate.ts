@@ -777,6 +777,8 @@ export interface GolpeDaBatalha {
   tipos?: readonly TipoDoGolpe[]
   /** O golpe é um contra-ataque ganho no golpe com este id. */
   contraDe?: string
+  /** L3 (FORA): o "Age fora da vez" da técnica; a store dá a ação na hora (1 por golpe de origem). Tirado pelo host, nunca do fio. */
+  foraDaVez?: ForaDaVezDoGolpe
   /**
    * Kit magnético (docs/design/kit-magnetico/PLANO.md E2): os fatos do golpe (a técnica, o tiro, o corpo a corpo e as
    * etiquetas da arma e da bala), montados uma vez em `lancarGolpe`: o "só em" da subida do acumulador e do gatilho
@@ -904,6 +906,31 @@ export interface ContraAtaque {
    * (`contrasQueSeguramAVez`). Ausente (contra de antes do conserto) = não segura.
    */
   vez?: string
+  /**
+   * L3 do laboratório (FORA, o "Age fora da vez"): o que a ação deixa usar. 'atacar' = só o Atacar; `{ tecnica }` = só a
+   * técnica com esse nome na ficha de quem ganhou. Ausente = Atacar, Habilidade ou Mover (o contra-ataque de hoje).
+   */
+  so?: SoForaDaVez
+  /** L3 (FORA): a ação sai sem pagar o custo (SP, HP, item) da técnica ou da arma. Ausente = paga, como o contra-ataque de hoje. */
+  deGraca?: true
+  /**
+   * L3 (FORA): o nome da técnica que deu a ação ("Comando: Ataque!"); `atacanteTokenId` é então quem a usou. O menu e o
+   * registro dizem "Comando: Ataque! de Mira". Ausente = o contra-ataque de hoje ("contra Vera").
+   */
+  origem?: string
+}
+
+/** L3 (FORA): só o Atacar, ou só a técnica com este nome (na ficha de quem age fora da vez). */
+export type SoForaDaVez = 'atacar' | { tecnica: string }
+
+/**
+ * L3 (FORA): o "Age fora da vez" do golpe, lido do efeito da técnica (`lib/batalha/mecanica/modelo.ts`). `de` = quem
+ * ganha a ação: quem usa, ou o alvo (o aliado ou a criatura) que o golpe pegou na hora. `so` ausente = qualquer ação.
+ */
+export interface ForaDaVezDoGolpe {
+  de: 'quemUsa' | 'alvo'
+  so?: SoForaDaVez
+  deGraca?: true
 }
 
 export type EfeitoDaBatalha =

@@ -1,4 +1,4 @@
-import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SELO_MAX, type VantagemDoDado } from '../combate'
+import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SELO_MAX, NOME_DO_GOLPE_MAX, type SoForaDaVez, type VantagemDoDado } from '../combate'
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
@@ -356,8 +356,17 @@ export type Efeito =
   | ({ tipo: 'mover' } & MoverDaMecanica)
   /** Kit magnético (E4, D9): deixa a área da técnica no chão (ou presa a quem usa) por N rodadas, pondo as condições das pegas. */
   | ({ tipo: 'zona' } & ZonaDaMecanica)
+  /**
+   * L3 do laboratório (FORA, versão 10): "Age fora da vez", o contra-ataque de hoje generalizado (o "Comando: Ataque!" da
+   * Mira). `acao`: só o Atacar, só a técnica com esse nome (na ficha de quem ganha) ou qualquer; `deGraca` = sem pagar o
+   * custo; `de` = quem usa, ou o alvo (o aliado ou a criatura). Um por técnica; só na vez (no lugar da reação, é o "revida" do Devolve).
+   */
+  | { tipo: 'foraDaVez'; acao: AcaoForaDaVez; deGraca: boolean; de: 'quemUsa' | 'alvo' }
   /** Porta de escape: o app não executa nada, só lembra o mestre. */
   | { tipo: 'aMao'; texto: string }
+
+/** L3 (FORA): o que a ação fora da vez deixa usar; 'qualquer' = Atacar, Habilidade ou Mover. */
+export type AcaoForaDaVez = 'qualquer' | SoForaDaVez
 
 /**
  * Kit magnético (PLANO.md E3, D6): o deslocamento da técnica (`lib/batalha/deslocamento.ts`). `quem: 'alvo'` = o alvo
@@ -664,8 +673,9 @@ export function precisaDaVersao9(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial
  * quando e o revide). Quem grava usa a 10 só nesse caso: o app de antes lê a 10 como "atualize o app", e o Devolve de antes
  * continua gravado igual.
  */
-export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
-  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca))
+export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos'>>): boolean {
+  // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
+  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca)) || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'foraDaVez')
 }
 
 /** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade". */
@@ -1345,7 +1355,7 @@ function efeito(valor: unknown, indice: number): Efeito {
   const peca = registro(valor, onde)
   const novo = typeof peca.tipo === 'string' && Object.hasOwn(EFEITOS_QUE_AINDA_NAO_RODAM, peca.tipo) ? EFEITOS_QUE_AINDA_NAO_RODAM[peca.tipo] : undefined
   if (novo !== undefined) aindaNaoRoda(novo)
-  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'aMao'] as const, onde)
+  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'foraDaVez', 'aMao'] as const, onde)
   switch (tipo) {
     case 'mover':
       return moverLido(peca, onde)
@@ -1403,10 +1413,23 @@ function efeito(valor: unknown, indice: number): Efeito {
     case 'reviver':
       soChaves(peca, ['tipo', 'volta'], onde)
       return { tipo, volta: voltaDoReviver(peca.volta, onde) }
+    case 'foraDaVez': {
+      soChaves(peca, ['tipo', 'acao', 'deGraca', 'de'], onde)
+      if (typeof peca.deGraca !== 'boolean') torta(`${onde}: diga se a ação fora da vez é de graça`)
+      return { tipo, acao: acaoForaDaVez(peca.acao, onde), deGraca: peca.deGraca, de: umDe(peca.de, ['quemUsa', 'alvo'] as const, `${onde} (de quem)`) }
+    }
     case 'aMao':
       soChaves(peca, ['tipo', 'texto'], onde)
       return { tipo, texto: texto(peca.texto, TEXTO_A_MAO_MAX, `${onde} (texto)`) }
   }
+}
+
+/** L3 (FORA): só o Atacar, só a técnica X (pelo nome) ou qualquer. */
+function acaoForaDaVez(valor: unknown, onde: string): AcaoForaDaVez {
+  if (typeof valor !== 'object' || valor === null) return umDe(valor, ['qualquer', 'atacar'] as const, `${onde} (o que pode)`)
+  const peca = registro(valor, `${onde} (só a técnica)`)
+  soChaves(peca, ['tecnica'], `${onde} (só a técnica)`)
+  return { tecnica: texto(peca.tecnica, NOME_DO_GOLPE_MAX, `${onde} (o nome da técnica)`) }
 }
 
 /** O que a versão 7 acrescenta ao selo: a condição escolhida e o pedido. */
@@ -1455,7 +1478,7 @@ function conferirReviver(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica, t
 
 /** Um de cada: selo, cura e tirar selos (a fatia C5 abre mais de um selo). */
 function conferirEfeitos(efeitos: readonly Efeito[], quem: QuemOAlvoPega, temDano: boolean): void {
-  for (const tipo of ['tirarSelos', 'dreno'] as const) {
+  for (const tipo of ['tirarSelos', 'dreno', 'foraDaVez'] as const) {
     if (efeitos.filter((item) => item.tipo === tipo).length > 1) torta(`mais de um efeito "${tipo}"`)
   }
   // Fase 5: vários selos no mesmo golpe (até 3, decisão C4); em quem usa, um só.
@@ -1471,6 +1494,8 @@ function conferirEfeitos(efeitos: readonly Efeito[], quem: QuemOAlvoPega, temDan
   if (limpa && quem !== 'aliados' && quem !== 'si') torta('cura e tirar selos só pegam em quem usa ou num aliado')
   // O roubo de vida sai do dano que o golpe causou.
   if (efeitos.some((item) => item.tipo === 'dreno') && !temDano) torta('roubo de vida precisa de dano')
+  // L3 (FORA): "do alvo" é o aliado ou a criatura que a técnica pega (o inimigo reage e não ganha ação).
+  if (efeitos.some((item) => item.tipo === 'foraDaVez' && item.de === 'alvo') && quem !== 'aliados') torta('"age fora da vez" do alvo só num aliado (o alvo da técnica)')
 }
 
 /** Fase 5: o item da mochila que cada uso gasta (pelo nome; o `itemId` do Acervo conta junto). */
@@ -1729,7 +1754,9 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 8 && precisaDaVersao8(mecanica)) torta(`a imagem, o tamanho, quantas por uso, o desvio, as condições ao nascer, a fórmula, o "anda N casas" fora de 1 a 4 e a força do Ultra da Invocação só existem na versão 8 da mecânica, e esta é a ${versao}`)
   // Versão 9 (LC-2): o mesmo para o símbolo digitado da condição criada na técnica.
   // Versão 10 (laboratório, L3): o mesmo para o Devolve o golpe combinável.
-  if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe só existem na versão 10 da mecânica, e esta é a ${versao}`)
+  if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe e o "age fora da vez" só existem na versão 10 da mecânica, e esta é a ${versao}`)
+  // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
+  if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
   if (versao < 9 && precisaDaVersao9(mecanica)) torta(`o símbolo digitado da condição criada na técnica só existe na versão 9 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })

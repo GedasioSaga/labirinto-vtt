@@ -134,6 +134,12 @@ export const COBERTURA_DOS_EFEITOS = {
   reviver: pula('reviver: o robô ainda não olha os aliados caídos'),
   mover: pula(SEM_MAPA_ANDAR),
   zona: pula(SEM_MAPA_CHAO),
+  /**
+   * L3 do laboratório (FORA, o "Age fora da vez"): o robô usa a técnica que dá a ação (no colega, a Presa da Mira) e a ação
+   * guardada (só o permitido), pela opção do contra-ataque. O caso: lib/treino/roboForaDaVez.test.ts; o do motor:
+   * lib/batalha/foraDaVez.test.ts.
+   */
+  foraDaVez: pelaOpcao('contraAtaque'),
   aMao: pula('efeito à mão: o app só lembra o mestre, e a luta de teste não tem mestre'),
 } satisfies Record<Efeito['tipo'], Cobertura>
 

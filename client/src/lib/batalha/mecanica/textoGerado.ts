@@ -72,6 +72,7 @@ const COR_DO_EFEITO: Readonly<Record<Efeito['tipo'], CorDoPedaco | null>> = {
   dreno: 'cura',
   reviver: 'cura',
   mover: null,
+  foraDaVez: null,
   aMao: null,
 }
 

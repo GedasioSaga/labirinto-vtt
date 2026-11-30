@@ -1559,9 +1559,24 @@ function lerGolpeVisto(value: unknown): GolpeParaJogador | null {
 
 function lerContra(value: unknown): ContraParaJogador | null {
   if (!isRecord(value)) return null
-  const { golpeId, tokenId, atacanteTokenId } = value
+  const { golpeId, tokenId, atacanteTokenId, origem, so, deGraca } = value
   if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !idOuNulo(atacanteTokenId)) return null
-  return { golpeId, tokenId, atacanteTokenId }
+  const contra: ContraParaJogador = { golpeId, tokenId, atacanteTokenId }
+  // L3 (FORA): a técnica que deu a ação, o "só isto" e o "de graça"; torto = recusa (ausente = o contra-ataque de hoje).
+  if (origem !== undefined) {
+    if (!textoAte(origem, 1, NOME_DO_GOLPE_MAX)) return null
+    contra.origem = origem
+  }
+  if (so !== undefined) {
+    if (so === 'atacar') contra.so = so
+    else if (isRecord(so) && Object.keys(so).length === 1 && textoAte(so.tecnica, 1, NOME_DO_GOLPE_MAX)) contra.so = { tecnica: so.tecnica }
+    else return null
+  }
+  if (deGraca !== undefined) {
+    if (deGraca !== true) return null
+    contra.deGraca = true
+  }
+  return contra
 }
 
 /** Campo opcional do recorte: ausente = `undefined`; presente e torto = `null` (recusa o estado). */

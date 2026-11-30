@@ -655,9 +655,18 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       return fraseDoMover(efeito, ficha)
     case 'zona':
       return fraseDaZona(efeito, ficha)
+    case 'foraDaVez':
+      return fraseDoForaDaVez(efeito)
     case 'aMao':
       return `À mão (o app lembra o mestre): ${efeito.texto.trim()}`
   }
+}
+
+/** L3 (FORA): "O alvo age fora da vez: só Atacar, de graça (1 por golpe; o golpe fora da vez não gera outro)." */
+export function fraseDoForaDaVez(efeito: Extract<Efeito, { tipo: 'foraDaVez' }>): string {
+  const quem = efeito.de === 'alvo' ? 'O alvo' : 'Quem usa'
+  const pode = efeito.acao === 'qualquer' ? 'Atacar, Habilidade ou Mover' : efeito.acao === 'atacar' ? 'só Atacar' : `só ${efeito.acao.tecnica.trim()}`
+  return `${quem} age fora da vez na hora: ${pode}, ${efeito.deGraca ? 'de graça' : 'pagando o custo'} (1 por golpe; o golpe fora da vez não gera outro).`
 }
 
 /** Bloco 7: recarga, usos e Overload; `null` = sem limite. */

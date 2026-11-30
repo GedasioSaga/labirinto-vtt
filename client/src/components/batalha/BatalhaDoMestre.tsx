@@ -1,3 +1,4 @@
+import { contraParaOMenu } from '../../lib/batalha/foraDaVez'
 import { useEffect, useMemo, useState } from 'react'
 import { motivoDoConcentrar } from '../../lib/batalha/acoes'
 import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type AjudaPendente, type ContraAtaque, type FormaPendente, type PedidoDeAcao } from '../../lib/batalha/combate'
@@ -391,11 +392,12 @@ function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras 
         habilidades={habilidades}
         golpesDoContra={{ armas, habilidades }}
         alvos={alvosDaOrdem(mesa, turnos.cartas, carta)}
-        contras={[{ golpeId: contra.golpeId, rotulo: `contra ${nomeDaFicha(mesa, contra.atacanteTokenId)}` }]}
+        contras={[contraParaOMenu(contra, nomeDaFicha(mesa, contra.atacanteTokenId))]}
         avisoDaRecusa={RECUSA_SEM_MOTIVO}
         motivoDaRecusa={(pedido) => pedidos.motivoDoAgir(null, pedido)}
         doMestre
-        sugestao={{ chave: null, alvoTokenId: contra.atacanteTokenId }}
+        // L3 (FORA): a ação da técnica ("Comando: Ataque!") veio de quem a usou, não de quem bateu: sem alvo sugerido.
+        sugestao={{ chave: null, alvoTokenId: contra.origem === undefined ? contra.atacanteTokenId : null }}
         onAgir={(pedido) => pedidos.agir(null, pedido)}
         alvoDoMapa={alvoDoMapa}
         onMirando={mirarNoMapaDoMestre}
@@ -490,7 +492,7 @@ function MenuDaVezDoNpc({
         armasDaMochila={armasDaMochila}
         habilidades={habilidades}
         itens={itens}
-        contras={guardados.length === 0 ? undefined : guardados.map((contra) => ({ golpeId: contra.golpeId, rotulo: `contra ${nomeDaFicha(mesa, contra.atacanteTokenId)}` }))}
+        contras={guardados.length === 0 ? undefined : guardados.map((contra) => contraParaOMenu(contra, nomeDaFicha(mesa, contra.atacanteTokenId)))}
         golpesDoContra={golpesDoContra}
         alvos={alvosDaOrdem(mesa, turnos.cartas, carta)}
         avisoDaRecusa={RECUSA_SEM_MOTIVO}

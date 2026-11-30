@@ -65,6 +65,7 @@ import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import { ajustesDaCura, ajustesDoDano, curaQueCabe, notaDaCura, perfuracaoValida, rolarComVantagem, rolarODadoDaEsquiva, saidaDoPassar, saidasDaRolagem } from '../../lib/batalha/reacao'
 import { escudoMaisAlto, nomeDoAutor, novoIdDeLinha, type Reversao, type TipoDaLinha } from '../../lib/batalha/registro'
 import { cartaDaVez, contraGanhoAgora, type AcoesExtras, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { foraDaVezDoGolpe } from '../../lib/batalha/foraDaVez'
 import { revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { tirarCondicaoDaFicha } from '../../lib/prazoDaCondicao'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
@@ -1084,6 +1085,13 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       }
       partes.push({ tipo: 'golpe', golpeId: golpe.id })
       efeitos.push({ tipo: 'golpe', golpeId: golpe.id, atacanteTokenId: golpe.atacanteTokenId, nome: golpe.nome, alvos: golpe.alvos.map((alvo) => alvo.tokenId), surpresa: golpe.surpresa, overload: golpe.overload })
+      // L3 (FORA): o "Age fora da vez" dá a ação agora, com o id deste golpe: o Desfazer da linha a tira (a parte `golpe`).
+      const foraDaVez = foraDaVezDoGolpe(novos, golpe, lancado.resolvidos, nomeDoTokenNa(novos, mesa.personagens()))
+      if (foraDaVez !== null) {
+        if (foraDaVez.tipo === 'ganhou') novos = { ...novos, contras: [...(novos.contras ?? []), foraDaVez.contra] }
+        const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, foraDaVez.nota)
+        if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
+      }
       // Kit magnético (PLANO.md E3): no Mover em área, o mais perto anda antes no puxão e o mais longe no empurrão.
       const casaDoToken = (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.casa ?? null
       for (const resolvido of naOrdemDoMover(lancado.resolvidos, golpe.mover, casaDoToken(golpe.atacanteTokenId), casaDoToken)) {

@@ -5,7 +5,7 @@ import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import type { FormaDaArea } from '../area'
 import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDaFicha'
 import type { DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
-import type { MoverDoGolpe, ZonaDoGolpe } from '../combate'
+import type { ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
 import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
@@ -446,6 +446,9 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   if (curaEmQuemUsa !== undefined && curaEmQuemUsa.tipo === 'cura' && !('porcento' in curaEmQuemUsa.quanto)) linha.curaEmQuemUsa = { recurso: curaEmQuemUsa.recurso, formula: formulaDoNumero(semCarga(curaEmQuemUsa.quanto)) }
   const dreno = mecanica.efeitos.find((efeito) => efeito.tipo === 'dreno')
   if (dreno !== undefined && dreno.tipo === 'dreno') linha.curaDoDano = dreno.porcentoDoDano
+  // L3 do laboratório (FORA): o "Age fora da vez" (um por técnica).
+  const fora = mecanica.efeitos.find((efeito) => efeito.tipo === 'foraDaVez')
+  if (fora !== undefined && fora.tipo === 'foraDaVez') linha.foraDaVez = foraDaVezDaLinha(fora)
   const item = mecanica.custoEmItem
   if (item !== undefined) {
     linha.gastaItem = item.nome
@@ -541,6 +544,14 @@ function opcoesDoMarcar(peca: PecaMarca): readonly OpcaoDaPergunta[] {
     default:
       return [{ valor: RESPOSTA_DE_MARCAR_PAGANDO, rotulo: `Sim, ${textoDoPedidoDaMarca(pedido, sp, teste)}` }, { valor: 'nao', rotulo: 'Não' }]
   }
+}
+
+/** L3 (FORA): o efeito como o golpe o leva; 'qualquer' = sem "só isto". */
+function foraDaVezDaLinha(efeito: Extract<MecanicaV1['efeitos'][number], { tipo: 'foraDaVez' }>): ForaDaVezDoGolpe {
+  const fora: ForaDaVezDoGolpe = { de: efeito.de }
+  if (efeito.acao !== 'qualquer') fora.so = efeito.acao
+  if (efeito.deGraca) fora.deGraca = true
+  return fora
 }
 
 function marcaDaPeca(peca: PecaMarca): MarcaAMao {

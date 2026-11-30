@@ -625,6 +625,25 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   return lista
 }
 
+/**
+ * L3 do laboratório (FORA, opção `contraAtaque`): a técnica que dá a ação fora da vez (o "Comando: Ataque!" da Mira na
+ * Presa): no primeiro colega de pé ("do alvo") ou nele ("de quem usa"). A recarga e o custo seguram a repetição (a regra
+ * recusa, e o robô segue para o golpe). A ação guardada sai em `contraDoRobo`, como o contra-ataque.
+ */
+function comandos(vez: VezDoRobo): PedidoDeAcao[] {
+  const { personagem, sistema, eu } = vez
+  const colega = vez.aliados.find((aliado) => aliado !== eu)
+  const lista: PedidoDeAcao[] = []
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    if (!utilizavel(tecnica, personagem, sistema)) continue
+    const fora = pecasDoCartao(tecnica.cartao)?.efeitos.find((efeito) => efeito.tipo === 'foraDaVez')
+    if (fora === undefined || fora.tipo !== 'foraDaVez') continue
+    const alvo = fora.de === 'alvo' ? colega : eu
+    if (alvo !== undefined) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvo.vaga.tokenId, dano: null }], false))
+  }
+  return lista
+}
+
 /** O maior dano entre as técnicas de golpe que só a recarga segura agora (0 = nenhuma). */
 function maiorEmRecarga(vez: VezDoRobo): number {
   const recargas = vez.combate?.recargas
@@ -708,7 +727,7 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
   const golpes = noInvocado.length > 0 ? noInvocado : noSugerido
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
-  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.apoio ? ajudas(vez, golpes.length > 0) : [])]
+  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...(opcoes.apoio ? ajudas(vez, golpes.length > 0) : [])]
   const podeConcentrar = opcoes.concentrar && motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
@@ -766,7 +785,9 @@ export function contraDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
       const pedido = comContraDe(golpe.pedido, contra.golpeId)
       return pedido === null ? [] : [pedido]
     })
-    return { tokenId: contra.tokenId, pedidos: [...golpes, { tipo: 'mover', contraDe: contra.golpeId }] }
+    // L3 (FORA): a ação com "só isto" não se gasta no Mover (a regra recusaria); o Atacar de reserva sai sempre.
+    const mover: PedidoDeAcao[] = contra.so === undefined ? [{ tipo: 'mover', contraDe: contra.golpeId }] : []
+    return { tokenId: contra.tokenId, pedidos: [...golpes, ...mover] }
   }
   return null
 }

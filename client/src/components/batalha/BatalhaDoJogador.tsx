@@ -1,3 +1,4 @@
+import { contraParaOMenu } from '../../lib/batalha/foraDaVez'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motivoDoConcentrar } from '../../lib/batalha/acoes'
 import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type PedidoDeAcao } from '../../lib/batalha/combate'
@@ -327,10 +328,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
 
   const contrasNoMenu = useMemo<ContraNoMenu[]>(
     () =>
-      contras.map((contra) => ({
-        golpeId: contra.golpeId,
-        rotulo: contra.atacanteTokenId === null ? 'contra alguém fora da vista' : `contra ${nomeDe(contra.atacanteTokenId)}`,
-      })),
+      // L3 (FORA): a ação da técnica ("Comando: Ataque! de Mira") leva o que ela deixa ao menu.
+      contras.map((contra) => contraParaOMenu(contra, contra.atacanteTokenId === null ? (contra.origem === undefined ? 'alguém fora da vista' : 'alguém') : nomeDe(contra.atacanteTokenId))),
     [contras, nomeDe],
   )
 

@@ -3,6 +3,7 @@ import { motivoDoOcultoParaJogador, NOME_DO_OCULTO, nomeNaBatalha, ocultoNaBatal
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
+import { motivoForaDoPermitido } from './foraDaVez'
 import {
   acaoComOverload,
   acaoDoConcentrar,
@@ -326,6 +327,17 @@ function contraDoPedido(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): ContraAtaqu
   return (ctx.turnos.contras ?? []).find((contra) => contra.golpeId === contraDe && contra.tokenId === ctx.carta.tokenId)
 }
 
+/** L3 (FORA): o nome da técnica que o pedido usa (o "só a técnica X" confere por ele); `null` = não é Habilidade, ou ela não está na ficha. */
+function nomeDaTecnicaDoPedido(ctx: Pick<ContextoDoGolpe, 'personagem' | 'sistema'>, pedido: PedidoDeAcao): string | null {
+  if (pedido.tipo !== 'habilidade' || ctx.personagem === null || ctx.sistema === null) return null
+  return tecnicaPorId(ctx.personagem, ctx.sistema, pedido.cartaoId)?.cartao.nome ?? null
+}
+
+/** L3 (FORA): a técnica da ação fora da vez "de graça" não cobra o custo (o SP, o HP); a recarga e os usos continuam. */
+function semCustoSeDeGraca<T extends { custo: LeituraDoCusto }>(tecnica: T, contra: ContraAtaque | null): T {
+  return contra?.deGraca === true ? { ...tecnica, custo: { ...tecnica.custo, valor: 0 } } : tecnica
+}
+
 /** As ações da carta na vez (com as extras e o "Mov" da regra do campo). */
 export function acoesDaCarta(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem' | 'sistema' | 'regras'>): AcoesDaVez {
   const rank = ctx.personagem === null || ctx.sistema === null ? null : rankDeAgilidade(ctx.personagem, ctx.sistema)
@@ -582,6 +594,9 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
   const contra = contraDoPedido(ctx, pedido)
   if (contra === undefined) return 'Esse contra-ataque não existe mais'
   if (contra === null && ctx.turnos.vez !== ctx.carta.id) return 'Não é a vez desta carta'
+  // L3 (FORA): a ação fora da vez com "só Atacar" ou "só a técnica X" recusa o resto (o Mover junto).
+  const soIsto = contra === null ? null : motivoForaDoPermitido(contra, pedido, nomeDaTecnicaDoPedido(ctx, pedido))
+  if (soIsto !== null) return soIsto
   // Conserto das fichas F1 (S4): Atordoado ou Paralisado só passa a vez (nada de agir, nem pelo contra-ataque guardado).
   const trava = travaDoToken(ctx.turnos.selos, ctx.carta.tokenId)
   if (trava !== null) return trava
@@ -671,7 +686,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       if (lida === null) return 'Técnica não encontrada na ficha'
       // REQUISITOS E: o portão uma vez só; o SP que o aliado paga sai do custo de quem pede.
       const doPortao = portaoDoPedido(ctx, pedido)
-      const tecnica = comOPagoPeloAliado(lida, spPagoPeloAliado(doPortao))
+      const tecnica = semCustoSeDeGraca(comOPagoPeloAliado(lida, spPagoPeloAliado(doPortao)), contra)
       // Tipos de habilidade F4: a opção dos chips da mira tem de ser opção desta técnica.
       if (pedido.variante !== undefined && varianteDoPedido(tecnica.cartao, pedido.variante) === null) return 'Opção não encontrada na técnica'
       // F2 (fatia A): com respostas, as perguntas na hora da mecânica à mão (`mecanicasAMao.ts`) todas respondidas, e só elas.
@@ -1370,6 +1385,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // Fase 5: o roubo de vida da peça (`dreno`) soma na mesma conta; vale o maior, como os selos.
   const cura = Math.max(curaDoDanoDosSelos(ctx.turnos.selos, ctx.carta.tokenId), mecanica?.curaDoDano ?? 0)
   if (cura > 0) golpe.curaDoDano = cura
+  // L3 (FORA): o "Age fora da vez" da técnica; a store dá a ação (e recusa a cadeia: o golpe fora da vez não gera outro).
+  if (mecanica?.foraDaVez !== undefined) golpe.foraDaVez = mecanica.foraDaVez
   if (carga > 0) golpe.carga = carga
   if (melhorado !== null) {
     golpe.selo = melhorado.selo
@@ -1442,7 +1459,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const gasto = contra !== null || acao === null || extra ? null : gastarAcao(gastoAtual, acao)
   // F2 (revisão da fatia F): todo golpe da vez marca que golpeou (a técnica livre devolve o gasto igual; a Doença das Trevas lê isto).
   const gastoDoGolpe: GastoDaVez | null = gasto === null ? null : pedido.tipo === 'atacar' ? { ...gasto, atacou: true, golpeou: true } : { ...gasto, golpeou: true }
-  const custo = personagem === null || sistema === null ? [] : [...custosDoGolpe(tecnica?.custo ?? null, custoEmSp).flatMap((parte) => ajustesDoCusto(personagem, sistema, parte)), ...ajustesDoHpQueCusta(personagem, sistema, mecanica)]
+  // L3 (FORA): a ação fora da vez "de graça" não cobra nada (o SP, o HP da técnica, o "Sim" do Marcar?).
+  const custo = contra?.deGraca === true || personagem === null || sistema === null ? [] : [...custosDoGolpe(tecnica?.custo ?? null, custoEmSp).flatMap((parte) => ajustesDoCusto(personagem, sistema, parte)), ...ajustesDoHpQueCusta(personagem, sistema, mecanica)]
   const lancado: GolpeLancado = {
     golpe,
     resolvidos: alvos.filter((alvo) => alvo.danoFinal !== undefined),

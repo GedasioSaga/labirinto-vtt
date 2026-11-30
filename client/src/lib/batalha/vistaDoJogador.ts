@@ -45,6 +45,7 @@ import {
   type RolagemDaReacao,
   type SaidaDaReacao,
   type SeloDaBatalha,
+  type SoForaDaVez,
 } from './combate'
 import { mudancaDoSelo } from './alcance/doGolpe'
 import { chavesDoDono, saidasTiradasPeloAtacante } from './mecanicasAMao'
@@ -448,8 +449,12 @@ export interface ContraParaJogador {
   golpeId: string
   /** A ficha DELE que ganhou a ação. */
   tokenId: string
-  /** Quem a atacou, se a tela dele tem a ficha; `null` = fora da vista. */
+  /** Quem a atacou, se a tela dele tem a ficha; `null` = fora da vista. L3 (FORA): quem usou a técnica que deu a ação. */
   atacanteTokenId: string | null
+  /** L3 (FORA): a técnica que deu a ação, o que ela deixa e se é de graça (`ContraAtaque`). Ausentes = o contra-ataque de hoje. */
+  origem?: string
+  so?: SoForaDaVez
+  deGraca?: true
 }
 
 /** O efeito como o jogador o recebe: só com fichas que a tela dele tem. */
@@ -1007,7 +1012,11 @@ function contrasParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): Cont
   for (const contra of cena.turnos.contras ?? []) {
     if (saem.length >= GOLPES_PENDENTES_MAX) break
     if (!fichaMinha(contra.tokenId, contra.personagemId, ctx)) continue
-    saem.push({ golpeId: contra.golpeId, tokenId: contra.tokenId, atacanteTokenId: ctx.tokensNoRecorte.has(contra.atacanteTokenId) ? contra.atacanteTokenId : null })
+    const sai: ContraParaJogador = { golpeId: contra.golpeId, tokenId: contra.tokenId, atacanteTokenId: ctx.tokensNoRecorte.has(contra.atacanteTokenId) ? contra.atacanteTokenId : null }
+    if (contra.origem !== undefined) sai.origem = contra.origem
+    if (contra.so !== undefined) sai.so = contra.so
+    if (contra.deGraca === true) sai.deGraca = true
+    saem.push(sai)
   }
   return saem
 }

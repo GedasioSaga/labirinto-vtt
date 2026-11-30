@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { MOTIVO_JA_CONCENTROU, MOTIVO_SEM_INVOCAR_NA_MESA, type AcoesDaVez } from '../../lib/batalha/acoes'
-import type { AcaoDaTecnica, PedidoDeAcao } from '../../lib/batalha/combate'
+import type { AcaoDaTecnica, PedidoDeAcao, SoForaDaVez } from '../../lib/batalha/combate'
+import { textoDoPermitido } from '../../lib/batalha/foraDaVez'
 import type { OpcaoDaInvocacao } from '../../lib/batalha/invocacao'
 import type { MotivoDaOpcao } from './dadosDaInvocacao'
 import type { FormaNoMenu } from '../../lib/batalha/transformacao'
@@ -34,8 +35,19 @@ import './combate.css'
 
 export interface ContraNoMenu {
   golpeId: string
-  /** "contra Vera": de qual golpe veio (há como guardar mais de um). */
+  /** "contra Vera": de qual golpe veio (há como guardar mais de um). L3 (FORA): "Comando: Ataque! de Mira". */
   rotulo: string
+  /** L3 (FORA): a ação veio do "Age fora da vez" de uma técnica (o menu diz o que ela deixa, não "Contra-ataque"). */
+  fora?: true
+  /** L3 (FORA): só o Atacar, ou só a técnica com esse nome. Ausente = Atacar, Habilidade ou Mover. */
+  so?: SoForaDaVez
+  /** L3 (FORA): sem pagar o custo. */
+  deGraca?: true
+}
+
+/** L3 (FORA): o nome da técnica confere sem caixa nem espaço nas pontas ("só a técnica X"). */
+function mesmoNomeDeTecnica(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR')
 }
 
 /**
@@ -231,7 +243,10 @@ export function MenuDaVez(props: MenuDaVezProps) {
   const modoContra = contra !== undefined
   const armas = modoContra && golpesDoContra !== undefined ? golpesDoContra.armas : props.armas
   // Invocação F3: sem o Invocar (Arena) ou no contra-ataque, a técnica de Tipo Invocação fica apagada.
-  const habilidadesDaFicha = modoContra && golpesDoContra !== undefined ? golpesDoContra.habilidades : props.habilidades
+  const habilidadesDoContra = modoContra && golpesDoContra !== undefined ? golpesDoContra.habilidades : props.habilidades
+  // L3 (FORA): "só a técnica X" deixa só ela na lista.
+  const soATecnica = contra?.so !== undefined && contra.so !== 'atacar' ? contra.so.tecnica : null
+  const habilidadesDaFicha = soATecnica === null ? habilidadesDoContra : habilidadesDoContra.filter((golpe) => mesmoNomeDeTecnica(golpe.nome, soATecnica))
   const motivoSemInvocar = invocacao === undefined ? semInvocarNestaMesa : modoContra || foraDaVez ? INVOCAR_SO_NA_VEZ : null
   const habilidades = motivoSemInvocar === null ? habilidadesDaFicha : habilidadesDaFicha.map((golpe) => (golpe.invocacao === true ? { ...golpe, motivo: motivoSemInvocar } : golpe))
   const [recolhido, setRecolhido] = useState(false)
@@ -462,26 +477,29 @@ export function MenuDaVez(props: MenuDaVezProps) {
   const itens: ItemDoMenu[] = []
   if (contra !== undefined) {
     const de = contra.rotulo
-    itens.push({ chave: 'contra-atacar', nome: 'Atacar', detalhe: `Contra-ataque ${de}: sem gastar a vez`, executar: (t) => abrir({ tipo: 'lista', de: 'atacar' }, t) })
-    itens.push({ chave: 'contra-habilidade', nome: 'Habilidade', detalhe: `Contra-ataque ${de}: sem gastar a vez`, executar: (t) => abrir({ tipo: 'lista', de: 'habilidade' }, t) })
-    itens.push({
-      chave: 'contra-mover',
-      nome: 'Mover',
-      detalhe: 'Gasta o contra-ataque em se mover: depois arraste a ficha no mapa',
-      executar: () => {
-        agir({ tipo: 'mover', contraDe: contra.golpeId })
-      },
-    })
+    // L3 (FORA): a ação da técnica ("Comando: Ataque! de Mira") diz o que deixa; "só Atacar" e "só a técnica X" tiram o resto.
+    const detalhe = contra.fora === true ? `${de}: fora da vez, ${textoDoPermitido(contra)}` : `Contra-ataque ${de}: sem gastar a vez`
+    if (contra.so === undefined || contra.so === 'atacar') itens.push({ chave: 'contra-atacar', nome: 'Atacar', detalhe, executar: (t) => abrir({ tipo: 'lista', de: 'atacar' }, t) })
+    if (contra.so !== 'atacar') itens.push({ chave: 'contra-habilidade', nome: soATecnica ?? 'Habilidade', detalhe, executar: (t) => abrir({ tipo: 'lista', de: 'habilidade' }, t) })
+    if (contra.so === undefined)
+      itens.push({
+        chave: 'contra-mover',
+        nome: 'Mover',
+        detalhe: 'Gasta o contra-ataque em se mover: depois arraste a ficha no mapa',
+        executar: () => {
+          agir({ tipo: 'mover', contraDe: contra.golpeId })
+        },
+      })
     if (!foraDaVez || contras.length > 1)
       itens.push({ chave: 'contra-voltar', nome: 'Guardar para depois', detalhe: foraDaVez ? 'Volta à escolha do contra-ataque' : 'Volta às ações da vez', executar: () => setContraId(null) })
   } else if (foraDaVez) {
     contras.forEach((candidato) =>
-      itens.push({ chave: `contra:${candidato.golpeId}`, nome: 'Contra-ataque', lado: null, detalhe: `${candidato.rotulo}: uma ação fora da vez`, executar: () => setContraId(candidato.golpeId) }),
+      itens.push({ chave: `contra:${candidato.golpeId}`, nome: candidato.fora === true ? 'Fora da vez' : 'Contra-ataque', lado: null, detalhe: `${candidato.rotulo}: uma ação fora da vez`, executar: () => setContraId(candidato.golpeId) }),
     )
   } else {
     if (contras.length > 0)
       contras.forEach((candidato) =>
-        itens.push({ chave: `contra:${candidato.golpeId}`, nome: 'Contra-ataque', detalhe: `Guardado (${candidato.rotulo}): usa sem gastar a vez`, executar: () => setContraId(candidato.golpeId) }),
+        itens.push({ chave: `contra:${candidato.golpeId}`, nome: candidato.fora === true ? 'Fora da vez' : 'Contra-ataque', detalhe: `Guardado (${candidato.rotulo}): usa sem gastar a vez`, executar: () => setContraId(candidato.golpeId) }),
       )
     // Pedido de 09/11 (item 3): a Mão nua está sempre na lista e não conta como arma.
     const quantasArmas = armas.filter((golpe) => golpe.chave !== CHAVE_DA_MAO_NUA).length

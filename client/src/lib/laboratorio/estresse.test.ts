@@ -55,6 +55,9 @@ function foraDoTreino(): ReadonlyMap<string, string> {
   // L3: a reação com técnica (o Revide do Brakka). O estresse joga com o robô das 100 lutas, sem as reações do balanceador
   // (B6); o robô do balanceador a usa (roboDaReacao.test.ts, "L3 do laboratório").
   if (!OPCOES_DO_TREINO.reacoes) fora.set('Brakka x Revide', 'reação com técnica: o estresse joga com o robô das 100 lutas, sem as reações do balanceador')
+  // L3 (FORA): o "Comando: Ataque!" da Mira dá a ação à Presa, que não entra no 1 contra 1 do estresse; o robô do balanceador
+  // o usa (lib/treino/roboForaDaVez.test.ts).
+  if (!OPCOES_DO_TREINO.contraAtaque) fora.set('Mira x Comando: Ataque!', 'age fora da vez: o estresse joga 1 contra 1 com o robô das 100 lutas, sem a Presa e sem o contra-ataque do balanceador')
   return fora
 }
 

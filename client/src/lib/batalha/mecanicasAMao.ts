@@ -6,7 +6,7 @@ import { CONDICAO_DO_TIPO } from './mecanica/golpe'
 import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
-import type { AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
+import type { AcaoDaTecnica, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
 import { textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DesvioDoInvocado, type DuracaoDoInvocado, type ForcaDoUltra, type MoldeDoInvocado, type MoverDaResposta, type NumeroDaInvocacao, type TamanhoDoInvocado, type VoltaDoGolpe } from './mecanica/pecas'
 export { textoDaVolta, type VoltaDoGolpe }
 import { CAMPO_DO_DANO, normalizar } from './formula'
@@ -594,6 +594,8 @@ export interface MecanicaAMao {
   perfuracao?: number
   /** Fase 5 (técnica montada, roubo de vida): a porcentagem do dano causado que volta em HP para quem usa. */
   curaDoDano?: number
+  /** L3 do laboratório (FORA): o "Age fora da vez" da técnica montada (o efeito `foraDaVez`). */
+  foraDaVez?: ForaDaVezDoGolpe
   /** Fase 5 (técnica montada): quantos do `gastaItem` cada uso gasta; ausente = 1. */
   gastaItemQuantos?: number
   /** Fase 5 (técnica montada): o id do item no Acervo (as vagas dele contam junto com o nome). */

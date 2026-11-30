@@ -88,6 +88,14 @@ export function revide(dono: Personagem): CartaoDaFicha {
   return reacaoQueDevolve('Revide', dono, { tipo: 'rola', atributos: ['forca'], anulaCom: 12 }, { escolha: false, divide: 7, soma: '', porcento: 100, de: 'golpe', quando: 'desviou' })
 }
 
+/**
+ * L3 (FORA): o "Comando: Ataque!" da Mira, como o editor grava (o modelo "buff" sem o selo): Ação Bônus, sem custo, em um
+ * aliado (a Presa), que age fora da vez na hora, só com o Atacar e de graça. Recarga 2: o robô não o repete toda vez.
+ */
+export function comandoAtaque(dono: Personagem): CartaoDaFicha {
+  return tecnica('Comando: Ataque!', dono, (buff) => ({ ...buff, custos: [], limite: { recarga: 2 }, efeitos: [{ tipo: 'foraDaVez', acao: 'atacar', deGraca: true, de: 'alvo' }] }), 'buff')
+}
+
 /** A ficha com mais técnicas no fim da aba (o teste que precisa de uma técnica que a persona não tem). */
 export const comAs = (personagem: Personagem, cartoes: readonly CartaoDaFicha[]): Personagem => ({ ...personagem, abas: { ...personagem.abas, [ABA_DAS_TECNICAS]: [...(personagem.abas[ABA_DAS_TECNICAS] ?? []), ...cartoes] } })
 
@@ -138,6 +146,7 @@ export const mira: PersonaDoLaboratorio = {
   ficha: comAs(miraBase, [
     // Comando: Morder: a condição criada do catálogo ("Ferida Aberta", Efeito na vez 5) no inimigo, sem errar. 25 de dano: acima da Força 20.
     tecnica('Comando: Morder', miraBase, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 25), efeitos: [{ tipo: 'selo', nome: FERIDA_ABERTA.nome, duracao: 3 }] })),
+    comandoAtaque(miraBase),
   ]),
   estilo: 'domadora',
 }

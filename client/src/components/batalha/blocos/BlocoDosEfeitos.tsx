@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { DANO_MAX, NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
+import { DANO_MAX, NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { centroDaArea, CURAS_NO_ALVO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CURA, NOMES_QUE_TIRA_MAX, SELOS_NO_GOLPE_MAX, TEXTO_A_MAO_MAX, type Efeito, type Numero, type NumeroSimples, type Recurso } from '../../../lib/batalha/mecanica/modelo'
 import { ehAjuda } from '../../../lib/batalha/mecanica/modelos'
 import { fraseDoEfeito } from '../../../lib/batalha/mecanica/resumo'
@@ -32,7 +32,41 @@ const QUAIS_TIRA: readonly Opcao<QuaisTira>[] = [
 ]
 
 /** A ordem fixa dos efeitos (a ficha gravada sai sempre igual; os selos guardam a ordem entre eles). */
-const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'aMao']
+const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'foraDaVez', 'aMao']
+
+type ForaDaPeca = Extract<Efeito, { tipo: 'foraDaVez' }>
+type PodeForaDaVez = 'qualquer' | 'atacar' | 'tecnica'
+
+const PODE_FORA_DA_VEZ: readonly Opcao<PodeForaDaVez>[] = [
+  { valor: 'atacar', rotulo: 'Só Atacar' },
+  { valor: 'tecnica', rotulo: 'Só uma técnica' },
+  { valor: 'qualquer', rotulo: 'Qualquer (Atacar, Habilidade ou Mover)' },
+]
+
+/** L3 (FORA): o "Comando: Ataque!" de partida: o aliado ataca na hora, de graça (sem aliado, quem usa). */
+function foraDaVezDePartida(noAliado: boolean): ForaDaPeca {
+  return { tipo: 'foraDaVez', acao: 'atacar', deGraca: true, de: noAliado ? 'alvo' : 'quemUsa' }
+}
+
+/** L3 (FORA): quem age, o que pode (só Atacar, só a técnica X pelo nome, qualquer) e se é de graça. */
+function PecasDoForaDaVez({ fora, noAliado, onChange }: { fora: ForaDaPeca; noAliado: boolean; onChange: (fora: ForaDaPeca) => void }) {
+  const pode: PodeForaDaVez = typeof fora.acao === 'object' ? 'tecnica' : fora.acao
+  const quem: readonly Opcao<ForaDaPeca['de']>[] = [
+    { valor: 'alvo', rotulo: 'O alvo (o aliado ou a criatura)', bloqueio: noAliado ? null : 'Só com a técnica num aliado (bloco 4).' },
+    { valor: 'quemUsa', rotulo: 'Quem usa' },
+  ]
+  return (
+    <div className="lb-mec__linha lb-mec__linha--recuo">
+      <Escolha legenda="Quem age" opcoes={quem} valor={fora.de} onChange={(de) => onChange({ ...fora, de })} />
+      <Escolha legenda="O que pode" opcoes={PODE_FORA_DA_VEZ} valor={pode} onChange={(nova) => onChange({ ...fora, acao: nova === 'tecnica' ? { tecnica: '' } : nova })} />
+      {typeof fora.acao === 'object' && (
+        <Texto rotulo="Nome da técnica (na ficha de quem age)" valor={fora.acao.tecnica} maximo={NOME_DO_GOLPE_MAX} placeholder="Ex.: Mordida" onChange={(tecnica) => onChange({ ...fora, acao: { tecnica } })} />
+      )}
+      <Marcar rotulo="De graça (sem pagar o custo)" marcado={fora.deGraca} onChange={(deGraca) => onChange({ ...fora, deGraca })} />
+      <p className="lb-field__hint">Uma ação por golpe, na hora, sem gastar a vez; o golpe fora da vez não gera outro, e o Desfazer da linha tira a ação.</p>
+    </div>
+  )
+}
 
 /** Fase 6 (H14): a parte do HP máximo com que o caído volta, de partida. */
 const REVIVER_DE_PARTIDA = 25
@@ -130,6 +164,8 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
   const lembretes = efeitos.flatMap((efeito, indice) => (efeito.tipo === 'aMao' ? [{ indice, texto: efeito.texto }] : []))
   const mover = efeitos.find((efeito): efeito is MoverDaPeca => efeito.tipo === 'mover')
   const zona = efeitos.find((efeito): efeito is ZonaDaPeca => efeito.tipo === 'zona')
+  const fora = efeitos.find((efeito): efeito is ForaDaPeca => efeito.tipo === 'foraDaVez')
+  const noAliado = mecanica.alvo.quem === 'aliados'
   const { forma } = mecanica.alvo
   // Kit magnético (E4): a zona é a área da própria técnica (a leitura recusa sem área, `conferirZona`).
   const semArea = forma.tipo === 'um' || forma.tipo === 'varios' ? 'A zona é a área da técnica: escolha uma área (bloco 4).' : null
@@ -254,6 +290,14 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
         onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'zona', sim ? zonaDePartida(ficha) : null)}
       />
       {zona !== undefined && <PecasDaZona zona={zona} ficha={ficha} longe={centroDaArea(forma) !== null} onChange={(nova) => trocarUm((efeito) => efeito.tipo === 'zona', nova)} />}
+      {/* L3 do laboratório (FORA): o contra-ataque de hoje, generalizado (o "Comando: Ataque!" da Mira). No lugar da reação é o "revida" do Devolve. */}
+      <Marcar
+        rotulo="Age fora da vez: uma ação na hora, sem gastar a vez"
+        marcado={fora !== undefined}
+        bloqueio={fora === undefined ? cheioOu(soReacao ? 'No lugar da reação, use o "revida com um golpe" do Devolve o golpe.' : null) : null}
+        onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'foraDaVez', sim ? foraDaVezDePartida(noAliado) : null)}
+      />
+      {fora !== undefined && <PecasDoForaDaVez fora={fora} noAliado={noAliado} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'foraDaVez', novo)} />}
       <div className="lb-mec__lembretes">
         {lembretes.map((lembrete, numero) => (
           <div key={lembrete.indice} className="lb-mec__linha">
