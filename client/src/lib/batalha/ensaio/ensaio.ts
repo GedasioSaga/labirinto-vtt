@@ -12,7 +12,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
 import { armaNaVez, motivoDaArmaNaVez, MOTIVO_DA_INVOCACAO, MOTIVO_SEM_INVOCAR_NA_MESA, tecnicasNoMenu } from '../acoes'
 import type { PedidoDeAcao, PedidoDeAlvo, PedidoDeReacao, SaidaDaReacao, SaidaDaTecnica, SeloPedido } from '../combate'
 import type { QuaisSelosTira } from '../debuffs'
-import { danoDoAtaque, normalizar } from '../formula'
+import { alvoDaFormula, danoDoAtaque, normalizar } from '../formula'
 import { ABA_DAS_ARMAS, ABA_DAS_TECNICAS, armasDe, recursoDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
 import { armaPadraoEntre } from '../mecanica/arma'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../leituraDaTecnica'
@@ -648,7 +648,7 @@ export function ensaiar(pedido: PedidoDeEnsaio): ResultadoDoEnsaio {
   const danoDaVez = respostas === undefined ? tecnica.dano : danoDaTecnica(tecnica.cartao, contexto, respostas)
   const lidos = alvosTokens.map((tokenId) => {
     const alvo = mesa.personagens().find((personagem) => mesa.vagas().some((vaga) => vaga.tokenId === tokenId && vaga.personagemId === personagem.id))
-    const vidaDoAlvo = alvo === undefined || vida === null ? null : vidaDoPersonagem(alvo, vida)
+    const vidaDoAlvo = alvo === undefined || vida === null ? null : alvoDaFormula(alvo, sistema)
     return { tokenId, lido: danoDaVez.tipo === 'precisaAlvo' && vidaDoAlvo !== null ? danoDaTecnicaComAVida(tecnica.cartao, contexto, vidaDoAlvo, respostas) : danoDaVez }
   })
   const alvos: PedidoDeAlvo[] = lidos.map(({ tokenId, lido }) => ({ tokenId, dano: lido.tipo === 'valor' ? danoNoTeto(lido.valor) : null }))

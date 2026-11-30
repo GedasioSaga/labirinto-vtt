@@ -694,8 +694,8 @@ export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
   // Bug do dono (30/11/2026): e o "para quando a condição sair do alvo" escrito na técnica mantida (a 10 ainda não saiu).
   if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined)) return true
-  // L4 (SOS): o "só se" e o "soma +N" do multiplicador extra.
-  if ((mecanica.dano?.multiplicadores.extra ?? []).some(extraDaVersao10)) return true
+  // L4 (SOS): o "só se" e o "soma +N" do multiplicador extra. L4 (FOR): a base pela vida que falta ou pela de quem usa.
+  if ((mecanica.dano?.multiplicadores.extra ?? []).some(extraDaVersao10) || baseDaVersao10(mecanica.dano)) return true
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca)) || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'foraDaVez')
 }
 
@@ -900,14 +900,21 @@ function aindaNaoRoda(oQue: string): never {
 /** Fase 5 (B10): o que a parte da vida lê do alvo, no nome que a fórmula de sempre entende ("25% da vida máxima do alvo"). */
 export const VIDA_DO_PORCENTO: Readonly<Partial<Record<Porcento['de'], string>>> = { hpAtual: 'atual', hpMaximo: 'máxima' }
 
-/** Fase 5 (B10): a base "N% da vida do alvo". Só a vida atual ou a máxima do alvo rodam (a fórmula de sempre lê as duas). */
+/**
+ * Fase 5 (B10): a base "N% da vida do alvo". L4 (FOR): também a vida que falta e a vida de quem usa (as variáveis da
+ * batalha da fórmula leem as duas, `formulaDoNumero`); o SP máximo ainda não roda.
+ */
 function porcentoDaBase(peca: Record<string, unknown>): Porcento {
   soChaves(peca, ['porcento', 'de', 'deQuem'], 'dano pela vida')
   const de = umDe(peca.de, ['hpMaximo', 'hpAtual', 'hpQueFalta', 'spMaximo'] as const, 'dano pela vida (de quê)')
-  if (VIDA_DO_PORCENTO[de] === undefined) aindaNaoRoda('dano pela vida que falta ou pelo SP')
+  if (de === 'spMaximo') aindaNaoRoda('dano pelo SP')
   const deQuem = umDe(peca.deQuem ?? 'alvo', ['alvo', 'quemUsa'] as const, 'dano pela vida (de quem)')
-  if (deQuem !== 'alvo') aindaNaoRoda('dano pela vida de quem usa')
   return { porcento: inteiro(peca.porcento, 1, 100, 'dano pela vida (%)'), de, deQuem }
+}
+
+/** L4 (FOR): a base pela vida que só a 10 lê: a vida que falta, ou a vida de quem usa. */
+function baseDaVersao10(dano: DanoDaMecanica | undefined): boolean {
+  return dano !== undefined && 'porcento' in dano.base && (dano.base.de === 'hpQueFalta' || dano.base.deQuem === 'quemUsa')
 }
 
 /** Fase 7: a cura escrita como parte do máximo ("50% do HP máximo"). */

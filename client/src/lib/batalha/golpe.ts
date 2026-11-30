@@ -54,7 +54,7 @@ import { comAMantida } from './custoPorTurno'
 import { debuffsDoToken } from './debuffs'
 import { equipeDe, type Equipe } from './equipes'
 import { usoEvoluido, varianteDoPedido } from './escolhaEEvolucao'
-import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, normalizar, type ContextoDaFormula } from './formula'
+import { alvoDaFormula, armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, normalizar, type ContextoDaFormula } from './formula'
 import {
   armasDe,
   balaDaArma,
@@ -714,7 +714,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       if (semMunicao !== null) return semMunicao
       // Construtor C1 (revisão, decisão 2): a mesma conta que `lancarGolpe` faz pelas peças, com a arma, a bala e os selos de quem usa.
       const balaDaFormula = pedido.balaId !== undefined && arma !== null ? balaDaArma(arma, pedido.balaId) : null
-      const semConta = motivoDoDanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula)) })
+      const semConta = motivoDoDanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula)), acumuladores: combate.acumuladores })
       // REQUISITOS C: o portão dos requisitos entra no meio do motivo da técnica (depois da evolução, antes da recarga).
       const motivo = motivoDaTecnica(tecnica, personagem, sistema, combate, acoes, undefined, undefined, motivoDoPortao(doPortao))
       // F2 (fatia D, Imbuir Fogo): a resposta que a forma ligada não deixa (fogo com a Ignição).
@@ -1306,9 +1306,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     ? pedido.alvos.map((alvo) => ({ ...alvo, dano: null }))
     : tecnica === null || !montada || personagem === null || sistema === null
       ? pedido.alvos
-      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))) }, pedido.alvos)
-  // F2 (fatia D, Explosão): o dano "% da vida do alvo" sai da vida de cada alvo.
-  const pelaVida = tecnica === null || personagem === null || sistema === null ? daTela : comDanoPelaVida(ctx, tecnica.cartao, { personagem, sistema, arma }, respostas, daTela)
+      : comODanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))), acumuladores: combateDe(ctx).acumuladores }, pedido.alvos)
+  // F2 (fatia D, Explosão): o dano "% da vida do alvo" sai da vida de cada alvo. L4 (FOR): e o "Vida que falta do alvo", o "SP do alvo"...
+  const pelaVida = tecnica === null || personagem === null || sistema === null ? daTela : comDanoPelaVida(ctx, tecnica.cartao, { personagem, sistema, arma, acumuladores: combateDe(ctx).acumuladores }, respostas, daTela)
   // F2 (fatia F, Lua Incandescente): a base dividida entre os marcados, para baixo (71 em 3 = 23 em cada).
   // Construtor C1: na técnica montada a divisão vem depois dos multiplicadores, dentro de `danoQueChega` (`multiplicadoresNoGolpe`).
   const pedidosDoDano = mecanica?.divide === undefined || montada ? pelaVida : comDanoDividido(pelaVida, mecanica.divide.teto)
@@ -1646,11 +1646,11 @@ function aliadoDeQuemAge(ctx: ContextoDoGolpe, personagemId: string): boolean {
  */
 function comDanoPelaVida(ctx: ContextoDoGolpe, cartao: CartaoDaFicha, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, respostas: RespostasDoPedido | undefined, alvos: readonly PedidoDeAlvo[]): readonly PedidoDeAlvo[] {
   if (danoDaTecnica(cartao, formula, respostas).tipo !== 'precisaAlvo') return alvos
-  const recurso = recursoDeVida(formula.sistema)
   return alvos.map((alvo) => {
     const personagemId = ctx.personagemDoToken(alvo.tokenId)
     const dele = typeof personagemId === 'string' ? ctx.personagens.find((candidato) => candidato.id === personagemId) : undefined
-    const vida = dele === undefined || recurso === null ? null : vidaDoPersonagem(dele, recurso)
+    // L4 (FOR): a vida, o SP e o Escudo do alvo de agora ("Vida que falta do alvo").
+    const vida = dele === undefined ? null : alvoDaFormula(dele, formula.sistema)
     const lido = vida === null ? null : danoDaTecnicaComAVida(cartao, formula, vida, respostas)
     return lido?.tipo === 'valor' ? { ...alvo, dano: lido.valor } : alvo
   })

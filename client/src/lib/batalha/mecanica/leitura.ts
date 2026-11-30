@@ -74,8 +74,21 @@ export function pecasDoCartao(cartao: Pick<CartaoDaFicha, 'mecanica'>): Mecanica
  * lê ("25% da vida máxima do alvo"), e segue pelo caminho da vida do alvo
  * (`comDanoPelaVida`), alvo a alvo.
  */
+/** L4 (FOR): a variável da batalha de cada parte da vida (a base "N% da vida que falta", "de quem usa"). */
+const VARIAVEL_DO_PORCENTO: Readonly<Record<Porcento['de'], string>> = { hpAtual: 'Vida', hpMaximo: 'Vida máxima', hpQueFalta: 'Vida que falta', spMaximo: 'SP máximo' }
+
+/**
+ * A base "N% da vida": a atual e a máxima do alvo pelo atalho de sempre ("10% da vida atual do alvo", a técnica de antes
+ * igual); L4 (FOR), a que falta e a de quem usa pelas variáveis da batalha ("Vida que falta do alvo × 25 / 100").
+ */
+function formulaDoPorcento(numero: Porcento): string {
+  const vida = VIDA_DO_PORCENTO[numero.de]
+  if (numero.deQuem === 'alvo' && vida !== undefined) return `${numero.porcento}% da vida ${vida} do alvo`
+  return `${VARIAVEL_DO_PORCENTO[numero.de]}${numero.deQuem === 'alvo' ? ' do alvo' : ''} × ${numero.porcento} / 100`
+}
+
 export function formulaDoNumero(numero: NumeroSimples | Porcento): string {
-  if ('porcento' in numero) return `${numero.porcento}% da vida ${VIDA_DO_PORCENTO[numero.de] ?? 'atual'} do alvo`
+  if ('porcento' in numero) return formulaDoPorcento(numero)
   return 'fixo' in numero ? String(numero.fixo) : numero.formula
 }
 

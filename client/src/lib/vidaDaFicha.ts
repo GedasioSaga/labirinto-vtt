@@ -1,5 +1,6 @@
 import type { Token, TokenHealth } from '../types/map'
 import { maximoComposto } from './ajusteDaFicha'
+import { normalizar } from './normalizar'
 import { numeroDaFicha, type Personagem } from './personagem'
 import type { RecursoDoSistema, SistemaDeRpg } from './sistemaDeRpg'
 
@@ -55,6 +56,21 @@ const limitar = (valor: number, min: number, max: number): number => Math.min(ma
 export function recursoDeVida(sistema: SistemaDeRpg | null): RecursoDoSistema | null {
   if (sistema === null) return null
   return sistema.recursos.find((recurso) => recurso.tom === 'vida' && recurso.atualEMaximo === true) ?? null
+}
+
+/**
+ * O recurso do sistema que o custo cobra: "hp" = o de vida (`recursoDeVida`);
+ * "sp" = o de energia com atual e máximo (no One Piece, o SP). `null` = o
+ * sistema não tem.
+ */
+export function recursoDoCusto(sistema: SistemaDeRpg, recurso: 'sp' | 'hp'): RecursoDoSistema | null {
+  if (recurso === 'hp') return recursoDeVida(sistema)
+  return sistema.recursos.find((candidato) => candidato.id === 'sp') ?? sistema.recursos.find((candidato) => candidato.tom === 'energia' && candidato.atualEMaximo === true) ?? null
+}
+
+/** O Escudo (Q4): o recurso de id ou nome "escudo". `null` = o sistema não tem. */
+export function recursoDoEscudo(sistema: SistemaDeRpg): RecursoDoSistema | null {
+  return sistema.recursos.find((candidato) => candidato.id === 'escudo' || normalizar(candidato.nome) === 'escudo') ?? null
 }
 
 /** Atual e máximo efetivo do personagem nesse recurso; `null` com máximo abaixo de 1 (a barra não teria escala). */

@@ -1,6 +1,9 @@
-import { atributoComposto } from '../ajusteDaFicha'
-import { FORCA_PADRAO, aplicarForca, forcaDe, type CartaoDaFicha, type Personagem } from '../personagem'
+import { atributoComposto, maximoComposto } from '../ajusteDaFicha'
+import { normalizar } from '../normalizar'
+import { FORCA_PADRAO, aplicarForca, forcaDe, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { AtributoDoSistema, SistemaDeRpg } from '../sistemaDeRpg'
+import { recursoDeVida, recursoDoCusto, recursoDoEscudo, vidaDoPersonagem } from '../vidaDaFicha'
+import { acumuladoresDoPersonagem } from './acumuladorNaBatalha'
 import { ALVO_DO_DANO, partesDoBonus, valorComAsPartes, type BonusDaBatalha, type ParteDoBonus } from './combate'
 import { valoresDaFicha } from './valoresDaFicha'
 
@@ -23,6 +26,13 @@ import { valoresDaFicha } from './valoresDaFicha'
  * ("50 de queimadura" = "50 queimadura"). Qualquer outra palavra, dado
  * ("1d6") ou sobra = `naoEntende`: leitura errada é pior que vazia (R3).
  *
+ * L4 (FOR, laboratório de mecânicas): as variáveis da batalha, lidas na hora
+ * como os Valores da ficha: "Vida", "Vida máxima", "Vida que falta", "SP",
+ * "SP máximo", "SP que falta" e "Escudo", de quem usa (ou "de quem usa" no
+ * fim) e "do alvo" (do alvo do golpe: sem ele, `precisaAlvo`), e o nível de
+ * agora de cada acumulador de quem usa pelo nome ("Fúria"). O atributo do
+ * sistema com o mesmo nome vence (`variaveisEscondidasPeloAtributo` avisa).
+ *
  * Antes da gramática: sai a pontuação final ("30 de dano." , "base;") e o
  * rótulo "Dano:" / "Dano 1:"; com várias partes rotuladas na mesma célula,
  * lê só a primeira e avisa (`aviso`). Texto antes do primeiro rótulo = não lê.
@@ -38,7 +48,12 @@ export interface ContextoDaFormula {
   /** A arma escolhida para o golpe; `null` = nenhuma. */
   arma: CartaoDaFicha | null
   /** A vida do alvo, quando quem calcula pode vê-la; `null` = não sabe (o jogador nunca vê a do NPC). */
-  vidaDoAlvo: { atual: number; maximo: number } | null
+  vidaDoAlvo: AlvoDaFormula | null
+  /**
+   * L4 (FOR): o nível de agora de cada acumulador de quem usa (`CombateDoPersonagem.acumuladores`, id → nível), que a
+   * fórmula lê pelo nome do acumulador. Ausente (fora da batalha, a prévia do editor) = nível 0, como fora do mapa.
+   */
+  acumuladores?: Readonly<Record<string, number>>
   /**
    * A bala escolhida na mira (`BalaDaArma`, só nome e dano). No Atacar
    * (`danoDoAtaque`) muda o "Dano da arma". Numa fórmula que diz "Dano da
@@ -63,6 +78,21 @@ export interface ContextoDaFormula {
   modificador?: (atributoId: string) => number
 }
 
+/** Atual e máximo de um recurso, como a fórmula lê (o Escudo não tem máximo: o máximo é o de agora). */
+export interface MedidaDaFormula {
+  atual: number
+  maximo: number
+}
+
+/**
+ * O alvo como a fórmula o lê: a vida (o "N% da vida do alvo" de sempre) e, L4 (FOR), o SP e o Escudo ("SP do alvo",
+ * "Escudo do alvo"). `sp` ou `escudo` ausentes = quem montou não leu: a variável não fecha (nunca vira 0 calado).
+ */
+export interface AlvoDaFormula extends MedidaDaFormula {
+  sp?: MedidaDaFormula | null
+  escudo?: number | null
+}
+
 export type LeituraDoDano =
   /** "-": habilidade de suporte. */
   | { tipo: 'semDano' }
@@ -78,6 +108,10 @@ export type LeituraDoDano =
   | { tipo: 'precisaAlvo' }
   /** Campo vazio ou fora da gramática: digita à mão. */
   | { tipo: 'naoEntende'; texto: string }
+
+// L4 (FOR): o `normalizar` mora em lib/normalizar.ts (a vida da ficha também o usa, sem passar pela fórmula); quem já
+// importa daqui continua importando.
+export { normalizar }
 
 /** O campo Dano dos cartões (técnica e arma). */
 export const CAMPO_DO_DANO = 'dano'
@@ -109,26 +143,6 @@ const FORMULA_DO_ATAQUE_SEM_ARMA = ATRIBUTO_PADRAO_DO_ATAQUE
 /** Fórmula mais comprida que isto não é fórmula: é descrição. */
 const FORMULA_MAX = 200
 
-/** O cache de `normalizar` (função pura do texto). Teto para não crescer sem fim com o texto livre do mestre. */
-const NORMALIZADOS = new Map<string, string>()
-const NORMALIZADOS_MAX = 4_096
-
-/** Minúsculas, sem acento, espaços juntados. */
-export function normalizar(texto: string): string {
-  // B1 do balanceador: os mesmos poucos textos (nomes e abreviações dos atributos, as fórmulas) voltam a cada golpe
-  // das lutas do treino; o `normalize` + `toLocaleLowerCase` era o 2º maior custo próprio das 100 lutas 6x6.
-  const guardado = NORMALIZADOS.get(texto)
-  if (guardado !== undefined) return guardado
-  const feito = texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLocaleLowerCase('pt-BR')
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (NORMALIZADOS.size >= NORMALIZADOS_MAX) NORMALIZADOS.clear()
-  NORMALIZADOS.set(texto, feito)
-  return feito
-}
 
 type Token = { tipo: 'numero'; valor: number; texto: string } | { tipo: 'op'; op: '+' | '-' | '*' | '/' | '(' | ')' } | { tipo: 'palavra'; texto: string; chave: string }
 
@@ -179,7 +193,60 @@ interface Parcial {
 }
 
 /** Erro de leitura que sobe até `lerDano` e vira a saída. */
-type Falha = { tipo: 'naoEntende' } | { tipo: 'precisaArma' }
+type Falha = { tipo: 'naoEntende' } | { tipo: 'precisaArma' } | { tipo: 'precisaAlvo' }
+
+/** L4 (FOR): o recurso que uma variável da batalha lê ("Vida…" = hp, "SP…", "Escudo"). */
+export type RecursoDaVariavel = 'hp' | 'sp' | 'escudo'
+/** L4 (FOR): a primeira palavra de cada variável da batalha e o recurso que ela lê. */
+const RECURSO_DA_VARIAVEL: Readonly<Record<string, RecursoDaVariavel>> = { vida: 'hp', hp: 'hp', sp: 'sp', escudo: 'escudo' }
+
+/** L4 (FOR): o recurso de quem usa, lido na ficha de agora; `null` = o sistema não tem. O Escudo: o máximo é o de agora. */
+function medidaDaFicha(personagem: Personagem, sistema: SistemaDeRpg, recurso: RecursoDaVariavel): MedidaDaFormula | null {
+  if (recurso === 'hp') {
+    const vida = recursoDeVida(sistema)
+    return vida === null ? null : vidaDoPersonagem(personagem, vida)
+  }
+  const doSistema = recurso === 'sp' ? recursoDoCusto(sistema, 'sp') : recursoDoEscudo(sistema)
+  if (doSistema === null) return null
+  const atual = Math.max(0, numeroDaFicha(personagem.recursos, doSistema.id))
+  return recurso === 'sp' ? { atual, maximo: maximoComposto(personagem, doSistema.id).total } : { atual, maximo: atual }
+}
+
+/**
+ * L4 (FOR): o alvo como a fórmula lê ("Vida que falta do alvo", "SP do alvo", "Escudo do alvo"), da ficha dele agora.
+ * `null` = o sistema não tem vida (o golpe fica com o número da mira, como no "% da vida do alvo").
+ */
+export function alvoDaFormula(personagem: Personagem, sistema: SistemaDeRpg): AlvoDaFormula | null {
+  const vida = medidaDaFicha(personagem, sistema, 'hp')
+  if (vida === null) return null
+  return { ...vida, sp: medidaDaFicha(personagem, sistema, 'sp'), escudo: medidaDaFicha(personagem, sistema, 'escudo')?.atual ?? null }
+}
+
+/** L4 (FOR): os acumuladores de quem usa pelas palavras do nome (o mais comprido primeiro); nome com número ou símbolo fica de fora. */
+function acumuladoresPelasPalavras(personagem: Pick<Personagem, 'abas'>): { id: string; nome: string; palavras: string[] }[] {
+  return acumuladoresDoPersonagem(personagem)
+    .flatMap((acumulador) => {
+      const lista = tokens(acumulador.nome)
+      if (lista === null || lista.length === 0) return []
+      const palavras = lista.flatMap((token) => (token.tipo === 'palavra' ? [token.chave] : []))
+      return palavras.length === lista.length ? [{ id: acumulador.id, nome: acumulador.nome.trim(), palavras }] : []
+    })
+    .sort((a, b) => b.palavras.length - a.palavras.length)
+}
+
+/**
+ * L4 (FOR): as palavras da fórmula que seriam variável da batalha (vida, SP, Escudo, o nome de um acumulador) mas que o
+ * sistema tem como atributo: o atributo vence, e o editor avisa. Sem repetição, como a pessoa escreveu.
+ */
+export function variaveisEscondidasPeloAtributo(texto: string, sistema: SistemaDeRpg, personagem: Pick<Personagem, 'abas'> | null): string[] {
+  const lista = tokens(semPontuacaoFinal(texto)) ?? []
+  const primeiras = new Set([...Object.keys(RECURSO_DA_VARIAVEL), ...(personagem === null ? [] : acumuladoresPelasPalavras(personagem).flatMap((acumulador) => acumulador.palavras.slice(0, 1)))])
+  const achadas = new Map<string, string>()
+  for (const token of lista) {
+    if (token.tipo === 'palavra' && primeiras.has(token.chave) && atributoPelaChave(sistema, token.chave) !== null && !achadas.has(token.chave)) achadas.set(token.chave, token.texto)
+  }
+  return [...achadas.values()]
+}
 
 const ENFEITES: ReadonlySet<string> = new Set(['dano', 'base', 'pontos', 'extra'])
 
@@ -392,13 +459,80 @@ class Leitor {
     if (primeira.chave === 'mod' && this.ctx.modificador !== undefined && atributoPelaChave(this.ctx.sistema, primeira.chave) === null) return this.modDoAtributo(this.ctx.modificador)
     const atributo = atributoPelaChave(this.ctx.sistema, primeira.chave)
     // Kit magnético (PLANO.md D8): sem atributo com o nome, um valor da ficha de quem usa ("Proficiência em Fruta").
-    if (atributo === null) return this.valorDaFicha()
+    // L4 (FOR): antes dele, as variáveis da batalha e o nível do acumulador pelo nome (o atributo do sistema vence as duas).
+    if (atributo === null) {
+      const daBatalha = this.variavelDaBatalha()
+      if (daBatalha !== undefined) return daBatalha
+      return this.nivelDoAcumulador() ?? this.valorDaFicha()
+    }
     this.i += 1
     const total = atributoComposto(this.ctx.personagem, atributo.id).total
     // Tipos de habilidade F2: o selo soma no atributo, e a conta diz qual ("160 Força +20 (Fúria)"); F2 (fatia A): o Cego deixa a Percepção em 0 ("→ 0 (Cego)").
     const partes = partesDoBonus(this.ctx.bonusDaBatalha, atributo.id)
     const valor = valorComAsPartes(total, partes)
     return { valor, conta: `${formatarNumero(total)} ${atributo.nome}${textoDoBonus(partes)}` }
+  }
+
+  /** As palavras `chaves`, em ordem, a partir do token `k` daqui. */
+  private casa(k: number, ...chaves: string[]): boolean {
+    return chaves.every((chave, j) => {
+      const token = this.olhar(k + j)
+      return token !== undefined && token.tipo === 'palavra' && token.chave === chave
+    })
+  }
+
+  /** L4 (FOR): o recurso que a variável lê no alvo do golpe; `null` = quem montou o alvo não leu esse recurso. */
+  private medidaDoAlvo(alvo: AlvoDaFormula, recurso: RecursoDaVariavel): MedidaDaFormula | null {
+    if (recurso === 'hp') return alvo
+    if (recurso === 'sp') return alvo.sp ?? null
+    return alvo.escudo === undefined || alvo.escudo === null ? null : { atual: alvo.escudo, maximo: alvo.escudo }
+  }
+
+  /**
+   * L4 (FOR): "Vida", "Vida máxima", "Vida que falta", "SP", "SP máximo", "SP que falta" e "Escudo", com "do alvo" ou
+   * "de quem usa" no fim (sem nada = de quem usa), lidos na hora ("50 Vida que falta" na conta). `undefined` = não é
+   * uma delas (segue para o acumulador e os valores da ficha). O Escudo não tem máximo nem "que falta".
+   */
+  private variavelDaBatalha(): Parcial | null | undefined {
+    const primeira = this.olhar()
+    const recurso = primeira !== undefined && primeira.tipo === 'palavra' && Object.hasOwn(RECURSO_DA_VARIAVEL, primeira.chave) ? RECURSO_DA_VARIAVEL[primeira.chave] : undefined
+    if (recurso === undefined) return undefined
+    let k = 1
+    let qual: 'atual' | 'maximo' | 'falta' = 'atual'
+    if (this.casa(k, 'que', 'falta')) {
+      qual = 'falta'
+      k += 2
+    } else if (this.casa(k, 'maxima') || this.casa(k, 'maximo') || this.casa(k, 'max')) {
+      qual = 'maximo'
+      k += 1
+    } else if (this.casa(k, 'atual')) k += 1
+    const doAlvo = this.casa(k, 'do', 'alvo') || this.casa(k, 'da', 'alvo')
+    if (doAlvo) k += 2
+    else if (this.casa(k, 'de', 'quem', 'usa')) k += 3
+    const rotulo = this.lista
+      .slice(this.i, this.i + k)
+      .flatMap((token) => (token.tipo === 'palavra' ? [token.texto] : []))
+      .join(' ')
+    this.i += k
+    if (recurso === 'escudo' && qual !== 'atual') return this.falhar({ tipo: 'naoEntende' })
+    const { vidaDoAlvo } = this.ctx
+    if (doAlvo && vidaDoAlvo === null) return this.falhar({ tipo: 'precisaAlvo' })
+    const medida = doAlvo && vidaDoAlvo !== null ? this.medidaDoAlvo(vidaDoAlvo, recurso) : medidaDaFicha(this.ctx.personagem, this.ctx.sistema, recurso)
+    if (medida === null) return this.falhar({ tipo: 'naoEntende' })
+    const valor = qual === 'atual' ? medida.atual : qual === 'maximo' ? medida.maximo : Math.max(0, medida.maximo - medida.atual)
+    return { valor, conta: `${formatarNumero(valor)} ${rotulo}` }
+  }
+
+  /** L4 (FOR): o nível de agora de um acumulador de quem usa, pelo nome ("2 Fúria"); fora da batalha, 0. `undefined` = nenhum. */
+  private nivelDoAcumulador(): Parcial | undefined {
+    for (const acumulador of acumuladoresPelasPalavras(this.ctx.personagem)) {
+      if (!this.casa(0, ...acumulador.palavras)) continue
+      this.i += acumulador.palavras.length
+      const niveis = this.ctx.acumuladores
+      const valor = niveis !== undefined && Object.hasOwn(niveis, acumulador.id) ? (niveis[acumulador.id] ?? 0) : 0
+      return { valor, conta: `${formatarNumero(valor)} ${acumulador.nome}` }
+    }
+    return undefined
   }
 
   /**
@@ -623,7 +757,11 @@ function lerTrecho(limpo: string, texto: string, ctx: ContextoDaFormula): Leitur
   if (lista === null || lista.length === 0) return { tipo: 'naoEntende', texto }
   const leitor = new Leitor(lista, ctx, true)
   const lido = leitor.ler()
-  if (lido === null) return leitor.falha?.tipo === 'precisaArma' ? { tipo: 'precisaArma', conta: limpo } : { tipo: 'naoEntende', texto }
+  if (lido === null) {
+    if (leitor.falha?.tipo === 'precisaArma') return { tipo: 'precisaArma', conta: limpo }
+    // L4 (FOR): "Vida que falta do alvo" sem o alvo: a conta fecha alvo a alvo, como o "% da vida do alvo".
+    return leitor.falha?.tipo === 'precisaAlvo' ? { tipo: 'precisaAlvo' } : { tipo: 'naoEntende', texto }
+  }
   if (!Number.isFinite(lido.valor)) return { tipo: 'naoEntende', texto }
   const valor = Math.max(0, Math.floor(lido.valor))
   return { tipo: 'valor', valor, conta: `${lido.conta} = ${valor}` }

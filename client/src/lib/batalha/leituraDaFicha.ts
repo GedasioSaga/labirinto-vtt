@@ -1,7 +1,6 @@
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { CarriedItem } from '../../types/map'
-import type { RecursoDoSistema, SistemaDeRpg } from '../sistemaDeRpg'
-import { recursoDeVida } from '../vidaDaFicha'
+import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { PERFURACAO_MAX, PERFURACAO_MIN, type AcaoDaTecnica } from './combate'
 import { ATAQUE_SEM_ATRIBUTO, CAMPO_DO_ATRIBUTO_DO_ATAQUE, CAMPO_DO_DANO, normalizar } from './formula'
 import { municaoNaMochila, type MunicaoDaBala } from '../mochila/municao'
@@ -223,20 +222,8 @@ export function tecnicaPorId(personagem: Personagem, sistema: SistemaDeRpg, cart
   return tecnicasComForma(personagem, sistema).find((tecnica) => tecnica.cartao.id === cartaoId) ?? null
 }
 
-/**
- * O recurso do sistema que o custo cobra: "hp" = o de vida (`recursoDeVida`);
- * "sp" = o de energia com atual e máximo (no One Piece, o SP). `null` = o
- * sistema não tem.
- */
-export function recursoDoCusto(sistema: SistemaDeRpg, recurso: 'sp' | 'hp'): RecursoDoSistema | null {
-  if (recurso === 'hp') return recursoDeVida(sistema)
-  return sistema.recursos.find((candidato) => candidato.id === 'sp') ?? sistema.recursos.find((candidato) => candidato.tom === 'energia' && candidato.atualEMaximo === true) ?? null
-}
-
-/** O Escudo (Q4): o recurso de id ou nome "escudo". `null` = o sistema não tem. */
-export function recursoDoEscudo(sistema: SistemaDeRpg): RecursoDoSistema | null {
-  return sistema.recursos.find((candidato) => candidato.id === 'escudo' || normalizar(candidato.nome) === 'escudo') ?? null
-}
+// L4 (FOR): `recursoDoCusto` e `recursoDoEscudo` moram em lib/vidaDaFicha.ts (a fórmula os lê sem passar por aqui).
+export { recursoDoCusto, recursoDoEscudo } from '../vidaDaFicha'
 
 /** O molde das balas: a aba dos subcartões "Tipos de bala" da arma (`lib/sistemaOnePiece.ts`). */
 export const ABA_DAS_BALAS = 'balas'

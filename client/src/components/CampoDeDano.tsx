@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { atributoComposto } from '../lib/ajusteDaFicha'
-import { lerDano, normalizar } from '../lib/batalha/formula'
+import { lerDano, normalizar, variaveisEscondidasPeloAtributo } from '../lib/batalha/formula'
 import { lerDanoDoCartao } from '../lib/livros/saude'
 import type { CartaoDaFicha, Personagem } from '../lib/personagem'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
@@ -256,6 +256,8 @@ export function CampoDeDano({ rotulo, campoId, cartao, personagem, sistema, semD
     </button>
   )
 
+  // L4 (FOR): a variável da batalha ("Vida", "SP", "Escudo", o acumulador) que um atributo do sistema esconde (o atributo vence).
+  const escondidas = personalizado ? [] : variaveisEscondidasPeloAtributo(texto, sistema, personagem)
   return (
     <div className={`lb-field lb-dano${personalizado ? ' lb-dano--personalizado' : ''}`}>
       <div className="lb-dano__topo">
@@ -304,6 +306,11 @@ export function CampoDeDano({ rotulo, campoId, cartao, personagem, sistema, semD
         {previa.conta !== '' && <span className="lb-dano__conta">({previa.conta})</span>}
         {previa.frase !== '' && <span className="lb-dano__frase">{previa.frase}</span>}
       </p>
+      {escondidas.length > 0 && (
+        <p className="lb-field__hint" role="note">
+          {escondidas.map((palavra) => `"${palavra}"`).join(', ')} {escondidas.length === 1 ? 'é atributo' : 'são atributos'} do sistema: a fórmula lê o atributo, não a variável da batalha.
+        </p>
+      )}
     </div>
   )
 }

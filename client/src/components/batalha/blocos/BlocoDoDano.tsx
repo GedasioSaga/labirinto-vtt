@@ -103,16 +103,28 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
           ) : (
             <div className="lb-mec__linha lb-mec__linha--recuo">
               <CampoInteiro rotulo="Dano" valor={pelaVida.porcento} minimo={1} maximo={100} depois="% da vida" onChange={(porcento) => trocarDano({ ...dano, base: { ...pelaVida, porcento } })} />
-              <Escolha<'hpAtual' | 'hpMaximo'>
-                legenda="De qual vida do alvo"
+              <Escolha<'hpAtual' | 'hpMaximo' | 'hpQueFalta'>
+                legenda="De qual vida"
                 opcoes={[
                   { valor: 'hpAtual', rotulo: 'A atual' },
                   { valor: 'hpMaximo', rotulo: 'A máxima' },
+                  { valor: 'hpQueFalta', rotulo: 'A que falta' },
                 ]}
-                valor={pelaVida.de === 'hpMaximo' ? 'hpMaximo' : 'hpAtual'}
+                valor={pelaVida.de === 'hpMaximo' || pelaVida.de === 'hpQueFalta' ? pelaVida.de : 'hpAtual'}
                 onChange={(de) => trocarDano({ ...dano, base: { ...pelaVida, de } })}
               />
-              <p className="lb-field__hint">O app lê a vida de cada alvo na hora do golpe (o jogador não vê a do NPC: a conta é do mestre).</p>
+              <Escolha<'alvo' | 'quemUsa'>
+                legenda="De quem"
+                opcoes={[
+                  { valor: 'alvo', rotulo: 'Do alvo' },
+                  { valor: 'quemUsa', rotulo: 'De quem usa' },
+                ]}
+                valor={pelaVida.deQuem}
+                onChange={(deQuem) => trocarDano({ ...dano, base: { ...pelaVida, deQuem } })}
+              />
+              <p className="lb-field__hint">
+                {pelaVida.deQuem === 'alvo' ? 'O app lê a vida de cada alvo na hora do golpe (o jogador não vê a do NPC: a conta é do mestre).' : 'O app lê a vida de quem usa na hora do golpe.'}
+              </p>
             </div>
           )}
           <div className="lb-mec__marcas">

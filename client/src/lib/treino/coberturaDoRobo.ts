@@ -2,6 +2,7 @@ import type { BatalhaState } from '../../stores/batalha/tipos'
 import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, SaidaDaReacao } from '../batalha/combate'
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
+import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
@@ -133,6 +134,20 @@ export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
   /** Soma +N: o dano a mais, na base antes de multiplicar. */
   soma: MOTOR,
 } satisfies Record<Exclude<keyof MultiplicadorExtra, 'nome'>, Cobertura>
+
+/**
+ * Laboratório L4 (FOR): as variáveis da batalha na fórmula (a vida, a máxima e a que falta, o SP, o máximo e o que falta, e
+ * o Escudo, de quem usa e do alvo) e o nível do acumulador pelo nome, mais as bases "pela vida que falta" e "pela vida de
+ * quem usa". É motor: a fórmula lê na hora, e o robô, que bate com o golpe mais forte, faz a conta com a ficha de agora.
+ * O caso do robô: lib/treino/roboDaFormula.test.ts (a Fúria Crescente do Brakka nas mais usadas); o do motor:
+ * lib/batalha/variaveisNaFormula.test.ts.
+ */
+export const COBERTURA_DAS_VARIAVEIS_DA_FORMULA = {
+  hp: MOTOR,
+  sp: MOTOR,
+  escudo: MOTOR,
+  acumulador: MOTOR,
+} satisfies Record<RecursoDaVariavel | 'acumulador', Cobertura>
 
 // ─── Os efeitos da mecânica ─────────────────────────────────────────────────
 
