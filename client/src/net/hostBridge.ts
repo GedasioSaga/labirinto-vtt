@@ -1324,6 +1324,16 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const now = deps.now ?? Date.now
   /** Todo aviso desta ponte sai por aqui: a pilha do editor ou a da Visão de jogador. */
   const toastSink: ToastSink = deps.toasts ?? PILHA_DO_EDITOR
+  /**
+   * LC-3c (fila nº 7c (d)): os avisos de quem entra, volta ou cai ("Ana entrou e está sem personagem. Abra o Grupo…")
+   * duram `PLAYER_JOINED_TOAST_MS`; fechar a sala os dispensa (`stop`), senão o mestre lia "Abra o Grupo" sem mesa.
+   */
+  const joinToastIds = new Set<string>()
+  const pushJoinToast = (text: string, extras?: Parameters<ToastSink['push']>[3]): string => {
+    const id = toastSink.push('info', text, PLAYER_JOINED_TOAST_MS, extras)
+    joinToastIds.add(id)
+    return id
+  }
   const reportError = (context: string, error: unknown): void => {
     toastSink.push('error', `${context}: ${errorText(error)}`)
   }
@@ -2935,7 +2945,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       session?.tableScene() === null
         ? 'A tela da mesa conectou. Escolha a cena dela na página Mesa, em Tela da mesa.'
         : 'A tela da mesa conectou.'
-    toastSink.push('info', text, PLAYER_JOINED_TOAST_MS)
+    pushJoinToast(text)
   }
 
   const clearLoanTimer = () => {
@@ -2983,14 +2993,14 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       player.status === 'waiting'
         ? `${player.name} entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.`
         : `${player.name} voltou para a mesa online.`
-    toastSink.push('info', text, PLAYER_JOINED_TOAST_MS)
+    pushJoinToast(text)
   }
 
   /** CONTAS: "Ana entrou com a conta e recebeu Lírio" — as fichas dos personagens que o mestre deu à conta. */
   const announceAccountJoin = (entrou: ContaEntrou) => {
     const w = world()
     const names = entrou.tokenIds.map((tokenId) => [w.open, ...w.background].flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)?.name ?? tokenId)
-    toastSink.push('info', accountJoinText(entrou.nome, names), PLAYER_JOINED_TOAST_MS)
+    pushJoinToast(accountJoinText(entrou.nome, names))
   }
 
   /** O nome de cada token, em qualquer cena; token que sumiu fica com o id. */
@@ -3002,7 +3012,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
 
   /** MUNDO DO LIVRO: "beto entrou com Bruno Ferrolho" — como a conta, pelo nome digitado. */
   const announceNamedJoin = (entrou: FichasPeloNome) => {
-    toastSink.push('info', namedJoinText(entrou.nome, tokenNamesOf(entrou.tokenIds)), PLAYER_JOINED_TOAST_MS)
+    pushJoinToast(namedJoinText(entrou.nome, tokenNamesOf(entrou.tokenIds)))
   }
 
   /**
@@ -3033,10 +3043,10 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
 
   /** D2 e o nome repetido: o que a entrada pela conta ou pelo nome não conseguiu entregar. */
   const announceUndelivered = (playerId: string, nome: string, semToken: readonly PersonagemSemToken[], jaComOutro: readonly string[]) => {
-    if (jaComOutro.length > 0) toastSink.push('info', namedTakenText(nome, tokenNamesOf(jaComOutro)), PLAYER_JOINED_TOAST_MS)
+    if (jaComOutro.length > 0) pushJoinToast(namedTakenText(nome, tokenNamesOf(jaComOutro)))
     if (semToken.length === 0) return
     const actions = deps.restoreToken === undefined ? [] : [{ label: 'Pôr token', run: () => putTokens(playerId, semToken) }]
-    toastSink.push('info', noTokenText(semToken), PLAYER_JOINED_TOAST_MS, { actions })
+    pushJoinToast(noTokenText(semToken), { actions })
   }
 
   /**
@@ -3076,7 +3086,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const announceReclaim = (reclaimed: ReclaimedSeat) => {
     const w = world()
     const names = reclaimed.tokenIds.map((tokenId) => [w.open, ...w.background].flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)?.name ?? tokenId)
-    toastSink.push('info', reclaimText(reclaimed.name, names), PLAYER_JOINED_TOAST_MS, {
+    pushJoinToast(reclaimText(reclaimed.name, names), {
       grupo: 'Mesa retomada',
       actions: [{ label: 'Desfazer', run: () => undoReclaim(reclaimed.playerId) }],
     })
@@ -3109,7 +3119,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     const dropped = [...pendingDrops]
     pendingDrops.clear()
     if (session === null || dropped.length === 0) return
-    const toastId = toastSink.push('info', dropText(dropped.map(([, name]) => name)), PLAYER_JOINED_TOAST_MS)
+    const toastId = pushJoinToast(dropText(dropped.map(([, name]) => name)))
     for (const [playerId] of dropped) dropToasts.set(playerId, toastId)
   }
 
@@ -3128,7 +3138,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       dropToasts.delete(playerId)
       if (![...dropToasts.values()].includes(dropToast)) toastSink.dismiss(dropToast)
     }
-    toastSink.push('info', `${name} voltou`, PLAYER_JOINED_TOAST_MS)
+    pushJoinToast(`${name} voltou`)
   }
 
   const resetDrops = () => {
@@ -4870,6 +4880,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       setTravelLog([])
       // Sala fechada: quem "caiu" agora é o fim da sala, não uma queda.
       resetDrops()
+      // Sem sala, "entrou e está sem personagem" e "voltou" ficariam errados até o prazo deles (nº 7c (d)).
+      for (const id of joinToastIds) toastSink.dismiss(id)
+      joinToastIds.clear()
       // Sem sala, "Desembarcar" não teria a quem mandar.
       syncCaravanToasts([])
       pruneActionToasts()

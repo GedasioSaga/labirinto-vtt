@@ -251,7 +251,8 @@ test('a jogadora marca o Machado como Arma padrão pela tela dela: a marca muda 
 async function ateAVezDela(mestre: Page, menuDela: Locator): Promise<void> {
   const passar = mestre.getByRole('complementary', { name: 'Mesa da batalha' }).getByRole('button', { name: 'Passar a vez' })
   for (let vezes = 0; vezes < 3; vezes += 1) {
-    if (await menuDela.isVisible({ timeout: 3000 }).catch(() => false)) return
+    // O `isVisible` não espera (o `timeout` dele é ignorado): o `waitFor` dá os 3 s ao menu antes de passar a vez dela.
+    if (await menuDela.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) return
     await passar.click()
   }
   await expect(menuDela).toBeVisible({ timeout: ESPERA })

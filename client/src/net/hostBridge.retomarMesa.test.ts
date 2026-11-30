@@ -118,6 +118,15 @@ describe('hostBridge: retomar a mesa', () => {
     expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual(['Ana entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.'])
   })
 
+  // LC-3c (fila nº 7c (d)): o "Abra o Grupo, no livro da mesa" ficava até 10 s depois do "Voltar ao início".
+  it('fechar a sala dispensa os avisos de quem entrou: o "sem personagem" não fica na tela sem mesa', async () => {
+    const m = montar()
+    await m.bridge.start({ resume: false })
+    m.entra('c1', 'Ana')
+    await m.bridge.stop()
+    expect(useToastStore.getState().toasts.filter((t) => t.text.includes('sem personagem'))).toEqual([])
+  })
+
   it('start() sem opção também é a mesa de hoje', async () => {
     const m = montar()
     await m.bridge.start()
