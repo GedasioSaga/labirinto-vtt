@@ -110,13 +110,19 @@ function condicaoDoSeloNaMesa(antes: SeloDaBatalha, criadas: readonly CondicaoPr
  * de quando pegou (D6: a força não muda quando pega de novo). Exportada para o gatilho também somar a pilha (PENDENCIAS
  * nº 5). `doNovo` = a condição que o pedido novo escolheu (a variação e a própria da técnica que acertou de novo).
  */
-export function comPilhasDaMesa(criadas: readonly CondicaoPropria[], doNovo: CondicaoDoPedido | null = null): (antes: SeloDaBatalha, pilhas: number) => SeloDaBatalha {
+export function comPilhasDaMesa(
+  criadas: readonly CondicaoPropria[],
+  doNovo: CondicaoDoPedido | null = null,
+  atributoDeQuemPos: ((atributo: string) => number) | null = null,
+): (antes: SeloDaBatalha, pilhas: number) => SeloDaBatalha {
   return (antes, pilhas) => {
     const condicao = condicaoDoSeloNaMesa(antes, criadas, doNovo)
     if (condicao === null) return { ...antes, pilhas }
     const quemPos = antes.marcaDe ?? antes.posPor ?? null
     const forca = antes.regras?.forca
-    return seloComPilhas(antes, pilhas, traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos, forca), traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos, forca))
+    // Agarrão completo (30/11): o Efeito na vez pelo atributo de quem pôs em número dos dois lados, para a pilha nova o multiplicar.
+    const antigo = vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos, forca), atributoDeQuemPos)
+    return seloComPilhas(antes, pilhas, antigo, vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos, forca), atributoDeQuemPos))
   }
 }
 
@@ -179,7 +185,7 @@ function seloDoGolpe(
   // Rework das condições ("ao entrar"): a Contra-condição, o "se ganhar de novo" (o Queimando renova, o Envenenado soma pilha) e o teto.
   const selo = criarSelo(alvo.tokenId, pedido, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: golpe.nome })
   // Condições personalizáveis (D4): a variação e a própria da técnica somam pilha pela condição que ela escolheu.
-  return selosDaEntrada(entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas, condicaoDoPedido(golpe.selo, criadas)) }))
+  return selosDaEntrada(entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas, condicaoDoPedido(golpe.selo, criadas), atributoDeQuemPos) }))
 }
 
 /**
@@ -269,7 +275,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // Agarrão completo (30/11): e o Efeito na vez pelo atributo de quem pôs, em número (`vezEmNumeros`).
     const resolvido = vezEmNumeros(quedaEmNumeros(pedidoComACondicao(pedido, criadas(), quem.quemPos), atributoDeAgora(turnos, onde.tokenId, dele)), atributoDeQuemPos(turnos, quem.quemPos))
     const selo = criarSelo(onde.tokenId, resolvido, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), ...(quem.origem === undefined ? {} : { origem: quem.origem }) })
-    const entrada = entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas()) })
+    const entrada = entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas(), null, atributoDeQuemPos(turnos, quem.quemPos)) })
     const gravada = selosDaEntrada(entrada)
     if (gravada === null) return null
     const aoEntrar = entrada.tipo === 'entrou' ? efeitosAoEntrar(selo, onde.personagemId, quemNaFicha(quem.autor), gravada.selos) : { partes: [], notas: [] }
