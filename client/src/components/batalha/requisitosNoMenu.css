@@ -17,6 +17,16 @@
   background: var(--lb-color-brass);
   color: var(--lb-color-brass-contrast);
 }
+/* L4 (ACU): o teto por rodada da subida ("1/1 nesta rodada"), mais discreto que o medidor; cheio = já subiu tudo. */
+.bt-pip--teto {
+  background: transparent;
+  color: var(--lb-color-brass-bright);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass-soft);
+}
+.bt-pip--teto[data-cheio='sim'] {
+  color: var(--lb-color-brass);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass);
+}
 
 .bt-partes {
   display: flex;

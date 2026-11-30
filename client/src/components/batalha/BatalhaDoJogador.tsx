@@ -318,7 +318,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
       armas: golpesDeAtaque(personagem, sistema, combate, acoes, bonus, requisitos),
       habilidades: habilidades(acoes),
       contra: { armas: golpesDeAtaque(personagem, sistema, combate, null, bonus, requisitos), habilidades: habilidades(null) },
-      medidores: personagem !== null && sistema !== null ? medidoresDaFicha(personagem, sistema, combate, (_cartaoId, nome) => nivelNosSelos(seloDaCarta, nome)) : undefined,
+      medidores: personagem !== null && sistema !== null ? medidoresDaFicha(personagem, sistema, combate, (_cartaoId, nome) => nivelNosSelos(seloDaCarta, nome), estado.rodada) : undefined,
       // C4: inimigos do mais perto ao mais longe, aliados depois, ele por último.
       alvos: alvosNaOrdemDaMira(alvosPara(cartaQueAge), fichas, cartaQueAge.tokenId, tamanhoDaCasa, mapaDaMira, condicoesDaMira),
       // F3: a tira Transformação (com a prévia dos números da ficha dele).

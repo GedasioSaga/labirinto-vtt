@@ -204,14 +204,15 @@ export const PERSONAS: readonly PersonaDoLaboratorio[] = [kael, morvath, yume, m
 /**
  * L4 (ACU, o pedido do dono de 27-28/11): o Vagn do kit magnético, fora das 11 personas (o estresse e o balanceador não o
  * veem; só a jornada da pergunta do acumulador). O Soco Magnético (Ação Livre, até 12 casas: a Arena põe os lados longe, não erra, 25) leva a Carga Magnética:
- * sobe 1 ao acertar, só com Sim na pergunta "O alvo tem algo magnético?" (o NPC responde Não).
+ * sobe 1 ao acertar, no máximo 1 por rodada (o chip "1/1 nesta rodada"), só com Sim na pergunta "O alvo tem algo
+ * magnético?" (o NPC responde Não).
  */
 export const CARGA_DO_VAGN: AcumuladorDaFicha = {
   v: VERSAO_DO_ACUMULADOR,
   id: 'acu_carga_magnetica',
   nome: 'Carga Magnética',
   maximo: 3,
-  sobe: [{ quando: 'acerta', quanto: 1, pergunta: { texto: 'O alvo tem algo magnético?', padrao: false } }],
+  sobe: [{ quando: 'acerta', quanto: 1, porRodada: 1, pergunta: { texto: 'O alvo tem algo magnético?', padrao: false } }],
   desce: [{ quando: 'fimDaBatalha' }],
   ganho: { ganho: 'nada' },
 }

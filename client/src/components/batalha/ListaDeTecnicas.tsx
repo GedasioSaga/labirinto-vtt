@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type Ref, type UIEvent } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type Ref, type UIEvent } from 'react'
 import { CUSTO_MAX } from '../../lib/batalha/combate'
 import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
 import { ContaComBonus } from './ContaComBonus'
@@ -221,7 +221,8 @@ export function semRolarDeLado(evento: UIEvent<HTMLElement>) {
 export function CabecaDaVez({ quem, pips, carga, titulo, medidores, partes }: { quem: string; pips: readonly PipDaVez[] | null; carga: number; titulo?: string; medidores?: readonly MedidorNaTela[]; partes?: PartesNaTela | null }) {
   const textoCarga = textoDaCarga(carga)
   // REQUISITOS G: cada acumulador da ficha vira um medidor ("POLARIDADE 1/3").
-  const textosDosMedidores = (medidores ?? []).map((medidor) => `${medidor.nome} ${medidor.nivel} de ${medidor.maximo}`)
+  // L4 (ACU): com teto por rodada, "subiu 1 de 1 nesta rodada".
+  const textosDosMedidores = (medidores ?? []).map((medidor) => `${medidor.nome} ${medidor.nivel} de ${medidor.maximo}${medidor.naRodada === undefined ? '' : `, subiu ${medidor.naRodada.subiu} de ${medidor.naRodada.teto} nesta rodada`}`)
   return (
     <>
     <div className="bt-vez__cabeca">
@@ -238,9 +239,16 @@ export function CabecaDaVez({ quem, pips, carga, titulo, medidores, partes }: { 
           </span>
         )}
         {(medidores ?? []).map((medidor) => (
-          <span key={medidor.id} className="bt-pip bt-pip--medidor" data-cheio={medidor.nivel >= medidor.maximo ? 'sim' : undefined} aria-hidden="true">
-            {medidor.nome} {medidor.nivel}/{medidor.maximo}
-          </span>
+          <Fragment key={medidor.id}>
+            <span className="bt-pip bt-pip--medidor" data-cheio={medidor.nivel >= medidor.maximo ? 'sim' : undefined} aria-hidden="true">
+              {medidor.nome} {medidor.nivel}/{medidor.maximo}
+            </span>
+            {medidor.naRodada !== undefined && (
+              <span className="bt-pip bt-pip--teto" data-cheio={medidor.naRodada.subiu >= medidor.naRodada.teto ? 'sim' : undefined} aria-hidden="true">
+                {medidor.naRodada.subiu}/{medidor.naRodada.teto} nesta rodada
+              </span>
+            )}
+          </Fragment>
         ))}
       </div>
     </div>

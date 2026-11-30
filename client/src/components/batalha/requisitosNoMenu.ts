@@ -1,7 +1,8 @@
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { CombateDoPersonagem } from '../../lib/batalha/combate'
-import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
+import { acumuladoresDoPersonagem, chaveDaSubida, jaSubiuNaRodada, nivelDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
+import type { AcumuladorDaFicha } from '../../lib/batalha/requisitos/modelo'
 import { contadorDoPersonagem } from '../../lib/batalha/contador'
 import { partesEmOrdem } from '../../lib/batalha/mecanicasAMao'
 import { NOME_DO_TIPO } from '../../lib/batalha/mecanica/golpe'
@@ -32,6 +33,20 @@ export interface MedidorNaTela {
   nome: string
   nivel: number
   maximo: number
+  /**
+   * L4 (ACU, sobra do kit magnético): o teto por rodada da 1ª regra de subir com teto, e quanto ela já deu nesta rodada
+   * ("1/1 nesta rodada"). Ausente = sem regra com teto, ou sem a rodada.
+   */
+  naRodada?: { subiu: number; teto: number }
+}
+
+/** L4 (ACU): a 1ª regra de subir com "no máximo N por rodada" e quanto ela já subiu na `rodada`; nenhuma = `undefined`. */
+function tetoNaRodada(acumulador: AcumuladorDaFicha, combate: CombateDoPersonagem | undefined, rodada: number): MedidorNaTela['naRodada'] {
+  for (const [indice, regra] of acumulador.sobe.entries()) {
+    if (regra.quando === 'naoLida' || regra.porRodada === undefined) continue
+    return { subiu: Math.min(regra.porRodada, jaSubiuNaRodada(combate, chaveDaSubida(acumulador.id, indice), rodada)), teto: regra.porRodada }
+  }
+  return undefined
 }
 
 function chaveDoNome(nome: string): string {
@@ -43,13 +58,17 @@ function chaveDoNome(nome: string): string {
  * `contador.ts`) entra com o nível que quem monta sabe ler (`nivelDoContador`); o bloco novo com o mesmo
  * nome vence. Sem nenhum = lista vazia.
  */
-export function medidoresDaFicha(personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, nivelDoContador: (cartaoId: string, nome: string) => number): MedidorNaTela[] {
-  const medidores: MedidorNaTela[] = acumuladoresDoPersonagem(personagem).map((acumulador) => ({
-    id: acumulador.id,
-    nome: acumulador.nome.trim() || 'Acumulador',
-    nivel: Math.min(acumulador.maximo, nivelDoAcumulador(combate, acumulador.id)),
-    maximo: acumulador.maximo,
-  }))
+export function medidoresDaFicha(personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, nivelDoContador: (cartaoId: string, nome: string) => number, rodada?: number): MedidorNaTela[] {
+  const medidores: MedidorNaTela[] = acumuladoresDoPersonagem(personagem).map((acumulador) => {
+    const naRodada = rodada === undefined ? undefined : tetoNaRodada(acumulador, combate, rodada)
+    return {
+      id: acumulador.id,
+      nome: acumulador.nome.trim() || 'Acumulador',
+      nivel: Math.min(acumulador.maximo, nivelDoAcumulador(combate, acumulador.id)),
+      maximo: acumulador.maximo,
+      ...(naRodada === undefined ? {} : { naRodada }),
+    }
+  })
   const antigo = contadorDoPersonagem(personagem, sistema)
   const maximo = antigo === null ? 0 : antigo.leitura.danoPorNivel.length
   if (antigo !== null && maximo > 0 && !medidores.some((medidor) => chaveDoNome(medidor.nome) === chaveDoNome(antigo.leitura.nome)))

@@ -80,6 +80,7 @@ import { ehAlvoDeMod, ehNomeDeSelo } from '../lib/batalha/selos'
 import type { DuracaoDaExtra } from '../lib/batalha/turnos'
 import {
   ACUMULADORES_DO_DONO_MAX,
+  CHAVE_DA_SUBIDA_MAX,
   APARENCIAS_MAX,
   CARTAS_PARA_JOGADOR_MAX,
   CARTOES_NO_COMBATE_MAX,
@@ -112,7 +113,7 @@ import {
   type VidaNaCarta,
 } from '../lib/batalha/vistaDoJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../lib/condicoes/leitura'
-import { NIVEL_DO_ACUMULADOR_MAX } from '../lib/batalha/requisitos/modelo'
+import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../lib/batalha/requisitos/modelo'
 
 /**
  * BATALHA ONE PIECE, F1 (seção 3 de docs/planos/batalha-one-piece-f1-plano.md):
@@ -1315,6 +1316,14 @@ function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unk
     const niveis: Record<string, number> = {}
     for (const [id, nivel] of entradas) if (typeof nivel === 'number') niveis[id] = nivel
     combate.acumuladores = niveis
+  }
+  // L4 (ACU): as contas do teto por rodada; aditivo e tolerante (a torta sai calada, o combate fica).
+  if (isRecord(value.subidasNaRodada)) {
+    const contas: Record<string, { rodada: number; n: number }> = {}
+    for (const [chave, conta] of Object.entries(value.subidasNaRodada).slice(0, ACUMULADORES_DO_DONO_MAX)) {
+      if (textoAte(chave, 1, CHAVE_DA_SUBIDA_MAX) && isRecord(conta) && inteiroAte(conta.rodada, 1, Number.MAX_SAFE_INTEGER) && inteiroAte(conta.n, 1, SUBIDAS_POR_RODADA_MAX)) contas[chave] = { rodada: conta.rodada, n: conta.n }
+    }
+    if (Object.keys(contas).length > 0) combate.subidasNaRodada = contas
   }
   // R5: sem reação até a vez dele; R1: os lembretes da marca do atirador.
   if (value.semReacao !== undefined) {

@@ -1689,6 +1689,8 @@ export function combateDoJogador(meu: CombateParaJogador | undefined, chaveDaVez
   if (meu.evoluidas !== undefined && meu.evoluidas.length > 0) combate.evoluidas = meu.evoluidas
   // REQUISITOS C: os níveis dos acumuladores (o menu apaga pelo requisito e soma o ganho no dano).
   if (meu.acumuladores !== undefined) combate.acumuladores = meu.acumuladores
+  // L4 (ACU): o teto por rodada das subidas (o chip "1/1 nesta rodada").
+  if (meu.subidasNaRodada !== undefined) combate.subidasNaRodada = meu.subidasNaRodada
   // R5: sem reação até a vez dele (o "reação livre" dos requisitos).
   if (meu.semReacao === true) combate.semReacao = true
   return combate

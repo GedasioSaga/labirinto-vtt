@@ -49,7 +49,8 @@ import {
 } from './combate'
 import { mudancaDoSelo } from './alcance/doGolpe'
 import { chavesDoDono, saidasTiradasPeloAtacante } from './mecanicasAMao'
-import { NIVEL_DO_ACUMULADOR_MAX } from './requisitos/modelo'
+import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from './requisitos/modelo'
+import type { SubidaNaRodada } from './combate'
 import { corDaEquipe, equipeDe, equipesNaLeitura, ladoNaBatalha, NOME_DA_EQUIPE_MAX, NOME_DA_EQUIPE_PADRAO, quemLutaPeloDono, type Equipe, type LadosDaBatalha } from './equipes'
 import type { JudgeNaCena } from './judge'
 import { limiteDeArmas, recursoDoEscudo } from './leituraDaFicha'
@@ -330,6 +331,11 @@ export interface CombateParaJogador {
   evoluidas?: string[]
   /** REQUISITOS C: o nível de cada acumulador DELE (id → nível), para o menu apagar "Falta: Polaridade 2, tem 1". Ausente = todos em 0. */
   acumuladores?: Record<string, number>
+  /**
+   * L4 (ACU, sobra do kit magnético): o que cada regra de subir com teto já deu NESTA rodada ("<id>#<regra>" → quantas),
+   * para o chip "1/1 nesta rodada" no topo do menu dele. Ausente = nenhuma subiu nesta rodada.
+   */
+  subidasNaRodada?: Record<string, SubidaNaRodada>
   /**
    * Invocação F3: os invocados DESTE dono, esperando o mestre colocar (`posto` false) ou já no mapa. Só do
    * personagem dele: o nome e a opção, nunca números (o HP do invocado vai no bando, só do lado do dono).
@@ -880,8 +886,14 @@ function comPassivasDoDono(meu: CombateParaJogador, combate: CombateDoPersonagem
   // REQUISITOS C: os níveis dos acumuladores dele (só id e número; o nome vem da ficha dele).
   const acumuladores = Object.entries(combate.acumuladores ?? {}).filter(([id, nivel]) => id.length >= 1 && id.length <= ID_DO_CARTAO_MAX && Number.isInteger(nivel) && nivel > 0 && nivel <= NIVEL_DO_ACUMULADOR_MAX)
   if (acumuladores.length > 0) meu.acumuladores = Object.fromEntries(acumuladores.slice(0, ACUMULADORES_DO_DONO_MAX))
+  // L4 (ACU): as contas do teto por rodada (só id da regra e números), para o chip "1/1 nesta rodada".
+  const subidas = Object.entries(combate.subidasNaRodada ?? {}).filter(([chave, conta]) => chave.length >= 1 && chave.length <= CHAVE_DA_SUBIDA_MAX && Number.isInteger(conta.rodada) && conta.rodada >= 1 && Number.isInteger(conta.n) && conta.n >= 1 && conta.n <= SUBIDAS_POR_RODADA_MAX)
+  if (subidas.length > 0) meu.subidasNaRodada = Object.fromEntries(subidas.slice(0, ACUMULADORES_DO_DONO_MAX).map(([chave, conta]) => [chave, { rodada: conta.rodada, n: conta.n }]))
   return meu
 }
+
+/** L4 (ACU): o tamanho da chave de uma regra com teto no recorte ("<id do acumulador>#<índice>"). */
+export const CHAVE_DA_SUBIDA_MAX = 40
 
 /**
  * Rework das condições (E9): para cada lembrete "Tentar sair" que já saiu em `meu.lembretes` (o filtro do dono), o

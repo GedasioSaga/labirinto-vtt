@@ -295,7 +295,7 @@ function evoluirDoMestre(mesa: Mesa, turnos: TurnosDaCena, carta: CartaDaOrdem, 
 function medidoresDoMestre(mesa: Mesa, turnos: TurnosDaCena, carta: CartaDaOrdem, personagem: Personagem | null) {
   const { sistema } = mesa
   if (personagem === null || sistema === null) return undefined
-  return medidoresDaFicha(personagem, sistema, turnos.combate?.[personagem.id], (cartaoId) => nivelDoContador(turnos, carta.tokenId, cartaoId))
+  return medidoresDaFicha(personagem, sistema, turnos.combate?.[personagem.id], (cartaoId) => nivelDoContador(turnos, carta.tokenId, cartaoId), turnos.rodada)
 }
 
 /** O "clicar na ficha escolhe o alvo" do menu do centro. Fora do componente: o efeito do `MenuDaVez` depende da identidade dela. */
