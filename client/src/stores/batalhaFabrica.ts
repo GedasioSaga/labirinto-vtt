@@ -370,9 +370,49 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
  * e grava as fichas só pela `mesa` e rola o d20 só por `deps.rolarD20`. Cada
  * chamada é uma store separada, com as cenas dela; só o contador
  * `ultimoSeqDeEfeito` (`stores/batalha/cena.ts`) é do módulo (sobe sempre, não atrapalha ninguém).
+ * O treino, o duelo e a luta v4 (`deps.treino`) usam a store que não copia as ações (`storeSemCopiarAsAcoes`).
  */
 export function criarBatalhaStore(mesa: MesaDaBatalha, deps: DependenciasDaBatalha): StoreApi<BatalhaState> {
+  if (deps.treino === true) return storeSemCopiarAsAcoes((set, get) => estadoDaBatalha(mesa, deps, set, get))
   return createStore<BatalhaState>()((set, get) => estadoDaBatalha(mesa, deps, set, get))
+}
+
+/**
+ * B1 do balanceador (otimização, sem mudar regra): a store do treino, do duelo e da luta v4, que ninguém escuta
+ * pelo React. Faz o mesmo que o `createStore` do zustand (cada gravação dá um estado novo e o velho não muda; os
+ * ouvintes recebem o novo e o velho), mas as ações (as funções do estado) moram no protótipo: a gravação copia só
+ * os dados (as cenas, o anúncio), não as centenas de ações. No zustand essa cópia era o maior custo próprio das 100
+ * lutas 6x6 (0,9 s de 4,8 s, perfil de 30/11/2026). Invariante: `Object.keys(getState())` lista só os dados; nada
+ * do treino espalha o estado (`...getState()`) nem o lê por `Object.keys`.
+ */
+function storeSemCopiarAsAcoes(criar: (set: StoreApi<BatalhaState>['setState'], get: StoreApi<BatalhaState>['getState']) => BatalhaState): StoreApi<BatalhaState> {
+  let estado: BatalhaState
+  let acoes: object = {}
+  const ouvintes = new Set<(novo: BatalhaState, antes: BatalhaState) => void>()
+  const setState: StoreApi<BatalhaState>['setState'] = (parcial: BatalhaState | Partial<BatalhaState> | ((antes: BatalhaState) => BatalhaState | Partial<BatalhaState>), trocar?: boolean) => {
+    const proximo = typeof parcial === 'function' ? parcial(estado) : parcial
+    if (Object.is(proximo, estado)) return
+    const antes = estado
+    estado = trocar === true ? (proximo as BatalhaState) : (Object.assign(Object.create(acoes) as BatalhaState, estado, proximo))
+    ouvintes.forEach((ouvinte) => ouvinte(estado, antes))
+  }
+  const getState = (): BatalhaState => estado
+  const inicial = criar(setState, getState)
+  const dados: Record<string, unknown> = {}
+  const soAcoes: Record<string, unknown> = {}
+  for (const [chave, valor] of Object.entries(inicial)) (typeof valor === 'function' ? soAcoes : dados)[chave] = valor
+  acoes = soAcoes
+  estado = Object.assign(Object.create(acoes) as BatalhaState, dados)
+  const comeco = estado
+  return {
+    setState,
+    getState,
+    getInitialState: () => comeco,
+    subscribe: (ouvinte) => {
+      ouvintes.add(ouvinte)
+      return () => ouvintes.delete(ouvinte)
+    },
+  }
 }
 
 /**
