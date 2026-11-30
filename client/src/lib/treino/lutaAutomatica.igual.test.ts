@@ -12,7 +12,6 @@
  * Hash diferente = a otimização mudou a regra (risco 2 do plano). Só regrave as constantes quando uma etapa que
  * MUDA a regra (não a B1) pedir, e diga no commit qual mudança de regra foi.
  */
-import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { chaveDaVez } from '../batalha/combate'
 import { CONDICOES_DO_LABORATORIO, PERSONAS, presa, SISTEMA_DO_LABORATORIO, bastiao, brakka, cleriga, mira, kael, morvath, yume, sombra, geomante, lyra, rosa } from '../laboratorio/personas.testkit'
@@ -51,9 +50,9 @@ const CAMPOS_DE_RELOGIO = new Set(['quando', 'ausenteDesde', 'criadoEm', 'atuali
 /** Os ids sorteados (`crypto.randomUUID`): viram o número da primeira aparição, por luta. */
 const ID_SORTEADO = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
 
-/** O hash de tudo o que a luta mostrou, sem a hora e com os ids sorteados na ordem em que apareceram; `novaLuta` zera a numeração. */
-function novoHash(): { somar: (valor: unknown) => void; novaLuta: () => void; fim: () => string } {
-  const hash = createHash('sha256')
+/** O texto de tudo o que a luta mostrou (para o sha256), sem a hora e com os ids sorteados na ordem em que apareceram; `novaLuta` zera a numeração. */
+function novoRegistro(): { somar: (valor: unknown) => void; novaLuta: () => void; fim: () => string } {
+  const linhas: string[] = []
   let ids = new Map<string, string>()
   const semRelogio = (chave: string, valor: unknown): unknown => (CAMPOS_DE_RELOGIO.has(chave) ? undefined : valor)
   const somar = (valor: unknown): void => {
@@ -62,17 +61,23 @@ function novoHash(): { somar: (valor: unknown) => void; novaLuta: () => void; fi
       ids.set(id, visto)
       return visto
     })
-    hash.update(`${texto}\n`)
+    linhas.push(`${texto}\n`)
   }
-  return { somar, novaLuta: () => { ids = new Map() }, fim: () => hash.digest('hex') }
+  return { somar, novaLuta: () => { ids = new Map() }, fim: () => linhas.join('') }
+}
+
+/** O sha256 (hex) do texto inteiro: o mesmo que somar linha a linha num hash só. */
+async function sha256(texto: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 const seisDe = (ficha: Personagem, lado: LadoDoTreino): EscolhaDaVaga[] => Array.from({ length: 6 }, () => ({ ficha, lado }))
 const lado = (fichas: readonly Personagem[], deQual: LadoDoTreino): EscolhaDaVaga[] => fichas.map((ficha) => ({ ficha, lado: deQual }))
 
 /** O treino passo a passo: cada passo, a linha nova do registro e o resumo do fim. */
-function hashDoTreino(pedidoDa: (semente: number) => PedidoDeLuta): string {
-  const hash = novoHash()
+function textoDoTreino(pedidoDa: (semente: number) => PedidoDeLuta): string {
+  const hash = novoRegistro()
   for (const semente of SEMENTES) {
     hash.novaLuta()
     const luta = comecarLuta(pedidoDa(semente))
@@ -102,8 +107,8 @@ function contaDoToken(duelo: DueloGravado, tokenId: string): string {
 }
 
 /** O duelo jogado pelos dois robôs (como `duelarComRobos` de duelo.test.ts): o hash de cada estado e do fim. */
-function hashDoDuelo(a: readonly Personagem[], b: readonly Personagem[]): string {
-  const hash = novoHash()
+function textoDoDuelo(a: readonly Personagem[], b: readonly Personagem[]): string {
+  const hash = novoRegistro()
   for (const semente of SEMENTES) {
     hash.novaLuta()
     const motor = motorDa(SISTEMA_DO_TESTE, semente)
@@ -115,7 +120,7 @@ function hashDoDuelo(a: readonly Personagem[], b: readonly Personagem[]): string
       if (jogadas > JOGADAS_MAX) throw new Error('o duelo não acabou')
       const { turnos, regras } = duelo.cena
       const chaveDeAgora = turnos.vez === null ? null : chaveDaVez(turnos.rodada, turnos.vez)
-      const golpesNaVez = golpesDaVez !== null && golpesDaVez.chave === chaveDeAgora ? golpesDaVez.golpes : 0
+      const golpesNaVez: number = golpesDaVez !== null && golpesDaVez.chave === chaveDeAgora ? golpesDaVez.golpes : 0
       const jogada = jogadaDoRobo({ turnos, regras, vagas: duelo.lutadores.vagas, personagens: duelo.lutadores.personagens, sistema: motor.sistema, golpesNaVez })
       if (jogada === null) throw new Error('o robô ficou sem jogada')
       let tentativas: JogadaDoDuelo[]
@@ -140,8 +145,8 @@ function hashDoDuelo(a: readonly Personagem[], b: readonly Personagem[]): string
 }
 
 /** A luta v4 em times, as duas contas jogadas pelo robô (como `proximaDoRobo` de luta.test.ts). */
-function hashDaLutaV4(a: readonly Personagem[], b: readonly Personagem[]): string {
-  const hash = novoHash()
+function textoDaLutaV4(a: readonly Personagem[], b: readonly Personagem[]): string {
+  const hash = novoRegistro()
   const inscricao = (contaId: string, nome: string, deQual: LadoDoTreino, fichas: readonly Personagem[]): InscricaoNaLuta => ({ contaId, nome, papel: 'jogador', lado: deQual, fichas: fichas.map((ficha) => daConta(ficha, contaId)) })
   for (const semente of SEMENTES) {
     hash.novaLuta()
@@ -179,11 +184,11 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
     expect(new Set([...PERSONAS, presa].map((persona) => persona.ficha.nome)).size).toBe(12)
   })
 
-  it('treino, duelo e luta v4: o mesmo hash de antes', { timeout: TETO_DO_TESTE_MS }, () => {
-    const visto = {
-      treino2x1: hashDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: doisContraUm(), semente, opcoes: OPCOES_DO_TREINO })),
-      treino6x6: hashDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...seisDe(MARINHEIRO, 'a'), ...seisDe(MARINHEIRO, 'b')]), semente, opcoes: OPCOES_DO_TREINO })),
-      personas6x6: hashDoTreino((semente) => ({
+  it('treino, duelo e luta v4: o mesmo hash de antes', { timeout: TETO_DO_TESTE_MS }, async () => {
+    const conteudos = {
+      treino2x1: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: doisContraUm(), semente, opcoes: OPCOES_DO_TREINO })),
+      treino6x6: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...seisDe(MARINHEIRO, 'a'), ...seisDe(MARINHEIRO, 'b')]), semente, opcoes: OPCOES_DO_TREINO })),
+      personas6x6: textoDoTreino((semente) => ({
         sistema: SISTEMA_DO_LABORATORIO,
         lutadores: lutadoresDe([
           ...lado([kael, morvath, yume, mira, presa, sombra].map((persona) => persona.ficha), 'a'),
@@ -193,7 +198,7 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
         opcoes: OPCOES_DO_BALANCEADOR,
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
-      personas2x1: hashDoTreino((semente) => ({
+      personas2x1: textoDoTreino((semente) => ({
         sistema: SISTEMA_DO_LABORATORIO,
         lutadores: semente % 2 === 0
           ? lutadoresDe([...lado([mira.ficha, presa.ficha], 'a'), ...lado([bastiao.ficha], 'b')])
@@ -202,11 +207,12 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
         opcoes: OPCOES_DO_BALANCEADOR,
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
-      duelo2x1: hashDoDuelo([ze(60), LIA], [MARINHEIRO]),
-      duelo6x6: hashDoDuelo(MARINHEIROS, MARINHEIROS),
-      lutaV4_2x1: hashDaLutaV4([ze(60), LIA], [MARINHEIRO]),
-      lutaV4_6x6: hashDaLutaV4(MARINHEIROS, MARINHEIROS),
+      duelo2x1: textoDoDuelo([ze(60), LIA], [MARINHEIRO]),
+      duelo6x6: textoDoDuelo(MARINHEIROS, MARINHEIROS),
+      lutaV4_2x1: textoDaLutaV4([ze(60), LIA], [MARINHEIRO]),
+      lutaV4_6x6: textoDaLutaV4(MARINHEIROS, MARINHEIROS),
     }
+    const visto = Object.fromEntries(await Promise.all(Object.entries(conteudos).map(async ([nome, texto]) => [nome, await sha256(texto)] as const)))
     console.info(`[B1 igual] ${JSON.stringify(visto)}`)
     expect(visto).toEqual(GRAVADO)
   })
