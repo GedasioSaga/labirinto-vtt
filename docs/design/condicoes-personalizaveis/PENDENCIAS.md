@@ -37,14 +37,14 @@ mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condiç�
    **FEITO (LC, 30/11, 8d978e29f), decisão do Claude:** o selo "só o nome" não acende pastilha nenhuma (`chavesDosSelos`): a pastilha leva a regra ao mapa (o Lento corta, o "Não pode se mover" prende) e o "só o nome" não tem regra. A pílula da batalha segue com o nome. O Lento com a regra continua cortando.
 
 ### Telas
-5. **"Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só o nome" (D9), e o item não tem pilhas nem força.
-6. Enquanto a técnica tem "Regra própria (de antes)", os botões Ajustar e Criar ficam apagados, com um title que explica.
-7. Livros não tem "Abrir a habilidade": o texto manda abrir, mas nenhum botão leva até o cartão.
-8. Uma variação cuja original saiu do catálogo não aparece na lista; ela só é contada numa nota.
-9. A condição própria da habilidade não guarda o símbolo digitado, porque `CondicaoNaHabilidade` não tem `texto`. A tela avisa.
-10. O `BonecoDaCondicao` puxa `stores/` para o editor puro pelo fecho dos imports, e o bundle do site cresce.
-11. **Jogador no navegador cria a condição e o mestre aprova pela aba: não feito por cliques.** Essa jornada precisa do jogador da LAN com WebSocket de mentira. Os dois caminhos estão cobertos em `lib/condicoes/dosJogadores.test.ts`: o fio real da LAN e a op `mecanicaProposta` do site.
-12. O papel do editor da habilidade atualiza com um atraso curto (`useDeferredValue`). Um print tirado logo depois de salvar pode sair com o texto anterior; a jornada espera o texto novo antes da foto.
+5. **FEITO nas peças (LC-2, ad81dd478; o item vai com o 15).** **"Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só o nome" (D9), e o item não tem pilhas nem força.
+6. **FEITO (LC-2, ad81dd478: botão "Ver a regra de antes").** Enquanto a técnica tem "Regra própria (de antes)", os botões Ajustar e Criar ficam apagados, com um title que explica.
+7. **FEITO (LC-2, ad81dd478).** Livros não tem "Abrir a habilidade": o texto manda abrir, mas nenhum botão leva até o cartão.
+8. **FEITO (LC-2, ad81dd478: listada com a marca "A original saiu").** Uma variação cuja original saiu do catálogo não aparece na lista; ela só é contada numa nota.
+9. **FEITO (LC-2, ad81dd478; mecânica 9).** A condição própria da habilidade não guarda o símbolo digitado, porque `CondicaoNaHabilidade` não tem `texto`. A tela avisa.
+10. **FEITO (LC-2, ad81dd478: o motor carrega sob demanda; bundle no PLANO do laboratório, LC-2).** O `BonecoDaCondicao` puxa `stores/` para o editor puro pelo fecho dos imports, e o bundle do site cresce.
+11. **ABERTO (LC-2 não fez; o que falta está no PLANO do laboratório, LC, "Ficou da LC-2" item f).** **Jogador no navegador cria a condição e o mestre aprova pela aba: não feito por cliques.** Essa jornada precisa do jogador da LAN com WebSocket de mentira. Os dois caminhos estão cobertos em `lib/condicoes/dosJogadores.test.ts`: o fio real da LAN e a op `mecanicaProposta` do site.
+12. **FEITO (regra no §7 do PLANO do laboratório).** O papel do editor da habilidade atualiza com um atraso curto (`useDeferredValue`). Um print tirado logo depois de salvar pode sair com o texto anterior; a jornada espera o texto novo antes da foto.
 
 ### Texto
 13. O PLANO §1 tem 3 linhas que não foram feitas:
@@ -66,7 +66,7 @@ mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condiç�
     **30/11 (LC-1):** a frase foi devolvida para as notas da próxima versão ("Atualize todos os PCs no mesmo dia"); quem publica a põe.
 
 ### Ferramenta
-17. O `ux-driver medir` não foi usado. As telas só existem com o disco de mentira do `addInitScript` (`e2e/helpers/mestreDeMentira.ts`), que o ux-driver não instala, e a medida foi feita dentro da jornada com os mesmos sinais.
+17. **FEITO (LC-2): medido pela jornada (`e2e/helpers/medirNaJornada.ts`). Nota: o `ux-driver medir` precisa do disco de mentira (`e2e/helpers/mestreDeMentira.ts`) para abrir estas telas; até ele saber instalar o `addInitScript`, a medida destas telas é pela jornada.** O `ux-driver medir` não foi usado. As telas só existem com o disco de mentira do `addInitScript` (`e2e/helpers/mestreDeMentira.ts`), que o ux-driver não instala, e a medida foi feita dentro da jornada com os mesmos sinais.
 
 ## Vermelhos da suíte que não são desta leva
 

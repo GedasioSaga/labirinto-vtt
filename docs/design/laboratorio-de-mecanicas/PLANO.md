@@ -477,14 +477,44 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `COBERTURA_DAS_OPCOES_DO_BLOQUEIO` (`alvoMas` e `desviaTira`, MOTOR); (d) o 3 não tem teste vermelho possível
     (nenhum nome tem alcance pelo nome hoje); (e) o recorte do jogador não leva `regras`, então a nota do 2 só aparece no
     mestre (vai com o 23).
+  - **LC-2 (telas e jornada), 30/11: FEITA em parte** (commits ad81dd478 e ede94971e). Feitos: 5 (nas peças), 6, 7, 8, 9,
+    10, 12 e 17. Decisões do Claude (o dono não responde; desfazíveis): (i) a chave nova `propria.texto` (9) e o `ajuste`
+    nas peças (5) sobem a mecânica para a **9** (`precisaDaVersao9`; a 8 já pode estar na 0.6.19), e a técnica de antes
+    regrava igual; (ii) o motor do boneco (10) carrega sob demanda (`import()` dentro do `BonecoDaCondicao`), em vez de
+    sumir do site: o site e a LAN seguem com o boneco; (iii) o "Abrir a habilidade" (7) abre a ficha em Editar com o
+    cartão aberto e rolado (contexto `CartaoParaAbrirContexto` em `components/FichaAbas.tsx`), e a do livro abre
+    Habilidades ou Itens com ela escolhida (`escolherNaBiblioteca`); (iv) o caminho por clique do 6 é o botão "Ver a
+    regra de antes", que leva o foco ao "Usar só a condição" (a frase do title também ficou à vista).
+    **Bundle do site (10):** `vite build --config vite.lobby.config.ts`, antes 5.060.156 B de JS (EditorDaHabilidade
+    334.190 B), depois 5.061.099 B (EditorDaHabilidade 327.506 B, mais o pedaço novo ensaio-*.js de 7.609 B, carregado só
+    quando o boneco aparece). O fecho estático do editor puro caiu de 266 arquivos (19 em `stores/`) para 111 (0 em
+    `stores/`); o total quase não muda porque o treino do site (TelaTreino, duelo) já leva `stores/batalhaFabrica`.
+    **Medidas (17), pela jornada `e2e/lc2-condicoes-telas.spec.ts` (vite de dev, msedge, 1280x800):** escolher a
+    variação sem original {longtask_max_ms 0, inp_ms 64, frame_p95_ms 16,8}; Abrir a habilidade {0, 48, 16,8}. A
+    medida saiu do spec da E8 para `e2e/helpers/medirNaJornada.ts` (as duas jornadas usam a mesma).
+    **Ficou da LC-2 (a próxima parte da LC faz):** (f) o **11** inteiro: falta o ajudante da LAN de mentira em
+    `e2e/helpers` (tirar `mestreAbreAMesa`, `jogadoraEntra` e `mestreAtribui` de
+    `e2e/task-jornada-arma-padrao-do-jogador.spec.ts`, com o disco por parâmetro, e passar aquela jornada a usá-lo) e a
+    jornada "a jogadora ajusta o Envenenado na técnica dela pela LAN, manda ao mestre; o mestre aprova em Livros ›
+    Condições › Condições dos jogadores", mais a bancada do site com nuvem de mentira (a mesma serve a Arma padrão pelo
+    site e a medida do ArenaDaLuta, sobras do S0); (g) o **5 no item** (pilhas e força na condição do item) vai junto do
+    15, que troca a condição do item de `porCondicao`/`condId` para o selo: fazer antes seria fazer duas vezes;
+    (h) o "+ Criar condição nova" nas peças (o 5 pedia o "Ajustar"; a própria segue só no selo dos Efeitos);
+    (i) o **23 e o E6** não foram feitos: os dois precisam que o jogador receba as condições criadas do mestre, e o
+    recorte da vista do jogador passa por `net/protocol.ts` (outra sessão, sem commit). Recorte exato que falta: em
+    `lib/fogFilter.ts:2024` (`semARegra`) deixar passar `regras` e o `tipo` das condições que a vista do jogador vê;
+    em `net/protocoloDaBatalha.ts` um campo opcional com as criadas do mestre que estão nos selos à vista (só leitura);
+    em `lib/batalha/vistaDoJogador.ts` o menu do jogador ler o bloqueio delas (`motivoDoNaoAlvoNosSelos`); e em
+    `components/batalha/editor/pecas/condicoesNoSeletor.ts` (`seguirCriadas`, `useCatalogoDoSeletor`) listar as
+    recebidas fora do app, sem o "Criar". A mensagem que leva o catálogo ao jogador é do `net/protocol.ts`.
   - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
   - **2. A nota da condição personalizada não chega à pílula.** **FEITO (LC-1, 8d978e29f; no mestre).** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam
     `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
-  - **5. O "Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
+  - **5. O "Ajustar" só existe no selo da técnica.** **FEITO nas peças (LC-2, ad81dd478); o item vai com o 15.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
     o nome" (D9); o item não tem pilhas nem força.
-  - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** Falta a jornada (precisa do jogador da LAN
+  - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** **ABERTO (LC-2 não fez; ver o "Ficou da LC-2", item f).** Falta a jornada (precisa do jogador da LAN
     com WebSocket de mentira); os dois caminhos já estão em `lib/condicoes/dosJogadores.test.ts` (o fio da LAN e a op
     `mecanicaProposta` do site). A bancada do site com nuvem de mentira serve também a jornada da "Arma padrão" pelo site
     e a medida da largura do menu e do painel do bando no treino do site (`ArenaDaLuta`), sobras do S0 em 30/11 (L2,
@@ -492,7 +522,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - **13. As 3 linhas do §1 do plano das condições que não foram feitas:** **FEITO (LC-1, 8d978e29f).** a 14 (a frase dizer "trava" com Perde a vez +
     Não reage), a 17 (Velocidade contra Agilidade: a frase do Diminui ainda diz "perde 10 de Agilidade") e a 18 (o aviso
     virar linha no cartão).
-  - **23. O bloqueio da condição criada não apaga o menu do jogador.** O jogador não recebe o tipo, as pilhas nem as
+  - **23. O bloqueio da condição criada não apaga o menu do jogador.** **ABERTO (precisa de `net/protocol.ts`; recorte no "Ficou da LC-2", item i).** O jogador não recebe o tipo, as pilhas nem as
     peças da condição criada (`semARegra` em `lib/fogFilter.ts:2024` só deixa passar o desenho): o menu dele mostra o
     botão, e o host recusa com o motivo. É a E9 do plano do rework (`docs/design/condicoes-rework/PLANO.md:152`): uma
     parte isolada em `lib/batalha/vistaDoJogador.ts` e `net/protocoloDaBatalha.ts`, só depois que a outra sessão fechar
@@ -516,17 +546,17 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     - **4. O Lento "só o nome" acende o marcador do mapa.** **FEITO (LC-1, 8d978e29f; o "só o nome" não acende pastilha).** O marcador do Lento corta o movimento pela metade mesmo com
       `semRegra`. O PLANO das condições (§1) aceitou o marcador como não editável; a LC faz o marcador ler o `semRegra`
       (só o nome = sem corte), o mesmo critério do item 3. Não é corte de regra: o Lento com a regra continua cortando.
-    - **6. "Regra própria (de antes)" apaga o Ajustar e o Criar.** Os botões ficam apagados com um `title` que explica.
+    - **6. "Regra própria (de antes)" apaga o Ajustar e o Criar.** **FEITO (LC-2, ad81dd478: "Ver a regra de antes").** Os botões ficam apagados com um `title` que explica.
       A LC confere, na jornada, se o `title` diz como sair da regra própria; se não houver caminho por clique, pôr um
       botão ao lado que leva às peças.
-    - **7. Livros não tem "Abrir a habilidade".** O texto manda abrir, mas nenhum botão leva até o cartão: pôr o botão.
-    - **8. A variação cuja original saiu do catálogo some da lista.** Hoje só é contada numa nota: listar a variação com
+    - **7. Livros não tem "Abrir a habilidade".** **FEITO (LC-2, ad81dd478).** O texto manda abrir, mas nenhum botão leva até o cartão: pôr o botão.
+    - **8. A variação cuja original saiu do catálogo some da lista.** **FEITO (LC-2, ad81dd478).** Hoje só é contada numa nota: listar a variação com
       a marca "a original saiu".
-    - **9. A condição própria da habilidade não guarda o símbolo digitado.** `CondicaoNaHabilidade` não tem `texto` (a
+    - **9. A condição própria da habilidade não guarda o símbolo digitado.** **FEITO (LC-2, ad81dd478; mecânica 9).** `CondicaoNaHabilidade` não tem `texto` (a
       tela avisa). Campo opcional novo; a gravada antes segue igual.
-    - **10. O `BonecoDaCondicao` puxa `stores/` para o editor puro.** Pelo fecho dos imports, o bundle do site cresce.
+    - **10. O `BonecoDaCondicao` puxa `stores/` para o editor puro.** **FEITO (LC-2, ad81dd478; os números no bloco LC-2).** Pelo fecho dos imports, o bundle do site cresce.
       Cortar o import (passar o dado por prop) e conferir o tamanho do bundle do site antes e depois.
-    - **12. Fica (só observação, sem ação no app):** o papel do editor atualiza com um atraso curto
+    - **12. Fica (só observação, sem ação no app):** **FEITO (a regra já está no §7, "Jornada e o papel do editor").** o papel do editor atualiza com um atraso curto
       (`useDeferredValue`), de propósito, para a digitação não travar. Porquê "fica": não é defeito; é uma regra para
       quem escreve jornada (esperar o texto novo antes do print), que vai para o §7 deste plano.
     - **14. `frasePrazo` erra no "renova".** **FEITO (LC-1, 8d978e29f).** Um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada
@@ -540,7 +570,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
       antes, e o Diminui novo de item (`lib/itens/editorDoItem.ts:145`) nasce com `semRegra: true`, que o app de antes lê
       como torto. Ação: a frase "atualize todos os PCs no mesmo dia" entra na nota de cada versão que mexer em mecânica
       ou item (quem publica), até a L11.
-    - **17. O `ux-driver medir` não roda nessas telas.** Elas só existem com o disco de mentira do `addInitScript`
+    - **17. O `ux-driver medir` não roda nessas telas.** **FEITO (LC-2, ede94971e; a nota está no PENDENCIAS).** Elas só existem com o disco de mentira do `addInitScript`
       (`e2e/helpers/mestreDeMentira.ts`), que o ux-driver não instala. Ação: medir pela jornada (os mesmos sinais, como a
       E8 fez) em toda tela que a LC mexer, e anotar no `PENDENCIAS.md` que o ux-driver precisa do disco de mentira.
 - **Pronto quando:** cada item acima fechado ou, se o dono decidir que fica como está, escrito como "fica" no
