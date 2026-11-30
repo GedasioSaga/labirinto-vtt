@@ -35,7 +35,7 @@ import {
   type EntradaDoSelo,
 } from '../../lib/batalha/selos'
 import { valorDoRank } from '../../lib/ajusteDaFicha'
-import { curaComOsSelos } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, vezEmNumeros } from '../../lib/batalha/condicoes'
 import { ajustesDaCura, ajustesDoDano } from '../../lib/batalha/reacao'
 import { ajustesDoRecursoDaCura } from '../../lib/batalha/curaDoRecurso'
 import { chaveDaCondicao, type CondicaoMontada, type EfeitoNaVez } from '../../lib/condicoes/modelo'
@@ -157,11 +157,19 @@ function ajusteAoEntrar(efeito: EfeitoNaVez, selos: readonly SeloDaBatalha[], to
  * igual ou no teto: `null`. `fixarQueda` = a queda em % em números com o atributo do alvo (D10), depois da
  * condição traduzida (a queda em % do Enfraquecido vem dela).
  */
-function seloDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, criadas: readonly CondicaoPropria[], fixarQueda: (pedido: SeloDoGolpe) => SeloDoGolpe): { selos: SeloDaBatalha[]; parte: Reversao; trocados?: SeloDaBatalha[] } | null {
+function seloDoGolpe(
+  turnos: TurnosDaCena,
+  golpe: GolpeDaBatalha,
+  alvo: AlvoDoGolpe,
+  criadas: readonly CondicaoPropria[],
+  fixarQueda: (pedido: SeloDoGolpe) => SeloDoGolpe,
+  atributoDeQuemPos: ((atributo: string) => number) | null,
+): { selos: SeloDaBatalha[]; parte: Reversao; trocados?: SeloDaBatalha[] } | null {
   // Fase 5 (B16): quem passou no teste da Explosão toma metade, mas o selo não pega.
   if (golpe.selo === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) || alvo.passouNoTeste === true) return null
   // Rework das condições (D2): o selo leva a regra da condição congelada (a de fábrica ou a criada da mesa).
-  const pedido = fixarQueda(pedidoComACondicao(golpe.selo, criadas, golpe.atacantePersonagemId))
+  // Agarrão completo (30/11): o Efeito na vez pelo atributo de quem pôs vira número com o atributo de quem bateu agora.
+  const pedido = vezEmNumeros(fixarQueda(pedidoComACondicao(golpe.selo, criadas, golpe.atacantePersonagemId)), atributoDeQuemPos)
   // Rework das habilidades (PLANO.md D10, decisão 12): o Diminui atributo que o alvo já tem desta técnica só recomeça o prazo (não soma outra queda).
   const comQueda = seloComQuedaNoToken(turnos.selos, alvo.tokenId, pedido)
   if (comQueda !== undefined) {
@@ -258,7 +266,8 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     quem: { autor: AutorDaAcao; quemPos: string | null; origem?: string },
   ): { selos: SeloDaBatalha[]; parte: Reversao; notas: string[] } | null => {
     const dele = onde.personagemId === null ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === onde.personagemId)
-    const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, criadas(), quem.quemPos), atributoDeAgora(turnos, onde.tokenId, dele))
+    // Agarrão completo (30/11): e o Efeito na vez pelo atributo de quem pôs, em número (`vezEmNumeros`).
+    const resolvido = vezEmNumeros(quedaEmNumeros(pedidoComACondicao(pedido, criadas(), quem.quemPos), atributoDeAgora(turnos, onde.tokenId, dele)), atributoDeQuemPos(turnos, quem.quemPos))
     const selo = criarSelo(onde.tokenId, resolvido, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), ...(quem.origem === undefined ? {} : { origem: quem.origem }) })
     const entrada = entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas()) })
     const gravada = selosDaEntrada(entrada)
@@ -350,7 +359,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     } else if (!condicoesNaFicha(mesa) || alvo.personagemId === null) {
       // O treino, a Arena e o token sem ficha: a condição fica só nesta batalha, como o selo de uma técnica.
       for (const pedido of selosDasCondicoesDoAcerto(aoAcertar, criadas())) {
-        const feito = seloDoGolpe({ ...turnos, selos }, { ...golpe, nome: aoAcertar.origem, selo: pedido }, alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos))
+        const feito = seloDoGolpe({ ...turnos, selos }, { ...golpe, nome: aoAcertar.origem, selo: pedido }, alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos), atributoDeQuemPos(turnos, golpe.atacantePersonagemId, golpe.atacanteTokenId))
         if (feito === null) continue
         partes.push(feito.parte)
         selos = feito.selos
@@ -449,7 +458,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     }
     const condicao = mover.aoChegarColado
     if (condicao !== undefined && mover.quem === 'alvo' && feito.parou === 'colado') {
-      const posto = seloDoGolpe({ ...turnos, selos }, { ...golpe, selo: condicao }, alvo, criadas(), (resolvido) => resolvido)
+      const posto = seloDoGolpe({ ...turnos, selos }, { ...golpe, selo: condicao }, alvo, criadas(), (resolvido) => resolvido, atributoDeQuemPos(turnos, golpe.atacantePersonagemId, golpe.atacanteTokenId))
       if (posto !== null) {
         partes.push(posto.parte)
         selos = posto.selos
@@ -472,10 +481,21 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     return extras.reduce((ate, extra) => {
       const teste = testeDoSelo(turnos, golpe, extra, ate.alvo)
       if (!teste.pega) return { ...ate, alvo: teste.alvo }
-      const mais = seloDoGolpe(ate.selado === null ? turnos : { ...turnos, selos: ate.selado.selos }, { ...golpe, selo: extra }, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos))
+      const mais = seloDoGolpe(ate.selado === null ? turnos : { ...turnos, selos: ate.selado.selos }, { ...golpe, selo: extra }, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos), atributoDeQuemPos(turnos, golpe.atacantePersonagemId, golpe.atacanteTokenId))
       if (mais === null) return { ...ate, alvo: teste.alvo }
       return { alvo: comOsTrocados(teste.alvo, mais, turnos), selado: ate.selado === null ? mais : { selos: mais.selos, parte: { tipo: 'composta', partes: [ate.selado.parte, mais.parte] } } }
     }, feito)
+  }
+
+  /**
+   * Agarrão completo (30/11/2026): o atributo de agora (com os bônus dos selos) de quem pôs a condição, pela ficha e pelo
+   * token dele na ordem; sem ficha (o mestre, o token sem personagem) = `null` (o Efeito na vez pelo atributo não tira nada).
+   */
+  const atributoDeQuemPos = (turnos: TurnosDaCena, personagemId: string | null | undefined, tokenId?: string): ((atributo: string) => number) | null => {
+    const dele = personagemId === null || personagemId === undefined ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId)
+    if (dele === undefined) return null
+    const doToken = tokenId ?? turnos.cartas.find((carta) => carta.personagemId === dele.id && carta.extra === undefined)?.tokenId ?? ''
+    return atributoDeAgora(turnos, doToken, dele)
   }
 
   /** D10: o selo com queda em % já em números, pelo atributo do alvo (o token sem ficha perde 0). Sem queda em %: o MESMO pedido. */
@@ -519,7 +539,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
   const seloComOTeste = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: ReturnType<typeof seloDoGolpe>; alvo: AlvoDoGolpe } => {
     if (golpe.selo === undefined) return { selado: null, alvo }
     const teste = testeDoSelo(turnos, golpe, golpe.selo, alvo)
-    const selado = teste.pega ? seloDoGolpe(turnos, golpe, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos)) : null
+    const selado = teste.pega ? seloDoGolpe(turnos, golpe, teste.alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos), atributoDeQuemPos(turnos, golpe.atacantePersonagemId, golpe.atacanteTokenId)) : null
     return { selado, alvo: comOsTrocados(teste.alvo, selado, turnos) }
   }
 

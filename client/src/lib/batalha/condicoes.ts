@@ -1,4 +1,4 @@
-import type { GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, VantagemDoDado } from './combate'
+import type { GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, SeloDoGolpe, VantagemDoDado } from './combate'
 import type { AlcanceDoSelo } from './mecanica/modelo'
 import { condicaoDaFabricaDoSelo, condicaoDasFichasDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
 import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
@@ -163,8 +163,29 @@ export interface VidaNaHora {
  */
 export function quantoDoEfeito(efeito: Pick<EfeitoNaVez, 'v' | 'conta'>, maximo: number | null, atual: number): number {
   if (efeito.conta === 'fixo') return Math.max(0, Math.trunc(efeito.v))
+  // Agarrão completo (30/11): o atributo de quem pôs já virou número quando a condição pegou (`vezEmNumeros`); o que
+  // sobrou assim é a posta sem quem pôs (o mestre), que não tem de quem ler: não tira nada.
+  if (efeito.conta === 'atributo') return 0
   const base = Math.max(0, efeito.conta === 'pctMax' ? (maximo ?? atual) : atual)
   return Math.max(0, Math.round((base * efeito.v) / 100))
+}
+
+/**
+ * AGARRÃO COMPLETO (pedido de 30/11/2026, parte 1): o Efeito na vez pelo atributo de quem pôs ("tira a Força de quem
+ * agarrou, x1") vira número quando a condição pega, como a queda em % (`quedaEmNumeros`): o atributo de quem pôs agora
+ * vezes o "x N" (já vezes as pilhas e a força, `traduzirCondicao`), em conta fixa. Sem quem pôs (`valorDoAtributo`
+ * `null`, o mestre) fica como está e não tira nada (`quantoDoEfeito`). Sem nenhum assim: o MESMO pedido.
+ */
+export function vezEmNumeros(pedido: SeloDoGolpe, valorDoAtributo: ((atributo: string) => number) | null): SeloDoGolpe {
+  const regras = pedido.regras
+  const vez = regras?.vez
+  if (regras === undefined || vez === undefined || valorDoAtributo === null || !vez.some((efeito) => efeito.conta === 'atributo')) return pedido
+  const emNumeros = vez.map((efeito): EfeitoNaVez => {
+    if (efeito.conta !== 'atributo' || efeito.atr === undefined) return efeito
+    const { atr, ...resto } = efeito
+    return { ...resto, conta: 'fixo', v: Math.max(0, Math.trunc(valorDoAtributo(atr) * efeito.v)) }
+  })
+  return { ...pedido, regras: { ...regras, vez: emNumeros } }
 }
 
 /**
@@ -173,7 +194,7 @@ export function quantoDoEfeito(efeito: Pick<EfeitoNaVez, 'v' | 'conta'>, maximo:
  * número sai no Aplicar). `undefined` = nenhuma.
  */
 function vidaNoComecoDaVez(regras: RegrasDoSelo | undefined, vida?: VidaNaHora): number | undefined {
-  const efeito = regras?.vez?.find((vez) => vez.quando === 'comeco' && vez.faz === 'tira' && vez.recurso === 'vida' && vez.rouba !== true && vez.v > 0)
+  const efeito = regras?.vez?.find((vez) => vez.quando === 'comeco' && vez.faz === 'tira' && vez.recurso === 'vida' && vez.conta !== 'atributo' && vez.rouba !== true && vez.v > 0)
   if (efeito === undefined) return undefined
   if (efeito.conta === 'fixo') return efeito.v
   return vida === undefined ? 0 : quantoDoEfeito(efeito, vida.maximo, vida.atual)
@@ -468,7 +489,27 @@ function selosQueMexemNaCura(selos: readonly SeloQueMexeNaCura[] | undefined, to
  */
 export function curaComOsSelos(cura: number, selos: readonly SeloQueMexeNaCura[] | undefined, tokenId: string): number {
   const fator = selosQueMexemNaCura(selos, tokenId).reduce((produto, { porcento }) => (produto * Math.max(0, 100 + porcento)) / 100, 1)
-  return fator === 1 ? cura : Math.max(0, Math.floor(cura * fator))
+  const comAsPorcentagens = fator === 1 ? cura : Math.max(0, Math.floor(cura * fator))
+  // Pedido de 30/11/2026 (a cura em número, "cura +8"): soma depois das %, só na cura que chega (a de 0 segue 0).
+  const fixas = curasFixasDosSelos(selos, tokenId)
+  if (cura <= 0 || fixas.length === 0) return comAsPorcentagens
+  return Math.max(0, comAsPorcentagens + fixas.reduce((soma, { valor }) => soma + valor, 0))
+}
+
+/** Pedido de 30/11/2026: os selos de `tokenId` com a cura recebida em número ("cura +8", "cura −5"), com o número de cada. */
+function curasFixasDosSelos(selos: readonly SeloQueMexeNaCura[] | undefined, tokenId: string): { nome: string; valor: number }[] {
+  return (selos ?? []).flatMap((selo) => {
+    const valor = selo.tokenId === tokenId ? (regrasDoSelo(selo)?.curaRecebidaFixa ?? 0) : 0
+    return valor === 0 ? [] : [{ nome: selo.nome, valor }]
+  })
+}
+
+/**
+ * Pedido de 30/11/2026 (o "recupera do dano que causa" em número): a vida que volta para quem bate por golpe que acerta e
+ * tira vida, pelos selos dele (a maior vale, como a %: não somam). 0 = nenhum.
+ */
+export function curaFixaDoDanoDosSelos(selos: readonly (Pick<SeloDaBatalha, 'tokenId' | 'nome'> & Partial<Pick<SeloDaBatalha, 'regras'>>)[] | undefined, tokenId: string): number {
+  return (selos ?? []).reduce((maior, selo) => (selo.tokenId === tokenId ? Math.max(maior, regrasDoSelo(selo)?.curaDoDanoFixa ?? 0) : maior), 0)
 }
 
 /**
@@ -476,9 +517,16 @@ export function curaComOsSelos(cura: number, selos: readonly SeloQueMexeNaCura[]
  * veio cortada (" (Cura reduzida −50%)"), para ir logo depois do "curou N". '' = nenhum selo mexeu nela.
  */
 export function notaDosSelosNaCura(selos: readonly SeloQueMexeNaCura[] | undefined, tokenId: string): string {
-  const mexem = selosQueMexemNaCura(selos, tokenId)
-  if (mexem.length === 0) return ''
-  return ` (${mexem.map(({ nome, porcento }) => `${nome} ${porcento < 0 ? `−${-porcento}` : `+${porcento}`}%`).join(', ')})`
+  const mexem = selosQueMexemNaCura(selos, tokenId).map(({ nome, porcento }) => `${nome} ${comSinal(porcento)}%`)
+  // Pedido de 30/11/2026: a cura em número também diz ("Abraço +8").
+  const fixas = curasFixasDosSelos(selos, tokenId).map(({ nome, valor }) => `${nome} ${comSinal(valor)}`)
+  const todas = [...mexem, ...fixas]
+  return todas.length === 0 ? '' : ` (${todas.join(', ')})`
+}
+
+/** "+8", "−5" (o menos tipográfico, como o resto do registro). */
+function comSinal(valor: number): string {
+  return valor < 0 ? `−${-valor}` : `+${valor}`
 }
 
 /** F2 (fatia C): quanto volta em vida de um dano causado, para baixo. */

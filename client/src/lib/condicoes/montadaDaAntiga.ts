@@ -61,7 +61,8 @@ export function regraDeHoje(montada: Pick<CondicaoMontada, 'pecas'>): { regra: R
     if (peca.tipo === 'vez' && peca.quando === 'comeco' && peca.faz === 'tira' && peca.recurso === 'vida' && peca.conta === 'fixo') return { regra: 'vida', n: peca.v }
   }
   for (const peca of montada.pecas) {
-    if (peca.tipo === 'danoCura' && peca.curaV !== undefined && peca.curaV < 0) return { regra: 'cura', n: 0 - peca.curaV }
+    // A cura em número (pedido de 30/11/2026) não é o "corta N%" de antes.
+    if (peca.tipo === 'danoCura' && peca.curaV !== undefined && peca.curaV < 0 && peca.emNumero?.curaV !== true) return { regra: 'cura', n: 0 - peca.curaV }
   }
   return { regra: 'narra', n: 0 }
 }

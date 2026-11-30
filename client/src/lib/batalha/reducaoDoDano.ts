@@ -102,6 +102,45 @@ export function reducoesDoDanoCausado(selos: readonly SeloQueMexeNoDano[] | unde
   })
 }
 
+/** Pedido de 30/11/2026 (o Dano e cura em número): o que um selo soma no dano do golpe depois das %, com o nome dele. */
+export interface AcrescimoDoDano {
+  /** "Agarrado", "Amedrontado (de quem bate)". */
+  nome: string
+  /** +10 = toma 10 a mais; −5 = 5 a menos. */
+  valor: number
+}
+
+/**
+ * Pedido de 30/11/2026: o dano em número que os selos de quem toma o golpe somam ("recebe +10 por golpe"), o de qualquer
+ * tipo e o de um tipo só pelos tipos do golpe (o golpe sem tipo pega só o de qualquer). Nenhum: lista vazia.
+ */
+export function acrescimosDosSelos(selos: readonly SeloQueMexeNoDano[] | undefined, tokenId: string, tipos?: readonly TipoDoGolpe[]): AcrescimoDoDano[] {
+  return (selos ?? []).flatMap((selo) => {
+    if (selo.tokenId !== tokenId) return []
+    return (regrasDoSelo(selo)?.danoFixo ?? [])
+      .filter((fixo) => fixo.valor !== 0 && (fixo.tipo === undefined || (tipos ?? []).includes(fixo.tipo)))
+      .map((fixo): AcrescimoDoDano => ({ nome: fixo.tipo === undefined ? selo.nome : `${selo.nome} (${NOMES_DOS_TIPOS_DE_DANO[fixo.tipo]})`, valor: fixo.valor }))
+  })
+}
+
+/** Pedido de 30/11/2026: o dano em número que os selos de QUEM BATE somam no que ele causa ("causa −5"). Nenhum: lista vazia. */
+export function acrescimosDoDanoCausado(selos: readonly SeloQueMexeNoDano[] | undefined, atacanteTokenId: string): AcrescimoDoDano[] {
+  return (selos ?? []).flatMap((selo) => {
+    const valor = selo.tokenId === atacanteTokenId ? (regrasDoSelo(selo)?.danoCausadoFixo ?? 0) : 0
+    return valor === 0 ? [] : [{ nome: `${selo.nome} (de quem bate)`, valor }]
+  })
+}
+
+/** O dano depois das % com os acréscimos em número (nunca abaixo de 0). Sem acréscimo: o MESMO número. */
+export function danoComOsAcrescimos(dano: number, acrescimos: readonly AcrescimoDoDano[]): number {
+  return acrescimos.length === 0 ? dano : Math.max(0, dano + acrescimos.reduce((soma, acrescimo) => soma + acrescimo.valor, 0))
+}
+
+/** "Agarrado +10, Fraco (de quem bate) −5": o pedaço do registro. Nenhum = vazio. */
+export function notaDosAcrescimos(acrescimos: readonly AcrescimoDoDano[]): string {
+  return acrescimos.map(({ nome, valor }) => `${nome} ${valor < 0 ? `−${-valor}` : `+${valor}`}`).join(', ')
+}
+
 /** O teto do aumento (a redução negativa): toma no máximo o triplo (+200%). */
 const AUMENTO_MAX = 200
 

@@ -5,7 +5,7 @@ import { comAjustes, valorDoRank, type Ajuste } from '../ajusteDaFicha'
 import { anulacaoNoGolpe } from '../batalha/anulacaoNoGolpe'
 import { DANO_MAX, partesDoBonus, valorComAsPartes, type GolpeDaBatalha, type SeloDaBatalha } from '../batalha/combate'
 import { marcaDoToken, marcaQueFica, vezesDaMarca } from '../batalha/marca'
-import { danoComAsReducoes, nomesDasReducoes, reducoesDosSelos, type ReducaoDoDano } from '../batalha/reducaoDoDano'
+import { acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, reducoesDosSelos, type ReducaoDoDano } from '../batalha/reducaoDoDano'
 import { curaComOsSelos, selosQueSaemCom, selosQueSaemNoGolpe } from '../batalha/condicoes'
 import { ehLembreteDaSaida } from '../batalha/condicoesNaVez'
 import { recursoDoEscudo } from '../batalha/leituraDaFicha'
@@ -25,7 +25,7 @@ import { BONECO_PADRAO } from '../arena/tipos'
 import { condicaoDoCatalogoPeloNome } from './catalogo'
 import { condicaoDaFabrica, ehDaFabrica } from './fabrica'
 import type { ContextoDasFrases, FraseDaCondicao } from './frasesDaCondicao'
-import { TURNOS_PADRAO_DA_CONDICAO, type CondicaoMontada, type PecaDaCondicaoDa } from './modelo'
+import { TURNOS_PADRAO_DA_CONDICAO, type CondicaoMontada, type PecaDaCondicao, type PecaDaCondicaoDa } from './modelo'
 import { alvoNoMotor } from './traducao'
 
 /**
@@ -147,10 +147,44 @@ function nomeNoBoneco(condicao: CondicaoMontada, nome: string, contexto: Context
   return achada === null || achada.id === condicao.id ? nome : `${nome}${SUFIXO_DO_RASCUNHO}`
 }
 
+const SISTEMA_DO_BONECO = SISTEMA_ONE_PIECE
+
+/** O outro lado é o Judge da Arena (vida, nenhuma técnica): sem vida, a ficha não entraria na ordem. */
+function fichaDoOutro(sistema: SistemaDeRpg): Personagem {
+  return { ...fichaDoBoneco(sistema, BONECO_PADRAO, ID_DO_OUTRO), nome: 'Outro' }
+}
+
+/** As peças Efeito na vez pelo atributo de quem pôs (agarrão completo, 30/11/2026). */
+function vezesPeloAtributo(condicao: CondicaoMontada): PecaDaCondicaoDa<'vez'>[] {
+  return condicao.pecas.filter((peca): peca is PecaDaCondicaoDa<'vez'> => peca.tipo === 'vez' && peca.conta === 'atributo')
+}
+
+/**
+ * Agarrão completo (30/11/2026): no boneco quem pôs é o Outro, e o Efeito na vez pelo atributo de quem pôs vira número com
+ * a ficha dele, como a batalha faz quando a condição pega (`vezEmNumeros`). Sem peça assim: a MESMA condição.
+ */
+function comOAtributoDoOutro(condicao: CondicaoMontada, outro: Personagem): CondicaoMontada {
+  if (vezesPeloAtributo(condicao).length === 0) return condicao
+  const pecas = condicao.pecas.map((peca): PecaDaCondicao => {
+    if (peca.tipo !== 'vez' || peca.conta !== 'atributo') return peca
+    const { atr, ...resto } = peca
+    return { ...resto, conta: 'fixo', v: Math.max(0, Math.trunc(valorDoRank(outro, atr ?? '') * peca.v)) }
+  })
+  return { ...condicao, pecas }
+}
+
+/** A linha que diz de onde sai o número do atributo de quem pôs ("Quem pôs é o Outro: Força 12, ×2 = 24 por vez"). */
+function linhasDeQuemPos(condicao: CondicaoMontada, outro: Personagem): LinhaDoBoneco[] {
+  return vezesPeloAtributo(condicao).map((peca) => {
+    const valor = valorDoRank(outro, peca.atr ?? '')
+    const vezes = peca.v === 1 ? '' : `, ×${peca.v}`
+    return linha('cond', { texto: `Quem pôs é o Outro: ${nomeDoAlvo(peca.atr ?? '', SISTEMA_DO_BONECO)} ${valor}${vezes} = ` }, { texto: `${Math.max(0, Math.trunc(valor * peca.v))} por vez`, tinta: peca.faz === 'tira' ? 'dano' : 'cura' }, { texto: '.' })
+  })
+}
+
 function montarMesaDoBoneco(condicao: CondicaoMontada, nome: string, contexto: ContextoDasFrases, d20: number): MesaDoBoneco | string {
-  const sistema = SISTEMA_ONE_PIECE
-  // O outro lado é o Judge da Arena (vida, nenhuma técnica): sem vida, a ficha não entraria na ordem.
-  const outro: Personagem = { ...fichaDoBoneco(sistema, BONECO_PADRAO, ID_DO_OUTRO), nome: 'Outro' }
+  const sistema = SISTEMA_DO_BONECO
+  const outro = fichaDoOutro(sistema)
   const montagem = montarLutadores([
     { ficha: fichaDoBonecoDaCondicao(sistema, condicao), lado: 'a' },
     { ficha: outro, lado: 'b' },
@@ -331,7 +365,9 @@ function golpeNoBoneco(montada: MesaDoBoneco, ajustes: AjustesDoBoneco): LinhaDo
     tirarOsSelos(montada, selosQueSaemNoGolpe(selosDoBoneco(montada), [tokenId]))
     return [linha('dano', { texto: `Toma um golpe de ${ajustes.golpeV}: ` }, { texto: anulado.texto, tinta: 'dano' }, { texto: '.' })]
   }
-  const dano = danoComAsReducoes(anulado?.dano ?? comAMarca, reducoes)
+  // Pedido de 30/11/2026: e o dano em número que a condição soma ("recebe +10 por golpe"), depois das %.
+  const acrescimos = acrescimosDosSelos(selosAntes, tokenId, tipos)
+  const dano = danoComOsAcrescimos(danoComAsReducoes(anulado?.dano ?? comAMarca, reducoes), acrescimos)
   const antes = recursosDoBoneco(montada)
   mexerNoBoneco(montada, (ficha) => ajustesDoDano(ficha, montada.sistema, dano, false))
   const depois = recursosDoBoneco(montada)
@@ -340,7 +376,7 @@ function golpeNoBoneco(montada: MesaDoBoneco, ajustes: AjustesDoBoneco): LinhaDo
   const saem = [...marcaUsada, ...selosQueSaemCom(selos, tokenId, { tipo: 'dano', tipos }), ...selosQueSaemNoGolpe(selos, [tokenId])]
   tirarOsSelos(montada, [...new Map(saem.map((selo): [string, SeloDaBatalha] => [selo.id, selo])).values()])
   const segurou = antes.escudo - depois.escudo
-  const porque = [...(vezes === 1 ? [] : [`marca ×${vezes}`]), ...(anulado === null ? [] : [anulado.texto]), ...(reducoes.length === 0 ? [] : [nomesDasReducoes(reducoes)])]
+  const porque = [...(vezes === 1 ? [] : [`marca ×${vezes}`]), ...(anulado === null ? [] : [anulado.texto]), ...(reducoes.length === 0 ? [] : [nomesDasReducoes(reducoes)]), ...(acrescimos.length === 0 ? [] : [notaDosAcrescimos(acrescimos)])]
   const conta = dano === ajustes.golpeV && vezes === 1 ? '' : ` (fica ${dano}: ${porque.join(', ')})`
   return [linha('dano', { texto: `Toma um golpe de ${ajustes.golpeV}${conta}: perde ` }, { texto: `${antes.vida - depois.vida} de vida`, tinta: 'dano' }, { texto: segurou > 0 ? `, o Escudo segura ${segurou}.` : '.' })]
 }
@@ -400,7 +436,10 @@ function umaRodada(montada: MesaDoBoneco, condicao: CondicaoMontada, nome: strin
  * O boneco joga a condição: `ajustes.rodadas` rodadas (2 a 5), o d20 de todo teste fixo. A mesa que não monta
  * lança (a tela mostra o motivo).
  */
-export const ensaiarCondicao: MotorDoBoneco = (condicao, ajustes, contexto) => {
+export const ensaiarCondicao: MotorDoBoneco = (pedida, ajustes, contexto) => {
+  // Agarrão completo (30/11): no boneco, quem pôs é o Outro; o Efeito na vez pelo atributo de quem pôs sai da ficha dele.
+  const outro = fichaDoOutro(SISTEMA_DO_BONECO)
+  const condicao = comOAtributoDoOutro(pedida, outro)
   const nome = nomeNoBoneco(condicao, condicao.nome.trim() === '' ? NOME_SEM_NOME : condicao.nome.trim(), contexto)
   const montada = montarMesaDoBoneco(condicao, nome, contexto, entre(ajustes.d20, 1, 20))
   if (typeof montada === 'string') throw new Error(montada)
@@ -408,7 +447,7 @@ export const ensaiarCondicao: MotorDoBoneco = (condicao, ajustes, contexto) => {
   if (vezDoBoneco(montada)) passarAVez(montada)
   const atrs = atributosDaCondicao(condicao)
   const desde = tamanhoDoRegistro(montada)
-  const entrada: LinhaDoBoneco[] = []
+  const entrada: LinhaDoBoneco[] = linhasDeQuemPos(pedida, outro)
   const contra = condicao.pecas.find((peca): peca is PecaDaCondicaoDa<'contra'> => peca.tipo === 'contra')
   const jaEstava = contra?.apaga[0]
   if (ajustesQueContam(condicao).ja && ajustes.ja && jaEstava !== undefined) montada.loja.getState().porSelo(CENA_DO_BONECO, montada.tokenId, { nome: nomeDoId(jaEstava, contexto), turnos: null })

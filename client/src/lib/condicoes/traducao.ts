@@ -4,6 +4,7 @@ import {
   type AuraDoSelo,
   type ContraDoSelo,
   type DanoDeUmTipo,
+  type DanoFixoDoSelo,
   type ModDoSelo,
   type QuedaDoSelo,
   type RegraDoSeloNaBatalha,
@@ -19,6 +20,7 @@ import {
   BLOQUEIOS_DA_CONDICAO,
   FORCA_MAX,
   FORCA_MIN,
+  linhaEmNumero,
   MULT_DA_MARCA_MIN,
   pilhasMultiplicamDo,
   PORCENTO_DO_DANO_MAX,
@@ -26,6 +28,7 @@ import {
   REACOES_QUE_O_NAO_DESVIA_TIRA,
   tetoDePilhasDo,
   turnosDoPrazo,
+  VALOR_DO_DANO_CURA_MAX,
   type AlvoMasDoBloqueio,
   type BloqueioDaCondicao,
   type CondicaoMontada,
@@ -126,6 +129,12 @@ interface Juntado {
   danoCausado?: number
   curaRecebida?: number
   curaDoDano?: number
+  /** Pedido de 30/11/2026: as linhas do Dano e cura em número (o dano recebido de qualquer tipo e o de um tipo só, o causado, as curas). */
+  danoFixo?: number
+  danoFixoPorTipo: Map<TipoDoGolpe, number>
+  danoCausadoFixo?: number
+  curaRecebidaFixa?: number
+  curaDoDanoFixa?: number
   guarda?: GuardaDaCondicao
   bloqueios: Set<BloqueioDaCondicao>
   /** As reações que os "Não desvia" tiram (a união das peças; vazio = nenhum "Não desvia"). */
@@ -202,16 +211,32 @@ function juntarAtributo(peca: PecaDaCondicaoDa<'atributo'>, pilhas: number, junt
   juntado.quedas.push(queda)
 }
 
-/** As % do Dano e cura, vezes `vezes` (1 = o de sempre: as pilhas não as multiplicam sem o `pilhasMultiplicam`). */
+/**
+ * As % do Dano e cura, vezes `vezes` (1 = o de sempre: as pilhas não as multiplicam sem o `pilhasMultiplicam`). Pedido de
+ * 30/11/2026: a linha em número (`emNumero`) vai para os campos em número do selo, vezes o mesmo `vezes`.
+ */
 function juntarDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, vezes: number, juntado: Juntado): void {
   if (peca.recV !== undefined) {
     const recebido = peca.recV * vezes
-    if (peca.recTipo === undefined || peca.recTipo === 'qualquer') juntado.danoRecebido = somado(juntado.danoRecebido, recebido)
+    const emNumero = linhaEmNumero(peca, 'recV')
+    if (peca.recTipo === undefined || peca.recTipo === 'qualquer') {
+      if (emNumero) juntado.danoFixo = somado(juntado.danoFixo, recebido)
+      else juntado.danoRecebido = somado(juntado.danoRecebido, recebido)
+    } else if (emNumero) juntado.danoFixoPorTipo.set(peca.recTipo, somado(juntado.danoFixoPorTipo.get(peca.recTipo), recebido))
     else juntado.danoPorTipo.set(peca.recTipo, somado(juntado.danoPorTipo.get(peca.recTipo), recebido))
   }
-  if (peca.cauV !== undefined) juntado.danoCausado = somado(juntado.danoCausado, peca.cauV * vezes)
-  if (peca.curaV !== undefined) juntado.curaRecebida = somado(juntado.curaRecebida, peca.curaV * vezes)
-  if (peca.cddV !== undefined) juntado.curaDoDano = somado(juntado.curaDoDano, peca.cddV * vezes)
+  if (peca.cauV !== undefined) {
+    if (linhaEmNumero(peca, 'cauV')) juntado.danoCausadoFixo = somado(juntado.danoCausadoFixo, peca.cauV * vezes)
+    else juntado.danoCausado = somado(juntado.danoCausado, peca.cauV * vezes)
+  }
+  if (peca.curaV !== undefined) {
+    if (linhaEmNumero(peca, 'curaV')) juntado.curaRecebidaFixa = somado(juntado.curaRecebidaFixa, peca.curaV * vezes)
+    else juntado.curaRecebida = somado(juntado.curaRecebida, peca.curaV * vezes)
+  }
+  if (peca.cddV !== undefined) {
+    if (linhaEmNumero(peca, 'cddV')) juntado.curaDoDanoFixa = somado(juntado.curaDoDanoFixa, peca.cddV * vezes)
+    else juntado.curaDoDano = somado(juntado.curaDoDano, peca.cddV * vezes)
+  }
   // L3 (GUA): a primeira guarda vale; as pilhas e a força não a multiplicam (é uma parte do dano, não um número que soma).
   if (peca.guarda !== undefined && juntado.guarda === undefined) juntado.guarda = peca.guarda
 }
@@ -271,7 +296,7 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   const multiplicadas = pilhasMultiplicamDo(condicao.prazo)
   const vezes = (familia: FamiliaQueAsPilhasMultiplicam): number => (multiplicadas.includes(familia) ? pilhas * forca : 1)
 
-  const juntado: Juntado = { mods: new Map(), quedas: [], ficaEm: [], noMaximo: [], danoPorTipo: new Map(), bloqueios: new Set(), desviaTira: new Set(), alvoMas: {}, reageComDesvantagem: false, vez: [] }
+  const juntado: Juntado = { mods: new Map(), quedas: [], ficaEm: [], noMaximo: [], danoPorTipo: new Map(), danoFixoPorTipo: new Map(), bloqueios: new Set(), desviaTira: new Set(), alvoMas: {}, reageComDesvantagem: false, vez: [] }
   const regras: RegrasDoSelo = { condId: condicao.id, tipo: condicao.tipo, deNovo: condicao.prazo.deNovo }
   if (condicao.prazo.deNovo === 'pilha') regras.tetoDePilhas = tetoDePilhas
   const notas: string[] = []
@@ -370,6 +395,15 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   if (danoPorTipo.length > 0) regras.danoPorTipo = danoPorTipo
   if (juntado.danoCausado !== undefined && juntado.danoCausado !== 0) regras.danoCausado = entre(juntado.danoCausado, PORCENTO_DO_DANO_MIN, PORCENTO_DO_DANO_MAX)
   if (juntado.curaDoDano !== undefined && juntado.curaDoDano > 0) regras.curaDoDano = Math.min(juntado.curaDoDano, PORCENTO_DO_DANO_MAX)
+  // Pedido de 30/11/2026: as linhas em número, no teto do número (as pilhas podem passar de 999).
+  const danoFixo: DanoFixoDoSelo[] = [
+    ...(juntado.danoFixo === undefined || juntado.danoFixo === 0 ? [] : [{ valor: entre(juntado.danoFixo, -VALOR_DO_DANO_CURA_MAX, VALOR_DO_DANO_CURA_MAX) }]),
+    ...[...juntado.danoFixoPorTipo].filter(([, valor]) => valor !== 0).map(([tipo, valor]) => ({ tipo, valor: entre(valor, -VALOR_DO_DANO_CURA_MAX, VALOR_DO_DANO_CURA_MAX) })),
+  ]
+  if (danoFixo.length > 0) regras.danoFixo = danoFixo
+  if (juntado.danoCausadoFixo !== undefined && juntado.danoCausadoFixo !== 0) regras.danoCausadoFixo = entre(juntado.danoCausadoFixo, -VALOR_DO_DANO_CURA_MAX, VALOR_DO_DANO_CURA_MAX)
+  if (juntado.curaRecebidaFixa !== undefined && juntado.curaRecebidaFixa !== 0) regras.curaRecebidaFixa = entre(juntado.curaRecebidaFixa, -VALOR_DO_DANO_CURA_MAX, VALOR_DO_DANO_CURA_MAX)
+  if (juntado.curaDoDanoFixa !== undefined && juntado.curaDoDanoFixa > 0) regras.curaDoDanoFixa = Math.min(juntado.curaDoDanoFixa, VALOR_DO_DANO_CURA_MAX)
   if (juntado.vez.length > 0) regras.vez = juntado.vez
   if (condicao.saidas.length > 0) regras.saidas = condicao.saidas
   if (auras.length > 0) regras.auras = auras

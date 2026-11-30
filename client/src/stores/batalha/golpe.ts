@@ -27,10 +27,10 @@ import { bonusDaBatalha, comSeloNovo, selosDoToken } from '../../lib/batalha/sel
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
-import { curaComOsSelos, curaDoDano, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
-import { danoComAsReducoes, nomesDasReducoes, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
+import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
 import { anulacaoNoGolpe, type AnulacaoNoGolpe } from '../../lib/batalha/anulacaoNoGolpe'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import {
@@ -143,7 +143,9 @@ function danoNoAlvo(
   // A cura recusada (a ficha de quem bateu não grava) não derruba o golpe: o dano já valeu.
   const quemBateu = golpe.atacantePersonagemId ?? null
   // CURA REDUZIDA (25/11/2026): a vida que volta para quem bateu também vem cortada pelos selos dele.
-  const cura = partes === null || quemBateu === null ? 0 : curaComOsSelos(curaDoDano(valor, golpe.curaDoDano ?? 0), selos, golpe.atacanteTokenId ?? '')
+  // Pedido de 30/11/2026: e o "recupera N por golpe que acerta" em número dos selos de quem bateu, somado à %.
+  const recupera = curaDoDano(valor, golpe.curaDoDano ?? 0) + curaFixaDoDanoDosSelos(selos, golpe.atacanteTokenId ?? '')
+  const cura = partes === null || quemBateu === null ? 0 : curaComOsSelos(recupera, selos, golpe.atacanteTokenId ?? '')
   const curou = cura === 0 || quemBateu === null ? null : mexerNaFicha(mesa, quemBateu, (atual, sistema) => ajustesDaCura(atual, sistema, cura), quemNaFicha(autor))
   if (curou !== null && curou !== 'recusada' && quemBateu !== null) reversao.push(...reversaoDaFicha(quemBateu, curou))
   // A animação toca sempre (esquiva também: "ESQUIVOU" sobre a ficha).
@@ -317,11 +319,15 @@ function acertoComOsCortes(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: Go
   const danoQueFica = comMotivo.alvo.danoFinal ?? danoFinal
   const deQuemBate = reducoesDoDanoCausado(acerto.turnos.selos, golpe.atacanteTokenId)
   const reducoes = [...doAlvo, ...deQuemBate]
-  if (reducoes.length === 0) return comMotivo
-  const reduzido: AlvoDoGolpe = { ...comMotivo.alvo, danoFinal: danoComAsReducoes(danoQueFica, reducoes), reducao: porcentoDasReducoes(reducoes) }
+  // Pedido de 30/11/2026 (o Dano e cura em número): depois das %, o que os selos somam ("recebe +10", "causa −5").
+  const acrescimos = [...acrescimosDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos), ...acrescimosDoDanoCausado(acerto.turnos.selos, golpe.atacanteTokenId)]
+  if (reducoes.length === 0 && acrescimos.length === 0) return comMotivo
+  const comAsPorcentagens = danoComAsReducoes(danoQueFica, reducoes)
+  const reduzido: AlvoDoGolpe = { ...comMotivo.alvo, danoFinal: danoComOsAcrescimos(comAsPorcentagens, acrescimos) }
+  if (reducoes.length > 0) reduzido.reducao = porcentoDasReducoes(reducoes)
   // Só a forma: o registro segue "(forma −20%)", como antes.
   if (dosSelosDoAlvo.length > 0 || deQuemBate.length > 0 || reducoes.some((reducao) => reducao.nome === 'Determinação')) reduzido.reducaoDe = nomesDasReducoes(reducoes)
-  return { ...comMotivo, alvo: reduzido }
+  return { ...comMotivo, alvo: comNotaNoAlvo(reduzido, notaDosAcrescimos(acrescimos)) }
 }
 
 /**

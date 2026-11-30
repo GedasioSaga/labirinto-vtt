@@ -50,8 +50,14 @@ import {
   TURNOS_DO_PRAZO_MAX,
   VALOR_DA_VEZ_MAX,
   VALOR_DO_ATRIBUTO_MAX,
+  VALOR_DO_DANO_CURA_MAX,
+  VEZES_DO_ATRIBUTO_DA_VEZ_MAX,
   A_PARTIR_DO_TURNO_MAX,
+  LINHAS_DO_DANO_CURA,
   ehIdDeCondicao,
+  linhaEmNumero,
+  type LinhaDoDanoCura,
+  type LinhasEmNumero,
   type AjusteDaCondicao,
   type AjusteDoPrazo,
   type AlvoMasDoBloqueio,
@@ -128,7 +134,7 @@ export function ehIdDeAtributo(valor: unknown): valor is string {
 // ─── As peças ──────────────────────────────────────────────────────────────
 
 function vezLida(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'quando', 'faz', 'v', 'conta', 'recurso', 'direto', 'rouba'])) return null
+  if (!soChaves(cru, ['tipo', 'quando', 'faz', 'v', 'conta', 'atr', 'recurso', 'direto', 'rouba'])) return null
   const quando = umDe(cru.quando, QUANDO_DA_VEZ)
   const faz = umDe(cru.faz, FAZ_DA_VEZ)
   const conta = umDe(cru.conta, CONTA_DA_VEZ)
@@ -136,9 +142,12 @@ function vezLida(cru: Registro): PecaDaCondicao | null {
   const direto = marcaOpcional(cru.direto)
   const rouba = marcaOpcional(cru.rouba)
   if (quando === null || faz === null || conta === null || recurso === null || direto === 'torta' || rouba === 'torta') return null
-  const v = inteiroEntre(cru.v, 0, conta === 'fixo' ? VALOR_DA_VEZ_MAX : PORCENTO_MAX)
+  // Agarrão completo (30/11): o atributo de quem pôs pede o `atr` (e só ele o tem); o `v` é o "x N".
+  const atr = cru.atr === undefined ? undefined : ehIdDeAtributo(cru.atr) ? cru.atr : null
+  if (atr === null || (conta === 'atributo') !== (atr !== undefined)) return null
+  const v = inteiroEntre(cru.v, 0, conta === 'fixo' ? VALOR_DA_VEZ_MAX : conta === 'atributo' ? VEZES_DO_ATRIBUTO_DA_VEZ_MAX : PORCENTO_MAX)
   if (v === null) return null
-  return { tipo: 'vez', quando, faz, v, conta, recurso, ...(direto === true ? { direto } : {}), ...(rouba === true ? { rouba } : {}) }
+  return { tipo: 'vez', quando, faz, v, conta, ...(atr === undefined ? {} : { atr }), recurso, ...(direto === true ? { direto } : {}), ...(rouba === true ? { rouba } : {}) }
 }
 
 function atributoLido(cru: Registro): PecaDaCondicao | null {
@@ -217,14 +226,18 @@ function guardaLida(cru: unknown): GuardaDaCondicao | null | undefined {
 }
 
 function danoCuraLido(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'recV', 'recTipo', 'cauV', 'curaV', 'cddV', 'guarda'])) return null
+  if (!soChaves(cru, ['tipo', 'recV', 'recTipo', 'cauV', 'curaV', 'cddV', 'emNumero', 'guarda'])) return null
   const guarda = guardaLida(cru.guarda)
-  if (guarda === null) return null
-  const porcento = (valor: unknown): number | null | undefined => (valor === undefined ? undefined : inteiroEntre(valor, PORCENTO_DO_DANO_MIN, PORCENTO_DO_DANO_MAX))
-  const recV = porcento(cru.recV)
-  const cauV = porcento(cru.cauV)
-  const curaV = porcento(cru.curaV)
-  const cddV = cru.cddV === undefined ? undefined : inteiroEntre(cru.cddV, 1, PORCENTO_MAX)
+  const emNumero = emNumeroLido(cru.emNumero)
+  if (guarda === null || emNumero === null) return null
+  const numeros = emNumero ?? {}
+  // Pedido de 30/11/2026: a linha em número vai de −999 a +999 (o "recupera", de 1 a 999); a em %, como sempre.
+  const porcento = (valor: unknown, linha: LinhaDoDanoCura): number | null | undefined =>
+    valor === undefined ? undefined : linhaEmNumero({ emNumero: numeros }, linha) ? inteiroEntre(valor, -VALOR_DO_DANO_CURA_MAX, VALOR_DO_DANO_CURA_MAX) : inteiroEntre(valor, PORCENTO_DO_DANO_MIN, PORCENTO_DO_DANO_MAX)
+  const recV = porcento(cru.recV, 'recV')
+  const cauV = porcento(cru.cauV, 'cauV')
+  const curaV = porcento(cru.curaV, 'curaV')
+  const cddV = cru.cddV === undefined ? undefined : inteiroEntre(cru.cddV, 1, linhaEmNumero({ emNumero: numeros }, 'cddV') ? VALOR_DO_DANO_CURA_MAX : PORCENTO_MAX)
   const recTipo: TipoDeDano | null | undefined = cru.recTipo === undefined ? undefined : umDe(cru.recTipo, TIPOS_DE_DANO)
   if (recV === null || cauV === null || curaV === null || cddV === null || recTipo === null) return null
   return {
@@ -234,8 +247,22 @@ function danoCuraLido(cru: Registro): PecaDaCondicao | null {
     ...(cauV === undefined ? {} : { cauV }),
     ...(curaV === undefined ? {} : { curaV }),
     ...(cddV === undefined ? {} : { cddV }),
+    ...(emNumero === undefined ? {} : { emNumero }),
     ...(guarda === undefined ? {} : { guarda }),
   }
+}
+
+/** As linhas do Dano e cura em número; ausente (ou nenhuma marcada) = todas em %; torta = `null` (a peça não lê). */
+function emNumeroLido(cru: unknown): LinhasEmNumero | null | undefined {
+  if (cru === undefined) return undefined
+  if (!ehRegistro(cru) || !soChaves(cru, LINHAS_DO_DANO_CURA)) return null
+  const lidas: Partial<Record<LinhaDoDanoCura, true>> = {}
+  for (const linha of LINHAS_DO_DANO_CURA) {
+    const marca = marcaOpcional(cru[linha])
+    if (marca === 'torta') return null
+    if (marca === true) lidas[linha] = true
+  }
+  return Object.keys(lidas).length === 0 ? undefined : lidas
 }
 
 /** As chaves de cada peça do gatilho da 0.6.4 (`PecaDoGatilho`, lib/itens/modelo.ts). */

@@ -31,7 +31,8 @@ import type { PecaDoGatilho } from '../itens/modelo'
  * nº 7: também a vida em % da máxima ou da atual, que antes saía sozinha, sem o Aplicar.
  */
 function ehDoAplicar(efeito: EfeitoNaVez): boolean {
-  return efeito.quando === 'comeco' && efeito.faz === 'tira' && efeito.recurso === 'vida' && efeito.rouba !== true && efeito.v > 0
+  // Agarrão completo (30/11): o atributo de quem pôs que não virou número (a posta pelo mestre) não pede o Aplicar.
+  return efeito.quando === 'comeco' && efeito.faz === 'tira' && efeito.recurso === 'vida' && efeito.conta !== 'atributo' && efeito.rouba !== true && efeito.v > 0
 }
 
 type SeloComRegras = Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras' | 'porVez'>>

@@ -111,7 +111,13 @@ type PecaDaVez = PecaDaCondicaoDa<'vez'>
 
 export const QUANDO_NA_TELA = opcoes<PecaDaVez['quando']>(QUANDO_DA_VEZ, { entrar: 'Ao entrar', comeco: 'No começo de cada vez', fim: 'No fim de cada vez' })
 export const FAZ_DA_VEZ_NA_TELA = opcoes<PecaDaVez['faz']>(FAZ_DA_VEZ, { tira: 'tira', da: 'dá' })
-export const CONTA_DA_VEZ_NA_TELA = opcoes<PecaDaVez['conta']>(CONTA_DA_VEZ, { fixo: 'de', pctMax: '% da máxima de', pctAtual: '% da atual de' })
+export const CONTA_DA_VEZ_NA_TELA = opcoes<PecaDaVez['conta']>(CONTA_DA_VEZ, { fixo: 'de', pctMax: '% da máxima de', pctAtual: '% da atual de', atributo: '× atributo de quem pôs, em' })
+
+/** Pedido de 30/11/2026: cada linha do Dano e cura em % ou em número (a gravada antes segue em %). */
+export const MODO_DA_LINHA_NA_TELA: readonly OpcaoDaCondicao<'pct' | 'numero'>[] = [
+  { valor: 'pct', rotulo: '%' },
+  { valor: 'numero', rotulo: 'número' },
+]
 export const RECURSOS_NA_TELA = opcoes<PecaDaVez['recurso']>(RECURSOS_DA_VEZ, { vida: 'Vida', sp: 'SP', escudo: 'Escudo' })
 
 // ─── Muda atributo ─────────────────────────────────────────────────────────

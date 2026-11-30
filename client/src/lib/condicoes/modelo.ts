@@ -102,7 +102,9 @@ export interface AlvoMasDoBloqueio {
  * cura guarda número com sinal (−20 = toma 20% a menos), cada campo ausente = aquele corte desligado.
  *  - `vez`: ao entrar, no começo ou no fim de cada vez de quem tem, tira ou dá `v` de vida, SP ou
  *    Escudo (fixo, ou % da máxima ou da atual); `direto` = a vida tirada passa do Escudo; `rouba` = quem
- *    pôs a condição ganha o mesmo.
+ *    pôs a condição ganha o mesmo. Agarrão completo (pedido de 30/11/2026, parte 1): `conta: 'atributo'` = o atributo
+ *    `atr` de QUEM PÔS vezes `v` (Força de quem agarrou x1); o número congela quando a condição pega (`vezEmNumeros`,
+ *    lib/batalha/condicoes.ts); posta pelo mestre (sem quem pôs) não tira nada.
  *  - `atributo`: tira, soma, prende (`fica`) ou limita (`maximo`) um atributo (o id do sistema, ou
  *    `velocidade`, `ca`, `dano`, `alcance`); de uma vez, a cada turno (`cada`) ou a partir do turno
  *    `aPartirN`; `tetoN` = o total que a soma não passa (ausente = sem teto).
@@ -113,7 +115,9 @@ export interface AlvoMasDoBloqueio {
  *    voltar quando o mestre o liga de novo.
  *  - `danoCura`: dano recebido % (`recV`, só do `recTipo`; ausente = qualquer), dano causado %
  *    (`cauV`), cura recebida % (`curaV`) e cura de % do dano causado (`cddV`). L3 do laboratório (GUA): `guarda` =
- *    parte do dano que quem tem recebe vai para quem pôs (`GuardaDaCondicao`).
+ *    parte do dano que quem tem recebe vai para quem pôs (`GuardaDaCondicao`). Pedido de 30/11/2026: `emNumero` = as
+ *    linhas em número, não em % (recebe +10 por golpe; causa −5; cura +8; recupera 6 por golpe que acerta); ausente =
+ *    todas em %, como a condição gravada antes.
  *  - `gatilho`: o "Depois de X turnos" da 0.6.4, igual (`GatilhoDaCondicao`, lib/itens/modelo.ts).
  *  - `marca`: o próximo golpe nele dá `mult` vezes o dano (de todos, ou só de quem pôs); `sai` = a
  *    marca sai com esse golpe; `desvDesv` = quem tem desvia com desvantagem. `mult` 1 = não multiplica (vale com e,
@@ -134,10 +138,10 @@ export interface AlvoMasDoBloqueio {
  *    `NOTA_DA_CONDICAO_MAX`); o app não aplica nada, e o cartão e a pílula dizem isso às claras.
  */
 export type PecaDaCondicao =
-  | { tipo: 'vez'; quando: 'entrar' | 'comeco' | 'fim'; faz: 'tira' | 'da'; v: number; conta: 'fixo' | 'pctMax' | 'pctAtual'; recurso: 'vida' | 'sp' | 'escudo'; direto?: true; rouba?: true }
+  | { tipo: 'vez'; quando: 'entrar' | 'comeco' | 'fim'; faz: 'tira' | 'da'; v: number; conta: ContaDaVez; atr?: string; recurso: 'vida' | 'sp' | 'escudo'; direto?: true; rouba?: true }
   | { tipo: 'atributo'; atr: string; faz: 'tira' | 'soma' | 'fica' | 'maximo'; v: number; conta: 'fixo' | 'pct'; ritmo: 'umaVez' | 'cada' | 'aPartir'; aPartirN?: number; tetoN?: number }
   | { tipo: 'bloqueio'; itens: Readonly<Partial<Record<BloqueioDaCondicao, true>>>; desviaTira?: readonly ReacaoQueONaoDesviaTira[]; alvoMas?: AlvoMasDoBloqueio }
-  | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number; guarda?: GuardaDaCondicao }
+  | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number; emNumero?: LinhasEmNumero; guarda?: GuardaDaCondicao }
   | { tipo: 'gatilho'; gatilho: GatilhoDaCondicao }
   | { tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean; vantagem?: true; so?: ValeEmDoGolpe }
   | { tipo: 'aura'; casas: number; quem: 'aliados' | 'inimigos' | 'todos'; cond: string; espalha?: true }
@@ -146,6 +150,23 @@ export type PecaDaCondicao =
   | { tipo: 'ataque'; faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe }
   | { tipo: 'deslocamento'; porcento: number; se?: { etiqueta: string } }
   | { tipo: 'nota'; texto: string }
+
+/** Como o Efeito na vez conta: fixo, % da máxima, % da atual, ou o atributo `atr` de quem pôs vezes `v` (Agarrão completo). */
+export type ContaDaVez = 'fixo' | 'pctMax' | 'pctAtual' | 'atributo'
+
+/** As linhas da peça Dano e cura: o dano que recebe, o que causa, a cura que recebe e o "recupera do dano que causa". */
+export type LinhaDoDanoCura = 'recV' | 'cauV' | 'curaV' | 'cddV'
+
+/** Na ordem da tela. */
+export const LINHAS_DO_DANO_CURA: readonly LinhaDoDanoCura[] = ['recV', 'cauV', 'curaV', 'cddV']
+
+/** As linhas do Dano e cura em número (só as `true` ficam gravadas); a ausente é em %. */
+export type LinhasEmNumero = Readonly<Partial<Record<LinhaDoDanoCura, true>>>
+
+/** A linha `linha` da peça está em número (não em %)? */
+export function linhaEmNumero(peca: { emNumero?: LinhasEmNumero }, linha: LinhaDoDanoCura): boolean {
+  return peca.emNumero?.[linha] === true
+}
 
 /** A peça de uma família ("a peça `vez`"). */
 export type PecaDaCondicaoDa<F extends FamiliaDaPecaDaCondicao> = Extract<PecaDaCondicao, { tipo: F }>
@@ -260,7 +281,7 @@ type SaidaPagando = Extract<SaidaDaCondicao, { tipo: 'pagar' }>
 export const TIPOS_DA_CONDICAO: readonly TipoDaCondicao[] = ['negativa', 'positiva']
 export const QUANDO_DA_VEZ: readonly PecaDaVez['quando'][] = ['entrar', 'comeco', 'fim']
 export const FAZ_DA_VEZ: readonly PecaDaVez['faz'][] = ['tira', 'da']
-export const CONTA_DA_VEZ: readonly PecaDaVez['conta'][] = ['fixo', 'pctMax', 'pctAtual']
+export const CONTA_DA_VEZ: readonly ContaDaVez[] = ['fixo', 'pctMax', 'pctAtual', 'atributo']
 export const RECURSOS_DA_VEZ: readonly PecaDaVez['recurso'][] = ['vida', 'sp', 'escudo']
 export const FAZ_DO_ATRIBUTO: readonly PecaDoAtributo['faz'][] = ['tira', 'soma', 'fica', 'maximo']
 export const CONTA_DO_ATRIBUTO: readonly PecaDoAtributo['conta'][] = ['fixo', 'pct']
@@ -337,6 +358,12 @@ export const PILHAS_MIN = 2
 export const PILHAS_MAX = 10
 /** Número fixo do Efeito na vez (vida, SP ou Escudo): o mesmo teto da regra `vida` de antes (`N_DA_VIDA_MAX`). */
 export const VALOR_DA_VEZ_MAX = 999
+/** O "x N" do Efeito na vez pelo atributo de quem pôs (Força x1 a x10). */
+export const VEZES_DO_ATRIBUTO_DA_VEZ_MAX = 10
+/** O atributo de partida do Efeito na vez pelo atributo de quem pôs (o agarrão: a Força de quem agarrou). */
+export const ATRIBUTO_DA_VEZ_DE_PARTIDA = 'forca'
+/** Uma linha do Dano e cura em número (recebe +10, causa −5, cura +8): de −999 a +999; o "recupera" de 1 a 999. */
+export const VALOR_DO_DANO_CURA_MAX = VALOR_DA_VEZ_MAX
 /** Número de atributo (o valor, o "fica em", o "no máximo" e o teto). */
 export const VALOR_DO_ATRIBUTO_MAX = 999
 /** Porcentagem de uma vez (Efeito na vez e Muda atributo em %). */

@@ -1150,6 +1150,19 @@ export interface RegrasDoSelo {
   danoCausado?: number
   /** O % do dano que quem tem causa que volta em vida para ele (Abençoado: 10). */
   curaDoDano?: number
+  /*
+   * Pedido de 30/11/2026 (o Dano e cura em número): as linhas em número, não em %. Ausentes = só as % (a condição gravada
+   * antes). O motor soma depois das %: `acrescimosDosSelos` e `acrescimosDoDanoCausado` (reducaoDoDano.ts), `curaComOsSelos`
+   * e `curaFixaDoDanoDosSelos` (condicoes.ts).
+   */
+  /** O dano que quem tem recebe por golpe, a mais (+10) ou a menos (−10); `tipo` ausente = de qualquer tipo. */
+  danoFixo?: readonly DanoFixoDoSelo[]
+  /** O dano que quem tem causa por golpe, a mais ou a menos (−5). */
+  danoCausadoFixo?: number
+  /** A cura que quem tem recebe, a mais ou a menos (+8), em cada cura que chega. */
+  curaRecebidaFixa?: number
+  /** A vida que quem tem recupera por golpe seu que acerta e tira vida (6). */
+  curaDoDanoFixa?: number
   /** Quem tem desvia (Esquiva e Contra-ataque) com desvantagem: o da peça Marca. */
   esquivaComDesvantagem?: true
   /** Os Efeitos na vez que o motor de hoje não faz (ao entrar; SP e Escudo no começo; vida no fim; em %; a vida que passa pelo Escudo). */
@@ -1228,6 +1241,12 @@ export interface ValorNoAtributo {
 export interface DanoDeUmTipo {
   tipo: TipoDoGolpe
   porcento: number
+}
+
+/** O dano em número que quem tem recebe por golpe (pedido de 30/11/2026): `valor` a mais (+10) ou a menos (−10); `tipo` ausente = qualquer. */
+export interface DanoFixoDoSelo {
+  valor: number
+  tipo?: TipoDoGolpe
 }
 
 /** Uma aura do selo (D9): quem está a até `casas` casas pega a condição `nome` enquanto ficar perto; `espalha` = passa adiante. */

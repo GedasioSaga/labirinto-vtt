@@ -42,3 +42,15 @@ describe('a guarda no editor do Dano e cura (L3, GUA)', () => {
     expect(gravadas.at(-1)).toEqual({ tipo: 'danoCura', recV: -20, guarda: { porcento: 100, casas: 1 } })
   })
 })
+
+describe('cada linha em % ou em número (pedido de 30/11/2026)', () => {
+  it('"número" no Dano que recebe grava a linha em número com o mesmo valor; a outra linha segue em %', () => {
+    const gravadas = mostrar({ tipo: 'danoCura', recV: 10, curaV: -50 })
+    const numero = [...document.querySelectorAll('label')].filter((rotulo) => rotulo.textContent?.trim() === 'número')
+    // A 1ª linha ligada é o Dano que recebe; o "número" dela.
+    const doRecebe = numero[0]?.querySelector('input') ?? numero[0]
+    expect(doRecebe).toBeTruthy()
+    act(() => doRecebe?.click())
+    expect(gravadas.at(-1)).toEqual({ tipo: 'danoCura', recV: 10, curaV: -50, emNumero: { recV: true } })
+  })
+})

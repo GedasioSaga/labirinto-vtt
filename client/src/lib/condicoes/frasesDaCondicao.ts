@@ -12,6 +12,7 @@ import {
   AURA_DESTA_MESMA,
   BLOQUEIOS_DA_CONDICAO,
   chaveDaCondicao,
+  linhaEmNumero,
   MULT_DA_MARCA_MIN,
   NOMES_DOS_TIPOS_DE_DANO,
   PECAS_DA_CONDICAO_MAX,
@@ -25,6 +26,7 @@ import {
   type FamiliaQueAsPilhasMultiplicam,
   type GuardaDaCondicao,
   type PecaDaCondicao,
+  type LinhaDoDanoCura,
   type PecaDaCondicaoDa,
   type PrazoDaCondicao,
   type SaidaDaCondicao,
@@ -158,7 +160,12 @@ const DO_RECURSO: Readonly<Record<PecaDaCondicaoDa<'vez'>['recurso'], { de: stri
 
 function fraseDaVez(peca: PecaDaCondicaoDa<'vez'>, pilha: string): PedacoDaFrase[] {
   const doRecurso = DO_RECURSO[peca.recurso]
-  const quanto = peca.conta === 'fixo' ? `${peca.v} de ${NOME_DO_RECURSO[peca.recurso]}` : `${peca.v}% ${doRecurso.de} ${peca.conta === 'pctMax' ? doRecurso.maxima : doRecurso.atual}`
+  const quanto =
+    peca.conta === 'fixo'
+      ? `${peca.v} de ${NOME_DO_RECURSO[peca.recurso]}`
+      : peca.conta === 'atributo'
+        ? `${NOME_DO_RECURSO[peca.recurso]} igual à ${nomeDoAtributoDaPeca(peca.atr ?? '')} de quem pôs${peca.v === 1 ? '' : ` ×${peca.v}`}`
+        : `${peca.v}% ${doRecurso.de} ${peca.conta === 'pctMax' ? doRecurso.maxima : doRecurso.atual}`
   const tinta: TintaDaFrase = peca.faz === 'tira' ? (peca.recurso === 'vida' ? 'dano' : 'gasto') : 'cura'
   const extra: string[] = []
   if (peca.faz === 'tira' && peca.recurso === 'vida' && peca.direto === true) extra.push('direto na vida, passando do Escudo')
@@ -217,10 +224,15 @@ function fraseDoBloqueio(peca: PecaDaCondicaoDa<'bloqueio'>): PedacoDaFrase[] {
 
 function fraseDoDanoCura(peca: PecaDaCondicaoDa<'danoCura'>, pilha: string): PedacoDaFrase[] {
   const partes: FraseDaCondicao[] = []
-  if (peca.recV !== undefined) partes.push([corrido('toma '), pintado(`${sinal(peca.recV)}% de dano${deTipo(peca.recTipo)}`, peca.recV > 0 ? 'dano' : 'cura')])
-  if (peca.cauV !== undefined) partes.push([corrido('causa '), pintado(`${sinal(peca.cauV)}% de dano`, peca.cauV < 0 ? 'dano' : 'cura')])
-  if (peca.curaV !== undefined) partes.push([corrido('recebe '), pintado(peca.curaV === METADE ? 'metade da cura' : `${sinal(peca.curaV)}% de cura`, peca.curaV < 0 ? 'dano' : 'cura')])
-  if (peca.cddV !== undefined) partes.push([corrido('recupera '), pintado(`${peca.cddV}% do dano que causa`, 'cura'), corrido(', em vida')])
+  // Pedido de 30/11/2026: a linha em número diz o número por golpe (por cura), sem o "%".
+  const emNumero = (linha: LinhaDoDanoCura): boolean => linhaEmNumero(peca, linha)
+  if (peca.recV !== undefined) partes.push([corrido('toma '), pintado(emNumero('recV') ? `${sinal(peca.recV)} de dano${deTipo(peca.recTipo)} por golpe` : `${sinal(peca.recV)}% de dano${deTipo(peca.recTipo)}`, peca.recV > 0 ? 'dano' : 'cura')])
+  if (peca.cauV !== undefined) partes.push([corrido('causa '), pintado(emNumero('cauV') ? `${sinal(peca.cauV)} de dano por golpe` : `${sinal(peca.cauV)}% de dano`, peca.cauV < 0 ? 'dano' : 'cura')])
+  if (peca.curaV !== undefined) partes.push([corrido('recebe '), pintado(emNumero('curaV') ? `${sinal(peca.curaV)} de vida em cada cura` : peca.curaV === METADE ? 'metade da cura' : `${sinal(peca.curaV)}% de cura`, peca.curaV < 0 ? 'dano' : 'cura')])
+  if (peca.cddV !== undefined) {
+    if (emNumero('cddV')) partes.push([corrido('recupera '), pintado(`${peca.cddV} de vida`, 'cura'), corrido(' por golpe que acerta')])
+    else partes.push([corrido('recupera '), pintado(`${peca.cddV}% do dano que causa`, 'cura'), corrido(', em vida')])
+  }
   // L3 (GUA): a guarda não é multiplicada pelas pilhas; vai fora do "(vezes as pilhas)".
   if (peca.guarda === undefined) return partes.length > 0 ? [...comMaiuscula(juntar(partes)), corrido(`${pilha}.`)] : [corrido('Dano e cura sem nada marcado: não muda nada.')]
   const guarda = fraseDaGuarda(peca.guarda)

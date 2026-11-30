@@ -389,6 +389,10 @@ function danoCuraSemOsCampos(peca: PecaDaCondicaoDa<'danoCura'>, trocados: Reado
     sobra[campo] = valor
   }
   if (sobra.recV !== undefined && peca.recTipo !== undefined) sobra.recTipo = peca.recTipo
+  // Pedido de 30/11/2026: a linha que sobra segue em número se era em número.
+  const emNumero: Partial<Record<CampoDoDanoCura, true>> = {}
+  for (const campo of CAMPOS_DO_DANO_CURA) if (sobra[campo] !== undefined && peca.emNumero?.[campo] === true) emNumero[campo] = true
+  if (Object.keys(emNumero).length > 0) sobra.emNumero = emNumero
   // L3 (GUA): a guarda não é campo que o número de antes troca; fica sempre com a condição.
   if (peca.guarda !== undefined) sobra.guarda = peca.guarda
   return CAMPOS_DO_DANO_CURA.some((campo) => sobra[campo] !== undefined) || sobra.guarda !== undefined ? sobra : null

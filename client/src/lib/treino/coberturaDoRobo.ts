@@ -8,7 +8,7 @@ import type { Efeito, FormaDoAlvo, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
-import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
+import type { BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { SubidaDoAcumulador } from '../batalha/requisitos/modelo'
@@ -314,7 +314,26 @@ export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
  */
 export const COBERTURA_DAS_OPCOES_DO_DANO_CURA = {
   guarda: pelaOpcao('apoio'),
+  /**
+   * Pedido de 30/11/2026: as linhas em número (recebe +10 por golpe; causa −5; cura +8; recupera 6 por golpe que acerta).
+   * O motor soma depois das % no golpe e na cura; o robô não decide nada. O caso: o Juggernaut com o Abraço Armado que põe
+   * "recebe +10" (`lib/treino/roboDoAgarraoCompleto.test.ts`).
+   */
+  emNumero: MOTOR,
 } satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'danoCura' }>, 'tipo' | 'recV' | 'recTipo' | 'cauV' | 'curaV' | 'cddV'>, Cobertura>
+
+/**
+ * Agarrão completo (pedido de 30/11/2026, parte 1): como o Efeito na vez conta. O `atributo` (o atributo de QUEM PÔS vezes
+ * N, "tira a Força de quem agarrou") vira número quando a condição pega (`vezEmNumeros`): o motor tira na vez de quem tem,
+ * na luta de teste como no app. O caso: o Abraço Armado do Juggernaut (Força 40) tira 40 do Goblin por vez
+ * (`lib/treino/roboDoAgarraoCompleto.test.ts`).
+ */
+export const COBERTURA_DAS_CONTAS_DA_VEZ = {
+  fixo: MOTOR,
+  pctMax: MOTOR,
+  pctAtual: MOTOR,
+  atributo: MOTOR,
+} satisfies Record<ContaDaVez, Cobertura>
 
 export const COBERTURA_DAS_SAIDAS = {
   /** O d20 do fim da vez. */
@@ -613,6 +632,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   bloqueios: COBERTURA_DOS_BLOQUEIOS,
   opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
+  contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
   saidas: COBERTURA_DAS_SAIDAS,
   escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,
   mantida: COBERTURA_DA_MANTIDA,
