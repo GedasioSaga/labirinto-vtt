@@ -3,7 +3,7 @@
 // Cumulativa e põe a peça "Depois de X turnos ou N pilhas" em "ao chegar a N pilhas": 5, Paralisado por 1 turno, e some.
 // Na batalha, põe a Toxina no Pirata 5 vezes: a 5ª estoura na hora (o registro diz, o Pirata fica Paralisado e sem a
 // Toxina), e o Desfazer da linha volta as 4 pilhas. Nenhum setState: o disco é de mentira (helpers/mestreDeMentira.ts).
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token } from '../src/types/map'
@@ -117,6 +117,12 @@ async function estourarNaBatalha(page: Page): Promise<void> {
   // A última linha da mesa (a faixa de baixo, com o Desfazer dela ao lado) diz que estourou.
   const linha = `Mestre pôs mais ${TOXINA} em ${PIRATA} (${PILHAS} pilhas) · ${TOXINA} estourou (${PILHAS} pilhas): Paralisado por 1 turno; ${TOXINA} saiu`
   await expect(mesa.getByRole('paragraph').filter({ hasText: linha }).first()).toBeVisible()
+  // R0 (auditor do bloco 6, print L5-PIL-02): com o mouse parado na linha do Pirata, o "Dar a vez" dela não cobre a vida dele.
+  const linhaDoPirata = mesa.locator('.mb-linha').filter({ has: page.getByRole('button', { name: /^Pirata .*: menu da carta$/ }) })
+  await linhaDoPirata.hover()
+  const darAVez = linhaDoPirata.getByRole('button', { name: `Dar a vez a ${PIRATA}` })
+  await expect(darAVez).toBeVisible()
+  await expect(semCobrir(darAVez, linhaDoPirata.locator('.mb-mini'))).resolves.toBe(true)
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${PROVAS}/L5-PIL-02-toxina-estoura-na-5a-pilha-1280.png` })
 
@@ -125,4 +131,11 @@ async function estourarNaBatalha(page: Page): Promise<void> {
   await expect(cartaDoPirata).toHaveAccessibleName(/×4/)
   await expect(cartaDoPirata).toHaveAccessibleName(new RegExp(TOXINA))
   await expect(cartaDoPirata).not.toHaveAccessibleName(/Paralisado/)
+}
+
+/** As duas caixas não se cruzam na tela (uma acaba antes de a outra começar, na largura ou na altura). */
+async function semCobrir(de: Locator, sobre: Locator): Promise<boolean> {
+  const [a, b] = await Promise.all([de.boundingBox(), sobre.boundingBox()])
+  if (a === null || b === null) return false
+  return a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
 }

@@ -167,6 +167,9 @@ test('na Arena, o Juggernaut agarra, o Goblin tenta sair pela Força, o Juggerna
   if (await manter.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await manter.click()
   await arrastarFicha(page, { col: 1, row: 3 }, { col: 1, row: 5 })
   await expect(linha('Juggernaut arrastou Goblin')).toBeVisible()
+  // R0 (auditor do bloco 6, print AGR-01): o arrasto levou os dois para baixo do Judge árbitro; ele sai da frente, e não
+  // tapa ficha nem nome de ninguém (o corpo, a capa e a faixa do nome, `casasQueOJudgeTapa`).
+  await expect(palcoDaArena(page)).toHaveAttribute('data-judge-tapa', '')
 
   // 5) O Goblin acerta a Pancada (150) no Juggernaut, que solta: o Agarrado sai e o Segurando sai junto.
   await page.getByRole('button', { name: 'Passar a vez' }).click()
@@ -177,6 +180,7 @@ test('na Arena, o Juggernaut agarra, o Goblin tenta sair pela Força, o Juggerna
   // 6) Bug da 0.6.20 (print AGR-01): com o Agarrado fora, o "Tentar sair" do Goblin some da faixa, sem o botão.
   await expect(page.getByText('tentar sair nesta vez')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^(Tentar sair|Rolar Força)/ })).toHaveCount(0)
+  await expect(palcoDaArena(page)).toHaveAttribute('data-judge-tapa', '')
   await foto(page, 'AGR-01-agarrao-ligado-arrasta-e-solta-1280')
 })
 

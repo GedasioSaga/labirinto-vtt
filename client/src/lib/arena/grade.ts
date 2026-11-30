@@ -1,4 +1,5 @@
 import { lerAura, type AuraDaFicha } from '../auras'
+import { CASAS_DO_CORPO_ACIMA, casasQueOJudgeTapa } from '../batalha/judge'
 import type { Personagem } from '../personagem'
 import { isTokenPhotoData } from '../tokenPhoto'
 import type { Token } from '../../types/map'
@@ -101,7 +102,7 @@ export function casaOcupadaNaArena(tokens: readonly Pick<Token, 'id' | 'x' | 'y'
  * centro da casa dos pés (`pixi/judgeDoMapa.ts`, o `acertou`): o alto da cabeça fica 1,8 casa acima da borda de cima da
  * casa dele, então cobre a casa dos pés e as 2 de cima. Mora aqui (puro) e não lá (Pixi): o site e o Worker importam a grade.
  */
-export const CASAS_DO_JUDGE_ACIMA = 2
+export const CASAS_DO_JUDGE_ACIMA = CASAS_DO_CORPO_ACIMA
 
 /**
  * As casas que o Judge cobre de pé em `judge` (px do mundo): a dos pés e as `CASAS_DO_JUDGE_ACIMA` de cima, de cima
@@ -126,9 +127,17 @@ export function casasDoNomeAcimaDoJudge(judge: PontoNaArena): CasaDaArena[] {
   return [-1, 0, 1].map((lado) => ({ col: pes.col + lado, row }))
 }
 
-/** O Judge tira a casa: o corpo dele ou a faixa do nome acima da cabeça. `null` = sem Judge na grade. */
+/** O Judge tira a casa: o corpo, a capa ou a faixa do nome acima da cabeça (`casasQueOJudgeTapa`). `null` = sem Judge na grade. */
 function tiradaPeloJudge(casa: CasaDaArena, judge: PontoNaArena | null): boolean {
-  return judge !== null && [...casasDoJudge(judge), ...casasDoNomeAcimaDoJudge(judge)].some((tirada) => tirada.col === casa.col && tirada.row === casa.row)
+  return judge !== null && casasQueOJudgeTapa(casaSobOPonto(judge)).some((tirada) => tirada.col === casa.col && tirada.row === casa.row)
+}
+
+/**
+ * R0 (auditor do bloco 6, print AGR-01): as fichas que o Judge de pé em `judge` tapa agora (a casa dela no corpo, na capa
+ * ou na faixa do nome dele), na ordem de `tokens`. Vazio = ninguém embaixo dele. `null` = sem Judge na grade.
+ */
+export function fichasQueOJudgeTapa(judge: PontoNaArena | null, tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[]): string[] {
+  return tokens.filter((token) => tiradaPeloJudge(casaSobOPonto(token), judge)).map((token) => token.id)
 }
 
 /**

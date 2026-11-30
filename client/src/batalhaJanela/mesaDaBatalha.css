@@ -255,9 +255,16 @@ button.mb-linha__quem:focus-visible,
 .mb-linha[data-agiu] .mb-mini i { opacity: 0.6; }
 .mb-linha[data-caiu] .mb-linha__quem b { color: var(--lb-color-parchment-faint); text-decoration: line-through; text-decoration-thickness: 1px; }
 .mb-linha[data-caiu] .mb-av { opacity: 0.5; }
+/*
+ * R0 (auditor do bloco 6, print L5-PIL-02): o "Dar a vez" aparecia por cima das barras de vida da linha. Ele sai à
+ * esquerda delas (sobre o fim do nome, que o botão também abre pelo menu), e as barras ficam sempre à vista: a coluna
+ * delas tem a largura fixa (52 px da barra + 8 de vão + os 3 dígitos), e o botão para antes dela.
+ */
+.mb-linha { --mb-mini-largura: 84px; }
+.mb-linha > .mb-mini { min-width: var(--mb-mini-largura); }
 .mb-linha__dar {
   position: absolute;
-  right: 8px;
+  right: calc(10px + var(--mb-mini-largura) + 8px);
   top: 50%;
   margin-top: -14px;
   opacity: 0;

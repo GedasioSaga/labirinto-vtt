@@ -55,6 +55,26 @@ export const COORDENADA_DO_JUDGE_MAX = 1_000_000
 export const DIRECAO_INICIAL: DirecaoDoJudge = 0
 /** Casas ao norte da primeira ficha da ordem onde ele nasce (sem o mapa à mão: `judgeInicial`). */
 const CASAS_AO_NORTE = 2
+
+/**
+ * Quantas casas ACIMA da dos pés o corpo do Judge cobre: o corpo tem 2,3 casas acima do centro da casa dos pés
+ * (`pixi/judgeDoMapa.ts`), então cobre a casa dos pés e as 2 de cima.
+ */
+export const CASAS_DO_CORPO_ACIMA = 2
+
+/**
+ * R0 (auditor do bloco 6, prints AGR-01 e L5-PIL-02: o Judge cobria o nome e as fichas ao lado): as casas que o Judge de
+ * pé em `pes` TAPA na tela, de cima para baixo, em 3 colunas (a dele e a de cada lado): a faixa do nome acima da cabeça
+ * (o nome da ficha de lá encostaria nos chifres) e o corpo, da cabeça aos pés (`CASAS_DO_CORPO_ACIMA` + 1 linhas). As 3
+ * colunas porque o quadro da folha tem 3 casas de largura e a capa, os chifres e a arma abrem quase 1 casa para cada lado
+ * (no print AGR-01 refeito, a ficha ao lado da cabeça ficava com o nome embaixo dos chifres). Pode sair do mapa: quem
+ * chama confere.
+ */
+export function casasQueOJudgeTapa(pes: Casa): Casa[] {
+  const casas: Casa[] = []
+  for (let acima = CASAS_DO_CORPO_ACIMA + 1; acima >= 0; acima -= 1) for (const lado of [-1, 0, 1]) casas.push({ col: pes.col + lado, row: pes.row - acima })
+  return casas
+}
 /**
  * Pedido de 19/11/2026 ("em mapas muito grande coloco o Juiz para nascer perto
  * dos jogadores da batalha"): o lugar lembrado deste mapa só vale a até tantos
@@ -294,7 +314,8 @@ export function judgePertoDoGrupo(grupo: readonly { x: number; y: number }[], le
   const casaDe = (ponto: { x: number; y: number }): Casa => ({ col: Math.floor(ponto.x / grid), row: Math.floor(ponto.y / grid) })
   const naGrade = (casa: Casa): boolean => casa.col >= 0 && casa.row >= 0 && casa.col < colunas && casa.row < linhas
   const centro = (casa: Casa): { x: number; y: number } => ({ x: (casa.col + 0.5) * grid, y: (casa.row + 0.5) * grid })
-  const livre = (casa: Casa): boolean => grade.noChao(centro(casa)) && !grade.ocupada(centro(casa))
+  // R0: livre = os pés no chão e nenhuma ficha em nada do que ele tapa (o corpo, a capa e a faixa do nome), não só nos pés.
+  const livre = (casa: Casa): boolean => grade.noChao(centro(casa)) && !casasQueOJudgeTapa(casa).some((tapada) => naGrade(tapada) && grade.ocupada(centro(tapada)))
 
   const noMapa = grupo.filter((ficha) => Number.isFinite(ficha.x) && Number.isFinite(ficha.y) && naGrade(casaDe(ficha)))
   if (noMapa.length === 0) return null

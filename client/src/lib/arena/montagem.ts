@@ -1,5 +1,5 @@
 import type { Token } from '../../types/map'
-import { judgeInicial, type JudgeNaCena } from '../batalha/judge'
+import { casasQueOJudgeTapa, judgeInicial, type JudgeNaCena } from '../batalha/judge'
 import type { Personagem } from '../personagem'
 import { vezesValidas } from './copias'
 import {
@@ -7,8 +7,6 @@ import {
   CASAS_DO_JUDGE_ACIMA,
   casaOcupadaNaArena,
   casaSobOPonto,
-  casasDoJudge,
-  casasDoNomeAcimaDoJudge,
   centroDaCasaNaArena,
   limitesDaArena,
   type CasaDaArena,
@@ -109,8 +107,28 @@ const SUL_DO_ARBITRO = CASAS_DO_JUDGE_ACIMA + 2
  */
 function judgeCabe(pes: CasaDaArena, grade: GradeDaArena, tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[]): boolean {
   if (pes.col < 0 || pes.col >= grade.colunas || pes.row < CASAS_DO_JUDGE_ACIMA || pes.row >= grade.linhas) return false
-  const judge = centroDaCasaNaArena(pes)
-  return ![...casasDoJudge(judge), ...casasDoNomeAcimaDoJudge(judge)].some((casa) => casaOcupadaNaArena(tokens, '', centroDaCasaNaArena(casa)))
+  // R0: o corpo, a capa dos lados e a faixa do nome (`casasQueOJudgeTapa`), não só a coluna dele.
+  return !casasQueOJudgeTapa(pes).some((casa) => casaOcupadaNaArena(tokens, '', centroDaCasaNaArena(casa)))
+}
+
+/** A casa em que o Judge cabe mais perto de `origem` (no empate, a de cima, depois a da esquerda); `null` = nenhuma (a grade cheia). */
+function casaMaisPertoEmQueCabe(origem: CasaDaArena, grade: GradeDaArena, tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[]): CasaDaArena | null {
+  const todas: CasaDaArena[] = []
+  for (let row = 0; row < grade.linhas; row += 1) for (let col = 0; col < grade.colunas; col += 1) todas.push({ col, row })
+  const distancia = (casa: CasaDaArena) => Math.max(Math.abs(casa.col - origem.col), Math.abs(casa.row - origem.row))
+  return todas.filter((pes) => judgeCabe(pes, grade, tokens)).sort((a, b) => distancia(a) - distancia(b) || a.row - b.row || a.col - b.col)[0] ?? null
+}
+
+/**
+ * R0 (auditor do bloco 6, print AGR-01: o arrasto do agarrão levou as duas fichas para baixo do árbitro): o Judge
+ * árbitro sai da frente quando alguém anda para o que ele tapa. Onde está ainda cabe: fica (o MESMO ponto). Senão, a
+ * casa mais perto dele em que cabe; nenhuma (a grade cheia): fica onde está.
+ */
+export function judgeForaDoCaminho(judge: JudgeNaCena, grade: GradeDaArena, tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[]): JudgeNaCena {
+  const pes = casaSobOPonto(judge)
+  if (judgeCabe(pes, grade, tokens)) return judge
+  const outra = casaMaisPertoEmQueCabe(pes, grade, tokens)
+  return outra === null ? judge : centroDaCasaNaArena(outra)
 }
 
 /**
@@ -133,9 +151,6 @@ export function judgeDoArbitro(primeiraFicha: { x: number; y: number } | null, g
   const preferida = preferidas.find((pes) => judgeCabe(pes, grade, tokens))
   if (preferida !== undefined) return centroDaCasaNaArena(preferida)
   // A grade inteira (12x8 ou 16x10): a casa em que o corpo cabe, da mais perto da ficha à mais longe; no empate, a de cima.
-  const todas: CasaDaArena[] = []
-  for (let row = 0; row < grade.linhas; row += 1) for (let col = 0; col < grade.colunas; col += 1) todas.push({ col, row })
-  const distancia = (casa: CasaDaArena) => Math.max(Math.abs(casa.col - ficha.col), Math.abs(casa.row - ficha.row))
-  const cabe = todas.filter((pes) => judgeCabe(pes, grade, tokens)).sort((a, b) => distancia(a) - distancia(b) || a.row - b.row || a.col - b.col)[0]
-  return cabe === undefined ? comoAntes : centroDaCasaNaArena(cabe)
+  const cabe = casaMaisPertoEmQueCabe(ficha, grade, tokens)
+  return cabe === null ? comoAntes : centroDaCasaNaArena(cabe)
 }

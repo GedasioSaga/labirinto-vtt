@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { fichasQueOJudgeTapa } from '../../lib/arena/grade'
 import type { PalcoDaArenaProps } from '../../lib/arena/tipos'
 import { criarPalcoDaArena, type DadosDoPalco, type PalcoPixiDaArena } from '../../pixi/palcoDaArena'
 import type { Bounds } from '../../pixi/world'
@@ -59,7 +60,11 @@ export function PalcoDaArena(props: PalcoDaArenaProps) {
     palco.current?.atualizar()
   }, [tokens, grade, vezTokenId, vidas, selos, fotoDaForma, judge, judgeAlvo, gestoDoJudge, bonecoTokenId, zonas, selosDaBatalha, condicoesCriadas])
 
-  return <div ref={caixa} className="arena-palco" aria-label="Palco da arena" style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }} />
+  // R0 (auditor do bloco 6): as fichas que o Judge tapa agora (corpo, capa e faixa do nome), para a jornada conferir que
+  // ninguém; no modo boneco ele É a ficha do boneco, que fica fora da conta.
+  const tapadas = fichasQueOJudgeTapa(judge, tokens.filter((token) => token.id !== bonecoTokenId))
+
+  return <div ref={caixa} className="arena-palco" aria-label="Palco da arena" data-judge-tapa={tapadas.join(' ')} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }} />
 }
 
 /** Colunas (comem a esquerda ou a direita do palco): o menu da vez e o placar do Judge. */

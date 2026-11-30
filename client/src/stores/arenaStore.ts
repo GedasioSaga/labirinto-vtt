@@ -20,7 +20,7 @@ import {
 import { arrastadosPor } from '../lib/batalha/agarrao'
 import type { TurnosDaCena } from '../lib/batalha/turnos'
 import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../lib/arena/invocados'
-import { comEscolha, comRecuperacaoNaRodada, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
+import { comEscolha, comRecuperacaoNaRodada, judgeDoArbitro, judgeForaDoCaminho, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
 import { passoDoBoneco, reacaoDosInvocados, type PassoDoBoneco } from '../lib/arena/reacaoDoBoneco'
 import { ajustesDaRecuperacao, recursosQueEnchem, textoDaRecuperacao, tokensQueRecuperamNaRodada, type FichaRecuperada, type OrigemDaRecuperacao, type RecursoQueEnche } from '../lib/arena/recuperar'
@@ -124,7 +124,21 @@ function porFichaEm(tokenId: string, ponto: PontoNoMapa): boolean {
   if (sessao === null || !sessao.tokens.some((token) => token.id === tokenId)) return false
   useArenaStore.setState({ sessao: { ...sessao, tokens: sessao.tokens.map((token) => (token.id === tokenId ? { ...token, x: ponto.x, y: ponto.y } : token)) } })
   if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) queueMicrotask(() => batalhaDaArena.getState().moverJudge(CENA_DA_ARENA, ponto.x, ponto.y))
+  else queueMicrotask(arbitroSaiDaFrente)
   return true
+}
+
+/**
+ * R0 (auditor do bloco 6, print AGR-01): o Judge árbitro sai da frente de quem andou (ou foi empurrado, ou arrastado) para
+ * o que ele tapa (`judgeForaDoCaminho`). No modo boneco ele É a ficha do boneco e anda com ela. Chamado depois da ação da
+ * batalha que moveu a ficha: mexer na batalha dentro dela perderia o Judge na gravação da cena.
+ */
+function arbitroSaiDaFrente(): void {
+  const sessao = useArenaStore.getState().sessao
+  const judge = judgeDaArena()
+  if (sessao === null || sessao.boneco !== null || judge === null) return
+  const fora = judgeForaDoCaminho(judge, GRADES_DA_ARENA[sessao.montagem.grade], sessao.tokens)
+  if (fora.x !== judge.x || fora.y !== judge.y) batalhaDaArena.getState().moverJudge(CENA_DA_ARENA, fora.x, fora.y)
 }
 
 /**
@@ -635,8 +649,9 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
         batalhaDaArena.setState({ cenas: { ...batalha.cenas, [CENA_DA_ARENA]: comMudanca(cenaDaLuta, cenaDaLuta.turnos, linha) } })
       }
       if (passo.blocos > 0) batalha.somarCaminho(CENA_DA_ARENA, tokenId, passo.blocos, passo.caminho)
-      // O boneco anda e o Judge (que é ele) vai junto.
+      // O boneco anda e o Judge (que é ele) vai junto; o árbitro sai da frente de quem andou (e de quem foi arrastado).
       if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) batalha.moverJudge(CENA_DA_ARENA, passo.x, passo.y)
+      else arbitroSaiDaFrente()
       return true
     },
 
