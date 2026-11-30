@@ -623,7 +623,17 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
       if (!passo.ok || (passo.x === token.x && passo.y === token.y)) return false
       const andou = sessao.tokens.map((candidato) => (candidato.id === tokenId ? { ...candidato, x: passo.x, y: passo.y } : candidato))
       const batalha = batalhaDaArena.getState()
-      set({ sessao: { ...sessao, tokens: comOsArrastados(andou, batalha.cenas[CENA_DA_ARENA]?.turnos, tokenId, { x: token.x, y: token.y }, { x: passo.x, y: passo.y }, grade) } })
+      const cenaDaLuta = batalha.cenas[CENA_DA_ARENA]
+      const tokens = comOsArrastados(andou, cenaDaLuta?.turnos, tokenId, { x: token.x, y: token.y }, { x: passo.x, y: passo.y }, grade)
+      set({ sessao: { ...sessao, tokens } })
+      // Agarrão completo (parte 4): o registro diz quem foi arrastado. O andar da Arena não volta pelo Desfazer (nem o de quem
+      // anda): a linha só conta o que aconteceu (decisão do Claude, 30/11/2026).
+      const arrastados = tokens.filter((depois) => depois.id !== tokenId && andou.find((antes) => antes.id === depois.id) !== depois)
+      if (cenaDaLuta !== undefined && arrastados.length > 0) {
+        const nomeDe = nomeDoTokenNa(cenaDaLuta.turnos, mesaDaArena.personagens())
+        const linha: LinhaNova = { tipo: 'selo', texto: `${nomeDe(tokenId)} arrastou ${arrastados.map((arrastado) => nomeDe(arrastado.id)).join(', ')}`, autor: AUTOR_DA_ARENA, tokenIds: [tokenId, ...arrastados.map((arrastado) => arrastado.id)], reversao: { tipo: 'composta', partes: [] } }
+        batalhaDaArena.setState({ cenas: { ...batalha.cenas, [CENA_DA_ARENA]: comMudanca(cenaDaLuta, cenaDaLuta.turnos, linha) } })
+      }
       if (passo.blocos > 0) batalha.somarCaminho(CENA_DA_ARENA, tokenId, passo.blocos, passo.caminho)
       // O boneco anda e o Judge (que é ele) vai junto.
       if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) batalha.moverJudge(CENA_DA_ARENA, passo.x, passo.y)

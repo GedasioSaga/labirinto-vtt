@@ -1054,7 +1054,7 @@ export interface LembreteDaRegraNaTela {
 /** "paga 20 SP ou rola Espírito (CD 13)": o "Tentar sair" na tira, com os nomes do sistema. */
 function textoDaSaidaPagando(saida: SaidaPagando, sistema: SistemaDeRpg | null): string {
   const atributo = saida.atr === undefined ? null : (sistema?.atributos.find((candidato) => candidato.id === alvoNoMotor(saida.atr ?? ''))?.nome ?? saida.atr)
-  const teste = atributo === null || saida.cd === undefined ? null : `rola ${atributo} (CD ${saida.cd})`
+  const teste = atributo === null || saida.cd === undefined ? null : `rola ${atributo} ${contraDaSaida(saida, sistema)}`
   const paga = `paga ${textoDaPaga(saida)}`
   if (saida.como === 'pagar' || teste === null) return paga
   if (saida.como === 'teste') return teste
@@ -1071,7 +1071,14 @@ export function recursosParaSair(personagem: Personagem | null | undefined, sist
 function botoesDaSaidaOu(saida: SaidaPagando | undefined, sistema: SistemaDeRpg | null): { pagar: string; rolar: string } | null {
   if (saida === undefined || saida.como !== 'ou' || saida.atr === undefined || saida.cd === undefined) return null
   const atributo = sistema?.atributos.find((candidato) => candidato.id === alvoNoMotor(saida.atr ?? ''))?.nome ?? saida.atr
-  return { pagar: saida.paga === 'acao' ? 'Pagar a ação simples' : `Pagar ${textoDaPaga(saida)}`, rolar: `Rolar ${atributo} (CD ${saida.cd})` }
+  return { pagar: saida.paga === 'acao' ? 'Pagar a ação simples' : `Pagar ${textoDaPaga(saida)}`, rolar: `Rolar ${atributo} ${contraDaSaida(saida, sistema)}` }
+}
+
+/** "(CD 13)", ou, no teste resistido do Agarrão completo (parte 3), "contra Força de quem pôs". */
+function contraDaSaida(saida: SaidaPagando, sistema: SistemaDeRpg | null): string {
+  if (saida.contra === undefined) return `(CD ${saida.cd ?? 0})`
+  const contra = saida.contra
+  return `contra ${sistema?.atributos.find((candidato) => candidato.id === alvoNoMotor(contra))?.nome ?? contra} de quem pôs`
 }
 
 export type LembreteNaTela = LembreteDaPassivaNaTela | LembreteDoCustoNaTela | LembreteDaRegraNaTela
