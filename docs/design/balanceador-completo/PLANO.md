@@ -729,6 +729,24 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
       do item, 1 jornada só por cliques vista vermelha): dono `programador-frontend`, na **L11**, junto do item 11 da LC.
     - (d) O reparo dos alvos não foi visto no app instalado (fs do Tauri), só com o disco falso: vai às "Provas que só o
       app instalado ou a medição dão" da **L11**.
+  - **R0 (30/11, auditor do bloco 6, achado 2): a B5 fica FEITA em parte** até a sobra (c) da B5b (na L11, junto da B10),
+    a Granada da B7 e as duas opções abaixo sem caso. Casos de robô novos em `lib/treino/roboDosItens.test.ts`
+    (`5b50e04b8`), ligada usa e desligada não: "Reviver" (o Curandeiro revive o aliado caído na 1ª vez), "Custo
+    perguntado na hora" (o "10% do SP" sai pago) e a bala dos "Consumíveis" (o tiro leva o `balaId` da Bala Explosiva do
+    pente). Vistos vermelhos com a opção sabotada em `robo.ts` (desfeita): "expected { tipo: 'atacar', armaId: null, …(3) }
+    to match object { tipo: 'habilidade', …(1) }" (2x) e "expected { tipo: 'atacar', …(4) } to match object { tipo:
+    'atacar', …(1) }"; verde "7 passed".
+  - **Ficou da R0 (com dono; nada cortado):**
+    - (a) **"Imbuir" sem caso de robô.** Numa luta 1x1 de 400 passos, o robô nunca liga o Imbuir Elementos (o inventário o
+      dá como usável pelo "apoio"), nem com um selo de buff (Fortalecido +10 de Força) junto: sem a técnica ligada, o
+      `respostaDoImbuir` não roda e a opção não muda a luta. Rumo: conferir por que a ajuda "Ligar e manter" com selo não
+      sai em `ajudaComEfeito`/`seloQueOGolpePoe` (`robo.ts:706`) e, ligando, o caso "o golpe leva o elemento". Dono:
+      `programador-frontend`, na **B10** (o fechamento do balanceador, junto da L11).
+    - (b) **"Arma montada" sem caminho.** Desde a E6a o Atacar lê só as armas equipadas da mochila, e `armasDaVaga`
+      (`lib/batalha/leituraDaFicha.ts:641`) nunca põe `mecanica` nelas: `cartaoMontado(arma)` é sempre falso na batalha, e
+      a opção (`robo.ts:410`) não tem o que ligar. Decisão do Claude: não tirar a opção do menu (o dono pediu; cortar é
+      dele) e registrar aqui. Rumo: na B10, ou ligar a opção ao item com "Ao acertar" montado (o Bumerangue), ou dizer no
+      menu que ela não tem arma a ligar hoje. Dono: `programador-frontend`, na **B10**.
 - **Sobras do fechamento 2 (30/11; fonte: o retorno do G2 no workflow do fechamento, commits 6e0129a7 e c1b24782, e o
   do G1).** O G2 fechou os 5 testes vermelhos sem dono (`coisaERegra` 2, `gruposDaBiblioteca` 2,
   `FichaDePersonagemDialog:176`: 95fe3d74, e9fc4146, e1d7e8e2) e os 3 bugs de 28/11 (o golpe Híbrido sem teto de alvos e
