@@ -366,7 +366,8 @@ export type Efeito =
    * com o mesmo nome) ou "só o nome" (`semRegra`). A variação e a própria dizem o que a condição faz, então não juntam
    * com a regra de antes do selo (`natureza`, `porTurno`, `mods`, `regra`, `alcance`). Mais as pilhas e a força.
    */
-  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade } & PedidoDaCondicaoPosta)
+  /** L4 (EMQ, nº 9b): `lado` = o selo do alvo só nos inimigos ou só nos aliados entre os alvos acertados (ausente = em todos). */
+  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade; lado?: LadoDoEfeito } & PedidoDaCondicaoPosta)
   /** Fase 5: recuperar SP, dar Escudo (a Barreira) e curar quem usa (`em: 'quemUsa'`, o golpe que cura quem bate). */
   /** Fase 7: `quanto` pela parte do máximo do alvo (a Poção Suprema, 50% do HP máximo); HP e SP juntos no mesmo alvo (o Elixir). */
   /** L4 (EMQ): `lado` = só nos inimigos ou só nos aliados entre os alvos (a cura no alvo; ausente = em todos). */
@@ -703,6 +704,8 @@ export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   if ((mecanica.pecas ?? []).some((peca) => ('soSe' in peca && peca.soSe !== undefined) || (peca.tipo === 'status' && mecanica.uso === 'passiva'))) return true
   // L4 (EMQ): o lado de cada efeito, e a cura ou o tirar condições numa técnica que não é de ajuda (o app de antes recusava).
   if (mecanica.dano?.lado !== undefined || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'tirarSelos' || (efeito.tipo === 'cura' && efeito.em === undefined) ? efeito.lado !== undefined || (mecanica.alvo !== undefined && mecanica.alvo.quem !== 'aliados' && mecanica.alvo.quem !== 'si') : false)) return true
+  // L4 (EMQ, nº 9b): o selo do alvo com lado (o app de antes recusava a chave).
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.lado !== undefined)) return true
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
   // Bug do dono (30/11/2026): e o "para quando a condição sair do alvo" escrito na técnica mantida (a 10 ainda não saiu).
   if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined || custo.esperaAoUsar !== undefined)) return true
@@ -1431,7 +1434,7 @@ function efeito(valor: unknown, indice: number): Efeito {
     case 'zona':
       return zonaLida(peca, onde)
     case 'selo': {
-      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', ...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
+      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', 'lado', ...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
       const lido: Efeito = { tipo, nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome do selo)`), duracao }
       if (peca.natureza !== undefined) lido.natureza = umDe(peca.natureza, ['buff', 'debuff'] as const, `${onde} (natureza)`)
@@ -1446,6 +1449,11 @@ function efeito(valor: unknown, indice: number): Efeito {
       if (peca.pega !== undefined) {
         if (em !== 'alvo') torta(`${onde}: o teste da condição só vale no selo do alvo`)
         lido.pega = testeDoTipo(peca.pega, onde)
+      }
+      // L4 (EMQ, nº 9b): o "Pega em" do selo, como a cura e o tirar condições; só no selo do alvo.
+      if (peca.lado !== undefined) {
+        if (em !== 'alvo') torta(`${onde}: o lado só vale no selo do alvo`)
+        lido.lado = umDe(peca.lado, LADOS_DO_EFEITO, `${onde} (em quem)`)
       }
       if (peca.gatilho !== undefined) {
         const gatilho = gatilhoLido(peca.gatilho)

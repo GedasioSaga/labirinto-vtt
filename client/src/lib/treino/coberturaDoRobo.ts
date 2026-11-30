@@ -197,7 +197,9 @@ export const COBERTURA_DO_LADO_DO_EFEITO = {
   aliados: MOTOR,
   /** A técnica sem dano que só tira condições do inimigo (o dissipar puro): não é cura de aliado nem golpe. */
   dissipaSemDano: pula('tirar condições do inimigo sem dano (dissipar): o robô ainda não escolhe em quem dissipar'),
-} satisfies Record<LadoDoEfeito | 'dissipaSemDano', Cobertura>
+  /** Nº 9b: o selo do alvo com lado ("Pega em"); a store filtra em `seloNoAcerto`, o robô passa por ela. Caso: lib/batalha/seloComLado.test.ts (3). */
+  seloComLado: MOTOR,
+} satisfies Record<LadoDoEfeito | 'dissipaSemDano' | 'seloComLado', Cobertura>
 
 /**
  * As opções de UMA regra de subir do acumulador (kit magnético E2 e laboratório L4 ACU). O "só em" e o teto por rodada

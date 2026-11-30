@@ -203,6 +203,12 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
             ficha={ficha}
             onChange={(novo) => trocarEfeitos(efeitos.map((efeito, j) => (j === indice ? novo : efeito)))}
           />
+          {/* L4 (EMQ, nº 9b): o selo do alvo também escolhe o lado, como a cura e o tirar condições. */}
+          {pegaTodos && selo.em === undefined && (
+            <div className="lb-mec__linha lb-mec__linha--recuo">
+              <EscolhaDoLado lado={selo.lado} onChange={(lado) => trocarEfeitos(efeitos.map((efeito, j) => (j === indice ? comLado(selo, lado) : efeito)))} />
+            </div>
+          )}
         </div>
       ))}
       <button

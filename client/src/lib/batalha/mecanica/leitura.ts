@@ -522,6 +522,9 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   const limpa = limpezaDasPecas(mecanica)
   if (limpa !== null) linha.limpa = limpa
   if (mecanica.dano?.lado !== undefined) linha.danoSoEm = mecanica.dano.lado
+  // L4 (EMQ, nº 9b): o selo do alvo só no lado dele (`seloPegaNoAlvo`).
+  const seloComLado = mecanica.efeitos.find((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && efeito.lado !== undefined)
+  if (seloComLado !== undefined && seloComLado.tipo === 'selo' && seloComLado.lado !== undefined) linha.seloSoEm = seloComLado.lado
   const lembrete = lembretesDasPecas(mecanica)
   if (lembrete !== null) linha.lembreteNaMira = lembrete
   if (mecanica.reacao !== undefined) linha.reacao = reacaoNaTabela(mecanica.reacao)

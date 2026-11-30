@@ -16,7 +16,7 @@ import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca,
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -429,7 +429,7 @@ export function frasesDoDano(mecanica: MecanicaV1, ficha?: FichaDaPrevia): strin
   const formula = 'porcento' in dano.base ? formulaDoNumero(dano.base) : 'fixo' in dano.base ? String(dano.base.fixo) : dano.base.formula.trim()
   const previa = previaDoDano(formula, ficha)
   // A prévia lê a fórmula guardada; a frase a mostra do jeito que se lê ("Espírito × 3").
-  const frases = [`Dano: ${formulaNaFrase(formula, ficha) || '(vazio)'}${previa === null ? '' : ` (${previa})`}${dano.perfuracao !== undefined ? `, perfurante ${dano.perfuracao}% (o resto passa pelo Escudo)` : dano.perfurante === true ? ', perfurante' : ''}.`]
+  const frases = [`Dano: ${formulaNaFrase(formula, ficha) || '(vazio)'}${previa === null ? '' : ` (${previa})`}${dano.perfuracao !== undefined ? `, perfurante ${dano.perfuracao}% (o resto passa pelo Escudo)` : dano.perfurante === true ? ', perfurante' : ''}${noLado(dano.lado)}.`]
   // Fase 5 (B17): o 2º golpe.
   if (dano.segundoGolpe !== undefined) frases.push(`Depois, um 2º golpe nos mesmos alvos com ${Math.round(dano.segundoGolpe.fracao * 100)}% do dano${dano.segundoGolpe.perfurante ? ', perfurante' : ''}, com outra reação.`)
   const { concentracao, surpresa, extra = [] } = dano.multiplicadores
@@ -622,6 +622,11 @@ export function fraseDoSeloDoEfeito(efeito: SeloDosEfeitos, ficha?: FichaDaPrevi
   return { nome: selo.nome, oracoes: [...proprios, ...oracoesDoSelo(frase(descrito), true)] }
 }
 
+/** L4 (EMQ, nº 9b): o "Pega em" na frase do efeito e do dano (", só nos inimigos"); sem lado, nada. */
+function noLado(lado: LadoDoEfeito | undefined): string {
+  return lado === undefined ? '' : lado === 'inimigos' ? ', só nos inimigos' : ', só nos aliados'
+}
+
 /** Bloco 6: uma frase por efeito. */
 export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const ajuda = mecanica.alvo.quem === 'aliados' || mecanica.alvo.quem === 'si'
@@ -634,7 +639,7 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       const { nome, oracoes } = fraseDoSeloDoEfeito(efeito, ficha)
       const comeco = noAtacante ? `Ao reagir, marca quem atacou: ${nome}` : emQuemUsa ? `Quem usa ganha ${nome}` : ajuda ? `Dá ${nome}` : `${quandoOSeloPega(mecanica)}: ${nome}`
       const duracao = emQuemUsa ? (typeof efeito.duracao === 'number' ? `por ${efeito.duracao} ${efeito.duracao === 1 ? 'vez' : 'vezes'} dele` : duracaoDoSelo(efeito.duracao, true)) : duracaoDoSelo(efeito.duracao, ajuda && !noAtacante)
-      return `${comeco} ${duracao}${entreParenteses(oracoes)}.`
+      return `${comeco} ${duracao}${entreParenteses(oracoes)}${noLado(efeito.lado)}.`
     }
     case 'cura': {
       // Fase 7 (itens): a parte do máximo do alvo ("Cura 50% do HP máximo"); 100% enche.
@@ -645,14 +650,15 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       // Fase 5: o SP (o Tônico), o Escudo (a Barreira) e a cura em quem usa.
       const quanto = numeroDaPeca(efeito.quanto, ficha)
       const frase = efeito.recurso === 'escudo' ? `Dá ${quanto} de Escudo` : efeito.recurso === 'sp' ? `Recupera ${quanto} de SP` : `Cura ${quanto} de HP`
-      return `${frase}${efeito.em === 'quemUsa' ? ' em quem usa' : ''}.`
+      return `${frase}${efeito.em === 'quemUsa' ? ' em quem usa' : ''}${noLado(efeito.lado)}.`
     }
     case 'tirarSelos': {
       const { quais } = efeito
-      if (quais === 'negativos') return 'Tira os selos negativos.'
-      if (quais === 'positivos') return 'Tira os selos positivos.'
-      if (quais === 'todos') return 'Tira todos os selos (negativos e positivos).'
-      return `Tira ${quais.nomes.join(', ')} (só ${quais.nomes.length === 1 ? 'essa condição' : 'essas condições'}).`
+      const lado = noLado(efeito.lado)
+      if (quais === 'negativos') return `Tira os selos negativos${lado}.`
+      if (quais === 'positivos') return `Tira os selos positivos${lado}.`
+      if (quais === 'todos') return `Tira todos os selos (negativos e positivos)${lado}.`
+      return `Tira ${quais.nomes.join(', ')} (só ${quais.nomes.length === 1 ? 'essa condição' : 'essas condições'})${lado}.`
     }
     case 'dreno':
       return `Quem usa recupera ${efeito.porcentoDoDano}% do dano que causar, em HP.`

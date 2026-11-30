@@ -573,6 +573,8 @@ export interface MecanicaAMao {
   seloSoNosAliados?: true
   /** L4 (EMQ): o dano da técnica montada só nos inimigos ou só nos aliados entre os alvos (ausente = em todos). */
   danoSoEm?: LadoDoEfeito
+  /** L4 (EMQ, nº 9b): o selo do alvo da técnica montada só nos inimigos ou só nos aliados entre os alvos acertados (ausente = em todos). */
+  seloSoEm?: LadoDoEfeito
   /** F2 (fatia C): quantos alvos, no máximo, tomam dano; com `seloSoNosAliados` os aliados não contam (A Luz do Sol: "em um inimigo" = 1). */
   tetoDeAlvosComDano?: number
   /** F2 (fatia C): o Atacar do dono muda enquanto um selo com este nome, posto por um cartão dele, está em algum aliado (`ataqueComOSelo`). */
@@ -1262,8 +1264,11 @@ function seloMontado(molde: SeloDasRespostasAMao, respostas: RespostasDoPedido |
  * Luz do Sol), só nos aliados de quem usa (`aliados`: ids de personagem); o
  * resto das técnicas, em todo alvo acertado.
  */
-export function seloPegaNoAlvo(cartao: ChaveDaMecanica, alvoPersonagemId: string | null, aliados: ReadonlySet<string>): boolean {
-  if (mecanicaDoCartao(cartao)?.seloSoNosAliados !== true) return true
+export function seloPegaNoAlvo(cartao: ChaveDaMecanica, alvoPersonagemId: string | null, aliados: ReadonlySet<string>, quemUsaId: string | null = null): boolean {
+  const mecanica = mecanicaDoCartao(cartao)
+  // L4 (EMQ, nº 9b): o "Pega em" do selo; quem usa conta como aliado, como na cura (`ladoVale`).
+  if (mecanica?.seloSoEm !== undefined) return ladoVale(mecanica.seloSoEm, alvoPersonagemId !== null && (alvoPersonagemId === quemUsaId || aliados.has(alvoPersonagemId)))
+  if (mecanica?.seloSoNosAliados !== true) return true
   return alvoPersonagemId !== null && aliados.has(alvoPersonagemId)
 }
 

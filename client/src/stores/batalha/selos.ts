@@ -574,7 +574,10 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const cartaoId = golpe.selo?.cartaoId
     const { personagens, sistema } = mesaDoRpg()
     // F2 (fatia C, A Luz do Sol): o selo só nos aliados de quem usou (no inimigo vai só o dano). U3: os aliados na luta, a mesma lista do golpe.
-    if (cartaoId !== undefined && golpe.atacantePersonagemId !== null && !seloPegaNoAlvo(cartaoId, alvo.personagemId, aliadosNaLutaDe(golpe.atacantePersonagemId, turnos, personagens))) return { selado: null, alvo }
+    // L4 (EMQ, nº 9b): pelo cartão de quem usou (a técnica montada não está na tabela pelo id), para o "Pega em" do selo valer.
+    const dono = golpe.atacantePersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
+    const chaveDoSelo = cartaoId === undefined || dono === undefined || sistema === null ? cartaoId : (tecnicaPorId(dono, sistema, cartaoId)?.cartao ?? cartaoId)
+    if (chaveDoSelo !== undefined && golpe.atacantePersonagemId !== null && !seloPegaNoAlvo(chaveDoSelo, alvo.personagemId, aliadosNaLutaDe(golpe.atacantePersonagemId, turnos, personagens), golpe.atacantePersonagemId)) return { selado: null, alvo }
     const disputa = cartaoId === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) ? null : disputaNoAcerto(cartaoId)
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const resiste = personagens.find((candidato) => candidato.id === alvo.personagemId)
