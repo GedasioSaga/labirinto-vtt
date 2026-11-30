@@ -259,25 +259,29 @@ robô dela precisa.
 | 3 | **L2** Invocação completa | L1, B3 | prioridade 1 do dono |
 | 4 | B4 menu "o que considerar" e "o que ficou de fora" | B3, L1 | o pedido de 01h25 |
 | 5 | B6 robô com técnica de reação e contra-ataque | B3 | a L3 precisa |
-| 6 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 |
-| 7 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7) |
-| 8 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
-| 9 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
-| 10 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
-| 11 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
-| 12 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
-| 13 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
-| 14 | **L8** Salto e armadilha | B7 | |
-| 15 | B8 só os companions (a invocação veio na L2) | - | |
-| 16 | B9 Estratégia Esperta | B5 a B8 | |
-| 17 | **L9** O robô esperto: o que falta | B9 | estende a Esperta |
-| 18 | **L10** Forma, custo na Pergunta e crítico | B9 | a Esperta escolhe a resposta que paga |
-| 19 | B10 e **L11** fechamento | tudo | verificador e publicação |
+| 6 | **LC** Sobras das condições personalizáveis | 0 | o que a leva das condições e o kit magnético deixaram aberto; vem antes da L3, que também mexe em condição (a guarda) |
+| 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 |
+| 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7) |
+| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
+| 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
+| 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
+| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
+| 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
+| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
+| 15 | **L8** Salto e armadilha | B7 | |
+| 16 | B8 só os companions (a invocação veio na L2) | - | |
+| 17 | B9 Estratégia Esperta | B5 a B8 | |
+| 18 | **L9** O robô esperto: o que falta | B9 | estende a Esperta |
+| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | a Esperta escolhe a resposta que paga |
+| 20 | B10 e **L11** fechamento | tudo | verificador e publicação |
 
 Avisos para os donos das B (anotar no plano do balanceador quando a etapa começar; este commit não mexe nele):
 - **B4:** a condição do mestre no treino entra por `catalogoDeCondicoes` (o contrato da L1), **não** por
   `condicoesCriadas`, que também liga "guarda a condição na ficha" (`lib/batalha/mesa.ts:113-118`;
   `stores/batalha/condicoesNaFicha.ts`).
+- **B4 (a tela do balanceador a 1280 x 800, sobra anotada em 30/11):** com o Assistente aberto, o nome da ficha fica com
+  largura zero nas listas Aliados e Inimigos; a dica sai cortada; e as "Técnicas mais usadas" quebram em 3 linhas. A B4
+  mexe nesta tela (o menu e o "o que ficou de fora"): conferir e consertar junto, com print a 1280 x 800.
 - **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só.
 - **B7:** a escolha de área do robô lê o "em quem" de cada efeito (L4): cura em aliado na área conta como ganho. As casas
   de uma Muralha (L7) contam como parede no `movimentoDoRobo`.
@@ -360,6 +364,45 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   usar a ficha de um monstro do bestiário ou ser uma cópia sua. A Armadura que você fez com "2 blocos" passa a dizer
   "anda 2 casas", porque era isso que o programa fazia; o tamanho agora é outra opção.
 
+### LC. Sobras das condições personalizáveis (CON)
+- **Precisa de:** a leva das condições publicada (fila nº 0).
+- **Fonte:** `docs/design/condicoes-personalizaveis/PENDENCIAS.md` (os itens 1 a 13 abaixo têm os números de lá),
+  `docs/design/condicoes-rework/PENDENCIAS.md:70` (o 23, do rework anterior) e a lista "O que ainda falta" do kit
+  magnético (`tmp/rel-kit-magnetico/notas.md`, 28/11; os itens "Kit"). Anotadas aqui em 30/11 para o dono da etapa ver.
+- **Faz:**
+  - **1. O `alvoMas` sem efeito no motor.** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
+    `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
+    mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
+  - **2. A nota da condição personalizada não chega à pílula.** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam
+    `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
+  - **5. O "Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
+    o nome" (D9); o item não tem pilhas nem força.
+  - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** Falta a jornada (precisa do jogador da LAN
+    com WebSocket de mentira); os dois caminhos já estão em `lib/condicoes/dosJogadores.test.ts` (o fio da LAN e a op
+    `mecanicaProposta` do site).
+  - **13. As 3 linhas do §1 do plano das condições que não foram feitas:** a 14 (a frase dizer "trava" com Perde a vez +
+    Não reage), a 17 (Velocidade contra Agilidade: a frase do Diminui ainda diz "perde 10 de Agilidade") e a 18 (o aviso
+    virar linha no cartão).
+  - **23. O bloqueio da condição criada não apaga o menu do jogador.** O jogador não recebe o tipo, as pilhas nem as
+    peças da condição criada (`semARegra` em `lib/fogFilter.ts:2024` só deixa passar o desenho): o menu dele mostra o
+    botão, e o host recusa com o motivo. É a E9 do plano do rework (`docs/design/condicoes-rework/PLANO.md:152`): uma
+    parte isolada em `lib/batalha/vistaDoJogador.ts` e `net/protocoloDaBatalha.ts`, só depois que a outra sessão fechar
+    `net/protocol.ts`.
+  - **Kit: o prazo do Polarizado.** "Até o fim do próximo turno de quem pôs" e "um alvo por vez" ainda não existem no
+    prazo da condição.
+  - **Kit: o Puxado.** Hoje é a marca da técnica, porque a Marca da condição ainda não aceita x1 com vantagem.
+  - **Kit: o "Começar de".** As condições que o kit usa (`components/batalha/editor/kitMagnetico.ts:55-57`: Polarizado,
+    Arrastado e Proteção Magnética) não estão nele: o mestre as cria à mão.
+- **Pronto quando:** cada item acima fechado ou, se o dono decidir que fica como está, escrito como "fica" no
+  `PENDENCIAS.md`.
+- **Testes (1 a 3):** os itens de motor (1, 2, 23 e o prazo do Polarizado) e as frases do 13 em vitest; a jornada do 11,
+  só por cliques.
+- **Balanceador:** o 1 e o 23 mudam o que se pode mirar e usar: conferir o robô (`lib/treino/robo.ts`) e pôr a linha em
+  `lib/treino/coberturaDoRobo.ts`.
+- **O dono percebe:** a condição criada vale igual à de fábrica em todo lugar: a nota aparece na pílula, o "não pode ser
+  alvo" vale de verdade, o "Ajustar" existe em todas as peças, e o bloqueio apaga o botão do jogador. As condições do
+  kit já aparecem no "Começar de".
+
 ### L3. Reação combinável, ação fora da vez e guarda (DEV, FORA, GUA)
 - **Precisa de:** B6.
 - **Arquivos:** DEV: `lib/batalha/mecanica/{pecas,modelo,leitura,resumo}.ts` (`PecaDevolve`; o `reacao.devolve` e as
@@ -398,6 +441,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **O dono percebe:** o "Devolve o golpe" faz as duas coisas que você perguntou: tomar o dano e devolver, ou desviar e
   devolver o golpe inteiro, e cada parte liga e desliga com o número. Aparecem o "age fora da vez" (o comando para o
   bicho atacar na hora) e a guarda (o dano do aliado vem para você).
+- **Sobra de antes (kit magnético, HANDOFF de 28/11, FILA item 4):** o registro da reação com técnica. O HANDOFF só nomeia
+  a sobra: conferir na Arena a linha do registro quando a reação usa uma técnica e fechar junto da DEV, que mexe na
+  reação com técnica (`lib/batalha/reacaoComTecnica.ts`, `stores/batalha/golpe.ts`).
 
 ### L4. "Só se" e "Enquanto", variáveis na fórmula e "em quem" (SOS, FOR, EMQ)
 - **Precisa de:** L1 (o "pelas costas" usa a frente da ficha na Arena).
@@ -426,6 +472,17 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **O dono percebe:** "só se" e "enquanto" em toda parte: dobro de dano só no inimigo ferido, envenenado ou pelas costas,
   e a passiva que só vale com pouca vida. A fórmula entende "vida que falta", "SP", "Escudo" e o nome do acumulador. Na
   área, a cura pega os aliados e o dano, os inimigos.
+- **Sobras de antes (kit magnético, HANDOFF de 28/11, FILA item 4; `docs/design/kit-magnetico/PLANO.md:78` e `:101`):**
+  - Perguntar na batalha quanto do acumulador gastar ("Gastar quantas Cargas? 0 · 1 · 2", com a prévia do dano). O
+    motor já tem o `ate` do requisito (`lib/batalha/requisitos/modelo.ts:124`: quem usa escolhe na hora quanto gasta) e
+    a pergunta de número com padrão (`lib/batalha/perguntaNaHora.ts:36-41`; o NPC e o robô ficam com o teto). Falta a
+    tela: a escolha "gasta de N até M" nos Requisitos do editor (o exemplo do kit vem gravado assim), e conferir a
+    pergunta na mira.
+  - Na mira: o +20 por Carga gasta na prévia do dano; o chip do acumulador com o teto ("1/1 nesta rodada"; hoje só a
+    nota do registro diz "já subiu 1 nesta rodada", `stores/batalha/nucleo.ts:584`); e a "Âncora: vantagem" no alvo
+    que resiste (o motor já dá a vantagem, `stores/batalha/nucleo.ts:200`).
+  - A mira ainda não filtra o "Imbuir?" pelo "Vale em" (o host já filtra; lista do kit, `tmp/rel-kit-magnetico/notas.md`).
+  - A FOR põe o nome do acumulador na fórmula: fechar junto.
 
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
@@ -449,6 +506,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   contra-ataque da B6.
 - **O dono percebe:** a passiva dispara quando você derruba alguém, quando desvia, quando a sua criatura cai, e pode ligar
   uma forma ou chamar uma invocação sozinha. A condição pode estourar ao juntar N pilhas.
+- **Sobra de antes (kit magnético, HANDOFF de 28/11, FILA item 4):** o "Só estas técnicas" no gatilho (Dispara sozinha),
+  como o "Vale em" do acumulador já tem (`ValeEmDoGolpe`, `lib/batalha/requisitos/modelo.ts:423`; a conferência em
+  `lib/batalha/valeEm.ts`). A GAT mexe no momento e no "de quem" do gatilho: o filtro entra junto.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
@@ -498,6 +558,20 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **Arena (jornada):** o Geomante ergue a Muralha, e o Bastião não atravessa; a Yume troca de lugar com a cópia.
 - **O dono percebe:** trocar de lugar, saltar para a casa escolhida, puxar todos para o centro, salvar o aliado puxando-o,
   erguer muralhas que ninguém atravessa e o golpe em quem foge de perto.
+- **Sobras de antes (kit magnético, HANDOFF de 28/11, FILA item 4; `docs/explorador/kit-vagn-lacunas.md:26-27` e a lista
+  do kit em `tmp/rel-kit-magnetico/notas.md`):**
+  - **J, Passo de Tração** (`components/batalha/editor/kitMagnetico.ts:195-206`): hoje, Ação de Movimento que anda até 3
+    casas rumo a um alvo Polarizado a até 4 casas. Falta o rumo até a casa escolhida ou até um objeto de metal do mapa
+    ("há metal ali?"), sem atravessar obstáculo. Entra no MOV (o salto para a casa escolhida usa a mesma mira).
+  - **K, Campo de Arrasto** (`kitMagnetico.ts:209-231`): hoje monta a zona no chão por 2 rodadas (o inimigo dentro
+    testa Espírito ou fica Arrastado; o aliado fica com a Proteção Magnética). O HANDOFF o dá como parcial na zona:
+    conferir contra o plano do kit (`docs/design/kit-magnetico/PLANO.md:122` e `:134`: o Arrastado com a arma, a armadura
+    e a bala de metal, e a zona que some na hora certa) e fechar com o MUR.
+  - **Na área, a ordem de quem anda primeiro** (o mais perto antes) ainda não é garantida (lista do kit). O Vórtice do
+    teste 1 (puxa os 3 do raio para o centro) depende disso.
+  - **A Zona no chão só guarda direção reta:** `lib/batalha/golpe.ts:1365` passa a direção do pedido por `ladoReto`
+    (`lib/batalha/area.ts:114`), e a zona mirada na diagonal vira norte, leste, sul ou oeste. A Muralha em linha (MUR)
+    mirada na diagonal depende disso.
 
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
