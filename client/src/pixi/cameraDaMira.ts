@@ -152,6 +152,34 @@ export function enquadrarAMira({ camera, tela, caixa, livre }: PedidoDoEnquadram
   return { scale: melhor.escala, x: melhor.meio.x - meioNoMundo.x * melhor.escala, y: melhor.meio.y - meioNoMundo.y * melhor.escala }
 }
 
+export interface PedidoDoCentro {
+  /** O zoom de agora: centralizar não muda o zoom. */
+  escala: number
+  /** O ponto a centralizar, em px de mundo. */
+  ponto: { x: number; y: number }
+  tela: Viewport
+  livre: PontoLivre
+}
+
+/**
+ * "Centralizar em mim" com a mira aberta (29/11/2026): o ponto no meio do pedaço livre mais aberto da tela (o de maior
+ * lado menor, o que dá mais espaço para todos os lados; no empate, o de mais área), no zoom de agora. O centro que só
+ * conhecia o painel do jogador punha a ficha atrás do menu da mira. `null` = nenhum pedaço livre (fica o de antes).
+ */
+export function centrarNoLivre({ escala, ponto, tela, livre }: PedidoDoCentro): Camera | null {
+  let melhor: { pedaco: Bounds; lado: number; area: number } | null = null
+  for (const pedaco of pedacosLivres(tela, livre)) {
+    const largura = pedaco.maxX - pedaco.minX
+    const altura = pedaco.maxY - pedaco.minY
+    const lado = Math.min(largura, altura)
+    const area = largura * altura
+    if (melhor === null || lado > melhor.lado || (lado === melhor.lado && area > melhor.area)) melhor = { pedaco, lado, area }
+  }
+  if (melhor === null) return null
+  const meio = { x: (melhor.pedaco.minX + melhor.pedaco.maxX) / 2, y: (melhor.pedaco.minY + melhor.pedaco.maxY) / 2 }
+  return { scale: escala, x: meio.x - ponto.x * escala, y: meio.y - ponto.y * escala }
+}
+
 /**
  * Quantas `casas` a tela mostra inteiras com `camera`: os 4 cantos e o meio de cada uma dentro da tela e com o
  * mapa por cima (sem menu nem painel). É a medida do teste e da jornada.

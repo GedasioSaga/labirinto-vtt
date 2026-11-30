@@ -1814,6 +1814,8 @@ function PixiCanvasDoContexto({
       // senão o seguir se desligaria no primeiro centro que faz.
       const applyCamera = (next: Camera, origin: CameraOrigin) => {
         camera = next
+        // A câmera em px de tela, como a do jogador: a jornada por cliques confere a câmera da mira do mestre.
+        app.canvas.dataset.camera = `${camera.x} ${camera.y} ${camera.scale}`
         positionWorld()
         world.scale.set(camera.scale)
         useMapStore.getState().setCamera(camera)
@@ -3203,6 +3205,7 @@ function PixiCanvasDoContexto({
           aoMudar: (estado) => {
             el.dataset.chamas = String(estado.chamas)
             el.dataset.chamasAnimando = String(estado.animando)
+            el.dataset.mexem = String(estado.mexem)
           },
         },
         estrelasDosItens,

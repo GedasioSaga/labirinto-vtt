@@ -319,6 +319,11 @@ export interface EstadoDasChamas {
   aguas: number
   /** Objetos de vento na tela, girando ou parados (02/11/2026). */
   ventos: number
+  /**
+   * Móveis que mexem na tela com peça ou vapor montado (29/11/2026): a engrenagem, o pêndulo, o semáforo no Ciclo, a
+   * caldeira. O da versão parada (e o que espera o módulo dos móveis) não conta.
+   */
+  mexem: number
   animando: boolean
 }
 
@@ -504,8 +509,10 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
 
   function avisar(): void {
     // O fio de água conta como água (o chafariz e a bica são a mesma coisa para quem lê o estado).
-    const estado = { chamas: chamas.size, aguas: aguas.size + fios.size, ventos: ventos.size, animando: noRelogio }
-    const chave = `${estado.chamas}:${estado.aguas}:${estado.ventos}:${estado.animando}`
+    let quantosMexem = 0
+    for (const movel of mexem.values()) if (mexeAlgo(movel)) quantosMexem += 1
+    const estado = { chamas: chamas.size, aguas: aguas.size + fios.size, ventos: ventos.size, mexem: quantosMexem, animando: noRelogio }
+    const chave = `${estado.chamas}:${estado.aguas}:${estado.ventos}:${estado.mexem}:${estado.animando}`
     if (chave === avisado) return
     avisado = chave
     aoMudar?.(estado)

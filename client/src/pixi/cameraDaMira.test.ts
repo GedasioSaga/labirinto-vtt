@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MiraNoMapa } from '../stores/batalha/miraNoMapa'
-import { caixaDasCasas, casasAVista, casasDaMiraInteira, enquadrarAMira } from './cameraDaMira'
+import { centeredCamera } from '../player/playerCamera'
+import { caixaDasCasas, casasAVista, casasDaMiraInteira, centrarNoLivre, enquadrarAMira } from './cameraDaMira'
 import type { Bounds } from './world'
 
 /**
@@ -55,5 +56,20 @@ describe('câmera da mira', () => {
     expect(depois.scale).toBeGreaterThan(0.8)
     // Já enquadrada, abrir de novo não mexe.
     expect(enquadrarAMira({ camera: depois, tela: TELA, caixa, livre })).toBeNull()
+  })
+
+  it('"Centralizar em mim" com a mira aberta põe a ficha e as casas em volta fora do menu, no zoom de agora', () => {
+    const escala = 1.5
+    const ana = { x: (ANA.col + 0.5) * GRADE, y: (ANA.row + 0.5) * GRADE }
+    const emVolta = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => ({ col: ANA.col + dc, row: ANA.row + dr })))
+    // O centro que só conhece o painel do jogador: o meio do que sobra à direita dele cai dentro da janela da mira.
+    const doPainel = centeredCamera(escala, ana, TELA, [POR_CIMA[0]])
+    expect(casasAVista([{ col: ANA.col, row: ANA.row }], GRADE, doPainel, TELA, livre)).toBe(0)
+
+    const centro = centrarNoLivre({ escala, ponto: ana, tela: TELA, livre })
+    if (centro === null) throw new Error('nenhum pedaço livre na tela da jogadora')
+    expect(centro.scale).toBe(escala)
+    // A Ana e as 8 casas vizinhas inteiras à vista: o pedaço mais aberto, à direita da mira e embaixo da faixa da ordem.
+    expect(casasAVista(emVolta, GRADE, centro, TELA, livre)).toBe(9)
   })
 })

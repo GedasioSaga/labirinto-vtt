@@ -121,7 +121,8 @@ import { createChamasDasFogueiras, sincronizarChamas, type ChamasDasFogueiras } 
 import { createFogosDoMapa, type FogosDoMapa } from '../pixi/fogosDoMapa'
 import { createEstrelasDosItens, type EstrelasDosItens } from '../pixi/estrelasDosItens'
 import { createJudgeDoMapa, type JudgeDoMapa } from '../pixi/judgeDoMapa'
-import { registrarCameraDaBatalha } from '../pixi/cameraDaBatalha'
+import { livreNaTela, registrarCameraDaBatalha } from '../pixi/cameraDaBatalha'
+import { centrarNoLivre } from '../pixi/cameraDaMira'
 import { registrarFichasDoImpacto } from '../pixi/impactoNasFichas'
 import type { JudgeNaCena } from '../lib/batalha/judge'
 import { createPropLooksRenderer, type PropLooksCount, type PropLooksRenderer } from '../pixi/drawPropLooks'
@@ -4783,6 +4784,7 @@ function PlayerViewDoCanvas({
           aoMudar: (estado) => {
             el.dataset.chamas = String(estado.chamas)
             el.dataset.chamasAnimando = String(estado.animando)
+            el.dataset.mexem = String(estado.mexem)
           },
         }),
         // A chama de um nó criado (camada com opacidade própria) anda no mesmo relógio; o painel de teste lê só a de hoje.
@@ -6119,7 +6121,12 @@ function PlayerViewDoCanvas({
     const viewport = { width: scene.app.screen.width, height: scene.app.screen.height }
     // Com o degrau dos botões andando, centraliza já na escala em que ele ia parar.
     const scale = scene.zoomAnimation?.to ?? scene.camera.scale
-    const target = centeredCamera(scale, token, viewport, readObstacles())
+    // Com a mira aberta, o menu dela cobre o meio do mapa: o centro é o do pedaço que a mira e os painéis deixam
+    // livre, a mesma conta da câmera da mira (29/11/2026). Sem mira, o que o painel deixa livre.
+    const comAMira = useMiraNoMapa.getState().local !== null
+    const target =
+      (comAMira ? centrarNoLivre({ escala: scale, ponto: token, tela: viewport, livre: livreNaTela(scene.app.canvas) }) : null) ??
+      centeredCamera(scale, token, viewport, readObstacles())
     // Pelo dedo ou pelo mouse, a câmera desliza e mostra para que lado a ficha
     // estava. Salta pelo teclado, no atalho (a ficha já está do outro lado), com
     // movimento reduzido e com a pinça em curso, que manda na câmera.

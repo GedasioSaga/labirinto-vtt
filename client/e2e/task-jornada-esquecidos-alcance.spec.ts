@@ -16,6 +16,10 @@
 // acesas ficam TODAS à vista, fora do menu da mira (antes: 17 a 25 das 48); ao fechar, a câmera volta para onde
 // estava. E o "Pôr selo" do mestre (seletor com as pastilhas): nada marcado até escolher.
 //
+// As sobras da câmera da mira (29/11/2026): "Centralizar em mim" com a mira aberta põe a Ana fora do menu da mira (antes,
+// atrás dele); a câmera da mira desliza no normal e SALTA com movimento reduzido (gravada quadro a quadro, na abertura e
+// no fechamento); o mapa do mestre mostra a linha da mesa inteira, com a mesa encostada e na JANELA À PARTE.
+//
 // Roda pela config normal do projeto (client/playwright.config.ts), de client/:
 //   npx playwright test e2e/task-jornada-esquecidos-alcance.spec.ts
 // Com um vite próprio já de pé (porta e navegador da máquina): LAB_PORTA=1682 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge
@@ -162,6 +166,11 @@ async function mestreAbreAMesa(mestre: Page): Promise<Rede> {
             case 'plugin:event|unlisten':
               ouvintes.delete(Number(campo('eventId')))
               return null
+            case 'abrir_janela_batalha': {
+              // A janela à parte do Tauri vira uma janela do navegador: o mesmo endereço e o mesmo canal da sessão.
+              const janela = window.open(`/batalha.html?sessao=${encodeURIComponent(String(campo('sessao')))}`, 'labirinto-batalha', 'popup,width=1200,height=800')
+              return janela !== null
+            }
             case 'plugin:path|resolve_directory':
               return 'C:/appdata'
             case 'plugin:path|join': {
@@ -291,6 +300,64 @@ function mesmaCamera(a: { x: number; y: number; escala: number }, b: { x: number
   return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.escala - b.escala) < 1e-3
 }
 
+/** Onde a casa está na tela (px da janela), pela câmera publicada, e se o mapa aparece ali (sem painel nem menu por cima). */
+async function pontoDaCasa(pagina: Page, casa: { col: number; row: number }): Promise<{ x: number; y: number; casa: number; livre: boolean }> {
+  return pagina.evaluate(
+    ({ casa, grade }) => {
+      const tela = document.querySelector<HTMLCanvasElement>('canvas[data-camera]')
+      if (tela === null) throw new Error('sem a câmera da tela')
+      const [x, y, escala] = (tela.dataset.camera ?? '').split(' ').map(Number)
+      const caixa = tela.getBoundingClientRect()
+      const px = caixa.left + x + (casa.col + 0.5) * grade * escala
+      const py = caixa.top + y + (casa.row + 0.5) * grade * escala
+      const topo = document.elementFromPoint(px, py)
+      return { x: px, y: py, casa: grade * escala, livre: topo !== null && (topo === tela || topo.contains(tela)) }
+    },
+    { casa, grade: GRADE },
+  )
+}
+
+/** O mapa aparece neste ponto da janela (sem painel nem menu por cima)? */
+async function livreEm(pagina: Page, ponto: { x: number; y: number }): Promise<boolean> {
+  return pagina.evaluate(({ x, y }) => {
+    const tela = document.querySelector<HTMLCanvasElement>('canvas[data-camera]')
+    const topo = document.elementFromPoint(x, y)
+    return tela !== null && topo !== null && (topo === tela || topo.contains(tela))
+  }, ponto)
+}
+
+/** A câmera parou (a mesma em duas leituras a 250 ms)? */
+async function cameraParada(pagina: Page): Promise<boolean> {
+  const antes = await cameraDaJogadora(pagina)
+  await pagina.waitForTimeout(250)
+  return mesmaCamera(antes, await cameraDaJogadora(pagina))
+}
+
+/** Começa a gravar a câmera a cada quadro, uma entrada por mudança: o gráfico do movimento da câmera da mira. */
+async function gravarCamera(pagina: Page): Promise<void> {
+  await pagina.evaluate(() => {
+    const tela = document.querySelector<HTMLCanvasElement>('canvas[data-camera]')
+    const quadros: string[] = [tela?.dataset.camera ?? '']
+    Reflect.set(window, '__quadrosDaCamera', quadros)
+    const gravar = () => {
+      if (Reflect.get(window, '__quadrosDaCamera') !== quadros) return
+      const agora = tela?.dataset.camera ?? ''
+      if (quadros[quadros.length - 1] !== agora) quadros.push(agora)
+      requestAnimationFrame(gravar)
+    }
+    requestAnimationFrame(gravar)
+  })
+}
+
+/** Para de gravar e devolve as câmeras, uma por mudança: 2 = saltou de uma vez; mais = deslizou. */
+async function camerasGravadas(pagina: Page): Promise<string[]> {
+  return pagina.evaluate(() => {
+    const quadros: unknown = Reflect.get(window, '__quadrosDaCamera')
+    Reflect.set(window, '__quadrosDaCamera', null)
+    return Array.isArray(quadros) ? quadros.map(String) : []
+  })
+}
+
 /** As casas até `ate` casas (xadrez) em volta de quem está em `centro`, sem a dele. */
 function casasEmVolta(centro: { col: number; row: number }, ate: number): { col: number; row: number }[] {
   const casas: { col: number; row: number }[] = []
@@ -359,20 +426,7 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
   /** A Ana anda arrastando a própria ficha no mapa (o mapa vai para o lado antes, se o menu a cobre). */
   async function andar(dCol: number, dRow: number): Promise<void> {
     await ateAVezDaAna(mestre, jogadora, menuDaAna)
-    const pontoDa = (casa: { col: number; row: number }) =>
-      jogadora.evaluate(
-        ({ casa, grade }) => {
-          const tela = document.querySelector<HTMLCanvasElement>('canvas[data-camera]')
-          if (tela === null) throw new Error('sem a câmera da tela')
-          const [x, y, escala] = (tela.dataset.camera ?? '').split(' ').map(Number)
-          const caixa = tela.getBoundingClientRect()
-          const px = caixa.left + x + (casa.col + 0.5) * grade * escala
-          const py = caixa.top + y + (casa.row + 0.5) * grade * escala
-          const topo = document.elementFromPoint(px, py)
-          return { x: px, y: py, casa: grade * escala, livre: topo !== null && (topo === tela || topo.contains(tela)) }
-        },
-        { casa, grade: GRADE },
-      )
+    const pontoDa = (casa: { col: number; row: number }) => pontoDaCasa(jogadora, casa)
     let ana = await pontoDa(anaEm)
     if (!ana.livre) {
       // Arrasta o mapa por um ponto livre, levando a Ana para a direita do menu.
@@ -398,11 +452,14 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
    * Um uso: Habilidades › a técnica › (o lado) › Lançar; o chão acende, o golpe sai sem "Fora do alcance" e a vida do
    * alvo cai no host. `encerrar` falso = a Ana segue na mesma vez (a técnica de Ação livre).
    */
-  async function usar(tecnica: string, alvo: string, quando: string, virar?: Virar, foto?: string, encerrar = true): Promise<void> {
+  async function usar(tecnica: string, alvo: string, quando: string, { virar, foto, encerrar = true, quadros }: Uso = {}): Promise<void> {
     await ateAVezDaAna(mestre, jogadora, menuDaAna)
+    // Gravando a câmera: antes, a Ana no meio do que o painel deixa livre, onde a mira vai abrir (a câmera dela TEM de mexer).
+    if (quadros !== undefined) await jogadora.getByRole('button', { name: 'Centralizar em mim' }).first().click()
     // A câmera de antes da mira: ao fechar, ela volta para cá (se a jogadora não mexeu no meio).
-    await jogadora.waitForTimeout(500)
+    await expect.poll(() => cameraParada(jogadora), { timeout: ESPERA, message: `${quando}: a câmera parada antes da mira` }).toBe(true)
     const cameraAntes = await cameraDaJogadora(jogadora)
+    if (quadros !== undefined) await gravarCamera(jogadora)
     await menuDaAna.getByRole('button', { name: /^Habilidades/ }).click()
     await jogadora.getByRole('button', { name: new RegExp(`^${tecnica}`) }).first().click()
     await expect(mira).toBeVisible()
@@ -413,14 +470,23 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
       } else {
         // O mouse no mapa: a câmera centra na Ana e o ponteiro sobe na diagonal (o lado só depende do ângulo).
         await jogadora.getByRole('button', { name: 'Centralizar em mim' }).first().click()
-        // A câmera centra a Ana no pedaço do mapa à direita do painel do jogador (ela fica por baixo da mira).
-        const tela = await jogadora.locator('canvas').first().boundingBox()
-        const painel = await jogadora.getByRole('complementary', { name: 'Painel do jogador' }).boundingBox()
-        if (tela === null || painel === null) throw new Error('sem o canvas ou o painel da jogadora')
-        const esquerda = painel.x + painel.width
-        const meio = { x: (esquerda + tela.x + tela.width) / 2, y: tela.y + tela.height / 2 }
-        await jogadora.mouse.move(meio.x + 20, meio.y + 60)
-        await jogadora.mouse.move(meio.x + virar.dx, meio.y + virar.dy, { steps: 8 })
+        // Com a mira aberta, a Ana vai ao meio do pedaço que a mira e os painéis deixam livre (antes, atrás do menu).
+        await expect.poll(() => cameraParada(jogadora), { timeout: ESPERA, message: `${quando}: a câmera parada depois de centralizar` }).toBe(true)
+        const ana = await pontoDaCasa(jogadora, anaEm)
+        expect(ana.livre, `${quando}: "Centralizar em mim" com a mira aberta deixa a Ana fora do menu da mira`).toBe(true)
+        usos.push(`${quando}: Centralizar em mim com a mira aberta, a Ana e as vizinhas à vista ${await casasAVista(jogadora, [anaEm, ...casasEmVolta(anaEm, 1)])} de 9`)
+        // O ponteiro na diagonal, o mais longe que o mapa livre deixa.
+        let ponta: { x: number; y: number } | null = null
+        for (const passo of [3, 2.5, 2, 1.5, 1]) {
+          const ponto = { x: ana.x + virar.dx * passo * ana.casa, y: ana.y + virar.dy * passo * ana.casa }
+          if (await livreEm(jogadora, ponto)) {
+            ponta = ponto
+            break
+          }
+        }
+        if (ponta === null) throw new Error(`${quando}: nenhum ponto livre do mapa na diagonal da Ana`)
+        await jogadora.mouse.move(ana.x + ana.casa * 0.3, ana.y + ana.casa)
+        await jogadora.mouse.move(ponta.x, ponta.y, { steps: 8 })
       }
       await expect(mira.getByRole('radio', { name: virar.lado, exact: true })).toBeChecked()
     }
@@ -430,11 +496,16 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
     // A câmera da mira: sem a jogadora mexer na câmera, todas as casas acesas ficam à vista, fora do menu da mira.
     const mexeuNaCamera = virar?.por === 'mouse'
     if (!mexeuNaCamera) await expect.poll(() => casasAVista(jogadora, acesas), { timeout: ESPERA, message: `${quando}: as casas acesas à vista` }).toBe(acesas.length)
+    if (quadros !== undefined) {
+      await expect.poll(() => cameraParada(jogadora), { timeout: ESPERA }).toBe(true)
+      conferirQuadros(await camerasGravadas(jogadora), quadros, `${quando}, ao abrir`)
+    }
     usos.push(`${quando}: chão ${await chaoDaJogadora(jogadora)}, à vista ${await casasAVista(jogadora, acesas)} de ${acesas.length} casas, Ana à vista ${await casasAVista(jogadora, [anaEm])}`)
     if (foto !== undefined) {
       await jogadora.waitForTimeout(500)
       await jogadora.screenshot({ path: `${FOTOS}/${foto}` })
     }
+    if (quadros !== undefined) await gravarCamera(jogadora)
     await mira.getByRole('button', { name: /^Lançar/ }).click()
     await expect(foraDoAlcance, `${quando}: o golpe a distância não pede "Fora do alcance"`).toHaveCount(0)
     await expect(mira).toBeHidden()
@@ -447,24 +518,48 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
     await expect.poll(() => chaoDaJogadora(jogadora), { timeout: ESPERA }).toMatch(/^0:0:/)
     // Fechou a mira: a câmera volta para onde estava antes dela.
     if (!mexeuNaCamera) await expect.poll(async () => mesmaCamera(await cameraDaJogadora(jogadora), cameraAntes), { timeout: ESPERA, message: `${quando}: a câmera volta ao fechar` }).toBe(true)
+    if (quadros !== undefined) {
+      await expect.poll(() => cameraParada(jogadora), { timeout: ESPERA }).toBe(true)
+      conferirQuadros(await camerasGravadas(jogadora), quadros, `${quando}, ao fechar`)
+    }
     if (!encerrar) return
     await menuDaAna.getByRole('button', { name: /^Encerrar vez/ }).click()
     await expect(menuDaAna).toBeHidden()
   }
   type Virar = { lado: string; por: 'seta' } | { lado: string; por: 'mouse'; dx: number; dy: number }
+  interface Uso {
+    virar?: Virar
+    foto?: string
+    /** Falso = a Ana segue na mesma vez (a técnica de Ação livre). */
+    encerrar?: boolean
+    /** Grava a câmera quadro a quadro ao abrir e ao fechar a mira: 'desliza' (o normal) ou 'salta' (movimento reduzido). */
+    quadros?: 'desliza' | 'salta'
+  }
+  /** O gráfico do movimento da câmera (x por mudança, no log) e a regra: desliza em vários quadros ou salta de uma vez. */
+  function conferirQuadros(cameras: string[], esperado: 'desliza' | 'salta', quando: string): void {
+    const xs = cameras.map((camera) => Math.round(Number(camera.split(' ')[0])))
+    usos.push(`${quando}: ${cameras.length - 1} mudanças da câmera, x a cada mudança ${xs.join(' ')}`)
+    if (esperado === 'salta') expect(cameras.length, `${quando}: com movimento reduzido a câmera salta (uma mudança só)`).toBe(2)
+    else expect(cameras.length, `${quando}: a câmera desliza (vários quadros)`).toBeGreaterThan(3)
+  }
   const vida: Record<string, number> = { Lobo: 2000, Corvo: 2000 }
+  const CIMA_E_DIREITA = { lado: 'Cima e direita', por: 'mouse', dx: 1, dy: -1 } as const
 
   try {
-    await usar(TIRO, 'Lobo', '1º Tiro Distante', undefined, 'mira-camera-01.png')
+    await usar(TIRO, 'Lobo', '1º Tiro Distante', { foto: 'mira-camera-01.png', quadros: 'desliza' })
     await usar(TIRO, 'Lobo', '2º Tiro Distante (vez seguinte)')
-    await usar(ROSA, 'Corvo', '1ª Rosa Fúnebre na diagonal (mouse)', { lado: 'Cima e direita', por: 'mouse', dx: 230, dy: -230 })
-    await usar(ROSA, 'Corvo', '2ª Rosa Fúnebre na diagonal (mouse, vez seguinte)', { lado: 'Cima e direita', por: 'mouse', dx: 230, dy: -230 })
-    await usar(ROSA, 'Corvo', '3ª Rosa Fúnebre na diagonal (seta)', { lado: 'Cima e direita', por: 'seta' }, 'mira-camera-02.png')
+    await usar(ROSA, 'Corvo', '1ª Rosa Fúnebre na diagonal (mouse)', { virar: CIMA_E_DIREITA, foto: 'mira-camera-03.png' })
+    await usar(ROSA, 'Corvo', '2ª Rosa Fúnebre na diagonal (mouse, vez seguinte)', { virar: CIMA_E_DIREITA })
+    await usar(ROSA, 'Corvo', '3ª Rosa Fúnebre na diagonal (seta)', { virar: { lado: 'Cima e direita', por: 'seta' }, foto: 'mira-camera-02.png' })
     await andar(0, 1)
     await usar(TIRO, 'Lobo', '3º Tiro Distante (depois da Rosa e de andar 1 casa)')
-    await usar(TIRO_LIVRE, 'Lobo', '1º Tiro Ligeiro (livre)', undefined, undefined, false)
-    await usar(TIRO_LIVRE, 'Lobo', '2º Tiro Ligeiro (livre, mesma vez)', undefined, undefined, false)
+    await usar(TIRO_LIVRE, 'Lobo', '1º Tiro Ligeiro (livre)', { encerrar: false })
+    await usar(TIRO_LIVRE, 'Lobo', '2º Tiro Ligeiro (livre, mesma vez)', { encerrar: false })
     await usar(TIRO, 'Lobo', '4º Tiro Distante (mesma vez, depois do livre)')
+    // Movimento reduzido: a câmera da mira salta para o alcance e de volta, sem deslizar.
+    await jogadora.emulateMedia({ reducedMotion: 'reduce' })
+    await usar(TIRO, 'Lobo', '5º Tiro Distante (movimento reduzido)', { quadros: 'salta' })
+    await jogadora.emulateMedia({ reducedMotion: null })
 
     // O "Pôr selo" do mestre, pelo seletor com as pastilhas (5f77f7de): nada marcado até escolher (conserto de 29/11).
     const mesa = mestre.getByRole('complementary', { name: 'Mesa da batalha' })
@@ -511,6 +606,34 @@ test('o alcance azul do jogador acende e vale em todo uso, não só no primeiro,
     const chaoDoMestre = () => mestre.locator('[data-alcance-do-golpe]').first().getAttribute('data-alcance-do-golpe')
     await expect.poll(chaoDoMestre, { timeout: ESPERA, message: 'a linha na diagonal acesa no mapa do mestre' }).toMatch(/^1:4:/)
     await mesa.screenshot({ path: `${FOTOS}/mesa-diagonal-01.png` })
+    // A câmera do mestre com a mira da mesa encostada: a linha inteira à vista no mapa dele, fora da mesa.
+    const linhaDaDoca = [1, 2, 3, 4].map((passo) => ({ col: FICHAS.corvo.casa.col - passo, row: FICHAS.corvo.casa.row + passo }))
+    await expect.poll(() => casasAVista(mestre, linhaDaDoca), { timeout: ESPERA, message: 'a linha da mesa encostada à vista no mapa do mestre' }).toBe(4)
+    await expect.poll(() => cameraParada(mestre), { timeout: ESPERA }).toBe(true)
+    await mestre.screenshot({ path: `${FOTOS}/mira-camera-mestre-01.png` })
+
+    // A MESA NA JANELA À PARTE: Mais › Abrir em outra janela. A Rosa do Corvo, escolhida lá, acende no mapa principal,
+    // e a câmera do mestre mostra a linha inteira.
+    const abriu = mestre.waitForEvent('popup')
+    await mesa.getByRole('button', { name: 'Mais' }).click()
+    await mestre.getByRole('menuitem', { name: 'Abrir em outra janela' }).click()
+    const janela = await abriu
+    janela.setDefaultTimeout(ESPERA)
+    await janela.setViewportSize({ width: 1200, height: 800 })
+    const mesaNaJanela = janela.locator('section.mb[data-lugar="janela"]')
+    await expect(mesaNaJanela).toBeVisible()
+    await expect(mestre.getByText('A mesa da batalha está na outra janela.')).toBeVisible()
+    const rosaNaJanela = mesaNaJanela.getByRole('radio', { name: new RegExp(`^${ROSA}`) })
+    if (!(await rosaNaJanela.isChecked())) await rosaNaJanela.click()
+    const ladosNaJanela = mesaNaJanela.getByRole('group', { name: /Para onde a forma aponta/ })
+    await expect(ladosNaJanela.getByRole('radio')).toHaveCount(8)
+    await ladosNaJanela.getByTitle('Baixo e direita', { exact: true }).click()
+    await expect(ladosNaJanela.getByRole('radio', { name: 'Baixo e direita', exact: true })).toBeChecked()
+    const linhaDaJanela = [1, 2, 3, 4].map((passo) => ({ col: FICHAS.corvo.casa.col + passo, row: FICHAS.corvo.casa.row + passo }))
+    await expect.poll(chaoDoMestre, { timeout: ESPERA, message: 'a linha escolhida na janela à parte acesa no mapa do mestre' }).toMatch(/^1:4:/)
+    await expect.poll(() => casasAVista(mestre, linhaDaJanela), { timeout: ESPERA, message: 'a linha da janela à parte à vista no mapa do mestre' }).toBe(4)
+    await janela.screenshot({ path: `${FOTOS}/mesa-janela-01.png` })
+    usos.push(`mestre: a linha da mesa encostada e a da janela à parte à vista (4 e 4 casas), chão ${await chaoDoMestre()}`)
   } finally {
     console.log(usos.join(String.fromCharCode(10)))
     await jogadora.screenshot({ path: test.info().outputPath('jogadora-no-fim.png') })
