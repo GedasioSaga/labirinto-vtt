@@ -341,6 +341,11 @@ export const COBERTURA_DA_CONDICAO = {
   bloqueio: MOTOR,
   ataque: MOTOR,
   deslocamento: pula('deslocamento (o Lento): na luta de teste ninguém anda'),
+  /**
+   * L6 do laboratório (ACO): as Ações na vez somam e tiram nas ações da vez (`acoesDaVez`), e o robô gasta o que a vez tem,
+   * como sempre. O caso: a Pressa da Inspirar Pressa dá à Rosa 2 Tiros Certeiros na mesma vez (`lib/treino/roboDoControle.test.ts`).
+   */
+  acoes: MOTOR,
   /** Agarrão completo (pedidos de 30/11/2026): cada opção tem a linha dela (`COBERTURA_DAS_OPCOES_DO_AGARRA`). */
   agarra: MOTOR,
   danoCura: MOTOR,
@@ -371,6 +376,12 @@ export const COBERTURA_DOS_BLOQUEIOS = {
    */
   /** B5: o robô troca o alvo recusado pelo próximo inimigo (`podeSerAlvo` em robo.ts); desligada, perde a vez como antes. */
   naoAlvo: pelaOpcao('trocarAlvo'),
+  /**
+   * L6 do laboratório (PRO, o Provocar forte): o motor recusa o golpe de alvo escolhido em quem não pôs; o robô mira quem
+   * pôs pelo alvo sugerido (`alvoSugerido` em lib/batalha/golpe.ts, sem opção) e tira os outros da troca (`podeSerAlvo`). O
+   * caso: a Rosa provocada pelo Bastião Provocador não tira vida da Clériga e bate nele (`lib/treino/roboDoControle.test.ts`).
+   */
+  soMiraQuemPos: SEMPRE,
 } satisfies Record<BloqueioDaCondicao, Cobertura>
 
 /**
@@ -384,6 +395,15 @@ export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
   desviaTira: MOTOR,
   alvoMas: MOTOR,
 } satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'bloqueio' }>, 'tipo' | 'itens'>, Cobertura>
+
+/**
+ * L6 do laboratório (PRO, o Provocar leve): a opção nova da peça Ataca com (o filtro `se` é o de sempre, na linha `ataque`).
+ * O motor dá a desvantagem só contra quem não é quem pôs (`atacaComNaReacao`); o robô não decide nada. O caso: o teste do
+ * motor (`lib/batalha/controleDaL6.test.ts`) e o leve no robô fica para a L6b (o robô ainda não foge da desvantagem).
+ */
+export const COBERTURA_DAS_OPCOES_DO_ATAQUE = {
+  naoQuemPos: MOTOR,
+} satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'ataque' }>, 'tipo' | 'faz' | 'se'>, Cobertura>
 
 /**
  * L3 do laboratório (GUA): a guarda da peça Dano e cura (os números de sempre estão em `danoCura`, acima). O motor manda a
@@ -777,6 +797,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   condicao: COBERTURA_DA_CONDICAO,
   bloqueios: COBERTURA_DOS_BLOQUEIOS,
   opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
+  opcoesDoAtaque: COBERTURA_DAS_OPCOES_DO_ATAQUE,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,

@@ -1,6 +1,6 @@
 import type { GrupoNaEscolha } from '../caracteristicas/companions'
 import { idsOcultos } from '../habilidadeOculta'
-import { porcentoDoDeslocamento, tipoDoSelo } from './condicoes'
+import { acoesDosSelos, porcentoDoDeslocamento, provocacaoDe, tipoDoSelo } from './condicoes'
 import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
 import { PILHAS_MAX, PILHAS_MIN, type TipoDaCondicao } from '../condicoes/modelo'
 import { etiquetasDaFicha } from './etiquetas'
@@ -213,6 +213,11 @@ export interface SeloParaJogador {
   tipo?: TipoDaCondicao
   /** E9: as pilhas, de 2 ao teto (`PILHAS_MAX`), como a pílula do mestre ("Envenenado ×2"). Ausente = 1. */
   pilhas?: number
+  /**
+   * L6 do laboratório (PRO, o Provocar forte): quem tem este selo só mira esta ficha no golpe de alvo escolhido (a mira apaga
+   * os outros com "Provocado: só mira Bastião"; o host confere do mesmo jeito). Ausente = o selo não prende a mira. Aditivo.
+   */
+  soMira?: { tokenId: string; nome: string }
 }
 
 /**
@@ -523,7 +528,7 @@ function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos
   const selos = selosDoToken(turnos.selos, carta.tokenId)
     // R4: o "Ajustar..." do mestre num NPC (modificador de atributo) não sai a quem não é da ficha.
     .filter((selo) => selo.ajuste !== true || saida.lado !== 'outro')
-    .map(seloNaCarta)
+    .map((selo) => seloNaCarta(selo, turnos, ctx))
     // Nome torto (vazio, quebra de linha) fica de fora pelo mesmo motivo.
     .filter((selo) => ehNomeDeSelo(selo.nome))
     .slice(0, SELOS_POR_TOKEN_MAX)
@@ -535,7 +540,7 @@ function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos
  * deltas, nunca o número da ficha, também de NPC), nos tetos do fio; a
  * natureza vai fora "condicao" (a ausência). O cartaoId e a origem, não.
  */
-function seloNaCarta(selo: SeloDaBatalha): SeloParaJogador {
+function seloNaCarta(selo: SeloDaBatalha, turnos: TurnosDaCena, ctx: ContextoDoJogador): SeloParaJogador {
   const saida: SeloParaJogador = { nome: selo.nome.slice(0, NOME_DO_SELO_MAX), turnos: selo.turnos === null ? null : Math.max(0, Math.min(TURNOS_DO_SELO_MAX, Math.round(selo.turnos))) }
   const mods = (selo.mods ?? [])
     .filter((mod) => ehAlvoDeMod(mod.alvo) && Number.isInteger(mod.delta) && mod.delta !== 0 && Math.abs(mod.delta) <= DANO_MAX)
@@ -550,6 +555,10 @@ function seloNaCarta(selo: SeloDaBatalha): SeloParaJogador {
   const tipo = tipoDoSelo(selo)
   if (tipo !== null) saida.tipo = tipo
   if (selo.pilhas !== undefined && Number.isInteger(selo.pilhas) && selo.pilhas >= PILHAS_MIN && selo.pilhas <= PILHAS_MAX) saida.pilhas = selo.pilhas
+  // L6 (PRO): o Provocar forte diz a ficha que a mira de quem tem pode marcar (a carta de quem pôs, na ordem).
+  const provocacao = provocacaoDe([selo], selo.tokenId)
+  const deQuemPos = provocacao === null ? undefined : turnos.cartas.find((carta) => carta.personagemId === provocacao.personagemId && carta.bando === undefined)
+  if (deQuemPos !== undefined) saida.soMira = { tokenId: deQuemPos.tokenId, nome: (personagemDaCarta(deQuemPos, ctx)?.nome ?? '').slice(0, NOME_DO_SELO_MAX) }
   return saida
 }
 
@@ -796,7 +805,8 @@ function acoesParaJogador(cena: BatalhaEmTurnos, daVez: CartaDaOrdem, ctx: Conte
   const forma = personagem === undefined || ctx.sistema === null ? undefined : formaNaVez(personagem, ctx.sistema, combate, turnos.rodada)
   // Kit magnético (E4): o mesmo Deslocamento em % das condições que a store usa (`acoesDaCarta`).
   const porcento = porcentoDoDeslocamento(turnos.selos, daVez.tokenId, () => etiquetasDaFicha(personagem ?? null))
-  return acoesDaVez(turnos.gastos[daVez.id], turnos.extras[daVez.id], rank, cena.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento)
+  // L6 (ACO): as mesmas Ações na vez das condições que a store usa.
+  return acoesDaVez(turnos.gastos[daVez.id], turnos.extras[daVez.id], rank, cena.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento, acoesDosSelos(turnos.selos, daVez.tokenId))
 }
 
 /** Ficha que o host não achou: nada oculto a tirar. */

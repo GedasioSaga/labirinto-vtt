@@ -9,6 +9,7 @@ import { acoesDoInvocado, comunsQueSaem, membrosDoBando } from '../../lib/batalh
 import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
 import { reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
 import { bonusDaBatalha, selosDoToken } from '../../lib/batalha/selos'
+import { motivoDaProvocacao, provocacaoDe } from '../../lib/batalha/condicoes'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
@@ -16,7 +17,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { imagemDaCartaDoMestre, recursosDaCarta } from './dadosDaFaixa'
 import { nomeDoBando } from './dadosDaInvocacao'
 import type { AlvoDoDano } from './DarDanoDialog'
-import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, vidaNaMira, type AlvoNaMira } from './dadosDoMenu'
+import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, vidaNaMira, type AlvoNaMira, type DadosDoAlvo } from './dadosDoMenu'
 import type { MembroNaVez, PendenciaNaTela } from './InvocacoesDoMestre'
 
 /**
@@ -82,6 +83,11 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
   const caidos = tokensCaidos(cartas, mesa.personagens, mesa.sistema)
   const ladoDeQuem = ladoDoPersonagem(mesa, quemAge.personagemId)
   const invocados = mesa.cena?.turnos.invocados ?? SEM_INVOCADOS
+  // L6 (PRO): o Provocar forte de quem age: os outros alvos levam o motivo (a mira os apaga no golpe de alvo escolhido).
+  const provocacao = provocacaoDe(mesa.cena?.turnos.selos, quemAge.tokenId)
+  const motivoDoProvocar = provocacao === null ? null : motivoDaProvocacao(provocacao, mesa.personagens.find((personagem) => personagem.id === provocacao.personagemId)?.nome ?? null)
+  const provocadoEm = (tokenId: string, personagemId: string | null): Pick<DadosDoAlvo, 'provocado'> =>
+    motivoDoProvocar === null || provocacao === null || tokenId === quemAge.tokenId || personagemId === provocacao.personagemId ? {} : { provocado: motivoDoProvocar }
   const vistos = new Set<string>()
   const alvos: AlvoNaMira[] = []
   for (const carta of cartas) {
@@ -103,6 +109,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
             vida: vidaDoInvocado(mesa, invocado) ?? undefined,
             // Rework das condições (D10, PENDENCIAS nº 11): os selos dele, para o "Não pode ser alvo" do Invisível.
             selos: selosDoToken(mesa.cena?.turnos.selos, invocado.tokenId),
+            ...provocadoEm(invocado.tokenId, invocado.personagemId),
           }),
         )
       }
@@ -131,6 +138,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
         selos: selosDoToken(mesa.cena?.turnos.selos, carta.tokenId),
         // Kit magnético (lacuna 4): o mestre vê a ficha, então as etiquetas dela (o "só em quem é Metálico").
         ...(personagem === undefined ? {} : { etiquetas: etiquetasDaFicha(personagem) }),
+        ...provocadoEm(carta.tokenId, carta.personagemId),
       }),
     )
   }

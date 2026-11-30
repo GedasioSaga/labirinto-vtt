@@ -134,7 +134,7 @@ import { danoFinal, danoQueChega, perfuracaoValida, porcentagemQuePerfura } from
 import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
-import { curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, porcentoDoDeslocamento, travaDoToken } from './condicoes'
+import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
 import { cartaDaVez, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
@@ -351,7 +351,8 @@ export function acoesDaCarta(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'pe
   const forma = ctx.personagem === null || ctx.sistema === null ? undefined : formaNaVez(ctx.personagem, ctx.sistema, combate, ctx.turnos.rodada)
   // Kit magnético (E4): o Deslocamento em % das condições dela (a armadura Metálico no Campo de Arrasto: metade).
   const porcento = porcentoDoDeslocamento(ctx.turnos.selos, ctx.carta.tokenId, () => etiquetasDaFicha(ctx.personagem))
-  return acoesDaVez(ctx.turnos.gastos[ctx.carta.id], ctx.turnos.extras[ctx.carta.id], rank, ctx.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento)
+  // L6 (ACO): as Ações na vez das condições dela (a Pressa: +1 Simples; a Lentidão: −1 Bônus).
+  return acoesDaVez(ctx.turnos.gastos[ctx.carta.id], ctx.turnos.extras[ctx.carta.id], rank, ctx.regras?.blocosPorRank ?? BLOCOS_POR_RANK_PADRAO, forma, porcento, acoesDosSelos(ctx.turnos.selos, ctx.carta.tokenId))
 }
 
 function combateDe(ctx: ContextoDoGolpe): CombateDoPersonagem {
@@ -412,12 +413,16 @@ function motivoDosAlvos(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], mi
  * Rework das condições (D10, "Não pode ser alvo"): o golpe de alvo escolhido (sem centro de área) não pega quem tem
  * o bloqueio (o Invisível); a área pega e a ajuda (cura, buff) pode. Quem age em si mesmo também pode. `null` = pode.
  * LC item 1: o `alvoMas` da condição ("a área também não pega", "a ajuda também não") vale aqui. A área é a da técnica
- * (`temArea`, a forma em volta de quem usa) ou a do pedido (o centro escolhido).
+ * (`temArea`, a forma em volta de quem usa) ou a do pedido (o centro escolhido). L6 do laboratório (PRO): quem age
+ * provocado ("Só mira quem pôs") só mira quem o provocou no golpe de alvo escolhido que não é de ajuda ("Provocado: só
+ * mira Bastião"); a área e a ajuda seguem livres (decisão do Claude, 30/11: o Provocar prende a mira, não a cura do aliado).
  */
 function motivoDoAlvoProibido(ctx: ContextoDoGolpe, pedido: { alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string }, ajuda: boolean, temArea = false): string | null {
   const area = temArea || pedido.ponto !== undefined || pedido.centroId !== undefined
+  const nomeDe = (personagemId: string): string | null => ctx.personagens.find((personagem) => personagem.id === personagemId)?.nome ?? null
   for (const alvo of pedido.alvos) {
-    const motivo = alvo.tokenId === ctx.carta.tokenId ? null : motivoDoNaoAlvo(ctx.turnos.selos, alvo.tokenId, { area, ajuda })
+    if (alvo.tokenId === ctx.carta.tokenId) continue
+    const motivo = motivoDoNaoAlvo(ctx.turnos.selos, alvo.tokenId, { area, ajuda }) ?? (area || ajuda ? null : motivoDoProvocado(ctx.turnos.selos, ctx.carta.tokenId, ctx.personagemDoToken(alvo.tokenId) ?? null, nomeDe))
     if (motivo !== null) return motivo
   }
   return null
@@ -1812,8 +1817,15 @@ function proporcaoDaVida(personagem: Personagem, sistema: SistemaDeRpg | null): 
   return vida === null ? 1 : vida.atual / vida.maximo
 }
 
-/** O alvo da sugestão: combatente de OUTRA equipe (NPC sem equipe: os de tipo jogador), de pé, com a menor proporção de vida. */
+/**
+ * O alvo da sugestão: combatente de OUTRA equipe (NPC sem equipe: os de tipo jogador), de pé, com a menor proporção de vida.
+ * L6 do laboratório (PRO): o NPC provocado ("Só mira quem pôs") sugere quem o provocou, se ele está de pé na ordem.
+ */
 function alvoSugerido(npc: Personagem, cena: BatalhaEmTurnos, ctx: ContextoDaMesa): string | null {
+  const daCarta = cena.turnos.cartas.find((carta) => carta.personagemId === npc.id && carta.bando === undefined)
+  const provocacao = daCarta === undefined ? null : provocacaoDe(cena.turnos.selos, daCarta.tokenId)
+  const provocador = provocacao === null ? undefined : cena.turnos.cartas.find((carta) => carta.personagemId === provocacao.personagemId && carta.bando === undefined && !ctx.caidos.has(carta.tokenId))
+  if (provocador !== undefined) return provocador.tokenId
   const minhaEquipe = equipeDe(npc.id, ctx.equipes)
   const porId = new Map(ctx.personagens.map((personagem) => [personagem.id, personagem]))
   let melhor: { tokenId: string; proporcao: number } | null = null

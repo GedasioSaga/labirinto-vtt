@@ -1,4 +1,4 @@
-import type { GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, SeloDoGolpe, VantagemDoDado } from './combate'
+import type { AcoesDaCondicaoNoSelo, GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, SeloDoGolpe, VantagemDoDado } from './combate'
 import type { AlcanceDoSelo } from './mecanica/modelo'
 import { condicaoDaFabricaDoSelo, condicaoDasFichasDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
 import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
@@ -312,6 +312,64 @@ const MOTIVO_DO_BLOQUEIO: Readonly<Record<BloqueioDaCondicao, string>> = {
   naoTecnica: 'não pode usar técnica',
   soSimples: 'só usa ação simples (sem Completa nem Bônus)',
   naoAlvo: 'não pode ser alvo de golpe',
+  soMiraQuemPos: 'só mira quem pôs',
+}
+
+/** L6 (PRO): o selo de quem bate, com quem pôs (o Ataca com "contra quem não é quem pôs"). */
+type SeloQueAtaca = SeloComARegra & Partial<Pick<SeloDaBatalha, 'posPor'>>
+
+/** L6 (PRO): o selo de quem mira, com quem pôs (o Provocar guarda `posPor`). */
+type SeloQueProvoca = SeloComARegra & Pick<SeloDaBatalha, 'tokenId'> & Partial<Pick<SeloDaBatalha, 'posPor'>>
+
+/** L6 (PRO): quem provocou a ficha: o nome da condição com o "Só mira quem pôs" e o personagem que a pôs. */
+export interface Provocacao {
+  condicao: string
+  personagemId: string
+}
+
+/**
+ * L6 do laboratório (PRO, o Provocar forte): a provocação da ficha `tokenId` (o 1º selo dela com o bloqueio "Só mira quem
+ * pôs" e quem pôs); `null` = não está provocada. Posta pelo mestre (sem quem pôs), não prende a mira de ninguém.
+ */
+export function provocacaoDe(selos: readonly SeloQueProvoca[] | undefined, tokenId: string): Provocacao | null {
+  for (const selo of selos ?? []) {
+    if (selo.tokenId !== tokenId || selo.posPor === undefined || !seloComBloqueio(selo, 'soMiraQuemPos')) continue
+    return { condicao: nomeNoMotivo(selo), personagemId: selo.posPor }
+  }
+  return null
+}
+
+/** "Provocado: só mira Bastião" (o nome de quem pôs; sem ele, o "quem pôs" da frase). */
+export function motivoDaProvocacao(provocacao: Provocacao, nomeDeQuemPos: string | null): string {
+  return `${provocacao.condicao}: só mira ${nomeDeQuemPos ?? 'quem pôs'}`
+}
+
+/**
+ * L6 (PRO): por que a ficha `quemMiraTokenId`, provocada, não mira o personagem `alvoPersonagemId` com golpe de alvo
+ * escolhido; `null` = pode (não está provocada, ou o alvo é quem provocou). A área e a ajuda não passam por aqui (quem
+ * chama confere: `motivoDoAlvoProibido` no host, `motivoDoAlvoNaTecnica` na mira, `podeSerAlvo` no robô).
+ */
+export function motivoDoProvocado(selos: readonly SeloQueProvoca[] | undefined, quemMiraTokenId: string, alvoPersonagemId: string | null, nomeDe: (personagemId: string) => string | null): string | null {
+  const provocacao = provocacaoDe(selos, quemMiraTokenId)
+  if (provocacao === null || provocacao.personagemId === alvoPersonagemId) return null
+  return motivoDaProvocacao(provocacao, nomeDe(provocacao.personagemId))
+}
+
+/**
+ * L6 do laboratório (ACO, a peça Ações na vez): as ações da vez a mais ou a menos de `tokenId`, somados os selos dele (o
+ * número pode ficar negativo; quem conta, `acoesDaVez`, não deixa o total passar de 0 para baixo).
+ */
+export function acoesDosSelos(selos: readonly (SeloComARegra & Pick<SeloDaBatalha, 'tokenId'>)[] | undefined, tokenId: string): Required<AcoesDaCondicaoNoSelo> {
+  const soma = { simples: 0, bonus: 0, mov: 0 }
+  for (const selo of selos ?? []) {
+    if (selo.tokenId !== tokenId) continue
+    const acoes = regrasDoSelo(selo)?.acoes
+    if (acoes === undefined) continue
+    soma.simples += acoes.simples ?? 0
+    soma.bonus += acoes.bonus ?? 0
+    soma.mov += acoes.mov ?? 0
+  }
+  return soma
 }
 
 /**
@@ -381,7 +439,7 @@ export function selosQueSaemNoGolpe(selos: readonly SeloDaBatalha[] | undefined,
  * reage que pede desvantagem (Preso no Campo de Contenção) vence o que veio no
  * pedido, como o mestre disse ("vai jogar com desvantagem"); sem ele, vale o pedido.
  */
-export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVantagem' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe?: Pick<GolpeDaBatalha, 'reacaoComDesvantagem'> & Partial<Pick<GolpeDaBatalha, 'fatos' | 'atacantePersonagemId'>>, selosDeQuemBate?: readonly SeloComARegra[]): VantagemDoDado | undefined {
+export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVantagem' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe?: Partial<Pick<GolpeDaBatalha, 'reacaoComDesvantagem' | 'fatos' | 'atacantePersonagemId'>>, selosDeQuemBate?: readonly SeloQueAtaca[], quemReagePersonagemId?: string | null): VantagemDoDado | undefined {
   // F2 (fatia E): o golpe com a vantagem de Ogro (a Ryoko respondeu "sim") também faz o alvo rolar com desvantagem.
   if (golpe?.reacaoComDesvantagem === true) return 'desvantagem'
   // Fase ED4: também o selo montado com a regra (o Congelado do tipo do golpe), além da tabela pelo nome.
@@ -390,7 +448,7 @@ export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: read
   const marcado = golpe !== undefined && (selos ?? []).some((selo) => selo.marca === true && selo.marcaVantagem === true && marcaValeNoGolpe(selo, golpe))
   const doAlvo = marcado || (selos ?? []).some((selo) => selo.regra?.reageComDesvantagem === true || peloNome(selo)?.reageComDesvantagem === true) ? 'desvantagem' : pedida
   // Kit magnético (E4): o Ataca com de quem bate vira o contrário em quem reage; vantagem e desvantagem juntas se anulam.
-  const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe?.fatos)
+  const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe?.fatos, quemReagePersonagemId)
   if (deQuemBate === null || deQuemBate.vantagem === doAlvo) return doAlvo
   return doAlvo === undefined ? deQuemBate.vantagem : undefined
 }
@@ -400,9 +458,9 @@ export function vantagemDaReacao(pedida: VantagemDoDado | undefined, selos: read
  * pelas mesmas regras de `vantagemDaReacao`: a marca com vantagem que o golpe aproveita ("Puxado: reage com desvantagem
  * (marca)") e o Ataca com de quem bate ("Arrastado: ataca com desvantagem (Sabre de Ferro)"). Nada mudou = lista vazia.
  */
-export function motivosDaReacao(selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVantagem' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe: Partial<Pick<GolpeDaBatalha, 'fatos' | 'atacantePersonagemId' | 'nome'>>, selosDeQuemBate?: readonly SeloComARegra[]): string[] {
+export function motivosDaReacao(selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVantagem' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe: Partial<Pick<GolpeDaBatalha, 'fatos' | 'atacantePersonagemId' | 'nome'>>, selosDeQuemBate?: readonly SeloQueAtaca[], quemReagePersonagemId?: string | null): string[] {
   const motivos = (selos ?? []).filter((selo) => selo.marca === true && selo.marcaVantagem === true && marcaValeNoGolpe(selo, golpe)).map((selo) => `${selo.nome}: reage com desvantagem (marca)`)
-  const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe.fatos)
+  const deQuemBate = atacaComNaReacao(selosDeQuemBate, golpe.fatos, quemReagePersonagemId)
   if (deQuemBate === null) return motivos
   const comQue = golpe.nome === undefined || golpe.nome.trim() === '' ? '' : ` (${golpe.nome.trim()})`
   return [...motivos, ...deQuemBate.nomes.map((nome) => `${nome}: ataca com ${deQuemBate.vantagem === 'vantagem' ? 'desvantagem' : 'vantagem'}${comQue}`)]
@@ -414,12 +472,14 @@ export function motivosDaReacao(selos: readonly (SeloComARegra & Partial<Pick<Se
  * reage com vantagem, e o contrário; as duas juntas se anulam. `nomes` = as condições que mudaram a reação, para a
  * linha. Nenhuma = `null`.
  */
-export function atacaComNaReacao(selosDeQuemBate: readonly SeloComARegra[] | undefined, fatos: FatosDoGolpe | undefined): { vantagem: VantagemDoDado; nomes: string[] } | null {
+export function atacaComNaReacao(selosDeQuemBate: readonly SeloQueAtaca[] | undefined, fatos: FatosDoGolpe | undefined, quemReagePersonagemId?: string | null): { vantagem: VantagemDoDado; nomes: string[] } | null {
   let saldo = 0
   const nomes: string[] = []
   for (const selo of selosDeQuemBate ?? []) {
     for (const ataque of regrasDoSelo(selo)?.atacaCom ?? []) {
       if (fatos === undefined ? ataque.se !== undefined : !golpeVale(ataque.se, fatos)) continue
+      // L6 (PRO, o Provocar leve): "contra quem não é quem pôs". Sem saber quem reage, não vale (como o filtro sem os fatos).
+      if (ataque.naoQuemPos === true && (quemReagePersonagemId === undefined || (selo.posPor !== undefined && selo.posPor === quemReagePersonagemId))) continue
       saldo += ataque.faz === 'desvantagem' ? 1 : -1
       if (!nomes.includes(selo.nome)) nomes.push(selo.nome)
     }

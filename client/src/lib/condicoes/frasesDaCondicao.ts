@@ -11,6 +11,8 @@ import {
   ATRIBUTOS_DA_CONDICAO_MAX,
   AURA_DESTA_MESMA,
   BLOQUEIOS_DA_CONDICAO,
+  ACOES_DA_VEZ_DA_CONDICAO,
+  type AcaoDaVezDaCondicao,
   chaveDaCondicao,
   linhaEmNumero,
   MULT_DA_MARCA_MIN,
@@ -88,6 +90,7 @@ export const FRASE_DO_BLOQUEIO: Readonly<Record<BloqueioDaCondicao, string>> = {
   naoTecnica: 'não pode usar técnica',
   soSimples: 'só usa ação simples',
   naoAlvo: 'não pode ser alvo de golpe',
+  soMiraQuemPos: 'só mira quem pôs (golpe de alvo escolhido)',
 }
 
 const SEM_NOME = 'condição apagada'
@@ -312,7 +315,26 @@ function fraseDoAnula(peca: PecaDaCondicaoDa<'anula'>): PedacoDaFrase[] {
 
 /** Kit magnético (E4): "Ataca com desvantagem só nos golpes com Metálico." (o filtro na frase única, `fraseDoValeEm`). */
 function fraseDoAtaque(peca: PecaDaCondicaoDa<'ataque'>): PedacoDaFrase[] {
-  return [corrido('Ataca com '), pintado(peca.faz, 'selo'), corrido(`${peca.se === undefined ? '' : ` ${fraseDoValeEm(peca.se)}`} (o alvo reage com ${peca.faz === 'desvantagem' ? 'vantagem' : 'desvantagem'}).`)]
+  // L6 (PRO, o Provocar leve): "contra quem não é quem pôs".
+  const contra = peca.naoQuemPos === true ? ' contra quem não é quem pôs' : ''
+  return [corrido('Ataca com '), pintado(peca.faz, 'selo'), corrido(`${peca.se === undefined ? '' : ` ${fraseDoValeEm(peca.se)}`}${contra} (o alvo reage com ${peca.faz === 'desvantagem' ? 'vantagem' : 'desvantagem'}).`)]
+}
+
+/** L6 (ACO): "+1 Simples, −1 Bônus" (as linhas ligadas, com o sinal); nenhuma = vazio. */
+export function textoDasAcoes(acoes: Readonly<Partial<Record<AcaoDaVezDaCondicao, number>>>): string {
+  return ACOES_DA_VEZ_DA_CONDICAO.flatMap((acao) => {
+    const n = acoes[acao]
+    return n === undefined || n === 0 ? [] : [`${n > 0 ? '+' : '−'}${Math.abs(n)} ${NOMES_DAS_ACOES_DA_VEZ[acao]}`]
+  }).join(', ')
+}
+
+/** O nome de cada ação da vez na frase e na tela. */
+export const NOMES_DAS_ACOES_DA_VEZ: Readonly<Record<AcaoDaVezDaCondicao, string>> = { simples: 'Simples', bonus: 'Bônus', mov: 'Movimento' }
+
+/** L6 (ACO): "Na vez: +1 Simples, −1 Bônus." */
+function fraseDasAcoes(peca: PecaDaCondicaoDa<'acoes'>): PedacoDaFrase[] {
+  const texto = textoDasAcoes(peca)
+  return texto === '' ? [corrido('Ações na vez: nada muda ainda.')] : [corrido('Na vez: '), pintado(texto, 'selo'), corrido(' (enquanto durar).')]
 }
 
 /** Kit magnético (E4): "Deslocamento −50% com Metálico (na ficha ou num item equipado)." */
@@ -373,6 +395,8 @@ export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 
       return fraseDoAtaque(peca)
     case 'deslocamento':
       return fraseDoDeslocamento(peca)
+    case 'acoes':
+      return fraseDasAcoes(peca)
     case 'agarra':
       return fraseDoAgarra(peca)
     case 'nota':
@@ -563,6 +587,8 @@ function prejudica(peca: PecaDaCondicao): boolean {
       return BLOQUEIOS_DA_CONDICAO.some((bloqueio) => bloqueio !== 'naoAlvo' && peca.itens[bloqueio] === true)
     case 'marca':
       return true
+    case 'acoes':
+      return (peca.simples ?? 0) < 0 || (peca.bonus ?? 0) < 0 || (peca.mov ?? 0) < 0
     default:
       return false
   }
@@ -580,6 +606,8 @@ function ajuda(peca: PecaDaCondicao): boolean {
       return peca.itens.naoAlvo === true
     case 'anula':
       return true
+    case 'acoes':
+      return (peca.simples ?? 0) > 0 || (peca.bonus ?? 0) > 0 || (peca.mov ?? 0) > 0
     default:
       return false
   }
@@ -822,6 +850,7 @@ function oracoesDoQueFaz(selo: SeloDoGolpe, contexto: ContextoDoSelo): FraseDaCo
   if (selo.marca === true) faz.push(...oracaoDaMarca(selo))
   for (const ataque of regras?.atacaCom ?? []) faz.push(comoOracao(fraseDoAtaque({ tipo: 'ataque', ...ataque })))
   for (const deslocamento of regras?.deslocamento ?? []) faz.push([pintado(comMinusculaNoTexto(textoDoDeslocamento(deslocamento.porcento, deslocamento.etiqueta)), 'selo')])
+  if (regras?.acoes !== undefined && textoDasAcoes(regras.acoes) !== '') faz.push([corrido('na vez: '), pintado(textoDasAcoes(regras.acoes), 'selo')])
   if (regras?.anula !== undefined) faz.push(comoOracao(fraseDoAnula({ tipo: 'anula', ...regras.anula })))
   for (const aura of regras?.auras ?? []) faz.push(comoOracao(oracaoDaAura(aura)))
   if (regras?.contra !== undefined) faz.push(oracaoDaContra(regras.contra))

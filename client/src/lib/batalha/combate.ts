@@ -1186,6 +1186,11 @@ export interface RegrasDoSelo {
   atacaCom?: readonly AtaqueDoSelo[]
   /** Kit magnético (E4, a peça Deslocamento): os blocos da vez de quem tem mudam em %, com a etiqueta opcional (`porcentoDoDeslocamento`). */
   deslocamento?: readonly DeslocamentoDoSelo[]
+  /**
+   * L6 do laboratório (ACO, a peça Ações na vez): as ações Simples, Bônus e de Movimento a mais (+) ou a menos (−) na vez de
+   * quem tem, enquanto durar (`acoesDosSelos`, lida em `acoesDaVez`). Ausente = nada muda.
+   */
+  acoes?: AcoesDaCondicaoNoSelo
   /** Kit magnético (lacuna 7): os turnos descontam no fim da vez de quem pôs (`SeloDaBatalha.posPor`), não na de quem tem (`contarSelos`). */
   contaNaVezDeQuemPos?: true
   /** Kit magnético (lacuna 8): pôr esta condição em outra ficha tira a do mesmo `posPor` da anterior (`entradaDoSelo`). */
@@ -1220,10 +1225,21 @@ export interface RegrasDoSelo {
   agarra?: AgarraDaCondicao
 }
 
-/** Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. */
+/**
+ * Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. L6 (PRO, o Provocar leve): `naoQuemPos` =
+ * só contra quem não é quem pôs (`SeloDaBatalha.posPor`).
+ */
 export interface AtaqueDoSelo {
   faz: 'desvantagem' | 'vantagem'
   se?: ValeEmDoGolpe
+  naoQuemPos?: true
+}
+
+/** L6 (ACO): as ações da vez a mais ou a menos que a condição dá, somadas as peças (cada uma de −3 a +3; a 0 ausente). */
+export interface AcoesDaCondicaoNoSelo {
+  simples?: number
+  bonus?: number
+  mov?: number
 }
 
 /** Kit magnético (E4): o Deslocamento do selo em %; `etiqueta` ausente = sempre. */

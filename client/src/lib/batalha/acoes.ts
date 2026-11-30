@@ -2,7 +2,7 @@ import { maximoComposto, temMaximo, valorDoRank } from '../ajusteDaFicha'
 import { bonusParaOGolpe, golpeDoBonus } from './bonusDoGolpe'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { rankDoValor, type SistemaDeRpg } from '../sistemaDeRpg'
-import { CARGA_MAX, type AcaoDaTecnica, type BonusDaBatalha, type CombateDoPersonagem } from './combate'
+import { CARGA_MAX, type AcaoDaTecnica, type AcoesDaCondicaoNoSelo, type BonusDaBatalha, type CombateDoPersonagem } from './combate'
 import { motivoDaEvolucao } from './escolhaEEvolucao'
 import type { LeituraDoDano } from './formula'
 import {
@@ -85,16 +85,18 @@ function limiteDosBlocos(rankDeAgilidade: number, blocosPorRank: number, sobram:
 
 /**
  * As ações da vez da carta, com o que já gastou e as extras do mestre. Kit magnético (E4): `porcentoDoDeslocamento` = o
- * Deslocamento em % das condições de quem age (`porcentoDoDeslocamento`, condicoes.ts); ausente = 0.
+ * Deslocamento em % das condições de quem age (`porcentoDoDeslocamento`, condicoes.ts); ausente = 0. L6 do laboratório
+ * (ACO): `daCondicao` = as Ações na vez das condições de quem age (`acoesDosSelos`), somadas às de sempre e às extras do
+ * mestre; o total nunca fica abaixo de 0 (a Lentidão sem Bônus para tirar não deixa dívida).
  */
-export function acoesDaVez(gasto: GastoDaVez | undefined, extras: AcoesExtras | undefined, rankDeAgilidade: number | null, blocosPorRank: number, forma?: MovimentoDaForma, porcentoDoDeslocamento = 0): AcoesDaVez {
+export function acoesDaVez(gasto: GastoDaVez | undefined, extras: AcoesExtras | undefined, rankDeAgilidade: number | null, blocosPorRank: number, forma?: MovimentoDaForma, porcentoDoDeslocamento = 0, daCondicao?: AcoesDaCondicaoNoSelo): AcoesDaVez {
   const gastas = gasto ?? GASTO_ZERO
-  const movimento: Contagem = { usadas: gastas.movimento, total: 1 + (extras?.mov ?? 0) }
+  const movimento: Contagem = { usadas: gastas.movimento, total: Math.max(0, 1 + (extras?.mov ?? 0) + (daCondicao?.mov ?? 0)) }
   const sobram = Math.max(0, movimento.total - movimento.usadas)
   const acoes: AcoesDaVez = {
-    simples: { usadas: gastas.simples, total: 1 + (extras?.simples ?? 0) },
+    simples: { usadas: gastas.simples, total: Math.max(0, 1 + (extras?.simples ?? 0) + (daCondicao?.simples ?? 0)) },
     movimento,
-    bonus: { usadas: gastas.bonus, total: extras?.bonus ?? 0 },
+    bonus: { usadas: gastas.bonus, total: Math.max(0, (extras?.bonus ?? 0) + (daCondicao?.bonus ?? 0)) },
     blocos: { andados: gastas.blocos, limite: rankDeAgilidade === null ? null : limiteDosBlocos(rankDeAgilidade, blocosPorRank, sobram, forma, porcentoDoDeslocamento) },
   }
   const ataquesExtras = forma?.ataquesExtras

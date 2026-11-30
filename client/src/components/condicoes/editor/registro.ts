@@ -3,6 +3,7 @@ import type { ContextoDasFrases, FraseDaCondicao } from '../../../lib/condicoes/
 import { AURA_DESTA_MESMA, SEGURA_DE_PARTIDA, type CondicaoMontada, type FamiliaDaPecaDaCondicao, type PecaDaCondicaoDa, type TipoDeDano } from '../../../lib/condicoes/modelo'
 import type { ConditionSymbol } from '../../../lib/tokenConditions'
 import { PecaAgarra } from './pecas/PecaAgarra'
+import { PecaAcoes } from './pecas/PecaAcoes'
 import { PecaAnula } from './pecas/PecaAnula'
 import { PecaAtaque } from './pecas/PecaAtaque'
 import { PecaDeslocamento } from './pecas/PecaDeslocamento'
@@ -151,6 +152,17 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
     novo: true,
     nova: () => ({ tipo: 'deslocamento', porcento: -50 }),
     Componente: PecaDeslocamento,
+  },
+  // L6 do laboratório (ACO): as Ações na vez (a Pressa da Clériga, a Lentidão).
+  acoes: {
+    familia: 'acoes',
+    nome: 'Ações na vez',
+    faz: 'Dá ou tira ações Simples, Bônus e de Movimento na vez de quem tem, enquanto durar.',
+    icone: 'vez',
+    cor: 'var(--lb-peca-agua)',
+    novo: true,
+    nova: () => ({ tipo: 'acoes', simples: 1 }),
+    Componente: PecaAcoes,
   },
   // Agarrão completo (pedidos de 30/11/2026): o laço com quem pôs.
   agarra: {

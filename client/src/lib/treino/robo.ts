@@ -17,7 +17,7 @@ import {
   type SeloDoGolpe,
   type SeloPedido,
 } from '../batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo } from '../batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado } from '../batalha/condicoes'
 import { lerDano, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
@@ -508,9 +508,13 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
   return lista
 }
 
-/** B5 (`trocarAlvo`): a regra aceita o golpe de alvo escolhido neste inimigo (ele não tem o "Não pode ser alvo"). */
-function podeSerAlvo(turnos: TurnosDaCena, lutador: Lutador): boolean {
-  return motivoDoNaoAlvo(turnos.selos, lutador.vaga.tokenId, { area: false, ajuda: false }) === null
+/**
+ * B5 (`trocarAlvo`): a regra aceita o golpe de alvo escolhido neste inimigo (ele não tem o "Não pode ser alvo"). L6 (PRO):
+ * nem quem mira (`quemMiraTokenId`) está provocado por outro ("Só mira quem pôs"); a mesma regra do host.
+ */
+function podeSerAlvo(turnos: TurnosDaCena, lutador: Lutador, quemMiraTokenId: string): boolean {
+  if (motivoDoNaoAlvo(turnos.selos, lutador.vaga.tokenId, { area: false, ajuda: false }) !== null) return false
+  return motivoDoProvocado(turnos.selos, quemMiraTokenId, lutador.copia.id, () => null) === null
 }
 
 /**
@@ -521,7 +525,7 @@ function podeSerAlvo(turnos: TurnosDaCena, lutador: Lutador): boolean {
 function alvosDoGolpe(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao'], alvo: Lutador): { alvos: Lutador[]; divide: boolean } {
   const forma = pecasDoCartao(cartao)?.alvo.forma
   if (!vez.opcoes.variosAlvos || forma === undefined || forma.tipo !== 'varios' || forma.max <= 1) return { alvos: [alvo], divide: false }
-  const outros = vez.inimigos.filter((lutador) => lutador !== alvo && (!vez.opcoes.trocarAlvo || podeSerAlvo(vez.turnos, lutador)))
+  const outros = vez.inimigos.filter((lutador) => lutador !== alvo && (!vez.opcoes.trocarAlvo || podeSerAlvo(vez.turnos, lutador, vez.carta.tokenId)))
   return { alvos: [alvo, ...outros].slice(0, forma.max), divide: forma.dividirDano === true }
 }
 
@@ -729,6 +733,16 @@ function seloQueGuarda(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolean
   return selo !== null && pedidoComACondicao(selo, vez.catalogo, vez.personagem.id).regras?.guarda !== undefined
 }
 
+/**
+ * L6 do laboratório (ACO): a técnica põe a condição que dá ações na vez (a Pressa: +1 Simples), lida como a store a lê. O
+ * robô a põe num colega (a vez dele vem depois; em si, a de 1 turno acabaria no fim da própria vez), como a guarda.
+ */
+function seloQueApressa(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolean {
+  const selo = seloQueOGolpePoe(cartao, vez.sistema)
+  const acoes = selo === null ? undefined : pedidoComACondicao(selo, vez.catalogo, vez.personagem.id).regras?.acoes
+  return acoes !== undefined && ((acoes.simples ?? 0) > 0 || (acoes.bonus ?? 0) > 0 || (acoes.mov ?? 0) > 0)
+}
+
 function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   const { personagem, sistema, turnos, eu } = vez
   const preparo = rodadaDePreparo(turnos.rodada)
@@ -747,11 +761,12 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
     if (papel !== 'ajuda' && papel !== 'debuff') continue
     if (custaOGolpe(tecnica.acao) && !preparo) continue
     const guarda = papel === 'ajuda' && seloQueGuarda(vez, tecnica.cartao)
-    if (haGolpe && !guarda && !ajudaComEfeito(tecnica.cartao, sistema)) continue
+    const apressa = papel === 'ajuda' && seloQueApressa(vez, tecnica.cartao)
+    if (haGolpe && !guarda && !apressa && !ajudaComEfeito(tecnica.cartao, sistema)) continue
     const nomeDoSelo = seloQueFica(tecnica.cartao, sistema)
     if (nomeDoSelo === null && (!abrindo || tecnica.tempo.tipo === 'livre')) continue
     const nosAliados = pecasDoCartao(tecnica.cartao)?.alvo.quem === 'aliados'
-    const candidatos = papel === 'debuff' ? vez.inimigos : guarda ? colegas : nosAliados ? [...meus, ...colegas] : meus
+    const candidatos = papel === 'debuff' ? vez.inimigos : guarda || apressa ? colegas : nosAliados ? [...meus, ...colegas] : meus
     const alvo = candidatos.find((lutador) => !temOSelo(turnos, lutador.vaga.tokenId, tecnica.cartao.id, nomeDoSelo))
     if (alvo !== undefined) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
   }
@@ -827,7 +842,7 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     { personagens: vista.personagens, sistema, equipes: equipesDasVagas(vista.vagas), caidos: tokensCaidos(turnos.cartas, vista.personagens, sistema) },
   )
   // B5 (`trocarAlvo`): o inimigo que "não pode ser alvo" dá lugar ao próximo (todos proibidos: o de antes, e a regra recusa).
-  const validos = opcoes.trocarAlvo ? inimigos.filter((lutador) => podeSerAlvo(turnos, lutador)) : inimigos
+  const validos = opcoes.trocarAlvo ? inimigos.filter((lutador) => podeSerAlvo(turnos, lutador, carta.tokenId)) : inimigos
   const alvo = validos.find((lutador) => lutador.vaga.tokenId === sugestao.alvoTokenId) ?? validos[0] ?? inimigos[0]
   if (alvo === undefined) return null
   const combate = turnos.combate?.[personagem.id]

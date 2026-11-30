@@ -71,19 +71,32 @@ export const TIPO_PADRAO_DA_CONDICAO: TipoDaCondicao = 'negativa'
  * As 8 famílias de peça (`PECAS` do protótipo), a Intangível (`anula`, pedido de 27/11/2026), do kit magnético (E4) o
  * Ataca com e o Deslocamento, e das condições personalizáveis (D7) a Nota (`nota`).
  */
-export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque' | 'deslocamento' | 'agarra' | 'danoCura' | 'anula' | 'gatilho' | 'marca' | 'aura' | 'contra' | 'nota'
+export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque' | 'deslocamento' | 'acoes' | 'agarra' | 'danoCura' | 'anula' | 'gatilho' | 'marca' | 'aura' | 'contra' | 'nota'
 
 /**
  * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo; a Intangível ao lado do Dano e cura): o que o "Pôr
- * peça" oferece. A Nota, por último, entrou na E5 das condições personalizáveis (a tela dela).
+ * peça" oferece. A Nota, por último, entrou na E5 das condições personalizáveis (a tela dela). L6 do laboratório (ACO):
+ * as Ações na vez, ao lado do Deslocamento.
  */
-export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'agarra', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra', 'nota']
+export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'acoes', 'agarra', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra', 'nota']
 
-/** O que quem está com a condição não pode fazer (`BLOQUEIOS` do protótipo). */
-export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDesvia' | 'naoMove' | 'naoTecnica' | 'soSimples' | 'naoAlvo'
+/**
+ * O que quem está com a condição não pode fazer (`BLOQUEIOS` do protótipo). L6 do laboratório (PRO): `soMiraQuemPos` = o
+ * Provocar forte: o golpe de alvo escolhido (não a área, não a ajuda) só mira quem pôs a condição.
+ */
+export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDesvia' | 'naoMove' | 'naoTecnica' | 'soSimples' | 'naoAlvo' | 'soMiraQuemPos'
 
 /** Os bloqueios na ordem da tela e da frase. */
-export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez', 'naoReage', 'reageDesv', 'naoDesvia', 'naoMove', 'naoTecnica', 'soSimples', 'naoAlvo']
+export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez', 'naoReage', 'reageDesv', 'naoDesvia', 'naoMove', 'naoTecnica', 'soSimples', 'naoAlvo', 'soMiraQuemPos']
+
+/** L6 do laboratório (ACO): as ações da vez que a peça Ações na vez muda. */
+export type AcaoDaVezDaCondicao = 'simples' | 'bonus' | 'mov'
+
+/** Na ordem da tela. */
+export const ACOES_DA_VEZ_DA_CONDICAO: readonly AcaoDaVezDaCondicao[] = ['simples', 'bonus', 'mov']
+
+/** O teto de cada linha da peça Ações na vez, para mais e para menos (+3 Simples; −3 Movimento). */
+export const ACOES_DA_CONDICAO_MAX = 3
 
 /** As reações que o bloqueio "Não pode desviar" tira (§1 linha 12): a Esquiva e o Contra-ataque (Defender e Receber ficam). */
 export type ReacaoQueONaoDesviaTira = 'esquiva' | 'contra'
@@ -132,6 +145,10 @@ export interface AlvoMasDoBloqueio {
  *    filtro de golpe (o projétil Metálico à distância fica suspenso).
  *  - `ataque` (kit magnético, E4): quem tem ataca com desvantagem (o alvo reage com vantagem) ou com vantagem (o
  *    alvo reage com desvantagem); `se` = só no golpe que passa no filtro ("com arma Metálico"). Ausente = todo golpe.
+ *    L6 do laboratório (PRO, o Provocar leve): `naoQuemPos` = só contra quem não é quem pôs a condição.
+ *  - `acoes` (L6 do laboratório, ACO): enquanto durar, a vez de quem tem ganha (+N) ou perde (−N) ações Simples, Bônus e
+ *    de Movimento; cada linha de −`ACOES_DA_CONDICAO_MAX` a +`ACOES_DA_CONDICAO_MAX`, a 0 ausente. Não multiplica pelas
+ *    pilhas nem pela força (decisão do Claude, 30/11: +1 Simples por pilha desandaria a vez).
  *  - `deslocamento` (kit magnético, E4): os blocos da vez de quem tem mudam em % (−50 = metade, −100 = nada);
  *    `se` = só se quem tem leva a etiqueta (na ficha ou num item equipado: "com armadura Metálico").
  *  - `agarra` (Agarrão completo, pedidos de 30/11/2026, partes 2, 4 e 5): o laço entre quem tem e QUEM PÔS. `segura` = o
@@ -152,8 +169,9 @@ export type PecaDaCondicao =
   | { tipo: 'aura'; casas: number; quem: 'aliados' | 'inimigos' | 'todos'; cond: string; espalha?: true }
   | { tipo: 'contra'; apaga: readonly string[]; impede: boolean }
   | { tipo: 'anula'; exceto?: ExcecaoDoAnula; corte?: CorteDoAnula; so?: ValeEmDoGolpe }
-  | { tipo: 'ataque'; faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe }
+  | { tipo: 'ataque'; faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe; naoQuemPos?: true }
   | { tipo: 'deslocamento'; porcento: number; se?: { etiqueta: string } }
+  | { tipo: 'acoes'; simples?: number; bonus?: number; mov?: number }
   | { tipo: 'agarra'; segura?: string; arrasta?: true; soltaAoCair?: true; soltaComDano?: number }
   | { tipo: 'nota'; texto: string }
 

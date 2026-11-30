@@ -502,7 +502,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     if (motivoDoBloqueio(turnos.selos, reageTokenId, 'naoTecnica') !== null) return false
     // F2 (revisão da fatia D): quem está preso no Campo de Contenção rola com desvantagem, sem marcar.
     const selosDeQuemReage = selosDoToken(turnos.selos, reageTokenId)
-    const rolado = pedido.saida === 'rolar' ? rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId))) : null
+    const rolado = pedido.saida === 'rolar' ? rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(reageTokenId) ?? null)) : null
     // F2 (revisão da fatia E): o Marcado esquiva com desvantagem também depois da técnica que rola (o Giro da Lança tem a rolagem dele).
     // Fase 4: pelo cartão (não pelo id), para a reação montada que rola o dado (o Aparar) contar como rolagem própria.
     const cartaoDaReacao = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao ?? pedido.cartaoId
@@ -1619,11 +1619,11 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           if (naoReageDoToken(turnos.selos, alvo.tokenId) !== null) return false
           // F2 (revisão da fatia D): quem está preso no Campo de Contenção rola com desvantagem, sem marcar.
           const selosDoAlvo = selosDoToken(turnos.selos, alvo.tokenId)
-          const { d20, vantagem } = rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId)))
+          const { d20, vantagem } = rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(alvo.tokenId) ?? null))
           // F2 (revisão da fatia E): o Marcado esquiva e contra-ataca com desvantagem (mais um d20, fica o menor); Defender usa o d20.
           const esquiva = esquivaComDesvantagem(selosDoAlvo, vantagem?.modo) ? rolarODadoDaEsquiva(deps.rolarD20, d20) : undefined
           // Kit magnético (registro): o porquê da vantagem ou desvantagem na linha ("Puxado: reage com desvantagem (marca)").
-          novo = comMotivosDaReacao(rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva), alvo.tokenId, motivosDaReacao(selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId)))
+          novo = comMotivosDaReacao(rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva), alvo.tokenId, motivosDaReacao(selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(alvo.tokenId) ?? null))
           efeitos.push({ tipo: 'reacao', golpeId: golpe.id, tokenId: alvo.tokenId, d20, modificador: pedido.modificador, total: d20 + pedido.modificador })
           break
         }

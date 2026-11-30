@@ -409,6 +409,11 @@ export interface AlvoNaMira {
   selosDoNaoAlvo?: readonly SeloComARegra[]
   /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
   nomesDosSelos?: readonly string[]
+  /**
+   * L6 do laboratório (PRO): quem age está provocado por outra ficha ("Provocado: só mira Bastião"): o golpe de alvo
+   * escolhido que não é de ajuda não marca este alvo (`motivoDoAlvoNaTecnica`). Ausente = a mira livre.
+   */
+  provocado?: string
   /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo (com os itens equipados). Ausente = quem olha não vê a ficha. */
   etiquetas?: readonly string[]
   /** A miniatura: a imagem da forma, a foto do token ou o retrato (referência ou embutida, como na faixa); ausente = as iniciais. */
@@ -461,6 +466,8 @@ export interface DadosDoAlvo {
   selos?: readonly SeloComARegra[]
   /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo, com os itens equipados (`etiquetasDaFicha`). Ausente = não sei. */
   etiquetas?: readonly string[]
+  /** L6 (PRO): o motivo do Provocar de quem age, quando este alvo não é quem provocou. */
+  provocado?: string
 }
 
 /**
@@ -480,6 +487,7 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
+  if (dados.provocado !== undefined) alvo.provocado = dados.provocado
   return alvo
 }
 
@@ -548,6 +556,10 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
   const fichaDe =(personagemId: string | undefined) => (personagemId === undefined ? undefined : personagens.find((candidato) => candidato.id === personagemId))
   const npcQueAge = fichaDe(quemAge?.personagemId)?.tipo === 'npc'
   const ladoDe = (carta: CartaParaJogador): AlvoNaMira['lado'] => (quemAge === null ? carta.lado : ladoDaCartaNaMira(carta, quemAge, npcQueAge))
+  // L6 (PRO): o Provocar forte de quem age (o selo do recorte diz quem ele pode mirar).
+  const soMira = quemAge?.selos?.find((selo) => selo.soMira !== undefined)
+  const provocadoEm = (tokenId: string): Pick<DadosDoAlvo, 'provocado'> =>
+    soMira?.soMira === undefined || tokenId === soMira.soMira.tokenId || tokenId === quemAge?.tokenId ? {} : { provocado: `${soMira.nome}: só mira ${soMira.soMira.nome}` }
   const vistos = new Set<string>()
   const alvos: AlvoNaMira[] = []
   for (const carta of cartas) {
@@ -560,7 +572,7 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
       for (const membro of bando.membros) {
         if (vistos.has(membro.tokenId)) continue
         vistos.add(membro.tokenId)
-        alvos.push(alvoDaMira({ tokenId: membro.tokenId, nome: membro.nome.trim() || nomeDe(membro.tokenId), lado: doDono === 'outro' ? 'outro' : 'aliado', imagem: imagemDe(membro.tokenId), cor: dono?.equipe?.cor ?? null, vida: membro.vida ?? vidaPublica(membro.tokenId) }))
+        alvos.push(alvoDaMira({ tokenId: membro.tokenId, nome: membro.nome.trim() || nomeDe(membro.tokenId), lado: doDono === 'outro' ? 'outro' : 'aliado', imagem: imagemDe(membro.tokenId), cor: dono?.equipe?.cor ?? null, vida: membro.vida ?? vidaPublica(membro.tokenId), ...provocadoEm(membro.tokenId) }))
       }
       continue
     }
@@ -584,6 +596,7 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         ...(carta.selos === undefined ? {} : { selos: carta.selos }),
         // Kit magnético (lacuna 4): as etiquetas só da ficha que quem olha tem (a dele, a do aliado); a do inimigo, o host confere.
         ...(ficha === undefined || ficha === null ? {} : { etiquetas: etiquetasDaFicha(ficha) }),
+        ...provocadoEm(carta.tokenId),
       }),
     )
   }
@@ -1338,7 +1351,10 @@ export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area
   const pedido = golpe.soContra
   if (pedido !== undefined && alvo.lado !== 'eu' && alvo.nomesDosSelos !== undefined && (pedido.etiqueta === undefined || alvo.etiquetas !== undefined) && !alvoTemOPedido(pedido, alvo.nomesDosSelos, alvo.etiquetas ?? [])) return pedido.motivo
   if (alvo.lado === 'eu') return null
-  return motivoDoNaoAlvoNosSelos(alvo.selosDoNaoAlvo, { area: golpe.area !== undefined, ajuda: golpeDeAjuda(golpe) })
+  const proibido = motivoDoNaoAlvoNosSelos(alvo.selosDoNaoAlvo, { area: golpe.area !== undefined, ajuda: golpeDeAjuda(golpe) })
+  if (proibido !== null) return proibido
+  // L6 (PRO): provocado, quem age só marca quem provocou no golpe de alvo escolhido; a área e a ajuda seguem livres (o host).
+  return alvo.provocado !== undefined && golpe.area === undefined && !golpeDeAjuda(golpe) ? alvo.provocado : null
 }
 
 /** O que a mira escolheu, para a conferência do alcance. `direcao` `null` = a forma não olha para um lado escolhido. */

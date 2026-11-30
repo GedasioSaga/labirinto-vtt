@@ -262,4 +262,38 @@ export function comAPeleDePedra(dono: Personagem): Personagem {
 const kaelDePedraBase = base('Kael de Pedra', { espirito: 50 }, 500)
 export const kaelDePedra: PersonaDoLaboratorio = { ficha: comAPeleDePedra(kaelDePedraBase), estilo: 'invocador de armaduras (a Pele de Pedra)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha]
+/**
+ * L6 (PRO): o Provocado criado na técnica. O forte é o bloqueio "Só mira quem pôs" (o golpe de alvo escolhido em outro é
+ * recusado); o leve é o Ataca com desvantagem "contra quem não é quem pôs". Negativas, 2 turnos.
+ */
+export const PROVOCADO: CondicaoNaHabilidade = {
+  nome: 'Provocado',
+  cor: '#c0533a',
+  simbolo: 'escudo',
+  tipo: 'negativa',
+  pecas: [{ tipo: 'bloqueio', itens: { soMiraQuemPos: true } }],
+  prazo: { modo: 'turnos', n: 2, deNovo: 'renova' },
+  saidas: [],
+}
+export const PROVOCADO_LEVE: CondicaoNaHabilidade = { ...PROVOCADO, nome: 'Provocado (leve)', pecas: [{ tipo: 'ataque', faz: 'desvantagem', naoQuemPos: true }] }
+
+/** O Provocar do Bastião (L6, PRO): Ação Simples, sem custo, não erra, 45 de dano (acima do Golpe de Escudo: o robô o usa) e o Provocado. */
+export function provocar(dono: Personagem, condicao: CondicaoNaHabilidade = PROVOCADO): CartaoDaFicha {
+  return tecnica('Provocar', dono, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 45), efeitos: [{ tipo: 'selo', nome: condicao.nome, duracao: 2, propria: condicao }] }))
+}
+
+/** L6 (ACO): a Inspirar Pressa da Clériga (+1 Simples) e a Lentidão (−1 Bônus), condições de 1 turno (a próxima vez). */
+export const PRESSA: CondicaoNaHabilidade = { nome: 'Pressa', cor: '#d9a441', simbolo: 'gota', tipo: 'positiva', pecas: [{ tipo: 'acoes', simples: 1 }], prazo: { modo: 'turnos', n: 1, deNovo: 'renova' }, saidas: [] }
+export const LENTIDAO: CondicaoNaHabilidade = { nome: 'Lentidão', cor: '#5b6c8f', simbolo: 'gota', tipo: 'negativa', pecas: [{ tipo: 'acoes', bonus: -1 }], prazo: { modo: 'turnos', n: 1, deNovo: 'renova' }, saidas: [] }
+
+/** A Inspirar Pressa (Ação Simples, sem custo, em um aliado; a Bônus o One Piece só dá por extra): a Pressa na próxima vez dele. */
+export function inspirarPressa(dono: Personagem): CartaoDaFicha {
+  return tecnica('Inspirar Pressa', dono, (buff) => ({ ...buff, acao: 'simples', custos: [], efeitos: [{ tipo: 'selo', nome: PRESSA.nome, duracao: 1, propria: PRESSA }] }), 'buff')
+}
+
+// L6: o Bastião da jornada da Arena com o Provocar. Outro nome e fora das PERSONAS: o Bastião de sempre (o estresse, o
+// balanço, a Guarda) não muda.
+const bastiaoProvocadorBase = base('Bastião Provocador', { resistencia: 60, agilidade: 10 }, 700)
+export const bastiaoProvocador: PersonaDoLaboratorio = { ficha: comAs(bastiaoProvocadorBase, [golpeLivre('Golpe de Escudo', bastiaoProvocadorBase, 40), provocar(bastiaoProvocadorBase)]), estilo: 'tanque (o Provocar)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha]

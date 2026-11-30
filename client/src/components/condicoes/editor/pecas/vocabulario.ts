@@ -139,6 +139,8 @@ const EXPLICACAO_DO_BLOQUEIO: Readonly<Record<BloqueioDaCondicao, { nome: string
   naoTecnica: { nome: 'Não pode usar técnica', explica: 'só golpe comum e item' },
   soSimples: { nome: 'Só ação simples', explica: 'sem Completa nem Bônus' },
   naoAlvo: { nome: 'Não pode ser alvo', explica: 'ninguém consegue mirar nele' },
+  // L6 do laboratório (PRO): o Provocar forte.
+  soMiraQuemPos: { nome: 'Só mira quem pôs', explica: 'o golpe de alvo escolhido só vai em quem pôs (área e ajuda livres)' },
 }
 
 /** Os bloqueios na ordem da frase, com o nome e o que querem dizer na mesa (`BLOQUEIOS` do protótipo). */

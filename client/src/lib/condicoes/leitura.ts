@@ -15,6 +15,8 @@ import {
   FAZ_DO_ATAQUE,
   PORCENTO_DO_DESLOCAMENTO_MAX,
   PORCENTO_DO_DESLOCAMENTO_MIN,
+  ACOES_DA_CONDICAO_MAX,
+  ACOES_DA_VEZ_DA_CONDICAO,
   MODOS_DO_PRAZO,
   O_QUE_SE_PAGA,
   QUANDO_DA_VEZ,
@@ -335,11 +337,26 @@ function anulaLida(cru: Registro): PecaDaCondicao | null {
 
 /** Kit magnético (E4): o Ataca com (desvantagem ou vantagem), com o filtro de golpe opcional. */
 function ataqueLido(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'faz', 'se'])) return null
+  if (!soChaves(cru, ['tipo', 'faz', 'se', 'naoQuemPos'])) return null
   const faz = umDe(cru.faz, FAZ_DO_ATAQUE)
   const se = cru.se === undefined ? undefined : valeEmDoGolpeLido(cru.se)
-  if (faz === null || se === null) return null
-  return { tipo: 'ataque', faz, ...(se === undefined ? {} : { se }) }
+  // L6 (PRO, o Provocar leve): "contra quem não é quem pôs", só `true`.
+  const naoQuemPos = marcaOpcional(cru.naoQuemPos)
+  if (faz === null || se === null || naoQuemPos === 'torta') return null
+  return { tipo: 'ataque', faz, ...(se === undefined ? {} : { se }), ...(naoQuemPos === true ? { naoQuemPos } : {}) }
+}
+
+/** L6 (ACO): as Ações na vez, cada linha inteira de −3 a +3, o 0 fora; nenhuma linha = torta (não muda nada). */
+function acoesLidas(cru: Registro): PecaDaCondicao | null {
+  if (!soChaves(cru, ['tipo', ...ACOES_DA_VEZ_DA_CONDICAO])) return null
+  const peca: { tipo: 'acoes'; simples?: number; bonus?: number; mov?: number } = { tipo: 'acoes' }
+  for (const acao of ACOES_DA_VEZ_DA_CONDICAO) {
+    if (cru[acao] === undefined) continue
+    const n = inteiroEntre(cru[acao], -ACOES_DA_CONDICAO_MAX, ACOES_DA_CONDICAO_MAX)
+    if (n === null) return null
+    if (n !== 0) peca[acao] = n
+  }
+  return ACOES_DA_VEZ_DA_CONDICAO.some((acao) => peca[acao] !== undefined) ? peca : null
 }
 
 /** Kit magnético (E4): o Deslocamento em % (o 0 não vale: não muda nada), só com a etiqueta opcional. */
@@ -392,6 +409,8 @@ export function lerPecaDaCondicao(cru: unknown): PecaDaCondicao | null {
       return ataqueLido(cru)
     case 'deslocamento':
       return deslocamentoLido(cru)
+    case 'acoes':
+      return acoesLidas(cru)
     case 'agarra':
       return agarraLida(cru)
     case 'vez':

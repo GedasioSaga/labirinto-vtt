@@ -9,6 +9,7 @@ import {
   type QuedaDoSelo,
   type RegraDoSeloNaBatalha,
   type RegrasDoSelo,
+  type AcoesDaCondicaoNoSelo,
   type SeloDoGolpe,
   type ValorNoAtributo,
 } from '../batalha/combate'
@@ -26,6 +27,8 @@ import {
   PORCENTO_DO_DANO_MAX,
   PORCENTO_DO_DANO_MIN,
   REACOES_QUE_O_NAO_DESVIA_TIRA,
+  ACOES_DA_CONDICAO_MAX,
+  ACOES_DA_VEZ_DA_CONDICAO,
   tetoDePilhasDo,
   turnosDoPrazo,
   VALOR_DO_DANO_CURA_MAX,
@@ -367,8 +370,21 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
         break
       case 'ataque':
         // Kit magnético (E4): cada Ataca com vale por si (o filtro de cada um); quem lê é `atacaComNaReacao` (lib/batalha/condicoes.ts).
-        regras.atacaCom = [...(regras.atacaCom ?? []), { faz: peca.faz, ...(peca.se === undefined ? {} : { se: peca.se }) }]
+        // L6 (PRO, o Provocar leve): o "contra quem não é quem pôs" vai junto (o selo guarda quem pôs, abaixo).
+        regras.atacaCom = [...(regras.atacaCom ?? []), { faz: peca.faz, ...(peca.se === undefined ? {} : { se: peca.se }), ...(peca.naoQuemPos === true ? { naoQuemPos: true } : {}) }]
         break
+      case 'acoes': {
+        // L6 (ACO): as peças somam, no teto de cada linha; a soma 0 sai (nada muda).
+        const somadas: AcoesDaCondicaoNoSelo = { ...regras.acoes }
+        for (const acao of ACOES_DA_VEZ_DA_CONDICAO) {
+          const total = entre((somadas[acao] ?? 0) + (peca[acao] ?? 0), -ACOES_DA_CONDICAO_MAX, ACOES_DA_CONDICAO_MAX)
+          if (total === 0) delete somadas[acao]
+          else somadas[acao] = total
+        }
+        if (Object.keys(somadas).length > 0) regras.acoes = somadas
+        else delete regras.acoes
+        break
+      }
       case 'deslocamento':
         // Kit magnético (E4): somam (−50 e −50 = nada); quem lê é `porcentoDoDeslocamento` (lib/batalha/condicoes.ts).
         regras.deslocamento = [...(regras.deslocamento ?? []), { porcento: peca.porcento, ...(peca.se === undefined ? {} : { etiqueta: peca.se.etiqueta }) }]
@@ -427,7 +443,9 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   const quemPos = pedido.quemPos?.personagemId
   // Agarrão completo (partes 2 a 5): o laço e o teste resistido também pedem quem pôs.
   const resistido = condicao.saidas.some((saida) => (saida.tipo === 'teste' || saida.tipo === 'pagar') && saida.contra !== undefined)
-  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true || regras.guarda !== undefined || regras.agarra !== undefined || resistido)) selo.posPor = quemPos
+  // L6 (PRO): o Provocar, forte ("Só mira quem pôs") ou leve (o Ataca com "contra quem não é quem pôs"), também.
+  const provoca = juntado.bloqueios.has('soMiraQuemPos') || (regras.atacaCom ?? []).some((ataque) => ataque.naoQuemPos === true)
+  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true || regras.guarda !== undefined || regras.agarra !== undefined || resistido || provoca)) selo.posPor = quemPos
   selo.regras = regras
   return selo
 }
