@@ -196,10 +196,10 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 |---|---|---|---|---|---|
 | 1 | INV | A peça Invocação completa (§3) | Kael, Morvath, Yume, Bastião, Clériga, Geomante, Rosa | alto | L2 |
 | 2 | ARE | A Arena vira mesa completa: deslocar, empurrar e voltar na grade; companions colados no dono; o catálogo de condições do mestre; zona e aura desenhadas; o Judge não ocupa nem tapa casa | todas | alto | L1 |
-| 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 (FEITA 30/11, `601a6af38`; o "com reação de quem atacou" na parte em % ficou na L3) |
+| 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 (FEITA 30/11, `601a6af38`; o "com reação de quem atacou" na parte em % ficou para a L5, "Sobras da L3") |
 | 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
 | 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 |
-| 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou na L3) |
+| 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou para a L5, "Sobras da L3") |
 | 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 |
 | 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 (FEITA 30/11, `e85570882` e `84f1301cf`; a cor da pílula e as saídas em quem guarda ficaram na L5) |
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
@@ -260,8 +260,9 @@ robô dela precisa.
 | 4 | B4 menu "o que considerar" e "o que ficou de fora" | B3, L1 | o pedido de 01h25 |
 | 5 | B6 robô com técnica de reação e contra-ataque | B3 | a L3 precisa |
 | 6 | **LC** Sobras das condições personalizáveis | 0 | o que a leva das condições e o kit magnético deixaram aberto; vem antes da L3, que também mexe em condição (a guarda) |
-| 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); antes da L3, que mexe em condição |
+| 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); era antes da L3, que mexe em condição. **EM ANDAMENTO** (LC-3a e LC-3b feitas em parte); a L3 passou na frente em 30/11 sem nota (achado do auditor do bloco 3, N0): o resto vai para a nº 7b |
 | 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 (FEITA 30/11: DEV `601a6af38`, FORA `75cf047b2`, GUA `e85570882`; as sobras foram para a L5) |
+| 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7) |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
@@ -456,9 +457,11 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - **Tela:** a carta do bando na faixa da ordem corta o nome comprido do membro junto com o número ("古代の鎧武者…" nas
     duas linhas; `CartaDaOrdem`/`dadosDaFaixa`): o mesmo conserto do `NomeDoMembro`. **FEITO (94128d0d9):**
     `partesDoNomeDoMembro` em `dadosDaFaixa` e `NomeDoMembroNaCarta` no `CartaDaOrdem`; o nome corta com reticências e o
-    número fica à vista (L2-04 e L2-04-1920). **Ficou (uma coisa, um lugar; dono: o próximo que tocar o `PainelDoBando`,
-    L11 ou quem reabrir a L2):** trocar o `NOME_COM_NUMERO` local do `PainelDoBando` (`NomeDoMembro`) pelo
-    `partesDoNomeDoMembro`; são 3 linhas, fora porque o arquivo não era da S1.
+    número fica à vista (L2-04 e L2-04-1920). **Ficou (uma coisa, um lugar):** trocar o `NOME_COM_NUMERO` local do
+    `PainelDoBando` (`NomeDoMembro`) pelo `partesDoNomeDoMembro`. **FEITO (N0 do auditor do bloco 3, `9acdef01d`):** o
+    `NomeDoMembro` usa o `partesDoNomeDoMembro` e a regex local saiu. Troca sem mudança de comportamento (sem vermelho
+    possível); conferida por um smoke de descarte (o painel com "古代の鎧武者 2" parte em "古代の鎧武者" e " 2"; "Lobo" fica
+    inteiro), apagado depois.
   - **A conferir:** na mira da jogadora pela LAN, a técnica com "Dano da Arma" e duas armas de dano diferente não mostra a
     pergunta "Qual arma?" (o golpe usa a padrão, certo); ver se a jogadora deveria poder trocar a arma na mira, como o
     `armasDaTecnica` monta (`dadosDoMenu.ts:1236`). **FEITO (a496f7a13), sem mudar a regra (decisão do Claude):** só a
@@ -548,7 +551,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - **LC-3 (o jogador da LAN e o site de mentira, e as sobras da LC): EM ANDAMENTO** (a LC-3a, abaixo, fez a parte 4 e a
     3 em parte; a LC-3b fez a 1 e a 2 em parte, com 80c07cc4f e d72dd9193; o resto da 2, o resto da 3 e a 5 seguem A
     FAZER, com recorte em "Ficou da LC-3a" e "Ficou da LC-3b"). Dono: `programador-frontend` (Opus 5.5),
-    a etapa da fila depois da LC-2 (fila nº 6b, antes da L3); `verificador-realidade` no fim. Criada na M0 (auditor do
+    a etapa da fila depois da LC-2 (fila nº 6b; o resto, depois que a L3 passou na frente em 30/11 sem nota, é a nº 7b,
+    logo depois da L3 e antes da B1); `verificador-realidade` no fim. Criada na M0 (auditor do
     bloco 2: o 11 foi adiado duas vezes sem etapa com nome). Faz, nesta ordem:
     1. **O ajudante da LAN de mentira** em `e2e/helpers` (tirar `mestreAbreAMesa`, `jogadoraEntra` e `mestreAtribui` de
        `e2e/task-jornada-arma-padrao-do-jogador.spec.ts`, com o disco por parâmetro; aquela jornada passa a usá-lo) e a
@@ -592,7 +596,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
       iguais); no treino, na Arena e no token sem ficha ela já é selo da batalha pelo `pedidoComACondicao`, como a técnica,
       e a criada vale pelo catálogo nos dois caminhos (`porCondicao` já recebia as criadas). O que o "pelo selo" consertaria
       (pilhas, força e Ajustar na condição do item) é o 5 no item, abaixo.
-    **Ficou da LC-3a (dono: `programador-frontend`, a próxima etapa da LC-3, antes da L3):**
+    **Ficou da LC-3a (dono: `programador-frontend`, a próxima etapa da LC-3, a nº 7b da fila, logo depois da L3):**
     (a) **o 5 no item** (pilhas, força e "Ajustar" na condição do item): a peça `condicao` do item (`lib/itens/pecasDoItem.ts`,
     `PecaDoGatilho`) ganha `pilhas?`, `forca?` e `ajuste?` opcionais (o item de antes lê igual); o guardar passa os três
     ao efeito selo (`seloDaPecaDeCondicao`, `lib/itens/editorDoItem.ts`) e `pecaDoEfeitoGuardado` os lê de volta; o
@@ -650,7 +654,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     só na sessão e não liga a ficha ao nome, então a jornada aceita "Pedido de Hector" (a ficha) e não "de Bia"; a regra
     não mudou. (ii) O ajudante da LAN descarta as gravações por padrão de quem já existia (a Arma padrão) e guarda só
     quando a jornada pede (o 11, que lê no Livros o que a mesa gravou).
-    **Ficou da LC-3b (dono: `programador-frontend`, a próxima etapa da LC-3, antes da L3):**
+    **Ficou da LC-3b (dono: `programador-frontend`, a próxima etapa da LC-3, a nº 7b da fila, logo depois da L3):**
     (a) **A medida do ArenaDaLuta no treino do site** (a largura do menu e do painel do bando, sobras do S0): a bancada
     já existe (`nuvemDeMentira` + `vite.lobby.recreate.config.ts`); falta a ficha com a invocação "quem comanda: o dono"
     na nuvem falsa, abrir Treino (`/c/:id/treino`), invocar e medir com o `alvoAcimaDoPe` e o `painelLongeDoRegistro` de
@@ -827,7 +831,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     verde antes e depois. Robô: "expected null to be 'rolar'". Editor (`PecaDevolve.test.tsx`): "expected 'Duas saídas na
     hora (o jogador escolh…' to contain 'Duas saídas na hora: defender, ou tom…'". Jornada `e2e/lab-l3-devolve.spec.ts`
     (só cliques; não desviou = Desfazer e "Reagir" de novo): vermelha com a caixa de antes, "expect(locator).toBeVisible()
-    failed" na saída do Revide.
+    failed" na saída do Revide. (No N0, abaixo, a jornada passou a ter o d20 fixo e a conferir as duas saídas na tela.)
   - **Decisões do Claude:** (1) a escolha nova só vale na peça da versão 10; a de antes segue "tomar o golpe inteiro e
     devolver". (2) No d20 da técnica não há "só defender ou defender e devolver": o dado decide, e o `quando` diz quando
     volta (as saídas do fio são fechadas em `net/protocol.ts`, que esta etapa não podia tocar). (3) A soma do atributo só
@@ -842,8 +846,11 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - (b) A jornada só de cliques do editor (montar o Revide pelo editor e salvar) não foi feita; o editor tem o teste de
     componente `PecaDevolve.test.tsx`. Dono: `programador-frontend`, junto da FORA (mesma tela de peças).
   - (c) Achado de passagem, fora da L3: `components/FichaAbas.trazer.test.tsx` falha ("the given combination of arguments
-    (undefined and string) is invalid", o `.lb-trazer__veio` vazio) sem esta etapa tocar a FichaAbas; a suspeita (não
-    conferida) é o `ad81dd478` (LC-2). Dono: `programador-frontend`, na próxima etapa que mexer na ficha.
+    (undefined and string) is invalid", o `.lb-trazer__veio` vazio) sem esta etapa tocar a FichaAbas. **Corrigido no N0
+    (auditor do bloco 3):** a suspeita do `ad81dd478` estava errada. Pelo `git log -S`, o `.lb-trazer__veio` (linha 110 do
+    teste) e o `.lb-cartao--edit` (linha 113) saíram da aba das habilidades no `82419b02b` (E7: a aba virou a
+    `ListaDeHabilidades`). O vermelho já está na B5 do plano do balanceador ("Vermelhos de teste sem dono"), com essa causa.
+    Dono: o da B5 (`programador-frontend`), não "a próxima etapa que mexer na ficha".
 - **L3 FORA: FEITA em 30/11/2026** (commits `75cf047b2` motor, store, robô, editor, menu e testes; `7f5c4ad74` a vista do
   jogador, a jornada da Arena e a prova L3-03). Decisões do Claude e o que ficou estão abaixo.
   - **Modelo:** o efeito `{ tipo: 'foraDaVez', acao: 'atacar' | 'qualquer' | { tecnica }, deGraca, de: 'quemUsa' | 'alvo' }`
@@ -919,7 +926,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     pôs também. (3) Vale a primeira guarda do alvo cujo guardião pode guardar: na luta, de pé, não é o alvo nem quem bate.
     (4) A parte de quem pôs é para baixo (50% de 45 = 22 nele, 23 no alvo). (5) No teste (3), a "reação combinada nas mais
     usadas" foi lida como a Guarda nas "Técnicas mais usadas" do balanço: a guarda não é reação (o §4.1 rejeitou a forma
-    "reagir no lugar do aliado").
+    "reagir no lugar do aliado"). A leitura literal (a reação combinada, o Revide, nas mais usadas) ganhou o caso dela no
+    N0, abaixo (`dcd354eb3`).
 - **L3 inteira: FEITA em 30/11/2026** (DEV `601a6af38`, `dac4f9a67`, `5ce008c6c`; FORA `75cf047b2`, `7f5c4ad74`; GUA
   `e85570882`, `84f1301cf`). **O dono percebe, conferido:** o Revide toma ou desvia e devolve o golpe inteiro, com cada
   parte ligando pelo número (L3-01, L3-02); o "Comando: Ataque!" dá à Presa o golpe na hora, só o Atacar, de graça (L3-03);
@@ -945,7 +953,39 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     passam para a **L5** (a "Sobras da L3" lá), que já mexe no golpe fora da vez.
   - (f) Achado de passagem: `npx tsc --noEmit -p tsconfig.e2e.json` acusa `e2e/task-camadas-desempenho.spec.ts(207,23):
     error TS2589` no `import('/src/stores/mapStore.ts')`, sem esta etapa tocar o mapa (não conferi se já estava antes). Dono:
-    `programador-frontend`.
+    `programador-frontend`. **N0 (auditor do bloco 3):** já está na B5 do plano do balanceador (o item do
+    `tsc -p tsconfig.e2e.json`), que conferiu que já existia antes da leva das condições. Dono e etapa: a B5.
+- **N0, as lacunas do auditor do bloco 3 (NECESSITA TRABALHO, nenhum esquecido): FEITO em 30/11/2026** (commits
+  `dcd354eb3` o caso do Revide no balanceador; `9acdef01d` o nome do membro no `PainelDoBando`; `8c7c7544f` a jornada do
+  Revide com o d20 fixo e as provas L3-01 e L3-02 de novo). Dono: `programador-frontend` (Opus 5.5).
+  - **(1) A reação combinada na luta automática** (o teste (3) da L3 pedia, e só havia a unidade `saidaDoRobo`): o caso
+    "(3) da L3" em `lib/treino/roboDaReacao.test.ts`, Brakka com o Revide contra o Bastião, 20 lutas pelo `rodarBalanco`
+    com a reação ligada (`OPCOES_DO_BALANCEADOR`, semente 3012): "Brakka: Revide" em `balanco.tecnicas`. Verde com o
+    código de hoje; visto vermelho com o `roboDaReacao.ts` de antes da L3 (`601a6af38~1`): "AssertionError: expected [
+    'Brakka: Golpe Sangrento', …(3) ] to include 'Brakka: Revide'". No estresse (1 contra 1 do robô das 100 lutas) o
+    Revide segue "fora do treino", como a decisão (4) da DEV diz; o balanceador é quem o usa.
+  - **(2) A ordem da fila:** a L3 foi feita com a LC-3 em andamento, contra o "antes da L3" da linha 6b. Agora a 6b diz o
+    status e o resto da LC-3 ganhou a nº 7b (logo depois da L3, antes da B1), com dono; os blocos "Ficou da LC-3a" e
+    "Ficou da LC-3b" apontam para ela.
+  - **(3) A tabela do §4:** as linhas DEV e FORA diziam que a sobra "ficou na L3"; ela está na L5 ("Sobras da L3").
+  - **(4) A L3 contra a B5:** a DEV (c) e a FORA (f) apontam a B5, com a causa do FichaAbas.trazer conferida (`82419b02b`).
+    Os 10 vermelhos velhos (o FichaAbas.trazer e os 9 do fechamento 3) foram rodados de novo em 30/11 e a causa de cada um
+    pelo `git log -S`/`-G` foi escrita na B5 do plano do balanceador; nenhum foi consertado aqui.
+  - **(5) O `NOME_COM_NUMERO` do `PainelDoBando`:** feito (bloco das sobras da S1, acima).
+  - **(6) A jornada do Revide** (`e2e/lab-l3-devolve.spec.ts`): agora são 2 testes de cliques com o d20 fixo, sem as 8
+    tentativas. Desviou (d20 20): a linha "Brakka reage com Revide: d20 20+1 = 21 · devolveu 40 em Bastião (40)" e, na
+    faixa da ordem, Bastião "HP 660 de 700" e Brakka "600 de 600". Não desviou (d20 5): a linha sem "devolveu", Brakka
+    "560 de 600" e Bastião "700 de 700". Visto vermelho com o `quantoVolta` sem o "só se desviar" (o d20 5 devolvia):
+    "expect(locator).not.toContainText(expected) failed … Received string: 'R1 · Mestre Brakka reage com Revide: d20 5+1 =
+    6 · devolveu 40 em Bastião (40)Desfazer'". Verde: "2 passed (36.1s)".
+  - **Decisão do Claude (N0):** o app não tem caminho de dado fixo para a batalha da Arena (o `dado` do
+    `net/contratoDaSessao.ts` é só o do host da LAN, e a caixa do Revide não tem campo de modificador: a rolagem da tabela
+    soma o da ficha). A jornada fixa o d20 como fixa o disco: um `addInitScript` troca o `crypto.getRandomValues` só no
+    pedido de um `Uint32Array(1)` (o do `secureRollDie`, `src/lib/dice.ts`); ids e códigos seguem com o sorteio de
+    verdade. Nenhum setState, evaluate ou store direto.
+  - **Ficou do N0 (com dono):** visto de passagem na prova L3-02, não conferido em outras larguras: no menu da vez da
+    Arena a 1280 x 800, "TRANSFORMAÇÃO" quebra em "TRANSFORMAÇÃ / O" (o título da faixa não cabe na coluna). Dono:
+    `programador-frontend`, na L5 (lista "Sobras da L3", mesma tela da Arena).
 
 ### L4. "Só se" e "Enquanto", variáveis na fórmula e "em quem" (SOS, FOR, EMQ)
 - **Precisa de:** L1 (o "pelas costas" usa a frente da ficha na Arena).
@@ -1010,7 +1050,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **Precisa de:** L3 (o "Age fora da vez").
 - **Sobras da L3 (dono `programador-frontend`, nesta etapa; o recorte de cada uma está na L3):** DEV (a) o "com a reação
   de quem atacou" na parte em % do Devolve; DEV (b) a jornada só de cliques do editor do Revide; FORA (d) a técnica X sem
-  alvo sai na hora; GUA (g) a cor da pílula do "Guardado" na Arena; GUA (h) as saídas e a animação do dano em quem guarda.
+  alvo sai na hora; GUA (g) a cor da pílula do "Guardado" na Arena; GUA (h) as saídas e a animação do dano em quem guarda;
+  N0 o "TRANSFORMAÇÃO" que quebra em "TRANSFORMAÇÃ / O" no menu da vez da Arena a 1280 x 800 (prova L3-02).
 - **Arquivos:** `lib/batalha/mecanica/pecas.ts` (`QuandoOGatilhoDispara`, `:200`; `EfeitoDoGatilho`, `:206-213`; o "de
   quem"), `stores/batalha/nucleo.ts` (`:652-684`: a fila dos gatilhos passa a levar o "derrubou" e o "esquivou" que o
   acumulador já calcula), `lib/batalha/passivas.ts`, `stores/batalha/formas.ts` (`:151-173`, ligar a forma pelo

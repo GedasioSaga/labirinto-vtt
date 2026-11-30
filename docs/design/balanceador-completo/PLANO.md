@@ -552,6 +552,30 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
     velho (mudança de propósito, citar o commit) ou se o código quebrou. `components/TexturasControls.test.tsx` (6) e
     `components/PropertiesPanel.mobilia.test.tsx` (2) estão nas áreas de texturas e mobília: a B5 só confere a causa e
     entrega ao dono da frente de arte, sem editar `texturas/*` nem `lib/mobilia/*`.
+    **As causas, rodadas de novo em 30/11 (N0 do laboratório, auditor do bloco 3; `git log -S`/`-G` no código, fora dos
+    testes; nenhum consertado lá):**
+    - `AcervoDeItensPanel` (2): "Error: sem a categoria" e "expected 'Editar PoçãoO que é este item?…' to contain
+      'Nenhum personagem com token nas cenas…'". O editor do item por tipo (`043052451`, 26/11) tirou o campo e o "Dar a…"
+      do Acervo (`e32166c46`, 26/11) mexeu no texto.
+    - `RpgDialogs.mochila` (6) e `PlayerFicha.inventario` (4): "a aba Itens não está na tela/ficha". É o `030a5d291`
+      (E4b, 26/11: a aba Mochila e equipamento troca Armas e Itens).
+    - `FichaAbas.trazer` (1): "the given combination of arguments (undefined and string) is invalid" na linha 110 (o
+      `.lb-trazer__veio`), antes do `.lb-cartao--edit` da 113. É o `82419b02b` (E7: a aba das habilidades virou a
+      `ListaDeHabilidades`), não o `ad81dd478` que a L3 do laboratório suspeitava.
+    - `TokenContextMenu` (3): "expected [ 'Congelar', 'Vida›', …(4) ] to deeply equal [ 'Congelar', 'Enviar para cena›' ]".
+      É o `9949ec1ed` (25/11: a vida rápida no menu do token).
+    - `PinLojaControls` (1): "expected last 'vi.fn()' call to have been called with [ [ { id: 'x', …(3) } ] ]" no preço
+      digitado ("2 moedas"). Os três consertos da loja de 25/11 (`a810fe600`, `45e4b4b60`, `d6b2b5122`) mexeram no preço do
+      `PinLojaControls.tsx` (`git log -G preco`); qual deles mudou a gravação não foi separado.
+    - `ScenesSection.miniaturas` (1): "expected [] to have a length of 2" no `.lb-cenas__mini`. É o `4f98792d6` (25/11: a
+      miniatura da cena pintada como o mapa).
+    - `SistemaDeRpg.lugar` (1): "expected -1 to be greater than 83" (o "Personagens" não sai no `RoomPanel` com a sala
+      fechada). Causa **não achada** pelo `git log -S` (nem ">Personagens<" nem "A mesa está vazia" apontam uma mudança
+      que explique). Fica para a B5 conferir.
+    - `TexturasControls` (6): a biblioteca tem 35 texturas, não 22 ("Duna", "arenito-em-lajes"), e as Lajotas ganharam a
+      forma "Masmorra". É a frente de arte (`ab3316b13` e `0f3cc4f3c`, 28/11, o registro das texturas novas): o teste
+      ficou velho.
+    - `PropertiesPanel.mobilia` (2): **passa** em 30/11 (rodado junto); sai da lista.
   - **`tsc -p tsconfig.e2e.json`: `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589** ("type instantiation is
     excessively deep"). Já existia antes da leva das condições (conferido com `git archive 7f3dcabd~1`,
     `docs/design/condicoes-personalizaveis/PENDENCIAS.md:62`; também em `docs/design/habilidades-rework/PENDENCIAS.md:90`
