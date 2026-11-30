@@ -1067,6 +1067,30 @@
   max-height: 100%;
 }
 /*
+ * S0 (sobras do fechamento 4, 30/11): o Registro abre POR CIMA, logo abaixo da
+ * faixa, com a largura dela. Com a faixa na linha de cima (`data-lugar='cima'`),
+ * o menu da vez (as tiras; a lista e a mira, de 46vw) e o painel do bando ficam
+ * na coluna à esquerda dela enquanto o Registro está aberto. A faixa é centrada
+ * no vão entre `--pp-faixa-esq` e `--pp-faixa-dir` (`lugarDaFaixa.ts`) e tem a
+ * largura medida em `--pp-faixa-largura` (`BatalhaDoJogador`): a borda dela
+ * menos o vão de 12 px é a coluna livre, com o mínimo de 280 px do menu. Com o
+ * Painel aberto em 1280 a coluna fica abaixo dos 280 px e o menu ainda entra um
+ * pouco por baixo (anotado no plano, L2).
+ */
+:root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu {
+  --pp-coluna-livre: max(
+    280px,
+    calc((var(--pp-faixa-esq) + 100vw - var(--pp-faixa-dir) - var(--pp-faixa-largura, 100vw)) / 2 - var(--pp-edge, 12px) - 24px - var(--pp-painel-ocupa, 0px))
+  );
+}
+:root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu > .bt-vez,
+:root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu > .bt-secao {
+  width: min(clamp(280px, 34vw, 470px), var(--pp-coluna-livre));
+}
+:root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu > .bt-vez--lista {
+  width: min(clamp(300px, 46vw, 680px), var(--pp-coluna-livre));
+}
+/*
  * Os anéis da mira (`.bt-marcas-da-mira`, fixos sobre as fichas) moram dentro
  * do menu: com o z 8 deles, a ficha embaixo do formulário pintava o anel POR
  * CIMA do papel. Abaixo de tudo do menu (z negativo na pilha dele, que é o

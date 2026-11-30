@@ -13,6 +13,10 @@
 // Vista VERMELHA com o `onMarcarArmaPadrao` tirado de client/src/player/main.tsx (o cartão só mostra a padrão, sem o
 // toque) e verde com ele.
 //
+// S0 (sobras do fechamento 4, 30/11): depois da marca, o mestre abre a batalha por clique e, na TELA DELA, a técnica
+// "Corte Pesado" (Força + Dano da Arma) abre a mira com "Qual arma?" já no Machado (90; a Espada daria 60). Na mesma
+// tela, com o Registro aberto, o menu da vez e a mira ficam à esquerda dele (a régua da coluna livre em player.css).
+//
 // O SITE (TelaFicha do Lobby) fica de fora: ele lê e grava a ficha pela nuvem (Worker + conta Google), e não há
 // jornada do site com nuvem de mentira para montar em poucos passos; o lado do site tem o teste de unidade do commit
 // (net/armaPadraoDoJogador.test.ts, o pedido do dono passa na permissão da nuvem).
@@ -40,8 +44,17 @@ const TOKEN_ANA = 'Lanterna'
 const ID_TOKEN = 'tok-lanterna'
 const ID_PERSONAGEM = 'p-lanterna'
 const VIDA_MAXIMA = 30
-const ESPADA: CarriedItem = { id: 'vaga-espada', nome: 'Espada', tipo: 'corpo', equipado: true }
-const MACHADO: CarriedItem = { id: 'vaga-machado', nome: 'Machado', tipo: 'corpo', equipado: true }
+/** S0 (fechamento 4): a Força dela e o dano de cada arma, para o "Força + Dano da Arma" da técnica dar números diferentes. */
+const FORCA = 40
+const DANO_DA_ESPADA = 20
+const DANO_DO_MACHADO = 50
+const ESPADA: CarriedItem = { id: 'vaga-espada', nome: 'Espada', tipo: 'corpo', equipado: true, regra: { ataque: { dano: DANO_DA_ESPADA, soma: '', acao: 'Ação Simples', alvos: 1 } } }
+const MACHADO: CarriedItem = { id: 'vaga-machado', nome: 'Machado', tipo: 'corpo', equipado: true, regra: { ataque: { dano: DANO_DO_MACHADO, soma: '', acao: 'Ação Simples', alvos: 1 } } }
+/** A técnica dela com "Dano da Arma" (o cartão no formato da ficha, como as fichas da fatia F). */
+const TECNICA = 'Corte Pesado'
+const ID_NPC = 'p-boneco'
+const NPC = 'Boneco'
+const PROVAS = '../docs/design/laboratorio-de-mecanicas/provas'
 
 const GRADE = 50
 const COLUNAS = 20
@@ -59,11 +72,13 @@ function parede(id: string, x1: number, y1: number, x2: number, y2: number): Wal
 function mapaDoTeste(): MapData {
   const base = createEmptyMap('map_arma_padrao', AVENTURA, COLUNAS, LINHAS, GRADE)
   const ficha: Token = { id: ID_TOKEN, characterId: ID_PERSONAGEM, name: TOKEN_ANA, x: 10 * GRADE + GRADE / 2, y: 6 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00' }
+  // S0: o alvo da batalha, colado nela (o golpe corpo a corpo alcança).
+  const boneco: Token = { id: 'tok-boneco', characterId: ID_NPC, name: NPC, x: 11 * GRADE + GRADE / 2, y: 6 * GRADE + GRADE / 2, size: 1, image: null, color: '#c0392b' }
   return {
     ...base,
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA - 20, h: ALTURA - 20 }, op: 'add', modifiers: {} }],
     walls: [parede('w-n', 0, 0, LARGURA, 0), parede('w-l', LARGURA, 0, LARGURA, ALTURA), parede('w-s', LARGURA, ALTURA, 0, ALTURA), parede('w-o', 0, ALTURA, 0, 0)],
-    tokens: [ficha],
+    tokens: [ficha, boneco],
   }
 }
 
@@ -76,13 +91,28 @@ function discoDaAventura(mapa: MapData): Record<string, string> {
     scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }],
     sistemaDeRpg: 'one-piece',
     // As duas armas equipadas na mochila DA FICHA, nenhuma marcada: a padrão é a primeira (a Espada).
-    personagens: [{ id: ID_PERSONAGEM, tipo: 'jogador', nome: TOKEN_ANA, recursos: { hp: VIDA_MAXIMA }, maximos: { hp: VIDA_MAXIMA }, mochila: [ESPADA, MACHADO] }],
+    personagens: [
+      {
+        id: ID_PERSONAGEM,
+        tipo: 'jogador',
+        nome: TOKEN_ANA,
+        // S0: Agilidade alta (a vez dela vem antes da do Boneco) e a técnica com "Dano da Arma".
+        atributos: { forca: FORCA, agilidade: 60, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 },
+        recursos: { hp: VIDA_MAXIMA, sp: 50 },
+        maximos: { hp: VIDA_MAXIMA, sp: 50 },
+        abas: { habilidades: [{ id: 'cart_corte', nome: TECNICA, campos: { acao: 'Simples', dano: 'Força + Dano da Arma' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [] }] },
+        mochila: [ESPADA, MACHADO],
+      },
+      { id: ID_NPC, tipo: 'npc', nome: NPC, atributos: { forca: 10, agilidade: 5, percepcao: 10, resistencia: 10, intuicao: 10, espirito: 10, carisma: 10, determinacao: 10 }, recursos: { hp: 500, sp: 0 }, maximos: { hp: 500, sp: 0 } },
+    ],
     // A mochila já mora na ficha (sem a marca, a migração do boneco para a ficha roda ao abrir).
     mochilaMigrada: VERSAO_DA_MIGRACAO_DA_MOCHILA,
   }
   return {
     [`${PASTA}/map.json`]: serializeMap(mapa),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
+    // O acervo vazio (a batalha o lê; as armas valem pela `regra` da vaga).
+    'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
   }
 }
 
@@ -287,7 +317,7 @@ function cartaoDaArma(jogadora: Page, nome: string): Locator {
 }
 
 test('a jogadora marca o Machado como Arma padrão pela tela dela: a marca muda na tela e a técnica com Dano da Arma passa a usá-lo', async ({ page: mestre, browser, baseURL }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(360_000)
   mestre.setDefaultTimeout(15_000)
   // O vite frio transforma o app inteiro na 1ª carga.
   mestre.setDefaultNavigationTimeout(180_000)
@@ -317,4 +347,60 @@ test('a jogadora marca o Machado como Arma padrão pela tela dela: a marca muda 
   expect(rede.pedidos, 'o pedido da jogadora deveria ter saído para a mesa').toContain('mochila.padrao')
   // E na mesa: a técnica com "Dano da Arma" (a regra da batalha) agora usa o Machado.
   await expect.poll(() => armaDaTecnicaNoMestre(mestre), { timeout: ESPERA }).toBe(MACHADO.nome)
+
+  // S0 (sobras do fechamento 4): a batalha abre na TELA DELA e o golpe com "Dano da Arma" já vem com o Machado.
+  // Vista VERMELHA com a padrão tirada da frente das armas da mira (`armasDaTecnica`, dadosDoMenu.ts).
+  await jogadora.getByRole('button', { name: 'Fechar a ficha' }).click()
+  await expect(jogadora.getByRole('button', { name: 'Fechar a ficha' })).toBeHidden()
+  const livro = mestre.getByRole('complementary', { name: 'Livro da mesa' })
+  await livro.getByRole('tab', { name: 'Batalha' }).click()
+  await livro.getByRole('button', { name: 'Iniciar batalha' }).click()
+  await livro.getByRole('button', { name: /^Iniciar com 2/ }).click()
+  await expect(mestre.getByRole('complementary', { name: 'Mesa da batalha' })).toBeVisible()
+  const menuDela = jogadora.getByRole('list', { name: `Ações de ${TOKEN_ANA}` })
+  await ateAVezDela(mestre, menuDela)
+  // A largura nova na tela do jogador pela LAN (player.css): com o Registro aberto, o menu da vez e a mira ficam na
+  // coluna à esquerda da faixa da ordem, sem passar por baixo do Registro.
+  // Com o Painel aberto (o padrão) a coluna entre ele e a faixa é mais estreita que o menu (280 px): a medida é com ele
+  // fechado, como na Arena (o caso do Painel aberto está anotado no plano, L2, sobras do S0).
+  await jogadora.getByRole('button', { name: 'Fechar painel' }).click()
+  await expect(jogadora.getByRole('button', { name: 'Painel', exact: true })).toHaveAttribute('aria-expanded', 'false')
+  const botaoDoRegistro = jogadora.getByRole('button', { name: 'Registro', exact: true })
+  await botaoDoRegistro.click()
+  await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
+  const lugarDoMenu = jogadora.locator('.pp-batalha-menu > .bt-vez')
+  await longeDoRegistro(jogadora, lugarDoMenu, 'o menu da vez da jogadora')
+  await menuDela.getByRole('button', { name: /^Habilidades/ }).click()
+  await jogadora.getByRole('button', { name: new RegExp(`^${TECNICA}`) }).first().click()
+  // A mira abre com o Boneco marcado e a conta da técnica com o Machado: Força 40 + 50 = 90 (com a Espada, 60).
+  const noBoneco = jogadora.locator('form.bt-mira .bt-alvo').filter({ hasText: NPC })
+  await expect(noBoneco.getByRole('checkbox')).toBeChecked()
+  await expect.soft(noBoneco.locator('.bt-alvo__conta'), 'o golpe com "Dano da Arma" deveria usar a arma marcada (o Machado)').toHaveText(new RegExp(`^chega ${FORCA + DANO_DO_MACHADO}\\b`, 'i'))
+  await longeDoRegistro(jogadora, lugarDoMenu, 'a mira da jogadora')
+  await jogadora.screenshot({ path: `${PROVAS}/S0-03-jogadora-lan-1280.png` })
 })
+
+/** Passa a vez pela Mesa da batalha do mestre até o menu da vez dela aparecer (a ordem sai das iniciativas). */
+async function ateAVezDela(mestre: Page, menuDela: Locator): Promise<void> {
+  const passar = mestre.getByRole('complementary', { name: 'Mesa da batalha' }).getByRole('button', { name: 'Passar a vez' })
+  for (let vezes = 0; vezes < 3; vezes += 1) {
+    if (await menuDela.isVisible({ timeout: 3000 }).catch(() => false)) return
+    await passar.click()
+  }
+  await expect(menuDela).toBeVisible({ timeout: ESPERA })
+}
+
+/** A borda direita da caixa fica à esquerda da borda esquerda do Registro aberto (o mesmo da jornada L2). */
+async function longeDoRegistro(page: Page, caixa: Locator, oQue: string): Promise<void> {
+  const caixaDoRegistro = page.locator('.bt-faixa__registro')
+  await expect(caixaDoRegistro).toBeVisible()
+  await expect
+    .configure({ soft: true })
+    .poll(async () => {
+      const daCaixa = await caixa.boundingBox()
+      const doRegistro = await caixaDoRegistro.boundingBox()
+      if (daCaixa === null || doRegistro === null) return Number.POSITIVE_INFINITY
+      return Math.round(daCaixa.x + daCaixa.width - doRegistro.x)
+    }, { message: `a direita de "${oQue}" passa da esquerda do Registro (px)` })
+    .toBeLessThanOrEqual(0)
+}

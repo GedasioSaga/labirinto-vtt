@@ -1142,6 +1142,19 @@
   align-items: center;
   gap: 2px 6px;
 }
+/*
+ * S0 (fechamento 4): as etiquetas curtas descem inteiras para a linha de baixo,
+ * nunca "OUTRO / LADO" partido ao meio; numa mira mais estreita que a etiqueta,
+ * ela corta com reticências em vez de vazar do cartaz.
+ */
+.bt-alvo__lado,
+.bt-alvo__caiu,
+.bt-alvo__vida-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .bt-alvo__lado,
 .bt-alvo__caiu {
   padding: 0 5px;
@@ -4234,8 +4247,8 @@
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* A beira e o pé de 8 px são da sombra de sangue do papel da mira. */
-  padding: 0 8px 8px 0;
+  /* A beira de 8 px é da sombra de sangue do papel da mira; embaixo, quem fecha é a linha do Encerrar vez (S0, abaixo). */
+  padding: 0 8px 0 0;
   scrollbar-width: thin;
 }
 /* Com a seção rolando, a linha "auto" da mira encolhia e o corpo dela rolava por dentro (o mesmo do C3 em `.bt-mira__alvos`). */
@@ -4250,6 +4263,68 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/*
+ * S0 (sobras do fechamento 4, 30/11): em 1280 x 800 o painel do bando rola, e
+ * o Atacar (o pé da mira) e o Encerrar vez só apareciam rolando, com a mira
+ * cortada embaixo. Os dois ficam presos no pé do lugar e o resto rola por
+ * baixo deles (sticky, sem máscara: os anéis da mira, fixos sobre as fichas,
+ * não são tocados). A altura da linha do Encerrar é a régua de onde o pé da
+ * mira para (`--bt-bando-pe`).
+ */
+.pp-batalha-menu > .bt-secao > .bt-bando {
+  --bt-bando-pe: 46px;
+}
+.pp-batalha-menu > .bt-secao > .bt-bando > .bt-pendente__acoes {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  height: var(--bt-bando-pe);
+  background: var(--bt-tinta);
+}
+.pp-batalha-menu > .bt-secao .bt-bando .bt-mira__pe {
+  position: sticky;
+  bottom: var(--bt-bando-pe);
+  z-index: 1;
+  background: var(--bt-papel);
+}
+/*
+ * A coluna do bando chega a 280 px: o papel, o corpo e o cartaz do alvo
+ * apertam as beiras para o "OUTRO LADO" caber inteiro ao lado da foto (a
+ * sombra de sangue, 7 px, ainda cabe na beira de 10 px).
+ */
+.pp-batalha-menu > .bt-secao .bt-bando .bt-mira {
+  margin-right: 10px;
+}
+.pp-batalha-menu > .bt-secao .bt-bando .bt-mira__corpo {
+  padding-inline: 12px 10px;
+}
+.pp-batalha-menu > .bt-secao .bt-bando .bt-mira .bt-alvo {
+  column-gap: 6px;
+  padding-inline: 6px 8px;
+}
+.pp-batalha-menu > .bt-secao .bt-bando .bt-mira .bt-alvo__nome {
+  gap: 6px;
+}
+/* O "chega" desce para a linha de baixo, à direita: o nome e as etiquetas do alvo ficam com a largura da coluna. */
+.pp-batalha-menu > .bt-secao .bt-bando .bt-mira .bt-alvo__conta {
+  grid-column: 2 / -1;
+  justify-self: end;
+}
+/* O nome do membro corta e o número fica (`NomeDoMembro`). Só na tela do jogador: no painel do mestre o nome quebra a linha. */
+.pp-batalha-menu .bt-bando .bt-bando__nome {
+  display: flex;
+  min-width: 0;
+}
+.pp-batalha-menu .bt-bando .bt-bando__base {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-batalha-menu .bt-bando .bt-bando__numero {
+  flex: none;
+  white-space: pre;
 }
 @media (prefers-reduced-motion: reduce) {
   .bt-aviso-colocacao {

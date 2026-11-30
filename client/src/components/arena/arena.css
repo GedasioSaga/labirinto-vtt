@@ -338,6 +338,15 @@
    cima. A faixa começa em max(312px, (100vw - 820px) / 2) (a regra dela, acima), o menu em 20px, e sobram 12px de vão:
    1280 → 280 px (o mínimo do menu da vez); 1920 → os 470 px do menu da vez. */
 .ar-tela .pp-batalha-menu > .bt-secao { width: min(clamp(280px, 34vw, 470px), max(280px, 50vw - 442px)); }
+/* S0 (sobras do fechamento 4): com o Registro aberto, o menu da vez normal (as tiras; a lista e a mira, de 46vw) fica na
+   mesma coluna livre e não passa mais por baixo dele. Fechado, as tiras e a mira voltam à largura de sempre. */
+.ar-tela:has(.bt-faixa__registro) .pp-batalha-menu > .bt-vez { width: min(clamp(280px, 34vw, 470px), max(280px, 50vw - 442px)); }
+.ar-tela:has(.bt-faixa__registro) .pp-batalha-menu > .bt-vez--lista { width: min(clamp(300px, 46vw, 680px), max(280px, 50vw - 442px)); }
+/* Abaixo de 1444 px a coluna é a de 280 px: na mira, o "chega" desce para a linha de baixo (como no painel do bando)
+   e o nome e as etiquetas do alvo ficam com a largura. */
+@media (max-width: 1443px) {
+  .ar-tela:has(.bt-faixa__registro) .pp-batalha-menu > .bt-vez .bt-mira .bt-alvo__conta { grid-column: 2 / -1; justify-self: end; }
+}
 
 /* os lembretes das passivas (tipos de habilidade F3) no alto da coluna do menu; o menu desce a altura deles */
 .ar-tela .pp-batalha-lembretes {

@@ -571,6 +571,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
       avisos?.style.setProperty('--pp-faixa-alto', alto)
       for (const menuNaTela of menus) {
         menuNaTela.style.setProperty('--pp-faixa-alto', alto)
+        // S0 (fechamento 4): a largura da faixa, para o player.css achar onde ela (e o Registro aberto embaixo) começa.
+        menuNaTela.style.setProperty('--pp-faixa-largura', `${faixa.offsetWidth}px`)
         // Com lembrete, o menu começa abaixo dele (e do vão): nenhum botão da vez fica por baixo.
         menuNaTela.style.setProperty('--pp-lembretes-alto', avisos === null ? '0px' : `${avisos.offsetHeight + VAO_DOS_LEMBRETES}px`)
       }

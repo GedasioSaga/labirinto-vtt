@@ -8,6 +8,25 @@ import { MarcasDaMira, MiraDoGolpe, pedidoDoGolpe, type ConsultaDaFicha } from '
 import './batalha.css'
 import './combate.css'
 
+/** "Lobo 2": o nome e o número do membro (o que separa um do outro). */
+const NOME_COM_NUMERO = /^(.*\S)(\s+\d+)$/
+
+/**
+ * S0 (sobras do fechamento 4): o nome comprido corta com reticências, mas o
+ * número do fim ("1", "2") fica inteiro: cortado junto, os membros ficavam
+ * iguais na lista. O espaço antes do número fica no texto (o nome lido é o mesmo).
+ */
+function NomeDoMembro({ nome }: { nome: string }) {
+  const partes = NOME_COM_NUMERO.exec(nome)
+  if (partes === null) return <span className="bt-bando__nome">{nome}</span>
+  return (
+    <span className="bt-bando__nome">
+      <span className="bt-bando__base">{partes[1]}</span>
+      <span className="bt-bando__numero">{partes[2]}</span>
+    </span>
+  )
+}
+
 /**
  * A VEZ DO BANDO (Invocação F3): o painel em que se escolhe quem age (cada invocado em campo), o golpe e o alvo. O mestre
  * o usa na mesa e na Arena; G1 (L2, "quem comanda: o dono"): a tela do jogador dono também, por isso mora aqui, longe
@@ -109,7 +128,7 @@ export function PainelDoBando({ nome, cor, membros, onAgir, onEncerrar, onDarDan
                   <ImagemOuIniciais imagem={membro.imagem} nome={membro.nome} />
                 </span>
                 <span className="bt-opcao__nome">
-                  {membro.nome}
+                  <NomeDoMembro nome={membro.nome} />
                   <small>
                     {[membro.vida === null ? null : `HP ${formatarNumero(membro.vida.atual)}/${formatarNumero(membro.vida.maximo)}`, economiaDoInvocado(membro.acoes), atacou ? 'já atacou' : null]
                       .filter(Boolean)
