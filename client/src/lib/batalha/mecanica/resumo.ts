@@ -681,7 +681,10 @@ export function fraseDoForaDaVez(efeito: Extract<Efeito, { tipo: 'foraDaVez' }>)
 export function fraseDoLimite(mecanica: MecanicaV1): string | null {
   const { recarga, usosPorBatalha, overload } = mecanica.limite
   const partes: string[] = []
-  if (recarga !== undefined) partes.push(`Espera ${recarga} ${recarga === 1 ? 'rodada' : 'rodadas'} para usar de novo.`)
+  // Pedido do dono (30/11/2026): na técnica mantida o cartão diz quando a espera começa (depois de parar, o de sempre; ou ao usar).
+  const mantida = mecanica.custos.find((custo) => custo.quando === 'porTurno')
+  const quando = mantida === undefined ? 'para usar de novo' : mantida.esperaAoUsar === true ? 'a partir do uso' : 'depois de parar'
+  if (recarga !== undefined) partes.push(`Espera ${recarga} ${recarga === 1 ? 'rodada' : 'rodadas'} ${quando}.`)
   if (usosPorBatalha !== undefined) partes.push(`Até ${usosPorBatalha} ${usosPorBatalha === 1 ? 'uso' : 'usos'} por batalha.`)
   if (overload === true) partes.push('Overload: 1 por batalha.')
   return partes.length === 0 ? null : partes.join(' ')

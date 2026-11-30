@@ -27,6 +27,7 @@ import { bonusDaBatalha, comSeloNovo, selosDoToken } from '../../lib/batalha/sel
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
+import { soltosPeloDano } from '../../lib/batalha/agarrao'
 import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
@@ -181,9 +182,18 @@ function comNotaNoAlvo(alvo: AlvoDoGolpe, texto: string): AlvoDoGolpe {
  * com o próprio dano), e o texto vai no alvo. Sem dano, ou nada sai: os MESMOS objetos.
  */
 function saidasDoDano(turnos: TurnosDaCena, golpe: Pick<GolpeDaBatalha, 'tipos'>, alvo: AlvoDoGolpe, nomeDoToken: (tokenId: string) => string): { turnos: TurnosDaCena; alvo: AlvoDoGolpe; partes: Reversao[] } {
-  if ((alvo.danoFinal ?? 0) <= 0) return { turnos, alvo, partes: [] }
+  const dano = alvo.danoFinal ?? 0
+  if (dano <= 0) return { turnos, alvo, partes: [] }
   const saida = saidasNoToken(turnos, alvo.tokenId, { tipo: 'dano', tipos: golpe.tipos ?? [] }, nomeDoToken)
-  return { turnos: saida.turnos, alvo: comNotaNoAlvo(alvo, saida.texto), partes: saida.partes }
+  // Agarrão completo (pedido de 30/11/2026, parte 5): quem segura e tomou o dano forte num golpe só solta (o par sai na gravação).
+  const quem = personagemDoTokenNa(saida.turnos)(alvo.tokenId)
+  const soltos = quem === null || quem === undefined ? [] : soltosPeloDano(saida.turnos.selos, quem, dano)
+  if (soltos.length === 0) return { turnos: saida.turnos, alvo: comNotaNoAlvo(alvo, saida.texto), partes: saida.partes }
+  const fora = new Set(soltos.map((selo) => selo.id))
+  const texto = `soltou ${soltos.map((selo) => `${nomeDoToken(selo.tokenId)} (${selo.nome} saiu: ${dano} de dano)`).join(', ')}`
+  const semOsSoltos: TurnosDaCena = { ...saida.turnos, selos: (saida.turnos.selos ?? []).filter((selo) => !fora.has(selo.id)) }
+  const partes = [...saida.partes, ...soltos.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo }))]
+  return { turnos: semOsSoltos, alvo: comNotaNoAlvo(comNotaNoAlvo(alvo, saida.texto), texto), partes }
 }
 
 export function novoIdDaMarca(): string {

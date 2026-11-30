@@ -3,6 +3,8 @@ import { gatilhoLido } from '../itens/pecasDoItem'
 import { etiquetaLida } from '../batalha/etiquetas'
 import { valeEmDoGolpeLido } from '../batalha/requisitos/ler'
 import {
+  DANO_QUE_SOLTA_MAX,
+  NOME_DO_SEGURA_MAX,
   APAGA_MAX,
   COMO_SE_PAGA,
   CONTA_DA_VEZ,
@@ -351,6 +353,26 @@ function deslocamentoLido(cru: Registro): PecaDaCondicao | null {
   return etiqueta === null ? null : { tipo: 'deslocamento', porcento, se: { etiqueta } }
 }
 
+/**
+ * Agarrão completo (pedidos de 30/11/2026): o nome do "Segurando" (aparado, de 1 a `NOME_DO_SEGURA_MAX`), as chaves só
+ * `true` e o dano que solta (1 a `DANO_QUE_SOLTA_MAX`). A peça sem nada ligado vale (o editor avisa no cartão).
+ */
+function agarraLida(cru: Registro): PecaDaCondicao | null {
+  if (!soChaves(cru, ['tipo', 'segura', 'arrasta', 'soltaAoCair', 'soltaComDano'])) return null
+  const segura = cru.segura === undefined ? undefined : typeof cru.segura === 'string' ? cru.segura.trim() : null
+  if (segura === null || segura === '' || (segura !== undefined && segura.length > NOME_DO_SEGURA_MAX)) return null
+  if ((cru.arrasta !== undefined && cru.arrasta !== true) || (cru.soltaAoCair !== undefined && cru.soltaAoCair !== true)) return null
+  const soltaComDano = cru.soltaComDano === undefined ? undefined : inteiroEntre(cru.soltaComDano, 1, DANO_QUE_SOLTA_MAX)
+  if (soltaComDano === null) return null
+  return {
+    tipo: 'agarra',
+    ...(segura === undefined ? {} : { segura }),
+    ...(cru.arrasta === true ? { arrasta: true } : {}),
+    ...(cru.soltaAoCair === true ? { soltaAoCair: true } : {}),
+    ...(soltaComDano === undefined ? {} : { soltaComDano }),
+  }
+}
+
 /** Condições personalizáveis (D7): a Nota, texto aparado de 1 a `NOTA_DA_CONDICAO_MAX`. */
 function notaLida(cru: Registro): PecaDaCondicao | null {
   if (!soChaves(cru, ['tipo', 'texto']) || typeof cru.texto !== 'string') return null
@@ -370,6 +392,8 @@ export function lerPecaDaCondicao(cru: unknown): PecaDaCondicao | null {
       return ataqueLido(cru)
     case 'deslocamento':
       return deslocamentoLido(cru)
+    case 'agarra':
+      return agarraLida(cru)
     case 'vez':
       return vezLida(cru)
     case 'atributo':
@@ -509,17 +533,19 @@ export function lerAjusteDaCondicao(cru: unknown): AjusteDaCondicao | null {
 // ─── As saídas ─────────────────────────────────────────────────────────────
 
 function pagarLido(cru: Registro): SaidaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'como', 'paga', 'v', 'atr', 'cd'])) return null
+  if (!soChaves(cru, ['tipo', 'como', 'paga', 'v', 'atr', 'cd', 'contra'])) return null
   const como = umDe(cru.como, COMO_SE_PAGA)
   const paga = umDe(cru.paga, O_QUE_SE_PAGA)
   const v = cru.v === undefined ? undefined : inteiroEntre(cru.v, 1, PAGA_MAX)
   const cd = cru.cd === undefined ? undefined : inteiroEntre(cru.cd, CD_MIN, CD_MAX)
   const atr = cru.atr === undefined ? undefined : ehIdDeAtributo(cru.atr) ? cru.atr : null
-  if (como === null || paga === null || v === null || cd === null || atr === null) return null
+  // Agarrão completo (parte 3): o atributo de quem pôs no teste resistido; torto = a saída torta.
+  const contra = cru.contra === undefined ? undefined : ehIdDeAtributo(cru.contra) ? cru.contra : null
+  if (como === null || paga === null || v === null || cd === null || atr === null || contra === null) return null
   // O que o jeito de sair usa tem de estar lá: o quanto se paga (SP ou vida) e o teste (atributo e CD).
   if (como !== 'teste' && paga !== 'acao' && v === undefined) return null
   if (como !== 'pagar' && (atr === undefined || cd === undefined)) return null
-  return { tipo: 'pagar', como, paga, ...(v === undefined ? {} : { v }), ...(atr === undefined ? {} : { atr }), ...(cd === undefined ? {} : { cd }) }
+  return { tipo: 'pagar', como, paga, ...(v === undefined ? {} : { v }), ...(atr === undefined ? {} : { atr }), ...(cd === undefined ? {} : { cd }), ...(contra === undefined ? {} : { contra }) }
 }
 
 /** Uma saída. `null` = torta. */
@@ -528,7 +554,9 @@ export function lerSaidaDaCondicao(cru: unknown): SaidaDaCondicao | null {
   switch (cru.tipo) {
     case 'teste': {
       const cd = inteiroEntre(cru.cd, CD_MIN, CD_MAX)
-      return soChaves(cru, ['tipo', 'atr', 'cd']) && ehIdDeAtributo(cru.atr) && cd !== null ? { tipo: 'teste', atr: cru.atr, cd } : null
+      if (!soChaves(cru, ['tipo', 'atr', 'cd', 'contra']) || !ehIdDeAtributo(cru.atr) || cd === null) return null
+      if (cru.contra === undefined) return { tipo: 'teste', atr: cru.atr, cd }
+      return ehIdDeAtributo(cru.contra) ? { tipo: 'teste', atr: cru.atr, cd, contra: cru.contra } : null
     }
     case 'pagar':
       return pagarLido(cru)

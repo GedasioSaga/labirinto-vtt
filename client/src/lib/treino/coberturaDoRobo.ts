@@ -8,7 +8,7 @@ import type { Efeito, FormaDoAlvo, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
-import type { BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
+import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { SubidaDoAcumulador } from '../batalha/requisitos/modelo'
@@ -266,6 +266,8 @@ export const COBERTURA_DA_CONDICAO = {
   bloqueio: MOTOR,
   ataque: MOTOR,
   deslocamento: pula('deslocamento (o Lento): na luta de teste ninguém anda'),
+  /** Agarrão completo (pedidos de 30/11/2026): cada opção tem a linha dela (`COBERTURA_DAS_OPCOES_DO_AGARRA`). */
+  agarra: MOTOR,
   danoCura: MOTOR,
   anula: MOTOR,
   gatilho: MOTOR,
@@ -335,6 +337,28 @@ export const COBERTURA_DAS_CONTAS_DA_VEZ = {
   atributo: MOTOR,
 } satisfies Record<ContaDaVez, Cobertura>
 
+/**
+ * Agarrão completo (pedidos de 30/11/2026, partes 2, 4 e 5): o laço com quem pôs. O motor põe o "Segurando" em quem pôs e
+ * tira o par junto (`agarroesEmDia`, na gravação da cena), e solta quando quem pôs cai ou toma o dano forte num golpe só
+ * (`soltosPeloDano`, no golpe): na luta de teste como no app, o robô não decide nada. O caso: o Juggernaut agarra, toma o
+ * golpe forte do aliado do Goblin e solta (`lib/treino/roboDoAgarraoLigado.test.ts`).
+ */
+export const COBERTURA_DAS_OPCOES_DO_AGARRA = {
+  segura: MOTOR,
+  arrasta: pula(SEM_MAPA_ANDAR),
+  soltaAoCair: MOTOR,
+  soltaComDano: MOTOR,
+} satisfies Record<keyof AgarraDaCondicao, Cobertura>
+
+/**
+ * Agarrão completo (parte 3): o teste resistido das saídas por teste (`contra`: a Força de quem tem contra a Força de quem
+ * pôs). O motor rola os dois lados no "Tentar sair" e no teste do fim da vez; o robô tenta sair como sempre. O caso: o
+ * Goblin robô sai do Agarrado pela Força contra a Força (`lib/treino/roboDoAgarraoLigado.test.ts`).
+ */
+export const COBERTURA_DAS_OPCOES_DA_SAIDA = {
+  contra: MOTOR,
+} satisfies Record<'contra', Cobertura>
+
 export const COBERTURA_DAS_SAIDAS = {
   /** O d20 do fim da vez. */
   teste: MOTOR,
@@ -366,6 +390,11 @@ export const COBERTURA_DA_MANTIDA = {
   /** O Campo: cada vez mantida dá +1 de Concentração (o motor). */
   cargaPorVez: MOTOR,
   paraComACondicao: MOTOR,
+  /**
+   * Pedido do dono (30/11/2026): a espera do Tempo que começa ao usar (o motor marca a recarga no uso e o Parar não a
+   * recomeça). O caso: o Abraço com "ao usar" volta antes que o de "quando parar" (`lib/treino/roboDoAgarraoLigado.test.ts`).
+   */
+  esperaAoUsar: MOTOR,
 } satisfies Record<keyof MantidaAMao, Cobertura>
 
 /** As de fábrica com regra pelo nome (`SELOS_COM_REGRA`): o motor aplica. */
@@ -633,6 +662,8 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
+  opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,
+  opcoesDaSaida: COBERTURA_DAS_OPCOES_DA_SAIDA,
   saidas: COBERTURA_DAS_SAIDAS,
   escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,
   mantida: COBERTURA_DA_MANTIDA,

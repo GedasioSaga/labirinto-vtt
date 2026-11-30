@@ -20,6 +20,7 @@ import {
   SAIDAS_DA_CONDICAO_MAX,
   TETO_DE_PILHAS_PADRAO,
   turnosDoPrazo,
+  type AgarraDaCondicao,
   type BloqueioDaCondicao,
   type CondicaoMontada,
   type FamiliaDaPecaDaCondicao,
@@ -321,6 +322,24 @@ function fraseDoDeslocamento(peca: PecaDaCondicaoDa<'deslocamento'>): PedacoDaFr
   return [pintado(textoDoDeslocamento(peca.porcento, peca.se?.etiqueta), 'selo'), corrido('.')]
 }
 
+/** Agarrão completo (pedidos de 30/11/2026): os pedaços ligados da peça, na ordem da tela. Nada ligado = vazio. */
+export function partesDoAgarra(agarra: AgarraDaCondicao): string[] {
+  return [
+    ...(agarra.segura === undefined ? [] : [`quem pôs fica ${agarra.segura} (uma sai, a outra sai)`]),
+    ...(agarra.arrasta === true ? ['quem pôs anda e o arrasta junto'] : []),
+    ...(agarra.soltaAoCair === true ? ['solta se quem pôs cair'] : []),
+    ...(agarra.soltaComDano === undefined ? [] : [`solta se quem pôs tomar ${agarra.soltaComDano} ou mais de dano num golpe`]),
+  ]
+}
+
+/** "Agarrão: quem pôs fica Segurando (uma sai, a outra sai); solta se quem pôs cair." */
+function fraseDoAgarra(peca: PecaDaCondicaoDa<'agarra'>): PedacoDaFrase[] {
+  const { tipo: _tipo, ...agarra } = peca
+  const partes = partesDoAgarra(agarra)
+  if (partes.length === 0) return [pintado('Agarrão', 'selo'), corrido(': nada ligado ainda (o Segurando, o arrastar ou o soltar).')]
+  return [pintado('Agarrão', 'selo'), corrido(`: ${partes.join('; ')}.`)]
+}
+
 /** Condições personalizáveis (D7): a Nota, às claras que o app não faz. */
 function fraseDaNota(peca: PecaDaCondicaoDa<'nota'>): PedacoDaFrase[] {
   return [corrido('Nota (só lembra; o app não aplica): '), corrido(peca.texto), corrido(/[.!?]$/.test(peca.texto) ? '' : '.')]
@@ -352,6 +371,8 @@ export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 
       return fraseDoAtaque(peca)
     case 'deslocamento':
       return fraseDoDeslocamento(peca)
+    case 'agarra':
+      return fraseDoAgarra(peca)
     case 'nota':
       return fraseDaNota(peca)
   }
@@ -359,20 +380,23 @@ export function frasePeca(peca: PecaDaCondicao, condicao: Pick<CondicaoMontada, 
 
 // ─── Saídas e prazo ────────────────────────────────────────────────────────
 
-function textoDoTeste(atributo: string | undefined, cd: number | undefined): string {
-  return atributo === undefined || cd === undefined ? 'um teste' : `um teste de ${nomeDoAtributoDaPeca(atributo)} (CD ${cd})`
+function textoDoTeste(atributo: string | undefined, cd: number | undefined, contra?: string): string {
+  if (atributo === undefined || cd === undefined) return 'um teste'
+  // Agarrão completo (parte 3): o teste resistido contra o atributo de quem pôs (a CD vale só sem quem pôs).
+  if (contra !== undefined) return `um teste de ${nomeDoAtributoDaPeca(atributo)} contra ${nomeDoAtributoDaPeca(contra)} de quem pôs (empate segura)`
+  return `um teste de ${nomeDoAtributoDaPeca(atributo)} (CD ${cd})`
 }
 
 /** A frase de uma saída. */
 export function fraseSaida(saida: SaidaDaCondicao): FraseDaCondicao {
   switch (saida.tipo) {
     case 'teste':
-      return [corrido(`Sai se passar em ${textoDoTeste(saida.atr, saida.cd)}, no fim de cada vez dele.`)]
+      return [corrido(`Sai se passar em ${textoDoTeste(saida.atr, saida.cd, saida.contra)}, no fim de cada vez dele.`)]
     case 'pagar': {
       const paga = saida.paga === 'acao' ? 'a ação simples' : `${saida.v ?? 0} de ${saida.paga === 'sp' ? 'SP' : 'vida'}`
       if (saida.como === 'pagar') return [corrido('Na vez dele, sai pagando '), pintado(paga, 'gasto'), corrido('.')]
-      if (saida.como === 'teste') return [corrido(`Na vez dele, pode tentar sair com ${textoDoTeste(saida.atr, saida.cd)}.`)]
-      return [corrido('Na vez dele, sai pagando '), pintado(paga, 'gasto'), corrido(` ${saida.como === 'e' ? 'e' : 'ou'} passando em ${textoDoTeste(saida.atr, saida.cd)}.`)]
+      if (saida.como === 'teste') return [corrido(`Na vez dele, pode tentar sair com ${textoDoTeste(saida.atr, saida.cd, saida.contra)}.`)]
+      return [corrido('Na vez dele, sai pagando '), pintado(paga, 'gasto'), corrido(` ${saida.como === 'e' ? 'e' : 'ou'} passando em ${textoDoTeste(saida.atr, saida.cd, saida.contra)}.`)]
     }
     case 'cura':
       return [corrido('Sai ao receber qualquer cura.')]
@@ -799,6 +823,7 @@ function oracoesDoQueFaz(selo: SeloDoGolpe, contexto: ContextoDoSelo): FraseDaCo
   if (regras?.anula !== undefined) faz.push(comoOracao(fraseDoAnula({ tipo: 'anula', ...regras.anula })))
   for (const aura of regras?.auras ?? []) faz.push(comoOracao(oracaoDaAura(aura)))
   if (regras?.contra !== undefined) faz.push(oracaoDaContra(regras.contra))
+  if (regras?.agarra !== undefined && partesDoAgarra(regras.agarra).length > 0) faz.push([corrido(`agarrão: ${partesDoAgarra(regras.agarra).join('; ')}`)])
   if (regras?.gatilho !== undefined) faz.push(comoOracao(fraseDoGatilho({ tipo: 'gatilho', gatilho: regras.gatilho })))
   for (const nota of regras?.notas ?? []) faz.push([corrido(`lembra (o app não aplica): ${nota.replace(/\.$/, '')}`)])
   return faz

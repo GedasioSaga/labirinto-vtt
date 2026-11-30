@@ -217,7 +217,18 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     const recursos = { sp: numeroDoRecurso(personagem, sistema, 'sp'), vida: numeroDoRecurso(personagem, sistema, 'hp'), simples }
     // Bug do dono (30/11/2026): a escolha da tela ("Pagar 25 SP" ou o teste) é conferida aqui; a que não vale é recusada (o lembrete fica).
     if (escolha !== undefined && motivoDaEscolha(saida, escolha, recursos) !== null) return false
-    const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalha(turnos.selos, carta.tokenId)) }), escolha)
+    // Agarrão completo (parte 3): no teste resistido quem pôs rola o atributo dele (a Força contra a Força); fora da luta, a CD.
+    const quemPos = selo.posPor === undefined ? undefined : personagens.find((candidato) => candidato.id === selo.posPor)
+    const tokenDeQuemPos = quemPos === undefined ? undefined : turnos.cartas.find((candidata) => candidata.personagemId === quemPos.id)?.tokenId
+    const rolarQuemPos =
+      quemPos === undefined || tokenDeQuemPos === undefined
+        ? undefined
+        : (atributo: string) => ({
+            rotulo: `${sistema.atributos.find((candidato) => candidato.id === atributo)?.nome ?? atributo} de ${quemPos.nome}`,
+            d20: deps.rolarD20(),
+            modificador: modificadorDoTeste(quemPos, sistema, atributo, bonusDaBatalha(turnos.selos, tokenDeQuemPos)),
+          })
+    const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalha(turnos.selos, carta.tokenId)) }), escolha, rolarQuemPos)
     const paga = tentativa.paga
     if (paga !== null && paga.recurso !== 'acao' && paga.quanto > 0) {
       const qual = paga.recurso === 'sp' ? 'sp' : 'hp'

@@ -71,13 +71,13 @@ export const TIPO_PADRAO_DA_CONDICAO: TipoDaCondicao = 'negativa'
  * As 8 famílias de peça (`PECAS` do protótipo), a Intangível (`anula`, pedido de 27/11/2026), do kit magnético (E4) o
  * Ataca com e o Deslocamento, e das condições personalizáveis (D7) a Nota (`nota`).
  */
-export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque' | 'deslocamento' | 'danoCura' | 'anula' | 'gatilho' | 'marca' | 'aura' | 'contra' | 'nota'
+export type FamiliaDaPecaDaCondicao = 'vez' | 'atributo' | 'bloqueio' | 'ataque' | 'deslocamento' | 'agarra' | 'danoCura' | 'anula' | 'gatilho' | 'marca' | 'aura' | 'contra' | 'nota'
 
 /**
  * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo; a Intangível ao lado do Dano e cura): o que o "Pôr
  * peça" oferece. A Nota, por último, entrou na E5 das condições personalizáveis (a tela dela).
  */
-export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra', 'nota']
+export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 'atributo', 'bloqueio', 'ataque', 'deslocamento', 'agarra', 'danoCura', 'anula', 'gatilho', 'marca', 'aura', 'contra', 'nota']
 
 /** O que quem está com a condição não pode fazer (`BLOQUEIOS` do protótipo). */
 export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDesvia' | 'naoMove' | 'naoTecnica' | 'soSimples' | 'naoAlvo'
@@ -134,6 +134,11 @@ export interface AlvoMasDoBloqueio {
  *    alvo reage com desvantagem); `se` = só no golpe que passa no filtro ("com arma Metálico"). Ausente = todo golpe.
  *  - `deslocamento` (kit magnético, E4): os blocos da vez de quem tem mudam em % (−50 = metade, −100 = nada);
  *    `se` = só se quem tem leva a etiqueta (na ficha ou num item equipado: "com armadura Metálico").
+ *  - `agarra` (Agarrão completo, pedidos de 30/11/2026, partes 2, 4 e 5): o laço entre quem tem e QUEM PÔS. `segura` = o
+ *    nome da condição que quem pôs fica tendo enquanto esta durar ("Segurando"): as duas são ligadas, uma sai e a outra
+ *    sai; `arrasta` = quem pôs anda e quem tem vai junto; `soltaAoCair` = quem pôs cai (vida 0) e esta sai;
+ *    `soltaComDano` = quem pôs toma N ou mais de dano num golpe só e esta sai. Cada um ausente = desligado. Posta pelo
+ *    mestre (sem quem pôs), nenhum vale.
  *  - `nota` (condições personalizáveis, D7): só lembra o mestre de algo que nenhuma peça faz (`texto`, até
  *    `NOTA_DA_CONDICAO_MAX`); o app não aplica nada, e o cartão e a pílula dizem isso às claras.
  */
@@ -149,6 +154,7 @@ export type PecaDaCondicao =
   | { tipo: 'anula'; exceto?: ExcecaoDoAnula; corte?: CorteDoAnula; so?: ValeEmDoGolpe }
   | { tipo: 'ataque'; faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe }
   | { tipo: 'deslocamento'; porcento: number; se?: { etiqueta: string } }
+  | { tipo: 'agarra'; segura?: string; arrasta?: true; soltaAoCair?: true; soltaComDano?: number }
   | { tipo: 'nota'; texto: string }
 
 /** Como o Efeito na vez conta: fixo, % da máxima, % da atual, ou o atributo `atr` de quem pôs vezes `v` (Agarrão completo). */
@@ -173,6 +179,9 @@ export type PecaDaCondicaoDa<F extends FamiliaDaPecaDaCondicao> = Extract<PecaDa
 
 /** O Efeito na vez sem o `tipo`: o que a tradução congela no selo (`RegrasDoSelo.vez`) quando o motor de hoje não o faz. */
 export type EfeitoNaVez = Omit<PecaDaCondicaoDa<'vez'>, 'tipo'>
+
+/** O Agarrão sem o `tipo`: o que a tradução congela no selo (`RegrasDoSelo.agarra`). */
+export type AgarraDaCondicao = Omit<PecaDaCondicaoDa<'agarra'>, 'tipo'>
 
 /** O valor de `aura.cond` que quer dizer "esta mesma condição". */
 export const AURA_DESTA_MESMA = 'esta'
@@ -259,10 +268,13 @@ export const PRAZO_PADRAO: PrazoDaCondicao = { modo: 'turnos', n: TURNOS_PADRAO_
  *  - `pagar`: na vez dele, "Tentar sair": só pagar, só o teste, pagar E o teste, ou pagar OU o teste
  *    (quem tem como pagar paga; quem não tem, rola); paga SP, vida (os dois com `v`) ou a ação simples;
  *  - `cura`: ao receber qualquer cura; `dano`: ao tomar dano do tipo; `agir`: ao atacar ou usar técnica.
+ * Agarrão completo (pedido de 30/11/2026, parte 3): `contra` no teste = teste resistido: quem pôs rola d20 + o
+ * modificador do atributo `contra` dele (a Força contra a Força), e quem tem sai só se passar desse total (o empate
+ * segura). A CD fica gravada para quando o mestre volta à CD fixa. Ausente, ou posta pelo mestre (sem quem pôs) = a CD.
  */
 export type SaidaDaCondicao =
-  | { tipo: 'teste'; atr: string; cd: number }
-  | { tipo: 'pagar'; como: 'pagar' | 'teste' | 'e' | 'ou'; paga: 'sp' | 'vida' | 'acao'; v?: number; atr?: string; cd?: number }
+  | { tipo: 'teste'; atr: string; cd: number; contra?: string }
+  | { tipo: 'pagar'; como: 'pagar' | 'teste' | 'e' | 'ou'; paga: 'sp' | 'vida' | 'acao'; v?: number; atr?: string; cd?: number; contra?: string }
   | { tipo: 'cura' }
   | { tipo: 'dano'; dano: TipoDeDano }
   | { tipo: 'agir' }
@@ -390,6 +402,12 @@ export const MULT_DA_MARCA_COM_VANTAGEM_MIN = 1
 /** Kit magnético (E4): o Deslocamento em %, de −100 (não anda) a +100 (o dobro); 0 não muda nada. */
 export const PORCENTO_DO_DESLOCAMENTO_MIN = -100
 export const PORCENTO_DO_DESLOCAMENTO_MAX = 100
+/** Agarrão completo: o nome de partida da condição de quem segura, e o teto do nome (o do selo, `NOME_DO_SELO_MAX`). */
+export const SEGURA_DE_PARTIDA = 'Segurando'
+export const NOME_DO_SEGURA_MAX = 24
+/** Agarrão completo: o dano num golpe só que faz quem pôs soltar; de 1 a 9999, e o número com que liga no editor. */
+export const DANO_QUE_SOLTA_MAX = 9999
+export const DANO_QUE_SOLTA_DE_PARTIDA = 50
 /** Casas da Aura (o campo do protótipo vai de 1 a 6). */
 export const CASAS_DA_AURA_MAX = 6
 

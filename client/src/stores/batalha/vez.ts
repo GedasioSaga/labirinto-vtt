@@ -16,6 +16,8 @@ import {
   quantoDoEfeito,
   saidasPagandoDe,
   testesDoFimDaVez,
+  passaDoResistido,
+  textoDeQuemPos,
   chaveDaSaida,
   type DisparoDoSelo,
   type EfeitoDoSelo,
@@ -744,10 +746,19 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         const d20 = deps.rolarD20()
         const modificador = modificadorDoTeste(ficha, sistema, teste.atributo, bonusDaBatalha(novos.selos, sai.tokenId))
         const total = d20 + modificador
-        const passou = total >= teste.cd
+        // Agarrão completo (parte 3): o teste resistido contra o atributo de quem pôs, quando ele está na luta; senão a CD.
+        const quemPos = teste.contra === undefined || teste.selo.posPor === undefined ? undefined : fichaDe(teste.selo.posPor)
+        const tokenDeQuemPos = quemPos === undefined ? undefined : novos.cartas.find((candidata) => candidata.personagemId === quemPos.id)?.tokenId
+        const contra = teste.contra
+        const resistido =
+          quemPos === undefined || tokenDeQuemPos === undefined || contra === undefined
+            ? null
+            : { rotulo: `${sistema.atributos.find((candidato) => candidato.id === contra)?.nome ?? contra} de ${quemPos.nome}`, d20: deps.rolarD20(), modificador: modificadorDoTeste(quemPos, sistema, contra, bonusDaBatalha(novos.selos, tokenDeQuemPos)) }
+        const passou = resistido === null ? total >= teste.cd : passaDoResistido(total, resistido)
         efeitos.push({ tipo: 'reacao', golpeId: null, tokenId: sai.tokenId, d20, modificador, total })
         const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributo)?.nome ?? teste.atributo
-        textos.push(`${teste.selo.nome} em ${nomeDe(sai.tokenId)}: teste de ${atributo} ${d20} ${modificador < 0 ? '-' : '+'} ${Math.abs(modificador)} = ${total} contra CD ${teste.cd}, ${passou ? 'passou e saiu' : 'não passou'}`)
+        const contraQuem = resistido === null ? `CD ${teste.cd}` : textoDeQuemPos(resistido)
+        textos.push(`${teste.selo.nome} em ${nomeDe(sai.tokenId)}: teste de ${atributo} ${d20} ${modificador < 0 ? '-' : '+'} ${Math.abs(modificador)} = ${total} contra ${contraQuem}, ${passou ? 'passou e saiu' : 'não passou'}`)
         tokenIds.add(sai.tokenId)
         if (passou) tirarSelos([teste.selo])
       }

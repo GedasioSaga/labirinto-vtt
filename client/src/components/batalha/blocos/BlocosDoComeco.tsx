@@ -108,6 +108,20 @@ export function BlocoDoCusto({ mecanica, onChange }: Pick<BlocosProps, 'mecanica
           <Marcar rotulo="Para quando a condição sair do alvo (e Parar tira a condição)" marcado={mantidaParaNaMecanica(mecanica)} onChange={(sim) => trocar('porTurno', { ...porTurno, paraComACondicao: sim })} />
         </div>
       )}
+      {porTurno !== undefined && mecanica.limite.recarga !== undefined && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          {/* Pedido do dono (30/11/2026): quando a espera do Tempo começa; o padrão é quando parar, como a técnica gravada antes. */}
+          <Escolha
+            legenda="A espera começa"
+            opcoes={ESPERA_DA_MANTIDA}
+            valor={porTurno.esperaAoUsar === true ? 'aoUsar' : 'aoParar'}
+            onChange={(espera) => {
+              const { esperaAoUsar: _antes, ...semEspera } = porTurno
+              trocar('porTurno', espera === 'aoUsar' ? { ...semEspera, esperaAoUsar: true } : semEspera)
+            }}
+          />
+        </div>
+      )}
       <Marcar rotulo="Depois de usar, perde HP (sem bloquear o uso)" marcado={depois !== undefined} onChange={(sim) => trocar('depois', sim ? { recurso: 'hp', quanto: { fixo: 100 }, quando: 'depois' } : null)} />
       {depois !== undefined && 'fixo' in depois.quanto && (
         <div className="lb-mec__linha lb-mec__linha--recuo">
@@ -118,6 +132,12 @@ export function BlocoDoCusto({ mecanica, onChange }: Pick<BlocosProps, 'mecanica
     </Bloco>
   )
 }
+
+/** Pedido do dono (30/11/2026): "A espera começa: ao usar · quando parar" da técnica mantida. */
+const ESPERA_DA_MANTIDA: readonly Opcao<'aoUsar' | 'aoParar'>[] = [
+  { valor: 'aoUsar', rotulo: 'ao usar' },
+  { valor: 'aoParar', rotulo: 'quando parar' },
+]
 
 export const ACOES: readonly Opcao<AcaoDaMecanica>[] = [
   { valor: 'simples', rotulo: 'Simples' },

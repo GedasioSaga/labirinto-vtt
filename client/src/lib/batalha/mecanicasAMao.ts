@@ -207,6 +207,8 @@ export interface MantidaAMao {
    * tabela à mão (o Campo) seguem como sempre.
    */
   paraComACondicao?: true
+  /** Pedido do dono (30/11/2026): a espera do Tempo começa ao usar (a recarga corre com ela ligada); ausente = quando parar. */
+  esperaAoUsar?: true
 }
 
 /**

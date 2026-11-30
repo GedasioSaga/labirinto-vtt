@@ -152,13 +152,33 @@ export interface TesteDoSelo {
   selo: SeloDaBatalha
   atributo: string
   cd: number
+  /** Agarrão completo (parte 3): o atributo (id do motor) de quem pôs no teste resistido; ausente = a CD. */
+  contra?: string
+}
+
+/** Agarrão completo (pedido de 30/11/2026, parte 3): o d20 de quem pôs no teste resistido ("Força de Juggernaut"). */
+export interface RolagemDeQuemPos {
+  rotulo: string
+  d20: number
+  modificador: number
+}
+
+/** "Força de Juggernaut 14 + 4 = 18": o lado de quem pôs na linha. */
+export function textoDeQuemPos(rolagem: RolagemDeQuemPos): string {
+  const { d20, modificador } = rolagem
+  return `${rolagem.rotulo} ${d20} ${modificador < 0 ? '-' : '+'} ${Math.abs(modificador)} = ${d20 + modificador}`
+}
+
+/** O teste resistido: sai só quem passa do total de quem pôs (o empate segura). */
+export function passaDoResistido(total: number, rolagem: RolagemDeQuemPos): boolean {
+  return total > rolagem.d20 + rolagem.modificador
 }
 
 /** Os testes do fim da vez dos selos de `tokenId` ("Teste no fim da vez"), um por saída; o espelho fica de fora (mora na ficha). */
 export function testesDoFimDaVez(selos: readonly SeloDaBatalha[] | undefined, tokenId: string): TesteDoSelo[] {
   return (selos ?? []).flatMap((selo) => {
     if (selo.tokenId !== tokenId || selo.daPastilha === true) return []
-    return (regrasDoSelo(selo)?.saidas ?? []).flatMap((saida) => (saida.tipo === 'teste' ? [{ selo, atributo: alvoNoMotor(saida.atr), cd: saida.cd }] : []))
+    return (regrasDoSelo(selo)?.saidas ?? []).flatMap((saida) => (saida.tipo === 'teste' ? [{ selo, atributo: alvoNoMotor(saida.atr), cd: saida.cd, ...(saida.contra === undefined ? {} : { contra: alvoNoMotor(saida.contra) }) }] : []))
   })
 }
 
@@ -225,7 +245,7 @@ export function motivoDaEscolha(saida: SaidaPagando, escolha: EscolhaDaSaida, re
 export interface Tentativa {
   paga: { recurso: 'sp' | 'vida' | 'acao'; quanto: number } | null
   /** O teste rolado (o d20 que quem chama rolou e o modificador); `null` = não rolou. */
-  teste: { atributo: string; cd: number; d20: number; modificador: number; total: number; passou: boolean } | null
+  teste: { atributo: string; cd: number; d20: number; modificador: number; total: number; passou: boolean; contra?: string } | null
   sai: boolean
   /** "paga 20 SP", "sem 20 SP, rola Espírito 9 + 1 = 10 contra CD 13, não passou". */
   texto: string
@@ -238,7 +258,13 @@ export interface Tentativa {
  * Bug do dono (30/11/2026): na "ou", quem tenta pela tela ESCOLHE (`escolha`): "pagar" só paga (sem o que
  * pagar, não sai nem rola); "teste" só rola, mesmo podendo pagar. Sem escolha (o NPC, o robô), como sempre.
  */
-export function tentarSair(saida: SaidaPagando, recursos: RecursosDeQuemTenta, rolar: (atributo: string) => { d20: number; modificador: number }, escolha?: EscolhaDaSaida): Tentativa {
+export function tentarSair(
+  saida: SaidaPagando,
+  recursos: RecursosDeQuemTenta,
+  rolar: (atributo: string) => { d20: number; modificador: number },
+  escolha?: EscolhaDaSaida,
+  quemPos?: (atributo: string) => RolagemDeQuemPos | null,
+): Tentativa {
   const pode = podePagar(saida, recursos)
   const paga = { recurso: saida.paga, quanto: saida.paga === 'acao' ? 0 : (saida.v ?? 0) }
   const testar = (): NonNullable<Tentativa['teste']> | null => {
@@ -246,9 +272,13 @@ export function tentarSair(saida: SaidaPagando, recursos: RecursosDeQuemTenta, r
     const atributo = alvoNoMotor(saida.atr)
     const { d20, modificador } = rolar(atributo)
     const total = d20 + modificador
+    // Agarrão completo (parte 3): com quem pôs na luta, o teste é resistido (a Força contra a Força); sem ele, a CD.
+    const resistido = saida.contra === undefined || quemPos === undefined ? null : quemPos(alvoNoMotor(saida.contra))
+    if (resistido !== null) return { atributo, cd: resistido.d20 + resistido.modificador, d20, modificador, total, passou: passaDoResistido(total, resistido), contra: textoDeQuemPos(resistido) }
     return { atributo, cd: saida.cd, d20, modificador, total, passou: total >= saida.cd }
   }
-  const doTeste = (teste: NonNullable<Tentativa['teste']>): string => `${teste.d20} ${teste.modificador < 0 ? '-' : '+'} ${Math.abs(teste.modificador)} = ${teste.total} contra CD ${teste.cd}, ${teste.passou ? 'passou' : 'não passou'}`
+  const doTeste = (teste: NonNullable<Tentativa['teste']>): string =>
+    `${teste.d20} ${teste.modificador < 0 ? '-' : '+'} ${Math.abs(teste.modificador)} = ${teste.total} contra ${teste.contra ?? `CD ${teste.cd}`}, ${teste.passou ? 'passou' : 'não passou'}`
   const semPagar = `não tem ${textoDaPaga(saida)}`
   switch (saida.como) {
     case 'pagar':

@@ -111,6 +111,11 @@ export interface Custo {
    * que ela põe no alvo é "até tirarem" (`mantidaParaComACondicao`, leitura.ts). Decisão do Claude, anotada no relatório.
    */
   paraComACondicao?: boolean
+  /**
+   * Pedido do dono (30/11/2026, ~10h25): só no `porTurno`. A espera do Tempo ("Espera 3 rodadas") começa ao usar, não quando a
+   * técnica mantida para. Ausente = quando parar, como a técnica gravada antes.
+   */
+  esperaAoUsar?: true
 }
 
 /**
@@ -698,7 +703,7 @@ export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   if (mecanica.dano?.lado !== undefined || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'tirarSelos' || (efeito.tipo === 'cura' && efeito.em === undefined) ? efeito.lado !== undefined || (mecanica.alvo !== undefined && mecanica.alvo.quem !== 'aliados' && mecanica.alvo.quem !== 'si') : false)) return true
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
   // Bug do dono (30/11/2026): e o "para quando a condição sair do alvo" escrito na técnica mantida (a 10 ainda não saiu).
-  if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined)) return true
+  if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined || custo.esperaAoUsar !== undefined)) return true
   // L4 (SOS): o "só se" e o "soma +N" do multiplicador extra. L4 (FOR): a base pela vida que falta ou pela de quem usa.
   if ((mecanica.dano?.multiplicadores.extra ?? []).some(extraDaVersao10) || baseDaVersao10(mecanica.dano)) return true
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca)) || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'foraDaVez')
@@ -998,7 +1003,7 @@ function quantoDoCusto(valor: unknown, onde: string): Custo['quanto'] {
 function custo(valor: unknown, indice: number): Custo {
   const onde = `custo ${indice + 1}`
   const peca = registro(valor, onde)
-  soChaves(peca, ['recurso', 'quanto', 'quando', 'paraComACondicao'], onde)
+  soChaves(peca, ['recurso', 'quanto', 'quando', 'paraComACondicao', 'esperaAoUsar'], onde)
   const lido = quantoDoCusto(peca.quanto, onde)
   const quando = umDe(peca.quando, ['aoUsar', 'porTurno', 'depois'] as const, `${onde} (quando)`)
   // A técnica mantida cobra o mesmo número a cada vez (`MantidaAMao.custoPorVez`): só o fixo cabe nela.
@@ -1007,10 +1012,13 @@ function custo(valor: unknown, indice: number): Custo {
   // O "depois" cobra pelo `custoEmHp` da linha (Sai Dai Rin): só HP fixo. Outro "depois" seria lido e nunca cobrado.
   if (quando === 'depois' && (recurso !== 'hp' || !('fixo' in lido))) torta(`${onde}: o custo depois de usar, por enquanto, só aceita HP em número fixo`)
   // Bug do dono (30/11/2026): o "para quando a condição sair do alvo" só existe na técnica mantida.
-  const { paraComACondicao } = peca
-  if (paraComACondicao === undefined) return { recurso, quanto: lido, quando }
+  const { paraComACondicao, esperaAoUsar } = peca
+  // Pedido do dono (30/11/2026): "a espera começa ao usar" também só existe na técnica mantida.
+  if (esperaAoUsar !== undefined && (esperaAoUsar !== true || quando !== 'porTurno')) torta(`${onde}: "a espera começa ao usar" só vale na técnica mantida`)
+  const espera: Pick<Custo, 'esperaAoUsar'> = esperaAoUsar === true ? { esperaAoUsar: true } : {}
+  if (paraComACondicao === undefined) return { recurso, quanto: lido, quando, ...espera }
   if (typeof paraComACondicao !== 'boolean' || quando !== 'porTurno') torta(`${onde}: "para quando a condição sair do alvo" só vale na técnica mantida, sim ou não`)
-  return { recurso, quanto: lido, quando, paraComACondicao: paraComACondicao === true }
+  return { recurso, quanto: lido, quando, paraComACondicao: paraComACondicao === true, ...espera }
 }
 
 function limite(valor: unknown): Limite {

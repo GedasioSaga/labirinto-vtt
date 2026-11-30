@@ -118,14 +118,16 @@ export function manterNaVez(combate: CombateDoPersonagem, cartaoId: string): Com
 /**
  * F2 (revisão da fatia D): para a técnica mantida. Ela sai da lista e a
  * recarga do Tempo começa agora. Para no começo da vez do dono (o lembrete),
- * então guarda N e não N + 1: Tempo 3 trava esta vez e as 2 seguintes.
+ * então guarda N e não N + 1: Tempo 3 trava esta vez e as 2 seguintes. Pedido do dono (30/11/2026): com "a espera começa
+ * ao usar" a recarga já corre desde o uso (`depoisDaTecnica`), e parar não a recomeça.
  */
-export function pararAMantida(combate: CombateDoPersonagem, cartao: Pick<CartaoDaFicha, 'id' | 'campos'>): CombateDoPersonagem {
+export function pararAMantida(combate: CombateDoPersonagem, cartao: Pick<CartaoDaFicha, 'id' | 'campos' | 'mecanica'>): CombateDoPersonagem {
   const { mantidas = [], ...semAsMantidas } = combate
   const resto = mantidas.filter((cartaoId) => cartaoId !== cartao.id)
   // Bug do dono (30/11/2026): as condições que ela pôs saem do registro dela junto.
   const parado: CombateDoPersonagem = semCondicoesDaMantida(resto.length === 0 ? semAsMantidas : { ...semAsMantidas, mantidas: resto }, cartao.id)
   const tempo = lerTempo(cartao.campos[CAMPO_DO_TEMPO] ?? '')
+  if (mantidaDe(cartao)?.esperaAoUsar === true) return parado
   return tempo.tipo === 'recarga' ? { ...parado, recargas: { ...parado.recargas, [cartao.id]: tempo.turnos } } : parado
 }
 

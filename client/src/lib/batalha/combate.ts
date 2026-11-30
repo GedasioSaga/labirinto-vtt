@@ -1,5 +1,5 @@
 import type { Modificador } from '../personagem'
-import type { AjusteDaCondicao, BloqueioDaCondicao, CondicaoNaHabilidade, DeNovoDaCondicao, EfeitoNaVez, GuardaDaCondicao, SaidaDaCondicao, TipoDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
+import type { AgarraDaCondicao, AjusteDaCondicao, BloqueioDaCondicao, CondicaoNaHabilidade, DeNovoDaCondicao, EfeitoNaVez, GuardaDaCondicao, SaidaDaCondicao, TipoDaCondicao, TipoDoGolpe } from '../condicoes/modelo'
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { CorteDoAnula, ExcecaoDoAnula } from './anulaODano'
@@ -1118,6 +1118,11 @@ export interface SeloDaBatalha {
   daAura?: string
   /** Kit magnético (E4): o selo da pega sem teste da zona com este id; sai quando a ficha sai da zona ou a zona acaba. Só do host. */
   daZona?: string
+  /**
+   * Agarrão completo (pedido de 30/11/2026, parte 2): o id do selo par (o "Agarrado" no alvo e o "Segurando" em quem
+   * pôs, `RegrasDoSelo.agarra.segura`): um sai e o outro sai (`agarroesEmDia`, lib/batalha/agarrao.ts). Ausente = sem par. Só do host.
+   */
+  ligadoA?: string
 }
 
 /**
@@ -1208,6 +1213,11 @@ export interface RegrasDoSelo {
    * `casas` casas (sem posição, vale); a primeira peça Dano e cura com a guarda vale. Ausente = o dano fica todo em quem tem.
    */
   guarda?: GuardaDaCondicao
+  /**
+   * Agarrão completo (pedidos de 30/11/2026, partes 2, 4 e 5): o laço com quem pôs (`SeloDaBatalha.posPor`): o
+   * "Segurando" nele, arrastar ao andar, soltar ao cair ou com dano forte (lib/batalha/agarrao.ts). Ausente = sem laço.
+   */
+  agarra?: AgarraDaCondicao
 }
 
 /** Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. */

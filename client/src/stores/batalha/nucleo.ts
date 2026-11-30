@@ -10,6 +10,8 @@ import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comD
 import type { AcumuladorDaFicha, Referencia } from '../../lib/batalha/requisitos/modelo'
 import type { FatosDoGolpe } from '../../lib/batalha/valeEm'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
+import { agarroesEmDia, textoDosPares, textoDosSoltos, type ContextoDoAgarrao } from '../../lib/batalha/agarrao'
+import { textoDaLinha } from '../../lib/batalha/registro'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { recursoDoCusto, recursoDoEscudo, tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoCusto, textoDoGolpe } from '../../lib/batalha/golpe'
@@ -328,11 +330,56 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, comMudanca(cena, depois, { tipo: 'selo', autor, texto: textos.join(' · '), tokenIds: [entra.tokenId, ...(testes?.tokenIds ?? [])], reversao }))
   }
 
+  /**
+   * Agarrão completo (pedidos de 30/11/2026, partes 2 e 5): o "Segurando" em quem pôs, o par que sai junto e quem solta ao
+   * cair (`agarroesEmDia`, lib/batalha/agarrao.ts). O que mudou entra na linha nova desta gravação (o Desfazer dela devolve
+   * tudo junto: o golpe e o "Segurando"); sem linha nova, uma linha "selo" própria. Nada muda = a MESMA cena.
+   */
+  const comAgarroesEmDia = (cena: BatalhaDaCena, antes: BatalhaDaCena | undefined): BatalhaDaCena => {
+    const { turnos } = cena
+    if (!(turnos.selos ?? []).some((selo) => selo.posPor !== undefined || selo.ligadoA !== undefined)) return cena
+    const { personagens, sistema } = mesaDoRpg()
+    const recurso = recursoDeVida(sistema)
+    const criadas = catalogoDaMesa(mesa)
+    const ctx: ContextoDoAgarrao = {
+      tokenDe: (personagemId) => turnos.cartas.find((carta) => carta.personagemId === personagemId)?.tokenId ?? null,
+      caiu: (personagemId) => {
+        const personagem = personagens.find((candidato) => candidato.id === personagemId)
+        const vida = personagem === undefined || recurso === null ? null : vidaDoPersonagem(personagem, recurso)
+        return vida !== null && vida.atual <= 0
+      },
+      criarPar: (agarrado, tokenId, nome) => ({
+        ...criarSeloComACondicao(tokenId, { nome, turnos: null }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), ...(agarrado.origem === undefined ? {} : { origem: agarrado.origem }) }, criadas, null),
+        ligadoA: agarrado.id,
+      }),
+    }
+    const feito = agarroesEmDia(turnos.selos, ctx, antes?.turnos.selos ?? [])
+    if (feito.selos === turnos.selos) return cena
+    const partes: Reversao[] = [
+      ...feito.editados.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo, editado: true })),
+      ...feito.entraram.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: null })),
+      ...feito.sairam.map(({ selo }): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo })),
+    ]
+    const nomeDe = nomeDoTokenNa(turnos, personagens)
+    const texto = [...textoDosPares(feito.entraram, nomeDe), ...textoDosSoltos(feito.sairam, nomeDe)].join(' · ')
+    const novos: TurnosDaCena = { ...turnos, selos: [...feito.selos] }
+    const ultima = cena.registro[cena.registro.length - 1]
+    // A linha nova, ou a mesma linha atualizada nesta gravação (o golpe que resolve a reação reescreve a linha dele).
+    const nova = ultima !== undefined && antes?.registro[antes.registro.length - 1] !== ultima && ultima.desfeita === undefined
+    if (!nova || ultima === undefined) {
+      const tokenIds = [...new Set([...feito.entraram, ...feito.sairam.map(({ selo }) => selo)].map((selo) => selo.tokenId))]
+      return comMudanca(cena, novos, { tipo: 'selo', texto, tokenIds, reversao: partes.length === 1 ? partes[0] : { tipo: 'composta', partes } })
+    }
+    const junto = { ...ultima, texto: textoDaLinha(`${ultima.texto} · ${texto}`), reversao: { tipo: 'composta', partes: [ultima.reversao, ...partes] } satisfies Reversao }
+    return { ...cena, turnos: novos, registro: [...cena.registro.slice(0, -1), junto] }
+  }
+
   /** Troca a cena (que tem de estar ligada). As auras e as zonas sem teste entram em dia aqui, num lugar só, para todo caminho que muda selo ou ficha (D9). */
   const gravarCena = (sceneKey: string, cena: BatalhaDaCena): void => {
     // REQUISITOS E (§7.5): passar a vez (ou a rodada) cancela o pedido de ajuda que esperava; num lugar só, para todo caminho que troca a vez.
     const turnos = cena.turnos.pedidosDeAjuda === undefined ? cena.turnos : comAVezDeAgora(cena.turnos, deps.agora === undefined ? Date.now() : deps.agora())
-    set({ cenas: { ...get().cenas, [sceneKey]: comZonasEmDia(sceneKey, comAurasEmDia(sceneKey, turnos === cena.turnos ? cena : { ...cena, turnos })) } })
+    const comAgarroes = comAgarroesEmDia(turnos === cena.turnos ? cena : { ...cena, turnos }, cenaDe(sceneKey))
+    set({ cenas: { ...get().cenas, [sceneKey]: comZonasEmDia(sceneKey, comAurasEmDia(sceneKey, comAgarroes)) } })
   }
 
   /**

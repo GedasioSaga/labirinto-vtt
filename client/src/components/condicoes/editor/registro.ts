@@ -1,7 +1,8 @@
 import type { ComponentType } from 'react'
 import type { ContextoDasFrases, FraseDaCondicao } from '../../../lib/condicoes/frasesDaCondicao'
-import { AURA_DESTA_MESMA, type CondicaoMontada, type FamiliaDaPecaDaCondicao, type PecaDaCondicaoDa, type TipoDeDano } from '../../../lib/condicoes/modelo'
+import { AURA_DESTA_MESMA, SEGURA_DE_PARTIDA, type CondicaoMontada, type FamiliaDaPecaDaCondicao, type PecaDaCondicaoDa, type TipoDeDano } from '../../../lib/condicoes/modelo'
 import type { ConditionSymbol } from '../../../lib/tokenConditions'
+import { PecaAgarra } from './pecas/PecaAgarra'
 import { PecaAnula } from './pecas/PecaAnula'
 import { PecaAtaque } from './pecas/PecaAtaque'
 import { PecaDeslocamento } from './pecas/PecaDeslocamento'
@@ -150,6 +151,17 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
     novo: true,
     nova: () => ({ tipo: 'deslocamento', porcento: -50 }),
     Componente: PecaDeslocamento,
+  },
+  // Agarrão completo (pedidos de 30/11/2026): o laço com quem pôs.
+  agarra: {
+    familia: 'agarra',
+    nome: 'Agarrão',
+    faz: 'Liga quem tem a quem pôs: quem pôs fica Segurando (uma sai, a outra sai), arrasta ao andar e solta ao cair ou com dano forte.',
+    icone: 'trava',
+    cor: 'var(--lb-peca-couro)',
+    novo: true,
+    nova: () => ({ tipo: 'agarra', segura: SEGURA_DE_PARTIDA, soltaAoCair: true }),
+    Componente: PecaAgarra,
   },
   danoCura: {
     familia: 'danoCura',

@@ -120,8 +120,7 @@ function CorpoDaSaida({ saida, atributos, aoMudar }: LinhaDaSaidaProps) {
           <Texto forte>Teste por turno</Texto>
           <Texto>no fim da vez:</Texto>
           <Escolher rotulo="Atributo do teste" valor={saida.atr} opcoes={atributos} onChange={(atr) => aoMudar({ ...saida, atr })} />
-          <Texto>CD</Texto>
-          <Numero rotulo="CD" valor={saida.cd} minimo={CD_MIN} maximo={CD_MAX} onChange={(cd) => aoMudar({ ...saida, cd })} />
+          <ContraDoTeste saida={saida} atributos={atributos} aoMudar={aoMudar} />
         </>
       )
     case 'pagar':
@@ -168,10 +167,31 @@ function CorpoDoPagar({ saida, atributos, aoMudar }: { saida: SaidaPagando; atri
         <>
           <Texto>teste de</Texto>
           <Escolher rotulo="Atributo do teste" valor={saida.atr ?? ATRIBUTO_DO_PAGAR_DE_PARTIDA} opcoes={atributos} onChange={(atr) => aoMudar({ ...saida, atr })} />
-          <Texto>CD</Texto>
-          <Numero rotulo="CD" valor={saida.cd ?? CD_DE_PARTIDA} minimo={CD_MIN} maximo={CD_MAX} onChange={(cd) => aoMudar({ ...saida, cd })} />
+          <ContraDoTeste saida={{ ...saida, cd: saida.cd ?? CD_DE_PARTIDA }} atributos={atributos} aoMudar={aoMudar} />
         </>
       )}
+    </>
+  )
+}
+
+type SaidaComTeste = Extract<SaidaDaCondicao, { tipo: 'teste' | 'pagar' }>
+
+/** O valor do "contra" que quer dizer a CD fixa (o atributo de quem pôs é o id do atributo). */
+const CONTRA_A_CD = '__cd'
+
+/**
+ * Agarrão completo (pedido de 30/11/2026, parte 3): o teste é contra a CD fixa ou resistido contra um atributo de QUEM PÔS
+ * (a Força contra a Força). A CD fica gravada para quando o mestre volta a ela.
+ */
+function ContraDoTeste({ saida, atributos, aoMudar }: { saida: SaidaComTeste & { cd: number }; atributos: readonly OpcaoDaCondicao<string>[]; aoMudar: (saida: SaidaDaCondicao) => void }) {
+  const opcoes: OpcaoDaCondicao<string>[] = [{ valor: CONTRA_A_CD, rotulo: 'CD fixa' }, ...atributos.map((opcao) => ({ ...opcao, rotulo: `${opcao.rotulo} de quem pôs` }))]
+  const semContra: SaidaComTeste = { ...saida }
+  delete semContra.contra
+  return (
+    <>
+      <Texto>contra</Texto>
+      <Escolher rotulo="Contra o quê" valor={saida.contra ?? CONTRA_A_CD} opcoes={opcoes} onChange={(contra) => aoMudar(contra === CONTRA_A_CD ? semContra : { ...semContra, contra })} />
+      {saida.contra === undefined && <Numero rotulo="CD" valor={saida.cd} minimo={CD_MIN} maximo={CD_MAX} onChange={(cd) => aoMudar({ ...saida, cd })} />}
     </>
   )
 }

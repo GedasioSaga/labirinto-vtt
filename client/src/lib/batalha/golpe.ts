@@ -780,9 +780,11 @@ export function depoisDaTecnica(combate: CombateDoPersonagem, tecnica: Pick<Tecn
   let novo = combate
   if (tecnica.custo !== undefined && custoEmSp(tecnica.custo) && combate.gastouSp !== true) novo = { ...novo, gastouSp: true }
   // F2 (revisão da fatia D): a técnica mantida (Giro, Campo) liga e fica sem recarga; a recarga começa quando ela para (`pararAMantida`).
-  if (mantidaDe(tecnica.cartao) !== null) novo = comAMantida(novo, id)
-  // P1: Tempo N bloqueia N vezes do dono; a recarga desce no começo da vez, então guarda N + 1.
-  else if (tecnica.tempo.tipo === 'recarga') novo = { ...novo, recargas: { ...novo.recargas, [id]: tecnica.tempo.turnos + RECARGA_A_MAIS } }
+  const mantida = mantidaDe(tecnica.cartao)
+  if (mantida !== null) novo = comAMantida(novo, id)
+  // P1: Tempo N bloqueia N vezes do dono; a recarga desce no começo da vez, então guarda N + 1. Pedido do dono (30/11/2026):
+  // a mantida com "a espera começa ao usar" marca aqui também, a cada uso (e `pararAMantida` não a recomeça).
+  if ((mantida === null || mantida.esperaAoUsar === true) && tecnica.tempo.tipo === 'recarga') novo = { ...novo, recargas: { ...novo.recargas, [id]: tecnica.tempo.turnos + RECARGA_A_MAIS } }
   // Frente A (25/11/2026): o item que a técnica gasta sai da mochila de verdade (`gastarConsumivelNaMesa`); os usos contam só o limite.
   if (tecnica.tempo.tipo === 'usos') novo = { ...novo, usos: { ...novo.usos, [id]: (novo.usos[id] ?? 0) + 1 } }
   if (tecnica.overload) novo = { ...novo, overload: true }

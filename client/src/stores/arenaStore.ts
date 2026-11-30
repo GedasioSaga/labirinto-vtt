@@ -13,8 +13,12 @@ import {
   GRADES_DA_ARENA,
   PREFIXO_DO_TOKEN,
   tokensDaArena,
+  casaSobOPonto,
   type FichaNaGrade,
+  type GradeDaArena,
 } from '../lib/arena/grade'
+import { arrastadosPor } from '../lib/batalha/agarrao'
+import type { TurnosDaCena } from '../lib/batalha/turnos'
 import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../lib/arena/invocados'
 import { comEscolha, comRecuperacaoNaRodada, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
@@ -483,6 +487,28 @@ function encerrarALuta(): void {
 // A store
 // ───────────────────────────────────────────────────────────────────────────
 
+/**
+ * Agarrão completo (pedido de 30/11/2026, parte 4): quem segura (`tokenId`) andou de `de` para `para`; quem ele arrasta
+ * (`arrastadosPor`) anda o mesmo tanto, ou vai para a casa que ele deixou quando a do mesmo passo está ocupada ou fora da
+ * grade. Sem arrastado = os MESMOS tokens.
+ */
+function comOsArrastados(tokens: Token[], turnos: TurnosDaCena | undefined, tokenId: string, de: { x: number; y: number }, para: { x: number; y: number }, grade: GradeDaArena): Token[] {
+  const quem = turnos === undefined ? null : (personagemDoTokenNa(turnos)(tokenId) ?? null)
+  const arrastados = quem === null || turnos === undefined ? [] : arrastadosPor(turnos.selos, quem).filter((id) => id !== tokenId)
+  let depois = tokens
+  for (const id of arrastados) {
+    const preso = depois.find((candidato) => candidato.id === id)
+    if (preso === undefined) continue
+    const dentro = (ponto: { x: number; y: number }): boolean => {
+      const casa = casaSobOPonto(ponto)
+      return casa.col >= 0 && casa.row >= 0 && casa.col < grade.colunas && casa.row < grade.linhas
+    }
+    const destino = [{ x: preso.x + para.x - de.x, y: preso.y + para.y - de.y }, de].find((ponto) => dentro(ponto) && !casaOcupadaNaArena(depois, id, ponto))
+    if (destino !== undefined) depois = depois.map((candidato) => (candidato.id === id ? { ...candidato, x: destino.x, y: destino.y } : candidato))
+  }
+  return depois
+}
+
 export const useArenaStore = create<ArenaState>()((set, get) => {
   /** Muda a montagem (só montando). A mesma montagem de volta = nada. */
   const mudarMontagem = (mudar: (montagem: MontagemDaArena) => MontagemDaArena): void => {
@@ -595,8 +621,9 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
         ocupada: (ponto) => casaOcupadaNaArena(sessao.tokens, tokenId, ponto),
       })
       if (!passo.ok || (passo.x === token.x && passo.y === token.y)) return false
-      set({ sessao: { ...sessao, tokens: sessao.tokens.map((candidato) => (candidato.id === tokenId ? { ...candidato, x: passo.x, y: passo.y } : candidato)) } })
+      const andou = sessao.tokens.map((candidato) => (candidato.id === tokenId ? { ...candidato, x: passo.x, y: passo.y } : candidato))
       const batalha = batalhaDaArena.getState()
+      set({ sessao: { ...sessao, tokens: comOsArrastados(andou, batalha.cenas[CENA_DA_ARENA]?.turnos, tokenId, { x: token.x, y: token.y }, { x: passo.x, y: passo.y }, grade) } })
       if (passo.blocos > 0) batalha.somarCaminho(CENA_DA_ARENA, tokenId, passo.blocos, passo.caminho)
       // O boneco anda e o Judge (que é ele) vai junto.
       if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) batalha.moverJudge(CENA_DA_ARENA, passo.x, passo.y)

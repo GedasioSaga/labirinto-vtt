@@ -318,6 +318,13 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
       case 'danoCura':
         juntarDanoCura(peca, vezes('danoCura'), juntado)
         break
+      case 'agarra': {
+        // Agarrão completo (pedidos de 30/11/2026): a primeira peça vale; sem nada ligado, nada congela.
+        if (regras.agarra !== undefined) break
+        const { tipo: _tipo, ...agarra } = peca
+        if (Object.keys(agarra).length > 0) regras.agarra = agarra
+        break
+      }
       case 'nota':
         // Condições personalizáveis (D7): só lembra; o motor não aplica nada, a pílula mostra.
         notas.push(peca.texto)
@@ -418,7 +425,9 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   // L3 (GUA): a guarda também pede quem pôs (a parte do dano vai para ele); a posta pelo mestre não guarda ninguém.
   if (juntado.guarda !== undefined) regras.guarda = juntado.guarda
   const quemPos = pedido.quemPos?.personagemId
-  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true || regras.guarda !== undefined)) selo.posPor = quemPos
+  // Agarrão completo (partes 2 a 5): o laço e o teste resistido também pedem quem pôs.
+  const resistido = condicao.saidas.some((saida) => (saida.tipo === 'teste' || saida.tipo === 'pagar') && saida.contra !== undefined)
+  if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true || regras.guarda !== undefined || regras.agarra !== undefined || resistido)) selo.posPor = quemPos
   selo.regras = regras
   return selo
 }

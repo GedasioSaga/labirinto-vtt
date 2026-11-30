@@ -489,6 +489,8 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   // Bug do dono (30/11/2026, o Abraço Armado): a técnica mantida que para quando a condição dela sai do alvo.
   const porTurno = mecanica.custos.find((custo) => custo.quando === 'porTurno')
   if (linha.mantida !== undefined && porTurno !== undefined && mantidaParaComACondicao(porTurno, noAlvo)) linha.mantida = { ...linha.mantida, paraComACondicao: true }
+  // Pedido do dono (30/11/2026): a espera que começa ao usar.
+  if (linha.mantida !== undefined && porTurno?.esperaAoUsar === true) linha.mantida = { ...linha.mantida, esperaAoUsar: true }
   if (emQuemUsa !== null) linha.seloEmQuemUsa = emQuemUsa
   // Kit magnético (lacuna 4): o selo, a etiqueta ou os dois (basta um).
   const { exigeSelo, exigeEtiqueta } = mecanica.alvo
