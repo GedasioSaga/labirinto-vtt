@@ -3,6 +3,7 @@ import type { SeloDaBatalha, SeloDoGolpe } from './batalha/combate'
 import { comportamentoDoSelo, danoPorVezDoSelo, nomeDaCondicaoDoSelo, type SeloPeloNome } from './batalha/condicoes'
 import { comSeloNovo, criarSelo, ehNomeDeSelo, seloComACondicao, seloDepoisDasVezes } from './batalha/selos'
 import { traduzirCondicao } from './condicoes/traducao'
+import { aplicarAjuste } from './condicoes/variacao'
 import { ehDaFabrica } from './condicoes/fabrica'
 import { montarCondicao } from './condicoes/montadaDaAntiga'
 import { acenderPeloNome, apagarPeloNome, chaveDaCondicao } from './condicaoPorNome'
@@ -190,11 +191,14 @@ export function pedidosDasCondicoesDaFicha(personagem: Pick<Personagem, 'condico
     if (doCatalogo.regra === 'vida' && n > 0) proprio.porVez = n
     if (doCatalogo.regra === 'cura' && n > 0) proprio.regra = { curaRecebida: -n }
     // E3: a condição traduzida, com as pilhas da ficha (os bloqueios, o dano por tipo, as saídas...), e o ritmo descido as vezes dela.
-    const traduzido = traduzirCondicao(doCatalogo.montada, {
+    // LC-3c (nº 5 no item): a variação e a força que a peça do item pediu (o nome do espelho fica o do catálogo, a chave dele).
+    const montada = condicao.ajuste === undefined ? doCatalogo.montada : aplicarAjuste(doCatalogo.montada, condicao.ajuste)
+    const traduzido = traduzirCondicao(montada, {
       turnos: condicao.turnos,
       nome: doCatalogo.nome,
       nomeDoId: (id) => condicaoDoCatalogo(id, criadas)?.nome ?? null,
       ...(condicao.pilhas === undefined ? {} : { pilhas: condicao.pilhas }),
+      ...(condicao.forca === undefined ? {} : { forca: condicao.forca }),
     })
     pedidos.set(chave, pedidoDepoisDasVezes(seloComACondicao(proprio, traduzido), condicao.vezes ?? 0))
   }

@@ -1,4 +1,5 @@
 import type { PecasDoEfeito } from '../../types/map'
+import type { AjusteDaCondicao } from '../condicoes/modelo'
 
 /**
  * SISTEMA DE ITENS REFEITO (docs/design/itens-rework/PLANO.md §1, etapa E1): o modelo novo do item.
@@ -273,4 +274,10 @@ export type CondicaoNaFicha = {
    * já passaram desde que entrou ("a cada turno", "a partir do turno N"). Ausente = 0.
    */
   vezes?: number
+  /**
+   * LC-3c (nº 5 no item): a "Força xN" (de 2 a 5) e a variação ("Ajustar só neste item") que a peça pediu. O espelho
+   * da batalha os traduz junto das pilhas. Ausentes = a condição como o catálogo a diz (a ficha de antes lê igual).
+   */
+  forca?: number
+  ajuste?: AjusteDaCondicao
 }

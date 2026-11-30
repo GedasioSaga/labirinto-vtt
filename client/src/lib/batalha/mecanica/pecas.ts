@@ -4,7 +4,8 @@ import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { Numero, NumeroSimples, TipoQueBate } from './modelo'
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
-import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao } from '../../condicoes/modelo'
+import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao, type CondicaoNaHabilidade } from '../../condicoes/modelo'
+import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
 import { valeEmDoGolpeLido } from '../requisitos/ler'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
 
@@ -152,6 +153,12 @@ export interface CondicaoDaPeca extends PedidoDaCondicaoPosta {
    * Mecânica 9 (`precisaDaVersao9`).
    */
   ajuste?: AjusteDaCondicao
+  /**
+   * LC-3c (PENDENCIAS das condições personalizáveis, nº 5, parte 5 da LC-3): "+ Criar condição nova" na peça, a condição
+   * inteira morando nela (como a `propria` do selo dos Efeitos), com o nome da peça. Uma só entre ela, o ajuste e o "só o
+   * nome". Mecânica 9 (`precisaDaVersao9`).
+   */
+  propria?: CondicaoNaHabilidade
 }
 
 /** Uma resposta da Pergunta na hora: o que ela muda no golpe. */
@@ -829,7 +836,7 @@ export function lerPedidoDaCondicao(peca: Readonly<Record<string, unknown>>, ond
 }
 
 /** As chaves de uma `CondicaoDaPeca` gravada (a da peça, a da pega da zona e a do puxão), para o `soChaves` de quem a lê. */
-export const CHAVES_DA_CONDICAO_DA_PECA: readonly string[] = ['nome', 'turnos', 'ajuste', ...CHAVES_DO_PEDIDO_DA_CONDICAO]
+export const CHAVES_DA_CONDICAO_DA_PECA: readonly string[] = ['nome', 'turnos', 'ajuste', 'propria', ...CHAVES_DO_PEDIDO_DA_CONDICAO]
 
 /** O que `lerAjusteDaPeca` dá: a variação (ausente = nenhuma) ou o motivo de estar torta. */
 export type AjusteDaPecaLido = { ok: true; ajuste: AjusteDaCondicao | undefined } | { ok: false; motivo: string }
@@ -843,14 +850,34 @@ export function lerAjusteDaPeca(cru: unknown, pedido: PedidoDaCondicaoPosta, ond
   return { ok: true, ajuste }
 }
 
+/** O que `lerEscolhaDaPeca` dá: a variação ou a criada (ausentes = a condição pelo nome), ou o motivo de estar torta. */
+export type EscolhaDaPecaLida = { ok: true; escolha: Pick<CondicaoDaPeca, 'ajuste' | 'propria'> } | { ok: false; motivo: string }
+
+/**
+ * LC-3c (parte 5): o "Ajustar" (`lerAjusteDaPeca`) e o "+ Criar condição nova" (`propria`, com o nome da peça) de uma
+ * `CondicaoDaPeca`, pelas mesmas regras do selo dos Efeitos: uma só entre a ajustada, a criada e o "só o nome"; as pilhas
+ * pedem a condição que soma pilha. Nunca lança.
+ */
+export function lerEscolhaDaPeca(peca: Readonly<Record<string, unknown>>, pedido: PedidoDaCondicaoPosta, onde: string): EscolhaDaPecaLida {
+  const ajuste = lerAjusteDaPeca(peca.ajuste, pedido, onde)
+  if (!ajuste.ok) return ajuste
+  if (peca.propria === undefined) return { ok: true, escolha: ajuste.ajuste === undefined ? {} : { ajuste: ajuste.ajuste } }
+  const propria = lerCondicaoNaHabilidade(peca.propria)
+  if (propria === null) return { ok: false, motivo: `${onde}: a condição criada na técnica está torta` }
+  if (propria.nome !== peca.nome) return { ok: false, motivo: `${onde}: a peça e a condição criada na técnica têm nomes diferentes` }
+  if (ajuste.ajuste !== undefined || pedido.semRegra === true) return { ok: false, motivo: `${onde}: a condição é uma só (a ajustada, a criada na técnica ou só o nome)` }
+  if (pedido.pilhas !== undefined && propria.prazo.deNovo !== 'pilha') return { ok: false, motivo: `${onde}: "aplica N pilhas" só vale na condição que soma uma pilha` }
+  return { ok: true, escolha: { propria } }
+}
+
 function condicao(valor: unknown, onde: string): CondicaoDaPeca {
   const ondeDela = `${onde} (condição)`
   const peca = registro(valor, ondeDela)
   soChaves(peca, CHAVES_DA_CONDICAO_DA_PECA, ondeDela)
   const pedido = pedidoDaCondicao(peca, ondeDela)
-  const ajuste = lerAjusteDaPeca(peca.ajuste, pedido, ondeDela)
-  if (!ajuste.ok) torta(ajuste.motivo)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(peca.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`), ...pedido, ...(ajuste.ajuste === undefined ? {} : { ajuste: ajuste.ajuste }) }
+  const escolha = lerEscolhaDaPeca(peca, pedido, ondeDela)
+  if (!escolha.ok) torta(escolha.motivo)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(peca.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`), ...pedido, ...escolha.escolha }
 }
 
 function atributo(valor: unknown, onde: string): string {

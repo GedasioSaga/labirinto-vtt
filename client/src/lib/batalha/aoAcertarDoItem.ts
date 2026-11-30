@@ -1,4 +1,5 @@
 import type { CondicaoPropria } from '../../types/map'
+import type { AjusteDaCondicao } from '../condicoes/modelo'
 import { condicaoDoCatalogoPeloNome } from '../condicoes/catalogo'
 import { curaComAsCondicoes, porCondicao, type DuracaoDaCondicao, type PedidoDeCondicao } from '../condicoes/naFicha'
 import { danoExtraDobra, pecasDoItemLidas, type PecaDeAtributo, type PecaDoItem } from '../itens/pecasDoItem'
@@ -34,6 +35,15 @@ export interface CondicaoDoAcerto {
   n?: number
   /** Pedido de 26/11: o "depois de X turnos" da peça (vai junto para a ficha). */
   gatilho?: GatilhoDaCondicao
+  /** LC-3c (nº 5 no item): as pilhas, a força e a variação que a peça pede (na ficha e no selo da batalha). */
+  pilhas?: number
+  forca?: number
+  ajuste?: AjusteDaCondicao
+}
+
+/** O pedido da peça (pilhas, força, ajuste) só com o que ela tem: sem nada, o objeto de antes. */
+function pedidoDaPeca(peca: Pick<CondicaoDoAcerto, 'pilhas' | 'forca' | 'ajuste'>): Pick<CondicaoDoAcerto, 'pilhas' | 'forca' | 'ajuste'> {
+  return { ...(peca.pilhas === undefined ? {} : { pilhas: peca.pilhas }), ...(peca.forca === undefined ? {} : { forca: peca.forca }), ...(peca.ajuste === undefined ? {} : { ajuste: peca.ajuste }) }
 }
 
 /** O que o acerto do item faz além do dano de cima. */
@@ -73,7 +83,7 @@ export function efeitosAoAcertar(blocos: BlocosDoItem | undefined): EfeitosAoAce
   const efeitos: EfeitosAoAcertar = { condicoes: [], danoExtra: 0, empurrar: 0 }
   const atributos: PecaDeAtributo[] = []
   for (const peca of pecasDoItemLidas(blocos.aoAcertar)) {
-    if (peca.tipo === 'condicao') efeitos.condicoes.push({ nome: peca.nome, duracao: duracaoDaPeca(peca), ...(peca.n === undefined ? {} : { n: peca.n }), ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }) })
+    if (peca.tipo === 'condicao') efeitos.condicoes.push({ nome: peca.nome, duracao: duracaoDaPeca(peca), ...(peca.n === undefined ? {} : { n: peca.n }), ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }), ...pedidoDaPeca(peca) })
     else if (peca.tipo === 'dano' && !danoExtraDobra(blocos, peca)) efeitos.danoExtra += peca.valor
     else if (peca.tipo === 'empurrar') efeitos.empurrar = Math.min(EMPURRAR_MAX, efeitos.empurrar + peca.casas)
     else if (peca.tipo === 'status' || peca.tipo === 'diminui') atributos.push(peca)
@@ -144,7 +154,7 @@ export function aoAcertarDoGolpe(efeitos: EfeitosAoAcertar, origem: string): AoA
 export function pedidoDaCondicao(condicao: CondicaoDoAcerto, origem: string, criadas: readonly CondicaoPropria[]): PedidoDeCondicao | null {
   const doCatalogo = condicaoDoCatalogoPeloNome(condicao.nome, criadas)
   if (doCatalogo === null) return null
-  return { condId: doCatalogo.id, duracao: condicao.duracao, ...(condicao.n === undefined ? {} : { n: condicao.n }), origem, ...(condicao.gatilho === undefined ? {} : { gatilho: condicao.gatilho }) }
+  return { condId: doCatalogo.id, duracao: condicao.duracao, ...(condicao.n === undefined ? {} : { n: condicao.n }), origem, ...(condicao.gatilho === undefined ? {} : { gatilho: condicao.gatilho }), ...pedidoDaPeca(condicao) }
 }
 
 /** Põe as condições do acerto na ficha, uma depois da outra (a mesma de novo renova). A MESMA ficha quando nenhuma entra. */

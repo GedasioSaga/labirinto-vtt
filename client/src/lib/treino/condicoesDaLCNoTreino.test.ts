@@ -93,13 +93,17 @@ const VENENO_AJUSTADO = 9
 const ENVENENADOR = 'Envenenador'
 const ALVO = 'Alvo'
 
-/** A luta: o Envenenador bate com o Corte Sujo, cuja Pergunta põe o Envenenado (o de fábrica, ou o ajustado para 9). */
-function tiquesDoVeneno(ajustado: boolean): number[] {
-  const condicao: CondicaoDaPeca = {
-    nome: ENVENENADO.nome,
-    turnos: 2,
-    ...(ajustado ? { ajuste: { rotulo: 'Corte Sujo', pecas: ENVENENADO.pecas.map((peca) => (peca.tipo === 'vez' ? { ...peca, v: VENENO_AJUSTADO } : peca)) } } : {}),
-  }
+/** As peças do Envenenado com a vida por vez trocada para 9. */
+const PECAS_DE_9 = ENVENENADO.pecas.map((peca) => (peca.tipo === 'vez' ? { ...peca, v: VENENO_AJUSTADO } : peca))
+/** LC-3c (parte 5): a Gosma, criada na peça ("+ Criar condição nova"): o Envenenado de 9 por pilha, com outro nome. */
+const GOSMA: CondicaoNaHabilidade = { nome: 'Gosma', cor: ENVENENADO.cor, simbolo: ENVENENADO.simbolo, tipo: ENVENENADO.tipo, pecas: PECAS_DE_9, prazo: ENVENENADO.prazo, saidas: ENVENENADO.saidas }
+
+/** A luta: o Envenenador bate com o Corte Sujo, cuja Pergunta põe o Envenenado (o de fábrica, ou o ajustado para 9) ou a Gosma criada na peça. */
+function tiquesDoVeneno(como: 'fabrica' | 'ajustado' | 'criada'): number[] {
+  const condicao: CondicaoDaPeca =
+    como === 'criada'
+      ? { nome: GOSMA.nome, turnos: 2, propria: GOSMA }
+      : { nome: ENVENENADO.nome, turnos: 2, ...(como === 'ajustado' ? { ajuste: { rotulo: 'Corte Sujo', pecas: PECAS_DE_9 } } : {}) }
   const envenenadorBase = lutador(ENVENENADOR, 400)
   const envenenador = comAs(envenenadorBase, [
     tecnica('Corte Sujo', envenenadorBase, (golpe) => ({
@@ -114,7 +118,7 @@ function tiquesDoVeneno(ajustado: boolean): number[] {
   const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: envenenador, lado: 'a' }, { ficha: alvo, lado: 'b' }]), semente: SEMENTE, opcoes: OPCOES })
   const tiques: number[] = []
   while (luta.resumo() === null) {
-    const venenos = selosChamados(luta, ENVENENADO.nome)
+    const venenos = selosChamados(luta, condicao.nome)
     const antes = hpDe(luta, ALVO)
     const passo = luta.passo()
     const depois = hpDe(luta, ALVO)
@@ -136,13 +140,19 @@ describe('as condições da LC na luta de teste (M0, lacunas do auditor do bloco
   })
 
   it('LC-2 nº 5: o Envenenado ajustado na Pergunta tira 9 por pilha na vez; o de fábrica, 3', () => {
-    const deFabrica = tiquesDoVeneno(false)
+    const deFabrica = tiquesDoVeneno('fabrica')
     expect(deFabrica.length).toBeGreaterThan(0)
     expect(deFabrica.every((tique) => tique > 0 && tique % VENENO_DA_VEZ === 0)).toBe(true)
 
-    const ajustado = tiquesDoVeneno(true)
+    const ajustado = tiquesDoVeneno('ajustado')
     expect(ajustado.length).toBeGreaterThan(0)
     expect(ajustado.every((tique) => tique > 0 && tique % VENENO_AJUSTADO === 0)).toBe(true)
     expect(ajustado.reduce((soma, tique) => soma + tique, 0)).toBeGreaterThan(deFabrica.reduce((soma, tique) => soma + tique, 0))
+  })
+
+  it('LC-3c (parte 5): a Gosma criada na Pergunta ("+ Criar condição nova" na peça) tira 9 por pilha na vez', () => {
+    const criada = tiquesDoVeneno('criada')
+    expect(criada.length).toBeGreaterThan(0)
+    expect(criada.every((tique) => tique > 0 && tique % VENENO_AJUSTADO === 0)).toBe(true)
   })
 })

@@ -4,7 +4,8 @@ import { CONDICOES_NA_FICHA_MAX, condicoesDaFichaLidas } from '../itens/leitura'
 import type { CondicaoNaFicha, GatilhoDaCondicao } from '../itens/modelo'
 import type { Personagem } from '../personagem'
 import { condicaoDoCatalogo, type CondicaoDoCatalogo } from './catalogo'
-import { TETO_DE_PILHAS_PADRAO, type PecaDaCondicaoDa } from './modelo'
+import { TETO_DE_PILHAS_PADRAO, type AjusteDaCondicao, type CondicaoMontada, type PecaDaCondicaoDa } from './modelo'
+import { aplicarAjuste } from './variacao'
 import { quantoDoEfeito, type VidaNaHora } from '../batalha/condicoes'
 
 /**
@@ -63,6 +64,18 @@ export interface PedidoDeCondicao {
   origem?: string
   /** O "depois de X turnos" da peça que pôs (vence o do catálogo). Renovar zera a conta. */
   gatilho?: GatilhoDaCondicao
+  /**
+   * LC-3c (nº 5 no item): "Aplica N pilhas" (as de partida, no teto da condição; ao renovar, soma N), a "Força xN" e o
+   * "Ajustar só neste item" (a variação). Os três ficam na condição posta e o espelho da batalha os lê.
+   */
+  pilhas?: number
+  forca?: number
+  ajuste?: AjusteDaCondicao
+}
+
+/** A condição do catálogo como o pedido a quer: com a variação, quando há. */
+function montadaDoPedido(doCatalogo: CondicaoDoCatalogo, ajuste: AjusteDaCondicao | undefined): CondicaoMontada {
+  return ajuste === undefined ? doCatalogo.montada : aplicarAjuste(doCatalogo.montada, ajuste)
 }
 
 function numeroDaRegra(condicao: CondicaoDoCatalogo, pedido: number | undefined): number | null {
@@ -91,8 +104,11 @@ export function porCondicao(personagem: Personagem, pedido: PedidoDeCondicao, cr
   const doCatalogo = condicaoDoCatalogo(pedido.condId, criadas)
   if (doCatalogo === null) return personagem
   const prazo = prazoDoPedido(pedido.duracao)
-  const n = numeroDaRegra(doCatalogo, pedido.n)
-  if (prazo === null || (doCatalogo.regra !== 'narra' && n === null)) return personagem
+  // LC-3c: com pilhas, força ou ajuste, o número é o da condição (multiplicado), como no selo da técnica: o `n` do
+  // catálogo não vira número próprio (ele venceria a regra no espelho e fora da batalha). Só o `n` pedido vale.
+  const comPedido = pedido.pilhas !== undefined || pedido.forca !== undefined || pedido.ajuste !== undefined
+  const n = comPedido && pedido.n === undefined ? null : numeroDaRegra(doCatalogo, pedido.n)
+  if (prazo === null || (!comPedido && doCatalogo.regra !== 'narra' && n === null)) return personagem
   const atuais = condicoesDe(personagem)
   // PENDENCIAS do rework, nº 4: as mesmas regras de entrada da batalha (`entradaDoSelo`, lib/batalha/selos.ts).
   // A Contra-condição que IMPEDE esta, já posta, barra a entrada (o Molhado com o Queimando).
@@ -100,14 +116,17 @@ export function porCondicao(personagem: Personagem, pedido: PedidoDeCondicao, cr
   const antiga = atuais.find((condicao) => condicao.condId === pedido.condId)
   if (antiga === undefined && atuais.length >= CONDICOES_NA_FICHA_MAX) return personagem
   // "Se ganhar de novo" da condição: nada muda, soma uma pilha (até o teto, o prazo fica), ou o prazo recomeça (abaixo).
-  const { deNovo, teto } = doCatalogo.montada.prazo
+  const { deNovo, teto } = montadaDoPedido(doCatalogo, pedido.ajuste).prazo
+  const tetoDasPilhas = teto ?? TETO_DE_PILHAS_PADRAO
   if (antiga !== undefined && deNovo === 'nada') return personagem
   if (antiga !== undefined && deNovo === 'pilha') {
     const antes = antiga.pilhas ?? 1
-    const pilhas = Math.min(teto ?? TETO_DE_PILHAS_PADRAO, antes + 1)
+    const pilhas = Math.min(tetoDasPilhas, antes + (pedido.pilhas ?? 1))
     return pilhas <= antes ? personagem : comCondicoesNaFicha(personagem, atuais.map((condicao) => (condicao === antiga ? { ...antiga, pilhas } : condicao)))
   }
   const origem = pedido.origem?.trim() ?? ''
+  // LC-3c: as pilhas de partida só na condição que soma pilha, no teto dela (1 = a ausência).
+  const pilhas = deNovo === 'pilha' && pedido.pilhas !== undefined ? Math.min(tetoDasPilhas, pedido.pilhas) : 1
   const posta: CondicaoNaFicha = {
     id: antiga?.id ?? novoId(),
     condId: pedido.condId,
@@ -115,6 +134,9 @@ export function porCondicao(personagem: Personagem, pedido: PedidoDeCondicao, cr
     ...(n === null ? {} : { n }),
     ...(origem === '' ? {} : { origem }),
     ...(pedido.gatilho === undefined ? {} : { gatilho: pedido.gatilho }),
+    ...(pilhas > 1 ? { pilhas } : {}),
+    ...(pedido.forca === undefined ? {} : { forca: pedido.forca }),
+    ...(pedido.ajuste === undefined ? {} : { ajuste: pedido.ajuste }),
   }
   // Ao ENTRAR (não ao renovar), a Contra-condição dela apaga as que lista (o Molhado apaga o Queimando).
   const apaga = antiga === undefined ? (contraDe(pedido.condId, criadas)?.apaga ?? []) : []
@@ -184,18 +206,23 @@ export function pendentesDoComecoDaVez(personagem: Pick<Personagem, 'condicoes'>
     // turno é um só); a 1ª fixa do começo leva o `n` próprio de quem pôs (D4), como antes.
     let proprio = condicao.n
     let dano = 0
-    for (const peca of pecasDeVida(doCatalogo, 'tira')) {
+    for (const peca of pecasDeVida(condicao, doCatalogo, 'tira')) {
       const vaiOProprio = proprio !== undefined && peca.quando === 'comeco' && peca.conta === 'fixo'
-      dano += vaiOProprio && proprio !== undefined ? proprio : quantoNaFicha(peca, condicao.pilhas ?? 1, vida)
+      dano += vaiOProprio && proprio !== undefined ? proprio : quantoNaFicha(peca, vezesDaPosta(condicao), vida)
       if (vaiOProprio) proprio = undefined
     }
     return dano > 0 ? [{ condicaoId: condicao.id, condId: condicao.condId, nome: doCatalogo.nome, dano }] : []
   })
 }
 
-/** Os Efeitos na vez de vida da condição que tiram (`tira`) ou dão (`da`) por turno, fora o "ao entrar" e o que rouba. */
-function pecasDeVida(doCatalogo: CondicaoDoCatalogo, faz: 'tira' | 'da'): PecaDaCondicaoDa<'vez'>[] {
-  return doCatalogo.montada.pecas.filter((peca): peca is PecaDaCondicaoDa<'vez'> => peca.tipo === 'vez' && peca.recurso === 'vida' && peca.faz === faz && peca.quando !== 'entrar' && peca.rouba !== true && peca.v > 0)
+/** LC-3c: as pilhas vezes a força da condição posta (a força do item multiplica o mesmo que as pilhas, D6). */
+function vezesDaPosta(condicao: Pick<CondicaoNaFicha, 'pilhas' | 'forca'>): number {
+  return (condicao.pilhas ?? 1) * (condicao.forca ?? 1)
+}
+
+/** Os Efeitos na vez de vida da condição que tiram (`tira`) ou dão (`da`) por turno, fora o "ao entrar" e o que rouba. LC-3c: a variação da posta vale. */
+function pecasDeVida(posta: Pick<CondicaoNaFicha, 'ajuste'>, doCatalogo: CondicaoDoCatalogo, faz: 'tira' | 'da'): PecaDaCondicaoDa<'vez'>[] {
+  return montadaDoPedido(doCatalogo, posta.ajuste).pecas.filter((peca): peca is PecaDaCondicaoDa<'vez'> => peca.tipo === 'vez' && peca.recurso === 'vida' && peca.faz === faz && peca.quando !== 'entrar' && peca.rouba !== true && peca.v > 0)
 }
 
 /** Quanto a peça mexe na ficha: o fixo vezes as pilhas (D7), ou a % da vida da ficha agora (sem a vida, 0). */
@@ -208,7 +235,7 @@ function quantoNaFicha(peca: PecaDaCondicaoDa<'vez'>, pilhas: number, vida: Vida
 export function mexeNaVidaPorTurno(personagem: Pick<Personagem, 'condicoes'>, criadas: readonly CondicaoPropria[]): boolean {
   return condicoesDe(personagem).some((condicao) => {
     const doCatalogo = condicaoDoCatalogo(condicao.condId, criadas)
-    return doCatalogo !== null && (pecasDeVida(doCatalogo, 'tira').length > 0 || pecasDeVida(doCatalogo, 'da').length > 0)
+    return doCatalogo !== null && (pecasDeVida(condicao, doCatalogo, 'tira').length > 0 || pecasDeVida(condicao, doCatalogo, 'da').length > 0)
   })
 }
 
@@ -221,7 +248,7 @@ export function vidaQueAsCondicoesDao(personagem: Pick<Personagem, 'condicoes'>,
   for (const condicao of condicoesDe(personagem)) {
     const doCatalogo = condicaoDoCatalogo(condicao.condId, criadas)
     if (doCatalogo === null) continue
-    for (const peca of pecasDeVida(doCatalogo, 'da')) cura += quantoNaFicha(peca, condicao.pilhas ?? 1, vida)
+    for (const peca of pecasDeVida(condicao, doCatalogo, 'da')) cura += quantoNaFicha(peca, vezesDaPosta(condicao), vida)
   }
   return cura
 }

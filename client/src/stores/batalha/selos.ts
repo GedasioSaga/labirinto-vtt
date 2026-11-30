@@ -180,6 +180,10 @@ function seloDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGo
 function selosDasCondicoesDoAcerto(aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes'>, criadas: readonly CondicaoPropria[]): SeloDoGolpe[] {
   return aoAcertar.condicoes.flatMap((condicao): SeloDoGolpe[] => {
     const pedido: SeloDoGolpe = { nome: condicao.nome, turnos: typeof condicao.duracao === 'number' ? condicao.duracao : null, natureza: 'debuff' }
+    // LC-3c (nº 5 no item): as pilhas, a força e a variação vão no pedido, como as do selo da técnica (`pedidoComACondicao` resolve).
+    if (condicao.pilhas !== undefined) pedido.pilhas = condicao.pilhas
+    if (condicao.forca !== undefined) pedido.forca = condicao.forca
+    if (condicao.ajuste !== undefined) pedido.ajuste = condicao.ajuste
     // Rework das condições (D4): só o número próprio da peça do item vai no pedido; a regra da condição vem da tradução (`seloDoGolpe`).
     const doCatalogo = condicao.n === undefined ? null : condicaoDoCatalogoPeloNome(condicao.nome, criadas)
     const n = condicao.n ?? 0

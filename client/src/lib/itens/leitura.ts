@@ -19,7 +19,8 @@ import {
   type UsoDoItem,
 } from './modelo'
 import { gatilhoLido, TURNOS_DO_GATILHO_MAX } from './pecasDoItem'
-import { lerPilhas } from '../condicoes/leitura'
+import { lerAjusteDaCondicao, lerPilhas } from '../condicoes/leitura'
+import { FORCA_MAX, FORCA_MIN } from '../condicoes/modelo'
 import { etiquetasLidas } from '../batalha/etiquetas'
 
 /**
@@ -284,6 +285,11 @@ export function condicoesDaFichaLidas(value: unknown): CondicaoNaFicha[] | undef
     if (pilhas !== null) condicao.pilhas = pilhas
     const vezes = inteiroEntre(bruta.vezes, 1, TURNOS_MAX)
     if (vezes !== null) condicao.vezes = vezes
+    // LC-3c (nº 5 no item): a força (de 2 a 5; 1 é a ausência) e a variação da peça que a pôs. Torta = ausente.
+    const forca = inteiroEntre(bruta.forca, FORCA_MIN + 1, FORCA_MAX)
+    if (forca !== null) condicao.forca = forca
+    const ajuste = bruta.ajuste === undefined ? null : lerAjusteDaCondicao(bruta.ajuste)
+    if (ajuste !== null) condicao.ajuste = ajuste
     vistas.add(bruta.id)
     lidas.push(condicao)
     if (lidas.length >= CONDICOES_NA_FICHA_MAX) break

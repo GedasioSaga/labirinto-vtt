@@ -1,5 +1,7 @@
 import type { PecasDoEfeito } from '../../types/map'
 import { lerPecas, type PecaDa, type PecaDaMecanica } from '../batalha/mecanica/pecas'
+import { lerAjusteDaCondicao } from '../condicoes/leitura'
+import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao } from '../condicoes/modelo'
 import { ehDuracaoDaPeca, type BlocosDoItem, type DuracaoDaPeca, type GatilhoDaCondicao, type PecaDoGatilho } from './modelo'
 
 /**
@@ -24,9 +26,25 @@ export type DuracaoNoEditor = DuracaoDaPeca
  * a mesa só move na E6c); `curar` = a cura; `tirar` = tirar condição pelo nome (`null` = todas).
  */
 export type PecaSimplesDoItem =
-  | (Extract<PecaDoGatilho, { tipo: 'condicao' }> & { gatilho?: GatilhoDaCondicao })
+  | (Extract<PecaDoGatilho, { tipo: 'condicao' }> & { gatilho?: GatilhoDaCondicao } & PedidoDaCondicaoDoItem)
   | Exclude<PecaDoGatilho, { tipo: 'condicao' }>
   | { tipo: 'empurrar'; casas: number }
+
+/**
+ * LC-3c (PENDENCIAS das condições personalizáveis, nº 5 no item): o que o item pede da condição que põe, como o selo
+ * da técnica: "Aplica N pilhas" (de 2 a `PILHAS_MAX`), "Força xN" (de 2 a `FORCA_MAX`) e o "Ajustar só neste item" (a
+ * variação, com o rótulo = o nome do item). Tudo opcional; ausente = a peça de antes, gravada igual. Só na peça
+ * Condição do bloco: a peça do gatilho ("depois de X turnos") continua só com o nome (decisão do Claude, 30/11).
+ */
+export type PedidoDaCondicaoDoItem = { pilhas?: number; forca?: number; ajuste?: AjusteDaCondicao }
+
+/** As pilhas, a força e o ajuste de um selo guardado (o mesmo juiz do leitor da mecânica; torto = ausente). */
+function pedidoDoSeloLido(efeito: Record<string, unknown>): PedidoDaCondicaoDoItem {
+  const pilhas = inteiro(efeito.pilhas, 2, PILHAS_MAX)
+  const forca = inteiro(efeito.forca, FORCA_MIN + 1, FORCA_MAX)
+  const ajuste = efeito.ajuste === undefined ? null : lerAjusteDaCondicao(efeito.ajuste)
+  return { ...(pilhas === null ? {} : { pilhas }), ...(forca === null ? {} : { forca }), ...(ajuste === null ? {} : { ajuste }) }
+}
 
 /**
  * Pedido de 27/11/2026 ("os itens eles conseguem dar e diminuir status?"): o "Muda atributo" e o
@@ -125,7 +143,7 @@ export function pecaDoEfeitoGuardado(efeito: unknown): PecaSimplesDoItem | null 
     const porTurno = ehRegistro(efeito.porTurno) && ehRegistro(efeito.porTurno.quanto) ? inteiro(efeito.porTurno.quanto.fixo, 1, NUMERO_DO_ITEM_MAX) : null
     const n = regra !== null ? -regra : porTurno
     const gatilho = gatilhoLido(efeito.gatilho)
-    return { tipo: 'condicao', nome: efeito.nome, duracao, ...(n === null ? {} : { n }), ...(gatilho === undefined ? {} : { gatilho }) }
+    return { tipo: 'condicao', nome: efeito.nome, duracao, ...(n === null ? {} : { n }), ...(gatilho === undefined ? {} : { gatilho }), ...pedidoDoSeloLido(efeito) }
   }
   if (efeito.tipo === 'cura' && ehRegistro(efeito.quanto)) {
     const fixo = inteiro(efeito.quanto.fixo, 1, NUMERO_DO_ITEM_MAX)

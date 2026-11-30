@@ -161,8 +161,13 @@ export function pecaDePartida(tipo: PecaSimplesDoItem['tipo'], condicoes: readon
 function seloDaPecaDeCondicao(peca: Extract<PecaSimplesDoItem, { tipo: 'condicao' }>, criadas: readonly CondicaoPropria[] = []): Extract<Efeito, { tipo: 'selo' }> {
   const regra = regraDaCondicaoPeloNome(peca.nome, criadas)
   const duracao = peca.duracao === 'fim' ? 'ateTirar' : peca.duracao
+  const gatilho = peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }
+  // LC-3c (nº 5 no item): pilhas e força como no selo da técnica; sem elas, o selo de antes byte a byte.
+  const pedido = { ...(peca.pilhas === undefined ? {} : { pilhas: peca.pilhas }), ...(peca.forca === undefined ? {} : { forca: peca.forca }) }
+  // A variação diz o que a condição faz (o leitor da mecânica recusa a natureza e a regra de antes junto dela): sem o `n`.
+  if (peca.ajuste !== undefined) return { tipo: 'selo', nome: peca.nome, duracao, ...gatilho, ajuste: peca.ajuste, ...pedido }
   // Pedido de 26/11: o "depois de X turnos" vai no selo, depois das outras chaves (sem ele, o selo de antes byte a byte).
-  const base: Extract<Efeito, { tipo: 'selo' }> = { tipo: 'selo', nome: peca.nome, duracao, natureza: 'debuff', ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }) }
+  const base: Extract<Efeito, { tipo: 'selo' }> = { tipo: 'selo', nome: peca.nome, duracao, natureza: 'debuff', ...gatilho, ...pedido }
   if (regra === 'cura' && peca.n !== undefined) return { ...base, regra: { curaRecebida: -Math.min(100, Math.max(1, peca.n)) } }
   if (regra === 'vida' && peca.n !== undefined) return { ...base, porTurno: { recurso: 'hp', quanto: { fixo: peca.n }, direto: true } }
   return base

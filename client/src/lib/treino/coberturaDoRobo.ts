@@ -147,7 +147,11 @@ export const COBERTURA_DOS_EFEITOS = {
  * Versão 7 (condições personalizáveis): a condição que o selo põe (a variação, a própria) e o pedido dela. O motor resolve
  * tudo. LC-2 (nº 5, versão 9): o `ajuste` vale também na condição das peças (`CondicaoDaPeca`: Pergunta, Imbuir, Gatilho,
  * Zona, Mover, Invocação ao nascer), pelo mesmo `seloDaCondicao` → `pedidoComACondicao` da luta de teste. O caso de robô:
- * o Envenenado ajustado na Pergunta tira 9 por pilha, o de fábrica 3 (`condicoesDaLCNoTreino.test.ts`).
+ * o Envenenado ajustado na Pergunta tira 9 por pilha, o de fábrica 3 (`condicoesDaLCNoTreino.test.ts`). LC-3c (parte 5,
+ * versão 9): a `propria` também vale na condição das peças ("+ Criar condição nova"), pelo mesmo caminho; o caso: a
+ * Gosma criada na Pergunta tira 9 por pilha (o mesmo arquivo). LC-3c (nº 5 no item): pilhas, força e ajuste também na
+ * condição do item; a luta de teste não usa item (a linha `item`, abaixo, segue `pula` até a B5), e o caso do motor
+ * pelos dois caminhos (a ficha e o selo da batalha) está em `stores/batalhaFabrica.condicaoDoItem.test.ts`.
  */
 export const COBERTURA_DA_CONDICAO_POSTA = {
   ajuste: MOTOR,
@@ -320,7 +324,8 @@ export const COBERTURA_DOS_PEDIDOS = {
   destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
   /**
    * LC-3 (nº 15): o "Ao acertar" do item lê a condição criada pelo catálogo da mesa (`catalogoDeCondicoes`), como a
-   * técnica; quando a B5 puser o robô a usar item, a condição do acerto já vem do mesmo `pedidoComACondicao`.
+   * técnica; quando a B5 puser o robô a usar item, a condição do acerto já vem do mesmo `pedidoComACondicao`. LC-3c: as
+   * pilhas, a força e o ajuste da peça Condição do item vão no mesmo pedido (o caso de robô entra com a B5).
    */
   item: pula(SEM_ITENS),
   rolar: SEMPRE,

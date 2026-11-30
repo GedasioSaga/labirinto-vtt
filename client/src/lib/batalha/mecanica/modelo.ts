@@ -2,7 +2,7 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, devolveCombinavel, invocacaoDaVersao8, lerAjusteDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
+import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, devolveCombinavel, invocacaoDaVersao8, lerEscolhaDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 // Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
@@ -678,9 +678,9 @@ export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && devolveCombinavel(peca)) || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'foraDaVez')
 }
 
-/** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade". */
+/** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade"; LC-3c: ou a criada na peça ("+ Criar condição nova"). */
 function ajustada(condicao: CondicaoDaPeca | undefined): boolean {
-  return condicao?.ajuste !== undefined
+  return condicao?.ajuste !== undefined || condicao?.propria !== undefined
 }
 
 /** O efeito só da 9: a própria do selo com o símbolo digitado, e a condição ajustada da zona e do puxão. */
@@ -1145,12 +1145,12 @@ function condicaoAoChegar(valor: unknown, onde: string): CondicaoDaPeca {
   return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoEAjusteNaCondicao(peca, ondeDela) }
 }
 
-/** LC-2 (nº 5): o pedido e o "Ajustar" da condição posta (a da zona e a do puxão), pelos leitores das peças. */
-function pedidoEAjusteNaCondicao(peca: Record<string, unknown>, onde: string): PedidoDaCondicaoPosta & Pick<CondicaoDaPeca, 'ajuste'> {
+/** LC-2 (nº 5): o pedido e o "Ajustar" da condição posta (a da zona e a do puxão), pelos leitores das peças. LC-3c: e a criada (`propria`). */
+function pedidoEAjusteNaCondicao(peca: Record<string, unknown>, onde: string): PedidoDaCondicaoPosta & Pick<CondicaoDaPeca, 'ajuste' | 'propria'> {
   const pedido = pedidoNaCondicao(peca, onde)
-  const ajuste = lerAjusteDaPeca(peca.ajuste, pedido, onde)
-  if (!ajuste.ok) torta(ajuste.motivo)
-  return ajuste.ajuste === undefined ? pedido : { ...pedido, ajuste: ajuste.ajuste }
+  const escolha = lerEscolhaDaPeca(peca, pedido, onde)
+  if (!escolha.ok) torta(escolha.motivo)
+  return { ...pedido, ...escolha.escolha }
 }
 
 /** E3: o Mover (quem anda, para onde, quantas casas, o teste, a colisão e a condição do puxão). */
