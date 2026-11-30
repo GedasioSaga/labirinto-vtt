@@ -24,8 +24,10 @@ export function fraseDaPecaDoGatilho(peca: PecaDoGatilho): string {
   }
 }
 
-/** O gatilho em palavras: "depois de 3 turnos: Atordoado por 1 turno, e some" / "a cada 2 turnos: 30 de dano". */
+/** O gatilho em palavras: "depois de 3 turnos: Atordoado por 1 turno, e some" / "a cada 2 turnos: 30 de dano" / "ao chegar a 5 pilhas: Paralisado por 1 turno, e some". */
 export function fraseDoGatilho(gatilho: GatilhoDaCondicao): string {
-  const quando = gatilho.vezes === 'cada' ? `a cada ${gatilho.turnos === 1 ? 'turno' : `${gatilho.turnos} turnos`}` : `depois de ${gatilho.turnos === 1 ? '1 turno' : `${gatilho.turnos} turnos`}`
+  const quando = gatilho.pilhas !== undefined
+    ? `ao chegar a ${gatilho.pilhas} pilhas`
+    : gatilho.vezes === 'cada' ? `a cada ${gatilho.turnos === 1 ? 'turno' : `${gatilho.turnos} turnos`}` : `depois de ${gatilho.turnos === 1 ? '1 turno' : `${gatilho.turnos} turnos`}`
   return `${quando}: ${gatilho.pecas.map(fraseDaPecaDoGatilho).join(', ')}${gatilho.aoDisparar === 'some' ? ', e some' : ''}`
 }

@@ -73,9 +73,23 @@ export function contarUmTurnoDoGatilho<T extends ContaDoGatilho>(item: T, gatilh
   return { item: gatilho.vezes === 'cada' ? zerado : { ...zerado, gatilhoFeito: true }, dispara: true }
 }
 
-/** Um turno a mais na conta do gatilho. `condicao: null` = ela sai (disparou e some). */
+/**
+ * L5 (PIL): o gatilho "Ao chegar a N pilhas" (`GatilhoDaCondicao.pilhas`), a MESMA regra para a condição da ficha e
+ * para o selo da batalha. Com N pilhas ou mais e ainda sem disparar: dispara; "some" = `item: null`, "continua" = fica
+ * com `gatilhoFeito` (não dispara de novo). Sem o N, abaixo dele ou já disparado: o MESMO item, sem disparar.
+ */
+export function estourarAsPilhas<T extends ContaDoGatilho & { pilhas?: number }>(item: T, gatilho: Pick<GatilhoDaCondicao, 'pilhas' | 'aoDisparar'>): { item: T | null; dispara: boolean } {
+  if (gatilho.pilhas === undefined || item.gatilhoFeito === true || (item.pilhas ?? 1) < gatilho.pilhas) return { item, dispara: false }
+  if (gatilho.aoDisparar === 'some') return { item: null, dispara: true }
+  return { item: { ...item, gatilhoFeito: true }, dispara: true }
+}
+
+/**
+ * Um turno a mais na conta do gatilho. `condicao: null` = ela sai (disparou e some). L5 (PIL): o de pilhas não conta
+ * turno; o fim da vez confere se já juntou as N (a condição posta na ficha com as pilhas de uma vez, ou somadas).
+ */
 function contarUmTurno(condicao: CondicaoNaFicha, gatilho: GatilhoDaCondicao): { condicao: CondicaoNaFicha | null; dispara: boolean } {
-  const contado = contarUmTurnoDoGatilho(condicao, gatilho)
+  const contado = gatilho.pilhas === undefined ? contarUmTurnoDoGatilho(condicao, gatilho) : estourarAsPilhas(condicao, gatilho)
   return { condicao: contado.item, dispara: contado.dispara }
 }
 
@@ -121,8 +135,9 @@ export function fimDaVezComGatilhos(personagem: Personagem, criadas: readonly Co
       ficam.push(condicao)
       continue
     }
-    contou = true
     const contado = contarUmTurno(condicao, gatilho)
+    // L5 (PIL): o de pilhas abaixo do N não mexe em nada (a MESMA condição).
+    if (contado.condicao !== condicao) contou = true
     if (contado.dispara) disparos.push({ condicaoId: condicao.id, nome: condicaoDoCatalogo(condicao.condId, criadas)?.nome ?? 'Condição', pecas: gatilho.pecas, saiu: contado.condicao === null })
     if (contado.condicao !== null) ficam.push(contado.condicao)
   }

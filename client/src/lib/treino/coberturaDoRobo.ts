@@ -9,7 +9,7 @@ import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, 
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
-import type { TipoDoItem } from '../itens/modelo'
+import type { GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
 import type { BotaoDoAjuste } from './balanceadorComum'
@@ -173,6 +173,17 @@ export const COBERTURA_DOS_GATILHOS_NOVOS = {
   'deQuem:aliado': MOTOR,
   foraDaVez: pelaOpcao('contraAtaque'),
 } satisfies Record<Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'>, Cobertura>
+
+/**
+ * Laboratório L5 (PIL): quando o gatilho da condição dispara. O "Depois de X turnos" de sempre e o "Ao chegar a N pilhas"
+ * (`GatilhoDaCondicao.pilhas`) são motor: o host estoura a condição na hora em que ela junta N pilhas (o acerto, o "em
+ * quem usa", o mestre; o fim da vez pega o resto), e o robô só bate. O caso do robô: lib/treino/roboDasPilhas.test.ts
+ * (a Toxina Cumulativa da Sombra contra o Bastião).
+ */
+export const COBERTURA_DO_GATILHO_DA_CONDICAO = {
+  turnos: MOTOR,
+  pilhas: MOTOR,
+} satisfies Record<'turnos' | keyof Pick<GatilhoDaCondicao, 'pilhas'>, Cobertura>
 
 /**
  * Laboratório L4 (FOR): as variáveis da batalha na fórmula (a vida, a máxima e a que falta, o SP, o máximo e o que falta, e
@@ -763,6 +774,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   requisitosDoSoSe: COBERTURA_DOS_REQUISITOS_DO_SO_SE,
   enquantoDaPassiva: COBERTURA_DO_ENQUANTO_DA_PASSIVA,
   gatilhosNovos: COBERTURA_DOS_GATILHOS_NOVOS,
+  gatilhoDaCondicao: COBERTURA_DO_GATILHO_DA_CONDICAO,
   ondeAFormulaLe: COBERTURA_DE_ONDE_A_FORMULA_LE,
   opcoesDaSaida: COBERTURA_DAS_OPCOES_DA_SAIDA,
   saidas: COBERTURA_DAS_SAIDAS,

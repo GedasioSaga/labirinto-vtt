@@ -261,10 +261,12 @@ function fraseDoEfeitoDoGatilho(efeito: PecaDoGatilho): FraseDaCondicao {
 }
 
 function fraseDoGatilho(peca: PecaDaCondicaoDa<'gatilho'>): PedacoDaFrase[] {
-  const { turnos, vezes, aoDisparar, pecas } = peca.gatilho
+  const { turnos, vezes, aoDisparar, pecas, pilhas } = peca.gatilho
   const efeitos = pecas.map(fraseDoEfeitoDoGatilho)
+  // L5 (PIL): "Ao chegar a 5 pilhas" no lugar dos turnos.
+  const quando = pilhas !== undefined ? `Ao chegar a ${pilhas} pilhas: ` : `Depois de ${turnos} ${plural(turnos, 'turno', 'turnos')}${vezes === 'cada' ? ` (e a cada ${turnos})` : ''}: `
   return [
-    corrido(`Depois de ${turnos} ${plural(turnos, 'turno', 'turnos')}${vezes === 'cada' ? ` (e a cada ${turnos})` : ''}: `),
+    corrido(quando),
     ...(efeitos.length > 0 ? juntar(efeitos) : [corrido('nada')]),
     corrido(`${aoDisparar === 'some' ? '; e esta condição some' : ''}.`),
   ]

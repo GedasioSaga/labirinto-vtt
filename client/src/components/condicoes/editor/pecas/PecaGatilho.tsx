@@ -1,4 +1,4 @@
-import type { PecaDaCondicaoDa } from '../../../../lib/condicoes/modelo'
+import { PILHAS_MAX, PILHAS_MIN, type PecaDaCondicaoDa } from '../../../../lib/condicoes/modelo'
 import { rotuloDaDuracao, TURNOS_DA_PECA, type DuracaoDaPeca, type PecaDoGatilho } from '../../../../lib/itens/modelo'
 import { NUMERO_DO_ITEM_MAX, PECAS_DO_GATILHO_MAX, TURNOS_DO_GATILHO_MAX } from '../../../../lib/itens/pecasDoItem'
 import { Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, Tirar } from '../../../batalha/editor/pecas/controlesDaPeca'
@@ -74,11 +74,33 @@ function comVezes(gatilho: GatilhoDaPeca, vezes: GatilhoDaPeca['vezes']): Gatilh
   return { ...gatilho, vezes, aoDisparar: vezes === 'cada' ? 'continua' : 'some' }
 }
 
+type QuandoDispara = 'turnos' | 'pilhas'
+
+const QUANDO_DISPARA: readonly { valor: QuandoDispara; rotulo: string }[] = [
+  { valor: 'turnos', rotulo: 'depois de X turnos' },
+  { valor: 'pilhas', rotulo: 'ao chegar a N pilhas' },
+]
+
+/**
+ * L5 (PIL): troca o "quando". As pilhas partem do teto da condição (a que soma pilha), senão do mínimo; disparam uma vez
+ * só ("a cada" não existe nelas). De volta aos turnos, o gatilho de antes, sem o N.
+ */
+function comQuando(gatilho: GatilhoDaPeca, quando: QuandoDispara, condicao: PropsDaPecaDaCondicao<'gatilho'>['condicao']): GatilhoDaPeca {
+  if (quando === 'turnos') {
+    const { pilhas: _pilhas, ...semPilhas } = gatilho
+    return semPilhas
+  }
+  const teto = condicao.prazo.deNovo === 'pilha' ? (condicao.prazo.teto ?? PILHAS_MAX) : PILHAS_MIN
+  return { ...gatilho, vezes: 'uma', pilhas: Math.min(PILHAS_MAX, Math.max(PILHAS_MIN, teto)) }
+}
+
 /**
  * DEPOIS DE X TURNOS (`corpoGatilho` do protótipo; o gatilho da 0.6.4, igual): conta os turnos de quem
  * está com ela e, ao chegar, dá dano, cura, põe ou tira condição, uma vez ou a cada X; ao disparar, esta
  * condição some ou continua. Os efeitos guardam o NOME da condição (como o gatilho de antes). O gatilho
  * tem sempre ao menos um efeito: sem nenhum, o leitor o recusa (para tirar o último, tire a peça).
+ * L5 (PIL): ou AO CHEGAR A N PILHAS (a Toxina Cumulativa: "5 pilhas: Paralisado, e some"), uma vez, na hora em que a
+ * condição junta as N; o aviso diz quando ela não soma pilha ou quando o N passa do teto dela.
  */
 export function PecaGatilho({ peca, condicao, contexto, aoMudar }: PropsDaPecaDaCondicao<'gatilho'>) {
   const { gatilho } = peca
@@ -87,22 +109,42 @@ export function PecaGatilho({ peca, condicao, contexto, aoMudar }: PropsDaPecaDa
   const mudarEfeito = (indice: number, efeito: PecaDoGatilho) => mudar({ ...gatilho, pecas: gatilho.pecas.map((atual, i) => (i === indice ? efeito : atual)) })
   const tirarEfeito = (indice: number) => mudar({ ...gatilho, pecas: gatilho.pecas.filter((_, i) => i !== indice) })
   const umSo = gatilho.pecas.length <= 1
+  const { pilhas } = gatilho
   return (
     <>
       <Frase>
-        <Texto forte>Depois de</Texto>
-        <Numero rotulo="Turnos até disparar" valor={gatilho.turnos} minimo={1} maximo={TURNOS_DO_GATILHO_MAX} onChange={(n) => mudar({ ...gatilho, turnos: n })} />
-        <Texto>{`${turnos(gatilho.turnos)} com ela,`}</Texto>
-        <Segmentos
-          rotulo="Quantas vezes"
-          valor={gatilho.vezes}
-          opcoes={[
-            { valor: 'uma', rotulo: 'uma vez' },
-            { valor: 'cada', rotulo: `a cada ${gatilho.turnos} ${turnos(gatilho.turnos)}` },
-          ]}
-          onChange={(vezes) => mudar(comVezes(gatilho, vezes))}
-        />
+        <Texto forte>Dispara</Texto>
+        <Segmentos rotulo="Quando dispara" valor={pilhas === undefined ? 'turnos' : 'pilhas'} opcoes={QUANDO_DISPARA} onChange={(quando) => mudar(comQuando(gatilho, quando, condicao))} />
       </Frase>
+      {pilhas === undefined ? (
+        <Frase>
+          <Texto forte>Depois de</Texto>
+          <Numero rotulo="Turnos até disparar" valor={gatilho.turnos} minimo={1} maximo={TURNOS_DO_GATILHO_MAX} onChange={(n) => mudar({ ...gatilho, turnos: n })} />
+          <Texto>{`${turnos(gatilho.turnos)} com ela,`}</Texto>
+          <Segmentos
+            rotulo="Quantas vezes"
+            valor={gatilho.vezes}
+            opcoes={[
+              { valor: 'uma', rotulo: 'uma vez' },
+              { valor: 'cada', rotulo: `a cada ${gatilho.turnos} ${turnos(gatilho.turnos)}` },
+            ]}
+            onChange={(vezes) => mudar(comVezes(gatilho, vezes))}
+          />
+        </Frase>
+      ) : (
+        <>
+          <Frase>
+            <Texto forte>Ao chegar a</Texto>
+            <Numero rotulo="Pilhas até estourar" valor={pilhas} minimo={PILHAS_MIN} maximo={PILHAS_MAX} onChange={(n) => mudar({ ...gatilho, pilhas: n })} />
+            <Texto>pilhas, uma vez:</Texto>
+          </Frase>
+          {condicao.prazo.deNovo !== 'pilha' ? (
+            <Nota>Esta condição não soma pilhas: em "Se ganhar de novo", escolha somar uma pilha para o gatilho disparar.</Nota>
+          ) : condicao.prazo.teto !== undefined && pilhas > condicao.prazo.teto ? (
+            <Nota>{`O teto desta condição é ${condicao.prazo.teto} pilhas: com ${pilhas}, o gatilho nunca dispara.`}</Nota>
+          ) : null}
+        </>
+      )}
       <ul className="lb-pc__lista">
         {gatilho.pecas.map((efeito, indice) => (
           <li key={indice} className="lb-pc__item">

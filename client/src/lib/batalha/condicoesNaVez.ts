@@ -1,6 +1,9 @@
-import type { LembreteDaPassiva, SeloDaBatalha } from './combate'
+import type { CondicaoPropria } from '../../types/map'
+import type { LembreteDaPassiva, SeloDaBatalha, SeloDoGolpe } from './combate'
 import { regrasDoSelo } from './condicoes'
-import { contarUmTurnoDoGatilho } from '../condicoes/gatilho'
+import { condicaoDoCatalogoPeloNome } from '../condicoes/catalogo'
+import { contarUmTurnoDoGatilho, estourarAsPilhas } from '../condicoes/gatilho'
+import { fraseDaPecaDoGatilho } from '../condicoes/fraseDoGatilho'
 import type { EfeitoNaVez, SaidaDaCondicao } from '../condicoes/modelo'
 import { alvoNoMotor } from '../condicoes/traducao'
 import type { PecaDoGatilho } from '../itens/modelo'
@@ -19,7 +22,7 @@ import type { PecaDoGatilho } from '../itens/modelo'
  * O espelho da pastilha (`daPastilha`) mora na ficha: o gatilho e as saídas dele são os da ficha.
  *
  * API pública: `efeitoDoAplicar`, `aplicarPassaPeloEscudo`, `EfeitoDoSelo`, `efeitosDaVez`, `quantoDoEfeito`,
- * `DisparoDoSelo`, `GatilhosDaVez`, `gatilhosDaVez`, `TesteDoSelo`, `testesDoFimDaVez`, `SaidaPagando`,
+ * `DisparoDoSelo`, `GatilhosDaVez`, `gatilhosDaVez`, `estourosDasPilhas`, `textoDoEstouro`, `pedidoDaPecaDoGatilho`, `TesteDoSelo`, `testesDoFimDaVez`, `SaidaPagando`,
  * `saidasPagandoDe`, `chaveDaSaida`, `ehLembreteDaSaida`, `lembreteDaSaida`, `ehSaidaSemOSelo`, `RecursosDeQuemTenta`,
  * `Tentativa`, `podePagar`, `tentarSair`, `textoDaPaga`.
  */
@@ -128,7 +131,9 @@ export function gatilhosDaVez(selos: readonly SeloDaBatalha[] | undefined, acaba
   const conta = (selo: SeloDaBatalha, naCena: boolean): void => {
     const gatilho = selo.tokenId !== tokenId || selo.daPastilha === true || selo.gatilhoFeito === true ? undefined : regrasDoSelo(selo)?.gatilho
     if (gatilho === undefined || (vez !== undefined && gatilhoJaContou(selo, vez))) return
-    const contado = contarUmTurnoDoGatilho(selo, gatilho)
+    // L5 (PIL): o de pilhas não conta turno; o fim da vez só pega o que juntou N por um caminho sem o estouro na hora.
+    const contado = gatilho.pilhas === undefined ? contarUmTurnoDoGatilho(selo, gatilho) : estourarAsPilhas(selo, gatilho)
+    if (gatilho.pilhas !== undefined && !contado.dispara) return
     if (contado.dispara) disparos.push({ selo, pecas: gatilho.pecas, saiu: contado.item === null || !naCena })
     if (!naCena) return
     trocados.set(selo.id, contado.item === null || vez === undefined ? contado.item : { ...contado.item, gatilhoNaRodada: vez.rodada, gatilhoNaCarta: vez.cartaId })
@@ -143,6 +148,52 @@ export function gatilhosDaVez(selos: readonly SeloDaBatalha[] | undefined, acaba
     return trocado === undefined ? [selo] : trocado === null ? [] : [trocado]
   })
   return { selos: novos, contados, sairam, disparos }
+}
+
+/**
+ * L5 (PIL, a Toxina Cumulativa da Sombra): o gatilho "Ao chegar a N pilhas" dos selos de `tokenId`, NA HORA em que
+ * juntam N (quem chama confere logo depois da entrada do selo: o acerto, o "em quem usa", o mestre). A regra é a da
+ * ficha (`estourarAsPilhas`): "some" tira o selo (`sairam`), "continua" o marca (`contados`, como estavam). O espelho
+ * da pastilha fica de fora (o gatilho dele é o da ficha). Nada estourou = a MESMA lista em `selos`.
+ */
+export function estourosDasPilhas(selos: readonly SeloDaBatalha[] | undefined, tokenId: string): GatilhosDaVez {
+  const lista = selos ?? []
+  const contados: SeloDaBatalha[] = []
+  const sairam: SeloDaBatalha[] = []
+  const disparos: DisparoDoSelo[] = []
+  const novos = lista.flatMap((selo): SeloDaBatalha[] => {
+    const gatilho = selo.tokenId !== tokenId || selo.daPastilha === true ? undefined : regrasDoSelo(selo)?.gatilho
+    const estouro = gatilho === undefined ? null : estourarAsPilhas(selo, gatilho)
+    if (gatilho === undefined || estouro === null || !estouro.dispara) return [selo]
+    disparos.push({ selo, pecas: gatilho.pecas, saiu: estouro.item === null })
+    if (estouro.item === null) {
+      sairam.push(selo)
+      return []
+    }
+    contados.push(selo)
+    return [estouro.item]
+  })
+  return { selos: disparos.length === 0 ? [...lista] : novos, contados, sairam, disparos }
+}
+
+/** "Toxina Cumulativa estourou (5 pilhas): Paralisado por 1 turno; Toxina Cumulativa saiu": a frase do estouro na linha. */
+export function textoDoEstouro(disparo: DisparoDoSelo, notas: readonly string[] = []): string {
+  const pilhas = disparo.selo.pilhas ?? 1
+  const extras = notas.length === 0 ? '' : ` (${notas.join('; ')})`
+  return `${disparo.selo.nome} estourou (${pilhas} pilhas): ${disparo.pecas.map(fraseDaPecaDoGatilho).join(', ')}${disparo.saiu ? `; ${disparo.selo.nome} saiu` : ''}${extras}`
+}
+
+/**
+ * A condição que a peça do gatilho põe, como pedido de selo: a duração dela e, PENDENCIAS nº 5, o número próprio da
+ * peça (D4), como no acerto do item. Um lugar só para o gatilho da vez (`stores/batalha/vez.ts`) e o estouro das pilhas.
+ */
+export function pedidoDaPecaDoGatilho(peca: Extract<PecaDoGatilho, { tipo: 'condicao' }>, criadas: readonly CondicaoPropria[]): SeloDoGolpe {
+  const pedido: SeloDoGolpe = { nome: peca.nome, turnos: peca.duracao === 'fim' ? null : peca.duracao }
+  const n = peca.n ?? 0
+  const regraAntiga = n > 0 ? condicaoDoCatalogoPeloNome(peca.nome, criadas)?.regra : undefined
+  if (regraAntiga === 'vida') pedido.porVez = n
+  if (regraAntiga === 'cura') pedido.regra = { curaRecebida: -n }
+  return pedido
 }
 
 // ─── As saídas por teste e pagando (D8) ────────────────────────────────────

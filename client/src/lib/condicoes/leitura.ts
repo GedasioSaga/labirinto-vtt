@@ -277,7 +277,7 @@ const CHAVES_DA_PECA_DO_GATILHO: Readonly<Record<string, readonly string[]>> = {
 
 /** O gatilho da 0.6.4 pelo leitor dele (`gatilhoLido`), mais o estrito daqui: nenhuma chave a mais e nenhuma peça deixada de fora. */
 function gatilhoDaPecaLido(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'gatilho']) || !ehRegistro(cru.gatilho) || !soChaves(cru.gatilho, ['turnos', 'vezes', 'aoDisparar', 'pecas'])) return null
+  if (!soChaves(cru, ['tipo', 'gatilho']) || !ehRegistro(cru.gatilho) || !soChaves(cru.gatilho, ['turnos', 'vezes', 'aoDisparar', 'pecas', 'pilhas'])) return null
   const pecasCruas = cru.gatilho.pecas
   if (!Array.isArray(pecasCruas)) return null
   for (const peca of pecasCruas) {

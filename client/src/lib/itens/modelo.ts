@@ -239,6 +239,13 @@ export type GatilhoDaCondicao = {
   vezes: 'uma' | 'cada'
   aoDisparar: 'some' | 'continua'
   pecas: PecaDoGatilho[]
+  /**
+   * L5 (PIL, "a Toxina Cumulativa da Sombra"): "Ao chegar a N pilhas" (de `PILHAS_MIN` a `PILHAS_MAX`,
+   * lib/condicoes/modelo.ts) no lugar do "Depois de X turnos": dispara uma vez, na hora em que a condição
+   * junta N pilhas (`estourarAsPilhas`, lib/condicoes/gatilho.ts), e some ou continua. Com ele, `turnos`
+   * não conta e `vezes` é sempre "uma". Ausente = o gatilho de turnos de antes.
+   */
+  pilhas?: number
 }
 
 /**

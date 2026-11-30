@@ -3,7 +3,7 @@
  * de vez num lugar só (`comecarAVez`): o "Recupera por turno" da ficha, linha "vez" com Desfazer, fim da vez das mecânicas e o
  * prazo das condições (de quem joga e, na virada, de quem está fora da ordem).
  */
-import { chaveDaVez, combateVazio, type SeloDaBatalha, type SeloDoGolpe } from '../../lib/batalha/combate'
+import { chaveDaVez, combateVazio, type SeloDaBatalha } from '../../lib/batalha/combate'
 import { combatesNoComecoDaVez } from '../../lib/batalha/acumuladorNaBatalha'
 import { comAVezDoDonoContada, comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
@@ -19,6 +19,7 @@ import {
   passaDoResistido,
   textoDeQuemPos,
   chaveDaSaida,
+  pedidoDaPecaDoGatilho,
   type DisparoDoSelo,
   type EfeitoDoSelo,
 } from '../../lib/batalha/condicoesNaVez'
@@ -78,7 +79,6 @@ import { recargasNoComecoDaVez } from './recargaDoPente'
 import type { NucleoDaBatalha } from './nucleo'
 import type { FormasDaBatalha } from './formas'
 import { comPilhasDaMesa, efeitosDosSelos, pedidoComACondicao } from './selos'
-import { condicaoDoCatalogoPeloNome } from '../../lib/condicoes/catalogo'
 import { condicoesQueAcabamNoFimDaVez, contarFimDaVezNaMesa, daFichaNaMesa } from './condicoesNaFicha'
 import { textoDoDisparo } from '../../lib/condicoes/gatilho'
 import { golpesDaVezQueAcaba, type GolpeNaStore } from './golpe'
@@ -673,12 +673,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     /** A condição que o gatilho põe em quem o tem, pelo caminho do "Pôr selo" (a condição do nome congelada, contra, pilhas). */
     const porDoGatilho = (carta: CartaDaOrdem, personagemId: string, peca: Extract<PecaDoGatilho, { tipo: 'condicao' }>, origem: string): string => {
       const dele = fichaDe(personagemId)
-      const pedido: SeloDoGolpe = { nome: peca.nome, turnos: peca.duracao === 'fim' ? null : peca.duracao }
       // PENDENCIAS nº 5: o número próprio da peça do gatilho vence (D4), como no acerto do item.
-      const n = peca.n ?? 0
-      const regraAntiga = n > 0 ? condicaoDoCatalogoPeloNome(peca.nome, criadas)?.regra : undefined
-      if (regraAntiga === 'vida') pedido.porVez = n
-      if (regraAntiga === 'cura') pedido.regra = { curaRecebida: -n }
+      const pedido = pedidoDaPecaDoGatilho(peca, criadas)
       const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, criadas, null), (atributo) => (dele === undefined ? 0 : valorDoRank(dele, atributo)))
       const selo = criarSelo(carta.tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem })
       // PENDENCIAS nº 5: pôr de novo pelo gatilho recalcula as pilhas, como o golpe.

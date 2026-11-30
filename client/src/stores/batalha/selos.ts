@@ -50,6 +50,7 @@ import { disputaNoAcerto, mantidaDe, seloPegaNoAlvo } from '../../lib/batalha/me
 import { TEXTO_DO_ALVO_SEM_FICHA } from '../../lib/batalha/disputaNoUso'
 import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
 import { novoIdDeLinha, type Reversao } from '../../lib/batalha/registro'
+import { estourosDasPilhas, pedidoDaPecaDoGatilho, textoDoEstouro } from '../../lib/batalha/condicoesNaVez'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
@@ -264,9 +265,76 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
    * da reação em quem atacou), pelo mesmo caminho do selo do golpe: a condição do nome congelada (D4: os números do
    * pedido vencem), a queda em % em números com o atributo de quem leva, a Contra-condição, o "se ganhar de novo",
    * as pilhas e o Efeito na vez "ao entrar". `quemPos` = o personagem que pôs (a Marca "só de quem pôs").
-   * Barrado, igual ou no teto = `null` (nada muda); `notas` = o que o "ao entrar" fez, para a linha.
+   * Barrado, igual ou no teto = `null` (nada muda); `notas` = o que o "ao entrar" fez, para a linha. L5 (PIL): e o
+   * estouro das pilhas, na hora (`estouroDasPilhas`).
    */
   const seloPostoNaFicha = (
+    turnos: TurnosDaCena,
+    onde: { tokenId: string; personagemId: string | null },
+    pedido: SeloDoGolpe,
+    quem: { autor: AutorDaAcao; quemPos: string | null; origem?: string },
+  ): { selos: SeloDaBatalha[]; parte: Reversao; notas: string[] } | null => {
+    const posto = seloPostoSemEstouro(turnos, onde, pedido, quem)
+    const estouro = posto === null ? null : estouroDasPilhas(turnos, posto.selos, onde, quem.autor)
+    if (posto === null || estouro === null) return posto
+    return { selos: estouro.selos, parte: { tipo: 'composta', partes: [posto.parte, ...estouro.partes] }, notas: [...posto.notas, ...estouro.notas] }
+  }
+
+  /**
+   * L5 (PIL, a Toxina Cumulativa da Sombra): o gatilho "Ao chegar a N pilhas" dos selos de `onde.tokenId` que juntaram
+   * N agora (`estourosDasPilhas`). As peças caem em quem tem o selo NA HORA, como o gatilho da vez (`stores/batalha/vez.ts`):
+   * o dano direto no HP, a cura com o corte das condições, a condição pelo "Pôr selo" de sempre (a do nome congelada, a
+   * Contra-condição, as pilhas; sem estourar de novo) e o "tira condição". "Some" tira o selo; "continua" o marca. Tudo
+   * com o Desfazer junto. `null` = nada estourou; `notas` = a frase de cada estouro para a linha.
+   */
+  const estouroDasPilhas = (
+    turnos: TurnosDaCena,
+    selos: readonly SeloDaBatalha[],
+    onde: { tokenId: string; personagemId: string | null },
+    autor: AutorDaAcao,
+  ): { selos: SeloDaBatalha[]; partes: Reversao[]; notas: string[] } | null => {
+    const estouros = estourosDasPilhas(selos, onde.tokenId)
+    if (estouros.disparos.length === 0) return null
+    let agora = estouros.selos
+    const partes: Reversao[] = [
+      ...estouros.contados.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo, editado: true })),
+      ...estouros.sairam.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo })),
+    ]
+    const notas: string[] = []
+    for (const disparo of estouros.disparos) {
+      const extras: string[] = []
+      for (const peca of disparo.pecas) {
+        if (peca.tipo === 'condicao') {
+          const posto = seloPostoSemEstouro({ ...turnos, selos: agora }, onde, pedidoDaPecaDoGatilho(peca, criadas()), { autor, quemPos: null, origem: disparo.selo.nome })
+          if (posto === null) {
+            extras.push(`${peca.nome} não pegou`)
+            continue
+          }
+          agora = posto.selos
+          partes.push(posto.parte)
+          extras.push(...posto.notas)
+        } else if (peca.tipo === 'tirar') {
+          const saem = selosQueALimpezaTira(agora, onde.tokenId, peca.nome === null ? undefined : { nomes: [peca.nome] }).filter((selo) => selo.id !== disparo.selo.id && selo.daPastilha !== true)
+          const ids = new Set(saem.map((selo) => selo.id))
+          agora = agora.filter((selo) => !ids.has(selo.id))
+          partes.push(...saem.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo })))
+        } else if (onde.personagemId !== null) {
+          const vida = agora
+          const ajustes =
+            peca.tipo === 'dano'
+              ? (atual: Personagem, sistema: SistemaDeRpg) => ajustesDoDano(atual, sistema, peca.valor, true)
+              : (atual: Personagem, sistema: SistemaDeRpg) => ajustesDaCura(atual, sistema, curaComOsSelos(peca.fixo, vida, onde.tokenId))
+          const feitas = mexerNaFicha(mesa, onde.personagemId, ajustes, quemNaFicha(autor))
+          if (feitas !== null && feitas !== 'recusada') partes.push(...reversaoDaFicha(onde.personagemId, feitas))
+        }
+      }
+      notas.push(textoDoEstouro(disparo, extras))
+    }
+    return { selos: agora, partes, notas }
+  }
+
+  /** O "Pôr selo" na ficha sem conferir o estouro das pilhas (o estouro põe a condição dele por aqui, sem estourar de novo). */
+  const seloPostoSemEstouro = (
     turnos: TurnosDaCena,
     onde: { tokenId: string; personagemId: string | null },
     pedido: SeloDoGolpe,
@@ -335,11 +403,13 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // Rework das condições ("ao entrar"): o Efeito na vez de cada selo que entrou agora (o Protegido dá o Escudo).
     const { selos, parte } = juntos.selado
     const efeitos = entraramNoToken(turnos.selos, selos, alvo.tokenId).map((selo) => efeitosAoEntrar(selo, alvo.personagemId, quemNaFicha(golpe.autor), selos))
-    const partes = efeitos.flatMap((efeito) => efeito.partes)
+    // L5 (PIL): a Toxina que juntou as N pilhas neste acerto estoura na hora (o 5º acerto já paralisa).
+    const estouro = estouroDasPilhas(turnos, selos, { tokenId: alvo.tokenId, personagemId: alvo.personagemId }, golpe.autor)
+    const partes = [...efeitos.flatMap((efeito) => efeito.partes), ...(estouro?.partes ?? [])]
     if (partes.length === 0) return juntos
-    const notas = efeitos.flatMap((efeito) => efeito.notas).join('; ')
+    const notas = [...efeitos.flatMap((efeito) => efeito.notas), ...(estouro?.notas ?? [])].join('; ')
     const comNota: AlvoDoGolpe = { ...juntos.alvo, disputa: juntos.alvo.disputa === undefined || juntos.alvo.disputa === '' ? notas : `${juntos.alvo.disputa}; ${notas}` }
-    return { selado: { selos, parte: { tipo: 'composta', partes: [parte, ...partes] } }, alvo: comNota }
+    return { selado: { selos: estouro?.selos ?? selos, parte: { tipo: 'composta', partes: [parte, ...partes] } }, alvo: comNota }
   }
 
   /**
@@ -652,15 +722,19 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       const nome = nomeDoTokenNa(turnos, personagens)(tokenId)
       const apagados = entrada.tipo === 'entrou' && entrada.apagados.length > 0 ? ` (tirou ${entrada.apagados.map((apagado) => apagado.nome).join(', ')})` : ''
       const aoEntrar = entrada.tipo === 'entrou' ? efeitosAoEntrar(novo, personagemId, quemNaFicha(MESTRE), gravada.selos) : { partes: [], notas: [] }
-      const notas = aoEntrar.notas.length === 0 ? '' : ` · ${aoEntrar.notas.join('; ')}`
+      // L5 (PIL): a pilha que o mestre pôs à mão também estoura na hora, com o Desfazer na mesma linha.
+      const estouro = estouroDasPilhas(turnos, gravada.selos, { tokenId, personagemId }, MESTRE)
+      const todasAsNotas = [...aoEntrar.notas, ...(estouro?.notas ?? [])]
+      const notas = todasAsNotas.length === 0 ? '' : ` · ${todasAsNotas.join('; ')}`
       const texto =
         entrada.tipo === 'renovou'
           ? `Mestre renovou ${textoDoSelo(entrada.depois)} em ${nome}`
           : entrada.tipo === 'pilha'
-            ? `Mestre pôs mais ${novo.nome} em ${nome} (${entrada.depois.pilhas ?? 1} pilhas)`
+            ? `Mestre pôs mais ${novo.nome} em ${nome} (${entrada.depois.pilhas ?? 1} pilhas)${notas}`
             : `Mestre pôs ${textoDoSeloComMods(novo, sistema)} em ${nome}${apagados}${notas}`
-      const reversao: Reversao = aoEntrar.partes.length === 0 ? gravada.parte : { tipo: 'composta', partes: [gravada.parte, ...aoEntrar.partes] }
-      gravarCena(sceneKey, comMudanca(cena, { ...turnos, selos: gravada.selos }, { tipo: 'selo', texto, tokenIds: [tokenId], reversao }))
+      const depois = [...aoEntrar.partes, ...(estouro?.partes ?? [])]
+      const reversao: Reversao = depois.length === 0 ? gravada.parte : { tipo: 'composta', partes: [gravada.parte, ...depois] }
+      gravarCena(sceneKey, comMudanca(cena, { ...turnos, selos: estouro?.selos ?? gravada.selos }, { tipo: 'selo', texto, tokenIds: [tokenId], reversao }))
       return true
     },
 

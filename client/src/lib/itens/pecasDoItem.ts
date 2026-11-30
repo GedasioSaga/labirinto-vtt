@@ -1,7 +1,7 @@
 import type { PecasDoEfeito } from '../../types/map'
 import { lerPecas, type PecaDa, type PecaDaMecanica } from '../batalha/mecanica/pecas'
 import { lerAjusteDaCondicao } from '../condicoes/leitura'
-import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao } from '../condicoes/modelo'
+import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, PILHAS_MIN, type AjusteDaCondicao } from '../condicoes/modelo'
 import { ehDuracaoDaPeca, type BlocosDoItem, type DuracaoDaPeca, type GatilhoDaCondicao, type PecaDoGatilho } from './modelo'
 
 /**
@@ -117,13 +117,16 @@ export function gatilhoLido(valor: unknown): GatilhoDaCondicao | undefined {
   const vezes = valor.vezes === 'uma' || valor.vezes === 'cada' ? valor.vezes : null
   const aoDisparar = valor.aoDisparar === 'some' || valor.aoDisparar === 'continua' ? valor.aoDisparar : null
   if (vezes === null || aoDisparar === null) return undefined
+  // L5 (PIL): o "Ao chegar a N pilhas" é opcional e dispara uma vez só ("a cada" com ele = torto, sem gatilho).
+  const pilhas = valor.pilhas === undefined ? undefined : inteiro(valor.pilhas, PILHAS_MIN, PILHAS_MAX)
+  if (pilhas === null || (pilhas !== undefined && vezes !== 'uma')) return undefined
   const pecas: PecaDoGatilho[] = []
   for (const crua of valor.pecas) {
     const peca = pecaDoGatilhoLida(crua)
     if (peca !== null) pecas.push(peca)
     if (pecas.length >= PECAS_DO_GATILHO_MAX) break
   }
-  return pecas.length === 0 ? undefined : { turnos, vezes, aoDisparar, pecas }
+  return pecas.length === 0 ? undefined : { turnos, vezes, aoDisparar, pecas, ...(pilhas === undefined ? {} : { pilhas }) }
 }
 
 export function ehRegistro(valor: unknown): valor is Record<string, unknown> {
