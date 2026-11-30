@@ -14,7 +14,7 @@
 // toque) e verde com ele.
 //
 // S0 (sobras do fechamento 4, 30/11): depois da marca, o mestre abre a batalha por clique e, na TELA DELA, a técnica
-// "Corte Pesado" (Força + Dano da Arma) abre a mira com "Qual arma?" já no Machado (90; a Espada daria 60). Na mesma
+// "Corte Pesado" (Força + Dano da Arma, sem a peça que pergunta) abre a mira já no Machado (90; a Espada daria 60). Na mesma
 // tela, com o Registro aberto, o menu da vez e a mira ficam à esquerda dele (a régua da coluna livre em player.css).
 //
 // S1 (sobras do S0, 30/11): a mesma medida com o Painel aberto (o Registro começa depois da coluna do menu; vista
