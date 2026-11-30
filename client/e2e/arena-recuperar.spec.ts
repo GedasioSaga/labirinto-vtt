@@ -1,9 +1,10 @@
 // JORNADA SÓ POR CLIQUES (pedido do dono de 30/11/2026: "na Arena não tem uma opção de só no teste o boneco recuperar a
 // vida e SP e ESCUDO"). Na Arena de testes, Vincent G. e Siegfried lutam com o Golpe de Prova (30 SP, 80 de dano): o
 // Vincent gasta SP e apanha (Escudo e HP). "Recuperar" no menu da carta dele enche os três (a linha no registro, e o item
-// fica apagado com "Já está tudo cheio"); o Desfazer da linha volta; "Recuperar todos" na barra enche os dois. Nenhum
-// setState, evaluate ou store: o disco é de mentira (helpers/mestreDeMentira.ts) com as duas fichas inventadas, o resto é
-// clique e tecla.
+// fica apagado com "Já está tudo cheio"); o Desfazer da linha volta; "Recuperar todos" na barra enche os dois. P5 (pedido
+// de 30/11/2026, modo "Dois lados"): "Recupera tudo a cada rodada" no menu da carta do Vincent enche só ele na rodada nova;
+// a chave "A cada rodada" da barra (a luta inteira) enche os dois numa linha. Nenhum setState, evaluate ou store: o disco
+// é de mentira (helpers/mestreDeMentira.ts) com as duas fichas inventadas, o resto é clique e tecla.
 import { test, expect, type Page } from '@playwright/test'
 import { ficha } from '../src/lib/batalha/fichasDaFatiaB.testkit'
 import { comAs, comDano, tecnica } from '../src/lib/laboratorio/personas.testkit'
@@ -150,4 +151,34 @@ test('na Arena, Recuperar na carta enche HP, SP e Escudo com Desfazer, e Recuper
   await expect(registro.getByRole('listitem').filter({ hasText: 'Recuperar todos: Vincent G. (HP 600/600, SP 60/60, Escudo 20/20) · Siegfried (HP 900/900, SP 140/140)' })).toBeVisible()
   await expect(recuperarTodos).toHaveAttribute('aria-disabled', 'true')
   await foto(page, 'arena-recuperar-02-recuperar-todos')
+
+  // 5) P5: a chave do Vincent no menu da carta. A rodada 2 começa com ele cheio (nada); o Siegfried gasta 30 SP e bate
+  // nele; a rodada 3 enche só o Vincent, numa linha curta, e o SP do Siegfried fica.
+  menu = await menuDaCarta(page, 'Vincent G.')
+  await menu.getByRole('menuitem', { name: /^Recupera tudo a cada rodada/ }).click()
+  menu = await menuDaCarta(page, 'Vincent G.')
+  await expect(menu.getByRole('menuitem', { name: /^Parar de recuperar a cada rodada/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Passar a vez' }).click()
+  await golpeDeProva(page, 'Siegfried', 'Vincent G.')
+  await page.getByRole('button', { name: 'Passar a vez' }).click()
+  await expect(registro.getByRole('listitem').filter({ hasText: 'Vincent G. recuperou tudo no começo da rodada 3' })).toBeVisible()
+  await expect(cartaDoVincent).toHaveAccessibleName(/HP 600 de 600, SP 60 de 60/)
+  await expect(cartaDe(page, 'Siegfried')).toHaveAccessibleName(/SP 110 de 140/)
+
+  // 6) A luta inteira: a chave "A cada rodada" da barra. Os dois gastam e apanham; a rodada 4 enche os dois numa linha.
+  const aCadaRodada = page.getByRole('switch', { name: 'Recuperar todos a cada rodada' })
+  await page.getByText('A cada rodada', { exact: true }).click()
+  await expect(aCadaRodada).toBeChecked()
+  await golpeDeProva(page, 'Vincent G.', 'Siegfried')
+  await page.getByRole('button', { name: 'Passar a vez' }).click()
+  await golpeDeProva(page, 'Siegfried', 'Vincent G.')
+  await page.getByRole('button', { name: 'Passar a vez' }).click()
+  await expect(registro.getByRole('listitem').filter({ hasText: 'Vincent G., Siegfried recuperaram tudo no começo da rodada 4' })).toBeVisible()
+  await expect(recuperarTodos).toHaveAttribute('aria-disabled', 'true')
+
+  // 7) A chave da luta inteira mora na montagem: de volta a ela, a mesma chave está ligada.
+  await page.getByRole('button', { name: 'Voltar à montagem' }).click()
+  await expect(page.getByRole('switch', { name: 'Recupera tudo no começo de cada rodada' })).toBeChecked()
+  await foto(page, 'arena-recuperar-03-montagem-a-cada-rodada')
 })

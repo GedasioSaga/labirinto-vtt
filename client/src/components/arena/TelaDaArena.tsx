@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom'
 import { equipesDaArena, vistaDaArena, AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { CASA_DA_ARENA, GRADES_DA_ARENA } from '../../lib/arena/grade'
+import { escolhaDoToken } from '../../lib/arena/montagem'
 import { DICA_DO_RECUPERAR, MOTIVO_TUDO_CHEIO, recursosQueEnchem, type OrigemDaRecuperacao } from '../../lib/arena/recuperar'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { CENA_DA_ARENA, type ContaDoPlacar, type SessaoDaArena } from '../../lib/arena/tipos'
@@ -156,6 +157,30 @@ function recomecar(fichas: readonly Personagem[]) {
  */
 function recuperarOuAvisar(tokenIds: readonly string[], origem: Exclude<OrigemDaRecuperacao, 'rodada'>) {
   if (!recuperarNaArena(tokenIds, origem)) useToastStore.getState().push('error', 'Nada a recuperar: quem está na batalha já está cheio.')
+}
+
+/** P5: o que a chave "Recupera tudo no começo de cada rodada" faz, nas dicas da carta e da barra. */
+const DICA_DA_RODADA = 'HP, SP e Escudo cheios no começo de cada rodada nova'
+
+/**
+ * P5 (pedido de 30/11/2026, modo "Dois lados"): a chave "Recupera tudo no começo de cada rodada" desta ficha, no menu da
+ * carta. Mora na escolha da montagem (todas as cópias dela no lado); a luta inteira ligada na barra, ou a ficha que não
+ * veio de uma escolha (companion, invocado), apaga o item com o motivo. Ligar e desligar não entra no registro.
+ */
+function itemDaRecuperacaoNaRodada(sessao: SessaoDaArena, tokenId: string): ItemDoMenuDaCarta {
+  const nada = () => undefined
+  if (sessao.montagem.modo === 'lados' && sessao.montagem.recuperaTodosACadaRodada === true)
+    return { id: 'recuperar-na-rodada', rotulo: 'Recupera tudo a cada rodada', detalhe: 'Já ligado para a luta inteira, na barra', desabilitado: true, onEscolher: nada }
+  const escolha = escolhaDoToken(sessao, tokenId)
+  if (escolha === undefined) return { id: 'recuperar-na-rodada', rotulo: 'Recupera tudo a cada rodada', detalhe: 'Companion e invocado: só com a luta inteira', desabilitado: true, onEscolher: nada }
+  const liga = escolha.recuperaACadaRodada !== true
+  const copias = escolha.vezes > 1 ? ` (as ${escolha.vezes} cópias)` : ''
+  return {
+    id: 'recuperar-na-rodada',
+    rotulo: liga ? 'Recupera tudo a cada rodada' : 'Parar de recuperar a cada rodada',
+    detalhe: liga ? `${DICA_DA_RODADA}${copias}` : `Ligado${copias}. ${DICA_DA_RODADA}`,
+    onEscolher: () => useArenaStore.getState().ligarRecuperacaoNaRodada({ personagemId: escolha.personagemId, lado: escolha.lado }, liga),
+  }
 }
 
 /** U4: a invocação que não nasceu na arena (a regra recusou, ou não há casa livre perto de quem invocou). */
@@ -385,6 +410,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
       if (personagemId !== null && carta.bando === undefined) {
         const enche = recuperaveis.has(personagemId)
         itens.push({ id: 'recuperar', rotulo: 'Recuperar', detalhe: enche ? DICA_DO_RECUPERAR : MOTIVO_TUDO_CHEIO, desabilitado: !enche, onEscolher: () => recuperarOuAvisar([carta.tokenId], 'carta') })
+        // P5: a chave de cada rodada; o Judge-boneco tem a dele no "Ajustar o Judge…".
+        if (boneco === null || carta.tokenId !== boneco.tokenId) itens.push(itemDaRecuperacaoNaRodada(sessao, carta.tokenId))
       }
       itens.push({ id: 'acoes-extras', rotulo: 'Ações extras…', detalhe: 'Simples, Bônus e Movimento a mais na vez desta carta', onEscolher: () => setDialogo({ tipo: 'extras', cartaId: carta.id }) })
       const forma = personagemId === null ? undefined : turnos.formas?.[personagemId]
@@ -427,7 +454,7 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         })
       return itens
     },
-    [dados, boneco, turnos, sessao.copias, sistema, recuperaveis],
+    [dados, boneco, turnos, sessao, sistema, recuperaveis],
   )
 
   const perfil = perfilId === null ? undefined : sessao.copias.find((personagem) => personagem.id === perfilId)
@@ -474,6 +501,20 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
           >
             Recuperar todos
           </button>
+          {/* P5 (pedido de 30/11/2026): a luta inteira, só nos dois lados; uma ficha só, no menu da carta. */}
+          {sessao.montagem.modo === 'lados' && (
+            <label className="ar-chave ar-barra__chave" title={`A luta inteira: ${DICA_DA_RODADA}. Uma ficha só: no menu da carta`}>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Recuperar todos a cada rodada"
+                checked={sessao.montagem.recuperaTodosACadaRodada === true}
+                onChange={(evento) => useArenaStore.getState().ligarRecuperacaoNaRodada('todos', evento.target.checked)}
+              />
+              <span className="ar-chave__trilho" aria-hidden="true" />
+              <span>A cada rodada</span>
+            </label>
+          )}
           <button type="button" className="mu-bt" onClick={() => useArenaStore.getState().voltarAMontagem()}>
             Voltar à montagem
           </button>

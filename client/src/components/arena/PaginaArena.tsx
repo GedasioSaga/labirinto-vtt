@@ -229,6 +229,7 @@ export function PaginaArena({ personagens, sistema, sistemaId }: PaginaArenaProp
   const sessao = useArenaStore((state) => state.sessao)
   const [erro, setErro] = useState<string | null>(null)
   const faltaId = useId()
+  const rodadaId = useId()
 
   // A sessão do mesmo livro continua como estava; outro livro abre uma nova.
   useEffect(() => {
@@ -318,6 +319,26 @@ export function PaginaArena({ personagens, sistema, sistemaId }: PaginaArenaProp
             })}
           </div>
         </fieldset>
+        {/* P5 (pedido de 30/11/2026): a luta inteira dos dois lados; o Judge-boneco tem a chave dele, no cartão dele. */}
+        {montagem.modo === 'lados' && (
+          <fieldset className="ar-opcao">
+            <legend className="mu-campo__rot">Recuperar</legend>
+            <label className="ar-chave">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={montagem.recuperaTodosACadaRodada === true}
+                aria-describedby={rodadaId}
+                onChange={(evento) => useArenaStore.getState().ligarRecuperacaoNaRodada('todos', evento.target.checked)}
+              />
+              <span className="ar-chave__trilho" aria-hidden="true" />
+              <span>Recupera tudo no começo de cada rodada</span>
+            </label>
+            <p className="mu-campo__dica ar-opcao__dica" id={rodadaId}>
+              Os dois lados: HP, SP e Escudo cheios a cada rodada nova. Uma ficha só: no menu da carta dela, na luta.
+            </p>
+          </fieldset>
+        )}
       </div>
 
       <div className="ar-montagem">

@@ -38,6 +38,8 @@
 .ar-opcoes { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 18px; }
 .ar-opcao { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .ar-opcao > legend { padding: 0; margin-bottom: 6px; }
+/* P5: a dica da chave "Recupera tudo no começo de cada rodada" não alarga a linha das opções */
+.ar-opcao__dica { max-width: 44ch; margin: 0; }
 
 /* controle segmentado: rádios de verdade (setas trocam), o texto é o botão */
 .ar-seg {
@@ -287,6 +289,8 @@
 /* "Recuperar todos" com todos cheios: apagado como o `.mu-bt:disabled`, mas focável (a dica diz o motivo) e sem o aperto. */
 .ar-barra .mu-bt[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .ar-barra .mu-bt[aria-disabled='true']:active { transform: none; }
+/* P5: a chave "A cada rodada" logo depois do "Recuperar todos" (a luta inteira); o texto não quebra */
+.ar-barra__chave { gap: 8px; margin: 0 6px 0 2px; white-space: nowrap; font-size: var(--lb-font-size-sm); color: var(--lb-gr-gravado); }
 
 /* o palco ocupa tudo abaixo da barra; a ficha mirada vira alvo */
 .ar-palco { position: relative; grid-row: 2; min-width: 0; min-height: 0; overflow: hidden; }
