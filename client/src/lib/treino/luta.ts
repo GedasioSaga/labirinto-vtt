@@ -7,7 +7,7 @@ import { bonusDaBatalha, bonusDaReacao } from '../batalha/selos'
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao } from '../batalha/turnos'
 import { projetarParaTreino } from '../nuvem/projecao'
 import type { Personagem } from '../personagem'
-import { aplicarSangramentos, fimDaMesaDaJogada, jogarNaMesa, marcaRoladaFora, VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type QuemJoga, type RegraDoAndar } from './duelo'
+import { aplicarSangramentos, fimDaMesaDaJogada, jogarNaMesa, marcaRoladaFora, marcaSemCusto, VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type QuemJoga, type RegraDoAndar } from './duelo'
 import type { FimDaLuta } from './fimDaLuta'
 import { fichaDoJuiz, juizNaoReage, type AjustesDoJuiz } from './juiz'
 import { AUTOR_DO_ROBO, type GolpesDaVez } from './lutaAutomatica'
@@ -429,9 +429,10 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
   }
   // O lembrete da marca de uma ficha dele (o teste, o SP ou "Agora não", que sempre passa).
   // B3 do balanceador completo: o robô da luta do site joga sempre com as opções de hoje (tudo ligado), e sem o
-  // "rolei fora", que a luta recusa das pessoas (`marcaRoladaFora`).
+  // "rolei fora", que a luta recusa das pessoas (`marcaRoladaFora`); o "Passou" da passiva sem custo é o "Marcar" e fica.
   const marca = marcaDoRobo(turnos, tokenDoRobo, OPCOES_DE_HOJE)
-  for (const pedido of (marca?.pedidos ?? []).filter((candidato) => !marcaRoladaFora(candidato))) {
+  const semCusto = marca !== null && marcaSemCusto(marca, aberta.mesa.personagens(), aberta.mesa.sistema())
+  for (const pedido of (marca?.pedidos ?? []).filter((candidato) => !marcaRoladaFora(candidato, semCusto))) {
     if (batalha.marcar(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido)) return { jogou: true, golpesDaVez }
   }
   // R2: as passivas de uma ficha dele (fora da vez, sem gastar ação).

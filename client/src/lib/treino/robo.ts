@@ -692,7 +692,8 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
  * sempre tira o lembrete. Sem CD, o robô dá o teste por passado: é o teto de
  * cima da passiva, e a opção `marca` desligada mostra o de baixo. O duelo e a
  * luta do site recusam o "rolei fora" (`marcaRoladaFora`, em `duelo.ts`), e o
- * robô deles segue como antes.
+ * robô deles segue como antes; o "Passou" da passiva sem custo é o "Marcar"
+ * dela (`marcaSemCusto`) e vale lá também.
  */
 const RESPOSTAS_DA_MARCA: readonly ComoMarca[] = ['teste', 'passou', 'sp', 'agoraNao']
 
@@ -702,6 +703,8 @@ const SEM_A_MARCA: readonly ComoMarca[] = ['agoraNao']
 /** O lembrete da marca que o robô responde: a ficha que acertou, a passiva da marca e os pedidos, na ordem de tentar. */
 export interface MarcaDoRobo {
   tokenId: string
+  /** A ficha de quem atirou (o site confere nela se a passiva pede nada, `marcaSemCusto`). */
+  personagemId: string
   /** O cartão da passiva da marca (o uso que a aba das 100 lutas conta). */
   cartaoId: string
   pedidos: PedidoDeMarca[]
@@ -717,7 +720,7 @@ export function marcaDoRobo(turnos: Pick<TurnosDaCena, 'lembretesDaMarca'>, doRo
   const lembrete = (turnos.lembretesDaMarca ?? []).find((candidato) => doRobo(candidato.tokenId))
   if (lembrete === undefined) return null
   const respostas = opcoes.marca ? RESPOSTAS_DA_MARCA : SEM_A_MARCA
-  return { tokenId: lembrete.tokenId, cartaoId: lembrete.cartaoId, pedidos: respostas.map((como): PedidoDeMarca => ({ tipo: 'marcar', lembreteId: lembrete.id, como })) }
+  return { tokenId: lembrete.tokenId, personagemId: lembrete.personagemId, cartaoId: lembrete.cartaoId, pedidos: respostas.map((como): PedidoDeMarca => ({ tipo: 'marcar', lembreteId: lembrete.id, como })) }
 }
 
 /** O atributo de maior valor da cópia (empate: a ordem do sistema): o que a Preparação para a Batalha reforça. */

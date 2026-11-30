@@ -9,6 +9,9 @@ import type { ConsultaDaFicha } from '../../../components/batalha/MiraDoGolpe'
 import { CASA_DA_ARENA, type CasaDaArena, type GradeDaArena as MedidaDaGrade } from '../../../lib/arena/grade'
 import type { PedidoDeAcao } from '../../../lib/batalha/combate'
 import type { EstadoParaJogador } from '../../../lib/batalha/vistaDoJogador'
+import type { Personagem } from '../../../lib/personagem'
+import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
+import { marcaRoladaFora, marcaSemCusto } from '../../../lib/treino/duelo'
 import type { LadoDaLuta, VagaDaLuta } from '../../../lib/treino/mesaEmMemoria'
 import { vidasDaCena } from '../../../lib/vidaDaFicha'
 import { useDoSite, useSistemaDoLobby } from '../contexto'
@@ -30,7 +33,8 @@ import './arenaDaLuta.css'
  * A tela só desenha e pede: as jogadas vão por `jogadas` (no treino, o motor
  * no navegador; no duelo, o servidor) e andar vai por `onAndar`. O que o HUD
  * do app pede e a luta do site não tem fica de fora com o motivo dito: a
- * reação livre e o "rolei fora" da marca recusam com um recado; o lembrete
+ * reação livre e o "rolei fora" da marca recusam com um recado (o "Marcar"
+ * da passiva que não pede nada vai como "Passou" e vale); o lembrete
  * da marca (Olhar Artístico) vai pelas jogadas (o teste rola no motor, ou
  * paga o SP). R4 da unificação do combate (10/11/2026): as passivas e os
  * lembretes delas, o Evoluir (só no treino local) e a troca de armas também
@@ -88,6 +92,15 @@ export interface ArenaDaLutaProps {
 const MOTIVO_DA_REACAO_LIVRE = 'A reação livre é só na mesa, com o mestre. Aqui a defesa é a do golpe que chega.'
 const MOTIVO_DA_MARCA_FORA = 'O "rolei fora" é só na mesa, com o mestre. Aqui o teste rola no app, ou pague o SP.'
 const MOTIVO_DO_MODIFICADOR_DA_MARCA = 'Aqui o teste soma o modificador da ficha: o número trocado não vale.'
+
+/** O lembrete `lembreteId` da vista é de uma passiva que não pede nada (`marcaSemCusto`): o "Passou" dele é o botão "Marcar", não o "rolei fora". */
+function marcaSemCustoNaVista(vista: EstadoParaJogador | null, lembreteId: string, personagens: readonly Personagem[], sistema: SistemaDeRpg): boolean {
+  for (const combate of vista?.meus ?? []) {
+    const marca = (combate.marcas ?? []).find((candidata) => candidata.id === lembreteId)
+    if (marca !== undefined) return marcaSemCusto({ cartaoId: marca.cartaoId, personagemId: combate.personagemId }, personagens, sistema)
+  }
+  return false
+}
 /** A faixa pede a função; sem `onDesfazer` as linhas chegam sem o Desfazer, então esta nunca é chamada. */
 const SEM_DESFAZER = () => {}
 
@@ -171,7 +184,8 @@ export function ArenaDaLuta({ titulo, icone, fio, vista, meuLado, ehMinha, grade
       passiva: jogadas.passiva,
       evoluir: jogadas.evoluir,
       marcar: (pedido) => {
-        if (pedido.como === 'passou' || pedido.como === 'falhou') {
+        // O "Marcar" da passiva que não pede nada vai como "Passou" e vale; o "rolei fora" de um teste, não.
+        if (marcaRoladaFora(pedido, marcaSemCustoNaVista(vista, pedido.lembreteId, fio.lutadores.personagens, sistema))) {
           avisar(MOTIVO_DA_MARCA_FORA)
           return false
         }
@@ -180,7 +194,7 @@ export function ArenaDaLuta({ titulo, icone, fio, vista, meuLado, ehMinha, grade
         return jogadas.marcar(pedido)
       },
     }
-  }, [jogadas, fio.turnos.contras, fichas, avisar])
+  }, [jogadas, fio.turnos.contras, fio.lutadores.personagens, fichas, avisar, vista, sistema])
 
   const podeAndarAqui = (vaga: VagaDaLuta, emPe: boolean) => podeAndar(vaga, emPe) || (emPe && contraValido?.tokenId === vaga.tokenId)
   const bonecos = bonecosDoDuelo(fio, demo, podeAndarAqui, sistema)

@@ -10,12 +10,17 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { GolpeDaBatalha } from '../batalha/combate'
-import { NOME_DA_MARCA } from '../batalha/marca'
+import { NOME_DA_MARCA, passivaDaMarca, pedidoDaPassivaDeMarca } from '../batalha/marca'
+import type { MecanicaV1 } from '../batalha/mecanica/modelo'
+import { guardarMecanica } from '../batalha/mecanica/modelos'
+import type { PecaMarca } from '../batalha/mecanica/pecas'
 import { cartaDaVez, type TurnosDaCena } from '../batalha/turnos'
+import type { Personagem } from '../personagem'
 import { comecarLutaLocal, jogarNaLuta, passoDoInimigo } from '../../lobby-site/telas/treino/lutaDeTreino'
-import { aplicarJogada, criarDuelo, jogadaDoValor, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
+import { aplicarJogada, criarDuelo, jogadaDoValor, VOLTA_DO_AUSENTE_MS, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
 import { idDaArma, LIA, lutadoresDe, MARINHEIRO, ROSA_NA_MOCHILA, SISTEMA_DO_TESTE, VINCENT, vincentComOCusto } from './fichasDeTreino.testkit'
-import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta } from './luta'
+import { ajustesPadraoDoJuiz } from './juiz'
+import { aplicarJogadaNaLuta, criarLuta, marcarAusenteNaLuta, tirarAusentes, type EstadoDaLuta, type InscricaoNaLuta } from './luta'
 import { comecarLuta, lutaContada, type PedidoDeLuta } from './lutaAutomatica'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { criarSorteio } from './sorteio'
@@ -46,8 +51,8 @@ function golpeEsperando(turnos: TurnosDaCena): GolpeDaBatalha | undefined {
 }
 
 /** Vincent (Ana, lado A) contra o Marinheiro (Bia, lado B): o Vincent age primeiro (Agilidade 35 contra 30). */
-function dueloDoVincent(motor: MotorDoDuelo): DueloGravado {
-  const criado = criarDuelo({ id: 'duelo_marca', a: { contaId: 'conta_ana', nome: 'Ana', fichas: [{ ...VINCENT, dono: 'conta_ana' }] }, b: { contaId: 'conta_bia', nome: 'Bia', fichas: [{ ...MARINHEIRO, dono: 'conta_bia' }] } }, motor)
+function dueloDoVincent(motor: MotorDoDuelo, vincent: Personagem = VINCENT): DueloGravado {
+  const criado = criarDuelo({ id: 'duelo_marca', a: { contaId: 'conta_ana', nome: 'Ana', fichas: [{ ...vincent, dono: 'conta_ana' }] }, b: { contaId: 'conta_bia', nome: 'Bia', fichas: [{ ...MARINHEIRO, dono: 'conta_bia' }] } }, motor)
   if (!criado.ok) throw new Error(`duelo recusado: ${criado.motivo}`)
   return criado.duelo
 }
@@ -215,5 +220,78 @@ describe('a marca do Vincent na luta de N jogadores', () => {
     luta = jogar('conta_ana', pedido)
     expect(luta.cena.registro.at(-1)?.texto).toBe('Vincent G. marcou Marinheiro (Olhar artístico · Percepção d20 15+1 = 16 contra CD 15)')
     expect((luta.cena.turnos.selos ?? []).some((selo) => selo.tokenId === alvo && selo.marca === true)).toBe(true)
+  })
+})
+
+/**
+ * O Olhar artístico montado no editor com a peça Marca sem SP nem teste (o "e/ou" de 27/11/2026): a pergunta
+ * "Marcar?" não pede nada, e o botão "Marcar" do lembrete vai como "Passou" (`LembretesDaMarca`).
+ */
+function vincentSemCusto(): Personagem {
+  const base = vincentComOCusto('')
+  const marca: PecaMarca = { tipo: 'marca', quando: 'tiro', paga: 0, teste: '', nome: 'Marcado', vezes: 2, quem: 'dono', some: true, turnos: 3 }
+  const mecanica: MecanicaV1 = { versao: 6, uso: 'passiva', acao: 'livre', custos: [], limite: {}, alvo: { quem: 'si', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, efeitos: [], pecas: [marca] }
+  return { ...base, abas: { ...base.abas, habilidades: base.abas.habilidades.map((cartao) => ({ ...cartao, mecanica: guardarMecanica(mecanica) })) } }
+}
+
+/** A linha "Vincent G. marcou X (Olhar artístico · sem custo)", a do "Marcar" que não pede nada. */
+function marcouSemCusto(registro: readonly { texto: string }[]): boolean {
+  return registro.some((linha) => /^Vincent G\. marcou .+ \(Olhar artístico · sem custo\)$/.test(linha.texto))
+}
+
+describe('a passiva da marca sem custo no site (o "Marcar" vai como "Passou")', () => {
+  it('no duelo, o "Marcar" marca sem pagar nem rolar; o "Falhou" segue recusado como "rolei fora"', () => {
+    const vincent = vincentSemCusto()
+    const achada = passivaDaMarca(vincent, SISTEMA_DO_TESTE)
+    expect(achada === null ? null : pedidoDaPassivaDeMarca(achada.leitura)).toBe('nada')
+    const motor = motorDoD20(10)
+    const duelo = tiroQueAcerta(dueloDoVincent(motor, vincent), motor)
+    const lembreteId = duelo.cena.turnos.lembretesDaMarca?.[0]?.id ?? ''
+    const marcar = (como: string) => aplicarJogada(duelo, motor, 'conta_ana', peloFio({ tipo: 'marcar', seq: duelo.seq, pedido: { tipo: 'marcar', lembreteId, como } }))
+    expect(marcar('falhou')).toEqual({ ok: false, motivo: 'foraDoDuelo' })
+    const marcou = aceita(marcar('passou'), 'marcar sem custo')
+    expect(marcou.cena.registro.at(-1)?.texto).toBe('Vincent G. marcou Marinheiro (Olhar artístico · sem custo)')
+    expect(marcou.lutadores.personagens.find((personagem) => personagem.nome === 'Vincent G.')?.recursos.sp).toBe(60)
+    expect((marcou.cena.turnos.selos ?? []).some((selo) => selo.tokenId === 'treino_tok_b1' && selo.marca === true)).toBe(true)
+  })
+
+  it('o robô do site marca com ela: no treino solo e na luta v4 no lugar do Judge (antes, sobrava só o "Agora não")', () => {
+    // O treino solo: o robô joga o Vincent pelo motor do duelo (`roboDoDuelo.ts`); o Marinheiro (meu) não reage.
+    const comeco = comecarLutaLocal({ minhas: [MARINHEIRO], inimigos: [vincentSemCusto()] }, SISTEMA_DO_TESTE, 7)
+    if (!comeco.ok) throw new Error(comeco.motivo)
+    let local = comeco.luta
+    for (let passo = 0; passo < 6 && !marcouSemCusto(local.duelo.cena.registro); passo += 1) {
+      const golpe = golpeEsperando(local.duelo.cena.turnos)
+      if (golpe !== undefined) {
+        const feito = jogarNaLuta(local, { tipo: 'reagir', seq: local.duelo.seq, pedido: { tipo: 'naoReagir', golpeId: golpe.id, tokenId: 'treino_tok_a1' } })
+        if (!feito.ok) throw new Error(feito.motivo)
+        local = feito.luta
+        continue
+      }
+      const depois = passoDoInimigo(local, false)
+      if (depois === null) break
+      local = depois
+    }
+    expect(marcouSemCusto(local.duelo.cena.registro)).toBe(true)
+    // A luta v4: o mestre (o Judge, com o Vincent) some e o robô assume (`jogarPeloRobo` em luta.ts); a Bia não reage e passa.
+    const motor = motorDoD20(10)
+    const mestre: InscricaoNaLuta = { contaId: 'conta_mestre', nome: 'Mestre', papel: 'juiz', lado: 'b', fichas: [{ ...vincentSemCusto(), dono: 'conta_mestre' }], juiz: { ajustes: ajustesPadraoDoJuiz(), base: null } }
+    const bia: InscricaoNaLuta = { contaId: 'conta_bia', nome: 'Bia', papel: 'jogador', lado: 'a', fichas: [{ ...MARINHEIRO, dono: 'conta_bia' }] }
+    const criada = criarLuta({ id: 'luta_sem_custo', modo: 'times', inscricoes: [bia, mestre] }, motor)
+    if (!criada.ok) throw new Error(`luta recusada: ${criada.motivo}`)
+    let luta = tirarAusentes(marcarAusenteNaLuta(criada.luta, 'conta_mestre', 0), motor, VOLTA_DO_AUSENTE_MS)
+    const daBia = luta.lutadores.vagas.find((vaga) => vaga.contaId === 'conta_bia')?.tokenId
+    if (daBia === undefined) throw new Error('sem a vaga da Bia')
+    for (let passo = 0; passo < 40 && luta.fim === null && !marcouSemCusto(luta.cena.registro); passo += 1) {
+      const golpe = golpeEsperando(luta.cena.turnos)
+      const carta = cartaDaVez(luta.cena.turnos)
+      const jogada = golpe !== undefined ? { tipo: 'reagir', seq: luta.seq, pedido: { tipo: 'naoReagir', golpeId: golpe.id, tokenId: daBia } } : carta !== null && carta.tokenId === daBia ? { tipo: 'passar', seq: luta.seq, vez: { cartaId: carta.id, rodada: luta.cena.turnos.rodada } } : null
+      // Nem golpe esperando a Bia nem a vez dela: o robô parou.
+      if (jogada === null) break
+      const feito = aplicarJogadaNaLuta(luta, motor, 'conta_bia', peloFio(jogada))
+      if (!feito.ok) throw new Error(`a Bia foi recusada: ${feito.motivo}`)
+      luta = feito.luta
+    }
+    expect(marcouSemCusto(luta.cena.registro)).toBe(true)
   })
 })

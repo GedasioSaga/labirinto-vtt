@@ -12,7 +12,7 @@ import { armaSoDeEfeito } from '../batalha/formula'
 import { armasDe, balaDaArma, ehPerfurante, perfuracaoDe, recursoDoCusto, tecnicaPorId, type ArmaDaFicha, type BalaDaArma } from '../batalha/leituraDaFicha'
 import { danoDaTecnica } from '../batalha/leituraDaTecnica'
 import { cartaoMontado } from '../batalha/mecanica/leitura'
-import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca } from '../batalha/marca'
+import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca, pedidoDaPassivaDeMarca } from '../batalha/marca'
 import { chavesDoDono, ligadasDoDono, mecanicaDoCartao, motivoDasRespostasDoGolpe, reacaoAMaoDe, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
 import { motivoDaReacaoComTecnica, saidasDaTecnica } from '../batalha/reacaoComTecnica'
 import { passoEmBatalha } from '../batalha/movimentoEmBatalha'
@@ -620,21 +620,38 @@ function reacaoRecalculada(pedido: PedidoDeReacao, turnos: TurnosDaCena, persona
 }
 
 /**
- * O "rolei fora" da marca (`passou`/`falhou`): só na mesa, com o mestre. O
- * duelo e a luta do site recusam (`foraDoDuelo`); o robô do Judge na luta
- * (`luta.ts`) pula o mesmo, para jogar como a regra deixa as pessoas.
+ * A passiva de marca da ficha do lembrete (`personagemId`) é a dele
+ * (`cartaoId`) e não pede nada, nem SP nem teste (`pedidoDaPassivaDeMarca`
+ * 'nada'): o "Passou" dela é o botão "Marcar" do lembrete
+ * (`LembretesDaMarca`), não um teste rolado fora. A ficha que saiu, ou a
+ * passiva que mudou = não (a store confere o resto).
  */
-export function marcaRoladaFora(pedido: Pick<PedidoDeMarca, 'como'>): boolean {
-  return pedido.como === 'passou' || pedido.como === 'falhou'
+export function marcaSemCusto(lembrete: Pick<LembreteDaMarca, 'cartaoId' | 'personagemId'>, personagens: readonly Personagem[], sistema: SistemaDeRpg | null): boolean {
+  const personagem = personagens.find((candidato) => candidato.id === lembrete.personagemId)
+  const achada = personagem === undefined || sistema === null ? null : passivaDaMarca(personagem, sistema)
+  return achada !== null && achada.cartao.id === lembrete.cartaoId && pedidoDaPassivaDeMarca(achada.leitura) === 'nada'
 }
 
 /**
- * A resposta à marca refeita: o "rolei fora" é da mesa; o teste rola com o
- * modificador da ficha (o rank do atributo com os selos, `modificadorDoTeste`
- * na store), nunca o digitado, como o bônus da reação.
+ * O "rolei fora" da marca (`passou`/`falhou`): só na mesa, com o mestre. O
+ * duelo e a luta do site recusam (`foraDoDuelo`); o robô do Judge na luta
+ * (`luta.ts`) pula o mesmo, para jogar como a regra deixa as pessoas. A
+ * passiva sem custo (`semCusto`, de `marcaSemCusto`) fica de fora: o "Passou"
+ * dela é o "Marcar", que vale no site também.
  */
-function marcaRecalculada(pedido: PedidoDeMarca): Recalculo<PedidoDeMarca> {
-  if (marcaRoladaFora(pedido)) return recusa('foraDoDuelo')
+export function marcaRoladaFora(pedido: Pick<PedidoDeMarca, 'como'>, semCusto: boolean): boolean {
+  if (pedido.como === 'passou') return !semCusto
+  return pedido.como === 'falhou'
+}
+
+/**
+ * A resposta à marca refeita: o "rolei fora" é da mesa (o "Marcar" da passiva
+ * sem custo, não); o teste rola com o modificador da ficha (o rank do
+ * atributo com os selos, `modificadorDoTeste` na store), nunca o digitado,
+ * como o bônus da reação.
+ */
+function marcaRecalculada(pedido: PedidoDeMarca, semCusto: boolean): Recalculo<PedidoDeMarca> {
+  if (marcaRoladaFora(pedido, semCusto)) return recusa('foraDoDuelo')
   return { ok: true, pedido: { tipo: 'marcar', lembreteId: pedido.lembreteId, como: pedido.como } }
 }
 
@@ -771,7 +788,7 @@ function jogarNaLoja(
       const lembrete = (turnos.lembretesDaMarca ?? []).find((candidato) => candidato.id === jogada.pedido.lembreteId)
       if (lembrete === undefined) return recusa('regra', 'Esse lembrete da marca não espera mais resposta')
       if (!ehDoLado(lembrete.tokenId)) return recusa('naoEDaConta')
-      const refeito = marcaRecalculada(jogada.pedido)
+      const refeito = marcaRecalculada(jogada.pedido, marcaSemCusto(lembrete, mesa.personagens(), sistema))
       if (!refeito.ok) return refeito
       if (loja.getState().marcar(CENA_DO_DUELO, autor, refeito.pedido)) return null
       // A store recusou sem mudar nada: o motivo é o que a regra da marca diz deste mesmo pedido, agora.
