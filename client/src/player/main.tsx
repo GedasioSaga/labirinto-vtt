@@ -218,6 +218,7 @@ const PASSAGE_OPENED_TEXT = 'A passagem que você marcou abriu: já dá para pas
 const RECARGA_NA_BATALHA = 'Na batalha, recarregue pela sua vez.'
 /** O Recarregar da ficha cujo boneco não está neste mapa (a mochila não veio). */
 const RECARGA_SEM_A_FICHA = 'A ficha não está neste mapa: recarregue quando ela estiver.'
+const PADRAO_SEM_A_FICHA = 'A ficha não está neste mapa: marque a arma padrão quando ela estiver.'
 
 const REASON_TEXT: Record<string, string> = {
   bad_code: 'Código da mesa online incorreto. Confira com o mestre e tente de novo.',
@@ -2786,6 +2787,10 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
               tokenId === undefined ? Promise.resolve(RECARGA_SEM_A_FICHA) : connection.pedirNaMochila({ type: 'mochila.recarregar', tokenId, armaVagaId, balaVagaId })
             }
             motivoDoRecarregar={state.batalhaEstado !== undefined ? RECARGA_NA_BATALHA : null}
+            // Bugs de 28/11/2026: a "Arma padrão" pela tela do dono; o host confere que a arma é dele e está equipada.
+            onMarcarArmaPadrao={(tokenId, vagaId, marcar) =>
+              tokenId === undefined ? Promise.resolve(PADRAO_SEM_A_FICHA) : connection.pedirNaMochila({ type: 'mochila.padrao', tokenId, vagaId, marcar })
+            }
           />
         )}
         {/* MINHAS PISTAS: a pista reaberta do Caderno, com "Mostrar para…".

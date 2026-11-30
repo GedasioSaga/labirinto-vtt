@@ -8,6 +8,7 @@ import {
   equiparNaMochila,
   fraseDoLimite,
   guardarNaMochila,
+  mochilaComArmaPadrao,
   mochilaComOPenteDevolvido,
   penteDaArma,
   recarregarForaDaBatalha,
@@ -157,6 +158,15 @@ export function pedidoDeEquipar(ficha: Personagem, papel: Papel, vagaId: string)
 /** Guardar a vaga: deixa de estar em uso; o pente fica. */
 export function pedidoDeGuardar(ficha: Personagem, papel: Papel, vagaId: string): PedidoNaMochila {
   const nova = guardarNaMochila(ficha.mochila ?? [], vagaId)
+  return ehRecusa(nova) ? nova : pedidoDaMochila(ficha, papel, nova)
+}
+
+/**
+ * O toque "Arma padrão" na arma equipada (bugs de 28/11/2026): o dono marca pelo site, como o mestre no app.
+ * `marcar` = ela vira a padrão (as outras perdem a marca); senão vale a primeira equipada.
+ */
+export function pedidoDeArmaPadrao(ficha: Personagem, papel: Papel, vagaId: string, marcar: boolean): PedidoNaMochila {
+  const nova = mochilaComArmaPadrao(ficha.mochila ?? [], vagaId, marcar, ACERVO_DA_VAGA)
   return ehRecusa(nova) ? nova : pedidoDaMochila(ficha, papel, nova)
 }
 

@@ -40,10 +40,11 @@ export interface AcoesDoPente {
   /** SÓ O MESTRE: abre a arma no editor do item do Acervo. O motivo de não ter aberto, ou `null`. */
   editar?: (arma: CarriedItem) => string | null
   /**
-   * SÓ O MESTRE (rodada 3, 28/11/2026): o toque "Arma padrão" no cartão de cada arma equipada, quando há mais
-   * de uma. `marcar` = ela vira a padrão (a técnica com "Dano da Arma" a usa); senão, vale a primeira equipada.
+   * O toque "Arma padrão" (rodada 3, 28/11/2026) no cartão de cada arma equipada, quando há mais de uma: o mestre
+   * na hora; o dono pela tela dele, pedindo à mesa (bugs de 28/11). `marcar` = ela vira a padrão (a técnica com
+   * "Dano da Arma" a usa); senão, vale a primeira equipada. O motivo de não ter marcado, ou `null`.
    */
-  armaPadrao?: (arma: CarriedItem, marcar: boolean) => string | null
+  armaPadrao?: (arma: CarriedItem, marcar: boolean) => string | null | Promise<string | null>
 }
 
 export interface EquipamentoDaFichaProps {
@@ -165,7 +166,7 @@ export function EquipamentoDaFicha({ personagem, itens, onLimite, pente: acoesDo
  * O toque "Arma padrão" do cartão da arma equipada (rodada 3): ligado na padrão de agora. Ligar outra troca a
  * padrão; desligar a marcada volta à primeira equipada. O rótulo não muda: o estado é o `aria-pressed`.
  */
-function ArmaPadraoDoEquipado({ arma, padrao, marcar }: { arma: CarriedItem; padrao: boolean; marcar: (arma: CarriedItem, marcar: boolean) => string | null }) {
+function ArmaPadraoDoEquipado({ arma, padrao, marcar }: { arma: CarriedItem; padrao: boolean; marcar: NonNullable<AcoesDoPente['armaPadrao']> }) {
   const idBase = useId()
   const [aviso, setAviso] = useState<string | null>(null)
   // A padrão sem marca (a primeira equipada) ganha a marca; a marcada a perde.
@@ -177,7 +178,12 @@ function ArmaPadraoDoEquipado({ arma, padrao, marcar }: { arma: CarriedItem; pad
         className={`lb-btn lb-btn--compact ${padrao ? 'lb-btn--primary' : 'lb-btn--ghost'}`}
         aria-pressed={padrao}
         aria-describedby={`${idBase}-dica`}
-        onClick={() => setAviso(marcar(arma, !marcada))}
+        onClick={() => {
+          const feito = marcar(arma, !marcada)
+          // O mestre marca na hora; o pedido do dono responde depois (a marca nova chega com a mochila).
+          if (feito === null || typeof feito === 'string') setAviso(feito)
+          else feito.then(setAviso, () => setAviso(FALHOU_O_PEDIDO))
+        }}
       >
         Arma padrão
       </button>

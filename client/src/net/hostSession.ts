@@ -323,7 +323,7 @@ import { aplicarAjustes, nomeDoJogadorNoHistorico } from '../lib/ajusteDaFicha'
 import { partesDoLivro, type LivroPedirMessage } from './protocoloDoLivro'
 import { MOCHILA_MOTIVO_MAX, parseMochilaPlayerMessage, type MochilaDarMessage, type MochilaLargarMessage, type MochilaPlayerMessage, type MochilaResultadoMessage } from './protocoloDaMochila'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
-import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComOPenteDevolvido, recarregarForaDaBatalha, vagaQueSai, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
+import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComArmaPadrao, mochilaComOPenteDevolvido, recarregarForaDaBatalha, vagaQueSai, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
 import type { PersonagemAjustarMessage, PersonagemCriarMessage, PersonagemEditarMessage, PersonagemImagemMessage, TokenDoPersonagem } from './protocoloDoPersonagem'
 
@@ -7184,6 +7184,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         return darDaMochila(playerId, msg, ficha, acervo, recusa, feito, world)
       case 'mochila.largar':
         return largarDaMochila(msg, ficha, acervo, recusa, feito)
+      case 'mochila.padrao': {
+        // Bugs de 28/11/2026: o dono marca a "Arma padrão" pela tela dele, pela mesma regra do mestre (só arma equipada).
+        const nova = mochilaComArmaPadrao(mochila, msg.vagaId, msg.marcar, acervo)
+        if (ehRecusa(nova)) return recusa(nova.recusa)
+        if (nova.every((vaga, i) => vaga.armaPadrao === mochila[i]?.armaPadrao)) return ok
+        return feito({ mochilas: [{ tokenId: token.id, mochila: nova }] })
+      }
     }
   }
 

@@ -3,7 +3,7 @@ import { aplicarAjuste, comAjustes, type Ajuste } from '../../lib/ajusteDaFicha'
 import { alvoDoCaminho, quemEscreveAMudanca } from '../../lib/nuvem/caminho'
 import { diferencas } from '../../lib/nuvem/diferencas'
 import { ehRecusa } from '../../lib/mochila/armaNaMochila'
-import { pedidoDeRecarregar } from '../../lib/nuvem/mochilaDoJogador'
+import { pedidoDeArmaPadrao, pedidoDeRecarregar } from '../../lib/nuvem/mochilaDoJogador'
 import type { Json } from '../../lib/nuvem/json'
 import type { Mudanca } from '../../lib/nuvem/tipos'
 import type { Personagem } from '../../lib/personagem'
@@ -333,6 +333,15 @@ function FichaNoPlayer({ campanha, ficha, aoFechar }: { campanha: EstadoDaCampan
     return enviarMudancas(site, pedido.mudancas, baseRev).then((resultado) => (resultado.ok ? null : textoDaFalha(resultado)))
   }
 
+  /** A "Arma padrão" da arma equipada (bugs de 28/11/2026): o mesmo caminho do Recarregar, pela permissão do dono. */
+  function marcarArmaPadrao(vagaId: string, marcar: boolean): Promise<string | null> {
+    const pedido = pedidoDeArmaPadrao(ficha.doc, papel, vagaId, marcar)
+    if (ehRecusa(pedido)) return Promise.resolve(pedido.recusa)
+    const baseRev = revDeAgora(site)
+    if (baseRev === null) return Promise.resolve(SEM_INTERNET_NA_MOCHILA)
+    return enviarMudancas(site, pedido.mudancas, baseRev).then((resultado) => (resultado.ok ? null : textoDaFalha(resultado)))
+  }
+
   function ajustar(personagemId: string, ajuste: Ajuste): boolean {
     if (!emDia) return false
     const baseRev = revDeAgora(site)
@@ -377,6 +386,7 @@ function FichaNoPlayer({ campanha, ficha, aoFechar }: { campanha: EstadoDaCampan
         // No "ver como" a ficha do jogador abre como a de um colega: nada de Editar (nem de Recarregar).
         somenteLeitura={!ficha.ehMinha || soLeitura !== null}
         onRecarregarArma={(_tokenId, armaVagaId, balaVagaId) => recarregarArma(armaVagaId, balaVagaId)}
+        onMarcarArmaPadrao={(_tokenId, vagaId, marcar) => marcarArmaPadrao(vagaId, marcar)}
         motivoDoRecarregar={emDia ? null : SEM_INTERNET_NA_MOCHILA}
         // Decisão 1 do construtor de mecânicas: o mestre monta a mecânica que vale; o dono monta
         // a proposta, que vai ao mestre no Salvar (caminho `mecanicaProposta`, lib/nuvem/caminho.ts).

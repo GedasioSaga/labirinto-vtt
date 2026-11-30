@@ -16,6 +16,8 @@ import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
  * - `mochila.dar`: `quantidade` da vaga à ficha `paraTokenId` (colega encostado, ou NPC aliado). A
  *   arma vai vazia e guardada (A8).
  * - `mochila.largar`: `quantidade` da vaga no chão, ao lado da ficha. A arma vai vazia (A8).
+ * - `mochila.padrao`: o toque "Arma padrão" na arma EQUIPADA (bugs de 28/11/2026: o dono marca pela tela
+ *   dele, como o mestre). `marcar: true` = ela vira a padrão; `false` = vale a primeira equipada.
  *
  * Aditivas: host antigo responde `error invalid_message` e a tela espera o teto
  * (`PEDIDO_DA_MOCHILA_ESPERA_MS`); jogador antigo nunca as envia. Entrada do jogador é hostil: este
@@ -60,7 +62,16 @@ export interface MochilaLargarMessage {
   quantidade: number
 }
 
-export type MochilaPlayerMessage = MochilaEquiparMessage | MochilaRecarregarMessage | MochilaDarMessage | MochilaLargarMessage
+export interface MochilaPadraoMessage {
+  type: 'mochila.padrao'
+  reqId: string
+  tokenId: string
+  /** A vaga da arma equipada. */
+  vagaId: string
+  marcar: boolean
+}
+
+export type MochilaPlayerMessage = MochilaEquiparMessage | MochilaRecarregarMessage | MochilaDarMessage | MochilaLargarMessage | MochilaPadraoMessage
 
 /** O pedido como a tela o monta: a mensagem sem o `reqId`, que a conexão põe ao enviar. */
 export type PedidoDaMochila =
@@ -68,6 +79,7 @@ export type PedidoDaMochila =
   | Omit<MochilaRecarregarMessage, 'reqId'>
   | Omit<MochilaDarMessage, 'reqId'>
   | Omit<MochilaLargarMessage, 'reqId'>
+  | Omit<MochilaPadraoMessage, 'reqId'>
 
 /** A resposta a um pedido da mochila, só a quem pediu. `motivo` só na recusa: a frase que o jogador lê. */
 export interface MochilaResultadoMessage {
@@ -115,6 +127,8 @@ export function parseMochilaPlayerMessage(value: unknown): MochilaPlayerMessage 
         : null
     case 'mochila.largar':
       return ehId(value.vagaId) && ehQuantidade(value.quantidade) ? { type: 'mochila.largar', reqId, tokenId, vagaId: value.vagaId, quantidade: value.quantidade } : null
+    case 'mochila.padrao':
+      return ehId(value.vagaId) && typeof value.marcar === 'boolean' ? { type: 'mochila.padrao', reqId, tokenId, vagaId: value.vagaId, marcar: value.marcar } : null
     default:
       return null
   }

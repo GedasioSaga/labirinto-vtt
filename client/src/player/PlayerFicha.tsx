@@ -73,6 +73,12 @@ export interface PlayerFichaProps {
   /** Por que o Recarregar fica desligado agora (na batalha a recarga é pela vez; sem internet); ausente = pode. */
   motivoDoRecarregar?: string | null
   /**
+   * O toque "Arma padrão" na arma equipada (bugs de 28/11/2026): o dono marca qual arma a técnica com "Dano da
+   * Arma" usa. Na sala LAN é o pedido `mochila.padrao`, que o host confere; no site, as mudanças da mochila.
+   * O motivo da recusa, ou `null`. Ausente = o cartão só mostra qual é a padrão.
+   */
+  onMarcarArmaPadrao?: (tokenId: string | undefined, vagaId: string, marcar: boolean) => Promise<string | null>
+  /**
    * SÓ LER (o site do Lobby, na ficha de um colega): sem "Editar", sem o ajuste
    * rápido (−/+), sem "Criar" e sem "Dar a…". Ausente = como sempre (edita).
    */
@@ -165,6 +171,7 @@ export function PlayerFicha({
   onUsarItem,
   onAcenderItem,
   onRecarregarArma,
+  onMarcarArmaPadrao,
   motivoDoRecarregar = null,
   somenteLeitura = false,
   aoAbrirEdicao,
@@ -275,7 +282,11 @@ export function PlayerFicha({
   const penteDoEquipado: AcoesDoPente | undefined =
     onRecarregarArma === undefined || somenteLeitura || inventario === undefined
       ? undefined
-      : { recarregar: (arma, balaVagaId) => onRecarregarArma(inventario.tokenId, arma.id, balaVagaId), motivo: motivoDoRecarregar }
+      : {
+          recarregar: (arma, balaVagaId) => onRecarregarArma(inventario.tokenId, arma.id, balaVagaId),
+          motivo: motivoDoRecarregar,
+          ...(onMarcarArmaPadrao === undefined ? {} : { armaPadrao: (arma: CarriedItem, marcar: boolean) => onMarcarArmaPadrao(inventario.tokenId, arma.id, marcar) }),
+        }
   const ajustar =
     somenteLeitura || onAjustar === undefined || mostrado === undefined
       ? undefined
