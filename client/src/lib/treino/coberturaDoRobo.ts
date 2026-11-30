@@ -11,7 +11,7 @@ import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
-import type { SubidaDoAcumulador } from '../batalha/requisitos/modelo'
+import type { Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 
 /**
@@ -135,6 +135,16 @@ export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
   /** Soma +N: o dano a mais, na base antes de multiplicar. */
   soma: MOTOR,
 } satisfies Record<Exclude<keyof MultiplicadorExtra, 'nome'>, Cobertura>
+
+/**
+ * Laboratório L4 (SOS; achado 3 do auditor do bloco 4): os estados do "Só se" que a luta de teste não sabe. O "pelas
+ * costas" (D7 `alvoDeCostas`) lê a frente da ficha no mapa; sem mapa e sem frente, o motor diz "não sei" e o "Só se" não
+ * liga (decisão (a) da SOS). O caso do robô: lib/treino/roboDoSoSe.test.ts (2); o dos outros estados (a vida do alvo):
+ * o (1) do mesmo arquivo. Fica para a B7 do balanceador (o mapa simples no treino), que dá a frente às fichas.
+ */
+export const COBERTURA_DOS_REQUISITOS_DO_SO_SE = {
+  alvoDeCostas: pula('pelas costas: a luta de teste não tem mapa nem a frente da ficha, então o "Só se" não liga (vem com o mapa no treino, B7)'),
+} satisfies Partial<Record<Requisito['tipo'], Cobertura>>
 
 /**
  * Laboratório L4 (FOR): as variáveis da batalha na fórmula (a vida, a máxima e a que falta, o SP, o máximo e o que falta, e
@@ -663,6 +673,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,
+  requisitosDoSoSe: COBERTURA_DOS_REQUISITOS_DO_SO_SE,
   opcoesDaSaida: COBERTURA_DAS_OPCOES_DA_SAIDA,
   saidas: COBERTURA_DAS_SAIDAS,
   escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,

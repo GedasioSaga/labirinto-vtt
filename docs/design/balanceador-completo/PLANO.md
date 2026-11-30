@@ -788,6 +788,15 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   `tecnicaDaReacao` (`lib/treino/roboDaReacao.ts`, a escolha única) com a opção `mapa`, e a linha `tecnica` de
   `COBERTURA_DOS_PEDIDOS` diz isso no comentário. O contra-ataque gasto em Mover (`contraDoRobo`, em `robo.ts`) hoje
   só marca; com o mapa, o Mover pode andar de verdade.
+- **Sobra da L4 SOS (30/11, auditor do bloco 4, achado 3):** o "pelas costas" (requisito D7 `alvoDeCostas`, no "Só se"
+  do multiplicador extra) lê a frente da ficha (`posicaoDoToken().direcao`); no treino, sem mapa e sem frente, dá "não
+  sei" e o "Só se" não liga. Hoje é `pula` em `COBERTURA_DOS_REQUISITOS_DO_SO_SE` (`lib/treino/coberturaDoRobo.ts`), com
+  o caso em `lib/treino/roboDoSoSe.test.ts` (2). Com o mapa: dar a frente às fichas (para onde andaram), passar a
+  `frenteDoToken` no contexto do golpe do treino, virar a linha para `MOTOR` (ou a opção `mapa`) e trocar o caso (2)
+  para "dobra só nas costas".
+- **Sobra da AGR (30/11, sobra 7 da AGR no PLANO do laboratório):** o robô não arrasta: o "arrasta" do Agarrão é
+  `pula` em `opcoesDoAgarra` (sem mapa). Com o mapa, quem segura e anda leva o agarrado junto (o `comOsArrastados` da
+  Arena), e a linha vira `MOTOR`.
 
 ### B8. Companions e invocação
 
