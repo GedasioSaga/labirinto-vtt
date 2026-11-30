@@ -265,7 +265,7 @@ robô dela precisa.
 | 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
 | 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
-| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
+| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4); FOR e EMQ não começaram |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1077,6 +1077,45 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **O dono percebe:** "só se" e "enquanto" em toda parte: dobro de dano só no inimigo ferido, envenenado ou pelas costas,
   e a passiva que só vale com pouca vida. A fórmula entende "vida que falta", "SP", "Escudo" e o nome do acumulador. Na
   área, a cura pega os aliados e o dano, os inimigos.
+- **SOS parte 1: FEITA (30/11, `e41171677`).** O que entrou:
+  - O requisito novo D7 `alvoDeCostas` ("pelas costas"; com "não ter" = "de frente"): `requisitos/{modelo,avaliar,frases,
+    ler,contexto,montar}.ts`, a linha na busca (`requisitosNaTela.ts`) e a conta `atrasDaFrente` (`lib/batalha/area.ts`,
+    do centro de uma ficha ao centro da outra; de lado não conta). A frente vem do `posicaoDoToken().direcao` (a Arena e o
+    mapa), passada no contexto do golpe (`frenteDoToken`, `stores/batalha/golpe.ts`). Sem frente ou sem mapa = não sei.
+  - O componente único `lib/batalha/requisitos/soSe.ts` (até 3 estados, todos valendo, nada gasta; no golpe os 6 de quem
+    usa e os 5 do alvo, na passiva só os 6 de quem usa) e a tela `components/batalha/blocos/SoSe.tsx` (a mesma linha em
+    frase do bloco dos requisitos, `LinhaDoRequisito`, agora exportada, sem o "e gasta").
+  - O multiplicador extra ganhou `soSe` e `soma` (versão 10 da mecânica; sem eles, grava a de antes): o host confere cada
+    alvo com o retrato dos requisitos daquele alvo (`multiplicadoresNoGolpe`, `lib/batalha/golpe.ts`), e o "+N" entra na
+    base antes de multiplicar. O editor (bloco 6) tem o "Soma" e o "Só se…" em cada multiplicador; o resumo diz os dois.
+  - Balanceador: `COBERTURA_DO_MULTIPLICADOR_EXTRA` (vezes, soSe e soma: `MOTOR`), `lib/treino/coberturaDoRobo.ts`.
+  - Testes (vistos vermelhos antes, com a conferência por alvo desligada): `lib/batalha/soSeNoGolpe.test.ts` (1) "expected
+    { bastiao: 100, geomante: 100 } to deeply equal { bastiao: 200, geomante: 100 }"; `lib/batalha/requisitos/soSe.test.ts`
+    (2 testes) "expected false to be true". Verdes: 33 arquivos, 149 testes (com o L3 e todo `lib/treino`).
+  - **Decisões do Claude (30/11):** (a) o "Só se" só liga com certeza: o que o app não sabe (sem frente, sem mapa, vida
+    escondida) não liga; (b) o "+N" soma na base antes dos multiplicadores (como as outras somas de dano); (c) a prévia da
+    mira mostra só os extras sem "Só se" (o host confere cada alvo e o registro mostra o dano de verdade); (d) o tipo novo
+    chama `alvoDeCostas` e a letra é D7 (a D4 não existe na lista).
+- **Ficou da L4-SOS (com dono; nada cortado):**
+  1. **"Enquanto" na passiva** (Raça, Muda atributo, Dispara sozinha e Resiste), conferido a cada leitura da passiva pelo
+     mesmo `soSeVale` com o retrato de quem tem a passiva, e o `SoSe` com `onde="passiva"` nos blocos dessas peças; a
+     Resiste de antes (`enquanto: { acumulador, nivel }`) lida como o estado `contador` do mesmo componente e gravada igual.
+     Os pontos: `mecanica/pecas.ts` (os campos), `mecanica/leitura.ts:695-752` (`comAPeca`), `mecanicasAMao.ts`
+     (`racaDoDono`, `resistesDoDono`), `lib/batalha/resiste.ts:30-41`, os gatilhos (`passivas.ts:926`) e o selo do Muda
+     atributo. Dono: `programador-frontend`, na próxima rodada da L4 (estava preso por outra sessão nesses arquivos).
+  2. **Teste (1), a outra metade:** o Limiar Sangrento (+20 de Força enquanto a minha vida estiver abaixo de 30%) liga ao
+     cair abaixo e desliga ao curar. Depende do item 1. Dono: `programador-frontend`, junto do item 1.
+  3. **A prévia da mira por alvo:** mostrar o x2 do "Só se" no alvo que cumpre (hoje a prévia esconde os extras com "Só
+     se"; `contaDoGolpe`, `MiraDoGolpe.tsx:1057`), e o "+N" sem "Só se" na conta. Dono: `programador-frontend`, antes da
+     jornada (item 4).
+  4. **A Arena: virar a frente da ficha e a jornada.** A Arena não tem como virar a ficha pela tela (`token.rotation` só no
+     mapa); falta o controle "Frente" (↑ → ↓ ←) no boneco da Arena e a jornada só de cliques "a Sombra pelas costas do
+     Bastião: a Punhalada mostra x2; de frente, não", vista vermelha. Dono: `programador-frontend`, porta própria do Vite.
+  5. **O caso do robô** (regra do dono): `lutaAutomatica` com o Brakka e a Execução, 20 lutas, o dano dobrado só nos
+     alvos abaixo de 30% no registro. Dono: `programador-frontend`, junto do item 1 (a linha `MOTOR` já está no registro).
+  6. Achado de passagem, não meu: o tsc do client acusa `src/stores/batalhaFabrica.mantidaComCondicao.test.ts(39,149)`
+     TS2322 (`umAlvo: boolean` contra `true`), arquivo sem rastreio de outra sessão. Dono: a sessão do conserto da técnica
+     mantida (`3643a67e2`).
 - **O pedido literal do subir do acumulador (E1 do auditor do fechamento 2, 30/11; fonte: `PEDIDOS.md:3157`, marcado
   PENDENTE na 0.6.10):** *"coloque uma opção de perguntar na batalha pois um jogador queria que só subisse quando ele
   acertasse o golpe e o personagem tivesse algo magnético"*. É sobre **subir**, não sobre quanto gastar (o item de gastar,
