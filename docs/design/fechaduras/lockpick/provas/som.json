@@ -1,0 +1,151 @@
+{
+  "arquivo": "som-do-lock-pick.wav",
+  "segundos": 8.2,
+  "roteiro": [
+    [
+      "ponto",
+      0.9
+    ],
+    [
+      "travou",
+      1.16
+    ],
+    [
+      "ponto",
+      2.4
+    ],
+    [
+      "escorregou",
+      2.78
+    ],
+    [
+      "ponto",
+      4
+    ],
+    [
+      "travou",
+      4.25
+    ],
+    [
+      "ponto",
+      5.5
+    ],
+    [
+      "travou",
+      5.77
+    ],
+    [
+      "abriu",
+      5.95
+    ],
+    [
+      "falhou",
+      7.4
+    ]
+  ],
+  "gravacao": {
+    "duracaoS": 8.2,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -2.81,
+    "picoVerdadeiroDbtp": -2.81,
+    "lufsIntegrado": -22.58,
+    "lufsCurtoPrazoMax": -24.43,
+    "dcPct": 0.0029,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [
+      2.983
+    ],
+    "trensDePulsos": [],
+    "silenciosNoMeio": [
+      {
+        "inicio": 0.992,
+        "fim": 1.16
+      },
+      {
+        "inicio": 1.344,
+        "fim": 2.4
+      },
+      {
+        "inicio": 2.492,
+        "fim": 2.78
+      },
+      {
+        "inicio": 3.16,
+        "fim": 4
+      },
+      {
+        "inicio": 4.092,
+        "fim": 4.25
+      },
+      {
+        "inicio": 4.434,
+        "fim": 5.5
+      },
+      {
+        "inicio": 5.592,
+        "fim": 5.77
+      },
+      {
+        "inicio": 6.71,
+        "fim": 7.4
+      }
+    ],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      2280,
+      843,
+      1187,
+      486,
+      1209,
+      1285,
+      506,
+      299,
+      null
+    ],
+    "momentaneoMax": -20.38
+  },
+  "porSom": [
+    {
+      "som": "ponto",
+      "segundos": 0.092,
+      "momentaneoMax": -24.46,
+      "picoDbtp": -3.84,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "travou",
+      "segundos": 0.184,
+      "momentaneoMax": -23.07,
+      "picoDbtp": -3.06,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "escorregou",
+      "segundos": 0.38,
+      "momentaneoMax": -21.24,
+      "picoDbtp": -3.96,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "abriu",
+      "segundos": 0.76,
+      "momentaneoMax": -20.67,
+      "picoDbtp": -2.96,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "falhou",
+      "segundos": 0.35,
+      "momentaneoMax": -20.35,
+      "picoDbtp": -3.37,
+      "cortes": 0,
+      "cliques": []
+    }
+  ]
+}

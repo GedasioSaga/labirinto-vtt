@@ -1,1 +1,315 @@
-/* Lock pick: o estilo da tela deste tipo, com o prefixo .fch-lockpick. Lugar reservado pelo núcleo. */
+/*
+ * LOCK PICK (docs/design/fechaduras/PLANO.md, tipo 1), dentro da moldura comum (moldura.css dá --fch-*).
+ * Meio-Termo (docs/design/ESTILO-DO-RPG.md): madeira e latão com grão leve, contorno no tom escuro da
+ * própria cor (nunca preto puro), cores contidas.
+ */
+.fch-lockpick {
+  --lp-madeira: #5d4029;
+  --lp-veio: #6c4c31;
+  --lp-madeira-contorno: #3e2b1b;
+  --lp-corpo: #a57b3d;
+  --lp-corpo-contorno: #6d5025;
+  --lp-cilindro: #c89b51;
+  --lp-cilindro-contorno: #876428;
+  --lp-camara: #26190e;
+  --lp-pilha: #dcc08a;
+  --lp-pilha-contorno: #8f7039;
+  --lp-chave: #d9b264;
+  --lp-aco: #b5babd;
+  --lp-aco-contorno: #6e7478;
+  --lp-mola: #8b9296;
+  --lp-brilho: #fff0c4;
+  --lp-gazua: #c9ced1;
+  --lp-gazua-contorno: #5f6569;
+  --lp-camara-davez: #2e1f12;
+  --lp-camara-escorregou: #3a1c14;
+  --lp-luz-contorno: #4f7a41;
+  --lp-botao: #2a2219;
+  --lp-botao-segurando: #3a2f22;
+  --lp-botao-hover: #33291e;
+  --lp-tinta-no-latao: #1d160c;
+  display: grid;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fch-lockpick__placar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fch-lockpick__placar b {
+  color: var(--fch-tinta);
+}
+
+.fch-lockpick__folgas {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fch-lockpick__folga {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--fch-latao);
+  border-radius: 50%;
+  background: var(--fch-latao);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.fch-lockpick__folga[data-gasta='true'] {
+  border-color: var(--fch-borda);
+  background: transparent;
+}
+
+.fch-lockpick__relogio {
+  min-width: 3.2em;
+  color: var(--fch-tinta);
+  font-weight: 650;
+  text-align: right;
+  transition: color 200ms ease;
+}
+
+.fch-lockpick__relogio[data-parado='true'] {
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-lockpick__relogio[data-pouco='true'] {
+  color: var(--fch-ruim);
+}
+
+.fch-lockpick__desenho {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+/* O desenho */
+.lp-madeira {
+  fill: var(--lp-madeira);
+  stroke: var(--lp-madeira-contorno);
+  stroke-width: 2;
+}
+
+.lp-veio {
+  fill: none;
+  stroke: var(--lp-veio);
+  stroke-width: 1.5;
+}
+
+.lp-corpo {
+  fill: var(--lp-corpo);
+  stroke: var(--lp-corpo-contorno);
+  stroke-width: 2;
+}
+
+.lp-cilindro {
+  fill: var(--lp-cilindro);
+  stroke: var(--lp-cilindro-contorno);
+  stroke-width: 1.5;
+}
+
+.lp-corte {
+  stroke: var(--lp-cilindro-contorno);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.lp-fenda,
+.lp-camara {
+  fill: var(--lp-camara);
+}
+
+.lp-lingueta {
+  fill: var(--lp-aco);
+  stroke: var(--lp-aco-contorno);
+  stroke-width: 1.5;
+}
+
+.lp-trinco {
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lp-trinco[data-recolhido='true'] {
+  transform: translateX(-34px);
+}
+
+.lp-mola {
+  fill: none;
+  stroke: var(--lp-mola);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.lp-pilha {
+  fill: var(--lp-pilha);
+  stroke: var(--lp-pilha-contorno);
+  stroke-width: 1.5;
+  transition: fill 90ms ease;
+}
+
+.lp-pino[data-estado='davez'] .lp-camara {
+  fill: var(--lp-camara-davez);
+}
+
+.lp-pino[data-estado='ponto'] .lp-pilha {
+  fill: var(--lp-brilho);
+  stroke: var(--fch-latao);
+}
+
+.lp-pino[data-estado='escorregou'] .lp-camara {
+  fill: var(--lp-camara-escorregou);
+}
+
+.lp-pino[data-estado='escorregou'] .lp-pilha {
+  stroke: var(--fch-ruim);
+}
+
+.lp-motor {
+  fill: var(--lp-aco);
+  stroke: var(--lp-aco-contorno);
+  stroke-width: 1.5;
+}
+
+.lp-chave {
+  fill: var(--lp-chave);
+  stroke: var(--lp-pilha-contorno);
+  stroke-width: 1.5;
+}
+
+.lp-estalo {
+  fill: none;
+  stroke: var(--lp-brilho);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.lp-pino[data-estado='ponto'] .lp-estalo {
+  opacity: 1;
+}
+
+.lp-luz {
+  fill: var(--lp-camara);
+  stroke: var(--lp-madeira-contorno);
+  stroke-width: 1.5;
+  transition: fill 200ms ease;
+}
+
+.lp-luz[data-davez='true'] {
+  stroke: var(--fch-latao);
+}
+
+.lp-luz[data-acesa='true'] {
+  fill: var(--fch-bom);
+  stroke: var(--lp-luz-contorno);
+}
+
+.lp-gazua {
+  transition: transform 220ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.lp-gazua__haste,
+.lp-gazua__ponta {
+  fill: none;
+  stroke: var(--lp-gazua);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.lp-tensor {
+  fill: none;
+  stroke: var(--lp-gazua-contorno);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* O botão de segurar: grande, cabe o dedo, e afunda enquanto segura. */
+.fch-lockpick__erguer {
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--fch-latao);
+  border-radius: 10px;
+  background: var(--lp-botao);
+  color: var(--fch-tinta);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 90ms ease,
+    color 90ms ease;
+}
+
+.fch-lockpick__erguer[data-segurando='true'] {
+  transform: scale(0.98);
+  background: var(--lp-botao-segurando);
+}
+
+.fch-lockpick__erguer[data-no-ponto='true'] {
+  background: var(--fch-latao);
+  color: var(--lp-tinta-no-latao);
+}
+
+.fch-lockpick__erguer:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 3px;
+}
+
+.fch-lockpick__erguer:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-lockpick__erguer:hover:not(:disabled) {
+    background: var(--lp-botao-hover);
+  }
+
+  .fch-lockpick__erguer[data-no-ponto='true']:hover {
+    background: var(--fch-latao);
+  }
+}
+
+.fch-lockpick__dica,
+.fch-lockpick__anuncio {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.88rem;
+}
+
+.fch-lockpick__dica b {
+  color: var(--fch-tinta);
+  font-weight: 600;
+}
+
+.fch-lockpick__anuncio {
+  min-height: 1.3em;
+  color: var(--fch-tinta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-trinco,
+  .lp-gazua,
+  .fch-lockpick__erguer {
+    transition: none;
+  }
+
+  .fch-lockpick__erguer[data-segurando='true'] {
+    transform: none;
+  }
+}
