@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom'
 import { equipesDaArena, vistaDaArena, AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { CASA_DA_ARENA, GRADES_DA_ARENA } from '../../lib/arena/grade'
+import { DICA_DO_RECUPERAR, MOTIVO_TUDO_CHEIO, recursosQueEnchem, type OrigemDaRecuperacao } from '../../lib/arena/recuperar'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { CENA_DA_ARENA, type ContaDoPlacar, type SessaoDaArena } from '../../lib/arena/tipos'
 import type { FormaPendente, SeloDaBatalha, ZonaDaBatalha } from '../../lib/batalha/combate'
@@ -19,7 +20,7 @@ import type { Token } from '../../types/map'
 import { recursoDeVida, vidasDaCena } from '../../lib/vidaDaFicha'
 import type { FotosDaForma, SelosNasFichas } from '../../pixi/tokenPhotoSprite'
 import { ultimoGestoDoJudge } from '../../pixi/judgeDoMapa'
-import { batalhaDaArena, colocarInvocadoNaArena, colocarPendentesNaArena, useArenaStore, usePlacarDaArena } from '../../stores/arenaStore'
+import { batalhaDaArena, colocarInvocadoNaArena, colocarPendentesNaArena, recuperarNaArena, useArenaStore, usePlacarDaArena } from '../../stores/arenaStore'
 import { efeitosDaCena } from '../../stores/batalhaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore, usePersonagensDoMundo } from '../../stores/mundoDoLivroStore'
@@ -146,6 +147,15 @@ function recomecar(fichas: readonly Personagem[]) {
   const toasts = useToastStore.getState()
   if (useArenaStore.getState().recomecar(fichas)) toasts.push('info', 'Recomeçado: fichas cheias de novo, nas posições do início, e o placar zerado.')
   else toasts.push('error', 'Não deu para recomeçar: as fichas escolhidas não estão mais na pasta. Volte à montagem e escolha de novo.')
+}
+
+/**
+ * Pedido de 30/11/2026: o "Recuperar" da carta e o "Recuperar todos" da barra (HP, SP e Escudo ao máximo, só na
+ * Arena). Deu certo: as barras da carta enchem e a linha do registro tem o Desfazer (sem aviso: ele cobria os botões
+ * da barra, print de 30/11). Não deu (quem estava abaixo do máximo saiu da batalha): o aviso diz.
+ */
+function recuperarOuAvisar(tokenIds: readonly string[], origem: Exclude<OrigemDaRecuperacao, 'rodada'>) {
+  if (!recuperarNaArena(tokenIds, origem)) useToastStore.getState().push('error', 'Nada a recuperar: quem está na batalha já está cheio.')
 }
 
 /** U4: a invocação que não nasceu na arena (a regra recusou, ou não há casa livre perto de quem invocou). */
@@ -315,6 +325,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
     useColocacaoDoMestre.setState({ armada: null, erro: nasceu ? null : { invocacaoId: colocacao.invocacaoId, texto: NAO_NASCEU_NA_ARENA } })
   }, [colocacao])
   const vidas = useMemo(() => vidasDaCena(sessao.tokens, sessao.copias, sistema), [sessao, sistema])
+  // O "Recuperar": as cópias com HP, SP ou Escudo abaixo do máximo, e as fichas do palco delas (o "Recuperar todos").
+  const recuperaveis = useMemo(() => new Set(sessao.copias.filter((copia) => recursosQueEnchem(copia, sistema).length > 0).map((copia) => copia.id)), [sessao.copias, sistema])
+  const tokensQueRecuperam = useMemo(() => sessao.tokens.filter((token) => token.characterId !== null && recuperaveis.has(token.characterId)).map((token) => token.id), [sessao.tokens, recuperaveis])
   const selos = useSelosEstaveis(selosNasFichasDoMestre(turnos)) ?? SEM_SELOS
   const fotoDaForma = useFotosEstaveis(fotosDoPalco(fotosDaFormaDoMestre(turnos, sessao.copias, resolver), sessao.tokens, sessao.copias, resolver)) ?? SEM_FOTOS
   const gestoDoJudge = ultimoGestoDoJudge(efeitos)
@@ -368,6 +381,11 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
       })
       if (carta.extra !== null) itens.push({ id: 'tirar-extra', rotulo: 'Tirar esta carta extra', onEscolher: () => loja.removerCarta(CENA_DA_ARENA, carta.id) })
       itens.push({ id: 'dano', secao: 'Combate', rotulo: 'Dar dano…', detalhe: 'Gasta o Escudo primeiro; entra no registro', onEscolher: () => setDialogo({ tipo: 'dano', tokenId: carta.tokenId }) })
+      // Pedido de 30/11/2026: HP, SP e Escudo da cópia ao máximo (a carta do bando, que junta vários, fica de fora).
+      if (personagemId !== null && carta.bando === undefined) {
+        const enche = recuperaveis.has(personagemId)
+        itens.push({ id: 'recuperar', rotulo: 'Recuperar', detalhe: enche ? DICA_DO_RECUPERAR : MOTIVO_TUDO_CHEIO, desabilitado: !enche, onEscolher: () => recuperarOuAvisar([carta.tokenId], 'carta') })
+      }
       itens.push({ id: 'acoes-extras', rotulo: 'Ações extras…', detalhe: 'Simples, Bônus e Movimento a mais na vez desta carta', onEscolher: () => setDialogo({ tipo: 'extras', cartaId: carta.id }) })
       const forma = personagemId === null ? undefined : turnos.formas?.[personagemId]
       if (forma !== undefined && carta.forma) {
@@ -409,7 +427,7 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         })
       return itens
     },
-    [dados, boneco, turnos, sessao.copias, sistema],
+    [dados, boneco, turnos, sessao.copias, sistema, recuperaveis],
   )
 
   const perfil = perfilId === null ? undefined : sessao.copias.find((personagem) => personagem.id === perfilId)
@@ -446,6 +464,15 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         <div className="ar-barra__acoes">
           <button type="button" className="mu-bt mu-bt--latao" title="Fichas cheias de novo, posições do início, placar zerado" onClick={() => recomecar(fichasReais ?? [])}>
             Recomeçar
+          </button>
+          <button
+            type="button"
+            className="mu-bt"
+            aria-disabled={tokensQueRecuperam.length === 0 || undefined}
+            title={tokensQueRecuperam.length === 0 ? `${MOTIVO_TUDO_CHEIO} em todos` : `Todos os lados: ${DICA_DO_RECUPERAR}`}
+            onClick={tokensQueRecuperam.length === 0 ? undefined : () => recuperarOuAvisar(tokensQueRecuperam, 'todos')}
+          >
+            Recuperar todos
           </button>
           <button type="button" className="mu-bt" onClick={() => useArenaStore.getState().voltarAMontagem()}>
             Voltar à montagem

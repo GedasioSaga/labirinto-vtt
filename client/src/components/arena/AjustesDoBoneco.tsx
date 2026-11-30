@@ -140,6 +140,7 @@ function CampoInteiro({ rotulo, valor, min, max, onMudar, desligado = null, dica
 
 export function AjustesDoBoneco({ valor, onAjustar, comEscudo, comVida, momento }: AjustesDoBonecoProps) {
   const reacaoId = useId()
+  const rodadaId = useId()
   const motivoDoHp = !comVida ? 'O sistema deste livro não tem vida: o Judge não cai.' : valor.infinito ? 'Vida infinita: nenhum golpe derruba o Judge.' : null
 
   return (
@@ -185,6 +186,17 @@ export function AjustesDoBoneco({ valor, onAjustar, comEscudo, comVida, momento 
           {EXPLICACAO_DA_REACAO[valor.reage]}
         </p>
       </fieldset>
+      {/* Pedido de 30/11/2026: treinar sem o Judge cair. A recuperação entra no registro; ligar e desligar, não. */}
+      <div className="ar-ajustes__rodada">
+        <label className="ar-chave">
+          <input type="checkbox" role="switch" checked={valor.recuperaACadaRodada === true} aria-describedby={rodadaId} onChange={(evento) => onAjustar({ recuperaACadaRodada: evento.target.checked })} />
+          <span className="ar-chave__trilho" aria-hidden="true" />
+          <span>Recupera tudo no começo de cada rodada</span>
+        </label>
+        <p className="mu-campo__dica ar-ajustes__nota" id={rodadaId}>
+          HP, SP e Escudo cheios a cada rodada nova, com uma linha curta no registro. Condições, cargas, recargas e selos ficam.
+        </p>
+      </div>
       {momento === 'luta' && <p className="mu-pg-nota ar-ajustes__nota">Ajuste de laboratório: vale na hora e não entra no registro.</p>}
     </div>
   )

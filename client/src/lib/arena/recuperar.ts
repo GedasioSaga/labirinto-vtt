@@ -42,7 +42,7 @@ export interface FichaRecuperada {
 export const MOTIVO_TUDO_CHEIO = 'Já está tudo cheio'
 
 /** A dica dos botões: o que volta e o que fica. */
-export const DICA_DO_RECUPERAR = 'HP, SP e Escudo ao máximo. Condições, cargas, recargas e selos ficam como estão. Entra no registro, com Desfazer'
+export const DICA_DO_RECUPERAR = 'HP, SP e Escudo ao máximo. Não mexe em condições, cargas, recargas nem selos'
 
 /** O recurso abaixo do máximo vira um item; no máximo (ou acima, o mestre subiu), nada. */
 function abaixoDoMaximo(personagem: Personagem, recurso: RecursoDoSistema, maximo: number): RecursoQueEnche | null {
