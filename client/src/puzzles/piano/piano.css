@@ -254,3 +254,17 @@
     }
   }
 }
+
+/*
+ * Só para o leitor de tela ("Bento tocou Si bemol agudo"). Classe própria,
+ * como as outras mecânicas: a página do jogador não carrega o main.css, então
+ * o .lb-sr-only não existia lá e a linha aparecia embaixo do teclado (29/11).
+ */
+.qpz-pn__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -186,18 +186,22 @@ export function EscolhaDeItem({ aoEscolher, aoFechar, verbo }: { aoEscolher: (it
  * aparece quando liga. O movimento que resolve não castiga.
  */
 export function CampoDoCastigoACada({ aCada, movimentos, onChange }: { aCada: number; movimentos: string; onChange: (aCada: number) => void }) {
+  // "tantas puxadas", "tantos giros" (29/11: o rótulo dizia "tantos puxadas").
+  const feminino = movimentos.endsWith('as')
+  const tantos = feminino ? 'tantas' : 'tantos'
+  const quantos = feminino ? 'quantas' : 'quantos'
   return (
     <>
       <CampoLiga
-        rotulo={`Castigo a cada tantos ${movimentos}`}
+        rotulo={`Castigo a cada ${tantos} ${movimentos}`}
         ajuda={aCada > 0 ? `A cada ${aCada} ${movimentos}, quem mexeu leva o castigo de "Se errar", logo abaixo.` : `Desligado, mexer nunca castiga.`}
         ligado={aCada > 0}
         onChange={(ligado) => onChange(ligado ? CASTIGO_A_CADA_PADRAO : 0)}
       />
       {aCada > 0 && (
         <label className="gr-campo">
-          <span className="gr-campo__rot">Castigar a cada quantos {movimentos}</span>
-          <NumeroDoCampo valor={aCada} min={CASTIGO_A_CADA_MIN} max={CASTIGO_A_CADA_MAX} rotulo={`Castigar a cada quantos ${movimentos}`} onChange={onChange} />
+          <span className="gr-campo__rot">Castigar a cada {quantos} {movimentos}</span>
+          <NumeroDoCampo valor={aCada} min={CASTIGO_A_CADA_MIN} max={CASTIGO_A_CADA_MAX} rotulo={`Castigar a cada ${quantos} ${movimentos}`} onChange={onChange} />
         </label>
       )}
     </>

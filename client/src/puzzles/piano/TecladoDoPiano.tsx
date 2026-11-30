@@ -273,7 +273,7 @@ export function TecladoDoPiano({ nomesDasNotas, bloqueado, resolvido = false, on
           </span>
         )}
       </div>
-      <span className="lb-sr-only" role="status">
+      <span className="qpz-pn__leitor" aria-live="polite">
         {quem === null ? '' : `${quem.nome} tocou ${nomeDaTecla(quem.tecla, bemois).falado}`}
       </span>
     </div>

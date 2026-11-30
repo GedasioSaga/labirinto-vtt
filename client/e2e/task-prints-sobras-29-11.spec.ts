@@ -23,7 +23,7 @@ test('o piano de duas oitavas: 25 teclas com bemol, e o nome do Bento sobre a te
   await expect(page.getByRole('button', { name: 'Si bemol agudo', exact: true })).toBeVisible()
   await page.evaluate(() => (Reflect.get(window, '__vitrinePuzzle') as { colegaToca: (tecla: number) => void }).colegaToca(22))
   await expect(page.locator('.qpz-pn__quem')).toHaveText('Bento', { timeout: ESPERA })
-  await expect(page.getByRole('status').filter({ hasText: 'Bento tocou Si bemol agudo' })).toHaveCount(1)
+  await expect(page.locator('.qpz-pn__leitor')).toHaveText('Bento tocou Si bemol agudo')
   // A placa no meio da animação de entrada já assentada, antes de sumir (1,5 s).
   await page.waitForTimeout(350)
   if (PRINTS) await page.screenshot({ path: `${PASTA}/puzzle-piano-04.png` })
