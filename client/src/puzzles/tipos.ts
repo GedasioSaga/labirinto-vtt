@@ -1834,6 +1834,30 @@ export interface XadrezDoPuzzle {
   regras?: RegrasDoXadrez
   /** O mate mais longo que a busca confere: 3 (ausente), 4 ou 5 lances. */
   mateAte?: number
+  /** O selo da conferência longa do editor (30/11): só vale com a chave desta posição. Ausente = a conferência de sempre. */
+  selo?: SeloDoXadrez
+}
+
+/** Um lance do selo: o das brancas e a resposta das pretas como o host a dá (ausente no lance do mate). */
+export interface LanceDoSelo {
+  de: number
+  para: number
+  promove?: TipoDaPeca
+  resposta?: { de: number; para: number; promove?: TipoDaPeca }
+}
+
+/**
+ * O SELO DA CONFERÊNCIA LONGA (30/11): a posição cheia com mate em 4 ou 5 que a
+ * busca de sempre não fecha no teto dela foi conferida pelo editor, num
+ * worker, sem teto curto. O host aceita o selo só com a chave igual (a forma da
+ * posição, as regras, o mate pedido e a versão da busca e dos tetos) e não
+ * busca de novo; a linha guarda a resposta das pretas que o host dá, então o
+ * Ver resolvido não precisa de busca.
+ */
+export interface SeloDoXadrez {
+  chave: string
+  minimo: number
+  linha: LanceDoSelo[]
 }
 
 /**

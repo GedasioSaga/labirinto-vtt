@@ -463,3 +463,53 @@ test('folha de contato: a coluna da promoção abre da casa e a peça escolhida 
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
   await gravarFolha(context, quadros, '../docs/design/puzzles/xadrez/folha-da-promocao.png')
 })
+
+// 30/11, 2ª leva: a conferência longa da ficha, num Web Worker. Metas escritas
+// antes de codar: o mate em 5 num 8 x 8 cheio (12 peças), que a busca curta
+// chama de complexa, conferido sem tarefa longa >= 200 ms na tela e em menos de
+// 10 s no worker; a ficha diz "Conferindo...", o Cancelar para e o "Conferir de
+// novo" fecha; com o selo, a prévia sai da reserva e o Ver resolvido dá o mate.
+const CHEIA: readonly [number, 'Peça branca' | 'Peça preta', string][] = [
+  [27, 'Peça preta', 'Rei'], [60, 'Peça branca', 'Rei'], [56, 'Peça branca', 'Torre'], [63, 'Peça branca', 'Torre'], [48, 'Peça branca', 'Cavalo'], [61, 'Peça branca', 'Bispo'],
+  [49, 'Peça branca', 'Peão'], [51, 'Peça branca', 'Peão'], [53, 'Peça branca', 'Peão'], [41, 'Peça preta', 'Peão'], [43, 'Peça preta', 'Peão'], [45, 'Peça preta', 'Peão'],
+]
+
+test('a conferência longa: o mate em 5 num 8 x 8 cheio, fora da tela, com o Cancelar', async ({ page }) => {
+  test.setTimeout(120_000)
+  await vigiar(page)
+  await page.goto(`${EDITOR}?modelo=fonte`)
+  const radio = (nome: string) => page.getByRole('radio', { name: nome, exact: true })
+  await radio('Xadrez com regras').click()
+  await radio('Cerco da dama').click()
+  await expect(page.locator('.qpz-xz__mesa')).toHaveAttribute('aria-label', /^Tabuleiro 8 por 8/, { timeout: ESPERA })
+  await radio('Apagar').click()
+  const ocupadas = await page.locator('.pze-xz__casa:not([aria-label*="vazia"])').evaluateAll((casas) => casas.map((c) => Number((c as HTMLElement).dataset.casa)))
+  for (const casa of ocupadas) await page.locator(`.pze-xz__casa[data-casa="${casa}"]`).click()
+  for (const [casa, cor, tipo] of CHEIA) {
+    await radio(cor).click()
+    await radio(tipo).click()
+    await page.locator(`.pze-xz__casa[data-casa="${casa}"]`).click()
+  }
+  await radio('5 lances').click()
+  // A curta bate no teto: a longa roda fora da tela e o Cancelar para.
+  await expect(page.getByText(/^Conferindo o mate em até 5 fora da tela/)).toBeVisible({ timeout: ESPERA })
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect(page.getByText(/^Conferência cancelada: a posição ficou sem conferir\. Até valer, o jogo usa a pronta “Escada de torres”\./)).toBeVisible()
+  const inicio = Date.now()
+  await page.getByRole('button', { name: 'Conferir de novo', exact: true }).click()
+  await expect(page.getByText(/^Mate em 5 lances, no mínimo, com as pretas na melhor defesa\. Conferido pela busca longa/)).toBeVisible({ timeout: 15_000 })
+  const segundos = (Date.now() - inicio) / 1000
+  expect(segundos, 'a conferência longa no worker (s)').toBeLessThan(10)
+  // Com o selo, a prévia joga a posição do mestre (não a reserva de 6 x 6), e o Ver resolvido dá o mate.
+  await expect(page.locator('.qpz-xz__mesa')).toHaveAttribute('aria-label', /^Tabuleiro 8 por 8/)
+  await page.getByRole('button', { name: 'Ver resolvido', exact: true }).click()
+  await expect(page.locator('[data-peca="preta-rei"].is-em-xeque')).toBeAttached({ timeout: ESPERA })
+  const maior = Number(await page.evaluate(() => Reflect.get(window, '__maiorTarefa')))
+  const quadros = ((await page.evaluate(() => Reflect.get(window, '__quadros'))) as number[]).slice().sort((a, b) => a - b)
+  const p95 = quadros[Math.floor(quadros.length * 0.95)] ?? 0
+  console.log(`conferência longa: ${segundos.toFixed(2)} s até a nota; maior tarefa ${Math.round(maior)} ms; p95 do quadro ${p95.toFixed(1)} ms em ${quadros.length} quadros`)
+  await page.waitForTimeout(500)
+  await page.locator('.pze-nota[role="status"]').last().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-06.png` })
+  expect(maior, 'a maior tarefa longa (ms)').toBeLessThan(200)
+})

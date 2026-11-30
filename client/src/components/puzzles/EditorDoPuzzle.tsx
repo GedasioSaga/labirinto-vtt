@@ -33,6 +33,7 @@ import { SecaoFios } from './FichaDoEditor/SecaoFios'
 import { SecaoCaixaDeMusica } from './FichaDoEditor/SecaoCaixaDeMusica'
 import { SecaoEstatuas } from './FichaDoEditor/SecaoEstatuas'
 import { SecaoXadrez } from './FichaDoEditor/SecaoXadrez'
+import { SEM_PASSO_NO_DESFAZER } from './FichaDoEditor/comum'
 import { estatuasDoPuzzle, textoDaSala } from '../../puzzles/estatuas/estatuas'
 import { textoDoTabuleiro, xadrezDoPuzzle } from '../../puzzles/xadrez/xadrez'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaResolvida, textoDaMelodia } from '../../puzzles/caixaDeMusica/caixaDeMusica'
@@ -203,6 +204,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
       if (antes === null) return antes
       const novo = typeof proximo === 'function' ? proximo(antes.puzzle) : proximo
       if (novo === antes.puzzle) return antes
+      // A mudança que não é do mestre (o selo do xadrez) entra no passo de agora e não mexe no "junta" de quem digita.
+      if (chave === SEM_PASSO_NO_DESFAZER) return { ...antes, puzzle: novo }
       const junta = chave !== undefined && chave === antes.chave
       return { ...antes, puzzle: novo, desfazer: junta ? antes.desfazer : [...antes.desfazer, antes.puzzle].slice(-DESFAZER_MAX), chave: chave ?? null }
     })

@@ -4,9 +4,9 @@ import { lerAcaoNoPuzzle, lerProgressoDoPuzzle, lerPuzzle } from '../leitor'
 import { agirNoPuzzle, progressoInicial } from '../motor'
 import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
-import type { ContextoDoMotor, ProgressoDoPuzzle, Puzzle, XadrezDoPuzzle } from '../tipos'
+import type { ContextoDoMotor, PecaDoXadrez, ProgressoDoPuzzle, Puzzle, XadrezDoPuzzle } from '../tipos'
 import { MINIMO_DAS_PRONTAS, POSICOES_PRONTAS } from './prontas'
-import { conferirPosicao, destinosDaPeca, formaDoTabuleiro, lancesQueForcamMate, lerXadrez, linhaQueResolve, pecasDepoisDoLance, posicaoDoJogo, regrasDaPronta, REGRAS_RECOMENDADAS, xadrezDaPronta } from './xadrez'
+import { conferirPosicao, conferirPosicaoLonga, destinosDaPeca, formaDoTabuleiro, lancesQueForcamMate, lerXadrez, linhaQueResolve, pecasDepoisDoLance, posicaoDoJogo, regrasDaPronta, REGRAS_RECOMENDADAS, xadrezDaPronta, xadrezResolvido, xadrezResolvidoNoProgresso } from './xadrez'
 
 /**
  * XADREZ COM REGRAS (29/11, 4ª leva). As metas, escritas antes do código: toda
@@ -151,4 +151,46 @@ describe('xadrez com regras', () => {
     expect(respostas).toBeGreaterThan(0)
     expect(andando.resolvido?.por).toBe('Lara')
   })
+
+  // 30/11, 2ª leva. Metas escritas antes: o mate em 5 num 8 x 8 cheio (12 peças) que a busca curta chama de complexa fecha na
+  // conferência longa em menos de 10 s; o host aceita o selo só pela chave (salvo e relido) e, jogando a linha pelo motor, dá o mate.
+  it('o mate em 5 num 8 x 8 cheio: a conferência longa sela, o host aceita pela chave e a linha dá o mate no motor', () => {
+    const peca = (casa: number, cor: 'branca' | 'preta', tipo: PecaDoXadrez['tipo']): PecaDoXadrez => ({ casa, cor, tipo })
+    const cheia: XadrezDoPuzzle = {
+      tipo: 'xadrez',
+      lado: 8,
+      objetivo: 'mate',
+      acabamento: 'nogueira',
+      marcas: [],
+      mateAte: 5,
+      regras: { ...REGRAS_RECOMENDADAS },
+      pecas: [peca(27, 'preta', 'rei'), peca(60, 'branca', 'rei'), peca(56, 'branca', 'torre'), peca(63, 'branca', 'torre'), peca(48, 'branca', 'cavalo'), peca(61, 'branca', 'bispo'), ...[1, 3, 5].flatMap((c) => [peca(48 + c, 'branca', 'peao'), peca(40 + c, 'preta', 'peao')])],
+    }
+    expect(cheia.pecas).toHaveLength(12)
+    // Sem selo, o host faz a de sempre: bate no teto e o jogo usa a reserva.
+    expect(conferirPosicao(cheia)).toMatchObject({ valida: false, complexa: true })
+    expect(posicaoDoJogo(cheia).trocadaPor?.id).toBe('escada')
+    const inicio = performance.now()
+    const longa = conferirPosicaoLonga(cheia)
+    expect(performance.now() - inicio).toBeLessThan(10_000)
+    expect(longa.conferencia).toEqual({ valida: true, minimo: 5, longa: true })
+    // Salvo e relido (o JSON do puzzle): o selo fica, e o host aceita pela chave, sem a reserva.
+    const relido = lerPuzzle(JSON.parse(JSON.stringify(puzzleDo({ ...cheia, selo: longa.selo ?? undefined }))))
+    const selado = relido?.futuro as XadrezDoPuzzle
+    expect(selado.selo).toEqual(longa.selo)
+    expect(conferirPosicao(selado)).toEqual({ valida: true, minimo: 5, longa: true })
+    expect(posicaoDoJogo(selado).trocadaPor).toBeUndefined()
+    expect(xadrezResolvido(xadrezResolvidoNoProgresso(selado), selado)).toBe(true)
+    // A linha do selo pelo motor do host (as pretas respondem pela busca dele): mate. Do meio, o Ver resolvido segue dela.
+    const puzzle = puzzleDo(selado)
+    const linha = linhaQueResolve(selado)
+    let progresso = progressoInicial(puzzle)
+    for (const [i, lance] of linha.entries()) {
+      progresso = agirNoPuzzle(puzzle, progresso, [], { tipo: 'lance', ...lance }, CONTEXTO).progresso
+      if (i === 0) expect(linhaQueResolve(selado, progresso.xadrez)).toEqual(linha.slice(1))
+    }
+    expect(progresso.resolvido?.por).toBe('Lara')
+    // Mexeu numa peça, o selo de antes sai.
+    expect(lerXadrez({ ...selado, pecas: selado.pecas.filter((p) => p.tipo !== 'bispo') })?.selo).toBeUndefined()
+  }, 30_000)
 })

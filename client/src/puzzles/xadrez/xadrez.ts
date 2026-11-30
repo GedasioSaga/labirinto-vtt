@@ -20,7 +20,7 @@
  *
  * Os tipos moram em `tipos.ts` (o contrato). Puro: sem React, sem rede.
  */
-import type { AcabamentoDoXadrez, AcaoNoPuzzle, EstadoDoXadrez, MarcaDoXadrez, ObjetivoDoXadrez, PecaDoXadrez, ProgressoDoPuzzle, Puzzle, QuemMexe, RegrasDoXadrez, TipoDaPeca, XadrezDoPuzzle, XadrezNaVista, XadrezNoProgresso } from '../tipos'
+import type { AcabamentoDoXadrez, AcaoNoPuzzle, EstadoDoXadrez, LanceDoSelo, MarcaDoXadrez, ObjetivoDoXadrez, PecaDoXadrez, ProgressoDoPuzzle, Puzzle, QuemMexe, RegrasDoXadrez, SeloDoXadrez, TipoDaPeca, XadrezDoPuzzle, XadrezNaVista, XadrezNoProgresso } from '../tipos'
 import { POSICOES_PRONTAS, type PosicaoPronta } from './prontas'
 
 export const LADO_DO_XADREZ_MIN = 4
@@ -65,6 +65,20 @@ const TETO_DA_RESPOSTA = 50 * TRABALHO_POR_MS
 /** "Ainda dá mate daqui?", a cada lance. */
 const TETO_DO_AINDA = 30 * TRABALHO_POR_MS
 const TETO_DAS_MARCAS = 120 * TRABALHO_DAS_MARCAS_POR_MS
+/**
+ * A conferência longa (30/11, 2ª leva): só a do editor, num Web Worker
+ * (`conferencia.worker.ts`), quando a de sempre bate no teto. O mínimo e a
+ * linha que resolve saem de uma busca só, com este teto para as duas juntas.
+ */
+export const SEGUNDOS_DA_CONFERENCIA_LONGA = 8
+const TETO_DA_CONFERENCIA_LONGA = SEGUNDOS_DA_CONFERENCIA_LONGA * 1000 * TRABALHO_POR_MS
+/**
+ * A versão do selo: a busca e os tetos que o host usa. Mudou a busca (a ordem
+ * dos lances, a conta do trabalho) ou um teto, o selo velho deixa de valer e o
+ * editor confere de novo (sobe o número à mão quando a busca mudar).
+ */
+const VERSAO_DA_BUSCA = 1
+const VERSAO_DO_SELO = `v${VERSAO_DA_BUSCA}.${TETO_DA_CONFERENCIA}.${TETO_DA_RESPOSTA}.${TETO_DO_AINDA}`
 
 export const NOME_DO_XADREZ = 'Xadrez com regras'
 export const NOME_DO_OBJETIVO: Readonly<Record<ObjetivoDoXadrez, string>> = { mate: 'Xeque-mate', marcas: 'Levar às marcas' }
@@ -582,6 +596,23 @@ function melhorLanceDoMate(tab: Tab, lado: number, ate: number): Lance | null {
   return null
 }
 
+/** O mínimo e o lance que o dá, numa busca só (a memória vale para os dois). `null` = não há mate em até `ate`; o teto estourado sai como `BuscaEstourou`. */
+function mateNaBusca(tab: Tab, lado: number, ate: number, busca: Busca): { minimo: number; lance: Lance } | null {
+  for (let n = 1; n <= ate; n++) {
+    if (!forcaMate(tab, lado, n, busca)) continue
+    for (const { lance, depois, xeque } of emOrdemDeTentar(tab, lado, lancesLegais(tab, lado, true))) {
+      const respostas = lancesLegais(depois, lado, false)
+      if (respostas.length === 0) {
+        if (xeque) return { minimo: n, lance }
+        continue
+      }
+      if (n > 1 && respostas.every((r) => forcaMate(aplicar(depois, lado, r.de, r.para, r.promove), lado, n - 1, busca))) return { minimo: n, lance }
+    }
+    return null
+  }
+  return null
+}
+
 // ------------------------------------------------------------------ a busca das marcas
 
 function marcasCheias(tab: Tab, marcas: readonly MarcaDoXadrez[]): boolean {
@@ -716,6 +747,32 @@ export function lerRegras(valor: unknown): RegrasDoXadrez | undefined {
   return Object.keys(regras).length > 0 ? regras : undefined
 }
 
+/** Um lance guardado no selo (casas dentro do tabuleiro, a promoção da lista); `null` = torto. */
+function lerLanceDoSelo(valor: unknown, lado: number): Lance | null {
+  if (!isRecord(valor)) return null
+  const de = inteiroEntre(valor.de, 0, lado * lado - 1, -1)
+  const para = inteiroEntre(valor.para, 0, lado * lado - 1, -1)
+  if (de < 0 || para < 0 || de === para) return null
+  const promove = umDaLista(PROMOCOES, valor.promove)
+  return { de, para, ...(promove !== undefined ? { promove } : {}) }
+}
+
+/** O selo guardado: só o que ainda é desta posição (a chave igual) e tem a forma certa; senão, ausente. */
+function lerSelo(valor: unknown, posicao: PosicaoMontada, lado: number): SeloDoXadrez | undefined {
+  if (!isRecord(valor) || posicao.objetivo !== 'mate' || valor.chave !== chaveDoSelo(posicao) || !Array.isArray(valor.linha)) return undefined
+  const minimo = inteiroEntre(valor.minimo, 1, mateAteDa(posicao), 0)
+  if (minimo === 0 || valor.linha.length < 1 || valor.linha.length > minimo) return undefined
+  const linha: LanceDoSelo[] = []
+  for (const bruto of valor.linha) {
+    const lance = lerLanceDoSelo(bruto, lado)
+    if (lance === null) return undefined
+    const resposta = isRecord(bruto) && bruto.resposta !== undefined ? lerLanceDoSelo(bruto.resposta, lado) : undefined
+    if (resposta === null) return undefined
+    linha.push({ ...lance, ...(resposta !== undefined ? { resposta } : {}) })
+  }
+  return { chave: valor.chave, minimo, linha }
+}
+
 /** O tabuleiro guardado, campo a campo (campo torto vira o padrão). `null` = não é xadrez. */
 export function lerXadrez(valor: unknown): XadrezDoPuzzle | null {
   if (!isRecord(valor) || valor.tipo !== 'xadrez') return null
@@ -724,7 +781,7 @@ export function lerXadrez(valor: unknown): XadrezDoPuzzle | null {
   const pronta = typeof valor.pronta === 'string' && POSICOES_PRONTAS.some((p) => p.id === valor.pronta) ? valor.pronta : undefined
   const regras = lerRegras(valor.regras)
   const mateAte = inteiroEntre(valor.mateAte, MATE_MAX, MATE_ATE_MAX, MATE_MAX)
-  return {
+  const xadrez: XadrezDoPuzzle = {
     tipo: 'xadrez',
     lado,
     objetivo: umDaLista(OBJETIVOS_DO_XADREZ, valor.objetivo) ?? 'mate',
@@ -736,6 +793,9 @@ export function lerXadrez(valor: unknown): XadrezDoPuzzle | null {
     ...(regras !== undefined ? { regras } : {}),
     ...(mateAte !== MATE_MAX ? { mateAte } : {}),
   }
+  // Mexeu na posição, o selo de antes sai (a chave não bate mais).
+  const selo = lerSelo(valor.selo, xadrez, lado)
+  return selo !== undefined ? { ...xadrez, selo } : xadrez
 }
 
 /** O xadrez do puzzle; `null` = é outra mecânica. */
@@ -776,9 +836,10 @@ export function xadrezPadrao(): XadrezDoPuzzle {
 
 // ------------------------------------------------------------------ a conferência da posição
 
-export type Conferencia = { valida: true; minimo: number } | { valida: false; motivo: string }
+/** `longa` = valeu pelo selo da conferência longa; `complexa` = a busca bateu no teto (a longa do editor ainda pode fechar). */
+export type Conferencia = { valida: true; minimo: number; longa?: true } | { valida: false; motivo: string; complexa?: true }
 
-/** Uma posição montada (a do mestre ou uma pronta): o tamanho, o objetivo, as peças, as marcas, as regras e o mate mais longo. */
+/** Uma posição montada (a do mestre ou uma pronta): o tamanho, o objetivo, as peças, as marcas, as regras, o mate mais longo e o selo da conferência longa. */
 export interface PosicaoMontada {
   lado: number
   objetivo: ObjetivoDoXadrez
@@ -786,6 +847,18 @@ export interface PosicaoMontada {
   marcas: readonly MarcaDoXadrez[]
   regras?: RegrasDoXadrez
   mateAte?: number
+  selo?: SeloDoXadrez
+}
+
+/** A chave do selo: a forma da posição (as peças em ordem de casa, como o leitor as guarda) com a versão da busca e dos tetos. */
+export function chaveDoSelo(posicao: PosicaoMontada): string {
+  return `${VERSAO_DO_SELO}|${chaveDaPosicao({ ...posicao, pecas: [...posicao.pecas].sort((a, b) => a.casa - b.casa) })}`
+}
+
+/** O selo que vale para esta posição (a chave igual); `null` = nenhum. */
+function seloQueVale(posicao: PosicaoMontada): SeloDoXadrez | null {
+  const selo = posicao.selo
+  return selo !== undefined && posicao.objetivo === 'mate' && selo.chave === chaveDoSelo(posicao) && selo.minimo <= mateAteDa(posicao) ? selo : null
 }
 
 function mateAteDa(posicao: Pick<PosicaoMontada, 'mateAte'>): number {
@@ -810,8 +883,12 @@ export function conferirPosicao(posicao: PosicaoMontada): Conferencia {
     if (conta('branca') === 0) return { valida: false, motivo: 'Ponha as peças brancas, as do jogador.' }
     if (emXeque(tab, lado, false)) return { valida: false, motivo: 'O rei preto já começa em xeque: as brancas o capturariam.' }
     if (lancesLegais(tab, lado, true).length === 0) return { valida: false, motivo: 'As brancas não têm lance nesta posição.' }
+    // O selo só nasce quando a busca de sempre bate no teto nesta mesma chave (a versão da busca e dos tetos entra nela): com ele, a
+    // busca de sempre daria 'complexa' de novo, então pular a busca dá a mesma decisão, sem os ~150 ms dela.
+    const selo = seloQueVale(posicao)
+    if (selo !== null) return { valida: true, minimo: selo.minimo, longa: true }
     const minimo = mateMinimoDoTab(tab, lado, ate, tetoDaConferencia(ate))
-    if (minimo === 'complexa') return { valida: false, motivo: ate > MATE_MAX ? `Posição complexa demais para a busca conferir o mate em até ${ate}: tire algumas peças ou baixe o mate para ${MATE_MAX}.` : 'Posição complexa demais para a busca conferir: tire algumas peças.' }
+    if (minimo === 'complexa') return { valida: false, complexa: true, motivo: ate > MATE_MAX ? `Posição complexa demais para a busca conferir o mate em até ${ate}: tire algumas peças ou baixe o mate para ${MATE_MAX}.` : 'Posição complexa demais para a busca conferir: tire algumas peças.' }
     if (minimo === null) return { valida: false, motivo: `Não há mate forçado em até ${ate} lances.` }
     return { valida: true, minimo }
   }
@@ -826,6 +903,59 @@ export function conferirPosicao(posicao: PosicaoMontada): Conferencia {
   if (minimo === 'complexa') return { valida: false, motivo: 'Posição complexa demais para a busca conferir: tire algumas peças.' }
   if (minimo === null) return { valida: false, motivo: 'Por essas regras as peças não chegam às marcas.' }
   return { valida: true, minimo }
+}
+
+/** A resposta da conferência longa: a conferência, o selo (quando ela fechou onde a de sempre bateu no teto) e o trabalho gasto. */
+export interface ConferenciaLonga {
+  conferencia: Conferencia
+  selo: SeloDoXadrez | null
+  trabalho: number
+}
+
+/** Quem "joga" a linha na conferência longa (só para o `aplicarLance` devolver a resposta das pretas no `ultima`). */
+const QUEM_DA_CONFERENCIA: QuemMexe = { personagemId: null, tokenId: '', nome: '' }
+
+/**
+ * A CONFERÊNCIA DO EDITOR (30/11, 2ª leva), no worker: primeiro a de sempre,
+ * a mesma do host; só quando ela bate no teto (no mate), a busca longa acha o
+ * mínimo e a linha que resolve, numa busca só e com o teto dela. A linha é
+ * jogada pelo `aplicarLance`, o caminho do host, com o selo provisório: as
+ * pretas respondem como o host vai responder e a linha só vira selo se termina
+ * em mate. O host nunca discorda: ele aceita o selo pela chave e, sem selo, faz
+ * a conferência de sempre, que é a primeira daqui.
+ */
+export function conferirPosicaoLonga(xadrez: XadrezDoPuzzle, teto: number = TETO_DA_CONFERENCIA_LONGA): ConferenciaLonga {
+  const { selo: _velho, ...semSelo } = xadrez
+  const curta = conferirPosicao(semSelo)
+  if (curta.valida || curta.complexa !== true || xadrez.objetivo !== 'mate') return { conferencia: curta, selo: null, trabalho: trabalhoDaUltima }
+  const { lado } = xadrez
+  const ate = mateAteDa(xadrez)
+  const busca: Busca = { nos: 0, teto, memo: new Map() }
+  const naoFechou = (motivo: string): ConferenciaLonga => ({ conferencia: { valida: false, motivo }, selo: null, trabalho: busca.nos })
+  try {
+    const comeco = mateNaBusca(tabDoComeco(semSelo), lado, ate, busca)
+    if (comeco === null) return naoFechou(`Não há mate forçado em até ${ate} lances.`)
+    const chave = chaveDoSelo(semSelo)
+    const provisorio: XadrezDoPuzzle = { ...semSelo, selo: { chave, minimo: comeco.minimo, linha: [{ de: comeco.lance.de, para: comeco.lance.para }] } }
+    const linha: LanceDoSelo[] = []
+    let progresso: XadrezNoProgresso | undefined
+    let lance: Lance | null = comeco.lance
+    for (let i = 0; i < comeco.minimo && lance !== null; i++) {
+      const feito = aplicarLance(progresso, provisorio, { tipo: 'lance', ...lance }, QUEM_DA_CONFERENCIA)
+      if (typeof feito === 'string') break
+      progresso = feito
+      const resposta = feito.ultima?.resposta ?? null
+      linha.push({ de: lance.de, para: lance.para, ...(lance.promove !== undefined ? { promove: lance.promove } : {}), ...(resposta !== null ? { resposta } : {}) })
+      if (xadrezResolvido(progresso, provisorio)) {
+        return { conferencia: { valida: true, minimo: comeco.minimo, longa: true }, selo: { chave, minimo: comeco.minimo, linha }, trabalho: busca.nos }
+      }
+      lance = mateNaBusca(tabNoProgresso(progresso, provisorio), lado, ate, busca)?.lance ?? null
+    }
+    return naoFechou('A busca longa achou o mate, mas a linha não fechou no jogo: tire algumas peças ou baixe o mate.')
+  } catch (erro) {
+    if (!(erro instanceof BuscaEstourou)) throw erro
+    return { conferencia: { valida: false, complexa: true, motivo: `Complexa demais até para a conferência longa (${SEGUNDOS_DA_CONFERENCIA_LONGA} s de busca): tire algumas peças ou baixe o mate.` }, selo: null, trabalho: busca.nos }
+  }
 }
 
 /** A posição que o jogo usa: a do mestre, se presta; senão, a primeira pronta do mesmo objetivo. */
@@ -854,7 +984,9 @@ function chaveDaPosicao(posicao: PosicaoMontada): string {
 }
 
 export function posicaoDoJogo(xadrez: XadrezDoPuzzle): PosicaoDoJogo {
-  const chave = chaveDaPosicao(xadrez)
+  // O selo entra na chave da memória (não na forma do tabuleiro): selada, a mesma posição deixa de usar a reserva.
+  const selo = seloQueVale(xadrez)
+  const chave = `${chaveDaPosicao(xadrez)}${selo !== null ? `|s${selo.minimo}` : ''}`
   const pronta = posicoes.get(chave)
   if (pronta !== undefined) return pronta
   const conferida = conferirPosicao(xadrez)
@@ -1079,6 +1211,8 @@ export function linhaQueResolve(xadrez: XadrezDoPuzzle, progresso?: XadrezNoProg
     const caminho = caminhoNasMarcas(tabNoProgresso(progresso, xadrez), posicao.lado, posicao.marcas)
     return Array.isArray(caminho) ? caminho : []
   }
+  const doSelo = linhaDoSelo(xadrez, tabNoProgresso(progresso, xadrez))
+  if (doSelo !== null) return doSelo.map(({ de, para, promove }) => ({ de, para, ...(promove !== undefined ? { promove } : {}) }))
   const linha: Lance[] = []
   let atual = progresso
   for (let i = 0; i < posicao.minimo + posicao.ate + 8; i++) {
@@ -1112,8 +1246,44 @@ export function faltaNaMesa(pecas: readonly PecaDoXadrez[], mesa: ContextoDaMesa
   return mateMinimoDoTab(tab, mesa.lado, ate, tetoDaConferencia(ate))
 }
 
+/**
+ * O resto da linha do selo daqui (a posição de agora é uma das da linha, com
+ * as pretas respondendo como o host responde), jogado sem busca: só o
+ * `aplicar`. `null` = sem selo que valha, a reserva no lugar, ou fora da linha.
+ */
+function linhaDoSelo(xadrez: XadrezDoPuzzle, agora: Tab): LanceDoSelo[] | null {
+  const selo = seloQueVale(xadrez)
+  const posicao = posicaoDoJogo(xadrez)
+  if (selo === null || posicao.trocadaPor !== undefined) return null
+  const { lado } = posicao
+  const alvo = agora.join(',')
+  let tab = tabDoComeco(posicao)
+  for (let k = 0; k < selo.linha.length; k++) {
+    if (tab.join(',') === alvo) return selo.linha.slice(k)
+    const lance = selo.linha[k] as LanceDoSelo
+    tab = aplicar(tab, lado, lance.de, lance.para, lance.promove)
+    if (lance.resposta !== undefined) tab = aplicar(tab, lado, lance.resposta.de, lance.resposta.para, lance.resposta.promove)
+  }
+  return null
+}
+
+/** O fim da linha do selo, sem busca (o Ver resolvido da posição selada). `null` = sem selo que valha. */
+function resolvidoPeloSelo(xadrez: XadrezDoPuzzle): XadrezNoProgresso | null {
+  const posicao = posicaoDoJogo(xadrez)
+  const linha = linhaDoSelo(xadrez, tabDoComeco(posicao))
+  if (linha === null) return null
+  let tab = tabDoComeco(posicao)
+  for (const lance of linha) {
+    tab = aplicar(tab, posicao.lado, lance.de, lance.para, lance.promove)
+    if (lance.resposta !== undefined) tab = aplicar(tab, posicao.lado, lance.resposta.de, lance.resposta.para, lance.resposta.promove)
+  }
+  return estadoDoTab(tab, posicao) === 'resolvido' ? { posicao: formaDoTabuleiro(xadrez), pecas: desmontar(tab, posicao.lado), lances: 0, ...estadoQueFica(tab, posicao.lado) } : null
+}
+
 /** O tabuleiro resolvido (o Ver resolvido do editor e a vitrine): a linha que resolve, jogada até o fim. */
 export function xadrezResolvidoNoProgresso(xadrez: XadrezDoPuzzle): XadrezNoProgresso {
+  const selado = resolvidoPeloSelo(xadrez)
+  if (selado !== null) return selado
   let atual: XadrezNoProgresso | undefined
   for (const lance of linhaQueResolve(xadrez)) {
     const feito = aplicarLance(atual, xadrez, { tipo: 'lance', ...lance })

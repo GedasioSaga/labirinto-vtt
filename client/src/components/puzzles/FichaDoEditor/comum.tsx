@@ -6,6 +6,14 @@ import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
 import { gruposDaBiblioteca, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 
 /** O que toda seção da ficha do editor recebe: o puzzle do editor e o caminho de mudar (um passo do Desfazer). */
+/**
+ * A `chave` de uma mudança que não é do mestre e não vira passo do Desfazer
+ * (30/11): o selo que a conferência longa do xadrez grava quando responde. Sem
+ * isso, o Desfazer tirava o selo, a conferência gravava de novo e o Desfazer
+ * nunca passava dali.
+ */
+export const SEM_PASSO_NO_DESFAZER = '\u0000sem-passo'
+
 export interface PropsDaSecao {
   puzzle: Puzzle
   /**

@@ -64,3 +64,10 @@
   outline: 2px solid var(--lb-color-brass-bright);
   outline-offset: -2px;
 }
+
+/* A conferência longa rodando (ou parada): a nota e o botão embaixo dela (30/11). */
+.pze-xz-conferindo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

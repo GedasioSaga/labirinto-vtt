@@ -1,11 +1,16 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoSeg } from '../../grimorio/CampoSeg'
 import { IconeDaPeca } from '../../../puzzles/xadrez/TabuleiroDoXadrez'
+import { conferirNoWorker } from '../../../puzzles/xadrez/conferenciaNoWorker'
 import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
 import {
   ACABAMENTOS_DO_XADREZ,
+  chaveDoSelo,
   conferirPosicao,
+  type Conferencia,
+  SEGUNDOS_DA_CONFERENCIA_LONGA,
   LADO_DO_PASSO_DUPLO,
   LADO_DO_XADREZ_MAX,
   LADO_DO_XADREZ_MIN,
@@ -26,9 +31,88 @@ import {
   xadrezDaPronta,
   xadrezDoPuzzle,
 } from '../../../puzzles/xadrez/xadrez'
-import type { PecaDoXadrez, RegrasDoXadrez, TipoDaPeca, XadrezDoPuzzle } from '../../../puzzles/tipos'
-import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
+import type { PecaDoXadrez, RegrasDoXadrez, SeloDoXadrez, TipoDaPeca, XadrezDoPuzzle } from '../../../puzzles/tipos'
+import { CampoDoCastigoACada, SEM_PASSO_NO_DESFAZER, Secao, type PropsDaSecao } from './comum'
 import './gradeDoXadrez.css'
+
+/**
+ * A CONFERÊNCIA DA FICHA (30/11, 2ª leva). A de sempre é a mesma conta do host
+ * (`conferirPosicao`, com teto; a prévia da mesa já a faz, então aqui ela vem
+ * da memória). Quando ela bate no teto, a conferência longa vai para o worker:
+ * a ficha diz "Conferindo...", dá para cancelar, e a resposta que fecha vira o
+ * selo gravado no puzzle (sem passo no Desfazer). A ficha nunca decide sozinha:
+ * com o selo gravado, quem diz que vale é o mesmo `conferirPosicao` do host.
+ */
+type EstadoDaConferencia =
+  | { tipo: 'pronta'; conferencia: Conferencia }
+  | { tipo: 'conferindo'; desde: number; cancelar: () => void }
+  | { tipo: 'parada'; motivo: 'cancelado' | 'falhou'; detalhe: string; deNovo: () => void }
+
+/** As respostas longas desta sessão, pela chave da posição (desfazer e refazer não confere de novo). */
+const respostasLongas = new Map<string, { conferencia: Conferencia; selo: SeloDoXadrez | null }>()
+const RESPOSTAS_LONGAS_MAX = 64
+
+function useConferenciaDaFicha(xadrez: XadrezDoPuzzle, selar: (selo: SeloDoXadrez) => void): EstadoDaConferencia {
+  const curta = conferirPosicao(xadrez)
+  const chave = chaveDoSelo(xadrez)
+  const precisaDaLonga = !curta.valida && curta.complexa === true && xadrez.objetivo === 'mate'
+  const guardada = precisaDaLonga ? respostasLongas.get(chave) : undefined
+  const [parada, setParada] = useState<{ chave: string; motivo: 'cancelado' | 'falhou'; detalhe: string } | null>(null)
+  const [tentativa, setTentativa] = useState(0)
+  const [rodando, setRodando] = useState<{ chave: string; desde: number; cancelar: () => void } | null>(null)
+  const paradaAqui = parada !== null && parada.chave === chave ? parada : null
+  const vaiRodar = precisaDaLonga && guardada === undefined && paradaAqui === null
+
+  useEffect(() => {
+    if (!vaiRodar) return
+    const pedido = conferirNoWorker(xadrez)
+    setRodando({ chave, desde: performance.now(), cancelar: pedido.cancelar })
+    let vivo = true
+    void pedido.saida.then((saida) => {
+      if (!vivo) return
+      setRodando(null)
+      if (!saida.ok) {
+        setParada({ chave, motivo: saida.motivo, detalhe: saida.detalhe })
+        return
+      }
+      if (respostasLongas.size >= RESPOSTAS_LONGAS_MAX) respostasLongas.clear()
+      respostasLongas.set(chave, { conferencia: saida.conferencia, selo: saida.selo })
+      if (saida.selo !== null) selar(saida.selo)
+    })
+    return () => {
+      // Mexeu na posição (ou a ficha fechou): a conta de antes não serve mais.
+      vivo = false
+      pedido.cancelar()
+    }
+    // O pedido muda só com a posição (a chave) e com o "Conferir de novo"; o resto do tabuleiro não entra na conta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vaiRodar, chave, tentativa])
+
+  // A resposta guardada que fechou, mas o selo não está no puzzle (o Desfazer voltou para antes dele): grava de novo, sem passo.
+  const seloGuardado = guardada?.selo ?? null
+  const seloFalta = seloGuardado !== null && xadrez.selo?.chave !== seloGuardado.chave
+  useEffect(() => {
+    if (seloFalta && seloGuardado !== null) selar(seloGuardado)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seloFalta, seloGuardado])
+
+  if (!precisaDaLonga) return { tipo: 'pronta', conferencia: curta }
+  if (guardada !== undefined) return { tipo: 'pronta', conferencia: guardada.conferencia }
+  if (paradaAqui !== null) return { tipo: 'parada', motivo: paradaAqui.motivo, detalhe: paradaAqui.detalhe, deNovo: () => { setParada(null); setTentativa((n) => n + 1) } }
+  return { tipo: 'conferindo', desde: rodando?.chave === chave ? rodando.desde : performance.now(), cancelar: () => rodando?.cancelar() }
+}
+
+/** Os segundos desde o começo da conferência, de segundo em segundo (o "Conferindo... 3 s"). */
+function useSegundosDesde(desde: number | null): number {
+  const [agora, setAgora] = useState(() => performance.now())
+  useEffect(() => {
+    if (desde === null) return
+    setAgora(performance.now())
+    const relogio = window.setInterval(() => setAgora(performance.now()), 1000)
+    return () => window.clearInterval(relogio)
+  }, [desde])
+  return desde === null ? 0 : Math.max(0, Math.floor((agora - desde) / 1000))
+}
 
 /**
  * A FICHA DO XADREZ COM REGRAS (29/11, 4ª leva): o objetivo, a posição pronta
@@ -117,7 +201,7 @@ function RegrasDaMesa({ xadrez, trocar }: { xadrez: XadrezDoPuzzle; trocar: (mud
       {xadrez.objetivo === 'mate' && (
         <>
           <CampoSeg rotulo="Mate em até" opcoes={OPCOES_DO_MATE_ATE} valor={String(xadrez.mateAte ?? MATE_MAX)} onChange={(valor) => Number(valor) !== (xadrez.mateAte ?? MATE_MAX) && trocar({ mateAte: Number(valor) })} />
-          <span className="gr-campo__rot">Até {MATE_MAX}, a busca confere qualquer posição. Em 4 e 5 ela tem um teto de tempo: posição com muitas peças sai como complexa demais, e aí é tirar peças ou voltar para {MATE_MAX}.</span>
+          <span className="gr-campo__rot">Posição de poucas peças a busca confere na hora. Com muitas peças (o mate em 4 e 5 num tabuleiro cheio), ela segue fora da tela por até ~{SEGUNDOS_DA_CONFERENCIA_LONGA} s, e dá para cancelar.</span>
         </>
       )}
     </div>
@@ -151,8 +235,6 @@ export function SecaoXadrez({ puzzle, mudar }: PropsDaSecao) {
     ...(xadrez.objetivo === 'marcas' ? [{ valor: 'marca' as const, rotulo: 'Marca' }] : []),
     { valor: 'apagar', rotulo: 'Apagar' },
   ]
-  const conferida = conferirPosicao(xadrez)
-  const reserva = posicaoDoJogo(xadrez).trocadaPor
 
   const tocarNaCasa = (casa: number) => {
     const aqui = xadrez.pecas.find((p) => p.casa === casa)
@@ -228,13 +310,58 @@ export function SecaoXadrez({ puzzle, mudar }: PropsDaSecao) {
       </div>
       <RegrasDaMesa xadrez={xadrez} trocar={trocar} />
       <CampoDoCastigoACada aCada={xadrez.castigoACada ?? 0} movimentos="lances" onChange={(castigoACada) => trocar({ castigoACada })} />
-      <p className={conferida.valida ? 'pze-nota' : 'pze-nota pze-nota--perigo'} role="status">
-        {conferida.valida
-          ? xadrez.objetivo === 'mate'
-            ? `Mate em ${conferida.minimo} ${conferida.minimo === 1 ? 'lance' : 'lances'}, no mínimo, com as pretas na melhor defesa.`
-            : `Resolve em ${conferida.minimo} ${conferida.minimo === 1 ? 'lance' : 'lances'}, no mínimo.`
-          : `${conferida.motivo} Até valer, o jogo usa a pronta “${reserva?.nome ?? ''}”.`}
-      </p>
+      <NotaDaConferencia xadrez={xadrez} mudar={mudar} />
     </Secao>
+  )
+}
+
+/** O que a busca diz, embaixo da ficha: o mínimo, o porquê de não valer, ou a conferência longa rodando (com o Cancelar). */
+function NotaDaConferencia({ xadrez, mudar }: { xadrez: XadrezDoPuzzle; mudar: PropsDaSecao['mudar'] }) {
+  // O selo entra só se ainda for desta posição (o mestre pode ter mexido enquanto o worker contava).
+  const selar = (selo: SeloDoXadrez) =>
+    mudar((atual) => {
+      const agora = xadrezDoPuzzle(atual)
+      if (agora === null || chaveDoSelo(agora) !== selo.chave || agora.selo?.chave === selo.chave) return atual
+      const selado = lerXadrez({ ...agora, selo })
+      return selado?.selo === undefined ? atual : { ...atual, futuro: selado }
+    }, SEM_PASSO_NO_DESFAZER)
+  const estado = useConferenciaDaFicha(xadrez, selar)
+  const segundos = useSegundosDesde(estado.tipo === 'conferindo' ? estado.desde : null)
+  const reserva = posicaoDoJogo(xadrez).trocadaPor
+  const usaAReserva = `Até valer, o jogo usa a pronta “${reserva?.nome ?? ''}”.`
+  const ate = xadrez.mateAte ?? MATE_MAX
+  if (estado.tipo === 'conferindo') {
+    return (
+      <div className="pze-xz-conferindo">
+        <p className="pze-nota" role="status" aria-busy="true">
+          {`Conferindo o mate em até ${ate} fora da tela… ${segundos} s (no máximo ~${SEGUNDOS_DA_CONFERENCIA_LONGA} s). ${usaAReserva.replace('Até valer', 'Até a resposta')}`}
+        </p>
+        <Botao tamanho="p" className="pze-alinha-inicio" onClick={estado.cancelar}>
+          Cancelar
+        </Botao>
+      </div>
+    )
+  }
+  if (estado.tipo === 'parada') {
+    return (
+      <div className="pze-xz-conferindo">
+        <p className="pze-nota pze-nota--perigo" role="status">
+          {estado.motivo === 'cancelado' ? `Conferência cancelada: a posição ficou sem conferir. ${usaAReserva}` : `A conferência longa não rodou (${estado.detalhe}). ${usaAReserva}`}
+        </p>
+        <Botao tamanho="p" className="pze-alinha-inicio" onClick={estado.deNovo}>
+          Conferir de novo
+        </Botao>
+      </div>
+    )
+  }
+  const { conferencia } = estado
+  return (
+    <p className={conferencia.valida ? 'pze-nota' : 'pze-nota pze-nota--perigo'} role="status">
+      {conferencia.valida
+        ? xadrez.objetivo === 'mate'
+          ? `Mate em ${conferencia.minimo} ${conferencia.minimo === 1 ? 'lance' : 'lances'}, no mínimo, com as pretas na melhor defesa.${conferencia.longa === true ? ' Conferido pela busca longa: na mesa, as pretas defendem com a busca curta e podem ceder antes.' : ''}`
+          : `Resolve em ${conferencia.minimo} ${conferencia.minimo === 1 ? 'lance' : 'lances'}, no mínimo.`
+        : `${conferencia.motivo} ${usaAReserva}`}
+    </p>
   )
 }
