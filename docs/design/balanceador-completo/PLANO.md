@@ -439,6 +439,57 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
   6x6, o hash do registro igual ao gravado antes da otimização (gravado na main antes de mexer);
   `lutasNoWorker.test.ts` (existe).
 
+**B1: FEITA em 30/11/2026** (`otimizador-performance`). Commits: `d072ec931` (o hash gravado na main antes de
+mexer), `6d2a6c4be` (a store), `c2b2148f0` (`normalizar`), `4d71a2070` (a vida e os cartões ligados + o teste
+da cobertura), `d4a97bac2` (o hash por Web Crypto e o teste no grupo `lento`). Nenhuma regra mudou.
+
+- **O hash** (`lib/treino/lutaAutomatica.igual.test.ts`, grupo `lento`, 50 a 130 s): 20 sementes
+  (`sementeDaLuta(1, i)`) em 8 casos. Treino passo a passo: 2x1 (Zé e Lia x Marinheiro) e 6x6 de Marinheiros com
+  `OPCOES_DO_TREINO`; e as personas do laboratório com `OPCOES_DO_BALANCEADOR` e o catálogo
+  `CONDICOES_DO_LABORATORIO`, em 6x6 (as 12 fichas) e em 2x1 (Mira e Presa x Bastião; Bastião e Clériga x Brakka):
+  é por aí que entram o Devolve (Revide do Brakka), o "Age fora da vez" (comando da Mira na Presa), a Guarda
+  (Bastião na Clériga) e a condição criada do catálogo (Ferida Aberta). Duelo (`aplicarJogada`) e luta v4 em
+  times (`aplicarJogadaNaLuta`), 2x1 e 6x6, jogados pelo robô. O hash leva cada passo, a linha nova do registro e o
+  resumo do fim; tira a hora (`quando`) e troca os ids de `crypto.randomUUID` pela ordem em que aparecem (sem
+  isso, duas rodadas da main já davam hashes diferentes). O duelo e a luta v4 dão o mesmo hash (o mesmo motor).
+  Conferido igual depois de cada commit.
+- **Medidas** (`cemLutas.desempenho.test.ts`, 100 lutas pelo `atenderPedido`, ms, 3 vezes cada):
+
+  | | 6x6 em espelho | 2x1 |
+  |---|---|---|
+  | Antes (main `5988dd7c0`) | 5320 / 6716 / 5594 | 1212 / 1828 / 1446 |
+  | Depois, máquina quieta (CPU de fora ~16%) | 2714 / 2478 / 2434 | 870 / 981 / 911 |
+  | Depois, máquina disputada (CPU de fora ~32%) | 4425 / 4249 / 4472 | 1088 / 1156 / 1056 |
+
+  O alvo (5 s ou menos, 3 vezes) passou nas duas. Os 22,6 s do §5.1 (28/11) não se repetiram hoje com o mesmo
+  teste: a máquina de 28/11 estava mais lenta (o rebaixamento do processo de segundo plano que o teste descreve).
+- **Perfil** (`node:inspector` dentro do vitest, 100 lutas 6x6, semente 1): antes 4796 ms, com o `setState` do
+  zustand 872 ms próprios (copiava as centenas de ações a cada gravação) e o `normalizar` 278 ms; depois da store
+  3067 ms; depois de tudo, numa rodada quieta, ~2,4 s. Hoje o custo está espalhado: `agirComACarta`,
+  `avisarDosCaidos`, `lutadoresDePe`, `rastrear`, `reagir` (cada um de 3% a 6%).
+- **O que mudou:** (1) `criarBatalhaStore` com `treino: true` (treino, duelo, luta v4) usa
+  `storeSemCopiarAsAcoes`: o mesmo contrato do zustand (estado novo a cada gravação, o velho intacto, ouvintes),
+  com as ações no protótipo; a store da mesa e da Arena seguem no zustand. (2) `normalizar` guarda o que já
+  normalizou (teto de 4096). (3) `vidaDoPersonagem` guarda a vida por ficha e recurso enquanto `recursos`,
+  `maximos`, `modificadoresDosRecursos`, `abas`, `cartoesAtivos`, `tipo` e `combate` são os mesmos objetos;
+  `cartoesLigados` guarda o índice id → cartão por objeto `abas`. Invariante escrita no código: esses campos mudam
+  por cópia, nunca no lugar.
+- **Decisões do Claude:** o `coberturaDoRobo.test.ts` passou a ler as ações também do protótipo do estado (o
+  teste listava `Object.entries(getState())`, que na store nova só dá os dados); o rumo "registro de texto
+  opcional" e "a fórmula do dano lida uma vez por vez" não foi feito: o alvo chegou sem eles e cada um mexe em
+  regra visível (o registro da luta típica) ou em cache por vez.
+
+**Ficou da B1:**
+- (a) Dono `otimizador-performance`, na **B7** (portão de tempo do mapa): se as 100 lutas 6x6 com mapa
+  passarem de 1,4x estas medidas, começar pelo que a B1 deixou: `danoSugeridoDoAtaque` uma vez por ficha e arma
+  na vez, `lutadoresDePe` uma vez por passo, o registro de texto opcional nas lutas contadas.
+- (b) Dono `programador-frontend`, na **B5** (itens): o hash da B1 não tem item (a linha `item` do robô é
+  `pula(SEM_ITENS)`), então a condição do item com pilhas, força e ajuste (LC-3c) e a condição criada na peça
+  ainda não estão nele. Quando a B5 ligar o item no robô, somar um caso com item ao `lutaAutomatica.igual.test.ts`
+  e regravar os hashes NO MESMO commit da regra nova, dizendo qual regra mudou.
+- (c) A medida de tempo mente sob carga (2,4 s quieta, 4,4 s disputada, mesmo código): quem medir a B2 e a B7
+  mede 3 vezes e anota a CPU de fora.
+
 ### B2. Lutas em paralelo
 
 - Dono: `programador-frontend`.
