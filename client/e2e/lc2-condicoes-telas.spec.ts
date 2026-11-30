@@ -8,7 +8,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData } from '../src/types/map'
-import { medir, servidorDeDev, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
+import { medir, servidorDeDev, TAREFA_LONGA_MS, type Medida } from './helpers/medirNaJornada'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })
@@ -119,12 +119,13 @@ function discoComOLivro(): Record<string, string> {
   return { ...disco(), 'C:/appdata/livros/one-piece/catalogo.json': JSON.stringify({ formato: 1, itens }, null, 2) }
 }
 
-async function abrirNaVariacao(page: Page, rotulo: string): Promise<void> {
+/** LC-3c (sobra (f) da LC-3b): o "Abrir a habilidade" medido, com o rolar até a escolhida dentro do gesto. */
+async function abrirNaVariacao(page: Page, rotulo: string): Promise<Medida> {
   const partes = page.getByRole('tablist', { name: 'Partes do livro' })
   await partes.getByRole('tab', { name: /^Condições/ }).click()
   await page.getByRole('tab', { name: /Condições do Mestre/ }).click()
   await page.getByRole('button', { name: new RegExp(`Envenenado \\(${rotulo}\\)`) }).click()
-  await page.getByRole('complementary', { name: `Envenenado (${rotulo})` }).getByRole('button', { name: 'Abrir a habilidade' }).click()
+  return medir(page, `lc2 abrir ${rotulo} (rolar até a escolhida)`, () => page.getByRole('complementary', { name: `Envenenado (${rotulo})` }).getByRole('button', { name: 'Abrir a habilidade' }).click())
 }
 
 test('LC-2: Abrir a habilidade de uma técnica e de uma arma do livro escolhe a entrada em Habilidades e em Itens, à vista', async ({ page }) => {
@@ -143,16 +144,19 @@ test('LC-2: Abrir a habilidade de uma técnica e de uma arma do livro escolhe a 
   await expect(page.getByText(/viraram itens novos no Acervo/)).toBeVisible()
 
   // A técnica do livro: Habilidades abre com ela escolhida e à vista (a 21ª, fora do primeiro quadro).
-  await abrirNaVariacao(page, TECNICA_DO_LIVRO)
+  const rolarTecnica = await abrirNaVariacao(page, TECNICA_DO_LIVRO)
   const tecnica = page.getByRole('option', { name: new RegExp(TECNICA_DO_LIVRO) })
   await expect(tecnica).toHaveAttribute('aria-selected', 'true')
   await expect(tecnica).toBeInViewport()
   await page.screenshot({ path: `${FOTOS}/LC2-04-abrir-tecnica-do-livro-1280.png` })
 
   // A arma do livro: Itens abre com a coisa dela escolhida (a entrada do catálogo fica escondida atrás da coisa).
-  await abrirNaVariacao(page, ARMA_DO_LIVRO)
+  const rolarArma = await abrirNaVariacao(page, ARMA_DO_LIVRO)
   const arma = page.getByRole('option', { name: new RegExp(ARMA_DO_LIVRO) })
   await expect(arma).toHaveAttribute('aria-selected', 'true')
   await expect(arma).toBeInViewport()
   await page.screenshot({ path: `${FOTOS}/LC2-05-abrir-arma-do-livro-1280.png` })
+
+  // A fluidez do rolar (sobra da M0): reprova só no build, como as outras medidas desta jornada.
+  if (!(await servidorDeDev(page))) for (const medida of [rolarTecnica, rolarArma]) expect(medida.longtaskMaxMs).toBeLessThan(TAREFA_LONGA_MS)
 })
