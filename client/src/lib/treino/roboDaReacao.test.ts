@@ -15,7 +15,12 @@ import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './op
 import { saidaDoRobo } from './roboDaReacao'
 import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
 import { modoDaReacao } from '../batalha/tiposDaHabilidade'
-import { brakka, reacaoQueDevolve, revide } from '../laboratorio/personas.testkit'
+import { bastiao, brakka, reacaoQueDevolve, revide, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { rodarBalanco } from './balanceador'
+
+/** O teste (3) da L3 no balanceador: a semente e as lutas do caso da Guarda (`roboDaGuarda.test.ts`). */
+const SEMENTE_DO_REVIDE = 3012
+const LUTAS_DO_REVIDE = 20
 
 /** Teto de passos dos testes passo a passo: a luta acaba bem antes. */
 const PASSOS_MAX = 800
@@ -134,5 +139,14 @@ describe('L3 do laboratório: o robô e a defesa combinada (o Devolve o golpe co
     expect(saidaDoRobo(comEscolha, false)).toBe('contra')
     const deAntes = reacaoQueDevolve('Contra-golpe velho', dono, { tipo: 'fica', porcento: 10 }, { escolha: true, divide: 2, soma: '' })
     expect(saidaDoRobo(deAntes, false)).toBeNull()
+  })
+
+  it('(3) da L3: em 20 lutas do balanceador (reação ligada), o Brakka usa o Revide contra o Bastião e ele aparece nas mais usadas', () => {
+    const lutadores = lutadoresDe([
+      { ficha: brakka.ficha, lado: 'a' },
+      { ficha: bastiao.ficha, lado: 'b' },
+    ])
+    const balanco = rodarBalanco({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE_DO_REVIDE, n: LUTAS_DO_REVIDE, opcoes: OPCOES_DO_BALANCEADOR })
+    expect(balanco.tecnicas.map((tecnica) => `${tecnica.quem}: ${tecnica.nome}`)).toContain('Brakka: Revide')
   })
 })
