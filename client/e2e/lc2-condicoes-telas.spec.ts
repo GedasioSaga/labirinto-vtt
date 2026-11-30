@@ -96,3 +96,63 @@ test('LC-2: a variação sem a original aparece com a marca, Abrir a habilidade 
   // (17) As medidas, pelos mesmos sinais do ux-driver; reprova só no build (no dev mede o React de desenvolvimento).
   if (!(await servidorDeDev(page))) for (const medida of [lista, abrir]) expect(medida.longtaskMaxMs).toBeLessThan(TAREFA_LONGA_MS)
 })
+
+// (7) no livro (M0, lacuna 5 do auditor do bloco 2): a técnica e a arma do CATÁLOGO do livro, não da ficha. A técnica é a
+// 21ª da lista (fora do primeiro quadro); a arma vira coisa do Acervo ao abrir Itens, e a lista mostra a coisa, não a entrada.
+const TECNICA_DO_LIVRO = 'Punho do Livro'
+const ARMA_DO_LIVRO = 'Lâmina do Livro'
+const ANTES_DA_TECNICA = 20
+
+function comVariacao(rotulo: string): object {
+  return { ...BASE, efeitos: [{ tipo: 'selo', nome: 'Envenenado', duracao: 2, ajuste: { rotulo, tipo: 'negativa' } }] }
+}
+
+function entradaDoLivro(id: string, tipo: 'habilidade' | 'arma', nome: string, mecanica: object): Record<string, unknown> {
+  return { id, tipo, nome, texto: '', campos: {}, mecanica }
+}
+
+function discoComOLivro(): Record<string, string> {
+  const enchimento = Array.from({ length: ANTES_DA_TECNICA }, (_, indice) => entradaDoLivro(`cat_treino_${indice}`, 'habilidade', `Golpe de Treino ${String(indice + 1).padStart(2, '0')}`, { ...BASE, efeitos: [] }))
+  // A Adaga vem antes da Lâmina: escolher a primeira da lista por engano não passa por acerto.
+  const armas = [entradaDoLivro('cat_adaga', 'arma', 'Adaga de Treino', { ...BASE, efeitos: [] }), entradaDoLivro('cat_lamina', 'arma', ARMA_DO_LIVRO, comVariacao(ARMA_DO_LIVRO))]
+  const itens = [...enchimento, entradaDoLivro('cat_punho', 'habilidade', TECNICA_DO_LIVRO, comVariacao(TECNICA_DO_LIVRO)), ...armas]
+  return { ...disco(), 'C:/appdata/livros/one-piece/catalogo.json': JSON.stringify({ formato: 1, itens }, null, 2) }
+}
+
+async function abrirNaVariacao(page: Page, rotulo: string): Promise<void> {
+  const partes = page.getByRole('tablist', { name: 'Partes do livro' })
+  await partes.getByRole('tab', { name: /^Condições/ }).click()
+  await page.getByRole('tab', { name: /Condições do Mestre/ }).click()
+  await page.getByRole('button', { name: new RegExp(`Envenenado \\(${rotulo}\\)`) }).click()
+  await page.getByRole('complementary', { name: `Envenenado (${rotulo})` }).getByRole('button', { name: 'Abrir a habilidade' }).click()
+}
+
+test('LC-2: Abrir a habilidade de uma técnica e de uma arma do livro escolhe a entrada em Habilidades e em Itens, à vista', async ({ page }) => {
+  test.setTimeout(300_000)
+  page.setDefaultTimeout(10_000)
+  page.setDefaultNavigationTimeout(120_000)
+  await abrirAventuraDeMentira(page, discoComOLivro(), AVENTURA, 'LC2C02')
+  await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await page.getByRole('button', { name: /Livros/ }).first().click()
+  await page.getByRole('button', { name: /One Piece/ }).first().click()
+
+  // Itens primeiro: a arma do livro ganha a coisa dela no Acervo (o aviso diz), como no app de quem já abriu Itens.
+  await page.getByRole('tablist', { name: 'Partes do livro' }).getByRole('tab', { name: /^Itens/ }).click()
+  await expect(page.getByText(/viraram itens novos no Acervo/)).toBeVisible()
+
+  // A técnica do livro: Habilidades abre com ela escolhida e à vista (a 21ª, fora do primeiro quadro).
+  await abrirNaVariacao(page, TECNICA_DO_LIVRO)
+  const tecnica = page.getByRole('option', { name: new RegExp(TECNICA_DO_LIVRO) })
+  await expect(tecnica).toHaveAttribute('aria-selected', 'true')
+  await expect(tecnica).toBeInViewport()
+  await page.screenshot({ path: `${FOTOS}/LC2-04-abrir-tecnica-do-livro-1280.png` })
+
+  // A arma do livro: Itens abre com a coisa dela escolhida (a entrada do catálogo fica escondida atrás da coisa).
+  await abrirNaVariacao(page, ARMA_DO_LIVRO)
+  const arma = page.getByRole('option', { name: new RegExp(ARMA_DO_LIVRO) })
+  await expect(arma).toHaveAttribute('aria-selected', 'true')
+  await expect(arma).toBeInViewport()
+  await page.screenshot({ path: `${FOTOS}/LC2-05-abrir-arma-do-livro-1280.png` })
+})

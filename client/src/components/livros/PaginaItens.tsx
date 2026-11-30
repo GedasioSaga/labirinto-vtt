@@ -91,9 +91,13 @@ let ultimaFichaAntes: string | null = null
 /** A escolhida de cada página também (voltar a Habilidades volta à mesma linha). */
 const escolhidaAntes: Record<PaginaDaBiblioteca, string | null> = { habilidades: null, itens: null }
 
-/** LC-2 (nº 7, "Abrir a habilidade" de Livros › Condições): a página de `pagina` abre com esta entrada escolhida. */
+/** A página que abre pelo "Abrir a habilidade" rola até a escolhida uma vez (a lista entra aos poucos: pode estar fora do primeiro quadro). */
+const rolarAteAEscolhida: Record<PaginaDaBiblioteca, boolean> = { habilidades: false, itens: false }
+
+/** LC-2 (nº 7, "Abrir a habilidade" de Livros › Condições): a página de `pagina` abre com esta entrada escolhida e à vista. */
 export function escolherNaBiblioteca(pagina: PaginaDaBiblioteca, entradaId: string): void {
   escolhidaAntes[pagina] = entradaId
+  rolarAteAEscolhida[pagina] = true
 }
 
 function mensagemDoErro(erro: unknown): string {
@@ -454,7 +458,10 @@ export function PaginaItens({ personagens, sistema, pagina }: PaginaItensProps) 
     return gruposDaPagina.map((dados) => ({ dados, entradas: ordenadas.filter((entrada) => grupoPorId.get(entrada.id) === dados.id) })).filter((daLista) => daLista.entradas.length > 0)
   }, [base, grupoAtivo, ordem, donos, gruposDaPagina, grupoPorId])
   const naLista = gruposNaLista.reduce((soma, daLista) => soma + daLista.entradas.length, 0)
-  const escolhida = todas.find((entrada) => entrada.id === escolhidaId) ?? gruposNaLista[0]?.entradas[0]
+  // A arma ou o item do catálogo ligado a uma coisa do Acervo some da lista (`semARegraRepetida`): escolhido pelo id do
+  // catálogo (o "Abrir a habilidade" de Livros › Condições), vale a coisa dele, e não a primeira da lista.
+  const acervoDaEscolhida = itens.find((item) => item.id === escolhidaId)?.acervoId
+  const escolhida = todas.find((entrada) => entrada.id === escolhidaId) ?? todas.find((entrada) => entrada.id === acervoDaEscolhida) ?? gruposNaLista[0]?.entradas[0]
 
   // A lista longa entra aos poucos, um quadro por vez.
   useEffect(() => {
@@ -462,6 +469,19 @@ export function PaginaItens({ personagens, sistema, pagina }: PaginaItensProps) 
     const quadro = requestAnimationFrame(() => setLimite((atual) => atual + LINHAS_POR_QUADRO))
     return () => cancelAnimationFrame(quadro)
   }, [limite, naLista])
+
+  // "Abrir a habilidade" (LC-2 nº 7): a escolhida fica à vista assim que a linha dela entra na lista. Lista inteira sem
+  // ela (a busca ou o filtro a tiram) = desiste, para não rolar numa abertura de depois.
+  useEffect(() => {
+    if (!rolarAteAEscolhida[pagina] || escolhida === undefined) return
+    const linha = listaRef.current?.querySelector<HTMLElement>(`[data-entrada="${CSS.escape(escolhida.id)}"]`)
+    if (linha === undefined || linha === null) {
+      if (limite >= naLista) rolarAteAEscolhida[pagina] = false
+      return
+    }
+    rolarAteAEscolhida[pagina] = false
+    linha.scrollIntoView({ block: 'center' })
+  }, [pagina, escolhida, limite, naLista])
 
   const contagemDaColuna = useMemo(() => {
     let emFichas = 0
