@@ -199,7 +199,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 (FEITA 30/11, `601a6af38`; o "com reação de quem atacou" na parte em % ficou na L3) |
 | 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
 | 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 |
-| 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 |
+| 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou na L3) |
 | 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 |
 | 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 |
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
@@ -800,7 +800,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   (`dac4f9a67`): na Arena a linha sai "Brakka reage com Revide: d20 11+1 = 12 · devolveu 40 em Bastião (40)" e a do golpe
   "… d20 11+1 = 12 com Revide · esquivou" (prova `L3-02-revide-devolveu-1280.png`; a jornada confere o texto).
 - **L3 DEV: FEITA em 30/11/2026** (commits `601a6af38` motor, robô, editor e testes; `dac4f9a67` jornada da Arena e provas;
-  `5ce008c6c` teste do editor). FORA e GUA continuam A FAZER (outras etapas).
+  `5ce008c6c` teste do editor). GUA continua A FAZER (outra etapa). FORA: FEITA em 30/11 (abaixo).
   - **Modelo:** a peça Devolve ganha `porcento` (1 a 100), `de` ('golpe' · 'tomou' · 'segurou'), `quando` ('desviou' ·
     'naoDesviou'; ausente = sempre) e `revida` (`lib/batalha/mecanica/pecas.ts`, `devolveCombinavel`). Com qualquer uma, a
     mecânica grava a **versão 10** (`precisaDaVersao10`, `VERSAO_DA_MECANICA = 10`); sem nenhuma, a peça é a de antes e
@@ -844,6 +844,58 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - (c) Achado de passagem, fora da L3: `components/FichaAbas.trazer.test.tsx` falha ("the given combination of arguments
     (undefined and string) is invalid", o `.lb-trazer__veio` vazio) sem esta etapa tocar a FichaAbas; a suspeita (não
     conferida) é o `ad81dd478` (LC-2). Dono: `programador-frontend`, na próxima etapa que mexer na ficha.
+- **L3 FORA: FEITA em 30/11/2026** (commits `75cf047b2` motor, store, robô, editor, menu e testes; `7f5c4ad74` a vista do
+  jogador, a jornada da Arena e a prova L3-03). Decisões do Claude e o que ficou estão abaixo.
+  - **Modelo:** o efeito `{ tipo: 'foraDaVez', acao: 'atacar' | 'qualquer' | { tecnica }, deGraca, de: 'quemUsa' | 'alvo' }`
+    (`lib/batalha/mecanica/modelo.ts`), um por técnica. "Do alvo" só com a técnica num aliado. No lugar da reação, o efeito é
+    recusado: lá a ação fora da vez é o "revida com um golpe" do Devolve (uma coisa, um lugar). Grava a **versão 10**, a
+    mesma da DEV (`precisaDaVersao10`), porque a 10 ainda não saiu em versão do app.
+  - **Motor e store:** o `ContraAtaque` (`lib/batalha/combate.ts`) ganha `so`, `deGraca` e `origem`; o golpe leva
+    `foraDaVez` (leitura → `MecanicaAMao.foraDaVez` → `lancarGolpe`). A store dá a ação na hora, com o id do golpe de
+    origem, e o Desfazer da linha a tira pela parte `golpe` do registro (`foraDaVezDoGolpe` em `lib/batalha/foraDaVez.ts`).
+    Teto: 1 por golpe de origem. O golpe fora da vez não gera outro, e a linha diz "ninguém age fora da vez: o golpe fora da
+    vez não gera outro". O `podeAgir` recusa o que não é o permitido ("Esta ação fora da vez é só Atacar"). "De graça" não
+    cobra o custo (SP, HP, o "Sim" do Marcar?), mas a recarga e os usos continuam valendo.
+  - **Telas:** no editor, o bloco "O que deixa" (`BlocoDosEfeitos.tsx`) ganha "Age fora da vez", com Quem age (o alvo ·
+    quem usa), O que pode (Só Atacar · Só uma técnica, pelo nome · Qualquer) e De graça. A frase sai em `resumo.ts`
+    (`fraseDoForaDaVez`). No menu da vez (`MenuDaVez.tsx`), "só Atacar" mostra só o Atacar, e "só a técnica X" mostra só
+    ela. O detalhe diz "Comando: Ataque! de Mira: fora da vez, só Atacar, de graça", e a cabeça diz "Presa · fora da vez".
+    O mestre não sugere alvo. Na vista do jogador (`BatalhaDoJogador.tsx`, que também é a Arena e a luta do site), a ação
+    que OUTRA ficha dele ganhou nesta vez abre o menu dessa ficha, fora da vez (`seguraAVez` no fio,
+    `protocoloDaBatalha.ts`).
+  - **Robô:** com a opção `contraAtaque` (no menu, "Contra-ataque e ação fora da vez"), ele usa a técnica que dá a ação
+    (`comandos` em `lib/treino/robo.ts`: no primeiro colega, ou nele) e a ação guardada só com o permitido. Com "só isto",
+    não gasta no Mover. A linha é `COBERTURA_DOS_EFEITOS.foraDaVez` (`pelaOpcao('contraAtaque')`), e o caso está em
+    `lib/treino/roboForaDaVez.test.ts`.
+  - **Personas:** a Mira ganha o "Comando: Ataque!" (`comandoAtaque` em `personas.testkit.ts`: Bônus, sem custo, recarga 2,
+    na Presa, só Atacar, de graça). No estresse, ele fica "fora do treino", porque o 1 contra 1 não tem a Presa e o robô das
+    100 lutas joga sem o contra-ataque.
+  - **Testes (vistos vermelhos):** `lib/batalha/foraDaVez.test.ts`, (2) da L3, mais "só a técnica X, de graça". Com a store
+    de antes: "AssertionError: expected undefined to match object { tokenId: 'treino_tok_a2', …(4) }" e "expected undefined
+    to deeply equal { tecnica: 'mordida' }". Robô, com o `robo.ts` de antes: "AssertionError: expected 0 to be greater than
+    0". Jornada `e2e/lab-l3-fora.spec.ts` (só cliques: o mestre dá a Bônus pelo menu da carta, depois Comando, menu da
+    Presa e Desfazer), com o `MenuDaVez.tsx` de antes: "expect(locator).toContainText(expected) failed" na linha 46
+    (recebeu "Contra-ataque Comando: Ataque! de Mira: sem gastar a vez", com Habilidade e Mover junto). Prova:
+    `L3-03-presa-fora-da-vez-1280.png`.
+  - **Decisões do Claude:** (1) A Bônus do "Comando: Ataque!" segue o literal. No One Piece a Bônus só existe quando o
+    mestre dá, então o teste do motor e a jornada dão a Bônus antes. O caso do robô usa um comando de Ação Simples, porque
+    na luta de teste ninguém dá a Bônus. (2) "Só a técnica X" confere pelo nome do cartão (sem caixa e sem espaço nas
+    pontas), porque a técnica é da ficha de quem ganha a ação e não de quem usa. (3) "Do alvo" é o primeiro alvo que o golpe
+    pegou na hora, nunca quem usa (o teto de 1 por golpe). (4) A ação fora da vez e o contra-ataque usam a mesma opção do
+    robô.
+- **Ficou da L3 FORA (com dono):**
+  - (d) "A técnica X sem alvo sai na hora" (forma, "Ligar e manter", invocação): hoje a ação fica guardada e quem a ganha
+    usa pelo menu, e a técnica sem alvo sai pela mira de sempre. Recorte: no `foraDaVezDoGolpe`, quando o `so` aponta uma
+    técnica da ficha de quem ganha com `alvo.quem: 'si'` ou com a peça Transformação ou Invocação, a store lança o pedido na
+    hora (com `contraDe`), dentro do mesmo Desfazer. Mais 1 caso no `foraDaVez.test.ts`. Dono: `programador-frontend`, na
+    L5 (GAT), que liga a forma ou a técnica pelo mesmo efeito.
+  - (e) O robô do balanceador não usa um comando de Bônus (ninguém dá a Bônus na luta de teste). Recorte: nada no motor; se
+    o dono quiser, uma opção "o mestre dá a Bônus na vez" no `opcoesDoRobo.ts`. Dono: `programador-frontend`, na B7.
+  - (a) e (b) da "Ficou da L3 DEV" (o "com a reação de quem atacou" na parte em % e a jornada do editor) **não** entraram
+    nesta etapa por passos e continuam com o mesmo dono (`programador-frontend`), na próxima etapa que mexer na peça Devolve.
+  - (f) Achado de passagem: `npx tsc --noEmit -p tsconfig.e2e.json` acusa `e2e/task-camadas-desempenho.spec.ts(207,23):
+    error TS2589` no `import('/src/stores/mapStore.ts')`, sem esta etapa tocar o mapa (não conferi se já estava antes). Dono:
+    `programador-frontend`.
 
 ### L4. "Só se" e "Enquanto", variáveis na fórmula e "em quem" (SOS, FOR, EMQ)
 - **Precisa de:** L1 (o "pelas costas" usa a frente da ficha na Arena).

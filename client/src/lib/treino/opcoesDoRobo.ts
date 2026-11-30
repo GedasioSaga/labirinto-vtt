@@ -91,7 +91,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'invocacao', rotulo: 'Invocação', frase: 'invoca e joga a carta do bando' },
   { chave: 'condicoesDoMestre', rotulo: 'Condições do mestre', frase: 'a condição criada no catálogo vale com as peças dela, não só pelo nome' },
   { chave: 'reacoes', rotulo: 'Técnicas de reação', frase: 'defende com a técnica que vale contra Overload e Surpresa, e anula o golpe forte' },
-  { chave: 'contraAtaque', rotulo: 'Contra-ataque', frase: 'com 20 no dado, contra-ataca quando o golpe dele vale mais que a metade do que evitaria' },
+  // L3 (FORA): o "Age fora da vez" é o contra-ataque generalizado (uma coisa, um lugar): a mesma opção liga os dois.
+  { chave: 'contraAtaque', rotulo: 'Contra-ataque e ação fora da vez', frase: 'com 20 no dado, contra-ataca quando o golpe dele vale mais que a metade do que evitaria; usa a técnica que dá a ação fora da vez (o comando no colega) e a ação guardada' },
 ]
 
 /** As opções desligadas, pelo rótulo do menu (na ordem da tela): o "Desligado por você" do resultado. */

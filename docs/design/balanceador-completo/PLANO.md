@@ -599,6 +599,11 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
     com `acoes` `null` no contra-ataque, como `podeAgir`); `contraDoRobo` (o guardado em `turnos.contras` vira golpe com
     `contraDe` em quem atacou, e o Mover por último gasta o contra que nenhum golpe usou); a técnica só de reação sai
     da vez pelo `puloDaTecnica` (`reacaoQueNaoAnula`) e liga pela opção `reacoes` (`opcaoDaTecnica`).
+    **L3 FORA do laboratório (`75cf047b2`):** o "Age fora da vez" é o contra-ataque generalizado e usa a mesma opção
+    `contraAtaque` (rótulo novo: "Contra-ataque e ação fora da vez"): `comandos` usa a técnica que dá a ação (no colega ou
+    nele), e `contraDoRobo` não gasta no Mover a ação com "só isto". A linha `COBERTURA_DOS_EFEITOS.foraDaVez` e o caso
+    `roboForaDaVez.test.ts`. Ficou para a **B7** (dono `programador-frontend`): o robô não usa comando de Ação Bônus,
+    porque ninguém dá a Bônus na luta de teste. Se o dono quiser, isso vira a opção "o mestre dá a Bônus na vez".
   - `lib/treino/lutaAutomatica.ts`: a reação esperando primeiro, depois o contra-ataque guardado (fora da vez, sem vez
     esperada, sem contar nos golpes da vez), depois a vez; o golpe com `contraDe` conta nos usos como `USO_DO_CONTRA`
     ("Contra-ataque" nas "Técnicas mais usadas", `balanceador.ts`).
