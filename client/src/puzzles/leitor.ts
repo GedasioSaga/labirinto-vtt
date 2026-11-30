@@ -230,7 +230,8 @@ export function lerPuzzle(valor: unknown): Puzzle {
     regra: visual.tipo === 'relevo' ? 'lugarCerto' : ehRegra(bruto.regra) ? bruto.regra : padrao.regra,
     visual,
     // Sem encaixes legíveis, nenhum: inventar os do modelo criaria lugares que o progresso nunca teve.
-    encaixes: lerEncaixes(bruto.encaixes),
+    // As estátuas não usam encaixes (29/11, 4ª leva): os do modelo de partida não se gravam, e o dado antigo relê sem eles.
+    encaixes: futuro?.tipo === 'estatuas' ? [] : lerEncaixes(bruto.encaixes),
     troca: lerTroca(bruto.troca),
     dica: lerDica(bruto.dica, padrao.dica),
     desfecho: lerDesfecho(bruto.desfecho, padrao.desfecho, abrePorta),

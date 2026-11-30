@@ -79,6 +79,8 @@ export interface PropsDaTelaDoPuzzle {
 const SAIDA_MS = 140
 /** O aviso fica isto e some sozinho (o `Torrada` do app). */
 const AVISO_MS = 2600
+/** Os textos de recusa: quando a peça certa entra, o que restou deles some na hora (29/11, 4ª leva). */
+const TEXTOS_DE_RECUSA: ReadonlySet<string> = new Set(Object.values(TEXTO_DA_RECUSA))
 /** O cartão com Texto vem quase junto; com movimento reduzido, quase já (os do v1). */
 const CARTAO_TEXTO_MS = 260
 const CARTAO_REDUZIDO_MS = 160
@@ -440,15 +442,19 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
     // O mestre zerou o progresso: a próxima resolução espera a porta de novo.
     if (antes.resolvido && !vista.resolvido) setPortaAbriu(false)
     const encaixesAntes = new Map(antes.encaixes.map((e) => [e.id, e]))
+    let algumEntrou = false
     for (const encaixe of vista.encaixes) {
       const era = encaixesAntes.get(encaixe.id)
       const entrou = era !== undefined && ((era.posta === null && encaixe.posta !== null) || (encaixe.metadesPostas ?? 0) > (era.metadesPostas ?? 0))
       if (entrou) {
+        algumEntrou = true
         assentar(elDoQuadro(seletorDoEncaixe(encaixe.id)))
         // O painel em relevo: a placa de metal assenta com o som dela.
         if (encaixe.placa !== undefined) tocarSomDoRelevo('encaixe')
       }
     }
+    // A peça entrou (29/11, 4ª leva): a recusa de antes ("Não encaixa aqui.") some na hora, em vez de ficar até o tempo dela acabar.
+    if (algumEntrou) setAviso((atual) => (atual !== null && atual.visivel && TEXTOS_DE_RECUSA.has(atual.texto) ? { ...atual, visivel: false } : atual))
 
     const pedido = pedidoDeTirar.current
     if (pedido !== null && vista.encaixes.find((e) => e.id === pedido.encaixe.id)?.posta === null) {

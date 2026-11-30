@@ -1349,3 +1349,69 @@ body.pze-arrastando * {
   outline: 2px solid var(--lb-color-brass-bright);
   outline-offset: 1px;
 }
+
+/*
+ * A sala das estátuas montada à mão (29/11, 4ª leva): a mesma mesa escura do
+ * labirinto, com casas de 30 px. A marca é o aro de latão gravado no chão; a
+ * estátua, o disco de mármore (ou bronze) por cima; o pilar, a pedra cheia.
+ */
+.pze-es {
+  --pze-es-casa: 30px;
+  display: grid;
+  grid-template-columns: repeat(var(--pze-es-lado), var(--pze-es-casa));
+  grid-auto-rows: var(--pze-es-casa);
+  gap: 3px;
+  justify-self: start;
+  width: max-content;
+  padding: 6px;
+  border-radius: 6px;
+  background: #1b140f;
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete);
+}
+
+.pze-es__casa {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  border-radius: 4px;
+  background: #2a2018;
+  transition: background-color 120ms ease-out;
+}
+
+.pze-es__casa[data-marca]::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #c9a46a;
+}
+
+.pze-es__casa[data-estatua]::after {
+  content: '';
+  position: absolute;
+  inset: 26%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fbf6ec, #d6cdbd 45%, #8d8475 85%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.pze-es[data-material='bronze'] .pze-es__casa[data-estatua]::after {
+  background: radial-gradient(circle at 38% 32%, #f0c98a, #a8743a 50%, #5a3a1a 90%);
+}
+
+.pze-es__casa[data-pilar] {
+  background: linear-gradient(#6b5a48, #3d3127);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pze-es__casa:not([data-pilar]):hover {
+    background: #3a2c20;
+  }
+}
+
+.pze-es__casa:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 1px;
+}

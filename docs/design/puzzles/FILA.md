@@ -73,7 +73,7 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 
 ## Pendente no labirinto da bolinha
 
-- **O mestre desenhar o labirinto à mão.** Hoje é de fábrica ou gerado. O motor já lê um desenho em texto (`lerDesenho`); falta a ficha de pintar paredes, buracos, começo e saída.
+- **O mestre desenhar o labirinto à mão: resolvido em 29/11** (3ª leva; a jornada só de cliques, do editor à tela do jogador, em 29/11, 4ª leva). Antes: hoje é de fábrica ou gerado. O motor já lê um desenho em texto (`lerDesenho`); falta a ficha de pintar paredes, buracos, começo e saída.
 - **Castigo por queda: resolvido em 29/11** (opção Castigo a cada queda, liga e desliga, só com buracos; usa o castigo de Se errar, que aparece na ficha quando liga). Antes: Cair só faz a bolinha voltar. Se quiser, entra como opção à parte ("castigo a cada queda", liga e desliga) usando o castigo que já existe.
 - **O fim do tempo no host é preguiçoso.** A tela do jogador volta a bolinha ao começo na hora; o host só aplica na próxima inclinação, então a ficha do mestre mostra a bolinha onde parou até alguém inclinar de novo.
 - **Duas bolinhas, portinholas dentro da caixa, inclinar na diagonal ou pelo giroscópio do celular:** não entraram (o pedido era uma bolinha e quatro lados; o foco é o PC, regra de 24/10).
@@ -116,7 +116,7 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 
 - **O fusível que falta como encaixe.** A ideia da fila juntava um encaixe ao painel. Decisão do Claude em 28/11: ficou de fora, porque o painel não usa a mochila. Desde 29/11 o fusível que falta existe nos Fios e conexões (ver Feito); no painel de lampiões continua de fora, e dá para encadear: um painel em relevo abre a porta e o painel de lampiões fica atrás dela.
 - **Botões de apertar e disjuntores: resolvido em 29/11** (opção Controle na ficha: Alavanca, Botão de apertar ou Disjuntor; muda a arte, o som e o nome que o leitor de tela diz, a regra é a mesma; o painel salvo antes continua de alavanca). Antes: no lugar das alavancas. O pedido dava os dois como exemplo; foram feitos alavanca e lampião. Cabem no mesmo motor, porque só a arte muda.
-- **Castigo depois de N puxadas: resolvido em 29/11** (opção liga e desliga na ficha, a cada 3 a 99 puxadas, 12 ao ligar, com o castigo de Se errar; a puxada que resolve não castiga, e o Testar como jogador não castiga de verdade). Continua pendente: **o mestre montar o embaralho à mão.** Ficaram de fora pelo mesmo motivo das peças giratórias.
+- **Castigo depois de N puxadas: resolvido em 29/11** (opção liga e desliga na ficha, a cada 3 a 99 puxadas, 12 ao ligar, com o castigo de Se errar; a puxada que resolve não castiga, e o Testar como jogador não castiga de verdade). **O mestre montar o embaralho à mão: resolvido em 29/11** (3ª leva, "Começo: Montado à mão"; a jornada só de cliques, do editor à tela do jogador, em 29/11, 4ª leva).
 
 ## Pendente nas peças giratórias
 
@@ -124,7 +124,7 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 
 - **Castigo depois de N giros: resolvido em 29/11** (a mesma opção das puxadas, a cada 3 a 99 giros). Antes: Estava na ideia da fila; não entrou. Decisão do Claude em 28/11: o pedido do dono não pedia castigo e girar é tentativa e erro por natureza; se quiser, entra como "castigo a cada N giros" usando o castigo que já existe.
 - **Grade de peças quadradas (2x2 a 4x4).** A fila falava de grade ou anéis; o pedido de 28/11 falava de anéis, discos e estátuas, e foram feitos os anéis. A grade cabe no mesmo motor (cada peça com 4 posições).
-- **O mestre escolher o embaralho à mão.** Hoje o começo é sorteado (botão "Embaralhar de novo"); o quadro do editor mostra o começo e o resolvido.
+- **O mestre escolher o embaralho à mão: resolvido em 29/11** (3ª leva; jornada só de cliques na 4ª leva). Antes: hoje o começo é sorteado (botão "Embaralhar de novo"); o quadro do editor mostra o começo e o resolvido.
 
 ## Pendente no painel em relevo
 
@@ -150,5 +150,6 @@ Ficam para depois: empurrar estátuas (colisão no mapa), xadrez com regras, rev
 Os quatro pedidos desta lista foram feitos em 29/11 (3ª leva): estão em Feito. Fica o que não entrou:
 
 - **As estátuas no mapa** (o pedido de 19/11): continua dependendo da colisão do mapa, que é de outra fila. A tela de agora é a versão dentro do puzzle.
-- **O mestre montar a sala das estátuas à mão** (onde ficam os pilares, as marcas e o começo). Hoje a sala sai da semente; o "Embaralhar de novo" sorteia outra. Próximo passo: a mesma grade de pintar do labirinto da bolinha, com a busca conferindo que tem solução.
+- **O mestre montar a sala das estátuas à mão: resolvido em 29/11 (4ª leva).** Na ficha, "Começo: Sorteado / Montado à mão"; à mão, uma grade de pintar com o pincel Estátua, Marca, Pilar ou Apagar. A busca em largura confere: estátuas e marcas em número diferente, sala já resolvida ou sem solução pela regra (só empurrar, ou empurrar e puxar) não vale, a ficha avisa e o jogador começa pela sala sorteada.
+- **As sobras da 3ª leva: resolvidas em 29/11 (4ª leva).** A jornada só de cliques do começo à mão (medalhão, painel, sala das estátuas e labirinto da bolinha), do editor à tela do jogador; a folha do empurrão regravada depois do conserto do aro; o aviso "Não encaixa aqui." some na hora em que a peça certa entra (em todo puzzle com encaixe); os encaixes do modelo de partida não se gravam nas estátuas; o som da galeria subiu 4,1 dB (de -38 para -34,2 LUFS integrado na gravação).
 - **As ideias do Claude que ficaram** (montar direto no quadro grande nos fios e nos espelhos, a ponte que cruza sem tocar, curto sem cores, misturar cores da luz, o mestre escolher qual espelho ou cano falta): nenhuma entrou. A de valor alto e custo baixo, para a próxima: o mestre escolher qual espelho ou cano falta (só a ficha muda).

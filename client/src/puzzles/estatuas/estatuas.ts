@@ -20,7 +20,7 @@
  */
 import { sementeNova, sorteio } from '../giratorias/giratorias'
 import { DIRECOES_DA_BOLINHA, EMPURROES_MAX, ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS, PILARES_DAS_ESTATUAS } from '../tipos'
-import type { AcaoNoPuzzle, DirecaoDaBolinha, EstatuasDoPuzzle, EstatuasNaVista, EstatuasNoProgresso, MaterialDasEstatuas, PilaresDasEstatuas, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../tipos'
+import type { AcaoNoPuzzle, DirecaoDaBolinha, EstatuasDoPuzzle, EstatuasNaVista, EstatuasNoProgresso, MaterialDasEstatuas, PilaresDasEstatuas, ProgressoDoPuzzle, Puzzle, QuemMexe, SalaAMaoDasEstatuas } from '../tipos'
 
 export { sementeNova }
 
@@ -71,16 +71,63 @@ function inteiroEntre(valor: unknown, min: number, max: number, padrao: number):
 export function lerEstatuas(valor: unknown): EstatuasDoPuzzle | null {
   if (!isRecord(valor) || valor.tipo !== 'estatuas') return null
   const castigoACada = inteiroEntre(valor.castigoACada, 1, CASTIGO_A_CADA_MAX, 0)
+  const lado = inteiroEntre(valor.lado, LADO_DAS_ESTATUAS_MIN, LADO_DAS_ESTATUAS_MAX, 6)
+  const mao = lerSalaAMao(valor.mao, lado)
   return {
     tipo: 'estatuas',
-    lado: inteiroEntre(valor.lado, LADO_DAS_ESTATUAS_MIN, LADO_DAS_ESTATUAS_MAX, 6),
+    lado,
     estatuas: inteiroEntre(valor.estatuas, 1, ESTATUAS_MAX, 2),
     pilares: umDaLista(PILARES_DAS_ESTATUAS, valor.pilares) ?? 'poucos',
     material: umDaLista(MATERIAIS_DAS_ESTATUAS, valor.material) ?? 'marmore',
     puxar: valor.puxar === true,
     semente: inteiroEntre(valor.semente, 1, SEMENTE_MAX, 1),
     ...(castigoACada > 0 ? { castigoACada } : {}),
+    // Só entra quando o mestre montou a sala: a sala salva antes da 4ª leva relê igual.
+    ...(mao !== undefined ? { mao } : {}),
   }
+}
+
+/** As casas de uma lista: inteiros dentro da sala, sem repetir, fora dos pilares, até `teto`. */
+function casasLidas(valor: unknown, total: number, teto: number, doPilar: ReadonlySet<number> = new Set()): number[] {
+  if (!Array.isArray(valor)) return []
+  const casas = valor.filter((casa): casa is number => typeof casa === 'number' && Number.isInteger(casa) && casa >= 0 && casa < total && !doPilar.has(casa))
+  return emOrdem(casas).slice(0, teto)
+}
+
+/** A sala montada à mão, guardada (29/11, 4ª leva). Mesmo torta, fica: a ficha mostra o que o mestre pintou e diz por que não vale. */
+function lerSalaAMao(valor: unknown, lado: number): SalaAMaoDasEstatuas | undefined {
+  if (!isRecord(valor)) return undefined
+  const total = lado * lado
+  const pilares = casasLidas(valor.pilares, total, total)
+  const doPilar = new Set(pilares)
+  return { pilares, marcas: casasLidas(valor.marcas, total, ESTATUAS_MAX, doPilar), comeco: casasLidas(valor.comeco, total, ESTATUAS_MAX, doPilar) }
+}
+
+/** Por que a sala montada à mão não vale. */
+export type ProblemaDaSalaAMao = 'contagem' | 'resolvida' | 'sem_solucao'
+
+/**
+ * A sala montada à mão vale? (29/11, 4ª leva) `contagem` = sem estátua, ou
+ * estátuas e marcas em número diferente; `resolvida` = toda marca já tem
+ * estátua; `sem_solucao` = a busca em largura não acha caminho pela regra (só
+ * empurrar, ou empurrar e puxar). `null` = vale, ou a sala não é à mão.
+ */
+export function problemaDaSalaAMao(estatuas: Pick<EstatuasDoPuzzle, 'lado' | 'mao' | 'puxar'>): ProblemaDaSalaAMao | null {
+  const mao = estatuas.mao
+  if (mao === undefined) return null
+  if (mao.marcas.length === 0 || mao.marcas.length !== mao.comeco.length) return 'contagem'
+  if (chaveDas(mao.comeco) === chaveDas(mao.marcas)) return 'resolvida'
+  return minimoDeEmpurroes(mao.comeco, { lado: estatuas.lado, pilares: mao.pilares, marcas: mao.marcas }, estatuas.puxar) === null ? 'sem_solucao' : null
+}
+
+/** A sala à mão levada a outro tamanho: cada casa fica na mesma linha e coluna; a que cai fora sai. */
+export function salaAMaoNoLado(mao: SalaAMaoDasEstatuas, de: number, para: number): SalaAMaoDasEstatuas {
+  const mover = (casas: readonly number[]) => casas.flatMap((casa) => {
+    const x = casa % de
+    const y = Math.floor(casa / de)
+    return x < para && y < para ? [y * para + x] : []
+  })
+  return { pilares: mover(mao.pilares), marcas: mover(mao.marcas), comeco: mover(mao.comeco) }
 }
 
 // ------------------------------------------------------------------ a grade
@@ -111,9 +158,15 @@ export interface SalaDasEstatuas {
   comeco: number[]
 }
 
-/** O que muda a sala: quando o mestre troca um destes, as estátuas voltam ao começo. */
-export function formaDaSala(estatuas: Pick<EstatuasDoPuzzle, 'lado' | 'estatuas' | 'pilares' | 'semente'>): string {
-  return `${estatuas.lado}|${estatuas.estatuas}|${estatuas.pilares}|${estatuas.semente}`
+/** A parte da sala que o mestre trocou ou montou: quando um destes muda, as estátuas voltam ao começo. */
+type FormaDaSala = Pick<EstatuasDoPuzzle, 'lado' | 'estatuas' | 'pilares' | 'semente'> & Partial<Pick<EstatuasDoPuzzle, 'mao' | 'puxar'>>
+
+/** O que muda a sala: quando o mestre troca um destes, as estátuas voltam ao começo. A sala sorteada guarda a forma de antes da 4ª leva. */
+export function formaDaSala(estatuas: FormaDaSala): string {
+  const sorteada = `${estatuas.lado}|${estatuas.estatuas}|${estatuas.pilares}|${estatuas.semente}`
+  const mao = estatuas.mao
+  // O puxar entra só na sala à mão: ele decide se ela tem solução (e então qual sala vale).
+  return mao === undefined ? sorteada : `${sorteada}|mao${estatuas.puxar === true ? 'p' : ''}:${mao.pilares.join(',')}/${mao.marcas.join(',')}/${mao.comeco.join(',')}`
 }
 
 /**
@@ -223,11 +276,19 @@ const SALAS_MAX = 64
  * marcas. Fica a primeira cujo mínimo cai na faixa do alvo; senão, a de mínimo
  * mais perto dela. Nunca começa resolvida.
  */
-export function salaDasEstatuas(estatuas: Pick<EstatuasDoPuzzle, 'lado' | 'estatuas' | 'pilares' | 'semente'>): SalaDasEstatuas {
+export function salaDasEstatuas(estatuas: FormaDaSala): SalaDasEstatuas {
   const chave = formaDaSala(estatuas)
   const pronta = salas.get(chave)
   if (pronta !== undefined) return pronta
   const { lado } = estatuas
+  // A sala montada à mão (29/11, 4ª leva), quando vale; senão, a sorteada.
+  const mao = estatuas.mao
+  if (mao !== undefined && problemaDaSalaAMao({ lado, mao, puxar: estatuas.puxar === true }) === null) {
+    const sala = { lado, pilares: [...mao.pilares], marcas: [...mao.marcas], comeco: [...mao.comeco] }
+    if (salas.size >= SALAS_MAX) salas.clear()
+    salas.set(chave, sala)
+    return sala
+  }
   const n = Math.min(ESTATUAS_MAX, Math.max(1, estatuas.estatuas))
   const alvo = MINIMO_ALVO[n] ?? { de: 4, ate: 12 }
   const proximo = sorteio(estatuas.semente)

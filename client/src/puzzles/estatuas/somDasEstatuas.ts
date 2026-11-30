@@ -20,30 +20,37 @@ import { estaCalado, useSomStore } from '../../stores/somStore'
  */
 export type SomDasEstatuas = 'arrasta' | 'marca' | 'travou' | 'abriu'
 
+/*
+ * O volume (29/11, 4ª leva): a galeria saía a -38 LUFS integrado, uns 4 LU
+ * abaixo da régua da casa. Como na caixa de música, o acorde mais forte (a
+ * porta) foi igualado ao acorde mais forte dos outros puzzles (relevo e
+ * medalhão, -31,4 LUFS momentâneo), e o resto subiu junto (x1,6, +4,1 dB),
+ * para não mudar o equilíbrio entre o arrasto, a marca e o emperrar.
+ */
 export const RECEITAS_DAS_ESTATUAS: Readonly<Record<SomDasEstatuas, readonly Voz[]>> = {
   arrasta: [
-    { fonte: 'ruido', inicio: 0, ataque: 0.05, duracao: 0.26, pico: 0.09, filtro: { tipo: 'bandpass', hz: 240, q: 0.9 } },
-    { fonte: 'ruido', inicio: 0.02, ataque: 0.04, duracao: 0.2, pico: 0.035, filtro: { tipo: 'bandpass', hz: 1300, q: 2.2 } },
-    { fonte: 'osc', forma: 'sine', hzIni: 96, hzFim: 58, inicio: 0.24, ataque: 0.003, duracao: 0.14, pico: 0.12 },
-    { fonte: 'ruido', inicio: 0.24, ataque: 0.001, duracao: 0.03, pico: 0.05, filtro: { tipo: 'lowpass', hz: 900 } },
+    { fonte: 'ruido', inicio: 0, ataque: 0.05, duracao: 0.26, pico: 0.144, filtro: { tipo: 'bandpass', hz: 240, q: 0.9 } },
+    { fonte: 'ruido', inicio: 0.02, ataque: 0.04, duracao: 0.2, pico: 0.056, filtro: { tipo: 'bandpass', hz: 1300, q: 2.2 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 96, hzFim: 58, inicio: 0.24, ataque: 0.003, duracao: 0.14, pico: 0.192 },
+    { fonte: 'ruido', inicio: 0.24, ataque: 0.001, duracao: 0.03, pico: 0.08, filtro: { tipo: 'lowpass', hz: 900 } },
   ],
   marca: [
-    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.025, pico: 0.07, filtro: { tipo: 'bandpass', hz: 2600, q: 5 } },
-    { fonte: 'osc', forma: 'sine', hzIni: 70, hzFim: 48, inicio: 0.01, ataque: 0.003, duracao: 0.18, pico: 0.1 },
-    { fonte: 'osc', forma: 'sine', hzIni: 262, inicio: 0.06, ataque: 0.004, duracao: 0.7, pico: 0.035 },
-    { fonte: 'osc', forma: 'sine', hzIni: 262 * 2.76, inicio: 0.06, ataque: 0.002, duracao: 0.3, pico: 0.01 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.025, pico: 0.112, filtro: { tipo: 'bandpass', hz: 2600, q: 5 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 70, hzFim: 48, inicio: 0.01, ataque: 0.003, duracao: 0.18, pico: 0.16 },
+    { fonte: 'osc', forma: 'sine', hzIni: 262, inicio: 0.06, ataque: 0.004, duracao: 0.7, pico: 0.056 },
+    { fonte: 'osc', forma: 'sine', hzIni: 262 * 2.76, inicio: 0.06, ataque: 0.002, duracao: 0.3, pico: 0.016 },
   ],
   travou: [
-    { fonte: 'osc', forma: 'sine', hzIni: 82, hzFim: 60, inicio: 0, ataque: 0.002, duracao: 0.1, pico: 0.11 },
-    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.04, pico: 0.05, filtro: { tipo: 'lowpass', hz: 700 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 82, hzFim: 60, inicio: 0, ataque: 0.002, duracao: 0.1, pico: 0.176 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.04, pico: 0.08, filtro: { tipo: 'lowpass', hz: 700 } },
   ],
   abriu: [
-    { fonte: 'ruido', inicio: 0, ataque: 0.15, duracao: 0.9, pico: 0.07, filtro: { tipo: 'bandpass', hz: 160, q: 0.8 } },
-    { fonte: 'osc', forma: 'sine', hzIni: 55, hzFim: 41, inicio: 0.05, ataque: 0.08, duracao: 0.85, pico: 0.09 },
-    { fonte: 'ruido', inicio: 0.82, ataque: 0.001, duracao: 0.03, pico: 0.08, filtro: { tipo: 'bandpass', hz: 1900, q: 4 } },
-    { fonte: 'osc', forma: 'sine', hzIni: 196, inicio: 0.88, ataque: 0.005, duracao: 1.2, pico: 0.04 },
-    { fonte: 'osc', forma: 'sine', hzIni: 294, inicio: 0.96, ataque: 0.005, duracao: 1.05, pico: 0.03 },
-    { fonte: 'osc', forma: 'sine', hzIni: 392, inicio: 1.04, ataque: 0.005, duracao: 0.95, pico: 0.024 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.15, duracao: 0.9, pico: 0.112, filtro: { tipo: 'bandpass', hz: 160, q: 0.8 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 55, hzFim: 41, inicio: 0.05, ataque: 0.08, duracao: 0.85, pico: 0.144 },
+    { fonte: 'ruido', inicio: 0.82, ataque: 0.001, duracao: 0.03, pico: 0.128, filtro: { tipo: 'bandpass', hz: 1900, q: 4 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 196, inicio: 0.88, ataque: 0.005, duracao: 1.2, pico: 0.064 },
+    { fonte: 'osc', forma: 'sine', hzIni: 294, inicio: 0.96, ataque: 0.005, duracao: 1.05, pico: 0.048 },
+    { fonte: 'osc', forma: 'sine', hzIni: 392, inicio: 1.04, ataque: 0.005, duracao: 0.95, pico: 0.038 },
   ],
 }
 

@@ -127,7 +127,8 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
   if (mecanica === 'espelhos') return { ...puzzle, futuro: espelhosPadrao() }
   if (mecanica === 'fios') return { ...puzzle, futuro: fiosPadrao() }
   if (mecanica === 'caixaDeMusica') return { ...puzzle, futuro: caixaDeMusicaPadrao() }
-  if (mecanica === 'estatuas') return { ...puzzle, futuro: estatuasPadrao() }
+  // A sala não usa encaixes (29/11, 4ª leva): os do modelo de partida saem (o Desfazer os traz de volta).
+  if (mecanica === 'estatuas') return { ...puzzle, encaixes: [], futuro: estatuasPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }

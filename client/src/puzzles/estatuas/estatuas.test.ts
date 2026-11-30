@@ -6,7 +6,7 @@ import { agirNoPuzzle, progressoInicial } from '../motor'
 import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
 import type { ContextoDoMotor, DirecaoDaBolinha, EstatuasDoPuzzle, Puzzle } from '../tipos'
-import { casasNoProgresso, estatuasPadrao, minimoDeEmpurroes, moverEstatua, salaDasEstatuas, umEmpurraoDoFim } from './estatuas'
+import { casasNoProgresso, estatuasPadrao, formaDaSala, minimoDeEmpurroes, moverEstatua, problemaDaSalaAMao, salaDasEstatuas, umEmpurraoDoFim } from './estatuas'
 
 /**
  * EMPURRAR ESTÁTUAS (29/11, 2ª leva). As metas, escritas antes do código: toda
@@ -109,5 +109,30 @@ describe('empurrar estátuas', () => {
     const torta = JSON.parse(JSON.stringify(vista)) as { estatuas: { casas: number[] } }
     torta.estatuas.casas = [3, 3]
     expect(lerVistaDoPuzzle(torta)).toBeNull()
+  })
+
+  it('a sala montada à mão vale quando tem solução; contas diferentes, já resolvida ou sem solução caem na sorteada, e os encaixes não se gravam (4ª leva)', () => {
+    // 5 x 5: a estátua na casa 12 (o meio) e a marca na 14 (a borda direita): dois empurrões para a direita.
+    const base = estatuasPadrao(77)
+    const aMao: EstatuasDoPuzzle = { ...base, lado: 5, mao: { pilares: [0], marcas: [14], comeco: [12] } }
+    const lida = lerPuzzle(JSON.parse(JSON.stringify({ ...puzzleDa(aMao), encaixes: puzzleDoModelo('fonte').encaixes })) as unknown)
+    expect(lida.encaixes).toEqual([])
+    expect(lida.futuro).toEqual(aMao)
+    expect(salaDasEstatuas(aMao)).toEqual({ lado: 5, pilares: [0], marcas: [14], comeco: [12] })
+    expect(problemaDaSalaAMao(aMao)).toBeNull()
+    expect(minimoDeEmpurroes([12], salaDasEstatuas(aMao), false)).toBe(2)
+    const sorteada = salaDasEstatuas({ ...aMao, mao: undefined })
+    // Sem solução só empurrando (a estátua no canto 24 não sai); com o puxar ligado, sai.
+    const presa: EstatuasDoPuzzle = { ...aMao, mao: { pilares: [], marcas: [12], comeco: [24] } }
+    expect(problemaDaSalaAMao(presa)).toBe('sem_solucao')
+    expect(salaDasEstatuas(presa)).toEqual(sorteada)
+    expect(problemaDaSalaAMao({ ...presa, puxar: true })).toBeNull()
+    expect(problemaDaSalaAMao({ ...aMao, mao: { pilares: [], marcas: [14, 3], comeco: [12] } })).toBe('contagem')
+    expect(problemaDaSalaAMao({ ...aMao, mao: { pilares: [], marcas: [12], comeco: [12] } })).toBe('resolvida')
+    // A sala sorteada guarda a forma de antes; a à mão, a dela (o jogo recomeça quando o mestre pinta).
+    expect(formaDaSala(base)).toBe(`6|2|poucos|${base.semente}`)
+    expect(formaDaSala(aMao)).not.toBe(formaDaSala({ ...aMao, mao: { pilares: [], marcas: [14], comeco: [12] } }))
+    // Torta: casa fora da sala, repetida ou no pilar sai.
+    expect(lerPuzzle({ ...puzzleDa(aMao), futuro: { ...aMao, mao: { pilares: [0, 99], marcas: [0, 14, 14], comeco: ['x', 12] } } }).futuro).toEqual(aMao)
   })
 })

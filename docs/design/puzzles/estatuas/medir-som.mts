@@ -35,5 +35,6 @@ for (const [som, em] of roteiro) somar(total, RECEITAS_DAS_ESTATUAS[som], em)
 const arquivo = join(RAIZ, 'docs', 'design', 'puzzles', 'estatuas', 'som-da-galeria.wav')
 writeFileSync(arquivo, wav(total))
 const m = medidas.medirTudo([total], TAXA)
-console.log(JSON.stringify({ arquivo, segundos: +(total.length / TAXA).toFixed(2), gravacao: { lufs: m.lufsIntegrado, momentaneoMax: momentaneoMax(total), picoDbtp: m.picoVerdadeiroDbtp }, porSom }))
+// Os cliques soltos (o estalo que não é ataque de som) vêm da régua: só a conta.
+console.log(JSON.stringify({ arquivo, segundos: +(total.length / TAXA).toFixed(2), gravacao: { lufs: m.lufsIntegrado, momentaneoMax: momentaneoMax(total), picoDbtp: m.picoVerdadeiroDbtp, cortes: m.cortes, cliques: m.cliques.length }, porSom }))
 console.log(envoltoria(total))

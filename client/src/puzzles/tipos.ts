@@ -1726,6 +1726,20 @@ export interface EstatuasDoPuzzle {
   semente: number
   /** O castigo a cada N empurrões (29/11); ausente = sem castigo. */
   castigoACada?: number
+  /**
+   * A sala montada à mão (29/11, 4ª leva): pilares, marcas e onde as estátuas
+   * começam, casa por casa (`linha * lado + coluna`). Ausente = a sala sai da
+   * semente. Sala que não vale (contas diferentes, já resolvida ou sem solução
+   * pela busca) = o jogo usa a sorteada, e a ficha avisa.
+   */
+  mao?: SalaAMaoDasEstatuas
+}
+
+/** As casas da sala montada à mão; as estátuas e as marcas vão de 1 a 3, em número igual. */
+export interface SalaAMaoDasEstatuas {
+  pilares: number[]
+  marcas: number[]
+  comeco: number[]
 }
 
 export type MaterialDasEstatuas = 'marmore' | 'bronze'
