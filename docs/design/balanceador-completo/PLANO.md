@@ -836,6 +836,16 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   puro) está `pula` no registro (`COBERTURA_DO_LADO_DO_EFEITO.dissipaSemDano`, `lib/treino/coberturaDoRobo.ts`): o robô
   ainda não escolhe em quem dissipar. A Esperta pode usá-la no inimigo com a condição positiva mais forte. A de dano que
   também limpa no inimigo já é golpe (`papelDaTecnica`, `lib/treino/robo.ts`). Dono: quem fizer a B9.
+- **Do pedido de 30/11 (P4, o botão "Técnicas" no "Achar os números"): FEITO** em `ec0796bbb` (o 5º botão em
+  `BOTOES_DO_AJUSTE`, `ajustarFicha` escala o dano e o custo de SP das técnicas montadas, o resolvedor com o custo que cai
+  quando o SP acaba antes, a proposta Hoje → Proposta por técnica com o selo "pesa mais", o Aplicar que cria a cópia) e
+  `a45ea7f9b` (jornada só de cliques e prints). Etapa AGR do laboratório (fila nº 9a). **Ficou, para a B9 (dono: quem
+  fizer a B9):** (1) o "pesa mais" é estimado por usos × dano da proposta; medir o dano real de cada técnica pede um
+  contador por técnica no `lutaContada` (`lib/treino/lutaAutomatica.ts`); (2) não escalam no botão: a técnica só de texto
+  (sem mecânica montada), o dano em "% da vida do alvo", o "soma +N" do multiplicador extra e o custo de HP; se o dono
+  quiser, cada um vira opção liga/desliga no menu do Achar; (3) o "Técnicas" serve só à meta de vitória (ameaça); na meta
+  de duração ficam HP e Escudo; e, com Técnicas e Dano ligados, não há segunda tentativa pelo Dano quando o Técnicas bate
+  no limite.
 
 ### B10. Fechamento
 

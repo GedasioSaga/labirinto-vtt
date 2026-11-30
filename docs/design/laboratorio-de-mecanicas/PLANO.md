@@ -266,6 +266,7 @@ robô dela precisa.
 | 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram; as sobras, com dono, estão nos 4 blocos "Ficou da L4-…" (§6, L4) |
+| 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`); P1 (partes 2 a 5) e P3 em andamento (§6, AGR) |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1286,6 +1287,45 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   acumulador pode perguntar na batalha ("O alvo tem algo magnético?"), subindo só com Sim, visto na Arena. **Ainda não
   percebe:** a passiva que só vale com pouca vida (o "Enquanto", item 1 de "Ficou da L4-SOS"), o x2 do "Só se" na prévia
   da mira e a frente da ficha na Arena (itens 3 e 4), e as prévias da mira do EMQ e do ACU (itens acima).
+
+### AGR. Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena)
+
+Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Dono: `programador-frontend`; fila nº 9a
+(§5). Cada parte entra no balanceador no mesmo trabalho (linha em `lib/treino/coberturaDoRobo.ts` e um caso de robô).
+
+- **P2 Dano e cura em número: FEITA (30/11)** — `790217cab` (motor, tradução, leitura, frase, editor, Testar, linha do
+  robô e caso), `8dbf6fc0a` (jornada só de cliques na Arena e o print `provas/P2-AGC-01-forca-por-vez-e-mais-10-1280.png`),
+  `85d73adc4` e `6cd234dbc` (consertos). Cada linha da peça Dano e cura escolhe "% · número" (`emNumero`); a condição
+  gravada antes segue em %. Junto veio a **parte 1 do P1** (o Efeito na vez pela ficha de QUEM PÔS: `conta: 'atributo'`,
+  "perde vida igual à Força de quem pôs ×2"), com `COBERTURA_DAS_CONTAS_DA_VEZ` e o caso em
+  `lib/treino/roboDoAgarraoCompleto.test.ts`.
+- **P4 botão "Técnicas" no "Achar os números": FEITA (30/11)** — `ec0796bbb` (botão, resolvedor, workers, proposta Hoje
+  → Proposta, "pesa mais", Aplicar) e `a45ea7f9b` (jornada só de cliques e prints). Detalhe e sobras na B9 do plano do
+  balanceador ("Do pedido de 30/11, P4").
+- **P5 "Recupera tudo no começo de cada rodada" no modo Dois lados: FEITA (30/11)** — `f149f7fd4` (modelo, store e teste)
+  e `22313e08e` (menu da carta, chave da barra e da montagem, passos 5 a 7 da jornada `e2e/arena-recuperar.spec.ts`, prints
+  01 a 03 em `docs/qualidade-de-vida/depois/`).
+- **P1 Agarrão completo, partes 2 a 5, e P3 a espera da mantida: EM ANDAMENTO (30/11)** — as duas condições ligadas
+  (Agarrado e Segurando), sair por Força contra Força, arrastar o agarrado e soltar ao cair ou com dano forte; e a opção
+  "A espera começa: ao usar · quando parar". A parte 6 (a mantida ligada à condição) já estava feita (`3643a67e2`,
+  `790d0bd3a`).
+
+**Ficou da AGR (P2, P4, P5), com dono:**
+
+1. **O editor das peças Dano e cura e Efeito na vez não foi visto no app** (só o `PecaDanoCura` tem teste de unidade; o
+   select "Atributo de quem pôs" do `PecaVez` não tem teste nem print). 1 print de layout do editor de condição com as
+   duas peças abertas. Dono: nº 7c (LC-3, o fim: os detalhes de tela das condições), `programador-frontend`.
+2. **O Efeito na vez pelo atributo de quem pôs não tira nada pela aura, pela zona e pelo gatilho** (`stores/batalha/
+   nucleo.ts`, `pedidoComACondicao` com o portador ou o dono da zona; `stores/batalha/vez.ts:683`, o gatilho): ler ali a
+   ficha do portador ou do dono da zona. Donos: a L5 (o gatilho) e a L7 (a aura e a zona, junto do "perto").
+3. **A Arena: a carta da ordem não mostra que o "Recupera tudo a cada rodada" está ligado**, e o `ItemDoMenuDaCarta` não
+   tem papel de liga/desliga (`menuitemcheckbox`; hoje o rótulo troca). Fora da Arena (`components/batalha`). Dono: a L6
+   (mexe na carta da ordem e no menu dela).
+4. **O passo 7 da jornada `arena-recuperar` (a chave da montagem ligada)** não foi visto vermelho sozinho; o vermelho da
+   parte nova foi o passo 5. Decisão do Claude (30/11): aceito assim, porque o passo 7 lê a mesma chave do passo 6, que
+   nasceu vermelha.
+5. **O `tsc -p tsconfig.e2e.json` acusa `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589**, de antes (arquivo sem
+   mudança, último commit `c9727f240`). Dono: a L11 (fechamento), se a sessão das camadas não o fechar antes.
 
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
