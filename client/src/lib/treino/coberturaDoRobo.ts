@@ -182,6 +182,10 @@ export const COBERTURA_DA_CONDICAO = {
   danoCura: MOTOR,
   anula: MOTOR,
   gatilho: MOTOR,
+  /**
+   * LC-3 (o Puxado do kit): a vantagem e o "só em" da Marca da condição criada chegam ao selo posto pela técnica
+   * (`seloComACondicao`); o caso: o Orc Puxado reage ao Soco com desvantagem (`stores/batalhaFabrica.kitMagnetico.test.ts`).
+   */
   marca: MOTOR,
   aura: pula(SEM_MAPA_CHAO),
   contra: MOTOR,
@@ -279,6 +283,10 @@ export const COBERTURA_DOS_PEDIDOS = {
   mover: pula(SEM_MAPA_ANDAR),
   transformar: pelaOpcao('formas'),
   destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
+  /**
+   * LC-3 (nº 15): o "Ao acertar" do item lê a condição criada pelo catálogo da mesa (`catalogoDeCondicoes`), como a
+   * técnica; quando a B5 puser o robô a usar item, a condição do acerto já vem do mesmo `pedidoComACondicao`.
+   */
   item: pula(SEM_ITENS),
   rolar: SEMPRE,
   rerolar: pula('rerolar com Ponto Saga: o robô não gasta Ponto Saga'),

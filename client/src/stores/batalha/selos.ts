@@ -175,13 +175,13 @@ function seloDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGo
 /**
  * E6c: as condições do acerto do item como selos da batalha (a mesa sem condição na ficha, o token sem
  * ficha): os turnos da duração ("até o fim da batalha" = sem turnos, sai com ela), a vida por vez da de
- * regra `vida` e o corte da de regra `cura`, pelo catálogo de fábrica.
+ * regra `vida` e o corte da de regra `cura`, pelo catálogo (LC-3, nº 15: as criadas da mesa também, como a técnica).
  */
-function selosDasCondicoesDoAcerto(aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes'>): SeloDoGolpe[] {
+function selosDasCondicoesDoAcerto(aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes'>, criadas: readonly CondicaoPropria[]): SeloDoGolpe[] {
   return aoAcertar.condicoes.flatMap((condicao): SeloDoGolpe[] => {
     const pedido: SeloDoGolpe = { nome: condicao.nome, turnos: typeof condicao.duracao === 'number' ? condicao.duracao : null, natureza: 'debuff' }
     // Rework das condições (D4): só o número próprio da peça do item vai no pedido; a regra da condição vem da tradução (`seloDoGolpe`).
-    const doCatalogo = condicao.n === undefined ? null : condicaoDoCatalogoPeloNome(condicao.nome, [])
+    const doCatalogo = condicao.n === undefined ? null : condicaoDoCatalogoPeloNome(condicao.nome, criadas)
     const n = condicao.n ?? 0
     if (doCatalogo?.regra === 'vida' && n > 0) pedido.porVez = n
     if (doCatalogo?.regra === 'cura' && n > 0) pedido.regra = { curaRecebida: -n }
@@ -295,7 +295,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       }
     } else if (!condicoesNaFicha(mesa) || alvo.personagemId === null) {
       // O treino, a Arena e o token sem ficha: a condição fica só nesta batalha, como o selo de uma técnica.
-      for (const pedido of selosDasCondicoesDoAcerto(aoAcertar)) {
+      for (const pedido of selosDasCondicoesDoAcerto(aoAcertar, criadas())) {
         const feito = seloDoGolpe({ ...turnos, selos }, { ...golpe, nome: aoAcertar.origem, selo: pedido }, alvo, criadas(), (resolvido) => quedaFixadaNoAlvo(resolvido, alvo, turnos))
         if (feito === null) continue
         partes.push(feito.parte)

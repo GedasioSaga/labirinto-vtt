@@ -119,11 +119,12 @@ export function textoCurtoDaPecaDeAtributo(peca: PecaDeAtributo): string {
 /**
  * A PRÉVIA do "Ao acertar" na mira (conserto de 27/11/2026, Bala de Prata: a condição não aparecia):
  * "Ao acertar: Cura reduzida 50% por 1 turno", pelas mesmas peças que o golpe aplica. '' = nada a dizer.
+ * LC-3 (nº 15): `criadas` = o catálogo do mestre, o mesmo que a batalha lê (o jogador e o site, sem ele, só as de fábrica).
  */
-export function textoDoAoAcertar(efeitos: EfeitosAoAcertar | undefined): string {
+export function textoDoAoAcertar(efeitos: EfeitosAoAcertar | undefined, criadas: readonly CondicaoPropria[]): string {
   if (efeitos === undefined) return ''
   const partes = efeitos.condicoes.map((condicao) => {
-    const regra = condicaoDoCatalogoPeloNome(condicao.nome, [])?.regra
+    const regra = condicaoDoCatalogoPeloNome(condicao.nome, criadas)?.regra
     const numero = condicao.n === undefined ? '' : regra === 'cura' ? ` ${condicao.n}%` : regra === 'vida' ? ` (${condicao.n} por vez)` : ` (${condicao.n})`
     return `${condicao.nome}${numero} ${textoDaDuracao(condicao.duracao)}`
   })

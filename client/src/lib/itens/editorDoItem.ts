@@ -1,7 +1,7 @@
 import type { ItemDoCatalogo } from '../acervoDeItens'
 import { formaDoAlcanceGuardada } from '../batalha/alcanceDoCartao'
 import { descreverAlcance, type FormaDoAlcance } from '../batalha/alcance/forma'
-import { CURA_REDUZIDA_PADRAO, DANO_DO_SANGRAMENTO, NOME_DA_CURA_REDUZIDA } from '../batalha/condicoes'
+import { CURA_REDUZIDA_PADRAO, NOME_DA_CURA_REDUZIDA } from '../batalha/condicoes'
 import { lerMecanicaParaOMotor } from '../batalha/mecanica/golpe'
 import { selosDasPecasDoItem } from '../batalha/mecanica/leitura'
 import { lerMecanica, VERSAO_GRAVADA, type Efeito, type MecanicaV1 } from '../batalha/mecanica/modelo'
@@ -10,7 +10,8 @@ import { pecaNova, pecasParaGuardar } from '../batalha/mecanica/pecas'
 import { fraseDaPeca as fraseDaPecaDaTecnica, fraseDoSeloDoEfeito } from '../batalha/mecanica/resumo'
 import { pecasDoEfeito } from '../leituraDoItem'
 import { usoComOAlvoDaAjuda } from './leitura'
-import type { PecasDoEfeito, ValorDasPecas } from '../../types/map'
+import type { CondicaoPropria, PecasDoEfeito, ValorDasPecas } from '../../types/map'
+import { condicaoDoCatalogoPeloNome } from '../condicoes/catalogo'
 import { balaDoDano, falaDeCuraReduzida } from './conversao/acervo'
 import { normalizado, primeiroNumero, tipoPelaCategoria } from './conversao/comum'
 import { fraseDoGatilho } from '../condicoes/fraseDoGatilho'
@@ -123,22 +124,16 @@ export const PECAS_POR_BLOCO_MAX = 6
 /** O que a condição faz, pelo nome (até o catálogo de condições da E4a trazer a `regra`): tira vida, corta a cura ou só se narra. */
 export type RegraDaCondicao = 'vida' | 'cura' | 'narra'
 
-const VIDA_DE_PARTIDA = 3
-
-export function regraDaCondicaoPeloNome(nome: string): RegraDaCondicao {
+export function regraDaCondicaoPeloNome(nome: string, criadas: readonly CondicaoPropria[] = []): RegraDaCondicao {
+  // LC-3 (nº 15): a criada do mestre diz a regra dela (o catálogo, como a batalha); a de fábrica e o nome livre, como antes.
+  const doCatalogo = criadas.length === 0 ? null : condicaoDoCatalogoPeloNome(nome, criadas)
+  if (doCatalogo?.criada === true) return doCatalogo.regra
   const chave = normalizado(nome)
   if (chave === normalizado(NOME_DA_CURA_REDUZIDA)) return 'cura'
   if (/^(sangrando|queimando|envenenad[oa])/.test(chave)) return 'vida'
   return 'narra'
 }
 
-/** O número de partida da condição: a vida por vez (o Sangrando tira 10) ou o corte da cura em %. */
-export function nDePartida(nome: string): number | undefined {
-  const regra = regraDaCondicaoPeloNome(nome)
-  if (regra === 'cura') return CURA_REDUZIDA_PADRAO
-  if (regra === 'vida') return /^sangrando/.test(normalizado(nome)) ? DANO_DO_SANGRAMENTO : VIDA_DE_PARTIDA
-  return undefined
-}
 
 /** A peça nova do "+ Efeito": as de atributo nascem como no editor de habilidades (`pecaNova`), as outras com `pecaDePartida`. */
 export function pecaNovaDoItem(tipo: PecaDoItem['tipo'], condicoes: readonly string[]): PecaDoItem {
@@ -163,8 +158,8 @@ export function pecaDePartida(tipo: PecaSimplesDoItem['tipo'], condicoes: readon
 }
 
 /** O selo da peça Condição: o que a mesa põe e o que a frase descreve (`fraseDaPeca`). */
-function seloDaPecaDeCondicao(peca: Extract<PecaSimplesDoItem, { tipo: 'condicao' }>): Extract<Efeito, { tipo: 'selo' }> {
-  const regra = regraDaCondicaoPeloNome(peca.nome)
+function seloDaPecaDeCondicao(peca: Extract<PecaSimplesDoItem, { tipo: 'condicao' }>, criadas: readonly CondicaoPropria[] = []): Extract<Efeito, { tipo: 'selo' }> {
+  const regra = regraDaCondicaoPeloNome(peca.nome, criadas)
   const duracao = peca.duracao === 'fim' ? 'ateTirar' : peca.duracao
   // Pedido de 26/11: o "depois de X turnos" vai no selo, depois das outras chaves (sem ele, o selo de antes byte a byte).
   const base: Extract<Efeito, { tipo: 'selo' }> = { tipo: 'selo', nome: peca.nome, duracao, natureza: 'debuff', ...(peca.gatilho === undefined ? {} : { gatilho: peca.gatilho }) }
@@ -480,6 +475,8 @@ export interface ContextoDaFrase {
   nomeDoAtributo: (id: string) => string
   /** As armas do Acervo cujo pente aceita esta munição. */
   armasQueAceitam: (municaoId: string) => readonly string[]
+  /** LC-3 (nº 15): as condições criadas do mestre, para a peça Condição dizer o que a criada faz. Ausente = só as de fábrica. */
+  criadas?: readonly CondicaoPropria[]
 }
 
 function juntar(nomes: readonly string[]): string {
@@ -502,7 +499,7 @@ function danoComSoma(dano: number, soma: string, ctx: ContextoDaFrase): string {
   return soma === '' ? String(dano) : `${dano} + ${ctx.nomeDoAtributo(soma)}`
 }
 
-function fraseDaPeca(peca: PecaDoItem, onde: OndeDaPeca, mecanica: MecanicaV1): string {
+function fraseDaPeca(peca: PecaDoItem, onde: OndeDaPeca, mecanica: MecanicaV1, criadas: readonly CondicaoPropria[]): string {
   const quem = onde === 'uso' ? 'Quem recebe' : 'Quem é atingido'
   switch (peca.tipo) {
     // Pedido de 27/11/2026: a frase das peças de atributo é a do resumo das técnicas (o cartão se escreve sozinho).
@@ -514,8 +511,8 @@ function fraseDaPeca(peca: PecaDoItem, onde: OndeDaPeca, mecanica: MecanicaV1): 
       // Pedido de 26/11: o "depois de X turnos" da peça entra na mesma frase.
       const depois = peca.gatilho === undefined ? '' : ` Na vez dele, ${fraseDoGatilho(peca.gatilho)}.`
       // Condições personalizáveis (D3): o que a condição faz é o do selo que o acerto põe (o mesmo da técnica); nenhum número = o mestre narra.
-      const { nome, oracoes } = fraseDoSeloDoEfeito(seloDaPecaDeCondicao(peca))
-      const fica = regraDaCondicaoPeloNome(peca.nome) === 'cura' ? 'fica com' : 'fica'
+      const { nome, oracoes } = fraseDoSeloDoEfeito(seloDaPecaDeCondicao(peca, criadas), undefined, criadas)
+      const fica = regraDaCondicaoPeloNome(peca.nome, criadas) === 'cura' ? 'fica com' : 'fica'
       return `${quem} ${fica} ${nome} ${duracao} (${oracoes.length === 0 ? 'o mestre narra' : oracoes.join('; ')}).${depois}`
     }
     case 'dano':
@@ -538,12 +535,12 @@ export type ItemDaFrase = Pick<ItemDoCatalogo, 'id' | 'nome' | 'tipo' | 'luz'> &
 /** A frase da munição que nenhuma arma do Acervo aceita (quem não vê o Acervo, o jogador, a tira). */
 export const SEM_ARMA_QUE_ACEITA = 'Nenhuma arma do Acervo aceita esta munição ainda.'
 
-function frasesDasPecas(item: ItemDaFrase, onde: OndeDaPeca): string[] {
+function frasesDasPecas(item: ItemDaFrase, onde: OndeDaPeca, criadas: readonly CondicaoPropria[]): string[] {
   const guardadas = onde === 'uso' ? item.aoUsar : item.aoAcertar
   const mecanica = mecanicaDoBloco(guardadas, onde)
   return pecasDoItemLidas(guardadas)
     .filter((peca) => !danoExtraDobra(item, peca))
-    .map((peca) => fraseDaPeca(peca, onde, mecanica))
+    .map((peca) => fraseDaPeca(peca, onde, mecanica, criadas))
 }
 
 /** "O que acontece": o item em frases curtas, pelo tipo, como o cartão de papel do protótipo. */
@@ -563,22 +560,22 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
   switch (item.tipo) {
     case 'corpo':
       if (item.ataque !== undefined) f.push(`Ataca: ${ondeAcerta(item.ataque.alcance)} (${item.ataque.acao}). Dano ${danoComSoma(item.ataque.dano, item.ataque.soma, ctx)}${item.ataque.alvos > 1 ? `, em até ${item.ataque.alvos} alvos` : ''}.`)
-      f.push(...frasesDasPecas(item, 'acerto'))
+      f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))
       break
     case 'fogo':
       tiro()
-      f.push(...frasesDasPecas(item, 'acerto'))
+      f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))
       break
     case 'hibrida':
       if (item.golpe !== undefined) f.push(`Golpeia: ${ondeAcerta(item.golpe.alcance)} (${item.golpe.acao}). Dano ${danoComSoma(item.golpe.dano, item.golpe.soma, ctx)}${(item.golpe.alvos ?? item.ataque?.alvos ?? 1) > 1 ? `, em até ${item.golpe.alvos ?? item.ataque?.alvos} alvos` : ''}, sem gastar bala.`)
       tiro()
-      f.push(...frasesDasPecas(item, 'acerto'))
+      f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))
       break
     case 'arremesso':
       if (item.ataque !== undefined) f.push(`É jogado: ${ondeAcerta(item.ataque.alcance)} (${item.ataque.acao}). Dano ${danoComSoma(item.ataque.dano, item.ataque.soma, ctx)}.`)
       if (item.arremesso?.volta === true) f.push(`Volta para a mão (${textoDaRecarga(item.arremesso.recarga)}): não se gasta.`)
       else f.push(`Gasta 1 ${nome} da mochila a cada vez; o próximo vai para a mão com ${textoDaRecarga(item.arremesso?.recarga)}.`)
-      f.push(...frasesDasPecas(item, 'acerto'))
+      f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))
       break
     case 'municao': {
       f.push(`Cada tiro gasta 1 ${nome} do pente.`)
@@ -589,13 +586,13 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
         else f.push(`Soma ${bala.atributo === undefined ? 'um atributo' : ctx.nomeDoAtributo(bala.atributo)}${bala.divisor !== undefined && bala.divisor > 1 ? ` / ${bala.divisor}` : ''} ao dano da arma.`)
         if (bala.perfurante === true) f.push('O tiro é perfurante: vai direto no HP, sem gastar o Escudo.')
       }
-      f.push(...frasesDasPecas(item, 'acerto'))
+      f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))
       const armas = ctx.armasQueAceitam(item.id)
       f.push(armas.length > 0 ? `Serve em: ${juntar(armas)}.` : SEM_ARMA_QUE_ACEITA)
       break
     }
     case 'consumivel': {
-      const efeitos = frasesDasPecas(item, 'uso')
+      const efeitos = frasesDasPecas(item, 'uso', ctx.criadas ?? [])
       if (efeitos.length === 0) {
         f.push('Sem efeito: usar não gasta, e o mestre narra o que acontece.')
         break

@@ -3,7 +3,7 @@ import { selosQueMudamOAlcance } from '../../lib/batalha/alcance/doGolpe'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { mapaDoAlcance } from '../../lib/batalha/alcance/segmentos'
 import { pisoDe } from '../../lib/pisos'
-import type { MapData } from '../../types/map'
+import type { CondicaoPropria, MapData } from '../../types/map'
 import { equipeDe, ladoNaBatalha, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
 import { acoesDoInvocado, comunsQueSaem, membrosDoBando } from '../../lib/batalha/invocacao'
 import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
@@ -35,6 +35,8 @@ export interface MesaDoMestre {
   fichas: readonly { id: string; name: string; image?: string | null; imageData?: string | null; x?: number; y?: number; size?: number; rotation?: number }[]
   /** C4: o lado da casa (px), para a ordem dos alvos por distância. */
   tamanhoDaCasa?: number
+  /** LC-3 (nº 15): as condições criadas do mestre, para o "Ao acertar" da bala na mira. Ausente = só as de fábrica. */
+  criadas?: readonly CondicaoPropria[]
   /** Fase C do alcance: o mapa da cena, para as paredes da conta das casas acesas (a Arena não tem: só a distância). */
   mapa?: MapData
   /**
@@ -158,7 +160,7 @@ function membroNaVez(mesa: MesaDoMestre, turnos: TurnosDaCena, bando: CartaDaOrd
     imagem: ficha?.imageData ?? null,
     vida: vidaDoInvocado(mesa, invocado),
     acoes,
-    golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(personagem, mesa.sistema, combate, acoes, bonus),
+    golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(personagem, mesa.sistema, combate, acoes, bonus, undefined, mesa.criadas),
     alvos: alvosDaOrdem(mesa, turnos.cartas, quemAge),
   }
 }

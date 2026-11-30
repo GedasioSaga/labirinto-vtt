@@ -30,6 +30,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { vidasDaCena } from '../../lib/vidaDaFicha'
 import { equipesAtivas, mochilaMoraNaFicha, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../stores/adventureStore'
 import { efeitosDaCena, useBatalhaStore, type BatalhaDaCena } from '../../stores/batalhaStore'
+import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMapStore } from '../../stores/mapStore'
 import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
 import { AcoesExtrasDialog } from './AcoesExtrasDialog'
@@ -149,7 +150,9 @@ function useMesa(sceneKey: string): Mesa {
   const biblioteca = useRpgStore((state) => state.biblioteca)
   const sistema = useMemo(() => sistemaPorId(biblioteca, sistemaId) ?? null, [biblioteca, sistemaId])
   const rotulos = useMemo(() => nomesNumerados(fichas.map((ficha) => ({ id: ficha.id, nome: ficha.name }))), [fichas])
-  return { cena, fichas, tamanhoDaCasa, mapa, personagens, equipes, sistema, rotulos }
+  // LC-3 (nº 15): o catálogo do mestre, o mesmo que a batalha lê (`mesaDaAventura.condicoesCriadas`).
+  const criadas = useCondicoesPropriasStore((state) => state.catalogo)
+  return { cena, fichas, tamanhoDaCasa, mapa, personagens, equipes, sistema, rotulos, criadas }
 }
 
 /** A mesa da cena lida AGORA, fora do React: a mesma do `useMesa`, para a mesa da batalha (`batalhaJanela/espelhoOP.ts`). */
@@ -163,7 +166,7 @@ export function mesaAgora(sceneKey: string): Mesa {
   const personagens = mochilaMoraNaFicha(aventura) ? daAventura : fichasComAsMochilasDosBonecos(daAventura, map.tokens)
   const sistema = sistemaPorId(useRpgStore.getState().biblioteca, sistemaAtivo(aventura)) ?? null
   const rotulos = nomesNumerados(map.tokens.map((ficha) => ({ id: ficha.id, nome: ficha.name })))
-  return { cena, fichas: map.tokens, tamanhoDaCasa: map.grid, mapa: map, personagens, equipes: equipesAtivas(aventura), sistema, rotulos }
+  return { cena, fichas: map.tokens, tamanhoDaCasa: map.grid, mapa: map, personagens, equipes: equipesAtivas(aventura), sistema, rotulos, criadas: useCondicoesPropriasStore.getState().catalogo }
 }
 
 /** Ficha que o mestre move: sem personagem, ou de personagem NPC. */
@@ -219,7 +222,7 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   // REQUISITOS C e G: o mestre vê tudo: o que falta apaga com o motivo, e ele usa mesmo assim (a leitura da tira).
   const requisitos = retratoDoMestre(mesa, turnos, carta, personagem)
   const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, acoes, arma, bonus, requisitos) : [], trava)
-  const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, acoes, bonus, requisitos), trava)
+  const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, acoes, bonus, requisitos, mesa.criadas), trava)
   // Fase 8: os itens com efeito da mochila da ficha do NPC (NPC sem ficha não tem mochila: o mestre usa Dar dano).
   const itens = comATrava(personagem !== null && sistema !== null ? golpesDeItem(personagem, sistema, combate, acoes, bonus, requisitos) : [], trava)
   // F3: as formas do NPC (a tira Transformação). C6: a forma em que o mestre decide os números não mostra prévia; a que já espera fica apagada.
@@ -374,7 +377,7 @@ function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras 
   const trava = travaDoToken(turnos.selos, carta.tokenId)
   // Fora da vez: a ação da vez não conta (`acoes` null), como no contra-ataque do jogador.
   const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus) : [], trava)
-  const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus), trava)
+  const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava)
   return (
     <div className="bt-centro-do-mestre" data-contra="sim" data-limite-da-leitura data-atras={atras ? 'sim' : undefined} inert={atras}>
       <MenuDaVez
@@ -449,7 +452,7 @@ function MenuDaVezDoNpc({
   const golpesDoContra =
     guardados.length === 0
       ? undefined
-      : { armas: comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus), trava), habilidades: comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus) : [], trava) }
+      : { armas: comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava), habilidades: comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus) : [], trava) }
   // O mestre vê tudo: os aliados do NPC são os do lado dele na luta (a mesma regra do host).
   // REQUISITOS G: o "Usar mesmo assim" não pede ajuda (o host pula o que falta); com o "Um destes", a opção escolhida manda.
   const agirOuEscolher = (pedido: PedidoDeAcao): boolean => {

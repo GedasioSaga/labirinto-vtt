@@ -72,6 +72,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import type { ContextoDosRequisitos } from '../../lib/batalha/requisitos/contexto'
 import { TIPOS_DE_ARMA } from '../../lib/itens/modelo'
 import { tipoDaVaga, type AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
+import type { CondicaoPropria } from '../../types/map'
 
 /**
  * O ADAPTADOR DO MENU DA VEZ (F2 da batalha One Piece, seção 5.2 do plano):
@@ -1483,7 +1484,9 @@ function textoDoAtaqueExtra(acoes: AcoesDaVez | null): string | null {
 /**
  * O Atacar: uma tira por arma levada; sem arma, o ataque desarmado (Força).
  * Q2: Força + dano da arma, editável. `bonus` (tipos de habilidade F2) = o
- * `bonusDaBatalha` de quem age ("FOR +20" entra na Força da conta).
+ * `bonusDaBatalha` de quem age ("FOR +20" entra na Força da conta). LC-3 (nº 15): `criadas` = o catálogo do mestre,
+ * para o "Ao acertar" da bala ler a condição criada como a batalha a põe; ausente = só as de fábrica (o jogador da LAN
+ * e o site não recebem o catálogo: o recorte do 23, `net/protocol.ts`).
  */
 export function golpesDeAtaque(
   personagem: Personagem | null,
@@ -1492,6 +1495,7 @@ export function golpesDeAtaque(
   acoes: AcoesDaVez | null,
   bonus?: BonusDaBatalha,
   requisitos?: ContextoDosRequisitos,
+  criadas: readonly CondicaoPropria[] = [],
 ): GolpeNaTela[] {
   const carga = combate?.carga ?? 0
   const danoCom = (arma: ArmaDaFicha | null, bala: BalaDaArma | null): DanoNaTela =>
@@ -1512,7 +1516,7 @@ export function golpesDeAtaque(
         ? []
         : arma.balas.map((bala) => {
             // Conserto de 27/11/2026 (Bala de Prata): a condição do "Ao acertar" da bala aparece na mira, numa linha dela (inteira).
-            const acerto = textoDoAoAcertar(bala.aoAcertar)
+            const acerto = textoDoAoAcertar(bala.aoAcertar, criadas)
             return { id: bala.id, nome: bala.nome, danoTexto: bala.dano, efeito: bala.efeito, quantidade: bala.quantidade, ...municaoNaTela(bala), dano: danoCom(arma, bala), ...(acerto === '' ? {} : { aoAcertar: acerto }) }
           })
     return {

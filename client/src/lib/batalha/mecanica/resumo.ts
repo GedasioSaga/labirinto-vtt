@@ -456,8 +456,7 @@ const QUEM_POS_NA_FRASE = 'quem usa'
 const FORMULA_COMO_NUMERO_PROPRIO = 1
 
 /** O selo que a batalha põe por este pedido (a condição escolhida já traduzida, `pedidoComACondicao`), e de que condição ele veio. */
-function seloResultante(pedido: SeloDoGolpe, ficha?: FichaDaPrevia): { selo: SeloDoGolpe; frase: (selo: SeloDoGolpe) => FraseDoSelo } {
-  const criadas = ficha?.condicoes ?? SO_AS_DE_FABRICA
+function seloResultante(pedido: SeloDoGolpe, ficha?: FichaDaPrevia, criadas: readonly CondicaoPropria[] = ficha?.condicoes ?? SO_AS_DE_FABRICA): { selo: SeloDoGolpe; frase: (selo: SeloDoGolpe) => FraseDoSelo } {
   const origem = condicaoDoPedido(pedido, criadas)?.montada ?? null
   return { selo: pedidoComACondicao(pedido, criadas, QUEM_POS_NA_FRASE), frase: (selo) => fraseDoSelo(selo, { origem, nomeDoAtributo: (id) => nomeDoAtributoNaFrase(id, ficha) }) }
 }
@@ -606,9 +605,10 @@ function modProprioNaFrase(mod: NonNullable<SeloDosEfeitos['mods']>[number], fic
  * (`seloComACondicao`), então os mods da frase são os da peça, com a fórmula escrita. O "até o próximo golpe" já está na
  * duração. Nenhuma oração = selo comum, sem número.
  */
-export function fraseDoSeloDoEfeito(efeito: SeloDosEfeitos, ficha?: FichaDaPrevia): { nome: string; oracoes: string[] } {
+export function fraseDoSeloDoEfeito(efeito: SeloDosEfeitos, ficha?: FichaDaPrevia, criadas?: readonly CondicaoPropria[]): { nome: string; oracoes: string[] } {
   const pedido = seloDaPeca(efeito, () => FORMULA_COMO_NUMERO_PROPRIO)
-  const { selo, frase } = seloResultante(pedido, ficha)
+  // LC-3 (nº 15): o item não tem ficha da prévia; as criadas chegam à parte (ausente = as da ficha, ou só as de fábrica).
+  const { selo, frase } = seloResultante(pedido, ficha, criadas ?? ficha?.condicoes ?? SO_AS_DE_FABRICA)
   const proprios = (efeito.mods ?? []).flatMap((mod) => modProprioNaFrase(mod, ficha) ?? [])
   const descrito: SeloDoGolpe = { ...selo, ...(proprios.length > 0 ? { mods: undefined } : {}), ...(efeito.duracao === 'proximoGolpe' ? { saiNoProximoGolpe: undefined } : {}) }
   return { nome: selo.nome, oracoes: [...proprios, ...oracoesDoSelo(frase(descrito), true)] }

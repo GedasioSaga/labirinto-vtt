@@ -672,14 +672,16 @@ export function ItemDoCatalogoDialog({ item, novo, alvos, onSalvar, onApagar, on
     if (ativo === null || ativo === document.body || ativo.matches(':disabled')) dialogRef.current?.focus()
   }, [ocupado])
 
+  // LC-3 (nº 15): a peça Condição diz o que a criada do mestre faz (as mesmas `criadas` do "Testar no boneco").
   const frases = useMemo(
     () =>
       frasesDoItem(rascunho, {
         nomeDoItem: (id) => acervo.find((candidato) => candidato.id === id)?.nome ?? null,
         nomeDoAtributo,
         armasQueAceitam: (municaoId) => acervo.filter((arma) => arma.id !== rascunho.id && (arma.pente?.aceita ?? arma.municoes ?? []).includes(municaoId)).map((arma) => arma.nome),
+        criadas,
       }),
-    [rascunho, acervo, nomeDoAtributo],
+    [rascunho, acervo, nomeDoAtributo, criadas],
   )
 
   const trocarImagem = async (pegar: () => Promise<string | null>) => {
