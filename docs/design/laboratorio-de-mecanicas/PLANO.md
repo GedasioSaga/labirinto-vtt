@@ -196,7 +196,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 |---|---|---|---|---|---|
 | 1 | INV | A peça Invocação completa (§3) | Kael, Morvath, Yume, Bastião, Clériga, Geomante, Rosa | alto | L2 |
 | 2 | ARE | A Arena vira mesa completa: deslocar, empurrar e voltar na grade; companions colados no dono; o catálogo de condições do mestre; zona e aura desenhadas; o Judge não ocupa nem tapa casa | todas | alto | L1 |
-| 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 |
+| 3 | DEV | "Devolve o golpe" combinável: a defesa (toma inteiro, toma N%, anula, rola o d20) **e** o que volta (N% do golpe inteiro, do que tomou ou do que a defesa segurou; ou "revida com um golpe"), com "quando" (sempre, só se desviar, só se não desviar) | Brakka, Kael, esgrimista; literal de 01h45 | alto | L3 (FEITA 30/11, `601a6af38`; o "com reação de quem atacou" na parte em % ficou na L3) |
 | 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
 | 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 |
 | 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 |
@@ -294,7 +294,8 @@ Avisos para os donos das B (anotar no plano do balanceador quando a etapa começ
   fechamento 2" (já escritos lá neste commit).
 - **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só. **FEITO em
   30/11** (commits `8ee84b5e` e `b53662ec`; detalhe na B6 do plano do balanceador): a escolha da técnica é
-  `tecnicaDaReacao` em `lib/treino/roboDaReacao.ts` (a saída por `saidaDoRobo`); a L3 soma a defesa combinada ali, e o
+  `tecnicaDaReacao` em `lib/treino/roboDaReacao.ts` (a saída por `saidaDoRobo`); a L3 soma a defesa combinada ali
+  (**FEITO na L3 DEV, `601a6af38`**: `saidaDoRobo` usa a saída que devolve; `COBERTURA_DO_DEVOLVE`), e o
   passo inteiro passa por `reacaoDoRobo` (`lib/arena/reacaoDoBoneco.ts`). A lacuna do fechamento 2 (`RESPOSTAS_DA_MARCA`
   sem `passou`) já estava fechada desde a B3.
 - **B7:** a escolha de área do robô lê o "em quem" de cada efeito (L4): cura em aliado na área conta como ganho. As casas
@@ -795,7 +796,54 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   bicho atacar na hora) e a guarda (o dano do aliado vem para você).
 - **Sobra de antes (kit magnético, HANDOFF de 28/11, FILA item 4):** o registro da reação com técnica. O HANDOFF só nomeia
   a sobra: conferir na Arena a linha do registro quando a reação usa uma técnica e fechar junto da DEV, que mexe na
-  reação com técnica (`lib/batalha/reacaoComTecnica.ts`, `stores/batalha/golpe.ts`).
+  reação com técnica (`lib/batalha/reacaoComTecnica.ts`, `stores/batalha/golpe.ts`). **FEITA em 30/11 com a DEV**
+  (`dac4f9a67`): na Arena a linha sai "Brakka reage com Revide: d20 11+1 = 12 · devolveu 40 em Bastião (40)" e a do golpe
+  "… d20 11+1 = 12 com Revide · esquivou" (prova `L3-02-revide-devolveu-1280.png`; a jornada confere o texto).
+- **L3 DEV: FEITA em 30/11/2026** (commits `601a6af38` motor, robô, editor e testes; `dac4f9a67` jornada da Arena e provas;
+  `5ce008c6c` teste do editor). FORA e GUA continuam A FAZER (outras etapas).
+  - **Modelo:** a peça Devolve ganha `porcento` (1 a 100), `de` ('golpe' · 'tomou' · 'segurou'), `quando` ('desviou' ·
+    'naoDesviou'; ausente = sempre) e `revida` (`lib/batalha/mecanica/pecas.ts`, `devolveCombinavel`). Com qualquer uma, a
+    mecânica grava a **versão 10** (`precisaDaVersao10`, `VERSAO_DA_MECANICA = 10`); sem nenhuma, a peça é a de antes e
+    grava e lê igual.
+  - **Motor:** `VoltaDoGolpe` (pecas.ts) vai na saída da tabela e no d20 da técnica (`reacaoComAVolta` em
+    `mecanicasAMao.ts`); `quantoVolta` e `contaDaVolta` (`lib/batalha/reacaoComTecnica.ts`) contam; a store
+    (`stores/batalha/golpe.ts`) devolve pelo mesmo caminho do Devolve de antes (cortes de quem atacou, Desfazer), ou, no
+    `revida`, dá o contra-ataque de hoje (o revide não gera revide: golpe com `contraDe` não dá outro). O d20 aceita o
+    devolve; "desviou" = a defesa anulou (o d20 passou, ou "Anula").
+  - **Uma coisa, um lugar:** o bloco Reação não oferece mais "Devolve em quem atacou"; a técnica de antes com ele mostra a
+    frase e o botão "Passar para a peça" (vira a peça sem escolha, ÷ N, que lê igual); o modelo "Contra-golpe" usa a peça.
+    O `reacao.devolve` de antes continua lido como hoje.
+  - **Editor** (`PecaDevolve.tsx`): "O que volta: uma parte (%) · o que tomou ÷ N · um golpe (revida)", "de onde" e
+    "Quando volta"; a caixa das duas saídas diz o que faz ("só defender, ou defender e devolver" na nova; "defender, ou
+    tomar o golpe inteiro e devolver" na de antes). Caixa REAÇÃO: "Rolar 1d20 +1 (12+ anula) e devolve o golpe inteiro
+    (só se desviar)" (prova `L3-01-caixa-do-revide-1280.png`).
+  - **Robô (B6 estendida):** `saidaDoRobo` (`lib/treino/roboDaReacao.ts`) usa no golpe forte a saída que devolve (o d20 da
+    técnica que devolve conta a metade) e, no empate, "defender e devolver" no lugar de "só defender"; a peça de antes
+    segue como era. `COBERTURA_DO_DEVOLVE` em `lib/treino/coberturaDoRobo.ts`; o caso: `roboDaReacao.test.ts`, "L3 do
+    laboratório".
+  - **Personas:** o Brakka ganha o Revide (`revide` e `reacaoQueDevolve` em `lib/laboratorio/personas.testkit.ts`).
+  - **Testes (vistos vermelhos):** `lib/batalha/devolveCombinavel.test.ts` (a) a (d): com a store de antes, (a) e (b)
+    "expected 700 to be 660" e (c) "expected undefined to deeply equal [ 'treino_tok_b1' ]"; (d) é a guarda da de antes,
+    verde antes e depois. Robô: "expected null to be 'rolar'". Editor (`PecaDevolve.test.tsx`): "expected 'Duas saídas na
+    hora (o jogador escolh…' to contain 'Duas saídas na hora: defender, ou tom…'". Jornada `e2e/lab-l3-devolve.spec.ts`
+    (só cliques; não desviou = Desfazer e "Reagir" de novo): vermelha com a caixa de antes, "expect(locator).toBeVisible()
+    failed" na saída do Revide.
+  - **Decisões do Claude:** (1) a escolha nova só vale na peça da versão 10; a de antes segue "tomar o golpe inteiro e
+    devolver". (2) No d20 da técnica não há "só defender ou defender e devolver": o dado decide, e o `quando` diz quando
+    volta (as saídas do fio são fechadas em `net/protocol.ts`, que esta etapa não podia tocar). (3) A soma do atributo só
+    entra quando algo volta. (4) No estresse, o Revide fica "fora do treino": o estresse joga com o robô das 100 lutas
+    (`OPCOES_DO_TREINO.reacoes` desligada); o robô do balanceador o usa (o caso do robô).
+- **Ficou da L3 DEV (com dono):**
+  - (a) "Com ou sem a reação de quem atacou" na parte em %: hoje o dano que volta é sempre "sem reação dele"; a reação dele
+    vem só pelo "revida com um golpe" (o contra-ataque). Recorte: no `porcento` com a opção nova `comReacao`, a store cria o
+    golpe do devolve como `GolpeDaBatalha` de quem reagiu em quem atacou, esperando a reação dele (como o golpe do
+    contra-ataque), com o Desfazer junto; linha em `COBERTURA_DO_DEVOLVE` e 1 caso. Dono: `programador-frontend`, junto da
+    FORA (que generaliza o contra-ataque).
+  - (b) A jornada só de cliques do editor (montar o Revide pelo editor e salvar) não foi feita; o editor tem o teste de
+    componente `PecaDevolve.test.tsx`. Dono: `programador-frontend`, junto da FORA (mesma tela de peças).
+  - (c) Achado de passagem, fora da L3: `components/FichaAbas.trazer.test.tsx` falha ("the given combination of arguments
+    (undefined and string) is invalid", o `.lb-trazer__veio` vazio) sem esta etapa tocar a FichaAbas; a suspeita (não
+    conferida) é o `ad81dd478` (LC-2). Dono: `programador-frontend`, na próxima etapa que mexer na ficha.
 
 ### L4. "Só se" e "Enquanto", variáveis na fórmula e "em quem" (SOS, FOR, EMQ)
 - **Precisa de:** L1 (o "pelas costas" usa a frente da ficha na Arena).

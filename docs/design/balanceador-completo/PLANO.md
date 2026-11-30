@@ -591,7 +591,8 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
     contra-ataque no 20); `reacaoDoBoneco` virou o mesmo passo com `escolhas` `null`, letra por letra (a Arena do app, o
     site, o ensaio e a luta v4 não mudam).
   - `lib/treino/roboDaReacao.ts` (novo): `tecnicaDaReacao` é a **escolha única** da técnica (o aviso da L3:
-    a defesa combinada entra aqui); `saidaDoRobo` (a saída que deixa passar menos dano: no golpe comum só a que anula,
+    a defesa combinada entra aqui; **FEITO na L3 DEV do laboratório, `601a6af38`**: `saidaDoRobo` usa a saída que devolve
+    e prefere "defender e devolver"; `COBERTURA_DO_DEVOLVE` em `coberturaDoRobo.ts`); `saidaDoRobo` (a saída que deixa passar menos dano: no golpe comum só a que anula,
     contra Overload e Surpresa qualquer uma que segure alguma parte; tabela, peça Devolve e texto pelo mesmo caminho);
     `contraVale`; `escolhasDoRobo` liga as duas pelas opções; `reacaoQueORoboUsa` para a tela.
   - `lib/treino/robo.ts`: `reacaoPendente` com as opções; `lerACarta` (a leitura da carta, extraída de `golpesDoRobo`,
