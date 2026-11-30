@@ -200,7 +200,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
 | 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 (FEITA 30/11, `66b212d01`; o que ficou está em "Ficou da L4-FOR") |
 | 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou para a L5, "Sobras da L3") |
-| 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 |
+| 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 (L5a FEITA 30/11, `a963f4f30`, `08395fb0a`, `67ab2155f`; a Pele de Pedra, o FORA (d) e o "aliado" com mapa ficaram na L5c, "Ficou da L5a") |
 | 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 (FEITA 30/11, `e85570882` e `84f1301cf`; a cor da pílula e as saídas em quem guarda ficaram na L5) |
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
 | 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6 |
@@ -270,7 +270,7 @@ robô dela precisa.
 | 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **SOS 1 e 2 FEITOS, SOS 3 em parte (30/11, `f8549d4f2`, `0953aa5be`)**. **FOR 1 e 2 (a cura), EMQ 1 e 2, ACU 5 e o achado 5 FEITOS (30/11, `e8c3cae94`, `f02a13afd`, `bb5634a0c`, `719de69e0`)**. Seguem abertos, com dono, na lista do §6 ("Ficou da 9b-FOR/EMQ/ACU"): o SOS 4, as sobras "Ficou da 9b-SOS" (a) a (g), o "do alvo" na CD, FOR 3 e 4, EMQ 3 e 4, ACU 1 a 4. **A 9b e a L4 seguem FEITAS em parte** (o "Pronto quando" conferido item a item no §6) |
 | 9c | **Q0 e Q1** as lacunas do auditor do bloco 5 (NECESSITA TRABALHO, 7 achados) | 9b | decisão do Claude (30/11): logo depois do bloco 5, antes da 10. **Q0** (achados 1 e 2: o passo 3 determinístico da jornada `agarrao-ligado-arrasta-e-solta` e o lembrete da saída que ficava sem a condição, `PassivasDaBatalha.tsx`): em paralelo; commits dela vistos no fim da Q1: `ec1f3c67c` (o lembrete do "Tentar sair" sai da faixa sem a condição e a faixa não cobre o registro: `arena.css`, `PassivasDaBatalha.tsx`, `condicoesNaVez.ts`, `vistaDoJogador.ts`, `net/batalhaNoHost.tentarSairDoJogador.test.ts`) e `0c6615d70` (a jornada do agarrão com d20 fixo e o passo da faixa, prints AGR-01 e AGR-02). O relatório dela (as linhas vermelhas e os 3 verdes seguidos) não chegou à Q1: **a etapa seguinte confere e marca a Q0 FEITA**. **Q0 FEITA (30/11, `ec1f3c67c` e `0c6615d70`; conferida e marcada na B5a, pelo relatório que chegou depois):** (2) o lembrete "Tentar sair" sai da faixa e do recorte da jogadora quando o selo sai por qualquer caminho (`ehSaidaSemOSelo`, `condicoesNaVez.ts:212`) e volta com o Desfazer; com o Registro aberto, a faixa fica na coluna do menu (280 px a 1280) e os botões passam para a linha de baixo (`arena.css:381-387`); teste `batalhaNoHost.tentarSairDoJogador.test.ts:147`. (1) a jornada do agarrão com d20 fixo em 10 (texto exato do passo 3) e passo 6 novo (sem o Agarrado, os botões somem); prints AGR-01 (refeito) e AGR-02 (novo). 8 de 9 execuções verdes com o conserto (5 com HMR, 3 sem HMR, as 3 últimas seguidas); 1 vermelha de ambiente sem causa provada (o app voltou à tela inicial no passo 1, com o vite com HMR; hipótese: recarga por edição em paralelo). As sobras da Q0 estão na L11 ("Sobras da Q0"). **Q1 FEITA (30/11)**: (3) a 7c(a) em `826c09e9a`; (4) a mira a 1280 em `e183309d2`; (5) as sobras da AGR copiadas e (6) as linhas vermelhas dos testes da AGR em `256c6a6ab` (§6, AGR, "Copiadas" e "Linhas vermelhas"); (7) a cobertura em `41fdaab76` (§6, AGR, "Achado 7") |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo). **B5a (a parte do robô) FEITA (30/11, `2a854b919` e `9626881df`)**: o `naoAlvo` = o próximo inimigo já vale no balanceador (opção "Trocar o alvo recusado"). O resto (as "Sobras do fechamento 2" e a sobra (a) da B5a) é da **B5b**, no plano do balanceador. **B5b FEITA (30/11, `405776007`, `6e504c60a`, `6aaa0f8ee`, `722696204`, `f69a9a8cc`): a B5 inteira FEITA**; as sobras dela foram para a L11 (abaixo) e a B7 |
-| 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
+| 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" (L5a, os gatilhos, FEITA 30/11: `a963f4f30`, `08395fb0a`, `67ab2155f`; o que ficou está em "Ficou da L5a") |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
@@ -1643,6 +1643,48 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     for coberto por outro teste (citar qual).
   - **Linha 72, o selo "também no catálogo" nas linhas da ficha.** Recurso de tela que ficou de fora: a linha da
     habilidade que também está no catálogo do livro mostra o selo. Skill `emil-design-eng` antes; print a 1280 x 800.
+- **L5a (GAT, os gatilhos novos): FEITA em 30/11/2026** (commits `a963f4f30` a fila e a recusa, `08395fb0a` os gatilhos
+  novos, `67ab2155f` a jornada da Arena e a prova). Dono: `programador-frontend` (Opus 5.5).
+  - **Linha 82 (E4), a fila e a ação recusada:** `recusarAcao` no núcleo devolve as fichas e esvazia a fila; os 23 pontos
+    de recusa das fatias golpe, formas e passivas chamam por ela. Teste `stores/batalhaFabrica.filaDosGatilhos.test.ts`,
+    vermelho com a recusa de antes: "AssertionError: expected [ Array(1) ] to deeply equal []".
+  - **Os momentos, o "de quem" e o efeito:** "Ao derrubar alguém" e "Ao esquivar de um golpe" (o rastro do golpe põe na
+    fila quem derrubou e quem desviou); "Vale para o que acontece: do próprio dono / das minhas criaturas (invocados e
+    companions, os em campo e os ligados na ficha) / de um aliado a até N casas" (sem mapa, a Arena e o treino, vale a
+    qualquer distância, como a guarda); o efeito "Age fora da vez" (qualquer, só Atacar, só a técnica X; de graça ou não)
+    dá a ação guardada da L3, que o Desfazer da linha da passiva tira. O golpe que já era fora da vez não gera outra. O
+    "Só em" dos gatilhos de golpe ganhou a lista das técnicas da ficha (a sobra do kit magnético, "Só estas técnicas").
+    A mecânica foi para a **versão 11** (a 10 saiu na 0.6.20: o app de antes lê a 11 como "atualize o app").
+  - **Testes:** `lib/batalha/gatilhosNovos.test.ts` (Sede de Sangue com o Desfazer, Instinto, Fúria da Mira), vermelhos
+    com o motor sem os eventos novos: "the given combination of arguments (undefined and string) is invalid" e "expected
+    undefined to be defined" (2x). Robô: `COBERTURA_DOS_GATILHOS_NOVOS` e `lib/treino/roboDosGatilhos.test.ts` (20 lutas:
+    os três disparam e o robô gasta a ação da Sede), vermelho sem os eventos: "expected { …(2) } to deeply equal {
+    disparos: [ …(3) ], usouAAcao: true }". Jornada `e2e/lab-l5-gatilhos.spec.ts` (só cliques; o Ragnar e o Recruta
+    novos no disco de mentira, fora das PERSONAS), vermelha sem o evento: "expect(locator).toBeVisible() failed" na linha
+    da Sede de Sangue; verde "1 passed (28.2s)". Prova `provas/L5-GAT-01-sede-de-sangue-ao-derrubar-1280.png` (530/600,
+    a linha da passiva e o "Fora da vez: Guardado (Sede de Sangue de Ragnar)" no menu).
+  - **Decisões do Claude:** (1) versão 11 em vez de pôr na 10 (a 10 já saiu). (2) O "de quem" vale nos gatilhos de um
+    acontecimento (receber dano, acertar, cair, derrubar, esquivar, vida abaixo); o "Vida abaixo de N%" lê a vida de quem
+    viveu o acontecimento. (3) A ação do gatilho "segura a vez" como o contra-ataque quando nasce na vez de outro (o
+    Instinto na vez do inimigo). (4) O "próximo golpe com vantagem" do Instinto, no teste, é a condição "Fortalecido" em si:
+    a vantagem é da condição (peça Ataque "com vantagem" e a saída no próximo golpe), não do gatilho.
+- **Ficou da L5a (com dono; nada cortado, só adiado por passos):**
+  - (a) **A Pele de Pedra** (teste (2), 1ª metade, e a jornada "Kael com a Pele de Pedra apanha" do plano): o "Ao ser
+    atingido (antes do dano)" ainda leva só o "Anula o dano". Recorte: o `lerGatilho` aceita no `aoSerAtingido` também o
+    "Age fora da vez" com "só a técnica X" de forma; no golpe (`stores/batalha/golpe.ts`, onde o `anulacaoNoGolpe` roda,
+    antes do dano), o alvo com esse gatilho liga a forma pelo `mudarForma` (a fatia das formas já chega ao golpe) e o dano
+    lê o "-50% recebido" dela na mesma linha, com o Desfazer junto. Dono: `programador-frontend`, na L5 (L5c).
+  - (b) **FORA (d), a técnica X sem alvo sai na hora** (do efeito da técnica e do gatilho): hoje a ação fica guardada e
+    sai pelo menu. Recorte de sempre (L3, "Ficou da L3 FORA" (d)), e no gatilho o mesmo no `foraDaVezDoGatilho` do núcleo.
+    Dono: `programador-frontend`, na L5 (L5c, junto da (a)).
+  - (c) O "aliado a até N casas" com mapa não tem teste (o motor usa a `casasNaCena` da guarda; a Arena não tem
+    posição). 1 caso na mesa da aventura. Dono: `programador-frontend`, na L5 (L5c).
+  - (d) Não feitas nesta etapa e seguem nesta L5, mesmo dono (`programador-frontend`): a sobra da AGR nº 2 (o gatilho,
+    `stores/batalha/vez.ts:683`); DEV (a) e (b); GUA (g) e (h); as linhas 81, 50 e 72 do rework das habilidades (acima).
+  - (e) Achado de passagem, não conferido em teste: o "Enquanto" (L4, `f8549d4f2`) e o lado do efeito (EMQ, `f02a13afd`)
+    entraram na versão 10 depois da 0.6.20, que já lia a 10: o app de antes recusa como "torto" em vez de "atualize o
+    app". Rumo: passar esses casos do `precisaDaVersao10` para o `precisaDaVersao11`, e os testes da L4 com eles. Dono:
+    `programador-frontend`, na L11.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
