@@ -116,4 +116,13 @@ describe('os gatilhos novos (L5, GAT)', () => {
     const daMira = (cena(loja).turnos.selos ?? []).filter((selo) => selo.tokenId === token(loja, 'Mira'))
     expect(daMira.flatMap((selo) => selo.mods ?? []).map((mod) => mod.delta)).toContain(FORCA_DA_FURIA)
   })
+
+  it('(2) a Fúria da Mira, de quem: um aliado a até 2 casas: sem mapa (a luta do treino) o Kael apanha, e a Mira ganha +20 de Força', () => {
+    const furia = passivaComGatilho('Fúria', mira.ficha, { quando: 'aoReceber', deQuem: { tipo: 'aliado', casas: 2 }, efeitos: [{ tipo: 'atributo', atributo: 'forca', valor: FORCA_DA_FURIA, turnos: 3 }] })
+    const { loja, mesa } = batalha([{ ficha: comAs(mira.ficha, [furia]), lado: 'a' }, { ficha: kael.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }])
+    golpeSemReacao(loja, mesa, 'Bastião', 'Golpe de Escudo', 'Kael', 40)
+    expect(linhaCom(loja, 'Fúria (Ao receber dano (de um aliado a até 2 casas))')).toBeDefined()
+    const daMira = (cena(loja).turnos.selos ?? []).filter((selo) => selo.tokenId === token(loja, 'Mira'))
+    expect(daMira.flatMap((selo) => selo.mods ?? []).map((mod) => mod.delta)).toContain(FORCA_DA_FURIA)
+  })
 })

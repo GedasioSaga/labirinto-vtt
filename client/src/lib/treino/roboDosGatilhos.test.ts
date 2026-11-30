@@ -55,11 +55,42 @@ function oQueAsLutasViram(): { disparos: string[]; usouAAcao: boolean } {
   return { disparos: [...disparos].sort(), usouAAcao }
 }
 
+/** R0 (auditor do bloco 6): o "de quem: um aliado a até N casas" nas lutas do robô (sem mapa, o aliado vale a qualquer distância). */
+const LUTAS_DO_ALIADO = 5
+const FURIA_DO_ALIADO = 'Fúria (Ao receber dano (de um aliado a até 2 casas))'
+
+/** Em quantas das lutas a Fúria da Mira disparou quando o Brakka, aliado dela, apanhou. */
+function lutasEmQueOAliadoDisparou(): number {
+  const furia = passivaComGatilho('Fúria', mira.ficha, { quando: 'aoReceber', deQuem: { tipo: 'aliado', casas: 2 }, efeitos: [{ tipo: 'atributo', atributo: 'forca', valor: 20, turnos: 3 }] })
+  const lutadores = lutadoresDe([
+    { ficha: brakka.ficha, lado: 'a' },
+    { ficha: comAs(mira.ficha, [furia]), lado: 'a' },
+    { ficha: kael.ficha, lado: 'b' },
+    { ficha: rosa.ficha, lado: 'b' },
+  ])
+  let lutas = 0
+  for (let n = 0; n < LUTAS_DO_ALIADO; n += 1) {
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+    let disparou = false
+    while (luta.passo() !== null) disparou ||= luta.cena().registro.some((linha) => linha.texto.includes(FURIA_DO_ALIADO))
+    if (disparou) lutas += 1
+  }
+  return lutas
+}
+
 describe('L5 (GAT): o robô e os gatilhos novos', () => {
   it(
     'em 20 lutas o "ao derrubar", o "ao esquivar" e o "de quem: minhas criaturas" disparam, e o robô usa a ação fora da vez',
     () => {
       expect(oQueAsLutasViram()).toEqual({ disparos: [FURIA, INSTINTO, SEDE].sort(), usouAAcao: true })
+    },
+    TEMPO_DAS_LUTAS_MS,
+  )
+
+  it(
+    'em 5 lutas o "de quem: um aliado a até 2 casas" dispara quando o aliado apanha (o treino não tem mapa: vale)',
+    () => {
+      expect(lutasEmQueOAliadoDisparou()).toBeGreaterThanOrEqual(3)
     },
     TEMPO_DAS_LUTAS_MS,
   )
