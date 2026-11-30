@@ -682,6 +682,53 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     - (d) O Imbuir com "Vale em" e o custo perguntado sem sugestão ficam fora do robô com o motivo: dono a **B9**
       (Estratégia Esperta), se ela quiser escolher.
   - As "Sobras do fechamento 2" acima **não são do robô**: ficam para a **B5b** (`programador-frontend`), inteiras.
+- **B5b FEITA em 30/11/2026** (`programador-frontend`; commits `405776007` reparo dos alvos, `6e504c60a` dois consertos
+  da ficha, `6aaa0f8ee` testes velhos, `722696204` TS2589 do e2e em parte, `f69a9a8cc` o Frasco no robô). Com ela, a
+  **B5 inteira está FEITA** (B5a + B5b); o que ficou vai abaixo, cada um com dono.
+  - **Reparo dos alvos (`405776007`):** `lib/itens/conversao/reparoDosAlvos.ts` (puro) e `repararAlvosDoMapa` em
+    `stores/conversaoDosItens.ts`, rodado na abertura do mapa logo depois da conversão. Só a arma com "Confira" da conversão
+    ainda lá e `ataque.alvos` 1 vai a `ALVOS_MAX` (12), com a linha "Confira" nova (antes 1, depois 12). Antes de gravar:
+    `rpg.json.antes-do-reparo-dos-alvos` ao lado das fichas do mapa e `itens.json.antes-do-reparo-dos-alvos` no Acervo, uma
+    vez cada; nada é apagado; as vagas das fichas do mapa seguem a coisa (`fichaComOsDadosMudados`). Teste visto vermelho
+    ("expected [] to deeply equal [ [ 'espada', 12 ] ]"). Smoke de descarte com disco falso (típico e sem os opcionais),
+    apagado.
+  - **Decisões do Claude (30/11, desfazíveis):** a cópia do `itens.json` também (é o arquivo que muda; o `rpg.json` muda
+    junto pelas vagas); "não conferida" = o item ainda tem alguma linha "Confira" (o campo só nasce da conversão) e nenhuma
+    linha que acaba em "confira os alvos".
+  - **Vermelhos velhos, cada um decidido:**
+    - Código quebrado, consertado (`6e504c60a`): a aba "Mochila e equipamento" contava as vagas e a grade somava as pilhas
+      (o E4b, `030a5d291`, quebrou a regra de 16/11 de as duas baterem): agora soma as pilhas. Vermelho visto no
+      `RpgDialogs.mochila` ("expected { aba: '1', grade: '2' } to deeply equal { aba: '2', grade: '2' }"). E a cópia única
+      trazida de outra ficha abria sem o aviso "veio de … É uma cópia" (o `abrir` o limpava): agora fica. Vermelho visto no
+      `FichaAbas.trazer` (o `.lb-trazer__veio` vazio).
+    - Teste velho, atualizado citando o commit: `RpgDialogs.mochila` e `PlayerFicha.inventario` (a aba nova, `030a5d291`;
+      o "Passar para a mochila" saiu no `5c650369f`, E7, e os 2 testes que só cobriam o botão saíram junto),
+      `FichaAbas.trazer` (o editor da habilidade, `82419b02b`), `AcervoDeItensPanel` (`043052451` e `e32166c46`),
+      `TokenContextMenu` (`9949ec1ed`, `30578cf39`, `a2dcb5ff7`), `PinLojaControls` (o preço em berries, `a810fe600`),
+      `SistemaDeRpg.lugar` (a seção virou "Jogadores", `7d0e9d706`: era a causa não achada) e `ScenesSection.miniaturas`
+      (a miniatura WebP do canvas, `4f98792d6`). Os 8 arquivos passam (rodados juntos com os vizinhos: 25 de 26 arquivos
+      verdes, 262 testes; o 26º é o das texturas).
+    - `TexturasControls` (6): causa conferida em 30/11, a mesma escrita acima (35 texturas, "Duna", "arenito-em-lajes", a
+      forma "Masmorra" nas Lajotas, `ab3316b13` e `0f3cc4f3c`): o teste ficou velho. **Dono: a frente de arte** (as
+      texturas), que atualiza o teste. Não editado aqui. `PropertiesPanel.mobilia`: passa.
+  - **Sobra (a) da B5a:** o Frasco de Ácido sozinho na mochila sai na 1ª vez (`f69a9a8cc`; no `itens2x1` ele perde no
+    dano para o golpe do Zé, o que está certo). A Granada de Clarão **não sai nem sozinha** (vermelho visto: "expected {
+    tipo: 'atacar', … } to match object { tipo: 'item', vagaId: 'vaga_granadaDeClarao' }"); todos os filtros de `ajudas()`
+    passam (Debuff, Cego, preparo) e o pedido do item é montado, então a suspeita é a área "raio 2 num ponto" sem centro.
+    Vai para a **B7** (escrito lá).
+  - **Ficou da B5b (com dono):**
+    - (a) `tsc -p tsconfig.e2e.json` segue com exit 2. O TS2589 vem do `Unboxed<…>` do Playwright sobre `MapData` e
+      `Prop`, e o tsc mostra um lugar por vez: 8 lugares em 7 specs de camadas foram consertados em 3 rodadas (`722696204`;
+      texto com `page.evaluate<void, string>`) e o seguinte é `e2e/task-guias-desenho.spec.ts(40,23)` (`Prop[]`). Dono:
+      `programador-frontend`, na **L11** do laboratório (o nº 5 das sobras da AGR já mora lá). Rumo: o mesmo conserto nos
+      `page.evaluate` que levam `Prop`/`MapData` do Node, ou um tipo do argumento que corte o `Unboxed` num lugar só.
+    - (b) `e2e/task-camadas-mover-item.spec.ts`: 3 testes vermelhos ("data-alvo-do-item" sem "recusa", o seletor
+      "Camada"), **iguais com o spec de antes** do `722696204` (rodado à parte e apagado): vermelho antigo, não meu. Dono: a
+      **L11** ("A suíte inteira uma vez, com dono para cada vermelho").
+    - (c) As jornadas do G2 **não feitas** (o botão "Arma padrão" na tela do jogador e o campo "Alvos do golpe" no editor
+      do item, 1 jornada só por cliques vista vermelha): dono `programador-frontend`, na **L11**, junto do item 11 da LC.
+    - (d) O reparo dos alvos não foi visto no app instalado (fs do Tauri), só com o disco falso: vai às "Provas que só o
+      app instalado ou a medição dão" da **L11**.
 - **Sobras do fechamento 2 (30/11; fonte: o retorno do G2 no workflow do fechamento, commits 6e0129a7 e c1b24782, e o
   do G1).** O G2 fechou os 5 testes vermelhos sem dono (`coisaERegra` 2, `gruposDaBiblioteca` 2,
   `FichaDePersonagemDialog:176`: 95fe3d74, e9fc4146, e1d7e8e2) e os 3 bugs de 28/11 (o golpe Híbrido sem teto de alvos e
@@ -810,6 +857,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 ### B7. Mapa simples
 
 - Dono: `programador-frontend`.
+- **Vem da B5b (30/11):** a Granada de Clarão (área "raio 2 num ponto", alcance 6) não sai do robô nem sozinha na mochila
+  (o teste está no comentário do `roboDosItens.test.ts`, caso 1b; vermelho: "expected { tipo: 'atacar', … } to match
+  object { tipo: 'item', vagaId: 'vaga_granadaDeClarao' }"). Os filtros de `ajudas()` passam e o pedido do item é montado
+  com só o token, sem o centro: dar o centro (o ponto do inimigo) e pôr o caso no teste, visto vermelho antes.
 - Arquivos: `lib/treino/mesaEmMemoria.ts`, `lib/treino/lutaAutomatica.ts` (o passo de andar, `LutaGravada`
   v2), novo `lib/treino/movimentoDoRobo.ts`, `lib/treino/robo.ts` (golpe filtrado pelo alcance, área com
   centro e direção), `coberturaDoRobo.ts`, `cemLutas.desempenho.test.ts` (caso com mapa). Lê
