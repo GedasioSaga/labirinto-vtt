@@ -265,7 +265,7 @@ robô dela precisa.
 | 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
 | 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
-| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4) |
+| 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram; as sobras, com dono, estão nos 4 blocos "Ficou da L4-…" (§6, L4) |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1219,6 +1219,73 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   - A mira ainda não filtra o "Imbuir?" pelo "Vale em" (o host já filtra; lista do kit, `tmp/rel-kit-magnetico/notas.md`).
   - A FOR põe o nome do acumulador na fórmula: fechar junto. **FEITA 30/11** (`66b212d01`: o nível do acumulador pelo nome
     na fórmula; a prévia do menu ainda lê 0, item 1 de "Ficou da L4-FOR").
+- **ACU (o pedido literal do subir do acumulador): FEITA (30/11; `2c395d818` motor, host, mira, editor, balanceador e os 2
+  testes; `a1c1a1704` a jornada na Arena; `7255c5169` o chip do teto).** O que entrou:
+  - Modelo: `PerguntaDaSubida` (`texto` até 80, `padrao` Sim/Não) em `SubidaDoAcumulador.pergunta`
+    (`lib/batalha/requisitos/modelo.ts`), só nas subidas do golpe de quem usa (`SUBIDAS_COM_PERGUNTA`: acertar, derrubar e o
+    "usar a técnica" com o "se acertar"; `subidaComPergunta` em `requisitos/ler.ts`, que recusa a pergunta fora delas).
+    Ausente = como antes; sem chave de versão (como o "só em" e o teto do kit). A frase: "…, pergunta na batalha: «texto» (o
+    NPC responde Não)" (`fraseDaSubida`).
+  - Batalha: a mira da ficha de jogador pergunta (`perguntasDasSubidas`, `lib/batalha/acumuladorNaBatalha.ts`; Sim · Não com
+    o padrão já marcado: a `PerguntaNaHora` de opções ganhou `padrao`, e `respostasAoAbrir` da mira o marca). A resposta vai
+    no `respostas` do pedido como `acu.<id>#<regra>` = "sim"/"nao"; o host confere (`motivoDasRespostasDasSubidas`, chamada
+    em `motivoDasRespostasDoPedido`; `motivoDasRespostasDoGolpe` passou a ignorar o `acu.`) e a guarda nos fatos do golpe
+    (`FatosDoGolpe.respostas`, `respostasDasSubidas`). No rastro (`deltaDoEvento`), a regra com pergunta só sobe com Sim (sem
+    resposta = o padrão; sem golpe = não), e o registro diz "Carga Magnética +1 («O alvo tem algo magnético?» Sim)" ou
+    "Carga Magnética não sobe: «…» Não". O NPC não é perguntado (fica com o padrão), e o robô, que não abre a mira, também.
+  - Editor: "pergunta na batalha" + o texto + "o NPC responde Sim/Não" em `FiltrosDaSubida`
+    (`components/batalha/editor/pecas/ValeEmDoMedidor.tsx`), o mesmo componente do editor dos Acumuladores e da peça
+    Acumulador (uma coisa, um lugar); nasce com "O alvo tem algo magnético?" e Não.
+  - Balanceador: `COBERTURA_DAS_SUBIDAS_DO_ACUMULADOR` (`se`, `porRodada`, `pergunta`: `MOTOR`, com `satisfies` exaustivo)
+    em `lib/treino/coberturaDoRobo.ts`.
+  - Testes (vistos vermelhos antes, com a conferência da pergunta desligada no rastro): (1)
+    `stores/batalhaFabrica.kitMagnetico.test.ts`, bloco "L4 (ACU)" (acerta + Não e sem resposta não sobem, acerta + Sim
+    sobe, erra + Sim não sobe): "AssertionError: expected 1 to be +0"; (2) `lib/treino/roboDaPerguntaDoAcumulador.test.ts`
+    (o Brakka com a Carga contra o Bastião, 20 lutas com cada padrão): "AssertionError: expected [ 3, true ] to deeply equal
+    [ +0, true ]". Verdes: 50 arquivos, 244 testes (acumulador, requisitos, pergunta, mira, menu, kit e todo `lib/treino`);
+    depois do chip, 11 arquivos, 100 testes (recorte do jogador, protocolo, menu, kit, robô). `tsc` do client e do Worker
+    sem erro.
+  - Jornada só de cliques: `client/e2e/lab-l4-pergunta-do-acumulador.spec.ts` (o Vagn, persona nova fora das 11, só no
+    disco de mentira: o Soco Magnético com a Carga). Vista vermelha com a pergunta tirada da mira (o `group` "O alvo tem algo
+    magnético? (Carga Magnética)": "element(s) not found") e, para o chip, sem a rodada ("Received string: Simples 1, Mov
+    0/1, Carga Magnética 1 de 3"); verde (1 passed, 27 s, Edge, porta 1467). Provas: `provas/L4-ACU-01-mira-pergunta-1280.png`
+    e `provas/L4-ACU-02-registro-sim-e-nao-1280.png`.
+  - Sobras do kit nesta etapa: **o chip "1/1 nesta rodada" FEITO** (`7255c5169`: `MedidorNaTela.naRodada`, a pílula ao lado
+    do medidor, na tela do mestre e na do jogador; o recorte do jogador passou a levar `subidasNaRodada`, aditivo e tolerante
+    em `net/protocoloDaBatalha.ts`). **A escolha "gasta de N até M" nos Requisitos do editor já existia** (`3ce415e87`, 28/11,
+    `GastoDoContadorNaLinha` em `BlocoDosRequisitos.tsx`), e a pergunta de número com padrão na mira também
+    (`PerguntasDosRequisitos.tsx`, `valeOPadrao`): conferido no código, não na tela (item 3 abaixo). **A mira já filtra o
+    "Imbuir?" pelo "Vale em"** desde `27cb7e3ee` (28/11: `ligadasNoMenu` passa os fatos do golpe, e `imbuirLigado` confere
+    `golpeVale`); a nota do kit (`tmp/rel-kit-magnetico/notas.md:77`) ficou velha. Conferido no código, sem teste novo.
+  - **Decisões do Claude (30/11):** (m) a pergunta só nas subidas do golpe de quem usa (no "apanha" e no "esquiva" o dono do
+    acumulador é quem leva o golpe e não manda pedido); (n) a mira só pergunta à ficha de jogador; o NPC fica com o padrão,
+    como o plano pede, e o robô também; (o) a resposta é por regra (`acu.<id>#<índice>`, até 38 letras), não por acumulador;
+    (p) na área, a mesma resposta vale em cada alvo acertado (o teto por rodada continua contando); (q) o "Testar" do editor
+    dos Acumuladores não simula a pergunta (os eventos dele não têm golpe, como o "só em"); (r) o chip mostra a 1ª regra com
+    teto.
+- **Ficou da L4-ACU (com dono; nada cortado):**
+  1. **O +20 por Carga gasta na prévia do dano da mira.** O host soma (`comOBonusDoGasto`, `lib/batalha/golpe.ts:508`, pelos
+     gastos do portão); a mira não: falta o `GolpeNaTela` levar o dano por nível gasto do acumulador com `bonusPor: 'gasto'`,
+     e a conta da mira (`contaDoGolpe`, `MiraDoGolpe.tsx`) somar pela resposta de "Gastar quantas?" (sem resposta, o teto).
+     1 jornada só de cliques. Dono: `programador-frontend`.
+  2. **"Âncora: vantagem" no alvo que resiste, na mira.** O motor já dá a vantagem (`resistenciaDaFicha`,
+     `stores/batalha/nucleo.ts:200`); falta a nota por alvo na mira quando o golpe desloca, desarma ou derruba e o alvo tem a
+     Resiste com o "enquanto" valendo. Dono: `programador-frontend`.
+  3. **Ver na tela a pergunta "Gastar quantas Cargas?"** (o Punho de Massa do kit na Arena): só conferida no código e no
+     teste do host (kit, teste 2). Entra na jornada do item 1. Dono: `programador-frontend`.
+  4. **O "Testar" do editor dos Acumuladores com a pergunta** (um botão "Acertou, respondeu Sim/Não"); hoje a regra com
+     pergunta não sobe no "Testar" (decisão q). Dono: `programador-frontend`.
+  5. Achados de passagem, não meus: a mira chama o Soco Magnético (golpe com "não erra") de "Buff: ninguém reage" e "Quem
+     recebe · você e aliados" (prova L4-ACU-01); e o `tsc -p tsconfig.e2e.json` acusa
+     `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589, arquivo sem mudança minha. Donos: `programador-frontend` (o
+     primeiro, na etapa da mira) e a sessão das camadas (o segundo).
+- **L4 inteira: FEITA (30/11).** SOS parte 1 (`e41171677`), FOR (`66b212d01`), EMQ (`af6a7540c`), ACU (`2c395d818`,
+  `a1c1a1704`, `7255c5169`); documentação: `4abb60836`, `20c7989dd` e o commit desta etapa. **O dono percebe, conferido:**
+  o dobro de dano só no alvo que cumpre o "Só se" (o "pelas costas" incluído) está no motor e no editor; a fórmula entende
+  "Vida que falta", "SP", "Escudo" e o nome do acumulador; na área, a cura pega os aliados e o dano, os inimigos; e o
+  acumulador pode perguntar na batalha ("O alvo tem algo magnético?"), subindo só com Sim, visto na Arena. **Ainda não
+  percebe:** a passiva que só vale com pouca vida (o "Enquanto", item 1 de "Ficou da L4-SOS"), o x2 do "Só se" na prévia
+  da mira e a frente da ficha na Arena (itens 3 e 4), e as prévias da mira do EMQ e do ACU (itens acima).
 
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
