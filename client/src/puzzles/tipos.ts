@@ -88,7 +88,7 @@ export interface Puzzle {
    * futura, guardada como veio. Lida sempre por `combinacaoDoPuzzle`
    * (`puzzles/combinacao.ts`): o que ela não reconhece é "versão nova".
    */
-  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | MecanicaFutura
+  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | MecanicaFutura
 }
 
 /**
@@ -316,6 +316,8 @@ export interface GiratoriasDoPuzzle {
   embaralho: number
   /** Castiga a cada N giros (de `CASTIGO_A_CADA_MIN` a `CASTIGO_A_CADA_MAX`); ausente = nunca, como antes de 29/11. */
   castigoACada?: number
+  /** O começo montado à mão pelo mestre (29/11): `comeco[k]` = quantos dentes de 45 graus o anel `k` começa fora. Ausente = o sorteado. */
+  comeco?: number[]
 }
 
 export type DesenhoDasGiratorias = 'cena' | 'imagem' | 'simbolos'
@@ -382,6 +384,10 @@ export interface InterruptoresDoPuzzle {
   controle?: ControleDosInterruptores
   /** Castiga a cada N puxadas (de `CASTIGO_A_CADA_MIN` a `CASTIGO_A_CADA_MAX`); ausente = nunca. */
   castigoACada?: number
+  /** O fusível que falta (29/11): está fora, como um item (o fusível de rosca); sem ele o painel fica sem força. Ausente = já vem no painel. */
+  pecaFora?: boolean
+  /** O começo montado à mão pelo mestre (29/11): `comeco[i]` = o lampião `i` aceso. Ausente = o sorteado pelo `embaralho`. */
+  comeco?: boolean[]
 }
 
 export type MaterialDosInterruptores = 'latao' | 'ferro'
@@ -428,6 +434,8 @@ export interface InterruptoresNaVista {
   desenho: boolean[] | null
   /** O que se aciona: alavanca, botão ou disjuntor (a vista de antes de 29/11 lê como alavanca). */
   controle: ControleDosInterruptores
+  /** O fusível que falta (29/11): se já foi posto na caixa. Ausente = o painel não tem fusível fora. */
+  pecaQueFalta?: PecaQueFaltaNaVista
 }
 
 // ------------------------------------------------------------------ a cooperação em dois lugares (28/11, 4º da fila de puzzles)
@@ -882,10 +890,17 @@ export interface BolinhaDoPuzzle {
   recomecar: boolean
   /** Cair num buraco castiga quem inclinou (29/11, com o castigo da ficha); ausente = cair só faz voltar. */
   castigoNaQueda?: boolean
+  /**
+   * O desenho à mão (29/11): (2L+1) linhas de (2L+1) letras, como os de fábrica
+   * (`#` parede, espaço passagem, `S` começo, `E` saída, `o` buraco). Vale no
+   * desenho `mao`; fica guardado quando o mestre troca de desenho e volta.
+   */
+  mapa?: string[]
 }
 
-export type DesenhoDaBolinha = 'fabrica' | 'gerado'
-export const DESENHOS_DA_BOLINHA: readonly DesenhoDaBolinha[] = ['fabrica', 'gerado']
+/** O labirinto: um de fábrica, gerado pela semente ou desenhado à mão pelo mestre (`mao`, 29/11, com o `mapa`). */
+export type DesenhoDaBolinha = 'fabrica' | 'gerado' | 'mao'
+export const DESENHOS_DA_BOLINHA: readonly DesenhoDaBolinha[] = ['fabrica', 'gerado', 'mao']
 export type LabirintoDeFabrica = 'primeiro' | 'claustro' | 'relojoeiro' | 'cripta' | 'serpente'
 export const LABIRINTOS_DE_FABRICA: readonly LabirintoDeFabrica[] = ['primeiro', 'claustro', 'relojoeiro', 'cripta', 'serpente']
 export type MaterialDaBolinha = 'madeira' | 'latao'
@@ -1304,6 +1319,8 @@ export interface ProgressoDoPuzzle {
   notaPor?: QuemMexe
   /** Na caixa de música: os pinos do cilindro e os movimentos. Ausente = o começo. */
   caixaDeMusica?: CaixaDeMusicaNoProgresso
+  /** Em empurrar estátuas: onde cada estátua está e os empurrões. Ausente = o começo. */
+  estatuas?: EstatuasNoProgresso
 }
 
 // ------------------------------------------------------------------ "Meus puzzles" (§1.3)
@@ -1479,6 +1496,8 @@ export type AcaoNoPuzzle =
   | { tipo: 'ligarFio'; par: number; caminho: number[] }
   /** Caixa de música: põe (`ligado`) ou tira o pino da casa `casa` do cilindro (valor absoluto: repetir não muda nada). */
   | { tipo: 'pino'; casa: number; ligado: boolean }
+  /** Empurrar estátuas: a estátua da casa `casa` anda uma casa para `direcao`, empurrada ou puxada (`puxar`, só quando o mestre deixa). O host confere na sala. */
+  | { tipo: 'empurrar'; casa: number; direcao: DirecaoDaBolinha; puxar?: true }
 
 /**
  * Por que o pedido não valeu. Os 6 primeiros são os da mensagem
@@ -1507,6 +1526,9 @@ export type MotivoDaRecusa =
   | 'bolinha_parada'
   | 'casa_tapada'
   | 'peca_que_falta'
+  | 'sem_forca'
+  | 'estatua_travada'
+  | 'sala_no_comeco'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1532,6 +1554,9 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   bolinha_parada: 'A bolinha já está encostada desse lado.',
   casa_tapada: 'A peça que faltava tapa a casa vazia. Tire-a para deslizar.',
   peca_que_falta: 'Esta peça ainda falta: ache-a e encaixe na casa tracejada.',
+  sem_forca: 'O painel está sem força: falta o fusível na caixa ao lado.',
+  estatua_travada: 'A estátua não sai do lugar para esse lado: falta espaço na frente dela ou atrás, onde você ficaria.',
+  sala_no_comeco: 'A sala já está como começou: não há o que recomeçar.',
 }
 
 /** O castigo que de fato faz algo (o `nada` não sai como efeito). */
@@ -1545,7 +1570,7 @@ export type EfeitoDoPuzzle =
    * Tudo cheio na ordem errada, ou a bandeja com o peso errado; na combinação,
    * o "Tentar" com as rodas erradas, a hora errada, ou o botão fora da sequência.
    */
-  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' }
+  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' }
   | { tipo: 'errou'; em: 'peso'; soma: number; pedido: number }
   | { tipo: 'resolveu' }
   /** A peça guardada saiu do pedestal e foi para a mochila de quem trocou. */
@@ -1674,6 +1699,67 @@ export interface VistaDoPuzzle {
   fios?: FiosNaVista
   /** O cilindro da caixa de música; ausente = não é desse tipo (e então os encaixes não vão). */
   caixaDeMusica?: CaixaDeMusicaNaVista
+  /** A sala das estátuas; ausente = não é desse tipo (e então os encaixes não vão). */
+  estatuas?: EstatuasNaVista
   /** O puzzle traz uma mecânica de uma leva que este app não joga. */
   versaoNova?: true
+}
+
+// ------------------------------------------------------------------ empurrar estátuas (29/11, 2ª leva)
+
+/**
+ * EMPURRAR ESTÁTUAS: uma galeria vista de cima, numa grade de 5 a 7 casas, com
+ * pilares, 1 a 3 estátuas iguais e o mesmo número de marcas no chão. A porta
+ * abre quando toda marca tem estátua. A sala inteira (pilares, marcas e o
+ * começo) sai da `semente`. Mora no `futuro`.
+ */
+export interface EstatuasDoPuzzle {
+  tipo: 'estatuas'
+  /** O lado da grade, de 5 a 7 casas. */
+  lado: number
+  /** Quantas estátuas (e marcas), de 1 a 3. */
+  estatuas: number
+  pilares: PilaresDasEstatuas
+  material: MaterialDasEstatuas
+  /** Também dá para puxar (mais fácil); desligado = só empurrar, como no RE. */
+  puxar: boolean
+  semente: number
+  /** O castigo a cada N empurrões (29/11); ausente = sem castigo. */
+  castigoACada?: number
+}
+
+export type MaterialDasEstatuas = 'marmore' | 'bronze'
+export const MATERIAIS_DAS_ESTATUAS: readonly MaterialDasEstatuas[] = ['marmore', 'bronze']
+export type PilaresDasEstatuas = 'nenhum' | 'poucos' | 'muitos'
+export const PILARES_DAS_ESTATUAS: readonly PilaresDasEstatuas[] = ['nenhum', 'poucos', 'muitos']
+export const LADO_DAS_ESTATUAS_MIN = 5
+export const LADO_DAS_ESTATUAS_MAX = 7
+export const ESTATUAS_MAX = 3
+/** O teto dos empurrões contados (o leitor corta o que passar). */
+export const EMPURROES_MAX = 99_999
+
+/** Na sala: a forma dela quando as estátuas foram postas (`lado|estatuas|pilares|semente`), as casas das estátuas (em ordem) e os empurrões. */
+export interface EstatuasNoProgresso {
+  sala: string
+  casas: number[]
+  empurroes: number
+  /** O último empurrão (ou puxão): de onde a estátua saiu, para onde foi e quem foi. Ausente = ninguém ainda, ou depois do Recomeçar. */
+  ultima?: { de: number; para: number; por: QuemMexe; puxou?: true }
+}
+
+/**
+ * A sala como o jogador a vê (lista branca do recorte): a grade, os pilares, as
+ * marcas e as estátuas de agora. Nunca vai a semente. `presa` = daqui nenhum
+ * caminho leva as estátuas às marcas (o host confere pela busca).
+ */
+export interface EstatuasNaVista {
+  lado: number
+  material: MaterialDasEstatuas
+  pilares: number[]
+  marcas: number[]
+  casas: number[]
+  puxar: boolean
+  empurroes: number
+  presa: boolean
+  ultima: { de: number; para: number; por: string; puxou: boolean } | null
 }

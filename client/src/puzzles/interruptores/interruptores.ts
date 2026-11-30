@@ -22,7 +22,7 @@
  */
 import { castigoACadaLido, sementeNova, sorteio } from '../giratorias/giratorias'
 import { CONTROLES_DOS_INTERRUPTORES, INTERRUPTORES_MAX, INTERRUPTORES_MIN, INTERRUPTORES_PADRAO, LIGACOES_DOS_INTERRUPTORES, MATERIAIS_DOS_INTERRUPTORES, OBJETIVOS_DOS_INTERRUPTORES } from '../tipos'
-import type { ControleDosInterruptores, InterruptoresDoPuzzle, InterruptoresNaVista, LigacaoDosInterruptores, MaterialDosInterruptores, ObjetivoDosInterruptores, ProgressoDoPuzzle, Puzzle } from '../tipos'
+import type { ControleDosInterruptores, InterruptoresDoPuzzle, InterruptoresNaVista, LigacaoDosInterruptores, MaterialDosInterruptores, ObjetivoDosInterruptores, PecaQueFaltaNaVista, ProgressoDoPuzzle, Puzzle } from '../tipos'
 
 export { sementeNova }
 
@@ -35,6 +35,13 @@ export const NOME_DA_LIGACAO: Readonly<Record<LigacaoDosInterruptores, string>> 
 export const NOME_DO_OBJETIVO: Readonly<Record<ObjetivoDosInterruptores, string>> = { todas: 'Todos acesos', desenho: 'Igual ao desenho' }
 
 export const NOME_DO_CONTROLE: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'Alavanca', botao: 'Botão de apertar', disjuntor: 'Disjuntor' }
+/** O verbo de cada controle (29/11): o painel, o objetivo da tela e a nota da mochila dizem o mesmo. */
+export const COMO_ACIONAR: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'puxe as alavancas', botao: 'aperte os botões', disjuntor: 'vire os disjuntores' }
+/** "Puxe as alavancas": o verbo com a primeira letra grande, para começar a frase. */
+export function comoAcionarNoComeco(controle: ControleDosInterruptores): string {
+  const como = COMO_ACIONAR[controle]
+  return como.charAt(0).toUpperCase() + como.slice(1)
+}
 
 /** O teto da semente (o mesmo das peças giratórias). */
 const SEMENTE_MAX = 0x7fffffff
@@ -109,6 +116,8 @@ export function lerInterruptores(valor: unknown): InterruptoresDoPuzzle | null {
   const desenho: readonly unknown[] = Array.isArray(valor.desenho) ? valor.desenho : []
   const controle = umDaLista(CONTROLES_DOS_INTERRUPTORES, valor.controle) ?? 'alavanca'
   const castigoACada = castigoACadaLido(valor.castigoACada)
+  // O começo à mão (29/11): só com um lampião por casa; o que não tem volta cai no sorteado (comecoDosInterruptores).
+  const comeco: readonly unknown[] | null = Array.isArray(valor.comeco) && valor.comeco.length === quantos ? valor.comeco : null
   return {
     tipo: 'interruptores',
     material: umDaLista(MATERIAIS_DOS_INTERRUPTORES, valor.material) ?? 'latao',
@@ -122,6 +131,8 @@ export function lerInterruptores(valor: unknown): InterruptoresDoPuzzle | null {
     // Só entram quando o mestre escolheu: o painel salvo antes de 29/11 relê igual.
     ...(controle !== 'alavanca' ? { controle } : {}),
     ...(castigoACada > 0 ? { castigoACada } : {}),
+    ...(valor.pecaFora === true ? { pecaFora: true } : {}),
+    ...(comeco !== null ? { comeco: comeco.map((acesa) => acesa === true) } : {}),
   }
 }
 
@@ -206,8 +217,11 @@ export function temVolta(diferenca: number, mascaras: readonly number[]): boolea
  * máximo uma vez, pela regra do puzzle), então sempre tem volta. Pelo menos
  * duas puxadas, e o painel nunca começa já resolvido.
  */
-export function comecoDosInterruptores(interruptores: Pick<InterruptoresDoPuzzle, 'quantos' | 'ligacao' | 'ligados' | 'objetivo' | 'desenho' | 'embaralho'>): boolean[] {
+export function comecoDosInterruptores(interruptores: Pick<InterruptoresDoPuzzle, 'quantos' | 'ligacao' | 'ligados' | 'objetivo' | 'desenho' | 'embaralho' | 'comeco'>): boolean[] {
   const { quantos } = interruptores
+  // O começo montado à mão (29/11): vale quando tem volta pela regra e não é o painel já resolvido.
+  const aMao = interruptores.comeco
+  if (aMao !== undefined && aMao.length === quantos && problemaDoComecoAMao(interruptores) === null) return [...aMao]
   const mascaras = mascarasDaRegra(interruptores)
   const alvo = paraMascara(alvoDosInterruptores(interruptores))
   const proximo = sorteio(interruptores.embaralho)
@@ -223,6 +237,18 @@ export function comecoDosInterruptores(interruptores: Pick<InterruptoresDoPuzzle
   }
   // Uma puxada só sempre muda alguma coisa: a alavanca vira pelo menos o lampião dela.
   return paraLuzes(alvo ^ (mascaras[0] ?? 1), quantos)
+}
+
+/**
+ * Por que o começo montado à mão não vale (29/11): `resolvido` = já é o alvo;
+ * `sem_volta` = nenhuma soma de puxadas leva dele ao alvo. `null` = vale (ou não há começo à mão).
+ */
+export function problemaDoComecoAMao(interruptores: Pick<InterruptoresDoPuzzle, 'quantos' | 'ligacao' | 'ligados' | 'objetivo' | 'desenho' | 'comeco'>): 'resolvido' | 'sem_volta' | null {
+  const comeco = interruptores.comeco
+  if (comeco === undefined || comeco.length !== interruptores.quantos) return null
+  const diferenca = paraMascara(comeco) ^ paraMascara(alvoDosInterruptores(interruptores))
+  if (diferenca === 0) return 'resolvido'
+  return temVolta(diferenca, mascarasDaRegra(interruptores)) ? null : 'sem_volta'
 }
 
 /** O que cada lampião mostra agora: o guardado, se casa com o painel (e tem volta); senão, o começo. */
@@ -248,12 +274,13 @@ export function lampioesCertos(interruptores: InterruptoresDoPuzzle, progresso: 
 }
 
 /** O painel para o jogador, por lista branca: o que cada lampião mostra, nunca quem vira quem. */
-export function interruptoresNaVista(interruptores: InterruptoresDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'luzes'>): InterruptoresNaVista {
+export function interruptoresNaVista(interruptores: InterruptoresDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'luzes'>, falta: PecaQueFaltaNaVista | null = null): InterruptoresNaVista {
   return {
     material: interruptores.material,
     luzes: luzesNoProgresso(progresso, interruptores),
     objetivo: interruptores.objetivo,
     desenho: interruptores.objetivo === 'desenho' && interruptores.desenhoNoPainel ? [...interruptores.desenho] : null,
     controle: interruptores.controle ?? 'alavanca',
+    ...(falta !== null ? { pecaQueFalta: { ...falta } } : {}),
   }
 }

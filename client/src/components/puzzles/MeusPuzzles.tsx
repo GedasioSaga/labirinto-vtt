@@ -27,6 +27,8 @@ import { PainelDosFios } from '../../puzzles/fios/PainelDosFios'
 import { urlDaCaixaDeMusica } from '../../puzzles/caixaDeMusica/arte'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { PainelDaCaixaDeMusica } from '../../puzzles/caixaDeMusica/PainelDaCaixaDeMusica'
+import { SalaDasEstatuas, URL_DO_FUNDO_DAS_ESTATUAS } from '../../puzzles/estatuas/SalaDasEstatuas'
+import { estatuasDoPuzzle, estatuasNaVista } from '../../puzzles/estatuas/estatuas'
 import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
@@ -193,6 +195,16 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBaseDaCooperacao(cooperacao.material, cooperacao.pontos.map((ponto) => ponto.arte))} alt="" draggable={false} />
         <PainelDaCooperacao cooperacao={vista} resolvido />
+      </span>
+    )
+  }
+  // As estátuas: a galeria vista de cima, como o jogador a encontra.
+  const daSala = estatuasDoPuzzle(puzzle)
+  if (daSala !== null) {
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={URL_DO_FUNDO_DAS_ESTATUAS} alt="" draggable={false} />
+        <SalaDasEstatuas estatuas={estatuasNaVista(daSala, undefined)} resolvido={false} miniatura />
       </span>
     )
   }

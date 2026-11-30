@@ -12,6 +12,7 @@ import { EditorDoPuzzleNaTela } from '../EditorDoPuzzle'
 import { MiniaturaDoPuzzle } from '../MeusPuzzles'
 import { MinigameControls } from '../../MinigameControls'
 import { caixaDeMusicaPadrao } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
+import { estatuasPadrao } from '../../../puzzles/estatuas/estatuas'
 import { combinacaoPadrao } from '../../../puzzles/combinacao'
 import { VERSAO_DO_PUZZLE, type Puzzle } from '../../../puzzles/tipos'
 import { useEditorDoPuzzleStore } from '../editorDoPuzzleStore'
@@ -67,6 +68,7 @@ function AmostrasDoMestre() {
     { ...base, nome: 'Caixa da Bailarina', nomePublico: 'Caixa da Bailarina', encaixes: [], futuro: caixaDeMusicaPadrao(2911) },
     { ...base, nome: 'Caixa do Faroleiro', nomePublico: 'Caixa do Faroleiro', encaixes: [], futuro: { ...caixaDeMusicaPadrao(2911), fabrica: 'farol', material: 'ebano', nomesDasNotas: false } },
     { ...base, nome: 'Caixa do Relojoeiro', nomePublico: 'Caixa do Relojoeiro', encaixes: [], futuro: { ...caixaDeMusicaPadrao(2911), fabrica: 'relojoeiro', partituraNaTampa: false } },
+    { ...base, nome: 'Galeria das Estátuas', nomePublico: 'Galeria das Estátuas', encaixes: [], futuro: estatuasPadrao(2911) },
     { ...base, nome: 'Piano da Sala de Música', nomePublico: 'Piano da Sala de Música', encaixes: [], futuro: combinacaoPadrao('piano') },
   ]
   return (

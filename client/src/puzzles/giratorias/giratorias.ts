@@ -115,7 +115,28 @@ export function lerGiratorias(valor: unknown, lerImagem: (valor: unknown) => str
     embaralho,
     // O castigo a cada N giros (29/11) só entra ligado: o medalhão salvo antes relê igual.
     ...(castigoACadaLido(valor.castigoACada) > 0 ? { castigoACada: castigoACadaLido(valor.castigoACada) } : {}),
+    // O começo à mão (29/11): um dente por anel, de 0 a 7; o que não tem volta cai no sorteado (comecoDasGiratorias).
+    ...(comecoLido(valor.comeco, aneis) !== null ? { comeco: comecoLido(valor.comeco, aneis) ?? [] } : {}),
   }
+}
+
+/** O começo à mão guardado: um número de 0 a 7 por anel; `null` = ausente ou torto. */
+function comecoLido(valor: unknown, aneis: number): number[] | null {
+  if (!Array.isArray(valor) || valor.length !== aneis) return null
+  const lidos: readonly unknown[] = valor
+  return lidos.every((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < PASSOS_DO_GIRO) ? lidos.map(Number) : null
+}
+
+/**
+ * Por que o começo montado à mão não vale (29/11): `resolvido` = todos os
+ * anéis já no lugar; `sem_volta` = com vizinhas e 5 anéis, nenhum giro leva
+ * dele ao desenho. `null` = vale (ou não há começo à mão).
+ */
+export function problemaDoComecoAMao(giratorias: Pick<GiratoriasDoPuzzle, 'aneis' | 'vizinhas' | 'comeco'>): 'resolvido' | 'sem_volta' | null {
+  const comeco = giratorias.comeco
+  if (comeco === undefined || comeco.length !== giratorias.aneis) return null
+  if (alinhadas(comeco)) return 'resolvido'
+  return temVolta(comeco, giratorias.vizinhas) ? null : 'sem_volta'
 }
 
 const IMAGEM_MAX = 200
@@ -179,8 +200,11 @@ export function sorteio(semente: number): () => number {
  * (cada anel girado de 0 a 7 vezes, pela regra do puzzle), então sempre tem
  * solução; pelo menos metade dos anéis começa fora do lugar.
  */
-export function comecoDasGiratorias(giratorias: Pick<GiratoriasDoPuzzle, 'aneis' | 'vizinhas' | 'embaralho'>): number[] {
+export function comecoDasGiratorias(giratorias: Pick<GiratoriasDoPuzzle, 'aneis' | 'vizinhas' | 'embaralho' | 'comeco'>): number[] {
   const { aneis, vizinhas } = giratorias
+  // O começo montado à mão (29/11): vale quando tem volta e não está todo no lugar.
+  const aMao = giratorias.comeco
+  if (aMao !== undefined && aMao.length === aneis && problemaDoComecoAMao(giratorias) === null) return [...aMao]
   const proximo = sorteio(giratorias.embaralho)
   let erros: number[] = new Array<number>(aneis).fill(0)
   for (let tentativa = 0; tentativa < TENTATIVAS_DO_EMBARALHO; tentativa++) {

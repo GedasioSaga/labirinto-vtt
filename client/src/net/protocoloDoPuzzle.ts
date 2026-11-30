@@ -20,6 +20,7 @@
  */
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
+import { ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS } from '../puzzles/tipos'
 import { ALGARISMOS, NOTAS_TOCADAS_MAX } from '../puzzles/combinacao'
 import { NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from '../puzzles/caixaDeMusica/musica'
 import { teclasDoPiano } from '../puzzles/piano/piano'
@@ -126,6 +127,7 @@ import type {
   PecaDeLuzNaVista,
   FiosNaVista,
   CaixaDeMusicaNaVista,
+  EstatuasNaVista,
   PecaDeFioNaVista,
   PecaQueFaltaNaVista,
   BolinhaNaVista,
@@ -205,7 +207,7 @@ export function textoDaRecusaDoPuzzle(motivo: PuzzleMotivoDaRecusa): string {
  * O erro que castigou: a Ordem certa cheia na ordem errada, o peso errado na
  * bandeja, ou, na combinação, as rodas, a hora ou o botão fora da sequência.
  */
-export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' } | { em: 'peso'; soma: number; pedido: number }
+export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' } | { em: 'peso'; soma: number; pedido: number }
 
 /**
  * O castigo como ele chegou a quem errou. `texto` já é o do mestre ou o padrão
@@ -456,7 +458,10 @@ function lerInterruptoresNaVista(value: unknown): InterruptoresNaVista | null | 
   // O controle (29/11): a vista de antes não o tem e lê como alavanca.
   const controle = value.controle === undefined ? 'alavanca' : umDaLista(CONTROLES_DOS_INTERRUPTORES, value.controle)
   if (material === undefined || objetivo === undefined || controle === undefined || luzes === null || (value.desenho !== null && (desenho === null || desenho.length !== luzes.length))) return null
-  return { material, luzes, objetivo, desenho, controle }
+  // O fusível que falta (29/11): a vista de antes não o tem, e o painel tem força.
+  const falta = value.pecaQueFalta === undefined ? undefined : lerPecaQueFalta(value.pecaQueFalta, 1)
+  if (falta === null) return null
+  return { material, luzes, objetivo, desenho, controle, ...(falta !== undefined ? { pecaQueFalta: falta } : {}) }
 }
 
 /** O nome de quem acionou um ponto (o teto do nome no progresso, com folga). */
@@ -702,6 +707,33 @@ function lerCaixaDeMusicaNaVista(value: unknown): CaixaDeMusicaNaVista | null | 
   return { material, passos, escala, nomesDasNotas: value.nomesDasNotas, partitura, pinos, movimentos: value.movimentos, ultimas }
 }
 
+/**
+ * A sala das estátuas: ausente = não é desse tipo (`undefined`); torta =
+ * `null`, e a vista cai inteira. Pilares, marcas e estátuas são casas da
+ * grade; as estátuas não se repetem e são tantas quanto as marcas.
+ */
+function lerEstatuasNaVista(value: unknown): EstatuasNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const material = umDaLista(MATERIAIS_DAS_ESTATUAS, value.material)
+  const lado = value.lado
+  if (material === undefined || typeof lado !== 'number' || !Number.isInteger(lado) || lado < LADO_DAS_ESTATUAS_MIN || lado > LADO_DAS_ESTATUAS_MAX) return null
+  if (typeof value.puxar !== 'boolean' || typeof value.presa !== 'boolean' || !inteiroAte(value.empurroes, NUMERO_MAX)) return null
+  const total = lado * lado
+  const casa = (item: unknown): number | null => (inteiroAte(item, total - 1) ? item : null)
+  const pilares = lerLista(value.pilares, total, casa)
+  const marcas = lerLista(value.marcas, ESTATUAS_MAX, casa)
+  const casas = lerLista(value.casas, ESTATUAS_MAX, casa)
+  if (pilares === null || marcas === null || casas === null || marcas.length === 0 || casas.length !== marcas.length || new Set(casas).size !== casas.length) return null
+  let ultima: EstatuasNaVista['ultima'] = null
+  if (value.ultima !== null) {
+    const bruta = value.ultima
+    if (!isRecord(bruta) || !inteiroAte(bruta.de, total - 1) || !inteiroAte(bruta.para, total - 1) || !textoAte(bruta.por, NOME_NO_FIO_MAX) || typeof bruta.puxou !== 'boolean') return null
+    ultima = { de: bruta.de, para: bruta.para, por: bruta.por, puxou: bruta.puxou }
+  }
+  return { lado, material, pilares, marcas, casas, puxar: value.puxar, empurroes: value.empurroes, presa: value.presa, ultima }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -752,6 +784,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (fios === null) return null
   const caixaDeMusica = lerCaixaDeMusicaNaVista(value.caixaDeMusica)
   if (caixaDeMusica === null) return null
+  const estatuas = lerEstatuasNaVista(value.estatuas)
+  if (estatuas === null) return null
   if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
@@ -766,13 +800,14 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (espelhos !== undefined) vista.espelhos = espelhos
   if (fios !== undefined) vista.fios = fios
   if (caixaDeMusica !== undefined) vista.caixaDeMusica = caixaDeMusica
+  if (estatuas !== undefined) vista.estatuas = estatuas
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }
 
 function lerErro(value: unknown): ErroDoPuzzleNoFio | null {
   if (!isRecord(value)) return null
-  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'queda') return { em: value.em }
+  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'queda') return { em: value.em }
   if (value.em === 'peso' && inteiroAte(value.soma, NUMERO_MAX) && inteiroAte(value.pedido, PESO_MAX)) return { em: 'peso', soma: value.soma, pedido: value.pedido }
   return null
 }

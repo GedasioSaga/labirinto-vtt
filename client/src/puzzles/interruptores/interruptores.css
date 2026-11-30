@@ -376,3 +376,160 @@
     transform: none;
   }
 }
+
+/*
+ * O FUSÍVEL QUE FALTA (29/11, 2ª leva): a caixa à direita da chapa, ligada a ela
+ * por um conduíte. Vazia, a rosca escura com o tracejado; o item certo na mão
+ * acende o tracejado de latão. Posto, a tampa entra girando um quarto de volta
+ * e assenta; sem força, o vidro dos lampiões escurece e nenhum acende.
+ */
+.qpz-int__conduite {
+  position: absolute;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4a4033, #2a231b 55%, #1a1510);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.18);
+  pointer-events: none;
+}
+
+.qpz-int__fusivel {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-int__fusivel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 max(2px, 0.3cqw) max(3px, 0.5cqw) rgba(0, 0, 0, 0.55));
+}
+
+button.qpz-int__fusivel {
+  cursor: pointer;
+  border-radius: max(6px, 0.8cqw);
+}
+
+button.qpz-int__fusivel:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #e6cd7c);
+  outline-offset: 3px;
+}
+
+.qpz-int__fusivel-base {
+  fill: #2a1f17;
+  stroke: #120c08;
+  stroke-width: 2;
+}
+
+.qpz-int__fusivel[data-material='ferro'] .qpz-int__fusivel-base {
+  fill: #25272a;
+}
+
+.qpz-int__fusivel-rebite {
+  fill: #8c7a55;
+}
+
+.qpz-int__fusivel[data-material='ferro'] .qpz-int__fusivel-rebite {
+  fill: #6f7377;
+}
+
+.qpz-int__fusivel-porcelana {
+  fill: #e8e1d0;
+  stroke: #8f8673;
+  stroke-width: 1.5;
+}
+
+.qpz-int__fusivel-rosca {
+  fill: #191512;
+  stroke: #5a4b3a;
+  stroke-width: 1.2;
+}
+
+.qpz-int__fusivel-tracejado {
+  fill: none;
+  stroke: rgba(240, 226, 196, 0.75);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  transition: stroke 140ms ease-out;
+}
+
+.qpz-int__fusivel.is-pode .qpz-int__fusivel-tracejado {
+  stroke: #f2cf6b;
+  stroke-width: 2.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.qpz-int__fusivel:hover .qpz-int__fusivel-tracejado {
+    stroke: #f2cf6b;
+  }
+}
+
+.qpz-int__fusivel-tampa {
+  fill: #b3963d;
+  stroke: #5f5226;
+  stroke-width: 2;
+}
+
+.qpz-int__fusivel[data-material='ferro'] .qpz-int__fusivel-tampa {
+  fill: #8d9194;
+  stroke: #3a3b3d;
+}
+
+.qpz-int__fusivel-mica {
+  fill: #e6d8b9;
+  fill-opacity: 0.7;
+  stroke: #8a7b62;
+  stroke-width: 1.2;
+}
+
+.qpz-int__fusivel-fio {
+  fill: none;
+  stroke: #6b5844;
+  stroke-width: 1.5;
+}
+
+.qpz-int__fusivel-peca {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* A tampa entra um quarto de volta antes e um pouco maior, e assenta (ease-out forte, como o fusível dos fios).
+ * 480 ms passa da régua de 300 ms de propósito: acontece uma vez por puzzle e mostra a rosca entrando; o ease-out
+ * forte faz quase todo o giro nos primeiros 150 ms e o resto é o assentar, junto com o estalo do disjuntor. */
+.qpz-int__fusivel.is-assentando .qpz-int__fusivel-peca {
+  animation: int-fusivel-assenta 480ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes int-fusivel-assenta {
+  from {
+    opacity: 0.4;
+    transform: rotate(-90deg) scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Sem força: o vidro escurece (nenhum lampião acende enquanto falta o fusível). */
+.qpz-int.is-sem-forca .qpz-int__chave .qpz-int__vidro {
+  filter: brightness(0.7) saturate(0.6);
+}
+
+@keyframes int-fusivel-aparece {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sem girar nem crescer: a tampa só aparece. */
+  .qpz-int__fusivel.is-assentando .qpz-int__fusivel-peca {
+    animation: int-fusivel-aparece 200ms ease-out;
+  }
+}

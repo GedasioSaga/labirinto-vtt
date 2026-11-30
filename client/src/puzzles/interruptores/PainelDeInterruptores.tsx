@@ -19,9 +19,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
-import type { ControleDosInterruptores, InterruptoresNaVista } from '../tipos'
+import type { ControleDosInterruptores, EncaixeNaVista, InterruptoresNaVista } from '../tipos'
+import { caixaDoFusivel } from './fusivel'
 import { ALTURA_DO_QUADRO, BRACO_DA_ALAVANCA, LADO_DO_PUNHO, LARGURA_DO_QUADRO, arteDoLampiao, geometriaDoPainel, urlDaBaseDoPainel, type Caixa } from './arte'
-import { colunasDoPainel } from './interruptores'
+import { COMO_ACIONAR, colunasDoPainel } from './interruptores'
 import { tocarSomDosInterruptores } from './somDosInterruptores'
 import './interruptores.css'
 
@@ -41,6 +42,12 @@ export function BaseDosInterruptores({ interruptores }: { interruptores: Interru
 }
 
 export interface PropsDoPainel {
+  /** O fusível que falta (29/11): o encaixe da caixa do fusível. `null` = a vista não o trouxe. */
+  pecaQueFalta?: EncaixeNaVista | null
+  /** O item da mão pode ir para a caixa do fusível (o tracejado acende, como nos outros encaixes). */
+  alvoDaPeca?: boolean
+  /** Tocar na caixa do fusível: pôr o item da mão. Ausente = só para ver. */
+  onTocarEncaixe?: (encaixeId: string, botao: HTMLButtonElement) => void
   interruptores: InterruptoresNaVista
   resolvido: boolean
   /** Ausente = só para ver (o editor e o resumo). */
@@ -78,7 +85,71 @@ function textoDosAcesos(luzes: readonly boolean[]): string {
 
 /** O nome de cada controle (29/11): o que o leitor de tela diz e o verbo do painel. */
 const NOME_NA_CELULA: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'Alavanca', botao: 'Botão', disjuntor: 'Disjuntor' }
-const COMO_ACIONAR: Readonly<Record<ControleDosInterruptores, string>> = { alavanca: 'puxe as alavancas', botao: 'aperte os botões', disjuntor: 'vire os disjuntores' }
+/** O que dura a entrada do fusível que acaba de assentar (a tampa gira e assenta). */
+const ASSENTAR_MS = 480
+
+/**
+ * A caixa do fusível (29/11), à direita da chapa e ligada a ela por um
+ * conduíte: a base escura com o soquete de porcelana. Vazia, a rosca escura com
+ * o contorno tracejado (o botão do encaixe); posto, o fusível de rosca com a
+ * tampa de metal e a janelinha de mica.
+ */
+function FusivelDoPainel({ caixa, placa, material, posto, assentando, encaixe, alvo, onTocar }: {
+  caixa: Caixa
+  placa: Caixa
+  material: InterruptoresNaVista['material']
+  posto: boolean
+  assentando: boolean
+  encaixe: EncaixeNaVista | null
+  alvo: boolean
+  onTocar: ((encaixeId: string, botao: HTMLButtonElement) => void) | undefined
+}) {
+  const conduite: Caixa = { x: placa.x + placa.largura - 6, y: caixa.y + caixa.altura / 2 - 7, largura: caixa.x - (placa.x + placa.largura) + 12, altura: 14 }
+  const desenho = (
+    <svg viewBox="0 0 84 120" aria-hidden="true" focusable="false">
+      <rect x="4" y="4" width="76" height="112" rx="10" className="qpz-int__fusivel-base" />
+      <circle cx="42" cy="15" r="3.2" className="qpz-int__fusivel-rebite" />
+      <circle cx="42" cy="105" r="3.2" className="qpz-int__fusivel-rebite" />
+      <circle cx="42" cy="60" r="28" className="qpz-int__fusivel-porcelana" />
+      {posto ? (
+        <g className="qpz-int__fusivel-peca">
+          <circle cx="42" cy="60" r="21" className="qpz-int__fusivel-tampa" />
+          <circle cx="42" cy="60" r="11" className="qpz-int__fusivel-mica" />
+          <path d="M35 61Q42 53 49 61" className="qpz-int__fusivel-fio" />
+        </g>
+      ) : (
+        <>
+          <circle cx="42" cy="60" r="18" className="qpz-int__fusivel-rosca" />
+          <circle cx="42" cy="60" r="22" className="qpz-int__fusivel-tracejado" />
+        </>
+      )}
+    </svg>
+  )
+  return (
+    <>
+      <span className="qpz-int__conduite" style={noQuadro(conduite)} aria-hidden="true" />
+      {!posto && encaixe !== null && onTocar !== undefined ? (
+        <button
+          type="button"
+          className={classes('qpz-int__fusivel', 'is-vazio', alvo && 'is-pode')}
+          style={noQuadro(caixa)}
+          data-material={material}
+          data-alvo="encaixe"
+          data-enc={encaixe.id}
+          aria-label={`A caixa do fusível que falta${alvo ? ': ponha o fusível da mão' : ': ache o fusível e encaixe aqui'}`}
+          onClick={(evento) => onTocar(encaixe.id, evento.currentTarget)}
+        >
+          {desenho}
+        </button>
+      ) : (
+        <span className={classes('qpz-int__fusivel', !posto && 'is-vazio', assentando && 'is-assentando')} style={noQuadro(caixa)} data-material={material} aria-hidden="true">
+          {desenho}
+        </span>
+      )}
+    </>
+  )
+}
+
 
 /** A seta anda quantas células; 0 = não é seta (ou sai da grade pelo lado). */
 function passoDaSeta(evento: KeyboardEvent, i: number, quantos: number): number {
@@ -92,14 +163,31 @@ function passoDaSeta(evento: KeyboardEvent, i: number, quantos: number): number 
   return 0
 }
 
-export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, teclado }: PropsDoPainel) {
-  const { luzes, material, desenho, controle } = interruptores
+export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, teclado, pecaQueFalta = null, alvoDaPeca = false, onTocarEncaixe }: PropsDoPainel) {
+  const { luzes: luzesDoPainel, material, desenho, controle } = interruptores
+  // Sem o fusível (29/11), o painel está sem força: os lampiões apagados; a puxada vai ao host, que a recusa e diz o porquê.
+  const falta = interruptores.pecaQueFalta
+  const semForca = falta !== undefined && !falta.posta
+  const luzes = useMemo(() => (semForca ? luzesDoPainel.map(() => false) : luzesDoPainel), [luzesDoPainel, semForca])
   const quantos = luzes.length
   const comPlaqueta = desenho !== null
   const geometria = useMemo(() => geometriaDoPainel(quantos, comPlaqueta), [quantos, comPlaqueta])
   const arte = arteDoLampiao(material)
   const interativo = onPuxar !== undefined && !resolvido
   const caixa = useRef<HTMLDivElement>(null)
+
+  // O fusível acaba de assentar: a tampa entra girando, o estalo do disjuntor, e os lampiões pegam (o efeito das luzes, abaixo).
+  const semForcaAntes = useRef(semForca)
+  const [assentando, setAssentando] = useState(false)
+  useEffect(() => {
+    const antes = semForcaAntes.current
+    semForcaAntes.current = semForca
+    if (!antes || semForca) return
+    setAssentando(true)
+    tocarSomDosInterruptores('disjuntor')
+    const fim = window.setTimeout(() => setAssentando(false), ASSENTAR_MS)
+    return () => window.clearTimeout(fim)
+  }, [semForca])
 
   // Quantas vezes cada lampião acendeu desde que o painel abriu: o vidro e a chama renascem e a chama "pega".
   // Os que já estavam acesos ao abrir não fingem acender.
@@ -159,13 +247,13 @@ export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, tecla
   return (
     <div
       ref={caixa}
-      className={classes('qpz-int', resolvido && 'is-resolvido', !interativo && 'is-parado')}
+      className={classes('qpz-int', resolvido && 'is-resolvido', !interativo && 'is-parado', semForca && 'is-sem-forca')}
       data-material={material}
       data-controle={controle}
       data-arranjo={geometria.arranjo}
       style={{ '--int-curso': CURSO_DO_PUNHO } as CSSProperties}
       role="group"
-      aria-label={interativo ? `Painel de lampiões: ${COMO_ACIONAR[controle]} ${como}` : 'Painel de lampiões'}
+      aria-label={semForca ? 'Painel de lampiões, sem força: falta o fusível na caixa ao lado' : interativo ? `Painel de lampiões: ${COMO_ACIONAR[controle]} ${como}` : 'Painel de lampiões'}
     >
       <div className="qpz-int__claroes" aria-hidden="true">
         {geometria.celulas.map((celula, i) => (
@@ -223,6 +311,7 @@ export function PainelDeInterruptores({ interruptores, resolvido, onPuxar, tecla
           </button>
         )
       })}
+      {falta !== undefined && <FusivelDoPainel caixa={caixaDoFusivel(geometria.placa)} placa={geometria.placa} material={material} posto={!semForca} assentando={assentando} encaixe={pecaQueFalta} alvo={alvoDaPeca && !resolvido} onTocar={onTocarEncaixe} />}
       <div className="qpz-int__brilho" style={noQuadro(geometria.placa)} aria-hidden="true" />
       <span className="qpz-int__leitor" aria-live="polite">
         {textoDosAcesos(luzes)}

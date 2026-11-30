@@ -32,6 +32,7 @@ import { certosDepoisDaNota, teclasDoPiano } from './piano/piano'
 import { acionadosNoProgresso, comAcionamento, cooperacaoDoPuzzle, todosAcesos } from './cooperacao/cooperacao'
 import { alinhadas, errosNoProgresso, girarAneis, giratoriasDoPuzzle } from './giratorias/giratorias'
 import { batemComOAlvo, interruptoresDoPuzzle, luzesNoProgresso, puxar } from './interruptores/interruptores'
+import { encaixeDoFusivelDoPainelNoPuzzle, faltaNoPainel } from './interruptores/fusivel'
 import { AGUA, aindaDaReceita, bateComOAlvo, cabeIngrediente, comecoDaMistura, despejo, idsPostos, ingredientesPerdidos, misturaDoPuzzle, misturaNoProgresso, partesVazias, total } from './mistura/mistura'
 import { camadasDoPuzzle, giroAoPousar, girado, mesaCerta, mesaNoProgresso } from './camadas/camadas'
 import { comUltima, deslizantesDoPuzzle, deslizar, ENCAIXE_DA_PECA_QUE_FALTA, encaixeDaPecaNoPuzzle, tabuleiroCerto, tabuleiroNoProgresso } from './deslizantes/deslizantes'
@@ -40,6 +41,7 @@ import { bolinhaDoPuzzle, caixaNoProgresso, inclinarNaCaixa, labirintoDaBolinha,
 import { encaixeDoEspelhoNoPuzzle, espelhosCertos, espelhosDoPuzzle, espelhosNoProgresso, faltaNosEspelhos, indicesMoveis, mexerNosEspelhos, tabuleiroDosEspelhos } from './espelhos/espelhos'
 import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosCertos, fiosDoPuzzle, fiosNoProgresso, girarNaPlaca, ligarNaPlaca } from './fios/fios'
 import { aplicarPino, caixaDeMusicaDoPuzzle, gradeDaCaixa, melodiaBate } from './caixaDeMusica/caixaDeMusica'
+import { aplicarEmpurrao, estatuasDoPuzzle, estatuasNasMarcas, recomecarAsEstatuas, salaDasEstatuas } from './estatuas/estatuas'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -52,6 +54,7 @@ import type {
   EspelhosDoPuzzle,
   FiosDoPuzzle,
   CaixaDeMusicaDoPuzzle,
+  EstatuasDoPuzzle,
   CombinacaoDoPuzzle,
   ContextoDoMotor,
   CooperacaoDoPuzzle,
@@ -110,7 +113,7 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null && estatuasDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -197,10 +200,13 @@ export function agirNoPuzzle(
   const espelhos = espelhosDoPuzzle(puzzle)
   const placaDeFios = fiosDoPuzzle(puzzle)
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null
+  const estatuas = estatuasDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null
   switch (acao.tipo) {
+    case 'empurrar':
+      return estatuas === null ? recusa(progresso, mochila, 'mudou') : empurrarEstatua(puzzle, estatuas, progresso, mochila, acao, contexto)
     case 'pino':
       return caixaDeMusica === null ? recusa(progresso, mochila, 'mudou') : mexerNoCilindro(puzzle, caixaDeMusica, progresso, mochila, acao, contexto)
     case 'girarFio':
@@ -220,6 +226,8 @@ export function agirNoPuzzle(
       // Nos espelhos e nos fios, só a peça que falta (quando ela está fora), na casa tracejada dela.
       if (espelhos !== null) return porAPecaQueFalta(puzzle, encaixeDoEspelhoNoPuzzle(puzzle, espelhos), progresso, mochila, acao, contexto, (agora) => espelhosCertos(espelhosNoProgresso(agora, espelhos), espelhos))
       if (placaDeFios !== null) return porAPecaQueFalta(puzzle, encaixeDoFusivelNoPuzzle(puzzle, placaDeFios), progresso, mochila, acao, contexto, (agora) => fiosCertos(fiosNoProgresso(agora, placaDeFios), placaDeFios))
+      // No painel de lampiões, o fusível que falta (29/11), na caixa dele.
+      if (interruptores !== null) return porAPecaQueFalta(puzzle, encaixeDoFusivelDoPainelNoPuzzle(puzzle, interruptores), progresso, mochila, acao, contexto, (agora) => batemComOAlvo(luzesNoProgresso(agora, interruptores), interruptores))
       // Na mesa de luz a lâmina vai pela pilha (`empilhar`): o host acha o encaixe dela.
       return semEncaixes || camadas !== null ? recusa(progresso, mochila, 'mudou') : por(puzzle, progresso, mochila, acao, contexto)
     case 'tirar':
@@ -254,6 +262,7 @@ export function agirNoPuzzle(
     case 'recomecar':
       // Na mistura, a bancada recomeça; no labirinto da bolinha, a bolinha volta ao começo.
       if (bolinha !== null) return recomecarACaixa(puzzle, bolinha, progresso, mochila, contexto)
+      if (estatuas !== null) return recomecarASala(puzzle, estatuas, progresso, mochila, contexto)
       return mistura === null ? recusa(progresso, mochila, 'mudou') : recomecarBancada(puzzle, mistura, progresso, mochila, contexto)
   }
 }
@@ -659,6 +668,32 @@ function mexerNoCilindro(puzzle: Puzzle, caixa: CaixaDeMusicaDoPuzzle, progresso
   return fim(a)
 }
 
+// ------------------------------------------------------------------ empurrar estátuas
+
+/**
+ * Empurra (ou puxa) uma estátua uma casa. A porta abre quando toda marca tem
+ * estátua. A estátua que não anda para esse lado não conta nem castiga.
+ */
+function empurrarEstatua(puzzle: Puzzle, estatuas: EstatuasDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'empurrar' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const feito = aplicarEmpurrao(progresso.estatuas, estatuas, acao, contexto.quem)
+  if (feito === 'mudou') return recusa(progresso, mochila, 'mudou')
+  if (feito === 'travada') return recusa(progresso, mochila, 'estatua_travada')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.estatuas = feito
+  if (estatuasNasMarcas(feito.casas, salaDasEstatuas(estatuas))) resolver(a)
+  else contarMovimento(a, estatuas.castigoACada, 'empurroes')
+  return fim(a)
+}
+
+/** O Recomeçar da sala: as estátuas voltam ao começo (os empurrões continuam contando). */
+function recomecarASala(puzzle: Puzzle, estatuas: EstatuasDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], contexto: ContextoDoMotor): ResultadoDoMotor {
+  const nova = recomecarAsEstatuas(progresso.estatuas, estatuas)
+  if (nova === null) return recusa(progresso, mochila, 'sala_no_comeco')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.estatuas = nova
+  return fim(a)
+}
+
 // ------------------------------------------------------------------ o labirinto da bolinha
 
 /**
@@ -698,6 +733,9 @@ function recomecarACaixa(puzzle: Puzzle, bolinha: BolinhaDoPuzzle, progresso: Pr
  */
 function puxarAlavanca(puzzle: Puzzle, interruptores: InterruptoresDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], alavanca: number, contexto: ContextoDoMotor): ResultadoDoMotor {
   if (!Number.isInteger(alavanca) || alavanca < 0 || alavanca >= interruptores.quantos) return recusa(progresso, mochila, 'mudou')
+  // Sem o fusível (29/11), o painel está sem força: a puxada não vira nada nem conta para o castigo.
+  const falta = faltaNoPainel(puzzle, interruptores, progresso)
+  if (falta !== null && !falta.posta) return recusa(progresso, mochila, 'sem_forca')
   const luzes = puxar(luzesNoProgresso(progresso, interruptores), alavanca, interruptores)
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.luzes = luzes
@@ -977,7 +1015,7 @@ const CHAVE_DOS_MOVIMENTOS = 'movimentos'
  * Mais um giro ou uma puxada: com o castigo a cada N ligado, o N-ésimo (e o 2N-ésimo...)
  * castiga quem mexeu, com o castigo da ficha (29/11). O movimento que resolve não castiga.
  */
-function contarMovimento(a: Andamento, aCada: number | undefined, em: 'giros' | 'puxadas'): void {
+function contarMovimento(a: Andamento, aCada: number | undefined, em: 'giros' | 'puxadas' | 'empurroes'): void {
   const antes = a.progresso.controles?.[CHAVE_DOS_MOVIMENTOS]
   const feitos = (typeof antes === 'number' ? antes : 0) + 1
   a.progresso.controles = { ...(a.progresso.controles ?? {}), [CHAVE_DOS_MOVIMENTOS]: feitos }

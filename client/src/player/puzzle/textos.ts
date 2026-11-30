@@ -4,9 +4,10 @@
  * tela só escolhe onde mostrar.
  */
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
+import { comoAcionarNoComeco } from '../../puzzles/interruptores/interruptores'
 import { TEXTO_DO_CASTIGO_PADRAO } from '../../puzzles/padroes'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
-import type { AoErrarNaMistura, VistaDoPuzzle } from '../../puzzles/tipos'
+import type { AoErrarNaMistura, ControleDosInterruptores, VistaDoPuzzle } from '../../puzzles/tipos'
 import type { CastigoNaTela, ErroNaTela } from './tipos'
 
 /** O aviso da mochila na mistura: na receita, os itens vão aos frascos; nos outros modos, a bancada não leva nada. */
@@ -38,8 +39,18 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // As estátuas: os empurrões feitos (todos veem a sala), quantas marcas já têm estátua e se a sala travou.
+  const sala = vista.estatuas
+  if (sala !== undefined) {
+    const empurroes = `${sala.empurroes} ${sala.empurroes === 1 ? 'empurrão' : 'empurrões'}`
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${empurroes}.` }
+    if (sala.presa) return { destaque: 'Uma estátua travou.', resto: ' Daqui ela não chega mais à marca: o Recomeçar põe a sala como estava.' }
+    const noLugar = sala.casas.filter((casa) => sala.marcas.includes(casa)).length
+    const pedido = `${sala.puxar ? 'Empurre ou puxe' : 'Empurre'} as estátuas até ${sala.marcas.length === 1 ? 'a marca do chão' : 'as marcas do chão'}.`
+    return { destaque: sala.empurroes > 0 ? `${empurroes}, ${noLugar} de ${sala.marcas.length} no lugar.` : '', resto: `${sala.empurroes > 0 ? ' ' : ''}${pedido}` }
+  }
   // A caixa de música: os movimentos feitos (todos veem o tambor); a partitura está na tampa ou em outro lugar.
   const caixa = vista.caixaDeMusica
   if (caixa !== undefined) {
@@ -108,8 +119,12 @@ export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolv
   // Os interruptores também não contam quantos estão certos: o jogador vê os lampiões.
   const interruptores = vista.interruptores
   if (interruptores !== undefined) {
-    if (interruptores.objetivo === 'todas') return { destaque: '', resto: 'Puxe as alavancas até todos os lampiões acenderem.' }
-    return { destaque: '', resto: interruptores.desenho !== null ? 'Puxe as alavancas até os lampiões ficarem como na plaqueta.' : 'Puxe as alavancas até os lampiões ficarem como a pista pede.' }
+    // Sem o fusível (29/11), o painel não acende nada: a tela diz o que falta.
+    if (interruptores.pecaQueFalta !== undefined && !interruptores.pecaQueFalta.posta) return { destaque: 'Sem força.', resto: ' Falta o fusível na caixa ao lado do painel.' }
+    // O verbo segue o controle (29/11): aperte os botões, vire os disjuntores.
+    const como = comoAcionarNoComeco(interruptores.controle)
+    if (interruptores.objetivo === 'todas') return { destaque: '', resto: `${como} até todos os lampiões acenderem.` }
+    return { destaque: '', resto: interruptores.desenho !== null ? `${como} até os lampiões ficarem como na plaqueta.` : `${como} até os lampiões ficarem como a pista pede.` }
   }
   // A cooperação: cada um no seu ponto, todos dentro da mesma janela. No teste, o mestre aciona todos.
   const cooperacao = vista.cooperacao
@@ -142,7 +157,7 @@ function tracos(n: number): string {
 }
 
 /** Por que errou: a tranca da Ordem certa, o pedestal da Troca de peso, ou a combinação (os textos do v2). */
-export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErrar?: AoErrarNaMistura): string {
+export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErrar?: AoErrarNaMistura, controle: ControleDosInterruptores = 'alavanca'): string {
   if (em === 'mistura') return aoErrar === 'recomeca' ? 'O receptáculo cospe a mistura: a bancada inteira volta ao começo.' : 'O receptáculo cospe a mistura: ela não era a certa.'
   if (em === 'ordem') return 'A tranca não cede: a ordem está errada.'
   if (em === 'combinacao') return 'A trava não cede.'
@@ -150,7 +165,8 @@ export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErra
   if (em === 'sequencia') return 'Os botões voltam para cima: a sequência recomeça.'
   // O castigo a cada N movimentos e a queda (29/11): o mestre ligou na ficha.
   if (em === 'giros') return 'O medalhão range e trava um instante: foram giros demais.'
-  if (em === 'puxadas') return 'O painel dá um estalo seco: foram puxadas demais.'
+  if (em === 'empurroes') return 'Um estrondo de pedra na sala: foram empurrões demais.'
+  if (em === 'puxadas') return `O painel dá um estalo seco: foram ${controle === 'botao' ? 'apertos' : controle === 'disjuntor' ? 'viradas' : 'puxadas'} demais.`
   if (em === 'queda') return 'A bolinha cai no buraco, e algo dispara lá dentro.'
   if (soma === 0) return 'Você tira a joia sem nada no lugar: o pedestal sobe de estalo.'
   return `O pedestal ${soma < pedido ? 'sobe' : 'afunda'}: ${tracos(soma)} não é ${tracos(pedido)}.`

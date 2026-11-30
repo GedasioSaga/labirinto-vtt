@@ -102,6 +102,7 @@ import { bolinhaDoPuzzle, labirintoDaBolinha, minimoDeInclinacoes, NOME_DA_BOLIN
 import { espelhosDoPuzzle, NOME_DOS_ESPELHOS, textoDaConferencia, textoDoTabuleiro as textoDoTabuleiroDeLuz, textoDosEspelhos } from '../puzzles/espelhos/espelhos'
 import { fiosDoPuzzle, NOME_DOS_FIOS, textoDaConferencia as textoDaConferenciaDosFios, textoDaPlaca, textoDosFios } from '../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, melodiaEmNotas, gradeDaCaixa, NOME_DA_CAIXA_DE_MUSICA, textoDaCaixaDeMusica, textoDaMelodia } from '../puzzles/caixaDeMusica/caixaDeMusica'
+import { estatuasDoPuzzle, NOME_DAS_ESTATUAS, textoDasEstatuas, textoDaSala } from '../puzzles/estatuas/estatuas'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../puzzles/relevo/relevo'
@@ -896,6 +897,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   // A sombra projetada: os movimentos e quantos recortes estão no lugar (só o mestre vê isso).
   const sombraProjetada = sombraDoPuzzle(puzzle)
   if (sombraProjetada !== null) return textoDaBancadaDaSombra(sombraProjetada, progresso)
+  // As estátuas: os empurrões, quantas marcas têm estátua e se a sala travou (só o mestre vê isso).
+  const salaDasEstatuas = estatuasDoPuzzle(puzzle)
+  if (salaDasEstatuas !== null) return textoDasEstatuas(salaDasEstatuas, progresso)
   // A caixa de música: os movimentos e quantos furos do tambor já estão como a partitura pede (só o mestre vê isso).
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   if (caixaDeMusica !== null) return textoDaCaixaDeMusica(caixaDeMusica, progresso)
@@ -960,7 +964,15 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   const gradeDeLuz = espelhosDoPuzzle(puzzle)
   const painelDosFios = fiosDoPuzzle(puzzle)
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
-  const linhas: readonly { rotulo: string; valor: string }[] = caixaDeMusica !== null ? [
+  const daSala = estatuasDoPuzzle(puzzle)
+  const linhas: readonly { rotulo: string; valor: string }[] = daSala !== null ? [
+    // As estátuas: a sala e a regra de puxar (o jogador vê a sala inteira).
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DAS_ESTATUAS}: ${textoDaSala(daSala)}` },
+    { rotulo: 'Regra', valor: daSala.puxar ? 'Empurrar e puxar' : 'Só empurrar (com espaço atrás)' },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : caixaDeMusica !== null ? [
     // A caixa de música: o mestre lê a melodia por extenso (o jogador só tem a partitura, se ela estiver na tampa).
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DA_CAIXA_DE_MUSICA}: ${textoDaMelodia(caixaDeMusica)}` },

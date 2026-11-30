@@ -31,6 +31,8 @@ import { SecaoBolinha } from './FichaDoEditor/SecaoBolinha'
 import { SecaoEspelhos } from './FichaDoEditor/SecaoEspelhos'
 import { SecaoFios } from './FichaDoEditor/SecaoFios'
 import { SecaoCaixaDeMusica } from './FichaDoEditor/SecaoCaixaDeMusica'
+import { SecaoEstatuas } from './FichaDoEditor/SecaoEstatuas'
+import { estatuasDoPuzzle, textoDaSala } from '../../puzzles/estatuas/estatuas'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaResolvida, textoDaMelodia } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { fiosDoPuzzle, fiosResolvidos, textoDaPlaca } from '../../puzzles/fios/fios'
 import { espelhosDoPuzzle, espelhosResolvidos, textoDoTabuleiro as textoDoTabuleiroDeLuz } from '../../puzzles/espelhos/espelhos'
@@ -455,10 +457,11 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
   const espelhos = espelhosDoPuzzle(puzzle)
   const fios = fiosDoPuzzle(puzzle)
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
+  const estatuas = estatuasDoPuzzle(puzzle)
   // O medalhão, o painel de lampiões, os pontos da cooperação, a mesa de luz e o tabuleiro não usam o visual, a troca de peso, o castigo nem a biblioteca de peças.
   // O castigo a cada N giros ou puxadas, ou a cada queda da bolinha (29/11): aí o "Se errar" aparece.
   const castigaAoMexer = (giratorias?.castigoACada ?? 0) > 0 || (interruptores?.castigoACada ?? 0) > 0 || (bolinha?.castigoNaQueda === true && bolinha.buracos)
-  const semPecas = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || fios !== null || caixaDeMusica !== null
+  const semPecas = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || fios !== null || caixaDeMusica !== null || estatuas !== null
   const solucaoDaCaixa = bolinha === null ? null : solucaoDaBolinha(labirintoDaBolinha(bolinha), bolinha.aoCair)
   const minimoDoComeco = deslizantes === null ? null : minimoDeLances(comecoDasDeslizantes(deslizantes), deslizantes)
   const relevo = ehRelevo(puzzle.visual) ? puzzle.visual : null
@@ -509,7 +512,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
               </div>
             </header>
             <p className={classes('pze-aviso', aviso?.tipo === 'error' && 'pze-aviso--perigo')} role="status" aria-live="polite">
-              {aviso?.texto ?? (caixaDeMusica !== null ? 'O quadro mostra o tambor como o jogador o encontra; a manivela toca o que está nele. Ver resolvido mostra o tambor certo; Ctrl+Z desfaz.' : fios !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra um jeito de resolver; Ctrl+Z desfaz.' : espelhos !== null ? 'O quadro mostra a grade como o jogador a encontra. Ver resolvido mostra a solução mais curta; Ctrl+Z desfaz.' : bolinha !== null ? 'O quadro mostra a caixa como o jogador a encontra. Ver resolvido traça a rota mais curta; Ctrl+Z desfaz.' : sombra !== null ? 'O quadro mostra a bancada como o jogador a encontra. Ver resolvido mostra a sombra fechada na moldura; Ctrl+Z desfaz.' : deslizantes !== null ? 'O quadro mostra o tabuleiro como o jogador o encontra. Ver resolvido mostra a figura pronta; Ctrl+Z desfaz.' : camadas !== null ?'O quadro mostra todas as lâminas na mesa, como pousam. Ver resolvido mostra a figura fechada; Ctrl+Z desfaz.' : mistura !== null ?'O quadro mostra a bancada como o jogador a encontra. A ficha mostra o caminho mais curto até o alvo; Ctrl+Z desfaz.' : cooperacao !== null ? 'O quadro mostra os pontos como o jogador os encontra. Ver resolvido mostra todos os lampiões acesos; Ctrl+Z desfaz.' : interruptores !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra os lampiões como o objetivo pede; Ctrl+Z desfaz.' : giratorias !== null ? 'O quadro mostra o medalhão como o jogador o encontra. Ver resolvido mostra o desenho fechado; Ctrl+Z desfaz.' : relevo !== null ? 'Clique numa placa do painel para ela faltar ou voltar. Teclado: Tab anda pelas placas, Enter troca, Ctrl+Z desfaz.' : ehCombinacao ?'Arraste o controle no quadro. Teclado: setas movem, + e − mudam o tamanho, Ctrl+Z desfaz.' : 'Arraste os encaixes no quadro. Teclado: setas movem, + e − mudam o tamanho, Delete tira, Ctrl+Z desfaz.')}
+              {aviso?.texto ?? (estatuas !== null ? 'O quadro mostra a sala como o jogador a encontra. Ver resolvido mostra uma estátua em cada marca; Testar como jogador deixa empurrar. Ctrl+Z desfaz.' : caixaDeMusica !== null ? 'O quadro mostra o tambor como o jogador o encontra; a manivela toca o que está nele. Ver resolvido mostra o tambor certo; Ctrl+Z desfaz.' : fios !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra um jeito de resolver; Ctrl+Z desfaz.' : espelhos !== null ? 'O quadro mostra a grade como o jogador a encontra. Ver resolvido mostra a solução mais curta; Ctrl+Z desfaz.' : bolinha !== null ? 'O quadro mostra a caixa como o jogador a encontra. Ver resolvido traça a rota mais curta; Ctrl+Z desfaz.' : sombra !== null ? 'O quadro mostra a bancada como o jogador a encontra. Ver resolvido mostra a sombra fechada na moldura; Ctrl+Z desfaz.' : deslizantes !== null ? 'O quadro mostra o tabuleiro como o jogador o encontra. Ver resolvido mostra a figura pronta; Ctrl+Z desfaz.' : camadas !== null ?'O quadro mostra todas as lâminas na mesa, como pousam. Ver resolvido mostra a figura fechada; Ctrl+Z desfaz.' : mistura !== null ?'O quadro mostra a bancada como o jogador a encontra. A ficha mostra o caminho mais curto até o alvo; Ctrl+Z desfaz.' : cooperacao !== null ? 'O quadro mostra os pontos como o jogador os encontra. Ver resolvido mostra todos os lampiões acesos; Ctrl+Z desfaz.' : interruptores !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra os lampiões como o objetivo pede; Ctrl+Z desfaz.' : giratorias !== null ? 'O quadro mostra o medalhão como o jogador o encontra. Ver resolvido mostra o desenho fechado; Ctrl+Z desfaz.' : relevo !== null ? 'Clique numa placa do painel para ela faltar ou voltar. Teclado: Tab anda pelas placas, Enter troca, Ctrl+Z desfaz.' : ehCombinacao ?'Arraste o controle no quadro. Teclado: setas movem, + e − mudam o tamanho, Ctrl+Z desfaz.' : 'Arraste os encaixes no quadro. Teclado: setas movem, + e − mudam o tamanho, Delete tira, Ctrl+Z desfaz.')}
             </p>
             <div className="pze-corpo">
               <div className="pze-ficha-col">
@@ -530,7 +533,10 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                 ) : (
                   <>
                     <SecaoMecanica puzzle={puzzle} mudar={mudar} />
-                    {caixaDeMusica !== null ? (
+                    {estatuas !== null ? (
+                      // As estátuas não usam encaixes nem troca de peso: só a sala.
+                      <SecaoEstatuas puzzle={puzzle} mudar={mudar} />
+                    ) : caixaDeMusica !== null ? (
                       // A caixa de música não usa encaixes nem troca de peso: só o tambor e a partitura.
                       <SecaoCaixaDeMusica puzzle={puzzle} mudar={mudar} />
                     ) : fios !== null ? (
@@ -585,10 +591,18 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                   onMudar={mudar}
                   onTirar={tirarEncaixe}
                   verResolvido={verResolvido}
-                  onImagemSolta={(arquivo) => void (caixaDeMusica !== null ? avisar('A caixa de música não usa imagem.') : fios !== null ? avisar('O painel dos fios não usa imagem.') : espelhos !== null ? avisar('O tabuleiro dos espelhos não usa imagem.') : bolinha !== null ? avisar('A caixa da bolinha não usa imagem.') : sombra !== null ? usarImagemDaSombra(() => fundoDoPuzzleDoArquivo(arquivo)) : deslizantes !== null ? usarImagemDasDeslizantes(() => fundoDoPuzzleDoArquivo(arquivo)) : camadas !== null ?usarImagemDasCamadas(() => fundoDoPuzzleDoArquivo(arquivo)) : mistura !== null ?avisar('A bancada de mistura não usa imagem.') : cooperacao !== null ? avisar('Os pontos da cooperação não usam imagem.') : interruptores !== null ? avisar('O painel de lampiões não usa imagem.') : giratorias !== null ? usarImagemDasGiratorias(() => fundoDoPuzzleDoArquivo(arquivo)) : relevo !== null ? usarImagemDoRelevo(() => fundoDoPuzzleDoArquivo(arquivo)) : usarImagem(() => fundoDoPuzzleDoArquivo(arquivo)))}
+                  onImagemSolta={(arquivo) => void (estatuas !== null ? avisar('A sala das estátuas não usa imagem.') : caixaDeMusica !== null ? avisar('A caixa de música não usa imagem.') : fios !== null ? avisar('O painel dos fios não usa imagem.') : espelhos !== null ? avisar('O tabuleiro dos espelhos não usa imagem.') : bolinha !== null ? avisar('A caixa da bolinha não usa imagem.') : sombra !== null ? usarImagemDaSombra(() => fundoDoPuzzleDoArquivo(arquivo)) : deslizantes !== null ? usarImagemDasDeslizantes(() => fundoDoPuzzleDoArquivo(arquivo)) : camadas !== null ?usarImagemDasCamadas(() => fundoDoPuzzleDoArquivo(arquivo)) : mistura !== null ?avisar('A bancada de mistura não usa imagem.') : cooperacao !== null ? avisar('Os pontos da cooperação não usam imagem.') : interruptores !== null ? avisar('O painel de lampiões não usa imagem.') : giratorias !== null ? usarImagemDasGiratorias(() => fundoDoPuzzleDoArquivo(arquivo)) : relevo !== null ? usarImagemDoRelevo(() => fundoDoPuzzleDoArquivo(arquivo)) : usarImagem(() => fundoDoPuzzleDoArquivo(arquivo)))}
                   onAviso={avisar}
                 />
-                {caixaDeMusica !== null ? (
+                {estatuas !== null ? (
+                  <div className="pze-barra">
+                    <span>{textoDaSala(estatuas)}</span>
+                    <Botao tamanho="p" aria-pressed={verResolvido} onClick={() => setVerResolvido((antes) => !antes)}>
+                      {verResolvido ? 'Ver o começo' : 'Ver resolvido'}
+                    </Botao>
+                    <span className="pze-nota">{verResolvido ? 'Assim fica a sala resolvida: uma estátua em cada marca.' : 'As estátuas como o jogador as encontra.'}</span>
+                  </div>
+                ) : caixaDeMusica !== null ? (
                   <div className="pze-barra">
                     <span>{textoDaMelodia(caixaDeMusica)}</span>
                     <Botao tamanho="p" aria-pressed={verResolvido} disabled={caixaDeMusicaResolvida(caixaDeMusica) === null} onClick={() => setVerResolvido((antes) => !antes)}>

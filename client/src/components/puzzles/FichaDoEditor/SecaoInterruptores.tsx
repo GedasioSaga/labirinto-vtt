@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoSeg } from '../../grimorio/CampoSeg'
-import { colunasDoPainel, interruptoresDoPuzzle, lerInterruptores, NOME_DA_LIGACAO, NOME_DO_CONTROLE, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, sementeNova, viradosPor } from '../../../puzzles/interruptores/interruptores'
+import { colunasDoPainel, comecoDosInterruptores, interruptoresDoPuzzle, lerInterruptores, NOME_DA_LIGACAO, NOME_DO_CONTROLE, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, problemaDoComecoAMao, sementeNova, viradosPor } from '../../../puzzles/interruptores/interruptores'
+import { nomeDoFusivelDoPainel } from '../../../puzzles/interruptores/fusivel'
 import { CONTROLES_DOS_INTERRUPTORES, INTERRUPTORES_MAX, INTERRUPTORES_MIN, LIGACOES_DOS_INTERRUPTORES, MATERIAIS_DOS_INTERRUPTORES, OBJETIVOS_DOS_INTERRUPTORES, type ControleDosInterruptores, type InterruptoresDoPuzzle } from '../../../puzzles/tipos'
 import { comInterruptores } from '../edicao'
 import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
@@ -58,6 +59,16 @@ function GradeDeLampioes({ quantos, rotulo, aceso, destaque = null, nome, onToca
 
 /** Alavanca, botão de apertar ou disjuntor (29/11): só a arte e o som mudam. */
 const OPCOES_DO_CONTROLE: readonly { valor: ControleDosInterruptores; rotulo: string }[] = CONTROLES_DOS_INTERRUPTORES.map((controle) => ({ valor: controle, rotulo: NOME_DO_CONTROLE[controle] }))
+/** O começo (29/11): o sorteado pela semente ou montado à mão, lampião por lampião. */
+const OPCOES_DO_COMECO: readonly { valor: 'sorteado' | 'mao'; rotulo: string }[] = [
+  { valor: 'sorteado', rotulo: 'Sorteado' },
+  { valor: 'mao', rotulo: 'Montado à mão' },
+]
+/** O fusível que falta (29/11), como nos fios. */
+const OPCOES_DO_FUSIVEL: readonly { valor: 'dentro' | 'fora'; rotulo: string }[] = [
+  { valor: 'dentro', rotulo: 'Já vem no painel' },
+  { valor: 'fora', rotulo: 'Está fora: vira um item' },
+]
 
 export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
   const interruptores = interruptoresDoPuzzle(puzzle)
@@ -68,6 +79,8 @@ export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
   const alavanca = ligando !== null && ligando < quantos ? ligando : null
   /** Uma mudança no painel, relida pelo leitor (as ligações e o desenho acompanham o número de lampiões). */
   const controle = interruptores.controle ?? 'alavanca'
+  const comecoAMao = interruptores.comeco !== undefined
+  const problemaDoComeco = problemaDoComecoAMao(interruptores)
   const trocar = (mudanca: Partial<InterruptoresDoPuzzle>) => mudar((atual) => comInterruptores(atual, (antes) => lerInterruptores({ ...antes, ...mudanca }) ?? antes))
 
   const tocarNaRegra = (i: number) => {
@@ -127,10 +140,46 @@ export function SecaoInterruptores({ puzzle, mudar }: PropsDaSecao) {
           />
         </div>
       )}
-      <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>
-        Embaralhar de novo
-      </Botao>
-      <CampoDoCastigoACada aCada={interruptores.castigoACada ?? 0} movimentos="puxadas" onChange={(castigoACada) => trocar({ castigoACada })} />
+      <CampoSeg
+        rotulo="Começo"
+        opcoes={OPCOES_DO_COMECO}
+        valor={comecoAMao ? 'mao' : 'sorteado'}
+        onChange={(valor) => {
+          // À mão, a grade parte do sorteado de agora; de volta ao sorteado, o começo à mão sai.
+          if (valor === 'mao' && !comecoAMao) trocar({ comeco: comecoDosInterruptores({ ...interruptores, comeco: undefined }) })
+          else if (valor === 'sorteado' && comecoAMao) trocar({ comeco: undefined })
+        }}
+      />
+      {comecoAMao ? (
+        <div className="gr-campo">
+          <span className="gr-campo__rot">O começo: clique nos lampiões que o jogador encontra acesos</span>
+          <GradeDeLampioes
+            quantos={quantos}
+            rotulo="O começo"
+            aceso={(i) => interruptores.comeco?.[i] === true}
+            nome={(i) => `Lampião ${i + 1} ${interruptores.comeco?.[i] === true ? 'aceso' : 'apagado'} no começo`}
+            onTocar={(i) => trocar({ comeco: (interruptores.comeco ?? []).map((acesa, k) => (k === i ? !acesa : acesa)) })}
+          />
+          {problemaDoComeco !== null && (
+            <p className="pze-nota pze-nota--perigo" role="status">
+              {problemaDoComeco === 'resolvido'
+                ? 'Esse começo já é o painel resolvido: o jogador começaria pelo sorteado. Acenda ou apague um lampião.'
+                : 'Pela ligação escolhida, esse começo não tem volta: nenhuma combinação leva dele ao objetivo, e o jogador começaria pelo sorteado. Mude um lampião.'}
+            </p>
+          )}
+        </div>
+      ) : (
+        <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>
+          Embaralhar de novo
+        </Botao>
+      )}
+      <CampoSeg rotulo="O fusível que falta" opcoes={OPCOES_DO_FUSIVEL} valor={interruptores.pecaFora === true ? 'fora' : 'dentro'} onChange={(valor) => (valor === 'fora') !== (interruptores.pecaFora === true) && trocar({ pecaFora: valor === 'fora' })} />
+      <p className="pze-nota">
+        {interruptores.pecaFora === true
+          ? `Sem o fusível, o painel fica sem força: nenhum lampião acende e nada se aciona. O fusível de rosca vai para o acervo, na pasta Peça de puzzle, como "${nomeDoFusivelDoPainel(interruptores)}". Esconda num baú, no chão ou com um NPC.`
+          : 'O painel já vem com o fusível e tem força desde o começo.'}
+      </p>
+      <CampoDoCastigoACada aCada={interruptores.castigoACada ?? 0} movimentos={controle === 'botao' ? 'apertos' : controle === 'disjuntor' ? 'viradas' : 'puxadas'} onChange={(castigoACada) => trocar({ castigoACada })} />
       <p className="pze-nota">O jogador começa do embaralho que o quadro mostra, e sempre tem volta. O painel certo destrava o que você escolher em Ao resolver.</p>
     </Secao>
   )

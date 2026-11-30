@@ -7,6 +7,8 @@ import { bolinhaDoPuzzle, labirintoDaBolinha, lerBolinha, NOME_DO_AO_CAIR, NOME_
 import { DESENHOS_DE_FABRICA } from '../../../puzzles/bolinha/labirintos'
 import { AO_CAIR_NA_BOLINHA, LABIRINTOS_DE_FABRICA, LADO_DA_BOLINHA_MAX, LADO_DA_BOLINHA_MIN, MATERIAIS_DA_BOLINHA, type BolinhaDoPuzzle } from '../../../puzzles/tipos'
 import { comBolinha } from '../edicao'
+import { desenhoEmTexto } from '../../../puzzles/bolinha/bolinha'
+import { GradeDoLabirinto } from './GradeDoLabirinto'
 import { Secao, type PropsDaSecao } from './comum'
 
 /**
@@ -58,6 +60,10 @@ export function SecaoBolinha({ puzzle, mudar }: PropsDaSecao) {
             <img className="pze-modelo__arte" src={miniatura({ desenho: 'gerado', fabrica: bolinha.fabrica })} alt="" draggable={false} />
             <span className="pze-modelo__nome">Gerado · {bolinha.lado} x {bolinha.lado}</span>
           </button>
+          <button type="button" className="pze-modelo pze-modelo--disco" aria-pressed={bolinha.desenho === 'mao'} aria-label="Labirinto desenhado à mão" onClick={() => bolinha.desenho !== 'mao' && trocar({ desenho: 'mao', mapa: bolinha.mapa ?? desenhoEmTexto(labirinto) })}>
+            <img className="pze-modelo__arte" src={miniatura({ desenho: 'mao', fabrica: bolinha.fabrica })} alt="" draggable={false} />
+            <span className="pze-modelo__nome">Desenhado à mão</span>
+          </button>
         </div>
       </div>
       {bolinha.desenho === 'gerado' && (
@@ -68,6 +74,7 @@ export function SecaoBolinha({ puzzle, mudar }: PropsDaSecao) {
           </Botao>
         </>
       )}
+      {bolinha.desenho === 'mao' && <GradeDoLabirinto bolinha={bolinha} trocar={trocar} />}
       <CampoSeg rotulo="Material" opcoes={OPCOES_DO_MATERIAL} valor={bolinha.material} onChange={(material) => material !== bolinha.material && trocar({ material })} />
       <CampoLiga rotulo="Buracos" ajuda="Buracos no fundo da caixa, fora da rota mais curta. Cair num deles faz a bolinha voltar." ligado={bolinha.buracos} onChange={(buracos) => trocar({ buracos })} />
       {bolinha.buracos && <CampoSeg rotulo="Ao cair num buraco" opcoes={OPCOES_DO_AO_CAIR} valor={bolinha.aoCair} onChange={(aoCair) => aoCair !== bolinha.aoCair && trocar({ aoCair })} />}

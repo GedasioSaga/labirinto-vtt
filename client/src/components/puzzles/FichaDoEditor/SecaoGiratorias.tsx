@@ -2,9 +2,17 @@ import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoSeg } from '../../grimorio/CampoSeg'
 import { urlDoDisco } from '../../../puzzles/giratorias/arte'
-import { giratoriasDoPuzzle, lerGiratorias, NOME_DO_MATERIAL, NOME_DO_SIMBOLO_DO_ANEL, sementeNova } from '../../../puzzles/giratorias/giratorias'
+import { comecoDasGiratorias, giratoriasDoPuzzle, lerGiratorias, NOME_DO_MATERIAL, NOME_DO_SIMBOLO_DO_ANEL, problemaDoComecoAMao, sementeNova } from '../../../puzzles/giratorias/giratorias'
 import { NOME_DA_CENA } from '../../../puzzles/relevo/arte'
-import { ANEIS_MAX, ANEIS_MIN, CENAS_DO_RELEVO, MATERIAIS_DAS_GIRATORIAS, SIMBOLOS_DO_ANEL, type DesenhoDasGiratorias, type GiratoriasDoPuzzle, type MaterialDasGiratorias, type SimboloDoAnel } from '../../../puzzles/tipos'
+import { ANEIS_MAX, ANEIS_MIN, CENAS_DO_RELEVO, MATERIAIS_DAS_GIRATORIAS, PASSOS_DO_GIRO, SIMBOLOS_DO_ANEL, type DesenhoDasGiratorias, type GiratoriasDoPuzzle, type MaterialDasGiratorias, type SimboloDoAnel } from '../../../puzzles/tipos'
+
+/** O começo (29/11): o sorteado pela semente ou montado à mão, anel por anel. */
+const OPCOES_DO_COMECO: readonly { valor: 'sorteado' | 'mao'; rotulo: string }[] = [
+  { valor: 'sorteado', rotulo: 'Sorteado' },
+  { valor: 'mao', rotulo: 'Montado à mão' },
+]
+/** Quantos graus cada dente do giro vale (8 dentes na volta). */
+const GRAUS_DO_DENTE = 360 / PASSOS_DO_GIRO
 import { comGiratorias } from '../edicao'
 import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
 import { useUmaPorQuadro } from './SecaoRelevo'
@@ -108,9 +116,50 @@ export function SecaoGiratorias({ puzzle, mudar, onImagem }: PropsDaSecao & { on
         ligado={giratorias.vizinhas}
         onChange={(vizinhas) => trocar({ vizinhas })}
       />
-      <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>
-        Embaralhar de novo
-      </Botao>
+      <CampoSeg
+        rotulo="Começo"
+        opcoes={OPCOES_DO_COMECO}
+        valor={giratorias.comeco !== undefined ? 'mao' : 'sorteado'}
+        onChange={(valor) => {
+          // À mão, os anéis partem do sorteado de agora; de volta ao sorteado, o começo à mão sai.
+          if (valor === 'mao' && giratorias.comeco === undefined) trocar({ comeco: comecoDasGiratorias({ ...giratorias, comeco: undefined }) })
+          else if (valor === 'sorteado' && giratorias.comeco !== undefined) trocar({ comeco: undefined })
+        }}
+      />
+      {giratorias.comeco !== undefined ? (
+        <div className="gr-campo">
+          <span className="gr-campo__rot">Quanto cada anel começa girado (o quadro mostra o começo)</span>
+          <div className="pze-comeco-aneis">
+            {giratorias.comeco.map((dentes, anel) => {
+              const nome = nomeDoAnel(anel, giratorias.aneis)
+              const girar = (passo: 1 | -1) => trocar({ comeco: (giratorias.comeco ?? []).map((d, k) => (k === anel ? (d + passo + PASSOS_DO_GIRO) % PASSOS_DO_GIRO : d)) })
+              return (
+                <div key={anel} className="pze-comeco-anel" role="group" aria-label={nome}>
+                  <span className="pze-comeco-anel__nome">{nome}</span>
+                  <Botao tamanho="p" soIcone aria-label={`${nome}: girar o começo para a esquerda`} onClick={() => girar(-1)}>
+                    ‹
+                  </Botao>
+                  <span className="pze-comeco-anel__valor">{dentes === 0 ? 'no lugar' : `${dentes * GRAUS_DO_DENTE}°`}</span>
+                  <Botao tamanho="p" soIcone aria-label={`${nome}: girar o começo para a direita`} onClick={() => girar(1)}>
+                    ›
+                  </Botao>
+                </div>
+              )
+            })}
+          </div>
+          {problemaDoComecoAMao(giratorias) !== null && (
+            <p className="pze-nota pze-nota--perigo" role="status">
+              {problemaDoComecoAMao(giratorias) === 'resolvido'
+                ? 'Todos os anéis estão no lugar: o jogador começaria pelo sorteado. Gire pelo menos um.'
+                : 'Com cinco anéis girando os do lado, esse começo não tem volta: o jogador começaria pelo sorteado. Gire mais um anel.'}
+            </p>
+          )}
+        </div>
+      ) : (
+        <Botao tamanho="p" className="pze-alinha-inicio" onClick={() => trocar({ embaralho: sementeNova() })}>
+          Embaralhar de novo
+        </Botao>
+      )}
       <CampoDoCastigoACada aCada={giratorias.castigoACada ?? 0} movimentos="giros" onChange={(castigoACada) => trocar({ castigoACada })} />
       <p className="pze-nota">O jogador começa do embaralho que o quadro mostra, e sempre tem volta. O medalhão fechado destrava o que você escolher em Ao resolver.</p>
     </Secao>

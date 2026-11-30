@@ -6,6 +6,7 @@ import { combinacaoDoPuzzle, combinacaoNaVista } from '../../puzzles/combinacao'
 import { CorpoDoControle, estiloDoControle, nomeDoControle } from '../../puzzles/ControlesDaCombinacao'
 import { giratoriasDoPuzzle, giratoriasNaVista, girosResolvidos } from '../../puzzles/giratorias/giratorias'
 import { alvoDosInterruptores, interruptoresDoPuzzle, interruptoresNaVista } from '../../puzzles/interruptores/interruptores'
+import { faltaNoPainel } from '../../puzzles/interruptores/fusivel'
 import { misturaDoPuzzle, misturaNaVista } from '../../puzzles/mistura/mistura'
 import { camadasDoEditor, camadasDoPuzzle } from '../../puzzles/camadas/camadas'
 import { cooperacaoDoPuzzle, cooperacaoNaVista } from '../../puzzles/cooperacao/cooperacao'
@@ -15,6 +16,7 @@ import { bolinhaDoPuzzle, bolinhaNaVista, labirintoDaBolinha, solucaoDaBolinha }
 import { espelhosDoPuzzle, espelhosNaVista, espelhosResolvidos } from '../../puzzles/espelhos/espelhos'
 import { fiosDoPuzzle, fiosNaVista, fiosResolvidos } from '../../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista, caixaDeMusicaResolvida } from '../../puzzles/caixaDeMusica/caixaDeMusica'
+import { estatuasDoPuzzle, estatuasNaVista, estatuasResolvidas } from '../../puzzles/estatuas/estatuas'
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { vistaDoPuzzle } from '../../puzzles/recorte'
 import { progressoInicial } from '../../puzzles/motor'
@@ -89,7 +91,9 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   const medalhao = giratorias === null ? undefined : { ...giratoriasNaVista(giratorias, progressoInicial(puzzle)), ...(verResolvido ? { giros: girosResolvidos(giratorias) } : {}) }
   // O painel de lampiões também: o começo que o jogador encontra, ou como o objetivo pede.
   const interruptores = interruptoresDoPuzzle(puzzle)
-  const painel = interruptores === null ? undefined : { ...interruptoresNaVista(interruptores, progressoInicial(puzzle)), ...(verResolvido ? { luzes: alvoDosInterruptores(interruptores) } : {}) }
+  // A caixa do fusível que falta (29/11): tracejada como o jogador a encontra; "Ver resolvido" a mostra com o fusível.
+  const faltaNoEditor = interruptores === null ? null : faltaNoPainel(puzzle, interruptores, {})
+  const painel = interruptores === null ? undefined : { ...interruptoresNaVista(interruptores, progressoInicial(puzzle), faltaNoEditor === null ? null : { ...faltaNoEditor, posta: verResolvido }), ...(verResolvido ? { luzes: alvoDosInterruptores(interruptores) } : {}) }
   // Os pontos da cooperação: apagados como o jogador os encontra; "Ver resolvido" acende todos (o quadro resolvido).
   const cooperacao = cooperacaoDoPuzzle(puzzle)
   const pontos = cooperacao === null ? undefined : cooperacaoNaVista(cooperacao, progressoInicial(puzzle), undefined, null)
@@ -121,6 +125,8 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   // A caixa de música: o tambor como o jogador o encontra, ou o tambor certo (Ver resolvido toca a melodia e abre a gaveta).
   const daCaixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   const cilindro = daCaixaDeMusica === null ? undefined : caixaDeMusicaNaVista(daCaixaDeMusica, verResolvido ? (caixaDeMusicaResolvida(daCaixaDeMusica) ?? undefined) : undefined)
+  const daSala = estatuasDoPuzzle(puzzle)
+  const salaNaVista = daSala === null ? undefined : estatuasNaVista(daSala, verResolvido ? estatuasResolvidas(daSala) : undefined)
   // A peça que falta fora do quadro (deslizantes, espelhos e fios com "Está fora"): a casa tracejada aparece como o jogador a encontra (no Ver resolvido, a peça já está no lugar).
   const vistaDoJogador = (deslizantes !== null || daGrade !== null || daPlaca !== null) && !verResolvido ? vistaDoPuzzle({ desafioId: 'editor', puzzle, progresso: progressoInicial(puzzle), mochila: [] }) : null
   const pecaQueFalta = vistaDoJogador?.encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)
@@ -247,6 +253,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         espelhos={vistaDoJogador?.espelhos ?? grade}
         fios={vistaDoJogador?.fios ?? painelDosFios}
         caixaDeMusica={cilindro}
+        estatuas={salaNaVista}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (
@@ -259,7 +266,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
           }}
         >
           {combinacao !== null && <ControleNoEditor puzzle={puzzle} combinacao={combinacao} onMudar={onMudar} />}
-          {combinacao === null && puzzle.encaixes.map((encaixe, i) => {
+          {combinacao === null && salaNaVista === undefined && puzzle.encaixes.map((encaixe, i) => {
             const certa = encaixe.jeito === 'peca' ? encaixe.itemId : encaixe.metades[0]
             const peca = pecas.porId(certa)
             const src = srcDaPeca(peca, resolver)

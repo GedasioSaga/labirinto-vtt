@@ -4,7 +4,9 @@ import { agirNoPuzzle, progressoInicial } from '../motor'
 import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
 import type { ContextoDoMotor, InterruptoresDoPuzzle, ProgressoDoPuzzle, Puzzle } from '../tipos'
-import { interruptoresPadrao, lerInterruptores } from './interruptores'
+import { alvoDosInterruptores, interruptoresPadrao, lerInterruptores, problemaDoComecoAMao, puxar as puxarAsLuzes } from './interruptores'
+import { comFusivelDoPainel } from './fusivel'
+import { ENCAIXE_DA_PECA_QUE_FALTA } from '../deslizantes/deslizantes'
 import { giratoriasPadrao } from '../giratorias/giratorias'
 
 /**
@@ -161,5 +163,41 @@ describe('o castigo a cada N e o controle do painel (29/11)', () => {
     expect(lerVistaDoPuzzle(vista)).toBeNull()
     // O controle torto no disco volta à alavanca (e some do arquivo).
     expect(lerInterruptores({ ...painel().futuro, controle: 'manivela' })).not.toHaveProperty('controle')
+  })
+})
+
+describe('o fusível que falta e o começo à mão (29/11, 2ª leva)', () => {
+  it('sem o fusível o painel fica sem força e recusa; só o fusível de rosca entra na caixa, e a alavanca volta a virar', () => {
+    const puzzle = comFusivelDoPainel(painel({ pecaFora: true }))
+    expect(puzzle.encaixes).toEqual([expect.objectContaining({ id: ENCAIXE_DA_PECA_QUE_FALTA, jeito: 'peca', itemId: 'item_fusivel_de_rosca_latao' })])
+    const inicio = progressoInicial(puzzle)
+    const vista = lerVistaDoPuzzle(JSON.parse(JSON.stringify(vistaDoPuzzle({ desafioId: 'd1', puzzle, progresso: inicio, mochila: [] }))))
+    expect(vista?.interruptores?.pecaQueFalta).toEqual({ peca: 0, posta: false })
+    expect(puxar(puzzle, inicio, 0).efeitos).toEqual([{ tipo: 'recusado', motivo: 'sem_forca' }])
+
+    const CORDA = { id: 'vaga-corda', nome: 'Corda de cânhamo', itemId: 'item_corda' }
+    const FUSIVEL = { id: 'vaga-fusivel', nome: 'Fusível de rosca de latão', itemId: 'item_fusivel_de_rosca_latao' }
+    const por = (vagaId: string) => agirNoPuzzle(puzzle, inicio, [CORDA, FUSIVEL], { tipo: 'por', encaixeId: ENCAIXE_DA_PECA_QUE_FALTA, vagaId }, contexto())
+    expect(por(CORDA.id).efeitos).toEqual([{ tipo: 'recusado', motivo: 'nao_encaixa' }])
+    const posto = por(FUSIVEL.id)
+    expect(posto.mochila).toEqual([CORDA])
+    expect(vistaDoPuzzle({ desafioId: 'd1', puzzle, progresso: posto.progresso, mochila: [] }).interruptores?.pecaQueFalta).toEqual({ peca: 0, posta: true })
+    const antes = luzesVistas(puzzle, posto.progresso)
+    expect(luzesVistas(puzzle, puxar(puzzle, posto.progresso, 0).progresso)).not.toEqual(antes)
+    // O painel salvo antes relê igual, sem o campo.
+    expect(lerInterruptores(JSON.parse(JSON.stringify(interruptoresPadrao(777))))).not.toHaveProperty('pecaFora')
+  })
+
+  it('o começo montado à mão vale quando tem volta; o já resolvido e o sem volta caem no sorteado', () => {
+    const base = interruptoresPadrao(777)
+    const comeco = puxarAsLuzes(alvoDosInterruptores(base), 0, base)
+    const comMao = painel({ comeco })
+    expect(luzesVistas(comMao, progressoInicial(comMao))).toEqual(comeco)
+    expect(problemaDoComecoAMao({ ...base, comeco: alvoDosInterruptores(base) })).toBe('resolvido')
+    // A alavanca 0 e a 1 viram os mesmos dois lampiões: só o lampião 0 trocado não tem volta.
+    const torta = { ...base, quantos: 3, ligacao: 'propria' as const, ligados: [[1], [0], []], objetivo: 'todas' as const, desenho: [false, false, false], comeco: [false, true, true] }
+    expect(problemaDoComecoAMao(torta)).toBe('sem_volta')
+    const semVolta = painel(torta)
+    expect(luzesVistas(semVolta, progressoInicial(semVolta))).not.toEqual([false, true, true])
   })
 })

@@ -1,0 +1,410 @@
+/*
+ * A GALERIA DAS ESTÁTUAS (29/11, 2ª leva). O chão é um SVG parado; os pilares,
+ * as estátuas e as setas são peças do tamanho de uma casa, postas por
+ * `transform` (o `translate` em % anda casas inteiras), com o desenho saindo
+ * para cima da casa (a estátua em pé no pedestal). A estátua anda por
+ * transição (dá para interromper); a sacudida de quando ela emperra é curta.
+ */
+.qpz-es {
+  --es-anda: cubic-bezier(0.77, 0, 0.175, 1);
+  --es-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  --es-latao: #c99a3e;
+  --es-brilho: #f2cf6b;
+  --es-foco: var(--lb-color-brass-bright, #f0cf7a);
+  --es-outro: #8fd3ff;
+  --es-tinta: var(--lb-color-parchment, #ece0c8);
+  --es-tinta-fraca: var(--lb-color-parchment-dim, #b9ad96);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.qpz-es-base img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-es__sala {
+  position: absolute;
+  touch-action: none;
+}
+
+.qpz-es__chao {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* As peças: uma casa de lado, o desenho saindo 60% para cima (a estátua e o pilar em pé). */
+.qpz-es__peca {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.qpz-es__sprite {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 160%;
+  overflow: visible;
+}
+
+.qpz-es__estatua {
+  all: unset;
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  transition: transform 280ms var(--es-anda);
+}
+
+.qpz-es.is-parado .qpz-es__estatua {
+  cursor: default;
+}
+
+.qpz-es__estatua.is-arrastando {
+  cursor: grabbing;
+}
+
+.qpz-es__figura {
+  position: absolute;
+  inset: 0;
+  /* Só a casa da estátua pega o clique: o desenho que sobe para a casa de cima não rouba o da vizinha. */
+  pointer-events: none;
+  transition: transform 160ms var(--es-sai), filter 160ms ease;
+}
+
+.qpz-es__estatua.is-arrastando .qpz-es__figura {
+  transition: none;
+}
+
+/* O aro no chão em volta do pedestal: a estátua escolhida (ou com foco) e a que está na marca. */
+.qpz-es__aro {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 56%;
+  bottom: -4%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+
+.qpz-es__estatua.is-escolhida .qpz-es__aro,
+.qpz-es__estatua:focus-visible .qpz-es__aro {
+  opacity: 1;
+  box-shadow:
+    0 0 0 3px var(--es-foco),
+    0 0 18px 2px rgba(240, 207, 122, 0.45);
+}
+
+.qpz-es__estatua.is-na-marca .qpz-es__aro {
+  opacity: 1;
+  background: radial-gradient(closest-side, rgba(242, 207, 107, 0.55), rgba(242, 207, 107, 0));
+  /* Acende quando a estátua chega (o andar leva 280 ms), junto com o som da marca aos 240 ms. */
+  transition: opacity 220ms var(--es-sai) 220ms;
+}
+
+.qpz-es.is-resolvido .qpz-es__estatua .qpz-es__aro {
+  opacity: 1;
+  background: radial-gradient(closest-side, rgba(242, 207, 107, 0.8), rgba(242, 207, 107, 0));
+}
+
+.qpz-es__estatua.is-do-outro .qpz-es__aro {
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--es-outro);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-es:not(.is-parado) .qpz-es__estatua:hover .qpz-es__figura {
+    filter: brightness(1.08);
+  }
+}
+
+/* A sacudida de quando a estátua não sai do lugar: um tranco curto para o lado pedido e a volta. */
+.qpz-es__figura[class*='is-emperra-'] {
+  animation: es-emperra 200ms var(--es-sai);
+}
+
+.qpz-es__figura.is-emperra-cima {
+  --es-tranco: 0, -4%;
+}
+.qpz-es__figura.is-emperra-direita {
+  --es-tranco: 4%, 0;
+}
+.qpz-es__figura.is-emperra-baixo {
+  --es-tranco: 0, 4%;
+}
+.qpz-es__figura.is-emperra-esquerda {
+  --es-tranco: -4%, 0;
+}
+
+@keyframes es-emperra {
+  35% {
+    transform: translate(var(--es-tranco));
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A casa de destino acende durante o arrasto, antes de soltar. */
+.qpz-es__destino {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border-radius: 10%;
+  border: 3px dashed var(--es-brilho);
+  background: rgba(242, 207, 107, 0.14);
+  pointer-events: none;
+}
+
+/* As setas para onde a estátua escolhida anda: um disco de latão no meio da casa de destino. */
+.qpz-es__seta {
+  all: unset;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20 !important;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.qpz-es__seta svg {
+  width: 46%;
+  height: 46%;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 8%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgba(40, 28, 16, 0.86);
+  box-shadow:
+    0 0 0 2px var(--es-latao),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  fill: none;
+  stroke: #f6dd8f;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* A entrada fica no desenho: o botão já tem o transform que o põe na casa, e a animação nele o faria voar do canto da sala. */
+  animation: es-seta 140ms var(--es-sai);
+  transition: transform 120ms var(--es-sai), background-color 150ms ease;
+}
+
+.qpz-es__seta--direita svg {
+  rotate: 90deg;
+}
+.qpz-es__seta--baixo svg {
+  rotate: 180deg;
+}
+.qpz-es__seta--esquerda svg {
+  rotate: -90deg;
+}
+
+.qpz-es__seta:active svg {
+  transform: scale(0.94);
+}
+
+.qpz-es__seta:focus-visible svg {
+  box-shadow:
+    0 0 0 3px var(--es-foco),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-es__seta:hover svg {
+    background: rgba(84, 58, 28, 0.95);
+  }
+}
+
+@keyframes es-seta {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* O nome de quem empurrou, numa placa de latão sobre a estátua. */
+.qpz-es__nome {
+  position: absolute;
+  left: 50%;
+  bottom: 118%;
+  translate: -50% 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #2a1f14;
+  border: 1px solid var(--es-outro);
+  color: var(--es-outro);
+  font: 500 var(--lb-font-size-xs) / 1.3 var(--lb-font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+  /* A vida inteira da placa (NOME_MS = 1600 no componente): entra em ~180 ms, fica e some em ~190 ms antes de sair da tela. */
+  animation: es-nome 1600ms var(--es-sai) both;
+}
+
+@keyframes es-nome {
+  0% {
+    opacity: 0;
+    translate: -50% 4px;
+  }
+  11%,
+  88% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
+
+@keyframes es-nome-parado {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  11%,
+  88% {
+    opacity: 1;
+  }
+}
+
+@keyframes es-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A coluna da direita. */
+.qpz-es__painel {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(14, 10, 8, 0.86);
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  color: var(--es-tinta);
+}
+
+.qpz-es__titulo {
+  margin: 0;
+  font: 400 var(--lb-font-size-md) / 1.2 var(--lb-font-display);
+}
+
+.qpz-es__contas,
+.qpz-es__dica,
+.qpz-es__regras {
+  margin: 0;
+  color: var(--es-tinta-fraca);
+  font: 400 var(--lb-font-size-xs) / 1.4 var(--lb-font-sans);
+}
+
+.qpz-es__contas {
+  color: var(--es-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-es__regras {
+  display: grid;
+  gap: 4px;
+  padding-left: 16px;
+}
+
+.qpz-es__aviso {
+  margin: 0;
+  color: #f0b48a;
+  font: 500 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-es__quem {
+  margin: 0;
+  color: var(--es-outro);
+  font: 500 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-es__recomecar {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 190, 120, 0.4);
+  background: rgba(60, 40, 22, 0.6);
+  color: #f3dfb4;
+  font: 500 var(--lb-font-size-xs) / 1 var(--lb-font-sans);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--es-sai),
+    background-color 150ms ease;
+}
+
+.qpz-es__recomecar.is-chamando {
+  border-color: var(--es-brilho);
+  background: rgba(120, 82, 30, 0.75);
+}
+
+.qpz-es__recomecar:active {
+  transform: scale(0.97);
+}
+
+.qpz-es__recomecar:focus-visible {
+  outline: 2px solid var(--es-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-es__recomecar:hover {
+    background: rgba(84, 58, 28, 0.8);
+  }
+}
+
+/* Só para o leitor de tela (a página do jogador não carrega o main.css). */
+.qpz-es__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.qpz-es.is-miniatura .qpz-es__estatua,
+.qpz-es.is-miniatura .qpz-es__figura {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-es__estatua,
+  .qpz-es__figura {
+    transition: none;
+  }
+
+  .qpz-es__figura[class*='is-emperra-'] {
+    animation: none;
+  }
+
+  /* Mais suave, não zero: a seta e a placa ainda aparecem e somem, só sem andar nem crescer. */
+  .qpz-es__seta svg {
+    animation-name: es-aparece;
+  }
+
+  .qpz-es__nome {
+    animation-name: es-nome-parado;
+  }
+}

@@ -9,7 +9,8 @@ import { camadasPadrao, descricaoDaLamina, idDoItemDaLamina, marcasDas, nomeDaLa
 import { figuraDeFabrica, pngDaLamina } from '../../../puzzles/camadas/raster'
 import { combinacaoPadrao } from '../../../puzzles/combinacao'
 import { giratoriasPadrao } from '../../../puzzles/giratorias/giratorias'
-import { interruptoresPadrao } from '../../../puzzles/interruptores/interruptores'
+import { interruptoresDoPuzzle, interruptoresPadrao } from '../../../puzzles/interruptores/interruptores'
+import { comFusivelDoPainel, descricaoDoFusivelDoPainel, idDoItemDoFusivelDoPainel, nomeDoFusivelDoPainel } from '../../../puzzles/interruptores/fusivel'
 import { misturaPadrao } from '../../../puzzles/mistura/mistura'
 import { cooperacaoPadrao } from '../../../puzzles/cooperacao/cooperacao'
 import { PECAS_DESENHADAS, puzzleDoModelo } from '../../../puzzles/padroes'
@@ -24,9 +25,12 @@ import { sombraPadrao } from '../../../puzzles/sombra/sombra'
 import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../puzzles/bolinha/bolinha'
 import { comEspelhoQueFalta, descricaoDoEspelhoQueFalta, espelhoQueFalta, espelhosCertos, espelhosDoPuzzle, espelhosPadrao, espelhosResolvidos, idDoItemDoEspelhoQueFalta, indicesMoveis, nomeDoEspelhoQueFalta, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
 import { comFusivelQueFalta, descricaoDoFusivelQueFalta, fiosDoPuzzle, fiosNoProgresso, fiosPadrao, fiosResolvidos, idDoItemDoFusivelQueFalta, indicesQueGiram, nomeDoFusivelQueFalta, placaDosFios } from '../../../puzzles/fios/fios'
-import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelQueFalta } from '../../../puzzles/pecaQueFaltaEmPng'
+import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelDeRosca, svgDoFusivelQueFalta } from '../../../puzzles/pecaQueFaltaEmPng'
+import type { EstatuasDoPuzzle } from '../../../puzzles/tipos'
+import { DIRECOES_DA_BOLINHA } from '../../../puzzles/tipos'
 import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { caixaDeMusicaPadrao, caixaDeMusicaResolvida } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
+import { estatuasNaVista, estatuasPadrao, umEmpurraoDoFim } from '../../../puzzles/estatuas/estatuas'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -271,6 +275,15 @@ function medalhao(nomePublico: string, mudar: Partial<ReturnType<typeof giratori
 }
 
 /** Os interruptores com estado (28/11): o painel de latão dos lados, o 3 x 3 da plaqueta e a fila de ferro com regra própria. Semente fixa. */
+/** O castigo de "Se errar" (29/11): a armadilha de 2 PV, para o castigo a cada N aparecer na tela. */
+function comCastigo(fazer: () => Exemplo): () => Exemplo {
+  return () => {
+    const exemplo = fazer()
+    exemplo.puzzle.castigo = { tipo: 'armadilha', pv: 2, texto: '' }
+    return exemplo
+  }
+}
+
 function painel(nomePublico: string, mudar: Partial<ReturnType<typeof interruptoresPadrao>>): () => Exemplo {
   return () => {
     const puzzle = puzzleDoModelo('fonte')
@@ -529,6 +542,37 @@ function caixaDeMusica(nomePublico: string, mudar: Partial<CaixaDeMusicaDoPuzzle
   }
 }
 
+/**
+ * Empurrar estátuas (29/11, 2ª leva): `?puzzle=estatuas` (a Galeria, 6 x 6, 2
+ * estátuas de mármore), `estatuasPuxar` (7 x 7, 3 de bronze, muitos pilares, dá
+ * para puxar) e `estatuasCastigo` (castigo a cada 3 empurrões). `&quase=1`
+ * começa a um empurrão do fim; `&outro=1`: o Bento já empurrou uma estátua.
+ */
+function estatuas(nomePublico: string, mudar: Partial<EstatuasDoPuzzle>): () => Exemplo {
+  return () => {
+    const sala: EstatuasDoPuzzle = { ...estatuasPadrao(2911), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = sala
+    puzzle.dica = { tipo: 'texto', texto: 'Cada marca do chão pede uma estátua. Cuidado com os cantos: a estátua encostada na parede não volta.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'A última estátua assenta na marca; um mecanismo range embaixo do chão e a porta da galeria se abre.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    if (mudar.castigoACada !== undefined) puzzle.castigo = { tipo: 'armadilha', pv: 2, texto: '' }
+    const comeco = progressoInicial(puzzle)
+    if (parametros.get('outro') === '1') {
+      const pelo = { quem: BENTO, agora: Date.now(), modo: 'jogo' as const, pecaDoAcervo, novoId: () => 'vitrine-estatua' }
+      for (const casa of estatuasNaVista(sala, undefined).casas) {
+        for (const direcao of DIRECOES_DA_BOLINHA) {
+          const feito = agirNoPuzzle(puzzle, comeco, [], { tipo: 'empurrar', casa, direcao }, pelo).progresso
+          if (feito.estatuas !== undefined) return { puzzle, mochila: [], progresso: feito }
+        }
+      }
+    }
+    const quase = parametros.get('quase') === '1' ? umEmpurraoDoFim(sala) : null
+    return { puzzle, mochila: [], progresso: quase === null ? comeco : { ...comeco, estatuas: quase } }
+  }
+}
+
 /** A imagem do item como a mochila a mostra: o mesmo PNG que o editor põe no acervo. */
 async function urlDoPng(svg: string): Promise<string> {
   return URL.createObjectURL(new Blob([new Uint8Array(await pngDoSvg(svg))], { type: 'image/png' }))
@@ -574,8 +618,22 @@ async function fiosComOFusivelFora(): Promise<Exemplo> {
   return { puzzle, mochila: [vaga(peca), vaga(CORDA)], progresso }
 }
 
+/** O painel de lampiões sem o fusível de rosca (29/11): `?puzzle=luzesFusivelFora`; o fusível está na mochila, com a corda. */
+async function luzesComOFusivelFora(): Promise<Exemplo> {
+  const exemplo = painel('Painel da Caldeira', { controle: 'botao', pecaFora: true })()
+  const puzzle = comFusivelDoPainel(exemplo.puzzle)
+  puzzle.dica = { tipo: 'texto', texto: 'O painel está morto: a caixa do fusível, ao lado, está vazia.' }
+  const lampioes = interruptoresDoPuzzle(puzzle)
+  if (lampioes === null) throw new Error('o painel da vitrine nasceu sem os lampiões')
+  const peca: PecaDoAcervo = { nome: nomeDoFusivelDoPainel(lampioes), descricao: descricaoDoFusivelDoPainel(lampioes), imagem: await urlDoPng(svgDoFusivelDeRosca(lampioes.material)), categoria: CATEGORIA_DA_PECA_DE_PUZZLE, itemId: idDoItemDoFusivelDoPainel(lampioes) }
+  return { puzzle, mochila: [vaga(peca), vaga(CORDA)] }
+}
+
 const EXEMPLOS = {
   caixaDeMusica: caixaDeMusica('Caixa da Bailarina', {}),
+  estatuas: estatuas('Galeria das Estátuas', {}),
+  estatuasPuxar: estatuas('Jardim das Estátuas', { lado: 7, estatuas: 3, pilares: 'muitos', material: 'bronze', puxar: true }),
+  estatuasCastigo: estatuas('Galeria das Estátuas', { castigoACada: 3 }),
   caixaDeMusicaEbano: caixaDeMusica('Caixa do Faroleiro', { fabrica: 'farol', material: 'ebano', nomesDasNotas: false }),
   caixaDeMusicaSemPartitura: caixaDeMusica('Caixa do Relojoeiro', { fabrica: 'relojoeiro', partituraNaTampa: false }),
   fios: painelDosFios('Painel do Elevador', {}),
@@ -606,6 +664,9 @@ const EXEMPLOS = {
   // Os outros controles do painel (29/11): o botão de apertar e o disjuntor.
   luzesBotao: painel('Painel da Casa de Força', { controle: 'botao' }),
   luzesDisjuntor: painel('Quadro de Disjuntores', { controle: 'disjuntor', material: 'ferro', quantos: 6 }),
+  // O castigo a cada N (29/11): o medalhão castiga no 3º giro e o painel de botões no 3º aperto.
+  giroCastigo: comCastigo(medalhao('Medalhão da Serpente', { castigoACada: 3 })),
+  luzesCastigo: comCastigo(painel('Casa de Força dos Fundos', { controle: 'botao', castigoACada: 3 })),
   luzesRegra: painel('Corredor dos Lampiões', { quantos: 5, material: 'ferro', ligacao: 'propria', ligados: [[1], [2], [3], [4], [0]] }),
   liquidos: bancada('Bancada do Alquimista', {}),
   liquidosCores: bancada('Tintas da Capela', { modo: 'cores', fonte: false, litros: null, cor: [0, 2, 1, 0, 0], recipientes: [{ capacidade: 4, comeca: 'vermelho', quanto: 4 }, { capacidade: 3, comeca: 'amarelo', quanto: 3 }, { capacidade: 6, comeca: null, quanto: 0 }] }),
@@ -634,7 +695,7 @@ const MESAS_DE_LUZ: Readonly<Record<string, () => Promise<Exemplo>>> = {
 /** O exemplo pedido; o relevo espera o painel virar bitmap para recortar as placas (e as camadas, as lâminas). */
 async function exemploPedido(): Promise<Exemplo> {
   const mesaDeLuz = MESAS_DE_LUZ[pedido]
-  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : pedido === 'espelhosEspelhoFora' ? await espelhosComOEspelhoFora() : pedido === 'fiosFusivelFora' ? await fiosComOFusivelFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
+  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : pedido === 'espelhosEspelhoFora' ? await espelhosComOEspelhoFora() : pedido === 'fiosFusivelFora' ? await fiosComOFusivelFora() : pedido === 'luzesFusivelFora' ? await luzesComOFusivelFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
   const modo = parametros.get('desfecho')
   if (modo === 'texto' || modo === 'cena') escolhido.puzzle.desfecho.modo = modo
   return escolhido

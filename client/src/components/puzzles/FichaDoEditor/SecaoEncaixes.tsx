@@ -14,6 +14,7 @@ import { NOME_DA_BOLINHA } from '../../../puzzles/bolinha/bolinha'
 import { NOME_DOS_ESPELHOS } from '../../../puzzles/espelhos/espelhos'
 import { NOME_DOS_FIOS } from '../../../puzzles/fios/fios'
 import { NOME_DA_CAIXA_DE_MUSICA } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
+import { NOME_DAS_ESTATUAS } from '../../../puzzles/estatuas/estatuas'
 import { comEncaixe, comMecanica, encaixeComPeca, encaixeComViraDoPar, encaixeDoJeito, encaixeDoTamanho, mecanicaDoEditor, type MecanicaDoEditor } from '../edicao'
 import { imagemDoItem, NOMES_DAS_PECAS_INTEIRAS, viraDoPar, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 import { Secao, SeletorDePeca, type PropsDaSecao, type UsarPeca } from './comum'
@@ -47,6 +48,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'espelhos', rotulo: NOME_DOS_ESPELHOS },
   { valor: 'fios', rotulo: NOME_DOS_FIOS },
   { valor: 'caixaDeMusica', rotulo: NOME_DA_CAIXA_DE_MUSICA },
+  { valor: 'estatuas', rotulo: NOME_DAS_ESTATUAS },
 ]
 
 const JEITOS: readonly { valor: EncaixeDoPuzzle['jeito']; rotulo: string }[] = [
@@ -74,6 +76,8 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
         <p className="pze-nota">Interruptores com estado: um painel de lampiões a gás, cada um com a sua alavanca. Puxar uma alavanca acende ou apaga o lampião dela e os ligados a ela; o painel cede quando os lampiões ficam como o objetivo pede. A regra fica só com você, e puxar não castiga. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'mistura' ? (
         <p className="pze-nota">Mistura de líquidos: jarras ou frascos numa bancada, com torneira e pia. O jogador despeja de um no outro até chegar à medida, à cor ou à receita certa e leva ao receptáculo. O alvo só se escolhe entre os que a bancada alcança, então sempre tem solução.</p>
+      ) : mecanica === 'estatuas' ? (
+        <p className="pze-nota">Empurrar estátuas: uma galeria vista de cima, com pilares, estátuas de mármore ou de bronze e marcas gravadas no chão. O jogador empurra as estátuas uma casa por vez (só com espaço na frente e atrás, onde ele fica) até cada marca ter a sua; o Recomeçar põe a sala como estava.</p>
       ) : mecanica === 'caixaDeMusica' ? (
         <p className="pze-nota">Caixa de música: uma caixa de nogueira ou de ébano aberta, com o tambor de latão, o pente de aço e a partitura presa na tampa. O jogador põe e tira pinos no tambor e gira a manivela para ouvir; quando o tambor fica igual à partitura, a melodia toca inteira e a gaveta secreta abre. Escolha uma das cinco melodias de fábrica ou escreva a sua.</p>
       ) : mecanica === 'fios' ? (

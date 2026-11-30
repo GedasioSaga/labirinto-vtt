@@ -5,7 +5,9 @@ import { descricaoDaPecaQueFalta, deslizantesDoPuzzle, idDoItemDaPecaQueFalta, n
 import { pngDaPecaQueFalta } from '../../puzzles/deslizantes/raster'
 import { descricaoDoEspelhoQueFalta, espelhoQueFalta, espelhosDoPuzzle, idDoItemDoEspelhoQueFalta, nomeDoEspelhoQueFalta } from '../../puzzles/espelhos/espelhos'
 import { descricaoDoFusivelQueFalta, fiosDoPuzzle, fusivelQueFalta, idDoItemDoFusivelQueFalta, nomeDoFusivelQueFalta } from '../../puzzles/fios/fios'
-import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelQueFalta } from '../../puzzles/pecaQueFaltaEmPng'
+import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelDeRosca, svgDoFusivelQueFalta } from '../../puzzles/pecaQueFaltaEmPng'
+import { interruptoresDoPuzzle } from '../../puzzles/interruptores/interruptores'
+import { descricaoDoFusivelDoPainel, encaixeDoFusivelDoPainel, idDoItemDoFusivelDoPainel, nomeDoFusivelDoPainel } from '../../puzzles/interruptores/fusivel'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type Puzzle } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { naPastaDasPecas } from './relevoNoEditor'
@@ -48,6 +50,12 @@ function pecaQueFaltaDoPuzzle(puzzle: Puzzle): PecaParaOAcervo | null {
   if (fios !== null) {
     if (fusivelQueFalta(fios) === null) return null
     return { itemId: idDoItemDoFusivelQueFalta(fios), nome: nomeDoFusivelQueFalta(fios), descricao: descricaoDoFusivelQueFalta(fios), png: () => pngDoSvg(svgDoFusivelQueFalta(fios.material)) }
+  }
+  // O fusível de rosca do painel de lampiões (29/11).
+  const interruptores = interruptoresDoPuzzle(puzzle)
+  if (interruptores !== null) {
+    if (encaixeDoFusivelDoPainel(interruptores) === null) return null
+    return { itemId: idDoItemDoFusivelDoPainel(interruptores), nome: nomeDoFusivelDoPainel(interruptores), descricao: descricaoDoFusivelDoPainel(interruptores), png: () => pngDoSvg(svgDoFusivelDeRosca(interruptores.material)) }
   }
   return null
 }

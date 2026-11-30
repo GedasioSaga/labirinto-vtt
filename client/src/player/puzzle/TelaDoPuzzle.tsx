@@ -24,7 +24,8 @@ import { tocarSomDasDeslizantes } from '../../puzzles/deslizantes/somDasDeslizan
 import { tocarSomDaSombra } from '../../puzzles/sombra/somDaSombra'
 import { tocarSomDosEspelhos } from '../../puzzles/espelhos/somDosEspelhos'
 import { tocarSomDosFios } from '../../puzzles/fios/somDosFios'
-import type { DirecaoDaBolinha } from '../../puzzles/tipos'
+import type { ControleDosInterruptores, DirecaoDaBolinha } from '../../puzzles/tipos'
+import { COMO_ACIONAR } from '../../puzzles/interruptores/interruptores'
 import { tocarSomDosInterruptores } from '../../puzzles/interruptores/somDosInterruptores'
 import { tocarSomDaCooperacao } from '../../puzzles/cooperacao/somDaCooperacao'
 import { tocarSomDoRelevo } from '../../puzzles/relevo/somDoRelevo'
@@ -96,8 +97,12 @@ type AlvoTocado = { tipo: 'encaixe'; id: string } | { tipo: 'bandeja' } | { tipo
 const NOTA_DA_COMBINACAO = 'Este puzzle não usa peças: é uma combinação.'
 /** O aviso da mochila nas peças giratórias (o medalhão não leva peça). */
 const NOTA_DAS_GIRATORIAS = 'Este puzzle não usa peças: gire os anéis do medalhão.'
-/** O aviso da mochila nos interruptores (o painel só tem alavancas). */
-const NOTA_DOS_INTERRUPTORES = 'Este puzzle não usa peças: puxe as alavancas do painel.'
+/** O aviso da mochila nos interruptores: o verbo segue o controle do painel (29/11). */
+function notaDosInterruptores(controle: ControleDosInterruptores): string {
+  return `Este puzzle não usa peças: ${COMO_ACIONAR[controle]} do painel.`
+}
+/** O aviso da mochila com o fusível do painel fora (29/11). */
+const NOTA_DO_FUSIVEL_DO_PAINEL = 'Achou o fusível de rosca? Toque nele e depois na caixa tracejada ao lado do painel, ou arraste-o até lá.'
 /** O aviso da mochila nas peças deslizantes (as peças são as do tabuleiro). */
 const NOTA_DAS_DESLIZANTES = 'Este puzzle não usa a mochila: deslize as peças do tabuleiro.'
 /** O aviso da mochila no tabuleiro com a peça que falta fora do quadro: ela vai da mochila para a casa vazia. */
@@ -112,6 +117,7 @@ const NOTA_DOS_ESPELHOS = 'Este puzzle não usa a mochila: gire os espelhos até
 const NOTA_DO_ESPELHO_QUE_FALTA = 'Achou o espelho que falta? Toque nele e depois na casa tracejada da grade, ou arraste-o até lá.'
 /** O aviso da mochila na caixa de música (só os pinos do tambor). */
 const NOTA_DA_CAIXA_DE_MUSICA = 'Este puzzle não usa a mochila: ponha e tire os pinos do tambor.'
+const NOTA_DAS_ESTATUAS = 'Este puzzle não usa a mochila: empurre as estátuas até as marcas do chão.'
 /** O aviso da mochila nos fios (as peças são as do painel). */
 const NOTA_DOS_FIOS = 'Este puzzle não usa a mochila: ligue os fios do painel.'
 /** O aviso da mochila no painel com o fusível que falta fora (29/11): ele vai da mochila para o soquete vazio. */
@@ -403,6 +409,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   const recomecarBolinha = useCallback(() => agir({ tipo: 'recomecar' }, { tipo: 'controle' }), [agir])
   // A caixa de música pede só o pino (a casa e se entra ou sai, absoluto); a melodia certa toca no próprio tambor.
   const mexerPino = useCallback((casa: number, ligado: boolean) => agir({ tipo: 'pino', casa, ligado }, { tipo: 'controle' }), [agir])
+  const empurrarEstatua = useCallback((casa: number, direcao: DirecaoDaBolinha, puxar: boolean) => agir({ tipo: 'empurrar', casa, direcao, ...(puxar ? { puxar: true as const } : {}) }, { tipo: 'controle' }), [agir])
 
   const trocar = useCallback(() => {
     const troca = vista.troca
@@ -510,7 +517,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           ultimaEnviada.current = null
           origemDoVoo.current = null
           depois(restoDoSuspense(), () => {
-            avisar(avisoDoErro(textoDoErro(em, soma, pedido, vista.mistura?.aoErrar), castigo, ehTeste))
+            avisar(avisoDoErro(textoDoErro(em, soma, pedido, vista.mistura?.aoErrar, vista.interruptores?.controle), castigo, ehTeste))
             if (em === 'mistura') tremer(elDoQuadro('[data-destino="receptaculo"]'))
             if (em === 'peso') {
               pedestalDeEstalo(elDoQuadro('[data-pedestal]'), soma < pedido)
@@ -519,7 +526,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
             // A combinação errada: o controle diz "não" de lado, como o encaixe recusado.
             if (em === 'combinacao' || em === 'hora' || em === 'sequencia') tremer(elDoQuadro('[data-controle]'))
             // Giros ou puxadas demais: o medalhão ou o painel diz "não" de lado (a queda já tem a bolinha voltando).
-            if (em === 'giros' || em === 'puxadas') tremer(elDoQuadro('.qpz-giro, .qpz-int'))
+            if (em === 'giros' || em === 'puxadas' || em === 'empurroes') tremer(elDoQuadro('.qpz-giro, .qpz-int, .qpz-es'))
             if (castigo === null) return
             piscar(elDoQuadro('.qpz__flash'), castigo.tipo)
             if (castigo.tipo !== 'barulho') sacudir(quadro.current)
@@ -571,7 +578,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   // ---------------------------------------------------------------- o cartão do desfecho: Texto logo, Cena depois da arte
 
   // O medalhão também espera: as juntas acendem e o acorde soa antes do cartão.
-  const comArte = vista.visual.tipo === 'modelo' || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined || vista.espelhos !== undefined || vista.fios !== undefined || vista.caixaDeMusica !== undefined
+  const comArte = vista.visual.tipo === 'modelo' || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined || vista.espelhos !== undefined || vista.fios !== undefined || vista.caixaDeMusica !== undefined || vista.estatuas !== undefined
   useEffect(() => {
     if (desfechoPendente === null || !vista.resolvido) return
     const mostrar = () => {
@@ -731,6 +738,9 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
               onLigarFio={vista.versaoNova === true ? undefined : ligarFio}
               caixaDeMusica={vista.caixaDeMusica}
               onPino={vista.versaoNova === true ? undefined : mexerPino}
+              estatuas={vista.estatuas}
+              onEmpurrar={vista.versaoNova === true ? undefined : empurrarEstatua}
+              onRecomecarSala={vista.versaoNova === true ? undefined : recomecarBolinha}
               rotulo={titulo}
             >
               {cartao !== null && <CartaoDoDesfecho titulo={titulo} desfecho={cartao} eu={eu} onContinuar={fecharCartao} teste={teste} onVoltar={() => sair(false)} />}
@@ -752,7 +762,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           novas={novas}
           pv={ehTeste ? null : pv}
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
-          nota={vista.caixaDeMusica !== undefined ? NOTA_DA_CAIXA_DE_MUSICA : vista.fios !== undefined ? (vista.fios.pecaQueFalta !== undefined ? NOTA_DO_FUSIVEL_QUE_FALTA : NOTA_DOS_FIOS) : vista.espelhos !== undefined ? (vista.espelhos.pecaQueFalta !== undefined ? NOTA_DO_ESPELHO_QUE_FALTA : NOTA_DOS_ESPELHOS) : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? NOTA_DOS_INTERRUPTORES : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
+          nota={vista.estatuas !== undefined ? NOTA_DAS_ESTATUAS : vista.caixaDeMusica !== undefined ? NOTA_DA_CAIXA_DE_MUSICA : vista.fios !== undefined ? (vista.fios.pecaQueFalta !== undefined ? NOTA_DO_FUSIVEL_QUE_FALTA : NOTA_DOS_FIOS) : vista.espelhos !== undefined ? (vista.espelhos.pecaQueFalta !== undefined ? NOTA_DO_ESPELHO_QUE_FALTA : NOTA_DOS_ESPELHOS) : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? (vista.interruptores.pecaQueFalta !== undefined && !vista.interruptores.pecaQueFalta.posta ? NOTA_DO_FUSIVEL_DO_PAINEL : notaDosInterruptores(vista.interruptores.controle)) : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

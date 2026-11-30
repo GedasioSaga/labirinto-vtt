@@ -1231,3 +1231,121 @@ body.pze-arrastando * {
     transform: none;
   }
 }
+
+/* O começo montado à mão das peças giratórias (29/11): uma linha por anel, ‹ valor ›. */
+.pze-comeco-aneis {
+  display: grid;
+  gap: 6px;
+}
+
+.pze-comeco-anel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 76px 44px;
+  align-items: center;
+  gap: 6px;
+}
+
+.pze-comeco-anel__nome {
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.pze-comeco-anel__valor {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O aviso da ficha quando a escolha não vale (o começo sem volta, o labirinto sem saída). */
+.pze-nota--perigo {
+  color: #f0a198;
+}
+
+/*
+ * O labirinto da bolinha desenhado à mão (29/11): pinos, traços e casas numa
+ * grade só. O traço é o alvo da parede (10 px de espessura, a casa inteira de
+ * comprimento); a casa pinta com o pincel. Feito para o mouse do PC.
+ */
+.pze-lb {
+  --pze-lb-casa: 24px;
+  --pze-lb-traco: 10px;
+  display: grid;
+  grid-template-columns: repeat(var(--pze-lb-lado), var(--pze-lb-traco) var(--pze-lb-casa)) var(--pze-lb-traco);
+  grid-template-rows: repeat(var(--pze-lb-lado), var(--pze-lb-traco) var(--pze-lb-casa)) var(--pze-lb-traco);
+  justify-self: start;
+  padding: 6px;
+  border-radius: 6px;
+  background: #1b140f;
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete);
+}
+
+.pze-lb__pino {
+  border-radius: 2px;
+  background: #6b5236;
+}
+
+.pze-lb__casa,
+.pze-lb__parede {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.pze-lb__casa {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: #2a2018;
+  transition: background-color 120ms ease-out;
+}
+
+.pze-lb__casa::after {
+  content: '';
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+}
+
+/* O buraco escuro, a bolinha de aço no começo e o copo de latão da saída. */
+.pze-lb__casa[data-letra='o']::after {
+  background: radial-gradient(circle at 45% 40%, #000 45%, #120d09 70%, #3b2d21);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.pze-lb__casa[data-letra='S']::after {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #b9c2c7 35%, #59636a 75%, #2b3136);
+}
+
+.pze-lb__casa[data-letra='E']::after {
+  background: radial-gradient(circle at 40% 35%, #f6dc94, #b38a35 55%, #5f4518);
+  box-shadow: 0 0 0 2px rgba(242, 207, 107, 0.35);
+}
+
+.pze-lb__parede {
+  border-radius: 2px;
+  transition: background-color 120ms ease-out;
+}
+
+.pze-lb__parede[aria-pressed='true'] {
+  background: #c9a46a;
+}
+
+.pze-lb__parede.is-fixa {
+  cursor: default;
+  background: #8c6d45;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pze-lb__casa:hover {
+    background: #3a2c20;
+  }
+
+  .pze-lb__parede[aria-pressed='false']:hover {
+    background: rgba(201, 164, 106, 0.35);
+  }
+}
+
+.pze-lb__casa:focus-visible,
+.pze-lb__parede:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 1px;
+}

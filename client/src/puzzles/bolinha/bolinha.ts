@@ -89,10 +89,14 @@ function inteiroEntre(valor: unknown, min: number, max: number): number | null {
 /** A caixa guardada, campo a campo (campo torto vira o padrão). `null` = não é labirinto da bolinha. */
 export function lerBolinha(valor: unknown): BolinhaDoPuzzle | null {
   if (!isRecord(valor) || valor.tipo !== 'bolinha') return null
+  const desenho = umDaLista(DESENHOS_DA_BOLINHA, valor.desenho) ?? 'fabrica'
+  const fabrica = umDaLista(LABIRINTOS_DE_FABRICA, valor.fabrica) ?? 'claustro'
+  // O desenhado à mão (29/11): sem um mapa que preste, parte do de fábrica escolhido.
+  const mapa = mapaLido(valor.mapa) ?? (desenho === 'mao' ? [...DESENHOS_DE_FABRICA[fabrica].linhas] : null)
   return {
     tipo: 'bolinha',
-    desenho: umDaLista(DESENHOS_DA_BOLINHA, valor.desenho) ?? 'fabrica',
-    fabrica: umDaLista(LABIRINTOS_DE_FABRICA, valor.fabrica) ?? 'claustro',
+    desenho,
+    fabrica,
     lado: inteiroEntre(valor.lado, LADO_DA_BOLINHA_MIN, LADO_DA_BOLINHA_MAX) ?? LADO_DA_BOLINHA_PADRAO,
     semente: inteiroEntre(valor.semente, 1, SEMENTE_MAX) ?? 1,
     material: umDaLista(MATERIAIS_DA_BOLINHA, valor.material) ?? 'madeira',
@@ -102,7 +106,53 @@ export function lerBolinha(valor: unknown): BolinhaDoPuzzle | null {
     recomecar: valor.recomecar !== false,
     // Castigar a queda (29/11) só entra ligado: a caixa salva antes relê igual.
     ...(valor.castigoNaQueda === true ? { castigoNaQueda: true } : {}),
+    ...(mapa !== null ? { mapa } : {}),
   }
+}
+
+/** As letras do desenho: parede, passagem, começo, saída e buraco. */
+const LETRAS_DO_MAPA = '# SEo'
+
+/**
+ * O desenho à mão guardado (29/11): (2L+1) linhas de (2L+1) letras, de 5 x 5 a
+ * 9 x 9, com um começo e uma saída só. A borda e os pinos (pares nos dois eixos)
+ * viram parede; a casa nunca é parede, e o traço entre casas só é parede ou
+ * passagem. `null` = torto.
+ */
+export function mapaLido(valor: unknown): string[] | null {
+  if (!Array.isArray(valor)) return null
+  const linhasLidas: readonly unknown[] = valor
+  const n = linhasLidas.length
+  const lado = (n - 1) / 2
+  if (!Number.isInteger(lado) || lado < LADO_DA_BOLINHA_MIN || lado > LADO_DA_BOLINHA_MAX) return null
+  const linhas: string[] = []
+  for (let y = 0; y < n; y++) {
+    const linha = linhasLidas[y]
+    if (typeof linha !== 'string' || linha.length !== n || [...linha].some((letra) => !LETRAS_DO_MAPA.includes(letra))) return null
+    const borda = y === 0 || y === n - 1
+    linhas.push(
+      [...linha]
+        .map((letra, x) => {
+          if (borda || x === 0 || x === n - 1 || (x % 2 === 0 && y % 2 === 0)) return '#'
+          if (x % 2 === 1 && y % 2 === 1) return letra === '#' ? ' ' : letra
+          return letra === '#' ? '#' : ' '
+        })
+        .join(''),
+    )
+  }
+  const todas = linhas.join('')
+  if (todas.split('S').length !== 2 || todas.split('E').length !== 2) return null
+  return linhas
+}
+
+/** O que a busca diz do desenho à mão: o mínimo de inclinações e se há casa sem volta; `null` = a bolinha não chega à saída. */
+export function conferirMapa(mapa: readonly string[], aoCair: AoCairNaBolinha, buracos: boolean): { minimo: number; presa: boolean } | null {
+  if (mapa.length === 0) return null
+  const desenho = lerDesenho(mapa)
+  const labirinto: Labirinto = { ...desenho, buracos: buracos ? desenho.buracos : [] }
+  const minimo = minimoDeInclinacoes(labirinto, aoCair)
+  if (minimo === null) return null
+  return { minimo, presa: !semArmadilha(labirinto, aoCair) }
 }
 
 /** O labirinto da bolinha do puzzle; `null` = ele é de outra mecânica. */
@@ -436,19 +486,24 @@ function bordas(casa: number, lado: number): number {
 }
 
 const prontos = new Map<string, Labirinto>()
+const PRONTOS_MAX = 64
 
 /** O labirinto da caixa (de fábrica ou gerado), com os buracos só quando ligados. Fica em cache. */
-export function labirintoDaBolinha(bolinha: Pick<BolinhaDoPuzzle, 'desenho' | 'fabrica' | 'lado' | 'semente' | 'buracos'>): Labirinto {
-  const chave = bolinha.desenho === 'fabrica' ? `f|${bolinha.fabrica}|${bolinha.buracos ? 1 : 0}` : `g|${bolinha.lado}|${bolinha.semente}|${bolinha.buracos ? 1 : 0}`
+export function labirintoDaBolinha(bolinha: Pick<BolinhaDoPuzzle, 'desenho' | 'fabrica' | 'lado' | 'semente' | 'buracos' | 'mapa'>): Labirinto {
+  // O desenhado à mão (29/11) lê o mapa como os de fábrica; sem mapa, o de fábrica escolhido.
+  const mapa = bolinha.desenho === 'mao' ? (bolinha.mapa ?? DESENHOS_DE_FABRICA[bolinha.fabrica].linhas) : null
+  const chave = mapa !== null ? `m|${mapa.join('/')}|${bolinha.buracos ? 1 : 0}` : bolinha.desenho === 'fabrica' ? `f|${bolinha.fabrica}|${bolinha.buracos ? 1 : 0}` : `g|${bolinha.lado}|${bolinha.semente}|${bolinha.buracos ? 1 : 0}`
   const pronto = prontos.get(chave)
   if (pronto !== undefined) return pronto
   let labirinto: Labirinto
-  if (bolinha.desenho === 'fabrica') {
-    const desenho = lerDesenho(DESENHOS_DE_FABRICA[bolinha.fabrica].linhas)
+  if (mapa !== null || bolinha.desenho === 'fabrica') {
+    const desenho = lerDesenho(mapa ?? DESENHOS_DE_FABRICA[bolinha.fabrica].linhas)
     labirinto = { ...desenho, buracos: bolinha.buracos ? desenho.buracos : [] }
   } else {
     labirinto = gerarLabirinto(bolinha.lado, bolinha.semente, bolinha.buracos)
   }
+  // Cada traço do desenho à mão é um labirinto novo: o cache não cresce sem fim na ficha.
+  if (prontos.size >= PRONTOS_MAX) prontos.clear()
   prontos.set(chave, labirinto)
   return labirinto
 }

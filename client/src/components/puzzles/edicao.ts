@@ -2,13 +2,15 @@ import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS, PESO_DA_TROCA_
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
-import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
+import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
 import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaPadrao } from '../../puzzles/bolinha/bolinha'
 import { comEspelhoQueFalta, espelhosDoPuzzle, espelhosPadrao } from '../../puzzles/espelhos/espelhos'
 import { comFusivelQueFalta, fiosDoPuzzle, fiosPadrao } from '../../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaPadrao } from '../../puzzles/caixaDeMusica/caixaDeMusica'
+import { estatuasDoPuzzle, estatuasPadrao } from '../../puzzles/estatuas/estatuas'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
+import { comFusivelDoPainel } from '../../puzzles/interruptores/fusivel'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
 import { misturaDoPuzzle, misturaPadrao } from '../../puzzles/mistura/mistura'
 import { camadasDoPuzzle, camadasPadrao, comAsCamadas, quantasLaminas, sementeNova as sementeNovaDasCamadas } from '../../puzzles/camadas/camadas'
@@ -73,9 +75,10 @@ export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
-export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica'
+export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas'
 
 export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
+  if (estatuasDoPuzzle(puzzle) !== null) return 'estatuas'
   if (caixaDeMusicaDoPuzzle(puzzle) !== null) return 'caixaDeMusica'
   if (fiosDoPuzzle(puzzle) !== null) return 'fios'
   if (espelhosDoPuzzle(puzzle) !== null) return 'espelhos'
@@ -124,6 +127,7 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
   if (mecanica === 'espelhos') return { ...puzzle, futuro: espelhosPadrao() }
   if (mecanica === 'fios') return { ...puzzle, futuro: fiosPadrao() }
   if (mecanica === 'caixaDeMusica') return { ...puzzle, futuro: caixaDeMusicaPadrao() }
+  if (mecanica === 'estatuas') return { ...puzzle, futuro: estatuasPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }
@@ -168,6 +172,12 @@ export function comCaixaDeMusica(puzzle: Puzzle, mudar: (caixa: CaixaDeMusicaDoP
   return caixa === null ? puzzle : { ...puzzle, futuro: mudar(caixa) }
 }
 
+/** A sala das estátuas trocada pelo que `mudar` devolver (só quando o puzzle é de empurrar estátuas). */
+export function comEstatuas(puzzle: Puzzle, mudar: (estatuas: EstatuasDoPuzzle) => EstatuasDoPuzzle): Puzzle {
+  const estatuas = estatuasDoPuzzle(puzzle)
+  return estatuas === null ? puzzle : { ...puzzle, futuro: mudar(estatuas) }
+}
+
 /** A placa dos fios trocada pelo que `mudar` devolver (só quando o puzzle é de fios e conexões). */
 export function comFios(puzzle: Puzzle, mudar: (fios: FiosDoPuzzle) => FiosDoPuzzle): Puzzle {
   const fios = fiosDoPuzzle(puzzle)
@@ -178,7 +188,8 @@ export function comFios(puzzle: Puzzle, mudar: (fios: FiosDoPuzzle) => FiosDoPuz
 /** O painel do editor trocado pelo que `mudar` devolver (só quando o puzzle é de interruptores). */
 export function comInterruptores(puzzle: Puzzle, mudar: (interruptores: InterruptoresDoPuzzle) => InterruptoresDoPuzzle): Puzzle {
   const interruptores = interruptoresDoPuzzle(puzzle)
-  return interruptores === null ? puzzle : { ...puzzle, futuro: mudar(interruptores) }
+  // O encaixe do fusível que falta acompanha o painel (o metal, o tamanho e a plaqueta mudam a caixa).
+  return interruptores === null ? puzzle : comFusivelDoPainel({ ...puzzle, futuro: mudar(interruptores) })
 }
 
 /** A bancada da mistura trocada pelo que `mudar` devolver (só quando o puzzle é de mistura). */

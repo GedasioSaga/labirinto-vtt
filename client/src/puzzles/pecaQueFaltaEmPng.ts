@@ -90,3 +90,26 @@ export async function pngDoSvg(svg: string): Promise<Uint8Array> {
     URL.revokeObjectURL(url)
   }
 }
+
+/**
+ * O fusível de rosca do painel de lampiões (29/11, 2ª leva): o corpo de
+ * porcelana com a janelinha de mica, a tampa e a rosca de metal, deitado na
+ * diagonal como o de vidro.
+ */
+export function svgDoFusivelDeRosca(material: MaterialDosFios): string {
+  const metal = CORES_DO_METAL_DOS_FIOS[material]
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${LADO_DO_PNG}" height="${LADO_DO_PNG}">
+<defs>${gradienteDoMetal('m', metal)}<linearGradient id="p" x1="0" x2="1"><stop offset="0" stop-color="#bdb5a2"/><stop offset="0.42" stop-color="#f7f2e6"/><stop offset="1" stop-color="#a99f8b"/></linearGradient><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<g transform="translate(51 55) rotate(-38)" opacity="0.45" filter="url(#s)"><rect x="-19" y="-36" width="38" height="74" rx="9" fill="#000"/></g>
+<g transform="translate(50 50) rotate(-38)">
+<rect x="-12" y="14" width="24" height="20" rx="3" fill="url(#m)" stroke="${metal.escuro}" stroke-width="1.6"/>
+<path d="M-12 19H12M-12 24H12M-12 29H12" stroke="${metal.escuro}" stroke-width="1.6" opacity="0.8"/>
+<circle cx="0" cy="37" r="3.6" fill="${metal.escuro}"/>
+<path d="M-18 -20Q-18 -28 -10 -28H10Q18 -28 18 -20V10Q18 16 10 16H-10Q-18 16 -18 10Z" fill="url(#p)" stroke="#6f6656" stroke-width="1.6"/>
+<rect x="-17" y="-36" width="34" height="12" rx="4" fill="url(#m)" stroke="${metal.escuro}" stroke-width="1.6"/>
+<circle cx="0" cy="-6" r="9" fill="#e6d8b9" fill-opacity="0.6" stroke="#8a7b62" stroke-width="1.3"/>
+<path d="M-6 -6Q0 -13 6 -6" fill="none" stroke="#6b5844" stroke-width="1.4"/>
+<path d="M-13 -20V8" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+</g>
+</svg>`
+}
