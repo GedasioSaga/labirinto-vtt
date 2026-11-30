@@ -120,7 +120,8 @@ export const COBERTURA_DOS_EFEITOS = {
 /**
  * Versão 7 (condições personalizáveis): a condição que o selo põe (a variação, a própria) e o pedido dela. O motor resolve
  * tudo. LC-2 (nº 5, versão 9): o `ajuste` vale também na condição das peças (`CondicaoDaPeca`: Pergunta, Imbuir, Gatilho,
- * Zona, Mover, Invocação ao nascer), pelo mesmo `seloDaCondicao` → `pedidoComACondicao` da luta de teste.
+ * Zona, Mover, Invocação ao nascer), pelo mesmo `seloDaCondicao` → `pedidoComACondicao` da luta de teste. O caso de robô:
+ * o Envenenado ajustado na Pergunta tira 9 por pilha, o de fábrica 3 (`condicoesDaLCNoTreino.test.ts`).
  */
 export const COBERTURA_DA_CONDICAO_POSTA = {
   ajuste: MOTOR,
@@ -206,7 +207,9 @@ export const COBERTURA_DOS_BLOQUEIOS = {
 /**
  * As sub-opções da peça Bloqueio (condições personalizáveis, §1 linhas 12 e 13): o "Não desvia" de uma reação só e o
  * "Não pode ser alvo" também na área e na ajuda (`alvoMas`, LC item 1: o host e a mira leem `motivoDoNaoAlvo`). O
- * robô não decide nada: o motor vale na luta de teste como no app. A troca de alvo recusado é a linha `naoAlvo` (B5).
+ * robô não decide nada: o motor vale na luta de teste como no app. A troca de alvo recusado é a linha `naoAlvo` (B5). O
+ * caso de robô do `alvoMas`: na Névoa, a área da Explosão tira dano, e com "a área também não pega" não tira nada
+ * (`condicoesDaLCNoTreino.test.ts`).
  */
 export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
   desviaTira: MOTOR,

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { atenderBalanceador, opcoesDoFio } from './atendimentoDoBalanceador'
 import { doisContraUm, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
-import { OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
+import { OPCOES_DE_HOJE, OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU } from './opcoesDoRobo'
 import type { RespostaDoBalanceador } from './protocoloDoBalanceador'
 
 describe('opcoesDoFio (B4)', () => {
@@ -20,5 +20,13 @@ describe('opcoesDoFio (B4)', () => {
     const respostas: RespostaDoBalanceador[] = []
     atenderBalanceador({ tipo: 'balanco', serie: { sistema: SISTEMA_DO_TESTE, lutadores: doisContraUm(), semente: 1 }, n: 20, opcoes: { formas: 1 } }, (resposta) => respostas.push(resposta), () => 0)
     expect(respostas).toEqual([{ tipo: 'erro', motivo: 'opções do robô com forma inválida' }])
+  })
+
+  it('o menu e os padrões têm as mesmas chaves, uma vez cada, e cada uma muda pelo fio (a que faltasse desligava em silêncio)', () => {
+    const doMenu = OPCOES_NO_MENU.map((linha) => linha.chave)
+    expect(new Set(doMenu).size).toBe(doMenu.length)
+    expect([...doMenu].sort()).toEqual(Object.keys(OPCOES_DO_BALANCEADOR).sort())
+    expect(Object.keys(OPCOES_DE_HOJE).sort()).toEqual(Object.keys(OPCOES_DO_BALANCEADOR).sort())
+    for (const chave of doMenu) expect(opcoesDoFio({ [chave]: !OPCOES_DO_BALANCEADOR[chave] })?.[chave]).toBe(!OPCOES_DO_BALANCEADOR[chave])
   })
 })

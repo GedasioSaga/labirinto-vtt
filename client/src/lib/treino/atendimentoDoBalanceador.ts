@@ -1,14 +1,11 @@
 import { LUTAS_POR_TESTE, BOTOES_DO_AJUSTE, type BotaoDoAjuste, type MetaDoAchar } from './balanceadorComum'
 import { acharNumeros, rodarBalanco } from './balanceador'
 import { pedidoDoFio, type Relogio } from './atendimentoDasLutas'
-import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
+import { OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type OpcoesDoRobo } from './opcoesDoRobo'
 import { ehRegistro } from './protocoloDasLutas'
 import type { RespostaDoBalanceador } from './protocoloDoBalanceador'
 import { lerCatalogoDeCondicoes } from '../condicoesProprias'
 import type { CondicaoPropria } from '../../types/map'
-
-/** As chaves das opções, da lista do padrão (a opção nova entra sozinha). */
-const CHAVES_DAS_OPCOES = Object.keys(OPCOES_DO_BALANCEADOR) as (keyof OpcoesDoRobo)[] // Object.keys perde o tipo das chaves; a lista sai do próprio OPCOES_DO_BALANCEADOR, que tem todas e só elas
 
 /**
  * O LADO DO WORKER DO BALANCEADOR: relê o pedido (os lutadores e o sistema
@@ -58,13 +55,14 @@ function textoDoErro(erro: unknown): string {
 /**
  * B4 (PLANO §3.2): as opções do robô relidas. Ausente = `OPCOES_DO_BALANCEADOR` (a página e o worker saem no mesmo
  * pacote); chave desconhecida é ignorada; chave ausente vale o padrão; não-objeto ou chave com valor que não é
- * `true`/`false` = `null` (erro de forma).
+ * `true`/`false` = `null` (erro de forma). As chaves lidas são as do menu (`OPCOES_NO_MENU`, a mesma lista com que a
+ * página monta e guarda as opções), já tipadas; o teste do atendimento confere que o menu e os padrões têm as mesmas.
  */
 export function opcoesDoFio(valor: unknown): OpcoesDoRobo | null {
   if (valor === undefined) return OPCOES_DO_BALANCEADOR
   if (!ehRegistro(valor)) return null
   const opcoes: Record<keyof OpcoesDoRobo, boolean> = { ...OPCOES_DO_BALANCEADOR }
-  for (const chave of CHAVES_DAS_OPCOES) {
+  for (const { chave } of OPCOES_NO_MENU) {
     const ligada = valor[chave]
     if (ligada === undefined) continue
     if (typeof ligada !== 'boolean') return null
