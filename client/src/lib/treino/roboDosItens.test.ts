@@ -94,6 +94,16 @@ describe('B5: o robô com os itens e os alvos', () => {
     expect(vezSem.tipo === 'agir' ? vezSem.pedido.tipo : vezSem.tipo).toBe('atacar')
   })
 
+  // B5b, sobra (a) da B5a: no caso itens2x1 o Frasco nunca saiu. Sozinho na mochila, o robô o usa: lá ele perde no dano
+  // para o golpe do Zé. A Granada de Clarão (área "raio 2 num ponto") segue sem sair nem sozinha: está na B7 (o mapa).
+  it.each([['frascoDeAcido', 'Frasco de Ácido']] as const)('(1b) a ficha de vida cheia só com o item %s usa o item na 1ª vez', (modelo, nome) => {
+    const vaga: CarriedItem = { id: `vaga_${modelo}`, nome, quantidade: 1, tipo: 'consumivel', efeito: { mecanica: pecasDoModelo(modelo), gasta: 'um', onde: 'sempre' } }
+    const dono = { ...lutador('Dono', 400), mochila: [vaga] }
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: dono, lado: 'a' }, { ficha: lutador('Saco', 2000), lado: 'b' }]), semente: SEMENTE, opcoes: OPCOES })
+    const vez = vezDe(luta, tokenDe(luta, 'Dono'))
+    expect(vez.tipo === 'agir' ? vez.pedido : vez).toMatchObject({ tipo: 'item', vagaId: vaga.id })
+  })
+
   it('(2) a técnica "vários (até 3)" contra 3 inimigos: os 3 levam dano', () => {
     const atiradorBase = lutador('Atirador', 600, 600, 90)
     const rajada = tecnica('Rajada', atiradorBase, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'varios', max: 3 } }, teste: { tipo: 'naoErra' }, dano: comDano(golpe, 40) }))
