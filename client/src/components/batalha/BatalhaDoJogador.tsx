@@ -569,6 +569,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
                 // D3: quem joga a vez. Toda vez que quem olha joga é do mesmo dono (na Arena, onde a faixa diz "Vez de Lia", o
                 // mestre joga por todos): a seguinte toca a faixa curta. A vez dos outros fica sem dono: o recorte não diz quem a joga.
                 dono: estado.minhaVez ? 'eu' : null,
+                // A vez que quem olha joga (na Arena, todas): o menu dela entra depois da faixa, mesmo a "Vez de Lia".
+                comMenu: estado.minhaVez,
                 ...(cartaDaVez.bando === undefined ? { tokenId: cartaDaVez.tokenId } : {}),
               }
         }

@@ -67,6 +67,12 @@ export interface EfeitosDaBatalhaProps {
      * Ausente = só a SUA VEZ seguida de outra SUA VEZ conta como o mesmo dono.
      */
     dono?: string | null
+    /**
+     * A vez traz o menu de quem olha, mesmo com a faixa dizendo "Vez de <nome>" (a Arena: o mestre joga por todos):
+     * o menu novo só entra depois da faixa, como na SUA VEZ. Sem isto, a faixa na fila atrás do golpe que ainda passa
+     * deixava o menu à vista e, ao começar, o tirava debaixo do clique (o Concentrar perdido da jornada L2).
+     */
+    comMenu?: boolean
   } | null
   onTremor?: () => void
   /** O palco mudou: quem monta esconde o menu da vez (e o véu) enquanto não é `null`. */
@@ -88,11 +94,11 @@ export interface EfeitosDaBatalhaProps {
 /**
  * O que ocupa o palco: o corte de um golpe, a transformação, a faixa da vez
  * de outro, ou a SUA VEZ (tocando ou ainda na fila: o menu novo da vez entra
- * depois dela).
+ * depois dela; a vez `comMenu` da Arena conta como SUA VEZ aqui).
  */
 export type PalcoDosEfeitos = 'golpe' | 'transformacao' | 'vez' | 'suaVez' | null
 
-type Tarefa = { tipo: 'efeito'; efeito: EfeitoDaBatalha } | { tipo: 'vez'; nome: string; minha: boolean; tokenId: string | null; curta: boolean }
+type Tarefa = { tipo: 'efeito'; efeito: EfeitoDaBatalha } | { tipo: 'vez'; nome: string; minha: boolean; comMenu: boolean; tokenId: string | null; curta: boolean }
 
 const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const PUNCH = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
@@ -132,7 +138,7 @@ function emCampoDeTexto(alvo: EventTarget | null): boolean {
 /** O palco da tarefa que toca: só o corte do golpe e a faixa da vez. */
 function palcoDa(tarefa: Tarefa | null): PalcoDosEfeitos {
   if (tarefa === null) return null
-  if (tarefa.tipo === 'vez') return tarefa.minha ? 'suaVez' : 'vez'
+  if (tarefa.tipo === 'vez') return tarefa.minha || tarefa.comMenu ? 'suaVez' : 'vez'
   if (tarefa.efeito.tipo === 'transformacao') return 'transformacao'
   return tarefa.efeito.tipo === 'golpe' ? 'golpe' : null
 }
@@ -269,7 +275,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       if (tocandoAgora === null) delete raiz.dataset.pulavel
       else raiz.dataset.pulavel = 'sim'
     }
-    const suaVezNaFila = fila.current.some((tarefa) => tarefa.tipo === 'vez' && tarefa.minha)
+    const suaVezNaFila = fila.current.some((tarefa) => tarefa.tipo === 'vez' && (tarefa.minha || tarefa.comMenu))
     // D3: liberado, o palco não esconde mais o menu: o da vez nova entra por baixo da faixa e já aceita comando.
     const agora: PalcoDosEfeitos = suaVezNaFila ? 'suaVez' : liberado.current ? null : tocandoAgora
     if (agora === palcoAvisado.current) return
@@ -431,7 +437,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     ultimoDono.current = dono
     // A vez de outro sem nome à vista não tem o que dizer.
     if (!minha && nome === '') return
-    fila.current.push({ tipo: 'vez', nome, minha, tokenId: vez.tokenId ?? null, curta })
+    fila.current.push({ tipo: 'vez', nome, minha, comMenu: vez.comMenu === true, tokenId: vez.tokenId ?? null, curta })
     if (tocando.current) avisarPalco()
     else tocarFila()
     // eslint-disable-next-line react-hooks/exhaustive-deps
