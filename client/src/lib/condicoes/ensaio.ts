@@ -154,6 +154,17 @@ function fichaDoOutro(sistema: SistemaDeRpg): Personagem {
   return { ...fichaDoBoneco(sistema, BONECO_PADRAO, ID_DO_OUTRO), nome: 'Outro' }
 }
 
+/**
+ * Quem pôs, no boneco: o Outro com os atributos do boneco (o Judge da Arena não tem atributo nenhum, e "Força 0" não
+ * mostraria nada). Só a conta do atributo de quem pôs lê esta ficha; o Outro da mesa segue o Judge.
+ */
+function fichaDeQuemPos(sistema: SistemaDeRpg): Personagem {
+  const outro = fichaDoOutro(sistema)
+  const atributos: Record<string, number> = { ...outro.atributos }
+  for (const atributo of sistema.atributos) atributos[atributo.id] = BONECO_BASE.atr[atributo.id] ?? atributos[atributo.id] ?? 0
+  return { ...outro, atributos }
+}
+
 /** As peças Efeito na vez pelo atributo de quem pôs (agarrão completo, 30/11/2026). */
 function vezesPeloAtributo(condicao: CondicaoMontada): PecaDaCondicaoDa<'vez'>[] {
   return condicao.pecas.filter((peca): peca is PecaDaCondicaoDa<'vez'> => peca.tipo === 'vez' && peca.conta === 'atributo')
@@ -438,7 +449,7 @@ function umaRodada(montada: MesaDoBoneco, condicao: CondicaoMontada, nome: strin
  */
 export const ensaiarCondicao: MotorDoBoneco = (pedida, ajustes, contexto) => {
   // Agarrão completo (30/11): no boneco, quem pôs é o Outro; o Efeito na vez pelo atributo de quem pôs sai da ficha dele.
-  const outro = fichaDoOutro(SISTEMA_DO_BONECO)
+  const outro = fichaDeQuemPos(SISTEMA_DO_BONECO)
   const condicao = comOAtributoDoOutro(pedida, outro)
   const nome = nomeNoBoneco(condicao, condicao.nome.trim() === '' ? NOME_SEM_NOME : condicao.nome.trim(), contexto)
   const montada = montarMesaDoBoneco(condicao, nome, contexto, entre(ajustes.d20, 1, 20))
