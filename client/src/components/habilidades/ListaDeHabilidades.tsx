@@ -215,10 +215,11 @@ export function ListaDeHabilidades({ filtro, personagem, sistema, onChange, quem
     onChange(proximo)
     nasceram(novos.map((cartao) => cartao.id))
     setTrazendo(false)
-    setAviso(avisoDoQueVeio(novos, deQuem))
     const unico = novos.length === 1 ? novos[0] : undefined
     if (unico !== undefined) abrir(unico.id)
     else botaoDeTrazer.current?.focus()
+    // Depois do `abrir`, que limpa o aviso: antes, a cópia única abria sem o "veio de … É uma cópia" (B5b do balanceador).
+    setAviso(avisoDoQueVeio(novos, deQuem))
   }
   const nomesDaAba = new Set(cartoesDaAba(personagem, abaDoFiltro.id).map((cartao) => cartao.nome.trim().toLocaleLowerCase('pt-BR')))
 

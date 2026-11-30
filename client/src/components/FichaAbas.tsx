@@ -25,6 +25,7 @@ import { camposGeradosDaAba } from '../lib/batalha/mecanica/textoGerado'
 import { AlcanceDoCartaoDeTexto } from './batalha/alcance/AlcanceDoCartaoDeTexto'
 import { FonteDaArmaContexto, SeloDaFonteDaArma } from './fonteDaArma'
 import type { CarriedItem } from '../types/map'
+import { quantidadeDe } from '../lib/items'
 import { PecaDoMestreNaForma } from './batalha/FormasDoMestre'
 import { CartoesOcultos, OcultaNoCartao, SeloDeOculta } from './batalha/HabilidadeOculta'
 import { ocultasDaAba } from '../lib/habilidadeOculta'
@@ -213,7 +214,8 @@ export function FichaAbas({
           const filtro = filtroDaAba(sistema, aba.id)
           const quantos =
             aba.id === ABA_DA_MOCHILA
-              ? (mochilaContada ?? []).length
+              ? // Somando as pilhas, como o "Inventário N" da grade (conserto de 16/11; o E4b contava as vagas).
+                (mochilaContada ?? []).reduce((soma, item) => soma + quantidadeDe(item), 0)
               : filtro === null
                 ? cartoesDaAba(personagem, aba.id).length + ocultasDaAba(personagem, aba.id)
                 : quantosNaLista(personagem, filtro) + ocultasDaLista(personagem, filtro)

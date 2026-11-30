@@ -53,10 +53,15 @@ function render(inventarioDe: PlayerFichaProps['inventarioDe'], onDarItem?: Play
   act(() => root.render(<PlayerFicha {...props} />))
 }
 
-/** A mochila mora DENTRO da aba Itens desde a Fase 5 (um inventário só, 15/11/2026): abre a aba antes de procurá-la. */
+/**
+ * A mochila mora DENTRO de uma aba desde a Fase 5 (um inventário só, 15/11/2026): abre a aba antes de procurá-la.
+ * Mudou de propósito no 030a5d291 (E4b): a aba "Mochila e equipamento" (id `__mochila-e-equipamento`) troca Armas e Itens.
+ */
+const ID_DA_ABA_DA_MOCHILA = '__mochila-e-equipamento'
+
 function abrirAbaItens(): void {
-  const aba = container.querySelector<HTMLButtonElement>(`[role="tab"][id$="-aba-${ABA_DOS_ITENS}"]`)
-  if (aba === null) throw new Error('a aba Itens não está na ficha')
+  const aba = container.querySelector<HTMLButtonElement>(`[role="tab"][id$="-aba-${ID_DA_ABA_DA_MOCHILA}"]`)
+  if (aba === null) throw new Error('a aba Mochila e equipamento não está na ficha')
   act(() => aba.click())
   expect(aba.getAttribute('aria-selected')).toBe('true')
 }
@@ -101,19 +106,20 @@ describe('PlayerFicha: inventário', () => {
     expect(container.querySelector('.lb-inv')).toBeNull()
   })
 
-  it('sala LAN: na edição a aba Itens segue a mochila do boneco, conta igual, e o Passar para a mochila não aparece', () => {
-    // A ficha chega sem a mochila (`paraOFio`) e com um cartão antigo na aba Itens; as Poções estão no boneco.
+  // O cartão antigo da aba Itens e o "Passar para a mochila" saíram de propósito no 5c650369f (E7): a ficha não
+  // mostra mais os cartões; a aba e a grade contam a mochila do boneco.
+  it('sala LAN: na edição a aba da mochila segue a mochila do boneco, conta igual, e o Passar para a mochila não aparece', () => {
+    // A ficha chega sem a mochila (`paraOFio`); as Poções estão no boneco.
     const comCartao: Personagem = { ...LUFFY, abas: { ...LUFFY.abas, [ABA_DOS_ITENS]: [{ ...novoCartao('Item'), nome: 'Corda' }] } }
     render(() => ({ itens: [POCAO], colegas: [] }), vi.fn(), { personagens: [comCartao], mochilaNoBoneco: true })
     abrirAbaItens()
-    const contas = () => ({ aba: container.querySelector(`[id$="-aba-${ABA_DOS_ITENS}"] .lb-ficha__aba-conta`)?.textContent, grade: container.querySelector('.lb-inv__conta')?.textContent })
-    expect(contas()).toEqual({ aba: '3', grade: '2' })
+    const contas = () => ({ aba: container.querySelector(`[id$="-aba-${ID_DA_ABA_DA_MOCHILA}"] .lb-ficha__aba-conta`)?.textContent, grade: container.querySelector('.lb-inv__conta')?.textContent })
+    expect(contas()).toEqual({ aba: '2', grade: '2' })
 
     act(() => botao('Editar').click())
-    expect(contas()).toEqual({ aba: '3', grade: '2' })
+    expect(contas()).toEqual({ aba: '2', grade: '2' })
     expect(botao('Poção, 2')).toBeDefined()
     expect(container.textContent).not.toContain('Nada na mochila')
-    expect(container.textContent).toContain('O mestre passa os cartões para a mochila.')
     expect(Array.from(container.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Passar para a mochila')).toBe(false)
   })
 })

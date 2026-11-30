@@ -5,10 +5,8 @@
  * grade pela cópia da ficha (vazia: "Inventário 0" com Balas de prata ×2 no
  * token), e o "+ Adicionar" e o Salvar não apagam nada dele. Depois dela a
  * FICHA é a dona: a grade da edição é o rascunho, conta igual à aba, e o
- * Salvar guarda o que entrou com a janela aberta e o que o "Passar para a
- * mochila" pôs; a grade da edição já mostra o que entrou. Com o boneco dono,
- * o "Passar para a mochila" leva as vagas a ELE no Salvar (a cópia da ficha
- * não muda), e o Desfazer e o Cancelar não deixam nada nele. Dados inventados.
+ * Salvar guarda o que entrou com a janela aberta; a grade da edição já mostra
+ * o que entrou. (O "Passar para a mochila" saiu no 5c650369f, E7.) Dados inventados.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -43,7 +41,7 @@ const { useRpgStore } = await import('../stores/rpgStore')
 const { useSessionStore } = await import('../stores/sessionStore')
 const { useToastStore } = await import('../stores/toastStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
-const { novoCartao, novoPersonagem } = await import('../lib/personagem')
+const { novoPersonagem } = await import('../lib/personagem')
 const { SISTEMA_ONE_PIECE } = await import('../lib/sistemaOnePiece')
 const { RpgDialogs } = await import('./RpgDialogs')
 type Adventure = import('../lib/adventure').Adventure
@@ -100,9 +98,10 @@ function clicar(nome: string): void {
   act(() => botao(nome).click())
 }
 
+// Mudou de propósito no 030a5d291 (E4b): a aba "Mochila e equipamento" troca as abas Armas e Itens.
 function abaDosItens(): HTMLButtonElement {
-  const aba = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((candidata) => candidata.textContent?.startsWith('Itens'))
-  if (aba === undefined) throw new Error('a aba Itens não está na tela')
+  const aba = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((candidata) => candidata.textContent?.startsWith('Mochila e equipamento'))
+  if (aba === undefined) throw new Error('a aba Mochila e equipamento não está na tela')
   return aba
 }
 
@@ -186,24 +185,20 @@ describe('a mochila na ficha do mestre durante a edição', () => {
     expect(contas()).toEqual({ aba: '3', grade: '3' })
   })
 
-  it('depois da migração: a grade da edição é o rascunho e conta igual à aba, também depois do Passar para a mochila', async () => {
-    const corda = { ...novoCartao('Item'), nome: 'Corda' }
-    await abrir(luffy({ mochila: [POCAO], abas: { ...luffy().abas, itens: [corda] } }), true, [POCAO])
+  // O "Passar para a mochila" saiu de propósito no 5c650369f (E7: a ficha não mostra mais os cartões antigos de
+  // Armas e Itens; a conversão na abertura os passa à mochila). Os dois testes que só cobriam o botão (o Salvar do
+  // boneco dono e o Desfazer/Cancelar dos cartões passados) saíram junto; os de baixo seguem sem o clique.
+  it('depois da migração: a grade da edição é o rascunho e conta igual à aba', async () => {
+    await abrir(luffy({ mochila: [POCAO] }), true, [POCAO])
     abrirAFicha()
     clicar('Editar')
-    expect(contas()).toEqual({ aba: '2', grade: '1' })
-    expect(document.body.textContent).toContain('Salve a ficha para usar')
-
-    clicar('Passar para a mochila')
-    expect(contas()).toEqual({ aba: '2', grade: '2' })
+    expect(contas()).toEqual({ aba: '1', grade: '1' })
   })
 
-  it('depois da migração: o Salvar guarda o que entrou com a janela aberta e o que o Passar para a mochila pôs', async () => {
-    const corda = { ...novoCartao('Item'), nome: 'Corda' }
-    await abrir(luffy({ mochila: [POCAO], abas: { ...luffy().abas, itens: [corda] } }), true, [POCAO])
+  it('depois da migração: o Salvar guarda o que entrou com a janela aberta', async () => {
+    await abrir(luffy({ mochila: [POCAO] }), true, [POCAO])
     abrirAFicha()
     clicar('Editar')
-    clicar('Passar para a mochila')
     // Com a janela aberta, as Balas chegam ao Luffy por outro caminho (o "Dar a…" do Acervo, o jogador que pega).
     act(() => {
       expect(applyItemsInScene({ mochilas: [{ tokenId: 't_luffy', mochila: [POCAO, BALAS] }] })).toBe(true)
@@ -211,59 +206,20 @@ describe('a mochila na ficha do mestre durante a edição', () => {
     expect(mochilaDaFicha()).toEqual(['Poção x1', 'Balas de prata x2'])
 
     clicar('Salvar')
-    expect(mochilaDaFicha()).toEqual(['Poção x1', 'Balas de prata x2', 'Corda x1'])
-    expect(mochilaDoBoneco()).toEqual(['Poção x1', 'Balas de prata x2', 'Corda x1'])
-    expect(contas()).toEqual({ aba: '4', grade: '4' })
+    expect(mochilaDaFicha()).toEqual(['Poção x1', 'Balas de prata x2'])
+    expect(mochilaDoBoneco()).toEqual(['Poção x1', 'Balas de prata x2'])
+    expect(contas()).toEqual({ aba: '3', grade: '3' })
   })
 
   it('depois da migração: o item que chega com a janela em edição aparece na grade antes do Salvar', async () => {
-    const corda = { ...novoCartao('Item'), nome: 'Corda' }
-    await abrir(luffy({ mochila: [POCAO], abas: { ...luffy().abas, itens: [corda] } }), true, [POCAO])
+    await abrir(luffy({ mochila: [POCAO] }), true, [POCAO])
     abrirAFicha()
     clicar('Editar')
-    clicar('Passar para a mochila')
     act(() => {
       expect(applyItemsInScene({ mochilas: [{ tokenId: 't_luffy', mochila: [POCAO, BALAS] }] })).toBe(true)
     })
-    // O que a grade mostra é o que o Salvar vai deixar: a de agora (com as Balas) mais a Corda passada.
-    expect(contas()).toEqual({ aba: '4', grade: '4' })
-    expect(vagasDaGrade()).toEqual(['Poção', 'Balas de prata', 'Corda'])
-  })
-
-  it('antes da migração: o Passar para a mochila leva as vagas ao boneco no Salvar, e a cópia da ficha não muda', async () => {
-    const corda = { ...novoCartao('Item'), nome: 'Corda' }
-    await abrir(luffy({ abas: { ...luffy().abas, itens: [corda] } }), false, [BALAS])
-    abrirAFicha()
-    clicar('Editar')
-    expect(contas()).toEqual({ aba: '3', grade: '2' })
-
-    clicar('Passar para a mochila')
-    // A grade mostra o que o Salvar deixa na mochila DELE, e o boneco ainda não mudou (o Cancelar devolveria tudo).
+    // O que a grade mostra é o que o Salvar vai deixar: a de agora, com as Balas.
     expect(contas()).toEqual({ aba: '3', grade: '3' })
-    expect(mochilaDoBoneco()).toEqual(['Balas de prata x2'])
-
-    clicar('Salvar')
-    expect(mochilaDoBoneco()).toEqual(['Balas de prata x2', 'Corda x1'])
-    expect(mochilaDaFicha()).toEqual([])
-    expect(personagensAtivos(useAdventureStore.getState()).find((personagem) => personagem.id === 'p_luffy')?.abas.itens).toEqual([])
-    expect(contas()).toEqual({ aba: '3', grade: '3' })
-  })
-
-  it('antes da migração: o Desfazer e o Cancelar devolvem os cartões, e o boneco não recebe nada', async () => {
-    const corda = { ...novoCartao('Item'), nome: 'Corda' }
-    await abrir(luffy({ abas: { ...luffy().abas, itens: [corda] } }), false, [BALAS])
-    abrirAFicha()
-    clicar('Editar')
-    clicar('Passar para a mochila')
-    clicar('Desfazer')
-    expect(contas()).toEqual({ aba: '3', grade: '2' })
-    // Sem vaga esperando o Salvar, a grade volta a ser a do boneco, viva (o "+ Adicionar" dele).
-    expect(botao('+ Adicionar')).toBeDefined()
-
-    clicar('Passar para a mochila')
-    clicar('Cancelar')
-    expect(mochilaDoBoneco()).toEqual(['Balas de prata x2'])
-    expect(personagensAtivos(useAdventureStore.getState()).find((personagem) => personagem.id === 'p_luffy')?.abas.itens.map((cartao) => cartao.nome)).toEqual(['Corda'])
-    expect(contas()).toEqual({ aba: '3', grade: '2' })
+    expect(vagasDaGrade()).toEqual(['Poção', 'Balas de prata'])
   })
 })

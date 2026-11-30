@@ -15,6 +15,15 @@ import { FichaDePersonagem } from './FichaDePersonagem'
 
 beforeAll(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  // O jsdom não tem o modal do <dialog>: o editor da habilidade (E7) só precisa que abrir e fechar não quebrem.
+  if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+    Reflect.set(HTMLDialogElement.prototype, 'showModal', function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    })
+    Reflect.set(HTMLDialogElement.prototype, 'close', function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+    })
+  }
 })
 
 let container: HTMLDivElement
@@ -77,7 +86,7 @@ function digitar(input: HTMLInputElement, valor: string): void {
 }
 
 describe('Trazer de outra ficha', () => {
-  it('o Frog traz a Bolha do Tree: vem a mesma mecânica num cartão novo, e mudar a do Frog não muda a do Tree', () => {
+  it('o Frog traz a Bolha do Tree: vem a mesma mecânica num cartão novo, e mudar a do Frog não muda a do Tree', async () => {
     const visto = vi.fn<(p: Personagem) => void>()
     act(() => root.render(<FrogEditando visto={visto} />))
     act(() => botao('Trazer de outra ficha').click())
@@ -109,9 +118,20 @@ describe('Trazer de outra ficha', () => {
     expect(trazida?.mecanica).not.toBe(BOLHA.mecanica)
     expect(container.querySelector('.lb-trazer__veio')?.textContent).toContain('Bolha veio de Tree')
 
-    // Mudar o nome da cópia na ficha do Frog não toca o Tree.
-    const nome = Array.from(container.querySelectorAll<HTMLInputElement>('.lb-cartao--edit input')).find((input) => input.value === 'Bolha')
-    if (nome === undefined) throw new Error('sem o campo Nome da Bolha trazida')
+    // Mudar o nome da cópia na ficha do Frog não toca o Tree. O `.lb-cartao--edit` saiu de propósito no 82419b02b (E7:
+    // a cópia única abre no editor da habilidade); o campo é achado pelo valor.
+    // O editor carrega à parte (lazy): o módulo é lido dentro do act e o campo é esperado.
+    await act(async () => {
+      await import('./batalha/editor/EditorDaHabilidade')
+    })
+    const nome = await vi.waitFor(
+      () => {
+        const achado = Array.from(document.body.querySelectorAll<HTMLInputElement>('input')).find((input) => input.value === 'Bolha')
+        if (achado === undefined) throw new Error('sem o campo Nome da Bolha trazida')
+        return achado
+      },
+      { timeout: 10_000 },
+    )
     digitar(nome, 'Bolha do Frog')
     expect(visto.mock.calls.at(-1)?.[0].abas[ABA_DAS_TECNICAS]?.[0]?.nome).toBe('Bolha do Frog')
     expect(TREE.abas[ABA_DAS_TECNICAS]?.[0]).toBe(BOLHA)
