@@ -53,10 +53,35 @@ export interface OpcoesDoRobo {
    * Desligada: nunca escolhe a saída contra, como antes.
    */
   readonly contraAtaque: boolean
+  /**
+   * B5: os ITENS CONSUMÍVEIS E AS BALAS (`roboDosItens.ts`). Ligada, o consumível de cura entra no lugar da técnica de cura
+   * que falta (o mesmo limiar de 60% e 30%), o de dano é golpe candidato, o de condição sai como o Debuff sem dano, o de
+   * reviver vai no aliado caído (com `reviver`), e o Atacar com a arma de balas leva a de mais dano que a mochila tem.
+   * Desligada: nunca usa item nem escolhe bala, como antes.
+   */
+  readonly consumiveis: boolean
+  /**
+   * B5: o IMBUIR (a peça da "Ligar e manter" ligada). Ligada, o golpe responde o elemento de mais dano que ele paga com o
+   * SP que sobra depois do custo da técnica mais forte dele. Desligada: sempre "Não", como antes.
+   */
+  readonly imbuir: boolean
+  /**
+   * B5: o CUSTO PERGUNTADO NA HORA. Ligada, a técnica de custo que a tela perguntaria é paga pelo valor de partida da tela
+   * (a sugestão da ficha, "10% do SP"); sem valor de partida (a tela começaria vazia) continua de fora. Desligada: pula.
+   */
+  readonly custoPerguntado: boolean
+  /** B5: VÁRIOS ALVOS. Ligada, a técnica "vários (até N)" acerta os N inimigos mais feridos. Desligada: só o alvo sugerido. */
+  readonly variosAlvos: boolean
+  /** B5: TROCAR O ALVO RECUSADO. Ligada, o inimigo que "não pode ser alvo" dá lugar ao próximo. Desligada: o robô perde a vez. */
+  readonly trocarAlvo: boolean
+  /** B5: REVIVER. Ligada, a técnica de reviver (e, com `consumiveis`, o item) vai no aliado caído. Desligada: nunca revive. */
+  readonly reviver: boolean
+  /** B5: a ARMA MONTADA (peças). Ligada, o Atacar com ela entra pelo dano das peças. Desligada: o robô não ataca com ela. */
+  readonly armaMontada: boolean
 }
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -68,7 +93,19 @@ export const OPCOES_DO_TREINO: OpcoesDoRobo = { ...OPCOES_DE_HOJE, invocacao: tr
  * B4: o padrão da tela "O que considerar" (tudo ligado) e do pedido ao worker do balanceador sem opções. B6: as reações e o
  * contra-ataque ligam só aqui; as 100 lutas da Arena (`OPCOES_DO_TREINO`) seguem defendendo só com o d20, sem menu para mudar.
  */
-export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = { ...OPCOES_DO_TREINO, reacoes: true, contraAtaque: true }
+export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
+  ...OPCOES_DO_TREINO,
+  reacoes: true,
+  contraAtaque: true,
+  // B5: como as reações, só no balanceador; o site, o duelo, a luta v4 e as 100 lutas da Arena seguem sem.
+  consumiveis: true,
+  imbuir: true,
+  custoPerguntado: true,
+  variosAlvos: true,
+  trocarAlvo: true,
+  reviver: true,
+  armaMontada: true,
+}
 
 /** Uma linha do menu "O que considerar": o rótulo da chave e a frase do que ela faz. */
 export interface OpcaoNoMenu {
@@ -93,6 +130,13 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'reacoes', rotulo: 'Técnicas de reação', frase: 'defende com a técnica que vale contra Overload e Surpresa, e anula o golpe forte' },
   // L3 (FORA): o "Age fora da vez" é o contra-ataque generalizado (uma coisa, um lugar): a mesma opção liga os dois.
   { chave: 'contraAtaque', rotulo: 'Contra-ataque e ação fora da vez', frase: 'com 20 no dado, contra-ataca quando o golpe dele vale mais que a metade do que evitaria; usa a técnica que dá a ação fora da vez (o comando no colega) e a ação guardada' },
+  { chave: 'consumiveis', rotulo: 'Itens consumíveis e balas', frase: 'bebe a poção quando falta a técnica de cura, joga o item de dano ou de condição e atira com a melhor bala' },
+  { chave: 'imbuir', rotulo: 'Imbuir', frase: 'responde o elemento de mais dano quando paga e sobra SP para a técnica mais forte' },
+  { chave: 'custoPerguntado', rotulo: 'Custo perguntado na hora', frase: 'paga a técnica de custo perguntado pelo valor que a tela já mostra' },
+  { chave: 'variosAlvos', rotulo: 'Vários alvos', frase: 'a técnica "vários (até N)" acerta os N inimigos mais feridos' },
+  { chave: 'trocarAlvo', rotulo: 'Trocar o alvo recusado', frase: 'o inimigo que não pode ser alvo dá lugar ao próximo, sem perder a vez' },
+  { chave: 'reviver', rotulo: 'Reviver aliados', frase: 'usa a técnica (ou o item) de reviver no aliado caído' },
+  { chave: 'armaMontada', rotulo: 'Arma montada', frase: 'ataca com a arma montada pelo dano das peças dela' },
 ]
 
 /** As opções desligadas, pelo rótulo do menu (na ordem da tela): o "Desligado por você" do resultado. */

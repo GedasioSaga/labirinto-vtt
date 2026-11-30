@@ -55,7 +55,6 @@ const SEM_MAPA_ANDAR = 'andar, empurrar e puxar: a luta de teste não tem mapa, 
 const SEM_MAPA_AREA = 'área: a luta de teste não tem mapa, a técnica pega só o alvo escolhido'
 const SEM_MAPA_CHAO = 'zona e aura no chão: a luta de teste não tem mapa, elas não pegam ninguém'
 const TOMAR_DEPOIS_DO_DADO = 'tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'
-const SEM_ITENS ='item da mochila: o robô ainda não usa consumíveis nem balas especiais'
 const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
 const SEM_TAMANHO = 'tamanho do token: a luta de teste não tem mapa, o invocado ocupa só a casa dele'
 const SO_OS_ESCOLHIDOS = 'companions: na luta de teste entram só as fichas escolhidas'
@@ -70,7 +69,7 @@ export type PuloDoRobo = 'aMao' | 'custoPerguntado' | 'semAcao' | 'custoQueDerru
 
 export const PULOS_DO_ROBO: Readonly<Record<PuloDoRobo, string>> = {
   aMao: 'marcada À mão: o mestre a resolve na mesa, o robô não a usa',
-  custoPerguntado: 'custo perguntado na hora: a tela perguntaria quanto pagar, o robô não usa',
+  custoPerguntado: 'custo perguntado sem valor de partida: a tela começaria vazia, o robô não chuta quanto pagar',
   semAcao: 'sem ação que o robô leia na ficha: ele não sabe quando usar',
   custoQueDerruba: 'o custo em HP derrubaria quem usa',
   reacaoQueNaoAnula: 'reação que não anula o golpe (metade, rolar o d20, ou o texto não diz): o robô só usa a que anula, a que devolve o golpe (o Devolve combinável), ou a que vale contra Overload e Surpresa',
@@ -86,7 +85,8 @@ export const PULOS_DO_ROBO: Readonly<Record<PuloDoRobo, string>> = {
 export const COBERTURA_DAS_PECAS = {
   /** A 1ª resposta de cada pergunta (`respostasPadrao`); a Esperta (B9) escolhe a de mais dano. */
   pergunta: SEMPRE,
-  imbuir: pula('Imbuir: o robô sempre responde "Não" (nunca imbui a arma)'),
+  /** B5: o elemento de mais dano que paga e deixa SP para a técnica mais forte (`respostaDoImbuir`); desligada, "Não". */
+  imbuir: pelaOpcao('imbuir'),
   /** Dispara sozinha; o "Ativar" vira lembrete, que o robô responde pelas passivas. */
   gatilho: MOTOR,
   raca: MOTOR,
@@ -227,7 +227,8 @@ export const COBERTURA_DOS_EFEITOS = {
    */
   tirarSelos: pula('só tirar condições: o robô usa a técnica apenas quando ela também cura'),
   dreno: MOTOR,
-  reviver: pula('reviver: o robô ainda não olha os aliados caídos'),
+  /** B5: a técnica (e o item) de reviver no primeiro aliado caído, antes de tudo na vez (`revives` em robo.ts). */
+  reviver: pelaOpcao('reviver'),
   mover: pula(SEM_MAPA_ANDAR),
   zona: pula(SEM_MAPA_CHAO),
   /**
@@ -246,7 +247,7 @@ export const COBERTURA_DOS_EFEITOS = {
  * o Envenenado ajustado na Pergunta tira 9 por pilha, o de fábrica 3 (`condicoesDaLCNoTreino.test.ts`). LC-3c (parte 5,
  * versão 9): a `propria` também vale na condição das peças ("+ Criar condição nova"), pelo mesmo caminho; o caso: a
  * Gosma criada na Pergunta tira 9 por pilha (o mesmo arquivo). LC-3c (nº 5 no item): pilhas, força e ajuste também na
- * condição do item; a luta de teste não usa item (a linha `item`, abaixo, segue `pula` até a B5), e o caso do motor
+ * condição do item; o robô usa o item desde a B5 (a linha `item`, abaixo, com `consumiveis`), e o caso do motor
  * pelos dois caminhos (a ficha e o selo da batalha) está em `stores/batalhaFabrica.condicaoDoItem.test.ts`.
  */
 export const COBERTURA_DA_CONDICAO_POSTA = {
@@ -274,7 +275,8 @@ export const COBERTURA_DOS_USOS = {
 
 export const COBERTURA_DAS_FORMAS = {
   um: SEMPRE,
-  varios: pula('vários alvos (até N): o robô acerta só 1'),
+  /** B5: os N inimigos mais feridos (`alvosDoGolpe`); desligada, só o alvo sugerido. */
+  varios: pelaOpcao('variosAlvos'),
   linha: pula(SEM_MAPA_AREA),
   quadrado: pula(SEM_MAPA_AREA),
   raio: pula(SEM_MAPA_AREA),
@@ -333,13 +335,14 @@ export const COBERTURA_DOS_BLOQUEIOS = {
    * O motor recusa o golpe de alvo escolhido; o robô monta todos para um alvo só e perde a vez (B5). LC item 1 (30/11): a
    * técnica com área (a forma em volta de quem usa) pega quem tem, a não ser que a condição desligue (`alvoMas`, abaixo).
    */
-  naoAlvo: pula('não pode ser alvo: o robô ainda não troca de alvo e perde a vez'),
+  /** B5: o robô troca o alvo recusado pelo próximo inimigo (`podeSerAlvo` em robo.ts); desligada, perde a vez como antes. */
+  naoAlvo: pelaOpcao('trocarAlvo'),
 } satisfies Record<BloqueioDaCondicao, Cobertura>
 
 /**
  * As sub-opções da peça Bloqueio (condições personalizáveis, §1 linhas 12 e 13): o "Não desvia" de uma reação só e o
  * "Não pode ser alvo" também na área e na ajuda (`alvoMas`, LC item 1: o host e a mira leem `motivoDoNaoAlvo`). O
- * robô não decide nada: o motor vale na luta de teste como no app. A troca de alvo recusado é a linha `naoAlvo` (B5). O
+ * robô não decide nada: o motor vale na luta de teste como no app. A troca de alvo recusado é a linha `naoAlvo` (B5, feita). O
  * caso de robô do `alvoMas`: na Névoa, a área da Explosão tira dano, e com "a área também não pega" não tira nada
  * (`condicoesDaLCNoTreino.test.ts`).
  */
@@ -457,18 +460,23 @@ export const COBERTURA_DOS_SELOS_COM_REGRA = {
 export const COBERTURA_DOS_ITENS = {
   corpo: SEMPRE,
   fogo: SEMPRE,
-  /** O "Alvos" do tiro e o do golpe (28/11/2026) são teto: o robô acerta 1 (a linha `varios`), dentro de qualquer teto. */
+  /** O "Alvos" do tiro e o do golpe (28/11/2026) são teto: o Atacar do robô acerta 1, dentro de qualquer teto. */
   hibrida: SEMPRE,
-  municao: pula(SEM_ITENS),
+  /** B5: a bala de mais dano que a mochila tem (`melhorBala` em roboDosItens.ts); a escolha está em `COBERTURA_DAS_ESCOLHAS_DA_MIRA`. */
+  municao: pelaOpcao('consumiveis'),
   arremesso: SEMPRE,
-  consumivel: pula(SEM_ITENS),
+  /**
+   * B5 (`roboDosItens.ts`): o de cura no lugar da técnica de cura que falta, o de dano como golpe, o de condição sem dano
+   * como o Debuff, o de reviver no aliado caído. O caso: lib/treino/roboDosItens.test.ts (a Poção abaixo de 60%).
+   */
+  consumivel: pelaOpcao('consumiveis'),
   /** O bônus de CA, Escudo e atributo vale sozinho. */
   equipamento: MOTOR,
   /** Só narra: nada a decidir. */
   outros: MOTOR,
 } satisfies Record<TipoDoItem, Cobertura>
 
-/** As peças do "Ao acertar" da arma (o motor) e do "Ao usar" do consumível (que o robô ainda não usa: `consumivel`). */
+/** As peças do "Ao acertar" da arma e do "Ao usar" do consumível (o robô usa com `consumiveis`): quem aplica é o motor. */
 export const COBERTURA_DAS_PECAS_DO_ITEM = {
   condicao: MOTOR,
   dano: MOTOR,
@@ -478,6 +486,17 @@ export const COBERTURA_DAS_PECAS_DO_ITEM = {
   status: MOTOR,
   diminui: MOTOR,
 } satisfies Record<PecaDoItem['tipo'], Cobertura>
+
+/**
+ * B5: as escolhas da mira que o robô faz no lugar de quem joga: a bala do tiro (a de mais dano que a mochila tem), o
+ * Atacar com a arma montada (pelo dano das peças) e o custo que a tela perguntaria (o valor de partida dela). Os casos:
+ * lib/treino/roboDosItens.test.ts.
+ */
+export const COBERTURA_DAS_ESCOLHAS_DA_MIRA = {
+  bala: pelaOpcao('consumiveis'),
+  armaMontada: pelaOpcao('armaMontada'),
+  custoPerguntado: pelaOpcao('custoPerguntado'),
+} satisfies Record<'bala' | 'armaMontada' | 'custoPerguntado', Cobertura>
 
 // ─── Os pedidos à batalha ───────────────────────────────────────────────────
 
@@ -491,10 +510,10 @@ export const COBERTURA_DOS_PEDIDOS = {
   destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
   /**
    * LC-3 (nº 15): o "Ao acertar" do item lê a condição criada pelo catálogo da mesa (`catalogoDeCondicoes`), como a
-   * técnica; quando a B5 puser o robô a usar item, a condição do acerto já vem do mesmo `pedidoComACondicao`. LC-3c: as
-   * pilhas, a força e o ajuste da peça Condição do item vão no mesmo pedido (o caso de robô entra com a B5).
+   * técnica. B5: o robô usa o item (`pedidoDoItem`, opção `consumiveis`); a condição do acerto vem do mesmo
+   * `pedidoComACondicao`, com as pilhas, a força e o ajuste. O caso: lib/treino/roboDosItens.test.ts.
    */
-  item: pula(SEM_ITENS),
+  item: pelaOpcao('consumiveis'),
   rolar: SEMPRE,
   rerolar: pula('rerolar com Ponto Saga: o robô não gasta Ponto Saga'),
   /** A melhor saída que o dado liberou (esquiva, metade, cheio); o contra-ataque, só com a opção `contraAtaque` (B6). */
@@ -634,7 +653,7 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   porSelo: pula('pôr selo à mão: o robô nunca põe selo por conta própria'),
   editarSelo: pula(DO_MESTRE),
   tirarSelo: pula(DO_MESTRE),
-  tirarSelosPeloUso: pula(SEM_ITENS),
+  tirarSelosPeloUso: pula('usar o item fora da batalha: a luta de teste só usa item dentro dela'),
   renomearSelos: pula('renomear condições: só o catálogo do mestre'),
   passiva: SEMPRE,
   evoluir: pula('evoluir: o custo é digitado na tela, o robô não evolui'),
@@ -737,6 +756,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
   itens: COBERTURA_DOS_ITENS,
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
+  escolhasDaMira: COBERTURA_DAS_ESCOLHAS_DA_MIRA,
   pedidos: COBERTURA_DOS_PEDIDOS,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,

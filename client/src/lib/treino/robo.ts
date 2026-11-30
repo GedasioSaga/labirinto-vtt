@@ -17,10 +17,10 @@ import {
   type SeloDoGolpe,
   type SeloPedido,
 } from '../batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo } from '../batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo } from '../batalha/condicoes'
 import { lerDano, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
-import { danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
+import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
 import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
@@ -46,6 +46,8 @@ import { nomesDosSelos } from '../batalha/requisitos/montar'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReacao'
+import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
+import { comOCustoDePartida, itensDoRobo, melhorBala, pedidoDoItem, respostaDoImbuir, temReviver, type ItemDoRobo, type TecnicaDoRobo } from './roboDosItens'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -122,6 +124,13 @@ import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReaca
  * bateu). O robô nunca põe selo por conta própria ("Pôr selo..."), nunca
  * desfaz forma. A invocação (o dono invoca, o bando golpeia) mora em
  * `roboDosInvocados.ts`, ligada pela opção `invocacao` (L2 do laboratório).
+ *
+ * B5 (as opções novas; desligadas, o robô de antes): o REVIVER vai primeiro, no aliado caído; o ITEM da mochila
+ * (`roboDosItens.ts`) entra como a técnica que ele vira: a cura depois das curas por técnica (o lugar da que falta), o
+ * de condição como o Debuff sem dano, o de dano entre os golpes; o Atacar leva a melhor BALA e a ARMA MONTADA entra pelo
+ * dano das peças; a técnica "VÁRIOS (até N)" acerta os N inimigos mais feridos (o dano somado conta na ordem dos golpes);
+ * o inimigo que NÃO PODE SER ALVO dá lugar ao próximo; o IMBUIR responde o elemento que paga; o CUSTO PERGUNTADO vai
+ * pelo valor de partida da tela.
  *
  * AS OPÇÕES (`opcoesDoRobo.ts`, B3 do balanceador completo): a cura, a ajuda,
  * o concentrar, as passivas, a marca e as formas ligam e desligam aqui; sem
@@ -267,7 +276,7 @@ function reacaoPendente(vista: VistaDoRobo, opcoes: OpcoesDoRobo): PedidoDeReaca
   if (doInvocado !== null) return doInvocado
   for (const vaga of vista.vagas) {
     const modificador = bonusDaReacao(bonusDaBatalha(vista.turnos.selos, vaga.tokenId))
-    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId))
+    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId, opcoes))
     const pedido = reacaoDoRobo(vista.turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', modificador, vista.turnos.selos, escolhas)
     if (pedido !== null) return pedido
   }
@@ -347,7 +356,8 @@ function rodadaDePreparo(rodada: number): boolean {
 /** As técnicas do menu lidas com uma arma (`null` = sem arma). */
 interface MenuComArma {
   arma: ArmaDaFicha | null
-  tecnicas: readonly TecnicaNoMenu[]
+  /** B5: com `custoPerguntado`, a de custo perguntado vem com o valor de partida (`comOCustoDePartida`). */
+  tecnicas: readonly TecnicaDoRobo[]
 }
 
 /** A vez de uma carta do robô, já lida. */
@@ -372,6 +382,14 @@ interface VezDoRobo {
   golpesNaVez: number
   /** O catálogo do mestre que a mesa oferece (`VistaDoRobo.catalogo`; vazio = só as de fábrica e as criadas na técnica). */
   catalogo: readonly CondicaoPropria[]
+  /** O que o robô considera (B3); as leituras do B5 abaixo já vêm vazias com a opção desligada. */
+  opcoes: OpcoesDoRobo
+  /** B5 (`consumiveis`): os itens de usar na batalha da mochila, lidos como técnica. */
+  itens: readonly ItemDoRobo[]
+  /** B5 (`reviver`): os aliados caídos (vida 0), na ordem das vagas. */
+  caidos: readonly Lutador[]
+  /** B5 (`imbuir`): a resposta do "Imbuir?" que vai em cada golpe; `undefined` = "Não" (sem resposta). */
+  imbuir: RespostasDoPedido | undefined
 }
 
 interface GolpeCandidato {
@@ -383,15 +401,29 @@ interface GolpeCandidato {
 }
 
 /** O Atacar com a arma (`null` = sem arma, a Força); `null` = a conta não lê o dano dela. */
-function ataqueCom(personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null, alvo: string): GolpeCandidato | null {
-  // Construtor C8: a arma montada (efeito com usos, o Boomerang) fica fora: o robô não conta os usos nem lê o dano das peças.
+function ataqueCom(vez: VezDoRobo, arma: ArmaDaFicha | null, alvo: string): GolpeCandidato | null {
+  const { personagem, sistema, opcoes } = vez
+  const montada = arma !== null && cartaoMontado(arma)
+  // Construtor C8: a arma montada (efeito com usos, o Boomerang) fica fora sem a opção `armaMontada` (B5). Com ela, o dano
+  // das peças, a mesma conta do host com os selos de quem age (os usos e o custo, a regra confere); sem dano lido, fora.
   // A só de efeito ("Nada" no Soma no ataque) já sai pela conta: `danoSugeridoDoAtaque` dá `null` (sem dano).
-  if (arma !== null && cartaoMontado(arma)) return null
-  const valor = danoSugeridoDoAtaque(personagem, sistema, arma)
+  if (montada && !opcoes.armaMontada) return null
+  const lido = arma !== null && montada ? danoDaTecnica(arma, { personagem, sistema, arma, bonusDaBatalha: vez.bonus }) : null
+  const semBala = lido === null ? danoSugeridoDoAtaque(personagem, sistema, arma) : lido.tipo === 'valor' ? lido.valor : null
+  // B5 (`consumiveis`): a bala de mais dano que a mochila tem, quando ela passa o tiro sem escolha.
+  const bala = opcoes.consumiveis && arma !== null && !montada ? melhorBala(personagem, sistema, arma, semBala) : null
+  const valor = bala?.dano ?? semBala
   if (valor === null) return null
   const dano = danoNoTeto(valor)
   const armaId = arma?.id ?? null
-  return { dano, cartaoId: null, armaId, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false } }
+  const respostas = comImbuir(arma !== null && montada ? respostasPadrao(arma) : undefined, vez.imbuir)
+  const extras = { ...(bala === null ? {} : { balaId: bala.balaId }), ...(respostas === undefined ? {} : { respostas }) }
+  return { dano, cartaoId: null, armaId, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false, ...extras } }
+}
+
+/** B5: as respostas do golpe com a do "Imbuir?" (`VezDoRobo.imbuir`), quando há; sem ela, as de antes. */
+function comImbuir(respostas: RespostasDoPedido | undefined, imbuir: RespostasDoPedido | undefined): RespostasDoPedido | undefined {
+  return imbuir === undefined ? respostas : { ...respostas, ...imbuir }
 }
 
 /**
@@ -400,15 +432,14 @@ function ataqueCom(personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFi
  * `podeAgir` aceita sempre. Simples já gasta = nenhum.
  */
 function ataques(vez: VezDoRobo, alvo: string): GolpeCandidato[] {
-  const { personagem, sistema } = vez
   if (vez.acoes !== null && motivoDoAtacar(vez.acoes) !== null) return []
   const lista: GolpeCandidato[] = []
   for (const { arma } of vez.menus) {
-    const golpe = arma === null ? null : ataqueCom(personagem, sistema, arma, alvo)
+    const golpe = arma === null ? null : ataqueCom(vez, arma, alvo)
     if (golpe !== null) lista.push(golpe)
   }
   if (lista.length > 0) return lista
-  const semArma = ataqueCom(personagem, sistema, null, alvo)
+  const semArma = ataqueCom(vez, null, alvo)
   return semArma === null ? [] : [semArma]
 }
 
@@ -425,11 +456,12 @@ export function seloDaMira(cartao: TecnicaNoMenu['cartao'], sistema: SistemaDeRp
 }
 
 /** O pedido da técnica como a mira manda: o custo e a ação da ficha (`null`) e o selo que ela sugere. */
-function pedidoDaTecnica(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg, armaId: string | null, alvos: readonly PedidoDeAlvo[], perfurante: boolean): PedidoDeAcao {
+function pedidoDaTecnica(tecnica: TecnicaDoRobo, sistema: SistemaDeRpg, armaId: string | null, alvos: readonly PedidoDeAlvo[], perfurante: boolean, imbuir?: RespostasDoPedido): PedidoDeAcao {
   const selo = seloDaMira(tecnica.cartao, sistema)
   // Rework das habilidades (PLANO.md E3): a técnica montada com perguntas vai com a 1ª opção de cada uma (a Pergunta na hora, o
-  // "Marcar?"); o robô não imbui (o "Imbuir?" é do dono e, sem resposta, vale o "Não"). A da tabela e a de texto seguem sem respostas.
-  const respostas = cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined
+  // "Marcar?"); o "Imbuir?" é do dono e, sem resposta, vale o "Não" (B5: com a opção `imbuir`, o golpe leva o elemento,
+  // `imbuir`). A da tabela e a de texto seguem sem respostas.
+  const respostas = comImbuir(cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined, imbuir)
   return {
     tipo: 'habilidade',
     cartaoId: tecnica.cartao.id,
@@ -439,7 +471,8 @@ function pedidoDaTecnica(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg, armaId: 
     perfurante,
     // A porcentagem que a habilidade diz (como a mira: o interruptor Perfurante começa no da ficha).
     ...(perfurante && tecnica.perfuracao !== undefined ? { perfuracao: tecnica.perfuracao } : {}),
-    custo: null,
+    // B5 (`custoPerguntado`): o valor de partida que a tela mostraria, confirmado; sem pergunta, o da ficha.
+    custo: tecnica.custoDaTela ?? null,
     acao: null,
     ...(selo === null ? {} : { selo }),
     ...(respostas === undefined ? {} : { respostas }),
@@ -461,14 +494,57 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
   for (const { arma, tecnicas } of vez.menus) {
     for (const tecnica of tecnicas) {
       if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'golpe') continue
-      const valor = danoNoAlvo(tecnica, { personagem, sistema, arma, bonusDaBatalha: vez.bonus }, alvo)
-      if (valor === null) continue
-      const dano = danoNoTeto(valor)
       const armaId = arma?.id ?? null
-      lista.push({ dano, cartaoId: tecnica.cartao.id, armaId, pedido: pedidoDaTecnica(tecnica, sistema, armaId, [{ tokenId: alvo.vaga.tokenId, dano }], tecnica.perfurante) })
+      const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, (alvos) => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir))
+      if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId })
     }
   }
+  // B5 (`consumiveis`): o item de dano é golpe candidato como a técnica (sem arma: o host lê o dano das peças dele).
+  for (const item of vez.itens) {
+    if (!utilizavel(item.tecnica, personagem, sistema) || papelDaTecnica(item.tecnica) !== 'golpe') continue
+    const golpe = golpeNosAlvos(vez, item.tecnica, null, alvo, (alvos) => pedidoDoItem(item, alvos))
+    if (golpe !== null) lista.push({ ...golpe, cartaoId: item.tecnica.cartao.id, armaId: null })
+  }
   return lista
+}
+
+/** B5 (`trocarAlvo`): a regra aceita o golpe de alvo escolhido neste inimigo (ele não tem o "Não pode ser alvo"). */
+function podeSerAlvo(turnos: TurnosDaCena, lutador: Lutador): boolean {
+  return motivoDoNaoAlvo(turnos.selos, lutador.vaga.tokenId, { area: false, ajuda: false }) === null
+}
+
+/**
+ * B5 (`variosAlvos`): os alvos do golpe: o escolhido e, na técnica "vários (até N)", os inimigos seguintes do mais ferido
+ * ao menos até N (com `trocarAlvo`, sem os que não podem ser alvo). `divide` = o dano se divide entre eles. Sem a opção,
+ * ou de outra forma, só o escolhido, como antes.
+ */
+function alvosDoGolpe(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao'], alvo: Lutador): { alvos: Lutador[]; divide: boolean } {
+  const forma = pecasDoCartao(cartao)?.alvo.forma
+  if (!vez.opcoes.variosAlvos || forma === undefined || forma.tipo !== 'varios' || forma.max <= 1) return { alvos: [alvo], divide: false }
+  const outros = vez.inimigos.filter((lutador) => lutador !== alvo && (!vez.opcoes.trocarAlvo || podeSerAlvo(vez.turnos, lutador)))
+  return { alvos: [alvo, ...outros].slice(0, forma.max), divide: forma.dividirDano === true }
+}
+
+/**
+ * O golpe da técnica (ou do item) nos alvos dela, com o dano lido em cada um; `null` = a conta não lê o dano no escolhido.
+ * Na ordem dos golpes conta a soma dos alvos (B5: a de vários alvos que acerta 3 vale o triplo); a que divide, um só.
+ */
+function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
+  const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
+  const { alvos, divide } = alvosDoGolpe(vez, tecnica.cartao, alvo)
+  const pedidos: PedidoDeAlvo[] = []
+  let soma = 0
+  for (const lutador of alvos) {
+    const valor = danoNoAlvo(tecnica, formula, lutador)
+    if (valor === null) {
+      if (lutador === alvo) return null
+      continue
+    }
+    const dano = danoNoTeto(valor)
+    pedidos.push({ tokenId: lutador.vaga.tokenId, dano })
+    soma += dano
+  }
+  return { dano: divide ? (pedidos[0]?.dano ?? 0) : soma, pedido: pedidoCom(pedidos) }
 }
 
 /** O golpe é o que o app sugere para o NPC: a mesma técnica (ou o Atacar, sem técnica) com a mesma arma. */
@@ -539,7 +615,12 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
   if (feridos.length === 0) return []
   const preparo = rodadaDePreparo(vez.turnos.rodada)
   const lista: PedidoDeAcao[] = []
-  for (const tecnica of tecnicasDeApoio(vez)) {
+  // B5 (`consumiveis`): o item que cura vem depois das técnicas, com a mesma regra: entra no lugar da cura que falta.
+  const candidatas = [
+    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDaTecnica(tecnica, sistema, null, alvos, false) })),
+    ...vez.itens.map((item) => ({ tecnica: item.tecnica, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDoItem(item, alvos) })),
+  ]
+  for (const { tecnica, pedidoCom } of candidatas) {
     if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'cura') continue
     const quanto = quantoCura(tecnica, vez)
     // A cura que a conta diz que não devolve nada não vale nem a ação livre.
@@ -550,7 +631,26 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
     const alvos = feridos.filter(
       (ferido) => (!soEmMim || ferido.vaga.tokenId === carta.tokenId) && (semPerderOGolpe || ferido.proporcao < VIDA_CRITICA) && (!pesa || curaValeOGolpe(quanto, ferido)),
     )
-    for (const alvo of alvos.slice(0, ALVOS_DA_CURA_MAX)) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvo.vaga.tokenId, dano: null }], false))
+    for (const alvo of alvos.slice(0, ALVOS_DA_CURA_MAX)) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
+  }
+  return lista
+}
+
+/**
+ * B5 (`reviver`): a técnica de reviver (e, com `consumiveis`, o item) no primeiro aliado caído, na ordem das vagas. Vem
+ * antes de tudo na vez: um aliado de volta vale mais que a cura de quem está de pé. O custo e a ação, a regra confere.
+ */
+function revives(vez: VezDoRobo): PedidoDeAcao[] {
+  const caido = vez.caidos[0]
+  if (caido === undefined) return []
+  const { personagem, sistema } = vez
+  const alvos: readonly PedidoDeAlvo[] = [{ tokenId: caido.vaga.tokenId, dano: null }]
+  const lista: PedidoDeAcao[] = []
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    if (utilizavel(tecnica, personagem, sistema) && temReviver(tecnica.cartao)) lista.push(pedidoDaTecnica(tecnica, sistema, null, alvos, false))
+  }
+  for (const item of vez.itens) {
+    if (utilizavel(item.tecnica, personagem, sistema) && temReviver(item.tecnica.cartao)) lista.push(pedidoDoItem(item, alvos))
   }
   return lista
 }
@@ -636,9 +736,14 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   const meus = eu === undefined ? [] : [eu]
   const colegas = vez.aliados.filter((aliado) => aliado !== eu)
   const lista: PedidoDeAcao[] = []
-  for (const tecnica of tecnicasDeApoio(vez)) {
+  // B5 (`consumiveis`): o item de condição sem dano (a Granada de Clarão) sai como o Debuff sem dano, o de reforço (o Tônico
+  // de Guerra) como o Buff, depois das técnicas.
+  const candidatas = [
+    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, papel: papelDaTecnica(tecnica), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDaTecnica(tecnica, sistema, null, alvos, false) })),
+    ...vez.itens.map((item) => ({ tecnica: item.tecnica, papel: papelDoItem(item.tecnica, sistema), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDoItem(item, alvos) })),
+  ]
+  for (const { tecnica, papel, pedidoCom } of candidatas) {
     if (!utilizavel(tecnica, personagem, sistema)) continue
-    const papel = papelDaTecnica(tecnica)
     if (papel !== 'ajuda' && papel !== 'debuff') continue
     if (custaOGolpe(tecnica.acao) && !preparo) continue
     const guarda = papel === 'ajuda' && seloQueGuarda(vez, tecnica.cartao)
@@ -648,9 +753,19 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
     const nosAliados = pecasDoCartao(tecnica.cartao)?.alvo.quem === 'aliados'
     const candidatos = papel === 'debuff' ? vez.inimigos : guarda ? colegas : nosAliados ? [...meus, ...colegas] : meus
     const alvo = candidatos.find((lutador) => !temOSelo(turnos, lutador.vaga.tokenId, tecnica.cartao.id, nomeDoSelo))
-    if (alvo !== undefined) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvo.vaga.tokenId, dano: null }], false))
+    if (alvo !== undefined) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
   }
   return lista
+}
+
+/**
+ * B5: o papel do item na vez: o da técnica que ele vira (cura, Buff, golpe) e, sem papel, o de condição sem dano que põe
+ * selo no inimigo (a Granada de Clarão, que não tem o Tipo Debuff escrito) como o Debuff sem dano.
+ */
+function papelDoItem(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg): PapelDaTecnica | null {
+  const papel = papelDaTecnica(tecnica)
+  if (papel !== null) return papel
+  return semNumero(tecnica) && limpezaDe(tecnica.cartao) === null && seloQueFica(tecnica.cartao, sistema) !== null ? 'debuff' : null
 }
 
 /**
@@ -697,7 +812,7 @@ interface CartaLida<A extends AcoesDaVez | null> {
  * Lê a carta de uma ficha de pé para o robô; `null` = ela não joga (sem sistema, sem ficha, caída, do bando, sem inimigo de
  * pé). `acoesDe` = as ações da vez (`acoesDaCarta`) ou `null` no contra-ataque (B6), que é fora da vez.
  */
-function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: CartaDaOrdem, acoesDe: (personagem: Personagem) => A): CartaLida<A> | null {
+function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: CartaDaOrdem, acoesDe: (personagem: Personagem) => A, opcoes: OpcoesDoRobo): CartaLida<A> | null {
   const { sistema, turnos } = vista
   if (sistema === null || carta.personagemId === null || carta.bando !== undefined) return null
   const minhaVaga = vista.vagas.find((vaga) => vaga.tokenId === carta.tokenId)
@@ -711,7 +826,9 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     { turnos, registro: [], regras: vista.regras },
     { personagens: vista.personagens, sistema, equipes: equipesDasVagas(vista.vagas), caidos: tokensCaidos(turnos.cartas, vista.personagens, sistema) },
   )
-  const alvo = inimigos.find((lutador) => lutador.vaga.tokenId === sugestao.alvoTokenId) ?? inimigos[0]
+  // B5 (`trocarAlvo`): o inimigo que "não pode ser alvo" dá lugar ao próximo (todos proibidos: o de antes, e a regra recusa).
+  const validos = opcoes.trocarAlvo ? inimigos.filter((lutador) => podeSerAlvo(turnos, lutador)) : inimigos
+  const alvo = validos.find((lutador) => lutador.vaga.tokenId === sugestao.alvoTokenId) ?? validos[0] ?? inimigos[0]
   if (alvo === undefined) return null
   const combate = turnos.combate?.[personagem.id]
   const acoes = acoesDe(personagem)
@@ -719,6 +836,12 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
   const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, combate, nomesDosSelos(turnos.selos, carta.tokenId)) ?? {}
   const armas = armasUtilizaveis(personagem, combate)
   const armasDoMenu: readonly (ArmaDaFicha | null)[] = armas.length > 0 ? armas : [null]
+  const doMenu = (arma: ArmaDaFicha | null): TecnicaDoRobo[] => {
+    const tecnicas = tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus)
+    // B5 (`custoPerguntado`): o custo perguntado vai pelo valor de partida da tela.
+    return opcoes.custoPerguntado ? tecnicas.map((tecnica) => comOCustoDePartida(tecnica, personagem, sistema, combate, acoes)) : tecnicas
+  }
+  const menus = armasDoMenu.map((arma) => ({ arma, tecnicas: doMenu(arma) }))
   const vez: VezDoRobo & { acoes: A } = {
     turnos,
     sistema,
@@ -727,14 +850,47 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     combate,
     acoes,
     bonus,
-    menus: armasDoMenu.map((arma) => ({ arma, tecnicas: tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus) })),
+    menus,
     eu: naLuta.find((lutador) => lutador.vaga.tokenId === carta.tokenId),
     aliados: naLuta.filter((lutador) => lutador.vaga.lado === minhaVaga.lado),
     inimigos,
     golpesNaVez: vista.golpesNaVez,
     catalogo: vista.catalogo ?? [],
+    opcoes,
+    itens: opcoes.consumiveis ? itensDoRobo(personagem, sistema, combate, acoes, bonus) : [],
+    caidos: opcoes.reviver ? aliadosCaidos(vista, minhaVaga.lado) : [],
+    imbuir: opcoes.imbuir ? respostaDoImbuir(personagem, sistema, turnos, custoDoGolpeMaisForte(menus, personagem, sistema)) : undefined,
   }
   return { vez, alvo, sugestao }
+}
+
+/** B5 (`reviver`): os aliados caídos (vida 0 ou menos), com carta na ordem, na ordem das vagas. */
+function aliadosCaidos(vista: VistaDoRobo, lado: VagaDaLuta['lado']): Lutador[] {
+  const recurso = recursoDeVida(vista.sistema)
+  if (recurso === null) return []
+  const naOrdem = new Set(vista.turnos.cartas.map((carta) => carta.tokenId))
+  const lista: Lutador[] = []
+  for (const vaga of vista.vagas) {
+    if (vaga.lado !== lado || !naOrdem.has(vaga.tokenId)) continue
+    const copia = vista.personagens.find((personagem) => personagem.id === vaga.personagemId)
+    const vida = copia === undefined ? null : vidaDoPersonagem(copia, recurso)
+    if (copia !== undefined && vida !== null && vida.atual <= 0) lista.push({ vaga, copia, vida, proporcao: 0 })
+  }
+  return lista
+}
+
+/** B5 (`imbuir`): o SP da técnica de golpe de mais dano que ele pode usar (0 = nenhuma de SP): o que o Imbuir deixa sobrar. */
+function custoDoGolpeMaisForte(menus: readonly MenuComArma[], personagem: Personagem, sistema: SistemaDeRpg): number {
+  let maior = Number.NEGATIVE_INFINITY
+  let custo = 0
+  for (const { tecnicas } of menus) {
+    for (const tecnica of tecnicas) {
+      if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'golpe' || tecnica.dano.tipo !== 'valor' || tecnica.dano.valor <= maior) continue
+      maior = tecnica.dano.valor
+      custo = tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
+    }
+  }
+  return custo
 }
 
 /**
@@ -745,7 +901,7 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
 export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): PedidoDeAcao[] {
   if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return []
   const { turnos } = vista
-  const lida = lerACarta(vista, carta, (personagem) => acoesDaCarta({ turnos, carta, personagem, sistema: vista.sistema, regras: vista.regras }))
+  const lida = lerACarta(vista, carta, (personagem) => acoesDaCarta({ turnos, carta, personagem, sistema: vista.sistema, regras: vista.regras }), opcoes)
   if (lida === null) return []
   const { vez, alvo, sugestao } = lida
   const { combate, acoes, inimigos } = vez
@@ -763,6 +919,7 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
   const antesDoGolpe = deGraca || (emRecarga > 0 && emRecarga >= VANTAGEM_PARA_ESPERAR * (golpes[0]?.dano ?? 0))
   return [
+    ...revives(vez),
     ...(opcoes.cura ? curas(vez) : []),
     ...preparo,
     ...(antesDoGolpe ? [CONCENTRAR] : []),
@@ -775,17 +932,17 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
  * B6: os golpes do contra-ataque da carta (fora da vez: a ação da vez não conta, `acoes` null) em quem a atacou, de pé
  * (senão o alvo que o app sugere), do mais forte ao mais fraco; a mesma ordem dos golpes da vez.
  */
-function golpesDoContra(vista: VistaDoRobo, carta: CartaDaOrdem, atacanteTokenId: string): GolpeCandidato[] {
-  const lida = lerACarta(vista, carta, () => null)
+function golpesDoContra(vista: VistaDoRobo, carta: CartaDaOrdem, atacanteTokenId: string, opcoes: OpcoesDoRobo): GolpeCandidato[] {
+  const lida = lerACarta(vista, carta, () => null, opcoes)
   if (lida === null) return []
   const atacante = lida.vez.inimigos.find((lutador) => lutador.vaga.tokenId === atacanteTokenId)
   return golpesNoAlvo(lida.vez, atacante ?? lida.alvo, lida.sugestao)
 }
 
 /** B6: o dano do melhor golpe que a vaga daria no contra-ataque em quem a atacou (0 = nenhum): a conta de `contraVale`. */
-function melhorGolpeDoContra(vista: VistaDoRobo, tokenId: string, atacanteTokenId: string): number {
+function melhorGolpeDoContra(vista: VistaDoRobo, tokenId: string, atacanteTokenId: string, opcoes: OpcoesDoRobo): number {
   const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === tokenId)
-  return carta === undefined ? 0 : (golpesDoContra(vista, carta, atacanteTokenId)[0]?.dano ?? 0)
+  return carta === undefined ? 0 : (golpesDoContra(vista, carta, atacanteTokenId, opcoes)[0]?.dano ?? 0)
 }
 
 /** O golpe com o `contraDe` do contra-ataque guardado; `null` = pedido que não golpeia (só o Atacar e a técnica contra-atacam). */
@@ -811,7 +968,7 @@ export function contraDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
   for (const contra of vista.turnos.contras ?? []) {
     const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId)
     if (carta === undefined || !vista.vagas.some((vaga) => vaga.tokenId === contra.tokenId)) continue
-    const golpes = golpesDoContra(vista, carta, contra.atacanteTokenId).flatMap((golpe) => {
+    const golpes = golpesDoContra(vista, carta, contra.atacanteTokenId, opcoes).flatMap((golpe) => {
       const pedido = comContraDe(golpe.pedido, contra.golpeId)
       return pedido === null ? [] : [pedido]
     })
@@ -974,25 +1131,48 @@ export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sis
 }
 
 /**
- * B4: a opção do menu que liga a técnica que o robô usa na vez (a cura em `cura`; o Buff e o Debuff sem dano em
- * `apoio`); `null` = o golpe, que sai sempre. O "nunca usada" da tela diz a opção quando ela estava desligada.
+ * B4: as opções do menu que ligam a técnica que o robô usa na vez (a cura em `cura`; o Buff e o Debuff sem dano em
+ * `apoio`; B5: o reviver em `reviver`, o custo perguntado em `custoPerguntado`); vazio = o golpe, que sai sempre. O "nunca
+ * usada" da tela diz a primeira desligada.
  */
-export function opcaoDaTecnica(tecnica: TecnicaNoMenu): 'cura' | 'apoio' | 'reacoes' | null {
+export function opcoesDaTecnica(tecnica: TecnicaNoMenu): (keyof OpcoesDoRobo)[] {
+  // B5: a de custo perguntado (com valor de partida) sai só com `custoPerguntado`, além da opção do papel dela.
+  const opcoes: (keyof OpcoesDoRobo)[] = tecnica.custo.tipo === 'pergunta' ? ['custoPerguntado'] : []
   // B6: a técnica só de reação sai no lugar do d20, pela opção `reacoes`.
-  if (tecnica.tipo.tipo === 'reacao') return 'reacoes'
+  if (tecnica.tipo.tipo === 'reacao') return [...opcoes, 'reacoes']
+  // B5: a de reviver vai no aliado caído, pela opção `reviver`.
+  if (temReviver(tecnica.cartao)) return [...opcoes, 'reviver']
   const papel = papelDaTecnica(tecnica)
-  if (papel === 'cura') return 'cura'
-  return papel === 'ajuda' || papel === 'debuff' ? 'apoio' : null
+  if (papel === 'cura') return [...opcoes, 'cura']
+  return papel === 'ajuda' || papel === 'debuff' ? [...opcoes, 'apoio'] : opcoes
+}
+
+/**
+ * B5: as opções que ligam o item da mochila no robô (sempre `consumiveis`, mais a do papel dele), ou o texto de
+ * `PULOS_DO_ROBO` de por que ele fica de fora (o Antídoto, que só tira condição; o item de ação perguntada).
+ */
+export function usoDoItemNoRobo(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): (keyof OpcoesDoRobo)[] | string {
+  const pulo = puloDaTecnica(tecnica, personagem, sistema)
+  if (temReviver(tecnica.cartao)) return pulo === null ? ['consumiveis', 'reviver'] : PULOS_DO_ROBO[pulo]
+  const papel = papelDoItem(tecnica, sistema)
+  // O de condição sem dano não tem papel de técnica ("sem papel"), mas o robô o usa como o Debuff (`papelDoItem`).
+  if (pulo !== null && !(pulo === 'semPapel' && papel !== null)) return PULOS_DO_ROBO[pulo]
+  if (papel === null) return PULOS_DO_ROBO.semPapel
+  if (papel === 'golpe') return ['consumiveis']
+  return papel === 'cura' ? ['consumiveis', 'cura'] : ['consumiveis', 'apoio']
 }
 
 /** A linha de `PULOS_DO_ROBO` da técnica, na ordem em que o robô confere (`legivel`, `custoQueDerruba`, `papelDaTecnica`, `curas`). */
 function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): PuloDoRobo | null {
   if (tecnica.cartao.aMao === true) return 'aMao'
-  if (tecnica.custo.tipo === 'pergunta') return 'custoPerguntado'
+  // B5: com valor de partida, o custo perguntado sai pela opção `custoPerguntado` (`comOCustoDePartida`); sem ele, de fora.
+  if (tecnica.custo.tipo === 'pergunta' && tecnica.custo.sugestao === null) return 'custoPerguntado'
   if (tecnica.acao === null) return 'semAcao'
   if (custoQueDerruba(tecnica, personagem, sistema)) return 'custoQueDerruba'
   // B6: a só de reação nunca sai na vez; no lugar do d20, a que anula ou vale contra Overload e Surpresa (`roboDaReacao.ts`).
   if (tecnica.tipo.tipo === 'reacao') return reacaoQueORoboUsa(tecnica.cartao, tecnica.overload) ? null : 'reacaoQueNaoAnula'
+  // B5: o reviver não tem papel de golpe nem de cura: vai no aliado caído (`revives`, opção `reviver`).
+  if (temReviver(tecnica.cartao)) return null
   const papel = papelDaTecnica(tecnica)
   if (papel === 'cura') {
     // A cura de fora da luta: sem carga guardada e sem selo somando, como no começo da luta (o mesmo corte de `curas`).

@@ -7,7 +7,8 @@ import type { AindaNaoFaz, CoberturaDoBalanco, FichaDeFora } from './balanceador
 import { COBERTURA_DAS_FORMAS, COBERTURA_DAS_PECAS, COBERTURA_DOS_EFEITOS, COBERTURA_DOS_USOS, type Cobertura } from './coberturaDoRobo'
 import type { LutadoresDoTreino } from './mesaEmMemoria'
 import { OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from './opcoesDoRobo'
-import { motivoDoPulo, opcaoDaTecnica } from './robo'
+import { motivoDoPulo, opcoesDaTecnica, usoDoItemNoRobo } from './robo'
+import { itensDoRobo } from './roboDosItens'
 
 /**
  * O INVENTÁRIO DA LUTA (B4 do balanceador completo, docs/design/balanceador-completo/PLANO.md §3.3): o que cada ficha
@@ -16,11 +17,11 @@ import { motivoDoPulo, opcaoDaTecnica } from './robo'
  * que nunca saiu. Puro: sem React, sem store.
  */
 
-/** Uma técnica que o robô sabe usar, com a opção do menu que a liga (`null` = sai sempre). */
+/** Uma técnica (ou um item da mochila, B5) que o robô sabe usar, com as opções do menu que a ligam (vazio = sai sempre). */
 export interface TecnicaUsavel {
   id: string
   nome: string
-  opcao: keyof OpcoesDoRobo | null
+  opcoes: readonly (keyof OpcoesDoRobo)[]
 }
 
 /** O inventário de uma ficha de origem (as cópias dela na luta somam os usos). */
@@ -54,11 +55,21 @@ function temInvocacao(tecnica: TecnicaNoMenu): boolean {
   return (pecasDoCartao(tecnica.cartao)?.pecas ?? []).some((peca) => peca.tipo === 'invocacao')
 }
 
-/** A opção que liga a técnica que o robô usa: a marca, a passiva, a invocação, a cura e o apoio têm a sua; o golpe sai sempre. */
-function opcaoDaUsavel(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg): keyof OpcoesDoRobo | null {
-  if (tecnica.acao === 'passiva') return lerMarca(tecnica.cartao, sistema) === null ? 'passivas' : 'marca'
-  if (temInvocacao(tecnica)) return 'invocacao'
-  return opcaoDaTecnica(tecnica)
+/** As opções que ligam a técnica que o robô usa: a marca, a passiva, a invocação, a cura e o apoio têm a sua; o golpe sai sempre. */
+function opcoesDaUsavel(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg): (keyof OpcoesDoRobo)[] {
+  if (tecnica.acao === 'passiva') return [lerMarca(tecnica.cartao, sistema) === null ? 'passivas' : 'marca']
+  if (temInvocacao(tecnica)) return ['invocacao']
+  return opcoesDaTecnica(tecnica)
+}
+
+/** Põe em `aindaNao` o que o robô não faz das peças da técnica (ou do item), com onde. */
+function anotarOQueNaoFaz(tecnica: TecnicaNoMenu, onde: string, aindaNao: Map<string, Set<string>>): void {
+  for (const cobertura of coberturasDaTecnica(tecnica)) {
+    if (cobertura.como !== 'pula') continue
+    const lugares = aindaNao.get(cobertura.motivo) ?? new Set<string>()
+    lugares.add(onde)
+    aindaNao.set(cobertura.motivo, lugares)
+  }
 }
 
 /** As técnicas da ficha, uma vez cada (o menu repete a técnica por arma). */
@@ -82,13 +93,20 @@ function lerAFicha(copia: Personagem, sistema: SistemaDeRpg, aindaNao: Map<strin
       puladas.push({ nome: tecnica.cartao.nome, motivo })
       continue
     }
-    usaveis.push({ id: tecnica.cartao.id, nome: tecnica.cartao.nome, opcao: opcaoDaUsavel(tecnica, sistema) })
-    for (const cobertura of coberturasDaTecnica(tecnica)) {
-      if (cobertura.como !== 'pula') continue
-      const onde = aindaNao.get(cobertura.motivo) ?? new Set<string>()
-      onde.add(`${tecnica.cartao.nome} (${copia.nome})`)
-      aindaNao.set(cobertura.motivo, onde)
+    usaveis.push({ id: tecnica.cartao.id, nome: tecnica.cartao.nome, opcoes: opcoesDaUsavel(tecnica, sistema) })
+    anotarOQueNaoFaz(tecnica, `${tecnica.cartao.nome} (${copia.nome})`, aindaNao)
+  }
+  // B5: os itens de usar na batalha da mochila, lidos como o robô os lê (`itensDoRobo`, fora da luta): o id é o do cartão
+  // do item (`idDoCartaoDoItem`), o mesmo que a luta conta nos usos.
+  for (const { vaga, tecnica } of itensDoRobo(copia, sistema, undefined, null, {})) {
+    const nome = vaga.nome.trim() || 'Item'
+    const uso = usoDoItemNoRobo(tecnica, copia, sistema)
+    if (typeof uso === 'string') {
+      puladas.push({ nome, motivo: uso })
+      continue
     }
+    usaveis.push({ id: tecnica.cartao.id, nome, opcoes: uso })
+    anotarOQueNaoFaz(tecnica, `${nome} (${copia.nome})`, aindaNao)
   }
   return { puladas, usaveis }
 }
@@ -119,7 +137,7 @@ function rotuloDaOpcao(chave: keyof OpcoesDoRobo): string {
 
 /**
  * O "O que ficou de fora" do balanço: o inventário mais os usos das N lutas (`usosDaVaga`: o id do cartão = vezes, de
- * todas as lutas). A técnica usável com 0 usos é "nunca usada", com a opção desligada que a tirou, quando é o caso.
+ * todas as lutas). A técnica usável com 0 usos é "nunca usada", com a primeira opção desligada que a tirou, quando é o caso.
  */
 export function coberturaDoBalanco(inventario: InventarioDaLuta, opcoes: OpcoesDoRobo, n: number, usosDaVaga: (vaga: string) => ReadonlyMap<string, number> | undefined): CoberturaDoBalanco {
   const nuncaUsadas: FichaDeFora[] = []
@@ -127,10 +145,10 @@ export function coberturaDoBalanco(inventario: InventarioDaLuta, opcoes: OpcoesD
     const usou = (id: string): boolean => ficha.vagas.some((vaga) => (usosDaVaga(vaga)?.get(id) ?? 0) > 0)
     const tecnicas = ficha.usaveis
       .filter((tecnica) => !usou(tecnica.id))
-      .map((tecnica) => ({
-        nome: tecnica.nome,
-        motivo: tecnica.opcao !== null && !opcoes[tecnica.opcao] ? `${rotuloDaOpcao(tecnica.opcao)} desligado` : `nunca usada em ${n} ${n === 1 ? 'luta' : 'lutas'}`,
-      }))
+      .map((tecnica) => {
+        const desligada = tecnica.opcoes.find((opcao) => !opcoes[opcao])
+        return { nome: tecnica.nome, motivo: desligada !== undefined ? `${rotuloDaOpcao(desligada)} desligado` : `nunca usada em ${n} ${n === 1 ? 'luta' : 'lutas'}` }
+      })
     if (tecnicas.length > 0) nuncaUsadas.push({ origem: ficha.origem, nome: ficha.nome, tecnicas })
   }
   return {

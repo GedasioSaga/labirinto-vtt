@@ -11,6 +11,13 @@
  *
  * Hash diferente = a otimização mudou a regra (risco 2 do plano). Só regrave as constantes quando uma etapa que
  * MUDA a regra (não a B1) pedir, e diga no commit qual mudança de regra foi.
+ *
+ * B5 (o robô com os itens, "Ficou da B1" (b)): o caso `itens2x1` põe item no hash: o Zé com a Poção Pequena, o Frasco de
+ * Ácido (dano e a condição do item) e a Pluma do Retorno, a Lia com a Granada de Clarão (condição sem dano), contra o
+ * Marinheiro, com o robô do balanceador (o hash dele gravado na B5, 30/11/2026). Os 8 hashes de antes NÃO mudaram: as
+ * opções novas da B5, ligadas só no `OPCOES_DO_BALANCEADOR`, não mudam nenhuma escolha das personas (nenhuma tem item,
+ * Imbuir ligado, arma montada, custo perguntado com valor de partida nem alvo proibido no começo da vez, e a "vários
+ * (até N)" não sai nas 20 sementes); o site, o duelo e a luta v4 seguem com as opções desligadas.
  */
 import { describe, expect, it } from 'vitest'
 import { chaveDaVez } from '../batalha/combate'
@@ -24,6 +31,10 @@ import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta, type InscricaoNaLuta
 import { comecarLuta, type PedidoDeLuta } from './lutaAutomatica'
 import type { EscolhaDaVaga, LadoDoTreino } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO } from './opcoesDoRobo'
+import { guardarMecanica } from '../batalha/mecanica/modelos'
+import { mecanicaDoModeloDeItem, type IdDoModeloDeItem } from '../batalha/mecanica/modelosDeItem'
+import type { CarriedItem, PecasDoEfeito } from '../../types/map'
+import { paraJson } from '../nuvem/json'
 import { jogadaDoRobo } from './robo'
 import { criarSorteio } from './sorteio'
 
@@ -38,6 +49,8 @@ const GRAVADO = {
   treino6x6: '260c7658901c7338b0d6731634a7aa99e0d12017954fe03418c71356efcbcc6b',
   personas6x6: '03312af835be14585944e044f9e42b9b0d11f93956fc7580aa12ff078d13fddb',
   personas2x1: '7686ef85aa13d7fa84bb52d5f6f85c2e32e5b43ca7f45938b007f011e34bac73',
+  /** B5: o Zé e a Lia com itens contra o Marinheiro (o robô do balanceador); gravado na B5, não antes da B1. */
+  itens2x1: '74fc7e1a63b0df98fcade7d1d319d0754c97223aa2fa64083cf20529a9aa8334',
   // O duelo e a luta v4 em times dão o mesmo hash: a luta v4 joga pelo mesmo motor do duelo (jogarNaMesa).
   duelo2x1: '1fe4b344946e47249240242f6a6280a381729202dd8809c183446bbe6d5a4cf1',
   duelo6x6: '1ea2663c7baf4116b93bd7b5090e622dfcaf03fec127dc2654fdf7904732a2f5',
@@ -179,6 +192,25 @@ function textoDaLutaV4(a: readonly Personagem[], b: readonly Personagem[]): stri
 
 const MARINHEIROS = Array.from({ length: 6 }, () => MARINHEIRO)
 
+/** As peças do modelo de item como o Acervo as guarda na vaga (JSON puro, `PecasDoEfeito`). */
+function pecasDoModelo(id: IdDoModeloDeItem): PecasDoEfeito {
+  const json = paraJson(guardarMecanica(mecanicaDoModeloDeItem(id, SISTEMA_DO_TESTE)))
+  if (json === null || typeof json !== 'object' || Array.isArray(json)) throw new Error(`o modelo ${id} não virou peças`)
+  return json
+}
+
+/** B5: o item do modelo na mochila, com efeito (como o Acervo o dá). */
+function itemDoModelo(id: IdDoModeloDeItem, nome: string, quantidade: number): CarriedItem {
+  return { id: `vaga_${id}`, nome, quantidade, tipo: 'consumivel', efeito: { mecanica: pecasDoModelo(id), gasta: 'um', onde: 'sempre' } }
+}
+
+/** B5: o Zé e a Lia com itens de cura, dano, condição e reviver. */
+function comItens(ficha: Personagem, itens: readonly CarriedItem[]): Personagem {
+  return { ...ficha, mochila: [...(ficha.mochila ?? []), ...itens] }
+}
+const ZE_COM_ITENS = comItens(ze(60), [itemDoModelo('pocaoPequena', 'Poção Pequena', 2), itemDoModelo('frascoDeAcido', 'Frasco de Ácido', 1), itemDoModelo('plumaDoRetorno', 'Pluma do Retorno', 1)])
+const LIA_COM_ITENS = comItens(LIA, [itemDoModelo('granadaDeClarao', 'Granada de Clarão', 1)])
+
 describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
   it('as personas do laboratório estão todas no 6×6', () => {
     expect(new Set([...PERSONAS, presa].map((persona) => persona.ficha.nome)).size).toBe(12)
@@ -207,6 +239,7 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
         opcoes: OPCOES_DO_BALANCEADOR,
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
+      itens2x1: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado([ZE_COM_ITENS, LIA_COM_ITENS], 'a'), ...lado([MARINHEIRO], 'b')]), semente, opcoes: OPCOES_DO_BALANCEADOR })),
       duelo2x1: textoDoDuelo([ze(60), LIA], [MARINHEIRO]),
       duelo6x6: textoDoDuelo(MARINHEIROS, MARINHEIROS),
       lutaV4_2x1: textoDaLutaV4([ze(60), LIA], [MARINHEIRO]),

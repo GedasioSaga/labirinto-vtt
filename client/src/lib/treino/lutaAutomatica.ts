@@ -1,6 +1,7 @@
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
 import { GRADE_MEDIA } from '../arena/grade'
 import { chaveDaVez, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
+import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
@@ -402,6 +403,8 @@ function usoDoPasso(passo: PassoDaLuta): string | null {
     const { pedido } = passo
     if (pedido.tipo === 'mover') return null
     if ('contraDe' in pedido && pedido.contraDe !== undefined) return USO_DO_CONTRA
+    // B5: o item conta pelo cartão que ele vira (`idDoCartaoDoItem`): a tabela "mais usadas" diz o nome da vaga.
+    if (pedido.tipo === 'item') return idDoCartaoDoItem(pedido.vagaId)
     return pedido.tipo === 'habilidade' ? pedido.cartaoId : pedido.tipo
   }
   if (passo.tipo === 'reagir' && passo.aceito && 'cartaoId' in passo.pedido) return passo.pedido.cartaoId

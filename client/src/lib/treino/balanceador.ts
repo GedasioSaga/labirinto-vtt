@@ -1,4 +1,5 @@
 import { cartaoPorId } from '../habilidadeOculta'
+import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import {
   AJUSTE_NEUTRO,
@@ -117,6 +118,9 @@ function nomeDoUso(lutadores: LutadoresDoTreino, personagemId: string, uso: stri
   const fixo = NOME_DO_USO[uso]
   if (fixo !== undefined) return fixo
   const copia = lutadores.personagens.find((personagem) => personagem.id === personagemId)
+  // B5: o item da mochila conta pelo cartão que ele vira (`idDoCartaoDoItem`): o nome é o da vaga.
+  const vaga = copia?.mochila?.find((candidata) => idDoCartaoDoItem(candidata.id) === uso)
+  if (vaga !== undefined) return vaga.nome.trim() || 'Item'
   return (copia === undefined ? null : cartaoPorId(copia, uso)?.nome) ?? 'Técnica'
 }
 

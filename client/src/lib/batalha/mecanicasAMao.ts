@@ -1992,9 +1992,10 @@ function elementosVetados(cartoesDoDono: readonly ChaveDaMecanica[], formas: rea
 
 /**
  * D7 (a peça Imbuir): o Imbuir que vale agora, o da primeira técnica ligada do dono que imbui, sem os
- * elementos que a forma ligada veta. `null` = nenhuma técnica que imbui está ligada.
+ * elementos que a forma ligada veta. `null` = nenhuma técnica que imbui está ligada. B5 do balanceador: o robô lê daqui
+ * qual elemento responder (`lib/treino/roboDosItens.ts`).
  */
-function imbuirLigado(cartoesDoDono: readonly ChaveDaMecanica[], ligadas: LigadasDoDono): (ImbuirAMao & { cartaoId: string }) | null {
+export function imbuirLigado(cartoesDoDono: readonly ChaveDaMecanica[], ligadas: LigadasDoDono): (ImbuirAMao & { cartaoId: string }) | null {
   if (ligadas.tecnicas.size === 0) return null
   for (const chave of cartoesDoDono) {
     const cartaoId = idDaChave(chave)
