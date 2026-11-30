@@ -71,9 +71,14 @@ export interface AjustesDoBoneco {
   /** Modificador da reação: -`MODIFICADOR_DA_REACAO_MAX`..+`MODIFICADOR_DA_REACAO_MAX` (`lib/batalha/combate.ts`). */
   modificador: number
   reage: ReacaoDoBoneco
+  /**
+   * Pedido de 30/11/2026: no começo de cada rodada o Judge volta ao HP e ao Escudo cheios (`lib/arena/recuperar.ts`), com
+   * uma linha curta no registro, para treinar sem ele cair. Ausente = desligado (o boneco do ensaio e do treino não o conhece).
+   */
+  recuperaACadaRodada?: boolean
 }
 
-export const BONECO_PADRAO: AjustesDoBoneco = { infinito: true, hp: 100, escudo: 0, modificador: 0, reage: 'd20' }
+export const BONECO_PADRAO: AjustesDoBoneco = { infinito: true, hp: 100, escudo: 0, modificador: 0, reage: 'd20', recuperaACadaRodada: false }
 
 export interface MontagemDaArena {
   modo: ModoDaArena

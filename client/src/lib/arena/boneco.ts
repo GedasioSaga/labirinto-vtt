@@ -32,6 +32,7 @@ export function ajustesValidos(ajustes: AjustesDoBoneco): AjustesDoBoneco {
     escudo: inteiroEntre(ajustes.escudo, 0, VIDA_INFINITA, 0),
     modificador: inteiroEntre(ajustes.modificador, -MODIFICADOR_DA_REACAO_MAX, MODIFICADOR_DA_REACAO_MAX, 0),
     reage: ajustes.reage === 'parado' ? 'parado' : 'd20',
+    recuperaACadaRodada: ajustes.recuperaACadaRodada === true,
   }
 }
 

@@ -19,6 +19,7 @@ import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../l
 import { comEscolha, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
 import { passoDoBoneco, reacaoDosInvocados, type PassoDoBoneco } from '../lib/arena/reacaoDoBoneco'
+import { ajustesDaRecuperacao, recursosQueEnchem, textoDaRecuperacao, type FichaRecuperada, type OrigemDaRecuperacao, type RecursoQueEnche } from '../lib/arena/recuperar'
 import {
   BONECO_PADRAO,
   CENA_DA_ARENA,
@@ -41,7 +42,7 @@ import { recursoDoEscudo } from '../lib/batalha/leituraDaFicha'
 import { esquecerCopiaDaFicha, registrarCopiaDaFicha } from '../lib/batalha/mecanicasAMao'
 import type { DeslocamentoNaMesa, MesaDaBatalha, PedidoDeDeslocamento, PontoNoMapa } from '../lib/batalha/mesa'
 import { casaDoToken, passoEmBatalha } from '../lib/batalha/movimentoEmBatalha'
-import { REGISTRO_MAX, type LinhaDoRegistro } from '../lib/batalha/registro'
+import { REGISTRO_MAX, type LinhaDoRegistro, type Reversao } from '../lib/batalha/registro'
 import { combatentesIniciais, tokensCaidos } from '../lib/batalha/turnos'
 import { gruposParaEscolha } from '../lib/caracteristicas/companions'
 import { fichaComOsCompanions } from '../lib/caracteristicas/naBatalha'
@@ -51,6 +52,8 @@ import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { isTokenPhotoData } from '../lib/tokenPhoto'
 import { recursoDeVida } from '../lib/vidaDaFicha'
 import type { Token } from '../types/map'
+import { comMudanca, nomeDoTokenNa, personagemDoTokenNa, quemNaFicha, type LinhaNova } from './batalha/cena'
+import { mexerNaFicha, reversaoDaFicha } from './batalha/naMesa'
 import { criarBatalhaStore, type AjusteDaColocacao, type LojaDaBatalha } from './batalhaStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
 import { useMapStore } from './mapStore'
@@ -98,6 +101,7 @@ function juntarAjustes(atual: AjustesDoBoneco, ajuste: Partial<AjustesDoBoneco>)
     escudo: ajuste.escudo ?? atual.escudo,
     modificador: ajuste.modificador ?? atual.modificador,
     reage: ajuste.reage ?? atual.reage,
+    recuperaACadaRodada: ajuste.recuperaACadaRodada ?? atual.recuperaACadaRodada,
   })
 }
 
@@ -292,6 +296,55 @@ function entrarComOsCompanions(sistema: SistemaDeRpg): void {
 
 /** A batalha da arena: sempre na cena `CENA_DA_ARENA`, com as cópias. */
 export const batalhaDaArena: LojaDaBatalha = criarBatalhaStore(mesaDaArena)
+
+/**
+ * RECUPERAR (pedido do dono de 30/11/2026: "na Arena não tem uma opção de só no teste o boneco recuperar a vida e SP e
+ * ESCUDO"): HP, SP e Escudo das cópias de `tokenIds` ao máximo (`lib/arena/recuperar.ts`), numa linha "ficha" do
+ * registro com o Desfazer por diferença de sempre (a linha guarda as partes da ficha; o `desfazer` da batalha volta).
+ * Mora aqui, e não na store de batalha, porque é só da Arena: a mesa de verdade e a tela do jogador fora dela não têm
+ * a ação, e o balanceador não a conhece. Condições, cargas, recargas e selos não mudam. `false` = ninguém da batalha
+ * tinha o que recuperar (nada grava).
+ */
+export function recuperarNaArena(tokenIds: readonly string[], origem: OrigemDaRecuperacao): boolean {
+  const cena = batalhaDaArena.getState().cenas[CENA_DA_ARENA]
+  if (cena === undefined) return false
+  const personagemDe = personagemDoTokenNa(cena.turnos)
+  const nomeDe = nomeDoTokenNa(cena.turnos, mesaDaArena.personagens())
+  const partes: Reversao[] = []
+  const fichas: FichaRecuperada[] = []
+  const tokensDaLinha: string[] = []
+  const personagemIds: string[] = []
+  for (const tokenId of new Set(tokenIds)) {
+    const personagemId = personagemDe(tokenId)
+    // Fora da batalha, sem ficha ou a mesma ficha em duas cartas: uma vez só.
+    if (personagemId === undefined || personagemId === null || personagemIds.includes(personagemId)) continue
+    let recursos: readonly RecursoQueEnche[] = []
+    const naMesa = mexerNaFicha(
+      mesaDaArena,
+      personagemId,
+      (atual, sistema) => {
+        recursos = recursosQueEnchem(atual, sistema)
+        return ajustesDaRecuperacao(recursos)
+      },
+      quemNaFicha(AUTOR_DA_ARENA),
+    )
+    if (naMesa === 'recusada' || naMesa === null || naMesa.length === 0) continue
+    partes.push(...reversaoDaFicha(personagemId, naMesa))
+    fichas.push({ nome: nomeDe(tokenId), recursos })
+    tokensDaLinha.push(tokenId)
+    personagemIds.push(personagemId)
+  }
+  const [unica] = partes
+  if (unica === undefined) return false
+  const reversao: Reversao = partes.length === 1 ? unica : { tipo: 'composta', partes }
+  const linha: LinhaNova = { tipo: 'ficha', texto: textoDaRecuperacao(origem, fichas, cena.turnos.rodada), autor: AUTOR_DA_ARENA, tokenIds: tokensDaLinha, personagemIds, reversao }
+  const batalha = batalhaDaArena.getState()
+  const atual = batalha.cenas[CENA_DA_ARENA] ?? cena
+  batalhaDaArena.setState({ cenas: { ...batalha.cenas, [CENA_DA_ARENA]: comMudanca(atual, atual.turnos, linha) } })
+  // A vida mudou: as auras e as zonas em dia, como toda gravação da batalha faz.
+  batalhaDaArena.getState().recalcularAuras(CENA_DA_ARENA)
+  return true
+}
 
 /**
  * U4: o "Colocar" da invocação na arena. No mapa o mestre clica na casa; aqui
@@ -599,8 +652,23 @@ batalhaDaArena.subscribe((estado, anterior) => {
   guardarNomesDosGolpes(cena.efeitos)
   const antes = anterior.cenas[CENA_DA_ARENA]
   if (antes !== undefined && antes.registro !== cena.registro) congelarOsQueSairam(antes.registro, cena.registro, cena.turnos.golpes)
+  if (antes !== undefined && cena.turnos.rodada > antes.turnos.rodada) recuperarOBonecoNaRodada(cena.turnos.rodada)
   agendarOBoneco()
 })
+
+/**
+ * O "Recupera tudo no começo de cada rodada" do Judge (pedido de 30/11/2026): a rodada subiu com o ajuste ligado = o
+ * Judge volta ao HP e ao Escudo cheios, numa linha curta. Numa microtarefa, depois da ação que virou a rodada: ela ainda
+ * escreve as linhas do começo da vez (e as junta ao Desfazer dela); a recuperação entra depois, numa linha própria.
+ * A rodada já mudou de novo (o Desfazer da vez) ou o ajuste desligou: nada.
+ */
+function recuperarOBonecoNaRodada(rodada: number): void {
+  queueMicrotask(() => {
+    const boneco = useArenaStore.getState().sessao?.boneco ?? null
+    if (boneco === null || boneco.recuperaACadaRodada !== true || batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.rodada !== rodada) return
+    recuperarNaArena([boneco.tokenId], 'rodada')
+  })
+}
 
 /**
  * O placar do modo boneco (`PlacarDoBoneco`): cada golpe que tirou algo dele,
