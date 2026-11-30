@@ -109,14 +109,25 @@ const FORMULA_DO_ATAQUE_SEM_ARMA = ATRIBUTO_PADRAO_DO_ATAQUE
 /** Fórmula mais comprida que isto não é fórmula: é descrição. */
 const FORMULA_MAX = 200
 
+/** O cache de `normalizar` (função pura do texto). Teto para não crescer sem fim com o texto livre do mestre. */
+const NORMALIZADOS = new Map<string, string>()
+const NORMALIZADOS_MAX = 4_096
+
 /** Minúsculas, sem acento, espaços juntados. */
 export function normalizar(texto: string): string {
-  return texto
+  // B1 do balanceador: os mesmos poucos textos (nomes e abreviações dos atributos, as fórmulas) voltam a cada golpe
+  // das lutas do treino; o `normalize` + `toLocaleLowerCase` era o 2º maior custo próprio das 100 lutas 6x6.
+  const guardado = NORMALIZADOS.get(texto)
+  if (guardado !== undefined) return guardado
+  const feito = texto
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLocaleLowerCase('pt-BR')
     .replace(/\s+/g, ' ')
     .trim()
+  if (NORMALIZADOS.size >= NORMALIZADOS_MAX) NORMALIZADOS.clear()
+  NORMALIZADOS.set(texto, feito)
+  return feito
 }
 
 type Token = { tipo: 'numero'; valor: number; texto: string } | { tipo: 'op'; op: '+' | '-' | '*' | '/' | '(' | ')' } | { tipo: 'palavra'; texto: string; chave: string }
