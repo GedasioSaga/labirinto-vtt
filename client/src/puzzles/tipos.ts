@@ -1501,7 +1501,7 @@ export type AcaoNoPuzzle =
   /** Empurrar estátuas: a estátua da casa `casa` anda uma casa para `direcao`, empurrada ou puxada (`puxar`, só quando o mestre deixa). O host confere na sala. */
   | { tipo: 'empurrar'; casa: number; direcao: DirecaoDaBolinha; puxar?: true }
   /** Xadrez: a peça branca da casa `de` vai à casa `para`. O host confere a regra e, no mate, responde pelas pretas. */
-  | { tipo: 'lance'; de: number; para: number }
+  | { tipo: 'lance'; de: number; para: number; promove?: TipoDaPeca }
 
 /**
  * Por que o pedido não valeu. Os 6 primeiros são os da mensagem
@@ -1830,6 +1830,28 @@ export interface XadrezDoPuzzle {
   pronta?: string
   /** Castiga a cada tantos lances (o lance que resolve não castiga). Ausente = só no fim. */
   castigoACada?: number
+  /** As regras que ligam e desligam (30/11). Ausente = nenhuma: o puzzle salvo antes relê igual. */
+  regras?: RegrasDoXadrez
+  /** O mate mais longo que a busca confere: 3 (ausente), 4 ou 5 lances. */
+  mateAte?: number
+}
+
+/**
+ * As regras do xadrez que o mestre liga e desliga (30/11). Cada uma ausente =
+ * desligada, como era antes: o peão anda uma casa e vira dama, sem roque, e as
+ * sentinelas das marcas ficam paradas.
+ */
+export interface RegrasDoXadrez {
+  /** O peão da segunda fileira pode andar duas casas (a partir de 5 x 5). */
+  passoDuplo?: true
+  /** O peão captura en passant o que passou ao lado dele no passo duplo (precisa do passo duplo). */
+  enPassant?: true
+  /** O roque pequeno e o grande: o rei na última fileira e a torre no canto, sem terem andado. */
+  roque?: true
+  /** `escolha` = o peão que chega ao fim vira dama, torre, bispo ou cavalo; ausente = sempre dama. */
+  promocao?: 'escolha'
+  /** Nas marcas: depois de cada lance branco, uma sentinela anda pela regra dela. */
+  sentinelasAndam?: true
 }
 
 /** No tabuleiro: a forma da posição quando a partida começou, as peças de agora e os lances do jogador. */
@@ -1837,8 +1859,12 @@ export interface XadrezNoProgresso {
   posicao: string
   pecas: PecaDoXadrez[]
   lances: number
-  /** O último lance: de onde, para onde e quem; no mate, a resposta das pretas e as peças antes dela. Ausente = ninguém ainda, ou depois do Recomeçar. */
-  ultima?: { de: number; para: number; por: QuemMexe; resposta?: { de: number; para: number }; antes?: PecaDoXadrez[] }
+  /** Os direitos de roque de agora (1 e 2 = brancas para o lado h e o lado a; 4 e 8 = pretas). Ausente = nenhum. */
+  direitos?: number
+  /** A casa do en passant para o próximo lance. Ausente = nenhuma. */
+  enPassant?: number
+  /** O último lance: de onde, para onde e quem (e a peça da promoção); no mate (e com as sentinelas andando), a resposta das pretas e as peças antes dela. Ausente = ninguém ainda, ou depois do Recomeçar. */
+  ultima?: { de: number; para: number; por: QuemMexe; promove?: TipoDaPeca; resposta?: { de: number; para: number; promove?: TipoDaPeca }; antes?: PecaDoXadrez[] }
 }
 
 /**
@@ -1855,5 +1881,11 @@ export interface XadrezNaVista {
   lances: number
   minimo: number | null
   estado: EstadoDoXadrez
-  ultima: { de: number; para: number; por: string; resposta: { de: number; para: number } | null; antes: PecaDoXadrez[] | null } | null
+  ultima: { de: number; para: number; por: string; promove?: TipoDaPeca; resposta: { de: number; para: number; promove?: TipoDaPeca } | null; antes: PecaDoXadrez[] | null } | null
+  /** As regras ligadas (30/11); ausente = nenhuma. A tela calcula os lances com elas. */
+  regras?: RegrasDoXadrez
+  /** Os direitos de roque de agora; ausente = nenhum. */
+  direitos?: number
+  /** A casa do en passant de agora; ausente = nenhuma. */
+  enPassant?: number
 }

@@ -30,7 +30,7 @@ import { lerEspelhos, MOVIMENTOS_DOS_ESPELHOS_MAX } from './espelhos/espelhos'
 import { lerFios, MOVIMENTOS_DOS_FIOS_MAX } from './fios/fios'
 import { lerCaixaDeMusica } from './caixaDeMusica/caixaDeMusica'
 import { lerEstatuas } from './estatuas/estatuas'
-import { LADO_DO_XADREZ_MAX, LANCES_MAX as LANCES_DO_XADREZ_MAX, lerPecas, lerXadrez } from './xadrez/xadrez'
+import { LADO_DO_XADREZ_MAX, LANCES_MAX as LANCES_DO_XADREZ_MAX, lerPecas, lerXadrez, PROMOCOES as PROMOCOES_DO_XADREZ } from './xadrez/xadrez'
 import { EMPURROES_MAX, ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX } from './tipos'
 import { LAMINAS_DA_CAIXA_DE_MUSICA_MAX, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, PASSOS_DA_CAIXA_DE_MUSICA_MAX } from './tipos'
 import { lerGiratorias } from './giratorias/giratorias'
@@ -576,14 +576,23 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
     const de = ultima === null ? -1 : inteiroEntre(ultima.de, 0, casaMax, -1)
     const para = ultima === null ? -1 : inteiroEntre(ultima.para, 0, casaMax, -1)
     const bruta = ultima !== null && isRecord(ultima.resposta) ? ultima.resposta : null
-    const resposta = bruta === null ? null : { de: inteiroEntre(bruta.de, 0, casaMax, -1), para: inteiroEntre(bruta.para, 0, casaMax, -1) }
+    // A peça da promoção (30/11): só as quatro em que o peão vira.
+    const promovida = (valor: unknown) => PROMOCOES_DO_XADREZ.find((tipo) => tipo === valor)
+    const promoveDela = bruta === null ? undefined : promovida(bruta.promove)
+    const resposta = bruta === null ? null : { de: inteiroEntre(bruta.de, 0, casaMax, -1), para: inteiroEntre(bruta.para, 0, casaMax, -1), ...(promoveDela !== undefined ? { promove: promoveDela } : {}) }
     const comResposta = ultima !== null && resposta !== null && resposta.de !== -1 && resposta.para !== -1 ? { resposta, antes: lerPecas(ultima.antes, LADO_DO_XADREZ_MAX) } : {}
+    const promove = ultima === null ? undefined : promovida(ultima.promove)
+    // O roque e o en passant de agora (30/11); ausentes = nenhum.
+    const direitos = inteiroEntre(brutos.direitos, 1, 15, 0)
+    const enPassant = inteiroEntre(brutos.enPassant, 0, casaMax, -1)
     if (posicao !== null) {
       progresso.xadrez = {
         posicao,
         pecas: lerPecas(brutos.pecas, LADO_DO_XADREZ_MAX),
         lances: inteiroEntre(brutos.lances, 0, LANCES_DO_XADREZ_MAX, 0),
-        ...(ultima !== null && de !== -1 && para !== -1 ? { ultima: { de, para, por: lerQuem(ultima.por), ...comResposta } } : {}),
+        ...(direitos > 0 ? { direitos } : {}),
+        ...(enPassant >= 0 ? { enPassant } : {}),
+        ...(ultima !== null && de !== -1 && para !== -1 ? { ultima: { de, para, por: lerQuem(ultima.por), ...(promove !== undefined ? { promove } : {}), ...comResposta } } : {}),
       }
     }
   }
@@ -773,7 +782,9 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       const para = indiceLido(valor.para)
       const casas = LADO_DO_XADREZ_MAX * LADO_DO_XADREZ_MAX
       if (de === null || para === null || de >= casas || para >= casas || de === para) return null
-      return { tipo: 'lance', de, para }
+      // A peça da promoção à escolha (30/11); outra coisa = sem pedido (o host usa a dama).
+      const promove = PROMOCOES_DO_XADREZ.find((tipo) => tipo === valor.promove)
+      return { tipo: 'lance', de, para, ...(promove !== undefined ? { promove } : {}) }
     }
     case 'pino': {
       // A casa do cilindro e se o pino entra ou sai (absoluto); o host confere a casa na grade de agora.

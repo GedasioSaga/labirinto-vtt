@@ -1,14 +1,19 @@
 import { useState, type CSSProperties } from 'react'
+import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoSeg } from '../../grimorio/CampoSeg'
 import { IconeDaPeca } from '../../../puzzles/xadrez/TabuleiroDoXadrez'
 import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
 import {
   ACABAMENTOS_DO_XADREZ,
   conferirPosicao,
+  LADO_DO_PASSO_DUPLO,
   LADO_DO_XADREZ_MAX,
   LADO_DO_XADREZ_MIN,
+  lerRegras,
   lerXadrez,
   MARCAS_DO_XADREZ_MAX,
+  MATE_ATE_MAX,
+  MATE_MAX,
   NOME_DA_PECA,
   NOME_DO_ACABAMENTO,
   NOME_DO_OBJETIVO,
@@ -21,7 +26,7 @@ import {
   xadrezDaPronta,
   xadrezDoPuzzle,
 } from '../../../puzzles/xadrez/xadrez'
-import type { PecaDoXadrez, TipoDaPeca, XadrezDoPuzzle } from '../../../puzzles/tipos'
+import type { PecaDoXadrez, RegrasDoXadrez, TipoDaPeca, XadrezDoPuzzle } from '../../../puzzles/tipos'
 import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
 import './gradeDoXadrez.css'
 
@@ -58,6 +63,65 @@ function noTamanho(xadrez: XadrezDoPuzzle, novo: number): Pick<XadrezDoPuzzle, '
     return casa === null ? [] : [{ ...m, casa }]
   })
   return { lado: novo, pecas, marcas }
+}
+
+const OPCOES_DO_MATE_ATE = Array.from({ length: MATE_ATE_MAX - MATE_MAX + 1 }, (_, i) => ({ valor: String(MATE_MAX + i), rotulo: `${MATE_MAX + i} lances` }))
+
+/**
+ * As regras que ligam e desligam (30/11), cada uma com o que ela faz escrito
+ * embaixo. A que não tem efeito nesta mesa fica apagada, com o porquê. Mexer
+ * nelas recomeça a partida (a posição muda de forma) e a nota de baixo confere
+ * de novo.
+ */
+function RegrasDaMesa({ xadrez, trocar }: { xadrez: XadrezDoPuzzle; trocar: (mudanca: Partial<XadrezDoPuzzle>) => void }) {
+  const r = xadrez.regras ?? {}
+  const mudarRegra = (chave: keyof RegrasDoXadrez, ligado: boolean) => trocar({ regras: lerRegras({ ...r, [chave]: ligado ? (chave === 'promocao' ? 'escolha' : true) : undefined }) })
+  const pequeno = xadrez.lado < LADO_DO_PASSO_DUPLO
+  return (
+    <div className="gr-campo">
+      <span className="gr-campo__rot">Regras desta mesa</span>
+      <CampoLiga
+        rotulo="Passo duplo do peão"
+        ajuda={pequeno ? `Só a partir de ${LADO_DO_PASSO_DUPLO} x ${LADO_DO_PASSO_DUPLO}: no ${xadrez.lado} x ${xadrez.lado} o peão da segunda fileira chegaria direto ao fim.` : r.passoDuplo === true ? 'Da segunda fileira, o peão pode andar duas casas (as duas livres).' : 'O peão anda sempre uma casa.'}
+        ligado={r.passoDuplo === true && !pequeno}
+        disabled={pequeno}
+        onChange={(ligado) => mudarRegra('passoDuplo', ligado)}
+      />
+      <CampoLiga
+        rotulo="En passant"
+        ajuda={r.passoDuplo !== true || pequeno ? 'Precisa do passo duplo ligado: é a captura do peão que passou ao lado no passo duplo.' : r.enPassant === true ? 'O peão captura o que passou ao lado dele no passo duplo, só no lance logo depois.' : 'Sem en passant: o passo duplo passa ao lado de graça.'}
+        ligado={r.enPassant === true && r.passoDuplo === true && !pequeno}
+        disabled={r.passoDuplo !== true || pequeno}
+        onChange={(ligado) => mudarRegra('enPassant', ligado)}
+      />
+      <CampoLiga
+        rotulo="Roque"
+        ajuda={r.roque === true ? 'O rei na última fileira e a torre no canto, a 3 casas ou mais, contam como quem nunca andou: o rei anda duas casas para o lado da torre e ela pula para a casa que ele cruzou. Não vale com o rei em xeque, passando por casa atacada nem com peça no meio. Depois que um dos dois anda, acabou.' : 'Sem roque: o rei anda uma casa.'}
+        ligado={r.roque === true}
+        onChange={(ligado) => mudarRegra('roque', ligado)}
+      />
+      <CampoLiga
+        rotulo="Promoção à escolha"
+        ajuda={r.promocao === 'escolha' ? 'O peão que chega ao fim vira dama, torre, bispo ou cavalo, como o jogador escolher (as pretas também escolhem a melhor).' : 'O peão que chega ao fim vira dama.'}
+        ligado={r.promocao === 'escolha'}
+        onChange={(ligado) => mudarRegra('promocao', ligado)}
+      />
+      {xadrez.objetivo === 'marcas' && (
+        <CampoLiga
+          rotulo="As sentinelas andam"
+          ajuda={r.sentinelasAndam === true ? 'Depois de cada lance do jogador, anda a sentinela que pode chegar mais perto da peça que ele mexeu, pela regra dela, sem capturar e sem parar numa marca. Se nenhuma chega mais perto, ficam.' : 'As sentinelas ficam paradas e guardam as casas que atacam.'}
+          ligado={r.sentinelasAndam === true}
+          onChange={(ligado) => mudarRegra('sentinelasAndam', ligado)}
+        />
+      )}
+      {xadrez.objetivo === 'mate' && (
+        <>
+          <CampoSeg rotulo="Mate em até" opcoes={OPCOES_DO_MATE_ATE} valor={String(xadrez.mateAte ?? MATE_MAX)} onChange={(valor) => Number(valor) !== (xadrez.mateAte ?? MATE_MAX) && trocar({ mateAte: Number(valor) })} />
+          <span className="gr-campo__rot">Até {MATE_MAX}, a busca confere qualquer posição. Em 4 e 5 ela tem um teto de tempo: posição com muitas peças sai como complexa demais, e aí é tirar peças ou voltar para {MATE_MAX}.</span>
+        </>
+      )}
+    </div>
+  )
 }
 
 export function SecaoXadrez({ puzzle, mudar }: PropsDaSecao) {
@@ -162,6 +226,7 @@ export function SecaoXadrez({ puzzle, mudar }: PropsDaSecao) {
           })}
         </div>
       </div>
+      <RegrasDaMesa xadrez={xadrez} trocar={trocar} />
       <CampoDoCastigoACada aCada={xadrez.castigoACada ?? 0} movimentos="lances" onChange={(castigoACada) => trocar({ castigoACada })} />
       <p className={conferida.valida ? 'pze-nota' : 'pze-nota pze-nota--perigo'} role="status">
         {conferida.valida

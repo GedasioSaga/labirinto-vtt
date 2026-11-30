@@ -13,7 +13,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
 import type { AcabamentoDoXadrez, PecaDoXadrez, TipoDaPeca, XadrezNaVista } from '../tipos'
-import { casaGuardada, comArtigo, destinosDaPeca, nomeDaCasa, nomeDaPeca, pecasDepoisDoLance, reiEmXeque } from './xadrez'
+import { casaGuardada, comArtigo, contextoDaVista, destinosDaPeca, jeitoDoLance, LADO_DO_PASSO_DUPLO, NOME_DA_PECA, nomeDaCasa, nomeDaPeca, pecasDepoisDoLance, pedeEscolha, PROMOCOES, reiEmXeque } from './xadrez'
 import { tocarSomDoXadrez } from './somDoXadrez'
 import './xadrez.css'
 
@@ -42,6 +42,21 @@ function noQuadro(x: number, y: number, largura: number, altura?: number): CSSPr
 
 function naCasa(casa: number, lado: number, dx = 0, dy = 0): CSSProperties {
   return { width: `${(100 / lado).toFixed(4)}%`, height: `${(100 / lado).toFixed(4)}%`, transform: `translate(${(casa % lado) * 100}%, ${Math.floor(casa / lado) * 100}%) translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` }
+}
+
+/** A coluna da escolha da promoção: quatro casas, descendo da casa de chegada (posta por left/top, para o transform ficar livre para a entrada). */
+function naColuna(casa: number, lado: number): CSSProperties {
+  const linha = Math.min(Math.floor(casa / lado), lado - PROMOCOES.length)
+  return { left: `${(((casa % lado) * 100) / lado).toFixed(4)}%`, top: `${((linha * 100) / lado).toFixed(4)}%`, width: `${(100 / lado).toFixed(4)}%`, height: `${((PROMOCOES.length * 100) / lado).toFixed(4)}%` }
+}
+
+/** O lance em palavras: "torre para a4", "roque pequeno", "peão vira cavalo em e8". */
+function descreverLance(tipo: TipoDaPeca | undefined, de: number, para: number, lado: number, promove: TipoDaPeca | undefined, comOrigem = false): string {
+  const dx = (para % lado) - (de % lado)
+  const origem = comOrigem ? ` de ${nomeDaCasa(de, lado)}` : ''
+  if (tipo === 'rei' && Math.abs(dx) === 2) return dx > 0 ? 'roque pequeno' : 'roque grande'
+  if (promove !== undefined) return `peão${origem} vira ${NOME_DA_PECA[promove]} em ${nomeDaCasa(para, lado)}`
+  return `${tipo === undefined ? 'peça' : NOME_DA_PECA_CURTO(tipo)}${origem} para ${nomeDaCasa(para, lado)}`
 }
 
 // ------------------------------------------------------------------ a arte
@@ -232,8 +247,8 @@ function reconciliar(antes: readonly PecaNaTela[], agora: readonly PecaDoXadrez[
   const resolvidas = agora.map((p, k) => {
     const ja = pecas[k]
     if (ja !== null && ja !== undefined) return ja
-    // O peão que vira dama é o mesmo peão.
-    const i = sobra.findIndex((a) => a.cor === p.cor && (a.tipo === p.tipo || (a.tipo === 'peao' && p.tipo === 'dama')))
+    // O peão que vira dama (ou a peça da escolha) é o mesmo peão.
+    const i = sobra.findIndex((a) => a.cor === p.cor && (a.tipo === p.tipo || (a.tipo === 'peao' && PROMOCOES.includes(p.tipo))))
     return i < 0 ? { ...p, id: novoId() } : { ...p, id: (sobra.splice(i, 1)[0] as PecaNaTela).id }
   })
   return { pecas: resolvidas, caidas: sobra }
@@ -244,8 +259,8 @@ function reconciliar(antes: readonly PecaNaTela[], agora: readonly PecaDoXadrez[
 export interface PropsDoTabuleiro {
   xadrez: XadrezNaVista
   resolvido: boolean
-  /** Ausente = só para ver (o editor, a miniatura). */
-  onLance?: (de: number, para: number) => void
+  /** Ausente = só para ver (o editor, a miniatura). `promove` = a peça da promoção à escolha. */
+  onLance?: (de: number, para: number, promove?: TipoDaPeca) => void
   /** O Recomeçar do jogador: as peças voltam ao começo. */
   onRecomecar?: () => void
   /** O nome de quem olha: o que ele mesmo jogou aparece como "Você". */
@@ -310,8 +325,9 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     naTelaAntes.current = naTela.pecas
     if (miniatura || antes.length === 0) return
     const mudou = naTela.pecas.filter((p) => !antes.some((a) => a.id === p.id && a.casa === p.casa))
-    if (mudou.length !== 1) return
-    const quem = mudou[0] as PecaNaTela
+    // Um lance mexe uma peça; o roque, duas (o rei e a torre): um toque só.
+    if (mudou.length < 1 || mudou.length > 2) return
+    const quem = (mudou.find((p) => p.tipo === 'rei') ?? mudou[0]) as PecaNaTela
     tocarSomDoXadrez(naTela.caidas.length > 0 ? 'captura' : quem.cor === 'preta' ? 'resposta' : 'lance')
     const xeque = reiEmXeque(naTela.pecas, lado, quem.cor === 'branca' ? 'preta' : 'branca')
     if (!xeque) return
@@ -324,12 +340,17 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     jaResolvido.current = resolvido
   }, [resolvido, miniatura])
 
-  const posicao = { lado, objetivo: xadrez.objetivo }
+  // A mesa com as regras, o roque e o en passant que o host mandou.
+  const posicao = contextoDaVista(xadrez)
   const [escolhida, setEscolhida] = useState<number | null>(null)
   const daCasa = (casa: number) => pecas.find((p) => p.casa === casa)
   const escolhidaAgora = comVez && escolhida !== null && daCasa(escolhida)?.cor === 'branca' ? escolhida : null
   const destinos = escolhidaAgora === null ? [] : destinosDaPeca(pecas, posicao, escolhidaAgora)
   const guardadas = escolhidaAgora === null || xadrez.objetivo !== 'marcas' ? [] : Array.from({ length: lado * lado }, (_, c) => c).filter((c) => casaGuardada(pecas, posicao, escolhidaAgora, c))
+  // A escolha da promoção aberta: o lance que a pediu e se veio do teclado (aí sem animação de entrada).
+  const [promocao, setPromocao] = useState<{ de: number; para: number; teclado: boolean } | null>(null)
+  const [focoDaPromo, setFocoDaPromo] = useState(0)
+  const promocaoAgora = comVez && promocao !== null && daCasa(promocao.de)?.tipo === 'peao' ? promocao : null
   const [cursor, setCursor] = useState<number>(() => pecas.find((p) => p.cor === 'branca')?.casa ?? 0)
   const focarCursor = useRef(false)
   const [falado, setFalado] = useState('')
@@ -353,10 +374,11 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     const final = xadrez.pecas
     const quemJogou = ultima.por === '' || ultima.por === eu ? 'Você' : ultima.por
     const mexida = (ultima.antes ?? final).find((p) => p.casa === ultima.para)
-    const partes = [`${quemJogou}: ${mexida === undefined ? 'peça' : NOME_DA_PECA_CURTO(mexida.tipo)} para ${nomeDaCasa(ultima.para, lado)}.`]
+    const partes = [`${quemJogou}: ${descreverLance(mexida?.tipo, ultima.de, ultima.para, lado, ultima.promove)}.`]
     if (ultima.resposta !== null) {
       const dela = final.find((p) => p.casa === ultima.resposta?.para)
-      partes.push(`Pretas: ${dela === undefined ? 'peça' : NOME_DA_PECA_CURTO(dela.tipo)} de ${nomeDaCasa(ultima.resposta.de, lado)} para ${nomeDaCasa(ultima.resposta.para, lado)}.`)
+      const quem = xadrez.objetivo === 'marcas' ? 'Sentinela' : 'Pretas'
+      partes.push(`${quem}: ${descreverLance(dela?.tipo, ultima.resposta.de, ultima.resposta.para, lado, ultima.resposta.promove, true)}.`)
     }
     if (resolvido) partes.push(xadrez.objetivo === 'mate' ? 'Xeque-mate.' : 'Toda marca tem a sua peça.')
     else if (reiEmXeque(final, lado, 'branca')) partes.push('Seu rei está em xeque.')
@@ -371,22 +393,44 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     tocarSomDoXadrez('recusa')
   }
 
-  const jogar = (de: number, para: number) => {
+  const jogar = (de: number, para: number, promove?: TipoDaPeca, porTeclado = false) => {
     if (!comVez || onLance === undefined) return
     const peca = daCasa(de)
     if (peca === undefined) return
-    setPrevisto({ pecas: pecasDepoisDoLance(pecas, lado, { de, para }), lances: xadrez.lances + 1 })
+    // O peão que chega ao fim com a promoção à escolha: primeiro a escolha da peça, depois o lance.
+    if (promove === undefined && pedeEscolha(pecas, posicao, de, para)) {
+      setPromocao({ de, para, teclado: porTeclado })
+      setFocoDaPromo(0)
+      setAviso(null)
+      setFalado(`O peão chega a ${nomeDaCasa(para, lado)}: escolha a peça. Dama, torre, bispo ou cavalo; as setas mudam, Enter escolhe, Esc desiste.`)
+      return
+    }
+    setPromocao(null)
+    setPrevisto({ pecas: pecasDepoisDoLance(pecas, posicao, { de, para, ...(promove !== undefined ? { promove } : {}) }), lances: xadrez.lances + 1 })
     setEscolhida(null)
     setAviso(null)
     setCursor(para)
-    onLance(de, para)
+    onLance(de, para, promove)
   }
 
-  const ativar = (casa: number) => {
+  const escolherPromocao = (tipo: TipoDaPeca) => {
+    if (promocaoAgora === null) return
+    if (promocaoAgora.teclado) focarCursor.current = true
+    jogar(promocaoAgora.de, promocaoAgora.para, tipo)
+  }
+  const desistirDaPromocao = () => {
+    if (promocaoAgora === null) return
+    setPromocao(null)
+    setCursor(promocaoAgora.de)
+    focarCursor.current = true
+    setFalado('A promoção ficou para depois: o peão continua escolhido.')
+  }
+
+  const ativar = (casa: number, porTeclado = false) => {
     if (!comVez) return
     setCursor(casa)
     if (escolhidaAgora !== null && destinos.includes(casa)) {
-      jogar(escolhidaAgora, casa)
+      jogar(escolhidaAgora, casa, undefined, porTeclado)
       return
     }
     const aqui = daCasa(casa)
@@ -414,6 +458,25 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
   // O teclado: as setas andam pelas casas, Enter e Espaço escolhem e jogam (pelo clique do botão), Esc solta.
   const tecla = (evento: KeyboardEvent): boolean => {
     if (miniatura || onLance === undefined) return false
+    // Com a escolha da promoção aberta, as teclas são dela: as setas andam pelas peças, Enter escolhe, Esc desiste.
+    if (promocaoAgora !== null) {
+      if (evento.key === 'Escape') {
+        desistirDaPromocao()
+        return true
+      }
+      const passo = evento.key === 'ArrowUp' || evento.key === 'ArrowLeft' ? -1 : evento.key === 'ArrowDown' || evento.key === 'ArrowRight' ? 1 : 0
+      if (passo !== 0) {
+        evento.preventDefault()
+        setFocoDaPromo((antes) => (antes + passo + PROMOCOES.length) % PROMOCOES.length)
+        return true
+      }
+      if ((evento.key === 'Enter' || evento.key === ' ') && !(document.activeElement instanceof HTMLElement && document.activeElement.dataset.promove !== undefined)) {
+        evento.preventDefault()
+        escolherPromocao(PROMOCOES[focoDaPromo] ?? 'dama')
+        return true
+      }
+      return false
+    }
     if (evento.key === 'Escape') {
       if (escolhidaAgora === null) return false
       setEscolhida(null)
@@ -433,12 +496,17 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     // Enter e Espaço sem o foco numa casa (o teclado pendurado na tela): agem na casa do cursor.
     if ((evento.key === 'Enter' || evento.key === ' ') && !(document.activeElement instanceof HTMLElement && document.activeElement.dataset.casa !== undefined)) {
       evento.preventDefault()
-      ativar(cursor)
+      ativar(cursor, true)
       focarCursor.current = true
       return true
     }
     return false
   }
+  // A escolha aberta (ou a seta que mudou de peça) leva o foco à peça da vez.
+  useEffect(() => {
+    if (promocaoAgora === null) return
+    mesaRef.current?.querySelector<HTMLButtonElement>(`[data-promove="${PROMOCOES[focoDaPromo] ?? 'dama'}"]`)?.focus({ preventScroll: true })
+  }, [promocaoAgora, focoDaPromo])
   const teclaAgora = useRef(tecla)
   useEffect(() => {
     teclaAgora.current = tecla
@@ -451,7 +519,7 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     }
   }, [teclado])
   useEffect(() => {
-    if (!focarCursor.current) return
+    if (!focarCursor.current || promocaoAgora !== null) return
     focarCursor.current = false
     mesaRef.current?.querySelector<HTMLButtonElement>(`[data-casa="${cursor}"]`)?.focus({ preventScroll: true })
   })
@@ -525,10 +593,17 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
   const minimo = xadrez.minimo === null ? '' : xadrez.objetivo === 'mate' ? `Mate em ${xadrez.minimo}` : `Resolve em ${xadrez.minimo}`
   const lances = `${xadrez.lances} ${xadrez.lances === 1 ? 'lance feito' : 'lances feitos'}`
   const deOutro = ultima !== null && ultima.por !== '' && ultima.por !== eu ? ultima.por : null
-  const textoDaUltima = ultima === null ? null : textoDoLance(ultima, xadrez.pecas, lado, deOutro, esperandoResposta)
+  const textoDaUltima = ultima === null ? null : textoDoLance(ultima, xadrez.pecas, lado, deOutro, esperandoResposta, xadrez.objetivo)
 
   return (
-    <div className={classes('qpz-xz', resolvido && 'is-resolvido', !interativo && 'is-parado', miniatura && 'is-miniatura', pensando && 'is-pensando')} data-acabamento={xadrez.acabamento} data-objetivo={xadrez.objetivo}>
+    <div
+      className={classes('qpz-xz', resolvido && 'is-resolvido', !interativo && 'is-parado', miniatura && 'is-miniatura', pensando && 'is-pensando')}
+      data-acabamento={xadrez.acabamento}
+      data-objetivo={xadrez.objetivo}
+      data-regras={JSON.stringify(xadrez.regras ?? {})}
+      data-direitos={xadrez.direitos ?? 0}
+      data-en-passant={xadrez.enPassant ?? -1}
+    >
       <div
         ref={mesaRef}
         className="qpz-xz__mesa"
@@ -583,7 +658,7 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
           )
         })}
         {destinos.map((casa) => (
-          <span key={`d${casa}`} className={classes('qpz-xz__ponto', daCasa(casa) !== undefined && 'is-captura')} style={naCasa(casa, lado)} aria-hidden="true" />
+          <span key={`d${casa}`} className={classes('qpz-xz__ponto', (daCasa(casa) !== undefined || (escolhidaAgora !== null && jeitoDoLance(pecas, lado, escolhidaAgora, casa) === 'en-passant')) && 'is-captura')} style={naCasa(casa, lado)} aria-hidden="true" />
         ))}
         {guardadas.map((casa) => (
           <span key={`g${casa}`} className="qpz-xz__guardada" style={naCasa(casa, lado)} aria-hidden="true" />
@@ -596,7 +671,7 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
               const partes = [nomeDaCasa(casa, lado), aqui === undefined ? 'vazia' : nomeDaPeca(aqui)]
               if (marca !== undefined) partes.push(`marca ${NOME_DA_MARCA(marca.tipo)}`)
               if (escolhidaAgora === casa) partes.push('escolhida')
-              if (destinos.includes(casa)) partes.push(aqui === undefined ? 'pode ir aqui' : `captura ${comArtigo(aqui.tipo)}`)
+              if (destinos.includes(casa) && escolhidaAgora !== null) partes.push(TEXTO_DO_DESTINO[jeitoDoLance(pecas, lado, escolhidaAgora, casa)](aqui))
               if (guardadas.includes(casa)) partes.push('guardada')
               return (
                 <button
@@ -613,18 +688,41 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
                   onPointerUp={(evento) => soltar(evento, false)}
                   onPointerCancel={(evento) => soltar(evento, true)}
                   onFocus={() => setCursor(casa)}
-                  onClick={() => {
+                  onClick={(evento) => {
                     if (engoleClique.current) {
                       engoleClique.current = false
                       return
                     }
-                    ativar(casa)
+                    // detail 0 = o clique veio do Enter ou do Espaço (o teclado).
+                    ativar(casa, evento.detail === 0)
                   }}
                   onKeyDown={teclado === undefined ? (evento) => void tecla(evento.nativeEvent) : undefined}
                 />
               )
             })}
           </div>
+        )}
+        {promocaoAgora !== null && (
+          <>
+            <button type="button" className="qpz-xz__promo-fundo" tabIndex={-1} aria-label="Desistir da promoção" onClick={desistirDaPromocao} />
+            <div className="qpz-xz__promo" role="group" aria-label={`O peão chega a ${nomeDaCasa(promocaoAgora.para, lado)}: escolha a peça`} style={naColuna(promocaoAgora.para, lado)} data-teclado={promocaoAgora.teclado || undefined}>
+              {PROMOCOES.map((tipo, i) => (
+                <button
+                  key={tipo}
+                  type="button"
+                  className="qpz-xz__promo-opcao"
+                  data-promove={tipo}
+                  tabIndex={i === focoDaPromo ? 0 : -1}
+                  aria-label={`Virar ${NOME_DA_PECA[tipo]}`}
+                  onClick={() => escolherPromocao(tipo)}
+                  onFocus={() => setFocoDaPromo(i)}
+                  onKeyDown={teclado === undefined ? (evento) => void tecla(evento.nativeEvent) : undefined}
+                >
+                  <DesenhoDaPeca peca={{ tipo, cor: 'branca' }} acabamento={xadrez.acabamento} prefixo={prefixo} />
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -639,10 +737,12 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
           {pensando && !resolvido && <p className="qpz-xz__vez">As pretas pensam…</p>}
           {!pensando && xequeBranco && !resolvido && <p className="qpz-xz__aviso">Seu rei está em xeque: tire-o do ataque.</p>}
           {aviso !== null && !resolvido && <p className="qpz-xz__aviso">{aviso}</p>}
+          {promocaoAgora !== null && <p className="qpz-xz__aviso">O peão chegou ao fim: escolha no tabuleiro a peça em que ele vira.</p>}
           {!resolvido && (
             <ul className="qpz-xz__regras">
-              <li>Cada peça anda como no xadrez. O peão anda uma casa e, no fim do tabuleiro, vira dama.</li>
-              {xadrez.objetivo === 'mate' ? <li>As pretas respondem a cada lance seu, com a melhor defesa.</li> : <li>As pretas são sentinelas: não andam e guardam as casas que atacam. Ninguém captura.</li>}
+              {regrasEmPalavras(xadrez, lado).map((linha) => (
+                <li key={linha}>{linha}</li>
+              ))}
             </ul>
           )}
           {podeRecomecar && (
@@ -652,6 +752,7 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
               onClick={() => {
                 setPrevisto(null)
                 setEscolhida(null)
+                setPromocao(null)
                 setAviso(null)
                 onRecomecar?.()
               }}
@@ -681,12 +782,36 @@ function NOME_DA_MARCA(tipo: TipoDaPeca): string {
   return `${tipo === 'dama' || tipo === 'torre' ? 'da' : 'do'} ${NOME_DA_PECA_CURTO(tipo)}`
 }
 
-/** "Você: torre para a4 · Pretas: rei para b1" (ou o nome de quem jogou). */
-function textoDoLance(ultima: NonNullable<XadrezNaVista['ultima']>, pecas: readonly PecaDoXadrez[], lado: number, deOutro: string | null, esperando: boolean): string {
+/** "Você: torre para a4 · Pretas: rei para b1" (ou o nome de quem jogou; o roque e a promoção pelo nome). */
+function textoDoLance(ultima: NonNullable<XadrezNaVista['ultima']>, pecas: readonly PecaDoXadrez[], lado: number, deOutro: string | null, esperando: boolean, objetivo: XadrezNaVista['objetivo']): string {
   const mexida = (ultima.antes ?? pecas).find((p) => p.casa === ultima.para)
   const quem = deOutro ?? 'Você'
-  const branco = `${quem}: ${mexida === undefined ? 'peça' : NOME_DA_PECA_CURTO(mexida.tipo)} para ${nomeDaCasa(ultima.para, lado)}`
+  const branco = `${quem}: ${descreverLance(mexida?.tipo, ultima.de, ultima.para, lado, ultima.promove)}`
   if (ultima.resposta === null || esperando) return branco
   const dela = pecas.find((p) => p.casa === ultima.resposta?.para)
-  return `${branco} · Pretas: ${dela === undefined ? 'peça' : NOME_DA_PECA_CURTO(dela.tipo)} para ${nomeDaCasa(ultima.resposta.para, lado)}`
+  return `${branco} · ${objetivo === 'marcas' ? 'Sentinela' : 'Pretas'}: ${descreverLance(dela?.tipo, ultima.resposta.de, ultima.resposta.para, lado, ultima.resposta.promove)}`
+}
+
+/** O que a casa de destino diz ao leitor de tela, pelo jeito do lance. */
+const TEXTO_DO_DESTINO: Readonly<Record<ReturnType<typeof jeitoDoLance>, (aqui: PecaDoXadrez | undefined) => string>> = {
+  'roque-pequeno': () => 'roque pequeno aqui',
+  'roque-grande': () => 'roque grande aqui',
+  'en-passant': () => 'captura en passant aqui',
+  promocao: (aqui) => (aqui === undefined ? 'o peão chega ao fim aqui' : `captura ${comArtigo(aqui.tipo)} e chega ao fim`),
+  captura: (aqui) => (aqui === undefined ? 'pode ir aqui' : `captura ${comArtigo(aqui.tipo)}`),
+  lance: () => 'pode ir aqui',
+}
+
+/** As regras da mesa em palavras, para a coluna do jogador (as que valem nesta partida). */
+function regrasEmPalavras(xadrez: XadrezNaVista, lado: number): string[] {
+  const r = xadrez.regras ?? {}
+  const duplo = r.passoDuplo === true && lado >= LADO_DO_PASSO_DUPLO
+  const peao = `O peão anda uma casa${duplo ? ' (duas, saindo da segunda fileira)' : ''} e, no fim do tabuleiro, vira ${r.promocao === 'escolha' ? 'a peça que você escolher' : 'dama'}.`
+  const linhas = [`Cada peça anda como no xadrez. ${peao}`]
+  const extras = [...(duplo && r.enPassant === true && xadrez.objetivo === 'mate' ? ['en passant'] : []), ...(r.roque === true ? ['roque (o rei anda duas casas para o lado da torre do canto, se nenhum dos dois andou)'] : [])]
+  if (extras.length > 0) linhas.push(`${extras.length === 1 ? 'Vale' : 'Valem'} o ${extras.join(' e o ')}.`)
+  if (xadrez.objetivo === 'mate') linhas.push('As pretas respondem a cada lance seu, com a melhor defesa.')
+  else if (r.sentinelasAndam === true) linhas.push('As pretas são sentinelas e guardam as casas que atacam. Depois de cada lance seu, anda a que pode chegar mais perto da peça que você mexeu (nunca para numa marca). Ninguém captura.')
+  else linhas.push('As pretas são sentinelas: não andam e guardam as casas que atacam. Ninguém captura.')
+  return linhas
 }

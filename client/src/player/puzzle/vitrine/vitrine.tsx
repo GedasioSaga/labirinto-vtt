@@ -579,8 +579,10 @@ function estatuas(nomePublico: string, mudar: Partial<EstatuasDoPuzzle>): () => 
  * Xadrez com regras (29/11, 4ª leva): `?puzzle=xadrez` (a Escada de torres,
  * mate em 2, na Mesa do Estrategista), `xadrezEmboscada` (mate em 3, 5 x 5),
  * `xadrezCerco` (mate em 2, 8 x 8, peças de pedra), `xadrezRonda` (as marcas,
- * 6 x 6) e `xadrezCastigo` (castigo a cada 2 lances). `&quase=1` começa a um
- * lance do fim.
+ * 6 x 6) e `xadrezCastigo` (castigo a cada 2 lances). Desde 30/11:
+ * `xadrezRoque` (mate em 3, a chave é o roque), `xadrezPromocao` (mate em 2,
+ * o peão vira torre), `xadrezQuatro` (mate em 4) e `xadrezPatrulha` (as
+ * sentinelas andam). `&quase=1` começa a um lance do fim.
  */
 function xadrez(nomePublico: string, pronta: string, mudar: Partial<XadrezDoPuzzle>): () => Exemplo {
   return () => {
@@ -589,7 +591,7 @@ function xadrez(nomePublico: string, pronta: string, mudar: Partial<XadrezDoPuzz
     puzzle.nomePublico = nomePublico
     puzzle.encaixes = []
     puzzle.futuro = mesa
-    puzzle.dica = { tipo: 'texto', texto: mesa.objetivo === 'mate' ? 'Nem sempre o primeiro lance é um xeque: às vezes é preciso fechar a saída antes.' : 'As sentinelas não andam, mas veem longe: uma casa que elas atacam não serve de parada.' }
+    puzzle.dica = { tipo: 'texto', texto: mesa.objetivo === 'mate' ? 'Nem sempre o primeiro lance é um xeque: às vezes é preciso fechar a saída antes.' : mesa.regras?.sentinelasAndam === true ? 'As sentinelas vêm atrás da peça que você mexe: leve-as para longe da marca antes de ir até ela.' : 'As sentinelas não andam, mas veem longe: uma casa que elas atacam não serve de parada.' }
     puzzle.desfecho = { modo: 'cena', texto: mesa.objetivo === 'mate' ? 'O rei preto tomba no tabuleiro; algo estala dentro da mesa e a porta destrava.' : 'A última peça assenta na marca; o tampo da mesa gira e a porta destrava.', itens: [], moedas: 0, documentos: [], abrePorta: true }
     if (mudar.castigoACada !== undefined) puzzle.castigo = { tipo: 'armadilha', pv: 2, texto: '' }
     const comeco = progressoInicial(puzzle)
@@ -664,6 +666,11 @@ const EXEMPLOS = {
   xadrezCerco: xadrez('Mesa da Biblioteca', 'cerco', { acabamento: 'pedra' }),
   xadrezRonda: xadrez('Ronda das Sentinelas', 'ronda', {}),
   xadrezCastigo: xadrez('Mesa do Estrategista', 'escada', { castigoACada: 2 }),
+  // As regras de 30/11: o roque como chave, a promoção à escolha, o mate em 4 e as sentinelas que andam.
+  xadrezRoque: xadrez('Mesa do Estrategista', 'roque', {}),
+  xadrezPromocao: xadrez('Mesa do Estrategista', 'promocao', {}),
+  xadrezQuatro: xadrez('Mesa do Estrategista', 'quatro', { acabamento: 'pedra' }),
+  xadrezPatrulha: xadrez('Ronda das Sentinelas', 'patrulha', {}),
   caixaDeMusicaEbano: caixaDeMusica('Caixa do Faroleiro', { fabrica: 'farol', material: 'ebano', nomesDasNotas: false }),
   caixaDeMusicaSemPartitura: caixaDeMusica('Caixa do Relojoeiro', { fabrica: 'relojoeiro', partituraNaTampa: false }),
   fios: painelDosFios('Painel do Elevador', {}),

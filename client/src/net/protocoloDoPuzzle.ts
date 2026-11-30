@@ -18,7 +18,7 @@
  *
  * Este módulo não importa `protocol.ts`, que importa daqui.
  */
-import { ACABAMENTOS_DO_XADREZ, ESTADOS_DO_XADREZ, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, MARCAS_DO_XADREZ_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, TIPOS_DA_PECA } from '../puzzles/xadrez/xadrez'
+import { ACABAMENTOS_DO_XADREZ, ESTADOS_DO_XADREZ, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, lerRegras as lerRegrasDoXadrez, MARCAS_DO_XADREZ_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, PROMOCOES as PROMOCOES_DO_XADREZ, TIPOS_DA_PECA } from '../puzzles/xadrez/xadrez'
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS } from '../puzzles/tipos'
@@ -132,6 +132,7 @@ import type {
   XadrezNaVista,
   PecaDoXadrez,
   MarcaDoXadrez,
+  TipoDaPeca,
   PecaDeFioNaVista,
   PecaQueFaltaNaVista,
   BolinhaNaVista,
@@ -782,17 +783,41 @@ function lerXadrezNaVista(value: unknown): XadrezNaVista | null | undefined {
   if (value.ultima !== null) {
     const bruta = value.ultima
     if (!isRecord(bruta) || !inteiroAte(bruta.de, total - 1) || !inteiroAte(bruta.para, total - 1) || !textoAte(bruta.por, NOME_NO_FIO_MAX)) return null
-    let resposta: { de: number; para: number } | null = null
+    // A peça da promoção (30/11): ausente ou uma das quatro.
+    const promovida = (valor: unknown): TipoDaPeca | null | undefined => (valor === undefined ? undefined : (PROMOCOES_DO_XADREZ.find((tipo) => tipo === valor) ?? null))
+    let resposta: NonNullable<XadrezNaVista['ultima']>['resposta'] = null
     if (bruta.resposta !== null) {
       const r = bruta.resposta
       if (!isRecord(r) || !inteiroAte(r.de, total - 1) || !inteiroAte(r.para, total - 1)) return null
-      resposta = { de: r.de, para: r.para }
+      const dela = promovida(r.promove)
+      if (dela === null) return null
+      resposta = { de: r.de, para: r.para, ...(dela !== undefined ? { promove: dela } : {}) }
     }
     const antes = bruta.antes === null ? null : lerPecasDoXadrezNoFio(bruta.antes, total)
     if (antes === null && bruta.antes !== null) return null
-    ultima = { de: bruta.de, para: bruta.para, por: bruta.por, resposta, antes }
+    const promove = promovida(bruta.promove)
+    if (promove === null) return null
+    ultima = { de: bruta.de, para: bruta.para, por: bruta.por, ...(promove !== undefined ? { promove } : {}), resposta, antes }
   }
-  return { lado, objetivo, acabamento, pecas, marcas, lances: value.lances, minimo, estado, ultima }
+  // As regras ligadas, os direitos de roque e a casa do en passant (30/11); ausentes = nenhum.
+  const regras = value.regras === undefined ? undefined : lerRegrasDoXadrez(value.regras)
+  if (value.regras !== undefined && regras === undefined) return null
+  if (value.direitos !== undefined && !(inteiroAte(value.direitos, 15) && value.direitos > 0)) return null
+  if (value.enPassant !== undefined && !inteiroAte(value.enPassant, total - 1)) return null
+  return {
+    lado,
+    objetivo,
+    acabamento,
+    pecas,
+    marcas,
+    lances: value.lances,
+    minimo,
+    estado,
+    ultima,
+    ...(regras !== undefined ? { regras } : {}),
+    ...(typeof value.direitos === 'number' ? { direitos: value.direitos } : {}),
+    ...(typeof value.enPassant === 'number' ? { enPassant: value.enPassant } : {}),
+  }
 }
 
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {

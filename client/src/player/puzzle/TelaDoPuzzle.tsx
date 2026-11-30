@@ -30,7 +30,7 @@ import { tocarSomDosInterruptores } from '../../puzzles/interruptores/somDosInte
 import { tocarSomDaCooperacao } from '../../puzzles/cooperacao/somDaCooperacao'
 import { tocarSomDoRelevo } from '../../puzzles/relevo/somDoRelevo'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
-import type { AcaoNoPuzzle, EncaixeNaVista, MotivoDaRecusa, VistaDoPuzzle } from '../../puzzles/tipos'
+import type { AcaoNoPuzzle, EncaixeNaVista, MotivoDaRecusa, TipoDaPeca, VistaDoPuzzle } from '../../puzzles/tipos'
 import { IconeDoJogador } from '../IconeDoJogador'
 import { useArrastoDaPeca, type AlvoNoQuadro } from './arrastoDaPeca'
 import { CartaoDoDesfecho } from './CartaoDoDesfecho'
@@ -413,7 +413,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   // A caixa de música pede só o pino (a casa e se entra ou sai, absoluto); a melodia certa toca no próprio tambor.
   const mexerPino = useCallback((casa: number, ligado: boolean) => agir({ tipo: 'pino', casa, ligado }, { tipo: 'controle' }), [agir])
   // O xadrez pede só o lance (de onde, para onde); a resposta das pretas vem do host.
-  const jogarLance = useCallback((de: number, para: number) => agir({ tipo: 'lance', de, para }, { tipo: 'controle' }), [agir])
+  const jogarLance = useCallback((de: number, para: number, promove?: TipoDaPeca) => agir({ tipo: 'lance', de, para, ...(promove !== undefined ? { promove } : {}) }, { tipo: 'controle' }), [agir])
   const empurrarEstatua = useCallback((casa: number, direcao: DirecaoDaBolinha, puxar: boolean) => agir({ tipo: 'empurrar', casa, direcao, ...(puxar ? { puxar: true as const } : {}) }, { tipo: 'controle' }), [agir])
 
   const trocar = useCallback(() => {

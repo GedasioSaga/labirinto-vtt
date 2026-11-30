@@ -37,7 +37,7 @@ import { BaseDasEstatuas, SalaDasEstatuas } from './estatuas/SalaDasEstatuas'
 import { BaseDoXadrez, TabuleiroDoXadrez } from './xadrez/TabuleiroDoXadrez'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { PESO_MAX } from './tipos'
-import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, XadrezNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
+import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, TipoDaPeca, XadrezNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
 import type { CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, MisturaNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
 
@@ -132,7 +132,7 @@ export interface PropsDoQuadroDoPuzzle {
   /** O Recomeçar da sala: as estátuas voltam ao começo. */
   onRecomecarSala?: () => void
   /** O lance do jogador no xadrez (a casa de onde e a de destino). */
-  onLance?: (de: number, para: number) => void
+  onLance?: (de: number, para: number, promove?: TipoDaPeca) => void
   onRecomecarXadrez?: () => void
   /** O nome do quadro para o leitor de tela ("Fonte", o título público). */
   rotulo?: string

@@ -372,3 +372,99 @@
     opacity: 0;
   }
 }
+
+/*
+ * A escolha da promoção (30/11): uma coluna de quatro peças que desce da casa
+ * de chegada, como nos tabuleiros de verdade. Rara (uma vez por partida, se
+ * tanto): entra em 160 ms crescendo da casa (a origem no alto), sem sair do
+ * nada; aberta pelo teclado, aparece sem animação. Por baixo, o tabuleiro
+ * escurece e um clique fora desiste.
+ */
+.qpz-xz__promo-fundo {
+  all: unset;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: rgba(12, 7, 3, 0.42);
+}
+
+.qpz-xz__promo {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #3e2817, #1c1109);
+  box-shadow:
+    0 0 0 2px var(--xz-latao),
+    0 14px 30px rgba(0, 0, 0, 0.55);
+  transform-origin: top center;
+  animation: xz-promo-entra 160ms var(--xz-sai);
+}
+
+.qpz-xz__promo[data-teclado] {
+  animation: none;
+}
+
+.qpz-xz__promo-opcao {
+  all: unset;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--xz-sai),
+    background-color 120ms ease;
+}
+
+.qpz-xz__promo-opcao .qpz-xz__desenho {
+  width: 84%;
+  height: 84%;
+}
+
+.qpz-xz__promo-opcao:active {
+  transform: scale(0.95);
+}
+
+.qpz-xz__promo-opcao:focus-visible {
+  outline: 3px solid var(--xz-foco);
+  outline-offset: -3px;
+  background: rgba(240, 207, 122, 0.16);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-xz__promo-opcao:hover {
+    background: rgba(255, 240, 210, 0.12);
+  }
+}
+
+@keyframes xz-promo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-2%) scale(0.96);
+  }
+}
+
+@keyframes xz-promo-entra-parado {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-xz__promo {
+    animation-name: xz-promo-entra-parado;
+  }
+
+  .qpz-xz__promo-opcao {
+    transition: background-color 120ms ease;
+  }
+
+  .qpz-xz__promo-opcao:active {
+    transform: none;
+  }
+}

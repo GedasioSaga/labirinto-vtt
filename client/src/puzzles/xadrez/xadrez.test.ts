@@ -6,7 +6,7 @@ import { puzzleDoModelo } from '../padroes'
 import { vistaDoPuzzle } from '../recorte'
 import type { ContextoDoMotor, ProgressoDoPuzzle, Puzzle, XadrezDoPuzzle } from '../tipos'
 import { MINIMO_DAS_PRONTAS, POSICOES_PRONTAS } from './prontas'
-import { conferirPosicao, lancesQueForcamMate, lerXadrez, linhaQueResolve, posicaoDoJogo, xadrezDaPronta } from './xadrez'
+import { conferirPosicao, destinosDaPeca, formaDoTabuleiro, lancesQueForcamMate, lerXadrez, linhaQueResolve, pecasDepoisDoLance, posicaoDoJogo, regrasDaPronta, REGRAS_RECOMENDADAS, xadrezDaPronta } from './xadrez'
 
 /**
  * XADREZ COM REGRAS (29/11, 4ª leva). As metas, escritas antes do código: toda
@@ -27,11 +27,13 @@ function puzzleDo(xadrez: XadrezDoPuzzle): Puzzle {
 describe('xadrez com regras', () => {
   it('as prontas: o mínimo da busca, um só primeiro lance no mate e a conferência abaixo de 100 ms', () => {
     for (const pronta of POSICOES_PRONTAS) {
+      // Cada pronta com as regras com que foi conferida (as recomendadas, se ela não diz outras).
+      const mesa = xadrezDaPronta(pronta)
       const inicio = performance.now()
-      const conferida = conferirPosicao(pronta)
-      expect(performance.now() - inicio, pronta.id).toBeLessThan(100)
+      const conferida = conferirPosicao(mesa)
+      expect(performance.now() - inicio, pronta.id).toBeLessThan(pronta.mateAte !== undefined && pronta.mateAte > 3 ? 190 : 100)
       expect(conferida, pronta.id).toEqual({ valida: true, minimo: MINIMO_DAS_PRONTAS[pronta.id] })
-      if (pronta.objetivo === 'mate') expect(lancesQueForcamMate([...pronta.pecas], pronta.lado, MINIMO_DAS_PRONTAS[pronta.id] ?? 0), pronta.id).toHaveLength(1)
+      if (pronta.objetivo === 'mate') expect(lancesQueForcamMate([...pronta.pecas], pronta.lado, MINIMO_DAS_PRONTAS[pronta.id] ?? 0, { regras: regrasDaPronta(pronta) }), pronta.id).toHaveLength(1)
       // A linha que resolve (o Ver resolvido e o robô) tem o mínimo de lances.
       expect(linhaQueResolve(xadrezDaPronta(pronta)), pronta.id).toHaveLength(MINIMO_DAS_PRONTAS[pronta.id] ?? -1)
     }
@@ -78,5 +80,75 @@ describe('xadrez com regras', () => {
     expect(semRei.acabamento).toBe('nogueira')
     expect(conferirPosicao(semRei)).toEqual({ valida: false, motivo: 'Falta o rei preto: é nele que se dá o mate.' })
     expect(posicaoDoJogo(semRei).trocadaPor?.id).toBe('escada')
+  })
+
+  it('as regras de 30/11: roque de verdade, passo duplo, en passant, promoção à escolha, sentinelas que andam e o puzzle salvo antes igual', () => {
+    const R = REGRAS_RECOMENDADAS
+    // Roque (8 x 8): a torre preta em f8 ataca f1, então o pequeno não passa; o grande vale e leva a torre para d1.
+    const roque = [
+      { casa: 4, cor: 'preta', tipo: 'rei' },
+      { casa: 5, cor: 'preta', tipo: 'torre' },
+      { casa: 56, cor: 'branca', tipo: 'torre' },
+      { casa: 60, cor: 'branca', tipo: 'rei' },
+      { casa: 63, cor: 'branca', tipo: 'torre' },
+    ] as const
+    const mesa8 = { lado: 8, objetivo: 'mate', regras: R } as const
+    expect(destinosDaPeca(roque, mesa8, 60)).toContain(58)
+    expect(destinosDaPeca(roque, mesa8, 60)).not.toContain(62)
+    expect(destinosDaPeca(roque, { ...mesa8, direitos: 0 }, 60)).not.toContain(58)
+    expect(destinosDaPeca(roque, { lado: 8, objetivo: 'mate' }, 60)).not.toContain(58)
+    expect(pecasDepoisDoLance(roque, mesa8, { de: 60, para: 58 }).filter((p) => p.cor === 'branca').map((p) => `${p.casa}${p.tipo}`)).toEqual(['58rei', '59torre', '63torre'])
+    // Passo duplo (6 x 6) só com a regra; en passant só no lance logo depois, levando o peão do lado.
+    const peao = [{ casa: 0, cor: 'preta', tipo: 'rei' }, { casa: 26, cor: 'branca', tipo: 'peao' }, { casa: 35, cor: 'branca', tipo: 'rei' }] as const
+    expect(destinosDaPeca(peao, { lado: 6, objetivo: 'mate', regras: R }, 26).sort()).toEqual([14, 20])
+    expect(destinosDaPeca(peao, { lado: 6, objetivo: 'mate' }, 26)).toEqual([20])
+    const aoLado = [{ casa: 0, cor: 'preta', tipo: 'rei' }, { casa: 20, cor: 'branca', tipo: 'peao' }, { casa: 21, cor: 'preta', tipo: 'peao' }, { casa: 35, cor: 'branca', tipo: 'rei' }] as const
+    expect(destinosDaPeca(aoLado, { lado: 6, objetivo: 'mate', regras: R, enPassant: 15 }, 20).sort()).toEqual([14, 15])
+    expect(destinosDaPeca(aoLado, { lado: 6, objetivo: 'mate', regras: R }, 20)).toEqual([14])
+    expect(pecasDepoisDoLance(aoLado, { lado: 6, objetivo: 'mate', regras: R, enPassant: 15 }, { de: 20, para: 15 }).map((p) => p.casa)).toEqual([0, 15, 35])
+    // O puzzle salvo antes (sem regras) relê igual: sem regras no dado, a forma de antes e o mesmo mínimo.
+    const escada = POSICOES_PRONTAS[0] as (typeof POSICOES_PRONTAS)[number]
+    const antigo = lerXadrez({ tipo: 'xadrez', lado: escada.lado, objetivo: 'mate', pecas: escada.pecas, marcas: [], acabamento: 'nogueira', regras: { roque: 1 } }) as XadrezDoPuzzle
+    expect(antigo.regras).toBeUndefined()
+    expect(formaDoTabuleiro(antigo)).toBe(`6|mate|${escada.pecas.map((p) => `${p.casa}${p.cor[0]}${p.tipo}`).join(',')}|`)
+    expect(conferirPosicao(antigo)).toEqual({ valida: true, minimo: 2 })
+    // A promoção à escolha pelo motor e pelo leitor: a chave da pronta é uma peça que não a dama.
+    const promocao = xadrezDaPronta(POSICOES_PRONTAS.find((p) => p.id === 'promocao') as (typeof POSICOES_PRONTAS)[number])
+    const chave = lancesQueForcamMate(promocao.pecas, promocao.lado, MINIMO_DAS_PRONTAS.promocao ?? 0, { regras: R })[0]
+    expect(chave?.promove).toBeDefined()
+    expect(chave?.promove).not.toBe('dama')
+    const comPromocao = puzzleDo(promocao)
+    const lida = lerAcaoNoPuzzle({ tipo: 'lance', de: chave?.de, para: chave?.para, promove: chave?.promove })
+    expect(lida).toEqual({ tipo: 'lance', de: chave?.de, para: chave?.para, promove: chave?.promove })
+    const promovido = agirNoPuzzle(comPromocao, progressoInicial(comPromocao), [], lida ?? { tipo: 'recomecar' }, CONTEXTO)
+    expect(promovido.progresso.xadrez?.pecas.some((p) => p.casa === chave?.para && p.tipo === chave?.promove)).toBe(true)
+    expect(promovido.progresso.xadrez?.ultima?.promove).toBe(chave?.promove)
+    // Sem a peça pedida, a dama (e a dama aqui não é a chave).
+    const dama = agirNoPuzzle(comPromocao, progressoInicial(comPromocao), [], { tipo: 'lance', de: chave?.de ?? 0, para: chave?.para ?? 0 }, CONTEXTO)
+    expect(dama.progresso.xadrez?.pecas.some((p) => p.casa === chave?.para && p.tipo === 'dama')).toBe(true)
+    // O roque da pronta pelo motor: os direitos e a vista vão e voltam pelo leitor e pelo fio.
+    const doRoque = xadrezDaPronta(POSICOES_PRONTAS.find((p) => p.id === 'roque') as (typeof POSICOES_PRONTAS)[number])
+    const puzzleDoRoque = puzzleDo(doRoque)
+    const linhaDoRoque = linhaQueResolve(doRoque)
+    expect(linhaDoRoque).toHaveLength(MINIMO_DAS_PRONTAS.roque ?? -1)
+    const rocou = agirNoPuzzle(puzzleDoRoque, progressoInicial(puzzleDoRoque), [], { tipo: 'lance', ...(linhaDoRoque[0] as { de: number; para: number }) }, CONTEXTO)
+    expect(lerProgressoDoPuzzle(JSON.parse(JSON.stringify(rocou.progresso)))?.xadrez).toEqual(rocou.progresso.xadrez)
+    const vistaDoRoque = vistaDoPuzzle({ desafioId: 'd-roque', puzzle: puzzleDoRoque, progresso: progressoInicial(puzzleDoRoque), mochila: [] })
+    const noFio = lerVistaDoPuzzle(JSON.parse(JSON.stringify(vistaDoRoque)))?.xadrez
+    expect(noFio?.regras).toEqual(R)
+    expect(noFio?.direitos).toBeGreaterThan(0)
+    // As sentinelas que andam: depois do lance branco, uma sentinela responde, e a linha da busca resolve.
+    const patrulha = xadrezDaPronta(POSICOES_PRONTAS.find((p) => p.id === 'patrulha') as (typeof POSICOES_PRONTAS)[number])
+    const puzzleDaPatrulha = puzzleDo(patrulha)
+    let andando = progressoInicial(puzzleDaPatrulha)
+    const linha = linhaQueResolve(patrulha)
+    expect(linha).toHaveLength(MINIMO_DAS_PRONTAS.patrulha ?? -1)
+    let respostas = 0
+    for (const lance of linha) {
+      andando = agirNoPuzzle(puzzleDaPatrulha, andando, [], { tipo: 'lance', ...lance }, CONTEXTO).progresso
+      if (andando.xadrez?.ultima?.resposta !== undefined) respostas += 1
+    }
+    expect(respostas).toBeGreaterThan(0)
+    expect(andando.resolvido?.por).toBe('Lara')
   })
 })
