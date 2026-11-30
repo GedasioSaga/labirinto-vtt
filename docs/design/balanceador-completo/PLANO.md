@@ -484,6 +484,40 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
   técnica À mão, custo perguntado e custo em HP que derruba: as 3 com os motivos certos; (3) técnica que põe
   uma condição criada do mestre com "Efeito na vez 5" tira 5 no balanceador com a opção ligada, e só o nome
   vale com ela desligada.
+- Avisos do laboratório (PLANO do laboratório §5), anotados ao começar: a condição do mestre no treino entra por
+  `catalogoDeCondicoes` (o contrato da L1), **não** por `condicoesCriadas`; a tela a 1280 x 800 com o Assistente aberto
+  (nome da ficha com largura zero nos Aliados e Inimigos, dica cortada, "Técnicas mais usadas" em 3 linhas) consertada
+  com print; o NPC do bestiário como molde da invocação conferido na tela com print (a sobra do G1 na L2).
+- **FEITA em 30/11/2026** (commits `0a9474d7` lib e testes, `e34f8557` tela, jornada e provas):
+  - `lib/treino/opcoesDoRobo.ts`: `condicoesDoMestre` (desligada em `OPCOES_DE_HOJE`: o site, a luta v4 e o duelo não
+    mudam), `OPCOES_DO_BALANCEADOR` e `OPCOES_NO_MENU` (rótulo e frase de cada chave, na ordem da tela);
+    `coberturaDoRobo.ts`: `catalogoDeCondicoes` virou `pelaOpcao('condicoesDoMestre')`.
+  - `mesaEmMemoria.ts`: `criarMesaEmMemoria(..., catalogo)` oferece o catálogo por `catalogoDeCondicoes` (nunca
+    `condicoesCriadas`); `PedidoDeLuta.catalogo` e `retomarLuta(..., catalogo)`; vale só com a opção ligada.
+  - Worker: `opcoes` e `catalogo` nos dois pedidos; `opcoesDoFio` (ausente = padrão, chave ausente = padrão, chave
+    desconhecida ignorada, tipo torto = erro de forma); o catálogo relido por `lerCatalogoDeCondicoes`.
+  - `lib/treino/inventarioDaLuta.ts` (novo) e `BalancoDaSerie.cobertura` (`CoberturaDoBalanco` em `balanceadorComum.ts`):
+    desligadas, "o robô ainda não faz", técnicas puladas por ficha (`motivoDoPulo`), nunca usadas (com "X desligado"
+    quando a opção que a liga estava desligada; `opcaoDaTecnica` em `robo.ts`).
+  - Tela: bloco recolhível "O que considerar" (resumo fechado "tudo ligado" / "desligado: ..."; "Ligar tudo"); as
+    opções e o catálogo na chave da montagem (mudar deixa o resultado velho); cartão "O que ficou de fora" logo abaixo
+    do placar ("Considerou tudo o que as fichas têm" quando vazio). As quebras da tela olham a largura que a mesa e o
+    resultado têm (container query `bl-mesa` e `bl-res`), não a da janela: com o Assistente aberto os lados empilham
+    e o resultado dobra em 1 coluna; a dica do gráfico "Quanto dura" não sai mais da área dele.
+  - Testes: `atendimentoDoBalanceador.test.ts`, `inventarioDaLuta.test.ts`, `condicoesDoMestreNoTreino.test.ts`, os 3
+    vistos vermelhos com o conserto tirado; jornada só de cliques `e2e/b4-o-que-considerar.spec.ts` (vista vermelha
+    com o menu escondido); provas `docs/design/laboratorio-de-mecanicas/provas/B4-01.png` (menu e lados a 1280 com o
+    Assistente), `B4-02.png` (o invocado "Chamar o Guarda 1" bate com o Sabre da ficha do Guarda do bestiário: o molde
+    vale na tela; as "Técnicas mais usadas" numa linha) e `B4-03.png` (Invocação desligada: "Desligado por você",
+    técnica pulada, "Chamar o Guarda (Invocação desligado)").
+  - Decisões do Claude (desfazíveis): o seletor "Estratégia do robô: Simples ou Esperta" não aparece (a Esperta é da
+    B9; o §3.1 manda mostrar só o que já existe); a chave "Invocação" entra no menu já agora (construída na L2, antes
+    da B8); `OPCOES_DO_BALANCEADOR` = `OPCOES_DO_TREINO` (tudo ligado; as 100 lutas da Arena não levam catálogo e ficam
+    iguais); a "dica cortada" foi lida como a dica do gráfico "Quanto dura" (a única que pode sair da caixa); a
+    passiva de marca, quando nunca usada, aponta a opção "Marca", e as outras passivas a "Passivas e lembretes".
+  - Ficou para outras etapas (escrito lá): "o robô ainda não faz" lido dos itens da mochila (B5); o motivo conhecido do
+    "nunca usada" além da opção desligada ("ninguém ficou abaixo de 60%", B9); o "ainda não faz" das condições criadas
+    (famílias, bloqueios, saídas) e da mesa (luz) e a conferência em print da dica do gráfico com o mouse (B10).
 
 ### B5. Itens, vários alvos, alvo trancado, Imbuir, custo perguntado
 
@@ -532,6 +566,11 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
   - **Fica (só observação):** nenhum diagrama do `docs/diagrams/INDEX.md` cobre `protocoloDaMochila`, a conversão nem a
     `leituraDaFicha`, então o G2 não tinha diagrama a atualizar. Se a B5 criar um diagrama de itens na batalha, ele
     entra no INDEX.
+- **Sobra da B4 (30/11, commit `0a9474d7`):** o "O robô ainda não faz" do cartão "O que ficou de fora"
+  (`lib/treino/inventarioDaLuta.ts`, `coberturasDaTecnica`) lê só as técnicas (uso, forma do alvo, efeitos, peças). Ler
+  também a mochila de cada ficha (`COBERTURA_DOS_ITENS` e `COBERTURA_DAS_PECAS_DO_ITEM`), junto com as opções desta
+  etapa (consumíveis, Imbuir, custo perguntado): o item que o robô não usa aparece com o motivo, e some quando a opção
+  nova o cobre.
 
 ### B6. Defesa: técnica de reação e contra-ataque
 
@@ -590,6 +629,12 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
 - Testes (3): (1) dois inimigos, um a 1 golpe de cair: a Esperta o derruba, a Simples bate no mais ferido em
   %; (2) alvo que anula fogo: a Esperta usa o golpe físico; (3) mesma semente + mesmas opções = mesmo resumo
   (determinismo).
+- **Sobras da B4 (30/11):** (1) o seletor "Estratégia do robô: Simples ou Esperta" entra no bloco "O que considerar"
+  (`OQueConsiderar` em `components/livros/BalanceadorDaLuta.tsx`, embaixo das chaves; a B4 não o mostrou porque a
+  Esperta não existia) e `OpcoesDoRobo.estrategia` entra em `OPCOES_NO_MENU`/`opcoesDoFio`; (2) o "nunca usada" do
+  cartão diz hoje só "nunca usada em N lutas" ou "X desligado" (`coberturaDoBalanco` em `lib/treino/inventarioDaLuta.ts`):
+  dar o motivo conhecido do robô quando há um ("ninguém ficou abaixo de 60%" na cura, "o golpe mais forte sempre
+  ganhou" no golpe), como o §3.3 item 4 pede.
 
 ### B10. Fechamento
 
@@ -600,6 +645,12 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
   feito), `HANDOFF.md`.
 - Pronto quando: o verificador aprova; a release está no ar (`gh release view`, `latest.json`); o Worker
   publicado.
+- **Sobras da B4 (30/11):** (1) o "O robô ainda não faz" também das condições criadas que as técnicas da luta põem
+  (`COBERTURA_DA_CONDICAO`, `COBERTURA_DOS_BLOQUEIOS`, `COBERTURA_DAS_SAIDAS`) e da mesa do teste (`COBERTURA_DA_MESA`:
+  a luz, o alcance), hoje fora de `coberturasDaTecnica`; (2) conferir com print, passando o mouse no 1º e no último
+  turno do gráfico "Quanto dura" a 1280 com o Assistente aberto, que a dica fica inteira (a B4 mudou o ponto de apoio
+  dela, `ResultadoDoBalanco.tsx`, mas a jornada só de cliques não passa o mouse); (3) na mesma largura, a frase da
+  meta quebra "% das lutas." numa linha sozinha (`.bl-meta__frase`, de antes da B4): avaliar se incomoda.
 
 ### Resumo dos cruzamentos com a leva das condições
 

@@ -284,6 +284,11 @@ Avisos para os donos das B (anotar no plano do balanceador quando a etapa começ
   mexe nesta tela (o menu e o "o que ficou de fora"): conferir e consertar junto, com print a 1280 x 800.
 - **B4 (30/11, fechamento 2):** conferir com print, na tela do balanceador, o NPC do bestiário como molde da invocação
   (a sobra do G1 na L2).
+- **Os 3 avisos da B4: FEITOS em 30/11** (commits `0a9474d7` e `e34f8557`; detalhe na B4 do plano do balanceador). A
+  condição do mestre entra por `catalogoDeCondicoes` (opção `condicoesDoMestre`); a tela a 1280 x 800 com o Assistente
+  aberto ficou com os lados empilhados e o resultado numa coluna (provas `B4-01.png` a `B4-03.png`); o invocado "Chamar o
+  Guarda 1" bate com o Sabre da ficha do Guarda do bestiário na luta típica (`B4-02.png`). Sobra: conferir a dica do
+  gráfico com o mouse, em print, na B10.
 - **B5 (30/11, fechamento 2):** os testes e bugs que o G2 não fechou estão no plano do balanceador, na B5, em "Sobras do
   fechamento 2" (já escritos lá neste commit).
 - **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só.
