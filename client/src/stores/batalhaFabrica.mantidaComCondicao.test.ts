@@ -35,7 +35,7 @@ if (ENRAIZADO === null) throw new Error('sem o Enraizado de fábrica')
 
 /** O Agarrado do cartão do dono: sai pagando 25 SP ou passando em Força CD 12, um alvo por vez. */
 function agarrado(modo: ModoDoPrazo): CondicaoNaHabilidade {
-  const prazo = modo === 'turnos' ? { modo, n: 3, deNovo: 'renova' as const, umAlvo: true } : { modo, deNovo: 'renova' as const, umAlvo: true }
+  const prazo: CondicaoNaHabilidade['prazo'] = modo === 'turnos' ? { modo, n: 3, deNovo: 'renova', umAlvo: true } : { modo, deNovo: 'renova', umAlvo: true }
   return { nome: 'Agarrado', cor: ENRAIZADO?.cor ?? '#888888', simbolo: ENRAIZADO?.simbolo ?? 'x', tipo: 'negativa', pecas: ENRAIZADO?.pecas ?? [], prazo, saidas: [{ tipo: 'pagar', como: 'ou', paga: 'sp', v: 25, atr: 'forca', cd: 12 }] }
 }
 
