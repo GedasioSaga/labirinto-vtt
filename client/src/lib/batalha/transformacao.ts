@@ -329,6 +329,16 @@ export function acaoDaForma(cartao: CartaoDaFicha): AcaoDaForma {
   return acao === 'simples' || acao === 'bonus' ? acao : 'completa'
 }
 
+/**
+ * L5c do laboratório (GAT): o cartão de forma pelo nome que o gatilho escreve ("só a técnica Pedra"), sem caixa e sem os
+ * espaços das pontas, como o "só a técnica X" da ação fora da vez compara. `null` = a ficha não tem forma com esse nome.
+ */
+export function formaPeloNome(personagem: Personagem, sistema: SistemaDeRpg, nome: string): CartaoDaFicha | null {
+  const procurado = nome.trim().toLocaleLowerCase('pt-BR')
+  if (procurado === '') return null
+  return cartoesQueLigam(personagem, sistema).find((cartao) => cartao.nome.trim().toLocaleLowerCase('pt-BR') === procurado) ?? null
+}
+
 /** O cartão de forma (aba que liga) pelo id; `null` = não é forma desta ficha. */
 export function formaDaFicha(personagem: Personagem, sistema: SistemaDeRpg, cartaoId: string): CartaoDaFicha | null {
   return cartoesQueLigam(personagem, sistema).find((cartao) => cartao.id === cartaoId) ?? null

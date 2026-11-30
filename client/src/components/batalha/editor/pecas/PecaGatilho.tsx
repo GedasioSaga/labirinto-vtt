@@ -1,7 +1,7 @@
 import { CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type PorDoAnula } from '../../../../lib/batalha/anulaODano'
 import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
 import { NOME_DO_GOLPE_MAX } from '../../../../lib/batalha/combate'
-import { AVISO_DO_GATILHO_MAX, CASAS_DO_DE_QUEM_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_COM_DE_QUEM, GATILHOS_DE_GOLPE, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
+import { AVISO_DO_GATILHO_MAX, CASAS_DO_DE_QUEM_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_COM_DE_QUEM, GATILHOS_DE_GOLPE, ligaAFormaAntesDoDano, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Caixa, Campo, EscolherCondicao, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
@@ -24,6 +24,15 @@ const PODE_FORA_DA_VEZ: readonly OpcaoDaPeca<PodeForaDaVez>[] = [
   { valor: 'tecnica', rotulo: 'só uma técnica (a forma, a invocação)' },
   { valor: 'qualquer', rotulo: 'qualquer (Atacar, Habilidade ou Mover)' },
 ]
+
+/** L5c (a Pele de Pedra): o que o "Ao ser atingido (antes do dano)" faz: anula o dano, ou liga uma forma do dono. */
+type AntesDoDanoNaTela = 'anula' | 'forma'
+const ANTES_DO_DANO_NA_TELA: readonly OpcaoDaPeca<AntesDoDanoNaTela>[] = [
+  { valor: 'anula', rotulo: 'Anula o dano' },
+  { valor: 'forma', rotulo: 'Liga uma forma' },
+]
+/** O "Liga a forma" de partida: o nome em branco (o mestre digita) e de graça (o gatilho não cobra a forma). */
+const LIGA_A_FORMA_DE_PARTIDA: EfeitoDoGatilho = { tipo: 'foraDaVez', acao: { tecnica: '' }, deGraca: true }
 
 /** L5 (GAT): de quem é o acontecimento: do dono (o de antes), das criaturas dele, de um aliado perto. */
 type DeQuemNaTela = 'dono' | DeQuemDoGatilho['tipo']
@@ -189,8 +198,9 @@ function comQuando(peca: Gatilho, quando: Gatilho['quando']): Gatilho {
   const comSoEm: Gatilho = GATILHOS_DE_GOLPE.includes(quando) && peca.se !== undefined ? { ...semNada, se: peca.se } : semNada
   const sem: Gatilho = GATILHOS_COM_DE_QUEM.includes(quando) && peca.deQuem !== undefined ? { ...comSoEm, deQuem: peca.deQuem } : comSoEm
   if (quando === GATILHO_ANTES_DO_DANO) {
-    const anula = peca.efeitos.find((efeito) => efeito.tipo === 'anula') ?? efeitoDoGatilhoNovo('anula')
-    return { ...sem, quando, vezes: 'sempre', pergunta: false, efeitos: [anula] }
+    // L5c: o "Liga a forma" (o "Age fora da vez" com "só a técnica X") também mora aqui; o "Anula o dano" é o de partida.
+    const antes = peca.efeitos.find((efeito) => efeito.tipo === 'anula' || ligaAFormaAntesDoDano(efeito)) ?? efeitoDoGatilhoNovo('anula')
+    return { ...sem, quando, vezes: 'sempre', pergunta: false, efeitos: [antes] }
   }
   const outros = peca.efeitos.filter((efeito) => efeito.tipo !== 'anula')
   const efeitos = outros.length > 0 ? outros : PECA_DE_PARTIDA.gatilho.efeitos
@@ -272,10 +282,27 @@ export function PecaGatilho({ peca, aoMudar, arredores }: PropsDaPeca<'gatilho'>
       {antesDoDano ? (
         <>
           <Nota>Automático: dispara sozinho dentro do golpe, antes do dano entrar na ficha (não pergunta).</Nota>
+          <Frase sub>
+            <Segmentos
+              rotulo="O que faz antes do dano"
+              valor={efeitos.some(ligaAFormaAntesDoDano) ? 'forma' : 'anula'}
+              opcoes={ANTES_DO_DANO_NA_TELA}
+              onChange={(faz) => aoMudar({ ...peca, efeitos: [faz === 'forma' ? LIGA_A_FORMA_DE_PARTIDA : efeitoDoGatilhoNovo('anula')] })}
+            />
+          </Frase>
           <div className="lb-pc__bloco">
-            {efeitos.map((efeito, indice) => (
-              <CorpoDoEfeito key={`${indice}-${efeito.tipo}`} efeito={efeito} aoMudar={(novo) => mudarEfeito(indice, novo)} />
-            ))}
+            {efeitos.map((efeito, indice) =>
+              ligaAFormaAntesDoDano(efeito) ? (
+                <Frase key={`${indice}-forma`}>
+                  <Texto>Liga a forma</Texto>
+                  <TextoCurto rotulo="Nome da forma (na ficha do dono)" valor={efeito.acao.tecnica} maximo={NOME_DO_GOLPE_MAX} placeholder="Ex.: Pedra" onChange={(tecnica) => mudarEfeito(indice, { ...efeito, acao: { tecnica } })} />
+                  <Texto>e o mesmo golpe já pega o corte dela</Texto>
+                  <Caixa rotulo="de graça (sem pagar o custo da forma)" marcado={efeito.deGraca} onChange={(deGraca) => mudarEfeito(indice, { ...efeito, deGraca })} />
+                </Frase>
+              ) : (
+                <CorpoDoEfeito key={`${indice}-${efeito.tipo}`} efeito={efeito} aoMudar={(novo) => mudarEfeito(indice, novo)} />
+              ),
+            )}
           </div>
         </>
       ) : (

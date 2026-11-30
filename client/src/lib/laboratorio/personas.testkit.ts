@@ -243,4 +243,23 @@ export const ragnar: PersonaDoLaboratorio = {
 const recrutaBase = base('Recruta', { agilidade: 1, resistencia: 1 }, 40)
 export const recruta: PersonaDoLaboratorio = { ficha: comAs(recrutaBase, [golpeLivre('Soco', recrutaBase, 5)]), estilo: 'o alvo que cai num golpe' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha]
+/**
+ * L5c (GAT, a Pele de Pedra do Kael): a Pedra é a forma à mão da aba Transformações (Livre, leva 50% menos de dano); a Pele
+ * de Pedra, a passiva com o "Ao ser atingido (antes do dano)" que liga a Pedra de graça, e o mesmo golpe já sai cortado.
+ */
+export const NOME_DA_PEDRA = 'Pedra'
+export const PEDRA: CartaoDaFicha = { ...novoCartao(NOME_DA_PEDRA), id: 'lab_forma_pedra', campos: { acao: 'Livre', danoRecebido: '-50%' } }
+
+/** A ficha com a Pele de Pedra e a forma Pedra (o Kael do plano; o teste, o robô e a jornada). */
+export function comAPeleDePedra(dono: Personagem): Personagem {
+  const pele = passivaComGatilho('Pele de Pedra', dono, { quando: 'aoSerAtingido', efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: NOME_DA_PEDRA }, deGraca: true }] })
+  const comPele = comAs(dono, [pele])
+  return { ...comPele, abas: { ...comPele.abas, transformacoes: [...(comPele.abas.transformacoes ?? []), PEDRA] } }
+}
+
+// L5c: o Kael da jornada da Arena com a Pele de Pedra. Outro nome e fora das PERSONAS: o Kael de sempre (o estresse, o
+// balanço) não muda, e a Arena não mostra dois "Kael".
+const kaelDePedraBase = base('Kael de Pedra', { espirito: 50 }, 500)
+export const kaelDePedra: PersonaDoLaboratorio = { ficha: comAPeleDePedra(kaelDePedraBase), estilo: 'invocador de armaduras (a Pele de Pedra)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha]

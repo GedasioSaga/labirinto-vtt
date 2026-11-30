@@ -1018,6 +1018,31 @@ export function anulasDasPassivas(personagem: Personagem, sistema: SistemaDeRpg)
   return anulas
 }
 
+/** L5c do laboratório (a Pele de Pedra): o "Ao ser atingido (antes do dano)" que liga uma forma do dono (pelo nome). */
+export interface FormaAntesDoDano {
+  cartaoId: string
+  /** O nome da passiva, para o registro. */
+  nome: string
+  /** O nome da forma que liga ("só a técnica X"). */
+  forma: string
+  /** O "de graça" do gatilho: sem ele, a forma "Ligar e manter" com custo cobra ao ligar. */
+  deGraca: boolean
+}
+
+/** Os "Liga a forma" do "Ao ser atingido (antes do dano)" das passivas montadas, na ordem da ficha. Lidos pelo golpe, antes dos cortes. */
+export function formasAntesDoDano(personagem: Personagem, sistema: SistemaDeRpg): FormaAntesDoDano[] {
+  const formas: FormaAntesDoDano[] = []
+  for (const { cartao } of tecnicasComForma(personagem, sistema)) {
+    if (!ehPassivaMontada(cartao)) continue
+    for (const gatilho of gatilhosDaPassiva(cartao)) {
+      if (gatilho.quando !== GATILHO_ANTES_DO_DANO) continue
+      // A leitura do "Age fora da vez" com "só a técnica X" (o leitor só o deixa aqui como o "Liga a forma", `ligaAFormaAntesDoDano`).
+      for (const efeito of gatilho.efeitos) if (efeito.tipo === 'foraDaVez' && typeof efeito.so === 'object') formas.push({ cartaoId: cartao.id, nome: cartao.nome.trim() || PASSIVA_SEM_NOME, forma: efeito.so.tecnica, deGraca: efeito.deGraca === true })
+    }
+  }
+  return formas
+}
+
 /** O lembrete "Ativar / Agora não" do gatilho que pergunta antes: a chave leva o gatilho e quem o disparou. */
 export function lembreteDoDisparo(disparo: DisparoDoGatilho, rodada: number): LembreteDaPassiva {
   const chave = disparo.alvoTokenId === undefined ? disparo.chave : `${disparo.chave}${SEPARADOR_DO_ALVO}${disparo.alvoTokenId}`

@@ -47,6 +47,8 @@ import { criarSeloComACondicao, pedidoComACondicao } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
+import { chamarInvocacaoPeloGatilho, ligarFormaPeloGatilho } from './formaPeloGatilho'
+import { formaPeloNome } from '../../lib/batalha/transformacao'
 
 /** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
 const FORA_DA_VEZ: { foraDaVez: true } = { foraDaVez: true }
@@ -579,10 +581,37 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       partes.push(...reversaoDaFicha(personagemId, feito))
       return true
     }
+    const linhaId = novoIdDeLinha()
+    /**
+     * L5c (a forma ligada pelo gatilho e a invocação chamada sozinha, R0 achado 7): a técnica X que é forma do dono liga
+     * agora; a de Invocação chama a 1ª opção dela. O texto do que fez, ou `null` = X não é nenhuma das duas (a ação fica
+     * guardada, como a L5a). Pagar = o gatilho sem o "de graça".
+     */
+    const tecnicaNaHora = (nomeDaTecnica: string, pagar: boolean): string | null => {
+      const agora = mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId) ?? personagem
+      const forma = formaPeloNome(agora, sistema, nomeDaTecnica)
+      if (forma !== null) {
+        const nomeDaForma = nomeNaBatalha(agora, forma, 'a forma')
+        if (agora.cartoesAtivos.includes(forma.id)) return `${nomeDaForma} já está ligada`
+        const ligada = ligarFormaPeloGatilho(mesa, novos, personagemId, forma, quem, pagar)
+        if (ligada === null) return `${nomeDaForma} não ligou (sem o recurso)`
+        novos = ligada.turnos
+        partes.push(...ligada.partes)
+        return `liga ${nomeDaForma}`
+      }
+      const chamada = chamarInvocacaoPeloGatilho(mesa, novos, { personagem: agora, tokenId }, { tecnica: nomeDaTecnica, pagar, autor, linhaId })
+      if (chamada === null) return null
+      novos = chamada.turnos
+      partes.push(...chamada.partes)
+      return chamada.texto
+    }
     // L5 (GAT): o "Age fora da vez" do gatilho: o dono ganha a ação guardada (o contra-ataque de hoje, L3), que o Desfazer
     // da linha tira (a parte "golpe" com o id da ação). O golpe fora da vez não gera outro; o teto das guardadas vale.
     const foraDaVezDoGatilho = (efeito: { so?: SoForaDaVez; deGraca?: true }): string => {
       if (disparo.doForaDaVez === true) return 'ninguém age fora da vez: o golpe fora da vez não gera outro'
+      // L5c: "só a técnica X" de forma ou de Invocação sai na hora, sem o menu (a forma liga; a invocação vira a pendência).
+      const naHora = typeof efeito.so === 'object' ? tecnicaNaHora(efeito.so.tecnica, efeito.deGraca !== true) : null
+      if (naHora !== null) return naHora
       const contras = novos.contras ?? []
       if (contras.length >= CONTRAS_MAX) return 'ninguém age fora da vez: ações guardadas demais'
       const golpeId = `gatilho_${novoIdDeLinha()}`
@@ -639,7 +668,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const texto = `${nomeDoToken(tokenId)}: ${nome} (${quandoDoGatilho(disparo.gatilho)})${textos.length === 0 ? '' : ` · ${textos.join(' · ')}`}`
     // A ficha passou pela aventura no meio: grava sobre a cena de agora. `personagemIds` = o dono: a linha da passiva de NPC não sai ao jogador.
     const atual = cenaDe(sceneKey) ?? cena
-    gravarCena(sceneKey, comMudanca(atual, novos, { tipo: 'habilidade', texto, autor, tokenIds: [...tokenIds], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))
+    // O id da linha é o que a pendência da invocação chamada guarda (o Cancelar do mestre desfaz esta linha).
+    gravarCena(sceneKey, comMudanca(atual, novos, { id: linhaId, tipo: 'habilidade', texto, autor, tokenIds: [...tokenIds], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))
     revelarAoUsar(personagemId, disparo.cartaoId)
     return true
   }

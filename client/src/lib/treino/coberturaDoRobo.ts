@@ -165,6 +165,9 @@ export const COBERTURA_DO_ENQUANTO_DA_PASSIVA = {
  * o host vê no rastro do golpe quem derrubou e quem desviou e dispara a passiva de quem escuta (o dono, as criaturas dele,
  * o aliado perto). O "Age fora da vez" do gatilho dá a ação guardada, que o robô usa como o contra-ataque (a opção
  * `contraAtaque`, como o efeito da técnica na L3). O caso do robô: lib/treino/roboDosGatilhos.test.ts.
+ * L5c: o "Liga a forma" do "Ao ser atingido (antes do dano)" (a Pele de Pedra: a forma liga dentro do golpe e o mesmo golpe
+ * já sai cortado) e o "só a técnica X" que sai na hora (a forma liga; a invocação vira a pendência, que o robô põe no mapa
+ * como as dele) são motor: o robô só bate. O caso do robô: lib/treino/roboDosGatilhos.test.ts (o Kael de Pedra).
  */
 export const COBERTURA_DOS_GATILHOS_NOVOS = {
   aoDerrubar: MOTOR,
@@ -172,7 +175,13 @@ export const COBERTURA_DOS_GATILHOS_NOVOS = {
   'deQuem:criaturas': MOTOR,
   'deQuem:aliado': MOTOR,
   foraDaVez: pelaOpcao('contraAtaque'),
-} satisfies Record<Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'>, Cobertura>
+  'antesDoDano:ligaAForma': MOTOR,
+  'naHora:forma': MOTOR,
+  'naHora:invocacao': MOTOR,
+} satisfies Record<
+  Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'> | 'antesDoDano:ligaAForma' | `naHora:${'forma' | 'invocacao'}`,
+  Cobertura
+>
 
 /**
  * Laboratório L5 (PIL): quando o gatilho da condição dispara. O "Depois de X turnos" de sempre e o "Ao chegar a N pilhas"

@@ -68,7 +68,11 @@ import { ajustesDaCura, ajustesDoDano, curaQueCabe, notaDaCura, perfuracaoValida
 import { escudoMaisAlto, nomeDoAutor, novoIdDeLinha, type Reversao, type TipoDaLinha } from '../../lib/batalha/registro'
 import { cartaDaVez, contraGanhoAgora, tokensCaidos, type AcoesExtras, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import { foraDaVezDoGolpe } from '../../lib/batalha/foraDaVez'
-import { revelacaoAoUsar } from '../../lib/habilidadeOculta'
+import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
+import { formasAntesDoDano } from '../../lib/batalha/passivas'
+import { formaPeloNome } from '../../lib/batalha/transformacao'
+import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
+import { ligarFormaPeloGatilho } from './formaPeloGatilho'
 import { tirarCondicaoDaFicha } from '../../lib/prazoDaCondicao'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
 import { CONDICOES_QUE_A_CURA_TIRA, condicoesQueACuraTirou, curarPeloItem } from '../../lib/curaPeloItem'
@@ -299,6 +303,26 @@ function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeD
   return acertoComOsCortes(mesa, acertoComAGuarda(mesa, acerto, golpe, atacante, contexto), golpe, atacante, contexto)
 }
 
+/**
+ * L5c do laboratório (GAT, a Pele de Pedra do Kael): o "Ao ser atingido (antes do dano)" com o "Liga a forma X" liga a forma
+ * do alvo aqui, antes do "toma 0" e dos cortes, e o mesmo golpe já lê o "-50% recebido" dela. A forma que a ficha não tem,
+ * ou já ligada, não faz nada (é o limite natural: liga uma vez e fica até desligar). As partes vão na linha do golpe (o
+ * Desfazer desliga junto) e o "Pele de Pedra: Pedra ligou" vai no pedaço do alvo.
+ */
+function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, dele: Personagem, sistema: SistemaDeRpg, quem: string): { acerto: AcertoNaMarca; dele: Personagem } {
+  let atual = acerto
+  let ficha = dele
+  for (const gatilho of formasAntesDoDano(dele, sistema)) {
+    const forma = formaPeloNome(ficha, sistema, gatilho.forma)
+    if (forma === null || ficha.cartoesAtivos.includes(forma.id)) continue
+    const ligada = ligarFormaPeloGatilho(mesa, atual.turnos, ficha.id, forma, quem, !gatilho.deGraca)
+    if (ligada === null) continue
+    ficha = mesa.personagens().find((personagem) => personagem.id === dele.id) ?? ficha
+    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: ${nomeNaBatalha(ficha, forma, 'a forma')} ligou`) }
+  }
+  return { acerto: atual, dele: ficha }
+}
+
 /** O que os cortes do dano leem do golpe: o nome e os tipos (as exceções) e quem bate (o dano causado dele). */
 type GolpeDosCortes = Pick<GolpeDaBatalha, 'nome' | 'atacanteTokenId'> & Partial<Pick<GolpeDaBatalha, 'tipos'>>
 
@@ -306,14 +330,16 @@ type GolpeDosCortes = Pick<GolpeDaBatalha, 'nome' | 'atacanteTokenId'> & Partial
  * Depois da marca: o "toma 0" (`anulacaoNoGolpe`) e os cortes do dano que o alvo recebe e que quem bate causa.
  * Bug G1-05 (28/11/2026): o dano que volta (o Devolve o golpe e o rebate) passa por aqui também, sem a marca.
  */
-function acertoComOsCortes(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: GolpeDosCortes, atacante: Personagem | undefined, contexto: ContextoDaAnulacao): AcertoNaMarca {
+function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMarca, golpe: GolpeDosCortes, atacante: Personagem | undefined, contexto: ContextoDaAnulacao): AcertoNaMarca {
   const sistema = mesa.sistema()
-  const { alvo } = acerto
+  const { alvo } = acertoDoGolpe
   // R6: a forma ligada do alvo que reduz o dano recebido (Resiliente: -20%), depois do dobro da marca.
   // S4: e a Determinação (rank 4+, HP abaixo da metade), uma depois da outra.
-  const dele = alvo.personagemId === null || sistema === null ? undefined : mesa.personagens().find((personagem) => personagem.id === alvo.personagemId)
-  const { danoFinal } = acerto.alvo
-  if (dele === undefined || sistema === null || danoFinal === undefined || danoFinal <= 0) return acerto
+  const fichaDoAlvo = alvo.personagemId === null || sistema === null ? undefined : mesa.personagens().find((personagem) => personagem.id === alvo.personagemId)
+  const { danoFinal } = acertoDoGolpe.alvo
+  if (fichaDoAlvo === undefined || sistema === null || danoFinal === undefined || danoFinal <= 0) return acertoDoGolpe
+  // L5c (a Pele de Pedra): a forma que o "Ao ser atingido (antes do dano)" liga entra antes dos cortes; o golpe já sai com ela.
+  const { acerto, dele } = acertoComAFormaDoGatilho(mesa, acertoDoGolpe, fichaDoAlvo, sistema, contexto.quem)
   // Fase 5: e o selo montado com regra de dano recebido (−20% a menos, +50% a mais), por último.
   // Rework das condições (E3): o dano de um tipo só pelos tipos do golpe (Congelado: Impacto +50%) e o dano causado de quem bate (Amedrontado −20%).
   const dosSelosDoAlvo = reducoesDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos)

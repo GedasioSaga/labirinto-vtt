@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { ModoDoCompanion } from '../caracteristicas/tipos'
-import { brakka, comAs, kael, mira, passivaComGatilho, presa, rosa, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { brakka, comAs, kael, kaelDePedra, mira, morvath, passivaComGatilho, presa, rosa, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
 import { comecarLuta } from './lutaAutomatica'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
@@ -78,7 +78,51 @@ function lutasEmQueOAliadoDisparou(): number {
   return lutas
 }
 
+/** L5c: a Pele de Pedra (o "Liga a forma" antes do dano) e o "só a técnica X" de Invocação que chama sozinha. */
+const LUTAS_DA_L5C = 5
+const PELE_LIGOU = 'Pele de Pedra: Pedra ligou'
+const CHAMOU_O_ESQUELETO = 'chama 1 Esqueleto com Erguer Esqueleto'
+
+/** Em quantas das lutas cada um apareceu no registro. */
+function lutasComAPeleEOChamado(): { pele: number; chamado: number } {
+  const chamado = passivaComGatilho('Chamado dos Ossos', morvath.ficha, { quando: 'aoReceber', efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: 'Erguer Esqueleto' }, deGraca: true }] })
+  const lutadores = lutadoresDe([
+    { ficha: kaelDePedra.ficha, lado: 'a' },
+    { ficha: comAs(morvath.ficha, [chamado]), lado: 'a' },
+    { ficha: brakka.ficha, lado: 'b' },
+    { ficha: rosa.ficha, lado: 'b' },
+  ])
+  const vistos = { pele: 0, chamado: 0 }
+  // Sem as Transformações do robô: a Pedra é Livre, e o robô a ligaria na vez do Kael antes de ele apanhar (medido no 1º verde:
+  // "Kael de Pedra ativa Pedra (sem gastar ação)" em 2 de 5 lutas). Aqui quem liga é só a Pele de Pedra.
+  const opcoes = { ...OPCOES_DO_BALANCEADOR, formas: false }
+  for (let n = 0; n < LUTAS_DA_L5C; n += 1) {
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes })
+    // O registro tem teto: as linhas velhas saem; olha a cada passo.
+    let pele = false
+    let chamou = false
+    while (luta.passo() !== null) {
+      const textos = luta.cena().registro.map((linha) => linha.texto)
+      pele ||= textos.some((texto) => texto.includes(PELE_LIGOU))
+      chamou ||= textos.some((texto) => texto.includes(CHAMOU_O_ESQUELETO))
+    }
+    if (pele) vistos.pele += 1
+    if (chamou) vistos.chamado += 1
+  }
+  return vistos
+}
+
 describe('L5 (GAT): o robô e os gatilhos novos', () => {
+  it(
+    'L5c: em 5 lutas a Pele de Pedra liga a Pedra antes do dano e o "só Erguer Esqueleto" do gatilho chama o Esqueleto sozinho',
+    () => {
+      const vistos = lutasComAPeleEOChamado()
+      expect(vistos.pele).toBeGreaterThanOrEqual(3)
+      expect(vistos.chamado).toBeGreaterThanOrEqual(3)
+    },
+    TEMPO_DAS_LUTAS_MS,
+  )
+
   it(
     'em 20 lutas o "ao derrubar", o "ao esquivar" e o "de quem: minhas criaturas" disparam, e o robô usa a ação fora da vez',
     () => {

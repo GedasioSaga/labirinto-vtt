@@ -246,6 +246,14 @@ export const CASAS_DO_DE_QUEM_MAX = 30
 /** O gatilho que dispara antes do dano, no golpe (o único que leva o "Anula o dano"). */
 export const GATILHO_ANTES_DO_DANO: QuandoOGatilhoDispara = 'aoSerAtingido'
 
+/**
+ * L5c do laboratório (a Pele de Pedra do Kael): no "Ao ser atingido (antes do dano)", o "Age fora da vez" com "só a
+ * técnica X" é o "Liga a forma X": a forma liga dentro do golpe, antes dos cortes, e o mesmo golpe já sai cortado.
+ */
+export function ligaAFormaAntesDoDano(efeito: EfeitoDoGatilho | undefined): efeito is Extract<EfeitoDoGatilho, { tipo: 'foraDaVez' }> & { acao: SoForaDaVez & object } {
+  return efeito !== undefined && efeito.tipo === 'foraDaVez' && typeof efeito.acao === 'object'
+}
+
 /** O que o gatilho faz (`EFEITOS_DO_GATILHO` do protótipo). `anula` = "Anula o dano (toma 0)", só no `aoSerAtingido`. */
 export type EfeitoDoGatilho =
   | { tipo: 'atributo'; atributo: string; valor: number; turnos: number }
@@ -1107,9 +1115,10 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
     if (se.em !== 'todo' || se.etiqueta !== undefined) lido.se = se
   }
   // Pedido de 27/11/2026: o "Anula o dano" só existe antes do dano, e o "Ao ser atingido" dispara sozinho, só com ele.
+  // L5c do laboratório (a Pele de Pedra): ou o "Age fora da vez" com "só a técnica X", que liga a forma X antes do dano.
   const anula = efeitos.filter((efeito) => efeito.tipo === 'anula').length
   if (quando === GATILHO_ANTES_DO_DANO) {
-    if (anula !== 1 || efeitos.length !== 1) torta(`${onde}: o "Ao ser atingido (antes do dano)" leva só o "Anula o dano"`)
+    if (efeitos.length !== 1 || (anula !== 1 && !ligaAFormaAntesDoDano(efeitos[0]))) torta(`${onde}: o "Ao ser atingido (antes do dano)" leva só o "Anula o dano" ou o "Liga a forma"`)
     if (lido.pergunta) torta(`${onde}: o "Ao ser atingido (antes do dano)" dispara sozinho (sem pergunta)`)
     // O limite dele é o do "Anula o dano" (por rodada, por batalha): o "uma vez por batalha" do gatilho não vale aqui.
     if (lido.vezes !== 'sempre') torta(`${onde}: o limite do "Ao ser atingido (antes do dano)" é o do "Anula o dano"`)
