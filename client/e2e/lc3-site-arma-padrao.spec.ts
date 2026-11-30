@@ -58,7 +58,7 @@ test('site: a jogadora marca o Machado como Arma padrão na ficha do Lobby e a o
   const nuvem = await montarNuvemDeMentira(page, {
     campanhaId: CAMPANHA,
     nomeDaCampanha: 'Mesa da LC-3',
-    email: 'ana@exemplo.test',
+    email: 'ana@example.com',
     eu: ANA,
     membros: [MESTRE, ANA],
     fichas: [{ doc: fichaDaAna(), ehMinha: true, nomeDoDono: ANA.nome }],
