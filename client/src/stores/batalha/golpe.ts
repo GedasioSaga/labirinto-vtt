@@ -56,7 +56,7 @@ import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCur
 import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
-import { motivoDaReacaoComTecnica, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
+import { contaDaVolta, motivoDaReacaoComTecnica, quantoVolta, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
 import { casaNaAreaVirada, pegadaDaFicha } from '../../lib/batalha/area'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { armasDe, limiteDeArmas, recursoDoEscudo, tecnicaPorId, tecnicasDe } from '../../lib/batalha/leituraDaFicha'
@@ -531,13 +531,18 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const rebate = depois.saida === 'contra' && depois.tecnica !== undefined ? mecanicaDoCartao(depois.tecnica.cartaoId)?.rebate : undefined
       // F2 (fatia D, Armadura Humana "Atacar"): toma o golpe inteiro e devolve o que tomou ÷ 7 (para baixo) em quem atacou, sem reação.
       const dividido = feita.devolveDividido === undefined || feita.devolveDividido <= 0 ? 0 : Math.floor((depois.danoFinal ?? 0) / feita.devolveDividido)
+      // L3 (o Devolve combinável): a volta da peça nova (o golpe inteiro, o que tomou ou o que a defesa segurou), só quando o
+      // "quando" deixa; o "desviou" é a defesa que anulou (o d20 que passou, ou o "Anula").
+      const golpeDaVolta = { chegava: depois.dano ?? 0, ficou: depois.danoFinal ?? 0, desviou: depois.saida === 'esquiva' }
+      const daVolta = feita.volta === undefined ? null : quantoVolta(feita.volta, golpeDaVolta)
       // Rework das habilidades (D3, a peça Devolve o golpe): mais o atributo de quem reagiu, lido como a soma do rebate (antes do cansaço),
-      // só quando o golpe ficou nele (a defesa que zerou o dano não devolve).
+      // só quando o golpe ficou nele (a defesa que zerou o dano não devolve). Na peça nova (L3), só quando algo volta.
       // Bug G1-06 (28/11/2026): com o atributo dos marcos do acumulador, como no golpe (`bonusDeQuemAge`).
       const bonusDeQuemReage = comOBonusDosAcumuladores(bonusDaBatalha(turnos.selos, reageTokenId), personagem, combateAntes)
-      const lidaDoDevolve = feita.devolveSoma === undefined || (depois.danoFinal ?? 0) <= 0 ? null : lerDano(feita.devolveSoma, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDeQuemReage })
+      const somaQueVale = feita.volta === undefined ? ((depois.danoFinal ?? 0) <= 0 ? undefined : feita.devolveSoma) : typeof daVolta === 'number' && daVolta > 0 ? feita.volta.soma : undefined
+      const lidaDoDevolve = somaQueVale === undefined ? null : lerDano(somaQueVale, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDeQuemReage })
       const somaDoDevolve = lidaDoDevolve?.tipo === 'valor' ? Math.max(0, Math.floor(lidaDoDevolve.valor)) : 0
-      const devolve = Math.min(DANO_MAX, dividido + somaDoDevolve)
+      const devolve = Math.min(DANO_MAX, (typeof daVolta === 'number' ? daVolta : dividido) + somaDoDevolve)
       // Bug G1-05 (28/11/2026): o dano que volta em quem atacou passa pelo "toma 0" e pelos cortes dele, como um acerto (sem a marca).
       const quemReage = depois.tecnica?.nome ?? golpe.nome
       const cortarNoAtacante = (total: number): AcertoNaMarca => {
@@ -556,7 +561,19 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         partes.push(...devolvido.partes)
         if (devolvido.efeito !== null) efeitos.push(devolvido.efeito)
         const comASoma = somaDoDevolve > 0 ? ` + ${somaDoDevolve}` : ''
-        textoDoRebate = ` · devolveu ${cortado.alvo.danoFinal ?? devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${depois.danoFinal ?? 0} ÷ ${feita.devolveDividido ?? 1}${comASoma}${notaDosCortes(cortado.alvo)})`
+        const conta = feita.volta === undefined ? `${depois.danoFinal ?? 0} ÷ ${feita.devolveDividido ?? 1}` : contaDaVolta(feita.volta, golpeDaVolta)
+        textoDoRebate = ` · devolveu ${cortado.alvo.danoFinal ?? devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${conta}${comASoma}${notaDosCortes(cortado.alvo)})`
+      } else if (daVolta === 'revida') {
+        // L3: "revida com um golpe" = o contra-ataque de hoje (uma ação a mais na hora, e quem atacou reage a ela). O revide
+        // não gera revide: o golpe que já é um contra-ataque não dá outro.
+        const atacante = nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)
+        if (golpe.contraDe === undefined && (novos.contras?.length ?? 0) < CONTRAS_MAX) {
+          const ganho: ContraAtaque = contraGanhoAgora(turnos, { golpeId: golpe.id, tokenId: depois.tokenId, personagemId: depois.personagemId, atacanteTokenId: golpe.atacanteTokenId })
+          novos = { ...novos, contras: [...(novos.contras ?? []), ganho] }
+          textoDoRebate = ` · revida: ganha um golpe fora da vez em ${atacante}`
+        } else {
+          textoDoRebate = golpe.contraDe === undefined ? ' · não revida (contra-ataques guardados demais)' : ' · não revida (o revide não gera revide)'
+        }
       } else if (rebate !== undefined) {
         // A Força de antes da reação: o cansaço do Overload dela vem DEPOIS de rebater.
         const lida = lerDano(rebate.soma, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDeQuemReage })

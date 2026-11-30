@@ -530,10 +530,24 @@ export interface PecaInvocacao {
   dura?: DuracaoDoInvocado
 }
 
+/** L3 (o Devolve combinável): de que parte sai o que volta: o golpe inteiro, o que quem reage tomou, ou o que a defesa segurou. */
+export type DeOndeVolta = 'golpe' | 'tomou' | 'segurou'
+export const DE_ONDE_VOLTA: readonly DeOndeVolta[] = ['golpe', 'tomou', 'segurou']
+/** L3: só se a defesa anular o golpe (desviou: o d20 passou, ou a defesa "Anula"), ou só se não anular. */
+export type QuandoVolta = 'desviou' | 'naoDesviou'
+export const QUANDO_VOLTA: readonly QuandoVolta[] = ['desviou', 'naoDesviou']
+/** L3: a parte que volta, em %. */
+export const PORCENTO_DO_DEVOLVE_MAX = 100
+
 /**
  * Na reação: devolve dano em quem bateu (o dano recebido ÷ `divide`, mais o atributo `soma`). A parte
  * que a reação segura mora em `reacao.defesa` da mecânica; com `escolha`, o jogador escolhe na hora entre
  * defender e devolver.
+ *
+ * L3 (o Devolve combinável, versão 10 da mecânica): com `porcento`, `de`, `quando` ou `revida`, a peça é a nova
+ * (`devolveCombinavel`): volta N% do golpe inteiro, do que tomou ou do que a defesa segurou (mais a `soma`), ou "revida
+ * com um golpe"; só quando o `quando` deixa; e a `escolha` vira "só defender, ou defender e devolver". Sem nenhuma das
+ * quatro, a peça é a de antes e lê igual (o "Devolver" toma o golpe inteiro e devolve o que ficou ÷ `divide`).
  */
 export interface PecaDevolve {
   tipo: 'devolve'
@@ -541,6 +555,45 @@ export interface PecaDevolve {
   divide: number
   /** O atributo de quem reage somado ao que volta; '' = nada. */
   soma: string
+  /** L3: volta esta parte (1 a 100%) de `de`, no lugar do ÷ `divide`; ausente = o ÷ de antes. */
+  porcento?: number
+  /** L3: de onde sai o que volta; ausente = o que quem reage tomou (o de antes). */
+  de?: DeOndeVolta
+  /** L3: ausente = sempre. */
+  quando?: QuandoVolta
+  /** L3: no lugar do dano, revida com um golpe (o contra-ataque de hoje: uma ação a mais na hora, e quem atacou reage). */
+  revida?: true
+}
+
+/**
+ * L3 (laboratório, o Devolve o golpe combinável): o que volta em quem atacou depois da defesa. `porcento` (1 a 100) de
+ * `de`, ou, sem ele, `de` ÷ `divididoPor`; mais o atributo `soma` de quem reage (lido na ficha dele). Com `revida`, no
+ * lugar do dano, quem reage ganha o golpe fora da vez (o contra-ataque de hoje; quem atacou reage a ele). Só quando o
+ * `quando` deixa: `desviou` = a defesa anulou o golpe (o d20 passou, ou "Anula").
+ */
+export interface VoltaDoGolpe {
+  porcento?: number
+  divididoPor: number
+  de: DeOndeVolta
+  quando: QuandoVolta | 'sempre'
+  revida: boolean
+  soma?: string
+}
+
+/** L3: o que volta em palavras, para o botão da caixa REAÇÃO e o resumo: "devolve o golpe inteiro + Força (só se desviar)". */
+export function textoDaVolta(volta: VoltaDoGolpe): string {
+  const quando = volta.quando === 'desviou' ? ' (só se desviar)' : volta.quando === 'naoDesviou' ? ' (só se não desviar)' : ''
+  if (volta.revida) return `revida com um golpe${quando}`
+  const soma = volta.soma === undefined ? '' : ` + ${volta.soma}`
+  const deQue = volta.de === 'golpe' ? 'do golpe' : volta.de === 'segurou' ? 'do que segurou' : 'do que tomou'
+  if (volta.porcento === undefined) return `devolve ${volta.de === 'golpe' ? 'o golpe' : volta.de === 'segurou' ? 'o que segurou' : 'o que tomou'} ÷ ${volta.divididoPor}${soma}${quando}`
+  if (volta.porcento === PORCENTO_DO_DEVOLVE_MAX && volta.de === 'golpe') return `devolve o golpe inteiro${soma}${quando}`
+  return `devolve ${volta.porcento}% ${deQue}${soma}${quando}`
+}
+
+/** L3: a peça Devolve nova (alguma das quatro opções da versão 10); sem elas, a de antes. */
+export function devolveCombinavel(peca: PecaDevolve): boolean {
+  return peca.porcento !== undefined || peca.de !== undefined || peca.quando !== undefined || peca.revida === true
 }
 
 /** O acumulador da ficha (o id, ou o nome quando a peça veio do catálogo), como nos requisitos. */
@@ -1315,14 +1368,23 @@ export function invocacaoDaVersao8(peca: PecaInvocacao): boolean {
 }
 
 function lerDevolve(peca: Cru, onde: string): PecaDevolve {
-  soChaves(peca, ['tipo', 'escolha', 'divide', 'soma'], onde)
+  soChaves(peca, ['tipo', 'escolha', 'divide', 'soma', 'porcento', 'de', 'quando', 'revida'], onde)
   const partida = PECA_DE_PARTIDA.devolve
-  return {
+  const lida: PecaDevolve = {
     tipo: 'devolve',
     escolha: simOuNao(peca.escolha ?? partida.escolha, `${onde} (duas saídas)`),
     divide: inteiro(peca.divide ?? partida.divide, 1, 20, `${onde} (divide por)`),
     soma: texto(peca.soma ?? partida.soma, ATRIBUTO_DA_PECA_MAX, `${onde} (atributo somado)`, true),
   }
+  // L3: as opções da versão 10; ausentes, a peça é a de antes.
+  if (peca.porcento !== undefined) lida.porcento = inteiro(peca.porcento, 1, PORCENTO_DO_DEVOLVE_MAX, `${onde} (quanto volta, %)`)
+  if (peca.de !== undefined) lida.de = umDe(peca.de, DE_ONDE_VOLTA, `${onde} (de onde volta)`)
+  if (peca.quando !== undefined) lida.quando = umDe(peca.quando, QUANDO_VOLTA, `${onde} (quando volta)`)
+  if (peca.revida !== undefined) {
+    if (peca.revida !== true) torta(`${onde} (revida) só aceita "sim"`)
+    lida.revida = true
+  }
+  return lida
 }
 
 /** Kit magnético (PLANO.md D8): os Valores da ficha, de 1 a 6, nome só de letras, sem repetir nem usar o que a fórmula já lê. */

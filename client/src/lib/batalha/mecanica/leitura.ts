@@ -4,10 +4,10 @@ import { NOME_DO_SELO_MAX, type SeloDoGolpe, type SeloPedido } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import type { FormaDaArea } from '../area'
 import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDaFicha'
-import type { DevolveAMao, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
+import type { DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
 import type { MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
-import { atributoNoMotor, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
+import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
 import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
@@ -692,6 +692,13 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
     case 'devolve': {
       const devolve: DevolveAMao = { escolha: peca.escolha, divididoPor: peca.divide }
       if (peca.soma !== '') devolve.soma = nomeDoAtributoDaPeca(peca.soma)
+      // L3: a peça nova leva a volta inteira (a de antes segue pelo ÷ de sempre).
+      if (devolveCombinavel(peca)) {
+        const volta: VoltaDoGolpe = { divididoPor: peca.divide, de: peca.de ?? 'tomou', quando: peca.quando ?? 'sempre', revida: peca.revida === true }
+        if (peca.porcento !== undefined) volta.porcento = peca.porcento
+        if (devolve.soma !== undefined) volta.soma = devolve.soma
+        devolve.volta = volta
+      }
       linha.devolve = devolve
       return
     }

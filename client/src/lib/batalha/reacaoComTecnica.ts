@@ -22,7 +22,7 @@ import { tecnicaPorId, tecnicasComForma, type LeituraDoCusto, type LeituraDoTemp
 import { leituraDaTecnica } from './leituraDaTecnica'
 import { modificadorDoTeste } from './marca'
 import { cartaoMontado } from './mecanica/leitura'
-import { reacaoAMaoDe, reageContraOverload, reageContraSurpresa, rebatePertoDe, soOMestreReage, type ChaveDaMecanica } from './mecanicasAMao'
+import { reacaoAMaoDe, reageContraOverload, reageContraSurpresa, rebatePertoDe, soOMestreReage, textoDaVolta, type ChaveDaMecanica, type VoltaDoGolpe } from './mecanicasAMao'
 import type { AutorDaAcao } from './turnos'
 import { nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, modoDaReacao, saidaSugerida, seloDaReacao, type LeituraDoTipo, type ModoDaReacao } from './tiposDaHabilidade'
@@ -65,7 +65,7 @@ export interface ReacaoComTecnica {
   /** F2 (fatia D, Armadura Humana): o nome e quanto do dano fica em cada saída da tabela ("Defender", 0,9); ausente = os de sempre. */
   daTabela?: Partial<Record<SaidaDaTecnica, { rotulo: string; fator: number }>>
   /** F2 (fatia D, Giro da Lança): o modificador que o app soma sozinho ao rolar e o total que anula; ausente = o da caixa. */
-  rolagemDaTabela?: { modificador: number; anulaCom: number }
+  rolagemDaTabela?: { modificador: number; anulaCom: number; volta?: string }
 }
 
 /** O nome do botão quando o cartão não tem nome. */
@@ -143,7 +143,11 @@ function comoBotao(tecnica: TecnicaConfirmada, personagem: Personagem, sistema: 
   if (tecnica.forma !== undefined) reacao.forma = tecnica.forma
   const daTabela = reacaoAMaoDe(tecnica.cartao)
   if (daTabela?.saidas !== undefined) reacao.daTabela = Object.fromEntries(daTabela.saidas.map((saida) => [saida.saida, { rotulo: saida.rotulo, fator: saida.fator }]))
-  if (daTabela?.rolagem !== undefined) reacao.rolagemDaTabela = { modificador: maiorModificador(personagem, sistema, daTabela.rolagem.atributos), anulaCom: daTabela.rolagem.anulaCom }
+  if (daTabela?.rolagem !== undefined) {
+    // L3: o d20 com o Devolve combinável diz no botão o que volta ("e devolve o golpe inteiro (só se desviar)").
+    const { volta } = daTabela.rolagem
+    reacao.rolagemDaTabela = { modificador: maiorModificador(personagem, sistema, daTabela.rolagem.atributos), anulaCom: daTabela.rolagem.anulaCom, ...(volta === undefined ? {} : { volta: textoDaVolta(volta) }) }
+  }
   return reacao
 }
 
@@ -307,6 +311,8 @@ export interface ReacaoFeita {
   devolveSoma?: string
   /** F2 (fatia E, Recuperação de forças): a vida que volta para quem reagiu (a parte do dano que chegava, antes das reduções dele). */
   cura?: number
+  /** L3 (o Devolve combinável): o que volta em quem atacou, que a store conta por `quantoVolta` depois do dano. */
+  volta?: VoltaDoGolpe
 }
 
 function comTecnicaNoAlvo(golpe: GolpeDaBatalha, tokenId: string, tecnica: TecnicaDaReacao): GolpeDaBatalha {
@@ -368,6 +374,9 @@ export function reagirComTecnica(
   const feita: ReacaoFeita = { golpe: novo, alvo, combate: depoisDaTecnica(combate, tecnica), custo: ajustesDoCusto(personagem, sistema, tecnica.custo), seloNoAtacante: selo }
   if (saidaDaTabela?.devolveDividido !== undefined) feita.devolveDividido = saidaDaTabela.devolveDividido
   if (saidaDaTabela?.devolveDividido !== undefined && saidaDaTabela.devolveSoma !== undefined) feita.devolveSoma = saidaDaTabela.devolveSoma
+  // L3: a volta da saída escolhida, ou a do d20 da técnica (o dado decide o "desviou").
+  const volta = saida === 'rolar' ? daTabela?.rolagem?.volta : saidaDaTabela?.volta
+  if (volta !== undefined) feita.volta = volta
   // F2 (fatia E): "20% do dano que tomaria se torna vida", do dano que chegava (antes do −30% do Ogro), para baixo.
   const chegava = golpe.alvos.find((candidato) => candidato.tokenId === tokenId)?.dano ?? null
   const cura = saidaDaTabela?.curaDoQueChega === undefined || chegava === null ? 0 : Math.floor((chegava * saidaDaTabela.curaDoQueChega) / 100)
@@ -381,4 +390,41 @@ const DADO_DO_CRITICO = 1
 /** F2 (fatia D): o alvo já resolvido fica com a parte `fator` do dano que chegou, para baixo (Defender: 90%). */
 function comFatorNoAlvo(golpe: GolpeDaBatalha, tokenId: string, fator: number): GolpeDaBatalha {
   return { ...golpe, alvos: golpe.alvos.map((alvo) => (alvo.tokenId === tokenId && alvo.dano !== null && alvo.danoFinal !== undefined ? { ...alvo, danoFinal: Math.max(0, Math.floor(alvo.dano * fator)) } : alvo)) }
+}
+
+/** L3: o golpe como a volta o lê: o dano que chegava em quem reage, o que ficou nele e se a defesa anulou (desviou). */
+export interface GolpeDaVolta {
+  chegava: number
+  ficou: number
+  desviou: boolean
+}
+
+/** L3: "100%" escreve só o número na conta do registro. */
+const PORCENTO_INTEIRO = 100
+
+/** L3: a parte de onde a volta sai: o golpe inteiro, o que ficou em quem reage, ou o que a defesa segurou (o resto). */
+function baseDaVolta(volta: VoltaDoGolpe, golpe: GolpeDaVolta): number {
+  const chegava = Math.max(0, golpe.chegava)
+  const ficou = Math.max(0, golpe.ficou)
+  if (volta.de === 'golpe') return chegava
+  return volta.de === 'segurou' ? Math.max(0, chegava - ficou) : ficou
+}
+
+/**
+ * L3 (o Devolve combinável): o que volta em quem atacou, antes da soma do atributo: o número (0 = nada), 'revida' (o golpe
+ * fora da vez) ou `null` (o `quando` não deixa). Para baixo, como o ÷ de antes.
+ * Ex.: rola o d20 e devolve o golpe inteiro só se desviar, golpe de 40: desviou = 40; não desviou = `null`.
+ */
+export function quantoVolta(volta: VoltaDoGolpe, golpe: GolpeDaVolta): number | 'revida' | null {
+  if ((volta.quando === 'desviou' && !golpe.desviou) || (volta.quando === 'naoDesviou' && golpe.desviou)) return null
+  if (volta.revida) return 'revida'
+  const base = baseDaVolta(volta, golpe)
+  return volta.porcento === undefined ? Math.floor(base / Math.max(1, volta.divididoPor)) : Math.floor((base * volta.porcento) / PORCENTO_INTEIRO)
+}
+
+/** L3: a conta da volta para o registro: "40" (o golpe inteiro), "50% de 40", "20 ÷ 2". */
+export function contaDaVolta(volta: VoltaDoGolpe, golpe: GolpeDaVolta): string {
+  const base = baseDaVolta(volta, golpe)
+  if (volta.porcento === undefined) return `${base} ÷ ${volta.divididoPor}`
+  return volta.porcento === PORCENTO_INTEIRO ? String(base) : `${volta.porcento}% de ${base}`
 }

@@ -47,7 +47,8 @@ function rotuloComDano(tecnica: ReacaoComTecnica, saida: SaidaDaTecnica, dano: n
   // a rolagem da tabela, o modificador que o app soma (Giro: "Rolar 1d20 +1 (10+ anula)").
   const daTabela = tecnica.daTabela?.[saida]
   const rolagem = tecnica.rolagemDaTabela
-  if (saida === 'rolar' && rolagem !== undefined) return `${ROTULO_DA_SAIDA.rolar} ${rolagem.modificador >= 0 ? '+' : ''}${rolagem.modificador} (${rolagem.anulaCom}+ anula)`
+  // L3 (o Devolve combinável): o d20 que devolve diz o que volta ("Rolar 1d20 +3 (12+ anula) e devolve o golpe inteiro (só se desviar)").
+  if (saida === 'rolar' && rolagem !== undefined) return `${ROTULO_DA_SAIDA.rolar} ${rolagem.modificador >= 0 ? '+' : ''}${rolagem.modificador} (${rolagem.anulaCom}+ anula)${rolagem.volta === undefined ? '' : ` e ${rolagem.volta}`}`
   const rotulo = daTabela?.rotulo ?? ROTULO_DA_SAIDA[saida]
   if (saida === 'rolar' || dano === null) return rotulo
   return `${rotulo} · ${formatarNumero(daTabela === undefined ? danoFinal(dano, saida) : Math.floor(dano * daTabela.fator))}`

@@ -18,7 +18,9 @@ import type { OpcoesDoRobo } from './opcoesDoRobo'
  *    a Overload fica guardada para o golpe de Overload (uma vez por batalha);
  *  - senão, o d20 de sempre (`reacaoDoBoneco`). Com o 20, o CONTRA-ATAQUE quando o melhor golpe dele vale mais que a
  *    metade do dano que a esquiva evitaria (`contraVale`).
- * A escolha da técnica mora numa função só (`tecnicaDaReacao`): a L3 do laboratório estende aqui a defesa combinada.
+ * A escolha da técnica mora numa função só (`tecnicaDaReacao`); a L3 do laboratório somou a defesa combinada em
+ * `saidaDoRobo`: a técnica que devolve em quem atacou (o Devolve o golpe combinável) também sai no golpe forte, e o d20 da
+ * técnica que devolve conta como a metade.
  * O robô usa a saída que a ficha diz (a lida do texto, ou as da tabela); a do texto que não diz ("escolher") e a que
  * rola o d20 com a técnica ficam de fora (`saidaDoRobo`). Puro: sem store.
  */
@@ -51,19 +53,39 @@ function saidasDaFicha(cartao: CartaoDaFicha): readonly SaidaDaTecnica[] {
   return sugerida === null ? [] : [sugerida]
 }
 
+/** L3: o d20 da técnica que devolve: o robô não sabe o dado e conta a metade (nem anula, nem toma inteiro). */
+const FICA_NO_D20_QUE_DEVOLVE = 0.5
+
 /**
- * A saída que o robô usa com a técnica: a que deixa passar menos dano (empate: a ordem da ficha). No golpe comum, só a que
- * anula (0); contra Overload ou Surpresa, qualquer uma que segure alguma parte. `null` = ele não usa a técnica.
+ * L3 (a defesa combinada): a saída leva a volta do Devolve o golpe combinável e ela pode acontecer (o "só se desviar" na
+ * defesa que não anula nunca volta). O d20 da técnica pode dar os dois. A volta de antes (o ÷ da peça de antes, a
+ * Armadura Humana) não conta: o robô segue com ela como antes da L3.
+ */
+function devolveNaSaida(cartao: CartaoDaFicha, saida: SaidaDaTecnica): boolean {
+  const daTabela = reacaoAMaoDe(cartao)
+  if (saida === 'rolar') return daTabela?.rolagem?.volta !== undefined
+  const naTabela = daTabela?.saidas?.find((candidata) => candidata.saida === saida)
+  if (naTabela?.volta === undefined) return false
+  const anula = naTabela.noAlvo === 'esquiva'
+  return naTabela.volta.quando === 'sempre' || (naTabela.volta.quando === 'desviou') === anula
+}
+
+/**
+ * A saída que o robô usa com a técnica: a que deixa passar menos dano (empate: a que devolve, depois a ordem da ficha). No
+ * golpe comum, só a que anula (0), ou (L3) a que devolve em quem atacou; contra Overload ou Surpresa, qualquer uma que
+ * segure alguma parte. `null` = ele não usa a técnica.
  */
 export function saidaDoRobo(cartao: CartaoDaFicha, contraOverloadOuSurpresa: boolean): SaidaDaTecnica | null {
-  let melhor: { saida: SaidaDaTecnica; fica: number } | null = null
+  let melhor: { saida: SaidaDaTecnica; fica: number; devolve: boolean } | null = null
   for (const saida of saidasDaFicha(cartao)) {
-    const fica = quantoFica(cartao, saida)
-    if (fica === null || (melhor !== null && fica >= melhor.fica)) continue
-    melhor = { saida, fica }
+    const devolve = devolveNaSaida(cartao, saida)
+    const fica = quantoFica(cartao, saida) ?? (devolve ? FICA_NO_D20_QUE_DEVOLVE : null)
+    if (fica === null) continue
+    if (melhor !== null && (fica > melhor.fica || (fica === melhor.fica && (melhor.devolve || !devolve)))) continue
+    melhor = { saida, fica, devolve }
   }
   if (melhor === null) return null
-  return melhor.fica === 0 || (contraOverloadOuSurpresa && melhor.fica < 1) ? melhor.saida : null
+  return melhor.fica === 0 || melhor.devolve || (contraOverloadOuSurpresa && melhor.fica < 1) ? melhor.saida : null
 }
 
 /**

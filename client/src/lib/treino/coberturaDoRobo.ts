@@ -3,7 +3,7 @@ import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, Said
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
-import type { FamiliaDaPeca, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
+import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
@@ -68,7 +68,7 @@ export const PULOS_DO_ROBO: Readonly<Record<PuloDoRobo, string>> = {
   custoPerguntado: 'custo perguntado na hora: a tela perguntaria quanto pagar, o robô não usa',
   semAcao: 'sem ação que o robô leia na ficha: ele não sabe quando usar',
   custoQueDerruba: 'o custo em HP derrubaria quem usa',
-  reacaoQueNaoAnula: 'reação que não anula o golpe (metade, rolar o d20, ou o texto não diz): o robô só usa a que anula, ou a que vale contra Overload e Surpresa',
+  reacaoQueNaoAnula: 'reação que não anula o golpe (metade, rolar o d20, ou o texto não diz): o robô só usa a que anula, a que devolve o golpe (o Devolve combinável), ou a que vale contra Overload e Surpresa',
   curaQueNaoDevolve: 'cura que não devolve vida (só tira condições): o robô usa só a cura que devolve vida',
   curaComDano: 'cura que também dá dano: o robô não sabe se cura ou bate',
   ajudaComDano: 'ajuda com número de dano: o robô usa só a ajuda sem dano',
@@ -91,13 +91,33 @@ export const COBERTURA_DAS_PECAS = {
   /** Na técnica, marca no acerto (o motor) ou pela 1ª resposta do "Marcar?"; na passiva, o lembrete que o robô responde. */
   marca: pelaOpcao('marca'),
   invocacao: pelaOpcao('invocacao'),
-  /** B6: vem com a técnica de reação; com "duas saídas", o robô defende (a saída que anula) e nunca toma o golpe para devolver. */
+  /**
+   * B6: vem com a técnica de reação; com "duas saídas" da peça de antes, o robô defende (a saída que anula) e nunca toma o
+   * golpe para devolver. L3: a peça nova (o Devolve combinável) tem as opções em `COBERTURA_DO_DEVOLVE`.
+   */
   devolve: pelaOpcao('reacoes'),
   valor: MOTOR,
   resiste: MOTOR,
   /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
   acumulador: MOTOR,
 } satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>
+
+/**
+ * L3 do laboratório (o Devolve o golpe combinável): cada opção da peça nova. O caso do robô: roboDaReacao.test.ts, "L3 do
+ * laboratório" (o d20 que devolve no golpe forte; "defender e devolver" no lugar de "só defender"); o do motor:
+ * lib/batalha/devolveCombinavel.test.ts (a) a (d).
+ */
+export const COBERTURA_DO_DEVOLVE = {
+  /** Quanto volta (N%) e de onde (o golpe inteiro, o que tomou, o que a defesa segurou): o motor conta (`quantoVolta`). */
+  porcento: MOTOR,
+  de: MOTOR,
+  /** Só se desviar ou só se não desviar: o motor lê o d20 (ou a defesa que anula); o robô não usa a saída em que a volta nunca vem. */
+  quando: pelaOpcao('reacoes'),
+  /** Revida com um golpe: o contra-ataque de hoje; o robô usa o golpe fora da vez pela opção do contra-ataque. */
+  revida: pelaOpcao('contraAtaque'),
+  /** "Só defender, ou defender e devolver": o robô defende E devolve (no empate da parte que fica, a saída que devolve). */
+  escolha: pelaOpcao('reacoes'),
+} satisfies Record<Exclude<keyof PecaDevolve, 'tipo' | 'divide' | 'soma'>, Cobertura>
 
 // ─── Os efeitos da mecânica ─────────────────────────────────────────────────
 

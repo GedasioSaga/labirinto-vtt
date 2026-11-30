@@ -21,7 +21,8 @@ import type { Caracteristica } from '../caracteristicas/tipos'
 import { lerCondicaoPropria } from '../condicoesProprias'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
-import type { MecanicaV1 } from '../batalha/mecanica/modelo'
+import type { MecanicaV1, ReacaoDaMecanica } from '../batalha/mecanica/modelo'
+import type { PecaDevolve } from '../batalha/mecanica/pecas'
 import { mecanicaDoModelo, type IdDoModelo } from '../batalha/mecanica/modelos'
 import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
 import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../personagem'
@@ -72,6 +73,19 @@ function invocacao(id: string, nome: string, criatura: string, vida: number, dan
     pecas: [{ tipo: 'invocacao', nome: criatura, vida, dano, casas: 2, max, concentracao: 0, ultra: false, carga: 3 }],
   }
   return { id, nome, campos: camposComTextoGerado({}, mecanica, SISTEMA_DO_LABORATORIO, 'tecnica'), extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica }
+}
+
+/**
+ * L3 (o Devolve combinável): a técnica no lugar da reação, como o editor grava: o modelo "Bloqueio" (20 SP, recarga 2) com a
+ * defesa da linha Reação e a peça Devolve o golpe.
+ */
+export function reacaoQueDevolve(nome: string, dono: Personagem, defesa: ReacaoDaMecanica['defesa'], devolve: Omit<PecaDevolve, 'tipo'>): CartaoDaFicha {
+  return tecnica(nome, dono, (bloqueio) => ({ ...bloqueio, reacao: { defesa }, pecas: [{ tipo: 'devolve', ...devolve }] }), 'bloqueio')
+}
+
+/** O Revide do Brakka (L3): rola o d20 (Força; 12 ou mais anula) e, se desviar, devolve o golpe inteiro em quem bateu. */
+export function revide(dono: Personagem): CartaoDaFicha {
+  return reacaoQueDevolve('Revide', dono, { tipo: 'rola', atributos: ['forca'], anulaCom: 12 }, { escolha: false, divide: 7, soma: '', porcento: 100, de: 'golpe', quando: 'desviou' })
 }
 
 /** A ficha com mais técnicas no fim da aba (o teste que precisa de uma técnica que a persona não tem). */
@@ -147,7 +161,8 @@ export const sombra = persona('Sombra', 'assassino', { agilidade: 60, forca: 40 
   tecnica('Toxina Cumulativa', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 45), efeitos: [{ tipo: 'selo', nome: 'Envenenado', duracao: 3 }] })),
 ])
 // 70 de dano: acima da Força 60 dele (com 55, o Atacar sem arma ganhava sempre).
-export const brakka = persona('Brakka', 'berserker', { forca: 60 }, 600, (dono) => [golpeLivre('Golpe Sangrento', dono, 70)])
+// L3: o Revide (o Devolve combinável no d20).
+export const brakka = persona('Brakka', 'berserker', { forca: 60 }, 600, (dono) => [golpeLivre('Golpe Sangrento', dono, 70), revide(dono)])
 export const lyra = persona('Lyra', 'maga de fogo e gelo', { espirito: 60 }, 450, (dono) => [
   tecnica('Sangue em Chamas', dono, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 35), efeitos: [{ tipo: 'selo', nome: 'Queimando', duracao: 2 }] })),
 ])

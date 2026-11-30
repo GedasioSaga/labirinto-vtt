@@ -52,6 +52,9 @@ function foraDoTreino(): ReadonlyMap<string, string> {
   const fora = new Map<string, string>()
   const zona = COBERTURA_DOS_EFEITOS.zona
   if (zona.como === 'pula') fora.set('Geomante x Lamaçal', zona.motivo)
+  // L3: a reação com técnica (o Revide do Brakka). O estresse joga com o robô das 100 lutas, sem as reações do balanceador
+  // (B6); o robô do balanceador a usa (roboDaReacao.test.ts, "L3 do laboratório").
+  if (!OPCOES_DO_TREINO.reacoes) fora.set('Brakka x Revide', 'reação com técnica: o estresse joga com o robô das 100 lutas, sem as reações do balanceador')
   return fora
 }
 

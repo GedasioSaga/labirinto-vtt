@@ -12,7 +12,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, nomeDoAtributoDaPeca, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
@@ -862,6 +862,11 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return fraseDaInvocacao(peca, ficha)
     case 'devolve': {
       const soma = peca.soma === '' ? '' : ` + ${nomeDoAtributoNaFrase(peca.soma, ficha)}`
+      // L3: a peça nova diz a volta inteira (a mesma frase do botão da caixa REAÇÃO), com "quem reage escolhe" na frente.
+      if (devolveCombinavel(peca)) {
+        const volta = textoDaVolta({ divididoPor: peca.divide, de: peca.de ?? 'tomou', quando: peca.quando ?? 'sempre', revida: peca.revida === true, ...(peca.porcento === undefined ? {} : { porcento: peca.porcento }), ...(soma === '' ? {} : { soma: nomeDoAtributoNaFrase(peca.soma, ficha) }) })
+        return `${peca.escolha ? 'Na reação, quem reage escolhe: só defender, ou defender e' : 'Na reação, defende e'} ${volta} em quem bateu${peca.revida === true ? ' (ele reage ao golpe)' : ''}.`
+      }
       return `${peca.escolha ? 'Na reação, o jogador escolhe: defender o golpe ou devolver' : 'Na reação, defende e devolve'} o dano recebido ÷ ${peca.divide}${soma} em quem bateu.`
     }
     // Kit magnético (D8): os valores que as fórmulas, o alcance e a área leem pelo nome.

@@ -1,4 +1,4 @@
-import { ATRIBUTOS_DA_REACAO_MAX, CD_MAX, type ReacaoDaMecanica } from '../../../lib/batalha/mecanica/modelo'
+import { ATRIBUTOS_DA_REACAO_MAX, CD_MAX, type MecanicaV1, type ReacaoDaMecanica } from '../../../lib/batalha/mecanica/modelo'
 import { frasesDaReacao, type FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, CampoInteiro, Escolha, Marcar, type BlocosProps, type Opcao } from './controles'
 
@@ -13,16 +13,6 @@ const DEFESAS: readonly Opcao<TipoDaDefesa>[] = [
   { valor: 'nenhuma', rotulo: 'Toma inteiro' },
 ]
 
-/** Quanto volta em quem atacou: o divisor do dano que ficou ('0' = nada). */
-type Devolve = '0' | '1' | '2' | '3'
-
-const DEVOLVES: readonly Opcao<Devolve>[] = [
-  { valor: '0', rotulo: 'Nada' },
-  { valor: '2', rotulo: 'Metade' },
-  { valor: '3', rotulo: 'Um terço' },
-  { valor: '1', rotulo: 'Tudo' },
-]
-
 /** O total do d20 que anula, de partida (o do Aparar, H20). */
 const ANULA_DE_PARTIDA = 15
 /** A parte do dano que fica, de partida (o Bloqueio, H19). */
@@ -35,10 +25,17 @@ function defesaNova(tipo: TipoDaDefesa, ficha: FichaDaPrevia): ReacaoDaMecanica[
   return { tipo, atributos: primeiro === undefined ? [] : [primeiro.id], anulaCom: ANULA_DE_PARTIDA }
 }
 
-/** O divisor gravado (1 a 3, `DEVOLVE_DIVIDIDO_MAX`) como a opção da tela. */
-function devolveDoDivisor(divisor: number): Devolve {
-  if (divisor === 1) return '1'
-  return divisor === 3 ? '3' : '2'
+/**
+ * L3 (uma coisa, um lugar): o "Devolve em quem atacou" de antes da linha Reação vai para a peça Devolve o golpe, que lê
+ * igual (sem duas saídas, o que ficou ÷ N, sem atributo). Já com a peça, o de antes só sai (a técnica não aceita os dois).
+ */
+function comODevolveNaPeca(mecanica: MecanicaV1): MecanicaV1 {
+  const reacao = mecanica.reacao
+  if (reacao?.devolve === undefined) return mecanica
+  const { devolve, ...semDevolve } = reacao
+  const pecas = mecanica.pecas ?? []
+  if (pecas.some((peca) => peca.tipo === 'devolve')) return { ...mecanica, reacao: semDevolve }
+  return { ...mecanica, reacao: semDevolve, pecas: [...pecas, { tipo: 'devolve', escolha: false, divide: devolve.divididoPor, soma: '' }] }
 }
 
 export function BlocoDaReacao({ mecanica, ficha, onChange }: Pick<BlocosProps, 'mecanica' | 'ficha' | 'onChange'>) {
@@ -95,15 +92,16 @@ export function BlocoDaReacao({ mecanica, ficha, onChange }: Pick<BlocosProps, '
           </div>
         </>
       )}
-      <Escolha
-        legenda="Devolve em quem atacou, sem reação dele"
-        opcoes={DEVOLVES.map((opcao) => ({ ...opcao, bloqueio: opcao.valor === '0' ? null : soNoDado }))}
-        valor={reacao.devolve === undefined ? '0' : devolveDoDivisor(reacao.devolve.divididoPor)}
-        onChange={(valor) => {
-          const { devolve: _antes, ...resto } = reacao
-          trocar(valor === '0' ? resto : { ...resto, devolve: { divididoPor: Number(valor) } })
-        }}
-      />
+      {reacao.devolve !== undefined && (
+        <div className="lb-mec__linha">
+          <p className="lb-field__hint">
+            Devolve em quem atacou o que ficou{reacao.devolve.divididoPor === 1 ? '' : ` ÷ ${reacao.devolve.divididoPor}`}, sem reação dele (o jeito de antes). O que volta agora mora na peça Devolve o golpe.
+          </p>
+          <button type="button" className="lb-btn" onClick={() => onChange(comODevolveNaPeca(mecanica))}>
+            Passar para a peça
+          </button>
+        </div>
+      )}
       <Marcar
         rotulo="Parte do dano que chegava vira vida"
         marcado={reacao.curaDoQueChegava !== undefined}

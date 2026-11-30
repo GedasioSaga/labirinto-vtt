@@ -12,6 +12,10 @@ import { numeroDaFicha, personagemDoArquivo, type Personagem } from '../personag
 import { lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { comecarLuta, lutaAutomatica, lutaContada, type PedidoDeLuta } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './opcoesDoRobo'
+import { saidaDoRobo } from './roboDaReacao'
+import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
+import { modoDaReacao } from '../batalha/tiposDaHabilidade'
+import { brakka, reacaoQueDevolve, revide } from '../laboratorio/personas.testkit'
 
 /** Teto de passos dos testes passo a passo: a luta acaba bem antes. */
 const PASSOS_MAX = 800
@@ -119,4 +123,16 @@ describe('a reação com técnica e o contra-ataque do robô (B6)', () => {
     },
     TEMPO_DAS_LUTAS_MS,
   )
+})
+
+describe('L3 do laboratório: o robô e a defesa combinada (o Devolve o golpe combinável)', () => {
+  it('usa o d20 que devolve no golpe forte, escolhe "defender e devolver" no lugar de "só defender", e a peça de antes segue de fora', () => {
+    const dono = brakka.ficha
+    expect(saidaDoRobo(revide(dono), false)).toBe('rolar')
+    const comEscolha = reacaoQueDevolve('Escudo Espelho', dono, { tipo: 'fica', porcento: 50 }, { escolha: true, divide: 7, soma: '', porcento: 100, de: 'golpe' })
+    expect(saidasDaTecnica(comEscolha, modoDaReacao(comEscolha)).saidas).toEqual(['metade', 'contra'])
+    expect(saidaDoRobo(comEscolha, false)).toBe('contra')
+    const deAntes = reacaoQueDevolve('Contra-golpe velho', dono, { tipo: 'fica', porcento: 10 }, { escolha: true, divide: 2, soma: '' })
+    expect(saidaDoRobo(deAntes, false)).toBeNull()
+  })
 })

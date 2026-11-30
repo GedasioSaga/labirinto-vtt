@@ -7,7 +7,8 @@ import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQueP
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
-import type { CategoriaDoTeste, CondicaoDaPeca, DesvioDoInvocado, DuracaoDoInvocado, ForcaDoUltra, MoldeDoInvocado, MoverDaResposta, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
+import { textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DesvioDoInvocado, type DuracaoDoInvocado, type ForcaDoUltra, type MoldeDoInvocado, type MoverDaResposta, type NumeroDaInvocacao, type TamanhoDoInvocado, type VoltaDoGolpe } from './mecanica/pecas'
+export { textoDaVolta, type VoltaDoGolpe }
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
@@ -71,6 +72,8 @@ export interface SaidaDaReacaoAMao {
    * `devolveDividido`. Ausente = só a divisão, como na Armadura Humana.
    */
   devolveSoma?: string
+  /** L3 (o Devolve combinável): o que volta em quem atacou nesta saída; ausente = o `devolveDividido` de antes, ou nada. */
+  volta?: VoltaDoGolpe
 }
 
 /**
@@ -81,6 +84,8 @@ export interface SaidaDaReacaoAMao {
 export interface RolagemDaReacaoAMao {
   atributos: readonly string[]
   anulaCom: number
+  /** L3: o d20 com o Devolve combinável: o que volta depois do dado (só se desviar, só se não, ou sempre). */
+  volta?: VoltaDoGolpe
 }
 
 /** F2 (fatia D): a reação com técnica pela tabela: só as `saidas` dela (a 1ª vem marcada), ou a `rolagem` própria. */
@@ -496,6 +501,11 @@ export interface DevolveAMao {
   escolha: boolean
   divididoPor: number
   soma?: string
+  /**
+   * L3 (a peça nova, `devolveCombinavel`): o que volta, já com a `soma` e o `divididoPor`. Presente, a `escolha` é "só
+   * defender, ou defender e devolver", e o d20 também devolve; ausente, a peça de antes, lida como hoje.
+   */
+  volta?: VoltaDoGolpe
 }
 
 export interface MecanicaAMao {
@@ -1444,6 +1454,7 @@ export function reacaoAMaoDe(cartao: ChaveDaMecanica): ReacaoAMao | null {
  * e devolve), como "Atacar e devolver" da Armadura Humana. A reação que rola o d20 fica como era.
  */
 function reacaoComODevolve(reacao: ReacaoAMao, devolve: DevolveAMao): ReacaoAMao {
+  if (devolve.volta !== undefined) return reacaoComAVolta(reacao, devolve.escolha, devolve.volta)
   const defesas = reacao.saidas
   if (defesas === undefined || defesas.length === 0) return reacao
   const volta: Pick<SaidaDaReacaoAMao, 'devolveDividido' | 'devolveSoma'> = { devolveDividido: devolve.divididoPor, ...(devolve.soma === undefined ? {} : { devolveSoma: devolve.soma }) }
@@ -1454,6 +1465,29 @@ function reacaoComODevolve(reacao: ReacaoAMao, devolve: DevolveAMao): ReacaoAMao
   const devolver: SaidaDaReacaoAMao = { saida, rotulo: `Devolver ÷ ${devolve.divididoPor}${comSoma}`, noAlvo: 'cheio', fator: 1, ...volta }
   return { ...reacao, saidas: [...defesas, devolver] }
 }
+
+/**
+ * L3 (o Devolve combinável): a defesa da linha Reação E o que volta. Sem escolha, cada defesa leva a volta; com escolha,
+ * quem reage escolhe "só defender" (a defesa) ou "defender e devolver" (a mesma defesa com a volta, numa saída do fio que a
+ * defesa não usa). O d20 da reação leva a volta junto: o dado decide, sem a escolha.
+ */
+function reacaoComAVolta(reacao: ReacaoAMao, escolha: boolean, volta: VoltaDoGolpe): ReacaoAMao {
+  if (reacao.rolagem !== undefined) return { ...reacao, rolagem: { ...reacao.rolagem, volta } }
+  const defesas = reacao.saidas
+  if (defesas === undefined || defesas.length === 0) return reacao
+  if (!escolha) return { ...reacao, saidas: defesas.map((saida) => ({ ...saida, rotulo: `${saida.rotulo} e ${textoDaVolta(volta)}`, volta })) }
+  const usadas = new Set(defesas.map((defesa) => defesa.saida))
+  const livres = SAIDAS_DA_VOLTA.filter((saida) => !usadas.has(saida))
+  const comVolta = defesas.flatMap((defesa, indice): SaidaDaReacaoAMao[] => {
+    const saida = livres[indice]
+    return saida === undefined ? [] : [{ ...defesa, saida, rotulo: `${defesa.rotulo} e ${textoDaVolta(volta)}`, volta }]
+  })
+  return { ...reacao, saidas: [...defesas, ...comVolta] }
+}
+
+/** As saídas do fio que a "defender e devolver" pode usar (a da defesa fica com ela), na ordem do Devolve de antes. */
+const SAIDAS_DA_VOLTA: readonly SaidaDaTecnica[] = ['contra', 'cheio', 'metade', 'esquiva']
+
 
 /** F2 (fatia D, Imbuir Fogo com a Ignição): por que a resposta não vale com as formas ligadas (`ativos` = os `cartoesAtivos` da ficha), ou `null`. */
 export function motivoDaRespostaVetada(cartaoId: string, respostas: RespostasDoPedido | undefined, ativos: readonly string[]): string | null {
