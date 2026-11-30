@@ -4,7 +4,8 @@
  * toda mecânica nova entra no balanceador; achado 4 do auditor do bloco 4): o "Só se" do multiplicador extra
  * (`COBERTURA_DO_MULTIPLICADOR_EXTRA`). Em 20 lutas do Brakka com a Execução (x2 só se o alvo estiver abaixo de 30%) contra
  * o Bastião, o dano dobra só nos golpes em que o alvo já estava abaixo de 30%. E o "pelas costas" (`alvoDeCostas`,
- * `COBERTURA_DOS_REQUISITOS_DO_SO_SE`): a luta de teste não tem mapa nem frente, então o "Só se" não liga nunca. 2 testes.
+ * `COBERTURA_DOS_REQUISITOS_DO_SO_SE`): a luta de teste não tem mapa nem frente, então o "Só se" não liga nunca. E o "soma
+ * +N" (achado 7 do auditor do bloco 5): o Peso (+20, sem "Só se") chega em todo golpe. 3 testes.
  */
 import { describe, expect, it } from 'vitest'
 import type { MultiplicadorExtra } from '../batalha/mecanica/modelo'
@@ -23,6 +24,8 @@ const TEMPO_DAS_LUTAS_MS = 60_000
 /** O dano da Execução: acima dos 70 do Golpe Sangrento, para o robô (que bate com o mais forte) usá-la sempre. */
 const BASE = 100
 const LIMIAR = 30
+/** O "+N" do Peso (`COBERTURA_DO_MULTIPLICADOR_EXTRA.soma`): somado na base antes de multiplicar. */
+const SOMA_DO_PESO = 20
 
 /** Um golpe da Execução: se o alvo estava abaixo de 30% antes dele, e o dano que chegou. */
 interface GolpeVisto {
@@ -30,19 +33,22 @@ interface GolpeVisto {
   dano: number
 }
 
-function brakkaComAExecucao(soSe: MultiplicadorExtra['soSe']): Personagem {
+/** O x2 da Execução com o "Só se" dado. */
+const soOX2 = (soSe: MultiplicadorExtra['soSe']): MultiplicadorExtra[] => [{ nome: 'Execução', vezes: 2, soSe }]
+
+function brakkaComAExecucao(extras: readonly MultiplicadorExtra[]): Personagem {
   const execucao = tecnica('Execução', brakka.ficha, (golpe) => {
     const dano = comDano(golpe, BASE)
     if (dano === undefined) throw new Error('o modelo golpe veio sem dano')
-    return { ...golpe, custos: [], dano: { ...dano, multiplicadores: { ...dano.multiplicadores, extra: [{ nome: 'Execução', vezes: 2, soSe }] } } }
+    return { ...golpe, custos: [], dano: { ...dano, multiplicadores: { ...dano.multiplicadores, extra: [...extras] } } }
   })
   return comAs(brakka.ficha, [execucao])
 }
 
 /** Cada golpe da Execução nas `LUTAS` lutas, passo a passo, com a vida do alvo lida antes do passo que o deu. */
-function golpesDaExecucao(soSe: MultiplicadorExtra['soSe']): GolpeVisto[] {
+function golpesDaExecucao(extras: readonly MultiplicadorExtra[]): GolpeVisto[] {
   const lutadores = lutadoresDe([
-    { ficha: brakkaComAExecucao(soSe), lado: 'a' },
+    { ficha: brakkaComAExecucao(extras), lado: 'a' },
     { ficha: bastiao.ficha, lado: 'b' },
   ])
   const vistos: GolpeVisto[] = []
@@ -76,7 +82,7 @@ describe('L4 (SOS): o robô e o "Só se" do multiplicador extra', () => {
   it(
     'em 20 lutas, a Execução dobra o dano só nos golpes em que o Bastião já estava abaixo de 30%',
     () => {
-      expect(danosPorLado(golpesDaExecucao([{ id: 's1', tipo: 'alvoVida', porcento: LIMIAR, lado: 'abaixo' }]))).toEqual({ abaixo: [BASE * 2], acima: [BASE] })
+      expect(danosPorLado(golpesDaExecucao(soOX2([{ id: 's1', tipo: 'alvoVida', porcento: LIMIAR, lado: 'abaixo' }])))).toEqual({ abaixo: [BASE * 2], acima: [BASE] })
     },
     TEMPO_DAS_LUTAS_MS,
   )
@@ -84,8 +90,17 @@ describe('L4 (SOS): o robô e o "Só se" do multiplicador extra', () => {
   it(
     'em 20 lutas, o "pelas costas" nunca liga: a luta de teste não tem mapa nem frente (não sei = não dobra)',
     () => {
-      const vistos = golpesDaExecucao([{ id: 's1', tipo: 'alvoDeCostas' }])
+      const vistos = golpesDaExecucao(soOX2([{ id: 's1', tipo: 'alvoDeCostas' }]))
       expect([vistos.length > 0, [...new Set(vistos.map((visto) => visto.dano))]]).toEqual([true, [BASE]])
+    },
+    TEMPO_DAS_LUTAS_MS,
+  )
+
+  it(
+    'em 20 lutas, o "soma +N" sem "Só se" (o Peso, +20) chega em todo golpe da Execução, na base',
+    () => {
+      const vistos = golpesDaExecucao([{ nome: 'Peso', vezes: 1, soma: SOMA_DO_PESO }])
+      expect([vistos.length > 0, [...new Set(vistos.map((visto) => visto.dano))]]).toEqual([true, [BASE + SOMA_DO_PESO]])
     },
     TEMPO_DAS_LUTAS_MS,
   )

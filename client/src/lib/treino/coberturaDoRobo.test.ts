@@ -18,6 +18,8 @@ import { CHAVES_DA_INVOCACAO, CHAVES_DO_PEDIDO_DA_CONDICAO, FAMILIAS_DAS_PECAS }
 import { BLOQUEIOS_DA_CONDICAO, FAMILIAS_DA_CONDICAO, TIPOS_DE_SAIDA } from '../condicoes/modelo'
 import { TIPOS_DO_ITEM } from '../itens/modelo'
 import type { Personagem } from '../personagem'
+import { BOTOES_DO_AJUSTE } from './balanceadorComum'
+import * as REGISTRO from './coberturaDoRobo'
 import { PULOS_DO_ROBO, TABELAS_DA_COBERTURA, type Cobertura } from './coberturaDoRobo'
 import { doisContraUm, SISTEMA_DO_TESTE, VINCENT, ze } from './fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from './mesaEmMemoria'
@@ -73,7 +75,16 @@ describe('o registro de cobertura do robô (B3)', () => {
       ...diferencas('respostasDaMarca', COMO_MARCA),
       ...diferencas('invocacao', CHAVES_DA_INVOCACAO.filter((chave) => chave !== 'tipo')),
       ...diferencas('acoesDaLoja', acoesDaLoja),
+      ...diferencas('botoesDoAchar', BOTOES_DO_AJUSTE),
     ]).toEqual([])
+  })
+
+  it('toda tabela COBERTURA_ do registro entra em TABELAS_DA_COBERTURA (a guarda dos motivos e das opções lê de lá)', () => {
+    const nasTabelas = new Set<unknown>(Object.values(TABELAS_DA_COBERTURA))
+    const fora = Object.entries(REGISTRO)
+      .filter(([nome, valor]) => nome.startsWith('COBERTURA_') && !nasTabelas.has(valor))
+      .map(([nome]) => nome)
+    expect(fora).toEqual([])
   })
 
   it('toda opção existe e liga alguma linha, todo motivo diz algo, e o robô lê da tabela por que pula a técnica', () => {

@@ -12,6 +12,7 @@ import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaC
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
+import type { BotaoDoAjuste } from './balanceadorComum'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 
 /**
@@ -126,7 +127,7 @@ export const COBERTURA_DO_DEVOLVE = {
 /**
  * Laboratório L4 (SOS): as opções do multiplicador extra. É motor: o host confere o "só se" em cada alvo na hora do golpe
  * e soma o "+N" na base; o robô não decide nada novo (ataca como antes, e o dano sai maior só no alvo que cumpre). O caso
- * do motor: lib/batalha/soSeNoGolpe.test.ts (1).
+ * do motor: lib/batalha/soSeNoGolpe.test.ts (1); os do robô: lib/treino/roboDoSoSe.test.ts (o "Só se" e o "soma +N").
  */
 export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
   vezes: MOTOR,
@@ -176,7 +177,8 @@ export const COBERTURA_DAS_VARIAVEIS_DA_FORMULA = {
 /**
  * Laboratório L4 (FOR, nº 9b): onde as variáveis da batalha (o acumulador pelo nome e o "do alvo") valem além do dano das
  * peças. A cura fecha o "do alvo" alvo a alvo na store; a CD e o custo leem o acumulador de quem usa. O robô passa pela
- * mesma store e pelo mesmo menu: motor. O caso do robô: lib/treino/roboDaCuraPeloAlvo.test.ts.
+ * mesma store e pelo mesmo menu: motor. O caso do robô: lib/treino/roboDaCuraPeloAlvo.test.ts (a cura); a CD e o custo pela
+ * store: lib/batalha/variaveisNaCuraECd.test.ts (2).
  */
 export const COBERTURA_DE_ONDE_A_FORMULA_LE = {
   dano: MOTOR,
@@ -377,8 +379,8 @@ export const COBERTURA_DAS_CONTAS_DA_VEZ = {
 /**
  * Agarrão completo (pedidos de 30/11/2026, partes 2, 4 e 5): o laço com quem pôs. O motor põe o "Segurando" em quem pôs e
  * tira o par junto (`agarroesEmDia`, na gravação da cena), e solta quando quem pôs cai ou toma o dano forte num golpe só
- * (`soltosPeloDano`, no golpe): na luta de teste como no app, o robô não decide nada. O caso: o Juggernaut agarra, toma o
- * golpe forte do aliado do Goblin e solta (`lib/treino/roboDoAgarraoLigado.test.ts`).
+ * (`soltosPeloDano`, no golpe): na luta de teste como no app, o robô não decide nada. Os casos: o Juggernaut agarra, toma o
+ * golpe forte do aliado do Goblin e solta; e, com o "solta ao cair", cai e o agarrado sai (`lib/treino/roboDoAgarraoLigado.test.ts`).
  */
 export const COBERTURA_DAS_OPCOES_DO_AGARRA = {
   segura: MOTOR,
@@ -686,9 +688,34 @@ export const COBERTURA_DA_MESA = {
   voltarEmpurrao: pula(SEM_MAPA_ANDAR),
 } satisfies Record<keyof MesaDaBatalha, Cobertura>
 
-/** Todas as tabelas, pelo nome do eixo (o teste e a tela "O que ficou de fora" leem daqui). */
+/**
+ * Pedido de 30/11/2026 (P4, etapa AGR do laboratório): os botões do "Achar os números" (`BOTOES_DO_AJUSTE`). Cada um escala
+ * números da ficha do inimigo numa cópia, e o robô luta de novo com ela: sempre, sem opção. O "Técnicas" escala o dano e o
+ * custo de SP das técnicas montadas; não escala a técnica só de texto, o dano em "% da vida do alvo", o "soma +N" do
+ * multiplicador extra nem o custo de HP (B9 do plano do balanceador, "Do pedido de 30/11, P4"). O caso do robô:
+ * lib/treino/balanceadorTecnicas.test.ts (o Brutamontes de golpe fixo que só o Técnicas leva a 60% de vitória).
+ */
+export const COBERTURA_DOS_BOTOES_DO_ACHAR = {
+  hp: SEMPRE,
+  escudo: SEMPRE,
+  dano: SEMPRE,
+  atributos: SEMPRE,
+  tecnicas: SEMPRE,
+} satisfies Record<BotaoDoAjuste, Cobertura>
+
+/**
+ * Todas as tabelas, pelo nome do eixo: o teste (as linhas que faltam ou sobram, as opções e os motivos) lê daqui, e toda
+ * tabela `COBERTURA_` exportada tem de estar aqui (achado 7 do auditor do bloco 5). A tela "O que ficou de fora" lê só as
+ * tabelas da técnica (`coberturasDaTecnica` em `inventarioDaLuta.ts`); as das opções de uma peça seguem fora dela (B10).
+ */
 export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<string, Cobertura>>>> = {
   pecas: COBERTURA_DAS_PECAS,
+  devolve: COBERTURA_DO_DEVOLVE,
+  multiplicadorExtra: COBERTURA_DO_MULTIPLICADOR_EXTRA,
+  variaveisDaFormula: COBERTURA_DAS_VARIAVEIS_DA_FORMULA,
+  ladoDoEfeito: COBERTURA_DO_LADO_DO_EFEITO,
+  subidasDoAcumulador: COBERTURA_DAS_SUBIDAS_DO_ACUMULADOR,
+  botoesDoAchar: COBERTURA_DOS_BOTOES_DO_ACHAR,
   efeitos: COBERTURA_DOS_EFEITOS,
   condicaoPosta: COBERTURA_DA_CONDICAO_POSTA,
   usos: COBERTURA_DOS_USOS,

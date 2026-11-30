@@ -21,6 +21,8 @@ import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 const OPCOES: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false }
 const SEMENTE = 30
 const PASSOS_MAX = 400
+/** A vida do Juggernaut no caso do "solta ao cair": o Abraço sai primeiro (Agilidade 60), e o Ogro o derruba logo depois. */
+const VIDA_DO_FRAGIL = 120
 
 const ENRAIZADO = condicaoDaFabrica('enraizado')
 
@@ -81,5 +83,15 @@ describe('o robô e o agarrão ligado', () => {
     expect(usos(aoUsar), aoUsar.join('\n')).toBeGreaterThanOrEqual(2)
     expect(usos(aoUsar), aoUsar.join('\n')).toBeLessThan(usos(aoParar))
     expect(aoUsar.some((texto) => texto.startsWith('Juggernaut mantém Abraço Armado')), aoUsar.join('\n')).toBe(true)
+  })
+
+  it('com "solta ao cair", o Juggernaut quase sem vida agarra, cai no golpe seguinte e o agarrado sai do Agarrado', () => {
+    const fragil = juggernaut(agarrado([{ tipo: 'agarra', soltaAoCair: true }], []))
+    const quaseSemVida = { ...fragil, recursos: { ...fragil.recursos, hp: VIDA_DO_FRAGIL } }
+    const ogro = ficha('Ogro', { forca: 60, agilidade: 20, resistencia: 30 }, { hp: 9000, sp: 200, escudo: 0 }, {})
+    const soltou = (texto: string): boolean => /Agarrado saiu de (Goblin|Ogro) \(quem segurava caiu\)/.test(texto)
+    const textos = lutar([{ ficha: quaseSemVida, lado: 'a' }, { ficha: goblin(), lado: 'b' }, { ficha: ogro, lado: 'b' }], (lidos) => lidos.some(soltou))
+    expect(textos.some((texto) => texto.startsWith('Juggernaut usa Abraço Armado')), textos.join('\n')).toBe(true)
+    expect(textos.some(soltou), textos.join('\n')).toBe(true)
   })
 })
