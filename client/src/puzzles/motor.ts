@@ -42,6 +42,7 @@ import { encaixeDoEspelhoNoPuzzle, espelhosCertos, espelhosDoPuzzle, espelhosNoP
 import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosCertos, fiosDoPuzzle, fiosNoProgresso, girarNaPlaca, ligarNaPlaca } from './fios/fios'
 import { aplicarPino, caixaDeMusicaDoPuzzle, gradeDaCaixa, melodiaBate } from './caixaDeMusica/caixaDeMusica'
 import { aplicarEmpurrao, estatuasDoPuzzle, estatuasNasMarcas, recomecarAsEstatuas, salaDasEstatuas } from './estatuas/estatuas'
+import { aplicarLance, recomecarOTabuleiro, xadrezDoPuzzle, xadrezResolvido } from './xadrez/xadrez'
 import { puzzleAbrePorta } from './padroes'
 import { BANDEJA_MAX } from './tipos'
 import type {
@@ -55,6 +56,7 @@ import type {
   FiosDoPuzzle,
   CaixaDeMusicaDoPuzzle,
   EstatuasDoPuzzle,
+  XadrezDoPuzzle,
   CombinacaoDoPuzzle,
   ContextoDoMotor,
   CooperacaoDoPuzzle,
@@ -113,7 +115,7 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null && estatuasDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null && estatuasDoPuzzle(puzzle) === null && xadrezDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -201,10 +203,13 @@ export function agirNoPuzzle(
   const placaDeFios = fiosDoPuzzle(puzzle)
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   const estatuas = estatuasDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null
+  const xadrez = xadrezDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null
   switch (acao.tipo) {
+    case 'lance':
+      return xadrez === null ? recusa(progresso, mochila, 'mudou') : jogarLance(puzzle, xadrez, progresso, mochila, acao, contexto)
     case 'empurrar':
       return estatuas === null ? recusa(progresso, mochila, 'mudou') : empurrarEstatua(puzzle, estatuas, progresso, mochila, acao, contexto)
     case 'pino':
@@ -263,6 +268,7 @@ export function agirNoPuzzle(
       // Na mistura, a bancada recomeça; no labirinto da bolinha, a bolinha volta ao começo.
       if (bolinha !== null) return recomecarACaixa(puzzle, bolinha, progresso, mochila, contexto)
       if (estatuas !== null) return recomecarASala(puzzle, estatuas, progresso, mochila, contexto)
+      if (xadrez !== null) return recomecarOXadrez(puzzle, xadrez, progresso, mochila, contexto)
       return mistura === null ? recusa(progresso, mochila, 'mudou') : recomecarBancada(puzzle, mistura, progresso, mochila, contexto)
   }
 }
@@ -668,6 +674,35 @@ function mexerNoCilindro(puzzle: Puzzle, caixa: CaixaDeMusicaDoPuzzle, progresso
   return fim(a)
 }
 
+// ------------------------------------------------------------------ xadrez com regras
+
+/**
+ * Um lance das brancas; no mate, as pretas respondem na hora (o motor joga por
+ * elas). O lance fora da regra, a casa guardada e o lance com a partida parada
+ * não contam nem castigam. A porta abre no mate, ou com toda marca com a sua peça.
+ */
+function jogarLance(puzzle: Puzzle, xadrez: XadrezDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], acao: Extract<AcaoNoPuzzle, { tipo: 'lance' }>, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const feito = aplicarLance(progresso.xadrez, xadrez, acao, contexto.quem)
+  if (feito === 'mudou') return recusa(progresso, mochila, 'mudou')
+  if (feito === 'ilegal') return recusa(progresso, mochila, 'lance_ilegal')
+  if (feito === 'guardada') return recusa(progresso, mochila, 'casa_guardada')
+  if (feito === 'parada') return recusa(progresso, mochila, 'partida_parada')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.xadrez = feito
+  if (xadrezResolvido(feito, xadrez)) resolver(a)
+  else contarMovimento(a, xadrez.castigoACada, 'lances')
+  return fim(a)
+}
+
+/** O Recomeçar do tabuleiro: as peças como estavam (os lances continuam contando). */
+function recomecarOXadrez(puzzle: Puzzle, xadrez: XadrezDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], contexto: ContextoDoMotor): ResultadoDoMotor {
+  const nova = recomecarOTabuleiro(progresso.xadrez, xadrez)
+  if (nova === null) return recusa(progresso, mochila, 'tabuleiro_no_comeco')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.xadrez = nova
+  return fim(a)
+}
+
 // ------------------------------------------------------------------ empurrar estátuas
 
 /**
@@ -1015,7 +1050,7 @@ const CHAVE_DOS_MOVIMENTOS = 'movimentos'
  * Mais um giro ou uma puxada: com o castigo a cada N ligado, o N-ésimo (e o 2N-ésimo...)
  * castiga quem mexeu, com o castigo da ficha (29/11). O movimento que resolve não castiga.
  */
-function contarMovimento(a: Andamento, aCada: number | undefined, em: 'giros' | 'puxadas' | 'empurroes'): void {
+function contarMovimento(a: Andamento, aCada: number | undefined, em: 'giros' | 'puxadas' | 'empurroes' | 'lances'): void {
   const antes = a.progresso.controles?.[CHAVE_DOS_MOVIMENTOS]
   const feitos = (typeof antes === 'number' ? antes : 0) + 1
   a.progresso.controles = { ...(a.progresso.controles ?? {}), [CHAVE_DOS_MOVIMENTOS]: feitos }

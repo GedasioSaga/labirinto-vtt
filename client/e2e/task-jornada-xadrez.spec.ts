@@ -1,0 +1,324 @@
+// XADREZ COM REGRAS NO NAVEGADOR (29/11, 4ª leva): a jornada só de cliques, com
+// um robô que joga como gente (~250 ms de reação, 12% de lance ao acaso pela
+// semente, replaneja depois de errar e usa o Recomeçar quando a busca não acha
+// mais caminho), o arrasto com a casa acesa antes de soltar, o teclado, a casa
+// guardada das marcas e a ficha do mestre.
+//
+// AS METAS, escritas antes de rodar: o robô resolve 3 de 3 sementes em cada
+// tabuleiro (Escada, mate em 2; Emboscada, mate em 3; Ronda, marcas em 7), com
+// lances <= 2 x o mínimo + 2; nenhuma tarefa longa >= 200 ms e o p95 do quadro
+// <= 34 ms durante a jogada (dois quadros de 60 Hz).
+// Com LAB_FOLHA=1, grava a folha de contato do lance e da resposta (a 1/5 da velocidade).
+//
+// COMO RODAR: o vite numa porta própria, sem HMR nem watch,
+//   LAB_PORTA=1660 npx vite --config vite.recreate.config.ts --port 1660 --strictPort
+// e os testes reaproveitando esse servidor, no Edge da máquina:
+//   LAB_PORTA=1660 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/task-jornada-xadrez.spec.ts --workers=1
+import { test, expect, type BrowserContext, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { destinosDaPeca, melhorLance, minimoNasMarcas, mateMinimo } from '../src/puzzles/xadrez/xadrez'
+import type { MarcaDoXadrez, ObjetivoDoXadrez, PecaDoXadrez, TipoDaPeca } from '../src/puzzles/tipos'
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })
+
+const VITRINE = '/src/player/puzzle/vitrine/vitrine.html'
+const EDITOR = '/src/components/puzzles/vitrine/vitrine.html'
+const ESPERA = 15_000
+const DEPOIS = '../docs/qualidade-de-vida/depois'
+const FOLHA = process.env.LAB_FOLHA === '1'
+const TAXA = 0.2
+
+/** O relógio de gente e o sorteio do erro, pela semente. */
+function sorteio(semente: number): () => number {
+  let s = semente >>> 0
+  return () => {
+    s = (Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0
+    return (s % 10_000) / 10_000
+  }
+}
+
+interface Mesa {
+  lado: number
+  objetivo: ObjetivoDoXadrez
+  pecas: PecaDoXadrez[]
+  marcas: MarcaDoXadrez[]
+}
+
+async function lerMesa(page: Page): Promise<Mesa> {
+  const bruto = await page.evaluate(() => {
+    const raiz = document.querySelector('.qpz-xz')
+    const rotulo = document.querySelector('.qpz-xz__mesa')?.getAttribute('aria-label') ?? ''
+    const pecas = [...document.querySelectorAll('[data-peca]')].map((el) => {
+      const [cor, tipo] = (el.getAttribute('data-peca') ?? '-').split('-')
+      return { casa: Number(el.getAttribute('data-casa-da-peca')), cor, tipo }
+    })
+    const marcas = [...document.querySelectorAll('[data-marca]')].map((el) => ({ casa: Number(el.getAttribute('data-marca')), tipo: el.getAttribute('data-tipo') ?? '' }))
+    return { lado: Number(/(\d+) por/.exec(rotulo)?.[1] ?? 0), objetivo: raiz?.getAttribute('data-objetivo') ?? 'mate', pecas, marcas }
+  })
+  return { lado: bruto.lado, objetivo: bruto.objetivo as ObjetivoDoXadrez, pecas: bruto.pecas.map((p) => ({ casa: p.casa, cor: p.cor as PecaDoXadrez['cor'], tipo: p.tipo as TipoDaPeca })).sort((a, b) => a.casa - b.casa), marcas: bruto.marcas.map((m) => ({ casa: m.casa, tipo: m.tipo as TipoDaPeca })) }
+}
+
+/** Quanto falta daqui (a busca do motor): o mínimo de lances; Infinity = sem caminho. */
+function falta(mesa: Mesa): number {
+  const d = mesa.objetivo === 'mate' ? mateMinimo(mesa.pecas, mesa.lado) : minimoNasMarcas(mesa.pecas, mesa.lado, mesa.marcas)
+  return typeof d === 'number' ? d : Number.POSITIVE_INFINITY
+}
+
+/** Guarda a maior tarefa longa e os intervalos entre quadros (o p95 da regra dos jogos). */
+async function vigiar(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Reflect.set(window, '__maiorTarefa', 0)
+    const quadros: number[] = []
+    Reflect.set(window, '__quadros', quadros)
+    let antes = 0
+    const passo = (agora: number) => {
+      if (antes > 0) quadros.push(agora - antes)
+      antes = agora
+      requestAnimationFrame(passo)
+    }
+    requestAnimationFrame(passo)
+    try {
+      new PerformanceObserver((lista) => {
+        for (const tarefa of lista.getEntries()) Reflect.set(window, '__maiorTarefa', Math.max(Number(Reflect.get(window, '__maiorTarefa')), tarefa.duration))
+      }).observe({ type: 'longtask', buffered: true })
+    } catch {
+      // Sem o observador de tarefas longas, a medida fica em 0 e o relatório diz isso.
+    }
+  })
+}
+
+async function suaVez(page: Page): Promise<void> {
+  await expect(page.locator('.qpz-xz.is-pensando')).toHaveCount(0, { timeout: ESPERA })
+}
+
+const TABULEIROS = [
+  { exemplo: 'xadrez', minimo: 2 },
+  { exemplo: 'xadrezEmboscada', minimo: 3 },
+  { exemplo: 'xadrezRonda', minimo: 7 },
+] as const
+
+test('jornada só de cliques: o robô de gente resolve os 3 tabuleiros nas 3 sementes', async ({ page }) => {
+  test.setTimeout(420_000)
+  await vigiar(page)
+  const linhas: string[] = []
+  const serie: { tabuleiro: string; semente: number; lance: number; falta: number; erro: boolean }[] = []
+  for (const { exemplo, minimo } of TABULEIROS) {
+    for (const semente of [1, 2, 3]) {
+      const proximo = sorteio(semente * 7919 + minimo)
+      const reacao = () => 250 + Math.round((proximo() - 0.5) * 180)
+      await page.goto(`${VITRINE}?puzzle=${exemplo}`)
+      await expect(page.locator('[data-peca]').first()).toBeVisible({ timeout: ESPERA })
+      const inicio = await lerMesa(page)
+      expect(falta(inicio), `${exemplo}: o mínimo da vitrine`).toBe(minimo)
+      let lances = 0
+      let recomecos = 0
+      for (let volta = 0; volta < 60; volta++) {
+        if (await page.locator('.qpz-xz.is-resolvido').isVisible()) break
+        await suaVez(page)
+        const mesa = await lerMesa(page)
+        const melhor = melhorLance(mesa.pecas, mesa)
+        if (melhor === null) {
+          await page.waitForTimeout(reacao())
+          await page.getByRole('button', { name: 'Recomeçar o tabuleiro' }).click()
+          await expect.poll(() => lerMesa(page).then((m) => JSON.stringify(m.pecas)), { timeout: ESPERA }).toBe(JSON.stringify(inicio.pecas))
+          recomecos += 1
+          continue
+        }
+        // De vez em quando a pessoa erra: um lance que vale, mas não é o melhor.
+        const validos = mesa.pecas.filter((p) => p.cor === 'branca').flatMap((p) => destinosDaPeca(mesa.pecas, mesa, p.casa).map((para) => ({ de: p.casa, para })))
+        const errou = proximo() < 0.12 && validos.length > 1
+        const lance = errou ? (validos[Math.floor(proximo() * validos.length)] ?? melhor) : melhor
+        await page.waitForTimeout(reacao())
+        await page.locator(`[data-casa="${lance.de}"]`).click()
+        await page.waitForTimeout(reacao())
+        await page.locator(`[data-casa="${lance.para}"]`).click()
+        lances += 1
+        await expect(page.locator(`[data-casa-da-peca="${lance.para}"]`)).toBeAttached({ timeout: ESPERA })
+        await suaVez(page)
+        serie.push({ tabuleiro: exemplo, semente, lance: lances, falta: await page.locator('.qpz-xz.is-resolvido').isVisible() ? 0 : falta(await lerMesa(page)), erro: errou })
+      }
+      await expect(page.locator('.qpz-xz.is-resolvido')).toBeVisible({ timeout: ESPERA })
+      await expect(page.locator('.tpz__estado')).toContainText('Resolvido')
+      expect(lances, `${exemplo}, semente ${semente}: lances (mínimo ${minimo}, ${recomecos} recomeços)`).toBeLessThanOrEqual(2 * minimo + 2)
+      linhas.push(`${exemplo} semente ${semente}: ${lances} lances (mínimo ${minimo}), ${recomecos} recomeços`)
+      if (exemplo === 'xadrez' && semente === 1) {
+        await page.waitForTimeout(700)
+        await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-03.png` })
+      }
+    }
+  }
+  const maior = Number(await page.evaluate(() => Reflect.get(window, '__maiorTarefa')))
+  const quadros = (await page.evaluate(() => Reflect.get(window, '__quadros') as number[])).slice(5).sort((a, b) => a - b)
+  const p95 = quadros[Math.floor(quadros.length * 0.95)] ?? 0
+  expect(maior, 'a maior tarefa longa durante a jogada (ms)').toBeLessThan(200)
+  expect(p95, 'o p95 do quadro (ms)').toBeLessThanOrEqual(34)
+  // O gráfico do estado por lance: o que falta (a busca do motor) depois de cada lance do robô.
+  writeFileSync('../docs/design/puzzles/xadrez/estado-do-robo.json', JSON.stringify({ maiorTarefaMs: Math.round(maior), p95QuadroMs: +p95.toFixed(1), quadros: quadros.length, serie }, null, 1))
+  // A propriedade do gráfico: lance certo sempre encurta 1 (nunca fica igual nem cresce).
+  for (let i = 0; i < serie.length; i++) {
+    const agora = serie[i]
+    const antes = i > 0 && serie[i - 1]?.tabuleiro === agora?.tabuleiro && serie[i - 1]?.semente === agora?.semente ? serie[i - 1] : undefined
+    if (agora === undefined || antes === undefined || agora.erro || !Number.isFinite(antes.falta)) continue
+    expect(agora.falta, `${agora.tabuleiro} ${agora.semente}, lance ${agora.lance}`).toBe(antes.falta - 1)
+  }
+  console.log(`${linhas.join('\n')}\nmaior tarefa ${Math.round(maior)} ms, p95 do quadro ${p95.toFixed(1)} ms em ${quadros.length} quadros`)
+})
+
+test('o arrasto acende a casa antes de soltar e devolve a peça fora de casa boa; o teclado joga; a casa guardada explica', async ({ page }) => {
+  test.setTimeout(120_000)
+  await vigiar(page)
+  await page.goto(`${VITRINE}?puzzle=xadrezRonda`)
+  await expect(page.locator('[data-peca]').first()).toBeVisible({ timeout: ESPERA })
+  let mesa = await lerMesa(page)
+  const cavalo = mesa.pecas.find((p) => p.cor === 'branca' && p.tipo === 'cavalo')
+  if (cavalo === undefined) throw new Error('a Ronda sem o cavalo')
+  // Clicar escolhe: os pontos são as casas que dão; as hachuradas são as guardadas (o print das marcas).
+  await page.locator(`[data-casa="${cavalo.casa}"]`).click()
+  const destinos = destinosDaPeca(mesa.pecas, mesa, cavalo.casa)
+  await expect(page.locator('.qpz-xz__ponto')).toHaveCount(destinos.length)
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-04.png` })
+  const guardada = await page.locator('.qpz-xz__guardada').count()
+  if (guardada > 0) {
+    const casa = await page.evaluate(() => {
+      const g = document.querySelector('.qpz-xz__guardada') as HTMLElement | null
+      const mesaEl = document.querySelector('.qpz-xz__mesa') as HTMLElement | null
+      if (g === null || mesaEl === null) return -1
+      const a = g.getBoundingClientRect()
+      const b = mesaEl.getBoundingClientRect()
+      const lado = Number(/(\d+) por/.exec(mesaEl.getAttribute('aria-label') ?? '')?.[1] ?? 0)
+      return Math.round(((a.top - b.top) / b.height) * lado) * lado + Math.round(((a.left - b.left) / b.width) * lado)
+    })
+    await page.locator(`[data-casa="${casa}"]`).click()
+    await expect(page.locator('.qpz-xz__aviso')).toContainText('guardada')
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.qpz-xz__ponto')).toHaveCount(0)
+
+  // O arrasto: no meio do gesto, a casa de baixo acende; soltar numa casa ruim devolve a peça; numa boa, joga.
+  const caixa = async (casa: number) => {
+    const b = await page.locator(`[data-casa="${casa}"]`).boundingBox()
+    if (b === null) throw new Error(`a casa ${casa} sem caixa`)
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  const de = await caixa(cavalo.casa)
+  const ruim = mesa.pecas.find((p) => p.cor === 'preta')?.casa ?? 0
+  const longe = await caixa(ruim)
+  await page.mouse.move(de.x, de.y)
+  await page.mouse.down()
+  await page.mouse.move(longe.x, longe.y, { steps: 10 })
+  await page.waitForTimeout(400)
+  await expect(page.locator('.qpz-xz__alvo.is-ruim')).toBeVisible()
+  await page.mouse.up()
+  await expect(page.locator(`[data-casa-da-peca="${cavalo.casa}"][data-peca="branca-cavalo"]`)).toBeAttached()
+  const boa = destinos[0]
+  if (boa === undefined) throw new Error('o cavalo sem lance')
+  const ate = await caixa(boa)
+  await page.mouse.move(de.x, de.y)
+  await page.mouse.down()
+  await page.mouse.move(ate.x, ate.y, { steps: 10 })
+  await page.waitForTimeout(400)
+  await expect(page.locator('.qpz-xz__alvo:not(.is-ruim)')).toBeVisible()
+  await page.mouse.up()
+  await expect(page.locator(`[data-casa-da-peca="${boa}"][data-peca="branca-cavalo"]`)).toBeAttached({ timeout: ESPERA })
+
+  // O teclado: o foco anda pelas setas; Enter escolhe e Enter joga; o leitor de tela ouve o lance.
+  mesa = await lerMesa(page)
+  const torre = mesa.pecas.find((p) => p.cor === 'branca' && p.tipo === 'torre')
+  const lanceDaTorre = torre === undefined ? undefined : destinosDaPeca(mesa.pecas, mesa, torre.casa)[0]
+  if (torre === undefined || lanceDaTorre === undefined) throw new Error('a torre sem lance')
+  await page.locator(`[data-casa="${boa}"]`).focus()
+  const andar = async (de0: number, para0: number) => {
+    const dx = (para0 % mesa.lado) - (de0 % mesa.lado)
+    const dy = Math.floor(para0 / mesa.lado) - Math.floor(de0 / mesa.lado)
+    for (let i = 0; i < Math.abs(dx); i++) await page.keyboard.press(dx > 0 ? 'ArrowRight' : 'ArrowLeft')
+    for (let i = 0; i < Math.abs(dy); i++) await page.keyboard.press(dy > 0 ? 'ArrowDown' : 'ArrowUp')
+  }
+  await andar(boa, torre.casa)
+  await expect(page.locator(`[data-casa="${torre.casa}"]`)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await andar(torre.casa, lanceDaTorre)
+  await page.keyboard.press('Enter')
+  await expect(page.locator(`[data-casa-da-peca="${lanceDaTorre}"][data-peca="branca-torre"]`)).toBeAttached({ timeout: ESPERA })
+  await expect(page.locator('.qpz-xz__leitor')).toContainText('torre para')
+  const maior = Number(await page.evaluate(() => Reflect.get(window, '__maiorTarefa')))
+  expect(maior, 'a maior tarefa longa (ms)').toBeLessThan(200)
+})
+
+test('a ficha do mestre: objetivo, pronta, montar à mão, posição que não vale e Ver resolvido', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto(`${EDITOR}?modelo=fonte`)
+  const radio = (nome: string) => page.getByRole('radio', { name: nome, exact: true })
+  await radio('Xadrez com regras').click()
+  await expect(page.locator('.qpz-xz__mesa')).toHaveAttribute('aria-label', /^Tabuleiro 6 por 6/, { timeout: ESPERA })
+  await expect(page.getByText('Mate em 2 lances, no mínimo, com as pretas na melhor defesa.', { exact: true })).toBeVisible()
+  await radio('Emboscada').click()
+  await expect(page.locator('.qpz-xz__mesa')).toHaveAttribute('aria-label', /^Tabuleiro 5 por 5/)
+  await expect(page.getByText(/^Mate em 3 lances/)).toBeVisible()
+  // Apagar o rei preto: a posição não vale e o jogo usa a pronta da reserva; a ficha diz isso.
+  await radio('Apagar').click()
+  await page.locator('.pze-xz__casa[aria-label^="a3, rei preto"]').click()
+  await expect(page.getByText(/^Falta o rei preto: é nele que se dá o mate\. Até valer, o jogo usa a pronta “Escada de torres”\./)).toBeVisible()
+  await expect(page.getByText('Montada à mão. Escolha uma pronta acima para partir dela.', { exact: true })).toBeVisible()
+  // Pôr o rei de volta com o pincel: vale de novo.
+  await radio('Peça preta').click()
+  await radio('Rei').click()
+  await page.locator('.pze-xz__casa[aria-label^="a3, vazia"]').click()
+  await expect(page.getByText(/^Mate em 3 lances/)).toBeVisible()
+  await radio('Levar às marcas').click()
+  await expect(page.locator('[data-marca]')).toHaveCount(1)
+  await radio('Ônix e alabastro').click()
+  await expect(page.locator('.qpz-xz')).toHaveAttribute('data-acabamento', 'pedra')
+  await page.getByRole('switch', { name: 'Castigo a cada tantos lances', exact: true }).click()
+  await expect(page.getByText('Castigar a cada quantos lances', { exact: true })).toBeVisible()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-02.png` })
+  await page.getByRole('button', { name: 'Ver resolvido', exact: true }).click()
+  await expect(page.locator('[data-casa-da-peca="14"][data-peca="branca-cavalo"]')).toBeAttached({ timeout: ESPERA })
+})
+
+/** A folha de contato: quadros do recorte com o tempo da animação embaixo, em 4 colunas. */
+async function gravarFolha(context: BrowserContext, quadros: readonly { t: number; png: string }[], caminhoDaFolha: string): Promise<void> {
+  const folha = await context.newPage()
+  await folha.setViewportSize({ width: 1200, height: 900 })
+  const celulas = quadros.map((q) => `<figure><img src="data:image/png;base64,${q.png}" alt=""><figcaption>${q.t} ms</figcaption></figure>`).join('')
+  await folha.setContent(`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#14100c;color:#f3e6c8;font:14px system-ui}main{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px}figure{margin:0;display:grid;gap:4px;justify-items:center}img{max-width:100%;border-radius:4px}figcaption{font-variant-numeric:tabular-nums}</style><main>${celulas}</main>`)
+  await folha.locator('main').screenshot({ path: caminhoDaFolha })
+  await folha.close()
+}
+
+test('folha de contato: o lance-chave anda, as pretas pensam e respondem', async ({ page, context }) => {
+  test.skip(!FOLHA, 'só com LAB_FOLHA=1')
+  test.setTimeout(90_000)
+  // O relógio de mentira segura a pausa da resposta no mesmo passo da animação lenta.
+  await page.clock.install()
+  await page.goto(`${VITRINE}?puzzle=xadrez`)
+  await expect(page.locator('[data-peca]').first()).toBeVisible({ timeout: ESPERA })
+  const mesa = await lerMesa(page)
+  const lance = melhorLance(mesa.pecas, mesa)
+  if (lance === null) throw new Error('a Escada sem lance')
+  await page.locator(`[data-casa="${lance.de}"]`).click()
+  await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-01.png` })
+  // Parado, o relógio só anda no runFor: senão ele corre junto com o real e a pausa das pretas encolhe 6 vezes na folha.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 200)
+  const caixa = await page.locator('.qpz-xz__mesa').boundingBox()
+  if (caixa === null) throw new Error('a mesa sem caixa')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Animation.enable')
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: TAXA })
+  const quadros: { t: number; png: string }[] = []
+  await page.locator(`[data-casa="${lance.para}"]`).click()
+  let t = 0
+  for (let i = 0; i < 16; i += 1) {
+    const antes = Date.now()
+    const foto = await page.screenshot({ clip: caixa })
+    quadros.push({ t: Math.round(t), png: foto.toString('base64') })
+    // ~55 ms de animação por quadro: os 16 cobrem o lance (260 ms), a pausa das pretas (420 ms) e a resposta.
+    await page.waitForTimeout(230)
+    const passou = (Date.now() - antes) * TAXA
+    t += passou
+    await page.clock.runFor(Math.round(passou))
+  }
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
+  await gravarFolha(context, quadros, '../docs/design/puzzles/xadrez/folha-do-lance.png')
+})

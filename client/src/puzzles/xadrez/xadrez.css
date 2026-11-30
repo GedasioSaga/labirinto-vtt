@@ -1,0 +1,374 @@
+/*
+ * A MESA DO ESTRATEGISTA (29/11, 4ª leva). As casas são um SVG parado; as
+ * peças, os rastros, os pontos e os botões são camadas do tamanho de uma casa,
+ * postas por `transform`. A peça anda por transição (dá para interromper e o
+ * arrasto solta dali); a recusa é um tranco curto; a capturada cai e some.
+ */
+.qpz-xz {
+  --xz-anda: cubic-bezier(0.77, 0, 0.175, 1);
+  --xz-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  --xz-latao: #c99a3e;
+  --xz-brilho: #f2cf6b;
+  --xz-foco: var(--lb-color-brass-bright, #f0cf7a);
+  --xz-outro: #8fd3ff;
+  --xz-perigo: #e2584a;
+  --xz-tinta: var(--lb-color-parchment, #ece0c8);
+  --xz-tinta-fraca: var(--lb-color-parchment-dim, #b9ad96);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.qpz-xz-base img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-xz__mesa {
+  position: absolute;
+  touch-action: none;
+}
+
+.qpz-xz__defs {
+  position: absolute;
+}
+
+.qpz-xz__casas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-xz__coord {
+  font: 600 15px/1 var(--lb-font-sans, sans-serif);
+  opacity: 0.85;
+}
+
+/* As camadas do tamanho de uma casa. */
+.qpz-xz__peca,
+.qpz-xz__rastro,
+.qpz-xz__escolha,
+.qpz-xz__alvo,
+.qpz-xz__ponto,
+.qpz-xz__guardada,
+.qpz-xz__casa {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.qpz-xz__rastro {
+  background: rgba(242, 207, 107, 0.26);
+}
+
+.qpz-xz__rastro.is-das-pretas {
+  background: rgba(143, 211, 255, 0.2);
+}
+
+.qpz-xz__escolha {
+  box-shadow: inset 0 0 0 4px var(--xz-foco);
+  background: rgba(240, 207, 122, 0.18);
+}
+
+/* A casa debaixo do arrasto, antes de soltar: tracejada em latão onde dá, em vermelho onde não dá. */
+.qpz-xz__alvo {
+  border: 3px dashed var(--xz-brilho);
+  background: rgba(242, 207, 107, 0.2);
+}
+
+.qpz-xz__alvo.is-ruim {
+  border-color: var(--xz-perigo);
+  background: rgba(226, 88, 74, 0.14);
+}
+
+/* Para onde a escolhida vai: um ponto; onde ela captura, um anel em volta da peça. */
+.qpz-xz__ponto {
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+
+.qpz-xz__ponto::after {
+  content: '';
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(32, 22, 12, 0.55);
+  box-shadow: 0 0 0 2px rgba(242, 207, 107, 0.75);
+  animation: xz-aparece 140ms var(--xz-sai);
+}
+
+.qpz-xz__ponto.is-captura::after {
+  width: 86%;
+  height: 86%;
+  background: none;
+  box-shadow: inset 0 0 0 5px rgba(242, 207, 107, 0.8);
+}
+
+/* Nas marcas: a casa que a regra da peça alcança, mas uma sentinela guarda. */
+.qpz-xz__guardada {
+  z-index: 3;
+  background: repeating-linear-gradient(135deg, rgba(226, 88, 74, 0.28) 0 6px, transparent 6px 14px);
+}
+
+.qpz-xz__peca {
+  z-index: 2;
+  transition: transform 260ms var(--xz-anda);
+}
+
+.qpz-xz__peca.is-arrastada {
+  z-index: 10;
+  transition: none;
+}
+
+.qpz-xz__figura {
+  position: absolute;
+  inset: 6%;
+  transition:
+    transform 160ms var(--xz-sai),
+    filter 160ms ease;
+}
+
+.qpz-xz__peca.is-arrastada .qpz-xz__figura {
+  transform: scale(1.08);
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45));
+}
+
+.qpz-xz__desenho {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.qpz-xz__peca.is-em-xeque::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(226, 88, 74, 0.75), rgba(226, 88, 74, 0));
+}
+
+.qpz-xz.is-resolvido .qpz-xz__peca.is-em-xeque::before {
+  background: radial-gradient(closest-side, rgba(242, 207, 107, 0.85), rgba(242, 207, 107, 0));
+}
+
+/* A peça que não vai para onde se pediu: um tranco curto e a volta. */
+.qpz-xz__figura.is-recusada {
+  animation: xz-recusa 220ms var(--xz-sai);
+}
+
+@keyframes xz-recusa {
+  25% {
+    transform: translateX(-5%);
+  }
+  60% {
+    transform: translateX(4%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A capturada cai: encolhe um pouco e some enquanto a outra chega. */
+.qpz-xz__peca.is-caindo {
+  z-index: 1;
+  animation: xz-cai 240ms var(--xz-sai) forwards;
+}
+
+@keyframes xz-cai {
+  to {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@keyframes xz-aparece {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes xz-aparece-parado {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Os botões das casas: transparentes, por cima de tudo; só uma entra no Tab. */
+.qpz-xz__casas-botoes {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+.qpz-xz__casa {
+  all: unset;
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: default;
+}
+
+.qpz-xz:not(.is-parado) .qpz-xz__casa {
+  cursor: pointer;
+}
+
+.qpz-xz__casa:focus-visible {
+  outline: 3px solid var(--xz-foco);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-xz:not(.is-parado):not(.is-pensando) .qpz-xz__casa:hover {
+    background: rgba(255, 240, 210, 0.08);
+  }
+}
+
+/* A coluna da direita. */
+.qpz-xz__painel {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(14, 10, 8, 0.86);
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  color: var(--xz-tinta);
+}
+
+.qpz-xz__titulo {
+  margin: 0;
+  font: 400 var(--lb-font-size-md) / 1.2 var(--lb-font-display);
+}
+
+.qpz-xz__contas,
+.qpz-xz__dica,
+.qpz-xz__regras,
+.qpz-xz__ultima,
+.qpz-xz__vez {
+  margin: 0;
+  color: var(--xz-tinta-fraca);
+  font: 400 var(--lb-font-size-xs) / 1.4 var(--lb-font-sans);
+}
+
+.qpz-xz__contas {
+  display: grid;
+  gap: 2px;
+  color: var(--xz-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-xz__ultima {
+  color: var(--xz-tinta);
+}
+
+.qpz-xz__ultima.is-de-outro {
+  color: var(--xz-outro);
+}
+
+.qpz-xz__vez {
+  color: #bfe3ff;
+}
+
+.qpz-xz__regras {
+  display: grid;
+  gap: 4px;
+  padding-left: 16px;
+}
+
+.qpz-xz__aviso {
+  margin: 0;
+  color: #f0b48a;
+  font: 500 var(--lb-font-size-xs) / 1.35 var(--lb-font-sans);
+}
+
+.qpz-xz__recomecar {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 190, 120, 0.4);
+  background: rgba(60, 40, 22, 0.6);
+  color: #f3dfb4;
+  font: 500 var(--lb-font-size-xs) / 1 var(--lb-font-sans);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--xz-sai),
+    background-color 150ms ease;
+}
+
+.qpz-xz__recomecar.is-chamando {
+  border-color: var(--xz-brilho);
+  background: rgba(120, 82, 30, 0.75);
+}
+
+.qpz-xz__recomecar:active {
+  transform: scale(0.97);
+}
+
+.qpz-xz__recomecar:focus-visible {
+  outline: 2px solid var(--xz-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-xz__recomecar:hover {
+    background: rgba(84, 58, 28, 0.8);
+  }
+}
+
+/* Só para o leitor de tela (a página do jogador não carrega o main.css). */
+.qpz-xz__leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.qpz-xz.is-miniatura .qpz-xz__peca,
+.qpz-xz.is-miniatura .qpz-xz__figura {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-xz__peca,
+  .qpz-xz__figura {
+    transition: none;
+  }
+
+  .qpz-xz__figura.is-recusada {
+    animation: none;
+  }
+
+  .qpz-xz__peca.is-arrastada .qpz-xz__figura {
+    transform: none;
+  }
+
+  /* Mais suave, não zero: o ponto e a capturada ainda aparecem e somem, só sem crescer nem encolher. */
+  .qpz-xz__ponto::after {
+    animation-name: xz-aparece-parado;
+  }
+
+  .qpz-xz__peca.is-caindo {
+    animation-name: xz-some;
+  }
+}
+
+@keyframes xz-some {
+  to {
+    opacity: 0;
+  }
+}

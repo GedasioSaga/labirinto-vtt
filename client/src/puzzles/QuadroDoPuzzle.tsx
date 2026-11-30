@@ -34,9 +34,10 @@ import { BaseDosEspelhos, PainelDosEspelhos } from './espelhos/ParedeDosEspelhos
 import { BaseDosFios, PainelDosFios } from './fios/PainelDosFios'
 import { ATRASO_DA_VOLTA_FINAL_MS, BaseDaCaixaDeMusica, duracaoDaVoltaMs, PainelDaCaixaDeMusica } from './caixaDeMusica/PainelDaCaixaDeMusica'
 import { BaseDasEstatuas, SalaDasEstatuas } from './estatuas/SalaDasEstatuas'
+import { BaseDoXadrez, TabuleiroDoXadrez } from './xadrez/TabuleiroDoXadrez'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { PESO_MAX } from './tipos'
-import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
+import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, XadrezNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
 import type { CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, MisturaNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
 
@@ -125,10 +126,14 @@ export interface PropsDoQuadroDoPuzzle {
   onPino?: (casa: number, ligado: boolean) => void
   /** A sala das estátuas (a arte vira o chão de pedra da galeria); ausente = outro puzzle. */
   estatuas?: EstatuasNaVista
+  xadrez?: XadrezNaVista
   /** O que empurrar (ou puxar) uma estátua faz. Sem isto, a sala é só para ver. */
   onEmpurrar?: (casa: number, direcao: DirecaoDaBolinha, puxar: boolean) => void
   /** O Recomeçar da sala: as estátuas voltam ao começo. */
   onRecomecarSala?: () => void
+  /** O lance do jogador no xadrez (a casa de onde e a de destino). */
+  onLance?: (de: number, para: number) => void
+  onRecomecarXadrez?: () => void
   /** O nome do quadro para o leitor de tela ("Fonte", o título público). */
   rotulo?: string
   className?: string
@@ -138,10 +143,10 @@ export interface PropsDoQuadroDoPuzzle {
 }
 
 export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
-  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios, caixaDeMusica, estatuas } = props
+  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios, caixaDeMusica, estatuas, xadrez } = props
   const id = useId()
   // O medalhão e os painéis contam como arte: o cartão do desfecho espera as juntas (ou os lampiões) acenderem e o acorde soar.
-  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined || estatuas !== undefined, onAbriu, caixaDeMusica === undefined ? undefined : ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS)
+  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined || estatuas !== undefined || xadrez !== undefined, onAbriu, caixaDeMusica === undefined ? undefined : ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS)
   const grao = graoDoQuadro()
   // A Porta de brasões: a placa e os encaixes somem quando a porta se abre.
   const encaixesSomem = visual.tipo === 'modelo' && visual.modelo === 'porta'
@@ -156,7 +161,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         'qpz',
         resolvido && 'is-resolvido',
         resolvido && abrindo && 'is-abrindo',
-        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && caixaDeMusica === undefined && estatuas === undefined && 'is-porta',
+        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && caixaDeMusica === undefined && estatuas === undefined && xadrez === undefined && 'is-porta',
         relevo !== null && 'is-relevo',
         giratorias !== undefined && 'is-giratorias',
         interruptores !== undefined && 'is-interruptores',
@@ -170,6 +175,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         fios !== undefined && 'is-fios',
         caixaDeMusica !== undefined && 'is-caixa-de-musica',
         estatuas !== undefined && 'is-estatuas',
+        xadrez !== undefined && 'is-xadrez',
         props.className,
       )}
       role="group"
@@ -197,6 +203,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         <BaseDosFios fios={fios} />
       ) : caixaDeMusica !== undefined ? (
         <BaseDaCaixaDeMusica caixa={caixaDeMusica} />
+      ) : xadrez !== undefined ? (
+        <BaseDoXadrez acabamento={xadrez.acabamento} />
       ) : estatuas !== undefined ? (
         <BaseDasEstatuas />
       ) : relevo !== null ? (
@@ -307,6 +315,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         {/* A grade nova (o mestre trocou a melodia ou a escala) começa do zero: foco, previsões e a volta tocando. */}
         {caixaDeMusica !== undefined && <PainelDaCaixaDeMusica key={`${caixaDeMusica.passos}x${caixaDeMusica.escala}`} caixa={caixaDeMusica} resolvido={resolvido} onPino={props.onPino} teclado={props.tecladoDoControle} eu={props.eu} />}
         {estatuas !== undefined && <SalaDasEstatuas key={`${estatuas.lado}|${estatuas.marcas.join(',')}|${estatuas.pilares.join(',')}`} estatuas={estatuas} resolvido={resolvido} onEmpurrar={props.onEmpurrar} onRecomecar={props.onRecomecarSala} teclado={props.tecladoDoControle} eu={props.eu} />}
+        {xadrez !== undefined && <TabuleiroDoXadrez key={`${xadrez.lado}|${xadrez.objetivo}|${xadrez.marcas.map((m) => m.casa).join(',')}`} xadrez={xadrez} resolvido={resolvido} onLance={props.onLance} onRecomecar={props.onRecomecarXadrez} teclado={props.tecladoDoControle} eu={props.eu} />}
       </div>
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}

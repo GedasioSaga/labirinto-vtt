@@ -18,6 +18,7 @@
  *
  * Este módulo não importa `protocol.ts`, que importa daqui.
  */
+import { ACABAMENTOS_DO_XADREZ, ESTADOS_DO_XADREZ, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, MARCAS_DO_XADREZ_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, TIPOS_DA_PECA } from '../puzzles/xadrez/xadrez'
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS } from '../puzzles/tipos'
@@ -128,6 +129,9 @@ import type {
   FiosNaVista,
   CaixaDeMusicaNaVista,
   EstatuasNaVista,
+  XadrezNaVista,
+  PecaDoXadrez,
+  MarcaDoXadrez,
   PecaDeFioNaVista,
   PecaQueFaltaNaVista,
   BolinhaNaVista,
@@ -207,7 +211,7 @@ export function textoDaRecusaDoPuzzle(motivo: PuzzleMotivoDaRecusa): string {
  * O erro que castigou: a Ordem certa cheia na ordem errada, o peso errado na
  * bandeja, ou, na combinação, as rodas, a hora ou o botão fora da sequência.
  */
-export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' } | { em: 'peso'; soma: number; pedido: number }
+export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' } | { em: 'peso'; soma: number; pedido: number }
 
 /**
  * O castigo como ele chegou a quem errou. `texto` já é o do mestre ou o padrão
@@ -734,6 +738,63 @@ function lerEstatuasNaVista(value: unknown): EstatuasNaVista | null | undefined 
   return { lado, material, pilares, marcas, casas, puxar: value.puxar, empurroes: value.empurroes, presa: value.presa, ultima }
 }
 
+/** As peças do xadrez no fio: uma por casa, dentro do tabuleiro, cor e tipo da lista. */
+function lerPecasDoXadrezNoFio(value: unknown, total: number): PecaDoXadrez[] | null {
+  if (!Array.isArray(value) || value.length > PECAS_DO_XADREZ_MAX) return null
+  const pecas: PecaDoXadrez[] = []
+  for (const bruta of value) {
+    if (!isRecord(bruta) || !inteiroAte(bruta.casa, total - 1)) return null
+    const casa = bruta.casa
+    const tipo = umDaLista(TIPOS_DA_PECA, bruta.tipo)
+    const cor = bruta.cor === 'branca' || bruta.cor === 'preta' ? bruta.cor : undefined
+    if (tipo === undefined || cor === undefined || pecas.some((p) => p.casa === casa)) return null
+    pecas.push({ casa, cor, tipo })
+  }
+  return pecas
+}
+
+/**
+ * O tabuleiro do xadrez no fio: o tamanho, o objetivo, as peças, as marcas, os
+ * lances, o mínimo, o estado e o último lance (com a resposta das pretas e a
+ * posição antes dela, para a tela mostrar a vez de cada um).
+ */
+function lerXadrezNaVista(value: unknown): XadrezNaVista | null | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const lado = value.lado
+  const objetivo = umDaLista(OBJETIVOS_DO_XADREZ, value.objetivo)
+  const acabamento = umDaLista(ACABAMENTOS_DO_XADREZ, value.acabamento)
+  const estado = umDaLista(ESTADOS_DO_XADREZ, value.estado)
+  if (typeof lado !== 'number' || !Number.isInteger(lado) || lado < LADO_DO_XADREZ_MIN || lado > LADO_DO_XADREZ_MAX || objetivo === undefined || acabamento === undefined || estado === undefined || !inteiroAte(value.lances, NUMERO_MAX)) return null
+  const minimo = value.minimo === null ? null : inteiroAte(value.minimo, NUMERO_MAX) ? value.minimo : undefined
+  if (minimo === undefined) return null
+  const total = lado * lado
+  const pecas = lerPecasDoXadrezNoFio(value.pecas, total)
+  if (pecas === null || !Array.isArray(value.marcas) || value.marcas.length > MARCAS_DO_XADREZ_MAX) return null
+  const marcas: MarcaDoXadrez[] = []
+  for (const bruta of value.marcas) {
+    if (!isRecord(bruta) || !inteiroAte(bruta.casa, total - 1)) return null
+    const tipo = umDaLista(TIPOS_DA_PECA, bruta.tipo)
+    if (tipo === undefined) return null
+    marcas.push({ casa: bruta.casa, tipo })
+  }
+  let ultima: XadrezNaVista['ultima'] = null
+  if (value.ultima !== null) {
+    const bruta = value.ultima
+    if (!isRecord(bruta) || !inteiroAte(bruta.de, total - 1) || !inteiroAte(bruta.para, total - 1) || !textoAte(bruta.por, NOME_NO_FIO_MAX)) return null
+    let resposta: { de: number; para: number } | null = null
+    if (bruta.resposta !== null) {
+      const r = bruta.resposta
+      if (!isRecord(r) || !inteiroAte(r.de, total - 1) || !inteiroAte(r.para, total - 1)) return null
+      resposta = { de: r.de, para: r.para }
+    }
+    const antes = bruta.antes === null ? null : lerPecasDoXadrezNoFio(bruta.antes, total)
+    if (antes === null && bruta.antes !== null) return null
+    ultima = { de: bruta.de, para: bruta.para, por: bruta.por, resposta, antes }
+  }
+  return { lado, objetivo, acabamento, pecas, marcas, lances: value.lances, minimo, estado, ultima }
+}
+
 function lerDeslizantesNaVista(value: unknown): DeslizantesNaVista | null | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return null
@@ -786,6 +847,8 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (caixaDeMusica === null) return null
   const estatuas = lerEstatuasNaVista(value.estatuas)
   if (estatuas === null) return null
+  const xadrez = lerXadrezNaVista(value.xadrez)
+  if (xadrez === null) return null
   if (visual === null || encaixes === null || troca === undefined || dica === undefined || mochila === null || combinacao === null || giratorias === null || interruptores === null || cooperacao === null || mistura === null || camadas === null || deslizantes === null || sombra === null) return null
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
@@ -801,13 +864,14 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (fios !== undefined) vista.fios = fios
   if (caixaDeMusica !== undefined) vista.caixaDeMusica = caixaDeMusica
   if (estatuas !== undefined) vista.estatuas = estatuas
+  if (xadrez !== undefined) vista.xadrez = xadrez
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }
 
 function lerErro(value: unknown): ErroDoPuzzleNoFio | null {
   if (!isRecord(value)) return null
-  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'queda') return { em: value.em }
+  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'lances' || value.em === 'queda') return { em: value.em }
   if (value.em === 'peso' && inteiroAte(value.soma, NUMERO_MAX) && inteiroAte(value.pedido, PESO_MAX)) return { em: 'peso', soma: value.soma, pedido: value.pedido }
   return null
 }

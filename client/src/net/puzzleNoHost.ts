@@ -517,6 +517,7 @@ const COMO_ERROU: Readonly<Record<Exclude<ErroDoPuzzleNoFio['em'], 'peso'>, stri
   giros: 'o medalhão (giros demais)',
   puxadas: 'o painel (acionado vezes demais)',
   empurroes: 'a sala (empurrões demais)',
+  lances: 'o tabuleiro (lances demais)',
   queda: 'a caixa (a bolinha caiu num buraco)',
 }
 

@@ -9,6 +9,7 @@ import { comEspelhoQueFalta, espelhosDoPuzzle, espelhosPadrao } from '../../puzz
 import { comFusivelQueFalta, fiosDoPuzzle, fiosPadrao } from '../../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaPadrao } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, estatuasPadrao } from '../../puzzles/estatuas/estatuas'
+import { xadrezDoPuzzle, xadrezPadrao } from '../../puzzles/xadrez/xadrez'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
 import { comFusivelDoPainel } from '../../puzzles/interruptores/fusivel'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
@@ -75,9 +76,10 @@ export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
-export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas'
+export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez'
 
 export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
+  if (xadrezDoPuzzle(puzzle) !== null) return 'xadrez'
   if (estatuasDoPuzzle(puzzle) !== null) return 'estatuas'
   if (caixaDeMusicaDoPuzzle(puzzle) !== null) return 'caixaDeMusica'
   if (fiosDoPuzzle(puzzle) !== null) return 'fios'
@@ -129,6 +131,7 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
   if (mecanica === 'caixaDeMusica') return { ...puzzle, futuro: caixaDeMusicaPadrao() }
   // A sala não usa encaixes (29/11, 4ª leva): os do modelo de partida saem (o Desfazer os traz de volta).
   if (mecanica === 'estatuas') return { ...puzzle, encaixes: [], futuro: estatuasPadrao() }
+  if (mecanica === 'xadrez') return { ...puzzle, encaixes: [], futuro: xadrezPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }

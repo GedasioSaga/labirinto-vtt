@@ -1,0 +1,66 @@
+/*
+ * A GRADE DE MONTAR O XADREZ (29/11, 4ª leva): o tabuleiro pequeno da ficha,
+ * casa clara e escura, com a peça e a marca desenhadas. Clique põe e tira.
+ * Feito para o mouse do PC; cada casa é um botão de 34 px.
+ */
+.pze-xz {
+  --pze-xz-casa: 34px;
+  display: grid;
+  grid-template-columns: repeat(var(--pze-xz-lado), var(--pze-xz-casa));
+  grid-auto-rows: var(--pze-xz-casa);
+  justify-self: start;
+  padding: 6px;
+  border-radius: 6px;
+  background: #24150b;
+  box-shadow: inset 0 0 0 1px var(--lb-gr-filete);
+}
+
+.pze-xz__casa {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: box-shadow 120ms ease-out;
+}
+
+.pze-xz__casa.is-clara {
+  background: #d8b98b;
+}
+
+.pze-xz__casa.is-escura {
+  background: #6b4428;
+}
+
+.pze-xz__casa > svg {
+  width: 88%;
+  height: 88%;
+}
+
+/* A marca: o anel de latão com a peça que ela pede, apagada, por baixo. */
+.pze-xz__marca {
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #c99a3e;
+  opacity: 0.6;
+}
+
+.pze-xz__marca svg {
+  width: 70%;
+  height: 70%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pze-xz__casa:hover {
+    box-shadow: inset 0 0 0 2px rgba(240, 207, 122, 0.7);
+  }
+}
+
+.pze-xz__casa:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: -2px;
+}

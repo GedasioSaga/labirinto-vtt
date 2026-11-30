@@ -103,6 +103,7 @@ import { espelhosDoPuzzle, NOME_DOS_ESPELHOS, textoDaConferencia, textoDoTabulei
 import { fiosDoPuzzle, NOME_DOS_FIOS, textoDaConferencia as textoDaConferenciaDosFios, textoDaPlaca, textoDosFios } from '../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, melodiaEmNotas, gradeDaCaixa, NOME_DA_CAIXA_DE_MUSICA, textoDaCaixaDeMusica, textoDaMelodia } from '../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, NOME_DAS_ESTATUAS, textoDasEstatuas, textoDaSala } from '../puzzles/estatuas/estatuas'
+import { NOME_DO_OBJETIVO as NOME_DO_OBJETIVO_DO_XADREZ, NOME_DO_XADREZ, textoDoTabuleiro as textoDoTabuleiroDoXadrez, textoDoXadrez, xadrezDoPuzzle } from '../puzzles/xadrez/xadrez'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../puzzles/relevo/relevo'
@@ -898,6 +899,8 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   const sombraProjetada = sombraDoPuzzle(puzzle)
   if (sombraProjetada !== null) return textoDaBancadaDaSombra(sombraProjetada, progresso)
   // As estátuas: os empurrões, quantas marcas têm estátua e se a sala travou (só o mestre vê isso).
+  const daMesa = xadrezDoPuzzle(puzzle)
+  if (daMesa !== null) return textoDoXadrez(daMesa, progresso)
   const salaDasEstatuas = estatuasDoPuzzle(puzzle)
   if (salaDasEstatuas !== null) return textoDasEstatuas(salaDasEstatuas, progresso)
   // A caixa de música: os movimentos e quantos furos do tambor já estão como a partitura pede (só o mestre vê isso).
@@ -965,7 +968,15 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   const painelDosFios = fiosDoPuzzle(puzzle)
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   const daSala = estatuasDoPuzzle(puzzle)
-  const linhas: readonly { rotulo: string; valor: string }[] = daSala !== null ? [
+  const daMesaDeXadrez = xadrezDoPuzzle(puzzle)
+  const linhas: readonly { rotulo: string; valor: string }[] = daMesaDeXadrez !== null ? [
+    // O xadrez: o tabuleiro e o objetivo (o jogador vê o tabuleiro inteiro; a solução fica com o mestre).
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DO_XADREZ}: ${textoDoTabuleiroDoXadrez(daMesaDeXadrez)}` },
+    { rotulo: 'Objetivo', valor: NOME_DO_OBJETIVO_DO_XADREZ[daMesaDeXadrez.objetivo] },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : daSala !== null ? [
     // As estátuas: a sala e a regra de puxar (o jogador vê a sala inteira).
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DAS_ESTATUAS}: ${textoDaSala(daSala)}` },

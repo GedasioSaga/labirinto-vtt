@@ -39,8 +39,20 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // O xadrez: os lances feitos (todos veem o tabuleiro) e como a partida está.
+  const tabuleiro = vista.xadrez
+  if (tabuleiro !== undefined) {
+    const lances = `${tabuleiro.lances} ${tabuleiro.lances === 1 ? 'lance' : 'lances'}`
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ` Em ${lances}.` }
+    if (tabuleiro.estado === 'afogado' || tabuleiro.estado === 'perdeu' || tabuleiro.estado === 'escapou') {
+      const parou = tabuleiro.estado === 'afogado' ? 'Afogado: empate.' : tabuleiro.estado === 'perdeu' ? 'As brancas levaram mate.' : tabuleiro.objetivo === 'mate' ? 'O rei preto escapou.' : 'Daqui as peças não chegam.'
+      return { destaque: parou, resto: ' O Recomeçar põe o tabuleiro como estava.' }
+    }
+    const pedido = tabuleiro.objetivo === 'mate' ? `Dê xeque-mate no rei preto${tabuleiro.minimo === null ? '' : ` (dá em ${tabuleiro.minimo} ${tabuleiro.minimo === 1 ? 'lance' : 'lances'})`}.` : 'Leve cada peça branca à sua marca, sem parar em casa guardada.'
+    return { destaque: tabuleiro.lances > 0 ? `${lances}.` : '', resto: `${tabuleiro.lances > 0 ? ' ' : ''}${pedido}` }
+  }
   // As estátuas: os empurrões feitos (todos veem a sala), quantas marcas já têm estátua e se a sala travou.
   const sala = vista.estatuas
   if (sala !== undefined) {
@@ -166,6 +178,7 @@ export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErra
   // O castigo a cada N movimentos e a queda (29/11): o mestre ligou na ficha.
   if (em === 'giros') return 'O medalhão range e trava um instante: foram giros demais.'
   if (em === 'empurroes') return 'Um estrondo de pedra na sala: foram empurrões demais.'
+  if (em === 'lances') return 'Um estalo seco embaixo da mesa: foram lances demais.'
   if (em === 'puxadas') return `O painel dá um estalo seco: foram ${controle === 'botao' ? 'apertos' : controle === 'disjuntor' ? 'viradas' : 'puxadas'} demais.`
   if (em === 'queda') return 'A bolinha cai no buraco, e algo dispara lá dentro.'
   if (soma === 0) return 'Você tira a joia sem nada no lugar: o pedestal sobe de estalo.'

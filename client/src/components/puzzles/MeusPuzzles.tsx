@@ -29,6 +29,8 @@ import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from '../../puzzles/caixa
 import { PainelDaCaixaDeMusica } from '../../puzzles/caixaDeMusica/PainelDaCaixaDeMusica'
 import { SalaDasEstatuas, URL_DO_FUNDO_DAS_ESTATUAS } from '../../puzzles/estatuas/SalaDasEstatuas'
 import { estatuasDoPuzzle, estatuasNaVista } from '../../puzzles/estatuas/estatuas'
+import { TabuleiroDoXadrez, urlDoFundoDoXadrez } from '../../puzzles/xadrez/TabuleiroDoXadrez'
+import { xadrezDoPuzzle, xadrezNaVista } from '../../puzzles/xadrez/xadrez'
 import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
 import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
@@ -195,6 +197,16 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBaseDaCooperacao(cooperacao.material, cooperacao.pontos.map((ponto) => ponto.arte))} alt="" draggable={false} />
         <PainelDaCooperacao cooperacao={vista} resolvido />
+      </span>
+    )
+  }
+  // O xadrez: o tabuleiro como o jogador o encontra, na mesa.
+  const daMesa = xadrezDoPuzzle(puzzle)
+  if (daMesa !== null) {
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDoFundoDoXadrez(daMesa.acabamento)} alt="" draggable={false} />
+        <TabuleiroDoXadrez xadrez={xadrezNaVista(daMesa, undefined)} resolvido={false} miniatura />
       </span>
     )
   }

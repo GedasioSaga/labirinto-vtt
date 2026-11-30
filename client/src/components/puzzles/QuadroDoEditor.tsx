@@ -17,6 +17,7 @@ import { espelhosDoPuzzle, espelhosNaVista, espelhosResolvidos } from '../../puz
 import { fiosDoPuzzle, fiosNaVista, fiosResolvidos } from '../../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista, caixaDeMusicaResolvida } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, estatuasNaVista, estatuasResolvidas } from '../../puzzles/estatuas/estatuas'
+import { xadrezDoPuzzle, xadrezNaVista, xadrezResolvidoNoProgresso } from '../../puzzles/xadrez/xadrez'
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { vistaDoPuzzle } from '../../puzzles/recorte'
 import { progressoInicial } from '../../puzzles/motor'
@@ -127,6 +128,8 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   const cilindro = daCaixaDeMusica === null ? undefined : caixaDeMusicaNaVista(daCaixaDeMusica, verResolvido ? (caixaDeMusicaResolvida(daCaixaDeMusica) ?? undefined) : undefined)
   const daSala = estatuasDoPuzzle(puzzle)
   const salaNaVista = daSala === null ? undefined : estatuasNaVista(daSala, verResolvido ? estatuasResolvidas(daSala) : undefined)
+  const daMesa = xadrezDoPuzzle(puzzle)
+  const mesaNaVista = daMesa === null ? undefined : xadrezNaVista(daMesa, verResolvido ? xadrezResolvidoNoProgresso(daMesa) : undefined)
   // A peça que falta fora do quadro (deslizantes, espelhos e fios com "Está fora"): a casa tracejada aparece como o jogador a encontra (no Ver resolvido, a peça já está no lugar).
   const vistaDoJogador = (deslizantes !== null || daGrade !== null || daPlaca !== null) && !verResolvido ? vistaDoPuzzle({ desafioId: 'editor', puzzle, progresso: progressoInicial(puzzle), mochila: [] }) : null
   const pecaQueFalta = vistaDoJogador?.encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)
@@ -254,6 +257,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         fios={vistaDoJogador?.fios ?? painelDosFios}
         caixaDeMusica={cilindro}
         estatuas={salaNaVista}
+        xadrez={mesaNaVista}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (
@@ -266,7 +270,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
           }}
         >
           {combinacao !== null && <ControleNoEditor puzzle={puzzle} combinacao={combinacao} onMudar={onMudar} />}
-          {combinacao === null && salaNaVista === undefined && puzzle.encaixes.map((encaixe, i) => {
+          {combinacao === null && salaNaVista === undefined && mesaNaVista === undefined && puzzle.encaixes.map((encaixe, i) => {
             const certa = encaixe.jeito === 'peca' ? encaixe.itemId : encaixe.metades[0]
             const peca = pecas.porId(certa)
             const src = srcDaPeca(peca, resolver)

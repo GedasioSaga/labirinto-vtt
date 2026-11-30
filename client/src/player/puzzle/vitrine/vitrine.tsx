@@ -26,11 +26,13 @@ import { bolinhaPadrao, labirintoDaBolinha, solucaoDaBolinha } from '../../../pu
 import { comEspelhoQueFalta, descricaoDoEspelhoQueFalta, espelhoQueFalta, espelhosCertos, espelhosDoPuzzle, espelhosPadrao, espelhosResolvidos, idDoItemDoEspelhoQueFalta, indicesMoveis, nomeDoEspelhoQueFalta, tabuleiroDosEspelhos } from '../../../puzzles/espelhos/espelhos'
 import { comFusivelQueFalta, descricaoDoFusivelQueFalta, fiosDoPuzzle, fiosNoProgresso, fiosPadrao, fiosResolvidos, idDoItemDoFusivelQueFalta, indicesQueGiram, nomeDoFusivelQueFalta, placaDosFios } from '../../../puzzles/fios/fios'
 import { pngDoSvg, svgDoEspelhoQueFalta, svgDoFusivelDeRosca, svgDoFusivelQueFalta } from '../../../puzzles/pecaQueFaltaEmPng'
-import type { EstatuasDoPuzzle } from '../../../puzzles/tipos'
+import type { EstatuasDoPuzzle, XadrezDoPuzzle } from '../../../puzzles/tipos'
 import { DIRECOES_DA_BOLINHA } from '../../../puzzles/tipos'
 import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { caixaDeMusicaPadrao, caixaDeMusicaResolvida } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasNaVista, estatuasPadrao, umEmpurraoDoFim } from '../../../puzzles/estatuas/estatuas'
+import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
+import { umLanceDoFim, xadrezDaPronta } from '../../../puzzles/xadrez/xadrez'
 import { themeCss } from '../../../theme'
 import type { CarriedItem } from '../../../types/map'
 import { useJogoLocalDoPuzzle, type JogoLocalDoPuzzle } from '../jogoLocal'
@@ -573,6 +575,29 @@ function estatuas(nomePublico: string, mudar: Partial<EstatuasDoPuzzle>): () => 
   }
 }
 
+/**
+ * Xadrez com regras (29/11, 4ª leva): `?puzzle=xadrez` (a Escada de torres,
+ * mate em 2, na Mesa do Estrategista), `xadrezEmboscada` (mate em 3, 5 x 5),
+ * `xadrezCerco` (mate em 2, 8 x 8, peças de pedra), `xadrezRonda` (as marcas,
+ * 6 x 6) e `xadrezCastigo` (castigo a cada 2 lances). `&quase=1` começa a um
+ * lance do fim.
+ */
+function xadrez(nomePublico: string, pronta: string, mudar: Partial<XadrezDoPuzzle>): () => Exemplo {
+  return () => {
+    const mesa: XadrezDoPuzzle = { ...xadrezDaPronta(POSICOES_PRONTAS.find((p) => p.id === pronta) ?? (POSICOES_PRONTAS[0] as (typeof POSICOES_PRONTAS)[number])), ...mudar }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = mesa
+    puzzle.dica = { tipo: 'texto', texto: mesa.objetivo === 'mate' ? 'Nem sempre o primeiro lance é um xeque: às vezes é preciso fechar a saída antes.' : 'As sentinelas não andam, mas veem longe: uma casa que elas atacam não serve de parada.' }
+    puzzle.desfecho = { modo: 'cena', texto: mesa.objetivo === 'mate' ? 'O rei preto tomba no tabuleiro; algo estala dentro da mesa e a porta destrava.' : 'A última peça assenta na marca; o tampo da mesa gira e a porta destrava.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    if (mudar.castigoACada !== undefined) puzzle.castigo = { tipo: 'armadilha', pv: 2, texto: '' }
+    const comeco = progressoInicial(puzzle)
+    const quase = parametros.get('quase') === '1' ? umLanceDoFim(mesa) : null
+    return { puzzle, mochila: [], progresso: quase === null ? comeco : { ...comeco, xadrez: quase } }
+  }
+}
+
 /** A imagem do item como a mochila a mostra: o mesmo PNG que o editor põe no acervo. */
 async function urlDoPng(svg: string): Promise<string> {
   return URL.createObjectURL(new Blob([new Uint8Array(await pngDoSvg(svg))], { type: 'image/png' }))
@@ -634,6 +659,11 @@ const EXEMPLOS = {
   estatuas: estatuas('Galeria das Estátuas', {}),
   estatuasPuxar: estatuas('Jardim das Estátuas', { lado: 7, estatuas: 3, pilares: 'muitos', material: 'bronze', puxar: true }),
   estatuasCastigo: estatuas('Galeria das Estátuas', { castigoACada: 3 }),
+  xadrez: xadrez('Mesa do Estrategista', 'escada', {}),
+  xadrezEmboscada: xadrez('Mesa do Estrategista', 'emboscada', {}),
+  xadrezCerco: xadrez('Mesa da Biblioteca', 'cerco', { acabamento: 'pedra' }),
+  xadrezRonda: xadrez('Ronda das Sentinelas', 'ronda', {}),
+  xadrezCastigo: xadrez('Mesa do Estrategista', 'escada', { castigoACada: 2 }),
   caixaDeMusicaEbano: caixaDeMusica('Caixa do Faroleiro', { fabrica: 'farol', material: 'ebano', nomesDasNotas: false }),
   caixaDeMusicaSemPartitura: caixaDeMusica('Caixa do Relojoeiro', { fabrica: 'relojoeiro', partituraNaTampa: false }),
   fios: painelDosFios('Painel do Elevador', {}),

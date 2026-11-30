@@ -36,6 +36,7 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 - **O começo montado à mão** (29/11) nas peças giratórias e nos interruptores. Na ficha, "Começo: Montado à mão": no painel, clique nos lampiões; no medalhão, gire cada anel com ‹ e ›. Um começo que já resolve ou que não tem volta não vale: o jogo usa o sorteado e a ficha avisa.
 - **O labirinto da bolinha desenhado à mão** (29/11). "Desenhado à mão" ao lado do Gerado: uma grade de pintar onde o traço entre duas casas põe ou tira a parede e a casa pinta com o pincel (buraco, começo, saída ou apagar). A borda é sempre parede. A ficha diz o mínimo de inclinações, se há casa sem volta ou que a bolinha não chega.
 - **Empurrar estátuas** (29/11). Uma galeria vista de cima, de 5 a 7 casas, com pilares, 1 a 3 estátuas de mármore ou de bronze e as marcas gravadas no chão. Empurrar pede a casa da frente e a de trás livres (onde a pessoa fica, como no RE); "Também dá para puxar" é opção. O começo sai das marcas de trás para frente, então toda sala tem solução; a busca em largura dá o mínimo e avisa quando uma estátua travou (aí o Recomeçar). Castigo a cada N empurrões. Clicar e escolher a seta, arrastar (a casa de destino acende antes de soltar) ou o teclado.
+- **Xadrez com regras** (29/11, 4ª leva). A Mesa do Estrategista: um tabuleiro de 4 a 8 casas, montado pelo mestre ou a partir de 8 posições prontas, com as peças andando pela regra do xadrez (o peão anda uma casa e vira dama; sem roque). Dois objetivos: xeque-mate em até 3 lances, com as pretas respondendo pela melhor defesa, ou levar as peças brancas às casas marcadas sem parar onde uma sentinela preta ataca. A ficha diz o mínimo de lances pela busca e recusa a posição sem solução (o jogador recebe a pronta do mesmo objetivo). Castigo a cada N lances, Recomeçar, Ver resolvido, acabamentos de nogueira e de pedra, clique, arraste (a casa de destino acende antes de soltar), teclado, leitor de tela e movimento reduzido.
 
 ## Pendente no piano
 
@@ -143,7 +144,9 @@ Ordem saída de [REFERENCIAS.md](REFERENCIAS.md) (28/11/2026). Só a mecânica v
 8. ~~Caixa de música (cilindro)~~ ficou pronta em 29/11 (ver Feito).
 9. ~~Piano com som~~ ficou pronto em 29/11 (ver Feito).
 
-Ficam para depois: empurrar estátuas (colisão no mapa), xadrez com regras, revelar com luz (mexe na névoa). Reflexo e tempo real ficam fora (mesa de RPG é por turno).
+10. ~~Xadrez com regras~~ ficou pronto em 29/11, 4ª leva (ver Feito).
+
+Ficam para depois: empurrar estátuas (colisão no mapa), revelar com luz (mexe na névoa). Reflexo e tempo real ficam fora (mesa de RPG é por turno).
 
 ## Pendente da leva de 29/11 (2ª), sem esconder
 
@@ -152,4 +155,5 @@ Os quatro pedidos desta lista foram feitos em 29/11 (3ª leva): estão em Feito.
 - **As estátuas no mapa** (o pedido de 19/11): continua dependendo da colisão do mapa, que é de outra fila. A tela de agora é a versão dentro do puzzle.
 - **O mestre montar a sala das estátuas à mão: resolvido em 29/11 (4ª leva).** Na ficha, "Começo: Sorteado / Montado à mão"; à mão, uma grade de pintar com o pincel Estátua, Marca, Pilar ou Apagar. A busca em largura confere: estátuas e marcas em número diferente, sala já resolvida ou sem solução pela regra (só empurrar, ou empurrar e puxar) não vale, a ficha avisa e o jogador começa pela sala sorteada.
 - **As sobras da 3ª leva: resolvidas em 29/11 (4ª leva).** A jornada só de cliques do começo à mão (medalhão, painel, sala das estátuas e labirinto da bolinha), do editor à tela do jogador; a folha do empurrão regravada depois do conserto do aro; o aviso "Não encaixa aqui." some na hora em que a peça certa entra (em todo puzzle com encaixe); os encaixes do modelo de partida não se gravam nas estátuas; o som da galeria subiu 4,1 dB (de -38 para -34,2 LUFS integrado na gravação).
+- **O que ficou fora do xadrez, sem esconder:** mate em mais de 3 lances (a busca passa do tempo da tela), o passo duplo do peão, en passant, roque e a promoção a outra peça que não a dama; as pretas andando também nas marcas.
 - **As ideias do Claude que ficaram** (montar direto no quadro grande nos fios e nos espelhos, a ponte que cruza sem tocar, curto sem cores, misturar cores da luz, o mestre escolher qual espelho ou cano falta): nenhuma entrou. A de valor alto e custo baixo, para a próxima: o mestre escolher qual espelho ou cano falta (só a ficha muda).

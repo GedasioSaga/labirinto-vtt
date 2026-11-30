@@ -88,7 +88,7 @@ export interface Puzzle {
    * futura, guardada como veio. Lida sempre por `combinacaoDoPuzzle`
    * (`puzzles/combinacao.ts`): o que ela não reconhece é "versão nova".
    */
-  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | MecanicaFutura
+  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | XadrezDoPuzzle | MecanicaFutura
 }
 
 /**
@@ -1321,6 +1321,8 @@ export interface ProgressoDoPuzzle {
   caixaDeMusica?: CaixaDeMusicaNoProgresso
   /** Em empurrar estátuas: onde cada estátua está e os empurrões. Ausente = o começo. */
   estatuas?: EstatuasNoProgresso
+  /** No xadrez: as peças de agora e os lances. Ausente = o começo. */
+  xadrez?: XadrezNoProgresso
 }
 
 // ------------------------------------------------------------------ "Meus puzzles" (§1.3)
@@ -1498,6 +1500,8 @@ export type AcaoNoPuzzle =
   | { tipo: 'pino'; casa: number; ligado: boolean }
   /** Empurrar estátuas: a estátua da casa `casa` anda uma casa para `direcao`, empurrada ou puxada (`puxar`, só quando o mestre deixa). O host confere na sala. */
   | { tipo: 'empurrar'; casa: number; direcao: DirecaoDaBolinha; puxar?: true }
+  /** Xadrez: a peça branca da casa `de` vai à casa `para`. O host confere a regra e, no mate, responde pelas pretas. */
+  | { tipo: 'lance'; de: number; para: number }
 
 /**
  * Por que o pedido não valeu. Os 6 primeiros são os da mensagem
@@ -1529,6 +1533,10 @@ export type MotivoDaRecusa =
   | 'sem_forca'
   | 'estatua_travada'
   | 'sala_no_comeco'
+  | 'lance_ilegal'
+  | 'casa_guardada'
+  | 'partida_parada'
+  | 'tabuleiro_no_comeco'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1557,6 +1565,10 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   sem_forca: 'O painel está sem força: falta o fusível na caixa ao lado.',
   estatua_travada: 'A estátua não sai do lugar para esse lado: falta espaço na frente dela ou atrás, onde você ficaria.',
   sala_no_comeco: 'A sala já está como começou: não há o que recomeçar.',
+  lance_ilegal: 'Essa peça não anda assim (ou deixaria o seu rei em xeque).',
+  casa_guardada: 'Essa casa está guardada por uma sentinela preta: a peça não pode parar ali.',
+  partida_parada: 'A partida parou: o Recomeçar põe o tabuleiro como estava.',
+  tabuleiro_no_comeco: 'O tabuleiro já está como começou: não há o que recomeçar.',
 }
 
 /** O castigo que de fato faz algo (o `nada` não sai como efeito). */
@@ -1570,7 +1582,7 @@ export type EfeitoDoPuzzle =
    * Tudo cheio na ordem errada, ou a bandeja com o peso errado; na combinação,
    * o "Tentar" com as rodas erradas, a hora errada, ou o botão fora da sequência.
    */
-  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' }
+  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' }
   | { tipo: 'errou'; em: 'peso'; soma: number; pedido: number }
   | { tipo: 'resolveu' }
   /** A peça guardada saiu do pedestal e foi para a mochila de quem trocou. */
@@ -1701,6 +1713,8 @@ export interface VistaDoPuzzle {
   caixaDeMusica?: CaixaDeMusicaNaVista
   /** A sala das estátuas; ausente = não é desse tipo (e então os encaixes não vão). */
   estatuas?: EstatuasNaVista
+  /** O tabuleiro do xadrez; ausente = não é desse tipo (e então os encaixes não vão). */
+  xadrez?: XadrezNaVista
   /** O puzzle traz uma mecânica de uma leva que este app não joga. */
   versaoNova?: true
 }
@@ -1776,4 +1790,70 @@ export interface EstatuasNaVista {
   empurroes: number
   presa: boolean
   ultima: { de: number; para: number; por: string; puxou: boolean } | null
+}
+
+// ------------------------------------------------------------------ xadrez com regras (29/11, 4ª leva)
+
+export type CorDaPeca = 'branca' | 'preta'
+export type TipoDaPeca = 'rei' | 'dama' | 'torre' | 'bispo' | 'cavalo' | 'peao'
+/** Uma peça no tabuleiro: a casa (`linha * lado + coluna`, a fileira 0 é a de cima), a cor e o tipo. */
+export interface PecaDoXadrez {
+  casa: number
+  cor: CorDaPeca
+  tipo: TipoDaPeca
+}
+/** Uma marca no chão do tabuleiro: a casa e o tipo de peça branca que ela pede. */
+export interface MarcaDoXadrez {
+  casa: number
+  tipo: TipoDaPeca
+}
+/** `mate` = dar xeque-mate no rei preto; `marcas` = levar as brancas às casas marcadas. */
+export type ObjetivoDoXadrez = 'mate' | 'marcas'
+export type AcabamentoDoXadrez = 'nogueira' | 'pedra'
+/** Como a partida está, com as brancas na vez. `escapou` = daqui não há mais solução (só o Recomeçar). */
+export type EstadoDoXadrez = 'jogando' | 'resolvido' | 'escapou' | 'afogado' | 'perdeu'
+
+/**
+ * XADREZ COM REGRAS: um problema de xadrez num tabuleiro de 4 a 8 casas de lado,
+ * montado pelo mestre (ou partindo de uma posição pronta, `pronta`). As peças
+ * andam pela regra do xadrez; no mate as pretas respondem sozinhas, nas marcas
+ * elas são sentinelas paradas. Mora no `futuro`.
+ */
+export interface XadrezDoPuzzle {
+  tipo: 'xadrez'
+  lado: number
+  objetivo: ObjetivoDoXadrez
+  pecas: PecaDoXadrez[]
+  marcas: MarcaDoXadrez[]
+  acabamento: AcabamentoDoXadrez
+  /** A posição pronta de onde o mestre partiu; ausente = montada à mão. */
+  pronta?: string
+  /** Castiga a cada tantos lances (o lance que resolve não castiga). Ausente = só no fim. */
+  castigoACada?: number
+}
+
+/** No tabuleiro: a forma da posição quando a partida começou, as peças de agora e os lances do jogador. */
+export interface XadrezNoProgresso {
+  posicao: string
+  pecas: PecaDoXadrez[]
+  lances: number
+  /** O último lance: de onde, para onde e quem; no mate, a resposta das pretas e as peças antes dela. Ausente = ninguém ainda, ou depois do Recomeçar. */
+  ultima?: { de: number; para: number; por: QuemMexe; resposta?: { de: number; para: number }; antes?: PecaDoXadrez[] }
+}
+
+/**
+ * O tabuleiro como o jogador o vê (lista branca do recorte): o tamanho, o
+ * objetivo, as peças e as marcas de agora, os lances, o mínimo da posição, como
+ * a partida está e o último lance. A solução nunca vai.
+ */
+export interface XadrezNaVista {
+  lado: number
+  objetivo: ObjetivoDoXadrez
+  acabamento: AcabamentoDoXadrez
+  pecas: PecaDoXadrez[]
+  marcas: MarcaDoXadrez[]
+  lances: number
+  minimo: number | null
+  estado: EstadoDoXadrez
+  ultima: { de: number; para: number; por: string; resposta: { de: number; para: number } | null; antes: PecaDoXadrez[] | null } | null
 }

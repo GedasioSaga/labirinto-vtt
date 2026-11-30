@@ -30,6 +30,7 @@ import { lerEspelhos, MOVIMENTOS_DOS_ESPELHOS_MAX } from './espelhos/espelhos'
 import { lerFios, MOVIMENTOS_DOS_FIOS_MAX } from './fios/fios'
 import { lerCaixaDeMusica } from './caixaDeMusica/caixaDeMusica'
 import { lerEstatuas } from './estatuas/estatuas'
+import { LADO_DO_XADREZ_MAX, LANCES_MAX as LANCES_DO_XADREZ_MAX, lerPecas, lerXadrez } from './xadrez/xadrez'
 import { EMPURROES_MAX, ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX } from './tipos'
 import { LAMINAS_DA_CAIXA_DE_MUSICA_MAX, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, PASSOS_DA_CAIXA_DE_MUSICA_MAX } from './tipos'
 import { lerGiratorias } from './giratorias/giratorias'
@@ -222,7 +223,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
   const padrao = puzzleDoModelo(visual.tipo === 'modelo' ? visual.modelo : 'fonte')
   const futuro = lerFuturo(bruto.futuro)
   // A porta ligada abre com um visual de porta, com o medalhão das peças giratórias, com o painel dos interruptores ou com os pontos da cooperação.
-  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios' || futuro?.tipo === 'caixaDeMusica' || futuro?.tipo === 'estatuas'
+  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios' || futuro?.tipo === 'caixaDeMusica' || futuro?.tipo === 'estatuas' || futuro?.tipo === 'xadrez'
   const puzzle: Puzzle = {
     nome: textoNaoVazio(bruto.nome, NOME_DO_PUZZLE_MAX, padrao.nome),
     nomePublico: textoLido(bruto.nomePublico, NOME_DO_PUZZLE_MAX, padrao.nomePublico),
@@ -231,7 +232,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
     visual,
     // Sem encaixes legíveis, nenhum: inventar os do modelo criaria lugares que o progresso nunca teve.
     // As estátuas não usam encaixes (29/11, 4ª leva): os do modelo de partida não se gravam, e o dado antigo relê sem eles.
-    encaixes: futuro?.tipo === 'estatuas' ? [] : lerEncaixes(bruto.encaixes),
+    encaixes: futuro?.tipo === 'estatuas' || futuro?.tipo === 'xadrez' ? [] : lerEncaixes(bruto.encaixes),
     troca: lerTroca(bruto.troca),
     dica: lerDica(bruto.dica, padrao.dica),
     desfecho: lerDesfecho(bruto.desfecho, padrao.desfecho, abrePorta),
@@ -422,6 +423,9 @@ function lerFuturo(valor: unknown): Puzzle['futuro'] {
   // A caixa de música também.
   const caixaDeMusica = lerCaixaDeMusica(valor)
   if (caixaDeMusica !== null) return caixaDeMusica
+  // O xadrez também.
+  const xadrez = lerXadrez(valor)
+  if (xadrez !== null) return xadrez
   // Empurrar estátuas também.
   const estatuas = lerEstatuas(valor)
   if (estatuas !== null) return estatuas
@@ -560,6 +564,26 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
         casas: [...new Set(casas)].sort((a, b) => a - b),
         empurroes: inteiroEntre(brutos.empurroes, 0, EMPURROES_MAX, 0),
         ...(ultima !== null && de !== -1 && para !== -1 ? { ultima: { de, para, por: lerQuem(ultima.por), ...(ultima.puxou === true ? { puxou: true } : {}) } } : {}),
+      }
+    }
+  }
+  // O xadrez: a forma da posição, as peças, os lances e o último (o motor ainda confere com a posição de agora).
+  if (isRecord(valor.xadrez)) {
+    const brutos = valor.xadrez
+    const casaMax = LADO_DO_XADREZ_MAX * LADO_DO_XADREZ_MAX - 1
+    const posicao = typeof brutos.posicao === 'string' && brutos.posicao.length <= 256 ? brutos.posicao : null
+    const ultima = isRecord(brutos.ultima) ? brutos.ultima : null
+    const de = ultima === null ? -1 : inteiroEntre(ultima.de, 0, casaMax, -1)
+    const para = ultima === null ? -1 : inteiroEntre(ultima.para, 0, casaMax, -1)
+    const bruta = ultima !== null && isRecord(ultima.resposta) ? ultima.resposta : null
+    const resposta = bruta === null ? null : { de: inteiroEntre(bruta.de, 0, casaMax, -1), para: inteiroEntre(bruta.para, 0, casaMax, -1) }
+    const comResposta = ultima !== null && resposta !== null && resposta.de !== -1 && resposta.para !== -1 ? { resposta, antes: lerPecas(ultima.antes, LADO_DO_XADREZ_MAX) } : {}
+    if (posicao !== null) {
+      progresso.xadrez = {
+        posicao,
+        pecas: lerPecas(brutos.pecas, LADO_DO_XADREZ_MAX),
+        lances: inteiroEntre(brutos.lances, 0, LANCES_DO_XADREZ_MAX, 0),
+        ...(ultima !== null && de !== -1 && para !== -1 ? { ultima: { de, para, por: lerQuem(ultima.por), ...comResposta } } : {}),
       }
     }
   }
@@ -742,6 +766,14 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       const direcao = DIRECOES_DA_BOLINHA.find((lado) => lado === valor.direcao)
       if (casa === null || casa >= LADO_DAS_ESTATUAS_MAX * LADO_DAS_ESTATUAS_MAX || direcao === undefined || (valor.puxar !== undefined && valor.puxar !== true)) return null
       return { tipo: 'empurrar', casa, direcao, ...(valor.puxar === true ? { puxar: true as const } : {}) }
+    }
+    case 'lance': {
+      // A casa de onde e a de destino; o host confere a regra no tabuleiro de agora.
+      const de = indiceLido(valor.de)
+      const para = indiceLido(valor.para)
+      const casas = LADO_DO_XADREZ_MAX * LADO_DO_XADREZ_MAX
+      if (de === null || para === null || de >= casas || para >= casas || de === para) return null
+      return { tipo: 'lance', de, para }
     }
     case 'pino': {
       // A casa do cilindro e se o pino entra ou sai (absoluto); o host confere a casa na grade de agora.
