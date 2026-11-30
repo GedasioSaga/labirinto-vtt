@@ -763,7 +763,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       return id
     },
   }
-  return { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, acoes }
+  return { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, estouroDasPilhas, acoes }
 }
 
 /** O que `criarSelos` devolve. */

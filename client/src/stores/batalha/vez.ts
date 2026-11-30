@@ -78,7 +78,7 @@ import { mexerNaFicha, semOsCaidos, semOsQueAcabaram, textoDosQueSairam, reversa
 import { recargasNoComecoDaVez } from './recargaDoPente'
 import type { NucleoDaBatalha } from './nucleo'
 import type { FormasDaBatalha } from './formas'
-import { comPilhasDaMesa, efeitosDosSelos, pedidoComACondicao } from './selos'
+import { comPilhasDaMesa, efeitosDosSelos, pedidoComACondicao, type SelosDaBatalha } from './selos'
 import { condicoesQueAcabamNoFimDaVez, contarFimDaVezNaMesa, daFichaNaMesa } from './condicoesNaFicha'
 import { textoDoDisparo } from '../../lib/condicoes/gatilho'
 import { golpesDaVezQueAcaba, type GolpeNaStore } from './golpe'
@@ -110,10 +110,11 @@ interface VezQueComeca {
 }
 
 /** A vez presa ao núcleo da store, às formas e ao golpe. */
-export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore) {
+export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore, fatiaDosSelos: Pick<SelosDaBatalha, 'estouroDasPilhas'>) {
   const { mesa, deps, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos, zonasNoComecoDaVez } = nucleo
   const { desligarAForma, custoDaMantidaNaVez } = fatiaDasFormas
   const { fecharGolpesSemResposta } = fatiaDoGolpe
+  const { estouroDasPilhas } = fatiaDosSelos
 
   /**
    * Bug do dono (30/11/2026, o Abraço Armado): no começo da vez do dono, a técnica mantida com "para quando a condição
@@ -670,6 +671,17 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         textos.push(`${nomeDe(dono.tokenId)} ganha ${Math.max(0, ganhou)} SP (${selo.nome})`)
       }
     }
+    /**
+     * L5c ("Ficou da L5b" (a)): a condição que o gatilho da vez põe e que juntou N pilhas estoura NA HORA (a mesma regra do
+     * acerto e do mestre, `estouroDasPilhas` da fatia dos selos), não no fim da vez seguinte. O texto vai junto da peça.
+     */
+    const estourouNaHora = (carta: CartaDaOrdem, personagemId: string): string => {
+      const estouro = estouroDasPilhas(novos, novos.selos ?? [], { tokenId: carta.tokenId, personagemId }, autor)
+      if (estouro === null) return ''
+      novos = { ...novos, selos: estouro.selos }
+      partes.push(...estouro.partes)
+      return ` (${estouro.notas.join('; ')})`
+    }
     /** A condição que o gatilho põe em quem o tem, pelo caminho do "Pôr selo" (a condição do nome congelada, contra, pilhas). */
     const porDoGatilho = (carta: CartaDaOrdem, personagemId: string, peca: Extract<PecaDoGatilho, { tipo: 'condicao' }>, origem: string): string => {
       const dele = fichaDe(personagemId)
@@ -683,12 +695,12 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         case 'entrou':
           novos = { ...novos, selos: entrada.selos }
           partes.push({ tipo: 'selo', seloId: selo.id, antes: null }, ...entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado })))
-          return ''
+          return estourouNaHora(carta, personagemId)
         case 'renovou':
         case 'pilha':
           novos = { ...novos, selos: entrada.selos }
           partes.push({ tipo: 'selo', seloId: entrada.antes.id, antes: entrada.antes, editado: true })
-          return ''
+          return estourouNaHora(carta, personagemId)
         case 'barrado':
           return ` (${peca.nome} não pega: ${entrada.por.nome})`
         default:

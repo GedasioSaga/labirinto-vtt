@@ -102,7 +102,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   const fatiaDasFormas = criarFormas(nucleo)
   const fatiaDosSelos = criarSelos(nucleo)
   const fatiaDoGolpe = criarGolpe(nucleo, fatiaDasFormas, fatiaDosSelos)
-  const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe)
+  const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos)
   const { prazosDaVez } = fatiaDaVez
   const fatiaDaOrdem = criarOrdem(nucleo, fatiaDaVez)
   const fatiaDaInvocacao = criarInvocacao(nucleo, fatiaDoGolpe)
