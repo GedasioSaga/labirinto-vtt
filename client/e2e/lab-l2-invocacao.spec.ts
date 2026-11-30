@@ -6,6 +6,7 @@
 // as personas do laboratório), o resto é clique, arrasto, tecla e arquivo escolhido.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { abrirArenaDoLaboratorio, arrastarFicha, palcoDaArena } from './helpers/laboratorio'
+import { alvoAcimaDoPe, longeDoRegistro, painelLongeDoRegistro } from './helpers/painelDoBando'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -172,33 +173,8 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   await page.screenshot({ path: `${PROVAS}/L2-03.png` })
 })
 
-/**
- * O painel do bando (no lugar do menu da vez) termina antes de o Registro aberto começar e nada dele vaza para o lado:
- * a borda direita da caixa do painel fica à esquerda da borda esquerda da caixa do Registro, na janela de agora.
- */
-async function painelLongeDoRegistro(page: Page, painel: Locator): Promise<void> {
-  await longeDoRegistro(page, painel, 'o painel do bando')
-  // Nome comprido corta com reticências: nada do painel pede rolagem para o lado.
-  expect(await painel.evaluate((caixa) => caixa.scrollWidth - caixa.clientWidth)).toBeLessThanOrEqual(0)
-}
-
 /** As conferências do S0 seguem depois de um vermelho, para a rodada vermelha mostrar todos de uma vez. */
 const suave = expect.configure({ soft: true })
-
-/** A borda direita da caixa fica à esquerda da borda esquerda do Registro aberto, na janela de agora. */
-async function longeDoRegistro(page: Page, caixa: Locator, oQue: string): Promise<void> {
-  const caixaDoRegistro = page.locator('.bt-faixa__registro')
-  await expect(caixaDoRegistro).toBeVisible()
-  // `poll`: depois de mudar a janela, a faixa e o menu se medem de novo (ResizeObserver) antes de assentar.
-  await suave
-    .poll(async () => {
-      const daCaixa = await caixa.boundingBox()
-      const doRegistro = await caixaDoRegistro.boundingBox()
-      if (daCaixa === null || doRegistro === null) return Number.POSITIVE_INFINITY
-      return Math.round(daCaixa.x + daCaixa.width - doRegistro.x)
-    }, { message: `a direita de "${oQue}" passa da esquerda do Registro (px)` })
-    .toBeLessThanOrEqual(0)
-}
 
 /** "OUTRO LADO" e "vida 410/450" na mira: cada etiqueta numa linha só e inteira dentro do cartaz do alvo. */
 async function etiquetasInteiras(caixa: Locator): Promise<void> {
@@ -236,21 +212,6 @@ async function nomesCortados(caixa: Locator): Promise<void> {
     }),
   )
   suave(leitura, 'o nome comprido do membro deveria cortar com reticências e deixar o número à vista').toEqual(leitura.map(() => ({ corta: true, numeroAVista: true })))
-}
-
-/** S1: o cartaz do alvo termina acima do pé da mira (o Atacar preso), sem rolar o painel. */
-async function alvoAcimaDoPe(painel: Locator, nomeDoAlvo: string): Promise<void> {
-  const cartaz = painel.locator('.bt-mira .bt-alvo').filter({ hasText: nomeDoAlvo })
-  const pe = painel.locator('.bt-mira__pe')
-  await expect(cartaz).toBeVisible()
-  await suave
-    .poll(async () => {
-      const doCartaz = await cartaz.boundingBox()
-      const doPe = await pe.boundingBox()
-      if (doCartaz === null || doPe === null) return Number.POSITIVE_INFINITY
-      return Math.round(doCartaz.y + doCartaz.height - doPe.y)
-    }, { message: 'o alvo da mira do bando passa por baixo do pé preso (px)' })
-    .toBeLessThanOrEqual(0)
 }
 
 /** S1: na carta do bando da faixa, o nome de cada membro corta com reticências e o número dele fica inteiro à vista. */
