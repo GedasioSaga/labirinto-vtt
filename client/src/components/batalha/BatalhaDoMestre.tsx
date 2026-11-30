@@ -6,7 +6,8 @@ import { EscolhaDoAliado, PedidosDeAjuda, type AjudaNaTela } from './PedidosDeAj
 import { escolhaDaAjuda, type EscolhaDaAjuda } from '../../lib/batalha/requisitos/ajuda'
 import { aliadosNaLuta, equipeDe, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
-import { cartaoDoPedido, contextoDosRequisitos, vizinhosDaTela } from '../../lib/batalha/requisitos/montar'
+import { cartaoDoPedido, contextoDosRequisitos, nomesDosSelos, vizinhosDaTela } from '../../lib/batalha/requisitos/montar'
+import { comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
 import { motivoDoEvoluir, portaoDoEvoluir } from '../../lib/batalha/escolhaEEvolucao'
 import { nivelDoContador } from '../../lib/batalha/contador'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
@@ -217,7 +218,8 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   const arma = armaPadraoNaBatalha(personagem, combate)
   // Tipos de habilidade F2: os selos do NPC somam na conta (a mesma `bonusDaBatalha` do jogador e da caixa).
   // REQUISITOS C: o ganho dos acumuladores soma no dano (a mesma conta do host).
-  const bonus = comOBonusDosAcumuladores(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, combate)
+  // L4 (SOS 1): e o Muda atributo das passivas com "Enquanto" que valem agora (a mesma conta do host).
+  const bonus = comOBonusDosAcumuladores(comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, combate, nomesDosSelos(turnos.selos, carta.tokenId)), personagem, combate)
   // Conserto das fichas F1 (S4): Atordoado ou Paralisado só passa a vez; tudo apaga com o motivo, menos o Encerrar.
   const trava = travaDoToken(turnos.selos, carta.tokenId)
   // REQUISITOS C e G: o mestre vê tudo: o que falta apaga com o motivo, e ele usa mesmo assim (a leitura da tira).

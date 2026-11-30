@@ -6,7 +6,7 @@ import { CONDICAO_DO_TIPO } from './mecanica/golpe'
 import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type LadoDoEfeito, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
-import type { AcaoDaTecnica, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
+import type { AcaoDaTecnica, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, ParteDoBonus, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
 import { textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DesvioDoInvocado, type DuracaoDoInvocado, type ForcaDoUltra, type MoldeDoInvocado, type MoverDaResposta, type NumeroDaInvocacao, type TamanhoDoInvocado, type VoltaDoGolpe } from './mecanica/pecas'
 export { textoDaVolta, type VoltaDoGolpe }
 import { CAMPO_DO_DANO, normalizar } from './formula'
@@ -15,6 +15,8 @@ import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
 import type { FormaDaArea, QuemEntraNaArea } from './area'
 import { motivoDasRespostas, type OpcaoDaPergunta, type PerguntaNaHora, type RespostasDoPedido } from './perguntaNaHora'
 import { PREFIXO_DA_PERGUNTA_DA_SUBIDA, PREFIXO_DA_RESPOSTA, type ValeEmDoGolpe } from './requisitos/modelo'
+import { enquantoVale, type SoSe } from './requisitos/soSe'
+import type { QuemUsaNoContexto } from './requisitos/contexto'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 import { temEtiqueta } from './etiquetas'
 import type { QuandoOGatilhoDispara } from './mecanica/pecas'
@@ -123,6 +125,8 @@ export interface RacaAMao {
   somaNosFisicos?: number
   /** D3 (Passiva de raça "quem o dono acerta não pode desviar"): a reação de quem o dono acerta não esquiva. */
   alvoNaoDesvia?: true
+  /** L4 (SOS 1): o "Enquanto" da peça: a raça inteira só vale enquanto o estado do dono for verdade (`enquantoVale`). */
+  enquanto?: SoSe
 }
 
 /** F2 (fatia E): a técnica corpo a corpo. `somaDaRaca`: soma o dano corpo a corpo da raça (o Chute já escreve o +20 de Ogro: `false`). */
@@ -283,7 +287,8 @@ export interface ResisteAMao {
   nome: string
   contra: readonly CategoriaDoTeste[]
   como: 'vantagem' | 'imune'
-  enquanto?: { acumulador: { id?: string; nome: string }; nivel: number }
+  /** L4 (SOS 1): o "Enquanto" (o `enquanto` de antes da peça vira o estado "contador" daqui); ausente = sempre. */
+  enquanto?: SoSe
   testaSempre?: { atributoId: string; cd: number }
 }
 
@@ -408,6 +413,15 @@ export interface GatilhoAMao {
   /** Kit magnético (E2): só no golpe que passa neste filtro (`golpeVale`); ausente = todo golpe. */
   se?: ValeEmDoGolpe
   efeitos: readonly EfeitoDoGatilhoAMao[]
+  /** L4 (SOS 1): o "Enquanto": só dispara enquanto o estado do dono for verdade; ausente = sempre. */
+  enquanto?: SoSe
+}
+
+/** L4 (SOS 1): o Muda atributo da passiva: soma no dono (os `mods`, pelo id do motor), enquanto o "Enquanto" valer. */
+export interface AtributosDaPassivaAMao {
+  nome: string
+  mods: readonly { alvo: string; delta: number }[]
+  enquanto?: SoSe
 }
 
 /**
@@ -530,6 +544,8 @@ export interface DevolveAMao {
 export interface MecanicaAMao {
   /** Para quem lê a tabela: "Corta Cenoura (Jimboy)". */
   nome: string
+  /** L4 (SOS 1): o Muda atributo da passiva montada (`atributosDasPassivas`). */
+  atributosDaPassiva?: AtributosDaPassivaAMao
   /** D3 (Pergunta na hora): para NPC vale a primeira resposta de cada pergunta (ausente = o mestre responde). */
   npcRespondeAPrimeira?: true
   /** D3 e D7: o Imbuir da técnica "Ligar e manter" ligada. */
@@ -1674,18 +1690,38 @@ export function moverDoGolpe(cartao: ChaveDaMecanica, respostas: RespostasDoPedi
   return base
 }
 
-/** F2 (fatia E): a raça do dono na tabela (a primeira chave com `raca`); `null` = a raça não faz nada no app. */
-export function racaDoDono(chaves: readonly ChaveDaMecanica[]): RacaAMao | null {
+/**
+ * F2 (fatia E): a raça do dono na tabela (a primeira chave com `raca` que vale agora); `null` = a raça não faz nada no
+ * app. L4 (SOS 1): a raça com "Enquanto" só vale com o retrato do dono (`dono`) cumprindo o estado; sem retrato, não liga.
+ */
+export function racaDoDono(chaves: readonly ChaveDaMecanica[], dono: QuemUsaNoContexto | null = null): RacaAMao | null {
   for (const chave of chaves) {
     const raca = mecanicaDoCartao(chave)?.raca
-    if (raca !== undefined) return raca
+    if (raca !== undefined && enquantoVale(raca.enquanto, dono)) return raca
   }
   return null
 }
 
+/**
+ * L4 (SOS 1): o que o Muda atributo das passivas montadas do dono soma AGORA, por alvo do mod (o "Enquanto" conferido
+ * nesta leitura com o retrato do dono, montado só quando alguma passiva tem "Enquanto"). Nenhuma = `{}`.
+ */
+export function bonusDasPassivas(chaves: readonly ChaveDaMecanica[], donoAgora: () => QuemUsaNoContexto | null): Record<string, ParteDoBonus[]> {
+  const bonus: Record<string, ParteDoBonus[]> = {}
+  let dono: QuemUsaNoContexto | null | undefined
+  for (const chave of chaves) {
+    const atributos = mecanicaDoCartao(chave)?.atributosDaPassiva
+    if (atributos === undefined) continue
+    if (atributos.enquanto !== undefined && dono === undefined) dono = donoAgora()
+    if (!enquantoVale(atributos.enquanto, dono ?? null)) continue
+    for (const mod of atributos.mods) bonus[mod.alvo] = [...(bonus[mod.alvo] ?? []), { nome: atributos.nome, delta: mod.delta }]
+  }
+  return bonus
+}
+
 /** F2 (fatia E, Superioridade do Ogro): o dano recebido que a raça tira; `null` = nenhum. */
-export function reducaoDaRaca(personagem: Pick<Personagem, 'id' | 'abas' | 'escolhas'>): { nome: string; porcento: number } | null {
-  return racaDoDono(chavesDoDono(personagem))?.reducao ?? null
+export function reducaoDaRaca(personagem: Pick<Personagem, 'id' | 'abas' | 'escolhas'>, dono: QuemUsaNoContexto | null = null): { nome: string; porcento: number } | null {
+  return racaDoDono(chavesDoDono(personagem), dono)?.reducao ?? null
 }
 
 /**
@@ -1693,8 +1729,8 @@ export function reducaoDaRaca(personagem: Pick<Personagem, 'id' | 'abas' | 'esco
  * Defender e Receber), menos na ficha com `esquivaNormal` (a Ryoko). Vazio =
  * nenhuma.
  */
-export function saidasTiradasDoDono(chaves: readonly ChaveDaMecanica[]): SaidaDaReacao[] {
-  if (racaDoDono(chaves)?.soDefende !== true) return []
+export function saidasTiradasDoDono(chaves: readonly ChaveDaMecanica[], dono: QuemUsaNoContexto | null = null): SaidaDaReacao[] {
+  if (racaDoDono(chaves, dono)?.soDefende !== true) return []
   return chaves.some((chave) => mecanicaDoCartao(chave)?.esquivaNormal === true) ? [] : ['esquiva', 'contra']
 }
 
@@ -1709,8 +1745,8 @@ export function corpoACorpoDe(cartao: ChaveDaMecanica): CorpoACorpoAMao | null {
  * (sem arma, ou arma que não atira nem é de arremesso); a técnica soma só
  * com `corpoACorpo.somaDaRaca`.
  */
-export function somaCorpoACorpo(chaves: readonly ChaveDaMecanica[], cartaoId: ChaveDaMecanica | null, atacarCorpoACorpo: boolean): number {
-  const soma = racaDoDono(chaves)?.somaCorpoACorpo ?? 0
+export function somaCorpoACorpo(chaves: readonly ChaveDaMecanica[], cartaoId: ChaveDaMecanica | null, atacarCorpoACorpo: boolean, dono: QuemUsaNoContexto | null = null): number {
+  const soma = racaDoDono(chaves, dono)?.somaCorpoACorpo ?? 0
   if (soma <= 0) return 0
   if (cartaoId === null) return atacarCorpoACorpo ? soma : 0
   return corpoACorpoDe(cartaoId)?.somaDaRaca === true ? soma : 0
@@ -2070,15 +2106,15 @@ export function selosDasRespostas(cartao: ChaveDaMecanica, respostas: RespostasD
  * no Atacar (`tecnica` `null`), na técnica que bate Impacto, Cortante ou Perfurante (`bate`, já com a
  * resposta) e na técnica corpo a corpo da tabela. 0 = a raça não soma nos físicos.
  */
-export function somaNosFisicos(chaves: readonly ChaveDaMecanica[], tecnica: ChaveDaMecanica | null, bate: TipoQueBate | null): number {
-  const soma = racaDoDono(chaves)?.somaNosFisicos ?? 0
+export function somaNosFisicos(chaves: readonly ChaveDaMecanica[], tecnica: ChaveDaMecanica | null, bate: TipoQueBate | null, dono: QuemUsaNoContexto | null = null): number {
+  const soma = racaDoDono(chaves, dono)?.somaNosFisicos ?? 0
   if (soma <= 0) return 0
   return tecnica === null || bate !== null || corpoACorpoDe(tecnica) !== null ? soma : 0
 }
 
 /** D3 (a Passiva de raça "quem o dono acerta não pode desviar"): as saídas que a raça de quem ATACOU tira de quem reage. Vazio = nenhuma. */
-export function saidasTiradasPeloAtacante(chavesDoAtacante: readonly ChaveDaMecanica[]): SaidaDaReacao[] {
-  return racaDoDono(chavesDoAtacante)?.alvoNaoDesvia === true ? ['esquiva'] : []
+export function saidasTiradasPeloAtacante(chavesDoAtacante: readonly ChaveDaMecanica[], atacante: QuemUsaNoContexto | null = null): SaidaDaReacao[] {
+  return racaDoDono(chavesDoAtacante, atacante)?.alvoNaoDesvia === true ? ['esquiva'] : []
 }
 
 /** D10 (a peça Marca): a marca que a técnica deixa; `null` = a técnica não tem a peça (a de texto segue por `lerMarca`). */

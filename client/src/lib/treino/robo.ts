@@ -41,6 +41,8 @@ import { pedidoComACondicao } from '../condicoes/seloResultante'
 import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
+import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
+import { nomesDosSelos } from '../batalha/requisitos/montar'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReacao'
@@ -712,7 +714,8 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
   if (alvo === undefined) return null
   const combate = turnos.combate?.[personagem.id]
   const acoes = acoesDe(personagem)
-  const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
+  // L4 (SOS 1): o Muda atributo das passivas com "Enquanto" que valem agora entra na conta, como na tela do mestre.
+  const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, combate, nomesDosSelos(turnos.selos, carta.tokenId)) ?? {}
   const armas = armasUtilizaveis(personagem, combate)
   const armasDoMenu: readonly (ArmaDaFicha | null)[] = armas.length > 0 ? armas : [null]
   const vez: VezDoRobo & { acoes: A } = {

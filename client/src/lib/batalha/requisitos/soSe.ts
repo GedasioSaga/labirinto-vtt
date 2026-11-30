@@ -1,5 +1,5 @@
 import { avaliarRequisitos } from './avaliar'
-import type { ContextoDosRequisitos } from './contexto'
+import type { ContextoDosRequisitos, QuemUsaNoContexto } from './contexto'
 import { fraseDoRequisito } from './frases'
 import { requisitoSoltoLido } from './ler'
 import type { Requisito, TipoDeRequisito } from './modelo'
@@ -55,6 +55,15 @@ export function soSeVale(soSe: SoSe | undefined, ctx: ContextoDosRequisitos): bo
   if (soSe === undefined || soSe.length === 0) return true
   const avaliacao = avaliarRequisitos({ todos: soSe }, ctx)
   return avaliacao.veredito === 'cumpre' && avaliacao.itens.every((item) => item.estado === 'ok')
+}
+
+/**
+ * L4 (SOS 1): o "Enquanto" da passiva, conferido a cada leitura com o retrato de quem tem a passiva (`retratoDoDono`,
+ * `montar.ts`). Sem "Enquanto" = vale sempre; sem retrato (quem lê não sabe o estado do dono) = não liga, como o "Só se".
+ */
+export function enquantoVale(enquanto: SoSe | undefined, dono: QuemUsaNoContexto | null): boolean {
+  if (enquanto === undefined || enquanto.length === 0) return true
+  return dono !== null && soSeVale(enquanto, { quemUsa: dono })
 }
 
 /** A frase do resumo: "só se alvo com vida abaixo de 30%" ou "enquanto vida abaixo de 30%". */

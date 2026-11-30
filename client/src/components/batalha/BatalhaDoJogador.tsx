@@ -10,7 +10,8 @@ import { reacoesDoJogador, reacoesParaOAlvo, reacoesPorPerto } from '../../lib/b
 import type { VezEsperada } from '../../lib/batalha/ponte'
 import { bonusDaBatalha, bonusDaReacao, type SeloQueSoma } from '../../lib/batalha/selos'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
-import { cartaoDoPedido, contextoDoMenuDoJogador, vizinhosDaTela, type AliadoDaTela } from '../../lib/batalha/requisitos/montar'
+import { cartaoDoPedido, contextoDoMenuDoJogador, nomesDosSelos, vizinhosDaTela, type AliadoDaTela } from '../../lib/batalha/requisitos/montar'
+import { comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
 import { formasNoMenu } from '../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../lib/batalha/mecanica/formaDoMestre'
 import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type EfeitoParaJogador, type EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
@@ -305,7 +306,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     // Construtor C8: a arma padrão da ficha entra no "Dano da arma" das técnicas (sem padrão, a 1ª levada).
     const arma = armaPadraoNaBatalha(personagem, combate)
     // REQUISITOS C: o ganho dos acumuladores dele soma no dano (a mesma conta do host).
-    const bonus = comOBonusDosAcumuladores(bonusDaBatalha(selosQueSomam, cartaQueAge.tokenId), personagem, combate)
+    // L4 (SOS 1): e o Muda atributo das passivas com "Enquanto" que valem agora (a mesma conta do host).
+    const bonus = comOBonusDosAcumuladores(comOBonusDasPassivas(bonusDaBatalha(selosQueSomam, cartaQueAge.tokenId), personagem, sistema, combate, nomesDosSelos(selosQueSomam, cartaQueAge.tokenId)), personagem, combate)
     // REQUISITOS C: o que o recorte deixa ver dos requisitos (o que falta apaga com o motivo; o host confere tudo).
     // REQUISITOS E: no treino do Lobby o pedido ao aliado apaga com "Só na mesa".
     const doMenu = personagem !== null && sistema !== null ? contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate) : undefined

@@ -12,7 +12,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, devolveCombinavel, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
@@ -862,12 +862,14 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return fraseDaTransformacao(peca, mecanica, ficha)
     case 'status': {
       const onde = peca.quem === 'si' ? 'No dono' : peca.quem === 'aliado' ? 'Num aliado' : 'Em todos os aliados'
+      // L4 (SOS 1): na passiva, os números valem enquanto ela valer (sem tempo; o "Enquanto" vai na frente).
+      const naPassiva = mecanica.uso === 'passiva'
       const itens = peca.itens.map((item) => {
         const quanto = item.modo === 'fixo' ? comSinal(item.valor) : `${comSinal(item.porcento)}% da ${nomeDoAtributoNaFrase(item.de, ficha)}`
-        const tempo = item.dura === 'turnos' ? `por ${turnosNaFrase(item.turnos)}` : item.dura === 'batalha' ? 'até o fim da batalha' : 'para sempre (grava na ficha)'
-        return `${nomeDoAtributoNaFrase(atributoNoMotor(item.atributo), ficha)} ${quanto} ${tempo}`
+        const tempo = naPassiva ? '' : item.dura === 'turnos' ? ` por ${turnosNaFrase(item.turnos)}` : item.dura === 'batalha' ? ' até o fim da batalha' : ' para sempre (grava na ficha)'
+        return `${nomeDoAtributoNaFrase(atributoNoMotor(item.atributo), ficha)} ${quanto}${tempo}`
       })
-      return `${onde}, ao usar: ${itens.join('; ')}.`
+      return `${onde}, ${naPassiva ? 'sempre' : 'ao usar'}: ${itens.join('; ')}.`
     }
     case 'diminui':
       return fraseDoDiminui(peca, mecanica, ficha)
@@ -905,7 +907,13 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
 
 /** Versão 5 (PLANO.md decisão 2): as frases das peças novas, na ordem do cartão (o cartão se escreve sozinho). */
 export function frasesDasPecas(mecanica: MecanicaV1, ficha?: FichaDaPrevia): string[] {
-  return (mecanica.pecas ?? []).map((peca) => fraseDaPeca(peca, mecanica, ficha))
+  return (mecanica.pecas ?? []).map((peca) => {
+    const frase = fraseDaPeca(peca, mecanica, ficha)
+    // L4 (SOS 1): "Enquanto vida abaixo de 30%: no dono, sempre: Força +20."
+    if (!levaEnquanto(peca) || peca.soSe === undefined) return frase
+    const enquanto = fraseDoSoSe(peca.soSe, 'passiva')
+    return `${enquanto.charAt(0).toLocaleUpperCase('pt-BR')}${enquanto.slice(1)}: ${frase.charAt(0).toLocaleLowerCase('pt-BR')}${frase.slice(1)}`
+  })
 }
 
 /** O resumo inteiro, na ordem dos blocos do editor. */

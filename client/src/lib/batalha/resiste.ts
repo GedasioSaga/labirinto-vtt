@@ -2,6 +2,8 @@ import type { VantagemDoDado } from './combate'
 import type { ContraDaDisputa, QuemRola } from './disputa'
 import type { CategoriaDoTeste } from './mecanica/pecas'
 import type { ResisteAMao } from './mecanicasAMao'
+import type { QuemUsaNoContexto } from './requisitos/contexto'
+import { enquantoVale } from './requisitos/soSe'
 
 /**
  * A RESISTÊNCIA NOS TESTES COM CATEGORIA (kit magnético, docs/design/kit-magnetico/PLANO.md D7, E3): um teste só
@@ -20,14 +22,15 @@ export interface ResistenciaNoTeste {
 
 /**
  * A Resiste que vale no teste da `categoria`, entre as do dono (`resistes`, na ordem das chaves): a imune vence a de
- * vantagem; `nivelDe` = o nível de agora do acumulador do "enquanto". `null` = nenhuma vale.
+ * vantagem; `dono` = o retrato de agora de quem testa (o "Enquanto", com o acumulador de antes como estado "contador",
+ * L4 SOS 1). `null` = nenhuma vale.
  */
-export function resistenciaPelasPecas(resistes: readonly ResisteAMao[], categoria: CategoriaDoTeste | undefined, nivelDe: (acumulador: { id?: string; nome: string }) => number): ResistenciaNoTeste | null {
+export function resistenciaPelasPecas(resistes: readonly ResisteAMao[], categoria: CategoriaDoTeste | undefined, dono: QuemUsaNoContexto | null): ResistenciaNoTeste | null {
   if (categoria === undefined) return null
   let comVantagem: ResistenciaNoTeste | null = null
   for (const resiste of resistes) {
     if (!resiste.contra.includes(categoria)) continue
-    if (resiste.enquanto !== undefined && nivelDe(resiste.enquanto.acumulador) < resiste.enquanto.nivel) continue
+    if (!enquantoVale(resiste.enquanto, dono)) continue
     if (resiste.como === 'imune') return { como: 'imune', nome: resiste.nome }
     comVantagem ??= { como: 'vantagem', nome: resiste.nome }
   }
@@ -35,10 +38,10 @@ export function resistenciaPelasPecas(resistes: readonly ResisteAMao[], categori
 }
 
 /** O "testa sempre" da Resiste que vale na `categoria` (até o deslocamento sem teste pede um); `null` = nenhum. */
-export function testeSemprePelasPecas(resistes: readonly ResisteAMao[], categoria: CategoriaDoTeste, nivelDe: (acumulador: { id?: string; nome: string }) => number): { atributoId: string; cd: number; nome: string } | null {
+export function testeSemprePelasPecas(resistes: readonly ResisteAMao[], categoria: CategoriaDoTeste, dono: QuemUsaNoContexto | null): { atributoId: string; cd: number; nome: string } | null {
   for (const resiste of resistes) {
     if (resiste.testaSempre === undefined || !resiste.contra.includes(categoria)) continue
-    if (resiste.enquanto !== undefined && nivelDe(resiste.enquanto.acumulador) < resiste.enquanto.nivel) continue
+    if (!enquantoVale(resiste.enquanto, dono)) continue
     return { ...resiste.testaSempre, nome: resiste.nome }
   }
   return null

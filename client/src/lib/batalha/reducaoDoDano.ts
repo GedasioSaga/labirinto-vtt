@@ -4,7 +4,8 @@ import { rankDoValor, type SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { reducaoDaRaca } from './mecanicasAMao'
 import { efeitosDasFormasLigadas } from './transformacao'
-import type { SeloDaBatalha } from './combate'
+import type { CombateDoPersonagem, SeloDaBatalha } from './combate'
+import { retratoDoDono } from './requisitos/montar'
 import { comportamentoDoSelo, regrasDoSelo } from './condicoes'
 import { NOMES_DOS_TIPOS_DE_DANO, type TipoDoGolpe } from '../condicoes/modelo'
 
@@ -56,11 +57,12 @@ export function reducaoDaDeterminacao(personagem: Personagem, sistema: SistemaDe
  * E, Superioridade do Ogro: −30% em tudo, `mecanicasAMao.ts`), Determinação.
  * Nenhum: lista vazia.
  */
-export function reducoesDoDano(personagem: Personagem, sistema: SistemaDeRpg): ReducaoDoDano[] {
+export function reducoesDoDano(personagem: Personagem, sistema: SistemaDeRpg, combate?: CombateDoPersonagem, selos?: readonly string[]): ReducaoDoDano[] {
   const reducoes: ReducaoDoDano[] = []
   const { reducaoDoDano, formaDaReducao } = efeitosDasFormasLigadas(personagem, sistema)
   if (reducaoDoDano > 0) reducoes.push({ nome: formaDaReducao ?? 'forma', porcento: reducaoDoDano })
-  const raca = reducaoDaRaca(personagem)
+  // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora (a vida da ficha; o combate e os selos quando quem lê os tem).
+  const raca = reducaoDaRaca(personagem, retratoDoDono(personagem, sistema, combate, selos))
   if (raca !== null && raca.porcento > 0) reducoes.push(raca)
   const determinacao = reducaoDaDeterminacao(personagem, sistema)
   if (determinacao > 0) reducoes.push({ nome: 'Determinação', porcento: determinacao })

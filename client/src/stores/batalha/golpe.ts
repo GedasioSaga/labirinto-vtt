@@ -99,7 +99,7 @@ import { nomeDaAcaoDaAjuda, pedirAjuda, pedirAoMestre } from './ajuda'
 import type { AceitesDoPedido } from '../../lib/batalha/requisitos/ajuda'
 import type { AcaoDaAjuda } from '../../lib/batalha/combate'
 import { basesQueVoltamAoUsar, semEvoluida } from '../../lib/batalha/escolhaEEvolucao'
-import { contextoDosRequisitos } from '../../lib/batalha/requisitos/montar'
+import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import { motivoDoPortao, portaoDosRequisitos, testesQuePassam, type RequisitoDeTeste, type ResultadoDoPortao } from '../../lib/batalha/requisitos/portao'
 import { perdeAAcaoNosTestes, rolarOsTestes, testesDoPortao, textoDosTestes, type TesteRolado } from '../../lib/batalha/requisitos/testes'
 import type { Personagem } from '../../lib/personagem'
@@ -318,7 +318,7 @@ function acertoComOsCortes(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: Go
   // Fase 5: e o selo montado com regra de dano recebido (−20% a menos, +50% a mais), por último.
   // Rework das condições (E3): o dano de um tipo só pelos tipos do golpe (Congelado: Impacto +50%) e o dano causado de quem bate (Amedrontado −20%).
   const dosSelosDoAlvo = reducoesDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos)
-  const doAlvo = [...reducoesDoDano(dele, sistema), ...dosSelosDoAlvo]
+  const doAlvo = [...reducoesDoDano(dele, sistema, acerto.turnos.combate?.[dele.id], nomesDosSelos(acerto.turnos.selos, alvo.tokenId)), ...dosSelosDoAlvo]
   // Pedido de 27/11/2026: a raça com 100%, a condição Intangível e o "Anula o dano" da passiva, pela mesma função.
   const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal })
   const anulado = anulacao !== null && anulacao.anulou ? acertoAnulado(mesa, acerto, dele.id, anulacao, contexto.quem) : null
@@ -980,7 +980,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             // Kit magnético (E3): a Resiste do alvo (a Âncora) no teste com categoria, pelo nível de agora dos acumuladores dele.
             resistenciaDoAlvo: (alvo, categoria) => {
               const dele = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
-              return resistenciaDaFicha(dele, dele === undefined ? undefined : turnos.combate?.[dele.id], categoria)
+              return resistenciaDaFicha(dele, dele === undefined ? undefined : turnos.combate?.[dele.id], categoria, ctx.sistema, nomesDosSelos(turnos.selos, alvo.tokenId))
             },
           })
     const lancado = usado?.lancado ?? bruto
@@ -1620,7 +1620,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             const doAlvo = personagens.find((candidato) => candidato.id === alvo.personagemId)
             // Rework das habilidades (D3, a Passiva de raça): e a raça de quem atacou que não deixa desviar ("quem ele acerta não esquiva").
             const doAtacante = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
-            const daRaca = [...(doAlvo === undefined ? [] : saidasTiradasDoDono(chavesDoDono(doAlvo))), ...(doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante)))]
+            // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora de cada um.
+            const retrato = (ficha: Personagem, tokenId: string) => retratoDoDono(ficha, mesa.sistema(), turnos.combate?.[ficha.id], nomesDosSelos(turnos.selos, tokenId))
+            const daRaca = [...(doAlvo === undefined ? [] : saidasTiradasDoDono(chavesDoDono(doAlvo), retrato(doAlvo, alvo.tokenId))), ...(doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retrato(doAtacante, golpe.atacanteTokenId)))]
             if (alvo.rolagem === undefined || daRaca.includes(pedido.saida) || !saidasComOsSelos(saidasDaRolagem(alvo.rolagem), selosDoToken(turnos.selos, alvo.tokenId)).includes(pedido.saida)) return false
             saida = pedido.saida
           }

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { MecanicaV1, UsoDaMecanica } from '../../../lib/batalha/mecanica/modelo'
 import { trocarUso } from '../../../lib/batalha/mecanica/modelos'
-import { GATILHOS_MAX, motivoDasPecasComOUso, pecaNova, PECAS_MAX, type FamiliaDaPeca, type PecaDaMecanica } from '../../../lib/batalha/mecanica/pecas'
+import { comOEnquanto, GATILHOS_MAX, levaEnquanto, motivoDasPecasComOUso, pecaNova, PECAS_MAX, type FamiliaDaPeca, type PecaDaMecanica } from '../../../lib/batalha/mecanica/pecas'
+import { SoSe } from '../blocos/SoSe'
 import { acumuladorParaGuardar, lerAcumulador } from '../../../lib/batalha/requisitos/ler'
 import type { AcumuladorDaFicha } from '../../../lib/batalha/requisitos/modelo'
 import type { CartaoDaFicha, Personagem } from '../../../lib/personagem'
@@ -143,6 +144,10 @@ export function PecasDaHabilidade({ mecanica, cartao, personagem, sistema, onMud
                 onTirar={() => tirar(indice)}
               >
                 <Componente peca={peca} mecanica={mecanica} aoMudar={(nova) => trocarNa(indice, nova)} aoMudarAMecanica={(nova) => onMudar(nova)} arredores={arredores} />
+                {/* L4 (SOS 1): o "Enquanto" da passiva, o mesmo componente do "Só se" do golpe (uma coisa, um lugar). */}
+                {mecanica.uso === 'passiva' && levaEnquanto(peca) && (
+                  <SoSe onde="passiva" estados={peca.soSe} ficha={{ personagem, sistema }} cartaoId={cartao.id} de={entrada.nome} onChange={(soSe) => trocarNa(indice, comOEnquanto(peca, soSe))} />
+                )}
               </MolduraDaPeca>
             )
           })}

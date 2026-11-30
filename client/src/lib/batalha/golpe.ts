@@ -78,7 +78,8 @@ import { comOBonusDoGasto, comOBonusDosAcumuladores, motivoDasRespostasDasSubida
 import { atacarCorpoACorpo, bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe, type GolpeDoBonus } from './bonusDoGolpe'
 import { etiquetasDaFicha } from './etiquetas'
 import type { ContextoDosRequisitos } from './requisitos/contexto'
-import { contextoDosRequisitos } from './requisitos/montar'
+import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from './requisitos/montar'
+import { comOBonusDasPassivas } from './passivaEnquanto'
 import { motivoDoPortao, portaoDosRequisitos, spPagoPeloAliado, type ResultadoDoPortao } from './requisitos/portao'
 import { blocoDoCartao, motivoDoSoLigaPor } from './requisitos/partes'
 import {
@@ -501,11 +502,13 @@ function motivoDoAtacarComArmaMontada(ctx: ContextoDoGolpe, pedido: Extract<Pedi
  * de AGORA: o golpe que gasta o acumulador conta o dano pelo nível de antes do gasto (decisão de 23/11).
  * O "Vale em" (28/11/2026): só as partes do dano que valem NESTE golpe (`bonusParaOGolpe`), como na tela.
  */
-export function bonusDeQuemAge(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem'>, golpe: GolpeDoBonus, gastos: readonly GastoDoAcumulador[] = []): BonusDaBatalha | undefined {
+export function bonusDeQuemAge(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | 'personagem' | 'sistema'>, golpe: GolpeDoBonus, gastos: readonly GastoDoAcumulador[] = []): BonusDaBatalha | undefined {
   const personagemId = ctx.carta.personagemId
   const combate = personagemId === null ? undefined : ctx.turnos.combate?.[personagemId]
+  // L4 (SOS 1): o Muda atributo das passivas com "Enquanto", conferido nesta leitura (o Limiar Sangrento).
+  const comAsPassivas = comOBonusDasPassivas(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, ctx.sistema, combate, nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId))
   // Kit magnético (E2): o dano do acumulador "pelo que gastou" entra só no golpe que gasta, pelo gasto do portão.
-  return bonusParaOGolpe(comOBonusDoGasto(comOBonusDosAcumuladores(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, combate), ctx.personagem, gastos), golpe)
+  return bonusParaOGolpe(comOBonusDoGasto(comOBonusDosAcumuladores(comAsPassivas, ctx.personagem, combate), ctx.personagem, gastos), golpe)
 }
 
 /** Kit magnético (E2): o que o portão do pedido gasta dos acumuladores (com a escolha na hora); não passa = nada. */
@@ -1296,7 +1299,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // Cortante ou Perfurante (o tipo que a resposta der vence o gravado).
   const daTecnicaNaRaca = pedido.tipo === 'atacar' ? null : (tecnica?.cartao ?? null)
   const bate = daTecnicaNaRaca === null ? null : (bateDasRespostas(daTecnicaNaRaca, respostas) ?? bateDoCartao(daTecnicaNaRaca))
-  const daRaca = pedido.tipo === 'atacar' || tecnica !== null ? somaCorpoACorpo(cartoes, daTecnicaNaRaca, atacarCorpoACorpo(arma)) + somaNosFisicos(cartoes, daTecnicaNaRaca, bate) : 0
+  // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora de quem bate.
+  const donoDaRaca = personagem === null ? null : retratoDoDono(personagem, sistema, ctx.turnos.combate?.[personagem.id], nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId))
+  const daRaca = pedido.tipo === 'atacar' || tecnica !== null ? somaCorpoACorpo(cartoes, daTecnicaNaRaca, atacarCorpoACorpo(arma), donoDaRaca) + somaNosFisicos(cartoes, daTecnicaNaRaca, bate, donoDaRaca) : 0
   // F2b (Imbuir Fogo do Siegfried): o +10 da resposta soma por cima da fórmula (a da arma escolhida), em cada alvo.
   const doFogo = tecnica === null ? 0 : somaDasRespostas(tecnica.cartao, respostas)
   // ITENS REFEITOS, E6c: o Dano extra que conta soma em cada alvo (o igual ao dano de cima já ficou de fora, decisão 14),

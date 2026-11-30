@@ -198,6 +198,30 @@ export function contextoDoMenuDoJogador(personagem: Personagem, sistema: Sistema
   return { quemUsa: quem }
 }
 
+/**
+ * Laboratório L4 (SOS 1): o retrato de quem tem a passiva, para o "Enquanto" (`enquantoVale`), lido a cada vez que a
+ * passiva é lida: a vida, o Escudo, os acumuladores e as formas da ficha, e os selos dele quando quem lê sabe. Sem o
+ * sistema, só os acumuladores (a vida fica "não sei" e o "Enquanto" da vida não liga).
+ */
+export function retratoDoDono(personagem: Personagem, sistema: SistemaDeRpg | null, combate: CombateDoPersonagem | undefined, selos?: readonly string[]): QuemUsaNoContexto {
+  const quem: QuemUsaNoContexto =
+    sistema === null
+      ? {
+          tokenId: '',
+          nome: personagem.nome.trim() || 'A ficha',
+          acumuladores: acumuladoresDoPersonagem(personagem).map((def) => ({ id: def.id, nome: def.nome, nivel: nivelDoAcumulador(combate, def.id) })),
+          carga: combate?.carga ?? 0,
+          reacaoLivre: combate?.semReacao !== true,
+        }
+      : contextoDoMenuDoJogador(personagem, sistema, '', combate).quemUsa
+  return selos === undefined ? quem : { ...quem, selos }
+}
+
+/** L4 (SOS 1): os nomes dos selos que estão no token (o estado "selo" do "Enquanto", em `retratoDoDono`). */
+export function nomesDosSelos(selos: readonly { tokenId: string; nome: string }[] | undefined, tokenId: string): string[] {
+  return (selos ?? []).filter((selo) => selo.tokenId === tokenId).map((selo) => selo.nome)
+}
+
 /** A ordem da rodada: quem está antes da vez de agora já agiu (D6). */
 function jaAgiuNaRodada(turnos: TurnosDaCena, tokenId: string): boolean {
   const daVez = turnos.cartas.findIndex((carta) => carta.id === turnos.vez)

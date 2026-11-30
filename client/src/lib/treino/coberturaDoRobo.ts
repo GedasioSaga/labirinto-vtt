@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
-import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
+import type { FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
@@ -145,6 +145,19 @@ export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
 export const COBERTURA_DOS_REQUISITOS_DO_SO_SE = {
   alvoDeCostas: pula('pelas costas: a luta de teste não tem mapa nem a frente da ficha, então o "Só se" não liga (vem com o mapa no treino, B7)'),
 } satisfies Partial<Record<Requisito['tipo'], Cobertura>>
+
+/**
+ * Laboratório L4 (SOS 1): o "Enquanto" das peças da passiva. É motor: a cada leitura da passiva o host confere o estado
+ * de agora do dono (`retratoDoDono`); o robô não decide nada novo (bate como antes, e o número muda sozinho quando a vida
+ * cruza o limiar). O Muda atributo na passiva também é motor (soma no dono, sem selo). O caso do robô:
+ * lib/treino/roboDoEnquanto.test.ts (o Limiar Sangrento do Brakka, 20 lutas).
+ */
+export const COBERTURA_DO_ENQUANTO_DA_PASSIVA = {
+  raca: MOTOR,
+  status: MOTOR,
+  gatilho: MOTOR,
+  resiste: MOTOR,
+} satisfies Record<PecaComEnquanto['tipo'], Cobertura>
 
 /**
  * Laboratório L4 (FOR): as variáveis da batalha na fórmula (a vida, a máxima e a que falta, o SP, o máximo e o que falta, e
@@ -674,6 +687,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,
   requisitosDoSoSe: COBERTURA_DOS_REQUISITOS_DO_SO_SE,
+  enquantoDaPassiva: COBERTURA_DO_ENQUANTO_DA_PASSIVA,
   opcoesDaSaida: COBERTURA_DAS_OPCOES_DA_SAIDA,
   saidas: COBERTURA_DAS_SAIDAS,
   escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,

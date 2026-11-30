@@ -51,6 +51,9 @@ export function PecaResiste({ peca, aoMudar, arredores }: PropsDaPeca<'resiste'>
           onChange={(como) => aoMudar({ ...peca, como })}
         />
       </Frase>
+      {/* L4 (SOS 1, decisão do Claude): o "Enquanto…" de baixo (o mesmo do "Só se") é o lugar do estado; este controle
+          de antes só aparece na peça gravada com ele, para editar sem mudar como ela é gravada. */}
+      {enquanto !== undefined && (
       <Frase>
         <Caixa
           rotulo="Só enquanto um acumulador estiver em"
@@ -77,7 +80,7 @@ export function PecaResiste({ peca, aoMudar, arredores }: PropsDaPeca<'resiste'>
         )}
         {enquanto !== undefined && opcoesDoAcumulador.length === 0 && <Texto>{enquanto.acumulador.nome} {enquanto.nivel} ou mais</Texto>}
       </Frase>
-      {acumuladores.length === 0 && enquanto === undefined && <Nota>Sem acumulador nesta ficha: o "só enquanto" aparece quando houver um (a Carga Magnética).</Nota>}
+      )}
       <Frase>
         <Caixa
           rotulo="Testa sempre: até o deslocamento sem teste pede um"

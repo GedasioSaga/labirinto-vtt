@@ -8,6 +8,7 @@ import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao, type CondicaoN
 import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
 import { valeEmDoGolpeLido } from '../requisitos/ler'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
+import { lerSoSe, type SoSe } from '../requisitos/soSe'
 
 /**
  * AS PEÇAS DA VERSÃO 5 (rework do editor de habilidades, E1; docs/design/habilidades-rework/PLANO.md
@@ -259,6 +260,8 @@ export interface PecaGatilho {
    */
   se?: ValeEmDoGolpe
   efeitos: readonly EfeitoDoGatilho[]
+  /** L4 (SOS 1, versão 10): o "Enquanto": só dispara enquanto o estado do dono for verdade. Ausente = sempre. */
+  soSe?: SoSe
 }
 
 /** Kit magnético (E2): os gatilhos que vêm de um golpe, os únicos com o "só em" (o "Ao ser atingido" filtra pelo Anula, E4). */
@@ -277,6 +280,8 @@ export interface PecaRaca {
   naoDesvia: boolean
   /** Quem não pode desviar: o próprio dono (grande demais) ou quem o dono acerta. */
   naoDesviaQuem: 'dono' | 'alvo'
+  /** L4 (SOS 1, versão 10): o "Enquanto": a raça só vale enquanto o estado do dono for verdade. Ausente = sempre. */
+  soSe?: SoSe
 }
 
 /** Um atributo que a forma muda enquanto dura, ou que a Fadiga tira. */
@@ -339,6 +344,11 @@ export interface PecaStatus {
   tipo: 'status'
   quem: 'si' | 'aliado' | 'todos'
   itens: readonly ItemDoStatus[]
+  /**
+   * L4 (SOS 1, versão 10): na passiva, os números valem no dono enquanto o estado dele for verdade (o Limiar Sangrento:
+   * +20 de Força enquanto a vida estiver abaixo de 30%), conferidos a cada leitura. Só na passiva. Ausente = sempre.
+   */
+  soSe?: SoSe
 }
 
 /** Ao acertar, o alvo perde atributo de uma vez, por turno ou a partir de um turno (mecânica 8, D10). */
@@ -621,6 +631,11 @@ export interface PecaResiste {
   como: 'vantagem' | 'imune'
   enquanto?: { acumulador: AcumuladorDaPeca; nivel: number }
   testaSempre?: { atributo: string; cd: number }
+  /**
+   * L4 (SOS 1, versão 10): o "Enquanto" com os estados do dono (o mesmo componente do "Só se"). O `enquanto` de antes
+   * continua gravado igual e é lido como o estado "contador" deste mesmo componente (`leitura.ts`). Ausente = sempre.
+   */
+  soSe?: SoSe
 }
 
 export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste
@@ -1000,8 +1015,45 @@ function efeitoDoGatilho(valor: unknown, onde: string): EfeitoDoGatilho {
   }
 }
 
+/** L4 (SOS 1): as peças que levam o "Enquanto" na passiva. */
+export type PecaComEnquanto = PecaGatilho | PecaRaca | PecaStatus | PecaResiste
+
+export function levaEnquanto(peca: PecaDaMecanica): peca is PecaComEnquanto {
+  return peca.tipo === 'gatilho' || peca.tipo === 'raca' || peca.tipo === 'status' || peca.tipo === 'resiste'
+}
+
+/** L4 (SOS 1): a peça com o "Enquanto" novo; `undefined` tira (vale sempre, como a peça de antes). */
+export function comOEnquanto(peca: PecaComEnquanto, soSe: SoSe | undefined): PecaComEnquanto {
+  if (soSe !== undefined) return { ...peca, soSe }
+  switch (peca.tipo) {
+    case 'gatilho': {
+      const { soSe: _fora, ...sem } = peca
+      return sem
+    }
+    case 'raca': {
+      const { soSe: _fora, ...sem } = peca
+      return sem
+    }
+    case 'status': {
+      const { soSe: _fora, ...sem } = peca
+      return sem
+    }
+    case 'resiste': {
+      const { soSe: _fora, ...sem } = peca
+      return sem
+    }
+  }
+}
+
+/** L4 (SOS 1): o "Enquanto" das peças da passiva (Raça, Muda atributo, Dispara sozinha e Resiste), lido pelo componente do "Só se". */
+function enquantoDaPeca(valor: unknown, onde: string): SoSe {
+  const lido = lerSoSe(valor, 'passiva')
+  if (!lido.ok) torta(`${onde}: ${lido.motivo}`)
+  return lido.soSe
+}
+
 function lerGatilho(peca: Cru, onde: string): PecaGatilho {
-  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se'], onde)
+  soChaves(peca, ['tipo', 'quando', 'n', 'vezes', 'pergunta', 'ficaCom', 'efeitos', 'se', 'soSe'], onde)
   const partida = PECA_DE_PARTIDA.gatilho
   const quando = umDe(peca.quando ?? partida.quando, QUANDOS, `${onde} (quando)`)
   const efeitos = peca.efeitos === undefined ? partida.efeitos : lista(peca.efeitos, 1, EFEITOS_DO_GATILHO_MAX, `${onde} (efeitos)`).map((item, i) => efeitoDoGatilho(item, `${onde} (efeito ${i + 1})`))
@@ -1031,13 +1083,14 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
     // O limite dele é o do "Anula o dano" (por rodada, por batalha): o "uma vez por batalha" do gatilho não vale aqui.
     if (lido.vezes !== 'sempre') torta(`${onde}: o limite do "Ao ser atingido (antes do dano)" é o do "Anula o dano"`)
   } else if (anula > 0) torta(`${onde}: o "Anula o dano" só vale no "Ao ser atingido (antes do dano)"`)
+  if (peca.soSe !== undefined) lido.soSe = enquantoDaPeca(peca.soSe, `${onde} (enquanto)`)
   return lido
 }
 
 function lerRaca(peca: Cru, onde: string): PecaRaca {
-  soChaves(peca, ['tipo', 'corta', 'cortaPorcento', 'soma', 'somaValor', 'somaEm', 'naoDesvia', 'naoDesviaQuem'], onde)
+  soChaves(peca, ['tipo', 'corta', 'cortaPorcento', 'soma', 'somaValor', 'somaEm', 'naoDesvia', 'naoDesviaQuem', 'soSe'], onde)
   const partida = PECA_DE_PARTIDA.raca
-  return {
+  const lida: PecaRaca = {
     tipo: 'raca',
     corta: simOuNao(peca.corta ?? partida.corta, `${onde} (corta)`),
     // Pedido de 27/11/2026: até 100% (o dono não toma dano: o motor registra "Intangível", `anulaODano.ts`).
@@ -1048,6 +1101,8 @@ function lerRaca(peca: Cru, onde: string): PecaRaca {
     naoDesvia: simOuNao(peca.naoDesvia ?? partida.naoDesvia, `${onde} (não desvia)`),
     naoDesviaQuem: umDe(peca.naoDesviaQuem ?? partida.naoDesviaQuem, ['dono', 'alvo'] as const, `${onde} (quem não desvia)`),
   }
+  if (peca.soSe !== undefined) lida.soSe = enquantoDaPeca(peca.soSe, `${onde} (enquanto)`)
+  return lida
 }
 
 function modsDaForma(valor: unknown, minimo: number, onde: string): ModDaForma[] {
@@ -1137,10 +1192,12 @@ function itemDoStatus(valor: unknown, onde: string): ItemDoStatus {
 }
 
 function lerStatus(peca: Cru, onde: string): PecaStatus {
-  soChaves(peca, ['tipo', 'quem', 'itens'], onde)
+  soChaves(peca, ['tipo', 'quem', 'itens', 'soSe'], onde)
   const partida = PECA_DE_PARTIDA.status
   const itens = peca.itens === undefined ? partida.itens : lista(peca.itens, 1, ITENS_DO_STATUS_MAX, `${onde} (atributos)`).map((item, i) => itemDoStatus(item, `${onde} (linha ${i + 1})`))
-  return { tipo: 'status', quem: umDe(peca.quem ?? partida.quem, ['si', 'aliado', 'todos'] as const, `${onde} (em quem)`), itens }
+  const lida: PecaStatus = { tipo: 'status', quem: umDe(peca.quem ?? partida.quem, ['si', 'aliado', 'todos'] as const, `${onde} (em quem)`), itens }
+  if (peca.soSe !== undefined) lida.soSe = enquantoDaPeca(peca.soSe, `${onde} (enquanto)`)
+  return lida
 }
 
 function lerDiminui(peca: Cru, onde: string): PecaDiminui {
@@ -1433,7 +1490,7 @@ function lerValor(peca: Cru, onde: string): PecaValor {
 
 /** Kit magnético (E3): o Resiste da passiva (as categorias sem repetir, o "enquanto" do acumulador e o "testa sempre"). */
 function lerResiste(peca: Cru, onde: string): PecaResiste {
-  soChaves(peca, ['tipo', 'contra', 'como', 'enquanto', 'testaSempre'], onde)
+  soChaves(peca, ['tipo', 'contra', 'como', 'enquanto', 'testaSempre', 'soSe'], onde)
   const partida = PECA_DE_PARTIDA.resiste
   const contra = peca.contra === undefined ? partida.contra : lista(peca.contra, 1, CATEGORIAS_DO_TESTE.length, `${onde} (contra)`).map((item) => umDe(item, CATEGORIAS_DO_TESTE, `${onde} (contra)`))
   if (new Set(contra).size !== contra.length) torta(`${onde}: a mesma categoria duas vezes`)
@@ -1454,6 +1511,7 @@ function lerResiste(peca: Cru, onde: string): PecaResiste {
     soChaves(teste, ['atributo', 'cd'], ondeDoTeste)
     lida.testaSempre = { atributo: atributo(teste.atributo, ondeDoTeste), cd: inteiro(teste.cd, 1, CD_DO_RESISTE_MAX, `${ondeDoTeste} (CD)`) }
   }
+  if (peca.soSe !== undefined) lida.soSe = enquantoDaPeca(peca.soSe, `${onde} (enquanto)`)
   return lida
 }
 
@@ -1546,9 +1604,17 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         // L2 (§3.1, frase 5): "enquanto ligada" sai quando a técnica para; sem a "Ligar e manter", nada a parar.
         if (peca.dura === 'ligada' && uso !== 'manter') return `${nome}: "dura enquanto ligada" só vale na técnica "Ligar e manter"`
         break
+      case 'status':
+        // L4 (SOS 1): na passiva, o Muda atributo soma no dono enquanto a passiva valer (o "Enquanto" liga e desliga).
+        if (passiva) {
+          if (peca.quem !== 'si' || peca.itens.some((item) => item.modo !== 'fixo')) return `${nome} na passiva só vale no dono, com número fixo`
+          break
+        }
+        if (uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
+        if (peca.soSe !== undefined) return `${nome}: o "Enquanto" só vale na passiva`
+        break
       case 'pergunta':
       case 'diminui':
-      case 'status':
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
         break
     }

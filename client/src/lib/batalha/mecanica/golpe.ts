@@ -203,7 +203,8 @@ function pecasDoStatus(peca: PecaStatus, nome: string, alvoEhQuemUsa: boolean): 
  */
 export function pecasParaOMotor(mecanica: MecanicaV2, nome?: string): MecanicaParaOMotor {
   const { golpe, pecas, ...semGolpe } = mecanica
-  const status = pecasDo(pecas, 'status')
+  // L4 (SOS 1): na passiva, o Muda atributo não vira selo (não há uso): fica peça e soma no dono (`atributosDaPassiva`).
+  const status = mecanica.uso === 'passiva' ? [] : pecasDo(pecas, 'status')
   if (golpe === undefined && status.length === 0) return { tipo: 'pecas', mecanica }
   const selos = golpe === undefined ? [] : selosDoTipoQueEntram(mecanica, tiposComCondicao(golpe))
   // Kit magnético (D11): o Impacto com casas empurra de verdade (o Mover para longe, com linha e Desfazer), se a técnica não

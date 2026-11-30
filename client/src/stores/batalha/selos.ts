@@ -9,6 +9,7 @@ import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
 import { resistenciaDaFicha, testeSempreDaFicha } from '../../lib/batalha/resisteNaFicha'
+import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import type { CondicaoPropria } from '../../types/map'
 import type { Ajuste } from '../../lib/ajusteDaFicha'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -394,9 +395,10 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const { personagens, sistema } = mesaDoRpg()
     const resiste = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
     const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
-    const resistencia = resistenciaDaFicha(resiste, combate, 'deslocamento')
+    const selosDele = nomesDosSelos(turnos.selos, alvo.tokenId)
+    const resistencia = resistenciaDaFicha(resiste, combate, 'deslocamento', sistema, selosDele)
     if (resistencia?.como === 'imune') return { move: false, texto: `${textoDaResistencia(resistencia)}, não se move` }
-    const sempre = mover.teste === undefined ? testeSempreDaFicha(resiste, combate, 'deslocamento') : null
+    const sempre = mover.teste === undefined ? testeSempreDaFicha(resiste, combate, 'deslocamento', sistema, selosDele) : null
     const teste: TesteDoSeloNoGolpe | null = mover.teste ?? (sempre === null ? null : { atributoId: sempre.atributoId, cd: { tipo: 'fixa', cd: sempre.cd }, contra: 'deslocamento' })
     if (teste === null) return { move: true, texto: resistencia === null ? '' : textoDaResistencia(resistencia) }
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
@@ -533,7 +535,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const atributo = sistema.atributos.find((candidato) => candidato.id === pega.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? pega.atributoId : atributo
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem ou o deixa passar sem rolar.
-    const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra)
+    const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra, sistema, nomesDosSelos(turnos.selos, alvo.tokenId))
     if (resistencia?.como === 'imune') return { pega: false, alvo: comTexto(`${quem}: ${textoDaResistencia(resistencia)}, sem ${selo.nome}`) }
     const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(pega), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
     const pegou = quemUsaVence(resultado, 'alvo')

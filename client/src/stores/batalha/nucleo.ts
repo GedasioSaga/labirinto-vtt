@@ -28,6 +28,7 @@ import { TEXTO_DO_ALVO_SEM_FICHA } from '../../lib/batalha/disputaNoUso'
 import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
+import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import { bonusDaBatalha } from '../../lib/batalha/selos'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
@@ -206,7 +207,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const { personagens, sistema } = mesaDoRpg()
     const resiste = ficha.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === ficha.personagemId)
     const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
-    const resistencia = resistenciaDaFicha(resiste, combate, teste.contra)
+    const resistencia = resistenciaDaFicha(resiste, combate, teste.contra, sistema, nomesDosSelos(turnos.selos, ficha.tokenId))
     if (resistencia?.como === 'imune') return { pegou: false, texto: textoDaResistencia(resistencia) }
     const usa = zona.donoPersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === zona.donoPersonagemId)
     if (resiste === undefined || usa === undefined || sistema === null) return { pegou: true, texto: TEXTO_DO_ALVO_SEM_FICHA }

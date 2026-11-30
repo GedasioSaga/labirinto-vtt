@@ -29,6 +29,8 @@ import { pecasDoCartao } from './mecanica/leitura'
 import { GATILHO_ANTES_DO_DANO, type QuandoOGatilhoDispara } from './mecanica/pecas'
 import { textoDoLimiteDoAnula, type RegraDoAnula } from './anulaODano'
 import { mecanicaDoCartao, type GatilhoAMao } from './mecanicasAMao'
+import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
+import { enquantoVale } from './requisitos/soSe'
 import { ehNomeDeSelo, lerDuracao, lerMods, seloPedidoValido, selosDoToken, textoDoMod } from './selos'
 import { lerTipo } from './tiposDaHabilidade'
 import { cartaDaVez, type TurnosDaCena } from './turnos'
@@ -942,6 +944,8 @@ export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCen
         if (!gatilhoBateNoEvento(gatilho, evento.momento, turnos.rodada, personagem, sistema)) return
         // Kit magnético (E2): o "só em" só dispara no golpe que passa no filtro (sem golpe, não passa).
         if (gatilho.se !== undefined && (evento.golpe === undefined || !golpeVale(gatilho.se, evento.golpe))) return
+        // L4 (SOS 1): o "Enquanto" só deixa disparar com o estado de agora do dono.
+        if (gatilho.enquanto !== undefined && !enquantoVale(gatilho.enquanto, retratoDoDono(personagem, sistema, combate, nomesDosSelos(turnos.selos, tokenId)))) return
         const disparo: DisparoDoGatilho = { personagemId, tokenId, cartaoId: cartao.id, indice, gatilho, chave }
         if (evento.alvoTokenId !== undefined) disparo.alvoTokenId = evento.alvoTokenId
         disparos.push(disparo)

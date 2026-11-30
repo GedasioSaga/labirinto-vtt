@@ -4,7 +4,8 @@ import { NOME_DO_SELO_MAX, type SeloDoGolpe, type SeloPedido } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import type { FormaDaArea } from '../area'
 import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDaFicha'
-import type { DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
+import type { SoSe } from '../requisitos/soSe'
+import type { AtributosDaPassivaAMao, DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
 import type { ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
 import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
@@ -679,6 +680,8 @@ function gatilhoDaPeca(peca: PecaGatilho, nomeDoCartao: string): GatilhoAMao {
   if (peca.ficaCom !== undefined) gatilho.ficaCom = peca.ficaCom
   // Kit magnético (E2): o "só em" do gatilho de golpe (o disparo confere nos fatos do golpe).
   if (peca.se !== undefined) gatilho.se = peca.se
+  // L4 (SOS 1): o "Enquanto", conferido no disparo com o retrato do dono.
+  if (peca.soSe !== undefined) gatilho.enquanto = peca.soSe
   return gatilho
 }
 
@@ -738,6 +741,7 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       if (peca.soma && peca.somaEm === 'fisico') raca.somaNosFisicos = peca.somaValor
       if (peca.naoDesvia && peca.naoDesviaQuem === 'dono') raca.soDefende = true
       if (peca.naoDesvia && peca.naoDesviaQuem === 'alvo') raca.alvoNaoDesvia = true
+      if (peca.soSe !== undefined) raca.enquanto = peca.soSe
       linha.raca = raca
       return
     }
@@ -781,13 +785,22 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
     // Kit magnético (E3): a Resiste da passiva, com o nome da técnica para o registro ("resiste com vantagem (Âncora)").
     case 'resiste': {
       const resiste: ResisteAMao = { nome: linha.nome, contra: peca.contra, como: peca.como }
-      if (peca.enquanto !== undefined) resiste.enquanto = { acumulador: { ...peca.enquanto.acumulador }, nivel: peca.enquanto.nivel }
+      // L4 (SOS 1): o `enquanto` de antes (acumulador no nível) é o estado "contador" do mesmo componente do "Enquanto".
+      const deAntes: SoSe = peca.enquanto === undefined ? [] : [{ id: 's0', tipo: 'contador', acumulador: { ...peca.enquanto.acumulador }, nivel: peca.enquanto.nivel }]
+      const enquanto = [...deAntes, ...(peca.soSe ?? [])]
+      if (enquanto.length > 0) resiste.enquanto = enquanto
       if (peca.testaSempre !== undefined) resiste.testaSempre = { atributoId: atributoNoMotor(peca.testaSempre.atributo), cd: peca.testaSempre.cd }
       linha.resiste = resiste
       return
     }
-    // O "Muda atributo" já virou selo dos Efeitos na leitura do motor (`pecasParaOMotor`, golpe.ts).
+    // O "Muda atributo" já virou selo dos Efeitos na leitura do motor (`pecasParaOMotor`, golpe.ts). L4 (SOS 1): na
+    // passiva, ele soma no dono enquanto o "Enquanto" valer (`bonusDasPassivas`), sem selo.
     case 'status':
+      if (mecanica.uso === 'passiva') {
+        const atributos: AtributosDaPassivaAMao = { nome: linha.nome, mods: peca.itens.map((item) => ({ alvo: atributoNoMotor(item.atributo), delta: item.valor })) }
+        if (peca.soSe !== undefined) atributos.enquanto = peca.soSe
+        linha.atributosDaPassiva = atributos
+      }
       return
   }
 }

@@ -698,7 +698,9 @@ export function precisaDaVersao9(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial
  * quando e o revide). Quem grava usa a 10 só nesse caso: o app de antes lê a 10 como "atualize o app", e o Devolve de antes
  * continua gravado igual.
  */
-export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos' | 'dano' | 'alvo'>>): boolean {
+export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos' | 'dano' | 'alvo' | 'uso'>>): boolean {
+  // L4 (SOS 1): o "Enquanto" das peças da passiva, e o Muda atributo na passiva (o app de antes recusava os dois).
+  if ((mecanica.pecas ?? []).some((peca) => ('soSe' in peca && peca.soSe !== undefined) || (peca.tipo === 'status' && mecanica.uso === 'passiva'))) return true
   // L4 (EMQ): o lado de cada efeito, e a cura ou o tirar condições numa técnica que não é de ajuda (o app de antes recusava).
   if (mecanica.dano?.lado !== undefined || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'tirarSelos' || (efeito.tipo === 'cura' && efeito.em === undefined) ? efeito.lado !== undefined || (mecanica.alvo !== undefined && mecanica.alvo.quem !== 'aliados' && mecanica.alvo.quem !== 'si') : false)) return true
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
