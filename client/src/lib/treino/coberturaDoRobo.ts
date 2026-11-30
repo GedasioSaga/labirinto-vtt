@@ -424,7 +424,8 @@ export const COBERTURA_DA_MESA = {
   gravarMochilaDoBoneco: MOTOR,
   /** Ausente: a condição do acerto vira selo da batalha (o treino não deixa marca na ficha). */
   condicoesCriadas: MOTOR,
-  catalogoDeCondicoes: pula('condição criada no catálogo do mestre: na luta de teste vale só pelo nome'),
+  /** B4: o catálogo que o pedido do balanceador leva; desligada (ou sem catálogo), a condição criada vale só pelo nome. */
+  catalogoDeCondicoes: pelaOpcao('condicoesDoMestre'),
   empurrarToken: pula(SEM_MAPA_ANDAR),
   deslocarToken: pula(SEM_MAPA_ANDAR),
   voltarEmpurrao: pula(SEM_MAPA_ANDAR),

@@ -212,6 +212,41 @@ export interface LutaTipica {
   registro: readonly string[]
 }
 
+/** Uma técnica de uma ficha que ficou de fora, com o porquê. */
+export interface TecnicaDeFora {
+  nome: string
+  motivo: string
+}
+
+/** As técnicas de uma ficha (a de origem; as cópias somam) que ficaram de fora. */
+export interface FichaDeFora {
+  origem: string
+  nome: string
+  tecnicas: readonly TecnicaDeFora[]
+}
+
+/** O que o robô ainda não faz (a linha "pula" do registro de cobertura) e onde aparece nas fichas desta luta. */
+export interface AindaNaoFaz {
+  motivo: string
+  /** "Técnica (Ficha)", sem repetir. */
+  onde: readonly string[]
+}
+
+/**
+ * B4 (PLANO do balanceador completo §3.3): o que ficou de fora da luta, montado no worker. Vazio em tudo = "Considerou
+ * tudo o que as fichas têm".
+ */
+export interface CoberturaDoBalanco {
+  /** 1. As opções do menu desligadas, pelo rótulo. */
+  desligadas: readonly string[]
+  /** 2. O que o robô ainda não faz e as fichas desta luta têm. */
+  aindaNao: readonly AindaNaoFaz[]
+  /** 3. As técnicas que o robô pula, por ficha, lida a ficha. */
+  puladas: readonly FichaDeFora[]
+  /** 4. As que o robô sabe usar e ficaram com 0 usos nas N lutas (o motivo, quando conhecido). */
+  nuncaUsadas: readonly FichaDeFora[]
+}
+
 export interface BalancoDaSerie {
   n: number
   semente: number
@@ -230,6 +265,8 @@ export interface BalancoDaSerie {
   vagas: readonly VagaNoBalanco[]
   tecnicas: readonly TecnicaNoBalanco[]
   tipica: LutaTipica | null
+  /** B4: o que ficou de fora (as opções desligadas, o que o robô não faz, as técnicas puladas e as nunca usadas). */
+  cobertura: CoberturaDoBalanco
 }
 
 /** A meta do "Achar os números". */

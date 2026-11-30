@@ -4,7 +4,7 @@ import type { Equipe } from '../batalha/equipes'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { registrarCopiaDaFicha } from '../batalha/mecanicasAMao'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import type { Token } from '../../types/map'
+import type { CondicaoPropria, Token } from '../../types/map'
 import { ehInvocadoTemporario, fichaSemHp } from '../livros/combate'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
@@ -353,7 +353,18 @@ export function equipesDasVagas(vagas: readonly VagaDaLuta[]): Equipe[] {
  * e a luta que volta do servidor reiniciado também. Por isso ninguém chama
  * `esquecerCopiaDaFicha`: os ids são poucos e fixos, o registro não cresce.
  */
-export function criarMesaEmMemoria<L extends LadoDaLuta>(sistema: SistemaDeRpg | null, lutadores: LutadoresDaLuta<L>, grade?: GradeDaArena, comInvocados = false): MesaDaLuta<L> {
+export function criarMesaEmMemoria<L extends LadoDaLuta>(
+  sistema: SistemaDeRpg | null,
+  lutadores: LutadoresDaLuta<L>,
+  grade?: GradeDaArena,
+  comInvocados = false,
+  /**
+   * B4 do balanceador: o catálogo do mestre (as condições criadas), só de leitura, pelo `catalogoDeCondicoes` da mesa
+   * (o contrato da Arena, L1). Nunca `condicoesCriadas`: aquela liga o "guarda a condição na ficha", e o treino não
+   * deixa marca. Ausente = a condição criada vale só pelo nome.
+   */
+  catalogo?: readonly CondicaoPropria[],
+): MesaDaLuta<L> {
   let vagas = lutadores.vagas
   for (const vaga of vagas) registrarCopiaDaFicha(vaga.personagemId, vaga.origem)
   const porId = new Map(lutadores.personagens.map((personagem) => [personagem.id, personagem]))
@@ -383,6 +394,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(sistema: SistemaDeRpg |
     vagas: () => vagas,
     tokens: () => tokens,
     lutadores: () => ({ vagas, personagens }),
+    ...(catalogo === undefined ? {} : { catalogoDeCondicoes: () => catalogo }),
   }
   if (!comInvocados) return mesa
 

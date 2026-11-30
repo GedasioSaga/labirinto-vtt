@@ -832,6 +832,16 @@ export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sis
   return pulo === null ? null : PULOS_DO_ROBO[pulo]
 }
 
+/**
+ * B4: a opção do menu que liga a técnica que o robô usa na vez (a cura em `cura`; o Buff e o Debuff sem dano em
+ * `apoio`); `null` = o golpe, que sai sempre. O "nunca usada" da tela diz a opção quando ela estava desligada.
+ */
+export function opcaoDaTecnica(tecnica: TecnicaNoMenu): 'cura' | 'apoio' | null {
+  const papel = papelDaTecnica(tecnica)
+  if (papel === 'cura') return 'cura'
+  return papel === 'ajuda' || papel === 'debuff' ? 'apoio' : null
+}
+
 /** A linha de `PULOS_DO_ROBO` da técnica, na ordem em que o robô confere (`legivel`, `custoQueDerruba`, `papelDaTecnica`, `curas`). */
 function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): PuloDoRobo | null {
   if (tecnica.cartao.aMao === true) return 'aMao'

@@ -34,10 +34,50 @@ export interface OpcoesDoRobo {
    * a técnica de invocação fica de fora, como antes (o duelo e a luta do site ainda não invocam).
    */
   readonly invocacao: boolean
+  /**
+   * B4: as CONDIÇÕES CRIADAS PELO MESTRE no catálogo. Ligada, a mesa da luta de teste oferece o catálogo que o pedido leva
+   * (`catalogoDeCondicoes` da mesa, o contrato da Arena na L1; nunca `condicoesCriadas`, que guardaria a condição na
+   * ficha) e a condição posta vale com as peças dela (o "Efeito na vez 5" tira 5). Desligada, ou sem catálogo no pedido:
+   * vale só pelo nome, como antes.
+   */
+  readonly condicoesDoMestre: boolean
 }
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false }
 
-/** O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação. O site segue com `OPCOES_DE_HOJE`. */
-export const OPCOES_DO_TREINO: OpcoesDoRobo = { ...OPCOES_DE_HOJE, invocacao: true }
+/**
+ * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
+ * quando o pedido leva o catálogo: as 100 lutas da Arena não levam, e ficam iguais). O site segue com `OPCOES_DE_HOJE`.
+ */
+export const OPCOES_DO_TREINO: OpcoesDoRobo = { ...OPCOES_DE_HOJE, invocacao: true, condicoesDoMestre: true }
+
+/** B4: o padrão da tela "O que considerar" (tudo ligado) e do pedido ao worker do balanceador sem opções. */
+export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = OPCOES_DO_TREINO
+
+/** Uma linha do menu "O que considerar": o rótulo da chave e a frase do que ela faz. */
+export interface OpcaoNoMenu {
+  readonly chave: keyof OpcoesDoRobo
+  readonly rotulo: string
+  readonly frase: string
+}
+
+/**
+ * As linhas do menu, na ordem da tela (PLANO §3.1). Só as opções já construídas: cada etapa acrescenta a dela aqui e
+ * em `OpcoesDoRobo`. O resultado ("Desligado por você") diz a opção pelo mesmo rótulo.
+ */
+export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
+  { chave: 'cura', rotulo: 'Curar aliados', frase: 'cura o aliado mais ferido abaixo de 60% da vida' },
+  { chave: 'apoio', rotulo: 'Buff e Debuff', frase: 'usa a técnica de apoio sem dano e a "Ligar e manter"' },
+  { chave: 'concentrar', rotulo: 'Concentrar', frase: 'concentra de graça na 3ª carga ou esperando a técnica forte' },
+  { chave: 'passivas', rotulo: 'Passivas e lembretes', frase: 'ativa a passiva cujo gatilho bateu e a Preparação' },
+  { chave: 'marca', rotulo: 'Marca', frase: 'responde o "Marcar o alvo?" com o teste ou o SP' },
+  { chave: 'formas', rotulo: 'Transformações', frase: 'ativa a forma que ele consegue pagar' },
+  { chave: 'invocacao', rotulo: 'Invocação', frase: 'invoca e joga a carta do bando' },
+  { chave: 'condicoesDoMestre', rotulo: 'Condições do mestre', frase: 'a condição criada no catálogo vale com as peças dela, não só pelo nome' },
+]
+
+/** As opções desligadas, pelo rótulo do menu (na ordem da tela): o "Desligado por você" do resultado. */
+export function opcoesDesligadas(opcoes: OpcoesDoRobo): string[] {
+  return OPCOES_NO_MENU.filter((linha) => !opcoes[linha.chave]).map((linha) => linha.rotulo)
+}

@@ -1,6 +1,8 @@
 import type { PedidoDaSerie } from './cemLutas'
 import type { BalancoDaSerie, BotaoDoAjuste, MetaDoAchar, PropostaDoAchar } from './balanceadorComum'
+import type { OpcoesDoRobo } from './opcoesDoRobo'
 import { ehRegistro } from './protocoloDasLutas'
+import type { CondicaoPropria } from '../../types/map'
 
 /**
  * O PROTOCOLO ENTRE A PÁGINA "COMPARAR E BALANCEAR" E O WORKER DO
@@ -12,9 +14,18 @@ import { ehRegistro } from './protocoloDasLutas'
 /** A parte comum: o sistema, os lutadores e a semente, no formato do pedido da série (o worker relê com `pedidoDoFio`). */
 export type SerieDoBalanceador = Omit<PedidoDaSerie, 'tetos'>
 
+/**
+ * B4: o que o robô considera (o menu "O que considerar"; ausente = o padrão do balanceador, tudo ligado) e o catálogo
+ * do mestre (as condições criadas; valem com as peças só com a opção `condicoesDoMestre`). O worker relê os dois.
+ */
+export interface RoboAoBalanceador {
+  opcoes?: OpcoesDoRobo
+  catalogo?: readonly CondicaoPropria[]
+}
+
 export type PedidoAoBalanceador =
-  | { tipo: 'balanco'; serie: SerieDoBalanceador; n: number }
-  | { tipo: 'achar'; serie: SerieDoBalanceador; alvos: readonly string[]; meta: MetaDoAchar; botoes: Readonly<Record<BotaoDoAjuste, boolean>> }
+  | ({ tipo: 'balanco'; serie: SerieDoBalanceador; n: number } & RoboAoBalanceador)
+  | ({ tipo: 'achar'; serie: SerieDoBalanceador; alvos: readonly string[]; meta: MetaDoAchar; botoes: Readonly<Record<BotaoDoAjuste, boolean>> } & RoboAoBalanceador)
 
 export type RespostaDoBalanceador =
   | { tipo: 'progresso'; feitas: number; total: number; fase: string }
@@ -40,8 +51,14 @@ function ehBalanco(valor: unknown): valor is BalancoDaSerie {
     ehRegistro(valor.dePe) &&
     Array.isArray(valor.histograma) &&
     Array.isArray(valor.vagas) &&
-    Array.isArray(valor.tecnicas)
+    Array.isArray(valor.tecnicas) &&
+    ehCobertura(valor.cobertura)
   )
+}
+
+/** Como `ehBalanco`: as quatro listas do "O que ficou de fora" (B4). */
+function ehCobertura(valor: unknown): boolean {
+  return ehRegistro(valor) && Array.isArray(valor.desligadas) && Array.isArray(valor.aindaNao) && Array.isArray(valor.puladas) && Array.isArray(valor.nuncaUsadas)
 }
 
 /** Como `ehBalanco`: a forma de fora da proposta. */

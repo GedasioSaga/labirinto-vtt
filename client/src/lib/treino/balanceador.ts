@@ -26,8 +26,10 @@ import {
 } from './balanceadorComum'
 import { sementeDaLuta } from './cemLutas'
 import { lutaAutomatica, lutaContada } from './lutaAutomatica'
-import { OPCOES_DO_TREINO } from './opcoesDoRobo'
+import { coberturaDoBalanco, inventarioDaLuta } from './inventarioDaLuta'
+import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
+import type { CondicaoPropria } from '../../types/map'
 
 /**
  * O MOTOR DO BALANCEADOR (docs/design/balanceamento/NOTAS.md), no worker:
@@ -63,14 +65,22 @@ const NOME_DO_USO: Readonly<Record<string, string>> = {
   destransformar: 'Destransformar',
 }
 
-export interface PedidoDoBalanco {
+/** B4: o que o robô considera e o catálogo do mestre, iguais no "Testar", no "Achar os números" e na luta típica. */
+export interface RoboDoPedido {
+  /** Ausente = `OPCOES_DO_BALANCEADOR` (tudo ligado, o padrão da tela). */
+  opcoes?: OpcoesDoRobo
+  /** As condições criadas pelo mestre; valem com as peças só com `condicoesDoMestre` ligada. */
+  catalogo?: readonly CondicaoPropria[]
+}
+
+export interface PedidoDoBalanco extends RoboDoPedido {
   sistema: SistemaDeRpg | null
   lutadores: LutadoresDoTreino
   semente: number
   n: number
 }
 
-export interface PedidoDoAchar {
+export interface PedidoDoAchar extends RoboDoPedido {
   sistema: SistemaDeRpg | null
   lutadores: LutadoresDoTreino
   semente: number
@@ -102,7 +112,10 @@ function nomeDoUso(lutadores: LutadoresDoTreino, personagemId: string, uso: stri
 
 /** As N lutas da semente com os contadores somados: o "Testar". */
 export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador): BalancoDaSerie {
-  const { lutadores, sistema, n } = pedido
+  const { lutadores, sistema, n, catalogo } = pedido
+  const opcoes = pedido.opcoes ?? OPCOES_DO_BALANCEADOR
+  // O inventário sai antes das lutas: as fichas da luta são as do pedido, e as lutas trabalham em cópias.
+  const inventario = inventarioDaLuta(lutadores, sistema)
   const somas = new Map<string, SomaDaVaga>()
   const vitorias = { a: 0, b: 0, empate: 0 }
   let noTeto = 0
@@ -114,7 +127,7 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
 
   for (let indice = 0; indice < n; indice += 1) {
     const semente = sementeDaLuta(pedido.semente, indice)
-    const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes: OPCOES_DO_TREINO })
+    const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes, catalogo })
     const { fim, rodada } = resumo
     const vencedor = fim.tipo === 'vitoria' ? fim.vencedor : null
     if (vencedor !== null) vitorias[vencedor] += 1
@@ -196,7 +209,7 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
   const escolhida =
     lutas.find((luta) => luta.rodada === alvo && luta.vencedor === comum) ??
     lutas.reduce<(typeof lutas)[number] | null>((melhor, luta) => (melhor === null || Math.abs(luta.rodada - mediana) < Math.abs(melhor.rodada - mediana) ? luta : melhor), null)
-  const tipica = escolhida === null ? null : { ...escolhida, registro: lutaAutomatica({ sistema, lutadores, semente: escolhida.semente, opcoes: OPCOES_DO_TREINO }).registro }
+  const tipica = escolhida === null ? null : { ...escolhida, registro: lutaAutomatica({ sistema, lutadores, semente: escolhida.semente, opcoes, catalogo }).registro }
 
   return {
     n,
@@ -214,6 +227,7 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
     vagas,
     tecnicas: tecnicas.slice(0, TECNICAS_NA_LISTA),
     tipica,
+    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => somas.get(vaga)?.usos),
   }
 }
 
@@ -248,7 +262,7 @@ function medir(ctx: Contexto, ajuste: AjusteDaFicha, n: number, semente: number)
   const rodadas: number[] = []
   let vitorias = 0
   for (let indice = 0; indice < n; indice += 1) {
-    const resumo = lutaAutomatica({ sistema, lutadores, semente: sementeDaLuta(semente, indice), opcoes: OPCOES_DO_TREINO })
+    const resumo = lutaAutomatica({ sistema, lutadores, semente: sementeDaLuta(semente, indice), opcoes: ctx.pedido.opcoes ?? OPCOES_DO_BALANCEADOR, catalogo: ctx.pedido.catalogo })
     rodadas.push(resumo.rodada)
     if (resumo.fim.tipo === 'vitoria' && resumo.fim.vencedor === 'a') vitorias += 1
     ctx.feitas += 1

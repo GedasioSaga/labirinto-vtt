@@ -4,6 +4,7 @@ import { chaveDaVez, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMar
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
+import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { fimDaLuta, type FimDaLuta, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
@@ -63,6 +64,11 @@ export interface PedidoDeLuta<L extends LadoDaLuta = LadoDoTreino> {
   tetos?: TetosDaLuta
   /** O que o robô considera (B3 do balanceador completo). Ausente = `OPCOES_DE_HOJE` (o robô de antes). */
   opcoes?: OpcoesDoRobo
+  /**
+   * B4: o catálogo do mestre (as condições criadas), que a mesa oferece por `catalogoDeCondicoes` quando a opção
+   * `condicoesDoMestre` está ligada. Ausente, ou a opção desligada = a condição criada vale só pelo nome.
+   */
+  catalogo?: readonly CondicaoPropria[]
 }
 
 /** Os golpes que a carta da vez já deu: a chave da vez (`chaveDaVez`) e quantos. */
@@ -303,7 +309,7 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const tetos = pedido.tetos ?? TETOS_DO_TREINO
   const sorteio = criarSorteio(pedido.semente)
   const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
-  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao)
+  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined)
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, tetos)
   const loja = lojaDoTreino(mesa, sorteio)
@@ -493,13 +499,13 @@ function gravadaValida(gravada: LutaGravada<LadoDaLuta>): boolean {
  * os próximos passos são os que viriam. Forma torta = `RangeError` (o
  * sorteio, a mesa e os tetos também conferem os deles). A gravada não é
  * mudada: a luta trabalha numa cópia. As opções do robô não vão na gravada:
- * passe as mesmas do começo (ausente = `OPCOES_DE_HOJE`).
+ * passe as mesmas do começo (ausente = `OPCOES_DE_HOJE`), e o mesmo catálogo do mestre (B4).
  */
-export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGravada<L>, sistema: SistemaDeRpg | null, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): LutaEmAndamento<L> {
+export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGravada<L>, sistema: SistemaDeRpg | null, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE, catalogo?: readonly CondicaoPropria[]): LutaEmAndamento<L> {
   if (!gravadaValida(gravada)) throw new RangeError('luta gravada do treino inválida')
   const copia = structuredClone(gravada)
   const sorteio = retomarSorteio(copia.sorteio)
-  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao)
+  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.
