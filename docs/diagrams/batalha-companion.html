@@ -100,14 +100,15 @@
 
         <rect x="20" y="360" width="460" height="70" rx="6" fill="none" stroke="#4f5d75" stroke-dasharray="4 3"/>
         <text x="32" y="384" font-weight="600">Separado da invocação temporária</text>
-        <text x="32" y="404" fill="#4f5d75">o invocado age na carta do bando e quem joga é o mestre;</text>
+        <text x="32" y="404" fill="#4f5d75">o invocado age na carta do bando (joga o mestre ou o dono);</text>
         <text x="32" y="420" fill="#4f5d75">o companion é ficha permanente, carta própria, jogada pelo dono</text>
       </g>
     </svg>
     </div>
     <ul class="notas">
       <li>Fontes: client/src/lib/caracteristicas/, client/src/components/caracteristicas/, client/src/stores/batalha/companions.ts, client/src/stores/batalhaFabrica.ts (cenaDoInicio, desligar), client/src/stores/mesaDaAventura.ts, client/src/net/batalhaNoHost.ts, client/src/net/protocoloDaBatalha.ts, client/src/net/hostSession.ts (lugarNaBatalha), client/src/player/main.tsx.</li>
-      <li>A Arena de testes, a batalha Dragon Ball e a janela separada da mesa da batalha ainda não levam companion.</li>
+      <li>A batalha Dragon Ball e a janela separada da mesa da batalha ainda não levam companion (como escrito em 23/11; não conferido de novo em 30/11). A Arena de testes leva desde a L1 do laboratório (29/11): o companion nasce na casa livre mais perto do dono (<code>porCompanionsAoLado</code> em client/src/stores/arenaStore.ts:267, o mesmo contrato da mesa do mapa, client/src/stores/mesaDaAventura.ts:197).</li>
+      <li>Nota de 30/11/2026 (fechamento 2): companion e invocado continuam separados, mas agora se parecem em dois pontos. (1) Quem joga: com a peça "quem comanda: o dono", o jogador dono joga a carta do bando pela tela dele (client/src/components/batalha/PainelDoBando.tsx; o host confere em client/src/net/batalhaNoHost.ts, <code>comandadosNaVez</code>). (2) Onde nasce: com "nasce colado no dono", o invocado pede à mesa uma área N x N livre encostada no dono (<code>casaAoLadoDoDono</code>, client/src/stores/mesaDaAventura.ts:227), como o companion já nascia colado. A diferença que fica: o invocado é temporário, sai pela duração da peça (fim da batalha, N vezes do dono ou enquanto a técnica estiver ligada) e não tem carta própria.</li>
       <li>Nota de 23/11/2026 (prova por gestos): na luta o companion conta como o dono, igual ao invocado. Todo lado da batalha (mira do jogador e do mestre, aliados do golpe, passivas) lê <code>quemLutaPeloDono</code> em client/src/lib/batalha/equipes.ts. Antes, o companion ficava do lado dos NPCs, e a mira da vez dele punha o dono do outro lado.</li>
       <li>Nota 2 de 23/11/2026: a mesa da batalha encostada (doca) cobre a página Batalha do livro, então o "Aira escolhendo…" com o "Escolher por Aira" aparece também no alto da doca (client/src/batalhaJanela/TelaDaBatalhaNoApp.tsx, prop <code>doApp</code> da MesaDaBatalha). A janela à parte continua sem ele.</li>
     </ul>
