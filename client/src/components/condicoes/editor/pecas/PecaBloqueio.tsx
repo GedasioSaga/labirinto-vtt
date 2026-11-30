@@ -1,5 +1,5 @@
 import type { AlvoMasDoBloqueio, BloqueioDaCondicao, PecaDaCondicaoDa } from '../../../../lib/condicoes/modelo'
-import { Caixa, Frase, Nota, Segmentos, Texto } from '../../../batalha/editor/pecas/controlesDaPeca'
+import { Caixa, Frase, Segmentos, Texto } from '../../../batalha/editor/pecas/controlesDaPeca'
 import type { PropsDaPecaDaCondicao } from '../registro'
 import './estilo'
 import { BLOQUEIOS_NA_TELA, EXPLICA_DO_NAO_DESVIA, explicaDoNaoPodeSerAlvo, REACOES_DO_NAO_DESVIA_NA_TELA, reacoesDoNaoDesvia, type ReacoesDoNaoDesvia } from './vocabulario'
@@ -78,8 +78,7 @@ export function PecaBloqueio({ peca, aoMudar }: PropsDaPecaDaCondicao<'bloqueio'
             <Caixa rotulo="o golpe em área pega" marcado={areaPega} onChange={(pega) => aoMudar(comAlvoMas(peca, pega, ajudaPode))} />
             <Caixa rotulo="um aliado pode ajudá-lo" marcado={ajudaPode} onChange={(pode) => aoMudar(comAlvoMas(peca, areaPega, pode))} />
           </Frase>
-          {/* Honesto: o motor desta versão (lib/batalha/golpe.ts) ainda não lê o `alvoMas`; a escolha fica gravada. */}
-          {(!areaPega || !ajudaPode) && <Nota>A batalha desta versão ainda deixa a área pegar e a ajuda mirar nele; a escolha fica gravada e vale quando ela passar a ler.</Nota>}
+          {/* LC item 1 (30/11): o host e a mira leem o `alvoMas` (`motivoDoNaoAlvo`, lib/batalha/condicoes.ts); o aviso de antes saiu. */}
         </>
       )}
     </>

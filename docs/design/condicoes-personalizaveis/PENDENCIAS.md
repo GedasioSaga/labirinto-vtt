@@ -28,9 +28,13 @@ mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condiç�
 
 ### Motor
 1. **`alvoMas` gravado sem efeito.** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem. A tela avisa isso.
+   **FEITO (LC, 30/11, 8d978e29f):** `motivoDoNaoAlvo` (`lib/batalha/condicoes.ts`) é a regra única; o host (`golpe.ts`) e a mira (`motivoDoAlvoNaTecnica`, `dadosDoMenu.ts`) leem dela. A área desligada não acende quem tem; a ajuda desligada recusa. A técnica com área em volta de quem usa agora conta como área no host (antes, o host recusava o Invisível que a mira deixava a área pegar). Teste: `lib/condicoes/sobrasDaLC.test.ts` (1). O aviso "a batalha desta versão ainda deixa a área pegar" saiu de `PecaBloqueio.tsx` (commit da documentação da LC-1).
 2. **A nota da condição personalizada não chega à pílula.** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
+   **FEITO (LC, 30/11, 8d978e29f):** `lembreteDoSelo` recebe o selo; a nota congelada vence o lembrete pelo nome; a pílula do mestre e a faixa (`SeloNaCarta.lembrete`) a mostram. O recorte do jogador não leva `regras` (fica com o 23).
 3. `lib/batalha/alcance/doGolpe.ts:24` (`mudancaDoSelo`) lê o alcance pelo nome sem olhar o `semRegra`. Hoje não tem efeito, porque nenhuma de fábrica tem peça de Alcance.
+   **FEITO (LC, 30/11, 8d978e29f):** `mudancaDoSelo` não lê nada pelo nome no "só o nome". Sem teste vermelho possível hoje (nenhum nome tem alcance pelo nome); a linha `semRegra` do `coberturaDoRobo.ts` diz isso.
 4. Um Lento "só o nome" ainda acende o marcador do Lento no mapa, que corta o movimento pela metade (aceito como não editável no PLANO §1).
+   **FEITO (LC, 30/11, 8d978e29f), decisão do Claude:** o selo "só o nome" não acende pastilha nenhuma (`chavesDosSelos`): a pastilha leva a regra ao mapa (o Lento corta, o "Não pode se mover" prende) e o "só o nome" não tem regra. A pílula da batalha segue com o nome. O Lento com a regra continua cortando.
 
 ### Telas
 5. **"Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só o nome" (D9), e o item não tem pilhas nem força.
@@ -47,15 +51,19 @@ mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condiç�
     - linha 14: a frase dizer "trava" com Perde a vez + Não reage;
     - linha 17: Velocidade contra Agilidade (a frase do Diminui ainda diz "perde 10 de Agilidade");
     - linha 18: o aviso virar linha no cartão.
+    **FEITO (LC, 30/11, 8d978e29f):** a 14 no cartão (`frasesComTrava`, a mesma do selo); a 17 na frase curta do item e da prévia (`textoCurtoDaPecaDeAtributo`: "perde 10 de Velocidade"); a 18 no fim da linha da peça que não vale (`oQueNaoValeNaPeca`: 2ª Marca, Gatilho, Intangível ou Alcance, e o ritmo e a % no Alcance). Os avisos continuam.
 14. `frasePrazo`: um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada muda" (aparece na Redoma das fichas). O defeito é de antes da leva.
+    **FEITO (LC, 30/11, 8d978e29f):** `renova` no `proximoGolpe` diz "o prazo recomeça".
 15. Item:
     - `fraseDaPeca` não recebe ficha nem catálogo;
     - `textoDoAoAcertar` (`lib/batalha/aoAcertarDoItem.ts:125`) chama `condicaoDoCatalogoPeloNome(nome, [])`;
     - o item põe a condição por `porCondicao`/`condId`, não pelo selo;
     - `LinhaDoGatilho.tsx` ainda põe o `n` por `nDePartida`.
+    **ABERTO (30/11, LC-1 não fechou):** precisa levar o catálogo das criadas até `dadosDoMenu.ts` (a mira não o tem hoje; `textoDoAoAcertar` linha 126), até `fraseDaPeca` (`mecanica/resumo.ts:814`) e até a `LinhaDoGatilho`, e pôr a condição do item pelo selo (motor). Fica na LC do PLANO do laboratório, com a linha no robô.
 
 ### Compatibilidade (avisar o dono)
 16. Técnica gravada na mecânica v7 aparece como "atualize o app" num app de antes. O Diminui novo de item (`lib/itens/editorDoItem.ts:145`) nasce com `semRegra: true`, e o app de antes lê esse bloco do item como torto. Por isso, atualizar todos os PCs no mesmo dia.
+    **30/11 (LC-1):** a frase foi devolvida para as notas da próxima versão ("Atualize todos os PCs no mesmo dia"); quem publica a põe.
 
 ### Ferramenta
 17. O `ux-driver medir` não foi usado. As telas só existem com o disco de mentira do `addInitScript` (`e2e/helpers/mestreDeMentira.ts`), que o ux-driver não instala, e a medida foi feita dentro da jornada com os mesmos sinais.
@@ -67,6 +75,7 @@ Os caminhos de código desses testes não estão no diff da leva (`7f3dcabd~1..8
 - **Jornada `e2e/task-jornada-condicao-do-editor.spec.ts:71`**: espera 35 condições, e o catálogo tem 36 desde o Intangível, que entrou antes desta leva. A jornada não foi editada (regra das jornadas); quem decide é o dono da jornada.
 - **`tsc -p tsconfig.e2e.json`**: `e2e/task-camadas-desempenho.spec.ts(207)` TS2589. O mesmo erro aparece na árvore de antes da leva, conferido com `git archive 7f3dcabd~1`. **Destino (30/11):** B5 do plano do balanceador, "Sobras do fechamento 2".
 - **`lib/ponteDasCondicoes.test.ts`, `stores/ponteDasCondicoes.test.ts` e `lib/prazoDaCondicao.test.ts`**: a "Queimando" criada pelo mestre perde para a de fábrica, e "Aéreo" acende. A regra está em `condicaoPorNome.ts` (`marcaDoNome`) e em `DE_HOJE` (`fabrica.ts`), mudados em 071dcc6e (27/11, rework anterior). A leva não mexeu neles. **Destino (30/11):** LC do laboratório (é regra de condição); a LC confere se o teste está velho (mudança de propósito em 071dcc6e) ou se a precedência quebrou.
+  **FEITO (LC, 30/11, 5adcbdb2a): teste velho.** Em 071dcc6e (D5) as 10 de antes ficaram com o mesmo id e vencem a criada de mesmo nome (a Queimando), e as 25 novas acendem a pastilha (o Aéreo). Os 3 testes passaram a usar uma criada com nome que não é de fábrica ("Brasa Viva") e um nome sem pastilha ("Nas Nuvens"): 13 de 13 verdes.
 - **`components/FichaAbas.trazer.test.tsx`**: o aviso "Bolha veio de Tree" sumiu. É `ListaDeHabilidades.tsx`, do rework das habilidades de 27/11. **Destino (30/11):** B5 do plano do balanceador, "Sobras do fechamento 2" (o teste procura `.lb-cartao--edit`, que saiu no 82419b02).
 - **Por tempo, com a máquina carregada (verdes rodando sozinhos):** `lib/nuvem/pureza.test.ts` (878 ms sozinho), `lib/treino/robo.ajuda.test.ts`, `lib/treino/lutasNoWorker.test.ts` e `net/hostSession.batalha.test.ts`. Muitos outros caíram em "timed out in 5000ms".
 - **Já conhecidos:** `lib/livros/coisaERegra` (2), `lib/livros/gruposDaBiblioteca` (2), `FichaDePersonagemDialog:176` e a lentidão do `cemLutas`. **30/11:** os 5 primeiros passam (95fe3d74, e9fc4146, e1d7e8e2: os testes estavam velhos); a lentidão do `cemLutas` é da B1 (otimizar o motor do treino).

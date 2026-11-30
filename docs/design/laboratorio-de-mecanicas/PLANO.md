@@ -462,10 +462,25 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   (o seletor do site e da LAN) e a lista "O que ainda falta" do kit magnético (`tmp/rel-kit-magnetico/notas.md`, 28/11;
   os itens "Kit"). Anotadas aqui em 30/11 para o dono da etapa ver.
 - **Faz:**
-  - **1. O `alvoMas` sem efeito no motor.** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
+  - **LC-1 (motor e frases), 30/11: FEITA em parte** (commits 5adcbdb2a, 8d978e29f e o da documentação). Feitos: 1, 2, 3,
+    4, 13, 14, os 3 vermelhos sem dono (teste velho, D5 de 071dcc6e), o "Começar de" com as condições do kit e o 16 (a
+    frase foi para as notas da versão). O prazo do Polarizado já existia desde 946fd9782 (28/11: `contaNaVez: 'quemPos'`
+    e `umAlvo`, no editor, na frase, na tradução e em `lib/batalha/selosDeQuemPos.test.ts`): nada a fazer. A Marca x1
+    com vantagem da condição também é de 946fd9782. **Ficou da LC-1 (a próxima parte da LC faz):**
+    (a) o **15** inteiro (o catálogo das criadas até `dadosDoMenu.ts`/`textoDoAoAcertar`, `fraseDaPeca` e
+    `LinhaDoGatilho`, e a condição do item pelo selo, com a linha no robô); (b) o **Puxado** como condição do kit: tentei
+    trocar a marca da técnica Atração Brutal pelo efeito selo "Puxado" com a condição do kit (Marca x1, vantagem, só de quem
+    pôs, só corpo a corpo, 1 turno), e `stores/batalhaFabrica.kitMagnetico.test.ts` ("o Orc puxado reage ao Soco com
+    desvantagem") deu d20 15 em vez de 3: a vantagem da Marca da condição criada posta pela técnica não chegou ao Soco.
+    Desfeito; achar a causa (o `marcaDe`/quemPos no selo posto pela técnica? o `so: corpo`?) antes de trocar;
+    (c) o robô do item 1 trocar de alvo recusado continua na B5 (a linha `naoAlvo`); a linha nova é
+    `COBERTURA_DAS_OPCOES_DO_BLOQUEIO` (`alvoMas` e `desviaTira`, MOTOR); (d) o 3 não tem teste vermelho possível
+    (nenhum nome tem alcance pelo nome hoje); (e) o recorte do jogador não leva `regras`, então a nota do 2 só aparece no
+    mestre (vai com o 23).
+  - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
-  - **2. A nota da condição personalizada não chega à pílula.** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam
+  - **2. A nota da condição personalizada não chega à pílula.** **FEITO (LC-1, 8d978e29f; no mestre).** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam
     `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
   - **5. O "Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
     o nome" (D9); o item não tem pilhas nem força.
@@ -474,7 +489,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `mecanicaProposta` do site). A bancada do site com nuvem de mentira serve também a jornada da "Arma padrão" pelo site
     e a medida da largura do menu e do painel do bando no treino do site (`ArenaDaLuta`), sobras do S0 em 30/11 (L2,
     "Sobras do fechamento 4"). O jogador da LAN de mentira já existe em `e2e/task-jornada-arma-padrao-do-jogador.spec.ts`.
-  - **13. As 3 linhas do §1 do plano das condições que não foram feitas:** a 14 (a frase dizer "trava" com Perde a vez +
+  - **13. As 3 linhas do §1 do plano das condições que não foram feitas:** **FEITO (LC-1, 8d978e29f).** a 14 (a frase dizer "trava" com Perde a vez +
     Não reage), a 17 (Velocidade contra Agilidade: a frase do Diminui ainda diz "perde 10 de Agilidade") e a 18 (o aviso
     virar linha no cartão).
   - **23. O bloqueio da condição criada não apaga o menu do jogador.** O jogador não recebe o tipo, as pilhas nem as
@@ -488,17 +503,17 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     site) a lista é só a de fábrica. Ação: o jogador recebe as condições do mestre (só o que a vista dele pode ver, pelo
     mesmo recorte do 23) e o seletor do site e da LAN as lista, sem o botão "Criar" do app (`virarCondicaoNovaRegistrado`
     segue `null` fora do app). O mesmo dado serve o 23 (o menu apagado) e o E6 (a lista): uma coisa, um lugar.
-  - **Kit: o prazo do Polarizado.** "Até o fim do próximo turno de quem pôs" e "um alvo por vez" ainda não existem no
+  - **Kit: o prazo do Polarizado.** **Já existia (946fd9782, 28/11).** "Até o fim do próximo turno de quem pôs" e "um alvo por vez" ainda não existem no
     prazo da condição.
-  - **Kit: o Puxado.** Hoje é a marca da técnica, porque a Marca da condição ainda não aceita x1 com vantagem.
-  - **Kit: o "Começar de".** As condições que o kit usa (`components/batalha/editor/kitMagnetico.ts:55-57`: Polarizado,
+  - **Kit: o Puxado.** **ABERTO (LC-1 tentou; ver o "Ficou da LC-1", item b).** Hoje é a marca da técnica, porque a Marca da condição ainda não aceita x1 com vantagem.
+  - **Kit: o "Começar de".** **FEITO (LC-1, 8d978e29f: `comOsModelos` em `lib/condicoes/catalogo.ts`).** As condições que o kit usa (`components/batalha/editor/kitMagnetico.ts:55-57`: Polarizado,
     Arrastado e Proteção Magnética) não estão nele: o mestre as cria à mão.
   - **Entraram em 30/11 (fechamento 2, achado E5 do auditor; os números são os do `PENDENCIAS.md` das condições):**
-    - **3. O alcance da condição ignora o "só o nome".** `lib/batalha/alcance/doGolpe.ts:24` (`mudancaDoSelo`) lê o
+    - **3. O alcance da condição ignora o "só o nome".** **FEITO (LC-1, 8d978e29f).** `lib/batalha/alcance/doGolpe.ts:24` (`mudancaDoSelo`) lê o
       alcance pelo nome sem olhar o `semRegra`. Hoje sem efeito (nenhuma de fábrica tem peça de Alcance), mas uma
       condição criada com Alcance e posta "só o nome" mudaria a mira. Conserto: olhar o `semRegra` como as outras
       leituras do selo.
-    - **4. O Lento "só o nome" acende o marcador do mapa.** O marcador do Lento corta o movimento pela metade mesmo com
+    - **4. O Lento "só o nome" acende o marcador do mapa.** **FEITO (LC-1, 8d978e29f; o "só o nome" não acende pastilha).** O marcador do Lento corta o movimento pela metade mesmo com
       `semRegra`. O PLANO das condições (§1) aceitou o marcador como não editável; a LC faz o marcador ler o `semRegra`
       (só o nome = sem corte), o mesmo critério do item 3. Não é corte de regra: o Lento com a regra continua cortando.
     - **6. "Regra própria (de antes)" apaga o Ajustar e o Criar.** Os botões ficam apagados com um `title` que explica.
@@ -514,14 +529,14 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     - **12. Fica (só observação, sem ação no app):** o papel do editor atualiza com um atraso curto
       (`useDeferredValue`), de propósito, para a digitação não travar. Porquê "fica": não é defeito; é uma regra para
       quem escreve jornada (esperar o texto novo antes do print), que vai para o §7 deste plano.
-    - **14. `frasePrazo` erra no "renova".** Um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada
+    - **14. `frasePrazo` erra no "renova".** **FEITO (LC-1, 8d978e29f).** Um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada
       muda" (aparece na Redoma das fichas). Defeito de antes da leva; 1 teste de frase.
-    - **15. Condição no item.** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
+    - **15. Condição no item.** **ABERTO (LC-1 não fez; ver o "Ficou da LC-1", item a).** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
       (`lib/batalha/aoAcertarDoItem.ts:125`) chama `condicaoDoCatalogoPeloNome(nome, [])`, sem as criadas; o item põe a
       condição por `porCondicao`/`condId`, não pelo selo; `LinhaDoGatilho.tsx` ainda põe o `n` por `nDePartida`. Passar
       o catálogo (as criadas) nas três leituras e pôr a condição do item pelo selo, como a técnica. Cruza com a B5
       (itens no robô): quem vier depois só lê.
-    - **16. Compatibilidade, avisar o dono.** A técnica gravada na mecânica v7 aparece como "atualize o app" num app de
+    - **16. Compatibilidade, avisar o dono.** **30/11: a frase foi devolvida para as notas da próxima versão (LC-1).** A técnica gravada na mecânica v7 aparece como "atualize o app" num app de
       antes, e o Diminui novo de item (`lib/itens/editorDoItem.ts:145`) nasce com `semRegra: true`, que o app de antes lê
       como torto. Ação: a frase "atualize todos os PCs no mesmo dia" entra na nota de cada versão que mexer em mecânica
       ou item (quem publica), até a L11.
@@ -537,7 +552,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   `lib/ponteDasCondicoes.test.ts`, `stores/ponteDasCondicoes.test.ts` e `lib/prazoDaCondicao.test.ts` (a "Queimando"
   criada pelo mestre perde para a de fábrica, e o "Aéreo" acende; a regra está em `marcaDoNome`, `condicaoPorNome.ts`, e
   em `DE_HOJE`, `fabrica.ts`, mudados em 071dcc6e). A LC decide se o teste está velho (citar o commit) ou se a
-  precedência quebrou (consertar), e roda os 3 arquivos.
+  precedência quebrou (consertar), e roda os 3 arquivos. **FEITO (LC-1, 5adcbdb2a): teste velho (071dcc6e, D5); 13/13.**
 - **Balanceador:** o 1 e o 23 mudam o que se pode mirar e usar; o 3 muda o alcance; o 15 muda a condição do item:
   conferir o robô (`lib/treino/robo.ts`) e pôr a linha em `lib/treino/coberturaDoRobo.ts`.
 - **O dono percebe:** a condição criada vale igual à de fábrica em todo lugar: a nota aparece na pílula, o "não pode ser
