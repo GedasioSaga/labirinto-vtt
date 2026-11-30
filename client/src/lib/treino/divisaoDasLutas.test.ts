@@ -71,7 +71,7 @@ describe('as lutas divididas em K workers (B2)', () => {
   })
 
   it('o Achar os números em 3 workers (cada tentativa de 40 lutas dividida) dá a mesma proposta que 1 worker', { timeout: TETO_DO_TESTE_MS }, async () => {
-    const pedido = { tipo: 'achar', serie: SERIE, alvos: [SERIE.lutadores.vagas[2].origem], meta: { turnos: 6, vitoria: null }, botoes: { hp: true, escudo: false, dano: false, atributos: false } } as const // `as const`: o literal 'achar', não é cast
+    const pedido = { tipo: 'achar', serie: SERIE, alvos: [SERIE.lutadores.vagas[2].origem], meta: { turnos: 6, vitoria: null }, botoes: { hp: true, escudo: false, dano: false, atributos: false, tecnicas: false } } as const // `as const`: o literal 'achar', não é cast
     const um = canaisNaMesmaThread()
     const tres = canaisNaMesmaThread()
     const deUm = await acharNoWorker(pedido, () => undefined, um.abrir, 1).saida

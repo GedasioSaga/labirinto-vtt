@@ -34,7 +34,8 @@ export type PedidoAoBalanceador =
   | ({ tipo: 'achar'; serie: SerieDoBalanceador; alvos: readonly string[]; meta: MetaDoAchar; botoes: Readonly<Record<BotaoDoAjuste, boolean>> } & RoboAoBalanceador)
   | ({ tipo: 'lutas'; serie: SerieDoBalanceador; inicio: number; fim: number } & RoboAoBalanceador)
   | ({ tipo: 'fecharBalanco'; serie: SerieDoBalanceador; n: number; lutas: readonly LutaDoBalanco[] } & RoboAoBalanceador)
-  | ({ tipo: 'medida'; serie: SerieDoBalanceador; alvos: readonly string[]; ajuste: AjusteDaFicha; semente: number; inicio: number; fim: number } & RoboAoBalanceador)
+  /** `contar` (botão "Técnicas"): as lutas saem contadas, com o que os alvos fizeram (`LutaDaMedida.alvo`); ausente = não. */
+  | ({ tipo: 'medida'; serie: SerieDoBalanceador; alvos: readonly string[]; ajuste: AjusteDaFicha; semente: number; inicio: number; fim: number; contar?: boolean } & RoboAoBalanceador)
 
 export type RespostaDoBalanceador =
   | { tipo: 'progresso'; feitas: number; total: number; fase: string }
@@ -68,7 +69,7 @@ export function ehLutaDoBalanco(valor: unknown): valor is LutaDoBalanco {
 }
 
 function ehLutaDaMedida(valor: unknown): valor is LutaDaMedida {
-  return ehRegistro(valor) && ehNumero(valor.rodada) && typeof valor.aVenceu === 'boolean'
+  return ehRegistro(valor) && ehNumero(valor.rodada) && typeof valor.aVenceu === 'boolean' && (valor.alvo === undefined || (ehRegistro(valor.alvo) && ehRegistro(valor.alvo.usos)))
 }
 
 /** A lista em que todo item tem a forma; um torto = `null`. */
@@ -108,7 +109,7 @@ function ehCobertura(valor: unknown): boolean {
 
 /** Como `ehBalanco`: a forma de fora da proposta. */
 function ehProposta(valor: unknown): valor is PropostaDoAchar {
-  return ehRegistro(valor) && ehRegistro(valor.ajuste) && ehRegistro(valor.hoje) && ehRegistro(valor.conferencia) && Array.isArray(valor.tentativas) && Array.isArray(valor.avisos)
+  return ehRegistro(valor) && ehRegistro(valor.ajuste) && ehRegistro(valor.hoje) && ehRegistro(valor.conferencia) && Array.isArray(valor.tentativas) && Array.isArray(valor.avisos) && ehRegistro(valor.usosDasTecnicas)
 }
 
 /** A resposta do worker relida; forma torta = `null`. */

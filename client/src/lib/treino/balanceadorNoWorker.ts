@@ -216,7 +216,7 @@ function acharEmPartes(pedido: PedidoDoAcharAoWorker, progresso: ProgressoDoBala
     const medida = passo.value
     const partes = dividirLutas(medida.n, k)
     estado.medida = { pedido: medida, partes, recebidas: new Map(), feitas: partes.map(() => 0) }
-    partes.forEach((parte, indice) => turma.enviar(indice, { tipo: 'medida', serie: pedido.serie, alvos: pedido.alvos, ajuste: medida.ajuste, semente: medida.semente, ...parte, ...robo }))
+    partes.forEach((parte, indice) => turma.enviar(indice, { tipo: 'medida', serie: pedido.serie, alvos: pedido.alvos, ajuste: medida.ajuste, semente: medida.semente, contar: medida.contar, ...parte, ...robo }))
   }
   return emTurma<PropostaDoAchar>(
     k,

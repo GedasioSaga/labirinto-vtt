@@ -109,7 +109,7 @@ export const useBalanceadorStore = create<EstadoDoBalanceador>()((set, get) => (
   ladoDoClique: 'a',
   meta: { usarTurnos: true, turnos: '10', usarVitoria: false, vitoria: '70' },
   alvo: ALVO_TODOS,
-  botoes: { hp: true, escudo: false, dano: false, atributos: false },
+  botoes: { hp: true, escudo: false, dano: false, atributos: false, tecnicas: false },
   nLutas: 100,
   semente: SEMENTE_INICIAL,
   opcoes: OPCOES_DO_BALANCEADOR,

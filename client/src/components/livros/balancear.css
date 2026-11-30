@@ -99,7 +99,8 @@
 .bl-progresso__ench { height: 100%; background: var(--lb-color-brass-bright); transform-origin: left; transition: transform 120ms linear; }
 
 /* A proposta */
-.bl-proposta { padding: 16px 18px; }
+/* O cartão mede a própria largura: com o Assistente do mestre aberto a 1280 px a coluna fica estreita e as duas colunas do corpo se espremiam (o gráfico por cima da tabela). */
+.bl-proposta { padding: 16px 18px; container-type: inline-size; }
 .bl-proposta--velha { opacity: 0.6; }
 .bl-proposta__tit { margin: 0 0 12px; font-family: var(--lb-font-display); font-size: 20px; font-weight: 400; }
 .bl-proposta__tit small { display: block; margin-top: 2px; font-family: var(--lb-font-sans); font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
@@ -109,11 +110,17 @@
 .bl-proposta__tabela th[scope='row'] { text-align: left; color: var(--lb-color-parchment-dim); }
 .bl-proposta__tabela thead th { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
 .bl-proposta__mudou { color: var(--lb-color-brass-bright); }
+.bl-proposta__tecnicas { margin-top: 12px; }
+.bl-proposta__tecnicas caption { caption-side: top; text-align: left; padding: 0 4px 4px; font-size: var(--lb-font-size-xs); letter-spacing: 0.04em; color: var(--lb-color-parchment-faint); }
+.bl-proposta__tecnicas th[scope='row'] { overflow-wrap: anywhere; }
+.bl-proposta__selo { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--lb-radius-full); background: var(--lb-gr-hover); font-size: var(--lb-font-size-xs); line-height: 1.6; color: var(--lb-color-brass-bright); white-space: nowrap; }
 .bl-proposta__conf, .bl-proposta__outra, .bl-proposta__aviso { margin: 10px 0 0; font-size: var(--lb-font-size-sm); line-height: 1.5; color: var(--lb-color-parchment-dim); }
 .bl-proposta__conf b { color: var(--lb-color-parchment); font-weight: 500; }
 .bl-proposta__aviso { color: var(--mu-erro-texto, #e2645a); }
 .bl-proposta__outra { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
 .bl-proposta__acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* O rótulo do Aplicar leva o nome da ficha nova: quebra a linha em vez de passar da borda do cartão. */
+.bl-proposta__acoes .mu-bt { max-width: 100%; white-space: normal; text-align: left; }
 .bl-proposta__nota { margin: 0; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
 .bl-confianca { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 4px 10px; border-radius: var(--lb-radius-full); background: var(--lb-gr-hover); font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment); }
 .bl-confianca__pontos { display: inline-flex; gap: 3px; }
@@ -286,6 +293,10 @@
 
 @media (max-width: 1100px) {
   .bl-res__dupla, .bl-proposta__corpo { grid-template-columns: minmax(0, 1fr); }
+}
+/* Depois da regra do corpo (a mesma especificidade: a de baixo vence). */
+@container (max-width: 680px) {
+  .bl-proposta__corpo { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .bl-montagem { grid-template-columns: minmax(0, 1fr); }

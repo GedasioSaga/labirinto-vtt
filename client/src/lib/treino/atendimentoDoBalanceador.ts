@@ -45,7 +45,7 @@ function metaDoFio(valor: unknown): MetaDoAchar | null {
 
 function botoesDoFio(valor: unknown): Record<BotaoDoAjuste, boolean> | null {
   if (!ehRegistro(valor)) return null
-  const botoes: Record<BotaoDoAjuste, boolean> = { hp: false, escudo: false, dano: false, atributos: false }
+  const botoes: Record<BotaoDoAjuste, boolean> = { hp: false, escudo: false, dano: false, atributos: false, tecnicas: false }
   for (const botao of BOTOES_DO_AJUSTE) {
     const ligado = valor[botao]
     if (typeof ligado !== 'boolean') return null
@@ -90,9 +90,9 @@ function parteDoFio(inicio: unknown, fim: unknown): ParteDasLutas | null {
 
 function ajusteDoFio(valor: unknown): AjusteDaFicha | null {
   if (!ehRegistro(valor)) return null
-  const { hp, escudo, dano, atributos } = valor
+  const { hp, escudo, dano, atributos, tecnicas, custo } = valor
   const finito = (numero: unknown): numero is number => typeof numero === 'number' && Number.isFinite(numero)
-  return finito(hp) && finito(escudo) && finito(dano) && finito(atributos) ? { hp, escudo, dano, atributos } : null
+  return finito(hp) && finito(escudo) && finito(dano) && finito(atributos) && finito(tecnicas) && finito(custo) ? { hp, escudo, dano, atributos, tecnicas, custo } : null
 }
 
 function alvosDoFio(valor: unknown): string[] {
@@ -161,7 +161,7 @@ export function atenderBalanceador(valor: unknown, enviar: (resposta: RespostaDo
       const alvos = alvosDoFio(valor.alvos)
       const semente = valor.semente
       if (parte === null || ajuste === null || alvos.length === 0 || typeof semente !== 'number') throw new RangeError(PARTE_TORTA)
-      enviar({ tipo: 'medida', lutas: lutasDaMedida({ ...base, alvos }, { ajuste, semente }, parte, avisoDaParte(parte)), ms: agora() - inicio })
+      enviar({ tipo: 'medida', lutas: lutasDaMedida({ ...base, alvos }, { ajuste, semente, contar: valor.contar === true }, parte, avisoDaParte(parte)), ms: agora() - inicio })
       return
     }
     if (valor.tipo === 'achar') {

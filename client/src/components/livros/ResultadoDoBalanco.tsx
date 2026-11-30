@@ -1,16 +1,22 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { melhorGolpe, NOME_DO_PESO, type PesoDoEncontro } from '../../lib/livros/encontro'
-import type { Personagem } from '../../lib/personagem'
+import { CAMPO_DO_CUSTO } from '../../lib/batalha/leituraDaFicha'
+import { formulaDoDanoDasPecas } from '../../lib/batalha/mecanica/leitura'
+import { golpesDaFicha, melhorGolpe, NOME_DO_PESO, type GolpeDaFicha, type PesoDoEncontro } from '../../lib/livros/encontro'
+import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import {
   ajustarFicha,
+  ajusteNeutro,
+  avisoSoInforma,
   escudoDe,
   hpMaximo,
   LUTAS_DA_CONFERENCIA,
   LUTAS_POR_TENTATIVA,
   NOME_DO_BOTAO,
+  tecnicasMudadas,
   type AvisoDoAchar,
   type BalancoDaSerie,
+  type BotaoDoAjuste,
   type CoberturaDoBalanco,
   type FichaDeFora,
   type PropostaDoAchar,
@@ -624,7 +630,7 @@ type Confianca = { nivel: 'alta' | 'media' | 'baixa'; motivo: string }
 
 function confiancaDa(proposta: PropostaDoAchar, turnos: number | null, vitoria: number | null): Confianca {
   const { conferencia } = proposta
-  if (proposta.avisos.some((aviso) => aviso.tipo !== 'semAmeaca')) return { nivel: 'baixa', motivo: 'um botão bateu no limite antes da meta.' }
+  if (proposta.avisos.some((aviso) => !avisoSoInforma(aviso))) return { nivel: 'baixa', motivo: 'um botão bateu no limite antes da meta.' }
   const distTurnos = turnos === null ? 0 : Math.abs(conferencia.mediana - turnos)
   const distVitoria = vitoria === null ? 0 : Math.abs(conferencia.vitoria - vitoria)
   const leitura = [turnos === null ? null : `a mediana deu ${umaCasa(conferencia.mediana)} turnos para ${turnos} pedidos`, vitoria === null ? null : `a vitória deu ${pct(conferencia.vitoria)} para ${pct(vitoria)}`].filter((parte) => parte !== null).join(' e ')
@@ -635,11 +641,135 @@ function confiancaDa(proposta: PropostaDoAchar, turnos: number | null, vitoria: 
 
 const NOME_DA_CONFIANCA: Readonly<Record<Confianca['nivel'], string>> = { alta: 'Confiança alta', media: 'Confiança média', baixa: 'Confiança baixa' }
 
+/** Até onde o botão vai, no aviso de limite (os de multiplicar com faixa curta). */
+const LIMITE_DO_BOTAO: Partial<Readonly<Record<BotaoDoAjuste, string>>> = {
+  dano: ' (a força do NPC vai de ×0,5 a ×2)',
+  tecnicas: ' (o dano das técnicas vai de ×0,1 a ×8)',
+}
+
 function textoDoAviso(aviso: AvisoDoAchar, turnos: number | null, vitoria: number | null): string {
-  if (aviso.tipo === 'semAmeaca') return 'A meta de vitória ficou de fora: ligue "Dano" ou "Atributos" para o app mexer nela.'
+  if (aviso.tipo === 'semAmeaca') return 'A meta de vitória ficou de fora: ligue "Dano", "Atributos" ou "Técnicas" para o app mexer nela.'
+  if (aviso.tipo === 'semTecnicas') return 'O botão "Técnicas" não achou técnica montada com dano fixo ou de fórmula nos inimigos: nada a escalar. Monte a técnica no editor ou ligue outro botão.'
+  if (aviso.tipo === 'spAcaba') return `O SP acabava na rodada ${umaCasa(aviso.rodada)} de uma luta de ${umaCasa(aviso.mediana)} turnos: o custo de SP das técnicas caiu para ×${formatarNumero(aviso.custo)} antes de procurar o dano.`
   if (aviso.tipo === 'limiteTurnos') return `Nem com o ${NOME_DO_BOTAO[aviso.botao]} no limite a luta chega a ${turnos ?? '?'} turnos: os inimigos derrubam os aliados antes, ou o dano dos aliados passa de qualquer vida. Ligue outro botão e procure de novo.`
-  const extra = aviso.botao === 'dano' ? ' (a força do NPC vai de ×0,5 a ×2)' : ''
-  return `Nem com o ${NOME_DO_BOTAO[aviso.botao]} no limite${extra} os aliados chegam a ${vitoria === null ? '?' : pct(vitoria)} de vitória.`
+  return `Nem com o ${NOME_DO_BOTAO[aviso.botao]} no limite${LIMITE_DO_BOTAO[aviso.botao] ?? ''} os aliados chegam a ${vitoria === null ? '?' : pct(vitoria)} de vitória.`
+}
+
+/** Uma técnica do inimigo na proposta: o dano (e o custo, se mudou) de hoje e o da proposta. */
+interface LinhaDaTecnica {
+  id: string
+  nome: string
+  dano: { hoje: string; proposta: string } | null
+  custo: { hoje: string; proposta: string } | null
+}
+
+/** O que a proposta diz da técnica que mais pesa: o nome, os usos por luta e a parte do dano das técnicas. */
+interface TecnicaQuePesa {
+  id: string
+  nome: string
+  vezes: number
+  parte: number
+}
+
+/** O dano da técnica como a ficha o lê agora (com a força), pelo golpe; sem número, a fórmula da peça. */
+function danoEscrito(cartao: CartaoDaFicha, golpes: ReadonlyMap<string, GolpeDaFicha>): string {
+  const valor = golpes.get(cartao.id)?.valor ?? null
+  if (valor !== null) return formatarNumero(valor)
+  const formula = formulaDoDanoDasPecas(cartao)
+  return formula === null || formula === '' ? '—' : formula
+}
+
+function golpesPorCartao(personagem: Personagem, sistema: SistemaDeRpg): Map<string, GolpeDaFicha> {
+  const mapa = new Map<string, GolpeDaFicha>()
+  for (const golpe of golpesDaFicha(personagem, sistema)) if (golpe.cartao !== null) mapa.set(golpe.cartao.id, golpe)
+  return mapa
+}
+
+/**
+ * Botão "Técnicas" (pedido do dono de 30/11): cada técnica que a proposta muda, Hoje → Proposta, e a que pesa mais no
+ * resultado (usos por luta na conferência × o dano da proposta, sobre todas as técnicas dos inimigos com dano).
+ */
+function tecnicasDaProposta(fichas: readonly { modelo: Personagem; depois: Personagem }[], usos: Readonly<Record<string, number>>, sistema: SistemaDeRpg): { linhas: LinhaDaTecnica[]; pesa: TecnicaQuePesa | null } {
+  const linhas: LinhaDaTecnica[] = []
+  const pesos: { id: string; nome: string; vezes: number; peso: number }[] = []
+  for (const { modelo, depois } of fichas) {
+    const deQuem = fichas.length > 1 ? ` (${modelo.nome})` : ''
+    const hoje = golpesPorCartao(modelo, sistema)
+    const proposta = golpesPorCartao(depois, sistema)
+    for (const par of tecnicasMudadas(modelo, depois)) {
+      const dano = { hoje: danoEscrito(par.antes, hoje), proposta: danoEscrito(par.depois, proposta) }
+      const custo = { hoje: par.antes.campos[CAMPO_DO_CUSTO] ?? '', proposta: par.depois.campos[CAMPO_DO_CUSTO] ?? '' }
+      linhas.push({ id: par.depois.id, nome: `${par.depois.nome}${deQuem}`, dano: dano.hoje === dano.proposta ? null : dano, custo: custo.hoje === custo.proposta ? null : custo })
+    }
+    for (const golpe of proposta.values()) {
+      if (golpe.cartao === null || golpe.valor === null) continue
+      const vezes = usos[golpe.cartao.id] ?? 0
+      if (vezes > 0) pesos.push({ id: golpe.cartao.id, nome: `${golpe.nome}${deQuem}`, vezes, peso: vezes * golpe.valor })
+    }
+  }
+  const total = pesos.reduce((soma, item) => soma + item.peso, 0)
+  const maior = pesos.reduce<(typeof pesos)[number] | null>((melhor, item) => (melhor === null || item.peso > melhor.peso ? item : melhor), null)
+  return { linhas, pesa: maior === null || total <= 0 ? null : { id: maior.id, nome: maior.nome, vezes: maior.vezes, parte: maior.peso / total } }
+}
+
+function TecnicasDaProposta({ linhas, pesa, n }: { linhas: readonly LinhaDaTecnica[]; pesa: TecnicaQuePesa | null; n: number }) {
+  if (linhas.length === 0 && pesa === null) return null
+  return (
+    <>
+      {linhas.length > 0 && (
+        <table className="bl-proposta__tabela bl-proposta__tecnicas">
+          <caption>Técnicas</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="lb-sr-only">Técnica</span>
+              </th>
+              <th scope="col">Hoje</th>
+              <th scope="col">Proposta</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((linha) => (
+              <LinhasDaTecnica key={linha.id} linha={linha} pesaMais={pesa?.id === linha.id} />
+            ))}
+          </tbody>
+        </table>
+      )}
+      {pesa !== null && (
+        <p className="bl-proposta__conf bl-proposta__pesa">
+          Pesa mais no resultado: <b>{pesa.nome}</b>, usada {umaCasa(pesa.vezes)} {pesa.vezes >= 1.95 ? 'vezes' : 'vez'} por luta, com {pct(pesa.parte)} do dano das técnicas nas {n} lutas conferidas.
+        </p>
+      )}
+    </>
+  )
+}
+
+function LinhasDaTecnica({ linha, pesaMais }: { linha: LinhaDaTecnica; pesaMais: boolean }) {
+  const marca = pesaMais ? <span className="bl-proposta__selo">pesa mais</span> : null
+  return (
+    <>
+      {linha.dano !== null && (
+        <tr>
+          <th scope="row">
+            {linha.nome}
+            {marca}
+          </th>
+          <td>{linha.dano.hoje}</td>
+          <td className="bl-proposta__mudou">{linha.dano.proposta}</td>
+        </tr>
+      )}
+      {linha.custo !== null && (
+        <tr>
+          <th scope="row">
+            {linha.nome} · custo
+            {linha.dano === null ? marca : null}
+          </th>
+          <td>{linha.custo.hoje || '—'}</td>
+          <td className="bl-proposta__mudou">{linha.custo.proposta || '—'}</td>
+        </tr>
+      )}
+    </>
+  )
 }
 
 export interface CartaoDaPropostaProps {
@@ -655,8 +785,13 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
   const { proposta, alvos, turnos, vitoria } = guardada.valor
   const { ajuste, conferencia } = proposta
   const modelo = porId.get(alvos[0])
-  const nulo = ajuste.hp === 1 && ajuste.escudo === 0 && ajuste.dano === 1 && ajuste.atributos === 1
+  const nulo = ajusteNeutro(ajuste)
   const depois = modelo === undefined ? undefined : ajustarFicha(modelo, ajuste, sistema)
+  const fichas = alvos.flatMap((id) => {
+    const ficha = porId.get(id)
+    return ficha === undefined ? [] : [{ modelo: ficha, depois: id === alvos[0] && depois !== undefined ? depois : ajustarFicha(ficha, ajuste, sistema) }]
+  })
+  const tecnicas = tecnicasDaProposta(fichas, proposta.usosDasTecnicas, sistema)
   const quem = alvos.length > 1 ? 'todos os inimigos' : (modelo?.nome ?? 'o inimigo')
   const hpHoje = modelo === undefined ? null : hpMaximo(modelo, sistema)
   const hpDepois = depois === undefined ? null : hpMaximo(depois, sistema)
@@ -665,6 +800,8 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
   if (ajuste.escudo !== 0) mudancas.push(`Escudo +${formatarNumero(ajuste.escudo)}`)
   if (ajuste.dano !== 1) mudancas.push(`dano ×${formatarNumero(ajuste.dano)}`)
   if (ajuste.atributos !== 1) mudancas.push(`atributos ×${formatarNumero(ajuste.atributos)}`)
+  if (ajuste.tecnicas !== 1) mudancas.push(`dano das técnicas ×${formatarNumero(ajuste.tecnicas)}`)
+  if (ajuste.custo !== 1) mudancas.push(`custo de SP ×${formatarNumero(ajuste.custo)}`)
   const titulo = nulo ? 'Não achei números melhores que os de hoje' : `Achei: ${quem} com ${mudancas.join(' e ')}`
   const confianca = confiancaDa(proposta, turnos, vitoria)
   const sufixo = turnos !== null ? `${turnos} turnos` : vitoria !== null ? `${Math.round(vitoria * 100)}% de vitória` : 'ajustado'
@@ -710,6 +847,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
               </tbody>
             </table>
           )}
+          <TecnicasDaProposta linhas={tecnicas.linhas} pesa={tecnicas.pesa} n={conferencia.n} />
           <p className="bl-proposta__conf">
             Em {conferencia.n} lutas novas com estes números: a luta dura <b>{umaCasa(conferencia.mediana)} turnos</b> (mediana; metade entre {conferencia.q25} e {conferencia.q75}) e os aliados vencem <b>{pct(conferencia.vitoria)}</b> (de {pct(conferencia.vitoriaMin)} a {pct(conferencia.vitoriaMax)} com 95% de certeza).
           </p>
@@ -722,7 +860,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
             {NOME_DA_CONFIANCA[confianca.nivel]}: {confianca.motivo}
           </p>
           {proposta.avisos.map((aviso, i) => (
-            <p key={i} className="bl-proposta__aviso">
+            <p key={i} className={aviso.tipo === 'spAcaba' ? 'bl-proposta__conf' : 'bl-proposta__aviso'}>
               {textoDoAviso(aviso, turnos, vitoria)}
             </p>
           ))}

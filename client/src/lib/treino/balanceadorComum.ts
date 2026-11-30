@@ -1,8 +1,11 @@
 import { maximoComposto } from '../ajusteDaFicha'
-import { FORCA_MAX, FORCA_MIN, forcaDe, forcaNoPasso, numeroDaFicha, type Personagem } from '../personagem'
+import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
+import { cartaoComTextoGerado } from '../batalha/mecanica/textoGerado'
+import { FORCA_MAX, FORCA_MIN, forcaDe, forcaNoPasso, numeroDaFicha, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida } from '../vidaDaFicha'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
+import { ehRegistro } from './protocoloDasLutas'
 
 /**
  * O BALANCEADOR DE "COMPARAR E BALANCEAR" (docs/design/balanceamento/NOTAS.md):
@@ -21,24 +24,30 @@ export const LUTAS_POR_TENTATIVA = 40
 /** Lutas novas da conferência. */
 export const LUTAS_DA_CONFERENCIA = 200
 
-/** Os botões do "Achar os números": o HP vem ligado; os outros, só se o mestre ligar. */
-export type BotaoDoAjuste = 'hp' | 'escudo' | 'dano' | 'atributos'
-export const BOTOES_DO_AJUSTE: readonly BotaoDoAjuste[] = ['hp', 'escudo', 'dano', 'atributos']
-export const NOME_DO_BOTAO: Readonly<Record<BotaoDoAjuste, string>> = { hp: 'HP', escudo: 'Escudo', dano: 'Dano', atributos: 'Atributos' }
+/**
+ * Os botões do "Achar os números": o HP vem ligado; os outros, só se o mestre ligar. `tecnicas` (pedido do dono de
+ * 30/11): os números das técnicas montadas do inimigo (o dano fixo e o da fórmula; o custo de SP quando o SP acaba antes).
+ */
+export type BotaoDoAjuste = 'hp' | 'escudo' | 'dano' | 'atributos' | 'tecnicas'
+export const BOTOES_DO_AJUSTE: readonly BotaoDoAjuste[] = ['hp', 'escudo', 'dano', 'atributos', 'tecnicas']
+export const NOME_DO_BOTAO: Readonly<Record<BotaoDoAjuste, string>> = { hp: 'HP', escudo: 'Escudo', dano: 'Dano', atributos: 'Atributos', tecnicas: 'Técnicas' }
 
 /**
  * O ajuste do resolvedor sobre uma ficha: HP × `hp` (o máximo de hoje, com a
- * força), Escudo + `escudo`, dano × `dano` (pela força do NPC, de ×0,5 a ×2)
- * e cada atributo × `atributos`.
+ * força), Escudo + `escudo`, dano × `dano` (pela força do NPC, de ×0,5 a ×2),
+ * cada atributo × `atributos`, o dano base de cada técnica montada × `tecnicas`
+ * e o custo de SP de cada técnica montada × `custo`.
  */
 export interface AjusteDaFicha {
   hp: number
   escudo: number
   dano: number
   atributos: number
+  tecnicas: number
+  custo: number
 }
 
-export const AJUSTE_NEUTRO: Readonly<AjusteDaFicha> = { hp: 1, escudo: 0, dano: 1, atributos: 1 }
+export const AJUSTE_NEUTRO: Readonly<AjusteDaFicha> = { hp: 1, escudo: 0, dano: 1, atributos: 1, tecnicas: 1, custo: 1 }
 
 /** O HP sai de 10 em 10, como o protótipo arredonda. */
 const HP_EM_PASSOS_DE = 10
@@ -46,8 +55,120 @@ const HP_MINIMO = 10
 /** O máximo composto cresce com a base: 4 correções chegam ao alvo dentro do arredondamento. */
 const CORRECOES_DO_HP = 4
 
-function ajusteNeutro(ajuste: AjusteDaFicha): boolean {
-  return ajuste.hp === 1 && ajuste.escudo === 0 && ajuste.dano === 1 && ajuste.atributos === 1
+/** O ajuste que não muda nada (a proposta igual à de hoje). */
+export function ajusteNeutro(ajuste: AjusteDaFicha): boolean {
+  return ajuste.hp === 1 && ajuste.escudo === 0 && ajuste.dano === 1 && ajuste.atributos === 1 && ajuste.tecnicas === 1 && ajuste.custo === 1
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Os números das técnicas (o botão "Técnicas")
+// ───────────────────────────────────────────────────────────────────────────
+
+/** A fórmula que é só um número ("800", o dano fixo como o editor grava). */
+const SO_UM_NUMERO = /^\s*(\d+(?:[.,]\d+)?)\s*$/u
+/** Dano e custo escalados nunca descem disto (a técnica continua batendo e custando). */
+const MINIMO_ESCALADO = 1
+
+/**
+ * Um número da peça (`NumeroSimples` ou o "% do máximo/atual" do custo, como a mecânica guardada o tem) × `fator`: o fixo e a
+ * fórmula que é só um número saem arredondados (no mínimo 1); a fórmula de verdade vira "(fórmula) * N / 100", que a
+ * leitura da fórmula entende; o "%" do custo sai arredondado. Outra forma volta igual (`mudou: false`).
+ */
+function numeroEscalado(numero: unknown, fator: number, aceitaPorcento: boolean): { valor: unknown; mudou: boolean } {
+  if (!ehRegistro(numero)) return { valor: numero, mudou: false }
+  const escalar = (valor: number): number => Math.max(MINIMO_ESCALADO, Math.round(valor * fator))
+  if (typeof numero.fixo === 'number') return { valor: { ...numero, fixo: escalar(numero.fixo) }, mudou: true }
+  if (typeof numero.formula === 'string') {
+    const so = SO_UM_NUMERO.exec(numero.formula)
+    const formula = so === null ? `(${numero.formula}) * ${Math.round(fator * 100)} / 100` : String(escalar(Number.parseFloat(so[1].replace(',', '.'))))
+    return { valor: { ...numero, formula }, mudou: true }
+  }
+  if (aceitaPorcento && typeof numero.porcento === 'number') return { valor: { ...numero, porcento: escalar(numero.porcento) }, mudou: true }
+  return { valor: numero, mudou: false }
+}
+
+/** O dano base da mecânica guardada escala (fixo ou fórmula; o "% da vida do alvo" não)? */
+function danoQueEscala(mecanica: MecanicaGuardada): boolean {
+  return ehRegistro(mecanica.dano) && numeroEscalado(mecanica.dano.base, 2, false).mudou
+}
+
+/** Algum custo de SP (ao usar ou por vez) da mecânica guardada escala? */
+function custoQueEscala(mecanica: MecanicaGuardada): boolean {
+  return Array.isArray(mecanica.custos) && mecanica.custos.some((custo: unknown) => ehRegistro(custo) && custo.recurso === 'sp' && numeroEscalado(custo.quanto, 2, true).mudou)
+}
+
+/** A mecânica guardada com o dano base × `tecnicas` e os custos de SP × `custo`; nada a mudar = a MESMA mecânica. */
+function mecanicaEscalada(mecanica: MecanicaGuardada, tecnicas: number, custo: number): MecanicaGuardada {
+  let nova: MecanicaGuardada = mecanica
+  if (tecnicas !== 1 && ehRegistro(mecanica.dano)) {
+    const base = numeroEscalado(mecanica.dano.base, tecnicas, false)
+    if (base.mudou) nova = { ...nova, dano: { ...mecanica.dano, base: base.valor } }
+  }
+  if (custo !== 1 && Array.isArray(mecanica.custos)) {
+    let mudou = false
+    const custos = mecanica.custos.map((item: unknown) => {
+      if (!ehRegistro(item) || item.recurso !== 'sp') return item
+      const quanto = numeroEscalado(item.quanto, custo, true)
+      if (quanto.mudou) mudou = true
+      return quanto.mudou ? { ...item, quanto: quanto.valor } : item
+    })
+    if (mudou) nova = { ...nova, custos }
+  }
+  return nova
+}
+
+/** As técnicas da ficha: a aba das técnicas inteira e, nas outras abas, os subcartões (as técnicas da transformação). */
+function cartoesDeTecnica(personagem: Pick<Personagem, 'abas'>): CartaoDaFicha[] {
+  const lista: CartaoDaFicha[] = []
+  const juntar = (cartoes: readonly CartaoDaFicha[], ehTecnica: boolean): void => {
+    for (const cartao of cartoes) {
+      if (ehTecnica) lista.push(cartao)
+      juntar(cartao.subcartoes, true)
+    }
+  }
+  for (const [aba, cartoes] of Object.entries(personagem.abas)) juntar(cartoes, aba === ABA_DAS_TECNICAS)
+  return lista
+}
+
+/** As técnicas que o ajuste mudou (a mecânica de `depois` não é a de `antes`), o cartão de antes e o de depois pelo id. */
+export function tecnicasMudadas(antes: Pick<Personagem, 'abas'>, depois: Pick<Personagem, 'abas'>): { antes: CartaoDaFicha; depois: CartaoDaFicha }[] {
+  const deAntes = new Map(cartoesDeTecnica(antes).map((cartao) => [cartao.id, cartao]))
+  const pares: { antes: CartaoDaFicha; depois: CartaoDaFicha }[] = []
+  for (const cartao of cartoesDeTecnica(depois)) {
+    const velho = deAntes.get(cartao.id)
+    if (velho !== undefined && velho.mecanica !== cartao.mecanica) pares.push({ antes: velho, depois: cartao })
+  }
+  return pares
+}
+
+/** O que o botão "Técnicas" alcança na ficha: técnicas montadas com dano fixo ou de fórmula, e com custo de SP. */
+export function tecnicasQueEscalam(personagem: Pick<Personagem, 'abas'>): { dano: number; custo: number } {
+  let dano = 0
+  let custo = 0
+  for (const cartao of cartoesDeTecnica(personagem)) {
+    if (cartao.mecanica === undefined) continue
+    if (danoQueEscala(cartao.mecanica)) dano += 1
+    if (custoQueEscala(cartao.mecanica)) custo += 1
+  }
+  return { dano, custo }
+}
+
+/**
+ * As abas com as técnicas montadas escaladas. O texto do cartão (Dano, Custo) segue a mecânica pelo ponto único que o
+ * escreve (`cartaoComTextoGerado`); sem sistema, só a mecânica muda. O cartão de texto (sem mecânica) fica igual.
+ */
+function abasEscaladas(abas: Personagem['abas'], tecnicas: number, custo: number, sistema: SistemaDeRpg | null): Personagem['abas'] {
+  const escalar = (cartoes: readonly CartaoDaFicha[], ehTecnica: boolean): CartaoDaFicha[] =>
+    cartoes.map((cartao) => {
+      const subcartoes = escalar(cartao.subcartoes, true)
+      const comSub = subcartoes.some((sub, i) => sub !== cartao.subcartoes[i]) ? { ...cartao, subcartoes } : cartao
+      if (!ehTecnica || cartao.mecanica === undefined) return comSub
+      const mecanica = mecanicaEscalada(cartao.mecanica, tecnicas, custo)
+      if (mecanica === cartao.mecanica) return comSub
+      const depois = { ...comSub, mecanica }
+      return sistema === null ? depois : cartaoComTextoGerado(comSub, depois, sistema, 'tecnica')
+    })
+  return Object.fromEntries(Object.entries(abas).map(([aba, cartoes]) => [aba, escalar(cartoes, aba === ABA_DAS_TECNICAS)]))
 }
 
 /** O Escudo do sistema (One Piece: `escudo`); `null` = o sistema não tem. */
@@ -105,6 +226,7 @@ export function ajustarFicha(personagem: Personagem, ajuste: AjusteDaFicha, sist
     const novo = Math.max(0, Math.round((numeroDaFicha(personagem.recursos, escudo) + ajuste.escudo) / HP_EM_PASSOS_DE) * HP_EM_PASSOS_DE)
     copia.recursos = { ...copia.recursos, [escudo]: novo }
   }
+  if (ajuste.tecnicas !== 1 || ajuste.custo !== 1) copia.abas = abasEscaladas(personagem.abas, ajuste.tecnicas, ajuste.custo, sistema)
   return copia
 }
 
@@ -288,8 +410,20 @@ export interface TentativaDoAchar {
 export type AvisoDoAchar =
   | { tipo: 'limiteTurnos'; botao: BotaoDoAjuste }
   | { tipo: 'limiteVitoria'; botao: BotaoDoAjuste }
-  /** Meta de vitória sem botão de ameaça (Dano ou Atributos): só a duração foi perseguida. */
+  /** Meta de vitória sem botão de ameaça (Dano, Atributos ou Técnicas): só a duração foi perseguida. */
   | { tipo: 'semAmeaca' }
+  /** Botão "Técnicas": nenhum alvo tem técnica montada com dano fixo ou de fórmula (nada a escalar). */
+  | { tipo: 'semTecnicas' }
+  /**
+   * Botão "Técnicas": na luta de hoje o SP do alvo acabava na rodada `rodada` (mediana) de uma luta de `mediana` turnos;
+   * o custo de SP das técnicas foi × `custo` antes de procurar o dano. Informa, não baixa a confiança.
+   */
+  | { tipo: 'spAcaba'; rodada: number; mediana: number; custo: number }
+
+/** Os avisos que só informam (não dizem que a busca falhou). */
+export function avisoSoInforma(aviso: AvisoDoAchar): boolean {
+  return aviso.tipo === 'semAmeaca' || aviso.tipo === 'spAcaba'
+}
 
 export interface ConferenciaDoAchar {
   n: number
@@ -308,6 +442,11 @@ export interface PropostaDoAchar {
   hoje: { mediana: number; vitoria: number }
   conferencia: ConferenciaDoAchar
   avisos: readonly AvisoDoAchar[]
+  /**
+   * Botão "Técnicas": usos por luta de cada técnica dos alvos (id do cartão → vezes, as cópias somadas) nas lutas da
+   * conferência, para a proposta dizer qual técnica pesa mais. Vazio com o botão desligado.
+   */
+  usosDasTecnicas: Readonly<Record<string, number>>
 }
 
 /** Um passo do progresso: lutas feitas, total previsto e a frase da fase ("Tentativa 3: HP ×2,45 dá 9,6 turnos"). */

@@ -3,7 +3,7 @@ import { ehVariacao, entraNaBatalha, novaVariacao, soltarDoModelo } from '../../
 import { colunaDaComparacao, FATOR_DA_REACAO, melhorGolpe } from '../../lib/livros/encontro'
 import { forcaDe, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { ajustarFicha, BOTOES_DO_AJUSTE, LUTAS_POR_TESTE, NOME_DO_BOTAO, type AjusteDaFicha } from '../../lib/treino/balanceadorComum'
+import { ajustarFicha, ajusteNeutro, BOTOES_DO_AJUSTE, LUTAS_POR_TESTE, NOME_DO_BOTAO } from '../../lib/treino/balanceadorComum'
 import { acharNoWorker, testarNoWorker } from '../../lib/treino/balanceadorNoWorker'
 import { comOsMoldesDoBestiario, fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
 import { OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from '../../lib/treino/opcoesDoRobo'
@@ -76,11 +76,6 @@ function turnosEscritos(turnos: number): string {
 function inteiroNaFaixa(texto: string, [minimo, maximo]: [number, number]): number | null {
   const numero = Number(texto)
   return Number.isInteger(numero) && numero >= minimo && numero <= maximo ? numero : null
-}
-
-/** Ajuste que não muda nada (a proposta igual à de hoje). */
-function ajusteNulo(ajuste: AjusteDaFicha): boolean {
-  return ajuste.hp === 1 && ajuste.escudo === 0 && ajuste.dano === 1 && ajuste.atributos === 1
 }
 
 interface Rodando {
@@ -211,7 +206,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
 
   const aplicar = async () => {
     const guardada = useBalanceadorStore.getState().proposta
-    if (guardada === null || guardada.chave !== chave || ajusteNulo(guardada.valor.proposta.ajuste)) return
+    if (guardada === null || guardada.chave !== chave || ajusteNeutro(guardada.valor.proposta.ajuste)) return
     const { proposta: achada, alvos, turnos, vitoria } = guardada.valor
     const usados = new Set(personagens.map((personagem) => personagem.nome))
     const sufixo = turnos !== null ? `${turnos} turnos` : vitoria !== null ? `${Math.round(vitoria * 100)}% de vitória` : 'ajustado'
