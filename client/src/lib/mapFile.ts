@@ -103,6 +103,7 @@ import { readPinLock } from './pinLock'
 import { sanitizeRoomLabelStyle } from './roomLabelStyle'
 import { MODELOS_DO_TETO, corDoTetoValida } from './telhado/paletas'
 import { normalizarCorDaPorta } from './corDaPorta'
+import { fechaduraLida } from './fechaduras/fechadura'
 import { readPinColecao } from './colecao'
 import { terrenoDoArquivo } from './terrenoDoChao'
 import { cleanExitLabel, readPinDestination, readPinExits } from './pinTravel'
@@ -981,8 +982,10 @@ function roomVisionRadiusFromFile(region: Region): Region {
  * sai, e a porta abre no laranja de sempre.
  */
 function doorFromFile(door: DoorState): DoorState {
-  const { secret, opensFrom, porEstado, semEspiar, animacao, cor, ...rest } = doorKeyFromFile(door)
+  const { secret, opensFrom, porEstado, semEspiar, animacao, cor, fechadura, ...rest } = doorKeyFromFile(door)
   const corValida = normalizarCorDaPorta(cor)
+  // FECHADURA: só a bem formada volta; a torta sai, e a porta volta a abrir só pelo mestre.
+  const fechaduraValida = fechaduraLida(fechadura)
   // `door` vem de JSON.parse: o tipo declarado não garante o valor, por isso a checagem de runtime.
   const side: unknown = opensFrom
   const idDaAnimacao: unknown = animacao
@@ -994,7 +997,8 @@ function doorFromFile(door: DoorState): DoorState {
   const withPeek: DoorState = semEspiar === true ? { ...withSecret, semEspiar: true } : withSecret
   const withAnimation: DoorState = idDeAnimacaoDePortaValido(idDaAnimacao) ? { ...withPeek, animacao: idDaAnimacao } : withPeek
   const withColor: DoorState = corValida === undefined ? withAnimation : { ...withAnimation, cor: corValida }
-  return side === 'left' || side === 'right' ? { ...withColor, opensFrom: side } : withColor
+  const withLock: DoorState = fechaduraValida === undefined ? withColor : { ...withColor, fechadura: fechaduraValida }
+  return side === 'left' || side === 'right' ? { ...withLock, opensFrom: side } : withLock
 }
 
 /** Zona oculta lida do disco: só a regra do ESTADO DO MUNDO passa por conferência; ausente continua ausente. */

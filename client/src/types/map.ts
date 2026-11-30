@@ -9,6 +9,7 @@ import type { SelectionKind } from './tools'
 import type { GatilhoDaCondicao, PenteDaVaga, RegraDaVaga, TipoDoItem } from '../lib/itens/modelo'
 import type { PecaDaCondicao, PrazoDaCondicao, SaidaDaCondicao, TipoDaCondicao } from '../lib/condicoes/modelo'
 import type { DesenhoNovoDeCondicao } from '../lib/condicoesProprias'
+import type { Fechadura } from '../lib/fechaduras/tipos'
 /**
  * Todas as coordenadas e distâncias (x, y, x1/y1/x2/y2, radius) estão em pixels
  * do mundo. `grid` define o tamanho de uma célula em pixels — é a unidade que
@@ -373,6 +374,16 @@ export interface DoorState {
    * é aparência, não conta nada do outro lado; a secreta sai como parede, sem o campo.
    */
   cor?: string
+  /**
+   * FECHADURA (docs/design/fechaduras/PLANO.md): o minigame que abre esta porta
+   * TRANCADA (lock pick, mecanismo, senha, cofre, selo rúnico, arrombar). Só
+   * vale trancada. O jogador a recebe só enquanto trancada e sem o segredo
+   * (`lib/fogFilter.ts`, `fechaduraParaOJogador`), e ganha "Tentar abrir". O
+   * host confere e abre (`net/fechaduraNoHost.ts`). Ausente = porta de sempre,
+   * só o mestre (ou a chave) abre, sem linha de migração; do disco só volta
+   * fechadura bem formada (`lib/mapFile.ts`).
+   */
+  fechadura?: Fechadura
 }
 
 /**
