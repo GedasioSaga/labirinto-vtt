@@ -117,13 +117,14 @@ import {
   semSeloPelaResposta,
   somaContraOSelo,
   moverDoGolpe,
+  ladoVale,
   type MecanicaAMao,
 } from './mecanicasAMao'
 import { dividirDano, ladoReto, pegadaDaCasa, type Direcao, type PegadaNaGrade } from './area'
 import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
-import { danoUsaArma, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
+import { danoUsaArma, type LadoDoEfeito, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
 import { chaveDaCondicao, NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type TipoDoGolpe as TipoDoDanoDoGolpe } from '../condicoes/modelo'
 import type { RespostasDoPedido } from './perguntaNaHora'
 import { lerMarca, MULTIPLICADOR_DA_MARCA } from './marca'
@@ -1312,7 +1313,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // F2 (fatia F, Lua Incandescente): a base dividida entre os marcados, para baixo (71 em 3 = 23 em cada).
   // Construtor C1: na técnica montada a divisão vem depois dos multiplicadores, dentro de `danoQueChega` (`multiplicadoresNoGolpe`).
   const pedidosDoDano = mecanica?.divide === undefined || montada ? pelaVida : comDanoDividido(pelaVida, mecanica.divide.teto)
-  const somados = mecanica?.seloSoNosAliados === true ? comSomaNoDano(semDanoNosAliados(ctx, pedidosDoDano), soma) : comSomaNoDano(pedidosDoDano, soma)
+  const somadosSemLado = mecanica?.seloSoNosAliados === true ? comSomaNoDano(semDanoNosAliados(ctx, pedidosDoDano), soma) : comSomaNoDano(pedidosDoDano, soma)
+  // L4 (EMQ): o dano só no lado que a técnica montada diz (a Luz Sagrada: nos inimigos; o aliado da área só cura).
+  const somados = mecanica?.danoSoEm === undefined ? somadosSemLado : danoSoNoLado(ctx, somadosSemLado, mecanica.danoSoEm)
   // F2 (fatia F, Melodia): +20 em cada alvo que o dono analisou (o selo da passiva dele na opção principal).
   const pedidos = somados.map((alvo) => {
     const contra = alvo.dano === null ? 0 : somaContraOSelo(ctx.turnos.selos, alvo.tokenId, ctx.carta.personagemId)
@@ -1619,7 +1622,9 @@ function custosDoGolpe(daTecnica: LeituraDoCusto | null, extraEmSp: number): Lei
  * sem personagem ou do outro lado recusa com o motivo.
  */
 function motivoDaLimpeza(ctx: ContextoDoGolpe, cartao: Pick<CartaoDaFicha, 'id' | 'nome' | 'mecanica'>, alvos: readonly PedidoDeAlvo[]): string | null {
-  if (limpezaDe(cartao) === null) return null
+  const limpeza = limpezaDe(cartao)
+  // L4 (EMQ): a montada que cura ou tira condições também no inimigo pega o lado de cada efeito (a store filtra alvo a alvo).
+  if (limpeza === null || limpeza.ladoDaCura !== undefined || limpeza.ladoDoTira !== undefined) return null
   const deQuemUsa = ctx.carta.personagemId
   // Conserto de 09/11: o mestre com o NPC cura quem ele mirar (`mestreComNpc`).
   const juiz = mestreComNpc(ctx)
@@ -1683,6 +1688,15 @@ function motivoDasRespostasDoPedido(ctx: ContextoDoGolpe, cartao: ChaveDaMecanic
 /** F2 (fatia C, o Atacar da Aira com a Bênção; o Electro): a soma no dano de cada alvo (o dano em branco segue em branco). */
 function comSomaNoDano(alvos: readonly PedidoDeAlvo[], soma: number): readonly PedidoDeAlvo[] {
   return soma <= 0 ? alvos : alvos.map((alvo) => (alvo.dano === null ? alvo : { ...alvo, dano: Math.min(DANO_MAX, alvo.dano + soma) }))
+}
+
+/** L4 (EMQ): o dano só nos alvos do lado pedido; quem usa conta como aliado. O outro lado fica sem dano (só os efeitos dele). */
+function danoSoNoLado(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], lado: LadoDoEfeito): PedidoDeAlvo[] {
+  return alvos.map((alvo) => {
+    const personagemId = ctx.personagemDoToken(alvo.tokenId)
+    const aliado = typeof personagemId === 'string' && (personagemId === ctx.carta.personagemId || aliadoDeQuemAge(ctx, personagemId))
+    return ladoVale(lado, aliado) ? alvo : { ...alvo, dano: null }
+  })
 }
 
 /** F2 (fatia C, A Luz do Sol): os aliados marcados de quem age ficam sem dano (só recebem o selo). */

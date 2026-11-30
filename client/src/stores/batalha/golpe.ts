@@ -52,7 +52,7 @@ import {
 } from '../../lib/batalha/golpe'
 import { linhaComOGasto, sobraDoUso, textoDoGasto } from '../../lib/batalha/itemNaBatalha'
 import { lerDano } from '../../lib/batalha/formula'
-import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCura, idDaChave, itemQueATecnicaGasta, limpezaDe, marcaDoCartao, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasDoDono, saidasTiradasPeloAtacante, tecnicaSemRegraPropria } from '../../lib/batalha/mecanicasAMao'
+import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCura, idDaChave, itemQueATecnicaGasta, ladoVale, limpezaDe, marcaDoCartao, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasDoDono, saidasTiradasPeloAtacante, tecnicaSemRegraPropria } from '../../lib/batalha/mecanicasAMao'
 import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
@@ -1176,10 +1176,15 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const limpeza = cartaoDoPedido === null ? null : limpezaDe(cartaoDoPedido)
       if (limpeza !== null && ctx.personagem !== null && ctx.sistema !== null) {
         const curasDoItem: CuraDoItemNoAlvo[] = []
+        // L4 (EMQ): a montada que não é de ajuda pega o lado de cada efeito (quem usa conta como aliado).
+        const aliadosDoLado = limpeza.ladoDaCura === undefined && limpeza.ladoDoTira === undefined ? null : aliadosNaLutaDe(carta.personagemId, novos, mesa.personagens())
         for (const alvo of golpe.alvos) {
+          const aliado = alvo.personagemId !== null && (alvo.personagemId === carta.personagemId || aliadosDoLado?.has(alvo.personagemId) === true)
+          const tiraAqui = aliadosDoLado === null || ladoVale(limpeza.ladoDoTira, aliado)
+          const curaAqui = aliadosDoLado === null || ladoVale(limpeza.ladoDaCura, aliado)
           // F2 (fatia F, Medicina): a que só cura deixa os debuffs.
           // Fase 5: a montada tira pelo nome (o antídoto), as positivas ou todas; ausente = os negativos.
-          const tirados = limpeza.soCura === true ? [] : selosQueALimpezaTira(novos.selos, alvo.tokenId, limpeza.tira)
+          const tirados = limpeza.soCura === true || !tiraAqui ? [] : selosQueALimpezaTira(novos.selos, alvo.tokenId, limpeza.tira)
           for (const selo of tirados) partes.push({ tipo: 'selo', seloId: selo.id, antes: selo })
           const fora = new Set(tirados.map((selo) => selo.id))
           novos = { ...novos, selos: (novos.selos ?? []).filter((selo) => !fora.has(selo.id)) }
@@ -1194,7 +1199,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const pelaParte = limpeza.porcentoDoMaximo === undefined || recursoDaCura === 'escudo' ? null : fichaDoAlvo === undefined ? 0 : curaPelaParteDoMaximo(fichaDoAlvo, sistemaDaCura, recursoDaCura, limpeza.porcentoDoMaximo)
           // U6: a fórmula que não fecha a conta já foi recusada antes de cobrar (`podeAgir`); aqui só chega número ou "sem cura" (0).
           // Fase 5: a cura cortada (ou aumentada) pela regra do selo de quem recebe (`curaRecebida`).
-          const cura = pelaParte !== null ? curaComOsSelos(pelaParte, novos.selos, alvo.tokenId) : lida.tipo === 'valor' ? curaComOsSelos(lida.valor, novos.selos, alvo.tokenId) : 0
+          const cura = !curaAqui ? 0 : pelaParte !== null ? curaComOsSelos(pelaParte, novos.selos, alvo.tokenId) : lida.tipo === 'valor' ? curaComOsSelos(lida.valor, novos.selos, alvo.tokenId) : 0
           const coube = fichaDoAlvo === undefined ? 0 : recursoDaCura === 'hp' ? curaQueCabe(fichaDoAlvo, sistemaDaCura, cura) : quantoCabeNoRecurso(fichaDoAlvo, sistemaDaCura, recursoDaCura, cura)
           const curou = alvo.personagemId === null || cura <= 0 ? null : mexerNaFicha(mesa, alvo.personagemId, (atual, sistema) => (recursoDaCura === 'hp' ? ajustesDaCura(atual, sistema, cura) : ajustesDoRecursoDaCura(atual, sistema, recursoDaCura, cura)), quem)
           if (curou === 'recusada') {
@@ -1211,7 +1216,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           // Fase 7 (o Elixir): a segunda cura no mesmo alvo, de outro recurso, lida na ficha já curada; recusada, nada sai.
           const tambem = limpeza.tambem
           let daOutra = ''
-          if (tambem !== undefined && alvo.personagemId !== null) {
+          if (tambem !== undefined && alvo.personagemId !== null && curaAqui) {
             const fichaAgora = mesa.personagens().find((candidato) => candidato.id === alvo.personagemId)
             const lidaOutra = tambem.porcentoDoMaximo !== undefined ? null : lerDano(tambem.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(novos.selos, carta.tokenId) })
             const parte = tambem.porcentoDoMaximo === undefined || tambem.recurso === 'escudo' || fichaAgora === undefined ? 0 : curaPelaParteDoMaximo(fichaAgora, sistemaDaCura, tambem.recurso, tambem.porcentoDoMaximo)

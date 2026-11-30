@@ -1065,7 +1065,9 @@ function golpeDaTecnica(
   if (subida !== null || formaQueATecnicaLiga(personagem, sistema, cartao) !== null) golpe.semAlvo = true
   // F2 (fatia D, Revigorar): a técnica que limpa começa em quem usa (vale nele ou num aliado).
   // Construtor C3: a cura montada em área começa em quem está na área (a grade marca os aliados).
-  if (limpezaDe(cartao) !== null && golpe.areaPelaGrade !== true) {
+  // L4 (EMQ): a montada que cura ou tira condições também no inimigo mira como golpe (cada efeito pega o lado dele).
+  const limpezaDaVez = limpezaDe(cartao)
+  if (limpezaDaVez !== null && limpezaDaVez.ladoDaCura === undefined && limpezaDaVez.ladoDoTira === undefined && golpe.areaPelaGrade !== true) {
     golpe.alvoEmSi = true
     golpe.cura = true
   }

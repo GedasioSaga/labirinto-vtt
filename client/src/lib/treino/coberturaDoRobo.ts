@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { Efeito, FormaDoAlvo, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
+import type { Efeito, FormaDoAlvo, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -148,6 +148,20 @@ export const COBERTURA_DAS_VARIAVEIS_DA_FORMULA = {
   escudo: MOTOR,
   acumulador: MOTOR,
 } satisfies Record<RecursoDaVariavel | 'acumulador', Cobertura>
+
+/**
+ * Laboratório L4 (EMQ): o lado de cada efeito entre os alvos (o dano, a cura e o tirar condições: só nos inimigos ou só nos
+ * aliados) e a cura e o tirar condições também no inimigo. É motor: o host tira o dano do outro lado e a store cura e tira
+ * alvo a alvo pelo lado. O robô usa a técnica de golpe que também tira condições do inimigo como golpe (`papelDaTecnica`).
+ * O caso do robô: lib/treino/roboDoEmQuem.test.ts (o Choque Térmico da Lyra nas mais usadas); o do motor:
+ * lib/batalha/emQuemPorEfeito.test.ts. A área no treino segue sem mapa (`SEM_MAPA_AREA`: pega um alvo).
+ */
+export const COBERTURA_DO_LADO_DO_EFEITO = {
+  inimigos: MOTOR,
+  aliados: MOTOR,
+  /** A técnica sem dano que só tira condições do inimigo (o dissipar puro): não é cura de aliado nem golpe. */
+  dissipaSemDano: pula('tirar condições do inimigo sem dano (dissipar): o robô ainda não escolhe em quem dissipar'),
+} satisfies Record<LadoDoEfeito | 'dissipaSemDano', Cobertura>
 
 // ─── Os efeitos da mecânica ─────────────────────────────────────────────────
 

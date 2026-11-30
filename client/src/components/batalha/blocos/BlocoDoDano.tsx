@@ -5,6 +5,7 @@ import { frasesDoDano } from '../../../lib/batalha/mecanica/resumo'
 import type { CartaoDaFicha } from '../../../lib/personagem'
 import { CampoDeDano } from '../../CampoDeDano'
 import { Bloco, CampoDasVezes, CampoInteiro, Escolha, Marcar, Texto, textoDoNumero, type BlocosProps } from './controles'
+import { comLado, EscolhaDoLado } from './EscolhaDoLado'
 import { SoSe } from './SoSe'
 
 /**
@@ -125,6 +126,11 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
               <p className="lb-field__hint">
                 {pelaVida.deQuem === 'alvo' ? 'O app lê a vida de cada alvo na hora do golpe (o jogador não vê a do NPC: a conta é do mestre).' : 'O app lê a vida de quem usa na hora do golpe.'}
               </p>
+            </div>
+          )}
+          {mecanica.alvo.quem === 'todos' && (
+            <div className="lb-mec__linha lb-mec__linha--recuo">
+              <EscolhaDoLado lado={dano.lado} onChange={(lado) => trocarDano(comLado(dano, lado))} />
             </div>
           )}
           <div className="lb-mec__marcas">

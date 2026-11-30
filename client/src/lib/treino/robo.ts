@@ -321,7 +321,12 @@ function ehDeAjuda(tecnica: TecnicaNoMenu): boolean {
  * aliados"; o golpe, a de dano lido (ou "% da vida do alvo").
  */
 function papelDaTecnica(tecnica: TecnicaNoMenu): PapelDaTecnica | null {
-  if (limpezaDe(tecnica.cartao) !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
+  const limpeza = limpezaDe(tecnica.cartao)
+  // L4 (EMQ): a montada que cura ou tira condições também no inimigo (o Choque Térmico) é golpe quando dá dano: o motor
+  // põe cada efeito no lado dele. Sem dano (o dissipar puro no inimigo), o robô ainda não usa: ela não é cura de aliado.
+  const limpaNoInimigo = limpeza !== null && (limpeza.ladoDaCura !== undefined || limpeza.ladoDoTira !== undefined)
+  if (limpaNoInimigo) return tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo' ? 'golpe' : null
+  if (limpeza !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
   if (ehDeAjuda(tecnica)) return semNumero(tecnica) ? 'ajuda' : null
   if (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo') return 'golpe'
   return tecnica.tipo.tipo === 'debuff' && semNumero(tecnica) ? 'debuff' : null

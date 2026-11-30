@@ -273,6 +273,8 @@ export interface DanoDaMecanica {
   /** Fase 5 (B17): outro golpe nos mesmos alvos, com a fração do dano, o perfurante dele e outra reação (o Rapid Dash). */
   segundoGolpe?: SegundoGolpeDaPeca
   multiplicadores: { concentracao: boolean; surpresa: boolean; extra?: readonly MultiplicadorExtra[] }
+  /** L4 (EMQ): o dano só nos inimigos ou só nos aliados entre os alvos (a Luz Sagrada: o dano nos inimigos). Ausente = todos. */
+  lado?: LadoDoEfeito
 }
 
 /** Fase 5: o 2º golpe das peças, como o `SegundoGolpeAMao` da tabela. */
@@ -362,9 +364,10 @@ export type Efeito =
   | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade } & PedidoDaCondicaoPosta)
   /** Fase 5: recuperar SP, dar Escudo (a Barreira) e curar quem usa (`em: 'quemUsa'`, o golpe que cura quem bate). */
   /** Fase 7: `quanto` pela parte do máximo do alvo (a Poção Suprema, 50% do HP máximo); HP e SP juntos no mesmo alvo (o Elixir). */
-  | { tipo: 'cura'; recurso: Recurso; quanto: Numero | PorcentoDaCura; emQuem: 'alvo'; em?: 'quemUsa' }
-  /** Fase 5: tirar pelo nome (o antídoto), as positivas ou todas. */
-  | { tipo: 'tirarSelos'; quais: 'negativos' | 'positivos' | 'todos' | { nomes: readonly string[] } }
+  /** L4 (EMQ): `lado` = só nos inimigos ou só nos aliados entre os alvos (a cura no alvo; ausente = em todos). */
+  | { tipo: 'cura'; recurso: Recurso; quanto: Numero | PorcentoDaCura; emQuem: 'alvo'; em?: 'quemUsa'; lado?: LadoDoEfeito }
+  /** Fase 5: tirar pelo nome (o antídoto), as positivas ou todas. L4 (EMQ): `lado`, como a cura. */
+  | { tipo: 'tirarSelos'; quais: 'negativos' | 'positivos' | 'todos' | { nomes: readonly string[] }; lado?: LadoDoEfeito }
   /** Fase 5: roubo de vida: parte do dano que o golpe causou volta em HP para quem usa. */
   | { tipo: 'dreno'; recurso: 'hp'; porcentoDoDano: number }
   /** Fase 6 (H14): o caído volta com esta vida (a parte do HP máximo dele, ou um número / fórmula de quem usa). Só com `alvo.estado: 'caido'`. */
@@ -690,7 +693,9 @@ export function precisaDaVersao9(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial
  * quando e o revide). Quem grava usa a 10 só nesse caso: o app de antes lê a 10 como "atualize o app", e o Devolve de antes
  * continua gravado igual.
  */
-export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos' | 'dano'>>): boolean {
+export function precisaDaVersao10(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'efeitos' | 'custos' | 'dano' | 'alvo'>>): boolean {
+  // L4 (EMQ): o lado de cada efeito, e a cura ou o tirar condições numa técnica que não é de ajuda (o app de antes recusava).
+  if (mecanica.dano?.lado !== undefined || (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'tirarSelos' || (efeito.tipo === 'cura' && efeito.em === undefined) ? efeito.lado !== undefined || (mecanica.alvo !== undefined && mecanica.alvo.quem !== 'aliados' && mecanica.alvo.quem !== 'si') : false)) return true
   // L3 (FORA): o "Age fora da vez" também é da 10 (a 10 ainda não saiu em versão do app; decisão do Claude, 30/11).
   // Bug do dono (30/11/2026): e o "para quando a condição sair do alvo" escrito na técnica mantida (a 10 ainda não saiu).
   if ((mecanica.custos ?? []).some((custo) => custo.paraComACondicao !== undefined)) return true
@@ -820,6 +825,11 @@ export interface CustoEmItem {
 }
 /** Em quem o efeito cai; 'atacante' só na reação (fases 4 e 5). Ausente = 'alvo'. */
 export type EmQuem = 'alvo' | 'quemUsa' | 'atacante'
+/**
+ * L4 (EMQ, laboratório): o lado que o efeito pega entre os alvos acertados (o dano, a cura e o tirar condições). Ausente =
+ * todos. Quem usa conta como aliado. O "em" do plano virou `lado`: o `em` já diz "em quem usa / em quem atacou".
+ */
+export type LadoDoEfeito = 'inimigos' | 'aliados'
 /** O que o selo faz além do nome (fase 5). */
 export interface RegraDoSelo {
   trava?: true
@@ -896,6 +906,9 @@ function soChaves(peca: Record<string, unknown>, permitidas: readonly string[], 
 function aindaNaoRoda(oQue: string): never {
   torta(`este app ainda não executa ${oQue}`)
 }
+
+/** L4 (EMQ): os lados que um efeito pode pegar. */
+const LADOS_DO_EFEITO = ['inimigos', 'aliados'] as const satisfies readonly LadoDoEfeito[]
 
 /** Fase 5 (B10): o que a parte da vida lê do alvo, no nome que a fórmula de sempre entende ("25% da vida máxima do alvo"). */
 export const VIDA_DO_PORCENTO: Readonly<Partial<Record<Porcento['de'], string>>> = { hpAtual: 'atual', hpMaximo: 'máxima' }
@@ -1278,7 +1291,7 @@ function extraDaVersao10(extra: MultiplicadorExtra): boolean {
 
 function dano(valor: unknown): DanoDaMecanica {
   const peca = registro(valor, 'dano')
-  soChaves(peca, ['base', 'arma', 'perfurante', 'perfuracao', 'segundoGolpe', 'multiplicadores'], 'dano', 'dano')
+  soChaves(peca, ['base', 'arma', 'perfurante', 'perfuracao', 'segundoGolpe', 'multiplicadores', 'lado'], 'dano', 'dano')
   const mult = registro(peca.multiplicadores ?? {}, 'multiplicadores')
   soChaves(mult, ['concentracao', 'surpresa', 'extra'], 'multiplicadores')
   const base = registro(peca.base, 'dano base')
@@ -1288,6 +1301,7 @@ function dano(valor: unknown): DanoDaMecanica {
   }
   if (mult.extra !== undefined) lido.multiplicadores.extra = lista(mult.extra, EXTRAS_MAX, 'multiplicadores extras').map(multiplicador)
   if (peca.arma !== undefined) lido.arma = umDe(peca.arma, ['nenhuma', 'padrao', 'perguntar'] as const, 'arma')
+  if (peca.lado !== undefined) lido.lado = umDe(peca.lado, LADOS_DO_EFEITO, 'dano (em quem)')
   if (peca.perfurante !== undefined) {
     if (typeof peca.perfurante !== 'boolean') torta('perfurante só aceita sim ou não')
     lido.perfurante = peca.perfurante
@@ -1431,25 +1445,31 @@ function efeito(valor: unknown, indice: number): Efeito {
       return { ...lido, ...condicaoEscolhidaDoSelo(peca, lido, onde) }
     }
     case 'cura': {
-      soChaves(peca, ['tipo', 'recurso', 'quanto', 'emQuem', 'em'], onde, 'cura')
+      soChaves(peca, ['tipo', 'recurso', 'quanto', 'emQuem', 'em', 'lado'], onde, 'cura')
       const recurso = umDe(peca.recurso, ['hp', 'sp', 'escudo'] as const, `${onde} (recurso)`)
       const quanto = curaPelaParte(peca.quanto) ? porcentoDaCura(peca.quanto, recurso, onde) : numero(peca.quanto, DANO_MAX, `${onde} (quanto)`)
       const lida: Efeito = { tipo, recurso, quanto, emQuem: umDe(peca.emQuem ?? 'alvo', ['alvo'] as const, `${onde} (em quem)`) }
       // Fase 5: a cura em quem usa (o golpe que cura quem bate); 'alvo' é a de sempre.
       if (peca.em !== undefined && umDe(peca.em, ['alvo', 'quemUsa'] as const, `${onde} (em quem)`) === 'quemUsa') lida.em = 'quemUsa'
       if (lida.em !== undefined && 'porcento' in quanto) aindaNaoRoda('cura pela parte do máximo em quem usa')
+      if (peca.lado !== undefined) {
+        if (lida.em !== undefined) torta(`${onde}: o lado só vale na cura dos alvos`)
+        lida.lado = umDe(peca.lado, LADOS_DO_EFEITO, `${onde} (em quem)`)
+      }
       return lida
     }
     case 'tirarSelos': {
-      soChaves(peca, ['tipo', 'quais'], onde)
+      soChaves(peca, ['tipo', 'quais', 'lado'], onde)
+      // L4 (EMQ): só nos inimigos (dissipar, apagar o Queimando) ou só nos aliados; ausente = em todos os alvos.
+      const lado = peca.lado === undefined ? {} : { lado: umDe(peca.lado, LADOS_DO_EFEITO, `${onde} (em quem)`) }
       if (typeof peca.quais === 'object' && peca.quais !== null) {
         const quais = registro(peca.quais, `${onde} (quais)`)
         soChaves(quais, ['nomes'], `${onde} (quais)`)
         const nomes = lista(quais.nomes, NOMES_QUE_TIRA_MAX, `${onde} (nomes)`).map((nome, indice) => texto(nome, NOME_DO_SELO_MAX, `${onde} (nome ${indice + 1})`))
         if (nomes.length === 0) torta(`${onde}: diga o nome da condição que tira`)
-        return { tipo, quais: { nomes } }
+        return { tipo, quais: { nomes }, ...lado }
       }
-      return { tipo, quais: umDe(peca.quais, ['negativos', 'positivos', 'todos'] as const, `${onde} (quais)`) }
+      return { tipo, quais: umDe(peca.quais, ['negativos', 'positivos', 'todos'] as const, `${onde} (quais)`), ...lado }
     }
     case 'dreno':
       soChaves(peca, ['tipo', 'recurso', 'porcentoDoDano'], onde)
@@ -1534,9 +1554,8 @@ function conferirEfeitos(efeitos: readonly Efeito[], quem: QuemOAlvoPega, temDan
   const curas = efeitos.filter((item) => item.tipo === 'cura')
   const noAlvo = curas.filter((item) => item.em === undefined)
   if (noAlvo.length > CURAS_NO_ALVO_MAX || new Set(noAlvo.map((item) => item.recurso)).size !== noAlvo.length || curas.filter((item) => item.em === 'quemUsa').length > 1) torta('mais de um efeito "cura"')
-  // A cura e a limpeza de hoje (`LimpezaAMao`) valem em quem usa ou num aliado.
-  const limpa = efeitos.some((item) => (item.tipo === 'cura' && item.em === undefined) || item.tipo === 'tirarSelos')
-  if (limpa && quem !== 'aliados' && quem !== 'si') torta('cura e tirar selos só pegam em quem usa ou num aliado')
+  // L4 (EMQ): a cura e o tirar condições valem também no inimigo (dissipar, apagar o Queimando); na técnica de ajuda (aliado
+  // ou em si) seguem como sempre. Antes daqui, só em quem usa ou num aliado.
   // O roubo de vida sai do dano que o golpe causou.
   if (efeitos.some((item) => item.tipo === 'dreno') && !temDano) torta('roubo de vida precisa de dano')
   // L3 (FORA): "do alvo" é o aliado ou a criatura que a técnica pega (o inimigo reage e não ganha ação).

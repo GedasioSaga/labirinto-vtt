@@ -4,6 +4,7 @@ import { centroDaArea, CURAS_NO_ALVO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CU
 import { ehAjuda } from '../../../lib/batalha/mecanica/modelos'
 import { fraseDoEfeito } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, CampoInteiro, Escolha, Marcar, numeroDoTexto, semEspaco, Texto, textoDoNumero, type BlocosProps, type Opcao } from './controles'
+import { comLado, EscolhaDoLado } from './EscolhaDoLado'
 import { PecasDoSelo, type SeloDaPeca } from './PecasDoSelo'
 import { MOVER_DE_PARTIDA, PecasDoMover, type MoverDaPeca } from './PecasDoMover'
 import { PecasDaZona, zonaDePartida, type ZonaDaPeca } from './PecasDaZona'
@@ -172,7 +173,10 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
   // Fase 4: só no lugar da reação, o selo vai em quem atacou e a cura e o "tira selos" (efeitos da vez) não existem.
   const soReacao = mecanica.uso === 'reacao'
   const tambemReacao = mecanica.uso === 'ativaOuReacao'
-  const semAjuda = soReacao ? 'Só no lugar da reação a técnica não roda na vez: o efeito não teria em quem pegar.' : ajuda ? null : 'Só em aliado ou em quem usa (bloco 4).'
+  // L4 (EMQ): a cura e o tirar condições valem também no inimigo; só no lugar da reação não há em quem pegar.
+  const semAjuda = soReacao ? 'Só no lugar da reação a técnica não roda na vez: o efeito não teria em quem pegar.' : null
+  // L4 (EMQ): na técnica que pega todos (área ou vários), cada efeito escolhe o lado dele.
+  const pegaTodos = mecanica.alvo.quem === 'todos'
   const daVez = soReacao ? 'Só no lugar da reação a técnica não roda na vez.' : null
   const cheioOu = (outro: string | null): string | null => outro ?? semEspaco(cheio, EFEITOS_MAX)
   const umEmQuemUsa = selos.some(({ selo }) => selo.em === 'quemUsa') ? 'Já há um selo em quem usa.' : null
@@ -212,6 +216,11 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
       </button>
       <Marcar rotulo="Cura ou recupera (no alvo)" marcado={curaNoAlvo !== undefined} bloqueio={curaNoAlvo === undefined ? cheioOu(semAjuda) : null} onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'cura' && efeito.em === undefined, sim ? { tipo: 'cura', recurso: 'hp', quanto: { fixo: 100 }, emQuem: 'alvo' } : null)} />
       {curaNoAlvo !== undefined && <PecasDaCura cura={curaNoAlvo} comConcentracao onChange={(nova) => trocarUm((efeito) => efeito === curaNoAlvo, nova)} />}
+      {curaNoAlvo !== undefined && pegaTodos && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          <EscolhaDoLado lado={curaNoAlvo.lado} onChange={(lado) => trocarUm((efeito) => efeito === curaNoAlvo, comLado(curaNoAlvo, lado))} />
+        </div>
+      )}
       {/* Fase 7 (o Elixir): o mesmo alvo recupera também outro recurso (HP e SP), cada um uma vez. */}
       {curaNoAlvo !== undefined && curaNoAlvo.recurso !== 'escudo' && (
         <Marcar
@@ -225,6 +234,11 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
       <Marcar rotulo="Quem usa também recupera" marcado={curaEmQuemUsa !== undefined} bloqueio={curaEmQuemUsa === undefined ? cheioOu(daVez) : null} onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'cura' && efeito.em === 'quemUsa', sim ? { tipo: 'cura', recurso: 'sp', quanto: { fixo: 10 }, emQuem: 'alvo', em: 'quemUsa' } : null)} />
       {curaEmQuemUsa !== undefined && <PecasDaCura cura={curaEmQuemUsa} comConcentracao={false} onChange={(nova) => trocarUm((efeito) => efeito.tipo === 'cura' && efeito.em === 'quemUsa', nova)} />}
       <Marcar rotulo="Tira selos" marcado={tira !== undefined} bloqueio={tira === undefined ? cheioOu(semAjuda) : null} onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'tirarSelos', sim ? { tipo: 'tirarSelos', quais: 'negativos' } : null)} />
+      {tira !== undefined && tira.tipo === 'tirarSelos' && pegaTodos && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          <EscolhaDoLado lado={tira.lado} onChange={(lado) => trocarUm((efeito) => efeito.tipo === 'tirarSelos', comLado(tira, lado))} />
+        </div>
+      )}
       {tira !== undefined && tira.tipo === 'tirarSelos' && (
         <div className="lb-mec__linha lb-mec__linha--recuo">
           <Escolha<QuaisTira>

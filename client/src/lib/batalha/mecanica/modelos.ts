@@ -799,7 +799,6 @@ export function temLimpeza(mecanica: MecanicaV1): boolean {
  * se ajusta sozinha (`trocarQuem`), a cura não: ela é do mestre.
  */
 export function motivoDoQuem(mecanica: MecanicaV1, quem: QuemOAlvoPega): string | null {
-  if (!ehAjuda(quem) && temLimpeza(mecanica)) return 'Tem cura ou tira selos: isso só pega em aliado ou em quem usa.'
   if (quem !== 'aliados' && mecanica.efeitos.some((efeito) => efeito.tipo === 'reviver')) return 'Reviver só pega num aliado caído.'
   return null
 }

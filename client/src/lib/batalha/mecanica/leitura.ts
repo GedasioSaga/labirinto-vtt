@@ -294,6 +294,11 @@ function limpezaDasPecas(mecanica: MecanicaV1): LimpezaAMao | null {
   // Fase 5: recuperar SP ou dar Escudo; tirar pelo nome, as positivas ou todas.
   if (cura !== undefined && cura.recurso !== 'hp') limpeza.recurso = cura.recurso
   if (tirar !== undefined && tirar.quais !== 'negativos') limpeza.tira = tirar.quais
+  // L4 (EMQ): fora da ajuda (aliado ou em si), cada efeito pega o lado dele entre os alvos (sem lado, em todos).
+  if (mecanica.alvo.quem !== 'aliados' && mecanica.alvo.quem !== 'si') {
+    if (cura !== undefined) limpeza.ladoDaCura = cura.lado ?? 'todos'
+    if (tirar !== undefined) limpeza.ladoDoTira = tirar.lado ?? 'todos'
+  }
   return limpeza
 }
 
@@ -513,6 +518,7 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   }
   const limpa = limpezaDasPecas(mecanica)
   if (limpa !== null) linha.limpa = limpa
+  if (mecanica.dano?.lado !== undefined) linha.danoSoEm = mecanica.dano.lado
   const lembrete = lembretesDasPecas(mecanica)
   if (lembrete !== null) linha.lembreteNaMira = lembrete
   if (mecanica.reacao !== undefined) linha.reacao = reacaoNaTabela(mecanica.reacao)

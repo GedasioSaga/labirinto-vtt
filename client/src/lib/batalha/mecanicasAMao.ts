@@ -3,7 +3,7 @@ import { linhaDoCartaoMontado, pecasDoCartao, pecasUsamACarga, RESPOSTA_DE_MARCA
 import type { ComoPagaAMarca } from './comoMarca'
 import type { RegraDoAnula } from './anulaODano'
 import { CONDICAO_DO_TIPO } from './mecanica/golpe'
-import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
+import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type LadoDoEfeito, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
@@ -158,6 +158,17 @@ export interface LimpezaAMao {
   porcentoDoMaximo?: number
   /** Fase 7 (o Elixir): a segunda cura no mesmo alvo, de outro recurso (HP e SP juntos). */
   tambem?: CuraEmQuemUsaAMao & { porcentoDoMaximo?: number }
+  /**
+   * L4 (EMQ): a técnica montada que não é de ajuda (cura ou tira condições também no inimigo): em quem a cura e o tirar
+   * pegam entre os alvos acertados ('todos' = em todos). Ausentes = a regra de sempre: só em quem usa ou num aliado.
+   */
+  ladoDaCura?: LadoDoEfeito | 'todos'
+  ladoDoTira?: LadoDoEfeito | 'todos'
+}
+
+/** L4 (EMQ): o lado vale para este alvo? Quem usa conta como aliado; ausente ou 'todos' = vale em todos. */
+export function ladoVale(lado: LadoDoEfeito | 'todos' | undefined, aliado: boolean): boolean {
+  return lado === undefined || lado === 'todos' || (lado === 'aliados') === aliado
 }
 
 /** Fase 5 (técnica montada): a cura em quem usa, depois do golpe (o golpe que cura quem bate). */
@@ -542,6 +553,8 @@ export interface MecanicaAMao {
   seloDasRespostas?: SeloDasRespostasAMao
   /** F2 (fatia C): o selo só pega nos ALIADOS marcados de quem usa, e o dano só nos outros (A Luz do Sol: dano no inimigo, Bênção nos aliados). */
   seloSoNosAliados?: true
+  /** L4 (EMQ): o dano da técnica montada só nos inimigos ou só nos aliados entre os alvos (ausente = em todos). */
+  danoSoEm?: LadoDoEfeito
   /** F2 (fatia C): quantos alvos, no máximo, tomam dano; com `seloSoNosAliados` os aliados não contam (A Luz do Sol: "em um inimigo" = 1). */
   tetoDeAlvosComDano?: number
   /** F2 (fatia C): o Atacar do dono muda enquanto um selo com este nome, posto por um cartão dele, está em algum aliado (`ataqueComOSelo`). */
