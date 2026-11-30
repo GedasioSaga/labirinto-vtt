@@ -486,7 +486,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     e `umAlvo`, no editor, na frase, na tradução e em `lib/batalha/selosDeQuemPos.test.ts`): nada a fazer. A Marca x1
     com vantagem da condição também é de 946fd9782. **Ficou da LC-1 (o (a) e o (b) são da LC-3, abaixo; o (c) é da B5):**
     (a) o **15** inteiro (o catálogo das criadas até `dadosDoMenu.ts`/`textoDoAoAcertar`, `fraseDaPeca` e
-    `LinhaDoGatilho`, e a condição do item pelo selo, com a linha no robô); (b) o **Puxado** como condição do kit: tentei
+    `LinhaDoGatilho`, e a condição do item pelo selo, com a linha no robô; **feito em parte na LC-3a, ef53bab87**);
+    (b) o **Puxado** como condição do kit (**FEITO na LC-3a, 5b2f4ca3a**): tentei
     trocar a marca da técnica Atração Brutal pelo efeito selo "Puxado" com a condição do kit (Marca x1, vantagem, só de quem
     pôs, só corpo a corpo, 1 turno), e `stores/batalhaFabrica.kitMagnetico.test.ts` ("o Orc puxado reage ao Soco com
     desvantagem") deu d20 15 em vez de 3: a vantagem da Marca da condição criada posta pela técnica não chegou ao Soco.
@@ -543,7 +544,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `provas/LC2-04-abrir-tecnica-do-livro-1280.png` e `provas/LC2-05-abrir-arma-do-livro-1280.png`. Não medido: a
     fluidez do rolar (um `scrollIntoView` só, numa tela que o ux-driver não abre; a medida pela jornada fica para a LC-3,
     que já mede nessas telas). (iv) A LC-3, abaixo, tem nome e dono.
-  - **LC-3 (o jogador da LAN e o site de mentira, e as sobras da LC): A FAZER.** Dono: `programador-frontend` (Opus 5.5),
+  - **LC-3 (o jogador da LAN e o site de mentira, e as sobras da LC): EM ANDAMENTO** (a LC-3a, abaixo, fez a parte 4 e a
+    3 em parte; as partes 1, 2, o resto da 3 e a 5 seguem A FAZER). Dono: `programador-frontend` (Opus 5.5),
     a etapa da fila depois da LC-2 (fila nº 6b, antes da L3); `verificador-realidade` no fim. Criada na M0 (auditor do
     bloco 2: o 11 foi adiado duas vezes sem etapa com nome). Faz, nesta ordem:
     1. **O ajudante da LAN de mentira** em `e2e/helpers` (tirar `mestreAbreAMesa`, `jogadoraEntra` e `mestreAtribui` de
@@ -565,12 +567,56 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `net/protocol.ts`. **Balanceador:** o 15, o 5 no item e o "+ Criar" nas peças põem a linha em `coberturaDoRobo.ts` e
     um caso de robô em teste, no mesmo trabalho. **Pronto quando:** as 5 partes fechadas, cada teste e cada jornada vistos
     vermelhos antes.
+  - **LC-3a (o 15, o Puxado, o 5 no item e o "+ Criar" nas peças), 30/11: FEITA em parte** (commits 91dcb6b54, as Sobras
+    do S0 marcadas na L2; 5b2f4ca3a, o Puxado; ef53bab87, o 15). Feitos:
+    - **Parte 4, o Puxado: FEITO (5b2f4ca3a).** A causa: `seloComACondicao` (`lib/batalha/selos.ts`) copiava da condição
+      traduzida o `marcaVezes`, o `marcaFica` e o `marcaDe`, mas não o `marcaVantagem` nem o `marcaSo`; o selo posto pela
+      técnica nascia com a Marca sem a vantagem (nem o `marcaDe` nem o "só corpo" eram a causa). Conserto: os dois passam.
+      A Atração Brutal do kit agora põe o efeito selo "Puxado" (1 turno) e o kit traz a condição Puxado (Marca x1, com
+      vantagem, só de quem pôs, só corpo a corpo, sai com o golpe, 1 turno) no "Começar de" das condições. Vermelho:
+      `stores/batalhaFabrica.kitMagnetico.test.ts` "expected 15 to be 3"; verde 8/8. Robô: a linha `marca` do
+      `coberturaDoRobo.ts` aponta esse caso. A ficha que já tem a Atração Brutal de antes continua com a marca da técnica
+      (a mecânica gravada não muda).
+    - **Parte 3, o 15: FEITO em parte (ef53bab87).** O "O que acontece" do item diz o que a condição criada faz (antes, "o
+      mestre narra"): `frasesDoItem` recebe `criadas` no contexto e `fraseDoSeloDoEfeito` as aceita sem ficha da prévia; o
+      editor do item (`ItemDoCatalogoDialog`) passa as mesmas `criadas` do "Testar no boneco". A mira do mestre lê o mesmo
+      catálogo no "Ao acertar" da bala (`textoDoAoAcertar(efeitos, criadas)`, `golpesDeAtaque(..., criadas)`,
+      `MesaDoMestre.criadas`, lido em `useMesa`/`mesaAgora` da `useCondicoesPropriasStore`), e o caminho do selo da
+      batalha (`selosDasCondicoesDoAcerto`) lê o número de antes pelo catálogo com as criadas. A `LinhaDoGatilho.tsx` não
+      era usada desde 42d22f3d1 (o gatilho mora na peça Gatilho da condição, D3): apagada com o `nDePartida`. Vermelho:
+      `stores/batalhaFabrica.condicaoDoItem.test.ts` "expected 'Quem é atingido fica Veneno da Bruxa …' to contain 'perde 5
+      de vida'" (com o conserto tirado do disco); verde 2/2. Decisão do Claude (o dono não responde; desfazível): **a
+      condição do item continua indo para a FICHA no app do mestre** (a decisão 10 dos itens, E6c; fichas e itens antigos
+      iguais); no treino, na Arena e no token sem ficha ela já é selo da batalha pelo `pedidoComACondicao`, como a técnica,
+      e a criada vale pelo catálogo nos dois caminhos (`porCondicao` já recebia as criadas). O que o "pelo selo" consertaria
+      (pilhas, força e Ajustar na condição do item) é o 5 no item, abaixo.
+    **Ficou da LC-3a (dono: `programador-frontend`, a próxima etapa da LC-3, antes da L3):**
+    (a) **o 5 no item** (pilhas, força e "Ajustar" na condição do item): a peça `condicao` do item (`lib/itens/pecasDoItem.ts`,
+    `PecaDoGatilho`) ganha `pilhas?`, `forca?` e `ajuste?` opcionais (o item de antes lê igual); o guardar passa os três
+    ao efeito selo (`seloDaPecaDeCondicao`, `lib/itens/editorDoItem.ts`) e `pecaDoEfeitoGuardado` os lê de volta; o
+    editor do item reusa `PedidoDaCondicaoNoBloco` (`components/batalha/blocos/PilhasEForca.tsx`) na peça Condição; o
+    motor: no caminho do selo, `selosDasCondicoesDoAcerto` leva `pilhas`/`forca`/`ajuste` no pedido (o
+    `pedidoComACondicao` já resolve); no caminho da ficha, `PedidoDeCondicao.pilhas` vira as pilhas de partida (no teto
+    da condição) e, para a força e o Ajustar, a `CondicaoNaFicha` ganha `forca?` e `ajuste?` lidos pelo espelho (decisão
+    recomendada; a outra é o item com força ou Ajustar ir como selo da batalha). Teste: 1 de motor nos dois caminhos e 1
+    jornada de cliques no editor do item; robô: a linha `item` segue `pula` até a B5, com o caso quando ela puser item.
+    (b) **o "+ Criar condição nova" nas peças** (Pergunta, Imbuir, Gatilho, Zona, Mover; parte 5): `CondicaoDaPeca`
+    (`lib/batalha/mecanica/pecas.ts`) ganha `propria?: CondicaoNaHabilidade` (o leitor das peças aceita, com a versão
+    da mecânica que o `precisaDaVersao9` pedir); o `AjustarNaPeca` deixa de recusar a escolha `propria`
+    (`PilhasEForca.tsx:148`, "use o selo dos Efeitos") e ganha o botão "+ Criar condição nova", como no `PecasDoSelo`;
+    o motor leva a `propria` em `seloDaCondicao` (`lib/batalha/mecanica/leitura.ts`); linha `propria` do
+    `COBERTURA_DA_CONDICAO_POSTA` e um caso em `lib/treino/condicoesDaLCNoTreino.test.ts`; 1 jornada de cliques.
+    (c) A mira do jogador da LAN e do site seguem só com as de fábrica no "Ao acertar" da bala (não recebem o catálogo):
+    vai junto do 23 e do E6 (o recorte do "Ficou da LC-2" (i), `net/protocol.ts`). O `linhaDaBiblioteca.ts:128`
+    (Livros) e o `player/acoesDaMochila.ts:64` também chamam `frasesDoItem` sem `criadas`: os de Livros ficam para quem
+    fizer a (a), que mexe na mesma frase.
+    (d) As partes 1 e 2 da LC-3 (o ajudante da LAN e a jornada do 11; a bancada do site) não eram da LC-3a.
   - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
   - **2. A nota da condição personalizada não chega à pílula.** **FEITO (LC-1, 8d978e29f; no mestre).** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam
     `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
-  - **5. O "Ajustar" só existe no selo da técnica.** **FEITO nas peças (LC-2, ad81dd478; caso de robô na M0, a87d66bb0); o item vai com o 15 (LC-3, parte 3).** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
+  - **5. O "Ajustar" só existe no selo da técnica.** **FEITO nas peças (LC-2, ad81dd478; caso de robô na M0, a87d66bb0); o item ficou da LC-3a ("Ficou da LC-3a" (a), com o recorte).** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
     o nome" (D9); o item não tem pilhas nem força.
   - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** **ABERTO: é a LC-3, parte 1 (o ajudante da LAN e a jornada).** Falta a jornada (precisa do jogador da LAN
     com WebSocket de mentira); os dois caminhos já estão em `lib/condicoes/dosJogadores.test.ts` (o fio da LAN e a op
@@ -593,7 +639,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     segue `null` fora do app). O mesmo dado serve o 23 (o menu apagado) e o E6 (a lista): uma coisa, um lugar.
   - **Kit: o prazo do Polarizado.** **Já existia (946fd9782, 28/11).** "Até o fim do próximo turno de quem pôs" e "um alvo por vez" ainda não existem no
     prazo da condição.
-  - **Kit: o Puxado.** **ABERTO: é a LC-3, parte 4 (a LC-1 tentou; ver o "Ficou da LC-1", item b).** Hoje é a marca da técnica, porque a Marca da condição ainda não aceita x1 com vantagem.
+  - **Kit: o Puxado.** **FEITO (LC-3a, 5b2f4ca3a: a causa era o `seloComACondicao` sem `marcaVantagem` e `marcaSo`).** Era a marca da técnica; agora a Atração Brutal põe a condição Puxado do kit.
   - **Kit: o "Começar de".** **FEITO (LC-1, 8d978e29f: `comOsModelos` em `lib/condicoes/catalogo.ts`).** As condições que o kit usa (`components/batalha/editor/kitMagnetico.ts:55-57`: Polarizado,
     Arrastado e Proteção Magnética) não estão nele: o mestre as cria à mão.
   - **Entraram em 30/11 (fechamento 2, achado E5 do auditor; os números são os do `PENDENCIAS.md` das condições):**
@@ -619,7 +665,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
       quem escreve jornada (esperar o texto novo antes do print), que vai para o §7 deste plano.
     - **14. `frasePrazo` erra no "renova".** **FEITO (LC-1, 8d978e29f).** Um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada
       muda" (aparece na Redoma das fichas). Defeito de antes da leva; 1 teste de frase.
-    - **15. Condição no item.** **ABERTO: é a LC-3, parte 3 (ver o "Ficou da LC-1", item a).** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
+    - **15. Condição no item.** **FEITO em parte (LC-3a, ef53bab87: as três leituras com as criadas; a LinhaDoGatilho
+      apagada; a condição do item segue na ficha, decisão no bloco LC-3a). O 5 no item ficou: "Ficou da LC-3a" (a).** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
       (`lib/batalha/aoAcertarDoItem.ts:125`) chama `condicaoDoCatalogoPeloNome(nome, [])`, sem as criadas; o item põe a
       condição por `porCondicao`/`condId`, não pelo selo; `LinhaDoGatilho.tsx` ainda põe o `n` por `nDePartida`. Passar
       o catálogo (as criadas) nas três leituras e pôr a condição do item pelo selo, como a técnica. Cruza com a B5

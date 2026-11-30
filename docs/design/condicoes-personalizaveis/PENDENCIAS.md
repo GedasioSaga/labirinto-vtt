@@ -37,7 +37,7 @@ mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condiç�
    **FEITO (LC, 30/11, 8d978e29f), decisão do Claude:** o selo "só o nome" não acende pastilha nenhuma (`chavesDosSelos`): a pastilha leva a regra ao mapa (o Lento corta, o "Não pode se mover" prende) e o "só o nome" não tem regra. A pílula da batalha segue com o nome. O Lento com a regra continua cortando.
 
 ### Telas
-5. **FEITO nas peças (LC-2, ad81dd478; o item vai com o 15).** **"Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só o nome" (D9), e o item não tem pilhas nem força.
+5. **FEITO nas peças (LC-2, ad81dd478). O item ficou da LC-3a (30/11): o recorte está no PLANO do laboratório, bloco LC-3a, "Ficou da LC-3a" (a). O "+ Criar condição nova" nas peças, item (b) do mesmo bloco.** **"Ajustar" só existe no selo da técnica.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só o nome" (D9), e o item não tem pilhas nem força.
 6. **FEITO (LC-2, ad81dd478: botão "Ver a regra de antes").** Enquanto a técnica tem "Regra própria (de antes)", os botões Ajustar e Criar ficam apagados, com um title que explica.
 7. **FEITO (LC-2, ad81dd478).** Livros não tem "Abrir a habilidade": o texto manda abrir, mas nenhum botão leva até o cartão.
 8. **FEITO (LC-2, ad81dd478: listada com a marca "A original saiu").** Uma variação cuja original saiu do catálogo não aparece na lista; ela só é contada numa nota.
@@ -60,6 +60,7 @@ mecânica ou item. O achado E6 (no site e na LAN o seletor lista só as condiç�
     - o item põe a condição por `porCondicao`/`condId`, não pelo selo;
     - `LinhaDoGatilho.tsx` ainda põe o `n` por `nDePartida`.
     **ABERTO (30/11, LC-1 não fechou):** precisa levar o catálogo das criadas até `dadosDoMenu.ts` (a mira não o tem hoje; `textoDoAoAcertar` linha 126), até `fraseDaPeca` (`mecanica/resumo.ts:814`) e até a `LinhaDoGatilho`, e pôr a condição do item pelo selo (motor). Fica na LC do PLANO do laboratório, com a linha no robô.
+    **FEITO em parte (LC-3a, 30/11, ef53bab87):** o "O que acontece" do item diz o que a criada faz (antes, "o mestre narra"; `frasesDoItem` com `criadas`), a mira do mestre e o caminho do selo da batalha leem o mesmo catálogo, e a `LinhaDoGatilho` (sem uso desde 42d22f3d1) saiu. Decisão do Claude: a condição do item segue na ficha no app do mestre (decisão 10 dos itens); a criada vale pelo catálogo nos dois caminhos. **Ficou:** o 5 no item (pilhas, força e Ajustar na condição do item), com o recorte no PLANO do laboratório, bloco LC-3a, "Ficou da LC-3a" (a); a mira do jogador da LAN e do site vai com o 23.
 
 ### Compatibilidade (avisar o dono)
 16. Técnica gravada na mecânica v7 aparece como "atualize o app" num app de antes. O Diminui novo de item (`lib/itens/editorDoItem.ts:145`) nasce com `semRegra: true`, e o app de antes lê esse bloco do item como torto. Por isso, atualizar todos os PCs no mesmo dia.
