@@ -921,7 +921,10 @@ function lerCampoDoItem(vagaId: string, campo: CampoDoItem, valor: Json | undefi
   // Acender do jogador era sempre recusado. Aqui só a forma (`true` ou nada); a vaga inteira, com a
   // luz, o `aplicar` confere contra a ficha (`mudarCampoDoItem`): aceso em vaga sem luz continua fora.
   if (campo === 'acesa') return valor === undefined || valor === true ? aceita({ regra: 'campoDoItem', vagaId, campo, valor }) : recusa('fora-do-esquema', FORA_DO_FORMATO)
-  const lido = itemPeloLeitor({ id: 'leitura', nome: 'leitura', [campo]: valor })
+  // ARMA PADRÃO (LC-3, bancada do site): o leitor só guarda a marca na vaga EQUIPADA (lib/items.ts), e a vaga de teste
+  // não é: a marca do jogador pelo site saía sempre "fora do formato". Aqui só a forma; a vaga inteira, equipada ou
+  // não, o `aplicar` confere contra a ficha (`mudarCampoDoItem`), como o "aceso" acima.
+  const lido = itemPeloLeitor({ id: 'leitura', nome: 'leitura', ...(campo === 'armaPadrao' ? { equipado: true } : {}), [campo]: valor })
   if (lido === null || !jsonIgual(lido[campo], valor)) return recusa('fora-do-esquema', FORA_DO_FORMATO)
   if (bytesDoJson(valor) > TETOS_DO_CAMINHO.itemBytes) return recusa('acima-do-teto', 'Item grande demais: máximo 4 KiB')
   return aceita({ regra: 'campoDoItem', vagaId, campo, valor })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createHostSession } from './hostSession'
 import { createEmptyMap } from '../lib/mapFactory'
+import { lerMudanca } from '../lib/nuvem/caminho'
 import { pedidoDeArmaPadrao } from '../lib/nuvem/mochilaDoJogador'
 import { novoPersonagem } from '../lib/personagem'
 import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
@@ -54,5 +55,15 @@ describe('o jogador marca a Arma padrão pela tela dele', () => {
     const feito = pedidoDeArmaPadrao(ficha, 'jogador', 'vaga-machado', true)
     expect('recusa' in feito ? feito.recusa : null).toBeNull()
     expect('mudancas' in feito ? feito.mudancas.length : 0).toBeGreaterThan(0)
+  })
+
+  it('site: cada mudança do pedido passa no leitor do fio (o mesmo do site e do Worker), sem "Valor fora do formato"', () => {
+    // LC-3 (bancada do site): o leitor de um campo da vaga conferia a marca numa vaga de teste sem `equipado`, e o
+    // leitor da mochila só guarda a Arma padrão em vaga equipada: a op do site saía recusada antes de ir à nuvem.
+    const ficha = { ...novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', 'Ana'), mochila: [ESPADA, MACHADO] }
+    const feito = pedidoDeArmaPadrao(ficha, 'jogador', 'vaga-machado', true)
+    const mudancas = 'mudancas' in feito ? feito.mudancas : []
+    const leituras = mudancas.map((mudanca) => lerMudanca(mudanca))
+    expect(leituras.map((lida) => (lida.ok ? 'ok' : lida.detalhe))).toEqual(mudancas.map(() => 'ok'))
   })
 })
