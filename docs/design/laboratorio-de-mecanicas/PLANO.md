@@ -401,21 +401,54 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
 - **Sobras do fechamento 4 (30/11; fonte: `tmp/rel-bloco-1/notas-fechamento-4.md`, commits 0656b7c0 e 890d66db, auditor
   PUBLICAR a 0.6.19).** Dono: o primeiro item da fila depois da 0.6.19, antes da B4 (são consertos curtos de tela e de
   prova, não mecânica nova):
-  - **Tela:** o menu da vez normal, sem bando (tiras de ~345 px e a mira de ~589 px em 1280), também passa por baixo do
+  **S0 FEITA em 65300eb01 (30/11, etapa S0-sobras-de-tela-do-fechamento-4; provas `provas/S0-01-bando-1280.png`,
+  `S0-02-menu-da-vez-1280.png`, `S0-03-jogadora-lan-1280.png`; L2-01 a L2-04 refeitos pela mesma jornada).** Item por item:
+  - ~~**Tela:** o menu da vez normal, sem bando (tiras de ~345 px e a mira de ~589 px em 1280), também passa por baixo do
     Registro aberto quando chega na altura dele. Mesmo conserto do painel do bando (régua da coluna livre), com print a
-    1280 x 800 e a asserção de caixa na jornada.
-  - **Tela:** em 1280 x 800 a mira do bando fica cortada embaixo (y ~723, "CHEGA 40" pela metade) e o "Atacar"/"Encerrar
+    1280 x 800 e a asserção de caixa na jornada.~~ **FEITO em 65300eb01:** `arena.css`, com o Registro aberto, as tiras, a
+    lista e a mira ganham a régua da coluna livre (fechado, a largura de sempre); abaixo de 1444 px o "chega" da mira desce
+    para a linha de baixo. A jornada L2 mede tiras e mira contra o Registro em 1280 (vermelho antes: 143 e 297 px).
+  - ~~**Tela:** em 1280 x 800 a mira do bando fica cortada embaixo (y ~723, "CHEGA 40" pela metade) e o "Atacar"/"Encerrar
     vez" só aparecem rolando o painel; no alvo, "OUTRO LADO" e "vida 410/450" quebram em 2 linhas. Enxugar a linha do alvo
-    em janela estreita ou dar uma indicação de que há mais embaixo (sem máscara que apague os anéis da mira).
-  - **Prova não vista:** a largura nova na tela do jogador pela LAN (`player.css`) e no treino do site (`ArenaDaLuta`).
-    Só a Arena do app foi medida.
-  - **Prova não vista:** nome longo de membro do bando com as reticências (a jornada usa "Armadura", curto).
+    em janela estreita ou dar uma indicação de que há mais embaixo (sem máscara que apague os anéis da mira).~~ **FEITO em
+    65300eb01:** o pé da mira (Atacar, Ajustar) e a linha do Encerrar vez ficam presos no pé do painel (sticky, sem
+    máscara); o papel aperta as beiras e o "chega" desce, e as etiquetas nunca partem ao meio (inteiras; reticências só se
+    a mira for mais estreita que a etiqueta). Decisão do Claude: em 280 px o alvo não cabe numa linha só sem cortar
+    informação (foto, nome, lado, vida e "chega" pedem ~300 px); ficou o nome, as etiquetas inteiras embaixo e o "chega"
+    à direita na linha de baixo. Jornada: Atacar e Encerrar vez `toBeInViewport` e as etiquetas inteiras (vermelho antes).
+  - ~~**Prova não vista:** a largura nova na tela do jogador pela LAN (`player.css`) e no treino do site (`ArenaDaLuta`).
+    Só a Arena do app foi medida.~~ **LAN FEITA em 65300eb01:** medida na jornada da Arma padrão (a jogadora pelo
+    `player.html`): a mira passava 39 px por baixo do Registro com o Painel fechado; agora `player.css` dá a régua da coluna
+    livre com o Registro aberto e a faixa na linha de cima, pela borda real da faixa (`BatalhaDoJogador` passou a escrever
+    `--pp-faixa-largura`). O treino do site não tem bancada e2e: foi para o item 11 da LC.
+  - ~~**Prova não vista:** nome longo de membro do bando com as reticências (a jornada usa "Armadura", curto).~~ **FEITO em
+    65300eb01:** a jornada L2 usa um nome japonês de 17 letras (em letra latina, as 24 do campo cabem em 280 px). O print
+    mostrou que o corte comia o número do membro (os dois ficavam iguais): `PainelDoBando` (`NomeDoMembro`) corta o nome e
+    deixa o "1"/"2" à vista, com asserção na jornada (vermelho antes).
   - **Jornada que falta:** a "Arma padrão" pelo site do Lobby (`lobby-site/telas/TelaFicha.tsx:389`); hoje só o teste de
     unidade `net/armaPadraoDoJogador.test.ts`. Precisa de uma bancada e2e do site com nuvem de mentira (não existe
-    nenhuma em `client/e2e`); a mesma bancada serve o item 11 da LC.
-  - **Jornada a mais:** a jornada A (`e2e/task-jornada-arma-padrao-do-jogador.spec.ts:229-236`) confere o efeito na
+    nenhuma em `client/e2e`); a mesma bancada serve o item 11 da LC. **Fica para a LC-2 (item 11), por ordem da etapa S0.**
+  - ~~**Jornada a mais:** a jornada A (`e2e/task-jornada-arma-padrao-do-jogador.spec.ts:229-236`) confere o efeito na
     batalha lendo a store do mestre; falta abrir a batalha na tela da jogadora e ver o golpe com "Dano da Arma" usando a
-    arma marcada.
+    arma marcada.~~ **FEITO em 65300eb01:** o mestre abre a batalha por clique; na tela da jogadora, "Corte Pesado" (Força
+    + Dano da Arma) abre a mira com "chega 90" no Boneco (Força 40 + Machado 50; com a Espada seriam 60). Vista vermelha
+    ("chega 60") com a marca tirada da ficha só no `BatalhaDoJogador`.
+- **Sobras do S0 (30/11, para o próximo dono da L2, ou da L11 se a L2 não reabrir):**
+  - **Tela (LAN):** com o Painel do jogador aberto em 1280, a coluna entre ele e a faixa fica abaixo dos 280 px do menu: o
+    menu e a mira ainda entram um pouco por baixo do Registro quando ele cresce até a altura do menu. A jornada mede com
+    o Painel fechado. Caminhos: o menu por cima do Registro só nesse caso, ou o Registro abrir à direita da faixa.
+  - **Tela:** no painel do bando em 1280 x 800, com o Atacar e o Encerrar vez presos no pé, o alvo da mira fica embaixo do
+    pé até rolar (o alto do painel, a lista "Quem age" e o "Para andar…" comem a altura). Enxugar o alto em janela baixa,
+    ou rolar a mira até os alvos quando ela abre (`S0-01-bando-1280.png`).
+  - **Tela:** a carta do bando na faixa da ordem corta o nome comprido do membro junto com o número ("古代の鎧武者…" nas
+    duas linhas; `CartaDaOrdem`/`dadosDaFaixa`): o mesmo conserto do `NomeDoMembro`.
+  - **A conferir:** na mira da jogadora pela LAN, a técnica com "Dano da Arma" e duas armas de dano diferente não mostra a
+    pergunta "Qual arma?" (o golpe usa a padrão, certo); ver se a jogadora deveria poder trocar a arma na mira, como o
+    `armasDaTecnica` monta (`dadosDoMenu.ts:1236`).
+  - **Prova fraca:** a etiqueta inteira na mira normal de 280 px passou na medida mesmo antes do "chega" descer; o print
+    `S0-02` é a prova visual dessa regra (`arena.css`, `@media (max-width: 1443px)`).
+  - **Prova não vista:** o painel do bando pela LAN (a régua de `player.css` vale para ele, mas a jornada da LAN não tem
+    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima.
 
 ### LC. Sobras das condições personalizáveis (CON)
 - **Precisa de:** a leva das condições publicada (fila nº 0).
@@ -434,7 +467,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     o nome" (D9); o item não tem pilhas nem força.
   - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** Falta a jornada (precisa do jogador da LAN
     com WebSocket de mentira); os dois caminhos já estão em `lib/condicoes/dosJogadores.test.ts` (o fio da LAN e a op
-    `mecanicaProposta` do site).
+    `mecanicaProposta` do site). A bancada do site com nuvem de mentira serve também a jornada da "Arma padrão" pelo site
+    e a medida da largura do menu e do painel do bando no treino do site (`ArenaDaLuta`), sobras do S0 em 30/11 (L2,
+    "Sobras do fechamento 4"). O jogador da LAN de mentira já existe em `e2e/task-jornada-arma-padrao-do-jogador.spec.ts`.
   - **13. As 3 linhas do §1 do plano das condições que não foram feitas:** a 14 (a frase dizer "trava" com Perde a vez +
     Não reage), a 17 (Velocidade contra Agilidade: a frase do Diminui ainda diz "perde 10 de Agilidade") e a 18 (o aviso
     virar linha no cartão).
