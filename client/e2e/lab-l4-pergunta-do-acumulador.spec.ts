@@ -12,6 +12,8 @@ test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
 const PROVAS = '../docs/design/laboratorio-de-mecanicas/provas'
 const PERGUNTA = /O alvo tem algo magnético\? \(Carga Magnética\)/
+/** A 1280, uma linha do título da tira mede perto de 28 px; duas passam de 45 (o "TRANSFORMAÇÃ / O" media 60). */
+const UMA_LINHA_DO_TITULO_MAX_PX = 45
 
 test('na Arena, o Soco Magnético pergunta "O alvo tem algo magnético?": com Sim a Carga sobe, com Não não sobe', async ({ page }) => {
   test.setTimeout(300_000)
@@ -56,6 +58,10 @@ test('na Arena, o Soco Magnético pergunta "O alvo tem algo magnético?": com Si
   await expect(registro.getByRole('listitem').filter({ hasText: /^R2 · .*Soco Magnético/ }).first()).toBeVisible()
   await expect(medidor).toHaveAttribute('aria-label', /Carga Magnética 1 de 3, subiu 0 de 1 nesta rodada/)
   await expect(registro.getByRole('listitem').filter({ hasText: /Carga Magnética não sobe: «O alvo tem algo magnético\?» Não/ })).toBeVisible()
+  // Sobra da L3 (fila nº 7c): a 1280 x 800, o título "Transformação" do menu da vez cabe numa linha (quebrava em
+  // "TRANSFORMAÇÃ / O": 60 px de altura; numa linha, 28).
+  const titulo = await page.locator('.bt-tira__nome', { hasText: 'Transformação' }).first().boundingBox()
+  expect(titulo?.height ?? Infinity).toBeLessThan(UMA_LINHA_DO_TITULO_MAX_PX)
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${PROVAS}/L4-ACU-02-registro-sim-e-nao-1280.png` })
 })

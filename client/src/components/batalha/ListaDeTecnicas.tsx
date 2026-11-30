@@ -35,6 +35,11 @@ import './requisitosNoMenu.css'
  */
 
 const GIROS = [-3, -1.6, -2.6, -1.2, -3.4, -2] as const
+/**
+ * Sobra da L3 (fila nº 7c): a partir de quantas letras o título da tira desce um tamanho (`data-longo`, combate.css).
+ * "Transformação" (13) quebrava em "TRANSFORMAÇÃ / O" no menu da vez da Arena a 1280; "Habilidades" (11) cabe.
+ */
+const NOME_LONGO_DA_TIRA = 12
 
 /** PRNG pequeno e determinístico (o mesmo rasgo para a mesma tira a cada render). */
 function mulberry32(semente: number): () => number {
@@ -143,7 +148,9 @@ export function Tira({ indice, chave, nome, lado, detalhe, motivo, resumo, chips
           {tecla}
         </span>
       )}
-      <span className="bt-tira__nome">{nome}</span>
+      <span className="bt-tira__nome" data-longo={nome.length >= NOME_LONGO_DA_TIRA ? '' : undefined}>
+        {nome}
+      </span>
       <span className="bt-tira__lado">{lado ?? ''}</span>
       {linha !== null && linha !== '' && <span className="bt-tira__det">{linha}</span>}
       {resumo !== undefined && resumo !== null && resumo !== '' && <span className="bt-tira__resumo">{resumo}</span>}

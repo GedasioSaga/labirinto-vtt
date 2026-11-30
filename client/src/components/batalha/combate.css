@@ -252,6 +252,11 @@
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
+/* Sobra da L3 (nº 7c): o título de 12+ letras desce um tamanho, para a palavra inteira caber na coluna do menu da vez
+   ("TRANSFORMAÇÃO" quebrava em "TRANSFORMAÇÃ / O" a 1280); o "anywhere" acima fica para o nome que nem assim cabe. */
+.bt-tira__nome[data-longo] {
+  font-size: clamp(16px, 1.8vw, 24px);
+}
 .bt-tira__lado {
   font-family: var(--bt-titulo);
   font-stretch: condensed;
@@ -4263,6 +4268,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* LC-3c (nº 7c (f)): na tela da jogadora a 1280 (print LC3c-03), o "Mov 0/2" do membro parecia cortado ("Mo…"): a linha
+   inteira estava lá, mas o fundo translúcido da linha deixava o chão do mapa passar por baixo dela, e o fim do texto
+   sumia no rosa. O tom de sempre (o da linha e o da marcada) fica por cima de um fundo cheio. */
+.bt-bando .bt-opcao--membro {
+  background: linear-gradient(var(--lb-color-stone-raised), var(--lb-color-stone-raised)), var(--bt-tinta, #15120e);
+}
+.bt-bando .bt-opcao--membro:has(input:checked) {
+  background: linear-gradient(var(--lb-color-brass-soft), var(--lb-color-brass-soft)), var(--bt-tinta, #15120e);
 }
 /*
  * S0 (sobras do fechamento 4, 30/11): em 1280 x 800 o painel do bando rola, e
