@@ -186,8 +186,8 @@ export const REGISTRO_DAS_PECAS_DA_CONDICAO: EntradasDasPecasDaCondicao = {
   },
   gatilho: {
     familia: 'gatilho',
-    nome: 'Depois de X turnos',
-    faz: 'Conta os turnos e, ao chegar, dá dano, cura, põe ou tira condição. Uma vez ou a cada X.',
+    nome: 'Depois de X turnos ou N pilhas',
+    faz: 'Conta os turnos (ou as pilhas) e, ao chegar, dá dano, cura, põe ou tira condição. Uma vez ou a cada X turnos.',
     icone: 'gatilho',
     cor: 'var(--lb-peca-cura)',
     novo: false,

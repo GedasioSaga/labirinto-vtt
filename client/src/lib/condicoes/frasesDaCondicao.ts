@@ -640,7 +640,7 @@ function avisosDasPecas(condicao: CondicaoMontada, contexto: ContextoDasFrases):
   const noAlcance = atributos.filter((peca) => peca.atr === ATRIBUTO_DO_ALCANCE)
   if (noAlcance.length > 1) textos.push('Mais de uma peça no Alcance: só a primeira vale.')
   if (noAlcance.some((peca) => (peca.faz === 'tira' || peca.faz === 'soma') && (peca.ritmo !== 'umaVez' || peca.conta !== 'fixo'))) textos.push('O Alcance muda só de uma vez e em casas: o ritmo e a % não valem nele.')
-  if (pecas.filter((peca) => peca.tipo === 'gatilho').length > 1) textos.push('Mais de um "Depois de X turnos": só o primeiro conta.')
+  if (pecas.filter((peca) => peca.tipo === 'gatilho').length > 1) textos.push('Mais de um "Depois de X turnos ou N pilhas": só o primeiro conta.')
   if (pecas.filter((peca) => peca.tipo === 'marca').length > 1) textos.push('Mais de uma Marca: só a primeira vale.')
   const todas = contexto.todas ?? LISTA_DA_FABRICA
   const existe = (id: string): boolean => todas.some((outra) => outra.id === id)

@@ -10,7 +10,7 @@ import './editor.css'
  * fábrica que a citam (`quemCita`). Só leitura.
  */
 
-const COMO_CITA: Readonly<Record<CitacaoDaCondicao['como'], string>> = { apaga: 'apaga esta', gatilho: 'no Depois de X turnos', aura: 'pela Aura' }
+const COMO_CITA: Readonly<Record<CitacaoDaCondicao['como'], string>> = { apaga: 'apaga esta', gatilho: 'no Depois de X turnos ou N pilhas', aura: 'pela Aura' }
 
 export interface OndeApareceProps {
   tipo: TipoDaCondicao
@@ -32,7 +32,7 @@ export function OndeAparece({ tipo, usos, citadaPor, nomeDaCondicao }: OndeApare
           {tipo === 'negativa' ? ', e esta entra.' : ', e esta fica.'}
         </li>
         <li>Itens: o "Ao acertar" da arma ou da munição.</li>
-        <li>Outras condições: o Depois de X turnos, a Aura e a Contra-condição.</li>
+        <li>Outras condições: o Depois de X turnos ou N pilhas, a Aura e a Contra-condição.</li>
       </ul>
       <div className="lb-cde-usos">
         <span className="lb-cde-rot">Quem põe ou cita agora</span>
