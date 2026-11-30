@@ -200,7 +200,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 4 | SOS | "Só se" e "Enquanto": estados da lista dos requisitos (minha vida, Escudo, acumulador, técnica ligada, condição em mim, forma; do alvo: condição, vida, marcado, já agiu; e o novo "pelas costas") ligam o multiplicador extra e o dano a mais em cada alvo, e ligam a Raça, o Muda atributo, o Dispara sozinha e o Resiste só enquanto forem verdade | Sombra, Brakka, Lyra, Rosa, Bastião | alto | L4 |
 | 5 | FOR | Variáveis da batalha na fórmula (dano, cura, CD, custo): vida, vida máxima, vida que falta, SP, SP que falta e Escudo, de quem usa e do alvo, e o nível de cada acumulador pelo nome; ligar as bases "vida que falta" e "de quem usa" que o tipo já tem | Brakka, Lyra, tanque | alto | L4 (FEITA 30/11, `66b212d01`; o que ficou está em "Ficou da L4-FOR") |
 | 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou para a L5, "Sobras da L3") |
-| 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 (L5a FEITA 30/11, `a963f4f30`, `08395fb0a`, `67ab2155f`; a Pele de Pedra, o FORA (d) e o "aliado" com mapa ficaram na L5c, "Ficou da L5a") |
+| 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 (L5a FEITA 30/11, `a963f4f30`, `08395fb0a`, `67ab2155f`; a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho na L5c, `65778740d`; o FORA (d) e o "aliado" com mapa ficaram na L5d, "Ficou da L5c") |
 | 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 (FEITA 30/11, `e85570882` e `84f1301cf`; a cor da pílula e as saídas em quem guarda ficaram na L5) |
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
 | 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6 |
@@ -213,7 +213,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles) | Kael, Lyra | médio | L10 |
 | 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada | Lyra, Rosa, Brakka | médio | L10 |
 | 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele | Rosa, Lyra | médio | L8 |
-| 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 (L5b FEITA 30/11, `daafac69c` e `7a6801c58`; o estouro na hora nas pegas da aura e da zona, no gatilho da vez e na ficha ficou na L5c, "Ficou da L5b") |
+| 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 (L5b FEITA 30/11, `daafac69c` e `7a6801c58`; o estouro na hora no gatilho da vez entrou na L5c, `1a5a895de`; o da aura, da zona e da ficha ficou na L5d, "Ficou da L5c") |
 | 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 |
 | 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M" | Sombra | baixo | L10 |
 
@@ -270,8 +270,9 @@ robô dela precisa.
 | 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **SOS 1 e 2 FEITOS, SOS 3 em parte (30/11, `f8549d4f2`, `0953aa5be`)**. **FOR 1 e 2 (a cura), EMQ 1 e 2, ACU 5 e o achado 5 FEITOS (30/11, `e8c3cae94`, `f02a13afd`, `bb5634a0c`, `719de69e0`)**. Seguem abertos, com dono, na lista do §6 ("Ficou da 9b-FOR/EMQ/ACU"): o SOS 4, as sobras "Ficou da 9b-SOS" (a) a (g), o "do alvo" na CD, FOR 3 e 4, EMQ 3 e 4, ACU 1 a 4. **A 9b e a L4 seguem FEITAS em parte** (o "Pronto quando" conferido item a item no §6) |
 | 9c | **Q0 e Q1** as lacunas do auditor do bloco 5 (NECESSITA TRABALHO, 7 achados) | 9b | decisão do Claude (30/11): logo depois do bloco 5, antes da 10. **Q0** (achados 1 e 2: o passo 3 determinístico da jornada `agarrao-ligado-arrasta-e-solta` e o lembrete da saída que ficava sem a condição, `PassivasDaBatalha.tsx`): em paralelo; commits dela vistos no fim da Q1: `ec1f3c67c` (o lembrete do "Tentar sair" sai da faixa sem a condição e a faixa não cobre o registro: `arena.css`, `PassivasDaBatalha.tsx`, `condicoesNaVez.ts`, `vistaDoJogador.ts`, `net/batalhaNoHost.tentarSairDoJogador.test.ts`) e `0c6615d70` (a jornada do agarrão com d20 fixo e o passo da faixa, prints AGR-01 e AGR-02). O relatório dela (as linhas vermelhas e os 3 verdes seguidos) não chegou à Q1: **a etapa seguinte confere e marca a Q0 FEITA**. **Q0 FEITA (30/11, `ec1f3c67c` e `0c6615d70`; conferida e marcada na B5a, pelo relatório que chegou depois):** (2) o lembrete "Tentar sair" sai da faixa e do recorte da jogadora quando o selo sai por qualquer caminho (`ehSaidaSemOSelo`, `condicoesNaVez.ts:212`) e volta com o Desfazer; com o Registro aberto, a faixa fica na coluna do menu (280 px a 1280) e os botões passam para a linha de baixo (`arena.css:381-387`); teste `batalhaNoHost.tentarSairDoJogador.test.ts:147`. (1) a jornada do agarrão com d20 fixo em 10 (texto exato do passo 3) e passo 6 novo (sem o Agarrado, os botões somem); prints AGR-01 (refeito) e AGR-02 (novo). **Linhas vermelhas (coladas na R0, 30/11, com `ehSaidaSemOSelo` sabotado para devolver `false` e desfeito):** o teste, "AssertionError: expected [ true, true ] to deeply equal [ false, false ]" em `batalhaNoHost.tentarSairDoJogador.test.ts:161:102` (o caso da linha 147); a jornada, passo 6, "expect(locator).toHaveCount(expected) failed, Expected: 0, Received: 1" em `agarrao-ligado-arrasta-e-solta.spec.ts:178:57`; sem a sabotagem, "2 passed" e "1 passed (22.1s)" (vite sem HMR na 1466). 8 de 9 execuções verdes com o conserto (5 com HMR, 3 sem HMR, as 3 últimas seguidas); 1 vermelha de ambiente sem causa provada (o app voltou à tela inicial no passo 1, com o vite com HMR; hipótese: recarga por edição em paralelo). As sobras da Q0 estão na L11 ("Sobras da Q0"). **Q1 FEITA (30/11)**: (3) a 7c(a) em `826c09e9a`; (4) a mira a 1280 em `e183309d2`; (5) as sobras da AGR copiadas e (6) as linhas vermelhas dos testes da AGR em `256c6a6ab` (§6, AGR, "Copiadas" e "Linhas vermelhas"); (7) a cobertura em `41fdaab76` (§6, AGR, "Achado 7") |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo). **B5a (a parte do robô) FEITA (30/11, `2a854b919` e `9626881df`)**: o `naoAlvo` = o próximo inimigo já vale no balanceador (opção "Trocar o alvo recusado"). O resto (as "Sobras do fechamento 2" e a sobra (a) da B5a) é da **B5b**, no plano do balanceador. **B5b FEITA (30/11, `405776007`, `6e504c60a`, `6aaa0f8ee`, `722696204`, `f69a9a8cc`)**; as sobras dela foram para a L11 (abaixo) e a B7. **Correção da R0 (auditor do bloco 6, achado 2): B5 FEITA em parte** até a sobra (c) da B5b (L11, com a B10), a Granada da B7 e os casos de robô do "Imbuir" e da "Arma montada" (plano do balanceador, B5, "Ficou da R0"); os de "Reviver", "Custo perguntado na hora" e da bala entraram em `5b50e04b8` |
-| 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" (L5a, os gatilhos, FEITA 30/11: `a963f4f30`, `08395fb0a`, `67ab2155f`; o que ficou está em "Ficou da L5a"). **L5b (PIL, as pilhas) FEITA 30/11: `daafac69c`, `7a6801c58`**; o que ficou está em "Ficou da L5b". **L5 FEITA em parte (30/11)**: o "Pronto quando" da PIL está cumprido; o da GAT não (a forma ligada pelo gatilho e a técnica sem alvo na hora); o resto é a nº 11b |
-| 11b | **L5c** "Ficou da L5a" e "Ficou da L5b" | 11 | decisão do Claude (30/11): logo depois da L5b e antes da L6, porque mexe no mesmo gatilho, no mesmo golpe e na mesma tela de condições. Lista com o que falta em §6, L5, "L5c (o resto)". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim |
+| 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" (L5a, os gatilhos, FEITA 30/11: `a963f4f30`, `08395fb0a`, `67ab2155f`; o que ficou está em "Ficou da L5a"). **L5b (PIL, as pilhas) FEITA 30/11: `daafac69c`, `7a6801c58`**; o que ficou está em "Ficou da L5b". **L5 FEITA em parte (30/11)**: o "Pronto quando" da PIL está cumprido; o da GAT também desde a L5c (a forma ligada pelo gatilho que corta o mesmo golpe, `65778740d`); o que sobrou da L5c está na nº 11d |
+| 11b | **L5c** "Ficou da L5a" e "Ficou da L5b" | 11 | decisão do Claude (30/11): logo depois da L5b e antes da L6, porque mexe no mesmo gatilho, no mesmo golpe e na mesma tela de condições. Lista com o que falta em §6, L5, "L5c (o resto)". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L5c FEITA em parte (30/11): `65778740d` (a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho: "Ficou da L5a" (a) e (c2)) e `1a5a895de` (o estouro na hora no gatilho da vez: metade da "Ficou da L5b" (a))**; o resto está na nº 11d e em §6, L5, "Ficou da L5c" |
+| 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim |
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c). Detalhe do (8) abaixo da tabela |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
@@ -1764,15 +1765,75 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `programador-frontend`, na L11 (a regra da versão).
 - **L5c (o resto), nº 11b da fila:** "Ficou da L5a" (a) a (d), com a (c2) da R0, e "Ficou da L5b" (a) a (c). O (e) da L5a e o (d) da L5b são
   da L11.
-- **"Pronto quando" da L5, item a item (30/11):** GAT, os 2 momentos novos, o "de quem" e o efeito "Age fora da vez" na
-  tela e no motor, com Desfazer: **FEITO** (L5a). GAT, a forma ligada pelo gatilho que já corta o dano daquele golpe (o
-  "Faz"): **ABERTO** (L5c, "Ficou da L5a" (a)). PIL, a condição estoura em N pilhas e some ou continua, como escolhido:
+- **L5c (o resto, nº 11b): FEITA em parte em 30/11/2026** (commits `65778740d` a Pele de Pedra, a forma ligada e a
+  invocação chamada pelo gatilho, com o robô, os testes, a jornada e a prova; `1a5a895de` o estouro na hora no gatilho da
+  vez). Dono: `programador-frontend` (Opus 5.5).
+  - **"Ficou da L5a" (a), a Pele de Pedra: FEITA.** O "Ao ser atingido (antes do dano)" leva agora o "Anula o dano" OU o
+    "Liga a forma X" (o "Age fora da vez" com "só a técnica X", `ligaAFormaAntesDoDano`, `lib/batalha/mecanica/pecas.ts`).
+    No golpe, `acertoComAFormaDoGatilho` (`stores/batalha/golpe.ts`) liga a forma do alvo antes do "toma 0" e dos cortes:
+    o mesmo golpe já lê o "-50% recebido" dela ("recebeu 35 (forma −50%) · Pele de Pedra: Pedra ligou"), e o Desfazer da
+    linha do golpe desliga. A forma liga por `ligarFormaPeloGatilho` (`stores/batalha/formaPeloGatilho.ts`, um lugar só
+    para o golpe e o núcleo: o `ativarForma` de sempre, a duração, e o custo da forma "Ligar e manter" quando o gatilho
+    não é "de graça"). Editor: no "Ao ser atingido", "O que faz antes do dano: Anula o dano / Liga uma forma", o nome da
+    forma e o "de graça".
+  - **"Ficou da L5a" (c2), a invocação chamada sozinha, e a forma ligada pelo gatilho (o "O dono percebe"): FEITAS.** No
+    `foraDaVezDoGatilho` do núcleo, o "só a técnica X" que é forma do dono liga na hora ("liga Pedra"); o de Invocação
+    chama a 1ª opção dela (`chamarInvocacaoPeloGatilho`: a pendência de sempre, com a recarga e os usos, sem gastar a
+    ação de ninguém; o máximo em campo vale). As duas com o Desfazer da linha da passiva. Outra técnica qualquer segue
+    como a L5a (a ação guardada).
+  - **"Ficou da L5b" (a), metade: FEITA no gatilho da vez.** O "Põe condição" do gatilho da vez (`porDoGatilho`,
+    `stores/batalha/vez.ts`) chama o `estouroDasPilhas` da fatia dos selos (agora passado ao `criarVez`) depois que a
+    condição entra ou soma: estoura na mesma linha da vez.
+  - **Robô:** `COBERTURA_DOS_GATILHOS_NOVOS` ganhou `antesDoDano:ligaAForma`, `naHora:forma` e `naHora:invocacao` (MOTOR);
+    caso em `lib/treino/roboDosGatilhos.test.ts` (5 lutas: a Pele de Pedra liga a Pedra em pelo menos 3 e o "só Erguer
+    Esqueleto" do Morvath chama o Esqueleto em pelo menos 3; o robô sem as Transformações, porque a Pedra é Livre e ele a
+    ligava na vez do Kael antes de apanhar).
+  - **Testes vistos vermelhos (com a regra sabotada e desfeita, diff vazio):** `lib/batalha/gatilhosNaHora.test.ts` (2):
+    "AssertionError: expected [] to include 'lab_forma_pedra'" e "AssertionError: expected 'Kael: Chamado da Pedra (Ao
+    receber da…' to contain 'liga Pedra · chama 1 Armadura com Arm…'". Robô: "AssertionError: expected 0 to be greater
+    than or equal to 3" (visto com a 1ª versão do caso, ainda com as Transformações do robô ligadas; o verde final é com
+    elas desligadas). `stores/batalhaFabrica.estouroNoGatilhoDaVez.test.ts` (1): "AssertionError: expected [ 1, 2, 2, 1 ]
+    to not include 2". Jornada só de cliques `e2e/lab-l5c-pele-de-pedra.spec.ts` (o Ragnar bate 70 no Kael de Pedra, novo
+    no disco de mentira, fora das PERSONAS), vermelha no passo da linha: "expect(locator).toBeVisible() failed" em
+    `lab-l5c-pele-de-pedra.spec.ts:40:23`; verde "1 passed (29.9s)". Prova
+    `provas/L5-GAT-02-pele-de-pedra-corta-o-mesmo-golpe-1280.png` (a carta do Kael de Pedra em 465/500 com "PEDRA" e a
+    linha do golpe com o corte e a nota). Verdes: os 39 arquivos de gatilho, cobertura e personas (97 testes) e
+    `src/stores/batalha`, `batalhaFabrica` e `lib/batalha` (87 arquivos, 408 testes). `tsc --noEmit` do client e do Worker
+    sem saída.
+  - **Decisões do Claude:** (1) o "Liga a forma" no "Ao ser atingido" é o mesmo efeito "Age fora da vez" com "só a técnica
+    X" (uma coisa, um lugar), sem versão nova: o efeito já é da versão 11. (2) O limite dele é a própria forma: ligada, não
+    dispara de novo até desligar (o "sempre" e o "sem pergunta" do "Ao ser atingido" seguem). (3) A invocação chamada pelo
+    gatilho vira a pendência de sempre: o mestre (ou o robô) põe no mapa; o "nasce colado" automático não entra aqui (o
+    núcleo não alcança o Colocar da fatia da invocação). (4) A 1ª opção da técnica de Invocação é a chamada. (5) O Kael de
+    Pedra é outra ficha, fora das PERSONAS: o Kael de sempre, o estresse e o balanço não mudam.
+- **Ficou da L5c (com dono; nada cortado, só adiado por passos; é a nº 11d da fila, `programador-frontend`):**
+  - (a) **L5a (b), a técnica X sem alvo (o buff em si) sai na hora** pelo efeito da técnica e pelo gatilho: segue guardada
+    e sai pelo menu. A forma e a invocação já saem (L5c); falta a técnica comum, que precisa passar pelo golpe fora da vez
+    (o `agirComACarta` com a carta do dono). Recorte: no `tecnicaNaHora` do núcleo, depois da forma e da invocação.
+  - (b) **L5a (c), o "aliado a até N casas" com mapa**: 1 caso na mesa da aventura (o `casasNaCena` da guarda), sem teste.
+  - (c) **L5a (d)**: a sobra da AGR nº 2 (o gatilho, `stores/batalha/vez.ts`); DEV (a) e (b); GUA (g) e (h); as linhas 81,
+    50 e 72 do rework das habilidades. Nenhuma foi feita na L5c.
+  - (d) **L5b (a), a outra metade: as pegas da aura e da zona** (`comAurasEmDia`, `comZonasEmDia` e `pegaTestada` do
+    núcleo) entram pela `entradaDoSelo` sem o `comPilhas`: nem somam pilha, então nem chegam a N por esse caminho. Recorte:
+    o `comPilhas` nelas e o estouro depois; o `estouroDasPilhas` mora na fatia dos selos, que nasce depois do núcleo:
+    levar a parte pura dele para o núcleo (ou um gancho que a fábrica liga depois), como o `porDoGatilho` da vez já usa.
+  - (e) **L5b (b), na ficha** (o "Ao acertar" do item e o "Pôr condição" da ficha, `lib/condicoes/naFicha.ts`): segue
+    estourando no fim da vez.
+  - (f) **L5b (c), o "Testar no boneco" com o gatilho de pilhas** (`lib/condicoes/ensaio.ts`): 1 caso, sem teste.
+  - (g) Não conferido: o "Liga uma forma" no editor (Livros › técnica › Dispara sozinha › "Ao ser atingido") não foi visto
+    no navegador nem tem print; a jornada é a da Arena. 1 print a 1280 x 800 junto da (c).
+- **"Pronto quando" da L5, item a item (30/11, depois da L5c):** GAT, os 2 momentos novos, o "de quem" e o efeito "Age fora
+  da vez" na tela e no motor, com Desfazer: **FEITO** (L5a). GAT, a forma ligada pelo gatilho que já corta o dano daquele
+  golpe (o "Faz"): **FEITO** (L5c, `65778740d`). PIL, a condição estoura em N pilhas e some ou continua, como escolhido:
   **FEITO** (L5b: o "some" no robô e na jornada, o "continua" no teste do leitor e da regra). Testes: (1) **FEITO** (L5a);
-  (2) a Fúria da Mira **FEITA** (L5a), a Pele de Pedra **ABERTA** (L5c); (3) **FEITO** (L5b). Arena (a Pele de Pedra):
-  **ABERTA** (L5c). Balanceador: **FEITO** (L5a e L5b).
-- **"O dono percebe", item a item (30/11):** a passiva dispara quando você derruba alguém, quando desvia e quando a sua
-  criatura cai: **SIM** (L5a). Pode ligar uma forma ou chamar uma invocação sozinha: **AINDA NÃO** (a ação fica guardada e
-  sai pelo menu; L5c). A condição pode estourar ao juntar N pilhas: **SIM** (L5b).
+  (2) a Fúria da Mira **FEITA** (L5a), a Pele de Pedra **FEITA** (L5c); (3) **FEITO** (L5b). Arena (a Pele de Pedra):
+  **FEITA** (L5c, a jornada e a prova L5-GAT-02). Balanceador: **FEITO** (L5a, L5b e L5c).
+- **"O dono percebe", item a item (30/11, depois da L5c):** a passiva dispara quando você derruba alguém, quando desvia e
+  quando a sua criatura cai: **SIM** (L5a). Pode ligar uma forma ou chamar uma invocação sozinha: **SIM** (L5c; a
+  invocação chamada fica para o mestre pôr no mapa, decisão (3) acima). A condição pode estourar ao juntar N pilhas: **SIM**
+  (L5b; na hora também no gatilho da vez desde a L5c).
+- **L5: FEITA em parte.** O "Pronto quando" e o "O dono percebe" estão cumpridos; as sobras são a "Ficou da L5c", na
+  nº 11d.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
