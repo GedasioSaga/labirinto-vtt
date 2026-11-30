@@ -34,6 +34,11 @@ export interface ConexaoDaBatalha {
   evoluir?: (pedido: PedidoDeEvolucao) => boolean
   /** Invocação F3: pedir a técnica de Tipo Invocação (o mestre põe no campo). Ausente = a técnica fica apagada. */
   invocar?: (pedido: PedidoDeInvocacao) => boolean
+  /**
+   * G1 (L2, "quem comanda: o dono"): o invocado que ele comanda age na vez do bando (`EstadoParaJogador.comando`).
+   * Ausente = sem o painel do bando na tela dele (o mestre joga a vez do bando).
+   */
+  agirComInvocado?: (vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao) => boolean
   /** L2: sem o `invocar`, o motivo que a técnica apagada mostra; ausente = `MOTIVO_SEM_INVOCAR_NA_MESA` (o site diz o dele). */
   semInvocar?: string
   /** R1 (lote de 01/11): responder o lembrete da marca. Ausente = sem os lembretes da marca. */

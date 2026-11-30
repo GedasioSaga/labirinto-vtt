@@ -1,3 +1,4 @@
+import type { InvocadoNaBatalha } from '../lib/batalha/combate'
 import type { Personagem } from '../lib/personagem'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { aliadosDe, type Equipe } from '../lib/batalha/equipes'
@@ -397,6 +398,17 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
    * aliados, primeiro: a tela monta o menu dela inteiro (armas, técnicas,
    * formas). Só na vez dela; fora dela, `null`.
    */
+  /**
+   * G1 (L2, "quem comanda: o dono"): os invocados que ele comanda AGORA. A vez é da carta do bando, e o membro é da peça
+   * "o dono comanda" com o dono entre as fichas dele. Fora da vez do bando, nenhum.
+   */
+  const comandadosNaVez = (lugar: LugarNaBatalha, cena: BatalhaEmTurnos): InvocadoNaBatalha[] => {
+    const daVez = cartaDaVez(cena.turnos)
+    if (daVez === null || daVez.bando === undefined) return []
+    const { donoTokenId } = daVez.bando
+    return (cena.turnos.invocados ?? []).filter((invocado) => invocado.donoTokenId === donoTokenId && invocado.comanda === 'dono' && lugar.meusPersonagens.has(invocado.donoPersonagemId))
+  }
+
   const fichaDaVezQueEleControla = (cena: BatalhaEmTurnos, lugar: LugarNaBatalha, personagens: readonly Personagem[]): Personagem | null => {
     const daVez = cartaDaVez(cena.turnos)
     if (daVez === null || daVez.personagemId === null || daVez.bando !== undefined) return null
@@ -423,8 +435,11 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const saidas: SaidaDaBatalha[] = []
     // Os aliados ANTES do recorte: quando a faixa chega, a carta do aliado já acha o personagem dele.
     const daVez = fichaDaVezQueEleControla(cena, lugar, ctx.personagens)
+    // G1 (L2): na vez do bando que ele comanda, as fichas temporárias dos invocados vão na frente (a tela monta o menu de cada um).
+    const comandados = comandadosNaVez(lugar, cena).flatMap((invocado) => ctx.personagens.filter((personagem) => personagem.id === invocado.personagemId))
+    const primeiros = daVez === null ? comandados : [daVez, ...comandados]
     const naOrdem = aliadosNaOrdem(cena, ctx.aliados, ctx.personagens)
-    const aliados = daVez === null ? naOrdem : [daVez, ...naOrdem.filter((personagem) => personagem.id !== daVez.id)].slice(0, ALIADOS_MAX)
+    const aliados = primeiros.length === 0 ? naOrdem : [...primeiros, ...naOrdem.filter((personagem) => !primeiros.includes(personagem))].slice(0, ALIADOS_MAX)
     // A tela que apagou a faixa também apagou os aliados: para ela é como a primeira vez.
     const antes = perdida === 'vazia' ? undefined : aliadosEnviados.get(clientId)
     // Primeira vez sem aliado nenhum não manda a lista vazia: ausente, para o jogador, já é "nenhum".
@@ -672,7 +687,9 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       if (cena === null) return recusar(RECUSA_FORA_DA_BATALHA)
       const daVez = cartaDaVez(cena.turnos)
       // A vez tem de ser ESTA carta, NESTA rodada, de ficha dele: o clique duplo e o reenvio acham a vez já andada.
-      if (daVez === null || daVez.id !== msg.cartaId || cena.turnos.rodada !== msg.rodada || !lugar.meusTokens.has(daVez.tokenId)) return recusar(RECUSA_DA_VEZ)
+      // G1 (L2): ou a carta do bando que ele comanda (a peça "o dono comanda", o dono entre as fichas dele).
+      const dele = daVez !== null && (lugar.meusTokens.has(daVez.tokenId) || comandadosNaVez(lugar, cena).length > 0)
+      if (daVez === null || daVez.id !== msg.cartaId || cena.turnos.rodada !== msg.rodada || !dele) return recusar(RECUSA_DA_VEZ)
       const ok = ponte.passarVez(lugar.sceneKey, autorDe(conexao), { cartaId: msg.cartaId, rodada: msg.rodada })
       return { saidas: [saidaDa(conexao.clientId, msg.reqId, ok ? true : RECUSA_DA_VEZ)], mudou: ok }
     },

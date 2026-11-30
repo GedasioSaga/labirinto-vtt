@@ -2298,6 +2298,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
               passiva: (pedido) => connection.passivaNaBatalha(pedido),
               evoluir: (pedido) => connection.evoluirNaBatalha(pedido),
               invocar: (pedido) => connection.invocarNaBatalha(pedido),
+              agirComInvocado: (vez, tokenId, pedido) => connection.agirComInvocadoNaBatalha(vez, tokenId, pedido),
               marcar: (pedido) => connection.marcarNaBatalha(pedido),
               ajuda: (pedido) => connection.ajudaNaBatalha(pedido),
               mirar: (msg) => connection.mirarNaBatalha(msg),

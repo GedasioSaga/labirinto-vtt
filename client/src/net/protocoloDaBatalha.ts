@@ -90,6 +90,8 @@ import {
   type AlvoParaJogador,
   type BandoParaJogador,
   type CartaParaJogador,
+  type ComandoDoBando,
+  type MembroNoComando,
   type EscolhaDeCompanionsParaJogador,
   type CombateParaJogador,
   type ContraParaJogador,
@@ -1627,16 +1629,42 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   // Conserto de 19/11: a vez dele espera o contra-ataque de outra ficha (só na vez dele; quem contra-ataca, carta da lista ou fora da vista).
   const esperaContra = opcional(value.esperaContra, (item) => lerEsperaDoContra(item, tokensDasCartas))
   if (esperaContra === null || (esperaContra !== undefined && !minhaVez)) return null
+  // G1 (L2): o comando do bando, só na vez da carta de bando que saiu, com membros dela; torto recusa o estado.
+  const comando = opcional(value.comando, (item) => lerComandoDoBando(item, vez, cartasLidas))
+  if (comando === null) return null
   const estado: EstadoParaJogador = { rodada, turno: { n, m }, vez, proxima, minhaVez, vezForaDaVista, cartas: cartasLidas, registro: linhas, regras: regrasLidas, ...daF2 }
   if (judge !== undefined) estado.judge = judge
   if (aparencias !== undefined) estado.aparencias = aparencias
   if (retratos !== undefined) estado.retratos = retratos
   if (esperaContra !== undefined) estado.esperaContra = esperaContra
+  if (comando !== undefined) estado.comando = comando
   // COMPANION: as escolhas de quem vai que esperam este jogador.
   const companions = opcional(value.companions, (item) => lerLista(item, GRUPOS_NA_ESCOLHA_MAX, lerEscolhaDeCompanions))
   if (companions === null) return null
   if (companions !== undefined && companions.length > 0) estado.companions = companions
   return estado
+}
+
+/**
+ * G1 (L2): o comando do bando (`EstadoParaJogador.comando`). Só com a `vez` na carta de bando da lista, `cartaId` igual a
+ * ela, e cada membro um token da carta (até `MEMBROS_DO_BANDO_MAX`, ao menos 1), com ficha e ações lidas. Torto = `null`.
+ */
+function lerComandoDoBando(value: unknown, vez: string | null, cartas: readonly CartaParaJogador[]): ComandoDoBando | null {
+  if (!isRecord(value) || vez === null || value.cartaId !== vez) return null
+  const doBando = cartas.find((carta) => carta.id === vez)?.bando
+  if (doBando === undefined) return null
+  const tokens = new Set(doBando.membros.map((membro) => membro.tokenId))
+  const membros = lerLista(value.membros, MEMBROS_DO_BANDO_MAX, (item) => lerMembroNoComando(item, tokens))
+  if (membros === null || membros.length === 0) return null
+  return { cartaId: vez, membros }
+}
+
+function lerMembroNoComando(value: unknown, tokens: ReadonlySet<string>): MembroNoComando | null {
+  if (!isRecord(value)) return null
+  const { tokenId, personagemId } = value
+  if (typeof tokenId !== 'string' || !tokens.has(tokenId) || !textoAte(personagemId, 1, PERSONAGEM_ID_MAX)) return null
+  const acoes = lerAcoes(value.acoes)
+  return acoes === null ? null : { tokenId, personagemId, acoes }
 }
 
 /** `{ tokenId }`: o token de uma carta da lista; o que não é carta dela vira "alguém" (`null`). Torto = `null` do leitor. */

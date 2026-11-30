@@ -508,7 +508,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         </div>
       </div>
       {/* U4: a vez do bando é o menu da vez dos invocados: mora no lugar do menu (que nessa vez não aparece), abaixo da faixa e dos lembretes. */}
-      {vezDoBando !== null && (
+      {/* G1 (L2): o bando que o dono comanda (`estado.comando`) joga pela tela do jogador, como as fichas na Arena. */}
+      {vezDoBando !== null && estado.comando === undefined && (
         <div ref={lugarDoBando} className="ar-pendencias ar-pendencias--bando">
           <div className="ar-pendencias__rolo">
             <section className="bt-secao" aria-label={`Vez de ${vezDoBando.nome}`}>

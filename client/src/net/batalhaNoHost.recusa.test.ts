@@ -11,14 +11,19 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
+import { lerInvocacao } from '../lib/batalha/invocacao'
+import { ABA_DAS_TECNICAS } from '../lib/batalha/leituraDaFicha'
+import type { PecaInvocacao } from '../lib/batalha/mecanica/pecas'
+import { camposComTextoGerado } from '../lib/batalha/mecanica/textoGerado'
 import { CACA, siegCom } from '../lib/batalha/fichasDaFatiaF.testkit'
 import type { PonteDaBatalha, VezEsperada } from '../lib/batalha/ponte'
-import { combatentesIniciais } from '../lib/batalha/turnos'
+import { cartaDaVez, combatentesIniciais } from '../lib/batalha/turnos'
+import type { CartaoDaFicha, MecanicaGuardada } from '../lib/personagem'
 import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from '../lib/treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from '../lib/treino/mesaEmMemoria'
 import { criarBatalhaStore, type LojaDaBatalha } from '../stores/batalhaFabrica'
 import { criarBatalhaNoHost, type ConexaoNaBatalha } from './batalhaNoHost'
-import { parseBatalhaResultado } from './protocoloDaBatalha'
+import { parseBatalhaEstado, parseBatalhaResultado } from './protocoloDaBatalha'
 
 const CENA = 'cena_da_batalha'
 
@@ -37,6 +42,7 @@ function ponteDa(loja: LojaDaBatalha): PonteDaBatalha {
     zerarCarga: (sceneKey, autor, personagemId) => s().zerarCarga(sceneKey, autor, personagemId),
     evoluir: (sceneKey, autor, pedido) => s().evoluir(sceneKey, autor, pedido),
     motivoDoEvoluir: (sceneKey, autor, pedido) => s().motivoDoEvoluir(sceneKey, autor, pedido),
+    agirComInvocado: (sceneKey, autor, vez, tokenId, pedido) => s().agirComInvocado(sceneKey, vez, tokenId, pedido, autor),
   }
 }
 
@@ -168,5 +174,70 @@ describe('F2 (revisão da fatia F): o Evoluir recusado diz por quê', () => {
     }
     const resposta = host.evoluir(bia, { type: 'batalha.evoluir', reqId: 'e1', pedido: { tipo: 'evoluir', tokenId: doSieg, cartaoId: CACA.id, custo: 50 } })
     expect(resposta.saidas.map((saida) => saida.msg)).toEqual([{ type: 'batalha.resultado', reqId: 'e1', ok: false, motivo: 'Para evoluir, a Melodia tem de estar ligada na opção do +20 de dano' }])
+  })
+})
+
+describe('L2 (G1): o jogador dono comanda o invocado da peça "o dono comanda" pela tela dele', () => {
+  it('na vez do bando: outro jogador é recusado; o dono golpeia com o Lobo e passa a vez; o recorte e os aliados dele levam o comando', () => {
+    const peca: PecaInvocacao = { tipo: 'invocacao', nome: 'Lobo', vida: 60, dano: 12, casas: 1, max: 1, concentracao: 0, ultra: false, carga: 3, comanda: 'dono' }
+    const mecanica: MecanicaGuardada = { versao: 8, acao: 'simples', custos: [], alvo: { quem: 'escolha', forma: { tipo: 'um' } }, teste: { tipo: 'reacao' }, pecas: [peca] }
+    const lobos: CartaoDaFicha = { id: 'tec_lobos_do_ze', nome: 'Lobos', campos: camposComTextoGerado({}, mecanica, SISTEMA_DO_TESTE, 'tecnica'), extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica }
+    const doZeComLobos = ze(60)
+    const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: { ...doZeComLobos, abas: { ...doZeComLobos.abas, [ABA_DAS_TECNICAS]: [lobos] } }, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), undefined, true)
+    const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = mesa.tokens()
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+    const turnos = () => {
+      const cena = loja.getState().cenas[CENA]
+      if (cena === undefined) throw new Error('sem a cena')
+      return cena.turnos
+    }
+    const zeNaMesa = mesa.personagens().find((personagem) => personagem.nome === 'Zé')
+    const doZe = tokens.find((token) => token.characterId === zeNaMesa?.id)?.id
+    const doMarinheiro = tokens.find((token) => token.name === 'Marinheiro')?.id
+    if (zeNaMesa === undefined || doZe === undefined || doMarinheiro === undefined) throw new Error('sem o Zé ou o Marinheiro')
+    for (let passe = 0; passe < 4 && cartaDaVez(turnos())?.tokenId !== doZe; passe += 1) loja.getState().passarVez(CENA)
+    const opcao = lerInvocacao(lobos, { personagem: zeNaMesa, sistema: SISTEMA_DO_TESTE, carga: 0 })?.opcoes[0]
+    if (opcao === undefined) throw new Error('a peça não leu')
+    expect(loja.getState().invocar(CENA, { tipo: 'mestre' }, { tipo: 'invocar', tokenId: doZe, cartaoId: lobos.id, opcao: opcao.chave, custo: null, acao: 'simples' })).toBe(true)
+    const pendente = turnos().invocacoes?.[0]
+    if (pendente === undefined) throw new Error('sem a pendência')
+    const doLobo = loja.getState().colocarInvocado(CENA, pendente.id, { x: 25, y: 25 })
+    const lobo = (turnos().invocados ?? [])[0]
+    const golpeDoLobo = mesa.personagens().find((personagem) => personagem.id === lobo?.personagemId)?.abas[ABA_DAS_TECNICAS]?.[0]
+    if (doLobo === null || lobo === undefined || golpeDoLobo === undefined) throw new Error('o Lobo não nasceu')
+    // A vez sai do Zé para a carta do bando dele (logo depois do dono).
+    loja.getState().passarVez(CENA)
+    const doBando = cartaDaVez(turnos())
+    if (doBando === null || doBando.bando === undefined) throw new Error('a vez não é do bando')
+    const vezDoBando: VezEsperada = { cartaId: doBando.id, rodada: turnos().rodada }
+    const naTela = mesa.tokens().map((token) => ({ id: token.id, name: token.name }))
+    const host = criarBatalhaNoHost({ ponte: ponteDa(loja), agora: () => 1_000, paraOFio: (personagem) => personagem })
+    const ana: ConexaoNaBatalha = { clientId: 'c-ana', playerId: 'jogador_ana', nome: 'Ana', lugar: { sceneKey: CENA, meusTokens: new Set([doZe]), fichasNaTela: naTela, meusPersonagens: new Set([zeNaMesa.id]), personagemDaFicha: new Map([[doZe, zeNaMesa.id]]) } }
+    const bia: ConexaoNaBatalha = { clientId: 'c-bia', playerId: 'jogador_bia', nome: 'Bia', lugar: { sceneKey: CENA, meusTokens: new Set(), fichasNaTela: naTela, meusPersonagens: new Set(), personagemDaFicha: new Map() } }
+    const golpe: PedidoDeAcao = { tipo: 'habilidade', cartaoId: golpeDoLobo.id, armaId: null, alvos: [{ tokenId: doMarinheiro, dano: 12 }], surpresa: false, perfurante: false, custo: null, acao: null }
+
+    // O recorte da Ana diz que ela comanda o bando (a economia do Lobo) e a ficha do Lobo vai com os aliados; a da Bia, não.
+    const fichas = () => ({ sistema: mesa.sistema(), personagens: mesa.personagens(), equipes: undefined })
+    const daAna = host.sync([ana], fichas())
+    const estadoDaAna = daAna.find((saida) => saida.msg.type === 'batalha.estado')?.msg
+    const comando = estadoDaAna?.type === 'batalha.estado' ? estadoDaAna.estado?.comando : undefined
+    expect(comando).toMatchObject({ cartaId: doBando.id, membros: [{ tokenId: doLobo, personagemId: lobo.personagemId }] })
+    const aliadosDaAna = daAna.find((saida) => saida.msg.type === 'batalha.aliados')?.msg
+    expect(aliadosDaAna?.type === 'batalha.aliados' ? aliadosDaAna.personagens.map((personagem) => personagem.id) : []).toContain(lobo.personagemId)
+    // O recorte passa pelo parser do jogador com o comando inteiro.
+    expect(parseBatalhaEstado(JSON.parse(JSON.stringify(estadoDaAna)))?.estado?.comando).toEqual(comando)
+    const estadoDaBia = host.sync([bia], fichas()).find((saida) => saida.msg.type === 'batalha.estado')?.msg
+    expect(estadoDaBia?.type === 'batalha.estado' ? estadoDaBia.estado?.comando : 'sem estado').toBeUndefined()
+
+    // A Bia não é dona do Zé: o golpe do Lobo e o Passar do bando dela são recusados.
+    expect(parseBatalhaResultado(host.agir(bia, { type: 'batalha.agir', reqId: 'b1', vez: vezDoBando, pedido: golpe, invocado: doLobo }).saidas[0]?.msg)?.ok).toBe(false)
+    expect(host.passar(bia, { type: 'batalha.passar', reqId: 'b2', cartaId: vezDoBando.cartaId, rodada: vezDoBando.rodada }).mudou).toBe(false)
+    expect(turnos().golpes ?? []).toEqual([])
+    // A Ana é: o Lobo golpeia o Marinheiro (o golpe espera a reação dele) e ela passa a vez do bando.
+    expect(host.agir(ana, { type: 'batalha.agir', reqId: 'a1', vez: vezDoBando, pedido: golpe, invocado: doLobo }).saidas[0]?.msg).toMatchObject({ ok: true })
+    expect(turnos().golpes?.[0]?.atacanteTokenId).toBe(doLobo)
+    expect(host.passar(ana, { type: 'batalha.passar', reqId: 'a2', cartaId: vezDoBando.cartaId, rodada: vezDoBando.rodada }).mudou).toBe(true)
+    expect(turnos().vez).not.toBe(vezDoBando.cartaId)
   })
 })

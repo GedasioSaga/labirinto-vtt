@@ -22,6 +22,7 @@ import { EfeitosDaBatalha, type PalcoDosEfeitos } from './EfeitosDaBatalha'
 import { invocacaoDaFicha, motivoNoJogador, pedidoDeInvocacao } from './dadosDaInvocacao'
 import type { EvoluirNaTela } from './ListaDeTecnicas'
 import { MenuDaVez, textoDaEspera, textoDoMestreDecidindo, type ContraNoMenu, type InvocarNoMenu } from './MenuDaVez'
+import { PainelDoBando, type MembroNaVez } from './PainelDoBando'
 import type { ConsultaDaFicha } from './MiraDoGolpe'
 import { LembretesDaMarca, marcaNaTela, type MarcaNaTela } from './LembretesDaMarca'
 import { EscolhaDoAliado, PedidosDeAjuda } from './PedidosDeAjuda'
@@ -235,7 +236,9 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const cartaQueAge = tokenQueAge === undefined ? undefined : (estado.minhaVez ? cartaDaVez : estado.cartas.find((carta) => carta.tokenId === tokenQueAge && carta.lado === 'eu'))
   const personagemId = cartaQueAge?.personagemId
   // Fase C do alcance: as paredes do recorte dele, no piso da ficha que age (refaz só quando o mapa muda).
-  const tokenDaMira = cartaQueAge?.tokenId
+  // G1 (L2): na vez do bando que ele comanda, a mira conta do primeiro invocado (o comando só sai com a tela que tem o painel).
+  const comando = conexao.agirComInvocado === undefined ? undefined : estado.comando
+  const tokenDaMira = cartaQueAge?.tokenId ?? comando?.membros[0]?.tokenId
   const mapaDaMira = useMemo(() => {
     const ficha = tokenDaMira === undefined ? undefined : mapa?.tokens.find((token) => token.id === tokenDaMira)
     if (mapa === undefined) return gradeSemMapa
@@ -267,6 +270,29 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   // D4: a vida de cada ficha, para o impacto do tamanho do golpe e a queda. Só a que quem olha PODE ver (a mesma da
   // mira: a dele, a do aliado, a que o host pôs na carta); ficha sem vida no recorte = `null` (o tremor do meio, sem tombo).
   const vidaDe = useCallback((tokenId: string) => alvosPara(null).find((alvo) => alvo.tokenId === tokenId)?.vida ?? null, [alvosPara])
+
+  // G1 (L2, "quem comanda: o dono"): a vez do bando que ele comanda, membro a membro, como o mestre monta (`membroNaVez`).
+  // A ficha temporária vem com os aliados (sem ela, o Atacar); a vida, só a que a carta do bando mostra a ele.
+  const { agirComInvocado } = conexao
+  const bandoDaVez = comando === undefined ? undefined : cartaDaVez?.bando
+  const membrosDoComando = useMemo((): MembroNaVez[] => {
+    if (comando === undefined || cartaDaVez === undefined || bandoDaVez === undefined) return []
+    return comando.membros.map((membro) => {
+      const ficha = fichasInteiras.find((candidata) => candidata.id === membro.personagemId) ?? null
+      const bonus = bonusDaBatalha(selosQueSomam, membro.tokenId)
+      const habilidades = ficha !== null && sistema !== null ? golpesDeHabilidade(ficha, sistema, undefined, membro.acoes, null, bonus) : []
+      const noBando = bandoDaVez.membros.find((candidato) => candidato.tokenId === membro.tokenId)
+      return {
+        tokenId: membro.tokenId,
+        nome: noBando?.nome ?? nomeDe(membro.tokenId),
+        imagem: imagemDe(membro.tokenId),
+        vida: noBando?.vida ?? null,
+        acoes: membro.acoes,
+        golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(ficha, sistema, undefined, membro.acoes, bonus),
+        alvos: alvosNaOrdemDaMira(alvosPara({ ...cartaDaVez, tokenId: membro.tokenId }), fichas, membro.tokenId, tamanhoDaCasa, mapaDaMira, condicoesDaMira),
+      }
+    })
+  }, [comando, cartaDaVez, bandoDaVez, fichasInteiras, sistema, selosQueSomam, nomeDe, imagemDe, alvosPara, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira])
 
   const menu = useMemo(() => {
     if (cartaQueAge === undefined) return null
@@ -522,34 +548,39 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const esperandoOContra = esperaContra !== undefined
   // O contra-ataque dele fora da vez abre no MEIO do mapa (onde estava a caixa REAÇÃO), não na coluna do menu da vez.
   const contraNoMeio = !estado.minhaVez && contras.length > 0 ? 'sim' : undefined
+  // G1 (L2): o painel do bando dele, como o menu da vez: espera a faixa da vez sair.
+  const mostrarBando = comando !== undefined && membrosDoComando.length > 0 && palco !== 'suaVez'
 
   // O menu mora à esquerda, centrado na altura, mas começa abaixo da faixa da
   // ordem (`.pp-batalha-faixa`, montada pelo PlayerView): a altura dela muda com
   // as cartas, então é medida e vai para `--pp-faixa-alto` no lugar do menu.
   // Os lembretes das passivas usam a mesma medida: moram logo abaixo da faixa.
   const lugarDoMenu = useRef<HTMLDivElement>(null)
+  const lugarDoBando = useRef<HTMLDivElement>(null)
   const lugarDosLembretes = useRef<HTMLDivElement>(null)
   const comEspera = esperandoOMestre.length > 0 && conexao.invocar !== undefined
   const comFormaEsperando = formasEsperando.length > 0
   const comLembretes = lembretes.length > 0 || marcas.length > 0 || escolhendo !== null || (ajudas.length > 0 && pedirAjuda !== undefined) || ((comEspera || comFormaEsperando) && !mostrarMenu) || esperandoOContra
   useLayoutEffect(() => {
-    const menuNaTela = lugarDoMenu.current
+    const menus = [lugarDoMenu.current, lugarDoBando.current].filter((lugar) => lugar !== null)
     const avisos = lugarDosLembretes.current
     const faixa = document.querySelector<HTMLElement>(`.${CLASSE_DA_FAIXA}`)
-    if ((menuNaTela === null && avisos === null) || faixa === null) return
+    if ((menus.length === 0 && avisos === null) || faixa === null) return
     const medir = () => {
       const alto = `${faixa.offsetHeight}px`
-      menuNaTela?.style.setProperty('--pp-faixa-alto', alto)
       avisos?.style.setProperty('--pp-faixa-alto', alto)
-      // Com lembrete, o menu começa abaixo dele (e do vão): nenhum botão da vez fica por baixo.
-      menuNaTela?.style.setProperty('--pp-lembretes-alto', avisos === null ? '0px' : `${avisos.offsetHeight + VAO_DOS_LEMBRETES}px`)
+      for (const menuNaTela of menus) {
+        menuNaTela.style.setProperty('--pp-faixa-alto', alto)
+        // Com lembrete, o menu começa abaixo dele (e do vão): nenhum botão da vez fica por baixo.
+        menuNaTela.style.setProperty('--pp-lembretes-alto', avisos === null ? '0px' : `${avisos.offsetHeight + VAO_DOS_LEMBRETES}px`)
+      }
     }
     medir()
     const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
     observador?.observe(faixa)
     if (avisos !== null) observador?.observe(avisos)
     return () => observador?.disconnect()
-  }, [mostrarMenu, comLembretes])
+  }, [mostrarMenu, mostrarBando, comLembretes])
 
   return (
     <>
@@ -570,7 +601,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
                 // mestre joga por todos): a seguinte toca a faixa curta. A vez dos outros fica sem dono: o recorte não diz quem a joga.
                 dono: estado.minhaVez ? 'eu' : null,
                 // A vez que quem olha joga (na Arena, todas): o menu dela entra depois da faixa, mesmo a "Vez de Lia".
-                comMenu: estado.minhaVez,
+                // G1 (L2): a vez do bando que ele comanda também (o painel do bando entra depois da faixa).
+                comMenu: estado.minhaVez || comando !== undefined,
                 ...(cartaDaVez.bando === undefined ? { tokenId: cartaDaVez.tokenId } : {}),
               }
         }
@@ -621,6 +653,22 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
             {...(conexao.semInvocar === undefined ? {} : { motivoSemInvocar: conexao.semInvocar })}
             travado={travaDosSelos(estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos)}
           />
+        </div>
+      )}
+      {mostrarBando && comando !== undefined && agirComInvocado !== undefined && (
+        <div ref={lugarDoBando} className="pp-batalha-menu" data-palco={noPalco}>
+          <section className="bt-secao" aria-label={`Vez de ${cartaDaVez?.nome.trim() || 'Bando'}`}>
+            <PainelDoBando
+              key={`${comando.cartaId}:${estado.rodada}`}
+              nome={cartaDaVez?.nome.trim() || 'Bando'}
+              cor={null}
+              membros={membrosDoComando}
+              onAgir={(tokenId, pedido) => agirComInvocado({ cartaId: comando.cartaId, rodada: estado.rodada }, tokenId, pedido)}
+              onEncerrar={() => conexao.passarVez(comando.cartaId, estado.rodada)}
+              consulta={consulta}
+              alvoDoMapa={alvoDoMapa}
+            />
+          </section>
         </div>
       )}
       {comLembretes && (conexao.passiva !== undefined || comEspera || comFormaEsperando || marcas.length > 0 || esperandoOContra) && (

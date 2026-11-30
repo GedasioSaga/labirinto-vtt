@@ -9,6 +9,7 @@ import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { acoesDaVez, rankDeAgilidade, type AcoesDaVez } from './acoes'
+import { acoesDoInvocado } from './invocacao'
 import {
   chaveDaVez,
   CHAVE_DA_LEMBRADA_MAX,
@@ -155,6 +156,19 @@ export interface VidaNaCarta {
   maximo: number
 }
 
+/** G1 (L2): um membro que ele comanda na vez do bando (o token, a ficha temporária que vem em `batalha.aliados` e as ações). */
+export interface MembroNoComando {
+  tokenId: string
+  personagemId: string
+  acoes: AcoesParaJogador
+}
+
+/** G1 (L2): o comando do bando na vez dele (`EstadoParaJogador.comando`); `cartaId` é o id da carta como sai no fio. */
+export interface ComandoDoBando {
+  cartaId: string
+  membros: MembroNoComando[]
+}
+
 /**
  * Invocação (decisões 3 e 7 de docs/planos/batalha-invocacao-plano.md): o
  * bando como a carta o mostra. A carta sai se a tela dele tem o dono ou algum
@@ -227,6 +241,12 @@ export interface EstadoParaJogador {
   regras: RegrasDaBatalha | null
   /** F2: só com `minhaVez`. */
   acoes?: AcoesParaJogador
+  /**
+   * G1 (L2, "quem comanda: o dono"): na vez da carta do bando cujos membros ele comanda (a peça "o dono comanda", o dono
+   * entre as fichas dele), a carta e, membro a membro, a ficha temporária e as ações de agora. A tela dele monta o painel
+   * do bando com isto e pede `batalha.agir` com `invocado`. Ausente = ele não comanda nada agora.
+   */
+  comando?: ComandoDoBando
   /** F2: um por personagem DELE com carta na ordem. */
   meus?: CombateParaJogador[]
   /** F2: golpes pendentes cujo alvo é ficha DELE. */
@@ -531,6 +551,21 @@ export function selosParaOBonus(cartas: readonly Pick<CartaParaJogador, 'tokenId
     for (const selo of carta.selos ?? []) selos.push(selo.mods === undefined ? { tokenId: carta.tokenId, nome: selo.nome } : { tokenId: carta.tokenId, nome: selo.nome, mods: selo.mods })
   }
   return selos
+}
+
+/**
+ * G1 (L2, "quem comanda: o dono"): o comando da carta do bando na vez dela, para o jogador dono (a mesma conta do host,
+ * `comandadosNaVez`). Só os membros no recorte dele; nenhum, ou a carta fora do fio = `null`.
+ */
+function comandoDoBando(turnos: TurnosDaCena, daVez: CartaDaOrdem, ctx: ContextoDoJogador, idNoFio: ReadonlyMap<string, string>): ComandoDoBando | null {
+  const cartaId = idNoFio.get(daVez.id)
+  if (daVez.bando === undefined || cartaId === undefined) return null
+  const { donoTokenId } = daVez.bando
+  const membros = (turnos.invocados ?? [])
+    .filter((invocado) => invocado.donoTokenId === donoTokenId && invocado.comanda === 'dono' && ctx.meusPersonagens.has(invocado.donoPersonagemId) && ctx.tokensNoRecorte.has(invocado.tokenId))
+    .slice(0, MEMBROS_DO_BANDO_MAX)
+    .map((invocado) => ({ tokenId: invocado.tokenId, personagemId: invocado.personagemId, acoes: acoesDoInvocado(turnos, daVez.id, invocado) }))
+  return membros.length === 0 ? null : { cartaId, membros }
 }
 
 /**
@@ -1109,6 +1144,8 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   }
   // F2: campo vazio não sai — o estado da F1 continua igual byte a byte (o host deduplica pelo JSON).
   if (minhaVez) estado.acoes = acoesParaJogador(cena, daVez, ctx)
+  const comando = daVez === null ? null : comandoDoBando(turnos, daVez, ctx, idNoFio)
+  if (comando !== null) estado.comando = comando
   const meus = meusNoCombate(cena, ctx)
   if (meus.length > 0) estado.meus = meus
   const golpes = turnos.golpes ?? []

@@ -1664,6 +1664,11 @@ export interface PlayerConnection {
    */
   agirNaBatalha(vez: VezEsperada | null, pedido: PedidoDeAcao): boolean
   /**
+   * G1 (L2, "quem comanda: o dono"): o invocado `tokenId` que ele comanda age na vez do bando (`batalhaEstado.comando`).
+   * `false` = não saiu: não é a vez do bando dele, membro que ele não comanda, pedido torto, fora da batalha ou sem conexão.
+   */
+  agirComInvocadoNaBatalha(vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao): boolean
+  /**
    * BATALHA F2 — rolar (o d20 é rolado no host), rerolar, escolher a saída ou
    * Não reagir. Com `golpeId`, só para um golpe em `batalhaEstado.reacoes`
    * com essa ficha. `false` = não saiu.
@@ -7616,7 +7621,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     passarVezNaBatalha(cartaId, rodada) {
       const estado = state.batalhaEstado
       // A mesma conferência do host, antes de sair: o botão que ficou na tela depois da vez andar não manda nada.
-      if (state.status !== 'playing' || estado === undefined || !estado.minhaVez || estado.vez !== cartaId || estado.rodada !== rodada) return false
+      // G1 (L2): a vez do bando que ele comanda também é dele para passar.
+      const dele = estado !== undefined && (estado.minhaVez || estado.comando?.cartaId === cartaId)
+      if (state.status !== 'playing' || estado === undefined || !dele || estado.vez !== cartaId || estado.rodada !== rodada) return false
       const mensagem: BatalhaPassarMessage = { type: 'batalha.passar', reqId: `b${nextReqId++}`, cartaId, rodada }
       return pedirNaBatalha(`passar|${cartaId}|${rodada}`, mensagem)
     },
@@ -7639,6 +7646,16 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       const mensagem = parseBatalhaAgir({ type: 'batalha.agir', reqId: `b${nextReqId++}`, vez, pedido })
       if (mensagem === null) return false
       return pedirNaBatalha(chaveDoPedido('agir', [mensagem.vez, mensagem.pedido]), mensagem)
+    },
+    // G1 (L2): o invocado que ele comanda age na vez do bando (o mesmo `batalha.agir`, com `invocado`); o host confere de novo.
+    agirComInvocadoNaBatalha(vez, tokenId, pedido) {
+      const estado = state.batalhaEstado
+      const comando = estado?.comando
+      if (state.status !== 'playing' || estado === undefined || comando === undefined) return false
+      if (estado.vez !== vez.cartaId || comando.cartaId !== vez.cartaId || estado.rodada !== vez.rodada || !comando.membros.some((membro) => membro.tokenId === tokenId)) return false
+      const mensagem = parseBatalhaAgir({ type: 'batalha.agir', reqId: `b${nextReqId++}`, vez, pedido, invocado: tokenId })
+      if (mensagem === null) return false
+      return pedirNaBatalha(chaveDoPedido('agir', [mensagem.vez, tokenId, mensagem.pedido]), mensagem)
     },
     reagirNaBatalha(pedido) {
       const estado = state.batalhaEstado
