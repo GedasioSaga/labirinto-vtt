@@ -1,15 +1,18 @@
-import { useId, useState, type FormEvent } from 'react'
-import { condicaoDoCatalogo, type CondicaoDoCatalogo } from '../../lib/condicoes/catalogo'
+import { useId, useMemo, useState, type FormEvent } from 'react'
+import { condicaoDoCatalogo, simboloDoCatalogo, type CondicaoDoCatalogo } from '../../lib/condicoes/catalogo'
 import { duracaoDaOpcao, fraseDaDuracao, fraseDaRegra, fraseDoPrazo, OPCOES_DE_DURACAO } from '../../lib/condicoes/frases'
 import { fraseCurta, type ContextoDasFrases } from '../../lib/condicoes/frasesDaCondicao'
 import { TURNOS_PADRAO_DA_CONDICAO, turnosDoPrazo, type PrazoDaCondicao } from '../../lib/condicoes/modelo'
 import type { DuracaoDaCondicao, PedidoDeCondicao } from '../../lib/condicoes/naFicha'
-import { simboloDaCondicaoPropria } from '../../lib/condicoesProprias'
 import type { CondicaoNaFicha } from '../../lib/itens/modelo'
-import { TOKEN_CONDITION_SYMBOLS, type ConditionSymbol } from '../../lib/tokenConditions'
 import type { CondicaoPropria } from '../../types/map'
+import { SeletorDeCondicao } from '../batalha/blocos/SeletorDeCondicao'
+import { seletorDaLista } from '../batalha/editor/pecas/condicoesNoSeletor'
 import { PastilhaDeCondicao } from '../PastilhaDeCondicao'
 import './condicoes.css'
+
+// A pastilha de uma condição do catálogo mora em `lib/condicoes/catalogo.ts` (o seletor a usa sem importar daqui).
+export { simboloDoCatalogo }
 
 /**
  * AS PEÇAS DA CONDIÇÃO NA FICHA (itens refeitos, E4b; rework das condições, E6): o chip da condição posta
@@ -18,11 +21,6 @@ import './condicoes.css'
  * de antes (a criada de antes com o "n" da ficha) continua valendo e fica à vista no chip, como "regra
  * própria (de antes)" (D4). Os mesmos no menu do token, no painel do token e em Livros › Condições.
  */
-
-/** O desenho da pastilha de uma condição do catálogo: a de fábrica pelo id, a criada pela cor e o símbolo dela. */
-export function simboloDoCatalogo(condicao: CondicaoDoCatalogo): ConditionSymbol {
-  return condicao.pastilha.tipo === 'fabrica' ? TOKEN_CONDITION_SYMBOLS[condicao.pastilha.condicao] : simboloDaCondicaoPropria(condicao.pastilha.condicao)
-}
 
 /** O catálogo em volta para as frases: as montadas de todas. */
 export function contextoDoCatalogo(catalogo: readonly CondicaoDoCatalogo[]): ContextoDasFrases {
@@ -120,8 +118,8 @@ const PRAZO_DELA = 'dela'
 
 /**
  * "PÔR CONDIÇÃO EM ALGUÉM": Em quem (só com mais de uma ficha; "Todas" põe em cada uma), Condição (o
- * catálogo, negativas e positivas, com a frase curta embaixo) e Duração ("o prazo dela", que nasce
- * escolhido, ou N turnos, até o fim da batalha, até alguém tirar). Enter em qualquer campo põe.
+ * catálogo pelo seletor com as pastilhas, com a frase curta embaixo) e Duração ("o prazo dela", que nasce
+ * escolhido, ou N turnos, até o fim da batalha, até alguém tirar). Enter nas listas põe; na Condição, abre o seletor.
  */
 export function FormDePorCondicao({ alvos, catalogo, onPor, condIdInicial, compacto = false, onCriar }: FormDePorCondicaoProps) {
   const idBase = useId()
@@ -133,7 +131,9 @@ export function FormDePorCondicao({ alvos, catalogo, onPor, condIdInicial, compa
   const quemDeAgora = quem === TODOS || alvos.some((alvo) => alvo.id === quem) ? quem : (alvos[0]?.id ?? '')
   const prazo = escolhida === undefined ? null : duracao === PRAZO_DELA ? duracaoDoPrazo(escolhida.montada.prazo) : duracaoDaOpcao(duracao)
   const pode = escolhida !== undefined && quemDeAgora !== '' && prazo !== null
-  const grupo = (tipo: 'negativa' | 'positiva') => catalogo.filter((condicao) => condicao.montada.tipo === tipo)
+  // Pedido de 29/11: a condição pelo seletor com as pastilhas (o do selo da técnica), no lugar do <select>.
+  const seletor = useMemo(() => seletorDaLista(catalogo), [catalogo])
+  const opcaoEscolhida = escolhida === undefined ? undefined : seletor.opcoes.find((opcao) => opcao.condicao.id === escolhida.id)
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
@@ -158,25 +158,21 @@ export function FormDePorCondicao({ alvos, catalogo, onPor, condIdInicial, compa
           </select>
         </label>
       )}
-      <label className="cd-campo" htmlFor={`${idBase}-cond`}>
-        <span className="cd-campo__rot">Condição</span>
-        <select id={`${idBase}-cond`} className="lb-input" value={escolhida?.id ?? ''} onChange={(evento) => setCondId(evento.target.value)}>
-          <optgroup label="Negativas">
-            {grupo('negativa').map((condicao) => (
-              <option key={condicao.id} value={condicao.id}>
-                {condicao.nome}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Positivas">
-            {grupo('positiva').map((condicao) => (
-              <option key={condicao.id} value={condicao.id}>
-                {condicao.nome}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-      </label>
+      {/* Um div, não um label: o clique dentro do painel (a busca, as linhas) iria para o botão e fecharia o painel. */}
+      <div className="cd-campo">
+        <span className="cd-campo__rot" id={`${idBase}-cond-rot`}>
+          Condição
+        </span>
+        <SeletorDeCondicao
+          id={`${idBase}-cond`}
+          rotuloId={`${idBase}-cond-rot`}
+          descricaoId={escolhida === undefined ? undefined : `${idBase}-regra`}
+          catalogo={seletor}
+          escolhida={opcaoEscolhida}
+          propria={undefined}
+          onEscolher={(opcao) => setCondId(opcao.condicao.id)}
+        />
+      </div>
       <label className="cd-campo" htmlFor={`${idBase}-dur`}>
         <span className="cd-campo__rot">Duração</span>
         <select id={`${idBase}-dur`} className="lb-input" value={duracao} onChange={(evento) => setDuracao(evento.target.value)}>
@@ -192,7 +188,7 @@ export function FormDePorCondicao({ alvos, catalogo, onPor, condIdInicial, compa
         Pôr condição
       </button>
       {escolhida !== undefined && (
-        <p className="cd-nota cd-por__regra">
+        <p className="cd-nota cd-por__regra" id={`${idBase}-regra`}>
           {escolhida.nome}: {fraseCurta(escolhida.montada, contextoDoCatalogo(catalogo))}
         </p>
       )}

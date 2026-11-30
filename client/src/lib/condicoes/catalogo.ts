@@ -1,6 +1,7 @@
 import type { CondicaoPropria, RegraDaCondicao, TokenCondition } from '../../types/map'
-import { lerCondicaoPropria } from '../condicoesProprias'
+import { lerCondicaoPropria, simboloDaCondicaoPropria } from '../condicoesProprias'
 import type { GatilhoDaCondicao } from '../itens/modelo'
+import { TOKEN_CONDITION_SYMBOLS, type ConditionSymbol } from '../tokenConditions'
 import { condicaoDaFabrica, condicaoDaFabricaPeloApelido, ehDaFabrica, ehDeHoje, IDS_DE_HOJE, LISTA_DA_FABRICA, LISTA_DAS_FICHAS, pastilhaDaFabrica, pastilhaDeFabricaDoMapa, type CondicaoDeFabrica } from './fabrica'
 import { chaveDaCondicao, type CondicaoMontada } from './modelo'
 import { gatilhoDeHoje, montarCondicao, regraDeHoje } from './montadaDaAntiga'
@@ -174,4 +175,9 @@ export function condicaoDoCatalogoPeloNome(nome: string, criadas: readonly Condi
   if (deFabrica !== undefined) return deFabrica
   const peloApelido = condicaoDaFabricaPeloApelido(nome)
   return peloApelido === null ? null : (DE_FABRICA_POR_ID.get(peloApelido.id) ?? null)
+}
+
+/** O desenho da pastilha de uma condição do catálogo: a de fábrica pelo id, a criada pela cor e o símbolo dela. */
+export function simboloDoCatalogo(condicao: CondicaoDoCatalogo): ConditionSymbol {
+  return condicao.pastilha.tipo === 'fabrica' ? TOKEN_CONDITION_SYMBOLS[condicao.pastilha.condicao] : simboloDaCondicaoPropria(condicao.pastilha.condicao)
 }

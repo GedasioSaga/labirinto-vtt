@@ -3,7 +3,7 @@ import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { chaveDaCondicao, type CondicaoNaHabilidade } from '../../../lib/condicoes/modelo'
 import { simboloDaCondicaoPropria } from '../../../lib/condicoesProprias'
 import type { ConditionSymbol } from '../../../lib/tokenConditions'
-import { simboloDoCatalogo } from '../../condicoes/PorCondicao'
+import { simboloDoCatalogo } from '../../../lib/condicoes/catalogo'
 import { ChevronDownIcon, SearchIcon } from '../../icons'
 import { PastilhaDeCondicao } from '../../PastilhaDeCondicao'
 import type { CatalogoDoSeletor, OpcaoDeCondicao } from '../editor/pecas/condicoesNoSeletor'
@@ -80,14 +80,22 @@ const NOME_DA_NENHUMA = 'Nenhuma condição'
 /** O botão quando nada está escolhido e a lista não tem o "Outro nome" nem o "Nenhuma". */
 const SEM_ESCOLHA = 'Escolha uma condição'
 
+/** O nome e a frase da linha do extra `nenhuma`: o de sempre, ou o de quem usa (o "Do zero" do Começar de). */
+export interface TextoDaNenhuma {
+  nome: string
+  frase: string
+}
+
+const TEXTO_DA_NENHUMA: TextoDaNenhuma = { nome: NOME_DA_NENHUMA, frase: 'Não põe condição.' }
+
 /** Uma linha do painel: uma condição do catálogo, a criada nesta habilidade, o nome fora do catálogo ou nenhuma. */
 export type ItemDoSeletor =
   | { tipo: 'opcao'; chave: string; grupo: GrupoDoCatalogo; opcao: OpcaoDeCondicao }
   | { tipo: 'propria'; chave: string; grupo: 'habilidade'; propria: CondicaoNaHabilidade }
   /** `nome` = o que a busca digitou e vira o nome do selo; '' = escolher só tira a condição (o nome fica vazio). */
   | { tipo: 'livre'; chave: string; grupo: 'livre'; nome: string }
-  /** Quem põe fica sem condição (as peças que podem não pôr nenhuma). */
-  | { tipo: 'nenhuma'; chave: string; grupo: 'nenhuma' }
+  /** Quem põe fica sem condição (as peças que podem não pôr nenhuma); o nome e a frase são os do `TextoDaNenhuma`. */
+  | ({ tipo: 'nenhuma'; chave: string; grupo: 'nenhuma' } & TextoDaNenhuma)
 
 /** O jogador de quem a criada veio ("Guardar no catálogo" de um pedido aprovado); `null` = do Mestre ou de fábrica. */
 function jogadorDaOpcao(opcao: OpcaoDeCondicao): string | null {
@@ -115,14 +123,14 @@ function palavrasDaBusca(busca: string): string[] {
  * texto que não é o nome de nenhuma, o "Outro nome" oferece usá-lo. O "Nenhuma" só fica na busca que casa com ele:
  * no alto, ele roubaria o Enter de quem buscou uma condição.
  */
-export function itensDoSeletor(catalogo: CatalogoDoSeletor, propria: CondicaoNaHabilidade | undefined, busca: string, extra: ExtraDaLista = 'nomeLivre'): ItemDoSeletor[] {
+export function itensDoSeletor(catalogo: CatalogoDoSeletor, propria: CondicaoNaHabilidade | undefined, busca: string, extra: ExtraDaLista = 'nomeLivre', textoDaNenhuma: TextoDaNenhuma = TEXTO_DA_NENHUMA): ItemDoSeletor[] {
   const palavras = palavrasDaBusca(busca)
   const casa = (texto: string) => {
     const chave = chaveDaCondicao(texto)
     return palavras.every((palavra) => chave.includes(palavra))
   }
   const itens: ItemDoSeletor[] = []
-  if (extra === 'nenhuma' && casa(NOME_DA_NENHUMA)) itens.push({ tipo: 'nenhuma', chave: CHAVE_DA_NENHUMA, grupo: 'nenhuma' })
+  if (extra === 'nenhuma' && casa(textoDaNenhuma.nome)) itens.push({ tipo: 'nenhuma', chave: CHAVE_DA_NENHUMA, grupo: 'nenhuma', ...textoDaNenhuma })
   if (propria !== undefined && casa(propria.nome)) itens.push({ tipo: 'propria', chave: CHAVE_DA_PROPRIA, grupo: 'habilidade', propria })
   for (const grupo of GRUPOS_DO_CATALOGO) {
     const doGrupo = catalogo.opcoes.filter((opcao) => grupoDaOpcao(opcao) === grupo && casa(`${opcao.nome} ${opcao.frase}`))
@@ -194,7 +202,7 @@ function simboloDoItem(item: ItemDoSeletor): ConditionSymbol | null {
 function nomeDoItem(item: ItemDoSeletor): string {
   if (item.tipo === 'opcao') return item.opcao.nome
   if (item.tipo === 'propria') return item.propria.nome
-  if (item.tipo === 'nenhuma') return NOME_DA_NENHUMA
+  if (item.tipo === 'nenhuma') return item.nome
   return item.nome === '' ? NOME_LIVRE : `Usar “${item.nome}” como nome (sem regra)`
 }
 
@@ -212,7 +220,7 @@ function etiquetasDoItem(item: ItemDoSeletor): { texto: string; tipo: 'positiva'
 function fraseDoItem(item: ItemDoSeletor): string {
   if (item.tipo === 'opcao') return item.opcao.frase
   if (item.tipo === 'livre') return 'Na carta aparece só o nome, sem regra nenhuma.'
-  if (item.tipo === 'nenhuma') return 'Não põe condição.'
+  if (item.tipo === 'nenhuma') return item.frase
   return ''
 }
 
@@ -241,12 +249,13 @@ interface PainelProps {
   catalogo: CatalogoDoSeletor
   propria: CondicaoNaHabilidade | undefined
   extra: ExtraDaLista
+  textoDaNenhuma: TextoDaNenhuma
   chaveDaEscolhida: string
   onEscolher: (item: ItemDoSeletor) => void
   onFechar: () => void
 }
 
-function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, extra, chaveDaEscolhida, onEscolher, onFechar }: PainelProps) {
+function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, extra, textoDaNenhuma, chaveDaEscolhida, onEscolher, onFechar }: PainelProps) {
   const [busca, setBusca] = useState('')
   const [ativaChave, setAtivaChave] = useState<string>(chaveDaEscolhida)
   const [lugar, setLugar] = useState<LugarDoPainel>(() => medirLugar(ancora))
@@ -263,7 +272,7 @@ function PainelDoSeletor({ id, ancora, abertura, catalogo, propria, extra, chave
     onFecharRef.current = onFechar
   })
 
-  const itens = useMemo(() => itensDoSeletor(catalogo, propria, busca, extra), [catalogo, propria, busca, extra])
+  const itens = useMemo(() => itensDoSeletor(catalogo, propria, busca, extra, textoDaNenhuma), [catalogo, propria, busca, extra, textoDaNenhuma])
   const ativa = itens.find((item) => item.chave === ativaChave) ?? itens[0]
   const indiceAtivo = ativa === undefined ? -1 : itens.indexOf(ativa)
   const idDoItem = (indice: number) => `${listaId}-${indice}`
@@ -549,8 +558,11 @@ export interface SeletorDeCondicaoProps {
    * botão dizendo "Escolha uma condição…").
    */
   semEscolha?: boolean
-  /** O extra "Nenhuma condição", no alto: `escolhida` = é o que está guardado agora; `onEscolher` = quem põe fica sem. */
-  nenhuma?: { escolhida: boolean; onEscolher: () => void }
+  /**
+   * O extra "Nenhuma condição", no alto: `escolhida` = é o que está guardado agora; `onEscolher` = quem põe fica sem.
+   * `nome` e `frase` trocam o texto da linha (o "Do zero" do Começar de); ausentes = "Nenhuma condição".
+   */
+  nenhuma?: { escolhida: boolean; onEscolher: () => void; nome?: string; frase?: string }
 }
 
 export function SeletorDeCondicao({ id, rotuloId, descricaoId, catalogo, escolhida, propria, onEscolher, foraDaLista, classeDoCampo = 'lb-input', onNomeLivre, semEscolha = false, nenhuma }: SeletorDeCondicaoProps) {
@@ -562,7 +574,10 @@ export function SeletorDeCondicao({ id, rotuloId, descricaoId, catalogo, escolhi
   const chaveDoExtra = extra === 'nomeLivre' ? (semEscolha ? '' : CHAVE_DO_LIVRE) : extra === 'nenhuma' && nenhuma?.escolhida === true ? CHAVE_DA_NENHUMA : ''
   const chaveDaEscolhida = propria !== undefined ? CHAVE_DA_PROPRIA : escolhida !== undefined ? `c:${escolhida.condicao.id}` : chaveDoExtra
   const simbolo = propria !== undefined ? simboloDaCondicaoPropria(propria) : escolhida !== undefined ? simboloDoCatalogo(escolhida.condicao) : null
-  const textoDoExtra = chaveDoExtra === CHAVE_DO_LIVRE ? NOME_LIVRE : chaveDoExtra === CHAVE_DA_NENHUMA ? NOME_DA_NENHUMA : SEM_ESCOLHA
+  const nomeDaNenhuma = nenhuma?.nome ?? TEXTO_DA_NENHUMA.nome
+  const fraseDaNenhuma = nenhuma?.frase ?? TEXTO_DA_NENHUMA.frase
+  const textoDaNenhuma = useMemo((): TextoDaNenhuma => ({ nome: nomeDaNenhuma, frase: fraseDaNenhuma }), [nomeDaNenhuma, fraseDaNenhuma])
+  const textoDoExtra = chaveDoExtra === CHAVE_DO_LIVRE ? NOME_LIVRE : chaveDoExtra === CHAVE_DA_NENHUMA ? nomeDaNenhuma : SEM_ESCOLHA
 
   const escolherItem = (item: ItemDoSeletor) => {
     if (item.tipo === 'opcao') {
@@ -616,6 +631,7 @@ export function SeletorDeCondicao({ id, rotuloId, descricaoId, catalogo, escolhi
           catalogo={catalogo}
           propria={propria}
           extra={extra}
+          textoDaNenhuma={textoDaNenhuma}
           chaveDaEscolhida={chaveDaEscolhida}
           onEscolher={escolherItem}
           onFechar={() => setAberto(null)}

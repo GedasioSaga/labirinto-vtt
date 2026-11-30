@@ -79,7 +79,14 @@ export interface CatalogoDoSeletor {
 
 /** O catálogo das criadas, puro (a mesma lista de "Pôr condição" e de Livros › Condições). */
 export function catalogoDoSeletor(criadas: readonly CondicaoPropria[]): CatalogoDoSeletor {
-  const lista = catalogoDeCondicoes(criadas)
+  return seletorDaLista(catalogoDeCondicoes(criadas), criadas)
+}
+
+/**
+ * O seletor sobre uma lista já montada por quem usa (o "Pôr condição", que leva as das fichas; o "Começar de", com
+ * as de fábrica encobertas): cada condição com a frase curta, lida no contexto da própria lista.
+ */
+export function seletorDaLista(lista: readonly CondicaoDoCatalogo[], criadas: readonly CondicaoPropria[] = SEM_CRIADAS): CatalogoDoSeletor {
   const contexto: ContextoDasFrases = { todas: lista.map((condicao) => condicao.montada) }
   return {
     opcoes: lista.map((condicao) => ({ nome: condicao.nome, frase: fraseCurta(condicao.montada, contexto), tipo: condicao.montada.tipo, criada: condicao.criada, condicao })),
