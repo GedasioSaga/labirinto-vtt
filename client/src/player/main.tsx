@@ -70,6 +70,7 @@ import { isPointInsideMap, pointNoticeText } from '../lib/pointActions'
 import { PlayerSecretCheckCard, SECRET_CHECK_NOTICE_TEXT } from './PlayerSecretCheckCard'
 import { PlayerNoiseCue } from './PlayerNoiseCue'
 import { PeekDoorButton } from './PeekDoorButton'
+import { FechaduraDoJogador } from './fechadura/FechaduraDoJogador'
 import { escapeDisarmsMeasure } from './playerMeasure'
 import { gravarCompartilharComMestre, lerCompartilharComMestre } from './compartilharComMestre'
 import type { FerramentaDeMedida, MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
@@ -2557,6 +2558,14 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
         */}
         <div className="pp-lugar">
           <PeekDoorButton map={state.map} ownTokens={ownTokens} onPeek={(wallId) => connection.peekDoor(wallId)} />
+          {/* FECHADURAS: "Tentar abrir" a porta trancada com fechadura em que a ficha encosta, e a moldura do minigame. */}
+          <FechaduraDoJogador
+            map={state.map}
+            ownTokens={ownTokens}
+            resposta={state.fechaduraResposta}
+            onJogar={(wallId, tokenId, jogada) => connection.jogarNaFechadura(wallId, tokenId, jogada)}
+            onSair={(wallId) => connection.sairDaFechadura(wallId)}
+          />
           {/* Com cartão aberto por cima, o botão sai: um toque nele não pode fechar o cartão e trancar junto. */}
           {noCardOnTop && (
             <PlayerFerrolho

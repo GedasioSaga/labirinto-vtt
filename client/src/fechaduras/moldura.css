@@ -1,0 +1,206 @@
+/*
+ * MOLDURA DA FECHADURA (comum aos 6 tipos) e a tela provisória.
+ * Paleta do Meio-Termo (docs/design/ESTILO-DO-RPG.md): papel escuro, latão, tinta clara.
+ */
+.fch-fundo {
+  --fch-papel: #201b16;
+  --fch-borda: #6b5536;
+  --fch-latao: #d2a85a;
+  --fch-tinta: #f1e7d6;
+  --fch-tinta-fraca: #b9ab95;
+  --fch-bom: #8fcf7a;
+  --fch-ruim: #e2836f;
+  --fch-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(10 8 6 / 0.62);
+  transition: opacity 200ms ease-out;
+}
+
+@starting-style {
+  .fch-fundo {
+    opacity: 0;
+  }
+}
+
+.fch-moldura {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 10px;
+  background: var(--fch-papel);
+  color: var(--fch-tinta);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
+  transition:
+    transform 220ms var(--fch-ease-out),
+    opacity 220ms var(--fch-ease-out);
+}
+
+@starting-style {
+  .fch-moldura {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.fch-moldura:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+.fch-moldura__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.fch-moldura__tipo {
+  margin: 2px 0 0;
+  color: var(--fch-latao);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.fch-moldura__jogo {
+  display: grid;
+  gap: 8px;
+  min-height: 160px;
+}
+
+.fch-moldura__jogo[aria-busy='true'] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.fch-moldura__carregando,
+.fch-moldura__aviso {
+  margin: 0;
+  min-height: 1.3em;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.9rem;
+}
+
+.fch-moldura__fim {
+  display: grid;
+  gap: 4px;
+  padding: 18px 4px;
+  text-align: center;
+}
+
+.fch-moldura__resultado {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.fch-moldura__fim--venceu .fch-moldura__resultado {
+  color: var(--fch-bom);
+}
+
+.fch-moldura__fim--falhou .fch-moldura__resultado,
+.fch-moldura__fim--recusado .fch-moldura__resultado {
+  color: var(--fch-ruim);
+}
+
+.fch-moldura__texto {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-moldura__pe {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fch-botao {
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fch-tinta);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 140ms var(--fch-ease-out);
+}
+
+.fch-botao:active {
+  transform: scale(0.97);
+}
+
+.fch-botao:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+.fch-botao--principal {
+  border-color: var(--fch-latao);
+  background: var(--fch-latao);
+  color: #1d160c;
+  font-weight: 650;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-botao:hover {
+    border-color: var(--fch-latao);
+  }
+}
+
+/* A TELA PROVISÓRIA (tipo de mentira e tipos ainda não feitos) */
+.fch-provisoria {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.fch-provisoria__nota,
+.fch-provisoria__dica {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-provisoria__acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.fch-provisoria__campo {
+  display: grid;
+  gap: 4px;
+}
+
+.fch-provisoria__campo input {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 6px;
+  background: #15110d;
+  color: var(--fch-tinta);
+  font: 600 1.1rem/1 ui-monospace, monospace;
+  letter-spacing: 0.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fch-moldura {
+    transition: opacity 200ms ease-out;
+  }
+
+  @starting-style {
+    .fch-moldura {
+      transform: none;
+    }
+  }
+
+  .fch-botao:active {
+    transform: none;
+  }
+}

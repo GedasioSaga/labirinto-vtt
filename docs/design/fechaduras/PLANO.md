@@ -90,7 +90,16 @@ Cada tipo tem a **sua pasta**, já criada com o lugar de cada coisa — `client/
 9. Tipo "De mentira" para as provas do núcleo, fora do editor.
 10. A linha "no registro" do mestre é o aviso do puzzle (toast); sem "Ver" para a fechadura.
 
+## FORA DO ARTEFATO: sobreposição com a "fechadura com segredo" do pino (achada na F0)
+
+Já existe (commits `637cdfd71` e `4ce790042`, 24/09/2026) a **fechadura com segredo no PINO**: o pino `exclamacao` com `Pin.segredo = { resposta, forma: 'teclado' | 'volantes', abrePorta? }`; o jogador digita (teclado) ou gira (volantes) no cartão do pino, o host confere sem mandar a resposta e destranca a porta ligada ou a passagem. Endereços: `client/src/lib/pinLock.ts` (`lockAccepts`, `normalizeLockAnswer`, `publicLockOf`), `client/src/player/PlayerLockPad.tsx`, `client/src/components/PinLockControls.tsx`, `client/src/net/hostSession.ts` (a parte "fechadura com segredo"), `client/src/lib/fogFilter.fechadura.test.ts`.
+
+A **Senha** (tipo 3) e o **Cofre de disco** (tipo 4, parecido com os volantes) desta fechadura de porta se sobrepõem a ela. Não decidido na F0 (a fechadura da porta mora na porta; a do pino continua igual). Recomendação do Claude para o orquestrador: a tela da Senha da porta **reaproveita** o teclado do pino (`PlayerLockPad`) e a conferência (`normalizeLockAnswer`), em vez de um segundo teclado; e o editor do pino passa a sugerir "ponha a fechadura na própria porta" quando o `abrePorta` aponta uma porta. Até a decisão, `senhaConfere` (`lib/fechaduras/fechadura.ts`) é uma segunda conferência de senha: pendência abaixo.
+
 ## Pendências (nada fica para trás)
+
+- [ ] Decidir a sobreposição com a fechadura com segredo do pino (seção acima) antes de o G3 construir a Senha.
+- [ ] `DoorState.fechadura` e `Pin.fechadura` (a forma pública do pino no recorte) têm o mesmo nome em objetos diferentes; renomear um deles se confundir.
 
 - [ ] Telas, lógica e robôs dos 6 tipos (G1, G2, G3), com as 7 camadas do teste de jogos.
 - [ ] Arrombar: a Força da ficha alarga a janela (o tipo lê a Força; o núcleo ainda não passa a ficha à tela).
@@ -100,4 +109,5 @@ Cada tipo tem a **sua pasta**, já criada com o lugar de cada coisa — `client/
 
 ## Estado
 
-- F0 (núcleo): ver commits `feat(fechaduras)` e o retorno da etapa.
+- F0 (núcleo): pronta. Modelo, disco, recorte, host, item Lock pick, editor com "Testar a fechadura", "Tentar abrir" e a moldura, o registro com os 7 tipos e as 6 pastas reservadas (tela provisória: "Abrir"/"Falhar"; na Senha, campo e "Conferir"). Provas: `lib/mapFile.fechadura.test.ts`, `lib/fogFilter.fechaduraDaPorta.test.ts`, `net/fechaduraNoHost.test.ts`, `lib/fechaduras/roboDeGente.test.ts`, `fechaduras/registro.test.ts` e a jornada só de cliques `client/e2e/fechadura-nucleo-tentar-abrir.spec.ts` (tipo De mentira).
+- A jornada usa o tipo De mentira de propósito: continua valendo quando as telas de verdade entrarem.

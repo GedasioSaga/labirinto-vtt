@@ -1,5 +1,7 @@
 import { useId, useSyncExternalStore, type ReactNode } from 'react'
 import type { DoorKind, DoorSide, DoorState } from '../../types/map'
+import type { Fechadura } from '../../lib/fechaduras/tipos'
+import { CampoDaFechadura, resumoDaFechadura } from '../fechaduras/CampoDaFechadura'
 import { assinarAnimacoesDePorta, listarAnimacoesDePorta, type AnimacaoDePorta } from '../../portas/animacoesDePorta'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { DOOR_LENGTH_BY_KIND } from '../../stores/mapStore'
@@ -42,6 +44,8 @@ export interface FichaDaPortaProps extends Omit<WallDoorControlsProps, 'door' | 
   paredeEmVolta?: ReactNode
   /** "Depende do estado" (`EstadoDaPorta`): só com uma aventura aberta. */
   estadoDaPorta?: ReactNode
+  /** FECHADURA (docs/design/fechaduras/PLANO.md): a fechadura nova; `null` tira. `chave` junta a digitação num Ctrl+Z. */
+  onFechaduraChange?: (fechadura: Fechadura | null, chave?: string) => void
 }
 
 type Estado = 'aberta' | 'fechada'
@@ -118,6 +122,7 @@ export function FichaDaPorta({
   largura,
   paredeEmVolta,
   estadoDaPorta,
+  onFechaduraChange,
 }: FichaDaPortaProps) {
   const secretaAjudaId = `${useId()}-secreta`
   const marcado = tipoMarcado(door, largura)
@@ -181,6 +186,11 @@ export function FichaDaPorta({
             </Acoes>
           )}
         </FichaDaPortaLembrada>
+        {onFechaduraChange !== undefined && (
+          <FichaDaPortaLembrada id="fechadura" titulo="Fechadura" icone="chave" resumo={resumoDaFechadura(door.fechadura)}>
+            <CampoDaFechadura fechadura={door.fechadura} trancada={door.locked} onChange={onFechaduraChange} />
+          </FichaDaPortaLembrada>
+        )}
         <FichaDaPortaLembrada id="aparencia" titulo="Aparência" icone="porta" resumo={resumoDaAparencia(door, largura, animacoes)}>
           <CampoSeg
             rotulo="Tipo de porta"

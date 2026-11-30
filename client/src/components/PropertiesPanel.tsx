@@ -46,6 +46,7 @@ import { FichaDaFerramenta } from './livro/FichaDaFerramenta'
 import type { ToolVariantBindings } from './ToolVariantMenu'
 import { BOTAO_NOVO_TOKEN_ID, NovoTokenForm } from './NovoTokenForm'
 import { selectEndireitarMudaria, useMapStore } from '../stores/mapStore'
+import { portaComFechadura } from '../lib/fechaduras/fechadura'
 import type { WallDoorControlsProps } from './WallDoorControls'
 import { DoorKindControls, type DoorKindControlsProps } from './DoorKindControls'
 import { DoorModeControls, type DoorModeControlsProps } from './DoorModeControls'
@@ -1044,6 +1045,11 @@ export function PropertiesPanel({
               onKindChange={doorKind.onKindChange}
               paredeEmVolta={groups.has('wallStyle') ? secaoDaParede(true) : undefined}
               estadoDaPorta={estadoDaPorta}
+              onFechaduraChange={
+                selectedWall === null
+                  ? undefined
+                  : (fechadura, chave) => useMapStore.getState().setWallDoor(selectedWall.id, portaComFechadura(portaSelecionada, fechadura), chave === undefined ? undefined : `porta-fechadura:${selectedWall.id}:${chave}`)
+              }
             />
           </ToolPropertiesSection>
         )}

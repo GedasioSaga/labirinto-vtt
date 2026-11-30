@@ -5807,6 +5807,8 @@ function doorForPlayer(door: DoorState): DoorState {
   if (door.semEspiar === true) forPlayer.semEspiar = true
   if (door.animacao !== undefined) forPlayer.animacao = door.animacao
   if (door.cor !== undefined) forPlayer.cor = door.cor
+  // FECHADURA: `withoutLock` já a deixou só na trancada e sem o segredo (`fechaduraParaOJogador`).
+  if (door.fechadura !== undefined) forPlayer.fechadura = door.fechadura
   return forPlayer
 }
 

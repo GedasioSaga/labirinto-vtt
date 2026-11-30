@@ -1,0 +1,107 @@
+import { Suspense, useEffect, useId, useRef, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { NOME_DA_DIFICULDADE, type Fechadura } from '../lib/fechaduras/tipos'
+import { REGISTRO_DAS_FECHADURAS } from './registro'
+import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from './tipos'
+import './moldura.css'
+
+/**
+ * A MOLDURA COMUM DO MINIGAME DA FECHADURA (PLANO, "Quem joga"): abre por
+ * cima da tela, com o nome do tipo e a dificuldade, a tela do tipo no meio e
+ * o "Desistir" (também o Esc). Acabou: "A porta abriu", "Não abriu" (com
+ * "Tentar de novo") ou a recusa do host, e "Fechar". Quem joga (o jogador
+ * pela rede, o mestre no "Testar") controla o estado; a moldura só mostra.
+ */
+export interface MolduraDaFechaduraProps {
+  fechadura: Fechadura
+  semente: number
+  /** "Testar a fechadura" ou o nome da porta. */
+  titulo: string
+  estado: EstadoDaMoldura
+  aviso: AvisoNaTela | null
+  aoTerminar: (fim: FimDaTela) => void
+  aoTentarSenha: (tentativa: string) => void
+  aoTentarDeNovo: () => void
+  /** Desistir no meio ou fechar no fim. */
+  aoFechar: () => void
+}
+
+const CONSULTA_DO_MOVIMENTO = '(prefers-reduced-motion: reduce)'
+
+function assinarMovimento(avisar: () => void): () => void {
+  const consulta = window.matchMedia(CONSULTA_DO_MOVIMENTO)
+  consulta.addEventListener('change', avisar)
+  return () => consulta.removeEventListener('change', avisar)
+}
+
+function movimentoReduzido(): boolean {
+  return window.matchMedia(CONSULTA_DO_MOVIMENTO).matches
+}
+
+export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, aoTerminar, aoTentarSenha, aoTentarDeNovo, aoFechar }: MolduraDaFechaduraProps) {
+  const tituloId = useId()
+  const caixa = useRef<HTMLDivElement>(null)
+  const reduzido = useSyncExternalStore(assinarMovimento, movimentoReduzido)
+  const definicao = REGISTRO_DAS_FECHADURAS[fechadura.tipo]
+  const Tela = definicao.Tela
+
+  // O foco entra na moldura ao abrir e volta para onde estava ao fechar (o "Tentar abrir" ou o "Testar").
+  useEffect(() => {
+    const antes = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    caixa.current?.focus()
+    return () => antes?.focus()
+  }, [])
+
+  useEffect(() => {
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape') return
+      evento.preventDefault()
+      aoFechar()
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [aoFechar])
+
+  const jogando = estado.fase === 'jogando' || estado.fase === 'conferindo'
+  return createPortal(
+    <div className="fch-fundo">
+      <div ref={caixa} className="fch-moldura" role="dialog" aria-modal="true" aria-labelledby={tituloId} tabIndex={-1} data-fase={estado.fase}>
+        <header className="fch-moldura__cabeca">
+          <h2 id={tituloId} className="fch-moldura__titulo">
+            {titulo}
+          </h2>
+          <p className="fch-moldura__tipo">
+            {definicao.nome} · {NOME_DA_DIFICULDADE[fechadura.dificuldade]}
+          </p>
+        </header>
+        {jogando && (
+          <div className="fch-moldura__jogo" aria-busy={estado.fase === 'conferindo'}>
+            <Suspense fallback={<p className="fch-moldura__carregando">Preparando a fechadura…</p>}>
+              <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} />
+            </Suspense>
+            <p className="fch-moldura__aviso" role="status">
+              {estado.fase === 'conferindo' ? 'Conferindo…' : (aviso?.texto ?? '')}
+            </p>
+          </div>
+        )}
+        {!jogando && (
+          <div className={`fch-moldura__fim fch-moldura__fim--${estado.fase}`} role="status">
+            <p className="fch-moldura__resultado">{estado.fase === 'venceu' ? 'A porta abriu' : estado.fase === 'falhou' ? 'Não abriu' : 'Não dá agora'}</p>
+            <p className="fch-moldura__texto">{estado.texto}</p>
+          </div>
+        )}
+        <footer className="fch-moldura__pe">
+          {estado.fase === 'falhou' && (
+            <button type="button" className="fch-botao fch-botao--principal" onClick={aoTentarDeNovo}>
+              Tentar de novo
+            </button>
+          )}
+          <button type="button" className="fch-botao" onClick={aoFechar}>
+            {jogando ? 'Desistir' : 'Fechar'}
+          </button>
+        </footer>
+      </div>
+    </div>,
+    document.body,
+  )
+}

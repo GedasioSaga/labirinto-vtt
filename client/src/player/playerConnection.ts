@@ -229,6 +229,9 @@ import {
   type PuzzlePlayerMessage,
 } from '../net/protocoloDoPuzzle'
 import type { AcaoNoPuzzle, VistaDoPuzzle } from '../puzzles/tipos'
+import { paredeDoSelo, seloDaFechadura } from '../lib/fechaduras/fechadura'
+import type { JogadaNaFechadura } from '../lib/fechaduras/tipos'
+import { respostaDaFechadura, type RespostaDaFechaduraNoJogador } from './fechadura/respostaDaFechadura'
 import {
   parseDocumentoHostMessage,
   parseDocumentoPlayerMessage,
@@ -960,6 +963,13 @@ export interface PlayerState {
   puzzle?: PuzzleDoJogador
   /** O host não deixou entrar (`puzzle.recusado` sem puzzle aberto); some sozinho em `PUZZLE_RECUSA_AVISO_MS`. */
   puzzleRecusado?: { id: number; desafioId: string; motivo: PuzzleMotivoDaRecusa }
+  /**
+   * FECHADURAS (docs/design/fechaduras/PLANO.md): a última resposta do host a
+   * uma tentativa de abrir a porta `wallId` (pelo fio do puzzle, selo
+   * `fechadura:<wallId>`). A moldura do jogador (`player/fechadura`) lê o `id`
+   * novo. Ausente = nenhuma.
+   */
+  fechaduraResposta?: RespostaDaFechaduraNoJogador
   /** DOCUMENTOS (plano dos puzzles, §2.2): o documento que ele está lendo; ausente = nenhum. */
   documento?: DocumentoAberto
   /** O host não deixou ler (`documento.recusado`); some sozinho em `DOCUMENTO_RECUSA_AVISO_MS`. */
@@ -1541,6 +1551,14 @@ export interface PlayerConnection {
   toggleDoor(wallId: string): boolean
   /** "Espiar" pela porta fechada (`door.peek`). `false` se não está jogando, sem porta ou com o socket fechado. */
   peekDoor(wallId: string): boolean
+  /**
+   * FECHADURAS: o fio da tentativa de abrir a porta trancada `wallId`. `null` =
+   * ele abriu o minigame (o host recusa cedo o que já se sabe); a jogada = o fim
+   * ou uma tentativa de senha. `false` se não está jogando ou o socket fechou.
+   */
+  jogarNaFechadura(wallId: string, tokenId: string | undefined, jogada: JogadaNaFechadura | null): boolean
+  /** FECHADURAS: ele fechou a moldura (desistiu ou leu o fim). */
+  sairDaFechadura(wallId: string): boolean
   /**
    * Pede ao mestre para abrir a porta trancada `wallId` ("Pedir ao mestre",
    * decisão 1). `texto`: o "o que você faz?" (opcional; "Bater" e "Forçar" o
@@ -4153,6 +4171,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
    * "Examinar" de longe) vira aviso que some sozinho.
    */
   function receberPuzzle(msg: PuzzleHostMessage): void {
+    // FECHADURAS: o selo `fechadura:<wallId>` é a porta trancada, não um puzzle aberto.
+    const paredeDaFechadura = msg.type === 'puzzle.vista' ? null : paredeDoSelo(msg.desafioId)
+    if (paredeDaFechadura !== null) {
+      const resposta = respostaDaFechadura(paredeDaFechadura, msg)
+      if (resposta !== null) setState({ fechaduraResposta: { id: nextNoticeId++, ...resposta } })
+      return
+    }
     const aberto = state.puzzle
     if (msg.type === 'puzzle.vista') {
       const vista = msg.vista
@@ -6526,6 +6551,18 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     peekDoor(wallId) {
       if (state.status !== 'playing' || wallId.length === 0) return false
       return send({ type: 'door.peek', wallId })
+    },
+
+    jogarNaFechadura(wallId, tokenId, jogada) {
+      if (state.status !== 'playing' || wallId.length === 0) return false
+      const desafioId = seloDaFechadura(wallId)
+      if (jogada !== null) return enviarPuzzle({ type: 'puzzle.acao', desafioId, rev: 0, acao: { tipo: 'fechadura', jogada } })
+      return enviarPuzzle(tokenId === undefined ? { type: 'puzzle.entrar', desafioId } : { type: 'puzzle.entrar', desafioId, tokenId })
+    },
+
+    sairDaFechadura(wallId) {
+      if (state.status !== 'playing' || wallId.length === 0) return false
+      return enviarPuzzle({ type: 'puzzle.sair', desafioId: seloDaFechadura(wallId) })
     },
 
     sendPointAction(action, x, y) {
