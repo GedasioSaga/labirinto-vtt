@@ -217,7 +217,9 @@ const GOLPES_PARA_DERRUBAR_O_INVOCADO = 2
  * `dano` (o melhor golpe no sugerido); `undefined` = fica o sugerido. O app só sugere quem tem carta na ordem (o invocado
  * age na carta do bando), e sem isto o robô nunca batia num invocado: ele nunca caía e o dono nunca invocava de novo (o
  * estresse dava sempre o máximo por luta). O mais duro que isso o robô deixa e bate no dono, que o chamaria de novo de
- * graça: bater sempre no invocado travava a luta de dois invocadores (Kael x Morvath passava das 40 rodadas).
+ * graça: bater sempre no invocado travava a luta de dois invocadores (Kael x Morvath passava das 40 rodadas). Com o dono
+ * caído, o invocado que ficou é o único inimigo de pé e vira o alvo (`inimigos[0]`, em `golpesDoRobo`), e a luta não
+ * trava. Por isso o invocado duro de máximo 1 sai 1 vez por luta (a Armadura Viva do Kael no estresse): é o esperado.
  */
 function invocadoQueCaiLogo(inimigos: readonly Lutador[], invocados: ReadonlySet<string>, dano: number): Lutador | undefined {
   if (dano <= 0) return undefined
