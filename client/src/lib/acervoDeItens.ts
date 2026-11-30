@@ -47,6 +47,8 @@ const ARQUIVO_ANTES_DOS_EFEITOS = 'itens.json.antes-dos-efeitos'
 const ARQUIVO_ANTES_DAS_ARMAS = 'itens.json.antes-das-armas'
 /** Alcance (ALCANCE.md §9): o índice de antes de o "Dar alcance aos antigos" dar efeito aos itens, guardado UMA vez, nunca por cima. */
 const ARQUIVO_ANTES_DO_ALCANCE = 'itens.json.antes-do-alcance'
+/** Reparo dos alvos (B5b do balanceador): o índice de antes de as armas convertidas com Alvos 1 irem ao teto, guardado UMA vez, nunca por cima. */
+const ARQUIVO_ANTES_DO_REPARO_DOS_ALVOS = 'itens.json.antes-do-reparo-dos-alvos'
 /**
  * 2 (16/11/2026): a categoria Munição entrou; o índice de antes a ganha uma vez ao ser lido (`acervoDoTexto`).
  * 3 (18/11/2026): as pastas entraram; o índice de antes ganha uma pasta por categoria mostrada (`pastasDasCategorias`).
@@ -497,6 +499,11 @@ export function guardarAcervoAntesDasArmas(): Promise<void> {
 /** Alcance (§9): antes do 1º efeito que o "Dar alcance aos antigos" grava, a mesma cópia UMA vez. Lança: sem ela, quem chamou não grava. */
 export function guardarAcervoAntesDoAlcance(): Promise<void> {
   return guardarAcervoUmaVez(ARQUIVO_ANTES_DO_ALCANCE, 'do alcance')
+}
+
+/** Reparo dos alvos (B5b): antes de a 1ª arma convertida ir ao teto, a mesma cópia UMA vez. Lança: sem ela, quem chamou não grava. */
+export function guardarAcervoAntesDoReparoDosAlvos(): Promise<void> {
+  return guardarAcervoUmaVez(ARQUIVO_ANTES_DO_REPARO_DOS_ALVOS, 'do reparo dos alvos')
 }
 
 function guardarAcervoUmaVez(arquivo: string, deQue: string): Promise<void> {

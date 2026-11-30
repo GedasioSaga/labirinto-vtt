@@ -1,5 +1,8 @@
 import { isTauri } from '@tauri-apps/api/core'
+import { guardarAcervoAntesDoReparoDosAlvos } from '../lib/acervoDeItens'
 import { converterFichas, type RelatorioDaFicha } from '../lib/itens/conversao/ficha'
+import { itensComOsAlvosReparados } from '../lib/itens/conversao/reparoDosAlvos'
+import { fichaComOsDadosMudados, itensComOsDadosMudados } from '../lib/mochila/efeitoNasCopias'
 import type { Personagem } from '../lib/personagem'
 import { arquivoDasFichasDoMapa, discoDoApp, levarFichasAoLobby, type Bruto, type DiscoDaMigracao } from '../net/nuvem/migracaoDaMochila'
 import { useAcervoDeItensStore } from './acervoDeItensStore'
@@ -73,6 +76,47 @@ export async function converterFichasDoMapa(caminhoDoMapa: string, disco: DiscoD
   return { arquivo: alvo.arquivo, fichas, itens: feito.novos.length, relatorios: feito.relatorios.filter((relatorio) => relatorio.vagasNovas.length > 0 || relatorio.confira.length > 0) }
 }
 
+/** A cópia das fichas do mapa de antes do reparo dos alvos (B5b), ao lado do `rpg.json`, UMA vez. */
+export const SUFIXO_DA_COPIA_DO_REPARO_DOS_ALVOS = '.antes-do-reparo-dos-alvos'
+
+/**
+ * O REPARO DOS ALVOS (B5b do balanceador; a regra em `lib/itens/conversao/reparoDosAlvos.ts`): as armas
+ * convertidas antes do 6e0129a7 que o mestre não conferiu vão de Alvos 1 ao teto da batalha. A ordem: a
+ * cópia das fichas do mapa (`rpg.json.antes-do-reparo-dos-alvos`) e a do Acervo
+ * (`itens.json.antes-do-reparo-dos-alvos`), UMA vez cada, nunca por cima; o Acervo (regra 6); as vagas
+ * das fichas do mapa, que seguem a coisa (`fichaComOsDadosMudados`, como no Salvar). Nada é apagado.
+ * Devolve os nomes das armas reparadas (vazio = nada a reparar; abrir de novo não muda nada).
+ */
+export async function repararAlvosDoMapa(caminhoDoMapa: string, disco: DiscoDaMigracao): Promise<string[]> {
+  const lido = useAcervoDeItensStore.getState()
+  if (!lido.podeGravar) return []
+  const reparados = itensComOsAlvosReparados(lido.itens)
+  if (reparados.length === 0) return []
+  const porId = new Map(reparados.map((item) => [item.id, item]))
+  const depois = lido.itens.map((item) => porId.get(item.id) ?? item)
+  const mudados = itensComOsDadosMudados(lido.itens, depois)
+  const alvo = await arquivoDasFichasDoMapa(caminhoDoMapa, disco)
+  const fichas = alvo === null ? [] : alvo.personagens.map((personagem) => fichaComOsDadosMudados(personagem, mudados))
+  const fichasMudam = alvo !== null && fichas.some((personagem, indice) => personagem !== alvo.personagens[indice])
+  if (alvo !== null && fichasMudam) {
+    const copia = `${alvo.arquivo}${SUFIXO_DA_COPIA_DO_REPARO_DOS_ALVOS}`
+    if ((await disco.ler(copia)) === null) await disco.gravar(copia, alvo.texto)
+  }
+  await guardarAcervoAntesDoReparoDosAlvos()
+  await lido.juntarItens(reparados)
+  if (alvo !== null && fichasMudam) {
+    await disco.gravar(alvo.arquivo, JSON.stringify(brutoComAsFichas(alvo.bruto, fichas, alvo.personagens), null, 2))
+    if (alvo.pastaId !== null) levarFichasAoLobby(alvo.pastaId, alvo.personagens, fichas, 'As armas convertidas com 1 alvo voltaram ao teto da batalha')
+  }
+  return reparados.map((item) => item.nome)
+}
+
+/** O aviso do reparo; os nomes em `nomes`. */
+export function avisoDoReparo(nomes: readonly string[]): string {
+  const quais = nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : '')
+  return `${nomes.length === 1 ? 'A arma convertida' : `${nomes.length} armas convertidas`} com 1 alvo (${quais}) ${nomes.length === 1 ? 'voltou' : 'voltaram'} ao teto da batalha, como o Atacar de antes (veja o "Confira"). As cópias de antes ficaram ao lado dos arquivos (${SUFIXO_DA_COPIA_DO_REPARO_DOS_ALVOS}).`
+}
+
 /** O aviso ao abrir; `null` = nada que o mestre precise saber. */
 export function avisoDaConversao(feita: ConversaoDasFichas): string | null {
   if (feita.fichas === 0 && feita.itens === 0) return null
@@ -91,10 +135,16 @@ export async function converterItensAoAbrir(caminhoDoMapa: string): Promise<void
   if (!isTauri()) return
   try {
     const feita = await converterFichasDoMapa(caminhoDoMapa, discoDoApp)
-    if (feita === null) return
-    const aviso = avisoDaConversao(feita)
+    const aviso = feita === null ? null : avisoDaConversao(feita)
     if (aviso !== null) useToastStore.getState().push('info', aviso)
   } catch (erro) {
     useToastStore.getState().push('error', `Não deu para passar os itens das abas para a mochila (${erro instanceof Error ? erro.message : String(erro)}): o mapa abre como antes.`)
+  }
+  // Depois da conversão (que pode ter criado a arma), o reparo dos alvos; falhou, avisa e o mapa abre igual.
+  try {
+    const reparadas = await repararAlvosDoMapa(caminhoDoMapa, discoDoApp)
+    if (reparadas.length > 0) useToastStore.getState().push('info', avisoDoReparo(reparadas))
+  } catch (erro) {
+    useToastStore.getState().push('error', `Não deu para reparar os alvos das armas convertidas (${erro instanceof Error ? erro.message : String(erro)}): elas seguem com 1 alvo.`)
   }
 }
