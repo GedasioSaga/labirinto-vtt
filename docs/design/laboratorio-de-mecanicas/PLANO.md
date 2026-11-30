@@ -263,7 +263,7 @@ robô dela precisa.
 | 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); era antes da L3, que mexe em condição. **EM ANDAMENTO** (LC-3a e LC-3b feitas em parte); a L3 passou na frente em 30/11 sem nota (achado do auditor do bloco 3, N0): o resto vai para a nº 7b |
 | 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 (FEITA 30/11: DEV `601a6af38`, FORA `75cf047b2`, GUA `e85570882`; as sobras foram para a L5) |
 | 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
-| 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim. **Posição:** era "logo depois da 7b"; a 8, a 9 e a 9a passaram na frente em 30/11 sem nota (achado 2 do auditor do bloco 4). Decisão do Claude: feita na etapa N1 (30/11), depois da 9a e antes da 9b |
+| 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim. **Posição:** era "logo depois da 7b"; a 8, a 9 e a 9a passaram na frente em 30/11 sem nota (achado 2 do auditor do bloco 4). Decisão do Claude: feita na etapa N1 (30/11), depois da 9a e antes da 9b. **FEITA em parte na N1 (30/11: `831fa3a96`, `61fc8ce0f`, `0aa9aa21a`)**: (b) a (f) e o "TRANSFORMAÇÃO" das sobras da L3; **falta só a (a)**, a medida do ArenaDaLuta no treino do site, que fica aqui na 7c, para a próxima etapa, antes da 9b ("Ficou da LC-3c" (a), com o caminho) |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA em parte (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram, mas o "Pronto quando" da L4 não está cumprido (a passiva que liga e desliga, as variáveis na cura, na CD e no custo, a outra metade do teste (1) e a jornada da Arena); o resto vai para a nº 9b (achado 1 do auditor do bloco 4) |
 | 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`), **P1 partes 2 a 5 e P3 FEITAS** (`318697b7b`, `143245454`). **AGR FEITA (30/11)**; sobras com dono em §6, AGR |
@@ -742,6 +742,34 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     é a reticência combinada ou se o "Move" some.
     (g) Seguem com o 23 e o E6 (esperam `net/protocol.ts`): a mira do jogador da LAN e do site sem as criadas no "Ao
     acertar" e o `player/acoesDaMochila.ts:64`.
+    **Nº 7c na etapa N1 (30/11): FEITA em parte; falta só a (a)** (commits `831fa3a96`, `61fc8ce0f`, `0aa9aa21a`):
+    - **(b) FEITO (`831fa3a96`):** a dica sai de `dicaDaCondicaoDoItem` (`lib/condicoes/dicaDaPecaDoItem.ts`): com o
+      ajuste, a frase da ajustada (`aplicarAjuste`) e o prazo dela; um ponto só antes de "O prazo dela". Teste
+      `lib/condicoes/dicaDaPecaDoItem.test.ts`, vermelho com a lógica de antes: "AssertionError: expected [ true, true,
+      true ] to deeply equal [ true, false, true ]".
+    - **(c) FEITO (`831fa3a96`):** o modo `habilidade` do `EditorPuroDaCondicao` ganha `noItem`, ligado pelo
+      `AjustarNaPeca` do item: "Salvar só neste item". Teste em `PecasDoSelo.test.tsx` ("PedidoDaCondicaoNoBloco no
+      item"), vermelho antes: "AssertionError: expected [ false, true ] to deeply equal [ true, false ]".
+    - **(d) FEITO (`61fc8ce0f`):** os avisos de quem entra, volta ou cai passam por `pushJoinToast` (`net/hostBridge.ts`) e o
+      `stop()` os dispensa. Teste em `net/hostBridge.retomarMesa.test.ts`, vermelho antes: "AssertionError: expected [ {
+      …(3) } ] to deeply equal []". Os diagramas que citam o `hostBridge.ts` (dança, pesca, sons, entrada pelo lobby)
+      não mudam: só os avisos.
+    - **(e) FEITO (`61fc8ce0f`):** `waitFor({ state: 'visible', timeout: 3000 })` no `ateAVezDela`; a jornada passou ("1
+      passed (33.9s)", msedge, porta 1467), sem print novo (a tela não mudou).
+    - **(f) FEITO (`0aa9aa21a`), conferido no print ampliado:** não era a reticência nem o "Mov" sumindo: a linha inteira
+      ("HP 150/150 · Simples 0/1 · Mov 0/2") estava lá, mas o fundo translúcido da linha deixava o chão rosa do mapa passar,
+      e o "Mov 0/2" sumia nele. A linha do membro do bando ganha fundo cheio por baixo do tom de sempre (`combate.css`).
+      Print `provas/LC3c-03-bando-pela-lan-1280.png` refeito; o Atacar mediu {longtask_max_ms 0, inp_ms 16,
+      frame_p95_ms 8,5}.
+    - **(a) ABERTO (dono: `programador-frontend`, na próxima etapa, logo depois desta N1 e antes da nº 9b):** a medida
+      do ArenaDaLuta no treino do site com `alvoAcimaDoPe` e `painelLongeDoRegistro`. Não coube no orçamento de passos da
+      N1. O caminho, lido no código: o site do Lobby (`vite.lobby.recreate.config.ts`, porta própria) com a nuvem falsa
+      (`montarNuvemDeMentira`, como em `e2e/lc3-site-arma-padrao.spec.ts`) e a ficha do Kael com a `ARMADURA_VIVA` de
+      `e2e/lc3c-bando-pela-lan.spec.ts`; `/c/<id>/treino`, aba "Luta turno a turno" (`TelaTreino.tsx`), a montagem na
+      grade (`montagem/MontagemNaGrade.tsx`, "Quem pode lutar") e a luta em `LutaTurnoATurno.tsx`, que mostra a
+      `ArenaDaLuta` com o `BatalhaDoJogador` (o mesmo painel do bando da LAN).
+    - **Sobra 10 da AGR, que veio para a nº 7c: ABERTA (mesmo dono, junto da (a)):** os prints de layout do editor da peça
+      Agarrão, do "contra" da saída e do "A espera começa" (até 3, a 1280). Não coube na N1.
   - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
@@ -1050,7 +1078,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     verdade. Nenhum setState, evaluate ou store direto.
   - **Ficou do N0 (com dono):** visto de passagem na prova L3-02, não conferido em outras larguras: no menu da vez da
     Arena a 1280 x 800, "TRANSFORMAÇÃO" quebra em "TRANSFORMAÇÃ / O" (o título da faixa não cabe na coluna). Dono:
-    `programador-frontend`, na L5 (lista "Sobras da L3", mesma tela da Arena).
+    `programador-frontend`, na L5 (lista "Sobras da L3", mesma tela da Arena). **FEITO na N1 (30/11, `0aa9aa21a`):** o
+    título de 12 letras ou mais desce um tamanho (`data-longo` em `ListaDeTecnicas.tsx`, `combate.css`); a jornada ACU
+    confere a altura dele a 1280 (vermelha antes: 60 px, duas linhas; verde: uma linha) e o print `L4-ACU-02` mostra.
 
 ### L4. "Só se" e "Enquanto", variáveis na fórmula e "em quem" (SOS, FOR, EMQ)
 - **Precisa de:** L1 (o "pelas costas" usa a frente da ficha na Arena).
@@ -1393,7 +1423,8 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
 - **Sobras da L3 (dono `programador-frontend`, nesta etapa; o recorte de cada uma está na L3):** DEV (a) o "com a reação
   de quem atacou" na parte em % do Devolve; DEV (b) a jornada só de cliques do editor do Revide; FORA (d) a técnica X sem
   alvo sai na hora; GUA (g) a cor da pílula do "Guardado" na Arena; GUA (h) as saídas e a animação do dano em quem guarda;
-  N0 o "TRANSFORMAÇÃO" que quebra em "TRANSFORMAÇÃ / O" no menu da vez da Arena a 1280 x 800 (prova L3-02).
+  N0 o "TRANSFORMAÇÃO" que quebra em "TRANSFORMAÇÃ / O" no menu da vez da Arena a 1280 x 800 (prova L3-02) (**FEITO na
+  N1, `0aa9aa21a`**).
 - **Arquivos:** `lib/batalha/mecanica/pecas.ts` (`QuandoOGatilhoDispara`, `:200`; `EfeitoDoGatilho`, `:206-213`; o "de
   quem"), `stores/batalha/nucleo.ts` (`:652-684`: a fila dos gatilhos passa a levar o "derrubou" e o "esquivou" que o
   acumulador já calcula), `lib/batalha/passivas.ts`, `stores/batalha/formas.ts` (`:151-173`, ligar a forma pelo
