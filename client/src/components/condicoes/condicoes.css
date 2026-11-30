@@ -438,6 +438,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  /* LC-3c (sobra (d) da LC-3b): a linha se arruma pela largura da lista, não da janela (o assistente aberto a estreita). */
+  container-type: inline-size;
 }
 
 .cdl-linha {
@@ -527,6 +529,26 @@
   color: var(--lb-color-parchment-dim);
   font-size: 11px;
   line-height: 17px;
+  /* A pílula numa linha só ("Pedido de Hector" virava um círculo de três linhas na lista estreita). */
+  white-space: nowrap;
+}
+
+/*
+ * Lista estreita (a 1280 com a coluna do assistente aberta, ~260 px): o "em Punho Tóxico, de Hector" sem quebra
+ * esmagava o nome em ~50 px ("Envenen ado"). Aqui ele desce para baixo do nome e pode quebrar.
+ */
+@container (max-width: 360px) {
+  .cdl-linha {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'pastilha nome'
+      'pastilha qtd'
+      'pastilha resumo';
+  }
+
+  .cdl-linha__qtd {
+    white-space: normal;
+  }
 }
 
 .cdl-etiqueta[data-tipo='negativa'] {
