@@ -111,11 +111,11 @@ Legenda: **SABE** = o robô decide e usa. **MOTOR** = a regra aplica sozinha, ni
 |---|---|---|---|
 | Rolar d20 com o bônus dos selos, ficar com a melhor saída (esquiva > metade > cheio) | SABE | `robo.ts:202-209`; `reacaoDoBoneco.ts:28-31`, `:56-58` | fica |
 | Vaga "Fica parado" | SABE | `reacaoDoBoneco.ts:55` | fica |
-| Saída **contra-ataque** | PULA (nunca) | `reacaoDoBoneco.ts:30` | B6, opção `contraAtaque` |
-| **Técnica de reação** (uso reação ou ativa-ou-reação, pedido `tecnica`) | PULA | `reacaoDoBoneco.ts:54-55`; `combate.ts:591-603`; `reacaoComTecnica.ts:204` | B6, opção `reacoes` |
-| Overload e Surpresa: só a técnica que vale contra elas defende | toma cheio | `reacaoDoBoneco.ts:54-55` | B6 (a técnica com `valeContra`) |
-| Devolve (peça `devolve`), defesa anula / fica / rola | PULA (vem com a técnica de reação) | `pecas.ts:383`; `modelo.ts:669-676` | B6 |
-| Reagir por perto (no lugar do aliado, `por`) | PULA | `combate.ts:601-602`; `reacaoComTecnica.ts:230` | B6 (só com o mapa: precisa de "perto") |
+| Saída **contra-ataque** | PULA (nunca) | `reacaoDoBoneco.ts:30` | B6, opção `contraAtaque` (**FEITO** em `8ee84b5e`) |
+| **Técnica de reação** (uso reação ou ativa-ou-reação, pedido `tecnica`) | PULA | `reacaoDoBoneco.ts:54-55`; `combate.ts:591-603`; `reacaoComTecnica.ts:204` | B6, opção `reacoes` (**FEITO** em `8ee84b5e`) |
+| Overload e Surpresa: só a técnica que vale contra elas defende | toma cheio | `reacaoDoBoneco.ts:54-55` | B6 (a técnica com `valeContra`) (**FEITO** em `8ee84b5e`) |
+| Devolve (peça `devolve`), defesa anula / fica / rola | PULA (vem com a técnica de reação) | `pecas.ts:383`; `modelo.ts:669-676` | B6 (**FEITO**: a defesa que anula; a saída "rola" fica com a B9) |
+| Reagir por perto (no lugar do aliado, `por`) | PULA | `combate.ts:601-602`; `reacaoComTecnica.ts:230` | B6 (só com o mapa: precisa de "perto"); a B6 deixou para a B7 |
 | Rerolar com Ponto Saga | PULA | `combate.ts:577` | fica, com motivo |
 
 ### 2.3 Fora da vez (passivas, lembretes)
@@ -586,6 +586,41 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
 - Pronto quando: reação com técnica e contra-ataque aparecem nos usos da tabela "mais usadas".
 - Testes (3): (1) golpe de Overload contra quem tem reação que vale contra Overload: usa; (2) golpe forte
   contra quem tem "anula": usa e paga; (3) mesma semente, opção desligada = o registro de hoje.
+- **FEITA em 30/11/2026** (commits `8ee84b5e` lib e testes, `b53662ec` jornada e provas):
+  - `lib/arena/reacaoDoBoneco.ts`: `reacaoDoRobo(..., escolhas)` com `EscolhasDaReacao` (a técnica antes do d20; o
+    contra-ataque no 20); `reacaoDoBoneco` virou o mesmo passo com `escolhas` `null`, letra por letra (a Arena do app, o
+    site, o ensaio e a luta v4 não mudam).
+  - `lib/treino/roboDaReacao.ts` (novo): `tecnicaDaReacao` é a **escolha única** da técnica (o aviso da L3:
+    a defesa combinada entra aqui); `saidaDoRobo` (a saída que deixa passar menos dano: no golpe comum só a que anula,
+    contra Overload e Surpresa qualquer uma que segure alguma parte; tabela, peça Devolve e texto pelo mesmo caminho);
+    `contraVale`; `escolhasDoRobo` liga as duas pelas opções; `reacaoQueORoboUsa` para a tela.
+  - `lib/treino/robo.ts`: `reacaoPendente` com as opções; `lerACarta` (a leitura da carta, extraída de `golpesDoRobo`,
+    com `acoes` `null` no contra-ataque, como `podeAgir`); `contraDoRobo` (o guardado em `turnos.contras` vira golpe com
+    `contraDe` em quem atacou, e o Mover por último gasta o contra que nenhum golpe usou); a técnica só de reação sai
+    da vez pelo `puloDaTecnica` (`reacaoQueNaoAnula`) e liga pela opção `reacoes` (`opcaoDaTecnica`).
+  - `lib/treino/lutaAutomatica.ts`: a reação esperando primeiro, depois o contra-ataque guardado (fora da vez, sem vez
+    esperada, sem contar nos golpes da vez), depois a vez; o golpe com `contraDe` conta nos usos como `USO_DO_CONTRA`
+    ("Contra-ataque" nas "Técnicas mais usadas", `balanceador.ts`).
+  - Opções `reacoes` e `contraAtaque` em `OpcoesDoRobo` e no menu "O que considerar" ("Técnicas de reação",
+    "Contra-ataque"); `OPCOES_DE_HOJE` desligadas. Cobertura: `reacao`, `tecnica` e `devolve` viraram
+    `pelaOpcao('reacoes')`; tabela nova `COBERTURA_DAS_SAIDAS_DA_REACAO` (`contra` = `pelaOpcao('contraAtaque')`).
+  - Testes: `lib/treino/roboDaReacao.test.ts` (os 3 do plano, vistos vermelhos antes do conserto; o (3) com o registro
+    gravado no robô de `95b3a6fc` e, ligadas, a técnica e o contra-ataque nos usos de 10 lutas); jornada só de cliques
+    `e2e/b6-reacao-e-contra-ataque.spec.ts` (vista vermelha com as duas opções desligadas no padrão); provas
+    `docs/design/laboratorio-de-mecanicas/provas/B6-01.png` (o Passo Rápido 3 e o Contra-ataque 0,5 e 0,3 por luta nas
+    mais usadas: o "pronto quando") e `B6-02.png` (as duas desligadas: "Desligado por você", "Passo Rápido (Técnicas
+    de reação desligado)").
+  - Conferido: a lacuna do fechamento 2 (`RESPOSTAS_DA_MARCA` sem `passou`) já estava fechada no código (B3,
+    `robo.ts`: `['teste', 'passou', 'sp', 'agoraNao']`); nada a mudar.
+  - Decisões do Claude (desfazíveis): as duas opções ligam só em `OPCOES_DO_BALANCEADOR`; as 100 lutas da Arena
+    (`OPCOES_DO_TREINO`, sem menu) seguem defendendo só com o d20; a técnica Overload de reação fica guardada para o golpe
+    de Overload (uma vez por batalha); a técnica "escolher" (o texto não diz a saída) e a que rola o d20 com ela (Giro da
+    Lança) ficam de fora, com o motivo na tela; com a peça Devolve "duas saídas", o robô defende e nunca toma o golpe
+    para devolver; o "anula" é "nada chega" (esquiva, contra, ou fator 0 na tabela); o contra-ataque conta como
+    "Contra-ataque" nos usos, e não como uso da técnica que ele golpeou.
+  - Ficou para outras etapas (escrito lá): a técnica de reação que rola o d20 e a de saída "escolher" (B9); o SP que a
+    reação gasta e o golpe forte deixa de usar (B9); a técnica usada só no contra-ataque aparece como "nunca usada"
+    (B9); "reagir por perto" (`por`, B7).
 
 ### B7. Mapa simples
 
@@ -599,6 +634,11 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
 - Testes (3): (1) espadachim a 9 casas: anda e bate na mesma vez quando o limite deixa, e só anda quando
   não deixa; (2) raio 1 em 2 inimigos colados e 1 aliado longe: pega os 2 e poupa o aliado; (3) o desempenho
   com mapa (impresso, com o teto).
+- **Sobra da B6 (30/11, commit `8ee84b5e`):** "reagir por perto" (o Aplauso no lugar do aliado, pedido `tecnica` com
+  `por`, `reacoesPorPerto` em `lib/batalha/reacaoComTecnica.ts`) precisa do "perto" do mapa. Entra em
+  `tecnicaDaReacao` (`lib/treino/roboDaReacao.ts`, a escolha única) com a opção `mapa`, e a linha `tecnica` de
+  `COBERTURA_DOS_PEDIDOS` diz isso no comentário. O contra-ataque gasto em Mover (`contraDoRobo`, em `robo.ts`) hoje
+  só marca; com o mapa, o Mover pode andar de verdade.
 
 ### B8. Companions e invocação
 
@@ -635,6 +675,14 @@ testes, regra do dono). Modelo: Opus xhigh; nenhuma etapa pede max.
   cartão diz hoje só "nunca usada em N lutas" ou "X desligado" (`coberturaDoBalanco` em `lib/treino/inventarioDaLuta.ts`):
   dar o motivo conhecido do robô quando há um ("ninguém ficou abaixo de 60%" na cura, "o golpe mais forte sempre
   ganhou" no golpe), como o §3.3 item 4 pede.
+- **Sobras da B6 (30/11, commit `8ee84b5e`):** (1) a técnica de reação que rola o d20 com ela (Giro da Lança,
+  `rolagem` da tabela, "anula com 10 ou mais") e a de saída "escolher" (o texto não diz) ficam de fora hoje
+  (`saidaDoRobo` em `lib/treino/roboDaReacao.ts`, motivo `reacaoQueNaoAnula`); a Esperta pode usar a de rolar quando a
+  chance de anular (o modificador da ficha contra o `anulaCom`) for melhor que a do d20 puro. (2) A reação gasta o SP
+  que o golpe forte usaria: na prova B6-01 o Zé usa o Passo Rápido 3 vezes por luta e o Corte Duplo 1 (90 de SP gasto);
+  a Esperta pode guardar o SP do golpe que derruba em vez de esquivar. (3) A técnica que só saiu no contra-ataque conta
+  como "Contra-ataque" nos usos (`USO_DO_CONTRA`, `lutaAutomatica.ts`) e aparece como "nunca usada": junto do item (2)
+  das sobras da B4, dizer "usada só no contra-ataque" quando for o caso.
 
 ### B10. Fechamento
 

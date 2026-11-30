@@ -291,7 +291,11 @@ Avisos para os donos das B (anotar no plano do balanceador quando a etapa começ
   gráfico com o mouse, em print, na B10.
 - **B5 (30/11, fechamento 2):** os testes e bugs que o G2 não fechou estão no plano do balanceador, na B5, em "Sobras do
   fechamento 2" (já escritos lá neste commit).
-- **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só.
+- **B6:** a L3 estende o `roboDaReacao` com a defesa combinada; deixar a escolha da reação numa função só. **FEITO em
+  30/11** (commits `8ee84b5e` e `b53662ec`; detalhe na B6 do plano do balanceador): a escolha da técnica é
+  `tecnicaDaReacao` em `lib/treino/roboDaReacao.ts` (a saída por `saidaDoRobo`); a L3 soma a defesa combinada ali, e o
+  passo inteiro passa por `reacaoDoRobo` (`lib/arena/reacaoDoBoneco.ts`). A lacuna do fechamento 2 (`RESPOSTAS_DA_MARCA`
+  sem `passou`) já estava fechada desde a B3.
 - **B7:** a escolha de área do robô lê o "em quem" de cada efeito (L4): cura em aliado na área conta como ganho. As casas
   de uma Muralha (L7) contam como parede no `movimentoDoRobo`.
 - **B8:** só companions; `criarInvocado` na mesa em memória, o robô que invoca e a soma no dono já vieram na L2.
