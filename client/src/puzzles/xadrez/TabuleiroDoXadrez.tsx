@@ -25,6 +25,8 @@ const PAINEL = { x: 1090, y: 190, largura: 360 }
 const ESPERA_DA_VISTA_MS = 1600
 /** A pausa entre o lance do jogador assentar (260 ms) e a resposta das pretas. */
 const RESPOSTA_MS = 420
+/** O deslize da peça (o `transition: transform 260ms` do CSS): o peão que promove vira a peça escolhida quando ele acaba. */
+const ANDA_MS = 260
 const TOQUE_PX = 6
 const RECUSA_MS = 220
 const CAIDA_MS = 240
@@ -235,10 +237,17 @@ export function IconeDaPeca({ peca, acabamento }: { peca: Pick<PecaDoXadrez, 'ti
 
 interface PecaNaTela extends PecaDoXadrez {
   id: number
+  /**
+   * A promoção (30/11, 2ª leva): `andando` = o peão ainda desliza até a casa
+   * de chegada e aparece como peão; `virou` = assentou e acabou de virar a
+   * peça escolhida (a figura entra uma vez). Com movimento reduzido, nenhum:
+   * a troca é direta.
+   */
+  promocao?: 'andando' | 'virou'
 }
 
 /** Cada peça é a mesma de antes: a que ficou fica; a que saiu de uma casa e entrou noutra (da mesma cor) anda; a que sumiu caiu. */
-function reconciliar(antes: readonly PecaNaTela[], agora: readonly PecaDoXadrez[], novoId: () => number): { pecas: PecaNaTela[]; caidas: PecaNaTela[] } {
+function reconciliar(antes: readonly PecaNaTela[], agora: readonly PecaDoXadrez[], novoId: () => number, animar = false): { pecas: PecaNaTela[]; caidas: PecaNaTela[] } {
   const sobra = [...antes]
   const pecas: (PecaNaTela | null)[] = agora.map((p) => {
     const i = sobra.findIndex((a) => a.casa === p.casa && a.cor === p.cor && a.tipo === p.tipo)
@@ -249,7 +258,9 @@ function reconciliar(antes: readonly PecaNaTela[], agora: readonly PecaDoXadrez[
     if (ja !== null && ja !== undefined) return ja
     // O peão que vira dama (ou a peça da escolha) é o mesmo peão.
     const i = sobra.findIndex((a) => a.cor === p.cor && (a.tipo === p.tipo || (a.tipo === 'peao' && PROMOCOES.includes(p.tipo))))
-    return i < 0 ? { ...p, id: novoId() } : { ...p, id: (sobra.splice(i, 1)[0] as PecaNaTela).id }
+    if (i < 0) return { ...p, id: novoId() }
+    const era = sobra.splice(i, 1)[0] as PecaNaTela
+    return { ...p, id: era.id, ...(animar && era.tipo === 'peao' && p.tipo !== 'peao' ? { promocao: 'andando' as const } : {}) }
   })
   return { pecas: resolvidas, caidas: sobra }
 }
@@ -310,9 +321,16 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
     return { chave: chaveAgora, pecas: feito.pecas, caidas: [] }
   })
   if (naTela.chave !== chaveAgora) {
-    const feito = reconciliar(naTela.pecas, pecas, () => proximoId.current++)
+    const feito = reconciliar(naTela.pecas, pecas, () => proximoId.current++, !miniatura && !movimentoReduzido())
     setNaTela({ chave: chaveAgora, pecas: feito.pecas, caidas: miniatura ? [] : feito.caidas })
   }
+  // O peão que promove assenta (o deslize de ANDA_MS) e só então vira a peça escolhida.
+  const promovendo = naTela.pecas.some((p) => p.promocao === 'andando')
+  useEffect(() => {
+    if (!promovendo) return
+    const assenta = window.setTimeout(() => setNaTela((antes) => ({ ...antes, pecas: antes.pecas.map((p) => (p.promocao === 'andando' ? { ...p, promocao: 'virou' } : p)) })), ANDA_MS)
+    return () => window.clearTimeout(assenta)
+  }, [promovendo])
   useEffect(() => {
     if (naTela.caidas.length === 0) return
     const some = window.setTimeout(() => setNaTela((antes) => ({ ...antes, caidas: [] })), CAIDA_MS)
@@ -651,8 +669,8 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
               data-casa-da-peca={p.casa}
               aria-hidden="true"
             >
-              <span key={recusada ? `r${recusa.vez}` : 'f'} className={classes('qpz-xz__figura', recusada && 'is-recusada')}>
-                <DesenhoDaPeca peca={p} acabamento={xadrez.acabamento} prefixo={prefixo} />
+              <span key={recusada ? `r${recusa.vez}` : p.promocao === 'virou' ? 'v' : 'f'} className={classes('qpz-xz__figura', recusada && 'is-recusada', p.promocao === 'virou' && 'is-virou')}>
+                <DesenhoDaPeca peca={p.promocao === 'andando' ? { ...p, tipo: 'peao' } : p} acabamento={xadrez.acabamento} prefixo={prefixo} />
               </span>
             </span>
           )
