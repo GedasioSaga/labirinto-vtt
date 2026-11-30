@@ -25,6 +25,7 @@ import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import type { MecanicaV1, ReacaoDaMecanica } from '../batalha/mecanica/modelo'
 import type { PecaDevolve } from '../batalha/mecanica/pecas'
 import { mecanicaDoModelo, type IdDoModelo } from '../batalha/mecanica/modelos'
+import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../batalha/requisitos/modelo'
 import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
 import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../personagem'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
@@ -200,5 +201,23 @@ export const rosa = persona('Rosa', 'atiradora', { percepcao: 60, agilidade: 40 
 /** As 11 personas da fase A, na ordem do plano (a Presa fica de fora: é companion da Mira). */
 export const PERSONAS: readonly PersonaDoLaboratorio[] = [kael, morvath, yume, mira, bastiao, cleriga, geomante, sombra, brakka, lyra, rosa]
 
-/** As fichas que vão para o disco de mentira da jornada: as personas e a Presa. */
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha]
+/**
+ * L4 (ACU, o pedido do dono de 27-28/11): o Vagn do kit magnético, fora das 11 personas (o estresse e o balanceador não o
+ * veem; só a jornada da pergunta do acumulador). O Soco Magnético (Ação Livre, até 12 casas: a Arena põe os lados longe, não erra, 25) leva a Carga Magnética:
+ * sobe 1 ao acertar, só com Sim na pergunta "O alvo tem algo magnético?" (o NPC responde Não).
+ */
+export const CARGA_DO_VAGN: AcumuladorDaFicha = {
+  v: VERSAO_DO_ACUMULADOR,
+  id: 'acu_carga_magnetica',
+  nome: 'Carga Magnética',
+  maximo: 3,
+  sobe: [{ quando: 'acerta', quanto: 1, pergunta: { texto: 'O alvo tem algo magnético?', padrao: false } }],
+  desce: [{ quando: 'fimDaBatalha' }],
+  ganho: { ganho: 'nada' },
+}
+const vagnBase = base('Vagn', { forca: 40 }, 500)
+const socoMagnetico = tecnica('Soco Magnético', vagnBase, (golpe) => ({ ...golpe, acao: 'livre', custos: [], alvo: { ...golpe.alvo, alcance: 12 }, teste: { tipo: 'naoErra' }, dano: comDano(golpe, 25) }))
+export const vagn: PersonaDoLaboratorio = { ficha: comAs(vagnBase, [{ ...socoMagnetico, acumulador: { ...CARGA_DO_VAGN } }]), estilo: 'kit magnético (a pergunta do acumulador)' }
+
+/** As fichas que vão para o disco de mentira da jornada: as personas, a Presa e o Vagn (L4 ACU). */
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha]

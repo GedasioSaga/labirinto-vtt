@@ -1,0 +1,80 @@
+// JORNADA SÓ POR CLIQUES (L4 do laboratório de mecânicas, docs/design/laboratorio-de-mecanicas/PLANO.md §6, L4, ACU; o
+// pedido do dono de 27-28/11: "coloque uma opção de perguntar na batalha pois um jogador queria que só subisse quando ele
+// acertasse o golpe e o personagem tivesse algo magnético"). Na Arena de testes, o Vagn (o Soco Magnético leva a Carga
+// Magnética, que sobe ao acertar só com Sim em "O alvo tem algo magnético?") contra o Bastião. A mira pergunta, com o
+// padrão Não já marcado; com Sim a Carga sobe 1, e com Não o registro diz que não subiu. Nenhum setState: o disco é de
+// mentira (helpers/laboratorio.ts, as personas do laboratório), o resto é clique.
+import { test, expect, type Page } from '@playwright/test'
+import { abrirArenaDoLaboratorio, palcoDaArena } from './helpers/laboratorio'
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+
+const PROVAS = '../docs/design/laboratorio-de-mecanicas/provas'
+const PERGUNTA = /O alvo tem algo magnético\? \(Carga Magnética\)/
+
+test('na Arena, o Soco Magnético pergunta "O alvo tem algo magnético?": com Sim a Carga sobe, com Não não sobe', async ({ page }) => {
+  test.setTimeout(300_000)
+  page.setDefaultTimeout(15_000)
+  // O vite frio transforma o app inteiro na 1ª carga.
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirArenaDoLaboratorio(page, 'LAB04')
+  await page.getByRole('button', { name: 'Pôr Vagn no Lado A' }).click()
+  await page.getByRole('button', { name: 'Pôr Bastião no Lado B' }).click()
+  await page.getByRole('button', { name: 'Começar o teste' }).click()
+  await expect(palcoDaArena(page)).toBeVisible()
+  const botaoDoRegistro = page.getByRole('button', { name: 'Registro', exact: true })
+  await botaoDoRegistro.click()
+  await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
+  const registro = page.getByRole('list', { name: 'Registro da batalha' })
+
+  await vezDe(page, 'Vagn')
+  // 1º Soco: a mira pergunta, com o padrão (Não) marcado; o mestre responde Sim.
+  await mirarOSoco(page)
+  const pergunta = page.getByRole('group', { name: PERGUNTA })
+  await expect(pergunta).toBeVisible()
+  await expect(pergunta.getByRole('radio', { name: 'Não' })).toBeChecked()
+  await pergunta.getByText('Sim', { exact: true }).click()
+  await expect(pergunta.getByRole('radio', { name: 'Sim' })).toBeChecked()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${PROVAS}/L4-ACU-01-mira-pergunta-1280.png` })
+  await lancar(page)
+  await expect(registro.getByRole('listitem').filter({ hasText: /Carga Magnética \+1 \(«O alvo tem algo magnético\?» Sim\)/ })).toBeVisible()
+
+  // 2º Soco (Ação Livre): fica no Não do padrão; a Carga não sobe, e o registro diz por quê.
+  await mirarOSoco(page)
+  await expect(page.getByRole('group', { name: PERGUNTA }).getByRole('radio', { name: 'Não' })).toBeChecked()
+  await lancar(page)
+  await expect(registro.getByRole('listitem').filter({ hasText: /Carga Magnética não sobe: «O alvo tem algo magnético\?» Não/ })).toBeVisible()
+  // O medidor do topo do menu continua em 1 de 3.
+  await expect(page.locator('.bt-vez__economia').first()).toHaveAttribute('aria-label', /Carga Magnética 1 de 3/)
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${PROVAS}/L4-ACU-02-registro-sim-e-nao-1280.png` })
+})
+
+/** Habilidades no menu do Vagn, o Soco Magnético e o Bastião marcado na mira. */
+async function mirarOSoco(page: Page): Promise<void> {
+  await page.getByRole('list', { name: 'Ações de Vagn' }).getByRole('button', { name: /^Habilidades/ }).click()
+  await page.getByRole('button', { name: /^Soco Magnético/ }).first().click()
+  const caixa = page.getByRole('checkbox', { name: /Bastião/ })
+  if (!(await caixa.isChecked())) await caixa.check()
+}
+
+/** O Lançar; o Soco não erra, mas se a caixa de reação do Bastião abrir, o mestre a dispensa. */
+async function lancar(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Enter/ }).click()
+  const naoReagir = page.getByRole('button', { name: /^Não reagir/ }).first()
+  if (await naoReagir.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await naoReagir.click()
+}
+
+/** Passa a vez (o botão do mestre) até chegar a de `nome`: a ordem da Arena sai do sorteio. */
+async function vezDe(page: Page, nome: string): Promise<void> {
+  const quem = page.locator('.bt-turno__quem')
+  for (let passe = 0; passe < 3; passe += 1) {
+    await expect(quem).toHaveText(/▸ \S/)
+    const agora = (await quem.textContent()) ?? ''
+    if (agora.includes(nome)) return
+    await page.getByRole('button', { name: 'Passar a vez' }).click()
+    await expect(quem).not.toHaveText(agora)
+  }
+  throw new Error(`a vez de ${nome} não chegou`)
+}
