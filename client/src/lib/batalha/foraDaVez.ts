@@ -9,6 +9,9 @@ import { contraGanhoAgora, type TurnosDaCena } from './turnos'
  * de origem; o golpe que já é fora da vez não gera outro (o revide não gera revide).
  */
 
+/** A marca "de graça" da ação (o literal `true`, sem conversão). */
+const DE_GRACA: { deGraca: true } = { deGraca: true }
+
 /** O que o golpe que acabou de sair deu: a ação nova (com a nota da linha) ou só a nota do porquê não. */
 export type ForaDaVezGanho = { tipo: 'ganhou'; contra: ContraAtaque; nota: string } | { tipo: 'nao'; nota: string }
 
@@ -39,7 +42,7 @@ export function foraDaVezDoGolpe(turnos: TurnosDaCena, golpe: GolpeDaBatalha, re
     atacanteTokenId: golpe.atacanteTokenId,
     origem: golpe.nome,
     ...(efeito.so === undefined ? {} : { so: efeito.so }),
-    ...(efeito.deGraca === true ? { deGraca: true as const } : {}),
+    ...(efeito.deGraca === true ? DE_GRACA : {}),
   })
   return { tipo: 'ganhou', contra, nota: `${nomeDoToken(quem.tokenId)} age fora da vez: ${textoDoPermitido(contra)}` }
 }
