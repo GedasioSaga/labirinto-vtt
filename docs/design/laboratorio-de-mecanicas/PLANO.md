@@ -371,9 +371,10 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   3b4f9019, a019a1a4 e b974f3ed).** O que o G1 fechou: o jogador dono comanda o bando pela tela dele, o desvio d20 + N
   com o N da ficha do molde, as "N vezes do dono", o teto do HP da cópia, o molde do bestiário no balanceador e a foto
   `midia:` do token colado. O que ficou, para o próximo dono da L2 (ou da L11, se a L2 não reabrir):
-  - **Tela (G1):** na Arena, o painel do bando na tela do jogador tem ~576 px de largura (o menu da vez tem ~345 px) e,
-    com o Registro aberto, cobre parte da lista e a borda esquerda do mapa (`provas/L2-04.png`). Conserto: uma largura
-    própria em `.pp-batalha-menu > .bt-secao`, com a skill `emil-design-eng` antes, e print novo.
+  - ~~**Tela (G1):** na Arena, o painel do bando na tela do jogador tem ~576 px de largura (o menu da vez tem ~345 px) e,
+    com o Registro aberto, cobre parte da lista e a borda esquerda do mapa (`provas/L2-04.png`).~~ **FEITO em 0656b7c0**
+    (fechamento 4, 30/11): `clamp(280px, 34vw, 470px)` em `components/batalha/combate.css` e `components/arena/arena.css:337`,
+    a jornada L2 mede o painel contra o Registro em 1280 e 1920, prints `L2-04.png` e `L2-04-1920.png`.
   - **Prova não vista (G1):** a LAN de ponta a ponta, com o host Tauri e um 2º navegador de jogador comandando o
     invocado. Hoje está coberta por partes: a conexão (b974f3ed), o host com o parser (`net/batalhaNoHost.recusa.test.ts`)
     e a tela (a jornada na Arena, pela store local). Fazer junto da jornada do jogador da LAN com WebSocket de mentira do
@@ -392,6 +393,24 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     cast com um tipo de estilo que aceite a custom property.
   - O erro do `tsc -p tsconfig.e2e.json` em `e2e/task-camadas-desempenho.spec.ts(207,23)` (TS2589) está na lista da B5
     (balanceador, "Sobras do fechamento 2").
+- **Sobras do fechamento 4 (30/11; fonte: `tmp/rel-bloco-1/notas-fechamento-4.md`, commits 0656b7c0 e 890d66db, auditor
+  PUBLICAR a 0.6.19).** Dono: o primeiro item da fila depois da 0.6.19, antes da B4 (são consertos curtos de tela e de
+  prova, não mecânica nova):
+  - **Tela:** o menu da vez normal, sem bando (tiras de ~345 px e a mira de ~589 px em 1280), também passa por baixo do
+    Registro aberto quando chega na altura dele. Mesmo conserto do painel do bando (régua da coluna livre), com print a
+    1280 x 800 e a asserção de caixa na jornada.
+  - **Tela:** em 1280 x 800 a mira do bando fica cortada embaixo (y ~723, "CHEGA 40" pela metade) e o "Atacar"/"Encerrar
+    vez" só aparecem rolando o painel; no alvo, "OUTRO LADO" e "vida 410/450" quebram em 2 linhas. Enxugar a linha do alvo
+    em janela estreita ou dar uma indicação de que há mais embaixo (sem máscara que apague os anéis da mira).
+  - **Prova não vista:** a largura nova na tela do jogador pela LAN (`player.css`) e no treino do site (`ArenaDaLuta`).
+    Só a Arena do app foi medida.
+  - **Prova não vista:** nome longo de membro do bando com as reticências (a jornada usa "Armadura", curto).
+  - **Jornada que falta:** a "Arma padrão" pelo site do Lobby (`lobby-site/telas/TelaFicha.tsx:389`); hoje só o teste de
+    unidade `net/armaPadraoDoJogador.test.ts`. Precisa de uma bancada e2e do site com nuvem de mentira (não existe
+    nenhuma em `client/e2e`); a mesma bancada serve o item 11 da LC.
+  - **Jornada a mais:** a jornada A (`e2e/task-jornada-arma-padrao-do-jogador.spec.ts:229-236`) confere o efeito na
+    batalha lendo a store do mestre; falta abrir a batalha na tela da jogadora e ver o golpe com "Dano da Arma" usando a
+    arma marcada.
 
 ### LC. Sobras das condições personalizáveis (CON)
 - **Precisa de:** a leva das condições publicada (fila nº 0).
