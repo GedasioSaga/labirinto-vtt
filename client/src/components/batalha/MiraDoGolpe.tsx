@@ -127,7 +127,8 @@ export interface EscolhaDaMira {
 function respostasAoAbrir(perguntas: readonly PerguntaNaHora[] | undefined): Readonly<Record<string, string | number>> {
   const respostas: Record<string, string | number> = {}
   for (const pergunta of perguntas ?? []) {
-    const padrao = pergunta.tipo === 'opcoes' ? pergunta.opcoes[0]?.valor : pergunta.minimo
+    // L4 (ACU): a opção com padrão (a pergunta da subida do acumulador) abre já marcada nele.
+    const padrao = pergunta.tipo === 'opcoes' ? (pergunta.padrao ?? pergunta.opcoes[0]?.valor) : pergunta.minimo
     if (padrao !== undefined) respostas[pergunta.chave] = padrao
   }
   return respostas

@@ -11,6 +11,7 @@ import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { BloqueioDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
+import type { SubidaDoAcumulador } from '../batalha/requisitos/modelo'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 
 /**
@@ -162,6 +163,18 @@ export const COBERTURA_DO_LADO_DO_EFEITO = {
   /** A técnica sem dano que só tira condições do inimigo (o dissipar puro): não é cura de aliado nem golpe. */
   dissipaSemDano: pula('tirar condições do inimigo sem dano (dissipar): o robô ainda não escolhe em quem dissipar'),
 } satisfies Record<LadoDoEfeito | 'dissipaSemDano', Cobertura>
+
+/**
+ * As opções de UMA regra de subir do acumulador (kit magnético E2 e laboratório L4 ACU). O "só em" e o teto por rodada
+ * são do motor (o host confere o golpe e conta a rodada). L4 (ACU): a pergunta na batalha ("O alvo tem algo magnético?")
+ * é respondida por quem usa na mira; o robô não abre a mira e não manda a resposta, então fica com o padrão da pergunta
+ * (o mesmo do NPC), que o host aplica. O caso do robô: lib/treino/roboDaPerguntaDoAcumulador.test.ts.
+ */
+export const COBERTURA_DAS_SUBIDAS_DO_ACUMULADOR = {
+  se: MOTOR,
+  porRodada: MOTOR,
+  pergunta: MOTOR,
+} satisfies Record<keyof Pick<SubidaDoAcumulador, 'se' | 'porRodada' | 'pergunta'>, Cobertura>
 
 // ─── Os efeitos da mecânica ─────────────────────────────────────────────────
 

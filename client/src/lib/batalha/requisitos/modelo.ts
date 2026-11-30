@@ -357,7 +357,29 @@ export const SUBIDAS_DE_GOLPE: readonly QuandoSobe['quando'][] = ['acerta', 'apa
  * de todos; só nas subidas de golpe, e no "usar a técnica" só com o "se acertar"); `porRodada` = no máximo N
  * níveis por rodada por esta regra. Ausentes = como antes.
  */
-export type SubidaDoAcumulador = QuandoSobe & { quanto: number; se?: ValeEmDoGolpe; porRodada?: number }
+export type SubidaDoAcumulador = QuandoSobe & { quanto: number; se?: ValeEmDoGolpe; porRodada?: number; pergunta?: PerguntaDaSubida }
+
+/**
+ * L4 (ACU, pedido do dono de 27-28/11: "coloque uma opção de perguntar na batalha pois um jogador queria que só subisse
+ * quando ele acertasse o golpe e o personagem tivesse algo magnético"): a regra só sobe quando quem usa o golpe responde
+ * Sim (`texto`, o que o mestre escreveu). Sem resposta (o NPC, o robô, o app de antes) vale o `padrao`.
+ */
+export interface PerguntaDaSubida {
+  texto: string
+  padrao: boolean
+}
+
+/** O tamanho do texto da pergunta da subida (fica no cartão; o fio só leva a chave e o "sim"/"nao"). */
+export const PERGUNTA_DA_SUBIDA_MAX = 80
+
+/**
+ * As subidas que aceitam a pergunta: as do golpe de QUEM USA (quem responde é quem manda o pedido). O "apanha" e o
+ * "esquiva" são de quem leva o golpe, que não manda pedido nenhum; o "usar a técnica" só com o "se acertar".
+ */
+export const SUBIDAS_COM_PERGUNTA: readonly QuandoSobe['quando'][] = ['acerta', 'derruba', 'usaTecnica']
+
+/** A resposta da pergunta da subida no pedido: `acu.<id do acumulador>#<índice da regra>` = "sim" ou "nao" (cabe em 40). */
+export const PREFIXO_DA_PERGUNTA_DA_SUBIDA = 'acu.'
 
 /**
  * Rework das habilidades (docs/design/habilidades-rework/PLANO.md D9 e regra 9): a descida nova, "zera

@@ -74,7 +74,7 @@ import {
 } from './leituraDaFicha'
 import { aoAcertarDoGolpe, juntarEfeitos } from './aoAcertarDoItem'
 import { danoDaTecnica, danoDaTecnicaComAVida, leituraDaTecnica } from './leituraDaTecnica'
-import { comOBonusDoGasto, comOBonusDosAcumuladores, type GastoDoAcumulador } from './acumuladorNaBatalha'
+import { comOBonusDoGasto, comOBonusDosAcumuladores, motivoDasRespostasDasSubidas, respostasDasSubidas, type GastoDoAcumulador } from './acumuladorNaBatalha'
 import { atacarCorpoACorpo, bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe, type GolpeDoBonus } from './bonusDoGolpe'
 import { etiquetasDaFicha } from './etiquetas'
 import type { ContextoDosRequisitos } from './requisitos/contexto'
@@ -1369,7 +1369,10 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   if (tecnica !== null && pedido.tipo === 'habilidade') golpe.tecnicaId = tecnica.cartao.id
   // Kit magnético (E2): os fatos do golpe (corpo a corpo, etiquetas da arma e da bala), só do host: o "só em" do acumulador e do gatilho.
   // Fatia C7: o golpe fica à vista de todos; nos fatos guardados a técnica oculta vai como "???" (o id segue casando o filtro).
-  golpe.fatos = fatosDoGolpe.tecnica !== null && tecnica !== null && ocultoNaBatalha(personagem, tecnica.cartao) ? { ...fatosDoGolpe, tecnica: { ...fatosDoGolpe.tecnica, nome: NOME_DO_OCULTO } } : fatosDoGolpe
+  const fatosGuardados = fatosDoGolpe.tecnica !== null && tecnica !== null && ocultoNaBatalha(personagem, tecnica.cartao) ? { ...fatosDoGolpe, tecnica: { ...fatosDoGolpe.tecnica, nome: NOME_DO_OCULTO } } : fatosDoGolpe
+  // L4 (ACU): as respostas de quem usa às perguntas das subidas do acumulador (o rastro da store confere no acerto).
+  const respostasDoAcumulador = respostasDasSubidas(pedido.respostas)
+  golpe.fatos = respostasDoAcumulador === undefined ? fatosGuardados : { ...fatosGuardados, respostas: respostasDoAcumulador }
   // R1: a técnica que marca ao acertar (Desenhar o Alvo) e a arma que atira (o acerto lembra a passiva de marca).
   if (tecnica !== null && sistema !== null && lerMarca(tecnica.cartao, sistema)?.tipo === 'aoAcertar') golpe.marca = tecnica.cartao.id
   // F3 (Q6): o selo marcado na mira vai junto; pega em cada alvo que o golpe acerta (a store aplica).
@@ -1674,7 +1677,8 @@ function motivoDasRespostasDoPedido(ctx: ContextoDoGolpe, cartao: ChaveDaMecanic
   const cartoes = cartoesDoDono(ctx.personagem)
   // Rework das habilidades (D7): o "Imbuir?" da técnica ligada do dono também é conferido (e o SP do elemento entra na conta).
   const ligadas = ligadasDoGolpe(ctx)
-  const motivo = motivoDasRespostasDoGolpe(cartao, cartoes, respostas, ligadas)
+  // L4 (ACU): as respostas às perguntas das subidas do acumulador ("acu.") são da ficha, não da técnica.
+  const motivo = motivoDasRespostasDoGolpe(cartao, cartoes, respostas, ligadas) ?? motivoDasRespostasDasSubidas(ctx.personagem, respostas)
   if (motivo !== null || ctx.personagem === null || ctx.sistema === null) return motivo
   // D10: o SP do "Sim" do "Marcar?" soma no do extra.
   const custoEmSp = extraDeTodoGolpe(cartoes, respostas, ligadas).custoEmSp + custoDaMarca(cartao, respostas)

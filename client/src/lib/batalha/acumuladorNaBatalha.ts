@@ -4,7 +4,8 @@ import type { TurnosDaCena } from './turnos'
 import { mesmaReferencia } from './requisitos/contexto'
 import { fraseDoValeEm } from './requisitos/frases'
 import { lerAcumulador } from './requisitos/ler'
-import type { AcumuladorDaFicha, GanhoDoAcumulador, MarcoDoAcumulador, Referencia, SubidaDoAcumulador, ValeEmDoAcumulador } from './requisitos/modelo'
+import { PREFIXO_DA_PERGUNTA_DA_SUBIDA, RESPOSTA_SIM, type AcumuladorDaFicha, type GanhoDoAcumulador, type MarcoDoAcumulador, type PerguntaDaSubida, type Referencia, type SubidaDoAcumulador, type ValeEmDoAcumulador } from './requisitos/modelo'
+import type { OpcaoDaPergunta, PerguntaNaHora, RespostasDoPedido } from './perguntaNaHora'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 
 /**
@@ -139,6 +140,66 @@ export function chaveDaSubida(acumuladorId: string, indiceDaRegra: number): stri
   return `${acumuladorId}#${indiceDaRegra}`
 }
 
+/** L4 (ACU): a resposta "Não" da pergunta da subida (o "Sim" é o `RESPOSTA_SIM` dos requisitos). */
+export const RESPOSTA_NAO_DA_SUBIDA = 'nao'
+
+/** L4 (ACU): a chave da resposta à pergunta de uma regra de subir no pedido ("acu.<id>#<índice da regra>"; até 38 letras). */
+export function chaveDaPerguntaDaSubida(acumuladorId: string, indiceDaRegra: number): string {
+  return `${PREFIXO_DA_PERGUNTA_DA_SUBIDA}${chaveDaSubida(acumuladorId, indiceDaRegra)}`
+}
+
+/** L4 (ACU): quem usa o golpe respondeu Sim (sem resposta = o padrão). Sem golpe (o dano sem golpe) = não. */
+function respondeuSim(pergunta: PerguntaDaSubida, golpe: FatosDoGolpe | undefined, chave: string): boolean {
+  if (golpe === undefined) return false
+  const resposta = golpe.respostas?.[chave]
+  return resposta === undefined ? pergunta.padrao : resposta === RESPOSTA_SIM
+}
+
+/** As opções da pergunta da subida na mira: Sim e Não, com o padrão já marcado. */
+const SIM_E_NAO: readonly OpcaoDaPergunta[] = [
+  { valor: RESPOSTA_SIM, rotulo: 'Sim' },
+  { valor: RESPOSTA_NAO_DA_SUBIDA, rotulo: 'Não' },
+]
+
+/**
+ * L4 (ACU): as perguntas das subidas do acumulador para a mira de quem usa (`tecnica` = a técnica do golpe; `null` = o
+ * Atacar): as regras de acertar e derrubar em todo golpe, e a do "usar a técnica se acertar" só na técnica dela. Quem
+ * responde é quem usa; sem resposta, o host usa o padrão.
+ */
+export function perguntasDasSubidas(personagem: Pick<Personagem, 'abas'>, tecnica: Referencia | null): PerguntaNaHora[] {
+  const perguntas: PerguntaNaHora[] = []
+  for (const acumulador of acumuladoresDoPersonagem(personagem)) {
+    for (const [indice, regra] of acumulador.sobe.entries()) {
+      if (regra.quando === 'naoLida' || regra.pergunta === undefined) continue
+      if (regra.quando === 'usaTecnica' && (tecnica === null || !mesmaReferencia(regra.tecnica, tecnica))) continue
+      const nome = acumulador.nome.trim() || 'Acumulador'
+      perguntas.push({ chave: chaveDaPerguntaDaSubida(acumulador.id, indice), texto: `${regra.pergunta.texto} (${nome})`, para: 'quemUsa', tipo: 'opcoes', opcoes: SIM_E_NAO, padrao: regra.pergunta.padrao ? RESPOSTA_SIM : RESPOSTA_NAO_DA_SUBIDA })
+    }
+  }
+  return perguntas
+}
+
+/**
+ * L4 (ACU): por que as respostas às perguntas das subidas não valem, ou `null`: cada chave "acu." é de uma regra com
+ * pergunta de um acumulador da ficha, e a resposta é "sim" ou "nao". As outras chaves são conferidas em outro lugar.
+ */
+export function motivoDasRespostasDasSubidas(personagem: Pick<Personagem, 'abas'> | null, respostas: RespostasDoPedido | undefined): string | null {
+  const dadas = Object.entries(respostas ?? {}).filter(([chave]) => chave.startsWith(PREFIXO_DA_PERGUNTA_DA_SUBIDA))
+  if (dadas.length === 0) return null
+  const validas = new Set(personagem === null ? [] : acumuladoresDoPersonagem(personagem).flatMap((acumulador) => acumulador.sobe.flatMap((regra, indice) => (regra.quando !== 'naoLida' && regra.pergunta !== undefined ? [chaveDaPerguntaDaSubida(acumulador.id, indice)] : []))))
+  for (const [chave, resposta] of dadas) {
+    if (!validas.has(chave)) return 'Resposta a uma pergunta do acumulador que a ficha não tem'
+    if (resposta !== RESPOSTA_SIM && resposta !== RESPOSTA_NAO_DA_SUBIDA) return 'A pergunta do acumulador só aceita Sim ou Não'
+  }
+  return null
+}
+
+/** L4 (ACU): só as respostas das perguntas das subidas (as que vão nos fatos do golpe); nenhuma = `undefined`. */
+export function respostasDasSubidas(respostas: RespostasDoPedido | undefined): Readonly<Record<string, string>> | undefined {
+  const dadas = Object.entries(respostas ?? {}).flatMap(([chave, resposta]): [string, string][] => (chave.startsWith(PREFIXO_DA_PERGUNTA_DA_SUBIDA) && typeof resposta === 'string' ? [[chave, resposta]] : []))
+  return dadas.length === 0 ? undefined : Object.fromEntries(dadas)
+}
+
 /** Kit magnético (E2): quanto a regra com teto já deu na `rodada` (outra rodada = 0). */
 export function jaSubiuNaRodada(combate: Pick<CombateDoPersonagem, 'subidasNaRodada'> | undefined, chave: string, rodada: number): number {
   const conta = combate?.subidasNaRodada?.[chave]
@@ -152,6 +213,8 @@ interface DeltaDoEvento {
   /** As regras com "só em" e sem teto que passaram no filtro (a nota do registro). */
   comFiltro: { regra: SubidaDoAcumulador; quer: number }[]
   barradas: { regra: SubidaDoAcumulador; ja: number }[]
+  /** L4 (ACU): as regras com pergunta que o golpe ativaria, mas a resposta foi Não (a nota do registro). */
+  semSim: SubidaDoAcumulador[]
 }
 
 /**
@@ -160,7 +223,7 @@ interface DeltaDoEvento {
  * teto, até o que falta para o teto na `rodada` (sem rodada = sem conta). Sem os campos novos = a conta de antes.
  */
 function deltaDoEvento(acumulador: AcumuladorDaFicha, nivel: number, evento: EventoDoAcumulador, combate: CombateDoPersonagem, rodada: number | undefined, dono: Referencia | undefined): DeltaDoEvento {
-  const volta: DeltaDoEvento = { delta: 0, comTeto: [], comFiltro: [], barradas: [] }
+  const volta: DeltaDoEvento = { delta: 0, comTeto: [], comFiltro: [], barradas: [], semSim: [] }
   const golpe = 'golpe' in evento ? evento.golpe : undefined
   const soComFiltro = evento.quando === 'apanha' && evento.soComFiltro === true
   for (const [indice, regra] of acumulador.sobe.entries()) {
@@ -168,6 +231,11 @@ function deltaDoEvento(acumulador: AcumuladorDaFicha, nivel: number, evento: Eve
     let quer = quantoARegraSobe(regra, evento)
     if (quer <= 0) continue
     if (regra.se !== undefined && (golpe === undefined || !golpeVale(regra.se, golpe, dono))) continue
+    // L4 (ACU): a regra com pergunta só sobe quando quem usa o golpe respondeu Sim (sem resposta, o padrão).
+    if (regra.pergunta !== undefined && !respondeuSim(regra.pergunta, golpe, chaveDaPerguntaDaSubida(acumulador.id, indice))) {
+      volta.semSim.push(regra)
+      continue
+    }
     if (regra.porRodada !== undefined && rodada !== undefined) {
       const chave = chaveDaSubida(acumulador.id, indice)
       const ja = jaSubiuNaRodada(combate, chave, rodada)
@@ -178,7 +246,7 @@ function deltaDoEvento(acumulador: AcumuladorDaFicha, nivel: number, evento: Eve
       }
       quer = Math.min(quer, cabe)
       volta.comTeto.push({ chave, regra, quer })
-    } else if (regra.se !== undefined) volta.comFiltro.push({ regra, quer })
+    } else if (regra.se !== undefined || regra.pergunta !== undefined) volta.comFiltro.push({ regra, quer })
     volta.delta += quer
   }
   for (const regra of acumulador.desce) {
@@ -211,7 +279,8 @@ export interface EventoNosAcumuladores {
 
 /** Kit magnético (E2): a nota de uma regra com filtro ou teto que subiu ("+1 (só nos golpes corpo a corpo)"). */
 function notaDaSubida(nome: string, regra: SubidaDoAcumulador, n: number): string {
-  return `${nome} +${n}${regra.se === undefined ? '' : ` (${fraseDoValeEm(regra.se)})`}`
+  const partes = [...(regra.se === undefined ? [] : [fraseDoValeEm(regra.se)]), ...(regra.pergunta === undefined ? [] : [`«${regra.pergunta.texto}» Sim`])]
+  return `${nome} +${n}${partes.length === 0 ? '' : ` (${partes.join('; ')})`}`
 }
 
 /**
@@ -226,8 +295,9 @@ export function eventoNosAcumuladores(combate: CombateDoPersonagem, definicoes: 
   for (const acumulador of definicoes) {
     const antes = nivelDoAcumulador(volta, acumulador.id)
     const nome = acumulador.nome.trim() || 'Acumulador'
-    const { delta, comTeto, comFiltro, barradas } = deltaDoEvento(acumulador, antes, evento, volta, rodada, donos?.get(acumulador.id))
+    const { delta, comTeto, comFiltro, barradas, semSim } = deltaDoEvento(acumulador, antes, evento, volta, rodada, donos?.get(acumulador.id))
     for (const { ja } of barradas) notas.push(`${nome} não sobe: já subiu ${ja} nesta rodada`)
+    for (const regra of semSim) if (regra.pergunta !== undefined) notas.push(`${nome} não sobe: «${regra.pergunta.texto}» Não`)
     if (delta === 0) continue
     const mudado = comNivelSomado(volta, acumulador, delta)
     if (mudado === volta) continue

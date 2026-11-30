@@ -14,7 +14,7 @@ import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
 import type { FormaDaArea, QuemEntraNaArea } from './area'
 import { motivoDasRespostas, type OpcaoDaPergunta, type PerguntaNaHora, type RespostasDoPedido } from './perguntaNaHora'
-import { PREFIXO_DA_RESPOSTA, type ValeEmDoGolpe } from './requisitos/modelo'
+import { PREFIXO_DA_PERGUNTA_DA_SUBIDA, PREFIXO_DA_RESPOSTA, type ValeEmDoGolpe } from './requisitos/modelo'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 import { temEtiqueta } from './etiquetas'
 import type { QuandoOGatilhoDispara } from './mecanica/pecas'
@@ -1341,7 +1341,8 @@ export function perguntasDoGolpe(cartaoId: ChaveDaMecanica | null, cartoesDoDono
  */
 export function motivoDasRespostasDoGolpe(cartaoId: ChaveDaMecanica | null, cartoesDoDono: readonly ChaveDaMecanica[], todas: RespostasDoPedido | undefined, ligadas: LigadasDoDono = NADA_LIGADO): string | null {
   // REQUISITOS C: as respostas dos requisitos (`req.*`, a caixa e o "Um destes") são do portão dos requisitos, não da mecânica.
-  const daMecanica = todas === undefined ? [] : Object.entries(todas).filter(([chave]) => !chave.startsWith(PREFIXO_DA_RESPOSTA))
+  // L4 (ACU): as das perguntas das subidas do acumulador (`acu.`) também não (`motivoDasRespostasDasSubidas` confere).
+  const daMecanica = todas === undefined ? [] : Object.entries(todas).filter(([chave]) => !chave.startsWith(PREFIXO_DA_RESPOSTA) && !chave.startsWith(PREFIXO_DA_PERGUNTA_DA_SUBIDA))
   const respostas: RespostasDoPedido | undefined = todas === undefined || daMecanica.length === 0 ? undefined : Object.fromEntries(daMecanica)
   const daTecnica = new Set((cartaoId === null ? [] : perguntasDoCartao(cartaoId)).map((pergunta) => pergunta.chave))
   // D7: o "Imbuir?" é do dono, como o Electro: só conferido quando vem (sem resposta = "Não"); sem a técnica ligada, a resposta é recusada.

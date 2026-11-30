@@ -423,7 +423,9 @@ export function fraseDoAprovado(requisitos: readonly RequisitoDo<'mestreDecide'>
 function fraseDaSubida(regra: SubidaDoAcumulador): string {
   const filtro = regra.se === undefined ? '' : ` (${fraseDoValeEm(regra.se)})`
   const teto = regra.porRodada === undefined ? '' : `, no máximo ${regra.porRodada} por rodada`
-  return `${fraseDaSubidaSemFiltros(regra)}${filtro}${teto}`
+  // L4 (ACU): "pergunta na batalha: «O alvo tem algo magnético?» (o NPC responde Não)".
+  const pergunta = regra.pergunta === undefined ? '' : `, pergunta na batalha: «${regra.pergunta.texto}» (o NPC responde ${regra.pergunta.padrao ? 'Sim' : 'Não'})`
+  return `${fraseDaSubidaSemFiltros(regra)}${filtro}${teto}${pergunta}`
 }
 
 function fraseDaSubidaSemFiltros(regra: SubidaDoAcumulador): string {

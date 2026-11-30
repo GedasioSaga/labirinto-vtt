@@ -46,6 +46,8 @@ import { motivoDoAlvoDePe } from '../../lib/batalha/golpe'
 import { danoDaTecnica } from '../../lib/batalha/leituraDaTecnica'
 import { formaQueATecnicaLiga, subidaDeParte } from '../../lib/batalha/transformacao'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
+import { perguntasDasSubidas } from '../../lib/batalha/acumuladorNaBatalha'
+import type { Referencia } from '../../lib/batalha/requisitos/modelo'
 import { motivoDosRequisitosNoMenu } from '../../lib/batalha/requisitos/portao'
 import { leitorDasPerguntas, somasDaTecnica, tiposDoGolpe, type SomaNaTira, type TipoNaTira } from './requisitosNoMenu'
 import { alvoPadraoEmSi, reacaoDoTipo, rotuloDoTipo, seloSugeridoDaTecnica, type ReacaoDoTipo } from '../../lib/batalha/tiposDaHabilidade'
@@ -1074,7 +1076,8 @@ function golpeDaTecnica(
   // F2 (fatia C): mais as perguntas de todo golpe do dono (o Electro da Aira).
   // F2 (fatia D, Imbuir Fogo): a opção que a forma ligada não deixa some (a Ignição ligada deixa só "Não" no fogo).
   // Rework das habilidades (D4): o cartão, não o id, para a técnica montada trazer as perguntas dela; e as ligadas, para o Imbuir.
-  const perguntas = perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), id, personagem.cartoesAtivos)
+  // L4 (ACU): mais as perguntas das subidas do acumulador ("O alvo tem algo magnético?"), só na ficha de jogador.
+  const perguntas = [...perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), id, personagem.cartoesAtivos), ...perguntasDasSubidasNoMenu(personagem, { id: tecnica.cartao.id, nome: tecnica.cartao.nome })]
   if (perguntas.length > 0) {
     golpe.perguntas = perguntas
     const ctxDaFormula = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus }
@@ -1421,6 +1424,14 @@ function idsDosCartoes(personagem: Personagem): ChaveDaMecanica[] {
  * mantidas e os selos que ele pôs (`ligadasDe`, requisitos/montar.ts); quem confere de verdade é o host,
  * pelo selo `ligada` (`ligadasDoDono`). Sem contexto, nada ligado: o Imbuir não pergunta.
  */
+/**
+ * L4 (ACU): as perguntas das subidas do acumulador na mira. Só a ficha de jogador pergunta: o NPC (e o robô, que não
+ * abre a mira) fica com o padrão de cada pergunta, que o host aplica sem resposta.
+ */
+function perguntasDasSubidasNoMenu(personagem: Personagem, tecnica: Referencia | null): PerguntaNaHora[] {
+  return personagem.tipo === 'npc' ? [] : perguntasDasSubidas(personagem, tecnica)
+}
+
 function ligadasNoMenu(personagem: Personagem, requisitos: ContextoDosRequisitos | undefined, fatos: FatosDoGolpe): LigadasDoDono {
   const tecnicas = new Set<string>()
   for (const ligada of requisitos?.quemUsa.ligadas ?? []) if (ligada.id !== undefined) tecnicas.add(ligada.id)
@@ -1505,7 +1516,7 @@ export function golpesDeAtaque(
   const danoCom = (arma: ArmaDaFicha | null, bala: BalaDaArma | null): DanoNaTela =>
     personagem === null || sistema === null ? danoNaTela({ tipo: 'naoEntende', texto: '' }) : danoNaTela(danoDoAtaque({ personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(null, arma)) }, bala))
   // Kit magnético (lacuna 14): as perguntas do Atacar por arma (o "Imbuir?" do "Vale em" depende da arma do golpe).
-  const perguntasDoAtaque = (arma: ArmaDaFicha | null): PerguntaNaHora[] => (personagem === null ? [] : perguntasDoGolpe(null, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(null, arma))))
+  const perguntasDoAtaque = (arma: ArmaDaFicha | null): PerguntaNaHora[] => (personagem === null ? [] : [...perguntasDoGolpe(null, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(null, arma))), ...perguntasDasSubidasNoMenu(personagem, null)])
   const golpeDe = (arma: ArmaDaFicha | null): GolpeNaTela => {
     const lida = arma === null ? null : lerAcao(arma.campos[CAMPO_DA_ACAO] ?? '').acao
     const acaoDaFicha: AcaoDaTecnica = lida === null || lida === 'passiva' ? 'simples' : lida

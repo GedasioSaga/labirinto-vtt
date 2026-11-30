@@ -1,6 +1,6 @@
 import { mesmaReferencia } from '../../../../lib/batalha/requisitos/contexto'
-import { subidaDeGolpe } from '../../../../lib/batalha/requisitos/ler'
-import { SUBIDAS_POR_RODADA_MAX, type AcumuladorDaFicha, type Referencia, type SubidaDoAcumulador, type ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
+import { subidaComPergunta, subidaDeGolpe } from '../../../../lib/batalha/requisitos/ler'
+import { PERGUNTA_DA_SUBIDA_MAX, SUBIDAS_POR_RODADA_MAX, type AcumuladorDaFicha, type PerguntaDaSubida, type Referencia, type SubidaDoAcumulador, type ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { ETIQUETA_MAX } from '../../../../lib/batalha/etiquetas'
 import { Caixa, Campo, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { OpcaoDaPeca } from './vocabulario'
@@ -116,6 +116,38 @@ function comOsFiltros(regra: SubidaDoAcumulador, se: ValeEmDoGolpe | undefined, 
   return nova
 }
 
+/** L4 (ACU): o texto com que a pergunta nasce (o exemplo do jogador do dono). */
+const PERGUNTA_DE_PARTIDA = 'O alvo tem algo magnético?'
+
+const SIM_OU_NAO: readonly OpcaoDaPeca<'sim' | 'nao'>[] = [
+  { valor: 'sim', rotulo: 'Sim' },
+  { valor: 'nao', rotulo: 'Não' },
+]
+
+/**
+ * L4 (ACU, pedido do dono de 27-28/11): "[ ] pergunta na batalha: [texto] (o NPC responde [Sim/Não])". Só nas regras do
+ * golpe de quem usa (acertar, derrubar, a técnica "se acertar"): a regra só sobe quando quem usa responde Sim na mira.
+ */
+function PerguntaDaSubidaNaPeca({ regra, aoMudar }: { regra: SubidaDoAcumulador; aoMudar: (regra: SubidaDoAcumulador) => void }) {
+  const comPergunta = (pergunta: PerguntaDaSubida | undefined): SubidaDoAcumulador => {
+    const { pergunta: _antes, ...sem } = regra
+    return pergunta === undefined ? sem : { ...sem, pergunta }
+  }
+  const pergunta = regra.pergunta
+  return (
+    <Frase>
+      <Caixa rotulo="pergunta na batalha" marcado={pergunta !== undefined} onChange={(marcado) => aoMudar(comPergunta(marcado ? { texto: PERGUNTA_DE_PARTIDA, padrao: false } : undefined))} />
+      {pergunta !== undefined && (
+        <>
+          <TextoCurto rotulo="O que a batalha pergunta" valor={pergunta.texto} maximo={PERGUNTA_DA_SUBIDA_MAX} placeholder={PERGUNTA_DE_PARTIDA} largo onChange={(texto) => aoMudar(comPergunta({ ...pergunta, texto }))} />
+          <Texto>o NPC responde</Texto>
+          <Segmentos rotulo="O NPC responde" valor={pergunta.padrao ? 'sim' : 'nao'} opcoes={SIM_OU_NAO} onChange={(valor) => aoMudar(comPergunta({ ...pergunta, padrao: valor === 'sim' }))} />
+        </>
+      )}
+    </Frase>
+  )
+}
+
 /**
  * Kit magnético (docs/design/kit-magnetico/PLANO.md E2, lacuna 3): os filtros de UMA regra de subir. O "só em" é o
  * filtro de golpe de todos (só nas subidas de golpe: acertar, receber dano, esquivar, derrubar e o "se acertar" da
@@ -124,6 +156,7 @@ function comOsFiltros(regra: SubidaDoAcumulador, se: ValeEmDoGolpe | undefined, 
 export function FiltrosDaSubida({ regra, tecnicas, aoMudar }: { regra: SubidaDoAcumulador; tecnicas: readonly Referencia[]; aoMudar: (regra: SubidaDoAcumulador) => void }) {
   return (
     <>
+      {subidaComPergunta(regra) && <PerguntaDaSubidaNaPeca regra={regra} aoMudar={aoMudar} />}
       {subidaDeGolpe(regra) && <FiltroDoGolpe rotulo="Só em" frase="Só sobe em" vale={regra.se} tecnicas={tecnicas} comDona aoMudar={(se) => aoMudar(comOsFiltros(regra, se, regra.porRodada))} />}
       <Frase>
         <Caixa rotulo="no máximo por rodada" marcado={regra.porRodada !== undefined} onChange={(marcado) => aoMudar(comOsFiltros(regra, regra.se, marcado ? 1 : undefined))} />

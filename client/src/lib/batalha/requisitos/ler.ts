@@ -27,7 +27,10 @@ import {
   ATRIBUTOS_DO_MARCO_MAX,
   MARCOS_DO_ACUMULADOR_MAX,
   SUBIDAS_DE_GOLPE,
+  SUBIDAS_COM_PERGUNTA,
   SUBIDAS_POR_RODADA_MAX,
+  PERGUNTA_DA_SUBIDA_MAX,
+  type PerguntaDaSubida,
   ehNaoLido,
   ehTipoDeRequisito,
   ehUmDestes,
@@ -617,7 +620,7 @@ function ouNaoLida<T>(valor: unknown, ler: (valor: unknown) => T, leitura: Leitu
 }
 
 /** As chaves dos filtros (kit magnético, E2), aceitas em toda regra de subir; quem não cabe é recusado em `filtrosDaSubida`. */
-const CHAVES_DOS_FILTROS_DA_SUBIDA = ['se', 'porRodada']
+const CHAVES_DOS_FILTROS_DA_SUBIDA = ['se', 'porRodada', 'pergunta']
 
 function subidaSemFiltros(peca: Readonly<Record<string, unknown>>, quando: QuandoSobe['quando'], onde: string): SubidaDoAcumulador {
   switch (quando) {
@@ -639,9 +642,24 @@ export function subidaDeGolpe(regra: SubidaDoAcumulador): boolean {
   return SUBIDAS_DE_GOLPE.includes(regra.quando) && (regra.quando !== 'usaTecnica' || regra.seAcertar === true)
 }
 
-/** Kit magnético (E2, lacuna 3): o "só em" (o filtro de golpe de todos, só nas subidas de golpe) e o "no máximo N por rodada". */
-function filtrosDaSubida(peca: Readonly<Record<string, unknown>>, regra: SubidaDoAcumulador, onde: string): Pick<SubidaDoAcumulador, 'se' | 'porRodada'> {
-  const filtros: { se?: ValeEmDoGolpe; porRodada?: number } = {}
+/** L4 (ACU): a subida aceita a pergunta na batalha: acertar, derrubar e o "usar a técnica" com o "se acertar" (o golpe de quem usa). */
+export function subidaComPergunta(regra: SubidaDoAcumulador): boolean {
+  return SUBIDAS_COM_PERGUNTA.includes(regra.quando) && (regra.quando !== 'usaTecnica' || regra.seAcertar === true)
+}
+
+/** L4 (ACU): a pergunta da subida ("O alvo tem algo magnético?", sem resposta vale Sim ou Não). */
+function perguntaDaSubidaLida(valor: unknown, regra: SubidaDoAcumulador, onde: string): PerguntaDaSubida {
+  const peca = registro(valor, `${onde} (pergunta)`)
+  soChaves(peca, ['texto', 'padrao'], `${onde} (pergunta)`)
+  if (!subidaComPergunta(regra)) torta(`${onde}: a pergunta só em acertar, derrubar ou usar a técnica "se acertar"`)
+  if (typeof peca.padrao !== 'boolean') torta(`${onde} (pergunta): o padrão é sim ou não`)
+  return { texto: texto(peca.texto, PERGUNTA_DA_SUBIDA_MAX, `${onde} (pergunta)`), padrao: peca.padrao }
+}
+
+/** Kit magnético (E2, lacuna 3): o "só em" (o filtro de golpe de todos, só nas subidas de golpe) e o "no máximo N por rodada". L4 (ACU): a pergunta. */
+function filtrosDaSubida(peca: Readonly<Record<string, unknown>>, regra: SubidaDoAcumulador, onde: string): Pick<SubidaDoAcumulador, 'se' | 'porRodada' | 'pergunta'> {
+  const filtros: { se?: ValeEmDoGolpe; porRodada?: number; pergunta?: PerguntaDaSubida } = {}
+  if (peca.pergunta !== undefined) filtros.pergunta = perguntaDaSubidaLida(peca.pergunta, regra, onde)
   if (peca.se !== undefined) {
     const se = valeEmDoGolpeLido(peca.se)
     if (se === null) torta(`${onde} (só em) torto`)

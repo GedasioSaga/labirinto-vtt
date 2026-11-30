@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../components/batalha/editor/gravarNoCartao'
 import { CONDICOES_DO_KIT_MAGNETICO, fichaComOKitMagnetico, VALOR_DA_PROFICIENCIA, VALOR_DO_CAMPO, type IdDoCartaoDoKit, type KitNaFicha } from '../components/batalha/editor/kitMagnetico'
-import { nivelDoAcumulador } from '../lib/batalha/acumuladorNaBatalha'
+import { chaveDaPerguntaDaSubida, nivelDoAcumulador } from '../lib/batalha/acumuladorNaBatalha'
 import type { Casa } from '../lib/batalha/area'
 import type { PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
@@ -22,7 +22,7 @@ import { lerMecanica, type MecanicaV1 } from '../lib/batalha/mecanica/modelo'
 import { mecanicaDoModelo } from '../lib/batalha/mecanica/modelos'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import type { VezEsperada } from '../lib/batalha/ponte'
-import { chaveDaResposta } from '../lib/batalha/requisitos/modelo'
+import { chaveDaResposta, VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../lib/batalha/requisitos/modelo'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
 import { lerCondicaoPropria } from '../lib/condicoesProprias'
 import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../lib/personagem'
@@ -375,5 +375,51 @@ describe('5. Campo de Arrasto: a zona por 2 rodadas', () => {
     proximaVezDe(b, 'Vagn')
     expect(cena(b.loja).turnos.zonas ?? []).toHaveLength(0)
     expect(selosDe(b, 'Vagn')).not.toContain('Proteção Magnética')
+  })
+})
+
+describe('L4 (ACU): a pergunta na batalha do subir do acumulador', () => {
+  it('acerta + Sim sobe; acerta + Não (ou sem resposta, o padrão Não) não sobe; erra + Sim não sobe', () => {
+    const base = ficha('Vagn', { ...ATRIBUTOS, agilidade: 40 }, { hp: HP, sp: 500, escudo: 0 }, {})
+    const soco = tecnicaDoEditor('Soco', base, (golpe) => ({ ...golpe, versao: 6, acao: 'livre', custos: [], alvo: { ...golpe.alvo, corpoACorpo: true }, dano: golpe.dano === undefined ? undefined : { ...golpe.dano, base: { formula: String(DANO_DO_SOCO) } } }))
+    // O pedido do jogador do dono: só sobe quando ele acerta e responde Sim ("o personagem tinha algo magnético").
+    const acumulador: AcumuladorDaFicha = {
+      v: VERSAO_DO_ACUMULADOR,
+      id: 'acu_carga',
+      nome: 'Carga Magnética',
+      maximo: 3,
+      sobe: [{ quando: 'acerta', quanto: 1, pergunta: { texto: 'O alvo tem algo magnético?', padrao: false } }],
+      desce: [{ quando: 'fimDaBatalha' }],
+      ganho: { ganho: 'nada' },
+    }
+    const carga: CartaoDaFicha = { ...novoCartao('Carga Magnética'), acumulador: { ...acumulador } }
+    const b = batalhaNoMapa([{ ficha: comAs(base, [soco, carga]), lado: 'a' }, { ficha: orc(), lado: 'b' }], { Vagn: { col: 5, row: 5 }, Orc: { col: 6, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const chave = chaveDaPerguntaDaSubida(acumulador.id, 0)
+    const nivel = (): number => {
+      const carta = cena(b.loja).turnos.cartas.find((candidata) => candidata.nome === 'Vagn')
+      return nivelDoAcumulador(carta === undefined || carta.personagemId === null ? undefined : cena(b.loja).turnos.combate?.[carta.personagemId], acumulador.id)
+    }
+    const socar = (resposta?: 'sim' | 'nao'): void => {
+      const respostas = resposta === undefined ? {} : { respostas: { [chave]: resposta } }
+      expect(b.loja.getState().agir(CENA, JOGADOR, vez, usar(b, soco, ['Orc'], { alvos: [{ tokenId: b.token('Orc'), dano: DANO_DO_SOCO }], ...respostas }))).toBe(true)
+    }
+    socar('nao')
+    naoReage(b, 'Orc')
+    expect(nivel()).toBe(0)
+    socar()
+    naoReage(b, 'Orc')
+    expect(nivel()).toBe(0)
+    socar('sim')
+    naoReage(b, 'Orc')
+    expect(nivel()).toBe(1)
+    expect(registro(b)).toContain('«O alvo tem algo magnético?» Não')
+    // Erra: o Orc rola a esquiva e passa (o golpe não tira vida); a resposta Sim não basta.
+    const vidaAntes = b.hpDe('Orc')
+    socar('sim')
+    b.fila.push(20, 1)
+    expect(b.loja.getState().reagir(CENA, MESTRE, { tipo: 'rolar', golpeId: golpeQueEspera(b), tokenId: b.token('Orc'), modificador: 0 })).toBe(true)
+    expect(b.hpDe('Orc')).toBe(vidaAntes)
+    expect(nivel()).toBe(1)
   })
 })

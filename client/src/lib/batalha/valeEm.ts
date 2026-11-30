@@ -26,6 +26,11 @@ export interface FatosDoGolpe {
   etiquetas: readonly string[]
   /** As etiquetas da ficha do alvo (com os itens equipados), quando o filtro olha um alvo; ausente = sem alvo conferido. */
   etiquetasDoAlvo?: readonly string[]
+  /**
+   * L4 (ACU): as respostas de quem usa às perguntas das subidas do acumulador (`acu.<id>#<regra>` = "sim" ou "nao"),
+   * só do host (o pedido já conferido). Ausente = ninguém respondeu: vale o padrão de cada pergunta.
+   */
+  respostas?: Readonly<Record<string, string>>
 }
 
 /** O jeito do filtro casa (sem a etiqueta). `dona` = a técnica dona do filtro (o "só a técnica dona" do acumulador). */
