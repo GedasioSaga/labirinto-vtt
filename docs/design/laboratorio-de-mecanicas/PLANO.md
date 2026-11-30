@@ -468,7 +468,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `chegaEmbaixoDoNome` da jornada L2 exige o "chega" abaixo do bloco `.bt-alvo__texto` (a 1ª versão, contra só a 1ª
     linha do nome, não mordia e foi corrigida antes de valer).
   - **Prova não vista:** o painel do bando pela LAN (a régua de `player.css` vale para ele, mas a jornada da LAN não tem
-    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima. **ABERTO: vai para a LC-3, parte 1**
+    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima. **ABERTO: a LC-3b fez o ajudante da LAN (80c07cc4f); a jornada do bando ficou com recorte em "Ficou da LC-3b" (b)**
     (o ajudante da LAN de mentira): medir com `alvoAcimaDoPe` (o helper da L2) se o alvo da mira do bando fica sob o pé
     preso em 1280 x 800 na LAN; a subida ao lado da faixa foi feita só no `arena.css`.
 
@@ -545,7 +545,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     fluidez do rolar (um `scrollIntoView` só, numa tela que o ux-driver não abre; a medida pela jornada fica para a LC-3,
     que já mede nessas telas). (iv) A LC-3, abaixo, tem nome e dono.
   - **LC-3 (o jogador da LAN e o site de mentira, e as sobras da LC): EM ANDAMENTO** (a LC-3a, abaixo, fez a parte 4 e a
-    3 em parte; as partes 1, 2, o resto da 3 e a 5 seguem A FAZER). Dono: `programador-frontend` (Opus 5.5),
+    3 em parte; a LC-3b fez a 1 e a 2 em parte, com 80c07cc4f e d72dd9193; o resto da 2, o resto da 3 e a 5 seguem A
+    FAZER, com recorte em "Ficou da LC-3a" e "Ficou da LC-3b"). Dono: `programador-frontend` (Opus 5.5),
     a etapa da fila depois da LC-2 (fila nº 6b, antes da L3); `verificador-realidade` no fim. Criada na M0 (auditor do
     bloco 2: o 11 foi adiado duas vezes sem etapa com nome). Faz, nesta ordem:
     1. **O ajudante da LAN de mentira** em `e2e/helpers` (tirar `mestreAbreAMesa`, `jogadoraEntra` e `mestreAtribui` de
@@ -610,7 +611,67 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     vai junto do 23 e do E6 (o recorte do "Ficou da LC-2" (i), `net/protocol.ts`). O `linhaDaBiblioteca.ts:128`
     (Livros) e o `player/acoesDaMochila.ts:64` também chamam `frasesDoItem` sem `criadas`: os de Livros ficam para quem
     fizer a (a), que mexe na mesma frase.
-    (d) As partes 1 e 2 da LC-3 (o ajudante da LAN e a jornada do 11; a bancada do site) não eram da LC-3a.
+    (d) As partes 1 e 2 da LC-3 (o ajudante da LAN e a jornada do 11; a bancada do site) não eram da LC-3a: **feitas
+    na LC-3b, abaixo** (menos a medida do ArenaDaLuta e a 6 das Sobras do S0, que ficaram com recorte).
+  - **LC-3b (o 11 pela LAN, a bancada do site e as sobras do S1), 30/11: FEITA em parte** (commits 80c07cc4f, o
+    ajudante da LAN e a jornada do 11; d72dd9193, a bancada do site e o conserto da Arma padrão pelo site). Feitos:
+    - **Parte 1, o ajudante da LAN e o 11: FEITO (80c07cc4f).** `client/e2e/helpers/lanDeMentira.ts` (`mestreAbreAMesa`,
+      `jogadoraEntra`, `mestreAtribui`, `fecharAsJogadoras`), com o disco por parâmetro (`MesaDeMentira.arquivos`) e a
+      escolha `guardaAsGravacoes` (o disco guarda em memória o que o app grava: escreve, troca o nome, apaga, cria pasta).
+      A jornada da Arma padrão passou a usá-lo, com as gravações descartadas (como sempre teve; ver (c) abaixo). Jornada
+      do 11, só por cliques: `client/e2e/lc3-condicao-da-jogadora-pela-lan.spec.ts`: a jogadora (player.html) abre a
+      ficha, Editar, Habilidades, o Punho Tóxico no editor, "Ajustar só nesta habilidade" no Envenenado, CD 12 para 15,
+      "Mandar ao mestre", Salvar na ficha e Salvar (sai o `personagem.editar`; volta "Proposta esperando o mestre"); o
+      mestre sai salvando, abre Livros › One Piece › Condições › Condições dos jogadores, acha o pedido (com a CD 15) e
+      aprova: ele passa para "Aprovadas nas fichas". Vermelho com a proposta largada no host (`net/edicaoDoPersonagem.ts`,
+      o `mecanicaProposta` do fio fora do cartão, devolvido depois): "o pedido da jogadora deveria aparecer em Condições
+      dos jogadores … element(s) not found". Medidas pela jornada (vite de dev, msedge, 1280x800): "Mandar ao mestre"
+      {longtask_max_ms 61, inp_ms 144, frame_p95_ms 49,9}; "Aprovar" {57, 80, 16,9}. Provas
+      `provas/LC3-01-jogadora-manda-o-envenenado-1280.png` e `provas/LC3-02-mestre-ve-o-pedido-1280.png`.
+    - **Parte 2, a bancada do site: FEITA a da Arma padrão (d72dd9193).** `client/e2e/helpers/nuvemDeMentira.ts` monta a
+      nuvem NA REDE do navegador (`/api/eu`, `/api/versao` e o WebSocket `/api/c/:id/ws` com o protocolo do DO: `estado`
+      no `ola`, um `ack` por op, `pong`), sem o Worker de verdade nem o login Google; `client/vite.lobby.recreate.config.ts`
+      serve o site na porta de quem roda, sem HMR (o vite do app não leva os caminhos `/c/...` ao site). Jornada só por
+      cliques `client/e2e/lc3-site-arma-padrao.spec.ts`. **Achou um defeito de verdade:** a Arma padrão pelo site era
+      SEMPRE recusada antes de sair ("Valor fora do formato deste campo"): `lerCampoDoItem` (`lib/nuvem/caminho.ts`)
+      conferia a marca numa vaga de teste sem `equipado`, e o leitor da mochila (`lib/items.ts:73`) só guarda a marca em
+      vaga equipada (o mesmo caso do "aceso" de 25/11). Conserto: a vaga de teste da forma leva `equipado`; o `aplicar`
+      continua conferindo a vaga inteira contra a ficha. O Worker usa o mesmo leitor: a mudança vai na próxima versão
+      (nada publicado). Vermelhos: a jornada na 1ª rodada ("expected true, received false", com a recusa na tela) e o
+      teste novo de `net/armaPadraoDoJogador.test.ts` ("expected [ 'Valor fora do formato deste campo' ] to deeply equal
+      [ 'ok' ]"). Prova `provas/LC3-03-site-arma-padrao-1280.png`.
+    - **O recorte do 23 e do E6 ("Ficou da LC-2" (i)) conferido e certo:** `semARegra` em `lib/fogFilter.ts:2024`,
+      `net/protocoloDaBatalha.ts`, `seguirCriadas` (56) e `useCatalogoDoSeletor` (111) em `condicoesNoSeletor.ts`, e o
+      `motivoDoNaoAlvoNosSelos` (em `lib/batalha/condicoes.ts`, que a `vistaDoJogador.ts` ainda não chama). Seguem
+      esperando o `net/protocol.ts`.
+    Decisões do Claude (o dono não responde; desfazíveis): (i) "quem pede" no pedido é quem a mesa conhece pela ficha
+    (`nomeDoJogadorDaFicha`: a conta, o nome ligado em Livros › Jogadores, ou o nome da ficha): o "Atribuir" da LAN vale
+    só na sessão e não liga a ficha ao nome, então a jornada aceita "Pedido de Hector" (a ficha) e não "de Bia"; a regra
+    não mudou. (ii) O ajudante da LAN descarta as gravações por padrão de quem já existia (a Arma padrão) e guarda só
+    quando a jornada pede (o 11, que lê no Livros o que a mesa gravou).
+    **Ficou da LC-3b (dono: `programador-frontend`, a próxima etapa da LC-3, antes da L3):**
+    (a) **A medida do ArenaDaLuta no treino do site** (a largura do menu e do painel do bando, sobras do S0): a bancada
+    já existe (`nuvemDeMentira` + `vite.lobby.recreate.config.ts`); falta a ficha com a invocação "quem comanda: o dono"
+    na nuvem falsa, abrir Treino (`/c/:id/treino`), invocar e medir com o `alvoAcimaDoPe` e o `painelLongeDoRegistro` de
+    `e2e/lab-l2-invocacao.spec.ts` (levar os dois para `e2e/helpers` na mesma etapa).
+    (b) **A 6 das Sobras do S0 (o painel do bando pela LAN, 1280 x 800, `alvoAcimaDoPe`)**: o ajudante da LAN já existe;
+    falta a jornada com a invocação na ficha da jogadora (a Armadura Viva das personas do laboratório,
+    `e2e/helpers/laboratorio.ts`) e a vez do bando na tela dela. Junto, a "LAN de ponta a ponta" do bando (Sobras do
+    fechamento 2 da L2).
+    (c) **A conversão dos itens (itens-v2) com a vaga solta de arma:** com o disco gravando, a aventura da jornada da
+    Arma padrão (vagas `tipo: 'corpo'` com `regra.ataque`, sem `itemId`, sem a marca da conversão) passa por
+    `ligarVagaSemItem` (`lib/itens/conversao/ficha.ts:374`), que liga cada vaga a um item novo do tipo Outros e troca o
+    `tipo` da vaga para `outros`: as duas armas deixam de ser arma (`armaPadraoNaBatalha` dá null). A conferir antes de
+    mexer: se aventura de antes da itens-v2 tinha vaga assim (a jornada a monta à mão). Se tiver, a vaga com `regra.ataque`
+    e tipo de arma deveria virar item do mesmo tipo; teste de unidade em `lib/itens/conversao/`.
+    (d) **Livros › Condições a 1280 com a coluna do assistente aberta** (print LC3-02): a coluna do nome do item da lista
+    fica com ~50 px ("Envenen ado") e a pílula "Pedido de Hector" vira um círculo de três linhas. Conserto de CSS na
+    linha da lista (`PaginaCondicoes`), com print antes e depois.
+    (e) Os avisos da sessão LAN ("Bia entrou e está sem personagem…", "Mapa salvo") continuam na tela depois de "Voltar
+    ao início", por cima do Livros (print LC3-02): conferir se devem sair ao fechar a mesa.
+    (f) Continua do M0: a fluidez do rolar até a escolhida no "Abrir a habilidade" do livro (`PaginaItens`) não foi
+    medida; medir pela jornada `e2e/lc2-condicoes-telas.spec.ts` com `medir`.
+    (g) Continuam da LC-3a, sem mudança: o 5 no item ("Ficou da LC-3a" (a)) e o "+ Criar condição nova" nas peças (b).
   - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
@@ -618,7 +679,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
   - **5. O "Ajustar" só existe no selo da técnica.** **FEITO nas peças (LC-2, ad81dd478; caso de robô na M0, a87d66bb0); o item ficou da LC-3a ("Ficou da LC-3a" (a), com o recorte).** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
     o nome" (D9); o item não tem pilhas nem força.
-  - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** **ABERTO: é a LC-3, parte 1 (o ajudante da LAN e a jornada).** Falta a jornada (precisa do jogador da LAN
+  - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** **FEITO (LC-3b, 80c07cc4f: `e2e/lc3-condicao-da-jogadora-pela-lan.spec.ts`; a Arma padrão pelo site em d72dd9193; o ArenaDaLuta ficou, "Ficou da LC-3b" (a)).** Era: Falta a jornada (precisa do jogador da LAN
     com WebSocket de mentira); os dois caminhos já estão em `lib/condicoes/dosJogadores.test.ts` (o fio da LAN e a op
     `mecanicaProposta` do site). A bancada do site com nuvem de mentira serve também a jornada da "Arma padrão" pelo site
     e a medida da largura do menu e do painel do bando no treino do site (`ArenaDaLuta`), sobras do S0 em 30/11 (L2,
