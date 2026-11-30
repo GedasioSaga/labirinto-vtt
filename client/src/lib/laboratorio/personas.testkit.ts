@@ -232,4 +232,15 @@ const socoMagnetico = tecnica('Soco Magnético', vagnBase, (golpe) => ({ ...golp
 export const vagn: PersonaDoLaboratorio = { ficha: comAs(vagnBase, [{ ...socoMagnetico, acumulador: { ...CARGA_DO_VAGN } }]), estilo: 'kit magnético (a pergunta do acumulador)' }
 
 /** As fichas que vão para o disco de mentira da jornada: as personas, a Presa e o Vagn (L4 ACU). */
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha]
+// L5 (GAT): a jornada da Arena. O Ragnar (berserker) com a Sede de Sangue (ao derrubar: cura 30 e age fora da vez), ferido
+// (500 de 600) para a cura aparecer, e o Golpe Sangrento de longe (12 casas: na Arena ninguém precisa andar). O Recruta é o
+// alvo que cai num golpe. Fora das PERSONAS: o estresse e o balanço de sempre não mudam.
+const ragnarBase = base('Ragnar', { forca: 60 }, 600)
+export const ragnar: PersonaDoLaboratorio = {
+  ficha: { ...comAs(ragnarBase, [golpeLivre('Golpe Sangrento', ragnarBase, 70, 12), passivaComGatilho('Sede de Sangue', ragnarBase, { quando: 'aoDerrubar', efeitos: [{ tipo: 'recuperar', recurso: 'hp', valor: 30, turnos: 1 }, { tipo: 'foraDaVez', acao: 'qualquer', deGraca: false }] })]), recursos: { ...ragnarBase.recursos, hp: 500 } },
+  estilo: 'berserker (os gatilhos novos)',
+}
+const recrutaBase = base('Recruta', { agilidade: 1, resistencia: 1 }, 40)
+export const recruta: PersonaDoLaboratorio = { ficha: comAs(recrutaBase, [golpeLivre('Soco', recrutaBase, 5)]), estilo: 'o alvo que cai num golpe' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha]
