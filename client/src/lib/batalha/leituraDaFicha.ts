@@ -693,7 +693,10 @@ function armasDaVaga(vaga: CarriedItem, mochila: readonly CarriedItem[]): ArmaDa
           },
         }
   if (tipo !== 'hibrida' || blocos.golpe === undefined) return [comPente]
-  const golpe = armaDoBloco(`${id}${SUFIXO_DO_GOLPE}`, `${nome} (golpe)`, vaga, blocos.golpe, 'branca', null)
+  const doGolpe = armaDoBloco(`${id}${SUFIXO_DO_GOLPE}`, `${nome} (golpe)`, vaga, blocos.golpe, 'branca', null)
+  // Bugs de 28/11/2026: o golpe tem o teto dele; o item de antes do campo segue o "Alvos" do tiro.
+  const tetoDoGolpe = blocos.golpe.alvos ?? blocos.ataque?.alvos
+  const golpe: ArmaDaFicha = tetoDoGolpe === undefined ? doGolpe : { ...doGolpe, alvos: Math.max(1, tetoDoGolpe) }
   return [comPente, temEfeitoAoAcertar(aoAcertar) ? { ...golpe, aoAcertar } : golpe]
 }
 

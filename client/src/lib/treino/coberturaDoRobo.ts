@@ -223,6 +223,7 @@ export const COBERTURA_DOS_SELOS_COM_REGRA = {
 export const COBERTURA_DOS_ITENS = {
   corpo: SEMPRE,
   fogo: SEMPRE,
+  /** O "Alvos" do tiro e o do golpe (28/11/2026) são teto: o robô acerta 1 (a linha `varios`), dentro de qualquer teto. */
   hibrida: SEMPRE,
   municao: pula(SEM_ITENS),
   arremesso: SEMPRE,

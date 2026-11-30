@@ -128,7 +128,9 @@ function golpeLido(value: unknown): GolpeDoItem | undefined {
   const soma = textoCurto(value.soma)
   const acao = textoCurto(value.acao)
   if (dano === null || soma === null || acao === null) return undefined
-  return { dano, soma, acao, ...alcanceLido(value.alcance) }
+  // O "Alvos" do golpe é aditivo: o item de antes não o tem (segue o do tiro); torto = como ausente.
+  const alvos = value.alvos === undefined ? null : inteiroEntre(value.alvos, 1, ALVOS_MAX)
+  return { dano, soma, acao, ...(alvos === null ? {} : { alvos }), ...alcanceLido(value.alcance) }
 }
 
 function penteLido(value: unknown): PenteDoItem | undefined {

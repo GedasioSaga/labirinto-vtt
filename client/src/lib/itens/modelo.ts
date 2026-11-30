@@ -69,6 +69,11 @@ export type GolpeDoItem = {
   dano: number
   soma: string
   acao: string
+  /**
+   * Quantos alvos o golpe pega; 1 = um só (o padrão do item novo, como o Corpo a corpo). Ausente = o item
+   * de antes deste campo (bugs de 28/11/2026): o golpe segue o "Alvos" do tiro.
+   */
+  alvos?: number
   alcance?: AlcanceNoItem
 }
 

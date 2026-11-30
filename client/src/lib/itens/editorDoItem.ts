@@ -352,7 +352,7 @@ function ataqueDePartida(tipo: TipoDoItem): AtaqueDoItem {
 function blocosQueFaltam(item: BlocosDoItem & Pick<ItemDoCatalogo, 'municoes'>, tipo: TipoDoItem): BlocosDoItem {
   const faltam: BlocosDoItem = {}
   if (TIPOS_QUE_ATACAM.has(tipo) && item.ataque === undefined) faltam.ataque = ataqueDePartida(tipo)
-  if (tipo === 'hibrida' && item.golpe === undefined) faltam.golpe = { dano: 15, soma: '', acao: 'Ação Simples', alcance: ALCANCE_COLADO }
+  if (tipo === 'hibrida' && item.golpe === undefined) faltam.golpe = { dano: 15, soma: '', acao: 'Ação Simples', alvos: 1, alcance: ALCANCE_COLADO }
   if ((tipo === 'fogo' || tipo === 'hibrida') && item.pente === undefined) faltam.pente = { capacidade: 6, aceita: [...(item.municoes ?? [])], recarga: { acao: 'Ação Simples', rodadas: 0 } }
   if (tipo === 'arremesso' && item.arremesso === undefined) faltam.arremesso = { recarga: { acao: 'Ação Livre', rodadas: 0 } }
   if (tipo === 'municao' && item.bala === undefined) faltam.bala = { modo: 'soma', valor: 0 }
@@ -570,7 +570,7 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
       f.push(...frasesDasPecas(item, 'acerto'))
       break
     case 'hibrida':
-      if (item.golpe !== undefined) f.push(`Golpeia: ${ondeAcerta(item.golpe.alcance)} (${item.golpe.acao}). Dano ${danoComSoma(item.golpe.dano, item.golpe.soma, ctx)}, sem gastar bala.`)
+      if (item.golpe !== undefined) f.push(`Golpeia: ${ondeAcerta(item.golpe.alcance)} (${item.golpe.acao}). Dano ${danoComSoma(item.golpe.dano, item.golpe.soma, ctx)}${(item.golpe.alvos ?? item.ataque?.alvos ?? 1) > 1 ? `, em até ${item.golpe.alvos ?? item.ataque?.alvos} alvos` : ''}, sem gastar bala.`)
       tiro()
       f.push(...frasesDasPecas(item, 'acerto'))
       break

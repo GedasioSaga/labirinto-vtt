@@ -15,6 +15,7 @@ import type { AlvoDoAcervo } from '../lib/party'
 import { ALCANCE_DA_LUZ_DO_ITEM_MAX, ALCANCE_DA_LUZ_DO_ITEM_MIN, CORES_SUGERIDAS_DA_LUZ_DO_ITEM, FORCA_DA_LUZ_DO_ITEM_MAX, FORCA_DA_LUZ_DO_ITEM_MIN, LUZ_DO_ITEM_PADRAO } from '../lib/luzDoItem'
 import type { LuzDoItem, PecasDoEfeito } from '../types/map'
 import { NOME_DA_CURA_REDUZIDA } from '../lib/batalha/condicoes'
+import { ALVOS_MAX } from '../lib/batalha/combate'
 import { resumoDoEfeitoDoItem } from '../lib/batalha/mecanica/resumoDoItem'
 import { testeNoBoneco } from '../lib/batalha/aoAcertarDoItem'
 import { novoPersonagem } from '../lib/personagem'
@@ -337,7 +338,7 @@ function CamposDoAtaque({ tipo, ataque, atributos, onMudar }: { tipo: TipoDoItem
         <CampoInteiro rotulo="Dano" valor={ataque.dano} minimo={0} maximo={NUMERO_DO_ITEM_MAX} onChange={(dano) => onMudar({ ...ataque, dano })} />
         <CampoEscolha rotulo="Soma no ataque" valor={ataque.soma} opcoes={[{ valor: '', rotulo: 'Nada' }, ...atributos]} onMudar={(soma) => onMudar({ ...ataque, soma })} />
         <CampoEscolha rotulo="Ação" valor={ataque.acao} opcoes={comoOpcoes(ACOES_DO_ITEM)} onMudar={(acao) => onMudar({ ...ataque, acao })} />
-        <CampoInteiro rotulo="Alvos" valor={ataque.alvos} minimo={1} maximo={6} onChange={(alvos) => onMudar({ ...ataque, alvos })} />
+        <CampoInteiro rotulo="Alvos" valor={ataque.alvos} minimo={1} maximo={ALVOS_MAX} onChange={(alvos) => onMudar({ ...ataque, alvos })} />
       </div>
       <CampoDoAlcance
         valor={forma}
@@ -858,6 +859,8 @@ export function ItemDoCatalogoDialog({ item, novo, alvos, onSalvar, onApagar, on
                 <CampoInteiro rotulo="Dano do golpe" valor={rascunho.golpe.dano} minimo={0} maximo={NUMERO_DO_ITEM_MAX} onChange={(dano) => setRascunho((atual) => (atual.golpe === undefined ? atual : { ...atual, golpe: { ...atual.golpe, dano } }))} />
                 <CampoEscolha rotulo="Soma no golpe" valor={rascunho.golpe.soma} opcoes={[{ valor: '', rotulo: 'Nada' }, ...atributos]} onMudar={(soma) => setRascunho((atual) => (atual.golpe === undefined ? atual : { ...atual, golpe: { ...atual.golpe, soma } }))} />
                 <CampoEscolha rotulo="Ação" valor={rascunho.golpe.acao} opcoes={comoOpcoes(ACOES_DO_ITEM)} onMudar={(acao) => setRascunho((atual) => (atual.golpe === undefined ? atual : { ...atual, golpe: { ...atual.golpe, acao } }))} />
+                {/* Bugs de 28/11/2026: o teto de alvos do golpe; o item de antes, sem ele, mostra o do tiro até mexer. */}
+                <CampoInteiro rotulo="Alvos do golpe" valor={rascunho.golpe.alvos ?? rascunho.ataque?.alvos ?? 1} minimo={1} maximo={ALVOS_MAX} onChange={(alvos) => setRascunho((atual) => (atual.golpe === undefined ? atual : { ...atual, golpe: { ...atual.golpe, alvos } }))} />
               </div>
               <CampoDoAlcance
                 valor={alcanceLido(rascunho.golpe.alcance)}

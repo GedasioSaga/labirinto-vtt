@@ -1,5 +1,6 @@
 import { ITEM_SEM_NOME, itemParaDar, type ItemDoCatalogo } from '../../acervoDeItens'
 import { ABA_DAS_ARMAS, CAMPO_DA_CAPACIDADE, CAMPO_DA_CATEGORIA, CAMPO_DA_QUANTIDADE, CAMPO_DO_EFEITO, lerCategoria, limiteDeArmas, type CategoriaDaArma } from '../../batalha/leituraDaFicha'
+import { ALVOS_MAX } from '../../batalha/combate'
 import { ATAQUE_SEM_ATRIBUTO, ATAQUE_SO_DE_EFEITO } from '../../batalha/formula'
 import { ITEM_DESCRICAO_MAX, ITEM_QUANTIDADE_MAX } from '../../leituraDoItem'
 import { ehRefDeMidia } from '../../midia'
@@ -146,9 +147,14 @@ export function blocosDaArma(cartao: CartaoDaFicha, tipo: TipoDoItem, balas: rea
   // No item, só de efeito é o dano 0 (o "Ao acertar" faz o resto); o número de antes fica no Confira.
   const soDeEfeito = idDoAtributoDoAtaque(atributo) === ID_DO_SO_DE_EFEITO
   if (soDeEfeito && (dano ?? 0) > 0) confira.push({ texto: 'O cartão dizia "Nada" no Soma no ataque (só efeito, sem dano): o dano ficou 0', antes: String(dano), depois: '0', origem })
-  const ataque = { dano: soDeEfeito ? 0 : (dano ?? 0), soma, acao: cortado(texto(cartao, CAMPO_DA_ACAO), 40), alvos: 1, ...(alcance === undefined ? {} : { alcance }) }
+  // Bugs de 28/11/2026: o cartão antigo não dizia quantos alvos e o Atacar dele não tinha teto (só o da batalha).
+  // O item herda esse teto, para a ficha antiga continuar igual; o mestre baixa no Alvos se quiser.
+  const ataque = { dano: soDeEfeito ? 0 : (dano ?? 0), soma, acao: cortado(texto(cartao, CAMPO_DA_ACAO), 40), alvos: ALVOS_MAX, ...(alcance === undefined ? {} : { alcance }) }
   const blocos: BlocosDoItem = {}
-  if (TIPOS_DE_ARMA.has(tipo)) blocos.ataque = ataque
+  if (TIPOS_DE_ARMA.has(tipo)) {
+    blocos.ataque = ataque
+    confira.push({ texto: `O cartão não dizia quantos alvos: ficou ${ALVOS_MAX}, o teto da batalha, como o Atacar de antes; confira os alvos`, depois: String(ALVOS_MAX), origem })
+  }
   if (tipo === 'hibrida') {
     blocos.golpe = { dano: ataque.dano, soma, acao: ataque.acao }
     confira.push({ texto: 'Híbrida: o golpe e o tiro começaram com o mesmo dano; confira os dois', origem })
