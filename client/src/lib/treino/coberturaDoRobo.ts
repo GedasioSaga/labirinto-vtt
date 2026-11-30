@@ -1,6 +1,7 @@
 import type { BatalhaState } from '../../stores/batalha/tipos'
 import type { PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, SaidaDaReacao } from '../batalha/combate'
 import type { SELOS_COM_REGRA } from '../batalha/condicoes'
+import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { FamiliaDaPeca, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta } from '../batalha/mecanica/pecas'
@@ -269,6 +270,16 @@ export const COBERTURA_DAS_SAIDAS = {
   agir: MOTOR,
 } satisfies Record<TipoDaSaida, Cobertura>
 
+/**
+ * Bug do dono (30/11/2026): na saída "pagar OU teste" quem sai pela tela escolhe ("Pagar 25 SP" ou o teste; o host
+ * confere). O robô não manda escolha: o motor paga quando ele tem o recurso e rola quando não tem. O caso: o Agarrado
+ * do Abraço que o robô preso paga para sair (`lib/treino/roboDoAgarrao.test.ts`).
+ */
+export const COBERTURA_DAS_ESCOLHAS_DA_SAIDA = {
+  pagar: SEMPRE,
+  teste: SEMPRE,
+} satisfies Record<EscolhaDaSaida, Cobertura>
+
 /** As de fábrica com regra pelo nome (`SELOS_COM_REGRA`): o motor aplica. */
 export const COBERTURA_DOS_SELOS_COM_REGRA = {
   Atordoado: MOTOR,
@@ -534,6 +545,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   saidas: COBERTURA_DAS_SAIDAS,
+  escolhasDaSaida: COBERTURA_DAS_ESCOLHAS_DA_SAIDA,
   selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
   itens: COBERTURA_DOS_ITENS,
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,

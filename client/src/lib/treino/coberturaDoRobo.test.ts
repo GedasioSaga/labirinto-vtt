@@ -11,6 +11,7 @@ import { REGISTRO_DAS_PECAS } from '../../components/batalha/editor/pecas/regist
 import { criarBatalhaStore } from '../../stores/batalhaFabrica'
 import { tecnicasNoMenu, type TecnicaNoMenu } from '../batalha/acoes'
 import { SELOS_COM_REGRA } from '../batalha/condicoes'
+import { ESCOLHAS_DA_SAIDA } from '../batalha/condicoesNaVez'
 import { COMO_MARCA } from '../batalha/marca'
 import { TIPOS_QUE_BATEM, TIPOS_QUE_CAUSAM } from '../batalha/mecanica/modelo'
 import { CHAVES_DA_INVOCACAO, CHAVES_DO_PEDIDO_DA_CONDICAO, FAMILIAS_DAS_PECAS } from '../batalha/mecanica/pecas'
@@ -66,6 +67,7 @@ describe('o registro de cobertura do robô (B3)', () => {
       ...diferencas('condicao', FAMILIAS_DA_CONDICAO),
       ...diferencas('bloqueios', BLOQUEIOS_DA_CONDICAO),
       ...diferencas('saidas', TIPOS_DE_SAIDA),
+      ...diferencas('escolhasDaSaida', ESCOLHAS_DA_SAIDA),
       ...diferencas('selosComRegra', SELOS_COM_REGRA),
       ...diferencas('itens', TIPOS_DO_ITEM),
       ...diferencas('respostasDaMarca', COMO_MARCA),

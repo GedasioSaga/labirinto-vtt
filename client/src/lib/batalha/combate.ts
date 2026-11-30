@@ -258,8 +258,12 @@ export const TIPOS_DO_LEMBRETE: readonly TipoDoLembrete[] = ['ativar', 'porTurno
  */
 export type PedidoDePassiva =
   | { tipo: 'passiva'; tokenId: string; cartaoId: string; ligar: boolean; alvoTokenId?: string; custo: number | null; selo?: SeloPedido; variante?: string }
-  /** S4: `atributoId` = o atributo escolhido no Aplicar da Preparação para a Batalha (+20); só nela. */
-  | { tipo: 'lembrete'; tokenId: string; cartaoId: string; aplicar: boolean; atributoId?: string }
+  /**
+   * S4: `atributoId` = o atributo escolhido no Aplicar da Preparação para a Batalha (+20); só nela.
+   * Bug do dono (30/11/2026): `sair` = o caminho escolhido no "Tentar sair" da saída "pagar OU teste"; ausente = o
+   * motor escolhe (paga se puder, senão rola), como o NPC e o robô.
+   */
+  | { tipo: 'lembrete'; tokenId: string; cartaoId: string; aplicar: boolean; atributoId?: string; sair?: 'pagar' | 'teste' }
 
 /**
  * Tipos de habilidade F4 (Evolução, seções 3.3 e 4d do plano, decisão 5 do

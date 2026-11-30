@@ -204,6 +204,22 @@ export function textoDaPaga(saida: Pick<SaidaPagando, 'paga' | 'v'>): string {
   return saida.paga === 'sp' ? `${saida.v ?? 0} SP` : `${saida.v ?? 0} de vida`
 }
 
+/** Bug do dono (30/11/2026): o caminho que quem tenta escolheu na saída "pagar OU teste". */
+export type EscolhaDaSaida = 'pagar' | 'teste'
+
+/** As escolhas, para o enum fechado do fio. */
+export const ESCOLHAS_DA_SAIDA: readonly EscolhaDaSaida[] = ['pagar', 'teste']
+
+/**
+ * A escolha vale nesta saída: só na "ou"; "teste" só com o teste (atributo e CD); "pagar" só com o que pagar.
+ * `null` = vale; senão o motivo (o host recusa o pedido, como recusa o teste torto).
+ */
+export function motivoDaEscolha(saida: SaidaPagando, escolha: EscolhaDaSaida, recursos: RecursosDeQuemTenta): string | null {
+  if (saida.como !== 'ou') return 'Esta saída não tem escolha'
+  if (escolha === 'teste') return saida.atr === undefined || saida.cd === undefined ? 'A saída não tem teste' : null
+  return podePagar(saida, recursos) ? null : `Sem ${textoDaPaga(saida)} para pagar`
+}
+
 /** Uma tentativa de sair: o que paga (`null` = nada), se rola o teste, e se sai. */
 export interface Tentativa {
   paga: { recurso: 'sp' | 'vida' | 'acao'; quanto: number } | null
@@ -218,8 +234,10 @@ export interface Tentativa {
  * Tentar sair pela saída (D8, a regra de `comoMarca.ts`): "pagar" só paga; "teste" só rola; "e" paga e
  * rola (sem o que pagar, não tenta); "ou" paga se puder, senão rola (o NPC e o robô fazem o mesmo).
  * `rolar` só é chamado quando o teste rola: o d20 e o modificador de quem tenta no atributo (id do motor).
+ * Bug do dono (30/11/2026): na "ou", quem tenta pela tela ESCOLHE (`escolha`): "pagar" só paga (sem o que
+ * pagar, não sai nem rola); "teste" só rola, mesmo podendo pagar. Sem escolha (o NPC, o robô), como sempre.
  */
-export function tentarSair(saida: SaidaPagando, recursos: RecursosDeQuemTenta, rolar: (atributo: string) => { d20: number; modificador: number }): Tentativa {
+export function tentarSair(saida: SaidaPagando, recursos: RecursosDeQuemTenta, rolar: (atributo: string) => { d20: number; modificador: number }, escolha?: EscolhaDaSaida): Tentativa {
   const pode = podePagar(saida, recursos)
   const paga = { recurso: saida.paga, quanto: saida.paga === 'acao' ? 0 : (saida.v ?? 0) }
   const testar = (): NonNullable<Tentativa['teste']> | null => {
@@ -244,8 +262,10 @@ export function tentarSair(saida: SaidaPagando, recursos: RecursosDeQuemTenta, r
       return teste === null ? { paga, teste: null, sai: true, texto: `paga ${textoDaPaga(saida)}` } : { paga, teste, sai: teste.passou, texto: `paga ${textoDaPaga(saida)} e rola ${doTeste(teste)}` }
     }
     case 'ou': {
-      if (pode) return { paga, teste: null, sai: true, texto: `paga ${textoDaPaga(saida)}` }
+      if (pode && escolha !== 'teste') return { paga, teste: null, sai: true, texto: `paga ${textoDaPaga(saida)}` }
+      if (escolha === 'pagar') return { paga: null, teste: null, sai: false, texto: semPagar }
       const teste = testar()
+      if (escolha === 'teste') return teste === null ? { paga: null, teste: null, sai: false, texto: 'a saída não tem teste' } : { paga: null, teste, sai: teste.passou, texto: `rola ${doTeste(teste)}` }
       return teste === null ? { paga: null, teste: null, sai: false, texto: semPagar } : { paga: null, teste, sai: teste.passou, texto: `sem ${textoDaPaga(saida)}, rola ${doTeste(teste)}` }
     }
   }

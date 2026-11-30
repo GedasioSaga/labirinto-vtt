@@ -1,13 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { CUSTO_MAX, NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, type LembreteDaPassiva, type PedidoDePassiva, type SeloDaBatalha, type SeloPedido } from '../../lib/batalha/combate'
 import { DANO_DO_SANGRAMENTO, ehLembreteDoSangramento, porVezDoLembrete } from '../../lib/batalha/condicoes'
-import { aplicarPassaPeloEscudo, ehLembreteDaSaida, saidasPagandoDe, textoDaPaga, type SaidaPagando } from '../../lib/batalha/condicoesNaVez'
+import { aplicarPassaPeloEscudo, ehLembreteDaSaida, motivoDaEscolha, saidasPagandoDe, textoDaPaga, type EscolhaDaSaida, type RecursosDeQuemTenta, type SaidaPagando } from '../../lib/batalha/condicoesNaVez'
 import { alvoNoMotor } from '../../lib/condicoes/traducao'
 import { ehLembreteDoCustoDaForma, type CustoDaFormaNaTela } from '../../lib/batalha/custoPorTurno'
 import { BONUS_DA_PREPARACAO, NOME_DA_PREPARACAO, ehLembreteDaPreparacao } from '../../lib/batalha/preparacao'
 import { cartaoDaVariante, temEscolha, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
 import { CAMPO_DO_EFEITO, type LeituraDoCusto } from '../../lib/batalha/leituraDaFicha'
 import { gatilhosDaPassiva, passivasDe, passivasLigadas, seloDaPassiva, textoDoPorTurno, type EstadoDaPassiva, type PassivaNaTira } from '../../lib/batalha/passivas'
+import { numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { alvosDeMod, ehNomeDeSelo, selosDoToken } from '../../lib/batalha/selos'
 import type { CartaDaOrdem, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { CombateParaJogador, SaidaParaJogador } from '../../lib/batalha/vistaDoJogador'
@@ -1046,6 +1047,8 @@ export interface LembreteDaRegraNaTela {
   peloEscudo?: boolean
   /** E5: o selo do "Tentar sair" e a saída dele (pagar e/ou teste). Ausente = a tela não recebeu os selos (o texto fica geral). */
   saida?: { nome: string; saida: SaidaPagando }
+  /** Bug do dono (30/11/2026): na saída "pagar OU teste", por que o "Pagar" fica apagado ("Sem 25 SP para pagar"). Ausente = paga (ou a tela não sabe). */
+  semComoPagar?: string
 }
 
 /** "paga 20 SP ou rola Espírito (CD 13)": o "Tentar sair" na tira, com os nomes do sistema. */
@@ -1058,10 +1061,23 @@ function textoDaSaidaPagando(saida: SaidaPagando, sistema: SistemaDeRpg | null):
   return `${paga} ${saida.como === 'e' ? 'e' : 'ou'} ${teste}`
 }
 
+/** Bug do dono (30/11/2026): o SP e a vida de agora do dono do lembrete, para o "Pagar" da saída "ou" (`lembretesNaTela`). */
+export function recursosParaSair(personagem: Personagem | null | undefined, sistema: SistemaDeRpg | null): RecursosDeQuemTenta | undefined {
+  if (personagem === null || personagem === undefined || sistema === null) return undefined
+  return { sp: numeroDoRecurso(personagem, sistema, 'sp'), vida: numeroDoRecurso(personagem, sistema, 'hp') }
+}
+
+/** Bug do dono (30/11/2026): a saída "pagar OU teste" com o teste: os dois botões ("Pagar 25 SP", "Rolar Força (CD 12)"). `null` = um botão só ("Tentar sair"). */
+function botoesDaSaidaOu(saida: SaidaPagando | undefined, sistema: SistemaDeRpg | null): { pagar: string; rolar: string } | null {
+  if (saida === undefined || saida.como !== 'ou' || saida.atr === undefined || saida.cd === undefined) return null
+  const atributo = sistema?.atributos.find((candidato) => candidato.id === alvoNoMotor(saida.atr ?? ''))?.nome ?? saida.atr
+  return { pagar: saida.paga === 'acao' ? 'Pagar a ação simples' : `Pagar ${textoDaPaga(saida)}`, rolar: `Rolar ${atributo} (CD ${saida.cd})` }
+}
+
 export type LembreteNaTela = LembreteDaPassivaNaTela | LembreteDoCustoNaTela | LembreteDaRegraNaTela
 
 /** S4: o lembrete do Sangramento ou da Preparação na tela; `null` = é de passiva ou de forma. */
-export function lembreteDaRegraNaTela(lembrete: LembreteDaPassiva, quem?: string, selos?: readonly SeloDaBatalha[], saidas?: readonly SaidaParaJogador[]): LembreteDaRegraNaTela | null {
+export function lembreteDaRegraNaTela(lembrete: LembreteDaPassiva, quem?: string, selos?: readonly SeloDaBatalha[], saidas?: readonly SaidaParaJogador[], recursos?: RecursosDeQuemTenta): LembreteDaRegraNaTela | null {
   const regra = ehLembreteDoSangramento(lembrete) ? 'sangramento' : ehLembreteDaPreparacao(lembrete) ? 'preparacao' : ehLembreteDaSaida(lembrete) ? 'saida' : null
   if (regra === null) return null
   const item: LembreteDaRegraNaTela = quem === undefined ? { lembrete, regra } : { lembrete, regra, quem }
@@ -1076,6 +1092,11 @@ export function lembreteDaRegraNaTela(lembrete: LembreteDaPassiva, quem?: string
   // E9: a tela do jogador não tem os selos com a regra; o recorte do dono traz o nome e a mesma saída (`SaidaParaJogador`).
   const doRecorte = regra === 'saida' && item.saida === undefined ? saidas?.find((candidata) => candidata.seloId === lembrete.cartaoId) : undefined
   if (doRecorte !== undefined) item.saida = { nome: doRecorte.nome, saida: doRecorte.saida }
+  // Bug do dono (30/11/2026): na "pagar OU teste" o "Pagar" sem o recurso aparece apagado, com o motivo (o host recusa igual).
+  if (item.saida !== undefined && item.saida.saida.como === 'ou' && recursos !== undefined) {
+    const motivo = motivoDaEscolha(item.saida.saida, 'pagar', recursos)
+    if (motivo !== null) item.semComoPagar = motivo
+  }
   return item
 }
 
@@ -1094,10 +1115,12 @@ export function lembretesNaTela(
   selos?: readonly SeloDaBatalha[],
   /** E9: na tela do jogador, o selo e a saída de cada "Tentar sair" dele (`CombateParaJogador.saidas`), no lugar dos selos. */
   saidas?: readonly SaidaParaJogador[],
+  /** Bug do dono (30/11/2026): o SP e a vida do dono agora, para o "Pagar" da saída "ou" apagar sem o recurso. Ausente = não apaga. */
+  recursos?: RecursosDeQuemTenta,
 ): LembreteNaTela[] {
   const itens: LembreteNaTela[] = []
   for (const lembrete of lembretes ?? []) {
-    const daRegra = lembreteDaRegraNaTela(lembrete, quem, selos, saidas)
+    const daRegra = lembreteDaRegraNaTela(lembrete, quem, selos, saidas, recursos)
     if (daRegra !== null) {
       itens.push(daRegra)
       continue
@@ -1197,15 +1220,18 @@ function UmLembreteDaRegra({ item, sistema, aplicarLivre, esperando, onPedir }: 
   const sangra = regra === 'sangramento'
   // E5 (D8): o "Tentar sair" o próprio dono responde (jogador ou mestre), como a marca.
   const sair = regra === 'saida'
+  // Bug do dono (30/11/2026): a saída "pagar OU teste" dá as duas escolhas, cada uma o seu botão.
+  const ou = sair ? botoesDaSaidaOu(item.saida?.saida, sistema) : null
   const decide = !sangra || aplicarLivre === true
   const motivo = sangra || sair || atributoId !== '' ? null : 'Escolha o atributo que ganha +20'
-  const pedir = (aplicar: boolean) => {
+  const pedir = (aplicar: boolean, escolha?: EscolhaDaSaida) => {
     if (esperando) return
     if (aplicar && motivo !== null) {
       setErro(motivo)
       return
     }
     const pedido: PedidoDePassiva = { tipo: 'lembrete', tokenId: lembrete.tokenId, cartaoId: lembrete.cartaoId, aplicar }
+    if (aplicar && escolha !== undefined) pedido.sair = escolha
     if (aplicar && !sangra && !sair) pedido.atributoId = atributoId
     const saiu = onPedir(pedido)
     setErro(saiu ? null : 'Não saiu: sem conexão com o mestre, ou o lembrete já foi respondido.')
@@ -1254,13 +1280,29 @@ function UmLembreteDaRegra({ item, sistema, aplicarLivre, esperando, onPedir }: 
       )}
       {decide && (
         <div className="bt-lembrete__acoes" role="group" aria-labelledby={`${id}-texto`}>
-          <button type="button" className="bt-botao bt-botao--passiva" disabled={esperando || motivo !== null} aria-describedby={motivo === null ? undefined : `${id}-motivo`} onClick={() => pedir(true)}>
-            {sangra ? `Aplicar · -${item.porVez?.dano ?? DANO_DO_SANGRAMENTO} HP` : sair ? 'Tentar sair' : `Fazer (+${BONUS_DA_PREPARACAO})`}
-          </button>
+          {ou === null ? (
+            <button type="button" className="bt-botao bt-botao--passiva" disabled={esperando || motivo !== null} aria-describedby={motivo === null ? undefined : `${id}-motivo`} onClick={() => pedir(true)}>
+              {sangra ? `Aplicar · -${item.porVez?.dano ?? DANO_DO_SANGRAMENTO} HP` : sair ? 'Tentar sair' : `Fazer (+${BONUS_DA_PREPARACAO})`}
+            </button>
+          ) : (
+            <>
+              <button type="button" className="bt-botao bt-botao--passiva" disabled={esperando || item.semComoPagar !== undefined} aria-describedby={item.semComoPagar === undefined ? undefined : `${id}-sem`} onClick={() => pedir(true, 'pagar')}>
+                {ou.pagar}
+              </button>
+              <button type="button" className="bt-botao bt-botao--passiva" disabled={esperando} onClick={() => pedir(true, 'teste')}>
+                {ou.rolar}
+              </button>
+            </>
+          )}
           <button type="button" className="bt-botao" disabled={esperando} onClick={() => pedir(false)}>
             {sangra ? 'Pular' : 'Agora não'}
           </button>
         </div>
+      )}
+      {ou !== null && item.semComoPagar !== undefined && (
+        <p className="bt-lembrete__motivo" id={`${id}-sem`}>
+          {item.semComoPagar}
+        </p>
       )}
       {motivo !== null && (
         <p className="bt-lembrete__motivo" id={`${id}-motivo`}>

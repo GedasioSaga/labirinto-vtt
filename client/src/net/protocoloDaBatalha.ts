@@ -848,9 +848,11 @@ export function lerPedidoDePassiva(value: unknown): PedidoDePassiva | null {
     }
     case 'lembrete': {
       // Conserto das fichas F1 (S4): a Preparação para a Batalha manda o atributo escolhido.
-      const { atributoId } = value
+      const { atributoId, sair } = value
       if (typeof value.aplicar !== 'boolean' || (atributoId !== undefined && !ehAlvoDeMod(atributoId))) return null
-      return { tipo: 'lembrete', tokenId, cartaoId, aplicar: value.aplicar, ...(atributoId === undefined ? {} : { atributoId }) }
+      // Bug do dono (30/11/2026): o caminho escolhido no "Tentar sair" da saída "pagar OU teste" (enum fechado).
+      if (sair !== undefined && sair !== 'pagar' && sair !== 'teste') return null
+      return { tipo: 'lembrete', tokenId, cartaoId, aplicar: value.aplicar, ...(atributoId === undefined ? {} : { atributoId }), ...(sair === undefined ? {} : { sair }) }
     }
     default:
       return null

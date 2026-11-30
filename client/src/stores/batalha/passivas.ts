@@ -34,7 +34,7 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { formaDaFicha } from '../../lib/batalha/transformacao'
 import { ehLembreteDoSangramento, porVezDoLembrete, selosQueSaemCom, textoDasSaidasDoSelo, travaDoToken, verboDoPorVez } from '../../lib/batalha/condicoes'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
-import { aplicarPassaPeloEscudo, ehLembreteDaSaida, saidasPagandoDe, tentarSair } from '../../lib/batalha/condicoesNaVez'
+import { aplicarPassaPeloEscudo, ehLembreteDaSaida, motivoDaEscolha, saidasPagandoDe, tentarSair, type EscolhaDaSaida } from '../../lib/batalha/condicoesNaVez'
 import { ajusteDoRecurso, numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { ehLembreteDaPreparacao, NOME_DA_PREPARACAO, seloDaPreparacao } from '../../lib/batalha/preparacao'
 import { danoComAsReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
@@ -123,7 +123,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     const quem = nomeDoTokenNa(turnos, personagens)(carta.tokenId)
     const partes: Reversao[] = [{ tipo: 'combate', personagemId, antes: combateAntes, depois: semOLembrete }]
     // Rework das condições (D8, E5): o "Tentar sair" de um selo, pagando e/ou com teste; o jogador dono também responde.
-    if (ehLembreteDaSaida(lembrete)) return tentarSairDoSelo(sceneKey, cena, autor, carta, personagemId, lembrete, partes, comCombate)
+    if (ehLembreteDaSaida(lembrete)) return tentarSairDoSelo(sceneKey, cena, autor, carta, personagemId, lembrete, partes, comCombate, pedido.sair)
     if (sangramento) {
       // F2 (fatia A): quanto tira (Sangrando 10, Queimando N) e o verbo da linha vêm do selo, ou do lembrete se o selo já saiu no fim da vez.
       const { nome, dano: gravado } = porVezDoLembrete(lembrete, turnos.selos)
@@ -201,6 +201,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     lembrete: LembreteDaPassiva,
     partes: Reversao[],
     comCombate: (base: TurnosDaCena) => TurnosDaCena,
+    escolha?: EscolhaDaSaida,
   ): boolean => {
     const { turnos } = cena
     const { personagens, sistema } = mesaDoRpg()
@@ -214,7 +215,9 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     // Nº 5 das pendências do rework: "pagar a ação" só com a Simples sobrando na vez, e ela fica gasta (o Enraizado não sai de graça).
     const simples = cabeAcao(acoesDaCarta({ turnos, carta, personagem, sistema, regras: cena.regras }), 'simples')
     const recursos = { sp: numeroDoRecurso(personagem, sistema, 'sp'), vida: numeroDoRecurso(personagem, sistema, 'hp'), simples }
-    const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalha(turnos.selos, carta.tokenId)) }))
+    // Bug do dono (30/11/2026): a escolha da tela ("Pagar 25 SP" ou o teste) é conferida aqui; a que não vale é recusada (o lembrete fica).
+    if (escolha !== undefined && motivoDaEscolha(saida, escolha, recursos) !== null) return false
+    const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalha(turnos.selos, carta.tokenId)) }), escolha)
     const paga = tentativa.paga
     if (paga !== null && paga.recurso !== 'acao' && paga.quanto > 0) {
       const qual = paga.recurso === 'sp' ? 'sp' : 'hp'

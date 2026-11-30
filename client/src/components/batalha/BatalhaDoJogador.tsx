@@ -31,7 +31,7 @@ import { escolhaDaAjuda, type EscolhaDaAjuda } from '../../lib/batalha/requisito
 import { motivoDosRequisitosNoMenu } from '../../lib/batalha/requisitos/portao'
 import type { RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
 import { medidoresDaFicha, nivelNosSelos, perguntasDosRequisitos, reacoesComOBloqueio, reacoesComOsRequisitos } from './requisitosNoMenu'
-import { LembretesDaPassiva, lembretesNaTela, passivasNoRecorte, type LembreteNaTela } from './PassivasDaBatalha'
+import { LembretesDaPassiva, lembretesNaTela, passivasNoRecorte, recursosParaSair, type LembreteNaTela } from './PassivasDaBatalha'
 import type { ConexaoDaBatalha } from './pedidosDaVez'
 import './batalha.css'
 import './combate.css'
@@ -353,7 +353,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
       // U1: os alvos do lembrete do ponto de vista do DONO da passiva (na Arena, cada lado vê o outro como o outro lado).
       const cartaDoDono = estado.cartas.find((carta) => carta.tokenId === primeiro.tokenId && carta.bando === undefined) ?? null
       // E9 (rework das condições): o "Tentar sair" diz qual selo e como sai pelo que o recorte do dono traz (`meu.saidas`).
-      itens.push(...lembretesNaTela(meu.lembretes, passivas, alvosPara(cartaDoDono), varios ? nomeDe(primeiro.tokenId) : undefined, custosDasFormasNaTela(dele, sistema), undefined, meu.saidas))
+      // Bug do dono (30/11/2026): o SP dele agora, para o "Pagar" da saída "pagar OU teste" apagar sem o recurso.
+      itens.push(...lembretesNaTela(meu.lembretes, passivas, alvosPara(cartaDoDono), varios ? nomeDe(primeiro.tokenId) : undefined, custosDasFormasNaTela(dele, sistema), undefined, meu.saidas, recursosParaSair(dele, sistema)))
     }
     return itens
   }, [comPassiva, estado.meus, estado.rodada, estado.cartas, meus, sistema, alvosPara, nomeDe])
