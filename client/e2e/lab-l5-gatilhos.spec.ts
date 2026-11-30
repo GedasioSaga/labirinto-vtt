@@ -44,8 +44,12 @@ test('na Arena, o Ragnar derruba o Recruta: a Sede de Sangue cura 30 e dá a aç
   await page.screenshot({ path: `${PROVAS}/L5-GAT-01-sede-de-sangue-ao-derrubar-1280.png` })
 
   // O Desfazer da linha da passiva volta a vida do Ragnar.
+  // R0 (auditor do bloco 6, achado 6): o Desfazer tira também a ação fora da vez que a passiva deu, não só a cura.
+  const guardada = page.getByText(/Guardado \(Sede de Sangue de Ragnar\)/)
+  await expect(guardada.first()).toBeVisible()
   await linha.getByRole('button', { name: /^Desfazer: / }).click()
   await expect(cartaDe('Ragnar', '500 de 600')).toBeVisible()
+  await expect(guardada).toHaveCount(0)
 })
 
 /** Passa a vez (o botão do mestre) até chegar a de `nome`: a ordem da Arena sai do sorteio. */

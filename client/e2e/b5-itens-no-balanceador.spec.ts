@@ -89,6 +89,8 @@ test('as opções da B5 no menu; a Poção da mochila entra na luta e, com os co
   await expect(maisUsadas).toBeVisible({ timeout: 180_000 })
   const fora = page.getByRole('region', { name: /O que ficou de fora/ })
   await expect(page.getByText(/Poção Pequena \(/)).toHaveCount(0)
+  // R0 (auditor do bloco 6, achado 6): e ela aparece entre as técnicas mais usadas (o robô bebeu), não só fora da lista de fora.
+  await expect(maisUsadas).toContainText('Poção Pequena')
 
   // Desligar os consumíveis: o resultado de antes fica velho; o teste novo diz que a Poção ficou de fora e por quê.
   await consumiveis.click()
