@@ -16,10 +16,10 @@ import {
   type FichaNaGrade,
 } from '../lib/arena/grade'
 import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../lib/arena/invocados'
-import { comEscolha, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
+import { comEscolha, comRecuperacaoNaRodada, judgeDoArbitro, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
 import { passoDoBoneco, reacaoDosInvocados, type PassoDoBoneco } from '../lib/arena/reacaoDoBoneco'
-import { ajustesDaRecuperacao, recursosQueEnchem, textoDaRecuperacao, type FichaRecuperada, type OrigemDaRecuperacao, type RecursoQueEnche } from '../lib/arena/recuperar'
+import { ajustesDaRecuperacao, recursosQueEnchem, textoDaRecuperacao, tokensQueRecuperamNaRodada, type FichaRecuperada, type OrigemDaRecuperacao, type RecursoQueEnche } from '../lib/arena/recuperar'
 import {
   BONECO_PADRAO,
   CENA_DA_ARENA,
@@ -625,6 +625,14 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
       agendarOBoneco()
     },
 
+    ligarRecuperacaoNaRodada: (quem, liga) => {
+      // Na montagem e na luta (a montagem fica guardada na luta): sem linha no registro, vale na próxima rodada nova.
+      const sessao = get().sessao
+      if (sessao === null) return
+      const montagem = comRecuperacaoNaRodada(sessao.montagem, quem, liga)
+      if (montagem !== sessao.montagem) set({ sessao: { ...sessao, montagem } })
+    },
+
     recomecar: (fichas) => {
       const sessao = get().sessao
       return sessao === null ? false : comecar(sessao, fichas)
@@ -652,21 +660,23 @@ batalhaDaArena.subscribe((estado, anterior) => {
   guardarNomesDosGolpes(cena.efeitos)
   const antes = anterior.cenas[CENA_DA_ARENA]
   if (antes !== undefined && antes.registro !== cena.registro) congelarOsQueSairam(antes.registro, cena.registro, cena.turnos.golpes)
-  if (antes !== undefined && cena.turnos.rodada > antes.turnos.rodada) recuperarOBonecoNaRodada(cena.turnos.rodada)
+  if (antes !== undefined && cena.turnos.rodada > antes.turnos.rodada) recuperarNaRodada(cena.turnos.rodada)
   agendarOBoneco()
 })
 
 /**
- * O "Recupera tudo no começo de cada rodada" do Judge (pedido de 30/11/2026): a rodada subiu com o ajuste ligado = o
- * Judge volta ao HP e ao Escudo cheios, numa linha curta. Numa microtarefa, depois da ação que virou a rodada: ela ainda
- * escreve as linhas do começo da vez (e as junta ao Desfazer dela); a recuperação entra depois, numa linha própria.
- * A rodada já mudou de novo (o Desfazer da vez) ou o ajuste desligou: nada.
+ * O "Recupera tudo no começo de cada rodada" (pedido de 30/11/2026): a rodada subiu = quem tem a chave ligada volta ao
+ * HP, SP e Escudo cheios, numa linha curta só (`tokensQueRecuperamNaRodada`: o Judge com a chave dele; P5, no modo
+ * "Dois lados", a ficha com a chave do menu da carta ou a luta inteira). Numa microtarefa, depois da ação que virou a
+ * rodada: ela ainda escreve as linhas do começo da vez (e as junta ao Desfazer dela); a recuperação entra depois, numa
+ * linha própria. A rodada já mudou de novo (o Desfazer da vez) ou ninguém tem a chave: nada.
  */
-function recuperarOBonecoNaRodada(rodada: number): void {
+function recuperarNaRodada(rodada: number): void {
   queueMicrotask(() => {
-    const boneco = useArenaStore.getState().sessao?.boneco ?? null
-    if (boneco === null || boneco.recuperaACadaRodada !== true || batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.rodada !== rodada) return
-    recuperarNaArena([boneco.tokenId], 'rodada')
+    const sessao = useArenaStore.getState().sessao
+    if (sessao === null || batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.rodada !== rodada) return
+    const tokenIds = tokensQueRecuperamNaRodada(sessao)
+    if (tokenIds.length > 0) recuperarNaArena(tokenIds, 'rodada')
   })
 }
 

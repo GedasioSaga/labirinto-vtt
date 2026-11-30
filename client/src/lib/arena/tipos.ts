@@ -57,7 +57,16 @@ export interface EscolhaNaMontagem {
   lado: LadoDaArena
   /** Quantas cópias dela no lado: 1..`VEZES_MAX`. */
   vezes: number
+  /**
+   * P5 (pedido de 30/11/2026, modo "Dois lados"): no começo de cada rodada nova as cópias dela neste lado voltam ao HP,
+   * SP e Escudo cheios (`tokensQueRecuperamNaRodada`, `lib/arena/recuperar.ts`). Liga no menu da carta, na luta; fica na
+   * montagem, então o Recomeçar e o Voltar à montagem guardam. Ausente = desligado.
+   */
+  recuperaACadaRodada?: boolean
 }
+
+/** P5: de quem é a chave "Recupera tudo no começo de cada rodada": de uma ficha num lado (todas as cópias dela) ou da luta inteira. */
+export type QuemRecuperaNaRodada = 'todos' | { personagemId: string; lado: LadoDaArena }
 
 /** Como o boneco reage ao golpe: rola o d20 com o modificador e escolhe sozinho a melhor defesa, ou não reage. */
 export type ReacaoDoBoneco = 'd20' | 'parado'
@@ -86,6 +95,12 @@ export interface MontagemDaArena {
   escolhas: EscolhaNaMontagem[]
   grade: TamanhoDaGrade
   boneco: AjustesDoBoneco
+  /**
+   * P5 (pedido de 30/11/2026): só no modo "lados", a luta inteira (os dois lados, com companions e invocados) volta ao
+   * HP, SP e Escudo cheios no começo de cada rodada nova. No modo "boneco" fica guardado e não vale (o Judge tem a
+   * chave dele, `AjustesDoBoneco.recuperaACadaRodada`). Ausente = desligado.
+   */
+  recuperaTodosACadaRodada?: boolean
 }
 
 /** O boneco na luta: a ficha e o token dele, com os ajustes de agora. */
@@ -173,6 +188,11 @@ export interface AcoesDaArena {
   moverFicha: (tokenId: string, x: number, y: number) => boolean
   /** Ajusta o boneco: na montagem, guarda; na luta, troca a cópia dele direto (sem linha no registro). */
   ajustarBoneco: (ajuste: Partial<AjustesDoBoneco>) => void
+  /**
+   * P5: liga ou desliga o "Recupera tudo no começo de cada rodada" de `quem` (`comRecuperacaoNaRodada`). Na montagem e
+   * na luta; sem linha no registro (como os ajustes do Judge); vale a partir da próxima rodada nova.
+   */
+  ligarRecuperacaoNaRodada: (quem: QuemRecuperaNaRodada, liga: boolean) => void
   /** Recomeçar (sem confirmação, decisão 6): copia de novo de `fichas`, mesma montagem, posições iniciais, placar zerado, batalha religada. */
   recomecar: (fichas: readonly Personagem[]) => boolean
   /** Desliga a batalha da arena e volta à montagem (as escolhas ficam). */

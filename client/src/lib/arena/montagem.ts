@@ -15,7 +15,7 @@ import {
   type GradeDaArena,
   type LadoDaArena,
 } from './grade'
-import { FICHAS_POR_LADO_MAX, type ModoDaArena, type MontagemDaArena } from './tipos'
+import { FICHAS_POR_LADO_MAX, type EscolhaNaMontagem, type ModoDaArena, type MontagemDaArena, type QuemRecuperaNaRodada, type SessaoDaArena } from './tipos'
 
 /**
  * A MONTAGEM DA ARENA (seção 4.3 do plano): as escolhas da página (quem entra
@@ -59,6 +59,29 @@ export function comEscolha(montagem: MontagemDaArena, personagemId: string, lado
 export function semEscolha(montagem: MontagemDaArena, personagemId: string, lado: LadoDaArena): MontagemDaArena {
   const escolhas = montagem.escolhas.filter((escolha) => !(escolha.personagemId === personagemId && escolha.lado === lado))
   return escolhas.length === montagem.escolhas.length ? montagem : { ...montagem, escolhas }
+}
+
+/**
+ * P5 (pedido de 30/11/2026): a montagem com o "Recupera tudo no começo de cada rodada" de `quem` ligado ou desligado.
+ * Uma ficha: a escolha dela naquele lado (todas as cópias); a escolha que não existe ou já está assim = a MESMA montagem.
+ */
+export function comRecuperacaoNaRodada(montagem: MontagemDaArena, quem: QuemRecuperaNaRodada, liga: boolean): MontagemDaArena {
+  if (quem === 'todos') return (montagem.recuperaTodosACadaRodada === true) === liga ? montagem : { ...montagem, recuperaTodosACadaRodada: liga }
+  const atual = montagem.escolhas.find((escolha) => escolha.personagemId === quem.personagemId && escolha.lado === quem.lado)
+  if (atual === undefined || (atual.recuperaACadaRodada === true) === liga) return montagem
+  return { ...montagem, escolhas: montagem.escolhas.map((escolha) => (escolha === atual ? { ...escolha, recuperaACadaRodada: liga } : escolha)) }
+}
+
+/**
+ * A escolha da montagem de onde veio a ficha do palco: a cópia diz a ficha real (`origemDe`), o token diz o lado
+ * (`ladoDe`). O boneco, o token sem ficha e a cópia que não veio de uma escolha daquele lado (companion, invocado): nenhuma.
+ */
+export function escolhaDoToken(sessao: Pick<SessaoDaArena, 'montagem' | 'tokens' | 'origemDe' | 'ladoDe'>, tokenId: string): EscolhaNaMontagem | undefined {
+  const token = sessao.tokens.find((candidato) => candidato.id === tokenId)
+  const lado = sessao.ladoDe[tokenId]
+  const origem = token === undefined || token.characterId === null ? undefined : sessao.origemDe[token.characterId]
+  if (origem === undefined || lado === undefined || lado === 'boneco') return undefined
+  return sessao.montagem.escolhas.find((escolha) => escolha.personagemId === origem && escolha.lado === lado)
 }
 
 /** Dá para "Começar o teste"? Dois lados: 1 de cada; contra o boneco: 1 no Lado A. Conta só as fichas que ainda existem. */

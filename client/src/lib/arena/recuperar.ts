@@ -5,7 +5,8 @@ import { bonusDaRoupa } from '../mochila/bonusDaRoupa'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { RecursoDoSistema, SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida } from '../vidaDaFicha'
-import { VIDA_INFINITA } from './tipos'
+import { escolhaDoToken } from './montagem'
+import { VIDA_INFINITA, type SessaoDaArena } from './tipos'
 
 /**
  * RECUPERAR NA ARENA (pedido do dono de 30/11/2026: "na Arena não tem uma
@@ -73,6 +74,22 @@ export function recursosQueEnchem(personagem: Personagem, sistema: SistemaDeRpg)
   const sp = recursoDoCusto(sistema, 'sp')
   const itens = [recursoComMaximo(personagem, sistema, vida), sp === null || sp.id === vida?.id ? null : recursoComMaximo(personagem, sistema, sp), escudoQueEnche(personagem, sistema)]
   return itens.filter((item): item is RecursoQueEnche => item !== null)
+}
+
+/**
+ * Quem recupera no começo de uma rodada nova (as fichas do palco, na ordem do palco):
+ * - o Judge-boneco, com a chave dele (`AjustesDoBoneco.recuperaACadaRodada`);
+ * - no modo "lados" com a luta inteira ligada (P5, pedido de 30/11/2026): toda ficha do palco, companions e invocados também;
+ * - senão, as fichas cuja escolha da montagem tem a chave ligada (P5: todas as cópias dela naquele lado).
+ * Quem já está cheio entra na lista; `recuperarNaArena` pula.
+ */
+export function tokensQueRecuperamNaRodada(sessao: SessaoDaArena): string[] {
+  const todos = sessao.montagem.modo === 'lados' && sessao.montagem.recuperaTodosACadaRodada === true
+  const recupera = (tokenId: string): boolean => {
+    if (sessao.boneco !== null && tokenId === sessao.boneco.tokenId) return sessao.boneco.recuperaACadaRodada === true
+    return todos || escolhaDoToken(sessao, tokenId)?.recuperaACadaRodada === true
+  }
+  return sessao.tokens.filter((token) => token.characterId !== null && recupera(token.id)).map((token) => token.id)
 }
 
 /** Os ajustes que a mesa grava: cada recurso no máximo. */

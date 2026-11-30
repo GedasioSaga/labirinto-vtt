@@ -96,4 +96,46 @@ describe('arena: Recuperar', () => {
     expect(copiaDe('Judge').recursos).toMatchObject({ hp: 100, escudo: 20 })
     expect(cena().registro.at(-1)?.texto).toBe(`Judge recuperou tudo no começo da rodada ${rodada + 1}`)
   })
+
+  it('Dois lados (P5): a chave do Vincent recupera só ele na rodada nova; a da luta inteira, os dois numa linha', async () => {
+    const arena = useArenaStore.getState()
+    arena.abrir(ID_ONE_PIECE)
+    arena.escolher(VINCENT.id, 'a')
+    arena.escolher(SIEGFRIED.id, 'b')
+    expect(useArenaStore.getState().lutar([VINCENT, SIEGFRIED])).toBe(true)
+    // Valores novos a cada vez: o ajuste que não muda nada devolve `false`.
+    const machucarOsDois = (hp: number, sp: number) => {
+      for (const nome of ['Vincent G.', 'Siegfried']) {
+        const mudancas: MudancaDoAjuste[] = [
+          { tipo: 'atual', recursoId: 'hp', valor: hp },
+          { tipo: 'atual', recursoId: 'sp', valor: sp },
+        ]
+        expect(batalhaDaArena.getState().ajustar(CENA_DA_ARENA, AUTOR_DA_ARENA, { tokenId: tokenDe(nome), mudancas })).toBe(true)
+      }
+    }
+    const virarARodada = async (): Promise<number> => {
+      const rodada = cena().turnos.rodada
+      for (let passe = 0; passe < 4 && cena().turnos.rodada === rodada; passe += 1) batalhaDaArena.getState().passarVez(CENA_DA_ARENA, AUTOR_DA_ARENA)
+      expect(cena().turnos.rodada).toBe(rodada + 1)
+      // A recuperação entra numa microtarefa, depois da ação que virou a rodada.
+      await Promise.resolve()
+      return rodada + 1
+    }
+
+    // A chave de uma ficha (o menu da carta, na luta): só o Vincent volta cheio.
+    useArenaStore.getState().ligarRecuperacaoNaRodada({ personagemId: VINCENT.id, lado: 'a' }, true)
+    machucarOsDois(450, 5)
+    let rodada = await virarARodada()
+    expect(copiaDe('Vincent G.').recursos).toMatchObject({ hp: 600, sp: 60 })
+    expect(copiaDe('Siegfried').recursos).toMatchObject({ hp: 450, sp: 5 })
+    expect(cena().registro.at(-1)?.texto).toBe(`Vincent G. recuperou tudo no começo da rodada ${rodada}`)
+
+    // A luta inteira (a chave da barra): os dois, numa linha só.
+    useArenaStore.getState().ligarRecuperacaoNaRodada('todos', true)
+    machucarOsDois(400, 4)
+    rodada = await virarARodada()
+    expect(copiaDe('Vincent G.').recursos).toMatchObject({ hp: 600, sp: 60 })
+    expect(copiaDe('Siegfried').recursos).toMatchObject({ hp: 600, sp: 60 })
+    expect(cena().registro.at(-1)?.texto).toBe(`Vincent G., Siegfried recuperaram tudo no começo da rodada ${rodada}`)
+  })
 })
