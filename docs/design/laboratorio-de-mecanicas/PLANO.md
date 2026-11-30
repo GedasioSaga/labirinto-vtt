@@ -263,11 +263,12 @@ robô dela precisa.
 | 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); era antes da L3, que mexe em condição. **EM ANDAMENTO** (LC-3a e LC-3b feitas em parte); a L3 passou na frente em 30/11 sem nota (achado do auditor do bloco 3, N0): o resto vai para a nº 7b |
 | 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 (FEITA 30/11: DEV `601a6af38`, FORA `75cf047b2`, GUA `e85570882`; as sobras foram para a L5) |
 | 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
-| 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim. **Posição:** era "logo depois da 7b"; a 8, a 9 e a 9a passaram na frente em 30/11 sem nota (achado 2 do auditor do bloco 4). Decisão do Claude: feita na etapa N1 (30/11), depois da 9a e antes da 9b. **FEITA em parte na N1 (30/11: `831fa3a96`, `61fc8ce0f`, `0aa9aa21a`)**: (b) a (f) e o "TRANSFORMAÇÃO" das sobras da L3; **falta só a (a)**, a medida do ArenaDaLuta no treino do site, que fica aqui na 7c, para a próxima etapa, antes da 9b ("Ficou da LC-3c" (a), com o caminho) |
+| 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim. **Posição:** era "logo depois da 7b"; a 8, a 9 e a 9a passaram na frente em 30/11 sem nota (achado 2 do auditor do bloco 4). Decisão do Claude: feita na etapa N1 (30/11), depois da 9a e antes da 9b. **FEITA em parte na N1 (30/11: `831fa3a96`, `61fc8ce0f`, `0aa9aa21a`)**: (b) a (f) e o "TRANSFORMAÇÃO" das sobras da L3. A (a) ficou "antes da 9b", mas a 9b passou na frente sem nota (achado 3 do auditor do bloco 5); decisão do Claude: feita na Q1, logo depois do bloco 5. **(a) FEITA na Q1 (30/11, `826c09e9a`)**, com o painel do bando fora porque o site não invoca (D7; a jornada confere o motivo). **7c FEITA, menos as sobras 1 e 10 da AGR** (prints de layout do editor das peças Dano e cura, Efeito na vez, Agarrão, "contra" e "A espera começa"), **ABERTAS aqui, dono `programador-frontend`, a próxima etapa da fila** ("Ficou da LC-3c", "Nº 7c na etapa N1") |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA em parte (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram, mas o "Pronto quando" da L4 não está cumprido (a passiva que liga e desliga, as variáveis na cura, na CD e no custo, a outra metade do teste (1) e a jornada da Arena); o resto vai para a nº 9b (achado 1 do auditor do bloco 4) |
 | 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`), **P1 partes 2 a 5 e P3 FEITAS** (`318697b7b`, `143245454`). **AGR FEITA (30/11)**; sobras com dono em §6, AGR |
 | 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **SOS 1 e 2 FEITOS, SOS 3 em parte (30/11, `f8549d4f2`, `0953aa5be`)**. **FOR 1 e 2 (a cura), EMQ 1 e 2, ACU 5 e o achado 5 FEITOS (30/11, `e8c3cae94`, `f02a13afd`, `bb5634a0c`, `719de69e0`)**. Seguem abertos, com dono, na lista do §6 ("Ficou da 9b-FOR/EMQ/ACU"): o SOS 4, as sobras "Ficou da 9b-SOS" (a) a (g), o "do alvo" na CD, FOR 3 e 4, EMQ 3 e 4, ACU 1 a 4. **A 9b e a L4 seguem FEITAS em parte** (o "Pronto quando" conferido item a item no §6) |
+| 9c | **Q0 e Q1** as lacunas do auditor do bloco 5 (NECESSITA TRABALHO, 7 achados) | 9b | decisão do Claude (30/11): logo depois do bloco 5, antes da 10. **Q0** (achados 1 e 2: o passo 3 determinístico da jornada `agarrao-ligado-arrasta-e-solta` e o lembrete da saída que ficava sem a condição, `PassivasDaBatalha.tsx`): em paralelo, sem resultado quando a Q1 fechou; **a etapa seguinte marca** (os 6 arquivos dela seguiam sem commit na árvore: a jornada do agarrão, `arena.css`, `PassivasDaBatalha.tsx`, `condicoesNaVez.ts`, `vistaDoJogador.ts`, `batalhaNoHost.tentarSairDoJogador.test.ts`). **Q1 FEITA (30/11)**: (3) a 7c(a) em `826c09e9a`; (4) a mira a 1280 em `e183309d2`; (5) as sobras da AGR copiadas e (6) as linhas vermelhas dos testes da AGR, no commit da documentação desta linha (AGR, "Copiadas" e "Linhas vermelhas"); (7) a cobertura em `41fdaab76` (§6, AGR, "Achado 7") |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -761,15 +762,41 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
       e o "Mov 0/2" sumia nele. A linha do membro do bando ganha fundo cheio por baixo do tom de sempre (`combate.css`).
       Print `provas/LC3c-03-bando-pela-lan-1280.png` refeito; o Atacar mediu {longtask_max_ms 0, inp_ms 16,
       frame_p95_ms 8,5}.
-    - **(a) ABERTO (dono: `programador-frontend`, na próxima etapa, logo depois desta N1 e antes da nº 9b):** a medida
-      do ArenaDaLuta no treino do site com `alvoAcimaDoPe` e `painelLongeDoRegistro`. Não coube no orçamento de passos da
-      N1. O caminho, lido no código: o site do Lobby (`vite.lobby.recreate.config.ts`, porta própria) com a nuvem falsa
+    - **(a) FEITO na Q1 (30/11, `826c09e9a`; posição: a 9b passou na frente dela sem nota, achado 3 do auditor do bloco
+      5; decisão do Claude: feita na Q1, logo depois do bloco 5):** jornada só de cliques
+      `e2e/lc3c-arena-do-treino-do-site.spec.ts` (site do Lobby, nuvem de mentira, `/c/camp_7c/treino`, Luta turno a turno,
+      Kael contra o Judge, 1280 x 800, Registro aberto): o menu da vez e a mira do Atacar (Mão nua) ficam à esquerda do
+      Registro (`longeDoRegistro`), o cartaz do Judge acima do pé da mira (`alvoAcimaDoPe`) e o Lançar à vista; o Lançar
+      mediu {longtask_max_ms 51, inp_ms 112, frame_p95_ms 33,2} (vite de dev, msedge, porta 1467). **O painel do bando não
+      entra no site** (D7: "No duelo do site a invocação ainda não entra"; a `ArenaDaLuta` é a do duelo e a do treino): a
+      jornada confere a Armadura Viva apagada com esse motivo, e fica vermelha quando o site passar a invocar (aí ela ganha
+      a vez do bando, com os mesmos ajudantes; dono: quem fizer a invocação no site, D7). Vermelha com o menu forçado a
+      600 px (sabotagem temporária no `combate.css`, desfeita com `git checkout`): "a direita de "o menu da vez" passa da
+      esquerda do Registro (px) Expected: <= 0 Received: 246"; verde "1 passed (7.5s)". Print
+      `provas/LC3c-04-arena-do-treino-do-site-1280.png`. Sem a regra nova da mira (abaixo, achado 4) ela já passava no
+      site: a mira do Mão nua é mais baixa que a do Soco com a pergunta. Era: a medida
+      do ArenaDaLuta no treino do site com `alvoAcimaDoPe` e `painelLongeDoRegistro`. O caminho, lido no código: o site do Lobby (`vite.lobby.recreate.config.ts`, porta própria) com a nuvem falsa
       (`montarNuvemDeMentira`, como em `e2e/lc3-site-arma-padrao.spec.ts`) e a ficha do Kael com a `ARMADURA_VIVA` de
       `e2e/lc3c-bando-pela-lan.spec.ts`; `/c/<id>/treino`, aba "Luta turno a turno" (`TelaTreino.tsx`), a montagem na
       grade (`montagem/MontagemNaGrade.tsx`, "Quem pode lutar") e a luta em `LutaTurnoATurno.tsx`, que mostra a
       `ArenaDaLuta` com o `BatalhaDoJogador` (o mesmo painel do bando da LAN).
-    - **Sobra 10 da AGR, que veio para a nº 7c: ABERTA (mesmo dono, junto da (a)):** os prints de layout do editor da peça
-      Agarrão, do "contra" da saída e do "A espera começa" (até 3, a 1280). Não coube na N1.
+    - **Sobra 10 da AGR, que veio para a nº 7c: ABERTA (mesmo dono, `programador-frontend`, a próxima etapa da fila):**
+      os prints de layout do editor da peça Agarrão, do "contra" da saída e do "A espera começa" (até 3, a 1280). Não coube
+      na N1 nem na Q1 (orçamento de passos; não foi corte por decisão).
+    - **Sobra 1 da AGR, que veio para a nº 7c (achado 5 do auditor do bloco 5: tinha dono 7c e faltava nesta lista):
+      ABERTA (mesmo dono, junto da sobra 10):** 1 print de layout do editor de condição com as peças Dano e cura (o "% ·
+      número" de cada linha) e Efeito na vez (o select "Atributo de quem pôs" do `PecaVez`, sem teste nem print) abertas.
+      Nenhuma jornada de hoje passa pelo editor delas (a `agarrao-completo-forca-e-numero` monta a condição no disco): o
+      caminho é Livros › One Piece › a técnica › a condição › "Ajustar só nesta habilidade".
+    - **Achado 4 do auditor do bloco 5 (feito na Q1, `e183309d2`):** a mira da Arena a 1280 x 800 cortava 64 px da linha
+      do Bastião (print L4-ACU-01: a pergunta do acumulador deixa o corpo mais alto que o lugar do menu embaixo da faixa).
+      Com o Registro aberto, a mira está na coluna livre à esquerda da faixa (S0) e sobe até a barra, como o painel do
+      bando (S1); com lembrete ou pendência no alto da coluna, fica embaixo deles. A regra mora no `combate.css` (junto
+      das outras `.ar-tela` de lá) e não no `arena.css` porque este estava com mudança sem commit da etapa Q0 (decisão do
+      Claude). A jornada `e2e/lab-l4-pergunta-do-acumulador.spec.ts` ganha a asserção de caixa (a linha do Bastião acaba
+      dentro do corpo da mira): vermelha antes, "Expected: <= 0 Received: 63.828125"; verde "1 passed (20.1s)". Print
+      `provas/L4-ACU-01-mira-pergunta-1280.png` refeito (o L4-ACU-02 da mesma rodada voltou com `git checkout`: a tela
+      dele não mudou).
   - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
@@ -1520,8 +1547,58 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    jornada (verde), sem teste de unidade da store, e o robô não o cobre (sobra 7). O editor da peça Agarrão, do "contra" da saída e do "A espera começa" não tem print.
    Dono do print de layout: o nº 7c, `programador-frontend`.
 
+**Copiadas para o bloco da etapa dona na Q1 (30/11, achado 5 do auditor do bloco 5):** 2 → L5 (o gatilho) e L7 (a aura e
+a zona); 3 e 8 → L6; 6 → L7; 5 e 9 → L11; 1 e 10 → lista da nº 7c ("Nº 7c na etapa N1"); 7 já estava na B7 do
+balanceador; 4 é decisão aceita.
+
+**Linhas vermelhas dos testes da AGR (achado 6 do auditor do bloco 5; vistas na Q1, 30/11, por sabotagem temporária no
+arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <arquivo>`, `git diff` limpo depois):**
+- P2 `lib/condicoes/agarraoCompleto.test.ts` ("vira número quando pega"), com o `vezEmNumeros` sem multiplicar pelo
+  atributo (`lib/batalha/condicoes.ts`): "AssertionError: expected [ { quando: 'comeco', …(4) } ] to deeply equal [ {
+  quando: 'comeco', …(4) } ]".
+- P2 `PecaDanoCura.test.tsx` (+1, "número" no Dano que recebe), com o `comModo` sem gravar a linha em número: "AssertionError:
+  expected { tipo: 'danoCura', recV: 10, …(1) } to deeply equal { tipo: 'danoCura', recV: 10, …(2) }".
+- P2 `lib/treino/roboDoAgarraoCompleto.test.ts`, com o golpe sem `vezEmNumeros` (`stores/batalha/selos.ts:179`): "Juggernaut
+  usa Abraço Armado em Goblin: 200 sem reação … expected false to be true".
+- P4 `lib/treino/balanceadorTecnicas.test.ts`, com a cópia sem escalar as técnicas (`balanceadorComum.ts:229`): "expected [
+  { tipo: 'limiteVitoria', …(1) } ] to deeply equal []" e "expected { fixo: 50 } to deeply equal { fixo: 13 }".
+- P5 `stores/arenaStore.recuperar.test.ts` (Dois lados), com o `tokensQueRecuperamNaRodada` sem a chave da ficha nem a da
+  luta (`lib/arena/recuperar.ts:90`): "expected { hp: 450, sp: 5, escudo: 20 } to match object { hp: 600, sp: 60 }".
+- P1/P3 `lib/treino/roboDoAgarraoLigado.test.ts`: o golpe forte que solta, com o `soltosPeloDano` vazio
+  (`lib/batalha/agarrao.ts:110`): "Vez: Goblin → Juggernaut (rodada 31): expected false to be true"; a espera ao usar,
+  com a recarga só na não mantida (`lib/batalha/golpe.ts:791`): "expected 17 to be less than 17".
+
+**Achado 7 do auditor do bloco 5 (a cobertura), FEITO na Q1 (30/11, `41fdaab76`):**
+- `COBERTURA_DO_DEVOLVE`, `_DO_MULTIPLICADOR_EXTRA`, `_DAS_VARIAVEIS_DA_FORMULA`, `_DO_LADO_DO_EFEITO` e
+  `_DAS_SUBIDAS_DO_ACUMULADOR` entram em `TABELAS_DA_COBERTURA` (`lib/treino/coberturaDoRobo.ts`), e com elas a guarda dos
+  motivos e das opções passa a lê-las. Teste novo em `coberturaDoRobo.test.ts`: toda tabela `COBERTURA_` exportada está em
+  `TABELAS_DA_COBERTURA`. Vermelho com as linhas tiradas: "AssertionError: expected [ 'COBERTURA_DO_DEVOLVE', …(5) ] to
+  deeply equal []".
+- A linha do P4: `COBERTURA_DOS_BOTOES_DO_ACHAR` (os 5 botões do "Achar os números", `BOTOES_DO_AJUSTE`, todos "sempre"),
+  conferida contra a lista do app no teste de linhas que faltam ou sobram. Vermelho sem ela: "Error: sem a tabela
+  botoesDoAchar em lib/treino/coberturaDoRobo.ts".
+- "O que ficou de fora" lê só as tabelas da técnica (`coberturasDaTecnica`, `lib/treino/inventarioDaLuta.ts:42`): das 5,
+  só `ladoDoEfeito.dissipaSemDano` é "pula", e a técnica de dissipar puro não é casada lá por tabela. Decisão do Claude:
+  não mexer na tela nesta etapa; **aberto, dono B10 do balanceador** (escrito lá): conferir se a técnica de dissipar puro
+  aparece em "O que ficou de fora" com o motivo e, se não, casá-la em `coberturasDaTecnica`.
+- O robô da fórmula pela store em CD e custo: `lib/batalha/variaveisNaCuraECd.test.ts` (2) agora monta a mesa, liga a
+  luta, sobe a Fé a 3 e age com a Bênção pela store (`motivoDoAgir` e `agir`), como o robô faz. Vermelho com a CD sem os
+  acumuladores (`lib/batalha/disputa.ts:82`): "Clériga usa Bênção em Brakka: 0 · passou sem dano · teste d20 10+0 = 10
+  contra CD 10, não pegou: nada acontece: expected [ 20, false ] to deeply equal [ 20, true ]".
+- Caso de robô do "solta ao cair" (`roboDoAgarraoLigado.test.ts`, 3º caso): o Juggernaut com 120 de vida agarra, o Ogro o
+  derruba e o agarrado sai. Vermelho com o `soltaAoCair` desligado no `agarroesEmDia` (`lib/batalha/agarrao.ts:52`): "Ogro
+  usa Mão nua em Juggernaut: 60 · d20 14+0 = 14 · defendeu, recebeu 30: expected false to be true".
+- Caso de robô do "soma +N" (`roboDoSoSe.test.ts`, 3º caso): o Peso +20 sem "Só se" chega em todo golpe da Execução, na
+  base. Vermelho com o `somado = 0` (`lib/batalha/golpe.ts:829`): "expected [ true, [ 100 ] ] to deeply equal [ true, [
+  120 ] ]".
+- Verde: os 10 arquivos (os da AGR e estes) "Test Files 10 passed (10), Tests 23 passed (23)"; `tsc --noEmit` do client e
+  de `lobby/nuvem` sem erro.
+
 ### L5. Gatilhos novos e pilhas (GAT, PIL)
 - **Precisa de:** L3 (o "Age fora da vez").
+- **Sobra da AGR (copiada na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR", nº 2):** o
+  Efeito na vez pelo atributo de quem pôs não tira nada pelo gatilho (`stores/batalha/vez.ts:683`): ler ali a ficha de
+  quem pôs. A aura e a zona da mesma sobra são da L7.
 - **Sobras da L3 (dono `programador-frontend`, nesta etapa; o recorte de cada uma está na L3):** DEV (a) o "com a reação
   de quem atacou" na parte em % do Devolve; DEV (b) a jornada só de cliques do editor do Revide; FORA (d) a técnica X sem
   alvo sai na hora; GUA (g) a cor da pílula do "Guardado" na Arena; GUA (h) as saídas e a animação do dano em quem guarda;
@@ -1569,6 +1646,10 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
+- **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 3) a
+  carta da ordem da Arena não mostra que o "Recupera tudo a cada rodada" está ligado, e o `ItemDoMenuDaCarta` ganha o
+  papel `menuitemcheckbox`; (nº 8) o botão "Rolar Força (CD 15)" da tela do jogador diz "contra Força de quem pôs" quando
+  o `net/protocol.ts` voltar livre (o `contra` no leitor do fio e na cópia de `lib/batalha/vistaDoJogador.ts:911`).
 - **Arquivos:** PRO: `lib/condicoes/modelo.ts` (o bloqueio novo; o "contra quem pôs" no filtro do Ataca com),
   `lib/batalha/valeEm.ts` (`FatosDoGolpe` com "o alvo é quem pôs"), `lib/batalha/golpe.ts` (`:398-405`, a conferência;
   `:1746-1759`, o alvo sugerido), `lib/batalha/condicoes.ts`,
@@ -1594,6 +1675,11 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
 - **Precisa de:** B7, L3.
+- **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 2) o
+  Efeito na vez pelo atributo de quem pôs não tira nada pela aura e pela zona (`stores/batalha/nucleo.ts`,
+  `pedidoComACondicao` com o portador ou o dono da zona): ler ali a ficha de quem pôs, junto do "perto" (o gatilho é da
+  L5); (nº 6) o arrastar do Agarrão só vale na Arena: no mapa da aventura o agarrado não vai junto (`App.tsx`,
+  `onBatalhaAndou`), com a peça Mover.
 - **Arquivos:** MOV: `lib/batalha/mecanica/modelo.ts` (`:371-378`), `lib/batalha/deslocamento.ts`,
   `stores/batalha/selos.ts` (`:361-399`), `lib/batalha/mesa.ts`, `stores/{mesaDaAventura,arenaStore}.ts`,
   `lib/treino/mesaEmMemoria.ts`, `components/batalha/blocos/{PecasDoMover,BlocoDosEfeitos}.tsx` (o "Só em inimigo" de
@@ -1682,6 +1768,10 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
   paga?" que muda o dano; o crítico mais fácil contra o alvo marcado.
 
 ### L11. Fechamento (junto da B10)
+- **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 5) o
+  TS2589 de `e2e/task-camadas-desempenho.spec.ts(207,23)` no `tsc -p tsconfig.e2e.json`, de antes (segue na B5 do
+  balanceador; aqui, se ninguém o fechar antes); (nº 9) o caso de teste do Desfazer da saída do par ("Segurando saiu de
+  ...") numa linha própria.
 - `verificador-realidade` item a item contra os literais de 29/11 (01h35 e 01h45) e as 22 linhas do §4; o estresse com
   todas as personas completas; `automacao-devops` publica app, Worker e site; `HANDOFF.md` e a linha de feito no
   `PEDIDOS.md`.

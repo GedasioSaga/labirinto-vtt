@@ -858,6 +858,11 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 
 ### B10. Fechamento
 
+- **Do laboratório (Q1, 30/11, achado 7 do auditor do bloco 5; dono `programador-frontend`):** as tabelas das opções
+  de uma peça (`COBERTURA_DO_LADO_DO_EFEITO` e as outras que a Q1 pôs em `TABELAS_DA_COBERTURA`) não entram na tela "O
+  que ficou de fora", que lê só as tabelas da técnica (`coberturasDaTecnica`, `lib/treino/inventarioDaLuta.ts:42`). A
+  única linha "pula" delas é `ladoDoEfeito.dissipaSemDano`: conferir se a técnica de dissipar puro (sem dano, só tira
+  condições do inimigo) aparece em "O que ficou de fora" com o motivo e, se não, casá-la em `coberturasDaTecnica`.
 - Donos: `verificador-realidade` (item a item contra o literal do dono e o §2: cada linha PULA ou IGNORA
   virou SABE ou tem motivo na tela), depois `automacao-devops` (publicar o app e o Worker juntos, pelo
   `scripts/publicar-versao.cjs`).
