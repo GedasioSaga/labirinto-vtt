@@ -3,6 +3,7 @@ import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
 import { rasgo, sementeDe } from './ListaDeTecnicas'
 import { PerguntasDosRequisitos, faltaResponder, respostasDeAgora } from './PerguntasDosRequisitos'
 import { respostasDosRequisitos } from '../../lib/batalha/requisitos/portao'
+import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import {
   ALVOS_MAX,
   CUSTO_MAX,
@@ -45,6 +46,7 @@ import {
   alvosNaAreaPelaGrade,
   areaComFrente,
   contaDoGolpe,
+  extrasNoAlvo,
   formatarNumero,
   lerInteiro,
   lerPerfuracao,
@@ -286,6 +288,8 @@ function OpcaoDeBala({
 
 export interface MiraDoGolpeProps {
   golpe: GolpeNaTela
+  /** L4 (SOS 3): o alvo cumpre o "só se" agora (quem tem o retrato da mesa); ausente = a mira mostra só os extras de todo alvo. */
+  soSeNoAlvo?: (soSe: SoSe, tokenId: string) => boolean
   carga: number
   alvos: readonly AlvoNaMira[]
   /** A ficha clicada no mapa (S4); `seq` muda a cada clique, mesmo na mesma ficha. */
@@ -369,7 +373,7 @@ function alternarNaLista(antes: readonly string[], tokenId: string, tetoDeAlvos:
   return tetoDeAlvos === 1 ? [tokenId] : [...antes, tokenId].slice(-ALVOS_MAX)
 }
 
-export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false }: MiraDoGolpeProps) {
+export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false }: MiraDoGolpeProps) {
   const idBase = useId()
   // Fase 6: o motivo do alvo nesta técnica (o reviver em quem está de pé, o alvo fora do alcance) apaga a linha, como o host recusaria.
   const alvos = useMemo(() => alvosDaMesa.map((alvo) => (alvo.motivo ? alvo : { ...alvo, motivo: motivoDoAlvoNaTecnica(golpe, alvo) })), [alvosDaMesa, golpe])
@@ -1055,7 +1059,8 @@ export function MiraDoGolpe({ golpe, carga, alvos: alvosDaMesa, alvoDoMapa, onLa
           {visiveis.map((alvo) => {
             const marcado = marcadosSet.has(alvo.tokenId)
             const baseDoAlvo = marcado ? baseDe(alvo.tokenId) : null
-            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, golpe.multiplicadores)
+            // L4 (SOS 3): o x2 do "só se" só no alvo que cumpre agora, e o "+N" na conta.
+            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo))
             const editado = editados[alvo.tokenId] !== undefined
             // Perfurante parcial: quanto do que chega vai direto no HP ("· 123 direto no HP").
             const direto = conta === null || !comPerfurante || perfuracao === null || perfuracao >= PERFURACAO_MAX ? '' : ` · ${formatarNumero(divisaoDoDano(conta.valor, perfuracao).direto)} direto no HP`

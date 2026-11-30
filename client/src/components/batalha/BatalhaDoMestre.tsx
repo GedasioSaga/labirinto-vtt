@@ -8,6 +8,7 @@ import { aliadosNaLuta, equipeDe, quemLutaPeloDono } from '../../lib/batalha/equ
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { cartaoDoPedido, contextoDosRequisitos, nomesDosSelos, vizinhosDaTela } from '../../lib/batalha/requisitos/montar'
 import { comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
+import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
 import { motivoDoEvoluir, portaoDoEvoluir } from '../../lib/batalha/escolhaEEvolucao'
 import { nivelDoContador } from '../../lib/batalha/contador'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
@@ -232,6 +233,17 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   const esperando = (turnos.formasPendentes ?? []).filter((pendente) => pendente.personagemId === personagem?.id)
   const formas = (personagem !== null && sistema !== null ? formasComODecidirDoMestre(formasNoMenu(personagem, sistema, acoes, combate), esperando) : []).map((forma) => (trava === null ? forma : { ...forma, motivo: trava, motivoDosUsos: trava }))
   return { trava, habilidades, armas, formas, itens }
+}
+
+/**
+ * L4 (SOS 3): o "só se" de um alvo na prévia da mira, pelo retrato do mestre com só esse alvo (o mesmo componente do
+ * host). Sem o mapa aqui, o "pelas costas" fica "não sei" e não liga na prévia (o host confere com a frente).
+ */
+function soSeNoAlvoDoMestre(mesa: Mesa, turnos: TurnosDaCena, carta: CartaDaOrdem, personagem: Personagem | null): ((soSe: SoSe, tokenId: string) => boolean) | undefined {
+  const { sistema } = mesa
+  if (personagem === null || sistema === null) return undefined
+  const personagemDoToken = (tokenId: string) => turnos.cartas.find((daOrdem) => daOrdem.tokenId === tokenId)?.personagemId
+  return (soSe, alvo) => soSeVale(soSe, contextoDosRequisitos({ personagem, sistema, tokenId: carta.tokenId, cartaId: carta.id, turnos, personagens: mesa.personagens, personagemDoToken, visao: 'tudo', autorEhMestre: true, alvos: [alvo] }))
 }
 
 /** REQUISITOS G: o retrato de quem age como o mestre o vê (tudo), para o menu, a mira e o Evoluir. */
@@ -809,6 +821,7 @@ export function BatalhaDoMestre({ sceneKey, onDialogo, comAMesa = false }: { sce
   }
 
   const { trava, habilidades, armas, formas, itens } = golpesDaVezDoNpc(mesa, turnos, carta, personagem, acoes)
+  const soSeNoAlvo = soSeNoAlvoDoMestre(mesa, turnos, carta, personagem)
   const caidos = tokensCaidos(turnos.cartas, personagens, sistema)
   const sugestao = personagem === null ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos })
   const equipe = carta.personagemId === null ? null : equipeDe(carta.personagemId, equipes)
@@ -838,6 +851,7 @@ export function BatalhaDoMestre({ sceneKey, onDialogo, comAMesa = false }: { sce
         <PainelDaVezDoNpc
           key={chave}
           nome={nome}
+          {...(soSeNoAlvo === undefined ? {} : { soSeNoAlvo })}
           imagem={aparencia ?? mesa.fichas.find((ficha) => ficha.id === carta.tokenId)?.imageData ?? personagem?.retrato ?? null}
           formas={formas}
           personagemId={carta.personagemId}

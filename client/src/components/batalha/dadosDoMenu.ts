@@ -7,6 +7,7 @@ import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/bata
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
 import type { MultiplicadorExtra } from '../../lib/batalha/mecanica/modelo'
+import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
   ALVOS_MAX,
@@ -158,7 +159,9 @@ export interface GolpeNaTela {
   /** F2 (fatia F, Golpe Baixo): o que a mira lembra (o mestre confere). */
   lembrete?: string
   /** Construtor C1: os multiplicadores extras da técnica montada (furtivo ×3), na ordem; a prévia os mostra na conta. */
-  multiplicadores?: readonly { nome: string; vezes: number }[]
+  multiplicadores?: readonly { nome: string; vezes: number; soma?: number }[]
+  /** L4 (SOS 3): os extras com "só se"; a mira mostra cada um só no alvo que cumpre (`extrasNoAlvo`). */
+  multiplicadoresSoSe?: readonly MultiplicadorExtra[]
   /** Construtor C1: a técnica montada não multiplica a Surpresa (o ×1,5). */
   semSurpresa?: true
   /** F2 (fatia F, Siegfried): as armas levadas, cada uma com o dano da técnica com ela; a mira pergunta qual (a 1ª vem marcada). Ausente = sem escolha. */
@@ -1054,6 +1057,8 @@ function golpeDaTecnica(
   const multiplicadores = pecasDoCartao(cartao)?.dano?.multiplicadores
   const extrasDeTodos = extrasEmTodoAlvo(multiplicadores?.extra)
   if (extrasDeTodos.length > 0) golpe.multiplicadores = extrasDeTodos
+  const comSoSe = extrasComSoSe(multiplicadores?.extra)
+  if (comSoSe.length > 0) golpe.multiplicadoresSoSe = comSoSe
   if (multiplicadores?.surpresa === false) golpe.semSurpresa = true
   // F2 (fatia F, Siegfried): qual arma, quando o dano muda com ela (a técnica com "Dano da Arma").
   // Construtor C8: a técnica montada pergunta pela peça (`arma: 'perguntar'`), já marcada a arma padrão.
@@ -1638,6 +1643,8 @@ function golpeDaArmaMontada(
   if (linha?.lembreteNaMira !== undefined) golpe.lembrete = linha.lembreteNaMira
   const extras = extrasEmTodoAlvo(mecanica.dano?.multiplicadores.extra)
   if (extras.length > 0) golpe.multiplicadores = extras
+  const comSoSe = extrasComSoSe(mecanica.dano?.multiplicadores.extra)
+  if (comSoSe.length > 0) golpe.multiplicadoresSoSe = comSoSe
   if (mecanica.dano?.multiplicadores.surpresa === false) golpe.semSurpresa = true
   return golpe
 }
@@ -1724,19 +1731,44 @@ function extrasEmTodoAlvo(extras: readonly MultiplicadorExtra[] | undefined): Mu
   return (extras ?? []).filter((extra) => extra.soSe === undefined)
 }
 
+/** L4 (SOS 3): os extras com "só se", que a mira confere em cada alvo (`extrasNoAlvo`). */
+function extrasComSoSe(extras: readonly MultiplicadorExtra[] | undefined): MultiplicadorExtra[] {
+  return (extras ?? []).filter((extra) => extra.soSe !== undefined)
+}
+
+/** Um extra na conta da mira: o "× N" e o "+N" (o `soma`, somado à base antes de multiplicar, como no host). */
+export interface ExtraNaConta {
+  nome: string
+  vezes: number
+  soma?: number
+}
+
+/**
+ * L4 (SOS 3): os extras deste alvo na prévia da mira: os de todo alvo e os com "só se" que o alvo cumpre agora
+ * (`cumpre`, o mesmo componente do host com o retrato deste alvo). Sem `cumpre` (quem lê não sabe), só os de todo alvo:
+ * o host confere de novo e o registro mostra o dano de verdade.
+ */
+export function extrasNoAlvo(golpe: Pick<GolpeNaTela, 'multiplicadores' | 'multiplicadoresSoSe'>, tokenId: string, cumpre: ((soSe: SoSe, tokenId: string) => boolean) | undefined): ExtraNaConta[] {
+  const comSoSe = cumpre === undefined ? [] : (golpe.multiplicadoresSoSe ?? []).filter((extra) => extra.soSe !== undefined && cumpre(extra.soSe, tokenId))
+  return [...(golpe.multiplicadores ?? []), ...comSoSe]
+}
+
 /**
  * O dano que chega e a conta ao lado: "205 × 2 concentração × 1,5 Surpresa = 615".
  * Construtor C1: `extras` (os multiplicadores da técnica montada) entram depois
- * da Surpresa, na ordem: "100 × 1,5 Surpresa × 3 furtivo = 450".
+ * da Surpresa, na ordem: "100 × 1,5 Surpresa × 3 furtivo = 450". L4 (SOS 3): o "+N" de
+ * cada extra soma na base antes de tudo: "(100 + 20 Peso) × 2 Execução = 240".
  */
-export function contaDoGolpe(base: number, carga: number, surpresa: boolean, extras?: readonly { nome: string; vezes: number }[]): { valor: number; conta: string } {
-  const valor = danoQueChega(base, carga, surpresa, extras === undefined ? undefined : { extras: extras.map((extra) => extra.vezes) })
-  const partes = [formatarNumero(base)]
+export function contaDoGolpe(base: number, carga: number, surpresa: boolean, extras?: readonly ExtraNaConta[]): { valor: number; conta: string } {
+  const somas = (extras ?? []).filter((extra) => extra.soma !== undefined && extra.soma > 0)
+  const comSoma = somas.reduce((total, extra) => total + (extra.soma ?? 0), base)
+  const valor = danoQueChega(comSoma, carga, surpresa, extras === undefined ? undefined : { extras: extras.map((extra) => extra.vezes) })
+  const partes = [somas.length === 0 ? formatarNumero(base) : `(${[formatarNumero(base), ...somas.map((extra) => `${formatarNumero(extra.soma ?? 0)} ${extra.nome}`)].join(' + ')})`]
   const vezes = MULTIPLICADOR_DA_CARGA[Math.min(CARGA_MAX, Math.max(0, carga))] ?? 1
   if (vezes !== 1) partes.push(`${formatarNumero(vezes)} concentração`)
   if (surpresa) partes.push(`${formatarNumero(MULTIPLICADOR_DA_SURPRESA)} Surpresa`)
-  for (const extra of extras ?? []) partes.push(`${formatarNumero(extra.vezes)} ${extra.nome}`)
-  return { valor, conta: partes.length === 1 ? formatarNumero(valor) : `${partes.join(' × ')} = ${formatarNumero(valor)}` }
+  for (const extra of extras ?? []) if (extra.vezes !== 1 || extra.soma === undefined) partes.push(`${formatarNumero(extra.vezes)} ${extra.nome}`)
+  return { valor, conta: partes.length === 1 && somas.length === 0 ? formatarNumero(valor) : `${partes.join(' × ')} = ${formatarNumero(valor)}` }
 }
 
 /** O que cada saída diz no botão da caixa REAÇÃO e no selo do d20. */

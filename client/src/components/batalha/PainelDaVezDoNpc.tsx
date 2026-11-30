@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { MOTIVO_JA_CONCENTROU, MOTIVO_SEM_INVOCAR_NA_MESA, type AcoesDaVez } from '../../lib/batalha/acoes'
 import type { PedidoDeAcao } from '../../lib/batalha/combate'
 import type { FormaNoMenu } from '../../lib/batalha/transformacao'
+import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { ImagemOuIniciais } from '../FichaPecas'
 import type { RecursoNaCarta } from './dadosDaFaixa'
 import { economiaEmTexto, formatarNumero, textoDaCarga, type AlvoNaMira, type GolpeNaTela } from './dadosDoMenu'
@@ -31,6 +32,8 @@ import './combate.css'
 
 export interface PainelDaVezDoNpcProps {
   nome: string
+  /** L4 (SOS 3): o alvo cumpre o "só se" agora (o retrato do mestre); a mira mostra o x2 só nele. */
+  soSeNoAlvo?: (soSe: SoSe, tokenId: string) => boolean
   imagem: string | null
   cor: string | null
   /** "NPC · Marinha". */
@@ -250,6 +253,7 @@ export function PainelDaVezDoNpc(props: PainelDaVezDoNpcProps) {
         <MiraDoGolpe
           key={golpe.chave}
           golpe={golpe}
+          {...(props.soSeNoAlvo === undefined ? {} : { soSeNoAlvo: props.soSeNoAlvo })}
           carga={carga}
           alvos={alvos}
           alvoInicial={sugestao.alvoTokenId}
