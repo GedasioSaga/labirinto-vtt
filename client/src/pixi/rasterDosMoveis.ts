@@ -14,9 +14,10 @@ import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../l
 import { FATIA_DO_LADRILHO_MS } from '../texturas/ladrilhos'
 import { LUGARES_DE_MATERIAL, materialMaisPerto, type OpcaoDeMaterial } from '../texturas/meioTermo/materiais'
 import { escalaDoNivel, GRADE_DE_REFERENCIA, montarCena, preparoDaCena, temTextura, type DesenhoDoMovel, type ParteDoMovel } from '../texturas/meioTermo/moveis'
-import { pintaOGiroNaTresQuartos } from '../texturas/meioTermo/moveis/tresQuartos'
+import { perfilDoTresQuartos, pintaOGiroNaTresQuartos, subidaDoPontoNaTresQuartos } from '../texturas/meioTermo/moveis/tresQuartos'
+import { pivoNoObjeto } from '../lib/mobilia/animadores'
 import { G } from '../texturas/meioTermo/moveis/contexto'
-import { BYTES_DE_TRABALHO_POR_PIXEL, limitesDaCena, pintarCenaEmPassos, type Cena, type LimitesDaImagem } from '../texturas/meioTermo/moveis/motor'
+import { BYTES_DE_TRABALHO_POR_PIXEL, desvioDaProjecao, limitesDaCena, pintarCenaEmPassos, type Cena, type LimitesDaImagem } from '../texturas/meioTermo/moveis/motor'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
 import { ehMovelQueAcende } from '../lib/mobilia/fogoDeCasa'
 import { CASA_DO_FOGO_PX, tamanhoDoFogo } from '../lib/mobilia/fogo'
@@ -26,7 +27,7 @@ import { planejarMovel, type GeometriaDaCercaEmCasas, type MovelCarregado, type 
 import { pedirTrechoDesenhado, planejarTrecho, type PlanoDaPlanta } from '../texturas/desenhado/trecho'
 import { pedirVasoDesenhado, planejarVaso } from '../texturas/desenhado/vaso'
 import { varianteDoGiro } from '../lib/carimbos'
-import { movelQueMexe as movelQueMexeDoRegistro } from '../texturas/meioTermo/moveis/pecasQueMexem'
+import { movelQueMexe as movelQueMexeDoRegistro, vaporDoMovel as vaporDoMovelDoRegistro } from '../texturas/meioTermo/moveis/pecasQueMexem'
 
 // O MÓVEL QUE MEXE (I0-e, 29/11/2026): a tela (`pecasQueMexem.ts`, `vaporDosMoveis.ts`) lê o registro por este
 // módulo, que já carrega sob demanda; nada do desenho dos móveis entra no pacote de partida.
@@ -303,6 +304,39 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   if (vista !== 'tres-quartos') return { ...parcial, desenho, nivel }
   // 3/4 (MT11): outra imagem (a vista entra no texto da chave), com o mesmo quarto de volta pintado.
   return { ...parcial, vistaDoMapa: 'tres-quartos', desenho: { ...desenho, vista }, nivel }
+}
+
+/**
+ * Para onde cai a sombra que a peça `indice` projeta na parte parada (29/11/2026), em px de mundo, no plano da
+ * imagem: a maior distância das partes dela, contra a luz (para baixo à direita). A tela gira a sombra em volta do
+ * pivô deslocado por isto, e ela fica sempre do mesmo lado da peça, gire como girar. `null` = a peça não projeta.
+ * As partes com distância menor erram de leve quando a peça gira (a diferença das distâncias, no máximo).
+ */
+export function desvioDaSombraDaPeca(prop: MovelParaImagem, indice: number): { x: number; y: number } | null {
+  const chave = chaveDoMovel(prop, 1, 1, undefined, `peca:${indice}`)
+  if (chave === null || !(chave.desenho.casasW > 0) || !(chave.desenho.casasH > 0)) return null
+  let dist = 0
+  for (const parte of montarCena(chave.desenho).partes) if (parte.projeta !== undefined) dist = Math.max(dist, parte.projeta.dist)
+  if (dist <= 0) return null
+  const desvio = desvioDaProjecao(dist)
+  return { x: (desvio.x * prop.width) / (chave.desenho.casasW * G), y: (desvio.y * prop.height) / (chave.desenho.casasH * G) }
+}
+
+/**
+ * Quanto a boca do vapor sobe na tela na vista 3/4 (29/11/2026), em px de mundo: o mesmo que a 3/4 derivada faz com
+ * o que a vista de cima desenha na boca (`subidaDoPontoNaTresQuartos`), na cena sem o quarto de volta (a boca do
+ * registro está no plano do objeto). 0 = sem vapor, sem textura ou nada sobe.
+ */
+export function subidaDoVaporNaTresQuartos(prop: MovelParaImagem): number {
+  const tipo = prop.mobilia
+  if (!temTextura(tipo)) return 0
+  const vapor = vaporDoMovelDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao))
+  const chave = chaveDoMovel(prop, 1, 1)
+  if (vapor === null || chave === null || !(chave.desenho.casasH > 0)) return 0
+  const { casasW, casasH, lado } = chave.desenho
+  const pv = pivoNoObjeto(vapor.animacao, vapor.escala, casasW * G, casasH * G)
+  const z = subidaDoPontoNaTresQuartos(montarCena({ ...chave.desenho, giro: 0 }), perfilDoTresQuartos(tipo, lado), pv.x, pv.y)
+  return (z * prop.height) / (casasH * G)
 }
 
 /**

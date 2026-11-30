@@ -19,6 +19,7 @@ import { versoesDoPlacaDePressao } from './placaDePressaoVersoes'
 import { versoesDoEscadaDeMao } from './escadaDeMaoVersoes'
 import { versoesDoCorrentePendurada } from './correntePenduradaVersoes'
 import { versoesDoPortaoDeJaula } from './portaoDeJaulaVersoes'
+import { versoesDoLaminaPendular } from './laminaPendularVersoes'
 import { versoesDoBraseiro } from './braseiroVersoes'
 import { versoesDoTochaDeParede } from './tochaDeParedeVersoes'
 import { versoesDoTochaDePe } from './tochaDePeVersoes'
@@ -96,7 +97,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   escadaDeMao: versoesDoEscadaDeMao,
   correntePendurada: versoesDoCorrentePendurada,
   portaoDeJaula: versoesDoPortaoDeJaula,
-  // Lote L02 (a lâmina pendular entra com o animador `oscilar`: `versoesDoLaminaPendular` espera por ele).
+  // Lote L02 (a lâmina pendular entrou em 29/11/2026, com o animador `oscilar` ligado na tela).
+  laminaPendular: versoesDoLaminaPendular,
   braseiro: versoesDoBraseiro,
   tochaDeParede: versoesDoTochaDeParede,
   tochaDePe: versoesDoTochaDePe,

@@ -95,3 +95,13 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
   return tipo !== undefined && TIPOS_QUE_MEXEM.includes(tipo)
 }
+
+/**
+ * Os tipos com VAPOR em alguma versão (29/11/2026). Na 3/4 a imagem é a inteira, com as peças paradas nela: dos
+ * móveis que mexem, só o vapor sobe por cima, da boca levantada pela altura dela. O teste confere com o registro.
+ */
+export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = ['caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao']
+
+export function ehMovelComVapor(tipo: string | undefined): boolean {
+  return tipo !== undefined && TIPOS_COM_VAPOR_NA_TELA.includes(tipo)
+}

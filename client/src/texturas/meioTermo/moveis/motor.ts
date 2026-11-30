@@ -234,6 +234,19 @@ export interface Cena {
    * folha) usa `PISO_DA_FOLHA`: com a nogueira, o contorno dela saía marrom.
    */
   corDoPiso?: Rgb
+  /**
+   * Só a SOMBRA QUE AS PEÇAS PROJETAM (29/11/2026, a peça que mexe): nada é pintado, e a imagem sai preta com o alfa
+   * do quanto as peças escureceriam o que está embaixo delas (`projetar`), só onde há uma das peças de `sobre` (a
+   * parte parada e as peças de antes, em repouso): na imagem inteira, a sombra escurece as peças de baixo e não o
+   * chão. A tela a põe entre a parte parada e a peça que gira, e a sombra anda com a peça. Sem o chão (`sombras`), que
+   * fica na imagem da peça.
+   */
+  soASombraProjetada?: { readonly sobre: readonly Peca[] }
+}
+
+/** Para onde a sombra projetada cai (para baixo à direita, contra a luz), em px do protótipo, a `dist` da peça. */
+export function desvioDaProjecao(dist: number): { x: number; y: number } {
+  return { x: -RX * dist, y: -RY * dist }
 }
 
 /**
@@ -783,6 +796,15 @@ function unir(b: number[], x0: number, y0: number, x1: number, y1: number): void
 export function limitesDaCena(cena: Cena, S: number): LimitesDaImagem {
   const tudo = [Infinity, Infinity, -Infinity, -Infinity]
   for (const p of cena.partes) unir(tudo, p.forma.b[0] + p.dx, p.forma.b[1] + p.dy, p.forma.b[2] + p.dx, p.forma.b[3] + p.dy)
+  // A sombra projetada sozinha cai fora da peça: a imagem vai até onde ela cai, com a borda suave.
+  if (cena.soASombraProjetada !== undefined) {
+    for (const p of cena.partes) {
+      if (p.projeta === undefined) continue
+      const o = desvioDaProjecao(p.projeta.dist)
+      const su = 2 * (p.projeta.suave ?? SUAVE_DA_PROJECAO)
+      unir(tudo, p.forma.b[0] + p.dx + o.x - su, p.forma.b[1] + p.dy + o.y - su, p.forma.b[2] + p.dx + o.x + su, p.forma.b[3] + p.dy + o.y + su)
+    }
+  }
   for (const s of cena.sombras) {
     const su = bordaDaSombra(s) * 2
     const b = s.forma.b
@@ -945,6 +967,10 @@ export function* pintarCenaEmPassos(
 ): Generator<void, void, void> {
   const { W, H, x0, y0 } = limites
   const alvo: Alvo = { buf: new Float32Array(W * H * 4), sombra: new Float32Array(W * H).fill(1), W, H, x0, y0, S }
+  if (cena.soASombraProjetada !== undefined) {
+    yield* pintarSoASombraProjetada(alvo, cena.partes, cena.soASombraProjetada.sobre, destino)
+    return
+  }
   for (let i = cena.partes.length - 1; i >= 0; i -= 1) {
     const p = cena.partes[i]
     yield* pintarParte(alvo, p)
@@ -953,6 +979,54 @@ export function* pintarCenaEmPassos(
   const chao = new Float32Array(W * H)
   yield* pintarSombras(alvo, cena.sombras, chao)
   yield* compor(alvo, chao, destino, premultiplicada, pisoDaCena(cena))
+}
+
+/**
+ * Só a sombra que as peças projetam (`Cena.soASombraProjetada`): preto com o alfa de quanto cada pixel escureceria
+ * (1 - o multiplicador) vezes o quanto as peças de `sobre` cobrem o pixel, o mesmo que a sombra faz nas peças de
+ * baixo da imagem inteira. Preto não muda com a pré-multiplicação.
+ */
+function* pintarSoASombraProjetada(alvo: Alvo, partes: readonly Peca[], sobre: readonly Peca[], destino: Uint8ClampedArray): Generator<void, void, void> {
+  for (let i = partes.length - 1; i >= 0; i -= 1) {
+    const p = partes[i]
+    if (p.projeta !== undefined) yield* projetar(alvo, p, p.projeta)
+  }
+  for (const p of sobre) yield* cobrir(alvo, p)
+  const { buf, sombra: M, W, H } = alvo
+  for (let py = 0; py < H; py += 1) {
+    for (let px = 0, i = py * W; px < W; px += 1, i += 1) {
+      const o = i * 4
+      destino[o] = 0
+      destino[o + 1] = 0
+      destino[o + 2] = 0
+      destino[o + 3] = Math.round((1 - M[i]) * buf[o + 3] * 255)
+    }
+    yield
+  }
+}
+
+/**
+ * O quanto a peça cobre cada pixel, somado no alfa do acumulador (a borda suave de `pintarParte`, sem a luz nem a
+ * textura): onde a sombra projetada pode cair.
+ */
+function* cobrir(alvo: Alvo, p: Peca): Generator<void, void, void> {
+  const { buf, W, x0, y0, S } = alvo
+  const f = p.forma
+  const inv = 1 / S
+  const largAA = p.suave > 0 ? p.suave * S : 1
+  const [px0, py0, px1, py1] = janela(alvo, f.b, p.dx, p.dy, p.suave + 2 * inv)
+  for (let py = py0; py < py1; py += 1) {
+    const y = y0 + (py + 0.5) * inv - p.dy
+    for (let px = px0, o = (py * W + px0) * 4 + 3; px < px1; px += 1, o += 4) {
+      const resta = 1 - buf[o]
+      if (resta <= 0.004) continue
+      let cob = 0.5 - (f.d(x0 + (px + 0.5) * inv - p.dx, y) * S) / largAA
+      if (cob <= 0) continue
+      if (cob > 1) cob = 1
+      buf[o] += resta * cob * p.alfa
+    }
+    yield
+  }
 }
 
 /** A cena inteira de uma vez (teste, folha de contato): RGBA de cor pura. */

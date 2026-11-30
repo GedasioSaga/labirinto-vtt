@@ -4,7 +4,9 @@ import { pivoNoObjeto } from '../../../lib/mobilia/animadores'
 import { alphaDaPeca, ANEIS_DA_NUVEM, escreverPoseDoVapor, giroDaPeca, novaPoseDoVapor } from '../../../pixi/pecasQueMexem'
 import { G } from './contexto'
 import { colar, emPng, escrever, novaTela, type Tela } from './folhaDeContato.testkit'
-import { pintarMovel, type DesenhoDoMovel, type TipoComTextura } from './index'
+import { montarCena, pintarMovel, type DesenhoDoMovel, type TipoComTextura } from './index'
+import { desvioDaProjecao } from './motor'
+import { perfilDoTresQuartos, subidaDoPontoNaTresQuartos } from './tresQuartos'
 import { movelQueMexe, vaporDoMovel } from './pecasQueMexem'
 
 /**
@@ -37,6 +39,8 @@ interface Fileira {
   readonly casasH: number
   /** O tempo que a fileira cobre (um ciclo da peça principal, ou um trecho dele no ponteiro lento). */
   readonly duracaoMs: number
+  /** Na vista 3/4 (29/11/2026): a imagem inteira, sem peça solta; só o vapor sobe, da boca levantada. */
+  readonly tresQuartos?: boolean
 }
 
 const FILEIRAS: readonly Fileira[] = [
@@ -45,10 +49,21 @@ const FILEIRAS: readonly Fileira[] = [
   { nome: 'LAMINA BALANCANDO', tipo: 'laminaPendular', versao: 'balancando', casasW: 2, casasH: 1.5, duracaoMs: 2600 },
   { nome: 'SEMAFORO CICLO', tipo: 'semaforo', versao: 'ciclo', casasW: 1, casasH: 0.5, duracaoMs: 8000 },
   { nome: 'CALDEIRA LIGADA', tipo: 'caldeiraAVapor', casasW: 2, casasH: 1.5, duracaoMs: 4800 },
+  { nome: 'CALDEIRA LIGADA 3/4', tipo: 'caldeiraAVapor', casasW: 2, casasH: 1.5, duracaoMs: 4800, tresQuartos: true },
 ]
 
 function desenho(f: Fileira, parte?: DesenhoDoMovel['parte']): DesenhoDoMovel {
-  return { tipo: f.tipo, lado: 'frente', materiais: [], casasW: f.casasW, casasH: f.casasH, semente: 11, ...(f.versao !== undefined ? { versao: f.versao } : {}), ...(parte !== undefined ? { parte } : {}) }
+  return {
+    tipo: f.tipo, lado: 'frente', materiais: [], casasW: f.casasW, casasH: f.casasH, semente: 11,
+    ...(f.versao !== undefined ? { versao: f.versao } : {}), ...(parte !== undefined ? { parte } : {}), ...(f.tresQuartos === true ? { vista: 'tres-quartos' as const } : {}),
+  }
+}
+
+/** Para onde cai a sombra da peça (px do protótipo): a maior distância das partes dela, como na tela. */
+function desvioDaSombra(f: Fileira, i: number): { x: number; y: number } {
+  let dist = 0
+  for (const parte of montarCena(desenho(f, `peca:${i}`)).partes) if (parte.projeta !== undefined) dist = Math.max(dist, parte.projeta.dist)
+  return desvioDaProjecao(dist)
 }
 
 /** Cola a imagem girada `angulo` (rad) em volta de `pivo` (px do protótipo, do meio do móvel), com o meio em (cx, cy). */
@@ -103,28 +118,36 @@ it.skipIf(!PEDIDA)('pinta a folha de contato dos móveis que mexem', { timeout: 
   FILEIRAS.forEach((f, linha) => {
     const topo = linha * (QUADRO_PX + RODAPE + 14)
     escrever(tela, f.nome, 6, topo + 3, 1, LETRA)
-    const mexe = movelQueMexe(f.tipo, f.versao)
+    // Na 3/4 a imagem é a inteira (as peças ficam paradas nela), como na tela.
+    const mexe = f.tresQuartos === true ? null : movelQueMexe(f.tipo, f.versao)
     const vapor = vaporDoMovel(f.tipo, f.versao)
     const parada = pintarMovel(desenho(f, mexe === null ? undefined : 'parada'), S)
-    const pecas = (mexe?.pecas ?? []).map((p, i) => ({ p, img: pintarMovel(desenho(f, `peca:${i}`), S) }))
+    // A sombra de cada peça (29/11/2026) gira junto, em volta do pivô deslocado pelo desvio dela.
+    const pecas = (mexe?.pecas ?? []).map((p, i) => ({ p, img: pintarMovel(desenho(f, `peca:${i}`), S), sombra: pintarMovel(desenho(f, `sombra:${i}`), S), desvio: desvioDaSombra(f, i) }))
     const w = f.casasW * G
     const h = f.casasH * G
+    // Na 3/4 a boca sobe o que o desenho dela sobe (`subidaDoPontoNaTresQuartos`, a mesma conta da tela).
+    const boca = vapor === null ? null : pivoNoObjeto(vapor.animacao, vapor.escala, w, h)
+    const sobe = f.tresQuartos === true && boca !== null ? subidaDoPontoNaTresQuartos(montarCena(desenho({ ...f, tresQuartos: false })), perfilDoTresQuartos(f.tipo, 'frente'), boca.x, boca.y) : 0
     for (let q = 0; q < QUADROS; q += 1) {
       const t = (q * f.duracaoMs) / QUADROS
       const x0 = q * QUADRO_PX
       const y0 = topo + 14
       for (let j = y0 + 2; j < y0 + QUADRO_PX - 2; j += 1) for (let i = x0 + 2; i < x0 + QUADRO_PX - 2; i += 1) tela.rgb.set(CHAO, (j * tela.largura + i) * 3)
       const cx = x0 + QUADRO_PX / 2
-      const cy = y0 + QUADRO_PX / 2 + (vapor === null ? 0 : 30)
+      const cy = y0 + QUADRO_PX / 2 + (vapor === null ? 0 : 30) + sobe * S * 0.5
       colar(tela, parada.pixels, parada.limites.W, parada.limites.H, Math.round(cx + parada.limites.x0 * S), Math.round(cy + parada.limites.y0 * S))
-      for (const { p, img } of pecas) {
+      for (const { p, img, sombra, desvio } of pecas) {
         const pivo = pivoNoObjeto(p.animacao, p.escala, w, h)
-        colarGirado(tela, img, cx, cy, pivo, giroDaPeca(p.animacao, p.sentido, t, false), alphaDaPeca(p.animacao, t, false))
+        const angulo = giroDaPeca(p.animacao, p.sentido, t, false)
+        const alpha = alphaDaPeca(p.animacao, t, false)
+        colarGirado(tela, sombra, cx, cy, { x: pivo.x + desvio.x, y: pivo.y + desvio.y }, angulo, alpha)
+        colarGirado(tela, img, cx, cy, pivo, angulo, alpha)
       }
       if (vapor !== null) {
         const pivo = pivoNoObjeto(vapor.animacao, vapor.escala, w, h)
         for (const n of escreverPoseDoVapor(vapor.animacao, t, Math.min(w, h), false, novaPoseDoVapor())) {
-          if (n.alpha > 0) nuvem(tela, cx + (pivo.x + n.x) * S, cy + (pivo.y + n.y) * S, n.diametro * S, n.alpha, vapor.cor)
+          if (n.alpha > 0) nuvem(tela, cx + (pivo.x + n.x) * S, cy + (pivo.y - sobe + n.y) * S, n.diametro * S, n.alpha, vapor.cor)
         }
       }
       escrever(tela, `${emSegundos(t)} S`, x0 + 6, y0 + QUADRO_PX + 4, 2, LETRA)

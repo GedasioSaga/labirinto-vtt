@@ -62,8 +62,9 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   correntePendurada: { rotulo: 'Versão', opcoes: [{ id: 'comGancho', nome: 'Com gancho' }, { id: 'comGrilhao', nome: 'Com grilhão' }] },
   portaoDeJaula: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   // Lote L02: a cor da chama (o id 'azul', 'verde' ou 'roxa' pinta a chama, a fagulha e a luz: `corDaChama.ts`), os
-  // grilhões com esqueleto e a estante revirada ou vazia. A lâmina pendular entra com o animador `oscilar` (I0-e):
-  // sem ele a versão "Balançando" seria só a viga, sem a lâmina.
+  // grilhões com esqueleto e a estante revirada ou vazia. A lâmina pendular entrou em 29/11/2026, com o animador
+  // `oscilar` ligado na tela (I0-e): a "Balançando" balança no mapa, e a imagem inteira dela (catálogo, 3/4) tem o braço.
+  laminaPendular: { rotulo: 'Versão', opcoes: [{ id: 'parada', nome: 'Parada' }, { id: 'balancando', nome: 'Balançando' }] },
   braseiro: { rotulo: 'Chama', opcoes: CORES_DO_FOGO },
   tochaDeParede: { rotulo: 'Chama', opcoes: CORES_DO_FOGO },
   tochaDePe: { rotulo: 'Chama', opcoes: CORES_DO_FOGO },

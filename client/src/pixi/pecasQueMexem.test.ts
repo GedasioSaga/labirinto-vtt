@@ -1,7 +1,11 @@
+import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { animacaoValida, TIPOS_QUE_MEXEM, type AnimacaoDoMovel } from '../lib/mobilia/animadores'
+import { animacaoValida, pivoNoObjeto, TIPOS_COM_VAPOR_NA_TELA, TIPOS_QUE_MEXEM, type AnimacaoDoMovel } from '../lib/mobilia/animadores'
 import type { TipoMobilia } from '../lib/mobilia/tipos'
-import { montarCena, temTextura, type DesenhoDoMovel, type TipoComTextura } from '../texturas/meioTermo/moveis'
+import { montarCena, pintarMovel, temTextura, type DesenhoDoMovel, type TipoComTextura } from '../texturas/meioTermo/moveis'
+import { G } from '../texturas/meioTermo/moveis/contexto'
+import { criarPecas } from '../texturas/meioTermo/moveis/motor'
+import { cenaEmTresQuartos, perfilDoTresQuartos, subidaDoPontoNaTresQuartos } from '../texturas/meioTermo/moveis/tresQuartos'
 import { movelQueMexe, TIPOS_COM_PECA_QUE_MEXE, TIPOS_COM_VAPOR, vaporDoMovel, type PecaQueMexe } from '../texturas/meioTermo/moveis/pecasQueMexem'
 import { VERSOES_DESENHADAS } from '../texturas/meioTermo/moveis/versoes'
 import { alphaDaPeca, escreverPoseDoVapor, giroDaPeca, novaPoseDoVapor } from './pecasQueMexem'
@@ -131,6 +135,7 @@ function desenho(tipo: TipoComTextura, versao: string | undefined, parte?: Desen
 describe('o registro dos móveis que mexem', () => {
   it('a lista da tela é a do registro, e toda animação é usável', () => {
     expect([...TIPOS_QUE_MEXEM].sort()).toEqual([...TIPOS_COM_PECA_QUE_MEXE, ...TIPOS_COM_VAPOR].sort())
+    expect([...TIPOS_COM_VAPOR_NA_TELA].sort()).toEqual([...TIPOS_COM_VAPOR].sort())
     const animacoes: AnimacaoDoMovel[] = []
     for (const tipo of [...TIPOS_COM_PECA_QUE_MEXE, ...TIPOS_COM_VAPOR]) {
       for (const versao of versoesDo(tipo)) {
@@ -152,12 +157,102 @@ describe('o registro dos móveis que mexem', () => {
         if (!temTextura(tipo)) throw new Error(`${tipo} sem textura`)
         const t: TipoComTextura = tipo
         const emCamadas = montarCena(desenho(t, versao, 'parada')).partes.length + mexe.pecas.reduce((soma, _p, i) => soma + montarCena(desenho(t, versao, `peca:${i}`)).partes.length, 0)
-        // A Balançando da lâmina tem a imagem só com a parte parada (o braço era só do animador): a inteira é a 1ª.
-        const inteira = montarCena(desenho(t, tipo === 'laminaPendular' ? undefined : versao)).partes.length
+        // Também a Balançando da lâmina (29/11/2026): a imagem inteira dela, a do catálogo, tem o braço e a lâmina.
+        const inteira = montarCena(desenho(t, versao)).partes.length
         expect(emCamadas, `${tipo}/${versao ?? '1ª'}`).toBe(inteira)
         conferidos += 1
       }
     }
     expect(conferidos).toBeGreaterThanOrEqual(8)
   })
+
+  it('a sombra que a peça projeta volta: em repouso, parada + sombra + peça ficam mais perto da imagem inteira', () => {
+    const medidas: string[] = []
+    let melhoraram = 0
+    for (const tipo of TIPOS_COM_PECA_QUE_MEXE) {
+      for (const versao of versoesDo(tipo)) {
+        const mexe = movelQueMexe(tipo, versao)
+        if (mexe === null || mexe.pecas.some((p) => p.animacao.animador === 'piscar') || !temTextura(tipo)) continue
+        const t: TipoComTextura = tipo
+        const inteira = pintarMovel(desenho(t, versao), 1)
+        const parada = pintarMovel(desenho(t, versao, 'parada'), 1)
+        const pecasPintadas = mexe.pecas.map((_p, i) => pintarMovel(desenho(t, versao, `peca:${i}`), 1))
+        const sombras = mexe.pecas.map((_p, i) => pintarMovel(desenho(t, versao, `sombra:${i}`), 1))
+        const sem = diferencaDasCamadas(inteira, [parada, ...pecasPintadas])
+        const com = diferencaDasCamadas(inteira, [parada, ...pecasPintadas.flatMap((peca, i) => [sombras[i], peca])])
+        const rotulo = `${tipo}/${versao ?? '1ª'}`
+        medidas.push(`${rotulo} ${sem.toFixed(2)} -> ${com.toFixed(2)}`)
+        // A sombra é preta com alfa e só cai onde há algo embaixo da peça: nunca piora a imagem.
+        expect(com, rotulo).toBeLessThanOrEqual(sem + 0.02)
+        expect(sombras.every((s) => s.pixels.every((v, k) => k % 4 === 3 || v === 0)), rotulo).toBe(true)
+        if (com < sem - 0.2) melhoraram += 1
+      }
+    }
+    // A medida (diferença média de cor, 0-255, sem -> com a sombra) vai para um arquivo, se pedido.
+    const arquivo: unknown = import.meta.env.MEDIDAS_DA_SOMBRA
+    if (typeof arquivo === 'string' && arquivo !== '') writeFileSync(arquivo, new TextEncoder().encode(`${medidas.join('\n')}\n`))
+    expect(melhoraram, medidas.join('; ')).toBeGreaterThanOrEqual(3)
+  })
+
+  it('vapor na 3/4: a boca sobe o mesmo que o desenho da boca sobe na imagem 3/4', () => {
+    let conferidos = 0
+    for (const tipo of TIPOS_COM_VAPOR) {
+      for (const versao of versoesDo(tipo)) {
+        const vapor = vaporDoMovel(tipo, versao)
+        if (vapor === null || !temTextura(tipo)) continue
+        const t: TipoComTextura = tipo
+        const pv = pivoNoObjeto(vapor.animacao, vapor.escala, 2 * G, 2 * G)
+        const cima = montarCena(desenho(t, versao))
+        const perfil = perfilDoTresQuartos(t, 'frente')
+        const tres = cenaEmTresQuartos(cima, perfil, criarPecas(7))
+        // A peça de cima que cobre a boca, e ela mesma na 3/4: o quanto subiu na tela.
+        const naBoca = [...cima.partes].reverse().find((p) => p.forma.d(pv.x - p.dx, pv.y - p.dy) <= 0)
+        const naTres = naBoca === undefined ? undefined : tres.partes.find((q) => q.forma === naBoca.forma)
+        const rotulo = `${tipo}/${versao ?? '1ª'}`
+        if (naBoca === undefined || naTres === undefined) throw new Error(`${rotulo}: nada desenhado na boca`)
+        const sobe = subidaDoPontoNaTresQuartos(cima, perfil, pv.x, pv.y)
+        expect(sobe, rotulo).toBeGreaterThan(0)
+        expect(sobe, rotulo).toBeCloseTo(naBoca.dy - naTres.dy, 6)
+        conferidos += 1
+      }
+    }
+    expect(conferidos).toBe(3)
+  })
 })
+
+type ImagemPintada = ReturnType<typeof pintarMovel>
+
+/**
+ * As camadas coladas umas sobre as outras na grade da imagem inteira (S = 1), e a diferença média de cor (0-255) para
+ * ela onde as duas são opacas.
+ */
+function diferencaDasCamadas(inteira: ImagemPintada, camadas: readonly ImagemPintada[]): number {
+  const { W, H, x0, y0 } = inteira.limites
+  const cor = new Float32Array(W * H * 3)
+  const alfa = new Float32Array(W * H)
+  for (const c of camadas) {
+    const dx = Math.round(c.limites.x0 - x0)
+    const dy = Math.round(c.limites.y0 - y0)
+    for (let j = 0; j < c.limites.H; j += 1) {
+      const y = j + dy
+      if (y < 0 || y >= H) continue
+      for (let i = 0; i < c.limites.W; i += 1) {
+        const x = i + dx
+        const o = (j * c.limites.W + i) * 4
+        const a = c.pixels[o + 3] / 255
+        if (x < 0 || x >= W || a <= 0) continue
+        const d = y * W + x
+        for (let k = 0; k < 3; k += 1) cor[d * 3 + k] = c.pixels[o + k] * a + cor[d * 3 + k] * (1 - a)
+        alfa[d] = a + alfa[d] * (1 - a)
+      }
+    }
+  }
+  let soma = 0
+  let n = 0
+  for (let d = 0; d < W * H; d += 1) {
+    if (inteira.pixels[d * 4 + 3] < 250 || alfa[d] < 0.98) continue
+    for (let k = 0; k < 3; k += 1) soma += Math.abs(cor[d * 3 + k] / alfa[d] - inteira.pixels[d * 4 + k])
+    n += 3
+  }
+  return n === 0 ? 0 : soma / n
+}

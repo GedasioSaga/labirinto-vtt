@@ -1165,8 +1165,42 @@ function areaDaCaixa(b: Caixa): number {
 /** A estrutura em que a peça está: a mais alta que contém o meio dela (empate: a menor, a mais justa). */
 function estruturaDaPeca(p: Peca, estruturas: readonly Estrutura[]): Estrutura | null {
   const b = p.forma.b
-  const cx = (b[0] + b[2]) / 2 + p.dx
-  const cy = (b[1] + b[3]) / 2 + p.dy
+  return estruturaNoPonto((b[0] + b[2]) / 2 + p.dx, (b[1] + b[3]) / 2 + p.dy, estruturas)
+}
+
+/** As estruturas da 3/4 derivada: as sombras com altura e, no móvel de poste, o poste até a mais alta. */
+function estruturasDaCena(cena: Cena, perfil: PerfilDoTresQuartos): Estrutura[] {
+  const estruturas: Estrutura[] = []
+  for (const s of cena.sombras) {
+    if (!(s.z > 0)) continue
+    estruturas.push({ forma: s.forma, z: s.z, coluna: s.solta !== true, partes: [] })
+  }
+  if (perfil.poste !== undefined && estruturas.length > 0) {
+    const topo = Math.max(...estruturas.map((e) => e.z))
+    estruturas.push({ forma: elipse(0, 0, perfil.poste, perfil.poste), z: topo, coluna: true, partes: [] })
+  }
+  return estruturas
+}
+
+/**
+ * Quanto sobe na 3/4 o que a vista de cima desenha no ponto (x, y), em px do protótipo (29/11/2026: a boca do vapor):
+ * a peça de cima que cobre o ponto sobe pela estrutura dela, como em `cenaEmTresQuartos`; fora das peças, a estrutura
+ * mais alta que contém o ponto. Na 3/4 própria ou em pé nada sobe.
+ */
+export function subidaDoPontoNaTresQuartos(cena: Cena, perfil: PerfilDoTresQuartos, x: number, y: number): number {
+  if (perfil.propria === true || perfil.modo === 'em-pe') return 0
+  const estruturas = estruturasDaCena(cena, perfil)
+  let naBoca: Peca | undefined
+  for (let i = cena.partes.length - 1; i >= 0 && naBoca === undefined; i -= 1) {
+    const p = cena.partes[i]
+    if (p.forma.d(x - p.dx, y - p.dy) <= 0) naBoca = p
+  }
+  const e = naBoca === undefined ? estruturaNoPonto(x, y, estruturas) : estruturaDaPeca(naBoca, estruturas)
+  return e === null ? (perfil.alturaSolta ?? 0) : e.z
+}
+
+/** A mais alta que contém o ponto (empate: a menor, a mais justa). */
+function estruturaNoPonto(cx: number, cy: number, estruturas: readonly Estrutura[]): Estrutura | null {
   let achada: Estrutura | null = null
   for (const e of estruturas) {
     if (e.forma.d(cx, cy) > 0) continue
@@ -1221,15 +1255,7 @@ export function cenaEmTresQuartos(cena: Cena, perfil: PerfilDoTresQuartos, peca:
     const sombra = sombraDeBaixoDoEmPe(cena, perfil.forcaDaSombraDeBaixo ?? FORCA_DA_SOMBRA_DE_BAIXO)
     return sombra === null ? cena : { ...cena, sombras: [...cena.sombras, sombra] }
   }
-  const estruturas: Estrutura[] = []
-  for (const s of cena.sombras) {
-    if (!(s.z > 0)) continue
-    estruturas.push({ forma: s.forma, z: s.z, coluna: s.solta !== true, partes: [] })
-  }
-  if (perfil.poste !== undefined && estruturas.length > 0) {
-    const topo = Math.max(...estruturas.map((e) => e.z))
-    estruturas.push({ forma: elipse(0, 0, perfil.poste, perfil.poste), z: topo, coluna: true, partes: [] })
-  }
+  const estruturas = estruturasDaCena(cena, perfil)
   const soltas: Peca[] = []
   const alturaSolta = perfil.alturaSolta ?? 0
   for (const p of cena.partes) {

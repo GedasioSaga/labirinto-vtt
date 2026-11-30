@@ -1,7 +1,7 @@
 import { Container, Graphics, GraphicsContext } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
-import { acesoNaAnimacao, anguloDaAnimacao, ehMovelQueMexe, pivoNoObjeto, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, pivoNoObjeto, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
@@ -21,10 +21,15 @@ import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
  *
  *   nó (posição = o meio do objeto, sem giro)
  *     ├ plano (gira com o objeto)
+ *     │   ├ pivô da SOMBRA de cada peça, logo antes do dela (29/11/2026: a sombra que a peça projeta na parte
+ *     │   │   parada; o mesmo giro, em volta do pivô deslocado pelo desvio da sombra, que fica para baixo à direita)
  *     │   └ pivô de cada peça (no pivô dela; GIRA a peça: o ângulo da animação)
  *     │       └ corpo (volta o pivô e desfaz o quarto de volta pintado na imagem)
  *     │           └ desenho (Graphics com a imagem da peça em repouso, do raster dos móveis)
  *     └ vapor (no pivô já girado com o objeto; as nuvens sobem para cima da tela)
+ *
+ * Na 3/4 a imagem é a inteira, com as peças paradas nela: o nó só tem o vapor, com a boca levantada pela altura em
+ * que o desenho a pinta (29/11/2026).
  *
  * Cada peça é uma imagem própria, do mesmo raster da parte parada (`DesenhoDoMovel.parte`), pintada uma vez por
  * tamanho e nível: por quadro só muda o giro do pivô (girar, oscilar), o alpha do desenho (piscar) ou a posição,
@@ -47,14 +52,14 @@ export interface TelaDasPecas {
 
 /**
  * O objeto pode ter peça que mexe ou vapor NESTA tela? Tipo que mexe em alguma versão, com textura (o desenho em
- * linhas não tem peça), fora da 3/4 (a imagem 3/4 é a inteira) e com tamanho e lugar desenháveis. A versão que mexe
- * é o registro do raster quem diz, quando ele chega.
+ * linhas não tem peça) e com tamanho e lugar desenháveis. Na 3/4 a imagem é a inteira, com as peças paradas nela: só
+ * o tipo com vapor ganha o nó, e só o vapor (29/11/2026). A versão que mexe é o registro do raster quem diz.
  */
 export function podeMexer(prop: PropQueMexe, vistaDosMoveis: TelaDasPecas['vistaDosMoveis']): boolean {
   if (!ehMovelQueMexe(prop.mobilia)) return false
   if (!(prop.width > 0) || !(prop.height > 0) || !Number.isFinite(prop.x) || !Number.isFinite(prop.y)) return false
   if (!saiComTextura(prop, meioTermoLigado())) return false
-  return !tresQuartosAtivo(prop, vistaDosMoveis)
+  return !tresQuartosAtivo(prop, vistaDosMoveis) || ehMovelComVapor(prop.mobilia)
 }
 
 // ---------- a pose (conta pura) ----------
@@ -141,16 +146,27 @@ export function criarFormaDaNuvem(): GraphicsContext {
   return contexto
 }
 
-interface PecaNoPalco {
+/** Um pivô com o corpo e o desenho dentro: a peça e a sombra que ela projeta têm o mesmo molde. */
+interface Camada {
   readonly pivo: Container
   readonly corpo: Container
   readonly desenho: Graphics
-  readonly animacao: AnimacaoDoMovel
-  readonly sentido: 1 | -1
-  readonly escala: EscalaDoPivo
   /** A imagem colada da última vez e no tamanho de quem: a mesma não repinta. */
   colada: ImagemDoMovel | null
   coladaEm: string
+}
+
+interface PecaNoPalco extends Camada {
+  readonly animacao: AnimacaoDoMovel
+  readonly sentido: 1 | -1
+  readonly escala: EscalaDoPivo
+  /**
+   * A SOMBRA que a peça projeta na parte parada (29/11/2026), embaixo dela: a mesma volta, em volta do pivô deslocado
+   * pelo `desvio` (o plano da imagem, px de mundo), e assim fica sempre para baixo à direita da peça.
+   */
+  readonly sombra: Camada
+  desvio: { x: number; y: number } | null
+  desvioEm: string
 }
 
 interface VaporNoNo {
@@ -159,6 +175,10 @@ interface VaporNoNo {
   readonly animacao: AnimacaoDoMovel
   readonly escala: EscalaDoPivo
   readonly pose: PoseDaNuvem[]
+  /** Quanto a boca sobe na tela na 3/4 (px de mundo, `subidaDoVaporNaTresQuartos`); fora dela, 0. */
+  subida: number
+  /** A pegada em que a subida foi medida: outra pegada, outra conta. */
+  subidaEm: string
 }
 
 export interface MovelQueMexeNoPalco {
@@ -193,7 +213,10 @@ export function mexeAlgo(movel: MovelQueMexeNoPalco): boolean {
 
 function desmontar(movel: MovelQueMexeNoPalco): void {
   // O destroy do desenho avisa o raster (`soltarDono`): a imagem da peça deixa de contar como colada.
-  for (const peca of movel.pecas) if (!peca.pivo.destroyed) peca.pivo.destroy({ children: true })
+  for (const peca of movel.pecas) {
+    if (!peca.sombra.pivo.destroyed) peca.sombra.pivo.destroy({ children: true })
+    if (!peca.pivo.destroyed) peca.pivo.destroy({ children: true })
+  }
   movel.pecas = []
   if (movel.vapor !== null && !movel.vapor.no.destroyed) movel.vapor.no.destroy({ children: true })
   movel.vapor = null
@@ -208,23 +231,30 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
   const { prop } = movel
   if (prop.mobilia === undefined) return
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
-  const chave = `${prop.mobilia}|${versao ?? ''}`
+  // Na 3/4 as peças ficam paradas na imagem inteira: o nó só tem o vapor (`podeMexer`).
+  const tresQuartos = tresQuartosAtivo(prop, movel.tela.vistaDosMoveis)
+  const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}`
   if (movel.montado !== chave) {
     desmontar(movel)
     movel.montado = chave
-    const mexe = modulo.movelQueMexe(prop.mobilia, versao)
-    for (const peca of mexe?.pecas ?? []) {
+    const mexe = tresQuartos ? null : modulo.movelQueMexe(prop.mobilia, versao)
+    const camada = (nome: string, plano: Container): Camada => {
       const pivo = new Container()
-      pivo.label = 'pivo'
+      pivo.label = `pivo:${nome}`
       const corpo = new Container()
       corpo.label = 'corpo'
       const desenho = new Graphics()
-      desenho.label = 'peca'
+      desenho.label = nome
       desenho.once('destroyed', () => modulo.rasterDosMoveis().soltarDono(desenho))
       corpo.addChild(desenho)
       pivo.addChild(corpo)
-      movel.plano.addChild(pivo)
-      movel.pecas.push({ pivo, corpo, desenho, animacao: peca.animacao, sentido: peca.sentido, escala: peca.escala, colada: null, coladaEm: '' })
+      plano.addChild(pivo)
+      return { pivo, corpo, desenho, colada: null, coladaEm: '' }
+    }
+    for (const peca of mexe?.pecas ?? []) {
+      // A sombra antes da peça: a de cima escurece a de baixo, como na imagem inteira.
+      const sombra = camada('sombra', movel.plano)
+      movel.pecas.push({ ...camada('peca', movel.plano), animacao: peca.animacao, sentido: peca.sentido, escala: peca.escala, sombra, desvio: null, desvioEm: '' })
     }
     const vapor = modulo.vaporDoMovel(prop.mobilia, versao)
     if (vapor !== null) {
@@ -239,10 +269,18 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
       })
       no.addChild(...nuvens)
       movel.no.addChild(no)
-      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor() }
+      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor(), subida: 0, subidaEm: '' }
     }
     const periodos = [...movel.pecas.map((p) => p.animacao.periodoMs), ...(movel.vapor === null ? [] : [movel.vapor.animacao.periodoMs])]
     movel.atrasoMs = movel.fase * Math.max(0, ...periodos)
+  }
+  // Na 3/4 a boca sobe pela altura em que o desenho a pinta (medida uma vez por pegada).
+  if (movel.vapor !== null && tresQuartos) {
+    const em = `${prop.width}x${prop.height}`
+    if (movel.vapor.subidaEm !== em) {
+      movel.vapor.subida = modulo.subidaDoVaporNaTresQuartos(prop)
+      movel.vapor.subidaEm = em
+    }
   }
   posicionar(movel)
   movel.pecas.forEach((peca, i) => pintarPeca(movel, peca, i, modulo))
@@ -257,12 +295,30 @@ function posicionar(movel: MovelQueMexeNoPalco): void {
     const pv = pivoNoObjeto(peca.animacao, peca.escala, prop.width, prop.height)
     peca.pivo.position.set(pv.x, pv.y)
     peca.corpo.position.set(-pv.x, -pv.y)
+    posicionarSombra(peca, pv)
   }
   if (movel.vapor !== null) {
     const pv = pivoNoObjeto(movel.vapor.animacao, movel.vapor.escala, prop.width, prop.height)
     const girado = rotatePointAround({ x: pv.x, y: pv.y }, { x: 0, y: 0 }, rotationTrig(prop.rotation ?? 0))
-    movel.vapor.no.position.set(girado.x, girado.y)
+    // Na 3/4 a boca sobe na tela pela altura em que o desenho a pinta (para cima em qualquer giro, como a chama).
+    movel.vapor.no.position.set(girado.x, girado.y - movel.vapor.subida)
   }
+}
+
+/**
+ * A sombra gira em volta do pivô deslocado pelo desvio (no plano do objeto: o da imagem, desfeito o quarto pintado),
+ * e o corpo dela volta os dois: parada, ela cai onde a imagem inteira a pinta; girada, continua para baixo à direita.
+ */
+function posicionarSombra(peca: PecaNoPalco, pv: { x: number; y: number }): void {
+  const giro = peca.corpo.rotation
+  const d = peca.desvio ?? { x: 0, y: 0 }
+  const cos = Math.cos(giro)
+  const sin = Math.sin(giro)
+  const dx = d.x * cos - d.y * sin
+  const dy = d.x * sin + d.y * cos
+  peca.sombra.pivo.position.set(pv.x + dx, pv.y + dy)
+  peca.sombra.corpo.position.set(-pv.x - dx, -pv.y - dy)
+  peca.sombra.corpo.rotation = giro
 }
 
 /**
@@ -271,33 +327,56 @@ function posicionar(movel: MovelQueMexeNoPalco): void {
  */
 function pintarPeca(movel: MovelQueMexeNoPalco, peca: PecaNoPalco, i: number, modulo: ModuloDoRaster): void {
   if (peca.desenho.destroyed) return
-  const raster = modulo.rasterDosMoveis()
-  const { prop, tela } = movel
+  const { prop } = movel
   const repintar = (): void => {
     if (!peca.desenho.destroyed && movel.pecas[i] === peca) pintarPeca(movel, peca, i, modulo)
   }
-  raster.abrirPassada(peca.desenho, repintar)
+  const mostrar = colar(movel, peca, `peca:${i}`, modulo, repintar)
+  // A imagem traz pintado o quarto de volta do objeto (os móveis derivados da 3/4): o corpo o desfaz, e o plano
+  // gira o objeto inteiro. Assim o pivô fica no plano do objeto, sem saber do quarto pintado.
+  if (mostrar !== null) peca.corpo.rotation = -rotationToRadians(mostrar.giroPintado)
+  // A sombra que a peça projeta na parte parada (29/11/2026): sem ela, a peça parecia colada por cima do desenho.
+  const em = `${prop.width}x${prop.height}`
+  if (peca.desvioEm !== em) {
+    peca.desvio = modulo.desvioDaSombraDaPeca(prop, i)
+    peca.desvioEm = em
+  }
+  if (peca.desvio !== null) colar(movel, peca.sombra, `sombra:${i}`, modulo, repintar)
+  else if (peca.sombra.colada !== null) {
+    peca.sombra.desenho.clear()
+    peca.sombra.colada = null
+  }
+  posicionarSombra(peca, pivoNoObjeto(peca.animacao, peca.escala, prop.width, prop.height))
+}
+
+/**
+ * Cola na camada a imagem da `parte` (a peça ou a sombra dela), no mesmo lugar em que a imagem inteira a pinta. O
+ * desenho é um dono do raster como a silhueta: quando a imagem fica pronta, `repintar` cola de novo. A mesma imagem
+ * no mesmo tamanho não repinta.
+ */
+function colar(movel: MovelQueMexeNoPalco, camada: Camada, parte: `peca:${number}` | `sombra:${number}`, modulo: ModuloDoRaster, repintar: () => void): ImagemDoMovel | null {
+  const raster = modulo.rasterDosMoveis()
+  const { prop, tela } = movel
+  raster.abrirPassada(camada.desenho, repintar)
   try {
-    const imagem = raster.imagemParaDesenhar(prop, tela.cameraScale, tela.rendererResolution ?? 1, undefined, undefined, `peca:${i}`)
+    const imagem = raster.imagemParaDesenhar(prop, tela.cameraScale, tela.rendererResolution ?? 1, undefined, undefined, parte)
     const mostrar = imagem?.mostrar ?? null
     if (mostrar === null) {
-      if (peca.colada !== null) peca.desenho.clear()
-      peca.colada = null
-      return
+      if (camada.colada !== null) camada.desenho.clear()
+      camada.colada = null
+      return null
     }
     raster.marcarColada(mostrar)
     const em = `${prop.width}x${prop.height}`
-    if (peca.colada === mostrar && peca.coladaEm === em) return
-    peca.colada = mostrar
-    peca.coladaEm = em
-    // A imagem traz pintado o quarto de volta do objeto (os móveis derivados da 3/4): o corpo o desfaz, e o plano
-    // gira o objeto inteiro. Assim o pivô fica no plano do objeto, sem saber do quarto pintado.
-    peca.corpo.rotation = -rotationToRadians(mostrar.giroPintado)
-    peca.desenho.clear()
+    if (camada.colada === mostrar && camada.coladaEm === em) return mostrar
+    camada.colada = mostrar
+    camada.coladaEm = em
+    camada.desenho.clear()
     for (const ladrilho of mostrar.ladrilhos) {
       const r = modulo.retanguloNoMundo(mostrar, prop.width, prop.height, ladrilho.limites)
-      peca.desenho.texture(ladrilho.textura, 0xffffff, r.x, r.y, r.w, r.h)
+      camada.desenho.texture(ladrilho.textura, 0xffffff, r.x, r.y, r.w, r.h)
     }
+    return mostrar
   } finally {
     raster.fecharPassada()
   }
@@ -307,8 +386,16 @@ function pintarPeca(movel: MovelQueMexeNoPalco, peca: PecaNoPalco, i: number, mo
 export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, parada: boolean): void {
   const t = tempoMs + movel.atrasoMs
   for (const peca of movel.pecas) {
-    if (peca.animacao.animador === 'piscar') peca.desenho.alpha = alphaDaPeca(peca.animacao, t, parada)
-    else peca.pivo.rotation = giroDaPeca(peca.animacao, peca.sentido, t, parada)
+    // A sombra anda junto: o mesmo giro (em volta do pivô dela) e o mesmo aceso.
+    if (peca.animacao.animador === 'piscar') {
+      const alpha = alphaDaPeca(peca.animacao, t, parada)
+      peca.desenho.alpha = alpha
+      peca.sombra.desenho.alpha = alpha
+    } else {
+      const giro = giroDaPeca(peca.animacao, peca.sentido, t, parada)
+      peca.pivo.rotation = giro
+      peca.sombra.pivo.rotation = giro
+    }
   }
   const vapor = movel.vapor
   if (vapor === null) return

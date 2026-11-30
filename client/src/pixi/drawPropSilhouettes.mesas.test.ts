@@ -103,11 +103,16 @@ describe('catálogo e menu do Objeto: as três mesas, sem mudar ordem nem id', (
     const sala = PARTES_DO_MENU_DE_OBJETO.find((p) => p.titulo === 'Sala e quarto')
     // As partes da ficha (10/11/2026): as mesas e os assentos, a cama, os tapetes e a lareira; a cozinha e o banheiro à parte.
     // A estante de livros e o guarda-roupa (11/11/2026), depois deles o lote 4 dos objetos novos e, no fim, as duas
-    // peças das referências (54bd8f54): a cadeira de espaldar alto e o centro de mesa.
+    // peças das referências (54bd8f54): a cadeira de espaldar alto e o centro de mesa. Depois, os lotes seguintes,
+    // cada um posto na Sala e quarto de propósito em `gruposDoObjeto.ts` (a lista tinha ficado velha, 29/11/2026): os
+    // móveis pobres e remendados, a mesa com computador, a vela no pires, a cama de trapos, o relógio de pé (L10) e a
+    // pintura.
     expect(sala?.tipos).toEqual([
       'mesa', 'cadeira', 'mesaQuadrada', 'mesaRedonda', 'sofa', 'poltrona', 'catre', 'aparador', 'tapete', 'tapeteLongo', 'lareira', 'estanteDeLivros', 'guardaRoupa',
       'escrivaninha', 'criadoMudo', 'camaDeCasal', 'berco', 'banqueta', 'biombo', 'piano', 'candelabroDeChao',
       'cadeiraDeEspaldarAlto', 'centroDeMesa',
+      'catreDesarrumado', 'camaDeCaixotes', 'mesaDeCaixote', 'cadeiraRemendada', 'cortinaDePassagem', 'cadeiraDePlastico', 'mesaComComputador', 'velaNoPires',
+      'camaDeTrapos', 'relogioDePe', 'pintura',
     ])
   })
 })

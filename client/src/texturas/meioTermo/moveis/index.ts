@@ -1191,8 +1191,16 @@ export interface DesenhoDoMovel {
   readonly parte?: ParteDoMovel
 }
 
-/** A parte do móvel que mexe que a imagem pinta (`DesenhoDoMovel.parte`). */
-export type ParteDoMovel = 'parada' | `peca:${number}`
+/**
+ * A parte do móvel que mexe que a imagem pinta (`DesenhoDoMovel.parte`). `sombra:<i>` (29/11/2026) = só a sombra que
+ * a i-ésima peça projeta na parte parada (`Cena.soASombraProjetada`): a tela a gira junto com a peça.
+ */
+export type ParteDoMovel = 'parada' | `peca:${number}` | `sombra:${number}`
+
+/** A parte é a sombra projetada de uma peça? */
+function ehSombraDaPeca(parte: ParteDoMovel | undefined): parte is `sombra:${number}` {
+  return parte !== undefined && parte.startsWith('sombra:')
+}
 
 /** Não pinta nada: a peça pedida não existe nesta versão (a imagem sai vazia, transparente). */
 const NADA: MontarMovel = () => undefined
@@ -1204,7 +1212,8 @@ function montadorDaParte(d: DesenhoDoMovel): MontarMovel {
   const mexe = movelQueMexe(d.tipo, d.versao)
   if (mexe === null) return inteira
   if (d.parte === 'parada') return mexe.parada
-  const indice = Number(d.parte.slice('peca:'.length))
+  // A peça e a sombra dela saem do mesmo montador; a sombra só projeta (`montarCena`).
+  const indice = Number(d.parte.slice(d.parte.indexOf(':') + 1))
   return mexe.pecas[indice]?.montar ?? NADA
 }
 
@@ -1261,6 +1270,14 @@ export function montarCena(d: DesenhoDoMovel): Cena {
   // deslocamento delas entra depois, na pintura, então a sombra cai sempre para baixo à direita. Na 3/4 é pintado
   // antes de subir o tampo (a frente fica embaixo na tela). A placa já pinta o dela no desenho.
   const girada = pintaOGiroNaTresQuartos(d.tipo, d.lado) ? girarCena(cena, (d.giro ?? 0) / 90) : cena
+  // A sombra projetada da peça (29/11/2026): as partes dela só projetam, e o chão fica na imagem da peça. Ela só cai
+  // no que fica embaixo da peça em repouso: a parte parada e as peças de antes dela (a de cima escurece a de baixo).
+  if (ehSombraDaPeca(d.parte)) {
+    const indice = Number(d.parte.slice('sombra:'.length))
+    const sobre = [...montarCena({ ...d, parte: 'parada' }).partes]
+    for (let j = 0; j < indice; j += 1) sobre.push(...montarCena({ ...d, parte: `peca:${j}` }).partes)
+    return { ...girada, sombras: [], soASombraProjetada: { sobre } }
+  }
   if (d.vista !== 'tres-quartos') return girada
   return cenaEmTresQuartos(girada, perfilDoTresQuartos(d.tipo, d.lado), contexto.peca)
 }
