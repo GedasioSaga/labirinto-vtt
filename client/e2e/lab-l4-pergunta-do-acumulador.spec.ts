@@ -39,6 +39,11 @@ test('na Arena, o Soco Magnético pergunta "O alvo tem algo magnético?": com Si
   await pergunta.getByText('Sim', { exact: true }).click()
   await expect(pergunta.getByRole('radio', { name: 'Sim' })).toBeChecked()
   await page.waitForTimeout(600)
+  // Achado 4 do auditor do bloco 5 (print L4-ACU-01): a 1280 x 800, com o Registro aberto e a pergunta na mira, a linha
+  // do Bastião cabe inteira no corpo da mira (antes o corpo rolava e a cortava embaixo, acima do pé).
+  const corpoDaMira = await page.locator('.bt-mira__corpo').boundingBox()
+  const linhaDoBastiao = await page.locator('.bt-mira .bt-alvo', { hasText: 'Bastião' }).boundingBox()
+  expect(pxCortadosEmbaixo(corpoDaMira, linhaDoBastiao)).toBeLessThanOrEqual(0)
   await page.screenshot({ path: `${PROVAS}/L4-ACU-01-mira-pergunta-1280.png` })
   await lancar(page)
   await expect(registro.getByRole('listitem').filter({ hasText: /Carga Magnética \+1 \(«O alvo tem algo magnético\?» Sim\)/ })).toBeVisible()
@@ -65,6 +70,14 @@ test('na Arena, o Soco Magnético pergunta "O alvo tem algo magnético?": com Si
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${PROVAS}/L4-ACU-02-registro-sim-e-nao-1280.png` })
 })
+
+type Caixa = { y: number; height: number } | null
+
+/** Quantos px da `linha` passam do fundo da caixa que a mostra (`dentro`); 0 ou menos = cabe. Sem caixa = não cabe. */
+function pxCortadosEmbaixo(dentro: Caixa, linha: Caixa): number {
+  if (dentro === null || linha === null) return Infinity
+  return linha.y + linha.height - (dentro.y + dentro.height)
+}
 
 /** Habilidades no menu do Vagn, o Soco Magnético e o Bastião marcado na mira. */
 async function mirarOSoco(page: Page): Promise<void> {

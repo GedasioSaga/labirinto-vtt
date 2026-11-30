@@ -1053,6 +1053,15 @@
   }
 }
 /*
+ * Achado 4 do auditor do bloco 5 (print L4-ACU-01): na Arena com o Registro aberto, a mira fica na coluna livre à
+ * esquerda da faixa (arena.css, S0), que nunca chega a ela; como o painel do bando (S1), ela sobe até a barra e o corpo
+ * ganha a altura da faixa. A 1280 x 800, com a pergunta do acumulador, o corpo rolava e cortava 64 px da linha do alvo.
+ * Com lembrete das passivas ou pendência do mestre no alto da coluna, a mira fica embaixo deles, como antes.
+ */
+.ar-tela:has(.bt-faixa__registro):not(:has(.pp-batalha-lembretes)):not(:has(.ar-pendencias:not(.ar-pendencias--bando) > .ar-pendencias__rolo:not(:empty))) .pp-batalha-menu:has(> .bt-vez--lista > .bt-mira) {
+  top: calc(var(--ar-barra) + 10px);
+}
+/*
  * T3 (10/11): o alvo cabe numa linha (nome, lado e vida; "chega" na ponta), para
  * caberem 3 alvos inteiros em 1366x768 com o rodapé fixo. Antes eram 57 px (86 o
  * marcado, com o "chega" numa segunda linha) e só cabia um e meio.
