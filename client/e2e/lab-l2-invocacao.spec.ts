@@ -42,6 +42,15 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   await editor.getByRole('textbox', { name: 'Nome do Ultra' }).fill('Colosso')
   await editor.getByLabel('Imagem do Ultra', { exact: true }).setInputFiles(IMAGEM_DO_COLOSSO)
   await expect(editor.getByRole('button', { name: 'Tirar imagem do ultra' })).toBeVisible()
+  // O resto do §3.1: a Armadura nasce com a ficha de Kael (a cópia de quem invoca). Em "só estas", nada a marcar: a única
+  // técnica da ficha é a própria Armadura Viva, e invocação não entra no molde. Volta para "todas" e o dono comanda.
+  await editor.getByRole('group', { name: 'Molde' }).getByText('cópia de quem invoca', { exact: true }).click()
+  await editor.getByRole('group', { name: 'Técnicas do molde' }).getByText('só estas', { exact: true }).click()
+  await expect(editor).toContainText('A ficha do molde não tem técnica para levar (outra invocação não entra).')
+  await editor.getByRole('group', { name: 'Técnicas do molde' }).getByText('todas as técnicas dela', { exact: true }).click()
+  await expect(editor).not.toContainText('A ficha do molde não tem técnica para levar')
+  await editor.getByRole('group', { name: 'Quem comanda' }).getByText('o dono', { exact: true }).click()
+  await expect(editor).toContainText('de dano (o Golpe; 0 = só as técnicas do molde)')
   // A prévia calculada na ficha aberta: o comum tem 150 de vida e 40 de dano; o Colosso, 3 vezes isso.
   await expect(editor).toContainText('Ultra: 450 de vida, 120 de dano')
   await page.screenshot({ path: `${PROVAS}/L2-01.png` })

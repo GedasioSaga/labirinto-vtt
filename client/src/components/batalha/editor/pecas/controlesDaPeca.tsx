@@ -2,7 +2,7 @@ import { useCallback, useId, useState, type ReactNode } from 'react'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import { TURNOS_DA_PECA_MAX, type CondicaoDaPeca } from '../../../../lib/batalha/mecanica/pecas'
 import { SeletorDeCondicao } from '../../blocos/SeletorDeCondicao'
-import { opcaoDoNome, turnosDaCondicao, useCatalogoDoSeletor, type CatalogoDoSeletor, type OpcaoDeCondicao } from './condicoesNoSeletor'
+import { opcaoDoNome, turnosDaCondicao, useCatalogoDoSeletor, type OpcaoDeCondicao } from './condicoesNoSeletor'
 import { Glifo } from './glifos'
 import { turnos, type OpcaoDaPeca } from './vocabulario'
 import './condicaoNoSeletor.css'
@@ -231,33 +231,6 @@ export function PorDaLista<T extends string>({ rotulo, opcoes, onPor }: { rotulo
 }
 
 const SEM_CONDICAO = ''
-
-/**
- * As condições do catálogo como `<option>`, em grupos (negativas, positivas, as suas), com a frase curta
- * no `title`. Vai dentro de um `<select>` de quem põe (D6: escolhe qual; a regra é da condição).
- */
-export function OpcoesDeCondicao({ catalogo }: { catalogo: CatalogoDoSeletor }) {
-  const grupos: readonly { rotulo: string; opcoes: readonly OpcaoDeCondicao[] }[] = [
-    { rotulo: 'Negativas', opcoes: catalogo.opcoes.filter((opcao) => !opcao.criada && opcao.tipo === 'negativa') },
-    { rotulo: 'Positivas', opcoes: catalogo.opcoes.filter((opcao) => !opcao.criada && opcao.tipo === 'positiva') },
-    { rotulo: 'Criadas por você', opcoes: catalogo.opcoes.filter((opcao) => opcao.criada) },
-  ]
-  return (
-    <>
-      {grupos
-        .filter((grupo) => grupo.opcoes.length > 0)
-        .map((grupo) => (
-          <optgroup key={grupo.rotulo} label={grupo.rotulo}>
-            {grupo.opcoes.map((opcao) => (
-              <option key={opcao.condicao.id} value={opcao.nome} title={opcao.frase === '' ? undefined : opcao.frase}>
-                {opcao.nome}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-    </>
-  )
-}
 
 /**
  * A condição que a peça põe (rework das condições, E7 e D6): qual, da lista do catálogo (de fábrica e,

@@ -1,10 +1,29 @@
 import { useId, useState } from 'react'
-import { CONDICOES_AO_NASCER_MAX, MOD_DO_DESVIO_MAX, NOME_CURTO_MAX, POR_USO_MAX, VEZES_DO_ULTRA_MAX, CASAS_DO_INVOCADO_MAX, type CondicaoDaPeca, type ForcaDoUltra, type NumeroDaInvocacao, type PecaInvocacao } from '../../../../lib/batalha/mecanica/pecas'
+import {
+  CONDICOES_AO_NASCER_MAX,
+  MOD_DO_DESVIO_MAX,
+  NOME_CURTO_MAX,
+  POR_USO_MAX,
+  TECNICAS_DO_MOLDE_MAX,
+  VEZES_DO_INVOCADO_MAX,
+  VEZES_DO_ULTRA_MAX,
+  CASAS_DO_INVOCADO_MAX,
+  type CondicaoDaPeca,
+  type DuracaoDoInvocado,
+  type ForcaDoUltra,
+  type MoldeDoInvocado,
+  type NumeroDaInvocacao,
+  type PecaInvocacao,
+} from '../../../../lib/batalha/mecanica/pecas'
 import { NOME_DO_SELO_MAX, type NumerosDoInvocado } from '../../../../lib/batalha/combate'
-import { previaDaInvocacao } from '../../../../lib/batalha/invocacao'
+import { ficaNoMolde, previaDaInvocacao } from '../../../../lib/batalha/invocacao'
+import { ABA_DAS_TECNICAS } from '../../../../lib/batalha/leituraDaFicha'
+import type { Personagem } from '../../../../lib/personagem'
 import { buildTokenPhotoData, fitsTokenPhotoSend, TOKEN_PHOTO_TOO_BIG_MESSAGE } from '../../../../lib/tokenPhoto'
-import { Caixa, Frase, Nota, Numero, OpcoesDeCondicao, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
-import { useCatalogoDoSeletor } from './condicoesNoSeletor'
+import { SeletorDeCondicao } from '../../blocos/SeletorDeCondicao'
+import { useNpcsDoMolde, type TecnicaDoMolde } from './bestiarioNoEditor'
+import { Caixa, Frase, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { useCatalogoDoSeletor, type OpcaoDeCondicao } from './condicoesNoSeletor'
 import type { PropsDaPeca } from './registro'
 
 /**
@@ -19,7 +38,25 @@ import type { PropsDaPeca } from './registro'
 const CARGA_NA_TELA_MAX = 3
 
 /** As chaves opcionais da v8 (tirar uma = voltar ao de antes). */
-type ChaveOpcional = 'imagem' | 'tamanho' | 'porUso' | 'gastaCarga' | 'reage' | 'aoNascer' | 'someComODono' | 'ultraForca' | 'ultraNome' | 'ultraImagem' | 'ultraTamanho' | 'ultraTiraComuns' | 'ultraGastaCarga'
+type ChaveOpcional =
+  | 'imagem'
+  | 'tamanho'
+  | 'porUso'
+  | 'gastaCarga'
+  | 'reage'
+  | 'aoNascer'
+  | 'someComODono'
+  | 'ultraForca'
+  | 'ultraNome'
+  | 'ultraImagem'
+  | 'ultraTamanho'
+  | 'ultraTiraComuns'
+  | 'ultraGastaCarga'
+  | 'molde'
+  | 'tecnicas'
+  | 'comanda'
+  | 'nasce'
+  | 'dura'
 
 /** A peça sem a chave opcional. */
 function sem(peca: PecaInvocacao, ...chaves: readonly ChaveOpcional[]): PecaInvocacao {
@@ -121,6 +158,7 @@ function modoDaForca(forca: ForcaDoUltra | undefined): ModoDaForca {
 /** "Ao nascer, ganha": a condição do catálogo (a aura do totem, o estandarte), que vale enquanto ele estiver em campo. */
 function CondicoesAoNascer({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (peca: PecaInvocacao) => void }) {
   const catalogo = useCatalogoDoSeletor()
+  const id = useId()
   const condicoes = peca.aoNascer ?? []
   const trocar = (novas: readonly CondicaoDaPeca[]) => aoMudar(novas.length === 0 ? sem(peca, 'aoNascer') : { ...peca, aoNascer: novas })
   return (
@@ -133,22 +171,154 @@ function CondicoesAoNascer({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (p
         </span>
       ))}
       {condicoes.length < CONDICOES_AO_NASCER_MAX && (
-        <select
-          className="lb-pc__sel lb-pc__sel--por"
-          aria-label="Condição ao nascer"
-          value=""
-          onChange={(evento) => {
-            const nome = evento.target.value
-            if (nome === '' || nome.length > NOME_DO_SELO_MAX) return
-            // O prazo é o tempo em campo (o selo nasce sem turnos); o número da peça só cumpre a forma da condição.
-            trocar([...condicoes, { nome, turnos: 1 }])
-          }}
-        >
-          <option value="">{condicoes.length === 0 ? 'nenhuma condição' : '+ condição'}</option>
-          <OpcoesDeCondicao catalogo={catalogo} />
-        </select>
+        <>
+          <span className="lb-sr-only" id={`${id}-rotulo`}>
+            Condição ao nascer
+          </span>
+          {/* Pedido de 29/11: o seletor com as pastilhas (o do selo da técnica), no lugar do select. */}
+          <SeletorDeCondicao
+            id={id}
+            rotuloId={`${id}-rotulo`}
+            catalogo={catalogo}
+            escolhida={undefined}
+            propria={undefined}
+            foraDaLista={condicoes.length === 0 ? 'nenhuma condição' : '+ condição'}
+            classeDoCampo="lb-pc__sel"
+            onEscolher={(opcao: OpcaoDeCondicao) => {
+              if (opcao.nome.length > NOME_DO_SELO_MAX) return
+              // O prazo é o tempo em campo (o selo nasce sem turnos); o número da peça só cumpre a forma da condição.
+              trocar([...condicoes, { nome: opcao.nome, turnos: 1 }])
+            }}
+          />
+        </>
       )}
       <Texto>(enquanto estiver em campo)</Texto>
+    </Frase>
+  )
+}
+
+type ModoDoMolde = 'simples' | 'bestiario' | 'copia'
+const MODOS_DO_MOLDE = [
+  { valor: 'simples', rotulo: 'criatura simples' },
+  { valor: 'bestiario', rotulo: 'NPC do bestiário' },
+  { valor: 'copia', rotulo: 'cópia de quem invoca' },
+] as const satisfies readonly { valor: ModoDoMolde; rotulo: string }[]
+
+function modoDoMolde(molde: MoldeDoInvocado | undefined): ModoDoMolde {
+  if (molde === undefined) return 'simples'
+  return 'copia' in molde ? 'copia' : 'bestiario'
+}
+
+type ModoDasTecnicas = 'todas' | 'estas'
+const MODOS_DAS_TECNICAS = [
+  { valor: 'todas', rotulo: 'todas as técnicas dela' },
+  { valor: 'estas', rotulo: 'só estas' },
+] as const satisfies readonly { valor: ModoDasTecnicas; rotulo: string }[]
+
+/** As técnicas da ficha aberta (a de quem invoca) que a cópia pode levar: nunca outra invocação. */
+function tecnicasDaFicha(personagem: Pick<Personagem, 'abas'> | undefined): TecnicaDoMolde[] {
+  return (personagem?.abas[ABA_DAS_TECNICAS] ?? []).filter(ficaNoMolde(undefined)).map((cartao) => ({ id: cartao.id, nome: cartao.nome.trim() || 'Técnica sem nome' }))
+}
+
+/**
+ * "Molde [criatura simples, NPC do bestiário ou cópia de quem invoca] · Leva [todas as técnicas dela, ou só estas, até 3]"
+ * (§3.1, frase 1). Os NPCs vêm do bestiário do app do mestre (`bestiarioDoApp.ts`); no site e no jogador da LAN a lista
+ * é vazia, e o NPC que o mestre escolheu fica como está.
+ */
+function FraseDoMolde({ peca, aoMudar, personagem }: { peca: PecaInvocacao; aoMudar: (peca: PecaInvocacao) => void; personagem: Pick<Personagem, 'abas'> | undefined }) {
+  const npcs = useNpcsDoMolde()
+  const { molde } = peca
+  const modo = modoDoMolde(molde)
+  const idDoNpc = molde !== undefined && 'bestiario' in molde ? molde.bestiario : null
+  const npc = idDoNpc === null ? undefined : npcs.find((candidato) => candidato.id === idDoNpc)
+  const tecnicas = modo === 'copia' ? tecnicasDaFicha(personagem) : (npc?.tecnicas ?? [])
+  const escolhidas = peca.tecnicas
+  const trocarModo = (novo: ModoDoMolde) => {
+    if (novo === 'simples') aoMudar(sem(peca, 'molde', 'tecnicas'))
+    else if (novo === 'copia') aoMudar({ ...sem(peca, 'tecnicas'), molde: { copia: true } })
+    else {
+      // Sem NPC no bestiário (o site, o jogador): nada a escolher, fica como está.
+      const primeiro = npcs[0]
+      if (primeiro !== undefined) aoMudar({ ...sem(peca, 'tecnicas'), molde: { bestiario: primeiro.id } })
+    }
+  }
+  const marcar = (id: string, marcado: boolean) => {
+    const atuais = escolhidas ?? []
+    if (marcado && atuais.length >= TECNICAS_DO_MOLDE_MAX) return
+    aoMudar({ ...peca, tecnicas: marcado ? [...atuais, id] : atuais.filter((outra) => outra !== id) })
+  }
+  return (
+    <>
+      <Frase>
+        <Texto>Molde:</Texto>
+        <Segmentos<ModoDoMolde> rotulo="Molde" valor={modo} opcoes={MODOS_DO_MOLDE} onChange={trocarModo} />
+        {modo === 'bestiario' &&
+          (npcs.length === 0 ? (
+            <Texto>(o NPC que o mestre escolheu)</Texto>
+          ) : (
+            <select className="lb-pc__sel" aria-label="NPC do molde" value={npc?.id ?? ''} onChange={(evento) => evento.target.value !== '' && aoMudar({ ...sem(peca, 'tecnicas'), molde: { bestiario: evento.target.value } })}>
+              {npc === undefined && <option value="">(o NPC saiu do bestiário)</option>}
+              {npcs.map((candidato) => (
+                <option key={candidato.id} value={candidato.id}>
+                  {candidato.nome}
+                </option>
+              ))}
+            </select>
+          ))}
+      </Frase>
+      {modo !== 'simples' && (
+        <Frase sub>
+          <Texto>Leva</Texto>
+          <Segmentos<ModoDasTecnicas> rotulo="Técnicas do molde" valor={escolhidas === undefined ? 'todas' : 'estas'} opcoes={MODOS_DAS_TECNICAS} onChange={(novo) => aoMudar(novo === 'todas' ? sem(peca, 'tecnicas') : { ...peca, tecnicas: [] })} />
+          {escolhidas !== undefined && tecnicas.map((tecnica) => <Caixa key={tecnica.id} rotulo={tecnica.nome} marcado={escolhidas.includes(tecnica.id)} onChange={(marcado) => marcar(tecnica.id, marcado)} />)}
+          {escolhidas !== undefined && <Texto>{`(até ${TECNICAS_DO_MOLDE_MAX}; nenhuma = só o Atacar com a arma da ficha)`}</Texto>}
+          {escolhidas !== undefined && tecnicas.length === 0 && <Nota>A ficha do molde não tem técnica para levar (outra invocação não entra).</Nota>}
+        </Frase>
+      )}
+    </>
+  )
+}
+
+type QuemComanda = 'mestre' | 'dono'
+const QUEM_COMANDA = [
+  { valor: 'mestre', rotulo: 'o mestre' },
+  { valor: 'dono', rotulo: 'o dono' },
+] as const satisfies readonly { valor: QuemComanda; rotulo: string }[]
+
+type OndeNasce = 'clique' | 'colado'
+const ONDE_NASCE = [
+  { valor: 'clique', rotulo: 'onde o mestre clicar' },
+  { valor: 'colado', rotulo: 'colado no dono' },
+] as const satisfies readonly { valor: OndeNasce; rotulo: string }[]
+
+type ModoDaDuracao = 'fim' | 'vezes' | 'ligada'
+const MODOS_DA_DURACAO = [
+  { valor: 'fim', rotulo: 'até o fim da batalha' },
+  { valor: 'vezes', rotulo: 'N vezes do dono' },
+  { valor: 'ligada', rotulo: 'enquanto a técnica estiver ligada' },
+] as const satisfies readonly { valor: ModoDaDuracao; rotulo: string }[]
+
+function modoDaDuracao(dura: DuracaoDoInvocado | undefined): ModoDaDuracao {
+  if (dura === undefined) return 'fim'
+  return dura === 'ligada' ? 'ligada' : 'vezes'
+}
+
+/** "Dura [até o fim, N vezes do dono, ou enquanto ligada] · ou até a vida acabar · [ ] some quando o dono cai" (§3.1, frase 5). */
+function FraseDeQuantoDura({ peca, aoMudar }: { peca: PecaInvocacao; aoMudar: (peca: PecaInvocacao) => void }) {
+  const { dura } = peca
+  return (
+    <Frase>
+      <Texto>Dura</Texto>
+      <Segmentos<ModoDaDuracao> rotulo="Quanto dura" valor={modoDaDuracao(dura)} opcoes={MODOS_DA_DURACAO} onChange={(novo) => aoMudar(novo === 'fim' ? sem(peca, 'dura') : novo === 'ligada' ? { ...peca, dura: 'ligada' } : { ...peca, dura: { vezes: 3 } })} />
+      {dura !== undefined && dura !== 'ligada' && (
+        <>
+          <Numero rotulo="Quantas vezes do dono" valor={dura.vezes} minimo={1} maximo={VEZES_DO_INVOCADO_MAX} onChange={(vezes) => aoMudar({ ...peca, dura: { vezes } })} />
+          <Texto>{dura.vezes === 1 ? 'vez do dono depois da vez em que nasceu' : 'vezes do dono depois da vez em que nasceu'}</Texto>
+        </>
+      )}
+      {dura === 'ligada' && <Texto>(só na técnica "Ligar e manter": sai quando ela para)</Texto>}
+      <Texto>· ou até a vida acabar ·</Texto>
+      <Caixa rotulo="some quando o dono cai" marcado={peca.someComODono === true} onChange={(some) => aoMudar(some ? { ...peca, someComODono: true } : sem(peca, 'someComODono'))} />
     </Frase>
   )
 }
@@ -227,12 +397,13 @@ export function PecaInvocacao({ peca, aoMudar, arredores }: PropsDaPeca<'invocac
         <Texto>· imagem do token</Texto>
         <ImagemDoToken rotulo="Imagem do token" valor={peca.imagem} vazio="(a do cartão)" onChange={(imagem) => aoMudar(imagem === undefined ? sem(peca, 'imagem') : { ...peca, imagem })} />
       </Frase>
+      <FraseDoMolde peca={peca} aoMudar={aoMudar} personagem={ficha?.personagem ?? arredores?.personagem} />
       <Frase>
         <Texto>com</Texto>
         <NumeroOuFormula rotulo="Vida" valor={peca.vida} minimo={1} maximo={999} partida={80} onChange={(vida) => aoMudar({ ...peca, vida })} />
         <Texto>de vida e</Texto>
         <NumeroOuFormula rotulo="Dano" valor={peca.dano} minimo={0} maximo={300} partida={20} onChange={(dano) => aoMudar({ ...peca, dano })} />
-        <Texto>de dano · anda</Texto>
+        <Texto>{peca.molde === undefined ? 'de dano · anda' : 'de dano (o Golpe; 0 = só as técnicas do molde) · anda'}</Texto>
         <Numero rotulo="Quanto anda" valor={peca.casas} minimo={0} maximo={CASAS_DO_INVOCADO_MAX} onChange={(casas) => aoMudar({ ...peca, casas })} />
         <Texto>{peca.casas === 0 ? 'casas (fica parado)' : peca.casas === 1 ? 'casa' : 'casas'} · ocupa</Texto>
         <Segmentos<'1' | '2' | '3'> rotulo="Tamanho do token" valor={tamanho} opcoes={TAMANHOS} onChange={(lado) => aoMudar(lado === '1' ? sem(peca, 'tamanho') : { ...peca, tamanho: lado === '3' ? 3 : 2 })} />
@@ -257,11 +428,14 @@ export function PecaInvocacao({ peca, aoMudar, arredores }: PropsDaPeca<'invocac
           </>
         )}
       </Frase>
-      <CondicoesAoNascer peca={peca} aoMudar={aoMudar} />
       <Frase>
-        <Texto>Dura até o fim da batalha ou até a vida acabar ·</Texto>
-        <Caixa rotulo="some quando o dono cai" marcado={peca.someComODono === true} onChange={(some) => aoMudar(some ? { ...peca, someComODono: true } : sem(peca, 'someComODono'))} />
+        <Texto>Quem comanda:</Texto>
+        <Segmentos<QuemComanda> rotulo="Quem comanda" valor={peca.comanda === 'dono' ? 'dono' : 'mestre'} opcoes={QUEM_COMANDA} onChange={(quem) => aoMudar(quem === 'dono' ? { ...peca, comanda: 'dono' } : sem(peca, 'comanda'))} />
+        <Texto>· nasce</Texto>
+        <Segmentos<OndeNasce> rotulo="Onde nasce" valor={peca.nasce === 'colado' ? 'colado' : 'clique'} opcoes={ONDE_NASCE} onChange={(onde) => aoMudar(onde === 'colado' ? { ...peca, nasce: 'colado' } : sem(peca, 'nasce'))} />
       </Frase>
+      <CondicoesAoNascer peca={peca} aoMudar={aoMudar} />
+      <FraseDeQuantoDura peca={peca} aoMudar={aoMudar} />
       <Frase>
         <Caixa rotulo="Tem Ultra" marcado={peca.ultra} onChange={(ultra) => aoMudar({ ...peca, ultra })} />
       </Frase>

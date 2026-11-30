@@ -87,8 +87,13 @@ describe('o editor da peça Invocação (L2)', () => {
     expect(tela).toContain('d20 +')
     expect(document.querySelector<HTMLInputElement>('input[aria-label="O N do d20 + N"]')?.value).toBe('5')
     expect(tela).toContain('Ao nascer, ganha')
-    // 5. Quanto dura, com o "some quando o dono cai" marcado.
-    expect(tela).toContain('Dura até o fim da batalha')
+    // L2, o resto do §3.1: o molde (a criatura simples de sempre), quem comanda e onde nasce; o seletor das condições
+    // ao nascer é o das pastilhas (um botão, não mais o select).
+    expect(tela).toContain('Molde:Moldecriatura simplesNPC do bestiáriocópia de quem invoca')
+    expect(tela).toContain('Quem comanda:Quem comandao mestreo dono· nasceOnde nasceonde o mestre clicarcolado no dono')
+    expect(document.querySelector('select[aria-label="Condição ao nascer"]')).toBeNull()
+    // 5. Quanto dura (até o fim, N vezes do dono ou enquanto ligada), com o "some quando o dono cai" marcado.
+    expect(tela).toContain('DuraQuanto duraaté o fim da batalhaN vezes do donoenquanto a técnica estiver ligada')
     expect(tela).toContain('some quando o dono cai')
     // 6. Ultra: a carga, a força "N vezes o comum" (3), o nome, a imagem e o tamanho próprios, e a prévia (3 x 250 e 3 x 50).
     expect(tela).toContain('O Ultra exige Concentração')
