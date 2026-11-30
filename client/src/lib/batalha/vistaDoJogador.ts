@@ -455,6 +455,11 @@ export interface ContraParaJogador {
   origem?: string
   so?: SoForaDaVez
   deGraca?: true
+  /**
+   * L3 (FORA): ganha NESTA vez por outra ficha que não a da vez (`contrasQueSeguramAVez`): a Presa pelo Comando da Mira.
+   * Com a vez dele, a tela abre o menu dessa ficha, fora da vez, antes de seguir. Ausente = guardado de antes.
+   */
+  seguraAVez?: true
 }
 
 /** O efeito como o jogador o recebe: só com fichas que a tela dele tem. */
@@ -1009,6 +1014,7 @@ function golpesParaJogador(golpes: readonly GolpeDaBatalha[], ctx: ContextoDoJog
 /** Os contra-ataques (Q6) ganhos por ficha DELE. */
 function contrasParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): ContraParaJogador[] {
   const saem: ContraParaJogador[] = []
+  const seguram = contrasQueSeguramAVez(cena.turnos)
   for (const contra of cena.turnos.contras ?? []) {
     if (saem.length >= GOLPES_PENDENTES_MAX) break
     if (!fichaMinha(contra.tokenId, contra.personagemId, ctx)) continue
@@ -1016,6 +1022,7 @@ function contrasParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): Cont
     if (contra.origem !== undefined) sai.origem = contra.origem
     if (contra.so !== undefined) sai.so = contra.so
     if (contra.deGraca === true) sai.deGraca = true
+    if (seguram.includes(contra)) sai.seguraAVez = true
     saem.push(sai)
   }
   return saem

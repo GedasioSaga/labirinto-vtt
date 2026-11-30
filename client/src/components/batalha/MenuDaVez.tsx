@@ -628,7 +628,7 @@ export function MenuDaVez(props: MenuDaVezProps) {
       onBlur={focoSaiu}
       aria-busy={esperando ? true : undefined}
     >
-      <CabecaDaVez quem={modoContra || foraDaVez ? `${quem} · contra-ataque` : quem} pips={pips} carga={carga} medidores={medidores} partes={partes} />
+      <CabecaDaVez quem={modoContra || foraDaVez ? `${quem} · ${contra?.fora === true ? 'fora da vez' : 'contra-ataque'}` : quem} pips={pips} carga={carga} medidores={medidores} partes={partes} />
       {formasEsperando !== undefined && formasEsperando.length > 0 && (
         <p className="bt-vez__espera" role="status">
           <span className="bt-vez__espera-ponto" aria-hidden="true" />

@@ -233,8 +233,13 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const vez = estado.vez
   const cartaDaVez = vez === null ? undefined : estado.cartas.find((carta) => carta.id === vez)
   const contras = estado.contras ?? []
-  const tokenQueAge = estado.minhaVez ? cartaDaVez?.tokenId : contras[0]?.tokenId
-  const cartaQueAge = tokenQueAge === undefined ? undefined : (estado.minhaVez ? cartaDaVez : estado.cartas.find((carta) => carta.tokenId === tokenQueAge && carta.lado === 'eu'))
+  // L3 (FORA): a ação fora da vez que OUTRA ficha dele ganhou nesta vez (a Presa pelo Comando da Mira) vem na frente: o
+  // menu é o dela, fora da vez (como o do mestre, `contrasQueSeguramAVez`); usada ou desfeita, a vez dele volta igual.
+  const contraDeOutra = estado.minhaVez ? contras.find((contra) => contra.seguraAVez === true && contra.tokenId !== cartaDaVez?.tokenId) : undefined
+  const naVezDele = estado.minhaVez && contraDeOutra === undefined
+  const contrasDoMenu = contraDeOutra === undefined ? contras : [contraDeOutra]
+  const tokenQueAge = contraDeOutra !== undefined ? contraDeOutra.tokenId : estado.minhaVez ? cartaDaVez?.tokenId : contras[0]?.tokenId
+  const cartaQueAge = tokenQueAge === undefined ? undefined : naVezDele ? cartaDaVez : estado.cartas.find((carta) => carta.tokenId === tokenQueAge && carta.lado === 'eu')
   const personagemId = cartaQueAge?.personagemId
   // Fase C do alcance: as paredes do recorte dele, no piso da ficha que age (refaz só quando o mapa muda).
   // G1 (L2): na vez do bando que ele comanda, a mira conta do primeiro invocado (o comando só sai com a tela que tem o painel).
@@ -255,7 +260,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const meuCombate = personagemId === undefined ? undefined : estado.meus?.find((combate) => combate.personagemId === personagemId)
   const chave = estado.minhaVez && vez !== null ? chaveDaVez(estado.rodada, vez) : null
   const combate = useMemo(() => combateDoJogador(meuCombate, chave), [meuCombate, chave])
-  const acoes = estado.minhaVez ? (estado.acoes ?? null) : null
+  const acoes = naVezDele ? (estado.acoes ?? null) : null
   const { zerarCarga } = conexao
   // Tipos de habilidade F2: os selos do recorte (a carta extra repete os do token: conta uma vez), na forma que `bonusDaBatalha` lê.
   const selosQueSomam = useMemo(() => selosParaOBonus(estado.cartas), [estado.cartas])
@@ -329,8 +334,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const contrasNoMenu = useMemo<ContraNoMenu[]>(
     () =>
       // L3 (FORA): a ação da técnica ("Comando: Ataque! de Mira") leva o que ela deixa ao menu.
-      contras.map((contra) => contraParaOMenu(contra, contra.atacanteTokenId === null ? (contra.origem === undefined ? 'alguém fora da vista' : 'alguém') : nomeDe(contra.atacanteTokenId))),
-    [contras, nomeDe],
+      contrasDoMenu.map((contra) => contraParaOMenu(contra, contra.atacanteTokenId === null ? (contra.origem === undefined ? 'alguém fora da vista' : 'alguém') : nomeDe(contra.atacanteTokenId))),
+    [contrasDoMenu, nomeDe],
   )
 
   // ---- os lembretes das passivas (Tipos de habilidade F3): os de todas as fichas dele, com o nome quando ele tem mais de uma
@@ -546,7 +551,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const esperaContra = estado.minhaVez ? estado.esperaContra : undefined
   const esperandoOContra = esperaContra !== undefined
   // O contra-ataque dele fora da vez abre no MEIO do mapa (onde estava a caixa REAÇÃO), não na coluna do menu da vez.
-  const contraNoMeio = !estado.minhaVez && contras.length > 0 ? 'sim' : undefined
+  const contraNoMeio = !naVezDele && contras.length > 0 ? 'sim' : undefined
   // G1 (L2): o painel do bando dele, como o menu da vez: espera a faixa da vez sair.
   const mostrarBando = comando !== undefined && membrosDoComando.length > 0 && palco !== 'suaVez'
 
@@ -616,7 +621,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         <div ref={lugarDoMenu} className="pp-batalha-menu" data-palco={noPalco} data-contra={contraNoMeio} data-espera={esperandoOContra ? 'sim' : undefined} inert={esperandoOContra}>
           <MenuDaVez
             atras={esperandoOContra}
-            key={estado.minhaVez ? `${vez}:${estado.rodada}` : 'contra'}
+            key={naVezDele ? `${vez}:${estado.rodada}` : contraDeOutra !== undefined ? `contra:${contraDeOutra.golpeId}` : 'contra'}
             formasEsperando={formasEsperando}
             quem={cartaQueAge.nome.trim() || 'Você'}
             acoes={acoes}
@@ -639,7 +644,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
             motivoDaRecusa={motivoDaRecusa === undefined ? undefined : (pedido) => motivoDaRecusa(vezDoPedido(pedido), pedido)}
             avisoDaRecusa={avisoDaRecusa}
             onZerarCarga={zerarCarga === undefined || personagemId === undefined ? undefined : () => zerarCarga(personagemId)}
-            onEncerrar={estado.minhaVez && vez !== null ? () => conexao.passarVez(vez, estado.rodada) : undefined}
+            onEncerrar={naVezDele && vez !== null ? () => conexao.passarVez(vez, estado.rodada) : undefined}
             alvoDoMapa={alvoDoMapa}
             onMirando={onMirando}
             consulta={consulta}
