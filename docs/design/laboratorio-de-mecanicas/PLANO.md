@@ -267,7 +267,7 @@ robô dela precisa.
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7). **B1 FEITA em 30/11 (d072ec931, 6d2a6c4be, c2b2148f0, 4d71a2070, d4a97bac2): 100 lutas 6x6 de 5,3-6,7 s para 2,4-2,7 s (4,2-4,5 s com a máquina disputada), hash de 20 sementes igual; o que ficou está em "Ficou da B1" no PLANO do balanceador. B2 FEITA em 30/11 (cc9e2f250, 75b5cd907): K = 4 workers nesta máquina, 500 lutas 6x6 de 7,8-8,3 s para 3,7 s (o mesmo balanço e a mesma proposta que 1 worker), +0,2 a +0,5 GB de memória; o que ficou está em "Ficou da B2"** |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto. **SOS parte 1 FEITA 30/11** (`e41171677`: o "Só se" do multiplicador extra, o "soma +N" e o "pelas costas"); o resto do SOS está em "Ficou da L4-SOS" (§6, L4). **FOR FEITA 30/11** (`66b212d01`) e **EMQ FEITA 30/11** (`af6a7540c`); o que ficou das duas está em "Ficou da L4-FOR" e "Ficou da L4-EMQ" (§6, L4). **ACU FEITA 30/11** (`2c395d818` motor, editor, balanceador e testes; `a1c1a1704` a jornada; `7255c5169` o chip "1/1 nesta rodada"); o que ficou está em "Ficou da L4-ACU". **L4 FEITA em parte (30/11)**: as 4 peças (SOS parte 1, FOR, EMQ, ACU) entraram, mas o "Pronto quando" da L4 não está cumprido (a passiva que liga e desliga, as variáveis na cura, na CD e no custo, a outra metade do teste (1) e a jornada da Arena); o resto vai para a nº 9b (achado 1 do auditor do bloco 4) |
 | 9a | **AGR** Pedidos de 30/11 (agarrão, dano e cura com número, botão Técnicas, Arena) | L4 | os pedidos do dono de 30/11 (~09h55 a ~12h15), feitos agora, antes do resto da fila: mexem na condição e no caminho do dano, como a L4. **P2 FEITA** (`790217cab`, `8dbf6fc0a`, `85d73adc4`, `6cd234dbc`), **P4 FEITA** (`ec0796bbb`, `a45ea7f9b`), **P5 FEITA** (`f149f7fd4`, `22313e08e`), **P1 partes 2 a 5 e P3 FEITAS** (`318697b7b`, `143245454`). **AGR FEITA (30/11)**; sobras com dono em §6, AGR |
-| 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim |
+| 9b | **L4 (o resto)** o "Pronto quando" da L4 e os itens abertos de "Ficou da L4-SOS", "-FOR", "-EMQ" e "-ACU" | 9a | decisão do Claude (30/11, achado 1 do auditor do bloco 4): as sobras diziam "na próxima rodada da L4", que não existia na fila; ficam aqui, antes da B5, porque mexem no mesmo motor e na mesma mira da L4. Lista com o que falta em §6, L4, "L4 (o resto), nº 9b". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **SOS 1 e 2 FEITOS, SOS 3 em parte (30/11, `f8549d4f2`, `0953aa5be`)**; o SOS 4, as sobras "Ficou da 9b-SOS" (a) a (g), FOR, EMQ, ACU e o achado 5 seguem abertos |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
@@ -1135,11 +1135,31 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
      Os pontos: `mecanica/pecas.ts` (os campos), `mecanica/leitura.ts:695-752` (`comAPeca`), `mecanicasAMao.ts`
      (`racaDoDono`, `resistesDoDono`), `lib/batalha/resiste.ts:30-41`, os gatilhos (`passivas.ts:926`) e o selo do Muda
      atributo. Dono: `programador-frontend`, na nº 9b (estava preso por outra sessão nesses arquivos).
+     **FEITO na 9b (30/11, `f8549d4f2`):** o campo `soSe` nas 4 peças (o mesmo `SoSe`, `onde="passiva"`, versão 10;
+     `lib/batalha/mecanica/pecas.ts`), lido a cada leitura com `retratoDoDono` (`requisitos/montar.ts`: vida, Escudo,
+     acumuladores, formas e selos) por `enquantoVale` (`requisitos/soSe.ts`). Raça: `racaDoDono(chaves, dono)` e quem a
+     lê (`golpe.ts` soma, `reducaoDoDano.ts`, as saídas na store). Resiste: `resistenciaDaFicha`/`testeSempreDaFicha` com
+     o sistema e os selos; o `enquanto` de antes vira o estado "contador" (`leitura.ts`) e grava igual. Dispara sozinha:
+     `disparosDosGatilhos` (`passivas.ts`). Muda atributo: agora vale na passiva (só no dono, número fixo; o motor não o
+     vira selo, `mecanica/golpe.ts`), somado por `comOBonusDasPassivas` (`lib/batalha/passivaEnquanto.ts`) no golpe do
+     host, nos menus do mestre e do jogador e no robô. Editor: o "Enquanto…" embaixo de cada uma das 4 peças na passiva
+     (`PecasDaHabilidade.tsx`); o controle de antes da Resiste só aparece na peça gravada com ele (decisão do Claude).
+     Resumo: "Enquanto vida abaixo de 30%: no dono, sempre: Força +20.". Balanceador: `COBERTURA_DO_ENQUANTO_DA_PASSIVA`.
   2. **Teste (1), a outra metade:** o Limiar Sangrento (+20 de Força enquanto a minha vida estiver abaixo de 30%) liga ao
      cair abaixo e desliga ao curar. Depende do item 1. Dono: `programador-frontend`, junto do item 1.
+     **FEITO na 9b (30/11, `f8549d4f2`):** `lib/batalha/enquantoNaPassiva.test.ts` (a mesma ficha a 600, 150 e 480 de
+     vida: +20 só a 150), vermelho com o "Enquanto" ignorado: "AssertionError: expected [ 20, 20, 20 ] to deeply equal
+     [ +0, 20, +0 ]". O dano de verdade é o caso do robô `lib/treino/roboDoEnquanto.test.ts` (20 lutas, o Brakka começa a
+     33%: o Golpe da Força dá 105 só abaixo de 30% e 85 acima), vermelho com a mesma mudança: "expected { abaixo: [ 105 ],
+     acima: [ 105 ] } to deeply equal { abaixo: [ 105 ], acima: [ 85 ] }". Decisão do Claude: a metade do dano ficou no
+     robô e não na store, porque no pedido do mestre o host usa o número da tela (`comODanoDasPecas`).
   3. **A prévia da mira por alvo:** mostrar o x2 do "Só se" no alvo que cumpre (hoje a prévia esconde os extras com "Só
      se"; `contaDoGolpe`, `MiraDoGolpe.tsx:1057`), e o "+N" sem "Só se" na conta. Dono: `programador-frontend`, antes da
-     jornada (item 4).
+     jornada (item 4). **FEITO em parte na 9b (30/11, `0953aa5be`):** `extrasNoAlvo` e o `contaDoGolpe` com o "+N"
+     (`components/batalha/dadosDoMenu.ts`: "(100 + 20 Peso) × 2 Execução = 240"), o `soSeNoAlvo` da mira vindo do
+     retrato do mestre com só aquele alvo (`BatalhaDoMestre.tsx` → `PainelDaVezDoNpc.tsx` → `MiraDoGolpe.tsx`). Teste
+     `components/batalha/previaDoSoSe.test.ts`, vermelho com a conferência por alvo desligada: "expected [ { valor: 120,
+     …(1) }, …(1) ] to deeply equal [ { valor: 240, …(1) }, …(1) ]". O que falta está em "Ficou da 9b-SOS", abaixo.
   4. **A Arena: virar a frente da ficha e a jornada.** A Arena não tem como virar a ficha pela tela (`token.rotation` só no
      mapa); falta o controle "Frente" (↑ → ↓ ←) no boneco da Arena e a jornada só de cliques "a Sombra pelas costas do
      Bastião: a Punhalada mostra x2; de frente, não", vista vermelha. Dono: `programador-frontend`, porta própria do Vite.
@@ -1152,6 +1172,23 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
      `COBERTURA_DOS_REQUISITOS_DO_SO_SE` (sem mapa nem frente no treino; vem com a B7, item novo lá) e o caso (2) do mesmo
      arquivo, o "Só se" que nunca liga no treino; vermelho com a mesma mudança: "expected [ true, [ 200 ] ] to deeply
      equal [ true, [ 100 ] ]".
+  - **Ficou da 9b-SOS (30/11; dono `programador-frontend`, na próxima etapa da nº 9b; nada cortado):**
+    (a) **o item 4 inteiro**, que não coube nos passos: o controle "Frente" (↑ → ↓ ←) no boneco da Arena (hoje a frente só
+    vem de `token.rotation` no mapa, `posicaoDoToken().direcao`), a mira do mestre com a frente e a pegada (passar
+    `pegadaDoToken` e `frenteDoToken` em `soSeNoAlvoDoMestre`, `BatalhaDoMestre.tsx`, como o host faz em
+    `stores/batalha/golpe.ts:827`; sem isso o "pelas costas" fica "não sei" na prévia) e a jornada só de cliques "a Sombra
+    pelas costas do Bastião: a Punhalada mostra x2; de frente, não", vista vermelha, até 3 prints, porta própria do Vite;
+    (b) a mira do jogador (`MenuDaVez.tsx`) e a do bando (`PainelDoBando.tsx`) ainda sem `soSeNoAlvo` (o jogador não vê
+    a vida do NPC: decidir pelo `barraVisivel`); (c) a jornada só de cliques do "Enquanto…" no editor da passiva (UI
+    nova; ainda sem jornada nem print); (d) o estado "técnica ligada" no "Enquanto" fica "não sei" (o `retratoDoDono` não
+    tem as ligadas, que pedem a ordem) e não liga; (e) quem lê a raça ou o bônus sem o retrato inteiro: as prévias de
+    `reducoesDoDano` (`FaixaDoJogador.tsx:251`, `mesaDoMestre.ts:214`, `BatalhaDoMestre.tsx` e `BatalhaDoJogador.tsx` no
+    aviso da reação, `stores/batalha/passivas.ts:144`, `stores/batalha/golpe.ts:1714`) leem a vida mas não o combate nem
+    os selos; as saídas da reação na tela do mestre (`BatalhaDoMestre.tsx`, `saidasTiradasDoDono`) sem retrato; e o
+    Muda atributo da passiva ainda fora das contas que leem `bonusDaBatalha` sem as passivas (a reação, a cura da store,
+    `duelo.ts:464`, os invocados em `mesaDoMestre.ts:153`); (f) o editor do Muda atributo na passiva ainda mostra "quanto
+    tempo" (na passiva não conta) e só aceita no dono e em número fixo (decisão do Claude: a fórmula e os aliados ficam
+    para quando o dono pedir); (g) o golpe do jogador com o Limiar só conferido no código (`bonusDeQuemAge`), sem teste.
   6. Achado de passagem, não meu: o tsc do client acusa `src/stores/batalhaFabrica.mantidaComCondicao.test.ts(39,149)`
      TS2322 (`umAlvo: boolean` contra `true`), arquivo sem rastreio de outra sessão. Dono: a sessão do conserto da técnica
      mantida (`3643a67e2`). **FEITO em `55aa70cae`** (o prazo da condição tipado no teste; conferido pelo auditor do
@@ -1333,7 +1370,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
   o que a L4 deixou, numa lista só (os detalhes de cada item estão no bloco "Ficou da L4-…" de origem):
   - SOS: 1 ("Enquanto" na passiva), 2 (o Limiar Sangrento, a outra metade do teste (1)), 3 (o x2 do "Só se" e o "+N" na
     prévia da mira) e 4 (o controle "Frente" no boneco da Arena e a jornada da Sombra pelas costas). O 5 e o 6 estão
-    feitos (`1bd23816e` e `55aa70cae`).
+    feitos (`1bd23816e` e `55aa70cae`). **SOS na 9b (30/11): 1 e 2 FEITOS (`f8549d4f2`), 3 FEITO em parte
+    (`0953aa5be`); o 4 e as sobras (a) a (g) estão em "Ficou da 9b-SOS", no bloco "Ficou da L4-SOS".**
   - FOR: 1 (o acumulador pelo nome na prévia do menu e da mira, na cura, na CD e no custo), 2 ("do alvo" na cura, na CD e
     no custo), 3 (as teclas das variáveis no campo da fórmula) e 4 (a jornada do bloco 6).
   - EMQ: 1 (o selo com lado), 2 (a frase do resumo com o lado), 3 (a prévia da mira na técnica que pega todos) e 4 (a
