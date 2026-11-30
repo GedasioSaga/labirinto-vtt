@@ -262,7 +262,8 @@ robô dela precisa.
 | 6 | **LC** Sobras das condições personalizáveis | 0 | o que a leva das condições e o kit magnético deixaram aberto; vem antes da L3, que também mexe em condição (a guarda) |
 | 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); era antes da L3, que mexe em condição. **EM ANDAMENTO** (LC-3a e LC-3b feitas em parte); a L3 passou na frente em 30/11 sem nota (achado do auditor do bloco 3, N0): o resto vai para a nº 7b |
 | 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 (FEITA 30/11: DEV `601a6af38`, FORA `75cf047b2`, GUA `e85570882`; as sobras foram para a L5) |
-| 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim |
+| 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
+| 7c | **LC-3 (o fim)** "Ficou da LC-3c" | 7b | a medida do ArenaDaLuta no treino do site (a (a) da LC-3b) e os detalhes vistos na LC-3c. Dono: `programador-frontend`; `verificador-realidade` no fim |
 | 8 | B1 otimizar, depois B2 lutas em paralelo | - | antes do mapa (o portão de tempo da B7) |
 | 9 | **L4** "Só se" e "Enquanto", fórmula e "em quem" | L1 | motor puro, valor alto |
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo) |
@@ -440,7 +441,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     arma marcada.~~ **FEITO em 65300eb01:** o mestre abre a batalha por clique; na tela da jogadora, "Corte Pesado" (Força
     + Dano da Arma) abre a mira com "chega 90" no Boneco (Força 40 + Machado 50; com a Espada seriam 60). Vista vermelha
     ("chega 60") com a marca tirada da ficha só no `BatalhaDoJogador`.
-- **Sobras do S0 (30/11, para o próximo dono da L2, ou da L11 se a L2 não reabrir): FEITAS na S1 (30/11), menos a 6**
+- **Sobras do S0 (30/11, para o próximo dono da L2, ou da L11 se a L2 não reabrir): FEITAS na S1 (30/11); a 6 na LC-3c (43231187e)**
   (commits 94128d0d9 na Arena, a496f7a13 na LAN e a1f833e92, o cabeçalho da jornada da Arma padrão; provas S0-01, S0-02,
   S0-03, S1-01 e L2-02 a L2-04-1920):
   - **Tela (LAN):** com o Painel do jogador aberto em 1280, a coluna entre ele e a faixa fica abaixo dos 280 px do menu: o
@@ -472,7 +473,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `chegaEmbaixoDoNome` da jornada L2 exige o "chega" abaixo do bloco `.bt-alvo__texto` (a 1ª versão, contra só a 1ª
     linha do nome, não mordia e foi corrigida antes de valer).
   - **Prova não vista:** o painel do bando pela LAN (a régua de `player.css` vale para ele, mas a jornada da LAN não tem
-    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima. **ABERTO: a LC-3b fez o ajudante da LAN (80c07cc4f); a jornada do bando ficou com recorte em "Ficou da LC-3b" (b)**
+    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima. **FEITO (LC-3c, 43231187e): `client/e2e/lc3c-bando-pela-lan.spec.ts`, a vez do bando na tela da jogadora pela LAN a 1280 x 800, com `alvoAcimaDoPe` e `painelLongeDoRegistro` (agora em `e2e/helpers/painelDoBando.ts`); prova `provas/LC3c-03-bando-pela-lan-1280.png`**
     (o ajudante da LAN de mentira): medir com `alvoAcimaDoPe` (o helper da L2) se o alvo da mira do bando fica sob o pé
     preso em 1280 x 800 na LAN; a subida ao lado da faixa foi feita só no `arena.css`.
 
@@ -548,9 +549,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     `provas/LC2-04-abrir-tecnica-do-livro-1280.png` e `provas/LC2-05-abrir-arma-do-livro-1280.png`. Não medido: a
     fluidez do rolar (um `scrollIntoView` só, numa tela que o ux-driver não abre; a medida pela jornada fica para a LC-3,
     que já mede nessas telas). (iv) A LC-3, abaixo, tem nome e dono.
-  - **LC-3 (o jogador da LAN e o site de mentira, e as sobras da LC): EM ANDAMENTO** (a LC-3a, abaixo, fez a parte 4 e a
-    3 em parte; a LC-3b fez a 1 e a 2 em parte, com 80c07cc4f e d72dd9193; o resto da 2, o resto da 3 e a 5 seguem A
-    FAZER, com recorte em "Ficou da LC-3a" e "Ficou da LC-3b"). Dono: `programador-frontend` (Opus 5.5),
+  - **LC-3 (o jogador da LAN e o site de mentira, e as sobras da LC): FEITA em 30/11, menos a medida do ArenaDaLuta no
+    treino do site (fila nº 7c, "Ficou da LC-3c") e o que espera o 23 e o E6** (a LC-3a fez a parte 4 e a 3 em parte; a
+    LC-3b fez a 1 e a 2 em parte, com 80c07cc4f e d72dd9193; a LC-3c, abaixo, fez o resto da 3, a 5 e as sobras). Dono: `programador-frontend` (Opus 5.5),
     a etapa da fila depois da LC-2 (fila nº 6b; o resto, depois que a L3 passou na frente em 30/11 sem nota, é a nº 7b,
     logo depois da L3 e antes da B1); `verificador-realidade` no fim. Criada na M0 (auditor do
     bloco 2: o 11 foi adiado duas vezes sem etapa com nome). Faz, nesta ordem:
@@ -596,7 +597,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
       iguais); no treino, na Arena e no token sem ficha ela já é selo da batalha pelo `pedidoComACondicao`, como a técnica,
       e a criada vale pelo catálogo nos dois caminhos (`porCondicao` já recebia as criadas). O que o "pelo selo" consertaria
       (pilhas, força e Ajustar na condição do item) é o 5 no item, abaixo.
-    **Ficou da LC-3a (dono: `programador-frontend`, a próxima etapa da LC-3, a nº 7b da fila, logo depois da L3):**
+    **Ficou da LC-3a (dono: `programador-frontend`, a próxima etapa da LC-3, a nº 7b da fila, logo depois da L3): FEITO na
+    LC-3c ((a) d5fbdc540 e afcb90f6a; (b) d5fbdc540 e afcb90f6a; (c) o Livros em 916d8f27a), menos a parte do jogador da (c), que
+    segue com o 23 e o E6.**
     (a) **o 5 no item** (pilhas, força e "Ajustar" na condição do item): a peça `condicao` do item (`lib/itens/pecasDoItem.ts`,
     `PecaDoGatilho`) ganha `pilhas?`, `forca?` e `ajuste?` opcionais (o item de antes lê igual); o guardar passa os três
     ao efeito selo (`seloDaPecaDeCondicao`, `lib/itens/editorDoItem.ts`) e `pecaDoEfeitoGuardado` os lê de volta; o
@@ -654,7 +657,9 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     só na sessão e não liga a ficha ao nome, então a jornada aceita "Pedido de Hector" (a ficha) e não "de Bia"; a regra
     não mudou. (ii) O ajudante da LAN descarta as gravações por padrão de quem já existia (a Arma padrão) e guarda só
     quando a jornada pede (o 11, que lê no Livros o que a mesa gravou).
-    **Ficou da LC-3b (dono: `programador-frontend`, a próxima etapa da LC-3, a nº 7b da fila, logo depois da L3):**
+    **Ficou da LC-3b (dono: `programador-frontend`, a próxima etapa da LC-3, a nº 7b da fila, logo depois da L3): FEITO na
+    LC-3c ((b) 43231187e; (c) conferido, sem mudança; (d) d78c7a351; (e) conferido, com recomendação; (f) de9ffc385; (g)
+    d5fbdc540 e afcb90f6a), menos a (a), que foi para a nº 7c ("Ficou da LC-3c").**
     (a) **A medida do ArenaDaLuta no treino do site** (a largura do menu e do painel do bando, sobras do S0): a bancada
     já existe (`nuvemDeMentira` + `vite.lobby.recreate.config.ts`); falta a ficha com a invocação "quem comanda: o dono"
     na nuvem falsa, abrir Treino (`/c/:id/treino`), invocar e medir com o `alvoAcimaDoPe` e o `painelLongeDoRegistro` de
@@ -677,12 +682,70 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     (f) Continua do M0: a fluidez do rolar até a escolhida no "Abrir a habilidade" do livro (`PaginaItens`) não foi
     medida; medir pela jornada `e2e/lc2-condicoes-telas.spec.ts` com `medir`.
     (g) Continuam da LC-3a, sem mudança: o 5 no item ("Ficou da LC-3a" (a)) e o "+ Criar condição nova" nas peças (b).
+  - **LC-3c (o resto da LC-3, fila nº 7b), 30/11: FEITA, menos a medida do ArenaDaLuta (nº 7c)** (commits d5fbdc540 o
+    motor, afcb90f6a o editor e a jornada, 916d8f27a o Livros, de9ffc385 a medida do rolar, d78c7a351 a lista das
+    Condições, 43231187e o bando pela LAN). Retomada: o agente anterior caiu sem commit; o que ele deixou foi lido, conferido
+    e terminado. Feitos:
+    - **O 5 no item (d5fbdc540, afcb90f6a).** A peça Condição do item guarda `pilhas`, `forca` e `ajuste` no selo
+      (`seloDaPecaDeCondicao`) e os lê de volta (`pecaDoEfeitoGuardado`). Caminho da ficha: `CondicaoNaFicha` ganha
+      `forca?` e `ajuste?` (lidos em `condicoesDaFichaLidas`), `porCondicao` põe as pilhas de partida no teto e o espelho
+      (`pedidosDasCondicoesDaFicha`) traduz a condição ajustada vezes a força. Caminho do selo: `selosDasCondicoesDoAcerto`
+      leva os três no pedido. Editor: `PedidoDaCondicaoNoBloco` com `noItem` ("Aplica", "Força ×", "Ajustar só neste item";
+      sem "Só o nome" nem "+ Criar"). Vermelhos (motor de antes): "AssertionError: expected { …(5) } to match object {
+      pilhas: 3, forca: 2, …(1) }" (ficha) e "AssertionError: expected [ 3 ] to deeply equal [ 54 ]" (selo do treino).
+    - **O "+ Criar condição nova" nas peças (d5fbdc540, afcb90f6a).** `CondicaoDaPeca.propria` (versão 9), lida por
+      `lerEscolhaDaPeca` (uma só entre a ajustada, a criada e o "só o nome"; as pilhas pedem a que soma pilha), levada por
+      `seloDaCondicao`; o `AjustarNaPeca` grava a criada ("Criada nesta habilidade: X", "Tirar a criada"). Robô: linha
+      `propria` do `COBERTURA_DA_CONDICAO_POSTA` e o caso da Gosma criada na Pergunta (9 por pilha) em
+      `condicoesDaLCNoTreino.test.ts`; vermelho com o leitor de antes: "Error: o editor recusou Corte Sujo".
+    - **Jornada só de cliques** `client/e2e/lc3c-condicao-no-item-e-criada-na-peca.spec.ts` (2 testes, reabre e confere o
+      gravado). Vermelha com a tela de d5fbdc540: "waiting for getByRole('dialog').filter(...).getByRole('textbox', {
+      name: 'Aplica' })" e "waiting for getByRole('dialog', { name: 'Editor da habilidade' }).getByRole('button', { name:
+      '+ Criar condição nova' })". Provas `provas/LC3c-01-condicao-do-item-1280.png`, `provas/LC3c-02-criada-na-pergunta-1280.png`.
+    - **(c) da LC-3a, o Livros (916d8f27a):** `dadosDaLinha` passa as criadas da prévia a `frasesDoItem`. Vermelho:
+      "AssertionError: expected 'Quem é atingido fica Veneno da Bruxa …' to contain 'perde 5 de vida'". A linha mostra só
+      a 1ª frase do "O que acontece": na arma com o bloco do ataque, a da condição não aparece ali (como antes).
+    - **(f) da LC-3b (de9ffc385):** o "Abrir a habilidade" do livro medido em `lc2-condicoes-telas.spec.ts` (vite de dev,
+      msedge, 1280 x 800): a técnica {longtask_max_ms 0, inp_ms 72, frame_p95_ms 8,6}; a arma {0, 40, 8,5}.
+    - **(d) da LC-3b (d78c7a351):** a lista é contêiner de tamanho; abaixo de 360 px o "em Punho Tóxico, de Hector" desce
+      para baixo do nome, e a pílula não quebra. Print LC3-02 refeito pela jornada da LAN (o de antes é o de 80c07cc4f);
+      medidas da mesma rodada: "Mandar ao mestre" {102, 208, 9,5}, "Aprovar" {97, 112, 8,5}.
+    - **(b) da LC-3b, a 6 das Sobras do S0 (43231187e):** `client/e2e/lc3c-bando-pela-lan.spec.ts`: a jogadora invoca a
+      Armadura Viva ("o dono comanda", "nasce colado") pela tela dela e joga o painel do bando; `alvoAcimaDoPe` e
+      `painelLongeDoRegistro` passam e o Atacar do bando mede {0, 16, 24,9}. Verde na 1ª rodada inteira (o S1 já tinha
+      consertado): sem conserto, sem vermelho. Prova `provas/LC3c-03-bando-pela-lan-1280.png`.
+    - **(c) da LC-3b, conferido, sem mudança:** o `tipo` e a `regra` da vaga nasceram em 4dbae42a9 (E1 dos itens, 26/11),
+      na mesma leva da conversão (a824ab81f), e só o app do mestre escreve a `regra`, como cópia do item do Acervo (com
+      `itemId`). Aventura de antes da itens-v2 não tem vaga com `regra.ataque` sem `itemId`: a da jornada da Arma padrão é
+      montada à mão. Decisão do Claude: a conversão fica como está.
+    - **(e) da LC-3b, conferido:** os avisos saem sozinhos ("Mapa salvo" 4 s; o "entrou e está sem personagem" 10 s,
+      `PLAYER_JOINED_TOAST_MS`, `net/hostBridge.ts`); o print foi tirado antes. Recomendação na nº 7c, (d).
+    Decisões do Claude (o dono não responde; desfazíveis): (i) força e Ajustar do item na `CondicaoNaFicha` (a recomendada
+    do recorte; a outra era mandar o item com eles como selo da batalha); (ii) no item, sem "Só o nome" e sem "+ Criar
+    condição nova" (o 5 pediu pilhas, força e Ajustar); (iii) a peça do gatilho do item ("depois de X turnos") continua só
+    com o nome.
+    **Ficou da LC-3c (dono: `programador-frontend`, fila nº 7c, logo depois da 7b):**
+    (a) **A medida do ArenaDaLuta no treino do site** (a (a) da LC-3b, sem mudança no recorte): a ficha com a invocação
+    "o dono comanda" na nuvem falsa (`nuvemDeMentira` + `vite.lobby.recreate.config.ts`), Treino (`/c/:id/treino`),
+    invocar e medir com `alvoAcimaDoPe` e `painelLongeDoRegistro`, que já estão em `e2e/helpers/painelDoBando.ts`.
+    (b) No editor do item, a dica embaixo da peça Condição descreve a original mesmo com "Ajustada" e termina com dois
+    pontos finais ("(vezes as pilhas).. O prazo dela", print LC3c-01; `PecaCondicaoDoItem`, `ItemDoCatalogoDialog.tsx`).
+    (c) O editor da condição aberto pelo "Ajustar só neste item" diz "Salvar só nesta habilidade" (o rótulo do modo
+    habilidade); no item seria "neste item".
+    (d) Recomendação do (e): o `hostBridge` dispensar os avisos dele ao fechar a mesa (o "Abra o Grupo, no livro da mesa"
+    fica errado por até 10 s depois de "Voltar ao início").
+    (e) O `ateAVezDela` de `e2e/task-jornada-arma-padrao-do-jogador.spec.ts` usa `isVisible({ timeout })`, que não
+    espera (o mesmo defeito que a jornada do bando teve na 1ª versão): pode passar a vez dela. Trocar por `waitFor`.
+    (f) No painel do bando a 1280 (print LC3c-03), a linha do membro "HP 150/150 · Simples 0/1 · Mo…" corta: conferir se
+    é a reticência combinada ou se o "Move" some.
+    (g) Seguem com o 23 e o E6 (esperam `net/protocol.ts`): a mira do jogador da LAN e do site sem as criadas no "Ao
+    acertar" e o `player/acoesDaMochila.ts:64`.
   - **1. O `alvoMas` sem efeito no motor.** **FEITO (LC-1, 8d978e29f).** O editor grava "quem ainda pode mirar" no "Não pode ser alvo", mas
     `lib/batalha/golpe.ts:396` (`motivoDoAlvoProibido`) e a mira em área não o leem (a tela avisa). A L6 (PRO) mexe na
     mesma conferência (`golpe.ts:398-405`): quem fizer a segunda não refaz a primeira.
   - **2. A nota da condição personalizada não chega à pílula.** **FEITO (LC-1, 8d978e29f; no mestre).** `BatalhaDoMestre.tsx:91` e `dadosDaFaixa.ts:166` chamam
     `lembreteDoSelo(selo.nome)` só pelo nome, sem a nota congelada em `regras.notas`.
-  - **5. O "Ajustar" só existe no selo da técnica.** **FEITO nas peças (LC-2, ad81dd478; caso de robô na M0, a87d66bb0); o item ficou da LC-3a ("Ficou da LC-3a" (a), com o recorte).** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
+  - **5. O "Ajustar" só existe no selo da técnica.** **FEITO nas peças (LC-2, ad81dd478; caso de robô na M0, a87d66bb0) e no item (LC-3c, d5fbdc540 e afcb90f6a), com o "+ Criar condição nova" nas peças.** Pergunta, Imbuir, Gatilho, Zona e Mover têm só pilhas, força e "só
     o nome" (D9); o item não tem pilhas nem força.
   - **11. O jogador cria a condição e o mestre aprova pela aba, por cliques.** **FEITO (LC-3b, 80c07cc4f: `e2e/lc3-condicao-da-jogadora-pela-lan.spec.ts`; a Arma padrão pelo site em d72dd9193; o ArenaDaLuta ficou, "Ficou da LC-3b" (a)).** Era: Falta a jornada (precisa do jogador da LAN
     com WebSocket de mentira); os dois caminhos já estão em `lib/condicoes/dosJogadores.test.ts` (o fio da LAN e a op
@@ -732,7 +795,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     - **14. `frasePrazo` erra no "renova".** **FEITO (LC-1, 8d978e29f).** Um prazo `proximoGolpe` com `deNovo: 'renova'` diz "se ganhar de novo, nada
       muda" (aparece na Redoma das fichas). Defeito de antes da leva; 1 teste de frase.
     - **15. Condição no item.** **FEITO em parte (LC-3a, ef53bab87: as três leituras com as criadas; a LinhaDoGatilho
-      apagada; a condição do item segue na ficha, decisão no bloco LC-3a). O 5 no item ficou: "Ficou da LC-3a" (a).** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
+      apagada; a condição do item segue na ficha, decisão no bloco LC-3a). O 5 no item: FEITO na LC-3c (d5fbdc540, afcb90f6a).** `fraseDaPeca` não recebe ficha nem catálogo; `textoDoAoAcertar`
       (`lib/batalha/aoAcertarDoItem.ts:125`) chama `condicaoDoCatalogoPeloNome(nome, [])`, sem as criadas; o item põe a
       condição por `porCondicao`/`condId`, não pelo selo; `LinhaDoGatilho.tsx` ainda põe o `n` por `nDePartida`. Passar
       o catálogo (as criadas) nas três leituras e pôr a condição do item pelo selo, como a técnica. Cruza com a B5
