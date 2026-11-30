@@ -9,7 +9,7 @@ import { criarMesaEmMemoria, montarLutadores, type EscolhaDaVaga, type LadoDoTre
 import { danoNoTeto, seloDaMira } from '../../treino/robo'
 import { criarSorteio } from '../../treino/sorteio'
 import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
-import { armaNaVez, motivoDaArmaNaVez, tecnicasNoMenu } from '../acoes'
+import { armaNaVez, motivoDaArmaNaVez, MOTIVO_DA_INVOCACAO, MOTIVO_SEM_INVOCAR_NA_MESA, tecnicasNoMenu } from '../acoes'
 import type { PedidoDeAcao, PedidoDeAlvo, PedidoDeReacao, SaidaDaReacao, SaidaDaTecnica, SeloPedido } from '../combate'
 import type { QuaisSelosTira } from '../debuffs'
 import { danoDoAtaque, normalizar } from '../formula'
@@ -103,8 +103,11 @@ export function respostasDoEnsaio(cartao: CartaoDaFicha, escolhidas: RespostasDo
   return valendo
 }
 
-/** `gasto` (Fase 7): o último passo do Testar do item, com o que a pilha tinha e com quanto fica. */
-export type TipoDoPasso = 'arrumou' | 'recusa' | 'formula' | 'reacao' | 'registro' | 'recurso' | 'depois' | 'gasto'
+/**
+ * `gasto` (Fase 7): o último passo do Testar do item, com o que a pilha tinha e com quanto fica. `nota` (G1): o passo
+ * neutro, sem a cor da recusa: a técnica é assim de propósito (a invocação sai pelo Invocar, não pelo menu que o Testar roda).
+ */
+export type TipoDoPasso = 'arrumou' | 'recusa' | 'formula' | 'reacao' | 'registro' | 'recurso' | 'depois' | 'gasto' | 'nota'
 
 /** O conserto de um clique de uma recusa (decisão 8 das notas do protótipo); ausente = a recusa é a regra, sem conserto. */
 export type ConsertoDoEnsaio = 'encherRecursos'
@@ -597,6 +600,12 @@ function ensaiarAReacao(pedido: PedidoDeEnsaio): ResultadoDoEnsaio {
   return { passos, barras: barrasDosAlvos(mesa, sistema, [vagaDeQuemUsa.tokenId, boneco.tokenId], vidaAntes), passarUmaVez: null }
 }
 
+/**
+ * G1 (L2, a tela do Testar): a invocação não é erro da ficha. O menu da vez a apaga ("Invocação: use Invocar") porque ela
+ * sai pelo botão Invocar; no Testar isso saía como recusa vermelha. Agora é a nota neutra que diz onde ver o invocado.
+ */
+export const NOTA_DA_INVOCACAO_NO_TESTE = 'A invocação sai pelo Invocar, não pelo menu das técnicas: o Testar roda golpes. O que o invocado tem (vida, dano, desvio, quanto dura) está no papel; para vê-lo nascer e agir, use o Invocar numa batalha ou na Arena de testes.'
+
 /** Por que o Testar não roda a forma: ela muda quem usa (atributos, ações, duração) e liga pela lista de formas. */
 export const MOTIVO_DA_FORMA_NO_TESTE = 'A forma liga pelo Ativar da lista de formas, não pelo menu das técnicas: o Testar roda golpes. O que ela muda (atributos, ações a mais, duração, Fadiga) está no papel; para vê-la agir, ligue-a numa batalha ou na Arena.'
 
@@ -626,6 +635,8 @@ export function ensaiar(pedido: PedidoDeEnsaio): ResultadoDoEnsaio {
   const arma = semArma?.dano.tipo === 'precisaArma' && naMesa !== undefined ? armaPadraoEntre(armasDe(naMesa)) : null
   const tecnica = arma === null ? semArma : noMenu(arma)
   if (naMesa === undefined || tecnica === undefined) return naoSaiu('A técnica não aparece no menu da vez (passiva, invocação ou aba que a batalha não lê).')
+  // G1: a invocação apagada no menu (ela sai pelo Invocar) é a nota neutra, não a recusa.
+  if (tecnica.motivo === MOTIVO_DA_INVOCACAO || tecnica.motivo === MOTIVO_SEM_INVOCAR_NA_MESA) return { passos: [arrumou, { tipo: 'nota', titulo: 'Invocação', texto: NOTA_DA_INVOCACAO_NO_TESTE }], barras: [], passarUmaVez: null }
   // O motivo é o mesmo que o menu da vez mostra (SP insuficiente, recarga, passiva).
   if (tecnica.motivo !== null) return naoSaiu(tecnica.motivo)
   if (turnos.vez === null) return naoSaiu('A mesa do teste não chegou à vez de quem usa.')

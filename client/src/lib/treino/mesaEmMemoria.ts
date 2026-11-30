@@ -1,11 +1,12 @@
 import { casasDoLado, casasDoPerimetro, GRADE_MEDIA, GRADE_PEQUENA, type GradeDaArena, type TamanhoDaGrade } from '../arena/grade'
 import type { Casa } from '../batalha/blocos'
 import type { Equipe } from '../batalha/equipes'
+import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { registrarCopiaDaFicha } from '../batalha/mecanicasAMao'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { Token } from '../../types/map'
 import { ehInvocadoTemporario, fichaSemHp } from '../livros/combate'
-import type { Personagem } from '../personagem'
+import type { CartaoDaFicha, Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 
 /**
@@ -213,6 +214,41 @@ export function montarLutadoresDaLuta(escolhas: readonly EscolhaDaVaga<LadoDaLut
  * qual; `null` = todas lutam. Sem isto ela entraria na grade sem carta na
  * ordem (`combatentesIniciais` a pula), parada e calada.
  */
+/**
+ * G1 (L2, "Molde" na luta de teste): a montagem com os NPCs do bestiário que as peças de Invocação das fichas citam
+ * (`molde.bestiario`), sem vaga: ninguém luta com eles, só o Colocar acha neles a ficha do molde (`moldeDaPendencia`).
+ * O NPC que cita outro leva o outro junto; o que nenhuma peça cita fica de fora. Sem molde do bestiário = a mesma montagem.
+ */
+export function comOsMoldesDoBestiario<L extends LadoDaLuta>(lutadores: LutadoresDaLuta<L>, bestiario: readonly Personagem[]): LutadoresDaLuta<L> {
+  const presentes = new Set(lutadores.personagens.map((personagem) => personagem.id))
+  const extras: Personagem[] = []
+  const aOlhar = [...lutadores.personagens]
+  for (let ficha = aOlhar.pop(); ficha !== undefined; ficha = aOlhar.pop()) {
+    for (const id of moldesDoBestiarioDa(ficha)) {
+      const npc = bestiario.find((candidato) => candidato.id === id)
+      if (npc === undefined || presentes.has(id)) continue
+      presentes.add(id)
+      extras.push(npc)
+      aOlhar.push(npc)
+    }
+  }
+  return extras.length === 0 ? lutadores : { ...lutadores, personagens: [...lutadores.personagens, ...extras] }
+}
+
+/** Os ids dos NPCs que as peças de Invocação da ficha usam de molde (os cartões e subcartões de todas as abas). */
+function moldesDoBestiarioDa(ficha: Personagem): string[] {
+  const ids: string[] = []
+  const olhar = (cartoes: readonly CartaoDaFicha[]): void => {
+    for (const cartao of cartoes) {
+      // Sem mecânica de peças (a de texto, a da tabela) não há molde: a lista vazia é o caso de sempre.
+      for (const peca of pecasDoCartao(cartao)?.pecas ?? []) if (peca.tipo === 'invocacao' && peca.molde !== undefined && 'bestiario' in peca.molde) ids.push(peca.molde.bestiario)
+      olhar(cartao.subcartoes)
+    }
+  }
+  for (const cartoes of Object.values(ficha.abas)) olhar(cartoes)
+  return ids
+}
+
 export function fichaSemHpNaEscolha<L extends LadoDaLuta>(escolhas: readonly EscolhaDaVaga<L>[], sistema: SistemaDeRpg | null): { lado: L; nome: string } | null {
   const achada = escolhas.find((escolha) => fichaSemHp(escolha.ficha, sistema))
   return achada === undefined ? null : { lado: achada.lado, nome: achada.ficha.nome }

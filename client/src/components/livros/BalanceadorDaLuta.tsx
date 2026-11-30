@@ -5,7 +5,7 @@ import { forcaDe, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { ajustarFicha, BOTOES_DO_AJUSTE, LUTAS_POR_TESTE, NOME_DO_BOTAO, type AjusteDaFicha } from '../../lib/treino/balanceadorComum'
 import { acharNoWorker, testarNoWorker } from '../../lib/treino/balanceadorNoWorker'
-import { fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
+import { comOsMoldesDoBestiario, fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
 import { ALVO_TODOS, chaveDaMontagem, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -160,7 +160,8 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
       useToastStore.getState().push('error', `Os ${NOME_DO_LADO[montagem.lado]} têm fichas demais (até ${VAGAS_POR_LADO_MAX}).`)
       return null
     }
-    return montagem.lutadores
+    // G1: o NPC do bestiário que uma peça de Invocação usa de molde vai junto, sem vaga (o invocado nasce com a ficha dele).
+    return comOsMoldesDoBestiario(montagem.lutadores, personagens)
   }
 
   const aoTerminar = (texto: string) => (saida: { ok: true } | { ok: false; motivo: 'cancelado' | 'falhou'; detalhe: string }) => {

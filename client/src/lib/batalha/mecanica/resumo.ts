@@ -162,7 +162,7 @@ function fraseDaInvocacao(peca: PecaInvocacao, ficha?: FichaDaPrevia): string {
   if (lado > 1) numeros.push(`ocupa ${lado}x${lado}`)
   const quantas = peca.porUso === undefined ? '' : `; nascem ${peca.porUso} por uso`
   const carga = peca.concentracao > 0 ? `; exige Concentração ${Math.min(CARGA_DA_INVOCACAO_MAX, peca.concentracao)}${peca.gastaCarga === false ? ' (não gasta)' : ''}` : ''
-  const desvia = peca.reage === undefined ? 'não reage' : `desvia sozinho com d20 ${peca.reage.mod < 0 ? '−' : '+'} ${Math.abs(peca.reage.mod)}`
+  const desvia = fraseDoDesvio(peca)
   const aoNascer = peca.aoNascer === undefined || peca.aoNascer.length === 0 ? '' : `; ao nascer, ganha ${peca.aoNascer.map((condicao) => condicao.nome).join(', ')}`
   const some = peca.someComODono === true ? '; some quando o dono cai' : ''
   const ultra = peca.ultra ? `; ${fraseDoUltra(peca, ficha)}` : ''
@@ -284,6 +284,14 @@ function fraseDaForma(mecanica: MecanicaV1): string {
 }
 
 /** O nome do atributo no sistema da ficha ("Resistência"); sem a ficha, o id guardado. */
+/** "não reage", "desvia sozinho com d20 + 5" ou, com molde e atributo (G1), "... d20 + o modificador de Agilidade do molde". */
+function fraseDoDesvio(peca: PecaInvocacao): string {
+  const { reage } = peca
+  if (reage === undefined) return 'não reage'
+  if (reage.atributo !== undefined && peca.molde !== undefined) return `desvia sozinho com d20 + o modificador de ${nomeDoAtributoDaPeca(reage.atributo)} da ficha do molde`
+  return `desvia sozinho com d20 ${reage.mod < 0 ? '−' : '+'} ${Math.abs(reage.mod)}`
+}
+
 export function nomeDoAtributo(atributoId: string, ficha?: FichaDaPrevia): string {
   const achado = ficha?.sistema.atributos.find((atributo) => atributo.id === atributoId)
   return achado === undefined || achado.nome.trim() === '' ? atributoId : achado.nome.trim()

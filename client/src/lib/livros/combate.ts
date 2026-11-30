@@ -501,6 +501,10 @@ export function fichaDoMolde(sistema: SistemaDeRpg, molde: Personagem, nome: str
   if (sistema.recursos.some((recurso) => recurso.id === RECURSO_QUE_A_FORCA_MULTIPLICA)) {
     ficha.recursos = { ...ficha.recursos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
     ficha.maximos = { ...ficha.maximos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
+    // G1: o máximo é a vida da peça. O "+N de HP" que a ficha do molde soma (o modificador do recurso) não vem junto; as
+    // formas já nascem desligadas. Sem isso a cópia do Kael com +300 nascia com 1200 de 900.
+    const { [RECURSO_QUE_A_FORCA_MULTIPLICA]: _somaDoMolde, ...outrosModificadores } = ficha.modificadoresDosRecursos ?? {}
+    ficha.modificadoresDosRecursos = outrosModificadores
   }
   const doMolde = (ficha.abas[ABA_DAS_TECNICAS] ?? []).filter(ficaATecnica)
   const golpe = numeros.dano > 0 ? golpeDoInvocado(sistema, numeros.dano) : null

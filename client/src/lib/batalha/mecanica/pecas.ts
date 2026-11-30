@@ -426,6 +426,19 @@ export type ForcaDoUltra = { vezes: number } | { vida: NumeroDaInvocacao; dano: 
 export type MoldeDoInvocado = { bestiario: string } | { copia: true }
 
 /**
+ * L2 (§3.2, "Reação"): o desvio sozinho, d20 + N. `mod` = o N da peça. G1 (sobra da L2): com `atributo` e molde, o N é o
+ * modificador desse atributo na ficha do molde (metade do rank, a regra do teste da Marca: `modificadorDoTeste`), lido no
+ * Colocar e congelado no invocado; sem molde (a criatura simples), vale o `mod`. Sem `atributo`, o de sempre: o `mod`.
+ */
+export interface DesvioDoInvocado {
+  mod: number
+  atributo?: string
+}
+
+/** O teto do id do atributo do desvio (os ids do sistema são curtos: "agilidade"). */
+const ATRIBUTO_DO_DESVIO_MAX = 40
+
+/**
  * L2 (§3.1, frase 5): quanto dura. `vezes` = N vezes do dono depois da vez em que nasceu (contadas como a duração da
  * forma); `'ligada'` = enquanto a técnica "Ligar e manter" estiver ligada. Ausente = até o fim da batalha.
  */
@@ -480,8 +493,8 @@ export interface PecaInvocacao {
   porUso?: number
   /** v8: a carga exigida NÃO é gasta; ausente = gasta toda (o de antes). */
   gastaCarga?: false
-  /** v8: desvia sozinho com d20 + `mod` (o host rola na hora); ausente = não reage (a pílula "Não reage"). */
-  reage?: { mod: number }
+  /** v8: desvia sozinho com d20 + N (o host rola na hora); ausente = não reage (a pílula "Não reage"). */
+  reage?: DesvioDoInvocado
   /** v8: as condições que ganha ao nascer (até 3). */
   aoNascer?: readonly CondicaoDaPeca[]
   /** v8: o bando sai quando o dono cai. */
@@ -1156,8 +1169,10 @@ function opcoesDaInvocacaoV8(peca: Cru, onde: string): Partial<PecaInvocacao> {
   }
   if (peca.reage !== undefined) {
     const reage = registro(peca.reage, `${onde} (desvia)`)
-    soChaves(reage, ['mod'], `${onde} (desvia)`)
-    lidas.reage = { mod: inteiro(reage.mod, -MOD_DO_DESVIO_MAX, MOD_DO_DESVIO_MAX, `${onde} (o N do d20 + N)`) }
+    soChaves(reage, ['mod', 'atributo'], `${onde} (desvia)`)
+    const desvio: DesvioDoInvocado = { mod: inteiro(reage.mod, -MOD_DO_DESVIO_MAX, MOD_DO_DESVIO_MAX, `${onde} (o N do d20 + N)`) }
+    if (reage.atributo !== undefined) desvio.atributo = texto(reage.atributo, ATRIBUTO_DO_DESVIO_MAX, `${onde} (o atributo do desvio)`)
+    lidas.reage = desvio
   }
   if (peca.aoNascer !== undefined) lidas.aoNascer = lista(peca.aoNascer, 1, CONDICOES_AO_NASCER_MAX, `${onde} (condições ao nascer)`).map((item) => condicao(item, `${onde} (ao nascer)`))
   if (peca.someComODono !== undefined) {

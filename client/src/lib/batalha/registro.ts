@@ -685,7 +685,7 @@ function lembretesSemALinha(
  * Lista vazia e campo ausente saem do objeto.
  */
 function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem, depois: CombateDoPersonagem, ligadas: ReadonlySet<string>, daVez = false): CombateDoPersonagem {
-  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, ...fixos } = atual
+  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, vezesDoDono: _vezesDoDono, ...fixos } = atual
   // F2 (revisão da fatia D): as técnicas mantidas voltam uma a uma (a linha que ligou o Giro desliga só ele).
   const mantidas = listaSemALinha(atual.mantidas ?? [], antes.mantidas ?? [], depois.mantidas ?? [])
   // Conserto das fichas F1: o "+10 SP por vez" (jaJogou, gastouSp) volta campo a campo.
@@ -709,6 +709,8 @@ function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem
   const acumuladoresUsados = numerosSemALinha(atual.acumuladoresUsados ?? {}, antes.acumuladoresUsados ?? {}, depois.acumuladoresUsados ?? {})
   // Kit magnético (E2): o teto por rodada de cada regra de subir volta chave a chave (a linha que subiu devolve a conta dela).
   const subidasNaRodada = subidasSemALinha(atual.subidasNaRodada ?? {}, antes.subidasNaRodada ?? {}, depois.subidasNaRodada ?? {})
+  // G1 (L2): a conta das vezes do dono volta por diferença (a vez desfeita tira só a dela).
+  const vezesDoDono = Math.max(0, (atual.vezesDoDono ?? 0) - ((depois.vezesDoDono ?? 0) - (antes.vezesDoDono ?? 0)))
   return {
     ...fixos,
     recargas: numerosSemALinha(atual.recargas, antes.recargas, depois.recargas, daVez),
@@ -732,6 +734,7 @@ function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem
     ...(Object.keys(acumuladores).length === 0 ? {} : { acumuladores }),
     ...(Object.keys(acumuladoresUsados).length === 0 ? {} : { acumuladoresUsados }),
     ...(Object.keys(subidasNaRodada).length === 0 ? {} : { subidasNaRodada }),
+    ...(vezesDoDono === 0 ? {} : { vezesDoDono }),
   }
 }
 

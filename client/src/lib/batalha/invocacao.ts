@@ -9,6 +9,7 @@ import {
   DANO_MAX,
   INVOCACOES_PENDENTES_MAX,
   INVOCADOS_MAX,
+  MODIFICADOR_DA_REACAO_MAX,
   NOME_DO_INVOCADO_MAX,
   type AcaoDaTecnica,
   type CombateDoPersonagem,
@@ -18,9 +19,10 @@ import {
   type PedidoDeInvocacao,
 } from './combate'
 import { lerFormula, normalizar } from './formula'
+import { modificadorDoTeste } from './marca'
 import type { NumeroSimples } from './mecanica/modelo'
 import { invocacaoDaPeca as invocacaoAMaoDaPeca } from './mecanica/leitura'
-import type { CondicaoDaPeca, DuracaoDoInvocado, MoldeDoInvocado, NumeroDaInvocacao, PecaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
+import type { CondicaoDaPeca, DesvioDoInvocado, DuracaoDoInvocado, MoldeDoInvocado, NumeroDaInvocacao, PecaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { ajustesDoCusto, depoisDaTecnica } from './golpe'
 import { CAMPO_DO_EFEITO, tecnicaPorId, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { leituraDaTecnica } from './leituraDaTecnica'
@@ -84,8 +86,8 @@ export interface OpcaoDaInvocacao {
   tamanho?: 2 | 3
   /** L2: a imagem própria (`data:image/...`); ausente = a do cartão (`LeituraDaInvocacao.imagem`). */
   imagem?: string
-  /** L2: desvia sozinho com d20 + `mod`; ausente = não reage (a pílula "Não reage" ao nascer). */
-  reage?: { mod: number }
+  /** L2: desvia sozinho com d20 + N (G1: com molde e `atributo`, o N sai da ficha do molde no Colocar); ausente = não reage. */
+  reage?: DesvioDoInvocado
   /** L2: as condições que ganha ao nascer. */
   aoNascer?: readonly CondicaoDaPeca[]
   /** L2: o bando sai quando o dono cai. */
@@ -320,7 +322,7 @@ function ladoMaiorQueUm(lado: TamanhoDoInvocado | undefined): { tamanho?: 2 | 3 
  */
 function doBandoDaPeca(peca: InvocacaoAMao): Pick<OpcaoDaInvocacao, 'reage' | 'aoNascer' | 'someComODono' | 'molde' | 'tecnicas' | 'comanda' | 'nasce' | 'dura'> {
   return {
-    ...(peca.reage === undefined ? {} : { reage: { mod: peca.reage.mod } }),
+    ...(peca.reage === undefined ? {} : { reage: peca.reage.atributo === undefined ? { mod: peca.reage.mod } : { mod: peca.reage.mod, atributo: peca.reage.atributo } }),
     ...(peca.aoNascer === undefined || peca.aoNascer.length === 0 ? {} : { aoNascer: peca.aoNascer }),
     ...(peca.someComODono === true ? { someComODono: true as const } : {}),
     ...(peca.molde === undefined ? {} : { molde: peca.molde }),
@@ -777,7 +779,7 @@ export function ficaNoMolde(tecnicas: readonly string[] | undefined): (cartao: C
 /** O invocado que nasce da pendência. */
 export function invocadoDaPendencia(
   pendente: InvocacaoPendente,
-  feito: { tokenId: string; personagemId: string; linhaId: string; nome: string; numeros: NumerosDoInvocado; rodada: number },
+  feito: { tokenId: string; personagemId: string; linhaId: string; nome: string; numeros: NumerosDoInvocado; rodada: number; vezesDoDono: number; reage: { mod: number } | undefined },
 ): InvocadoNaBatalha {
   const { dura } = pendente
   return {
@@ -796,25 +798,53 @@ export function invocadoDaPendencia(
     linhaId: feito.linhaId,
     // L2: o que a peça v8 disse e o invocado leva para a batalha (o desvio, o "some com o dono", o Ultra que deixa os comuns).
     ...(pendente.tamanho === undefined ? {} : { tamanho: pendente.tamanho }),
-    ...(pendente.reage === undefined ? {} : { reage: pendente.reage }),
+    ...(feito.reage === undefined ? {} : { reage: feito.reage }),
     ...(pendente.someComODono === true ? { someComODono: true as const } : {}),
     ...(pendente.tiraComuns === false ? { tiraComuns: false as const } : {}),
     ...(pendente.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
     // "N vezes do dono" conta da rodada em que ele entrou no mapa (o Colocar), não da do pedido.
-    ...(dura === undefined ? {} : { dura: dura === 'ligada' ? ('ligada' as const) : { vezes: dura.vezes, desde: feito.rodada } }),
+    ...(dura === undefined ? {} : { dura: dura === 'ligada' ? ('ligada' as const) : { vezes: dura.vezes, desde: feito.rodada, desdeAVez: feito.vezesDoDono } }),
   }
 }
 
 /**
  * L2 (§3.2, "Saída"): o tempo do invocado acabou. "Enquanto ligada" = a técnica de onde ele veio não está mais mantida
- * no dono (parou, ou ele não pagou); "N vezes do dono" só se lê no começo da vez do dono (`naVezDoDono`): a rodada
- * chegou a `desde + vezes`. Sem duração, nunca.
+ * no dono (parou, ou ele não pagou); "N vezes do dono" só se lê no começo da vez do dono (`naVezDoDono`): G1, as vezes
+ * dele desde o Colocar (`vezesDoDono` menos `desdeAVez`, a carta extra conta) chegaram a `vezes`; o de antes, sem
+ * `desdeAVez`, pela rodada (`desde + vezes`). Sem duração, nunca.
  */
 export function tempoDoInvocadoAcabou(invocado: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>, turnos: Pick<TurnosDaCena, 'rodada' | 'combate'>, naVezDoDono: boolean): boolean {
   const { dura } = invocado
   if (dura === undefined) return false
   if (dura === 'ligada') return !(turnos.combate?.[invocado.donoPersonagemId]?.mantidas ?? []).includes(invocado.cartaoId)
-  return naVezDoDono && turnos.rodada >= dura.desde + dura.vezes
+  if (!naVezDoDono) return false
+  if (dura.desdeAVez === undefined) return turnos.rodada >= dura.desde + dura.vezes
+  return (turnos.combate?.[invocado.donoPersonagemId]?.vezesDoDono ?? 0) - dura.desdeAVez >= dura.vezes
+}
+
+/**
+ * G1 (L2, "N vezes do dono"): a vez do dono que começa (`entra`, a carta dele ou a extra; nunca a do bando) sobe a conta
+ * `vezesDoDono`, só quando ele tem invocado de "N vezes" em campo. Quem chama grava no combate da linha "Vez" (o Desfazer
+ * da vez devolve). Nada a contar = os mesmos turnos.
+ */
+export function comAVezDoDonoContada(turnos: TurnosDaCena, entra: Pick<CartaDaOrdem, 'bando' | 'personagemId'> | null): TurnosDaCena {
+  const dono = entra === null || entra.bando !== undefined ? null : entra.personagemId
+  if (dono === null) return turnos
+  const comTempo = (turnos.invocados ?? []).some((invocado) => invocado.donoPersonagemId === dono && invocado.dura !== undefined && invocado.dura !== 'ligada')
+  const atual = turnos.combate?.[dono]
+  if (!comTempo || atual === undefined) return turnos
+  return { ...turnos, combate: { ...turnos.combate, [dono]: { ...atual, vezesDoDono: (atual.vezesDoDono ?? 0) + 1 } } }
+}
+
+/**
+ * G1 (L2, "Reação" com molde): o desvio que o invocado leva ao nascer. Com `atributo` e molde, o N é o modificador do
+ * atributo na ficha do molde (`modificadorDoTeste`, a regra do teste da Marca), no teto da reação; sem molde, ou sem o
+ * atributo, o `mod` da peça. `undefined` = não reage.
+ */
+export function desvioAoNascer(reage: DesvioDoInvocado | undefined, molde: Personagem | null, sistema: SistemaDeRpg): { mod: number } | undefined {
+  if (reage === undefined) return undefined
+  if (reage.atributo === undefined || molde === null) return { mod: reage.mod }
+  return { mod: Math.max(-MODIFICADOR_DA_REACAO_MAX, Math.min(MODIFICADOR_DA_REACAO_MAX, modificadorDoTeste(molde, sistema, reage.atributo))) }
 }
 
 // ───────────────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import {
   chaveDoGastoDoInvocado,
   comBandosEmDia,
   comunsQueSaem,
+  desvioAoNascer,
   ficaNoMolde,
   invocadoDaPendencia,
   membrosDoBando,
@@ -186,8 +187,13 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       if (isTokenPhotoData(foto)) token.imageData = foto
       if (onde.piso !== undefined && onde.piso !== 0) token.piso = onde.piso
       if (!mesa.criarInvocado(sceneKey, personagem, token)) return null
+      // G1: ninguém resolveu a `midia:` (o "nasce colado", sem o Colocar do mestre): a mesa que lê arquivo põe a foto depois.
+      if (ajuste.imageData === undefined && foto !== null && !isTokenPhotoData(foto)) mesa.fotoDoInvocado?.(sceneKey, token.id, foto)
       const linhaId = novoIdDeLinha()
-      const invocado = invocadoDaPendencia(pendente, { tokenId: token.id, personagemId: personagem.id, linhaId, nome, numeros, rodada: turnos.rodada })
+      // G1: o desvio com o N da ficha do molde (a peça com atributo) e a conta das vezes do dono no Colocar ("N vezes").
+      const vezesDoDono = turnos.combate?.[pendente.donoPersonagemId]?.vezesDoDono ?? 0
+      const reage = desvioAoNascer(pendente.reage, molde, sistema)
+      const invocado = invocadoDaPendencia(pendente, { tokenId: token.id, personagemId: personagem.id, linhaId, nome, numeros, rodada: turnos.rodada, vezesDoDono, reage })
       let novos: TurnosDaCena = {
         ...turnos,
         invocacoes: (turnos.invocacoes ?? []).filter((candidata) => candidata.id !== pendente.id),

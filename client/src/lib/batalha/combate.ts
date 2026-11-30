@@ -10,7 +10,7 @@ import type { RespostasDoPedido } from './perguntaNaHora'
 import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
 import type { AutorDaAcao } from './turnos'
 import type { FatosDoGolpe } from './valeEm'
-import type { CategoriaDoTeste, CondicaoDaPeca, DuracaoDoInvocado, MoldeDoInvocado } from './mecanica/pecas'
+import type { CategoriaDoTeste, CondicaoDaPeca, DesvioDoInvocado, DuracaoDoInvocado, MoldeDoInvocado } from './mecanica/pecas'
 
 /**
  * COMBATE DA BATALHA ONE PIECE, F2 (seção 2.2 de
@@ -109,6 +109,11 @@ export interface CombateDoPersonagem {
    * uma vez nesta batalha. A primeira vez não ganha SP. Ausente = ainda não.
    */
   jaJogou?: true
+  /**
+   * G1 (L2, "N vezes do dono"): quantas vezes dele começaram com invocado de "N vezes" em campo (a carta extra também).
+   * Só sobe com esse invocado: a ficha sem ele fica igual. O Desfazer da vez devolve por diferença. Ausente = 0.
+   */
+  vezesDoDono?: number
   /** Conserto das fichas F1: gastou SP desde o começo da última vez dele; a próxima vez não ganha os +10. Ausente = não gastou. */
   gastouSp?: true
   /**
@@ -332,8 +337,8 @@ export interface InvocacaoPendente {
   imagem: string | null
   /** L2 (laboratório, peça v8): o lado do token (2x2, 3x3); ausente = 1x1. */
   tamanho?: 2 | 3
-  /** L2: desvia sozinho com d20 + `mod`; ausente = não reage (a pílula "Não reage" posta ao nascer). */
-  reage?: { mod: number }
+  /** L2: desvia sozinho com d20 + N; ausente = não reage (a pílula "Não reage" posta ao nascer). G1: o `atributo` lê o N na ficha do molde no Colocar. */
+  reage?: DesvioDoInvocado
   /** L2: as condições que o invocado ganha ao nascer (viram selos no Colocar). */
   aoNascer?: readonly CondicaoDaPeca[]
   /** L2: o bando sai quando o dono cai. */
@@ -350,10 +355,12 @@ export interface InvocacaoPendente {
 }
 
 /**
- * L2: quanto dura o invocado em campo. `vezes`: sai no começo da vez do dono na rodada `desde + vezes` (N vezes do dono
- * depois da vez em que entrou, `desde` = a rodada do Colocar); `'ligada'`: sai quando a técnica dele para no dono.
+ * L2: quanto dura o invocado em campo. `vezes`: sai no começo da `vezes`-ésima vez do dono depois do Colocar. G1: a conta
+ * é pelas vezes do dono (`CombateDoPersonagem.vezesDoDono`, a carta extra também conta), a partir de `desdeAVez` (a conta
+ * no Colocar); o invocado de antes (sem `desdeAVez`) segue pela rodada: `desde + vezes`, `desde` = a rodada do Colocar.
+ * `'ligada'`: sai quando a técnica dele para no dono.
  */
-export type DuracaoNaBatalha = { vezes: number; desde: number } | 'ligada'
+export type DuracaoNaBatalha = { vezes: number; desde: number; desdeAVez?: number } | 'ligada'
 
 /**
  * Invocação: um invocado no mapa. Tem token e personagem temporário próprios

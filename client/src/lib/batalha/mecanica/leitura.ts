@@ -501,7 +501,7 @@ export function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
   if (peca.tamanho !== undefined) invocacao.tamanho = peca.tamanho
   if (peca.porUso !== undefined) invocacao.porUso = peca.porUso
   if (peca.gastaCarga === false) invocacao.gastaCarga = false
-  if (peca.reage !== undefined) invocacao.reage = { mod: peca.reage.mod }
+  if (peca.reage !== undefined) invocacao.reage = peca.reage.atributo === undefined ? { mod: peca.reage.mod } : { mod: peca.reage.mod, atributo: peca.reage.atributo }
   if (peca.aoNascer !== undefined && peca.aoNascer.length > 0) invocacao.aoNascer = peca.aoNascer
   if (peca.someComODono === true) invocacao.someComODono = true
   if (peca.molde !== undefined) invocacao.molde = peca.molde

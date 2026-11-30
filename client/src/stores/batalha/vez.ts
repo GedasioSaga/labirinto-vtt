@@ -5,7 +5,7 @@
  */
 import { chaveDaVez, combateVazio, type SeloDaBatalha, type SeloDoGolpe } from '../../lib/batalha/combate'
 import { combatesNoComecoDaVez } from '../../lib/batalha/acumuladorNaBatalha'
-import { comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
+import { comAVezDoDonoContada, comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { bonusDaBatalha, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDosQueAcabaram } from '../../lib/batalha/selos'
 import {
@@ -796,7 +796,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     // REQUISITOS C: os acumuladores na vez (a queda por rodada sem uso na virada; o "sobe no começo da vez" de quem
     // entra), no combate que a linha "Vez" guarda: o Desfazer da vez os volta.
     const combates = combatesNoComecoDaVez(vez.depois, mesaDoRpg().personagens, vez.entra?.personagemId ?? null, vez.virou ? antes.rodada : null)
-    const depois = combates === undefined || combates === vez.depois.combate ? vez.depois : { ...vez.depois, combate: combates }
+    // G1 (L2): a vez do dono que começa conta para o invocado de "N vezes" (a carta extra também), no combate desta linha.
+    const depois = comAVezDoDonoContada(combates === undefined || combates === vez.depois.combate ? vez.depois : { ...vez.depois, combate: combates }, vez.entra)
     // Conserto das fichas F1 (bug 3): a linha guarda só o que a vez mudou (o Desfazer volta só isso).
     const mudou = mudancasDaVez(antes, depois)
     // 26/11/2026: o "Recupera por turno" da ficha de quem começa a vez (o +10 SP automático saiu).

@@ -1,4 +1,5 @@
 import { direcaoDaRotacao } from '../lib/batalha/area'
+import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import { fichaNaLuz } from '../lib/luzNaFicha'
 import { pisoDe } from '../lib/pisos'
@@ -150,6 +151,13 @@ function tirarToken(sceneKey: string, tokenId: string): void {
   useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneKey, semOToken)
 }
 
+/** Muda um token da cena (a aberta pelo caminho do jogador, a de fundo pela aventura), como o Ctrl+Z do mestre espera. */
+function mudarFichaNaCena(sceneKey: string, tokenId: string, mudar: (token: Token) => Token): void {
+  const naFicha = (map: MapData): MapData => mudarFichaNoMapa(map, tokenId, mudar)
+  if (cenaAberta(sceneKey)) useMapStore.getState().applyPlayerChange(naFicha)
+  else useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneKey, naFicha)
+}
+
 export const mesaDaAventura: MesaDaBatalha = {
   personagens: () => personagensAtivos(useAdventureStore.getState()),
   sistema: () => sistemaPorId(useRpgStore.getState().biblioteca, sistemaAtivo(useAdventureStore.getState())) ?? null,
@@ -234,10 +242,15 @@ export const mesaDaAventura: MesaDaBatalha = {
 
   fichasDaCena: (sceneKey) => tokensDaCena(sceneKey),
 
-  mudarFichaDaCena: (sceneKey, tokenId, mudar) => {
-    const naFicha = (map: MapData): MapData => mudarFichaNoMapa(map, tokenId, mudar)
-    if (cenaAberta(sceneKey)) useMapStore.getState().applyPlayerChange(naFicha)
-    else useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneKey, naFicha)
+  mudarFichaDaCena: mudarFichaNaCena,
+
+  fotoDoInvocado: (sceneKey, tokenId, imagem) => {
+    // A foto chega depois do Colocar; o token que saiu nesse meio tempo fica de fora (`mudarFichaNoMapa` só muda o que existe).
+    fotoDoCartao(imagem)
+      .then((foto) => {
+        if (foto !== null) mudarFichaNaCena(sceneKey, tokenId, (token) => ({ ...token, imageData: foto }))
+      })
+      .catch(() => undefined)
   },
 
   mochilaDoBoneco: (sceneKey, tokenId) => {

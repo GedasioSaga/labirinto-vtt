@@ -300,10 +300,11 @@ export const COBERTURA_DA_INVOCACAO = {
   ultraTiraComuns: MOTOR,
   ultraGastaCarga: MOTOR,
   /**
-   * O molde nasce no Colocar do motor (`moldeDaPendencia`). A cópia de quem invoca vale na luta de teste; o NPC do
-   * bestiário não, porque a luta leva só as fichas escolhidas (o invocado nasce a criatura simples, só com o Golpe).
+   * O molde nasce no Colocar do motor (`moldeDaPendencia`). A cópia de quem invoca vale na luta de teste; G1: o NPC do
+   * bestiário também, porque a montagem leva junto, sem vaga, o NPC que uma peça cita (`comOsMoldesDoBestiario`). O
+   * desvio com o atributo do molde (`reage.atributo`) sai da ficha do molde no Colocar, e o robô reage com ele.
    */
-  molde: pula('molde do NPC do bestiário: a luta de teste leva só as fichas escolhidas, e o invocado nasce a criatura simples (a cópia de quem invoca entra)'),
+  molde: pelaOpcao('invocacao'),
   /** As técnicas que ficam no invocado; o robô do bando as usa pelo menu do membro (`golpesDoBando`, `golpesDoRobo`). */
   tecnicas: pelaOpcao('invocacao'),
   /** Sem mestre nem jogador, o robô joga o bando do lado do dono, quem quer que comande (§3.2). */
@@ -407,6 +408,7 @@ export const COBERTURA_DA_MESA = {
   limparInvocados: pelaOpcao('invocacao'),
   /** O "nasce colado" sem mapa: o robô põe cada pendência na casa livre mais perto do dono (`casaParaOInvocado`). */
   casaAoLadoDoDono: pula('casa no mapa colada no dono: a luta de teste não tem mapa (o robô põe o invocado na casa livre mais perto do dono, que é o mesmo "colado")'),
+  fotoDoInvocado: pula('foto do invocado no token: a luta de teste não desenha token (a foto não muda a luta)'),
   porCompanionsAoLado: pula(SO_OS_ESCOLHIDOS),
   tirarTokensDosCompanions: pula(SO_OS_ESCOLHIDOS),
   posicaoDoToken: pula(SEM_MAPA_AREA),

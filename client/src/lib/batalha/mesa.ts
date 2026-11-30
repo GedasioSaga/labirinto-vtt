@@ -62,6 +62,12 @@ export interface MesaDaBatalha {
    */
   casaAoLadoDoDono?(sceneKey: string, donoTokenId: string, lado: number): { x: number; y: number; piso?: number } | null
   /**
+   * G1 (L2, "nasce colado"): a imagem `midia:` do cartão que ninguém resolveu antes do Colocar (o invocado que nasce
+   * sozinho, sem a janela do mestre). A mesa que lê arquivo carrega e põe a foto no token depois; não carregou = o
+   * token fica como está (o disco de iniciais). Opcional: a mesa em memória não tem foto.
+   */
+  fotoDoInvocado?(sceneKey: string, tokenId: string, imagem: string): void
+  /**
    * COMPANION (PLANO-COMPANION.md): põe um token para cada ficha em casas
    * livres coladas no token do dono (a ficha que já tem token na cena usa o
    * dela, `criado: false`). O personagem não muda. `null` = cena fora de

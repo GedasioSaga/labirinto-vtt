@@ -22,9 +22,10 @@ import type { Personagem } from '../../../../lib/personagem'
 import { buildTokenPhotoData, fitsTokenPhotoSend, TOKEN_PHOTO_TOO_BIG_MESSAGE } from '../../../../lib/tokenPhoto'
 import { SeletorDeCondicao } from '../../blocos/SeletorDeCondicao'
 import { useNpcsDoMolde, type TecnicaDoMolde } from './bestiarioNoEditor'
-import { Caixa, Frase, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { Caixa, Escolher, Frase, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { useCatalogoDoSeletor, type OpcaoDeCondicao } from './condicoesNoSeletor'
 import type { PropsDaPeca } from './registro'
+import { ATRIBUTOS_DAS_PECAS } from './vocabulario'
 
 /**
  * INVOCAÇÃO (`corpoInvocacao` do protótipo; laboratório de mecânicas §3.1, L2): as frases da peça. Quem é (o nome e a
@@ -142,6 +143,15 @@ const MODOS_DO_DESVIO = [
   { valor: 'nao', rotulo: 'não reage' },
   { valor: 'sozinho', rotulo: 'sozinho, d20 + N' },
 ] as const satisfies readonly { valor: ModoDoDesvio; rotulo: string }[]
+
+/** G1: de onde vem o N do desvio na peça com molde: o número da peça, ou o modificador de um atributo da ficha do molde. */
+type OrigemDoN = 'peca' | 'molde'
+const ORIGENS_DO_N = [
+  { valor: 'peca', rotulo: 'número' },
+  { valor: 'molde', rotulo: 'atributo do molde' },
+] as const satisfies readonly { valor: OrigemDoN; rotulo: string }[]
+/** O atributo que o "atributo do molde" começa marcado (o do desvio de quem esquiva). */
+const ATRIBUTO_DO_DESVIO_DE_PARTIDA = 'agilidade'
 
 type ModoDaForca = 'juntos' | 'vezes' | 'proprios'
 const MODOS_DA_FORCA = [
@@ -389,6 +399,7 @@ export function PecaInvocacao({ peca, aoMudar, arredores }: PropsDaPeca<'invocac
   const comFormula = typeof peca.vida !== 'number' || typeof peca.dano !== 'number'
   const tamanho = peca.tamanho === 3 ? '3' : peca.tamanho === 2 ? '2' : '1'
   const desvio: ModoDoDesvio = peca.reage === undefined ? 'nao' : 'sozinho'
+  const { reage } = peca
   return (
     <>
       <Frase>
@@ -421,10 +432,23 @@ export function PecaInvocacao({ peca, aoMudar, arredores }: PropsDaPeca<'invocac
       <Frase>
         <Texto>Desvia:</Texto>
         <Segmentos<ModoDoDesvio> rotulo="Como desvia" valor={desvio} opcoes={MODOS_DO_DESVIO} onChange={(modo) => aoMudar(modo === 'nao' ? sem(peca, 'reage') : { ...peca, reage: { mod: 5 } })} />
-        {peca.reage !== undefined && (
+        {reage !== undefined && (
           <>
             <Texto>d20 +</Texto>
-            <Numero rotulo="O N do d20 + N" valor={peca.reage.mod} minimo={-MOD_DO_DESVIO_MAX} maximo={MOD_DO_DESVIO_MAX} onChange={(mod) => aoMudar({ ...peca, reage: { mod } })} />
+            {/* G1: com molde, o N pode ser o modificador de um atributo da ficha do molde (lido no Colocar); sem molde, o número. */}
+            {peca.molde !== undefined && (
+              <Segmentos<OrigemDoN>
+                rotulo="De onde vem o N"
+                valor={reage.atributo === undefined ? 'peca' : 'molde'}
+                opcoes={ORIGENS_DO_N}
+                onChange={(origem) => aoMudar({ ...peca, reage: origem === 'molde' ? { mod: reage.mod, atributo: reage.atributo ?? ATRIBUTO_DO_DESVIO_DE_PARTIDA } : { mod: reage.mod } })}
+              />
+            )}
+            {peca.molde !== undefined && reage.atributo !== undefined ? (
+              <Escolher rotulo="O atributo do molde no desvio" valor={reage.atributo} opcoes={ATRIBUTOS_DAS_PECAS} onChange={(atributo) => aoMudar({ ...peca, reage: { mod: reage.mod, atributo } })} />
+            ) : (
+              <Numero rotulo="O N do d20 + N" valor={reage.mod} minimo={-MOD_DO_DESVIO_MAX} maximo={MOD_DO_DESVIO_MAX} onChange={(mod) => aoMudar({ ...peca, reage: { ...reage, mod } })} />
+            )}
           </>
         )}
       </Frase>

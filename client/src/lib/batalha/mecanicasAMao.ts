@@ -7,7 +7,7 @@ import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQueP
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
-import type { CategoriaDoTeste, CondicaoDaPeca, DuracaoDoInvocado, ForcaDoUltra, MoldeDoInvocado, MoverDaResposta, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
+import type { CategoriaDoTeste, CondicaoDaPeca, DesvioDoInvocado, DuracaoDoInvocado, ForcaDoUltra, MoldeDoInvocado, MoverDaResposta, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
@@ -473,7 +473,7 @@ export interface InvocacaoAMao {
   tamanho?: 2 | 3
   porUso?: number
   gastaCarga?: false
-  reage?: { mod: number }
+  reage?: DesvioDoInvocado
   aoNascer?: readonly CondicaoDaPeca[]
   someComODono?: true
   /** L2: a ficha do invocado (NPC do bestiário ou cópia de quem invoca) e as técnicas dela que ele leva (ausente = todas). */
