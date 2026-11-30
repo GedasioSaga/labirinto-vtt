@@ -6,7 +6,9 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { ajustarFicha, BOTOES_DO_AJUSTE, LUTAS_POR_TESTE, NOME_DO_BOTAO, type AjusteDaFicha } from '../../lib/treino/balanceadorComum'
 import { acharNoWorker, testarNoWorker } from '../../lib/treino/balanceadorNoWorker'
 import { comOsMoldesDoBestiario, fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
-import { ALVO_TODOS, chaveDaMontagem, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
+import { OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from '../../lib/treino/opcoesDoRobo'
+import { ALVO_TODOS, chaveDaMontagem, chaveDasOpcoes, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
+import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
 import { formatarNumero, gravarNoMundo, Retrato } from './comum'
@@ -99,7 +101,9 @@ export interface BalanceadorDaLutaProps {
 
 export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaProps) {
   const estado = useBalanceadorStore()
-  const { lados, meta, alvo, botoes, nLutas, semente, balanco, proposta } = estado
+  const { lados, meta, alvo, botoes, nLutas, semente, balanco, proposta, opcoes } = estado
+  // B4: o catálogo do mestre vai no pedido; a opção "Condições do mestre" decide se a condição vale com as peças.
+  const catalogo = useCondicoesPropriasStore((s) => s.catalogo)
   const [rodando, setRodando] = useState<Rodando | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erroDaMeta, setErroDaMeta] = useState<string | null>(null)
@@ -114,7 +118,9 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   const resumos = useMemo(() => new Map(lutaveis.map((personagem) => [personagem.id, resumoDaFicha(personagem, sistema)])), [lutaveis, sistema])
   // Ficha que sumiu da pasta (apagada em outra página) sai da mesa.
   const ladosVivos = useMemo(() => ({ a: lados.a.filter((ficha) => porId.has(ficha.id)), b: lados.b.filter((ficha) => porId.has(ficha.id)) }), [lados, porId])
-  const chave = chaveDaMontagem(ladosVivos, semente)
+  // As opções e o catálogo entram na chave: mudar uma opção deixa o resultado de antes marcado como velho.
+  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}`
+  const chave = chaveDaMontagem(ladosVivos, semente, extraDaChave)
   const nA = vagasNoLado(ladosVivos.a)
   const nB = vagasNoLado(ladosVivos.b)
 
@@ -174,9 +180,9 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
     if (rodandoRef.current !== null || motivoDoTeste !== null) return
     const lutadores = montar()
     if (lutadores === null) return
-    const chaveDoTeste = chaveDaMontagem(ladosVivos, sementeDoTeste)
+    const chaveDoTeste = chaveDaMontagem(ladosVivos, sementeDoTeste, extraDaChave)
     setProgresso({ feitas: 0, total: nLutas, fase: 'Lutando' })
-    const tarefa = testarNoWorker({ tipo: 'balanco', serie: { sistema, lutadores, semente: sementeDoTeste }, n: nLutas }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
+    const tarefa = testarNoWorker({ tipo: 'balanco', serie: { sistema, lutadores, semente: sementeDoTeste }, n: nLutas, opcoes, catalogo }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
     setRodando({ tipo: 'testar', cancelar: tarefa.cancelar })
     void tarefa.saida.then((saida) => {
       if (saida.ok) useBalanceadorStore.getState().guardarBalanco({ valor: saida.valor, chave: chaveDoTeste, ms: saida.ms })
@@ -195,7 +201,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
     const turnos = turnosPedidos
     const vitoria = vitoriaPedida === null ? null : vitoriaPedida / 100
     setProgresso({ feitas: 0, total: 1, fase: 'Medindo a luta de agora' })
-    const tarefa = acharNoWorker({ tipo: 'achar', serie: { sistema, lutadores, semente }, alvos, meta: { turnos, vitoria }, botoes }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
+    const tarefa = acharNoWorker({ tipo: 'achar', serie: { sistema, lutadores, semente }, alvos, meta: { turnos, vitoria }, botoes, opcoes, catalogo }, (feitas, total, fase) => setProgresso({ feitas, total, fase }))
     setRodando({ tipo: 'achar', cancelar: tarefa.cancelar })
     void tarefa.saida.then((saida) => {
       if (saida.ok) useBalanceadorStore.getState().guardarProposta({ valor: { proposta: saida.valor, alvos, turnos, vitoria }, chave, ms: saida.ms })
@@ -443,6 +449,8 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
             </p>
           </form>
 
+          <OQueConsiderar opcoes={opcoes} onAlternar={estado.alternarOpcao} onLigarTudo={estado.ligarTudo} />
+
           <div className="bl-acoes">
             <button type="button" className="mu-bt mu-bt--primario" disabled={motivoDoTeste !== null || rodando !== null} onClick={() => testar()}>
               Testar {nLutas} lutas <kbd>Ctrl Enter</kbd>
@@ -513,6 +521,47 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
         }}
       />
     </div>
+  )
+}
+
+interface OQueConsiderarProps {
+  opcoes: OpcoesDoRobo
+  onAlternar: (chave: keyof OpcoesDoRobo) => void
+  onLigarTudo: () => void
+}
+
+/**
+ * B4 (PLANO do balanceador completo §3.1): "O que considerar", recolhível, entre a meta e os botões. Uma chave por
+ * opção já construída (`OPCOES_NO_MENU`), com a frase do que ela faz; o resumo fechado diz o que está desligado.
+ */
+function OQueConsiderar({ opcoes, onAlternar, onLigarTudo }: OQueConsiderarProps) {
+  const desligadas = opcoesDesligadas(opcoes)
+  return (
+    <details className="bl-considerar">
+      <summary className="bl-considerar__cab">
+        <span className="bl-considerar__tit">O que considerar</span>
+        <span className="bl-considerar__resumo">{desligadas.length === 0 ? 'tudo ligado' : `desligado: ${desligadas.join(', ')}`}</span>
+      </summary>
+      <ul className="bl-considerar__lista">
+        {OPCOES_NO_MENU.map((linha) => (
+          <li key={linha.chave}>
+            <label className="bl-opcao">
+              <input type="checkbox" className="bl-opcao__chave" checked={opcoes[linha.chave]} onChange={() => onAlternar(linha.chave)} />
+              <span className="bl-opcao__txt">
+                <span className="bl-opcao__rot">{linha.rotulo}</span>
+                <small>{linha.frase}</small>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="bl-considerar__rodape">
+        <button type="button" className="mu-bt mu-bt--p" disabled={desligadas.length === 0} onClick={onLigarTudo}>
+          Ligar tudo
+        </button>
+        <span>Desligada, a luta segue sem aquilo, e o resultado diz o que ficou de fora.</span>
+      </div>
+    </details>
   )
 }
 

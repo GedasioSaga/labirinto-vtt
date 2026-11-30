@@ -192,7 +192,7 @@
 .bl-hist__mediana { stroke: var(--lb-color-parchment-dim); stroke-width: 1.5; }
 .bl-hist__meta { stroke: var(--lb-color-brass-bright); stroke-width: 1.5; }
 .bl-hist__dica {
-  position: absolute; top: 0; transform: translateX(-50%); margin: 0; padding: 6px 8px; max-width: 260px;
+  position: absolute; top: 0; margin: 0; padding: 6px 8px; max-width: 260px;
   border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-sm); background: var(--lb-gr-papel-alto);
   font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment); pointer-events: none; box-shadow: var(--lb-shadow-float);
 }
@@ -222,6 +222,57 @@
 .bl-tipica summary { cursor: pointer; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment); }
 .bl-tipica__lista { margin: 10px 0 0; padding-left: 22px; max-height: 320px; overflow: auto; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-dim); line-height: 1.6; }
 .bl-rodape { margin: 0; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+
+/* B4: "O que considerar" (entre a meta e os botões), recolhível */
+.bl-considerar { border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); }
+.bl-considerar__cab {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 10px 14px; cursor: pointer;
+  border-radius: var(--lb-radius-md); list-style-position: inside;
+}
+.bl-considerar__cab:hover { background: var(--lb-gr-hover); }
+.bl-considerar__cab:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.bl-considerar__tit { font-size: var(--lb-font-size-sm); font-weight: 500; color: var(--lb-color-parchment); }
+.bl-considerar__resumo { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.bl-considerar[open] .bl-considerar__cab { border-bottom: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md) var(--lb-radius-md) 0 0; }
+.bl-considerar__lista { list-style: none; margin: 0; padding: 10px 14px 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; }
+.bl-opcao { display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px; border-radius: var(--lb-radius-sm); cursor: pointer; }
+.bl-opcao:hover { background: var(--lb-gr-hover); }
+.bl-opcao__chave { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--lb-color-brass-bright); }
+.bl-opcao__txt { display: flex; flex-direction: column; min-width: 0; }
+.bl-opcao__rot { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment); }
+.bl-opcao__txt small { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); line-height: 1.4; }
+.bl-opcao:has(.bl-opcao__chave:not(:checked)) .bl-opcao__rot { color: var(--lb-color-parchment-dim); }
+.bl-considerar__rodape { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 14px 12px; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+
+/* B4: "O que ficou de fora", logo abaixo do placar */
+.bl-fora { padding: 16px 18px; }
+.bl-fora--vazio { padding: 12px 18px; }
+.bl-fora__nada { margin: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.bl-fora__nada b { font-weight: 500; color: var(--lb-color-parchment); }
+.bl-fora__grupo + .bl-fora__grupo { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--lb-gr-filete); }
+.bl-fora__rot { margin: 0 0 6px; font-size: var(--lb-font-size-xs); font-weight: 500; color: var(--lb-color-parchment-dim); }
+.bl-fora__linha { margin: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-brass-bright); }
+.bl-fora__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment); line-height: 1.5; }
+.bl-fora__lista b { font-weight: 500; }
+.bl-fora__lista small { display: block; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+
+/*
+ * B4 (sobra de 30/11, a 1280 x 800 com o Assistente aberto): a página perde 368 px para a coluna dele, e a largura da
+ * JANELA não diz mais nada. As quebras olham a largura que a mesa e o resultado têm de verdade (container query).
+ */
+.bl-mesa { container: bl-mesa / inline-size; }
+.bl-res { container: bl-res / inline-size; }
+@container bl-mesa (max-width: 600px) {
+  .bl-lados { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'a' 'vs' 'b'; }
+  .bl-lado { min-height: 0; }
+  .bl-vs { flex-direction: row; }
+  .bl-vs__moeda { width: 44px; height: 44px; font-size: 16px; }
+}
+@container bl-res (max-width: 820px) {
+  .bl-res__dupla { grid-template-columns: minmax(0, 1fr); }
+  .bl-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .bl-numeros > div:nth-child(3) { padding-left: 0; border-left: 0; }
+}
 
 /* Comparar fichas */
 .bl-cmp-ctrl { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }

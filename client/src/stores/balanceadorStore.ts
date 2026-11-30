@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { BalancoDaSerie, BotaoDoAjuste, LutasPorTeste, PropostaDoAchar } from '../lib/treino/balanceadorComum'
 import { VAGAS_POR_LADO_MAX, type LadoDoTreino } from '../lib/treino/mesaEmMemoria'
+import { OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type OpcoesDoRobo } from '../lib/treino/opcoesDoRobo'
 
 /**
  * O ESTADO DE SESSÃO DO "COMPARAR E BALANCEAR" (docs/design/balanceamento/):
@@ -50,6 +51,8 @@ export interface EstadoDoBalanceador {
   botoes: Record<BotaoDoAjuste, boolean>
   nLutas: LutasPorTeste
   semente: number
+  /** B4: o menu "O que considerar" (padrão: tudo ligado). Entra na chave da montagem: mudar deixa o resultado velho. */
+  opcoes: OpcoesDoRobo
   balanco: Guardado<BalancoDaSerie> | null
   proposta: Guardado<PropostaGuardada> | null
   /** A coluna base do "Comparar fichas" (o id da ficha); `null` = a primeira. */
@@ -69,6 +72,8 @@ export interface EstadoDoBalanceador {
   mudarAlvo: (alvo: string) => void
   alternarBotao: (botao: BotaoDoAjuste) => void
   mudarNLutas: (n: LutasPorTeste) => void
+  alternarOpcao: (chave: keyof OpcoesDoRobo) => void
+  ligarTudo: () => void
   novaSemente: () => void
   guardarBalanco: (guardado: Guardado<BalancoDaSerie> | null) => void
   guardarProposta: (guardado: Guardado<PropostaGuardada> | null) => void
@@ -89,6 +94,11 @@ export function chaveDaMontagem(lados: Record<LadoDoTreino, readonly FichaNoLado
   return `${lado(lados.a)}|${lado(lados.b)}|${semente}|${extra}`
 }
 
+/** O pedaço das opções na chave da montagem (o `extra`): uma letra por opção, na ordem do menu. */
+export function chaveDasOpcoes(opcoes: OpcoesDoRobo): string {
+  return OPCOES_NO_MENU.map((linha) => (opcoes[linha.chave] ? '1' : '0')).join('')
+}
+
 function semAFicha(lado: readonly FichaNoLado[], id: string): FichaNoLado[] {
   return lado.filter((ficha) => ficha.id !== id)
 }
@@ -102,6 +112,7 @@ export const useBalanceadorStore = create<EstadoDoBalanceador>()((set, get) => (
   botoes: { hp: true, escudo: false, dano: false, atributos: false },
   nLutas: 100,
   semente: SEMENTE_INICIAL,
+  opcoes: OPCOES_DO_BALANCEADOR,
   balanco: null,
   proposta: null,
   baseDoComparar: null,
@@ -151,6 +162,8 @@ export const useBalanceadorStore = create<EstadoDoBalanceador>()((set, get) => (
   mudarAlvo: (alvo) => set({ alvo }),
   alternarBotao: (botao) => set({ botoes: { ...get().botoes, [botao]: !get().botoes[botao] } }),
   mudarNLutas: (n) => set({ nLutas: n }),
+  alternarOpcao: (chave) => set({ opcoes: { ...get().opcoes, [chave]: !get().opcoes[chave] } }),
+  ligarTudo: () => set({ opcoes: OPCOES_DO_BALANCEADOR }),
   novaSemente: () => set({ semente: (Math.imul(get().semente ^ 0x9e3779b9, 0x85ebca6b) >>> 0) % SEMENTE_MAX }),
   guardarBalanco: (guardado) => set({ balanco: guardado }),
   guardarProposta: (guardado) => set({ proposta: guardado }),

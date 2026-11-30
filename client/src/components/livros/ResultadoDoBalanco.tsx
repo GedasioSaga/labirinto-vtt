@@ -11,6 +11,8 @@ import {
   NOME_DO_BOTAO,
   type AvisoDoAchar,
   type BalancoDaSerie,
+  type CoberturaDoBalanco,
+  type FichaDeFora,
   type PropostaDoAchar,
   type VagaNoBalanco,
 } from '../../lib/treino/balanceadorComum'
@@ -261,8 +263,10 @@ export function ResultadoDoBalanco({ guardado, velho, nLutas, rodando, turnosDaM
         </dl>
       </section>
 
+      <OQueFicouDeFora cobertura={balanco.cobertura} n={balanco.n} classe={classe(1)} estilo={atraso(1)} />
+
       {recs.length > 0 && (
-        <section className={`mu-cartao bl-recs ${classe(1)}`} style={atraso(1)} aria-labelledby="bl-recs-tit">
+        <section className={`mu-cartao bl-recs ${classe(2)}`} style={atraso(2)} aria-labelledby="bl-recs-tit">
           <h3 className="bl-sec__tit" id="bl-recs-tit">
             O que mudar <small>tirado das {balanco.n} lutas</small>
           </h3>
@@ -287,7 +291,7 @@ export function ResultadoDoBalanco({ guardado, velho, nLutas, rodando, turnosDaM
         </section>
       )}
 
-      <div className={`bl-res__dupla ${classe(2)}`} style={atraso(2)}>
+      <div className={`bl-res__dupla ${classe(3)}`} style={atraso(3)}>
         <Histograma balanco={balanco} turnosDaMeta={turnosDaMeta} />
         <section className="mu-cartao bl-tecnicas" aria-labelledby="bl-tec-tit">
           <h3 className="bl-sec__tit" id="bl-tec-tit">
@@ -314,10 +318,10 @@ export function ResultadoDoBalanco({ guardado, velho, nLutas, rodando, turnosDaM
         </section>
       </div>
 
-      <FichaPorFicha balanco={balanco} classe={classe(3)} estilo={atraso(3)} />
+      <FichaPorFicha balanco={balanco} classe={classe(4)} estilo={atraso(4)} />
 
       {balanco.tipica !== null && (
-        <details className={`mu-cartao bl-tipica ${classe(4)}`} style={atraso(4)}>
+        <details className={`mu-cartao bl-tipica ${classe(5)}`} style={atraso(5)}>
           <summary>
             Luta típica: {balanco.tipica.vencedor === null ? 'empate' : `vencida pelos ${balanco.tipica.vencedor === 'a' ? 'Aliados' : 'Inimigos'}`} em {balanco.tipica.rodada} turnos (semente {balanco.tipica.semente})
           </summary>
@@ -336,6 +340,79 @@ export function ResultadoDoBalanco({ guardado, velho, nLutas, rodando, turnosDaM
         </button>
       </p>
     </div>
+  )
+}
+
+/** "Vincent: pulou 2 técnicas: Olhar (custo perguntado na hora), Desenho (à mão)." */
+function fraseDaFicha(ficha: FichaDeFora, verbo: string): string {
+  const quantas = ficha.tecnicas.length === 1 ? '1 técnica' : `${ficha.tecnicas.length} técnicas`
+  return `${verbo} ${quantas}: ${ficha.tecnicas.map((tecnica) => `${tecnica.nome} (${tecnica.motivo})`).join(', ')}.`
+}
+
+/**
+ * B4 (PLANO do balanceador completo §3.3): logo abaixo do placar, o que o robô destas lutas deixou de fora: as opções
+ * desligadas, o que ele ainda não faz, as técnicas puladas e as nunca usadas. Vazio, uma linha só.
+ */
+function OQueFicouDeFora({ cobertura, n, classe, estilo }: { cobertura: CoberturaDoBalanco; n: number; classe: string; estilo: { animationDelay: string } | undefined }) {
+  const { desligadas, aindaNao, puladas, nuncaUsadas } = cobertura
+  if (desligadas.length + aindaNao.length + puladas.length + nuncaUsadas.length === 0) {
+    return (
+      <section className={`mu-cartao bl-fora bl-fora--vazio ${classe}`} style={estilo} aria-label="O que ficou de fora">
+        <p className="bl-fora__nada">
+          <b>O que ficou de fora:</b> nada. Considerou tudo o que as fichas têm.
+        </p>
+      </section>
+    )
+  }
+  return (
+    <section className={`mu-cartao bl-fora ${classe}`} style={estilo} aria-labelledby="bl-fora-tit">
+      <h3 className="bl-sec__tit" id="bl-fora-tit">
+        O que ficou de fora <small>o robô destas {n} lutas</small>
+      </h3>
+      {desligadas.length > 0 && (
+        <div className="bl-fora__grupo">
+          <h4 className="bl-fora__rot">Desligado por você</h4>
+          <p className="bl-fora__linha">{desligadas.join(', ')}</p>
+        </div>
+      )}
+      {aindaNao.length > 0 && (
+        <div className="bl-fora__grupo">
+          <h4 className="bl-fora__rot">O robô ainda não faz</h4>
+          <ul className="bl-fora__lista">
+            {aindaNao.map((item) => (
+              <li key={item.motivo}>
+                {item.motivo}
+                <small>{item.onde.join(', ')}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {puladas.length > 0 && (
+        <div className="bl-fora__grupo">
+          <h4 className="bl-fora__rot">Técnicas puladas</h4>
+          <ul className="bl-fora__lista">
+            {puladas.map((ficha) => (
+              <li key={ficha.origem}>
+                <b>{ficha.nome}</b>: {fraseDaFicha(ficha, 'pulou')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {nuncaUsadas.length > 0 && (
+        <div className="bl-fora__grupo">
+          <h4 className="bl-fora__rot">Nunca usadas</h4>
+          <ul className="bl-fora__lista">
+            {nuncaUsadas.map((ficha) => (
+              <li key={ficha.origem}>
+                <b>{ficha.nome}</b>: {fraseDaFicha(ficha, 'não usou')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -442,7 +519,9 @@ function Histograma({ balanco, turnosDaMeta }: { balanco: BalancoDaSerie; turnos
           )}
         </svg>
         {focado !== null && focado !== undefined && (
-          <p className="bl-hist__dica" role="status" style={{ left: `${(100 * x(focado.turno)) / LARGURA}%` }}>
+          // B4 (a dica cortada a 1280 com o Assistente aberto): a dica anda junto com a barra, mas o ponto de apoio vai da
+          // borda esquerda (1º turno) à direita (último), e ela nunca sai da área do gráfico.
+          <p className="bl-hist__dica" role="status" style={{ left: `${(100 * x(focado.turno)) / LARGURA}%`, transform: `translateX(-${(100 * x(focado.turno)) / LARGURA}%)` }}>
             Turno {focado.turno}: {pct((focado.a + focado.b + focado.empate) / balanco.n)} das lutas (aliados {pct(focado.a / balanco.n)}, inimigos {pct(focado.b / balanco.n)}
             {focado.empate > 0 ? `, empate ${pct(focado.empate / balanco.n)}` : ''})
           </p>
