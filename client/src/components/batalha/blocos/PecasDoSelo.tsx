@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { TESTE_DO_TIPO_DE_PARTIDA, type DuracaoDoSelo, type Efeito, type TesteDoTipo } from '../../../lib/batalha/mecanica/modelo'
 import type { PedidoDaCondicaoPosta } from '../../../lib/batalha/mecanica/pecas'
@@ -187,6 +187,11 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
   const prazoDela = resolvida === null ? null : duracaoDoPrazo(resolvida.montada.prazo)
   const virar = virarCondicaoNovaRegistrado()
   const comVariacao = selo.ajuste !== undefined || propria !== undefined
+  const usarSoACondicao = useRef<HTMLButtonElement>(null)
+  const irARegraDeAntes = () => {
+    usarSoACondicao.current?.scrollIntoView({ block: 'center' })
+    usarSoACondicao.current?.focus()
+  }
 
   const textoDoGravado = habilidade.quemEdita === 'dono' ? 'Vai ao mestre junto da técnica, quando você salvar a ficha.' : 'Salvo só nesta habilidade.'
   const gravar = (escolha: EscolhaDaHabilidade): GravacaoDoEditor => {
@@ -289,8 +294,15 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
           <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" disabled={legado !== null} title={legado !== null ? COM_A_REGRA_DE_ANTES : undefined} onClick={() => setAberta({ tipo: 'propria' })}>
             + Criar condição nova
           </button>
+          {/* LC-2 (nº 6): o caminho por clique até a saída da regra de antes (o title do botão apagado não é clicável). */}
+          {legado !== null && (
+            <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={irARegraDeAntes}>
+              Ver a regra de antes
+            </button>
+          )}
         </div>
       )}
+      {!comVariacao && selo.semRegra !== true && legado !== null && <p className="lb-field__hint lb-mec__regra">{COM_A_REGRA_DE_ANTES}</p>}
       <PilhasEForca pedido={selo} condicao={selo.semRegra === true ? (original?.montada ?? null) : (resolvida?.montada ?? null)} soONomePode={!comVariacao} onChange={(pedido) => onChange(seloComOPedido(selo, pedido))} />
       {emQuemPode.length > 1 && (
         <Escolha<EmQuemDoSelo>
@@ -308,6 +320,7 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
           catalogo={catalogo}
           onUsarSoACondicao={() => onChange(seloSoComACondicao(selo))}
           onVirou={(nome) => onChange({ ...seloSoComACondicao(selo), nome })}
+          refDoUsar={usarSoACondicao}
         />
       )}
       <div className="lb-mec__linha">

@@ -57,6 +57,8 @@ export interface FichaAbertaNoMundo {
   personagemId: string
   /** Abre já em "Editar" (a ficha recém-criada, para dar nome e números). */
   editando: boolean
+  /** LC-2 (nº 7, "Abrir a habilidade" de Livros › Condições): o cartão que a janela abre já à vista. Ausente = nenhum. */
+  cartaoId?: string
 }
 
 /** Uma mudança na lista de fichas da pasta: recebe a do disco, devolve a nova (sem mutar). */
@@ -77,7 +79,7 @@ interface MundoDoLivroState extends EncontroDoComparar {
   fechar: () => void
   trocarAba: (aba: AbaDoMundo) => void
   escolherNpc: (personagemId: string | null) => void
-  abrirFicha: (personagemId: string, editando?: boolean) => void
+  abrirFicha: (personagemId: string, editando?: boolean, cartaoId?: string) => void
   fecharFicha: () => void
   /** Relê a pasta aberta do disco. Nunca lança: a falha vira `erro`. */
   recarregar: () => Promise<void>
@@ -148,7 +150,7 @@ export const useMundoDoLivroStore = create<MundoDoLivroState>()((set, get) => {
     fechar: () => set({ aberto: null, daPasta: null, erro: null, npcEscolhido: null, fichaAberta: null }),
     trocarAba: (aba) => set({ aba }),
     escolherNpc: (personagemId) => set({ npcEscolhido: personagemId }),
-    abrirFicha: (personagemId, editando = false) => set({ fichaAberta: { personagemId, editando } }),
+    abrirFicha: (personagemId, editando = false, cartaoId) => set({ fichaAberta: { personagemId, editando, ...(cartaoId === undefined ? {} : { cartaoId }) } }),
     fecharFicha: () => set({ fichaAberta: null }),
     recarregar,
 

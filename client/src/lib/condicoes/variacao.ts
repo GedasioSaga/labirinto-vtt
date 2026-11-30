@@ -1,4 +1,4 @@
-import { ehDesenhoNovoDeCondicao, ehSimboloDeCondicao, limparNomeDeCondicao } from '../condicoesProprias'
+import { ehDesenhoNovoDeCondicao, ehSimboloDeCondicao, limparNomeDeCondicao, limparSimboloDigitado } from '../condicoesProprias'
 import { parseHexColor } from '../tokenColor'
 import { lerPecasDaCondicao, lerPrazoDaCondicao, lerSaidasDaCondicao, lerTipoDaCondicao } from './leitura'
 import type { AjusteDaCondicao, AjusteDoPrazo, CondicaoMontada, CondicaoNaHabilidade, PrazoDaCondicao } from './modelo'
@@ -132,7 +132,7 @@ export function nomeDaVariacao(nomeDaBase: string, rotulo: string): string {
 
 // ─── A condição própria da habilidade ───────────────────────────────────────
 
-const CHAVES_DA_PROPRIA: readonly string[] = ['nome', 'cor', 'simbolo', 'desenho', 'tipo', 'pecas', 'prazo', 'saidas']
+const CHAVES_DA_PROPRIA: readonly string[] = ['nome', 'cor', 'simbolo', 'texto', 'desenho', 'tipo', 'pecas', 'prazo', 'saidas']
 
 /**
  * A condição própria de uma técnica (`Efeito selo.propria`), lida do disco ou do fio. Estrita como as peças: chave a
@@ -149,7 +149,10 @@ export function lerCondicaoNaHabilidade(cru: unknown): CondicaoNaHabilidade | nu
   const prazo = lerPrazoDaCondicao(cru.prazo)
   const saidas = lerSaidasDaCondicao(cru.saidas)
   if (nome === '' || cor === null || !ehSimboloDeCondicao(cru.simbolo) || tipo === null || pecas === null || prazo === null || saidas === null) return null
-  const propria: CondicaoNaHabilidade = { nome, cor: `#${cor.toString(16).padStart(6, '0')}`, simbolo: cru.simbolo, tipo, pecas, prazo, saidas }
+  // LC-2 (nº 9): o símbolo digitado, limpo como o da criada (`lerCondicaoPropria`); o que não é texto deixa a técnica torta.
+  if (cru.texto !== undefined && typeof cru.texto !== 'string') return null
+  const texto = limparSimboloDigitado(cru.texto)
+  const propria: CondicaoNaHabilidade = { nome, cor: `#${cor.toString(16).padStart(6, '0')}`, simbolo: cru.simbolo, ...(texto === '' ? {} : { texto }), tipo, pecas, prazo, saidas }
   return ehDesenhoNovoDeCondicao(cru.desenho) ? { ...propria, desenho: cru.desenho } : propria
 }
 

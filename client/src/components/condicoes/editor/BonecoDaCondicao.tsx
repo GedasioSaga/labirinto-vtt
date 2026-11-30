@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ensaiarCondicao } from '../../../lib/condicoes/ensaio'
 import type { ContextoDasFrases } from '../../../lib/condicoes/frasesDaCondicao'
 import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type CondicaoMontada, type PecaDaCondicaoDa, type TipoDeDano } from '../../../lib/condicoes/modelo'
 import type { ConditionSymbol } from '../../../lib/tokenConditions'
@@ -102,15 +101,50 @@ export interface BonecoDaCondicaoProps {
   condicao: CondicaoMontada
   pastilha: ConditionSymbol
   contexto: ContextoDasFrases
-  /** O motor da batalha numa mesa em memória. Ausente = o da E5, `ensaiarCondicao` (os testes passam outro). */
+  /**
+   * O motor da batalha numa mesa em memória. Ausente = o da E5, `ensaiarCondicao` (os testes passam outro), carregado só
+   * quando o boneco aparece: LC-2 (PENDENCIAS das condições, nº 10) cortou o import estático, que puxava `stores/` para o
+   * fecho do editor puro (o do site e o da LAN).
+   */
   motor?: MotorDoBoneco
   /** Para os ids de cada boneco na mesma tela (o editor e o lado da lista). */
   onde: string
 }
 
-type Ensaio = { tipo: 'ok'; resultado: ResultadoDoBoneco } | { tipo: 'erro'; texto: string }
+type Ensaio = { tipo: 'ok'; resultado: ResultadoDoBoneco } | { tipo: 'erro'; texto: string } | { tipo: 'carregando' }
 
-function ensaiar(motor: MotorDoBoneco, condicao: CondicaoMontada, ajustes: AjustesDoBoneco, contexto: ContextoDasFrases): Ensaio {
+/** O motor de fábrica, pedido uma vez e guardado (o mesmo para todo boneco da tela). */
+let motorDeFabrica: Promise<MotorDoBoneco> | null = null
+function carregarOMotor(): Promise<MotorDoBoneco> {
+  motorDeFabrica ??= import('../../../lib/condicoes/ensaio').then((modulo) => modulo.ensaiarCondicao)
+  return motorDeFabrica
+}
+
+/** O motor que o boneco usa: o passado por prop, ou o de fábrica depois de carregar (`null` enquanto chega). */
+function useMotorDoBoneco(motor: MotorDoBoneco | undefined): { motor: MotorDoBoneco | null; erro: string | null } {
+  const [carregado, setCarregado] = useState<MotorDoBoneco | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  useEffect(() => {
+    if (motor !== undefined) return
+    let vivo = true
+    carregarOMotor().then(
+      (achado) => {
+        if (vivo) setCarregado(() => achado)
+      },
+      (falha: unknown) => {
+        motorDeFabrica = null
+        if (vivo) setErro(falha instanceof Error ? falha.message : String(falha))
+      },
+    )
+    return () => {
+      vivo = false
+    }
+  }, [motor])
+  return { motor: motor ?? carregado, erro }
+}
+
+function ensaiar(motor: MotorDoBoneco | null, condicao: CondicaoMontada, ajustes: AjustesDoBoneco, contexto: ContextoDasFrases): Ensaio {
+  if (motor === null) return { tipo: 'carregando' }
   try {
     return { tipo: 'ok', resultado: motor(condicao, ajustes, contexto) }
   } catch (erro) {
@@ -118,7 +152,8 @@ function ensaiar(motor: MotorDoBoneco, condicao: CondicaoMontada, ajustes: Ajust
   }
 }
 
-export function BonecoDaCondicao({ condicao, pastilha, contexto, motor = ensaiarCondicao, onde }: BonecoDaCondicaoProps) {
+export function BonecoDaCondicao({ condicao, pastilha, contexto, motor: motorDaProp, onde }: BonecoDaCondicaoProps) {
+  const { motor, erro: erroDoMotor } = useMotorDoBoneco(motorDaProp)
   const [ajustes, setAjustes] = useState<AjustesDoBoneco>(AJUSTES_DO_BONECO_PADRAO)
   // O que o motor roda: a condição e os ajustes de 150 ms atrás (D12). Nasce com o de agora.
   const [pedido, setPedido] = useState({ condicao, ajustes })
@@ -185,6 +220,11 @@ export function BonecoDaCondicao({ condicao, pastilha, contexto, motor = ensaiar
       {ensaio.tipo === 'erro' && (
         <p className="lb-cde-nota lb-cde-nota--erro" role="status">
           O boneco não conseguiu jogar: {ensaio.texto}
+        </p>
+      )}
+      {ensaio.tipo === 'carregando' && (
+        <p className="lb-cde-nota" role="status">
+          {erroDoMotor === null ? 'Preparando o boneco…' : `O boneco não carregou: ${erroDoMotor}`}
         </p>
       )}
       {resultado !== null && (

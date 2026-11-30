@@ -7,7 +7,7 @@ import { MECANICA_GUARDADA_MAX, type CartaoDaFicha, type Personagem } from '../p
 import type { CondicaoPropria, OrigemDaCondicao } from '../../types/map'
 import { condicaoDoCatalogo, type CondicaoDoCatalogo } from './catalogo'
 import { nomesQueImpedem, rascunhoDoLegado, type LegadoDaCondicao } from './legado'
-import { chaveDaCondicao, type AjusteDaCondicao, type CondicaoMontada, type CondicaoNaHabilidade } from './modelo'
+import { chaveDaCondicao, PRAZO_PADRAO, type AjusteDaCondicao, type CondicaoMontada, type CondicaoNaHabilidade } from './modelo'
 import { condicaoDoSelo, PREFIXO_DA_PROPRIA } from './seloResultante'
 import { condicoesNaFicha, type CondicaoQueMoraNaHabilidade } from './usos'
 import { aplicarAjuste, montadaDaHabilidade, nomeDaVariacao } from './variacao'
@@ -119,6 +119,18 @@ export function montadaNaHabilidade(condicao: CondicaoQueMoraNaHabilidade, base:
   return { ...aplicarAjuste(base.montada, condicao.ajuste), nome: nomeDaCondicaoNaHabilidade(condicao, base) }
 }
 
+/** O começo do id da montada de uma variação sem a original (não colide com o das criadas nem com o da própria). */
+export const PREFIXO_SEM_ORIGINAL = 'sem-original:'
+
+/**
+ * LC-2 (PENDENCIAS das condições personalizáveis, nº 8): a variação cuja original saiu do catálogo, para a lista de
+ * Livros. A batalha a põe só pelo nome, sem regra (`condicaoDoPedido` não acha a base), então a montada não tem peça nem
+ * saída; o tipo é o que o ajuste guardou, senão negativa (a natureza de partida do selo).
+ */
+export function montadaSemOriginal(condicao: Extract<CondicaoQueMoraNaHabilidade, { tipo: 'ajuste' }>): CondicaoMontada {
+  return { id: `${PREFIXO_SEM_ORIGINAL}${chaveDaCondicao(condicao.nomeDaBase)}`, nome: nomeDaCondicaoNaHabilidade(condicao, null), tipo: condicao.ajuste.tipo ?? 'negativa', pecas: [], prazo: PRAZO_PADRAO, saidas: [] }
+}
+
 // ─── O cartão na ficha ──────────────────────────────────────────────────────
 
 /** O cartão de id `cartaoId` na ficha (os de dentro também); `null` = sumiu. */
@@ -219,6 +231,7 @@ export function rascunhoParaOCatalogo(condicao: CondicaoQueMoraNaHabilidade, cri
     ...rascunho,
     cor: propria.cor,
     simbolo: propria.simbolo,
+    ...(propria.texto === undefined ? {} : { texto: propria.texto }),
     ...(propria.desenho === undefined ? {} : { desenho: propria.desenho }),
     tipo: propria.tipo,
     pecas: propria.pecas,

@@ -117,7 +117,11 @@ export const COBERTURA_DOS_EFEITOS = {
   aMao: pula('efeito à mão: o app só lembra o mestre, e a luta de teste não tem mestre'),
 } satisfies Record<Efeito['tipo'], Cobertura>
 
-/** Versão 7 (condições personalizáveis): a condição que o selo põe (a variação, a própria) e o pedido dela. O motor resolve tudo. */
+/**
+ * Versão 7 (condições personalizáveis): a condição que o selo põe (a variação, a própria) e o pedido dela. O motor resolve
+ * tudo. LC-2 (nº 5, versão 9): o `ajuste` vale também na condição das peças (`CondicaoDaPeca`: Pergunta, Imbuir, Gatilho,
+ * Zona, Mover, Invocação ao nascer), pelo mesmo `seloDaCondicao` → `pedidoComACondicao` da luta de teste.
+ */
 export const COBERTURA_DA_CONDICAO_POSTA = {
   ajuste: MOTOR,
   propria: MOTOR,

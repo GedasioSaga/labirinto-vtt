@@ -226,7 +226,7 @@ function rascunhoDaHabilidade(aberta: CondicaoAbertaNaHabilidade, catalogo: read
   }
   const { propria } = aberta
   if (propria === undefined) return rascunhoDoCatalogo({ tipo: 'nova' }, catalogo)
-  return paraGravar({ id: idNovo(), nome: propria.nome, cor: propria.cor, simbolo: propria.simbolo, ...(propria.desenho === undefined ? {} : { desenho: propria.desenho }), ...regraDaMontada(propria) })
+  return paraGravar({ id: idNovo(), nome: propria.nome, cor: propria.cor, simbolo: propria.simbolo, ...(propria.texto === undefined ? {} : { texto: propria.texto }), ...(propria.desenho === undefined ? {} : { desenho: propria.desenho }), ...regraDaMontada(propria) })
 }
 
 function rascunhoInicial(modo: ModoDoEditorDaCondicao, catalogo: readonly CondicaoDoCatalogo[]): CondicaoPropria {
@@ -251,8 +251,8 @@ export function escolhaDaHabilidade(aberta: CondicaoAbertaNaHabilidade, rascunho
     const lido = lerAjusteDaCondicao(ajuste)
     return lido === null ? null : { tipo: 'ajuste', ajuste: lido }
   }
-  const { nome, cor, simbolo, desenho } = rascunho
-  const propria = lerCondicaoNaHabilidade({ nome, cor, simbolo, ...(desenho === undefined ? {} : { desenho }), tipo: montada.tipo, pecas: montada.pecas, prazo: montada.prazo, saidas: montada.saidas })
+  const { nome, cor, simbolo, texto, desenho } = rascunho
+  const propria = lerCondicaoNaHabilidade({ nome, cor, simbolo, ...(texto === undefined ? {} : { texto }), ...(desenho === undefined ? {} : { desenho }), tipo: montada.tipo, pecas: montada.pecas, prazo: montada.prazo, saidas: montada.saidas })
   return propria === null ? null : { tipo: 'propria', propria }
 }
 
@@ -743,7 +743,6 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
           {variacao === null ? (
             <Secao id={secao('identidade')} titulo="Nome e pastilha" sub="A pastilha é o que o mapa, a ficha e a batalha desenham." brilho={brilhoDe(secao('identidade'))}>
               <NomeEPastilha id={rascunho.id} identidade={identidade} aoMudar={(ident) => mudar(comIdentidade(rascunho, ident), 'identidade')} contexto={contexto} focarNome={nova && !(modo.tipo === 'catalogo' && modo.abertura.tipo === 'editar')} />
-              {naHabilidade !== null && rascunho.texto !== undefined && <p className="lb-cde-nota">Na habilidade vale o desenho: o símbolo digitado não vai junto.</p>}
             </Secao>
           ) : (
             <Secao id={secao('identidade')} titulo="Nome e pastilha" sub={`São os de ${variacao.base.nome}: a variação muda só a regra.`} brilho={brilhoDe(secao('identidade'))}>

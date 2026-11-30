@@ -91,6 +91,11 @@ let ultimaFichaAntes: string | null = null
 /** A escolhida de cada página também (voltar a Habilidades volta à mesma linha). */
 const escolhidaAntes: Record<PaginaDaBiblioteca, string | null> = { habilidades: null, itens: null }
 
+/** LC-2 (nº 7, "Abrir a habilidade" de Livros › Condições): a página de `pagina` abre com esta entrada escolhida. */
+export function escolherNaBiblioteca(pagina: PaginaDaBiblioteca, entradaId: string): void {
+  escolhidaAntes[pagina] = entradaId
+}
+
 function mensagemDoErro(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
 }

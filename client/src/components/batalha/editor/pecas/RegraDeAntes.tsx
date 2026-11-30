@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type Ref } from 'react'
 import { frasePeca, textoDaFrase } from '../../../../lib/condicoes/frasesDaCondicao'
 import { rascunhoDoLegado, type LegadoDaCondicao } from '../../../../lib/condicoes/legado'
 import { PRAZO_PADRAO } from '../../../../lib/condicoes/modelo'
@@ -23,13 +23,15 @@ interface RegraDeAntesProps {
   onUsarSoACondicao: () => void
   /** O lugar passa a pôr a condição nova, sem os números de antes. Ausente = o lugar não troca de nome (a Fadiga da forma). */
   onVirou?: (nome: string) => void
+  /** LC-2 (nº 6): o "Usar só a condição", para o "Ver a regra de antes" do selo levar o foco até ele. */
+  refDoUsar?: Ref<HTMLButtonElement>
 }
 
 function comMaiuscula(texto: string): string {
   return texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1)
 }
 
-export function RegraDeAntes({ legado, nome, catalogo, onUsarSoACondicao, onVirou }: RegraDeAntesProps) {
+export function RegraDeAntes({ legado, nome, catalogo, onUsarSoACondicao, onVirou, refDoUsar }: RegraDeAntesProps) {
   const titulo = useId()
   const [erro, setErro] = useState<string | null>(null)
   const virar = onVirou === undefined ? null : virarCondicaoNovaRegistrado()
@@ -63,7 +65,7 @@ export function RegraDeAntes({ legado, nome, catalogo, onUsarSoACondicao, onViro
         </ul>
       )}
       <div className="lb-cs-antes__acoes">
-        <button type="button" className="lb-btn lb-btn--compact" onClick={onUsarSoACondicao}>
+        <button ref={refDoUsar} type="button" className="lb-btn lb-btn--compact" onClick={onUsarSoACondicao}>
           Usar só a condição
         </button>
         {virar !== null && (

@@ -1,6 +1,9 @@
+import { useMemo, useState } from 'react'
 import type { CondicaoDaPeca, PedidoDaCondicaoPosta } from '../../../lib/batalha/mecanica/pecas'
 import { FORCA_MAX, FORCA_MIN, pilhasMultiplicamDo, tetoDePilhasDo, type CondicaoMontada } from '../../../lib/condicoes/modelo'
-import { condicaoDoSeletor, useCatalogoDoSeletor, type CatalogoDoSeletor } from '../editor/pecas/condicoesNoSeletor'
+import { aplicarAjuste, nomeDaVariacao } from '../../../lib/condicoes/variacao'
+import { EditorPuroDaCondicao, type EscolhaDaHabilidade, type GravacaoDoEditor } from '../../condicoes/editor/EditorPuroDaCondicao'
+import { condicaoDoSeletor, useCatalogoDoSeletor, useHabilidadeNoEditor, type CatalogoDoSeletor } from '../editor/pecas/condicoesNoSeletor'
 import { Caixa, Numero, Texto } from '../editor/pecas/controlesDaPeca'
 import { CampoInteiro, Marcar } from './controles'
 
@@ -59,7 +62,9 @@ function comSoONome(pedido: PedidoDaCondicaoPosta, soONome: boolean): PedidoDaCo
 
 /** A condição da peça com o pedido novo no lugar do de antes (o nome e os turnos ficam). */
 export function condicaoComOPedido(condicao: CondicaoDaPeca, pedido: PedidoDaCondicaoPosta): CondicaoDaPeca {
-  return { nome: condicao.nome, turnos: condicao.turnos, ...pedidoDe(pedido) }
+  // LC-2 (nº 5): o ajuste fica, menos com o "só o nome" (que não traz regra; o leitor recusa os dois juntos).
+  const ajuste = pedido.semRegra === true || condicao.ajuste === undefined ? {} : { ajuste: condicao.ajuste }
+  return { nome: condicao.nome, turnos: condicao.turnos, ...pedidoDe(pedido), ...ajuste }
 }
 
 interface PilhasEForcaProps {
@@ -87,23 +92,87 @@ export function PilhasEForca({ pedido, condicao, soONomePode = true, onChange }:
   )
 }
 
-/** A condição que um nome posto acende, pelo mesmo caminho da batalha (`condicaoDoSeletor`); `null` = nome livre. */
-function montadaDoNome(catalogo: CatalogoDoSeletor, nome: string): CondicaoMontada | null {
-  const limpo = nome.trim()
-  return limpo === '' ? null : (condicaoDoSeletor(catalogo, limpo)?.montada ?? null)
+/** A condição que um nome posto acende, pelo mesmo caminho da batalha (`condicaoDoSeletor`), com a variação da peça; `null` = nome livre. */
+function montadaDoNome(catalogo: CatalogoDoSeletor, condicao: Pick<CondicaoDaPeca, 'nome' | 'ajuste'>): CondicaoMontada | null {
+  const limpo = condicao.nome.trim()
+  const montada = limpo === '' ? null : (condicaoDoSeletor(catalogo, limpo)?.montada ?? null)
+  return montada === null || condicao.ajuste === undefined ? montada : aplicarAjuste(montada, condicao.ajuste)
 }
 
 /** A condição de uma peça em frase (Pergunta, Imbuir, Gatilho): o pedido dela logo abaixo do seletor. */
 export function PedidoDaCondicaoNaFrase({ condicao, onChange }: { condicao: CondicaoDaPeca | undefined; onChange: (condicao: CondicaoDaPeca) => void }) {
   const catalogo = useCatalogoDoSeletor()
   if (condicao === undefined) return null
-  return <PilhasEForcaNaFrase pedido={condicao} condicao={montadaDoNome(catalogo, condicao.nome)} onChange={(pedido) => onChange(condicaoComOPedido(condicao, pedido))} />
+  return (
+    <>
+      <PilhasEForcaNaFrase pedido={condicao} condicao={montadaDoNome(catalogo, condicao)} onChange={(pedido) => onChange(condicaoComOPedido(condicao, pedido))} />
+      <AjustarNaPeca condicao={condicao} catalogo={catalogo} onChange={onChange} />
+    </>
+  )
 }
 
 /** A condição de um bloco (a pega da Zona, o "ao chegar colado" do Mover): o pedido dela no visual do bloco. */
 export function PedidoDaCondicaoNoBloco({ condicao, onChange }: { condicao: CondicaoDaPeca; onChange: (condicao: CondicaoDaPeca) => void }) {
   const catalogo = useCatalogoDoSeletor()
-  return <PilhasEForca pedido={condicao} condicao={montadaDoNome(catalogo, condicao.nome)} onChange={(pedido) => onChange(condicaoComOPedido(condicao, pedido))} />
+  return (
+    <>
+      <PilhasEForca pedido={condicao} condicao={montadaDoNome(catalogo, condicao)} onChange={(pedido) => onChange(condicaoComOPedido(condicao, pedido))} />
+      <div className="lb-mec__linha">
+        <AjustarNaPeca condicao={condicao} catalogo={catalogo} onChange={onChange} />
+      </div>
+    </>
+  )
+}
+
+/** A condição sem a variação ("Voltar à original"). */
+function semOAjuste(condicao: CondicaoDaPeca): CondicaoDaPeca {
+  const { ajuste: _ajuste, ...sem } = condicao
+  return sem
+}
+
+/**
+ * LC-2 (PENDENCIAS das condições personalizáveis, nº 5): o "Ajustar só nesta habilidade" da condição de uma peça
+ * (Pergunta, Imbuir, Gatilho, Zona, Mover), com o mesmo editor puro e a mesma gravação do selo dos Efeitos
+ * (`PecasDoSelo`): a variação mora na peça, com o rótulo = o nome da habilidade. Sem condição do catálogo (nome livre)
+ * ou com "só o nome", não aparece: não há regra para ajustar.
+ */
+function AjustarNaPeca({ condicao, catalogo, onChange }: { condicao: CondicaoDaPeca; catalogo: CatalogoDoSeletor; onChange: (condicao: CondicaoDaPeca) => void }) {
+  const habilidade = useHabilidadeNoEditor()
+  const [aberto, setAberto] = useState(false)
+  const catalogoDoEditor = useMemo(() => catalogo.opcoes.map((opcao) => opcao.condicao), [catalogo])
+  const limpo = condicao.nome.trim()
+  const original = limpo === '' || condicao.semRegra === true ? null : condicaoDoSeletor(catalogo, limpo)
+  if (original === null) return null
+  const gravar = (escolha: EscolhaDaHabilidade): GravacaoDoEditor => {
+    // O modo "variação" só devolve ajuste; a própria fica no selo dos Efeitos.
+    if (escolha.tipo === 'propria') return { tipo: 'falhou', texto: 'Na peça, a condição se ajusta; para criar uma nova, use o selo dos Efeitos.' }
+    if (escolha.ajuste === null) {
+      onChange(semOAjuste(condicao))
+      return { tipo: 'gravou', texto: 'Igual à original: a peça usa a condição como ela é.' }
+    }
+    onChange({ ...condicao, ajuste: escolha.ajuste })
+    return { tipo: 'gravou', texto: habilidade.quemEdita === 'dono' ? 'Vai ao mestre junto da técnica, quando você salvar a ficha.' : 'Salvo só nesta habilidade.' }
+  }
+  const ajuste = condicao.ajuste
+  return (
+    <>
+      <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => setAberto(true)} title={ajuste === undefined ? undefined : `Na carta: ${nomeDaVariacao(original.nome, ajuste.rotulo)}`}>
+        {ajuste === undefined ? 'Ajustar só nesta habilidade' : `Ajustada: ${nomeDaVariacao(original.nome, ajuste.rotulo)}`}
+      </button>
+      {ajuste !== undefined && (
+        <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => onChange(semOAjuste(condicao))}>
+          Voltar à original
+        </button>
+      )}
+      {aberto && (
+        <EditorPuroDaCondicao
+          modo={{ tipo: habilidade.quemEdita === 'dono' ? 'mestre' : 'habilidade', rotulo: habilidade.nome, condicao: { tipo: 'variacao', base: original, ...(ajuste === undefined ? {} : { ajuste }) }, gravar }}
+          catalogo={catalogoDoEditor}
+          onFechar={() => setAberto(false)}
+        />
+      )}
+    </>
+  )
 }
 
 /** As peças em frase (Pergunta, Imbuir, Gatilho): o mesmo, no visual da frase da peça. */

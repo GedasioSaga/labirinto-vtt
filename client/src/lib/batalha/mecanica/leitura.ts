@@ -514,7 +514,8 @@ export function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
 
 /** A condição posta por peça, como o golpe a guarda (o nome dá o comportamento, como no selo dos Efeitos). */
 export function seloDaCondicao(condicao: CondicaoDaPeca, natureza: 'buff' | 'debuff' = 'debuff'): SeloDoGolpe {
-  return comOPedidoDaCondicao({ nome: condicao.nome, turnos: condicao.turnos, natureza }, condicao)
+  // LC-2 (nº 5): a variação da peça vai à store como a do selo dos Efeitos (`pedidoComACondicao` a resolve ao pôr).
+  return comOPedidoDaCondicao({ nome: condicao.nome, turnos: condicao.turnos, natureza, ...(condicao.ajuste === undefined ? {} : { ajuste: condicao.ajuste }) }, condicao)
 }
 
 /** O selo de atributos do cartão (o nome do cartão, até o teto do nome do selo), com a natureza pelo sinal. */

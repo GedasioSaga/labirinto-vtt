@@ -2,7 +2,7 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DO_PEDIDO_DA_CONDICAO, invocacaoDaVersao8, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
+import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, invocacaoDaVersao8, lerAjusteDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 // Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
@@ -50,10 +50,12 @@ import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
  * PLANO.md §3, L2): a 8 é a 7 com a Invocação completa (imagem, tamanho, quantas por uso, desvio, condições ao nascer,
  * fórmula e a força do Ultra); quem grava usa a 8 só com `precisaDaVersao8`.
  */
-export const VERSAO_DA_MECANICA = 8
+// LC-2 (condições, PENDENCIAS nº 9): a 9 é a 8 com o símbolo digitado da condição criada na técnica (`propria.texto`);
+// quem grava usa a 9 só com `precisaDaVersao9`.
+export const VERSAO_DA_MECANICA = 9
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -646,6 +648,44 @@ export function precisaDaVersao8(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): 
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'invocacao' && invocacaoDaVersao8(peca))
 }
 
+/**
+ * Versão 9 (LC-2, PENDENCIAS das condições personalizáveis nº 9): a condição criada na técnica guarda o símbolo digitado
+ * (`propria.texto`). Quem grava usa a 9 só nesse caso: o app de antes lê a 9 como "atualize o app", e a própria sem
+ * símbolo digitado continua gravada igual.
+ */
+export function precisaDaVersao9(mecanica: Pick<MecanicaV2, 'efeitos'> & Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
+  return mecanica.efeitos.some(efeitoDaVersao9) || (mecanica.pecas ?? []).some(pecaDaVersao9)
+}
+
+/** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade". */
+function ajustada(condicao: CondicaoDaPeca | undefined): boolean {
+  return condicao?.ajuste !== undefined
+}
+
+/** O efeito só da 9: a própria do selo com o símbolo digitado, e a condição ajustada da zona e do puxão. */
+function efeitoDaVersao9(efeito: Efeito): boolean {
+  if (efeito.tipo === 'selo') return efeito.propria?.texto !== undefined
+  if (efeito.tipo === 'zona') return efeito.pegas.some((pega) => ajustada(pega.condicao))
+  if (efeito.tipo === 'mover') return ajustada(efeito.aoChegarColado)
+  return false
+}
+
+/** A peça só da 9: a condição ajustada da Pergunta, do Imbuir e do Gatilho (os mesmos lugares do pedido da 7). */
+function pecaDaVersao9(peca: PecaDaMecanica): boolean {
+  switch (peca.tipo) {
+    case 'pergunta':
+      return peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => ajustada(resposta.condicao)))
+    case 'imbuir':
+      return peca.elementos.some((elemento) => ajustada(elemento.condicao))
+    case 'gatilho':
+      return peca.efeitos.some((efeito) => (efeito.tipo === 'condSi' || efeito.tipo === 'condAlvo') && ajustada(efeito.condicao))
+    case 'invocacao':
+      return (peca.aoNascer ?? []).some(ajustada)
+    default:
+      return false
+  }
+}
+
 /** O nome da fatia C1, mantido para quem já o usa: são as mesmas peças lidas (`MecanicaV2`). */
 export type MecanicaV1 = MecanicaV2
 
@@ -1080,8 +1120,16 @@ function pedidoNaCondicao(peca: Record<string, unknown>, onde: string): PedidoDa
 function condicaoAoChegar(valor: unknown, onde: string): CondicaoDaPeca {
   const ondeDela = `${onde} (condição ao chegar colado)`
   const peca = registro(valor, ondeDela)
-  soChaves(peca, ['nome', 'turnos', ...CHAVES_DO_PEDIDO_DA_CONDICAO], ondeDela)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoNaCondicao(peca, ondeDela) }
+  soChaves(peca, CHAVES_DA_CONDICAO_DA_PECA, ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoEAjusteNaCondicao(peca, ondeDela) }
+}
+
+/** LC-2 (nº 5): o pedido e o "Ajustar" da condição posta (a da zona e a do puxão), pelos leitores das peças. */
+function pedidoEAjusteNaCondicao(peca: Record<string, unknown>, onde: string): PedidoDaCondicaoPosta & Pick<CondicaoDaPeca, 'ajuste'> {
+  const pedido = pedidoNaCondicao(peca, onde)
+  const ajuste = lerAjusteDaPeca(peca.ajuste, pedido, onde)
+  if (!ajuste.ok) torta(ajuste.motivo)
+  return ajuste.ajuste === undefined ? pedido : { ...pedido, ajuste: ajuste.ajuste }
 }
 
 /** E3: o Mover (quem anda, para onde, quantas casas, o teste, a colisão e a condição do puxão). */
@@ -1117,8 +1165,8 @@ function pegaDaZonaLida(valor: unknown, indice: number, onde: string): PegaDaZon
 function condicaoDaPega(valor: unknown, onde: string): CondicaoDaPeca {
   const ondeDela = `${onde} (condição)`
   const peca = registro(valor, ondeDela)
-  soChaves(peca, ['nome', 'turnos', ...CHAVES_DO_PEDIDO_DA_CONDICAO], ondeDela)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoNaCondicao(peca, ondeDela) }
+  soChaves(peca, CHAVES_DA_CONDICAO_DA_PECA, ondeDela)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${ondeDela} (nome)`), turnos: inteiro(peca.turnos, 1, TURNOS_DO_SELO_MAX, `${ondeDela} (turnos)`), ...pedidoEAjusteNaCondicao(peca, ondeDela) }
 }
 
 /** E4: a Zona no chão (as rodadas, presa ou não, e 1 ou 2 pegas). */
@@ -1668,6 +1716,8 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 7 && precisaDaVersao7(mecanica)) torta(`a condição ajustada ou criada na técnica, as pilhas, a força, o "só o nome", o "desvia com desvantagem" e o x1 sozinho da Marca, o jeito da marca e a condição do fim da forma e o "Só o que o tipo diz" só existem na versão 7 da mecânica, e esta é a ${versao}`)
   // Versão 8 (laboratório, L2): o mesmo para a Invocação completa.
   if (versao < 8 && precisaDaVersao8(mecanica)) torta(`a imagem, o tamanho, quantas por uso, o desvio, as condições ao nascer, a fórmula, o "anda N casas" fora de 1 a 4 e a força do Ultra da Invocação só existem na versão 8 da mecânica, e esta é a ${versao}`)
+  // Versão 9 (LC-2): o mesmo para o símbolo digitado da condição criada na técnica.
+  if (versao < 9 && precisaDaVersao9(mecanica)) torta(`o símbolo digitado da condição criada na técnica só existe na versão 9 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })
     if (motivo !== null) torta(motivo)
@@ -1689,7 +1739,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : 8) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : 9) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

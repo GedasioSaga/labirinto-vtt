@@ -3,7 +3,8 @@ import { NOME_DO_SELO_MAX } from '../combate'
 import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { Numero, NumeroSimples, TipoQueBate } from './modelo'
-import { FORCA_MAX, FORCA_MIN, PILHAS_MAX } from '../../condicoes/modelo'
+import { lerAjusteDaCondicao } from '../../condicoes/leitura'
+import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao } from '../../condicoes/modelo'
 import { valeEmDoGolpeLido } from '../requisitos/ler'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
 
@@ -145,6 +146,12 @@ export interface PedidoDaCondicaoPosta {
 export interface CondicaoDaPeca extends PedidoDaCondicaoPosta {
   nome: string
   turnos: number
+  /**
+   * LC-2 (PENDENCIAS das condições personalizáveis, nº 5): "Ajustar só nesta habilidade", a variação da condição do
+   * nome, como no selo dos Efeitos (a store a resolve ao pôr, `pedidoComACondicao`). Não junta com o "só o nome".
+   * Mecânica 9 (`precisaDaVersao9`).
+   */
+  ajuste?: AjusteDaCondicao
 }
 
 /** Uma resposta da Pergunta na hora: o que ela muda no golpe. */
@@ -768,11 +775,29 @@ export function lerPedidoDaCondicao(peca: Readonly<Record<string, unknown>>, ond
   }
 }
 
+/** As chaves de uma `CondicaoDaPeca` gravada (a da peça, a da pega da zona e a do puxão), para o `soChaves` de quem a lê. */
+export const CHAVES_DA_CONDICAO_DA_PECA: readonly string[] = ['nome', 'turnos', 'ajuste', ...CHAVES_DO_PEDIDO_DA_CONDICAO]
+
+/** O que `lerAjusteDaPeca` dá: a variação (ausente = nenhuma) ou o motivo de estar torta. */
+export type AjusteDaPecaLido = { ok: true; ajuste: AjusteDaCondicao | undefined } | { ok: false; motivo: string }
+
+/** LC-2 (nº 5): o "Ajustar" de uma `CondicaoDaPeca`, estrito como o do selo; com "só o nome" é torto (uma coisa, um lugar). Nunca lança. */
+export function lerAjusteDaPeca(cru: unknown, pedido: PedidoDaCondicaoPosta, onde: string): AjusteDaPecaLido {
+  if (cru === undefined) return { ok: true, ajuste: undefined }
+  const ajuste = lerAjusteDaCondicao(cru)
+  if (ajuste === null) return { ok: false, motivo: `${onde}: o ajuste da condição (só nesta habilidade) está torto` }
+  if (pedido.semRegra === true) return { ok: false, motivo: `${onde}: "só o nome" não traz regra, então não tem ajuste` }
+  return { ok: true, ajuste }
+}
+
 function condicao(valor: unknown, onde: string): CondicaoDaPeca {
   const ondeDela = `${onde} (condição)`
   const peca = registro(valor, ondeDela)
-  soChaves(peca, ['nome', 'turnos', ...CHAVES_DO_PEDIDO_DA_CONDICAO], ondeDela)
-  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(peca.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`), ...pedidoDaCondicao(peca, ondeDela) }
+  soChaves(peca, CHAVES_DA_CONDICAO_DA_PECA, ondeDela)
+  const pedido = pedidoDaCondicao(peca, ondeDela)
+  const ajuste = lerAjusteDaPeca(peca.ajuste, pedido, ondeDela)
+  if (!ajuste.ok) torta(ajuste.motivo)
+  return { nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(peca.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`), ...pedido, ...(ajuste.ajuste === undefined ? {} : { ajuste: ajuste.ajuste }) }
 }
 
 function atributo(valor: unknown, onde: string): string {

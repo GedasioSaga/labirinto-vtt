@@ -309,6 +309,11 @@ export interface CondicaoNaHabilidade {
   cor: string
   /** O desenho de reserva (`SimboloDeCondicao`). */
   simbolo: string
+  /**
+   * LC-2 (PENDENCIAS das condições personalizáveis, nº 9): o símbolo digitado na pastilha (até 2 caracteres, como o
+   * `CondicaoPropria.texto`). Ausente = vale o desenho; a técnica gravada antes segue igual.
+   */
+  texto?: string
   desenho?: DesenhoNovoDeCondicao
   tipo: TipoDaCondicao
   pecas: readonly PecaDaCondicao[]

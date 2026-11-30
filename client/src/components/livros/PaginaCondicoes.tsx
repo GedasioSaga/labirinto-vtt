@@ -9,6 +9,7 @@ import {
   condicoesDosJogadores,
   fichaComOCartao,
   montadaNaHabilidade,
+  montadaSemOriginal,
   nomeDaCondicaoNaHabilidade,
   origemDoJogador,
   propostaComACondicao,
@@ -20,13 +21,15 @@ import { frasesDoCartao, textoDaFrase, type LinhaDoCartao } from '../../lib/cond
 import { FAMILIAS_DA_CONDICAO, ROTULO_DA_VARIACAO_MAX, chaveDaCondicao, type CondicaoMontada, type FamiliaDaPecaDaCondicao, type TipoDaCondicao } from '../../lib/condicoes/modelo'
 import { comCondicoesNaFicha, condicoesDe, porCondicao, tirarCondicao, type PedidoDeCondicao } from '../../lib/condicoes/naFicha'
 import { condicoesNasHabilidades, nomeDaCondicaoPosta, textoDoUso, usosDaCondicao, type CondicaoQueMoraNaHabilidade, type FontesDosUsos, type LugarDaHabilidade } from '../../lib/condicoes/usos'
-import { simboloDaCondicaoPropria } from '../../lib/condicoesProprias'
+import { CORES_DE_CONDICAO, SIMBOLO_ORDEM, simboloDaCondicaoPropria } from '../../lib/condicoesProprias'
 import type { CondicaoNaFicha } from '../../lib/itens/modelo'
 import { variacoesDe } from '../../lib/livros/combate'
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { ConditionSymbol } from '../../lib/tokenConditions'
+import type { PaginaDaBiblioteca } from '../../lib/livros/paginasDaBiblioteca'
 import { useCatalogoStore } from '../../stores/catalogoStore'
+import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { tirarCondicaoDeTodasAsCenas } from '../../stores/condicoesNasCenas'
 import { catalogoCheio, guardarNoCatalogo, useCondicoesPropriasStore, type GuardadaNoCatalogo } from '../../stores/condicoesPropriasStore'
 import { useContasStore } from '../../stores/contasStore'
@@ -43,6 +46,7 @@ import { ChipDaCondicao, contextoDoCatalogo, FormDePorCondicao, simboloDoCatalog
 import { PastilhaDeCondicao } from '../PastilhaDeCondicao'
 import { avisarComDesfazer, gravarNoMundo } from './comum'
 import { IconeDoMundo } from './icones'
+import { escolherNaBiblioteca } from './PaginaItens'
 import '../condicoes/condicoes.css'
 import '../condicoes/editor/editor.css'
 
@@ -86,6 +90,8 @@ interface EntradaDaHabilidade {
   efeito: number
   /** Na aba dos jogadores: o pedido ou a aprovada, com o nome do jogador. */
   doJogador?: CondicaoDoJogador
+  /** LC-2 (nº 8): a variação cuja original saiu do catálogo (a técnica a põe só pelo nome, sem regra). */
+  semOriginal?: true
 }
 
 type EntradaDaLista = EntradaDoCatalogo | EntradaDaHabilidade
@@ -162,19 +168,28 @@ function chaveDoLugar(lugar: LugarDaHabilidade, efeito: number): string {
   return lugar.tipo === 'cartao' ? `hab:${lugar.personagemId}:${lugar.cartaoId}:${lugar.proposta === true ? 'proposta' : 'vale'}:${efeito}` : `hab:livro:${lugar.itemId}:${efeito}`
 }
 
-/** A entrada de uma condição achada numa habilidade; `null` = variação cuja original saiu do catálogo (vale pelo nome). */
+/** A pastilha da variação sem a original: a cor e o desenho de partida da biblioteca (a original levou a dela). */
+const PASTILHA_SEM_ORIGINAL = simboloDaCondicaoPropria({ cor: CORES_DE_CONDICAO[0].valor, simbolo: SIMBOLO_ORDEM[0] })
+
+/**
+ * A entrada de uma condição achada numa habilidade. LC-2 (nº 8): a variação cuja original saiu do catálogo entra com
+ * `semOriginal` (a batalha a põe só pelo nome, sem regra: `montadaSemOriginal`), em vez de sumir da lista.
+ */
 function entradaDaHabilidade(
   achada: { lugar: LugarDaHabilidade; efeito: number; condicao: CondicaoQueMoraNaHabilidade },
   criadas: readonly CondicaoPropria[],
   grupo: string,
   doJogador?: CondicaoDoJogador,
 ): EntradaDaHabilidade | null {
-  const base = achada.condicao.tipo === 'ajuste' ? baseDaVariacao(achada.condicao.nomeDaBase, criadas) : null
-  const montada = montadaNaHabilidade(achada.condicao, base)
+  const { condicao } = achada
+  const base = condicao.tipo === 'ajuste' ? baseDaVariacao(condicao.nomeDaBase, criadas) : null
+  const semOriginal = condicao.tipo === 'ajuste' && base === null
+  const montada = condicao.tipo === 'ajuste' && base === null ? montadaSemOriginal(condicao) : montadaNaHabilidade(condicao, base)
+  // `null` não acontece (a própria sempre se monta, e a variação sem base virou `montadaSemOriginal`); fica pelo tipo.
   if (montada === null) return null
-  const pastilha = achada.condicao.tipo === 'propria' ? simboloDaCondicaoPropria(achada.condicao.propria) : base === null ? null : simboloDoCatalogo(base)
-  if (pastilha === null) return null
+  const pastilha = condicao.tipo === 'propria' ? simboloDaCondicaoPropria(condicao.propria) : base === null ? PASTILHA_SEM_ORIGINAL : simboloDoCatalogo(base)
   return {
+    ...(semOriginal ? { semOriginal: true } : {}),
     tipo: 'habilidade',
     chave: doJogador?.chave ?? chaveDoLugar(achada.lugar, achada.efeito),
     grupo,
@@ -194,13 +209,12 @@ function entradaDoCatalogo(condicao: CondicaoDoCatalogo, grupo: string): Entrada
   return { tipo: 'catalogo', chave: condicao.id, grupo, condicao }
 }
 
-/** O que cada aba lista, e quantas variações ficaram de fora por a original ter saído do catálogo. */
+/** O que cada aba lista. */
 interface AsAbas {
   fabrica: EntradaDaLista[]
   mestre: EntradaDaLista[]
   jogadores: EntradaDaLista[]
   pedidos: number
-  semOriginal: number
 }
 
 interface FontesDasAbas {
@@ -217,10 +231,8 @@ interface FontesDasAbas {
  * do livro. Condições dos jogadores: os pedidos, as aprovadas nas fichas de jogador e as guardadas com `origem`.
  */
 function montarAsAbas({ catalogo, criadas, personagens, itensDoLivro, contas }: FontesDasAbas): AsAbas {
-  let semOriginal = 0
   const daHabilidade = (achada: Parameters<typeof entradaDaHabilidade>[0], grupo: string, doJogador?: CondicaoDoJogador): EntradaDaHabilidade[] => {
     const entrada = entradaDaHabilidade(achada, criadas, grupo, doJogador)
-    if (entrada === null) semOriginal += 1
     return entrada === null ? [] : [entrada]
   }
 
@@ -246,6 +258,7 @@ function montarAsAbas({ catalogo, criadas, personagens, itensDoLivro, contas }: 
   }
   for (const grupo of [...porOriginal.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'))) mestre.push(...(porOriginal.get(grupo) ?? []))
   for (const propria of doMestre) if (propria.condicao.tipo === 'propria') mestre.push({ ...propria, grupo: 'Criadas nas habilidades' })
+  for (const semBase of doMestre) if (semBase.semOriginal === true) mestre.push({ ...semBase, grupo: GRUPO_SEM_ORIGINAL })
 
   const { pedidos, aprovadas } = condicoesDosJogadores(personagens, contas)
   const jogadores: EntradaDaLista[] = [
@@ -253,7 +266,16 @@ function montarAsAbas({ catalogo, criadas, personagens, itensDoLivro, contas }: 
     ...aprovadas.flatMap((aprovada) => daHabilidade({ lugar: lugarDoJogador(aprovada, false), efeito: aprovada.efeito, condicao: aprovada.condicao }, 'Aprovadas nas fichas', aprovada)),
     ...catalogo.filter((condicao) => origemDaCriada(condicao) !== undefined).map((condicao) => entradaDoCatalogo(condicao, 'Guardadas no catálogo')),
   ]
-  return { fabrica, mestre, jogadores, pedidos: pedidos.length, semOriginal }
+  return { fabrica, mestre, jogadores, pedidos: pedidos.length }
+}
+
+/** O título do grupo das variações sem a original, na aba do mestre. */
+const GRUPO_SEM_ORIGINAL = 'A original saiu do catálogo'
+
+/** O que a variação sem a original faz hoje, numa frase (a linha da lista e o lado). */
+function textoSemOriginal(entrada: EntradaDaHabilidade): string {
+  const base = entrada.condicao.tipo === 'ajuste' ? entrada.condicao.nomeDaBase : entrada.nome
+  return `A original (${base}) saiu do catálogo: a técnica põe ${entrada.nome} só pelo nome, sem regra.`
 }
 
 function lugarDoJogador(condicao: CondicaoDoJogador, proposta: boolean): LugarDaHabilidade {
@@ -581,11 +603,6 @@ export function PaginaCondicoes({ personagens, sistema }: PaginaCondicoesProps) 
                 <p className="cd-nota">Setas para cima e para baixo andam na lista.</p>
               </>
             )}
-            {aba !== 'fabrica' && abas.semOriginal > 0 && (
-              <p className="cd-nota">
-                {abas.semOriginal === 1 ? 'Uma variação ficou fora da lista' : `${abas.semOriginal} variações ficaram fora da lista`}: a original saiu do catálogo, e a técnica põe a condição só pelo nome.
-              </p>
-            )}
           </div>
           {sel !== undefined && sel.tipo === 'catalogo' && (
             <aside className="cdl-lado" aria-label={sel.condicao.nome}>
@@ -616,7 +633,7 @@ export function PaginaCondicoes({ personagens, sistema }: PaginaCondicoesProps) 
           )}
           {sel !== undefined && sel.tipo === 'habilidade' && (
             <aside className="cdl-lado" aria-label={sel.nome}>
-              <PapelDaCondicao condicao={sel.montada} pastilha={sel.pastilha} contexto={contexto} deFabrica={false} />
+              {sel.semOriginal === true ? <p className="cd-nota">{textoSemOriginal(sel)}</p> : <PapelDaCondicao condicao={sel.montada} pastilha={sel.pastilha} contexto={contexto} deFabrica={false} />}
               {sel.doJogador?.estado === 'pedido' ? (
                 <AcoesDoPedido pedido={sel.doJogador} podeAjustar={sel.condicao.tipo === 'propria' || sel.base !== null} onAprovar={(pedido) => decidir(pedido, true)} onAjustar={(pedido) => abrirOAjuste(sel, pedido)} onRecusar={(pedido) => decidir(pedido, false)} />
               ) : (
@@ -628,12 +645,14 @@ export function PaginaCondicoes({ personagens, sistema }: PaginaCondicoesProps) 
                 </h3>
                 <p className="cd-nota">
                   {textoDoUso({ lugar: sel.lugar, como: 'poe' })}.{' '}
-                  {sel.condicao.tipo === 'ajuste'
+                  {sel.semOriginal === true
+                    ? `Variação de ${sel.condicao.tipo === 'ajuste' ? sel.condicao.nomeDaBase : sel.nome}, que saiu do catálogo: a habilidade guarda o que mexeu, e volta a valer se uma condição com esse nome voltar.`
+                    : sel.condicao.tipo === 'ajuste'
                     ? `Variação de ${sel.base?.nome ?? sel.condicao.nomeDaBase}, só nesta habilidade: o que ela não mexeu segue a original de agora. Para Contra-condição, "Tira condições" e "se ganhar de novo", ela é a ${sel.base?.nome ?? sel.condicao.nomeDaBase}.`
                     : 'Criada nesta habilidade: mora nela, fora do catálogo.'}
                 </p>
               </section>
-              <BonecoDaCondicao key={sel.chave} condicao={sel.montada} pastilha={sel.pastilha} contexto={contexto} onde={`${prefixo}-hab`} />
+              {sel.semOriginal !== true && <BonecoDaCondicao key={sel.chave} condicao={sel.montada} pastilha={sel.pastilha} contexto={contexto} onde={`${prefixo}-hab`} />}
             </aside>
           )}
         </div>
@@ -686,6 +705,7 @@ interface LinhaDaListaProps {
 function etiquetaDaEntrada(entrada: EntradaDaLista): { texto: string; nova?: true } | null {
   if (entrada.tipo === 'habilidade') {
     if (entrada.doJogador?.estado === 'pedido') return { texto: `Pedido de ${entrada.doJogador.jogador}`, nova: true }
+    if (entrada.semOriginal === true) return { texto: 'A original saiu' }
     return { texto: entrada.condicao.tipo === 'ajuste' ? 'Variação' : 'Da habilidade' }
   }
   const { condicao } = entrada
@@ -715,7 +735,7 @@ function LinhaDaLista({ entrada, escolhida, comEla, resumo, onEscolher }: LinhaD
             </span>
           </span>
           <span className="cdl-linha__resumo">
-            <span>{resumo === undefined ? '' : textoDaFrase(resumo.frase)}</span>
+            <span>{entrada.tipo === 'habilidade' && entrada.semOriginal === true ? 'Só o nome, sem regra.' : resumo === undefined ? '' : textoDaFrase(resumo.frase)}</span>
             {familias.length > 0 && (
               <span className="cdl-linha__pecas">
                 {familias.map((familia) => (
@@ -765,20 +785,42 @@ function AcoesDoPedido({ pedido, podeAjustar, onAprovar, onAjustar, onRecusar }:
   )
 }
 
-/** A da habilidade (do mestre, ou aprovada na ficha de um jogador): "Guardar no catálogo" copia para a lista do mestre. */
+/**
+ * LC-2 (nº 7): "Abrir a habilidade" leva ao cartão: a técnica da ficha abre a ficha em Editar, com o cartão aberto e à
+ * vista; a do livro abre a página de Habilidades ou de Itens com ela escolhida.
+ */
+function abrirAHabilidade(lugar: LugarDaHabilidade): void {
+  if (lugar.tipo === 'cartao') {
+    useMundoDoLivroStore.getState().abrirFicha(lugar.personagemId, true, lugar.cartaoId)
+    return
+  }
+  const pagina: PaginaDaBiblioteca = lugar.itemTipo === 'habilidade' ? 'habilidades' : 'itens'
+  escolherNaBiblioteca(pagina, lugar.itemId)
+  useMundoDoLivroStore.getState().trocarAba(pagina)
+}
+
+/** A da habilidade (do mestre, ou aprovada na ficha de um jogador): "Abrir a habilidade" e "Guardar no catálogo", que copia para a lista do mestre. */
 function AcoesDaHabilidade({ entrada, criadas, onGuardar }: { entrada: EntradaDaHabilidade; criadas: readonly CondicaoPropria[]; onGuardar: (entrada: EntradaDaHabilidade) => void }) {
   const notaId = useId()
   const cheio = catalogoCheio(criadas)
   const deQuem = entrada.doJogador === undefined ? '' : `, com ${entrada.doJogador.jogador} como quem criou (aparece em Guardadas no catálogo)`
+  // A variação sem a original não tem regra para copiar (nº 8): o Guardar fica apagado com o porquê na nota.
+  const semOriginal = entrada.semOriginal === true
+  const nota = semOriginal
+    ? `${textoSemOriginal(entrada)} Para ela ter regra de novo, abra a habilidade e escolha outra condição, ou crie uma com o nome ${entrada.condicao.tipo === 'ajuste' ? entrada.condicao.nomeDaBase : entrada.nome}.`
+    : (cheio ?? `Guardar no catálogo copia esta condição para a sua lista${deQuem}; a habilidade continua com a dela. Para mudar a regra dela, abra a habilidade.`)
   return (
     <div className="cdl-acoes">
       <div className="cdl-acoes__botoes">
-        <button type="button" className="mu-bt" disabled={cheio !== null} aria-describedby={notaId} onClick={() => onGuardar(entrada)}>
+        <button type="button" className="mu-bt mu-bt--p" aria-describedby={notaId} onClick={() => abrirAHabilidade(entrada.lugar)}>
+          Abrir a habilidade
+        </button>
+        <button type="button" className="mu-bt" disabled={cheio !== null || semOriginal} aria-describedby={notaId} onClick={() => onGuardar(entrada)}>
           Guardar no catálogo
         </button>
       </div>
       <p className="cd-nota" id={notaId}>
-        {cheio ?? `Guardar no catálogo copia esta condição para a sua lista${deQuem}; a habilidade continua com a dela. Para mudar a regra dela, abra a habilidade.`}
+        {nota}
       </p>
     </div>
   )

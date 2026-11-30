@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo,useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ABA_DOS_ITENS } from '../lib/livros/coisaERegra'
 import { InventarioDaFicha } from './InventarioDaFicha'
 import { comLimiteDeArmas, EquipamentoDaFicha, type AcoesDoPente } from './EquipamentoDaFicha'
@@ -97,6 +97,13 @@ export interface FichaAbasProps {
   penteDoEquipado?: AcoesDoPente
 }
 
+/**
+ * LC-2 (PENDENCIAS das condições personalizáveis, nº 7): o cartão que a janela abre já à vista ("Abrir a habilidade" de
+ * Livros › Condições, `GavetaDaFicha`). A aba dele nasce escolhida e, na edição, ele nasce aberto e rolado até a vista.
+ * `null` = nenhum (todo outro lugar que abre a ficha).
+ */
+export const CartaoParaAbrirContexto = createContext<string | null>(null)
+
 /** A aba que junta Armas e Itens (E4b): não é do molde do sistema, então tem um id que nenhuma aba dele usa. */
 const ABA_DA_MOCHILA = '__mochila-e-equipamento'
 const NOME_DA_ABA_DA_MOCHILA = 'Mochila e equipamento'
@@ -168,7 +175,8 @@ export function FichaAbas({
     comMochila ? aba.id !== ABA_DAS_ARMAS && aba.id !== ABA_DOS_ITENS && aba.id !== ABA_DAS_BALAS : aba.id !== ABA_DAS_BALAS || cartoesDaAba(personagem, aba.id).length > 0,
   )
   const botoes = [...abas.map((aba) => ({ id: aba.id, nome: aba.nome })), ...(comMochila ? [{ id: ABA_DA_MOCHILA, nome: NOME_DA_ABA_DA_MOCHILA }] : [])]
-  const [ativaId, setAtivaId] = useState(botoes[0]?.id ?? '')
+  const cartaoParaAbrir = useContext(CartaoParaAbrirContexto)
+  const [ativaId, setAtivaId] = useState(() => abas.find((aba) => cartaoParaAbrir !== null && cartoesDaAba(personagem, aba.id).some((cartao) => cartao.id === cartaoParaAbrir))?.id ?? botoes[0]?.id ?? '')
   const refs = useRef(new Map<string, HTMLButtonElement>())
   // ED6: o mestre editando: o "+N <acumulador>" do editor da técnica grava no cartão do acumulador, outro cartão.
   const mestreEditando = editando && quemEditaAMecanica === 'mestre'
@@ -609,7 +617,18 @@ function nomeParaFrase(cartao: CartaoDaFicha): string {
 function ListaEditavel({ aba, sistema, personagem, cartoes, onChange, escolherImagem, aninhada = false, daArma = false, livro, quemEditaAMecanica, podeOcultar, outrasFichas }: ListaEditavelProps) {
   // O cartão que acabou de nascer abre aberto; os outros ficam fechados numa linha cada. B20: todos os que nasceram
   // nesta edição seguem abertos (com um id só, criar o segundo fechava o primeiro no meio do preenchimento).
-  const [recemCriados, setRecemCriados] = useState<ReadonlySet<string>>(() => new Set())
+  // LC-2 (nº 7): o cartão do "Abrir a habilidade" nasce aberto, como o recém-criado, e rola até a vista uma vez.
+  const cartaoParaAbrir = useContext(CartaoParaAbrirContexto)
+  const indiceParaAbrir = aninhada || cartaoParaAbrir === null ? -1 : cartoes.findIndex((cartao) => cartao.id === cartaoParaAbrir)
+  const [recemCriados, setRecemCriados] = useState<ReadonlySet<string>>(() => new Set(indiceParaAbrir < 0 || cartaoParaAbrir === null ? [] : [cartaoParaAbrir]))
+  const caixaDosCartoes = useRef<HTMLDivElement>(null)
+  const rolouAte = useRef(false)
+  useEffect(() => {
+    if (rolouAte.current || indiceParaAbrir < 0) return
+    rolouAte.current = true
+    const doCartao = caixaDosCartoes.current?.children[indiceParaAbrir]
+    if (doCartao instanceof HTMLElement) doCartao.scrollIntoView({ block: 'center' })
+  }, [indiceParaAbrir])
   const [removido, setRemovido] = useState<CartaoRemovido | null>(null)
   const nasceu = (id: string) => setRecemCriados((antes) => new Set(antes).add(id))
   // A habilidade nova do "+ Habilidade" nasce montada em branco e abre direto no editor (o protótipo aprovado).
@@ -688,7 +707,7 @@ function ListaEditavel({ aba, sistema, personagem, cartoes, onChange, escolherIm
     onChange([...cartoes, cartao])
   }
   return (
-    <div className={`lb-cartoes-edit${aninhada ? ' lb-cartoes-edit--aninhada' : ''}`}>
+    <div ref={caixaDosCartoes} className={`lb-cartoes-edit${aninhada ? ' lb-cartoes-edit--aninhada' : ''}`}>
       {cartoes.length === 0 && <p className="lb-ficha__vazio">{aba.vazio}</p>}
       {cartoes.map((cartao, indice) => (
         <CartaoEditavel

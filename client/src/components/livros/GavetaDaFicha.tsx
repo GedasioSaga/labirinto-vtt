@@ -5,6 +5,7 @@ import { FORCA_PADRAO, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { useMundoDoLivroStore, usePersonagensDoMundo } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
+import { CartaoParaAbrirContexto } from '../FichaAbas'
 import { FichaDePersonagemDialog } from '../FichaDePersonagemDialog'
 import { InventarioDaFicha } from '../InventarioDaFicha'
 import { gravarNoMundo, trocarFicha } from './comum'
@@ -52,6 +53,7 @@ export function GavetaDaFicha({ sistema, sistemaId }: GavetaDaFichaProps) {
   const modelo = modeloId === undefined ? undefined : personagens.find((candidato) => candidato.id === modeloId)
 
   return (
+    <CartaoParaAbrirContexto.Provider value={fichaAberta.cartaoId ?? null}>
     <FichaDePersonagemDialog
       key={personagem.id}
       personagem={personagem}
@@ -72,5 +74,6 @@ export function GavetaDaFicha({ sistema, sistemaId }: GavetaDaFichaProps) {
           : (ajuste) => void gravarNoMundo((lista) => trocarFicha(lista, personagem.id, (atual) => aplicarAjustes(atual, sistema, [ajuste], NOME_DO_MESTRE, Date.now())))
       }
     />
+    </CartaoParaAbrirContexto.Provider>
   )
 }
