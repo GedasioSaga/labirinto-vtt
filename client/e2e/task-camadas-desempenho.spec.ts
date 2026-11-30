@@ -204,11 +204,14 @@ async function medir(page: Page, cdp: CDPSession, cenario: Cenario): Promise<Med
 async function abrir(page: Page, map: MapData): Promise<CDPSession> {
   await instalarColetor(page)
   await enterEditor(page)
-  await page.evaluate(async (mapa) => {
+  // O mapa vai como texto, com o tipo explícito: o `Unboxed<MapData>` do Playwright passava do fundo que o tsc aceita
+  // (TS2589). Do lado da página, o `deserializeMap` do app o lê como MapData, sem cast.
+  await page.evaluate<void, string>(async (texto: string) => {
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapa)
+    const arquivo = await import('/src/lib/mapFile.ts')
+    mod.useMapStore.getState().loadMap(arquivo.deserializeMap(texto))
     mod.useMapStore.getState().setActiveTool('select')
-  }, map)
+  }, JSON.stringify(map))
   await page.mouse.move(1, 1)
   await page.evaluate(async () => {
     const aventura = await import('/src/stores/adventureStore.ts')

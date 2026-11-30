@@ -212,11 +212,14 @@ function mapaVisao(): MapData {
 
 async function abrirNoEditor(page: Page, map: MapData): Promise<void> {
   await enterEditor(page)
-  await page.evaluate(async (mapa) => {
+  // O mapa vai como texto, com o tipo explícito: o `Unboxed<MapData>` do Playwright passava do fundo que o tsc aceita
+  // (TS2589). Sem o `deserializeMap` (que normaliza paredes e pinos) para o golden ver o MESMO mapa de sempre.
+  await page.evaluate<void, string>(async (texto: string) => {
     const mod = await import('/src/stores/mapStore.ts')
+    const mapa = JSON.parse(texto) as MapData // o MapData que o lado do Node montou, no mesmo JSON que o Playwright já serializava
     mod.useMapStore.getState().loadMap(mapa)
     mod.useMapStore.getState().setActiveTool('select')
-  }, map)
+  }, JSON.stringify(map))
   await page.mouse.move(1, 1)
   // Câmera escrita, não a tecla F: o pedido de câmera da store vai direto para o canvas (`applyCamera`).
   await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))))

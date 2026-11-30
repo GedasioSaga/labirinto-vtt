@@ -46,13 +46,13 @@ async function quadros(page: Page): Promise<void> {
 
 async function abrirOEditor(page: Page, map: MapData): Promise<void> {
   await enterEditor(page)
-  await page.evaluate(async (mapa) => {
+  await page.evaluate<void, string>(async (texto: string) => {
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapa)
+    mod.useMapStore.getState().loadMap(JSON.parse(texto) as MapData) // o MapData do lado do Node, como texto (TS2589)
     mod.useMapStore.getState().setActiveTool('select')
     const aventura = await import('/src/stores/adventureStore.ts')
     aventura.useAdventureStore.setState({ cameraRequest: { camera: { x: 0, y: 0, scale: 1 } } })
-  }, map)
+  }, JSON.stringify(map))
   await quadros(page)
 }
 

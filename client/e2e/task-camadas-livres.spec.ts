@@ -99,13 +99,13 @@ async function abrirPainel(page: Page): Promise<void> {
 /** Abre o mapa como AVENTURA (a lista de camadas mora no `adventure.json`) e o painel de Camadas. */
 async function abrirOEditor(page: Page, map: MapData): Promise<void> {
   await enterEditor(page)
-  await page.evaluate(async (mapa) => {
+  await page.evaluate<void, string>(async (texto: string) => {
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapa)
+    mod.useMapStore.getState().loadMap(JSON.parse(texto) as MapData) // o MapData do lado do Node, como texto (TS2589)
     mod.useMapStore.getState().setActiveTool('select')
     const aventura = await import('/src/stores/adventureStore.ts')
     aventura.useAdventureStore.getState().virarAventura(null)
-  }, map)
+  }, JSON.stringify(map))
   await quadros(page)
   await page.evaluate(async (camera) => {
     const aventura = await import('/src/stores/adventureStore.ts')

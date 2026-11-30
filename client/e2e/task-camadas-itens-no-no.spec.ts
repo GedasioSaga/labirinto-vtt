@@ -100,10 +100,12 @@ async function estavel(page: Page, tirar: () => Promise<Recorte>): Promise<Recor
 }
 
 async function trocarMapa(page: Page, mudar: Partial<MapData>): Promise<void> {
-  await page.evaluate(async (campos) => {
+  // TS2589 (o `Unboxed<MapData>` do Playwright fundo demais): os campos vão como texto, com o tipo explícito.
+  await page.evaluate<void, string>(async (texto: string) => {
     const { useMapStore } = await import('/src/stores/mapStore.ts')
+    const campos = JSON.parse(texto) as Partial<MapData> // os campos que o lado do Node montou, no mesmo JSON que o Playwright serializava
     useMapStore.setState((s) => ({ map: { ...s.map, ...campos } }))
-  }, mudar)
+  }, JSON.stringify(mudar))
   await quadros(page)
 }
 
@@ -113,11 +115,11 @@ const NATIVA_NO_EDITOR: Record<(typeof FAIXAS_DO_EDITOR)[number], CamadaId> = { 
 test.describe('editor: o item de camada escolhida desenha no nó da camada', () => {
   test('ficha, pino e telhado: A no fundo da lista abaixo do nó de hoje, B no topo acima; trocar A e B troca os nós', async ({ page }) => {
     await enterEditor(page)
-    await page.evaluate(async (mapa) => {
+    await page.evaluate<void, string>(async (texto: string) => {
       const { useMapStore } = await import('/src/stores/mapStore.ts')
-      useMapStore.getState().loadMap(mapa)
+      useMapStore.getState().loadMap(JSON.parse(texto) as MapData) // o MapData do lado do Node, como texto (TS2589)
       useMapStore.getState().setActiveTool('select')
-    }, mapaDasDuas([...CAMADAS_PADRAO]))
+    }, JSON.stringify(mapaDasDuas([...CAMADAS_PADRAO])))
     // O modelo é cópia em memória (a leitura o tira): entra pela store, com os itens já nas livres.
     await trocarMapa(page, { modeloCamadas: modelo([A, ...CAMADAS_PADRAO, B]), versaoDasCamadas: 2 })
     await expect.poll(async () => noDe(await nosDaPilha(page), 'tokensContainer', B), { message: 'o nó da ficha de B não nasceu' }).toBeGreaterThanOrEqual(0)
@@ -146,11 +148,11 @@ test.describe('editor: o item de camada escolhida desenha no nó da camada', () 
     await enterEditor(page)
     // Sem as luzes: o brilho da luz de B também some ao esconder B e mudaria o recorte mesmo sem a ficha sair.
     const semLuzes: MapData = { ...mapaDasDuas([...CAMADAS_PADRAO]), lights: [] }
-    await page.evaluate(async (mapa) => {
+    await page.evaluate<void, string>(async (texto: string) => {
       const { useMapStore } = await import('/src/stores/mapStore.ts')
-      useMapStore.getState().loadMap(mapa)
+      useMapStore.getState().loadMap(JSON.parse(texto) as MapData) // o MapData do lado do Node, como texto (TS2589)
       useMapStore.getState().setActiveTool('select')
-    }, semLuzes)
+    }, JSON.stringify(semLuzes))
     await trocarMapa(page, { modeloCamadas: modelo([...CAMADAS_PADRAO, A, B]), versaoDasCamadas: 2 })
     await page.evaluate(async () => {
       const { useAdventureStore } = await import('/src/stores/adventureStore.ts')

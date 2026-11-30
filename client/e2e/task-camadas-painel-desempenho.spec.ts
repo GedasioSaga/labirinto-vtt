@@ -79,11 +79,11 @@ async function instalarColetor(page: Page): Promise<void> {
 }
 
 async function carregar(page: Page, map: MapData): Promise<void> {
-  await page.evaluate(async (mapa) => {
+  await page.evaluate<void, string>(async (texto: string) => {
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(mapa)
+    mod.useMapStore.getState().loadMap(JSON.parse(texto) as MapData) // o MapData do lado do Node, como texto (TS2589)
     mod.useMapStore.getState().setActiveTool('select')
-  }, map)
+  }, JSON.stringify(map))
   await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))))
 }
 
