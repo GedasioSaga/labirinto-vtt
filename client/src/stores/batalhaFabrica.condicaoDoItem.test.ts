@@ -9,6 +9,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../components/batalha/editor/gravarNoCartao'
+import type { ItemDoCatalogo } from '../lib/acervoDeItens'
+import { quemUsaDeTreino } from '../lib/batalha/ensaio/ensaioDoItem'
+import { entradaDoAcervo } from '../lib/livros/acervoNoLivro'
+import { dadosDaLinha } from '../lib/livros/linhaDaBiblioteca'
 import { efeitosAoAcertar, fichaComAsCondicoesDoAcerto, textoDoAoAcertar } from '../lib/batalha/aoAcertarDoItem'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
 import { danoPorVezDoSelo } from '../lib/batalha/condicoes'
@@ -49,6 +53,13 @@ describe('LC-3, nº 15: a condição criada no "Ao acertar" do item', () => {
 
   it('a mira diz o número da peça como a criada o usa (vida por vez)', () => {
     expect(textoDoAoAcertar({ condicoes: [{ nome: VENENO, duracao: 2, n: 7 }], danoExtra: 0, empurrar: 0 }, [DA_BRUXA])).toBe(`Ao acertar: ${VENENO} (7 por vez) por 2 turnos`)
+  })
+
+  it('LC-3c (sobra (c) da LC-3a): a linha do Livros › Itens diz o que a criada faz, com as criadas da prévia', () => {
+    // A linha mostra só a 1ª frase do "O que acontece": na arma de corpo sem o bloco do ataque, é a do "Ao acertar".
+    const unha: ItemDoCatalogo = { id: 'item_bruxa', nome: 'Unha da Bruxa', imagem: null, descricao: '', categoria: 'Armas', preco: null, empilhavel: false, tipo: 'corpo', aoAcertar: pecasDoItemGuardadas([{ tipo: 'condicao', nome: VENENO, duracao: 2 }], 'acerto') }
+    const ficha = { personagem: quemUsaDeTreino(SISTEMA_DO_TESTE), sistema: SISTEMA_DO_TESTE, soNomes: true as const, condicoes: [DA_BRUXA] }
+    expect(dadosDaLinha(entradaDoAcervo(unha), 'corpo', ficha, SISTEMA_DO_TESTE, new Map()).frase).toContain('perde 5 de vida')
   })
 })
 

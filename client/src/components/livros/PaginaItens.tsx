@@ -31,6 +31,7 @@ import type { AbaDoSistema, SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { quemUsaDeTreino } from '../../lib/batalha/ensaio/ensaioDoItem'
 import { linhaDoTexto } from '../batalha/editor/PapelDoCartao'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useCatalogoStore } from '../../stores/catalogoStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -410,7 +411,9 @@ export function PaginaItens({ personagens, sistema, pagina }: PaginaItensProps) 
   // A imagem de cada linha, a mesma da ficha (`imagemDaEntrada`); texto igual = a linha `memo` não se refaz.
   const imagens = useMemo(() => new Map(todas.map((entrada) => [entrada.id, imagemDaEntrada(entrada, donos.get(entrada.id) ?? [], sistema, categoriaPorCoisa)] as const)), [todas, donos, sistema, categoriaPorCoisa])
   const imagemDe = useCallback((entrada: EntradaDaBiblioteca): string | null => imagens.get(entrada.id) ?? null, [imagens])
-  const fichaDaPrevia = useMemo(() => ({ personagem: quemUsaDeTreino(sistema), sistema, soNomes: true as const }), [sistema])
+  // LC-3c: as criadas do mestre na prévia (a frase do item e a da técnica dizem o que a criada faz, como no editor).
+  const criadas = useCondicoesPropriasStore((state) => state.catalogo)
+  const fichaDaPrevia = useMemo(() => ({ personagem: quemUsaDeTreino(sistema), sistema, soNomes: true as const, condicoes: criadas }), [sistema, criadas])
   const nomesDosAtributos = useMemo(() => new Map(sistema.atributos.map((atributo) => [atributo.id, atributo.nome])), [sistema])
   /** Os dados da linha por entrada (o objeto da entrada é a chave: entrada salva = objeto novo = conta de novo). */
   const dadosGuardados = useMemo(() => new WeakMap<EntradaDaBiblioteca, { grupo: GrupoDaBiblioteca; dados: DadosDaLinha }>(), [fichaDaPrevia, nomesDosAtributos])

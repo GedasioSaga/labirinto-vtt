@@ -125,7 +125,8 @@ export function dadosDaLinha(entrada: EntradaDaBiblioteca, grupo: GrupoDaBibliot
     frase = resumoDoEfeitoDoItem(entrada.acervo.efeito, sistema)
   } else if (ehDoAcervo(entrada) && entrada.acervo.tipo !== undefined && entrada.acervo.tipo !== 'outros') {
     // Itens refeitos (E2): a 1ª frase do "O que acontece" (o ataque, a bala, o uso), sem os nomes de outros itens.
-    frase = frasesDoItem(entrada.acervo, { nomeDoItem: () => null, nomeDoAtributo: (id) => sistema.atributos.find((atributo) => atributo.id === id)?.nome ?? id, armasQueAceitam: () => [] })[0] ?? fraseEscrita(entrada)
+    // LC-3c (sobra da LC-3a, (c)): com as criadas do mestre (as da prévia), a peça Condição diz o que a criada faz.
+    frase = frasesDoItem(entrada.acervo, { nomeDoItem: () => null, nomeDoAtributo: (id) => sistema.atributos.find((atributo) => atributo.id === id)?.nome ?? id, armasQueAceitam: () => [], ...(ficha.condicoes === undefined ? {} : { criadas: ficha.condicoes }) })[0] ?? fraseEscrita(entrada)
   } else {
     frase = fraseEscrita(entrada)
     fraseDoTexto = true
