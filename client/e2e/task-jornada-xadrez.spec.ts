@@ -317,9 +317,8 @@ test('a ficha do mestre: objetivo, pronta, montar à mão, posição que não va
   await expect(page.getByRole('switch', { name: 'En passant', exact: true })).toBeDisabled()
   await duplo.click()
   await expect(page.getByRole('switch', { name: 'En passant', exact: true })).toBeEnabled()
+  // O print da ficha mostra as regras novas (30/11).
   await duplo.scrollIntoViewIfNeeded()
-  await page.waitForTimeout(300)
-  await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-06.png` })
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${DEPOIS}/puzzle-xadrez-02.png` })
   await page.getByRole('button', { name: 'Ver resolvido', exact: true }).click()

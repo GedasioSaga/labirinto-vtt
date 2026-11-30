@@ -704,7 +704,7 @@ export function TabuleiroDoXadrez({ xadrez, resolvido, onLance, onRecomecar, eu,
         )}
         {promocaoAgora !== null && (
           <>
-            <button type="button" className="qpz-xz__promo-fundo" tabIndex={-1} aria-label="Desistir da promoção" onClick={desistirDaPromocao} />
+            <button type="button" className="qpz-xz__promo-fundo" tabIndex={-1} aria-label="Desistir da promoção" onClick={desistirDaPromocao} data-teclado={promocaoAgora.teclado || undefined} />
             <div className="qpz-xz__promo" role="group" aria-label={`O peão chega a ${nomeDaCasa(promocaoAgora.para, lado)}: escolha a peça`} style={naColuna(promocaoAgora.para, lado)} data-teclado={promocaoAgora.teclado || undefined}>
               {PROMOCOES.map((tipo, i) => (
                 <button

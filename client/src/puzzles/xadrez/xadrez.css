@@ -386,6 +386,12 @@
   inset: 0;
   z-index: 6;
   background: rgba(12, 7, 3, 0.42);
+  /* O escuro chega junto com a coluna (só opacidade), sem estalar antes dela. */
+  animation: xz-promo-entra-parado 160ms var(--xz-sai);
+}
+
+.qpz-xz__promo-fundo[data-teclado] {
+  animation: none;
 }
 
 .qpz-xz__promo {

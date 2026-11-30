@@ -1,7 +1,7 @@
 {
  "maiorTarefaMs": 0,
  "p95QuadroMs": 16.8,
- "quadros": 592,
+ "quadros": 494,
  "serie": [
   {
    "tabuleiro": "xadrez",
@@ -343,6 +343,349 @@
    "tabuleiro": "xadrezRonda",
    "semente": 3,
    "lance": 15,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 1,
+   "lance": 1,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 1,
+   "lance": 2,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 1,
+   "lance": 3,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 1,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 2,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 3,
+   "falta": 2,
+   "erro": true
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 4,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 5,
+   "falta": 2,
+   "erro": true
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 6,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 2,
+   "lance": 7,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 3,
+   "lance": 1,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 3,
+   "lance": 2,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezRoque",
+   "semente": 3,
+   "lance": 3,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPromocao",
+   "semente": 1,
+   "lance": 1,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPromocao",
+   "semente": 1,
+   "lance": 2,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPromocao",
+   "semente": 2,
+   "lance": 1,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPromocao",
+   "semente": 2,
+   "lance": 2,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPromocao",
+   "semente": 3,
+   "lance": 1,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPromocao",
+   "semente": 3,
+   "lance": 2,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 1,
+   "lance": 1,
+   "falta": 3,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 1,
+   "lance": 2,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 1,
+   "lance": 3,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 1,
+   "lance": 4,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 2,
+   "lance": 1,
+   "falta": 3,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 2,
+   "lance": 2,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 2,
+   "lance": 3,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 2,
+   "lance": 4,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 3,
+   "lance": 1,
+   "falta": 3,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 3,
+   "lance": 2,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 3,
+   "lance": 3,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezQuatro",
+   "semente": 3,
+   "lance": 4,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 1,
+   "lance": 1,
+   "falta": 5,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 1,
+   "lance": 2,
+   "falta": 4,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 1,
+   "lance": 3,
+   "falta": 3,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 1,
+   "lance": 4,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 1,
+   "lance": 5,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 1,
+   "lance": 6,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 2,
+   "lance": 1,
+   "falta": 5,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 2,
+   "lance": 2,
+   "falta": 4,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 2,
+   "lance": 3,
+   "falta": 3,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 2,
+   "lance": 4,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 2,
+   "lance": 5,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 2,
+   "lance": 6,
+   "falta": 0,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 3,
+   "lance": 1,
+   "falta": 5,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 3,
+   "lance": 2,
+   "falta": 4,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 3,
+   "lance": 3,
+   "falta": 3,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 3,
+   "lance": 4,
+   "falta": 2,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 3,
+   "lance": 5,
+   "falta": 1,
+   "erro": false
+  },
+  {
+   "tabuleiro": "xadrezPatrulha",
+   "semente": 3,
+   "lance": 6,
    "falta": 0,
    "erro": false
   }
