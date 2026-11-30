@@ -78,8 +78,9 @@ describe('PinLojaControls', () => {
     render([XAROPE], onChange)
     digitar(campo('Mercadoria 1'), 'Xarope de tosse')
     expect(onChange).toHaveBeenLastCalledWith([{ ...XAROPE, nome: 'Xarope de tosse' }])
-    digitar(campo('Preço da mercadoria 1'), '2 moedas')
-    expect(onChange).toHaveBeenLastCalledWith([{ ...XAROPE, preco: '2 moedas' }])
+    // Mudou de propósito no a810fe600 (25/11): o preço é número de berries (o texto "2 moedas" não muda nada).
+    digitar(campo('Preço da mercadoria 1'), '2')
+    expect(onChange).toHaveBeenLastCalledWith([{ ...XAROPE, preco: '2' }])
     digitar(campo('Estoque da mercadoria 1'), '5')
     expect(onChange).toHaveBeenLastCalledWith([{ ...XAROPE, estoque: 5 }])
   })

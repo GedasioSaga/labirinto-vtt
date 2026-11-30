@@ -156,17 +156,18 @@ describe('o RPG no lugar novo', () => {
     expect(() => botao('Trocar sistema…')).not.toThrow()
   })
 
-  it('página Grupo do livro da mesa: "Personagens" no fim, com a sala fechada (depois da mesa vazia) e aberta (depois do Grupo), também no mapa solto', () => {
+  // A seção "Personagens" virou "Jogadores" de propósito no 7d0e9d706 (21/11: os NPCs foram para o Acervo).
+  it('página Grupo do livro da mesa: "Jogadores" no fim, com a sala fechada (depois da mesa vazia) e aberta (depois do Grupo), também no mapa solto', () => {
     const rpg = <PersonagensDaAventura garantirAventura={async () => true} />
     const fechada = renderToStaticMarkup(<RoomPanel {...SALA_FECHADA} rpg={rpg} />)
-    expect(fechada.indexOf('Personagens')).toBeGreaterThan(fechada.indexOf('A mesa está vazia'))
+    expect(fechada.indexOf('Jogadores')).toBeGreaterThan(fechada.indexOf('A mesa está vazia'))
     expect(fechada.indexOf('A mesa está vazia')).toBeGreaterThan(-1)
     const aberta = renderToStaticMarkup(<RoomPanel {...SALA_FECHADA} room={{ code: 'K7Q2XM', urls: ['http://10.0.0.2:7777'], qrSvg: '<svg/>' }} rpg={rpg} />)
-    expect(aberta.indexOf('Personagens')).toBeGreaterThan(aberta.indexOf('>Grupo<'))
+    expect(aberta.indexOf('Jogadores')).toBeGreaterThan(aberta.indexOf('>Grupo<'))
     expect(aberta.indexOf('>Grupo<')).toBeGreaterThan(-1)
     // Mapa solto, sem sistema: a lista existe e diz onde escolher o sistema.
     act(() => root.render(<PersonagensDaAventura garantirAventura={async () => true} />))
-    act(() => botao('Personagens').click())
+    act(() => botao('Jogadores').click())
     expect(container.textContent).toContain('Escolha o sistema de RPG em Configurações do mapa')
   })
 

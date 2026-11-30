@@ -138,10 +138,13 @@ describe('AcervoDeItensPanel', () => {
     expect(onDar).toHaveBeenCalledWith(ESPADA, ALVOS[0], 1)
   })
 
-  it('sem personagem com token, a janela diz como ligar um', async () => {
+  // Mudou de propósito no e32166c46 (E3, "Dar a…" para várias fichas): sem token sem ficha, a seção do token some;
+  // o "como dar" sem ficha nenhuma mora no `DarAFichas` (a aventura com a mochila na ficha).
+  it('sem personagem com token, a janela não mostra o "Dar a…" do token', async () => {
     await montar(vi.fn(() => true), [])
     act(() => botao('Abrir Poção', host).click())
-    expect(janela().textContent).toContain('Nenhum personagem com token nas cenas abertas')
+    expect(janela().querySelector('select[aria-label="Personagem que recebe o item"]')).toBeNull()
+    expect(janela().textContent).not.toContain('Dar a…')
   })
 
   it('"+ Item" cria com a imagem COLADA, e o item entra na grade', async () => {
@@ -162,19 +165,18 @@ describe('AcervoDeItensPanel', () => {
     const nome = dialogo.querySelector<HTMLInputElement>('input[maxlength="60"]')
     if (nome === null) throw new Error('sem o nome')
     digitar(nome, 'Lança')
-    const categoria = dialogo.querySelector<HTMLInputElement>('input[list]')
-    if (categoria === null) throw new Error('sem a categoria')
-    digitar(categoria, 'Relíquia')
+    // Mudou de propósito no 043052451 (E2, o editor do item por tipo): o campo Categoria saiu; o tipo manda e é pedido.
+    const outros = Array.from(dialogo.querySelectorAll<HTMLButtonElement>('[role="radiogroup"][aria-label="Tipo do item"] [role="radio"]')).find((opcao) => opcao.textContent?.includes('Outros'))
+    if (outros === undefined) throw new Error('sem o tipo Outros')
+    act(() => outros.click())
     await act(async () => {
       botao('Criar item', dialogo).click()
     })
     const salvo = gravados.at(-1)
-    expect(salvo?.itens.at(-1)).toMatchObject({ nome: 'Lança', imagem: REF_COLADA, categoria: 'Relíquia', empilhavel: false, preco: null })
-    // Categoria nova entra na lista que o campo sugere.
-    expect(salvo?.categorias).toEqual(['Arma', 'Consumível', 'Relíquia'])
+    expect(salvo?.itens.at(-1)).toMatchObject({ nome: 'Lança', imagem: REF_COLADA, empilhavel: false, preco: null })
+    expect(salvo?.categorias).toEqual(['Arma', 'Consumível'])
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
-    // Item novo do "+ Item" de cima vai para a pasta da categoria dele, criada se não houver (como o grupo novo de antes).
-    expect(pastasDeCima()).toEqual(['Arma', 'Consumível', 'Relíquia'])
+    expect(pastasDeCima()).toEqual(['Arma', 'Consumível'])
   })
 })
 

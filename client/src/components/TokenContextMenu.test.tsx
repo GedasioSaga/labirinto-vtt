@@ -57,11 +57,15 @@ describe('TokenContextMenu', () => {
     return achado
   }
 
+  // Mudou de propósito: o token com ficha ganhou "Vida›" e "Abrir ficha" no 9949ec1ed (25/11), "Condições›" no
+  // 30578cf39 (E4b) e "Enviar para perto de›" no a2dcb5ff7 (26/11), entre a mensagem e o "Enviar para cena›".
+  const DA_FICHA = ['Vida›', 'Condições›', 'Abrir ficha', 'Enviar para perto de›']
+
   it('diz em qual token o mestre clicou e oferece Congelar e Enviar mensagem, com o foco no primeiro', () => {
     abrir()
     expect(container.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Token: Aira')
     expect(container.querySelector('.lb-tokenmenu__titulo')?.textContent).toBe('Aira')
-    expect(itens()).toEqual(['Congelar', 'Enviar mensagem…', 'Enviar para cena›'])
+    expect(itens()).toEqual(['Congelar', 'Enviar mensagem…', ...DA_FICHA, 'Enviar para cena›'])
     expect(document.activeElement).toBe(item('Congelar'))
   })
 
@@ -105,12 +109,12 @@ describe('TokenContextMenu', () => {
     act(() => Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Enviar')?.click())
     expect(useToastStore.getState().toasts.at(-1)?.text).toBe('Aira recebe a mensagem ao voltar')
     abrir({ onMensagem: undefined })
-    expect(itens()).toEqual(['Congelar', 'Enviar para cena›'])
+    expect(itens()).toEqual(['Congelar', ...DA_FICHA, 'Enviar para cena›'])
   })
 
   it('dois jogadores no mesmo token: uma mensagem para cada, pelo nome', () => {
     abrir({ jogadores: [AIRA, { playerId: 'p-bia', name: 'Bia' }] })
-    expect(itens()).toEqual(['Congelar', 'Mensagem para Aira…', 'Mensagem para Bia…', 'Enviar para cena›'])
+    expect(itens()).toEqual(['Congelar', 'Mensagem para Aira…', 'Mensagem para Bia…', ...DA_FICHA, 'Enviar para cena›'])
   })
 
   it('Esc fecha sem mudar nada', () => {

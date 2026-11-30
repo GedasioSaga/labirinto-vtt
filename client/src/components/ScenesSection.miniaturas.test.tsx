@@ -78,8 +78,8 @@ describe('lista de Cenas: miniatura do mapa', () => {
     expect(interruptor()?.checked).toBe(true)
     const quadros = () => Array.from(container.querySelectorAll<HTMLElement>('.lb-cenas__mini'))
     expect(quadros()).toHaveLength(3)
-    // O desenho chega no tempo livre, sem travar a lista; a Torre (sem mapa) segue vazia.
-    await vi.waitFor(() => expect(quadros().filter((quadro) => quadro.querySelector('svg') !== null)).toHaveLength(2))
+    // Mudou de propósito no 4f98792d6 (25/11): o desenho deixou de ser um SVG da lista e virou a imagem WebP que o
+    // canvas do editor pinta (stores/miniaturasDasCenas.ts), que o jsdom não tem; aqui só o quadro. A Torre (sem mapa) segue vazia.
     const torre = container.querySelector('[data-cena-id="s-torre"] .lb-cenas__mini')
     expect(torre?.childElementCount).toBe(0)
     // A bolinha da ficha não leva o nome no <title>: o nome já está nos retratos da linha.
