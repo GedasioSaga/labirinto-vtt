@@ -299,6 +299,19 @@ export const COBERTURA_DA_INVOCACAO = {
   ultraTamanho: pula(SEM_TAMANHO),
   ultraTiraComuns: MOTOR,
   ultraGastaCarga: MOTOR,
+  /**
+   * O molde nasce no Colocar do motor (`moldeDaPendencia`). A cópia de quem invoca vale na luta de teste; o NPC do
+   * bestiário não, porque a luta leva só as fichas escolhidas (o invocado nasce a criatura simples, só com o Golpe).
+   */
+  molde: pula('molde do NPC do bestiário: a luta de teste leva só as fichas escolhidas, e o invocado nasce a criatura simples (a cópia de quem invoca entra)'),
+  /** As técnicas que ficam no invocado; o robô do bando as usa pelo menu do membro (`golpesDoBando`, `golpesDoRobo`). */
+  tecnicas: pelaOpcao('invocacao'),
+  /** Sem mestre nem jogador, o robô joga o bando do lado do dono, quem quer que comande (§3.2). */
+  comanda: pelaOpcao('invocacao'),
+  /** O Colocar do robô já é a casa livre mais perto do dono (`casaParaOInvocado`): o "colado" de sempre na luta de teste. */
+  nasce: pelaOpcao('invocacao'),
+  /** O motor tira o invocado no começo da vez do dono (N vezes) e quando a técnica mantida para (enquanto ligada). */
+  dura: MOTOR,
 } satisfies Record<Exclude<keyof PecaInvocacao, 'tipo'>, Cobertura>
 
 /** As respostas ao "Marcar o alvo?" (`COMO_MARCA`), na ordem em que o robô tenta (`RESPOSTAS_DA_MARCA` em robo.ts). */
@@ -392,6 +405,8 @@ export const COBERTURA_DA_MESA = {
   criarInvocado: pelaOpcao('invocacao'),
   tirarInvocado: pelaOpcao('invocacao'),
   limparInvocados: pelaOpcao('invocacao'),
+  /** O "nasce colado" sem mapa: o robô põe cada pendência na casa livre mais perto do dono (`casaParaOInvocado`). */
+  casaAoLadoDoDono: pula('casa no mapa colada no dono: a luta de teste não tem mapa (o robô põe o invocado na casa livre mais perto do dono, que é o mesmo "colado")'),
   porCompanionsAoLado: pula(SO_OS_ESCOLHIDOS),
   tirarTokensDosCompanions: pula(SO_OS_ESCOLHIDOS),
   posicaoDoToken: pula(SEM_MAPA_AREA),

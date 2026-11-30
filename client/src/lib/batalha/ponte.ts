@@ -136,6 +136,12 @@ export interface PonteDaBatalha {
    * que a ficha é dele e a vez. Opcional: a ponte sem invocação recusa.
    */
   invocar?(sceneKey: string, autor: AutorDaAcao, pedido: PedidoDeInvocacao): boolean
+  /**
+   * L2 (laboratório §3.2, "Vez"): o golpe de um invocado na vez do bando, pedido pelo jogador dono quando a peça diz
+   * "o dono comanda". O host já conferiu a vez e que o dono é dele (como o companion); a store confere a regra e a peça.
+   * Opcional: a ponte sem invocação recusa.
+   */
+  agirComInvocado?(sceneKey: string, autor: AutorDaAcao, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao): boolean
   /** R1 (lote de 01/11): responder ao lembrete da marca. Opcional, como `passiva`. */
   marcar?(sceneKey: string, autor: AutorDaAcao, pedido: PedidoDeMarca): boolean
   /** R4 (lote de 01/11): o "Ajustar..." (ficha e modificador de atributo até o fim da batalha). Opcional. */

@@ -7,7 +7,7 @@ import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type RegraQueP
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
-import type { CategoriaDoTeste, CondicaoDaPeca, ForcaDoUltra, MoverDaResposta, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
+import type { CategoriaDoTeste, CondicaoDaPeca, DuracaoDoInvocado, ForcaDoUltra, MoldeDoInvocado, MoverDaResposta, NumeroDaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { CAMPO_DO_DANO, normalizar } from './formula'
 import { NOME_DA_CURA_REDUZIDA } from './condicoes'
 import type { CdDaDisputa, ContraDaDisputa, QuemRola } from './disputa'
@@ -476,6 +476,15 @@ export interface InvocacaoAMao {
   reage?: { mod: number }
   aoNascer?: readonly CondicaoDaPeca[]
   someComODono?: true
+  /** L2: a ficha do invocado (NPC do bestiário ou cópia de quem invoca) e as técnicas dela que ele leva (ausente = todas). */
+  molde?: MoldeDoInvocado
+  tecnicas?: readonly string[]
+  /** L2: o jogador dono joga a vez do bando. */
+  comanda?: 'dono'
+  /** L2: nasce colado no dono, sem o Colocar. */
+  nasce?: 'colado'
+  /** L2: N vezes do dono, ou enquanto a técnica estiver ligada. */
+  dura?: DuracaoDoInvocado
 }
 
 /**

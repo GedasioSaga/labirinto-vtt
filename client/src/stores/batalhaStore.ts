@@ -104,6 +104,7 @@ export const ponteDaBatalha: PonteDaBatalha = {
   evoluir: (sceneKey, autor, pedido) => useBatalhaStore.getState().evoluir(sceneKey, autor, pedido),
   motivoDoEvoluir: (sceneKey, autor, pedido) => useBatalhaStore.getState().motivoDoEvoluir(sceneKey, autor, pedido),
   invocar: (sceneKey, autor, pedido) => useBatalhaStore.getState().invocar(sceneKey, autor, pedido),
+  agirComInvocado: (sceneKey, autor, vez, tokenId, pedido) => useBatalhaStore.getState().agirComInvocado(sceneKey, vez, tokenId, pedido, autor),
   marcar: (sceneKey, autor, pedido) => useBatalhaStore.getState().marcar(sceneKey, autor, pedido),
   ajustar: (sceneKey, autor, pedido) => useBatalhaStore.getState().ajustar(sceneKey, autor, pedido),
   contador: (sceneKey, autor, pedido) => useBatalhaStore.getState().contador(sceneKey, autor, pedido),

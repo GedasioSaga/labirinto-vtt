@@ -418,6 +418,19 @@ export const TAMANHOS_DO_INVOCADO: readonly TamanhoDoInvocado[] = [1, 2, 3]
  */
 export type ForcaDoUltra = { vezes: number } | { vida: NumeroDaInvocacao; dano: NumeroDaInvocacao; casas: number }
 
+/**
+ * L2 (§3.1, frase 1): a ficha do invocado. `bestiario` = a de um NPC da aventura (o id dele); `copia` = a de quem
+ * invoca. Com molde, a vida da peça é a vida dele e as técnicas são as do molde (`tecnicas`); a ficha que não está mais
+ * na mesa nasce a criatura simples de sempre (só o Golpe).
+ */
+export type MoldeDoInvocado = { bestiario: string } | { copia: true }
+
+/**
+ * L2 (§3.1, frase 5): quanto dura. `vezes` = N vezes do dono depois da vez em que nasceu (contadas como a duração da
+ * forma); `'ligada'` = enquanto a técnica "Ligar e manter" estiver ligada. Ausente = até o fim da batalha.
+ */
+export type DuracaoDoInvocado = { vezes: number } | 'ligada'
+
 /** L2: teto do movimento do invocado (o `BLOCOS_DO_INVOCADO_MAX` do motor). */
 export const CASAS_DO_INVOCADO_MAX = 99
 /** L2: quantos nascem por uso e o teto do "N vezes o comum". */
@@ -427,6 +440,12 @@ export const VEZES_DO_ULTRA_MAX = 6
 export const CONDICOES_AO_NASCER_MAX = 3
 /** L2: o N do "desvia sozinho, d20 + N". */
 export const MOD_DO_DESVIO_MAX = 30
+/** L2: as técnicas do molde que o invocado leva ("só estas, até 3"). */
+export const TECNICAS_DO_MOLDE_MAX = 3
+/** L2: o N do "dura N vezes do dono" (o teto dos turnos das peças). */
+export const VEZES_DO_INVOCADO_MAX = 20
+/** L2: o teto do id do NPC do molde e das técnicas escolhidas (o id gravado na ficha). */
+const ID_DO_MOLDE_MAX = 120
 /**
  * L2: teto da imagem própria (`data:image/...`), o mesmo da foto que sai na rede (`TOKEN_PHOTO_SEND_MAX_CHARS`,
  * lib/tokenPhoto.ts; não importado aqui porque esta pasta vai embutida no Worker).
@@ -479,6 +498,16 @@ export interface PecaInvocacao {
   ultraTiraComuns?: false
   /** v8: a carga do Ultra NÃO é gasta; ausente = gasta toda (o de antes). */
   ultraGastaCarga?: false
+  /** v8: a ficha do invocado (NPC do bestiário ou cópia de quem invoca); ausente = a criatura simples (só o Golpe). */
+  molde?: MoldeDoInvocado
+  /** v8 (só com molde): as técnicas do molde que ele leva, pelo id (até 3; vazia = nenhuma, só o Atacar); ausente = todas. */
+  tecnicas?: readonly string[]
+  /** v8: o jogador dono de quem invoca joga a vez do bando (na LAN); ausente = o mestre. */
+  comanda?: 'dono'
+  /** v8: nasce colado no dono, sem o clique do Colocar; ausente = onde o mestre clicar. */
+  nasce?: 'colado'
+  /** v8: N vezes do dono ou enquanto a técnica estiver ligada (só na "Ligar e manter"); ausente = até o fim. */
+  dura?: DuracaoDoInvocado
 }
 
 /**
@@ -1147,11 +1176,74 @@ function opcoesDaInvocacaoV8(peca: Cru, onde: string): Partial<PecaInvocacao> {
     if (peca.ultraGastaCarga !== false) torta(`${onde} (o Ultra gasta a carga): só "false" (gastar toda é o de sempre)`)
     lidas.ultraGastaCarga = false
   }
+  return { ...lidas, ...comoAgeEQuantoDura(peca, onde) }
+}
+
+/** L2: o molde e as técnicas dele (só com molde: sem ficha, não há técnicas para escolher). */
+function moldeDaPeca(peca: Cru, onde: string): Pick<PecaInvocacao, 'molde' | 'tecnicas'> {
+  if (peca.molde === undefined) {
+    if (peca.tecnicas !== undefined) torta(`${onde} (técnicas do molde): só com molde`)
+    return {}
+  }
+  const molde = registro(peca.molde, `${onde} (molde)`)
+  let lido: MoldeDoInvocado
+  if ('copia' in molde) {
+    soChaves(molde, ['copia'], `${onde} (molde)`)
+    if (molde.copia !== true) torta(`${onde} (molde): a cópia é só "true"`)
+    lido = { copia: true }
+  } else {
+    soChaves(molde, ['bestiario'], `${onde} (molde)`)
+    lido = { bestiario: texto(molde.bestiario, ID_DO_MOLDE_MAX, `${onde} (NPC do molde)`) }
+  }
+  if (peca.tecnicas === undefined) return { molde: lido }
+  const tecnicas = lista(peca.tecnicas, 0, TECNICAS_DO_MOLDE_MAX, `${onde} (técnicas do molde)`).map((id) => texto(id, ID_DO_MOLDE_MAX, `${onde} (técnica do molde)`))
+  if (new Set(tecnicas).size !== tecnicas.length) torta(`${onde} (técnicas do molde): a mesma técnica duas vezes`)
+  return { molde: lido, tecnicas }
+}
+
+/** L2 (§3.1, frases 4 e 5): quem comanda, onde nasce e quanto dura. */
+function comoAgeEQuantoDura(peca: Cru, onde: string): Partial<PecaInvocacao> {
+  const lidas: Partial<PecaInvocacao> = moldeDaPeca(peca, onde)
+  if (peca.comanda !== undefined) {
+    if (peca.comanda !== 'dono') torta(`${onde} (quem comanda): só "dono" (o mestre é o de sempre)`)
+    lidas.comanda = 'dono'
+  }
+  if (peca.nasce !== undefined) {
+    if (peca.nasce !== 'colado') torta(`${onde} (onde nasce): só "colado" (onde o mestre clicar é o de sempre)`)
+    lidas.nasce = 'colado'
+  }
+  if (peca.dura !== undefined) {
+    if (peca.dura === 'ligada') lidas.dura = 'ligada'
+    else {
+      const dura = registro(peca.dura, `${onde} (quanto dura)`)
+      soChaves(dura, ['vezes'], `${onde} (quanto dura)`)
+      lidas.dura = { vezes: inteiro(dura.vezes, 1, VEZES_DO_INVOCADO_MAX, `${onde} (quantas vezes do dono)`) }
+    }
+  }
   return lidas
 }
 
 /** L2: as chaves que só a versão 8 diz (todas opcionais). */
-const CHAVES_DA_INVOCACAO_V8 = ['imagem', 'tamanho', 'porUso', 'gastaCarga', 'reage', 'aoNascer', 'someComODono', 'ultraForca', 'ultraNome', 'ultraImagem', 'ultraTamanho', 'ultraTiraComuns', 'ultraGastaCarga'] as const satisfies readonly (keyof PecaInvocacao)[]
+const CHAVES_DA_INVOCACAO_V8 = [
+  'imagem',
+  'tamanho',
+  'porUso',
+  'gastaCarga',
+  'reage',
+  'aoNascer',
+  'someComODono',
+  'ultraForca',
+  'ultraNome',
+  'ultraImagem',
+  'ultraTamanho',
+  'ultraTiraComuns',
+  'ultraGastaCarga',
+  'molde',
+  'tecnicas',
+  'comanda',
+  'nasce',
+  'dura',
+] as const satisfies readonly (keyof PecaInvocacao)[]
 /** As chaves que a peça Invocação aceita. */
 export const CHAVES_DA_INVOCACAO: readonly string[] = ['tipo', 'nome', 'vida', 'dano', 'casas', 'max', 'concentracao', 'ultra', 'carga', ...CHAVES_DA_INVOCACAO_V8]
 
@@ -1320,10 +1412,14 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         // do acerto, como a passiva de marca de texto); só a técnica de reação pura não tem acerto do dono para marcar.
         if (uso === 'reacao') return `${nome} não vale na técnica só de reação`
         break
+      case 'invocacao':
+        if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
+        // L2 (§3.1, frase 5): "enquanto ligada" sai quando a técnica para; sem a "Ligar e manter", nada a parar.
+        if (peca.dura === 'ligada' && uso !== 'manter') return `${nome}: "dura enquanto ligada" só vale na técnica "Ligar e manter"`
+        break
       case 'pergunta':
       case 'diminui':
       case 'status':
-      case 'invocacao':
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
         break
     }

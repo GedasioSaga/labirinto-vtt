@@ -70,7 +70,7 @@ import {
   nomeDoBandoNa,
   partesDosLembretes,
 } from './cena'
-import { mexerNaFicha, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from './naMesa'
+import { mexerNaFicha, semOsCaidos, semOsQueAcabaram, textoDosQueSairam, reversaoDaFicha } from './naMesa'
 import { recargasNoComecoDaVez } from './recargaDoPente'
 import type { NucleoDaBatalha } from './nucleo'
 import type { FormasDaBatalha } from './formas'
@@ -774,6 +774,23 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
    * ordem com a vez chega aqui pelo "Passar a vez" (`passarAVezDeQuemSai`). `cena` = a cena em que
    * `vez.antes` foi lido.
    */
+  /**
+   * L2 (laboratório §3.2, "Saída"): no começo da vez do dono (a carta dele, não a do bando), os invocados dele que
+   * duram "N vezes do dono" e chegaram ao fim saem do mapa, numa linha própria com Desfazer; a carta do bando que ficou
+   * vazia sai junto (não é a da vez). O de "enquanto ligada" sai quando a técnica para (`custoDaMantidaNaVez`).
+   */
+  const fimDoTempoDosInvocados = (sceneKey: string, entra: CartaDaOrdem | null): void => {
+    const cena = cenaDe(sceneKey)
+    if (cena === undefined || entra === null || entra.bando !== undefined || entra.personagemId === null) return
+    const acabaram = semOsQueAcabaram(mesa, sceneKey, cena.turnos, entra.personagemId, true)
+    if (acabaram.partes.length === 0) return
+    const personagens = mesa.personagens()
+    const turnos = comBandosEmDia(acabaram.turnos, nomeDoBandoNa(acabaram.turnos, personagens))
+    const texto = `${nomeDaCarta(entra, personagens)}: acabou o tempo da invocação${textoDosQueSairam(acabaram.nomes)}`
+    const atual = cenaDe(sceneKey) ?? cena
+    gravarCena(sceneKey, comMudanca(atual, turnos, { tipo: 'invocacao', texto, autor: MESTRE, tokenIds: [entra.tokenId], personagemIds: [entra.personagemId], reversao: { tipo: 'composta', partes: acabaram.partes } }))
+  }
+
   const comecarAVez = (sceneKey: string, cena: BatalhaDaCena, vez: VezQueComeca): void => {
     const { antes, sai, autor } = vez
     // REQUISITOS C: os acumuladores na vez (a queda por rodada sem uso na virada; o "sobe no começo da vez" de quem
@@ -805,6 +822,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     gravarCena(sceneKey, { ...comMudanca(atual, depois, linha), efeitos: comEfeitos(atual.efeitos, efeitosDosSelos(vez.acabaram)) })
     // F2 (fatia F): a Doença das Trevas, as Chamas Celestes e a duração da forma de quem saiu, numa linha própria (com Desfazer).
     fimDaVezDasMecanicas(sceneKey, sai, sai === null ? undefined : antes.gastos[sai.id], antes.rodada, autor)
+    // L2: o invocado de "N vezes do dono" que chegou ao fim sai no começo da vez do dono.
+    fimDoTempoDosInvocados(sceneKey, vez.entra)
     // Fase C: o prazo das condições (o desconto de quem saiu, a vida por turno de quem entra).
     const prazos = prazosDaVez(sceneKey, sai, vez.entra, autor)
     // 18/11/2026: na virada, o prazo de quem está fora da ordem também anda (um turno por rodada).

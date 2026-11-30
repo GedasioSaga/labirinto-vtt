@@ -18,6 +18,7 @@ import {
 import { recursoDoCusto } from '../../lib/batalha/leituraDaFicha'
 import { comABalaLigada, fichaComAMochilaDoBoneco, gastarMunicaoDaFicha, type MunicaoGasta } from '../../lib/batalha/municaoDaFicha'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
+import { tempoDoInvocadoAcabou } from '../../lib/batalha/invocacao'
 import { vagaDoConsumivel, type ItemQueATecnicaGasta } from '../../lib/batalha/mecanicasAMao'
 import { tirarDaMochilaDaFicha } from '../../lib/mochila/darNaFicha'
 import { partesDoAjuste, type ParteDaFicha, type Reversao } from '../../lib/batalha/registro'
@@ -244,6 +245,25 @@ export function semOsCaidos(mesa: MesaDaBatalha, sceneKey: string, turnos: Turno
     const caiu = vida !== null && vida.atual <= 0
     const donoCaiu = vidaDoDono !== null && vidaDoDono.atual <= 0
     if (!caiu && !donoCaiu) continue
+    const tirado = tirarDoMapa(mesa, sceneKey, novos, invocado)
+    novos = tirado.turnos
+    partes.push(tirado.parte)
+    nomes.push(invocado.nome)
+  }
+  return { turnos: novos, partes, nomes }
+}
+
+/**
+ * L2 (laboratório §3.2, "Saída"): os invocados de `donoPersonagemId` cujo tempo acabou saem do mapa e do bando
+ * (`tempoDoInvocadoAcabou`: "enquanto ligada" e, só no começo da vez do dono, "N vezes do dono"). As partes
+ * "invocadoSaiu" vão na linha de quem chama; os nomes, no texto dela. Nenhum = os MESMOS turnos.
+ */
+export function semOsQueAcabaram(mesa: MesaDaBatalha, sceneKey: string, turnos: TurnosDaCena, donoPersonagemId: string, naVezDoDono: boolean): { turnos: TurnosDaCena; partes: Reversao[]; nomes: string[] } {
+  let novos = turnos
+  const partes: Reversao[] = []
+  const nomes: string[] = []
+  for (const invocado of turnos.invocados ?? []) {
+    if (invocado.donoPersonagemId !== donoPersonagemId || !tempoDoInvocadoAcabou(invocado, turnos, naVezDoDono)) continue
     const tirado = tirarDoMapa(mesa, sceneKey, novos, invocado)
     novos = tirado.turnos
     partes.push(tirado.parte)

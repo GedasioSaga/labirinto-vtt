@@ -11,6 +11,7 @@ import {
   novoCartao,
   novoIdDePersonagem,
   novoPersonagem,
+  type CartaoDaFicha,
   type Personagem,
 } from '../personagem'
 import type { AbaDoSistema, SistemaDeRpg } from '../sistemaDeRpg'
@@ -472,13 +473,38 @@ export function fichaDoInvocado(sistema: SistemaDeRpg, nome: string, numeros: Nu
     ficha.recursos = { ...ficha.recursos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
     ficha.maximos = { [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
   }
+  const golpe = golpeDoInvocado(sistema, numeros.dano)
+  if (golpe !== null) ficha.abas = { ...ficha.abas, [ABA_DAS_TECNICAS]: [golpe] }
+  return ficha
+}
+
+/** A técnica "Golpe" do invocado (o dano da peça, Ação Simples); `null` = o sistema não tem a aba das técnicas com dano. */
+function golpeDoInvocado(sistema: SistemaDeRpg, dano: number): CartaoDaFicha | null {
   const aba = sistema.abas.find((candidata) => candidata.id === ABA_DAS_TECNICAS)
-  if (aba !== undefined && aba.campos.some((campo) => campo.id === CAMPO_DO_DANO)) {
-    const golpe = novoCartao(NOME_DO_GOLPE_MINIMO)
-    golpe.campos = { [CAMPO_DO_DANO]: String(numeros.dano) }
-    if (aba.campos.some((campo) => campo.id === CAMPO_DA_ACAO)) golpe.campos[CAMPO_DA_ACAO] = ACAO_DO_GOLPE_MINIMO
-    ficha.abas = { ...ficha.abas, [ABA_DAS_TECNICAS]: [golpe] }
+  if (aba === undefined || !aba.campos.some((campo) => campo.id === CAMPO_DO_DANO)) return null
+  const golpe = novoCartao(NOME_DO_GOLPE_MINIMO)
+  golpe.campos = { [CAMPO_DO_DANO]: String(dano) }
+  if (aba.campos.some((campo) => campo.id === CAMPO_DA_ACAO)) golpe.campos[CAMPO_DA_ACAO] = ACAO_DO_GOLPE_MINIMO
+  return golpe
+}
+
+/**
+ * L2 (laboratório de mecânicas §3.1 e §3.2, "Molde"): o temporário do invocado com molde. A ficha do molde (o NPC do
+ * bestiário ou quem invoca) copiada como a "Nova variação" (sem dono, sem jogador, sem histórico), com a vida da peça
+ * (a que o mestre confirmou no Colocar) e só as técnicas que `ficaATecnica` deixa (as escolhidas, nunca outra
+ * invocação: quem chama decide). Com dano, a peça também dá o "Golpe" dela, antes das do molde (dano 0 = só as do molde
+ * e o Atacar com a arma da ficha). As marcas `invocadoPor` e `invocadoNaCena`, como a criatura simples.
+ */
+export function fichaDoMolde(sistema: SistemaDeRpg, molde: Personagem, nome: string, numeros: NumerosDaFichaDoInvocado, ficaATecnica: (cartao: CartaoDaFicha) => boolean, donoId: string, sceneKey: string): Personagem {
+  // Nasce sem as formas ligadas do molde (a cópia de quem invoca não chega transformada).
+  const ficha: Personagem = { ...novaVariacao(molde, nome), cartoesAtivos: [], combate: { forca: FORCA_PADRAO, invocadoPor: donoId, invocadoNaCena: sceneKey } }
+  if (sistema.recursos.some((recurso) => recurso.id === RECURSO_QUE_A_FORCA_MULTIPLICA)) {
+    ficha.recursos = { ...ficha.recursos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
+    ficha.maximos = { ...ficha.maximos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
   }
+  const doMolde = (ficha.abas[ABA_DAS_TECNICAS] ?? []).filter(ficaATecnica)
+  const golpe = numeros.dano > 0 ? golpeDoInvocado(sistema, numeros.dano) : null
+  ficha.abas = { ...ficha.abas, [ABA_DAS_TECNICAS]: golpe === null ? doMolde : [golpe, ...doMolde] }
   return ficha
 }
 

@@ -55,6 +55,13 @@ export interface MesaDaBatalha {
   /** Invocação, fim da batalha: tira todo personagem temporário nascido nesta cena (`invocadoNaCena`) e os tokens ligados a eles. */
   limparInvocados?(sceneKey: string): void
   /**
+   * L2 (laboratório §3.3, "nasce colado no dono"): o ponto do mundo (o centro, como o clique do Colocar) da casa livre
+   * mais perto do token do dono, com a área `lado` x `lado` inteira livre no piso dele (os tokens que acabaram de nascer
+   * já estão no mapa). `null` = cena fora de alcance ou nenhuma casa em volta: o mestre coloca pelo aviso, como sempre.
+   * Opcional: a mesa sem mapa (a arena e a luta de teste) põe pelo caminho dela.
+   */
+  casaAoLadoDoDono?(sceneKey: string, donoTokenId: string, lado: number): { x: number; y: number; piso?: number } | null
+  /**
    * COMPANION (PLANO-COMPANION.md): põe um token para cada ficha em casas
    * livres coladas no token do dono (a ficha que já tem token na cena usa o
    * dela, `criado: false`). O personagem não muda. `null` = cena fora de

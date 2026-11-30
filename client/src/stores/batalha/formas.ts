@@ -49,8 +49,9 @@ import { nomeNaBatalha, ocultoNaBatalha, revelacaoAoUsar } from '../../lib/habil
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
-import { MESTRE, GASTO_ZERO, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa } from './cena'
-import { mexerNaFicha, reversaoDaFicha, trocarFicha } from './naMesa'
+import { MESTRE, GASTO_ZERO, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, nomeDoBandoNa } from './cena'
+import { mexerNaFicha, reversaoDaFicha, semOsQueAcabaram, textoDosQueSairam, trocarFicha } from './naMesa'
+import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import type { NucleoDaBatalha } from './nucleo'
 
 const ROTULO_DA_ACAO_DA_FORMA: Readonly<Record<AcaoDaForma, string>> = { simples: 'Simples', completa: 'Completa', bonus: 'Bônus', livre: 'Livre' }
@@ -471,9 +472,15 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       const tirados = (turnos.selos ?? []).filter((selo) => selo.cartaoId === cartao.id)
       partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: parado }, ...tirados.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo })))
       novos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: parado }, selos: (turnos.selos ?? []).filter((selo) => selo.cartaoId !== cartao.id) }
+      // L2 (laboratório §3.2, "Saída"): o invocado de "enquanto ligada" sai junto (a técnica de onde ele veio parou).
+      const acabaram = semOsQueAcabaram(mesa, sceneKey, novos, personagemId, false)
+      if (acabaram.partes.length > 0) {
+        partes.push(...acabaram.partes)
+        novos = comBandosEmDia(acabaram.turnos, nomeDoBandoNa(acabaram.turnos, mesaDoRpg().personagens))
+      }
       const recarga = parado.recargas[cartao.id]
       const porque = pedido.aplicar ? `sem ${recursoDoCusto(sistema, custo.recurso)?.nome ?? custo.recurso.toUpperCase()} para manter` : 'parou'
-      texto = `${dono} ${porque} ${nome}${recarga === undefined ? '' : ` (recarga ${recarga})`}`
+      texto = `${dono} ${porque} ${nome}${recarga === undefined ? '' : ` (recarga ${recarga})`}${textoDosQueSairam(acabaram.nomes)}`
     }
     const atual = cenaDe(sceneKey) ?? cena
     gravarCena(sceneKey, comMudanca(atual, novos, { tipo: 'habilidade', texto, autor, tokenIds: [carta.tokenId], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))

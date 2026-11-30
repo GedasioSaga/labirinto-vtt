@@ -1,7 +1,7 @@
 import type { Personagem } from '../lib/personagem'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { aliadosDe, type Equipe } from '../lib/batalha/equipes'
-import type { BatalhaEmTurnos, PonteDaBatalha, TelaDoPedido } from '../lib/batalha/ponte'
+import type { BatalhaEmTurnos, PonteDaBatalha, TelaDoPedido, VezEsperada } from '../lib/batalha/ponte'
 import { podeDesfazer } from '../lib/batalha/registro'
 import { cartaDaVez, type AutorDaAcao } from '../lib/batalha/turnos'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
@@ -557,6 +557,19 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     return daVez !== null && daVez.id === vez.cartaId && cena.turnos.rodada === vez.rodada && lugar.meusTokens.has(daVez.tokenId)
   }
 
+  /**
+   * L2 (laboratório §3.2, "Vez"): o invocado que ele comanda AGORA: a vez é a carta do bando dele, nesta rodada; o
+   * invocado é membro dela, da peça "o dono comanda", e o dono é personagem dele (a mesma posse do companion,
+   * `tokensDosCompanionsDe`: o personagem do dono, nunca o token emprestado).
+   */
+  const invocadoQueEleComanda = (lugar: LugarNaBatalha, cena: BatalhaEmTurnos, vez: VezEsperada, tokenId: string): boolean => {
+    const daVez = cartaDaVez(cena.turnos)
+    if (daVez === null || daVez.bando === undefined || daVez.id !== vez.cartaId || cena.turnos.rodada !== vez.rodada) return false
+    const { donoTokenId } = daVez.bando
+    const invocado = (cena.turnos.invocados ?? []).find((candidato) => candidato.tokenId === tokenId && candidato.donoTokenId === donoTokenId)
+    return invocado !== undefined && invocado.comanda === 'dono' && lugar.meusPersonagens.has(invocado.donoPersonagemId)
+  }
+
   /** A vez do pedido ainda é a da mesa (`vez` null = contra-ataque, fora da vez: não confere). */
   const vezAindaE = (cena: BatalhaEmTurnos, vez: BatalhaAgirMessage['vez']): boolean => vez === null || (cena.turnos.vez === vez.cartaId && cena.turnos.rodada === vez.rodada)
 
@@ -688,6 +701,12 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
         if (daCena === null) return RECUSA_FORA_DA_BATALHA
         const { ponte, lugar, cena } = daCena
         if (!vezAindaE(cena, msg.vez)) return RECUSA_DA_VEZ
+        // L2 (laboratório §3.2): o golpe do invocado na vez do bando, pelo jogador dono (a peça "o dono comanda").
+        if (msg.invocado !== undefined) {
+          if (msg.vez === null || !invocadoQueEleComanda(lugar, cena, msg.vez, msg.invocado)) return RECUSA_DA_FICHA
+          if (!alvosNaTela(lugar, msg)) return RECUSA_DO_ALVO
+          return ponte.agirComInvocado?.(lugar.sceneKey, autorDe(conexao), msg.vez, msg.invocado, msg.pedido) ?? false
+        }
         if (!podePedirAcao(lugar, cena, msg)) return RECUSA_DA_FICHA
         if (!alvosNaTela(lugar, msg)) return RECUSA_DO_ALVO
         return ponte.agir(lugar.sceneKey, autorDe(conexao), msg.vez, msg.pedido, lugar.tela) || recusaDoAgir(ponte, lugar, cena, conexao, msg)

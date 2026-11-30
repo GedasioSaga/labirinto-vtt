@@ -10,7 +10,7 @@ import type { RespostasDoPedido } from './perguntaNaHora'
 import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
 import type { AutorDaAcao } from './turnos'
 import type { FatosDoGolpe } from './valeEm'
-import type { CategoriaDoTeste, CondicaoDaPeca } from './mecanica/pecas'
+import type { CategoriaDoTeste, CondicaoDaPeca, DuracaoDoInvocado, MoldeDoInvocado } from './mecanica/pecas'
 
 /**
  * COMBATE DA BATALHA ONE PIECE, F2 (seção 2.2 de
@@ -340,7 +340,20 @@ export interface InvocacaoPendente {
   someComODono?: true
   /** L2 (só o Ultra): `false` = ao entrar, os comuns ficam. */
   tiraComuns?: false
+  /** L2: a ficha de onde ele nasce no Colocar (NPC do bestiário ou cópia de quem invoca) e as técnicas dela (ausente = todas). */
+  molde?: MoldeDoInvocado
+  tecnicas?: readonly string[]
+  /** L2: o jogador dono joga a vez do bando. */
+  comanda?: 'dono'
+  /** L2: quanto dura depois de entrar no mapa (ausente = até o fim). */
+  dura?: DuracaoDoInvocado
 }
+
+/**
+ * L2: quanto dura o invocado em campo. `vezes`: sai no começo da vez do dono na rodada `desde + vezes` (N vezes do dono
+ * depois da vez em que entrou, `desde` = a rodada do Colocar); `'ligada'`: sai quando a técnica dele para no dono.
+ */
+export type DuracaoNaBatalha = { vezes: number; desde: number } | 'ligada'
 
 /**
  * Invocação: um invocado no mapa. Tem token e personagem temporário próprios
@@ -376,6 +389,10 @@ export interface InvocadoNaBatalha {
   someComODono?: true
   /** L2 (o Ultra): `false` = os comuns ficam ao lado dele. */
   tiraComuns?: false
+  /** L2: o jogador dono joga a vez do bando (o host confere como o pedido do companion). */
+  comanda?: 'dono'
+  /** L2: quanto dura (ausente = até o fim da batalha ou a vida acabar). */
+  dura?: DuracaoNaBatalha
 }
 
 /**

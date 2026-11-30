@@ -6,8 +6,10 @@ import {
   chaveDoGastoDoInvocado,
   comBandosEmDia,
   comunsQueSaem,
+  ficaNoMolde,
   invocadoDaPendencia,
   membrosDoBando,
+  moldeDaPendencia,
   motivoDaInvocacao,
   nomeDaColocacao,
   nomeNumerado,
@@ -18,7 +20,7 @@ import {
   ultraEmCampo,
   type ContextoDaInvocacao,
 } from '../../lib/batalha/invocacao'
-import { fichaDoInvocado } from '../../lib/livros/combate'
+import { fichaDoInvocado, fichaDoMolde } from '../../lib/livros/combate'
 import type { InvocacaoPendente, RegrasDoSelo, SeloDaBatalha } from '../../lib/batalha/combate'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { seloDaCondicao } from '../../lib/batalha/mecanica/leitura'
@@ -72,7 +74,7 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
   const { agirComACarta } = fatiaDoGolpe
 
   const acoes: Pick<BatalhaState, 'agirComInvocado' | 'invocar' | 'colocarInvocado' | 'cancelarInvocacao'> = {
-    agirComInvocado: (sceneKey, vez, tokenId, pedido) => {
+    agirComInvocado: (sceneKey, vez, tokenId, pedido, autor = MESTRE) => {
       if ((pedido.tipo !== 'atacar' && pedido.tipo !== 'habilidade') || pedido.contraDe !== undefined) return false
       const cena = cenaDe(sceneKey)
       if (cena === undefined) return false
@@ -81,11 +83,13 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       const bando = cartaDaVez(turnos)
       const invocado = bando === null ? undefined : membrosDoBando(turnos, bando).find((membro) => membro.tokenId === tokenId)
       if (bando === null || invocado === undefined) return false
+      // L2 (§3.2): o jogador só joga o bando da peça "o dono comanda" (o host já conferiu que o dono é dele).
+      if (autor.tipo === 'jogador' && invocado.comanda !== 'dono') return false
       // O invocado age como se fosse a carta da vez, com o gasto DELE (a Simples de cada um é dele).
       const chave = chaveDoGastoDoInvocado(bando.id, tokenId)
       const carta: CartaDaOrdem = { id: bando.id, tokenId, personagemId: invocado.personagemId, nome: invocado.nome }
       const doInvocado: TurnosDaCena = { ...turnos, gastos: { ...turnos.gastos, [bando.id]: turnos.gastos[chave] ?? GASTO_ZERO } }
-      return agirComACarta(sceneKey, cena, MESTRE, carta, doInvocado, chave, pedido)
+      return agirComACarta(sceneKey, cena, autor, carta, doInvocado, chave, pedido)
     },
 
     invocar: (sceneKey, autor, pedido) => {
@@ -145,6 +149,14 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       const atual = cenaDe(sceneKey) ?? cena
       gravarCena(sceneKey, comMudanca(atual, novos, { id: linhaId, tipo: 'habilidade', texto, autor, tokenIds: [dono.tokenId], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))
       revelarAoUsar(personagemId, pedido.cartaoId)
+      // L2 (§3.3, "nasce colado no dono"): no mapa, cada uma nasce sozinha na casa livre mais perto do dono, com a linha
+      // do Colocar de sempre. A que não acha casa (ou de número que o mestre digita) fica no aviso, para o Colocar.
+      if (pedida.opcao.nasce === 'colado' && mesa.casaAoLadoDoDono !== undefined) {
+        for (const pendente of pedida.pendentes) {
+          const onde = mesa.casaAoLadoDoDono(sceneKey, dono.tokenId, pendente.tamanho ?? 1)
+          if (onde !== null) acoes.colocarInvocado(sceneKey, pendente.id, onde)
+        }
+      }
       return true
     },
 
@@ -163,7 +175,10 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       if (numeros === null) return null
       // "Lobo 1", "Lobo 2", "Lobo 3": os do mesmo dono com o mesmo nome ganham número (a lista "Quem age" e o mapa dizem qual é qual).
       const nome = nomeNumerado(turnos, pendente, nomeDaColocacao(pendente, ajuste.nome))
-      const personagem = fichaDoInvocado(sistema, nome, { hp: numeros.hp, dano: numeros.dano }, pendente.donoPersonagemId, sceneKey)
+      // L2: com molde, a ficha do NPC do bestiário (ou a de quem invoca) com a vida da peça e as técnicas escolhidas.
+      const molde = moldeDaPendencia(pendente, mesa.personagens())
+      const forca = { hp: numeros.hp, dano: numeros.dano }
+      const personagem = molde === null ? fichaDoInvocado(sistema, nome, forca, pendente.donoPersonagemId, sceneKey) : fichaDoMolde(sistema, molde, nome, forca, ficaNoMolde(pendente.tecnicas), pendente.donoPersonagemId, sceneKey)
       // L2: o tamanho da peça (2x2, 3x3); a casa do clique é o canto de cima à esquerda, como no token de sempre.
       const token: Token = { id: crypto.randomUUID(), characterId: personagem.id, name: nome, x: onde.x, y: onde.y, size: pendente.tamanho ?? 1, image: null }
       // A foto só vale embutida (`data:image/...`); `midia:` do cartão quem chama resolve e manda em `ajuste.imageData`.
@@ -172,7 +187,7 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
       if (onde.piso !== undefined && onde.piso !== 0) token.piso = onde.piso
       if (!mesa.criarInvocado(sceneKey, personagem, token)) return null
       const linhaId = novoIdDeLinha()
-      const invocado = invocadoDaPendencia(pendente, { tokenId: token.id, personagemId: personagem.id, linhaId, nome, numeros })
+      const invocado = invocadoDaPendencia(pendente, { tokenId: token.id, personagemId: personagem.id, linhaId, nome, numeros, rodada: turnos.rodada })
       let novos: TurnosDaCena = {
         ...turnos,
         invocacoes: (turnos.invocacoes ?? []).filter((candidata) => candidata.id !== pendente.id),

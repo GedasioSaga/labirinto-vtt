@@ -20,7 +20,7 @@ import {
 import { lerFormula, normalizar } from './formula'
 import type { NumeroSimples } from './mecanica/modelo'
 import { invocacaoDaPeca as invocacaoAMaoDaPeca } from './mecanica/leitura'
-import type { CondicaoDaPeca, NumeroDaInvocacao, PecaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
+import type { CondicaoDaPeca, DuracaoDoInvocado, MoldeDoInvocado, NumeroDaInvocacao, PecaInvocacao, TamanhoDoInvocado } from './mecanica/pecas'
 import { ajustesDoCusto, depoisDaTecnica } from './golpe'
 import { CAMPO_DO_EFEITO, tecnicaPorId, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { leituraDaTecnica } from './leituraDaTecnica'
@@ -92,6 +92,15 @@ export interface OpcaoDaInvocacao {
   someComODono?: true
   /** L2 (só o Ultra): `false` = ao entrar, os comuns ficam. Ausente = saem (decisão 10). */
   tiraComuns?: false
+  /** L2: a ficha do invocado (NPC do bestiário ou cópia de quem invoca) e as técnicas dela que ele leva (ausente = todas). */
+  molde?: MoldeDoInvocado
+  tecnicas?: readonly string[]
+  /** L2: o jogador dono joga a vez do bando (LAN). */
+  comanda?: 'dono'
+  /** L2: nasce colado no dono, sem o Colocar (a mesa que sabe onde: `MesaDaBatalha.casaAoLadoDoDono`). */
+  nasce?: 'colado'
+  /** L2: N vezes do dono, ou enquanto a técnica estiver ligada. */
+  dura?: DuracaoDoInvocado
 }
 
 /**
@@ -305,12 +314,20 @@ function ladoMaiorQueUm(lado: TamanhoDoInvocado | undefined): { tamanho?: 2 | 3 
   return lado === 2 || lado === 3 ? { tamanho: lado } : {}
 }
 
-/** L2: o que a peça v8 diz e vale para o comum e para o Ultra (o desvio, as condições ao nascer, o "some com o dono"). */
-function doBandoDaPeca(peca: InvocacaoAMao): Pick<OpcaoDaInvocacao, 'reage' | 'aoNascer' | 'someComODono'> {
+/**
+ * L2: o que a peça v8 diz e vale para o comum e para o Ultra (o desvio, as condições ao nascer, o "some com o dono", o
+ * molde e as técnicas dele, quem comanda, onde nasce e quanto dura).
+ */
+function doBandoDaPeca(peca: InvocacaoAMao): Pick<OpcaoDaInvocacao, 'reage' | 'aoNascer' | 'someComODono' | 'molde' | 'tecnicas' | 'comanda' | 'nasce' | 'dura'> {
   return {
     ...(peca.reage === undefined ? {} : { reage: { mod: peca.reage.mod } }),
     ...(peca.aoNascer === undefined || peca.aoNascer.length === 0 ? {} : { aoNascer: peca.aoNascer }),
     ...(peca.someComODono === true ? { someComODono: true as const } : {}),
+    ...(peca.molde === undefined ? {} : { molde: peca.molde }),
+    ...(peca.molde === undefined || peca.tecnicas === undefined ? {} : { tecnicas: peca.tecnicas }),
+    ...(peca.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
+    ...(peca.nasce === 'colado' ? { nasce: 'colado' as const } : {}),
+    ...(peca.dura === undefined ? {} : { dura: peca.dura }),
   }
 }
 
@@ -699,6 +716,10 @@ export function pedirInvocacao(
     ...(opcao.aoNascer === undefined ? {} : { aoNascer: opcao.aoNascer }),
     ...(opcao.someComODono === true ? { someComODono: true as const } : {}),
     ...(opcao.tiraComuns === false ? { tiraComuns: false as const } : {}),
+    ...(opcao.molde === undefined ? {} : { molde: opcao.molde }),
+    ...(opcao.tecnicas === undefined ? {} : { tecnicas: opcao.tecnicas }),
+    ...(opcao.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
+    ...(opcao.dura === undefined ? {} : { dura: opcao.dura }),
   }
   const pendentes = Array.from({ length: nascem }, (): InvocacaoPendente => ({ ...pendente, id: ids.pendente() }))
   return {
@@ -736,11 +757,29 @@ export function nomeDaColocacao(pendente: Pick<InvocacaoPendente, 'nome'>, digit
   return noTetoDoNome(digitado ?? '', pendente.nome)
 }
 
+/**
+ * L2 (§3.1, "Molde"): a ficha de onde o invocado nasce no Colocar. A do NPC do bestiário (nunca um temporário, nem a de
+ * quem invoca por engano de id), ou a de quem invoca. `null` = sem molde, ou a ficha não está mais na mesa (apagada, ou a
+ * luta de teste, que só leva as fichas da luta): nasce a criatura simples.
+ */
+export function moldeDaPendencia(pendente: Pick<InvocacaoPendente, 'molde' | 'donoPersonagemId'>, personagens: readonly Personagem[]): Personagem | null {
+  const { molde } = pendente
+  if (molde === undefined) return null
+  const id = 'copia' in molde ? pendente.donoPersonagemId : molde.bestiario
+  return personagens.find((personagem) => personagem.id === id && personagem.combate?.invocadoPor === undefined) ?? null
+}
+
+/** L2: a técnica do molde que o invocado leva: as escolhidas (ausente = todas), nunca outra invocação (o invocado não chama outro). */
+export function ficaNoMolde(tecnicas: readonly string[] | undefined): (cartao: CartaoDaFicha) => boolean {
+  return (cartao) => !ehInvocacao(cartao) && (tecnicas === undefined || tecnicas.includes(cartao.id))
+}
+
 /** O invocado que nasce da pendência. */
 export function invocadoDaPendencia(
   pendente: InvocacaoPendente,
-  feito: { tokenId: string; personagemId: string; linhaId: string; nome: string; numeros: NumerosDoInvocado },
+  feito: { tokenId: string; personagemId: string; linhaId: string; nome: string; numeros: NumerosDoInvocado; rodada: number },
 ): InvocadoNaBatalha {
+  const { dura } = pendente
   return {
     tokenId: feito.tokenId,
     personagemId: feito.personagemId,
@@ -760,7 +799,22 @@ export function invocadoDaPendencia(
     ...(pendente.reage === undefined ? {} : { reage: pendente.reage }),
     ...(pendente.someComODono === true ? { someComODono: true as const } : {}),
     ...(pendente.tiraComuns === false ? { tiraComuns: false as const } : {}),
+    ...(pendente.comanda === 'dono' ? { comanda: 'dono' as const } : {}),
+    // "N vezes do dono" conta da rodada em que ele entrou no mapa (o Colocar), não da do pedido.
+    ...(dura === undefined ? {} : { dura: dura === 'ligada' ? ('ligada' as const) : { vezes: dura.vezes, desde: feito.rodada } }),
   }
+}
+
+/**
+ * L2 (§3.2, "Saída"): o tempo do invocado acabou. "Enquanto ligada" = a técnica de onde ele veio não está mais mantida
+ * no dono (parou, ou ele não pagou); "N vezes do dono" só se lê no começo da vez do dono (`naVezDoDono`): a rodada
+ * chegou a `desde + vezes`. Sem duração, nunca.
+ */
+export function tempoDoInvocadoAcabou(invocado: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>, turnos: Pick<TurnosDaCena, 'rodada' | 'combate'>, naVezDoDono: boolean): boolean {
+  const { dura } = invocado
+  if (dura === undefined) return false
+  if (dura === 'ligada') return !(turnos.combate?.[invocado.donoPersonagemId]?.mantidas ?? []).includes(invocado.cartaoId)
+  return naVezDoDono && turnos.rodada >= dura.desde + dura.vezes
 }
 
 // ───────────────────────────────────────────────────────────────────────────

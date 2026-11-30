@@ -194,6 +194,11 @@ export interface BatalhaAgirMessage {
   reqId: string
   vez: VezEsperada | null
   pedido: PedidoDeAcao
+  /**
+   * L2 (laboratório §3.2): o token do invocado que golpeia, na vez da carta do bando de "o dono comanda". Ausente = a
+   * ficha da carta da vez (o de sempre). Só com `vez` (o invocado não contra-ataca).
+   */
+  invocado?: string
 }
 
 /** F2: reagir. Sem campo de dado: quem rola é o host. */
@@ -690,7 +695,10 @@ export function parseBatalhaAgir(value: unknown): BatalhaAgirMessage | null {
   if (!textoAte(reqId, 1, REQ_ID_MAX) || pedido === null || (value.vez !== null && vez === null)) return null
   // Sem vez SÓ o contra-ataque (Q6, fora da vez); e o contra-ataque nunca vem com vez.
   if ((vez === null) !== (contraDoPedido(pedido) !== undefined)) return null
-  return { type: 'batalha.agir', reqId, vez, pedido }
+  if (value.invocado === undefined) return { type: 'batalha.agir', reqId, vez, pedido }
+  const { invocado } = value
+  if (vez === null || !textoAte(invocado, 1, ID_DA_BATALHA_MAX)) return null
+  return { type: 'batalha.agir', reqId, vez, pedido, invocado }
 }
 
 function lerModificador(value: unknown): value is number {

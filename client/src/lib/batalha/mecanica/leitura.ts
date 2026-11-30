@@ -504,6 +504,11 @@ export function invocacaoDaPeca(peca: PecaInvocacao): InvocacaoAMao {
   if (peca.reage !== undefined) invocacao.reage = { mod: peca.reage.mod }
   if (peca.aoNascer !== undefined && peca.aoNascer.length > 0) invocacao.aoNascer = peca.aoNascer
   if (peca.someComODono === true) invocacao.someComODono = true
+  if (peca.molde !== undefined) invocacao.molde = peca.molde
+  if (peca.molde !== undefined && peca.tecnicas !== undefined) invocacao.tecnicas = peca.tecnicas
+  if (peca.comanda === 'dono') invocacao.comanda = 'dono'
+  if (peca.nasce === 'colado') invocacao.nasce = 'colado'
+  if (peca.dura !== undefined) invocacao.dura = peca.dura
   return invocacao
 }
 

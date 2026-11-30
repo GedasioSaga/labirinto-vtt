@@ -73,6 +73,47 @@ function mapaDaCena(sceneKey: string): MapData | null {
 
 const chaveDaCasa = (casa: { col: number; row: number }): string => `${casa.col},${casa.row}`
 
+/** L2: quantas casas de vão o invocado "colado" pode ficar do dono quando as de encosto estão ocupadas. */
+const VAO_DO_COLADO_MAX = 2
+
+/** O canto de cima à esquerda da área do token (centro em px do mundo, lado em casas), na grade. */
+function cantoDoToken(token: Pick<Token, 'x' | 'y' | 'size'>, grid: number): { col: number; row: number; lado: number } {
+  const lado = Math.max(1, Math.round(token.size ?? 1))
+  return { col: Math.round(token.x / grid - lado / 2), row: Math.round(token.y / grid - lado / 2), lado }
+}
+
+/**
+ * L2 (laboratório §3.3, "nasce colado no dono"): o centro (px do mundo) da área `lado` x `lado` livre mais perto do
+ * dono, no piso dele: primeiro encostada (vão 0), depois com 1 e 2 casas de vão; no mesmo vão, de cima para baixo e da
+ * esquerda para a direita. Livre = nenhuma casa sob outro token do piso. `null` = nenhuma área livre em volta.
+ */
+function casaColadaNoMapa(mapa: MapData, dono: Token, lado: number): { x: number; y: number } | null {
+  const { grid } = mapa
+  const ocupadas = new Set<string>()
+  for (const token of mapa.tokens) {
+    if (pisoDe(token) !== pisoDe(dono)) continue
+    const canto = cantoDoToken(token, grid)
+    for (let dc = 0; dc < canto.lado; dc += 1) for (let dr = 0; dr < canto.lado; dr += 1) ocupadas.add(chaveDaCasa({ col: canto.col + dc, row: canto.row + dr }))
+  }
+  const livre = (col: number, row: number): boolean => {
+    for (let dc = 0; dc < lado; dc += 1) for (let dr = 0; dr < lado; dr += 1) if (col + dc < 0 || row + dr < 0 || ocupadas.has(chaveDaCasa({ col: col + dc, row: row + dr }))) return false
+    return true
+  }
+  const base = cantoDoToken(dono, grid)
+  for (let vao = 0; vao <= VAO_DO_COLADO_MAX; vao += 1) {
+    for (let row = base.row - lado - vao; row <= base.row + base.lado + vao; row += 1) {
+      for (let col = base.col - lado - vao; col <= base.col + base.lado + vao; col += 1) {
+        // O vão entre as duas áreas (0 = encostadas); só as deste anel, e nunca em cima do dono (a casa dele está ocupada).
+        const vaoX = Math.max(0, base.col - (col + lado), col - (base.col + base.lado))
+        const vaoY = Math.max(0, base.row - (row + lado), row - (base.row + base.lado))
+        if (Math.max(vaoX, vaoY) !== vao || !livre(col, row)) continue
+        return { x: (col + lado / 2) * grid, y: (row + lado / 2) * grid }
+      }
+    }
+  }
+  return null
+}
+
 /** As 8 casas em volta (primeiro as dos lados, depois as diagonais) e o anel de fora: onde os companions nascem. */
 function casasEmVolta(centro: { col: number; row: number }): { col: number; row: number }[] {
   const anel1 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
@@ -173,6 +214,16 @@ export const mesaDaAventura: MesaDaBatalha = {
     const comTodos = (map: MapData): MapData => novos.reduce((acumulado, token) => mapFactory.addToken(acumulado, token), map)
     const entrou = mudarACena(sceneKey, () => useMapStore.getState().applyPlayerChange(comTodos), comTodos)
     return entrou ? postos : null
+  },
+
+  casaAoLadoDoDono: (sceneKey, donoTokenId, lado) => {
+    const mapa = mapaDaCena(sceneKey)
+    const dono = mapa?.tokens.find((token) => token.id === donoTokenId)
+    if (mapa === null || dono === undefined || !(mapa.grid > 0)) return null
+    const casa = casaColadaNoMapa(mapa, dono, Math.max(1, Math.round(lado)))
+    if (casa === null) return null
+    const piso = pisoDe(dono)
+    return piso === 0 ? casa : { ...casa, piso }
   },
 
   tirarTokensDosCompanions: (sceneKey, tokenIds) => {

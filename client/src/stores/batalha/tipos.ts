@@ -314,7 +314,7 @@ export interface BatalhaState {
    * (`acoesDoInvocado`). Mesmo caminho do `agir`: linha, efeitos, alvo
    * invocado sem reação, HP 0 tira o invocado do mapa.
    */
-  agirComInvocado: (sceneKey: string, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao) => boolean
+  agirComInvocado: (sceneKey: string, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao, autor?: AutorDaAcao) => boolean
   /**
    * COMPANION (PLANO-COMPANION.md): o dono `donoPersonagemId` (pelo jogador,
    * ou o mestre no "Escolher por ela") diz quem vai, até o limite de cada

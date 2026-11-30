@@ -166,7 +166,25 @@ function fraseDaInvocacao(peca: PecaInvocacao, ficha?: FichaDaPrevia): string {
   const aoNascer = peca.aoNascer === undefined || peca.aoNascer.length === 0 ? '' : `; ao nascer, ganha ${peca.aoNascer.map((condicao) => condicao.nome).join(', ')}`
   const some = peca.someComODono === true ? '; some quando o dono cai' : ''
   const ultra = peca.ultra ? `; ${fraseDoUltra(peca, ficha)}` : ''
-  return `Chama ${peca.nome}: ${numeros.join(', ')}; no máximo ${peca.max} ao mesmo tempo${quantas}${carga}; ${desvia}${aoNascer}${some}${ultra}.`
+  return `Chama ${peca.nome}${fraseDoMolde(peca)}: ${numeros.join(', ')}; no máximo ${peca.max} ao mesmo tempo${quantas}${carga}; ${desvia}${aoNascer}${fraseDeComoAge(peca)}${some}${ultra}.`
+}
+
+/** L2 (§3.1, frase 1): " com a ficha de quem invoca (2 técnicas dela)"; sem molde, nada (a criatura simples). */
+function fraseDoMolde(peca: PecaInvocacao): string {
+  if (peca.molde === undefined) return ''
+  const deQuem = 'copia' in peca.molde ? 'de quem invoca' : 'de um NPC do bestiário'
+  const n = peca.tecnicas?.length
+  const tecnicas = n === undefined ? '' : n === 0 ? ', sem as técnicas dela' : `, com ${n} ${n === 1 ? 'técnica' : 'técnicas'} dela`
+  return ` com a ficha ${deQuem}${tecnicas}`
+}
+
+/** L2 (§3.1, frases 4 e 5): "; o dono comanda; nasce colado no dono; dura 3 vezes do dono". */
+function fraseDeComoAge(peca: PecaInvocacao): string {
+  const comanda = peca.comanda === 'dono' ? '; o dono comanda' : ''
+  const nasce = peca.nasce === 'colado' ? '; nasce colado no dono' : ''
+  const { dura } = peca
+  const quanto = dura === undefined ? '' : dura === 'ligada' ? '; dura enquanto a técnica estiver ligada' : `; dura ${dura.vezes} ${dura.vezes === 1 ? 'vez' : 'vezes'} do dono`
+  return `${comanda}${nasce}${quanto}`
 }
 
 /** "30 SP", "10% do HP máximo", "Força de SP". Fase ED2: é também o campo Custo que o app escreve (`textoGerado.ts`). */
