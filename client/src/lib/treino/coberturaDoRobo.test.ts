@@ -53,7 +53,9 @@ function tecnicaDa(personagem: Personagem, cartaoId: string): TecnicaNoMenu {
 describe('o registro de cobertura do robô (B3)', () => {
   it('toda peça, condição, tipo, item e função da store que o app executa tem a linha dela, e nenhuma linha sobra', () => {
     const loja = criarBatalhaStore(criarMesaEmMemoria(SISTEMA_DO_TESTE, doisContraUm()), { rolarD20: () => 10, outraBatalhaLigada: () => false, treino: true })
-    const acoesDaLoja = Object.entries(loja.getState())
+    // B1: na store do treino as ações moram no protótipo do estado (`storeSemCopiarAsAcoes`, batalhaFabrica.ts).
+    const estado = loja.getState()
+    const acoesDaLoja = Object.entries({ ...(Object.getPrototypeOf(estado) as object), ...estado })
       .filter(([, valor]) => typeof valor === 'function')
       .map(([chave]) => chave)
     expect([

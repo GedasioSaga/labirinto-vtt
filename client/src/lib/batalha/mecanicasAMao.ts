@@ -1608,8 +1608,22 @@ export function idDaChave(chave: ChaveDaMecanica): string {
  * peças). O id que não acha cartão na ficha segue como id (a tabela por id, como antes).
  */
 export function cartoesLigados(personagem: Pick<Personagem, 'abas' | 'cartoesAtivos'>): ChaveDaMecanica[] {
-  const porId = new Map(Object.values(personagem.abas).flatMap((lista) => lista.map((cartao): [string, CartaoDaFicha] => [cartao.id, cartao])))
+  const porId = cartoesPeloId(personagem.abas)
   return personagem.cartoesAtivos.map((id) => porId.get(id) ?? id)
+}
+
+/**
+ * B1 do balanceador (otimização, sem mudar regra): o índice id → cartão das abas, montado uma vez por objeto `abas`
+ * (a luta do treino o pedia a cada passo para cada ficha). Invariante: as abas mudam por cópia, nunca no lugar.
+ */
+const CARTOES_PELO_ID = new WeakMap<Personagem['abas'], ReadonlyMap<string, CartaoDaFicha>>()
+
+function cartoesPeloId(abas: Personagem['abas']): ReadonlyMap<string, CartaoDaFicha> {
+  const guardado = CARTOES_PELO_ID.get(abas)
+  if (guardado !== undefined) return guardado
+  const porId = new Map(Object.values(abas).flatMap((lista) => lista.map((cartao): [string, CartaoDaFicha] => [cartao.id, cartao])))
+  CARTOES_PELO_ID.set(abas, porId)
+  return porId
 }
 
 /** Kit magnético (E3): as Resiste das passivas montadas do dono, na ordem das chaves. */

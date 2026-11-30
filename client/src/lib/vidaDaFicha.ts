@@ -59,10 +59,52 @@ export function recursoDeVida(sistema: SistemaDeRpg | null): RecursoDoSistema | 
 
 /** Atual e máximo efetivo do personagem nesse recurso; `null` com máximo abaixo de 1 (a barra não teria escala). */
 export function vidaDoPersonagem(personagem: Personagem, recurso: RecursoDoSistema): VidaDaFicha | null {
+  const guardada = vidaGuardada(personagem, recurso.id)
+  if (guardada !== undefined) return guardada === null ? null : { ...guardada }
   const maximo = maximoComposto(personagem, recurso.id).total
-  if (!Number.isFinite(maximo) || maximo < 1) return null
   const atual = numeroDaFicha(personagem.recursos, recurso.id)
-  return { atual: limitar(Number.isFinite(atual) ? atual : 0, 0, maximo), maximo }
+  const vida = !Number.isFinite(maximo) || maximo < 1 ? null : { atual: limitar(Number.isFinite(atual) ? atual : 0, 0, maximo), maximo }
+  guardarVida(personagem, recurso.id, vida)
+  return vida === null ? null : { ...vida }
+}
+
+/**
+ * B1 do balanceador (otimização, sem mudar regra): a vida já lida de cada ficha, que a luta do treino relê a cada
+ * passo para cada vaga (quem está de pé, quem caiu, o fim). Vale enquanto os campos que a conta lê são os mesmos
+ * objetos (a ficha muda por cópia: `{ ...ficha, recursos }`); campo trocado = conta de novo. Invariante: ninguém
+ * muda `recursos`, `maximos`, `modificadoresDosRecursos`, `abas`, `cartoesAtivos` ou `combate` no lugar (sem cópia).
+ */
+interface VidaLida {
+  recursos: Personagem['recursos']
+  maximos: Personagem['maximos']
+  modificadores: Personagem['modificadoresDosRecursos']
+  abas: Personagem['abas']
+  cartoesAtivos: Personagem['cartoesAtivos']
+  tipo: Personagem['tipo']
+  combate: Personagem['combate']
+  porRecurso: Map<string, VidaDaFicha | null>
+}
+
+const VIDAS_LIDAS = new WeakMap<Personagem, VidaLida>()
+
+function mesmosCampos(lida: VidaLida, personagem: Personagem): boolean {
+  return lida.recursos === personagem.recursos && lida.maximos === personagem.maximos && lida.modificadores === personagem.modificadoresDosRecursos
+    && lida.abas === personagem.abas && lida.cartoesAtivos === personagem.cartoesAtivos && lida.tipo === personagem.tipo && lida.combate === personagem.combate
+}
+
+function vidaGuardada(personagem: Personagem, recursoId: string): VidaDaFicha | null | undefined {
+  const lida = VIDAS_LIDAS.get(personagem)
+  return lida === undefined || !mesmosCampos(lida, personagem) ? undefined : lida.porRecurso.get(recursoId)
+}
+
+function guardarVida(personagem: Personagem, recursoId: string, vida: VidaDaFicha | null): void {
+  const lida = VIDAS_LIDAS.get(personagem)
+  if (lida !== undefined && mesmosCampos(lida, personagem)) {
+    lida.porRecurso.set(recursoId, vida)
+    return
+  }
+  const { recursos, maximos, modificadoresDosRecursos: modificadores, abas, cartoesAtivos, tipo, combate } = personagem
+  VIDAS_LIDAS.set(personagem, { recursos, maximos, modificadores, abas, cartoesAtivos, tipo, combate, porRecurso: new Map([[recursoId, vida]]) })
 }
 
 type TokenComFicha = Pick<Token, 'id' | 'characterId'>
