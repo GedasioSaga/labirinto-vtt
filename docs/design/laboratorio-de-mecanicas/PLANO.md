@@ -1280,7 +1280,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
      `e2e/task-camadas-desempenho.spec.ts(207,23)` TS2589, arquivo sem mudança minha. Donos: `programador-frontend` (o
      primeiro, na etapa da mira) e a sessão das camadas (o segundo).
 - **L4 inteira: FEITA (30/11).** SOS parte 1 (`e41171677`), FOR (`66b212d01`), EMQ (`af6a7540c`), ACU (`2c395d818`,
-  `a1c1a1704`, `7255c5169`); documentação: `4abb60836`, `20c7989dd` e o commit desta etapa. **O dono percebe, conferido:**
+  `a1c1a1704`, `7255c5169`); documentação: `4abb60836`, `20c7989dd` e `bfcc54d8e`. **O dono percebe, conferido:**
   o dobro de dano só no alvo que cumpre o "Só se" (o "pelas costas" incluído) está no motor e no editor; a fórmula entende
   "Vida que falta", "SP", "Escudo" e o nome do acumulador; na área, a cura pega os aliados e o dano, os inimigos; e o
   acumulador pode perguntar na batalha ("O alvo tem algo magnético?"), subindo só com Sim, visto na Arena. **Ainda não
