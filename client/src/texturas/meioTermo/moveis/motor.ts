@@ -738,7 +738,7 @@ export function bordaDaSombra(s: Pick<Sombra, 'z' | 'suave'>): number {
  * cruzam não somam (fica a mais forte em `mapa`).
  */
 function* pintarSombras(alvo: Alvo, sombras: readonly Sombra[], mapa: Float32Array): Generator<void, void, void> {
-  const { W, x0, y0, S } = alvo
+  const { buf, W, x0, y0, S } = alvo
   const inv = 1 / S
   for (const s of sombras) {
     const ox = SOMBRA_X * s.z
@@ -756,6 +756,11 @@ function* pintarSombras(alvo: Alvo, sombras: readonly Sombra[], mapa: Float32Arr
     for (let py = py0; py < py1; py += 1) {
       const y = y0 + (py + 0.5) * inv
       for (let px = px0; px < px1; px += 1) {
+        const i = py * W + px
+        // Pulos que não mudam um byte (29/11/2026, o barril passava do orçamento só na sombra): debaixo de peça opaca
+        // (alfa exatamente 1) a composição multiplica o chão por zero; e com o chão já na força cheia desta sombra,
+        // `fo * suave01(k)` (suave01 <= 1) não passa dele. Os dois poupam a conta da forma, a cara.
+        if (buf[i * 4 + 3] === 1 || mapa[i] >= fo) continue
         const x = x0 + (px + 0.5) * inv
         let k = 0.5 - s.forma.d(x - ox, y - oy) / (2 * su)
         // A sombra satura em k = 1 (`suave01`): achado o miolo, as outras amostras não mudam nada.
@@ -767,7 +772,6 @@ function* pintarSombras(alvo: Alvo, sombras: readonly Sombra[], mapa: Float32Arr
         }
         if (k <= 0) continue
         const a = fo * suave01(k)
-        const i = py * W + px
         if (a > mapa[i]) mapa[i] = a
       }
       yield
