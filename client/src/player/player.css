@@ -1074,8 +1074,8 @@
  * no vão entre `--pp-faixa-esq` e `--pp-faixa-dir` (`lugarDaFaixa.ts`) e tem a
  * largura medida em `--pp-faixa-largura` (`BatalhaDoJogador`): a borda dela
  * menos o vão de 12 px é a coluna livre, com o mínimo de 280 px do menu. Com o
- * Painel aberto em 1280 a coluna fica abaixo dos 280 px e o menu ainda entra um
- * pouco por baixo (anotado no plano, L2).
+ * Painel aberto em 1280 a coluna fica abaixo dos 280 px: o Registro é que anda
+ * (S1, abaixo).
  */
 :root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu {
   --pp-coluna-livre: max(
@@ -1089,6 +1089,21 @@
 }
 :root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu > .bt-vez--lista {
   width: min(clamp(300px, 46vw, 680px), var(--pp-coluna-livre));
+}
+/*
+ * S1 (sobras do S0): com o Painel aberto em 1280 a coluna livre fica abaixo dos
+ * 280 px do menu, e o menu e a mira entravam 51 px por baixo do Registro.
+ * Enquanto o menu da vez ou o painel do bando está aberto, o Registro começa
+ * 12 px depois da coluna do menu: a borda esquerda anda só o que falta (o
+ * `100%` é a largura da faixa, o bloco dele) e a direita fica na da faixa.
+ */
+:root:has(.pp-batalha-menu > .bt-vez, .pp-batalha-menu > .bt-secao) .bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro {
+  left: max(0px, calc(var(--pp-edge, 12px) + 24px + var(--pp-painel-ocupa, 0px) + 280px - (var(--pp-faixa-esq) + 100vw - var(--pp-faixa-dir) - 100%) / 2));
+}
+/* Na coluna o "chega" da mira desce para a linha de baixo (como no painel do bando e na Arena): o nome e o "OUTRO LADO" ficam inteiros. */
+:root:has(.bt-faixa.pp-batalha-faixa[data-lugar='cima'] .bt-faixa__registro) .pp-batalha-menu > .bt-vez .bt-mira .bt-alvo__conta {
+  grid-column: 2 / -1;
+  justify-self: end;
 }
 /*
  * Os anéis da mira (`.bt-marcas-da-mira`, fixos sobre as fichas) moram dentro

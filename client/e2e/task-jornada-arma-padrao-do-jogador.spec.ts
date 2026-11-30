@@ -17,6 +17,11 @@
 // "Corte Pesado" (Força + Dano da Arma) abre a mira com "Qual arma?" já no Machado (90; a Espada daria 60). Na mesma
 // tela, com o Registro aberto, o menu da vez e a mira ficam à esquerda dele (a régua da coluna livre em player.css).
 //
+// S1 (sobras do S0, 30/11): a mesma medida com o Painel aberto (o Registro começa depois da coluna do menu; vista
+// VERMELHA com 51 px de sobreposição antes do player.css) e a técnica que pede a arma ("Golpe Escolhido", a peça do
+// Dano "Pergunta qual arma na hora"): "Qual arma?" abre no Machado e a troca para a Espada leva o "chega" a 60. Vista
+// VERMELHA com a pergunta da peça tirada de `golpesDeHabilidade` (dadosDoMenu.ts) só para a rodada.
+//
 // O SITE (TelaFicha do Lobby) fica de fora: ele lê e grava a ficha pela nuvem (Worker + conta Google), e não há
 // jornada do site com nuvem de mentira para montar em poucos passos; o lado do site tem o teste de unidade do commit
 // (net/armaPadraoDoJogador.test.ts, o pedido do dono passa na permissão da nuvem).
@@ -52,6 +57,21 @@ const ESPADA: CarriedItem = { id: 'vaga-espada', nome: 'Espada', tipo: 'corpo', 
 const MACHADO: CarriedItem = { id: 'vaga-machado', nome: 'Machado', tipo: 'corpo', equipado: true, regra: { ataque: { dano: DANO_DO_MACHADO, soma: '', acao: 'Ação Simples', alvos: 1 } } }
 /** A técnica dela com "Dano da Arma" (o cartão no formato da ficha, como as fichas da fatia F). */
 const TECNICA = 'Corte Pesado'
+/**
+ * S1 (sobras do S0, decisão do Claude): a mira só pergunta "Qual arma?" quando a técnica pede (a peça do Dano
+ * "Pergunta qual arma na hora", `arma: 'perguntar'`), na tela do mestre e na da jogadora; sem a peça, vale a Arma
+ * padrão que ela marca na ficha. Esta é a técnica que pede (o formato das peças de `lib/batalha/mecanica/arma.test.ts`).
+ */
+const TECNICA_QUE_PERGUNTA = 'Golpe Escolhido'
+const MECANICA_QUE_PERGUNTA = {
+  versao: 1,
+  acao: 'simples',
+  custos: [],
+  alvo: { quem: 'inimigos', forma: { tipo: 'um' } },
+  teste: { tipo: 'reacao' },
+  efeitos: [],
+  dano: { base: { formula: 'Força + Dano da Arma' }, multiplicadores: { concentracao: true, surpresa: true }, arma: 'perguntar' },
+}
 const ID_NPC = 'p-boneco'
 const NPC = 'Boneco'
 const PROVAS = '../docs/design/laboratorio-de-mecanicas/provas'
@@ -100,7 +120,13 @@ function discoDaAventura(mapa: MapData): Record<string, string> {
         atributos: { forca: FORCA, agilidade: 60, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 },
         recursos: { hp: VIDA_MAXIMA, sp: 50 },
         maximos: { hp: VIDA_MAXIMA, sp: 50 },
-        abas: { habilidades: [{ id: 'cart_corte', nome: TECNICA, campos: { acao: 'Simples', dano: 'Força + Dano da Arma' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [] }] },
+        abas: {
+          habilidades: [
+            { id: 'cart_corte', nome: TECNICA, campos: { acao: 'Simples', dano: 'Força + Dano da Arma' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [] },
+            // S1: a técnica montada com a peça do Dano "Pergunta qual arma na hora" (a mira dela pergunta; a Corte Pesado não).
+            { id: 'cart_escolha', nome: TECNICA_QUE_PERGUNTA, campos: { acao: 'Simples', dano: 'Força + Dano da Arma' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica: MECANICA_QUE_PERGUNTA },
+          ],
+        },
         mochila: [ESPADA, MACHADO],
       },
       { id: ID_NPC, tipo: 'npc', nome: NPC, atributos: { forca: 10, agilidade: 5, percepcao: 10, resistencia: 10, intuicao: 10, espirito: 10, carisma: 10, determinacao: 10 }, recursos: { hp: 500, sp: 0 }, maximos: { hp: 500, sp: 0 } },
@@ -361,23 +387,41 @@ test('a jogadora marca o Machado como Arma padrão pela tela dela: a marca muda 
   await ateAVezDela(mestre, menuDela)
   // A largura nova na tela do jogador pela LAN (player.css): com o Registro aberto, o menu da vez e a mira ficam na
   // coluna à esquerda da faixa da ordem, sem passar por baixo do Registro.
-  // Com o Painel aberto (o padrão) a coluna entre ele e a faixa é mais estreita que o menu (280 px): a medida é com ele
-  // fechado, como na Arena (o caso do Painel aberto está anotado no plano, L2, sobras do S0).
-  await jogadora.getByRole('button', { name: 'Fechar painel' }).click()
-  await expect(jogadora.getByRole('button', { name: 'Painel', exact: true })).toHaveAttribute('aria-expanded', 'false')
+  // S1 (sobras do S0): primeiro com o Painel aberto (o padrão), em que a coluna entre ele e a faixa fica abaixo dos
+  // 280 px do menu: o Registro aberto começa depois da coluna do menu. Depois com o Painel fechado, como na Arena.
+  await expect(jogadora.getByRole('button', { name: 'Fechar painel' })).toBeVisible()
   const botaoDoRegistro = jogadora.getByRole('button', { name: 'Registro', exact: true })
   await botaoDoRegistro.click()
   await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
   const lugarDoMenu = jogadora.locator('.pp-batalha-menu > .bt-vez')
-  await longeDoRegistro(jogadora, lugarDoMenu, 'o menu da vez da jogadora')
+  await longeDoRegistro(jogadora, lugarDoMenu, 'o menu da vez da jogadora, com o Painel aberto')
   await menuDela.getByRole('button', { name: /^Habilidades/ }).click()
   await jogadora.getByRole('button', { name: new RegExp(`^${TECNICA}`) }).first().click()
   // A mira abre com o Boneco marcado e a conta da técnica com o Machado: Força 40 + 50 = 90 (com a Espada, 60).
-  const noBoneco = jogadora.locator('form.bt-mira .bt-alvo').filter({ hasText: NPC })
+  const mira = jogadora.locator('form.bt-mira')
+  const noBoneco = mira.locator('.bt-alvo').filter({ hasText: NPC })
   await expect(noBoneco.getByRole('checkbox')).toBeChecked()
   await expect.soft(noBoneco.locator('.bt-alvo__conta'), 'o golpe com "Dano da Arma" deveria usar a arma marcada (o Machado)').toHaveText(new RegExp(`^chega ${FORCA + DANO_DO_MACHADO}\\b`, 'i'))
+  // A Corte Pesado não tem a peça que pergunta: a mira não pergunta e vale a padrão da ficha.
+  await expect(mira.getByRole('group', { name: 'Qual arma?' })).toHaveCount(0)
+  await longeDoRegistro(jogadora, lugarDoMenu, 'a mira da jogadora, com o Painel aberto')
+  await jogadora.screenshot({ path: `${PROVAS}/S1-01-jogadora-lan-painel-1280.png` })
+  await jogadora.getByRole('button', { name: 'Fechar painel' }).click()
+  await expect(jogadora.getByRole('button', { name: 'Painel', exact: true })).toHaveAttribute('aria-expanded', 'false')
   await longeDoRegistro(jogadora, lugarDoMenu, 'a mira da jogadora')
   await jogadora.screenshot({ path: `${PROVAS}/S0-03-jogadora-lan-1280.png` })
+
+  // S1 (item 4 das sobras do S0): a técnica que pede a arma abre a mira com "Qual arma?" já no Machado (a padrão dela)
+  // e a jogadora troca ali mesmo: com a Espada, o "chega" passa a 60.
+  await mira.getByRole('button', { name: /^Voltar/ }).click()
+  const tecnicaQuePergunta = jogadora.getByRole('button', { name: new RegExp(`^${TECNICA_QUE_PERGUNTA}`) }).first()
+  if (!(await tecnicaQuePergunta.isVisible())) await menuDela.getByRole('button', { name: /^Habilidades/ }).click()
+  await tecnicaQuePergunta.click()
+  const qualArma = mira.getByRole('group', { name: 'Qual arma?' })
+  await expect(qualArma.getByRole('radio', { name: new RegExp(`^${MACHADO.nome}`) }), 'a mira da técnica que pergunta deveria abrir na arma padrão dela').toBeChecked()
+  await expect(noBoneco.locator('.bt-alvo__conta')).toHaveText(new RegExp(`^chega ${FORCA + DANO_DO_MACHADO}\\b`, 'i'))
+  await qualArma.getByText(new RegExp(`^${ESPADA.nome}`)).click()
+  await expect(noBoneco.locator('.bt-alvo__conta'), 'trocar para a Espada na mira deveria mudar o golpe').toHaveText(new RegExp(`^chega ${FORCA + DANO_DA_ESPADA}\\b`, 'i'))
 })
 
 /** Passa a vez pela Mesa da batalha do mestre até o menu da vez dela aparecer (a ordem sai das iniciativas). */
