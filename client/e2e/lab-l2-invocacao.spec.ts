@@ -78,6 +78,25 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
   await expect(registro).toContainText('Kael invocou 2 Armadura com Armadura Viva')
   await expect(registro).toContainText('Kael: Armadura 2 entrou no mapa')
 
+  // G1 (L2, "quem comanda: o dono"): a vez do bando de Kael joga pela TELA DO JOGADOR (o painel do bando no lugar do menu
+  // da vez, sem o Dar dano do mestre): a Armadura 1 golpeia a Rosa e o dono encerra a vez do bando.
+  await vezDe(page, 'Bando de Kael')
+  const bando = page.locator('.pp-batalha-menu').getByRole('region', { name: /^Vez de / })
+  await expect(bando).toBeVisible()
+  await expect(bando.getByRole('button', { name: 'Dar dano' })).toHaveCount(0)
+  const rosaNoBando = bando.getByRole('checkbox', { name: /Rosa/ })
+  if (!(await rosaNoBando.isChecked())) await rosaNoBando.check()
+  await bando.getByRole('button', { name: /^Atacar/ }).click()
+  // A Rosa pode estar fora do alcance do Golpe: o "usar mesmo assim" da mira; e a caixa de reação dela, o mestre dispensa.
+  const mesmoAssim = bando.getByRole('button', { name: 'Usar mesmo assim' })
+  if (await mesmoAssim.waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false)) await mesmoAssim.click()
+  const naoReagir = page.getByRole('button', { name: /^Não reagir/ }).first()
+  if (await naoReagir.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await naoReagir.click()
+  await expect(registro.getByRole('listitem').filter({ hasText: /Armadura 1\b.*\bRosa/ })).toHaveCount(1)
+  await page.screenshot({ path: `${PROVAS}/L2-04.png` })
+  await bando.getByRole('button', { name: 'Encerrar vez' }).click()
+  await expect(page.locator('.bt-turno__quem')).not.toHaveText(/Bando de Kael/)
+
   // A Rosa atira na Armadura 1, que só existe se nasceu no palco; ela desvia sozinha com d20 + 5, sem caixa para o mestre.
   await vezDe(page, 'Rosa')
   const mira = await mirar(page, 'Rosa', 'Tiro Certeiro')
