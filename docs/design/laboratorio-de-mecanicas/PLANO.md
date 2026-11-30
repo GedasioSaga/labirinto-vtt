@@ -438,22 +438,39 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     arma marcada.~~ **FEITO em 65300eb01:** o mestre abre a batalha por clique; na tela da jogadora, "Corte Pesado" (Força
     + Dano da Arma) abre a mira com "chega 90" no Boneco (Força 40 + Machado 50; com a Espada seriam 60). Vista vermelha
     ("chega 60") com a marca tirada da ficha só no `BatalhaDoJogador`.
-- **Sobras do S0 (30/11, para o próximo dono da L2, ou da L11 se a L2 não reabrir):**
+- **Sobras do S0 (30/11, para o próximo dono da L2, ou da L11 se a L2 não reabrir): FEITAS na S1 (30/11), menos a 6**
+  (commits 94128d0d9 na Arena, a496f7a13 na LAN e a1f833e92, o cabeçalho da jornada da Arma padrão; provas S0-01, S0-02,
+  S0-03, S1-01 e L2-02 a L2-04-1920):
   - **Tela (LAN):** com o Painel do jogador aberto em 1280, a coluna entre ele e a faixa fica abaixo dos 280 px do menu: o
     menu e a mira ainda entram um pouco por baixo do Registro quando ele cresce até a altura do menu. A jornada mede com
     o Painel fechado. Caminhos: o menu por cima do Registro só nesse caso, ou o Registro abrir à direita da faixa.
+    **FEITO (a496f7a13):** `player.css` faz o Registro começar 12 px depois da coluna do menu enquanto o menu da vez ou o
+    painel do bando estão abertos; a jornada da Arma padrão mede com o Painel aberto e fechado (vermelho antes: 51 px de
+    sobreposição). Com o Registro aberto, o "chega" da mira desce para a linha de baixo, como na Arena (print S1-01).
   - **Tela:** no painel do bando em 1280 x 800, com o Atacar e o Encerrar vez presos no pé, o alvo da mira fica embaixo do
     pé até rolar (o alto do painel, a lista "Quem age" e o "Para andar…" comem a altura). Enxugar o alto em janela baixa,
-    ou rolar a mira até os alvos quando ela abre (`S0-01-bando-1280.png`).
+    ou rolar a mira até os alvos quando ela abre (`S0-01-bando-1280.png`). **FEITO na Arena (94128d0d9):** `arena.css`
+    sobe o painel para o lado da faixa da ordem quando não há lembrete das passivas nem pendência do mestre no alto da
+    coluna (vermelho antes: o alvo 144 px por baixo do pé). Na LAN não medido: vai com a 6, abaixo.
   - **Tela:** a carta do bando na faixa da ordem corta o nome comprido do membro junto com o número ("古代の鎧武者…" nas
-    duas linhas; `CartaDaOrdem`/`dadosDaFaixa`): o mesmo conserto do `NomeDoMembro`.
+    duas linhas; `CartaDaOrdem`/`dadosDaFaixa`): o mesmo conserto do `NomeDoMembro`. **FEITO (94128d0d9):**
+    `partesDoNomeDoMembro` em `dadosDaFaixa` e `NomeDoMembroNaCarta` no `CartaDaOrdem`; o nome corta com reticências e o
+    número fica à vista (L2-04 e L2-04-1920). **Ficou (uma coisa, um lugar; dono: o próximo que tocar o `PainelDoBando`,
+    L11 ou quem reabrir a L2):** trocar o `NOME_COM_NUMERO` local do `PainelDoBando` (`NomeDoMembro`) pelo
+    `partesDoNomeDoMembro`; são 3 linhas, fora porque o arquivo não era da S1.
   - **A conferir:** na mira da jogadora pela LAN, a técnica com "Dano da Arma" e duas armas de dano diferente não mostra a
     pergunta "Qual arma?" (o golpe usa a padrão, certo); ver se a jogadora deveria poder trocar a arma na mira, como o
-    `armasDaTecnica` monta (`dadosDoMenu.ts:1236`).
+    `armasDaTecnica` monta (`dadosDoMenu.ts:1236`). **FEITO (a496f7a13), sem mudar a regra (decisão do Claude):** só a
+    peça do Dano com `arma: 'perguntar'` pergunta; a jornada da LAN ganhou a técnica "Golpe Escolhido", que abre "Qual
+    arma?" no Machado (chega 90) e troca para a Espada (chega 60). A Corte Pesado, sem a peça, não pergunta.
   - **Prova fraca:** a etiqueta inteira na mira normal de 280 px passou na medida mesmo antes do "chega" descer; o print
-    `S0-02` é a prova visual dessa regra (`arena.css`, `@media (max-width: 1443px)`).
+    `S0-02` é a prova visual dessa regra (`arena.css`, `@media (max-width: 1443px)`). **FEITO (94128d0d9):** a asserção
+    `chegaEmbaixoDoNome` da jornada L2 exige o "chega" abaixo do bloco `.bt-alvo__texto` (a 1ª versão, contra só a 1ª
+    linha do nome, não mordia e foi corrigida antes de valer).
   - **Prova não vista:** o painel do bando pela LAN (a régua de `player.css` vale para ele, mas a jornada da LAN não tem
-    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima.
+    invocação). Vai junto da "LAN de ponta a ponta" das Sobras do fechamento 2, acima. **ABERTO: vai para a LC-3, parte 1**
+    (o ajudante da LAN de mentira): medir com `alvoAcimaDoPe` (o helper da L2) se o alvo da mira do bando fica sob o pé
+    preso em 1280 x 800 na LAN; a subida ao lado da faixa foi feita só no `arena.css`.
 
 ### LC. Sobras das condições personalizáveis (CON)
 - **Precisa de:** a leva das condições publicada (fila nº 0).
@@ -533,7 +550,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
        `e2e/task-jornada-arma-padrao-do-jogador.spec.ts`, com o disco por parâmetro; aquela jornada passa a usá-lo) e a
        **jornada do 11**, só por cliques: a jogadora ajusta o Envenenado na técnica dela pela LAN e manda ao mestre; o
        mestre aprova em Livros › Condições › Condições dos jogadores. O mesmo ajudante serve a "LAN de ponta a ponta" do
-       bando (Sobras do fechamento 2 da L2).
+       bando (Sobras do fechamento 2 da L2) e a 6 das Sobras do S0 (o alvo da mira do bando acima do pé, em 1280 x 800,
+       pela LAN, com `alvoAcimaDoPe`).
     2. **A bancada do site com nuvem de mentira** (não existe nenhuma em `client/e2e`): a jornada da "Arma padrão" pelo
        site do Lobby (`lobby-site/telas/TelaFicha.tsx:389`) e a medida da largura do menu e do painel do bando no treino
        do site (`ArenaDaLuta`), sobras do S0.
