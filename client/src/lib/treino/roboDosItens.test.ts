@@ -15,7 +15,7 @@ import { paraJson } from '../nuvem/json'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import { comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
-import type { Personagem } from '../personagem'
+import { novoCartao, type Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import type { CarriedItem, PecasDoEfeito } from '../../types/map'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -137,5 +137,53 @@ describe('B5: o robô com os itens e os alvos', () => {
     const semTroca = luta({ ...OPCOES, trocarAlvo: false })
     const vezSem = vezDe(semTroca, tokenDe(semTroca, 'Atacante'), naNevoa(semTroca))
     expect(vezSem.tipo === 'agir' ? vezSem.pedido.tipo : vezSem.tipo).toMatch(/^(concentrar|passarVez)$/)
+  })
+})
+
+// ─── R0 (auditor do bloco 6, achado 2): as opções da B5 sem caso de robô ────────────────────────────────────────────
+
+/** A 1ª jogada de `nome` na luta 1×1 contra o Saco (2000 de vida), com as opções dadas. */
+function primeiraJogada(dono: Personagem, opcoes: OpcoesDoRobo, aliados: readonly Personagem[] = []): PassoDaLuta {
+  const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: dono, lado: 'a' }, ...aliados.map((ficha) => ({ ficha, lado: 'a' as const })), { ficha: lutador('Saco', 2000), lado: 'b' }]), semente: SEMENTE, opcoes })
+  return vezDe(luta, tokenDe(luta, dono.nome))
+}
+
+const pedidoDe = (passo: PassoDaLuta): unknown => (passo.tipo === 'agir' ? passo.pedido : passo)
+
+/** A pistola equipada com o pente cheio da Bala Explosiva (+40 no dano da arma), sem o Acervo: a regra vai na vaga. */
+const PISTOLA: CarriedItem = {
+  id: 'vaga_pistola_r0',
+  nome: 'Pistola de Teste',
+  itemId: 'item_pistola_r0',
+  tipo: 'fogo',
+  quantidade: 1,
+  equipado: true,
+  regra: { ataque: { dano: 20, soma: '', acao: 'Ação Simples', alvos: 1 }, pente: { capacidade: 6, aceita: ['item_bala_r0'] } },
+  pente: { balaId: 'item_bala_r0', n: 6, nome: 'Bala Explosiva', regra: { bala: { modo: 'soma', valor: 40 } } },
+}
+
+// O "Imbuir" e a "Arma montada" ficaram sem caso (PLANO do balanceador, B5, "Ficou da R0"): nas lutas de teste o robô não
+// liga o Imbuir Elementos (usável pelo "apoio"), e desde a E6a nenhuma arma da batalha é montada (`armasDaVaga` não leva `mecanica`).
+describe('B5: as opções do robô sem caso (R0, uma por opção: ligada usa, desligada não)', () => {
+  it('"Reviver": a 1ª vez do Curandeiro é o Reviver no aliado caído; desligada, bate', () => {
+    const base = lutador('Curandeiro', 400)
+    const reviver = tecnica('Reviver', base, (modelo) => ({ ...modelo, custos: [] }), 'reviver')
+    const curandeiro = comAs(base, [reviver])
+    const caido = lutador('Caído', 300, 0)
+    expect(pedidoDe(primeiraJogada(curandeiro, OPCOES, [caido]))).toMatchObject({ tipo: 'habilidade', cartaoId: reviver.id })
+    expect(pedidoDe(primeiraJogada(curandeiro, { ...OPCOES, reviver: false }, [caido]))).not.toMatchObject({ cartaoId: reviver.id })
+  })
+
+  it('"Custo perguntado na hora": a técnica de "10% do SP" sai paga pelo valor de partida; desligada, o Atacar', () => {
+    const olhar = { ...novoCartao('Olhar Fundo'), id: 'tec_olhar_fundo_r0', campos: { acao: 'Simples', custo: '10% do SP', dano: 'Força + 20' } }
+    const vidente = comAs(lutador('Vidente', 400), [olhar])
+    expect(pedidoDe(primeiraJogada(vidente, OPCOES))).toMatchObject({ tipo: 'habilidade', cartaoId: olhar.id })
+    expect(pedidoDe(primeiraJogada(vidente, { ...OPCOES, custoPerguntado: false }))).toMatchObject({ tipo: 'atacar' })
+  })
+
+  it('"Consumíveis" (a bala): o tiro sai com a Bala Explosiva do pente, a de mais dano; desligada, sem escolher bala', () => {
+    const atirador = { ...lutador('Pistoleiro', 400), mochila: [PISTOLA] }
+    expect(pedidoDe(primeiraJogada(atirador, OPCOES))).toMatchObject({ tipo: 'atacar', balaId: expect.stringContaining('item_bala_r0') })
+    expect(pedidoDe(primeiraJogada(atirador, { ...OPCOES, consumiveis: false }))).not.toHaveProperty('balaId')
   })
 })
