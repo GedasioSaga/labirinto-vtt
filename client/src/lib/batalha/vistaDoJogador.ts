@@ -481,6 +481,11 @@ export interface ContraParaJogador {
   so?: SoForaDaVez
   deGraca?: true
   /**
+   * L7d (p): o ataque de oportunidade: quem fugiu (ou chegou) de perto, se a tela dele tem a ficha (como `atacanteTokenId`).
+   * O menu dele o marca na mira e não o confere no alcance. Ausente = não é oportunidade, ou a ficha está fora da vista.
+   */
+  oportunidade?: string
+  /**
    * L3 (FORA): ganha NESTA vez por outra ficha que não a da vez (`contrasQueSeguramAVez`): a Presa pelo Comando da Mira.
    * Com a vez dele, a tela abre o menu dessa ficha, fora da vez, antes de seguir. Ausente = guardado de antes.
    */
@@ -1066,6 +1071,7 @@ function contrasParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): Cont
     if (contra.origem !== undefined) sai.origem = contra.origem
     if (contra.so !== undefined) sai.so = contra.so
     if (contra.deGraca === true) sai.deGraca = true
+    if (contra.oportunidade !== undefined && ctx.tokensNoRecorte.has(contra.oportunidade)) sai.oportunidade = contra.oportunidade
     if (seguram.includes(contra)) sai.seguraAVez = true
     saem.push(sai)
   }

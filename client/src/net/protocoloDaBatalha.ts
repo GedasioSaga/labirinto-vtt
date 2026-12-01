@@ -1597,7 +1597,7 @@ function lerGolpeVisto(value: unknown): GolpeParaJogador | null {
 
 function lerContra(value: unknown): ContraParaJogador | null {
   if (!isRecord(value)) return null
-  const { golpeId, tokenId, atacanteTokenId, origem, so, deGraca, seguraAVez } = value
+  const { golpeId, tokenId, atacanteTokenId, origem, so, deGraca, seguraAVez, oportunidade } = value
   if (!textoAte(golpeId, 1, ID_DA_BATALHA_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !idOuNulo(atacanteTokenId)) return null
   const contra: ContraParaJogador = { golpeId, tokenId, atacanteTokenId }
   // L3 (FORA): a técnica que deu a ação, o "só isto" e o "de graça"; torto = recusa (ausente = o contra-ataque de hoje).
@@ -1617,6 +1617,11 @@ function lerContra(value: unknown): ContraParaJogador | null {
   if (seguraAVez !== undefined) {
     if (seguraAVez !== true) return null
     contra.seguraAVez = true
+  }
+  // L7d (p): quem fugiu de perto no ataque de oportunidade (o menu o marca na mira); torto = recusa.
+  if (oportunidade !== undefined) {
+    if (!textoAte(oportunidade, 1, ID_DA_BATALHA_MAX)) return null
+    contra.oportunidade = oportunidade
   }
   return contra
 }

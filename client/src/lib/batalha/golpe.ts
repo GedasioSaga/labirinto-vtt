@@ -1089,7 +1089,7 @@ function motivoDaAreaLonge(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, ped
 }
 
 /** O pedido como a conferência do alcance o lê (Atacar, a técnica e a técnica do item). */
-type PedidoNoAlcance = Pick<Extract<PedidoDeAcao, { tipo: 'habilidade' }>, 'alvos' | 'ponto' | 'centroId' | 'direcao' | 'foraDoAlcance'>
+type PedidoNoAlcance = Pick<Extract<PedidoDeAcao, { tipo: 'habilidade' }>, 'alvos' | 'ponto' | 'centroId' | 'direcao' | 'foraDoAlcance' | 'contraDe'>
 
 /** Fase C do alcance: de onde vem o golpe, para as condições que valem só em armas, habilidades ou itens. */
 function grupoDoCartao(cartaoId: string): GrupoDoAlcance {
@@ -1108,7 +1108,11 @@ function golpeForaDasCasas(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo
   const alcance = quemUsa === null ? null : alcanceDoGolpe(cartao, grupo, selosQueMudamOAlcance(ctx.turnos.selos, ctx.carta.tokenId))
   if (quemUsa === null || alcance === null) return null
   const centro = pedido.ponto !== undefined ? pegadaDaCasa(pedido.ponto) : pedido.centroId !== undefined ? pegadaDe(pedido.centroId) : null
+  // L7d (p): no ataque de oportunidade, quem fugiu (ou chegou) de perto é alcançado da casa de onde saiu (decisão (b) da
+  // L7c): fica fora da conta das casas acesas. Os outros alvos do mesmo golpe seguem conferidos.
+  const oportunidade = pedido.contraDe === undefined ? undefined : (ctx.turnos.contras ?? []).find((contra) => contra.golpeId === pedido.contraDe && contra.tokenId === ctx.carta.tokenId)?.oportunidade
   const alvos = pedido.alvos.flatMap((alvo) => {
+    if (alvo.tokenId === oportunidade) return []
     const ficha = pegadaDe(alvo.tokenId)
     return ficha === null ? [] : [{ tokenId: alvo.tokenId, ficha }]
   })

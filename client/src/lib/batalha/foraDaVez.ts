@@ -71,10 +71,13 @@ export interface ContraParaOMenu {
   fora?: true
   so?: SoForaDaVez
   deGraca?: true
+  /** L7d (p): o ataque de oportunidade: quem fugiu (ou chegou) de perto. A mira o marca ao abrir e não o confere no alcance. */
+  oportunidade?: string
 }
 
-export function contraParaOMenu(contra: Pick<ContraAtaque, 'golpeId' | 'origem' | 'so' | 'deGraca'>, quemDeu: string): ContraParaOMenu {
+export function contraParaOMenu(contra: Pick<ContraAtaque, 'golpeId' | 'origem' | 'so' | 'deGraca' | 'oportunidade'>, quemDeu: string): ContraParaOMenu {
   const noMenu: ContraParaOMenu = { golpeId: contra.golpeId, rotulo: rotuloDoContra(contra, quemDeu) }
+  if (contra.oportunidade !== undefined) noMenu.oportunidade = contra.oportunidade
   if (contra.origem !== undefined) noMenu.fora = true
   if (contra.so !== undefined) noMenu.so = contra.so
   if (contra.deGraca === true) noMenu.deGraca = true

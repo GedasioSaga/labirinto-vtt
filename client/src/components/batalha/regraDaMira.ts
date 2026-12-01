@@ -81,9 +81,14 @@ export function marcasDaAreaVirada(golpe: GolpeNaTela, alvos: readonly AlvoNaMir
   return alvosNaAreaPelaGrade(area, alvos, direcao, comCondicoes, golpeDeAjuda(golpe)).slice(0, ALVOS_MAX)
 }
 
-/** Fase E do alcance: o que sai das casas acesas ao mandar (`'centro'`, o primeiro marcado fora, ou `null`), com as condições de quem usa, como o host. */
-export function quemSaiAoMandar(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): string | 'centro' | null {
-  return quemSaiDoAlcanceNaMira({ formaDoAlcance: alcanceDosAlvos(golpe, alvos)?.forma }, alvos, escolha)
+/**
+ * Fase E do alcance: o que sai das casas acesas ao mandar (`'centro'`, o primeiro marcado fora, ou `null`), com as condições de
+ * quem usa, como o host. L7d (p): `oportunidade` = quem fugiu (ou chegou) de perto no ataque de oportunidade, alcançado da
+ * casa de onde saiu (a mesma conta do host, `golpeForaDasCasas`): fica fora da conta. `null` = todos os marcados contam.
+ */
+export function quemSaiAoMandar(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance, oportunidade: string | null = null): string | 'centro' | null {
+  const marcados = oportunidade === null ? escolha.marcados : escolha.marcados.filter((tokenId) => tokenId !== oportunidade)
+  return quemSaiDoAlcanceNaMira({ formaDoAlcance: alcanceDosAlvos(golpe, alvos)?.forma }, alvos, { ...escolha, marcados })
 }
 
 /**

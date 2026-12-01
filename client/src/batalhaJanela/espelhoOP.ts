@@ -489,7 +489,7 @@ function ladoDaForma(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], lado: Lad
  * que o manda (o que a mesa virou, ou o de abrir); sem a confirmação, quem sai das casas acesas (a conta da
  * mira, com as paredes do mapa do mestre) pede o "usar mesmo assim?" com o nome dele.
  */
-function alcanceDoPedido(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], pedido: { alvos: readonly string[] } & AlcanceDoPedido): { alcance: AlcanceDoPedido; fora: RespostaDaMesa | null } {
+function alcanceDoPedido(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], pedido: { alvos: readonly string[] } & AlcanceDoPedido, oportunidade: string | null = null): { alcance: AlcanceDoPedido; fora: RespostaDaMesa | null } {
   const direcao = mandaOLado(golpe, alvos) ? ladoDaForma(golpe, alvos, pedido.direcao ?? direcaoAoAbrirAMira(golpe, alvos)) : null
   const alcance: AlcanceDoPedido = {}
   if (direcao !== null) alcance.direcao = direcao
@@ -498,7 +498,7 @@ function alcanceDoPedido(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], pedid
     return { alcance, fora: null }
   }
   const marcados = golpe.semAlvo === true ? [] : [...new Set(pedido.alvos)]
-  const quem = quemSaiAoMandar(golpe, alvos, { marcados, direcao, ponto: null, centroId: null })
+  const quem = quemSaiAoMandar(golpe, alvos, { marcados, direcao, ponto: null, centroId: null }, oportunidade)
   return { alcance, fora: quem === null ? null : recusaDoAlcance(quem, alvos) }
 }
 
@@ -620,7 +620,8 @@ function contraOP(sceneKey: string, pedido: Extract<PedidoDaMesa, { acao: 'contr
   if (noMapa !== null) return recusa(noMapa)
   const dosAlvos = motivoDosAlvos(golpe, pedido.alvos, alvos)
   if (dosAlvos !== null) return recusa(dosAlvos)
-  const { alcance, fora } = alcanceDoPedido(golpe, alvos, pedido)
+  // L7d (p): o ataque de oportunidade alcança quem fugiu da casa de onde ele saiu (a mesma conta do host).
+  const { alcance, fora } = alcanceDoPedido(golpe, alvos, pedido, contra.oportunidade ?? null)
   if (fora !== null) return fora
   const golpeDaMira = acaoDoGolpe(golpe, pedido.alvos, pedido.ajuste, alcance)
   if (golpeDaMira.tipo !== 'atacar' && golpeDaMira.tipo !== 'habilidade') return recusa('Esta ação não serve de contra-ataque.')

@@ -325,6 +325,11 @@ export interface MiraDoGolpeProps {
   confirmaOutroLado?: boolean
   /** A mira abriu pelo teclado: o foco entra no alvo marcado (ou no primeiro da lista). */
   focoAoAbrir?: boolean
+  /**
+   * L7d (p): o ataque de oportunidade: quem fugiu (ou chegou) de perto. O golpe o alcança da casa de onde saiu (decisão (b)
+   * da L7c, a mesma conta do host): ele não pede o "Fora do alcance, usar mesmo assim?". Ausente = a conta de sempre.
+   */
+  oportunidade?: string | null
 }
 
 const NOTA_SEM_FERIDO_DO_LADO = 'Ninguém do lado de quem usa está ferido. Marque alguém, se quiser.'
@@ -386,7 +391,7 @@ function alternarNaLista(antes: readonly string[], tokenId: string, tetoDeAlvos:
   return tetoDeAlvos === 1 ? [tokenId] : [...antes, tokenId].slice(-ALVOS_MAX)
 }
 
-export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false }: MiraDoGolpeProps) {
+export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false, oportunidade = null }: MiraDoGolpeProps) {
   const idBase = useId()
   // Fase 6: o motivo do alvo nesta técnica (o reviver em quem está de pé, o alvo fora do alcance) apaga a linha, como o host recusaria.
   const alvos = useMemo(() => alvosDaMesa.map((alvo) => (alvo.motivo ? alvo : { ...alvo, motivo: motivoDoAlvoNaTecnica(golpe, alvo) })), [alvosDaMesa, golpe])
@@ -683,7 +688,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     if (ladoSemChao !== null && ladoSemChao !== direcao) setDirecao(ladoSemChao)
     const direcaoDoPedido = ladoSemChao ?? ladoEscolhido
     // Fase E do alcance: a conta com as condições de quem usa, como o host.
-    const quemSai = confirmouForaDoAlcance ? null : quemSaiAoMandar(golpe, alvos, { marcados, direcao: direcaoDoPedido, ponto: pontoDoPedido, centroId: centroDoPedido })
+    const quemSai = confirmouForaDoAlcance ? null : quemSaiAoMandar(golpe, alvos, { marcados, direcao: direcaoDoPedido, ponto: pontoDoPedido, centroId: centroDoPedido }, oportunidade)
     if (quemSai !== null) {
       setErro(null)
       setForaQuem(quemSai)

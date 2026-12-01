@@ -43,6 +43,8 @@ export interface ContraNoMenu {
   so?: SoForaDaVez
   /** L3 (FORA): sem pagar o custo. */
   deGraca?: true
+  /** L7d (p): o ataque de oportunidade: quem fugiu (ou chegou) de perto, marcado na mira ao abrir e fora da conta do alcance. */
+  oportunidade?: string
 }
 
 /** L3 (FORA): o nome da técnica confere sem caixa nem espaço nas pontas ("só a técnica X"). */
@@ -451,7 +453,9 @@ export function MenuDaVez(props: MenuDaVezProps) {
           consulta={consulta}
           contra={modoContra}
           // A sugestão do NPC: o alvo dela só vale no golpe sugerido; nos outros, a regra de sempre.
-          alvoInicial={props.sugestao !== undefined && props.sugestao.chave === tela.golpe.chave ? (props.sugestao.alvoTokenId ?? undefined) : undefined}
+          // L7d (p): no ataque de oportunidade, quem fugiu vem marcado (também na tela do jogador) e não pede o "Fora do alcance".
+          alvoInicial={props.sugestao !== undefined && props.sugestao.chave === tela.golpe.chave ? (props.sugestao.alvoTokenId ?? undefined) : contra?.oportunidade}
+          oportunidade={contra?.oportunidade ?? null}
           confirmaOutroLado={props.doMestre === true}
           // D2/D8: o foco entra na mira sempre (o Enter lança, o Esc volta), não só quando abriu pelo teclado.
           focoAoAbrir={podeTomarOFoco()}

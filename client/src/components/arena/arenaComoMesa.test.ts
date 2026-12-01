@@ -10,7 +10,7 @@ import { CENA_DA_ARENA } from '../../lib/arena/tipos'
 import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
-import type { SeloDaBatalha } from '../../lib/batalha/combate'
+import type { PedidoDeAcao, SeloDaBatalha } from '../../lib/batalha/combate'
 import type { LadoDaMira } from '../../lib/batalha/area'
 import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, rosaGuiada, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { armadilhasVistas } from '../../lib/batalha/zona'
@@ -276,6 +276,39 @@ describe('L7d (m): o agarrado vai junto no mapa da aventura', () => {
     useBatalhaStore.setState((estado) => ({ cenas: { ...estado.cenas, [CENA_DO_MAPA]: { ...estado.cenas[CENA_DO_MAPA], turnos: { ...semOSelo, selos: (semOSelo.selos ?? []).filter((selo) => selo.id !== agarrado.id) } } } }))
     bastiaoAnda({ col: 2, row: 3 })
     expect(casaNoMapa('Sombra')).toEqual({ col: 3, row: 3 })
+    mapa.fechar()
+  })
+})
+
+/** L7d (p): o Bastião Sentinela com a Sentinela que deixa qualquer ação fora da vez (o Golpe de Escudo, corpo a corpo). */
+const SENTINELA_DE_QUALQUER = comAs(
+  { ...bastiaoSentinela.ficha, abas: { ...bastiaoSentinela.ficha.abas, [ABA_DAS_TECNICAS]: (bastiaoSentinela.ficha.abas[ABA_DAS_TECNICAS] ?? []).filter((cartao) => cartao.nome !== 'Sentinela') } },
+  [passivaComGatilho('Sentinela', bastiaoSentinela.ficha, { quando: 'inimigoSai', n: 1, vezes: 'umaPorRodada', efeitos: [{ tipo: 'foraDaVez', acao: 'qualquer', deGraca: true }] })],
+)
+
+describe('L7d (p): o ataque de oportunidade no mapa da aventura não cai no "Fora do alcance"', () => {
+  it('a Sombra foge 3 casas do Bastião Sentinela no mapa; o Golpe de Escudo (corpo a corpo) fora da vez a alcança da casa de onde ela saiu, sem a confirmação', () => {
+    const mapa = entradaDoMapaDoMestre({ a: [{ ficha: SENTINELA_DE_QUALQUER, casa: { col: 5, row: 2 } }], b: [{ ficha: sombra.ficha, casa: { col: 6, row: 2 } }] }, { comAsCasas: true })
+    mapa.vezDe('Sombra')
+    const sombraId = mapa.token('Sombra')
+    const { tokens, grid } = useMapStore.getState().map
+    const token = tokens.find((candidato) => candidato.id === sombraId)
+    if (token === undefined) throw new Error('a Sombra não está no mapa')
+    // O passo dela como o host o aceita: o mapa muda e o caminho soma (o "perto" dispara pelo caminho).
+    useMapStore.getState().setTokenPosition(sombraId, token.x + 3 * grid, token.y)
+    const caminho = [{ col: 6, row: 2 }, { col: 7, row: 2 }, { col: 8, row: 2 }, { col: 9, row: 2 }]
+    useBatalhaStore.getState().somarCaminho(CENA_DO_MAPA, sombraId, 3, caminho)
+    const contra = (useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.turnos.contras ?? [])[0]
+    expect([contra?.oportunidade, contra?.tokenId]).toEqual([sombraId, mapa.token('Bastião Sentinela')])
+    const escudo = (SENTINELA_DE_QUALQUER.abas[ABA_DAS_TECNICAS] ?? []).find((cartao) => cartao.nome === 'Golpe de Escudo')
+    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: escudo?.id ?? '', armaId: null, alvos: [{ tokenId: sombraId, dano: 40 }], surpresa: false, perfurante: false, custo: null, acao: null, contraDe: contra?.golpeId ?? '' }
+    expect(useBatalhaStore.getState().motivoDoAgir(CENA_DO_MAPA, { tipo: 'mestre' }, null, pedido)).toBeNull()
+    const antes = mapa.recurso('Sombra', 'hp')
+    expect(useBatalhaStore.getState().agir(CENA_DO_MAPA, { tipo: 'mestre' }, null, pedido)).toBe(true)
+    mapa.ninguemReage()
+    expect(mapa.recurso('Sombra', 'hp')).toBeLessThan(antes)
+    // A linha não diz "fora do alcance": ninguém confirmou nada.
+    expect((useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.registro ?? []).some((linha) => linha.texto.includes('fora do alcance'))).toBe(false)
     mapa.fechar()
   })
 })
