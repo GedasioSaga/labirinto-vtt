@@ -10,6 +10,7 @@ import { CENA_DA_ARENA } from '../../lib/arena/tipos'
 import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
+import type { SeloDaBatalha } from '../../lib/batalha/combate'
 import type { LadoDaMira } from '../../lib/batalha/area'
 import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, rosaGuiada, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { armadilhasVistas } from '../../lib/batalha/zona'
@@ -226,6 +227,55 @@ describe('L7 (MOV) no mapa da aventura: a troca de lugar e a casa escolhida pela
     expect(casaNoMapa('Yume Substituta')).toEqual({ col: 5, row: 5 })
     desfazerNoMapa()
     expect(casaNoMapa('Yume Substituta')).toEqual({ col: 2, row: 3 })
+    mapa.fechar()
+  })
+})
+
+/**
+ * L7d (m) da "Ficou da L7c" (a sobra nº 6 da AGR): no mapa da aventura o agarrado vai junto. O Bastião segura a Sombra (o
+ * Agarrado com "arrasta", posto por ele); ele anda 3 casas no mapa, como o passo do jogador aceito pelo host (o mapa muda e o
+ * caminho soma), e a Sombra anda pelo Mover da mesa até colar nele, com a linha "arrastou" e o Desfazer.
+ */
+describe('L7d (m): o agarrado vai junto no mapa da aventura', () => {
+  it('o Bastião anda 3 casas e a Sombra agarrada vai até colar nele; o Desfazer a devolve; sem o Agarrado, ninguém vai junto', () => {
+    const mapa = entradaDoMapaDoMestre({ a: [{ ficha: bastiao.ficha, casa: { col: 2, row: 3 } }], b: [{ ficha: sombra.ficha, casa: { col: 3, row: 3 } }] }, { comAsCasas: true })
+    const casaNoMapa = (nome: string): CasaDaArena => {
+      const { tokens, grid } = useMapStore.getState().map
+      const token = tokens.find((candidato) => candidato.id === mapa.token(nome))
+      if (token === undefined) throw new Error(`${nome} não está no mapa`)
+      return { col: Math.floor(token.x / grid), row: Math.floor(token.y / grid) }
+    }
+    /** O passo do Bastião como o host o aceita: o mapa muda e o caminho soma; depois, quem ele segura vai junto. */
+    const bastiaoAnda = (ate: CasaDaArena): void => {
+      const { grid, tokens } = useMapStore.getState().map
+      const token = tokens.find((candidato) => candidato.id === mapa.token('Bastião'))
+      if (token === undefined) throw new Error('o Bastião não está no mapa')
+      const de = casaNoMapa('Bastião')
+      useMapStore.getState().setTokenPosition(token.id, token.x + (ate.col - de.col) * grid, token.y + (ate.row - de.row) * grid)
+      const casas = Array.from({ length: Math.abs(ate.row - de.row) }, (_, indice) => ({ col: de.col, row: de.row + Math.sign(ate.row - de.row) * (indice + 1) }))
+      useBatalhaStore.getState().somarCaminho(CENA_DO_MAPA, token.id, casas.length, casas)
+      useBatalhaStore.getState().arrastarOsAgarrados(CENA_DO_MAPA, token.id, casas.length, { tipo: 'mestre' })
+    }
+    const turnos = useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.turnos
+    const doBastiao = turnos?.cartas.find((carta) => carta.tokenId === mapa.token('Bastião'))?.personagemId
+    if (turnos === undefined || doBastiao === undefined || doBastiao === null) throw new Error('a batalha do mapa sem o Bastião')
+    const agarrado: SeloDaBatalha = { id: 'selo_l7d_agarrado', tokenId: mapa.token('Sombra'), nome: 'Agarrado', turnos: null, total: null, posPor: doBastiao, regras: { condId: 'cond_l7d_agarrado', tipo: 'negativa', deNovo: 'renova', agarra: { arrasta: true } } }
+    useBatalhaStore.setState((estado) => ({ cenas: { ...estado.cenas, [CENA_DO_MAPA]: { ...estado.cenas[CENA_DO_MAPA], turnos: { ...turnos, selos: [...(turnos.selos ?? []), agarrado] } } } }))
+
+    bastiaoAnda({ col: 2, row: 6 })
+    expect(casaNoMapa('Bastião')).toEqual({ col: 2, row: 6 })
+    expect(distancia(casaNoMapa('Sombra'), casaNoMapa('Bastião'))).toBe(1)
+    const linha = (useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.registro ?? []).find((candidata) => candidata.texto === 'Bastião arrastou Sombra')
+    expect(linha?.texto).toBe('Bastião arrastou Sombra')
+    expect(linha === undefined ? false : useBatalhaStore.getState().desfazer(CENA_DO_MAPA, linha.id, { tipo: 'mestre' })).toBe(true)
+    expect(casaNoMapa('Sombra')).toEqual({ col: 3, row: 3 })
+
+    // Sem o Agarrado (o selo saiu): o Bastião volta e a Sombra fica onde está.
+    const semOSelo = useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.turnos
+    if (semOSelo === undefined) throw new Error('a batalha do mapa acabou')
+    useBatalhaStore.setState((estado) => ({ cenas: { ...estado.cenas, [CENA_DO_MAPA]: { ...estado.cenas[CENA_DO_MAPA], turnos: { ...semOSelo, selos: (semOSelo.selos ?? []).filter((selo) => selo.id !== agarrado.id) } } } }))
+    bastiaoAnda({ col: 2, row: 3 })
+    expect(casaNoMapa('Sombra')).toEqual({ col: 3, row: 3 })
     mapa.fechar()
   })
 })

@@ -11,9 +11,10 @@ import { bonusDaRoupa } from '../lib/mochila/bonusDaRoupa'
 import { ID_DA_EQUIPE_DOS_JOGADORES, equipeDe } from '../lib/batalha/equipes'
 import { comLembretesDaVez, comLembretesDoMomento } from '../lib/batalha/passivas'
 import { lerJudgeNaCena, type JudgeNaCena } from '../lib/batalha/judge'
-import { zonaTestaQuemEntra } from '../lib/batalha/zona'
+import { casasDaMuralha, zonaTestaQuemEntra } from '../lib/batalha/zona'
+import { arrastadosPor } from '../lib/batalha/agarrao'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
-import { registrarAjuste as registrarAjusteNasLinhas, TIPOS_QUE_O_JOGADOR_DESFAZ } from '../lib/batalha/registro'
+import { registrarAjuste as registrarAjusteNasLinhas, TIPOS_QUE_O_JOGADOR_DESFAZ, type Reversao } from '../lib/batalha/registro'
 import {
   agilidadesDasCartas,
   cartaDaVez,
@@ -28,7 +29,7 @@ import { aplicarAjustes, NOME_DO_MESTRE } from '../lib/ajusteDaFicha'
 import { revelarCartao } from '../lib/habilidadeOculta'
 import type { Personagem } from '../lib/personagem'
 import type { DependenciasDaBatalha, InicioDaBatalha, BatalhaDaCena, AnuncioDaBatalha, BatalhaState } from './batalha/tipos'
-import { SEM_CAMINHOS, SEM_TRILHAS, CENA_NOVA, MESTRE, GASTO_ZERO, semACena, fichasDaMesa, comMudanca, cenasComOPersonagem } from './batalha/cena'
+import { SEM_CAMINHOS, SEM_TRILHAS, CENA_NOVA, MESTRE, GASTO_ZERO, semACena, fichasDaMesa, comMudanca, cenasComOPersonagem, nomeDoTokenNa, personagemDoTokenNa, type LinhaNova } from './batalha/cena'
 import { trocarEquipeNaMesa, textoDaTrocaDeEquipe } from './batalha/naMesa'
 import { linhasDaDecisaoDe, reacoesComTecnicaDe, golpesDaReversao, linhasJuntoDe } from './batalha/desfazer'
 import { criarNucleo } from './batalha/nucleo'
@@ -246,6 +247,28 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       // pela ponte do mapa (que chama o mesmo `recalcularAuras` no app); só com essa zona no chão, para as lutas sem ela
       // seguirem iguais. No app a ponte chama de novo no mesmo passo, e não testa outra vez: o `dentro` da zona já andou.
       if ((cenaDe(sceneKey)?.turnos.zonas ?? []).some(zonaTestaQuemEntra)) nucleo.recalcularAuras(sceneKey)
+    },
+
+    arrastarOsAgarrados: (sceneKey, tokenId, casas, autor) => {
+      const antes = cenaDe(sceneKey)
+      const quem = antes === undefined ? null : (personagemDoTokenNa(antes.turnos)(tokenId) ?? null)
+      if (antes === undefined || quem === null || mesa.deslocarToken === undefined || !(casas > 0)) return
+      const partes: Reversao[] = []
+      const arrastados: string[] = []
+      for (const id of arrastadosPor(antes.turnos.selos, quem)) {
+        if (id === tokenId) continue
+        // A Muralha de pé segura o arrastado como segura o empurrão (o mesmo caminho do Mover).
+        const feito = mesa.deslocarToken(sceneKey, id, { de: tokenId, rumo: 'perto', casas, muralha: casasDaMuralha(antes.turnos.zonas) })
+        if (feito === null || feito.casas === 0) continue
+        partes.push({ tipo: 'empurrao', tokenId: id, empurrao: { de: feito.de, para: feito.para, casas: feito.casas } })
+        arrastados.push(id)
+      }
+      // O mapa mudou: a cena da batalha pode ter andado (as auras); a linha entra na de agora.
+      const cena = cenaDe(sceneKey)
+      if (cena === undefined || arrastados.length === 0) return
+      const nomeDe = nomeDoTokenNa(cena.turnos, mesa.personagens())
+      const linha: LinhaNova = { tipo: 'selo', texto: `${nomeDe(tokenId)} arrastou ${arrastados.map(nomeDe).join(', ')}`, autor, tokenIds: [tokenId, ...arrastados], reversao: { tipo: 'composta', partes } }
+      gravarCena(sceneKey, comMudanca(cena, cena.turnos, linha))
     },
 
     ligada: (sceneKey) => Object.hasOwn(get().cenas, sceneKey),

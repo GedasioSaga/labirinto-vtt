@@ -837,6 +837,8 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   zerarCaminhos: pula(DO_MESTRE),
   /** B7: o andar do robô soma o caminho no Mov da vez (`andarNaMesa` em lutaAutomatica.ts). */
   somarCaminho: NO_MAPA,
+  /** L7d (m): o arrastado anda até colar em quem segura no mapa da aventura; o andar do robô leva o dele junto (`andarNaMesa`), como a Arena. */
+  arrastarOsAgarrados: pula('o agarrado que vai junto no mapa da aventura: o andar do robô já leva o arrastado dele (andarNaMesa)'),
   ligada: MOTOR,
   reset: pula('zerar a store inteira: só o app, ao trocar de aventura'),
   retomar: pula('retomar a batalha salva: a luta de teste volta pela luta gravada dela'),

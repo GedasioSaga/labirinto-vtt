@@ -567,6 +567,21 @@ interface PendingAltClone {
 const ALT_CLONE_DRAG_SCREEN_PX = MARQUEE_DRAG_THRESHOLD_SCREEN_PX
 
 /**
+ * L7d (m) do laboratório: o mestre soltou, na batalha, a ficha que segura alguém (o Agarrado com "arrasta"): o agarrado
+ * vai junto até colar nela, pelo Mover da mesa, com a linha "arrastou" e o Desfazer dela (o Ctrl+Z do mestre volta só a
+ * ficha que ele arrastou). `antes` = o mapa do começo do arrasto. Fora da batalha, ou sem andar uma casa: nada.
+ */
+function arrastarOsAgarradosDoMestre(antes: MapData, tokenId: string | null): void {
+  const depois = useMapStore.getState().map
+  const de = tokenId === null ? undefined : antes.tokens.find((token) => token.id === tokenId)
+  const para = tokenId === null ? undefined : depois.tokens.find((token) => token.id === tokenId)
+  if (tokenId === null || de === undefined || para === undefined || !(depois.grid > 0)) return
+  const casas = Math.round(Math.max(Math.abs(para.x - de.x), Math.abs(para.y - de.y)) / depois.grid)
+  const sceneKey = useAdventureStore.getState().activeSceneId ?? depois.id
+  if (casas > 0 && useBatalhaStore.getState().ligada(sceneKey)) useBatalhaStore.getState().arrastarOsAgarrados(sceneKey, tokenId, casas, { tipo: 'mestre' })
+}
+
+/**
  * Abaixo disto (px de mundo) o passo é resto de ponto flutuante, não
  * movimento: presa no encaixe, a peça receberia um passo de 1e-13 a cada
  * pointermove, e cada um refaria o desenho do mapa à toa.
@@ -8695,6 +8710,7 @@ function PixiCanvasDoContexto({
         // usaram as variantes *Live (sem histórico).
         if (mode === 'dragging-token' && tokenDragSnapshot) {
           useMapStore.getState().commitDragHistory(tokenDragSnapshot)
+          arrastarOsAgarradosDoMestre(tokenDragSnapshot, draggingTokenId)
         }
         // Soltou a ficha: ela assenta na mesa. Sem arrasto de verdade, nada levantou e nada anima.
         if (mode === 'dragging-token') {
@@ -8924,6 +8940,7 @@ function PixiCanvasDoContexto({
         // comentário completo no pointerup.
         if (mode === 'dragging-token' && tokenDragSnapshot) {
           useMapStore.getState().commitDragHistory(tokenDragSnapshot)
+          arrastarOsAgarradosDoMestre(tokenDragSnapshot, draggingTokenId)
         }
         // Mesmo assentar do pointerup: soltar fora do canvas também larga a ficha.
         if (mode === 'dragging-token') {

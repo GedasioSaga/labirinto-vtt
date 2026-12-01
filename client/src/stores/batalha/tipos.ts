@@ -85,6 +85,12 @@ export interface BatalhaState {
   zerarCaminhos: (sceneKey: string) => void
   /** A sessão do host aceitou `blocos` para a ficha nesta cena, andando `casas`. Cena fora de batalha: nada. */
   somarCaminho: (sceneKey: string, tokenId: string, blocos: number, casas?: readonly Casa[]) => void
+  /**
+   * L7d (m), no mapa da aventura: quem segura (`tokenId`) já andou `casas` casas; cada agarrado com "arrasta" anda pelo Mover
+   * da mesa (`deslocarToken`, "perto" de quem segura) até colar nele, com a linha "arrastou" e o Desfazer. A Arena e o treino
+   * levam o arrastado no próprio andar (`comOsArrastados`). Nenhum agarrado, ou a mesa sem Mover: nada.
+   */
+  arrastarOsAgarrados: (sceneKey: string, tokenId: string, casas: number, autor: AutorDaAcao) => void
   /** A cena está em batalha? */
   ligada: (sceneKey: string) => boolean
   /** Sala fechada: nenhuma cena em batalha. */

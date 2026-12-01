@@ -1150,10 +1150,16 @@ function App() {
         getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
         // O passo vai à store que tem a cena (a mesma cena nunca está nas duas).
         // Na DBT a linha leva o jogador que andou, para o Desfazer dele valer.
-        onBatalhaAndou: (sceneKey, tokenId, blocos, casas, jogador) =>
-          useBatalhaStore.getState().ligada(sceneKey)
-            ? useBatalhaStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas)
-            : useBatalhaDBTStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas, { tipo: 'jogador', ...jogador }),
+        onBatalhaAndou: (sceneKey, tokenId, blocos, casas, jogador) => {
+          if (!useBatalhaStore.getState().ligada(sceneKey)) {
+            useBatalhaDBTStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas, { tipo: 'jogador', ...jogador })
+            return
+          }
+          useBatalhaStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas)
+          // L7d (m): o agarrado vai junto. A sessão chama aqui ANTES de a ponte pôr a ficha no lugar novo (o `applyMove`, na
+          // mesma tarefa); a vez seguinte da fila já a lê no lugar novo, e o arrastado anda até colar nela.
+          queueMicrotask(() => useBatalhaStore.getState().arrastarOsAgarrados(sceneKey, tokenId, casas.length, { tipo: 'jogador', ...jogador }))
+        },
         // B6: o caminho andado vai a cada jogador recortado pelo host (o dele inteiro, o do colega só à vista).
         getCaminhosDaBatalha: (sceneKey) => useBatalhaStore.getState().cenas[sceneKey] ?? useBatalhaDBTStore.getState().cenas[sceneKey] ?? null,
         // BATALHA F1 (S1): a ordem dos turnos, o registro e as regras; o host recorta para cada jogador.
