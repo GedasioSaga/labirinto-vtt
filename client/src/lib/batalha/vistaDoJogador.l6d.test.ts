@@ -15,7 +15,7 @@ import { vistaParaJogador, type ContextoDoJogador } from './vistaDoJogador'
 const YUME = 'p_yume'
 const ROSA = 'p_rosa'
 const personagens = [
-  { ...yume.ficha, id: YUME, tipo: 'pc' as const }, // as const: o literal do tipo da ficha, não conversão
+  { ...yume.ficha, id: YUME, tipo: 'jogador' as const }, // as const: o literal do tipo da ficha, não conversão
   { ...rosa.ficha, id: ROSA, tipo: 'npc' as const },
 ]
 const equipes: Equipe[] = [
