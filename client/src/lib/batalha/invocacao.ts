@@ -873,9 +873,10 @@ export function membrosDoBando(turnos: Pick<TurnosDaCena, 'invocados'>, carta: P
  * `nomeDoBando` = o texto da carta ("Bando de Ryoko"). Nada a mudar = o MESMO objeto.
  */
 export function comBandosEmDia(turnos: TurnosDaCena, nomeDoBando: (donoTokenId: string) => string): TurnosDaCena {
-  const donos = [...new Set((turnos.invocados ?? SEM_INVOCADOS).map((invocado) => invocado.donoTokenId))]
-  let novos = turnos
-  for (const carta of turnos.cartas) {
+  // L6f: o erguido entra e sai do bando antes (a carta do bando dele nasce ou some logo abaixo, como a do invocado).
+  let novos = comErguidosEmDia(turnos)
+  const donos = [...new Set((novos.invocados ?? SEM_INVOCADOS).map((invocado) => invocado.donoTokenId))]
+  for (const carta of novos.cartas) {
     if (carta.bando === undefined || donos.includes(carta.bando.donoTokenId) || carta.id === turnos.vez) continue
     novos = removerCarta(novos, carta.id)?.turnos ?? novos
   }
@@ -890,6 +891,63 @@ export function comBandosEmDia(turnos: TurnosDaCena, nomeDoBando: (donoTokenId: 
     novos = inserirCarta(novos, carta, depoisDoDono < 0 ? undefined : depoisDoDono)
   }
   return novos
+}
+
+/**
+ * L6f (LAD, o Erguer): os erguidos em dia com os selos. O selo marcado (`SeloDaBatalha.erguido`) com quem pôs na ordem =
+ * as cartas próprias da ficha saem (guardadas, com o lugar) e ela entra em `invocados`, no bando de quem pôs; o selo fora
+ * (ou sem a marca) = ela sai do bando e as cartas voltam ao lugar. Com uma carta dela com a vez, espera a vez passar.
+ * Chamada só por `comBandosEmDia`, que cuida da carta do bando. Nada a mudar = o MESMO objeto.
+ */
+export function comErguidosEmDia(turnos: TurnosDaCena): TurnosDaCena {
+  let novos = turnos
+  for (const invocado of turnos.invocados ?? SEM_INVOCADOS) {
+    const { erguido } = invocado
+    if (erguido === undefined || (turnos.selos ?? []).some((selo) => selo.id === erguido.seloId && selo.erguido !== undefined)) continue
+    novos = { ...novos, invocados: (novos.invocados ?? SEM_INVOCADOS).filter((candidato) => candidato.tokenId !== invocado.tokenId) }
+    for (const lugar of erguido.cartas) novos = inserirCarta(novos, lugar.carta, indiceContandoSoAsDeFicha(novos.cartas, lugar.indice))
+  }
+  for (const selo of turnos.selos ?? []) {
+    const { erguido, posPor } = selo
+    if (erguido === undefined || posPor === undefined || (novos.invocados ?? SEM_INVOCADOS).some((invocado) => invocado.tokenId === selo.tokenId)) continue
+    const dono = novos.cartas.find((carta) => carta.personagemId === posPor && carta.bando === undefined)
+    const proprias = novos.cartas.filter((carta) => carta.tokenId === selo.tokenId && carta.bando === undefined)
+    const primeira = proprias[0]
+    if (dono === undefined || primeira === undefined || primeira.personagemId === null || proprias.some((carta) => carta.id === novos.vez)) continue
+    const cartas: CartaNoLugar[] = proprias.map((carta) => ({ carta, indice: novos.cartas.filter((outra) => outra.bando === undefined).findIndex((outra) => outra.id === carta.id) }))
+    for (const carta of proprias) novos = removerCarta(novos, carta.id)?.turnos ?? novos
+    const membro: InvocadoNaBatalha = {
+      tokenId: selo.tokenId,
+      personagemId: primeira.personagemId,
+      donoTokenId: dono.tokenId,
+      donoPersonagemId: posPor,
+      cartaoId: selo.cartaoId ?? '',
+      opcao: '',
+      ultra: false,
+      nome: primeira.nome ?? '',
+      blocos: erguido.blocos,
+      // O dano do invocado é o da ficha temporária; o erguido joga com as técnicas da própria ficha (`membroNaVez`).
+      dano: 0,
+      pedidoId: '',
+      linhaDoPedido: '',
+      linhaId: '',
+      // Quem comanda quem pôs comanda o erguido (o jogador do PJ que ergueu; o mestre, no NPC), como no "Luta por quem pôs".
+      comanda: 'dono',
+      erguido: { seloId: selo.id, cartas },
+    }
+    novos = { ...novos, invocados: [...(novos.invocados ?? SEM_INVOCADOS), membro] }
+  }
+  return novos
+}
+
+/** L6f: o índice em `cartas` que deixa `indice` cartas que não são de bando antes (a carta do bando nasce e some no meio). */
+function indiceContandoSoAsDeFicha(cartas: readonly CartaDaOrdem[], indice: number): number {
+  let deFicha = 0
+  for (let posicao = 0; posicao < cartas.length; posicao++) {
+    if (deFicha >= indice) return posicao
+    if (cartas[posicao]?.bando === undefined) deFicha++
+  }
+  return cartas.length
 }
 
 /**

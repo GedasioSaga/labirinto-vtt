@@ -58,7 +58,8 @@ import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import { textoDoDisparo } from '../../lib/condicoes/gatilho'
 import type { BatalhaState } from './tipos'
-import { comMudanca, MESTRE, type EfeitoNovo, nomeDoTokenNa, personagemDoTokenNa, quemNaFicha } from './cena'
+import { comMudanca, MESTRE, type EfeitoNovo, nomeDoBandoNa, nomeDoTokenNa, personagemDoTokenNa, quemNaFicha } from './cena'
+import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { mexerNaFicha, reversaoDaFicha, tirarPastilhasNaMesa } from './naMesa'
 import type { NucleoDaBatalha } from './nucleo'
 
@@ -761,7 +762,9 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const daPersonagem = depois === null && antes.daPastilha === true && personagemId !== null ? tirarDaFichaPeloEspelho(mesa, personagemId, antes.nome) : null
     const partes = [doSelo, ...(daFicha === null ? [] : [daFicha]), ...(daPersonagem === null ? [] : [daPersonagem.parte])]
     const reversao: Reversao = partes.length === 1 ? doSelo : { tipo: 'composta', partes }
-    gravarCena(sceneKey, comMudanca(cena, { ...cena.turnos, selos }, { tipo: 'selo', texto, tokenIds: [antes.tokenId], reversao }))
+    // L6f: tirar o selo do Erguer devolve o erguido às cartas dele (e o Desfazer da linha, pelo `desfazerLinha`, o põe de volta no bando).
+    const turnos = comBandosEmDia({ ...cena.turnos, selos }, nomeDoBandoNa(cena.turnos, personagens))
+    gravarCena(sceneKey, comMudanca(cena, turnos, { tipo: 'selo', texto, tokenIds: [antes.tokenId], reversao }))
     return true
   }
 

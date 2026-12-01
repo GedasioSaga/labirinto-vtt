@@ -5,6 +5,7 @@
  */
 import {
   ARMAS_NA_BATALHA_MAX,
+  BLOCOS_DO_INVOCADO_MAX,
   chaveDaVez,
   combateVazio,
   CONTRAS_MAX,
@@ -29,7 +30,7 @@ import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { soltosPeloDano } from '../../lib/batalha/agarrao'
-import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
 import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
@@ -50,6 +51,7 @@ import {
   textoDoGolpe,
   ctxDoItem,
   alcanceDaMira,
+  acoesDaCarta,
   type ContextoDoGolpe,
 } from '../../lib/batalha/golpe'
 import { linhaComOGasto, sobraDoUso, textoDoGasto } from '../../lib/batalha/itemNaBatalha'
@@ -112,6 +114,26 @@ import type { NucleoDaBatalha, TecnicaForaDaVezNoNucleo } from './nucleo'
 import type { FormasDaBatalha } from './formas'
 import { comOSelado, type SelosDaBatalha } from './selos'
 import { tirarDaFichaPeloEspelho } from './condicoesNaFicha'
+
+/**
+ * L6f (LAD, o Erguer): o reviver que pôs o "Luta por quem pôs" no caído que levantou marca esse selo (`erguido`), com o
+ * movimento da carta dele por vez; `comBandosEmDia` o põe no bando de quem pôs. Sem o selo dessa técnica, nada muda.
+ */
+function comOErguidoMarcado(
+  turnos: TurnosDaCena,
+  de: { tokenId: string; quemPos: string | null; cartaoId: string | null; ficha: Personagem | null; sistema: SistemaDeRpg; regras: ContextoDoGolpe['regras'] },
+): TurnosDaCena {
+  const { quemPos, cartaoId } = de
+  const selo = (turnos.selos ?? []).find((candidato) => candidato.tokenId === de.tokenId && candidato.posPor === quemPos && candidato.cartaoId === cartaoId && seloComBloqueio(candidato, 'lutaPorQuemPos'))
+  const carta = turnos.cartas.find((candidata) => candidata.tokenId === de.tokenId && candidata.bando === undefined)
+  if (quemPos === null || selo === undefined || carta === undefined) return turnos
+  // O movimento de uma vez inteira dela (sem o gasto da última vez): o limite que a carta própria teria. Sem limite (a ficha
+  // sem rank de Agilidade) = o teto do invocado, o maior movimento fixo que o bando aceita.
+  const limite = acoesDaCarta({ turnos: { ...turnos, gastos: {}, extras: {} }, carta, personagem: de.ficha, sistema: de.sistema, regras: de.regras }).blocos.limite
+  const blocos = limite ?? BLOCOS_DO_INVOCADO_MAX
+  const selos = (turnos.selos ?? []).map((candidato) => (candidato.id === selo.id ? { ...candidato, erguido: { blocos } } : candidato))
+  return { ...turnos, selos }
+}
 
 function novoIdDeGolpe(): string {
   return `golpe_${crypto.randomUUID()}`
@@ -1376,6 +1398,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           if (voltou !== null) partes.push(...reversaoDaFicha(alvo.personagemId, voltou))
           const coube = Math.min(volta, vidaDoAlvo.maximo - vidaDoAlvo.atual)
           golpe = golpeComOAlvo(golpe, { ...alvo, nota: `levantou com ${coube} de vida` })
+          novos = comOErguidoMarcado(novos, { tokenId: alvo.tokenId, quemPos: carta.personagemId, cartaoId: pedido.tipo === 'habilidade' ? pedido.cartaoId : null, ficha: fichaDoAlvo ?? null, sistema: ctx.sistema, regras: ctx.regras })
         }
       }
       // Fase 5: a cura em quem usa (o golpe que cura quem bate), depois dos alvos; recusada, nada sai.
@@ -1444,10 +1467,11 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const rastreado = rastrear(novos, efeitos, [...partes, ...seguintes.flatMap((parte) => parte.partes)], golpesDaLinha)
     partes.push(...rastreado.partes)
     novos = rastreado.turnos
-    // Invocação (decisão 9): o invocado que o dano levou a 0 sai do mapa e do bando.
+    // Invocação (decisão 9): o invocado que o dano levou a 0 sai do mapa e do bando. L6f: sempre em dia (o Erguer marca o
+    // selo e o erguido entra no bando na mesma linha; a limpeza que tira o selo o devolve às cartas dele); nada a mudar = o mesmo.
     const caidos = semOsCaidos(mesa, sceneKey, novos)
     partes.push(...caidos.partes)
-    novos = caidos.partes.length === 0 ? caidos.turnos : comBandosEmDia(caidos.turnos, nomeDoBandoNa(caidos.turnos, mesa.personagens()))
+    novos = comBandosEmDia(caidos.turnos, nomeDoBandoNa(caidos.turnos, mesa.personagens()))
     // Tipos de habilidade F3: o dano dos alvos sem reação (e o custo de HP) pode levar alguém abaixo do gatilho de vida.
     const lembrados = lembrarDepoisDoDano(novos)
     partes.push(...partesDosLembretes(lembrados))

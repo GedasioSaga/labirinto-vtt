@@ -207,7 +207,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       const cena = Object.hasOwn(cenas, sceneKey) ? cenas[sceneKey] : undefined
       // Invocação (decisão 10): o fim da batalha tira os invocados e os personagens temporários (nada vai ao bestiário).
       // Primeiro os da lista; depois a varredura pela marca pega o que sobrou (token tirado à mão, pendência perdida).
-      for (const invocado of cena?.turnos.invocados ?? []) mesa.tirarInvocado?.(sceneKey, invocado.personagemId, invocado.tokenId)
+      // L6f: o erguido é a ficha de verdade (o Brakka erguido pelo Morvath): fica, com o dano que levou.
+      for (const invocado of cena?.turnos.invocados ?? []) if (invocado.erguido === undefined) mesa.tirarInvocado?.(sceneKey, invocado.personagemId, invocado.tokenId)
       mesa.limparInvocados?.(sceneKey)
       // COMPANION: o token criado para a batalha sai; a ficha (com o dano que levou) fica.
       tirarOsCompanions(sceneKey, cena?.turnos)
@@ -265,7 +266,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
 
     encerrarSalva: (sceneKey, cena) => {
       if (Object.hasOwn(get().cenas, sceneKey)) return
-      for (const invocado of cena.turnos.invocados ?? []) mesa.tirarInvocado?.(sceneKey, invocado.personagemId, invocado.tokenId)
+      for (const invocado of cena.turnos.invocados ?? []) if (invocado.erguido === undefined) mesa.tirarInvocado?.(sceneKey, invocado.personagemId, invocado.tokenId)
       mesa.limparInvocados?.(sceneKey)
       tirarOsCompanions(sceneKey, cena.turnos)
       fimDaBatalhaNasFichas(cena.turnos)

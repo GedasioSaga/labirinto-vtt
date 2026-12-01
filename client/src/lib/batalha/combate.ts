@@ -8,7 +8,7 @@ import type { CdDaDisputa } from './disputa'
 import type { MudancaDoAlcance } from './alcance/condicoes'
 import type { RespostasDoPedido } from './perguntaNaHora'
 import type { PedidoDeAjuda, ValeEmDoGolpe } from './requisitos/modelo'
-import type { AutorDaAcao } from './turnos'
+import type { AutorDaAcao, CartaNoLugar } from './turnos'
 import type { FatosDoGolpe } from './valeEm'
 import type { CategoriaDoTeste, CondicaoDaPeca, DesvioDoInvocado, DuracaoDoInvocado, MoldeDoInvocado } from './mecanica/pecas'
 
@@ -418,6 +418,13 @@ export interface InvocadoNaBatalha {
   comanda?: 'dono'
   /** L2: quanto dura (ausente = até o fim da batalha ou a vida acabar). */
   dura?: DuracaoNaBatalha
+  /**
+   * L6f (LAD, o Erguer): não é invocado, é a ficha de verdade erguida por um reviver com o "Luta por quem pôs" (o selo
+   * `seloId`, marcado com `SeloDaBatalha.erguido`). Age na carta do bando de quem a ergueu; as cartas próprias saíram da
+   * ordem e voltam quando o selo sai (`comErguidosEmDia`), cada uma no lugar (o `indice` conta só as cartas que não são de
+   * bando). Nunca sai do mapa nem é apagada: cair de novo tira o selo (`semOsCaidos`) e o fim da luta a pula.
+   */
+  erguido?: { seloId: string; cartas: readonly CartaNoLugar[] }
 }
 
 /**
@@ -1066,6 +1073,12 @@ export interface SeloDaBatalha {
    * (`regras.guarda`: a parte do dano vai para ele). Ausente = conta na vez de quem tem. Só do host.
    */
   posPor?: string
+  /**
+   * L6f (LAD, o Erguer): o "Luta por quem pôs" que um reviver pôs no caído que levantou. Com quem pôs na ordem, a ficha
+   * erguida sai das cartas dela e age na carta do bando dele (`comErguidosEmDia`), com `blocos` de movimento por vez (o
+   * limite da carta dela, lido ao erguer). O Desfazer do selo leva a marca junto. Só do host.
+   */
+  erguido?: { blocos: number }
   /**
    * D7: é o selo da técnica "Ligar e manter" ligada, no dono (`donoId` + `cartaoId`): nasce ao ligar e
    * sai ao desligar; aparece nas passivas ativas como o de toda passiva. Só do host.

@@ -239,6 +239,16 @@ export function semOsCaidos(mesa: MesaDaBatalha, sceneKey: string, turnos: Turno
   for (const invocado of turnos.invocados ?? []) {
     const personagem = personagens.find((candidato) => candidato.id === invocado.personagemId)
     const vida = personagem === undefined ? null : vidaDoPersonagem(personagem, recurso)
+    // L6f: o erguido que cai de novo não sai do mapa nem é apagado: perde o selo do Erguer (com Desfazer na linha do dano) e
+    // `comBandosEmDia` o devolve, caído, às cartas dele.
+    const { erguido } = invocado
+    if (erguido !== undefined) {
+      const selo = novos.selos?.find((candidato) => candidato.id === erguido.seloId)
+      if (vida === null || vida.atual > 0 || selo === undefined) continue
+      novos = { ...novos, selos: (novos.selos ?? []).filter((candidato) => candidato.id !== selo.id) }
+      partes.push({ tipo: 'selo', seloId: selo.id, antes: selo })
+      continue
+    }
     // L2 (laboratório §3.2, "Saída"): o da peça com "some quando o dono cai" sai no mesmo passo do cair do dono.
     const dono = invocado.someComODono === true ? personagens.find((candidato) => candidato.id === invocado.donoPersonagemId) : undefined
     const vidaDoDono = dono === undefined ? null : vidaDoPersonagem(dono, recurso)
