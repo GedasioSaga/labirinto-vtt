@@ -222,11 +222,11 @@ test('falta uma peça: sem ela o mecanismo monta mas não gira, e o host recusa 
   await alavanca.click()
   await expect(moldura.locator('.fch-mec__status')).toHaveText(`Montou, mas não gira: falta ${PECA}.`, { timeout: ESPERA })
 
-  // Ela não tem a peça: encaixa "da mochila", a placa gira, e o host confere e recusa.
-  await moldura.getByRole('button', { name: `Encaixar ${PECA} (da mochila)` }).click()
-  await alavanca.click()
-  await expect(moldura, 'o host deveria recusar: a ficha não tem a peça').toContainText('Falta uma peça no mecanismo. Ache-a e tente de novo.', { timeout: ESPERA })
-  await moldura.getByRole('button', { name: 'Fechar' }).click()
+  // Ela não tem a peça (G1): a tela diz antes de jogar e o "Encaixar" fica desligado; a recusa do host no "venceu"
+  // continua provada em net/fechaduraNoHost.test.ts.
+  await expect(moldura, 'a tela deveria dizer antes de jogar que a peça não está na mochila').toContainText(`${PECA} não está na sua mochila: sem ela a porta não abre.`)
+  await expect(moldura.getByRole('button', { name: `Encaixar ${PECA} (da mochila)` })).toBeDisabled()
+  await moldura.getByRole('button', { name: 'Desistir' }).click()
   await expect(moldura).toBeHidden()
   await expect(tentarAbrir, 'a porta continua trancada').toBeVisible({ timeout: ESPERA })
 })
