@@ -120,7 +120,8 @@ test('pela ficha: o seletor "Camada" move num passo; Ctrl+Z volta, Ctrl+Shift+Z 
   // A sala ainda desenha na camada padrão: o seletor se desliga e diz por quê; o teto dela muda sozinho.
   await selecionar(page, [{ kind: 'region', id: 'r1' }])
   await expect(seletor(page)).toBeDisabled()
-  await expect(page.getByText('Desenha na camada padrão por enquanto.')).toBeVisible()
+  // L11: o motivo mudou de texto em 0250b04b7 (MOTIVO_CAMADA_PADRAO, lib/camadas/mover.ts).
+  await expect(page.getByText('Sala e texto ficam sempre na camada deles.')).toBeVisible()
 })
 
 test('pelo menu: clique direito na seleção, "Mover para camada ›", dois itens num passo só; teclado abre e fecha', async ({ page }) => {
@@ -131,6 +132,10 @@ test('pelo menu: clique direito na seleção, "Mover para camada ›", dois iten
   const menu = page.getByRole('menu', { name: '2 itens selecionados' })
   await expect(menu).toBeVisible()
   const pai = menu.getByRole('menuitem', { name: 'Mover para camada' })
+  // L11: com ficha na seleção, o menu abre com o foco na "Vida ›" (o mais usado, MenuDaSelecao.tsx); a seta para baixo
+  // anda pelos itens até o "Mover para camada".
+  await expect(menu.getByRole('menuitem', { name: /^Vida/ })).toBeFocused()
+  for (let passo = 0; passo < 8 && !(await pai.evaluate((item) => item === document.activeElement)); passo++) await page.keyboard.press('ArrowDown')
   await expect(pai).toBeFocused()
 
   // Teclado: seta direita abre com o foco na atual (marcada); seta esquerda fecha só o submenu.
@@ -175,8 +180,14 @@ test('arrastando a linha da lista para a camada: o alvo acende na pausa; travada
     const secao = page.getByRole('button', { name: nome, exact: true })
     if ((await secao.getAttribute('aria-expanded')) !== 'true') await secao.click()
   }
+  // L11: a página Cena ganhou seções acima das Camadas (o "Chão do mapa" nasce aberto) e a linha da Decoração caiu
+  // abaixo da janela; fechado o Chão, a linha da Ana e a lista das camadas cabem juntas, sem rolar no meio do arrasto.
+  const chao = page.getByRole('button', { name: 'Chão do mapa', exact: true })
+  if ((await chao.getAttribute('aria-expanded')) === 'true') await chao.click()
   const linhaDaAna = page.locator('[data-objeto]').filter({ hasText: 'Ana' })
-  await expect(linhaDaAna).toBeVisible()
+  await expect(linhaDaAna).toBeInViewport()
+  await expect(linhaDaCamada(page, 'decoracao')).toBeInViewport()
+  await expect(linhaDaCamada(page, 'objetos')).toBeInViewport()
 
   // Arrasto pelo mouse, quadro a quadro, sem rolar o livro no meio: rolar entre o apertar e o primeiro
   // movimento tira a linha de baixo do ponteiro antes de o arrasto nativo começar (a janela é alta para caber tudo).
