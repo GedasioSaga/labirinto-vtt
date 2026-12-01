@@ -88,7 +88,7 @@ Cada tipo tem a **sua pasta**, já criada com o lugar de cada coisa — `client/
 7. Arrombar "cansa" = a ficha espera N s (10 s) antes da próxima tentativa nesta porta; o cansaço mora na sessão do host.
 8. "Testar a fechadura" do mestre é local, sem consequência.
 9. Tipo "De mentira" para as provas do núcleo, fora do editor.
-10. A linha "no registro" do mestre é o aviso do puzzle (toast); sem "Ver" para a fechadura.
+10. A linha "no registro" do mestre é o aviso do puzzle (toast); sem "Ver" para a fechadura. Substituída na G1: o aviso ganhou "Ver" e a tentativa fica na página Jogos.
 
 ## FORA DO ARTEFATO: sobreposição com a "fechadura com segredo" do pino (achada na F0)
 
@@ -102,9 +102,9 @@ A **Senha** (tipo 3) e o **Cofre de disco** (tipo 4, parecido com os volantes) d
 - [ ] `DoorState.fechadura` e `Pin.fechadura` (a forma pública do pino no recorte) têm o mesmo nome em objetos diferentes; renomear um deles se confundir.
 
 - [x] Telas, lógica e robôs dos 6 tipos (G1, G2, G3), com as 7 camadas do teste de jogos. Feitas nas F1 a F6 e juntadas na F7 (seção "Junção"); a camada 7 (o dono joga) segue aberta.
-- [ ] Arrombar: a Força da ficha alarga a janela (o tipo lê a Força; o núcleo ainda não passa a ficha à tela).
-- [ ] Mecanismo: mostrar ao jogador se a ficha tem a peça antes de jogar (hoje o host recusa só no "venceu").
-- [ ] Registro persistente das tentativas na página Jogos (hoje é o aviso).
+- [x] Arrombar: a Força da ficha alarga a janela. Feito na G1 (`7538d8b97`), com a Agilidade no Lock pick e a Percepção no Cofre; ver "G1".
+- [x] Mecanismo: mostrar ao jogador se a ficha tem a peça antes de jogar. Feito na G1 (`7538d8b97`).
+- [x] Registro das tentativas na página Jogos. Feito na G1 (`1395178be`), na memória da sessão do app (gravar em disco ficou aberto, ver "G1").
 - [ ] Desenho da fechadura no mapa (cadeado, teclado, disco) em `pixi/drawDoors.ts`.
 
 ## Estado
@@ -479,9 +479,9 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 **Pendências com dono (nada fica para trás; juntadas das F0 a F6):**
 
 - [ ] **O dono joga (camada 7)**, os 6 tipos: é o teste que decide. Os números a ajustar estão nas seções de cada tipo.
-- [ ] Núcleo: o atributo da ficha não chega à tela (`PropsDaTela`). A lógica já aceita: a Força alarga a zona do Arrombar, a Agilidade a janela do Lock pick, a Percepção a do Cofre. Faltam a opção "O atributo ajuda" na Fechadura e no editor e a ficha em `PropsDaTela`/`FechaduraDoJogador`.
-- [ ] Núcleo: Mecanismo mostrar antes de jogar se a ficha tem a peça (hoje o host recusa no "venceu").
-- [ ] Núcleo: registro gravado das tentativas na página Jogos (hoje é o aviso).
+- [x] (G1, `7538d8b97`) Núcleo: o atributo da ficha não chega à tela (`PropsDaTela`). A lógica já aceita: a Força alarga a zona do Arrombar, a Agilidade a janela do Lock pick, a Percepção a do Cofre. Faltam a opção "O atributo ajuda" na Fechadura e no editor e a ficha em `PropsDaTela`/`FechaduraDoJogador`.
+- [x] (G1, `7538d8b97`) Núcleo: Mecanismo mostrar antes de jogar se a ficha tem a peça (hoje o host recusa no "venceu").
+- [x] (G1, `1395178be`) Núcleo: registro das tentativas na página Jogos (hoje é o aviso).
 - [ ] Desenho da fechadura no mapa (cadeado, teclado, disco, selo) em `pixi/drawDoors.ts`.
 - [ ] Senha: travar por tempo ou por rodadas (campo novo, host e batalha).
 - [ ] Cofre: "Combinação do mestre" (o mestre escreve os números; um bilhete no mapa pode dá-la); pede decidir onde mora o segredo.
@@ -490,8 +490,37 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 - [ ] `DoorState.fechadura` e `Pin.fechadura` têm o mesmo nome em objetos diferentes.
 - [ ] Leitor de tela: o aviso falado chega tarde nos jogos de reação (Lock pick, Cofre, Arrombar); nenhum tipo foi testado com leitor de verdade.
 - [ ] O render offline do som não passa pelo abafador de 4 kHz do app (no app sai um pouco mais escuro que o `.wav`).
-- [ ] Não passados no navegador: o arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo; o caso sem Lock pick, a quebra, o TRAVADO da Senha e o "Cansa" ficam nos testes de unidade do host.
+- [x] (G1, `a1117fed1`) Passados no navegador: a quebra do Lock pick e o caso sem Lock pick, o TRAVADO da Senha e o "Cansa".
+- [ ] Não passados no navegador: o arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (sobrou da G1, ver lá).
 - [ ] Mecanismo: o foco do teclado poderia ir ao primeiro eixo quando a peça é pega.
 - [ ] Lock pick: o tremor usa um ease-out na animação inteira (o defeito que a Senha mediu e consertou); vale medir igual.
 - [ ] O relógio quase nunca pesa nos tipos com relógio (medianas de 2 a 16 s contra 45, 60 e 90 s): se o dono quiser pressão de tempo, basta baixar o `limiteMs`.
 - [ ] Fora do recorte: o projeto e2e (`tsconfig.e2e.json`) tem o TS2589 em `e2e/task-meio-termo-mesas.spec.ts:69`, de outra área.
+
+## G1: pendências do núcleo (30/11/2026)
+
+Feito, item por item do auditor:
+
+1. **O portão do Mecanismo sujava as provas.** `client/e2e/fechadura-mecanismo-abrir.spec.ts` grava os 3 prints só com `LAB_FOLHA=1`, como os outros 5 specs. Os 3 png reescritos às 21:03 (semente sorteada; o `tela-2` mostrava a manivela grande passando da borda) voltaram aos da F2, que já estavam no git (decisão do Claude: reverter; o defeito do print virou o item 5). Commit `b1321608f`.
+2. **O atributo da ficha chega à tela.** A porta guarda qual atributo ajuda (`Fechadura.atributo`: ausente = o do tipo, Agilidade no Lock pick, Percepção no Cofre, Força no Arrombar; `false` = nenhum; um nome = outro atributo). No editor, "O atributo da ficha ajuda" e "Qual atributo". A tela do jogador acha o valor na ficha dele (nome ou sigla no sistema da mesa, sem acento, base + modificador: `lib/fechaduras/atributo.ts`), a moldura diz "Força 30: zona 25% maior." e cada tela passa `alargarDoAtributo` à lógica. O Cofre passou a aceitar o alargar (`criarPartida(..., { alargar })`). Teste `lib/fechaduras/atributo.test.ts`, visto vermelho: `AssertionError: expected 275 to be close to 330` (o Cofre ignorava o alargar) e `expected { tipo: 'arrombar', …(1) } to deeply equal { tipo: 'arrombar', …(2) }` (o disco perdia o atributo). Commit `7538d8b97`.
+3. **O registro das tentativas.** Toda tentativa que o host confere (abriu, não abriu, quebrou o lock pick, senha errada, travou, barulho) vira uma linha em "Tentativas nas fechaduras", na página Jogos (lista, embaixo das abas), a mais nova em cima, com quem, o tipo, a cena e o que aconteceu; o aviso da fechadura ganhou "Ver", que abre essa página. Teste `net/fechaduraNoHost.test.ts` ("toda tentativa conferida vira uma linha do registro"), visto vermelho: `AssertionError: expected undefined to deeply equal { resultado: 'abriu', …(2) }`. Commit `1395178be`.
+4. **O Mecanismo mostra a peça antes de jogar.** Com peça que falta, a tela diz "<peça> está na sua mochila." ou "<peça> não está na sua mochila: sem ela a porta não abre.", e o "Encaixar" fica desligado sem ela. A conta é a mesma do host (`mochilaQueConta` + `vagaDoItem`). Teste `player/fechadura/fichaNaFechadura.test.ts`, visto vermelho com a conta trocada por `null` por um instante: `AssertionError: expected null to be true`. Commit `7538d8b97`.
+5. **A placa do Mecanismo cabe tudo.** As margens crescem com o que gira perto delas (manivela grande com o braço, trava grande com a seta, a maior engrenagem da bandeja). Teste de propriedade `fechaduras/mecanismo/placa.test.ts` (300 sementes por dificuldade, com e sem peça), visto vermelho: `AssertionError: 6375 coisas passam da borda`. Commit `5d8ed6b8c`.
+6. **Jornadas só de cliques** (Edge, Vite 1470 sem reaproveitar): a quebra do Lock pick (Difícil, falha de propósito segurando além do estalo até o host sortear a quebra; depois "Você precisa de um Lock pick na mochila."), o TRAVADO da Senha (3 erros, a porta recusa com "A fechadura travou. Só o mestre destrava.") e o "Cansa" do Arrombar (recusa "Você ainda está sem fôlego", volta depois dos 5 s do mestre; "Força 30: zona 25% maior."). Nas 3 o mestre abre a página Jogos pelo "Ver" do aviso e lê a linha. **3 passed (1,9 min)** e de novo **3 passed (1,3 min)**. Vistas vermelhas com o registro desmontado por um instante: `3 failed` (`Error: element(s) not found` em arrombar.spec:226, lockpick.spec:178, senha.spec:174). Commit `a1117fed1`.
+
+**Decisões do Claude (G1):**
+
+1. Escala do atributo: 1 ponto = 1% a mais, até 25% (o teto que as lógicas já tinham). Simples e igual para todo sistema.
+2. O registro mora na memória da sessão do app (como o aviso), com 200 linhas no máximo e "Limpar a lista"; não vai ao disco.
+3. O atributo padrão vem ligado (a Força do Arrombar era parte do pedido); o mestre desliga por porta.
+4. A peça que falta não impede jogar: só avisa e desliga o "Encaixar" (montar sem a peça continua valendo para treinar).
+
+**Ficou da G1 (nada fica para trás):**
+
+- [ ] O arrasto do disco (Cofre) e do anel (Selo) com mouse no navegador: não coube nos passos desta etapa (o limite de 200). Próximo passo: uma jornada em `fechadura-cofre.spec.ts` e outra em `fechadura-runas.spec.ts` com `mouse.down`/`move`/`up` sobre o disco e o anel.
+- [ ] A escala do atributo não sabe o tamanho do sistema: no One Piece a Força vai a milhares (os ranks começam em 40), então quase toda ficha chega ao teto de 25%. Alternativa pronta para decidir: usar o rank do atributo (`AtributoDoSistema.rank`, 2,5% por rank) quando o sistema tem tabela.
+- [ ] A ficha DBT guarda os atributos em `Personagem.dbt`, não em `atributos`: nela o atributo não ajuda.
+- [ ] O registro das tentativas não vai ao disco: fechar o app apaga a lista.
+- [ ] Sem jornada própria no navegador: o texto da peça do Mecanismo ("não está na sua mochila") e a opção "O atributo da ficha ajuda" no editor (o efeito do atributo passou na jornada do "Cansa").
+- [ ] Da seção "Junção", continuam sem dono nesta etapa: o desenho da fechadura no mapa (`pixi/drawDoors.ts`), a trava da Senha por tempo, a "Combinação do mestre" no Cofre, o leitor de tela, o tremor do Lock pick e a junção da Senha com o teclado do pino (`PlayerLockPad` e `normalizeLockAnswer`; recomendação: a Senha da porta reaproveita os dois).
+
