@@ -275,7 +275,8 @@ robô dela precisa.
 | 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim. **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 (nº 12: L6a e L6b) rodou ANTES desta 11d, sem nota na época. Decisão do Claude: a 11d segue ABERTA e roda agora depois da L6 e da L6c (12a), antes da L7 (nº 14); quem a pegar relê o gatilho, o golpe e a tela de condições como a L6 os deixou (o `quemLutaPeloDono` e o `comandadaPeloMestre` entraram no mesmo caminho). Mais um caso para ela: a Pele de Pedra numa ficha sem a forma (§6, L5, "Ficou da L5c" (h)). **L5d FEITA em parte (30/11): `1eeb2d64d` (a AGR nº 2 no gatilho, a linha 81, a Pele de Pedra sem a forma, o "aliado" com mapa, o robô da L5c contado em separado) e `581938287` (o estouro na hora na pega com teste da zona e no "Ao acertar" do item na ficha, o boneco com o gatilho de pilhas)**; o resto está na nº 11e e em §6, L5, "Ficou da L5d" |
 | 11e | **L5e** "Ficou da L5d" | 11d | o que a L5d não fez por passos (nada cortado): a técnica X sem alvo na hora (L5a (b)), DEV (a) e (b), GUA (g) e (h), as linhas 50 e 72 do rework, o "Liga uma forma" do editor no navegador com print, o "Pôr condição" da ficha pelo mestre com o estouro na hora; e, somada pela T0 (01/12), a gravação dupla do `mexerNaFicha` no "Ao acertar" do item ((h)). Lista e recortes em §6, L5, "Ficou da L5d". Dono: `programador-frontend`, porta própria do Vite; antes da L7 (nº 14), pelo mesmo motivo da 11d; `verificador-realidade` no fim. **L5e FEITA em parte (01/12)**: (a) em `d5e5b441e`, (h) em `8d5fe7bf6` (sem gravação dupla; o estouro que some no mesmo acerto perdia o dano, consertado), (f) em `78e44128f`, GUA (h) em `36c9d873d`, GUA (g) em `891c6b133`; o caso de robô da zona já era da T0 (`4efeea709`); o resto na nº 11f (§6, L5, "Ficou da L5e") |
 | 11f | **L5f** "Ficou da L5e" | 11e | DEV (a) e (b); a linha 50 do rework (casos 1 sem SP, 2 e 4; o 3 fica com o teste que cobre) e a linha 72; o "Liga uma forma" do editor no navegador com print, junto da pílula do Guardado na Arena e do aviso do "Pôr condição" do mestre. Lista em §6, L5, "Ficou da L5e". Dono: `programador-frontend`, porta própria do Vite; antes da L7 (nº 14); `verificador-realidade` no fim. **FEITA em parte (01/12)**: (e), (f), a linha 50 (casos 1, 2 com o conserto da raça na reação com técnica, e 4) e o DEV (a) (`7b12cdafe`, `fa295e6a6`, `93974a1d7`, `31eb7bf84`, `4f430b114`, `d907af12e`, `ec6579e32`, `23536a1df`); o resto foi para a 11g |
-| 11g | **L5g** "Ficou da L5f" | 11f | DEV (b) (a jornada só de cliques do editor do Revide, com a caixa "Quem bateu reage"); a linha 72 do rework; o "Liga uma forma" no navegador com print, a pílula do Guardado na Arena e o aviso do "Pôr condição"; os achados (d) da L5f. Lista em §6, L5, "Ficou da L5f". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim; depois dela, a L5 FEITA com o "Pronto" conferido |
+| 11g | **L5g** "Ficou da L5f" | 11f | DEV (b) (a jornada só de cliques do editor do Revide, com a caixa "Quem bateu reage"); a linha 72 do rework; o "Liga uma forma" no navegador com print, a pílula do Guardado na Arena e o aviso do "Pôr condição"; os achados (d) da L5f. Lista em §6, L5, "Ficou da L5f". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim; depois dela, a L5 FEITA com o "Pronto" conferido. **FEITA EM PARTE (01/12, `e71be122c`, `50dd3afa0`, `ca8d7bad4`):** DEV (b) com a caixa nova, o "Liga uma forma" e a pílula do Guardado vistos, os achados 1, 2 e 4 consertados (o menu e o host com o "não pode desviar"; a saída comprida da caixa quebra), o 3 visto; o resto é a 11h. Detalhe em §6, L5, "L5g" |
+| 11h | **L5h** "Ficou da L5g" | 11g | (a) a linha 72 do rework (o selo "também no catálogo" na lista da ficha); (b) o texto "o golpe sai na linha abaixo" (Lab `golpe.ts:661` e Balanceador `roboDaReacao.test.ts:164`, juntos); (c) o aviso do "Pôr condição" no navegador; (d) o Concentrar na volta, no motor; (e) Balanceador: o motivo certo no duelo do site (`duelo.ts:702`). Lista em §6, L5, "Ficou da L5g". Dono: `programador-frontend` (Lab; (b) e (e) com o dono do Balanceador); `verificador-realidade` no fim; depois dela, a L5 FEITA |
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c); **FEITO na S0 do auditor do bloco 7 (30/11, `4208a41d8`)**. Detalhe do (8) abaixo da tabela |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**; o resto na 12c (L6d). **L6d FEITA em parte (01/12, `211b4152c`, `ffc0f48c1` e `5444ec00a`)**: o caído não reage ao Erguer, a carta do encantado na vista do jogador e o duelo pela regra do Worker; o resto na 12d (L6e). Lista em §6, L6, "L6a" e "L6b". **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 rodou antes da 11d (L5d), que dizia "antes da L6"; a 11d ficou aberta e vai depois da 12a (nota na linha 11d) |
 | 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: (b), (c), (d), (e), (f) e o alvo sugerido do painel do mestre com teste próprio; (a) e (g) presos (`stores/batalha/ordem.ts` e `net/protocol.ts` com outra sessão) e o (h) novo foram para a nº 12c. Detalhe em §6, L6, "L6c" (nota e diagrama em `a879bdcb2`) |
@@ -2084,6 +2085,74 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     quem reage), só a escolha do d20 lê: conferir se é de propósito; (3) o texto da linha do golpe da volta (o Atacar com o
     `contraDe`) e a carga do Concentrar de quem reagiu multiplicando o dano da volta não foram vistos; (4) a caixa da
     reação com o "(quem atacou reage)" não foi vista no navegador.
+- **L5g: FEITA EM PARTE em 01/12/2026** (`programador-frontend`, trilha Lab, Vite sem HMR na 1466, derrubado e a
+  `.vite-1466` apagada). Commits `e71be122c`, `50dd3afa0`, `ca8d7bad4`. Feitos (a), (c) em parte e (d) 1, 2, 3 e 4 da
+  "Ficou da L5f"; (b), o aviso do "Pôr condição" de (c) e a parte do Concentrar de (d) 3 ficaram, com dono, em "Ficou da
+  L5g" abaixo. A L5 **não** fecha ainda.
+  - **(d) 1 e 2, o menu e o host com as saídas tiradas: era DEFEITO, CONSERTADO** (`e71be122c`). O host
+    (`reagirComTecnicaNaCena`, `stores/batalha/golpe.ts:536`) passa a recusar a técnica que resolve como esquiva também
+    pelo "Não pode desviar" das condições de quem reage (`saidasTiradas` dos selos), como o d20 já fazia. O menu do mestre
+    (`BatalhaDoMestre.tsx`) e o do jogador (`BatalhaDoJogador.tsx`) passam as técnicas por `reacoesSemAsSaidasTiradas`
+    (`lib/batalha/reacaoComTecnica.ts`, puro): a saída tirada sai da técnica (a sugerida passa à 1ª que sobra) e, sem
+    nenhuma, a técnica fica cinza com o motivo de `motivoDasSaidasTiradas` ("Não pode desviar agora"). Teste
+    `stores/batalhaFabrica.l5gReacaoSemDesviar.test.ts` (2 casos). Vermelhos (com a função ainda devolvendo a lista igual e
+    o host sem os selos): "AssertionError: expected true to be false" em `batalhaFabrica.l5gReacaoSemDesviar.test.ts:90`
+    (o Passo de Valsa como esquiva com o Aéreo passava) e "AssertionError: expected [ 'esquiva', 'metade', 'contra', …(2) ]
+    to deeply equal [ 'metade', 'cheio', 'rolar' ]" em `:102`. Depois: verdes, com `duelo.bordas`, `desfazerAVez`,
+    `mecanicasFatiaB`, `recursosDaBatalha`, `CaixaDeReacao.porPerto` (69 + 3 testes) e o guarda
+    `lutaAutomatica.igual.test.ts` sem mudar (com `roboDaReacao`, 9 verdes). **Decisões do Claude:** §9, nº 16 (a) a (c).
+    **Balanceador:** nada novo (o bloqueio segue `naoDesvia: MOTOR` em `COBERTURA_DOS_BLOQUEIOS`; agora vale também na
+    técnica, e o robô que pede a técnica recusada segue para o d20, como na raça).
+  - **(a) DEV (b), a jornada só de cliques do editor do Revide: FEITA** (`50dd3afa0`). `e2e/lab-l5g-revide-pelo-editor.spec.ts`,
+    1º teste: Jogadores › Brakka › Abrir ficha › Editar › Revide no editor; "Quanto volta (%)" 50 e a caixa "Quem bateu
+    reage" ligada; Salvar na ficha. Na Arena, o Bastião bate com o Golpe de Escudo (d20 fixo em 20): a caixa diz "e
+    devolve 50% do golpe (quem atacou reage) (só se desviar)", o Usar Revide grava "devolve 20 em Bastião (50% de 40), e
+    ele reage", a volta sai como "Brakka usa Mão nua em Bastião (contra-ataque): 20 · esperando reação", o mestre não
+    reage pelo Bastião e as cartas ficam Brakka 600 e Bastião 680. Vermelho (a caixa escondida em `PecaDevolve.tsx`,
+    desfeito, diff vazio): "TimeoutError: locator.check: Timeout 15000ms exceeded. waiting for getByRole('dialog', { name:
+    'Editor da habilidade' }).getByRole('checkbox', { name: 'Quem bateu reage: a parte volta como um golpe fora da vez' })"
+    em `lab-l5g-revide-pelo-editor.spec.ts:31:109`. Prints L5G-01 (o editor), L5G-02 (a caixa), L5G-03 (a volta esperando).
+  - **(d) 4, a caixa com o "(quem atacou reage)" no navegador: VISTA, com DEFEITO, CONSERTADO** (`50dd3afa0`). A 1280 a
+    saída comprida não quebrava (`white-space: nowrap` em `.bt-tec__saida`, `components/batalha/combate.css`): passava da
+    borda da caixa "Usar técnica" (~30 px) e a caixa rolava de lado, cortando "Bastião" e o d20. Agora quebra, e a etiqueta
+    "pelo texto" fica inteira. Vermelho (o CSS de antes): "expect(received).resolves.toBe(expected) Expected: true
+    Received: false" em `lab-l5g-revide-pelo-editor.spec.ts:65:165` (a saída dentro da caixa). Print L5G-02 refeito.
+  - **(d) 3, o texto da linha do golpe da volta: VISTO** (L5G-03). Achado novo, sem conserto (o texto é dos dois lados):
+    a linha da reação diz "e ele reage: o golpe sai na linha abaixo", mas o Registro da Arena mostra a linha mais nova em
+    cima: a do golpe da volta fica **acima**. Recorte abaixo, "Ficou da L5g" (b).
+  - **(c) o "Liga uma forma" no navegador: VISTO** (`50dd3afa0`, 2º teste da mesma jornada, print L5G-04 a 1280 x 800):
+    Kael de Pedra › Pele de Pedra no editor, "Ao ser atingido (antes do dano)", o grupo "O que faz antes do dano" em "Liga
+    uma forma", a forma "Pedra", de graça. Layout inteiro. Sem vermelho próprio: é tela que já existia (só print).
+  - **(c) a pílula do Guardado na Arena: VISTA** (`ca8d7bad4`, 3º teste): a Guarda do Bastião na Clériga põe na carta
+    dela a pílula "GUARDADO 2" com `data-natureza="buff"` (verde). Vermelho (o "nasce buff" desligado em
+    `lib/condicoes/seloResultante.ts:106`, desfeito, diff vazio): "expect(locator).toHaveAttribute(expected) failed
+    Expected: "buff" Received: """ em `lab-l5g-revide-pelo-editor.spec.ts:115:24`. Print L5G-05.
+  - **Conferido:** `tsc` do client, do `lobby/nuvem` e do `tsconfig.e2e.json` exit 0, sem saída; a jornada inteira "2
+    passed" e o 3º teste "1 passed" (msedge, `--workers=1`, Vite sem HMR na 1466).
+- **Ficou da L5g (com dono; nada cortado, só adiado por passos; é a nº 11h da fila):**
+  - (a) **Linha 72 do rework** (`programador-frontend`, trilha Lab): o selo "também no catálogo" nas linhas da ficha. As
+    linhas são as de `components/habilidades/ListaDeHabilidades.tsx:384` (o botão "Abrir X no editor"); o editor já tem a
+    caixa "Guardar também no catálogo do livro" (visto no print L5G-04). Falta ler o catálogo do livro na lista (pelo id
+    do cartão ou pelo nome) e pôr a etiqueta. `emil-design-eng` antes; 1 jornada só de cliques (salvar com a caixa ligada,
+    a etiqueta aparece na linha), vista vermelha; print 1280 x 800.
+  - (b) **O texto "o golpe sai na linha abaixo"** (achado da L5g, (d) 3): trocar por um texto que valha nos dois sentidos
+    do registro (ex.: "e ele reage: o golpe da volta sai em linha própria"). Dois donos, no mesmo commit: Lab,
+    `stores/batalha/golpe.ts:661` (`textoDoRebate`); Balanceador, `lib/treino/roboDaReacao.test.ts:164`, que conta as voltas
+    por esse texto exato.
+  - (c) **O aviso do "Pôr condição" do mestre no navegador** (`programador-frontend`, trilha Lab): a condição de pilhas que
+    estoura (a Toxina Cumulativa, feita por cliques como na `e2e/lab-l5-pilhas.spec.ts`), posta 5 vezes pelo formulário
+    "Pôr condição" da ficha do token (`components/condicoes/PorCondicao.tsx:147`, aberto por `livro/FichaDoToken.tsx:387`),
+    fora da batalha: o aviso diz o que estourou e o Desfazer dele volta a vida. 1 print.
+  - (d) **A carga do Concentrar de quem reagiu multiplicando o dano da volta** ((d) 3 da L5f, parte 2): conferir no motor
+    (1 teste em `lib/batalha/devolveCombinavel.test.ts`, caso (e) com o Brakka concentrado) e dizer se multiplica; se
+    multiplicar, a linha da reação deve dizer.
+  - (e) **O duelo do site com o motivo certo** (Balanceador, `lib/treino/duelo.ts:702`, `textoDaReacaoRecusada`): quando
+    `motivoDaReacaoComTecnica` devolve `null` e o pedido não é 'rolar', ler as saídas tiradas (os selos de quem reage e a
+    raça de quem atacou, `saidasTiradasPeloAtacante`) e, se o pedido cair nelas, devolver
+    `motivoDasSaidasTiradas([pedido.saida])` (`lib/batalha/reacaoComTecnica.ts`), em vez do motivo genérico. 1 caso em
+    `duelo.bordas.test.ts` (o da L5f, linha 439) conferindo o texto.
+  - **Depois da 11h:** a L5 FEITA com o "Pronto quando" e o "O dono percebe" conferidos (os dois já estavam cumpridos
+    desde a L5c; o que falta são só estas sobras), `verificador-realidade` no fim.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
@@ -3068,6 +3137,13 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
 14. **Publicar ao fim de cada etapa L** (regra de 26/11), e o conserto `4b35d3ea` já (regra de 09/11), se o orquestrador
     concordar.
 15. Sem diagrama neste commit (o commit é só deste PLANO); o diagrama da fila pode entrar em `docs/diagrams/` na L1.
+16. **L5g (01/12/2026), a reação com técnica e as saídas tiradas:** (a) o "Não pode desviar" das condições de quem reage
+    (Aéreo, Caído, a peça de bloqueio) vale também na técnica que resolve como esquiva, como no d20 (uma coisa, um lugar);
+    a técnica que rola o dado dela segue como está. (b) A raça de **quem reage** (o ogro que "só Defende ou Recebe",
+    `saidasTiradasDoDono`) **não** vale na técnica: a técnica é a exceção dele hoje, e mudar mexeria em ficha de antes sem
+    pedido; o menu tira da técnica só o que o host recusa (selos + raça de quem atacou). (c) O menu esconde a saída tirada
+    da técnica e, se não sobrar nenhuma, deixa a técnica cinza com o motivo ("Não pode desviar agora"), em vez de sumir
+    com ela. (d) A saída comprida da caixa "Usar técnica" quebra em duas linhas (antes passava da borda a 1280).
 
 ---
 
