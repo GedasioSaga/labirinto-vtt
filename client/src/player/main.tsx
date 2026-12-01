@@ -2441,6 +2441,8 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             onGive: (itemId, toTokenId) => void connection.giveItem(itemId, toTokenId),
             onPay: (toTokenId, moedas) => void connection.giveCoins(toTokenId, moedas),
             onAcender: (tokenId, itemId, acesa) => void connection.acenderItem(tokenId, itemId, acesa),
+            // O "Ver" do Comigo lê o texto do item na MESMA memória do inventário.
+            itemTexts,
           }}
           chat={
             chatLog === undefined

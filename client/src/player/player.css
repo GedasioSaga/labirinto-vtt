@@ -2932,42 +2932,292 @@
   }
 }
 
-/* COMIGO: uma linha por item, o nome à esquerda e o "Dar a…" à direita, separadas por filete. */
-.pp-comigo {
-  gap: 0;
-}
-
-.pp-comigo__item {
+/*
+ * COMIGO em GRADE DE ÍCONES (pedido do dono, 01/12/2026): o cabeçalho da
+ * ficha leva a bolsa e o "Pagar a…" à direita; embaixo, quadradinhos com o
+ * desenho do item (o mesmo do inventário) e a quantidade no canto, como
+ * mochila de jogo; o item escolhido abre embaixo da grade com as ações.
+ */
+.pp-bloco > .pp-comigo__topo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
+  gap: 4px 8px;
   min-height: 44px;
-  padding-block: 4px;
+  margin: 0;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--lb-gr-filete, rgba(236, 234, 228, 0.09));
 }
 
-.pp-comigo > .pp-comigo__item + .pp-comigo__item,
-.pp-comigo__bolsa + .pp-comigo > .pp-comigo__item:first-child {
-  border-top: 1px solid var(--lb-gr-filete, rgba(236, 234, 228, 0.09));
+/* O título é o mesmo das outras fichas (`.pp-bloco > .pp-heading`), só que dentro da fileira do cabeçalho. */
+.pp-comigo__topo > .pp-heading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font: 600 var(--lb-font-size-md, 13px) / 1.2 var(--lb-font-sans, system-ui, sans-serif);
 }
 
-.pp-comigo__item > .pp-character__name {
-  flex: 1;
-  min-width: 0;
+/* "Bolsa 12": o rótulo apagado, o número em latão (é dinheiro, e é o que se lê). */
+.pp-comigo__bolsa {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: var(--lb-font-size-sm, 11.5px);
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.pp-comigo__bolsa-valor {
+  font-family: var(--lb-font-utility, 'Bahnschrift', system-ui, sans-serif);
   font-size: var(--lb-font-size-md, 13px);
-  white-space: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-brass-bright, #f3ba66);
+}
+
+.pp-bloco .pp-comigo__pagar {
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+@media (pointer: coarse) {
+  .pp-bloco .pp-comigo__pagar {
+    min-height: 44px;
+  }
+}
+
+/* Quantos couberem por fileira, de 4 a 8 (`--pp-comigo-colunas`, medido pela largura da ficha em
+   PlayerBackpack; as setas contam com o mesmo número). Os quadrados dividem a largura: sem vão à direita. */
+.pp-comigo__grade {
+  display: grid;
+  gap: 6px;
+}
+
+.pp-comigo__linha {
+  display: grid;
+  grid-template-columns: repeat(var(--pp-comigo-colunas, 4), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pp-comigo__vaga {
+  min-width: 0;
+  aspect-ratio: 1;
+}
+
+.pp-comigo__quadrado {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 9px;
+  font: inherit;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+  background: var(--lb-color-stone, rgba(19, 19, 23, 0.94));
+  border: 1px solid var(--lb-color-line-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lb-radius-sm, 6px);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* Só o aperto anda (como a vaga do inventário): escolher pelo teclado troca o quadro na hora. */
+  transition: transform var(--lb-motion-fast, 110ms) var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pp-comigo__quadrado:hover {
+    color: var(--lb-color-parchment, #eceae4);
+    border-color: var(--lb-color-line-divider, rgba(255, 255, 255, 0.26));
+  }
+}
+
+/* Aperta na hora, solta com a curva: a resposta não espera. */
+.pp-comigo__quadrado:active {
+  transform: scale(0.97);
+  transition-duration: 0ms;
+}
+
+.pp-comigo__quadrado:focus-visible {
+  outline: 2px solid var(--lb-color-brass, #e0a44a);
+  outline-offset: 2px;
+}
+
+/* O escolhido: o quadro claro do inventário (pergaminho; o latão é foco e ação). Sombra de dentro: nada pula. */
+.pp-comigo__vaga[aria-selected='true'] > .pp-comigo__quadrado {
+  color: var(--lb-color-parchment, #eceae4);
+  background: var(--lb-color-stone-raised, #232328);
+  border-color: var(--lb-color-parchment, #eceae4);
+  box-shadow: inset 0 0 0 1px var(--lb-color-parchment, #eceae4);
+}
+
+/* ITEM QUE ILUMINA: o claro morno por dentro, o mesmo da vaga acesa do inventário. Estado, não acontecimento: sem animação. */
+.pp-comigo__vaga[data-acesa] > .pp-comigo__quadrado {
+  box-shadow: inset 0 0 12px rgba(255, 214, 150, 0.5);
+}
+
+.pp-comigo__vaga[data-acesa][aria-selected='true'] > .pp-comigo__quadrado {
+  box-shadow:
+    inset 0 0 0 1px var(--lb-color-parchment, #eceae4),
+    inset 0 0 12px rgba(255, 214, 150, 0.5);
+}
+
+.pp-comigo__desenho {
+  width: 26px;
+  height: 26px;
+}
+
+/* ACERVO DE ITENS: a imagem do item ocupa o quadrado inteiro, sem cortar (a do inventário corta para o palco). */
+.pp-comigo__desenho.pp-inv__foto {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pp-comigo__qtd {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font-family: var(--lb-font-utility, 'Bahnschrift', system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-parchment, #eceae4);
+  /* Por cima da imagem clara do item o número continua legível. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* O ponto de chama: aceso, de relance, sem ler o nome. */
+.pp-comigo__chama {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lb-color-brass-bright, #f3ba66);
+  box-shadow: 0 0 6px 1px rgba(255, 200, 110, 0.75);
+}
+
+/* Em uso: o E do inventário, em latão, embaixo à esquerda (a chama mora em cima). */
+.pp-comigo__eq {
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  min-width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  font-family: var(--lb-font-utility, 'Bahnschrift', system-ui, sans-serif);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lb-color-stone, #131317);
+  background: var(--lb-color-brass, #e0a44a);
+  border-radius: 3px;
+}
+
+/*
+ * O item escolhido, embaixo da grade. Contido: a largura natural de um nome
+ * ou de um texto longo não alarga o painel (que é do tamanho do conteúdo);
+ * ele quebra na largura da ficha. Abre num sopro (toque), nunca pelo teclado.
+ */
+.pp-comigo__detalhe {
+  display: grid;
+  gap: 8px;
+  contain: inline-size;
+  padding: 10px;
+  background: var(--lb-color-stone-sunken, rgba(0, 0, 0, 0.22));
+  border: 1px solid var(--lb-gr-filete, rgba(236, 234, 228, 0.09));
+  border-radius: var(--lb-radius-sm, 6px);
+  transition:
+    opacity 160ms var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 160ms var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@starting-style {
+  .pp-comigo__detalhe {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.pp-comigo__detalhe[data-instante] {
+  transition: none;
+}
+
+.pp-comigo__nome {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font: 400 15px/1.25 var(--lb-font-display, Georgia, serif);
+  color: var(--lb-color-parchment, #eceae4);
+}
+
+.pp-comigo__nome-texto {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* A bolsa e os itens são uma lista só: o vão da ficha entre eles sobraria. */
-.pp-comigo__bolsa + .pp-comigo {
-  margin-top: -10px;
+.pp-comigo__soma {
+  font-family: var(--lb-font-utility, 'Bahnschrift', system-ui, sans-serif);
+  font-size: var(--lb-font-size-md, 13px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-brass-bright, #f3ba66);
 }
 
-/* O que o "Dar a…" e o "Pagar a…" abrem ocupa a linha inteira, embaixo do item. */
-.pp-comigo__item > :not(.pp-character__name, .pp-button) {
-  flex-basis: 100%;
+.pp-comigo__acoes,
+.pp-comigo__colegas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pp-comigo__aberto {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--lb-gr-filete, rgba(236, 234, 228, 0.09));
+}
+
+.pp-comigo__dica,
+.pp-comigo__texto {
+  margin: 0;
+  font-size: var(--lb-font-size-md, 13px);
+  line-height: 1.45;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.pp-comigo__dica {
+  font-size: var(--lb-font-size-sm, 11.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-comigo__quadrado {
+    transition: none;
+  }
+
+  .pp-comigo__quadrado:active {
+    transform: none;
+  }
+
+  /* Sem o deslize: só o surgir, que ajuda a ver o que mudou. */
+  .pp-comigo__detalhe {
+    transition: opacity 120ms ease;
+  }
+
+  @starting-style {
+    .pp-comigo__detalhe {
+      transform: none;
+    }
+  }
 }
 
 /* MEU PERSONAGEM: o campo do grimório (fundo de tinta, filete forte) e o rótulo pequeno em cima. */

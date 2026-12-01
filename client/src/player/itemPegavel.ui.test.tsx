@@ -63,7 +63,19 @@ describe('telas do item pegável', () => {
     expect(container.textContent).toContain('Chave do Escudo')
   })
 
-  it('Dar item (o mesmo nome nos três caminhos, decisão 8 do mestre): abre os colegas encostados e passa o item para quem foi escolhido', () => {
+  /**
+   * O Comigo virou GRADE DE ÍCONES (pedido do dono, 01/12/2026): o "Dar item"
+   * de cada linha saiu; tocar o quadrado do item abre o "Dar a…" embaixo da
+   * grade. O gesto mudou, o que se prova não: os colegas encostados abrem e
+   * tocar um passa o item a ele.
+   */
+  const quadrado = (nome: string): HTMLButtonElement => {
+    const achado = [...container.querySelectorAll<HTMLButtonElement>('[role="gridcell"] button')].find((b) => b.title === nome)
+    if (achado === undefined) throw new Error(`sem o quadrado "${nome}" no Comigo`)
+    return achado
+  }
+
+  it('Dar a… (tocar o item na grade): abre os colegas encostados e passa o item para quem foi escolhido', () => {
     const onGive = vi.fn()
     act(() =>
       root.render(
@@ -77,14 +89,16 @@ describe('telas do item pegável', () => {
         />,
       ),
     )
-    act(() => botao('Dar item: Chave do Escudo').click())
+    act(() => quadrado('Chave do Escudo').click())
+    act(() => botao('Dar a…').click())
     act(() => botao('Carla').click())
     expect(onGive).toHaveBeenCalledWith('chave', 'carla')
   })
 
-  it('Dar item sem ninguém encostado explica em vez de abrir lista vazia', () => {
+  it('Dar a… sem ninguém encostado explica em vez de abrir lista vazia', () => {
     act(() => root.render(<PlayerBackpack items={[{ id: 'chave', nome: 'Chave do Escudo' }]} colleagues={[]} onGive={vi.fn()} />))
-    act(() => botao('Dar item: Chave do Escudo').click())
+    act(() => quadrado('Chave do Escudo').click())
+    act(() => botao('Dar a…').click())
     expect(container.textContent).toContain('Ninguém encostado em você.')
   })
 
@@ -105,11 +119,20 @@ describe('telas do item pegável', () => {
         ),
       )
     desenhar(false)
-    const nomes = [...container.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))
-    expect(nomes.filter((nome) => nome?.startsWith('Acender') === true || nome?.startsWith('Apagar') === true)).toEqual(['Acender: Lampião'])
+    // Na grade, as ações são do item escolhido: o interruptor só aparece no Lampião (a Vela é da emprestada, a chave não ilumina).
+    const interruptoresDe = (nome: string) => {
+      if (quadrado(nome).closest('[role="gridcell"]')?.getAttribute('aria-selected') !== 'true') act(() => quadrado(nome).click())
+      const nomes = [...container.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))
+      return nomes.filter((n) => n?.startsWith('Acender') === true || n?.startsWith('Apagar') === true)
+    }
+    expect(interruptoresDe('Vela')).toEqual([])
+    expect(interruptoresDe('Chave do Escudo')).toEqual([])
+    expect(interruptoresDe('Lampião')).toEqual(['Acender: Lampião'])
     act(() => botao('Acender: Lampião').click())
     expect(onAcender).toHaveBeenLastCalledWith('jill', 'lampiao', true)
+    // Aceso, o mesmo quadrado continua escolhido (o detalhe não fecha) e ganha o ponto de chama.
     desenhar(true)
+    expect(quadrado('Lampião').querySelector('.pp-comigo__chama')).not.toBeNull()
     const apagar = botao('Apagar: Lampião')
     expect(apagar.textContent).toBe('Apagar')
     expect(apagar.getAttribute('aria-pressed')).toBe('true')

@@ -41,7 +41,7 @@ export function inventoryCondition(token: Pick<Token, 'health'>): InventoryCondi
 }
 
 /** O desenho da vaga. O nome manda; o desenho só ajuda a achar de relance. */
-export type ItemGlyph = 'moedas' | 'chave' | 'papel' | 'erva' | 'frasco' | 'arma' | 'item'
+export type ItemGlyph = 'moedas' | 'chave' | 'papel' | 'erva' | 'frasco' | 'arma' | 'pistola' | 'bala' | 'item'
 
 /** Palavras que puxam cada desenho, sem acento e em minúsculas. A ordem decide o empate. */
 const GLYPH_WORDS: readonly (readonly [ItemGlyph, RegExp])[] = [
@@ -140,11 +140,14 @@ function slotDaVaga(item: CarriedItem, chave: string): InventorySlot {
 function glyphDaVaga(item: Pick<CarriedItem, 'nome' | 'tipo'>): ItemGlyph {
   switch (item.tipo) {
     case 'corpo':
-    case 'fogo':
     case 'hibrida':
     case 'arremesso':
-    case 'municao':
       return 'arma'
+    // Desenhos próprios (01/12/2026, Comigo em grade): sem o nome à vista, a bala e a arma de fogo não podem ser um punhal.
+    case 'fogo':
+      return 'pistola'
+    case 'municao':
+      return 'bala'
     case 'consumivel':
       return itemGlyph(item.nome) === 'erva' ? 'erva' : 'frasco'
     default:
@@ -234,24 +237,25 @@ export function emptySlotCount(filled: number): number {
  * Para onde a tecla leva o foco na grade, ou `null` quando a tecla não é da
  * grade. Direita e esquerda andam pela ordem (passam de fileira); cima e
  * baixo andam uma coluna e, sem vaga cheia lá, ficam onde estão. Home e End
- * vão às pontas da fileira; com Ctrl, às pontas da grade.
+ * vão às pontas da fileira; com Ctrl, às pontas da grade. `colunas`: a grade
+ * do Comigo tem quantas couberem na largura do painel; a do inventário, sempre as 4.
  */
-export function gridMove(index: number, key: string, count: number, ctrl: boolean): number | null {
+export function gridMove(index: number, key: string, count: number, ctrl: boolean, colunas: number = INVENTORY_COLUMNS): number | null {
   const last = count - 1
-  const rowStart = index - (index % INVENTORY_COLUMNS)
+  const rowStart = index - (index % colunas)
   switch (key) {
     case 'ArrowRight':
       return Math.min(index + 1, last)
     case 'ArrowLeft':
       return Math.max(index - 1, 0)
     case 'ArrowDown':
-      return index + INVENTORY_COLUMNS <= last ? index + INVENTORY_COLUMNS : index
+      return index + colunas <= last ? index + colunas : index
     case 'ArrowUp':
-      return index - INVENTORY_COLUMNS >= 0 ? index - INVENTORY_COLUMNS : index
+      return index - colunas >= 0 ? index - colunas : index
     case 'Home':
       return ctrl ? 0 : rowStart
     case 'End':
-      return ctrl ? last : Math.min(rowStart + INVENTORY_COLUMNS - 1, last)
+      return ctrl ? last : Math.min(rowStart + colunas - 1, last)
     default:
       return null
   }
@@ -425,6 +429,8 @@ const FALLBACK_BY_GLYPH: Readonly<Record<Exclude<ItemGlyph, 'moedas'>, string>> 
   erva: 'Para usar, avise o mestre: o efeito é com ele.',
   frasco: 'Para usar, avise o mestre: o efeito é com ele.',
   arma: 'Para atacar, avise o mestre: o dano é com ele.',
+  pistola: 'Para atacar, avise o mestre: o dano é com ele.',
+  bala: 'Munição: vai para o pente pelo Recarregar da arma que a aceita.',
   item: 'Para usar, diga ao mestre o que quer fazer com ele.',
 }
 

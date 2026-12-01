@@ -145,7 +145,9 @@ describe('"Comigo": bolsa e Pagar a…', () => {
   it('mostra as moedas e paga a um colega encostado', () => {
     const onPay = vi.fn()
     act(() => root.render(<PlayerBackpack items={[]} moedas={5} colleagues={[{ tokenId: 'diego', name: 'Diego' }]} onGive={() => {}} onPay={onPay} />))
-    expect(container.textContent).toContain('Bolsa: 5 moedas')
+    // GRADE DE ÍCONES (01/12/2026): a bolsa subiu para o cabeçalho, compacta ("Comigo · Bolsa 5");
+    // o "moedas" fica para o leitor de tela. O valor continua à vista, ao lado do "Pagar a…".
+    expect(container.querySelector('.pp-comigo__bolsa')?.textContent).toBe('Bolsa 5 moedas')
     const abrir = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Pagar a…')
     if (abrir === undefined) throw new Error('sem Pagar a…')
     act(() => abrir.click())

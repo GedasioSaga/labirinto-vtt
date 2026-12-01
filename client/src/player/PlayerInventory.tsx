@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { HEALTH_BAR_COLORS } from '../pixi/drawTokenHealth'
 import { TOKEN_CONDITION_LABELS, TOKEN_CONDITION_SYMBOLS } from '../lib/tokenConditions'
 import { simboloDaCondicaoPropria } from '../lib/condicoesProprias'
 import { moedasLabel } from '../lib/troca'
-import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { PastilhaDeCondicao } from '../components/PastilhaDeCondicao'
+import { ImagemOuGlifo, slotLabel } from './DesenhoDoItem'
 import { itemNoticeText } from './itemNotice'
 import type { ItemNotice } from './playerConnection'
 import type { PedidoDaMochila } from '../net/protocoloDaMochila'
-import { balasParaAArma, estadoDaVaga, fraseDoFeito, opcoesDaVaga, regrasDaVaga, rotuloDoTipo, SEM_REGRA, semRegra, textoDoPente, type OpcaoDaVaga } from './acoesDaMochila'
+import { balasParaAArma, estadoDaVaga, fraseDoFeito, opcoesDaVaga, regrasDaVaga, rotuloDoTipo, SEM_REGRA, semRegra, type OpcaoDaVaga } from './acoesDaMochila'
 import {
   CONDITION_WORDS,
   INVENTORY_COLUMNS,
@@ -26,7 +26,6 @@ import {
   type InventoryColleague,
   type InventoryCondition,
   type InventorySlot,
-  type ItemGlyph,
   type ItemTexts,
 } from './inventario'
 
@@ -763,16 +762,6 @@ interface GridProps {
   onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>, at: number) => void
 }
 
-/** Rótulo da vaga para o leitor de tela: o nome, quando conta, quantos e, aceso, que está aceso (como na mochila do mestre). */
-function slotLabel(slot: InventorySlot): string {
-  if (slot.kind === 'moedas') return `Moedas: ${slot.quantidade}`
-  const partes = [slot.quantidade > 1 ? `${slot.nome}, ${slot.quantidade} unidades` : slot.nome]
-  if (slot.equipado) partes.push('equipado')
-  if (slot.pente !== undefined) partes.push(textoDoPente(slot).toLocaleLowerCase('pt-BR'))
-  if (slot.luz?.acesa === true) partes.push('aceso')
-  return partes.join(', ')
-}
-
 /** O número do pente no canto da vaga: "3/6", ou só "3" quando a vaga não traz a capacidade. */
 function penteCurto(slot: InventorySlot): string | null {
   if (slot.pente === undefined) return slot.capacidade === undefined ? null : `0/${slot.capacidade}`
@@ -1246,85 +1235,4 @@ function StepMold({ colleagues, moedas }: { colleagues: readonly InventoryCollea
       </div>
     </div>
   )
-}
-
-/**
- * O desenho do item, no lugar da foto do RE, que a mesa não tem. Na vaga ele
- * tem o traço fino dos ícones da barra ("Minha ficha"); no palco do visor o
- * CSS o amplia, afina o traço na proporção e dá corpo às formas fechadas.
- * O nome vem sempre junto.
- */
-/**
- * ACERVO DE ITENS: a imagem do item, quando ele tem uma (o jogador a busca por
- * URL da sala, `useImagemDaMesa`); sem ela, ou se não carregar, o desenho do nome.
- */
-function ImagemOuGlifo({ slot, className }: { slot: InventorySlot; className: string }) {
-  const src = useImagemDaMesa()(slot.imagem)
-  const [falhou, setFalhou] = useState<string | null>(null)
-  if (src === null || src === falhou) return <Glyph kind={slot.glyph} className={className} />
-  return <img className={`${className} pp-inv__foto`} src={src} alt="" aria-hidden="true" onError={() => setFalhou(src)} />
-}
-
-function Glyph({ kind, className }: { kind: ItemGlyph; className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      {GLYPHS[kind]}
-    </svg>
-  )
-}
-
-const GLYPHS: Record<ItemGlyph, ReactNode> = {
-  // Duas moedas empilhadas.
-  moedas: (
-    <>
-      <ellipse cx="12" cy="7" rx="6.5" ry="2.6" />
-      <path d="M5.5 7v4.5c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V7" />
-      <path d="M5.5 11.5V16c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6v-4.5" />
-    </>
-  ),
-  // Chave de argola, dentes para baixo.
-  chave: (
-    <>
-      <circle cx="7" cy="12" r="3.6" />
-      <path d="M10.6 12H21M17.5 12v3.2M20.5 12v2.4" />
-    </>
-  ),
-  // Folha dobrada com linhas de texto.
-  papel: (
-    <>
-      <path d="M7 3h7.5L19 7.5V21H7Z" />
-      <path d="M14.5 3v4.5H19M9.8 11.5h6.2M9.8 14.5h6.2M9.8 17.5h4" />
-    </>
-  ),
-  // Raminho de erva: haste e três folhas.
-  erva: (
-    <>
-      <path d="M12 21V9" />
-      <path d="M12 14.5c-3.6 0-5.6-2.1-6.1-5.2 3.6 0 5.6 2.1 6.1 5.2Z" />
-      <path d="M12 11.5c3.6 0 5.6-2.1 6.1-5.2-3.6 0-5.6 2.1-6.1 5.2Z" />
-      <path d="M12 9c-1.6-1.5-1.6-4.2 0-6 1.6 1.8 1.6 4.5 0 6Z" />
-    </>
-  ),
-  // Frasco de gargalo estreito, com o nível do líquido.
-  frasco: (
-    <>
-      <path d="M9.5 3h5M10.5 3v5.2L6.3 16.3A2.5 2.5 0 0 0 8.5 20h7a2.5 2.5 0 0 0 2.2-3.7L13.5 8.2V3" />
-      <path d="M7.6 14h8.8" />
-    </>
-  ),
-  // Punhal de ponta para cima.
-  arma: (
-    <>
-      <path d="M12 2.5 14 6v8.5h-4V6Z" />
-      <path d="M7.5 14.5h9M12 14.5V19" />
-      <circle cx="12" cy="20.5" r="1.2" />
-    </>
-  ),
-  // Caixinha: o objeto genérico.
-  item: (
-    <>
-      <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z" />
-      <path d="M4 7.5 12 12l8-4.5M12 12v9" />
-    </>
-  ),
 }
