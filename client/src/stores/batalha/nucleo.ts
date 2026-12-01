@@ -342,7 +342,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const pegadaDe = (tokenId: string) => fichas?.find((ficha) => ficha.tokenId === tokenId)?.pegada ?? null
     const centro = doGolpe.ponto !== undefined ? pegadaDaCasa(doGolpe.ponto) : doGolpe.centroId !== undefined ? pegadaDe(doGolpe.centroId) : null
     const quem = { id: `zona_${crypto.randomUUID()}`, nome: golpe.nome, donoTokenId: golpe.atacanteTokenId, donoPersonagemId: golpe.atacantePersonagemId, rodada: turnos.rodada, ...(golpe.carga === undefined ? {} : { carga: golpe.carga }) }
-    const zona = fichas === null ? null : zonaNascida(doGolpe, quem, pegadaDe(golpe.atacanteTokenId), centro)
+    // L7 (MUR): a Muralha não nasce nas casas das fichas de agora.
+    const zona = fichas === null ? null : zonaNascida(doGolpe, quem, pegadaDe(golpe.atacanteTokenId), centro, fichas.map((ficha) => ficha.pegada))
     if (zona === null) return { turnos, partes: [], nota: `${golpe.nome}: sem mapa, a zona não fica no chão (o mestre narra)` }
     const { zonas, saiu } = zonasComANova(turnos.zonas, zona)
     const partes: Reversao[] = [{ tipo: 'zona', zonaId: zona.id, antes: null }]

@@ -10,7 +10,8 @@ import { CENA_DA_ARENA } from '../../lib/arena/tipos'
 import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
-import { bastiao, bastiaoDoResgate, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDoVortice, mira, presa, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import type { LadoDaMira } from '../../lib/batalha/area'
+import { bastiao, bastiaoDoResgate, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
@@ -186,5 +187,77 @@ describe('L7 (MOV): troca de lugar, casa escolhida, Vórtice e Resgate', () => {
     expect(casaDe('Clériga')).toEqual({ col: 3, row: 7 })
     desfazerODeslocamento()
     expect(casaDe('Clériga')).toEqual({ col: 7, row: 7 })
+  })
+})
+
+/** O lado da mira da Muralha nos testes: a linha de 3 para o sul. */
+const SUL: LadoDaMira = 'sul'
+
+/** O centro da casa da Arena em px (o ponto que o arrasto do palco manda para `moverFicha`). */
+const pontoDaCasa = (casa: CasaDaArena) => ({ x: (casa.col + 0.5) * CASA_DA_ARENA, y: (casa.row + 0.5) * CASA_DA_ARENA })
+const andarAte = (nome: string, casa: CasaDaArena): boolean => useArenaStore.getState().moverFicha(tokenDe(nome).id, pontoDaCasa(casa).x, pontoDaCasa(casa).y)
+
+/**
+ * L7 do laboratório (MUR, PLANO.md §6 L7, teste 2): a Muralha de Pedra (linha de 3, 2 rodadas) do Geomante. As casas
+ * viram parede: o Bastião não anda nelas, o empurrão da Onda Sísmica bate nelas, e depois de 2 rodadas ela some e ele
+ * passa. A Muralha Alta ("passagem e visão") tapa o tiro da Rosa; a de Pedra, não.
+ */
+describe('L7 (MUR): a Muralha barra o andar, o empurrão e, a Alta, a mira', () => {
+  it('a Muralha de Pedra (linha 3 ao sul) barra o andar e o empurrão por 2 rodadas; depois o Bastião passa', () => {
+    const arena = entradaDaArena({ a: [{ ficha: geomanteDaMuralha.ficha, casa: { col: 6, row: 0 } }, { ficha: geomante.ficha, casa: { col: 4, row: 2 } }], b: [{ ficha: bastiao.ficha, casa: { col: 5, row: 2 } }] })
+    arena.vezDe('Geomante da Muralha')
+    const ergue = { ...pedidoDaTela(arena, 'Geomante da Muralha', idDe(geomanteDaMuralha, 'Muralha de Pedra'), []), direcao: SUL }
+    expect(arena.agir('Geomante da Muralha', ergue)).toEqual({ ok: true, tela: null })
+    expect((cena().turnos.zonas ?? []).flatMap((zona) => zona.muralha?.casas ?? [])).toEqual([{ col: 6, row: 1 }, { col: 6, row: 2 }, { col: 6, row: 3 }])
+
+    // O empurrão da Onda Sísmica (longe 2, para o leste) bate na Muralha: o Bastião fica onde estava.
+    arena.vezDe('Geomante')
+    expect(usar(arena, 'Geomante', idDe(geomante, 'Onda Sísmica'), ['Bastião'])).toEqual({ ok: true, tela: null })
+    arena.ninguemReage()
+    expect(casaDe('Bastião')).toEqual({ col: 5, row: 2 })
+
+    // O Bastião não anda na casa da Muralha.
+    arena.vezDe('Bastião')
+    expect(andarAte('Bastião', { col: 6, row: 2 })).toBe(false)
+    expect(casaDe('Bastião')).toEqual({ col: 5, row: 2 })
+
+    // 2 rodadas depois, no começo da vez do Geomante da Muralha, ela some e o Bastião passa.
+    arena.passarAVez()
+    arena.vezDe('Geomante da Muralha')
+    arena.passarAVez()
+    arena.vezDe('Geomante da Muralha')
+    expect(cena().turnos.zonas ?? []).toEqual([])
+    arena.vezDe('Bastião')
+    expect(andarAte('Bastião', { col: 6, row: 2 })).toBe(true)
+    expect(casaDe('Bastião')).toEqual({ col: 6, row: 2 })
+  })
+
+  it('a Muralha mirada na diagonal fica na diagonal (a zona no chão guarda a diagonal da linha), sem a casa ocupada', () => {
+    const arena = entradaDaArena({ a: [{ ficha: geomanteDaMuralha.ficha, casa: { col: 6, row: 0 } }], b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 2 } }] })
+    arena.vezDe('Geomante da Muralha')
+    const sudeste: LadoDaMira = 'sudeste'
+    const ergue = { ...pedidoDaTela(arena, 'Geomante da Muralha', idDe(geomanteDaMuralha, 'Muralha de Pedra'), []), direcao: sudeste }
+    expect(arena.agir('Geomante da Muralha', ergue)).toEqual({ ok: true, tela: null })
+    // A linha de 3 para o sudeste: (7,1), (8,2) e (9,3); a do Bastião (8,2) não vira parede.
+    expect((cena().turnos.zonas ?? []).flatMap((zona) => zona.muralha?.casas ?? [])).toEqual([{ col: 7, row: 1 }, { col: 9, row: 3 }])
+  })
+
+  it('a Muralha Alta (passagem e visão) tapa o tiro da Rosa; a Muralha de Pedra (só passagem) deixa passar', () => {
+    const arena = entradaDaArena({ a: [{ ficha: geomanteDaMuralha.ficha, casa: { col: 6, row: 2 } }], b: [{ ficha: rosa.ficha, casa: { col: 6, row: 7 } }] })
+    arena.vezDe('Geomante da Muralha')
+    const alta = { ...pedidoDaTela(arena, 'Geomante da Muralha', idDe(geomanteDaMuralha, 'Muralha Alta'), []), direcao: SUL }
+    expect(arena.agir('Geomante da Muralha', alta)).toEqual({ ok: true, tela: null })
+    arena.vezDe('Rosa')
+    expect(usar(arena, 'Rosa', idDe(rosa, 'Tiro Certeiro'), ['Geomante da Muralha']).ok).toBe(false)
+
+    // A de Pedra no lugar da Alta: o tiro passa.
+    const linha = cena().registro.filter((candidata) => JSON.stringify(candidata.reversao).includes('"zona"')).pop()
+    if (linha === undefined) throw new Error('a Muralha Alta não entrou no registro')
+    expect(batalhaDaArena.getState().desfazer(CENA_DA_ARENA, linha.id, AUTOR_DA_ARENA)).toBe(true)
+    arena.vezDe('Geomante da Muralha')
+    const pedra = { ...pedidoDaTela(arena, 'Geomante da Muralha', idDe(geomanteDaMuralha, 'Muralha de Pedra'), []), direcao: SUL }
+    expect(arena.agir('Geomante da Muralha', pedra)).toEqual({ ok: true, tela: null })
+    arena.vezDe('Rosa')
+    expect(usar(arena, 'Rosa', idDe(rosa, 'Tiro Certeiro'), ['Geomante da Muralha'])).toEqual({ ok: true, tela: null })
   })
 })

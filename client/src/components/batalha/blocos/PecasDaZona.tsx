@@ -91,11 +91,33 @@ function PecasDaPega({ pega, ficha, onChange }: { pega: PegaDaZonaDaMecanica; fi
   )
 }
 
+/** L7 (MUR): a Muralha na peça ("Não" = a zona de sempre). */
+type MuralhaNoEditor = 'nao' | NonNullable<ZonaDaMecanica['bloqueia']>
+
+const MURALHAS: readonly Opcao<MuralhaNoEditor>[] = [
+  { valor: 'nao', rotulo: 'Não' },
+  { valor: 'passagem', rotulo: 'Barra a passagem' },
+  { valor: 'visao', rotulo: 'Barra a passagem e a visão' },
+]
+
+/** L7 (MUR): liga ou desliga a Muralha. Ligada, a zona fica no chão; desligada sem pega, volta a pega de partida (a zona de sempre precisa de uma). */
+function zonaComAMuralha(zona: ZonaDaPeca, muralha: MuralhaNoEditor, ficha: FichaDaPrevia): ZonaDaPeca {
+  const { bloqueia: _antes, ...semMuralha } = zona
+  if (muralha !== 'nao') return { ...semMuralha, presa: 'chao', bloqueia: muralha }
+  return semMuralha.pegas.length === 0 ? { ...semMuralha, pegas: zonaDePartida(ficha).pegas } : semMuralha
+}
+
 export function PecasDaZona({ zona, ficha, longe, onChange }: { zona: ZonaDaPeca; ficha: FichaDaPrevia; longe: boolean; onChange: (zona: ZonaDaPeca) => void }) {
   const presas: readonly Opcao<ZonaDaMecanica['presa']>[] = [
     { valor: 'chao', rotulo: 'Fica no chão' },
-    { valor: 'quemUsa', rotulo: 'Anda com quem usa', bloqueio: longe && zona.presa !== 'quemUsa' ? 'Só com a área em volta de quem usa (bloco 4).' : null },
+    {
+      valor: 'quemUsa',
+      rotulo: 'Anda com quem usa',
+      bloqueio: zona.bloqueia !== undefined && zona.presa !== 'quemUsa' ? 'A Muralha fica no chão.' : longe && zona.presa !== 'quemUsa' ? 'Só com a área em volta de quem usa (bloco 4).' : null,
+    },
   ]
+  // Com a Muralha a zona pode ficar só com a parede: a última pega também sai.
+  const podeTirar = zona.pegas.length > 1 || zona.bloqueia !== undefined
   const trocarPega = (indice: number, nova: PegaDaZonaDaMecanica | null) =>
     onChange({ ...zona, pegas: nova === null ? zona.pegas.filter((_, j) => j !== indice) : zona.pegas.map((pega, j) => (j === indice ? nova : pega)) })
   return (
@@ -103,12 +125,16 @@ export function PecasDaZona({ zona, ficha, longe, onChange }: { zona: ZonaDaPeca
       <div className="lb-mec__linha lb-mec__linha--recuo">
         <CampoInteiro rotulo="Fica" valor={zona.rodadas} minimo={1} maximo={RODADAS_DA_ZONA_MAX} depois={zona.rodadas === 1 ? 'rodada' : 'rodadas'} onChange={(rodadas) => onChange({ ...zona, rodadas })} />
         <Escolha<ZonaDaMecanica['presa']> legenda="A zona" opcoes={presas} valor={zona.presa} onChange={(presa) => onChange({ ...zona, presa })} />
+        <Escolha<MuralhaNoEditor> legenda="Muralha (as casas viram parede)" opcoes={MURALHAS} valor={zona.bloqueia ?? 'nao'} onChange={(muralha) => onChange(zonaComAMuralha(zona, muralha, ficha))} />
       </div>
+      {zona.bloqueia !== undefined && (
+        <p className="lb-field__hint">Enquanto a zona dura, ninguém anda pelas casas dela, o empurrão bate nelas{zona.bloqueia === 'visao' ? ' e a mira não passa' : ''}. Não nasce em casa ocupada.</p>
+      )}
       {zona.pegas.map((pega, indice) => (
         <div key={indice} className="lb-mec__efeito">
           <div className="lb-mec__efeito-cab">
             <span className="lb-mec__legenda">{zona.pegas.length === 1 ? 'Quem pega' : `Pega ${indice + 1}`}</span>
-            {zona.pegas.length > 1 && (
+            {podeTirar && (
               <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-label={`Tirar a pega ${pega.condicao.nome.trim() || indice + 1}`} onClick={() => trocarPega(indice, null)}>
                 Tirar
               </button>
@@ -125,7 +151,7 @@ export function PecasDaZona({ zona, ficha, longe, onChange }: { zona: ZonaDaPeca
           title={zona.pegas.length >= PEGAS_DA_ZONA_MAX ? `Até ${PEGAS_DA_ZONA_MAX} pegas na mesma zona` : undefined}
           onClick={() => onChange({ ...zona, pegas: [...zona.pegas, SEGUNDA_PEGA] })}
         >
-          + Outra pega
+          {zona.pegas.length === 0 ? '+ Pega' : '+ Outra pega'}
         </button>
         <p className="lb-field__hint">A zona some no começo da vez de quem usou, depois das rodadas. Sem mapa (Arena, treino), o registro avisa e o mestre narra.</p>
       </div>

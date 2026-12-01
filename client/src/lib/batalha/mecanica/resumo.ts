@@ -391,7 +391,9 @@ function fraseDaZona(zona: ZonaDaMecanica, ficha?: FichaDaPrevia): string {
     if (pega.teste === undefined) return `${quem} dentro dela fica ${condicaoEnquantoDentro(pega.condicao, ficha)}`
     return `${quem} que entra ou começa a vez nela testa ${nomeDoAtributo(pega.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(pega.teste.cd, ficha)}${fraseDaCategoria(pega.teste.contra)} ou fica ${condicaoNaFrase(pega.condicao, ficha)}`
   })
-  return `${onde} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}: ${pegas.join('; ')}.`
+  // L7 (MUR): a Muralha vem antes das pegas.
+  const muralha = zona.bloqueia === undefined ? [] : [zona.bloqueia === 'visao' ? 'as casas viram parede (ninguém passa nem mira através; não nasce em casa ocupada)' : 'as casas viram parede (ninguém passa; não nasce em casa ocupada)']
+  return `${onde} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}: ${[...muralha, ...pegas].join('; ')}.`
 }
 
 /** O começo da frase do selo: depende de como o golpe pega ("Se acertar", "Se o alvo falhar"). */

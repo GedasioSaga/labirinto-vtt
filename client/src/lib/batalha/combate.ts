@@ -3,7 +3,7 @@ import type { AgarraDaCondicao, AjusteDaCondicao, BloqueioDaCondicao, CondicaoNa
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import type { AoAcertarDoGolpe } from './aoAcertarDoItem'
 import type { CorteDoAnula, ExcecaoDoAnula } from './anulaODano'
-import type { Casa, Direcao, FormaDaArea, LadoDaMira, PegadaNaGrade } from './area'
+import type { Casa, FormaDaArea, LadoDaMira, PegadaNaGrade } from './area'
 import type { CdDaDisputa } from './disputa'
 import type { MudancaDoAlcance } from './alcance/condicoes'
 import type { RespostasDoPedido } from './perguntaNaHora'
@@ -1334,7 +1334,19 @@ export interface ZonaDoGolpe {
   pegas: readonly PegaDaZonaNoGolpe[]
   ponto?: Casa
   centroId?: string
-  direcao?: Direcao
+  /** L7: a linha com "Inclui diagonal" guarda a diagonal; as outras formas, o lado reto. */
+  direcao?: LadoDaMira
+  /** L7 (MUR): a Muralha. As casas viram parede para o andar e o deslocamento (`passagem`), e também para a mira (`visao`). */
+  bloqueia?: BloqueioDaZona
+}
+
+/** L7 (MUR): o que a Muralha barra: só a passagem, ou a passagem e a visão (o alcance). */
+export type BloqueioDaZona = 'passagem' | 'visao'
+
+/** L7 (MUR): as casas da Muralha, tiradas quando ela nasce (a casa ocupada fica de fora), e se ela barra a visão também. */
+export interface MuralhaDaZona {
+  casas: readonly Casa[]
+  visao: boolean
 }
 
 /**
@@ -1350,12 +1362,14 @@ export interface ZonaDaBatalha {
   forma: FormaDaArea
   longe: boolean
   origem: PegadaNaGrade | null
-  direcao: Direcao
+  direcao: LadoDaMira
   ateRodada: number
   pegas: readonly PegaDaZonaNoGolpe[]
   dentro: readonly string[]
   /** A carga com que quem usou soltou a técnica (a CD pela Concentração). */
   carga?: number
+  /** L7 (MUR): as casas que viraram parede enquanto a zona dura. */
+  muralha?: MuralhaDaZona
 }
 
 export interface MoverDoGolpe {

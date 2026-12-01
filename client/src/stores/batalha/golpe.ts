@@ -27,6 +27,7 @@ import { bonusDaBatalha, comSeloNovo, selosDoToken } from '../../lib/batalha/sel
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
+import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { soltosPeloDano } from '../../lib/batalha/agarrao'
 import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
@@ -851,7 +852,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             // Laboratório L4 (o "pelas costas"): a frente de cada ficha, pela mesma posição (a Arena e o mapa).
             frenteDoToken: (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.direcao ?? null,
             // Fase C do alcance: o pedido do jogador mede com as paredes que ELE vê (a tela dele); o do mestre, com o mapa inteiro.
-            mapaDoAlcance: () => (tela === undefined ? (mesa.mapaDoAlcance?.(sceneKey, carta.tokenId) ?? null) : tela.mapaDoAlcance(carta.tokenId)),
+            // L7 (MUR): a Muralha "passagem e visão" é parede para a mira também (a do jogador e a do mestre).
+            mapaDoAlcance: () => mapaComAMuralha(tela === undefined ? (mesa.mapaDoAlcance?.(sceneKey, carta.tokenId) ?? null) : tela.mapaDoAlcance(carta.tokenId), turnos.zonas),
           }),
       // U3: a regra única de "quem pode ajudar quem": o aliado é o do lado na luta, jogador ou NPC, para toda técnica (montada,
       // de texto e à mão), a mesma regra da mira do mestre. A Luz do Sol (o selo só nos aliados, sem dano neles) lê a mesma lista.

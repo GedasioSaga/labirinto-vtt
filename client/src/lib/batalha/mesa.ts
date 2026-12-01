@@ -183,6 +183,8 @@ export interface PedidoDeDeslocamento {
   de: string | Casa
   rumo: RumoDoDeslocamento
   casas: number
+  /** L7 (MUR): as casas da Muralha agora (`casasDaMuralha`): parede para o caminho (`passoComAMuralha`). */
+  muralha?: readonly Casa[]
 }
 
 /** Kit magnético (E3): o que o deslocamento fez, e onde parou. */

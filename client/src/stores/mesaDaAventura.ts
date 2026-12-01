@@ -13,7 +13,7 @@ import type { MapData, Token } from '../types/map'
 import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
-import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
+import { caminhoDoDeslocamento, passoComAMuralha, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { hasLineOfSight } from '../lib/linhaDeVisao'
 import { findOccupant } from '../lib/movementRules'
 import { sistemaPorId, useRpgStore } from './rpgStore'
@@ -312,7 +312,7 @@ export const mesaDaAventura: MesaDaBatalha = {
       // A ficha grande de quem puxa ocupa mais de uma casa: chegar nela é ficar colado, não bater.
       return ocupante.id === referencia?.id ? 'colado' : { ficha: ocupante.id }
     }
-    const caminho = caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passo)
+    const caminho = caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passoComAMuralha(passo, pedido.muralha))
     const ultima = caminho.casas[caminho.casas.length - 1]
     const de = { x: movido.x, y: movido.y }
     if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }

@@ -2,7 +2,7 @@ import { casasDoLado, casasDoPerimetro, GRADE_MEDIA, GRADE_PEQUENA, type GradeDa
 import type { MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import { DIRECOES, type Direcao } from '../batalha/area'
 import type { Casa } from '../batalha/blocos'
-import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../batalha/deslocamento'
+import { caminhoDoDeslocamento, passoComAMuralha, type PassoDoDeslocamento } from '../batalha/deslocamento'
 import type { Equipe } from '../batalha/equipes'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { registrarCopiaDaFicha } from '../batalha/mecanicasAMao'
@@ -454,7 +454,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
       if (outro === undefined) return 'livre'
       return outro.id === referenciaId ? 'colado' : { ficha: outro.id }
     }
-    const caminho = caminhoDoDeslocamento(referencia, { col: movido.col, row: movido.row }, pedido.casas, pedido.rumo, passo)
+    const caminho = caminhoDoDeslocamento(referencia, { col: movido.col, row: movido.row }, pedido.casas, pedido.rumo, passoComAMuralha(passo, pedido.muralha))
     const de = pontoDaCasaDoTreino(movido)
     const ultima = caminho.casas[caminho.casas.length - 1]
     if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }

@@ -840,6 +840,7 @@ function zonaDaLinha(zona: Extract<MecanicaV1['efeitos'][number], { tipo: 'zona'
     presa: zona.presa,
     forma: area.forma,
     longe: area.centro !== undefined,
+    ...(zona.bloqueia === undefined ? {} : { bloqueia: zona.bloqueia }),
     pegas: zona.pegas.map((pega) => ({
       quem: pega.quem,
       // A pega nos aliados (o Campo Magnético) é positiva: o "tira as negativas" não a leva.

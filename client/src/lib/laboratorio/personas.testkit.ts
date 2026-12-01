@@ -370,6 +370,19 @@ export function resgate(dono: Personagem): CartaoDaFicha {
   return tecnica('Resgate', dono, (buff) => ({ ...buff, acao: 'simples', custos: [], alvo: { ...buff.alvo, alcance: 6 }, efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: 5 }] }), 'buff')
 }
 
+/** A Muralha do Geomante (L7, MUR): a linha de 3 à frente vira parede por 2 rodadas, sem pega; `visao` = a Muralha Alta, que tapa a mira também. */
+export function muralha(dono: Personagem, nome: string, bloqueia: 'passagem' | 'visao'): CartaoDaFicha {
+  return tecnica(nome, dono, (golpe) => ({
+    ...golpe,
+    custos: [],
+    // "Inclui diagonal": a Muralha também sai na diagonal (a zona guarda a diagonal da linha).
+    alvo: { quem: 'todos', forma: { tipo: 'linha', casas: 3, diagonal: true } },
+    teste: { tipo: 'naoErra' },
+    dano: undefined,
+    efeitos: [{ tipo: 'zona', rodadas: 2, presa: 'chao', pegas: [], bloqueia }],
+  }))
+}
+
 const yumeSubstitutaBase = base('Yume Substituta', { carisma: 50, agilidade: 40 }, 450)
 export const yumeSubstituta: PersonaDoLaboratorio = { ficha: comAs(yumeSubstitutaBase, [golpeLivre('Lâmina Ilusória', yumeSubstitutaBase, 25, 12), substituicao(yumeSubstitutaBase), saltoIlusorio(yumeSubstitutaBase)]), estilo: 'ilusionista (a Substituição e o Salto)' }
 /** A cópia ilusória da Yume: no laboratório, uma ficha aliada (a Invocação dela é o fluxo do Kael, provado na L2). */
@@ -379,5 +392,10 @@ const geomanteDoVorticeBase = base('Geomante do Vórtice', { espirito: 40, agili
 export const geomanteDoVortice: PersonaDoLaboratorio = { ficha: comAs(geomanteDoVorticeBase, [golpeLivre('Pedrada', geomanteDoVorticeBase, 25), vortice(geomanteDoVorticeBase)]), estilo: 'terreno (o Vórtice)' }
 const bastiaoDoResgateBase = base('Bastião do Resgate', { resistencia: 60, agilidade: 10 }, 700)
 export const bastiaoDoResgate: PersonaDoLaboratorio = { ficha: comAs(bastiaoDoResgateBase, [golpeLivre('Golpe de Escudo', bastiaoDoResgateBase, 40), resgate(bastiaoDoResgateBase)]), estilo: 'tanque (o Resgate)' }
+const geomanteDaMuralhaBase = base('Geomante da Muralha', { espirito: 40, agilidade: 30 }, 500)
+export const geomanteDaMuralha: PersonaDoLaboratorio = {
+  ficha: comAs(geomanteDaMuralhaBase, [golpeLivre('Pedrada', geomanteDaMuralhaBase, 25), muralha(geomanteDaMuralhaBase, 'Muralha de Pedra', 'passagem'), muralha(geomanteDaMuralhaBase, 'Muralha Alta', 'visao')]),
+  estilo: 'terreno (a Muralha)',
+}
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha]

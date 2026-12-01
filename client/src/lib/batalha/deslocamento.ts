@@ -76,6 +76,16 @@ function mesmaCasa(a: Casa, b: Casa): boolean {
 }
 
 /**
+ * L7 (MUR): o `passo` da mesa com as casas da Muralha como parede: o empurrão e o puxão batem nela (a colisão), o
+ * "pelo chão" para antes, e o salto não cai nela. Sem Muralha = o mesmo `passo`.
+ */
+export function passoComAMuralha(passo: (de: Casa, para: Casa) => PassoDoDeslocamento, muralha: readonly Casa[] | undefined): (de: Casa, para: Casa) => PassoDoDeslocamento {
+  if (muralha === undefined || muralha.length === 0) return passo
+  const paredes = new Set(muralha.map((casa) => `${casa.col},${casa.row}`))
+  return (de, para) => (paredes.has(`${para.col},${para.row}`) ? 'parede' : passo(de, para))
+}
+
+/**
  * L7 (MOV): o salto até `destino`, a até `teto` casas (a distância do xadrez): só a casa de chegada conta. `colado` (a
  * ficha de referência está nela: a troca de lugar) deixa chegar; parede, borda ou outra ficha param antes, sem sair do
  * lugar. Longe demais = não sai do lugar (`fim`, 0 casas): quem chama confere a distância antes, para a nota.

@@ -25,6 +25,9 @@ const CONTORNO_ALPHA = 0.35
 const ENTRADA_MS = 200
 /** O azul de aço do campo: a zona não tem uma cor de condição só (pode ter duas pegas). */
 const COR_DA_ZONA = 0x7fb4e8
+/** L7 (MUR): a Muralha que barra a passagem (pedra clara) e a que barra também a visão (pedra escura). */
+const COR_DA_MURALHA = 0xb59a6d
+const COR_DA_MURALHA_QUE_TAPA = 0x6e5a43
 
 /** Uma zona pronta para desenhar: as casas dela na grade e o lado da casa, em px do mundo. */
 export interface ZonaNoMapa {
@@ -55,9 +58,10 @@ export function zonasNoMapa(zonas: readonly ZonaDaBatalha[] | undefined, tokens:
   return zonas.flatMap((zona): ZonaNoMapa[] => {
     const origem = pegadaDaZona(zona, pegadaDe)
     if (origem === null) return []
-    // A zona no canto do mapa não pinta fora dele.
-    const casas = casasDaZona(zona, origem).filter((casa) => casa.col >= 0 && casa.row >= 0)
-    return casas.length === 0 ? [] : [{ chave: zona.id, casas, casa: grid, cor: COR_DA_ZONA }]
+    // A zona no canto do mapa não pinta fora dele. L7 (MUR): a Muralha pinta só as casas que viraram parede, cor de pedra.
+    const casas = (zona.muralha?.casas ?? casasDaZona(zona, origem)).filter((casa) => casa.col >= 0 && casa.row >= 0)
+    const cor = zona.muralha === undefined ? COR_DA_ZONA : zona.muralha.visao ? COR_DA_MURALHA_QUE_TAPA : COR_DA_MURALHA
+    return casas.length === 0 ? [] : [{ chave: zona.id, casas, casa: grid, cor }]
   })
 }
 

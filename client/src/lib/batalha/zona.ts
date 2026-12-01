@@ -13,9 +13,11 @@
  * mecânicas). Sem onde cada ficha está (`MesaDaBatalha.posicaoDoToken`: o treino, o duelo do Worker) a zona não nasce
  * (D10); a Arena tem a grade dela e a zona nasce lá.
  */
-import { distanciaEntreFichas, fichaNaArea, fichaPertoDoCentro, pegadaDaCasa, type Casa, type FormaDaArea, type PegadaNaGrade } from './area'
+import { distanciaEntreFichas, ehDiagonal, fichaNaArea, fichaPertoDoCentro, ladoReto, PASSO_DO_LADO, pegadaDaCasa, type Casa, type Diagonal, type FormaDaArea, type PegadaNaGrade } from './area'
 import type { FichaNaAura, MesmoLadoNaLuta } from './aura'
-import type { PegaDaZonaNoGolpe, SeloDaBatalha, ZonaDaBatalha, ZonaDoGolpe } from './combate'
+import { MAPA_SEM_PAREDES, type MapaDoAlcance } from './alcance/quemEntra'
+import type { ParedeDoPasso } from './blocos'
+import type { MuralhaDaZona, PegaDaZonaNoGolpe, SeloDaBatalha, ZonaDaBatalha, ZonaDoGolpe } from './combate'
 import type { CdDaDisputa } from './disputa'
 import { nomeDaCondicaoDoSelo } from './condicoes'
 import { chaveDaCondicao } from '../condicoes/modelo'
@@ -65,7 +67,69 @@ export function pegadaDaZona(zona: Pick<ZonaDaBatalha, 'origem' | 'donoTokenId'>
 export function fichaDentroDaZona(zona: Pick<ZonaDaBatalha, 'forma' | 'longe' | 'direcao'>, origem: PegadaNaGrade, alvo: PegadaNaGrade): boolean {
   if (distanciaEntreFichas(origem, alvo) === 0) return true
   if (zona.longe) return fichaPertoDoCentro(origem, alcanceDaForma(zona.forma), alvo)
-  return fichaNaArea(zona.forma, origem, zona.direcao, alvo)
+  // L7: a linha mirada na diagonal ("Inclui diagonal") fica na diagonal; as outras formas olham para o lado reto, como a mira.
+  if (zona.forma.tipo === 'linha' && zona.forma.diagonal === true && ehDiagonal(zona.direcao)) return fichaNaLinhaDiagonal(zona.forma.alcance, origem, zona.direcao, alvo)
+  return fichaNaArea(zona.forma, origem, ladoReto(zona.direcao), alvo)
+}
+
+/** L7: a ficha `alvo` pisa a linha diagonal que sai de alguma casa de `origem`, a até `alcance` casas (a conta da mira, `alcance/casas.ts`). */
+function fichaNaLinhaDiagonal(alcance: number, origem: PegadaNaGrade, diagonal: Diagonal, alvo: PegadaNaGrade): boolean {
+  const passo = PASSO_DO_LADO[diagonal]
+  for (let col = alvo.col; col < alvo.col + alvo.tamanho; col += 1) {
+    for (let row = alvo.row; row < alvo.row + alvo.tamanho; row += 1) {
+      for (let deCol = origem.col; deCol < origem.col + origem.tamanho; deCol += 1) {
+        for (let deRow = origem.row; deRow < origem.row + origem.tamanho; deRow += 1) {
+          const andou = (col - deCol) * passo.col
+          if (andou >= 1 && andou <= alcance && andou === (row - deRow) * passo.row) return true
+        }
+      }
+    }
+  }
+  return false
+}
+
+function casaNaPegada(casa: Casa, pegada: PegadaNaGrade): boolean {
+  return casa.col >= pegada.col && casa.col < pegada.col + pegada.tamanho && casa.row >= pegada.row && casa.row < pegada.row + pegada.tamanho
+}
+
+/** L7 (MUR): as casas da Muralha que nasce em `origem`: as da zona, menos as ocupadas (a Muralha não nasce em casa ocupada). */
+export function muralhaNascida(zona: Pick<ZonaDaBatalha, 'forma' | 'longe' | 'direcao'>, origem: PegadaNaGrade, ocupadas: readonly PegadaNaGrade[], visao: boolean): MuralhaDaZona {
+  return { casas: casasDaZona(zona, origem).filter((casa) => !ocupadas.some((pegada) => casaNaPegada(casa, pegada))), visao }
+}
+
+/** L7 (MUR): as casas que são parede agora (as Muralhas que duram); `soVisao` = só as que barram a visão também (a mira). */
+export function casasDaMuralha(zonas: readonly ZonaDaBatalha[] | undefined, soVisao = false): Casa[] {
+  return (zonas ?? []).flatMap((zona) => (zona.muralha === undefined || (soVisao && !zona.muralha.visao) ? [] : zona.muralha.casas))
+}
+
+/**
+ * L7 (MUR): o mapa do alcance com a Muralha "passagem e visão" como parede: a mira e o host não miram através dela.
+ * Sem essa Muralha = o mesmo `mapa` (`null` fica `null`); com ela e sem mapa, a grade sem paredes (`MAPA_SEM_PAREDES`) ganha as dela.
+ */
+export function mapaComAMuralha(mapa: MapaDoAlcance | null, zonas: readonly ZonaDaBatalha[] | undefined): MapaDoAlcance | null {
+  const casas = casasDaMuralha(zonas, true)
+  if (casas.length === 0) return mapa
+  const base = mapa ?? MAPA_SEM_PAREDES
+  return { ...base, segmentos: [...base.segmentos, ...paredesDaMuralha(casas, base.grade)] }
+}
+
+/**
+ * L7 (MUR): as 4 bordas de cada casa da Muralha como parede, em px de mundo (`grade` px por casa): o andar dá a volta
+ * (`passoEmBatalha`), e a linha de visão não passa (`MapaDoAlcance.segmentos`). A mesma parede do mapa, sem porta.
+ */
+export function paredesDaMuralha(casas: readonly Casa[], grade: number): ParedeDoPasso[] {
+  return casas.flatMap((casa) => {
+    const x1 = casa.col * grade
+    const y1 = casa.row * grade
+    const x2 = x1 + grade
+    const y2 = y1 + grade
+    return [
+      { x1, y1, x2, y2: y1, blocksMove: true, door: null },
+      { x1: x2, y1, x2, y2, blocksMove: true, door: null },
+      { x1, y1: y2, x2, y2, blocksMove: true, door: null },
+      { x1, y1, x2: x1, y2, blocksMove: true, door: null },
+    ]
+  })
 }
 
 /** As casas da zona na grade (a do centro junto), para o mapa desenhar. Sem lugar = nenhuma. */
@@ -157,7 +221,7 @@ export function zonasQueAcabam(zonas: readonly ZonaDaBatalha[] | undefined, toke
  * A zona que nasce do golpe: no chão (na pegada de quem usou, ou no centro escolhido da área longe) ou presa a ele.
  * `null` = sem lugar (sem mapa, ou o centro escolhido fora dele): a store escreve a nota (D10).
  */
-export function zonaNascida(golpe: ZonaDoGolpe, quem: { id: string; nome: string; donoTokenId: string; donoPersonagemId: string | null; rodada: number; carga?: number }, pegadaDoDono: PegadaNaGrade | null, centro: PegadaNaGrade | null): ZonaDaBatalha | null {
+export function zonaNascida(golpe: ZonaDoGolpe, quem: { id: string; nome: string; donoTokenId: string; donoPersonagemId: string | null; rodada: number; carga?: number }, pegadaDoDono: PegadaNaGrade | null, centro: PegadaNaGrade | null, ocupadas: readonly PegadaNaGrade[] = []): ZonaDaBatalha | null {
   if (pegadaDoDono === null) return null
   const origem = golpe.presa === 'quemUsa' ? null : golpe.longe ? centro : pegadaDoDono
   if (golpe.presa === 'chao' && origem === null) return null
@@ -175,6 +239,8 @@ export function zonaNascida(golpe: ZonaDoGolpe, quem: { id: string; nome: string
     dentro: [],
   }
   if (quem.carga !== undefined && quem.carga > 0) zona.carga = quem.carga
+  // L7 (MUR): a Muralha fica no chão (a leitura recusa a presa a quem usa); as casas saem agora, sem as ocupadas.
+  if (golpe.bloqueia !== undefined && origem !== null) zona.muralha = muralhaNascida(zona, origem, ocupadas, golpe.bloqueia === 'visao')
   return zona
 }
 
@@ -208,7 +274,7 @@ const QUEM_DA_ZONA_NO_TEXTO: Readonly<Record<PegaDaZonaNoGolpe['quem'], string>>
  * "fica 2 rodadas: inimigo que entrar testa Espírito CD 13; aliado dentro fica Campo Magnético": a zona na mira e no
  * papel do editor (uma frase só para os dois). `cdDoTeste` resolve a CD com a ficha de quem usa (`cdDaDisputa`).
  */
-export function textoDaZonaDoGolpe(zona: Pick<ZonaDoGolpe, 'rodadas' | 'presa' | 'pegas'>, nomeDoAtributo: (id: string) => string, cdDoTeste: (cd: CdDaDisputa) => number | 'acerta' | null): string {
+export function textoDaZonaDoGolpe(zona: Pick<ZonaDoGolpe, 'rodadas' | 'presa' | 'pegas' | 'bloqueia'>, nomeDoAtributo: (id: string) => string, cdDoTeste: (cd: CdDaDisputa) => number | 'acerta' | null): string {
   const pegas = zona.pegas.map((pega) => {
     const quem = QUEM_DA_ZONA_NO_TEXTO[pega.quem]
     if (pega.teste === undefined) return `${quem} dentro fica ${pega.selo.nome.trim()}`
@@ -217,10 +283,17 @@ export function textoDaZonaDoGolpe(zona: Pick<ZonaDoGolpe, 'rodadas' | 'presa' |
     if (cd === 'acerta') return `${quem} que entrar fica ${pega.selo.nome.trim()}`
     return `${quem} que entrar testa ${nomeDoAtributo(pega.teste.atributoId)} ${cd === null ? 'contra a CD da fórmula' : `CD ${cd}`}`
   })
-  return `fica ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' e anda com quem usa' : ''}: ${pegas.join('; ')}`
+  const muralha = zona.bloqueia === undefined ? [] : [TEXTO_DA_MURALHA[zona.bloqueia]]
+  return `fica ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' e anda com quem usa' : ''}: ${[...muralha, ...pegas].join('; ')}`
 }
 
-/** "Campo de Arrasto: zona raio 2 por 2 rodadas (anda com quem usa)": a nota do golpe quando a zona nasce. */
-export function textoDaZonaNascida(nome: string, zona: Pick<ZonaDoGolpe, 'forma' | 'rodadas' | 'presa'>): string {
-  return `${nome}: zona ${textoDaFormaDaZona(zona.forma)} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' (anda com quem usa)' : ''}`
+/** L7 (MUR): o que a Muralha barra, na frase. */
+const TEXTO_DA_MURALHA: Readonly<Record<NonNullable<ZonaDoGolpe['bloqueia']>, string>> = {
+  passagem: 'as casas viram parede (ninguém passa)',
+  visao: 'as casas viram parede (ninguém passa nem vê através)',
+}
+
+/** "Campo de Arrasto: zona raio 2 por 2 rodadas (anda com quem usa)": a nota do golpe quando a zona nasce. L7: "muralha linha 3". */
+export function textoDaZonaNascida(nome: string, zona: Pick<ZonaDoGolpe, 'forma' | 'rodadas' | 'presa' | 'bloqueia'>): string {
+  return `${nome}: ${zona.bloqueia === undefined ? 'zona' : 'muralha'} ${textoDaFormaDaZona(zona.forma)} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' (anda com quem usa)' : ''}`
 }

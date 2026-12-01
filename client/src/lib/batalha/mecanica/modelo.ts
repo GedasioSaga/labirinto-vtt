@@ -417,7 +417,13 @@ export type AcaoForaDaVez = 'qualquer' | SoForaDaVez
 export interface ZonaDaMecanica {
   rodadas: number
   presa: 'chao' | 'quemUsa'
+  /** Com a Muralha, pode não ter pega (só a parede). */
   pegas: readonly PegaDaZonaDaMecanica[]
+  /**
+   * L7 (MUR), versão 13: a Muralha. As casas da zona viram parede enquanto ela dura: `passagem` = o andar dá a volta, o
+   * empurrão bate e o salto não cai nelas; `visao` = isso e a mira não passa. Só no chão; não nasce em casa ocupada.
+   */
+  bloqueia?: 'passagem' | 'visao'
 }
 
 export interface PegaDaZonaDaMecanica {
@@ -754,7 +760,8 @@ export function precisaDaVersao12(mecanica: Partial<Pick<MecanicaV2, 'alvo'>>): 
 
 /** Versão 13 (laboratório, L7 MOV): os rumos novos do Mover (a troca, a casa escolhida, o centro da área e quem usa recuando). */
 export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos'>>): boolean {
-  return (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe')))
+  // L7 (MUR): a Muralha entra na mesma 13 (ainda não publicada).
+  return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && efeito.bloqueia !== undefined))
 }
 
 /** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade"; LC-3c: ou a criada na peça ("+ Criar condição nova"). */
@@ -1307,10 +1314,14 @@ function condicaoDaPega(valor: unknown, onde: string): CondicaoDaPeca {
 
 /** E4: a Zona no chão (as rodadas, presa ou não, e 1 ou 2 pegas). */
 function zonaLida(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'zona' }> {
-  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas'], onde)
+  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas', 'bloqueia'], onde)
   const pegas = lista(peca.pegas, PEGAS_DA_ZONA_MAX, `${onde} (pegas)`).map((pega, indice) => pegaDaZonaLida(pega, indice, onde))
-  if (pegas.length === 0) torta(`${onde}: a zona precisa de pelo menos uma pega (quem pega qual condição)`)
-  return { tipo: 'zona', rodadas: inteiro(peca.rodadas, 1, RODADAS_DA_ZONA_MAX, `${onde} (rodadas)`), presa: umDe(peca.presa ?? 'chao', ['chao', 'quemUsa'] as const, `${onde} (no chão ou com quem usa)`), pegas }
+  const bloqueia = peca.bloqueia === undefined ? undefined : umDe(peca.bloqueia, ['passagem', 'visao'] as const, `${onde} (a Muralha barra a passagem, ou a passagem e a visão)`)
+  // L7 (MUR): a Muralha pode ser só a parede, sem pega.
+  if (pegas.length === 0 && bloqueia === undefined) torta(`${onde}: a zona precisa de pelo menos uma pega (quem pega qual condição)`)
+  const zona: Extract<Efeito, { tipo: 'zona' }> = { tipo: 'zona', rodadas: inteiro(peca.rodadas, 1, RODADAS_DA_ZONA_MAX, `${onde} (rodadas)`), presa: umDe(peca.presa ?? 'chao', ['chao', 'quemUsa'] as const, `${onde} (no chão ou com quem usa)`), pegas }
+  if (bloqueia !== undefined) zona.bloqueia = bloqueia
+  return zona
 }
 
 /** E4: a zona pede a área da técnica (raio, quadrado, linha, cruz, leque); presa a quem usa, só a área em volta dele. Uma por técnica. */
@@ -1322,6 +1333,7 @@ function conferirZona(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica): voi
   const { forma } = alvoLido
   if (forma.tipo === 'um' || forma.tipo === 'varios') torta('a zona é a área da técnica: escolha uma área (raio, quadrado, linha, cruz ou leque)')
   if (zona.presa === 'quemUsa' && centroDaArea(forma) !== null) torta('a zona que anda com quem usa precisa da área em volta dele')
+  if (zona.presa === 'quemUsa' && zona.bloqueia !== undefined) torta('a Muralha fica no chão: não anda com quem usa')
 }
 
 /** L7 (MOV): a casa escolhida é o centro da área "em volta de uma casa"; o "a partir do centro" pede uma área. */
@@ -1907,7 +1919,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
   if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
   // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
-  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover só existem na versão 13 da mecânica, e esta é a ${versao}`)
+  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, e a Muralha da zona, só existem na versão 13 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')

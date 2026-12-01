@@ -36,9 +36,9 @@ import {
   type SessaoDaArena,
 } from '../lib/arena/tipos'
 import { direcaoDaRotacao, type Casa } from '../lib/batalha/area'
-import type { ParedeDoPasso } from '../lib/batalha/blocos'
+import { casasDaMuralha, paredesDaMuralha } from '../lib/batalha/zona'
 import type { EfeitoDaBatalha, GolpeDaBatalha } from '../lib/batalha/combate'
-import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
+import { caminhoDoDeslocamento, passoComAMuralha, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { pendenciaPorId } from '../lib/batalha/invocacao'
 import type { JudgeNaCena } from '../lib/batalha/judge'
@@ -80,7 +80,6 @@ import { sistemaPorId, useRpgStore } from './rpgStore'
 /** Espera antes de cada passo automático do boneco. */
 const ATRASO_DO_BONECO_MS = 600
 const SEM_FICHAS: readonly Personagem[] = []
-const SEM_PAREDES: readonly ParedeDoPasso[] = []
 
 /** O sistema do livro da sessão; `null` = não está no computador. */
 function sistemaDaSessao(sessao: SessaoDaArena): SistemaDeRpg | null {
@@ -168,7 +167,7 @@ function deslocarNaArena(tokenId: string, pedido: PedidoDeDeslocamento): Desloca
     if (ocupante === undefined) return 'livre'
     return ocupante.id === referenciaId ? 'colado' : { ficha: ocupante.id }
   }
-  const caminho = caminhoDoDeslocamento(referencia, casaDoMovido, pedido.casas, pedido.rumo, passo)
+  const caminho = caminhoDoDeslocamento(referencia, casaDoMovido, pedido.casas, pedido.rumo, passoComAMuralha(passo, pedido.muralha))
   const ultima = caminho.casas[caminho.casas.length - 1]
   const de = { x: movido.x, y: movido.y }
   if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }
@@ -620,7 +619,8 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
       const token = sessao?.tokens.find((candidato) => candidato.id === tokenId)
       if (sessao === null || sessao.fase !== 'lutando' || token === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return false
       const grade = GRADES_DA_ARENA[sessao.montagem.grade]
-      // Sem paredes nem terreno na arena (fora da 1ª entrega); outra ficha ocupa a casa.
+      // Sem paredes nem terreno na arena (fora da 1ª entrega); outra ficha ocupa a casa. L7 (MUR): a Muralha é parede (o andar dá a volta).
+      const paredes = paredesDaMuralha(casasDaMuralha(batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.turnos.zonas), CASA_DA_ARENA)
       const passo = passoEmBatalha({
         grid: CASA_DA_ARENA,
         colunas: grade.colunas,
@@ -629,8 +629,8 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
         para: { x, y },
         tamanho: token.size,
         passoMaximo: null,
-        paredesDoHost: SEM_PAREDES,
-        paredesDoJogador: SEM_PAREDES,
+        paredesDoHost: paredes,
+        paredesDoJogador: paredes,
         noChao: () => true,
         ocupada: (ponto) => casaOcupadaNaArena(sessao.tokens, tokenId, ponto),
       })

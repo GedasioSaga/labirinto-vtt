@@ -7,6 +7,7 @@ import { comCondicaoDaMantida } from '../../lib/batalha/custoPorTurno'
 import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { distanciaEmCasas } from '../../lib/batalha/area'
 import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha/deslocamento'
+import { casasDaMuralha } from '../../lib/batalha/zona'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
 import { resistenciaDaFicha, testeSempreDaFicha } from '../../lib/batalha/resisteNaFicha'
@@ -242,6 +243,8 @@ export function comOSelado(turnos: TurnosDaCena, selado: SeladoNoAcerto): Turnos
 
 export function criarSelos(nucleo: NucleoDaBatalha) {
   const { mesa, deps, mesaDoRpg, cenaDe, gravarCena } = nucleo
+  /** L7 (MUR): as casas da Muralha da cena agora, que o deslocamento da mesa trata como parede. */
+  const muralhaDa = (sceneKey: string) => casasDaMuralha(cenaDe(sceneKey)?.turnos.zonas)
   /** D2: as condições criadas da mesa (a de fábrica vale em toda mesa; o treino não tem criadas; a Arena lê o catálogo do mestre, L1). */
   const criadas = (): readonly CondicaoPropria[] => catalogoDaMesa(mesa)
 
@@ -554,7 +557,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // L7 (MOV): o Vórtice mede o rumo do centro da área (a casa ou a ficha do centro; a área em volta de quem usa = quem usa).
     const deQuem = mover.quem === 'quemUsa' ? alvo.tokenId : mover.de === 'centro' ? (mover.ponto ?? mover.centroId ?? golpe.atacanteTokenId) : golpe.atacanteTokenId
     const plano = textoDoMover(mover)
-    const feito = mesa.deslocarToken === undefined ? undefined : mesa.deslocarToken(sceneKey, movidoId, { de: deQuem, rumo: mover.rumo, casas: mover.casas })
+    const feito = mesa.deslocarToken === undefined ? undefined : mesa.deslocarToken(sceneKey, movidoId, { de: deQuem, rumo: mover.rumo, casas: mover.casas, muralha: muralhaDa(sceneKey) })
     if (feito === undefined || feito === null) {
       notas.push(`${feito === undefined ? 'sem mapa' : 'fora do mapa'}: o mestre move (${plano})`)
       return fechar()
@@ -592,9 +595,10 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const doAlvo = casaDe(alvoId)
     if (mesa.deslocarToken === undefined || deQuemUsa === null || doAlvo === null) return { partes: [], nota: `sem mapa: o mestre move (troca de lugar com ${nomeDo(alvoId)})` }
     if (distanciaEmCasas(deQuemUsa, doAlvo) > casas) return { partes: [], nota: `${nomeDo(alvoId)} está a mais de ${casas} ${casas === 1 ? 'casa' : 'casas'}: não trocam de lugar` }
-    const ida = mesa.deslocarToken(sceneKey, quemUsaId, { de: alvoId, rumo: 'salto', casas })
+    const muralha = muralhaDa(sceneKey)
+    const ida = mesa.deslocarToken(sceneKey, quemUsaId, { de: alvoId, rumo: 'salto', casas, muralha })
     if (ida === null || ida.casas === 0) return { partes: [], nota: `${nomeDo(quemUsaId)} não tinha como trocar de lugar com ${nomeDo(alvoId)}` }
-    const volta = mesa.deslocarToken(sceneKey, alvoId, { de: deQuemUsa, rumo: 'salto', casas })
+    const volta = mesa.deslocarToken(sceneKey, alvoId, { de: deQuemUsa, rumo: 'salto', casas, muralha })
     const idaNoRegistro: Reversao = { tipo: 'empurrao', tokenId: quemUsaId, empurrao: { de: ida.de, para: ida.para, casas: ida.casas } }
     if (volta === null || volta.casas === 0) {
       // O alvo não coube na casa de antes: quem usa volta, e ninguém troca (a mesa nunca fica com 2 fichas na mesma casa).
@@ -617,7 +621,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     if (mover.ponto === undefined) return { partes: [], nota: `${nome}: sem a casa escolhida, o mestre move` }
     if (mesa.deslocarToken === undefined || de === null) return { partes: [], nota: `sem mapa: o mestre move (${textoDoMover(mover)})` }
     if (distanciaEmCasas(de, mover.ponto) > mover.casas) return { partes: [], nota: `${nome}: a casa escolhida está a mais de ${mover.casas} ${mover.casas === 1 ? 'casa' : 'casas'}` }
-    const feito = mesa.deslocarToken(sceneKey, golpe.atacanteTokenId, { de: mover.ponto, rumo: mover.pelo === 'chao' ? 'ate' : 'salto', casas: mover.casas })
+    const feito = mesa.deslocarToken(sceneKey, golpe.atacanteTokenId, { de: mover.ponto, rumo: mover.pelo === 'chao' ? 'ate' : 'salto', casas: mover.casas, muralha: muralhaDa(sceneKey) })
     if (feito === null) return { partes: [], nota: `${nome} está fora do mapa: o mestre move` }
     if (feito.casas === 0) return { partes: [], nota: `${nome} não tinha como chegar à casa escolhida` }
     const chegou = mover.pelo !== 'chao' || feito.parou === 'fim'

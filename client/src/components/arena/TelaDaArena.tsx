@@ -5,6 +5,7 @@ import { CASA_DA_ARENA, GRADES_DA_ARENA } from '../../lib/arena/grade'
 import { escolhaDoToken } from '../../lib/arena/montagem'
 import { DICA_DO_RECUPERAR, MOTIVO_TUDO_CHEIO, recursosQueEnchem, type OrigemDaRecuperacao } from '../../lib/arena/recuperar'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
+import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { CENA_DA_ARENA, type ContaDoPlacar, type SessaoDaArena } from '../../lib/arena/tipos'
 import type { FormaPendente, SeloDaBatalha, ZonaDaBatalha } from '../../lib/batalha/combate'
 import { contadorNoMenu } from '../../lib/batalha/contadorNoMenu'
@@ -329,10 +330,13 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   const registro = useMemo(() => linhasDoMestre(cena.registro), [cena.registro])
   // U4: a mesa como o mestre a lê (`MesaDoMestre`, a mesma do mapa): a vez do bando, as invocações esperando e o Dar dano saem dela.
   // Conserto de 23/11 (0.5.95): a conta das casas acesas na grade da arena, sem parede; sem ela a mira não punha nada no palco.
+  // L7 (MUR): a Muralha "passagem e visão" é parede para a mira, como no host.
+  const zonasDaLuta = turnos.zonas
   const gradeDoAlcance = useMemo<MapaDoAlcance>(() => {
     const { colunas, linhas } = GRADES_DA_ARENA[sessao.montagem.grade]
-    return { segmentos: [], colunas, linhas, grade: CASA_DA_ARENA }
-  }, [sessao.montagem.grade])
+    const semParede: MapaDoAlcance = { segmentos: [], colunas, linhas, grade: CASA_DA_ARENA }
+    return mapaComAMuralha(semParede, zonasDaLuta) ?? semParede
+  }, [sessao.montagem.grade, zonasDaLuta])
   // A mesma grade na mesa do mestre: a mira da vez do bando (o invocado) também acende as casas no palco.
   const mesa = useMemo<MesaDoMestre>(
     () => ({ cena, fichas: sessao.tokens, tamanhoDaCasa: CASA_DA_ARENA, gradeSemMapa: gradeDoAlcance, personagens: sessao.copias, equipes, sistema, rotulos: nomesNumerados(sessao.tokens.map((token) => ({ id: token.id, nome: token.name }))) }),
