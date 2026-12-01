@@ -279,7 +279,7 @@ robô dela precisa.
 | 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: (b), (c), (d), (e), (f) e o alvo sugerido do painel do mestre com teste próprio; (a) e (g) presos (`stores/batalha/ordem.ts` e `net/protocol.ts` com outra sessão) e o (h) novo foram para a nº 12c. Detalhe em §6, L6, "L6c" (nota e diagrama em `a879bdcb2`) |
 | 12c | **L6d** "Ficou da L6c" | 12a | (a) o erguido na carta do bando, quando `stores/batalha/ordem.ts` voltar livre; (g) a mira do jogador na LAN com o `soMira`, a sobra nº 8 da AGR e o aviso "o mestre comanda", quando `net/protocol.ts` voltar livre; (h) o caído que reage ao Erguer (recomendação: não reage; host e robô juntos). Lista e recortes em §6, L6, "Ficou da L6c". Dono: `programador-frontend`, porta própria do Vite; antes de fechar a L6; `verificador-realidade` no fim |
 | 12b | **S0** as lacunas do auditor do bloco 7 (NECESSITA TRABALHO, 6 achados) | 12 | decisão do Claude (30/11): logo depois do bloco 7. **S0 FEITA (30/11)**: (1) as sobras 1 e 10 da AGR (3 prints de layout do editor) em `4208a41d8` (§6, AGR, "Ficou da AGR", nº 1 e nº 10); (2) a nota de posição nas linhas 11d e 12 em `528e4cdec`; (3) os 4 diagramas e o `INDEX.md` em `c55d0031f`, o TS2589 de `task-guias-desenho.spec.ts:40` (e o seguinte, de `task-luz-ambiente-da-cena.spec.ts:35`) em `cda9e0a2f` (o próximo da cadeia ficou na L11, teto de 3 rodadas do tsc), a asserção da `arena-recuperar` vista vermelha (§6, L6, "L6a", "Na S0"); (4) o caso de robô da L5c visto vermelho (§6, L5, "Ficou da L5c" (i)); (5) a Pele de Pedra sem a forma escrita na "Ficou da L5c" (h), teste na L5d; (6) o rumo do Judge na L11 e o REAÇÃO fora da grade em `4757eb0c4` (print L6-03 novo). Notas de §6 e esta linha: `b6a80b15d` |
-| 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
+| 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam. **B7 FEITA (B7a 30/11 `26d707355`; B7b 01/12 `884d94353`, `b2b0eda5a`, `52e8c0fe2`)**: a frente das fichas (o "pelas costas" no treino), o arrasto, o Mover do contra-ataque, o "reagir por perto", a Granada, o portão de tempo (0,65x a 0,86x) e a jornada. O que ficou está na B7c do plano do balanceador ("Ficou da B7"). |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
 | 15 | **L8** Salto e armadilha | B7 | |
 | 16 | B8 só os companions (a invocação veio na L2) | - | |
@@ -330,7 +330,8 @@ Avisos para os donos das B (anotar no plano do balanceador quando a etapa começ
   passo inteiro passa por `reacaoDoRobo` (`lib/arena/reacaoDoBoneco.ts`). A lacuna do fechamento 2 (`RESPOSTAS_DA_MARCA`
   sem `passou`) já estava fechada desde a B3.
 - **B7:** a escolha de área do robô lê o "em quem" de cada efeito (L4): cura em aliado na área conta como ganho. As casas
-  de uma Muralha (L7) contam como parede no `movimentoDoRobo`.
+  de uma Muralha (L7) contam como parede no `movimentoDoRobo`. **Não feito na B7b (01/12): o "em quem" está em "Ficou da
+  B7" (d) do plano do balanceador (B7c, `programador-frontend`); a Muralha, na L7.**
 - **B8:** só companions; `criarInvocado` na mesa em memória, o robô que invoca e a soma no dono já vieram na L2.
 - **B9:** o dano esperado da Esperta lê o "Só se" (L4) em cada alvo.
 
@@ -1096,6 +1097,7 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
     L5 (GAT), que liga a forma ou a técnica pelo mesmo efeito.
   - (e) O robô do balanceador não usa um comando de Bônus (ninguém dá a Bônus na luta de teste). Recorte: nada no motor; se
     o dono quiser, uma opção "o mestre dá a Bônus na vez" no `opcoesDoRobo.ts`. Dono: `programador-frontend`, na B7.
+    **B7b (01/12): segue condicional (o dono não pediu); escrito em "Ficou da B7" (e) do plano do balanceador.**
   - (a) e (b) da "Ficou da L3 DEV" (o "com a reação de quem atacou" na parte em % e a jornada do editor) **não** entraram
     nesta etapa por passos e continuam com o mesmo dono (`programador-frontend`). A GUA também não as fez (outra peça);
     passam para a **L5** (a "Sobras da L3" lá), que já mexe no golpe fora da vez.
@@ -1226,7 +1228,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
      [ 100 ] }". Junto, o "pelas costas" no balanceador (achado 3 do auditor do bloco 4): `pula` em
      `COBERTURA_DOS_REQUISITOS_DO_SO_SE` (sem mapa nem frente no treino; vem com a B7, item novo lá) e o caso (2) do mesmo
      arquivo, o "Só se" que nunca liga no treino; vermelho com a mesma mudança: "expected [ true, [ 200 ] ] to deeply
-     equal [ true, [ 100 ] ]".
+     equal [ true, [ 100 ] ]". **FEITO na B7b do balanceador (01/12, `884d94353`): com o mapa as fichas têm frente;
+     `alvoDeCostas` = `pelaOpcao('mapa')` e o caso (2) virou "dobra só nas costas".**
   - **Ficou da 9b-SOS (30/11; dono `programador-frontend`, na próxima etapa da nº 9b; nada cortado):**
     (a) **o item 4 inteiro**, que não coube nos passos: o controle "Frente" (↑ → ↓ ←) no boneco da Arena (hoje a frente só
     vem de `token.rotation` no mapa, `posicaoDoToken().direcao`), a mira do mestre com a frente e a pegada (passar
@@ -1567,7 +1570,8 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    e o agarrado não vai junto: o mestre o move à mão (a nota do editor diz isso). Dono: a L7 (Mover), `programador-frontend`.
 7. **O robô não arrasta** (`COBERTURA_DAS_OPCOES_DO_AGARRA.arrasta` = pula, a luta automática não tem mapa). Dono: a B7
    do plano do balanceador (o andar no robô), junto do resto do "sem mapa". **Escrito na B7 do plano do balanceador
-   (N1, 30/11, `1bd23816e`).**
+   (N1, 30/11, `1bd23816e`).** **FEITO na B7b (01/12, `884d94353`): com o mapa, quem segura e anda leva o agarrado;
+   `arrasta` = `pelaOpcao('mapa')`, caso `roboDoMapa.test.ts` (3).**
 8. **O botão "Rolar Força (CD 15)" da tela do jogador (e da Arena) não diz "contra Força de quem pôs"**: o motor rola o
    teste resistido certo e o registro mostra "contra Força de Juggernaut", mas `lib/batalha/vistaDoJogador.ts:911` tira
    o `contra` porque o leitor do fio (`net/protocol.ts`) recusa chave a mais, e o `protocol.ts` está com outra sessão

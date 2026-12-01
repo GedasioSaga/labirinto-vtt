@@ -924,6 +924,56 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - **Sobra da AGR (30/11, sobra 7 da AGR no PLANO do laboratório):** o robô não arrasta: o "arrasta" do Agarrão é
   `pula` em `opcoesDoAgarra` (sem mapa). Com o mapa, quem segura e anda leva o agarrado junto (o `comOsArrastados` da
   Arena), e a linha vira `MOTOR`.
+- **B7b, as sobras que esperavam o mapa: FEITA (01/12, commits `884d94353` motor, robô e casos; `b2b0eda5a` portão de
+  tempo e hashes; `52e8c0fe2` jornada e print).** Com a opção `mapa`:
+  - **A frente das fichas (sobra da L4 SOS):** cada ficha começa olhando para o meio da grade (`frenteParaOMeio`) e vira
+    para onde anda (`frenteDoPasso`: o eixo que mais andou; empate, leste/oeste); o empurrão e o deslocamento não viram.
+    A mesa em memória dá a frente em `posicaoDoToken().direcao`, que o golpe do treino já lia (`frenteDoToken`). A
+    `LutaGravada` v2 leva `frentes` (a de antes, sem elas, volta olhando para o meio). `COBERTURA_DOS_REQUISITOS_DO_SO_SE
+    .alvoDeCostas` = `pelaOpcao('mapa')`; o caso (2) do `roboDoSoSe.test.ts` virou "dobra só nas costas" (o começo de
+    sempre, de frente, e 5 lutas com o Bastião de costas para o Brakka). Vermelho com a frente sabotada (`direcao: null`):
+    "expected [ [], [], false ] to deeply equal [ [ 200 ], [ 100 ], true ]".
+  - **O robô arrasta (sobra 7 da AGR):** quem segura com "arrasta" e anda leva o agarrado (o mesmo passo, ou a casa que ele
+    deixou, a regra da Arena), sem virar e sem somar caminho (`arrastarJunto` em `lutaAutomatica.ts`; o passo `andar` diz
+    `arrastados`). `COBERTURA_DAS_OPCOES_DO_AGARRA.arrasta` = `pelaOpcao('mapa')`. Caso `roboDoMapa.test.ts` (3); vermelho
+    com o arrasto sabotado: "Error: o Juggernaut nunca andou com o Goblin agarrado".
+  - **O Mover do contra-ataque anda (sobra da B6):** `andarDoContra` (em `robo.ts`): um Movimento inteiro fora da vez, para
+    onde um golpe alcança quem atacou, pela conta do andar da vez; o passo `andar` leva `contraDe`. `COBERTURA_DOS_PEDIDOS
+    .mover` = `pelaOpcao('mapa')`. Caso `roboDoMapa.test.ts` (4) (a Presa com a ação "qualquer" do Comando, longe do
+    Bastião); vermelho com o andar sabotado: "Error: ninguém andou com a ação fora da vez".
+  - **O "reagir por perto" (sobra da B6):** `tecnicaDaReacao` (a escolha única) usa, no Overload que o alvo não segura, a
+    técnica que rebate por perto de outra vaga (`alvo.porPerto`, que o host monta pelo mapa), com `por` e a saída
+    `contra`; só com o mapa (`escolhasDoRobo`). A linha `tecnica` diz isso. Caso `roboDaReacao.test.ts` (4) (o Aplauso da
+    May); vermelho sem o "por perto": "AssertionError: expected null to match object { tipo: 'tecnica', …(4) }".
+  - **A Granada de Clarão (B5a (b), Ficou da B7a (b)):** caso `roboDosItens.test.ts` "(1b) com o mapa": o Dono anda e joga
+    a granada com o centro no Saco. Vermelho com o centro sabotado (`debuffNoMapa` sempre no alvo): "expected { tipo:
+    'atacar', armaId: null, …(3) } to match object { tipo: 'item', …(2) }".
+  - **O portão de tempo (Ficou da B7a (a); o (3) do plano):** `cemLutas.desempenho.test.ts`, "B7 (3)": as 100 lutas 6x6
+    sem e com o mapa, depois de 10 de aquecimento, uma depois da outra; teto 1,4x. 3 medidas (nenhum outro tsc/vitest;
+    CPU de fora 4%, 12%, 19%): Marinheiros (o 6x6 da B1) 2465/1947, 2461/1992, 2462/1951 ms (0,79x, 0,81x, 0,79x);
+    personas do laboratório 20050/17013, 26373/17205, 20021/17143 ms (0,85x, 0,65x, 0,86x). Passou; com o mapa sai até
+    mais rápido (o robô só pesa o golpe que alcança). Por isso a "Ficou da B1" (a) (f) segue sem pressa: o mapa não pediu.
+  - **Os hashes com o mapa (Ficou da B7a (c)):** `personas6x6Mapa` e `itens2x1Mapa` no `lutaAutomatica.igual.test.ts`. O
+    dos itens é igual ao `itens2x1`: as fichas do `SISTEMA_DO_TESTE` (Zé, Lia, Marinheiro) não têm alcance definido, e o
+    golpe sem alcance sai de qualquer casa, então ninguém anda nem com o mapa. Os 9 hashes de antes não mudaram.
+  - **A tela:** jornada só de cliques `e2e/b7-mapa-no-balanceador.spec.ts` (a chave "Mapa" desligada por padrão, com a
+    frase; o teste diz "Mapa" em "Desligado por você"; ligada, sai, e o resumo do menu diz "tudo ligado"), vista vermelha
+    com a linha do Mapa tirada do menu: "waiting for getByRole('region', { name: /O que ficou de fora/ }).getByRole
+    ('heading', { name: 'Desligado por você' })"; print `docs/design/laboratorio-de-mecanicas/provas/B7-01.png` (1280).
+  - **Decisões do Claude (01/12, desfazíveis):** a frente só vira ao andar (atacar não vira; o empurrão leva sem virar);
+    o arrastado não soma caminho nem vira; o contra-ataque continua escolhido só quando um golpe alcança daqui (o
+    `contraVale` lê os golpes do mapa), então o Mover que anda aparece sobretudo na ação "qualquer" do "Age fora da vez";
+    o mapa segue DESLIGADO por padrão (a (d) abaixo).
+- **Pronto quando da B7: conferido (01/12).** O corpo a corpo anda até o alvo e a área pega quem está junto (casos (1) e
+  (2) do `roboDoMapa.test.ts`, B7a); a aura, a zona e o empurrão valem pelo motor (B7a); o portão de tempo passou (acima).
+- **Ficou da B7 (dono `programador-frontend`, na B7c, logo depois desta; nada cortado, só adiado por passos):** (a)
+  ligar o mapa por padrão em `OPCOES_DO_BALANCEADOR`, revendo um a um os ~20 testes do robô que esperam o golpe na 1ª vez
+  (Ficou da B7a (d)); (b) o andar até o aliado para curar, ajudar ou reviver, e para perto do colega que guarda (a Guarda
+  de 1 casa só vale colada; Ficou da B7a (e) e a nota da L3 GUA na B6); (c) o aviso no resultado quando a ficha sem rank
+  de Agilidade anda pelo teto do robô (`CASAS_SEM_LIMITE` = 6; o passo `andar` já traz `semLimite`, nada chega à tela);
+  (d) a escolha de área lê o "em quem" de cada efeito (a cura em aliado na área conta como ganho; nota da B7 no §5 do
+  plano do laboratório); as casas da Muralha como parede no `movimentoDoRobo` ficam para a L7, que cria a Muralha;
+  (e) a opção "o mestre dá a Bônus na vez" (L3 FORA (e)) segue condicional: só se o dono pedir.
 
 ### B8. Companions e invocação
 
