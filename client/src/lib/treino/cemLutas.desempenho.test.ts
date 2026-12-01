@@ -15,16 +15,28 @@
  * em prioridade normal (06/11/2026): neste Windows o processo de segundo
  * plano é rebaixado depois de ~3 s de CPU, e qualquer laço fica ~8× mais
  * lento. Um teste com ele reprovaria pela máquina, não pelo código.
+ *
+ * B7 do balanceador (o (3) do plano, o portão de tempo do mapa): as mesmas 100 lutas 6×6 em espelho pelo motor
+ * (`lutaAutomatica`), sem e com a opção `mapa`, uma depois da outra: o com mapa até 1,4× o sem mapa medido junto (a
+ * razão aguenta a carga de fora melhor que o número solto, que mente sob carga: B1, "Ficou da B1" (c)).
  */
 import { describe, expect, it } from 'vitest'
 import { atenderPedido } from './atendimentoDasLutas'
 import type { PedidoDaSerie } from './cemLutas'
 import { doisContraUm, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
 import type { EscolhaDaVaga } from './mesaEmMemoria'
+import { bastiao, brakka, cleriga, CONDICOES_DO_LABORATORIO, geomante, kael, lyra, mira, morvath, presa, rosa, sombra, SISTEMA_DO_LABORATORIO, yume } from '../laboratorio/personas.testkit'
+import { lutaAutomatica, type PedidoDeLuta } from './lutaAutomatica'
+import { OPCOES_DE_HOJE, OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
 import type { RespostaDoWorker } from './protocoloDasLutas'
 
 const ALVO_MS = 5_000
 const TETO_MS = 15_000
+/** B7: o teto do mapa, em vezes o tempo das mesmas lutas sem ele (PLANO do balanceador §5.3). */
+const TETO_DO_MAPA = 1.4
+const LUTAS = 100
+/** As lutas de aquecimento antes de medir (o JIT). */
+const AQUECIMENTO = 10
 
 /** As 100 lutas pelo atendimento do worker: o tempo de fora (com a releitura do pedido). */
 function medirSerie(nome: string, pedido: PedidoDaSerie): number {
@@ -49,5 +61,35 @@ describe('tempo das 100 lutas', () => {
   it('6×6 em espelho (as 12 vagas): abaixo do teto', { timeout: TETO_MS * 2 }, () => {
     const lado = (ladoDaVaga: EscolhaDaVaga['lado']): EscolhaDaVaga[] => Array.from({ length: 6 }, () => ({ ficha: MARINHEIRO, lado: ladoDaVaga }))
     expect(medirSerie('6×6 em espelho', { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado('a'), ...lado('b')]), semente: 1 })).toBeLessThanOrEqual(TETO_MS)
+  })
+
+  it('B7 (3): com o mapa, as 100 lutas 6×6 ficam até 1,4× as mesmas sem o mapa (os Marinheiros da B1 e as personas)', { timeout: TETO_MS * 8 }, () => {
+    const lado = <T,>(fichas: readonly T[], ladoDaVaga: EscolhaDaVaga['lado']) => fichas.map((ficha) => ({ ficha, lado: ladoDaVaga }))
+    const marinheiros = lutadoresDe([...lado(Array.from({ length: 6 }, () => MARINHEIRO), 'a'), ...lado(Array.from({ length: 6 }, () => MARINHEIRO), 'b')])
+    const personas = lutadoresDe([
+      ...lado([kael, morvath, yume, mira, presa, sombra].map((persona) => persona.ficha), 'a'),
+      ...lado([bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => persona.ficha), 'b'),
+    ])
+    const casos = [
+      { nome: 'Marinheiros (o 6×6 da B1)', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores: marinheiros, semente, opcoes: { ...OPCOES_DE_HOJE, mapa } }) },
+      { nome: 'personas do laboratório', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_LABORATORIO, lutadores: personas, semente, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa }, catalogo: CONDICOES_DO_LABORATORIO }) },
+    ]
+    const medir = (pedido: (semente: number, mapa: boolean) => PedidoDeLuta, mapa: boolean, lutas: number): { ms: number; rodadas: number } => {
+      const inicio = performance.now()
+      let rodadas = 0
+      for (let i = 0; i < lutas; i += 1) rodadas += lutaAutomatica(pedido(1 + i, mapa)).rodada
+      return { ms: performance.now() - inicio, rodadas }
+    }
+    const razoes = casos.map(({ nome, pedido }) => {
+      // O aquecimento (o JIT): sem ele, a primeira medida sai mais lenta só por ser a primeira.
+      medir(pedido, false, AQUECIMENTO)
+      medir(pedido, true, AQUECIMENTO)
+      const sem = medir(pedido, false, LUTAS)
+      const com = medir(pedido, true, LUTAS)
+      const razao = com.ms / sem.ms
+      console.info(`[B7 desempenho] 100 lutas 6×6, ${nome}: sem mapa ${Math.round(sem.ms)} ms (${sem.rodadas} rodadas), com mapa ${Math.round(com.ms)} ms (${com.rodadas} rodadas): ${razao.toFixed(2)}× (teto ${TETO_DO_MAPA}×)`)
+      return razao
+    })
+    expect(razoes.every((razao) => razao <= TETO_DO_MAPA)).toBe(true)
   })
 })

@@ -42,6 +42,8 @@ const SEMENTES = Array.from({ length: 20 }, (_, indice) => sementeDaLuta(1, indi
 /** Um passo a mais que o teto do treino: o duelo e a luta v4 acabam sozinhos antes (o teto deles é o mesmo). */
 const JOGADAS_MAX = 20_000
 const TETO_DO_TESTE_MS = 600_000
+/** B7b: o robô do balanceador com o mapa ligado. */
+const COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: true }
 
 /** Os hashes gravados na main antes da B1 (5988dd7c0, 30/11/2026). */
 const GRAVADO = {
@@ -56,6 +58,13 @@ const GRAVADO = {
   duelo6x6: '1ea2663c7baf4116b93bd7b5090e622dfcaf03fec127dc2654fdf7904732a2f5',
   lutaV4_2x1: '1fe4b344946e47249240242f6a6280a381729202dd8809c183446bbe6d5a4cf1',
   lutaV4_6x6: '1ea2663c7baf4116b93bd7b5090e622dfcaf03fec127dc2654fdf7904732a2f5',
+  /**
+   * B7b: os mesmos casos com a opção `mapa` (gravados na B7b, 01/12/2026): o andar, a área, a frente e o arrasto. O dos
+   * itens dá o mesmo hash do itens2x1: as fichas do SISTEMA_DO_TESTE não têm alcance definido, e o golpe sem alcance sai de
+   * qualquer casa (como no host), então ninguém anda; as personas do laboratório têm, e a luta muda.
+   */
+  personas6x6Mapa: 'e125bcea01d5eb1f16a34d64837b3b34897829b2c3b6018eccfe33319986ecad',
+  itens2x1Mapa: '74fc7e1a63b0df98fcade7d1d319d0754c97223aa2fa64083cf20529a9aa8334',
 }
 
 /** Os campos de relógio (a hora de cada linha e do duelo): mudam de uma execução para outra, não são regra. */
@@ -240,6 +249,17 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
       itens2x1: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado([ZE_COM_ITENS, LIA_COM_ITENS], 'a'), ...lado([MARINHEIRO], 'b')]), semente, opcoes: OPCOES_DO_BALANCEADOR })),
+      personas6x6Mapa: textoDoTreino((semente) => ({
+        sistema: SISTEMA_DO_LABORATORIO,
+        lutadores: lutadoresDe([
+          ...lado([kael, morvath, yume, mira, presa, sombra].map((persona) => persona.ficha), 'a'),
+          ...lado([bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => persona.ficha), 'b'),
+        ]),
+        semente,
+        opcoes: COM_O_MAPA,
+        catalogo: CONDICOES_DO_LABORATORIO,
+      })),
+      itens2x1Mapa: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado([ZE_COM_ITENS, LIA_COM_ITENS], 'a'), ...lado([MARINHEIRO], 'b')]), semente, opcoes: COM_O_MAPA })),
       duelo2x1: textoDoDuelo([ze(60), LIA], [MARINHEIRO]),
       duelo6x6: textoDoDuelo(MARINHEIROS, MARINHEIROS),
       lutaV4_2x1: textoDaLutaV4([ze(60), LIA], [MARINHEIRO]),
