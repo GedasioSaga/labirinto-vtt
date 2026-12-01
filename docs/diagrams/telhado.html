@@ -199,6 +199,7 @@
       <li>A textura tem no máximo 1 milhão de pixels e é pintada uma por tarefa, com placa lisa no lugar até ficar pronta (nenhuma trava de 200 ms).</li>
       <li>Ao sair da Sala, o telhado volta por cima de uma foto do interior tirada antes da névoa chegar; a foto é destruída no fim do fade.</li>
       <li>Porta de fora (20/10/2026): a porta na borda de uma Sala com teto, com o outro lado fora de qualquer Sala com teto, é desenhada de novo na camada <code>portasNoTelhado</code>, acima do telhado, só se o jogador vê ou já viu o ponto meia casa para fora dela. O telhado que ainda está sumindo (<code>idsVisiveis</code>) segura a porta por cima até o fim do fade.</li>
+      <li>Selo da fechadura (01/12/2026, fechaduras G3b): o selo da porta trancada sobe para a faixa <code>selosDasPortas</code>, acima da névoa e das fichas, repintada junto com <code>portasNoTelhado</code>. Não fura telhado: a porta com o meio dentro ou na borda de um telhado à vista fica só com o selo de baixo, menos a porta de fora (<code>portasSemTelhadoPorCima</code>).</li>
     </ul>
   </div>
 </body>
