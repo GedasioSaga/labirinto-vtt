@@ -3,6 +3,9 @@
 Etapa "Pixi-646ms-ao-abrir-o-editor" (fila desde 30/11). Meta: tarefa longa ao abrir o editor < 200 ms, imagem do
 mapa idêntica, p95 do quadro sem piorar.
 
+**Estado: FEITA em 01/12/2026, commit e71ef058d** (a etapa não tinha linha em plano nenhum, só na fila do HANDOFF;
+este arquivo é o registro dela).
+
 ## Resultado
 
 | Medida (mediana de 3, Edge, vite de dev sem HMR na 1471) | Antes | Depois |
@@ -67,7 +70,12 @@ foto não é estável de rodada para rodada; a comparação vale entre rodadas i
 
 ## O que ficou
 
-- A tela do jogador (`player/PlayerView.tsx`, arquivo quente) inicia o Pixi do mesmo jeito e deve ter a mesma
-  espera na abertura; não medida nem mudada aqui.
-- Medido no vite de dev; no app empacotado (build, sem StrictMode) não medido. O StrictMode do dev monta o canvas
-  duas vezes, e as duas esperas terminam juntas (vistas em `abertura:espera-da-gpu`).
+- (a) A tela do jogador (`player/PlayerView.tsx`, arquivo quente) inicia o Pixi do mesmo jeito e deve ter a mesma
+  espera na abertura; não medida nem mudada aqui. Dono: a próxima etapa de desempenho da tela do jogador (medir
+  primeiro com a mesma spec, trocando o caminho de abertura; se passar de 200 ms, chamar `esperarAGpuSossegar`
+  antes do `init` dela).
+- (b) Medido no vite de dev; no app empacotado (build, sem StrictMode) não medido. O StrictMode do dev monta o
+  canvas duas vezes, e as duas esperas terminam juntas (vistas em `abertura:espera-da-gpu`). Dono: o verificador
+  da próxima versão (abrir o editor no app instalado com o painel Performance e conferir a marca).
+- (c) O golden `e2e/task-camadas-golden.spec.ts` está vermelho na main sem relação com esta etapa (fotos de 24/11
+  contra a arte nova). Dono: quem regravar o golden das camadas (pedir ao dono antes de regravar).
