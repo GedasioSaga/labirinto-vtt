@@ -8,6 +8,8 @@ import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { registrarCopiaDaFicha } from '../batalha/mecanicasAMao'
 import type { DeslocamentoNaMesa, MesaDaBatalha, PedidoDeDeslocamento } from '../batalha/mesa'
 import type { CondicaoPropria, Token } from '../../types/map'
+import { fichaComOsCompanions } from '../caracteristicas/naBatalha'
+import { gruposDeCompanion } from '../caracteristicas/tipos'
 import { ehInvocadoTemporario, fichaSemHp } from '../livros/combate'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
@@ -123,6 +125,11 @@ export interface VagaDaLuta<L extends LadoDaLuta = LadoDaLuta> {
   contaId?: string
   /** A vaga saiu da luta (a conta sumiu 3 min ou saiu): fora da ordem e fora da conta de quem está de pé. */
   fora?: true
+  /**
+   * B8 do balanceador: a vaga é companion da ficha da vaga `companionDe` (`a1c1` é companion de `a1`). Nasce quando o
+   * dono leva os companions, antes da 1ª vez, e o dano dela soma na linha do dono no balanço. Ausente = vaga de sempre.
+   */
+  companionDe?: string
 }
 
 /** A vaga do treino e do duelo: só os lados `a` e `b`. */
@@ -150,6 +157,11 @@ export interface TokenDaVaga {
 export interface LutadoresDaLuta<L extends LadoDaLuta = LadoDaLuta> {
   vagas: readonly VagaDaLuta<L>[]
   personagens: readonly Personagem[]
+  /**
+   * B8 do balanceador (`comOsCompanionsDasFichas`): as vagas dos companions que ainda não entraram, cada uma com a cópia
+   * dela já em `personagens`. A mesa com a opção `companions` as põe na grade quando o dono os leva. Ausente = nenhum.
+   */
+  companions?: readonly VagaDaLuta<L>[]
 }
 
 /** Quem luta no treino e no duelo (2 lados). */
@@ -273,6 +285,80 @@ export function comOsMoldesDoBestiario<L extends LadoDaLuta>(lutadores: Lutadore
     }
   }
   return extras.length === 0 ? lutadores : { ...lutadores, personagens: [...lutadores.personagens, ...extras] }
+}
+
+/**
+ * B8 do balanceador ("Rei Lázaro (com companions)"): a montagem com os companions das fichas. Para cada vaga cuja ficha
+ * tem grupo de companion (o dela, ou o do modelo: `fichaComOsCompanions`), cada ficha ligada que existe em `livro` ganha
+ * a cópia dela (`treino_a1c1`, `treino_a1c2`... na ordem dos grupos, o nome sem repetir) e a vaga que espera
+ * (`companions`, com `companionDe`); os grupos da cópia do dono passam a apontar para as cópias, com a última escolha
+ * junto. Ficha sem companion, ou companion que não está no livro, fica como estava: sem companion = a mesma montagem.
+ */
+export function comOsCompanionsDasFichas<L extends LadoDaLuta>(lutadores: LutadoresDaLuta<L>, livro: readonly Personagem[]): LutadoresDaLuta<L> {
+  const porId = new Map(livro.map((personagem) => [personagem.id, personagem]))
+  const usados = new Set(lutadores.personagens.map((personagem) => personagem.nome))
+  const novas: Personagem[] = []
+  const esperando: VagaDaLuta<L>[] = []
+  const donos = new Map<string, Personagem>()
+  for (const vaga of lutadores.vagas) {
+    const copia = lutadores.personagens.find((personagem) => personagem.id === vaga.personagemId)
+    if (copia === undefined || vaga.companionDe !== undefined) continue
+    const comGrupos = fichaComOsCompanions(copia, livro)
+    const doCompanion = new Map<string, string>()
+    for (const grupo of gruposDeCompanion(comGrupos.caracteristicas)) {
+      for (const ligado of grupo.ligados) {
+        const ficha = porId.get(ligado.personagemId)
+        if (ficha === undefined || doCompanion.has(ligado.personagemId)) continue
+        const id = `${vaga.id}c${doCompanion.size + 1}`
+        const personagemId = `${PREFIXO_DA_COPIA}${id}`
+        const nome = nomeLivre(ficha.nome, usados)
+        usados.add(nome)
+        doCompanion.set(ligado.personagemId, personagemId)
+        novas.push({ ...structuredClone(ficha), id: personagemId, nome, historico: [] })
+        esperando.push({ id, lado: vaga.lado, personagemId, tokenId: `${PREFIXO_DO_TOKEN}${id}`, origem: ficha.id, companionDe: vaga.id })
+      }
+    }
+    if (doCompanion.size === 0) continue
+    const trocar = (id: string): string => doCompanion.get(id) ?? id
+    const caracteristicas = (comGrupos.caracteristicas ?? []).map((caracteristica) =>
+      caracteristica.tipo !== 'companion'
+        ? caracteristica
+        : {
+            ...caracteristica,
+            ligados: caracteristica.ligados.map((ligado) => ({ ...ligado, personagemId: trocar(ligado.personagemId) })),
+            ...(caracteristica.ultimaEscolha === undefined ? {} : { ultimaEscolha: caracteristica.ultimaEscolha.map(trocar) }),
+          },
+    )
+    donos.set(copia.id, { ...comGrupos, caracteristicas })
+  }
+  if (esperando.length === 0) return lutadores
+  return {
+    ...lutadores,
+    personagens: [...lutadores.personagens.map((personagem) => donos.get(personagem.id) ?? personagem), ...novas],
+    companions: [...(lutadores.companions ?? []), ...esperando],
+  }
+}
+
+/**
+ * A casa livre mais perto do token do dono (anel a anel, de cima para baixo e da esquerda para a direita), na grade da
+ * luta: onde o invocado (L2, o "Colocar" do robô) e o companion (B8) nascem, "colados" no dono. `null` = grade cheia.
+ */
+export function casaParaOInvocado(tokens: readonly TokenDaVaga[], donoTokenId: string, grade: GradeDaArena): CasaDoTreino | null {
+  const dono = tokens.find((token) => token.id === donoTokenId)
+  if (dono === undefined) return null
+  const ocupadas = new Set(tokens.map((token) => `${token.col},${token.row}`))
+  const raioMax = Math.max(grade.colunas, grade.linhas)
+  for (let raio = 1; raio <= raioMax; raio += 1) {
+    for (let dRow = -raio; dRow <= raio; dRow += 1) {
+      for (let dCol = -raio; dCol <= raio; dCol += 1) {
+        if (Math.max(Math.abs(dCol), Math.abs(dRow)) !== raio) continue
+        const casa = { col: dono.col + dCol, row: dono.row + dRow }
+        if (casa.col < 0 || casa.row < 0 || casa.col >= grade.colunas || casa.row >= grade.linhas || ocupadas.has(`${casa.col},${casa.row}`)) continue
+        return casa
+      }
+    }
+  }
+  return null
 }
 
 /** Os ids dos NPCs que as peças de Invocação da ficha usam de molde (os cartões e subcartões de todas as abas). */
@@ -410,9 +496,15 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
    * deslocamento e pelo andar do robô; `posicoes` (a luta gravada v2) põe cada token onde estava, os outros nas casas iniciais.
    */
   comMapa?: { posicoes?: PosicoesDaLuta; frentes?: FrentesDaLuta },
+  /**
+   * B8 do balanceador (a opção `companions`): a mesa põe os companions na grade (`porCompanionsAoLado`) quando o dono os
+   * leva; a batalha então pergunta quem vai no Iniciar. Desligada (o padrão): a mesa sem companion, como antes.
+   */
+  comCompanions = false,
 ): MesaDaLuta<L> {
   let vagas = lutadores.vagas
-  for (const vaga of vagas) registrarCopiaDaFicha(vaga.personagemId, vaga.origem)
+  let esperando = lutadores.companions ?? []
+  for (const vaga of [...vagas, ...esperando]) registrarCopiaDaFicha(vaga.personagemId, vaga.origem)
   const porId = new Map(lutadores.personagens.map((personagem) => [personagem.id, personagem]))
   const daGrade = grade ?? (soOsDoisLados(vagas) ? GRADE_DO_TREINO : GRADE_MEDIA)
   const casas = casasIniciais(vagas, daGrade)
@@ -508,11 +600,46 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
     trocarEquipe: () => false,
     vagas: () => vagas,
     tokens: () => tokens,
-    lutadores: () => ({ vagas, personagens }),
+    lutadores: () => (esperando.length === 0 ? { vagas, personagens } : { vagas, personagens, companions: esperando }),
     grade: () => daGrade,
     ...(catalogo === undefined ? {} : { catalogoDeCondicoes: () => catalogo }),
   }
-  if (!comInvocados) return mesa
+
+  // B8 do balanceador: o companion que o dono leva vira vaga (a que esperava, `a1c1`) na casa livre mais perto dele, como
+  // o `porCompanionsAoLado` da Arena (L1). A ficha que já tem token na luta usa o dela (`criado: false`). Sem casa livre,
+  // ou dono fora da mesa = `null`, e nada fica.
+  const comOsCompanions: Pick<MesaDaBatalha, 'porCompanionsAoLado'> = !comCompanions
+    ? {}
+    : {
+        porCompanionsAoLado: (_sceneKey, donoTokenId, quem) => {
+          if (!tokens.some((token) => token.id === donoTokenId)) return null
+          let novosTokens = tokens
+          let novasVagas = vagas
+          let aindaEsperando = esperando
+          const postos: { personagemId: string; tokenId: string; criado: boolean }[] = []
+          for (const { personagemId } of quem) {
+            const ja = novosTokens.find((token) => token.characterId === personagemId)
+            if (ja !== undefined) {
+              postos.push({ personagemId, tokenId: ja.id, criado: false })
+              continue
+            }
+            const vaga = aindaEsperando.find((candidata) => candidata.personagemId === personagemId)
+            const copia = personagens.find((personagem) => personagem.id === personagemId)
+            const casa = casaParaOInvocado(novosTokens, donoTokenId, daGrade)
+            if (vaga === undefined || copia === undefined || casa === null) return null
+            novosTokens = [...novosTokens, { id: vaga.tokenId, characterId: personagemId, name: copia.nome, col: casa.col, row: casa.row }]
+            frentes.set(vaga.tokenId, frenteParaOMeio(casa, daGrade))
+            novasVagas = [...novasVagas, vaga]
+            aindaEsperando = aindaEsperando.filter((candidata) => candidata !== vaga)
+            postos.push({ personagemId, tokenId: vaga.tokenId, criado: true })
+          }
+          tokens = novosTokens
+          vagas = novasVagas
+          esperando = aindaEsperando
+          return postos
+        },
+      }
+  if (!comInvocados) return { ...mesa, ...comOsCompanions }
 
   // L2 parte 2 (laboratório §3.3, Balanceador): a opção `invocacao` do robô liga a invocação na luta de teste. O
   // invocado é mais uma vaga do lado do dono (`a1i1`, `a1i2`...), com a cópia e o token dele, e sai pelo `tirarInvocado`
@@ -536,6 +663,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
   }
   return {
     ...mesa,
+    ...comOsCompanions,
     criarInvocado: (_sceneKey, personagem, token) => {
       if (personagem === null || token === null || tokens.some((candidato) => candidato.id === token.id)) return false
       const dono = donoDaVaga(personagem)

@@ -234,8 +234,9 @@ export function ajustarFicha(personagem: Personagem, ajuste: AjusteDaFicha, sist
 export function ajustarLutadores(lutadores: LutadoresDoTreino, alvos: ReadonlySet<string>, ajuste: AjusteDaFicha, sistema: SistemaDeRpg | null): LutadoresDoTreino {
   if (ajusteNeutro(ajuste)) return lutadores
   const ajustadas = new Set(lutadores.vagas.filter((vaga) => alvos.has(vaga.origem)).map((vaga) => vaga.personagemId))
+  // B8: `...lutadores` leva junto os companions que esperam o dono (as cópias deles não são ajustadas: o alvo é a ficha).
   return {
-    vagas: lutadores.vagas,
+    ...lutadores,
     personagens: lutadores.personagens.map((personagem) => (ajustadas.has(personagem.id) ? ajustarFicha(personagem, ajuste, sistema) : personagem)),
   }
 }

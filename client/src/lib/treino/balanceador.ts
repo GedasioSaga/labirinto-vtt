@@ -114,7 +114,12 @@ interface SomaDaVaga {
   usos: Map<string, number>
   /** B7d (c): andou pelo teto do robô (sem rank de Agilidade) em alguma luta. */
   semLimite?: true
+  /** B8: algum companion desta vaga entrou numa luta (o dano dele está somado aqui). */
+  comCompanions?: true
 }
+
+/** B8: o que a linha do dono diz quando o dano dos companions dele está somado nela. */
+export const SUFIXO_DOS_COMPANIONS = ' (com companions)'
 
 function nomeDoUso(lutadores: LutadoresDoTreino, personagemId: string, uso: string): string {
   const fixo = NOME_DO_USO[uso]
@@ -190,6 +195,14 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
     dePe.a += luta.dePe.a
     dePe.b += luta.dePe.b
     for (const contador of contadores) {
+      // B8: o companion não tem linha: o dano e a cura dele somam na linha do dono ("Rei Lázaro (com companions)").
+      const doDono = contador.companionDe === undefined ? undefined : somas.get(contador.companionDe)
+      if (doDono !== undefined) {
+        doDono.danoCausado += contador.danoCausado
+        doDono.cura += contador.cura
+        doDono.comCompanions = true
+        continue
+      }
       const soma = somas.get(contador.vaga)
       if (soma === undefined) continue // vaga que nasceu na luta (invocado): fora do balanço por ficha
       soma.danoCausado += contador.danoCausado
@@ -220,7 +233,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
   const vagas: VagaNoBalanco[] = lutadores.vagas.map((vaga) => {
     const soma = somas.get(vaga.id) ?? { danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiu: 0, caiuSoma: 0, primeiro: 0, semSp: 0, semSpSoma: 0, usos: new Map<string, number>() }
     const copia = porId.get(vaga.personagemId)
-    const nome = copia?.nome ?? vaga.id
+    const nome = `${copia?.nome ?? vaga.id}${soma.comCompanions === true ? SUFIXO_DOS_COMPANIONS : ''}`
     let maisUsada: VagaNoBalanco['maisUsada'] = null
     for (const [uso, vezes] of soma.usos) {
       const item = { nome: nomeDoUso(lutadores, vaga.personagemId, uso), vezes: vezes / n }

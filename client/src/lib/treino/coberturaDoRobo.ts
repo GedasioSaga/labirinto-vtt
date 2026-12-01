@@ -61,7 +61,6 @@ const NO_MAPA = pelaOpcao('mapa')
 const TOMAR_DEPOIS_DO_DADO = 'tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'
 const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
 const SEM_TAMANHO = 'tamanho do token: na luta de teste toda ficha ocupa uma casa, o invocado grande também'
-const SO_OS_ESCOLHIDOS = 'companions: na luta de teste entram só as fichas escolhidas'
 const DO_MESTRE = 'ferramenta do mestre na mesa: a luta de teste não tem mestre'
 const FORMA_DO_MESTRE = 'forma em que o mestre decide os números: a luta de teste não tem mestre'
 const SO_DA_AVENTURA = 'batalha salva da aventura: a luta de teste não fica salva no mapa'
@@ -864,7 +863,8 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   decidirForma: pula(FORMA_DO_MESTRE),
   cancelarForma: pula(FORMA_DO_MESTRE),
   agirComInvocado: pelaOpcao('invocacao'),
-  escolherCompanions: pula(SO_OS_ESCOLHIDOS),
+  /** B8: antes da 1ª vez, cada dono leva a escolha de sempre da ficha (`levarOsCompanions` em lutaAutomatica.ts). */
+  escolherCompanions: pelaOpcao('companions'),
   marcar: pelaOpcao('marca'),
   ajustar: pula(DO_MESTRE),
   contador: pula('contador manual: quem joga o mexe na mesa, o robô não'),
@@ -886,8 +886,9 @@ export const COBERTURA_DA_MESA = {
   /** O "nasce colado" sem mapa: o robô põe cada pendência na casa livre mais perto do dono (`casaParaOInvocado`). */
   casaAoLadoDoDono: pula('casa colada no dono pelo mapa do app: a luta de teste põe o invocado na casa livre mais perto do dono (`casaParaOInvocado`), que é o mesmo "colado"'),
   fotoDoInvocado: pula('foto do invocado no token: a luta de teste não desenha token (a foto não muda a luta)'),
-  porCompanionsAoLado: pula(SO_OS_ESCOLHIDOS),
-  tirarTokensDosCompanions: pula(SO_OS_ESCOLHIDOS),
+  /** B8: o companion nasce como vaga (`a1c1`) na casa livre mais perto do dono (`criarMesaEmMemoria` com `comCompanions`). */
+  porCompanionsAoLado: pelaOpcao('companions'),
+  tirarTokensDosCompanions: pula('tirar os companions no fim da batalha: a luta de teste não desliga a batalha, acaba pelo próprio fim (vitória ou teto)'),
   posicaoDoToken: NO_MAPA,
   mapaDoAlcance: NO_MAPA,
   naLuz: pula('luz e escuridão: a luta de teste não tem luz'),

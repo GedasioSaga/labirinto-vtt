@@ -9,14 +9,16 @@ import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { fimDaLuta, noLadoDeAgora, type FimDaLuta, type MesaParaOFim, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { arrastadosPor } from '../batalha/agarrao'
-import { criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type FrentesDaLuta, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
+import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type FrentesDaLuta, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
 import { pegadaDaCasa, type Casa } from '../batalha/area'
 import { casasDaMuralha, casasDasArmadilhasQueEvita, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../batalha/equipes'
-import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
+import { concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
+import { gruposParaEscolha } from '../caracteristicas/companions'
+import { fichaComOsCompanions } from '../caracteristicas/naBatalha'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
 /**
@@ -466,14 +468,31 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const sorteio = criarSorteio(pedido.semente)
   const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
   // B7: com a opção `mapa`, a mesa sabe a casa de cada ficha (as casas iniciais da Arena).
-  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined, opcoes.mapa ? {} : undefined)
+  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined, opcoes.mapa ? {} : undefined, opcoes.companions)
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   const tokens = mesa.tokens()
   const combatentes = combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id)))
   loja.getState().ligar(CENA_DO_TREINO, {}, { combatentes, regras: null, desempate: 'd20' })
+  levarOsCompanions(loja, mesa)
   return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null }, opcoes)
+}
+
+/**
+ * B8 do balanceador (a opção `companions`): antes da 1ª vez, cada dono que o Iniciar pôs para escolher leva a escolha de
+ * sempre da ficha (a da última batalha; sem ela, os primeiros de pé até o limite do grupo: o `padrao` de
+ * `gruposParaEscolha`), como a Arena faz (`entrarComOsCompanions` em `stores/arenaStore.ts`). Cada um nasce colado no dono,
+ * com carta própria pela Agilidade. Sem companion na mesa (a opção desligada), ninguém está escolhendo e nada muda.
+ */
+function levarOsCompanions(loja: LojaDaBatalha, mesa: MesaDaLuta): void {
+  const personagens = mesa.personagens()
+  for (const donoId of loja.getState().cenas[CENA_DO_TREINO]?.turnos.escolhendoCompanions ?? []) {
+    const ficha = personagens.find((personagem) => personagem.id === donoId)
+    if (ficha === undefined) continue
+    const escolhidos = gruposParaEscolha(fichaComOsCompanions(ficha, personagens), personagens, mesa.sistema()).flatMap((grupo) => grupo.padrao)
+    loja.getState().escolherCompanions(CENA_DO_TREINO, AUTOR_DO_ROBO, donoId, escolhidos)
+  }
 }
 
 /** A luta inteira, do começo ao fim: o resumo. */
@@ -511,6 +530,8 @@ export interface ContadorDaVaga {
   usos: Record<string, number>
   /** B7d (c): a vaga sem rank de Agilidade andou pelo teto do robô (`CASAS_SEM_LIMITE`) nesta luta. Ausente = não andou assim. */
   andouSemLimite?: true
+  /** B8: a vaga é companion da vaga `companionDe` (o dano e a cura dela somam na linha do dono no balanço). Ausente = vaga de sempre. */
+  companionDe?: string
 }
 
 /** A luta com os contadores ao lado do resumo. */
@@ -568,6 +589,8 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     const achado = contadores.get(vaga)
     if (achado !== undefined) return achado
     const novo = contadorVazio(vaga)
+    const companionDe = mesa.vagas().find((candidata) => candidata.id === vaga)?.companionDe
+    if (companionDe !== undefined) novo.companionDe = companionDe
     contadores.set(vaga, novo)
     return novo
   }
@@ -676,7 +699,7 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   const sorteio = retomarSorteio(copia.sorteio)
   // B7: a gravada v2 com o mapa volta com as fichas onde estavam; a v1 (ou sem casas) nas casas iniciais.
   const comMapa = opcoes.mapa ? { ...(copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }), ...(copia.frentes === undefined ? {} : { frentes: copia.frentes }) } : undefined
-  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined, comMapa)
+  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined, comMapa, opcoes.companions)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.

@@ -4,9 +4,7 @@ import { acoesDaCarta } from '../batalha/golpe'
 import { chaveDoGastoDoInvocado, ehInvocacao, lerInvocacao, membrosDoBando, motivoDaInvocacao } from '../batalha/invocacao'
 import { bonusDaBatalha } from '../batalha/selos'
 import type { CartaDaOrdem, TurnosDaCena } from '../batalha/turnos'
-import type { GradeDaArena } from '../arena/grade'
 import type { Personagem } from '../personagem'
-import type { CasaDoTreino, TokenDaVaga } from './mesaEmMemoria'
 import type { OpcoesDoRobo } from './opcoesDoRobo'
 import { GOLPES_POR_VEZ_MAX, golpesDoRobo, type VistaDoRobo } from './robo'
 
@@ -19,8 +17,8 @@ import { GOLPES_POR_VEZ_MAX, golpesDoRobo, type VistaDoRobo } from './robo'
  *   primeiro: com a carga cheia ele vale; sem ela, a regra (`motivoDaInvocacao`) o tira da lista e fica o comum.
  * - NA CARTA DO BANDO (`golpesDoBando`): cada membro, na ordem do bando, golpeia o alvo que o app sugere para ele (o
  *   mesmo `golpesDoRobo` das fichas, com o gasto DELE, como o `agirComInvocado` da store lê). Andar fica para a B7.
- * - O "Colocar" (`casaParaOInvocado`): a casa livre mais perto do dono, na grade da luta (a luta de teste não tem
- *   mapa: a casa só aparece na tela).
+ * - O "Colocar" (`casaParaOInvocado`, em `mesaEmMemoria.ts` desde a B8: o companion nasce pela mesma casa): a casa
+ *   livre mais perto do dono, na grade da luta (a luta de teste não tem mapa: a casa só aparece na tela).
  *
  * Puro: sem store, sem DOM. Nada aqui olha id aleatório para decidir: a ordem das técnicas da ficha e a do bando.
  */
@@ -114,23 +112,4 @@ export function golpesDoBando(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: O
     // O invocado só golpeia (a store recusa o resto: `agirComInvocado` aceita o Atacar e a técnica).
     return pedidos.filter((pedido) => pedido.tipo === 'atacar' || pedido.tipo === 'habilidade').map((pedido) => ({ tokenId: membro.tokenId, pedido }))
   })
-}
-
-/** A casa livre mais perto do dono (anéis em volta dele, dentro da grade); `null` = a grade está cheia. */
-export function casaParaOInvocado(tokens: readonly TokenDaVaga[], donoTokenId: string, grade: GradeDaArena): CasaDoTreino | null {
-  const dono = tokens.find((token) => token.id === donoTokenId)
-  if (dono === undefined) return null
-  const ocupadas = new Set(tokens.map((token) => `${token.col},${token.row}`))
-  const raioMax = Math.max(grade.colunas, grade.linhas)
-  for (let raio = 1; raio <= raioMax; raio += 1) {
-    for (let dRow = -raio; dRow <= raio; dRow += 1) {
-      for (let dCol = -raio; dCol <= raio; dCol += 1) {
-        if (Math.max(Math.abs(dCol), Math.abs(dRow)) !== raio) continue
-        const casa = { col: dono.col + dCol, row: dono.row + dRow }
-        if (casa.col < 0 || casa.row < 0 || casa.col >= grade.colunas || casa.row >= grade.linhas || ocupadas.has(`${casa.col},${casa.row}`)) continue
-        return casa
-      }
-    }
-  }
-  return null
 }

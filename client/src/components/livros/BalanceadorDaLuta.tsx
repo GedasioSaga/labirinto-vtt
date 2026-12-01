@@ -5,7 +5,7 @@ import { forcaDe, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { ajustarFicha, ajusteNeutro, BOTOES_DO_AJUSTE, LUTAS_POR_TESTE, NOME_DO_BOTAO } from '../../lib/treino/balanceadorComum'
 import { acharNoWorker, testarNoWorker } from '../../lib/treino/balanceadorNoWorker'
-import { comOsMoldesDoBestiario, fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
+import { comOsCompanionsDasFichas, comOsMoldesDoBestiario, fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
 import { OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from '../../lib/treino/opcoesDoRobo'
 import { ALVO_TODOS, chaveDaMontagem, chaveDasOpcoes, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
@@ -161,8 +161,10 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
       useToastStore.getState().push('error', `Os ${NOME_DO_LADO[montagem.lado]} têm fichas demais (até ${VAGAS_POR_LADO_MAX}).`)
       return null
     }
-    // G1: o NPC do bestiário que uma peça de Invocação usa de molde vai junto, sem vaga (o invocado nasce com a ficha dele).
-    return comOsMoldesDoBestiario(montagem.lutadores, personagens)
+    // B8: os companions da ficha vão junto, esperando o dono (entram antes da 1ª vez com a opção "Companions" ligada).
+    // G1: o NPC do bestiário que uma peça de Invocação usa de molde vai junto, sem vaga (o invocado nasce com a ficha dele);
+    // depois dos companions, para o molde que a ficha do companion cita ir também.
+    return comOsMoldesDoBestiario(comOsCompanionsDasFichas(montagem.lutadores, personagens), personagens)
   }
 
   const aoTerminar = (texto: string) => (saida: { ok: true } | { ok: false; motivo: 'cancelado' | 'falhou'; detalhe: string }) => {

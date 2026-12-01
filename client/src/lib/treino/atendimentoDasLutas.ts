@@ -22,11 +22,13 @@ export type Relogio = () => number
 
 function vagaDoFio(valor: unknown): VagaDoTreino | null {
   if (!ehRegistro(valor) || !ehLado(valor.lado)) return null
-  const { id, personagemId, tokenId, origem, reage } = valor
+  const { id, personagemId, tokenId, origem, reage, companionDe } = valor
   if (typeof id !== 'string' || typeof personagemId !== 'string' || typeof tokenId !== 'string' || typeof origem !== 'string') return null
   // O "Fica parado" do Judge (fatia J) é o único jeito de reagir que a vaga guarda; outro valor é vaga torta.
   if (reage !== undefined && reage !== 'parado') return null
-  return { id, lado: valor.lado, personagemId, tokenId, origem, ...(reage === 'parado' ? { reage: 'parado' as const } : {}) }
+  // B8: a vaga do companion diz de quem é (a vaga do dono); outro tipo é vaga torta.
+  if (companionDe !== undefined && typeof companionDe !== 'string') return null
+  return { id, lado: valor.lado, personagemId, tokenId, origem, ...(reage === 'parado' ? { reage: 'parado' as const } : {}), ...(companionDe === undefined ? {} : { companionDe }) }
 }
 
 /** Cada item pela leitura dele; um torto recusa a lista inteira (a luta não começa pela metade). */
@@ -46,7 +48,10 @@ function lutadoresDoFio(valor: unknown): LutadoresDoTreino | null {
   if (!ehRegistro(valor)) return null
   const vagas = listaDoFio(valor.vagas, vagaDoFio)
   const personagens = listaDoFio<Personagem>(valor.personagens, personagemDoArquivo)
-  return vagas === null || personagens === null ? null : { vagas, personagens }
+  // B8: os companions que esperam o dono (`comOsCompanionsDasFichas`); ausente = nenhum.
+  const companions = valor.companions === undefined ? [] : listaDoFio(valor.companions, vagaDoFio)
+  if (vagas === null || personagens === null || companions === null) return null
+  return companions.length === 0 ? { vagas, personagens } : { vagas, personagens, companions }
 }
 
 /** `null` = o pedido vem sem sistema (vale: a luta lê sem livro); `undefined` = sistema torto. */

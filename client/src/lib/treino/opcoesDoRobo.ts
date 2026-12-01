@@ -35,6 +35,13 @@ export interface OpcoesDoRobo {
    */
   readonly invocacao: boolean
   /**
+   * B8 do balanceador: os COMPANIONS DA FICHA. Ligada, a mesa da luta de teste põe na grade os companions que o dono leva
+   * (`criarMesaEmMemoria` com `comCompanions`; as cópias vêm de `comOsCompanionsDasFichas`): antes da 1ª vez, cada dono
+   * leva a escolha de sempre da ficha, cada companion ganha vaga (`a1c1`) e carta própria e o robô joga por ele; o dano
+   * soma na linha do dono ("Rei Lázaro (com companions)"). Desligada: o dono luta sozinho, como antes.
+   */
+  readonly companions: boolean
+  /**
    * B4: as CONDIÇÕES CRIADAS PELO MESTRE no catálogo. Ligada, a mesa da luta de teste oferece o catálogo que o pedido leva
    * (`catalogoDeCondicoes` da mesa, o contrato da Arena na L1; nunca `condicoesCriadas`, que guardaria a condição na
    * ficha) e a condição posta vale com as peças dela (o "Efeito na vez 5" tira 5). Desligada, ou sem catálogo no pedido:
@@ -87,7 +94,7 @@ export interface OpcoesDoRobo {
 }
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -103,6 +110,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   ...OPCOES_DO_TREINO,
   reacoes: true,
   contraAtaque: true,
+  // B8 (01/12): os companions da ficha só no balanceador; o site, o duelo, a luta v4 e as 100 lutas da Arena seguem sem.
+  companions: true,
   // B5: como as reações, só no balanceador; o site, o duelo, a luta v4 e as 100 lutas da Arena seguem sem.
   consumiveis: true,
   imbuir: true,
@@ -136,6 +145,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'marca', rotulo: 'Marca', frase: 'responde o "Marcar o alvo?" com o teste ou o SP' },
   { chave: 'formas', rotulo: 'Transformações', frase: 'ativa a forma que ele consegue pagar' },
   { chave: 'invocacao', rotulo: 'Invocação', frase: 'invoca e joga a carta do bando' },
+  { chave: 'companions', rotulo: 'Companions', frase: 'os companions da ficha entram ao lado do dono antes da 1ª vez e o dano deles soma na linha dele' },
   { chave: 'condicoesDoMestre', rotulo: 'Condições do mestre', frase: 'a condição criada no catálogo vale com as peças dela, não só pelo nome' },
   { chave: 'reacoes', rotulo: 'Técnicas de reação', frase: 'defende com a técnica que vale contra Overload e Surpresa, e anula o golpe forte' },
   // L3 (FORA): o "Age fora da vez" é o contra-ataque generalizado (uma coisa, um lugar): a mesma opção liga os dois.
