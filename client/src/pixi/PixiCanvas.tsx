@@ -15,6 +15,8 @@ import { currentRendererResolution, watchDevicePixelRatio } from './rendererReso
 import type { Drawing, Light, LugarDoDesafio, MapData, Pin, Prop, Region, Stair, Token, TokenContract, Wall } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { ligarSinalDeGesto, SEM_ESCOLHA, useMapStore } from '../stores/mapStore'
+import { useFechaduraDoMestreStore } from '../stores/fechaduraDoMestreStore'
+import { fechaduraParaOMestre } from '../net/fechaduraDoMestre'
 import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { pontosMinimos } from '../lib/agua/dados'
@@ -9829,6 +9831,13 @@ function PixiCanvasDoContexto({
           // ponto acima: duplo clique em vértice continua removendo o vértice.
           const rect = el.getBoundingClientRect()
           const worldPoint = toWorldPoint(event.clientX - rect.left, event.clientY - rect.top)
+          // FECHADURA (decisão do dono, 01/12/2026): dois cliques na porta TRANCADA com fechadura tentam abrir pela
+          // ficha encostada (`components/fechaduras/FechaduraDoMestre.tsx`), antes do nome da Sala da parede dela.
+          const portaNoDuplo = findDoorAt(doPisoEmEdicao(map), worldPoint)
+          if (portaNoDuplo !== null && fechaduraParaOMestre(doPisoEmEdicao(map), portaNoDuplo.id) !== null) {
+            useFechaduraDoMestreStore.getState().pedir(portaNoDuplo.id)
+            return
+          }
           let roomRegion = findRoomLabelAt(
             regioesSemPilula(visibleRegions(doPisoEmEdicao(map).regions, map.hiddenLayers), nomesDosLugaresLigados(map)),
             worldPoint,

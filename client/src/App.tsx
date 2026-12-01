@@ -14,6 +14,7 @@ import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
 import { Toast } from './components/Toast'
+import { FechaduraDoMestre } from './components/fechaduras/FechaduraDoMestre'
 import { useToastStore, type ToastKind } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
 import { usarItemForaNaMesa } from './stores/usoDoItemFora'
@@ -3731,6 +3732,8 @@ function App() {
       <Toast toasts={toasts} onDismiss={dismissToast} onPausar={pausarAvisos} onRetomar={retomarAvisos} />
       {unsavedDialog}
       {screen === 'editor' && <FaixaDaColocacao />}
+      {/* FECHADURA (01/12/2026): o mestre tenta abrir a porta trancada com fechadura pela ficha encostada. */}
+      {screen === 'editor' && <FechaduraDoMestre />}
       <LerJuntoDoMestre />
       {screen === 'editor' && ofertaDaBatalha !== null && (
         <RetomarBatalhaDialog

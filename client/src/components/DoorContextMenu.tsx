@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useFechaduraDoMestreStore } from '../stores/fechaduraDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
 
@@ -26,6 +27,11 @@ const EDGE_GAP_PX = 8
  * item, setas andam com volta, Home/End vão às pontas, Esc fecha sem mudar nada
  * e devolve o foco a quem o tinha, clique fora fecha. Cada item é um passo do
  * desfazer (as mesmas ações do painel da porta).
+ *
+ * FECHADURA (decisão do dono, 01/12/2026): na porta trancada com fechadura,
+ * "Tentar abrir com a ficha" vem primeiro e abre o minigame pela ficha
+ * encostada (`components/fechaduras/FechaduraDoMestre.tsx`); "Abrir" e
+ * "Destrancar" seguem aqui, diretos, como autoridade do mestre.
  */
 export function DoorContextMenu({ wallId, x, y, onClose, saindo = false }: DoorContextMenuProps & ComSaidaFilho) {
   const doorAgora = useMapStore((state) => state.map.walls.find((w) => w.id === wallId)?.door ?? null)
@@ -85,7 +91,15 @@ export function DoorContextMenu({ wallId, x, y, onClose, saindo = false }: DoorC
     useMapStore.getState().setDoorSemEspiar(wallId, door.semEspiar !== true)
     onClose()
   }
+  const tentarComAFicha = () => {
+    // A seleção de agora (o botão direito na porta não a troca): a ficha selecionada vale.
+    const fichas = useMapStore.getState().selection.filter((item) => item.kind === 'token').map((item) => item.id)
+    useFechaduraDoMestreStore.getState().pedir(wallId, fichas)
+    onClose()
+  }
+  const comFechadura = door.locked && !door.open && door.secret !== true && door.fechadura !== undefined
   const items = [
+    ...(comFechadura ? [{ label: 'Tentar abrir com a ficha', onSelect: tentarComAFicha }] : []),
     { label: door.open ? 'Fechar' : 'Abrir', onSelect: toggleOpen },
     { label: door.locked ? 'Destrancar' : 'Trancar', onSelect: toggleLocked },
     // Porta secreta: para o jogador é parede, não há o que espiar (o painel também esconde).

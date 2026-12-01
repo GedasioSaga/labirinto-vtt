@@ -102,7 +102,9 @@ import {
 } from '../components/labels'
 import { endireitarMudariaAlgo, endireitarNoMapa, type IgnoradosNoEndireitar } from '../lib/endireitar'
 import { endireitarSalaMudariaAlgo, planoDeEndireitarSala, regioesDaSelecao } from '../lib/alinhamento'
-import { useToastStore } from './toastStore'
+import { useToastStore, type ToastAction } from './toastStore'
+import { useFechaduraDoMestreStore } from './fechaduraDoMestreStore'
+import { fechaduraParaOMestre } from '../net/fechaduraDoMestre'
 import { mapaComPapel, mapaComPapelMudado, mapaSemPapel } from '../documentos/noMapa'
 import type { DocumentoNoMapa } from '../documentos/tipos'
 import { caminhosComMaterial } from '../lib/terrenoDoChao'
@@ -288,12 +290,16 @@ function carimboNaCena(map: MapData, id: string): boolean {
 let lastMoveNotice: { key: string; at: number } | null = null
 
 /** Avisa uma vez por motivo: repete só depois do aviso anterior ter sumido. */
-function noticeMoveOnce(key: string, text: string): void {
+function noticeMoveOnce(key: string, text: string, actions?: ToastAction[]): void {
   const now = Date.now()
   if (lastMoveNotice !== null && lastMoveNotice.key === key && now - lastMoveNotice.at < BLOCKED_MOVE_TOAST_MS) return
   lastMoveNotice = { key, at: now }
-  useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS)
+  if (actions === undefined) useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS)
+  else useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS, { actions })
 }
+
+/** A ficha barrada por uma porta trancada COM fechadura (o aviso leva "Tentar abrir"). */
+export const DOOR_COM_FECHADURA_TEXT = 'A porta está trancada e tem fechadura: tente abrir com esta ficha.'
 
 /**
  * Move o token e, quando alguma coisa barra, EXPLICA — em vez de devolver o
@@ -359,6 +365,13 @@ function moveTokenExplaining(map: MapData, token: Token, targetX: number, target
     noticeMoveOnce(`opened:${blocked.wallId}`, DOOR_OPENED_BY_MOVE_TEXT)
     const opened = mapFactory.setWallDoor(map, blocked.wallId, { ...door, open: true })
     return mapFactory.setTokenPosition(opened, token.id, targetX, targetY)
+  }
+
+  // FECHADURA (decisão do dono, 01/12/2026): a ficha barrada pela porta trancada com fechadura não manda desligar
+  // "Trancada" (era o caminho de abrir direto); o aviso oferece tentar abrir com ELA, no minigame.
+  if (blocked.reason === 'door_locked' && fechaduraParaOMestre(map, blocked.wallId) !== null) {
+    noticeMoveOnce(`fechadura:${blocked.wallId}`, DOOR_COM_FECHADURA_TEXT, [{ label: 'Tentar abrir', run: () => useFechaduraDoMestreStore.getState().pedir(blocked.wallId, [token.id]) }])
+    return map
   }
 
   noticeMoveOnce(

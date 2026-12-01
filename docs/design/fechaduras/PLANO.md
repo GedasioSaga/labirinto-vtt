@@ -33,6 +33,7 @@ Há um 7º tipo, **De mentira**, só para as provas do núcleo (não aparece no 
 
 - **Jogador:** com a ficha dele encostada numa porta trancada que tem fechadura, a coluna das ações do lugar ganha **"Tentar abrir"** (mesma pílula do "Espiar"). Abre a moldura do minigame na tela dele.
 - **Mestre:** no editor da porta, ficha **"Fechadura"** (tipo, dificuldade, opções) e **"Testar a fechadura"**: joga ali mesmo, sem rede, sem consequência (nada quebra, nada trava, a porta não muda).
+- **Mestre pela ficha encostada (decisão do dono, 01/12/2026, "Minigame com a ficha"):** no mapa do mestre, a porta trancada com fechadura não abre direto pelo gesto do mapa. Dois cliques na porta (ferramenta Selecionar, também com "Ver como jogador" ligado), "Tentar abrir com a ficha" no botão direito, ou o "Tentar abrir" do aviso da ficha arrastada contra a porta abrem a MESMA moldura da jogadora, jogada pela ficha encostada (com mais de uma, vale a selecionada; sem seleção, a mais perto), com o atributo e a mochila dela. A tentativa é de verdade, pela regra do host (`net/fechaduraDoMestre.ts` chama `agirNaFechadura`; o resultado entra pelo `hostPlayerChanges.applyPuzzle`, fora do Ctrl+Z, como as jogadas da LAN): acertou, destranca e abre; o Lock pick quebra na mochila; o barulho e o fôlego valem; a linha entra em "Tentativas nas fechaduras" com o jogador "Mestre". Sem ficha encostada, o aviso diz "Encoste uma ficha na porta para tentar abrir." O "Abrir" e o "Destrancar" diretos ficam no botão direito e na ficha da porta (autoridade do mestre). Porta sem fechadura e porta destrancada: como antes.
 
 ## Via de rede (uma coisa, um lugar; sem tocar em `net/protocol.ts`)
 
@@ -464,6 +465,7 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 1. Abra uma aventura no app. No livro da esquerda (Ficha), com nada selecionado, clique a porta na lista "Neste mapa" (ou clique na porta no mapa com a ferramenta Selecionar).
 2. Na ficha da porta: Estado "Fechada", ligue "Trancada", abra a parte "Fechadura" e escolha o tipo e a dificuldade. As opções do tipo aparecem embaixo (quebra do lock pick, senha, dica e trava, com o tempo da trava, combinação do mestre no Cofre, peça que falta, barulho e cansaço). A porta trancada com fechadura mostra no mapa o selo do tipo (G2).
 3. "Testar a fechadura" joga ali mesmo, sem mudar nada no mapa.
+3b. Para jogar de verdade como mestre (01/12/2026): encoste uma ficha na porta trancada (arraste-a até a porta) e dê dois cliques na porta com a ferramenta Selecionar, ou clique a porta com o botão direito e escolha "Tentar abrir com a ficha". O minigame abre com o nome da ficha no título; acertou, a porta destranca e abre. Arrastar a ficha contra a porta mostra o aviso com "Tentar abrir". Atenção: com "Trancada" desligada a fechadura não vale, e a porta abre no toque de sempre (o editor avisa na parte "Fechadura").
 4. Para jogar como jogador: aba Grupo, "Abrir mesa online"; no navegador ou celular, entre com o código; atribua a ficha; encoste a ficha na porta e toque "Tentar abrir". Para o Lock pick, a ficha precisa do Lock pick na mochila. Na tela da jogadora o selo da fechadura fica inteiro por cima da névoa e da ficha encostada (G3b); debaixo de um telhado que ela vê, só o da porta.
 4b. Um pino com "Fechadura com segredo" que destranca uma porta ("Destranca também") sugere pôr o minigame na própria porta: "Selecionar a porta" abre a ficha dela, onde mora "Fechadura" (G3b).
 5. Como cada um se joga: **Lock pick**, segure o botão (ou Espaço) e solte quando estalar ("Solte!"). **Mecanismo**, toque uma engrenagem e depois um eixo (ou arraste), monte o caminho da manivela até a trava e puxe a alavanca. **Senha**, digite e toque OK (ou abra "Digitar num campo de texto" e escreva, com traço ou espaço se quiser). **Cofre**, segure o lado que a tela pede e solte no clique, número a número. **Selo rúnico**, gire os anéis (↺ ↻ ou as setas) até as ᛟ formarem a coluna; girar um anel arrasta o vizinho. **Arrombar**, toque "Empurrar" quando ele virar "Agora!", 3 vezes seguidas (4 no Difícil); de olhos fechados, ouça a madeira ranger duas vezes ("um, dois") e empurre no tempo seguinte (G3b).
@@ -746,4 +748,45 @@ Ficou:
 - [ ] **`client/e2e/fechadura-integracao-6-tipos.spec.ts:302-303` vai falhar**: clica em "Pôr o Lock pick no Acervo" (o botão saiu) e espera "O Lock pick já está no Acervo…" (a nota agora é "O Lock pick está no Acervo…"). Não editei a jornada (regra do designer: jornada não se edita); a troca é tirar o clique e esperar a nota nova. Dono: o orquestrador.
 - [ ] A porta guarda o nome e a imagem da peça do momento da escolha: se o mestre renomear ou trocar a imagem do item no Acervo depois, a porta (a frase "falta: …" e a miniatura) continua com os de antes até escolher de novo. A conferência pelo item não muda.
 - [ ] Os 8 desenhos e o Lock pick foram vistos numa folha de contato (Edge) e nas 3 telas da jornada; o dono ainda não olhou.
+
+## O mestre joga pela ficha encostada (01/12/2026, ~20h) — FEITA
+
+Relato do dono (app 0.6.21, com print): "não consigo testar o puzzle na porta: quando eu aperto a porta abre e dá para ver através dela". Pergunta ao dono: o que o gesto do mestre faz na porta trancada com fechadura? Resposta: onde abriu foi "App do mestre, só que na parte onde eu tava testando"; **decisão: "Minigame com a ficha"**.
+
+Diagnóstico (Edge, LAN de mentira, Vite 1475 sem HMR, porta trancada com Lock pick e a ficha encostada):
+
+| Caminho | Abre? | Minigame? | O que a tela diz |
+|---|---|---|---|
+| Mestre, clique / dois cliques na porta (Selecionar, com e sem "Ver como jogador") | não | não (antes) | seleciona a porta, abre a ficha dela |
+| Mestre, botão direito "Abrir" | **sim, destranca e abre** | não | (autoridade do mestre, fica) |
+| Mestre, ficha da porta Estado "Aberta" | **sim, destranca e abre** | não | (autoridade do mestre, fica) |
+| Mestre, arrastar a ficha contra a porta trancada | não | não (antes) | "…Desligue \"Trancada\" no painel para liberar." (levava a abrir direto) |
+| Mestre, arrastar com "Trancada" desligada | **sim** | não | "A porta estava fechada e abriu na passagem." |
+| Jogadora LAN, "Tentar abrir" | só ganhando | sim | moldura "Porta trancada" |
+| Jogadora LAN, porta destrancada com fechadura | abre no toque | não ("Tentar abrir" some) | o editor avisa: "Só vale com a porta trancada…" |
+
+A visão NÃO atravessa a porta fechada (trancada ou não): no recorte da jogadora, a ficha do outro lado some com a porta fechada e aparece com ela aberta. O Portão (grade) deixa ver por desenho (`lib/visibility.ts:wallLetsSightThrough`). O "dá para ver através" do relato é a porta que abriu.
+
+Feito:
+
+1. `net/fechaduraDoMestre.ts` (puro): quem tenta (`quemTentaNaPorta`: a selecionada entre as encostadas, senão a mais perto; sem nenhuma, "Encoste uma ficha na porta para tentar abrir.") e a tentativa (`tentarComAFicha`, que chama `agirNaFechadura`, sem duplicar regra, e devolve a linha das tentativas com o jogador "Mestre").
+2. `components/fechaduras/FechaduraDoMestre.tsx` (montado no App): a MESMA moldura, com o atributo e a mochila da ficha; o resultado entra por `hostPlayerChanges.applyPuzzle` (fora do Ctrl+Z, como as jogadas da LAN) e no registro das tentativas; fôlego do Arrombar por ficha e porta.
+3. Os gestos (`stores/fechaduraDoMestreStore.ts`): dois cliques na porta (`pixi/PixiCanvas.tsx`, antes do nome da Sala), "Tentar abrir com a ficha" no botão direito (`components/DoorContextMenu.tsx`, primeiro item; "Abrir" e "Destrancar" seguem) e o aviso da ficha arrastada contra a porta com fechadura, com "Tentar abrir" (`stores/mapStore.ts`, no lugar do "Desligue Trancada").
+
+Provas:
+
+- Unidade, vistas vermelhas: `net/fechaduraDoMestre.test.ts` (5 casos; vermelho `Error: Failed to resolve import "./fechaduraDoMestre"`) e `stores/mapStore.fechaduraDoMestre.test.ts` (2 casos; com o `mapStore.ts` de HEAD: `AssertionError: expected 'A porta do caminho está trancada: com…' not to contain 'Desligue'`). Verdes depois, com `DoorContextMenu`, `moveValidation`, `mapStore`, `mapStore.portaSecreta` e `fechaduraNoHost` (197 testes).
+- Jornada só de cliques `client/e2e/fechadura-mestre-pela-ficha.spec.ts` (Edge, Vite 1475 sem HMR, `--workers=1`): sem ficha encostada os dois cliques dizem o que fazer; o mestre arrasta o Vincent até a porta, dá dois cliques, a moldura "Porta trancada · Vincent G." abre (Lock pick · Fácil, Agilidade 30), ele joga, "A porta abriu", e a ficha da porta mostra Aberta e Trancada desligada. Vista vermelha com `App.tsx` e `PixiCanvas.tsx` de HEAD: `Error: sem ficha encostada, a tela deveria dizer o que fazer` (spec:160). Verde: **1 passed (21,1 s)**.
+- `tsc --noEmit`: client **exit 0**, e2e **exit 0**.
+
+Decisões do Claude (o dono decidiu só "Minigame com a ficha"):
+
+- O gesto é DOIS cliques, e não um: o clique simples continua selecionando a porta para editar (sem isso, todo clique de edição abriria o minigame). A ficha "selecionada" é a da última seleção com ficha, porque o primeiro clique troca a seleção para a porta.
+- O mestre não ganha toast próprio do resultado (a moldura já diz); a linha entra no registro com o jogador "Mestre".
+- A trava por rodadas da Senha conta fora da batalha no teste do mestre (a rodada não é lida aqui).
+
+Ficou:
+
+- [ ] Porta de um piso de cima (`doPisoEmEdicao`): o minigame lê as paredes do mapa da cena; se a porta só existir no piso, os dois cliques dizem que ela não está trancada com fechadura. Não testado.
+- [ ] A "Visão de jogador" (janela de teste) não foi passada nesta etapa; ela é o cliente da jogadora e já tem "Tentar abrir".
 
