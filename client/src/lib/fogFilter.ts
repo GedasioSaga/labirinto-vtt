@@ -6458,11 +6458,11 @@ function pinForPlayer(
   const key = keyForPin(pin, ownTokens.filter((t) => tokenReachesPin(t, pin, grid, pelosObjetos)))
   if (key !== null) forPlayer.chave = key.item.nome
   // FECHADURA COM SEGREDO: `segredo` (resposta e porta ligada) nunca vai. O
-  // jogador recebe `fechadura`, montada AQUI a partir do segredo — só a forma e
-  // (nos volantes) as casas, e só enquanto ela está fechada. Uma `fechadura` que viesse no
-  // mapa do mestre não é copiada.
-  const fechadura = publicLockOf(pin)
-  if (fechadura !== null) forPlayer.fechadura = fechadura
+  // jogador recebe `segredoPublico`, montado AQUI a partir do segredo — só a forma e
+  // (nos volantes) as casas, e só enquanto ela está fechada. Um `segredoPublico` que viesse no
+  // mapa do mestre não é copiado.
+  const segredoPublico = publicLockOf(pin)
+  if (segredoPublico !== null) forPlayer.segredoPublico = segredoPublico
   // LOJA COM PREÇOS: cada mercadoria sai pela lista do que vai (id, nome,
   // preço, estoque) — campo que o mestre guardar no item não viaja. Pino que
   // não passou pela névoa, zona oculta ou "Quem vê" nem chega aqui. Pino "só

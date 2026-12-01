@@ -1337,8 +1337,10 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
   /**
    * SÓ NO RECORTE DO JOGADOR, e só com a fechadura fechada: forma e, nos volantes, casas.
    * `lib/fogFilter.ts` o monta a partir de `segredo`; o mestre nunca o grava.
+   * Chamava `fechadura` até 01/12/2026: renomeado para não se confundir com
+   * `DoorState.fechadura`, o minigame da porta (docs/design/fechaduras/PLANO.md, G3b).
    */
-  fechadura?: PinLockPublic
+  segredoPublico?: PinLockPublic
   /**
    * SÓ NO RECORTE DO JOGADOR, e só no pino de UMA saída: o par dela é a
    * chegada oculta (`soChegada`), então não há volta por aqui. O cartão mostra

@@ -118,4 +118,21 @@ describe('PinLockControls', () => {
     act(() => interruptor().click())
     expect(onChange).toHaveBeenLastCalledWith(undefined)
   })
+
+  // G3b das fechaduras (docs/design/fechaduras/PLANO.md): com a porta ligada, o editor sugere pôr o minigame na própria
+  // porta, e o botão seleciona a porta (a ficha dela tem "Fechadura").
+  it('com uma porta ligada, sugere a fechadura na própria porta e o botão a seleciona', () => {
+    const selecionar = vi.fn()
+    act(() => root.render(<PinLockControls lock={{ resposta: '12', forma: 'teclado', abrePorta: 'porta-b' }} onChange={vi.fn()} doors={PORTAS} onSelecionarPorta={selecionar} />))
+    expect(container.textContent).toContain('A própria porta pode ter a fechadura')
+    const botao = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Selecionar a porta')
+    if (botao === undefined) throw new Error('sem o botão "Selecionar a porta"')
+    act(() => botao.click())
+    expect(selecionar).toHaveBeenCalledWith('porta-b')
+  })
+
+  it('sem porta ligada, não sugere nada', () => {
+    act(() => root.render(<PinLockControls lock={{ resposta: '12', forma: 'teclado' }} onChange={vi.fn()} doors={PORTAS} onSelecionarPorta={vi.fn()} />))
+    expect(container.textContent).not.toContain('A própria porta pode ter a fechadura')
+  })
 })

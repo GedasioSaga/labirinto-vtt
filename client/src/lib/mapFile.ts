@@ -1154,10 +1154,10 @@ function lerPinoDoArquivo(p: Pin): Pin {
     // FECHADURA COM SEGREDO: campo NOVO e OPCIONAL, conferido campo a campo
     // por `readPinLock` — `resposta` em texto (sem ela, sem fechadura),
     // `forma` desconhecida volta 'teclado', `aberta` só `true` e `abrePorta`
-    // só texto; ausentes continuam ausentes. `fechadura` é só do recorte do
-    // jogador, como `escolhas`: arquivo que a traga não a põe no mapa do mestre.
+    // só texto; ausentes continuam ausentes. `segredoPublico` é só do recorte do
+    // jogador, como `escolhas`: arquivo que o traga não o põe no mapa do mestre.
     segredo: readPinLock(p.segredo),
-    fechadura: undefined,
+    segredoPublico: undefined,
     // SÓ IDA: `semVolta` é só do recorte do jogador, como `escolhas` (que
     // leva o `soIda` de cada saída e já sai inteiro na linha de cima).
     semVolta: undefined,

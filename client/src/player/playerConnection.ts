@@ -6721,7 +6721,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       if (state.status !== 'playing') return false
       const pin = state.map?.pins.find((p) => p.id === pinId)
       const texto = tentativa.trim()
-      if (pin?.fechadura === undefined || texto.length === 0 || texto.length > LOCK_ANSWER_MAX_LENGTH) return false
+      if (pin?.segredoPublico === undefined || texto.length === 0 || texto.length > LOCK_ANSWER_MAX_LENGTH) return false
       if (!send({ type: 'pin.answer', pinId, tentativa: texto })) return false
       clearLockTimer()
       setState({ lockAnswer: { pinId, phase: 'sending' } })

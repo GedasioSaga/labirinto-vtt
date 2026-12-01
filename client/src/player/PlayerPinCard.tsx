@@ -545,7 +545,7 @@ export function PlayerPinCard({
   // FECHADURA COM SEGREDO: vem no recorte só enquanto está fechada (forma e,
   // nos volantes, casas; a resposta mora no host). Fechada, a passagem também não abre: o
   // cartão oferece a combinação no lugar do "Pedir para passar".
-  const fechadura = pin.fechadura
+  const fechadura = pin.segredoPublico
   const trancadaComSegredo = viagem && fechadura !== undefined
   // ENCRUZILHADA: com mais de uma saída, um botão por saída, pelo rótulo que o
   // mestre escreveu — o destino e o nome da cena nunca chegam aqui. Com uma

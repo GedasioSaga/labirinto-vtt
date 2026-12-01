@@ -84,7 +84,7 @@ describe('hostSession: fechadura com segredo', () => {
     const t = mesa(map)
     const snap = t.inicial.outbound.find((o) => o.clientId === 'c1')?.msg
     if (snap?.type !== 'snapshot' && snap?.type !== 'delta') throw new Error('esperava snapshot')
-    expect(snap.map.pins.find((p) => p.id === 'cofre')?.fechadura).toEqual({ forma: 'volantes', casas: 4 })
+    expect(snap.map.pins.find((p) => p.id === 'cofre')?.segredoPublico).toEqual({ forma: 'volantes', casas: 4 })
     expect(JSON.stringify(snap)).not.toContain('9382')
     expect(JSON.stringify(snap)).not.toContain(RESPOSTA)
   })
@@ -199,7 +199,7 @@ describe('hostSession: fechadura com segredo', () => {
     if (snap?.type !== 'snapshot' && snap?.type !== 'delta') throw new Error('esperava snapshot')
     const noRecorte = snap.map.pins.find((p) => p.id === 'grade')
     expect(noRecorte?.passagem).toBe('pede')
-    expect(noRecorte?.fechadura).toBeUndefined()
+    expect(noRecorte?.segredoPublico).toBeUndefined()
     relogio.t += 10_000
     expect(t.s.handleMessage('c1', { type: 'pin.travel.request', pinId: 'grade' }, aberta).travelRequest).toMatchObject({ toSceneId: CRIPTA })
   })
@@ -209,7 +209,7 @@ describe('hostSession: fechadura com segredo', () => {
     const t = mesa(map)
     const snap = t.inicial.outbound.find((o) => o.clientId === 'c1')?.msg
     if (snap?.type !== 'snapshot' && snap?.type !== 'delta') throw new Error('esperava snapshot')
-    expect(snap.map.pins.find((p) => p.id === 'cofre')?.fechadura).toStrictEqual({ forma: 'teclado' })
+    expect(snap.map.pins.find((p) => p.id === 'cofre')?.segredoPublico).toStrictEqual({ forma: 'teclado' })
     expect(JSON.stringify(snap)).not.toContain('casas')
   })
 

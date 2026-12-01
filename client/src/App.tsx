@@ -4883,6 +4883,8 @@ function App() {
                     lock: selectedPin.segredo ?? null,
                     onChange: (segredo) => useMapStore.getState().updatePin(selectedPin.id, { segredo }),
                     doors: lockDoorOptions(map, selectedPin),
+                    // FECHADURAS G3b: a dica "a própria porta pode ter a fechadura" seleciona a porta ligada.
+                    onSelecionarPorta: (doorId: string) => setSelection(selectionOfItem({ kind: 'wall', id: doorId })),
                   }
                 : null,
               // COLEÇÃO DE PISTAS: a peça e a frase inteira ficam neste mapa; o host manda ao jogador só o progresso dele.

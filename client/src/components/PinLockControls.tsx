@@ -14,6 +14,11 @@ export interface PinLockControlsProps {
   doors: readonly PinLockDoorOption[]
   /** Dentro da ficha do recurso (fatia 12): sem o interruptor, que lá é o "Tirar do pino". */
   embutido?: boolean
+  /**
+   * FECHADURAS G3b (docs/design/fechaduras/PLANO.md): seleciona no mapa a porta ligada, cuja ficha tem
+   * "Fechadura" (o minigame da própria porta). Ausente = a dica aparece sem o botão.
+   */
+  onSelecionarPorta?: (doorId: string) => void
 }
 
 const ANSWER_ID = 'lb-pin-lock-answer'
@@ -40,7 +45,7 @@ function without(lock: PinLock, key: 'aberta' | 'abrePorta'): PinLock {
  * porta trancada que acertar destranca junto. A combinação fica só no mapa
  * dele: o jogador vê a forma e as casas, e o host confere a tentativa.
  */
-export function PinLockControls({ lock, onChange, doors, embutido = false }: PinLockControlsProps) {
+export function PinLockControls({ lock, onChange, doors, embutido = false, onSelecionarPorta }: PinLockControlsProps) {
   const certa = lock === null ? '' : normalizeLockAnswer(lock.resposta)
   const volanteComLetra = lock !== null && lock.forma === 'volantes' && certa !== '' && !/^[0-9]+$/.test(certa)
   return (
@@ -104,6 +109,20 @@ export function PinLockControls({ lock, onChange, doors, embutido = false }: Pin
               </option>
             ))}
           </select>
+          {/* A porta ligada pode ter o minigame dela (a fechadura da porta): a dica não muda nada sozinha. */}
+          {lock.abrePorta !== undefined && (
+            <>
+              <p className="lb-travel__hint">
+                A própria porta pode ter a fechadura: Lock pick, Mecanismo, Senha, Cofre, Selo rúnico ou Arrombar, na ficha
+                &ldquo;Fechadura&rdquo; dela. Assim o jogador tenta abrir na porta, sem passar pelo pino.
+              </p>
+              {onSelecionarPorta !== undefined && (
+                <button type="button" className="lb-btn lb-btn--block" onClick={() => lock.abrePorta !== undefined && onSelecionarPorta(lock.abrePorta)}>
+                  Selecionar a porta
+                </button>
+              )}
+            </>
+          )}
           {lock.aberta === true && (
             <>
               <span className="lb-label">Aberta: um jogador acertou a combinação.</span>

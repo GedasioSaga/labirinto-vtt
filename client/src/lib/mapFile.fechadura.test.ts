@@ -57,7 +57,9 @@ describe('mapFile: fechadura da porta', () => {
     const fechadura = { tipo: 'senha' as const, dificuldade: 'normal' as const, senha: 'Ab12' }
     expect(senhaConfere(fechadura, 'ab12')).toBe(true)
     expect(senhaConfere(fechadura, ' AB12 ')).toBe(true)
-    for (const errada of ['ab13', 'ab1', '', 'ab12 ab12', 'ab-12']) expect(senhaConfere(fechadura, errada), errada).toBe(false)
+    // Decisão 1 da G2 (PLANO das fechaduras): a conferência é a do pino, e traço, espaço e ponto não contam.
+    expect(senhaConfere(fechadura, 'ab-12')).toBe(true)
+    for (const errada of ['ab13', 'ab1', '', 'ab12 ab12']) expect(senhaConfere(fechadura, errada), errada).toBe(false)
     expect(senhaConfere({ tipo: 'senha', dificuldade: 'normal' }, '1234')).toBe(false)
   })
 })

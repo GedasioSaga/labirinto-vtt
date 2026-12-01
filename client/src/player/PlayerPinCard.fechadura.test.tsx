@@ -56,7 +56,7 @@ describe('PlayerPinCard: fechadura com segredo', () => {
 
   it('teclado: digita a combinação e "Tentar" manda o que foi digitado', () => {
     const onTry = vi.fn()
-    render(pino({ fechadura: { forma: 'teclado' } }), onTry)
+    render(pino({ segredoPublico: { forma: 'teclado' } }), onTry)
     const input = container.querySelector<HTMLInputElement>('input#pp-lock-input-cofre')
     if (input === null) throw new Error('sem campo')
     // Rótulo de verdade, ligado ao campo.
@@ -68,14 +68,14 @@ describe('PlayerPinCard: fechadura com segredo', () => {
 
   it('teclado vazio não tenta', () => {
     const onTry = vi.fn()
-    render(pino({ fechadura: { forma: 'teclado' } }), onTry)
+    render(pino({ segredoPublico: { forma: 'teclado' } }), onTry)
     expect(botao('Tentar').disabled).toBe(true)
     expect(onTry).not.toHaveBeenCalled()
   })
 
   it('volantes: um volante por casa, girar para cima e para baixo, e "Tentar" manda os números', () => {
     const onTry = vi.fn()
-    render(pino({ fechadura: { forma: 'volantes', casas: 3 } }), onTry)
+    render(pino({ segredoPublico: { forma: 'volantes', casas: 3 } }), onTry)
     expect(container.querySelectorAll('.pp-lock__wheel')).toHaveLength(3)
     clicar(botao('Girar o volante 1 para cima'))
     clicar(botao('Girar o volante 1 para cima'))
@@ -87,22 +87,22 @@ describe('PlayerPinCard: fechadura com segredo', () => {
   })
 
   it('a resposta do host aparece como estado: "Não abre." e "Abriu."', () => {
-    render(pino({ fechadura: { forma: 'teclado' } }), () => {}, 'wrong')
+    render(pino({ segredoPublico: { forma: 'teclado' } }), () => {}, 'wrong')
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Não abre.')
-    render(pino({ fechadura: { forma: 'teclado' } }), () => {}, 'too_soon')
+    render(pino({ segredoPublico: { forma: 'teclado' } }), () => {}, 'too_soon')
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Espere um instante antes de tentar de novo.')
     render(pino(), () => {}, 'open')
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Abriu.')
   })
 
   it('conferindo: o botão fica desligado até a resposta', () => {
-    render(pino({ fechadura: { forma: 'teclado' } }), () => {}, 'sending')
+    render(pino({ segredoPublico: { forma: 'teclado' } }), () => {}, 'sending')
     expect(botao('Conferindo…').disabled).toBe(true)
   })
 
   it('pino de viagem com fechadura fechada não oferece passar, só a fechadura', () => {
     const onTravel = vi.fn()
-    render(pino({ kind: 'viagem', fechadura: { forma: 'teclado' } }), () => {}, undefined, onTravel)
+    render(pino({ kind: 'viagem', segredoPublico: { forma: 'teclado' } }), () => {}, undefined, onTravel)
     expect(container.textContent).not.toContain('Pedir para passar')
     expect(container.textContent).toContain('Trancada com segredo')
     expect(container.querySelector('input#pp-lock-input-cofre')).not.toBeNull()
