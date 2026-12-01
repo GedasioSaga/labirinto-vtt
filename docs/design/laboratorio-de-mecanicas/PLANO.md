@@ -208,7 +208,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
 | 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
 | 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6: **FEITA em parte (L6b, 30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: encantar e erguer trocam o lado; o erguido luta com a carta própria (não entra na carta do bando). O resto na L6c (fila, 12a). **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: o Erguer na tela, o lado com mais de um salto, a carta da Arena, o fim do duelo do site e o Desfazer com teste; a carta do bando e o que depende de `net/protocol.ts` na L6d (fila, 12c) |
-| 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada | Bastião, Rosa | médio | L7 |
+| 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada. **FEITA na L7c (01/12, `dca6c9d5d`, `9bd715cbe`)**; o resto na "Ficou da L7c" | Bastião, Rosa | médio | L7 |
 | 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles) | Kael, Lyra | médio | L10 |
 | 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada | Lyra, Rosa, Brakka | médio | L10 |
@@ -2418,6 +2418,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `net/protocoloDaBatalha.ts` (livre, como o do `soMira`) antes de esperar o `net/protocol.ts`.
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
+- **FEITA no "Pronto quando" (01/12/2026):** MOV (L7a), MUR (L7b e no mapa), PER (L7c). O que ficou, com dono, na "Ficou da
+  L7c" (k) a (q), no fim desta seção.
 - **Precisa de:** B7, L3.
 - **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 2) o
   Efeito na vez pelo atributo de quem pôs não tira nada pela aura e pela zona (`stores/batalha/nucleo.ts`,
@@ -2620,6 +2622,80 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `lib/batalha/{zona,mecanica,deslocamento}`, `components/batalha/{blocos,editor}`, `pixi/drawZonas`, `lib/treino`,
     `lib/laboratorio`: 302 de 303 verdes; o vermelho é o `lutaAutomatica.igual.test.ts`, já vermelho antes (achado (j) da L6d,
     dono a L6e (h)).
+- **PER FEITA (L7c-o-resto-da-posição, 01/12/2026, `programador-frontend`, porta 1467).** Commits: `dca6c9d5d` (o modelo,
+  o motor, o editor, o robô, a linha e os testes), `9bd715cbe` (quem fugiu em `ContraAtaque.oportunidade`, a sugestão do menu
+  do mestre, a jornada e o print), `bae431329` (a sobra nº 2 da AGR). A (f) da "Ficou da L7b-muralha" e a (b) da "Ficou da
+  L7a-mover": FEITAS.
+  - **O que mudou:** o Dispara sozinha ganhou os momentos `inimigoEntra` ("Quando um inimigo chega perto") e `inimigoSai`
+    ("Quando um inimigo foge de perto"), com o `n` = as casas (1 a `CASAS_DO_PERTO_MAX` = 12), e o "uma vez por rodada"
+    (`vezes: 'umaPorRodada'`, em todo gatilho; a chave da rodada em `lembradas`, `chaveDaRodada`/`chaveDoLimite` em
+    `lib/batalha/passivas.ts`). Tudo na **versão 13** (`precisaDaVersao13`; o gatilho de antes grava igual). Todo andar das 3
+    mesas já passava por `somarCaminho` (`stores/batalhaFabrica.ts`) com o caminho da casa de saída à de parada: ele agora
+    chama `pertoDoAndar` (`stores/batalha/nucleo.ts`), que manda o evento `andou` aos gatilhos; `pertoNoCaminho` confere,
+    passo a passo, se o inimigo (outro lado) entrou a até N casas do dono ou saiu delas (quem passa ao lado entra e sai no
+    mesmo andar). O "Age fora da vez" do perto guarda quem andou em `ContraAtaque.oportunidade`: o menu do mestre o sugere
+    (`BatalhaDoMestre.tsx`), o texto segue "Sentinela de Bastião Sentinela" (o `atacanteTokenId` continua o dono) e o robô o
+    ataca sem conferir o alcance no mapa (`golpesDoContra` em `lib/treino/robo.ts`). Editor (`PecaGatilho.tsx`): os 2
+    momentos com "a até N casas" e o "uma vez por rodada" no "Quantas vezes"; resumo e tira dizem "(até 1 casa)" e "1 vez por
+    rodada". Persona de teste: o **Bastião Sentinela** (`personas.testkit.ts`, a Sentinela: foge de perto até 1 casa, 1 por
+    rodada, só o Atacar, de graça), fora das PERSONAS (o estresse segue igual).
+  - **Sobra nº 2 da AGR (FEITA, `bae431329`):** a condição que a aura, a zona sem teste e a pega com teste da zona põem
+    converte o Efeito na vez "pelo atributo de quem pôs" em número com a ficha do portador ou do dono da zona
+    (`pelaFichaDeQuemPos` em `stores/batalha/nucleo.ts`, com `atributoDeAgora` de `selos.ts`, agora exportado).
+  - **Decisões do Claude:** (a) só o ANDAR provoca (a regra clássica do ataque de oportunidade): o empurrão, o puxão, o salto
+    e a troca levam a ficha e não disparam o perto. Se o dono quiser que o deslocamento também conte, é chamar `pertoDoAndar`
+    com o caminho do deslocamento em `stores/batalha/selos.ts` (o motor do Mover) e virar uma opção liga/desliga na peça.
+    (b) O golpe do ataque de oportunidade alcança quem fugiu "da casa de onde ele saiu": o motor e o robô não conferem o
+    alcance nele; a mira do mestre na Arena ainda pode perguntar "Fora do alcance, usar mesmo assim?" (a jornada clica nele se
+    aparecer; não conferi se apareceu). (c) O "1 por rodada" é opção de todo gatilho, não fixo no perto (tudo personalizável).
+    (d) O perto não tem o "de quem" (é sempre o andar de um inimigo perto do próprio dono).
+  - **Testes (vistos vermelhos antes, com a chamada de `pertoDoAndar` desligada em `somarCaminho`):**
+    `components/arena/arenaComoMesa.test.ts` "L7 (PER)" (o teste 3): "AssertionError: expected [] to deeply equal [ [
+    'arena_tok_1', …(3) ] ]" (:277:111). Robô: `lib/treino/roboDoMapa.test.ts` (11), 20 lutas com o mapa (o espadachim
+    colado no Bastião Sentinela vai atrás da Frágil): "AssertionError: expected [ false, false, true ] to deeply equal [ true,
+    true, true ]" (:302:58). Sobra 2: `stores/batalhaFabrica.l5dGatilhos.test.ts` "L7 (AGR nº 2)", vermelho antes do conserto
+    ("conta": "atributo", "v": 2 em vez de "conta": "fixo", "v": 120; :188:32). Jornada só de cliques
+    `client/e2e/lab-l7-perto.spec.ts` (Edge, porta 1467), vermelha com o gancho desligado ("element(s) not found" na linha
+    da Sentinela, :33:31) e verde (28,4 s); print `provas/L7-03-sentinela-ataque-de-oportunidade-1280.png`. Verdes depois:
+    `arenaComoMesa` (9), `roboDoMapa` (11), `coberturaDoRobo`, `lutaAutomatica.igual` (os 11 hashes iguais, sem mudança),
+    `gatilhosNovos`, `roboDosGatilhos`, `foraDaVez`, `lib/batalha/mecanica`, `components/batalha` (27 arquivos, 116 testes).
+    Portão de tempo da B7 (`cemLutas.desempenho.test.ts` "B7 (3)", até 1,4x): verde 2 vezes (47 s); os números que ele
+    imprime não chegaram à saída do vitest (console.info silenciado), então não os colo aqui. `tsc` do client, do e2e e de
+    `lobby/nuvem`: exit 0.
+  - **Balanceador:** `COBERTURA_DO_PERTO` em `lib/treino/coberturaDoRobo.ts` (`inimigoEntra` e `inimigoSai` com o mapa,
+    `umaPorRodada` motor), no índice das coberturas (`perto`). O caso: `roboDoMapa.test.ts` (11).
+  - **O dono percebe (conferido):** o golpe em quem foge de perto (jornada L7-03: a Sombra foge, a linha "Sentinela (Inimigo
+    sai de perto (até 1 casa)) · age fora da vez: só Atacar, de graça" e o Atacar do Bastião sai nela). Trocar de lugar,
+    saltar para a casa escolhida e puxar todos para o centro: L7a (L7-01). Erguer muralhas que ninguém atravessa: L7b (L7-02)
+    e no mapa da aventura (`muralha-01` a `-04`). Salvar o aliado puxando-o: o motor e o teste 1 da L7a; o robô não (ver (k)).
+  - **Pronto quando (conferido):** MOV na Arena com Desfazer (L7a) e no mapa pelo mesmo caminho (prova com teste: (l));
+    MUR (L7b, e no mapa (h)); PER: o golpe em quem entra ou sai de perto, 1 por rodada (este bloco). **A L7 fica FEITA no
+    que o "Pronto quando" pede**, com o resto abaixo, cada um com dono.
+- **Ficou da L7c (cada um com dono; nada cortado):**
+  - (k) O robô ainda não usa a troca de lugar nem o Resgate (Mover em aliado) nem ergue a Muralha: as linhas `troca`,
+    `emAliado` (`COBERTURA_DO_MOVER`) e `ergue` (`COBERTURA_DA_MURALHA`) seguem "pula", e a tela "O que ficou de fora" lê só
+    a linha `mover` dos efeitos (a B10 do balanceador). Dono: `programador-frontend`, na B10 do balanceador (o papel do robô
+    para técnica que só move ou só ergue parede). Antes da (d) da L7a e da (i) da L7b, que ficam aqui.
+  - (l) A prova com teste do salto e da troca no mapa da aventura (a (e) da L7a; a linha 14 da fila diz "no mapa"): um caso
+    em `components/batalha/contratoDoCombate.testkit.ts` pela `entradaDoMapaDoMestre`, como o "L7 (MOV)" da Arena. O código
+    é o mesmo caminho (`stores/mesaDaAventura.ts`, `deslocarToken`); falta só o teste. Dono: `programador-frontend`, na
+    próxima parte da trilha Mecânicas. Não feito aqui por passos.
+  - (m) A sobra nº 6 da AGR (a (a) da L7a: no mapa da aventura o agarrado não vai junto; `App.tsx`, `onBatalhaAndou`, e o
+    arrasto do mestre, como `comOsArrastados` da Arena). Mexe em `App.tsx` (arquivo quente das duas trilhas). Dono:
+    `programador-frontend`, trilha Mecânicas, com o `git diff --stat` do `App.tsx` limpo antes. Não feito aqui por passos.
+  - (n) O K, Campo de Arrasto (`components/batalha/editor/kitMagnetico.ts:209-231`), conferido contra
+    `docs/design/kit-magnetico/PLANO.md:122` e `:134` (o Arrastado com a arma, a armadura e a bala de metal, e a zona que
+    some na hora certa) e fechado com o MUR. Dono: `programador-frontend`, trilha Mecânicas. Não feito aqui por passos.
+  - (o) O J, Passo de Tração (`kitMagnetico.ts:195-206`): trocar o modelo J para a peça "Quem usa vai até a casa escolhida"
+    pelo chão (já existe) e o rumo até um objeto de metal do mapa ("há metal ali?"), que lê os objetos do mapa
+    (`lib/mapFile*`, da frente das fechaduras). Dono: `programador-frontend`, depois de a frente das fechaduras fechar (a (c)
+    da L7a).
+  - (p) A mira do mestre e a do jogador ainda podem perguntar "Fora do alcance" no ataque de oportunidade (decisão (b)):
+    passar `oportunidade` à conta das casas acesas da mira (`components/batalha/MiraDoGolpe.tsx`, `quemSaiAoMandar` em
+    `batalhaJanela/espelhoOP.ts`) para o alvo de quem fugiu. Ao jogador, o `ContraParaJogador` não leva a `oportunidade`
+    (`net/protocoloDaBatalha.ts:1582`, sem mexer em `protocol.ts`): sem ela, o menu dele não sugere quem fugiu. Dono:
+    `programador-frontend`, trilha Mecânicas.
+  - (q) Não rodado: a suíte inteira; o app instalado do dono. A jornada foi vista só no Edge, porta 1467.
 
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
