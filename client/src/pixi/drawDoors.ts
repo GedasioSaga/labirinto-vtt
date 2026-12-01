@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js'
 import type { DoorState, Wall } from '../types/map'
 import { corPropriaDaPorta } from '../lib/corDaPorta'
+import type { TipoDeFechadura } from '../lib/fechaduras/tipos'
 import {
   CONTORNO_DA_PORTA,
   desenharBatente,
@@ -164,8 +165,12 @@ export function drawDoors(
     const filled = door.locked || !door.open
     const color = corDaPortaNoMapa(door)
     const secreta = door.secret === true
-    const cadeado = door.locked && !secreta && corPropriaDaPorta(door) !== null
-    const ring = cadeado ? lockedRingWidth : 0
+    const trancadaComCor = door.locked && !secreta && corPropriaDaPorta(door) !== null
+    // O SELO DA FECHADURA (G2 das fechaduras): só trancada e não secreta. O jogador só recebe a
+    // fechadura enquanto a porta está trancada (`fechaduraParaOJogador`), então o mesmo teste vale para os dois.
+    const fechadura = door.locked && !secreta ? door.fechadura : undefined
+    const cadeado = trancadaComCor && fechadura === undefined
+    const ring = trancadaComCor ? lockedRingWidth : 0
     // PORTA DESENHADA (lote 18, `portasDesenhadas.ts`): a parede pinta a folha parada,
     // mais grossa; aqui fica o resto (seleção, anel, cadeado, seta, ponto, animação), na grossura dela.
     const meiaDaParede = folhaDaParede(wall.id)
@@ -209,6 +214,7 @@ export function drawDoors(
       graphics.stroke({ width: ring, color: DOOR_LOCKED_COLOR, join: 'miter' })
     }
     if (cadeado) drawPadlock(graphics, cx, cy, cameraScale)
+    if (fechadura !== undefined) drawSeloDaFechadura(graphics, cx, cy, fechadura.tipo, cameraScale)
 
     if (door.opensFrom !== undefined) {
       const arrowLength = strokeWidthInWorld(pixelGrid(cameraScale, rendererResolution, ONE_SIDE_ARROW_SCREEN_PX))
@@ -219,7 +225,8 @@ export function drawDoors(
       graphics.fill({ color }).stroke({ width: edge, color: DOOR_EDGE_COLOR, join: 'miter' })
     }
 
-    if (!secreta && toCross.has(wall.id)) drawToCrossDot(graphics, cx, cy, screenPx, color, animou ? emAnimacao.progresso : filled ? 0 : 1)
+    // O selo cobre o meio da porta: o ponto de "por atravessar" volta quando ela destranca.
+    if (!secreta && fechadura === undefined && toCross.has(wall.id)) drawToCrossDot(graphics, cx, cy, screenPx, color, animou ? emAnimacao.progresso : filled ? 0 : 1)
   }
 }
 
@@ -304,6 +311,69 @@ function drawPadlock(graphics: Graphics, cx: number, cy: number, cameraScale: nu
     .lineTo(cx + shackle, top)
     .stroke({ width: stroke * 1.25, color: DOOR_LOCKED_COLOR })
   graphics.rect(cx - width / 2, top, width, height).fill({ color: DOOR_PADLOCK_FILL }).stroke({ width: stroke, color: DOOR_LOCKED_COLOR, join: 'miter' })
+}
+
+/**
+ * O SELO DA FECHADURA (docs/design/fechaduras/PLANO.md, G2): um disco creme
+ * com o contorno escuro da porta e, dentro, o desenho do tipo em tinta escura,
+ * em pé na TELA e de tamanho fixo (como o cadeado): buraco de fechadura (Lock
+ * pick), engrenagem (Mecanismo), teclado (Senha), disco com a marca (Cofre),
+ * a runa ᛟ (Selo rúnico) e a rachadura (Arrombar). Chapado e opaco, pelo mesmo
+ * motivo do cadeado (a cópia por cima do telhado pinta igual). Lê sobre a
+ * porta vermelha e sobre qualquer cor própria; no lugar do cadeado.
+ */
+export const DOOR_LOCK_BADGE_R_SCREEN_PX = 6.5
+export const DOOR_LOCK_BADGE_EDGE_SCREEN_PX = 1
+export const DOOR_LOCK_GLYPH_STROKE_SCREEN_PX = 1.25
+export const DOOR_LOCK_INK = DOOR_EDGE_COLOR
+
+/** A engrenagem do Mecanismo: dentes, raio de fora e de dentro (px de tela). */
+const DENTES_DA_ENGRENAGEM = 8
+const ENGRENAGEM_FORA = 4.2
+const ENGRENAGEM_DENTRO = 3.1
+
+function drawSeloDaFechadura(graphics: Graphics, cx: number, cy: number, tipo: TipoDeFechadura, cameraScale: number): void {
+  const px = 1 / (Number.isFinite(cameraScale) && cameraScale > 0 ? cameraScale : 1)
+  const x = (v: number) => cx + v * px
+  const y = (v: number) => cy + v * px
+  const traco = { width: DOOR_LOCK_GLYPH_STROKE_SCREEN_PX * px, color: DOOR_LOCK_INK, cap: 'round', join: 'round' } as const
+  graphics.circle(cx, cy, DOOR_LOCK_BADGE_R_SCREEN_PX * px).fill({ color: DOOR_PADLOCK_FILL }).stroke({ width: DOOR_LOCK_BADGE_EDGE_SCREEN_PX * px, color: DOOR_EDGE_COLOR })
+  switch (tipo) {
+    case 'lockpick':
+      graphics.circle(cx, y(-1.3), 1.6 * px).fill({ color: DOOR_LOCK_INK })
+      graphics.poly([x(-0.9), y(-0.6), x(0.9), y(-0.6), x(1.5), y(3.1), x(-1.5), y(3.1)], true).fill({ color: DOOR_LOCK_INK })
+      return
+    case 'mecanismo': {
+      const pontos: number[] = []
+      for (let i = 0; i < DENTES_DA_ENGRENAGEM; i += 1) {
+        const a = (i * 2 * Math.PI) / DENTES_DA_ENGRENAGEM
+        for (const [r, d] of [[ENGRENAGEM_DENTRO, -0.3], [ENGRENAGEM_FORA, -0.17], [ENGRENAGEM_FORA, 0.17], [ENGRENAGEM_DENTRO, 0.3]] as const) {
+          pontos.push(x(r * Math.cos(a + d)), y(r * Math.sin(a + d)))
+        }
+      }
+      graphics.poly(pontos, true).fill({ color: DOOR_LOCK_INK })
+      graphics.circle(cx, cy, 1.2 * px).fill({ color: DOOR_PADLOCK_FILL })
+      return
+    }
+    case 'senha':
+      for (const linha of [-1, 0, 1]) for (const coluna of [-1, 0, 1]) graphics.circle(x(coluna * 2.2), y(linha * 2.2), 0.8 * px)
+      graphics.fill({ color: DOOR_LOCK_INK })
+      return
+    case 'cofre':
+      graphics.circle(cx, cy, 3.4 * px).stroke(traco)
+      graphics.moveTo(cx, y(-3.4)).lineTo(cx, y(-1.5)).stroke(traco)
+      graphics.circle(cx, cy, 0.9 * px).fill({ color: DOOR_LOCK_INK })
+      return
+    case 'runas':
+      graphics.moveTo(cx, y(-3.6)).lineTo(x(2.1), y(-1.2)).lineTo(x(-1.5), y(3.2)).moveTo(cx, y(-3.6)).lineTo(x(-2.1), y(-1.2)).lineTo(x(1.5), y(3.2)).stroke(traco)
+      return
+    case 'arrombar':
+      graphics.moveTo(x(-1.6), y(-3.6)).lineTo(x(0.7), y(-1)).lineTo(x(-0.9), y(0.6)).lineTo(x(1.7), y(3.6)).stroke({ ...traco, width: 1.4 * px })
+      return
+    case 'mentira':
+      graphics.circle(cx, cy, 1.3 * px).fill({ color: DOOR_LOCK_INK })
+      return
+  }
 }
 
 /**
