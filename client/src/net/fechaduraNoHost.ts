@@ -1,4 +1,4 @@
-import { seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
+import { fechaduraEmDia, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
 import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
 import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import type { ResultadoDaTentativa } from '../lib/fechaduras/tentativas'
@@ -78,18 +78,26 @@ function plural(n: number): string {
   return n === 1 ? 'Resta 1 tentativa' : `Restam ${n} tentativas`
 }
 
+/** "30 s", "5 min", "1 min 30 s": como a trava por tempo se diz. */
+export function duracaoFalada(segundos: number): string {
+  if (segundos < 60) return `${segundos} s`
+  const resto = segundos % 60
+  return resto === 0 ? `${segundos / 60} min` : `${Math.floor(segundos / 60)} min ${resto} s`
+}
+
 /** O que já se sabe antes de jogar: porta, alcance, fôlego, trava e o lock pick. `null` = pode. */
 function recusaDeEntrada(p: PedidoNaFechadura, fechadura: Fechadura, mochila: readonly CarriedItem[]): PuzzleMotivoDaRecusa | null {
   if (p.semFolegoAte !== undefined && p.semFolegoAte > p.agora) return 'sem_folego'
-  if (fechadura.tipo === 'senha' && senhaTravada(fechadura)) return 'fechadura_travada'
+  if (fechadura.tipo === 'senha' && senhaTravada(fechadura, p.agora)) return fechadura.travaS !== undefined && fechadura.travadaAte !== undefined ? 'fechadura_travada_por_tempo' : 'fechadura_travada'
   if (fechadura.tipo === 'lockpick' && !temLockPick(mochila)) return 'sem_lock_pick'
   return null
 }
 
 export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
-  const fechadura = p.door.fechadura
   if (!p.door.locked) return { ok: false, motivo: 'porta_destrancada' }
-  if (fechadura === undefined) return { ok: false, motivo: 'indisponivel' }
+  if (p.door.fechadura === undefined) return { ok: false, motivo: 'indisponivel' }
+  // A trava por tempo que já passou devolve as tentativas cheias antes de tudo.
+  const fechadura = fechaduraEmDia(p.door.fechadura, p.agora)
   const token = p.fichas[0]
   if (token === undefined) return { ok: false, motivo: p.paradas ? 'congelado' : 'longe' }
   const ficha = fichaDoBoneco(token, p.personagens)
@@ -122,11 +130,12 @@ function abriu(p: PedidoNaFechadura, fechadura: Fechadura, por: string, mochilas
 }
 
 function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura, por: string): RespostaDaFechadura {
-  const nova = comMaisUmErro(fechadura)
-  const travou = senhaTravada(nova)
+  const nova = comMaisUmErro(fechadura, p.agora)
+  const travou = senhaTravada(nova, p.agora)
   const sobram = tentativasQueSobram(nova)
-  const texto = travou ? 'Senha errada. A fechadura travou.' : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
-  const linhas = travou ? ['A fechadura travou: destrave no editor da porta.'] : [texto]
+  const porTempo = nova.travaS === undefined ? null : duracaoFalada(nova.travaS)
+  const texto = travou ? (porTempo === null ? 'Senha errada. A fechadura travou.' : `Senha errada. A fechadura travou por ${porTempo}.`) : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
+  const linhas = travou ? [porTempo === null ? 'A fechadura travou: destrave no editor da porta.' : `A fechadura travou por ${porTempo} (ou destrave no editor da porta).`] : [texto]
   const aplicado = aplicadoDaPorta(p.wallId, { fechadura: { wallId: p.wallId, fechadura: nova }, aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} errou a senha`, linhas) })
   return { ok: true, tipo: 'falhou', texto, barulho: false, aplicado, registro: { resultado: travou ? 'travou' : 'senha_errada', ficha: por, texto } }
 }

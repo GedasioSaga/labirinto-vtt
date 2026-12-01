@@ -1,6 +1,6 @@
 import { TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
 import { geradorDaSemente, METAS_COM_RELOGIO } from '../../lib/fechaduras/roboDeGente'
-import type { DificuldadeDaFechadura, Fechadura } from '../../lib/fechaduras/tipos'
+import { NUMEROS_NO_DISCO_DO_COFRE, type DificuldadeDaFechadura, type Fechadura } from '../../lib/fechaduras/tipos'
 import type { MetasDoTipo } from '../tipos'
 
 /**
@@ -26,7 +26,7 @@ import type { MetasDoTipo } from '../tipos'
 export const METAS: MetasDoTipo = METAS_COM_RELOGIO
 
 /** Números no disco (0 a 39). */
-export const NUMEROS_NO_DISCO = 40
+export const NUMEROS_NO_DISCO = NUMEROS_NO_DISCO_DO_COFRE
 /** Velocidade do disco com o motor (setas e botões), em números por segundo: uma volta em 2,5 s. */
 export const VELOCIDADE = 16
 /** Quanto girar sem soltar até a roda pegar: meia volta. */
@@ -106,9 +106,13 @@ export interface OpcoesDaPartida {
 export function criarPartida(fechadura: Fechadura, semente: number, opcoes: OpcoesDaPartida = {}): PartidaDoCofre {
   const alargar = 1 + Math.min(ALARGAR_MAX, Math.max(0, opcoes.alargar ?? 0))
   const base = CONFIG_DO_COFRE[fechadura.dificuldade]
-  const config = alargar === 1 ? base : { ...base, janelaMs: base.janelaMs * alargar }
   const sortear = geradorDaSemente(semente)
-  const combinacao = Array.from({ length: config.numeros }, () => Math.floor(sortear() * NUMEROS_NO_DISCO))
+  const daSemente = Array.from({ length: base.numeros }, () => Math.floor(sortear() * NUMEROS_NO_DISCO))
+  // A combinação do mestre (`Fechadura.combinacao`) vale no lugar da semente, no tamanho dela; o sorteio
+  // acima continua para o disco começar no mesmo número de antes.
+  const combinacao = fechadura.combinacao ?? daSemente
+  const numeros = combinacao.length
+  const config = alargar === 1 && numeros === base.numeros ? base : { ...base, numeros, janelaMs: base.janelaMs * alargar }
   // O disco começa num número qualquer, também da semente.
   const posicao = Math.floor(sortear() * NUMEROS_NO_DISCO)
   return { config, combinacao, atual: 0, posicao, inicio: posicao, giroTotal: 0, segurando: null, embalo: 0, janelaMs: null, escapadas: 0, tempoMs: 0, comecou: false, fase: 'parado', toques: 0, motivo: null }

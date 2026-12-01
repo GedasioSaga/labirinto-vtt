@@ -40,10 +40,19 @@ export function isLockClosed(pin: Pin): boolean {
   return lock !== undefined && lock.aberta !== true && normalizeLockAnswer(lock.resposta) !== ''
 }
 
+/**
+ * A conferência ÚNICA de segredo digitado: a fechadura do pino e a Senha da
+ * porta (`lib/fechaduras/fechadura.ts:senhaConfere`) conferem por aqui. Vazia
+ * nunca abre, nem uma resposta que some na normalização.
+ */
+export function combinacaoConfere(resposta: string, tentativa: string): boolean {
+  const certa = normalizeLockAnswer(resposta)
+  return certa !== '' && normalizeLockAnswer(tentativa) === certa
+}
+
 /** A tentativa abre? Vazia nunca abre, nem uma fechadura sem resposta. */
 export function lockAccepts(lock: PinLock, attempt: string): boolean {
-  const certa = normalizeLockAnswer(lock.resposta)
-  return certa !== '' && normalizeLockAnswer(attempt) === certa
+  return combinacaoConfere(lock.resposta, attempt)
 }
 
 /**

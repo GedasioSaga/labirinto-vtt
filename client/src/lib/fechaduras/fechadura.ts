@@ -1,7 +1,12 @@
 import type { DoorState } from '../../types/map'
+import { combinacaoConfere, LOCK_ANSWER_MAX_LENGTH } from '../pinLock'
 import {
   ATRIBUTO_MAX,
   CANSA_S_MAX,
+  COMBINACAO_MAX,
+  COMBINACAO_MIN,
+  NUMEROS_NO_DISCO_DO_COFRE,
+  TRAVA_S_MAX,
   DICA_MAX,
   DIFICULDADES_DA_FECHADURA,
   ERROS_MAX,
@@ -82,12 +87,32 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
   if (cansaS !== undefined) lida.cansaS = cansaS
   const atributo = value.atributo === false ? false : textoLido(value.atributo, ATRIBUTO_MAX)
   if (atributo !== undefined) lida.atributo = atributo
+  const travaS = inteiroLido(value.travaS, 1, TRAVA_S_MAX)
+  if (travaS !== undefined) lida.travaS = travaS
+  const travadaAte = inteiroLido(value.travadaAte, 0, Number.MAX_SAFE_INTEGER)
+  if (travadaAte !== undefined) lida.travadaAte = travadaAte
+  const combinacao = numerosDoCofre(value.combinacao)
+  if (combinacao !== null) lida.combinacao = combinacao
   return lida
+}
+
+/** De 2 a 6 números do disco (0 a 39); o resto é `null`. */
+function numerosDoCofre(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length < COMBINACAO_MIN || value.length > COMBINACAO_MAX) return null
+  const numeros = value.map((n) => inteiroLido(n, 0, NUMEROS_NO_DISCO_DO_COFRE - 1))
+  return numeros.every((n) => n !== undefined) ? numeros.filter((n) => n !== undefined) : null
+}
+
+/** A combinação que o mestre escreve ("5-17-30", "5 17 30", "5, 17, 30"); `null` = fora da forma. */
+export function combinacaoLida(texto: string): number[] | null {
+  const partes = texto.trim().split(/[\s\-./,_]+/).filter((parte) => parte !== '')
+  if (!partes.every((parte) => /^[0-9]{1,2}$/.test(parte))) return null
+  return numerosDoCofre(partes.map(Number))
 }
 
 /** A fechadura como o jogador a recebe: sem a senha, a trava, os erros e o lugar da peça. */
 export function fechaduraParaOJogador(fechadura: Fechadura): Fechadura {
-  const { senha: _senha, travaApos: _trava, erros: _erros, ondeEstaAPeca: _onde, ...publica } = fechadura
+  const { senha: _senha, travaApos: _trava, erros: _erros, travaS: _travaS, travadaAte: _ate, ondeEstaAPeca: _onde, ...publica } = fechadura
   return publica
 }
 
@@ -97,25 +122,42 @@ export function portaComFechadura(door: DoorState, fechadura: Fechadura | null):
   return fechadura === null ? semFechadura : { ...semFechadura, fechadura }
 }
 
-export function senhaTravada(fechadura: Fechadura): boolean {
-  return fechadura.travaApos !== undefined && (fechadura.erros ?? 0) >= fechadura.travaApos
+/**
+ * A Senha está travada? Pelos erros; com a trava por tempo (`travaS`), só até
+ * `travadaAte` no relógio do host (`agora`). Sem `agora` (o robô, o editor), a
+ * trava conta como de pé.
+ */
+export function senhaTravada(fechadura: Fechadura, agora?: number): boolean {
+  if (fechadura.travaApos === undefined || (fechadura.erros ?? 0) < fechadura.travaApos) return false
+  if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora === undefined) return true
+  return agora < fechadura.travadaAte
 }
 
-/** A tentativa abre? Sem diferença de maiúscula; Senha sem senha gravada nunca abre. */
+/** A trava por tempo que já passou: as tentativas voltam cheias. A que vale, e a do mestre, ficam iguais. */
+export function fechaduraEmDia(fechadura: Fechadura, agora: number): Fechadura {
+  if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora < fechadura.travadaAte) return fechadura
+  return destravada(fechadura)
+}
+
+/**
+ * A tentativa abre? A mesma conferência da fechadura do pino
+ * (`combinacaoConfere`: sem caixa, sem espaço, traço ou ponto); Senha sem
+ * senha gravada nunca abre.
+ */
 export function senhaConfere(fechadura: Fechadura, tentativa: string): boolean {
-  const certa = fechadura.senha
-  const limpa = senhaLimpa(tentativa)
-  return certa !== undefined && limpa !== null && limpa.toLocaleUpperCase('pt-BR') === certa.toLocaleUpperCase('pt-BR')
+  return fechadura.senha !== undefined && combinacaoConfere(fechadura.senha, tentativa)
 }
 
-/** Mais um erro de senha (no teto, fica no teto). */
-export function comMaisUmErro(fechadura: Fechadura): Fechadura {
-  return { ...fechadura, erros: Math.min(ERROS_MAX, (fechadura.erros ?? 0) + 1) }
+/** Mais um erro de senha (no teto, fica no teto). Com `agora` e a trava por tempo, o erro que trava marca até quando. */
+export function comMaisUmErro(fechadura: Fechadura, agora?: number): Fechadura {
+  const nova: Fechadura = { ...fechadura, erros: Math.min(ERROS_MAX, (fechadura.erros ?? 0) + 1) }
+  if (agora === undefined || nova.travaS === undefined || nova.travaApos === undefined || (nova.erros ?? 0) < nova.travaApos) return nova
+  return { ...nova, travadaAte: agora + nova.travaS * 1000 }
 }
 
-/** "Destravar" do mestre: os erros voltam a zero. */
+/** "Destravar" do mestre: os erros voltam a zero, e a trava por tempo acaba. */
 export function destravada(fechadura: Fechadura): Fechadura {
-  const { erros: _erros, ...semErros } = fechadura
+  const { erros: _erros, travadaAte: _ate, ...semErros } = fechadura
   return semErros
 }
 
@@ -134,7 +176,8 @@ export function jogadaLida(value: unknown): JogadaNaFechadura | null {
       return { resultado: 'falhou' }
     case 'senha': {
       // A tentativa errada de forma é só uma tentativa errada: volta vazia, e o host a nega.
-      const senha = typeof value.senha === 'string' && value.senha.length <= SENHA_MAX * 4 ? value.senha : null
+      // O teto é o do campo do pino (`PlayerLockPad`), que a tela da Senha também usa.
+      const senha = typeof value.senha === 'string' && value.senha.length <= LOCK_ANSWER_MAX_LENGTH ? value.senha : null
       return senha === null ? null : { resultado: 'senha', senha }
     }
     default:

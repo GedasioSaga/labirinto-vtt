@@ -45,6 +45,19 @@ export interface Fechadura {
   travaApos?: number
   /** Senha (SÓ DO MESTRE): os erros até agora, gravados pelo host. Ausente = nenhum. */
   erros?: number
+  /**
+   * Senha (SÓ DO MESTRE): a trava dura tantos segundos e depois as tentativas
+   * voltam cheias. Ausente = trava até o mestre destravar.
+   */
+  travaS?: number
+  /** Senha (SÓ DO MESTRE): até quando (ms do relógio do host) a trava por tempo vale, gravado pelo host. */
+  travadaAte?: number
+  /**
+   * Cofre: a combinação que o mestre escreveu (de 2 a 6 números do disco). Vai
+   * ao jogador, como a semente já ia: o disco dele precisa dela para clicar.
+   * Ausente = sai da semente, no tamanho da dificuldade.
+   */
+  combinacao?: number[]
   /** Mecanismo: o nome do item que falta (a peça). Ausente = não falta peça. */
   peca?: string
   /** Mecanismo (SÓ DO MESTRE): onde a peça está, nota do mestre. */
@@ -74,6 +87,13 @@ export const TRAVA_APOS_MAX = 20
 export const ERROS_MAX = 999
 export const CANSA_S_MAX = 120
 export const ATRIBUTO_MAX = 40
+/** A trava por tempo mais longa: 1 hora. */
+export const TRAVA_S_MAX = 3600
+/** Os números do disco do Cofre: de 0 a 39 (`fechaduras/cofre/logica.ts` lê daqui). */
+export const NUMEROS_NO_DISCO_DO_COFRE = 40
+/** A combinação do mestre tem de 2 a 6 números. */
+export const COMBINACAO_MIN = 2
+export const COMBINACAO_MAX = 6
 
 /** A senha que a porta nova ganha: a do teclado de sempre. */
 export const SENHA_PADRAO = '1234'
