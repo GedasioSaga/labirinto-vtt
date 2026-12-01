@@ -125,7 +125,8 @@ import { dividirDano, ladoReto, pegadaDaCasa, type Direcao, type PegadaNaGrade }
 import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
-import { danoUsaArma, type LadoDoEfeito, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
+import { danoUsaArma, type LadoDoEfeito, type SaltoDoGolpe, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
+import { alvosDosSaltos, errouOAlvo, type CandidatoDoSalto } from './salto'
 import { chaveDaCondicao, NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type TipoDoGolpe as TipoDoDanoDoGolpe } from '../condicoes/modelo'
 import type { RespostasDoPedido } from './perguntaNaHora'
 import { lerMarca, MULTIPLICADOR_DA_MARCA } from './marca'
@@ -136,7 +137,7 @@ import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
 import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
-import { cartaDaVez, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
+import { cartaDaVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
 /**
  * O GOLPE, F2 (seção 3.5 de docs/planos/batalha-one-piece-f2-plano.md e
@@ -1536,10 +1537,72 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // Fase 5 (B17): na técnica montada a fração sai do dano das peças (a mira manda o do texto) e a reação é a das peças.
   const baseDaParte = montada ? pedidosDoDano : pedido.alvos
   const alvosDaParte = baseDaParte.map((alvo): PedidoDeAlvo => ({ ...alvo, dano: alvo.dano === null ? null : Math.floor(alvo.dano * parte.fracao) }))
-  const segundos = alvosDoGolpe(ctx, alvosDaParte, carga, surpresaEm, overload, pecas !== null ? reacao : reacaoDoTipo(tecnica?.tipo ?? null))
+  const reacaoDaParte = pecas !== null ? reacao : reacaoDoTipo(tecnica?.tipo ?? null)
   const { selo: _selo, marca: _marca, perfuracao: _perfuracao, bala: _bala, seloDaBala: _seloDaBala, selosAMais: _selosAMais, aoAcertar: _aoAcertar, mover: _mover, zona: _zona, ...semExtras } = golpe
+  // L8 (SAL): o 2º golpe que salta vai para outros alvos, um golpe por salto, nas partes seguintes de sempre.
+  if (parte.salta !== undefined) {
+    const idsDosSaltos = [ids.segundo, ...(ids.seguintes ?? [])].filter((daParte): daParte is IdsDaParte => daParte !== undefined)
+    return comOsSaltos(ctx, lancado, { ...semExtras, perfurante: parte.perfurante }, { fracao: parte.fracao, salta: parte.salta }, baseDaParte, idsDosSaltos, (pedidos) => alvosDoGolpe(ctx, pedidos, carga, surpresaEm, overload, reacaoDaParte))
+  }
+  const segundos = alvosDoGolpe(ctx, alvosDaParte, carga, surpresaEm, overload, reacaoDaParte)
   const segundo: GolpeDaBatalha = { ...semExtras, id: ids.segundo.golpe, linhaId: ids.segundo.linha, nome: `${golpe.nome} (2º golpe)`.slice(0, NOME_DO_GOLPE_MAX), perfurante: parte.perfurante, alvos: segundos }
   return { ...lancado, segundo, resolvidosDoSegundo: segundos.filter((alvo) => alvo.danoFinal !== undefined) }
+}
+
+/**
+ * L8 do laboratório (SAL): os saltos do 2º golpe. Do último alvo pedido, cada salto vai para o inimigo mais perto do
+ * alvo de antes, a até N casas e à vista dele (`alvosDosSaltos`: a parede e a Muralha "passagem e visão" cortam), que o
+ * golpe ainda não pegou, fora quem usa, os aliados dele (`ctx.aliados`) e os caídos. Cada salto é um golpe de 1 alvo,
+ * com a linha e a reação do alvo novo, e leva a `fracao` da base do anterior (os multiplicadores entram em cada um, como
+ * no 2º golpe de sempre). Com o "para se errar": o salto guarda de onde saltou (`salto`, que a store usa ao resolver), e o
+ * alvo que já saiu resolvido e errou não deixa sair o seguinte. Sem mapa (sem `pegadaDoToken`) não há para onde saltar.
+ */
+function comOsSaltos(
+  ctx: ContextoDoGolpe,
+  lancado: GolpeLancado,
+  base: Omit<GolpeDaBatalha, 'id' | 'linhaId' | 'nome' | 'alvos'>,
+  parte: { fracao: number; salta: SaltoDoGolpe },
+  pedidos: readonly PedidoDeAlvo[],
+  ids: readonly IdsDaParte[],
+  resolver: (pedidos: readonly PedidoDeAlvo[]) => AlvoDoGolpe[],
+): GolpeLancado {
+  const pegadaDe = ctx.pegadaDoToken
+  const ultimo = pedidos[pedidos.length - 1]
+  const primeiro = lancado.golpe
+  const de = ultimo === undefined || pegadaDe === undefined ? null : pegadaDe(ultimo.tokenId)
+  if (ultimo === undefined || pegadaDe === undefined || de === null || primeiro === null) return lancado
+  const jaPegos = new Set([ctx.carta.tokenId, ...pedidos.map((pedido) => pedido.tokenId)])
+  const caidos = tokensCaidos(ctx.turnos.cartas, ctx.personagens, ctx.sistema)
+  const candidatos = ctx.turnos.cartas.flatMap((carta): CandidatoDoSalto[] => {
+    if (carta.bando !== undefined || jaPegos.has(carta.tokenId) || caidos.has(carta.tokenId)) return []
+    const personagemId = ctx.personagemDoToken(carta.tokenId)
+    if (personagemId !== null && personagemId !== undefined && ctx.aliados?.has(personagemId) === true) return []
+    const ficha = pegadaDe(carta.tokenId)
+    return ficha === null ? [] : [{ tokenId: carta.tokenId, ficha }]
+  })
+  const tokens = alvosDosSaltos(de, candidatos, parte.salta, ctx.mapaDoAlcance?.() ?? MAPA_SEM_PAREDES).slice(0, ids.length)
+  const partes: { golpe: GolpeDaBatalha; resolvidos: readonly AlvoDoGolpe[] }[] = []
+  let anterior: { golpe: GolpeDaBatalha; tokenId: string } = { golpe: primeiro, tokenId: ultimo.tokenId }
+  let dano = ultimo.dano
+  for (const [indice, tokenId] of tokens.entries()) {
+    const daParte = ids[indice]
+    // "Para se errar": o alvo de antes que já saiu resolvido (sem reação) e errou não deixa saltar.
+    if (daParte === undefined || (parte.salta.paraSeErrar === true && errouOAlvo(anterior.golpe, anterior.tokenId))) break
+    dano = dano === null ? null : Math.floor(dano * parte.fracao)
+    const alvos = resolver([{ tokenId, dano }])
+    const golpe: GolpeDaBatalha = {
+      ...base,
+      id: daParte.golpe,
+      linhaId: daParte.linha,
+      nome: `${primeiro.nome} (${indice + 1}º salto)`.slice(0, NOME_DO_GOLPE_MAX),
+      alvos,
+      ...(parte.salta.paraSeErrar === true ? { salto: { de: anterior.golpe.id, alvo: anterior.tokenId } } : {}),
+    }
+    partes.push({ golpe, resolvidos: alvos.filter((alvo) => alvo.danoFinal !== undefined) })
+    anterior = { golpe, tokenId }
+  }
+  const [segunda, ...resto] = partes
+  return segunda === undefined ? lancado : { ...lancado, segundo: segunda.golpe, resolvidosDoSegundo: segunda.resolvidos, seguintes: resto }
 }
 
 /** F2 (fatia F, Lua Incandescente): por que os marcados passam do teto da técnica que divide o dano, ou `null`. */

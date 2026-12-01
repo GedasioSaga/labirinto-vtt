@@ -3,7 +3,7 @@ import { linhaDoCartaoMontado, pecasDoCartao, pecasUsamACarga, RESPOSTA_DE_MARCA
 import type { ComoPagaAMarca } from './comoMarca'
 import type { RegraDoAnula } from './anulaODano'
 import { CONDICAO_DO_TIPO } from './mecanica/golpe'
-import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type LadoDoEfeito, type RegraQuePoeCondicao, type TipoQueBate } from './mecanica/modelo'
+import { lerMecanica, REGRA_DE_PARTIDA, TESTE_DO_TIPO_DE_PARTIDA, type LadoDoEfeito, type RegraQuePoeCondicao, type SaltoDoGolpe, type TipoQueBate } from './mecanica/modelo'
 import { cdDoTeste } from './mecanica/teste'
 import type { QuaisSelosTira } from './debuffs'
 import type { AcaoDaTecnica, ForaDaVezDoGolpe, SoForaDaVez, MoverDoGolpe, ZonaDoGolpe, NaturezaDoSelo, ParteDoBonus, SaidaDaReacao, SaidaDaTecnica, SeloDaBatalha, SeloDoGolpe } from './combate'
@@ -296,6 +296,8 @@ export interface ResisteAMao {
 export interface SegundoGolpeAMao {
   fracao: number
   perfurante: boolean
+  /** L8 (SAL): o 2º golpe salta para outro alvo (só das peças); ausente = os mesmos alvos. */
+  salta?: SaltoDoGolpe
 }
 
 /**

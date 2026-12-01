@@ -61,7 +61,7 @@ import { lerSoSe, type SoSe } from '../requisitos/soSe'
 // L6 (laboratório, LAD): a 12 é a 11 com o alvo caído fora dos aliados (o Erguer no inimigo caído); a 11 ainda não saiu numa
 // versão pública, mas a regra é a mesma: quem grava usa a 12 só com `precisaDaVersao12`.
 // L7 (laboratório, MOV): a 13 é a 12 com os rumos novos do Mover (a troca de lugar, a casa escolhida, o "a partir do centro
-// da área" e quem usa recuando); quem grava usa a 13 só com `precisaDaVersao13`.
+// da área" e quem usa recuando); quem grava usa a 13 só com `precisaDaVersao13`. L8 (SAL): o 2º golpe que salta, na mesma 13.
 export const VERSAO_DA_MECANICA = 13
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
@@ -294,7 +294,28 @@ export interface SegundoGolpeDaPeca {
   /** A parte do dano base que o 2º golpe leva (0,5 = metade), acima de 0 e até 1. */
   fracao: number
   perfurante: boolean
+  /** L8 (SAL, versão 13): o 2º golpe salta para outro alvo, em vez de voltar aos mesmos. Ausente = os mesmos alvos, como antes. */
+  salta?: SaltoDoGolpe
 }
+
+/**
+ * L8 do laboratório (SAL): o 2º golpe que salta (o Ricochete, o raio em cadeia). Cada salto vai para o inimigo mais perto do
+ * último alvo, a até `casas` dele e à vista dele (a parede e a Muralha "passagem e visão" cortam, a regra da mira), que o
+ * golpe ainda não pegou; leva a `fracao` do anterior e tem a reação do alvo novo. Sem ninguém perto, os saltos acabam.
+ */
+export interface SaltoDoGolpe {
+  /** Até quantas casas do último alvo, de 1 a `SALTO_CASAS_MAX`. */
+  casas: number
+  /** Quantos saltos no máximo, de 1 a `SALTOS_MAX`. */
+  saltos: number
+  /** Para no salto que errar (o alvo esquivou, contra-atacou ou passou sem dano): os seguintes não saem. Ausente = segue. */
+  paraSeErrar?: true
+}
+
+/** L8 (SAL): o teto das casas do salto (o mesmo do "perto" do gatilho). */
+export const SALTO_CASAS_MAX = 12
+/** L8 (SAL): o teto dos saltos; cada salto usa uma parte seguinte do golpe (o 2º e as `PARTES_SEGUINTES_MAX` de `golpe.ts`). */
+export const SALTOS_MAX = 3
 
 /**
  * Por quanto tempo o selo fica (construtor C5). O número conta na vez de quem
@@ -759,7 +780,9 @@ export function precisaDaVersao12(mecanica: Partial<Pick<MecanicaV2, 'alvo'>>): 
 }
 
 /** Versão 13 (laboratório, L7 MOV): os rumos novos do Mover (a troca, a casa escolhida, o centro da área e quem usa recuando). */
-export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas'>>): boolean {
+export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas' | 'dano'>>): boolean {
+  // L8 (SAL): o 2º golpe que salta também entra na 13 (ainda não publicada).
+  if (mecanica.dano?.segundoGolpe?.salta !== undefined) return true
   // L7 (MUR): a Muralha entra na mesma 13 (ainda não publicada). L5f (DEV (a)): e o "com a reação de quem atacou" do Devolve.
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.comReacao === true)) return true
   // L7 (PER): o "perto" (inimigo entra, inimigo sai) e o "1 vez por rodada" do Dispara sozinha, também na 13.
@@ -1412,11 +1435,25 @@ function dano(valor: unknown): DanoDaMecanica {
 /** Fase 5 (B17): a fração do 2º golpe, acima de 0 e até 1 (o inteiro do dano sai para baixo na hora). */
 function segundoGolpeDaPeca(valor: unknown): SegundoGolpeDaPeca {
   const peca = registro(valor, '2º golpe')
-  soChaves(peca, ['fracao', 'perfurante'], '2º golpe')
+  soChaves(peca, ['fracao', 'perfurante', 'salta'], '2º golpe')
   const { fracao } = peca
   if (typeof fracao !== 'number' || !Number.isFinite(fracao) || fracao <= 0 || fracao > 1) torta('2º golpe: a parte do dano vai de 0,01 a 1')
   if (peca.perfurante !== undefined && typeof peca.perfurante !== 'boolean') torta('2º golpe: perfurante só aceita sim ou não')
-  return { fracao, perfurante: peca.perfurante === true }
+  const lido: SegundoGolpeDaPeca = { fracao, perfurante: peca.perfurante === true }
+  if (peca.salta !== undefined) lido.salta = saltoDaPeca(peca.salta)
+  return lido
+}
+
+/** L8 (SAL): o salto do 2º golpe, as casas e os saltos inteiros nos tetos; o "para se errar" só como sim. */
+function saltoDaPeca(valor: unknown): SaltoDoGolpe {
+  const peca = registro(valor, 'salto do 2º golpe')
+  soChaves(peca, ['casas', 'saltos', 'paraSeErrar'], 'salto do 2º golpe')
+  const salto: SaltoDoGolpe = { casas: inteiro(peca.casas, 1, SALTO_CASAS_MAX, 'as casas do salto'), saltos: inteiro(peca.saltos, 1, SALTOS_MAX, 'os saltos') }
+  if (peca.paraSeErrar !== undefined) {
+    if (peca.paraSeErrar !== true) torta('salto do 2º golpe: "para se errar" só aceita sim')
+    salto.paraSeErrar = true
+  }
+  return salto
 }
 
 /**
@@ -1922,7 +1959,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
   if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
   // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
-  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha da zona e o "com a reação de quem atacou" do Devolve o golpe só existem na versão 13 da mecânica, e esta é a ${versao}`)
+  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha da zona, o "com a reação de quem atacou" do Devolve o golpe e o 2º golpe que salta só existem na versão 13 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')

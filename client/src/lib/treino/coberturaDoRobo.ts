@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
+import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -776,6 +776,18 @@ export const COBERTURA_DO_PERTO = {
   umaPorRodada: MOTOR,
 } satisfies Record<Extract<QuandoOGatilhoDispara, 'inimigoEntra' | 'inimigoSai'> | Extract<PecaGatilho['vezes'], 'umaPorRodada'>, Cobertura>
 
+/**
+ * L8 do laboratório (SAL): o 2º golpe que salta (o Ricochete). Com o mapa, o motor leva cada salto ao inimigo mais perto do
+ * último alvo, a até N casas e à vista dele (`alvosDosSaltos` em lib/batalha/salto.ts, chamado por `lancarGolpe`), com a
+ * reação do alvo novo; o robô só escolhe a técnica e o 1º alvo, como sempre. Sem o mapa não há para onde saltar. O "para se
+ * errar" é do motor: a reação de quem leva o golpe decide o erro (`semOsSaltosParados` na store). O caso:
+ * lib/treino/roboDoMapa.test.ts (12).
+ */
+export const COBERTURA_DO_SALTO = {
+  salta: NO_MAPA,
+  paraSeErrar: MOTOR,
+} satisfies Record<'salta' | Extract<keyof SaltoDoGolpe, 'paraSeErrar'>, Cobertura>
+
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
 
@@ -936,6 +948,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   mover: COBERTURA_DO_MOVER,
   muralha: COBERTURA_DA_MURALHA,
   perto: COBERTURA_DO_PERTO,
+  salto: COBERTURA_DO_SALTO,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,

@@ -795,6 +795,11 @@ export interface GolpeDaBatalha {
   tipos?: readonly TipoDoGolpe[]
   /** O golpe é um contra-ataque ganho no golpe com este id. */
   contraDe?: string
+  /**
+   * L8 do laboratório (SAL): o salto com "para se errar" guarda de qual golpe saltou (`de`) e de qual alvo dele (`alvo`); a
+   * store o tira dos pendentes quando aquele alvo erra (`semOsSaltosParados` em `salto.ts`). Tirado pelo host, nunca do fio.
+   */
+  salto?: { de: string; alvo: string }
   /** L3 (FORA): o "Age fora da vez" da técnica; a store dá a ação na hora (1 por golpe de origem). Tirado pelo host, nunca do fio. */
   foraDaVez?: ForaDaVezDoGolpe
   /**

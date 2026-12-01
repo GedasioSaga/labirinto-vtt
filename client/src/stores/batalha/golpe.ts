@@ -102,6 +102,7 @@ import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
 import { nomeDaAcaoDaAjuda, pedirAjuda, pedirAoMestre } from './ajuda'
 import type { AceitesDoPedido } from '../../lib/batalha/requisitos/ajuda'
 import type { AcaoDaAjuda } from '../../lib/batalha/combate'
+import { saltosParados, semOsSaltosParados } from '../../lib/batalha/salto'
 import { basesQueVoltamAoUsar, semEvoluida } from '../../lib/batalha/escolhaEEvolucao'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import { motivoDoPortao, portaoDosRequisitos, testesQuePassam, type RequisitoDeTeste, type ResultadoDoPortao } from '../../lib/batalha/requisitos/portao'
@@ -124,8 +125,14 @@ function gastouAReacao(turnos: TurnosDaCena, tokenId: string): boolean {
 
 /** A lista com o golpe trocado (ou tirado, se não espera mais ninguém). */
 function comGolpe(golpes: readonly GolpeDaBatalha[] | undefined, golpe: GolpeDaBatalha): GolpeDaBatalha[] {
-  const outros = (golpes ?? []).filter((candidato) => candidato.id !== golpe.id)
-  return golpePendente(golpe) ? [...outros, golpe] : outros
+  // L8 (SAL): o salto com "para se errar" sai junto quando este golpe errou o alvo de onde ele salta (e os que saltariam dele).
+  const outros = semOsSaltosParados((golpes ?? []).filter((candidato) => candidato.id !== golpe.id), golpe)
+  return golpePendente(golpe) ? [...outros, golpe] : [...outros]
+}
+
+/** L8 (SAL): a linha de cada salto que parou porque `resolvido` errou diz que ele não saiu (o resto do registro igual). */
+function comOsSaltosParados(registro: BatalhaDaCena['registro'], pendentes: readonly GolpeDaBatalha[] | undefined, resolvido: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string): BatalhaDaCena['registro'] {
+  return saltosParados(pendentes ?? [], resolvido).reduce((linhas, parado) => linhaAtualizada(linhas, parado.linhaId, `${parado.nome}: não saiu (${nomeDoToken(parado.salto?.alvo ?? '')} não foi acertado)`, []), registro)
 }
 
 /**
@@ -752,7 +759,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const nomeDoToken = nomeDoTokenNa(turnos, personagens)
     // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
     const atual = cenaDe(sceneKey) ?? cena
-    const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(golpeFeito, nomeDoToken), []) }
+    const comOGolpe = { ...atual, registro: comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(golpeFeito, nomeDoToken), []), turnos.golpes, golpeFeito, nomeDoToken) }
     const quemReage = por === undefined ? textoDaReacaoComTecnica(depois, nomeDoToken) : `${nomeDoToken(por)} reage com ${depois.tecnica?.nome ?? 'técnica'} por ${nomeDoToken(depois.tokenId)}: o golpe não pega`
     const texto = quemReage + textoDoRebate + textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`) + (rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`)
     gravarCena(sceneKey, {
@@ -781,7 +788,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const nomeDoToken = nomeDoTokenNa(cena.turnos, mesaDoRpg().personagens)
     const atual = cenaDe(sceneKey) ?? cena
     const novos: TurnosDaCena = { ...atual.turnos, golpes: comGolpe(atual.turnos.golpes, novo) }
-    const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(novo, nomeDoToken), []) }
+    const comOGolpe = { ...atual, registro: comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(novo, nomeDoToken), []), atual.turnos.golpes, novo, nomeDoToken) }
     const texto = `${nomeDoToken(alvo.tokenId)} passou sem dano`
     const linha: LinhaNova = { tipo: 'reacao', texto, autor, tokenIds: [...new Set([alvo.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'reacaoComTecnica', golpe: novo, tokenId: alvo.tokenId, alvoAntes: alvo } }
     if (alvo.personagemId !== null) linha.personagemIds = [alvo.personagemId]
@@ -1765,7 +1772,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const atual = cenaDe(sceneKey) ?? cena
       // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram neste alvo vai no fim da linha do golpe.
       const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
-      const registro = linhaAtualizada(atual.registro, golpe.linhaId, `${textoDoGolpe(novo, nomeDoToken)}${doAcumulador}${textoDosQueSairam(caidos?.nomes ?? [])}`, partes)
+      const registro = comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, `${textoDoGolpe(novo, nomeDoToken)}${doAcumulador}${textoDosQueSairam(caidos?.nomes ?? [])}`, partes), turnos.golpes, novo, nomeDoToken)
       gravarCena(sceneKey, { ...atual, turnos: novos, registro, efeitos: comEfeitos(atual.efeitos, efeitos), turnosRev: atual.turnosRev + 1 })
       avisarQuemCaiu(sceneKey, autor)
       return true

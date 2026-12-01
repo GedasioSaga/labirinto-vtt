@@ -460,16 +460,20 @@ export function entradaDaArena(elenco: Elenco, naPasta: readonly Personagem[] = 
 // (B) O mapa: a aventura, o mapa e a batalha de verdade
 // ───────────────────────────────────────────────────────────────────────────
 
-function montarOMapa(elenco: Elenco): { l: Leituras; pedidos: PedidosDaVez; mesa: () => MesaDoMestre; tokenDe: (real: Personagem) => string } {
+function montarOMapa(elenco: Elenco, opcoes: OpcoesDoMapa = {}): { l: Leituras; pedidos: PedidosDaVez; mesa: () => MesaDoMestre; tokenDe: (real: Personagem) => string } {
   useBatalhaStore.getState().reset()
   // A aventura de antes sai inteira: `adicionarPersonagens` só acrescenta, e a ficha ferida do caso anterior ficaria na frente.
   useAdventureStore.getState().reset()
+  // L8 (SAL): a cena ativa da aventura nasce do mapa aberto ao virar aventura (`aventuraDoMapaSolto`): o mapa de id da cena vem antes.
+  if (opcoes.comAsCasas === true) useMapStore.getState().loadMap(createEmptyMap(CENA_DO_MAPA, 'Clareira de Teste', 20, 20, CASA_DO_MAPA))
   const aventura = useAdventureStore.getState()
   aventura.virarAventura(null)
   aventura.setSistemaDeRpg('one-piece')
   const todos = [...elenco.a, ...elenco.b]
   if (!useAdventureStore.getState().adicionarPersonagens(todos.map((lutador) => lutador.ficha))) throw new Error('a aventura de teste não guardou as fichas')
-  useMapStore.getState().loadMap(createEmptyMap('mapa-do-contrato', 'Clareira de Teste', 20, 20, CASA_DO_MAPA))
+  // L8 (SAL): com `comAsCasas`, o mapa tem o id da cena da batalha (a cena aberta): a mesa da aventura dá a posição de cada
+  // ficha ao host (o alcance, a área e o salto contam as casas). Sem ela, como sempre: a cena não está à mão, sem posição.
+  useMapStore.getState().loadMap(createEmptyMap(opcoes.comAsCasas === true ? CENA_DO_MAPA : 'mapa-do-contrato', 'Clareira de Teste', 20, 20, CASA_DO_MAPA))
   const tokenDe = (real: Personagem): string => `tok_${real.id}`
   for (const { ficha: real, casa } of todos) {
     // O centro da casa, como o token de 1 casa fica no mapa.
@@ -518,8 +522,13 @@ function menuDoMestre(mesa: MesaDoMestre, l: Leituras): { habilidades: GolpeNaTe
   }
 }
 
-export function entradaDoMapaDoMestre(elenco: Elenco): EntradaDoContrato {
-  const { l, pedidos, mesa } = montarOMapa(elenco)
+/** L8 (SAL): as opções do mapa da aventura de teste. `comAsCasas` = o host lê a posição das fichas (ausente = sem posição, como antes). */
+export interface OpcoesDoMapa {
+  comAsCasas?: true
+}
+
+export function entradaDoMapaDoMestre(elenco: Elenco, opcoes: OpcoesDoMapa = {}): EntradaDoContrato {
+  const { l, pedidos, mesa } = montarOMapa(elenco, opcoes)
   const golpe = (nome: string, cartaoId: string): GolpeNaTela => {
     l.naVezDe(nome)
     return tecnicaDoMenu(menuDoMestre(mesa(), l).habilidades, cartaoId)

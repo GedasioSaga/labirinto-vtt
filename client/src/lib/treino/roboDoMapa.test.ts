@@ -301,4 +301,20 @@ describe('B7: o mapa simples na luta de teste', () => {
     }
     expect([disparou > 0, bateu > 0, bateu <= disparou]).toEqual([true, true, true])
   })
+
+  it('(12) L8 (SAL): com o mapa, o Ricochete salta do alvo para o inimigo a 2 casas dele (a metade) e não para o que está longe', () => {
+    // O tiro que não erra (sem a reação do robô no meio): 40 no alvo, 20 no salto; o 2º salto não acha ninguém a até 3 casas.
+    const base = lutador('Atiradora', 600)
+    const ricocheteCerto = tecnica('Ricochete', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 2 } } } }) }
+    })
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [ricocheteCerto]), lado: 'a' }, { ficha: lutador('Inimigo Um', 900), lado: 'b' }, { ficha: lutador('Inimigo Dois', 900), lado: 'b' }, { ficha: lutador('Longe', 900), lado: 'b' }]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 }, treino_tok_b2: { col: 10, row: 3 }, treino_tok_b3: { col: 8, row: 9 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const vez = primeiraVez(luta, 'treino_tok_a1')
+    expect(vez.some((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === ricocheteCerto.id)).toBe(true)
+    const perdas = ['Inimigo Um', 'Inimigo Dois'].map((nome) => 900 - hpDe(luta, nome)).sort((a, b) => a - b)
+    expect([perdas, 900 - hpDe(luta, 'Longe')]).toEqual([[20, 40], 0])
+  })
 })

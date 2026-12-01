@@ -1,6 +1,6 @@
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { CAMPO_DO_DANO } from '../../../lib/batalha/formula'
-import { danoUsaArma, EXTRAS_MAX, FORMULA_MAX, SOMA_DO_EXTRA_MAX, type DanoDaMecanica, type MultiplicadorExtra, type Porcento } from '../../../lib/batalha/mecanica/modelo'
+import { danoUsaArma, EXTRAS_MAX, FORMULA_MAX, SALTO_CASAS_MAX, SALTOS_MAX, SOMA_DO_EXTRA_MAX, type DanoDaMecanica, type MultiplicadorExtra, type Porcento, type SaltoDoGolpe, type SegundoGolpeDaPeca } from '../../../lib/batalha/mecanica/modelo'
 import { frasesDoDano } from '../../../lib/batalha/mecanica/resumo'
 import type { CartaoDaFicha } from '../../../lib/personagem'
 import { CampoDeDano } from '../../CampoDeDano'
@@ -41,6 +41,22 @@ function comSoSe(extra: MultiplicadorExtra, soSe: MultiplicadorExtra['soSe']): M
   return soSe === undefined ? resto : { ...resto, soSe }
 }
 
+/** L8 (SAL): o salto de partida (o Ricochete da Rosa: até 3 casas, 1 salto). */
+const SALTO_DE_PARTIDA: SaltoDoGolpe = { casas: 3, saltos: 1 }
+
+/** L8 (SAL): o 2º golpe com o salto (ausente tira: volta aos mesmos alvos, gravado como antes). */
+function comSalto(segundo: SegundoGolpeDaPeca, salta: SaltoDoGolpe | undefined): SegundoGolpeDaPeca {
+  const { salta: _antes, ...resto } = segundo
+  return salta === undefined ? resto : { ...resto, salta }
+}
+
+/** L8 (SAL): o salto com o que mudou; o "para se errar" desmarcado sai da gravação. */
+function saltoTrocado(salto: SaltoDoGolpe, mudou: { casas?: number; saltos?: number; paraSeErrar?: true | undefined }): SaltoDoGolpe {
+  const { paraSeErrar: _antes, ...resto } = salto
+  const paraSeErrar = 'paraSeErrar' in mudou ? mudou.paraSeErrar : salto.paraSeErrar
+  return { ...resto, casas: mudou.casas ?? salto.casas, saltos: mudou.saltos ?? salto.saltos, ...(paraSeErrar === true ? { paraSeErrar } : {}) }
+}
+
 export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: BlocosProps) {
   const { dano } = mecanica
   const pelaVida = dano !== undefined && 'porcento' in dano.base ? dano.base : null
@@ -49,6 +65,10 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
   const { mecanica: _pecas, mecanicaProposta: _proposta, aMao: _aMao, ...semPecas } = cartao
   const cartaoDaPrevia: CartaoDaFicha = { ...semPecas, campos: { [CAMPO_DO_DANO]: formula } }
   const trocarDano = (novo: DanoDaMecanica) => onChange({ ...mecanica, dano: novo })
+  const trocarSalto = (atual: DanoDaMecanica, mudou: Parameters<typeof saltoTrocado>[1]) => {
+    const segundo = atual.segundoGolpe
+    if (segundo?.salta !== undefined) trocarDano({ ...atual, segundoGolpe: comSalto(segundo, saltoTrocado(segundo.salta, mudou)) })
+  }
   const trocarFormula = (texto: string) => {
     if (dano === undefined) return
     const comArma = DANO_DA_ARMA.test(texto)
@@ -159,6 +179,15 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
             <div className="lb-mec__linha lb-mec__linha--recuo">
               <CampoInteiro rotulo="O 2º golpe leva" valor={Math.round(dano.segundoGolpe.fracao * 100)} minimo={1} maximo={100} depois="% do dano" onChange={(parte) => dano.segundoGolpe !== undefined && trocarDano({ ...dano, segundoGolpe: { ...dano.segundoGolpe, fracao: parte / 100 } })} />
               <Marcar rotulo="O 2º golpe é perfurante" marcado={dano.segundoGolpe.perfurante} onChange={(perfurante) => dano.segundoGolpe !== undefined && trocarDano({ ...dano, segundoGolpe: { ...dano.segundoGolpe, perfurante } })} />
+              {/* L8 (SAL): o 2º golpe salta para o inimigo mais perto do último alvo (o Ricochete). */}
+              <Marcar rotulo="Salta para outro alvo (o inimigo mais perto do último)" marcado={dano.segundoGolpe.salta !== undefined} onChange={(sim) => dano.segundoGolpe !== undefined && trocarDano({ ...dano, segundoGolpe: comSalto(dano.segundoGolpe, sim ? SALTO_DE_PARTIDA : undefined) })} />
+            </div>
+          )}
+          {dano.segundoGolpe?.salta !== undefined && (
+            <div className="lb-mec__linha lb-mec__linha--recuo">
+              <CampoInteiro rotulo="Salta a até" valor={dano.segundoGolpe.salta.casas} minimo={1} maximo={SALTO_CASAS_MAX} depois="casas do último alvo" onChange={(casas) => trocarSalto(dano, { casas })} />
+              <CampoInteiro rotulo="Até" valor={dano.segundoGolpe.salta.saltos} minimo={1} maximo={SALTOS_MAX} depois={dano.segundoGolpe.salta.saltos === 1 ? 'salto (cada um leva a % do anterior)' : 'saltos (cada um leva a % do anterior)'} onChange={(saltos) => trocarSalto(dano, { saltos })} />
+              <Marcar rotulo="Para se errar" marcado={dano.segundoGolpe.salta.paraSeErrar === true} onChange={(sim) => trocarSalto(dano, { paraSeErrar: sim ? true : undefined })} />
             </div>
           )}
           <div className="lb-mec__marcas">

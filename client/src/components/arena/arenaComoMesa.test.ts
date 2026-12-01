@@ -11,11 +11,11 @@ import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
 import type { LadoDaMira } from '../../lib/batalha/area'
-import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, rosaDoRicochete, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
-import { entradaDaArena, pedidoDaTela, usar } from '../batalha/contratoDoCombate.testkit'
+import { entradaDaArena, entradaDoMapaDoMestre, pedidoDaTela, usar } from '../batalha/contratoDoCombate.testkit'
 
 afterEach(() => {
   useArenaStore.getState().sair()
@@ -288,5 +288,48 @@ describe('L7 (PER): o golpe em quem foge de perto', () => {
     expect(andarAte('Sombra', { col: 6, row: 3 })).toBe(true)
     expect(andarAte('Sombra', { col: 9, row: 3 })).toBe(true)
     expect(cena().turnos.contras ?? []).toEqual([])
+  })
+})
+
+describe('L8 (SAL): o 2º golpe que salta', () => {
+  const NOMES = ['Bastião', 'Yume', 'Sombra'] as const
+
+  it('o Ricochete da Rosa salta para o mais perto do alvo com a metade e a reação dele; o Desfazer volta os dois; com "para se errar", para', () => {
+    // O Bastião é o alvo; a Yume está a 2 casas dele e a Sombra a 3 (as duas no alcance do salto): salta para a Yume.
+    const arena = entradaDaArena({ a: [{ ficha: rosaDoRicochete.ficha, casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 3 } }, { ficha: yume.ficha, casa: { col: 10, row: 3 } }, { ficha: sombra.ficha, casa: { col: 8, row: 6 } }] })
+    const nomeDe = new Map<string, string>(NOMES.map((nome) => [tokenDe(nome).id, nome]))
+    const vidas = () => NOMES.map((nome) => arena.recurso(nome, 'hp'))
+    /** Os golpes esperando reação: o nome e, de cada alvo, o nome e o dano que chega. */
+    const esperando = () => (cena().turnos.golpes ?? []).map((golpe) => [golpe.nome, golpe.alvos.map((alvo) => [nomeDe.get(alvo.tokenId), alvo.dano])])
+    const antes = vidas()
+    arena.vezDe('Rosa do Ricochete')
+    expect(usar(arena, 'Rosa do Ricochete', idDe(rosaDoRicochete, 'Ricochete'), ['Bastião'])).toEqual({ ok: true, tela: null })
+    // Cada um espera a própria reação: o tiro no Bastião (40) e o salto na Yume (a metade).
+    expect(esperando()).toEqual([['Ricochete', [['Bastião', 40]]], ['Ricochete (1º salto)', [['Yume', 20]]]])
+    const linhaDoTiro = (cena().turnos.golpes ?? []).find((golpe) => golpe.nome === 'Ricochete')?.linhaId
+    arena.ninguemReage()
+    expect(vidas().map((vida, indice) => (antes[indice] ?? vida) - vida)).toEqual([40, 20, 0])
+    // O Desfazer da linha do tiro desfaz o salto junto.
+    expect(linhaDoTiro === undefined ? false : batalhaDaArena.getState().desfazer(CENA_DA_ARENA, linhaDoTiro, AUTOR_DA_ARENA)).toBe(true)
+    expect(vidas()).toEqual(antes)
+
+    // "Para se errar": o Bastião passa sem dano e o salto não sai (some dos que esperam, e a linha dele diz).
+    arena.vezDe('Rosa do Ricochete')
+    expect(usar(arena, 'Rosa do Ricochete', idDe(rosaDoRicochete, 'Ricochete'), ['Bastião'])).toEqual({ ok: true, tela: null })
+    const tiro = (cena().turnos.golpes ?? []).find((golpe) => golpe.nome === 'Ricochete')
+    expect(tiro === undefined ? false : batalhaDaArena.getState().reagir(CENA_DA_ARENA, AUTOR_DA_ARENA, { tipo: 'semDano', golpeId: tiro.id, tokenId: tokenDe('Bastião').id })).toBe(true)
+    expect(esperando()).toEqual([])
+    expect(cena().registro.some((candidata) => candidata.texto === 'Ricochete (1º salto): não saiu (Bastião não foi acertado)')).toBe(true)
+    expect(vidas()).toEqual(antes)
+  })
+
+  it('no mapa da aventura (a mesa do mestre, o host lança), o mesmo Ricochete salta para a Yume com a metade', () => {
+    const mapa = entradaDoMapaDoMestre({ a: [{ ficha: rosaDoRicochete.ficha, casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 3 } }, { ficha: yume.ficha, casa: { col: 10, row: 3 } }, { ficha: sombra.ficha, casa: { col: 8, row: 6 } }] }, { comAsCasas: true })
+    const antes = NOMES.map((nome) => mapa.recurso(nome, 'hp'))
+    mapa.vezDe('Rosa do Ricochete')
+    expect(usar(mapa, 'Rosa do Ricochete', idDe(rosaDoRicochete, 'Ricochete'), ['Bastião'])).toEqual({ ok: true, tela: null })
+    mapa.ninguemReage()
+    expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - mapa.recurso(nome, 'hp'))).toEqual([40, 20, 0])
+    mapa.fechar()
   })
 })

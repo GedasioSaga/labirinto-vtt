@@ -410,4 +410,19 @@ export function sentinela(dono: Personagem): CartaoDaFicha {
 const bastiaoSentinelaBase = base('Bastião Sentinela', { resistencia: 60, agilidade: 10 }, 700)
 export const bastiaoSentinela: PersonaDoLaboratorio = { ficha: comAs(bastiaoSentinelaBase, [golpeLivre('Golpe de Escudo', bastiaoSentinelaBase, 40), sentinela(bastiaoSentinelaBase)]), estilo: 'tanque (a Sentinela)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha]
+/**
+ * O Ricochete da Rosa (L8, SAL): o tiro de 40 (alcance 8) que salta 1 vez para o inimigo mais perto do alvo, a até 3
+ * casas e à vista dele, com 50% e a reação do alvo novo; para se o 1º alvo não for acertado.
+ */
+export function ricochete(dono: Personagem): CartaoDaFicha {
+  return tecnica('Ricochete', dono, (golpe) => {
+    const dano = comDano(golpe, 40)
+    return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 1, paraSeErrar: true } } } }) }
+  })
+}
+
+// L8 (SAL): a Rosa do Ricochete. Outro nome e fora das PERSONAS, como a Sentinela: o estresse segue igual.
+const rosaDoRicocheteBase = base('Rosa do Ricochete', { percepcao: 60, agilidade: 40 }, 450)
+export const rosaDoRicochete: PersonaDoLaboratorio = { ficha: comAs(rosaDoRicocheteBase, [golpeLivre('Tiro Certeiro', rosaDoRicocheteBase, 45, 8), ricochete(rosaDoRicocheteBase)]), estilo: 'atiradora (o Ricochete)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha]

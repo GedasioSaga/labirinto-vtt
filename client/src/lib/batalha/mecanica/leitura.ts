@@ -468,7 +468,8 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
     linha.perfurante = dano.perfurante === true || dano.perfuracao !== undefined
     if (dano.perfuracao !== undefined) linha.perfuracao = dano.perfuracao
     // Fase 5 (B17): o 2º golpe das peças pela mesma porta do da tabela (o Rapid Dash).
-    if (dano.segundoGolpe !== undefined) linha.segundoGolpe = { fracao: dano.segundoGolpe.fracao, perfurante: dano.segundoGolpe.perfurante }
+    // L8 (SAL): e o salto, pela mesma porta.
+    if (dano.segundoGolpe !== undefined) linha.segundoGolpe = { fracao: dano.segundoGolpe.fracao, perfurante: dano.segundoGolpe.perfurante, ...(dano.segundoGolpe.salta === undefined ? {} : { salta: dano.segundoGolpe.salta }) }
     if (!dano.multiplicadores.concentracao) linha.semConcentracao = true
   } else {
     linha.perfurante = false
