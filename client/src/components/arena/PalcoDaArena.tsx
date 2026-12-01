@@ -69,8 +69,11 @@ export function PalcoDaArena(props: PalcoDaArenaProps) {
 
 /** Colunas (comem a esquerda ou a direita do palco): o menu da vez e o placar do Judge. */
 const COLUNAS_POR_CIMA = ['.pp-batalha-menu > *', '.ar-placar-lugar']
-/** Faixas (comem o alto): a ordem dos turnos. */
-const FAIXAS_POR_CIMA = ['.pp-batalha-faixa']
+/**
+ * Faixas (comem o alto ou o baixo, pelo lado de que estão mais perto): a ordem dos turnos em cima e o botão REAÇÃO,
+ * fixo no meio de baixo (S0 do auditor do bloco 7, print L6-03: ele pisava na última fileira da grade e na base do Judge).
+ */
+const FAIXAS_SOBRE_O_PALCO = ['.pp-batalha-faixa', '.pp-batalha-reacao-botao']
 
 /**
  * O que flutua sobre o palco agora, em px relativos ao canvas, para o
@@ -86,7 +89,7 @@ function obstaculosSobre(el: HTMLElement): Bounds[] {
     seletores.flatMap((seletor) => Array.from(tela.querySelectorAll<HTMLElement>(seletor))).map((peca) => peca.getBoundingClientRect()).filter((caixa) => caixa.width > 0 && caixa.height > 0)
   return [
     ...medir(COLUNAS_POR_CIMA).map((caixa) => ({ minX: caixa.left - base.left, maxX: caixa.right - base.left, minY: 0, maxY: base.height })),
-    ...medir(FAIXAS_POR_CIMA).map((caixa) => ({ minX: 0, maxX: base.width, minY: caixa.top - base.top, maxY: caixa.bottom - base.top })),
+    ...medir(FAIXAS_SOBRE_O_PALCO).map((caixa) => ({ minX: 0, maxX: base.width, minY: caixa.top - base.top, maxY: caixa.bottom - base.top })),
   ]
 }
 
