@@ -36,7 +36,7 @@ import { formaDaFicha, formaMontada } from '../../lib/batalha/transformacao'
 import { ajusteDoRecurso, maximoDoRecurso, numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { ajustesDaRecuperacao, textoDaRecuperacaoGravada, type AjusteDaRecuperacao } from '../../lib/caracteristicas/recuperacaoNaBatalha'
 import { chavesDoDono, idDaChave, mecanicaDoCartao, perdaNoFimDaVez, porcentoDoMaximo } from '../../lib/batalha/mecanicasAMao'
-import { curaComOsSelos, notaDosSelosNaCura, selosQueSaemCom, textoDasSaidasDoSelo, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, notaDosSelosNaCura, selosQueSaemCom, textoDasSaidasDoSelo, vezEmNumeros, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { comLembretesDaVez, comLembretesDoMomento, type EventoDoGatilho } from '../../lib/batalha/passivas'
 import { condicoesQueSairamDaMantida, ehLembreteDoCustoDaForma, mantidasComCusto } from '../../lib/batalha/custoPorTurno'
 import { ehOverload } from '../../lib/batalha/leituraDaFicha'
@@ -78,7 +78,7 @@ import { mexerNaFicha, semOsCaidos, semOsQueAcabaram, textoDosQueSairam, reversa
 import { recargasNoComecoDaVez } from './recargaDoPente'
 import type { NucleoDaBatalha } from './nucleo'
 import type { FormasDaBatalha } from './formas'
-import { comPilhasDaMesa, efeitosDosSelos, pedidoComACondicao, type SelosDaBatalha } from './selos'
+import { comPilhasDaMesa, efeitosDosSelos, pedidoComACondicao, quemPosDoSelo, type SelosDaBatalha } from './selos'
 import { condicoesQueAcabamNoFimDaVez, contarFimDaVezNaMesa, daFichaNaMesa } from './condicoesNaFicha'
 import { textoDoDisparo } from '../../lib/condicoes/gatilho'
 import { golpesDaVezQueAcaba, type GolpeNaStore } from './golpe'
@@ -110,11 +110,11 @@ interface VezQueComeca {
 }
 
 /** A vez presa ao núcleo da store, às formas e ao golpe. */
-export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore, fatiaDosSelos: Pick<SelosDaBatalha, 'estouroDasPilhas'>) {
+export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore, fatiaDosSelos: Pick<SelosDaBatalha, 'estouroDasPilhas' | 'atributoDeQuemPos'>) {
   const { mesa, deps, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos, zonasNoComecoDaVez } = nucleo
   const { desligarAForma, custoDaMantidaNaVez } = fatiaDasFormas
   const { fecharGolpesSemResposta } = fatiaDoGolpe
-  const { estouroDasPilhas } = fatiaDosSelos
+  const { estouroDasPilhas, atributoDeQuemPos } = fatiaDosSelos
 
   /**
    * Bug do dono (30/11/2026, o Abraço Armado): no começo da vez do dono, a técnica mantida com "para quando a condição
@@ -683,14 +683,18 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       return ` (${estouro.notas.join('; ')})`
     }
     /** A condição que o gatilho põe em quem o tem, pelo caminho do "Pôr selo" (a condição do nome congelada, contra, pilhas). */
-    const porDoGatilho = (carta: CartaDaOrdem, personagemId: string, peca: Extract<PecaDoGatilho, { tipo: 'condicao' }>, origem: string): string => {
+    const porDoGatilho = (carta: CartaDaOrdem, personagemId: string, peca: Extract<PecaDoGatilho, { tipo: 'condicao' }>, disparou: SeloDaBatalha): string => {
       const dele = fichaDe(personagemId)
+      // L5d (sobra da AGR nº 2): quem pôs a condição do gatilho é quem pôs a que disparou; o Efeito na vez pelo atributo
+      // de quem pôs vira número com a ficha dele (sem quem pôs, segue sem número, como antes).
+      const quemPos = quemPosDoSelo(disparou)
+      const deQuemPos = atributoDeQuemPos(novos, quemPos)
       // PENDENCIAS nº 5: o número próprio da peça do gatilho vence (D4), como no acerto do item.
       const pedido = pedidoDaPecaDoGatilho(peca, criadas)
-      const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, criadas, null), (atributo) => (dele === undefined ? 0 : valorDoRank(dele, atributo)))
-      const selo = criarSelo(carta.tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem })
+      const resolvido = vezEmNumeros(quedaEmNumeros(pedidoComACondicao(pedido, criadas, quemPos), (atributo) => (dele === undefined ? 0 : valorDoRank(dele, atributo))), deQuemPos)
+      const selo = criarSelo(carta.tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: disparou.nome })
       // PENDENCIAS nº 5: pôr de novo pelo gatilho recalcula as pilhas, como o golpe.
-      const entrada = entradaDoSelo(novos.selos, selo, { comPilhas: comPilhasDaMesa(criadas) })
+      const entrada = entradaDoSelo(novos.selos, selo, { comPilhas: comPilhasDaMesa(criadas, null, deQuemPos) })
       switch (entrada.tipo) {
         case 'entrou':
           novos = { ...novos, selos: entrada.selos }
@@ -716,7 +720,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
           const { corte } = darVida(personagemId, carta.tokenId, peca.fixo, null)
           if (corte !== '') notas.push(corte.trim())
         } else if (peca.tipo === 'condicao') {
-          const nota = porDoGatilho(carta, personagemId, peca, disparo.selo.nome)
+          const nota = porDoGatilho(carta, personagemId, peca, disparo.selo)
           if (nota !== '') notas.push(nota.trim())
         } else if (peca.tipo === 'tirar') {
           const quais = peca.nome === null ? undefined : { nomes: [peca.nome] }

@@ -314,7 +314,12 @@ function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, de
   let ficha = dele
   for (const gatilho of formasAntesDoDano(dele, sistema)) {
     const forma = formaPeloNome(ficha, sistema, gatilho.forma)
-    if (forma === null || ficha.cartoesAtivos.includes(forma.id)) continue
+    if (forma === null) {
+      // L5d ("Ficou da L5c" (h)): a ficha sem a forma do gatilho: o golpe passa inteiro e a linha diz por quê.
+      atual = { ...atual, alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: sem a forma ${gatilho.forma}`) }
+      continue
+    }
+    if (ficha.cartoesAtivos.includes(forma.id)) continue
     const ligada = ligarFormaPeloGatilho(mesa, atual.turnos, ficha.id, forma, quem, !gatilho.deGraca)
     if (ligada === null) continue
     ficha = mesa.personagens().find((personagem) => personagem.id === dele.id) ?? ficha

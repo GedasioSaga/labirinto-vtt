@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao } from './combate'
+import type { MesaDaBatalha, PosicaoNaGrade } from './mesa'
 import type { VezEsperada } from './ponte'
 import { combatentesIniciais, type AutorDaAcao } from './turnos'
 import { ficha } from './fichasDaFatiaB.testkit'
@@ -24,9 +25,16 @@ const FORCA_DA_FURIA = 20
 const ID_DA_PRESA_NO_TREINO = 'treino_a2'
 const MODO_NA_LUTA: ModoDoCompanion = 'luta'
 
-function batalha(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' }[], d20 = 10): { loja: LojaDaBatalha; mesa: MesaEmMemoria } {
+/** `colunas` = a coluna de cada ficha (pelo nome) numa fileira do mapa, como a Arena; ausente = a mesa sem mapa do treino. */
+function batalha(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' }[], d20 = 10, colunas?: Readonly<Record<string, number>>): { loja: LojaDaBatalha; mesa: MesaEmMemoria } {
   const mesa = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe(lutadores))
-  const loja = criarBatalhaStore(mesa, { rolarD20: () => d20, outraBatalhaLigada: () => false })
+  const nomeDoToken = new Map(mesa.tokens().map((token) => [token.id, token.name]))
+  const posicaoDoToken = (_cena: string, tokenId: string): PosicaoNaGrade | null => {
+    const col = colunas?.[nomeDoToken.get(tokenId) ?? '']
+    return col === undefined ? null : { casa: { col, row: 0 }, direcao: null }
+  }
+  const comMapa: MesaDaBatalha = colunas === undefined ? mesa : { ...mesa, posicaoDoToken }
+  const loja = criarBatalhaStore(comMapa, { rolarD20: () => d20, outraBatalhaLigada: () => false })
   const tokens = mesa.tokens()
   loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
   return { loja, mesa }
@@ -124,5 +132,17 @@ describe('os gatilhos novos (L5, GAT)', () => {
     expect(linhaCom(loja, 'Fúria (Ao receber dano (de um aliado a até 2 casas))')).toBeDefined()
     const daMira = (cena(loja).turnos.selos ?? []).filter((selo) => selo.tokenId === token(loja, 'Mira'))
     expect(daMira.flatMap((selo) => selo.mods ?? []).map((mod) => mod.delta)).toContain(FORCA_DA_FURIA)
+  })
+
+  it('L5d: o "aliado a até 2 casas" COM mapa (a Arena): o Kael a 2 colunas da Mira dispara a Fúria; a 6 colunas, não', () => {
+    const furia = passivaComGatilho('Fúria', mira.ficha, { quando: 'aoReceber', deQuem: { tipo: 'aliado', casas: 2 }, efeitos: [{ tipo: 'atributo', atributo: 'forca', valor: FORCA_DA_FURIA, turnos: 3 }] })
+    const lutadores: { ficha: Personagem; lado: 'a' | 'b' }[] = [{ ficha: comAs(mira.ficha, [furia]), lado: 'a' }, { ficha: kael.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }]
+    // Numa fileira só; o Bastião colado no Kael (o Golpe de Escudo é corpo a corpo).
+    const perto = batalha(lutadores, 10, { Mira: 0, Kael: 2, Bastião: 3 })
+    golpeSemReacao(perto.loja, perto.mesa, 'Bastião', 'Golpe de Escudo', 'Kael', 40)
+    expect(linhaCom(perto.loja, 'Fúria (Ao receber dano')).toBeDefined()
+    const longe = batalha(lutadores, 10, { Mira: 0, Kael: 6, Bastião: 7 })
+    golpeSemReacao(longe.loja, longe.mesa, 'Bastião', 'Golpe de Escudo', 'Kael', 40)
+    expect(linhaCom(longe.loja, 'Fúria (Ao receber dano')).toBeUndefined()
   })
 })

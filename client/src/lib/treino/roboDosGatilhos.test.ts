@@ -117,8 +117,10 @@ describe('L5 (GAT): o robô e os gatilhos novos', () => {
     'L5c: em 5 lutas a Pele de Pedra liga a Pedra antes do dano e o "só Erguer Esqueleto" do gatilho chama o Esqueleto sozinho',
     () => {
       const vistos = lutasComAPeleEOChamado()
-      expect(vistos.pele).toBeGreaterThanOrEqual(3)
-      expect(vistos.chamado).toBeGreaterThanOrEqual(3)
+      // L5d ("Ficou da L5c" (i)): as duas contadas separadas. Sem o Esqueleto, a Pele também cai (de 3+ para 2), e a 1ª
+      // asserção dura escondia a 2ª: com o soft, o vermelho da invocação aponta a linha dela.
+      expect.soft(vistos.pele, 'lutas com a Pele de Pedra ligando a Pedra').toBeGreaterThanOrEqual(3)
+      expect.soft(vistos.chamado, 'lutas com o Esqueleto chamado pelo gatilho').toBeGreaterThanOrEqual(3)
     },
     TEMPO_DAS_LUTAS_MS,
   )

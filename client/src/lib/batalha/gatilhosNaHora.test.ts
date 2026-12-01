@@ -76,6 +76,15 @@ describe('L5c: o que o gatilho liga e chama na hora', () => {
     expect(hp(mesa, 'Kael de Pedra')).toBe(500)
   })
 
+  it('L5d (h): a Pele de Pedra numa ficha SEM a forma Pedra: o golpe passa inteiro, nada liga, e a linha diz por quê', () => {
+    const semAForma: Personagem = { ...kaelDePedra.ficha, abas: { ...kaelDePedra.ficha.abas, transformacoes: [] } }
+    const { loja, mesa } = batalha([{ ficha: semAForma, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }])
+    const linhaId = bastiaoBate(loja, mesa, 'Kael de Pedra')
+    expect(ficha(mesa, 'Kael de Pedra').cartoesAtivos).toEqual([])
+    expect(hp(mesa, 'Kael de Pedra')).toBe(500 - DANO_DO_ESCUDO)
+    expect(cena(loja).registro.find((linha) => linha.id === linhaId)?.texto).toContain('Pele de Pedra: sem a forma Pedra')
+  })
+
   it('o "Age fora da vez" com "só a técnica" sai na hora: ao receber dano, a Pedra liga e a Armadura Viva é chamada sozinha, sem ação guardada; o Desfazer tira as duas', () => {
     const chamado = passivaComGatilho('Chamado da Pedra', kael.ficha, {
       quando: 'aoReceber',

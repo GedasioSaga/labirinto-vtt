@@ -487,7 +487,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
 
   /**
    * E5 (mecânica 3, D6): os gatilhos que os eventos disparam. O que pergunta antes vira o lembrete
-   * "Ativar / Agora não" de hoje (sem linha, como os lembretes de sempre); o que não pergunta dispara
+   * "Ativar / Agora não" de hoje (L5d: dito na linha que o provocou, com o Desfazer dela); o que não pergunta dispara
    * sozinho, numa linha do mestre com Desfazer (`aplicarDisparo`).
    */
   const dispararGatilhos = (sceneKey: string, eventos: readonly EventoDoGatilho[]): void => {
@@ -534,9 +534,24 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const cena = cenaDe(sceneKey)
     if (cena === undefined) return
     const { turnos } = cena
-    const lembrado = comLembreteDoGatilho(turnos.combate?.[disparo.personagemId] ?? combateVazio(), lembreteDoDisparo(disparo, turnos.rodada))
+    const antes = turnos.combate?.[disparo.personagemId] ?? null
+    const lembrado = comLembreteDoGatilho(antes ?? combateVazio(), lembreteDoDisparo(disparo, turnos.rodada))
     const depois = disparo.gatilho.umaPorBatalha === true ? comLembrada(lembrado, disparo.chave) : lembrado
-    gravarCena(sceneKey, comMudanca(cena, { ...turnos, combate: { ...(turnos.combate ?? {}), [disparo.personagemId]: depois } }, null))
+    const novos: TurnosDaCena = { ...turnos, combate: { ...(turnos.combate ?? {}), [disparo.personagemId]: depois } }
+    // L5d (linha 81 do rework das habilidades): o lembrete e a chave da "uma por batalha" entram no registro, junto da
+    // linha que provocou o gatilho (a última): o Desfazer dela os tira. Sem linha viva antes, uma linha própria.
+    const { personagens, sistema } = mesaDoRpg()
+    const dono = personagens.find((candidato) => candidato.id === disparo.personagemId)
+    const achada = dono === undefined || sistema === null ? null : tecnicaPorId(dono, sistema, disparo.cartaoId)
+    const texto = `${dono === undefined || achada === null ? 'A passiva' : nomeNaBatalha(dono, achada.cartao, 'a passiva')} pergunta: Ativar?`
+    const parte: Reversao = { tipo: 'combate', personagemId: disparo.personagemId, antes, depois }
+    const ultima = cena.registro[cena.registro.length - 1]
+    if (ultima === undefined || ultima.desfeita !== undefined) {
+      gravarCena(sceneKey, comMudanca(cena, novos, { tipo: 'habilidade', texto: `${nomeDoTokenNa(turnos, personagens)(disparo.tokenId)}: ${texto}`, tokenIds: [disparo.tokenId], personagemIds: [disparo.personagemId], reversao: parte }))
+      return
+    }
+    const junto = { ...ultima, texto: textoDaLinha(`${ultima.texto} · ${texto}`), reversao: { tipo: 'composta', partes: [ultima.reversao, parte] } satisfies Reversao }
+    gravarCena(sceneKey, { ...cena, turnos: novos, registro: [...cena.registro.slice(0, -1), junto] })
   }
 
   /**

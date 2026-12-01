@@ -108,6 +108,14 @@ function condicaoDoSeloNaMesa(antes: SeloDaBatalha, criadas: readonly CondicaoPr
 }
 
 /**
+ * O personagem que pôs o selo, quando o selo sabe (a Marca "só de quem pôs", ou o `posPor` das condições que guardam quem
+ * pôs); `null` = não sabe. Um lugar só para as pilhas e para o que o gatilho do selo põe (L5d, a sobra da AGR nº 2).
+ */
+export function quemPosDoSelo(selo: Pick<SeloDaBatalha, 'marcaDe' | 'posPor'>): string | null {
+  return selo.marcaDe ?? selo.posPor ?? null
+}
+
+/**
  * D7: o selo de antes com `pilhas` pilhas, pela condição dele achada de novo (`condicaoDoSeloNaMesa`), com a mesma força
  * de quando pegou (D6: a força não muda quando pega de novo). Exportada para o gatilho também somar a pilha (PENDENCIAS
  * nº 5). `doNovo` = a condição que o pedido novo escolheu (a variação e a própria da técnica que acertou de novo).
@@ -120,7 +128,7 @@ export function comPilhasDaMesa(
   return (antes, pilhas) => {
     const condicao = condicaoDoSeloNaMesa(antes, criadas, doNovo)
     if (condicao === null) return { ...antes, pilhas }
-    const quemPos = antes.marcaDe ?? antes.posPor ?? null
+    const quemPos = quemPosDoSelo(antes)
     const forca = antes.regras?.forca
     // Agarrão completo (30/11): o Efeito na vez pelo atributo de quem pôs em número dos dois lados, para a pilha nova o multiplicar.
     const antigo = vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos, forca), atributoDeQuemPos)
@@ -305,7 +313,8 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       const extras: string[] = []
       for (const peca of disparo.pecas) {
         if (peca.tipo === 'condicao') {
-          const posto = seloPostoSemEstouro({ ...turnos, selos: agora }, onde, pedidoDaPecaDoGatilho(peca, criadas()), { autor, quemPos: null, origem: disparo.selo.nome })
+          // L5d (sobra da AGR nº 2): quem pôs a condição do estouro é quem pôs a que estourou (o Efeito na vez pelo atributo dele vira número).
+          const posto = seloPostoSemEstouro({ ...turnos, selos: agora }, onde, pedidoDaPecaDoGatilho(peca, criadas()), { autor, quemPos: quemPosDoSelo(disparo.selo), origem: disparo.selo.nome })
           if (posto === null) {
             extras.push(`${peca.nome} não pegou`)
             continue
@@ -763,7 +772,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       return id
     },
   }
-  return { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, estouroDasPilhas, acoes }
+  return { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, estouroDasPilhas, atributoDeQuemPos, acoes }
 }
 
 /** O que `criarSelos` devolve. */

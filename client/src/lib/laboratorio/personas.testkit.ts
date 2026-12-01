@@ -102,7 +102,7 @@ export function comandoAtaque(dono: Personagem): CartaoDaFicha {
  * L5 (GAT): a passiva com uma peça Dispara sozinha, como o Salvar do editor grava (a base de toda passiva montada, o Fôlego
  * de Batalha, só com esta peça). Recusada = erro (é bug do caso).
  */
-export function passivaComGatilho(nome: string, dono: Personagem, gatilho: Omit<PecaGatilho, 'tipo' | 'n' | 'vezes' | 'pergunta'>): CartaoDaFicha {
+export function passivaComGatilho(nome: string, dono: Personagem, gatilho: Omit<PecaGatilho, 'tipo' | 'n' | 'vezes' | 'pergunta'> & { pergunta?: boolean }): CartaoDaFicha {
   const mecanica: MecanicaV1 = { ...mecanicaDoModeloNovo('folegoDeBatalha', SISTEMA_DO_LABORATORIO), pecas: [{ tipo: 'gatilho', n: 2, vezes: 'sempre', pergunta: false, ...gatilho }] }
   const montado = cartaoComAMecanica(novoCartao(nome), mecanica, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
   if (montado === null) throw new Error(`o editor recusou ${nome}`)
