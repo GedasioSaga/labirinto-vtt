@@ -127,6 +127,7 @@ import { centrarNoLivre } from '../pixi/cameraDaMira'
 import { registrarFichasDoImpacto } from '../pixi/impactoNasFichas'
 import type { JudgeNaCena } from '../lib/batalha/judge'
 import { createPropLooksRenderer, type PropLooksCount, type PropLooksRenderer } from '../pixi/drawPropLooks'
+import { criarEstatuasDeslizando, type EstatuasDeslizando } from './estatuasDeslizando'
 import { buildFloorMask } from '../pixi/floorMask'
 import { pixelGrid, snapToPhysicalPixel, type PixelGrid } from '../pixi/pixelAlign'
 import { screenLabelSizing } from '../pixi/screenLabel'
@@ -1440,6 +1441,8 @@ interface Scene {
    * paredes e sob a névoa, com silhueta, chama, imagem e rótulo próprios. Fora
    * da lista de camadas (faixa fixa): a opacidade de camada não chega aqui.
    */
+  /** ESTÁTUAS NO MAPA: a empurrada desliza num nó próprio até a casa nova (`player/estatuasDeslizando.ts`). */
+  estatuasDeslizando: EstatuasDeslizando
   naParede: {
     silhuetas: Graphics
     chamasNo: Container
@@ -3158,7 +3161,10 @@ function PlayerViewDoCanvas({
   /** Cada objeto na visão vira um retângulo chapado com o tamanho e a rotação do mestre. */
   function redrawPropsLayer(scene: Scene): void {
     const currentMap = latestRef.current.map
-    const props = visibleProps(currentMap.props, currentMap.hiddenLayers)
+    const todos = visibleProps(currentMap.props, currentMap.hiddenLayers)
+    // ESTÁTUAS NO MAPA: a que andou uma casa desliza num nó próprio e sai do desenho de todos enquanto anda.
+    const deslizando = scene.estatuasDeslizando.acompanhar(todos, currentMap.id, currentMap.grid, !prefersReducedMotion())
+    const props = deslizando.size === 0 ? todos : todos.filter((p) => !deslizando.has(p.id))
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
     const nos = FAIXAS_DOS_MOVEIS.map((faixa) => scene.pilha.assinaturaDa(faixa)).join(';')
@@ -3167,9 +3173,28 @@ function PlayerViewDoCanvas({
     const presos = presosNaParede(scene, currentMap)
     // FICHA ATRÁS DA CONSTRUÇÃO (3/4): só os ids entram na chave; a ficha andando sem mudar quem está atrás não repinta.
     const comFichaAtras = construcoesComFichaAtras(props, currentMap.tokens, currentMap.grid, vistaDosMoveis)
-    const key = JSON.stringify([props, scale, res, currentMap.grid, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras]])
+    const key = JSON.stringify([props, scale, res, currentMap.grid, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])
     if (key === scene.lastPropsKey) return
     scene.lastPropsKey = key
+    if (deslizando.size > 0) {
+      const camadasDoDeslize = contextoDoJogador(currentMap)
+      const nosDasImagens = scene.pilha.nosDaFaixa('propImages')
+      // Mapa de hoje = um nó só; com camadas, o nó da camada do objeto (a opacidade dela vale no deslize).
+      const noDaCamada = noDoItem(nosDasImagens, (o: Prop) => camadasDoDeslize.camadaDe('objeto', o))
+      const unico = nosDasImagens[0]?.no
+      const paiDaEstatua = (p: Prop): Container => noDaCamada?.(p) ?? unico ?? scene.propImages
+      scene.estatuasDeslizando.desenhar(
+        todos.filter((p) => deslizando.has(p.id)),
+        paiDaEstatua,
+        { escala: scale, resolucao: res, vistaDosMoveis, grade: currentMap.grid, imagemDaMesa: latestRef.current.imagemDaMesa },
+      )
+    }
+    // A casa de cada estátua que a tela desenha parada (coluna e linha contadas de 1, como na ficha do mestre): a jornada confere o passo.
+    const el = containerRef.current
+    if (el) {
+      const casas = props.filter((p) => scene.estatuasDeslizando.rastro.posicoes.has(p.id)).map((p) => `${p.id}@${Math.floor(p.x / currentMap.grid) + 1},${Math.floor(p.y / currentMap.grid) + 1}`).join(' ')
+      if ((el.dataset.casasDasEstatuas ?? '') !== casas) el.dataset.casasDasEstatuas = casas
+    }
     const camadas = contextoDoJogador(currentMap)
     const deObjeto = (p: Prop) => camadas.camadaDe('objeto', p)
     // OBJETO PRESO NA PAREDE (N4): sai do container de cima das paredes; o resto segue pelas camadas.
@@ -4120,7 +4145,9 @@ function PlayerViewDoCanvas({
       scene.auras.sincronizar(token.id, view.wrapper, view.pino === null ? lerAura(token.aura) : null, view.radius, view.ring, 1)
       // A ficha sob o dedo é do arrasto (abaixo): não desliza atrás dele.
       const animate = sameScene && !reducedMotion && token.id !== draggedId
-      const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate })
+      // QUEM EMPURRA ACOMPANHA: a ficha que empurra ou puxa uma estátua anda na curva e no relógio da pedra.
+      const curva = animate ? scene.estatuasDeslizando.curvaDaFicha(shown, { x: token.x, y: token.y }, currentMap.grid) : undefined
+      const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate, ...(curva === undefined ? {} : { curva }) })
       view.wrapper.position.set(at.x, at.y)
     }
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
@@ -4974,6 +5001,14 @@ function PlayerViewDoCanvas({
       const mapaDeLuz = criarMapaDeLuz(app.renderer, { borrao: comPenumbra ? criarBorrao(app.renderer) : null })
       app.stage.eventMode = 'static'
       app.stage.hitArea = app.screen
+      // ESTÁTUAS NO MAPA: no relógio só durante o deslize; ao chegar, a estátua volta ao desenho de todos.
+      const estatuasDeslizando = criarEstatuasDeslizando({
+        ticker: app.ticker,
+        criarLooks: () => createPropLooksRenderer(undefined, estrelas),
+        aoChegar: () => redrawPropsLayer(scene),
+      })
+      // O gráfico do movimento (e2e): onde cada estátua que desliza está desenhada agora, em px de mundo.
+      if (!ehVistaDeBaixo) registrarNaSonda('estatuasDeslizandoJogador', () => estatuasDeslizando.desenhadas())
 
       const scene: Scene = {
         app,
@@ -5013,6 +5048,7 @@ function PlayerViewDoCanvas({
         propLabels,
         propLooksRenderer: looksPorNo.de(propImages),
         looksPorNo,
+        estatuasDeslizando,
         naParede: {
           silhuetas: silhuetasNaParede,
           chamasNo: chamasNaParede,
@@ -6082,6 +6118,7 @@ function PlayerViewDoCanvas({
         scene.pilha.destruir()
         scene.chamas.destruir()
         scene.naParede.chamas.destruir()
+        scene.estatuasDeslizando.destruir()
         scene.fogos.destruir()
         scene.estrelas.destruir()
         scene.judge.destruir()

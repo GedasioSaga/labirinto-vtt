@@ -56,6 +56,13 @@ export function galeriaDaEstatua(map: Pick<MapData, 'desafios'>, propId: string)
   return null
 }
 
+/** Todas as estátuas das galerias no mapa, andando ou já paradas (resolvida): o editor acompanha o deslize delas. */
+export function idsDasEstatuasNoMapa(map: Pick<MapData, 'desafios'>): ReadonlySet<string> {
+  const ids = new Set<string>()
+  for (const galeria of galeriasNoMapa(map)) for (const estatua of galeria.estatuas.noMapa.estatuas) ids.add(estatua.propId)
+  return ids
+}
+
 /**
  * As estátuas que andam agora, para o recorte do jogador (`Prop.empurravel`):
  * `'puxar'` quando a galeria também deixa puxar. A galeria resolvida para de andar.

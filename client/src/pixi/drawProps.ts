@@ -127,6 +127,13 @@ export interface PropsView {
 
 export interface PropsRenderer {
   draw: (container: Container, props: Prop[], selectedPropId: string | null, view: PropsView) => void
+  /**
+   * ESTÁTUAS NO MAPA (01/12): o objeto `propId` desenhado a (`dx`, `dy`) px de
+   * mundo do lugar dele, sem repintar nada (só a posição do nó). É o deslize da
+   * estátua que o jogador empurrou; (0, 0) = no lugar. Objeto que este desenhista
+   * não tem: nada. A chama, a pintura e a estrela não andam junto (estátua não as tem).
+   */
+  deslocar: (propId: string, dx: number, dy: number) => void
   /** Desmonte: as chamas das fogueiras saem do relógio e soltam as formas delas (antes do `app.destroy`). */
   destruir: () => void
 }
@@ -207,6 +214,24 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   const propsById = new Map<string, Prop>()
   // A grade do último `draw`: a imagem da pintura que chega depois encaixa na janela de agora.
   let ultimaGrade: number | undefined
+  // O deslize da estátua empurrada, por id: só existe durante os 240 ms dele.
+  const deslocamentos = new Map<string, { dx: number; dy: number }>()
+
+  function aplicarDeslocamento(id: string): void {
+    const d = deslocamentos.get(id)
+    const dx = d?.dx ?? 0
+    const dy = d?.dy ?? 0
+    const movel = furnitureCache.get(id)
+    if (movel !== undefined) {
+      // O móvel é desenhado em coordenadas do mundo, com o nó na origem: a posição do nó é o desvio.
+      movel.drawing.position.set(dx, dy)
+      movel.sombra.position.set(dx, dy)
+      return
+    }
+    const sprite = spriteCache.get(id)
+    const prop = propsById.get(id)
+    if (sprite !== undefined && prop !== undefined) sprite.position.set(prop.x + dx, prop.y + dy)
+  }
 
   function draw(container: Container, props: Prop[], selectedPropId: string | null, view: PropsView): void {
     ultimaGrade = view.gradeDoMapa
@@ -305,6 +330,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       }
       sprite.x = prop.x
       sprite.y = prop.y
+      if (deslocamentos.has(prop.id)) aplicarDeslocamento(prop.id)
       fitPropSprite(sprite, prop)
       // Anchor já é 0.5 (linha 45), então a rotação gira em torno do centro
       // do prop, não do canto. `undefined` → 0 radiano: aparência idêntica à
@@ -552,7 +578,15 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     for (const entry of furnitureCache.values()) if (entry.pintura !== null) destruirImagemNaPintura(entry.pintura)
     furnitureCache.clear()
     propsById.clear()
+    deslocamentos.clear()
   }
 
-  return { draw, destruir }
+  function deslocar(propId: string, dx: number, dy: number): void {
+    if (dx === 0 && dy === 0) {
+      if (!deslocamentos.delete(propId)) return
+    } else deslocamentos.set(propId, { dx, dy })
+    aplicarDeslocamento(propId)
+  }
+
+  return { draw, deslocar, destruir }
 }

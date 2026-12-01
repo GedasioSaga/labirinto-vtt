@@ -178,7 +178,9 @@ import type { FotosDaForma, SelosNasFichas } from './tokenPhotoSprite'
 import { createFantasmaDeTesteRenderer } from './fantasmaDeTeste'
 import { fantasmaNaCena } from './drawFantasmaDeTeste'
 import type { FantasmaDeTeste } from '../net/visaoDeTeste/tipos'
-import { consumirMovimentosRemotos } from '../lib/movimentoRemoto'
+import { consumirMovimentosRemotos, estatuasEmpurradasAgora } from '../lib/movimentoRemoto'
+import { acompanharEstatuas, avancarDeslizes, criarRastroDasEstatuas } from '../puzzles/estatuas/deslizeDaEstatua'
+import { idsDasEstatuasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
 import { createDestinationsRenderer, createSignalsRenderer } from './drawSignals'
 import { useSignalStore } from '../stores/signalStore'
 import { useDestinationStore } from '../stores/destinationStore'
@@ -3128,7 +3130,9 @@ function PixiCanvasDoContexto({
         // a cada redraw, desenhe ou não a ficha marcada (lib/movimentoRemoto.ts).
         // A imagem exportada sai com as fichas paradas no lugar final.
         const remoteMoveIds = consumirMovimentosRemotos()
-        const glide = exportScene === null ? { sceneId: cenaAberta(), remoteMoveIds } : undefined
+        // ESTÁTUAS NO MAPA: a ficha que empurra uma estátua anda na curva da pedra, junto com ela.
+        const empurradas = estatuasEmpurradasAgora()
+        const glide = exportScene === null ? { sceneId: cenaAberta(), remoteMoveIds, ...(empurradas.size === 0 ? {} : { pesadas: new Set(empurradas.values()) }) } : undefined
         // CAMADAS (fatia 3b): a ficha de camada escolhida desenha no nó dela, e some com o olho do mestre dela.
         const camadasDasFichas = contextoDeCamadas(map)
         const noDaFicha = noDoItem(pilha.nosDaFaixa('tokensContainer'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
@@ -3521,10 +3525,47 @@ function PixiCanvasDoContexto({
       /** Algum objeto é móvel desenhado (o único cujo desenho depende do zoom)? */
       const hasDrawnFurniture = () => sceneState().map.props.some((prop) => prop.mobilia !== undefined)
 
+      // ESTÁTUAS NO MAPA (01/12): a estátua que o JOGADOR empurrou desliza até a casa nova
+      // (`puzzles/estatuas/deslizeDaEstatua.ts`); a que o mestre mexeu pula, como a ficha.
+      // Só a posição do nó dela muda por quadro, e o relógio entra e sai com o deslize.
+      const rastroDasEstatuas = criarRastroDasEstatuas()
+      let estatuasNoRelogio = false
+      const deslocarEstatua = (id: string, dx: number, dy: number) => {
+        for (const renderer of propsPorNo.todos()) renderer.deslocar(id, dx, dy)
+      }
+      const quadroDasEstatuas = () => {
+        const { emCurso, chegaram } = avancarDeslizes(rastroDasEstatuas, performance.now())
+        for (const { id, dx, dy } of emCurso) deslocarEstatua(id, dx, dy)
+        for (const id of chegaram) deslocarEstatua(id, 0, 0)
+        if (rastroDasEstatuas.deslizes.size === 0 && estatuasNoRelogio) {
+          app.ticker.remove(quadroDasEstatuas)
+          estatuasNoRelogio = false
+        }
+      }
+      const acompanharEstatuasDoMestre = (map: MapData) => {
+        const ids = idsDasEstatuasNoMapa(map)
+        if (ids.size === 0 && rastroDasEstatuas.posicoes.size === 0) return
+        const empurradas = estatuasEmpurradasAgora()
+        const antes = [...rastroDasEstatuas.deslizes.keys()]
+        const comecaram = acompanharEstatuas(rastroDasEstatuas, map.props.filter((p) => ids.has(p.id)), {
+          grade: map.grid,
+          mapaId: cenaAberta(),
+          agora: performance.now(),
+          animar: (id) => exportScene === null && empurradas.has(id) && !prefersReducedMotion(),
+        })
+        // A que parou no meio (a mão do mestre por cima): volta ao lugar na hora.
+        for (const id of antes) if (!rastroDasEstatuas.deslizes.has(id)) deslocarEstatua(id, 0, 0)
+        if (comecaram.length > 0 && !estatuasNoRelogio) {
+          app.ticker.add(quadroDasEstatuas)
+          estatuasNoRelogio = true
+        }
+      }
+
       const redrawProps = () => {
         // Par que ganhou ou perdeu nó por causa de um móvel: paredes, linhas e cia. repintam pelos portões.
         if (atualizarPilha().formas) redrawShapes()
         const { map, selection } = sceneState()
+        acompanharEstatuasDoMestre(map)
         const single = selectionSingle(selection)
         // O fio do móvel desenhado é em px de tela: sem zoom e resolução ele
         // cairia em 1 px de mundo e engrossaria com o zoom (4 px no máximo).
@@ -3535,6 +3576,8 @@ function PixiCanvasDoContexto({
         for (const { no, itens } of distribuir(propsVisiveis, pilha.nosDaFaixa('propsContainer'), (p: Prop) => camadas.camadaDe('objeto', p))) {
           propsPorNo.de(no).draw(no, itens, single?.kind === 'prop' ? single.id : null, vista)
         }
+        // Já no lugar deste instante: o primeiro quadro não pode mostrar a estátua na casa nova.
+        if (rastroDasEstatuas.deslizes.size > 0) quadroDasEstatuas()
         // As chamas do objeto Fogo, na camada delas por cima dos telhados (o mesmo fantasma do móvel).
         fogos.sincronizar(propsVisiveis, { cameraScale: camera.scale, grade: map.grid, alfa: (p) => (isHidden(p) ? HIDDEN_PROP_GHOST_ALPHA : p.secret ? SECRET_ITEM_ALPHA : 1) })
         // Mesmo motivo do redraw de tokens: `movePropLive` não acorda o redraw

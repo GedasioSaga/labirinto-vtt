@@ -34,6 +34,12 @@ export interface GlideTrack {
   start: number
   /** Emendado num deslize em curso: velocidade constante, sem o "assenta devagar". */
   linear?: true
+  /**
+   * QUEM EMPURRA ACOMPANHA (estátuas no mapa, 01/12): a ficha que empurra ou
+   * puxa uma estátua anda na curva da pedra (`puzzles/estatuas/deslizeDaEstatua.ts`),
+   * senão ela entraria na estátua no começo do passo. Ausente = sai rápido e assenta devagar.
+   */
+  curva?: (t: number) => number
 }
 
 /** Fichas em deslize agora, por id. Ficha parada não tem entrada. */
@@ -53,7 +59,7 @@ export function glidePosition(track: GlideTrack, now: number): GlidePoint & { do
   const elapsed = now - track.start
   if (elapsed >= TOKEN_GLIDE_MS) return { x: track.toX, y: track.toY, done: true }
   const t = Math.max(0, elapsed) / TOKEN_GLIDE_MS
-  const k = track.linear ? t : easeOutQuad(t)
+  const k = track.linear ? t : (track.curva ?? easeOutQuad)(t)
   return { x: track.fromX + (track.toX - track.fromX) * k, y: track.fromY + (track.toY - track.fromY) * k, done: false }
 }
 
@@ -65,6 +71,8 @@ export interface GlideSync {
   now: number
   /** `false` = vai direto ao alvo (troca de cena, ficha sob o dedo, movimento reduzido). */
   animate: boolean
+  /** A curva de um deslize NOVO (a da pedra, para quem empurra uma estátua); omitida = a de sempre. */
+  curva?: (t: number) => number
 }
 
 /**
@@ -75,7 +83,7 @@ export interface GlideSync {
  * constante.
  */
 export function syncGlide(glides: TokenGlides, id: string, sync: GlideSync): GlidePoint {
-  const { shown, target, now, animate } = sync
+  const { shown, target, now, animate, curva } = sync
   if (!animate || shown === null) {
     glides.delete(id)
     return { x: target.x, y: target.y }
@@ -96,6 +104,7 @@ export function syncGlide(glides: TokenGlides, id: string, sync: GlideSync): Gli
   const from = emenda !== null && !emenda.done ? emenda : shown
   const track: GlideTrack = { fromX: from.x, fromY: from.y, toX: target.x, toY: target.y, start: now }
   if (from === emenda) track.linear = true
+  else if (curva !== undefined) track.curva = curva
   glides.set(id, track)
   return { x: from.x, y: from.y }
 }

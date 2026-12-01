@@ -39,3 +39,27 @@ export function consumirMovimentosRemotos(): ReadonlySet<string> {
   marcadas = new Set()
   return consumidas
 }
+
+/**
+ * ESTÁTUAS NO MAPA (01/12): a estátua que o jogador empurrou (ou puxou), com a
+ * ficha que empurra. Só a dele desliza no editor (`pixi/drawProps.ts`,
+ * `deslocar`); a que o mestre mexeu (arrasto, Ctrl+Z, "Pôr no começo") pula,
+ * como a ficha. Vive só enquanto a mudança é aplicada: o redraw dos objetos
+ * e o das fichas rodam dentro do `set` da store e a leem ali.
+ */
+const empurradas = new Map<string, string>()
+
+/** Aplica um empurrão do jogador com a estátua `propId` e a ficha `tokenId` marcadas. */
+export function comEmpurraoRemoto(propId: string, tokenId: string, aplicar: () => void): void {
+  empurradas.set(propId, tokenId)
+  try {
+    comMovimentoRemoto(tokenId, aplicar)
+  } finally {
+    empurradas.delete(propId)
+  }
+}
+
+/** As estátuas empurradas pelo jogador na mudança sendo aplicada agora (estátua -> ficha que empurra). */
+export function estatuasEmpurradasAgora(): ReadonlyMap<string, string> {
+  return empurradas
+}

@@ -5,8 +5,8 @@
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro em modo Tauri com o disco de mentira,
 // a jogadora é o `player.html` inteiro noutro contexto, e só o transporte Rust é falso. Nenhum setState, evaluate de
-// store nem store direto. Vista VERMELHA com a barra "Empurrar" desligada em `player/main.tsx`: a linha da falha está
-// no PLANO dos puzzles (seção "Estátuas no mapa").
+// store nem store direto. Vista VERMELHA com a barra "Empurrar" desligada em `player/main.tsx`, e (01/12, o deslize)
+// com o empurrão desligado no host: a linha de cada falha está no PLANO dos puzzles (seção "Estátuas no mapa").
 //
 // COMO RODAR: o vite numa porta própria, sem HMR, no Edge da máquina:
 //   LAB_PORTA=1472 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/estatuas-no-mapa.spec.ts --workers=1
@@ -106,13 +106,18 @@ test('Estátuas no mapa: o mestre liga a galeria no mapa e a Bia empurra a está
   if (PRINTS !== '') await mestre.screenshot({ path: `${PRINTS}/estatuas-01-ficha-no-mapa-1280.png` })
   await mestre.getByRole('button', { name: 'Salvar a cópia deste lugar' }).click()
 
-  // 2) A Bia, encostada à esquerda da estátua, vê "Empurrar →" e empurra duas vezes.
+  // 2) A Bia, encostada à esquerda da estátua, vê "Empurrar →" e empurra duas vezes. A casa de cada estátua é a que
+  // a TELA dela desenha parada (`data-casas-das-estatuas`, escrita pelo desenho dos objetos depois do deslize).
+  const casas = jogadora.locator('[data-casas-das-estatuas]')
   await expect(empurrar, 'com a galeria no mapa, a Bia encostada deveria ver "Empurrar"').toBeVisible({ timeout: ESPERA })
+  await expect(casas).toHaveAttribute('data-casas-das-estatuas', /estatua-cavalo@6,5/, { timeout: ESPERA })
   if (PRINTS !== '') await jogadora.screenshot({ path: `${PRINTS}/estatuas-02-empurrar-da-jogadora-1280.png` })
   await empurrar.click()
-  // A ficha andou junto e continua encostada: o mesmo botão empurra de novo (o host faz um empurrão de cada vez).
+  // O passo de verdade: a estátua desenhada saiu da coluna 6 e assentou na 7; a ficha andou junto e o botão volta.
+  await expect(casas, 'o 1º empurrão deveria levar a estátua da coluna 6 para a 7').toHaveAttribute('data-casas-das-estatuas', /estatua-cavalo@7,5/, { timeout: ESPERA })
   await expect(jogadora.getByRole('button', { name: 'Empurrar estátua à direita' })).toBeVisible({ timeout: ESPERA })
   await empurrar.click()
+  await expect(casas, 'o 2º empurrão deveria pôr a estátua na placa, coluna 8').toHaveAttribute('data-casas-das-estatuas', /estatua-cavalo@8,5/, { timeout: ESPERA })
 
   // 3) A estátua parou na placa: a porta abriu, nas duas telas.
   await expect(jogadora.getByText(/A porta abriu\./), 'a jogadora deveria ler que a porta abriu').toBeVisible({ timeout: ESPERA })

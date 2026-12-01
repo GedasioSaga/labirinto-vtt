@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { DESLIZE_DA_ESTATUA_MS } from '../../puzzles/estatuas/deslizeDaEstatua'
+import { tocarSomDasEstatuas } from '../../puzzles/estatuas/somDasEstatuas'
 import type { DirecaoDaBolinha } from '../../puzzles/tipos'
 import type { Prop, Token } from '../../types/map'
 import { estatuasAoAlcance, ladoOposto } from './estatuaNoMapa'
@@ -11,6 +14,8 @@ import './empurrarEstatua.css'
  */
 const SETA: Readonly<Record<DirecaoDaBolinha, string>> = { cima: '↑', direita: '→', baixo: '↓', esquerda: '←' }
 const LADO: Readonly<Record<DirecaoDaBolinha, string>> = { cima: 'acima', direita: 'à direita', baixo: 'abaixo', esquerda: 'à esquerda' }
+/** Depois do clique da marca, o sino respira um pouco antes do mecanismo da porta (não embolam os dois graves). */
+const ESPERA_DO_MECANISMO_MS = 450
 
 interface Props {
   props: readonly Prop[]
@@ -25,6 +30,17 @@ interface Props {
 
 export function EmpurrarEstatua({ props, tokens, minhas, grid, fichaEscolhida, aviso, empurrar }: Props) {
   const aoAlcance = estatuasAoAlcance(props, tokens, minhas, grid, fichaEscolhida)
+  // O som da resposta do host (o arrasto e o clique na marca tocam no deslize, `player/estatuasDeslizando.ts`):
+  // não saiu do lugar = o baque seco; resolveu = o mecanismo e a porta, depois que a estátua assenta na marca.
+  const avisoId = aviso?.id
+  const avisoTipo = aviso?.tipo
+  useEffect(() => {
+    if (avisoId === undefined) return
+    if (avisoTipo === 'recusa') tocarSomDasEstatuas('travou')
+    if (avisoTipo !== 'resolvido') return
+    const espera = window.setTimeout(() => tocarSomDasEstatuas('abriu'), DESLIZE_DA_ESTATUA_MS + ESPERA_DO_MECANISMO_MS)
+    return () => window.clearTimeout(espera)
+  }, [avisoId, avisoTipo])
   if (aoAlcance.length === 0 && aviso === undefined) return null
   return (
     <div className="pp-estatua" role="group" aria-label="Estátua ao lado">

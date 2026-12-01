@@ -1,0 +1,42 @@
+{
+  "semMarca": {
+    "duracaoS": 2,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -33.61,
+    "picoVerdadeiroDbtp": -33.61,
+    "lufsIntegrado": -54.33,
+    "lufsCurtoPrazoMax": -61.23,
+    "dcPct": -0.0019,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [],
+    "trensDePulsos": [],
+    "silenciosNoMeio": [],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      104,
+      null
+    ]
+  },
+  "naMarca": {
+    "duracaoS": 2,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -32.35,
+    "picoVerdadeiroDbtp": -32.35,
+    "lufsIntegrado": -50.17,
+    "lufsCurtoPrazoMax": -56.14,
+    "dcPct": -0.003,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [],
+    "trensDePulsos": [],
+    "silenciosNoMeio": [],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      128,
+      260
+    ]
+  }
+}

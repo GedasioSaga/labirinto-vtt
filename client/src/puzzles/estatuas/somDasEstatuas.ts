@@ -71,3 +71,30 @@ export function tocarSomDasEstatuas(id: SomDasEstatuas): boolean {
   if (tocou) ultimoToque.set(id, agora)
   return tocou
 }
+
+/**
+ * O EMPURRÃO NO MAPA (01/12): o mesmo "arrasta" da galeria da tela, que já dura
+ * o deslize (raspa por 0,26 s e o pedestal bate aos 0,24 s), e, quando a estátua
+ * para numa marca, o "marca" no instante em que ela assenta (`assentaS`, o fim
+ * do deslize). Uma receita só, agendada no relógio do áudio: o clique não
+ * depende de um timer da página chegar na hora.
+ */
+export function vozesDoEmpurraoNoMapa(naMarca: boolean, assentaS: number): Voz[] {
+  const arrasta = [...RECEITAS_DAS_ESTATUAS.arrasta]
+  if (!naMarca) return arrasta
+  return [...arrasta, ...RECEITAS_DAS_ESTATUAS.marca.map((voz) => ({ ...voz, inicio: voz.inicio + assentaS }))]
+}
+
+/** Toca o empurrão de uma estátua no mapa agora (o mudo, o volume e a rajada como os outros). Devolve se tocou. */
+export function tocarEmpurraoNoMapa(naMarca: boolean, assentaS: number): boolean {
+  const preferencia = useSomStore.getState()
+  if (estaCalado(preferencia)) return false
+  const agora = performance.now()
+  const anterior = ultimoToque.get('arrasta')
+  if (anterior !== undefined && agora - anterior < INTERVALO_MS) return false
+  const saida = obterSaidaDeSom()
+  if (saida === null || saida.ctx.state !== 'running') return false
+  const tocou = tocarReceita(saida, vozesDoEmpurraoNoMapa(naMarca, assentaS), preferencia.volume)
+  if (tocou) ultimoToque.set('arrasta', agora)
+  return tocou
+}

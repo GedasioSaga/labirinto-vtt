@@ -2,6 +2,7 @@ import { Container, Sprite, Graphics, Text, Assets, Texture, type Ticker } from 
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { theme } from '../theme'
 import { createTokenGlides, stepGlides, syncGlide, type GlidePoint } from '../player/tokenGlide'
+import { curvaDePeso } from '../puzzles/estatuas/deslizeDaEstatua'
 import { mesmaMarca, type MarcaDaFichaNoCampo } from '../lib/batalha/marcasNoCampo'
 import { ALVO_PARADO_ALPHA, alphaDoPulso, BRASA, corDoLado, desenharAnel, desenharCantos, desenharLado, desenharSinalDoLado, raioDoAnel } from './drawMarcasDoCampo'
 import type { Token, WatchAlert } from '../types/map'
@@ -187,6 +188,8 @@ export interface TokenGlideContext {
   sceneId: string
   /** Fichas que o jogador acabou de mover (`lib/movimentoRemoto.ts`). */
   remoteMoveIds: ReadonlySet<string>
+  /** ESTÁTUAS NO MAPA: as que empurram ou puxam uma estátua agora andam na curva da pedra, junto com ela. */
+  pesadas?: ReadonlySet<string>
 }
 
 export interface TokensRenderer {
@@ -1136,7 +1139,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       // Antes da pintura: toda ficha anda, repintada ou não.
       const target = { x: token.x, y: token.y }
       const animate = glideAllowed && token.id !== handId && (remoteMoveIds.has(token.id) || glidingTo(token.id, target))
-      const at = syncGlide(glides, token.id, { shown, target, now, animate })
+      const pesada = animate && glide?.pesadas?.has(token.id) === true
+      const at = syncGlide(glides, token.id, { shown, target, now, animate, ...(pesada ? { curva: curvaDePeso } : {}) })
       entry.wrapper.position.set(at.x, at.y)
       // O zoom de `draw` vale para todo nome, repintado ou não (só escala; o texto não muda).
       applyLabelSizing(entry)

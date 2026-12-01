@@ -7,7 +7,7 @@ import { openPinLock } from '../lib/pinLock'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
 import { mapaComAuraLigada } from '../lib/auras'
 import { comFichaNoPiso } from '../lib/pisos'
-import { comMovimentoRemoto } from '../lib/movimentoRemoto'
+import { comEmpurraoRemoto, comMovimentoRemoto } from '../lib/movimentoRemoto'
 import { boardVehicle, leaveVehicle } from '../lib/vehicle'
 import { hopVehicleSeated } from '../lib/vehicleHop'
 import type { SeatHold } from '../lib/gatherParty'
@@ -191,6 +191,8 @@ export interface DestinoDasMudancas {
   cenaComMarca(markId: string): string | undefined | null
   /** Em volta do passo do jogador (o editor marca a ficha para deslizar). Ausente = só aplica. */
   emVoltaDoPasso?: (tokenId: string, aplicar: () => void) => void
+  /** Em volta do empurrão de uma estátua no mapa (o editor marca a estátua e a ficha para deslizar). Ausente = só aplica. */
+  emVoltaDoEmpurrao?: (propId: string, tokenId: string, aplicar: () => void) => void
   /** FICHA DE PERSONAGEM: grava o personagem inteiro (troca o de mesmo id, ou entra no fim). */
   salvarPersonagem(personagem: Personagem): void
   /** A FOTO SEGUE A FICHA: grava a ficha com a foto nova do jogador no retrato. Ausente = `salvarPersonagem`. */
@@ -200,6 +202,7 @@ export interface DestinoDasMudancas {
 /** Os retornos da ponte do host (`createHostBridge`) para as mudanças do jogador, gravados em `destino`. */
 export function createPlayerChanges(destino: DestinoDasMudancas) {
   const emVoltaDoPasso = destino.emVoltaDoPasso ?? ((_tokenId: string, aplicar: () => void) => aplicar())
+  const emVoltaDoEmpurrao = destino.emVoltaDoEmpurrao ?? ((_propId: string, _tokenId: string, aplicar: () => void) => aplicar())
   return {
     applyMove: (tokenId: string, x: number, y: number, sceneId?: string): void =>
       emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y), tokenId)),
@@ -239,7 +242,10 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
     // o progresso, a porta ligada e a mochila dos bonecos sem ficha no mapa, numa transformação só.
     applyPuzzle: (aplicado: AppliedPuzzle): void => {
       for (const personagem of aplicado.personagens) destino.salvarPersonagem(personagem)
-      destino.aplicar(aplicado.sceneId, (map) => mapaComPuzzle(map, aplicado))
+      // ESTÁTUAS NO MAPA: o empurrão da jogadora desliza no editor (a estátua e a ficha), como o passo dela.
+      const { empurrao } = aplicado
+      if (empurrao === undefined) destino.aplicar(aplicado.sceneId, (map) => mapaComPuzzle(map, aplicado))
+      else emVoltaDoEmpurrao(empurrao.estatua.propId, empurrao.ficha.tokenId, () => destino.aplicar(aplicado.sceneId, (map) => mapaComPuzzle(map, aplicado)))
     },
     // DOCUMENTOS: as fichas cuja lista mudou (a linha nova, o "novo" que saiu) antes; o papel pego no mapa,
     // só quando há (a releitura e o "lido" não tocam no mapa nem no desfazer da cena).
@@ -264,4 +270,5 @@ export const hostPlayerChanges = createPlayerChanges({
   // A marca vem ANTES de aplicar: o redraw das fichas roda dentro do `set` da
   // store, e é nele que o editor decide que esta ficha desliza (lib/movimentoRemoto.ts).
   emVoltaDoPasso: comMovimentoRemoto,
+  emVoltaDoEmpurrao: comEmpurraoRemoto,
 })

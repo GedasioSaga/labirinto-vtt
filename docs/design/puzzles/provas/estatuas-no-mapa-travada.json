@@ -1,0 +1,14 @@
+{
+  "naJogadora": {
+    "p95": 8.5,
+    "quadros": 430,
+    "maiorTarefaLonga": 0,
+    "tarefasLongas": 0
+  },
+  "noMestre": {
+    "p95": 8.5,
+    "quadros": 364,
+    "maiorTarefaLonga": 118,
+    "tarefasLongas": 10
+  }
+}

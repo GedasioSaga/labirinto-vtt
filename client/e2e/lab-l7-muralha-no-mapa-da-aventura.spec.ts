@@ -37,7 +37,8 @@ const GRADE = 50
 const TELA = { width: 1280, height: 800 }
 /** Espera de tela comum (mensagem cruzar o fio e a tela pintar). */
 const ESPERA = 10_000
-const PROVAS = '../docs/qualidade-de-vida/depois'
+/** Onde a jornada guarda os prints de layout: só com LAB_PRINTS (sem ele, quem roda não suja os PNG rastreados do repo). */
+const PROVAS = process.env.LAB_PRINTS ?? ''
 /** A pausa de gente no arrasto: segura um instante antes de andar e confere a casa antes de soltar. */
 const PAUSA_DE_GENTE_MS = 250
 /** A faixa da troca de vez sai em 1,7 s; os prints do alcance esperam um pouco mais. */
@@ -137,13 +138,13 @@ test('a jogadora vê a Muralha do mestre no mapa da aventura, a ficha dela não 
   await conferirOAlcance(alcanceNoMestre, 'do mestre', { chega: CASA_AO_LADO, foraDele: CASA_DA_MURALHA })
   // Os prints esperam a faixa "SUA VEZ" / "Vez de" sair: 1,7 s (220 + 1200 + 260 ms, `components/batalha/EfeitosDaBatalha.tsx`).
   await jogadora.waitForTimeout(FAIXA_DA_VEZ_MS)
-  await jogadora.screenshot({ path: `${PROVAS}/muralha-03-alcance-da-jogadora-sem-a-pedra-1280.png` })
-  await mestre.screenshot({ path: `${PROVAS}/muralha-04-alcance-do-mestre-sem-a-pedra-1280.png` })
+  if (PROVAS !== '') await jogadora.screenshot({ path: `${PROVAS}/muralha-03-alcance-da-jogadora-sem-a-pedra-1280.png` })
+  if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/muralha-04-alcance-do-mestre-sem-a-pedra-1280.png` })
   await arrastarAFichaDela(jogadora, CASA_DA_IRIS, CASA_DA_MURALHA)
   await expect(jogadora.getByText('Parede no caminho').first(), 'o host deveria recusar o passo para a Muralha').toBeVisible({ timeout: ESPERA })
   await expect(tela).toHaveAttribute('data-casas-das-proprias', `${ID_DA_FICHA}:${CASA_DA_IRIS.col},${CASA_DA_IRIS.row}`)
   await jogadora.waitForTimeout(400)
-  await jogadora.screenshot({ path: `${PROVAS}/muralha-01-jogadora-ve-a-muralha-no-mapa-1280.png` })
+  if (PROVAS !== '') await jogadora.screenshot({ path: `${PROVAS}/muralha-01-jogadora-ve-a-muralha-no-mapa-1280.png` })
 
   // 4) A Muralha acaba no começo da vez do Geomante, 2 rodadas depois: a pedra some da tela dela.
   await ateAMuralhaAcabar(passar, tela)
@@ -155,7 +156,7 @@ test('a jogadora vê a Muralha do mestre no mapa da aventura, a ficha dela não 
   await arrastarAFichaDela(jogadora, CASA_DA_IRIS, CASA_DA_MURALHA)
   await expect(tela, 'acabada a Muralha, a ficha deveria passar').toHaveAttribute('data-casas-das-proprias', `${ID_DA_FICHA}:${CASA_DA_MURALHA.col},${CASA_DA_MURALHA.row}`, { timeout: ESPERA })
   await jogadora.waitForTimeout(400)
-  await jogadora.screenshot({ path: `${PROVAS}/muralha-02-acabou-e-a-ficha-passa-1280.png` })
+  if (PROVAS !== '') await jogadora.screenshot({ path: `${PROVAS}/muralha-02-acabou-e-a-ficha-passa-1280.png` })
 })
 
 /** A casa na lista do alcance de andar que a tela escreve (`data-alcance-de-andar`: "col,row" separadas por espaço). */
