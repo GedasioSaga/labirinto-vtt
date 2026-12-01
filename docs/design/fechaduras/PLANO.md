@@ -105,7 +105,7 @@ A **Senha** (tipo 3) e o **Cofre de disco** (tipo 4, parecido com os volantes) d
 - [x] Arrombar: a Força da ficha alarga a janela. Feito na G1 (`7538d8b97`), com a Agilidade no Lock pick e a Percepção no Cofre; ver "G1".
 - [x] Mecanismo: mostrar ao jogador se a ficha tem a peça antes de jogar. Feito na G1 (`7538d8b97`).
 - [x] Registro das tentativas na página Jogos. Feito na G1 (`1395178be`), na memória da sessão do app (gravar em disco ficou aberto, ver "G1").
-- [ ] Desenho da fechadura no mapa (cadeado, teclado, disco) em `pixi/drawDoors.ts`.
+- [x] Desenho da fechadura no mapa (cadeado, teclado, disco) em `pixi/drawDoors.ts`. **Feito na G2** (`ceff8a63a`, `bf5714182`): o selo da fechadura na porta.
 
 ## Estado
 
@@ -149,7 +149,7 @@ Testes: `logica.test.ts` (10; visto vermelho antes, 10 de 10), `giro.test.ts` (9
 **O que ficou (pendências do Mecanismo):**
 
 - [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade; foi justo ou deu raiva? algo lento, rápido ou estranho? algum som cansou? Ajustar só números (`QUADRO_POR_DIFICULDADE`, tempos do `giro.ts`, `GANHO` do som).
-- [ ] Mostrar antes de jogar se a ficha tem a peça (já na lista do núcleo): precisa de um campo novo no contrato da tela (`PropsDaTela`) e do `FechaduraDoJogador`, arquivos do núcleo.
+- [x] Mostrar antes de jogar se a ficha tem a peça (já na lista do núcleo): precisa de um campo novo no contrato da tela (`PropsDaTela`) e do `FechaduraDoJogador`, arquivos do núcleo. **Feito na G1** (`7538d8b97`).
 - [ ] O "Testar a fechadura" do mestre com o Mecanismo não foi passado no navegador (só o lado do jogador está na jornada).
 - [ ] O caso "com a peça na mochila" abre e gasta a peça: provado só no `net/fechaduraNoHost.test.ts` da F0, não na jornada.
 - [ ] O render offline não passa pelo abafador de 4 kHz da saída do app (`lib/sons/contexto.ts`); o som real sai um pouco mais escuro que o `.wav`.
@@ -193,10 +193,10 @@ O ponto de cada pino sai da semente, entre 40% e 74% do curso. Arquivos: `client
 
 **Ficou (nada fica para trás):**
 
-- [ ] Agilidade da ficha: a lógica já alarga a janela (`alargar`, até +25%, testado), mas o núcleo não passa a ficha à tela e a porta não tem a opção "A Agilidade ajuda". Pede o núcleo: campo na `Fechadura`, editor e a ficha em `PropsDaTela` (o mesmo caminho da Força do Arrombar).
+- [x] Agilidade da ficha: a lógica já alarga a janela (`alargar`, até +25%, testado), mas o núcleo não passa a ficha à tela e a porta não tem a opção "A Agilidade ajuda". Pede o núcleo: campo na `Fechadura`, editor e a ficha em `PropsDaTela` (o mesmo caminho da Força do Arrombar). **Feito na G1** (`7538d8b97`).
 - [ ] "Testar a fechadura" do mestre com a tela de verdade não foi passado no navegador; só o lado do jogador está na jornada.
-- [ ] Sem Lock pick (recusa "Você precisa de um Lock pick na mochila."): é do núcleo e está só em `net/fechaduraNoHost.test.ts`, não na jornada do tipo.
-- [ ] A quebra do lock pick ao falhar (sorteio do host) não está na jornada: a porta da prova tem `quebra: false`.
+- [x] Sem Lock pick (recusa "Você precisa de um Lock pick na mochila."): é do núcleo e está só em `net/fechaduraNoHost.test.ts`, não na jornada do tipo. **Feito na G1** (`a1117fed1`).
+- [x] A quebra do lock pick ao falhar (sorteio do host) não está na jornada: a porta da prova tem `quebra: false`. **Feito na G1** (`a1117fed1`).
 - [ ] O relógio quase nunca pesa: o robô leva de 6 a 11 s em média contra 45/60/90 s (as metas do plano). Para pressão de tempo, baixar o `limiteMs` (só número).
 - [ ] O Playwright em tempo real não acerta a janela da Normal (na medida, 3 toques deram 3 folgas); a jornada usa a Fácil (440 ms). A Normal pede reação de gente atenta: o dono joga e diz.
 - [ ] O render offline não passa pelo abafador de 4 kHz: o som do app sai um pouco mais escuro que o `.wav`.
@@ -242,15 +242,15 @@ Opções por porta (do núcleo, já no editor, com padrão): senha (padrão `123
 
 **Ficou (nada fica para trás):**
 
-- [ ] Trava por tempo ou por rodadas ("travar por N rodadas depois de X erros"): pede um campo novo na `Fechadura` (núcleo), o host e, para rodadas, a batalha.
+- [x] Trava por tempo ou por rodadas ("travar por N rodadas depois de X erros"): pede um campo novo na `Fechadura` (núcleo), o host e, para rodadas, a batalha. **Por tempo, feito na G2** (`94f289987`, `5abbd2be9`); por rodadas está na tabela da G2.
 - [ ] "Testar a fechadura" do mestre com o painel de verdade não foi passado no navegador; só o lado do jogador está na jornada.
-- [ ] TRAVADO e a recusa seguinte não estão na jornada: só em `logica.test.ts` e `net/fechaduraNoHost.test.ts`.
+- [x] TRAVADO e a recusa seguinte não estão na jornada: só em `logica.test.ts` e `net/fechaduraNoHost.test.ts`. **Feito na G1** (`a1117fed1`).
 - [ ] A dificuldade pesa pouco numa senha de 4 dígitos (5,3 / 5,7 / 5,9 toques). Quem faz a porta difícil é a senha e a dica. Para pesar mais, só números: `CONFIG_DA_SENHA` (`revelaMs`, `esqueceMs`).
 - [ ] A meta das letras passou justa (11,95 de no máximo 12 toques).
 - [ ] O render offline não passa pelo abafador de 4 kHz: o som do app sai um pouco mais escuro que o `.wav`.
 - [ ] Leitor de tela: o visor é uma imagem com rótulo ("Visor: 3 caracteres"), e NEGADO, TRAVADO, cheio e "o painel apagou" são falados. Não foi passado com um leitor de verdade.
-- [ ] Unificar com a fechadura do pino (FORA DO ARTEFATO, decisão 1).
-- [ ] Observação para o Lock pick (não é arquivo desta etapa): o tremor de `lockpick/Tela.tsx` usa o ease-out forte na animação inteira, o mesmo defeito que a medida achou aqui. Vale medir igual.
+- [x] Unificar com a fechadura do pino (FORA DO ARTEFATO, decisão 1). **Feito na G2** (`94f289987`, `5abbd2be9`): uma conferência só (`combinacaoConfere`) e o `PlayerLockPad` na tela da Senha.
+- [x] Observação para o Lock pick (não é arquivo desta etapa): o tremor de `lockpick/Tela.tsx` usa o ease-out forte na animação inteira, o mesmo defeito que a medida achou aqui. Vale medir igual. **Feito na G2** (`5abbd2be9`): `fechaduras/tremor.ts`, medido em `tremor.test.ts`.
 - [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Ajustar só números (`revelaMs`, `esqueceMs`, `NEGADO_MS`, o `GANHO` de `som.ts`).
 
 Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada, folha de contato, travada, prints) e o deste registro.
@@ -307,8 +307,8 @@ Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada
 - [ ] O relógio quase nunca pesa: as partidas do robô duram de 9 a 16 s em média, contra 45, 60 e 90 s, como no Lock pick. Para ter pressão de tempo, basta baixar o `limiteMs`.
 - [ ] Nem a jornada nem o robô usam a mão arrastando o disco ou as setas do teclado: os dois giram pelo motor, com os botões. A regra da mão (`girar`) está nos testes de unidade.
 - [ ] O "Testar a fechadura" do mestre com o Cofre não foi passado no navegador; a jornada cobre só o lado do jogador.
-- [ ] Núcleo, se o dono quiser: a opção "Combinação do mestre", em que o mestre escreve os números e um bilhete no mapa pode dar a combinação. Precisa de campo novo na `Fechadura` e no editor, e de decidir onde fica o segredo, porque hoje a tela do jogador gera a própria combinação e o host confia no "venceu".
-- [ ] Núcleo, se o dono quiser: "A Percepção ajuda" (a ficha alarga a janela), pelo mesmo caminho pendente da Força do Arrombar e da Agilidade do Lock pick.
+- [x] Núcleo, se o dono quiser: a opção "Combinação do mestre", em que o mestre escreve os números e um bilhete no mapa pode dar a combinação. Precisa de campo novo na `Fechadura` e no editor, e de decidir onde fica o segredo, porque hoje a tela do jogador gera a própria combinação e o host confia no "venceu". **Feito na G2** (`94f289987`, `5abbd2be9`).
+- [x] Núcleo, se o dono quiser: "A Percepção ajuda" (a ficha alarga a janela), pelo mesmo caminho pendente da Força do Arrombar e da Agilidade do Lock pick. **Feito na G1** (`7538d8b97`).
 - [ ] Leitor de tela: o aviso falado (aria-live) chega tarde demais para reagir ao clique, como no Lock pick. Ainda não há alternativa.
 - [ ] O render offline não passa pelo abafador de 4 kHz da saída do app: no app, o som sai um pouco mais escuro que o `.wav`.
 - [ ] Fora do recorte, segue aberto: o TS2589 antigo em `e2e/task-guias-desenho.spec.ts:40` (projeto e2e).
@@ -363,7 +363,7 @@ Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada
 **Pendências do Arrombar (nada fica para trás):**
 
 - [ ] O dono joga (camada 7): é um rascunho para jogar, 3 rodadas em cada dificuldade. Perguntas: foi justo ou deu raiva (em que momento)? Algo ficou lento, rápido ou estranho? Algum som cansou? Depois, ajustar só números: `CONFIG_DO_ARROMBAR` (zona, velocidade, fôlego, relógio), `ACELERA_POR_GOLPE`, `RECUO_MS` e o `GANHO` de `som.ts`.
-- [ ] Núcleo: fazer a Força da ficha alargar a zona. A lógica já aceita `alargar`; faltam a opção "A Força ajuda" na `Fechadura` e no editor e a ficha em `PropsDaTela` (o mesmo caminho da Agilidade do Lock pick e da Percepção do Cofre).
+- [x] Núcleo: fazer a Força da ficha alargar a zona. A lógica já aceita `alargar`; faltam a opção "A Força ajuda" na `Fechadura` e no editor e a ficha em `PropsDaTela` (o mesmo caminho da Agilidade do Lock pick e da Percepção do Cofre). **Feito na G1** (`7538d8b97`).
 - [ ] Núcleo, se o dono quiser: "Arrombar também" numa porta de outro tipo (desligado por padrão em porta de ferro e de tecnologia), como alternativa ao minigame da porta.
 - [ ] Núcleo, se o dono quiser: o "Cansa" tirar SP da ficha, além de esperar N s ou no lugar disso.
 - [ ] O relógio quase nunca pesa: a tentativa dura de 2 a 4 s, contra 45, 60 e 90 s, como nos outros tipos com relógio. Quem limita é o fôlego. Para ter pressão de tempo, basta baixar o `limiteMs`.
@@ -462,10 +462,10 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 **Como jogar (para o dono testar, só cliques).**
 
 1. Abra uma aventura no app. No livro da esquerda (Ficha), com nada selecionado, clique a porta na lista "Neste mapa" (ou clique na porta no mapa com a ferramenta Selecionar).
-2. Na ficha da porta: Estado "Fechada", ligue "Trancada", abra a parte "Fechadura" e escolha o tipo e a dificuldade. As opções do tipo aparecem embaixo (quebra do lock pick, senha, dica e trava, peça que falta, barulho e cansaço).
+2. Na ficha da porta: Estado "Fechada", ligue "Trancada", abra a parte "Fechadura" e escolha o tipo e a dificuldade. As opções do tipo aparecem embaixo (quebra do lock pick, senha, dica e trava, com o tempo da trava, combinação do mestre no Cofre, peça que falta, barulho e cansaço). A porta trancada com fechadura mostra no mapa o selo do tipo (G2).
 3. "Testar a fechadura" joga ali mesmo, sem mudar nada no mapa.
 4. Para jogar como jogador: aba Grupo, "Abrir mesa online"; no navegador ou celular, entre com o código; atribua a ficha; encoste a ficha na porta e toque "Tentar abrir". Para o Lock pick, a ficha precisa do Lock pick na mochila.
-5. Como cada um se joga: **Lock pick**, segure o botão (ou Espaço) e solte quando estalar ("Solte!"). **Mecanismo**, toque uma engrenagem e depois um eixo (ou arraste), monte o caminho da manivela até a trava e puxe a alavanca. **Senha**, digite e toque OK. **Cofre**, segure o lado que a tela pede e solte no clique, número a número. **Selo rúnico**, gire os anéis (↺ ↻ ou as setas) até as ᛟ formarem a coluna; girar um anel arrasta o vizinho. **Arrombar**, toque "Empurrar" quando ele virar "Agora!", 3 vezes seguidas (4 no Difícil).
+5. Como cada um se joga: **Lock pick**, segure o botão (ou Espaço) e solte quando estalar ("Solte!"). **Mecanismo**, toque uma engrenagem e depois um eixo (ou arraste), monte o caminho da manivela até a trava e puxe a alavanca. **Senha**, digite e toque OK (ou abra "Digitar num campo de texto" e escreva, com traço ou espaço se quiser). **Cofre**, segure o lado que a tela pede e solte no clique, número a número. **Selo rúnico**, gire os anéis (↺ ↻ ou as setas) até as ᛟ formarem a coluna; girar um anel arrasta o vizinho. **Arrombar**, toque "Empurrar" quando ele virar "Agora!", 3 vezes seguidas (4 no Difícil).
 6. É rascunho para jogar (camada 7): 3 rodadas em cada dificuldade de cada tipo, e as 3 perguntas: foi justo ou deu raiva (em que momento)? algo lento, rápido ou estranho? algum som cansou? Depois disso ajusto só os números de cada tipo (estão listados nas seções de cada um).
 
 **Decisões do Claude (F7):**
@@ -482,18 +482,18 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 - [x] (G1, `7538d8b97`) Núcleo: o atributo da ficha não chega à tela (`PropsDaTela`). A lógica já aceita: a Força alarga a zona do Arrombar, a Agilidade a janela do Lock pick, a Percepção a do Cofre. Faltam a opção "O atributo ajuda" na Fechadura e no editor e a ficha em `PropsDaTela`/`FechaduraDoJogador`.
 - [x] (G1, `7538d8b97`) Núcleo: Mecanismo mostrar antes de jogar se a ficha tem a peça (hoje o host recusa no "venceu").
 - [x] (G1, `1395178be`) Núcleo: registro das tentativas na página Jogos (hoje é o aviso).
-- [ ] Desenho da fechadura no mapa (cadeado, teclado, disco, selo) em `pixi/drawDoors.ts`.
-- [ ] Senha: travar por tempo ou por rodadas (campo novo, host e batalha).
-- [ ] Cofre: "Combinação do mestre" (o mestre escreve os números; um bilhete no mapa pode dá-la); pede decidir onde mora o segredo.
+- [x] Desenho da fechadura no mapa (cadeado, teclado, disco, selo) em `pixi/drawDoors.ts`. **Feito na G2** (`ceff8a63a`, `bf5714182`).
+- [x] Senha: travar por tempo ou por rodadas (campo novo, host e batalha). **Por tempo, feito na G2** (`94f289987`, `5abbd2be9`); por rodadas está na tabela da G2.
+- [x] Cofre: "Combinação do mestre" (o mestre escreve os números; um bilhete no mapa pode dá-la); pede decidir onde mora o segredo. **Feito na G2** (`94f289987`, `5abbd2be9`).
 - [ ] Arrombar: "Arrombar também" numa porta de outro tipo, e o "Cansa" tirar SP.
-- [ ] FORA DO ARTEFATO: juntar com a fechadura com segredo do pino (`client/src/player/PlayerLockPad.tsx`, `client/src/lib/pinLock.ts`); o teclado do pino pode usar o painel da Senha. Decide o dono.
+- [x] FORA DO ARTEFATO: juntar com a fechadura com segredo do pino (`client/src/player/PlayerLockPad.tsx`, `client/src/lib/pinLock.ts`); o teclado do pino pode usar o painel da Senha. Decide o dono. **Feito na G2** (`94f289987`, `5abbd2be9`): a Senha usa o campo e a conferência do pino; a sugestão no editor do pino está na tabela da G2.
 - [ ] `DoorState.fechadura` e `Pin.fechadura` têm o mesmo nome em objetos diferentes.
-- [ ] Leitor de tela: o aviso falado chega tarde nos jogos de reação (Lock pick, Cofre, Arrombar); nenhum tipo foi testado com leitor de verdade.
+- [x] Leitor de tela: o aviso falado chega tarde nos jogos de reação (Lock pick, Cofre, Arrombar); nenhum tipo foi testado com leitor de verdade. **Rótulos e a dica do som feitos na G2** (`5abbd2be9`); o leitor de verdade e o som da zona do Arrombar estão na tabela da G2.
 - [ ] O render offline do som não passa pelo abafador de 4 kHz do app (no app sai um pouco mais escuro que o `.wav`).
 - [x] (G1, `a1117fed1`) Passados no navegador: a quebra do Lock pick e o caso sem Lock pick, o TRAVADO da Senha e o "Cansa".
 - [ ] Não passados no navegador: o arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (sobrou da G1, ver lá).
 - [ ] Mecanismo: o foco do teclado poderia ir ao primeiro eixo quando a peça é pega.
-- [ ] Lock pick: o tremor usa um ease-out na animação inteira (o defeito que a Senha mediu e consertou); vale medir igual.
+- [x] Lock pick: o tremor usa um ease-out na animação inteira (o defeito que a Senha mediu e consertou); vale medir igual. **Feito na G2** (`5abbd2be9`).
 - [ ] O relógio quase nunca pesa nos tipos com relógio (medianas de 2 a 16 s contra 45, 60 e 90 s): se o dono quiser pressão de tempo, basta baixar o `limiteMs`.
 - [ ] Fora do recorte: o projeto e2e (`tsconfig.e2e.json`) tem o TS2589 em `e2e/task-meio-termo-mesas.spec.ts:69`, de outra área.
 
@@ -522,7 +522,61 @@ Feito, item por item do auditor:
 - [ ] A ficha DBT guarda os atributos em `Personagem.dbt`, não em `atributos`: nela o atributo não ajuda.
 - [ ] O registro das tentativas não vai ao disco: fechar o app apaga a lista.
 - [ ] Sem jornada própria no navegador: o texto da peça do Mecanismo ("não está na sua mochila") e a opção "O atributo da ficha ajuda" no editor (o efeito do atributo passou na jornada do "Cansa").
-- [ ] Da seção "Junção", continuam sem dono nesta etapa: o desenho da fechadura no mapa (`pixi/drawDoors.ts`), a trava da Senha por tempo, a "Combinação do mestre" no Cofre, o leitor de tela, o tremor do Lock pick e a junção da Senha com o teclado do pino (`PlayerLockPad` e `normalizeLockAnswer`; recomendação: a Senha da porta reaproveita os dois).
+- [x] Da seção "Junção", continuam sem dono nesta etapa: o desenho da fechadura no mapa (`pixi/drawDoors.ts`), a trava da Senha por tempo, a "Combinação do mestre" no Cofre, o leitor de tela, o tremor do Lock pick e a junção da Senha com o teclado do pino (`PlayerLockPad` e `normalizeLockAnswer`; recomendação: a Senha da porta reaproveita os dois). **Todos com dono na G2** (ver a seção e a tabela).
 
 
 **Regressão da G1** (as 8 specs das fechaduras, Edge, Vite 1470): 11 passed, 5 skipped (as provas com `LAB_FOLHA=1`), 1 failed: a jornada antiga "falta uma peça" do Mecanismo clicava o "Encaixar" sem a peça (`TimeoutError` em `fechadura-mecanismo-abrir.spec.ts:226`), o que a G1 mudou de propósito. A jornada passou a conferir o aviso antes de jogar e o botão desligado (`1fc55186a`): **2 passed (44 s)**. `tsc --noEmit` do client: limpo; o do e2e só tem o TS2589 de `task-meio-termo-mesas.spec.ts:69`, de outra área.
+
+## G2: o selo no mapa, a Senha com o campo do pino e a junção (30/11/2026)
+
+Feito, item por item do auditor (parte 6):
+
+1. **O selo da fechadura na porta do mapa** (`pixi/drawDoors.ts`). Um disco creme de 13 px de tela, com o contorno escuro da porta e o desenho do tipo em tinta escura: buraco de fechadura (Lock pick), engrenagem (Mecanismo), teclado 3x3 (Senha), disco com a marca (Cofre), a runa ᛟ (Selo rúnico) e a rachadura (Arrombar). Tamanho fixo na tela, chapado e opaco como o cadeado. O mestre vê na porta fechada com fechadura (vermelha se trancada, creme se não); a jogadora vê na porta trancada que ela vê (ela nunca recebe "trancada", só a fechadura enquanto trancada). Na porta de cor própria, o selo fica no lugar do cadeado e o contorno vermelho continua. Teste `pixi/drawDoors.fechadura.test.ts`, visto vermelho: `4 failed` (`expected undefined to be close to 150`) e, depois, a regra da jogadora: `expected [] to have a length of 1 but got +0`. Prints a 1280x800: `docs/design/fechaduras/g2/layout-1-selos-no-mapa-do-mestre-1280.png` e `layout-2-selo-no-mapa-da-jogadora-1280.png`. Commits `ceff8a63a`, `bf5714182`.
+2. **A Senha reaproveita o `PlayerLockPad` e o `normalizeLockAnswer`** (uma coisa, um lugar). A conferência é uma só: `combinacaoConfere` em `lib/pinLock.ts`, chamada pelo `lockAccepts` do pino e pelo `senhaConfere` da porta (traço, espaço, ponto e caixa não contam nas duas). A tela da Senha ganhou "Digitar num campo de texto ▾", que abre o `PlayerLockPad` do pino com o rótulo "Senha" (o pino continua "Combinação"); o texto passa pelo painel (`senha/logica.ts:enviarDoCampo`) e o NEGADO e o TRAVADO seguem iguais. O fio aceita a tentativa até 64, o teto do campo do pino. Testes: `lib/fechaduras/juncaoG2.test.ts` (visto vermelho: `AssertionError: expected false to be true` e `TypeError: enviarDoCampo is not a function`) e a guarda `player/PlayerLockPad.test.tsx` (pino com "Combinação" e volantes, Senha com "Senha"; guarda, não vista vermelha). Commits `94f289987`, `5abbd2be9`, `8ea4930b2`.
+3. **A trava da Senha por tempo.** `Fechadura.travaS` (só do mestre): a trava dura N s e depois as tentativas voltam cheias; ausente = até o mestre destravar, como antes. O host grava `travadaAte`, recusa com "A fechadura travou por um tempo. Espere e tente de novo." e diz "Senha errada. A fechadura travou por 30 s."; o mestre lê "A fechadura travou por 30 s (ou destrave no editor da porta).". No editor: "Trava por quanto tempo" (até você destravar, 30 s, 1, 5, 10 ou 30 min). "Destravar" zera também o tempo. Commits `94f289987`, `5abbd2be9`.
+4. **A combinação do mestre no Cofre.** `Fechadura.combinacao` (2 a 6 números de 0 a 39) vale no lugar da semente, no tamanho dela. No editor: "Combinação do mestre", com a nota que diz se vale ("O disco abre em 5-17-30, alternando o lado a cada número."). Vazia = sorteada. Commits `94f289987`, `5abbd2be9`.
+5. **Leitor de tela.** `fechaduras/leitorDeTela.test.tsx` monta as 6 telas e confere: todo botão tem nome, todo campo tem rótulo, há um lugar que fala (status ou aria-live) e o desenho tem nome ou fica escondido. As 6 já passavam nisso. O que faltava: os jogos de reação não diziam que o sinal é um som. A dica do Lock pick e a do Cofre agora dizem "Sem olhar, ouça o estalo/o clique: é ele o sinal." Visto vermelho: `expected 'Pino 1 de 4Folga1:00…' to match /ouça o estalo/i`. O botão do campo da Senha mantém o nome e mostra o estado por `aria-expanded`. Commit `5abbd2be9`.
+6. **O tremor do Lock pick.** O tremor das fechaduras ficou num lugar só (`fechaduras/tremor.ts`): cada vai e volta com a curva do pêndulo e a mesma fatia do tempo, linear no todo. A Senha e o Lock pick (estalo 1,5 px e escorregão 3 px, 140 ms) usam o mesmo. Medido no modelo do WAAPI (`fechaduras/tremor.test.ts`, a cada 1 ms, sem navegador): o de antes chegava a 95% do 1º extremo em **11 ms** de 140 (o 1º trecho tem 46,7 ms); o de agora chega entre 60% e 100% do trecho. Visto vermelho: `TypeError: Cannot read properties of undefined (reading 'deslocamentos')`. Commit `5abbd2be9`.
+7. **Jornadas só de cliques** (`client/e2e/fechadura-g2.spec.ts`, Edge, Vite 1471): (a) a Bia abre o campo de texto da Senha, erra uma vez, a porta trava por 30 s e recusa; passado o tempo (o relógio de verdade do host), ela abre com "42-71"; (b) o mestre troca o tempo da trava e escreve a combinação do Cofre na mesma porta. **2 passed (1.1m)**. Vistas vermelhas com o botão do campo e a escolha do tempo escondidos por um instante: `2 failed` (`element(s) not found` em `fechadura-g2.spec.ts:108` e `:147`). Print do campo aberto: `docs/design/fechaduras/g2/layout-3-campo-de-texto-da-senha-1280.png`. Commit `bf5714182`.
+
+**Regressão da G2:** as jornadas da Senha, do Lock pick, do Cofre, da integração dos 6 tipos e a da G2: **8 passed, 3 skipped** (as provas com `LAB_FOLHA=1`) em 1,7 min. Unidade: 28 arquivos, **251 passed** (fechaduras, porta no mapa, pino, recorte, host). `tsc --noEmit` do client: limpo; o do e2e só tem o TS2589 de `task-meio-termo-mesas.spec.ts:69`, de outra área. O Worker (`lobby/nuvem`) não foi tocado.
+
+**Decisões do Claude (G2):**
+
+1. A conferência é a do pino (`normalizeLockAnswer`): a Senha passou a aceitar "42-71" e "42 71" para 4271. A senha gravada continua só letras e números.
+2. O painel de teclas continua sendo o jogo da Senha; o `PlayerLockPad` entra ao lado dele como "campo de texto" (bom para colar o bilhete e para o leitor de tela), e não no lugar. O pino não mudou.
+3. Depois da trava por tempo, as tentativas voltam cheias (e não "mais uma"). A trava por rodadas não foi feita: rodada só existe na batalha (outro workflow).
+4. A combinação do mestre vai à tela da jogadora, como a semente já ia: o disco dela precisa dos números para clicar. O que ela não vê é o número escrito.
+5. O selo cobre o ponto de "por atravessar" enquanto a porta está trancada; o ponto volta quando ela destranca.
+6. O mestre vê o selo também na porta fechada e destrancada que tem fechadura (o creme diz que não tranca); na aberta, nunca.
+7. Medir o tremor no modelo do WAAPI, e não no navegador: dá a mesma conta a cada 1 ms sem regravar as provas do Lock pick. A medida no navegador ficou na tabela abaixo.
+
+**Pendências abertas, com dono e lugar (nada fica para trás; nenhuma ficou só com "Núcleo" ou "decide o dono").** "G3" é a próxima etapa das fechaduras (agente Designer, sem worktree, na main).
+
+| Pendência (linhas deste plano) | Dono | Lugar |
+|---|---|---|
+| O dono joga, camada 7 (151, 204, 254, 306, 365, 424, 481) | o dono, com o rascunho | seção "Como jogar" da Junção; depois só números nos `CONFIG_*` de cada `logica.ts` |
+| O relógio quase nunca pesa (200, 307, 369, 426, 497) | o dono diz depois de jogar; o G3 ajusta | `limiteMs` em `fechaduras/<tipo>/logica.ts` |
+| O selo do lado de lá some na névoa da jogadora (só a metade do lado dela aparece; ver `layout-2`) | G3 | camada do selo acima da névoa: `pixi/animadorDePortas.ts` e `player/PlayerView.tsx` |
+| Trava da Senha por rodadas (resto de 245 e 486) | G3, depois do bloco 8 da fila das mecânicas | `lib/fechaduras/fechadura.ts` e `net/fechaduraNoHost.ts`, lendo a rodada de `stores/batalha` |
+| O editor do pino sugerir "ponha a fechadura na própria porta" quando o `abrePorta` aponta uma porta (resto de 489) | G3 | `components/PinLockControls.tsx` |
+| `DoorState.fechadura` e `Pin.fechadura` com o mesmo nome (102, 490) | G3 | renomear `Pin.fechadura` para `Pin.segredoPublico` em `types/map.ts`, `lib/fogFilter.ts`, `player/playerConnection.ts` |
+| "Arrombar também" numa porta de outro tipo, e o "Cansa" tirar SP (367, 368, 488) | G3 | `lib/fechaduras/tipos.ts` (campo), `player/fechadura/FechaduraDoJogador.tsx` (2ª ação), `net/fechaduraNoHost.ts` (SP pelo `AppliedPuzzle.personagens`) |
+| Leitor de tela de verdade (NVDA) nas 6 telas (203, 251, 312, 373, 430, resto de 491) | o dono (é quem tem NVDA na máquina) com o roteiro do G3 | roteiro em `docs/design/fechaduras/g2/`; os rótulos já passam em `leitorDeTela.test.tsx` |
+| O Arrombar não tem sinal sonoro da zona (quem não vê não joga) | G3 | `fechaduras/arrombar/som.ts` e `Tela.tsx`, com o som medido de novo (LUFS e pico) |
+| O render offline não passa pelo abafador de 4 kHz (155, 202, 250, 313, 372, 431, 492) | G3 | os `gerar-provas.mts` de cada tipo, com o mesmo filtro de `lib/sons/contexto.ts` |
+| O arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (308, 427, 494, 520) | a etapa que pegou o item 7 do auditor; se não fechar, G3 | `client/e2e/fechadura-cofre.spec.ts` e `fechadura-runas.spec.ts`, com `mouse.down/move/up` |
+| A medida do tremor do Lock pick no navegador (folha de contato com o estalo) | G3 | `client/e2e/fechadura-lockpick.spec.ts` (provas com `LAB_FOLHA=1`), gravando `provas/tremor-do-estalo.json` como a Senha |
+| "Testar a fechadura" do mestre com a tela de verdade, por tipo (153, 197, 246, 309, 370, 428) | G3 | uma jornada por tipo no spec dele (a integração já abre o Testar dos 6, sem jogar até o fim) |
+| Jornadas que faltam: a peça na mochila abre e gasta (154), o texto "não está na sua mochila" e o toggle do atributo (524), o "Cansa" do Testar (370) | G3 | `fechadura-mecanismo-abrir.spec.ts`, `fechadura-integracao-6-tipos.spec.ts`, `fechadura-arrombar.spec.ts` |
+| Escala do atributo sem o tamanho do sistema (521). Decisão do Claude: usar o rank (2,5% por rank) quando o sistema tem tabela | G3 | `lib/fechaduras/atributo.ts` (`alargarDoAtributo`), com `AtributoDoSistema.rank` |
+| A ficha DBT não ajuda (522) | G3 | `lib/fechaduras/atributo.ts:valorNaFicha`, lendo `Personagem.dbt` |
+| O registro das tentativas não vai ao disco (523). Decisão do Claude: gravar por aventura | G3 | `stores/tentativasNasFechadurasStore.ts` e a pasta da aventura |
+| Mecanismo: foco no primeiro eixo ao pegar a peça (157, 495) | G3 | `fechaduras/mecanismo/Tela.tsx` |
+| Mecanismo: o gráfico como imagem (158) e o som "solto" baixo, -38 LUFS (156, ouvir) | G3 (gráfico); o dono ouve | `docs/design/fechaduras/mecanismo/gerar-provas.mts` |
+| Lock pick: a Normal em tempo real no Playwright (201) | o dono (reação de gente) | jogar a Normal; o robô já mede 72,5% |
+| Senha: a dificuldade pesa pouco (248) e a meta das letras passou justa (249) | o dono diz depois de jogar; o G3 ajusta | `CONFIG_DA_SENHA` e `META_DAS_LETRAS` em `senha/logica.ts` |
+| Arrombar: a zona do 1º empurrão fora do gráfico (371) | G3 | `docs/design/fechaduras/arrombar/gerar-provas.mts` |
+| Selo rúnico: o robô bimodal (425) e a propriedade escrita depois do conserto (429) | G3 | `fechaduras/runas/robo.ts` e `logica.test.ts` |
+| TS2589 no projeto e2e (314, 432, 498) | quem mantém essas specs (outro workflow) | `e2e/task-meio-termo-mesas.spec.ts:69` e `e2e/task-guias-desenho.spec.ts:40` |
+| Os diagramas que os hooks pediram (`arquitetura-render-editor`, `desenhado-integracao`): o selo não muda a estrutura, não atualizei | G3, se o desenho da porta ganhar camada nova | `docs/diagrams/` e `INDEX.md` |
