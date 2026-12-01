@@ -192,7 +192,9 @@ export const COBERTURA_DOS_GATILHOS_NOVOS = {
  * Laboratório L5 (PIL): quando o gatilho da condição dispara. O "Depois de X turnos" de sempre e o "Ao chegar a N pilhas"
  * (`GatilhoDaCondicao.pilhas`) são motor: o host estoura a condição na hora em que ela junta N pilhas (o acerto, o "em
  * quem usa", o mestre; o fim da vez pega o resto), e o robô só bate. O caso do robô: lib/treino/roboDasPilhas.test.ts
- * (a Toxina Cumulativa da Sombra contra o Bastião).
+ * (a Toxina Cumulativa da Sombra contra o Bastião). L5d: a pega COM teste da aura e da zona também estoura na hora
+ * (`pegaTestada`, no núcleo); a zona só existe com o mapa (a opção `mapa`, B7), e o caso com ela é o "L5d com o mapa da
+ * B7" do mesmo arquivo (a Nuvem Tóxica da Sombra; T0, auditor do bloco 8).
  */
 export const COBERTURA_DO_GATILHO_DA_CONDICAO = {
   turnos: MOTOR,

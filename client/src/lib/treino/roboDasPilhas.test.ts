@@ -3,7 +3,8 @@
  * L5 do laboratório de mecânicas (PIL, docs/design/laboratorio-de-mecanicas/PLANO.md §6, teste 3): o gatilho da condição
  * "Ao chegar a N pilhas". A Toxina Cumulativa da Sombra é o Envenenado (soma pilha, teto 5) com "ao chegar a 5 pilhas:
  * Paralisado por 1 turno, e some". O caso do robô (regra do dono: toda mecânica nova entra no balanceador) é a linha
- * `pilhas` de `COBERTURA_DO_GATILHO_DA_CONDICAO`. 2 testes:
+ * `pilhas` de `COBERTURA_DO_GATILHO_DA_CONDICAO`. 3 testes:
+ *  - L5d com o mapa da B7: a pega com teste da zona que junta as pilhas estoura na hora, na linha da pega;
  *  - 5 acertos paralisam: o 5º acerto já estoura (a 5ª pilha nunca fica de pé entre um passo e outro), a Toxina some e o
  *    alvo fica Paralisado, com a linha no registro;
  *  - em 20 lutas automáticas (a Sombra contra o Bastião, com o teste de acerto de sempre), a Toxina estoura.
@@ -14,6 +15,8 @@ import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import { bastiao, comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import type { Personagem } from '../personagem'
+import { lerCondicaoPropria } from '../condicoesProprias'
+import type { CondicaoPropria } from '../../types/map'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, type LutaEmAndamento } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
@@ -87,7 +90,59 @@ function umaLuta(naoErra: boolean, semente: number): { acertosAteOEstouro: numbe
   return { acertosAteOEstouro, maiorPilha, linha: luta.cena().registro.some((linha) => linha.texto.includes(LINHA_DO_ESTOURO)) }
 }
 
+/**
+ * L5d no robô (T0, achado 9 do auditor do bloco 8): a pega COM teste da zona que junta N pilhas estoura NA HORA
+ * (`pegaTestada` → `estouroNaPega`, no núcleo). A zona só existe com o mapa (B7), então o caso liga o `mapa`. A Toxina da
+ * nuvem estoura com 2 pilhas, e a pega já põe as 2.
+ */
+const NUVEM = 'Nuvem Tóxica'
+const PILHAS_DA_NUVEM = 2
+/** A CD da pega: acima de qualquer rolagem do laboratório, para o teste falhar sempre (a pega sempre pega). */
+const CD_DA_NUVEM = 60
+const LUTAS_DA_NUVEM = 10
+const TOXINA_DA_NUVEM = lerCondicaoPropria({
+  ...TOXINA_CUMULATIVA,
+  id: 'lab_cond_toxina_nuvem',
+  pecas: [...ENVENENADO.pecas, { tipo: 'gatilho', gatilho: { turnos: 1, vezes: 'uma', aoDisparar: 'some', pilhas: PILHAS_DA_NUVEM, pecas: [{ tipo: 'condicao', nome: PARALISADO, duracao: 1 }] } }],
+})
+if (TOXINA_DA_NUVEM === null) throw new Error('a Toxina da nuvem não leu')
+const CATALOGO_DA_NUVEM: readonly CondicaoPropria[] = [TOXINA_DA_NUVEM]
+
+/** A Sombra com a Nuvem Tóxica: dano em volta dela e a zona no chão, que pega a Toxina por teste de Resistência. */
+function sombraDaNuvem(): Personagem {
+  const base = ficha('Sombra', { forca: 40, agilidade: 60, percepcao: 20, resistencia: 20, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20 }, { hp: 450, sp: 200, escudo: 0 }, {})
+  return comAs(base, [
+    tecnica(NUVEM, base, (golpe) => ({
+      ...golpe,
+      custos: [],
+      alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 2 } },
+      teste: { tipo: 'naoErra' },
+      dano: comDano(golpe, 45),
+      efeitos: [{ tipo: 'zona', rodadas: 3, presa: 'chao', pegas: [{ quem: 'inimigos', condicao: { nome: TOXINA, turnos: 3, pilhas: PILHAS_DA_NUVEM }, teste: { atributo: 'resistencia', cd: { fixo: CD_DA_NUVEM } } }] }],
+    })),
+  ])
+}
+
+/** As linhas do registro em que a pega da zona já veio com o estouro (a mesma linha: na hora, não no fim da vez). */
+function estourosNaPega(semente: number): number {
+  const lutadores = lutadoresDe([{ ficha: sombraDaNuvem(), lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }])
+  const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa: true }, catalogo: CATALOGO_DA_NUVEM })
+  while (luta.resumo() === null) {
+    if (luta.passo() === null) break
+  }
+  return luta.cena().registro.filter((linha) => linha.texto.includes(`na zona (${NUVEM})`) && linha.texto.includes(`${TOXINA} estourou (${PILHAS_DA_NUVEM} pilhas)`)).length
+}
+
 describe('L5 (PIL): o gatilho da condição ao chegar a N pilhas', () => {
+  it(
+    'L5d com o mapa da B7: em 10 lutas, a pega com teste da Nuvem Tóxica estoura a Toxina na hora, na linha da pega',
+    () => {
+      const comEstouro = Array.from({ length: LUTAS_DA_NUVEM }, (_, n) => estourosNaPega(SEMENTE + n)).filter((linhas) => linhas > 0).length
+      expect(comEstouro, 'lutas com a Toxina estourada na pega da zona').toBeGreaterThanOrEqual(LUTAS_DA_NUVEM / 2)
+    },
+    TEMPO_DAS_LUTAS_MS,
+  )
+
   it('5 acertos da Toxina Cumulativa paralisam o Bastião na hora, e a Toxina some', () => {
     expect(umaLuta(true, SEMENTE)).toEqual({ acertosAteOEstouro: PILHAS_DO_ESTOURO, maiorPilha: PILHAS_DO_ESTOURO - 1, linha: true })
   })
