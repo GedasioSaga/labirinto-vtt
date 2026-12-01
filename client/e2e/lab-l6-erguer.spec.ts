@@ -1,8 +1,8 @@
 // JORNADA SÓ POR CLIQUES (L6c do laboratório de mecânicas, docs/design/laboratorio-de-mecanicas/PLANO.md §6, L6, "Ficou"
 // (c) e (d)): na Arena de testes, o Morvath Erguedor contra a Rosa e o Brakka. O mestre derruba o Brakka pelo "Dar dano…"
 // da carta; na vez do Morvath, a mira do Erguer acende o Brakka caído e não diz "Ninguém do seu lado caiu" (o Erguer mira
-// o INIMIGO caído). Erguido, o Brakka passa a mostrar o Lado A na carta da ordem. Nenhum setState: o disco é de mentira
-// (helpers/laboratorio.ts).
+// o INIMIGO caído). Erguido, o Brakka passa a mostrar o Lado A na carta da ordem. L6d (h): o caído não reage ao reviver
+// (a nota da mira diz, e não aparece o "Não reagir"). Nenhum setState: o disco é de mentira (helpers/laboratorio.ts).
 import { test, expect, type Page } from '@playwright/test'
 import { abrirArenaDoLaboratorio, palcoDaArena } from './helpers/laboratorio'
 
@@ -44,12 +44,14 @@ test('na Arena, o Morvath ergue o Brakka caído: a mira acende o caído e a cart
   const noBrakka = page.getByRole('checkbox', { name: /Brakka/ })
   await expect(noBrakka).toHaveCount(1)
   await expect(page.getByText('Ninguém do seu lado caiu', { exact: false })).toHaveCount(0)
+  // L6d (h): o caído não reage ao reviver; a nota da mira diz isso, e o golpe sai sem a caixa da reação.
+  await expect(page.getByText('Reviver: o caído não reage.', { exact: false })).toBeVisible()
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${PROVAS}/L6-04-erguer-mira-o-brakka-caido-1280.png` })
   if (!(await noBrakka.isChecked())) await noBrakka.check()
   await page.getByRole('button', { name: /Enter/ }).click()
-  await page.getByRole('button', { name: /^Não reagir/ }).first().click()
-  await expect(registro.getByRole('listitem').filter({ hasText: /Erguer/ }).filter({ hasText: /Brakka/ }).first()).toBeVisible()
+  await expect(registro.getByRole('listitem').filter({ hasText: /Erguer/ }).filter({ hasText: /Brakka/ }).filter({ hasText: /sem reação/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Não reagir/ })).toHaveCount(0)
   // L6c (d): erguido, o Brakka luta pelo Morvath: a carta da ordem mostra o Lado A.
   await expect(cartaDe(page, 'Brakka')).toHaveAccessibleName(/equipe Lado A/)
 })

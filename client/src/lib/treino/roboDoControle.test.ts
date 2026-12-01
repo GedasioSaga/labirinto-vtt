@@ -5,6 +5,7 @@
  *  1. o Bastião Provocador provoca a Rosa: enquanto o Provocado (forte) dura, a vez da Rosa nunca tira vida da Clériga ferida
  *     (o alvo de sempre, a mais ferida) e bate no Bastião; com o leve, a Rosa ainda mira a Clériga, com desvantagem.
  *  2. a Inspirar Pressa da Clériga: quem começa a vez com a Pressa gasta 2 Simples nela.
+ *  3. L6d (h): o caído não reage ao Erguer (a regra do host, `reacaoDasPecas`, vale no robô).
  */
 import { describe, expect, it } from 'vitest'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
@@ -173,4 +174,19 @@ describe('L6 do laboratório: o robô e o controle', () => {
     expect(placar.a + placar.b + placar.outros).toBe(LUTAS_DO_LAD)
     expect(placar.outros).toBe(0)
   }, 300_000)
+
+  it('LAD (L6d, h): o caído não reage ao Erguer do robô; toda linha do Erguer sai "sem reação" e levanta o caído', () => {
+    const morvathQueErgue = comAs(morvath.ficha, [erguer(morvath.ficha)])
+    const linhasDoErguer: string[] = []
+    for (let n = 0; n < LUTAS; n++) {
+      const lutadores = lutadoresDe([{ ficha: morvathQueErgue, lado: 'a' }, { ficha: yume.ficha, lado: 'a' }, { ficha: brakka.ficha, lado: 'b' }, { ficha: recruta.ficha, lado: 'b' }])
+      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+      while (luta.resumo() === null) luta.passo()
+      const resumo = luta.resumo()
+      if (resumo === null) throw new Error('a luta não acabou')
+      linhasDoErguer.push(...resumo.registro.filter((linha) => /Erguer(?! Esqueleto)/.test(linha)))
+    }
+    expect(linhasDoErguer.length).toBeGreaterThan(0)
+    expect(linhasDoErguer.filter((linha) => !linha.includes('sem reação') || !linha.includes('levantou com'))).toEqual([])
+  }, 120_000)
 })

@@ -200,10 +200,14 @@ export function tempoDasPecas(mecanica: MecanicaV1): LeituraDoTempo {
 /**
  * Quem reage: "não erra" ou o golpe em si ou nos aliados (ajuda não se
  * esquiva, como o Buff) = ninguém; com selo ou sem dano = reage sempre
- * (esquivou, o efeito não pega); o resto, só com dano.
+ * (esquivou, o efeito não pega); o resto, só com dano. O alvo caído (o
+ * reviver) nunca reage.
  */
 export function reacaoDasPecas(mecanica: MecanicaV1): ReacaoDoTipo {
   // Construtor C4: com teste de resistência ou disputa, a defesa é o teste rolado ao usar (o alvo não reage com o d20 de sempre).
+  // L6d do laboratório (h), decisão do Claude: quem está com 0 de vida não se esquiva do reviver (o Erguer no inimigo caído
+  // pegava a vida e perdia o selo "Erguido" na esquiva: o caído levantava do lado de sempre). Um lugar só para o host, a mira e o robô.
+  if (mecanica.alvo.estado === 'caido') return 'nunca'
   if (mecanica.teste.tipo === 'naoErra' || testeRolado(mecanica.teste) || mecanica.alvo.quem === 'aliados' || mecanica.alvo.quem === 'si') return 'nunca'
   const temSelo = mecanica.efeitos.some((efeito) => efeito.tipo === 'selo')
   return temSelo || mecanica.dano === undefined ? 'sempre' : 'comDano'

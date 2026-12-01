@@ -327,6 +327,8 @@ const NOTA_DA_REACAO = 'O alvo rola 1d20 para reagir: 10+ defende (metade), 15+ 
 const NOTA_DO_BUFF = 'Buff: ninguém reage. O selo pega em todos que você marcar.'
 /** L4 (ACU 5, nº 9b): o golpe certo nos inimigos (a peça "não erra") também não tem reação, mas não é Buff. */
 const NOTA_DO_GOLPE_CERTO = 'Não erra: o alvo não reage.'
+/** L6d (h): o reviver que mira o inimigo caído (o Erguer): o caído não reage (`reacaoDasPecas`). */
+const NOTA_DO_REVIVER_NO_INIMIGO = 'Reviver: o caído não reage. O efeito pega em quem você marcar.'
 const NOTA_DO_ITEM = 'Ninguém reage com o d20: o item vale em quem você marcar (o teste, quando ele pede, é rolado ao usar).'
 const NOTA_DO_DEBUFF_SEM_DANO = 'O alvo rola 1d20 para reagir: se esquivar ou contra-atacar, o selo não pega.'
 
@@ -344,6 +346,7 @@ const MIRA_ALTURA_MIN = 260
 function notaDaReacao(golpe: GolpeNaTela, semReacao: boolean, semDano: boolean): string {
   // Fase 8: o item não é Buff: ninguém reage, e o efeito vale em quem foi marcado (o teste da granada é rolado ao usar).
   if (golpe.reacao === 'nunca' && golpe.vagaId !== undefined) return NOTA_DO_ITEM
+  if (golpe.reacao === 'nunca' && golpe.contraInimigos === true && golpe.reviver === true) return NOTA_DO_REVIVER_NO_INIMIGO
   if (golpe.reacao === 'nunca' && golpe.contraInimigos === true) return NOTA_DO_GOLPE_CERTO
   if (golpe.reacao === 'nunca') return NOTA_DO_BUFF
   if (semReacao) return golpe.overload ? 'Overload: o alvo não reage.' : 'Surpresa: o alvo não reage.'
@@ -1258,7 +1261,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
               <span className="bt-chave__trilho" aria-hidden="true" />
               Selo: {seloNome.trim() || sugerido.nome} · {textoDosTurnos(seloTurnos.trim() === '' ? null : lerInteiro(seloTurnos, TURNOS_DO_SELO_MAX))}
               {resumoDoSelo !== '' && <span className="bt-mira__selo-mods">{resumoDoSelo}</span>}
-              <small>{buff ? 'sugerido pela técnica; pega em quem você marcar' : 'sugerido pela técnica; pega só se o golpe acertar'}</small>
+              {/* L6d (h): o reviver no inimigo caído também não tem reação: o selo pega em quem foi marcado. */}
+              <small>{buff || (golpe.reacao === 'nunca' && golpe.reviver === true) ? 'sugerido pela técnica; pega em quem você marcar' : 'sugerido pela técnica; pega só se o golpe acertar'}</small>
             </label>
             {comSelo && (
               <div className="bt-mira__selo-campos">

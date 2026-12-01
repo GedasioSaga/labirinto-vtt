@@ -2,7 +2,7 @@
 /**
  * L6c DO LABORATÓRIO (docs/design/laboratorio-de-mecanicas/PLANO.md §6, L6, "Ficou" (b)): o Desfazer do Encantar e do
  * Erguer, pela store do app sobre a mesa em memória do treino. O Desfazer da linha da técnica tira o selo, e com ele o
- * lado de quem pôs (o "Luta por quem pôs"); no Erguer, a vida do caído volta a 0.
+ * lado de quem pôs (o "Luta por quem pôs"); no Erguer, a vida do caído volta a 0. L6d (h): o caído não reage ao Erguer.
  */
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
@@ -85,10 +85,9 @@ describe('L6c: o Desfazer do Encantar e do Erguer', () => {
     const { loja, mesa, cena } = batalha()
     const brakkaTok = tokenDe(cena, 'Brakka')
     usarNaVezDe(loja, cena, 'Morvath', ERGUER.id, brakkaTok)
-    // O Erguer é um golpe no inimigo: o selo entra quando a reação dele fecha (aqui, "não reage").
-    const golpe = cena().turnos.golpes?.[0]
-    if (golpe === undefined) throw new Error('o Erguer não esperou a reação')
-    expect(loja.getState().reagir(CENA, MESTRE, { tipo: 'naoReagir', golpeId: golpe.id, tokenId: brakkaTok })).toBe(true)
+    // L6d (h), decisão do Claude: o caído não reage ao reviver; o Erguido entra na hora, sem golpe esperando a reação.
+    expect(cena().turnos.golpes ?? []).toEqual([])
+    expect(cena().registro.map((linha) => linha.texto).find((texto) => texto.includes('Erguer'))).toContain('sem reação')
     expect(selosDe(cena, brakkaTok)).toContain('Erguido')
     expect(hpDe(mesa, 'Brakka')).toBeGreaterThan(0)
     desfazerALinhaDe(loja, cena, 'Erguer')

@@ -272,7 +272,11 @@ export const COBERTURA_DOS_EFEITOS = {
    */
   tirarSelos: pula('só tirar condições: o robô usa a técnica apenas quando ela também cura'),
   dreno: MOTOR,
-  /** B5: a técnica (e o item) de reviver no primeiro aliado caído, antes de tudo na vez (`revives` em robo.ts). */
+  /**
+   * B5: a técnica (e o item) de reviver no primeiro aliado caído, antes de tudo na vez (`revives` em robo.ts). L6d (h),
+   * decisão do Claude: o caído não reage ao reviver (`reacaoDasPecas`, o alvo caído = 'nunca'), no host, na mira e no
+   * robô juntos; o Erguer no inimigo caído pega sempre. O caso: `lib/treino/roboDoControle.test.ts` (LAD, L6d).
+   */
   reviver: pelaOpcao('reviver'),
   /** B7: com o mapa, o motor empurra, puxa e leva quem usa pela casa livre (`deslocarToken` da mesa). */
   mover: NO_MAPA,
@@ -689,7 +693,7 @@ export const COBERTURA_DAS_SAIDAS_DA_REACAO = {
   /** O "Fica parado" (a vaga do Judge), e o golpe de Overload ou Surpresa sem técnica que valha contra ele. */
   naoReagiu: SEMPRE,
   passou: pula(TOMAR_DEPOIS_DO_DADO),
-  /** O golpe que não deixa reagir (o Buff, o de Overload contra quem não tem a técnica): o motor resolve. */
+  /** O golpe que não deixa reagir (o Buff, o de Overload contra quem não tem a técnica, o reviver no caído, L6d): o motor resolve. */
   semReacao: MOTOR,
 } satisfies Record<SaidaDaReacao, Cobertura>
 
