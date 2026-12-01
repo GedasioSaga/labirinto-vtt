@@ -23,7 +23,7 @@ import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { lembreteDoSelo, motivoDoBloqueio, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
 import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante, soOMestreReage } from '../../lib/batalha/mecanicasAMao'
 import { avisoDasReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
-import { reacoesParaOAlvo, reacoesPorPerto } from '../../lib/batalha/reacaoComTecnica'
+import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaBatalha, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
 import { aparenciaDaForma, formasNoMenu } from '../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../lib/batalha/mecanica/formaDoMestre'
@@ -631,8 +631,12 @@ function usePendentesDoMestre(mesa: Mesa): PendenteNaTela[] {
         const deQuemReage = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
         // Rework das habilidades (D3): e a raça de quem atacou que não deixa desviar (o host já recusa a Esquiva; o botão some).
         const doAtacante = golpe.atacantePersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
-        const daRaca = [...(deQuemReage === undefined ? [] : saidasTiradasDoDono(chavesDoDono(deQuemReage))), ...(doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante)))]
-        const semSaidas = [...new Set([...saidasTiradas(selosDoToken(turnos.selos, alvo.tokenId)), ...daRaca])]
+        const peloAtacante = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante))
+        const pelosSelos = saidasTiradas(selosDoToken(turnos.selos, alvo.tokenId))
+        const semSaidas = [...new Set([...pelosSelos, ...(deQuemReage === undefined ? [] : saidasTiradasDoDono(chavesDoDono(deQuemReage))), ...peloAtacante])]
+        // L5g (achado 1 da L5f): a técnica de reação perde as mesmas saídas que o host recusa nela (os selos e a raça de quem
+        // atacou; a raça de quem reage, como o ogro, não vale na técnica: decisão do Claude, §9 do plano).
+        const semSaidasNaTecnica = [...new Set([...pelosSelos, ...peloAtacante])]
         if (semSaidas.length > 0) item.semSaidas = semSaidas
         if (alvo.rolagem !== undefined) item.rolagem = alvo.rolagem
         // Tipos de habilidade F1: o NPC reage também com técnica (a caixa do mestre, por NPC).
@@ -641,12 +645,12 @@ function usePendentesDoMestre(mesa: Mesa): PendenteNaTela[] {
           // REQUISITOS G: a técnica de reação cujo requisito não vale fica cinza com o motivo (a D deixava clicável e o host recusava).
           const retrato = contextoDosRequisitos({ personagem: doNpc, sistema, tokenId: alvo.tokenId, cartaId: turnos.cartas.find((carta) => carta.tokenId === alvo.tokenId)?.id ?? '', turnos, personagens, personagemDoToken: (tokenId) => turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId, visao: 'tudo', alvos: [golpe.atacanteTokenId], naReacao: true, autorEhMestre: true })
           // Rework das condições (PENDENCIAS nº 12): o "Não pode usar técnica" deixa cada uma cinza, com o motivo do host.
-          item.tecnicas = reacoesComOBloqueio(reacoesComOsRequisitos(reacoesParaOAlvo(alvo, doNpc, sistema, turnos.combate?.[doNpc.id], golpe.overload, golpe.surpresa), retrato), motivoDoBloqueio(turnos.selos, alvo.tokenId, 'naoTecnica'))
+          item.tecnicas = reacoesComOBloqueio(reacoesSemAsSaidasTiradas(reacoesComOsRequisitos(reacoesParaOAlvo(alvo, doNpc, sistema, turnos.combate?.[doNpc.id], golpe.overload, golpe.surpresa), retrato), semSaidasNaTecnica), motivoDoBloqueio(turnos.selos, alvo.tokenId, 'naoTecnica'))
         }
         // F2 (revisão da fatia E, Recuperação de forças): na ficha de jogador, a técnica que só o mestre usa (ele confirma na mesa).
         const doJogador = !item.doMestre && alvo.personagemId !== null ? personagens.find((candidato) => candidato.id === alvo.personagemId) : undefined
         const soDoMestre = doJogador === undefined || sistema === null ? [] : reacoesParaOAlvo(alvo, doJogador, sistema, turnos.combate?.[doJogador.id], golpe.overload, golpe.surpresa).filter((reacao) => soOMestreReage(reacao.cartao) !== null)
-        if (soDoMestre.length > 0) item.tecnicas = reacoesComOBloqueio(soDoMestre, motivoDoBloqueio(turnos.selos, alvo.tokenId, 'naoTecnica'))
+        if (soDoMestre.length > 0) item.tecnicas = reacoesComOBloqueio(reacoesSemAsSaidasTiradas(soDoMestre, semSaidasNaTecnica), motivoDoBloqueio(turnos.selos, alvo.tokenId, 'naoTecnica'))
         // Conserto das fichas F1 (S4): Resiliente e Determinação de quem reage, no aviso da caixa.
         const doAlvo = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
         const reducao = doAlvo === undefined || sistema === null ? '' : avisoDasReducoes(reducoesDoDano(doAlvo, sistema))

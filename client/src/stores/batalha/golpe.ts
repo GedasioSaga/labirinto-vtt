@@ -29,7 +29,7 @@ import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { soltosPeloDano } from '../../lib/batalha/agarrao'
-import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
 import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
@@ -533,7 +533,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     // esquiva, como na escolha depois do d20. A técnica que rola o dado dela (o Giro bloqueia, não esquiva) fica como está.
     const doAtacante = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId)))
-    if (pedido.saida !== 'rolar' && lida.alvo.saida !== undefined && tiradasPorQuemAtacou.includes(lida.alvo.saida)) return false
+    // L5g (achado 2 da L5f): e o "Não pode desviar" das condições de quem reage (o Aéreo, o Caído), como o d20 já lia
+    // (`saidasComOsSelos`). O menu tira as mesmas (`reacoesSemAsSaidasTiradas`).
+    const tiradas = [...tiradasPorQuemAtacou, ...saidasTiradas(selosDeQuemReage)]
+    if (pedido.saida !== 'rolar' && lida.alvo.saida !== undefined && tiradas.includes(lida.alvo.saida)) return false
     // R1: resolvido na reação, o alvo passa pela marca antes do dano (o golpe da reversão já leva o dobro).
     const acerto = lida.alvo.danoFinal === undefined ? null : acertoComMarca(mesa, turnos, lida.golpe, lida.alvo, paraAnular(autor, turnos, sceneKey))
     const feita = acerto === null ? lida : { ...lida, alvo: acerto.alvo, golpe: golpeComOAlvo(lida.golpe, acerto.alvo) }

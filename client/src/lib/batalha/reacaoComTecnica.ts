@@ -12,6 +12,7 @@ import {
   type CombateDoPersonagem,
   type GolpeDaBatalha,
   type PedidoDeReacao,
+  type SaidaDaReacao,
   type SaidaDaTecnica,
   type SeloPedido,
   type TecnicaDaReacao,
@@ -209,6 +210,33 @@ export function reacoesParaOAlvo(alvo: AlvoQueReage, personagem: Personagem, sis
   if (!alvo.podeReagir || alvo.danoFinal !== undefined) return []
   const todas = reacoesDisponiveis(personagem, sistema, combate).filter((reacao) => (!contraOverload || valeContraOverload(reacao)) && (!contraSurpresa || reageContraSurpresa(reacao.cartao)))
   return alvo.rolagem === undefined ? todas : todas.map((reacao) => (reacao.motivo === null ? { ...reacao, motivo: MOTIVO_JA_ROLOU } : reacao))
+}
+
+/** L5g: o verbo de cada saída tirada, no motivo da técnica que fica sem nenhuma ("Não pode desviar agora"). */
+const VERBO_DA_SAIDA: Readonly<Record<Exclude<SaidaDaTecnica, 'rolar'>, string>> = { esquiva: 'desviar', contra: 'contra-atacar', metade: 'defender', cheio: 'receber o golpe' }
+
+/** L5g: o motivo das saídas tiradas ("Não pode desviar agora"); o duelo do site pode dizer o mesmo ao recusar o pedido. */
+export function motivoDasSaidasTiradas(fora: readonly Exclude<SaidaDaTecnica, 'rolar'>[]): string {
+  return `Não pode ${fora.map((saida) => VERBO_DA_SAIDA[saida]).join(' nem ')} agora`
+}
+
+/**
+ * L5g (achado 1 da L5f): as técnicas sem as saídas que quem reage não pode dar agora: a raça de quem atacou que não deixa
+ * desviar, o Aéreo e o "Não pode desviar" das condições (as mesmas que o host recusa em `reagirComTecnicaNaCena`). A
+ * técnica que rola o dado dela ('rolar') fica; a que fica sem saída nenhuma vem cinza com o motivo, como o Esquivar do
+ * d20 some pelo `semSaidas`. Sem saída tirada, a mesma lista.
+ */
+export function reacoesSemAsSaidasTiradas<T extends ReacaoComTecnica>(reacoes: readonly T[], tiradas: readonly SaidaDaReacao[]): readonly T[] {
+  if (tiradas.length === 0) return reacoes
+  const tirada = (saida: SaidaDaTecnica): boolean => saida !== 'rolar' && tiradas.includes(saida)
+  return reacoes.map((reacao) => {
+    const fora = reacao.saidas.filter((saida): saida is Exclude<SaidaDaTecnica, 'rolar'> => tirada(saida))
+    if (fora.length === 0) return reacao
+    const saidas = reacao.saidas.filter((saida) => !tirada(saida))
+    if (saidas.length === 0) return reacao.motivo === null ? { ...reacao, motivo: motivoDasSaidasTiradas(fora) } : reacao
+    const sugerida = reacao.sugerida !== null && saidas.includes(reacao.sugerida) ? reacao.sugerida : (saidas[0] ?? null)
+    return { ...reacao, saidas, sugerida }
+  })
 }
 
 /**

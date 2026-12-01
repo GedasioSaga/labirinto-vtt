@@ -6,7 +6,7 @@ import { motivoDoEvoluirNaFicha } from '../../lib/batalha/escolhaEEvolucao'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { motivoDoBloqueio, saidasTiradas, travaDosSelos } from '../../lib/batalha/condicoes'
 import { avisoDasReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
-import { reacoesDoJogador, reacoesParaOAlvo, reacoesPorPerto } from '../../lib/batalha/reacaoComTecnica'
+import { reacoesDoJogador, reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import type { VezEsperada } from '../../lib/batalha/ponte'
 import { bonusDaBatalha, bonusDaReacao, type SeloQueSoma } from '../../lib/batalha/selos'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
@@ -506,8 +506,12 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         // F2 (revisão da fatia E): contra Surpresa só a técnica que vale contra ela; a que o mestre confirma vem apagada com o motivo.
         // REQUISITOS G: e a que o requisito não deixa na reação (o pedido ao aliado, a caixa), cinza com o motivo.
         // Rework das condições (PENDENCIAS nº 12): e, com "Não pode usar técnica" (pelos selos que a carta dele traz), cinza com o motivo do host.
+        // L5g (achado 1 da L5f): e sem as saídas tiradas (os selos dele e a raça de quem atacou, o `semSaidas` acima), como o host recusa.
         item.tecnicas = reacoesComOBloqueio(
-          reacoesComOsRequisitos(reacoesDoJogador(reacoesParaOAlvo({ podeReagir: true, rolagem: reacao.rolagem }, dele, sistema, combateDele, reacao.overload === true, reacao.surpresa === true)), contextoDoMenuDoJogador(dele, sistema, reacao.tokenId, combateDele)),
+          reacoesSemAsSaidasTiradas(
+            reacoesComOsRequisitos(reacoesDoJogador(reacoesParaOAlvo({ podeReagir: true, rolagem: reacao.rolagem }, dele, sistema, combateDele, reacao.overload === true, reacao.surpresa === true)), contextoDoMenuDoJogador(dele, sistema, reacao.tokenId, combateDele)),
+            semSaidas,
+          ),
           motivoDoBloqueio(selosQueSomam, reacao.tokenId, 'naoTecnica'),
         )
         // Conserto das fichas F1 (S4): Resiliente, Determinação (HP abaixo da metade): o aviso do que sai do dano.
