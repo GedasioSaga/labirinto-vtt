@@ -169,7 +169,15 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
     const tokensRenderer = createTokensRenderer({ ticker: relogio, reducedMotion: prefersReducedMotion, quadros: relogio, tela: () => app.screen })
     // T3 (D4 da batalha, `impactoNasFichas.ts`): a ficha atingida recua e a que cai tomba também no palco da Arena.
     const soltarImpactoDasFichas = registrarFichasDoImpacto((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null, relogio)
-    const judge = createJudgeDoMapa({ movimento: { ticker: relogio, reducedMotion: prefersReducedMotion }, aoMudar: pedirQuadro })
+    // L11: o que o Judge desenhado cobre (`medirOJudge`, abaixo) é medido depois que o desenho assenta.
+    const tarefaDoJudge = createDebouncedTask(() => medirOJudge())
+    const judge = createJudgeDoMapa({
+      movimento: { ticker: relogio, reducedMotion: prefersReducedMotion },
+      aoMudar: () => {
+        pedirQuadro()
+        tarefaDoJudge.schedule()
+      },
+    })
     // ALCANCE DO GOLPE (conserto de 23/11, 0.5.95): as casas da mira aberta, sobre a grade e por baixo das fichas, como no
     // mapa. A mira (`MiraDoGolpe`) escreve na store; o palco só lê. O brilho anda no relógio do palco (liga só com mira).
     const alcanceDoGolpe = criarAlcanceDoGolpe({ ticker: relogio, reducedMotion: prefersReducedMotion }, (estado) => {
@@ -235,6 +243,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       tokensRenderer.setCameraScale(camera.scale)
       // A câmera em px de tela, como o `dataset.relogio`: a jornada por cliques acha a casa na tela e arrasta a ficha.
       el.dataset.camera = `${camera.x} ${camera.y} ${camera.scale}`
+      tarefaDoJudge.schedule()
       // A borda das casas é em px de tela: o zoom a refaz (a mesma lista e a mesma escala não refazem nada).
       alcanceDoGolpe.desenhar(mirasParaDesenhar(useMiraNoMapa.getState()), camera.scale)
       desenharOChaoDaBatalha()
@@ -282,6 +291,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       )
       if (nomesNovos > 0) sincronizarTextos()
       esperarFotos()
+      tarefaDoJudge.schedule()
       // As zonas e as auras pelas fichas de agora: a que anda com quem usa segue a ficha (até a que está na mão).
       zonasDeAgora = zonasNoMapa(dados.zonas, fichasDeAgora, CASA_DA_ARENA)
       aurasDeAgora = aurasNoMapa(dados.selosDaBatalha, fichasDeAgora, CASA_DA_ARENA, dados.condicoesCriadas ?? SEM_CRIADAS)
@@ -293,6 +303,36 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       judge.definir({ judge: dados.judge, tamanhoDaCasa: CASA_DA_ARENA, alvo: dados.judgeAlvo })
       judge.lerFila(dados.gestoDoJudge)
       pedirQuadro()
+      tarefaDoJudge.schedule()
+    }
+
+    /**
+     * L11 (S0 do auditor do bloco 7, a fraqueza da jornada do Judge): o que o Judge DESENHADO cobre, medido no Pixi e não
+     * pela regra `casasQueOJudgeTapa` (que o `data-judge-tapa` do `PalcoDaArena` repete): a caixa do sprite dele (o quadro
+     * inteiro da folha, tudo o que pode ter tinta) contra a caixa desenhada de cada ficha (anel, foto, nome, vida e selos).
+     * Dois atributos do palco, para a jornada: `data-judge-caixa` ("x y largura altura" em px do canvas; vazio = o Judge
+     * não está desenhado, ainda sem a folha ou sem Judge) e `data-judge-cobre` (as fichas cruzadas, pelo id). No modo
+     * boneco ele É a ficha do boneco, que fica fora da conta.
+     */
+    const medirOJudge = () => {
+      if (destruido) return
+      const doJudge = judge.posicao() === null ? null : judge.camada.getBounds()
+      if (doJudge === null || !doJudge.isValid || doJudge.width <= 0 || doJudge.height <= 0) {
+        el.dataset.judgeCaixa = ''
+        el.dataset.judgeCobre = ''
+        return
+      }
+      const cruza = (ficha: { left: number; right: number; top: number; bottom: number }): boolean =>
+        ficha.right > doJudge.left && ficha.left < doJudge.right && ficha.bottom > doJudge.top && ficha.top < doJudge.bottom
+      const cobertas = fichasDeAgora.filter((token) => {
+        if (token.id === dados.bonecoTokenId) return false
+        const desenho = tokensRenderer.involucroDe?.(token.id)
+        if (desenho === null || desenho === undefined || !desenho.visible) return false
+        const caixa = desenho.getBounds()
+        return caixa.isValid && cruza(caixa)
+      })
+      el.dataset.judgeCaixa = [doJudge.x, doJudge.y, doJudge.width, doJudge.height].map((valor) => Math.round(valor)).join(' ')
+      el.dataset.judgeCobre = cobertas.map((token) => token.id).join(' ')
     }
 
     const desenharChao = () => {
@@ -475,6 +515,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       if (quadroPedido !== 0) cancelAnimationFrame(quadroPedido)
       quadroPedido = 0
       tarefaDosTextos.cancel()
+      tarefaDoJudge.cancel()
       observador.disconnect()
       pararDeVigiarDensidade()
       app.canvas.removeEventListener('pointerdown', aoApertar)

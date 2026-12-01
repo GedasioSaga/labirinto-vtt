@@ -170,6 +170,7 @@ test('na Arena, o Juggernaut agarra, o Goblin tenta sair pela Força, o Juggerna
   // R0 (auditor do bloco 6, print AGR-01): o arrasto levou os dois para baixo do Judge árbitro; ele sai da frente, e não
   // tapa ficha nem nome de ninguém (o corpo, a capa e a faixa do nome, `casasQueOJudgeTapa`).
   await expect(palcoDaArena(page)).toHaveAttribute('data-judge-tapa', '')
+  await judgeDesenhadoSemCobrir(page)
 
   // 5) O Goblin acerta a Pancada (150) no Juggernaut, que solta: o Agarrado sai e o Segurando sai junto.
   await page.getByRole('button', { name: 'Passar a vez' }).click()
@@ -181,8 +182,22 @@ test('na Arena, o Juggernaut agarra, o Goblin tenta sair pela Força, o Juggerna
   await expect(page.getByText('tentar sair nesta vez')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^(Tentar sair|Rolar Força)/ })).toHaveCount(0)
   await expect(palcoDaArena(page)).toHaveAttribute('data-judge-tapa', '')
+  await judgeDesenhadoSemCobrir(page)
   await foto(page, 'AGR-01-agarrao-ligado-arrasta-e-solta-1280')
 })
+
+/**
+ * L11 (S0 do auditor do bloco 7): o `data-judge-tapa` sai da mesma regra que move o Judge, então só confere a regra. Aqui
+ * o desenho: o palco mede no Pixi a caixa do sprite do Judge contra a caixa desenhada de cada ficha (`medirOJudge`, em
+ * `pixi/palcoDaArena.ts`). Ele tem de estar desenhado (caixa com tamanho) e não cruzar ficha nenhuma.
+ */
+async function judgeDesenhadoSemCobrir(page: Page): Promise<void> {
+  await expect(palcoDaArena(page)).toHaveAttribute('data-judge-caixa', /^-?\d+ -?\d+ [1-9]\d* [1-9]\d*$/)
+  // Vermelha na L11 (01/12) com defeito de verdade: depois do arrasto, o sprite do Judge cobre as pílulas SEGURANDO e
+  // AGARRADO das fichas logo abaixo dos pés dele (a regra não conta a fileira de baixo; print L11-01). O conserto é na
+  // regra (`casasQueOJudgeTapa`, lib/batalha/judge.ts), escrito na L11 do PLANO do laboratório com dono.
+  await expect(palcoDaArena(page)).toHaveAttribute('data-judge-cobre', '')
+}
 
 /** As duas caixas não se cruzam na tela (uma acaba antes de a outra começar, na largura ou na altura). */
 async function semCobrir(de: Locator, sobre: Locator): Promise<boolean> {
