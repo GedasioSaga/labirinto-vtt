@@ -2651,7 +2651,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     com o caminho do deslocamento em `stores/batalha/selos.ts` (o motor do Mover) e virar uma opção liga/desliga na peça.
     (b) O golpe do ataque de oportunidade alcança quem fugiu "da casa de onde ele saiu": o motor e o robô não conferem o
     alcance nele; a mira do mestre na Arena ainda pode perguntar "Fora do alcance, usar mesmo assim?" (a jornada clica nele se
-    aparecer; não conferi se apareceu). (c) O "1 por rodada" é opção de todo gatilho, não fixo no perto (tudo personalizável).
+    aparecer; não conferi se apareceu; **conferido na T1 do bloco 10: na Arena NÃO pergunta**, o Atacar sai direto no Enter, e
+    a jornada agora exige isso). (c) O "1 por rodada" é opção de todo gatilho, não fixo no perto (tudo personalizável).
     (d) O perto não tem o "de quem" (é sempre o andar de um inimigo perto do próprio dono).
   - **Testes (vistos vermelhos antes, com a chamada de `pertoDoAndar` desligada em `somarCaminho`):**
     `components/arena/arenaComoMesa.test.ts` "L7 (PER)" (o teste 3): "AssertionError: expected [] to deeply equal [ [
@@ -2695,7 +2696,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     pelo chão (já existe) e o rumo até um objeto de metal do mapa ("há metal ali?"), que lê os objetos do mapa
     (`lib/mapFile*`, da frente das fechaduras). Dono: `programador-frontend`, depois de a frente das fechaduras fechar (a (c)
     da L7a).
-  - (p) A mira do mestre e a do jogador ainda podem perguntar "Fora do alcance" no ataque de oportunidade (decisão (b)):
+  - (p) A mira do mestre e a do jogador ainda podem perguntar "Fora do alcance" no ataque de oportunidade (decisão (b); na
+    Arena, a do mestre NÃO pergunta, visto na T1 do bloco 10; a do mapa da aventura e a do jogador seguem sem conferir):
     passar `oportunidade` à conta das casas acesas da mira (`components/batalha/MiraDoGolpe.tsx`, `quemSaiAoMandar` em
     `batalhaJanela/espelhoOP.ts`) para o alvo de quem fugiu. Ao jogador, o `ContraParaJogador` não leva a `oportunidade`
     (`net/protocoloDaBatalha.ts:1582`, sem mexer em `protocol.ts`): sem ela, o menu dele não sugere quem fugiu. Dono:
@@ -2716,6 +2718,13 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     a mesa do mestre com mapa e fichas pede o app inteiro; o teste passa pelo mesmo `deslocarToken` do app).
   - Verdes depois: `arenaComoMesa` (17), `roboDoMapa`, `coberturaDoRobo` (os casos do PERTO, do SALTO e da ARMADILHA
     seguem verdes) e `lutaAutomatica.igual` (os hashes iguais, sem mudança): 4 arquivos, 35 testes.
+  - **A jornada `client/e2e/lab-l7-perto.spec.ts` firmada:** a última asserção era `/Bastião Sentinela.*Sombra/` (casaria
+    qualquer linha com os dois nomes) e passa a ser a linha do Atacar, `/Bastião Sentinela usa Mão nua em Sombra
+    \(contra-ataque\): \d+/`. Vista vermelha antes, posta (numa rodada de sonda) antes do ataque: "Error: expect(locator).toBeVisible()
+    failed ... element(s) not found" (:45:119). O "Usar mesmo assim" era opcional: a 2ª rodada o exigiu e ficou vermelha
+    ("TimeoutError: locator.click: Timeout 15000ms exceeded", :49:64): a mira do mestre na Arena não pergunta, o Atacar sai
+    direto ("Bastião Sentinela usa Mão nua em Sombra (contra-ataque): 20 · esperando reação"). Agora a jornada exige que ele
+    NÃO apareça. Verde (Edge, porta 1466, 44,1 s). O print L7-03 foi refeito pela rodada e devolvido ao do commit (a mesma cena).
   - **A L7 fica FEITA** (os itens 1 e 4 da T1 feitos); o resto na nº 14a da fila.
 
 ### L8. Salto e armadilha (SAL, ARM)

@@ -44,14 +44,12 @@ test('na Arena, a Sombra foge de perto do Bastião Sentinela e leva o Atacar for
   const naSombra = page.getByRole('checkbox', { name: /Sombra/ })
   await expect(naSombra, 'o menu sugere quem fugiu').toBeChecked()
   await page.getByRole('button', { name: /Enter/ }).click()
-  // A Sombra está 4 casas longe: a mira do mestre pergunta o alcance (o golpe a alcança da casa de onde ela saiu).
-  const mesmoAssim = page.getByRole('button', { name: 'Usar mesmo assim' })
-  await mesmoAssim.waitFor({ state: 'visible', timeout: 5_000 }).then(
-    () => mesmoAssim.click(),
-    () => undefined,
-  )
   await expect(doContra).toHaveCount(0)
-  await expect(registro.getByRole('listitem').filter({ hasText: /Bastião Sentinela.*Sombra/ }).first()).toBeVisible()
+  // A linha do Atacar fora da vez, e não outra com os dois nomes: o Bastião Sentinela bate com a Mão nua na Sombra.
+  await expect(registro.getByRole('listitem').filter({ hasText: /Bastião Sentinela usa Mão nua em Sombra \(contra-ataque\): \d+/ }).first()).toBeVisible()
+  // A Sombra está 4 casas longe e o golpe a alcança da casa de onde ela saiu (decisão (b) da L7c): a mira do mestre na Arena
+  // não pergunta o alcance (visto na T1 do bloco 10: o Atacar sai direto no Enter).
+  await expect(page.getByRole('button', { name: 'Usar mesmo assim' })).toHaveCount(0)
 })
 
 /** Passa a vez (o botão do mestre) até chegar a de `nome`: a ordem da Arena sai do sorteio. */
