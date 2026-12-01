@@ -149,6 +149,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['pins', ['anotacoes']],
   ['lastSeen', ['tokens']],
   ['tokens', ['tokens']],
+  // FECHADURAS G3b: o selo da porta trancada acima da névoa e das fichas, faixa fixa.
+  ['selosDasPortas', []],
   // BATALHA F3 (Q7): o Judge por cima das fichas e da névoa, faixa fixa.
   ['judge', []],
 ]
@@ -178,7 +180,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'tokens', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'tokens', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')

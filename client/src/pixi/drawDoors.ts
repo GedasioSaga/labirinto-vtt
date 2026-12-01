@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js'
 import type { DoorState, Wall } from '../types/map'
 import { corPropriaDaPorta } from '../lib/corDaPorta'
-import type { TipoDeFechadura } from '../lib/fechaduras/tipos'
+import type { Fechadura, TipoDeFechadura } from '../lib/fechaduras/tipos'
 import {
   CONTORNO_DA_PORTA,
   desenharBatente,
@@ -138,10 +138,7 @@ export function drawDoors(
   const screenPx = 1 / (Number.isFinite(cameraScale) && cameraScale > 0 ? cameraScale : 1)
   const thicknessPixel = pixelGrid(cameraScale, rendererResolution, DOOR_THICKNESS_SCREEN_PX)
   const edgePixel = pixelGrid(cameraScale, rendererResolution, DOOR_EDGE_SCREEN_PX)
-  // O centro se alinha pela caixa de FORA (folha + contorno): com o contorno
-  // centrado na borda, a caixa de fora e a cor de dentro têm a mesma paridade
-  // de pixels, e as duas bordas caem em pixel físico inteiro, nítidas.
-  const outerPixel = { pxPerWorld: thicknessPixel.pxPerWorld, physicalWidth: thicknessPixel.physicalWidth + edgePixel.physicalWidth }
+  const outerPixel = pixelDoMeio(cameraScale, rendererResolution)
   const thickness = strokeWidthInWorld(thicknessPixel)
   const edge = strokeWidthInWorld(edgePixel)
   const outlineWidth = strokeWidthInWorld(pixelGrid(cameraScale, rendererResolution, DOOR_OPEN_OUTLINE_SCREEN_PX))
@@ -166,11 +163,7 @@ export function drawDoors(
     const color = corDaPortaNoMapa(door)
     const secreta = door.secret === true
     const trancadaComCor = door.locked && !secreta && corPropriaDaPorta(door) !== null
-    // O SELO DA FECHADURA (G2 das fechaduras): porta com fechadura, fechada e não secreta. O jogador
-    // nunca recebe `locked` (`fogFilter.ts:withoutLock`), mas só recebe a fechadura enquanto a porta está
-    // trancada: para ele, o selo é o "trancada". O mestre vê o selo também na fechada destrancada (a cor
-    // creme diz que não tranca), e nunca na aberta, onde só sobra o batente.
-    const fechadura = !secreta && (door.locked || !door.open) ? door.fechadura : undefined
+    const fechadura = fechaduraDoSelo(door)
     const cadeado = trancadaComCor && fechadura === undefined
     const ring = trancadaComCor ? lockedRingWidth : 0
     // PORTA DESENHADA (lote 18, `portasDesenhadas.ts`): a parede pinta a folha parada,
@@ -229,6 +222,45 @@ export function drawDoors(
 
     // O selo cobre o meio da porta: o ponto de "por atravessar" volta quando ela destranca.
     if (!secreta && fechadura === undefined && toCross.has(wall.id)) drawToCrossDot(graphics, cx, cy, screenPx, color, animou ? emAnimacao.progresso : filled ? 0 : 1)
+  }
+}
+
+/**
+ * O SELO DA FECHADURA (G2 das fechaduras): porta com fechadura, fechada e não secreta. O jogador nunca recebe
+ * `locked` (`fogFilter.ts:withoutLock`), mas só recebe a fechadura enquanto a porta está trancada: para ele, o selo
+ * é o "trancada". O mestre vê o selo também na fechada destrancada (a cor creme diz que não tranca), e nunca na
+ * aberta, onde só sobra o batente. A regra é uma só para a porta (`drawDoors`) e a camada de cima (`drawSelosDasPortas`).
+ */
+export function fechaduraDoSelo(door: DoorState): Fechadura | undefined {
+  return door.secret !== true && (door.locked || !door.open) ? door.fechadura : undefined
+}
+
+/**
+ * O meio da porta se alinha pela caixa de FORA (folha + contorno): com o contorno centrado na borda, a caixa de fora
+ * e a cor de dentro têm a mesma paridade de pixels, e as duas bordas caem em pixel físico inteiro, nítidas. A camada
+ * do selo de cima usa a mesma conta, então os dois selos caem no mesmo ponto.
+ */
+function pixelDoMeio(cameraScale: number, rendererResolution: number): { pxPerWorld: number; physicalWidth: number } {
+  const thicknessPixel = pixelGrid(cameraScale, rendererResolution, DOOR_THICKNESS_SCREEN_PX)
+  const edgePixel = pixelGrid(cameraScale, rendererResolution, DOOR_EDGE_SCREEN_PX)
+  return { pxPerWorld: thicknessPixel.pxPerWorld, physicalWidth: thicknessPixel.physicalWidth + edgePixel.physicalWidth }
+}
+
+/**
+ * A CAMADA DO SELO ACIMA DA NÉVOA E DAS FICHAS (fechaduras G3b, só na tela do jogador, faixa `selosDasPortas`):
+ * a porta mora sob a névoa, então a metade do selo do lado de lá sumia no escuro, e a ficha encostada na porta o
+ * cobria. Aqui sai só o selo, o MESMO desenho no MESMO ponto do da porta (chapado e opaco: a cópia cai exatamente
+ * em cima). Quem chama já tirou as portas debaixo de um telhado à vista (`portasSemTelhadoPorCima`).
+ */
+export function drawSelosDasPortas(graphics: Graphics, walls: readonly Wall[], cameraScale = 1, rendererResolution = 1): void {
+  graphics.clear()
+  const outerPixel = pixelDoMeio(cameraScale, rendererResolution)
+  for (const wall of walls) {
+    const fechadura = wall.door === null ? undefined : fechaduraDoSelo(wall.door)
+    if (fechadura === undefined || (wall.x1 === wall.x2 && wall.y1 === wall.y2)) continue
+    const cx = alignToPixel((wall.x1 + wall.x2) / 2, outerPixel)
+    const cy = alignToPixel((wall.y1 + wall.y2) / 2, outerPixel)
+    drawSeloDaFechadura(graphics, cx, cy, fechadura.tipo, cameraScale)
   }
 }
 

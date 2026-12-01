@@ -228,6 +228,10 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('pins', ['pino'], ['anotacoes'], SOBRE),
   faixa('lastSeen', ['ficha'], ['tokens'], SOBRE),
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
+  // FECHADURAS G3b (docs/design/fechaduras/PLANO.md): o selo da porta trancada acima da névoa e das fichas, para a
+  // metade do lado de lá não sumir no escuro e a ficha encostada não o cobrir (`pixi/drawDoors.ts:drawSelosDasPortas`).
+  // Fixa: a porta debaixo de um telhado à vista fica sem ele (`lib/telhado/portasDeFora.ts:portasSemTelhadoPorCima`).
+  faixa('selosDasPortas', [], FIXA, SOBRE),
   // BATALHA F3 (Q7): o Judge por cima das fichas e da névoa, sempre visível (`pixi/judgeDoMapa.ts`).
   faixa('judge', [], FIXA, SOBRE),
 ]

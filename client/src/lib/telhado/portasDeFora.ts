@@ -97,6 +97,20 @@ export function portasDeFora(walls: readonly Wall[], salasComTeto: readonly Sala
   return out
 }
 
+/**
+ * FECHADURAS G3b: o selo da porta trancada sobe para uma camada acima da névoa e das fichas (`selosDasPortas`), e
+ * por isso acima dos telhados. Ele não pode furar o telhado: a porta com o meio dentro (ou na borda) de um telhado à
+ * vista fica coberta por ele e sai desta lista, menos a porta de fora (`deFora`, a lista de `portasNoTelhado`), que
+ * já sobe acima do telhado. A porta coberta continua com o selo de baixo, o da própria porta (`drawDoors`).
+ */
+export function portasSemTelhadoPorCima(walls: readonly Wall[], salasVisiveis: readonly SalaComTeto[], deFora: ReadonlySet<string>): Wall[] {
+  return walls.filter((parede) => {
+    if (deFora.has(parede.id)) return true
+    const meio = { x: (parede.x1 + parede.x2) / 2, y: (parede.y1 + parede.y2) / 2 }
+    return !salasVisiveis.some((sala) => pointInPolygonInclusive(meio, sala.points) || pointOnPolygonBorder(meio, sala.points, TOLERANCIA_DA_BORDA))
+  })
+}
+
 /** O jogador vê ou já viu o lado de fora da porta: na visão de agora ou no explorado. */
 export function portaJaVista(
   porta: Pick<PortaDeFora, 'fora'>,

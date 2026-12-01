@@ -23,7 +23,8 @@ import { corposComTextura, espessuraDoMaterial, faixasDaParede, paredeComMateria
 import { computeAlignedGridLines } from '../lib/gridAlign'
 import { roomHasRoof } from '../lib/roomOps'
 import { createTelhadosRenderer, telhadoParaDesenhar, type TelhadosRenderer } from '../pixi/telhadosRenderer'
-import { portasDeFora, portasNoTelhado, salasComTetoDe } from '../lib/telhado/portasDeFora'
+import { portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe, type SalaComTeto } from '../lib/telhado/portasDeFora'
+import { drawSelosDasPortas, fechaduraDoSelo } from '../pixi/drawDoors'
 import type { PlayerHazard } from '../lib/hazards'
 import { drawHazardAreas } from '../pixi/drawHazards'
 import type { PlayerAreaTrigger } from '../lib/areaTriggers'
@@ -1700,6 +1701,13 @@ interface Scene {
   tetosDasPortas: Map<string, readonly RegionPoint[]>
   /** O fade dos telhados andava no quadro anterior: o seguinte ainda refaz as portas (o telhado que acabou de sumir solta a dele). */
   portasNoTelhadoNoFade: boolean
+  /**
+   * FECHADURAS G3b: o selo da porta trancada acima da névoa e das fichas (faixa `selosDasPortas`,
+   * `pixi/drawDoors.ts:drawSelosDasPortas`), menos o da porta debaixo de um telhado à vista. Repinta com as portas de
+   * cima (`redrawPortasNoTelhado`), que já sabem os telhados à vista.
+   */
+  selosDasPortas: Graphics
+  lastSelosDasPortasKey: string | null
   /** Contornos do último avistamento (`lastSeen.ts`): logo abaixo das fichas, sem toque. */
   lastSeen: Container
   lastSeenMemory: LastSeenMemory
@@ -2034,6 +2042,7 @@ function esquecerChavesDoEstilo(scene: Scene): void {
   scene.lastWallsKey = null
   scene.lastRoofsKey = null
   scene.lastPortasNoTelhadoKey = null
+  scene.lastSelosDasPortasKey = null
 }
 
 function redrawFloor(scene: Scene, map: MapData, comTerreno: boolean): void {
@@ -3277,6 +3286,22 @@ function PlayerViewDoCanvas({
    * ou já viu (`lib/telhado/portasDeFora.ts`). Barata: roda a cada quadro
    * enquanto um telhado desbota (`tickPortasNoTelhado`).
    */
+  /**
+   * FECHADURAS G3b: o selo de cada porta trancada com fechadura, acima da névoa e das fichas. As paredes são as da
+   * camada `doors` (já nas camadas visíveis); a debaixo de um telhado à vista fica só com o selo de baixo, e a de fora
+   * dele sobe junto com a cópia da porta. O elemento conta quantos saem (`data-selos-das-portas`), para a jornada.
+   */
+  function redrawSelosDasPortas(scene: Scene, walls: readonly Wall[], tetosAVista: readonly SalaComTeto[], deFora: readonly Wall[], scale: number, res: number): void {
+    const comSelo = walls.filter((w) => w.door !== null && fechaduraDoSelo(w.door) !== undefined)
+    const selos = comSelo.length === 0 ? comSelo : portasSemTelhadoPorCima(comSelo, tetosAVista, new Set(deFora.map((w) => w.id)))
+    const key = JSON.stringify([selos.map((w) => [w.id, w.x1, w.y1, w.x2, w.y2, w.door?.fechadura?.tipo]), scale, res])
+    if (key === scene.lastSelosDasPortasKey) return
+    scene.lastSelosDasPortasKey = key
+    drawSelosDasPortas(scene.selosDasPortas, selos, scale, res)
+    const el = containerRef.current
+    if (el) el.dataset.selosDasPortas = String(selos.length)
+  }
+
   function redrawPortasNoTelhado(scene: Scene): void {
     const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
     // As mesmas paredes da camada `doors` (o recorte devolve o mesmo resultado para a mesma entrada).
@@ -3290,6 +3315,7 @@ function PlayerViewDoCanvas({
     const portas = portasNoTelhado(portasDeFora(walls, salas, currentMap.grid), visiveis, currentVision, currentExplored)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
+    redrawSelosDasPortas(scene, walls, salas.filter((sala) => visiveis.has(sala.id)), portas, scale, res)
     // Mesma receita de chave de `redrawWallsLayer`: a porta que troca `open` muda a chave e anima.
     const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado')])
     if (key === scene.lastPortasNoTelhadoKey) return
@@ -4600,6 +4626,9 @@ function PlayerViewDoCanvas({
       const portasNoTelhado = new Graphics()
       portasNoTelhado.label = 'portasNoTelhado'
       portasNoTelhado.eventMode = 'none'
+      const selosDasPortas = new Graphics()
+      selosDasPortas.label = 'selosDasPortas'
+      selosDasPortas.eventMode = 'none'
       // MODO BATALHA (B5): a grade de batalha acima da névoa e dos telhados, abaixo de pílulas, marcas, pinos e fichas.
       const gradeDaBatalha = criarGradeDaBatalha()
       // CAMPO DE BATALHA: as casas ao alcance e os fios moram no chão da grade (por baixo das fichas).
@@ -4740,6 +4769,8 @@ function PlayerViewDoCanvas({
         // Lembrança abaixo das fichas: a ficha que volta cobre o próprio contorno.
         lastSeen,
         tokens,
+        // FECHADURAS G3b: o selo da porta trancada por cima das fichas e da névoa (o clique passa por ele).
+        selosDasPortas,
         // JUDGE (F3, Q7): por cima das fichas e da névoa, sempre visível; o clique passa por ele (`eventMode = 'none'`).
         judge: judgeDoMapa.camada,
       }))
@@ -5065,6 +5096,8 @@ function PlayerViewDoCanvas({
         lastPortasNoTelhadoKey: null,
         tetosDasPortas: new Map(),
         portasNoTelhadoNoFade: false,
+        selosDasPortas,
+        lastSelosDasPortasKey: null,
         lastSeen,
         lastSeenMemory: EMPTY_LAST_SEEN,
         ghostViews: new Map(),

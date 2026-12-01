@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Graphics } from 'pixi.js'
-import { DOOR_LOCK_BADGE_R_SCREEN_PX, DOOR_LOCKED_COLOR, DOOR_PADLOCK_BODY_W_SCREEN_PX, DOOR_PADLOCK_FILL, drawDoors } from './drawDoors'
+import { DOOR_LOCK_BADGE_R_SCREEN_PX, DOOR_LOCKED_COLOR, DOOR_PADLOCK_BODY_W_SCREEN_PX, DOOR_PADLOCK_FILL, drawDoors, drawSelosDasPortas } from './drawDoors'
 import { TIPOS_DE_FECHADURA, type TipoDeFechadura } from '../lib/fechaduras/tipos'
 import type { DoorState, Wall } from '../types/map'
 
@@ -77,5 +77,30 @@ describe('o selo da fechadura na porta do mapa', () => {
   it('o selo cobre o ponto de "por atravessar" (volta quando a porta destranca)', () => {
     const atravessar = new Set(['p'])
     expect(desenho(desenhar([comFechadura('runas')], 1, atravessar))).toBe(desenho(desenhar([comFechadura('runas')])))
+  })
+})
+
+/**
+ * G3b das fechaduras (docs/design/fechaduras/PLANO.md): na tela da jogadora o selo ganha uma camada própria ACIMA da
+ * névoa e das fichas (faixa `selosDasPortas`). A metade do lado de lá não some no escuro e a ficha encostada não o
+ * cobre. É o MESMO selo, no MESMO ponto: a cópia de cima cai exatamente sobre o da porta.
+ */
+describe('a camada do selo acima da névoa (drawSelosDasPortas)', () => {
+  it('só as portas com selo, no mesmo ponto e tamanho do selo da porta, em qualquer zoom', () => {
+    const aberta = { ...comFechadura('lockpick', { open: true, locked: false }), id: 'aberta' }
+    const secreta = { ...comFechadura('senha', { secret: true }), id: 'secreta' }
+    const semFechadura = { ...porta({}), id: 'sem' }
+    for (const escala of [0.5, 1, 2]) {
+      const g = new Graphics()
+      drawSelosDasPortas(g, [comFechadura('cofre'), aberta, secreta, semFechadura], escala, 1)
+      expect(selos(g)).toEqual(selos(desenhar([comFechadura('cofre')], escala)))
+    }
+  })
+
+  it('repintar limpa os selos de antes (a porta destrancada perde o selo)', () => {
+    const g = new Graphics()
+    drawSelosDasPortas(g, [comFechadura('runas')], 1, 1)
+    drawSelosDasPortas(g, [porta({ locked: false })], 1, 1)
+    expect(selos(g)).toHaveLength(0)
   })
 })

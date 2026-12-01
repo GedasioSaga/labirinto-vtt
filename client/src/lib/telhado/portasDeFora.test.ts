@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createExploration, markRings } from '../exploration'
 import type { Region, RegionPoint, Wall } from '../../types/map'
-import { portaJaVista, portasDeFora, portasNoTelhado, salasComTetoDe } from './portasDeFora'
+import { portaJaVista, portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe } from './portasDeFora'
 
 /**
  * PORTA VISÍVEL POR CIMA DO TELHADO (pedido de 20/10/2026): só a porta "de
@@ -140,5 +140,27 @@ describe('portasNoTelhado — só debaixo de telhado à vista', () => {
 
   it('porta nunca vista: nenhuma', () => {
     expect(portasNoTelhado(portas, new Set(['casa']), [], undefined)).toEqual([])
+  })
+})
+
+/**
+ * FECHADURAS G3b: o selo da porta trancada sobe acima da névoa e das fichas, e por isso acima dos telhados. Ele não
+ * pode furar o telhado: a porta debaixo de um telhado à vista não leva o selo de cima, menos a porta de fora, que já
+ * sobe acima do telhado (`portasNoTelhado`).
+ */
+describe('portasSemTelhadoPorCima: o selo de cima não fura o telhado', () => {
+  const DENTRO = parede('porta-de-dentro', 380, 400, 420, 400)
+  const LONGE = parede('porta-longe', 800, 380, 800, 420)
+
+  it('a porta de dentro da casa com o telhado à vista fica sem o selo de cima; a de longe fica com ele', () => {
+    expect(portasSemTelhadoPorCima([DENTRO, LONGE, PORTA_DA_FRENTE], salasComTetoDe([CASA]), new Set()).map((w) => w.id)).toEqual(['porta-longe'])
+  })
+
+  it('a porta de fora do telhado à vista leva o selo de cima, como a cópia da porta', () => {
+    expect(portasSemTelhadoPorCima([DENTRO, PORTA_DA_FRENTE], salasComTetoDe([CASA]), new Set(['porta-da-frente'])).map((w) => w.id)).toEqual(['porta-da-frente'])
+  })
+
+  it('sem telhado à vista (a ficha entrou e ele sumiu), todas levam', () => {
+    expect(portasSemTelhadoPorCima([DENTRO, PORTA_DA_FRENTE], [], new Set()).map((w) => w.id)).toEqual(['porta-de-dentro', 'porta-da-frente'])
   })
 })
