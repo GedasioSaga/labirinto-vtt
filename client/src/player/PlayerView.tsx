@@ -1884,9 +1884,12 @@ function desenharChaoDaBatalha(scene: Scene): void {
   )
 }
 
-/** CAMPO DE BATALHA: lê de novo o que o chão desenha (o mapa, o campo e as casas da vez) e desenha. */
-function sincronizarChaoDaBatalha(scene: Scene, map: MapData, campo: CampoDaBatalha | null, alcanceDaVez: { tokenId: string; sobra: number } | null): void {
-  const casas = scene.calcularAlcance(map, alcanceDaVez?.tokenId ?? null, alcanceDaVez?.sobra ?? null)
+/**
+ * CAMPO DE BATALHA: lê de novo o que o chão desenha (o mapa, o campo e as casas da vez) e desenha. L7 (MUR): as
+ * `muralhas` que o host mandou ficam fora do alcance, que dá a volta nelas (como a prévia do passo e o host).
+ */
+function sincronizarChaoDaBatalha(scene: Scene, map: MapData, campo: CampoDaBatalha | null, alcanceDaVez: { tokenId: string; sobra: number } | null, muralhas: readonly MuralhaDaZona[] | undefined): void {
+  const casas = scene.calcularAlcance(map, alcanceDaVez?.tokenId ?? null, alcanceDaVez?.sobra ?? null, muralhas)
   scene.chaoDaBatalha = { map, campo, casas }
   desenharChaoDaBatalha(scene)
 }
@@ -4118,7 +4121,7 @@ function PlayerViewDoCanvas({
     if (drag?.kind === 'token') scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(drag.x, drag.y)
     // CAMPO DE BATALHA: as marcas do campo antes do anel da vez (que se põe por fora do anel do lado).
     scene.campo.sincronizar(latestRef.current.campo, scene.tokenViews, currentMap.grid, prefersReducedMotion())
-    sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez)
+    sincronizarChaoDaBatalha(scene, currentMap, latestRef.current.campo, latestRef.current.alcanceDaVez, latestRef.current.muralhas)
     // BATALHA F1: o anel da vez segue a ficha (que pode ter acabado de entrar ou sair da visão).
     syncAnelDaVez(scene, currentMap, latestRef.current.vezTokenId, now)
     // BATALHA F3: o Judge acompanha a ficha da vez (que pode ter acabado de andar, entrar ou sair da visão).
@@ -6148,14 +6151,14 @@ function PlayerViewDoCanvas({
     if (scene) redrawMuralhas(scene)
   }, [muralhas, map.grid, map.gridShape])
 
-  // BATALHA F1: a vez andar só muda o anel, sem redesenhar a cena.
+  // BATALHA F1: a vez andar só muda o anel, sem redesenhar a cena. L7 (MUR): a Muralha que nasce ou acaba refaz o alcance.
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene) return
     scene.campo.sincronizar(campo, scene.tokenViews, latestRef.current.map.grid, prefersReducedMotion())
-    sincronizarChaoDaBatalha(scene, latestRef.current.map, campo, alcanceDaVez)
+    sincronizarChaoDaBatalha(scene, latestRef.current.map, campo, alcanceDaVez, muralhas)
     syncAnelDaVez(scene, latestRef.current.map, vezTokenId, performance.now())
-  }, [vezTokenId, campo, alcanceDaVez])
+  }, [vezTokenId, campo, alcanceDaVez, muralhas])
 
   // BATALHA F3: o Judge que anda, a vez que troca ou a batalha que acaba só mexem nele, sem redesenhar a cena.
   useEffect(() => {

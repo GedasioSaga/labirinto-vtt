@@ -35,7 +35,7 @@ import { criarAlcanceDaBatalha } from './alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
 import { aurasNoMapa, criarAurasDaBatalha } from './drawAuras'
 import { desenharZonasNaCamada, zonasNoMapa } from './drawZonas'
-import { casasDaMuralha } from '../lib/batalha/zona'
+import { casasDaMuralha, muralhasDasZonas } from '../lib/batalha/zona'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarCalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
 import { acoesDaCarta } from '../lib/batalha/golpe'
@@ -2426,7 +2426,10 @@ function PixiCanvasDoContexto({
       const redesenharAlcance = (campo: CampoDaBatalha | null) => {
         if (campo !== null) {
           const vez = alcanceDaVez(campo)
-          ultimasCasas = calcularAlcance(sceneState().map, vez?.tokenId ?? null, vez?.sobra ?? null)
+          const doMapa = sceneState().map
+          // L7 (MUR): a Muralha de pé da cena aberta fica fora do alcance, que dá a volta nela (como o host e a prévia).
+          const zonas = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? doMapa.id]?.turnos.zonas
+          ultimasCasas = calcularAlcance(doMapa, vez?.tokenId ?? null, vez?.sobra ?? null, muralhasDasZonas(zonas))
         }
         const { map } = sceneState()
         // Fase E: com golpe na mira, as casas dele no chão e o alcance de andar some (como no protótipo).
