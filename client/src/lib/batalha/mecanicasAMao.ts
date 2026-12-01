@@ -277,6 +277,8 @@ export interface MudancaDaResposta {
   perfuracao?: number
   /** Kit magnético (E3): a resposta puxa ou empurra o alvo; `null` = esta resposta não move (a Pergunta move em outra). */
   mover?: MoverDaResposta | null
+  /** L10 do laboratório (PCU): o preço da resposta, cobrado com a técnica (`custoDaPergunta`). Ausente = de graça. */
+  custo?: { recurso: 'sp' | 'hp'; valor: number }
 }
 
 /**
@@ -2154,6 +2156,71 @@ export function custoDaMarca(cartao: ChaveDaMecanica | null, respostas: Resposta
   const marca = cartao === null ? null : marcaDoCartao(cartao)
   if (marca === null || marca.quando !== 'pergunta' || marca.pergunta === undefined) return 0
   return respostas?.[marca.pergunta.chave] === RESPOSTA_DE_MARCAR_PAGANDO ? (marca.custoEmSp ?? 0) : 0
+}
+
+/**
+ * L10 do laboratório (PCU): o SP e o HP que as respostas escolhidas da Pergunta na hora custam (somam no custo da
+ * técnica). Sem respostas, ou respostas de graça: 0 e 0. Ex.: o Pacto Variável com "Forte (+20 HP)" = `{ sp: 0, hp: 20 }`.
+ */
+export function custoDaPergunta(cartao: ChaveDaMecanica | null, respostas: RespostasDoPedido | undefined): { sp: number; hp: number } {
+  const custo = { sp: 0, hp: 0 }
+  const mecanica = cartao === null || respostas === undefined ? null : mecanicaDoCartao(cartao)
+  for (const muda of mecanica?.respostasMudam ?? []) {
+    if (muda.custo === undefined || respostas?.[muda.chave] !== muda.valor) continue
+    custo[muda.custo.recurso] += muda.custo.valor
+  }
+  return custo
+}
+
+/**
+ * L10 (PCU): as perguntas com o motivo em cada resposta que quem usa não paga agora: o SP da resposta somado ao da
+ * técnica (`spDaTecnica`) passa do que tem, ou o HP da resposta somado ao da técnica (`hpDaTecnica`) o derrubaria. A mira
+ * apaga essas respostas.
+ */
+export function perguntasComOPreco(perguntas: readonly PerguntaNaHora[], tem: { sp: number | null; hp: number | null }, spDaTecnica: number, hpDaTecnica: number): PerguntaNaHora[] {
+  return perguntas.map((pergunta) => {
+    if (pergunta.tipo !== 'opcoes' || !pergunta.opcoes.some((opcao) => opcao.custo !== undefined)) return pergunta
+    const opcoes = pergunta.opcoes.map((opcao): OpcaoDaPergunta => {
+      const motivo = opcao.custo === undefined ? null : motivoDoPrecoDaResposta(opcao.custo, tem, spDaTecnica, hpDaTecnica)
+      return motivo === null ? opcao : { ...opcao, motivo }
+    })
+    return { ...pergunta, opcoes }
+  })
+}
+
+/**
+ * L10 (PCU, o robô na Esperta): as respostas da técnica com, em cada pergunta de opções, a que soma mais dano (`soma`
+ * das `respostasMudam`) entre as que quem usa paga agora (`perguntasComOPreco`); no empate, a primeira. As outras
+ * perguntas ficam com o padrão (`respostasPadrao`). Sem perguntas: `undefined`. Ex.: o Pacto Variável com 35 de vida e
+ * "Fraco (+10 HP, +20)", "Médio (+20 HP, +45)", "Forte (+40 HP, +100)" = "Médio" (o Forte derrubaria).
+ */
+export function respostasDeMaisDano(cartao: ChaveDaMecanica, tem: { sp: number | null; hp: number | null }, spDaTecnica: number): RespostasDoPedido | undefined {
+  const padrao = respostasPadrao(cartao)
+  if (padrao === undefined) return undefined
+  const mecanica = mecanicaDoCartao(cartao)
+  const respostas: Record<string, string | number> = { ...padrao }
+  for (const pergunta of perguntasComOPreco(perguntasDoCartao(cartao), tem, spDaTecnica, mecanica?.custoEmHp ?? 0)) {
+    if (pergunta.tipo !== 'opcoes') continue
+    const somaDe = (valor: string): number => (mecanica?.respostasMudam ?? []).reduce((soma, regra) => (regra.chave === pergunta.chave && regra.valor === valor ? soma + (regra.soma ?? 0) : soma), 0)
+    let melhor: { valor: string; soma: number } | null = null
+    for (const opcao of pergunta.opcoes) {
+      if (opcao.motivo !== undefined) continue
+      const soma = somaDe(opcao.valor)
+      if (melhor === null || soma > melhor.soma) melhor = { valor: opcao.valor, soma }
+    }
+    if (melhor !== null) respostas[pergunta.chave] = melhor.valor
+  }
+  return respostas
+}
+
+/** L10 (PCU): por que a resposta de preço `custo` não cabe; `null` = cabe. A vida que zeraria não paga (o golpe derrubaria quem usa). */
+export function motivoDoPrecoDaResposta(custo: { recurso: 'sp' | 'hp'; valor: number }, tem: { sp: number | null; hp: number | null }, spDaTecnica: number, hpDaTecnica: number): string | null {
+  if (custo.recurso === 'sp') {
+    const custa = custo.valor + spDaTecnica
+    return tem.sp !== null && tem.sp < custa ? `SP insuficiente: custa ${custa}, você tem ${tem.sp}` : null
+  }
+  const custa = custo.valor + hpDaTecnica
+  return tem.hp !== null && tem.hp <= custa ? `A vida não paga: custa ${custa} de HP, você tem ${tem.hp}` : null
 }
 
 /** D10: a forma ligada (`cartoesLigados`) que marca a cada acerto do dono, a primeira, com o id e o nome dela; `null` = nenhuma. */

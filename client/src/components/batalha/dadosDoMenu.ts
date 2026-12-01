@@ -31,7 +31,7 @@ import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preench
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
-import { alvoTemOPedido, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
+import { alvoTemOPedido, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
@@ -70,9 +70,9 @@ import {
 import { danoFinal, danoQueChega, saidasDaRolagem } from '../../lib/batalha/reacao'
 import { blocosEntreTokens, ordenarAlvosDaMira } from '../../lib/batalha/ordemDosAlvos'
 import type { CartaParaJogador, CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
-import { NOME_DO_TEXTO_DE_ANTES, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
+import { NOME_DO_TEXTO_DE_ANTES, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
+import { recursoDeVida, recursoDoCusto, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import type { ContextoDosRequisitos } from '../../lib/batalha/requisitos/contexto'
 import { TIPOS_DE_ARMA } from '../../lib/itens/modelo'
 import { tipoDaVaga, type AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
@@ -1110,7 +1110,12 @@ function golpeDaTecnica(
   // L4 (ACU): mais as perguntas das subidas do acumulador ("O alvo tem algo magnético?"), só na ficha de jogador.
   const perguntas = [...perguntasComAsFormas(perguntasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), ligadasNoMenu(personagem, requisitos, golpeDoBonus(tecnica.cartao, arma))), id, personagem.cartoesAtivos), ...perguntasDasSubidasNoMenu(personagem, { id: tecnica.cartao.id, nome: tecnica.cartao.nome })]
   if (perguntas.length > 0) {
-    golpe.perguntas = perguntas
+    // L10 (PCU): a resposta que custa mais do que quem usa tem (SP) ou que a vida não paga (HP) fica apagada, com o motivo.
+    const spDoSistema = recursoDoCusto(sistema, 'sp')
+    const hpDoSistema = recursoDeVida(sistema)
+    const tem = { sp: spDoSistema === null ? null : numeroDaFicha(personagem.recursos, spDoSistema.id), hp: hpDoSistema === null ? null : numeroDaFicha(personagem.recursos, hpDoSistema.id) }
+    const spDaTecnica = tecnica.custo !== undefined && tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
+    golpe.perguntas = perguntasComOPreco(perguntas, tem, spDaTecnica, mecanica?.custoEmHp ?? 0)
     const ctxDaFormula = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores: combate?.acumuladores }
     golpe.respostasMudam = (mecanicaDoCartao(tecnica.cartao)?.respostasMudam ?? []).map((regra) => ({
       chave: regra.chave,
@@ -1825,8 +1830,9 @@ export interface SaidaNaTela {
  * `tiradas` (F2, fatia A) = as que os selos de quem reage tiram (Aéreo). F2
  * (revisão da fatia E): o Marcado só esquiva se o dado da esquiva também deixa (`saidasDaRolagem`).
  */
-export function saidasNaTela(rolagem: Pick<RolagemDaReacao, 'd20' | 'modificador' | 'total' | 'd20DaEsquiva'>, dano: number | null, tiradas: readonly SaidaDaReacao[] = []): SaidaNaTela[] {
-  return saidasDaRolagem(rolagem).filter((saida) => !tiradas.includes(saida)).map((saida) => ({ saida, rotulo: TEXTO_DA_SAIDA[saida].botao, dano: dano === null ? null : danoFinal(dano, saida) }))
+export function saidasNaTela(rolagem: Pick<RolagemDaReacao, 'd20' | 'modificador' | 'total' | 'd20DaEsquiva' | 'critaAte' | 'critico'>, dano: number | null, tiradas: readonly SaidaDaReacao[] = []): SaidaNaTela[] {
+  // L10 (CRI): a faixa e o multiplicador do crítico desta rolagem (a Marca, o Ataca com).
+  return saidasDaRolagem(rolagem).filter((saida) => !tiradas.includes(saida)).map((saida) => ({ saida, rotulo: TEXTO_DA_SAIDA[saida].botao, dano: dano === null ? null : danoFinal(dano, saida, rolagem.critico) }))
 }
 
 /** A palavra grande sobre o número do dano; `null` = só o número. */

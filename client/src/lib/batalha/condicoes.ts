@@ -1,4 +1,4 @@
-import type { AcoesDaCondicaoNoSelo, GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, SeloDoGolpe, VantagemDoDado } from './combate'
+import type { AcoesDaCondicaoNoSelo, CriticoDoSelo, GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, SeloDoGolpe, VantagemDoDado } from './combate'
 import type { AlcanceDoSelo } from './mecanica/modelo'
 import { condicaoDaFabricaDoSelo, condicaoDasFichasDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
 import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
@@ -519,12 +519,44 @@ export function atacaComNaReacao(selosDeQuemBate: readonly SeloQueAtaca[] | unde
       if (fatos === undefined ? ataque.se !== undefined : !golpeVale(ataque.se, fatos)) continue
       // L6 (PRO, o Provocar leve): "contra quem não é quem pôs". Sem saber quem reage, não vale (como o filtro sem os fatos).
       if (ataque.naoQuemPos === true && (quemReagePersonagemId === undefined || (selo.posPor !== undefined && selo.posPor === quemReagePersonagemId))) continue
+      // L10 (CRI): o Ataca com 'normal' só muda o crítico (`criticoDaReacao`).
+      if (ataque.faz === 'normal') continue
       saldo += ataque.faz === 'desvantagem' ? 1 : -1
       if (!nomes.includes(selo.nome)) nomes.push(selo.nome)
     }
   }
   if (saldo === 0) return null
   return { vantagem: saldo > 0 ? 'vantagem' : 'desvantagem', nomes }
+}
+
+/**
+ * L10 do laboratório (CRI): o crítico da reação contra `golpe`. Vale a Marca de quem reage que o golpe aproveita (a mesma
+ * conta da vantagem da marca, `marcaValeNoGolpe`) e o Ataca com de quem bate que passa no filtro (a mesma de
+ * `atacaComNaReacao`). Várias juntas: fica a faixa maior e o multiplicador maior. Nada muda = `null` (crita só com o 1,
+ * x`MULTIPLICADOR_DO_CRITICO`). Ex.: a marca "crita com 1 a 3, x2" = `{ critaAte: 3, critico: 2 }`.
+ */
+export function criticoDaReacao(selos: readonly (SeloComARegra & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaDe' | 'marcaSo'>>)[] | undefined, golpe: Partial<Pick<GolpeDaBatalha, 'fatos' | 'atacantePersonagemId'>>, selosDeQuemBate?: readonly SeloQueAtaca[], quemReagePersonagemId?: string | null): CriticoDoSelo | null {
+  const achados: CriticoDoSelo[] = []
+  for (const selo of selos ?? []) {
+    const daMarca = regrasDoSelo(selo)?.marcaCritico
+    if (selo.marca === true && daMarca !== undefined && marcaValeNoGolpe(selo, golpe)) achados.push(daMarca)
+  }
+  for (const selo of selosDeQuemBate ?? []) {
+    for (const ataque of regrasDoSelo(selo)?.atacaCom ?? []) {
+      if (ataque.critaAte === undefined && ataque.critico === undefined) continue
+      if (golpe.fatos === undefined ? ataque.se !== undefined : !golpeVale(ataque.se, golpe.fatos)) continue
+      if (ataque.naoQuemPos === true && (quemReagePersonagemId === undefined || (selo.posPor !== undefined && selo.posPor === quemReagePersonagemId))) continue
+      achados.push(ataque)
+    }
+  }
+  let critaAte: number | undefined
+  let critico: number | undefined
+  for (const achado of achados) {
+    if (achado.critaAte !== undefined) critaAte = Math.max(critaAte ?? 1, achado.critaAte)
+    if (achado.critico !== undefined) critico = Math.max(critico ?? 0, achado.critico)
+  }
+  if (critaAte === undefined && critico === undefined) return null
+  return { ...(critaAte === undefined ? {} : { critaAte }), ...(critico === undefined ? {} : { critico }) }
 }
 
 /**

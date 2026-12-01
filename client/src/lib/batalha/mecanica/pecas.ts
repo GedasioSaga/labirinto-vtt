@@ -179,7 +179,20 @@ export interface RespostaDaPeca {
    * técnica cuja Pergunta move em alguma resposta, a resposta sem `mover` tira o Mover do golpe.
    */
   mover?: MoverDaResposta
+  /**
+   * L10 do laboratório (PCU): a resposta custa +N de SP ou de HP, cobrado com a técnica (soma no custo dela). A que quem
+   * usa não paga fica apagada na mira, e o host a recusa. Ausente = de graça, como antes. Versão 13.
+   */
+  custo?: CustoDaResposta
 }
+
+/** L10 (PCU): o preço de uma resposta da Pergunta. */
+export interface CustoDaResposta {
+  recurso: 'sp' | 'hp'
+  valor: number
+}
+/** L10 (PCU): o teto do preço de uma resposta. */
+export const CUSTO_DA_RESPOSTA_MAX = 999
 
 /** Kit magnético (E3): o deslocamento que a resposta da Pergunta escolhe. */
 export interface MoverDaResposta {
@@ -949,7 +962,7 @@ function atributo(valor: unknown, onde: string): string {
 
 function resposta(valor: unknown, onde: string): RespostaDaPeca {
   const peca = registro(valor, onde)
-  soChaves(peca, ['nome', 'bate', 'dano', 'condicao', 'perfuracao', 'mover'], onde)
+  soChaves(peca, ['nome', 'bate', 'dano', 'condicao', 'perfuracao', 'mover', 'custo'], onde)
   const lida: RespostaDaPeca = { nome: texto(peca.nome, NOME_CURTO_MAX, `${onde} (nome)`), dano: inteiro(peca.dano ?? 0, -200, 200, `${onde} (dano)`), perfuracao: inteiro(peca.perfuracao ?? 0, 0, 100, `${onde} (% que passa do Escudo)`) }
   if (peca.bate !== undefined) lida.bate = umDe(peca.bate, BATIDAS, `${onde} (como bate)`)
   if (peca.condicao !== undefined) lida.condicao = condicao(peca.condicao, onde)
@@ -957,6 +970,12 @@ function resposta(valor: unknown, onde: string): RespostaDaPeca {
     const mover = registro(peca.mover, `${onde} (move)`)
     soChaves(mover, ['rumo', 'casas'], `${onde} (move)`)
     lida.mover = { rumo: umDe(mover.rumo, ['longe', 'perto'] as const, `${onde} (puxa ou empurra)`), casas: inteiro(mover.casas, 1, CASAS_DO_MOVER_MAX, `${onde} (casas)`) }
+  }
+  // L10 (PCU): o preço da resposta.
+  if (peca.custo !== undefined) {
+    const custo = registro(peca.custo, `${onde} (custo)`)
+    soChaves(custo, ['recurso', 'valor'], `${onde} (custo)`)
+    lida.custo = { recurso: umDe(custo.recurso, ['sp', 'hp'] as const, `${onde} (custo em)`), valor: inteiro(custo.valor, 1, CUSTO_DA_RESPOSTA_MAX, `${onde} (quanto custa)`) }
   }
   return lida
 }

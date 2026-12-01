@@ -166,11 +166,11 @@ export type PecaDaCondicao =
   | { tipo: 'bloqueio'; itens: Readonly<Partial<Record<BloqueioDaCondicao, true>>>; desviaTira?: readonly ReacaoQueONaoDesviaTira[]; alvoMas?: AlvoMasDoBloqueio }
   | { tipo: 'danoCura'; recV?: number; recTipo?: TipoDeDano; cauV?: number; curaV?: number; cddV?: number; emNumero?: LinhasEmNumero; guarda?: GuardaDaCondicao }
   | { tipo: 'gatilho'; gatilho: GatilhoDaCondicao }
-  | { tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean; vantagem?: true; so?: ValeEmDoGolpe }
+  | ({ tipo: 'marca'; mult: number; quem: 'todos' | 'quemPos'; sai: boolean; desvDesv: boolean; vantagem?: true; so?: ValeEmDoGolpe } & CriticoDaPecaDaCondicao)
   | { tipo: 'aura'; casas: number; quem: 'aliados' | 'inimigos' | 'todos'; cond: string; espalha?: true }
   | { tipo: 'contra'; apaga: readonly string[]; impede: boolean }
   | { tipo: 'anula'; exceto?: ExcecaoDoAnula; corte?: CorteDoAnula; so?: ValeEmDoGolpe }
-  | { tipo: 'ataque'; faz: 'desvantagem' | 'vantagem'; se?: ValeEmDoGolpe; naoQuemPos?: true }
+  | ({ tipo: 'ataque'; faz: 'desvantagem' | 'vantagem' | 'normal'; se?: ValeEmDoGolpe; naoQuemPos?: true } & CriticoDaPecaDaCondicao)
   | { tipo: 'deslocamento'; porcento: number; se?: { etiqueta: string } }
   | { tipo: 'acoes'; simples?: number; bonus?: number; mov?: number }
   | { tipo: 'agarra'; segura?: string; arrasta?: true; soltaAoCair?: true; soltaComDano?: number }
@@ -318,7 +318,22 @@ export const FAZ_DO_ATRIBUTO: readonly PecaDoAtributo['faz'][] = ['tira', 'soma'
 export const CONTA_DO_ATRIBUTO: readonly PecaDoAtributo['conta'][] = ['fixo', 'pct']
 export const RITMOS_DO_ATRIBUTO: readonly PecaDoAtributo['ritmo'][] = ['umaVez', 'cada', 'aPartir']
 export const QUEM_DA_MARCA: readonly PecaDaCondicaoDa<'marca'>['quem'][] = ['todos', 'quemPos']
-export const FAZ_DO_ATAQUE: readonly PecaDaCondicaoDa<'ataque'>['faz'][] = ['desvantagem', 'vantagem']
+export const FAZ_DO_ATAQUE: readonly PecaDaCondicaoDa<'ataque'>['faz'][] = ['desvantagem', 'vantagem', 'normal']
+
+/**
+ * L10 do laboratório (CRI): o crítico da Marca e do Ataca com. `critaAte` = o alvo crita com o d20 natural de 1 a N
+ * (de 2 a `CRITA_ATE_MAX`; ausente = só o 1, como sempre); `critico` = o crítico vale xM (de `CRITICO_VEZES_MIN` a
+ * `CRITICO_VEZES_MAX`; ausente = o x1,5 de sempre). Cada um é uma opção liga/desliga da peça. Na Marca, vale no golpe
+ * que aproveita a marca; no Ataca com, no golpe de quem tem que passa no filtro. Quem lê é `criticoDaReacao`
+ * (lib/batalha/condicoes.ts).
+ */
+export interface CriticoDaPecaDaCondicao {
+  critaAte?: number
+  critico?: number
+}
+export const CRITA_ATE_MAX = 10
+export const CRITICO_VEZES_MIN = 2
+export const CRITICO_VEZES_MAX = 5
 export const QUEM_DA_AURA: readonly PecaDaCondicaoDa<'aura'>['quem'][] = ['aliados', 'inimigos', 'todos']
 export const MODOS_DO_PRAZO: readonly ModoDoPrazo[] = ['turnos', 'proximoGolpe', 'ateTirar', 'batalha']
 export const DE_NOVO_DA_CONDICAO: readonly DeNovoDaCondicao[] = ['renova', 'pilha', 'nada']

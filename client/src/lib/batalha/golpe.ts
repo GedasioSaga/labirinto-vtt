@@ -38,6 +38,7 @@ import {
   type PedidoDeAcao,
   type PedidoDeAlvo,
   type RolagemDaReacao,
+  type CriticoDoSelo,
   type SaidaDaReacao,
   type SeloDoGolpe,
   type SeloPedido,
@@ -89,6 +90,8 @@ import {
   chavesDoDono,
   contaQuemOViuLutar,
   custoDaMarca,
+  custoDaPergunta,
+  motivoDoPrecoDaResposta,
   extraDeTodoGolpe,
   cartoesLigados,
   golpesSaoOverload,
@@ -1519,7 +1522,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   if (novosQueViram.length > 0) combateNovo = { ...combateNovo, viramLutar: [...viram, ...novosQueViram] }
   if (gasta && combateNovo.carga !== 0) combateNovo = { ...combateNovo, carga: 0 }
   // Rework das habilidades (D10): o SP do "Sim" do "Marcar?" da técnica soma no de todo golpe (o Electro, o elemento do Imbuir).
-  const custoEmSp = deTodoGolpe.custoEmSp + (pedido.tipo === 'habilidade' && tecnica !== null ? custoDaMarca(tecnica.cartao, respostas) : 0)
+  // L10 (PCU): e o preço das respostas da Pergunta na hora (o SP soma aqui; o HP, no custo em HP da técnica, abaixo).
+  const daPergunta = pedido.tipo === 'habilidade' && tecnica !== null ? custoDaPergunta(tecnica.cartao, respostas) : { sp: 0, hp: 0 }
+  const custoEmSp = deTodoGolpe.custoEmSp + (pedido.tipo === 'habilidade' && tecnica !== null ? custoDaMarca(tecnica.cartao, respostas) : 0) + daPergunta.sp
   // Conserto das fichas F1 (+10 SP por vez): o SP do Electro também conta como gasto.
   if (custoEmSp > 0 && combateNovo.gastouSp !== true) combateNovo = { ...combateNovo, gastouSp: true }
   // R6: o Atacar da vez marca o gasto (libera o ataque adicional da forma); o adicional não gasta a Simples e conta na rodada.
@@ -1531,7 +1536,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // F2 (revisão da fatia F): todo golpe da vez marca que golpeou (a técnica livre devolve o gasto igual; a Doença das Trevas lê isto).
   const gastoDoGolpe: GastoDaVez | null = gasto === null ? null : pedido.tipo === 'atacar' ? { ...gasto, atacou: true, golpeou: true } : { ...gasto, golpeou: true }
   // L3 (FORA): a ação fora da vez "de graça" não cobra nada (o SP, o HP da técnica, o "Sim" do Marcar?).
-  const custo = contra?.deGraca === true || personagem === null || sistema === null ? [] : [...custosDoGolpe(tecnica?.custo ?? null, custoEmSp).flatMap((parte) => ajustesDoCusto(personagem, sistema, parte)), ...ajustesDoHpQueCusta(personagem, sistema, mecanica)]
+  const custo = contra?.deGraca === true || personagem === null || sistema === null ? [] : [...custosDoGolpe(tecnica?.custo ?? null, custoEmSp).flatMap((parte) => ajustesDoCusto(personagem, sistema, parte)), ...ajustesDoHpQueCusta(personagem, sistema, mecanica, daPergunta.hp)]
   const lancado: GolpeLancado = {
     golpe,
     resolvidos: alvos.filter((alvo) => alvo.danoFinal !== undefined),
@@ -1814,8 +1819,16 @@ function motivoDasRespostasDoPedido(ctx: ContextoDoGolpe, cartao: ChaveDaMecanic
   // L4 (ACU): as respostas às perguntas das subidas do acumulador ("acu.") são da ficha, não da técnica.
   const motivo = motivoDasRespostasDoGolpe(cartao, cartoes, respostas, ligadas) ?? motivoDasRespostasDasSubidas(ctx.personagem, respostas)
   if (motivo !== null || ctx.personagem === null || ctx.sistema === null) return motivo
-  // D10: o SP do "Sim" do "Marcar?" soma no do extra.
-  const custoEmSp = extraDeTodoGolpe(cartoes, respostas, ligadas).custoEmSp + custoDaMarca(cartao, respostas)
+  // L10 (PCU): o HP da resposta da Pergunta, somado ao da técnica, não pode derrubar quem usa (a mira a apaga).
+  const daPergunta = custoDaPergunta(cartao, respostas)
+  if (daPergunta.hp > 0) {
+    const vida = recursoDeVida(ctx.sistema)
+    const hpDaTecnica = (cartao === null ? null : mecanicaDoCartao(cartao))?.custoEmHp ?? 0
+    const naoPaga = vida === null ? null : motivoDoPrecoDaResposta({ recurso: 'hp', valor: daPergunta.hp }, { sp: null, hp: numeroDaFicha(ctx.personagem.recursos, vida.id) }, 0, hpDaTecnica)
+    if (naoPaga !== null) return naoPaga
+  }
+  // D10: o SP do "Sim" do "Marcar?" soma no do extra. L10 (PCU): e o das respostas da Pergunta.
+  const custoEmSp = extraDeTodoGolpe(cartoes, respostas, ligadas).custoEmSp + custoDaMarca(cartao, respostas) + daPergunta.sp
   const sp = custoEmSp > 0 ? recursoDoCusto(ctx.sistema, 'sp') : null
   if (sp === null) return null
   const custa = custosDoGolpe(custoDaTecnica, custoEmSp).reduce((soma, parte) => (parte.tipo === 'valor' && parte.recurso === 'sp' ? soma + parte.valor : soma), 0)
@@ -1855,9 +1868,10 @@ function valorNaFichaDe(personagem: Personagem, sistema: SistemaDeRpg): (formula
 }
 
 /** F2 (fatia B): o HP que a técnica custa sempre (Sai Dai Rin: 200), pelo mesmo ajuste do custo. Sem mecânica: nada. */
-function ajustesDoHpQueCusta(personagem: Personagem, sistema: SistemaDeRpg, mecanica: MecanicaAMao | null): Ajuste[] {
-  const valor = mecanica?.custoEmHp
-  return valor === undefined ? [] : ajustesDoCusto(personagem, sistema, { tipo: 'valor', recurso: 'hp', valor, porTurno: false })
+function ajustesDoHpQueCusta(personagem: Personagem, sistema: SistemaDeRpg, mecanica: MecanicaAMao | null, daPergunta = 0): Ajuste[] {
+  // L10 (PCU): o HP da resposta da Pergunta soma no da técnica num ajuste só (dois ajustes do mesmo recurso, o 2º apagaria o 1º).
+  const valor = (mecanica?.custoEmHp ?? 0) + daPergunta
+  return valor <= 0 ? [] : ajustesDoCusto(personagem, sistema, { tipo: 'valor', recurso: 'hp', valor, porTurno: false })
 }
 
 /** A bala como o golpe a guarda: o efeito cortado para caber no registro, e só quando há. */
@@ -1893,12 +1907,15 @@ function comAlvo(golpe: GolpeDaBatalha, tokenId: string, mudar: (alvo: AlvoDoGol
  * golpe. `d20DaEsquiva` (F2, revisão da fatia E: o alvo Marcado) = o dado que
  * vale para Esquivar e Contra-atacar.
  */
-export function rolarReacao(golpe: GolpeDaBatalha, tokenId: string, modificador: number, d20: number, vantagem?: VantagemNaRolagem, d20DaEsquiva?: number): GolpeDaBatalha {
+export function rolarReacao(golpe: GolpeDaBatalha, tokenId: string, modificador: number, d20: number, vantagem?: VantagemNaRolagem, d20DaEsquiva?: number, critico?: CriticoDoSelo | null): GolpeDaBatalha {
   return comAlvo(golpe, tokenId, (alvo) => {
     if (alvo.danoFinal !== undefined || !alvo.podeReagir) return null
     const rolagem: RolagemDaReacao = { d20, modificador, total: d20 + modificador, vezes: (alvo.rolagem?.vezes ?? 0) + 1 }
     if (vantagem !== undefined) rolagem.vantagem = vantagem
     if (d20DaEsquiva !== undefined) rolagem.d20DaEsquiva = d20DaEsquiva
+    // L10 (CRI): a faixa e o multiplicador do crítico desta reação (`criticoDaReacao`) ficam na rolagem.
+    if (critico?.critaAte !== undefined) rolagem.critaAte = critico.critaAte
+    if (critico?.critico !== undefined) rolagem.critico = critico.critico
     return { ...alvo, rolagem }
   })
 }
@@ -1911,7 +1928,7 @@ export function rolarReacao(golpe: GolpeDaBatalha, tokenId: string, modificador:
 export function resolverAlvo(golpe: GolpeDaBatalha, tokenId: string, saida: SaidaDaReacao): GolpeDaBatalha {
   return comAlvo(golpe, tokenId, (alvo) => {
     if (alvo.danoFinal !== undefined) return null
-    return { ...alvo, saida, danoFinal: alvo.dano === null ? 0 : danoFinal(alvo.dano, saida) }
+    return { ...alvo, saida, danoFinal: alvo.dano === null ? 0 : danoFinal(alvo.dano, saida, alvo.rolagem?.critico) }
   })
 }
 

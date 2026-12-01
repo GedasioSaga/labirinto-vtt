@@ -34,6 +34,7 @@ import {
   type PrazoDaCondicao,
   type SaidaDaCondicao,
   type TipoDeDano,
+  type CriticoDaPecaDaCondicao,
 } from './modelo'
 
 /**
@@ -282,9 +283,11 @@ function fraseDaMarca(peca: PecaDaCondicaoDa<'marca'>): PedacoDaFrase[] {
   const dano = peca.mult > 1 ? [corrido('O próximo golpe nele dá '), pintado(`${peca.mult}× o dano`, 'dano')] : [corrido(peca.vantagem === true ? 'O próximo golpe nele' : 'O próximo golpe nele dá o dano normal')]
   const vantagem = peca.vantagem === true ? `${peca.mult > 1 ? ' e' : ''} sai com vantagem (ele reage com desvantagem)` : ''
   const so = peca.so === undefined ? '' : `, ${fraseDoValeEm(peca.so)}`
+  // L10 (CRI): "; nesse golpe, o alvo crita com o d20 de 1 a 3, e o crítico vale x2".
+  const critico = textoDoCritico(peca)
   return [
     ...dano,
-    corrido(`${vantagem}${so}${peca.quem === 'quemPos' ? ', só para quem pôs' : ''}${peca.sai ? '; a marca sai com esse golpe' : ''}${peca.desvDesv ? '. Desvia com desvantagem' : ''}.`),
+    corrido(`${vantagem}${so}${peca.quem === 'quemPos' ? ', só para quem pôs' : ''}${critico === '' ? '' : `; nesse golpe, ${critico}`}${peca.sai ? '; a marca sai com esse golpe' : ''}${peca.desvDesv ? '. Desvia com desvantagem' : ''}.`),
   ]
 }
 
@@ -318,7 +321,18 @@ function fraseDoAnula(peca: PecaDaCondicaoDa<'anula'>): PedacoDaFrase[] {
 function fraseDoAtaque(peca: PecaDaCondicaoDa<'ataque'>): PedacoDaFrase[] {
   // L6 (PRO, o Provocar leve): "contra quem não é quem pôs".
   const contra = peca.naoQuemPos === true ? ' contra quem não é quem pôs' : ''
-  return [corrido('Ataca com '), pintado(peca.faz, 'selo'), corrido(`${peca.se === undefined ? '' : ` ${fraseDoValeEm(peca.se)}`}${contra} (o alvo reage com ${peca.faz === 'desvantagem' ? 'vantagem' : 'desvantagem'}).`)]
+  const filtro = `${peca.se === undefined ? '' : ` ${fraseDoValeEm(peca.se)}`}${contra}`
+  // L10 (CRI): "Ataca normal; o alvo crita com o d20 de 1 a 3, e o crítico vale x2."
+  const critico = textoDoCritico(peca)
+  if (peca.faz === 'normal') return [corrido(`Ataca normal${filtro}`), corrido(critico === '' ? '.' : `; ${critico}.`)]
+  return [corrido('Ataca com '), pintado(peca.faz, 'selo'), corrido(`${filtro} (o alvo reage com ${peca.faz === 'desvantagem' ? 'vantagem' : 'desvantagem'})${critico === '' ? '' : `; ${critico}`}.`)]
+}
+
+/** L10 (CRI): "o alvo crita com o d20 de 1 a 3, e o crítico vale x2"; nada ligado = vazio. */
+export function textoDoCritico(critico: CriticoDaPecaDaCondicao): string {
+  const faixa = critico.critaAte === undefined ? '' : `o alvo crita com o d20 de 1 a ${critico.critaAte}`
+  const vezes = critico.critico === undefined ? '' : `o crítico vale x${critico.critico}`
+  return faixa !== '' && vezes !== '' ? `${faixa}, e ${vezes}` : faixa + vezes
 }
 
 /** L6 (ACO): "+1 Simples, −1 Bônus" (as linhas ligadas, com o sinal); nenhuma = vazio. */

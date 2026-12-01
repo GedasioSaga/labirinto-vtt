@@ -4,6 +4,7 @@ import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { Caixa, Frase, Numero, Segmentos, Texto } from '../../../batalha/editor/pecas/controlesDaPeca'
 import { FiltroDoGolpe } from '../../../batalha/editor/pecas/ValeEmDoMedidor'
 import type { PropsDaPecaDaCondicao } from '../registro'
+import { CriticoDaPeca } from './CriticoDaPeca'
 import './estilo'
 import { QUEM_DA_MARCA_NA_TELA } from './vocabulario'
 
@@ -65,6 +66,8 @@ export function PecaMarca({ peca, aoMudar }: PropsDaPecaDaCondicao<'marca'>) {
         <Caixa rotulo="A marca sai com esse golpe" marcado={peca.sai} onChange={(sai) => aoMudar({ ...peca, sai })} />
         <Caixa rotulo="Quem tem desvia com desvantagem" marcado={peca.desvDesv} onChange={(desvDesv) => aoMudar({ ...peca, desvDesv })} />
       </Frase>
+      {/* L10 do laboratório (CRI): no golpe que aproveita a marca. */}
+      <CriticoDaPeca peca={peca} aoMudar={aoMudar} />
     </>
   )
 }

@@ -713,7 +713,8 @@ function avisoAoCairDe(peca: PecaGatilho): string | null {
 function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV1): void {
   switch (peca.tipo) {
     case 'pergunta': {
-      const perguntas = peca.perguntas.map((pergunta, i): PerguntaNaHora => ({ chave: chaveDaPerguntaDaPeca(i), texto: pergunta.texto, para: 'quemUsa', tipo: 'opcoes', opcoes: pergunta.respostas.map((resposta) => ({ valor: resposta.nome, rotulo: resposta.nome })) }))
+      // L10 (PCU): a resposta que custa diz o preço no rótulo ("Forte (+20 HP)") e o leva para a mira apagar a que não cabe.
+      const perguntas = peca.perguntas.map((pergunta, i): PerguntaNaHora => ({ chave: chaveDaPerguntaDaPeca(i), texto: pergunta.texto, para: 'quemUsa', tipo: 'opcoes', opcoes: pergunta.respostas.map((resposta) => (resposta.custo === undefined ? { valor: resposta.nome, rotulo: resposta.nome } : { valor: resposta.nome, rotulo: `${resposta.nome} (+${resposta.custo.valor} ${resposta.custo.recurso === 'sp' ? 'SP' : 'HP'})`, custo: resposta.custo })) }))
       const mudam = peca.perguntas.flatMap((pergunta, i) =>
         pergunta.respostas.flatMap((resposta): MudancaDaResposta[] => {
           const muda: MudancaDaResposta = { chave: chaveDaPerguntaDaPeca(i), valor: resposta.nome }
@@ -724,6 +725,8 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
           if (resposta.bate !== undefined) muda.bate = resposta.bate
           // Kit magnético (E3): na pergunta que move em alguma resposta, a resposta que não move tira o Mover (`null`).
           if (pergunta.respostas.some((outra) => outra.mover !== undefined)) muda.mover = resposta.mover === undefined ? null : { rumo: resposta.mover.rumo, casas: resposta.mover.casas }
+          // L10 (PCU): o preço da resposta, cobrado com a técnica (`custoDaPergunta`).
+          if (resposta.custo !== undefined) muda.custo = { recurso: resposta.custo.recurso, valor: resposta.custo.valor }
           return Object.keys(muda).length > 2 ? [muda] : []
         }),
       )

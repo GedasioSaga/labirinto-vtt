@@ -1,5 +1,5 @@
 import type { TipoQueBate } from '../../../../lib/batalha/mecanica/modelo'
-import { CASAS_DO_MOVER_MAX, NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, type PerguntaDaPeca, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
+import { CASAS_DO_MOVER_MAX, CUSTO_DA_RESPOSTA_MAX, NOME_CURTO_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MAX, RESPOSTAS_POR_PERGUNTA_MIN, TEXTO_DA_PERGUNTA_MAX, type PerguntaDaPeca, type RespostaDaPeca } from '../../../../lib/batalha/mecanica/pecas'
 import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Campo, EscolherCondicao, Escolher, Frase, Mais, Nota, Numero, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import type { PropsDaPeca } from './registro'
@@ -15,6 +15,15 @@ const OPCOES_DE_MOVER: readonly OpcaoDaPeca<'perto' | 'longe' | typeof NAO_MOVE>
   { valor: NAO_MOVE, rotulo: 'não move' },
   { valor: 'perto', rotulo: 'puxa' },
   { valor: 'longe', rotulo: 'empurra' },
+]
+
+/** L10 (PCU): "de graça" = a resposta sem `custo`; ligar o custo começa em 10. */
+const DE_GRACA = 'deGraca'
+const CUSTO_DE_PARTIDA = 10
+const OPCOES_DE_CUSTO: readonly OpcaoDaPeca<'sp' | 'hp' | typeof DE_GRACA>[] = [
+  { valor: DE_GRACA, rotulo: 'de graça' },
+  { valor: 'sp', rotulo: 'custa SP a mais' },
+  { valor: 'hp', rotulo: 'custa HP a mais' },
 ]
 
 function respostaNova(usados: readonly string[]): RespostaDaPeca {
@@ -80,6 +89,19 @@ function LinhaDaResposta({ resposta, respostas, indice, podeTirar, aoMudar, aoTi
         <Numero rotulo={`Casas que a resposta ${nome} move`} valor={resposta.mover.casas} minimo={1} maximo={CASAS_DO_MOVER_MAX} onChange={(casas) => aoMudar({ ...resposta, mover: { rumo: resposta.mover?.rumo ?? 'perto', casas } })} />
       )}
       {resposta.mover !== undefined && <Texto>{resposta.mover.casas === 1 ? 'casa' : 'casas'}</Texto>}
+      {/* L10 do laboratório (PCU): a resposta custa +N de SP ou HP, cobrado com a técnica; a que não cabe fica apagada na mira. */}
+      <Escolher
+        rotulo={`Custo da resposta ${nome}`}
+        valor={resposta.custo?.recurso ?? DE_GRACA}
+        opcoes={OPCOES_DE_CUSTO}
+        onChange={(recurso) => {
+          const { custo: antes, ...sem } = resposta
+          aoMudar(recurso === DE_GRACA ? sem : { ...sem, custo: { recurso, valor: antes?.valor ?? CUSTO_DE_PARTIDA } })
+        }}
+      />
+      {resposta.custo !== undefined && (
+        <Numero rotulo={`Quanto a resposta ${nome} custa`} valor={resposta.custo.valor} minimo={1} maximo={CUSTO_DA_RESPOSTA_MAX} onChange={(valor) => aoMudar({ ...resposta, custo: { recurso: resposta.custo?.recurso ?? 'sp', valor } })} />
+      )}
       {podeTirar && <Tirar rotulo={`Tirar a resposta ${nome}`} onClick={aoTirar} />}
     </li>
   )

@@ -1,0 +1,108 @@
+// @vitest-environment node
+/**
+ * L10 do laboratório (docs/design/laboratorio-de-mecanicas/PLANO.md §6, testes 2 e 3): o preço na Pergunta (PCU) e o
+ * crítico da Marca (CRI) na luta de teste do balanceador.
+ *
+ * (PCU) O Pacto Variável da Lyra pergunta "Quanto você paga?": Fraco (+10 HP, +20 de dano), Médio (+20 HP, +45) e
+ * Forte (+40 HP, +100). Com 35 de vida, o Forte a derrubaria: fica apagado. A Esperta escolhe a paga de mais dano (o
+ * Médio) e o host cobra o HP da resposta; a Simples manda a 1ª (o Fraco), como antes.
+ *
+ * (CRI) A Sombra marca a garganta (crita com o d20 de 1 a 3, x2): na luta de teste, a reação de quem tem a marca rola com
+ * a faixa e o multiplicador na rolagem.
+ */
+import { describe, expect, it } from 'vitest'
+import { ficha } from '../batalha/fichasDaFatiaB.testkit'
+import { chaveDaPerguntaDaPeca } from '../batalha/mecanica/leitura'
+import type { PecaPergunta } from '../batalha/mecanica/pecas'
+import { custoDaPergunta, perguntasComOPreco, perguntasDoGolpe } from '../batalha/mecanicasAMao'
+import { comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
+import type { CartaoDaFicha, Personagem } from '../personagem'
+import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
+import { lutadoresDe } from './fichasDeTreino.testkit'
+import { comecarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
+import type { EscolhaDaVaga } from './mesaEmMemoria'
+import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
+
+const ESPERTA: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false, mapa: false, estrategia: 'esperta' }
+const SIMPLES: OpcoesDoRobo = { ...ESPERTA, estrategia: 'simples' }
+const SEMENTE = 7
+const PASSOS_MAX = 400
+const VIDA_DA_LYRA = 35
+
+function lutador(nome: string, hp: number, agilidade = 20): Personagem {
+  return ficha(nome, { forca: 20, agilidade, percepcao: 20, resistencia: 20, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20 }, { hp, sp: 200, escudo: 0 }, {})
+}
+
+function hpDe(luta: LutaEmAndamento, nome: string): number {
+  const recurso = recursoDeVida(SISTEMA_DO_LABORATORIO)
+  const copia = luta.mesa().personagens().find((personagem) => personagem.nome === nome)
+  const vida = recurso === null || copia === undefined ? null : vidaDoPersonagem(copia, recurso)
+  if (vida === null) throw new Error(`sem a vida de ${nome}`)
+  return vida.atual
+}
+
+/** O primeiro golpe de `tokenId` (o passo 'agir'), com a luta andando até ele sair. */
+function primeiroGolpe(luta: LutaEmAndamento, tokenId: string): PassoDaLuta | null {
+  for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null; passos++) {
+    const passo = luta.passo()
+    if (passo === null) return null
+    if (passo.tipo === 'agir' && passo.tokenId === tokenId) return passo
+  }
+  return null
+}
+
+const PACTO: PecaPergunta = {
+  tipo: 'pergunta',
+  npc: 'primeira',
+  perguntas: [
+    {
+      texto: 'Quanto você paga?',
+      respostas: [
+        { nome: 'Fraco', dano: 20, perfuracao: 0, custo: { recurso: 'hp', valor: 10 } },
+        { nome: 'Médio', dano: 45, perfuracao: 0, custo: { recurso: 'hp', valor: 20 } },
+        { nome: 'Forte', dano: 100, perfuracao: 0, custo: { recurso: 'hp', valor: 40 } },
+      ],
+    },
+  ],
+}
+
+/** A Lyra rápida (age antes) com 35 de vida e o Pacto Variável (30 de dano, sem custo próprio, não erra). */
+function lyraComOPacto(): { lyra: Personagem; pacto: CartaoDaFicha } {
+  const base = lutador('Lyra', VIDA_DA_LYRA, 90)
+  const pacto = tecnica('Pacto Variável', base, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 30), pecas: [PACTO] }))
+  return { lyra: comAs(base, [pacto]), pacto }
+}
+
+function lutaDaLyra(opcoes: OpcoesDoRobo): LutaEmAndamento {
+  const { lyra } = lyraComOPacto()
+  const escolhas: EscolhaDaVaga[] = [
+    { ficha: lyra, lado: 'a' },
+    { ficha: lutador('Alvo', 600), lado: 'b' },
+  ]
+  return comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes })
+}
+
+const CHAVE = chaveDaPerguntaDaPeca(0)
+
+describe('L10 (PCU): o preço da resposta da Pergunta', () => {
+  it('o Pacto Variável com 35 de vida: o Forte fica apagado na mira, e o custo cobrado é o da resposta', () => {
+    const { pacto: cartao } = lyraComOPacto()
+    const perguntas = perguntasComOPreco(perguntasDoGolpe(cartao, []),{ sp: 200, hp: VIDA_DA_LYRA }, 0, 0)
+    const opcoes = perguntas[0]?.tipo === 'opcoes' ? perguntas[0].opcoes.map((opcao) => [opcao.rotulo, opcao.motivo ?? null]) : []
+    expect(opcoes).toEqual([
+      ['Fraco (+10 HP)', null],
+      ['Médio (+20 HP)', null],
+      ['Forte (+40 HP)', 'A vida não paga: custa 40 de HP, você tem 35'],
+    ])
+    expect(custoDaPergunta(cartao, { [CHAVE]: 'Médio' })).toEqual({ sp: 0, hp: 20 })
+  })
+
+  it('(robô) a Esperta paga o Médio (o de mais dano que a vida paga); a Simples, o Fraco; o host cobra o HP da resposta', () => {
+    const esperta = lutaDaLyra(ESPERTA)
+    const golpe = primeiroGolpe(esperta, 'treino_tok_a1')
+    const simples = lutaDaLyra(SIMPLES)
+    const golpeSimples = primeiroGolpe(simples, 'treino_tok_a1')
+    const respostaDe = (passo: PassoDaLuta | null) => (passo?.tipo === 'agir' && passo.pedido.tipo === 'habilidade' ? passo.pedido.respostas?.[CHAVE] : undefined)
+    expect([respostaDe(golpe), hpDe(esperta, 'Lyra'), respostaDe(golpeSimples), hpDe(simples, 'Lyra')]).toEqual(['Médio', VIDA_DA_LYRA - 20, 'Fraco', VIDA_DA_LYRA - 10])
+  })
+})

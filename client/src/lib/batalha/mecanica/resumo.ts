@@ -820,6 +820,8 @@ function fraseDaResposta(resposta: RespostaDaPeca, ficha?: FichaDaPrevia): strin
     resposta.condicao === undefined ? '' : `deixa ${condicaoNaFrase(resposta.condicao, ficha)}`,
     resposta.perfuracao === 0 ? '' : `${resposta.perfuracao}% passa do Escudo`,
     resposta.mover === undefined ? '' : `${resposta.mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${resposta.mover.casas} ${resposta.mover.casas === 1 ? 'casa' : 'casas'}`,
+    // L10 (PCU): "custa +20 HP" (cobrado com a técnica).
+    resposta.custo === undefined ? '' : `custa +${resposta.custo.valor} ${resposta.custo.recurso === 'sp' ? 'SP' : 'HP'}`,
   ].filter((parte) => parte !== '')
   return `${resposta.nome} ${muda.length === 0 ? 'não muda nada' : muda.join(', ')}`
 }

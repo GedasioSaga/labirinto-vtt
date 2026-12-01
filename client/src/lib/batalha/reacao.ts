@@ -36,8 +36,9 @@ export function rolarComVantagem(rolarD20: () => number, vantagem: VantagemDoDad
 }
 
 /** As saídas que o dado libera, a melhor para quem reage primeiro. Abaixo de 10: só receber o golpe. */
-export function saidasPossiveis(d20: number, total: number): SaidaDaReacao[] {
-  if (d20 === DADO_DO_CRITICO) return ['critico']
+export function saidasPossiveis(d20: number, total: number, critaAte: number = DADO_DO_CRITICO): SaidaDaReacao[] {
+  // L10 (CRI): a Marca e o Ataca com alargam o crítico: o d20 natural de 1 a `critaAte` (o 1 sempre).
+  if (d20 === DADO_DO_CRITICO || (d20 >= DADO_DO_CRITICO && d20 <= critaAte)) return ['critico']
   if (total >= TOTAL_DO_CONTRA) return ['contra', 'esquiva', 'metade']
   if (total >= TOTAL_DA_ESQUIVA) return ['esquiva', 'metade']
   if (total >= TOTAL_DA_METADE) return ['metade']
@@ -51,10 +52,10 @@ export function saidasPossiveis(d20: number, total: number): SaidaDaReacao[] {
  * seguem com o `d20`. Ex.: d20 13 e esquiva 4, +2 = Defender (15 de total não
  * esquiva, porque 4 + 2 = 6).
  */
-export function saidasDaRolagem(rolagem: Pick<RolagemDaReacao, 'd20' | 'modificador' | 'total' | 'd20DaEsquiva'>): SaidaDaReacao[] {
-  const saidas = saidasPossiveis(rolagem.d20, rolagem.total)
+export function saidasDaRolagem(rolagem: Pick<RolagemDaReacao, 'd20' | 'modificador' | 'total' | 'd20DaEsquiva' | 'critaAte'>): SaidaDaReacao[] {
+  const saidas = saidasPossiveis(rolagem.d20, rolagem.total, rolagem.critaAte)
   if (rolagem.d20DaEsquiva === undefined) return saidas
-  const daEsquiva = saidasPossiveis(rolagem.d20DaEsquiva, rolagem.d20DaEsquiva + rolagem.modificador)
+  const daEsquiva = saidasPossiveis(rolagem.d20DaEsquiva, rolagem.d20DaEsquiva + rolagem.modificador, rolagem.critaAte)
   return saidas.filter((saida) => (saida !== 'esquiva' && saida !== 'contra') || daEsquiva.includes(saida))
 }
 
@@ -67,15 +68,18 @@ export function rolarODadoDaEsquiva(rolarD20: () => number, d20: number): number
  * Passar depois do dado: toma o golpe inteiro sem usar a reação. O 1 natural
  * continua crítico (passar não foge dele). Ex.: d20 17 = "passou"; d20 1 = "critico".
  */
-export function saidaDoPassar(d20: number): SaidaDaReacao {
-  return d20 === DADO_DO_CRITICO ? 'critico' : 'passou'
+export function saidaDoPassar(d20: number, critaAte: number = DADO_DO_CRITICO): SaidaDaReacao {
+  return saidasPossiveis(d20, d20, critaAte)[0] === 'critico' ? 'critico' : 'passou'
 }
 
-/** Quanto do dano que chega passa: crítico 1,5; cheio, Não reagir, Passar e sem reação 1; metade 0,5; esquiva e contra-ataque 0. */
-export function fatorDaSaida(saida: SaidaDaReacao): number {
+/**
+ * Quanto do dano que chega passa: crítico 1,5; cheio, Não reagir, Passar e sem reação 1; metade 0,5; esquiva e contra-ataque 0.
+ * L10 (CRI): `critico` = o multiplicador do crítico desta reação (a Marca ou o Ataca com, `RolagemDaReacao.critico`).
+ */
+export function fatorDaSaida(saida: SaidaDaReacao, critico?: number): number {
   switch (saida) {
     case 'critico':
-      return MULTIPLICADOR_DO_CRITICO
+      return critico ?? MULTIPLICADOR_DO_CRITICO
     case 'cheio':
     case 'naoReagiu':
     case 'passou':
@@ -115,8 +119,8 @@ export function danoQueChega(base: number, carga: number, surpresa: boolean, dep
 }
 
 /** O dano que cai na ficha depois da reação: para baixo, nunca negativo. */
-export function danoFinal(chega: number, saida: SaidaDaReacao): number {
-  return Math.max(0, Math.floor(chega * fatorDaSaida(saida)))
+export function danoFinal(chega: number, saida: SaidaDaReacao, critico?: number): number {
+  return Math.max(0, Math.floor(chega * fatorDaSaida(saida, critico)))
 }
 
 /** A porcentagem lida: inteiro de 1 a 100, ou `null`. */

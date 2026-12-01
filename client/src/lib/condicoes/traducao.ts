@@ -347,6 +347,8 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
         // Kit magnético (lacuna 6): o golpe que aproveita sai com vantagem; o "só em" filtra quem aproveita (`vantagemDaReacao`).
         if (peca.vantagem === true) selo.marcaVantagem = true
         if (peca.so !== undefined) selo.marcaSo = peca.so
+        // L10 (CRI): o crítico da marca vale no golpe que a aproveita (`criticoDaReacao`).
+        if (peca.critaAte !== undefined || peca.critico !== undefined) regras.marcaCritico = { ...(peca.critaAte === undefined ? {} : { critaAte: peca.critaAte }), ...(peca.critico === undefined ? {} : { critico: peca.critico }) }
         break
       }
       case 'aura': {
@@ -371,7 +373,8 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
       case 'ataque':
         // Kit magnético (E4): cada Ataca com vale por si (o filtro de cada um); quem lê é `atacaComNaReacao` (lib/batalha/condicoes.ts).
         // L6 (PRO, o Provocar leve): o "contra quem não é quem pôs" vai junto (o selo guarda quem pôs, abaixo).
-        regras.atacaCom = [...(regras.atacaCom ?? []), { faz: peca.faz, ...(peca.se === undefined ? {} : { se: peca.se }), ...(peca.naoQuemPos === true ? { naoQuemPos: true } : {}) }]
+        // L10 (CRI): e o crítico.
+        regras.atacaCom = [...(regras.atacaCom ?? []), { faz: peca.faz, ...(peca.se === undefined ? {} : { se: peca.se }), ...(peca.naoQuemPos === true ? { naoQuemPos: true } : {}), ...(peca.critaAte === undefined ? {} : { critaAte: peca.critaAte }), ...(peca.critico === undefined ? {} : { critico: peca.critico }) }]
         break
       case 'acoes': {
         // L6 (ACO): as peças somam, no teto de cada linha; a soma 0 sai (nada muda).

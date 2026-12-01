@@ -13,6 +13,10 @@ import {
   FAZ_DA_VEZ,
   FAZ_DO_ATRIBUTO,
   FAZ_DO_ATAQUE,
+  CRITA_ATE_MAX,
+  CRITICO_VEZES_MAX,
+  CRITICO_VEZES_MIN,
+  type CriticoDaPecaDaCondicao,
   PORCENTO_DO_DESLOCAMENTO_MAX,
   PORCENTO_DO_DESLOCAMENTO_MIN,
   ACOES_DA_CONDICAO_MAX,
@@ -290,16 +294,28 @@ function gatilhoDaPecaLido(cru: Registro): PecaDaCondicao | null {
   return gatilho === undefined || gatilho.pecas.length !== pecasCruas.length ? null : { tipo: 'gatilho', gatilho }
 }
 
+/**
+ * L10 do laboratório (CRI): o crítico da Marca e do Ataca com. Cada campo é opcional; o igual ao de sempre (crita só com
+ * o 1, x1,5) não se grava, então fora da faixa = torto (`null`).
+ */
+function criticoLido(cru: Registro): CriticoDaPecaDaCondicao | null {
+  const critaAte = cru.critaAte === undefined ? undefined : inteiroEntre(cru.critaAte, 2, CRITA_ATE_MAX)
+  const critico = cru.critico === undefined ? undefined : inteiroEntre(cru.critico, CRITICO_VEZES_MIN, CRITICO_VEZES_MAX)
+  if (critaAte === null || critico === null) return null
+  return { ...(critaAte === undefined ? {} : { critaAte }), ...(critico === undefined ? {} : { critico }) }
+}
+
 function marcaLida(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'mult', 'quem', 'sai', 'desvDesv', 'vantagem', 'so'])) return null
+  if (!soChaves(cru, ['tipo', 'mult', 'quem', 'sai', 'desvDesv', 'vantagem', 'so', 'critaAte', 'critico'])) return null
+  const critico = criticoLido(cru)
   // Kit magnético (lacuna 6): o "com vantagem" e o "só em" são opcionais. Condições personalizáveis (§1 linha 4): o x1
   // vale também sem a vantagem (não multiplica; a marca que só faz desviar com desvantagem).
   const vantagem = marcaOpcional(cru.vantagem)
   const so = cru.so === undefined ? undefined : valeEmDoGolpeLido(cru.so)
   const mult = inteiroEntre(cru.mult, MULT_DA_MARCA_COM_VANTAGEM_MIN, MULT_DA_MARCA_MAX)
   const quem = umDe(cru.quem, QUEM_DA_MARCA)
-  if (mult === null || quem === null || vantagem === 'torta' || so === null || typeof cru.sai !== 'boolean' || typeof cru.desvDesv !== 'boolean') return null
-  return { tipo: 'marca', mult, quem, sai: cru.sai, desvDesv: cru.desvDesv, ...(vantagem === true ? { vantagem } : {}), ...(so === undefined ? {} : { so }) }
+  if (critico === null || mult === null || quem === null || vantagem === 'torta' || so === null || typeof cru.sai !== 'boolean' || typeof cru.desvDesv !== 'boolean') return null
+  return { tipo: 'marca', mult, quem, sai: cru.sai, desvDesv: cru.desvDesv, ...(vantagem === true ? { vantagem } : {}), ...(so === undefined ? {} : { so }), ...critico }
 }
 
 function auraLida(cru: Registro): PecaDaCondicao | null {
@@ -337,13 +353,15 @@ function anulaLida(cru: Registro): PecaDaCondicao | null {
 
 /** Kit magnético (E4): o Ataca com (desvantagem ou vantagem), com o filtro de golpe opcional. */
 function ataqueLido(cru: Registro): PecaDaCondicao | null {
-  if (!soChaves(cru, ['tipo', 'faz', 'se', 'naoQuemPos'])) return null
+  if (!soChaves(cru, ['tipo', 'faz', 'se', 'naoQuemPos', 'critaAte', 'critico'])) return null
   const faz = umDe(cru.faz, FAZ_DO_ATAQUE)
+  // L10 (CRI): o crítico do Ataca com ('normal' = sem vantagem nem desvantagem, para o crítico sozinho).
+  const critico = criticoLido(cru)
   const se = cru.se === undefined ? undefined : valeEmDoGolpeLido(cru.se)
   // L6 (PRO, o Provocar leve): "contra quem não é quem pôs", só `true`.
   const naoQuemPos = marcaOpcional(cru.naoQuemPos)
-  if (faz === null || se === null || naoQuemPos === 'torta') return null
-  return { tipo: 'ataque', faz, ...(se === undefined ? {} : { se }), ...(naoQuemPos === true ? { naoQuemPos } : {}) }
+  if (faz === null || se === null || naoQuemPos === 'torta' || critico === null) return null
+  return { tipo: 'ataque', faz, ...(se === undefined ? {} : { se }), ...(naoQuemPos === true ? { naoQuemPos } : {}), ...critico }
 }
 
 /** L6 (ACO): as Ações na vez, cada linha inteira de −3 a +3, o 0 fora; nenhuma linha = torta (não muda nada). */

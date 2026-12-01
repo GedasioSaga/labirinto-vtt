@@ -30,7 +30,7 @@ import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { soltosPeloDano } from '../../lib/batalha/agarrao'
-import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, criticoDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
 import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
@@ -1551,7 +1551,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       for (const esperando of antes.alvos) {
         if (esperando.danoFinal !== undefined) continue
         // Quem já rolou e não escolheu toma o "Passar" (o 1 natural continua crítico): esperar a virada não foge do dado.
-        const saida = esperando.rolagem === undefined ? 'naoReagiu' : saidaDoPassar(esperando.rolagem.d20)
+        const saida = esperando.rolagem === undefined ? 'naoReagiu' : saidaDoPassar(esperando.rolagem.d20, esperando.rolagem.critaAte)
         const semResposta = resolverAlvo(golpe, esperando.tokenId, saida)
         const semMarca = semResposta.alvos.find((candidato) => candidato.tokenId === esperando.tokenId)
         if (semMarca === undefined) continue
@@ -1718,7 +1718,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           // F2 (revisão da fatia E): o Marcado esquiva e contra-ataca com desvantagem (mais um d20, fica o menor); Defender usa o d20.
           const esquiva = esquivaComDesvantagem(selosDoAlvo, vantagem?.modo) ? rolarODadoDaEsquiva(deps.rolarD20, d20) : undefined
           // Kit magnético (registro): o porquê da vantagem ou desvantagem na linha ("Puxado: reage com desvantagem (marca)").
-          novo = comMotivosDaReacao(rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva), alvo.tokenId, motivosDaReacao(selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(alvo.tokenId) ?? null))
+          // L10 (CRI): o crítico da Marca de quem reage e do Ataca com de quem bate fica na rolagem.
+          const critico = criticoDaReacao(selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(alvo.tokenId) ?? null)
+          novo = comMotivosDaReacao(rolarReacao(golpe, alvo.tokenId, pedido.modificador, d20, vantagem, esquiva, critico), alvo.tokenId, motivosDaReacao(selosDoAlvo, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(alvo.tokenId) ?? null))
           efeitos.push({ tipo: 'reacao', golpeId: golpe.id, tokenId: alvo.tokenId, d20, modificador: pedido.modificador, total: d20 + pedido.modificador })
           break
         }
@@ -1743,7 +1745,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           // Passar só depois do dado: o golpe inteiro, sem usar a reação; o 1 natural continua crítico.
           if (pedido.tipo === 'passar') {
             if (alvo.rolagem === undefined) return false
-            saida = saidaDoPassar(alvo.rolagem.d20)
+            saida = saidaDoPassar(alvo.rolagem.d20, alvo.rolagem.critaAte)
           }
           novo = resolverAlvo(golpe, alvo.tokenId, saida)
           const semMarca = novo.alvos.find((candidato) => candidato.tokenId === alvo.tokenId)

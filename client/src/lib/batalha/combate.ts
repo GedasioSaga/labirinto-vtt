@@ -743,6 +743,10 @@ export interface RolagemDaReacao {
    * Defender e Receber seguem com o `d20`. Ausente = o `d20` vale para tudo.
    */
   d20DaEsquiva?: number
+  /** L10 (CRI): o d20 natural de 1 a `critaAte` é crítico (a Marca e o Ataca com). Ausente = só o 1. */
+  critaAte?: number
+  /** L10 (CRI): o crítico desta reação vale x`critico`. Ausente = `MULTIPLICADOR_DO_CRITICO`. */
+  critico?: number
 }
 
 export interface AlvoDoGolpe {
@@ -1214,6 +1218,8 @@ export interface RegrasDoSelo {
   anula?: AnulaDoSelo
   /** Kit magnético (E4, a peça Ataca com): quem tem ataca com desvantagem ou vantagem, no golpe que passa no filtro (`atacaComNaReacao`). */
   atacaCom?: readonly AtaqueDoSelo[]
+  /** L10 (CRI): o crítico da peça Marca, no golpe que aproveita a marca (`criticoDaReacao`). */
+  marcaCritico?: CriticoDoSelo
   /** Kit magnético (E4, a peça Deslocamento): os blocos da vez de quem tem mudam em %, com a etiqueta opcional (`porcentoDoDeslocamento`). */
   deslocamento?: readonly DeslocamentoDoSelo[]
   /**
@@ -1259,10 +1265,17 @@ export interface RegrasDoSelo {
  * Kit magnético (E4): o Ataca com do selo; `se` ausente = todo golpe de quem tem. L6 (PRO, o Provocar leve): `naoQuemPos` =
  * só contra quem não é quem pôs (`SeloDaBatalha.posPor`).
  */
-export interface AtaqueDoSelo {
-  faz: 'desvantagem' | 'vantagem'
+export interface AtaqueDoSelo extends CriticoDoSelo {
+  /** L10 (CRI): `normal` = não muda a vantagem (o Ataca com só com o crítico). */
+  faz: 'desvantagem' | 'vantagem' | 'normal'
   se?: ValeEmDoGolpe
   naoQuemPos?: true
+}
+
+/** L10 do laboratório (CRI): o alvo crita com o d20 natural de 1 a `critaAte`, e o crítico vale x`critico`. Ausente = o de sempre. */
+export interface CriticoDoSelo {
+  critaAte?: number
+  critico?: number
 }
 
 /** L6 (ACO): as ações da vez a mais ou a menos que a condição dá, somadas as peças (cada uma de −3 a +3; a 0 ausente). */

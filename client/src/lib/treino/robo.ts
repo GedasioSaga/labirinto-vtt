@@ -26,7 +26,7 @@ import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
-import { formulaDaCura, limpezaDe, mecanicaDoCartao, respostasPadrao, seloDaMecanica, type LimpezaAMao } from '../batalha/mecanicasAMao'
+import { formulaDaCura, limpezaDe, mecanicaDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, type LimpezaAMao } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
 import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
 import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../batalha/acumuladorNaBatalha'
@@ -42,7 +42,7 @@ import { formasNoMenu } from '../batalha/transformacao'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
 import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
-import type { Personagem } from '../personagem'
+import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { pedidoComACondicao } from '../condicoes/seloResultante'
 import type { CondicaoPropria } from '../../types/map'
@@ -718,12 +718,12 @@ export function seloDaMira(cartao: TecnicaNoMenu['cartao'], sistema: SistemaDeRp
 }
 
 /** O pedido da técnica como a mira manda: o custo e a ação da ficha (`null`) e o selo que ela sugere. */
-function pedidoDaTecnica(tecnica: TecnicaDoRobo, sistema: SistemaDeRpg, armaId: string | null, alvos: readonly PedidoDeAlvo[], perfurante: boolean, imbuir?: RespostasDoPedido): PedidoDeAcao {
+function pedidoDaTecnica(tecnica: TecnicaDoRobo, sistema: SistemaDeRpg, armaId: string | null, alvos: readonly PedidoDeAlvo[], perfurante: boolean, imbuir?: RespostasDoPedido, daVez?: RespostasDoPedido): PedidoDeAcao {
   const selo = seloDaMira(tecnica.cartao, sistema)
   // Rework das habilidades (PLANO.md E3): a técnica montada com perguntas vai com a 1ª opção de cada uma (a Pergunta na hora, o
   // "Marcar?"); o "Imbuir?" é do dono e, sem resposta, vale o "Não" (B5: com a opção `imbuir`, o golpe leva o elemento,
-  // `imbuir`). A da tabela e a de texto seguem sem respostas.
-  const respostas = comImbuir(cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined, imbuir)
+  // `imbuir`). A da tabela e a de texto seguem sem respostas. L10 (PCU): `daVez` = as respostas que a Esperta escolheu.
+  const respostas = comImbuir(cartaoMontado(tecnica.cartao) ? (daVez ?? respostasPadrao(tecnica.cartao)) : undefined, imbuir)
   return {
     tipo: 'habilidade',
     cartaoId: tecnica.cartao.id,
@@ -749,6 +749,18 @@ function danoNoAlvo(tecnica: TecnicaNoMenu, formula: Omit<ContextoDaFormula, 'vi
   return comAVida.tipo === 'valor' ? comAVida.valor : null
 }
 
+/** L10 (PCU): o SP e o HP de agora de quem o robô joga (sem o recurso no sistema: `null`, nada a conferir). */
+function recursosDoRobo(personagem: Personagem, sistema: SistemaDeRpg): { sp: number | null; hp: number | null } {
+  const sp = recursoDoCusto(sistema, 'sp')
+  const hp = recursoDeVida(sistema)
+  return { sp: sp === null ? null : numeroDaFicha(personagem.recursos, sp.id), hp: hp === null ? null : numeroDaFicha(personagem.recursos, hp.id) }
+}
+
+/** L10 (PCU): o SP que a técnica já custa (a resposta soma por cima). */
+function spDaTecnicaDoRobo(tecnica: TecnicaDoRobo): number {
+  return tecnica.custo !== undefined && tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
+}
+
 /** As técnicas de golpe possíveis, com o dano lido com cada arma utilizável (a que fala de "Dano da arma" muda com ela). */
 function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
   const { personagem, sistema } = vez
@@ -758,7 +770,9 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
     for (const tecnica of tecnicas) {
       if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, esperta) !== 'golpe') continue
       const armaId = arma?.id ?? null
-      const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir)
+      // L10 (PCU): a Esperta responde a Pergunta na hora com a resposta paga de mais dano (a que não paga fica de fora).
+      const daVez = esperta && cartaoMontado(tecnica.cartao) ? respostasDeMaisDano(tecnica.cartao, recursosDoRobo(personagem, sistema), spDaTecnicaDoRobo(tecnica)) : undefined
+      const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir, daVez)
       const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
       if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId, ...noMapaDaTecnica(vez, tecnica, arma, alvo, pedidoCom) })
     }

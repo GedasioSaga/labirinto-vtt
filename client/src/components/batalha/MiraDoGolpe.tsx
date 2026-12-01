@@ -1437,9 +1437,10 @@ function PerguntaDaMira({ idBase, pergunta, resposta, onResponder }: { idBase: s
     <fieldset className="bt-escolha">
       <legend>{pergunta.texto}</legend>
       <div className="bt-escolha__chips">
+        {/* L10 (PCU): a resposta que quem usa não paga fica apagada, com o motivo no título. */}
         {pergunta.opcoes.map((opcao) => (
-          <label key={opcao.valor} className="bt-escolha__chip">
-            <input type="radio" className="bt-sr" name={`${idBase}-pergunta-${pergunta.chave}`} checked={resposta === opcao.valor} onChange={() => onResponder(pergunta.chave, opcao.valor)} />
+          <label key={opcao.valor} className="bt-escolha__chip" data-apagada={opcao.motivo === undefined ? undefined : 'sim'} title={opcao.motivo}>
+            <input type="radio" className="bt-sr" name={`${idBase}-pergunta-${pergunta.chave}`} checked={resposta === opcao.valor} disabled={opcao.motivo !== undefined} onChange={() => onResponder(pergunta.chave, opcao.valor)} />
             {opcao.rotulo}
           </label>
         ))}

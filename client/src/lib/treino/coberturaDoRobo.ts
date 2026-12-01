@@ -5,10 +5,10 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
-import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
+import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
@@ -460,7 +460,30 @@ export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
  */
 export const COBERTURA_DAS_OPCOES_DO_ATAQUE = {
   naoQuemPos: MOTOR,
+  /**
+   * L10 do laboratório (CRI): o crítico do Ataca com ("o alvo crita com o d20 de 1 a N", "o crítico vale xM"; o `faz`
+   * 'normal' é o Ataca com só com o crítico). O motor guarda a faixa e o multiplicador na rolagem da reação
+   * (`criticoDaReacao`, `rolarReacao`), e o robô rola como sempre: a luta de teste já dá o crítico maior. O caso:
+   * `lib/batalha/criticoL10.test.ts` (o motor) e o (19) de `lib/treino/roboDoMapa.test.ts` (a luta do robô).
+   */
+  critaAte: MOTOR,
+  critico: MOTOR,
 } satisfies Record<Exclude<keyof Extract<PecaDaCondicao, { tipo: 'ataque' }>, 'tipo' | 'faz' | 'se'>, Cobertura>
+
+/** L10 (CRI): o crítico da peça Marca, no golpe que aproveita a marca. Do motor, como o do Ataca com (acima). */
+export const COBERTURA_DO_CRITICO_DA_MARCA = {
+  critaAte: MOTOR,
+  critico: MOTOR,
+} satisfies Record<keyof CriticoDaPecaDaCondicao, Cobertura>
+
+/**
+ * L10 do laboratório (PCU): o preço da resposta da Pergunta na hora (+N de SP ou HP, cobrado com a técnica). O host cobra e
+ * recusa a que não cabe; a Simples manda a 1ª resposta (como antes), e a Esperta escolhe a paga de mais dano
+ * (`respostasDeMaisDano`, pela opção da estratégia). O caso: o (20) de `lib/treino/roboDoMapa.test.ts`.
+ */
+export const COBERTURA_DA_RESPOSTA = {
+  custo: pelaOpcao('estrategia'),
+} satisfies Record<keyof Pick<RespostaDaPeca, 'custo'>, Cobertura>
 
 /**
  * L3 do laboratório (GUA): a guarda da peça Dano e cura (os números de sempre estão em `danoCura`, acima). O motor manda a
@@ -975,6 +998,8 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   bloqueios: COBERTURA_DOS_BLOQUEIOS,
   opcoesDoBloqueio: COBERTURA_DAS_OPCOES_DO_BLOQUEIO,
   opcoesDoAtaque: COBERTURA_DAS_OPCOES_DO_ATAQUE,
+  criticoDaMarca: COBERTURA_DO_CRITICO_DA_MARCA,
+  resposta: COBERTURA_DA_RESPOSTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,

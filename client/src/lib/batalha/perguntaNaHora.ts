@@ -27,6 +27,10 @@ export const RESPOSTA_NUMERO_MAX = 99
 export interface OpcaoDaPergunta {
   valor: string
   rotulo: string
+  /** L10 do laboratório (PCU): o preço da resposta (soma no custo da técnica). Ausente = de graça. */
+  custo?: { recurso: 'sp' | 'hp'; valor: number }
+  /** L10 (PCU): por que quem usa não paga esta resposta agora (a mira a apaga). Ausente = pode. */
+  motivo?: string
 }
 
 /** Quem responde: quem usa a técnica, ou o mestre (o mestre sempre pode responder por quem usa). */
