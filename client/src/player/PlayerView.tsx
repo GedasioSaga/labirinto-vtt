@@ -6193,11 +6193,12 @@ function PlayerViewDoCanvas({
     sceneRef.current?.gradeDaBatalha.definir(batalha, latestRef.current.map)
   }, [batalha])
 
-  // L7 (MUR): a Muralha que nasce ou acaba só repinta a faixa dela, sem redesenhar a cena.
+  // L7 (MUR): a Muralha que nasce ou acaba só repinta a faixa dela, sem redesenhar a cena. L8d: a armadilha também (sem
+  // ela aqui, a que a jogadora vê só aparecia no próximo zoom ou na próxima Muralha; achado na jornada da L8d pela LAN).
   useEffect(() => {
     const scene = sceneRef.current
     if (scene) redrawMuralhas(scene)
-  }, [muralhas, map.grid, map.gridShape])
+  }, [muralhas, armadilhas, map.grid, map.gridShape])
 
   // BATALHA F1: a vez andar só muda o anel, sem redesenhar a cena. L7 (MUR): a Muralha que nasce ou acaba refaz o alcance.
   useEffect(() => {
