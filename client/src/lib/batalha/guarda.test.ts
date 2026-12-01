@@ -103,6 +103,12 @@ describe('a guarda do Dano e cura (L3, GUA)', () => {
     expect([hp(mesa, 'Clériga'), hp(mesa, 'Bastião')]).toEqual([500, 700])
   })
 
+  it('L5e (GUA (g)): o Guardado é positiva, e o selo entra como "buff" (a pílula da Arena pinta pela natureza)', () => {
+    const mesa = batalha()
+    guardaEGolpe(mesa)
+    expect(cena(mesa.loja).turnos.selos?.find((selo) => selo.nome === 'Guardado')?.natureza).toBe('buff')
+  })
+
   it('L5e (GUA (h)): o dano que a guarda manda tira do Bastião o Dormindo (sai com dano) e anima o dano nele; o Desfazer devolve o Dormindo', () => {
     const mesa = batalha()
     const dormindo = () => (cena(mesa.loja).turnos.selos ?? []).some((selo) => selo.tokenId === token(mesa.loja, 'Bastião') && selo.nome === 'Dormindo')

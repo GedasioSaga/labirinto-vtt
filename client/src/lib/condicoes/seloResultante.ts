@@ -101,6 +101,9 @@ export function pedidoComACondicao(pedido: SeloDoGolpe, criadas: readonly Condic
   const comONome: SeloDoGolpe = escolhida.base === undefined || escolhida.variacao === undefined ? resto : { ...resto, nome: nomeDoSeloDaVariacao(escolhida.base, escolhida.variacao) }
   const selo = seloComACondicao(comONome, traducaoDaCondicao(escolhida.montada, comONome, criadas, pilhas, quemPos, pedido.forca))
   if (escolhida.base !== undefined && selo.regras !== undefined) selo.regras = { ...selo.regras, base: escolhida.base, ...(escolhida.variacao === undefined ? {} : { variacao: escolhida.variacao }) }
+  // L5e (GUA (g)): a condição positiva sem natureza no pedido (o Guardado criado na técnica) nasce "buff": a pílula pinta
+  // pela natureza, e sem ela o selo contava como debuff (vermelho, e o "limpa debuffs" o tiraria).
+  if (selo.natureza === undefined && selo.regras?.tipo === 'positiva') selo.natureza = 'buff'
   return selo
 }
 
