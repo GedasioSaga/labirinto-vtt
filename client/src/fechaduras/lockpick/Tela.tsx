@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as EventoDoPonteiro } from 'react'
 import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
 import type { PropsDaTela } from '../tipos'
+import { tremer } from '../tremor'
 import { apertar, avancar, criarPartida, soltar, terminou, type EventoDoLockPick, type PartidaDoLockPick, type PassoDoLockPick } from './logica'
 import { tocarSomDoLockPick } from './som'
 import './lockpick.css'
@@ -51,14 +52,9 @@ function anuncioDe(eventos: readonly EventoDoLockPick[], p: PartidaDoLockPick): 
   return null
 }
 
-/** Um tremor curto (WAAPI: não refaz o React e é interrompível). Movimento reduzido: nada. */
-function tremer(alvo: Element | null, reduzido: boolean, amplitude: number): void {
-  if (alvo === null || reduzido || typeof alvo.animate !== 'function') return
-  alvo.animate(
-    [{ transform: 'translateX(0)' }, { transform: `translateX(${amplitude}px)` }, { transform: `translateX(${-amplitude}px)` }, { transform: 'translateX(0)' }],
-    { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
-  )
-}
+/** O estalo (o corpo) e o escorregão (a gazua): o tremor comum das fechaduras (`../tremor.ts`), medido em `tremor.test.ts`. */
+export const TREMOR_DO_ESTALO = { deslocamentos: [1.5, -1.5], duracaoMs: 140 } as const
+export const TREMOR_DO_ESCORREGAO = { deslocamentos: [3, -3], duracaoMs: 140 } as const
 
 export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTerminar, atributo }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo) }))
@@ -90,9 +86,9 @@ export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTermina
       else if (eventos.includes('travou')) tocarSomDoLockPick('travou')
       if (eventos.includes('ponto') && !eventos.includes('escorregou')) {
         tocarSomDoLockPick('ponto')
-        tremer(corpoRef.current, reduzido, 1.5)
+        tremer(corpoRef.current, reduzido, TREMOR_DO_ESTALO.deslocamentos, TREMOR_DO_ESTALO.duracaoMs)
       }
-      if (eventos.includes('escorregou')) tremer(gazuaRef.current, reduzido, 3)
+      if (eventos.includes('escorregou')) tremer(gazuaRef.current, reduzido, TREMOR_DO_ESCORREGAO.deslocamentos, TREMOR_DO_ESCORREGAO.duracaoMs)
       if (terminou(p) && fimAgendado.current === null) {
         const fim = p.fase === 'aberta' ? 'venceu' : 'falhou'
         fimAgendado.current = window.setTimeout(() => aoTerminarRef.current({ tipo: fim }), ESPERA_DO_FIM_MS)
@@ -261,7 +257,7 @@ export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTermina
         {rotuloDoBotao(partida, segurando)}
       </button>
       <p className="fch-lockpick__dica">
-        Segure (mouse, dedo ou Espaço) e solte quando o pino <b>estalar e brilhar</b>. Soltar cedo não custa nada; passar do ponto gasta uma folga.
+        Segure (mouse, dedo ou Espaço) e solte quando o pino <b>estalar e brilhar</b>. Soltar cedo não custa nada; passar do ponto gasta uma folga. Sem olhar, ouça o estalo: é ele o sinal.
         {!partida.comecou && ' O relógio começa no primeiro toque.'}
       </p>
       <p className="fch-lockpick__anuncio" aria-live="polite">

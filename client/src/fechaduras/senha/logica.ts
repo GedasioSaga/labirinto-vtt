@@ -1,5 +1,6 @@
 import { comMaisUmErro, senhaConfere, senhaTravada } from '../../lib/fechaduras/fechadura'
 import { SENHA_MAX, type DificuldadeDaFechadura, type Fechadura } from '../../lib/fechaduras/tipos'
+import { normalizeLockAnswer } from '../../lib/pinLock'
 import type { MetasDoTipo } from '../tipos'
 
 /**
@@ -179,6 +180,22 @@ export function confirmar(p: PartidaDaSenha): PassoDaSenha & { tentativa: string
   if (p.fase !== 'digitando' || p.entrada === '') return { ...parado(p), tentativa: null }
   const partida: PartidaDaSenha = { ...p, fase: 'conferindo', entrada: '', reveladaAteMs: null, passos: p.passos + 1, ultimaTeclaMs: p.tempoMs }
   return { partida, eventos: ['enviou'], tentativa: p.entrada }
+}
+
+/**
+ * O campo de texto da tela (`player/PlayerLockPad`, o mesmo da fechadura com
+ * segredo do pino) manda a senha inteira de uma vez: só letras e números, sem
+ * os separadores que `normalizeLockAnswer` ignora, e o painel passa a conferir
+ * como no OK. Vai inteira mesmo maior que o visor (cortar poderia abrir com a
+ * senha errada). Conta um toque.
+ */
+export function enviarDoCampo(p: PartidaDaSenha, texto: string): PassoDaSenha & { tentativa: string | null } {
+  if (!aceitaTecla(p)) return { ...parado(p), tentativa: null }
+  const tentativa = [...normalizeLockAnswer(texto)].map(teclaLimpa).filter((c): c is string => c !== null).join('')
+  if (tentativa === '') return { ...parado(p), tentativa: null }
+  const base = semNegado(p)
+  const partida: PartidaDaSenha = { ...base, fase: 'conferindo', entrada: '', reveladaAteMs: null, passos: base.passos + 1, ultimaTeclaMs: base.tempoMs }
+  return { partida, eventos: ['enviou'], tentativa }
 }
 
 /** O host respondeu a tentativa que estava conferindo. */

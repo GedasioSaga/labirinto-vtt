@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { criarPartida as criarCofre } from '../../fechaduras/cofre/logica'
+import { criarPartida as criarSenha, enviarDoCampo } from '../../fechaduras/senha/logica'
 import { agirNaFechadura, type PedidoNaFechadura } from '../../net/fechaduraNoHost'
 import type { DoorState, Token } from '../../types/map'
 import { lockAccepts } from '../pinLock'
@@ -46,6 +47,21 @@ describe('a conferência da Senha é a mesma do pino (normalizeLockAnswer)', () 
     expect(jogadaLida({ resultado: 'senha', senha: 'x'.repeat(65) })).toBeNull()
     const r = agirNaFechadura(pedido(senha, { resultado: 'senha', senha: 'AB-12' }, 1000))
     expect(r.ok && r.tipo === 'abriu').toBe(true)
+  })
+})
+
+describe('o campo do pino (PlayerLockPad) na tela da Senha', () => {
+  it('manda a senha inteira pelo visor: sem separadores, em maiúscula, e o painel passa a conferir', () => {
+    const p = criarSenha({ dificuldade: 'dificil' })
+    const passo = enviarDoCampo(p, ' ab-12 ')
+    expect(passo.tentativa).toBe('AB12')
+    expect(passo.partida.fase).toBe('conferindo')
+    expect(passo.eventos).toEqual(['enviou'])
+    // Conferindo, o campo não manda de novo; vazio não manda nada.
+    expect(enviarDoCampo(passo.partida, '1234').tentativa).toBeNull()
+    expect(enviarDoCampo(p, ' - ').tentativa).toBeNull()
+    // Maior que o visor vai inteiro: cortar poderia abrir com a senha errada.
+    expect(enviarDoCampo(p, '1234567890123').tentativa).toBe('1234567890123')
   })
 })
 

@@ -1,4 +1,4 @@
-import { fechaduraEmDia, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
+import { duracaoFalada, fechaduraEmDia, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
 import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
 import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import type { ResultadoDaTentativa } from '../lib/fechaduras/tentativas'
@@ -76,13 +76,6 @@ function aviso(wallId: string, tipo: AvisoDoPuzzle['tipo'], titulo: string, linh
 
 function plural(n: number): string {
   return n === 1 ? 'Resta 1 tentativa' : `Restam ${n} tentativas`
-}
-
-/** "30 s", "5 min", "1 min 30 s": como a trava por tempo se diz. */
-export function duracaoFalada(segundos: number): string {
-  if (segundos < 60) return `${segundos} s`
-  const resto = segundos % 60
-  return resto === 0 ? `${segundos / 60} min` : `${Math.floor(segundos / 60)} min ${resto} s`
 }
 
 /** O que já se sabe antes de jogar: porta, alcance, fôlego, trava e o lock pick. `null` = pode. */

@@ -373,6 +373,97 @@
   text-align: center;
 }
 
+/* O campo de texto: o PlayerLockPad do pino, vestido aqui (a tela do mestre não carrega o player.css). */
+.fch-senha__abrir-campo {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--fch-tinta-fraca);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.fch-senha__abrir-campo:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+.fch-senha__campo {
+  width: min(360px, 100%);
+}
+
+.fch-senha__campo .pp-lock {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 10px;
+}
+
+.fch-senha__campo .pp-lock__field {
+  display: grid;
+  gap: 6px;
+}
+
+.fch-senha__campo .pp-lock__label {
+  font-size: 0.8rem;
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-senha__campo .pp-lock__input {
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 1.1rem;
+  letter-spacing: 0.12em;
+  color: var(--fch-tinta);
+  background: transparent;
+  border: 1px solid var(--fch-borda);
+  border-radius: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fch-senha__campo .pp-lock__input:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 1px;
+}
+
+.fch-senha__campo .pp-pincard__travel {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--sh-ok-tinta);
+  background: var(--sh-ok);
+  border: 1px solid var(--sh-ok-contorno);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 160ms var(--fch-ease-out);
+}
+
+.fch-senha__campo .pp-pincard__travel:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fch-senha__campo .pp-pincard__travel:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fch-senha__campo .pp-pincard__travel {
+    transition: none;
+  }
+}
+
 .fch-senha__falado {
   position: absolute;
   width: 1px;

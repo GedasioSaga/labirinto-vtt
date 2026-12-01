@@ -10,6 +10,8 @@ interface PlayerLockPadProps {
   sending: boolean
   /** Ausente = só mostra a fechadura, sem "Tentar". */
   onTry?: (tentativa: string) => void
+  /** O rótulo do campo do teclado: "Combinação" no pino; a Senha da porta diz "Senha". */
+  rotulo?: string
 }
 
 /** Um volante mostra um dígito: gira de 0 a 9 e dá a volta. */
@@ -29,7 +31,7 @@ function girar(valor: number, passo: 1 | -1): number {
  * Só manda a tentativa: quem confere é o host, e a resposta dele chega pelo
  * `lockPhase` do cartão. Nada aqui sabe a combinação certa.
  */
-export function PlayerLockPad({ pinId, lock, sending, onTry }: PlayerLockPadProps) {
+export function PlayerLockPad({ pinId, lock, sending, onTry, rotulo = 'Combinação' }: PlayerLockPadProps) {
   const [texto, setTexto] = useState('')
   // Teclado não tem casas (nem as recebe): a lista de volantes fica vazia.
   const [volantes, setVolantes] = useState<number[]>(() => Array.from({ length: lock.forma === 'volantes' ? lock.casas : 0 }, () => 0))
@@ -51,7 +53,7 @@ export function PlayerLockPad({ pinId, lock, sending, onTry }: PlayerLockPadProp
       {lock.forma === 'teclado' ? (
         <div className="pp-lock__field">
           <label className="pp-lock__label" htmlFor={inputId}>
-            Combinação
+            {rotulo}
           </label>
           <input
             id={inputId}

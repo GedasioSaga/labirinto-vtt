@@ -133,6 +133,13 @@ export function senhaTravada(fechadura: Fechadura, agora?: number): boolean {
   return agora < fechadura.travadaAte
 }
 
+/** "30 s", "5 min", "1 min 30 s": como a trava por tempo se diz (host, editor e tela). */
+export function duracaoFalada(segundos: number): string {
+  if (segundos < 60) return `${segundos} s`
+  const resto = segundos % 60
+  return resto === 0 ? `${segundos / 60} min` : `${Math.floor(segundos / 60)} min ${resto} s`
+}
+
 /** A trava por tempo que já passou: as tentativas voltam cheias. A que vale, e a do mestre, ficam iguais. */
 export function fechaduraEmDia(fechadura: Fechadura, agora: number): Fechadura {
   if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora < fechadura.travadaAte) return fechadura

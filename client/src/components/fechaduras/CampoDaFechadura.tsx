@@ -1,12 +1,15 @@
 import { useCallback, useRef, useState } from 'react'
 import { ALARGAR_POR_PONTO, ATRIBUTO_PADRAO, atributoQueAjuda, TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
-import { destravada, fechaduraPadrao, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
+import { combinacaoLida, destravada, duracaoFalada, fechaduraPadrao, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
 import { ID_DO_ITEM_LOCK_PICK, itemDoLockPick, NOME_DO_LOCK_PICK } from '../../lib/fechaduras/lockPick'
 import {
   ATRIBUTO_MAX,
   CANSA_S_PADRAO,
   CHANCE_DE_QUEBRAR,
+  COMBINACAO_MAX,
+  COMBINACAO_MIN,
   DICA_MAX,
+  NUMEROS_NO_DISCO_DO_COFRE,
   DIFICULDADES_DA_FECHADURA,
   NOME_DA_DIFICULDADE,
   NOME_DA_PECA_MAX,
@@ -48,6 +51,12 @@ const OPCOES_DA_DIFICULDADE: readonly OpcaoDoSeg<DificuldadeDaFechadura>[] = DIF
 const TRAVAS: readonly OpcaoDoSel<string>[] = [{ valor: '0', rotulo: 'Nunca' }, ...Array.from({ length: 10 }, (_, i) => ({ valor: String(i + 1), rotulo: i === 0 ? 'Depois de 1 erro' : `Depois de ${i + 1} erros` }))]
 
 const FOLEGOS: readonly OpcaoDoSel<string>[] = [5, 10, 20, 30, 60].map((s) => ({ valor: String(s), rotulo: `${s} s` }))
+
+/** A trava da Senha: até o mestre destravar (o de antes, padrão) ou por um tempo, e as tentativas voltam cheias. */
+const TEMPOS_DA_TRAVA: readonly OpcaoDoSel<string>[] = [
+  { valor: '0', rotulo: 'Até você destravar' },
+  ...[30, 60, 300, 600, 1800].map((s) => ({ valor: String(s), rotulo: `Por ${duracaoFalada(s)}` })),
+]
 
 const PECA_PADRAO = 'Peça do mecanismo'
 
@@ -162,6 +171,7 @@ function OpcoesDoTipo({ fechadura, onChange }: { fechadura: Fechadura; onChange:
       )
     }
     case 'cofre':
+      return <OpcoesDoCofre fechadura={fechadura} onChange={onChange} />
     case 'runas':
     case 'mentira':
       return null
@@ -196,6 +206,17 @@ function OpcoesDaSenha({ fechadura, onChange }: { fechadura: Fechadura; onChange
           onChange(valor === '0' ? semTrava : { ...fechadura, travaApos: Number(valor) })
         }}
       />
+      {fechadura.travaApos !== undefined && (
+        <CampoSel
+          rotulo="Trava por quanto tempo"
+          opcoes={TEMPOS_DA_TRAVA}
+          valor={String(fechadura.travaS ?? 0)}
+          onChange={(valor) => {
+            const { travaS: _antes, travadaAte: _ate, ...semTempo } = fechadura
+            onChange(valor === '0' ? semTempo : { ...semTempo, travaS: Number(valor) })
+          }}
+        />
+      )}
       {erros > 0 && (
         <>
           <Nota>{erros === 1 ? 'Os jogadores erraram a senha 1 vez.' : `Os jogadores erraram a senha ${erros} vezes.`}</Nota>
@@ -204,6 +225,47 @@ function OpcoesDaSenha({ fechadura, onChange }: { fechadura: Fechadura; onChange
           </Acoes>
         </>
       )}
+    </>
+  )
+}
+
+/**
+ * Cofre: a "Combinação do mestre". Vazia = sorteada pela semente da porta. O
+ * texto fica aqui enquanto o mestre digita; só a combinação bem formada vai à
+ * porta (a torta não muda nada e a nota diz por quê).
+ */
+function OpcoesDoCofre({ fechadura, onChange }: { fechadura: Fechadura; onChange: CampoDaFechaduraProps['onChange'] }) {
+  const externa = fechadura.combinacao?.join('-') ?? ''
+  const [texto, setTexto] = useState(externa)
+  const [anterior, setAnterior] = useState(externa)
+  // Outra porta, ou o Ctrl+Z: a combinação mudou por fora e o campo volta a mostrá-la.
+  if (anterior !== externa) {
+    setAnterior(externa)
+    const corresponde = texto.trim() === '' ? externa === '' : combinacaoLida(texto)?.join('-') === externa
+    if (!corresponde) setTexto(externa)
+  }
+  const { combinacao: _combinacao, ...sorteada } = fechadura
+  const lida = texto.trim() === '' ? null : combinacaoLida(texto)
+  return (
+    <>
+      <CampoTexto
+        rotulo={`Combinação do mestre (de ${COMBINACAO_MIN} a ${COMBINACAO_MAX} números de 0 a ${NUMEROS_NO_DISCO_DO_COFRE - 1})`}
+        valor={texto}
+        maxLength={COMBINACAO_MAX * 3}
+        onChange={(novo) => {
+          setTexto(novo)
+          if (novo.trim() === '') return onChange(sorteada, 'combinacao')
+          const numeros = combinacaoLida(novo)
+          if (numeros !== null) onChange({ ...fechadura, combinacao: numeros }, 'combinacao')
+        }}
+      />
+      <Nota>
+        {texto.trim() === ''
+          ? 'Vazia: a combinação é sorteada para esta porta. Escreva a sua (ex.: 5-17-30) para um bilhete no mapa poder dá-la aos jogadores.'
+          : lida === null
+            ? `Ainda não vale: escreva de ${COMBINACAO_MIN} a ${COMBINACAO_MAX} números de 0 a ${NUMEROS_NO_DISCO_DO_COFRE - 1}, separados por espaço ou traço. Até lá fica a ${fechadura.combinacao === undefined ? 'sorteada' : `anterior (${fechadura.combinacao.join('-')})`}.`
+            : `O disco abre em ${lida.join('-')}, alternando o lado a cada número.`}
+      </Nota>
     </>
   )
 }

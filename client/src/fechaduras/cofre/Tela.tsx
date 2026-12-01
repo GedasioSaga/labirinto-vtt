@@ -466,7 +466,7 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
 
       <p className="fch-cofre__dica">
         Segure o botão, a seta (← →) ou arraste o disco para o lado da vez. Depois de <b>meia volta</b> a roda pega: solte no <b>clique</b>, quando o disco tremer e a luz acender. Soltar cedo só custa meia volta; segurar
-        demais gasta uma folga.
+        demais gasta uma folga. Sem olhar, ouça o clique: é ele o sinal.
         {!partida.comecou && ' O relógio começa no primeiro giro.'}
       </p>
       <p className="fch-cofre__anuncio" aria-live="polite">

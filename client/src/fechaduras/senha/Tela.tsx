@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { SENHA_MAX } from '../../lib/fechaduras/tipos'
+import { PlayerLockPad } from '../../player/PlayerLockPad'
 import type { PropsDaTela } from '../tipos'
+import { tremer } from '../tremor'
 import {
   apagar,
   avancar,
   confirmar,
   criarPartida,
+  enviarDoCampo,
   faltaParaEsquecer,
   limpar,
   PONTO,
@@ -92,24 +95,12 @@ function semFoco(evento: { preventDefault: () => void }): void {
   evento.preventDefault()
 }
 
-/** O "não" do painel: um tremor curto de lado (WAAPI: interrompível, não refaz o React). Movimento reduzido: nada. */
-function tremer(alvo: Element | null, reduzido: boolean): void {
-  if (alvo === null || reduzido || typeof alvo.animate !== 'function') return
-  // Cada vai e volta tem a curva de um pêndulo (seno) e a mesma duração; a amplitude cai até parar.
-  // (Um ease-out na animação inteira espremeria os 6 px nos primeiros 30 ms: medido em provas/tremor-do-negado.json.)
-  const pendulo = 'cubic-bezier(0.37, 0, 0.63, 1)'
-  alvo.animate(
-    [
-      { transform: 'translateX(0)', easing: pendulo },
-      { transform: 'translateX(-6px)', easing: pendulo },
-      { transform: 'translateX(5px)', easing: pendulo },
-      { transform: 'translateX(-3px)', easing: pendulo },
-      { transform: 'translateX(1.5px)', easing: pendulo },
-      { transform: 'translateX(0)' },
-    ],
-    { duration: 300, easing: 'linear' },
-  )
-}
+/**
+ * O "não" do painel: o tremor comum das fechaduras (`../tremor.ts`), com a
+ * amplitude caindo até parar. (Um ease-out na animação inteira espremeria os
+ * 6 px nos primeiros 30 ms: medido em provas/tremor-do-negado.json.)
+ */
+export const TREMOR_DO_NEGADO = { deslocamentos: [-6, 5, -3, 1.5], duracaoMs: 300 } as const
 
 export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura))
@@ -136,7 +127,7 @@ export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso 
       if (som !== null) tocarSomDaSenha(som)
       const texto = anuncioDos(eventos)
       if (texto !== null) setAnuncio(texto)
-      if (eventos.includes('negado') || eventos.includes('travou')) tremer(painelRef.current, reduzido)
+      if (eventos.includes('negado') || eventos.includes('travou')) tremer(painelRef.current, reduzido, TREMOR_DO_NEGADO.deslocamentos, TREMOR_DO_NEGADO.duracaoMs)
     },
     [reduzido],
   )
@@ -150,6 +141,22 @@ export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso 
     aplicar(passo)
     if (passo.tentativa !== null) aoTentarRef.current(passo.tentativa)
   }, [aplicar])
+  // O campo de texto: o mesmo do pino (uma coisa, um lugar). Bom para colar o bilhete e para o leitor de tela.
+  const enviarDoCampoDeTexto = useCallback(
+    (texto: string) => {
+      const passo = enviarDoCampo(partidaRef.current, texto)
+      aplicar(passo)
+      if (passo.tentativa !== null) aoTentarRef.current(passo.tentativa)
+    },
+    [aplicar],
+  )
+  const [comCampo, setComCampo] = useState(false)
+  const idDoCampo = useId()
+
+  // Abriu o campo: o foco vai para ele (quem abriu pelo teclado já digita).
+  useEffect(() => {
+    if (comCampo) raizRef.current?.querySelector<HTMLInputElement>('.fch-senha__campo input')?.focus()
+  }, [comCampo])
 
   // A resposta do host chega como aviso ("Senha errada. Restam 2 tentativas."): NEGADO. A certa fecha a tela (a moldura diz "A porta abriu").
   useEffect(() => {
@@ -315,6 +322,14 @@ export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso 
         </div>
       </div>
       <p className="fch-senha__regra">{regraDoPainel(config)} O teclado do computador também digita.</p>
+      <button type="button" className="fch-senha__abrir-campo" aria-expanded={comCampo} aria-controls={idDoCampo} onClick={() => setComCampo((aberto) => !aberto)}>
+        {comCampo ? 'Fechar o campo de texto' : 'Digitar num campo de texto'}
+      </button>
+      {comCampo && (
+        <div id={idDoCampo} className="fch-senha__campo">
+          <PlayerLockPad pinId={`senha-${idDoCampo}`} lock={{ forma: 'teclado' }} rotulo="Senha" sending={fase === 'conferindo'} onTry={inerte ? undefined : enviarDoCampoDeTexto} />
+        </div>
+      )}
       <p className="fch-senha__falado" role="status">
         {anuncio}
       </p>
