@@ -2014,6 +2014,11 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     800).
   - (d) **"Ficou da L5c" (g)**: o "Liga uma forma" do editor (Livros › técnica › Dispara sozinha › "Ao ser atingido")
     visto no navegador, 1 print a 1280 x 800; junto, a pílula do Guardado na Arena e o aviso do "Pôr condição" do mestre.
+  - (e) O Desfazer do aviso do "Pôr condição" do mestre (`stores/condicoesDoMestre.ts`, a vida volta pelo
+    `semOEstouroNaVida`) não tem teste: só a parte pura (`porCondicaoComEstouro`) rodou. 1 teste com a store da aventura.
+  - (f) Diagramas: a nota de 01/12 da L5e (o gancho `ligarATecnicaForaDaVez` no núcleo, o efeito "dano" da guarda) no
+    `docs/diagrams/batalha-turnos.html` e no `INDEX.md` não foi escrita: o `INDEX.md` estava modificado por outra sessão,
+    sem commit.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
