@@ -37,6 +37,14 @@ function vezDeComSelo(luta: LutaEmAndamento, nome: string | null, selo: string):
   return (turnos.selos ?? []).some((umSelo) => umSelo.tokenId === vez.tokenId && umSelo.nome.startsWith(selo)) ? { nome: dono.nome, vezId: vez.id } : null
 }
 
+/** L6f: a vez de agora é a carta do bando com um erguido (o Brakka erguido pelo Morvath)? O nome dele. */
+function erguidoNaVezDoBando(luta: LutaEmAndamento): string | null {
+  const { turnos } = luta.cena()
+  const bando = cartaDaVez(turnos)?.bando
+  const membro = bando === undefined ? undefined : (turnos.invocados ?? []).find((invocado) => invocado.donoTokenId === bando.donoTokenId && invocado.erguido !== undefined)
+  return membro === undefined ? null : (luta.mesa().personagens().find((personagem) => personagem.id === membro.personagemId)?.nome ?? null)
+}
+
 /** Os nomes de quem tem agora um selo que começa com `selo`. */
 function nomesComSelo(luta: LutaEmAndamento, selo: string): string[] {
   const { turnos } = luta.cena()
@@ -117,14 +125,16 @@ describe('L6 do laboratório: o robô e o controle', () => {
     const ladoB = ['Rosa', 'Brakka', 'Recruta']
     const vidaDe = (luta: LutaEmAndamento, nomes: readonly string[]): number => nomes.reduce((soma, nome) => soma + hpDe(luta, nome), 0)
     const placar = { a: 0, b: 0, outros: 0 }
-    const conta = { encantar: 0, erguer: 0, vezesEncantado: 0, tirouDeAEncantado: 0, tirouDeBEncantado: 0, voltas: 0, vezesErguido: 0, tirouDeAErguido: 0, tirouDoEncantadoPeloColega: 0 }
+    const conta = { encantar: 0, erguer: 0, vezesEncantado: 0, tirouDeAEncantado: 0, tirouDeBEncantado: 0, voltas: 0, vezesErguido: 0, tirouDeAErguido: 0, linhasDoErguido: 0, tirouDoEncantadoPeloColega: 0 }
     for (let n = 0; n < LUTAS_DO_LAD; n++) {
       const lutadores = lutadoresDe([{ ficha: yumeQueEncanta, lado: 'a' }, { ficha: morvathQueErgue, lado: 'a' }, { ficha: rosa.ficha, lado: 'b' }, { ficha: brakka.ficha, lado: 'b' }, { ficha: recruta.ficha, lado: 'b' }])
       const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
       const jaEncantados = new Set<string>()
       while (luta.resumo() === null) {
         const encantado = vezDeComSelo(luta, null, 'Encantado')
-        const erguido = vezDeComSelo(luta, null, 'Erguido')
+        // L6f: o erguido não tem mais carta própria; joga na carta do bando do Morvath.
+        const erguido = erguidoNaVezDoBando(luta)
+        const linhasAntes = new Set(luta.cena().registro.map((linha) => linha.id))
         const vez = cartaDaVez(luta.cena().turnos)
         // L6c: na vez do antigo colega (do Lado B, de pé, sem o selo), quanto ele tira de quem está encantado agora.
         const daVez = vez === null ? undefined : luta.mesa().personagens().find((personagem) => personagem.id === vez.personagemId)?.nome
@@ -142,6 +152,7 @@ describe('L6 do laboratório: o robô e o controle', () => {
         } else if (erguido !== null) {
           conta.vezesErguido++
           conta.tirouDeAErguido += tirouDeA
+          conta.linhasDoErguido += luta.cena().registro.filter((linha) => !linhasAntes.has(linha.id) && linha.texto.startsWith(`${erguido} `)).length
         }
         // O prazo: o encantado de antes sem o Encantado volta ao lado dele (o lado sai do selo, `quemLutaPeloDono`).
         const selos = luta.cena().turnos.selos ?? []
@@ -167,8 +178,9 @@ describe('L6 do laboratório: o robô e o controle', () => {
     expect(conta.voltas).toBeGreaterThan(0)
     // L6c: o antigo colega mira o encantado pelo lado de agora (o alvo sugerido lê `ladoNaBatalha`, a regra do host).
     expect.soft(conta.tirouDoEncantadoPeloColega, 'o antigo colega tira vida do encantado').toBeGreaterThan(0)
-    // Erguido: luta pelo Morvath até o fim (nunca tira vida do lado dele).
+    // Erguido: luta pelo Morvath até o fim (nunca tira vida do lado dele). L6f: na carta do bando, e o robô o joga lá.
     expect(conta.vezesErguido).toBeGreaterThan(0)
+    expect(conta.linhasDoErguido, 'o robô do bando joga o erguido').toBeGreaterThan(0)
     expect(conta.tirouDeAErguido).toBe(0)
     // O placar fecha: as 20 lutas acabam, e o tempo não leva nenhuma (o lado do erguido não fica "de pé" só com ele).
     expect(placar.a + placar.b + placar.outros).toBe(LUTAS_DO_LAD)
