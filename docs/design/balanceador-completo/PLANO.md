@@ -1080,6 +1080,77 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   - (i) dono `programador-frontend`, na L7: as casas da Muralha como parede no `movimentoDoRobo` (a L7 cria a Muralha).
     **FEITA na L7b-muralha (01/12, `bbd2c2523`):** `COBERTURA_DA_MURALHA`, o caso `roboDoMapa.test.ts` (9); detalhe no PLANO
     do laboratório, §6 L7, "MUR FEITA".
+- **B7d, o resto do mapa no treino: FEITA (01/12, commits `42306c5c2` (a); `4c92a3e06` (c); `773296878` diagrama).** Item a
+  item da "Ficou da B7c":
+  - **(a) O mapa LIGADO por padrão.** `OPCOES_DO_BALANCEADOR.mapa = true`: o menu "O que considerar", o "Ligar tudo" e o
+    pedido ao worker sem opções (`opcoesDoFio`, também o Worker da nuvem: fica commitado para a próxima versão). O site, o
+    duelo, a luta v4 e as 100 lutas da Arena seguem sem posição. Revisão um a um: os 25 arquivos de teste que usam o padrão
+    do balanceador rodaram com o mapa ligado; 20 passaram sem mudança, 5 ficaram vermelhos (9 casos), mais 2 casos do
+    `balanceadorTecnicas.test.ts` e as jornadas `b7` e `p4`. O que cada um virou:
+    - `condicoesDoMestreNoTreino.test.ts` e `inventarioDaLuta.test.ts` esperavam "Mapa" em "Desligado por você"; agora o
+      esperado segue o padrão novo. Vermelhos: "AssertionError: expected [ 'Invocação', 'Condições do mestre' ] to deeply
+      equal [ 'Invocação', …(2) ]" (`condicoesDoMestreNoTreino.test.ts:63:42`) e "AssertionError: expected [] to deeply equal
+      [ 'Mapa' ]" (`inventarioDaLuta.test.ts:57:31`).
+    - `mapa: false`, com o porquê na própria linha, nos que testam outra coisa sem posição: `roboDosItens.test.ts` (a 1ª
+      vez: "AssertionError: expected 'concentrar' to be 'atacar'" `:94:71`, e mais 3 casos; o caso com o mapa já diz
+      `mapa: true`), `roboDoSoSe.test.ts` (sem `mapa` no ajudante é a luta sem posição: "AssertionError: expected [ true,
+      [ 420, 120 ] ] to deeply equal [ true, [ 120 ] ]" `:144:84`; o mapa com a carga é o caso (2)), `roboDoEnquanto.test.ts`
+      (o dano de base; com o mapa vem a carga do Concentrar, x3,5: "AssertionError: expected { abaixo: [ 105, 367 ], …(1) }
+      to deeply equal { abaixo: [ 105 ], acima: [ 85 ] }" `:57:37`) e `balanceadorTecnicas.test.ts` (com o mapa o Zé e a Lia
+      atiram de longe e vencem 98,5% já de partida: "AssertionError: expected 0.985 to be less than 0.45" `:39:42` e
+      "AssertionError: expected 1 to be less than 1" `:57:35`).
+    - `lutaAutomatica.igual.test.ts`: `SEM_O_MAPA` nos 3 hashes sem posição (`personas6x6`, `personas2x1`, `itens2x1`),
+      com o porquê escrito; **nenhum hash regravado**, os 11 iguais ("10 passed" com os outros 4 arquivos).
+    - Jornada `e2e/b7-mapa-no-balanceador.spec.ts` invertida: o padrão ligado, e desligar põe o "Mapa" em "Desligado por
+      você". Vermelha com o padrão antigo: "Error: expect(locator).toHaveCount(expected) failed Expected: 0 Received: 1"
+      (`b7-mapa-no-balanceador.spec.ts:64:57`); verde depois. Print `provas/B7-01.png` (o Mapa desmarcado e o "Ligar tudo").
+    - Jornada `e2e/p4-tecnicas-no-balanceador.spec.ts`: a conta do Brutamontes é sem posição, então ela desliga o "Mapa" por
+      clique antes do "Achar os números". Vermelha com o mapa: o "Achei: Brutamontes com dano das técnicas ×" não chega em
+      240 s (`:82:26`; com o padrão antigo, "1 passed (21.5s)"); verde depois, "1 passed (24.6s)".
+    - As jornadas `b2`, `b3`, `b4`, `b5`, `b6` passaram com o mapa ligado, sem mudança ("7 passed (7.6m)", no Edge, porta
+      1466).
+  - **(c) O aviso do `semLimite` no resultado.** `ContadorDaVaga.andouSemLimite` (`lutaContada`, do passo `andar` com
+    `semLimite`), `VagaNoBalanco.andouSemLimite` (`balancoDasLutas`) e a recomendação "alerta" em
+    `components/livros/ResultadoDoBalanco.tsx`, depois da do SP: "Andarilho, Saco não têm rank de Agilidade: no mapa, o robô
+    andou até 6 casas por vez, o teto dele, e não o que a ficha anda" (o número vem de `CASAS_SEM_LIMITE`). Linha nova
+    `COBERTURA_DO_ANDAR.semLimite` (opção `mapa`); caso `roboDoMapa.test.ts` (10). Vermelho: "AssertionError: expected
+    [ [ false, false ], [ false, false ] ] to deeply equal [ [ true, true ], [ false, false ] ]" (`roboDoMapa.test.ts:279:72`).
+    Teste de tela `ResultadoDoBalanco.semLimite.test.tsx`, vermelho com a recomendação desligada: "AssertionError: expected
+    [ false, false ] to deeply equal [ true, false ]" (`:60:20`).
+    **Decisão do Claude (01/12): a jornada só de cliques não dá hoje.** Só o One Piece embutido abre o "Comparar e
+    balancear" (`temMundoDoLivro`, `screens/LivrosScreen.tsx:48`), e ele sempre tem a tabela da Agilidade (rank inicial 1).
+    A tentativa com um sistema do mestre sem a tabela, posto no disco de mentira, parou no cartão desabilitado "Mar Sem
+    Ventos · Ainda sem mundo do livro". O aviso fica conferido pelo teste de tela com o balanço de verdade; a jornada entra
+    quando um sistema do mestre abrir o mundo do livro (a "Ficou da B7d" abaixo).
+  - **(e) A Bônus na vez:** segue condicional, só se o dono pedir. Nada feito.
+  - **(f) As personas e a meta de 7 s: medido; a meta nova, com o porquê (decisão do Claude, 01/12).** Medida descartável
+    (o motor empacotado, 30 lutas 6x6 das personas, sem e com o mapa intercalados, a mesma semente; apagada depois), CPU de
+    fora 61% (outras sessões): prioridade normal 27,5 s / 22,9 s e 25,3 s / 21,8 s por 100 lutas (sem / com o mapa);
+    prioridade alta 21,8 s / 19,2 s e 22,1 s / 18,8 s. O hash das 30 lutas igual nas 4 medidas (`f2cfbefeeafe82db`). O
+    rebaixamento do Windows para processo de segundo plano pesa só ~15% aqui. O perfil (`node --cpu-prof`, 20 lutas com o
+    mapa) é plano, sem um gargalo: o tempo inclusivo fica no robô e na store, `vezDoRobo` 27,5%, `invocadosNaVez` 21,7%
+    (dele, `golpesDoBando` 11,3%: o golpe de cada membro do bando refeito a cada passo), `agirComACarta` 20,7%, `reagir`
+    17,9%, `lerACarta` 17,5%, `passarVez` 9,3%, `comLembretesDoMomento` 7,2%; a maior função sozinha é 3,3%. Cortar 3x
+    precisa mexer no caminho do `agir` da store e na leitura das cartas, com os 11 hashes em jogo: é etapa própria, não
+    sobra desta. **A meta nova:** os 7 s seguem a meta dos Marinheiros (o 6x6 da B1, que cabem); para as 12 personas do
+    laboratório (invocação, passivas, reações, condições do catálogo) a meta é não piorar o medido hoje, até 22 s por 100
+    lutas numa thread com prioridade alta e até 1,4x com o mapa (o portão da razão, que passa: 0,83x a 0,88x aqui), e a tela
+    com 4 workers como já medido na B2 (8,6 a 10,2 s). O "meta da B7 7000 ms" que o `cemLutas.desempenho.test.ts` imprime é
+    a dos Marinheiros. A otimização em si fica na "Ficou da B7d" (f) abaixo, com o perfil como ponto de partida.
+  - **(h)** feita em `e93bc6860`; **(i)** feita em `bbd2c2523` (acima).
+- **Pronto quando da B7: conferido de novo (01/12).** O mapa entra no padrão do balanceador e os testes do robô passam
+  com ele (acima). **A B7 fica FEITA**, a B7d inclusive; o que ficou tem dono e linha abaixo.
+- **Ficou da B7d (nada cortado):**
+  - (c2) dono `programador-frontend`, quando um sistema do mestre abrir o mundo do livro (hoje só o One Piece embutido
+    abre, `temMundoDoLivro`): a jornada só de cliques do aviso "não têm rank de Agilidade", com o sistema sem a tabela no
+    disco de mentira (o rascunho da tentativa está descrito na (c) acima).
+  - (e) a opção "o mestre dá a Bônus na vez" (L3 FORA (e)): só se o dono pedir.
+  - (f) dono `otimizador-performance`: as personas para perto de 7 s sem mudar os 11 hashes, começando pela "Ficou da B1" (a)
+    e pelo perfil da (f) acima (o golpe de cada membro do bando calculado uma vez por vez, não a cada passo; o `agir` que a
+    store recusa sem copiar o estado); medir de novo pelo "B7 (3)" de `cemLutas.desempenho.test.ts`.
+  - Visto na jornada, fora desta trilha (sem dono aqui; registrado para não se perder): ao abrir o app, a página lança
+    "TypeError: Cannot read properties of undefined (reading 'unregisterListener')" em `src/sonsJanela/controleDaJanela.ts:228`
+    e `:272` (no `parar`), sem derrubar a tela.
 
 ### B8. Companions e invocação
 
