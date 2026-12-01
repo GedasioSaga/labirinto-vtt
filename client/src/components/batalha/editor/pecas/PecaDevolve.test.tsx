@@ -54,4 +54,18 @@ describe('o editor da peça Devolve o golpe (L3)', () => {
     escolher('Quando volta', 'desviou')
     expect(gravadas.at(-1)).toEqual({ ...DE_ANTES, quando: 'desviou' })
   })
+
+  it('L5f DEV (a): na parte em %, "Quem bateu reage" grava o comReacao; trocar para o ÷ o tira', () => {
+    const emPorcento: Peca = { ...DE_ANTES, porcento: 100, de: 'golpe' }
+    const gravadas = mostrar(emPorcento)
+    const caixa = [...document.querySelectorAll<HTMLLabelElement>('label')].find((rotulo) => rotulo.textContent?.includes('Quem bateu reage'))?.querySelector('input')
+    if (caixa === null || caixa === undefined) throw new Error('sem a caixa "Quem bateu reage"')
+    act(() => caixa.click())
+    expect(gravadas.at(-1)).toEqual({ ...emPorcento, comReacao: true })
+    act(() => raiz?.unmount())
+    document.body.innerHTML = ''
+    const daReacao = mostrar({ ...emPorcento, comReacao: true })
+    escolher('O que volta', 'divide')
+    expect(daReacao.at(-1)).toEqual(DE_ANTES)
+  })
 })

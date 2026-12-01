@@ -130,6 +130,26 @@ describe('o Devolve o golpe combinável (L3)', () => {
     expect(mesa.loja.getState().reagir(CENA, MESTRE, { tipo: 'rolar', golpeId: revide?.id ?? '', tokenId: doBastiao, modificador: 0 })).toBe(true)
   })
 
+  it('(e) L5f DEV (a): 100% do golpe "com a reação de quem atacou": o Bastião não perde na hora, reage ao golpe que volta, e o Desfazer dele devolve a ação', () => {
+    const doBrakka = brakkaCom((dono) => reacaoQueDevolve('Troco Lento', dono, { tipo: 'nenhuma' }, { escolha: false, divide: 7, soma: '', porcento: 100, de: 'golpe', comReacao: true }))
+    const mesa = batalha(doBrakka)
+    const golpeId = bastiaoAtaca(mesa)
+    const doBastiao = token(mesa.loja, 'Bastião')
+    expect(mesa.loja.getState().reagir(CENA, MESTRE, { tipo: 'tecnica', golpeId, tokenId: token(mesa.loja, 'Brakka'), cartaoId: cartaoDe(mesa.mesa, 'Troco Lento'), saida: 'cheio', custo: null })).toBe(true)
+    expect(hp(mesa.mesa, 'Brakka')).toBe(600 - GOLPE)
+    expect(hp(mesa.mesa, 'Bastião')).toBe(700)
+    const volta = (cena(mesa.loja).turnos.golpes ?? []).find((golpe) => golpe.contraDe === golpeId)
+    expect(volta?.alvos.find((alvo) => alvo.tokenId === doBastiao)).toMatchObject({ dano: GOLPE, podeReagir: true })
+    // O Bastião não reage (toma inteiro): perde os 40 agora.
+    expect(mesa.loja.getState().reagir(CENA, MESTRE, { tipo: 'naoReagir', golpeId: volta?.id ?? '', tokenId: doBastiao })).toBe(true)
+    expect(hp(mesa.mesa, 'Bastião')).toBe(700 - GOLPE)
+    // O Desfazer da linha do golpe que voltou: a vida do Bastião volta e a ação fica guardada com o Brakka.
+    const linhaDaVolta = cena(mesa.loja).registro.find((linha) => linha.id === volta?.linhaId)
+    expect(mesa.loja.getState().desfazer(CENA, linhaDaVolta?.id ?? '', MESTRE)).toBe(true)
+    expect(hp(mesa.mesa, 'Bastião')).toBe(700)
+    expect(cena(mesa.loja).turnos.contras?.map((contra) => contra.golpeId)).toEqual([golpeId])
+  })
+
   it('(d) a peça de antes (duas saídas, ÷ 2) lê igual: "Devolver" toma o golpe inteiro e devolve a metade', () => {
     const doBrakka = brakkaCom((dono) => reacaoQueDevolve('Contra-golpe velho', dono, { tipo: 'fica', porcento: 10 }, { escolha: true, divide: 2, soma: '' }))
     const mesa = batalha(doBrakka)

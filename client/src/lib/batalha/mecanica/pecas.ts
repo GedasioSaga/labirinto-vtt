@@ -608,6 +608,11 @@ export interface PecaDevolve {
   quando?: QuandoVolta
   /** L3: no lugar do dano, revida com um golpe (o contra-ataque de hoje: uma ação a mais na hora, e quem atacou reage). */
   revida?: true
+  /**
+   * L5f (DEV (a), versão 13): a parte em % volta como um golpe de quem reagiu em quem atacou, que espera a reação dele
+   * (como o golpe do contra-ataque); ausente = volta direto, sem reação. Só com `porcento` e sem `revida`.
+   */
+  comReacao?: true
 }
 
 /**
@@ -623,6 +628,8 @@ export interface VoltaDoGolpe {
   quando: QuandoVolta | 'sempre'
   revida: boolean
   soma?: string
+  /** L5f (DEV (a)): o que volta vira um golpe em quem atacou, que reage a ele; ausente = direto, sem reação. */
+  comReacao?: true
 }
 
 /** L3: o que volta em palavras, para o botão da caixa REAÇÃO e o resumo: "devolve o golpe inteiro + Força (só se desviar)". */
@@ -631,6 +638,8 @@ export function textoDaVolta(volta: VoltaDoGolpe): string {
   if (volta.revida) return `revida com um golpe${quando}`
   const soma = volta.soma === undefined ? '' : ` + ${volta.soma}`
   const deQue = volta.de === 'golpe' ? 'do golpe' : volta.de === 'segurou' ? 'do que segurou' : 'do que tomou'
+  const reage = volta.comReacao === true ? ' (quem atacou reage)' : ''
+  if (reage !== '') return `devolve ${volta.porcento === PORCENTO_DO_DEVOLVE_MAX && volta.de === 'golpe' ? 'o golpe inteiro' : `${volta.porcento ?? 0}% ${deQue}`}${soma}${reage}${quando}`
   if (volta.porcento === undefined) return `devolve ${volta.de === 'golpe' ? 'o golpe' : volta.de === 'segurou' ? 'o que segurou' : 'o que tomou'} ÷ ${volta.divididoPor}${soma}${quando}`
   if (volta.porcento === PORCENTO_DO_DEVOLVE_MAX && volta.de === 'golpe') return `devolve o golpe inteiro${soma}${quando}`
   return `devolve ${volta.porcento}% ${deQue}${soma}${quando}`
@@ -1509,7 +1518,7 @@ export function invocacaoDaVersao8(peca: PecaInvocacao): boolean {
 }
 
 function lerDevolve(peca: Cru, onde: string): PecaDevolve {
-  soChaves(peca, ['tipo', 'escolha', 'divide', 'soma', 'porcento', 'de', 'quando', 'revida'], onde)
+  soChaves(peca, ['tipo', 'escolha', 'divide', 'soma', 'porcento', 'de', 'quando', 'revida', 'comReacao'], onde)
   const partida = PECA_DE_PARTIDA.devolve
   const lida: PecaDevolve = {
     tipo: 'devolve',
@@ -1524,6 +1533,12 @@ function lerDevolve(peca: Cru, onde: string): PecaDevolve {
   if (peca.revida !== undefined) {
     if (peca.revida !== true) torta(`${onde} (revida) só aceita "sim"`)
     lida.revida = true
+  }
+  // L5f (DEV (a)): "com a reação de quem atacou" só na parte em %, e não junto do revide (que já é um golpe com reação).
+  if (peca.comReacao !== undefined) {
+    if (peca.comReacao !== true) torta(`${onde} (com a reação de quem atacou) só aceita "sim"`)
+    if (lida.porcento === undefined || lida.revida === true) torta(`${onde} (com a reação de quem atacou) só vale na parte em %, sem o revide`)
+    lida.comReacao = true
   }
   return lida
 }

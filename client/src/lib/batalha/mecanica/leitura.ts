@@ -792,6 +792,7 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
         const volta: VoltaDoGolpe = { divididoPor: peca.divide, de: peca.de ?? 'tomou', quando: peca.quando ?? 'sempre', revida: peca.revida === true }
         if (peca.porcento !== undefined) volta.porcento = peca.porcento
         if (devolve.soma !== undefined) volta.soma = devolve.soma
+        if (peca.comReacao === true) volta.comReacao = true
         devolve.volta = volta
       }
       linha.devolve = devolve

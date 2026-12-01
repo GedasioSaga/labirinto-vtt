@@ -589,6 +589,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const { alvo: depois } = feita
     let golpeFeito = feita.golpe
     let textoDoRebate = ''
+    // L5f (DEV (a)): o golpe da volta "com a reação de quem atacou", lançado depois que a linha da reação grava.
+    let voltaComReacao: { contraDe: string; tokenId: string; dano: number } | null = null
     if (depois.rolagem !== undefined && depois.danoFinal === undefined) {
       efeitos.push({ tipo: 'reacao', golpeId: golpe.id, tokenId: depois.tokenId, d20: depois.rolagem.d20, modificador: depois.rolagem.modificador, total: depois.rolagem.total })
     } else {
@@ -637,7 +639,18 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const noAtacante: AlvoDoGolpe = { tokenId: golpe.atacanteTokenId, personagemId: golpe.atacantePersonagemId, dano: total, podeReagir: false, saida: 'semReacao', danoFinal: total }
         return acertoComOsCortes(mesa, { alvo: noAtacante, turnos: novos, partes: [] }, { nome: quemReage, atacanteTokenId: reageTokenId }, personagem, paraAnular(autor, novos, sceneKey))
       }
-      if (devolve > 0) {
+      // L5f (DEV (a)): "com a reação de quem atacou" = a volta vira um golpe de quem reagiu em quem atacou, fora da vez, que
+      // espera a reação dele (como o do contra-ataque). O golpe que já é um contra-ataque não gera outro (o revide não gera revide).
+      const comAReacao = feita.volta?.comReacao === true && typeof daVolta === 'number' && devolve > 0
+      if (comAReacao && golpe.contraDe === undefined && (novos.contras?.length ?? 0) < CONTRAS_MAX) {
+        const ganho: ContraAtaque = contraGanhoAgora(turnos, { golpeId: golpe.id, tokenId: depois.tokenId, personagemId: depois.personagemId, atacanteTokenId: golpe.atacanteTokenId })
+        novos = { ...novos, contras: [...(novos.contras ?? []), ganho] }
+        voltaComReacao = { contraDe: golpe.id, tokenId: golpe.atacanteTokenId, dano: devolve }
+        const comASoma = somaDoDevolve > 0 ? ` + ${somaDoDevolve}` : ''
+        const conta = feita.volta === undefined ? '' : contaDaVolta(feita.volta, golpeDaVolta)
+        textoDoRebate = ` · devolve ${devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${conta}${comASoma}), e ele reage: o golpe sai na linha abaixo`
+      } else if (devolve > 0) {
+        if (comAReacao) textoDoRebate = golpe.contraDe === undefined ? ' · (contra-ataques guardados demais: volta sem a reação)' : ' · (o golpe de volta não gera outro: volta sem a reação)'
         const cortado = cortarNoAtacante(devolve)
         partes.push(...cortado.partes)
         novos = cortado.turnos
@@ -650,7 +663,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         if (devolvido.efeito !== null) efeitos.push(devolvido.efeito)
         const comASoma = somaDoDevolve > 0 ? ` + ${somaDoDevolve}` : ''
         const conta = feita.volta === undefined ? `${depois.danoFinal ?? 0} ÷ ${feita.devolveDividido ?? 1}` : contaDaVolta(feita.volta, golpeDaVolta)
-        textoDoRebate = ` · devolveu ${cortado.alvo.danoFinal ?? devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${conta}${comASoma}${notaDosCortes(cortado.alvo)})`
+        textoDoRebate = `${textoDoRebate} · devolveu ${cortado.alvo.danoFinal ?? devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${conta}${comASoma}${notaDosCortes(cortado.alvo)})`
       } else if (daVolta === 'revida') {
         // L3: "revida com um golpe" = o contra-ataque de hoje (uma ação a mais na hora, e quem atacou reage a ela). O revide
         // não gera revide: o golpe que já é um contra-ataque não dá outro.
@@ -748,6 +761,11 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     })
     revelarAoUsar(personagemId, pedido.cartaoId)
     avisarQuemCaiu(sceneKey, autor)
+    // L5f (DEV (a)): o golpe da volta sai pela ação guardada, na linha dele (o Desfazer dela devolve a ação; o desta linha a
+    // tira), pelo mestre (o host age pela regra). Recusado, a ação fica guardada no menu de quem reagiu.
+    if (voltaComReacao !== null) {
+      agirNaCena(sceneKey, MESTRE, null, { tipo: 'atacar', armaId: null, alvos: [{ tokenId: voltaComReacao.tokenId, dano: voltaComReacao.dano }], surpresa: false, perfurante: false, contraDe: voltaComReacao.contraDe })
+    }
     return true
   }
 

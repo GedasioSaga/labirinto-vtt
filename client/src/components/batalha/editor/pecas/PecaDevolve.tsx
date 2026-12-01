@@ -60,10 +60,16 @@ function comoVolta(peca: Peca): ComoVolta {
 
 /** L3: a peça com o novo "como volta"; cada opção leva só o que é dela (o "de onde" fica com a parte em %). */
 function comOComo(peca: Peca, como: ComoVolta): Peca {
-  const { porcento, de, revida: _revida, ...resto } = peca
+  const { porcento, de, revida: _revida, comReacao, ...resto } = peca
   if (como === 'revida') return { ...resto, revida: true }
   if (como === 'divide') return resto
-  return { ...resto, porcento: porcento ?? PORCENTO_DO_DEVOLVE_MAX, de: de ?? 'golpe' }
+  return { ...resto, porcento: porcento ?? PORCENTO_DO_DEVOLVE_MAX, de: de ?? 'golpe', ...(comReacao === true ? { comReacao } : {}) }
+}
+
+/** L5f (DEV (a)): a parte em % volta como um golpe em quem bateu, que reage a ele; desligado, volta direto. */
+function comAReacao(peca: Peca, liga: boolean): Peca {
+  const { comReacao: _antes, ...resto } = peca
+  return liga ? { ...resto, comReacao: true } : resto
 }
 
 function comOQuando(peca: Peca, quando: QuandoNaTela): Peca {
@@ -129,6 +135,11 @@ export function PecaDevolve({ peca, mecanica, aoMudar, aoMudarAMecanica }: Props
         )}
         <Texto>{como === 'revida' ? 'em quem bateu, fora da vez (ele reage ao golpe)' : 'em quem bateu'}</Texto>
       </Frase>
+      {como === 'porcento' && (
+        <Frase sub>
+          <Caixa rotulo="Quem bateu reage: a parte volta como um golpe fora da vez" marcado={peca.comReacao === true} onChange={(liga) => aoMudar(comAReacao(peca, liga))} />
+        </Frase>
+      )}
       <Frase sub>
         <Texto forte>Quando volta</Texto>
         <Escolher rotulo="Quando volta" valor={peca.quando ?? 'sempre'} opcoes={QUANDO} onChange={(quando) => aoMudar(comOQuando(peca, quando))} />

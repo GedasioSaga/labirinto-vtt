@@ -126,6 +126,12 @@ export const COBERTURA_DO_DEVOLVE = {
   revida: pelaOpcao('contraAtaque'),
   /** "Só defender, ou defender e devolver": o robô defende E devolve (no empate da parte que fica, a saída que devolve). */
   escolha: pelaOpcao('reacoes'),
+  /**
+   * L5f (DEV (a)): a parte em % "com a reação de quem atacou": o host lança o golpe da volta (fora da vez, pela ação
+   * guardada) e o robô de quem atacou reage a ele como a qualquer golpe. Casos: devolveCombinavel.test.ts (e) (motor) e
+   * roboDaReacao.test.ts "L5f DEV (a)" (robô).
+   */
+  comReacao: pelaOpcao('reacoes'),
 } satisfies Record<Exclude<keyof PecaDevolve, 'tipo' | 'divide' | 'soma'>, Cobertura>
 
 /**

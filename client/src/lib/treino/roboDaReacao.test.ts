@@ -17,7 +17,7 @@ import type { AlvoDoGolpe, GolpeDaBatalha } from '../batalha/combate'
 import { APLAUSO, ficha as fichaDaFatiaB, may, sistema as SISTEMA_DA_MAY } from '../batalha/fichasDaFatiaB.testkit'
 import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
 import { modoDaReacao } from '../batalha/tiposDaHabilidade'
-import { bastiao, brakka, reacaoQueDevolve, revide, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { bastiao, brakka, comAs, reacaoQueDevolve, revide, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
 import { rodarBalanco } from './balanceador'
 
 /** O teste (3) da L3 no balanceador: a semente e as lutas do caso da Guarda (`roboDaGuarda.test.ts`). */
@@ -150,6 +150,21 @@ describe('L3 do laboratório: o robô e a defesa combinada (o Devolve o golpe co
     ])
     const balanco = rodarBalanco({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE_DO_REVIDE, n: LUTAS_DO_REVIDE, opcoes: OPCOES_DO_BALANCEADOR })
     expect(balanco.tecnicas.map((tecnica) => `${tecnica.quem}: ${tecnica.nome}`)).toContain('Brakka: Revide')
+  })
+
+  it('L5f DEV (a): o Troco Lento do Brakka (fica com 50% e devolve 100% com a reação de quem atacou) volta como golpe, o robô do Bastião reage a ele, e a luta acaba', () => {
+    const semRevide = { ...brakka.ficha, abas: Object.fromEntries(Object.entries(brakka.ficha.abas).map(([aba, cartoes]) => [aba, cartoes.filter((cartao) => cartao.nome !== 'Revide')])) }
+    const doBrakka = comAs(semRevide, [reacaoQueDevolve('Troco Lento', semRevide, { tipo: 'fica', porcento: 50 }, { escolha: false, divide: 7, soma: '', porcento: 100, de: 'golpe', comReacao: true })])
+    // O robô só usa a técnica de reação no golpe forte: 20 lutas (sementes seguidas), como o caso (3).
+    let voltas = 0
+    for (let i = 0; i < LUTAS_DO_REVIDE; i += 1) {
+      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: bastiao.ficha, lado: 'a' }, { ficha: doBrakka, lado: 'b' }]), semente: SEMENTE_DO_REVIDE + i, opcoes: OPCOES_DO_BALANCEADOR })
+      for (let passo = 0; passo < PASSOS_MAX && luta.fim() === null; passo += 1) luta.passo()
+      expect(luta.fim()).not.toBeNull()
+      voltas += luta.cena().registro.filter((linha) => linha.texto.includes('e ele reage: o golpe sai na linha abaixo')).length
+      expect((luta.cena().turnos.golpes ?? []).filter((golpe) => golpe.contraDe !== undefined && golpe.alvos.some((alvo) => alvo.danoFinal === undefined))).toEqual([])
+    }
+    expect(voltas).toBeGreaterThan(0)
   })
 
   it('(4) B7b: o Overload no colega que não se defende sai pelo Aplauso da May, por perto, só com o mapa ligado', () => {
