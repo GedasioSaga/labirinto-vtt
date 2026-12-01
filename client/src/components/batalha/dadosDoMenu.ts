@@ -1051,7 +1051,8 @@ function golpeDaTecnica(
     const usa = { personagem, ...comBonus(bonus), acumuladores: combate?.acumuladores }
     golpe.zonaNaMira = textoDaZonaDoGolpe(mecanica.zona, (id) => sistema.atributos.find((atributo) => atributo.id === id)?.nome ?? id, (cd) => cdDaDisputa(cd, usa, sistema, 0))
   }
-  if (mecanica?.semAlvo === true) golpe.semAlvo = true
+  // L8 (ARM): a armadilha cai no chão vazio (o dano é de quem pisar depois): a mira a lança sem alvo marcado.
+  if (mecanica?.semAlvo === true || mecanica?.zona?.armadilha !== undefined) golpe.semAlvo = true
   // F2 (fatia F): a área (Giro de Pá), o dano dividido (Lua Incandescente) e o lembrete da mira (Golpe Baixo).
   if (mecanica?.area !== undefined) golpe.area = mecanica.area
   if (mecanica?.divide !== undefined) golpe.divide = mecanica.divide.teto
