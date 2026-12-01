@@ -14,6 +14,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { createEmptyMap } from '../src/lib/mapFactory'
+import { serializeMap } from '../src/lib/mapFile'
 import type { FloorPiece, MapData } from '../src/types/map'
 
 test.use({ trace: 'off', video: 'off' })
@@ -32,11 +33,14 @@ function mapaGrande(extra: Partial<MapData> = {}): MapData {
 }
 
 async function carregar(page: Page, mapa: MapData): Promise<void> {
-  await page.evaluate(async (m) => {
+  // O mapa vai como texto, com o tipo explícito: o `Unboxed<MapData>` do Playwright passava do fundo que o tsc aceita
+  // (TS2589), como em task-camadas-desempenho.spec.ts. Do lado da página, o `deserializeMap` do app o lê, sem cast.
+  await page.evaluate<void, string>(async (texto: string) => {
     const mod = await import('/src/stores/mapStore.ts')
-    mod.useMapStore.getState().loadMap(m)
+    const arquivo = await import('/src/lib/mapFile.ts')
+    mod.useMapStore.getState().loadMap(arquivo.deserializeMap(texto))
     mod.useMapStore.getState().setActiveTool('select')
-  }, mapa)
+  }, serializeMap(mapa))
 }
 
 async function forcaDaNoiteNaStore(page: Page): Promise<number | undefined> {

@@ -9,6 +9,8 @@
 // task-guias-figma.spec.ts), com o renderer WebGL de verdade.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
+import { createEmptyMap } from '../src/lib/mapFactory'
+import { serializeMap } from '../src/lib/mapFile'
 import type { Prop, Region, Stair } from '../src/types/map'
 
 /** `SMART_GUIDE_COLOR` (src/pixi/constants.ts): 0xff4fd8. */
@@ -37,11 +39,14 @@ const ARRASTO = 452
 const NA_GUIA = { x: BORDA_QUE_SE_VE, y: 375 }
 
 async function montaMapa(page: Page, pecas: { props: Prop[]; stairs: Stair[] }): Promise<void> {
-  await page.evaluate(async ({ props, stairs }) => {
-    const mapFactory = await import('/src/lib/mapFactory.ts')
+  const mapa = { ...createEmptyMap('map_e2e_guias_desenho', 'E2E Guias pelo desenho', 30, 20, 64), ...pecas }
+  // O mapa vai como texto, com o tipo explícito: o `Unboxed<Prop[]>` do Playwright passava do fundo que o tsc aceita
+  // (TS2589), como em task-camadas-desempenho.spec.ts. Do lado da página, o `deserializeMap` do app o lê, sem cast.
+  await page.evaluate<void, string>(async (texto: string) => {
+    const mapFile = await import('/src/lib/mapFile.ts')
     const mod = await import('/src/stores/mapStore.ts')
     const store = mod.useMapStore.getState()
-    store.loadMap({ ...mapFactory.createEmptyMap('map_e2e_guias_desenho', 'E2E Guias pelo desenho', 30, 20, 64), props, stairs })
+    store.loadMap(mapFile.deserializeMap(texto))
     store.setActiveTool('select')
     const base: Pick<Region, 'tag' | 'fillColor' | 'fillPattern' | 'data'> = { tag: '', fillColor: '#a8776a', fillPattern: 'solid', data: {} }
     store.addRegion({
@@ -55,7 +60,7 @@ async function montaMapa(page: Page, pecas: { props: Prop[]; stairs: Stair[] }):
       ],
       room: { shape: 'rect', name: '' },
     })
-  }, pecas)
+  }, serializeMap(mapa))
 }
 
 /** Ponto de mundo em px de página, pela câmera de agora. */
