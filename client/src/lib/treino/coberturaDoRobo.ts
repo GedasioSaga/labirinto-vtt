@@ -709,13 +709,14 @@ export const COBERTURA_DAS_SAIDAS_DA_REACAO = {
 /**
  * B7c: para onde o robô anda na vez, com o mapa (`vezDoRobo` em robo.ts). Até o inimigo (B7a, `andarDaVez`; caso (1) do
  * roboDoMapa.test.ts); até o aliado do apoio (B7c (b), `andarDoApoio`: o reviver, a cura e a ajuda de alvo escolhido
- * que alcança andando nesta vez vêm antes do inimigo; caso (6)); para perto do colega que a Guarda protege (a Guarda de 1
- * casa só vale colada): ainda não.
+ * que alcança andando nesta vez vêm antes do inimigo; caso (6)); perto do colega que a Guarda dele protege (B7c (b2),
+ * `guardadosDaVez`: a Guarda de 1 casa só vale colada, então quem pôs só anda para casas a até N do guardado e, longe
+ * dele, volta antes de tudo; caso (7)).
  */
 export const COBERTURA_DO_ANDAR = {
   ateOInimigo: NO_MAPA,
   ateOAliado: NO_MAPA,
-  pertoDoGuardado: pula('andar para perto do colega que a Guarda protege: o robô ainda não anda por ela (B7c (b2), dono programador-frontend)'),
+  pertoDoGuardado: NO_MAPA,
 } satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado', Cobertura>
 
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */

@@ -122,16 +122,18 @@ export interface PedidoDoAndar {
   golpes: readonly ((de: PegadaNaGrade) => boolean)[]
   /** A casa do alvo sugerido, para onde ir quando nenhum golpe alcança no limite; `null` = sem alvo. */
   alvo: Casa | null
+  /** B7c (b2): só as casas que passam aqui (quem pôs a Guarda fica perto do guardado). Ausente = todas. */
+  permitida?: (casa: Casa) => boolean
 }
 
-/** As casas livres a até `restante` da casa `de` (sem ela), da mais perto à mais longe; empate linha a linha. */
-function casasNoLimite(pedido: Pick<PedidoDoAndar, 'de' | 'restante' | 'colunas' | 'linhas' | 'ocupada'>): Casa[] {
+/** As casas livres a até `restante` da casa `de` (sem ela, e só as `permitida`), da mais perto à mais longe; empate linha a linha. */
+function casasNoLimite(pedido: Pick<PedidoDoAndar, 'de' | 'restante' | 'colunas' | 'linhas' | 'ocupada' | 'permitida'>): Casa[] {
   const { de, restante } = pedido
   const casas: Casa[] = []
   for (let row = Math.max(0, de.row - restante); row <= Math.min(pedido.linhas - 1, de.row + restante); row += 1) {
     for (let col = Math.max(0, de.col - restante); col <= Math.min(pedido.colunas - 1, de.col + restante); col += 1) {
       const casa = { col, row }
-      if ((col !== de.col || row !== de.row) && !pedido.ocupada(casa)) casas.push(casa)
+      if ((col !== de.col || row !== de.row) && !pedido.ocupada(casa) && (pedido.permitida?.(casa) ?? true)) casas.push(casa)
     }
   }
   // `sort` é estável: no empate da distância fica a ordem da grade (linha a linha, da esquerda para a direita).

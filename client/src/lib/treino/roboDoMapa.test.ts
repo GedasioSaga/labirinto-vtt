@@ -14,7 +14,7 @@ import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import type { Efeito } from '../batalha/mecanica/modelo'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
-import { bastiao, comAs, comDano, mira, presa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
+import { bastiao, comAs, comDano, guarda, mira, presa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import type { Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -197,5 +197,32 @@ describe('B7: o mapa simples na luta de teste', () => {
     const vez = primeiraVez(luta, 'treino_tok_a1')
     const cura = vez.find((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === toque.id)
     expect([vez[0]?.tipo, cura?.tipo === 'agir' && cura.pedido.tipo === 'habilidade' ? cura.pedido.alvos.map((alvo) => alvo.tokenId) : null]).toEqual(['andar', ['treino_tok_a2']])
+  })
+
+  it('(7) B7c (b2): quem pôs a Guarda (1 casa) não anda para longe da colega guardada', () => {
+    // O Guardião anda 8 casas por vez (rank 8); a Guardada, 1: sem a regra, ele a deixa para trás indo ao inimigo.
+    const guardiao = lutador('Guardião', 2000, 400)
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(guardiao, [guarda(guardiao)]), lado: 'a' }, { ficha: lutador('Guardada', 600), lado: 'a' }, { ficha: lutador('Inimigo', 9000), lado: 'b' }]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_a2: { col: 1, row: 3 }, treino_tok_b1: { col: 11, row: 3 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const casa = (tokenId: string): CasaDoTreino | null => {
+      const token = luta.mesa().tokens().find((candidato) => candidato.id === tokenId)
+      return token === undefined ? null : { col: token.col, row: token.row }
+    }
+    const distancia = (): number => {
+      const a = casa('treino_tok_a1')
+      const b = casa('treino_tok_a2')
+      return a === null || b === null ? Number.POSITIVE_INFINITY : Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row))
+    }
+    const guardada = (): boolean => (luta.cena().turnos.selos ?? []).some((selo) => selo.tokenId === 'treino_tok_a2' && selo.nome === 'Guardado')
+    // Cada andar do Bastião que começa colado na Guardada, com a Guarda dele nela: onde termina (a distância).
+    const finais: number[] = []
+    for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null && finais.length < 3; passos++) {
+      const antes = guardada() && distancia() <= 1
+      const passo = luta.passo()
+      if (passo === null) break
+      if (antes && passo.tipo === 'andar' && passo.tokenId === 'treino_tok_a1') finais.push(distancia())
+    }
+    expect([finais.length > 0, finais.every((final) => final <= 1)]).toEqual([true, true])
   })
 })

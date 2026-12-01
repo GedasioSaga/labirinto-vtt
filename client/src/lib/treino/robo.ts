@@ -17,7 +17,7 @@ import {
   type SeloDoGolpe,
   type SeloPedido,
 } from '../batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado } from '../batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, regrasDoSelo } from '../batalha/condicoes'
 import { ladoNaLutaDaVaga } from './fimDaLuta'
 import { lerDano, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
@@ -56,7 +56,7 @@ import type { GrupoDoAlcance } from '../batalha/alcance/condicoes'
 import type { FormaDoAlcance } from '../batalha/alcance/forma'
 import type { CandidatoNaForma, MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import type { CartaoComAlcance } from '../batalha/alcanceDoCartao'
-import type { Casa, PegadaNaGrade } from '../batalha/area'
+import { distanciaEntreFichas, pegadaDaCasa, type Casa, type PegadaNaGrade } from '../batalha/area'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
@@ -1257,16 +1257,33 @@ function andarDaVez(vez: VezDoRobo & { acoes: AcoesDaVez }, alvo: Lutador, emOrd
   if (restante <= 0 || de === null) return null
   const fichas = fichasDaVez(vez, mapa)
   const golpes = emOrdemDeQualquerCasa.map((golpe) => (quemUsa: PegadaNaGrade) => alcancaDe(mapa, golpe, quemUsa, fichas))
-  const para = destinoDoAndar({
-    de,
-    restante,
-    colunas: mapa.alcance.colunas,
-    linhas: mapa.alcance.linhas,
-    ocupada: (casa) => mapa.ocupada(casa, carta.tokenId),
-    golpes,
-    alvo: mapa.pegada(alvo.vaga.tokenId),
-  })
+  const grade = { de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa: Casa) => mapa.ocupada(casa, carta.tokenId) }
+  // B7c (b2): quem pôs a Guarda fica a até N casas de cada colega guardado; longe dele, volta antes de tudo.
+  const guardados = guardadosDaVez(vez, mapa)
+  const perto = (pegada: PegadaNaGrade): boolean => guardados.every((guardado) => distanciaEntreFichas(pegada, guardado.ficha) <= guardado.casas)
+  const [primeiro] = guardados
+  const para =
+    primeiro !== undefined && !perto(de)
+      ? destinoDoAndar({ ...grade, golpes: [perto], alvo: primeiro.ficha })
+      : destinoDoAndar({ ...grade, golpes, alvo: mapa.pegada(alvo.vaga.tokenId), ...(guardados.length === 0 ? {} : { permitida: (casa: Casa) => perto(pegadaDaCasa(casa)) }) })
   return para === null ? null : { tokenId: carta.tokenId, de: { col: de.col, row: de.row }, para, semLimite: acoes.blocos.limite === null }
+}
+
+/**
+ * B7c (b2): os colegas de pé que a Guarda desta ficha protege (o selo com `RegrasDoSelo.guarda` que ela pôs, `posPor`), com
+ * a distância da guarda: a mesma leitura do host (`guardaNoAlvo` em lib/batalha/guarda.ts). Vazio = ninguém a guardar.
+ */
+function guardadosDaVez(vez: VezDoRobo, mapa: MapaDaVista): { ficha: PegadaNaGrade; casas: number }[] {
+  const { carta } = vez
+  const guardados: { ficha: PegadaNaGrade; casas: number }[] = []
+  for (const selo of vez.turnos.selos ?? []) {
+    const guarda = regrasDoSelo(selo)?.guarda
+    if (guarda === undefined || selo.posPor === undefined || selo.posPor !== carta.personagemId || selo.tokenId === carta.tokenId) continue
+    if (!vez.aliados.some((aliado) => aliado.vaga.tokenId === selo.tokenId)) continue
+    const ficha = mapa.pegada(selo.tokenId)
+    if (ficha !== null) guardados.push({ ficha, casas: guarda.casas })
+  }
+  return guardados
 }
 
 /**
