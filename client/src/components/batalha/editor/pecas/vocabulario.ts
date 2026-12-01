@@ -60,6 +60,9 @@ export const GATILHOS_NA_TELA: readonly OpcaoDaPeca<QuandoOGatilhoDispara>[] = [
   // L5 do laboratório (GAT): o golpe de quem tem a passiva leva alguém a 0; a reação dele desviou o golpe.
   { valor: 'aoDerrubar', rotulo: 'Ao derrubar alguém (levar a 0)' },
   { valor: 'aoEsquivar', rotulo: 'Ao esquivar de um golpe' },
+  // L7 do laboratório (PER): o inimigo que anda até perto do dono, ou foge de perto dele (o ataque de oportunidade).
+  { valor: 'inimigoEntra', rotulo: 'Quando um inimigo chega perto' },
+  { valor: 'inimigoSai', rotulo: 'Quando um inimigo foge de perto' },
 ]
 
 /** O nome do "Anula o dano" na tela (pedido de 28/11/2026: o quanto, tudo ou só uma parte, vem logo abaixo). */

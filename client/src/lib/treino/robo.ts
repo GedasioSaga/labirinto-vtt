@@ -1341,10 +1341,12 @@ function guardadosDaVez(vez: VezDoRobo, mapa: MapaDaVista): { ficha: PegadaNaGra
  * B6: os golpes do contra-ataque da carta (fora da vez: a ação da vez não conta, `acoes` null) em quem a atacou, de pé
  * (senão o alvo que o app sugere), do mais forte ao mais fraco; a mesma ordem dos golpes da vez.
  */
-function golpesDoContra(vista: VistaDoRobo, carta: CartaDaOrdem, atacanteTokenId: string, opcoes: OpcoesDoRobo): GolpeCandidato[] {
+function golpesDoContra(vista: VistaDoRobo, carta: CartaDaOrdem, atacanteTokenId: string, opcoes: OpcoesDoRobo, alcanceLivre = false): GolpeCandidato[] {
   const lida = lerACarta(vista, carta, () => null, opcoes)
   if (lida === null) return []
   const atacante = lida.vez.inimigos.find((lutador) => lutador.vaga.tokenId === atacanteTokenId)
+  // L7 (PER): o ataque de oportunidade alcança quem fugiu da casa de onde ele saiu: os golpes sem conferir o mapa.
+  if (alcanceLivre && atacante !== undefined) return golpesNoAlvo({ ...lida.vez, mapa: null }, atacante, lida.sugestao)
   return golpesNoAlvo(lida.vez, atacante ?? lida.alvo, lida.sugestao)
 }
 
@@ -1396,7 +1398,7 @@ export function contraDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
   for (const contra of vista.turnos.contras ?? []) {
     const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId)
     if (carta === undefined || !vista.vagas.some((vaga) => vaga.tokenId === contra.tokenId)) continue
-    const golpes = golpesDoContra(vista, carta, contra.atacanteTokenId, opcoes).flatMap((golpe) => {
+    const golpes = golpesDoContra(vista, carta, contra.atacanteTokenId, opcoes, contra.alcanceLivre === true).flatMap((golpe) => {
       const pedido = comContraDe(golpe.pedido, contra.golpeId)
       return pedido === null ? [] : [pedido]
     })

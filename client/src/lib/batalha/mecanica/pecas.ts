@@ -229,7 +229,17 @@ export interface PecaImbuir {
  * atingido (antes do dano)", que dispara dentro do golpe, sozinho, e só leva o "Anula o dano". L5 do laboratório (GAT):
  * `aoDerrubar` = quem bate leva alguém a 0; `aoEsquivar` = desviou do golpe (a reação deu "esquiva").
  */
-export type QuandoOGatilhoDispara = 'inicio' | 'comeco' | 'rodada' | 'vidaAbaixo' | 'aoReceber' | 'aoAcertar' | 'aoCair' | 'aoSerAtingido' | 'aoDerrubar' | 'aoEsquivar'
+export type QuandoOGatilhoDispara = 'inicio' | 'comeco' | 'rodada' | 'vidaAbaixo' | 'aoReceber' | 'aoAcertar' | 'aoCair' | 'aoSerAtingido' | 'aoDerrubar' | 'aoEsquivar' | 'inimigoEntra' | 'inimigoSai'
+
+/**
+ * L7 do laboratório (PER, o "perto"): o inimigo que, andando, entra a até N casas do dono ou sai de perto dele (estava a
+ * até N casas e ficou mais longe). O `n` do gatilho são as casas. Só o andar conta (decisão do Claude, a regra clássica do
+ * ataque de oportunidade): o empurrão, o puxão e o salto levam a ficha, não a fazem andar.
+ */
+export const GATILHOS_DE_PERTO: readonly QuandoOGatilhoDispara[] = ['inimigoEntra', 'inimigoSai']
+
+/** L7 (PER): o teto do "a até N casas" do perto. */
+export const CASAS_DO_PERTO_MAX = 12
 
 /**
  * L5 do laboratório (GAT): de quem é o acontecimento que dispara o gatilho. Ausente = do próprio dono (o de antes);
@@ -275,7 +285,8 @@ export interface PecaGatilho {
   quando: QuandoOGatilhoDispara
   /** A rodada ("na rodada N") ou a % da vida ("abaixo de N%"); nos outros gatilhos não conta. */
   n: number
-  vezes: 'sempre' | 'umaPorBatalha'
+  /** L7 (PER, versão 13): `umaPorRodada` = 1 vez por rodada (o ataque de oportunidade), em todo gatilho. */
+  vezes: 'sempre' | 'umaPorBatalha' | 'umaPorRodada'
   /** "Pergunta antes de disparar" (o "Ativar / Agora não" de hoje); desligado = dispara sozinha, com Desfazer (D6). */
   pergunta: boolean
   /** Só no "Ao cair": em vez de cair, fica com esta vida. Ausente = cai. */
@@ -999,7 +1010,7 @@ function lerImbuir(peca: Cru, onde: string): PecaImbuir {
   return { tipo: 'imbuir', elementos, ...comVale }
 }
 
-const QUANDOS: readonly QuandoOGatilhoDispara[] = ['inicio', 'comeco', 'rodada', 'vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoSerAtingido', 'aoDerrubar', 'aoEsquivar']
+const QUANDOS: readonly QuandoOGatilhoDispara[] = ['inicio', 'comeco', 'rodada', 'vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoSerAtingido', 'aoDerrubar', 'aoEsquivar', 'inimigoEntra', 'inimigoSai']
 
 function excecaoDoAnula(valor: unknown, onde: string): ExcecaoDoAnula {
   return excecaoLida(valor) ?? torta(`${onde}: a exceção é um tipo de dano ou um nome (até ${NOME_DA_EXCECAO_MAX} letras)`)
@@ -1108,8 +1119,8 @@ function lerGatilho(peca: Cru, onde: string): PecaGatilho {
   const lido: PecaGatilho = {
     tipo: 'gatilho',
     quando,
-    n: inteiro(peca.n ?? partida.n, 1, 99, `${onde} (rodada ou %)`),
-    vezes: umDe(peca.vezes ?? partida.vezes, ['sempre', 'umaPorBatalha'] as const, `${onde} (quantas vezes)`),
+    n: GATILHOS_DE_PERTO.includes(quando) ? inteiro(peca.n ?? partida.n, 1, CASAS_DO_PERTO_MAX, `${onde} (casas)`) : inteiro(peca.n ?? partida.n, 1, 99, `${onde} (rodada ou %)`),
+    vezes: umDe(peca.vezes ?? partida.vezes, ['sempre', 'umaPorBatalha', 'umaPorRodada'] as const, `${onde} (quantas vezes)`),
     pergunta: simOuNao(peca.pergunta ?? partida.pergunta, `${onde} (pergunta antes)`),
     efeitos,
   }

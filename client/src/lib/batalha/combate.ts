@@ -936,6 +936,11 @@ export interface ContraAtaque {
    * registro dizem "Comando: Ataque! de Mira". Ausente = o contra-ataque de hoje ("contra Vera").
    */
   origem?: string
+  /**
+   * L7 (PER, o ataque de oportunidade): a ação nasceu de quem fugiu de perto (`atacanteTokenId`) e o golpe o alcança da
+   * casa de onde ele saiu: o robô não confere o alcance nele. Ausente = o alcance de sempre.
+   */
+  alcanceLivre?: true
 }
 
 /** L3 (FORA): só o Atacar, ou só a técnica com este nome (na ficha de quem age fora da vez). */

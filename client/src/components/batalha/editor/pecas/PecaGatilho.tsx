@@ -1,7 +1,7 @@
 import { CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type PorDoAnula } from '../../../../lib/batalha/anulaODano'
 import { pedidoDaMarca } from '../../../../lib/batalha/comoMarca'
 import { NOME_DO_GOLPE_MAX } from '../../../../lib/batalha/combate'
-import { AVISO_DO_GATILHO_MAX, CASAS_DO_DE_QUEM_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_COM_DE_QUEM, GATILHOS_DE_GOLPE, ligaAFormaAntesDoDano, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
+import { AVISO_DO_GATILHO_MAX, CASAS_DO_DE_QUEM_MAX, CASAS_DO_PERTO_MAX, EFEITOS_DO_GATILHO_MAX, GATILHO_ANTES_DO_DANO, GATILHOS_COM_DE_QUEM, GATILHOS_DE_GOLPE, GATILHOS_DE_PERTO, ligaAFormaAntesDoDano, PECA_DE_PARTIDA, TURNOS_DA_PECA_MAX, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaGatilho as Gatilho } from '../../../../lib/batalha/mecanica/pecas'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { PedidoDaCondicaoNaFrase } from '../../blocos/PilhasEForca'
 import { Caixa, Campo, EscolherCondicao, Escolher, Frase, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
@@ -204,6 +204,8 @@ function comQuando(peca: Gatilho, quando: Gatilho['quando']): Gatilho {
   }
   const outros = peca.efeitos.filter((efeito) => efeito.tipo !== 'anula')
   const efeitos = outros.length > 0 ? outros : PECA_DE_PARTIDA.gatilho.efeitos
+  // L7 (PER): ao entrar no "perto", o N vira casas (1, a casa colada); a rodada ou a % de antes não cabem.
+  if (GATILHOS_DE_PERTO.includes(quando)) return { ...sem, quando, efeitos, n: GATILHOS_DE_PERTO.includes(peca.quando) ? peca.n : 1 }
   return quando === 'aoCair' && peca.ficaCom !== undefined ? { ...sem, ficaCom: peca.ficaCom, quando, efeitos } : { ...sem, quando, efeitos }
 }
 
@@ -234,12 +236,21 @@ export function PecaGatilho({ peca, aoMudar, arredores }: PropsDaPeca<'gatilho'>
             <Texto>%</Texto>
           </>
         )}
+        {/* L7 (PER): o "perto" é a até N casas do dono (o inimigo que, andando, entra nelas ou sai delas). */}
+        {GATILHOS_DE_PERTO.includes(peca.quando) && (
+          <>
+            <Texto>a até</Texto>
+            <Numero rotulo="Casas do perto" valor={peca.n} minimo={1} maximo={CASAS_DO_PERTO_MAX} onChange={(n) => aoMudar({ ...peca, n })} />
+            <Texto>{peca.n === 1 ? 'casa' : 'casas'}</Texto>
+          </>
+        )}
         {peca.quando !== 'rodada' && !antesDoDano && (
           <Segmentos
             rotulo="Quantas vezes"
             valor={peca.vezes}
             opcoes={[
               { valor: 'sempre', rotulo: 'toda vez' },
+              { valor: 'umaPorRodada', rotulo: 'uma vez por rodada' },
               { valor: 'umaPorBatalha', rotulo: 'uma vez por batalha' },
             ]}
             onChange={(vezes) => aoMudar({ ...peca, vezes })}

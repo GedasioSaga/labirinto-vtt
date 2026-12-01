@@ -26,7 +26,7 @@ import { normalizar } from './formula'
 import { motivoDoAtivarDaMarca, passivaDaMarca, textoDoCustoDaMarca } from './marca'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, CAMPO_DO_TEMPO, ehOverload, lerCusto, lerTempo, recursoDoCusto, tecnicaPorId, tecnicasComForma, vezesDeRecarga, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
-import { GATILHO_ANTES_DO_DANO, type DeQuemDoGatilho, type QuandoOGatilhoDispara } from './mecanica/pecas'
+import { GATILHO_ANTES_DO_DANO, GATILHOS_DE_PERTO, type DeQuemDoGatilho, type QuandoOGatilhoDispara } from './mecanica/pecas'
 import { textoDoLimiteDoAnula, type RegraDoAnula } from './anulaODano'
 import { mecanicaDoCartao, type GatilhoAMao } from './mecanicasAMao'
 import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
@@ -825,6 +825,24 @@ const QUANDO_NA_TIRA: Readonly<Record<QuandoOGatilhoDispara, string>> = {
   aoSerAtingido: 'Ao ser atingido (antes do dano)',
   aoDerrubar: 'Ao derrubar',
   aoEsquivar: 'Ao esquivar',
+  inimigoEntra: 'Inimigo entra perto',
+  inimigoSai: 'Inimigo sai de perto',
+}
+
+/** L7 (PER): "Inimigo sai de perto (até 1 casa)". */
+function textoDoPerto(quando: QuandoOGatilhoDispara, casas: number): string {
+  return `${QUANDO_NA_TIRA[quando]} (até ${casas} ${casas === 1 ? 'casa' : 'casas'})`
+}
+
+/** L7 (PER): a chave do "1 vez por rodada" em `lembradas`: a do gatilho com a rodada. */
+export function chaveDaRodada(chave: string, rodada: number): string {
+  return `${chave}:r${rodada}`
+}
+
+/** A chave que o disparo deixa em `lembradas`: a "uma por batalha" (a do gatilho), a "uma por rodada" (com a rodada) ou nenhuma. */
+export function chaveDoLimite(disparo: Pick<DisparoDoGatilho, 'gatilho' | 'chave'>, rodada: number): string | null {
+  if (disparo.gatilho.umaPorBatalha === true) return disparo.chave
+  return disparo.gatilho.umaPorRodada === true ? chaveDaRodada(disparo.chave, rodada) : null
 }
 
 /** L5 (GAT): o "de quem" na tira e no registro: "das minhas criaturas", "de um aliado a até 3 casas". */
@@ -834,7 +852,7 @@ export function textoDoDeQuem(deQuem: DeQuemDoGatilho): string {
 
 /** "Ao receber dano", "Na rodada 3", "Vida abaixo de 50%", "Ao cair (das minhas criaturas)": quando o gatilho dispara. */
 export function quandoDoGatilho(gatilho: Pick<GatilhoAMao, 'quando' | 'n'> & Partial<Pick<GatilhoAMao, 'deQuem'>>): string {
-  const quando = gatilho.quando === 'rodada' ? `Na rodada ${gatilho.n}` : gatilho.quando === 'vidaAbaixo' ? `Vida abaixo de ${gatilho.n}%` : QUANDO_NA_TIRA[gatilho.quando]
+  const quando = gatilho.quando === 'rodada' ? `Na rodada ${gatilho.n}` : gatilho.quando === 'vidaAbaixo' ? `Vida abaixo de ${gatilho.n}%` : GATILHOS_DE_PERTO.includes(gatilho.quando) ? textoDoPerto(gatilho.quando, gatilho.n) : QUANDO_NA_TIRA[gatilho.quando]
   return gatilho.deQuem === undefined ? quando : `${quando} (${textoDoDeQuem(gatilho.deQuem)})`
 }
 
@@ -845,7 +863,7 @@ export function textoDoGatilhoDaPeca(gatilho: GatilhoAMao): string {
     const limite = textoDoLimiteDoAnula(anula.regra)
     return `${quandoDoGatilho(gatilho)}: anula o dano${limite === '' ? '' : `, ${limite}`} (dispara sozinha)`
   }
-  const vezes = gatilho.umaPorBatalha === true ? ', 1 vez por batalha' : ''
+  const vezes = gatilho.umaPorBatalha === true ? ', 1 vez por batalha' : gatilho.umaPorRodada === true ? ', 1 vez por rodada' : ''
   return `${quandoDoGatilho(gatilho)}${vezes} (${gatilho.pergunta === true ? 'pergunta antes' : 'dispara sozinha'})`
 }
 
@@ -884,7 +902,13 @@ function passivaMontadaNaTira(cartao: CartaoDaFicha, forma: string | undefined, 
 
 /** E5: o que acabou de acontecer na luta, para os gatilhos das passivas montadas. */
 export interface EventoDoGatilho {
-  momento: QuandoOGatilhoDispara
+  /** L7 (PER): `andou` = uma ficha andou (`andou` diz quem e as distâncias): os gatilhos do "perto" conferem nele. */
+  momento: QuandoOGatilhoDispara | 'andou'
+  /**
+   * L7 (PER): quem andou e a distância dele a cada ficha em cada casa do caminho (da de saída à de parada). `distancias`
+   * de um dono: `null` = sem mapa (o perto não dispara). Só no momento `andou`.
+   */
+  andou?: { personagemId: string; distancias: (donoTokenId: string) => readonly number[] | null }
   /** Só os gatilhos deste personagem (quem apanhou, caiu ou acertou; o dono da vez); ausente = todos na luta. */
   personagemId?: string
   /** Quem disparou: quem bateu no dono ("Ao receber dano") ou quem o dono acertou ("Ao acertar"). */
@@ -942,9 +966,37 @@ function vivoAbaixoDe(personagem: Personagem, sistema: SistemaDeRpg, porcento: n
   return vida !== null && vida.atual > 0 && vidaAbaixoDe(personagem, sistema, porcento)
 }
 
+/**
+ * L7 (PER): o inimigo que andou entrou a até `casas` do dono (`inimigoEntra`) ou saiu de perto (`inimigoSai`) em algum
+ * passo do caminho. Quem passa perto e segue entra e sai no mesmo andar.
+ */
+export function pertoNoCaminho(quando: QuandoOGatilhoDispara, distancias: readonly number[], casas: number): boolean {
+  for (let k = 1; k < distancias.length; k += 1) {
+    const antes = distancias[k - 1]
+    const depois = distancias[k]
+    if (antes === undefined || depois === undefined) continue
+    if (quando === 'inimigoEntra' && antes > casas && depois <= casas) return true
+    if (quando === 'inimigoSai' && antes <= casas && depois > casas) return true
+  }
+  return false
+}
+
+/** L7 (PER): o gatilho do perto bate no andar de um inimigo (outro lado) que entrou ou saiu a até N casas do dono. */
+function pertoBate(gatilho: GatilhoAMao, evento: EventoDoGatilho, personagemId: string, tokenId: string, vizinhanca: VizinhancaDoGatilho | undefined): boolean {
+  const andou = evento.andou
+  if (evento.momento !== 'andou' || andou === undefined || vizinhanca === undefined || andou.personagemId === personagemId || evento.alvoTokenId === tokenId) return false
+  if (vizinhanca.mesmoLado(personagemId, andou.personagemId)) return false
+  const distancias = andou.distancias(tokenId)
+  return distancias !== null && pertoNoCaminho(gatilho.quando, distancias, gatilho.n)
+}
+
 /** O gatilho bate no evento: o "Na rodada N" no Iniciar (N = 1) e na virada para N; o resto, o mesmo momento. */
-function gatilhoBateNoEvento(gatilho: GatilhoAMao, momento: QuandoOGatilhoDispara, rodada: number, personagem: Personagem, sistema: SistemaDeRpg): boolean {
+function gatilhoBateNoEvento(gatilho: GatilhoAMao, momento: QuandoOGatilhoDispara | 'andou', rodada: number, personagem: Personagem, sistema: SistemaDeRpg): boolean {
   switch (gatilho.quando) {
+    case 'inimigoEntra':
+    case 'inimigoSai':
+      // L7 (PER): conferido em `pertoBate`, com quem andou e as distâncias.
+      return momento === 'andou'
     case 'rodada':
       return (momento === 'rodada' || momento === 'inicio') && rodada === gatilho.n
     case 'vidaAbaixo':
@@ -976,8 +1028,10 @@ export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCen
         const chave = chaveDoGatilhoDaPeca(cartao.id, indice)
         if (!deQuemOuve(gatilho, evento, personagemId, tokenId, vizinhanca)) return
         if (gatilho.umaPorBatalha === true && lembradas.includes(chave)) return
+        if (gatilho.umaPorRodada === true && lembradas.includes(chaveDaRodada(chave, turnos.rodada))) return
         if (gatilho.pergunta === true && lembreteDe(combate, cartao.id) !== null) return
         if (!gatilhoBateNoEvento(gatilho, evento.momento, turnos.rodada, sujeito ?? personagem, sistema)) return
+        if (GATILHOS_DE_PERTO.includes(gatilho.quando) && !pertoBate(gatilho, evento, personagemId, tokenId, vizinhanca)) return
         // Kit magnético (E2): o "só em" só dispara no golpe que passa no filtro (sem golpe, não passa).
         if (gatilho.se !== undefined && (evento.golpe === undefined || !golpeVale(gatilho.se, evento.golpe))) return
         // L4 (SOS 1): o "Enquanto" só deixa disparar com o estado de agora do dono.

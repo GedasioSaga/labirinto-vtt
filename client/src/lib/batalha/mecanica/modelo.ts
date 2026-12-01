@@ -2,7 +2,7 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, devolveCombinavel, invocacaoDaVersao8, lerEscolhaDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
+import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, GATILHOS_DE_PERTO, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, devolveCombinavel, invocacaoDaVersao8, lerEscolhaDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 // Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
@@ -762,6 +762,8 @@ export function precisaDaVersao12(mecanica: Partial<Pick<MecanicaV2, 'alvo'>>): 
 export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas'>>): boolean {
   // L7 (MUR): a Muralha entra na mesma 13 (ainda não publicada). L5f (DEV (a)): e o "com a reação de quem atacou" do Devolve.
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.comReacao === true)) return true
+  // L7 (PER): o "perto" (inimigo entra, inimigo sai) e o "1 vez por rodada" do Dispara sozinha, também na 13.
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && (GATILHOS_DE_PERTO.includes(peca.quando) || peca.vezes === 'umaPorRodada'))) return true
   return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && efeito.bloqueia !== undefined))
 }
 

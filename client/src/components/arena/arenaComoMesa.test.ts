@@ -11,7 +11,7 @@ import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
 import type { LadoDaMira } from '../../lib/batalha/area'
-import { bastiao, bastiaoDoResgate, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
@@ -259,5 +259,34 @@ describe('L7 (MUR): a Muralha barra o andar, o empurrão e, a Alta, a mira', () 
     expect(arena.agir('Geomante da Muralha', pedra)).toEqual({ ok: true, tela: null })
     arena.vezDe('Rosa')
     expect(usar(arena, 'Rosa', idDe(rosa, 'Tiro Certeiro'), ['Geomante da Muralha'])).toEqual({ ok: true, tela: null })
+  })
+})
+
+/**
+ * L7 do laboratório (PER, PLANO.md §6 L7, teste 3): a Sentinela do Bastião (Dispara sozinha "quando um inimigo foge de perto
+ * (até 1 casa)", 1 vez por rodada, Age fora da vez só com o Atacar, de graça). A Sombra colada nele anda para longe: a vez
+ * dela espera o ataque de oportunidade, que alcança a Sombra lá longe; ela volta e foge de novo na mesma rodada: nada.
+ */
+describe('L7 (PER): o golpe em quem foge de perto', () => {
+  it('a Sombra foge de perto do Bastião Sentinela: ele ganha o Atacar fora da vez nela, 1 vez por rodada', () => {
+    const arena = entradaDaArena({ a: [{ ficha: bastiaoSentinela.ficha, casa: { col: 5, row: 2 } }], b: [{ ficha: sombra.ficha, casa: { col: 6, row: 2 } }] })
+    arena.vezDe('Sombra')
+    const sombraId = arena.token('Sombra')
+    expect(andarAte('Sombra', { col: 9, row: 2 })).toBe(true)
+    const contras = cena().turnos.contras ?? []
+    expect(contras.map((contra) => [contra.tokenId, contra.atacanteTokenId, contra.so, contra.alcanceLivre])).toEqual([[arena.token('Bastião Sentinela'), sombraId, 'atacar', true]])
+    expect(cena().registro.some((linha) => linha.texto.includes('Sentinela (Inimigo sai de perto (até 1 casa))'))).toBe(true)
+
+    // O Atacar sai fora da vez na Sombra, 3 casas longe (alcança da casa de onde ela saiu), de graça.
+    const antes = arena.recurso('Sombra', 'hp')
+    const golpeId = contras[0]?.golpeId ?? ''
+    expect(batalhaDaArena.getState().agir(CENA_DA_ARENA, AUTOR_DA_ARENA, null, { tipo: 'atacar', armaId: null, alvos: [{ tokenId: sombraId, dano: 20 }], surpresa: false, perfurante: false, contraDe: golpeId })).toBe(true)
+    arena.ninguemReage()
+    expect(arena.recurso('Sombra', 'hp')).toBeLessThan(antes)
+
+    // Na mesma rodada, a Sombra volta para perto e foge de novo: a Sentinela já disparou nesta rodada.
+    expect(andarAte('Sombra', { col: 6, row: 3 })).toBe(true)
+    expect(andarAte('Sombra', { col: 9, row: 3 })).toBe(true)
+    expect(cena().turnos.contras ?? []).toEqual([])
   })
 })

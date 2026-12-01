@@ -18,7 +18,9 @@ import { recursoDoCusto, recursoDoEscudo, tecnicaPorId } from '../../lib/batalha
 import { ajustesDoCusto, textoDoGolpe } from '../../lib/batalha/golpe'
 import { avisoAoCairDe, mecanicaDoCartao } from '../../lib/batalha/mecanicasAMao'
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
-import { comLembrada, comLembreteDoGatilho, comLembretesDoMomento, custoDaPassiva, disparosDosGatilhos, type VizinhancaDoGatilho, lembreteDoDisparo, quandoDoGatilho, semLembretes, type DisparoDoGatilho, type EventoDoGatilho, type TurnosComLembretes } from '../../lib/batalha/passivas'
+import { GATILHOS_DE_PERTO } from '../../lib/batalha/mecanica/pecas'
+import type { Casa } from '../../lib/batalha/blocos'
+import { chaveDoLimite, comLembrada, comLembreteDoGatilho, comLembretesDoMomento, custoDaPassiva, disparosDosGatilhos, type VizinhancaDoGatilho, lembreteDoDisparo, quandoDoGatilho, semLembretes, type DisparoDoGatilho, type EventoDoGatilho, type TurnosComLembretes } from '../../lib/batalha/passivas'
 import { comSeloNovo, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { fichasNaAura, mudancaDasAuras, temAura, type FichaNaAura, type MesmoLadoNaLuta } from '../../lib/batalha/aura'
 import { distanciaEntreFichas, pegadaDaCasa, pegadaDaFicha } from '../../lib/batalha/area'
@@ -52,6 +54,8 @@ import { formaPeloNome } from '../../lib/batalha/transformacao'
 
 /** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
 const FORA_DA_VEZ: { foraDaVez: true } = { foraDaVez: true }
+/** L7 (PER): o golpe do ataque de oportunidade alcança quem fugiu (ver `ContraAtaque.alcanceLivre`). */
+const ALCANCE_LIVRE: { alcanceLivre: true } = { alcanceLivre: true }
 
 /** L5d: o `estouroDasPilhas` da fatia dos selos, como o núcleo o chama (a pega da aura e da zona). */
 export type EstouroDasPilhasNoNucleo = (
@@ -544,6 +548,25 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     }
   }
 
+  /**
+   * L7 (PER): a ficha `tokenId` andou pelas `casas` (da de saída à de parada; `somarCaminho`): os gatilhos do "perto"
+   * (inimigo entra, inimigo sai) das outras fichas conferem a distância dela a cada uma em cada casa. Sem mapa, nada.
+   */
+  const pertoDoAndar = (sceneKey: string, tokenId: string, casas: readonly Casa[]): void => {
+    const cena = cenaDe(sceneKey)
+    const personagemId = cena?.turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId ?? null
+    if (cena === undefined || personagemId === null || casas.length < 2 || mesa.posicaoDoToken === undefined) return
+    const tamanho = mesa.fichaDaCena?.(sceneKey, tokenId)?.size
+    const pegadas = casas.map((casa) => pegadaDaFicha(casa, tamanho))
+    const distancias = (donoTokenId: string): readonly number[] | null => {
+      const posicao = mesa.posicaoDoToken?.(sceneKey, donoTokenId) ?? null
+      if (posicao === null) return null
+      const dono = posicao.pegada ?? pegadaDaFicha(posicao.casa, mesa.fichaDaCena?.(sceneKey, donoTokenId)?.size)
+      return pegadas.map((pegada) => distanciaEntreFichas(dono, pegada))
+    }
+    dispararGatilhos(sceneKey, [{ momento: 'andou', alvoTokenId: tokenId, andou: { personagemId, distancias } }])
+  }
+
   /** L3 (GUA) e L5 (GAT): a distância de borda a borda entre duas fichas da cena; a mesa sem mapa (o treino, a Arena) ou a ficha fora dele = `null`. */
   const casasNaCena =
     (sceneKey: string) =>
@@ -579,7 +602,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const { turnos } = cena
     const antes = turnos.combate?.[disparo.personagemId] ?? null
     const lembrado = comLembreteDoGatilho(antes ?? combateVazio(), lembreteDoDisparo(disparo, turnos.rodada))
-    const depois = disparo.gatilho.umaPorBatalha === true ? comLembrada(lembrado, disparo.chave) : lembrado
+    const limite = chaveDoLimite(disparo, turnos.rodada)
+    const depois = limite !== null ? comLembrada(lembrado, limite) : lembrado
     const novos: TurnosDaCena = { ...turnos, combate: { ...(turnos.combate ?? {}), [disparo.personagemId]: depois } }
     // L5d (linha 81 do rework das habilidades): o lembrete e a chave da "uma por batalha" entram no registro, junto da
     // linha que provocou o gatilho (a última): o Desfazer dela os tira. Sem linha viva antes, uma linha própria.
@@ -630,7 +654,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const combateAntes = turnos.combate?.[personagemId] ?? null
     const base = combateAntes ?? combateVazio()
     const semOLembrete = semLembretes(base, disparo.cartaoId)
-    const combate = disparo.gatilho.umaPorBatalha === true ? comLembrada(semOLembrete, disparo.chave) : semOLembrete
+    const limite = chaveDoLimite(disparo, turnos.rodada)
+    const combate = limite !== null ? comLembrada(semOLembrete, limite) : semOLembrete
     let novos: TurnosDaCena = combate === base ? turnos : { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: combate } }
     if (combate !== base) partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: combate })
     const naFicha = (mudar: Parameters<typeof mexerNaFicha>[2]): boolean => {
@@ -675,7 +700,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       const contras = novos.contras ?? []
       if (contras.length >= CONTRAS_MAX) return 'ninguém age fora da vez: ações guardadas demais'
       const golpeId = `gatilho_${novoIdDeLinha()}`
-      const contra = contraGanhoAgora(novos, { golpeId, tokenId, personagemId, atacanteTokenId: tokenId, origem: nome, ...(efeito.so === undefined ? {} : { so: efeito.so }), ...(efeito.deGraca === true ? { deGraca: efeito.deGraca } : {}) })
+      // L7 (PER): o ataque de oportunidade sugere quem andou e o alcança da casa de onde ele saiu (`alcanceLivre`).
+      const perto = GATILHOS_DE_PERTO.includes(disparo.gatilho.quando) && disparo.alvoTokenId !== undefined ? { atacanteTokenId: disparo.alvoTokenId, ...ALCANCE_LIVRE } : { atacanteTokenId: tokenId }
+      const contra = contraGanhoAgora(novos, { golpeId, tokenId, personagemId, ...perto, origem: nome, ...(efeito.so === undefined ? {} : { so: efeito.so }), ...(efeito.deGraca === true ? { deGraca: efeito.deGraca } : {}) })
       novos = { ...novos, contras: [...contras, contra] }
       partes.push({ tipo: 'golpe', golpeId })
       // L5e (L5a (b)): a técnica comum sem alvo sai na hora, depois desta linha gravar (pela ação guardada que ela dá).
@@ -971,7 +998,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo, pertoDoAndar }
 }
 
 /** O que `criarNucleo` devolve. */

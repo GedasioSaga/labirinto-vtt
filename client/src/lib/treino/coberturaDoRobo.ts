@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
@@ -763,6 +763,19 @@ export const COBERTURA_DA_MURALHA = {
   ergue: pula('erguer a Muralha: o robô ainda não sabe onde a parede ajuda (ela vale quando o mestre ou a técnica com dano a ergue)'),
 } satisfies Record<NonNullable<ZonaDaMecanica['bloqueia']> | 'ergue', Cobertura>
 
+/**
+ * L7 do laboratório (PER): o "perto" do Dispara sozinha (o inimigo que, andando, chega a até N casas do dono ou foge de perto
+ * dele) e o "1 vez por rodada" do gatilho. Com o mapa, o motor confere o caminho de quem andou (`pertoDoAndar` no núcleo,
+ * chamado por `somarCaminho`, o mesmo nas 3 mesas) e dá a ação guardada do "Age fora da vez", que o robô usa como o
+ * contra-ataque (a opção `contraAtaque`), sem conferir o alcance em quem fugiu (`alcanceLivre`: o golpe sai da casa de
+ * onde ele saiu). Sem o mapa ninguém está perto de ninguém e nada dispara. O caso: lib/treino/roboDoMapa.test.ts (11).
+ */
+export const COBERTURA_DO_PERTO = {
+  inimigoEntra: NO_MAPA,
+  inimigoSai: NO_MAPA,
+  umaPorRodada: MOTOR,
+} satisfies Record<Extract<QuandoOGatilhoDispara, 'inimigoEntra' | 'inimigoSai'> | Extract<PecaGatilho['vezes'], 'umaPorRodada'>, Cobertura>
+
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
 
@@ -922,6 +935,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   andar: COBERTURA_DO_ANDAR,
   mover: COBERTURA_DO_MOVER,
   muralha: COBERTURA_DA_MURALHA,
+  perto: COBERTURA_DO_PERTO,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,

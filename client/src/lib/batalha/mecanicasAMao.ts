@@ -410,6 +410,8 @@ export interface GatilhoAMao {
   quando: QuandoOGatilhoDispara
   n: number
   umaPorBatalha?: true
+  /** L7 (PER): 1 vez por rodada (a chave da rodada em `lembradas`, `chaveDaRodada`). */
+  umaPorRodada?: true
   pergunta?: true
   ficaCom?: number
   /** Kit magnético (E2): só no golpe que passa neste filtro (`golpeVale`); ausente = todo golpe. */

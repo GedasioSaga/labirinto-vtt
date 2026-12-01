@@ -231,14 +231,15 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       const daVez = cartaDaVez(cena.turnos)
       // Invocação: na vez do bando, quem anda é um membro; o "Mov" conta no gasto dele.
       const chave = daVez === null ? null : daVez.bando === undefined ? (daVez.tokenId === tokenId ? daVez.id : null) : membrosDoBando(cena.turnos, daVez).some((membro) => membro.tokenId === tokenId) ? chaveDoGastoDoInvocado(daVez.id, tokenId) : null
-      if (chave === null) {
-        gravarCena(sceneKey, { ...cena, caminhos, trilhas, rev: cena.rev + 1 })
-        return
+      if (chave === null) gravarCena(sceneKey, { ...cena, caminhos, trilhas, rev: cena.rev + 1 })
+      else {
+        // S7: a ficha da carta da vez andou — o "Mov 2/4" conta (e não trava, decisão 6); `turnosRev` sobe para o recorte chegar.
+        const gasto = cena.turnos.gastos[chave] ?? GASTO_ZERO
+        const turnos: TurnosDaCena = { ...cena.turnos, gastos: { ...cena.turnos.gastos, [chave]: { ...gasto, blocos: gasto.blocos + blocos } } }
+        gravarCena(sceneKey, { ...cena, caminhos, trilhas, turnos, rev: cena.rev + 1, turnosRev: cena.turnosRev + 1 })
       }
-      // S7: a ficha da carta da vez andou — o "Mov 2/4" conta (e não trava, decisão 6); `turnosRev` sobe para o recorte chegar.
-      const gasto = cena.turnos.gastos[chave] ?? GASTO_ZERO
-      const turnos: TurnosDaCena = { ...cena.turnos, gastos: { ...cena.turnos.gastos, [chave]: { ...gasto, blocos: gasto.blocos + blocos } } }
-      gravarCena(sceneKey, { ...cena, caminhos, trilhas, turnos, rev: cena.rev + 1, turnosRev: cena.turnosRev + 1 })
+      // L7 (PER): o andar passa pelos gatilhos do "perto" (o ataque de oportunidade de quem ele deixou para trás).
+      nucleo.pertoDoAndar(sceneKey, tokenId, casas)
     },
 
     ligada: (sceneKey) => Object.hasOwn(get().cenas, sceneKey),

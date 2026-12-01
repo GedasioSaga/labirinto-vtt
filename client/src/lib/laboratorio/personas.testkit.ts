@@ -102,7 +102,7 @@ export function comandoAtaque(dono: Personagem): CartaoDaFicha {
  * L5 (GAT): a passiva com uma peça Dispara sozinha, como o Salvar do editor grava (a base de toda passiva montada, o Fôlego
  * de Batalha, só com esta peça). Recusada = erro (é bug do caso).
  */
-export function passivaComGatilho(nome: string, dono: Personagem, gatilho: Omit<PecaGatilho, 'tipo' | 'n' | 'vezes' | 'pergunta'> & { pergunta?: boolean }): CartaoDaFicha {
+export function passivaComGatilho(nome: string, dono: Personagem, gatilho: Omit<PecaGatilho, 'tipo' | 'n' | 'vezes' | 'pergunta'> & Partial<Pick<PecaGatilho, 'pergunta' | 'n' | 'vezes'>>): CartaoDaFicha {
   const mecanica: MecanicaV1 = { ...mecanicaDoModeloNovo('folegoDeBatalha', SISTEMA_DO_LABORATORIO), pecas: [{ tipo: 'gatilho', n: 2, vezes: 'sempre', pergunta: false, ...gatilho }] }
   const montado = cartaoComAMecanica(novoCartao(nome), mecanica, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
   if (montado === null) throw new Error(`o editor recusou ${nome}`)
@@ -398,4 +398,16 @@ export const geomanteDaMuralha: PersonaDoLaboratorio = {
   estilo: 'terreno (a Muralha)',
 }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha]
+/**
+ * A Sentinela do Bastião (L7, PER): a passiva com o Dispara sozinha "quando um inimigo foge de perto (até 1 casa)", 1 vez
+ * por rodada, que age fora da vez só com o Atacar, de graça (o ataque de oportunidade).
+ */
+export function sentinela(dono: Personagem): CartaoDaFicha {
+  return passivaComGatilho('Sentinela', dono, { quando: 'inimigoSai', n: 1, vezes: 'umaPorRodada', efeitos: [{ tipo: 'foraDaVez', acao: 'atacar', deGraca: true }] })
+}
+
+// L7 (PER): o Bastião da Sentinela. Outro nome e fora das PERSONAS, como o do Resgate: o estresse segue igual.
+const bastiaoSentinelaBase = base('Bastião Sentinela', { resistencia: 60, agilidade: 10 }, 700)
+export const bastiaoSentinela: PersonaDoLaboratorio = { ficha: comAs(bastiaoSentinelaBase, [golpeLivre('Golpe de Escudo', bastiaoSentinelaBase, 40), sentinela(bastiaoSentinelaBase)]), estilo: 'tanque (a Sentinela)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha]

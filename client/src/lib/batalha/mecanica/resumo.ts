@@ -760,6 +760,9 @@ const QUANDO_O_GATILHO: Readonly<Record<QuandoOGatilhoDispara, (n: number, de: Q
   aoSerAtingido: () => 'quando o dono é atingido, antes do dano',
   aoDerrubar: (_n, de) => `quando ${de.quem} derruba alguém (leva a 0 de vida)`,
   aoEsquivar: (_n, de) => `quando ${de.quem} esquiva de um golpe`,
+  // L7 (PER): só o andar do inimigo conta (o empurrão e o salto não).
+  inimigoEntra: (n) => `quando um inimigo, andando, chega a até ${n} ${n === 1 ? 'casa' : 'casas'} do dono`,
+  inimigoSai: (n) => `quando um inimigo, andando, foge de perto do dono (estava a até ${n} ${n === 1 ? 'casa' : 'casas'})`,
 }
 
 /** O "Anula o dano": "não toma o dano (toma 0), a não ser que o golpe tenha Haki, até 1 vez por rodada; para anular, paga 20 SP ou passa num teste de Agilidade CD 12". */
@@ -874,7 +877,7 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return `Enquanto ligada, a cada golpe do dono${emQue} a batalha pergunta "Imbuir?": ${elementos.join('; ')}. Ou "Não", que não gasta nada.`
     }
     case 'gatilho': {
-      const vezes = peca.vezes === 'umaPorBatalha' ? ' (uma vez por batalha)' : ''
+      const vezes = peca.vezes === 'umaPorBatalha' ? ' (uma vez por batalha)' : peca.vezes === 'umaPorRodada' ? ' (uma vez por rodada)' : ''
       const fica = peca.ficaCom === undefined ? '' : `, em vez de cair fica com ${peca.ficaCom} de vida`
       const pergunta = peca.pergunta ? ' Pergunta antes de disparar.' : ''
       // Kit magnético (E2): o "só em" do gatilho de golpe ("Ao acertar (só nos golpes corpo a corpo)").

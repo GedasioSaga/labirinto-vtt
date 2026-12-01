@@ -15,7 +15,7 @@ import type { ZonaDaBatalha } from '../batalha/combate'
 import type { Efeito } from '../batalha/mecanica/modelo'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
-import { bastiao, comAs, comDano, guarda, mira, presa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
+import { bastiao, bastiaoSentinela, comAs, comDano, guarda, mira, presa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import type { Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -277,5 +277,28 @@ describe('B7: o mapa simples na luta de teste', () => {
     const marcadas = (sistema: typeof SISTEMA_DO_LABORATORIO) => rodarBalanco({ sistema, lutadores, semente: SEMENTE, n: 2, opcoes: COM_MAPA }).vagas.map((vaga) => vaga.andouSemLimite === true)
     // Sem a Agilidade, as duas andam pelo teto (CASAS_SEM_LIMITE); com ela, nenhuma.
     expect([marcadas(semAgilidade), marcadas(SISTEMA_DO_LABORATORIO)]).toEqual([[true, true], [false, false]])
+  })
+
+  it('(11) L7 (PER): em 20 lutas com o mapa, a Sentinela do Bastião dispara quando o espadachim foge de perto, e o Atacar fora da vez sai nele', () => {
+    let disparou = 0
+    let bateu = 0
+    for (let semente = 1; semente <= 20; semente += 1) {
+      const escolhas: EscolhaDaVaga[] = [{ ficha: bastiaoSentinela.ficha, lado: 'a' }, { ficha: lutador('Frágil', 150), lado: 'a' }, { ficha: lutador('Espadachim', 400, 150), lado: 'b' }]
+      // O espadachim começa colado no Bastião, e a Frágil (o alvo mais fraco) está longe: para chegar nela, ele foge de perto.
+      const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 5, row: 4 }, treino_tok_a2: { col: 11, row: 4 }, treino_tok_b1: { col: 4, row: 4 } }
+      const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente, opcoes: COM_MAPA }), posicoes)
+      let deOportunidade = false
+      for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null; passos++) {
+        // Só a ação da Sentinela conta (o 20 natural da reação também dá um contra-ataque ao Bastião).
+        const daSentinela = new Set((luta.cena().turnos.contras ?? []).filter((contra) => contra.origem === 'Sentinela').map((contra) => contra.golpeId))
+        const passo = luta.passo()
+        if (passo === null) break
+        if (passo.tipo === 'agir' && 'contraDe' in passo.pedido && passo.pedido.contraDe !== undefined && daSentinela.has(passo.pedido.contraDe)) deOportunidade = true
+      }
+      const registro = luta.cena().registro.map((linha) => linha.texto)
+      if (registro.some((texto) => texto.includes('Sentinela (Inimigo sai de perto (até 1 casa))'))) disparou += 1
+      if (deOportunidade) bateu += 1
+    }
+    expect([disparou > 0, bateu > 0, bateu <= disparou]).toEqual([true, true, true])
   })
 })
