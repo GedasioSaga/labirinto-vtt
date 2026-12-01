@@ -187,6 +187,7 @@ import {
 import type { PuzzleFechadoMotivo, PuzzleMotivoDaRecusa, PuzzlePlayerMessage } from './protocoloDoPuzzle'
 import { agirNaFechadura } from './fechaduraNoHost'
 import { paredeDoSelo } from '../lib/fechaduras/fechadura'
+import type { TentativaNaFechadura } from '../lib/fechaduras/tentativas'
 import { acaoDeControle } from '../puzzles/combinacao'
 import type { VistaDoPuzzle } from '../puzzles/tipos'
 import { fichaComODocumento, lerDaLista, lerNoMapa, semNovo, type AppliedDocumento } from './documentoNoHost'
@@ -1422,6 +1423,8 @@ export interface HostResult {
    * dentro sai no broadcast seguinte, já com o mapa gravado.
    */
   applyPuzzle?: AppliedPuzzle
+  /** FECHADURAS: a tentativa que o host conferiu, para o registro da página Jogos (a ponte guarda; nada muda no mapa). */
+  tentativaNaFechadura?: TentativaNaFechadura
   /**
    * DOCUMENTOS: a leitura de um jogador mudou a lista de uma ficha (a linha
    * nova, o "novo" que saiu) ou tirou do mapa o papel "some depois de pego".
@@ -9866,14 +9869,21 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (!resposta.ok) return recusa(resposta.motivo)
     if (resposta.tipo === 'entrou') return { outbound: [] }
     const aplicar = (aplicado: Omit<AppliedPuzzle, 'sceneId'> | null): Partial<HostResult> => (aplicado === null ? {} : { applyPuzzle: { ...backgroundSceneId(scene, world), ...aplicado } })
+    // O registro da página Jogos: toda tentativa conferida, também a que não dá aviso.
+    const fechadura = seen.door.fechadura
+    const registrada: Partial<HostResult> =
+      fechadura === undefined
+        ? {}
+        : { tentativaNaFechadura: { quando: now(), jogador: nomeDoJogador, cena: scene.map.name, wallId, tipo: fechadura.tipo, dificuldade: fechadura.dificuldade, ...resposta.registro } }
     if (resposta.tipo === 'abriu') {
       const premio = { itens: [], moedas: 0, documentos: [] }
-      return { outbound: [{ clientId, msg: { type: 'puzzle.resolvido', desafioId, por: resposta.por, modo: 'texto', texto: resposta.texto, premio, abriuPorta: true } }], ...aplicar(resposta.aplicado) }
+      return { outbound: [{ clientId, msg: { type: 'puzzle.resolvido', desafioId, por: resposta.por, modo: 'texto', texto: resposta.texto, premio, abriuPorta: true } }], ...aplicar(resposta.aplicado), ...registrada }
     }
     if (resposta.semFolegoAte !== undefined) semFolegoNasPortas.set(playerId, new Map(folego ?? []).set(wallId, resposta.semFolegoAte))
     return {
       outbound: [{ clientId, msg: { type: 'puzzle.castigo', desafioId, erro: { em: 'fechadura' }, castigo: { tipo: resposta.barulho ? 'barulho' : 'nada', texto: resposta.texto, pv: 0 } } }],
       ...aplicar(resposta.aplicado),
+      ...registrada,
     }
   }
 

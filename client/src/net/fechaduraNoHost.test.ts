@@ -91,4 +91,20 @@ describe('agirNaFechadura', () => {
     expect(agirNaFechadura(pedido(cofre, null, { fichas: [], paradas: true }))).toEqual({ ok: false, motivo: 'congelado' })
     expect(agirNaFechadura({ ...pedido(cofre, { resultado: 'venceu' }), door: porta(cofre, false) })).toEqual({ ok: false, motivo: 'porta_destrancada' })
   })
+
+  it('toda tentativa conferida vira uma linha do registro da página Jogos, também as que não dão aviso', () => {
+    const registro = (fechadura: Fechadura, jogada: JogadaNaFechadura, extra: Partial<PedidoNaFechadura> = {}) => {
+      const r = agirNaFechadura(pedido(fechadura, jogada, extra))
+      return r.ok && (r.tipo === 'abriu' || r.tipo === 'falhou') ? r.registro : null
+    }
+    const comLockPick = { fichas: [ficha([LOCK_PICK])] }
+    expect(registro({ tipo: 'cofre', dificuldade: 'normal' }, { resultado: 'venceu' })).toEqual({ resultado: 'abriu', ficha: 'Ana', texto: 'Cofre de disco, Normal.' })
+    expect(registro({ tipo: 'cofre', dificuldade: 'normal' }, { resultado: 'falhou' })).toEqual({ resultado: 'nao_abriu', ficha: 'Ana', texto: 'Não abriu. Tente de novo.' })
+    expect(registro({ tipo: 'lockpick', dificuldade: 'dificil' }, { resultado: 'falhou' }, { ...comLockPick, sorteio: 0 })?.resultado).toBe('quebrou')
+    expect(registro({ tipo: 'lockpick', dificuldade: 'dificil' }, { resultado: 'falhou' }, { ...comLockPick, sorteio: 0.99 })?.resultado).toBe('nao_abriu')
+    expect(registro({ tipo: 'senha', dificuldade: 'normal', senha: '0451' }, { resultado: 'senha', senha: '1' })?.resultado).toBe('senha_errada')
+    expect(registro({ tipo: 'senha', dificuldade: 'normal', senha: '0451', travaApos: 1 }, { resultado: 'senha', senha: '1' })?.resultado).toBe('travou')
+    expect(registro({ tipo: 'arrombar', dificuldade: 'normal' }, { resultado: 'falhou' })).toEqual({ resultado: 'barulho', ficha: 'Ana', texto: 'A porta aguentou. Fez barulho.' })
+    expect(registro({ tipo: 'arrombar', dificuldade: 'normal', barulho: false, cansaS: 10 }, { resultado: 'falhou' })).toEqual({ resultado: 'nao_abriu', ficha: 'Ana', texto: 'A porta aguentou. Recupere o fôlego por 10 s.' })
+  })
 })

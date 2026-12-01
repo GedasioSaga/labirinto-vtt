@@ -1,6 +1,7 @@
 import { seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
 import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
 import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
+import type { ResultadoDaTentativa } from '../lib/fechaduras/tentativas'
 import { fichaComMochila } from '../lib/mochila/juncao'
 import type { Personagem } from '../lib/personagem'
 import { moedasDe } from '../lib/troca'
@@ -41,11 +42,19 @@ export interface PedidoNaFechadura {
 
 type Aplicado = Omit<AppliedPuzzle, 'sceneId'>
 
+/** A linha da tentativa para o registro da página Jogos (`lib/fechaduras/tentativas.ts`); a sessão põe quem, onde e quando. */
+export interface RegistroDaTentativa {
+  resultado: ResultadoDaTentativa
+  /** O nome da ficha que tentou. */
+  ficha: string
+  texto: string
+}
+
 export type RespostaDaFechadura =
   | { ok: false; motivo: PuzzleMotivoDaRecusa }
   | { ok: true; tipo: 'entrou' }
-  | { ok: true; tipo: 'falhou'; texto: string; barulho: boolean; aplicado: Aplicado | null; semFolegoAte?: number }
-  | { ok: true; tipo: 'abriu'; por: string; texto: string; aplicado: Aplicado }
+  | { ok: true; tipo: 'falhou'; texto: string; barulho: boolean; aplicado: Aplicado | null; semFolegoAte?: number; registro: RegistroDaTentativa }
+  | { ok: true; tipo: 'abriu'; por: string; texto: string; aplicado: Aplicado; registro: RegistroDaTentativa }
 
 const TEXTO_DE_ABRIU = 'A fechadura cedeu. A porta abriu.'
 const TEXTO_DE_FALHOU = 'Não abriu. Tente de novo.'
@@ -94,7 +103,7 @@ export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
   if ((fechadura.tipo === 'senha') !== (jogada.resultado === 'senha') && jogada.resultado !== 'falhou') return { ok: false, motivo: 'indisponivel' }
   switch (jogada.resultado) {
     case 'senha':
-      return senhaConfere(fechadura, jogada.senha) ? abriu(p, fechadura, por, {}) : senhaErrada(p, fechadura)
+      return senhaConfere(fechadura, jogada.senha) ? abriu(p, fechadura, por, {}) : senhaErrada(p, fechadura, por)
     case 'venceu': {
       const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
       if (peca === undefined) return abriu(p, fechadura, por, {})
@@ -109,33 +118,35 @@ export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
 function abriu(p: PedidoNaFechadura, fechadura: Fechadura, por: string, mochilas: Partial<Aplicado>, linhaExtra?: string): RespostaDaFechadura {
   const linhas = [`${NOME_DA_FECHADURA[fechadura.tipo]}, ${NOME_DA_DIFICULDADE[fechadura.dificuldade]}.`, ...(linhaExtra === undefined ? [] : [linhaExtra])]
   const aplicado = aplicadoDaPorta(p.wallId, { ...mochilas, abrirPorta: p.wallId, aviso: aviso(p.wallId, 'resolveu', `${p.nomeDoJogador} abriu a porta`, linhas) })
-  return { ok: true, tipo: 'abriu', por, texto: TEXTO_DE_ABRIU, aplicado }
+  return { ok: true, tipo: 'abriu', por, texto: TEXTO_DE_ABRIU, aplicado, registro: { resultado: 'abriu', ficha: por, texto: linhas.join(' ') } }
 }
 
-function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura): RespostaDaFechadura {
+function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura, por: string): RespostaDaFechadura {
   const nova = comMaisUmErro(fechadura)
   const travou = senhaTravada(nova)
   const sobram = tentativasQueSobram(nova)
   const texto = travou ? 'Senha errada. A fechadura travou.' : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
   const linhas = travou ? ['A fechadura travou: destrave no editor da porta.'] : [texto]
   const aplicado = aplicadoDaPorta(p.wallId, { fechadura: { wallId: p.wallId, fechadura: nova }, aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} errou a senha`, linhas) })
-  return { ok: true, tipo: 'falhou', texto, barulho: false, aplicado }
+  return { ok: true, tipo: 'falhou', texto, barulho: false, aplicado, registro: { resultado: travou ? 'travou' : 'senha_errada', ficha: por, texto } }
 }
 
 function falhou(p: PedidoNaFechadura, fechadura: Fechadura, token: Token, ficha: Personagem | null, mochila: readonly CarriedItem[]): RespostaDaFechadura {
+  const por = quemEhOBoneco(token).nome
   if (fechadura.tipo === 'lockpick' && fechadura.quebra !== false && p.sorteio < CHANCE_DE_QUEBRAR[fechadura.dificuldade]) {
     const aplicado = aplicadoDaPorta(p.wallId, {
       ...mochilaGravada(token, ficha, mochilaSemUm(mochila, NOME_DO_LOCK_PICK)),
       aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} quebrou um ${NOME_DO_LOCK_PICK}`, [`Na fechadura ${NOME_DA_DIFICULDADE[fechadura.dificuldade]}.`]),
     })
-    return { ok: true, tipo: 'falhou', texto: `Seu ${NOME_DO_LOCK_PICK} quebrou.`, barulho: false, aplicado }
+    return { ok: true, tipo: 'falhou', texto: `Seu ${NOME_DO_LOCK_PICK} quebrou.`, barulho: false, aplicado, registro: { resultado: 'quebrou', ficha: por, texto: `Quebrou um ${NOME_DO_LOCK_PICK} na fechadura.` } }
   }
   if (fechadura.tipo === 'arrombar') {
     const semFolegoAte = fechadura.cansaS === undefined ? undefined : p.agora + fechadura.cansaS * 1000
     const texto = fechadura.cansaS === undefined ? 'A porta aguentou.' : `A porta aguentou. Recupere o fôlego por ${fechadura.cansaS} s.`
     const barulho = fechadura.barulho !== false
     const aplicado = barulho ? aplicadoDaPorta(p.wallId, { aviso: aviso(p.wallId, 'errou', `Barulho: ${p.nomeDoJogador} tentou arrombar uma porta`, ['A porta aguentou.']) }) : null
-    return { ok: true, tipo: 'falhou', texto, barulho, aplicado, ...(semFolegoAte === undefined ? {} : { semFolegoAte }) }
+    const registro: RegistroDaTentativa = barulho ? { resultado: 'barulho', ficha: por, texto: 'A porta aguentou. Fez barulho.' } : { resultado: 'nao_abriu', ficha: por, texto }
+    return { ok: true, tipo: 'falhou', texto, barulho, aplicado, registro, ...(semFolegoAte === undefined ? {} : { semFolegoAte }) }
   }
-  return { ok: true, tipo: 'falhou', texto: TEXTO_DE_FALHOU, barulho: false, aplicado: null }
+  return { ok: true, tipo: 'falhou', texto: TEXTO_DE_FALHOU, barulho: false, aplicado: null, registro: { resultado: 'nao_abriu', ficha: por, texto: TEXTO_DE_FALHOU } }
 }

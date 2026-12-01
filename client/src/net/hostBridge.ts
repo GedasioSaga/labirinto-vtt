@@ -166,6 +166,7 @@ import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import type { PecaDoAcervo } from '../puzzles/tipos'
 import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
+import { useTentativasNasFechadurasStore } from '../stores/tentativasNasFechadurasStore'
 
 /** O aviso da abertura de baú, caixa ou barril fica mais que o comum: tem o que levou e a armadilha. */
 const OBJETO_ABERTO_TOAST_MS = 8000
@@ -2025,9 +2026,19 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     const aviso = aplicado.aviso
     if (aviso === undefined) return
     const tom = aviso.tipo === 'errou' || aviso.tipo === 'perdeu' ? 'error' : 'info'
-    // FECHADURAS: o selo da porta não é desafio da página Jogos; o aviso fica sem "Ver".
+    // FECHADURAS: o selo da porta não é desafio; o "Ver" abre a página Jogos na lista, onde fica o registro das tentativas.
     if (paredeDoSelo(aviso.desafioId) !== null) {
-      toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS)
+      toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS, {
+        actions: [
+          {
+            label: 'Ver',
+            run: () => {
+              useDesafiosStore.getState().abrir(null)
+              useLivroDoMestreStore.getState().abrirPagina('jogos')
+            },
+          },
+        ],
+      })
       return
     }
     toastSink.push(tom, `${aviso.titulo}. ${aviso.linhas.join(' ')}`, PUZZLE_TOAST_MS, {
@@ -4579,6 +4590,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     if (result.dancaDesfecho !== undefined) aplicarDesfechoDaDanca(result.dancaDesfecho)
     if (result.applyObjetoAberto !== undefined) aplicarObjetoAberto(result.applyObjetoAberto)
     if (result.applyPuzzle !== undefined) aplicarPuzzle(result.applyPuzzle)
+    if (result.tentativaNaFechadura !== undefined) useTentativasNasFechadurasStore.getState().registrar(result.tentativaNaFechadura)
     if (result.applyDocumento !== undefined) aplicarDocumento(result.applyDocumento)
     if (result.waitsChanged === true) onWaitsChanged()
     if (result.applyPiso !== undefined && deps.applyPiso !== undefined) {

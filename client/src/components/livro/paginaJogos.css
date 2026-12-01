@@ -181,3 +181,15 @@
 .mg-cj__fala { margin: 0; font-style: italic; }
 .mg-cj__fala--narra { font-style: normal; }
 .mg-escolha__onde { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+
+/* TENTATIVAS NAS FECHADURAS (PLANO das fechaduras): o registro que fica depois do aviso. Sem animação: é consulta. */
+.mg-tentativas__lista { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
+.mg-tentativas__linha { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; row-gap: 2px; padding: 6px 8px; border-radius: var(--lb-radius-md); background: var(--lb-color-stone-sunken); border: 1px solid var(--lb-gr-filete); font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment); }
+.mg-tentativas__hora { font: 500 var(--lb-font-size-xs)/1.4 var(--lb-font-utility); color: var(--lb-color-parchment-faint); font-variant-numeric: tabular-nums; }
+.mg-tentativas__quem { min-width: 0; overflow-wrap: anywhere; }
+.mg-tentativas__resultado { font-weight: 600; color: var(--lb-color-parchment-dim); }
+.mg-tentativas__linha[data-resultado='abriu'] .mg-tentativas__resultado { color: #8fcf7a; }
+.mg-tentativas__linha[data-resultado='barulho'] .mg-tentativas__resultado,
+.mg-tentativas__linha[data-resultado='quebrou'] .mg-tentativas__resultado,
+.mg-tentativas__linha[data-resultado='travou'] .mg-tentativas__resultado { color: #e2836f; }
+.mg-tentativas__onde, .mg-tentativas__texto { grid-column: 1 / -1; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); overflow-wrap: anywhere; }

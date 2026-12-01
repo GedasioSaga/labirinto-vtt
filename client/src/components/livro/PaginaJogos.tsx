@@ -24,6 +24,7 @@ import type { Desafio, Prop } from '../../types/map'
 import { useDesafiosStore } from '../../stores/desafiosStore'
 import { useMapStore } from '../../stores/mapStore'
 import { ObjetosQueAbrem } from './ObjetosQueAbrem'
+import { TentativasNasFechaduras } from './TentativasNasFechaduras'
 import { mobiliaDoConteudo } from '../../lib/conteudoDoObjeto'
 import { EditorDoPuzzleNaTela } from '../puzzles/EditorDoPuzzle'
 import { MeusPuzzles, textoDaCopia } from '../puzzles/MeusPuzzles'
@@ -154,7 +155,10 @@ export function PaginaJogos({ painelDoDesafio, aoVivo }: PropsDaPaginaJogos) {
       {escolhaDoJogo !== null && (escolhaDoJogo.para === 'novo' || aberto !== undefined) ? (
         <EscolhaDoJogo desafio={escolhaDoJogo.para === 'trocar' ? aberto : undefined} />
       ) : aberto === undefined ? (
-        <ListaDosJogos desafios={desafios} props={map.props} aoVivo={aoVivo} mapaId={map.id} avisoDispensado={avisoDispensado} aba={aba} onAba={setAba} />
+        <>
+          <ListaDosJogos desafios={desafios} props={map.props} aoVivo={aoVivo} mapaId={map.id} avisoDispensado={avisoDispensado} aba={aba} onAba={setAba} />
+          <TentativasNasFechaduras />
+        </>
       ) : (
         <FichaDoDesafio key={aberto.id} desafio={aberto} props={map.props} painel={painelDoDesafio(aberto)} emJogo={aoVivo.some((s) => s.pinId === aberto.id)} />
       )}
