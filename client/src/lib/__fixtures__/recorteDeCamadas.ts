@@ -49,6 +49,8 @@ const CASA: Region = { ...regiao, id: 'casa', points: [{ x: 400, y: 64 }, { x: 5
 export function mapaDeItens(): MapData {
   return {
     ...createEmptyMap('m-itens', 'Itens', 10, 10, GRADE),
+    // A grade de quando o recorte foi congelado: o mapa novo nascia sem ela até 039f5bc91 (26/11/2026).
+    showGrid: false,
     walls: [parede, porta],
     regions: [regiao, CASA],
     stairs: [escada],
@@ -73,6 +75,8 @@ export function mapaDeItens(): MapData {
 export function mapaCompleto(): MapData {
   return {
     ...createEmptyMap('m-completo', 'Completo', 20, 20, GRADE),
+    // A grade de quando o recorte foi congelado: o mapa novo nascia sem ela até 039f5bc91 (26/11/2026).
+    showGrid: false,
     walls: [
       buildWallFromDraft('cw1', { x: 352, y: 928 }, { x: 448, y: 928 }),
       { ...buildWallFromDraft('cw2', { x: 480, y: 928 }, { x: 576, y: 928 }), door: { kind: 'normal', open: false, locked: false } },

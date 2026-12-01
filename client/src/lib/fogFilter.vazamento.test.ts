@@ -115,7 +115,9 @@ function mapaCompletoDoMestre(): MapData {
   const regions: Region[] = [
     { id: 'regiao_visivel', points: quadrado(160, 160, 80), tag: 'sala', fillColor: '#444', fillPattern: 'solid', data: {} },
     { id: 'regiao_oculta', points: quadrado(170, 170, 60), tag: 'oculta', fillColor: '#444', fillPattern: 'solid', data: {}, hidden: true },
-    { id: 'regiao_secreta', points: quadrado(180, 180, 40), tag: 'secreta', fillColor: '#444', fillPattern: 'solid', data: {}, secret: true },
+    // Perto do herói, não em volta dele nem dos itens à vista (a fechada esconde o que mora nela): desde c0d8fadc7 (levantamento de 25/11/2026, Nº 7) a região secreta
+    // ABRE para quem tem ficha dentro, como a Sala secreta (`occupiedSecretIds`); a marca testada é a da fechada.
+    { id: 'regiao_secreta', points: quadrado(120, 120, 40), tag: 'secreta', fillColor: '#444', fillPattern: 'solid', data: {}, secret: true },
   ]
   const stairs: Stair[] = [
     { id: 'escada_visivel', shape: 'straight', direction: 'up', segments: [{ x1: 205, y1: 205, x2: 245, y2: 205 }], stepWidth: 50 },
@@ -154,6 +156,10 @@ function mapaCompletoDoMestre(): MapData {
     scenarioLink: DISCO_WINDOWS,
     walls: [parede('parede_visivel', 205, 240), parede('parede_oculta', 195, 245, { hidden: true })],
     tokens, props, regions, stairs, drawings, lights, floor, lines, markers, concealZones, pins,
+    // O Chão daqui mora LONGE; desde 001538103 (levantamento de 25/11/2026, Nº 19) a região com fundo também é
+    // Chão no "Fora do Chão: bloqueado", e o herói ficava preso na ilha da `regiao_visivel` (o objeto à vista
+    // sumia). Cena livre: a visão volta a ser o círculo limpo que esta varredura pede.
+    offFloor: 'free',
   }
 }
 

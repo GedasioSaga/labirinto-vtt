@@ -47,9 +47,11 @@ const recorte = (map: MapData, playerId = 'diego', audiences?: PinAudiences) => 
 describe('recorte: loja com preços', () => {
   it('banca à vista leva as mercadorias com nome, preço e estoque', () => {
     const pin = recorte(quarto([banca()])).map.pins.find((p) => p.id === 'botica')
+    // O preço sai como o número que a bolsa cobra: o texto antigo ("1 moeda", "40 moedas") é convertido na leitura
+    // desde a810fe600 (levantamento de mecânicas duplicadas de 25/11/2026, item 2: "o jogador vê o preço que paga").
     expect(pin?.loja).toEqual([
-      { id: 'xarope', nome: 'Xarope de tosse', preco: '1 moeda', estoque: 3 },
-      { id: 'chave', nome: MERCADORIA_RARA, preco: '40 moedas', estoque: 1 },
+      { id: 'xarope', nome: 'Xarope de tosse', preco: '1', estoque: 3 },
+      { id: 'chave', nome: MERCADORIA_RARA, preco: '40', estoque: 1 },
     ])
   })
 
@@ -62,7 +64,7 @@ describe('recorte: loja com preços', () => {
   it('campo que o mestre guardar no item (ou arquivo editado à mão) não viaja', () => {
     const comNota = { id: 'xarope', nome: 'Xarope de tosse', preco: '1 moeda', notaDoMestre: 'é veneno' }
     const view = recorte(quarto([{ ...banca(), loja: [comNota] }]))
-    expect(view.map.pins[0]?.loja).toEqual([{ id: 'xarope', nome: 'Xarope de tosse', preco: '1 moeda' }])
+    expect(view.map.pins[0]?.loja).toEqual([{ id: 'xarope', nome: 'Xarope de tosse', preco: '1' }])
     expect(JSON.stringify(view.map)).not.toContain('é veneno')
   })
 

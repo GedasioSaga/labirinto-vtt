@@ -33,6 +33,10 @@ describe('camadaDoTelhado só com o teto fechado', () => {
   const casaComTelhadoNaLivre = (ocultas: CamadaId[], room: Partial<NonNullable<Region['room']>> = {}): MapData => {
     const base = mapaDeItens()
     return comLivre(base, ocultas, {
+      // O olho (300, 300) está fora da peça de Chão. Desde 001538103 (levantamento de 25/11/2026, Nº 19) a Sala é
+      // Chão no "Fora do Chão: bloqueado", e a borda da Casa barrava o olhar de quem está fora do chão: a Casa nem
+      // saía. Cena livre = o que esconde é parede, teto e camada, como o teste quer medir.
+      offFloor: 'free',
       regions: base.regions.map((r) => (r.id === 'casa' && r.room !== undefined ? { ...r, room: { ...r.room, camadaDoTelhado: LIVRE, ...room } } : r)),
     })
   }
