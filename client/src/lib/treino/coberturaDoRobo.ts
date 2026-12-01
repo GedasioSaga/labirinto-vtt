@@ -246,7 +246,14 @@ export const COBERTURA_DO_LADO_DO_EFEITO = {
   dissipaSemDano: pula('tirar condições do inimigo sem dano (dissipar): o robô ainda não escolhe em quem dissipar'),
   /** Nº 9b: o selo do alvo com lado ("Pega em"); a store filtra em `seloNoAcerto`, o robô passa por ela. Caso: lib/batalha/seloComLado.test.ts (3). */
   seloComLado: MOTOR,
-} satisfies Record<LadoDoEfeito | 'dissipaSemDano' | 'seloComLado', Cobertura>
+  /**
+   * B7c (d): a área que pega todos lê o "em quem" de cada efeito (`aliadoNaAreaDe` em `robo.ts`, `AliadoNaArea` em
+   * `movimentoDoRobo.ts`): com o dano só nos inimigos e a cura (ou o tirar, ou o selo) só nos aliados, o aliado dentro conta
+   * como ganho e entra nos alvos; o dano ou um efeito sem lado no aliado, a colocação não cai em cima dele. Só com o mapa.
+   * Caso: lib/treino/roboDoMapa.test.ts (5) (a Clériga cura o Ferido colado e bate nos 2 inimigos).
+   */
+  aliadoNaArea: NO_MAPA,
+} satisfies Record<LadoDoEfeito | 'dissipaSemDano' | 'seloComLado' | 'aliadoNaArea', Cobertura>
 
 /**
  * As opções de UMA regra de subir do acumulador (kit magnético E2 e laboratório L4 ACU). O "só em" e o teto por rodada

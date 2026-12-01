@@ -8,6 +8,7 @@
  * +N" (achado 7 do auditor do bloco 5): o Peso (+20, sem "Só se") chega em todo golpe. 3 testes.
  */
 import { describe, expect, it } from 'vitest'
+import { MULTIPLICADOR_DA_CARGA } from '../batalha/combate'
 import type { MultiplicadorExtra } from '../batalha/mecanica/modelo'
 import type { Personagem } from '../personagem'
 import { vidasDaCena } from '../vidaDaFicha'
@@ -37,6 +38,8 @@ interface GolpeVisto {
   dano: number
   /** B7b: quem bateu estava atrás da frente do alvo; `null` = a luta sem mapa. */
   costas: boolean | null
+  /** B7c (g): a carga do Concentrar que o golpe gastou (0 a 3; `MULTIPLICADOR_DA_CARGA`). */
+  carga: number
 }
 
 /** O x2 da Execução com o "Só se" dado. */
@@ -91,7 +94,7 @@ function golpesDaExecucao(extras: readonly MultiplicadorExtra[], mapa?: ComMapa,
         for (const alvo of golpe.alvos) {
           const vida = vidas.get(alvo.tokenId)
           if (vida === undefined || alvo.dano === null) continue
-          vistos.push({ abaixo: vida.atual * 100 < vida.maximo * LIMIAR, dano: alvo.dano, costas: costas.get(alvo.tokenId) ?? null })
+          vistos.push({ abaixo: vida.atual * 100 < vida.maximo * LIMIAR, dano: alvo.dano, costas: costas.get(alvo.tokenId) ?? null, carga: golpe.carga ?? 0 })
         }
       }
     }
@@ -124,9 +127,12 @@ describe('L4 (SOS): o robô e o "Só se" do multiplicador extra', () => {
         ...golpesDaExecucao(costas, { posicoes: { treino_tok_a1: { col: 5, row: 3 }, treino_tok_b1: { col: 6, row: 3 } }, frentes: { treino_tok_b1: 'leste' } }, LUTAS_DE_COSTAS),
       ]
       const danos = (deCostas: boolean): number[] => [...new Set(vistos.filter((visto) => visto.costas === deCostas).map((visto) => visto.dano))].sort((a, b) => a - b)
-      // De frente aparece também um golpe maior (350, nas lutas longas do mapa, de outro bônus da luta); o x2 do "Só se", nunca.
+      // B7c (g), apurado: de frente aparece também o 350, a carga 3 do Concentrar (x3,5, `MULTIPLICADOR_DA_CARGA`). Com o mapa
+      // os dois começam longe; nas vezes em que nenhum golpe alcança, o robô concentra, e a Execução que chega gasta as 3
+      // cargas. Não é defeito: todo golpe de frente é a base vezes a carga dele; o x2 do "Só se", nunca.
       const deFrente = danos(false)
-      expect([danos(true), deFrente.includes(BASE), deFrente.includes(BASE * 2), vistos.every((visto) => visto.costas !== null)]).toEqual([[BASE * 2], true, false, true])
+      const soACarga = vistos.filter((visto) => visto.costas === false).every((visto) => visto.dano === BASE * (MULTIPLICADOR_DA_CARGA[visto.carga] ?? 1))
+      expect([danos(true), deFrente.includes(BASE), deFrente.includes(BASE * 2), vistos.every((visto) => visto.costas !== null), soACarga]).toEqual([[BASE * 2], true, false, true, true])
     },
     TEMPO_DAS_LUTAS_MS,
   )

@@ -33,29 +33,42 @@ export interface OndeDaArea {
 }
 
 export interface ColocacaoDaArea extends OndeDaArea {
-  /** Quem a área pega e o robô marca: só inimigos (na que pega todos, a colocação já veio sem aliado). */
+  /**
+   * Quem a área pega e o robô marca: os inimigos e, na que pega todos com o aliado de ganho (`ganha`), os aliados dentro
+   * (depois dos inimigos). Na `evita`, a colocação já veio sem aliado.
+   */
   tokenIds: string[]
 }
 
-/** Quem a área pega entre as `fichas`; `null` = a colocação pega aliado na técnica que pega todos, ou não pega inimigo. */
-function quemPega(casas: readonly Casa[], fichas: readonly CandidatoNaForma[], pegaTodos: boolean): string[] | null {
+/**
+ * B7c (d): como a área trata o aliado dentro dela, pelo "em quem" de cada efeito (L4, EMQ). `fora` = a técnica só pega
+ * inimigos (o aliado nem entra); `evita` = pega todos e o dano (ou um efeito sem lado) cai no aliado: não cai em cima
+ * dele; `neutro` = pega todos, mas nada cai no aliado (conta como ninguém); `ganha` = pega todos, o dano só nos
+ * inimigos e algo bom só nos aliados (a cura da Luz Sagrada): o aliado dentro conta como ganho, o mesmo peso de um inimigo.
+ */
+export type AliadoNaArea = 'fora' | 'evita' | 'neutro' | 'ganha'
+
+/** Quem a área pega entre as `fichas`; `null` = a colocação pega aliado na técnica que o evita, ou não pega inimigo. */
+function quemPega(casas: readonly Casa[], fichas: readonly CandidatoNaForma[], aliado: AliadoNaArea): string[] | null {
   const dentro = new Set(fichasNaForma(casas, fichas, 'todos'))
   const inimigos: string[] = []
+  const aliados: string[] = []
   for (const ficha of fichas) {
     if (!dentro.has(ficha.tokenId)) continue
     if (ficha.inimigo) inimigos.push(ficha.tokenId)
-    else if (pegaTodos) return null
+    else if (aliado === 'evita') return null
+    else if (aliado === 'ganha') aliados.push(ficha.tokenId)
   }
-  return inimigos.length === 0 ? null : inimigos
+  return inimigos.length === 0 ? null : [...inimigos, ...aliados]
 }
 
 /**
  * A colocação da área de `forma`, saindo de `quemUsa`, que pega mais inimigos entre `fichas` (as de pé, menos quem usa).
  * Empate: a que pega o `preferido` (o alvo sugerido), depois a primeira (as direções na ordem da mira, os centros na ordem
- * das fichas). `pegaTodos`: a técnica que pega todos (aliado inclusive) não cai em cima de aliado. `null` = nenhuma pega
- * inimigo.
+ * das fichas). `aliado` (B7c (d)): a técnica que pega todos e machuca o aliado não cai em cima dele; a que só faz bem a
+ * ele conta o aliado dentro como ganho (`AliadoNaArea`). `null` = nenhuma pega inimigo.
  */
-export function melhorColocacao(forma: FormaDoAlcance, quemUsa: PegadaNaGrade, fichas: readonly CandidatoNaForma[], pegaTodos: boolean, mapa: MapaDoAlcance, preferido: string | null): ColocacaoDaArea | null {
+export function melhorColocacao(forma: FormaDoAlcance, quemUsa: PegadaNaGrade, fichas: readonly CandidatoNaForma[], aliado: AliadoNaArea, mapa: MapaDoAlcance, preferido: string | null): ColocacaoDaArea | null {
   let melhor: ColocacaoDaArea | null = null
   let nota = 0
   const pesar = (tokenIds: string[] | null, onde: OndeDaArea): void => {
@@ -71,15 +84,15 @@ export function melhorColocacao(forma: FormaDoAlcance, quemUsa: PegadaNaGrade, f
       // O centro na ficha de um inimigo que o alcance deixa (colado em quem usa também vale, como a granada aos pés).
       if (!centro.inimigo || (distanciaEntreFichas(quemUsa, centro.ficha) > 0 && !fichaNasCasas(acesas, centro.ficha))) continue
       const onde: OndeDaArea = forma.tipo === 'ponto' ? { ponto: { col: centro.ficha.col, row: centro.ficha.row } } : { centroId: centro.tokenId }
-      pesar(quemPega(casasDaExplosao({ forma, centro: centro.ficha, ...mapa }), fichas, pegaTodos), onde)
+      pesar(quemPega(casasDaExplosao({ forma, centro: centro.ficha, ...mapa }), fichas, aliado), onde)
     }
     return melhor
   }
   if (!usaDirecao(forma) && !olhaNaDiagonal(forma)) {
-    pesar(quemPega(casasDaFormaDeQuemUsa(forma, quemUsa, null, mapa), fichas, pegaTodos), {})
+    pesar(quemPega(casasDaFormaDeQuemUsa(forma, quemUsa, null, mapa), fichas, aliado), {})
     return melhor
   }
-  for (const direcao of olhaNaDiagonal(forma) ? LADOS_DA_MIRA : DIRECOES) pesar(quemPega(casasDaFormaDeQuemUsa(forma, quemUsa, direcao, mapa), fichas, pegaTodos), { direcao })
+  for (const direcao of olhaNaDiagonal(forma) ? LADOS_DA_MIRA : DIRECOES) pesar(quemPega(casasDaFormaDeQuemUsa(forma, quemUsa, direcao, mapa), fichas, aliado), { direcao })
   return melhor
 }
 

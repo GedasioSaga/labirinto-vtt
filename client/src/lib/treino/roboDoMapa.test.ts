@@ -147,4 +147,38 @@ describe('B7: o mapa simples na luta de teste', () => {
     }
     throw new Error('ninguém andou com a ação fora da vez')
   })
+
+  it('(5) B7c (d): a área que pega todos com o dano só nos inimigos e a cura só nos aliados cai com o aliado dentro (o aliado cura)', () => {
+    const base = lutador('Clériga', 600, 90)
+    const luz = tecnica('Luz em Volta', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      if (dano === undefined) throw new Error('o modelo golpe veio sem dano')
+      return {
+        ...golpe,
+        custos: [],
+        alvo: { quem: 'todos', forma: { tipo: 'raio', casas: 1 } },
+        teste: { tipo: 'naoErra' },
+        dano: { ...dano, lado: 'inimigos' },
+        efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { formula: '40' }, emQuem: 'alvo', lado: 'aliados' }],
+      }
+    })
+    const ferido = lutador('Ferido', 600)
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [luz]), lado: 'a' },
+      // O Ferido em 300 de 600: a cura de 40 aparece na vida dele.
+      { ficha: { ...ferido, recursos: { ...ferido.recursos, hp: 300 } }, lado: 'a' },
+      { ficha: lutador('Inimigo Um', 600), lado: 'b' },
+      { ficha: lutador('Inimigo Dois', 600), lado: 'b' },
+    ]
+    // O aliado colado na Clériga (o raio 1 em volta dela não tem colocação sem ele), os inimigos colados do outro lado.
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 5, row: 3 }, treino_tok_a2: { col: 4, row: 3 }, treino_tok_b1: { col: 6, row: 3 }, treino_tok_b2: { col: 6, row: 4 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const golpe = primeiraVez(luta, 'treino_tok_a1').find((passo) => passo.tipo === 'agir')
+    const pedido = golpe?.tipo === 'agir' ? golpe.pedido : null
+    expect(pedido).toMatchObject({ tipo: 'habilidade', cartaoId: luz.id })
+    const alvos = pedido?.tipo === 'habilidade' ? pedido.alvos.map((alvo) => alvo.tokenId).sort() : []
+    expect(alvos).toEqual(['treino_tok_a2', 'treino_tok_b1', 'treino_tok_b2'])
+    for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
+    expect([hpDe(luta, 'Inimigo Um') < 600, hpDe(luta, 'Inimigo Dois') < 600, hpDe(luta, 'Ferido')]).toEqual([true, true, 340])
+  })
 })

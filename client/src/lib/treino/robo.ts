@@ -25,6 +25,7 @@ import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnic
 import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
+import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { formulaDaCura, limpezaDe, respostasPadrao, seloDaMecanica } from '../batalha/mecanicasAMao'
 import { passivasDe, passivasLigadas, type PassivaNaTira } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
@@ -58,7 +59,7 @@ import type { CartaoComAlcance } from '../batalha/alcanceDoCartao'
 import type { Casa, PegadaNaGrade } from '../batalha/area'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
-import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type OndeDaArea } from './movimentoDoRobo'
+import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -435,11 +436,36 @@ interface VezDoRobo {
   mapa: MapaDaVista | null
 }
 
-/** B7: o alcance do golpe no mapa: a forma que vale agora, o alvo escolhido e se a área pega todos (aliado inclusive). */
+/** B7: o alcance do golpe no mapa: a forma que vale agora, o alvo escolhido e como a área trata o aliado dentro dela (B7c (d)). */
 interface AlcanceDoCandidato {
   forma: FormaDoAlcance
   alvo: string
-  pegaTodos: boolean
+  aliado: AliadoNaArea
+}
+
+/**
+ * B7c (d): como a área das `pecas` trata o aliado dentro dela, pelo "em quem" de cada efeito (L4, EMQ; `AliadoNaArea`). A
+ * que pega só inimigos: `fora`. A que pega todos: `evita` quando o dano não é só nos inimigos ou um efeito no alvo não tem
+ * lado (o selo sem "Pega em", o empurrão, a zona); senão `ganha` quando algo bom é dos aliados (a cura, o tirar condições,
+ * o selo com "Pega em: aliados"), ou `neutro`. O host aplica cada efeito no lado dele (`danoSoNoLado`, `ladoVale`).
+ */
+function aliadoNaAreaDe(pecas: MecanicaV1 | null): AliadoNaArea {
+  if (pecas?.alvo.quem !== 'todos') return 'fora'
+  if (pecas.dano !== undefined && pecas.dano.lado !== 'inimigos') return 'evita'
+  let ganha = false
+  for (const efeito of pecas.efeitos) {
+    if (efeito.tipo === 'cura') {
+      if (efeito.em === undefined && efeito.lado !== 'inimigos') ganha = true
+    } else if (efeito.tipo === 'tirarSelos') {
+      if (efeito.lado === undefined && efeito.quais !== 'negativos') return 'evita'
+      if (efeito.lado !== 'inimigos') ganha = true
+    } else if (efeito.tipo === 'selo') {
+      if (efeito.em !== undefined) continue
+      if (efeito.lado === undefined) return 'evita'
+      if (efeito.lado === 'aliados') ganha = true
+    } else if (efeito.tipo === 'mover' || efeito.tipo === 'zona') return 'evita'
+  }
+  return ganha ? 'ganha' : 'neutro'
 }
 
 interface GolpeCandidato {
@@ -472,7 +498,7 @@ function ataqueCom(vez: VezDoRobo, arma: ArmaDaFicha | null, alvo: string): Golp
   const armaId = arma?.id ?? null
   const respostas = comImbuir(arma !== null && montada ? respostasPadrao(arma) : undefined, vez.imbuir)
   const extras = { ...(bala === null ? {} : { balaId: bala.balaId }), ...(respostas === undefined ? {} : { respostas }) }
-  const alcance = alcanceDoCandidato(vez, arma, 'armas', alvo, false)
+  const alcance = alcanceDoCandidato(vez, arma, 'armas', alvo, 'fora')
   return { dano, cartaoId: null, armaId, alcance, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false, ...extras } }
 }
 
@@ -485,10 +511,10 @@ function comImbuir(respostas: RespostasDoPedido | undefined, imbuir: RespostasDo
  * B7 (`mapa`): o alcance do golpe no mapa, a forma que vale agora com as condições de quem usa (a mesma leitura do host,
  * `alcanceDoGolpe`); `null` = sem mapa, ou o cartão sem alcance definido (o host não confere: sai de qualquer casa).
  */
-function alcanceDoCandidato(vez: VezDoRobo, cartao: CartaoComAlcance | null, grupo: GrupoDoAlcance, alvo: string, pegaTodos: boolean): AlcanceDoCandidato | null {
+function alcanceDoCandidato(vez: VezDoRobo, cartao: CartaoComAlcance | null, grupo: GrupoDoAlcance, alvo: string, aliado: AliadoNaArea): AlcanceDoCandidato | null {
   if (vez.mapa === null) return null
   const alcance = alcanceDoGolpe(cartao, grupo, selosQueMudamOAlcance(vez.turnos.selos, vez.carta.tokenId))
-  return alcance === null ? null : { forma: alcance.forma, alvo, pegaTodos }
+  return alcance === null ? null : { forma: alcance.forma, alvo, aliado }
 }
 
 /** B7: o grupo do alcance do cartão (o item virado técnica conta como item), a mesma leitura do host (`grupoDoCartao`). */
@@ -522,7 +548,7 @@ function fichasDaVez(vez: VezDoRobo, mapa: MapaDaVista): CandidatoNaForma[] {
 function alcancaDe(mapa: MapaDaVista, golpe: GolpeCandidato, quemUsa: PegadaNaGrade, fichas: readonly CandidatoNaForma[]): boolean {
   const { alcance } = golpe
   if (alcance === undefined || alcance === null || alcance.forma.tipo === 'si') return true
-  if (formaDeArea(alcance.forma) && golpe.naArea !== undefined) return melhorColocacao(alcance.forma, quemUsa, fichas, alcance.pegaTodos, mapa.alcance, alcance.alvo) !== null
+  if (formaDeArea(alcance.forma) && golpe.naArea !== undefined) return melhorColocacao(alcance.forma, quemUsa, fichas, alcance.aliado, mapa.alcance, alcance.alvo) !== null
   const ficha = mapa.pegada(alcance.alvo)
   return ficha !== null && alcancaOAlvo(alcance.forma, quemUsa, { tokenId: alcance.alvo, ficha }, mapa.alcance)
 }
@@ -538,9 +564,10 @@ function golpeDaqui(vez: VezDoRobo, golpe: GolpeCandidato, fichas: readonly Cand
   if (mapa === null || alcance === undefined || alcance === null || alcance.forma.tipo === 'si') return golpe
   const quemUsa = mapa.pegada(vez.carta.tokenId)
   if (quemUsa === null) return golpe
-  const lutadoresDe = (tokenIds: readonly string[]): Lutador[] => tokenIds.flatMap((tokenId) => vez.inimigos.filter((inimigo) => inimigo.vaga.tokenId === tokenId))
+  // B7c (d): na área de aliado de ganho, a colocação traz os aliados dentro (depois dos inimigos).
+  const lutadoresDe = (tokenIds: readonly string[]): Lutador[] => tokenIds.flatMap((tokenId) => [...vez.inimigos, ...vez.aliados].filter((lutador) => lutador.vaga.tokenId === tokenId).slice(0, 1))
   if (formaDeArea(alcance.forma) && golpe.naArea !== undefined) {
-    const colocacao = melhorColocacao(alcance.forma, quemUsa, fichas, alcance.pegaTodos, mapa.alcance, alcance.alvo)
+    const colocacao = melhorColocacao(alcance.forma, quemUsa, fichas, alcance.aliado, mapa.alcance, alcance.alvo)
     if (colocacao === null) return null
     const { tokenIds, ...onde } = colocacao
     const refeito = golpe.naArea(lutadoresDe(tokenIds), onde)
@@ -644,7 +671,7 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
 /** B7: o alcance da técnica (ou do item) no mapa e como refazê-la nos alvos que a área (ou o alcance) deixa. Sem mapa: nada. */
 function noMapaDaTecnica(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'alcance' | 'naArea'> {
   const pecas = pecasDoCartao(tecnica.cartao)
-  const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, pecas?.alvo.quem === 'todos')
+  const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, aliadoNaAreaDe(pecas))
   if (alcance === null) return {}
   const forma = pecas?.alvo.forma
   const divide = forma !== undefined && forma.tipo === 'varios' && forma.dividirDano === true
@@ -969,7 +996,7 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
 function debuffNoMapa(vez: VezDoRobo, tecnica: TecnicaNoMenu, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): PedidoDeAcao | null {
   const noAlvo = pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }])
   const { mapa } = vez
-  const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, pecasDoCartao(tecnica.cartao)?.alvo.quem === 'todos')
+  const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, aliadoNaAreaDe(pecasDoCartao(tecnica.cartao)))
   if (mapa === null || alcance === null) return noAlvo
   const naArea = (alvos: readonly Lutador[], onde: OndeDaArea): Pick<GolpeCandidato, 'dano' | 'pedido'> | null =>
     alvos.length === 0 ? null : { dano: 0, pedido: comOnde(pedidoCom(alvos.map((lutador) => ({ tokenId: lutador.vaga.tokenId, dano: null }))), onde) }
