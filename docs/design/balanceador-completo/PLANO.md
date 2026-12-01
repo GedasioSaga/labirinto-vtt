@@ -1254,8 +1254,17 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   de duração ficam HP e Escudo; e, com Técnicas e Dano ligados, não há segunda tentativa pelo Dano quando o Técnicas bate
   no limite.
 
+- **Da B8 (01/12, `6b10442e3`; dono: quem fizer a B9):** o "Achar os números" escala só a ficha do alvo; os companions
+  dele (as cópias `treino_<vaga>c<n>` de `comOsCompanionsDasFichas`) ficam com os números da ficha deles. Se o dono
+  quiser, o ajuste do alvo vale também nos companions dele (`ajustarLutadores` em `lib/treino/balanceadorComum.ts`).
+
 ### B10. Fechamento
 
+- **Da B8 (01/12, `6b10442e3`; dono `programador-frontend`):** (a) as técnicas do companion entram em "Técnicas mais
+  usadas" e no "O que ficou de fora" (hoje `inventarioDaLuta` lê só as vagas do pedido e os usos do companion não somam
+  no dono: dar a linha "Lobo Cinza (de Rei Lázaro)" na lista); (b) o `dePe` de `lutasDoBalanco` conta o companion de pé:
+  contar só as fichas escolhidas (ou dizer "com companions"); (c) um teste da luta pausada com companions esperando
+  (`gravar`/`retomarLuta` levam `lutadores.companions`).
 - **Do laboratório (Q1, 30/11, achado 7 do auditor do bloco 5; dono `programador-frontend`):** as tabelas das opções
   de uma peça (`COBERTURA_DO_LADO_DO_EFEITO` e as outras que a Q1 pôs em `TABELAS_DA_COBERTURA`) não entram na tela "O
   que ficou de fora", que lê só as tabelas da técnica (`coberturasDaTecnica`, `lib/treino/inventarioDaLuta.ts:42`). A
