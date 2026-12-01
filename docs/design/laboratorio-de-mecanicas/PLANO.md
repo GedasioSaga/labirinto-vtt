@@ -3393,8 +3393,9 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     por entrada: a ponte do mapa no app chama o mesmo `recalcularAuras` no mesmo passo e o `dentro` da zona segura o
     segundo teste (sem trava nova). (c) O robô não desvia da zona com pega com teste (só da armadilha que vê, como antes):
     entrar nela é parte do caminho dele, e o desvio seria regra nova de robô (B10). (d) A jornada da LAN usa a Runa Oculta
-    da persona e o editor fica na Arena do laboratório (no livro, onde a ficha do sistema se edita): o mestre editando a
-    técnica dentro da aventura pela LAN é outro caminho (a proposta do jogador ao mestre), já coberto pela LC-3. (e) O
+    da persona e o editor fica numa jornada própria, no livro do sistema (Jogadores › a ficha › o editor, o caminho das
+    jornadas L2 e L5g) com a Arena logo depois: dentro da aventura da LAN o livro não tem a aba Jogadores, e o editor é o
+    mesmo componente nos dois lugares. (e) O
     conserto da tela do jogador (o repinte com `armadilhas`) entrou nesta etapa porque a jornada pedida o achou e ele é
     uma linha no mesmo efeito das Muralhas.
 
