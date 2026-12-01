@@ -1858,12 +1858,15 @@
   align-items: center;
   gap: 6px;
   min-height: 30px;
-  padding: 0 9px;
+  /* L5g: a saída comprida ("... e devolve 50% do golpe (quem atacou reage) (só se desviar)") quebra dentro da caixa,
+     em vez de passar da borda e rolar a caixa de lado (visto a 1280 x 800, prova L5G-02). As curtas seguem numa linha. */
+  max-width: 100%;
+  padding: 4px 9px;
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
   font-size: var(--lb-font-size-sm);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-wrap: pretty;
   color: var(--lb-color-parchment-dim);
   cursor: pointer;
   transition:
@@ -1887,6 +1890,8 @@
   }
 }
 .bt-tec__lida {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0 4px;
   border-radius: 2px;
   background: var(--bt-sangue);
