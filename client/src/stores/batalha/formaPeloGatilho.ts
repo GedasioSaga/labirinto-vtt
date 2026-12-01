@@ -15,12 +15,23 @@ import type { Reversao } from '../../lib/batalha/registro'
 import { ativarForma, duracaoDaForma } from '../../lib/batalha/transformacao'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
+import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
+import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { quemNaFicha } from './cena'
 import { mexerNaFicha, reversaoDaFicha, trocarFicha } from './naMesa'
 
 function mesmoNome(a: string, b: string): boolean {
   return a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR')
+}
+
+/**
+ * L5e DO LABORATÓRIO (L5a (b)): a técnica comum de `personagem` com esse nome que é SEM alvo (montada "em quem usa"): o
+ * "Age fora da vez" do gatilho a lança na hora pelo golpe fora da vez. `null` = não há, ou ela pede alvo (fica no menu).
+ */
+export function tecnicaSemAlvoPeloNome(personagem: Personagem, sistema: SistemaDeRpg, nome: string): CartaoDaFicha | null {
+  const cartao = tecnicasDe(personagem, sistema).find((candidato) => mesmoNome(candidato.nome, nome))
+  return cartao !== undefined && pecasDoCartao(cartao)?.alvo.quem === 'si' ? cartao : null
 }
 
 /**

@@ -104,6 +104,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   // L5d: a pega da aura e da zona que junta N pilhas estoura na hora, pela mesma regra da fatia dos selos.
   nucleo.ligarOEstouroDasPilhas(fatiaDosSelos.estouroDasPilhas)
   const fatiaDoGolpe = criarGolpe(nucleo, fatiaDasFormas, fatiaDosSelos)
+  nucleo.ligarATecnicaForaDaVez(fatiaDoGolpe.tecnicaForaDaVez)
   const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos)
   const { prazosDaVez } = fatiaDaVez
   const fatiaDaOrdem = criarOrdem(nucleo, fatiaDaVez)

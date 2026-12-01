@@ -47,7 +47,7 @@ import { comPilhasDaMesa, criarSeloComACondicao, pedidoComACondicao, selosDaEntr
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
-import { chamarInvocacaoPeloGatilho, ligarFormaPeloGatilho } from './formaPeloGatilho'
+import { chamarInvocacaoPeloGatilho, ligarFormaPeloGatilho, tecnicaSemAlvoPeloNome } from './formaPeloGatilho'
 import { formaPeloNome } from '../../lib/batalha/transformacao'
 
 /** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
@@ -60,6 +60,12 @@ export type EstouroDasPilhasNoNucleo = (
   onde: { tokenId: string; personagemId: string | null },
   autor: AutorDaAcao,
 ) => { selos: SeloDaBatalha[]; partes: Reversao[]; notas: string[] } | null
+
+/**
+ * L5e (L5a (b)): o golpe fora da vez da fatia do golpe, como o núcleo o chama: a técnica `cartaoId` de quem está em `tokenId`,
+ * nele mesmo, pela ação guardada `contraDe` (a carta do dono, de graça se ela diz). `false` = recusada (a ação fica guardada).
+ */
+export type TecnicaForaDaVezNoNucleo = (sceneKey: string, pedido: { contraDe: string; cartaoId: string; tokenId: string }) => boolean
 
 /** REQUISITOS B3: um golpe que a linha lançou (`antes` `null`) ou resolveu (alvo a alvo), para o rastro de quem atacou. */
 export interface GolpeNaLinha {
@@ -311,6 +317,14 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
   let estouroDasPilhas: EstouroDasPilhasNoNucleo = () => null
   const ligarOEstouroDasPilhas = (estouro: EstouroDasPilhasNoNucleo): void => {
     estouroDasPilhas = estouro
+  }
+  /**
+   * L5e (L5a (b)): a técnica comum sem alvo do "Age fora da vez" do gatilho sai pelo golpe da fatia do golpe, que nasce depois
+   * do núcleo; a fábrica a liga aqui, como o estouro das pilhas. Antes de ligar: a ação fica guardada (o menu), como antes.
+   */
+  let tecnicaForaDaVez: TecnicaForaDaVezNoNucleo = () => false
+  const ligarATecnicaForaDaVez = (lancar: TecnicaForaDaVezNoNucleo): void => {
+    tecnicaForaDaVez = lancar
   }
   /** A pega da aura ou da zona que juntou N pilhas em `tokenId` estoura NA HORA (as peças, o "some" ou "continua"), pelo mestre. */
   const estouroNaPega = (turnos: TurnosDaCena, selos: readonly SeloDaBatalha[], tokenId: string): ReturnType<EstouroDasPilhasNoNucleo> =>
@@ -625,6 +639,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       return true
     }
     const linhaId = novoIdDeLinha()
+    /** L5e: as técnicas sem alvo que saem pelo golpe fora da vez depois que a linha do gatilho grava. */
+    const lancarDepois: Parameters<TecnicaForaDaVezNoNucleo>[1][] = []
     /**
      * L5c (a forma ligada pelo gatilho e a invocação chamada sozinha, R0 achado 7): a técnica X que é forma do dono liga
      * agora; a de Invocação chama a 1ª opção dela. O texto do que fez, ou `null` = X não é nenhuma das duas (a ação fica
@@ -661,6 +677,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       const contra = contraGanhoAgora(novos, { golpeId, tokenId, personagemId, atacanteTokenId: tokenId, origem: nome, ...(efeito.so === undefined ? {} : { so: efeito.so }), ...(efeito.deGraca === true ? { deGraca: efeito.deGraca } : {}) })
       novos = { ...novos, contras: [...contras, contra] }
       partes.push({ tipo: 'golpe', golpeId })
+      // L5e (L5a (b)): a técnica comum sem alvo sai na hora, depois desta linha gravar (pela ação guardada que ela dá).
+      const semAlvo = typeof efeito.so === 'object' ? tecnicaSemAlvoPeloNome(mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId) ?? personagem, sistema, efeito.so.tecnica) : null
+      if (semAlvo !== null) lancarDepois.push({ contraDe: golpeId, cartaoId: semAlvo.id, tokenId })
       return `age fora da vez: ${textoDoPermitido(contra)}`
     }
     const porSelo = (em: string, pedido: Parameters<typeof criarSelo>[1]): string | null => {
@@ -714,6 +733,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     // O id da linha é o que a pendência da invocação chamada guarda (o Cancelar do mestre desfaz esta linha).
     gravarCena(sceneKey, comMudanca(atual, novos, { id: linhaId, tipo: 'habilidade', texto, autor, tokenIds: [...tokenIds], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))
     revelarAoUsar(personagemId, disparo.cartaoId)
+    // Decisão do Claude (L5e): a técnica sai na linha dela, logo abaixo (o Desfazer dela devolve a ação guardada; o desta a tira).
+    for (const pedido of lancarDepois) tecnicaForaDaVez(sceneKey, pedido)
     return true
   }
 
@@ -949,7 +970,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
 }
 
 /** O que `criarNucleo` devolve. */

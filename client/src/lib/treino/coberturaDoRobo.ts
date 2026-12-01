@@ -173,6 +173,9 @@ export const COBERTURA_DO_ENQUANTO_DA_PASSIVA = {
  * L5c: o "Liga a forma" do "Ao ser atingido (antes do dano)" (a Pele de Pedra: a forma liga dentro do golpe e o mesmo golpe
  * já sai cortado) e o "só a técnica X" que sai na hora (a forma liga; a invocação vira a pendência, que o robô põe no mapa
  * como as dele) são motor: o robô só bate. O caso do robô: lib/treino/roboDosGatilhos.test.ts (o Kael de Pedra).
+ * L5e: o "só a técnica X" comum SEM alvo (em quem usa) também sai na hora, pelo golpe fora da vez (a ação guardada que o
+ * gatilho dá é gasta na linha logo abaixo); a que pede alvo segue guardada, pela opção do contra-ataque. Motor: o robô só
+ * bate. O caso do robô: lib/treino/roboDosGatilhos.test.ts (o Grito de Guerra do Brakka).
  */
 export const COBERTURA_DOS_GATILHOS_NOVOS = {
   aoDerrubar: MOTOR,
@@ -183,8 +186,9 @@ export const COBERTURA_DOS_GATILHOS_NOVOS = {
   'antesDoDano:ligaAForma': MOTOR,
   'naHora:forma': MOTOR,
   'naHora:invocacao': MOTOR,
+  'naHora:tecnicaSemAlvo': MOTOR,
 } satisfies Record<
-  Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'> | 'antesDoDano:ligaAForma' | `naHora:${'forma' | 'invocacao'}`,
+  Extract<QuandoOGatilhoDispara, 'aoDerrubar' | 'aoEsquivar'> | `deQuem:${DeQuemDoGatilho['tipo']}` | Extract<EfeitoDoGatilho['tipo'], 'foraDaVez'> | 'antesDoDano:ligaAForma' | `naHora:${'forma' | 'invocacao' | 'tecnicaSemAlvo'}`,
   Cobertura
 >
 

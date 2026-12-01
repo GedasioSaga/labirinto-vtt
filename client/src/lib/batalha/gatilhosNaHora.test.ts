@@ -11,7 +11,7 @@ import { combatentesIniciais, type AutorDaAcao } from './turnos'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import { lutadoresDe } from '../treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria, type MesaEmMemoria } from '../treino/mesaEmMemoria'
-import { bastiao, comAPeleDePedra, comAs, kael, kaelDePedra, passivaComGatilho, PEDRA, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { bastiao, comAPeleDePedra, comAs, kael, kaelDePedra, passivaComGatilho, PEDRA, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
 
 const CENA = 'cena_dos_gatilhos_na_hora'
@@ -107,5 +107,21 @@ describe('L5c: o que o gatilho liga e chama na hora', () => {
     expect(loja.getState().desfazer(CENA, linha.id, MESTRE)).toBe(true)
     expect(ficha(mesa, 'Kael').cartoesAtivos).not.toContain(PEDRA.id)
     expect(cena(loja).turnos.invocacoes ?? []).toEqual([])
+  })
+
+  it('L5e (a): a técnica comum sem alvo ("só o Grito de Guerra", em si) sai na hora pelo golpe fora da vez, sem ação guardada; o Desfazer dela devolve a ação', () => {
+    const grito = tecnica('Grito de Guerra', kael.ficha, (buff) => ({ ...buff, custos: [], alvo: { quem: 'si', forma: { tipo: 'um' } } }), 'buff')
+    const chamado = passivaComGatilho('Chamado da Fúria', kael.ficha, { quando: 'aoReceber', efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: 'Grito de Guerra' }, deGraca: true }] })
+    const { loja, mesa } = batalha([{ ficha: comAs(kael.ficha, [chamado, grito]), lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }])
+    bastiaoBate(loja, mesa, 'Kael')
+    const kaelId = token(loja, 'Kael')
+    const doGrito = cena(loja).registro.find((linha) => linha.texto.includes('Grito de Guerra') && !linha.texto.includes('Chamado da Fúria') && linha.desfeita === undefined)
+    expect(doGrito?.texto).toContain('Kael usa Grito de Guerra')
+    expect((cena(loja).turnos.selos ?? []).some((selo) => selo.tokenId === kaelId && selo.nome === 'Fortalecido')).toBe(true)
+    expect(cena(loja).turnos.contras ?? []).toEqual([])
+    if (doGrito === undefined) throw new Error('sem a linha do Grito de Guerra')
+    expect(loja.getState().desfazer(CENA, doGrito.id, MESTRE)).toBe(true)
+    expect((cena(loja).turnos.selos ?? []).some((selo) => selo.tokenId === kaelId && selo.nome === 'Fortalecido')).toBe(false)
+    expect((cena(loja).turnos.contras ?? []).map((contra) => contra.so)).toEqual([{ tecnica: 'Grito de Guerra' }])
   })
 })

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { ModoDoCompanion } from '../caracteristicas/tipos'
-import { brakka, comAs, kael, kaelDePedra, mira, morvath, passivaComGatilho, presa, rosa, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { brakka, comAs, kael, kaelDePedra, mira, morvath, passivaComGatilho, presa, rosa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import { comecarLuta } from './lutaAutomatica'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
@@ -112,7 +112,41 @@ function lutasComAPeleEOChamado(): { pele: number; chamado: number } {
   return vistos
 }
 
+/** L5e (L5a (b)): o "só a técnica X" sem alvo (o Grito de Guerra, em si) que o gatilho lança na hora, na linha logo abaixo. */
+const LUTAS_DA_L5E = 5
+const GRITO_AO_APANHAR = 'Grito ao Apanhar'
+
+/** Em quantas das lutas a linha logo abaixo do gatilho do Brakka foi o Grito de Guerra saindo (e não a ação guardada no menu). */
+function lutasComOGritoNaHora(): number {
+  const grito = tecnica('Grito de Guerra', brakka.ficha, (buff) => ({ ...buff, custos: [], alvo: { quem: 'si', forma: { tipo: 'um' } } }), 'buff')
+  const gatilho = passivaComGatilho(GRITO_AO_APANHAR, brakka.ficha, { quando: 'aoReceber', efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: 'Grito de Guerra' }, deGraca: true }] })
+  const lutadores = lutadoresDe([
+    { ficha: comAs(brakka.ficha, [gatilho, grito]), lado: 'a' },
+    { ficha: kael.ficha, lado: 'b' },
+    { ficha: rosa.ficha, lado: 'b' },
+  ])
+  let lutas = 0
+  for (let n = 0; n < LUTAS_DA_L5E; n += 1) {
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+    let naHora = false
+    while (luta.passo() !== null) {
+      const textos = luta.cena().registro.map((linha) => linha.texto)
+      naHora ||= textos.some((texto, i) => texto.includes(GRITO_AO_APANHAR) && (textos[i + 1] ?? '').includes('usa Grito de Guerra'))
+    }
+    if (naHora) lutas += 1
+  }
+  return lutas
+}
+
 describe('L5 (GAT): o robô e os gatilhos novos', () => {
+  it(
+    'L5e: em 5 lutas o "só o Grito de Guerra" (sem alvo) do gatilho sai na hora, na linha logo abaixo do gatilho',
+    () => {
+      expect(lutasComOGritoNaHora(), 'lutas com o Grito de Guerra saindo na hora pelo gatilho').toBeGreaterThanOrEqual(3)
+    },
+    TEMPO_DAS_LUTAS_MS,
+  )
+
   it(
     'L5c: em 5 lutas a Pele de Pedra liga a Pedra antes do dano e o "só Erguer Esqueleto" do gatilho chama o Esqueleto sozinho',
     () => {

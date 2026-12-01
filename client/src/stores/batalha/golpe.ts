@@ -106,7 +106,7 @@ import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/b
 import { motivoDoPortao, portaoDosRequisitos, testesQuePassam, type RequisitoDeTeste, type ResultadoDoPortao } from '../../lib/batalha/requisitos/portao'
 import { perdeAAcaoNosTestes, rolarOsTestes, testesDoPortao, textoDosTestes, type TesteRolado } from '../../lib/batalha/requisitos/testes'
 import type { Personagem } from '../../lib/personagem'
-import type { NucleoDaBatalha } from './nucleo'
+import type { NucleoDaBatalha, TecnicaForaDaVezNoNucleo } from './nucleo'
 import type { FormasDaBatalha } from './formas'
 import { comOSelado, type SelosDaBatalha } from './selos'
 import { tirarDaFichaPeloEspelho } from './condicoesNaFicha'
@@ -1549,6 +1549,13 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     return agirComACarta(sceneKey, cena, autor, carta, turnos, carta.id, pedido, tela, aceite)
   }
 
+  /**
+   * L5e (L5a (b)): a técnica sem alvo do "Age fora da vez" do gatilho sai na hora, em quem a ganhou, pela ação guardada (a
+   * carta dele, o custo dela ou de graça), pelo mestre: o host age pela regra. O núcleo a chama (`ligarATecnicaForaDaVez`).
+   */
+  const tecnicaForaDaVez: TecnicaForaDaVezNoNucleo = (sceneKey, { contraDe, cartaoId, tokenId }) =>
+    agirNaCena(sceneKey, MESTRE, null, { tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null, contraDe })
+
   /** REQUISITOS E e J2: o aliado aceitou (ou o mestre aprovou); o pedido congelado roda o portão inteiro de novo, com o autor de quem pediu. */
   const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, undefined, aceites)
 
@@ -1849,7 +1856,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       return true
     },
   }
-  return { agirComACarta, agirComAjudaAceita, fecharGolpesSemResposta, acoes }
+  return { agirComACarta, agirComAjudaAceita, fecharGolpesSemResposta, tecnicaForaDaVez, acoes }
 }
 
 /** O que `criarGolpe` devolve. */
