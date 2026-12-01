@@ -405,6 +405,8 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
               <span className={meta.usarVitoria ? 'bl-meta__parte' : 'bl-meta__parte bl-meta__parte--off'}>
                 <input type="checkbox" className="bl-meta__marca" aria-label="Usar a meta de vitória" checked={meta.usarVitoria} onChange={(e) => estado.mudarMeta({ usarVitoria: e.target.checked })} />
                 <label htmlFor="bl-meta-pct">e que os aliados vençam</label>
+                {/* B10 (sobra 3 da B4): o número e o "% das lutas." quebram juntos (a 1280 com o Assistente, a unidade ia sozinha para a linha de baixo). */}
+                <span className="bl-meta__junto">
                 <input
                   id="bl-meta-pct"
                   className="bl-meta__campo"
@@ -420,6 +422,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
                   onBlur={() => setErroDaMeta(validarMeta())}
                 />
                 % das lutas.
+                </span>
               </span>
             </p>
             <div className="bl-meta__linha2">

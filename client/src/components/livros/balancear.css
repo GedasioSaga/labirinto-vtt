@@ -70,6 +70,8 @@
 .bl-meta__frase { margin: 0 0 10px; font-family: var(--lb-font-display); font-size: 20px; color: var(--lb-color-parchment); line-height: 1.6; }
 .bl-meta__parte { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .bl-meta__parte--off { color: var(--lb-color-parchment-faint); }
+/* B10 (sobra 3 da B4): o campo e a unidade dele não se separam na quebra de linha. */
+.bl-meta__junto { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .bl-meta__marca { width: 18px; height: 18px; accent-color: var(--lb-color-brass-bright); align-self: center; }
 .bl-meta__campo {
   width: 3.2ch; padding: 0 2px; border: 0; border-bottom: 2px solid var(--lb-gr-filete-latao); background: transparent;
