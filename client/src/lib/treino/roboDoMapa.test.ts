@@ -318,6 +318,21 @@ describe('B7: o mapa simples na luta de teste', () => {
     expect([perdas, 900 - hpDe(luta, 'Longe')]).toEqual([[20, 40], 0])
   })
 
+  it('(12b) L8c: com "quem usa escolhe" ligado, o robô pede sem escolher (sem saltos no pedido) e o salto vai para o mais perto, igual ao (12)', () => {
+    const base = lutador('Atiradora', 600)
+    const ricocheteEscolhido = tecnica('Ricochete', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 2, escolhe: true } } } }) }
+    })
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [ricocheteEscolhido]), lado: 'a' }, { ficha: lutador('Inimigo Um', 900), lado: 'b' }, { ficha: lutador('Inimigo Dois', 900), lado: 'b' }, { ficha: lutador('Longe', 900), lado: 'b' }]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 }, treino_tok_b2: { col: 10, row: 3 }, treino_tok_b3: { col: 8, row: 9 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const vez = primeiraVez(luta, 'treino_tok_a1')
+    const doRicochete = vez.flatMap((passo) => (passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === ricocheteEscolhido.id ? [passo.pedido] : []))
+    const perdas = ['Inimigo Um', 'Inimigo Dois'].map((nome) => 900 - hpDe(luta, nome)).sort((a, b) => a - b)
+    expect([doRicochete.length > 0, doRicochete.every((pedido) => pedido.saltos === undefined), perdas, 900 - hpDe(luta, 'Longe')]).toEqual([true, true, [20, 40], 0])
+  })
+
   it('(13) L8 (ARM): com o mapa, o robô não pisa na armadilha que vê em volta do Saco; a escondida ele não vê, pisa e ela dispara', () => {
     /** A 1ª vez do espadachim com a armadilha do Saco (60, 1 disparo) nas 8 casas em volta dele: quanto ele perdeu, se bateu e quantas zonas ficaram. */
     const vez = (escondida: boolean): [number, boolean, number] => {
