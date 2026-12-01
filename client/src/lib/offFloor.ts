@@ -129,7 +129,9 @@ function formasETintaComoPecas(map: CamposDoChao): FloorPiece[] {
   return [...daTinta, ...formasDeChao(regioes, desenhos).map(pecaDaForma)]
 }
 
-const comFormasGuardadas = new WeakMap<FloorPiece[], CamposDoChao & { pecas: FloorPiece[] }>()
+const comFormasGuardadas = new WeakMap<FloorPiece[], (CamposDoChao & { pecas: FloorPiece[] })[]>()
+/** Entradas guardadas por chão (host, jogador e as variações de cada recorte); passou disso, sai a mais antiga. */
+const MAX_FORMAS_POR_CHAO = 4
 
 /**
  * As peças que limitam com as formas e a tinta da cena NA FRENTE: o buraco
@@ -139,19 +141,19 @@ const comFormasGuardadas = new WeakMap<FloorPiece[], CamposDoChao & { pecas: Flo
  * devolvem a MESMA lista (contorno e chão compilado são guardados por ela).
  */
 function comFormasComoChao(floor: FloorPiece[], map: CamposDoChao & Pick<MapData, 'floor'>): FloorPiece[] {
-  const guardada = comFormasGuardadas.get(floor)
-  const mesma =
-    guardada !== undefined &&
-    guardada.regions === map.regions &&
-    guardada.drawings === map.drawings &&
-    guardada.texturas === map.texturas &&
-    guardada.grid === map.grid &&
-    guardada.width === map.width &&
-    guardada.height === map.height
-  if (mesma) return guardada.pecas
+  const guardadas = comFormasGuardadas.get(floor) ?? []
+  const guardada = guardadas.find(
+    (g) => g.regions === map.regions && g.drawings === map.drawings && g.texturas === map.texturas && g.grid === map.grid && g.width === map.width && g.height === map.height,
+  )
+  if (guardada !== undefined) return guardada.pecas
   const extras = cenaTemChao(map) ? formasETintaComoPecas(map) : []
   const pecas = extras.length === 0 ? floor : [...extras, ...floor]
-  comFormasGuardadas.set(floor, { regions: map.regions, drawings: map.drawings, texturas: map.texturas, grid: map.grid, width: map.width, height: map.height, pecas })
+  // Mais de uma entrada por chão: a visão do host e a enviada ao jogador (`fogFilter`, sem as formas que ele não
+  // recebe) pedem listas diferentes com o MESMO chão — com uma só, uma apagava a outra e a tinta era refeita a cada recorte.
+  comFormasGuardadas.set(floor, [
+    ...guardadas.slice(-(MAX_FORMAS_POR_CHAO - 1)),
+    { regions: map.regions, drawings: map.drawings, texturas: map.texturas, grid: map.grid, width: map.width, height: map.height, pecas },
+  ])
   return pecas
 }
 
