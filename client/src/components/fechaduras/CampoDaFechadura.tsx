@@ -23,6 +23,7 @@ import {
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import { REGISTRO_DAS_FECHADURAS } from '../../fechaduras/registro'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
+import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
@@ -303,7 +304,15 @@ function sementeNova(): number {
 /** O que aconteceria no jogo, no fim do teste que falhou. */
 function consequenciaNoJogo(fechadura: Fechadura): string {
   if (fechadura.tipo === 'lockpick' && fechadura.quebra !== false) return `No jogo, o ${NOME_DO_LOCK_PICK} quebraria com ${Math.round(CHANCE_DE_QUEBRAR[fechadura.dificuldade] * 100)}% de chance.`
-  if (fechadura.tipo === 'arrombar' && fechadura.barulho !== false) return 'No jogo, faria barulho: você leria o aviso.'
+  if (fechadura.tipo === 'arrombar') {
+    const barulho = fechadura.barulho !== false
+    // G4: o "Cansa" também é dito, com a recusa que o jogador leria se tentasse antes do fôlego voltar.
+    if (fechadura.cansaS !== undefined) {
+      const cansa = `a ficha ficaria sem fôlego nesta porta por ${fechadura.cansaS} s: antes disso, o jogador leria "${TEXTO_DA_RECUSA.sem_folego}"`
+      return barulho ? `No jogo, faria barulho (você leria o aviso) e ${cansa}` : `No jogo, ${cansa}`
+    }
+    if (barulho) return 'No jogo, faria barulho: você leria o aviso.'
+  }
   return 'No jogo, nada acontece: dá para tentar de novo.'
 }
 
