@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mapaSintetico } from '../../desempenho/mapaSintetico'
 import { buildFloorOutline, mapFloorClip } from '../lib/floorContour'
 import type { MapData } from '../types/map'
-import { preaquecerContornoDoChao, proximaTarefa } from './aberturaDoEditor'
+import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './aberturaDoEditor'
 
 vi.mock('../lib/floorContour', async (importOriginal) => {
   const real = await importOriginal<typeof import('../lib/floorContour')>()
@@ -62,5 +62,56 @@ describe('preaquecer o contorno do chão ao abrir', () => {
     ordem.push('microtarefa')
     await espera
     expect(ordem).toEqual(['microtarefa', 'tarefa'])
+  })
+})
+
+describe('esperarAGpuSossegar', () => {
+  /** Um requestAnimationFrame de mentira: cada `quadro(t)` entrega o quadro do instante t a quem pediu. */
+  function relogioDeQuadros(): { quadro: (t: number) => void } {
+    let pedidos: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      pedidos.push(cb)
+      return pedidos.length
+    })
+    return {
+      quadro: (t) => {
+        const agora = pedidos
+        pedidos = []
+        for (const cb of agora) cb(t)
+      },
+    }
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('espera os quadros voltarem ao ritmo (3 seguidos em até 24 ms) e não antes', async () => {
+    const { quadro } = relogioDeQuadros()
+    let resolveu = false
+    const espera = esperarAGpuSossegar().then(() => {
+      resolveu = true
+    })
+    // A GPU presa no raster da tela nova: quadros a cada 300 ms.
+    for (const t of [0, 300, 600, 616, 633]) quadro(t)
+    await Promise.resolve()
+    expect(resolveu).toBe(false)
+    quadro(650)
+    await espera
+    expect(resolveu).toBe(true)
+  })
+
+  it('sem quadro nenhum (janela escondida), solta o Pixi pelo teto de 2 s', async () => {
+    vi.useFakeTimers()
+    relogioDeQuadros()
+    let resolveu = false
+    void esperarAGpuSossegar().then(() => {
+      resolveu = true
+    })
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(resolveu).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(resolveu).toBe(true)
   })
 })

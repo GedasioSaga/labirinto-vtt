@@ -43,7 +43,7 @@ import { cartaDaVez } from '../lib/batalha/turnos'
 import type { Casa } from '../lib/batalha/blocos'
 import { CAMPO_VAZIO, campoDoMestre, type CampoDaBatalha } from '../lib/batalha/marcasNoCampo'
 import { useBatalhaStore } from '../stores/batalhaStore'
-import { preaquecerContornoDoChao, proximaTarefa } from './aberturaDoEditor'
+import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './aberturaDoEditor'
 import { useFollowStore, type CameraOrigin } from '../stores/followStore'
 import { subscribeToShapesRedraw } from '../stores/shapesSubscription'
 import { subscribeToTokensRedraw } from '../stores/tokensSubscription'
@@ -1178,6 +1178,11 @@ function PixiCanvasDoContexto({
       // inicia, e o resto da montagem começa noutra tarefa (`proximaTarefa`): a primeira
       // pintura acha o contorno guardado e a montagem não soma tudo numa tarefa longa só.
       // Mapa sem chão para contornar: nenhuma tarefa a mais (a montagem segue como antes).
+      const contorno = preaquecerContornoDoChao(() => useMapStore.getState().map)
+      // DESEMPENHO (abrir o editor, 01/12/2026): o `init` só depois de a GPU dar conta da tela
+      // nova; antes, a 1ª pergunta síncrona ao WebGL travava a página 400-650 ms esperando por ela
+      // (docs/performance/pixi-abertura-do-editor.md). O contorno acima corre durante a espera.
+      await esperarAGpuSossegar()
       const [, preaqueceu] = await Promise.all([
         app.init({
           // SÓ WebGL: sem ele o Pixi cairia sozinho no WebGPU ou no Canvas2D,
@@ -1190,7 +1195,7 @@ function PixiCanvasDoContexto({
           autoDensity: true,
           antialias: true,
         }),
-        preaquecerContornoDoChao(() => useMapStore.getState().map),
+        contorno,
       ])
       if (preaqueceu) await proximaTarefa()
       if (destroyed) {
