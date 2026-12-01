@@ -522,6 +522,11 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const combateBase = combateAntes ?? combateVazio()
     const lida = reagirComTecnica(golpe, alvo.tokenId, pedido, personagem, sistema, combateBase, rolado?.d20 ?? null, rolado?.vantagem, esquiva)
     if (lida === null) return false
+    // L5f (linha 50 do rework, caso 2): a raça de quem atacou que não deixa desviar vale também na técnica que resolve como
+    // esquiva, como na escolha depois do d20. A técnica que rola o dado dela (o Giro bloqueia, não esquiva) fica como está.
+    const doAtacante = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
+    const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId)))
+    if (pedido.saida !== 'rolar' && lida.alvo.saida !== undefined && tiradasPorQuemAtacou.includes(lida.alvo.saida)) return false
     // R1: resolvido na reação, o alvo passa pela marca antes do dano (o golpe da reversão já leva o dobro).
     const acerto = lida.alvo.danoFinal === undefined ? null : acertoComMarca(mesa, turnos, lida.golpe, lida.alvo, paraAnular(autor, turnos, sceneKey))
     const feita = acerto === null ? lida : { ...lida, alvo: acerto.alvo, golpe: golpeComOAlvo(lida.golpe, acerto.alvo) }

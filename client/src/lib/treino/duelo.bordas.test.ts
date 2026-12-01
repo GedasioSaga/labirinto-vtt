@@ -31,6 +31,9 @@ import {
   type MotorDoDuelo,
   type ResultadoDaJogada,
 } from './duelo'
+import type { MecanicaV1 } from '../batalha/mecanica/modelo'
+import { guardarMecanica } from '../batalha/mecanica/modelos'
+import type { PecaRaca } from '../batalha/mecanica/pecas'
 import { ESPADA_NA_MOCHILA, idDaArma, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { criarSorteio } from './sorteio'
 
@@ -431,6 +434,21 @@ describe('a reação com técnica: saída, custo e selo vêm da ficha, não do p
     expect(textos).toMatch(/Passo de Valsa/)
     expect(textos).toMatch(/esquiv/i)
     expect(reagiu.cena.turnos.contras ?? []).toEqual([])
+  })
+
+  it('L5f (linha 50 do rework, caso 2): contra o Zé com a raça "quem ele acerta não desvia", o Passo de Valsa (esquiva) é recusado', () => {
+    const raca: PecaRaca = { tipo: 'raca', corta: false, cortaPorcento: 30, soma: false, somaValor: 20, somaEm: 'fisico', naoDesvia: true, naoDesviaQuem: 'alvo' }
+    const mecanica: MecanicaV1 = { versao: 6, uso: 'passiva', acao: 'livre', custos: [], limite: {}, alvo: { quem: 'si', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, efeitos: [], pecas: [raca] }
+    const olhar = { id: 'tec_olhar_de_cacador', nome: 'Olhar de Caçador', campos: { acao: 'Passiva', tipo: 'Passiva' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica: guardarMecanica(mecanica) }
+    const base = ze(60)
+    const zeCacador = daConta({ ...base, abas: { ...base.abas, habilidades: [...(base.abas.habilidades ?? []), olhar] } }, CONTA_A)
+    const m = motor()
+    const d = naVezDoZe(zeCacador, marinheiroComValsa(), m)
+    const atacou = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'o Zé atacar')
+    const golpeId = atacou.cena.turnos.golpes?.at(-1)?.id ?? ''
+    const valsa = aplicarJogada(atacou, m, CONTA_B, { tipo: 'reagir', seq: atacou.seq, pedido: { tipo: 'tecnica', golpeId, tokenId: TOKEN_DO_MARINHEIRO, cartaoId: 'tec_valsa', saida: 'esquiva', custo: null } })
+    expect(valsa.ok).toBe(false)
+    expect(copia(atacou, 'treino_b1').recursos.sp).toBe(50)
   })
 
   it('o selo pedido em quem atacou é o da ficha ("Marcado" por 2 turnos), nunca o nome forjado', () => {
