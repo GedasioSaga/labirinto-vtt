@@ -1256,6 +1256,61 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     soma dos alvos (superestima no principal); a marca e a reação ficam fora da conta.
   - (k) medir o custo da Esperta (o abate lê os golpes em cada inimigo a cada vez) no `cemLutas.desempenho` com a meta da B1.
   - As sobras abaixo (B4 2, B6 1 a 3, EMQ dissipar, P4 1 a 3, B8 Achar com companions) seguem para a B9b.
+- **B9b sobras: FEITA (01/12, `5a878e69c` o robô, `9811c0f4b` o inventário e o dano por técnica, `5f61e0c35` a frase do
+  menu, `7cb5d81e5` jornada e print; decisão 14 do §9).** Item a item:
+  - **EMQ (dissipar puro): FEITO** em `5a878e69c`. `papelDaTecnica(tecnica, esperta)` dá `dissipa` à montada sem dano que
+    só tira condições no inimigo (`dissipaPuro`: sem a cura, lado do tirar fora dos aliados); `dissipares` (robo.ts) a põe
+    no inimigo de quem `selosQueALimpezaTira` tira mais condições positivas e nenhuma negativa (empate: o que mais bate),
+    pelo `debuffNoMapa`, com a chave do apoio, antes das ajudas. Registro: `ladoDoEfeito.dissipaSemDano` = `pelaOpcao('estrategia')`.
+  - **B6 item 1 (a reação que rola o d20): FEITO** em `5a878e69c`. `rolarValeMais` (roboDaReacao.ts) compara a média dos 20
+    lados: rolar a técnica (`anulaCom` contra o modificador da ficha, `rolagemDaTabela`) contra o d20 puro da vaga com a
+    melhor saída (`saidasPossiveis`, o modificador vem de `QuemReage.modificador`). `reacaoQueORoboUsa(..., esperta)`.
+  - **B6 item 2 (guardar o SP do golpe que derruba): FEITO** em `5a878e69c`. `spLivreDaVaga` (robo.ts) lê a carta fora da vez
+    (como o contra-ataque), acha o abate (`abateDaVez`) e dá SP de agora menos o custo do golpe dele; `gastaOSpDoAbate`
+    pula a técnica de SP que passa disso quando o golpe que chega não derruba quem reage.
+  - **B6 item 3 e B4 item 2 (o motivo do "nunca usada"): FEITOS** em `9811c0f4b`. `ContadorDaVaga.noContra` (lutaContada)
+    conta a técnica do contra-ataque; o cartão diz "usada só no contra-ataque (N vezes em M lutas)". `porQueNuncaSai`
+    (robo.ts) dá o motivo pelo papel ("o golpe de mais dano (Corte Duplo) sempre ganhou dela", "a cura só sai com alguém do
+    lado abaixo de 60% da vida", "a reação só sai no golpe que tira 25% da vida de agora ou mais", "nenhum inimigo teve
+    condição positiva que ela tira"); `TecnicaUsavel.porQue`; `coberturaDoBalanco` ganhou o 5º argumento `noContraDaVaga`.
+    Junto, o **(i) da B9b: FEITO** (o inventário lê a estratégia: `inventarioDaLuta(..., esperta)`, `motivoDoPulo`,
+    `opcoesDaTecnica` e `puloDaTecnica` com `esperta`; o Buff com dano que mira inimigo sai das puladas na Esperta).
+  - **P4 item 1 (o "pesa mais" pelo dano real): FEITO** em `9811c0f4b`. `ContadorDaVaga.danoPorUso` (o HP + Escudo do outro
+    lado no passo do golpe e na reação logo depois, pela chave do golpe do agressor; o contra-ataque pela técnica);
+    `AlvoNaLuta.danoPorUso`, `PropostaDoAchar.danoDasTecnicas` (só com o botão Técnicas); `tecnicasDaProposta`
+    (ResultadoDoBalanco.tsx) pesa pelo dano real e volta à estimativa sem ele.
+  - **P4 itens 2 e 3: ficam escritos, com o porquê (decisão do Claude, desfazível).** (2) a técnica só de texto, o dano em
+    "% da vida do alvo", o "soma +N" do multiplicador extra e o custo de HP não escalam no botão Técnicas: o texto não tem
+    número que a escala ache sem reescrever a frase da ficha (seria mudar o que o dono escreveu); o "% da vida" já escala
+    com a vida do alvo; o "+N" e o custo de HP mexem no risco do próprio usuário, não no dano. Virar chave liga/desliga no
+    menu do Achar fica para quando o dono pedir (dono `programador-frontend`, na B10, junto da tela). (3) o Técnicas segue
+    só na meta de vitória e sem segunda tentativa pelo Dano: na meta de duração, HP e Escudo medem a mesma coisa sem mudar
+    as técnicas que o dono escreveu, e a segunda tentativa dobraria as lutas da busca (medir antes no `cemLutas.desempenho`,
+    o (k)).
+  - Testes, vistos vermelhos antes do conserto: `lib/treino/roboEsperto.sobras.test.ts` (1) "AssertionError: expected [] to
+    deeply equal [ 'Abençoado' ]", (2) "AssertionError: expected 0 to be greater than 0" (:84:61), (3) "AssertionError:
+    expected 1 to be +0" (:99:62); `lib/treino/inventarioDaLuta.motivos.test.ts` (1) "expected 'nunca usada em 10 lutas' to
+    be 'nunca usada em 10 lutas: o golpe de m…'", (2) "expected 'nunca usada em 10 lutas' to be 'usada só no contra-ataque
+    (3 vezes em…'"; `balanceadorTecnicas.test.ts` (a linha nova do dano real) "AssertionError: expected 0 to be greater than
+    0" (com o balanceador de antes; com o 1º conserto, o dano caía na reação e seguia 0: a chave passou a ser a do golpe do
+    agressor). Depois, verdes: "Test Files 27 passed (27), Tests 79 passed (79)" (`lib/treino/robo*`, `balanceador*`,
+    `inventario*`). O teste da B4 (`inventarioDaLuta.test.ts`) mudou de propósito: o Olhar Fundo bate menos que o Corte
+    Duplo e agora diz o motivo.
+  - **`lutaAutomatica.igual.test.ts`: os 12 hashes NÃO mudaram** (nem o `personas6x6Esperta`: nenhuma persona tem dissipar
+    puro, reação de rolar com chance melhor, nem reação de SP com abate de SP na vez seguinte).
+  - Jornada só de cliques `client/e2e/b9b-motivo-do-nunca-usada.spec.ts` (o Zé com um Peteleco de 1 contra o Marinheiro),
+    vista vermelha com o inventário de antes: "getByText(/o golpe de mais dano \(Corte Duplo\) sempre ganhou dela/) Expected:
+    visible ... element(s) not found" (:73:91; o cartão dizia "Peteleco (nunca usada em 100 lutas)."); verde "1 passed
+    (19.4s)" (Edge, porta 1470, vite sem HMR, derrubado e `.vite-1470` apagada). Print
+    `docs/design/laboratorio-de-mecanicas/provas/B9b-01.png`.
+  - `tsc --noEmit`: client, `lobby/nuvem/tsconfig.json` e `tsconfig.e2e.json`, exit 0, sem saída.
+- **Ainda da B9b (dono `programador-frontend`, nada cortado):** (d) a Pergunta na hora pela resposta de mais dano; (e) as
+  formas completas; (f) o acumulador "na hora" no abate; (h) o tipo Fogo pela Queimadura (recorte da trilha LAB, fila nº 17);
+  (j) o "Só se" em cada alvo no dano esperado e o abate de "vários (até N)"; (k) medir o custo da Esperta no
+  `cemLutas.desempenho` (agora com o `spLivreDaVaga`, que lê a carta fora da vez a cada golpe forte com técnica de SP); a da
+  B8 (o Achar escalando os companions do alvo, abaixo). Novo, visto nesta etapa: o dano por técnica não conta a condição que
+  sangra nas vezes seguintes (o Queimando da técnica soma no `danoCausado`, não no `danoPorUso` dela); se o dono quiser, a
+  condição guarda o cartão que a pôs e o dano dela vai para a técnica (dono `programador-frontend`, B10).
 - Dono: `programador-frontend`.
 - Arquivos: `lib/treino/robo.ts` e arquivo novo `lib/treino/roboEsperto.ts`, `coberturaDoRobo.ts`.
 - Esperta = a Simples mais: (a) o alvo que cai com um golpe vem primeiro (abate); (b) o dano esperado com o
@@ -1268,13 +1323,13 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - Testes (3): (1) dois inimigos, um a 1 golpe de cair: a Esperta o derruba, a Simples bate no mais ferido em
   %; (2) alvo que anula fogo: a Esperta usa o golpe físico; (3) mesma semente + mesmas opções = mesmo resumo
   (determinismo).
-- **Sobras da B4 (30/11):** (1) o seletor "Estratégia do robô: Simples ou Esperta" entra no bloco "O que considerar"
+- **Sobras da B4 (30/11; o (1) FEITO na B9a, o (2) FEITO na B9b, `9811c0f4b`):** (1) o seletor "Estratégia do robô: Simples ou Esperta" entra no bloco "O que considerar"
   (`OQueConsiderar` em `components/livros/BalanceadorDaLuta.tsx`, embaixo das chaves; a B4 não o mostrou porque a
   Esperta não existia) e `OpcoesDoRobo.estrategia` entra em `OPCOES_NO_MENU`/`opcoesDoFio`; (2) o "nunca usada" do
   cartão diz hoje só "nunca usada em N lutas" ou "X desligado" (`coberturaDoBalanco` em `lib/treino/inventarioDaLuta.ts`):
   dar o motivo conhecido do robô quando há um ("ninguém ficou abaixo de 60%" na cura, "o golpe mais forte sempre
   ganhou" no golpe), como o §3.3 item 4 pede.
-- **Sobras da B6 (30/11, commit `8ee84b5e`):** (1) a técnica de reação que rola o d20 com ela (Giro da Lança,
+- **Sobras da B6 (30/11, commit `8ee84b5e`; as três FEITAS na B9b, `5a878e69c` e `9811c0f4b`):** (1) a técnica de reação que rola o d20 com ela (Giro da Lança,
   `rolagem` da tabela, "anula com 10 ou mais") e a de saída "escolher" (o texto não diz) ficam de fora hoje
   (`saidaDoRobo` em `lib/treino/roboDaReacao.ts`, motivo `reacaoQueNaoAnula`); a Esperta pode usar a de rolar quando a
   chance de anular (o modificador da ficha contra o `anulaCom`) for melhor que a do d20 puro. (2) A reação gasta o SP
@@ -1282,7 +1337,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   a Esperta pode guardar o SP do golpe que derruba em vez de esquivar. (3) A técnica que só saiu no contra-ataque conta
   como "Contra-ataque" nos usos (`USO_DO_CONTRA`, `lutaAutomatica.ts`) e aparece como "nunca usada": junto do item (2)
   das sobras da B4, dizer "usada só no contra-ataque" quando for o caso.
-- **Da L4 do laboratório (EMQ, 30/11, `af6a7540c`):** a técnica sem dano que só tira condições do inimigo (o dissipar
+- **Da L4 do laboratório (EMQ, 30/11, `af6a7540c`; FEITA na B9b, `5a878e69c`):** a técnica sem dano que só tira condições do inimigo (o dissipar
   puro) está `pula` no registro (`COBERTURA_DO_LADO_DO_EFEITO.dissipaSemDano`, `lib/treino/coberturaDoRobo.ts`): o robô
   ainda não escolhe em quem dissipar. A Esperta pode usá-la no inimigo com a condição positiva mais forte. A de dano que
   também limpa no inimigo já é golpe (`papelDaTecnica`, `lib/treino/robo.ts`). Dono: quem fizer a B9.
@@ -1290,7 +1345,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   `BOTOES_DO_AJUSTE`, `ajustarFicha` escala o dano e o custo de SP das técnicas montadas, o resolvedor com o custo que cai
   quando o SP acaba antes, a proposta Hoje → Proposta por técnica com o selo "pesa mais", o Aplicar que cria a cópia) e
   `a45ea7f9b` (jornada só de cliques e prints). Etapa AGR do laboratório (fila nº 9a). **Ficou, para a B9 (dono: quem
-  fizer a B9):** (1) o "pesa mais" é estimado por usos × dano da proposta; medir o dano real de cada técnica pede um
+  fizer a B9; o (1) FEITO na B9b, `9811c0f4b`; o (2) e o (3) escritos com o porquê na B9b, decisão 14 (f)):** (1) o "pesa mais" é estimado por usos × dano da proposta; medir o dano real de cada técnica pede um
   contador por técnica no `lutaContada` (`lib/treino/lutaAutomatica.ts`); (2) não escalam no botão: a técnica só de texto
   (sem mecânica montada), o dano em "% da vida do alvo", o "soma +N" do multiplicador extra e o custo de HP; se o dono
   quiser, cada um vira opção liga/desliga no menu do Achar; (3) o "Técnicas" serve só à meta de vitória (ameaça); na meta
@@ -1422,6 +1477,16 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     "Desligado por você"), dita numa linha própria do cartão; "Ligar tudo" não mexe na estratégia; o teste (2) usa Cortante
     no lugar de Fogo porque o motor não dá o tipo Fogo pela Queimadura (B9b (h)); o caso LAD do `roboDoControle` joga com a
     Simples.
+14. B9b sobras (01/12): tudo só na Esperta (a Simples, o site e a Arena iguais). (a) O dissipar puro vai no inimigo de
+    quem ele tira mais condições positivas (empate: o que mais bate), nunca em quem perderia uma negativa, só sem a cura
+    junto, pela chave do apoio; (b) a reação que rola o d20 dela sai quando o dano esperado (média dos 20 lados, o 1 crítico)
+    é menor que o do d20 puro da vaga com a melhor saída (contar a "metade" do d20 puro, não só a esquiva); (c) a reação de
+    SP fica guardada só quando o golpe que chega não derruba quem reage e há abate na próxima vez com golpe de SP (o SP livre
+    = SP de agora menos o custo desse golpe); (d) o motivo do "nunca usada" sai do papel da técnica: golpe mais fraco que o
+    de mais dano da ficha (o pulado não conta), cura (a regra dos 60%), reação (a regra dos 25%), dissipar (nada a tirar); o
+    golpe mais forte e o Buff/Debuff ficam com o "nunca usada em N lutas" (o motivo deles depende da luta); (e) o dano por
+    técnica é o HP + Escudo do outro lado no passo do golpe e na reação logo depois (a chave do agressor); a condição que
+    sangra depois não conta; (f) o P4 itens 2 e 3 ficam escritos com o porquê, sem opção nova (ver "B9b sobras: FEITA").
 
 ---
 
