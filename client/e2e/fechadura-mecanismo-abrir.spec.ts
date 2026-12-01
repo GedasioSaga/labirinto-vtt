@@ -40,6 +40,8 @@ const PROVAS = '../docs/design/fechaduras/mecanismo/provas'
 /** Camada 5 do teste de jogos. */
 const P95_MAX_MS = 20
 const TAREFA_LONGA_MS = 200
+/** Os prints de layout (camada 6) só com LAB_FOLHA=1, como nos outros 5 specs: o portão não suja `provas/` a cada rodada. */
+const GRAVA_PROVAS = process.env.LAB_FOLHA === '1'
 
 function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
   return { id, x1: X_DA_PAREDE, y1, x2: X_DA_PAREDE, y2, blocksLight: true, blocksMove: true, door }
@@ -134,7 +136,7 @@ test('a jogadora monta as engrenagens do Mecanismo, puxa a alavanca e a porta de
   const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
   await expect(moldura).toContainText('Mecanismo · Fácil')
   await expect(moldura.locator('.fch-mec__alvo').first(), 'a tela do Mecanismo deveria mostrar a placa com os eixos').toBeVisible({ timeout: ESPERA })
-  await jogadora.screenshot({ path: `${PROVAS}/tela-1-placa-vazia.png` })
+  if (GRAVA_PROVAS) await jogadora.screenshot({ path: `${PROVAS}/tela-1-placa-vazia.png` })
 
   // MEDIDA (camada 5), não dirige a tela: quadros e tarefas longas daqui até a porta abrir.
   await jogadora.evaluate(() => {
@@ -167,7 +169,7 @@ test('a jogadora monta as engrenagens do Mecanismo, puxa a alavanca e a porta de
     await moldura.locator(`.fch-mec__peca[data-peca-tamanho="${tamanho}"]`).first().click()
     if (primeira) {
       await expect(moldura.locator('.fch-mec__status')).toContainText('na mão: toque num eixo')
-      await jogadora.screenshot({ path: `${PROVAS}/tela-2-engrenagem-na-mao.png` })
+      if (GRAVA_PROVAS) await jogadora.screenshot({ path: `${PROVAS}/tela-2-engrenagem-na-mao.png` })
       primeira = false
     }
     await moldura.locator(`.fch-mec__alvo[data-eixo="${eixo}"]`).click()
@@ -175,7 +177,7 @@ test('a jogadora monta as engrenagens do Mecanismo, puxa a alavanca e a porta de
   }
   await alavanca.click()
   await expect(moldura, 'o host deveria conferir e a moldura dizer que a porta abriu').toContainText('A porta abriu', { timeout: ESPERA })
-  await jogadora.screenshot({ path: `${PROVAS}/tela-3-a-porta-abriu.png` })
+  if (GRAVA_PROVAS) await jogadora.screenshot({ path: `${PROVAS}/tela-3-a-porta-abriu.png` })
 
   const medida = await jogadora.evaluate(() => {
     const w = window as unknown as { __medidaDoMecanismo: { quadros: number[]; longas: number[]; parar: boolean } }
