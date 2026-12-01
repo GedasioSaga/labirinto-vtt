@@ -826,6 +826,10 @@ function moverDaLinha(mover: Extract<MecanicaV1['efeitos'][number], { tipo: 'mov
   if (mover.teste !== undefined) lido.teste = { atributoId: mover.teste.atributo, cd: cdDoTeste(mover.teste.cd), contra: 'deslocamento' }
   if (mover.colisao !== undefined) lido.colisao = mover.colisao
   if (mover.aoChegarColado !== undefined) lido.aoChegarColado = seloDaCondicao(mover.aoChegarColado)
+  // L7 (MOV): os rumos novos (a casa e o centro chegam do pedido da mira, no golpe).
+  if (mover.ate !== undefined) lido.ate = mover.ate
+  if (mover.pelo !== undefined) lido.pelo = mover.pelo
+  if (mover.de !== undefined) lido.de = mover.de
   return lido
 }
 

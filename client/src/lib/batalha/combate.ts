@@ -1365,6 +1365,14 @@ export interface MoverDoGolpe {
   teste?: TesteDoSeloNoGolpe
   colisao?: number
   aoChegarColado?: SeloDoGolpe
+  /** L7 (MOV): os rumos novos da peça (`MoverDaMecanica.ate`, `pelo` e `de`). */
+  ate?: 'troca' | 'casa'
+  pelo?: 'chao'
+  de?: 'centro'
+  /** L7 (MOV): a casa escolhida na mira (o centro da área com "em volta de uma casa"): a do salto e o centro do Vórtice. Tirado pelo host. */
+  ponto?: Casa
+  /** L7 (MOV): a ficha do centro da área ("em volta de um alvo"): o centro do Vórtice. Tirado pelo host. */
+  centroId?: string
 }
 
 /** Fase 5: a regeneração por vez ("recupera 20 HP por vez"), no fim da vez de quem tem o selo. */

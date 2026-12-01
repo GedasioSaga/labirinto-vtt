@@ -15,12 +15,16 @@ import { PedidoDaCondicaoNoBloco } from './PilhasEForca'
 
 export type MoverDaPeca = { tipo: 'mover' } & MoverDaMecanica
 
-type QuemAnda = MoverDaMecanica['quem'] | 'puxa' | 'empurra'
+type QuemAnda = MoverDaMecanica['quem'] | 'puxa' | 'empurra' | 'recua' | 'troca' | 'casa'
 
+/** L7 (MOV): os rumos novos (quem usa recua, a troca de lugar, a casa escolhida) entram como escolhas de "Quem anda". */
 const QUEM_ANDA: readonly Opcao<QuemAnda>[] = [
-  { valor: 'puxa', rotulo: 'Puxa o alvo (para perto de quem usa)' },
+  { valor: 'puxa', rotulo: 'Puxa o alvo (para perto)' },
   { valor: 'empurra', rotulo: 'Empurra o alvo (para longe)' },
   { valor: 'quemUsa', rotulo: 'Quem usa anda até o alvo' },
+  { valor: 'recua', rotulo: 'Quem usa recua (para longe do alvo)' },
+  { valor: 'troca', rotulo: 'Troca de lugar com o alvo' },
+  { valor: 'casa', rotulo: 'Quem usa vai até a casa escolhida' },
 ]
 
 /** O Mover de partida: puxa 1 casa, sem teste. */
@@ -31,14 +35,26 @@ const COLISAO_DE_PARTIDA = 10
 
 /** O Mover com a escolha "quem anda" trocada; quem usa não tem teste nem condição ao chegar (a leitura recusaria). */
 function comQuemAnda(mover: MoverDaPeca, quem: QuemAnda): MoverDaPeca {
-  if (quem === 'quemUsa') return { tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: mover.casas, ...(mover.colisao === undefined ? {} : { colisao: mover.colisao }) }
+  const colisao = mover.colisao === undefined ? {} : { colisao: mover.colisao }
+  if (quem === 'quemUsa' || quem === 'recua') return { tipo: 'mover', quem: 'quemUsa', rumo: quem === 'recua' ? 'longe' : 'perto', casas: mover.casas, ...colisao }
+  if (quem === 'casa') return { tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: mover.casas, ate: 'casa' }
+  // L7 (MOV): a troca guarda o teste do alvo; sem colisão nem condição ao chegar (cada um cai na casa do outro).
+  if (quem === 'troca') return { tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: mover.casas, ate: 'troca', ...(mover.teste === undefined ? {} : { teste: mover.teste }) }
   const rumo = quem === 'puxa' ? 'perto' : 'longe'
-  const { aoChegarColado, ...semCondicao } = mover
-  return { ...(rumo === 'perto' ? mover : semCondicao), quem: 'alvo', rumo, ...(rumo === 'perto' && aoChegarColado !== undefined ? { aoChegarColado } : {}) }
+  const { aoChegarColado, ate: _ate, pelo: _pelo, ...base } = mover
+  return { ...base, quem: 'alvo', rumo, ...(rumo === 'perto' && aoChegarColado !== undefined ? { aoChegarColado } : {}) }
 }
 
-export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; ficha: FichaDaPrevia; onChange: (mover: MoverDaPeca) => void }) {
-  const quem: QuemAnda = mover.quem === 'quemUsa' ? 'quemUsa' : mover.rumo === 'perto' ? 'puxa' : 'empurra'
+/** O "Quem anda" da peça gravada. */
+function quemAndaDe(mover: MoverDaPeca): QuemAnda {
+  if (mover.ate !== undefined) return mover.ate
+  if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? 'recua' : 'quemUsa'
+  return mover.rumo === 'perto' ? 'puxa' : 'empurra'
+}
+
+/** `comArea` = a técnica tem área (o "a partir do centro" pede); `areaNumaCasa` = a área é "em volta de uma casa" (a casa escolhida pede). */
+export function PecasDoMover({ mover, ficha, comArea, areaNumaCasa, onChange }: { mover: MoverDaPeca; ficha: FichaDaPrevia; comArea: boolean; areaNumaCasa: boolean; onChange: (mover: MoverDaPeca) => void }) {
+  const quem = quemAndaDe(mover)
   const atributos = ficha.sistema.atributos
   const teste = mover.teste
   const trocarTeste = (novo: TesteDoTipo | undefined) => {
@@ -52,6 +68,30 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
     <div className="lb-mec__linha lb-mec__linha--recuo">
       <Escolha<QuemAnda> legenda="Quem anda" opcoes={QUEM_ANDA} valor={quem} onChange={(novo) => onChange(comQuemAnda(mover, novo))} />
       <CampoInteiro rotulo="Até" valor={mover.casas} minimo={1} maximo={CASAS_DO_MOVER_MAX} depois={mover.casas === 1 ? 'casa' : 'casas'} onChange={(casas) => onChange({ ...mover, casas })} />
+      {mover.ate === 'casa' && (
+        <>
+          <Marcar
+            rotulo="Pelo chão: anda casa por casa, sem atravessar parede nem ficha (sem marcar, salta: só a casa de chegada conta)"
+            marcado={mover.pelo === 'chao'}
+            onChange={(sim) => {
+              const { pelo: _antes, ...semPelo } = mover
+              onChange(sim ? { ...semPelo, pelo: 'chao' } : semPelo)
+            }}
+          />
+          {!areaNumaCasa && <p className="lb-field__hint">A casa escolhida é o centro da área: no bloco 4, escolha uma área "em volta de uma casa".</p>}
+        </>
+      )}
+      {mover.quem === 'alvo' && mover.ate === undefined && (
+        <Marcar
+          rotulo="A partir do centro da área (o Vórtice: puxa para o centro, ou empurra dele)"
+          marcado={mover.de === 'centro'}
+          bloqueio={mover.de === undefined && !comArea ? 'Pede uma área (bloco 4).' : null}
+          onChange={(sim) => {
+            const { de: _antes, ...semDe } = mover
+            onChange(sim ? { ...semDe, de: 'centro' } : semDe)
+          }}
+        />
+      )}
       {mover.quem === 'alvo' && (
         <Marcar
           rotulo="Com teste: o alvo testa para não ser movido (contra deslocamento)"
@@ -70,6 +110,7 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
           )}
         </>
       )}
+      {mover.ate === undefined && (
       <Marcar
         rotulo="Dano ao bater em parede ou ficha (em cada um)"
         marcado={mover.colisao !== undefined}
@@ -78,8 +119,9 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
           onChange(sim ? { ...semColisao, colisao: COLISAO_DE_PARTIDA } : semColisao)
         }}
       />
+      )}
       {mover.colisao !== undefined && <CampoInteiro rotulo="Dano" valor={mover.colisao} minimo={1} maximo={DANO_MAX} depois="em quem anda e em quem é batido" onChange={(colisao) => onChange({ ...mover, colisao })} />}
-      {mover.quem === 'alvo' && mover.rumo === 'perto' && (
+      {mover.quem === 'alvo' && mover.rumo === 'perto' && mover.ate === undefined && (
         <Marcar
           rotulo="Chegando colado, o alvo fica com uma condição"
           marcado={mover.aoChegarColado !== undefined}
@@ -98,9 +140,13 @@ export function PecasDoMover({ mover, ficha, onChange }: { mover: MoverDaPeca; f
         </>
       )}
       <p className="lb-field__hint">
-        {mover.quem === 'quemUsa'
-          ? 'Quem usa anda casa por casa até o alvo, sem atravessar parede nem ficha, e não gasta os blocos da vez. Sem mapa (Arena, treino), o registro avisa e o mestre move.'
-          : 'O app move a ficha casa por casa (na diagonal quando estão na diagonal), parando antes de parede, ficha ou borda. Sem mapa (Arena, treino), o registro avisa e o mestre move.'}
+        {mover.ate === 'troca'
+          ? 'Quem usa e o alvo (aliado ou inimigo) trocam de casa, com um Desfazer só. Sem mapa, o registro avisa e o mestre move.'
+          : mover.ate === 'casa'
+            ? 'Quem usa vai até a casa escolhida na mira quando o golpe sai, acertando ou não. Casa ocupada ou longe demais: fica onde está.'
+            : mover.quem === 'quemUsa'
+              ? 'Quem usa anda casa por casa (até o alvo, ou para longe dele), sem atravessar parede nem ficha, e não gasta os blocos da vez. Sem mapa, o registro avisa e o mestre move.'
+              : 'O app move a ficha casa por casa (na diagonal quando estão na diagonal), parando antes de parede, ficha ou borda; vale em inimigo e em aliado (o Resgate). Sem mapa, o registro avisa e o mestre move.'}
       </p>
     </div>
   )

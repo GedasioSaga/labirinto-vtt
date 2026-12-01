@@ -296,12 +296,13 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
       )}
       {/* Kit magnético (E3): puxa, empurra ou leva quem usa até o alvo (um por técnica). */}
       <Marcar
-        rotulo="Move: puxa, empurra, ou quem usa anda até o alvo"
+        rotulo="Move: puxa, empurra, quem usa anda ou recua, troca de lugar ou vai até a casa escolhida"
         marcado={mover !== undefined}
-        bloqueio={mover === undefined ? cheioOu(soReacao ? daVez : ajuda ? 'Só em inimigo (bloco 4).' : null) : null}
+        bloqueio={mover === undefined ? cheioOu(soReacao ? daVez : null) : null}
         onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'mover', sim ? MOVER_DE_PARTIDA : null)}
       />
-      {mover !== undefined && <PecasDoMover mover={mover} ficha={ficha} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'mover', novo)} />}
+      {/* L7 (MOV): vale em aliado (o Resgate); o "a partir do centro" pede área, e a casa escolhida, a área "em volta de uma casa". */}
+      {mover !== undefined && <PecasDoMover mover={mover} ficha={ficha} comArea={semArea === null} areaNumaCasa={centroDaArea(forma) === 'ponto'} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'mover', novo)} />}
       {/* Kit magnético (E4): a área fica no chão (ou anda com quem usa) por rodadas, com 1 ou 2 pegas (uma por técnica). */}
       <Marcar
         rotulo="Zona no chão: a área fica por rodadas"

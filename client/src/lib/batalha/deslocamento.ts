@@ -22,8 +22,13 @@ export interface CaminhoDoDeslocamento {
   parou: ParadaDoDeslocamento
 }
 
-/** Para longe de quem usa (o empurrão) ou na direção dele (o puxão). */
-export type RumoDoDeslocamento = 'longe' | 'perto'
+/**
+ * Para longe de quem usa (o empurrão) ou na direção dele (o puxão). L7 (MOV): `ate` = anda casa por casa até ENTRAR na
+ * casa de referência (o "pelo chão" da casa escolhida); `salto` = vai direto à casa de referência, sem passar pelas do
+ * meio (o salto, o teleporte e a troca de lugar): só a casa de chegada conta, e a ficha de referência que está nela não
+ * barra (a troca).
+ */
+export type RumoDoDeslocamento = 'longe' | 'perto' | 'ate' | 'salto'
 
 /** Teto das casas de um deslocamento (o mesmo do empurrão do item). */
 export const DESLOCAMENTO_MAX = 12
@@ -51,7 +56,9 @@ export function caminhoDoDeslocamento(referencia: Casa, movido: Casa, casas: num
   const caminho: Casa[] = []
   let atual = movido
   const teto = Math.max(0, Math.min(Math.trunc(casas), DESLOCAMENTO_MAX))
+  if (rumo === 'salto') return saltoAte(referencia, movido, teto, passo)
   for (let n = 0; n < teto; n += 1) {
+    if (rumo === 'ate' && mesmaCasa(atual, referencia)) return { casas: caminho, parou: 'fim' }
     if (rumo === 'perto' && casasColadas(atual, referencia)) return { casas: caminho, parou: 'colado' }
     const lado = passoDoRumo(referencia, atual, rumo)
     if (lado === null) return { casas: caminho, parou: rumo === 'perto' ? 'colado' : 'fim' }
@@ -64,19 +71,39 @@ export function caminhoDoDeslocamento(referencia: Casa, movido: Casa, casas: num
   return { casas: caminho, parou: rumo === 'perto' && casasColadas(atual, referencia) ? 'colado' : 'fim' }
 }
 
+function mesmaCasa(a: Casa, b: Casa): boolean {
+  return a.col === b.col && a.row === b.row
+}
+
+/**
+ * L7 (MOV): o salto até `destino`, a até `teto` casas (a distância do xadrez): só a casa de chegada conta. `colado` (a
+ * ficha de referência está nela: a troca de lugar) deixa chegar; parede, borda ou outra ficha param antes, sem sair do
+ * lugar. Longe demais = não sai do lugar (`fim`, 0 casas): quem chama confere a distância antes, para a nota.
+ */
+function saltoAte(destino: Casa, movido: Casa, teto: number, passo: (de: Casa, para: Casa) => PassoDoDeslocamento): CaminhoDoDeslocamento {
+  if (mesmaCasa(destino, movido) || distanciaEmCasas(destino, movido) > teto) return { casas: [], parou: 'fim' }
+  const ha = passo(movido, destino)
+  return ha === 'livre' || ha === 'colado' ? { casas: [destino], parou: 'fim' } : { casas: [], parou: ha }
+}
+
 /** "1 casa", "2 casas". */
 function casasEmTexto(casas: number): string {
   return `${casas} ${casas === 1 ? 'casa' : 'casas'}`
 }
 
 /** O plano do Mover ("puxa 2 casas", "empurra 1 casa", "anda até 3 casas até o alvo"): a nota sem mapa, a mira e o resumo. */
-export function textoDoMover(mover: Pick<MoverDoGolpe, 'quem' | 'rumo' | 'casas'>): string {
-  if (mover.quem === 'quemUsa') return `quem usa anda até ${casasEmTexto(mover.casas)} até o alvo`
-  return `${mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${casasEmTexto(mover.casas)}`
+export function textoDoMover(mover: Pick<MoverDoGolpe, 'quem' | 'rumo' | 'casas' | 'ate' | 'de'>): string {
+  // L7 (MOV): os rumos novos.
+  if (mover.ate === 'troca') return `troca de lugar com o alvo (até ${casasEmTexto(mover.casas)})`
+  if (mover.ate === 'casa') return `quem usa vai até a casa escolhida (até ${casasEmTexto(mover.casas)})`
+  if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? `quem usa recua até ${casasEmTexto(mover.casas)}` : `quem usa anda até ${casasEmTexto(mover.casas)} até o alvo`
+  const centro = mover.de === 'centro' ? (mover.rumo === 'perto' ? ' para o centro' : ' do centro') : ''
+  return `${mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${casasEmTexto(mover.casas)}${centro}`
 }
 
 /** O que o deslocamento fez, para a linha do golpe: "puxado 2 casas, fica colado", "empurrado 1 casa (parede)", "Vagn anda 3 casas até o Goblin". */
 export function textoDoDeslocamento(mover: Pick<MoverDoGolpe, 'quem' | 'rumo'>, casas: number, parou: ParadaDoDeslocamento, quemUsa: string, alvo: string): string {
+  if (mover.quem === 'quemUsa' && mover.rumo === 'longe') return casas === 0 ? `${quemUsa} não tinha para onde recuar` : `${quemUsa} recua ${casasEmTexto(casas)} de ${alvo}`
   if (mover.quem === 'quemUsa') return casas === 0 ? `${quemUsa} não tinha para onde andar` : `${quemUsa} anda ${casasEmTexto(casas)} até ${alvo}`
   const feito = mover.rumo === 'perto' ? 'puxado' : 'empurrado'
   if (casas === 0) return parou === 'colado' ? 'já estava colado' : `não tinha para onde ser ${feito}`

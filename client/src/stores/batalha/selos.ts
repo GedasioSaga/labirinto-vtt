@@ -5,6 +5,7 @@
 import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
 import { comCondicaoDaMantida } from '../../lib/batalha/custoPorTurno'
 import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
+import { distanciaEmCasas } from '../../lib/batalha/area'
 import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha/deslocamento'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
@@ -526,8 +527,9 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
    */
   const moverNoAcerto = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe): { selado: { selos: SeloDaBatalha[]; parte: Reversao }; alvo: AlvoDoGolpe } | null => {
     const mover = golpe.mover
-    if (mover === undefined || alvo.saida === undefined || !pegaOSelo(alvo.saida) || alvo.passouNoTeste === true) return null
-    if (mover.quem === 'quemUsa' && golpe.alvos[0]?.tokenId !== alvo.tokenId) return null
+    // L7 (MOV): a casa escolhida não depende de acerto: quem usa vai até ela quando o golpe sai (`saltoDoGolpe`).
+    if (mover === undefined || mover.ate === 'casa' || alvo.saida === undefined || !pegaOSelo(alvo.saida) || alvo.passouNoTeste === true) return null
+    if ((mover.quem === 'quemUsa' || mover.ate === 'troca') && golpe.alvos[0]?.tokenId !== alvo.tokenId) return null
     let selos: SeloDaBatalha[] = [...(turnos.selos ?? [])]
     const partes: Reversao[] = []
     const notas: string[] = []
@@ -542,8 +544,15 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       if (!teste.move) return fechar()
     }
     const nomeDo = nomeDoTokenNa(turnos, mesaDoRpg().personagens)
+    if (mover.ate === 'troca') {
+      const trocado = trocaDeLugar(sceneKey, golpe, alvo.tokenId, mover.casas, nomeDo)
+      partes.push(...trocado.partes)
+      notas.push(trocado.nota)
+      return fechar()
+    }
     const movidoId = mover.quem === 'alvo' ? alvo.tokenId : golpe.atacanteTokenId
-    const deQuem = mover.quem === 'alvo' ? golpe.atacanteTokenId : alvo.tokenId
+    // L7 (MOV): o Vórtice mede o rumo do centro da área (a casa ou a ficha do centro; a área em volta de quem usa = quem usa).
+    const deQuem = mover.quem === 'quemUsa' ? alvo.tokenId : mover.de === 'centro' ? (mover.ponto ?? mover.centroId ?? golpe.atacanteTokenId) : golpe.atacanteTokenId
     const plano = textoDoMover(mover)
     const feito = mesa.deslocarToken === undefined ? undefined : mesa.deslocarToken(sceneKey, movidoId, { de: deQuem, rumo: mover.rumo, casas: mover.casas })
     if (feito === undefined || feito === null) {
@@ -569,6 +578,51 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       }
     }
     return fechar()
+  }
+
+  /**
+   * L7 (MOV): a troca de lugar (a Substituição): quem usa salta para a casa do alvo e o alvo para a casa de antes de quem
+   * usa, 2 deslocamentos com 1 Desfazer (as 2 partes "empurrao" vão na linha do golpe). O alvo a mais de `casas` casas, a
+   * casa barrada (parede no meio) ou a mesa sem mapa: ninguém anda, e a nota diz por quê.
+   */
+  const trocaDeLugar = (sceneKey: string, golpe: GolpeDaBatalha, alvoId: string, casas: number, nomeDo: (tokenId: string) => string): { partes: Reversao[]; nota: string } => {
+    const quemUsaId = golpe.atacanteTokenId
+    const casaDe = (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.casa ?? null
+    const deQuemUsa = casaDe(quemUsaId)
+    const doAlvo = casaDe(alvoId)
+    if (mesa.deslocarToken === undefined || deQuemUsa === null || doAlvo === null) return { partes: [], nota: `sem mapa: o mestre move (troca de lugar com ${nomeDo(alvoId)})` }
+    if (distanciaEmCasas(deQuemUsa, doAlvo) > casas) return { partes: [], nota: `${nomeDo(alvoId)} está a mais de ${casas} ${casas === 1 ? 'casa' : 'casas'}: não trocam de lugar` }
+    const ida = mesa.deslocarToken(sceneKey, quemUsaId, { de: alvoId, rumo: 'salto', casas })
+    if (ida === null || ida.casas === 0) return { partes: [], nota: `${nomeDo(quemUsaId)} não tinha como trocar de lugar com ${nomeDo(alvoId)}` }
+    const volta = mesa.deslocarToken(sceneKey, alvoId, { de: deQuemUsa, rumo: 'salto', casas })
+    const idaNoRegistro: Reversao = { tipo: 'empurrao', tokenId: quemUsaId, empurrao: { de: ida.de, para: ida.para, casas: ida.casas } }
+    if (volta === null || volta.casas === 0) {
+      // O alvo não coube na casa de antes: quem usa volta, e ninguém troca (a mesa nunca fica com 2 fichas na mesma casa).
+      mesa.voltarEmpurrao?.(sceneKey, quemUsaId, idaNoRegistro.empurrao)
+      return { partes: [], nota: `${nomeDo(alvoId)} não tinha como ir para a casa de ${nomeDo(quemUsaId)}` }
+    }
+    return { partes: [idaNoRegistro, { tipo: 'empurrao', tokenId: alvoId, empurrao: { de: volta.de, para: volta.para, casas: volta.casas } }], nota: `${nomeDo(quemUsaId)} e ${nomeDo(alvoId)} trocam de lugar` }
+  }
+
+  /**
+   * L7 (MOV): a casa escolhida (o salto, o teleporte; "pelo chão", o Passo de Tração): quem usa vai até a casa do centro da
+   * área quando o golpe sai, acertando ou não. A casa a mais de `casas` casas, ocupada, atrás de parede (no salto, a mesa
+   * confere a casa de chegada) ou sem mapa: fica onde está, e a nota diz por quê. `null` = o golpe não tem esse Mover.
+   */
+  const saltoDoGolpe = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha): { partes: Reversao[]; nota: string } | null => {
+    const mover = golpe.mover
+    if (mover === undefined || mover.ate !== 'casa') return null
+    const nome = nomeDoTokenNa(turnos, mesaDoRpg().personagens)(golpe.atacanteTokenId)
+    const de = mesa.posicaoDoToken?.(sceneKey, golpe.atacanteTokenId)?.casa ?? null
+    if (mover.ponto === undefined) return { partes: [], nota: `${nome}: sem a casa escolhida, o mestre move` }
+    if (mesa.deslocarToken === undefined || de === null) return { partes: [], nota: `sem mapa: o mestre move (${textoDoMover(mover)})` }
+    if (distanciaEmCasas(de, mover.ponto) > mover.casas) return { partes: [], nota: `${nome}: a casa escolhida está a mais de ${mover.casas} ${mover.casas === 1 ? 'casa' : 'casas'}` }
+    const feito = mesa.deslocarToken(sceneKey, golpe.atacanteTokenId, { de: mover.ponto, rumo: mover.pelo === 'chao' ? 'ate' : 'salto', casas: mover.casas })
+    if (feito === null) return { partes: [], nota: `${nome} está fora do mapa: o mestre move` }
+    if (feito.casas === 0) return { partes: [], nota: `${nome} não tinha como chegar à casa escolhida` }
+    const chegou = mover.pelo !== 'chao' || feito.parou === 'fim'
+    const parte: Reversao = { tipo: 'empurrao', tokenId: golpe.atacanteTokenId, empurrao: { de: feito.de, para: feito.para, casas: feito.casas } }
+    return { partes: [parte], nota: chegou ? `${nome} ${mover.pelo === 'chao' ? 'anda' : 'salta'} até a casa escolhida` : `${nome} anda ${feito.casas} ${feito.casas === 1 ? 'casa' : 'casas'} e para antes da casa escolhida` }
   }
 
   /** Os selos do golpe (o da mira ou da técnica, o da bala de texto e os a mais) no alvo acertado. */
@@ -786,7 +840,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       return id
     },
   }
-  return { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, estouroDasPilhas, atributoDeQuemPos, acoes }
+  return { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, estouroDasPilhas, atributoDeQuemPos, saltoDoGolpe, acoes }
 }
 
 /** O que `criarSelos` devolve. */

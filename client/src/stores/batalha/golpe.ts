@@ -413,7 +413,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   // L3 (GUA) e L5 (GAT): a distância entre duas fichas da cena mora no núcleo (`casasNaCena`), um lugar só.
   const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, lembrarDepoisDoDano, rastrear, anotarAcao, comAZonaDoGolpe, casasNaCena } = nucleo
   const { cansarNoOverload, subidaDoPedido, mudarForma } = fatiaDasFormas
-  const { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe } = fatiaDosSelos
+  const { seloNoAcerto, seloPostoNaFicha, aliadosNaLutaDe, saltoDoGolpe } = fatiaDosSelos
   /** Pedido de 27/11/2026: o que o "toma 0" do acerto precisa (quem cobra o SP, o d20 do host, o nome do alvo). */
   const paraAnular = (autor: AutorDaAcao, turnos: TurnosDaCena, sceneKey: string): ContextoDaAnulacao => ({ quem: quemNaFicha(autor), rolarD20: deps.rolarD20, nomeDoToken: nomeDoTokenNa(turnos, mesa.personagens()), casasEntre: casasNaCena(sceneKey) })
 
@@ -1167,6 +1167,13 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, daZona.nota)
         if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
       }
+      // L7 (MOV): a casa escolhida (o salto, o teleporte): quem usa vai até ela agora, com o Desfazer na linha do golpe.
+      const doSalto = saltoDoGolpe(sceneKey, novos, golpe)
+      if (doSalto !== null) {
+        partes.push(...doSalto.partes)
+        const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, doSalto.nota)
+        if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
+      }
       partes.push({ tipo: 'golpe', golpeId: golpe.id })
       efeitos.push({ tipo: 'golpe', golpeId: golpe.id, atacanteTokenId: golpe.atacanteTokenId, nome: golpe.nome, alvos: golpe.alvos.map((alvo) => alvo.tokenId), surpresa: golpe.surpresa, overload: golpe.overload })
       // L3 (FORA): o "Age fora da vez" dá a ação agora, com o id deste golpe: o Desfazer da linha a tira (a parte `golpe`).
@@ -1178,7 +1185,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       }
       // Kit magnético (PLANO.md E3): no Mover em área, o mais perto anda antes no puxão e o mais longe no empurrão.
       const casaDoToken = (tokenId: string) => mesa.posicaoDoToken?.(sceneKey, tokenId)?.casa ?? null
-      for (const resolvido of naOrdemDoMover(lancado.resolvidos, golpe.mover, casaDoToken(golpe.atacanteTokenId), casaDoToken)) {
+      // L7 (MOV): no Vórtice, a ordem mede a distância do centro da área (a casa ou a ficha do centro).
+      const doCentro = golpe.mover?.de === 'centro' ? (golpe.mover.ponto ?? (golpe.mover.centroId === undefined ? null : casaDoToken(golpe.mover.centroId))) : null
+      for (const resolvido of naOrdemDoMover(lancado.resolvidos, golpe.mover, doCentro ?? casaDoToken(golpe.atacanteTokenId), casaDoToken)) {
         // R1: a marca antes do dano (o dobro, a marca da técnica, o lembrete da passiva).
         const acerto = acertoComMarca(mesa, novos, golpe, resolvido, paraAnular(autor, novos, sceneKey))
         novos = acerto.turnos

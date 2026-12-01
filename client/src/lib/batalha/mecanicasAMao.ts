@@ -1693,8 +1693,10 @@ export function moverDoGolpe(cartao: ChaveDaMecanica, respostas: RespostasDoPedi
   for (const regra of mecanica?.respostasMudam ?? []) {
     if (regra.mover === undefined || respostas[regra.chave] !== regra.valor) continue
     if (regra.mover === null) return undefined
-    const daBase = base === undefined || base.quem === 'quemUsa' ? {} : base
-    return { ...daBase, quem: 'alvo', rumo: regra.mover.rumo, casas: regra.mover.casas }
+    // L7 (MOV): a resposta que puxa ou empurra não é troca de lugar (o `ate` da base sai; o "a partir do centro" fica).
+    const daBase: Partial<MoverDoGolpe> = base === undefined || base.quem === 'quemUsa' ? {} : base
+    const { ate: _ate, pelo: _pelo, ...semARumoNovo } = daBase
+    return { ...semARumoNovo, quem: 'alvo', rumo: regra.mover.rumo, casas: regra.mover.casas }
   }
   return base
 }

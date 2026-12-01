@@ -60,10 +60,12 @@ import { lerSoSe, type SoSe } from '../requisitos/soSe'
 // `precisaDaVersao11`.
 // L6 (laboratório, LAD): a 12 é a 11 com o alvo caído fora dos aliados (o Erguer no inimigo caído); a 11 ainda não saiu numa
 // versão pública, mas a regra é a mesma: quem grava usa a 12 só com `precisaDaVersao12`.
-export const VERSAO_DA_MECANICA = 12
+// L7 (laboratório, MOV): a 13 é a 12 com os rumos novos do Mover (a troca de lugar, a casa escolhida, o "a partir do centro
+// da área" e quem usa recuando); quem grava usa a 13 só com `precisaDaVersao13`.
+export const VERSAO_DA_MECANICA = 13
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -436,7 +438,25 @@ export interface MoverDaMecanica {
   teste?: TesteDoTipo
   colisao?: number
   aoChegarColado?: CondicaoDaPeca
+  /**
+   * L7 do laboratório (MOV, versão 13): os rumos novos. `troca` = quem usa e o alvo trocam de lugar (a Substituição; o
+   * alvo a até `casas` casas, com o teste dele se houver); `casa` = quem usa vai até a casa escolhida na mira (o centro
+   * da área "em volta de uma casa"), a até `casas` casas: o salto e o teleporte. Ausente = puxa, empurra ou anda (`rumo`).
+   */
+  ate?: 'troca' | 'casa'
+  /** L7 (MOV): só na `casa`: pelo chão, casa por casa, sem atravessar parede nem ficha (o Passo de Tração). Ausente = pelo ar (só a casa de chegada conta). */
+  pelo?: 'chao'
+  /** L7 (MOV): só no alvo que puxa ou empurra: o rumo a partir do centro da área (o Vórtice). Ausente = a partir de quem usa. */
+  de?: 'centro'
 }
+
+/**
+ * L7 (MOV): os jeitos do Mover, um por linha do registro de cobertura do robô (`COBERTURA_DO_MOVER`): puxa, empurra, quem
+ * usa anda até o alvo, quem usa recua (para longe do alvo), a troca de lugar, a casa escolhida, o rumo a partir do centro
+ * da área e o Mover em aliado (o Resgate).
+ */
+export const JEITOS_DO_MOVER = ['puxa', 'empurra', 'anda', 'recua', 'troca', 'casa', 'centro', 'emAliado'] as const
+export type JeitoDoMover = (typeof JEITOS_DO_MOVER)[number]
 
 /**
  * As peças lidas (versão 1 ou 2). A 2 é um SUPERCONJUNTO da 1 (decisão C2):
@@ -730,6 +750,11 @@ export function precisaDaVersao11(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>):
 /** Versão 12 (laboratório, L6 LAD): o alvo caído que não é só dos aliados (o Erguer no inimigo caído). */
 export function precisaDaVersao12(mecanica: Partial<Pick<MecanicaV2, 'alvo'>>): boolean {
   return mecanica.alvo?.estado === 'caido' && mecanica.alvo.quem !== 'aliados'
+}
+
+/** Versão 13 (laboratório, L7 MOV): os rumos novos do Mover (a troca, a casa escolhida, o centro da área e quem usa recuando). */
+export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos'>>): boolean {
+  return (mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe')))
 }
 
 /** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade"; LC-3c: ou a criada na peça ("+ Criar condição nova"). */
@@ -1232,18 +1257,31 @@ function pedidoEAjusteNaCondicao(peca: Record<string, unknown>, onde: string): P
 
 /** E3: o Mover (quem anda, para onde, quantas casas, o teste, a colisão e a condição do puxão). */
 function moverLido(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'mover' }> {
-  soChaves(peca, ['tipo', 'quem', 'rumo', 'casas', 'teste', 'colisao', 'aoChegarColado'], onde)
+  soChaves(peca, ['tipo', 'quem', 'rumo', 'casas', 'teste', 'colisao', 'aoChegarColado', 'ate', 'pelo', 'de'], onde)
   const quem = umDe(peca.quem ?? 'alvo', ['alvo', 'quemUsa'] as const, `${onde} (quem anda)`)
   const rumo = umDe(peca.rumo, ['longe', 'perto'] as const, `${onde} (para longe ou para perto)`)
-  if (quem === 'quemUsa' && rumo !== 'perto') torta(`${onde}: quem usa só anda na direção do alvo`)
   const lido: Extract<Efeito, { tipo: 'mover' }> = { tipo: 'mover', quem, rumo, casas: inteiro(peca.casas, 1, CASAS_DO_MOVER_MAX, `${onde} (casas)`) }
+  // L7 (MOV): a troca é do alvo (o teste é dele); a casa escolhida é de quem usa; o centro, do alvo que puxa ou empurra.
+  if (peca.ate !== undefined) {
+    lido.ate = umDe(peca.ate, ['troca', 'casa'] as const, `${onde} (troca de lugar ou casa escolhida)`)
+    if (lido.ate === 'troca' && (quem !== 'alvo' || rumo !== 'perto')) torta(`${onde}: na troca de lugar, quem anda é o alvo, "para perto"`)
+    if (lido.ate === 'casa' && (quem !== 'quemUsa' || rumo !== 'perto')) torta(`${onde}: até a casa escolhida, quem anda é quem usa, "para perto"`)
+  }
+  if (peca.pelo !== undefined) {
+    if (lido.ate !== 'casa') torta(`${onde}: "pelo chão" só vale até a casa escolhida`)
+    lido.pelo = umDe(peca.pelo, ['chao'] as const, `${onde} (pelo chão)`)
+  }
+  if (peca.de !== undefined) {
+    if (quem !== 'alvo' || lido.ate !== undefined) torta(`${onde}: "a partir do centro da área" só vale no alvo que é puxado ou empurrado`)
+    lido.de = umDe(peca.de, ['centro'] as const, `${onde} (a partir do centro da área)`)
+  }
   if (peca.teste !== undefined) {
     if (quem === 'quemUsa') torta(`${onde}: o teste é do alvo que é movido`)
     lido.teste = testeDoTipo(peca.teste, onde)
   }
   if (peca.colisao !== undefined) lido.colisao = inteiro(peca.colisao, 1, DANO_MAX, `${onde} (dano ao bater)`)
   if (peca.aoChegarColado !== undefined) {
-    if (quem === 'quemUsa' || rumo !== 'perto') torta(`${onde}: a condição ao chegar colado só vale no puxão`)
+    if (quem === 'quemUsa' || rumo !== 'perto' || lido.ate !== undefined) torta(`${onde}: a condição ao chegar colado só vale no puxão`)
     lido.aoChegarColado = condicaoAoChegar(peca.aoChegarColado, onde)
   }
   return lido
@@ -1284,6 +1322,15 @@ function conferirZona(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica): voi
   const { forma } = alvoLido
   if (forma.tipo === 'um' || forma.tipo === 'varios') torta('a zona é a área da técnica: escolha uma área (raio, quadrado, linha, cruz ou leque)')
   if (zona.presa === 'quemUsa' && centroDaArea(forma) !== null) torta('a zona que anda com quem usa precisa da área em volta dele')
+}
+
+/** L7 (MOV): a casa escolhida é o centro da área "em volta de uma casa"; o "a partir do centro" pede uma área. */
+function conferirMover(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica): void {
+  const mover = efeitos.find((item) => item.tipo === 'mover')
+  if (mover === undefined || mover.tipo !== 'mover') return
+  const { forma } = alvoLido
+  if (mover.ate === 'casa' && centroDaArea(forma) !== 'ponto') torta('a casa escolhida do Mover é o centro da área: escolha uma área "em volta de uma casa" (bloco 4)')
+  if (mover.de === 'centro' && (forma.tipo === 'um' || forma.tipo === 'varios')) torta('"a partir do centro da área" pede uma área (raio, quadrado, linha, cruz ou leque)')
 }
 
 /**
@@ -1812,6 +1859,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   conferirEfeitos(efeitos, lidoAlvo.quem, peca.dano !== undefined)
   conferirReviver(efeitos, lidoAlvo, peca.dano !== undefined)
   conferirZona(efeitos, lidoAlvo)
+  conferirMover(efeitos, lidoAlvo)
   const mecanica: MecanicaV2 = {
     versao,
     acao: umDe(peca.acao, ['simples', 'bonus', 'completa', 'livre', 'perguntar', 'movimento'] as const, 'ação'),
@@ -1858,6 +1906,8 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe, o "age fora da vez", o "para quando a condição sair do alvo" e o "só se" e o "soma" do multiplicador só existem na versão 10 da mecânica, e esta é a ${versao}`)
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
   if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
+  // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
+  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover só existem na versão 13 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
@@ -1883,7 +1933,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : 12) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : 13) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

@@ -366,12 +366,16 @@ function listaComE(itens: readonly string[]): string {
 /** Kit magnético (E3): "Puxa 2 casas para perto de quem usa, sem atravessar parede; batendo em parede ou ficha, 10 de dano em cada." */
 function fraseDoMover(mover: MoverDaMecanica, ficha?: FichaDaPrevia): string {
   const casas = `${mover.casas} ${mover.casas === 1 ? 'casa' : 'casas'}`
-  if (mover.quem === 'quemUsa') return `Quem usa anda até ${casas} até o alvo, sem atravessar parede nem ficha (não gasta os blocos da vez).`
-  const comeco = mover.rumo === 'perto' ? `Puxa ${casas} para perto de quem usa` : `Empurra ${casas} para longe de quem usa`
-  const teste = mover.teste === undefined ? '' : ` se o alvo falhar no teste de ${nomeDoAtributo(mover.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(mover.teste.cd, ficha)} (teste contra deslocamento)`
+  // L7 (MOV): os rumos novos.
+  if (mover.ate === 'casa') return mover.pelo === 'chao' ? `Quem usa anda até a casa escolhida, a até ${casas}, sem atravessar parede nem ficha.` : `Quem usa salta até a casa escolhida, a até ${casas} (só a casa de chegada precisa estar livre).`
   const colisao = mover.colisao === undefined ? '' : `; batendo em parede ou ficha, ${mover.colisao} de dano em cada`
+  if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? `Quem usa recua até ${casas} para longe do alvo, sem atravessar parede nem ficha (não gasta os blocos da vez)${colisao}.` : `Quem usa anda até ${casas} até o alvo, sem atravessar parede nem ficha (não gasta os blocos da vez).`
+  const testeDoAlvo = mover.teste === undefined ? '' : ` se o alvo falhar no teste de ${nomeDoAtributo(mover.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(mover.teste.cd, ficha)} (teste contra deslocamento)`
+  if (mover.ate === 'troca') return `Troca de lugar com o alvo a até ${casas}${testeDoAlvo}.`
+  const deOnde = mover.de === 'centro' ? 'do centro da área' : 'de quem usa'
+  const comeco = mover.rumo === 'perto' ? `Puxa ${casas} para perto ${deOnde}` : `Empurra ${casas} para longe ${deOnde}`
   const colado = mover.aoChegarColado === undefined ? '' : `; chegando colado, fica ${condicaoNaFrase(mover.aoChegarColado, ficha)}`
-  return `${comeco}${teste}, sem atravessar parede${colisao}${colado}.`
+  return `${comeco}${testeDoAlvo}, sem atravessar parede${colisao}${colado}.`
 }
 
 const QUEM_DA_ZONA_NA_FRASE: Readonly<Record<PegaDaZonaDaMecanica['quem'], string>> = { inimigos: 'inimigo', aliados: 'aliado (quem usa também)', todos: 'quem' }

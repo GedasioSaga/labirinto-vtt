@@ -1419,7 +1419,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     if (novos.length > 0 || dasRespostas.tira !== null) comOsSelosNovos(golpe, novos, dasRespostas.tira)
     // Kit magnético (E3): o Mover da técnica (o efeito, o Impacto com casas), trocado pela resposta da Pergunta que puxa ou empurra.
     const mover = moverDoGolpe(tecnica.cartao, respostas)
-    if (mover !== undefined) golpe.mover = mover
+    // L7 (MOV): a casa escolhida e o centro do Vórtice são o centro da área do pedido (a casa ou a ficha).
+    const doPedido = pedido.tipo === 'habilidade' && (mover?.ate === 'casa' || mover?.de === 'centro') ? { ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }), ...(pedido.centroId === undefined ? {} : { centroId: pedido.centroId }) } : {}
+    if (mover !== undefined) golpe.mover = { ...mover, ...doPedido }
     // Kit magnético (E4): a Zona no chão nasce quando o golpe sai (a store), no centro e na direção do pedido.
     const zona = mecanica?.zona
     if (zona !== undefined && pedido.tipo === 'habilidade') golpe.zona = { ...zona, ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }), ...(pedido.centroId === undefined ? {} : { centroId: pedido.centroId }), ...(pedido.direcao === undefined ? {} : { direcao: ladoReto(pedido.direcao) }) }

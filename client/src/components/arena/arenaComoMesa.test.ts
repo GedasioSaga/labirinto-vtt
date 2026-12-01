@@ -10,11 +10,11 @@ import { CENA_DA_ARENA } from '../../lib/arena/tipos'
 import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
-import { bastiao, comAs, comDano, CONDICOES_DO_LABORATORIO, FERIDA_ABERTA, geomante, mira, presa, tecnica, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDoVortice, mira, presa, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
-import { entradaDaArena, usar } from '../batalha/contratoDoCombate.testkit'
+import { entradaDaArena, pedidoDaTela, usar } from '../batalha/contratoDoCombate.testkit'
 
 afterEach(() => {
   useArenaStore.getState().sair()
@@ -139,5 +139,52 @@ describe('L1: a Arena como mesa completa', () => {
     expect(casaDe('Bastião')).toEqual({ col: 7, row: 3 })
     desfazerODeslocamento()
     expect(casaDe('Geomante')).toEqual({ col: 2, row: 3 })
+  })
+})
+
+/**
+ * L7 do laboratório (MOV, PLANO.md §6 L7, teste 1): os rumos novos do Mover na Arena, cada um com o Desfazer da linha do
+ * golpe. A troca são 2 deslocamentos com 1 Desfazer; a casa escolhida e o centro do Vórtice vêm da mira (o `ponto`).
+ */
+describe('L7 (MOV): troca de lugar, casa escolhida, Vórtice e Resgate', () => {
+  it('a Substituição da Yume troca de lugar com a cópia e o Salto Ilusório a leva até a casa escolhida; o Desfazer volta os dois', () => {
+    const arena = entradaDaArena({ a: [{ ficha: yumeSubstituta.ficha, casa: { col: 2, row: 3 } }, { ficha: copiaIlusoria.ficha, casa: { col: 7, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 10, row: 6 } }] })
+    arena.vezDe('Yume Substituta')
+    expect(usar(arena, 'Yume Substituta', idDe(yumeSubstituta, 'Substituição'), ['Cópia Ilusória'])).toEqual({ ok: true, tela: null })
+    arena.ninguemReage()
+    expect([casaDe('Yume Substituta'), casaDe('Cópia Ilusória')]).toEqual([{ col: 7, row: 3 }, { col: 2, row: 3 }])
+    desfazerODeslocamento()
+    expect([casaDe('Yume Substituta'), casaDe('Cópia Ilusória')]).toEqual([{ col: 2, row: 3 }, { col: 7, row: 3 }])
+
+    arena.passarAVez()
+    arena.vezDe('Yume Substituta')
+    const salto = { ...pedidoDaTela(arena, 'Yume Substituta', idDe(yumeSubstituta, 'Salto Ilusório'), []), ponto: { col: 5, row: 5 } }
+    expect(arena.agir('Yume Substituta', salto)).toEqual({ ok: true, tela: null })
+    arena.ninguemReage()
+    expect(casaDe('Yume Substituta')).toEqual({ col: 5, row: 5 })
+    desfazerODeslocamento()
+    expect(casaDe('Yume Substituta')).toEqual({ col: 2, row: 3 })
+  })
+
+  it('o Vórtice do Geomante puxa os 3 do raio para o centro e o Resgate do Bastião puxa a Clériga; o Desfazer volta todos', () => {
+    const arena = entradaDaArena({
+      a: [{ ficha: geomanteDoVortice.ficha, casa: { col: 2, row: 4 } }, { ficha: bastiaoDoResgate.ficha, casa: { col: 2, row: 7 } }, { ficha: cleriga.ficha, casa: { col: 7, row: 7 } }],
+      b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 2 } }, { ficha: yume.ficha, casa: { col: 6, row: 4 } }, { ficha: sombra.ficha, casa: { col: 8, row: 6 } }],
+    })
+    arena.vezDe('Geomante do Vórtice')
+    const noCentro = { ...pedidoDaTela(arena, 'Geomante do Vórtice', idDe(geomanteDoVortice, 'Vórtice'), ['Bastião', 'Yume', 'Sombra']), ponto: { col: 8, row: 4 } }
+    expect(arena.agir('Geomante do Vórtice', noCentro)).toEqual({ ok: true, tela: null })
+    arena.ninguemReage()
+    // Os 3 param colados no centro (8,4), cada um pelo lado de onde veio.
+    expect([casaDe('Bastião'), casaDe('Yume'), casaDe('Sombra')]).toEqual([{ col: 8, row: 3 }, { col: 7, row: 4 }, { col: 8, row: 5 }])
+    desfazerODeslocamento()
+    expect([casaDe('Bastião'), casaDe('Yume'), casaDe('Sombra')]).toEqual([{ col: 8, row: 2 }, { col: 6, row: 4 }, { col: 8, row: 6 }])
+
+    arena.vezDe('Bastião do Resgate')
+    expect(usar(arena, 'Bastião do Resgate', idDe(bastiaoDoResgate, 'Resgate'), ['Clériga'])).toEqual({ ok: true, tela: null })
+    arena.ninguemReage()
+    expect(casaDe('Clériga')).toEqual({ col: 3, row: 7 })
+    desfazerODeslocamento()
+    expect(casaDe('Clériga')).toEqual({ col: 7, row: 7 })
   })
 })

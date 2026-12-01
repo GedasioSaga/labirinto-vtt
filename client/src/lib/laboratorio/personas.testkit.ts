@@ -334,4 +334,50 @@ export const yumeEncantadora: PersonaDoLaboratorio = { ficha: comAs(yumeEncantad
 const morvathErguedorBase = base('Morvath Erguedor', { espirito: 45 }, 450)
 export const morvathErguedor: PersonaDoLaboratorio = { ficha: comAs(morvathErguedorBase, [golpeLivre('Toque Gélido', morvathErguedorBase, 30), erguer(morvathErguedorBase)]), estilo: 'necromante (o Erguer)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha]
+// ── L7 (MOV): os rumos novos do Mover, com outros nomes e fora das PERSONAS (as de sempre não mudam) ──
+
+/** A Substituição da Yume (L7, MOV): Ação Simples, sem custo, num aliado a até 12 casas: os dois trocam de lugar. */
+export function substituicao(dono: Personagem): CartaoDaFicha {
+  return tecnica('Substituição', dono, (buff) => ({ ...buff, acao: 'simples', custos: [], alvo: { ...buff.alvo, alcance: 12 }, efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: 12, ate: 'troca' }] }), 'buff')
+}
+
+/** O Salto Ilusório da Yume (L7, MOV): sem dano, a casa escolhida (a área de 1 casa "em volta de uma casa") a até 4 casas. */
+export function saltoIlusorio(dono: Personagem): CartaoDaFicha {
+  return tecnica('Salto Ilusório', dono, (golpe) => ({
+    ...golpe,
+    custos: [],
+    alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 4 },
+    teste: { tipo: 'naoErra' },
+    dano: undefined,
+    efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 4, ate: 'casa' }],
+  }))
+}
+
+/** O Vórtice do Geomante (L7, MOV): raio 2 "em volta de uma casa" a até 8 casas, 10 de dano, puxa 3 casas para o centro. */
+export function vortice(dono: Personagem): CartaoDaFicha {
+  return tecnica('Vórtice', dono, (golpe) => ({
+    ...golpe,
+    custos: [],
+    alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 2, centro: 'ponto' }, alcance: 8 },
+    teste: { tipo: 'naoErra' },
+    dano: comDano(golpe, 10),
+    efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: 3, de: 'centro' }],
+  }))
+}
+
+/** O Resgate do Bastião (L7, MOV): Ação Simples, sem custo, num aliado a até 6 casas, puxado até 5 casas para perto dele. */
+export function resgate(dono: Personagem): CartaoDaFicha {
+  return tecnica('Resgate', dono, (buff) => ({ ...buff, acao: 'simples', custos: [], alvo: { ...buff.alvo, alcance: 6 }, efeitos: [{ tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: 5 }] }), 'buff')
+}
+
+const yumeSubstitutaBase = base('Yume Substituta', { carisma: 50, agilidade: 40 }, 450)
+export const yumeSubstituta: PersonaDoLaboratorio = { ficha: comAs(yumeSubstitutaBase, [golpeLivre('Lâmina Ilusória', yumeSubstitutaBase, 25, 12), substituicao(yumeSubstitutaBase), saltoIlusorio(yumeSubstitutaBase)]), estilo: 'ilusionista (a Substituição e o Salto)' }
+/** A cópia ilusória da Yume: no laboratório, uma ficha aliada (a Invocação dela é o fluxo do Kael, provado na L2). */
+const copiaBase = base('Cópia Ilusória', { carisma: 50, agilidade: 40 }, 100)
+export const copiaIlusoria: PersonaDoLaboratorio = { ficha: comAs(copiaBase, [golpeLivre('Lâmina Ilusória', copiaBase, 10)]), estilo: 'a cópia da Yume' }
+const geomanteDoVorticeBase = base('Geomante do Vórtice', { espirito: 40, agilidade: 30 }, 500)
+export const geomanteDoVortice: PersonaDoLaboratorio = { ficha: comAs(geomanteDoVorticeBase, [golpeLivre('Pedrada', geomanteDoVorticeBase, 25), vortice(geomanteDoVorticeBase)]), estilo: 'terreno (o Vórtice)' }
+const bastiaoDoResgateBase = base('Bastião do Resgate', { resistencia: 60, agilidade: 10 }, 700)
+export const bastiaoDoResgate: PersonaDoLaboratorio = { ficha: comAs(bastiaoDoResgateBase, [golpeLivre('Golpe de Escudo', bastiaoDoResgateBase, 40), resgate(bastiaoDoResgateBase)]), estilo: 'tanque (o Resgate)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha]
