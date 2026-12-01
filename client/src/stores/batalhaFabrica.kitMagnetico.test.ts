@@ -88,6 +88,9 @@ interface Batalha {
   token: (nome: string) => string
   casaDe: (nome: string) => Casa | undefined
   hpDe: (nome: string) => number
+  spDe: (nome: string) => number
+  /** L7d (n): `nome` anda na mesma linha até `para`, e o caminho soma na batalha. */
+  andar: (nome: string, para: Casa) => void
 }
 
 /** A batalha no mapa de mentira: cada ficha na sua casa; `paredes` = casas onde não se entra. */
@@ -133,7 +136,17 @@ function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' 
   const loja = criarBatalhaStore(mesa, { rolarD20: () => fila.shift() ?? 10, outraBatalhaLigada: () => false })
   loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, base.personagens(), base.sistema(), new Set(tokens.map((um) => um.id))), regras: null, desempate: 'd20' })
   const hpDe = (nome: string): number => numeroDaFicha(base.personagens().find((personagem) => personagem.nome === nome)?.recursos ?? {}, 'hp')
-  return { loja, fila, token, casaDe: (nome) => lugar.get(nome), hpDe }
+  // L7d (n): o passo pela mesma linha (como o host aceita o do jogador): a ficha muda de casa e o caminho soma, com a de saída.
+  const andar = (nome: string, para: Casa): void => {
+    const de = lugar.get(nome)
+    if (de === undefined || de.row !== para.row) throw new Error(`${nome} anda só na mesma linha neste teste`)
+    const passo = Math.sign(para.col - de.col)
+    const casas = Array.from({ length: Math.abs(para.col - de.col) + 1 }, (_, indice) => ({ col: de.col + passo * indice, row: de.row }))
+    lugar.set(nome, para)
+    loja.getState().somarCaminho(CENA, token(nome), casas.length - 1, casas)
+  }
+  const spDe = (nome: string): number => numeroDaFicha(base.personagens().find((personagem) => personagem.nome === nome)?.recursos ?? {}, 'sp')
+  return { loja, fila, token, casaDe: (nome) => lugar.get(nome), hpDe, spDe, andar }
 }
 
 function cena(loja: LojaDaBatalha): BatalhaDaCena {
@@ -375,6 +388,29 @@ describe('5. Campo de Arrasto: a zona por 2 rodadas', () => {
     proximaVezDe(b, 'Vagn')
     expect(cena(b.loja).turnos.zonas ?? []).toHaveLength(0)
     expect(selosDe(b, 'Vagn')).not.toContain('Proteção Magnética')
+  })
+
+  // L7d (n): o K conferido contra docs/design/kit-magnetico/PLANO.md §7, 5 ("quem entra testa"; "o Desfazer devolve tudo").
+  it('L7d (n): o Desfazer do Campo devolve tudo (a zona, o Arrastado, a Proteção e o SP); o Orc que entra andando na zona testa Espírito e fica Arrastado', () => {
+    const { vagn, kit } = vagnComOKit(1)
+    const { goblin } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }, { ficha: orc(), lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 }, Orc: { col: 12, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const spAntes = b.spDe('Vagn')
+    b.fila.push(5)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'campoDeArrasto'), ['Goblin']))).toBe(true)
+    const linha = cena(b.loja).registro.find((candidata) => candidata.texto.startsWith('Vagn usa Campo de Arrasto'))
+    expect(linha === undefined ? false : b.loja.getState().desfazer(CENA, linha.id, MESTRE)).toBe(true)
+    expect([cena(b.loja).turnos.zonas ?? [], selosDe(b, 'Goblin'), selosDe(b, 'Vagn')]).toEqual([[], [], []])
+    expect(b.spDe('Vagn')).toBe(spAntes)
+
+    b.fila.push(5)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'campoDeArrasto'), ['Goblin']))).toBe(true)
+    expect(selosDe(b, 'Orc')).not.toContain('Arrastado')
+    b.fila.push(5)
+    b.andar('Orc', { col: 7, row: 5 })
+    expect(selosDe(b, 'Orc')).toContain('Arrastado')
+    expect(registro(b)).toMatch(/Orc.*Espírito/)
   })
 })
 
