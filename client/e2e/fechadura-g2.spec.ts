@@ -167,3 +167,66 @@ test('o mestre troca o tempo da trava da Senha e escreve a combinação do Cofre
   // Cada passo válido da digitação já vale ("5 17 9" valia); o 99 não existe no disco e fica o anterior.
   await expect(mestre.getByText(/Ainda não vale: .* Até lá fica a anterior \(5-17-9\)\./), 'o número fora do disco não deveria valer').toBeVisible({ timeout: ESPERA })
 })
+
+// G3 (PLANO das fechaduras, tabela da G2): a combinação do mestre jogada até abrir o Cofre, e o toggle "O atributo da
+// ficha ajuda" do editor visto na tela da jogadora. Tudo por gestos: o editor do mestre e os botões do disco dela.
+
+test('G3: o mestre escreve a combinação do Cofre e desliga o atributo no editor; a Bia vê a ajuda sumir e joga a combinação dele até abrir', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const rede = await abrirAMesa(mestre, 'GTRES1', false)
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  jogadora.setDefaultTimeout(15_000)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+
+  // O mestre troca a fechadura da porta para o Cofre e escreve a combinação dele.
+  await mestreAbreAFechadura(mestre)
+  await mestre.getByRole('combobox', { name: 'Fechadura', exact: true }).selectOption({ label: 'Cofre de disco' })
+  const combinacao = mestre.getByRole('textbox', { name: /^Combinação do mestre/ })
+  await combinacao.click()
+  await combinacao.pressSequentially('5 17 30')
+  await expect(mestre.getByText('O disco abre em 5-17-30, alternando o lado a cada número.')).toBeVisible({ timeout: ESPERA })
+
+  // Com o atributo ligado (o padrão), a Percepção 20 da Lara (R1 no One Piece) alarga a janela do clique.
+  const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
+  await tentarAbrir.click({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura).toContainText('Cofre de disco · Normal', { timeout: ESPERA })
+  await expect(moldura, 'com o atributo ligado, a moldura diz o que a Percepção faz').toContainText('Percepção 20 (R1): janela 2,5% maior.')
+  await moldura.getByRole('button', { name: 'Desistir' }).click()
+  await expect(moldura).toBeHidden()
+
+  // O mestre desliga "O atributo da ficha ajuda": na tentativa seguinte, a linha some.
+  const ajuda = mestre.getByRole('checkbox', { name: 'O atributo da ficha ajuda' })
+  await expect(ajuda).toBeChecked()
+  await ajuda.click()
+  await expect(ajuda).not.toBeChecked()
+  // A porta mudada chega à jogadora pela sincronia do mapa (LAN de mentira, milissegundos): 1 s de folga antes de tocar.
+  await jogadora.waitForTimeout(1_000)
+  await tentarAbrir.click({ timeout: ESPERA })
+  await expect(moldura).toContainText('Cofre de disco · Normal', { timeout: ESPERA })
+  await expect(moldura, 'com o atributo desligado no editor, a moldura não fala de janela maior').not.toContainText('janela 2,5% maior')
+
+  // A combinação dele: o disco para no 5, depois no 17, e o 30 abre.
+  const abriu = moldura.getByText('A porta abriu', { exact: true })
+  const vistos: string[] = []
+  for (let giro = 0; giro < 12 && !(await abriu.isVisible()); giro++) {
+    const vez = moldura.getByText(/^Gire para a (direita|esquerda)/)
+    if (!(await vez.isVisible())) {
+      await abriu.waitFor({ state: 'visible', timeout: ESPERA }).catch(() => undefined)
+      continue
+    }
+    // Antes de girar o próximo, o disco mostra onde o último encaixou (o desenho já assentou).
+    const disco = await moldura.getByRole('img', { name: /números encaixados/ }).getAttribute('aria-label', { timeout: 2_000 }).catch(() => null)
+    if (disco !== null && vistos.at(-1) !== disco) vistos.push(disco)
+    const lado = (await vez.innerText()).includes('direita') ? 'Direita ↻' : '↺ Esquerda'
+    await moldura.getByRole('button', { name: lado, exact: true }).hover()
+    await jogadora.mouse.down()
+    await moldura.getByRole('button', { name: 'Solte!' }).waitFor({ state: 'visible', timeout: 6_000 }).catch(() => undefined)
+    await jogadora.mouse.up()
+  }
+  expect(vistos.join(' | '), 'o disco deveria parar no 5 e no 17, os números que o mestre escreveu').toMatch(/no 5\. 1 de 3 números encaixados.*no 17\. 2 de 3 números encaixados/)
+  await expect(abriu, 'o 30 fecha a combinação do mestre e a porta abre').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/Bia abriu a porta\. Cofre de disco, Normal\./).first()).toBeVisible({ timeout: ESPERA })
+})

@@ -270,3 +270,60 @@ test('provas do cofre: travada em tempo real, folha de contato e prints de layou
     await grafico.close()
   }
 })
+
+// G3 (PLANO das fechaduras, tabela da G2): o arrasto do PRÓPRIO disco com o mouse, sem os botões. A mão gira o disco
+// pelo aro (`.cf-pega-mao`) em arcos pequenos para o lado da vez; o ponteiro solta quando a tela diz "Solte!".
+
+/** Graus de arco por movimento do mouse: um terço de número do disco (9° cada). */
+const PASSO_DA_MAO = 3
+/** A meia volta para a roda pegar mais uma volta inteira até o número, com folga: 3 voltas e meia. */
+const PASSOS_DA_MAO_MAX = 420
+
+/** Segura o aro do disco e arrasta em arco para o lado da vez, até o clique ("Solte!"), e solta. */
+async function arrastarODiscoAteOClique(pagina: Page, moldura: Locator): Promise<void> {
+  const vez = moldura.getByText(/^Gire para a (direita|esquerda)/)
+  await vez.waitFor({ state: 'visible', timeout: ESPERA })
+  const horario = (await vez.innerText()).includes('direita')
+  const caixa = await moldura.locator('.cf-pega-mao').boundingBox()
+  if (caixa === null) throw new Error('o aro do disco não está na tela')
+  const cx = caixa.x + caixa.width / 2
+  const cy = caixa.y + caixa.height / 2
+  const raio = caixa.width * 0.4
+  // Ângulo da tela (y para baixo): crescer é girar no sentido do relógio, como o `anguloDoPonteiro` da tela.
+  const ponto = (graus: number) => ({ x: cx + raio * Math.cos((graus * Math.PI) / 180), y: cy + raio * Math.sin((graus * Math.PI) / 180) })
+  let angulo = -90
+  const inicio = ponto(angulo)
+  await pagina.mouse.move(inicio.x, inicio.y)
+  await pagina.mouse.down()
+  const solte = moldura.getByText('Solte!', { exact: true }).first()
+  for (let passo = 0; passo < PASSOS_DA_MAO_MAX; passo++) {
+    angulo += horario ? PASSO_DA_MAO : -PASSO_DA_MAO
+    const proximo = ponto(angulo)
+    await pagina.mouse.move(proximo.x, proximo.y)
+    if (await solte.isVisible()) break
+  }
+  await pagina.mouse.up()
+}
+
+test('G3: a jogadora arrasta o próprio disco com o mouse para o lado da vez, solta no clique de cada número e a porta de cofre abre', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'COFRE3', 'facil')
+  await jogadora.getByRole('button', { name: 'Tentar abrir' }).click({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura.getByText(/^Gire para a direita/), 'a tela do cofre deveria pedir o 1º número').toBeVisible({ timeout: ESPERA })
+
+  // O 1º número pelo arrasto: o disco encaixa um (o aria-label do desenho conta os encaixados).
+  await arrastarODiscoAteOClique(jogadora, moldura)
+  await expect(moldura.getByRole('img', { name: /1 de 3 números encaixados/ }), 'arrastar o disco até o clique e soltar deveria encaixar o 1º número').toBeVisible({ timeout: ESPERA })
+
+  const abriu = moldura.getByText('A porta abriu', { exact: true })
+  for (let giro = 0; giro < 10 && !(await abriu.isVisible()); giro++) {
+    if (!(await moldura.getByText(/^Gire para a (direita|esquerda)/).isVisible())) {
+      await abriu.waitFor({ state: 'visible', timeout: ESPERA }).catch(() => undefined)
+      continue
+    }
+    await arrastarODiscoAteOClique(jogadora, moldura)
+  }
+  await expect(abriu, 'só arrastando o disco, com os 3 números encaixados, a porta deveria abrir').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/Bia abriu a porta\. Cofre de disco, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
+})

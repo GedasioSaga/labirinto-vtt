@@ -32,4 +32,11 @@ describe('o que a ficha que tenta traz à tela da fechadura', () => {
     expect(fichaNaFechadura(mecanismo, { mochila: [{ id: 'i1', nome: 'Engrenagem de latão' }] }, null, SISTEMA).temAPeca).toBe(true)
     expect(fichaNaFechadura({ tipo: 'mecanismo', dificuldade: 'facil' }, { mochila: [] }, comPeca, SISTEMA).temAPeca).toBeNull()
   })
+
+  it('G3: a ficha chega à jogadora pela LAN sem a mochila (`paraOFio`); aí conta o boneco, que espelha a mochila da ficha', () => {
+    const mecanismo = { tipo: 'mecanismo' as const, dificuldade: 'facil' as const, peca: 'Engrenagem de latão' }
+    const pelaLan = { atributos: {}, modificadoresDosAtributos: {} }
+    expect(fichaNaFechadura(mecanismo, { mochila: [{ id: 'i1', nome: 'Engrenagem de latão' }] }, pelaLan, SISTEMA).temAPeca).toBe(true)
+    expect(fichaNaFechadura(mecanismo, { mochila: [] }, pelaLan, SISTEMA).temAPeca).toBe(false)
+  })
 })

@@ -47,9 +47,9 @@ function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
   return { id, x1: X_DA_PAREDE, y1, x2: X_DA_PAREDE, y2, blocksLight: true, blocksMove: true, door }
 }
 
-function mapa(fechadura: Fechadura): MapData {
+function mapa(fechadura: Fechadura, mochila: readonly { id: string; nome: string }[] = []): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE)
-  const lara: Token = { id: 'tok-lara', characterId: ID_PERSONAGEM, name: FICHA, x: 7 * GRADE + GRADE / 2, y: 4 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00' }
+  const lara: Token = { id: 'tok-lara', characterId: ID_PERSONAGEM, name: FICHA, x: 7 * GRADE + GRADE / 2, y: 4 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00', ...(mochila.length === 0 ? {} : { mochila: [...mochila] }) }
   return {
     ...base,
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: 8 * GRADE, cy: 5 * GRADE, w: 16 * GRADE - 20, h: 10 * GRADE - 20 }, op: 'add', modifiers: {} }],
@@ -62,13 +62,14 @@ function mapa(fechadura: Fechadura): MapData {
   }
 }
 
-function disco(fechadura: Fechadura): Record<string, string> {
+function disco(fechadura: Fechadura, mochila: readonly { id: string; nome: string }[] = []): Record<string, string> {
   const personagens = [
-    { id: ID_PERSONAGEM, tipo: 'jogador', nome: FICHA, atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }, recursos: { hp: 100, sp: 50 }, maximos: { hp: 100, sp: 50 } },
+    { id: ID_PERSONAGEM, tipo: 'jogador', nome: FICHA, atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }, recursos: { hp: 100, sp: 50 }, maximos: { hp: 100, sp: 50 }, mochila: [...mochila] },
   ]
-  const aventura = { version: 1, id: 'adv_mecanismo', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
+  // Com mochila, a aventura como o app a grava depois da migração da mochila: a ficha é a dona e o boneco a espelha.
+  const aventura = { version: 1, id: 'adv_mecanismo', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens, ...(mochila.length === 0 ? {} : { mochilaMigrada: 2 }) }
   return {
-    [`${PASTA}/map.json`]: serializeMap(mapa(fechadura)),
+    [`${PASTA}/map.json`]: serializeMap(mapa(fechadura, mochila)),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
   }
@@ -229,4 +230,37 @@ test('falta uma peça: sem ela o mecanismo monta mas não gira, e o host recusa 
   await moldura.getByRole('button', { name: 'Desistir' }).click()
   await expect(moldura).toBeHidden()
   await expect(tentarAbrir, 'a porta continua trancada').toBeVisible({ timeout: ESPERA })
+})
+
+/** Os prints da G3 (PLANO das fechaduras): só com LAB_FOLHA=1. */
+const PROVAS_DA_G3 = '../docs/design/fechaduras/g3'
+
+test('G3: a peça na mochila - a tela diz que está, o Encaixar liga, a porta de ferro Difícil abre e a peça fica no mecanismo, só com cliques', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const PECA = 'Engrenagem de bronze'
+  const arquivos = disco({ tipo: 'mecanismo', dificuldade: 'dificil', peca: PECA }, [{ id: 'i-peca', nome: PECA }])
+  const rede = await mestreAbreAMesa(mestre, { arquivos, aventura: AVENTURA, codigo: 'MECA03', guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  jogadora.setDefaultTimeout(15_000)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+
+  await jogadora.getByRole('button', { name: 'Tentar abrir' }).click({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura).toContainText('Mecanismo · Difícil')
+  await expect(moldura, 'com a peça na mochila da ficha, a tela deveria dizer antes de jogar que ela está lá').toContainText(`${PECA} está na sua mochila.`, { timeout: ESPERA })
+  if (GRAVA_PROVAS) await jogadora.screenshot({ path: `${PROVAS_DA_G3}/layout-mecanismo-dificil-1280.png` })
+
+  const montagem = acharSolucao(await lerAPlaca(jogadora))
+  expect(montagem, 'a placa Difícil que a jogadora vê deveria ter uma montagem que abre').not.toBeNull()
+  await montar(jogadora, montagem ?? {})
+  const encaixar = moldura.getByRole('button', { name: `Encaixar ${PECA} (da mochila)` })
+  await expect(encaixar, 'com a peça na mochila, o Encaixar fica ligado').toBeEnabled()
+  await encaixar.click()
+  await moldura.getByRole('button', { name: 'Puxar a alavanca' }).click()
+  await expect(moldura, 'o host deveria conferir a peça na mochila e a porta abrir').toContainText('A porta abriu', { timeout: ESPERA })
+  await expect(mestre.getByText(new RegExp(`${PECA} ficou no mecanismo`)).first(), 'o mestre lê que a peça saiu da mochila e ficou no mecanismo').toBeVisible({ timeout: ESPERA })
 })

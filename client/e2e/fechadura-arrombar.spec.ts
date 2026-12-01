@@ -205,7 +205,8 @@ test('Cansa: depois de falhar, a ficha fica sem fôlego na porta pelo tempo do m
   await tentarAbrir.click()
   const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
   await expect(moldura).toContainText('Arrombar · Fácil')
-  await expect(moldura, 'a Força 30 da Lara deveria alargar a zona até o teto').toContainText('Força 30: zona 25% maior.')
+  // G3: no One Piece a Força tem tabela de rank, e 30 é o R1 (2,5% por rank); antes era 1% por ponto, e quase toda ficha batia no teto.
+  await expect(moldura, 'a Força 30 da Lara (R1) deveria alargar a zona pelo rank').toContainText('Força 30 (R1): zona 2,5% maior.')
 
   const botao = moldura.getByRole('button', { name: /^(Empurrar|Agora!)$/ })
   for (let erro = 1; erro <= 3; erro++) {

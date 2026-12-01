@@ -82,8 +82,10 @@ export function fichaNaFechadura(
 ): { atributo: AjudaDoAtributo | null; temAPeca: boolean | null } {
   const atributo = ficha === null ? null : ajudaDaFicha(fechadura, ficha, atributosDoSistema)
   const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
-  // A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`).
-  const temAPeca = peca === undefined || (token === undefined && ficha === null) ? null : vagaDoItem(mochilaQueConta(token ?? {}, ficha), peca) !== undefined
+  // A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`). Mas a ficha
+  // chega à jogadora pela LAN SEM a mochila (`paraOFio`): aí vale o boneco, que espelha a da ficha (`lib/mochila/espelho.ts`).
+  const daFicha = ficha !== null && ficha.mochila !== undefined ? ficha : null
+  const temAPeca = peca === undefined || (token === undefined && daFicha === null) ? null : vagaDoItem(mochilaQueConta(token ?? {}, daFicha), peca) !== undefined
   return { atributo, temAPeca }
 }
 

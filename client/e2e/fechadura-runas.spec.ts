@@ -258,3 +258,51 @@ test('provas do selo: travada em tempo real, folha de contato e prints de layout
     await grafico.close()
   }
 })
+
+// G3 (PLANO das fechaduras, tabela da G2): o arrasto do PRÓPRIO anel com o mouse, sem os botões. Apertar sobre um
+// anel do selo e arrastar em arco gira aquele anel um passo a cada 45° (pega a partir de 30°).
+
+/** O arco de um giro: passa dos 30° que pegam e fica antes dos 75° do 2º passo. */
+const ARCO_DE_UM_GIRO = 50
+const PASSO_DO_ARCO = 5
+
+/** Aperta no meio do anel `anel` (de dentro para fora), arrasta o arco de um giro no `sentido` e solta. */
+async function arrastarOAnel(pagina: Page, moldura: Locator, anel: number, sentido: 1 | -1, aneis: number): Promise<void> {
+  const caixa = await moldura.locator('svg[aria-label^="Selo de pedra"]').boundingBox()
+  if (caixa === null) throw new Error('o selo não está na tela')
+  // O desenho tem 300 de lado; o miolo vai até 30 e o anel de fora até 136 (`runas/Tela.tsx`).
+  const escala = caixa.width / 300
+  const raio = (30 + ((anel + 0.5) * (136 - 30)) / aneis) * escala
+  const cx = caixa.x + 150 * escala
+  const cy = caixa.y + 150 * escala
+  // Ângulo a partir do alto, crescendo no sentido do relógio (o `lerPonteiro` da tela); começa embaixo, longe da marca.
+  const ponto = (graus: number) => ({ x: cx + raio * Math.sin((graus * Math.PI) / 180), y: cy - raio * Math.cos((graus * Math.PI) / 180) })
+  const inicio = ponto(180)
+  await pagina.mouse.move(inicio.x, inicio.y)
+  await pagina.mouse.down()
+  for (let andou = PASSO_DO_ARCO; andou <= ARCO_DE_UM_GIRO; andou += PASSO_DO_ARCO) {
+    const proximo = ponto(180 + sentido * andou)
+    await pagina.mouse.move(proximo.x, proximo.y)
+  }
+  await pagina.mouse.up()
+}
+
+test('G3: a jogadora arrasta os anéis de pedra com o mouse, um passo por arco, alinha as ᛟ e a porta abre', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'RUNAS3', 'facil')
+  await jogadora.getByRole('button', { name: 'Tentar abrir' }).click({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura.locator('li[data-anel]')).toHaveCount(3, { timeout: ESPERA })
+
+  const antes = await giroDosAneis(moldura, 3)
+  await arrastarOAnel(jogadora, moldura, 2, 1, 3)
+  await expect(moldura.locator('li[data-anel="2"]'), 'arrastar o anel de fora um arco para a direita deveria girá-lo um passo').toHaveAttribute('data-posicao', String((antes[2] + 1) % 8), { timeout: ESPERA })
+  await arrastarOAnel(jogadora, moldura, 2, -1, 3)
+  await expect(moldura.locator('li[data-anel="2"]'), 'e o arco para a esquerda, voltar').toHaveAttribute('data-posicao', String(antes[2]), { timeout: ESPERA })
+
+  // Até as ᛟ formarem a coluna, só arrastando.
+  const caminho = acharSolucao(CONFIG_DAS_RUNAS.facil, await giroDosAneis(moldura, 3))
+  for (const giro of caminho) await arrastarOAnel(jogadora, moldura, giro.anel, giro.sentido, 3)
+  await expect(moldura.getByText('A porta abriu', { exact: true }), 'só arrastando os anéis, com as 3 ᛟ na marca, a porta deveria abrir').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/Bia abriu a porta\. Selo rúnico, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
+})
