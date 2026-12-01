@@ -49,7 +49,11 @@ const COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: true }
 const GRAVADO = {
   treino2x1: 'f8970f74c88467bd39ef4eb02afeb3d1dfdf3e8ffbca687fc1e83cf5eb367356',
   treino6x6: '260c7658901c7338b0d6731634a7aa99e0d12017954fe03418c71356efcbcc6b',
-  personas6x6: '03312af835be14585944e044f9e42b9b0d11f93956fc7580aa12ff078d13fddb',
+  /**
+   * Regravado em 01/12/2026 (L6e (j)): `36c9d873d` (L5e GUA (h)) muda a regra de propósito: o dano que a guarda manda
+   * a quem a pôs (o Bastião) agora passa pelo `saidasDoDano` (tira dele o selo que sai com dano). Era `03312af8…`.
+   */
+  personas6x6: '08fd8f183f837345acd7839a58022bd69c7f0927e49090ceb3af715203b1f3a2',
   personas2x1: '7686ef85aa13d7fa84bb52d5f6f85c2e32e5b43ca7f45938b007f011e34bac73',
   /** B5: o Zé e a Lia com itens contra o Marinheiro (o robô do balanceador); gravado na B5, não antes da B1. */
   itens2x1: '74fc7e1a63b0df98fcade7d1d319d0754c97223aa2fa64083cf20529a9aa8334',
@@ -62,8 +66,11 @@ const GRAVADO = {
    * B7b: os mesmos casos com a opção `mapa` (gravados na B7b, 01/12/2026): o andar, a área, a frente e o arrasto. O dos
    * itens dá o mesmo hash do itens2x1: as fichas do SISTEMA_DO_TESTE não têm alcance definido, e o golpe sem alcance sai de
    * qualquer casa (como no host), então ninguém anda; as personas do laboratório têm, e a luta muda.
+   * Regravado em 01/12/2026 (L6e (j)): o `personas6x6Mapa` mudou 3 vezes, todas de propósito: `36c9d873d` (GUA (h), como o
+   * personas6x6; `e125bcea…` para `d0f6aa0a…`), `818d05834` (B7c (b), o robô anda até o aliado; `3c6b16ed…`) e
+   * `242122a47` (B7c (b2), quem pôs a Guarda fica perto do guardado; o de agora).
    */
-  personas6x6Mapa: 'e125bcea01d5eb1f16a34d64837b3b34897829b2c3b6018eccfe33319986ecad',
+  personas6x6Mapa: '6a694562e924dc2aa000657ef82395697b74e816c8d49a83334135396c297d24',
   itens2x1Mapa: '74fc7e1a63b0df98fcade7d1d319d0754c97223aa2fa64083cf20529a9aa8334',
 }
 
