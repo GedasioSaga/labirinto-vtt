@@ -71,7 +71,7 @@ describe('L6f (a): o erguido pelo PJ no bando dele, na tela da jogadora', () => 
       turnos: 2,
       total: 2,
       posPor: BRAKKA,
-      regras: { condId: 'cond_agarrado', tipo: 'debuff', deNovo: 'renova', saidas: [{ tipo: 'pagar', como: 'ou', paga: 'sp', v: 25, atr: 'forca', cd: 12, contra: 'forca' }] },
+      regras: { condId: 'cond_agarrado', tipo: 'negativa', deNovo: 'renova', saidas: [{ tipo: 'pagar', como: 'ou', paga: 'sp', v: 25, atr: 'forca', cd: 12, contra: 'forca' }] },
     }
     const turnos = { ...turnosVazios(), cartas, vez: `carta_${ROSA}`, selos: [agarrado], combate: { [ROSA]: { ...combateVazio(), lembretes: [lembreteDaSaida(agarrado, 1)] } } }
     const vista = vistaParaJogador({ turnos, registro: [], regras: null }, daBia)
