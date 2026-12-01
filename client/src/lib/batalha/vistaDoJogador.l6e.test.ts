@@ -50,6 +50,14 @@ describe('L6e (g2): o "mestre comanda" no recorte do PJ encantado', () => {
     expect({ minhaVez: livre.minhaVez, vezDoMestre: livre.vezDoMestre }).toEqual({ minhaVez: true, vezDoMestre: undefined })
   })
 
+  it('L6e (g): o "só mira quem pôs" do selo do Provocado passa pelo fio até a mira da jogadora', () => {
+    const vista = naVezDaRosa([])
+    const soMira = { tokenId: `tok_${YUME}`, nome: 'Yume' }
+    const cartas = vista.cartas.map((carta) => (carta.tokenId === `tok_${ROSA}` ? { ...carta, selos: [{ nome: 'Provocado', turnos: 2, soMira }] } : carta))
+    const lido = lerEstadoParaJogador(JSON.parse(JSON.stringify({ ...vista, cartas })))
+    expect(lido?.cartas.find((carta) => carta.tokenId === `tok_${ROSA}`)?.selos?.[0]?.soMira).toEqual(soMira)
+  })
+
   it('o fio recusa o "mestre comanda" junto da vez dele (estado forjado)', () => {
     const forjado = { ...JSON.parse(JSON.stringify(naVezDaRosa([]))), vezDoMestre: true }
     expect(lerEstadoParaJogador(forjado)).toBeNull()

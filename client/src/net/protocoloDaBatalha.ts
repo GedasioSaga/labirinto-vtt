@@ -55,6 +55,7 @@ import {
   type PedidoDoContador,
   type PedidoDeMarca,
   type MuralhaDaZona,
+  NOME_DO_SELO_MAX,
 } from '../lib/batalha/combate'
 import { NUMERO_DA_FICHA_MAX } from '../lib/ajusteDaFicha'
 import { COMO_MARCA, LEMBRETES_DA_MARCA_MAX } from '../lib/batalha/marca'
@@ -1174,6 +1175,10 @@ function lerSeloVisto(value: unknown): SeloParaJogador | null {
   if (tipo !== null) selo.tipo = tipo
   const pilhas = lerPilhas(value.pilhas)
   if (pilhas !== null) selo.pilhas = pilhas
+  // L6e (g): o Provocado forte ("só mira quem pôs") chega à mira do jogador na LAN (`dadosDoMenu.ts`, o `soMira` do selo
+  // de quem age). Aditivo e tolerante como o alcance: o torto sai calado.
+  const soMira = isRecord(value.soMira) ? value.soMira : null
+  if (soMira !== null && textoAte(soMira.tokenId, 1, ID_DA_BATALHA_MAX) && textoAte(soMira.nome, 0, NOME_DO_SELO_MAX)) selo.soMira = { tokenId: soMira.tokenId, nome: soMira.nome }
   return selo
 }
 
