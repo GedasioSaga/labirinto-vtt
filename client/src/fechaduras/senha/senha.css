@@ -1,1 +1,386 @@
-/* Senha: o estilo da tela deste tipo, com o prefixo .fch-senha. Lugar reservado pelo núcleo. */
+/*
+ * SENHA, A PORTA DE TECNOLOGIA (docs/design/fechaduras/PLANO.md, tipo 3), dentro da moldura comum
+ * (moldura.css dá --fch-*). Meio-Termo (docs/design/ESTILO-DO-RPG.md): aço escovado de leve, teclas
+ * claras com lábio, visor de vidro verde-escuro com pontos de menta; contorno no tom escuro da própria
+ * cor (nunca preto puro), cores contidas, sombra suave.
+ */
+.fch-senha {
+  --sh-aco: #565f66;
+  --sh-aco-claro: #67727a;
+  --sh-aco-contorno: #2f373c;
+  --sh-parafuso: #8d979d;
+  --sh-parafuso-contorno: #4a5257;
+  --sh-visor: #13221f;
+  --sh-visor-contorno: #0c1715;
+  --sh-visor-tinta: #8fe3c4;
+  --sh-visor-apagado: #2d4a43;
+  --sh-visor-negado: #f2a593;
+  --sh-visor-negado-fundo: #2a1a17;
+  --sh-visor-aberta: #b7e6a6;
+  --sh-tecla: #d9ddd6;
+  --sh-tecla-hover: #e4e7e1;
+  --sh-tecla-contorno: #8b918a;
+  --sh-tecla-labio: #a1a79f;
+  --sh-tecla-tinta: #252e32;
+  --sh-funcao: #b8beb7;
+  --sh-funcao-labio: #8d938c;
+  --sh-ok: #c99c4c;
+  --sh-ok-hover: #d6ab5c;
+  --sh-ok-contorno: #7f6128;
+  --sh-ok-labio: #9a7835;
+  --sh-ok-tinta: #22190b;
+  --sh-modo: #3d464c;
+  --sh-modo-ativo: #c7ccc5;
+  --sh-modo-tinta: #d5dad3;
+  --sh-led-espera: #d2a85a;
+  --sh-led-negado: #e2836f;
+  --sh-led-aberta: #8fcf7a;
+  --sh-led-contorno: #3a2f1c;
+  --sh-dica-fundo: #2a231b;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ------------------------------------------------------------------ a dica do mestre */
+
+.fch-senha__dica {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: min(360px, 100%);
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 8px;
+  background: var(--sh-dica-fundo);
+  color: var(--fch-tinta);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fch-senha__dica-rotulo {
+  flex: none;
+  color: var(--fch-latao);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ o painel de aço */
+
+.fch-senha__painel {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: min(360px, 100%);
+  padding: 14px 16px 16px;
+  border: 1px solid var(--sh-aco-contorno);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--sh-aco-claro), var(--sh-aco) 60%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 8px 18px rgb(0 0 0 / 0.32);
+}
+
+/* Os dois parafusos de cima. */
+.fch-senha__painel::before,
+.fch-senha__painel::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--sh-parafuso-contorno);
+  border-radius: 50%;
+  background: var(--sh-parafuso);
+}
+
+.fch-senha__painel::before {
+  left: 9px;
+}
+
+.fch-senha__painel::after {
+  right: 9px;
+}
+
+.fch-senha__topo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 14px;
+}
+
+.fch-senha__marca {
+  color: var(--sh-modo-tinta);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.fch-senha__led {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--sh-led-contorno);
+  border-radius: 50%;
+  background: var(--sh-led-espera);
+  box-shadow: 0 0 6px rgb(210 168 90 / 0.55);
+}
+
+.fch-senha__led[data-estado='conferindo'] {
+  box-shadow: 0 0 10px rgb(210 168 90 / 0.85);
+}
+
+.fch-senha__led[data-estado='negado'] {
+  border-color: #4a201a;
+  background: var(--sh-led-negado);
+  box-shadow: 0 0 10px rgb(226 131 111 / 0.8);
+}
+
+.fch-senha__led[data-estado='aberta'] {
+  border-color: #2c4724;
+  background: var(--sh-led-aberta);
+  box-shadow: 0 0 10px rgb(143 207 122 / 0.8);
+}
+
+/* ------------------------------------------------------------------ o visor */
+
+.fch-senha__visor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid var(--sh-visor-contorno);
+  border-radius: 7px;
+  background: var(--sh-visor);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.45);
+  color: var(--sh-visor-tinta);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.fch-senha__visor[data-tipo='negado'],
+.fch-senha__visor[data-tipo='travada'] {
+  background: var(--sh-visor-negado-fundo);
+  color: var(--sh-visor-negado);
+}
+
+.fch-senha__visor[data-tipo='aberta'] {
+  color: var(--sh-visor-aberta);
+}
+
+.fch-senha__visor[data-tipo='conferindo'] {
+  color: var(--sh-led-espera);
+}
+
+.fch-senha__simbolos {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 24px;
+}
+
+.fch-senha__ponto {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px rgb(143 227 196 / 0.45);
+}
+
+.fch-senha__letra {
+  min-width: 11px;
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 6px rgb(143 227 196 / 0.45);
+}
+
+.fch-senha__cursor {
+  width: 2px;
+  height: 22px;
+  border-radius: 1px;
+  background: var(--sh-visor-apagado);
+}
+
+.fch-senha__mensagem {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-shadow: 0 0 8px currentColor;
+}
+
+/* Difícil: a barra que encolhe até o painel apagar a entrada. */
+.fch-senha__esquece {
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  left: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sh-visor-tinta);
+  opacity: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.fch-senha__esquece[data-ativa='true'] {
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ 123 / ABC */
+
+.fch-senha__modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-self: center;
+  width: 148px;
+  padding: 3px;
+  border: 1px solid var(--sh-aco-contorno);
+  border-radius: 8px;
+  background: var(--sh-modo);
+}
+
+.fch-senha__modo {
+  min-height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sh-modo-tinta);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.fch-senha__modo[aria-pressed='true'] {
+  background: var(--sh-modo-ativo);
+  color: var(--sh-tecla-tinta);
+}
+
+/* ------------------------------------------------------------------ as teclas */
+
+.fch-senha__teclas {
+  display: grid;
+  gap: 7px;
+}
+
+.fch-senha__teclas--numeros {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.fch-senha__teclas--letras {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.fch-senha__tecla {
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--sh-tecla-contorno);
+  border-radius: 8px;
+  background: var(--sh-tecla);
+  color: var(--sh-tecla-tinta);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 650;
+  box-shadow: 0 2px 0 var(--sh-tecla-labio);
+  cursor: pointer;
+  /* Sem transição: tecla é tocada dezenas de vezes por tentativa; afunda e volta seca, como a de verdade. */
+}
+
+.fch-senha__teclas--letras .fch-senha__tecla {
+  height: 44px;
+  font-size: 1rem;
+}
+
+.fch-senha__tecla--funcao {
+  background: var(--sh-funcao);
+  box-shadow: 0 2px 0 var(--sh-funcao-labio);
+}
+
+.fch-senha__tecla--limpar {
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.fch-senha__teclas--letras .fch-senha__tecla--limpar {
+  font-size: 0.7rem;
+}
+
+.fch-senha__tecla--ok {
+  border-color: var(--sh-ok-contorno);
+  background: var(--sh-ok);
+  color: var(--sh-ok-tinta);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 0 var(--sh-ok-labio);
+}
+
+/* O aperto entra na hora (o dedo precisa sentir agora), com o mouse, o dedo ou o teclado do computador. */
+.fch-senha__tecla:active:not([aria-disabled='true']),
+.fch-senha__tecla.is-apertada {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
+}
+
+.fch-senha__tecla[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fch-senha__tecla:focus-visible,
+.fch-senha__modo:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-senha__tecla:hover:not([aria-disabled='true']) {
+    background: var(--sh-tecla-hover);
+  }
+
+  .fch-senha__tecla--funcao:hover:not([aria-disabled='true']) {
+    background: var(--sh-tecla);
+  }
+
+  .fch-senha__tecla--ok:hover:not([aria-disabled='true']) {
+    background: var(--sh-ok-hover);
+  }
+}
+
+/* ------------------------------------------------------------------ texto de baixo */
+
+.fch-senha__regra {
+  width: min(360px, 100%);
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.fch-senha__falado {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

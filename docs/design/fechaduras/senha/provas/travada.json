@@ -1,0 +1,8 @@
+{
+  "longtaskMaxMs": 0,
+  "inpMs": 56,
+  "frameP95Ms": 16.900000000000546,
+  "gesto": "4 teclas e Enter no teclado do computador, e o NEGADO do host",
+  "limiteDaTarefaLongaMs": 200,
+  "limiteDoQuadroP95Ms": 20
+}
