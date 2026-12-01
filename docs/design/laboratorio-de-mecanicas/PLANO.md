@@ -285,7 +285,7 @@ robô dela precisa.
 | 13a | **B7c** "Ficou da B7" | 13 | decisão do Claude (01/12, T0, achado 10 do auditor do bloco 8: a B7c não tinha linha aqui): (a) a (g) do plano do balanceador, B7, "Ficou da B7": o mapa ligado por padrão revendo os ~20 testes do robô, o andar até o aliado para curar, ajudar ou reviver, o aviso do `semLimite` na tela, a área que lê o "em quem" de cada efeito, a opção da Bônus na vez (só se o dono pedir), as personas acima da meta de 7 s ((f), dono `otimizador-performance`: começar pela "Ficou da B1" (a)) e a origem do golpe de frente de 350 ((g)). Dono: `programador-frontend` (o (f): `otimizador-performance`), porta própria do Vite; antes da L7 (nº 14), que precisa do andar até o aliado; `verificador-realidade` no fim. **B7c FEITA em parte (01/12, `bdb445c79`, `818d05834`, `242122a47`, `41ef039c3`)**: (g) o 350 é a carga 3 do Concentrar (x3,5), não defeito, e o teste confere; (d) a área lê o "em quem" (o aliado de ganho); (b) o andar até o aliado para reviver, curar ou ajudar; (b2) quem guarda fica perto do guardado; o portão de tempo de novo, sem viés (1,08x e 1,09x no controle, 0,89x nas personas). A B7 fica FEITA. O resto está na nº 13c (B7d). |
 | 13c | **B7d** "Ficou da B7c" | 13a | decisão do Claude (01/12, na B7c): o plano do balanceador, B7, "Ficou da B7c": (a) o mapa ligado por padrão revendo os ~20 testes do robô; (c) o aviso do `semLimite` na tela do resultado (receita lá; a jornada precisa de uma ficha sem rank de Agilidade); (e) a Bônus na vez, só se o dono pedir; (f) as personas acima de 7 s (dono `otimizador-performance`); (h) regravar os hashes `personas6x6` e `personas6x6Mapa` junto da L6e (j); (i) a Muralha como parede, na L7. Dono: `programador-frontend` (o (f): `otimizador-performance`; o (h): quem fizer a L6e (j)), porta própria do Vite |
 | 13b | **T0** as lacunas do auditor do bloco 8 (NECESSITA TRABALHO, 10 achados) | 13 | decisão do Claude (01/12): logo depois do bloco 8. **T0 FEITA (01/12)**: (1) o portão de tempo sem viés em `15a443820` (intercalado luta a luta, os Marinheiros como controle; plano do balanceador, B7b, "Correção da T0"; a meta de 7 s no §5 de lá); (2) a B2 (c) em `10f5bca30` (os números na B7b do balanceador); (3) os 3 diagramas e o `INDEX.md` em `9e7277d76`; (4) os "não conferidos" escritos na L5e ((h), §6, L5), na L6d ((i), §6, L6) e na B7c ((g)); (5) a asserção de 4 elementos do `roboDoSoSe` vista vermelha (B7b de lá, "A frente das fichas"); (6) a jornada `b7-mapa` espera o resultado novo, vermelha na linha 84, em `10f5bca30`; (7) a cadeia de TS2589 fechada em `10f5bca30` (L11 (b)); (8) o Registro da Arena como faixa de cima em `0fc92e0ba` (§6, L6, "Na T0"); (9) o caso de robô da L5d com o mapa em `4efeea709` (§6, L5, "Na T0"); (10) a linha 13a acima |
-| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. Faltam MUR e PER (e o que ficou da MOV, em §6 L7, "Ficou da L7a-mover"), `programador-frontend`. |
+| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. **MUR FEITA (L7b-muralha, 01/12: `cd9f8d562`, `bbd2c2523`, `e14b70af6`)**: a Muralha barra o andar, o empurrão e (a Alta) a mira, na Arena e no treino; a zona em linha guarda a diagonal. Faltam PER, o K do kit e a Muralha no andar e na mira do cliente do mapa (em §6 L7, "Ficou da L7a-mover" e "Ficou da L7b-muralha"), `programador-frontend`. |
 | 15 | **L8** Salto e armadilha | B7 | |
 | 16 | B8 só os companions (a invocação veio na L2) | - | |
 | 17 | B9 Estratégia Esperta | B5 a B8 | |
@@ -2388,6 +2388,53 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `mover` dos efeitos (a B10 do balanceador).
   - (e) Não provado com teste: o salto e a troca no mapa da aventura (`stores/mesaDaAventura.ts` usa o mesmo caminho e a
     mesma parada; só a linha de visão é dela).
+- **MUR FEITA (L7b-muralha, 01/12/2026, `programador-frontend`, porta 1467).** Commits: `cd9f8d562` (o modelo, a zona, o
+  motor, o editor, o palco e os testes da Arena), `bbd2c2523` (o robô e a linha de cobertura), `e14b70af6` (a jornada e o
+  print). O "zona no chão com diagonal" (golpe.ts, a mira) saiu junto, em `cd9f8d562`.
+  - **O que mudou:** a peça Zona ganhou `bloqueia: 'passagem' | 'visao'` (a Muralha), na **versão 13** (`precisaDaVersao13`;
+    a zona de antes grava igual), e pode ficar sem pega (só a parede). Quando nasce, a zona guarda as casas que viraram
+    parede (`ZonaDaBatalha.muralha`, `muralhaNascida` em `lib/batalha/zona.ts`), sem as casas ocupadas. Enquanto dura: o
+    deslocamento (empurrão, puxão, "pelo chão", salto e troca) trata a casa como parede (`passoComAMuralha` em
+    `lib/batalha/deslocamento.ts`, as casas no `PedidoDeDeslocamento.muralha`, postas pelo motor em `stores/batalha/selos.ts`),
+    nas 3 mesas; o andar da Arena dá a volta (`paredesDaMuralha` em `stores/arenaStore.ts`, `moverFicha`); a "passagem e
+    visão" é parede para a mira do host (`mapaComAMuralha` em `stores/batalha/golpe.ts`, as 3 mesas) e para a mira da Arena
+    (`TelaDaArena.tsx`). A zona em linha com "Inclui diagonal" guarda a diagonal (`lib/batalha/golpe.ts`, `fichaDentroDaZona`);
+    as outras formas, o lado reto, como a mira. Editor (`PecasDaZona.tsx`): "Muralha (as casas viram parede)" com Não / Barra
+    a passagem / Barra a passagem e a visão; ligada, a zona fica no chão e a última pega pode sair. Palco: cor de pedra
+    (`pixi/drawZonas.ts`). Resumo e nota do golpe: "muralha linha 3 por 2 rodadas".
+  - **Decisões do Claude:** (a) a Muralha entra na mesma versão 13 do MOV (ainda não publicada), sem 14. (b) "Não nasce em
+    casa ocupada" = as casas ocupadas ficam fora da parede (a Muralha nasce no resto), inclusive a de quem usa. (c) A Muralha
+    fica só no chão (a leitura recusa "anda com quem usa"). (d) O salto pelo ar não cai na casa da Muralha, mas passa por cima.
+    (e) A Muralha sem a "visão" não tapa a mira.
+  - **Testes (vistos vermelhos antes, com `casasDaMuralha` desligada, e o da diagonal com o `ladoReto` de antes):**
+    `components/arena/arenaComoMesa.test.ts` "L7 (MUR)" (3 casos): "AssertionError: expected { col: 7, row: 2 } to deeply
+    equal { col: 5, row: 2 }" (:217:31, o empurrão atravessava), "AssertionError: expected true to be false" (:241:90, o tiro
+    passava pela Alta), "AssertionError: expected [ { col: 7, row: +0 }, …(2) ] to deeply equal [ { col: 7, row: 1 }, …(1) ]"
+    (:242:86, a diagonal virava reta). Robô: `lib/treino/roboDoMapa.test.ts` (9), "AssertionError: expected [ false, true ] to
+    deeply equal [ true, false ]" (:270:146, o espadachim atravessava a coluna). Jornada só de cliques
+    `client/e2e/lab-l7-muralha.spec.ts` (msedge), vermelha com a Muralha desligada ("element(s) not found" no Golpe de Escudo,
+    :50:95) e verde (26,1 s); print `provas/L7-02-geomante-ergue-a-muralha-1280.png`.
+  - **Balanceador:** `COBERTURA_DA_MURALHA` em `lib/treino/coberturaDoRobo.ts` (passagem e visão com o mapa; `ergue` pula). O
+    robô não para na casa da Muralha (`mapaDaVista.ocupada`), dá a volta (`paredes` no `caminhoDoAndar`) e só escolhe a casa
+    do outro lado se o caminho couber no limite (`casasNoLimite` em `lib/treino/movimentoDoRobo.ts`); não mira através da Alta
+    (o `alcance` da vista). É o aviso da B7 (B7c (i) do balanceador): FEITO.
+- **Ficou da L7b-muralha (próxima parte da L7, `programador-frontend`):**
+  - (f) PER inteira (o "perto": "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha com o Age fora da
+    vez, 1 por rodada; `lib/batalha/mecanica/pecas.ts`, `stores/batalha/nucleo.ts`, `lib/batalha/movimentoEmBatalha.ts`), o
+    teste 3 (a Sentinela do Bastião; `lutaAutomatica` com mapa, 20 lutas, e o portão de tempo da B7 até 1,4x), a linha e o caso
+    do robô, e a sobra nº 2 da AGR (a aura e a zona pelo atributo de quem pôs, Ficou da L7a-mover (b)). Não feita por passos.
+  - (g) O K, Campo de Arrasto (`kitMagnetico.ts:209-231`), conferido contra `docs/design/kit-magnetico/PLANO.md:122` e `:134`:
+    não feito por passos.
+  - (h) A Muralha no mapa da aventura: o deslocamento já respeita (o mesmo pedido), e a mira do host também (`stores/batalha/
+    golpe.ts`); falta o ANDAR da ficha (o host valida em `net/hostSession.ts` pelo `validateTokenMove` com `map.walls`: pôr
+    as `paredesDaMuralha` da cena junto) e a mira do cliente (`mesaDoMestre.ts:148`, `BatalhaDoJogador.tsx:252`,
+    `stores/batalha/miraNaMesa.ts:68`: o `mapaComAMuralha` com as zonas da cena). Sem teste no mapa ainda.
+  - (i) O robô ainda não ergue a Muralha (linha `ergue`); a nota do golpe sem alvo diz "usa Muralha de Pedra em Geomante da
+    Muralha: sem reação" (o texto de toda área sem alvo, visto no print L7-02).
+  - (j) Não rodado nesta parte: a suíte inteira. Rodados: `arenaComoMesa`, `roboDoMapa`, `coberturaDoRobo` e as pastas
+    `lib/batalha/{zona,mecanica,deslocamento}`, `components/batalha/{blocos,editor}`, `pixi/drawZonas`, `lib/treino`,
+    `lib/laboratorio`: 302 de 303 verdes; o vermelho é o `lutaAutomatica.igual.test.ts`, já vermelho antes (achado (j) da L6d,
+    dono a L6e (h)).
 
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.

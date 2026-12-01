@@ -1074,6 +1074,8 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   - (h) dono quem fizer a L6e (j): regravar `personas6x6` e `personas6x6Mapa` do `lutaAutomatica.igual.test.ts` com o porquê
     (o do mapa muda pela B7c (b) e (b2), acima).
   - (i) dono `programador-frontend`, na L7: as casas da Muralha como parede no `movimentoDoRobo` (a L7 cria a Muralha).
+    **FEITA na L7b-muralha (01/12, `bbd2c2523`):** `COBERTURA_DA_MURALHA`, o caso `roboDoMapa.test.ts` (9); detalhe no PLANO
+    do laboratório, §6 L7, "MUR FEITA".
 
 ### B8. Companions e invocação
 
