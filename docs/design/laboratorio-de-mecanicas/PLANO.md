@@ -296,7 +296,7 @@ robô dela precisa.
 | 15b | **L8d** "Ficou da L8b" | 15 | decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8b": (b) a zona com pega COM teste testa quem entra andando na Arena e na luta de teste (`recalcularAuras` no `somarCaminho` sempre que houver pega com teste; conferir o guarda `lutaAutomatica.igual` e escrever o porquê se os hashes mudarem); (c) o editor da armadilha (`PecasDaArmadilha`) aberto no navegador e a tela do JOGADOR na LAN com a armadilha, e a suíte inteira (`verificador-realidade`, no fim). O (a) (o robô PÕE a armadilha) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, junto da nº 15a. |
 | 16 | B8 só os companions (a invocação veio na L2) | - | **B8 FEITA (01/12, `6b10442e3`, docs `02da190ea`, `2b21c4bf8`)**: a opção "Companions" do "O que considerar" (ligada só no balanceador): os companions da ficha entram antes da 1ª vez ao lado do dono, com vaga (`a1c1`) e carta própria, o robô joga por eles e o dano e a cura somam na linha "Rei Lázaro (com companions)"; linha em `coberturaDoRobo.ts` e caso de robô em `roboDosCompanions.test.ts`; hashes do `lutaAutomatica.igual` iguais. O que ficou está na "Ficou da B8" do plano do balanceador (B9 e B10) e o recorte da Arena (d) para a trilha LAB. |
 | 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma) |
-| 18 | **L9** O robô esperto: o que falta | B9 | estende a Esperta |
+| 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
 | 19 | **L10** Forma, custo na Pergunta e crítico | B9 | a Esperta escolhe a resposta que paga |
 | 20 | B10 e **L11** fechamento | tudo | verificador e publicação |
 
@@ -3098,6 +3098,58 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   de se derrubar).
 - **O dono percebe:** o balanceador deixa de errar com fichas montadas no editor: o robô não se mata com custo de vida,
   recupera SP quando precisa e prepara o golpe grande.
+- **L9 FEITA (01/12/2026; `b0e0227d1` o robô e os testes, `c5e1c4d81` a frase da Esperta no menu, `74dcfd554` a conta da
+  cura só quando precisa).** Em `lib/treino/robo.ts`: (1) `custoQueDerruba` soma `hpQueATecnicaCusta` = o "ao usar" em HP,
+  o "depois" (`mecanicaDoCartao(...).custoEmHp`) e cada "paga vida" da raiz "Todos estes" (`requisitosParaUsar`), nas duas
+  estratégias; (2) Esperta: `papelDaTecnica` dá Debuff à montada sem dano cujas peças só põem condição negativa no inimigo
+  (`soPoeNegativaNoInimigo`), antes do Tipo escrito; `ajudas` passa a estratégia; (3) Esperta: `curas` manda a cura pelo
+  recurso (`curaPeloRecurso`/`alvosPeloRecurso`): SP em quem não paga o golpe de mais dano (o robô pelo menu, o colega pelas
+  peças), Escudo em quem está sem Escudo (do mais ferido ao menos), a que só tira condições em quem tem a negativa; (4)
+  Esperta: `liberacaoDaVez` acha o golpe barrado por um requisito em si (`oQueLibera`: a condição em si, a carga do
+  Concentrar, o nível do acumulador que sobe ao usar uma técnica) e, se ele vale 2x o melhor golpe não barrado
+  (`VANTAGEM_PARA_ESPERAR`), o que libera vem antes (`pedidosQueLiberam`, o CONCENTRAR antes do golpe, ou
+  `comOQueSobeNaFrente`); (5) o inventário da B4 (`puloDaTecnica`, `porQueNuncaSai`) deixa de listar essas técnicas como
+  puladas na Esperta. A frase da Esperta no menu (`opcoesDoRobo.ts`) diz o que ela passou a fazer.
+  - **Testes** (`lib/treino/roboEsperto.l9.test.ts`, os 3 do plano, vistos vermelhos antes do conserto): (1) "expected [
+    false, [ +0 ] ] to deeply equal [ true, [ +0 ] ]" (a Lentidão com Tipo "Ativa" nunca saía; depois, com o inventário:
+    "expected [ false, [ +0 ], [ …(2) ] ] to deeply equal [ true, [ +0 ], [ null, …(1) ] ]" com a regra das peças
+    desligada); (2) "expected [ 1, 1, 1, 1 ] to deeply equal [ +0, +0, +0, +0 ]" (o Brakka com 50 de vida usava o Golpe
+    Sangrento de 60 "depois" e o Pacto de 20 + paga 30, e caía, nas duas estratégias); (3) "expected [ false, false, false,
+    [ +0 ] ] to deeply equal [ true, true, true, [ +0 ] ]" (a Lyra sem SP não usava o Ritual de Mana; a Rosa nunca mirava),
+    e com o preparo desligado, no caso de hoje: "expected [ true, false, false, [ +0, +0 ] ] to deeply equal [ true, true,
+    true, [ +0, +0 ] ]". Depois: 3 passed; `lib/treino` inteiro sem o desempenho: 52 arquivos, 215 testes verdes;
+    `lib/laboratorio`: 2 arquivos verdes. Os 12 hashes do `lutaAutomatica.igual.test.ts` (11 da Simples e o
+    `personas6x6Esperta`) não mudaram: nenhuma ficha deles tem custo de vida que derruba, cura de SP/Escudo, Debuff montado
+    com outro Tipo nem golpe barrado por requisito em si.
+  - **Custo medido:** A/B intercalado, 30 lutas 6x6 das personas na Esperta sem mapa, com e sem os itens (3) e (4): 19881
+    ms contra 19424 ms (1,023x). O resto é leitura com memória (`mecanicaDoCartao`) ou cartão sem requisito.
+  - **Arena e site:** seguem Simples (`OPCOES_DE_HOJE`); só o (1) muda lá: o NPC deixa de usar a técnica cujo custo em vida
+    o derrubaria.
+- **Ficou da L9 (com dono; nada cortado do pedido):**
+  - (a) dono `programador-frontend`, B10 do balanceador: o preparo pelo acumulador só conhece a subida "ao usar a técnica
+    X" (o golpe X vai na frente, ou a técnica de apoio "em si" X sai antes). As outras subidas (acerta, apanha, esquiva,
+    derruba, começo da vez, gasta SP, gasta reação) o robô não prepara: as de golpe já sobem batendo; as do inimigo não
+    dependem dele.
+  - (b) dono `programador-frontend`, B10: o preparo da condição em si só usa a técnica de apoio com alvo "em si"; a postura
+    (golpe no inimigo com o selo "em quem usa") que liberaria o golpe barrado não é posta na frente.
+  - (c) dono `programador-frontend`, B10: o "paga vida" dentro de um "Um destes" não entra na soma (quem usa escolhe qual
+    paga), e o custo "% do máximo ao usar" (`custoDoMaximo`) só conta se a leitura do menu já o põe no `custo` (não conferido).
+  - (d) dono `programador-frontend`, B10: `soPoeNegativaNoInimigo` lê a condição pelo nome e pela natureza escrita
+    (`seloNegativo`); a criada na técnica (`propria`) ou a variação (`ajuste`) positiva sem natureza conta como negativa.
+    Rumo: ler pela condição que a store monta (`pedidoComACondicao`, como `seloQueGuarda`).
+  - (e) dono `programador-frontend`, B9b (j) do balanceador: o robô não confere os requisitos no menu, então o golpe
+    barrado segue entre os `golpes` (o host recusa e o robô passa ao próximo) e o abate da Esperta (`abateDaVez`) pode
+    contar o golpe barrado como o melhor.
+  - (f) dono `programador-frontend`, B10: o Escudo vai em quem está sem Escudo, do mais ferido ao menos (quem o inimigo
+    sugerido escolhe); não olha quem o inimigo mira de fato nem quanto Escudo sobra (1 de Escudo conta como com Escudo).
+  - (g) dono `programador-frontend`, B9b (k) do balanceador (escrito lá com os números): o `cemLutas.desempenho` "B7 (3)"
+    estourou o tempo de 120 s nesta máquina com a CPU a 40-43% (o Playwright da outra frente): personas 56331/60412 ms,
+    Marinheiros 3563/3823 ms. O A/B da L9 deu 1,023x: o peso é da Esperta como um todo (B9a/B9b) e da carga.
+  - (h) dono `programador-frontend`, qualquer etapa da trilha do balanceador (arquivo quente): a frase de
+    `PULOS_DO_ROBO.custoQueDerruba` (`coberturaDoRobo.ts:77`, "o custo em HP derrubaria quem usa") segue certa; se o dono
+    quiser as 3 partes nela: "o custo em HP (ao usar, depois e paga vida) derrubaria quem usa". Sem linha nova na cobertura:
+    a L9 não abre eixo novo do motor.
+  - (i) a frase nova da Esperta no menu do balanceador é mais longa; não foi vista na tela (só texto, sem print).
 
 ### L10. Forma, custo na Pergunta e crítico (FRM, PCU, CRI)
 - **Precisa de:** B9.
@@ -3282,6 +3334,18 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `salto.ts`. (e) A arma montada (o Atacar com peças) também leva a escolha; o item virado técnica ainda não (ver "Ficou
     da L8c" (a)). (f) O Desfazer da reação que parou o salto devolve o salto aos que esperam e refaz a linha dele em
     `desfazerLinha` (a store regrava o registro de `atual`, então a linha não pode voltar dentro de `desfazerReversao`).
+19. **L9 (01/12/2026), o robô esperto:** (a) o custo que derruba soma o "ao usar", o "depois" e o "paga vida" da raiz
+    "Todos estes" nas duas estratégias (é conserto; a Arena e o site também); o "Um destes" fica de fora (quem usa escolhe).
+    (b) O papel pelas peças é só da Esperta e só dá Debuff (inimigo que só ganha condição negativa); o Escudo e o tirar
+    condições seguem o papel de cura e ganham alvo pelo recurso. (c) SP: em quem está abaixo do máximo e não paga o golpe
+    de mais dano (o robô pelo menu dele, o colega pelas peças); Escudo: em quem está sem Escudo, do mais ferido ao menos;
+    só tirar: em quem tem condição negativa que ela tira. A cura que custa o golpe segue a regra da vez de preparo
+    (`preparoDaVez`). (d) O preparo compara o golpe barrado e o melhor não barrado com o mesmo peso da Esperta (o barrado
+    está entre os golpes), com os 2x do Concentrar; a técnica que libera e custa o golpe só sai na vez de preparo e, a da
+    condição, só se a condição dura 2 turnos ou mais (a de 1 turno em si acaba no fim da vez, e o robô prepararia sem
+    nunca bater); nunca no último golpe da vez; pela opção `apoio` (condição, acumulador) e `concentrar` (carga). (e) No
+    teste (3), o Mirar é de Ação Simples e 2 turnos: a Bônus só sai quando o mestre dá, e a Livre já saía depois do golpe
+    como o Buff de sempre (o caso não mediria a regra dos 2x).
 
 ---
 
