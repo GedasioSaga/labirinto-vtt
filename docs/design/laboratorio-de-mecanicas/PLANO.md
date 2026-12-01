@@ -276,6 +276,7 @@ robô dela precisa.
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c); **FEITO na S0 do auditor do bloco 7 (30/11, `4208a41d8`)**. Detalhe do (8) abaixo da tabela |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. Lista em §6, L6, "L6a" e "L6b". **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 rodou antes da 11d (L5d), que dizia "antes da L6"; a 11d ficou aberta e vai depois da 12a (nota na linha 11d) |
 | 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim |
+| 12b | **S0** as lacunas do auditor do bloco 7 (NECESSITA TRABALHO, 6 achados) | 12 | decisão do Claude (30/11): logo depois do bloco 7. **S0 FEITA (30/11)**: (1) as sobras 1 e 10 da AGR (3 prints de layout do editor) em `4208a41d8` (§6, AGR, "Ficou da AGR", nº 1 e nº 10); (2) a nota de posição nas linhas 11d e 12 em `528e4cdec`; (3) os 4 diagramas e o `INDEX.md` em `c55d0031f`, o TS2589 de `task-guias-desenho.spec.ts:40` (e o seguinte, de `task-luz-ambiente-da-cena.spec.ts:35`) em `cda9e0a2f` (o próximo da cadeia ficou na L11, teto de 3 rodadas do tsc), a asserção da `arena-recuperar` vista vermelha (§6, L6, "L6a", "Na S0"); (4) o caso de robô da L5c visto vermelho (§6, L5, "Ficou da L5c" (i)); (5) a Pele de Pedra sem a forma escrita na "Ficou da L5c" (h), teste na L5d; (6) o rumo do Judge na L11 e o REAÇÃO fora da grade em `4757eb0c4` (print L6-03 novo). Notas de §6 e esta linha: DOC_S0 |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
 | 15 | **L8** Salto e armadilha | B7 | |
@@ -1837,6 +1838,21 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - (f) **L5b (c), o "Testar no boneco" com o gatilho de pilhas** (`lib/condicoes/ensaio.ts`): 1 caso, sem teste.
   - (g) Não conferido: o "Liga uma forma" no editor (Livros › técnica › Dispara sozinha › "Ao ser atingido") não foi visto
     no navegador nem tem print; a jornada é a da Arena. 1 print a 1280 x 800 junto da (c).
+  - (h) **Da S0 do auditor do bloco 7 (30/11), achado 5: a Pele de Pedra numa ficha SEM a forma com aquele nome** não tem
+    teste: `formaPeloNome` devolve `null` e o `acertoComAFormaDoGatilho` (`stores/batalha/golpe.ts:312`) pula o gatilho
+    (`continue`; pelo código, o dano entra inteiro; não conferido se alguma linha do registro diz por quê). Fazer na L5d: 1 caso de motor (o golpe passa inteiro,
+    nada liga, nada quebra) e decidir se a linha do golpe ganha a nota "Pele de Pedra: sem a forma Pedra". Dono:
+    `programador-frontend`, a L5d (nº 11d).
+  - (i) **Da S0 do auditor do bloco 7 (30/11), achado 4: o caso de robô da L5c visto VERMELHO na versão final**
+    (`lib/treino/roboDosGatilhos.test.ts`, sabotagem temporária desfeita com `git checkout -- <arquivo>`, diff vazio; o
+    verde depois: "Tests 3 passed (3)"). Com o `chamarInvocacaoPeloGatilho` devolvendo `null` sempre
+    (`stores/batalha/formaPeloGatilho.ts`): "AssertionError: expected 2 to be greater than or equal to 3" em
+    `roboDosGatilhos.test.ts:120:27`. Com o laço do `acertoComAFormaDoGatilho` vazio (`golpe.ts:315`, `.slice(0, 0)`):
+    "AssertionError: expected 0 to be greater than or equal to 3" em `roboDosGatilhos.test.ts:120:27`. Achado: sem o
+    Esqueleto chamado, a Pele de Pedra cai de 3+ para 2 lutas, e a 1ª asserção (a da Pele, linha 120) quebra antes da
+    do Esqueleto (linha 121), que assim nunca foi vista vermelha sozinha. Para a L5d: contar as duas separadas (as duas
+    asserções lidas num `expect.soft` ou um caso por gatilho), para o vermelho da invocação apontar a linha dela. Dono:
+    `programador-frontend`, a L5d.
 - **"Pronto quando" da L5, item a item (30/11, depois da L5c):** GAT, os 2 momentos novos, o "de quem" e o efeito "Age fora
   da vez" na tela e no motor, com Desfazer: **FEITO** (L5a). GAT, a forma ligada pelo gatilho que já corta o dano daquele
   golpe (o "Faz"): **FEITO** (L5c, `65778740d`). PIL, a condição estoura em N pilhas e some ou continua, como escolhido:
@@ -1916,6 +1932,23 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     (último commit `045a0d440`), sem mudança nesta. Dono: o auditor do bloco 7. (g) a asserção nova da
     `arena-recuperar` (o `menuitemcheckbox` e a marca da carta) não foi vista vermelha sozinha.
     **Na L6b:** (c) feito (o LAD, abaixo); (d) feito (`controleDaL6.test.ts`, o caso "PRO (sobra da L6a)").
+    **Na S0 do auditor do bloco 7 (30/11):** (e) FEITO em `c55d0031f` (uma nota de 30/11 em cada diagrama, como as notas
+    de antes deles, e as 4 linhas do `INDEX.md` com as fontes novas; `self_check.py` da skill: OK nos 4). (f) FEITO em
+    `cda9e0a2f`: o mapa vai à página como texto (`serializeMap` / `deserializeMap`, o jeito de
+    `task-camadas-desempenho.spec.ts`), sem cast; o 1º jeito (só os tipos explícitos no `page.evaluate`) seguiu com
+    TS2589 na linha 44. Com ele fechado, o tsc mostrou o próximo da mesma cadeia, `e2e/task-luz-ambiente-da-cena.spec.ts(35,23)`,
+    consertado igual no mesmo commit; o seguinte, `e2e/task-meio-termo-mesas.spec.ts(69,7)` (o `Prop` no `page.evaluate`),
+    ficou ABERTO pelo teto de 3 rodadas do tsc (dono na L11, abaixo). As 2 jornadas mexidas rodaram: `task-guias-desenho`
+    verde; `task-luz-ambiente-da-cena` com 1 verde e 1 vermelho ANTIGO (o mesmo vermelho com o arquivo de HEAD, linha 87:
+    o `status` "Esta cena fica sempre à noite." não existe mais no painel; dono na L11). O TS2366 de
+    `src/puzzles/motor.ts` (frente das fechaduras) não apareceu nas 3 rodadas; apareceram, do arquivo sem rastreio dela,
+    `e2e/fechadura-runas.spec.ts(246,70)` TS2554, `(247,59)` TS2345 e `(250,106)`/`(250,125)` TS2554: não tocados.
+    (g) VISTA VERMELHA (sabotagem temporária, desfeita com `git checkout -- <arquivo>`, diff vazio; vite da 1466 reiniciado
+    a cada troca, porque roda sem vigiar arquivos): com o `ligado: false` em `TelaDaArena.tsx:182`, "Error:
+    expect(locator).toHaveAttribute(expected) failed, Expected: \"true\", Received: \"false\"" em
+    `arena-recuperar.spec.ts:162`; com a marca tirada do nome da carta (`CartaDaOrdem.tsx:179`, `partes.push()` vazio),
+    "Error: expect(locator).toBeVisible() failed, Expected: visible, Error: element(s) not found" em
+    `arena-recuperar.spec.ts:164`. Restaurado: "1 passed (26.6s)".
 - **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**, `programador-frontend`:
   - **Entrou:** o bloqueio novo da condição "Luta por quem pôs" (`lutaPorQuemPos`: modelo, vocabulário do editor, frase,
     motivo; a tradução guarda quem pôs). Enquanto o selo dura, quem tem luta do lado de quem pôs: `lutamPorQuemPos` e
@@ -1967,7 +2000,16 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     pela ficha dele; (f) o duelo do site (Worker) conta o fim pelo lado de partida (`fimDaLuta` sem os selos); (g) quando o
     `net/protocol.ts` voltar livre: a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do
     PJ encantado (hoje a vez só some da tela dele). (h) os diagramas `docs/diagrams/` (o `batalha-companion`, que tem
-    `equipes.ts` nas fontes, e os da L6a) e o `INDEX.md`: o auditor do bloco 7, como na L6a (e).
+    `equipes.ts` nas fontes, e os da L6a) e o `INDEX.md`: o auditor do bloco 7, como na L6a (e). **(h) FEITO na S0 do
+    auditor do bloco 7 (30/11, `c55d0031f`)**, junto da L6a (e).
+  - **Da S0 do auditor do bloco 7 (30/11), o print L6-03:** o botão REAÇÃO fixo no meio de baixo da Arena pisava na
+    última fileira da grade e na base do Judge. Conserto em `4757eb0c4`: o enquadramento do palco
+    (`components/arena/PalcoDaArena.tsx`, `obstaculosSobre`) desvia dele como já desviava da faixa da ordem (a mesma
+    `freeArea` de `pixi/world.ts`: faixa mais perto de baixo come o baixo); a grade sobe e encolhe um pouco. Print novo
+    `provas/L6-03-rosa-encantada-mira-o-brakka-1280.png` pela jornada `e2e/lab-l6-encantar.spec.ts` ("1 passed (18.6s)",
+    vite sem HMR na 1466). Sem teste próprio (layout, só print); `tsc --noEmit` do client: exit 0, sem saída. Fica visto
+    no print, fora deste conserto: o Registro aberto cobre as 4 fileiras de cima da grade (escrito na L11, "Da S0 do auditor
+    do bloco 7").
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
 - **Precisa de:** B7, L3.
@@ -2064,6 +2106,17 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   paga?" que muda o dano; o crítico mais fácil contra o alvo marcado.
 
 ### L11. Fechamento (junto da B10)
+- **Da S0 do auditor do bloco 7 (30/11), com dono `programador-frontend`, aqui:** (a) **fraqueza da jornada do Judge**:
+  o `data-judge-tapa` do palco (`PalcoDaArena.tsx`) sai da mesma regra `casasQueOJudgeTapa` que a jornada confere, então
+  valida a regra, não o desenho. Rumo: medir a caixa do sprite do Judge no Pixi (os limites do sprite na tela, por um
+  atributo do palco escrito do desenho, não da regra) contra a caixa de cada ficha, e a jornada conferir que não se
+  cruzam. (b) a cadeia de TS2589 do `tsc -p tsconfig.e2e.json`: o próximo é `e2e/task-meio-termo-mesas.spec.ts(69,7)` (o
+  `Prop` no `page.evaluate`; o tsc só mostra um por vez, pode haver mais); o jeito é o de `cda9e0a2f` (o dado como texto
+  e um leitor do app do lado da página), sem cast. (c) `e2e/task-luz-ambiente-da-cena.spec.ts` "mexer na força…"
+  vermelho antigo (HEAD sem mudança, linha 87): o painel "Ambiente da cena" não tem mais o `status` "Esta cena fica
+  sempre à noite."; conferir o painel de hoje e atualizar a jornada (ou devolver o aviso, se sumiu por engano). (d) no
+  print L6-03, o Registro aberto cobre as 4 fileiras de cima da grade da Arena (o enquadramento desvia da faixa da
+  ordem, não do Registro aberto embaixo dela): medir o Registro como faixa de cima, como o botão REAÇÃO em `4757eb0c4`.
 - **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 5) o
   TS2589 de `e2e/task-camadas-desempenho.spec.ts(207,23)` no `tsc -p tsconfig.e2e.json`, de antes (segue na B5 do
   balanceador; aqui, se ninguém o fechar antes); (nº 9) o caso de teste do Desfazer da saída do par ("Segurando saiu de
