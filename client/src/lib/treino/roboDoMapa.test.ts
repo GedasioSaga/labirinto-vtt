@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
+import type { ZonaDaBatalha } from '../batalha/combate'
 import type { Efeito } from '../batalha/mecanica/modelo'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
@@ -239,5 +240,33 @@ describe('B7: o mapa simples na luta de teste', () => {
     const ataque = vez.find((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'atacar')
     // O Atacar sai na mesma vez, depois do Salto, no Inimigo (o dado diz se acerta).
     expect([colado, ataque !== undefined && vez.indexOf(ataque) > vez.findIndex((passo) => passo === saltou), ataque?.tipo === 'agir' && ataque.pedido.tipo === 'atacar' ? ataque.pedido.alvos.map((alvo) => alvo.tokenId) : null]).toEqual([1, true, ['treino_tok_b1']])
+  })
+
+  it('(9) L7 (MUR, aviso da B7): a Muralha de lado a lado na coluna 5 é parede para o robô: o espadachim anda até ela e não passa', () => {
+    const escolhas: EscolhaDaVaga[] = [{ ficha: lutador('Espadachim', 400, 400), lado: 'a' }, { ficha: lutador('Saco', 2000), lado: 'b' }]
+    const comecada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA })
+    const { linhas } = comecada.mesa().grade()
+    const gravada = comecada.gravar()
+    gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 } }
+    // A Muralha do Saco (dura até a rodada 99): a coluna 5 inteira vira parede.
+    const muralha: ZonaDaBatalha = {
+      id: 'zona_muralha',
+      nome: 'Muralha de Pedra',
+      donoTokenId: 'treino_tok_b1',
+      donoPersonagemId: null,
+      forma: { tipo: 'linha', alcance: linhas },
+      longe: false,
+      origem: null,
+      direcao: 'sul',
+      ateRodada: 99,
+      pegas: [],
+      dentro: [],
+      muralha: { casas: Array.from({ length: linhas }, (_, row) => ({ col: 5, row })), visao: false },
+    }
+    gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, zonas: [muralha] } }
+    const vez = primeiraVez(retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA), 'treino_tok_a1')
+    const andou = vez.find((passo) => passo.tipo === 'andar')
+    // Sem a Muralha ele colaria no Saco (coluna 7) e bateria; com ela, para antes da coluna 5 e nenhum golpe sai.
+    expect([andou?.tipo === 'andar' ? andou.para.col <= 4 : null, vez.some((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'atacar')]).toEqual([true, false])
   })
 })

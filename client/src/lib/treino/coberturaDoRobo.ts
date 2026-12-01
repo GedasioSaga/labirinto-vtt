@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
+import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -738,6 +738,20 @@ export const COBERTURA_DO_MOVER = {
   emAliado: pula('puxar o aliado (o Resgate): o robô ainda não sabe quando salvar o aliado puxando-o (o motor puxa, com o mapa)'),
 } satisfies Record<JeitoDoMover, Cobertura>
 
+/**
+ * L7 do laboratório (MUR): a Muralha (a zona cujas casas viram parede, `ZonaDaMecanica.bloqueia`). Com o mapa, o motor faz
+ * das casas dela parede no deslocamento (`passoComAMuralha`) e, a "passagem e visão", na mira do host (`mapaComAMuralha`);
+ * o robô (o aviso da B7) não para nelas, dá a volta ao andar e só vai à casa do outro lado se o caminho couber no limite
+ * (`mapaDaVista.ocupada` e `paredes` em lutaAutomatica.ts, `casasNoLimite` em movimentoDoRobo.ts), e não mira através da que
+ * tapa a visão (o `alcance` da vista). O caso: lib/treino/roboDoMapa.test.ts (9). Erguer a Muralha o robô ainda não sabe
+ * (a técnica só de parede não tem papel para ele): fica na linha `ergue`.
+ */
+export const COBERTURA_DA_MURALHA = {
+  passagem: NO_MAPA,
+  visao: NO_MAPA,
+  ergue: pula('erguer a Muralha: o robô ainda não sabe onde a parede ajuda (ela vale quando o mestre ou a técnica com dano a ergue)'),
+} satisfies Record<NonNullable<ZonaDaMecanica['bloqueia']> | 'ergue', Cobertura>
+
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
 
@@ -896,6 +910,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,
   mover: COBERTURA_DO_MOVER,
+  muralha: COBERTURA_DA_MURALHA,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,

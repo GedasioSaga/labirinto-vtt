@@ -57,6 +57,7 @@ import type { FormaDoAlcance } from '../batalha/alcance/forma'
 import type { CandidatoNaForma, MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import type { CartaoComAlcance } from '../batalha/alcanceDoCartao'
 import { distanciaEntreFichas, pegadaDaCasa, type Casa, type PegadaNaGrade } from '../batalha/area'
+import type { ParedeDoPasso } from '../batalha/blocos'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
@@ -203,6 +204,8 @@ export interface MapaDaVista {
   /** Outra ficha (de pé ou caída) está nesta casa; a de `menos` não conta. */
   ocupada(casa: Casa, menos: string): boolean
   alcance: MapaDoAlcance
+  /** L7 (MUR): as paredes da Muralha agora (1 unidade por casa), para o andar dar a volta. Ausente = sem paredes. */
+  readonly paredes?: readonly ParedeDoPasso[]
 }
 
 /** B7: o andar da vez: de onde, para onde, e se o limite veio do teto de quem não tem rank de Agilidade. */
@@ -1280,10 +1283,16 @@ function andarDoApoio(vez: VezDoRobo & { acoes: AcoesDaVez }, apoios: readonly P
     const alcanca = (quemUsa: PegadaNaGrade): boolean => alcancaOAlvo(forma, quemUsa, { tokenId: alvoId, ficha }, mapa.alcance)
     if (alcanca(de)) return 'fica'
     if (restante <= 0) continue
-    const para = destinoDoAndar({ de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa) => mapa.ocupada(casa, carta.tokenId), golpes: [alcanca], alvo: null })
+    const para = destinoDoAndar({ de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa) => mapa.ocupada(casa, carta.tokenId), golpes: [alcanca], alvo: null, ...paredesDa(mapa) })
     if (para !== null) return { tokenId: carta.tokenId, de: { col: de.col, row: de.row }, para, semLimite: acoes.blocos.limite === null }
   }
   return null
+}
+
+/** L7 (MUR): as paredes da Muralha para o pedido do andar (`destinoDoAndar`); sem Muralha, nada. */
+function paredesDa(mapa: MapaDaVista): { paredes?: readonly ParedeDoPasso[] } {
+  const { paredes } = mapa
+  return paredes === undefined || paredes.length === 0 ? {} : { paredes }
 }
 
 /**
@@ -1299,7 +1308,7 @@ function andarDaVez(vez: VezDoRobo & { acoes: AcoesDaVez }, alvo: Lutador, emOrd
   if (restante <= 0 || de === null) return null
   const fichas = fichasDaVez(vez, mapa)
   const golpes = emOrdemDeQualquerCasa.map((golpe) => (quemUsa: PegadaNaGrade) => alcancaDe(mapa, golpe, quemUsa, fichas))
-  const grade = { de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa: Casa) => mapa.ocupada(casa, carta.tokenId) }
+  const grade = { de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa: Casa) => mapa.ocupada(casa, carta.tokenId), ...paredesDa(mapa) }
   // B7c (b2): quem pôs a Guarda fica a até N casas de cada colega guardado; longe dele, volta antes de tudo.
   const guardados = guardadosDaVez(vez, mapa)
   const perto = (pegada: PegadaNaGrade): boolean => guardados.every((guardado) => distanciaEntreFichas(pegada, guardado.ficha) <= guardado.casas)

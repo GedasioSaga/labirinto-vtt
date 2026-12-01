@@ -13,7 +13,8 @@ import { criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, 
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
-import { pegadaDaCasa } from '../batalha/area'
+import { pegadaDaCasa, type Casa } from '../batalha/area'
+import { casasDaMuralha, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
 import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
@@ -251,9 +252,27 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
           const token = mesa.tokens().find((candidato) => candidato.id === tokenId)
           return token === undefined ? null : pegadaDaCasa(token)
         },
-        ocupada: (casa, menos) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row),
-        alcance: mapaDaGrade(mesa.grade()),
+        // L7 (MUR, aviso da B7): a casa da Muralha conta como ocupada (o robô não para nela) e, na "passagem e visão", como
+        // parede para o alcance dele (o mesmo mapa do host, `mapaComAMuralha`).
+        ocupada: (casa, menos) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row) || muralhaAgora().some((parede) => parede.col === casa.col && parede.row === casa.row),
+        get alcance() {
+          // Refeito só quando as zonas mudam: o robô lê o alcance muitas vezes por vez (o portão de tempo da B7).
+          const zonas = loja.getState().cenas[CENA_DO_TREINO]?.turnos.zonas
+          if (alcanceGuardado === null || alcanceGuardado.zonas !== zonas) {
+            const semMuralha = mapaDaGrade(mesa.grade())
+            alcanceGuardado = { zonas, mapa: mapaComAMuralha(semMuralha, zonas) ?? semMuralha }
+          }
+          return alcanceGuardado.mapa
+        },
+        get paredes() {
+          return paredesDaMuralha(muralhaAgora(), 1)
+        },
       }
+  let alcanceGuardado: { zonas: TurnosDaCena['zonas']; mapa: MapaDaVista['alcance'] } | null = null
+  /** L7 (MUR): as casas da Muralha na luta de agora. */
+  function muralhaAgora(): Casa[] {
+    return casasDaMuralha(loja.getState().cenas[CENA_DO_TREINO]?.turnos.zonas)
+  }
 
   /**
    * B7: o andar do robô é um passo da luta: a ficha vai para a casa pelo passo da batalha do app (`caminhoDoAndar`) e os
@@ -263,7 +282,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   const andarNaMesa = (andar: AndarDoRobo, contraDe?: string): PassoDaLuta | null => {
     if (mapaDaVista === null || mesa.andar === undefined) return null
     const { colunas, linhas } = mesa.grade()
-    const feito = caminhoDoAndar(andar.de, andar.para, colunas, linhas, (casa) => mapaDaVista.ocupada(casa, andar.tokenId))
+    const feito = caminhoDoAndar(andar.de, andar.para, colunas, linhas, (casa) => mapaDaVista.ocupada(casa, andar.tokenId), mapaDaVista.paredes)
     if (feito === null || !mesa.andar(andar.tokenId, feito.para)) return null
     const arrastados = arrastarJunto(andar.tokenId, andar.de, feito.para)
     loja.getState().somarCaminho(CENA_DO_TREINO, andar.tokenId, feito.blocos, feito.caminho)

@@ -2,7 +2,7 @@ import { casasDaExplosao } from '../batalha/alcance/casas'
 import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../batalha/alcance/forma'
 import { casasDaFormaDeQuemUsa, conjuntoDasCasas, fichaNasCasas, fichasNaForma, foraDasCasas, type CandidatoNaForma, type MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import { DIRECOES, distanciaEmCasas, distanciaEntreFichas, LADOS_DA_MIRA, pegadaDaCasa, type Casa, type LadoDaMira, type PegadaNaGrade } from '../batalha/area'
-import type { ParedeDoPasso } from '../batalha/blocos'
+import { menorCaminhoEmBlocos, montarMapaDosBlocos, type ParedeDoPasso } from '../batalha/blocos'
 import { passoEmBatalha } from '../batalha/movimentoEmBatalha'
 
 /**
@@ -124,16 +124,25 @@ export interface PedidoDoAndar {
   alvo: Casa | null
   /** B7c (b2): só as casas que passam aqui (quem pôs a Guarda fica perto do guardado). Ausente = todas. */
   permitida?: (casa: Casa) => boolean
+  /** L7 (MUR): as paredes da Muralha (1 unidade por casa): só vale a casa que o andar alcança, dando a volta, no `restante`. Ausente = sem paredes. */
+  paredes?: readonly ParedeDoPasso[]
 }
 
 /** As casas livres a até `restante` da casa `de` (sem ela, e só as `permitida`), da mais perto à mais longe; empate linha a linha. */
-function casasNoLimite(pedido: Pick<PedidoDoAndar, 'de' | 'restante' | 'colunas' | 'linhas' | 'ocupada' | 'permitida'>): Casa[] {
+function casasNoLimite(pedido: Pick<PedidoDoAndar, 'de' | 'restante' | 'colunas' | 'linhas' | 'ocupada' | 'permitida' | 'paredes'>): Casa[] {
   const { de, restante } = pedido
+  // L7 (MUR): com a Muralha, a casa do outro lado dela só vale se o caminho que dá a volta cabe no limite.
+  const comParedes = pedido.paredes === undefined || pedido.paredes.length === 0 ? null : montarMapaDosBlocos(pedido.paredes, 1, pedido.colunas, pedido.linhas)
+  const chega = (casa: Casa): boolean => {
+    if (comParedes === null) return true
+    const caminho = menorCaminhoEmBlocos(comParedes, de, casa, restante)
+    return caminho !== null && caminho.blocos <= restante
+  }
   const casas: Casa[] = []
   for (let row = Math.max(0, de.row - restante); row <= Math.min(pedido.linhas - 1, de.row + restante); row += 1) {
     for (let col = Math.max(0, de.col - restante); col <= Math.min(pedido.colunas - 1, de.col + restante); col += 1) {
       const casa = { col, row }
-      if ((col !== de.col || row !== de.row) && !pedido.ocupada(casa) && (pedido.permitida?.(casa) ?? true)) casas.push(casa)
+      if ((col !== de.col || row !== de.row) && !pedido.ocupada(casa) && (pedido.permitida?.(casa) ?? true) && chega(casa)) casas.push(casa)
     }
   }
   // `sort` é estável: no empate da distância fica a ordem da grade (linha a linha, da esquerda para a direita).
@@ -167,8 +176,11 @@ export function destinoDoAndar(pedido: PedidoDoAndar): Casa | null {
 /** A grade do treino não tem paredes (como a Arena do app). */
 const SEM_PAREDES: readonly ParedeDoPasso[] = []
 
-/** O andar pelo passo da batalha do app, na grade de 1 unidade por casa: as casas andadas e os blocos. `null` = não anda. */
-export function caminhoDoAndar(de: Casa, para: Casa, colunas: number, linhas: number, ocupada: (casa: Casa) => boolean): { caminho: readonly Casa[]; blocos: number; para: Casa } | null {
+/**
+ * O andar pelo passo da batalha do app, na grade de 1 unidade por casa: as casas andadas e os blocos. `null` = não anda.
+ * L7 (MUR): `paredes` = as da Muralha (`paredesDaMuralha` com 1 unidade por casa): o andar dá a volta, como no app.
+ */
+export function caminhoDoAndar(de: Casa, para: Casa, colunas: number, linhas: number, ocupada: (casa: Casa) => boolean, paredes: readonly ParedeDoPasso[] = SEM_PAREDES): { caminho: readonly Casa[]; blocos: number; para: Casa } | null {
   const centro = (casa: Casa): { x: number; y: number } => ({ x: casa.col + 0.5, y: casa.row + 0.5 })
   const passo = passoEmBatalha({
     grid: 1,
@@ -179,8 +191,8 @@ export function caminhoDoAndar(de: Casa, para: Casa, colunas: number, linhas: nu
     tamanho: 1,
     passoMaximo: null,
     // A mesma lista nos dois: o passo monta o mapa dos blocos uma vez só.
-    paredesDoHost: SEM_PAREDES,
-    paredesDoJogador: SEM_PAREDES,
+    paredesDoHost: paredes,
+    paredesDoJogador: paredes,
     noChao: () => true,
     ocupada: (ponto) => ocupada({ col: Math.floor(ponto.x), row: Math.floor(ponto.y) }),
   })
