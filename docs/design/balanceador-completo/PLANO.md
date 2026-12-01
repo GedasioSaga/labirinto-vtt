@@ -212,9 +212,9 @@ Legenda: **SABE** = o robô decide e usa. **MOTOR** = a regra aplica sozinha, ni
 
 | Coisa | Hoje | Onde | Etapa |
 |---|---|---|---|
-| Companions da ficha (Rei Lázaro com 3) | IGNORA (mesa sem `porCompanionsAoLado`, vagas fixas) | `mesaEmMemoria.ts:25-26`, `:334-349`; `mesa.ts:57-65` | B8, opção `companions` |
+| Companions da ficha (Rei Lázaro com 3) | ~~IGNORA~~ **SABE desde a B8 (01/12, `6b10442e3`)**: entram antes da 1ª vez (`levarOsCompanions`), vaga `a1c1` na mesa (`porCompanionsAoLado`) | `mesaEmMemoria.ts` (`comOsCompanionsDasFichas`), `lutaAutomatica.ts` | B8, opção `companions` |
 | Técnica de invocação | PULA (e a mesa sem `criarInvocado`) | `robo.ts:113`; `mesa.ts:45-56` | B8, opção `invocacao` |
-| Dano de vaga nascida no meio da luta | fica FORA do balanço | `balanceador.ts:130` | B8 (soma no dono) |
+| Dano de vaga nascida no meio da luta | fica FORA do balanço; **B8: o do companion soma no dono** (dano e cura, `companionDe`); o golpe do bando soma no dono desde a L2 | `balanceador.ts` (`balancoDasLutas`) | B8 (soma no dono) |
 
 ### 2.9 Mapa e cena
 
@@ -266,7 +266,7 @@ OPCOES_DO_BALANCEADOR // tudo ligado + 'esperta': o padrão da tela
 | Técnicas de reação | defende só com o d20 | B6 |
 | Contra-ataque | nunca escolhe a saída contra | B6 |
 | Mapa (andar, alcance, área, aura, zona, empurrar) | luta sem posição, como hoje | B7 |
-| Companions | entram só as fichas escolhidas | B8 |
+| Companions | o dono luta sozinho (as fichas ligadas não entram) | B8 (feita, 01/12) |
 | Invocação | pula a técnica de invocar | B8 |
 | Estratégia Simples / Esperta | Simples = o robô de hoje | B9 (Esperta) |
 
@@ -1166,6 +1166,50 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - Testes (3): (1) Rei Lázaro com 3 companions: 3 vagas novas no Lado A, cada uma com dano acima de 0 em 20
   lutas; (2) técnica de invocação: o invocado nasce e golpeia na carta do bando; (3) o contador do companion
   soma no dono e o total do lado fecha.
+- **FEITA (01/12, `6b10442e3`; a invocação já tinha vindo na L2 do laboratório, fila nº 16).** A opção `companions`
+  (`OpcoesDoRobo`, rótulo "Companions" no "O que considerar", ligada só em `OPCOES_DO_BALANCEADOR`; `OPCOES_DE_HOJE` e
+  `OPCOES_DO_TREINO` desligadas). A página monta com `comOsCompanionsDasFichas` (`lib/treino/mesaEmMemoria.ts`, antes do
+  `comOsMoldesDoBestiario`): cada ficha ligada no grupo do dono (o dele ou o do modelo) ganha cópia `treino_a1c1` e vaga
+  que espera (`LutadoresDaLuta.companions`, com `companionDe`), e os grupos da cópia do dono apontam para as cópias. A mesa
+  com `comCompanions` (7º argumento de `criarMesaEmMemoria`) oferece `porCompanionsAoLado`: a vaga que esperava entra na
+  casa livre mais perto do dono (`casaParaOInvocado`, que veio de `roboDosInvocados.ts` para a mesa). Antes da 1ª vez,
+  `levarOsCompanions` (`lutaAutomatica.ts`) faz cada dono levar a escolha de sempre da ficha pelo `escolherCompanions` da
+  batalha (carta própria pela Agilidade, o lado pelo `quemLutaPeloDono`). `ContadorDaVaga.companionDe`; `balancoDasLutas`
+  soma o dano e a cura do companion na linha do dono, que se chama "Rei Lázaro (com companions)" (`SUFIXO_DOS_COMPANIONS`).
+  O fio do worker relê `companions` e `companionDe` (`atendimentoDasLutas.ts`); `ajustarLutadores` os leva junto.
+  Cobertura: `escolherCompanions` e `porCompanionsAoLado` = `pelaOpcao('companions')`; `tirarTokensDosCompanions` pula (a
+  luta de teste não desliga a batalha).
+  - Testes (`lib/treino/roboDosCompanions.test.ts`), vistos vermelhos: (1) com a entrada desligada (a chamada de
+    `levarOsCompanions` tirada): `AssertionError: expected [] to deeply equal [ 'a1c1', 'a1c2', 'a1c3' ]`; (2) é a opção
+    desligada (a luta fica a de antes; o (2) do plano, a invocação, já está em `roboDosInvocados.test.ts` da L2), com a
+    mesa ignorando a opção: `AssertionError: expected [ { vaga: 'a1c1', …(8) }, …(2) ] to deeply equal []`; (3) com a
+    entrada desligada: `AssertionError: expected 'Rei Lázaro' to be 'Rei Lázaro (com companions)'`. Depois, com os focados
+    (`roboDosGatilhos`, `coberturaDoRobo`, `atendimentoDoBalanceador`, `opcoesDoRobo`, `roboDosInvocados`,
+    `sobrasDaInvocacao`, `lutaAutomatica.contadores` e `lutaAutomatica.igual`): "Test Files 9 passed (9), Tests 27 passed
+    (27)". **Os hashes do `lutaAutomatica.igual.test.ts` não mudaram** (nenhuma persona tem companion com ficha na luta:
+    a Presa da Mira aponta para o id da ficha, não para a cópia).
+  - Jornada só de cliques `client/e2e/b8-companions-no-balanceador.spec.ts` (o rei com 3 lobos contra o Marinheiro; a
+    chave ligada dá "Rei Lázaro (com companions)", desligada entra em "Desligado por você"), vista vermelha com a entrada
+    desligada: `getByText('Rei Lázaro (com companions)').first() ... Expected: visible ... element(s) not found`
+    (`b8-companions-no-balanceador.spec.ts:73:56`); depois "1 passed (37.1s)" (Edge, `LAB_PORTA=1470`, o vite do próprio
+    Playwright). Print `docs/design/laboratorio-de-mecanicas/provas/B8-01.png` (a chave desligada, a 1280).
+  - `tsc --noEmit`: client, `lobby/nuvem/tsconfig.json` e `tsconfig.e2e.json`, exit 0, sem saída.
+  - **Decisões do Claude (01/12, desfazíveis; também no §9, item 12):** (a) entram os companions da escolha de sempre da
+    ficha (a última escolha; sem ela, os primeiros de pé até o limite do grupo), como a Arena (`entrarComOsCompanions`);
+    o plano dizia "todos": com o limite do grupo cheio, são todos; (b) a opção liga só no balanceador (como as reações):
+    as 100 lutas da Arena, o site, o duelo e a luta v4 seguem iguais; (c) o companion reage com o d20 como qualquer vaga
+    (o invocado fica parado); (d) na linha do dono somam só o dano causado e a cura do companion: o dano sofrido, a queda
+    e o SP são do corpo do dono; (e) a ficha que já está na luta como vaga (a Presa ao lado da Mira) entra como companion
+    sem carta nova (`criado: false`, a regra do app).
+- **Ficou da B8 (dono `programador-frontend`, na etapa indicada):** (a) **B10:** as técnicas do companion não entram em
+  "Técnicas mais usadas" nem no "O que ficou de fora" (`inventarioDaLuta` lê só as vagas do pedido; os usos do companion
+  não somam no dono); (b) **B10:** o "de pé no fim" (`dePe` em `lutasDoBalanco`) conta o companion de pé, então o Lado A
+  pode mostrar mais de pé que fichas; decidir se conta só as fichas escolhidas; (c) **B9 (Achar os números):** o ajuste do
+  alvo não mexe nos companions dele (só a ficha do alvo escala); (d) **dono do laboratório (trilha LAB):** a Arena
+  (`entrarComOsCompanions` em `stores/arenaStore.ts`) e o treino (`levarOsCompanions`) fazem a mesma conta
+  (`gruposParaEscolha` → `padrao`); se quiser um lugar só, o recorte é uma função `escolhaDeSempreDosCompanions(dono,
+  personagens, sistema)` em `lib/caracteristicas/companions.ts`, chamada pelas duas; (e) **B10:** a luta pausada
+  (`gravar`/`retomarLuta`) leva os companions que esperam em `lutadores.companions`, sem teste próprio.
 
 ### B9. Estratégia Esperta e formas completas
 
@@ -1318,6 +1362,8 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 10. Cada etapa tem 1 a 3 testes; a B1 é linha de otimização, com os testes dela.
 11. A aba das 100 lutas do treino (`cemLutas`) e o treino do site seguem com `OPCOES_DE_HOJE`: o pedido foi
     sobre o Comparar e balancear.
+12. B8 (01/12): os companions entram com a escolha de sempre da ficha (a da Arena), só no balanceador; somam na
+    linha do dono o dano e a cura, não o dano sofrido nem a queda; o companion reage com o d20.
 
 ---
 
