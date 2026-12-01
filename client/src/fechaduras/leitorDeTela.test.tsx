@@ -77,5 +77,7 @@ describe('as fechaduras com leitor de tela', () => {
   it('os jogos de reação dizem que o sinal é um som', () => {
     expect(montar('lockpick').textContent).toMatch(/ouça o estalo/i)
     expect(montar('cofre').textContent).toMatch(/ouça o clique/i)
+    // G3b: o Arrombar ganhou o rangido que marca a zona (quem não vê empurra ao ouvir).
+    expect(montar('arrombar').textContent).toMatch(/ouça o rangido/i)
   })
 })

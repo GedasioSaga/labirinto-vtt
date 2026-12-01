@@ -4,6 +4,7 @@ import { DIFICULDADES_DA_FECHADURA, type DificuldadeDaFechadura, type Fechadura 
 import {
   ACELERA_POR_GOLPE,
   ALARGAR_MAX,
+  PASSO_DO_RANGIDO_MS,
   avancar,
   CONFIG_DO_ARROMBAR,
   criarPartida,
@@ -17,7 +18,7 @@ import {
   zonaDaVez,
   type PartidaDoArrombar,
 } from './logica'
-import { amostrarPartida, jogarArrombar, ROBO } from './robo'
+import { amostrarPartida, jogarArrombar, jogarArrombarDeOuvido, ROBO } from './robo'
 
 /**
  * ARROMBAR (docs/design/fechaduras/PLANO.md, tipo 6): a regra pura e o robô que
@@ -219,6 +220,60 @@ describe('arrombar: o gráfico do estado a cada 0,1 s (camada 2)', () => {
         if (partida.fase === 'aberta') expect(partida.seguidos).toBe(config.golpes)
         if (partida.fase === 'falhou' && partida.motivo === 'folego') expect(partida.folegoGasto).toBe(config.folegoMax)
       }
+    })
+  }
+})
+
+/**
+ * G3b das fechaduras: QUEM NÃO VÊ TAMBÉM JOGA. A madeira conta o tempo: range ('aviso') 2 passos do rangido antes de o
+ * marcador passar no meio da zona e de novo ('quase') 1 passo antes; quem ouve empurra no terceiro tempo. O robô de
+ * ouvido não olha a barra nem o marcador: só ouve os rangidos. A barra dele é a mesma faixa das metas do plano: nem
+ * abaixo (quem não vê joga), nem acima (o som não pode virar atalho de quem vê).
+ */
+describe('arrombar: o rangido da zona e o robô de ouvido (G3b)', () => {
+  it('a madeira range duas vezes por passada, 2 e 1 passos antes do meio da zona, também antes do primeiro empurrão', () => {
+    let p = criarPartida(arrombar(), SEMENTE)
+    const faltas: Record<string, number[]> = { aviso: [], quase: [] }
+    for (let ms = 0; ms < 4000; ms += 5) {
+      const passo = avancar(p, 5)
+      p = passo.partida
+      for (const e of passo.eventos) faltas[e]?.push(msAteOCentro(p))
+    }
+    // No Normal o marcador passa 2 vezes a cada 2 s no meio da zona (ida e volta). Com a zona perto da ponta, as duas passadas
+    // ficam a menos de 2 passos uma da outra: a 2ª só tem o "quase" (o "aviso" cairia antes da 1ª passar).
+    expect(faltas.aviso.length).toBeGreaterThanOrEqual(2)
+    expect(faltas.quase.length).toBeGreaterThanOrEqual(3)
+    for (const [evento, passos] of [['aviso', 2], ['quase', 1]] as const) {
+      for (const falta of faltas[evento]) {
+        expect(falta, evento).toBeLessThanOrEqual(passos * PASSO_DO_RANGIDO_MS)
+        expect(falta, evento).toBeGreaterThan(passos * PASSO_DO_RANGIDO_MS - 6)
+      }
+    }
+  })
+
+  it('no recuo que não acaba antes do meio da zona, a madeira não range (o empurrão não contaria)', () => {
+    let p = noCentro(criarPartida(arrombar(), SEMENTE))
+    p = empurrar(p).partida
+    expect(p.fase).toBe('recuo')
+    let rangeu = 0
+    for (let ms = 0; ms < 2000; ms += 5) {
+      const passo = avancar(p, 5)
+      p = passo.partida
+      if (passo.eventos.includes('aviso') || passo.eventos.includes('quase')) {
+        rangeu += 1
+        expect(p.recuoMs).toBeLessThan(msAteOCentro(p))
+      }
+    }
+    expect(rangeu).toBeGreaterThan(0)
+  })
+
+  for (const dificuldade of DIFICULDADES_DA_FECHADURA) {
+    it(`${dificuldade}: o robô de ouvido fica na faixa da meta do plano`, () => {
+      const fechadura = arrombar(dificuldade)
+      const partidas = jogarPartidas(PARTIDAS_DA_PROVA, SEMENTE, (gente) => jogarArrombarDeOuvido(fechadura, gente))
+      const resumo = resumirPartidas(partidas, METAS![dificuldade].ateS)
+      const conferido = confereMeta(resumo, dificuldade)
+      expect(conferido.ok, `de ouvido: ${conferido.texto}; ${resumo.segundosMedios.toFixed(1)} s, ${resumo.passosMedios.toFixed(1)} empurrões`).toBe(true)
     })
   }
 })

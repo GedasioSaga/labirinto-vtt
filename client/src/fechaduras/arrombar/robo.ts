@@ -98,6 +98,48 @@ export function jogarArrombar(fechadura: Fechadura, gente: RoboDeGente): Partida
 
 export const ROBO: RoboDaFechadura | null = jogarArrombar
 
+/** Teto de segurança do robô de ouvido, em ms de relógio (o jogo acaba muito antes, pelo limite). */
+const TETO_DE_OUVIDO_MS = 10 * 60_000
+
+/**
+ * O ROBÔ DE OUVIDO (G3b das fechaduras: quem não vê também joga). Não olha a barra nem o marcador: só ouve os dois
+ * rangidos da zona ('aviso' e 'quase', da `logica.ts`; a tela toca os sons 'zona' e 'quase'). Antes do primeiro
+ * empurrão ouve uma contagem inteira (pega o ritmo); depois, a cada "um, dois", empurra no terceiro tempo, um
+ * intervalo depois do segundo rangido, com o erro de quem acompanha um ritmo (o mesmo desvio de 40 ms de quem
+ * antecipa o marcador vendo) e, às vezes (o erro de gente), com o triplo dele. Sem o primeiro rangido, espera a
+ * próxima passada.
+ */
+export function jogarArrombarDeOuvido(fechadura: Fechadura, gente: RoboDeGente): PartidaDoRobo {
+  let p = criarPartida(fechadura, Math.floor(gente.sortear() * 2 ** 31))
+  let passos = 0
+  let erros = 0
+  let agora = 0
+  let contagens = 0
+  let ouviuUm: number | null = null
+  let empurrarEm: number | null = null
+  while (!terminou(p) && agora < TETO_DE_OUVIDO_MS) {
+    if (empurrarEm !== null && agora >= empurrarEm) {
+      p = empurrar(p).partida
+      passos += 1
+      empurrarEm = null
+      continue
+    }
+    const passo = avancar(p, PASSO_MS)
+    p = passo.partida
+    agora += PASSO_MS
+    if (passo.eventos.includes('aviso')) ouviuUm = agora
+    if (!passo.eventos.includes('quase') || ouviuUm === null || empurrarEm !== null) continue
+    const intervalo = agora - ouviuUm
+    ouviuUm = null
+    contagens += 1
+    if (contagens === 1) continue
+    const errouFeio = gente.errou()
+    if (errouFeio) erros += 1
+    empurrarEm = agora + Math.max(0, gente.comRuido(intervalo, ERRO_DE_TEMPO_MS * (errouFeio ? FATOR_DO_ERRO_GRANDE : 1)))
+  }
+  return { venceu: p.fase === 'aberta', segundos: p.tempoMs / 1000, passos, erros }
+}
+
 /** O gráfico do estado (camada 2): uma partida do robô, amostrada a cada 0,1 s do relógio do jogo, sem tela. */
 export function amostrarPartida(fechadura: Fechadura, semente: number): { amostras: AmostraDoArrombar[]; empurroes: EmpurraoDoRobo[]; partida: PartidaDoArrombar; resultado: PartidaDoRobo } {
   const amostras: AmostraDoArrombar[] = []

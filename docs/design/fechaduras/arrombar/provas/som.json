@@ -3,32 +3,96 @@
   "segundos": 8.4,
   "roteiro": [
     [
+      "zona",
+      0.1
+    ],
+    [
+      "quase",
+      0.35
+    ],
+    [
       "golpe",
       0.6
+    ],
+    [
+      "zona",
+      0.9
+    ],
+    [
+      "quase",
+      1.15
     ],
     [
       "golpe",
       1.4
     ],
     [
+      "zona",
+      1.8
+    ],
+    [
+      "quase",
+      2.05
+    ],
+    [
       "baque",
       2.3
+    ],
+    [
+      "zona",
+      2.7
+    ],
+    [
+      "quase",
+      2.95
     ],
     [
       "golpe",
       3.2
     ],
     [
+      "zona",
+      3.5
+    ],
+    [
+      "quase",
+      3.75
+    ],
+    [
       "golpe",
       4
+    ],
+    [
+      "zona",
+      4.3
+    ],
+    [
+      "quase",
+      4.55
     ],
     [
       "abriu",
       4.8
     ],
     [
+      "zona",
+      5.9
+    ],
+    [
+      "quase",
+      6.15
+    ],
+    [
       "baque",
       6.4
+    ],
+    [
+      "zona",
+      6.7
+    ],
+    [
+      "quase",
+      6.95
     ],
     [
       "falhou",
@@ -39,15 +103,16 @@
     "duracaoS": 8.4,
     "canais": 1,
     "taxa": 48000,
-    "picoDbfs": -1.76,
-    "picoVerdadeiroDbtp": -1.76,
-    "lufsIntegrado": -21.37,
-    "lufsCurtoPrazoMax": -23.45,
-    "dcPct": -0.096,
+    "picoDbfs": -2.23,
+    "picoVerdadeiroDbtp": -2.23,
+    "lufsIntegrado": -23.4,
+    "lufsCurtoPrazoMax": -22.82,
+    "dcPct": -0.0896,
     "cortes": 0,
     "cliques": [],
     "ataques": [
       4.803,
+      5.324,
       7.208
     ],
     "trensDePulsos": [
@@ -59,47 +124,99 @@
     ],
     "silenciosNoMeio": [
       {
-        "inicio": 0.86,
+        "inicio": 0.2,
+        "fim": 0.35
+      },
+      {
+        "inicio": 0.45,
+        "fim": 0.6
+      },
+      {
+        "inicio": 1,
+        "fim": 1.15
+      },
+      {
+        "inicio": 1.25,
         "fim": 1.4
       },
       {
         "inicio": 1.66,
+        "fim": 1.8
+      },
+      {
+        "inicio": 1.9,
+        "fim": 2.05
+      },
+      {
+        "inicio": 2.15,
         "fim": 2.3
       },
       {
         "inicio": 2.52,
+        "fim": 2.7
+      },
+      {
+        "inicio": 2.8,
+        "fim": 2.95
+      },
+      {
+        "inicio": 3.05,
         "fim": 3.2
       },
       {
-        "inicio": 3.46,
+        "inicio": 3.6,
+        "fim": 3.75
+      },
+      {
+        "inicio": 3.85,
         "fim": 4
       },
       {
-        "inicio": 4.26,
+        "inicio": 4.4,
+        "fim": 4.55
+      },
+      {
+        "inicio": 4.65,
         "fim": 4.8
       },
       {
         "inicio": 5.62,
+        "fim": 5.9
+      },
+      {
+        "inicio": 6,
+        "fim": 6.15
+      },
+      {
+        "inicio": 6.25,
         "fim": 6.4
       },
       {
         "inicio": 6.62,
+        "fim": 6.7
+      },
+      {
+        "inicio": 6.8,
+        "fim": 6.95
+      },
+      {
+        "inicio": 7.05,
         "fim": 7.2
       }
     ],
     "equilibrioLRdb": null,
     "centroideHzPorSegundo": [
-      125,
-      121,
-      91,
-      126,
-      150,
-      121,
-      89,
+      174,
+      153,
+      182,
+      158,
+      168,
+      141,
+      188,
       95,
       null
     ],
-    "momentaneoMax": -19.92
+    "momentaneoMax": -19.84
   },
   "porSom": [
     {
@@ -135,6 +252,24 @@
       "lufs": -21.19,
       "momentaneoMax": -21.19,
       "picoDbtp": -3.6,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "zona",
+      "segundos": 0.1,
+      "lufs": -30.7,
+      "momentaneoMax": -30.7,
+      "picoDbtp": -8.03,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "quase",
+      "segundos": 0.1,
+      "lufs": -30.48,
+      "momentaneoMax": -30.48,
+      "picoDbtp": -7.64,
       "cortes": 0,
       "cliques": []
     }

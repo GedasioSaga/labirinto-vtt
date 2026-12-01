@@ -98,6 +98,9 @@ export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTermina
       else if (eventos.includes('falhou')) tocarSomDoArrombar('falhou')
       else if (eventos.includes('acertou')) tocarSomDoArrombar('golpe')
       else if (eventos.includes('errou')) tocarSomDoArrombar('baque')
+      // G3b: a contagem de quem não vê ("um, dois, JÁ"). Só som: falar a cada passada calaria o resto no leitor de tela.
+      else if (eventos.includes('aviso')) tocarSomDoArrombar('zona')
+      else if (eventos.includes('quase')) tocarSomDoArrombar('quase')
       if (eventos.includes('acertou') && !eventos.includes('abriu')) tremer(portaRef.current, reduzido, 2)
       if (eventos.includes('errou')) tremer(barraRef.current, reduzido, 3)
       if (terminou(p) && fimAgendado.current === null) {
@@ -247,7 +250,7 @@ export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTermina
         {rotuloDoBotao(partida, naZona)}
       </button>
       <p className="fch-arrombar__dica">
-        Empurre (clique, toque, Espaço ou Enter) quando o marcador passar pela <b>zona clara</b>. {config.golpes} golpes certos <b>seguidos</b> abrem; errar gasta fôlego e zera os golpes.
+        Empurre (clique, toque, Espaço ou Enter) quando o marcador passar pela <b>zona clara</b>. {config.golpes} golpes certos <b>seguidos</b> abrem; errar gasta fôlego e zera os golpes. Sem olhar, ouça o rangido: a madeira range duas vezes, e o tempo seguinte é a hora de empurrar.
         {!partida.comecou && ' O relógio começa no primeiro empurrão.'}
         {avisos.length > 0 && ` ${avisos.join(' ')}`}
       </p>

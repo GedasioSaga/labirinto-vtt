@@ -12,13 +12,18 @@ import { estaCalado, useSomStore } from '../../stores/somStore'
  *   baque   empurrou fora da zona: baque surdo, a porta nem mexe
  *   abriu   a madeira racha, o ferrolho salta e a porta bate na parede
  *   falhou  o último baque, sem fôlego
+ *   zona    (G3b) a madeira range: a zona vem aí, dois tempos antes do meio dela
+ *   quase   (G3b) range de novo, mais agudo, um tempo antes: o próximo tempo é a hora
+ *
+ * Os dois rangidos são a contagem de quem não vê ("um, dois, JÁ"; `PASSO_DO_RANGIDO_MS`
+ * em logica.ts): curtos, médios e mais baixos que os golpes, para não cansar.
  *
  * Tudo abaixo de 4 kHz (o abafador geral do app, lib/sons/contexto.ts). Medidos
  * offline em docs/design/fechaduras/arrombar/gerar-provas.mts (LUFS, pico,
  * cliques; o .wav fica em docs/design/fechaduras/provas/). Respeita o mudo e o
  * volume da mesa.
  */
-export type SomDoArrombar = 'golpe' | 'baque' | 'abriu' | 'falhou'
+export type SomDoArrombar = 'golpe' | 'baque' | 'abriu' | 'falhou' | 'zona' | 'quase'
 
 /** O ganho de todas as vozes, acertado pela medida (LUFS e pico da gravação em gerar-provas.mts). */
 const GANHO = 1.35
@@ -49,6 +54,15 @@ const BRUTAS: Readonly<Record<SomDoArrombar, readonly Voz[]>> = {
     { fonte: 'ruido', inicio: 0, ataque: 0.004, duracao: 0.16, pico: 0.22, filtro: { tipo: 'lowpass', hz: 380 } },
     { fonte: 'osc', forma: 'sine', hzIni: 220, hzFim: 170, inicio: 0.02, ataque: 0.01, duracao: 0.4, pico: 0.1 },
   ],
+  // O rangido: a fibra da madeira roçando (triângulo que desce um tom) e o chiado estreito dela.
+  zona: [
+    { fonte: 'osc', forma: 'triangle', hzIni: 300, hzFim: 262, inicio: 0, ataque: 0.008, duracao: 0.1, pico: 0.34 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.006, duracao: 0.08, pico: 0.22, filtro: { tipo: 'bandpass', hz: 950, q: 5 } },
+  ],
+  quase: [
+    { fonte: 'osc', forma: 'triangle', hzIni: 420, hzFim: 370, inicio: 0, ataque: 0.008, duracao: 0.1, pico: 0.34 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.006, duracao: 0.08, pico: 0.22, filtro: { tipo: 'bandpass', hz: 1350, q: 5 } },
+  ],
 }
 
 const comGanho = (vozes: readonly Voz[]): Voz[] => vozes.map((voz) => ({ ...voz, pico: voz.pico * GANHO }))
@@ -58,6 +72,8 @@ export const RECEITAS_DO_ARROMBAR: Readonly<Record<SomDoArrombar, readonly Voz[]
   baque: comGanho(BRUTAS.baque),
   abriu: comGanho(BRUTAS.abriu),
   falhou: comGanho(BRUTAS.falhou),
+  zona: comGanho(BRUTAS.zona),
+  quase: comGanho(BRUTAS.quase),
 }
 
 /** O mesmo som não repete antes disto. */

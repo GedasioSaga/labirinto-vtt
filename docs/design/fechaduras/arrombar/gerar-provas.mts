@@ -12,8 +12,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { confereMeta, jogarPartidas, PARTIDAS_DA_PROVA, resumirPartidas } from '../../../../client/src/lib/fechaduras/roboDeGente'
 import { DIFICULDADES_DA_FECHADURA, NOME_DA_DIFICULDADE, type DificuldadeDaFechadura } from '../../../../client/src/lib/fechaduras/tipos'
-import { ACELERA_POR_GOLPE, CONFIG_DO_ARROMBAR, METAS, RECUO_MS } from '../../../../client/src/fechaduras/arrombar/logica'
-import { amostrarPartida, jogarArrombar, type AmostraDoArrombar } from '../../../../client/src/fechaduras/arrombar/robo'
+import { ACELERA_POR_GOLPE, CONFIG_DO_ARROMBAR, METAS, PASSO_DO_RANGIDO_MS, RECUO_MS } from '../../../../client/src/fechaduras/arrombar/logica'
+import { amostrarPartida, jogarArrombar, jogarArrombarDeOuvido, type AmostraDoArrombar } from '../../../../client/src/fechaduras/arrombar/robo'
 import { RECEITAS_DO_ARROMBAR, type SomDoArrombar } from '../../../../client/src/fechaduras/arrombar/som'
 import { TAXA, duracaoDe, envoltoria, somar, wav } from '../../puzzles/caixa-de-musica/renderizar.mts'
 
@@ -31,11 +31,14 @@ const robo = DIFICULDADES_DA_FECHADURA.map((dificuldade) => {
   const resumo = resumirPartidas(jogarPartidas(PARTIDAS_DA_PROVA, SEMENTE, (gente) => jogarArrombar(fechadura, gente)), METAS![dificuldade].ateS)
   const conferido = confereMeta(resumo, dificuldade)
   const config = CONFIG_DO_ARROMBAR[dificuldade]
-  return { dificuldade, ...config, janelaMs: Math.round((config.zona / config.velocidade) * 1000), meta: METAS![dificuldade], ...resumo, ok: conferido.ok, texto: conferido.texto }
+  // G3b: o robô de ouvido (não olha a barra; empurra no 3º tempo da contagem dos rangidos), na mesma faixa da meta.
+  const deOuvido = resumirPartidas(jogarPartidas(PARTIDAS_DA_PROVA, SEMENTE, (gente) => jogarArrombarDeOuvido(fechadura, gente)), METAS![dificuldade].ateS)
+  const ouvidoConferido = confereMeta(deOuvido, dificuldade)
+  return { dificuldade, ...config, janelaMs: Math.round((config.zona / config.velocidade) * 1000), meta: METAS![dificuldade], ...resumo, ok: conferido.ok, texto: conferido.texto, deOuvido: { ...deOuvido, ok: ouvidoConferido.ok, texto: ouvidoConferido.texto } }
 })
 writeFileSync(
   join(PROVAS, 'robo.json'),
-  `${JSON.stringify({ semente: SEMENTE, acelera: ACELERA_POR_GOLPE, recuoMs: RECUO_MS, robo: 'antecipa o centro da zona: pronto depois do recuo e de uma reação de ~250 ms (desvio 50, piso 150) + 160 ms de preparo; erro de tempo de 40 ms de desvio, o triplo em 12% dos empurrões', resultados: robo }, null, 2)}\n`,
+  `${JSON.stringify({ semente: SEMENTE, acelera: ACELERA_POR_GOLPE, recuoMs: RECUO_MS, robo: 'antecipa o centro da zona: pronto depois do recuo e de uma reação de ~250 ms (desvio 50, piso 150) + 160 ms de preparo; erro de tempo de 40 ms de desvio, o triplo em 12% dos empurrões', deOuvido: `G3b: não olha a barra; ouve o rangido 2 e 1 passos (${PASSO_DO_RANGIDO_MS} ms) antes do meio da zona e empurra 1 passo depois do 2º, com o mesmo erro de tempo; ouve 1 contagem antes do 1º empurrão`, resultados: robo }, null, 2)}\n`,
 )
 
 // ------------------------------------------------------------------ camada 2: o gráfico do estado
@@ -89,7 +92,7 @@ function momentaneoMax(total: Float32Array): number {
   for (let i = 0; i + bloco <= total.length; i += Math.round(0.1 * TAXA)) maximo = Math.max(maximo, medidas.lufsIntegrado([total.subarray(i, i + bloco)], TAXA))
   return Math.round(maximo * 100) / 100
 }
-const SONS: SomDoArrombar[] = ['golpe', 'baque', 'abriu', 'falhou']
+const SONS: SomDoArrombar[] = ['golpe', 'baque', 'abriu', 'falhou', 'zona', 'quase']
 const porSom = SONS.map((som) => {
   const vozes = RECEITAS_DO_ARROMBAR[som]
   const sozinho = new Float32Array(Math.ceil((duracaoDe(vozes) + 0.6) * TAXA))
@@ -99,11 +102,17 @@ const porSom = SONS.map((som) => {
 })
 // Uma jogada no ritmo do robô (um empurrão a cada ~0,8 s): dois golpes, um fora da zona, três seguidos e a porta cede;
 // depois outra tentativa que acaba sem fôlego.
-const roteiro: [SomDoArrombar, number][] = [
+// G3b: cada empurrão vem depois da contagem dos rangidos ("zona" 2 passos antes e "quase" 1 passo antes do meio da zona).
+const empurroesDoRoteiro: [SomDoArrombar, number][] = [
   ['golpe', 0.6], ['golpe', 1.4], ['baque', 2.3],
   ['golpe', 3.2], ['golpe', 4.0], ['abriu', 4.8],
   ['baque', 6.4], ['falhou', 7.2],
 ]
+const passoS = PASSO_DO_RANGIDO_MS / 1000
+const roteiro: [SomDoArrombar, number][] = empurroesDoRoteiro
+  .flatMap(([som, em]): [SomDoArrombar, number][] => [['zona', +(em - 2 * passoS).toFixed(3)], ['quase', +(em - passoS).toFixed(3)], [som, em]])
+  .filter(([, em]) => em >= 0.05)
+  .sort((a, b) => a[1] - b[1])
 const total = new Float32Array(Math.ceil(8.4 * TAXA))
 for (const [som, em] of roteiro) somar(total, RECEITAS_DO_ARROMBAR[som], em)
 writeFileSync(join(PROVAS_COMUNS, 'arrombar-jogada.wav'), wav(total))

@@ -79,7 +79,17 @@ export interface PartidaDoArrombar {
   motivo: 'folego' | 'tempo' | null
 }
 
-export type EventoDoArrombar = 'empurrou' | 'acertou' | 'errou' | 'abriu' | 'falhou'
+/** `aviso` e `quase`: a madeira range duas vezes, a zona vem aí (G3b; ver `PASSO_DO_RANGIDO_MS`). */
+export type EventoDoArrombar = 'empurrou' | 'acertou' | 'errou' | 'abriu' | 'falhou' | 'aviso' | 'quase'
+
+/**
+ * O RANGIDO DA ZONA (G3b das fechaduras: quem não vê também joga). Reagir a um som só chega tarde (a zona dura 100 a
+ * 200 ms e a reação de gente, ~250 ms com desvio de 50), então a madeira conta o tempo: range ('aviso') dois passos
+ * antes de o marcador passar no meio da zona e range de novo, mais agudo ('quase'), um passo antes. Quem ouve empurra
+ * no terceiro tempo, que não soa: "um, dois, JÁ". Range em toda passada, também antes do primeiro empurrão (é por ela
+ * que quem não vê pega o ritmo), e não range quando o recuo ainda não terá acabado no meio da zona (não contaria).
+ */
+export const PASSO_DO_RANGIDO_MS = 250
 
 export interface PassoDoArrombar {
   partida: PartidaDoArrombar
@@ -186,9 +196,18 @@ export function empurrar(partida: PartidaDoArrombar): PassoDoArrombar {
   return { partida: { ...errou, fase: 'recuo', recuoMs: RECUO_MS }, eventos: ['empurrou', 'errou'] }
 }
 
+/** Os rangidos que soam neste passo: o tempo até o meio da zona cruzou um passo do rangido (2 = `aviso`, 1 = `quase`). */
+function rangidos(faltavaAntes: number, falta: number, recuoMs: number): EventoDoArrombar[] {
+  if (recuoMs >= falta) return []
+  if (faltavaAntes > 2 * PASSO_DO_RANGIDO_MS && falta <= 2 * PASSO_DO_RANGIDO_MS) return ['aviso']
+  if (faltavaAntes > PASSO_DO_RANGIDO_MS && falta <= PASSO_DO_RANGIDO_MS) return ['quase']
+  return []
+}
+
 /** Anda `ms` no tempo do jogo: o marcador vai e volta, o recuo passa e, depois do primeiro empurrão, o relógio corre. */
 export function avancar(partida: PartidaDoArrombar, ms: number): PassoDoArrombar {
   if (terminou(partida) || ms <= 0) return { partida, eventos: [] }
+  const faltavaAntes = msAteOCentro(partida)
   const p: PartidaDoArrombar = { ...partida }
   // Depois do primeiro empurrão, o relógio não passa do limite: o jogo para no instante exato.
   const passo = p.comecou ? Math.min(ms, p.config.limiteMs - p.tempoMs) : ms
@@ -197,10 +216,12 @@ export function avancar(partida: PartidaDoArrombar, ms: number): PassoDoArrombar
     p.recuoMs = Math.max(0, p.recuoMs - passo)
     if (p.recuoMs === 0) p.fase = 'pronto'
   }
-  if (!p.comecou) return { partida: p, eventos: [] }
+  const falta = msAteOCentro(p)
+  const eventos = rangidos(faltavaAntes, falta, p.recuoMs)
+  if (!p.comecou) return { partida: p, eventos }
   p.tempoMs += passo
   if (p.tempoMs >= p.config.limiteMs) {
     return { partida: { ...p, fase: 'falhou', recuoMs: 0, motivo: 'tempo' }, eventos: ['falhou'] }
   }
-  return { partida: p, eventos: [] }
+  return { partida: p, eventos }
 }
