@@ -464,7 +464,7 @@ export const COBERTURA_DAS_OPCOES_DO_ATAQUE = {
    * L10 do laboratório (CRI): o crítico do Ataca com ("o alvo crita com o d20 de 1 a N", "o crítico vale xM"; o `faz`
    * 'normal' é o Ataca com só com o crítico). O motor guarda a faixa e o multiplicador na rolagem da reação
    * (`criticoDaReacao`, `rolarReacao`), e o robô rola como sempre: a luta de teste já dá o crítico maior. O caso:
-   * `lib/batalha/criticoL10.test.ts` (o motor; a luta do robô com o crítico ficou na "Ficou da L10" do plano do laboratório).
+   * `lib/batalha/criticoL10.test.ts` (o motor) e a luta do robô em `lib/treino/roboDaL10.test.ts` (a Sombra marca a garganta).
    */
   critaAte: MOTOR,
   critico: MOTOR,

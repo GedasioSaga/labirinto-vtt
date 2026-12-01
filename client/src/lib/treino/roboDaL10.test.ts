@@ -12,10 +12,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
+import { criticoDaReacao } from '../batalha/condicoes'
 import { chaveDaPerguntaDaPeca } from '../batalha/mecanica/leitura'
 import type { PecaPergunta } from '../batalha/mecanica/pecas'
 import { custoDaPergunta, perguntasComOPreco, perguntasDoGolpe } from '../batalha/mecanicasAMao'
 import { comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
+import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -83,6 +85,37 @@ function lutaDaLyra(opcoes: OpcoesDoRobo): LutaEmAndamento {
 }
 
 const CHAVE = chaveDaPerguntaDaPeca(0)
+
+/** A Garganta Exposta do Olho da Garganta (CRI): a marca x1 que fica, só de quem pôs, crita com o d20 de 1 a 10, x2. */
+const GARGANTA_EXPOSTA: CondicaoNaHabilidade = {
+  nome: 'Garganta Exposta',
+  cor: '#7a3b3b',
+  simbolo: 'alvo',
+  tipo: 'negativa',
+  pecas: [{ tipo: 'marca', mult: 1, quem: 'quemPos', sai: false, desvDesv: false, critaAte: 10, critico: 2 }],
+  prazo: { modo: 'turnos', n: 3, deNovo: 'renova' },
+  saidas: [],
+}
+
+describe('L10 (CRI): o crítico da Marca na luta de teste', () => {
+  it('(robô) o golpe da Sombra deixa a marca com o crítico no alvo, e o golpe dela nele lê a faixa e o multiplicador', () => {
+    const base = lutador('Sombra', 600, 90)
+    const olho = tecnica('Olho da Garganta', base, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 30), efeitos: [{ tipo: 'selo', nome: GARGANTA_EXPOSTA.nome, duracao: 3, propria: GARGANTA_EXPOSTA }] }))
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [olho]), lado: 'a' },
+      { ficha: lutador('Alvo', 900), lado: 'b' },
+    ]
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: ESPERTA })
+    // A luta anda até a marca estar no Alvo (o robô reage e resolve no mesmo passo: a rolagem não fica à vista entre passos).
+    const marcaNoAlvo = () => (luta.cena().turnos.selos ?? []).filter((selo) => selo.tokenId === 'treino_tok_b1' && selo.nome === GARGANTA_EXPOSTA.nome)
+    for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null && marcaNoAlvo().length === 0; passos++) {
+      if (luta.passo() === null) break
+    }
+    const sombra = luta.mesa().personagens().find((personagem) => personagem.nome === 'Sombra')
+    // O que o host grava na rolagem do próximo golpe dela no Alvo (`rolarReacao` lê o mesmo `criticoDaReacao`).
+    expect(criticoDaReacao(marcaNoAlvo(), { atacantePersonagemId: sombra?.id ?? null }, [], null)).toEqual({ critaAte: 10, critico: 2 })
+  })
+})
 
 describe('L10 (PCU): o preço da resposta da Pergunta', () => {
   it('o Pacto Variável com 35 de vida: o Forte fica apagado na mira, e o custo cobrado é o da resposta', () => {
