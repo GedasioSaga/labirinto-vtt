@@ -70,7 +70,8 @@ describe('L9: o robô esperto, o que falta', () => {
     const sangrento = golpeDe('Golpe Sangrento', 70, (golpe) => ({ ...golpe, custos: [{ recurso: 'hp', quanto: { fixo: 60 }, quando: 'depois' }] }))
     const pacto = (dono: Personagem): CartaoDaFicha => comRequisito(golpeDe('Pacto', 70, (golpe) => ({ ...golpe, custos: [{ recurso: 'hp', quanto: { fixo: 20 }, quando: 'aoUsar' }] }))(dono), { tipo: 'pagaVida', hp: 30 })
     const brakka = (especial: (dono: Personagem) => CartaoDaFicha): Personagem => comTecnicas(ficha('Brakka', { forca: 10, agilidade: 90 }, { hp: 50, sp: 0, escudo: 0 }, {}), (dono) => [especial(dono), golpeDe('Soco', 10)(dono)])
-    const usos = (['esperta', 'simples'] as const).flatMap((estrategia) => [...usosPorNome(brakka(sangrento), estrategia, ['Golpe Sangrento']), ...usosPorNome(brakka(pacto), estrategia, ['Pacto'])])
+    const estrategias: readonly EstrategiaDoRobo[] = ['esperta', 'simples']
+    const usos = estrategias.flatMap((estrategia) => [...usosPorNome(brakka(sangrento), estrategia, ['Golpe Sangrento']), ...usosPorNome(brakka(pacto), estrategia, ['Pacto'])])
     expect(usos).toEqual([0, 0, 0, 0])
   })
 
