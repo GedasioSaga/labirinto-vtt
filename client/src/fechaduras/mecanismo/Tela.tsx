@@ -282,6 +282,8 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
     }
     setNaMao(pecaId)
     setMensagem({ texto: `${nomeDaEngrenagem(tamanho)} na mão: toque num eixo. Esc solta.`, tom: 'neutro' })
+    // G4: no teclado, o próximo passo é escolher o eixo; sem isto era Shift+Tab da bandeja de volta à placa. Placa cheia = o foco fica.
+    placa.current?.querySelector<HTMLButtonElement>('.fch-mec__alvo:not([data-ocupado]):not(:disabled)')?.focus()
   }
 
   const tocarNoEixo = (eixoId: string) => {

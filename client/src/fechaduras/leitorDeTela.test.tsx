@@ -74,6 +74,16 @@ describe('as fechaduras com leitor de tela', () => {
     })
   }
 
+  it('G4: no Mecanismo, pegar a peça na bandeja leva o foco ao primeiro eixo livre (sem Shift+Tab de volta à placa)', () => {
+    const tela = montar('mecanismo')
+    const peca = tela.querySelector<HTMLButtonElement>('button.fch-mec__peca')
+    if (peca === null) throw new Error('sem peça na bandeja')
+    act(() => peca.click())
+    const livre = tela.querySelector('.fch-mec__alvo:not([data-ocupado])')
+    expect(livre, 'deveria haver um eixo livre').not.toBeNull()
+    expect(document.activeElement, 'o foco deveria ir ao primeiro eixo livre').toBe(livre)
+  })
+
   it('os jogos de reação dizem que o sinal é um som', () => {
     expect(montar('lockpick').textContent).toMatch(/ouça o estalo/i)
     expect(montar('cofre').textContent).toMatch(/ouça o clique/i)
