@@ -19,14 +19,17 @@ import {
 } from '../batalha/combate'
 import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, regrasDoSelo } from '../batalha/condicoes'
 import { ladoNaLutaDaVaga } from './fimDaLuta'
-import { lerDano, type ContextoDaFormula } from '../batalha/formula'
+import { lerDano, normalizar, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
 import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
-import { formulaDaCura, limpezaDe, respostasPadrao, seloDaMecanica } from '../batalha/mecanicasAMao'
+import { formulaDaCura, limpezaDe, mecanicaDoCartao, respostasPadrao, seloDaMecanica, type LimpezaAMao } from '../batalha/mecanicasAMao'
+import { blocoDoCartao } from '../batalha/requisitos/partes'
+import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
+import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../batalha/acumuladorNaBatalha'
 import { seloNegativo, selosQueALimpezaTira } from '../batalha/debuffs'
 import { passivasDe, passivasLigadas, type PassivaNaTira } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
@@ -44,7 +47,7 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { pedidoComACondicao } from '../condicoes/seloResultante'
 import type { CondicaoPropria } from '../../types/map'
 import type { TipoDoGolpe } from '../condicoes/modelo'
-import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
+import { recursoDeVida, recursoDoCusto, recursoDoEscudo, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
 import { nomesDosSelos } from '../batalha/requisitos/montar'
@@ -363,12 +366,38 @@ function armasUtilizaveis(personagem: Personagem, combate: CombateDoPersonagem |
   return armasDe(personagem).filter((arma) => arma.aMao !== true && motivoDaArmaNaMao(arma, combate?.recargas[arma.id] ?? 0) === null)
 }
 
-/** O custo em HP que leva quem usa a 0 (ou abaixo): o robô não se derruba. */
+/**
+ * O custo em HP que leva quem usa a 0 (ou abaixo): o robô não se derruba. L9 do laboratório (ROB): o custo soma o "ao
+ * usar" em HP, o "depois" (`custoEmHp`, a Técnica Incompleta: o host cobra ao lançar, sem recusar) e o "paga vida" dos
+ * requisitos (A6: o host só recusa quando falta, então pagar a vida inteira derrubava). Vale nas duas estratégias.
+ */
 function custoQueDerruba(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): boolean {
-  if (tecnica.custo.tipo !== 'valor' || tecnica.custo.recurso !== 'hp') return false
   const recurso = recursoDeVida(sistema)
   const vida = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
-  return vida !== null && tecnica.custo.valor >= vida.atual
+  if (vida === null) return false
+  const custo = hpQueATecnicaCusta(tecnica, vida)
+  return custo > 0 && custo >= vida.atual
+}
+
+/** L9 (ROB): o HP que usar a técnica tira de quem usa: o "ao usar", o "depois" e cada "paga vida" da raiz "Todos estes". */
+function hpQueATecnicaCusta(tecnica: TecnicaNoMenu, vida: VidaDaFicha): number {
+  const aoUsar = tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'hp' ? tecnica.custo.valor : 0
+  const depois = mecanicaDoCartao(tecnica.cartao)?.custoEmHp ?? 0
+  let pagaVida = 0
+  for (const requisito of requisitosParaUsar(tecnica.cartao)) {
+    // A porcentagem é do HP máximo, para cima, como o avaliador dos requisitos (`julgarRecurso`).
+    if (requisito.tipo === 'pagaVida') pagaVida += requisito.porcento !== undefined ? Math.ceil((vida.maximo * requisito.porcento) / 100) : requisito.hp
+  }
+  return aoUsar + depois + pagaVida
+}
+
+/**
+ * L9 (ROB): os requisitos lidos da raiz "Todos estes" do bloco "usar" do cartão (os que sempre valem juntos). O "Um destes"
+ * fica de fora (quem usa escolhe qual paga) e o não lido também (a regra recusa).
+ */
+function requisitosParaUsar(cartao: TecnicaNoMenu['cartao']): Requisito[] {
+  const pecas: readonly PecaDoGrupo[] = blocoDoCartao(cartao)?.usar?.todos ?? []
+  return pecas.flatMap((peca) => (ehUmDestes(peca) || ehNaoLido(peca) ? [] : [peca]))
 }
 
 /** A técnica tem leitura que o robô manda sem perguntar: custo certo, com ação e não à mão. */
@@ -409,11 +438,24 @@ function papelDaTecnica(tecnica: TecnicaNoMenu, esperta = false): PapelDaTecnica
   if (limpaNoInimigo && (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo')) return 'golpe'
   if (limpaNoInimigo) return esperta && dissipaPuro(limpeza) ? 'dissipa' : null
   if (limpeza !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
+  // L9 (ROB), a Esperta: o papel pelas peças, não pelo Tipo escrito: a montada sem dano que, no inimigo, só põe condição
+  // negativa é Debuff (o "Ativa" ou o "Buff" escrito no cartão não a tira do robô).
+  if (esperta && semNumero(tecnica) && soPoeNegativaNoInimigo(pecasDoCartao(tecnica.cartao))) return 'debuff'
   // B9 (g), a Esperta: o Buff com número de dano que mira inimigo (o Tipo Buff de texto, ou a montada que não vale "em si"
   // nem "nos aliados") vira golpe, com o selo que a mira manda (`pedidoDaTecnica`). A montada em si ou nos aliados segue de fora.
   if (ehDeAjuda(tecnica)) return semNumero(tecnica) ? 'ajuda' : esperta && buffQueMiraInimigo(tecnica) ? 'golpe' : null
   if (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo') return 'golpe'
   return tecnica.tipo.tipo === 'debuff' && semNumero(tecnica) ? 'debuff' : null
+}
+
+/**
+ * L9 (ROB): as peças miram inimigo (nem "em si" nem "nos aliados") e cada efeito é um selo negativo no alvo (sem "em quem
+ * usa", sem "só nos aliados"), pela mesma leitura da limpeza (`seloNegativo`: o tipo da condição pelo nome, senão a
+ * natureza escrita; sem as duas, negativo, como o host).
+ */
+function soPoeNegativaNoInimigo(pecas: MecanicaV1 | null): boolean {
+  if (pecas === null || pecas.alvo.quem === 'si' || pecas.alvo.quem === 'aliados' || pecas.efeitos.length === 0) return false
+  return pecas.efeitos.every((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && efeito.lado !== 'aliados' && seloNegativo({ nome: efeito.nome, natureza: efeito.natureza }))
 }
 
 /** B9b (EMQ): o dissipar puro: só tira condições, e tira no inimigo (sem a cura, que pegaria nele também). */
@@ -870,6 +912,63 @@ function curaValeOGolpe(quanto: number | null, ferido: Lutador): boolean {
 }
 
 /**
+ * L9 (ROB), a Esperta: os aliados de pé (do mais ferido ao menos) em quem a cura pelo recurso dela vale; `null` = a cura
+ * de HP de sempre (nos `feridos`). SP: em quem o SP não paga o golpe de mais dano da ficha. Escudo: em quem está sem
+ * Escudo (o inimigo do robô mira o mais ferido, a regra da sugestão do NPC: é quem vai apanhar). Só tirar condições
+ * (cura 0, sem o "só cura"): em quem tem condição negativa que ela tira.
+ */
+function alvosPeloRecurso(vez: VezDoRobo, limpeza: LimpezaAMao, quanto: number | null): Lutador[] | null {
+  const naoDevolve = quanto !== null && quanto <= 0
+  if (limpeza.recurso === 'sp') return naoDevolve ? [] : vez.aliados.filter((aliado) => spNaoPagaOMelhor(vez, aliado))
+  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema))
+  if (!soTiraCondicoes(limpeza)) return null
+  return vez.aliados.filter((aliado) => selosQueALimpezaTira(vez.turnos.selos, aliado.vaga.tokenId, limpeza.tira).some((selo) => seloNegativo(selo)))
+}
+
+/** L9 (ROB): o SP de agora (abaixo do máximo) não paga o golpe de mais dano da ficha: o robô pelo menu dele, o colega pelas peças. */
+function spNaoPagaOMelhor(vez: VezDoRobo, aliado: Lutador): boolean {
+  const recurso = recursoDoCusto(vez.sistema, 'sp')
+  const sp = recurso === null ? null : vidaDoPersonagem(aliado.copia, recurso)
+  if (sp === null || sp.atual >= sp.maximo) return false
+  return (aliado.vaga.tokenId === vez.carta.tokenId ? spDoMelhorGolpeDoMenu(vez) : spDoMelhorGolpeDasPecas(aliado.copia)) > sp.atual
+}
+
+/** L9 (ROB): o SP do golpe de mais dano do menu, pago ou não agora (o motivo do SP curto não conta: é ele que se mede). */
+function spDoMelhorGolpeDoMenu(vez: VezDoRobo): number {
+  let maior = Number.NEGATIVE_INFINITY
+  let custo = 0
+  for (const { tecnicas } of vez.menus) {
+    for (const tecnica of tecnicas) {
+      if (!legivel(tecnica) || papelDaTecnica(tecnica, true) !== 'golpe' || tecnica.dano.tipo !== 'valor' || tecnica.dano.valor <= maior) continue
+      maior = tecnica.dano.valor
+      custo = tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
+    }
+  }
+  return custo
+}
+
+/** L9 (ROB): o SP "ao usar" fixo da técnica de maior dano fixo da ficha do colega (como `golpeMaisForteDaFicha` lê). */
+function spDoMelhorGolpeDasPecas(personagem: Personagem): number {
+  let maior = 0
+  let custo = 0
+  for (const cartao of personagem.abas[ABA_DAS_TECNICAS] ?? []) {
+    const pecas = pecasDoCartao(cartao)
+    const dano = danoFixoDasPecas(pecas)
+    if (pecas === null || dano <= maior) continue
+    maior = dano
+    custo = pecas.custos.reduce((soma, parte) => soma + (parte.recurso === 'sp' && parte.quando === 'aoUsar' && 'fixo' in parte.quanto ? parte.quanto.fixo : 0), 0)
+  }
+  return custo
+}
+
+/** L9 (ROB): a ficha está sem Escudo de pé (o sistema sem Escudo: não). */
+function semEscudo(personagem: Personagem, sistema: SistemaDeRpg): boolean {
+  const recurso = recursoDoEscudo(sistema)
+  const escudo = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
+  return escudo !== null && escudo.atual <= 0
+}
+
+/**
  * As curas: cada técnica que cura, nos feridos do lado dele (abaixo de
  * `VIDA_QUE_PEDE_CURA`), do mais ferido ao menos. A que só vale "em si" (a
  * montada), só nele. A que custa o golpe da vez: nas rodadas de preparo, ou
@@ -878,8 +977,10 @@ function curaValeOGolpe(quanto: number | null, ferido: Lutador): boolean {
  */
 function curas(vez: VezDoRobo): PedidoDeAcao[] {
   const { personagem, sistema, carta } = vez
+  const esperta = vez.opcoes.estrategia === 'esperta'
   const feridos = vez.aliados.filter((aliado) => aliado.proporcao < VIDA_QUE_PEDE_CURA)
-  if (feridos.length === 0) return []
+  // L9 (ROB): a Esperta também cura sem ferido (o SP, o Escudo, o tirar condições têm alvo próprio).
+  if (feridos.length === 0 && !esperta) return []
   const preparo = preparoDaVez(vez)
   const lista: PedidoDeAcao[] = []
   // B5 (`consumiveis`): o item que cura vem depois das técnicas, com a mesma regra: entra no lugar da cura que falta.
@@ -890,11 +991,20 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
   for (const { tecnica, pedidoCom } of candidatas) {
     if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'cura') continue
     const quanto = quantoCura(tecnica, vez)
-    // A cura que a conta diz que não devolve nada não vale nem a ação livre.
-    if (quanto !== null && quanto <= 0) continue
     const soEmMim = pecasDoCartao(tecnica.cartao)?.alvo.quem === 'si'
     const pesa = custaOGolpe(tecnica.acao)
     const semPerderOGolpe = preparo || !pesa
+    // L9 (ROB), a Esperta: a cura pelo recurso dela (o SP, o Escudo, o só tirar condições) vai em quem precisa daquilo.
+    const limpeza = limpezaDe(tecnica.cartao)
+    const peloRecurso = esperta && limpeza !== null ? alvosPeloRecurso(vez, limpeza, quanto) : null
+    if (peloRecurso !== null) {
+      if (!semPerderOGolpe) continue
+      const alvos = peloRecurso.filter((aliado) => !soEmMim || aliado.vaga.tokenId === carta.tokenId)
+      for (const alvo of alvos.slice(0, ALVOS_DA_CURA_MAX)) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
+      continue
+    }
+    // A cura que a conta diz que não devolve nada não vale nem a ação livre.
+    if (quanto !== null && quanto <= 0) continue
     const alvos = feridos.filter(
       (ferido) => (!soEmMim || ferido.vaga.tokenId === carta.tokenId) && (semPerderOGolpe || ferido.proporcao < VIDA_CRITICA) && (!pesa || curaValeOGolpe(quanto, ferido)),
     )
@@ -1018,12 +1128,15 @@ function seloQueEncanta(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolea
 /** L6 (LAD): o maior dano fixo entre as técnicas da ficha (o "que mais bate" do Encantar); fórmula com atributo conta 0. */
 function golpeMaisForteDaFicha(personagem: Personagem): number {
   let maior = 0
-  for (const cartao of personagem.abas[ABA_DAS_TECNICAS] ?? []) {
-    const base = pecasDoCartao(cartao)?.dano?.base
-    const valor = base === undefined ? 0 : 'fixo' in base ? base.fixo : 'formula' in base ? Number(base.formula) : 0
-    if (Number.isFinite(valor)) maior = Math.max(maior, valor)
-  }
+  for (const cartao of personagem.abas[ABA_DAS_TECNICAS] ?? []) maior = Math.max(maior, danoFixoDasPecas(pecasDoCartao(cartao)))
   return maior
+}
+
+/** O dano fixo das peças (o número, ou a fórmula que é só um número); fórmula com atributo, sem dano ou sem peças: 0. */
+function danoFixoDasPecas(pecas: MecanicaV1 | null): number {
+  const base = pecas?.dano?.base
+  const valor = base === undefined ? 0 : 'fixo' in base ? base.fixo : 'formula' in base ? Number(base.formula) : 0
+  return Number.isFinite(valor) ? valor : 0
 }
 
 function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
@@ -1036,7 +1149,8 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   // B5 (`consumiveis`): o item de condição sem dano (a Granada de Clarão) sai como o Debuff sem dano, o de reforço (o Tônico
   // de Guerra) como o Buff, depois das técnicas.
   const candidatas = [
-    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, papel: papelDaTecnica(tecnica), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDaTecnica(tecnica, sistema, null, alvos, false) })),
+    // L9 (ROB): a Esperta lê o papel pelas peças (`papelDaTecnica` com a estratégia).
+    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, papel: papelDaTecnica(tecnica, vez.opcoes.estrategia === 'esperta'), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDaTecnica(tecnica, sistema, null, alvos, false) })),
     ...vez.itens.map((item) => ({ tecnica: item.tecnica, papel: papelDoItem(item.tecnica, sistema), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDoItem(item, alvos) })),
   ]
   for (const { tecnica, papel, pedidoCom } of candidatas) {
@@ -1144,6 +1258,91 @@ function maiorEmRecarga(vez: VezDoRobo): number {
     }
   }
   return maior
+}
+
+/** L9 (ROB): o que libera o golpe barrado: a condição em si (pelo nome), a carga do Concentrar, ou a técnica que sobe o acumulador. */
+type Liberacao = { tipo: 'selo'; nome: string } | { tipo: 'carga' } | { tipo: 'acumulador'; tecnica: Referencia }
+
+/** L9 (ROB): o mesmo nome, sem acento nem caixa (o nome da condição e da técnica, como o host compara). */
+function mesmoNome(a: string, b: string): boolean {
+  return normalizar(a).trim() === normalizar(b).trim()
+}
+
+/**
+ * L9 (ROB): o primeiro requisito em si que falta para o cartão e que o robô sabe preparar: a condição em si que ele não
+ * tem, a carga abaixo da pedida, o acumulador abaixo do nível que sobe ao usar uma técnica. `null` = nenhum (o resto
+ * dos requisitos, a regra confere).
+ */
+function oQueLibera(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): Liberacao | null {
+  const meus = nomesDosSelos(vez.turnos.selos, vez.carta.tokenId)
+  for (const requisito of requisitosParaUsar(cartao)) {
+    if (requisito.tipo === 'selo' && requisito.nao !== true && !meus.some((nome) => mesmoNome(nome, requisito.nome))) return { tipo: 'selo', nome: requisito.nome }
+    if (requisito.tipo === 'concentracao' && requisito.nao !== true && (vez.combate?.carga ?? 0) < requisito.n) return { tipo: 'carga' }
+    if (requisito.tipo !== 'contador' || requisito.nao === true) continue
+    const { acumulador } = requisito
+    const def = acumuladoresDoPersonagem(vez.personagem).find((candidato) => candidato.id === acumulador.id || mesmoNome(candidato.nome, acumulador.nome))
+    if (def === undefined || nivelDoAcumulador(vez.combate, def.id) >= requisito.nivel) continue
+    for (const subida of def.sobe) if (subida.quando === 'usaTecnica') return { tipo: 'acumulador', tecnica: subida.tecnica }
+  }
+  return null
+}
+
+/** L9 (ROB): o cartão é o da técnica que a referência aponta (pelo id; sem id, pelo nome). */
+function ehATecnica(cartao: TecnicaNoMenu['cartao'], referencia: Referencia): boolean {
+  return referencia.id !== undefined ? cartao.id === referencia.id : mesmoNome(cartao.nome, referencia.nome)
+}
+
+/**
+ * L9 (ROB), a Esperta: o preparo pela regra do Concentrar (`VANTAGEM_PARA_ESPERAR`). O golpe de mais dano que só um
+ * requisito em si segura agora (`oQueLibera`) vale pelo menos 2x o melhor golpe que sai agora (o primeiro dos `golpes`, em
+ * ordem, que não é barrado): o que o libera vem antes. `null` = nada a preparar.
+ */
+function liberacaoDaVez(vez: VezDoRobo, golpes: readonly GolpeCandidato[]): Liberacao | null {
+  const liberacoes = new Map<string, Liberacao>()
+  for (const { tecnicas } of vez.menus) {
+    for (const tecnica of tecnicas) {
+      if (!utilizavel(tecnica, vez.personagem, vez.sistema) || papelDaTecnica(tecnica, true) !== 'golpe') continue
+      const liberacao = oQueLibera(vez, tecnica.cartao)
+      if (liberacao !== null) liberacoes.set(tecnica.cartao.id, liberacao)
+    }
+  }
+  // O robô não confere os requisitos no menu: o golpe barrado está entre os `golpes`, com o mesmo peso dos outros.
+  const barrado = golpes.find((golpe) => golpe.cartaoId !== null && liberacoes.has(golpe.cartaoId))
+  if (barrado?.cartaoId === undefined || barrado.cartaoId === null) return null
+  const agora = golpes.find((golpe) => golpe.cartaoId === null || !liberacoes.has(golpe.cartaoId))?.dano ?? 0
+  return barrado.dano >= VANTAGEM_PARA_ESPERAR * agora ? (liberacoes.get(barrado.cartaoId) ?? null) : null
+}
+
+/**
+ * L9 (ROB): a técnica de apoio que libera (a montada "em si" que põe a condição pedida, ou a que sobe o acumulador), no
+ * próprio robô. A que custa o golpe, só na vez de preparo e, a da condição, só se a condição dura até a próxima vez (a de 1
+ * turno em si acaba no fim da própria vez: o robô prepararia para sempre sem bater).
+ */
+function pedidosQueLiberam(vez: VezDoRobo, liberacao: Liberacao): PedidoDeAcao[] {
+  if (liberacao.tipo === 'carga') return []
+  const preparo = preparoDaVez(vez)
+  const lista: PedidoDeAcao[] = []
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    if (!utilizavel(tecnica, vez.personagem, vez.sistema) || papelDaTecnica(tecnica, true) === 'golpe') continue
+    const pecas = pecasDoCartao(tecnica.cartao)
+    if (pecas === null || pecas.alvo.quem !== 'si') continue
+    const pesa = custaOGolpe(tecnica.acao)
+    if (pesa && !preparo) continue
+    if (liberacao.tipo === 'acumulador' ? !ehATecnica(tecnica.cartao, liberacao.tecnica) : !poeACondicaoQueDura(pecas, liberacao.nome, pesa)) continue
+    lista.push(pedidoDaTecnica(tecnica, vez.sistema, null, [{ tokenId: vez.carta.tokenId, dano: null }], false))
+  }
+  return lista
+}
+
+/** L9 (ROB): as peças põem a condição `nome`; `pesa` = a técnica custa o golpe, e então a condição tem de durar 2 turnos ou mais. */
+function poeACondicaoQueDura(pecas: MecanicaV1, nome: string, pesa: boolean): boolean {
+  return pecas.efeitos.some((efeito) => efeito.tipo === 'selo' && mesmoNome(efeito.nome, nome) && (!pesa || typeof efeito.duracao !== 'number' || efeito.duracao >= 2))
+}
+
+/** L9 (ROB): o golpe que sobe o acumulador do golpe barrado vai na frente dos outros (a ordem do resto não muda). */
+function comOQueSobeNaFrente(vez: VezDoRobo, golpes: readonly GolpeCandidato[], referencia: Referencia): GolpeCandidato[] {
+  const sobe = (golpe: GolpeCandidato): boolean => vez.menus.some(({ tecnicas }) => tecnicas.some((tecnica) => tecnica.cartao.id === golpe.cartaoId && ehATecnica(tecnica.cartao, referencia)))
+  return [...golpes.filter(sobe), ...golpes.filter((golpe) => !sobe(golpe))]
 }
 
 /** A carta lida para o robô: a vez dela (ou o contra-ataque, com `acoes` null), o alvo que o app sugere e a sugestão. */
@@ -1301,7 +1500,11 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const invocado = abate === undefined && opcoes.invocacao ? invocadoQueCaiLogo(inimigos, invocados, noSugerido[0]?.dano ?? 0) : undefined
   const crusDoInvocado = invocado === undefined ? [] : candidatosNoAlvo(vez, invocado)
   const noInvocado = invocado === undefined ? [] : golpesNoAlvo(vez, invocado, sugestao, crusDoInvocado)
-  const golpes = abate !== undefined ? abate.golpes : noInvocado.length > 0 ? noInvocado : noSugerido
+  const escolhidos = abate !== undefined ? abate.golpes : noInvocado.length > 0 ? noInvocado : noSugerido
+  // L9 (ROB), a Esperta: o golpe barrado por um requisito em si que vale 2x o melhor de agora: o que o libera vem antes (a
+  // condição em si, o Concentrar), ou o golpe que sobe o acumulador vai na frente. Sem preparo no último golpe da vez.
+  const liberacao = opcoes.estrategia === 'esperta' && vista.golpesNaVez < GOLPES_POR_VEZ_MAX - 1 ? liberacaoDaVez(vez, escolhidos) : null
+  const golpes = liberacao?.tipo === 'acumulador' ? comOQueSobeNaFrente(vez, escolhidos, liberacao.tecnica) : escolhidos
   // B7: o andar mira o mesmo alvo dos golpes (o abate, o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
   const naVez = abate !== undefined ? { quem: abate.quem, crus: abate.crus } : invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : { quem: alvo, crus: crusDoSugerido }
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
@@ -1311,7 +1514,8 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const ajudasDaVez = !ultimo && opcoes.apoio ? ajudas(vez, golpes.length > 0) : []
   // B9b (EMQ): o dissipar puro, só a Esperta, pela opção do apoio.
   const dissiparesDaVez = !ultimo && opcoes.apoio && opcoes.estrategia === 'esperta' ? dissipares(vez) : []
-  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...dissiparesDaVez, ...ajudasDaVez]
+  const liberam = liberacao !== null && opcoes.apoio ? pedidosQueLiberam(vez, liberacao) : []
+  const preparo = ultimo ? [] : [...liberam, ...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...dissiparesDaVez, ...ajudasDaVez]
   // B7c (b): o apoio (reviver, curar, ajudar) no aliado vem antes do andar até o inimigo: fica onde alcança, ou anda até lá.
   const apoio = vez.mapa === null ? null : andarDoApoio(vez, [...reviveres, ...curasDaVez, ...ajudasDaVez])
   // L7 (MOV): nada alcança daqui: o salto até a casa de onde o melhor golpe alcança vem antes do golpe, e no lugar do andar.
@@ -1320,7 +1524,8 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const podeConcentrar = opcoes.concentrar && motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
-  const antesDoGolpe = deGraca || (emRecarga > 0 && emRecarga >= VANTAGEM_PARA_ESPERAR * (golpes[0]?.dano ?? 0))
+  // L9 (ROB): a carga que o golpe barrado pede (o requisito "Concentração N") também carrega antes do golpe.
+  const antesDoGolpe = deGraca || (podeConcentrar && liberacao?.tipo === 'carga') || (emRecarga > 0 && emRecarga >= VANTAGEM_PARA_ESPERAR * (golpes[0]?.dano ?? 0))
   return {
     golpes: [
       ...reviveres,
@@ -1704,12 +1909,25 @@ export function porQueNuncaSai(tecnica: TecnicaNoMenu, daFicha: readonly Tecnica
       return dano === null || maisForte === null || maisForte.dano <= dano ? null : `o golpe de mais dano (${maisForte.nome}) sempre ganhou dela`
     }
     case 'cura':
-      return `a cura só sai com alguém do lado abaixo de ${Math.round(VIDA_QUE_PEDE_CURA * 100)}% da vida`
+      return porQueACuraNaoSai(limpezaDe(tecnica.cartao), esperta)
     case 'dissipa':
       return 'nenhum inimigo teve condição positiva que ela tira'
     default:
       return null
   }
+}
+
+/** O motivo da cura que nunca saiu; L9 (ROB): na Esperta, pelo recurso dela (`alvosPeloRecurso`). */
+function porQueACuraNaoSai(limpeza: LimpezaAMao | null, esperta: boolean): string {
+  if (esperta && limpeza?.recurso === 'sp') return 'o SP só volta em quem não paga o golpe de mais dano da ficha'
+  if (esperta && limpeza?.recurso === 'escudo') return 'o Escudo só sai em quem está sem Escudo'
+  if (esperta && limpeza !== null && soTiraCondicoes(limpeza)) return 'ninguém do lado teve condição negativa que ela tira'
+  return `a cura só sai com alguém do lado abaixo de ${Math.round(VIDA_QUE_PEDE_CURA * 100)}% da vida`
+}
+
+/** L9 (ROB): a limpeza que não devolve recurso e só tira condições (a cura "0", sem o "só cura"). */
+function soTiraCondicoes(limpeza: LimpezaAMao): boolean {
+  return limpeza.recurso === undefined && limpeza.soCura !== true && limpeza.cura.trim() === '0'
 }
 
 /** B9b: o motivo da técnica de reação que nunca saiu (a regra de `tecnicaDaReacao`). */
@@ -1767,6 +1985,9 @@ function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: 
   if (papel === 'cura') {
     // A cura de fora da luta: sem carga guardada e sem selo somando, como no começo da luta (o mesmo corte de `curas`).
     const quanto = quantoCura(tecnica, { personagem, sistema, combate: undefined, bonus: bonusDaBatalha(undefined, '') })
+    // L9 (ROB): a Esperta usa a que só tira condições, em quem tem a negativa (`alvosPeloRecurso`).
+    const limpeza = limpezaDe(tecnica.cartao)
+    if (esperta && limpeza !== null && soTiraCondicoes(limpeza)) return null
     return quanto !== null && quanto <= 0 ? 'curaQueNaoDevolve' : null
   }
   if (papel !== null) return null
