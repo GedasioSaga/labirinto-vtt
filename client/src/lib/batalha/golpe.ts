@@ -134,7 +134,7 @@ import { danoFinal, danoQueChega, perfuracaoValida, porcentagemQuePerfura } from
 import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
-import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
+import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, quemEncantou, travaDoToken } from './condicoes'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
 import { cartaDaVez, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
@@ -1826,14 +1826,17 @@ function alvoSugerido(npc: Personagem, cena: BatalhaEmTurnos, ctx: ContextoDaMes
   const provocacao = daCarta === undefined ? null : provocacaoDe(cena.turnos.selos, daCarta.tokenId)
   const provocador = provocacao === null ? undefined : cena.turnos.cartas.find((carta) => carta.personagemId === provocacao.personagemId && carta.bando === undefined && !ctx.caidos.has(carta.tokenId))
   if (provocador !== undefined) return provocador.tokenId
-  const minhaEquipe = equipeDe(npc.id, ctx.equipes)
   const porId = new Map(ctx.personagens.map((personagem) => [personagem.id, personagem]))
+  // L6 (LAD): o encantado mira os inimigos de quem o encantou (e nunca ele).
+  const encantador = daCarta === undefined ? null : quemEncantou(cena.turnos.selos, daCarta.tokenId)
+  const peloLado = (encantador === null ? undefined : porId.get(encantador)) ?? npc
+  const minhaEquipe = equipeDe(peloLado.id, ctx.equipes)
   let melhor: { tokenId: string; proporcao: number } | null = null
   for (const carta of cena.turnos.cartas) {
-    if (carta.personagemId === null || carta.personagemId === npc.id || ctx.caidos.has(carta.tokenId)) continue
+    if (carta.personagemId === null || carta.personagemId === npc.id || carta.personagemId === peloLado.id || ctx.caidos.has(carta.tokenId)) continue
     const outro = porId.get(carta.personagemId)
     if (outro === undefined) continue
-    const inimigo = minhaEquipe === null ? outro.tipo === 'jogador' : equipeDe(outro.id, ctx.equipes)?.id !== minhaEquipe.id
+    const inimigo = minhaEquipe === null ? (peloLado.tipo === 'jogador') !== (outro.tipo === 'jogador') : equipeDe(outro.id, ctx.equipes)?.id !== minhaEquipe.id
     if (!inimigo) continue
     const proporcao = proporcaoDaVida(outro, ctx.sistema)
     if (melhor === null || proporcao < melhor.proporcao) melhor = { tokenId: carta.tokenId, proporcao }

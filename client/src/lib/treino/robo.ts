@@ -17,7 +17,7 @@ import {
   type SeloDoGolpe,
   type SeloPedido,
 } from '../batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado } from '../batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, quemEncantou } from '../batalha/condicoes'
 import { lerDano, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
@@ -35,6 +35,7 @@ import { seloSugeridoDaTecnica } from '../batalha/tiposDaHabilidade'
 import { formasNoMenu } from '../batalha/transformacao'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
 import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
+import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { pedidoComACondicao } from '../condicoes/seloResultante'
@@ -226,6 +227,15 @@ function lutadoresDePe(vista: VistaDasPassivas): Lutador[] {
   return lista
 }
 
+/**
+ * L6 do laboratório (LAD): o lado em que a vaga luta agora: o de quem a encantou ou ergueu (o "Luta por quem pôs", a mesma
+ * regra do host em `quemLutaPeloDono`), ou o dela. Quem pôs sem vaga na luta não muda nada.
+ */
+export function ladoNaLutaDaVaga<L extends string>(vagas: readonly { lado: L; personagemId: string; tokenId: string }[], selos: TurnosDaCena['selos'], vaga: { lado: L; tokenId: string }): L {
+  const encantador = quemEncantou(selos, vaga.tokenId)
+  return (encantador === null ? undefined : vagas.find((outra) => outra.personagemId === encantador)?.lado) ?? vaga.lado
+}
+
 /** Do mais ferido ao menos (empate: a ordem das vagas; `sort` é estável). */
 function doMaisFerido(lutadores: readonly Lutador[]): Lutador[] {
   return [...lutadores].sort((a, b) => a.proporcao - b.proporcao)
@@ -388,6 +398,8 @@ interface VezDoRobo {
   itens: readonly ItemDoRobo[]
   /** B5 (`reviver`): os aliados caídos (vida 0), na ordem das vagas. */
   caidos: readonly Lutador[]
+  /** L6 (LAD, `reviver`): os inimigos caídos, para o Erguer. */
+  caidosInimigos: readonly Lutador[]
   /** B5 (`imbuir`): a resposta do "Imbuir?" que vai em cada golpe; `undefined` = "Não" (sem resposta). */
   imbuir: RespostasDoPedido | undefined
 }
@@ -645,14 +657,17 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
  * antes de tudo na vez: um aliado de volta vale mais que a cura de quem está de pé. O custo e a ação, a regra confere.
  */
 function revives(vez: VezDoRobo): PedidoDeAcao[] {
-  const caido = vez.caidos[0]
-  if (caido === undefined) return []
   const { personagem, sistema } = vez
-  const alvos: readonly PedidoDeAlvo[] = [{ tokenId: caido.vaga.tokenId, dano: null }]
   const lista: PedidoDeAcao[] = []
   for (const tecnica of tecnicasDeApoio(vez)) {
-    if (utilizavel(tecnica, personagem, sistema) && temReviver(tecnica.cartao)) lista.push(pedidoDaTecnica(tecnica, sistema, null, alvos, false))
+    if (!utilizavel(tecnica, personagem, sistema) || !temReviver(tecnica.cartao)) continue
+    // L6 (LAD): o Erguer (o reviver com o "Luta por quem pôs") vai no inimigo caído; o reviver de sempre, no aliado.
+    const caido = seloQueEncanta(vez, tecnica.cartao) ? vez.caidosInimigos[0] : vez.caidos[0]
+    if (caido !== undefined) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: caido.vaga.tokenId, dano: null }], false))
   }
+  const caido = vez.caidos[0]
+  if (caido === undefined) return lista
+  const alvos: readonly PedidoDeAlvo[] = [{ tokenId: caido.vaga.tokenId, dano: null }]
   for (const item of vez.itens) {
     if (utilizavel(item.tecnica, personagem, sistema) && temReviver(item.tecnica.cartao)) lista.push(pedidoDoItem(item, alvos))
   }
@@ -743,6 +758,23 @@ function seloQueApressa(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolea
   return acoes !== undefined && ((acoes.simples ?? 0) > 0 || (acoes.bonus ?? 0) > 0 || (acoes.mov ?? 0) > 0)
 }
 
+/** L6 do laboratório (LAD): a técnica põe a condição com o "Luta por quem pôs" (o Encantar, o Erguer), lida como a store a lê. */
+function seloQueEncanta(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolean {
+  const selo = seloQueOGolpePoe(cartao, vez.sistema)
+  return selo !== null && pedidoComACondicao(selo, vez.catalogo, vez.personagem.id).regras?.bloqueios?.includes('lutaPorQuemPos') === true
+}
+
+/** L6 (LAD): o maior dano fixo entre as técnicas da ficha (o "que mais bate" do Encantar); fórmula com atributo conta 0. */
+function golpeMaisForteDaFicha(personagem: Personagem): number {
+  let maior = 0
+  for (const cartao of personagem.abas[ABA_DAS_TECNICAS] ?? []) {
+    const base = pecasDoCartao(cartao)?.dano?.base
+    const valor = base === undefined ? 0 : 'fixo' in base ? base.fixo : 'formula' in base ? Number(base.formula) : 0
+    if (Number.isFinite(valor)) maior = Math.max(maior, valor)
+  }
+  return maior
+}
+
 function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   const { personagem, sistema, turnos, eu } = vez
   const preparo = rodadaDePreparo(turnos.rodada)
@@ -762,11 +794,15 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
     if (custaOGolpe(tecnica.acao) && !preparo) continue
     const guarda = papel === 'ajuda' && seloQueGuarda(vez, tecnica.cartao)
     const apressa = papel === 'ajuda' && seloQueApressa(vez, tecnica.cartao)
-    if (haGolpe && !guarda && !apressa && !ajudaComEfeito(tecnica.cartao, sistema)) continue
+    // L6 (LAD): o Encantar vale a vez (um inimigo a menos e um colega a mais), com 2 ou mais inimigos de pé: o último não teria em quem bater.
+    const encanta = papel === 'debuff' && vez.inimigos.length >= 2 && seloQueEncanta(vez, tecnica.cartao)
+    if (haGolpe && !guarda && !apressa && !encanta && !ajudaComEfeito(tecnica.cartao, sistema)) continue
     const nomeDoSelo = seloQueFica(tecnica.cartao, sistema)
     if (nomeDoSelo === null && (!abrindo || tecnica.tempo.tipo === 'livre')) continue
     const nosAliados = pecasDoCartao(tecnica.cartao)?.alvo.quem === 'aliados'
-    const candidatos = papel === 'debuff' ? vez.inimigos : guarda || apressa ? colegas : nosAliados ? [...meus, ...colegas] : meus
+    // L6 (LAD): o Encantar vai no inimigo de pé que mais bate.
+    const queMaisBate = encanta ? [...vez.inimigos].sort((a, b) => golpeMaisForteDaFicha(b.copia) - golpeMaisForteDaFicha(a.copia)) : vez.inimigos
+    const candidatos = papel === 'debuff' ? queMaisBate : guarda || apressa ? colegas : nosAliados ? [...meus, ...colegas] : meus
     const alvo = candidatos.find((lutador) => !temOSelo(turnos, lutador.vaga.tokenId, tecnica.cartao.id, nomeDoSelo))
     if (alvo !== undefined) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
   }
@@ -834,7 +870,10 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
   const personagem = vista.personagens.find((candidato) => candidato.id === carta.personagemId)
   if (minhaVaga === undefined || personagem === undefined || !dePe(personagem, sistema)) return null
   const naLuta = doMaisFerido(lutadoresDePe(vista))
-  const inimigos = naLuta.filter((lutador) => lutador.vaga.lado !== minhaVaga.lado)
+  // L6 (LAD): o encantado e o erguido lutam pelo lado de quem os pôs; os outros, idem, pelo lado deles agora.
+  const ladoDe = (vaga: VagaDaLuta): VagaDaLuta['lado'] => ladoNaLutaDaVaga(vista.vagas, turnos.selos, vaga)
+  const meuLado = ladoDe(minhaVaga)
+  const inimigos = naLuta.filter((lutador) => ladoDe(lutador.vaga) !== meuLado)
   // O alvo e o golpe que o app sugere para o NPC (a escolha do painel do mestre), sobre as equipes da luta.
   const sugestao = sugestaoParaNpc(
     personagem,
@@ -867,26 +906,28 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     bonus,
     menus,
     eu: naLuta.find((lutador) => lutador.vaga.tokenId === carta.tokenId),
-    aliados: naLuta.filter((lutador) => lutador.vaga.lado === minhaVaga.lado),
+    aliados: naLuta.filter((lutador) => ladoDe(lutador.vaga) === meuLado),
     inimigos,
     golpesNaVez: vista.golpesNaVez,
     catalogo: vista.catalogo ?? [],
     opcoes,
     itens: opcoes.consumiveis ? itensDoRobo(personagem, sistema, combate, acoes, bonus) : [],
-    caidos: opcoes.reviver ? aliadosCaidos(vista, minhaVaga.lado) : [],
+    caidos: opcoes.reviver ? caidosDoLado(vista, (lado) => lado === meuLado) : [],
+    // L6 (LAD): os inimigos caídos, para o Erguer (o reviver que põe o "Luta por quem pôs"), pela mesma opção.
+    caidosInimigos: opcoes.reviver ? caidosDoLado(vista, (lado) => lado !== meuLado) : [],
     imbuir: opcoes.imbuir ? respostaDoImbuir(personagem, sistema, turnos, custoDoGolpeMaisForte(menus, personagem, sistema)) : undefined,
   }
   return { vez, alvo, sugestao }
 }
 
-/** B5 (`reviver`): os aliados caídos (vida 0 ou menos), com carta na ordem, na ordem das vagas. */
-function aliadosCaidos(vista: VistaDoRobo, lado: VagaDaLuta['lado']): Lutador[] {
+/** B5 (`reviver`): os caídos (vida 0 ou menos) do lado que `doLado` aceita, com carta na ordem, na ordem das vagas. L6 (LAD): o lado de agora. */
+function caidosDoLado(vista: VistaDoRobo, doLado: (lado: VagaDaLuta['lado']) => boolean): Lutador[] {
   const recurso = recursoDeVida(vista.sistema)
   if (recurso === null) return []
   const naOrdem = new Set(vista.turnos.cartas.map((carta) => carta.tokenId))
   const lista: Lutador[] = []
   for (const vaga of vista.vagas) {
-    if (vaga.lado !== lado || !naOrdem.has(vaga.tokenId)) continue
+    if (!doLado(ladoNaLutaDaVaga(vista.vagas, vista.turnos.selos, vaga)) || !naOrdem.has(vaga.tokenId)) continue
     const copia = vista.personagens.find((personagem) => personagem.id === vaga.personagemId)
     const vida = copia === undefined ? null : vidaDoPersonagem(copia, recurso)
     if (copia !== undefined && vida !== null && vida.atual <= 0) lista.push({ vaga, copia, vida, proporcao: 0 })

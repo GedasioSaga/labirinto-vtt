@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import { cartaDaVez } from '../batalha/turnos'
-import { bastiaoProvocador, cleriga, comAs, inspirarPressa, provocar, PROVOCADO_LEVE, rosa, SISTEMA_DO_LABORATORIO, brakka } from '../laboratorio/personas.testkit'
+import { bastiaoProvocador, cleriga, comAs, encantar, erguer, inspirarPressa, morvath, provocar, PROVOCADO_LEVE, recruta, rosa, SISTEMA_DO_LABORATORIO, brakka, yume } from '../laboratorio/personas.testkit'
 import type { Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -99,4 +99,63 @@ describe('L6 do laboratório: o robô e o controle', () => {
     expect(vezesComPressa).toBeGreaterThan(0)
     expect(maisSimples).toBeGreaterThan(0)
   }, 120_000)
+
+  it('LAD: o robô encanta e ergue; o encantado bate no antigo colega e volta no prazo, o erguido luta pelo Morvath; o placar fecha', () => {
+    const LUTAS_DO_LAD = 20
+    const yumeQueEncanta = comAs(yume.ficha, [encantar(yume.ficha)])
+    const morvathQueErgue = comAs(morvath.ficha, [erguer(morvath.ficha)])
+    const ladoA = ['Yume', 'Morvath']
+    const ladoB = ['Rosa', 'Brakka', 'Recruta']
+    const vidaDe = (luta: LutaEmAndamento, nomes: readonly string[]): number => nomes.reduce((soma, nome) => soma + hpDe(luta, nome), 0)
+    const placar = { a: 0, b: 0, outros: 0 }
+    const conta = { encantar: 0, erguer: 0, vezesEncantado: 0, tirouDeAEncantado: 0, tirouDeBEncantado: 0, voltas: 0, vezesErguido: 0, tirouDeAErguido: 0 }
+    for (let n = 0; n < LUTAS_DO_LAD; n++) {
+      const lutadores = lutadoresDe([{ ficha: yumeQueEncanta, lado: 'a' }, { ficha: morvathQueErgue, lado: 'a' }, { ficha: rosa.ficha, lado: 'b' }, { ficha: brakka.ficha, lado: 'b' }, { ficha: recruta.ficha, lado: 'b' }])
+      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+      const jaEncantados = new Set<string>()
+      while (luta.resumo() === null) {
+        const encantado = vezDeComSelo(luta, null, 'Encantado')
+        const erguido = vezDeComSelo(luta, null, 'Erguido')
+        const vez = cartaDaVez(luta.cena().turnos)
+        const antes = { a: vidaDe(luta, ladoA), b: vidaDe(luta, ladoB) }
+        luta.passo()
+        const tirouDeA = Math.max(0, antes.a - vidaDe(luta, ladoA))
+        if (encantado !== null && vez !== null) {
+          jaEncantados.add(vez.tokenId)
+          conta.vezesEncantado++
+          conta.tirouDeAEncantado += tirouDeA
+          conta.tirouDeBEncantado += Math.max(0, antes.b - vidaDe(luta, ladoB))
+        } else if (erguido !== null) {
+          conta.vezesErguido++
+          conta.tirouDeAErguido += tirouDeA
+        }
+        // O prazo: o encantado de antes sem o Encantado volta ao lado dele (o lado sai do selo, `quemLutaPeloDono`).
+        const selos = luta.cena().turnos.selos ?? []
+        for (const tokenId of jaEncantados) {
+          if (selos.some((umSelo) => umSelo.tokenId === tokenId && umSelo.nome.startsWith('Encantado'))) continue
+          jaEncantados.delete(tokenId)
+          conta.voltas++
+        }
+      }
+      const resumo = luta.resumo()
+      if (resumo === null) throw new Error('a luta não acabou')
+      conta.encantar += resumo.registro.filter((linha) => linha.includes('Encantar')).length
+      conta.erguer += resumo.registro.filter((linha) => /Erguer(?! Esqueleto)/.test(linha)).length
+      if (resumo.fim.tipo === 'vitoria') placar[resumo.fim.vencedor]++
+      else placar.outros++
+    }
+    expect(conta.encantar).toBeGreaterThan(0)
+    expect(conta.erguer).toBeGreaterThan(0)
+    // Encantado: não tira vida do lado da Yume e bate no antigo colega; no prazo, o Encantado sai e ele volta ao lado dele.
+    expect(conta.vezesEncantado).toBeGreaterThan(0)
+    expect(conta.tirouDeAEncantado).toBe(0)
+    expect(conta.tirouDeBEncantado).toBeGreaterThan(0)
+    expect(conta.voltas).toBeGreaterThan(0)
+    // Erguido: luta pelo Morvath até o fim (nunca tira vida do lado dele).
+    expect(conta.vezesErguido).toBeGreaterThan(0)
+    expect(conta.tirouDeAErguido).toBe(0)
+    // O placar fecha: as 20 lutas acabam, e o tempo não leva nenhuma (o lado do erguido não fica "de pé" só com ele).
+    expect(placar.a + placar.b + placar.outros).toBe(LUTAS_DO_LAD)
+    expect(placar.outros).toBe(0)
+  }, 300_000)
 })

@@ -444,7 +444,8 @@ export function traduzirCondicao(condicao: CondicaoMontada, pedido: PedidoDaCond
   // Agarrão completo (partes 2 a 5): o laço e o teste resistido também pedem quem pôs.
   const resistido = condicao.saidas.some((saida) => (saida.tipo === 'teste' || saida.tipo === 'pagar') && saida.contra !== undefined)
   // L6 (PRO): o Provocar, forte ("Só mira quem pôs") ou leve (o Ataca com "contra quem não é quem pôs"), também.
-  const provoca = juntado.bloqueios.has('soMiraQuemPos') || (regras.atacaCom ?? []).some((ataque) => ataque.naoQuemPos === true)
+  // L6 (LAD): o "Luta por quem pôs" (o Encantar e o Erguer) precisa saber de que lado lutar.
+  const provoca = juntado.bloqueios.has('soMiraQuemPos') || juntado.bloqueios.has('lutaPorQuemPos') || (regras.atacaCom ?? []).some((ataque) => ataque.naoQuemPos === true)
   if (quemPos !== undefined && (regras.contaNaVezDeQuemPos === true || regras.umAlvo === true || regras.guarda !== undefined || regras.agarra !== undefined || resistido || provoca)) selo.posPor = quemPos
   selo.regras = regras
   return selo

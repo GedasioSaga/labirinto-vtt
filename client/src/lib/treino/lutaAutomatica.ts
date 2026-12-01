@@ -7,10 +7,10 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
 import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
-import { fimDaLuta, type FimDaLuta, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
+import { fimDaLuta, type FimDaLuta, type MesaParaOFim, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
-import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
+import { contraDoRobo, jogadaDoRobo, ladoNaLutaDaVaga, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
 import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
@@ -176,7 +176,18 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     return cena
   }
   const relogio = (): RelogioDaLuta => ({ rodada: cenaDeAgora().turnos.rodada, passos })
-  let fim = fimDaLuta(mesa, relogio(), tetos)
+  // L6 do laboratório (LAD): o fim conta cada um pelo lado em que luta agora (o encantado e o erguido, pelo de quem os pôs):
+  // o lado que só tem de pé o erguido do outro já perdeu, e a luta não corre até o teto de tempo.
+  const mesaDoFim: MesaParaOFim<L> = {
+    vagas: () => {
+      const vagas = mesa.vagas()
+      const selos = loja.getState().cenas[CENA_DO_TREINO]?.turnos.selos
+      return selos === undefined || selos.length === 0 ? vagas : vagas.map((vaga) => ({ ...vaga, lado: ladoNaLutaDaVaga(vagas, selos, vaga) }))
+    },
+    personagens: () => mesa.personagens(),
+    sistema: () => mesa.sistema(),
+  }
+  let fim = fimDaLuta(mesaDoFim, relogio(), tetos)
 
   const golpesNaVez = (chave: string): number => (golpesDaVez !== null && golpesDaVez.chave === chave ? golpesDaVez.golpes : 0)
 
@@ -296,7 +307,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
     const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? jogar(vista)
     passos += 1
-    fim = fimDaLuta(mesa, relogio(), tetos)
+    fim = fimDaLuta(mesaDoFim, relogio(), tetos)
     return feito
   }
 

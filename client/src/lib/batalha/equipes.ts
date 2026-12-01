@@ -1,4 +1,5 @@
 import type { Personagem } from '../personagem'
+import { lutamPorQuemPos } from './condicoes'
 
 /**
  * EQUIPES (decisão 1 de docs/planos/batalha-one-piece-2026-10-30.md; Q2 e Q5
@@ -131,10 +132,21 @@ export interface LadosDaBatalha {
  * outro lado" e escondia o inimigo entre os aliados. Todo `LadosDaBatalha`
  * montado a partir dos turnos lê daqui.
  */
-export function quemLutaPeloDono(turnos: { invocados?: readonly FichaPeloDono[]; companions?: readonly FichaPeloDono[] }): readonly FichaPeloDono[] {
+export function quemLutaPeloDono(turnos: QuemLutaNosTurnos): readonly FichaPeloDono[] {
   const invocados = turnos.invocados ?? []
   const companions = turnos.companions ?? []
-  return companions.length === 0 ? invocados : [...invocados, ...companions]
+  // L6 do laboratório (LAD): quem tem o "Luta por quem pôs" (o Encantar, o Erguer) vem primeiro: vale sobre o dono de sempre.
+  const encantados = lutamPorQuemPos(turnos.selos, [...(turnos.cartas ?? []), ...invocados])
+  const pelosDonos = companions.length === 0 ? invocados : [...invocados, ...companions]
+  return encantados.length === 0 ? pelosDonos : [...encantados, ...pelosDonos]
+}
+
+/** O que `quemLutaPeloDono` lê dos turnos: os invocados, os companions e, para o "Luta por quem pôs", os selos e as cartas. */
+interface QuemLutaNosTurnos {
+  invocados?: readonly (FichaPeloDono & { tokenId: string })[]
+  companions?: readonly FichaPeloDono[]
+  selos?: Parameters<typeof lutamPorQuemPos>[0]
+  cartas?: readonly { tokenId: string; personagemId: string | null }[]
 }
 
 /**

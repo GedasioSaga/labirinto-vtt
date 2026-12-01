@@ -299,4 +299,35 @@ export function inspirarPressa(dono: Personagem): CartaoDaFicha {
 const bastiaoProvocadorBase = base('Bastião Provocador', { resistencia: 60, agilidade: 10 }, 700)
 export const bastiaoProvocador: PersonaDoLaboratorio = { ficha: comAs(bastiaoProvocadorBase, [golpeLivre('Golpe de Escudo', bastiaoProvocadorBase, 40), provocar(bastiaoProvocadorBase)]), estilo: 'tanque (o Provocar)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha]
+/**
+ * L6 (LAD): o Encantado e o Erguido criados na técnica, com o bloqueio "Luta por quem pôs" (quem tem fica do lado de quem
+ * pôs). O Encantado dura 2 turnos; o Erguido, até o mestre tirar (a batalha inteira).
+ */
+export const ENCANTADO: CondicaoNaHabilidade = {
+  nome: 'Encantado',
+  cor: '#b05fc4',
+  simbolo: 'gota',
+  tipo: 'negativa',
+  pecas: [{ tipo: 'bloqueio', itens: { lutaPorQuemPos: true } }],
+  prazo: { modo: 'turnos', n: 2, deNovo: 'renova' },
+  saidas: [],
+}
+export const ERGUIDO: CondicaoNaHabilidade = { ...ENCANTADO, nome: 'Erguido', cor: '#5f6b7a', prazo: { modo: 'batalha', deNovo: 'renova' } }
+
+/** O Encantar da Yume (L6, LAD): o modelo Debuff (Ação Simples, recarga 2), sem custo, não erra, até 12 casas, com o Encantado. */
+export function encantar(dono: Personagem): CartaoDaFicha {
+  const cartao = tecnica('Encantar', dono, (debuff) => ({ ...debuff, custos: [], alvo: { ...debuff.alvo, alcance: 12 }, teste: { tipo: 'naoErra' }, efeitos: [{ tipo: 'selo', nome: ENCANTADO.nome, duracao: 2, propria: ENCANTADO }] }), 'debuff')
+  // O Tipo escrito ("Debuff") sai das peças, como o Salvar do editor grava: é por ele que o robô a lê como Debuff.
+  return cartao.mecanica === undefined ? cartao : { ...cartao, campos: camposComTextoGerado(cartao.campos, cartao.mecanica, SISTEMA_DO_LABORATORIO, 'tecnica') }
+}
+
+/** O Erguer do Morvath (L6, LAD): o modelo Reviver (25% da vida, 1 vez por batalha), sem custo, no INIMIGO caído, com o Erguido. */
+export function erguer(dono: Personagem): CartaoDaFicha {
+  return tecnica('Erguer', dono, (reviver) => ({ ...reviver, custos: [], alvo: { ...reviver.alvo, quem: 'inimigos', alcance: 12 }, efeitos: [...reviver.efeitos, { tipo: 'selo', nome: ERGUIDO.nome, duracao: 'ateTirar', propria: ERGUIDO }] }), 'reviver')
+}
+
+// L6 (LAD): a Yume da jornada da Arena com o Encantar. Outro nome e fora das PERSONAS: a Yume de sempre não muda.
+const yumeEncantadoraBase = base('Yume Encantadora', { carisma: 50, agilidade: 40 }, 450)
+export const yumeEncantadora: PersonaDoLaboratorio = { ficha: comAs(yumeEncantadoraBase, [golpeLivre('Lâmina Ilusória', yumeEncantadoraBase, 25, 12), encantar(yumeEncantadoraBase)]), estilo: 'ilusionista (o Encantar)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha]

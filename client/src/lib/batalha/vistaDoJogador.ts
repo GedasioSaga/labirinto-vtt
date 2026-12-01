@@ -1,6 +1,6 @@
 import type { GrupoNaEscolha } from '../caracteristicas/companions'
 import { idsOcultos } from '../habilidadeOculta'
-import { acoesDosSelos, porcentoDoDeslocamento, provocacaoDe, tipoDoSelo } from './condicoes'
+import { acoesDosSelos, comandadaPeloMestre, porcentoDoDeslocamento, provocacaoDe, tipoDoSelo } from './condicoes'
 import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
 import { PILHAS_MAX, PILHAS_MIN, type TipoDaCondicao } from '../condicoes/modelo'
 import { etiquetasDaFicha } from './etiquetas'
@@ -1163,7 +1163,8 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const visivel = (carta: CartaDaOrdem): boolean => idNoFio.has(carta.id)
   const daVez = cartaDaVez(turnos)
   const vezVisivel = daVez !== null && visivel(daVez)
-  const minhaVez = daVez !== null && ctx.meusTokens.has(daVez.tokenId)
+  // L6 (LAD): a vez do PJ encantado por outro não é dele (o mestre comanda até o prazo; o host recusa o pedido, `podePedirAcao`).
+  const minhaVez = daVez !== null && ctx.meusTokens.has(daVez.tokenId) && !comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens)
   const proxima = proximaCarta(turnos, caidos, visivel)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))
   const registro = registroParaJogador(cena.registro, {

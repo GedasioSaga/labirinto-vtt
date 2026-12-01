@@ -313,6 +313,7 @@ const MOTIVO_DO_BLOQUEIO: Readonly<Record<BloqueioDaCondicao, string>> = {
   soSimples: 'só usa ação simples (sem Completa nem Bônus)',
   naoAlvo: 'não pode ser alvo de golpe',
   soMiraQuemPos: 'só mira quem pôs',
+  lutaPorQuemPos: 'luta do lado de quem pôs',
 }
 
 /** L6 (PRO): o selo de quem bate, com quem pôs (o Ataca com "contra quem não é quem pôs"). */
@@ -353,6 +354,44 @@ export function motivoDoProvocado(selos: readonly SeloQueProvoca[] | undefined, 
   const provocacao = provocacaoDe(selos, quemMiraTokenId)
   if (provocacao === null || provocacao.personagemId === alvoPersonagemId) return null
   return motivoDaProvocacao(provocacao, nomeDe(provocacao.personagemId))
+}
+
+/**
+ * L6 do laboratório (LAD, o Encantar e o Erguer): o personagem por quem a ficha `tokenId` luta agora (o 1º selo dela com o
+ * bloqueio "Luta por quem pôs" e quem pôs); `null` = luta pelo lado de sempre. Posta pelo mestre (sem quem pôs), não troca.
+ */
+export function quemEncantou(selos: readonly SeloQueProvoca[] | undefined, tokenId: string): string | null {
+  for (const selo of selos ?? []) {
+    if (selo.tokenId === tokenId && selo.posPor !== undefined && seloComBloqueio(selo, 'lutaPorQuemPos')) return selo.posPor
+  }
+  return null
+}
+
+/**
+ * L6 (LAD): a ficha `tokenId` está encantada (ou erguida) por alguém que não é de `meusPersonagens`: o mestre comanda a vez
+ * dela até o prazo (o PJ encantado não age pelo jogador; no fim do prazo, volta a ele). Posta pelo próprio jogador, segue dele.
+ */
+export function comandadaPeloMestre(selos: readonly SeloQueProvoca[] | undefined, tokenId: string, meusPersonagens: ReadonlySet<string>): boolean {
+  const encantador = quemEncantou(selos, tokenId)
+  return encantador !== null && !meusPersonagens.has(encantador)
+}
+
+/**
+ * L6 (LAD): quem luta por quem pôs, no formato do invocado (`quemLutaPeloDono` em equipes.ts): o personagem da ficha com o
+ * "Luta por quem pôs" conta como do lado de quem pôs enquanto o selo durar. A ficha é achada pela carta ou pelo invocado.
+ */
+export function lutamPorQuemPos(
+  selos: readonly SeloQueProvoca[] | undefined,
+  fichas: readonly { tokenId: string; personagemId: string | null }[],
+): { personagemId: string; donoPersonagemId: string }[] {
+  const lista: { personagemId: string; donoPersonagemId: string }[] = []
+  for (const selo of selos ?? []) {
+    const dono = quemEncantou([selo], selo.tokenId)
+    const personagemId = dono === null ? null : (fichas.find((ficha) => ficha.tokenId === selo.tokenId)?.personagemId ?? null)
+    if (dono === null || personagemId === null || personagemId === dono || lista.some((ja) => ja.personagemId === personagemId)) continue
+    lista.push({ personagemId, donoPersonagemId: dono })
+  }
+  return lista
 }
 
 /**

@@ -383,6 +383,13 @@ export const COBERTURA_DOS_BLOQUEIOS = {
    * caso: a Rosa provocada pelo Bastião Provocador não tira vida da Clériga e bate nele (`lib/treino/roboDoControle.test.ts`).
    */
   soMiraQuemPos: SEMPRE,
+  /**
+   * L6 do laboratório (LAD, o Encantar e o Erguer): quem tem luta do lado de quem pôs (`quemLutaPeloDono` no host; o robô e
+   * o fim da luta pelo `ladoNaLutaDaVaga`). O robô encanta o inimigo que mais bate (com a opção `apoio`) e ergue o inimigo
+   * caído (com a `reviver`). O caso: a Yume encanta, o Morvath ergue, e o placar das 20 lutas fecha
+   * (`lib/treino/roboDoControle.test.ts`).
+   */
+  lutaPorQuemPos: SEMPRE,
 } satisfies Record<BloqueioDaCondicao, Cobertura>
 
 /**

@@ -91,6 +91,7 @@ export const FRASE_DO_BLOQUEIO: Readonly<Record<BloqueioDaCondicao, string>> = {
   soSimples: 'só usa ação simples',
   naoAlvo: 'não pode ser alvo de golpe',
   soMiraQuemPos: 'só mira quem pôs (golpe de alvo escolhido)',
+  lutaPorQuemPos: 'luta do lado de quem pôs',
 }
 
 const SEM_NOME = 'condição apagada'

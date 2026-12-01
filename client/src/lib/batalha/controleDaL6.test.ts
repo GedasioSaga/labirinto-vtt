@@ -9,10 +9,14 @@
 import { describe, expect, it } from 'vitest'
 import type { CondicaoMontada, CondicaoNaHabilidade } from '../condicoes/modelo'
 import { traduzirCondicao } from '../condicoes/traducao'
-import { LENTIDAO, PRESSA, PROVOCADO, PROVOCADO_LEVE } from '../laboratorio/personas.testkit'
+import { brakka, ENCANTADO, ERGUIDO, erguer, LENTIDAO, morvath, PRESSA, PROVOCADO, PROVOCADO_LEVE, rosa, SISTEMA_DO_LABORATORIO, yume } from '../laboratorio/personas.testkit'
+import type { Personagem } from '../personagem'
 import { acoesDaVez } from './acoes'
 import type { SeloDaBatalha } from './combate'
 import { acoesDosSelos, motivoDoProvocado, vantagemDaReacao } from './condicoes'
+import { aliadosNaLuta, ladoNaBatalha, quemLutaPeloDono, type Equipe } from './equipes'
+import { sugestaoParaNpc } from './golpe'
+import { turnosVazios } from './turnos'
 
 const BASTIAO = 'p_bastiao'
 const CLERIGA = 'p_cleriga'
@@ -54,5 +58,51 @@ describe('L6 do laboratório: Provocar e Ações na vez no motor', () => {
     expect(comLentidao.bonus).toEqual({ usadas: 0, total: 0 })
     // Sem condição, as de sempre.
     expect(acoesDaVez(undefined, extras, null, 2).bonus).toEqual({ usadas: 0, total: 1 })
+  })
+})
+
+describe('L6 do laboratório: Lutar por quem usou (LAD) no motor', () => {
+  const YUME = 'p_yume'
+  const ROSA = 'p_rosa'
+  const BRAKKA = 'p_brakka'
+  const personagens: Personagem[] = [
+    { ...yume.ficha, id: YUME, tipo: 'npc' },
+    { ...rosa.ficha, id: ROSA, tipo: 'npc' },
+    { ...brakka.ficha, id: BRAKKA, tipo: 'npc', recursos: { ...brakka.ficha.recursos, hp: 300 } },
+  ]
+  const equipes: Equipe[] = [
+    { id: 'eq_a', nome: 'A', cor: '#3f7fbf', membros: [YUME] },
+    { id: 'eq_b', nome: 'B', cor: '#c0533a', membros: [ROSA, BRAKKA] },
+  ]
+  const cartas = [YUME, ROSA, BRAKKA].map((id) => ({ id: `carta_${id}`, tokenId: `tok_${id}`, personagemId: id }))
+  const ctx = { personagens, sistema: SISTEMA_DO_LABORATORIO, equipes, caidos: new Set<string>() }
+
+  it('o Encantado da Yume põe a Rosa do lado dela (aliados e alvo sugerido); sem o selo, ou posto pelo mestre, ela volta', () => {
+    const turnos = { ...turnosVazios(), cartas, selos: [selo(ENCANTADO, `tok_${ROSA}`, YUME)] }
+    const lados = { equipes, personagens, invocados: quemLutaPeloDono(turnos) }
+    expect(ladoNaBatalha(ROSA, lados)).toBe('eq_a')
+    expect([...aliadosNaLuta(ROSA, [YUME, ROSA, BRAKKA], lados)]).toEqual([YUME])
+    // O alvo sugerido da Rosa encantada é o Brakka (o antigo colega), não a Yume.
+    expect(sugestaoParaNpc(personagens[1], { turnos, registro: [], regras: null }, ctx).alvoTokenId).toBe(`tok_${BRAKKA}`)
+    // O prazo acabou (o selo saiu): volta ao lado dela. Posto pelo mestre (sem quem pôs), ninguém troca de lado.
+    expect(ladoNaBatalha(ROSA, { equipes, personagens, invocados: quemLutaPeloDono({ ...turnos, selos: [] }) })).toBe('eq_b')
+    expect(ladoNaBatalha(ROSA, { equipes, personagens, invocados: quemLutaPeloDono({ ...turnos, selos: [selo(ENCANTADO, `tok_${ROSA}`)] }) })).toBe('eq_b')
+  })
+
+  it('o Erguer do Morvath monta no editor (o reviver no inimigo caído com o Erguido) e o Erguido luta por quem usou', () => {
+    const cartao = erguer(morvath.ficha)
+    expect(cartao.nome).toBe('Erguer')
+    const turnos = { ...turnosVazios(), cartas, selos: [selo(ERGUIDO, `tok_${BRAKKA}`, YUME)] }
+    expect(ladoNaBatalha(BRAKKA, { equipes, personagens, invocados: quemLutaPeloDono(turnos) })).toBe('eq_a')
+  })
+
+  it('PRO (sobra da L6a): o alvo sugerido da Rosa provocada é quem provocou, mesmo com outro mais ferido', () => {
+    const turnos = { ...turnosVazios(), cartas, selos: [selo(PROVOCADO, `tok_${YUME}`, BRAKKA)] }
+    // A Yume provocada pelo Brakka inteiro (600 de 600) e a Rosa ferida (100 de 450): sem a provocação, a Rosa (a mais ferida).
+    const semProvocacao = { ...turnos, selos: [] }
+    const brakkaInteiro = personagens.map((umPersonagem) => (umPersonagem.id === BRAKKA ? { ...umPersonagem, recursos: { ...umPersonagem.recursos, hp: 600 } } : umPersonagem))
+    const rosaFerida = brakkaInteiro.map((umPersonagem) => (umPersonagem.id === ROSA ? { ...umPersonagem, recursos: { ...umPersonagem.recursos, hp: 100 } } : umPersonagem))
+    expect(sugestaoParaNpc(rosaFerida[0], { turnos: semProvocacao, registro: [], regras: null }, { ...ctx, personagens: rosaFerida }).alvoTokenId).toBe(`tok_${ROSA}`)
+    expect(sugestaoParaNpc(rosaFerida[0], { turnos, registro: [], regras: null }, { ...ctx, personagens: rosaFerida }).alvoTokenId).toBe(`tok_${BRAKKA}`)
   })
 })

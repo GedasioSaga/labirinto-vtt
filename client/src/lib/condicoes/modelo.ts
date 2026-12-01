@@ -82,12 +82,13 @@ export const FAMILIAS_DA_CONDICAO: readonly FamiliaDaPecaDaCondicao[] = ['vez', 
 
 /**
  * O que quem está com a condição não pode fazer (`BLOQUEIOS` do protótipo). L6 do laboratório (PRO): `soMiraQuemPos` = o
- * Provocar forte: o golpe de alvo escolhido (não a área, não a ajuda) só mira quem pôs a condição.
+ * Provocar forte: o golpe de alvo escolhido (não a área, não a ajuda) só mira quem pôs a condição. L6 (LAD): `lutaPorQuemPos`
+ * = o Encantar e o Erguer: enquanto durar, quem tem luta do lado de quem pôs (`lutamPorQuemPos`, lido por `quemLutaPeloDono`).
  */
-export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDesvia' | 'naoMove' | 'naoTecnica' | 'soSimples' | 'naoAlvo' | 'soMiraQuemPos'
+export type BloqueioDaCondicao = 'perdeVez' | 'naoReage' | 'reageDesv' | 'naoDesvia' | 'naoMove' | 'naoTecnica' | 'soSimples' | 'naoAlvo' | 'soMiraQuemPos' | 'lutaPorQuemPos'
 
 /** Os bloqueios na ordem da tela e da frase. */
-export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez', 'naoReage', 'reageDesv', 'naoDesvia', 'naoMove', 'naoTecnica', 'soSimples', 'naoAlvo', 'soMiraQuemPos']
+export const BLOQUEIOS_DA_CONDICAO: readonly BloqueioDaCondicao[] = ['perdeVez', 'naoReage', 'reageDesv', 'naoDesvia', 'naoMove', 'naoTecnica', 'soSimples', 'naoAlvo', 'soMiraQuemPos', 'lutaPorQuemPos']
 
 /** L6 do laboratório (ACO): as ações da vez que a peça Ações na vez muda. */
 export type AcaoDaVezDaCondicao = 'simples' | 'bonus' | 'mov'

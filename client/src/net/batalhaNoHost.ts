@@ -4,6 +4,7 @@ import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { aliadosDe, type Equipe } from '../lib/batalha/equipes'
 import type { BatalhaEmTurnos, PonteDaBatalha, TelaDoPedido, VezEsperada } from '../lib/batalha/ponte'
 import { podeDesfazer } from '../lib/batalha/registro'
+import { comandadaPeloMestre } from '../lib/batalha/condicoes'
 import { cartaDaVez, type AutorDaAcao } from '../lib/batalha/turnos'
 import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { efeitosParaJogador, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
@@ -569,7 +570,8 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const daVez = cartaDaVez(cena.turnos)
     // Conserto das fichas F1 (bug 8): toda ficha da vez que a tela dele mostra como "sua vez" age (a dele, a emprestada, o NPC
     // que ele controla), a mesma regra do `minhaVez` do recorte e do Passar a vez. A store confere a regra da ficha (`podeAgir`).
-    return daVez !== null && daVez.id === vez.cartaId && cena.turnos.rodada === vez.rodada && lugar.meusTokens.has(daVez.tokenId)
+    // L6 (LAD): o PJ encantado por outro é do mestre até o prazo (`comandadaPeloMestre`).
+    return daVez !== null && daVez.id === vez.cartaId && cena.turnos.rodada === vez.rodada && lugar.meusTokens.has(daVez.tokenId) && !comandadaPeloMestre(cena.turnos.selos, daVez.tokenId, lugar.meusPersonagens)
   }
 
   /**
@@ -688,7 +690,8 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       const daVez = cartaDaVez(cena.turnos)
       // A vez tem de ser ESTA carta, NESTA rodada, de ficha dele: o clique duplo e o reenvio acham a vez já andada.
       // G1 (L2): ou a carta do bando que ele comanda (a peça "o dono comanda", o dono entre as fichas dele).
-      const dele = daVez !== null && (lugar.meusTokens.has(daVez.tokenId) || comandadosNaVez(lugar, cena).length > 0)
+      // L6 (LAD): nem a do PJ encantado por outro (o mestre comanda a vez dele até o prazo).
+      const dele = daVez !== null && ((lugar.meusTokens.has(daVez.tokenId) && !comandadaPeloMestre(cena.turnos.selos, daVez.tokenId, lugar.meusPersonagens)) || comandadosNaVez(lugar, cena).length > 0)
       if (daVez === null || daVez.id !== msg.cartaId || cena.turnos.rodada !== msg.rodada || !dele) return recusar(RECUSA_DA_VEZ)
       const ok = ponte.passarVez(lugar.sceneKey, autorDe(conexao), { cartaId: msg.cartaId, rodada: msg.rodada })
       return { saidas: [saidaDa(conexao.clientId, msg.reqId, ok ? true : RECUSA_DA_VEZ)], mudou: ok }

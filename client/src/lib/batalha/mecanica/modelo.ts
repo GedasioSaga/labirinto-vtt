@@ -58,10 +58,12 @@ import { lerSoSe, type SoSe } from '../requisitos/soSe'
 // L5 (laboratório, GAT): a 11 é a 10 com os gatilhos novos ("ao derrubar", "ao esquivar"), o "de quem" e o "Age fora da
 // vez" do gatilho; a 10 saiu na 0.6.20, então o app de antes lê a 11 como "atualize o app". Quem grava usa a 11 só com
 // `precisaDaVersao11`.
-export const VERSAO_DA_MECANICA = 11
+// L6 (laboratório, LAD): a 12 é a 11 com o alvo caído fora dos aliados (o Erguer no inimigo caído); a 11 ainda não saiu numa
+// versão pública, mas a regra é a mesma: quem grava usa a 12 só com `precisaDaVersao12`.
+export const VERSAO_DA_MECANICA = 12
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -725,6 +727,11 @@ export function precisaDaVersao11(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>):
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && (peca.quando === 'aoDerrubar' || peca.quando === 'aoEsquivar' || peca.deQuem !== undefined || peca.efeitos.some((efeito) => efeito.tipo === 'foraDaVez')))
 }
 
+/** Versão 12 (laboratório, L6 LAD): o alvo caído que não é só dos aliados (o Erguer no inimigo caído). */
+export function precisaDaVersao12(mecanica: Partial<Pick<MecanicaV2, 'alvo'>>): boolean {
+  return mecanica.alvo?.estado === 'caido' && mecanica.alvo.quem !== 'aliados'
+}
+
 /** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade"; LC-3c: ou a criada na peça ("+ Criar condição nova"). */
 function ajustada(condicao: CondicaoDaPeca | undefined): boolean {
   return condicao?.ajuste !== undefined || condicao?.propria !== undefined
@@ -1149,8 +1156,9 @@ function alvo(valor: unknown): AlvoDaMecanica {
     lido.alcanceMinimo = inteiro(peca.alcanceMinimo, 2, lido.alcance, 'alcance mínimo (casas)')
   }
   if (peca.estado !== undefined && umDe(peca.estado, ['dePe', 'caido'] as const, 'estado do alvo') === 'caido') {
-    // Fase 6 (decisão C18): o caído é escolhido um a um, entre os aliados (a área de hoje não marca quem caiu).
-    if (quem !== 'aliados' || (lida.tipo !== 'um' && lida.tipo !== 'varios')) torta('o alvo caído é um aliado escolhido (um ou vários), sem área')
+    // Fase 6 (decisão C18): o caído é escolhido um a um (a área de hoje não marca quem caiu). L6 (LAD, versão 12): também o
+    // inimigo caído ou qualquer um (o Erguer), nunca em si.
+    if (quem === 'si' || (lida.tipo !== 'um' && lida.tipo !== 'varios')) torta('o alvo caído é escolhido (um ou vários), sem área e não em si')
     lido.estado = 'caido'
   }
   return alvoDaVersao6(peca, lido)
@@ -1849,6 +1857,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 10 (laboratório, L3): o mesmo para o Devolve o golpe combinável.
   if (versao < 10 && precisaDaVersao10(mecanica)) torta(`quanto volta em %, de onde, quando e o revide do Devolve o golpe, o "age fora da vez", o "para quando a condição sair do alvo" e o "só se" e o "soma" do multiplicador só existem na versão 10 da mecânica, e esta é a ${versao}`)
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
+  if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
@@ -1874,7 +1883,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : 11) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : 12) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro
