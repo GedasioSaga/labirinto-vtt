@@ -312,3 +312,62 @@ Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada
 - [ ] Leitor de tela: o aviso falado (aria-live) chega tarde demais para reagir ao clique, como no Lock pick. Ainda não há alternativa.
 - [ ] O render offline não passa pelo abafador de 4 kHz da saída do app: no app, o som sai um pouco mais escuro que o `.wav`.
 - [ ] Fora do recorte, segue aberto: o TS2589 antigo em `e2e/task-guias-desenho.spec.ts:40` (projeto e2e).
+
+## Tipo 6: Arrombar (F6, feito em 30/11/2026)
+
+**FEITO** (commits `3dd0d30b7` lógica, robô, testes e sons; `774eaf80f` tela, provas e jornada; o commit desta seção fecha a etapa).
+
+- **O jogo** (`client/src/fechaduras/arrombar/logica.ts`): qualquer porta, sem ferramenta (a mochila pode estar vazia). Um marcador vai e volta numa **barra de força**. Na barra há uma **zona clara**, o ponto fraco da porta. Empurrar com o marcador dentro da zona é um **golpe certo**, e os golpes certos precisam vir **seguidos**: 3 (4 no Difícil). Cada golpe certo acelera o marcador (x1,1) e muda a zona de lugar. Empurrar fora da zona gasta um **fôlego**, zera os golpes seguidos e devolve o marcador à velocidade de antes. Depois de cada empurrão há um **recuo** de 380 ms em que empurrar não faz nada. Sem fôlego ou sem tempo, a tentativa falha. O marcador anda desde o começo, para dar para ler o ritmo, mas o relógio só começa no primeiro empurrão. Ao contrário do Lock pick e do Cofre, aqui o alvo é **visível**: o jogo é de acertar o tempo antecipando o marcador, não de reflexo.
+- **Dificuldade** (padrão Normal). O "instante na zona" é a largura da zona dividida pela velocidade, antes de acelerar:
+
+| | Golpes seguidos | Zona | Velocidade | Instante na zona | Fôlego | Relógio |
+|---|---|---|---|---|---|---|
+| Fácil | 3 | 16% da barra | 0,8 barra/s | 200 ms | 3 | 45 s |
+| Normal | 3 | 11,5% | 1,0 barra/s | 115 ms | 2 | 60 s |
+| Difícil | 4 | 11,5% | 1,2 barra/s | 96 ms | 3 | 90 s |
+
+  Os números ficam em `CONFIG_DO_ARROMBAR`, `ACELERA_POR_GOLPE` e `RECUO_MS`. A lógica já sabe alargar a zona pela Força da ficha (`alargar`, até +25%, testado), mas a Força ainda não chega à tela (pendência do núcleo, abaixo).
+- **Tela** (`Tela.tsx`, `arrombar.css`, na moldura comum). Em cima ficam os golpes seguidos (bolinhas de latão), o fôlego (bolinhas verdes) e o relógio. No meio, a porta de tábuas com cintas de ferro e espelho de latão, num batente de pedra. Cada golpe certo abre uma **fresta de luz** do lado da fechadura (a porta gira 3% na dobradiça); ao errar, ela volta. Embaixo ficam a barra de força e o botão grande (56 px). O botão diz "Empurrar" e vira **"Agora!"** (fundo de latão, a zona acende) enquanto o marcador está na zona. O empurrão sai ao **apertar** (pointerdown), porque esperar o clique inteiro chegaria tarde para a zona. Também empurram o Espaço (em qualquer lugar da moldura, fora de outro controle), o Enter (com o foco no botão) e o clique do leitor de tela (detail 0). Durante o recuo o botão fica um pouco apagado. A dica explica o que as opções da porta fazem: "Arrombar faz barulho: o mestre fica sabendo." e, com "Cansa" ligado, "Se a porta aguentar, a ficha descansa N s.". O visual segue o Meio-Termo: pedra, tábuas e ferro com contorno no tom escuro da própria cor, e as cores em variáveis `--ar-*` sobre as `--fch-*` da moldura.
+- **Movimento** (revisto com o review-animations): o marcador anda quadro a quadro, sem transição, porque é o estado do jogo. O golpe certo, o fôlego gasto e o "Agora!" entram na hora; só a saída é suave (120 a 200 ms). A fresta abre em 200 ms (ease-out forte) e fecha em 260 ms. O tremor (WAAPI, 170 ms: 2 px na porta no golpe certo, 3 px na barra no erro) tem uma curva de seno em cada trecho, a lição da Senha e do Cofre. A zona desliza para o lugar novo em 180 ms, dentro dos 380 ms do recuo, então a zona na tela nunca fica atrás da regra. A porta abre em 520 ms com o ease-in-out forte, porque é o momento raro. Com movimento reduzido não há tremor nem deslize, e a porta aberta some por opacidade (200 ms) em vez de girar; esse foi o único achado da revisão.
+- **Sons** (`som.ts`, receitas do `lib/sons`, respeitam o mudo e o volume). Golpe: baque cheio e a madeira estala. Baque (fora da zona): surdo. Abriu: a madeira racha, o ferrolho salta e a porta bate. Falhou: o último baque. Todos ficam abaixo de 4 kHz. Não há som quando o marcador entra na zona, para não virar um tique sem fim; esse aviso é só visual.
+- **Opções da porta** (as da F0, sem campo novo): dificuldade, "Faz barulho" (ligado) e "Cansa" (desligado; 10 s quando ligado).
+
+**Medidas** (regra de teste de jogos):
+
+| Camada | Medida |
+|---|---|
+| 1. Robô de gente (semente 3011, 200 partidas). Antes do 1º empurrão, olha uma ida do marcador. Depois de cada empurrão, só mira de novo após o recuo **e** uma reação de ~250 ms (desvio 50, piso 150), mais 160 ms para acompanhar a passada. Mira o centro da zona com 40 ms de desvio no tempo; em 12% dos empurrões, o triplo (apressou ou atrasou). | Fácil abriu **100%** (meta >= 90%; 2,7 s, 3,5 empurrões); Normal **70%** (meta 60-80%; 2,3 s, 3,7); Difícil **36%** (meta 25-45%; 3,9 s, 6,4). Está em `arrombar/provas/robo.json` e é cobrado em `arrombar/logica.test.ts` e no `registro.test.ts`. |
+| 2. Gráfico a cada 0,1 s | `arrombar/provas/grafico-{facil,normal,dificil}.svg` e `.png` mostram o marcador, a zona da vez e cada empurrão no instante exato (verde = certo, × = fora); as amostras estão em `estado-normal.json`. Propriedades testadas em 30 partidas por dificuldade: o marcador nunca sai da barra; a zona nunca encosta na ponta; a velocidade é a da dificuldade acelerada pelos golpes seguidos, e nada mais; golpes e fôlego ficam dentro do teto; o fôlego gasto não volta; os golpes só zeram junto com um fôlego gasto; o marcador anda sem saltos; o relógio não passa do limite; o fim bate com o resultado. |
+| 3. Folha de contato | `arrombar/provas/folha-de-contato.png`: 15 quadros, de 0 a 3,84 s de jogo, com o relógio da página parado. Mostra o marcador correndo, o "Agora!", o golpe com a fresta abrindo, a zona mudando de lugar, o erro (fôlego gasto, a porta volta), os golpes seguidos e a porta girando. Os 4 quadros do giro saem em tempo real (+88 a +374 ms), porque a transição de CSS não anda no relógio parado. Olhei. |
+| 4. Som (render offline, `arrombar/gerar-provas.mts`) | Jogada de 8,4 s: LUFS integrado **-21,4**, pico verdadeiro **-1,8 dBTP**, 0 corte, 0 clique. Cada som sozinho: golpe -20,5 LUFS, baque -23,6, abriu -21,8, falhou -21,2. O `GANHO` desceu de 1,5 para 1,35 porque o pico tinha dado -0,9 dBTP. O `.wav` está em `docs/design/fechaduras/provas/arrombar-jogada.wav`. Medir não é ouvir. |
+| 5. Travada (Edge, 4 empurrões em tempo real, Normal) | p95 do quadro **16,8 ms**, tarefa longa máxima **0 ms**, INP 64 ms (`arrombar/provas/travada.json`) |
+| 6. Layout 1280x800 | `arrombar/provas/layout-1-inicio-1280.png`, `layout-2-na-zona-1280.png` e `layout-3-cedeu-1280.png`. Olhei o da zona: a tela cabe na moldura. |
+| 7. O dono joga | Pendente: é um rascunho para jogar. |
+
+- **Jornada só de cliques** (`client/e2e/fechadura-arrombar.spec.ts`): passou em 24,9 s e de novo junto com as provas. A Bia, pela LAN e **sem item nenhum**, toca "Tentar abrir" e lê "Arrombar · Fácil", "O relógio começa no primeiro empurrão." e "Arrombar faz barulho". Na 1ª tentativa, empurra 3 vezes com o botão dizendo "Empurrar" (fora da zona), vê o fôlego cair de 3 para 0 e o botão dizer "Sem fôlego". O host responde "A porta aguentou." e o **mestre lê "Barulho: Bia tentou arrombar uma porta"**. Na 2ª ("Tentar de novo"), empurra 3 vezes com o botão dizendo "Agora!" e vê "Golpes seguidos: 1 de 3", "2 de 3" e "Cedeu!". O host confere, a moldura diz "A porta abriu", o mestre lê "Bia abriu a porta. Arrombar, Fácil." e o "Tentar abrir" some. O relógio da página da Bia fica parado e anda de 16 em 16 ms (`page.clock`), e ela lê o botão antes de apertar: isso tira a sorte da latência do Playwright sem tocar no estado. **Vista vermelha** antes da tela, com a provisória do HEAD no lugar: "Error: a tela de Arrombar deveria ter o botão de empurrar ... element(s) not found". Os testes de unidade também foram vistos vermelhos: 19 de 20 falhando contra o placeholder.
+- **tsc**: o do client está limpo (0 erro). O projeto e2e tem erros só em `e2e/fechadura-runas.spec.ts` (do agente das Runas, que trabalha agora) e o TS2589 antigo em `e2e/task-guias-desenho.spec.ts:40`. A spec do Arrombar não tem erro.
+
+**Decisões do Claude (F6):**
+
+1. A zona é visível, e o "Agora!" acende quando o marcador está nela. Quem reage ao "Agora!" chega tarde (~250 ms de reação, contra 96 a 200 ms de zona), então o jogo é de antecipar o marcador. O aviso confirma a jogada e ajuda o leitor de tela e quem não distingue bem a cor. O robô foi feito do mesmo jeito: antecipa, não reage.
+2. Cada golpe certo acelera o marcador e muda a zona de lugar. Sem isso, o ritmo do 1º golpe servia para os outros dois, e "seguidos" não pesaria.
+3. O recuo de 380 ms ignora o empurrão, sem castigo. Assim, apertar sem parar não vira estratégia, e a zona tem tempo de deslizar.
+4. O fôlego da tentativa (as bolinhas) tem o mesmo nome do "Cansa" do núcleo ("Recupere o fôlego por N s"): sem fôlego na tentativa, a porta aguenta e, se a porta cansa, a ficha descansa.
+5. "Perde SP", do pedido da etapa, ficou como o "Cansa" que o núcleo já tinha: a ficha espera N s naquela porta. Tirar SP da ficha exige o host gravar a ficha (núcleo). Está nas pendências.
+6. "Em porta de ferro e de tecnologia, o Arrombar não vem liberado": hoje a porta tem **um** tipo de fechadura, escolhido pelo mestre. Numa porta de Mecanismo ou de Senha não há Arrombar, então o padrão pedido já vale por construção. Oferecer o Arrombar como alternativa numa porta de outro tipo exige um campo novo na `Fechadura`, o editor e dois botões no jogador (núcleo). Está nas pendências.
+7. "Cada tentativa escreve uma linha no registro do mestre": a falha escreve "Barulho: Fulano tentou arrombar uma porta" (com "Faz barulho" ligado) e o sucesso escreve "Fulano abriu a porta. Arrombar, <dificuldade>.". Um aviso a cada empurrão exigiria mensagem nova no fio (núcleo) e encheria o registro; não fiz.
+8. O empurrão sai no pointerdown, e o clique só conta quando vem sem ponteiro (detail 0). Assim o leitor de tela não fica de fora, e o mouse não empurra duas vezes.
+9. A jornada anda o relógio parado da página (`page.clock`) e lê o botão. Não é setState nem evaluate: os cliques são de verdade, e o host confere de verdade. A reação de gente em tempo real é a camada 1 (o robô).
+10. O Vite 1473 rodou sem HMR e sem vigiar arquivos, por uma config temporária em `tmp/` (apagada no fim), porque outros agentes escreviam na main ao mesmo tempo.
+
+**Pendências do Arrombar (nada fica para trás):**
+
+- [ ] O dono joga (camada 7): é um rascunho para jogar, 3 rodadas em cada dificuldade. Perguntas: foi justo ou deu raiva (em que momento)? Algo ficou lento, rápido ou estranho? Algum som cansou? Depois, ajustar só números: `CONFIG_DO_ARROMBAR` (zona, velocidade, fôlego, relógio), `ACELERA_POR_GOLPE`, `RECUO_MS` e o `GANHO` de `som.ts`.
+- [ ] Núcleo: fazer a Força da ficha alargar a zona. A lógica já aceita `alargar`; faltam a opção "A Força ajuda" na `Fechadura` e no editor e a ficha em `PropsDaTela` (o mesmo caminho da Agilidade do Lock pick e da Percepção do Cofre).
+- [ ] Núcleo, se o dono quiser: "Arrombar também" numa porta de outro tipo (desligado por padrão em porta de ferro e de tecnologia), como alternativa ao minigame da porta.
+- [ ] Núcleo, se o dono quiser: o "Cansa" tirar SP da ficha, além de esperar N s ou no lugar disso.
+- [ ] O relógio quase nunca pesa: a tentativa dura de 2 a 4 s, contra 45, 60 e 90 s, como nos outros tipos com relógio. Quem limita é o fôlego. Para ter pressão de tempo, basta baixar o `limiteMs`.
+- [ ] O "Testar a fechadura" do mestre com o Arrombar não foi passado no navegador; a jornada cobre só o lado do jogador. O "Cansa" ligado (a recusa "sem fôlego" do host) só está provado em `net/fechaduraNoHost.test.ts`.
+- [ ] No gráfico, é o 1º empurrão que liga o relógio, então a zona dele não aparece na faixa (a 1ª amostra já vem depois dele), e o ponto verde em t = 0 fica fora da faixa desenhada.
+- [ ] O render offline não passa pelo abafador de 4 kHz do app: no app, o som sai um pouco mais escuro que o `.wav`.
+- [ ] Leitor de tela: o "Agora!" é falado como nome do botão, mas chega tarde para a zona (como o clique do Cofre e o estalo do Lock pick). Ainda não há alternativa.
