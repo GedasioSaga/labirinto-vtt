@@ -202,8 +202,8 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 6 | FORA | Efeito "Age fora da vez": Atacar, a técnica X ou qualquer, de quem usa ou do alvo, pago ou de graça (o contra-ataque de hoje, generalizado); técnica X sem alvo (forma, "Ligar e manter", invocação) sai na hora | Mira, Brakka, Bastião, Kael, Lyra | alto | L3 (FEITA 30/11, `75cf047b2` e `7f5c4ad74`; a "técnica X sem alvo sai na hora" ficou para a L5, "Sobras da L3") |
 | 7 | GAT | "Dispara sozinha" com momentos novos ("ao derrubar", "ao esquivar"), "de quem" (eu, minhas criaturas, aliado a até N casas) e o efeito "Age fora da vez" (liga a forma ou a técnica, chama a invocação, golpe grátis) | Brakka, Kael, Mira, Morvath, Sombra, Lyra | alto | L5 (L5a FEITA 30/11, `a963f4f30`, `08395fb0a`, `67ab2155f`; a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho na L5c, `65778740d`; o FORA (d) e o "aliado" com mapa ficaram na L5d, "Ficou da L5c") |
 | 8 | GUA | No Dano e cura da condição: "parte do dano que eu recebo vai para quem pôs a condição: X%, se estiver a até N casas" (100% = interceptar; 50% = elo vital; com a aura, o guardião) | Bastião, Clériga, Kael | alto | L3 (FEITA 30/11, `e85570882` e `84f1301cf`; a cor da pílula e as saídas em quem guarda ficaram na L5) |
-| 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6 |
-| 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6 |
+| 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6: **FEITA (L6a, 30/11, `57f7e6fe6` e `a92a19dbc`)** |
+| 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6: **FEITA (L6a, 30/11, `57f7e6fe6` e `a92a19dbc`)** |
 | 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 (FEITA 30/11, `af6a7540c`; o que ficou está em "Ficou da L4-EMQ") |
 | 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
 | 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
@@ -274,7 +274,7 @@ robô dela precisa.
 | 11b | **L5c** "Ficou da L5a" e "Ficou da L5b" | 11 | decisão do Claude (30/11): logo depois da L5b e antes da L6, porque mexe no mesmo gatilho, no mesmo golpe e na mesma tela de condições. Lista com o que falta em §6, L5, "L5c (o resto)". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L5c FEITA em parte (30/11): `65778740d` (a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho: "Ficou da L5a" (a) e (c2)) e `1a5a895de` (o estouro na hora no gatilho da vez: metade da "Ficou da L5b" (a))**; o resto está na nº 11d e em §6, L5, "Ficou da L5c" |
 | 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim |
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c). Detalhe do (8) abaixo da tabela |
-| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | |
+| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. O LAD é da L6b; a sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). Lista em §6, L6, "L6a" |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
 | 15 | **L8** Salto e armadilha | B7 | |
@@ -1542,7 +1542,7 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    ficha do portador ou do dono da zona. Donos: a L5 (o gatilho) e a L7 (a aura e a zona, junto do "perto").
 3. **A Arena: a carta da ordem não mostra que o "Recupera tudo a cada rodada" está ligado**, e o `ItemDoMenuDaCarta` não
    tem papel de liga/desliga (`menuitemcheckbox`; hoje o rótulo troca). Fora da Arena (`components/batalha`). Dono: a L6
-   (mexe na carta da ordem e no menu dela).
+   (mexe na carta da ordem e no menu dela). **FEITA na L6a (30/11, `a92a19dbc`)**: §6, L6, "L6a".
 4. **O passo 7 da jornada `arena-recuperar` (a chave da montagem ligada)** não foi visto vermelho sozinho; o vermelho da
    parte nova foi o passo 5. Decisão do Claude (30/11): aceito assim, porque o passo 7 lê a mesma chave do passo 6, que
    nasceu vermelha.
@@ -1561,6 +1561,7 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    o `contra` porque o leitor do fio (`net/protocol.ts`) recusa chave a mais, e o `protocol.ts` está com outra sessão
    (sem commit, proibido nesta etapa). O CD mostrado engana. Dono: a L6, `programador-frontend`, quando o `protocol.ts`
    voltar livre (pôr `contra` no leitor do fio e na cópia da linha 911; o rótulo já sai certo em `PassivasDaBatalha.tsx`).
+   **Segue presa (L6a, 30/11)**: o `net/protocol.ts` continua modificado por outra sessão, sem commit.
 9. **A linha "X arrastou Y" não volta pelo Desfazer** (o andar da Arena nunca voltou; a linha só conta). E a saída do par
    ("Segurando saiu de ...") numa linha própria, quando não cai junto da linha que a causou, volta com ela pelo Desfazer da
    linha, mas não tem caso de teste. Decisão do Claude (30/11): aceito assim. Dono do caso de teste do Desfazer: a L11.
@@ -1863,6 +1864,43 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
 - **Arena (jornada):** o Bastião provoca, e a mira do inimigo só acende o Bastião.
 - **O dono percebe:** provocar de verdade, dar ou tirar ações de alguém por alguns turnos, encantar um inimigo e erguer um
   caído para lutar do seu lado.
+- **L6a (PRO e ACO) FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**, `programador-frontend`:
+  - **Entrou:** o bloqueio "Só mira quem pôs" (`soMiraQuemPos`; o golpe de alvo escolhido só vai em quem pôs, com o motivo
+    "Provocado: só mira <nome>" no host, `motivoDoAlvoProibido`); a opção "Só contra quem não é quem pôs" na peça Ataca com
+    (`naoQuemPos`, o leve: a desvantagem só contra outro, lida na reação por `atacaComNaReacao` com quem reage); o alvo
+    sugerido começa por quem provocou; o robô (`podeSerAlvo`) não mira outro; a mira do mestre (`alvosDaOrdem`) e a da
+    Arena e do jogador (o recorte `SeloParaJogador.soMira`) escondem o proibido e o mostram apagado, com o motivo, no
+    "Mostrar todos". A peça nova "Ações na vez" (`PecaAcoes.tsx`; Simples, Bônus e Movimento de -3 a 3), somada em
+    `regras.acoes` e lida por `acoesDaVez` (o mestre e o jogador); o robô põe a condição que dá ações num colega
+    (`seloQueApressa`). Frases, vocabulário, editor e as linhas `acoes`, `soMiraQuemPos` e `naoQuemPos` em
+    `coberturaDoRobo.ts` (dentro de `TABELAS_DA_COBERTURA`). A sobra nº 3 da AGR: a carta da ordem da Arena mostra
+    "↻ CHEIA" e o leitor de tela diz "recupera tudo a cada rodada" (a ficha ou a luta inteira), e a chave do menu é um
+    `menuitemcheckbox` com rótulo fixo (`ItemDoMenuDaCarta.ligado`).
+  - **Testes:** `lib/batalha/controleDaL6.test.ts` (2, motor), `lib/treino/roboDoControle.test.ts` (2, robô, 5 lutas,
+    semente 3012) e a jornada só de cliques `e2e/lab-l6-provocar.spec.ts` (2 prints em `provas/L6-0*`). A
+    `e2e/arena-recuperar.spec.ts` passou a ler o `menuitemcheckbox` e a marca da carta.
+  - **Vermelho visto** (o conserto desligado com `false &&` na tradução e na mira, e religado): 1ª corrida do motor,
+    `Error: o editor recusou Provocar`; depois, `AssertionError: expected null to be 'Provocado: só mira Bastião'`
+    (`controleDaL6.test.ts:37:73`), `AssertionError: expected { usadas: +0, total: 1 } to deeply equal { usadas: +0, total: 2 }`
+    (`controleDaL6.test.ts:51:31`), `AssertionError: expected 1255 to be +0` (`roboDoControle.test.ts:61:28`, a Clériga
+    perdia vida) e `AssertionError: expected 0 to be greater than 0` (`roboDoControle.test.ts:98`, também antes do
+    `seloQueApressa`: o robô nunca usava a Inspirar Pressa). A jornada: `expect(locator).toHaveCount(expected) failed,
+    Expected: 0, Received: 1` na linha 43 (a Clériga na mira; a 1ª versão, `toBeDisabled() failed, Received: enabled`).
+  - **Decisões do Claude:** a Rosa (Tiro Certeiro, alvo único) faz o papel do provocado do teste (1), e o Brakka o de
+    inimigo no (2); sob o Provocado forte, golpe em área, ajuda e o próprio token seguem livres; o Provocado posto pelo
+    mestre (sem quem pôs) não prende a mira; o leve só vale quando se sabe quem reage, e o robô não troca de alvo para
+    fugir da desvantagem; o filtro do leve é opção da peça Ataca com, e não fato novo em `valeEm.ts`; as ações não
+    multiplicam por acúmulo nem pela força, e o total da vez nunca fica abaixo de 0; a Inspirar Pressa da persona é Ação
+    Simples; o Provocar da persona alcança 12 casas (na Arena ninguém precisa andar).
+  - **Ficou (nada cortado):** (a) a mira do jogador na LAN: o leitor do fio (`net/protocol.ts`) precisa aceitar o
+    `soMira` do `SeloParaJogador`; até lá a tela do jogador na LAN acende o alvo proibido e o host recusa com o motivo.
+    Dono: `programador-frontend`, junto da sobra nº 8, quando o `protocol.ts` voltar livre. (b) a sobra nº 8 da AGR,
+    presa pelo mesmo motivo. (c) o LAD inteiro: L6b. (d) o alvo sugerido do painel do mestre não tem caso de teste
+    próprio (o robô e a mira cobrem a regra). Dono: a L6b. (e) os diagramas `docs/diagrams/` (batalha-turnos,
+    combate-tres-entradas, alcance-da-mira) e o `INDEX.md` não foram atualizados. Dono: o auditor do bloco 7. (f) o
+    `tsc -p tsconfig.e2e.json` acusa `e2e/task-guias-desenho.spec.ts(40,23): error TS2589`, arquivo de outra etapa
+    (último commit `045a0d440`), sem mudança nesta. Dono: o auditor do bloco 7. (g) a asserção nova da
+    `arena-recuperar` (o `menuitemcheckbox` e a marca da carta) não foi vista vermelha sozinha.
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
 - **Precisa de:** B7, L3.
