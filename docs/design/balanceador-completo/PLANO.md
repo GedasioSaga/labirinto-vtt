@@ -406,7 +406,7 @@ pacote do Worker (o robô é embutido em `lobby/nuvem` via `duelo.ts`): o tsc do
 - **Portão de tempo da B7:** 100 lutas 6x6 com mapa até 1,4x o número da B1 (meta: 7 s ou menos).
   **Nota da T0 (01/12, auditor do bloco 8):** a meta de 7 s vale para os Marinheiros (o 6x6 da B1: 2,7 a 2,9 s com e sem
   o mapa, dentro). As personas do laboratório NÃO cabem nela, nem sem o mapa: sem 20 a 29 s, com 17 a 26 s (máquina
-  disputada); o mapa não é a causa (razão 0,93x, medida sem viés). O que falta para elas está na B7c ("Ficou da B7" (f)).
+  disputada); o mapa não é a causa (razão 0,93x, medida sem viés). O que falta para elas está na B7d ("Ficou da B7c" (f); antes, "Ficou da B7" (f)).
 
 ---
 
@@ -1015,6 +1015,65 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   350 no caso "pelas costas" (`roboDoSoSe.test.ts:127`, o comentário diz "de outro bônus da luta"): origem não apurada;
   achar qual bônus dá 350 (3,5x a base de 100) nas lutas longas com o mapa e escrever no teste qual é, ou consertar se for
   defeito.
+- **B7c, o resto do mapa no treino: FEITA em parte (01/12, commits `bdb445c79` (d) e (g); `818d05834` (b); `242122a47`
+  (b2); `41ef039c3` diagramas).** Item a item da "Ficou da B7":
+  - **(g) O golpe de frente de 350: apurado, não é defeito.** É a carga 3 do Concentrar (x3,5, `MULTIPLICADOR_DA_CARGA` em
+    `lib/batalha/combate.ts`): com o mapa o Brakka e o Bastião começam longe; nas vezes em que nenhum golpe alcança, o robô
+    concentra (o `CONCENTRAR` depois dos golpes), e a Execução que chega gasta as 3 cargas (a linha do registro: "Brakka usa
+    Execução em Bastião: 350", `carga` 3 no golpe; 20 golpes de 350 em 25 lutas, um por luta, sempre o primeiro). O caso
+    (2) do `roboDoSoSe.test.ts` guarda a carga de cada golpe e confere que todo golpe de frente é a base vezes a carga dele.
+    Vermelho com a carga gravada como 0: "AssertionError: expected [ [ 200 ], true, false, true, false ] to deeply equal
+    [ [ 200 ], true, false, true, true ]" em `roboDoSoSe.test.ts:135:141`.
+  - **(d) A área lê o "em quem" de cada efeito.** `aliadoNaAreaDe` (`robo.ts`) e `AliadoNaArea` (`movimentoDoRobo.ts`): a
+    área que pega todos com o dano só nos inimigos e algo bom só nos aliados (a cura, o tirar condições, o selo com "Pega
+    em: aliados") conta o aliado dentro como ganho (o mesmo peso de um inimigo) e o marca; o host aplica cada efeito no lado
+    dele. O dano em todos, ou um efeito sem lado (o selo sem "Pega em", o empurrão, a zona), segue a regra de antes: a
+    colocação não cai em cima de aliado. Linha nova `COBERTURA_DO_LADO_DO_EFEITO.aliadoNaArea` (opção `mapa`); caso
+    `roboDoMapa.test.ts` (5) (a Clériga, raio 1 em volta, cura o Ferido colado de 300 para 340 e bate nos 2 inimigos).
+    Vermelho antes do conserto: "AssertionError: expected [ 'treino_tok_b1' ] to deeply equal [ 'treino_tok_a2', …(2) ]"
+    em `roboDoMapa.test.ts:180:19`.
+  - **(b) O andar até o aliado para reviver, curar ou ajudar.** `andarDoApoio` (`robo.ts`): o primeiro pedido de apoio de
+    alvo escolhido num aliado (ou num caído) que já alcança daqui segura a ficha onde está (o apoio sai antes do andar até
+    o inimigo); o que alcança de uma casa livre no que sobra do limite da vez faz andar até a mais perto delas. Tabela nova
+    `COBERTURA_DO_ANDAR` (no `TABELAS_DA_COBERTURA`): `ateOInimigo`, `ateOAliado`, `pertoDoGuardado`, todas da opção
+    `mapa`. Caso `roboDoMapa.test.ts` (6) (a Curandeira anda 5 casas e cura o Ferido na mesma vez). Vermelho: "AssertionError:
+    expected [ 'andar', null ] to deeply equal [ 'andar', [ 'treino_tok_a2' ] ]" em `roboDoMapa.test.ts:199:143`.
+  - **(b2) Perto do colega que a Guarda protege.** `guardadosDaVez` (`robo.ts`, a mesma leitura do `guardaNoAlvo` do host):
+    quem pôs a Guarda só anda para casas a até N casas de cada colega guardado (`PedidoDoAndar.permitida` em
+    `movimentoDoRobo.ts`) e, longe dele, volta antes de tudo. Caso `roboDoMapa.test.ts` (7) (o Guardião de 8 casas por vez
+    não deixa a Guardada para trás). Vermelho: "AssertionError: expected [ true, false ] to deeply equal [ true, true ]" em
+    `roboDoMapa.test.ts:226:70`.
+  - **Decisões do Claude (01/12, desfazíveis):** o aliado que nem andando se alcança nesta vez não puxa a ficha (ela segue
+    para o inimigo); a área de apoio (a cura em volta) e o apoio "em si" saem de onde estiverem; o apoio vem antes do andar
+    até o inimigo; a Guarda vale mais que o andar até o inimigo (quem guarda não sai do raio dela para bater); na área de
+    ganho, o aliado pesa como um inimigo.
+  - **(B2 (c), K workers):** já feita pela T0 (`10f5bca30`, a B7b acima); nada a fazer aqui.
+  - **O portão de tempo, de novo depois do robô novo (sem viés, a ordem intercalada da T0):** `cemLutas.desempenho.test.ts`,
+    "B7 (3)", 2 medidas, nenhum outro tsc/vitest: CPU de fora 9%: Marinheiros (o controle) 2313/2488 ms (1,08x), personas
+    21302/19011 ms (0,89x); CPU de fora 3%: Marinheiros 2291/2493 ms (1,09x), personas 21645/19273 ms (0,89x). Passou (até
+    1,4x), com o controle entre 0,85x e 1,25x.
+  - **Os hashes:** os 9 hashes de antes e o `itens2x1Mapa` não mudaram. O `personas6x6Mapa` muda com a (b) e a (b2), de
+    propósito (o robô novo anda até o aliado e fica perto do guardado): `6a694562e924dc2aa000657ef82395697b74e816c8d49a83334135396c297d24`
+    na árvore de agora (era `d0f6aa0a…` depois da (d), antes da (b)). NÃO regravei: o `lutaAutomatica.igual.test.ts` já
+    estava vermelho antes desta etapa também no `personas6x6` SEM mapa (`08fd8f18…`, a L6e (j) do laboratório, origem não
+    achada), e regravar o do mapa agora esconderia a (j) nele. Quem fizer a L6e (j) regrava os dois, com este porquê.
+- **Pronto quando da B7: conferido (01/12, de novo).** O corpo a corpo anda até o alvo e a área pega quem está junto
+  (`roboDoMapa.test.ts` (1) e (2)), a aura, a zona e o empurrão valem pelo motor (B7a), e o portão de tempo passou sem viés
+  com o robô novo (acima). **A B7 fica FEITA** (o mapa no treino); o que sobrou é de outros donos ou condicional, na B7d.
+- **Ficou da B7c, a B7d (nada cortado, só adiado por passos; nº 13c da fila do laboratório):**
+  - (a) dono `programador-frontend`: ligar o mapa por padrão em `OPCOES_DO_BALANCEADOR`, revendo um a um os ~20 testes do
+    robô que esperam o golpe na 1ª vez (Ficou da B7a (d)); não coube nos passos desta etapa.
+  - (c) dono `programador-frontend`: o aviso no resultado quando a ficha sem rank de Agilidade anda pelo teto do robô
+    (`CASAS_SEM_LIMITE` = 6). Receita: `ContadorDaVaga.andouSemLimite?: true` no `lutaContada` (do passo `andar` com
+    `semLimite`), `VagaNoBalanco.andouSemLimite?: true` no `balancoDasLutas`, e uma recomendação "alerta" em
+    `components/livros/ResultadoDoBalanco.tsx` (junto da do SP). A jornada só de cliques precisa de uma ficha sem rank de
+    Agilidade (um sistema sem a Agilidade no rank): é o que pesa; ver antes como montá-la só por cliques.
+  - (e) a opção "o mestre dá a Bônus na vez" (L3 FORA (e)): segue condicional, só se o dono pedir.
+  - (f) dono `otimizador-performance`: as personas acima da meta de 7 s com e sem o mapa (19 a 21 s no node agora);
+    começar pela "Ficou da B1" (a), como escrito acima.
+  - (h) dono quem fizer a L6e (j): regravar `personas6x6` e `personas6x6Mapa` do `lutaAutomatica.igual.test.ts` com o porquê
+    (o do mapa muda pela B7c (b) e (b2), acima).
+  - (i) dono `programador-frontend`, na L7: as casas da Muralha como parede no `movimentoDoRobo` (a L7 cria a Muralha).
 
 ### B8. Companions e invocação
 
