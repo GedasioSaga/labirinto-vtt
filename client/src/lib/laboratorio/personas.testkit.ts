@@ -277,9 +277,12 @@ export const PROVOCADO: CondicaoNaHabilidade = {
 }
 export const PROVOCADO_LEVE: CondicaoNaHabilidade = { ...PROVOCADO, nome: 'Provocado (leve)', pecas: [{ tipo: 'ataque', faz: 'desvantagem', naoQuemPos: true }] }
 
-/** O Provocar do Bastião (L6, PRO): Ação Simples, sem custo, não erra, 45 de dano (acima do Golpe de Escudo: o robô o usa) e o Provocado. */
+/**
+ * O Provocar do Bastião (L6, PRO): Ação Simples, sem custo, não erra, até 12 casas (na Arena ninguém precisa andar), 45 de
+ * dano (acima do Golpe de Escudo: o robô o usa) e o Provocado.
+ */
 export function provocar(dono: Personagem, condicao: CondicaoNaHabilidade = PROVOCADO): CartaoDaFicha {
-  return tecnica('Provocar', dono, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 45), efeitos: [{ tipo: 'selo', nome: condicao.nome, duracao: 2, propria: condicao }] }))
+  return tecnica('Provocar', dono, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 12 }, teste: { tipo: 'naoErra' }, dano: comDano(golpe, 45), efeitos: [{ tipo: 'selo', nome: condicao.nome, duracao: 2, propria: condicao }] }))
 }
 
 /** L6 (ACO): a Inspirar Pressa da Clériga (+1 Simples) e a Lentidão (−1 Bônus), condições de 1 turno (a próxima vez). */

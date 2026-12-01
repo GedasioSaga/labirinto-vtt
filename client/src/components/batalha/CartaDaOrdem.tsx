@@ -176,6 +176,7 @@ export function descricaoDaCarta(carta: DadosDaCarta, posicao: number, vez: bool
   if (carta.vida === 'oculta') partes.push('vida oculta')
   for (const membro of carta.bando?.membros ?? []) partes.push(membro.vida === null ? membro.nome : `${membro.nome} HP ${membro.vida.atual} de ${membro.vida.maximo}`)
   if ((carta.carga ?? 0) > 0) partes.push(`concentração ${carta.carga}`)
+  if (carta.recupera === true) partes.push('recupera tudo a cada rodada')
   if (carta.forma) partes.push(`em ${carta.forma}`)
   for (const selo of carta.selos ?? []) partes.push(textoLongoDoSelo(selo))
   if (carta.caiu) partes.push('caiu')
@@ -208,7 +209,7 @@ export function CartaDaOrdem({ carta, posicao, vez, proxima, doMestre, rotuloDoC
   // Uma fita por carta, VEZ antes de VOCÊ antes de A SEGUIR: a carta da vez já diz de quem é pela fita e pelo "Sua vez" da faixa.
   const fita = vez ? 'vez' : carta.minha ? 'voce' : proxima ? 'seguir' : null
   const carga = carta.carga ?? 0
-  const comSelos = forma !== null || carga > 0 || selos.length > 0
+  const comSelos = forma !== null || carga > 0 || selos.length > 0 || carta.recupera === true
   const mioloDoJogador = (
     <>
       {fita !== null && (
@@ -234,6 +235,11 @@ export function CartaDaOrdem({ carta, posicao, vez, proxima, doMestre, rotuloDoC
             {carga > 0 && (
               <span className="bt-marca bt-marca--carga" title="Concentração guardada para o próximo golpe">
                 CONC {carga}
+              </span>
+            )}
+            {carta.recupera === true && (
+              <span className="bt-marca bt-marca--carga" title="Recupera tudo (HP, SP e Escudo) no começo de cada rodada">
+                ↻ CHEIA
               </span>
             )}
             {selos.map((selo, i) => (

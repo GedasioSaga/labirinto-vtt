@@ -343,9 +343,10 @@ export const COBERTURA_DA_CONDICAO = {
   deslocamento: pula('deslocamento (o Lento): na luta de teste ninguém anda'),
   /**
    * L6 do laboratório (ACO): as Ações na vez somam e tiram nas ações da vez (`acoesDaVez`), e o robô gasta o que a vez tem,
-   * como sempre. O caso: a Pressa da Inspirar Pressa dá à Rosa 2 Tiros Certeiros na mesma vez (`lib/treino/roboDoControle.test.ts`).
+   * como sempre; a técnica de apoio que põe a condição com ações a mais vai num colega (`seloQueApressa` em `robo.ts`, como a
+   * guarda). O caso: a Pressa da Inspirar Pressa dá à Rosa 2 Tiros Certeiros na mesma vez (`lib/treino/roboDoControle.test.ts`).
    */
-  acoes: MOTOR,
+  acoes: SEMPRE,
   /** Agarrão completo (pedidos de 30/11/2026): cada opção tem a linha dela (`COBERTURA_DAS_OPCOES_DO_AGARRA`). */
   agarra: MOTOR,
   danoCura: MOTOR,
@@ -399,7 +400,8 @@ export const COBERTURA_DAS_OPCOES_DO_BLOQUEIO = {
 /**
  * L6 do laboratório (PRO, o Provocar leve): a opção nova da peça Ataca com (o filtro `se` é o de sempre, na linha `ataque`).
  * O motor dá a desvantagem só contra quem não é quem pôs (`atacaComNaReacao`); o robô não decide nada. O caso: o teste do
- * motor (`lib/batalha/controleDaL6.test.ts`) e o leve no robô fica para a L6b (o robô ainda não foge da desvantagem).
+ * motor (`lib/batalha/controleDaL6.test.ts`) e a luta do robô com o leve (`lib/treino/roboDoControle.test.ts`: a Rosa mira a
+ * Clériga com desvantagem). O robô não troca de alvo para fugir da desvantagem (decisão do Claude na L6a; fica na L6b).
  */
 export const COBERTURA_DAS_OPCOES_DO_ATAQUE = {
   naoQuemPos: MOTOR,

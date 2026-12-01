@@ -155,10 +155,13 @@ test('na Arena, Recuperar na carta enche HP, SP e Escudo com Desfazer, e Recuper
   // 5) P5: a chave do Vincent no menu da carta. A rodada 2 começa com ele cheio (nada); o Siegfried gasta 30 SP e bate
   // nele; a rodada 3 enche só o Vincent, numa linha curta, e o SP do Siegfried fica.
   menu = await menuDaCarta(page, 'Vincent G.')
-  await menu.getByRole('menuitem', { name: /^Recupera tudo a cada rodada/ }).click()
+  // L6 (sobra nº 3 da AGR): a chave é um "menuitemcheckbox" com o mesmo rótulo; ligada, a carta do Vincent mostra a marca.
+  await expect(menu.getByRole('menuitemcheckbox', { name: /^Recupera tudo a cada rodada/ })).toHaveAttribute('aria-checked', 'false')
+  await menu.getByRole('menuitemcheckbox', { name: /^Recupera tudo a cada rodada/ }).click()
   menu = await menuDaCarta(page, 'Vincent G.')
-  await expect(menu.getByRole('menuitem', { name: /^Parar de recuperar a cada rodada/ })).toBeVisible()
+  await expect(menu.getByRole('menuitemcheckbox', { name: /^Recupera tudo a cada rodada/ })).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /º Vincent G\., .*recupera tudo a cada rodada/ })).toBeVisible()
   await page.getByRole('button', { name: 'Passar a vez' }).click()
   await golpeDeProva(page, 'Siegfried', 'Vincent G.')
   await page.getByRole('button', { name: 'Passar a vez' }).click()

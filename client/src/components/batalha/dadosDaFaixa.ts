@@ -47,6 +47,11 @@ export type VidaNaCarta = 'numeros' | 'oculta' | 'sem'
 export interface DadosDaCarta {
   /** Id da carta na ordem (a extra tem o seu). */
   id: string
+  /**
+   * Sobra nº 3 da AGR (na L6 do laboratório): a Arena ligou o "Recupera tudo a cada rodada" desta ficha (ou da luta
+   * inteira): a carta mostra a marca e o leitor de tela diz. Ausente = desligado (fora da Arena, sempre).
+   */
+  recupera?: true
   tokenId: string
   nome: string
   /** Foto pequena da ficha ou retrato do personagem; `null` = iniciais. */

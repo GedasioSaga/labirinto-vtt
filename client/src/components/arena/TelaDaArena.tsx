@@ -170,14 +170,16 @@ const DICA_DA_RODADA = 'HP, SP e Escudo cheios no começo de cada rodada nova'
 function itemDaRecuperacaoNaRodada(sessao: SessaoDaArena, tokenId: string): ItemDoMenuDaCarta {
   const nada = () => undefined
   if (sessao.montagem.modo === 'lados' && sessao.montagem.recuperaTodosACadaRodada === true)
-    return { id: 'recuperar-na-rodada', rotulo: 'Recupera tudo a cada rodada', detalhe: 'Já ligado para a luta inteira, na barra', desabilitado: true, onEscolher: nada }
+    return { id: 'recuperar-na-rodada', rotulo: 'Recupera tudo a cada rodada', detalhe: 'Já ligado para a luta inteira, na barra', desabilitado: true, ligado: true, onEscolher: nada }
   const escolha = escolhaDoToken(sessao, tokenId)
   if (escolha === undefined) return { id: 'recuperar-na-rodada', rotulo: 'Recupera tudo a cada rodada', detalhe: 'Companion e invocado: só com a luta inteira', desabilitado: true, onEscolher: nada }
   const liga = escolha.recuperaACadaRodada !== true
   const copias = escolha.vezes > 1 ? ` (as ${escolha.vezes} cópias)` : ''
+  // Sobra nº 3 da AGR (L6): a chave diz se está ligada (`menuitemcheckbox`); o rótulo é sempre o mesmo.
   return {
     id: 'recuperar-na-rodada',
-    rotulo: liga ? 'Recupera tudo a cada rodada' : 'Parar de recuperar a cada rodada',
+    rotulo: 'Recupera tudo a cada rodada',
+    ligado: !liga,
     detalhe: liga ? `${DICA_DA_RODADA}${copias}` : `Ligado${copias}. ${DICA_DA_RODADA}`,
     onEscolher: () => useArenaStore.getState().ligarRecuperacaoNaRodada({ personagemId: escolha.personagemId, lado: escolha.lado }, liga),
   }
@@ -317,7 +319,13 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   // U1: o recorte da arena fica "tudo meu" (a reação, o contra-ataque e os lembretes de qualquer lado são do mestre). O lado
   // de cada alvo na mira sai da equipe da carta (Lado A, Lado B), em relação a quem age: `alvosDoRecorte`, a montagem de toda entrada.
   const estado = useMemo(() => vistaDaArena(cena, sessao, sistema), [cena, sessao, sistema])
-  const dados = useMemo(() => faixaDoMestre({ turnos, fichas: sessao.tokens, personagens: sessao.copias, equipes, sistema }), [turnos, sessao, equipes, sistema])
+  // Sobra nº 3 da AGR (L6): a carta de quem recupera tudo a cada rodada (a ficha ou a luta inteira) leva a marca.
+  const dados = useMemo(() => {
+    const faixa = faixaDoMestre({ turnos, fichas: sessao.tokens, personagens: sessao.copias, equipes, sistema })
+    const todos = sessao.montagem.modo === 'lados' && sessao.montagem.recuperaTodosACadaRodada === true
+    const cartas = faixa.cartas.map((carta): DadosDaCarta => (todos || escolhaDoToken(sessao, carta.tokenId)?.recuperaACadaRodada === true ? { ...carta, recupera: true } : carta))
+    return { ...faixa, cartas }
+  }, [turnos, sessao, equipes, sistema])
   const registro = useMemo(() => linhasDoMestre(cena.registro), [cena.registro])
   // U4: a mesa como o mestre a lê (`MesaDoMestre`, a mesma do mapa): a vez do bando, as invocações esperando e o Dar dano saem dela.
   // Conserto de 23/11 (0.5.95): a conta das casas acesas na grade da arena, sem parede; sem ela a mira não punha nada no palco.

@@ -23,6 +23,8 @@ export interface ItemDoMenuDaCarta {
   desabilitado?: boolean
   /** Escolha única (a equipe): `true` = a atual. Ausente = item de ação. */
   marcado?: boolean
+  /** Sobra nº 3 da AGR (L6): a chave liga/desliga (`menuitemcheckbox`), `true` = ligada; o rótulo não troca. Ausente = não é chave. */
+  ligado?: boolean
   /** A bolinha de cor do item de escolha. */
   cor?: string | null
   /** Começa um trecho com este título ("Equipe"). */
@@ -108,6 +110,7 @@ export function MenuDaCarta({ ancora, rotulo, itens, onFechar }: MenuDaCartaProp
       {itens.map((item, indice) => {
         const detalheId = item.detalhe === undefined ? undefined : `bt-menu-${item.id}-detalhe`
         const escolha = item.marcado !== undefined
+        const chave = item.ligado !== undefined
         return (
           <Fragment key={item.id}>
             {item.secao !== undefined && (
@@ -121,8 +124,8 @@ export function MenuDaCarta({ ancora, rotulo, itens, onFechar }: MenuDaCartaProp
             <button
               type="button"
               data-bt-item=""
-              role={escolha ? 'menuitemradio' : 'menuitem'}
-              aria-checked={escolha ? item.marcado : undefined}
+              role={chave ? 'menuitemcheckbox' : escolha ? 'menuitemradio' : 'menuitem'}
+              aria-checked={chave ? item.ligado : escolha ? item.marcado : undefined}
               aria-describedby={detalheId}
               className={item.perigo ? 'bt-menu__item bt-menu__item--perigo' : 'bt-menu__item'}
               tabIndex={-1}
@@ -133,7 +136,7 @@ export function MenuDaCarta({ ancora, rotulo, itens, onFechar }: MenuDaCartaProp
                 item.onEscolher()
               }}
             >
-              {escolha && <span className="bt-menu__marca" aria-hidden="true" />}
+              {(escolha || (chave && item.ligado === true)) && <span className="bt-menu__marca" aria-hidden="true" />}
               <span>
                 {item.rotulo}
                 {item.detalhe !== undefined && <small id={detalheId}>{item.detalhe}</small>}
