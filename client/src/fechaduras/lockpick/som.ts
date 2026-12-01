@@ -23,7 +23,7 @@ const GANHO = 1.6
 
 const BRUTAS: Readonly<Record<SomDoLockPick, readonly Voz[]>> = {
   ponto: [
-    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.024, pico: 0.5, filtro: { tipo: 'bandpass', hz: 4200, q: 6 } },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.024, pico: 0.5, filtro: { tipo: 'bandpass', hz: 3400, q: 6 } },
     { fonte: 'osc', forma: 'sine', hzIni: 2800, hzFim: 2450, inicio: 0, ataque: 0.001, duracao: 0.07, pico: 0.3 },
     { fonte: 'osc', forma: 'sine', hzIni: 1400, hzFim: 1300, inicio: 0.002, ataque: 0.002, duracao: 0.09, pico: 0.22 },
   ],

@@ -161,9 +161,11 @@
   fill: var(--lp-camara-davez);
 }
 
+/* O ponto é o aviso de um jogo de reação: entra NA HORA (sem transição), só a saída é suave. */
 .lp-pino[data-estado='ponto'] .lp-pilha {
   fill: var(--lp-brilho);
   stroke: var(--fch-latao);
+  transition: none;
 }
 
 .lp-pino[data-estado='escorregou'] .lp-camara {
@@ -197,6 +199,7 @@
 
 .lp-pino[data-estado='ponto'] .lp-estalo {
   opacity: 1;
+  transition: none;
 }
 
 .lp-luz {
@@ -263,6 +266,7 @@
 .fch-lockpick__erguer[data-no-ponto='true'] {
   background: var(--fch-latao);
   color: var(--lp-tinta-no-latao);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .fch-lockpick__erguer:focus-visible {

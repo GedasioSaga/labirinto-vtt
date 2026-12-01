@@ -58,6 +58,9 @@ function grafico(dificuldade: DificuldadeDaFechadura): { svg: string; amostras: 
     if (a.atual > antes.atual) partes.push(`<circle cx="${x(a.t)}" cy="${y(partida.pinos[antes.atual].alvo)}" r="5" fill="${COR.bom}" stroke="${COR.fundo}" stroke-width="2"/>`)
     if (a.escorregoes > antes.escorregoes) partes.push(`<path d="M${x(a.t) - 5},${y(antes.altura) - 5}l10,10m0,-10l-10,10" stroke="${COR.ruim}" stroke-width="2"/>`)
   }
+  // A última folga acaba a partida: não há amostra depois dela, então o × vai no fim da linha.
+  const ultima = amostras[amostras.length - 1]
+  if (partida.motivo === 'escorregoes' && ultima !== undefined) partes.push(`<path d="M${x(ultima.t) - 5},${y(ultima.altura) - 5}l10,10m0,-10l-10,10" stroke="${COR.ruim}" stroke-width="2"/>`)
   const fim = resultado.venceu ? `abriu em ${resultado.segundos.toFixed(1)} s` : `falhou (${partida.motivo === 'tempo' ? 'tempo' : 'sem folga'}) em ${resultado.segundos.toFixed(1)} s`
   const titulo = `Lock pick, ${NOME_DA_DIFICULDADE[dificuldade]}: a altura do pino da vez a cada 0,1 s (semente ${SEMENTE}, robô de gente): ${fim}`
   const legenda = `<text x="${m.e}" y="${A - 12}" fill="${COR.fraca}" font-size="12">faixa = o ponto escondido do pino · ● verde = travou · × vermelho = passou do ponto (perdeu uma folga) · ${resultado.passos} toques, ${partida.escorregoes} folgas gastas</text>`

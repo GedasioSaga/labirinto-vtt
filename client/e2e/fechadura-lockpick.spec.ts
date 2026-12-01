@@ -13,7 +13,7 @@
 // COMO RODAR: o vite numa porta própria, no Edge da máquina:
 //   LAB_PORTA=1471 LAB_NAVEGADOR=msedge npx playwright test e2e/fechadura-lockpick.spec.ts --workers=1
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { DificuldadeDaFechadura } from '../src/lib/fechaduras/tipos'
@@ -36,6 +36,8 @@ const TELA = { width: 1280, height: 800 }
 const ESPERA = 10_000
 const X_DA_PAREDE = 8 * GRADE
 const PROVAS = '../docs/design/fechaduras/lockpick/provas'
+/** O PNG que o screenshot devolve. */
+type Foto = Awaited<ReturnType<Locator['screenshot']>>
 
 function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
   return { id, x1: X_DA_PAREDE, y1, x2: X_DA_PAREDE, y2, blocksLight: true, blocksMove: true, door }
@@ -131,7 +133,7 @@ test('a jogadora com o Lock pick segura, solta no estalo de cada pino e a porta 
 })
 
 /** A folha de contato: quadros da moldura com o tempo embaixo, em 4 colunas. */
-async function gravarFolha(context: BrowserContext, quadros: { png: Buffer; rotulo: string }[], caminho: string): Promise<void> {
+async function gravarFolha(context: BrowserContext, quadros: { png: Foto; rotulo: string }[], caminho: string): Promise<void> {
   const celulas = quadros.map((q) => `<figure><img src="data:image/png;base64,${q.png.toString('base64')}"><figcaption>${q.rotulo}</figcaption></figure>`).join('')
   const folha = await context.newPage()
   await folha.setViewportSize({ width: 1400, height: 900 })
@@ -161,9 +163,9 @@ test('provas do lock pick: travada em tempo real, folha de contato e prints de l
   const solte = moldura.getByRole('button', { name: 'Solte!' })
   await expect(segure).toBeVisible({ timeout: ESPERA })
 
-  // TRAVADA (camada 5): 6 toques em tempo real, soltando no estalo, medidos como o ux-driver.
-  const medida = await medir(jogadora, 'lock pick: 6 toques segurando e soltando no estalo', async () => {
-    for (let toque = 0; toque < 6; toque++) {
+  // TRAVADA (camada 5): 3 toques em tempo real (a Normal tem 4 pinos: a porta continua trancada para a folha), soltando no estalo, medidos como o ux-driver.
+  const medida = await medir(jogadora, 'lock pick: 3 toques segurando e soltando no estalo', async () => {
+    for (let toque = 0; toque < 3; toque++) {
       await segure.waitFor({ state: 'visible', timeout: ESPERA })
       await segure.hover()
       await jogadora.mouse.down()
@@ -171,12 +173,13 @@ test('provas do lock pick: travada em tempo real, folha de contato e prints de l
       await jogadora.mouse.up()
     }
   })
-  writeFileSync(`${PROVAS}/travada.json`, `${JSON.stringify({ ...medida, toques: 6, limiteDaTarefaLongaMs: TAREFA_LONGA_MS, limiteDoQuadroP95Ms: 20 }, null, 2)}\n`)
+  writeFileSync(`${PROVAS}/travada.json`, `${JSON.stringify({ ...medida, toques: 3, limiteDaTarefaLongaMs: TAREFA_LONGA_MS, limiteDoQuadroP95Ms: 20 }, null, 2)}\n`)
   expect(medida.longtaskMaxMs).toBeLessThan(TAREFA_LONGA_MS)
   if (medida.frameP95Ms !== null) expect(medida.frameP95Ms).toBeLessThanOrEqual(20)
 
   // Começa de novo, com o relógio da página parado: cada quadro é um runFor.
-  await moldura.getByRole('button', { name: 'Desistir' }).click()
+  // O Playwright reage devagar para a janela da Normal (~290 ms): a tentativa medida pode ter acabado em "Não abriu".
+  await moldura.getByRole('button', { name: /^(Desistir|Fechar)$/ }).click()
   await expect(moldura).toBeHidden()
   await jogadora.clock.install()
   await jogadora.clock.pauseAt((await jogadora.evaluate(() => Date.now())) + 200)
@@ -184,7 +187,7 @@ test('provas do lock pick: travada em tempo real, folha de contato e prints de l
   await jogadora.clock.runFor(400)
   await expect(segure).toBeVisible()
 
-  const quadros: { png: Buffer; rotulo: string }[] = []
+  const quadros: { png: Foto; rotulo: string }[] = []
   let t = 0
   const foto = async (alvo: Locator, rotulo: string) => quadros.push({ png: await alvo.screenshot(), rotulo: `${(t / 1000).toFixed(2)} s · ${rotulo}` })
   await foto(moldura, 'aberta, pino 1')
@@ -228,4 +231,13 @@ test('provas do lock pick: travada em tempo real, folha de contato e prints de l
   await foto(moldura, 'conferindo / abriu')
   await gravarFolha(context, quadros.slice(0, 16), `${PROVAS}/folha-de-contato.png`)
   expect(quadros.length).toBeGreaterThanOrEqual(12)
+
+  // O gráfico do estado (camada 2, gerado sem tela por gerar-provas.mts) vira PNG para olhar.
+  for (const dificuldade of ['facil', 'normal', 'dificil']) {
+    const grafico = await context.newPage()
+    await grafico.setViewportSize({ width: 960, height: 360 })
+    await grafico.setContent(`<body style="margin:0"><img alt="" src="data:image/svg+xml;base64,${readFileSync(`${PROVAS}/grafico-${dificuldade}.svg`).toString('base64')}"></body>`)
+    await grafico.locator('img').screenshot({ path: `${PROVAS}/grafico-${dificuldade}.png` })
+    await grafico.close()
+  }
 })
