@@ -232,24 +232,29 @@ interface ContextoDaAnulacao {
  * L3 do laboratório (GUA): antes dos cortes do alvo, a parte do dano que a guarda dele manda para quem pôs a condição
  * (`guardaNoAlvo`). A parte passa pelo "toma 0" e pelos cortes de quem pôs (`acertoComOsCortes`) e pelo Escudo dele, sem
  * reação, nas partes desta linha (o Desfazer volta os dois); o alvo fica com o resto. A ficha de quem pôs que a mesa
- * recusa = o dano fica todo no alvo. Sem guarda, ou parte 0: o MESMO acerto.
+ * recusa = o dano fica todo no alvo. Sem guarda, ou parte 0: o MESMO acerto e nenhum efeito.
+ * L5e (GUA (h)): o dano em quem guarda tira dele os selos que saem com dano (`saidasDoDano`, o Dormindo) e anima o dano
+ * nele (o efeito "dano" vai em `efeitos`, que quem chama junta aos da linha).
  */
-function acertoComAGuarda(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: GolpeDaBatalha, atacante: Personagem | undefined, contexto: ContextoDaAnulacao): AcertoNaMarca {
+function acertoComAGuarda(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: GolpeDaBatalha, atacante: Personagem | undefined, contexto: ContextoDaAnulacao): { acerto: AcertoNaMarca; efeitos: EfeitoNovo[] } {
+  const semGuarda = { acerto, efeitos: [] }
   const { alvo, turnos } = acerto
   const dano = alvo.danoFinal
-  if (dano === undefined || dano <= 0) return acerto
+  if (dano === undefined || dano <= 0) return semGuarda
   const caidos = tokensCaidos(turnos.cartas, mesa.personagens(), mesa.sistema())
   const guarda = guardaNoAlvo(turnos.selos, alvo.tokenId, golpe.atacanteTokenId, { cartas: turnos.cartas, caidos, casasEntre: contexto.casasEntre })
   const parte = guarda === null ? 0 : parteDaGuarda(dano, guarda.porcento)
-  if (guarda === null || parte <= 0) return acerto
+  if (guarda === null || parte <= 0) return semGuarda
   const noGuardiao: AlvoDoGolpe = { tokenId: guarda.tokenId, personagemId: guarda.personagemId, dano: parte, podeReagir: false, saida: 'semReacao', danoFinal: parte }
   const cortado = acertoComOsCortes(mesa, { alvo: noGuardiao, turnos, partes: [] }, golpe, atacante, contexto)
   const valor = cortado.alvo.danoFinal ?? 0
   const tomou = valor <= 0 ? null : mexerNaFicha(mesa, guarda.personagemId, (atual, sistema) => ajustesDoDano(atual, sistema, valor, golpe.perfurante, golpe.perfuracao), contexto.quem)
-  if (tomou === 'recusada') return acerto
-  const partes: Reversao[] = [...acerto.partes, ...cortado.partes, ...(tomou === null ? [] : reversaoDaFicha(guarda.personagemId, tomou))]
-  const texto = `${guarda.nome}: ${valor} foi para ${contexto.nomeDoToken(guarda.tokenId)} (${guarda.porcento}% de ${dano}${notaDosCortes(cortado.alvo)})`
-  return { turnos: cortado.turnos, partes, alvo: comNotaNoAlvo({ ...alvo, danoFinal: dano - parte }, texto) }
+  if (tomou === 'recusada') return semGuarda
+  const saiu = saidasDoDano(cortado.turnos, golpe, { ...cortado.alvo, danoFinal: valor }, contexto.nomeDoToken)
+  const partes: Reversao[] = [...acerto.partes, ...cortado.partes, ...(tomou === null ? [] : reversaoDaFicha(guarda.personagemId, tomou)), ...saiu.partes]
+  const texto = `${guarda.nome}: ${valor} foi para ${contexto.nomeDoToken(guarda.tokenId)} (${guarda.porcento}% de ${dano}${notaDosCortes(saiu.alvo)})`
+  const efeitos: EfeitoNovo[] = valor <= 0 ? [] : [{ tipo: 'dano', tokenId: guarda.tokenId, valor, saida: 'semReacao' }]
+  return { acerto: { turnos: saiu.turnos, partes, alvo: comNotaNoAlvo({ ...alvo, danoFinal: dano - parte }, texto) }, efeitos }
 }
 
 /**
@@ -288,7 +293,7 @@ function acertoAnulado(mesa: MesaDaBatalha, acerto: AcertoNaMarca, personagemId:
  * personagem de quem atacou; a técnica que marca é a do golpe (`golpe.marca`).
  * Pedido de 27/11/2026: depois da marca e antes das reduções, o "toma 0" (`anulacaoNoGolpe`).
  */
-function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, contexto: ContextoDaAnulacao): AcertoNaMarca {
+function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, contexto: ContextoDaAnulacao): AcertoNaMarca & { efeitos: EfeitoNovo[] } {
   const sistema = mesa.sistema()
   const atacante = golpe.atacantePersonagemId === null ? undefined : mesa.personagens().find((personagem) => personagem.id === golpe.atacantePersonagemId)
   const daPassiva = sistema === null || atacante === undefined ? null : passivaDaMarca(atacante, sistema)
@@ -299,8 +304,9 @@ function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeD
   const tecnicaQueMarca = golpe.marca === undefined ? null : { id: golpe.marca, nome: golpe.nome }
   // Rework das habilidades (PLANO.md D10): a peça Marca da técnica (o molde dela) e a forma ligada de quem atacou que marca a cada acerto.
   const acerto = acertoNaMarca(turnos, golpe, alvo, { linhaId: golpe.linhaId, novoId: novoIdDaMarca, passiva, passivaEmTodoAcerto, tecnicaQueMarca, ...marcasDasPecas(atacante, golpe.marca) })
-  // L3 (GUA): depois da marca e antes dos cortes do alvo, a parte da guarda vai para quem pôs.
-  return acertoComOsCortes(mesa, acertoComAGuarda(mesa, acerto, golpe, atacante, contexto), golpe, atacante, contexto)
+  // L3 (GUA): depois da marca e antes dos cortes do alvo, a parte da guarda vai para quem pôs (L5e: com a animação do dano nele).
+  const guardado = acertoComAGuarda(mesa, acerto, golpe, atacante, contexto)
+  return { ...acertoComOsCortes(mesa, guardado.acerto, golpe, atacante, contexto), efeitos: guardado.efeitos }
 }
 
 /**
@@ -520,7 +526,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const feita = acerto === null ? lida : { ...lida, alvo: acerto.alvo, golpe: golpeComOAlvo(lida.golpe, acerto.alvo) }
     const quem = quemNaFicha(autor)
     const partes: Reversao[] = [{ tipo: 'reacaoComTecnica', golpe: feita.golpe, tokenId: alvo.tokenId, alvoAntes: alvo }, ...(acerto?.partes ?? [])]
-    const efeitos: EfeitoNovo[] = []
+    const efeitos: EfeitoNovo[] = [...(acerto?.efeitos ?? [])]
     let novos: TurnosDaCena = { ...(acerto?.turnos ?? turnos), golpes: comGolpe(turnos.golpes, feita.golpe) }
     // `depoisDaTecnica` devolve o MESMO combate quando a técnica não marca nada (sem recarga, usos nem Overload).
     if (feita.combate !== combateBase) {
@@ -1185,6 +1191,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           return false
         }
         partes.push(...feito.partes, ...acerto.partes)
+        efeitos.push(...acerto.efeitos)
         if (feito.efeito !== null) efeitos.push(feito.efeito)
         // Rework das condições (E3): o que sai com o dano, antes do selo novo do golpe.
         const saiuComODano = saidasDoDano(novos, golpe, alvo, nomeDoTokenNa(novos, mesa.personagens()))
@@ -1485,6 +1492,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           break
         }
         partes.push({ tipo: 'reacaoComTecnica', golpe, tokenId: esperando.tokenId, alvoAntes: esperando }, ...acerto.partes, ...feito.partes)
+        efeitos.push(...acerto.efeitos)
         if (feito.efeito !== null) efeitos.push(feito.efeito)
         // Rework das condições (E3): o que sai com o dano, antes do selo novo do golpe.
         const saiuComODano = saidasDoDano(novos, golpe, acerto.alvo, nomeDoTokenNa(novos, mesa.personagens()))
@@ -1675,6 +1683,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           // Bug 11: dano recusado = o alvo segue esperando (sem linha nova nem animação).
           if (feito === 'recusada') return false
           partes.push(...feito.partes, ...acerto.partes)
+          efeitos.push(...acerto.efeitos)
           if (feito.efeito !== null) efeitos.push(feito.efeito)
           // Rework das condições (E3): o que sai com o dano, antes do selo novo do golpe.
           const saiuComODano = saidasDoDano(marcados, golpe, resolvido, nomeDoTokenNa(marcados, personagens))

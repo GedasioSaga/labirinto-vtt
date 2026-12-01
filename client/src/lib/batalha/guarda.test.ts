@@ -71,7 +71,7 @@ function hp({ personagens }: Mesa, nome: string): number {
 }
 
 /** O Bastião guarda a Clériga e o Marinheiro bate 40 nela, que não reage. Devolve o id da linha da reação. */
-function guardaEGolpe(mesa: Mesa): string {
+function guardaEGolpe(mesa: Mesa, antesDoGolpe?: () => void): string {
   const { loja } = mesa
   const daGuarda = mesa
     .personagens()
@@ -81,6 +81,7 @@ function guardaEGolpe(mesa: Mesa): string {
   const guarda: PedidoDeAcao = { tipo: 'habilidade', cartaoId: daGuarda.id, armaId: null, alvos: [{ tokenId: token(loja, 'Clériga'), dano: null }], surpresa: false, perfurante: false, custo: null, acao: null }
   expect(loja.getState().agir(CENA, MESTRE, naVezDe(loja, 'Bastião'), guarda)).toBe(true)
   expect(cena(loja).turnos.selos?.find((selo) => selo.nome === 'Guardado')?.tokenId).toBe(token(loja, 'Clériga'))
+  antesDoGolpe?.()
   const ataque: PedidoDeAcao = { tipo: 'atacar', armaId: null, alvos: [{ tokenId: token(loja, 'Clériga'), dano: GOLPE }], surpresa: false, perfurante: false }
   expect(loja.getState().agir(CENA, MESTRE, naVezDe(loja, 'Marinheiro'), ataque)).toBe(true)
   const golpeId = cena(loja).turnos.golpes?.[0]?.id
@@ -100,6 +101,19 @@ describe('a guarda do Dano e cura (L3, GUA)', () => {
     expect(cena(mesa.loja).registro.at(-1)?.texto).toContain(`Guardado: ${GOLPE} foi para Bastião (100% de ${GOLPE})`)
     expect(mesa.loja.getState().desfazer(CENA, linhaId, MESTRE)).toBe(true)
     expect([hp(mesa, 'Clériga'), hp(mesa, 'Bastião')]).toEqual([500, 700])
+  })
+
+  it('L5e (GUA (h)): o dano que a guarda manda tira do Bastião o Dormindo (sai com dano) e anima o dano nele; o Desfazer devolve o Dormindo', () => {
+    const mesa = batalha()
+    const dormindo = () => (cena(mesa.loja).turnos.selos ?? []).some((selo) => selo.tokenId === token(mesa.loja, 'Bastião') && selo.nome === 'Dormindo')
+    const linhaId = guardaEGolpe(mesa, () => expect(mesa.loja.getState().porSelo(CENA, token(mesa.loja, 'Bastião'), { nome: 'Dormindo', turnos: 3 })).toBe(true))
+    // Dormindo, ele toma mais que os 40 (o corte do selo dele); o número que a animação mostra é o que a ficha perdeu.
+    const tomou = 700 - hp(mesa, 'Bastião')
+    expect(tomou).toBeGreaterThanOrEqual(GOLPE)
+    expect(dormindo()).toBe(false)
+    expect((cena(mesa.loja).efeitos ?? []).filter((efeito) => efeito.tipo === 'dano' && efeito.tokenId === token(mesa.loja, 'Bastião')).map((efeito) => (efeito.tipo === 'dano' ? efeito.valor : null))).toEqual([tomou])
+    expect(mesa.loja.getState().desfazer(CENA, linhaId, MESTRE)).toBe(true)
+    expect(dormindo()).toBe(true)
   })
 
   it('no mapa, colado nela o Bastião guarda; a 3 casas, não guarda e o golpe fica todo nela', () => {
