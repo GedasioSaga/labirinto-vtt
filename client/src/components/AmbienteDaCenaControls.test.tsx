@@ -9,6 +9,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { AmbienteDaCenaControls, resumoDoAmbiente, type AmbienteDaCenaControlsProps } from './AmbienteDaCenaControls'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
+import { classificarDicas } from '../lib/dicaDoPainel'
 
 let container: HTMLDivElement
 let root: Root
@@ -87,6 +88,15 @@ describe('AmbienteDaCenaControls', () => {
     expect(onPeriodoFixoChange).toHaveBeenCalledWith('noite')
     act(() => radiosDe('Período fixo')[0].click())
     expect(onPeriodoFixoChange).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('a frase do período fixo é aviso de estado: fica no fluxo, não vira balão das dicas do painel', () => {
+    // L11 (01/12/2026): a jornada task-luz-ambiente-da-cena não achava o `status` na página Cena; ligado ao grupo por
+    // aria-describedby, ele virava balão escondido (`classificarDicas`), e o leitor de tela não ouvia a troca.
+    render({ cena: { periodoFixo: 'noite' } })
+    const estado = container.querySelector<HTMLElement>('[role="status"]')
+    expect(estado?.textContent).toBe('Esta cena fica sempre à noite.')
+    expect(classificarDicas(container).sobDemanda.filter((dica) => dica === estado)).toEqual([])
   })
 
   it('abre ajustando o período em que a cena está; senão, a noite', () => {

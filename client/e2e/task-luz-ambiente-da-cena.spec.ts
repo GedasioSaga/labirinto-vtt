@@ -125,7 +125,8 @@ test('mexer na força muda a tinta do mapa no quadro seguinte, e um Ctrl+Z desfa
   const depois = await editor.getAttribute('data-mapa-de-luz-tinta')
   expect(depois).not.toBe(antes)
   expect(await forcaDaNoiteNaStore(page)).toBeCloseTo(0.85 - PASSO, 5)
-  await expect(ficha.getByText('80%')).toBeVisible()
+  // O número ao lado do deslizante; o resumo da cabeça da ficha ("Noite 80%, sempre à noite") também diz 80% (L11).
+  await expect(ficha.getByText('80%', { exact: true })).toBeVisible()
 
   // "Ver como jogador" deste painel: a tinta cheia.
   await ficha.getByLabel('Ver como jogador').check()

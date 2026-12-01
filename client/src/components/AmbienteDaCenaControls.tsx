@@ -150,8 +150,9 @@ export function AmbienteDaCenaControls({ periodoDaSessao, cena, onPeriodoFixoCha
             </button>
           ))}
         </div>
-        {/* `status`: trocar o fixo muda a frase, e o leitor de tela a lê sem roubar o foco. */}
-        <p id={estadoId} className="lb-field__hint" role="status">
+        {/* `status`: trocar o fixo muda a frase, e o leitor de tela a lê sem roubar o foco. `--fixa`: é aviso de estado, não
+            explicação do controle; sem ela, as dicas do painel (`lib/dicaDoPainel.ts`) a escondiam num balão (L11). */}
+        <p id={estadoId} className="lb-field__hint lb-field__hint--fixa" role="status">
           {estadoDaCenaAberta(periodoDaSessao, cena.externa === true, fixo)}
         </p>
       </div>
