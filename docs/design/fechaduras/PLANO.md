@@ -488,7 +488,7 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 - [x] Cofre: "Combinação do mestre" (o mestre escreve os números; um bilhete no mapa pode dá-la); pede decidir onde mora o segredo. **Feito na G2** (`94f289987`, `5abbd2be9`).
 - [ ] Arrombar: "Arrombar também" numa porta de outro tipo, e o "Cansa" tirar SP.
 - [x] FORA DO ARTEFATO: juntar com a fechadura com segredo do pino (`client/src/player/PlayerLockPad.tsx`, `client/src/lib/pinLock.ts`); o teclado do pino pode usar o painel da Senha. Decide o dono. **Feito na G2** (`94f289987`, `5abbd2be9`): a Senha usa o campo e a conferência do pino; a sugestão no editor do pino está na tabela da G2.
-- [ ] `DoorState.fechadura` e `Pin.fechadura` têm o mesmo nome em objetos diferentes.
+- [x] `DoorState.fechadura` e `Pin.fechadura` tinham o mesmo nome em objetos diferentes: **feito na G3b** (`c81f2a99b`, `Pin.fechadura` virou `Pin.segredoPublico`).
 - [x] Leitor de tela: o aviso falado chega tarde nos jogos de reação (Lock pick, Cofre, Arrombar); nenhum tipo foi testado com leitor de verdade. **Rótulos e a dica do som feitos na G2** (`5abbd2be9`); o leitor de verdade e o som da zona do Arrombar estão na tabela da G2.
 - [ ] O render offline do som não passa pelo abafador de 4 kHz do app (no app sai um pouco mais escuro que o `.wav`).
 - [x] (G1, `a1117fed1`) Passados no navegador: a quebra do Lock pick e o caso sem Lock pick, o TRAVADO da Senha e o "Cansa".
@@ -571,7 +571,7 @@ Feito, item por item do auditor (parte 6):
 | "Testar a fechadura" do mestre com a tela de verdade, por tipo (153, 197, 246, 309, 370, 428) | G3 | uma jornada por tipo no spec dele (a integração já abre o Testar dos 6, sem jogar até o fim) |
 | Jornadas que faltam: a peça na mochila abre e gasta (154), o texto "não está na sua mochila" e o toggle do atributo (524), o "Cansa" do Testar (370). **G3a fez a peça, o "está na sua mochila" e o toggle** (`f13f1f08c`); falta o "Cansa" do Testar | G3 | `fechadura-mecanismo-abrir.spec.ts`, `fechadura-integracao-6-tipos.spec.ts`, `fechadura-arrombar.spec.ts` |
 | ~~Escala do atributo sem o tamanho do sistema (521)~~ **Feito na G3a** (`a65fad185`) | G3 | `lib/fechaduras/atributo.ts` (`alargarDoAtributo`), com `AtributoDoSistema.rank` |
-| ~~A ficha DBT não ajuda (522)~~ **Feito na G3a** (`a65fad185`) | G3 | `lib/fechaduras/atributo.ts:valorNaFicha`, lendo `Personagem.dbt` |
+| ~~A ficha DBT não ajuda (522)~~ **Feito na G3a** (`a65fad185`) | G3 | `lib/fechaduras/atributo.ts:valorNaFicha`, lendo `atributos` (`lib/dbt/modelo.ts:11`; o valor não mora em `Personagem.dbt`) |
 | ~~O registro das tentativas não vai ao disco (523)~~ **Feito na G3a** (`a65fad185`) | G3 | `stores/tentativasNasFechadurasStore.ts` e a pasta da aventura |
 | Mecanismo: foco no primeiro eixo ao pegar a peça (157, 495) | G3 | `fechaduras/mecanismo/Tela.tsx` |
 | Mecanismo: o gráfico como imagem (158) e o som "solto" baixo, -38 LUFS (156, ouvir) | G3 (gráfico); o dono ouve | `docs/design/fechaduras/mecanismo/gerar-provas.mts` |

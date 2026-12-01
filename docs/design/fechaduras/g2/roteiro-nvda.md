@@ -28,10 +28,9 @@ olhar. Leva uns 20 minutos.
 | Senha | Digite no "Teclado do painel" ou abra "Digitar num campo de texto"; Enter confirma | A dica, "Senha errada. Restam 2 tentativas.", "TRAVADO" |
 | Cofre de disco | Segure a seta do lado da vez (→ direita, ← esquerda) ou Espaço; solte no clique (é um som) | "Gire para a direita", "Número 1 de 3", "Disco do cofre no 5", a dica "Sem olhar, ouça o clique" |
 | Selo rúnico | ↑ e ↓ escolhem o anel; ← e → giram | "Runas do selo na marca: 1 de 3", "Andou também: anel 2 (junto)" |
-| Arrombar | Espaço ou Enter empurra quando a força está na zona | "Barra de força: a zona vai de…", o fôlego, "A porta aguentou." |
+| Arrombar | A madeira range duas vezes ("um, dois"): empurre com Espaço ou Enter no tempo seguinte | "Barra de força: a zona vai de…", o fôlego, "A porta aguentou." |
 
 ## O que mandar de volta
 
 Para cada tipo: as 3 respostas acima e o momento em que o NVDA ficou calado, leu coisa demais ou leu tarde. Os ajustes
-viram só texto e rótulo (`aria-label`, `role="status"`), sem redesenhar a tela. O Arrombar ainda não tem o som que marca
-a zona (está na tabela da G2): nele, "não deu para jogar sem olhar" é o esperado por enquanto.
+viram só texto e rótulo (`aria-label`, `role="status"`), sem redesenhar a tela.
