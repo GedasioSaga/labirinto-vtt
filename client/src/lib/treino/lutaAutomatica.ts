@@ -490,6 +490,8 @@ export interface ContadorDaVaga {
   semSpNaRodada: number | null
   /** Usos de cada ação: o id do cartão da técnica, ou o tipo (`atacar`, `item`, `concentrar`...). */
   usos: Record<string, number>
+  /** B7d (c): a vaga sem rank de Agilidade andou pelo teto do robô (`CASAS_SEM_LIMITE`) nesta luta. Ausente = não andou assim. */
+  andouSemLimite?: true
 }
 
 /** A luta com os contadores ao lado do resumo. */
@@ -589,6 +591,10 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     if (uso !== null && quemUsou !== null) {
       const usos = contador(quemUsou).usos
       usos[uso] = (usos[uso] ?? 0) + 1
+    }
+    if (passo !== null && passo.tipo === 'andar' && passo.semLimite) {
+      const andarilho = vagaDoToken(passo.tokenId)
+      if (andarilho !== null) contador(andarilho).andouSemLimite = true
     }
     const causador = autor ?? agressor
     for (const [vaga, agora] of depois) {

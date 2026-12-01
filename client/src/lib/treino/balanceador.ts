@@ -112,6 +112,8 @@ interface SomaDaVaga {
   semSp: number
   semSpSoma: number
   usos: Map<string, number>
+  /** B7d (c): andou pelo teto do robô (sem rank de Agilidade) em alguma luta. */
+  semLimite?: true
 }
 
 function nomeDoUso(lutadores: LutadoresDoTreino, personagemId: string, uso: string): string {
@@ -203,6 +205,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
         soma.semSpSoma += contador.semSpNaRodada
       }
       for (const [uso, vezes] of Object.entries(contador.usos)) soma.usos.set(uso, (soma.usos.get(uso) ?? 0) + vezes)
+      if (contador.andouSemLimite === true) soma.semLimite = true
     }
     if (primeiraACair !== null) {
       const soma = somas.get(primeiraACair)
@@ -242,6 +245,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
       semSp: soma.semSp / n,
       semSpNaRodada: soma.semSp === 0 ? 0 : soma.semSpSoma / soma.semSp,
       maisUsada,
+      ...(soma.semLimite === true ? { andouSemLimite: true as const } : {}), // `as const`: o literal `true` do campo opcional, não um cast
     }
   })
   tecnicas.sort((x, y) => y.vezes - x.vezes)

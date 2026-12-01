@@ -308,6 +308,8 @@ export interface VagaNoBalanco {
   semSpNaRodada: number
   /** A técnica que mais usou e quantas vezes por luta; `null` = não usou nada. */
   maisUsada: { nome: string; vezes: number } | null
+  /** B7d (c): sem rank de Agilidade, andou pelo teto do robô (`CASAS_SEM_LIMITE`) em alguma luta. Ausente = não andou assim. */
+  andouSemLimite?: true
 }
 
 export interface TecnicaNoBalanco {

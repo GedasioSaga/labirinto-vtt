@@ -723,7 +723,12 @@ export const COBERTURA_DO_ANDAR = {
   ateOInimigo: NO_MAPA,
   ateOAliado: NO_MAPA,
   pertoDoGuardado: NO_MAPA,
-} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado', Cobertura>
+  /**
+   * B7d (c): a ficha sem rank de Agilidade (o sistema sem o atributo ou sem a tabela) anda pelo teto do robô,
+   * `CASAS_SEM_LIMITE` casas por vez; o balanço marca a vaga (`andouSemLimite`) e a tela do resultado avisa. Caso (10).
+   */
+  semLimite: NO_MAPA,
+} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado' | 'semLimite', Cobertura>
 
 /**
  * L7 do laboratório (MOV): os jeitos do Mover (`JEITOS_DO_MOVER`). Com o mapa, o motor move pela casa livre da mesa: o golpe

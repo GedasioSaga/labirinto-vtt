@@ -22,6 +22,7 @@ import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, retomarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
 import type { CasaDoTreino, EscolhaDaVaga, PosicoesDaLuta } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
+import { rodarBalanco } from './balanceador'
 
 const COM_MAPA: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false, mapa: true }
 const SEMENTE = 7
@@ -268,5 +269,13 @@ describe('B7: o mapa simples na luta de teste', () => {
     const andou = vez.find((passo) => passo.tipo === 'andar')
     // Sem a Muralha ele colaria no Saco (coluna 7) e bateria; com ela, para antes da coluna 5 e nenhum golpe sai.
     expect([andou?.tipo === 'andar' ? andou.para.col <= 4 : null, vez.some((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'atacar')]).toEqual([true, false])
+  })
+
+  it('(10) B7d (c): no sistema sem rank de Agilidade, a ficha que andou pelo teto do robô sai marcada no balanço (o aviso da tela)', () => {
+    const lutadores = lutadoresDe([{ ficha: lutador('Andarilho', 400), lado: 'a' }, { ficha: lutador('Saco', 400), lado: 'b' }])
+    const semAgilidade = { ...SISTEMA_DO_LABORATORIO, atributos: SISTEMA_DO_LABORATORIO.atributos.filter((atributo) => atributo.id !== 'agilidade') }
+    const marcadas = (sistema: typeof SISTEMA_DO_LABORATORIO) => rodarBalanco({ sistema, lutadores, semente: SEMENTE, n: 2, opcoes: COM_MAPA }).vagas.map((vaga) => vaga.andouSemLimite === true)
+    // Sem a Agilidade, as duas andam pelo teto (CASAS_SEM_LIMITE); com ela, nenhuma.
+    expect([marcadas(semAgilidade), marcadas(SISTEMA_DO_LABORATORIO)]).toEqual([[true, true], [false, false]])
   })
 })

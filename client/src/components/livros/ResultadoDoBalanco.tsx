@@ -22,6 +22,7 @@ import {
   type PropostaDoAchar,
   type VagaNoBalanco,
 } from '../../lib/treino/balanceadorComum'
+import { CASAS_SEM_LIMITE } from '../../lib/treino/movimentoDoRobo'
 import type { Guardado, PropostaGuardada } from '../../stores/balanceadorStore'
 import { formatarNumero } from './comum'
 import { IconeDoMundo, type NomeDoIconeDoMundo } from './icones'
@@ -78,14 +79,17 @@ interface GrupoDoBalanco {
   semSp: number
   semSpNaRodada: number
   spMaximo: number
+  /** B7d (c): alguma cópia andou pelo teto do robô (sem rank de Agilidade). */
+  andouSemLimite: boolean
 }
 
 function gruposDo(balanco: BalancoDaSerie, porId: ReadonlyMap<string, Personagem>): GrupoDoBalanco[] {
   const mapa = new Map<string, GrupoDoBalanco>()
   for (const vaga of balanco.vagas) {
     const chave = `${vaga.lado}:${vaga.origem}`
-    const grupo = mapa.get(chave) ?? { origem: vaga.origem, lado: vaga.lado, nome: porId.get(vaga.origem)?.nome ?? vaga.nome, n: 0, hpMaximo: vaga.hpMaximo, danoCausado: 0, cura: 0, caiuNaRodada: 0, semSp: 0, semSpNaRodada: 0, spMaximo: vaga.spMaximo }
+    const grupo = mapa.get(chave) ?? { origem: vaga.origem, lado: vaga.lado, nome: porId.get(vaga.origem)?.nome ?? vaga.nome, n: 0, hpMaximo: vaga.hpMaximo, danoCausado: 0, cura: 0, caiuNaRodada: 0, semSp: 0, semSpNaRodada: 0, spMaximo: vaga.spMaximo, andouSemLimite: false }
     grupo.n += 1
+    if (vaga.andouSemLimite === true) grupo.andouSemLimite = true
     grupo.danoCausado += vaga.danoCausado
     grupo.cura += vaga.cura
     grupo.caiuNaRodada = Math.max(grupo.caiuNaRodada, vaga.caiuNaRodada)
@@ -163,6 +167,9 @@ function recomendar(balanco: BalancoDaSerie, porId: ReadonlyMap<string, Personag
   if (curandeiro !== undefined) recs.push({ icone: 'saude', tom: 'info', texto: <>{curandeiro.nome} cura os inimigos: <b>{formatarNumero(Math.round(curandeiro.cura))}</b> de vida por luta, em média.</> })
   const semSp = aliados.filter((grupo) => grupo.semSp >= 0.5 && grupo.spMaximo > 0).sort((x, y) => y.semSp - x.semSp)[0]
   if (semSp !== undefined) recs.push({ icone: 'alerta', tom: 'alerta', texto: <>{semSp.nome} fica sem SP para as técnicas em <b>{pct(semSp.semSp)}</b> das lutas, por volta do turno <b>{Math.round(semSp.semSpNaRodada)}</b>. Depois disso o robô só usa o que não custa SP.</> })
+  // B7d (c): com o mapa, a ficha sem rank de Agilidade anda pelo teto do robô, não pela ficha: o resultado diz quem.
+  const semLimite = grupos.filter((grupo) => grupo.andouSemLimite).map((grupo) => grupo.nome)
+  if (semLimite.length > 0) recs.push({ icone: 'alerta', tom: 'alerta', texto: <>{semLimite.join(', ')} {semLimite.length === 1 ? 'não tem' : 'não têm'} rank de Agilidade: no mapa, o robô andou até <b>{CASAS_SEM_LIMITE} casas</b> por vez, o teto dele, e não o que a ficha anda.</> })
   const tempo = balanco.noTeto / balanco.n
   if (tempo >= 0.1) recs.push({ icone: 'relogio', tom: 'alerta', texto: <><b>{pct(tempo)}</b> das lutas bateram no teto de {TETO_DE_TURNOS} turnos sem vencedor: ninguém consegue derrubar ninguém.</> })
   if (balanco.p90 - balanco.p10 >= Math.max(4, mediana)) recs.push({ icone: 'testar', tom: 'info', texto: <>A duração varia muito, de <b>{balanco.p10}</b> a <b>{balanco.p90}</b> turnos em 8 de cada 10 lutas: o d20 pesa. Mais HP e menos dano deixam a luta mais previsível.</> })
