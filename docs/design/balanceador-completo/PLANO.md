@@ -404,6 +404,9 @@ pacote do Worker (o robô é embutido em `lobby/nuvem` via `duelo.ts`): o tsc do
 - **A luta gravada** (`LutaGravada`, pausar e voltar) ganha as posições: `VERSAO_DA_LUTA_GRAVADA` 2; a 1
   continua sendo lida (sem mapa).
 - **Portão de tempo da B7:** 100 lutas 6x6 com mapa até 1,4x o número da B1 (meta: 7 s ou menos).
+  **Nota da T0 (01/12, auditor do bloco 8):** a meta de 7 s vale para os Marinheiros (o 6x6 da B1: 2,7 a 2,9 s com e sem
+  o mapa, dentro). As personas do laboratório NÃO cabem nela, nem sem o mapa: sem 20 a 29 s, com 17 a 26 s (máquina
+  disputada); o mapa não é a causa (razão 0,93x, medida sem viés). O que falta para elas está na B7c ("Ficou da B7" (f)).
 
 ---
 
@@ -563,6 +566,8 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   medida.
 - (c) Dono `otimizador-performance`, na **B7**: o portão de tempo do mapa mede com K workers e com 1, pelo mesmo
   `e2e/b2-lutas-em-paralelo.spec.ts` (3 vezes, com a CPU de fora anotada, sobra (c) da B1).
+  **FEITO na T0 (01/12, auditor do bloco 8, achado 2):** teste novo "B7: 100 lutas 6x6 das personas com o mapa" no mesmo
+  arquivo (as personas, porque os Marinheiros não andam); números na B7b, "A medida com K workers (B2 (c), T0)".
 - (d) Dono `verificador-realidade`, na **B10**: o `navigator.deviceMemory` é a RAM instalada (o Edge desta máquina diz
   32), não a livre; não há no navegador leitura da memória livre. Com o Minecraft aberto o K continua 4 (o risco 7 do
   §7 dizia "caem para 1 com pouca memória"). Decisão do Claude: seguir o PLANO (1 só com `deviceMemory` de 4 ou menos),
@@ -932,7 +937,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     `LutaGravada` v2 leva `frentes` (a de antes, sem elas, volta olhando para o meio). `COBERTURA_DOS_REQUISITOS_DO_SO_SE
     .alvoDeCostas` = `pelaOpcao('mapa')`; o caso (2) do `roboDoSoSe.test.ts` virou "dobra só nas costas" (o começo de
     sempre, de frente, e 5 lutas com o Bastião de costas para o Brakka). Vermelho com a frente sabotada (`direcao: null`):
-    "expected [ [], [], false ] to deeply equal [ [ 200 ], [ 100 ], true ]".
+    "expected [ [], [], false ] to deeply equal [ [ 200 ], [ 100 ], true ]". **T0 (01/12, auditor do bloco 8, achado 5):**
+    essa linha era de uma versão de 3 elementos; a asserção de hoje (4 elementos, `roboDoSoSe.test.ts:129`) foi vista
+    vermelha com a mesma sabotagem (`direcao: null` em `mesaEmMemoria.ts:469`, desfeita, diff vazio): "AssertionError:
+    expected [ [], false, false, false ] to deeply equal [ [ 200 ], true, false, true ]" em `roboDoSoSe.test.ts:129:131`.
   - **O robô arrasta (sobra 7 da AGR):** quem segura com "arrasta" e anda leva o agarrado (o mesmo passo, ou a casa que ele
     deixou, a regra da Arena), sem virar e sem somar caminho (`arrastarJunto` em `lutaAutomatica.ts`; o passo `andar` diz
     `arrastados`). `COBERTURA_DAS_OPCOES_DO_AGARRA.arrasta` = `pelaOpcao('mapa')`. Caso `roboDoMapa.test.ts` (3); vermelho
@@ -953,6 +961,22 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     CPU de fora 4%, 12%, 19%): Marinheiros (o 6x6 da B1) 2465/1947, 2461/1992, 2462/1951 ms (0,79x, 0,81x, 0,79x);
     personas do laboratório 20050/17013, 26373/17205, 20021/17143 ms (0,85x, 0,65x, 0,86x). Passou; com o mapa sai até
     mais rápido (o robô só pesa o golpe que alcança). Por isso a "Ficou da B1" (a) (f) segue sem pressa: o mapa não pediu.
+    **Correção da T0 (01/12, auditor do bloco 8, achado 1; `15a443820`): a medida acima estava viciada.** Os Marinheiros fazem a mesma
+    luta com e sem o mapa (sem alcance, ninguém anda), e o "com" saía ~20% mais rápido só por rodar depois do "sem" (o JIT
+    mais quente). Agora o teste intercala luta a luta, trocando a ordem a cada semente (sem/com, com/sem), e os Marinheiros
+    são o CONTROLE: a razão deles tem de ficar entre 0,85x e 1,25x. Vermelho com a ordem velha (em blocos): "AssertionError:
+    o controle (os Marinheiros não andam: com e sem o mapa é a mesma luta): expected 0.7132276569946463 to be greater than
+    or equal to 0.85" em `cemLutas.desempenho.test.ts:100:96` (personas 0,83x na mesma corrida). Com a ordem intercalada,
+    verde 5 vezes seguidas (CPU de fora em 4 delas: 10%, 58%, 26% e 26%, com o Playwright da outra frente rodando); a única com os
+    números impressos (`--reporter=verbose`): Marinheiros 2702/2919 ms (1,08x, o controle), personas 28636/26488 ms
+    (0,93x). O portão passa sem viés: o mapa não pesa mais que 1,4x. A meta de 7 s (§5) vale para os Marinheiros; as
+    personas passam dela com e sem o mapa (a "Ficou da B7" (f)).
+  - **A medida com K workers (B2 (c), T0; `10f5bca30`):** `e2e/b2-lutas-em-paralelo.spec.ts`, teste "B7: 100 lutas 6x6 das personas
+    com o mapa", 1 worker e K, 3 vezes alternadas, CPU de fora antes de cada uma (máquina de 20 núcleos, K = 4, com o
+    Playwright da outra frente rodando), o mesmo balanço nas 6 ("1 passed (1.5m)"): rodada 1, 1 worker 17243 ms (CPU 46%)
+    e 4 workers 10054 ms (CPU 54%); rodada 2, 16142 ms (38%) e 8640 ms (21%); rodada 3, 19611 ms (27%) e 10205 ms (26%).
+    Com 4 workers, 1,7x a 1,9x mais rápido; as 100 lutas das personas com o mapa ficam em 8,6 a 10,2 s no "Testar",
+    acima da meta de 7 s (a "Ficou da B7" (f)).
   - **Os hashes com o mapa (Ficou da B7a (c)):** `personas6x6Mapa` e `itens2x1Mapa` no `lutaAutomatica.igual.test.ts`. O
     dos itens é igual ao `itens2x1`: as fichas do `SISTEMA_DO_TESTE` (Zé, Lia, Marinheiro) não têm alcance definido, e o
     golpe sem alcance sai de qualquer casa, então ninguém anda nem com o mapa. Os 9 hashes de antes não mudaram.
@@ -960,13 +984,20 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     frase; o teste diz "Mapa" em "Desligado por você"; ligada, sai, e o resumo do menu diz "tudo ligado"), vista vermelha
     com a linha do Mapa tirada do menu: "waiting for getByRole('region', { name: /O que ficou de fora/ }).getByRole
     ('heading', { name: 'Desligado por você' })"; print `docs/design/laboratorio-de-mecanicas/provas/B7-01.png` (1280).
+    **T0 (01/12, auditor do bloco 8, achado 6):** a parte "ligada, sai do Desligado por você" nunca tinha sido vista
+    vermelha. Agora a jornada espera o resultado NOVO (o aviso "A montagem mudou depois deste teste." aparece ao ligar a
+    chave e só some quando o teste com o mapa chega) antes de conferir; vermelha com o `opcoesDesligadas` sabotado para
+    sempre dizer "Mapa" (desfeito, diff vazio): "expect(locator).toHaveCount(expected) failed, Expected: 0, Received: 1"
+    em `b7-mapa-no-balanceador.spec.ts:84:57`; sem a sabotagem, "2 passed (26.5s)" (junto da `lab-l6-encantar`; vite sem
+    HMR na 1466). O print B7-01 saiu igual (sem diff).
   - **Decisões do Claude (01/12, desfazíveis):** a frente só vira ao andar (atacar não vira; o empurrão leva sem virar);
     o arrastado não soma caminho nem vira; o contra-ataque continua escolhido só quando um golpe alcança daqui (o
     `contraVale` lê os golpes do mapa), então o Mover que anda aparece sobretudo na ação "qualquer" do "Age fora da vez";
     o mapa segue DESLIGADO por padrão (a (d) abaixo).
 - **Pronto quando da B7: conferido (01/12).** O corpo a corpo anda até o alvo e a área pega quem está junto (casos (1) e
   (2) do `roboDoMapa.test.ts`, B7a); a aura, a zona e o empurrão valem pelo motor (B7a); o portão de tempo passou (acima).
-- **Ficou da B7 (dono `programador-frontend`, na B7c, logo depois desta; nada cortado, só adiado por passos):** (a)
+- **Ficou da B7 (dono `programador-frontend`, na B7c, logo depois desta, nº 13a da fila do laboratório desde a T0;
+  nada cortado, só adiado por passos):** (a)
   ligar o mapa por padrão em `OPCOES_DO_BALANCEADOR`, revendo um a um os ~20 testes do robô que esperam o golpe na 1ª vez
   (Ficou da B7a (d)); (b) o andar até o aliado para curar, ajudar ou reviver, e para perto do colega que guarda (a Guarda
   de 1 casa só vale colada; Ficou da B7a (e) e a nota da L3 GUA na B6); (c) o aviso no resultado quando a ficha sem rank
@@ -974,6 +1005,16 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   (d) a escolha de área lê o "em quem" de cada efeito (a cura em aliado na área conta como ganho; nota da B7 no §5 do
   plano do laboratório); as casas da Muralha como parede no `movimentoDoRobo` ficam para a L7, que cria a Muralha;
   (e) a opção "o mestre dá a Bônus na vez" (L3 FORA (e)) segue condicional: só se o dono pedir.
+  Somados pela T0 (01/12, auditor do bloco 8; mesmo dono, salvo o (f)): (f) dono `otimizador-performance`: as 100 lutas
+  6x6 das PERSONAS passam da meta de 7 s com e sem o mapa (17 a 29 s no node, 8,6 a 10,2 s com 4 workers; a B7b e o §5);
+  começar pela "Ficou da B1" (a) (o `danoSugeridoDoAtaque` uma vez por ficha e arma na vez, o `lutadoresDePe` uma vez por
+  passo, o registro de texto opcional nas lutas contadas), com os 11 hashes do `lutaAutomatica.igual.test.ts` iguais, e
+  medir de novo pelo "B7 (3)" de `cemLutas.desempenho.test.ts` e pelo teste "B7" de `b2-lutas-em-paralelo.spec.ts`;
+  decisão do Claude: a T0 não começou a otimização (o "Ficou da B1" (a) pede passar de 1,4x, e a razão sem viés é
+  0,93x; a meta de 7 s das personas nunca foi medida antes, então vira item próprio, não corte). (g) O golpe de FRENTE de
+  350 no caso "pelas costas" (`roboDoSoSe.test.ts:127`, o comentário diz "de outro bônus da luta"): origem não apurada;
+  achar qual bônus dá 350 (3,5x a base de 100) nas lutas longas com o mapa e escrever no teste qual é, ou consertar se for
+  defeito.
 
 ### B8. Companions e invocação
 
