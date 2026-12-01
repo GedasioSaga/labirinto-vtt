@@ -293,14 +293,14 @@ test('o mestre põe cada uma das 6 fechaduras na porta, testa, e a jogadora da L
 
   const medidas: { tipo: string; medida: Medida }[] = []
 
-  // 1. LOCK PICK (porta de madeira): o mestre desliga a quebra e põe o Lock pick no Acervo; ela tem um na mochila.
+  // 1. LOCK PICK (porta de madeira): o mestre desliga a quebra e o Lock pick entra sozinho no Acervo; ela tem um na mochila.
   await mestrePoe(mestre, NOME_DA_FECHADURA.lockpick)
   const podeQuebrar = mestre.getByRole('checkbox', { name: 'O lock pick pode quebrar ao falhar' })
   await expect(podeQuebrar, 'a quebra do lock pick vem ligada por padrão').toBeChecked()
   await podeQuebrar.click()
   await expect(podeQuebrar).not.toBeChecked()
-  await mestre.getByRole('button', { name: 'Pôr o Lock pick no Acervo' }).click()
-  await expect(mestre.getByText('O Lock pick já está no Acervo: dê ao jogador como qualquer item.')).toBeVisible({ timeout: ESPERA })
+  // Desde 203cd0d67 o Lock pick entra sozinho no Acervo ao escolher o tipo; o botão virou nota.
+  await expect(mestre.getByText('O Lock pick está no Acervo: dê ao jogador como qualquer item.')).toBeVisible({ timeout: ESPERA })
   await mestreTesta(mestre, NOME_DA_FECHADURA.lockpick, (teste) => teste.getByRole('button', { name: 'Segure para erguer o pino' }))
   let moldura = await jogadoraTenta(jogadora, NOME_DA_FECHADURA.lockpick)
   medidas.push({ tipo: 'lockpick', medida: await medir(jogadora, 'integração: lock pick', () => abrirComOLockPick(jogadora, moldura)) })
