@@ -212,7 +212,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles) | Kael, Lyra | médio | L10 |
 | 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada | Lyra, Rosa, Brakka | médio | L10 |
-| 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele. **FEITA na L8a (01/12, `38769dfe3`, `d837f6214`, `cd96640e9`)**, com o mais perto; o "quem usa escolhe" na "Ficou da L8a" (a) | Rosa, Lyra | médio | L8 |
+| 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele. **FEITA na L8a (01/12, `38769dfe3`, `d837f6214`, `cd96640e9`)**, com o mais perto; o "quem usa escolhe" **FEITO na L8c (01/12, `f32271a80`)** | Rosa, Lyra | médio | L8 |
 | 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 (L5b FEITA 30/11, `daafac69c` e `7a6801c58`; o estouro na hora no gatilho da vez entrou na L5c, `1a5a895de`; o da aura, da zona e da ficha ficou na L5d, "Ficou da L5c") |
 | 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 (**FEITA na L8b, 01/12, `388041025` e `b153efe03`**: a armadilha da zona, visível ou escondida; o robô não pisa na que vê) |
 | 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M" | Sombra | baixo | L10 |
@@ -292,7 +292,7 @@ robô dela precisa.
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. **MUR FEITA (L7b-muralha, 01/12: `cd9f8d562`, `bbd2c2523`, `e14b70af6`)**: a Muralha barra o andar, o empurrão e (a Alta) a mira, na Arena e no treino; a zona em linha guarda a diagonal. **PER FEITA (L7c, 01/12: `dca6c9d5d`, `9bd715cbe`, `bae431329`)**: o golpe em quem chega perto ou foge de perto, 1 por rodada; a Muralha no mapa da aventura também ((h) da "Ficou da L7b-muralha", `4cad9e493`). **L7 FEITA** desde a T1 do bloco 10 (01/12, lacunas do auditor: o "chega perto" e o Mover no mapa da aventura ganharam teste, vistos vermelhos; §6 L7, "Na T1"). O K do kit e o resto estão na nº 14a. |
 | 14a | **L7d** "Ficou da L7c" | 14 | decisão do Claude (01/12, T1 do bloco 10, achado do auditor: a "Ficou da L7c" não tinha linha aqui): §6 L7, "Ficou da L7c": (k) o robô troca de lugar, faz o Resgate e ergue a Muralha (dono `programador-frontend`, **na B10 do balanceador**, escrito lá na T1); (m) o agarrado vai junto no mapa da aventura (`App.tsx`, `onBatalhaAndou`; `git diff --stat` do `App.tsx` limpo antes); (n) o K, Campo de Arrasto, conferido contra o plano do kit e fechado com o MUR; (o) o J, Passo de Tração, até a casa escolhida ou o metal do mapa (depois de a frente das fechaduras fechar); (p) a mira do mestre e a do jogador sem o "Fora do alcance" no ataque de oportunidade, e a `oportunidade` no `ContraParaJogador`; (q) a suíte inteira e o app instalado do dono (`verificador-realidade`, no fim da nº 14a). Dono: `programador-frontend`, trilha Mecânicas (o (k): na B10). A (l) ficou FEITA na T1. |
 | 15 | **L8** Salto e armadilha | B7 | **L8 FEITA. SAL (L8a-salto, 01/12: `38769dfe3`, `d837f6214`, `cd96640e9`)**: o 2º golpe salta para o inimigo mais perto do último alvo, à vista dele (a parede e a Muralha Alta cortam), até K saltos, X% do anterior, cada um com linha e reação próprias e "para se errar"; na Arena e no mapa da aventura, com Desfazer; robô e linha do balanceador. **ARM (L8b-armadilha, 01/12: `388041025`, `b153efe03`)**: a armadilha no chão (a zona que tira o dano da técnica de quem pôs em quem entra, já está nela ou começa a vez nela, a metade com o teste, some depois de N disparos, visível ou escondida); na Arena e no mapa da aventura (o host confere; o jogador recebe só a que pode ver), com Desfazer; o robô não pisa na que vê. Na T1 do bloco 10 (01/12, lacunas do auditor) o salto com K = 2 e a ARM com 2 disparos, a metade exata e o disparo de quem começa a vez dentro ganharam teste, vistos vermelhos (§6 L8, "Na T1"). O que ficou está nas nº 15a e 15b. |
-| 15a | **L8c** "Ficou da L8a" | 15 | decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8a": (a) o "quem usa escolhe" do salto (a mira pergunta para quem salta, o pedido leva a escolha, o host confere; o destino antigo "L8b, junto da ARM" caducou quando a L8b fechou sem ela); (b) o Desfazer da reação com técnica ou do "passar sem dano" devolve o salto que parou por ela (`reacaoComTecnica` leva os `saltosParados`). O (c) (o robô escolhe o 1º alvo pelo que o salto rende) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, depois da nº 14a e antes da B8 (nº 16). |
+| 15a | **L8c** "Ficou da L8a" | 15 | **FEITA (01/12: `f32271a80`, `892bbc988`, `f19f470c0`, `ac0295d4c`, `b60d3587b`, `c0cf18fc4`)**: a opção "Quem usa escolhe para quem salta" na peça (desligada = o mais perto), a mira pergunta cada salto (aberta no mais perto, com "Não saltar"), o pedido leva `saltos` (também pela LAN) e o host confere (casas, à vista, sem repetir, no máximo K); o robô segue no mais perto (linha `escolhe` da cobertura, caso 12b); o Desfazer da reação que parou o salto o devolve. Jornadas só de cliques na Arena e na LAN, vistas vermelhas (§6 L8, "L8c FEITA"; decisão 18 no §9). O que ficou: §6 L8, "Ficou da L8c" (o item virado técnica e a Mesa da batalha não perguntam o salto, com o recorte e o dono; o robô escolher pelo que rende na B10). Antes: decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8a": (a) o "quem usa escolhe" do salto (a mira pergunta para quem salta, o pedido leva a escolha, o host confere; o destino antigo "L8b, junto da ARM" caducou quando a L8b fechou sem ela); (b) o Desfazer da reação com técnica ou do "passar sem dano" devolve o salto que parou por ela (`reacaoComTecnica` leva os `saltosParados`). O (c) (o robô escolhe o 1º alvo pelo que o salto rende) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, depois da nº 14a e antes da B8 (nº 16). |
 | 15b | **L8d** "Ficou da L8b" | 15 | decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8b": (b) a zona com pega COM teste testa quem entra andando na Arena e na luta de teste (`recalcularAuras` no `somarCaminho` sempre que houver pega com teste; conferir o guarda `lutaAutomatica.igual` e escrever o porquê se os hashes mudarem); (c) o editor da armadilha (`PecasDaArmadilha`) aberto no navegador e a tela do JOGADOR na LAN com a armadilha, e a suíte inteira (`verificador-realidade`, no fim). O (a) (o robô PÕE a armadilha) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, junto da nº 15a. |
 | 16 | B8 só os companions (a invocação veio na L2) | - | **B8 FEITA (01/12, `6b10442e3`, docs `02da190ea`, `2b21c4bf8`)**: a opção "Companions" do "O que considerar" (ligada só no balanceador): os companions da ficha entram antes da 1ª vez ao lado do dono, com vaga (`a1c1`) e carta própria, o robô joga por eles e o dano e a cura somam na linha "Rei Lázaro (com companions)"; linha em `coberturaDoRobo.ts` e caso de robô em `roboDosCompanions.test.ts`; hashes do `lutaAutomatica.igual` iguais. O que ficou está na "Ficou da B8" do plano do balanceador (B9 e B10) e o recorte da Arena (d) para a trilha LAB. |
 | 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma) |
@@ -2982,12 +2982,13 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     sempre; a jornada usa a técnica já montada da persona); a tela do JOGADOR na LAN com a armadilha (o fio e a leitura estão
     no código e no `tsc`, mas não abri o jogador); o app instalado do dono; a suíte inteira.
 - **Ficou da L8a (cada um com dono; nada cortado):**
-  - (a) O "quem usa escolhe" do salto (a linha 19 do §4): a mira pergunta para quem salta, entre os que o motor aceita (a até
+  - (a) **FEITA na L8c (01/12, `f32271a80`, `892bbc988`, `f19f470c0`, `ac0295d4c`, `b60d3587b`; ver "L8c FEITA" abaixo).**
+    O "quem usa escolhe" do salto (a linha 19 do §4): a mira pergunta para quem salta, entre os que o motor aceita (a até
     N casas do último, à vista), e o pedido leva a escolha (o host confere). Arquivos: `components/batalha/MiraDoGolpe.tsx`, o
     `PedidoDeAcao` em `lib/batalha/combate.ts` (`net/protocoloDaBatalha.ts` para o jogador, sem `protocol.ts`), `comOsSaltos`.
     Dono: `programador-frontend`, trilha Mecânicas, na **nº 15a da fila** (L8c). Antes dizia "L8b, junto da ARM"; a L8b fechou
     sem ela (por passos), e a T1 do bloco 10 deu este destino.
-  - (b) O Desfazer da linha de uma reação com técnica ou do "passar sem dano" volta o alvo a esperar, mas não traz de volta o
+  - (b) **FEITA na L8c (01/12, `f32271a80`, `892bbc988`).** O Desfazer da linha de uma reação com técnica ou do "passar sem dano" volta o alvo a esperar, mas não traz de volta o
     salto que parou por ela (o Desfazer da linha do tiro desfaz tudo, como testado). Conserto: a reversão `reacaoComTecnica`
     leva os saltos parados (`saltosParados`) e o Desfazer os devolve aos pendentes. Dono: `programador-frontend`, trilha Mecânicas.
   - (c) O robô mira como sempre: não escolhe o 1º alvo pelo que o salto rende (o inimigo com outros colados). Dono:
@@ -2996,7 +2997,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     disparos"), com os testes (2) do plano; ver "ARM FEITA" acima.
   - (e) Não verificado: a suíte inteira; o app instalado do dono; a tela do JOGADOR na LAN (o salto nele chega pelo
     `GolpeParaJogador` de sempre, com o nome "(1º salto)"; não abri o jogador); os números que o portão "B7 (3)" imprime (o
-    console.info não chega à saída do vitest, só o verde).
+    console.info não chega à saída do vitest, só o verde). **Na L8c:** a tela do jogador na LAN com o salto ficou vista
+    (jornada `lab-l8c-salto-escolhido-pela-lan.spec.ts`, print L8-06); o resto segue para a nº 15b (`verificador-realidade`).
 - **Na T1 do bloco 10 (01/12/2026, `programador-frontend`; lacunas do auditor da trilha das mecânicas).** O "Pronto quando"
   pedia "até K saltos" e "some depois de N disparos", mas os testes só tinham K = 1 e N = 1, e a metade aceitava 25 ou 50
   (`DANOS_DA_RUNA`: com a metade desligada, o caso "L8 (ARM)" de antes seguiu VERDE). Testes novos em
@@ -3017,6 +3019,67 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - Verdes depois: `arenaComoMesa` (17), `roboDoMapa`, `coberturaDoRobo` (os casos do SALTO e da ARMADILHA seguem verdes) e
     `lutaAutomatica.igual` (os hashes iguais, sem mudança): 4 arquivos, 35 testes.
   - **A L8 fica FEITA** (os itens 2 e 3 da T1 feitos); o resto nas nº 15a e 15b da fila.
+- **L8c FEITA (nº 15a da fila; 01/12/2026, `programador-frontend`, trilha Mecânicas): `f32271a80` (motor, mira, editor, fio,
+  Desfazer), `892bbc988` (testes), `f19f470c0` (cobertura e caso de robô), `ac0295d4c` (jornada da Arena), `b60d3587b`
+  (jornada da LAN), `c0cf18fc4` (diagrama).**
+  - **(a) Quem usa escolhe:** no Quanto dano, o salto ganha "Quem usa escolhe para quem salta" (`SaltoDoGolpe.escolhe`,
+    `saltoDaPeca` em `lib/batalha/mecanica/modelo.ts`, a frase em `resumo.ts`, o editor em `BlocoDoDano.tsx`). Desligada =
+    o mais perto, como antes. Ligada, a mira (`components/batalha/SaltosDaMira.tsx`, dentro da `MiraDoGolpe`) mostra um
+    grupo por salto ("1º salto · de Bastião"): quem cabe (`opcoesDoSalto` em `lib/batalha/salto.ts`, a mesma conta do host),
+    do mais perto ao mais longe, com as casas, e "Não saltar"; abre no mais perto. O pedido leva `saltos` (Atacar e
+    técnica em `lib/batalha/combate.ts`; o fio lê em `lerSaltosDoPedido`, `net/protocoloDaBatalha.ts`, sem `protocol.ts`).
+    O host confere em `podeAgir` (`motivoDosSaltos` → `saltosEscolhidos`: a até N casas do alvo de antes, à vista, entre
+    os que podem levar o salto, sem repetir, no máximo K) e `comOsSaltos` salta nos escolhidos (`baseDosSaltos`, uma
+    coisa, um lugar, para a conferência e o salto). Na Arena, no mapa da aventura e na LAN.
+  - **(b) O Desfazer devolve o salto:** a reversão `reacaoComTecnica` (`lib/batalha/registro.ts`) leva `saltosParados`
+    (posto nos 2 caminhos, a reação com técnica e o "passar sem dano", `comOsSaltosQueParam` em `stores/batalha/golpe.ts`);
+    `semAReacaoComTecnica` os devolve aos que esperam e `desfazerLinha` (`stores/batalha/nucleo.ts`) refaz a linha de cada
+    um ("esperando reação" no lugar do "não saiu").
+  - **Balanceador:** a linha `escolhe: MOTOR` em `COBERTURA_DO_SALTO` (`lib/treino/coberturaDoRobo.ts`): o robô pede sem
+    `saltos` e o motor salta para o mais perto. Caso de robô (12b) em `lib/treino/roboDoMapa.test.ts`. O peso de escolher
+    o salto pelo que rende é da B10-robo do balanceador (ver "Ficou da L8c" (d)).
+  - **Vermelhos (cada teste novo visto vermelho com o gancho desligado à mão, verde depois):**
+    - `components/arena/arenaComoMesa.test.ts` "L8c", 1º caso (Arena e mapa da aventura: o salto na Sombra escolhida, não
+      na Yume mais perto; recusa a Clériga a 5 casas, o Bastião repetido e 2 saltos): com o host sem conferir e sem seguir a
+      escolha, "AssertionError: expected [ true, false, false, false ] to deeply equal [ false, false, false, true ]"
+      (:454:80).
+    - O 2º caso (o Desfazer do "Bastião passou sem dano" devolve o salto na Yume e a linha dele): com os `saltosParados`
+      desligados, "AssertionError: expected [ [ [ 'Ricochete', …(1) ] ], true ] to deeply equal [ …(2) ]" (:471:94).
+    - `lib/treino/roboDoMapa.test.ts` (12b) (com a opção ligada, o robô pede sem saltos e o salto vai ao mais perto): com a
+      falta de `saltos` lida como "não saltar", "AssertionError: expected [ true, true, [ +0, 40 ], +0 ] to deeply equal
+      [ true, true, [ 20, 40 ], +0 ]" (:333:133).
+    - `net/protocoloDaBatalha.l8c.test.ts` (o fio lê os saltos da técnica e do Atacar, a lista vazia, e recusa o repetido e
+      os a mais): com o leitor largando o campo, "AssertionError: expected [ undefined, undefined, …(4) ] to deeply equal
+      [ Array(6) ]" (:27:8).
+    - Jornada só de cliques na Arena `e2e/lab-l8c-salto-escolhido.spec.ts` (a mira abre o 1º salto na Yume; a mestra clica
+      na Sombra com o mouse): com o host ignorando a escolha, "Expected substring: "Sombra" · Received string: "R1 · Mestre
+      Rosa Guiada usa Ricochete Guiado (1º salto) em Yume: 20 · esperando reação"" (:53:33). Depois: "1 passed (20.9s)".
+      Prints L8-04 (a mira com o 1º salto) e L8-05 (a reação na Sombra), layout conferido.
+    - Jornada só de cliques pela LAN `e2e/lab-l8c-salto-escolhido-pela-lan.spec.ts` (a Bia escolhe a Sombra na tela dela):
+      com `lerSaltosDoPedido` largando a escolha, o host saltou na Yume ("Rosa Guiada usa Ricochete Guiado (1º salto) em
+      Yume: 20"), vermelho em :107. Depois: "1 passed (28.0s)". Print L8-06, layout conferido.
+  - **Verdes depois:** `arenaComoMesa` (19), `roboDoMapa` (14), `salto`, `coberturaDoRobo`, `lutaAutomatica.igual` (os hashes
+    iguais, sem regravar), `protocoloDaBatalha.l8c`, `batalhaFabrica.selosETestes`. `tsc` do client, de `lobby/nuvem` e do
+    e2e: sem erro. Persona nova de teste: a **Rosa Guiada** (`personas.testkit.ts`, o Ricochete Guiado), fora das PERSONAS
+    (o estresse segue igual).
+- **Ficou da L8c (cada um com dono; nada cortado):**
+  - (a) O item virado técnica com salto e "quem usa escolhe": o pedido `item` não leva `saltos`, então o host salta para o
+    mais perto. Recorte: `saltos` no tipo `item` de `lib/batalha/combate.ts`, copiar em `ctxDoItem`
+    (`lib/batalha/itemNaBatalha.ts`, junto do `foraDoAlcance`), o `case 'item'` de `lerPedidoDeAcao`, o ramo do item em
+    `pedidoSemForcar` (`MiraDoGolpe.tsx`) e o `saltoNaMira` no golpe do item. Dono: `programador-frontend`, trilha Mecânicas.
+  - (b) A Mesa da batalha (a doca e a janela à parte, `batalhaJanela/`) mira com os rádios dela, não com a `MiraDoGolpe`: não
+    pergunta o salto, e o mestre que lança por ela pega o mais perto. Recorte: o pedido `agir`/`contra` da Mesa
+    (`batalhaJanela/protocolo.ts`, `espelhoOP.ts`) levar `saltos` e a `MesaDaBatalha.tsx` mostrar os grupos de
+    `SaltosDaMira`. Não conferido no navegador. Dono: `programador-frontend`, trilha Mecânicas.
+  - (c) Não verificado por teste próprio: o Desfazer da reação COM TÉCNICA que parou o salto (a mesma reversão do "passar
+    sem dano", testada); o editor com a caixa "Quem usa escolhe para quem salta" aberto no navegador (só o `tsc`); o duelo
+    do site pelo Worker com o salto escolhido (a mira é a mesma, o Worker não foi tocado); o app instalado do dono; a suíte
+    inteira. Dono: `verificador-realidade`, junto da nº 15b.
+  - (d) O robô escolher o salto pelo que rende (hoje pede sem `saltos` e pega o mais perto): trilha do Balanceador, na
+    B10-robo, junto da L8a (c). Recorte para o plano de lá (`docs/design/balanceador-completo/PLANO.md`, B10): "com
+    `SaltoDoGolpe.escolhe`, o robô pode mandar `saltos` no pedido (os candidatos de `opcoesDoSalto`); a linha `escolhe` da
+    `COBERTURA_DO_SALTO` vira esse peso". Dono: `programador-frontend`, trilha Balanceador (não escrito lá por mim: arquivo
+    da outra trilha).
 
 ### L9. O robô esperto: o que falta (ROB)
 - **Precisa de:** B9.
@@ -3209,6 +3272,16 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     passar para entrar. (f) Não reage no bando (decisão 8 dos invocados: sem `reage`). (g) `roboDoControle.test.ts` é da
     trilha do Balanceador, mas o caso LAD é desta mecânica e quebrava com ela: entrou só a parte da L6f, pelo índice
     (`3dc76b41c`); a mudança B9 deles no mesmo arquivo (a Estratégia Simples no caso) ficou na árvore, sem commit meu.
+18. **L8c (01/12/2026), o salto que quem usa escolhe:** (a) a opção "Quem usa escolhe para quem salta" fica no salto da
+    peça (`SaltoDoGolpe.escolhe`, na versão 13 que ainda não saiu), desligada por padrão = o mais perto, como antes. (b) A
+    mira abre cada salto no mais perto (o que o host faria sem a escolha), lista do mais perto ao mais longe só quem cabe (a
+    até N casas do alvo de antes, à vista, do outro lado, de pé, fora dos alvos do golpe) e tem "Não saltar" (quem usa pode
+    parar antes; a lista vazia no pedido = não saltar). (c) Trocar os alvos marcados volta os saltos ao mais perto. (d) O
+    pedido sem `saltos` (o robô, um cliente de antes) segue o mais perto; com `saltos` numa técnica sem a opção, o host
+    recusa ("Esta técnica não deixa escolher para quem salta"); fora das casas, repetido ou a mais, recusa com a frase de
+    `salto.ts`. (e) A arma montada (o Atacar com peças) também leva a escolha; o item virado técnica ainda não (ver "Ficou
+    da L8c" (a)). (f) O Desfazer da reação que parou o salto devolve o salto aos que esperam e refaz a linha dele em
+    `desfazerLinha` (a store regrava o registro de `atual`, então a linha não pode voltar dentro de `desfazerReversao`).
 
 ---
 
