@@ -533,3 +533,32 @@ describe('L8 (ARM): a armadilha no chão', () => {
     expect(cena().registro.filter((linha) => linha.texto.includes('pisa na armadilha (Runa Dupla)')).map((linha) => linha.texto.endsWith('a armadilha some'))).toEqual([false, true])
   })
 })
+
+/** L8d: a zona da Lyra com a pega COM teste e sem armadilha (Lento por 2 turnos; Agilidade CD 99: quem entra sempre falha). */
+const NEVOA_QUE_PRENDE = tecnica('Névoa que Prende', lyraDaRuna.ficha, (golpe) => ({
+  ...golpe,
+  custos: [],
+  alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 1, centro: 'ponto' }, alcance: 6 },
+  teste: { tipo: 'naoErra' },
+  efeitos: [{ tipo: 'zona', rodadas: 3, presa: 'chao', pegas: [{ quem: 'inimigos', condicao: { nome: 'Lento', turnos: 2 }, teste: { atributo: 'agilidade', cd: { fixo: 99 } } }] }],
+}))
+
+describe('L8d: a zona com pega COM teste testa quem entra andando', () => {
+  it('na Arena, o Bastião que o mestre leva para dentro da Névoa testa uma vez e fica Lento; a ponte do mapa no mesmo passo não testa de novo', () => {
+    const arena = entradaDaArena({ a: [{ ficha: comAs(lyraDaRuna.ficha, [NEVOA_QUE_PRENDE]), casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 3 } }] })
+    arena.vezDe('Lyra da Runa')
+    const nevoa = { ...pedidoDaTela(arena, 'Lyra da Runa', NEVOA_QUE_PRENDE.id, []), ponto: { col: 5, row: 3 } }
+    expect(arena.agir('Lyra da Runa', nevoa)).toEqual({ ok: true, tela: null })
+    expect(andarAte('Bastião', { col: 6, row: 3 })).toBe(true)
+    const bastiaoId = tokenDe('Bastião').id
+    const testesELentos = () => [
+      cena().registro.filter((linha) => linha.texto.includes('Bastião na zona (Névoa que Prende)')).length,
+      (cena().turnos.selos ?? []).filter((selo) => selo.tokenId === bastiaoId && selo.nome === 'Lento').length,
+    ]
+    // O andar da Arena (só `somarCaminho`, sem a ponte do mapa) já testou: 1 linha e o Lento.
+    expect(testesELentos()).toEqual([1, 1])
+    // O app chama o mesmo `recalcularAuras` pela ponte do mapa depois do andar: o Bastião já está no `dentro`, nada rola.
+    batalhaDaArena.getState().recalcularAuras(CENA_DA_ARENA)
+    expect(testesELentos()).toEqual([1, 1])
+  })
+})

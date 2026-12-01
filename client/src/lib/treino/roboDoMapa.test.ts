@@ -361,4 +361,31 @@ describe('B7: o mapa simples na luta de teste', () => {
     // À vista: ele não para em volta do Saco (nem bate) e a armadilha fica. Escondida: cola, toma os 60, ela some e ele bate.
     expect([vez(false), vez(true)]).toEqual([[0, false, 1], [60, true, 0]])
   })
+
+  it('(13b) L8d: o robô que entra andando na zona com pega COM teste testa uma vez e fica com a condição', () => {
+    const escolhas: EscolhaDaVaga[] = [{ ficha: lutador('Espadachim', 400, 400), lado: 'a' }, { ficha: lutador('Saco', 2000), lado: 'b' }]
+    const gravada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }).gravar()
+    gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 } }
+    // A névoa do Saco nas 8 casas em volta dele (sem armadilha): Lento por 2 turnos, Agilidade CD 99 (quem entra sempre falha).
+    const nevoa: ZonaDaBatalha = {
+      id: 'zona_nevoa',
+      nome: 'Névoa do Saco',
+      donoTokenId: 'treino_tok_b1',
+      donoPersonagemId: null,
+      forma: { tipo: 'raio', casas: 1 },
+      longe: false,
+      origem: { col: 8, row: 3, tamanho: 1 },
+      direcao: 'norte',
+      ateRodada: 99,
+      pegas: [{ quem: 'inimigos', selo: { nome: 'Lento', turnos: 2 }, teste: { atributoId: 'agilidade', cd: { tipo: 'fixa', cd: 99 } } }],
+      dentro: [],
+    }
+    gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, zonas: [nevoa] } }
+    const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
+    const passos = primeiraVez(luta, 'treino_tok_a1')
+    const testes = luta.cena().registro.filter((linha) => linha.texto.includes('na zona (Névoa do Saco)'))
+    const lentos = (luta.cena().turnos.selos ?? []).filter((selo) => selo.tokenId === 'treino_tok_a1' && selo.nome === 'Lento')
+    // Ele cola no Saco (entra na névoa), bate, e o teste da entrada sai uma vez só, com o Lento.
+    expect([passos.some((passo) => passo.tipo === 'andar'), testes.length, lentos.length]).toEqual([true, 1, 1])
+  })
 })

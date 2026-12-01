@@ -278,6 +278,15 @@ export function zonaNascida(golpe: ZonaDoGolpe, quem: { id: string; nome: string
   return zona
 }
 
+/**
+ * L8d ("Ficou da L8b" (b)): a zona que testa quem entra nela: a armadilha ou uma pega COM teste. A pega sem teste é a
+ * aura da zona, que já entra em dia em toda gravação da cena (`comZonasEmDia`); estas rolam o d20, então só rodam quando a
+ * ficha anda (`recalcularAuras`).
+ */
+export function zonaTestaQuemEntra(zona: Pick<ZonaDaBatalha, 'armadilha' | 'pegas'>): boolean {
+  return zona.armadilha !== undefined || zona.pegas.some((pega) => pega.teste !== undefined)
+}
+
 /** L8 (ARM): a armadilha da zona pega esta ficha (pelo lado de quem pôs, a mesma regra da pega). */
 export function armadilhaPega(zona: Pick<ZonaDaBatalha, 'armadilha' | 'donoTokenId' | 'donoPersonagemId'>, ficha: Pick<FichaNaAura, 'tokenId' | 'personagemId'>, mesmoLado: MesmoLadoNaLuta): boolean {
   return zona.armadilha !== undefined && pegaValeNaFicha(zona.armadilha, zona, ficha, mesmoLado)

@@ -741,7 +741,12 @@ export const COBERTURA_DO_ANDAR = {
    * `CASAS_SEM_LIMITE` casas por vez; o balanço marca a vaga (`andouSemLimite`) e a tela do resultado avisa. Caso (10).
    */
   semLimite: NO_MAPA,
-} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado' | 'semLimite', Cobertura>
+  /**
+   * L8d ("Ficou da L8b" (b)): quem entra andando na zona com pega COM teste testa (o `somarCaminho` chama o `recalcularAuras`
+   * quando há zona que testa, `zonaTestaQuemEntra`), uma vez por entrada. O robô não desvia dela (só da armadilha que vê). Caso (13b).
+   */
+  naZonaComTeste: NO_MAPA,
+} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado' | 'semLimite' | 'naZonaComTeste', Cobertura>
 
 /**
  * L7 do laboratório (MOV): os jeitos do Mover (`JEITOS_DO_MOVER`). Com o mapa, o motor move pela casa livre da mesa: o golpe

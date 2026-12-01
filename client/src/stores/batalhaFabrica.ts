@@ -11,6 +11,7 @@ import { bonusDaRoupa } from '../lib/mochila/bonusDaRoupa'
 import { ID_DA_EQUIPE_DOS_JOGADORES, equipeDe } from '../lib/batalha/equipes'
 import { comLembretesDaVez, comLembretesDoMomento } from '../lib/batalha/passivas'
 import { lerJudgeNaCena, type JudgeNaCena } from '../lib/batalha/judge'
+import { zonaTestaQuemEntra } from '../lib/batalha/zona'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import { registrarAjuste as registrarAjusteNasLinhas, TIPOS_QUE_O_JOGADOR_DESFAZ } from '../lib/batalha/registro'
 import {
@@ -241,9 +242,10 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       }
       // L7 (PER): o andar passa pelos gatilhos do "perto" (o ataque de oportunidade de quem ele deixou para trás).
       nucleo.pertoDoAndar(sceneKey, tokenId, casas)
-      // L8 (ARM): a armadilha dispara em quem parou nela. A Arena e a luta de teste não passam pela ponte do mapa (que chama o
-      // mesmo `recalcularAuras` no app); só com armadilha no chão, para as lutas sem ela seguirem iguais.
-      if ((cenaDe(sceneKey)?.turnos.zonas ?? []).some((zona) => zona.armadilha !== undefined)) nucleo.recalcularAuras(sceneKey)
+      // L8 (ARM) e L8d: a armadilha dispara e a pega COM teste testa quem parou na zona. A Arena e a luta de teste não passam
+      // pela ponte do mapa (que chama o mesmo `recalcularAuras` no app); só com essa zona no chão, para as lutas sem ela
+      // seguirem iguais. No app a ponte chama de novo no mesmo passo, e não testa outra vez: o `dentro` da zona já andou.
+      if ((cenaDe(sceneKey)?.turnos.zonas ?? []).some(zonaTestaQuemEntra)) nucleo.recalcularAuras(sceneKey)
     },
 
     ligada: (sceneKey) => Object.hasOwn(get().cenas, sceneKey),
