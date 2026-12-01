@@ -207,7 +207,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 (FEITA 30/11, `af6a7540c`; o que ficou está em "Ficou da L4-EMQ") |
 | 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
 | 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
-| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6 |
+| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6: **FEITA em parte (L6b, 30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: encantar e erguer trocam o lado; o erguido luta com a carta própria (não entra na carta do bando). O resto na L6c (fila, 12a) |
 | 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada | Bastião, Rosa | médio | L7 |
 | 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles) | Kael, Lyra | médio | L10 |
@@ -274,7 +274,8 @@ robô dela precisa.
 | 11b | **L5c** "Ficou da L5a" e "Ficou da L5b" | 11 | decisão do Claude (30/11): logo depois da L5b e antes da L6, porque mexe no mesmo gatilho, no mesmo golpe e na mesma tela de condições. Lista com o que falta em §6, L5, "L5c (o resto)". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L5c FEITA em parte (30/11): `65778740d` (a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho: "Ficou da L5a" (a) e (c2)) e `1a5a895de` (o estouro na hora no gatilho da vez: metade da "Ficou da L5b" (a))**; o resto está na nº 11d e em §6, L5, "Ficou da L5c" |
 | 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim |
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c). Detalhe do (8) abaixo da tabela |
-| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. O LAD é da L6b; a sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). Lista em §6, L6, "L6a" |
+| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. Lista em §6, L6, "L6a" e "L6b" |
+| 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
 | 15 | **L8** Salto e armadilha | B7 | |
@@ -1901,6 +1902,59 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `tsc -p tsconfig.e2e.json` acusa `e2e/task-guias-desenho.spec.ts(40,23): error TS2589`, arquivo de outra etapa
     (último commit `045a0d440`), sem mudança nesta. Dono: o auditor do bloco 7. (g) a asserção nova da
     `arena-recuperar` (o `menuitemcheckbox` e a marca da carta) não foi vista vermelha sozinha.
+    **Na L6b:** (c) feito (o LAD, abaixo); (d) feito (`controleDaL6.test.ts`, o caso "PRO (sobra da L6a)").
+- **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**, `programador-frontend`:
+  - **Entrou:** o bloqueio novo da condição "Luta por quem pôs" (`lutaPorQuemPos`: modelo, vocabulário do editor, frase,
+    motivo; a tradução guarda quem pôs). Enquanto o selo dura, quem tem luta do lado de quem pôs: `lutamPorQuemPos` e
+    `quemEncantou` (`lib/batalha/condicoes.ts`) entram em `quemLutaPeloDono` (`lib/batalha/equipes.ts`), a regra única do
+    lado, e com ela o host, a mira do mestre e da Arena, o recorte do jogador e a ajuda seguem o encanto; o prazo é o do selo
+    (o lado volta quando ele sai) e o Desfazer volta o selo. O alvo sugerido do encantado são os inimigos de quem encantou
+    (`alvoSugerido`, `lib/batalha/golpe.ts`). O Erguer: o reviver no inimigo caído com a condição "Erguido" (até tirar); a
+    mecânica 12 aceita o alvo caído fora dos aliados (`precisaDaVersao12`; o app de antes lê "atualize o app") e o editor
+    libera Inimigos e Escolha para o reviver (`motivoDoQuem`). O PJ encantado por outro é comandado pelo mestre até o prazo
+    (`comandadaPeloMestre`: o host recusa o pedido e o Passar a vez do jogador, `net/batalhaNoHost.ts`, e o recorte tira o
+    "sua vez", `vistaDoJogador.ts`). Robô (`lib/treino/robo.ts`): o lado de agora em cada vaga (`ladoNaLutaDaVaga`), o
+    Encantar no inimigo de pé que mais bate (com 2 ou mais de pé; opção `apoio`), o Erguer no inimigo caído (opção
+    `reviver`); o fim da luta do treino conta pelo lado de agora (`lutaAutomatica.ts`). Linha `lutaPorQuemPos: SEMPRE` em
+    `coberturaDoRobo.ts`. Personas: `ENCANTADO`, `ERGUIDO`, `encantar()`, `erguer()` e a Yume Encantadora (fora das
+    PERSONAS) em `FICHAS_DO_LABORATORIO`.
+  - **Testes:** `lib/batalha/controleDaL6.test.ts` (4 novos: o lado troca e volta, o Erguer monta e luta por quem usou, o PJ
+    encantado é do mestre, e o alvo sugerido do provocado, a sobra (d) da L6a); `lib/treino/roboDoControle.test.ts` (LAD:
+    20 lutas, semente 3012: o robô encanta e ergue, o encantado não tira vida do lado da Yume e tira do antigo colega, o
+    Encantado sai no prazo, o erguido não tira vida do lado do Morvath, as 20 acabam e nenhuma no tempo); a jornada só de
+    cliques `e2e/lab-l6-encantar.spec.ts` (print `provas/L6-03-rosa-encantada-mira-o-brakka-1280.png`).
+  - **Vermelho visto:** `AssertionError: expected 'eq_b' to be 'eq_a'` (`controleDaL6.test.ts:83:40`) e `Error: o editor
+    recusou Erguer` (`controleDaL6.test.ts:93:20`) antes do conserto; com o provocador desligado no `alvoSugerido` (`false &&`,
+    desfeito), `AssertionError: expected 'tok_p_rosa' to be 'tok_p_brakka'` (`controleDaL6.test.ts:106:133`); com o
+    `comandadaPeloMestre` desligado (desfeito), `AssertionError: expected false to be true` (`controleDaL6.test.ts:94:72`). O
+    robô: `AssertionError: expected 0 to be greater than 0` (`roboDoControle.test.ts:144:28`, o robô nunca encantava). A
+    jornada, com o `lutamPorQuemPos` desligado em `quemLutaPeloDono` (desfeito): `expect(locator).toHaveCount(expected) failed,
+    Expected: 1, Received: 0` (`lab-l6-encantar.spec.ts:42:64`, o Brakka fora da mira); com ele, "1 passed (16.8s)" (vite sem
+    HMR na 1467, derrubado e `.vite-1467` apagada).
+  - **Decisões do Claude:** o LAD é um bloqueio da condição, e não um efeito novo em `mecanica/modelo.ts`: a técnica põe a
+    condição pela peça de sempre, e o prazo, o Desfazer, o editor e a pílula vêm junto (uma coisa, um lugar); ali só mudou o
+    alvo caído (versão 12). O erguido luta com a carta própria e NÃO entra na carta do bando: o `tirarInvocado` apaga o token
+    e a ficha do invocado, e o NPC erguido do mestre sumiria ao cair de novo ou no fim da luta (e tirar a carta dele mexe em
+    `stores/batalha/ordem.ts`, de outra sessão). Posto pelo mestre (sem quem pôs), ninguém troca de lado; posto pelo próprio
+    jogador num PJ dele, segue dele. O encantado vale sobre o dono de sempre (vem antes dos invocados e companions). O robô:
+    "o que mais bate" = o maior dano fixo das técnicas da ficha (fórmula com atributo conta 0); não encanta o último inimigo
+    de pé (ele não teria em quem bater); o Erguer vai pela opção `reviver` e o Encantar pela `apoio`. O caso do robô mede o
+    "volta no prazo" pelo Encantado que sai (o lado sai com ele): o robô re-encanta o que mais bate antes da vez dele, e o
+    "bate no lado dela de novo" quase não aparece (a 1ª medida, assim, ficou em 0 na linha 150 e foi trocada). A medida
+    também conta o Encantado que sai porque a ficha caiu (é mais fraca que a do motor, que prova o lado sem o selo).
+  - **Pronto quando:** o lado troca e volta no prazo: sim (motor e robô). O caído erguido entra no bando: **em parte** (luta
+    do lado de quem usou, com a carta própria; a carta do bando na L6c). O Desfazer volta tudo: pelo selo nos turnos, sem
+    teste próprio (L6c). **O dono percebe:** encantar um inimigo (jornada da Arena) e erguer um caído para lutar do seu lado
+    (robô e motor; a tela do Erguer não foi vista, L6c).
+  - **Ficou (nada cortado; tudo na L6c, fila 12a, dono `programador-frontend`):** (a) o erguido na carta do bando; (b) o
+    Desfazer do Encantar e do Erguer com teste próprio; (c) o Erguer na tela: a mira do inimigo caído não foi vista no
+    navegador, e a nota "Ninguém do seu lado caiu" (`components/batalha/MiraDoGolpe.tsx:977`) aparece errada no Erguer; (d) a
+    carta da ordem da Arena segue "Lado B" na Rosa encantada (a pílula "Encantado 2" aparece; o chip é o da montagem); (e) o
+    invocado do encantado segue o lado de sempre (`ladoNaBatalha` resolve um salto só), e o "quem pôs" que é invocado conta
+    pela ficha dele; (f) o duelo do site (Worker) conta o fim pelo lado de partida (`fimDaLuta` sem os selos); (g) quando o
+    `net/protocol.ts` voltar livre: a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do
+    PJ encantado (hoje a vez só some da tela dele). (h) os diagramas `docs/diagrams/` (o `batalha-companion`, que tem
+    `equipes.ts` nas fontes, e os da L6a) e o `INDEX.md`: o auditor do bloco 7, como na L6a (e).
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
 - **Precisa de:** B7, L3.
