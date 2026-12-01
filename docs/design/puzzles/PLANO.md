@@ -227,7 +227,7 @@ export type TrechoProtegido =
 
 - **Combinações** (rodas de números e de símbolos, relógio, sequência de botões, já desenhadas no v2): `Puzzle.futuro = { tipo: 'combinacao', forma, resposta }`, com a resposta só no mestre, e o progresso ganha `controles: Record<string, number | number[]>`. A conferência é no host, pelo botão "Tentar". Por isso o motor já recebe uma ação genérica (`AcaoNoPuzzle`, 2.1), e não só "pôr e tirar".
 - **Peças giratórias e luzes**: `futuro = { tipo: 'giratorias', grade, alvo }` e `{ tipo: 'luzes', ligacoes, alvo }`; o progresso ganha `rotacoes: number[]` e `luzes: boolean[]`; os fusíveis das luzes são encaixes comuns.
-- **Empurrar estátuas** (no mapa, não na tela de perto): `futuro = { tipo: 'estatuas', alvos: { propId, x, y }[] }`. O progresso sai da posição dos objetos, e precisa de uma ação nova do jogador no mapa (empurrar), com colisão. É a maior das três.
+- **Empurrar estátuas** (no mapa, não na tela de perto): `futuro = { tipo: 'estatuas', alvos: { propId, x, y }[] }`. O progresso sai da posição dos objetos, e precisa de uma ação nova do jogador no mapa (empurrar), com colisão. É a maior das três. **Feito em 01/12** como `EstatuasDoPuzzle.noMapa = { estatuas: { propId, x, y }[], marcas: { propId, estatua? }[] }` (o tipo `estatuas` já era da galeria na tela): ver a seção "Estátuas no mapa (01/12)" no fim.
 - **Compatibilidade**: o leitor (`puzzles/leitor.ts`) guarda um `futuro` desconhecido como veio (`{ tipo: string, bruto }`), e a tela diz "Este puzzle é de uma versão mais nova do app". Assim um app velho não apaga um puzzle mais novo ao salvar o mapa.
 
 ### 1.7 Versão do arquivo e migração
@@ -544,3 +544,38 @@ O desenho já resolve: o mapa guarda só `midia:<id>`, e a imagem vai para `<app
 6. Castigo "dano" e "armadilha" tiram PV pela ficha de quem errou (o caminho do baú); "barulho" só avisa o mestre, com toast e texto.
 7. O editor do puzzle abre em tela cheia por cima do mapa; a página Jogos fica só com a lista e o resumo.
 8. "Pôr no acervo" uma peça desenhada grava um PNG na mídia, em vez de criar um campo novo de arte no item.
+
+---
+
+## Estátuas no mapa (01/12) — FEITA (a animação do empurrão ficou, ver "O que ficou")
+
+Pedido de 19/11 ("as estátuas no mapa"); pedido literal de 01/12: "Pronto trabalhe no 2 e no 3, respondendo as perguntas, eu gostei de tudo." Commits: **0aaee09bf** (a mecânica, o host, a barra da jogadora e a ficha do mestre) e **a04f64a01** (a jornada só de cliques, os prints, e a sala da tela que sai da ficha e do painel quando a galeria é no mapa).
+
+**O que faz.** Na ficha da galeria, "Onde: Na tela / No mapa". No mapa, o mestre põe as estátuas e as marcas pelo catálogo de objetos de sempre (Estátua de cavalo, Placa de pressão...) e marca na ficha quais andam (até 4) e quais são marcas (até 4); cada marca pode pedir uma estátua certa ("Pede: Qualquer estátua / a estátua X"); "Mostrar todos os objetos" abre a lista para qualquer objeto. A ficha diz o mínimo de movimentos das posições de agora, avisa quando não há solução ou há mais marcas que estátuas, e tem "Gravar o começo" e "Pôr as estátuas no começo" (no mapa, com o Ctrl+Z do mapa; as mudanças da ficha têm o Desfazer do editor). A jogadora, com a ficha encostada de lado numa estátua que anda, vê a barra "Estátua à direita · Empurrar →" (e "Puxar ←", se a galeria deixa); a ficha anda junto. Empurrar pede a ficha atrás e a casa da frente livre; puxar, a ficha na frente e mais uma casa livre atrás dela. Barram: parede, porta fechada, objeto que barra, água, abismo e fora do chão (a colisão do passo da ficha, `validateTokenMove`, sem duplicar regra), outra estátua, outra ficha e a Muralha de pé na batalha. Com toda marca coberta o puzzle resolve pelo motor de sempre: desfecho, prêmio, castigo a cada N empurrões e a porta ligada. Resolvida, a estátua para de andar.
+
+**Como.** `puzzles/estatuas/noMapa.ts` (regra, colisão e busca do mínimo), `puzzles/estatuas/estatuasQueAndam.ts` (o selo `estatuas:<propId>` e quais estátuas andam, sem puxar a colisão para o recorte), `net/puzzleNoHost.ts` (`empurrarNoMapaNoHost`; o empurrão vai em `AppliedPuzzle.empurrao` e `mapaComPuzzle` o aplica em todo passo do desfazer), `net/hostSession.ts` (`handleEstatuaNoMapa`, a costura curta: cena, recorte, piso, Muralha), `lib/fogFilter.ts` (`Prop.empurravel`, campo de fio que a leitura do disco descarta em `lib/conteudoDoObjeto.ts`), `player/puzzle/EmpurrarEstatua.tsx` e `estatuaNoMapa.ts` (a barra), `player/playerConnection.ts` (`empurrarEstatua` e o aviso `estatuaAviso`), `components/puzzles/FichaDoEditor/EstatuasNoMapa.tsx` (a ficha). O motor só faz a conta: a ação `empurrarNoMapa` pelo caminho comum do puzzle é recusada (`mudou`), então ninguém resolve sem o host conferir o mapa. `net/protocol.ts` não foi tocado (o selo passa pelo fio do puzzle, como a fechadura).
+
+**Provas.**
+- `client/src/puzzles/estatuas/noMapa.test.ts`, 4 testes. Vermelhos antes do conserto: com a colisão da estátua desligada, `AssertionError: expected { …(3) } to be 'estatua_travada'` (noMapa.test.ts:57); com o host sem passar `estatuasNoMapa` ao motor, `Error: recusado: mudou` (noMapa.test.ts:90); com a ficha do lado errado na regra, os 4 vermelhos, o robô com `Error: a regra de verdade recusou um lance da busca: estatua_longe` (noMapa.test.ts:195). Verdes depois (e `src/puzzles/estatuas/`, `motor.test.ts`, `recorte.test.ts`, `conteudoDoObjeto.test.ts` verdes).
+- Robô que joga como gente (regra global de teste de jogos): reação de ~250 ms com ruído, 10% de erro (um lance válido ao acaso), semente fixa (1000 a 1029), anda até a casa de trás pelo caminho que existe e empurra pela regra de verdade (`empurrarNoMapa`). META escrita antes: em cada uma das 3 galerias prontas, >= 90% resolvidas em até 2x o mínimo + 6 empurrões, e a busca do mínimo < 200 ms. Medido: Salão (mínimo 4) 100%; Dois pedestais (mínimo 5, coluna no meio) 93%; Cada uma na sua (mínimo 5, marcas que pedem estátua) 93%; média 4 a 6 empurrões; busca de 1 a 3 ms. Os 7% que falham são estátuas encostadas num canto por erro (sem puxar, só o mestre recomeça).
+- Jornada só de cliques `client/e2e/estatuas-no-mapa.spec.ts` (LAN de mentira): o mestre abre Jogos > Puzzles > Galeria > Abrir editor, troca para "No mapa", marca a estátua e a placa (lê "Resolve em 2 movimentos") e salva; a Bia empurra duas vezes; ela lê "A porta abriu." e o mestre lê "Bia resolveu Galeria" e "A porta ligada abriu.". Vista VERMELHA com a barra desligada em `player/main.tsx`: `Error: com a galeria no mapa, a Bia encostada deveria ver "Empurrar" … element(s) not found` (spec:110). Verde: 1 passed (11,3 s), Edge, Vite 1472 sem HMR.
+- 3 prints a 1280x800 (layout só): `docs/qualidade-de-vida/depois/estatuas-01-ficha-no-mapa-1280.png`, `estatuas-02-empurrar-da-jogadora-1280.png`, `estatuas-03-porta-aberta-1280.png`.
+- `tsc --noEmit` com zero erro em `client`, `client/tsconfig.e2e.json` e `lobby/nuvem`.
+
+**Decisões do Claude (o dono não responde perguntas; foi pelo recomendado).**
+1. As marcas são objetos do mapa (a placa de pressão do catálogo), não casas pintadas: o desenho nas duas telas, o editor do mapa e o Ctrl+Z já existem ("uma coisa, um lugar").
+2. Os ids das estátuas e das marcas moram no puzzle (`futuro.noMapa`), não no Desafio. Aplicar um modelo de "Meus puzzles" na cópia apaga a escolha (o mestre marca de novo).
+3. Cada estátua ocupa a casa do centro dela e anda uma casa (`map.grid`), sem encaixar no centro; a ficha anda junto, como no RE.
+4. A busca do mínimo (ficha e robô) usa a regra da galeria da tela: a casa de trás livre, sem exigir que a pessoa a alcance. Na jogada de verdade a ficha precisa estar lá.
+5. Outra ficha barra pela ocupação mesmo se a jogadora não a vê; a recusa é a mesma ("não sai do lugar"), sem dizer o quê.
+6. O selo do desafio de uma galeria no mapa não abre tela: entrar nele responde "Estas estátuas estão no mapa: encoste numa delas e empurre.".
+7. Não entra no balanceador: é puzzle, não mecânica de batalha (o balanceador é da trilha das mecânicas).
+
+**O que ficou (com dono).**
+- (a) **A animação do empurrão (<= 250 ms) não foi feita**: a estátua e a ficha pulam para a casa nova nas duas telas. O desenho dos objetos é refeito inteiro por chave (`player/PlayerView.tsx:redrawPropsLayer` e `pixi/PixiCanvas.tsx`, arquivos quentes), e um deslize por quadro ali precisa medir o custo. Por isso também não rodaram o `review-animations` nem a medida do p95 do quadro e de tarefa longa >= 200 ms **durante o empurrão**. Dono: a próxima etapa de puzzles (designer), com a medida no Edge.
+- (b) O som do empurrão no mapa (o `somDasEstatuas.ts` da tela tem "arrasta", "marca" e "abriu") não está ligado na barra da jogadora. Dono: o mesmo da (a), junto da animação.
+- (c) Estátua maior que uma casa (2x2) conta só a casa do centro na colisão com outras estátuas e nas marcas. Dono: a próxima etapa de puzzles, se o dono usar estátua grande.
+- (d) A barra "Empurrar" fica centrada na tela inteira, como os outros avisos do pé; com o painel lateral aberto ela encosta na borda dele (print 02). Dono: quem mexer na pilha do pé (`player/pilhaDoPe.ts`).
+- (e) "Pôr as estátuas no começo" grava um passo do Ctrl+Z do mapa por estátua (até 4). Dono: a próxima etapa de puzzles.
+- (f) Não há "Recomeçar" para a jogadora no mapa (a estátua presa num canto só volta pelo mestre). Dono: o dono decide se quer (no RE não há).
+- (g) A Muralha e a batalha com a galeria no mapa estão provadas só no teste de unidade, não no navegador. Dono: a próxima regressão das estátuas.
