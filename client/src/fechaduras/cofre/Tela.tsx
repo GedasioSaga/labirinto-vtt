@@ -72,12 +72,21 @@ function anuncioDe(eventos: readonly EventoDoCofre[], antes: PartidaDoCofre, p: 
   return null
 }
 
+/** O vai e volta de cada trecho do tremor: curva de seno (um ease-out na animação inteira espremeria o tremor nos primeiros 20 ms). */
+const PENDULO = 'cubic-bezier(0.37, 0, 0.63, 1)'
+
 /** Um tremor curto (WAAPI: não refaz o React e é interrompível). Movimento reduzido: nada. */
 function tremer(alvo: Element | null, reduzido: boolean, amplitude: number): void {
   if (alvo === null || reduzido || typeof alvo.animate !== 'function') return
   alvo.animate(
-    [{ transform: 'translateX(0)' }, { transform: `translateX(${amplitude}px)` }, { transform: `translateX(${-amplitude}px)` }, { transform: 'translateX(0)' }],
-    { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    [
+      { transform: 'translateX(0)', easing: PENDULO },
+      { transform: `translateX(${amplitude}px)`, easing: PENDULO },
+      { transform: `translateX(${-amplitude}px)`, easing: PENDULO },
+      { transform: `translateX(${amplitude / 2}px)`, easing: PENDULO },
+      { transform: 'translateX(0)' },
+    ],
+    { duration: 140, easing: 'linear' },
   )
 }
 

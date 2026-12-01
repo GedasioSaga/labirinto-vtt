@@ -254,3 +254,61 @@ Opções por porta (do núcleo, já no editor, com padrão): senha (padrão `123
 - [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Ajustar só números (`revelaMs`, `esqueceMs`, `NEGADO_MS`, o `GANHO` de `som.ts`).
 
 Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada, folha de contato, travada, prints) e o deste registro.
+
+## Tipo 4: Cofre de disco (F4, feito em 30/11/2026)
+
+**FEITO** (commits `c607a0624` lógica, robô e testes; `e6f5effb6` tela, sons, provas e jornada; o commit desta seção traz o conserto do tremor).
+
+- **O jogo** (`client/src/fechaduras/cofre/logica.ts`): a porta de cofre tem um disco de 40 números (0 a 39). A combinação tem 3 números (4 no Difícil) e sai da semente da tentativa. Os números se giram **alternando o lado**, como num cofre de verdade: o 1º para a direita (horário), o 2º para a esquerda, o 3º para a direita. Enquanto o jogador **segura** (botão, seta ou a mão arrastando o disco), o disco gira só para o lado da vez. A catraca não deixa o outro lado: nada gira, o relógio não começa e o botão diz "Outro lado". Depois de **meia volta** sem soltar, a roda de dentro pega (o anel em volta do disco enche e acende). Daí em diante, ao passar pelo número da vez, o disco **clica**: treme de leve, a luz da marca acende, o botão diz "Solte!" e se ouve o clique. Soltar dentro da janela **encaixa** o número, e o disco assenta nele (volta o que andou depois do clique). Soltar antes do clique não gasta nada, mas a roda solta e pede meia volta de novo; é isso que impede achar o número a toquinhos. Segurar além da janela deixa o número **escapar** e gasta uma folga; quem continua segurando ouve o clique de novo na volta seguinte (2,5 s). Sem folga, ou sem tempo, a tentativa falha. O relógio começa no primeiro giro. Nada quebra.
+- **Dificuldade** (padrão Normal; a janela é em tempo, igual em qualquer velocidade do disco):
+
+| | Números | Janela do clique | Folgas | Relógio |
+|---|---|---|---|---|
+| Fácil | 3 | 440 ms | 3 | 45 s |
+| Normal | 3 | 275 ms | 2 | 60 s |
+| Difícil | 4 | 225 ms | 3 | 90 s |
+
+  Com o motor (botões e setas), o disco gira a 16 números por segundo (uma volta em 2,5 s), e a roda pega em meia volta. Os números moram em `CONFIG_DO_COFRE`, `VELOCIDADE` e `EMBALO`.
+- **Opções da porta:** só a dificuldade, como a tabela dos 6 tipos já dizia. O editor da F0 já a oferece; não há campo novo.
+- **Tela** (`Tela.tsx`, `cofre.css`, na moldura comum): à esquerda fica a porta verde de cofre, com rebites e os dois ferrolhos. No meio dela, o disco de aço (marcas e números de 5 em 5, pegador serrilhado). No alto, a marca de latão com a luz do clique e o anel do embalo, que enche no sentido do giro. Embaixo do disco, uma linha diz o estado da roda: "Segure para girar", "Pegando a roda…", "Escute o clique…" ou "Solte!". À direita ficam as casas da combinação, uma por número e cada uma com a seta do seu lado; a casa da vez tem borda de latão, e a encaixada fica verde, com o número. Abaixo vêm "Gire para a direita ↻" e os dois botões de segurar, "↺ Esquerda" e "Direita ↻", de 56 px de altura; o da vez tem borda de latão. Teclado: ← e → seguram; Espaço ou Enter também, com o foco num dos botões. Arrastar o disco em círculo também gira para o lado da vez, com catraca: voltar não gira, e voltar mais de 20 graus avisa a contramão uma vez. Meio-Termo: verde fosco de cofre, aço escovado e latão, contorno no tom escuro da própria cor, tudo em variáveis `--cf-*` sobre as `--fch-*` da moldura.
+- **Movimento** (revisto com o review-animations): o disco gira por quadro, sem transição, porque é o estado do jogo. O tremor do clique dura 140 ms e mexe 1,5 px; o da escapada e o da contramão, 2,5 px. Cada trecho do tremor tem curva de seno, porque um ease-out na animação inteira espremia o tremor nos primeiros 20 ms (o mesmo defeito que a Senha mediu). A luz e o "Solte!" entram na hora e só saem suave (160 ms). O disco assenta no número do encaixe em 180 ms (ease-out forte). O número novo entra na casa com `@starting-style`, crescendo de 0,9 para 1 em 160 ms, e os ferrolhos recolhem em 260 ms. Com movimento reduzido não há tremor, deslize nem escala; ficam a cor e a opacidade.
+- **Sons** (`som.ts`, receitas do `lib/sons`, respeitam mudo e volume): pegou, clique, encaixou, escapou, contramão, abriu e falhou. O disco girando não faz tique a cada número, de propósito: o único som agudo da jogada é o clique.
+
+**Medidas** (regra de teste de jogos):
+
+| Camada | Medida |
+|---|---|
+| 1. Robô de gente (semente 3011, 200 partidas). Reage em ~250 ms (desvio 50, piso 150) e hesita +150 a 400 ms em 12% das solturas. Aperta o lado errado em 6% dos giros. Depois de ver o número escapar, antecipa a soltura: mira 45% da janela, com erro de 60 ms; soltar cedo demais custa meia volta. | Fácil: abriu 100%, 9,4 s, 3,5 giros, 0,57 erro (meta >= 90% em 45 s). Normal: 69%, 10,4 s, 3,9 giros (meta 60% a 80% em 60 s). Difícil: 35%, 16,3 s, 5,9 giros, 0,81 erro (meta 25% a 45% em 90 s). Cobrado em `cofre/logica.test.ts` e no `registro.test.ts`. |
+| 2. Gráfico a cada 0,1 s | `cofre/provas/grafico-{facil,normal,dificil}.svg` e `.png` (o número sob a marca, o número da vez, clique, encaixe, escapada) e `estado-normal.json`. Oito propriedades em 30 partidas por dificuldade, em `logica.test.ts`. O tempo anda de 0,1 em 0,1 s sem passar do relógio. O disco fica entre 0 e 40. A janela nunca dura mais que a da dificuldade e só abre com a roda pega. Folga gasta não volta. Número encaixado não desencaixa. O disco só gira para o lado da vez, nunca mais rápido que o motor. Sem segurar, o disco fica parado. O fim bate com o placar. |
+| 3. Folha de contato | `cofre/provas/folha-de-contato.png`: 15 quadros, de 0 a 12,4 s, com o relógio da página parado. Mostra o anel enchendo, o clique, o encaixe, a contramão, a escapada, a volta seguinte, os ferrolhos e o fim. Olhei. |
+| 4. Som (render offline, `cofre/gerar-provas.mts`) | Jogada de 13,2 s: LUFS integrado -22,6, pico verdadeiro -2,2 dBTP, 0 corte, 0 clique. `.wav` em `docs/design/fechaduras/provas/cofre-jogada.wav`. Medir não é ouvir. |
+| 5. Travada (Edge, 2 números em tempo real) | p95 do quadro 16,8 ms, 0 tarefa longa, INP de 32 a 48 ms (`cofre/provas/travada.json`) |
+| 6. Layout 1280x800 | `cofre/provas/layout-1-inicio-1280.png`, `layout-2-no-clique-1280.png` e `layout-3-escapou-1280.png`. Olhei o do clique. |
+| 7. O dono joga | pendente: rascunho para jogar |
+
+- **Jornada só de cliques** (`client/e2e/fechadura-cofre.spec.ts`, passou em 31 s). A Bia, pela LAN, toca "Tentar abrir" e aperta o lado errado: lê "Outro lado" e "Este número gira para a direita". Depois lê na tela o lado da vez, segura o botão certo e solta no "Solte!", número a número, até o host conferir. A moldura diz "A porta abriu", o mestre lê "Bia abriu a porta. Cofre de disco, Fácil." e o "Tentar abrir" some. Vista vermelha antes, com a tela provisória: "Error: a tela do cofre deveria pedir o 1º número para a direita ... element(s) not found" (spec:128). O 2º teste do arquivo (`LAB_FOLHA=1`) grava a travada, a folha e os prints.
+
+**Decisões do Claude (F4):**
+
+1. O número é escondido e se sente pelo clique (som, tremor, luz e "Solte!"): é jogo de reação, como o Lock pick. A janela é em tempo, então girar devagar não ajuda.
+2. A roda só pega com meia volta, e soltar cedo custa essa meia volta. Sem isso, toquinhos curtos achavam qualquer número sem reflexo (a conta foi feita antes de codar).
+3. Na contramão a catraca trava, sem castigo além do tempo. O lado alternado é a cara do cofre, mas embaralhar a combinação por um toque errado seria castigo demais.
+4. O encaixe assenta o disco no número: o número escrito na casa é o que fica sob a marca.
+5. O robô antecipa na passada seguinte ao número que escapou, porque os números estão no disco e gente lê onde clicou. As metas foram batidas com essa antecipação.
+6. A combinação sai da semente de cada tentativa, e não da porta: o núcleo sorteia uma nova a cada "Tentar abrir" e "Tentar de novo", então quem falhou não leva o segredo para a próxima. Onde a tabela dos 6 tipos diz "sai da semente da porta", vale isto.
+7. A "fechadura com segredo" do pino com volantes (o FORA DO ARTEFATO da F0) não é o mesmo jogo. Lá o jogador já sabe ou deduz a resposta e só a digita girando; aqui a combinação é escondida e se acha pelo reflexo. Por isso não reaproveitei o `PlayerLockPad`.
+8. O disco não faz tique a cada número, para o clique nunca se perder.
+9. O `.wav` foi para `docs/design/fechaduras/provas/`, como a etapa pediu; as outras provas estão em `docs/design/fechaduras/cofre/provas/`.
+10. O Vite 1471 rodou sem HMR e sem vigiar arquivos, por uma config temporária em `tmp/`, já apagada.
+
+**Pendências do Cofre (nada fica para trás):**
+
+- [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Depois, ajustar só os números: `CONFIG_DO_COFRE` (janela, folgas, relógio), `VELOCIDADE`, `EMBALO` e o `GANHO` de `som.ts`.
+- [ ] O relógio quase nunca pesa: as partidas do robô duram de 9 a 16 s em média, contra 45, 60 e 90 s, como no Lock pick. Para ter pressão de tempo, basta baixar o `limiteMs`.
+- [ ] Nem a jornada nem o robô usam a mão arrastando o disco ou as setas do teclado: os dois giram pelo motor, com os botões. A regra da mão (`girar`) está nos testes de unidade.
+- [ ] O "Testar a fechadura" do mestre com o Cofre não foi passado no navegador; a jornada cobre só o lado do jogador.
+- [ ] Núcleo, se o dono quiser: a opção "Combinação do mestre", em que o mestre escreve os números e um bilhete no mapa pode dar a combinação. Precisa de campo novo na `Fechadura` e no editor, e de decidir onde fica o segredo, porque hoje a tela do jogador gera a própria combinação e o host confia no "venceu".
+- [ ] Núcleo, se o dono quiser: "A Percepção ajuda" (a ficha alarga a janela), pelo mesmo caminho pendente da Força do Arrombar e da Agilidade do Lock pick.
+- [ ] Leitor de tela: o aviso falado (aria-live) chega tarde demais para reagir ao clique, como no Lock pick. Ainda não há alternativa.
+- [ ] O render offline não passa pelo abafador de 4 kHz da saída do app: no app, o som sai um pouco mais escuro que o `.wav`.
+- [ ] Fora do recorte, segue aberto: o TS2589 antigo em `e2e/task-guias-desenho.spec.ts:40` (projeto e2e).
