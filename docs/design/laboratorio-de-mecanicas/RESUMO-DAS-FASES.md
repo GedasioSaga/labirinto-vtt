@@ -53,7 +53,7 @@ Contagem: 44 linhas na fila. **18 Feitas, 16 Em parte, 10 Abertas.**
 | 15b. L8d | A zona com armadilha-teste testa também quem entra andando; o editor da armadilha e a tela do jogador pela LAN conferidos no navegador. | Aberta | não saiu | nenhum |
 | 16. B8 Só os companions no treino | Os companions da ficha entram e batem na luta do balanceador, e o dano soma no dono. (A invocação já veio na L2.) | Aberta | não saiu | nenhum |
 | 17. B9 Estratégia Esperta | O robô passa a mirar quem cai com um golpe, ler o que o alvo anula e resiste, e escolher a resposta de mais dano; o resultado diz "Estratégia: Esperta". | Aberta | não saiu | nenhum |
-| 18. L9 O robô esperto: o que falta | O robô lê o papel da técnica pelas peças (não pelo Tipo escrito), não se mata com custo em vida, recupera SP e prepara o golpe grande na hora certa. | Aberta | não saiu | nenhum |
+| 18. L9 O robô esperto: o que falta | O robô lê o papel da técnica pelas peças (não pelo Tipo escrito), não se mata com custo em vida, recupera SP e prepara o golpe grande na hora certa. | Feita (01/12; o que ficou: PLANO §6 L9, "Ficou da L9") | não saiu | b0e0227d1, c5e1c4d81, 74dcfd554 |
 | 19. L10 Forma, custo na Pergunta e crítico | Forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; resposta da Pergunta que custa SP, HP ou bala; crítico em faixa e com multiplicador escolhidos. | Aberta | não saiu | nenhum |
 | 20. B10 e L11 Fechamento | O verificador confere item a item contra o que você pediu em 29/11, a suíte inteira roda com dono para cada vermelho, e app, Worker e site saem juntos. | Aberta | não saiu | nenhum |
 
@@ -66,7 +66,7 @@ Contagem: 44 linhas na fila. **18 Feitas, 16 Em parte, 10 Abertas.**
 5. **15b, L8d.** A armadilha também testa quem entra andando; editor e tela do jogador na LAN vistos no navegador.
 6. **16, B8.** Companions entrando na luta do balanceador.
 7. **17, B9.** A estratégia "Esperta" do robô.
-8. **18, L9.** O robô esperto lendo as peças, o custo em vida e o preparo do golpe grande.
+8. **18, L9.** Feita em 01/12 (não saiu em versão); o que ficou está no PLANO, §6 L9, "Ficou da L9", com dono.
 9. **19, L10.** Formas com "ao ligar", "acaba quando" e "ao acabar"; Pergunta que custa recurso; crítico configurável.
 10. **20, B10 e L11.** Fechamento e publicação da fila inteira.
 
