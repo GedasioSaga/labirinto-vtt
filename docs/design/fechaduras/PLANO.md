@@ -204,3 +204,53 @@ O ponto de cada pino sai da semente, entre 40% e 74% do curso. Arquivos: `client
 - [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Ajustar só números (janela, velocidade, folgas, relógio).
 
 Commits: `a0f829d55` (jogo, robô, gráfico, som, jornada), `b1f147f92` (travada, folha de contato, prints, estalo sem atraso) e o deste registro.
+
+## Tipo 3: Senha (F3, feito em 30/11/2026)
+
+**O jogo.** Um painel de aço na porta de tecnologia: a dica do mestre em cima (se houver), o visor de vidro que mostra só pontos, a troca 123/ABC e as teclas. O teclado do computador também digita (letras e números; Backspace apaga, Delete limpa, Enter confirma; o Esc continua sendo da moldura: desiste). OK manda a senha ao host, que confere (a senha nunca sai dele). Errada: o visor diz NEGADO por 0,9 s, o LED fica vermelho, o painel treme 300 ms e zumbe, e a moldura diz "Senha errada. Restam N tentativas.". Certa: a moldura diz "A porta abriu", com dois tons que sobem e o ferrolho. Sem relógio. Na trava, o visor diz TRAVADO e o host recusa a próxima.
+
+| | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Visor | cada tecla aparece 0,8 s e vira ponto | só pontos | só pontos |
+| Apagar | ⌫ apaga um | ⌫ apaga um | só "Limpar" (apaga tudo) |
+| Parado | nada | nada | 4 s sem tecla e o painel apaga (uma barra encolhe no visor) |
+
+Opções por porta (do núcleo, já no editor, com padrão): senha (padrão `1234`; letras e números, até 12, sem diferença de maiúscula), dica (vazia), trava depois de N erros (padrão: nunca; "Destravar" zera os erros) e a dificuldade (padrão Normal). Arquivos: `client/src/fechaduras/senha/` (`logica.ts`, `robo.ts`, `Tela.tsx`, `senha.css`, `som.ts`, `logica.test.ts`), `client/e2e/fechadura-senha.spec.ts`, `docs/design/fechaduras/senha/gerar-provas.mts` e `provas/`, e o `.wav` em `docs/design/fechaduras/provas/senha-jogada.wav`.
+
+**Provas (as 7 camadas do teste de jogos):**
+
+1. **Robô de gente** (200 partidas por dificuldade, semente 3011, senha `1234`; reação ~250 ms, desvio 50, piso 150, mais achar a tecla: 120 ms no 123 e 260 ms no ABC; erra ~3,6% dos números e ~5,4% das letras, entre tecla vizinha e tecla dobrada; para de 1,5 a 6 s em ~3% das teclas; percebe o erro como o visor deixa). Fácil **100%** (0 erro, 5,27 toques, 3,1 s), Normal **100%** (0,12 erro, 5,73 toques, 3,3 s), Difícil **100%** (0,12 erro, 5,92 toques, 3,5 s). Metas escritas antes do código (`METAS_DA_SENHA`): abre 100%; erros médios <= 0,08 / 0,04 a 0,30 / 0,04 a 0,40; toques médios <= 6,5 / 7,5 / 10; o Difícil gasta mais toques que o Normal. Com a trava de 3 erros: **100%** nas três (metas >= 99%, 97%, 95%). A senha errada (`9999`) **nunca** abre (0 de 600); com a trava, trava no 3º erro em 100%. Senha com letras (`PORTA7`, Normal): 100%, 11,95 toques (meta <= 12). Visto vermelho antes: o arquivo de teste falhou ao carregar contra o placeholder (`Test Files 1 failed`, `Tests no tests`, o robô ainda não existia).
+2. **Gráfico a cada 0,1 s** sem tela: `provas/grafico-{facil,normal,dificil}.svg` (e `.png`; cada um é a 1ª partida desde a semente 3011 com um NEGADO) e `provas/estado-normal.json`. Em teste, 30 partidas por dificuldade: amostra de 0,1 em 0,1 s; o visor nunca passa de 12; erro e toque contados não voltam; a porta aberta não fecha; NEGADO e conferindo esvaziam o visor; só o Fácil mostra a tecla, e só por menos de 0,8 s; o Difícil nunca fica com a entrada depois de 4 s parado; o fim do gráfico bate com o resultado.
+3. **Folha de contato**: `provas/folha-de-contato.png`, 15 quadros com o tempo embaixo (relógio da página parado). O tremor do NEGADO foi MEDIDO (`provas/tremor-do-negado.json`): 0, -3, -6, +5, -3 e 0 px em 0, 30, 60, 120, 180 e 300 ms.
+4. **Som** (render offline, `docs/design/fechaduras/provas/senha-jogada.wav`, 9,8 s, 48 kHz: errar, apagar, NEGADO, acertar, aceito, limpar; `provas/som.json`): LUFS integrado **-21,9**, pico verdadeiro **-5,8 dBTP**, **0 cliques**, **0 cortes**. Cinco sons, todos abaixo de 4 kHz: tecla, apagar, limpou, negado, aceito. Medir não é ouvir.
+5. **Travada** (tempo real, Edge, 4 teclas e o Enter no teclado do computador até o NEGADO do host; `provas/travada.json`): tarefa longa máxima **0 ms**, p95 do quadro **16,9 ms**, INP 48 a 64 ms nas rodadas.
+6. **Prints a 1280x800**: `provas/layout-1-inicio-1280.png`, `layout-2-teclado-abc-1280.png`, `layout-3-negado-1280.png`.
+7. **Jornada só de cliques** (verde): a Bia, pela LAN, encostada na porta (senha `4271`, dica, trava de 3), clica 1-2-3-4 e OK: o host confere, o visor diz NEGADO, a moldura "Senha errada. Restam 2 tentativas." e o mestre lê "Bia errou a senha"; clica 4-2-7, ⌫, 7-1 e OK: "A porta abriu", o mestre lê "Bia abriu a porta. Senha, Normal." e o "Tentar abrir" some. Vista VERMELHA antes, com a tela provisória: `Error: a tela da senha deveria ter o painel com as teclas` (`element(s) not found`, spec:116). **O dono joga por último**: é rascunho.
+
+**Decisões do Claude (F3):**
+
+1. **A sobreposição com a fechadura com segredo do pino** (pendência comum acima): não unifiquei. O `PlayerLockPad` do pino é um campo de texto dentro do cartão do pino, preso ao `PinLockPublic`; a Senha da porta é um painel de jogo (visor, NEGADO, dificuldade, som). A conferência da porta é uma só (`senhaConfere`, `comMaisUmErro`, `senhaTravada` em `lib/fechaduras/fechadura.ts`): a tela não confere nada e o robô simula o host com essas mesmas três funções. O pino ficou igual. Recomendação mantida: um dia o teclado do pino pode usar este painel.
+2. **"Travar por N rodadas"** virou a trava do núcleo: depois de N erros a porta trava até o mestre destravar (padrão: nunca). Rodada só existe na batalha (outro workflow) e trava por tempo pede campo novo no núcleo: ficou nas pendências.
+3. **Até 12 caracteres, não 8**: o núcleo e o editor já aceitam 12 (`SENHA_MAX`); um painel de 8 deixaria sem abrir a senha de 9 a 12 que o mestre já pode gravar.
+4. **A dificuldade é o painel**, porque a senha é do mestre (tabela acima).
+5. **O som do aceito** toca quando a moldura comum passa a "venceu": a tela lê o `data-fase` da moldura ao desmontar, sem mudar o núcleo.
+6. **NEGADO ou TRAVADO** sai do aviso do host: "travou" no texto vira TRAVADO. Isso depende do texto de `net/fechaduraNoHost.ts`; se ele mudar, a tela cai em NEGADO e o host recusa a próxima, sem quebrar.
+7. **As teclas não pegam o foco no clique do mouse**, para o Enter do teclado do computador confirmar em vez de repetir a última tecla. O Tab continua andando por elas.
+8. **O teclado do computador** é ouvido em captura na janela só enquanto a tela está aberta, e a tecla tratada não vaza para os atalhos do mapa por trás.
+9. **Movimento**: tecla sem transição (é tocada dezenas de vezes; afunda e volta seca). O tremor do NEGADO tem 300 ms, com curva de seno em cada vai e volta; um ease-out na animação inteira espremia os 6 px nos primeiros 30 ms (medido e consertado). Com movimento reduzido, nada treme; o vermelho continua.
+10. **`puzzles/combinacao.ts` e `ControlesDaCombinacao.tsx`**: li os dois e não há teclado lá (rodas, relógio, sequência de botões, piano). Reaproveitei a conferência da porta e o `lib/sons` (receitas, sintetizador, saída comum, mudo e volume da mesa). O puzzle de combinação não foi tocado.
+
+**Ficou (nada fica para trás):**
+
+- [ ] Trava por tempo ou por rodadas ("travar por N rodadas depois de X erros"): pede um campo novo na `Fechadura` (núcleo), o host e, para rodadas, a batalha.
+- [ ] "Testar a fechadura" do mestre com o painel de verdade não foi passado no navegador; só o lado do jogador está na jornada.
+- [ ] TRAVADO e a recusa seguinte não estão na jornada: só em `logica.test.ts` e `net/fechaduraNoHost.test.ts`.
+- [ ] A dificuldade pesa pouco numa senha de 4 dígitos (5,3 / 5,7 / 5,9 toques). Quem faz a porta difícil é a senha e a dica. Para pesar mais, só números: `CONFIG_DA_SENHA` (`revelaMs`, `esqueceMs`).
+- [ ] A meta das letras passou justa (11,95 de no máximo 12 toques).
+- [ ] O render offline não passa pelo abafador de 4 kHz: o som do app sai um pouco mais escuro que o `.wav`.
+- [ ] Leitor de tela: o visor é uma imagem com rótulo ("Visor: 3 caracteres"), e NEGADO, TRAVADO, cheio e "o painel apagou" são falados. Não foi passado com um leitor de verdade.
+- [ ] Unificar com a fechadura do pino (FORA DO ARTEFATO, decisão 1).
+- [ ] Observação para o Lock pick (não é arquivo desta etapa): o tremor de `lockpick/Tela.tsx` usa o ease-out forte na animação inteira, o mesmo defeito que a medida achou aqui. Vale medir igual.
+- [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Ajustar só números (`revelaMs`, `esqueceMs`, `NEGADO_MS`, o `GANHO` de `som.ts`).
+
+Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada, folha de contato, travada, prints) e o deste registro.
