@@ -59,7 +59,8 @@ describe('as condições do mestre no treino (B4)', () => {
     const soONome = rodarBalanco({ ...pedido, opcoes: DESLIGADA })
     const sofrido = (balanco: typeof comAs) => balanco.vagas.find((vaga) => vaga.nome === bastiao.ficha.nome)?.danoSofrido ?? 0
     expect(sofrido(comAs)).toBeGreaterThan(sofrido(soONome))
-    expect(soONome.cobertura.desligadas).toEqual(['Invocação', 'Condições do mestre'])
-    expect(comAs.cobertura.desligadas).toEqual(['Invocação'])
+    // B7: o Mapa entra no menu desligado por padrão (até a B7b).
+    expect(soONome.cobertura.desligadas).toEqual(['Invocação', 'Condições do mestre', 'Mapa'])
+    expect(comAs.cobertura.desligadas).toEqual(['Invocação', 'Mapa'])
   })
 })

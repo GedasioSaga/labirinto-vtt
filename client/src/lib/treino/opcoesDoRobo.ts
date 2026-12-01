@@ -78,10 +78,16 @@ export interface OpcoesDoRobo {
   readonly reviver: boolean
   /** B5: a ARMA MONTADA (peças). Ligada, o Atacar com ela entra pelo dano das peças. Desligada: o robô não ataca com ela. */
   readonly armaMontada: boolean
+  /**
+   * B7: o MAPA SIMPLES (a grade 12 x 8 da Arena, sem paredes). Ligada, cada ficha tem casa na mesa da luta de teste: o
+   * robô anda até o alvo (o limite de casas da vez), o golpe só sai no alcance, a área mira o centro e a direção que pegam
+   * mais inimigos, e a aura, a zona e o empurrão valem. Desligada: a luta sem posição, como antes.
+   */
+  readonly mapa: boolean
 }
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -105,6 +111,10 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   trocarAlvo: true,
   reviver: true,
   armaMontada: true,
+  // B7 (decisão do Claude, 30/11): o mapa entra no menu DESLIGADO por padrão até a B7b. Ligado, as fichas começam a 8-11
+  // casas e andam o rank de Agilidade por vez: os ~20 testes do robô que usam estas opções esperam o golpe na 1ª vez e
+  // precisam ser revistos um a um antes de o mapa virar padrão. O site, o duelo, a luta v4 e as 100 lutas seguem sem posição.
+  mapa: false,
 }
 
 /** Uma linha do menu "O que considerar": o rótulo da chave e a frase do que ela faz. */
@@ -137,6 +147,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'trocarAlvo', rotulo: 'Trocar o alvo recusado', frase: 'o inimigo que não pode ser alvo dá lugar ao próximo, sem perder a vez' },
   { chave: 'reviver', rotulo: 'Reviver aliados', frase: 'usa a técnica (ou o item) de reviver no aliado caído' },
   { chave: 'armaMontada', rotulo: 'Arma montada', frase: 'ataca com a arma montada pelo dano das peças dela' },
+  { chave: 'mapa', rotulo: 'Mapa', frase: 'anda até o alvo, só golpeia no alcance, mira a área nos inimigos juntos; a aura, a zona e o empurrão valem' },
 ]
 
 /** As opções desligadas, pelo rótulo do menu (na ordem da tela): o "Desligado por você" do resultado. */

@@ -50,6 +50,15 @@ import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReacao'
 import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
 import { comOCustoDePartida, itensDoRobo, melhorBala, pedidoDoItem, respostaDoImbuir, temReviver, type ItemDoRobo, type TecnicaDoRobo } from './roboDosItens'
+import { alcanceDoGolpe, selosQueMudamOAlcance } from '../batalha/alcance/doGolpe'
+import type { GrupoDoAlcance } from '../batalha/alcance/condicoes'
+import type { FormaDoAlcance } from '../batalha/alcance/forma'
+import type { CandidatoNaForma, MapaDoAlcance } from '../batalha/alcance/quemEntra'
+import type { CartaoComAlcance } from '../batalha/alcanceDoCartao'
+import type { Casa, PegadaNaGrade } from '../batalha/area'
+import { motivoDoBloqueio } from '../batalha/condicoes'
+import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
+import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type OndeDaArea } from './movimentoDoRobo'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -179,6 +188,28 @@ export interface VistaDoRobo {
    * como a store a lê (a guarda). Ausente = só as de fábrica e as criadas na técnica.
    */
   catalogo?: readonly CondicaoPropria[]
+  /**
+   * B7 (`mapa`): onde cada ficha está na grade da luta de teste e o mapa do alcance (a grade, sem paredes). Ausente = a
+   * luta sem mapa: o golpe sai sem conferir alcance e ninguém anda, como antes.
+   */
+  mapa?: MapaDaVista
+}
+
+/** B7: o mapa como o robô o lê. */
+export interface MapaDaVista {
+  /** A ficha inteira na grade (`null` = fora da grade). */
+  pegada(tokenId: string): PegadaNaGrade | null
+  /** Outra ficha (de pé ou caída) está nesta casa; a de `menos` não conta. */
+  ocupada(casa: Casa, menos: string): boolean
+  alcance: MapaDoAlcance
+}
+
+/** B7: o andar da vez: de onde, para onde, e se o limite veio do teto de quem não tem rank de Agilidade. */
+export interface AndarDoRobo {
+  tokenId: string
+  de: Casa
+  para: Casa
+  semLimite: boolean
 }
 
 /** O que o robô lê para as passivas (fora da vez). */
@@ -191,7 +222,8 @@ export type VistaDasPassivas = Pick<VistaDoRobo, 'turnos' | 'vagas' | 'personage
  */
 export type JogadaDoRobo =
   | { tipo: 'reagir'; pedido: PedidoDeReacao }
-  | { tipo: 'vez'; tokenId: string; esperado: VezEsperada; golpes: readonly PedidoDeAcao[] }
+  /** B7: `andar` = antes dos golpes, a ficha anda (a luta faz o passo de andar e o robô relê a vez na casa nova). */
+  | { tipo: 'vez'; tokenId: string; esperado: VezEsperada; golpes: readonly PedidoDeAcao[]; andar?: AndarDoRobo }
 
 /** Uma vaga de pé na luta, com a cópia e a vida dela. */
 interface Lutador {
@@ -394,6 +426,15 @@ interface VezDoRobo {
   caidosInimigos: readonly Lutador[]
   /** B5 (`imbuir`): a resposta do "Imbuir?" que vai em cada golpe; `undefined` = "Não" (sem resposta). */
   imbuir: RespostasDoPedido | undefined
+  /** B7: o mapa, só com a opção `mapa` ligada e a mesa com mapa; `null` = a luta sem posição. */
+  mapa: MapaDaVista | null
+}
+
+/** B7: o alcance do golpe no mapa: a forma que vale agora, o alvo escolhido e se a área pega todos (aliado inclusive). */
+interface AlcanceDoCandidato {
+  forma: FormaDoAlcance
+  alvo: string
+  pegaTodos: boolean
 }
 
 interface GolpeCandidato {
@@ -402,6 +443,10 @@ interface GolpeCandidato {
   /** Técnica: o cartão (a mesma técnica com outra arma não repete). `null` = o Atacar. */
   cartaoId: string | null
   armaId: string | null
+  /** B7: o alcance com o mapa; `null` = sem mapa ou sem alcance definido (sai sem conferir, como o host). */
+  alcance?: AlcanceDoCandidato | null
+  /** B7: a técnica de área refeita nos alvos que a colocação pega, com o centro e a direção. Ausente = o Atacar. */
+  naArea?: (alvos: readonly Lutador[], onde: OndeDaArea) => Pick<GolpeCandidato, 'dano' | 'pedido'> | null
 }
 
 /** O Atacar com a arma (`null` = sem arma, a Força); `null` = a conta não lê o dano dela. */
@@ -422,12 +467,89 @@ function ataqueCom(vez: VezDoRobo, arma: ArmaDaFicha | null, alvo: string): Golp
   const armaId = arma?.id ?? null
   const respostas = comImbuir(arma !== null && montada ? respostasPadrao(arma) : undefined, vez.imbuir)
   const extras = { ...(bala === null ? {} : { balaId: bala.balaId }), ...(respostas === undefined ? {} : { respostas }) }
-  return { dano, cartaoId: null, armaId, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false, ...extras } }
+  const alcance = alcanceDoCandidato(vez, arma, 'armas', alvo, false)
+  return { dano, cartaoId: null, armaId, alcance, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false, ...extras } }
 }
 
 /** B5: as respostas do golpe com a do "Imbuir?" (`VezDoRobo.imbuir`), quando há; sem ela, as de antes. */
 function comImbuir(respostas: RespostasDoPedido | undefined, imbuir: RespostasDoPedido | undefined): RespostasDoPedido | undefined {
   return imbuir === undefined ? respostas : { ...respostas, ...imbuir }
+}
+
+/**
+ * B7 (`mapa`): o alcance do golpe no mapa, a forma que vale agora com as condições de quem usa (a mesma leitura do host,
+ * `alcanceDoGolpe`); `null` = sem mapa, ou o cartão sem alcance definido (o host não confere: sai de qualquer casa).
+ */
+function alcanceDoCandidato(vez: VezDoRobo, cartao: CartaoComAlcance | null, grupo: GrupoDoAlcance, alvo: string, pegaTodos: boolean): AlcanceDoCandidato | null {
+  if (vez.mapa === null) return null
+  const alcance = alcanceDoGolpe(cartao, grupo, selosQueMudamOAlcance(vez.turnos.selos, vez.carta.tokenId))
+  return alcance === null ? null : { forma: alcance.forma, alvo, pegaTodos }
+}
+
+/** B7: o grupo do alcance do cartão (o item virado técnica conta como item), a mesma leitura do host (`grupoDoCartao`). */
+function grupoDoCartao(cartaoId: string): GrupoDoAlcance {
+  return cartaoId.startsWith(idDoCartaoDoItem('')) ? 'itens' : 'habilidades'
+}
+
+/** B7: a técnica (ou o item) com o centro e a direção da área; o Atacar e os outros pedidos não têm onde. */
+function comOnde(pedido: PedidoDeAcao, onde: OndeDaArea): PedidoDeAcao {
+  return pedido.tipo === 'habilidade' || pedido.tipo === 'item' ? { ...pedido, ...onde } : pedido
+}
+
+/** B7: os tokens que o golpe marca (o Atacar, a técnica e o item). */
+function tokensDoPedido(pedido: PedidoDeAcao): string[] {
+  return pedido.tipo === 'atacar' || pedido.tipo === 'habilidade' || pedido.tipo === 'item' ? pedido.alvos.map((alvo) => alvo.tokenId) : []
+}
+
+/** B7: as fichas de pé que a área pode pegar (menos quem usa), com a casa e o lado, na ordem: os aliados, depois os inimigos. */
+function fichasDaVez(vez: VezDoRobo, mapa: MapaDaVista): CandidatoNaForma[] {
+  const fichas: CandidatoNaForma[] = []
+  const somar = (lutador: Lutador, inimigo: boolean): void => {
+    const ficha = lutador === vez.eu ? null : mapa.pegada(lutador.vaga.tokenId)
+    if (ficha !== null) fichas.push({ tokenId: lutador.vaga.tokenId, ficha, inimigo })
+  }
+  for (const aliado of vez.aliados) somar(aliado, false)
+  for (const inimigo of vez.inimigos) somar(inimigo, true)
+  return fichas
+}
+
+/** B7: o golpe sai de `quemUsa` e alcança? A área, se alguma colocação pega inimigo; o de alvo escolhido, se o alvo dele está no alcance. */
+function alcancaDe(mapa: MapaDaVista, golpe: GolpeCandidato, quemUsa: PegadaNaGrade, fichas: readonly CandidatoNaForma[]): boolean {
+  const { alcance } = golpe
+  if (alcance === undefined || alcance === null || alcance.forma.tipo === 'si') return true
+  if (formaDeArea(alcance.forma) && golpe.naArea !== undefined) return melhorColocacao(alcance.forma, quemUsa, fichas, alcance.pegaTodos, mapa.alcance, alcance.alvo) !== null
+  const ficha = mapa.pegada(alcance.alvo)
+  return ficha !== null && alcancaOAlvo(alcance.forma, quemUsa, { tokenId: alcance.alvo, ficha }, mapa.alcance)
+}
+
+/**
+ * B7: o golpe como sai da casa de agora. A área cai na colocação que pega mais inimigos (`melhorColocacao`) e é refeita nos
+ * alvos dela, com o centro e a direção; o de alvo escolhido sai só com o escolhido no alcance (e, na "vários", só com os
+ * outros que também estão). `null` = não alcança daqui (o andar da vez cuida disso). Sem mapa ou sem alcance, o mesmo golpe.
+ */
+function golpeDaqui(vez: VezDoRobo, golpe: GolpeCandidato, fichas: readonly CandidatoNaForma[]): GolpeCandidato | null {
+  const { mapa } = vez
+  const { alcance } = golpe
+  if (mapa === null || alcance === undefined || alcance === null || alcance.forma.tipo === 'si') return golpe
+  const quemUsa = mapa.pegada(vez.carta.tokenId)
+  if (quemUsa === null) return golpe
+  const lutadoresDe = (tokenIds: readonly string[]): Lutador[] => tokenIds.flatMap((tokenId) => vez.inimigos.filter((inimigo) => inimigo.vaga.tokenId === tokenId))
+  if (formaDeArea(alcance.forma) && golpe.naArea !== undefined) {
+    const colocacao = melhorColocacao(alcance.forma, quemUsa, fichas, alcance.pegaTodos, mapa.alcance, alcance.alvo)
+    if (colocacao === null) return null
+    const { tokenIds, ...onde } = colocacao
+    const refeito = golpe.naArea(lutadoresDe(tokenIds), onde)
+    return refeito === null ? null : { ...golpe, ...refeito }
+  }
+  const marcados = tokensDoPedido(golpe.pedido)
+  const noAlcance = marcados.filter((tokenId) => {
+    const ficha = mapa.pegada(tokenId)
+    return ficha !== null && alcancaOAlvo(alcance.forma, quemUsa, { tokenId, ficha }, mapa.alcance)
+  })
+  if (!noAlcance.includes(alcance.alvo)) return null
+  if (noAlcance.length === marcados.length || golpe.naArea === undefined) return golpe
+  const refeito = golpe.naArea(lutadoresDe(noAlcance), {})
+  return refeito === null ? null : { ...golpe, ...refeito }
 }
 
 /**
@@ -499,17 +621,29 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
     for (const tecnica of tecnicas) {
       if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'golpe') continue
       const armaId = arma?.id ?? null
-      const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, (alvos) => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir))
-      if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId })
+      const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir)
+      const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
+      if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId, ...noMapaDaTecnica(vez, tecnica, arma, alvo, pedidoCom) })
     }
   }
   // B5 (`consumiveis`): o item de dano é golpe candidato como a técnica (sem arma: o host lê o dano das peças dele).
   for (const item of vez.itens) {
     if (!utilizavel(item.tecnica, personagem, sistema) || papelDaTecnica(item.tecnica) !== 'golpe') continue
-    const golpe = golpeNosAlvos(vez, item.tecnica, null, alvo, (alvos) => pedidoDoItem(item, alvos))
-    if (golpe !== null) lista.push({ ...golpe, cartaoId: item.tecnica.cartao.id, armaId: null })
+    const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDoItem(item, alvos)
+    const golpe = golpeNosAlvos(vez, item.tecnica, null, alvo, pedidoCom)
+    if (golpe !== null) lista.push({ ...golpe, cartaoId: item.tecnica.cartao.id, armaId: null, ...noMapaDaTecnica(vez, item.tecnica, null, alvo, pedidoCom) })
   }
   return lista
+}
+
+/** B7: o alcance da técnica (ou do item) no mapa e como refazê-la nos alvos que a área (ou o alcance) deixa. Sem mapa: nada. */
+function noMapaDaTecnica(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'alcance' | 'naArea'> {
+  const pecas = pecasDoCartao(tecnica.cartao)
+  const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, pecas?.alvo.quem === 'todos')
+  if (alcance === null) return {}
+  const forma = pecas?.alvo.forma
+  const divide = forma !== undefined && forma.tipo === 'varios' && forma.dividirDano === true
+  return { alcance, naArea: (alvos, onde) => golpeNosLutadores(vez, tecnica, arma, alvos, alvos[0] ?? null, divide, (pedidos) => comOnde(pedidoCom(pedidos), onde)) }
 }
 
 /**
@@ -538,20 +672,26 @@ function alvosDoGolpe(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao'], alvo: Lut
  * Na ordem dos golpes conta a soma dos alvos (B5: a de vários alvos que acerta 3 vale o triplo); a que divide, um só.
  */
 function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
-  const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
   const { alvos, divide } = alvosDoGolpe(vez, tecnica.cartao, alvo)
+  return golpeNosLutadores(vez, tecnica, arma, alvos, alvo, divide, pedidoCom)
+}
+
+/** O golpe nos `alvos`, com o dano lido em cada um; `null` = a conta não lê o dano no `principal` (ou não sobrou alvo). B7: a área usa este. */
+function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
+  const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
   const pedidos: PedidoDeAlvo[] = []
   let soma = 0
   for (const lutador of alvos) {
     const valor = danoNoAlvo(tecnica, formula, lutador)
     if (valor === null) {
-      if (lutador === alvo) return null
+      if (lutador === principal) return null
       continue
     }
     const dano = danoNoTeto(valor)
     pedidos.push({ tokenId: lutador.vaga.tokenId, dano })
     soma += dano
   }
+  if (pedidos.length === 0) return null
   return { dano: divide ? (pedidos[0]?.dano ?? 0) : soma, pedido: pedidoCom(pedidos) }
 }
 
@@ -565,8 +705,21 @@ function ehOSugerido(golpe: GolpeCandidato, sugestao: SugestaoDoNpc): boolean {
  * para o NPC, depois o Atacar, depois as técnicas na ordem da ficha; a mesma
  * técnica com outra arma só fica a mais forte).
  */
-function golpesNoAlvo(vez: VezDoRobo, alvo: Lutador, sugestao: SugestaoDoNpc): GolpeCandidato[] {
-  const candidatos = [...ataques(vez, alvo.vaga.tokenId), ...tecnicasDeGolpe(vez, alvo)]
+function golpesNoAlvo(vez: VezDoRobo, alvo: Lutador, sugestao: SugestaoDoNpc, crus: GolpeCandidato[] = candidatosNoAlvo(vez, alvo)): GolpeCandidato[] {
+  const { mapa } = vez
+  if (mapa === null) return emOrdem(crus, sugestao)
+  // B7: com o mapa, só o que sai da casa de agora (a área já na colocação dela).
+  const fichas = fichasDaVez(vez, mapa)
+  return emOrdem(crus.flatMap((golpe) => golpeDaqui(vez, golpe, fichas) ?? []), sugestao)
+}
+
+/** Os golpes possíveis no alvo, sem ordem e sem olhar o mapa (o Atacar com cada arma, as técnicas e os itens de dano). */
+function candidatosNoAlvo(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
+  return [...ataques(vez, alvo.vaga.tokenId), ...tecnicasDeGolpe(vez, alvo)]
+}
+
+/** Do mais forte ao mais fraco, o sugerido no empate, a mesma técnica com outra arma só a mais forte (ver `golpesNoAlvo`). */
+function emOrdem(candidatos: GolpeCandidato[], sugestao: SugestaoDoNpc): GolpeCandidato[] {
   // `sort` é estável: no empate que sobra fica a ordem de cima (Atacar, depois a ficha).
   const ordenados = candidatos.sort((a, b) => b.dano - a.dano || Number(ehOSugerido(b, sugestao)) - Number(ehOSugerido(a, sugestao)))
   const vistas = new Set<string>()
@@ -796,9 +949,26 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
     const queMaisBate = encanta ? [...vez.inimigos].sort((a, b) => golpeMaisForteDaFicha(b.copia) - golpeMaisForteDaFicha(a.copia)) : vez.inimigos
     const candidatos = papel === 'debuff' ? queMaisBate : guarda || apressa ? colegas : nosAliados ? [...meus, ...colegas] : meus
     const alvo = candidatos.find((lutador) => !temOSelo(turnos, lutador.vaga.tokenId, tecnica.cartao.id, nomeDoSelo))
-    if (alvo !== undefined) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
+    if (alvo === undefined) continue
+    const pedido = papel === 'debuff' ? debuffNoMapa(vez, tecnica, alvo, pedidoCom) : pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }])
+    if (pedido !== null) lista.push(pedido)
   }
   return lista
+}
+
+/**
+ * B7 (`mapa`; vem da B5b): o Debuff sem dano no mapa. A área (a Granada de Clarão, "raio 2 num ponto") cai na colocação que
+ * pega mais inimigos, com o centro (o `ponto` na casa de um inimigo) e a direção, pelo mesmo `golpeDaqui` dos golpes; o de
+ * alvo escolhido sai só com o alvo no alcance. Sem mapa, no alvo, como antes. `null` = não alcança da casa de agora.
+ */
+function debuffNoMapa(vez: VezDoRobo, tecnica: TecnicaNoMenu, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): PedidoDeAcao | null {
+  const noAlvo = pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }])
+  const { mapa } = vez
+  const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, pecasDoCartao(tecnica.cartao)?.alvo.quem === 'todos')
+  if (mapa === null || alcance === null) return noAlvo
+  const naArea = (alvos: readonly Lutador[], onde: OndeDaArea): Pick<GolpeCandidato, 'dano' | 'pedido'> | null =>
+    alvos.length === 0 ? null : { dano: 0, pedido: comOnde(pedidoCom(alvos.map((lutador) => ({ tokenId: lutador.vaga.tokenId, dano: null }))), onde) }
+  return golpeDaqui(vez, { dano: 0, pedido: noAlvo, cartaoId: tecnica.cartao.id, armaId: null, alcance, naArea }, fichasDaVez(vez, mapa))?.pedido ?? null
 }
 
 /**
@@ -908,6 +1078,8 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
     // L6 (LAD): os inimigos caídos, para o Erguer (o reviver que põe o "Luta por quem pôs"), pela mesma opção.
     caidosInimigos: opcoes.reviver ? caidosDoLado(vista, (lado) => lado !== meuLado) : [],
     imbuir: opcoes.imbuir ? respostaDoImbuir(personagem, sistema, turnos, custoDoGolpeMaisForte(menus, personagem, sistema)) : undefined,
+    // B7: o mapa só com a opção ligada e a mesa com mapa.
+    mapa: opcoes.mapa ? (vista.mapa ?? null) : null,
   }
   return { vez, alvo, sugestao }
 }
@@ -947,18 +1119,36 @@ function custoDoGolpeMaisForte(menus: readonly MenuComArma[], personagem: Person
  * A opção desligada tira o passo dela (`opcoes`): o resto segue igual.
  */
 export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo = OPCOES_DE_HOJE): PedidoDeAcao[] {
-  if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return []
+  return vezDoRobo(vista, carta, opcoes).golpes
+}
+
+/** A vez lida: o que tentar, na ordem, e (B7, com o mapa) o andar antes disso. */
+interface VezLida {
+  golpes: PedidoDeAcao[]
+  andar: AndarDoRobo | null
+}
+
+const VEZ_SEM_NADA: VezLida = { golpes: [], andar: null }
+
+/** `golpesDoRobo` com o andar da vez (B7): os golpes são os que saem da casa de agora; o andar, para onde ir antes. */
+function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo): VezLida {
+  if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return VEZ_SEM_NADA
   const { turnos } = vista
   const lida = lerACarta(vista, carta, (personagem) => acoesDaCarta({ turnos, carta, personagem, sistema: vista.sistema, regras: vista.regras }), opcoes)
-  if (lida === null) return []
+  if (lida === null) return VEZ_SEM_NADA
   const { vez, alvo, sugestao } = lida
   const { combate, acoes, inimigos } = vez
-  const noSugerido = golpesNoAlvo(vez, alvo, sugestao)
+  const crusDoSugerido = candidatosNoAlvo(vez, alvo)
+  const noSugerido = golpesNoAlvo(vez, alvo, sugestao, crusDoSugerido)
   // L2: com a invocação ligada, o invocado inimigo que cai logo vem antes do sugerido (`invocadoQueCaiLogo`).
   const invocados = new Set((turnos.invocados ?? []).map((invocado) => invocado.tokenId))
   const invocado = opcoes.invocacao ? invocadoQueCaiLogo(inimigos, invocados, noSugerido[0]?.dano ?? 0) : undefined
-  const noInvocado = invocado === undefined ? [] : golpesNoAlvo(vez, invocado, sugestao)
+  const crusDoInvocado = invocado === undefined ? [] : candidatosNoAlvo(vez, invocado)
+  const noInvocado = invocado === undefined ? [] : golpesNoAlvo(vez, invocado, sugestao, crusDoInvocado)
   const golpes = noInvocado.length > 0 ? noInvocado : noSugerido
+  // B7: o andar mira o mesmo alvo dos golpes (o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
+  const naVez = invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : { quem: alvo, crus: crusDoSugerido }
+  const andar = vez.mapa === null ? null : andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao))
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
   const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...(opcoes.apoio ? ajudas(vez, golpes.length > 0) : [])]
@@ -966,14 +1156,42 @@ export function golpesDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: Op
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
   const antesDoGolpe = deGraca || (emRecarga > 0 && emRecarga >= VANTAGEM_PARA_ESPERAR * (golpes[0]?.dano ?? 0))
-  return [
-    ...revives(vez),
-    ...(opcoes.cura ? curas(vez) : []),
-    ...preparo,
-    ...(antesDoGolpe ? [CONCENTRAR] : []),
-    ...golpes.map((golpe) => golpe.pedido),
-    ...(podeConcentrar && !antesDoGolpe ? [CONCENTRAR] : []),
-  ]
+  return {
+    golpes: [
+      ...revives(vez),
+      ...(opcoes.cura ? curas(vez) : []),
+      ...preparo,
+      ...(antesDoGolpe ? [CONCENTRAR] : []),
+      ...golpes.map((golpe) => golpe.pedido),
+      ...(podeConcentrar && !antesDoGolpe ? [CONCENTRAR] : []),
+    ],
+    andar,
+  }
+}
+
+/**
+ * B7 (`mapa`): para onde a ficha anda antes dos golpes (`destinoDoAndar`, em `movimentoDoRobo.ts`): os golpes no alvo na
+ * ordem do robô, de qualquer casa; o que sobra do limite da vez (sem rank de Agilidade, `CASAS_SEM_LIMITE`). Quem não pode
+ * se mover (o bloqueio `naoMove`) fica. `null` = sem mapa, já alcança, ou nada a ganhar andando.
+ */
+function andarDaVez(vez: VezDoRobo & { acoes: AcoesDaVez }, alvo: Lutador, emOrdemDeQualquerCasa: readonly GolpeCandidato[]): AndarDoRobo | null {
+  const { mapa, acoes, carta } = vez
+  if (mapa === null || motivoDoBloqueio(vez.turnos.selos, carta.tokenId, 'naoMove') !== null) return null
+  const restante = (acoes.blocos.limite ?? CASAS_SEM_LIMITE) - acoes.blocos.andados
+  const de = mapa.pegada(carta.tokenId)
+  if (restante <= 0 || de === null) return null
+  const fichas = fichasDaVez(vez, mapa)
+  const golpes = emOrdemDeQualquerCasa.map((golpe) => (quemUsa: PegadaNaGrade) => alcancaDe(mapa, golpe, quemUsa, fichas))
+  const para = destinoDoAndar({
+    de,
+    restante,
+    colunas: mapa.alcance.colunas,
+    linhas: mapa.alcance.linhas,
+    ocupada: (casa) => mapa.ocupada(casa, carta.tokenId),
+    golpes,
+    alvo: mapa.pegada(alvo.vaga.tokenId),
+  })
+  return para === null ? null : { tokenId: carta.tokenId, de: { col: de.col, row: de.row }, para, semLimite: acoes.blocos.limite === null }
 }
 
 /**
@@ -1161,7 +1379,8 @@ export function jogadaDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
   if (pedido !== null) return { tipo: 'reagir', pedido }
   const carta = cartaDaVez(vista.turnos)
   if (carta === null) return null
-  return { tipo: 'vez', tokenId: carta.tokenId, esperado: { cartaId: carta.id, rodada: vista.turnos.rodada }, golpes: golpesDoRobo(vista, carta, opcoes) }
+  const { golpes, andar } = vezDoRobo(vista, carta, opcoes)
+  return { tipo: 'vez', tokenId: carta.tokenId, esperado: { cartaId: carta.id, rodada: vista.turnos.rodada }, golpes, ...(andar === null ? {} : { andar }) }
 }
 
 /**

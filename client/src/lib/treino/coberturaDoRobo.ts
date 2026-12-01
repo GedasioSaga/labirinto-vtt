@@ -51,12 +51,18 @@ function pula(motivo: string): Cobertura {
 
 // ─── Os motivos que se repetem (uma coisa, um lugar) ─────────────────────────
 
-const SEM_MAPA_ANDAR = 'andar, empurrar e puxar: a luta de teste não tem mapa, ninguém sai do lugar'
-const SEM_MAPA_AREA = 'área: a luta de teste não tem mapa, a técnica pega só o alvo escolhido'
-const SEM_MAPA_CHAO = 'zona e aura no chão: a luta de teste não tem mapa, elas não pegam ninguém'
+/**
+ * B7 (a opção `mapa`, o mapa simples: a grade 12 x 8 da Arena, sem paredes): com ela a mesa da luta de teste sabe a casa de
+ * cada ficha; o robô anda até o alvo e só golpeia no alcance, a área cai na colocação que pega mais inimigos, e a aura, a
+ * zona, o empurrão e o deslocamento movem e pegam pelo motor. Desligada, a luta sem posição de antes. Os casos:
+ * `lib/treino/roboDoMapa.test.ts`.
+ */
+const NO_MAPA = pelaOpcao('mapa')
+const SEM_MAPA_ANDAR_FORA = 'andar fora da vez (o contra-ataque gasto em se mover, quem segura levando o agarrado): o robô ainda não faz, nem com o mapa'
+const SEM_FRENTE = 'a frente da ficha: no mapa da luta de teste ninguém vira para um lado (fica para a B7b do balanceador)'
 const TOMAR_DEPOIS_DO_DADO = 'tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'
 const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
-const SEM_TAMANHO = 'tamanho do token: a luta de teste não tem mapa, o invocado ocupa só a casa dele'
+const SEM_TAMANHO = 'tamanho do token: na luta de teste toda ficha ocupa uma casa, o invocado grande também'
 const SO_OS_ESCOLHIDOS = 'companions: na luta de teste entram só as fichas escolhidas'
 const DO_MESTRE = 'ferramenta do mestre na mesa: a luta de teste não tem mestre'
 const FORMA_DO_MESTRE = 'forma em que o mestre decide os números: a luta de teste não tem mestre'
@@ -144,7 +150,7 @@ export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
  * o (1) do mesmo arquivo. Fica para a B7 do balanceador (o mapa simples no treino), que dá a frente às fichas.
  */
 export const COBERTURA_DOS_REQUISITOS_DO_SO_SE = {
-  alvoDeCostas: pula('pelas costas: a luta de teste não tem mapa nem a frente da ficha, então o "Só se" não liga (vem com o mapa no treino, B7)'),
+  alvoDeCostas: pula(`pelas costas: ${SEM_FRENTE}, então o "Só se" não liga`),
 } satisfies Partial<Record<Requisito['tipo'], Cobertura>>
 
 /**
@@ -226,7 +232,7 @@ export const COBERTURA_DE_ONDE_A_FORMULA_LE = {
  * aliados) e a cura e o tirar condições também no inimigo. É motor: o host tira o dano do outro lado e a store cura e tira
  * alvo a alvo pelo lado. O robô usa a técnica de golpe que também tira condições do inimigo como golpe (`papelDaTecnica`).
  * O caso do robô: lib/treino/roboDoEmQuem.test.ts (o Choque Térmico da Lyra nas mais usadas); o do motor:
- * lib/batalha/emQuemPorEfeito.test.ts. A área no treino segue sem mapa (`SEM_MAPA_AREA`: pega um alvo).
+ * lib/batalha/emQuemPorEfeito.test.ts. A área no treino pega quem está nela só com o mapa (B7, `NO_MAPA`); sem ele, um alvo.
  */
 export const COBERTURA_DO_LADO_DO_EFEITO = {
   inimigos: MOTOR,
@@ -263,8 +269,10 @@ export const COBERTURA_DOS_EFEITOS = {
   dreno: MOTOR,
   /** B5: a técnica (e o item) de reviver no primeiro aliado caído, antes de tudo na vez (`revives` em robo.ts). */
   reviver: pelaOpcao('reviver'),
-  mover: pula(SEM_MAPA_ANDAR),
-  zona: pula(SEM_MAPA_CHAO),
+  /** B7: com o mapa, o motor empurra, puxa e leva quem usa pela casa livre (`deslocarToken` da mesa). */
+  mover: NO_MAPA,
+  /** B7: com o mapa, a zona fica no chão e pega quem está nela (o motor, pela casa da mesa). */
+  zona: NO_MAPA,
   /**
    * L3 do laboratório (FORA, o "Age fora da vez"): o robô usa a técnica que dá a ação (no colega, a Presa da Mira) e a ação
    * guardada (só o permitido), pela opção do contra-ataque. O caso: lib/treino/roboForaDaVez.test.ts; o do motor:
@@ -311,11 +319,12 @@ export const COBERTURA_DAS_FORMAS = {
   um: SEMPRE,
   /** B5: os N inimigos mais feridos (`alvosDoGolpe`); desligada, só o alvo sugerido. */
   varios: pelaOpcao('variosAlvos'),
-  linha: pula(SEM_MAPA_AREA),
-  quadrado: pula(SEM_MAPA_AREA),
-  raio: pula(SEM_MAPA_AREA),
-  cruz: pula(SEM_MAPA_AREA),
-  leque: pula(SEM_MAPA_AREA),
+  /** B7: com o mapa, a direção, ou o centro na casa (ou na ficha) de um inimigo, que pega mais inimigos (`melhorColocacao`). */
+  linha: NO_MAPA,
+  quadrado: NO_MAPA,
+  raio: NO_MAPA,
+  cruz: NO_MAPA,
+  leque: NO_MAPA,
 } satisfies Record<FormaDoAlvo['tipo'], Cobertura>
 
 /** Como o golpe bate e o que ele causa: a regra de cada tipo é do motor. */
@@ -340,7 +349,8 @@ export const COBERTURA_DA_CONDICAO = {
   /** Cada bloqueio tem a linha dele (`COBERTURA_DOS_BLOQUEIOS`). */
   bloqueio: MOTOR,
   ataque: MOTOR,
-  deslocamento: pula('deslocamento (o Lento): na luta de teste ninguém anda'),
+  /** B7: com o mapa, o limite de casas da vez já lê o % (`acoesDaVez`), e o robô anda só o que sobra dele. */
+  deslocamento: NO_MAPA,
   /**
    * L6 do laboratório (ACO): as Ações na vez somam e tiram nas ações da vez (`acoesDaVez`), e o robô gasta o que a vez tem,
    * como sempre; a técnica de apoio que põe a condição com ações a mais vai num colega (`seloQueApressa` em `robo.ts`, como a
@@ -357,7 +367,8 @@ export const COBERTURA_DA_CONDICAO = {
    * (`seloComACondicao`); o caso: o Orc Puxado reage ao Soco com desvantagem (`stores/batalhaFabrica.kitMagnetico.test.ts`).
    */
   marca: MOTOR,
-  aura: pula(SEM_MAPA_CHAO),
+  /** B7: com o mapa, a aura pega quem entra no raio (o motor, `mudancaDasAuras`, pela casa da mesa). */
+  aura: NO_MAPA,
   contra: MOTOR,
   /** Versão 7: a Nota só lembra. */
   nota: pula('nota da condição: só lembra o mestre, nada acontece na luta de teste'),
@@ -368,7 +379,8 @@ export const COBERTURA_DOS_BLOQUEIOS = {
   naoReage: MOTOR,
   reageDesv: MOTOR,
   naoDesvia: MOTOR,
-  naoMove: pula('não pode se mover: na luta de teste ninguém anda, então não muda nada'),
+  /** B7: com o mapa, quem não pode se mover fica (`andarDaVez` em robo.ts). */
+  naoMove: NO_MAPA,
   naoTecnica: MOTOR,
   soSimples: MOTOR,
   /**
@@ -452,7 +464,7 @@ export const COBERTURA_DAS_CONTAS_DA_VEZ = {
  */
 export const COBERTURA_DAS_OPCOES_DO_AGARRA = {
   segura: MOTOR,
-  arrasta: pula(SEM_MAPA_ANDAR),
+  arrasta: pula(SEM_MAPA_ANDAR_FORA),
   soltaAoCair: MOTOR,
   soltaComDano: MOTOR,
 } satisfies Record<keyof AgarraDaCondicao, Cobertura>
@@ -547,7 +559,7 @@ export const COBERTURA_DAS_PECAS_DO_ITEM = {
   dano: MOTOR,
   curar: MOTOR,
   tirar: MOTOR,
-  empurrar: pula(SEM_MAPA_ANDAR),
+  empurrar: NO_MAPA,
   status: MOTOR,
   diminui: MOTOR,
 } satisfies Record<PecaDoItem['tipo'], Cobertura>
@@ -569,8 +581,8 @@ export const COBERTURA_DOS_PEDIDOS = {
   atacar: SEMPRE,
   habilidade: SEMPRE,
   concentrar: pelaOpcao('concentrar'),
-  /** B6: só gasta o contra-ataque guardado que nenhum golpe usou (`contraDoRobo`); andar de verdade é do mapa (B7). */
-  mover: pula(SEM_MAPA_ANDAR),
+  /** B6: só gasta o contra-ataque guardado que nenhum golpe usou (`contraDoRobo`); andar com ele no mapa fica para a B7b. */
+  mover: pula(SEM_MAPA_ANDAR_FORA),
   transformar: pelaOpcao('formas'),
   destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
   /**
@@ -607,7 +619,7 @@ export const COBERTURA_DA_INVOCACAO = {
   nome: MOTOR,
   vida: MOTOR,
   dano: MOTOR,
-  casas: pula(SEM_MAPA_ANDAR),
+  casas: pula('casas da invocação: o robô põe o invocado na casa livre mais perto do dono, sem medir as casas da peça'),
   max: MOTOR,
   concentracao: pelaOpcao('invocacao'),
   ultra: pelaOpcao('invocacao'),
@@ -678,8 +690,9 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   /** A luta automática liga a batalha (`comecarLuta`). */
   ligar: SEMPRE,
   desligar: pula('desligar a batalha: a luta de teste acaba pelo próprio fim (vitória ou teto)'),
-  zerarCaminhos: pula(SEM_MAPA_ANDAR),
-  somarCaminho: pula(SEM_MAPA_ANDAR),
+  zerarCaminhos: pula(DO_MESTRE),
+  /** B7: o andar do robô soma o caminho no Mov da vez (`andarNaMesa` em lutaAutomatica.ts). */
+  somarCaminho: NO_MAPA,
   ligada: MOTOR,
   reset: pula('zerar a store inteira: só o app, ao trocar de aventura'),
   retomar: pula('retomar a batalha salva: a luta de teste volta pela luta gravada dela'),
@@ -690,7 +703,7 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   recalcularAuras: MOTOR,
   /** O robô tenta e a regra recusa o que não vale. */
   motivoDoAgir: MOTOR,
-  alcanceDaMira: pula('alcance da mira: a luta de teste não tem mapa, o alcance não é conferido'),
+  alcanceDaMira: pula('a mira desenhada na tela: o robô não desenha; com o mapa ele mede o alcance pela mesma conta das casas'),
   darVez: pula(DO_MESTRE),
   moverCarta: pula(DO_MESTRE),
   ordenarPelaAgilidade: pula(DO_MESTRE),
@@ -714,7 +727,7 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   motivoDoDarNaLuta: MOTOR,
   recebeuNaLuta: MOTOR,
   trocarPerfurante: pula('trocar o Perfurante do golpe: o robô manda o da ficha'),
-  moverJudge: pula(SEM_MAPA_ANDAR),
+  moverJudge: pula('o Judge da Arena: a luta de teste não tem Judge na grade'),
   porSelo: pula('pôr selo à mão: o robô nunca põe selo por conta própria'),
   editarSelo: pula(DO_MESTRE),
   tirarSelo: pula(DO_MESTRE),
@@ -749,12 +762,12 @@ export const COBERTURA_DA_MESA = {
   tirarInvocado: pelaOpcao('invocacao'),
   limparInvocados: pelaOpcao('invocacao'),
   /** O "nasce colado" sem mapa: o robô põe cada pendência na casa livre mais perto do dono (`casaParaOInvocado`). */
-  casaAoLadoDoDono: pula('casa no mapa colada no dono: a luta de teste não tem mapa (o robô põe o invocado na casa livre mais perto do dono, que é o mesmo "colado")'),
+  casaAoLadoDoDono: pula('casa colada no dono pelo mapa do app: a luta de teste põe o invocado na casa livre mais perto do dono (`casaParaOInvocado`), que é o mesmo "colado"'),
   fotoDoInvocado: pula('foto do invocado no token: a luta de teste não desenha token (a foto não muda a luta)'),
   porCompanionsAoLado: pula(SO_OS_ESCOLHIDOS),
   tirarTokensDosCompanions: pula(SO_OS_ESCOLHIDOS),
-  posicaoDoToken: pula(SEM_MAPA_AREA),
-  mapaDoAlcance: pula('alcance da mira: a luta de teste não tem mapa, o alcance não é conferido'),
+  posicaoDoToken: NO_MAPA,
+  mapaDoAlcance: NO_MAPA,
   naLuz: pula('luz e escuridão: a luta de teste não tem luz'),
   /** Sem mapa, a condição é selo da batalha, que conta o prazo sozinho: nada se perde. */
   fichaDaCena: MOTOR,
@@ -767,9 +780,9 @@ export const COBERTURA_DA_MESA = {
   condicoesCriadas: MOTOR,
   /** B4: o catálogo que o pedido do balanceador leva; desligada (ou sem catálogo), a condição criada vale só pelo nome. */
   catalogoDeCondicoes: pelaOpcao('condicoesDoMestre'),
-  empurrarToken: pula(SEM_MAPA_ANDAR),
-  deslocarToken: pula(SEM_MAPA_ANDAR),
-  voltarEmpurrao: pula(SEM_MAPA_ANDAR),
+  empurrarToken: NO_MAPA,
+  deslocarToken: NO_MAPA,
+  voltarEmpurrao: NO_MAPA,
 } satisfies Record<keyof MesaDaBatalha, Cobertura>
 
 /**

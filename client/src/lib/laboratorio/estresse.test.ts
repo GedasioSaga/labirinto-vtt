@@ -52,6 +52,8 @@ function foraDoTreino(): ReadonlyMap<string, string> {
   const fora = new Map<string, string>()
   const zona = COBERTURA_DOS_EFEITOS.zona
   if (zona.como === 'pula') fora.set('Geomante x Lamaçal', zona.motivo)
+  // B7: a zona vale com o mapa (`pelaOpcao('mapa')` na cobertura); o estresse joga com o robô das 100 lutas, sem o mapa.
+  else if (!OPCOES_DO_TREINO.mapa) fora.set('Geomante x Lamaçal', 'zona no chão: vale com o mapa (B7), e o estresse joga com o robô das 100 lutas, sem o mapa')
   // L3: a reação com técnica (o Revide do Brakka). O estresse joga com o robô das 100 lutas, sem as reações do balanceador
   // (B6); o robô do balanceador a usa (roboDaReacao.test.ts, "L3 do laboratório").
   if (!OPCOES_DO_TREINO.reacoes) fora.set('Brakka x Revide', 'reação com técnica: o estresse joga com o robô das 100 lutas, sem as reações do balanceador')

@@ -1,9 +1,11 @@
 import { casasDoLado, casasDoPerimetro, GRADE_MEDIA, GRADE_PEQUENA, type GradeDaArena, type TamanhoDaGrade } from '../arena/grade'
+import type { MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import type { Casa } from '../batalha/blocos'
+import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../batalha/deslocamento'
 import type { Equipe } from '../batalha/equipes'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { registrarCopiaDaFicha } from '../batalha/mecanicasAMao'
-import type { MesaDaBatalha } from '../batalha/mesa'
+import type { DeslocamentoNaMesa, MesaDaBatalha, PedidoDeDeslocamento } from '../batalha/mesa'
 import type { CondicaoPropria, Token } from '../../types/map'
 import { ehInvocadoTemporario, fichaSemHp } from '../livros/combate'
 import type { CartaoDaFicha, Personagem } from '../personagem'
@@ -169,7 +171,22 @@ export interface MesaDaLuta<L extends LadoDaLuta = LadoDaLuta> extends MesaDaBat
   tokens(): readonly TokenDaVaga[]
   /** As vagas e as cópias de AGORA (com o que a luta já mudou nelas), para gravar a luta pausada. */
   lutadores(): LutadoresDaLuta<L>
+  /** A grade da luta (a do treino com 2 lados, a média com mais). */
+  grade(): GradeDaArena
+  /**
+   * B7 do balanceador (a opção `mapa`): põe o token na casa (o andar do robô), FORA do registro da batalha (quem anda soma
+   * o caminho na store). `false` = token que não está na mesa, casa fora da grade ou ocupada. Ausente = a mesa sem mapa.
+   */
+  andar?(tokenId: string, para: CasaDoTreino): boolean
 }
+
+/** B7: o mapa do alcance da luta de teste: a grade real, sem paredes (1 unidade = 1 casa, como `pontoDaCasaDoTreino`). */
+export function mapaDaGrade(grade: GradeDaArena): MapaDoAlcance {
+  return { segmentos: [], colunas: grade.colunas, linhas: grade.linhas, grade: 1 }
+}
+
+/** B7: a casa de cada token, pelo id (a luta gravada v2 leva isto para voltar com as fichas onde estavam). */
+export type PosicoesDaLuta = Readonly<Record<string, CasaDoTreino>>
 
 /** A mesa do treino e do duelo (2 lados). */
 export type MesaEmMemoria = MesaDaLuta<LadoDoTreino>
@@ -364,22 +381,90 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
    * deixa marca. Ausente = a condição criada vale só pelo nome.
    */
   catalogo?: readonly CondicaoPropria[],
+  /**
+   * B7 do balanceador (a opção `mapa`): ausente = a mesa sem mapa (ninguém sabe onde ninguém está, como antes). Presente, a
+   * mesa diz a casa de cada ficha (`posicaoDoToken`), o mapa do alcance (a grade, sem paredes) e move pelo empurrão, pelo
+   * deslocamento e pelo andar do robô; `posicoes` (a luta gravada v2) põe cada token onde estava, os outros nas casas iniciais.
+   */
+  comMapa?: { posicoes?: PosicoesDaLuta },
 ): MesaDaLuta<L> {
   let vagas = lutadores.vagas
   for (const vaga of vagas) registrarCopiaDaFicha(vaga.personagemId, vaga.origem)
   const porId = new Map(lutadores.personagens.map((personagem) => [personagem.id, personagem]))
-  const casas = casasIniciais(vagas, grade ?? (soOsDoisLados(vagas) ? GRADE_DO_TREINO : GRADE_MEDIA))
+  const daGrade = grade ?? (soOsDoisLados(vagas) ? GRADE_DO_TREINO : GRADE_MEDIA)
+  const casas = casasIniciais(vagas, daGrade)
   let tokens: readonly TokenDaVaga[] = vagas.map((vaga) => {
     const copia = porId.get(vaga.personagemId)
     if (copia === undefined) throw new RangeError(`vaga ${vaga.id} do treino sem a cópia ${vaga.personagemId}`)
-    const casa = casas.get(vaga.tokenId)
+    const casa = comMapa?.posicoes?.[vaga.tokenId] ?? casas.get(vaga.tokenId)
     if (casa === undefined) throw new RangeError(`vaga ${vaga.id} do treino sem casa na grade`)
     return { id: vaga.tokenId, characterId: vaga.personagemId, name: copia.nome, col: casa.col, row: casa.row }
   })
   const equipes = equipesDasVagas(vagas)
   let personagens = lutadores.personagens
 
+  // B7: o mapa da mesa. Toda ficha (de pé ou caída, invocado inclusive) ocupa a casa dela, como na Arena (`findOccupant`).
+  const naGrade = (casa: CasaDoTreino): boolean => Number.isSafeInteger(casa.col) && Number.isSafeInteger(casa.row) && casa.col >= 0 && casa.row >= 0 && casa.col < daGrade.colunas && casa.row < daGrade.linhas
+  const ocupante = (casa: CasaDoTreino, menos: string): TokenDaVaga | undefined => tokens.find((token) => token.id !== menos && token.col === casa.col && token.row === casa.row)
+  const porEm = (tokenId: string, casa: CasaDoTreino): void => {
+    tokens = tokens.map((token) => (token.id === tokenId ? { ...token, col: casa.col, row: casa.row } : token))
+  }
+  const deslocar = (tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null => {
+    const movido = tokens.find((token) => token.id === tokenId)
+    if (movido === undefined) return null
+    let referencia: CasaDoTreino
+    let referenciaId: string | null = null
+    if (typeof pedido.de === 'string') {
+      const deQuem = tokens.find((token) => token.id === pedido.de)
+      if (deQuem === undefined) return null
+      referencia = { col: deQuem.col, row: deQuem.row }
+      referenciaId = deQuem.id
+    } else referencia = pedido.de
+    // O caminho único do empurrão, do puxão e do "leva quem usa" (`caminhoDoDeslocamento`), como `deslocarNaArena`.
+    const passo = (_de: CasaDoTreino, para: CasaDoTreino): PassoDoDeslocamento => {
+      if (!naGrade(para)) return 'borda'
+      const outro = ocupante(para, tokenId)
+      if (outro === undefined) return 'livre'
+      return outro.id === referenciaId ? 'colado' : { ficha: outro.id }
+    }
+    const caminho = caminhoDoDeslocamento(referencia, { col: movido.col, row: movido.row }, pedido.casas, pedido.rumo, passo)
+    const de = pontoDaCasaDoTreino(movido)
+    const ultima = caminho.casas[caminho.casas.length - 1]
+    if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }
+    porEm(tokenId, ultima)
+    return { de, para: pontoDaCasaDoTreino(ultima), casas: caminho.casas.length, parou: caminho.parou }
+  }
+  const doMapa: Partial<MesaDaLuta<L>> = comMapa === undefined
+    ? {}
+    : {
+        posicaoDoToken: (_sceneKey, tokenId) => {
+          const token = tokens.find((candidato) => candidato.id === tokenId)
+          return token === undefined ? null : { casa: { col: token.col, row: token.row }, direcao: null }
+        },
+        mapaDoAlcance: () => mapaDaGrade(daGrade),
+        deslocarToken: (_sceneKey, tokenId, pedido) => deslocar(tokenId, pedido),
+        empurrarToken: (_sceneKey, tokenId, deQuemTokenId, casas) => {
+          const feito = deslocar(tokenId, { de: deQuemTokenId, rumo: 'longe', casas })
+          return feito === null ? null : { de: feito.de, para: feito.para, casas: feito.casas }
+        },
+        voltarEmpurrao: (_sceneKey, tokenId, empurrao) => {
+          const token = tokens.find((candidato) => candidato.id === tokenId)
+          const para = casaDoPontoDoTreino(empurrao.para)
+          const de = casaDoPontoDoTreino(empurrao.de)
+          // Quem se mexeu depois fica onde está (como na Arena); a casa de antes ocupada também segura.
+          if (token === undefined || token.col !== para.col || token.row !== para.row || ocupante(de, tokenId) !== undefined) return false
+          porEm(tokenId, de)
+          return true
+        },
+        andar: (tokenId, para) => {
+          if (!naGrade(para) || ocupante(para, tokenId) !== undefined || !tokens.some((token) => token.id === tokenId)) return false
+          porEm(tokenId, para)
+          return true
+        },
+      }
+
   const mesa: MesaDaLuta<L> = {
+    ...doMapa,
     personagens: () => personagens,
     sistema: () => sistema,
     equipes: () => equipes,
@@ -394,6 +479,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
     vagas: () => vagas,
     tokens: () => tokens,
     lutadores: () => ({ vagas, personagens }),
+    grade: () => daGrade,
     ...(catalogo === undefined ? {} : { catalogoDeCondicoes: () => catalogo }),
   }
   if (!comInvocados) return mesa

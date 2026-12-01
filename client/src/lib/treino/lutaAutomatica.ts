@@ -8,9 +8,11 @@ import { numeroDaFicha } from '../personagem'
 import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { fimDaLuta, noLadoDeAgora, type FimDaLuta, type MesaParaOFim, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
-import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
+import { criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
+import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
-import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
+import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
+import { pegadaDaCasa } from '../batalha/area'
 import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
@@ -50,8 +52,11 @@ export const AUTOR_DO_ROBO: AutorDaAcao = { tipo: 'mestre' }
 /** Os tetos de sempre: 30 rodadas, ou 3000 passos (uma vez de 6×6 com os golpes e as reações fica bem abaixo de 100). */
 export const TETOS_DO_TREINO: TetosDaLuta = { rodadas: 30, passos: 3_000 }
 
-/** A versão do formato da luta gravada. */
-export const VERSAO_DA_LUTA_GRAVADA = 1
+/** A versão do formato da luta gravada. B7: a 2 leva as casas das fichas (`posicoes`, com o mapa); a 1 continua lida, sem mapa. */
+export const VERSAO_DA_LUTA_GRAVADA = 2
+
+/** As versões que `retomarLuta` lê. */
+const VERSOES_LIDAS: ReadonlySet<unknown> = new Set([1, VERSAO_DA_LUTA_GRAVADA])
 
 /** O que a luta precisa para começar. */
 export interface PedidoDeLuta<L extends LadoDaLuta = LadoDoTreino> {
@@ -80,13 +85,16 @@ export interface GolpesDaVez {
 
 /** A luta pausada, só dados: vai a JSON e volta por `retomarLuta` com o mesmo sistema. */
 export interface LutaGravada<L extends LadoDaLuta = LadoDoTreino> {
-  versao: typeof VERSAO_DA_LUTA_GRAVADA
+  /** 1 = a luta pausada antes da B7 (sem mapa); 2 = a de agora. */
+  versao: 1 | typeof VERSAO_DA_LUTA_GRAVADA
   lutadores: LutadoresDaLuta<L>
   cena: BatalhaDaCena
   sorteio: EstadoDoSorteio
   passos: number
   tetos: TetosDaLuta
   golpesDaVez: GolpesDaVez | null
+  /** B7: a casa de cada token (só com o mapa); ausente = a luta sem mapa, ou a fichas nas casas iniciais. */
+  posicoes?: PosicoesDaLuta
 }
 
 /** O que um passo fez. "parado" = não havia vez nem reação esperando (o passo conta, e o teto acaba a luta). */
@@ -101,6 +109,8 @@ export type PassoDaLuta =
   | { tipo: 'invocar'; tokenId: string; pedido: PedidoDeInvocacao; postos: number }
   /** L2: um membro do bando golpeou na carta do bando; o dano dele conta na linha do dono (`donoTokenId`). */
   | { tipo: 'bando'; donoTokenId: string; tokenId: string; pedido: PedidoDeAcao }
+  /** B7 (opção `mapa`): a ficha da vez andou `blocos` casas (somadas no Mov da vez); `semLimite` = a ficha sem rank de Agilidade andou pelo teto do robô. */
+  | { tipo: 'andar'; tokenId: string; de: CasaDoTreino; para: CasaDoTreino; blocos: number; semLimite: boolean }
   | { tipo: 'passarVez'; tokenId: string; aceito: boolean }
   | { tipo: 'parado' }
 
@@ -219,9 +229,37 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     return null
   }
 
+  /** B7 (opção `mapa`): a casa de cada ficha pela mesa de agora, como o robô a lê. `null` = a luta sem mapa. */
+  const mapaDaVista: MapaDaVista | null = !opcoes.mapa || mesa.andar === undefined
+    ? null
+    : {
+        pegada: (tokenId) => {
+          const token = mesa.tokens().find((candidato) => candidato.id === tokenId)
+          return token === undefined ? null : pegadaDaCasa(token)
+        },
+        ocupada: (casa, menos) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row),
+        alcance: mapaDaGrade(mesa.grade()),
+      }
+
+  /**
+   * B7: o andar do robô é um passo da luta: a ficha vai para a casa pelo passo da batalha do app (`caminhoDoAndar`) e os
+   * blocos somam no Mov da vez (`somarCaminho`, depois de a mesa mudar: a aura e a zona da gravação leem a casa nova).
+   * `null` = não andou (a casa ficou ocupada no meio): a vez segue com os golpes.
+   */
+  const andarNaMesa = (andar: AndarDoRobo): PassoDaLuta | null => {
+    if (mapaDaVista === null || mesa.andar === undefined) return null
+    const { colunas, linhas } = mesa.grade()
+    const feito = caminhoDoAndar(andar.de, andar.para, colunas, linhas, (casa) => mapaDaVista.ocupada(casa, andar.tokenId))
+    if (feito === null || !mesa.andar(andar.tokenId, feito.para)) return null
+    loja.getState().somarCaminho(CENA_DO_TREINO, andar.tokenId, feito.blocos, feito.caminho)
+    return { tipo: 'andar', tokenId: andar.tokenId, de: andar.de, para: feito.para, blocos: feito.blocos, semLimite: andar.semLimite }
+  }
+
   const executar = (jogada: JogadaDoRobo | null, vista: VistaDoRobo): PassoDaLuta => {
     if (jogada === null) return { tipo: 'parado' }
     if (jogada.tipo === 'reagir') return { tipo: 'reagir', pedido: jogada.pedido, aceito: loja.getState().reagir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.pedido) }
+    const andou = jogada.andar === undefined ? null : andarNaMesa(jogada.andar)
+    if (andou !== null) return andou
     const chave = chaveDaVez(jogada.esperado.rodada, jogada.esperado.cartaId)
     const dosInvocados = opcoes.invocacao ? invocadosNaVez(vista, jogada, chave) : null
     if (dosInvocados !== null) return dosInvocados
@@ -295,6 +333,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       golpesNaVez: vez === null ? 0 : golpesNaVez(chaveDaVez(cena.turnos.rodada, vez)),
       // L3 (GUA): o robô lê a condição que a técnica põe com o mesmo catálogo que a mesa dá à store.
       ...(mesa.catalogoDeCondicoes === undefined ? {} : { catalogo: mesa.catalogoDeCondicoes() }),
+      ...(mapaDaVista === null ? {} : { mapa: mapaDaVista }),
     }
     // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
     const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? jogar(vista)
@@ -305,6 +344,8 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
 
   const gravar = (): LutaGravada<L> => {
     const agora: LutaGravada<L> = { versao: VERSAO_DA_LUTA_GRAVADA, lutadores: mesa.lutadores(), cena: cenaDeAgora(), sorteio: sorteio.estado(), passos, tetos, golpesDaVez }
+    // B7: com o mapa, a casa de cada token vai junto (a luta volta com as fichas onde estavam).
+    if (mapaDaVista !== null) agora.posicoes = Object.fromEntries(mesa.tokens().map((token) => [token.id, { col: token.col, row: token.row }]))
     return structuredClone(agora)
   }
 
@@ -332,7 +373,8 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const tetos = pedido.tetos ?? TETOS_DO_TREINO
   const sorteio = criarSorteio(pedido.semente)
   const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
-  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined)
+  // B7: com a opção `mapa`, a mesa sabe a casa de cada ficha (as casas iniciais da Arena).
+  const mesa = criarMesaEmMemoria(pedido.sistema, structuredClone(pedido.lutadores), undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? pedido.catalogo : undefined, opcoes.mapa ? {} : undefined)
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, tetos)
   const loja = lojaDoTreino(mesa, sorteio)
@@ -514,7 +556,7 @@ function gravadaValida(gravada: LutaGravada<LadoDaLuta>): boolean {
   const { cena, golpesDaVez } = gravada
   const turnos: unknown = ehRegistro(cena) ? cena.turnos : null
   return (
-    gravada.versao === VERSAO_DA_LUTA_GRAVADA &&
+    VERSOES_LIDAS.has(gravada.versao) &&
     inteiroNaoNegativo(gravada.passos) &&
     ehRegistro(turnos) &&
     Array.isArray(turnos.cartas) &&
@@ -534,7 +576,9 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   if (!gravadaValida(gravada)) throw new RangeError('luta gravada do treino inválida')
   const copia = structuredClone(gravada)
   const sorteio = retomarSorteio(copia.sorteio)
-  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined)
+  // B7: a gravada v2 com o mapa volta com as fichas onde estavam; a v1 (ou sem casas) nas casas iniciais.
+  const comMapa = opcoes.mapa ? (copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }) : undefined
+  const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined, comMapa)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.
