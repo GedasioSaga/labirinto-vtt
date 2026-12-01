@@ -12,7 +12,9 @@ import { numeroDaFicha, personagemDoArquivo, type Personagem } from '../personag
 import { lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { comecarLuta, lutaAutomatica, lutaContada, type PedidoDeLuta } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './opcoesDoRobo'
-import { saidaDoRobo } from './roboDaReacao'
+import { escolhasDoRobo, saidaDoRobo, type QuemReage } from './roboDaReacao'
+import type { AlvoDoGolpe, GolpeDaBatalha } from '../batalha/combate'
+import { APLAUSO, ficha as fichaDaFatiaB, may, sistema as SISTEMA_DA_MAY } from '../batalha/fichasDaFatiaB.testkit'
 import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
 import { modoDaReacao } from '../batalha/tiposDaHabilidade'
 import { bastiao, brakka, reacaoQueDevolve, revide, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
@@ -148,5 +150,16 @@ describe('L3 do laboratório: o robô e a defesa combinada (o Devolve o golpe co
     ])
     const balanco = rodarBalanco({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE_DO_REVIDE, n: LUTAS_DO_REVIDE, opcoes: OPCOES_DO_BALANCEADOR })
     expect(balanco.tecnicas.map((tecnica) => `${tecnica.quem}: ${tecnica.nome}`)).toContain('Brakka: Revide')
+  })
+
+  it('(4) B7b: o Overload no colega que não se defende sai pelo Aplauso da May, por perto, só com o mapa ligado', () => {
+    const golpe: GolpeDaBatalha = { id: 'g1', linhaId: 'l1', cartaId: 'c1', rodada: 1, atacanteTokenId: 'tok_bruto', atacantePersonagemId: null, autor: { tipo: 'mestre' }, nome: 'Overload', surpresa: false, overload: true, perfurante: false, alvos: [] }
+    // O host monta `porPerto` pelo mapa (`quemRebatePor`): a May está perto e o Aplauso rebate no 6×6 à frente dela.
+    const alvo: AlvoDoGolpe = { tokenId: 'tok_colega', personagemId: 'colega', dano: 300, podeReagir: true, porPerto: ['tok_may'] }
+    const lido = (personagem: Personagem): QuemReage => ({ personagem, sistema: SISTEMA_DA_MAY, combate: undefined, vida: null })
+    const colega = fichaDaFatiaB('Colega', { forca: 20, agilidade: 20 }, { hp: 600, sp: 100, escudo: 0 }, {})
+    const escolhas = (mapa: boolean) => escolhasDoRobo({ reacoes: true, contraAtaque: false, mapa }, () => lido(colega), () => 0, (tokenId) => (tokenId === 'tok_may' ? lido(may) : null))
+    expect(escolhas(true)?.tecnica(golpe, alvo)).toMatchObject({ tipo: 'tecnica', tokenId: 'tok_colega', cartaoId: APLAUSO.id, saida: 'contra', por: 'tok_may' })
+    expect(escolhas(false)?.tecnica(golpe, alvo)).toBeNull()
   })
 })

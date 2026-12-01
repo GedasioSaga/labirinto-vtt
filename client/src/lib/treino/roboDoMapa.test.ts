@@ -5,16 +5,21 @@
  *  (1) o espadachim a 9 casas anda e bate na mesma vez quando o limite da vez deixa (rank de Agilidade 8), e só anda
  *      quando não deixa (rank 1: uma casa);
  *  (2) a técnica de raio 1 em volta de quem usa, com 2 inimigos colados e 1 aliado longe: pega os 2 e poupa o aliado.
- * O (3), o tempo das 100 lutas 6×6 com o mapa, está em `cemLutas.desempenho.test.ts`.
+ * O tempo das 100 lutas 6×6 com o mapa (o (3) do plano) está em `cemLutas.desempenho.test.ts`. As sobras da B7b:
+ *  (3) o Agarrão com "arrasta" (sobra 7 da AGR): quem segura anda e o agarrado vem junto;
+ *  (4) o Mover do contra-ataque (sobra da B6): a ação fora da vez que nenhum golpe usa anda de verdade até o alvo.
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
-import { comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
+import type { Efeito } from '../batalha/mecanica/modelo'
+import { condicaoDaFabrica } from '../condicoes/fabrica'
+import type { CondicaoNaHabilidade } from '../condicoes/modelo'
+import { bastiao, comAs, comDano, mira, presa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import type { Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, retomarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
-import type { EscolhaDaVaga } from './mesaEmMemoria'
+import type { CasaDoTreino, EscolhaDaVaga, PosicoesDaLuta } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 
 const COM_MAPA: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false, mapa: true }
@@ -47,6 +52,13 @@ function primeiraVez(luta: LutaEmAndamento, tokenId: string): PassoDaLuta[] {
     if (dele && passo.tipo === 'passarVez') return daVez
   }
   return daVez
+}
+
+/** A luta começada, de volta com as fichas nas `posicoes` (a gravada v2 leva as casas). */
+function retomarComAs(comecada: LutaEmAndamento, posicoes: PosicoesDaLuta): LutaEmAndamento {
+  const gravada = comecada.gravar()
+  gravada.posicoes = posicoes
+  return retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
 }
 
 describe('B7: o mapa simples na luta de teste', () => {
@@ -90,5 +102,49 @@ describe('B7: o mapa simples na luta de teste', () => {
     expect(alvos).toEqual(['treino_tok_b1', 'treino_tok_b2'])
     for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
     expect([hpDe(luta, 'Inimigo Um') < 600, hpDe(luta, 'Inimigo Dois') < 600, hpDe(luta, 'Aliado')]).toEqual([true, true, 600])
+  })
+
+  it('(3) o Agarrão com "arrasta": quem segura anda e o agarrado vem junto (o mesmo passo, ou a casa que ele deixou)', () => {
+    const enraizado = condicaoDaFabrica('enraizado')
+    // O Agarrado arrasta e não deixa ser alvo: depois do Abraço, o Juggernaut vai atrás do Ogro, longe, levando o Goblin.
+    const agarrado: CondicaoNaHabilidade = { nome: 'Agarrado', cor: enraizado?.cor ?? '#888888', simbolo: enraizado?.simbolo ?? 'x', tipo: 'negativa', pecas: [{ tipo: 'agarra', segura: 'Segurando', arrasta: true }, { tipo: 'bloqueio', itens: { naoAlvo: true } }], prazo: { modo: 'ateTirar', deNovo: 'renova' }, saidas: [] }
+    const agarra: Efeito = { tipo: 'selo', nome: 'Agarrado', duracao: 'ateTirar', propria: agarrado }
+    const base = lutador('Juggernaut', 2000, 90)
+    const abraco = tecnica('Abraço Armado', base, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 200), efeitos: [agarra] }))
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [abraco]), lado: 'a' }, { ficha: lutador('Goblin', 9000), lado: 'b' }, { ficha: lutador('Ogro', 9000), lado: 'b' }]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 5, row: 3 }, treino_tok_b1: { col: 6, row: 3 }, treino_tok_b2: { col: 11, row: 7 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const casaDe = (tokenId: string): CasaDoTreino | null => {
+      const token = luta.mesa().tokens().find((candidato) => candidato.id === tokenId)
+      return token === undefined ? null : { col: token.col, row: token.row }
+    }
+    for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null; passos++) {
+      const goblinAntes = casaDe('treino_tok_b1')
+      const passo = luta.passo()
+      if (passo === null) break
+      if (passo.tipo !== 'andar' || passo.tokenId !== 'treino_tok_a1' || passo.arrastados === undefined) continue
+      const mesmoPasso = goblinAntes === null ? null : { col: goblinAntes.col + passo.para.col - passo.de.col, row: goblinAntes.row + passo.para.row - passo.de.row }
+      expect(passo.arrastados).toEqual(['treino_tok_b1'])
+      expect([mesmoPasso, passo.de]).toContainEqual(casaDe('treino_tok_b1'))
+      return
+    }
+    throw new Error('o Juggernaut nunca andou com o Goblin agarrado')
+  })
+
+  it('(4) a ação fora da vez que nenhum golpe usa (o Mover do contra-ataque) anda de verdade até onde o Atacar alcança', () => {
+    const semTecnicas = { ...mira.ficha, abas: {} }
+    const comando = tecnica('Comando: Avance!', semTecnicas, (buff) => ({ ...buff, acao: 'simples', custos: [], limite: { recarga: 2 }, efeitos: [{ tipo: 'foraDaVez', acao: 'qualquer', deGraca: true, de: 'alvo' }] }), 'buff')
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(semTecnicas, [comando]), lado: 'a' }, { ficha: presa.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 0, row: 6 }, treino_tok_a2: { col: 0, row: 7 }, treino_tok_b1: { col: 11, row: 0 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null; passos++) {
+      const passo = luta.passo()
+      if (passo === null) break
+      if (passo.tipo === 'andar' && passo.contraDe !== undefined) {
+        expect(passo.blocos).toBeGreaterThan(0)
+        return
+      }
+    }
+    throw new Error('ninguém andou com a ação fora da vez')
   })
 })

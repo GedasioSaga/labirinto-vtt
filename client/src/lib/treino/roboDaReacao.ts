@@ -2,7 +2,7 @@ import type { EscolhasDaReacao } from '../arena/reacaoDoBoneco'
 import type { AlvoDoGolpe, CombateDoPersonagem, GolpeDaBatalha, SaidaDaTecnica } from '../batalha/combate'
 import { reacaoAMaoDe, reageContraOverload, reageContraSurpresa } from '../batalha/mecanicasAMao'
 import { fatorDaSaida } from '../batalha/reacao'
-import { reacoesParaOAlvo, saidasDaTecnica, type PedidoDeTecnica } from '../batalha/reacaoComTecnica'
+import { reacoesParaOAlvo, reacoesPorPerto, saidasDaTecnica, type PedidoDeTecnica } from '../batalha/reacaoComTecnica'
 import { lerTipo, modoDaReacao } from '../batalha/tiposDaHabilidade'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
@@ -103,7 +103,7 @@ export function reacaoQueORoboUsa(cartao: CartaoDaFicha, overload: boolean): boo
  * d20, ou `null` (o d20 de sempre; no Overload e na Surpresa, receber o golpe). Só a técnica sem motivo (recarga, usos,
  * Overload já usado, SP que não paga) e de custo lido na ficha.
  */
-export function tecnicaDaReacao(golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, quem: QuemReage): PedidoDeTecnica | null {
+export function tecnicaDaReacao(golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, quem: QuemReage, porPerto?: (tokenId: string) => QuemReage | null): PedidoDeTecnica | null {
   const contraOverload = golpe.overload === true
   const contraSurpresa = golpe.surpresa === true
   const especial = contraOverload || contraSurpresa
@@ -115,6 +115,21 @@ export function tecnicaDaReacao(golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, quem: 
     const pedido: PedidoDeTecnica = { tipo: 'tecnica', golpeId: golpe.id, tokenId: alvo.tokenId, cartaoId: reacao.cartao.id, saida, custo: null }
     if (reacao.seloNoAtacante !== null) pedido.seloNoAtacante = reacao.seloNoAtacante
     return pedido
+  }
+  return contraOverload && porPerto !== undefined ? reacaoPorPerto(golpe, alvo, porPerto) : null
+}
+
+/**
+ * B7b (sobra da B6, opção `mapa`): o Overload no alvo que não se defende sozinho e cai na área de quem rebate por perto
+ * (o Aplauso da May, `alvo.porPerto`, que o host monta pelo mapa): a primeira técnica que rebate, sem motivo e de custo
+ * lido, sai no lugar do alvo (`por`, saída `contra`, a única que a regra deixa). `null` = ninguém perto que rebata.
+ */
+function reacaoPorPerto(golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, porPerto: (tokenId: string) => QuemReage | null): PedidoDeTecnica | null {
+  for (const por of alvo.porPerto ?? []) {
+    const dele = porPerto(por)
+    if (dele === null) continue
+    const reacao = reacoesPorPerto(alvo, dele.personagem, dele.sistema, dele.combate).find((candidata) => candidata.motivo === null && candidata.custo.tipo !== 'pergunta')
+    if (reacao !== undefined) return { tipo: 'tecnica', golpeId: golpe.id, tokenId: alvo.tokenId, cartaoId: reacao.cartao.id, saida: 'contra', custo: null, por }
   }
   return null
 }
@@ -129,13 +144,14 @@ export function contraVale(danoQueChega: number | null, melhorGolpe: number): bo
  * boneco, letra por letra). `quem` e `melhorGolpe` só são lidos quando um golpe espera por ela (o robô monta isso em
  * `robo.ts`: o melhor golpe do contra é o da vez dele, fora da vez).
  */
-export function escolhasDoRobo(opcoes: Pick<OpcoesDoRobo, 'reacoes' | 'contraAtaque'>, quem: () => QuemReage | null, melhorGolpe: (atacanteTokenId: string) => number): EscolhasDaReacao | null {
+export function escolhasDoRobo(opcoes: Pick<OpcoesDoRobo, 'reacoes' | 'contraAtaque' | 'mapa'>, quem: () => QuemReage | null, melhorGolpe: (atacanteTokenId: string) => number, porPerto?: (tokenId: string) => QuemReage | null): EscolhasDaReacao | null {
   if (!opcoes.reacoes && !opcoes.contraAtaque) return null
   return {
     tecnica: (golpe, alvo) => {
       if (!opcoes.reacoes) return null
       const lido = quem()
-      return lido === null ? null : tecnicaDaReacao(golpe, alvo, lido)
+      // B7b: o "reagir por perto" precisa do "perto" do mapa.
+      return lido === null ? null : tecnicaDaReacao(golpe, alvo, lido, opcoes.mapa ? porPerto : undefined)
     },
     contra: (golpe, alvo) => opcoes.contraAtaque && contraVale(alvo.dano, melhorGolpe(golpe.atacanteTokenId)),
   }

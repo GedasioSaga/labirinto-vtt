@@ -4,7 +4,7 @@
  * toda mecânica nova entra no balanceador; achado 4 do auditor do bloco 4): o "Só se" do multiplicador extra
  * (`COBERTURA_DO_MULTIPLICADOR_EXTRA`). Em 20 lutas do Brakka com a Execução (x2 só se o alvo estiver abaixo de 30%) contra
  * o Bastião, o dano dobra só nos golpes em que o alvo já estava abaixo de 30%. E o "pelas costas" (`alvoDeCostas`,
- * `COBERTURA_DOS_REQUISITOS_DO_SO_SE`): a luta de teste não tem mapa nem frente, então o "Só se" não liga nunca. E o "soma
+ * `COBERTURA_DOS_REQUISITOS_DO_SO_SE`): B7b do balanceador, com o mapa as fichas têm frente, e dobra só nas costas. E o "soma
  * +N" (achado 7 do auditor do bloco 5): o Peso (+20, sem "Só se") chega em todo golpe. 3 testes.
  */
 import { describe, expect, it } from 'vitest'
@@ -12,13 +12,17 @@ import type { MultiplicadorExtra } from '../batalha/mecanica/modelo'
 import type { Personagem } from '../personagem'
 import { vidasDaCena } from '../vidaDaFicha'
 import { bastiao, brakka, comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
-import { comecarLuta } from './lutaAutomatica'
+import { atrasDaFrente, pegadaDaCasa } from '../batalha/area'
+import { CENA_DO_TREINO, comecarLuta, retomarLuta, type LutaEmAndamento } from './lutaAutomatica'
+import type { FrentesDaLuta, PosicoesDaLuta } from './mesaEmMemoria'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
 
 /** A semente e as lutas dos casos do laboratório no balanceador (`roboDaFormula.test.ts`). */
 const SEMENTE = 3012
 const LUTAS = 20
+/** B7b: as lutas que começam com o Bastião de costas (cada uma dá vários golpes pelas costas). */
+const LUTAS_DE_COSTAS = 5
 /** 20 lutas: acima dos 5 s de sempre do vitest numa máquina carregada. */
 const TEMPO_DAS_LUTAS_MS = 60_000
 /** O dano da Execução: acima dos 70 do Golpe Sangrento, para o robô (que bate com o mais forte) usá-la sempre. */
@@ -31,6 +35,8 @@ const SOMA_DO_PESO = 20
 interface GolpeVisto {
   abaixo: boolean
   dano: number
+  /** B7b: quem bateu estava atrás da frente do alvo; `null` = a luta sem mapa. */
+  costas: boolean | null
 }
 
 /** O x2 da Execução com o "Só se" dado. */
@@ -45,18 +51,39 @@ function brakkaComAExecucao(extras: readonly MultiplicadorExtra[]): Personagem {
   return comAs(brakka.ficha, [execucao])
 }
 
-/** Cada golpe da Execução nas `LUTAS` lutas, passo a passo, com a vida do alvo lida antes do passo que o deu. */
-function golpesDaExecucao(extras: readonly MultiplicadorExtra[]): GolpeVisto[] {
+/** B7b: com o mapa, as casas e as frentes de começo (ausente = as de sempre: cada ficha olha para o meio da grade). */
+interface ComMapa {
+  posicoes?: PosicoesDaLuta
+  frentes?: FrentesDaLuta
+}
+
+/** Quem ataca (`de`) está atrás da frente do alvo, pela mesa de agora; `null` = a luta sem mapa (sem frente). */
+function pelasCostas(luta: LutaEmAndamento, de: string, alvo: string): boolean | null {
+  const posicao = luta.mesa().posicaoDoToken
+  const doAlvo = posicao?.(CENA_DO_TREINO, alvo) ?? null
+  const deQuem = posicao?.(CENA_DO_TREINO, de) ?? null
+  if (doAlvo === null || deQuem === null || doAlvo.direcao === null) return null
+  return atrasDaFrente(pegadaDaCasa(doAlvo.casa), doAlvo.direcao, pegadaDaCasa(deQuem.casa))
+}
+
+/** Cada golpe da Execução nas `lutas` lutas, passo a passo, com a vida do alvo (e, com o mapa, as costas) lidas antes do passo que o deu. */
+function golpesDaExecucao(extras: readonly MultiplicadorExtra[], mapa?: ComMapa, lutas = LUTAS): GolpeVisto[] {
   const lutadores = lutadoresDe([
     { ficha: brakkaComAExecucao(extras), lado: 'a' },
     { ficha: bastiao.ficha, lado: 'b' },
   ])
+  const opcoes = mapa === undefined ? OPCOES_DO_BALANCEADOR : { ...OPCOES_DO_BALANCEADOR, mapa: true }
   const vistos: GolpeVisto[] = []
-  for (let n = 0; n < LUTAS; n += 1) {
-    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+  for (let n = 0; n < lutas; n += 1) {
+    const comecada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes })
+    const gravada = comecada.gravar()
+    if (mapa?.posicoes !== undefined) gravada.posicoes = mapa.posicoes
+    if (mapa?.frentes !== undefined) gravada.frentes = mapa.frentes
+    const luta = mapa?.posicoes === undefined && mapa?.frentes === undefined ? comecada : retomarLuta(gravada, SISTEMA_DO_LABORATORIO, opcoes)
     const jaVistos = new Set<string>()
     for (;;) {
       const vidas = vidasDaCena(luta.mesa().tokens(), luta.mesa().personagens(), SISTEMA_DO_LABORATORIO)
+      const costas = new Map(luta.mesa().tokens().map((token) => [token.id, pelasCostas(luta, 'treino_tok_a1', token.id)]))
       if (luta.passo() === null) break
       for (const golpe of luta.cena().turnos.golpes ?? []) {
         if (golpe.nome !== 'Execução' || jaVistos.has(golpe.id)) continue
@@ -64,7 +91,7 @@ function golpesDaExecucao(extras: readonly MultiplicadorExtra[]): GolpeVisto[] {
         for (const alvo of golpe.alvos) {
           const vida = vidas.get(alvo.tokenId)
           if (vida === undefined || alvo.dano === null) continue
-          vistos.push({ abaixo: vida.atual * 100 < vida.maximo * LIMIAR, dano: alvo.dano })
+          vistos.push({ abaixo: vida.atual * 100 < vida.maximo * LIMIAR, dano: alvo.dano, costas: costas.get(alvo.tokenId) ?? null })
         }
       }
     }
@@ -88,10 +115,18 @@ describe('L4 (SOS): o robô e o "Só se" do multiplicador extra', () => {
   )
 
   it(
-    'em 20 lutas, o "pelas costas" nunca liga: a luta de teste não tem mapa nem frente (não sei = não dobra)',
+    'B7b: com o mapa, o "pelas costas" dobra só nas costas (as fichas viram para onde andam; o Bastião de costas para o Brakka)',
     () => {
-      const vistos = golpesDaExecucao(soOX2([{ id: 's1', tipo: 'alvoDeCostas' }]))
-      expect([vistos.length > 0, [...new Set(vistos.map((visto) => visto.dano))]]).toEqual([true, [BASE]])
+      const costas = soOX2([{ id: 's1', tipo: 'alvoDeCostas' }])
+      // Começo de sempre: os dois se olham e se encontram de frente. De costas: o Bastião olha para leste, o Brakka colado a oeste.
+      const vistos = [
+        ...golpesDaExecucao(costas, {}),
+        ...golpesDaExecucao(costas, { posicoes: { treino_tok_a1: { col: 5, row: 3 }, treino_tok_b1: { col: 6, row: 3 } }, frentes: { treino_tok_b1: 'leste' } }, LUTAS_DE_COSTAS),
+      ]
+      const danos = (deCostas: boolean): number[] => [...new Set(vistos.filter((visto) => visto.costas === deCostas).map((visto) => visto.dano))].sort((a, b) => a - b)
+      // De frente aparece também um golpe maior (350, nas lutas longas do mapa, de outro bônus da luta); o x2 do "Só se", nunca.
+      const deFrente = danos(false)
+      expect([danos(true), deFrente.includes(BASE), deFrente.includes(BASE * 2), vistos.every((visto) => visto.costas !== null)]).toEqual([[BASE * 2], true, false, true])
     },
     TEMPO_DAS_LUTAS_MS,
   )

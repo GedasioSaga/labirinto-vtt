@@ -310,7 +310,12 @@ function reacaoPendente(vista: VistaDoRobo, opcoes: OpcoesDoRobo): PedidoDeReaca
   if (doInvocado !== null) return doInvocado
   for (const vaga of vista.vagas) {
     const modificador = bonusDaReacao(bonusDaBatalha(vista.turnos.selos, vaga.tokenId))
-    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId, opcoes))
+    // B7b: quem rebate por perto (o Aplauso) é outra vaga da luta: a ficha dela pela mesma leitura.
+    const porPerto = (tokenId: string): QuemReage | null => {
+      const dela = vista.vagas.find((outra) => outra.tokenId === tokenId)
+      return dela === undefined ? null : quemReage(vista, dela)
+    }
+    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId, opcoes), porPerto)
     const pedido = reacaoDoRobo(vista.turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', modificador, vista.turnos.selos, escolhas)
     if (pedido !== null) return pedido
   }
@@ -1221,6 +1226,25 @@ function comContraDe(pedido: PedidoDeAcao, golpeId: string): PedidoDeAcao | null
 export interface ContraDoRobo {
   tokenId: string
   pedidos: readonly PedidoDeAcao[]
+  /** B7b (opção `mapa`): para onde o Mover do contra-ataque anda quando a batalha o aceita; `null` = sem mapa, ou nada a andar. */
+  andar: AndarDoRobo | null
+}
+
+/**
+ * B7b (sobra da B6): o andar do Mover do contra-ataque, fora da vez: um Movimento inteiro (o limite de uma vez sem nada
+ * gasto, `acoesDaCarta` sem o gasto da carta), para a casa de onde um golpe alcança quem atacou (senão, para perto dele),
+ * pela mesma conta do andar da vez (`andarDaVez`). `null` = sem mapa, preso (`naoMove`), ou já alcança.
+ */
+function andarDoContra(vista: VistaDoRobo, carta: CartaDaOrdem, atacanteTokenId: string, opcoes: OpcoesDoRobo): AndarDoRobo | null {
+  if (!opcoes.mapa) return null
+  const gastos = Object.fromEntries(Object.entries(vista.turnos.gastos).filter(([cartaId]) => cartaId !== carta.id))
+  const turnos: TurnosDaCena = { ...vista.turnos, gastos }
+  const lida = lerACarta(vista, carta, () => null, opcoes)
+  const personagem = vista.personagens.find((candidato) => candidato.id === carta.personagemId) ?? null
+  if (lida === null || personagem === null) return null
+  const acoes = acoesDaCarta({ turnos, carta, personagem, sistema: vista.sistema, regras: vista.regras })
+  const atacante = lida.vez.inimigos.find((lutador) => lutador.vaga.tokenId === atacanteTokenId) ?? lida.alvo
+  return andarDaVez({ ...lida.vez, acoes }, atacante, emOrdem(candidatosNoAlvo(lida.vez, atacante), lida.sugestao))
 }
 
 /**
@@ -1240,7 +1264,8 @@ export function contraDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
     })
     // L3 (FORA): a ação com "só isto" não se gasta no Mover (a regra recusaria); o Atacar de reserva sai sempre.
     const mover: PedidoDeAcao[] = contra.so === undefined ? [{ tipo: 'mover', contraDe: contra.golpeId }] : []
-    return { tokenId: contra.tokenId, pedidos: [...golpes, ...mover] }
+    const andar = mover.length === 0 ? null : andarDoContra(vista, carta, contra.atacanteTokenId, opcoes)
+    return { tokenId: contra.tokenId, pedidos: [...golpes, ...mover], andar }
   }
   return null
 }

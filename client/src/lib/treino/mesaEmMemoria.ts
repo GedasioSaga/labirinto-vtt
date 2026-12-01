@@ -1,5 +1,6 @@
 import { casasDoLado, casasDoPerimetro, GRADE_MEDIA, GRADE_PEQUENA, type GradeDaArena, type TamanhoDaGrade } from '../arena/grade'
 import type { MapaDoAlcance } from '../batalha/alcance/quemEntra'
+import { DIRECOES, type Direcao } from '../batalha/area'
 import type { Casa } from '../batalha/blocos'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../batalha/deslocamento'
 import type { Equipe } from '../batalha/equipes'
@@ -176,8 +177,9 @@ export interface MesaDaLuta<L extends LadoDaLuta = LadoDaLuta> extends MesaDaBat
   /**
    * B7 do balanceador (a opção `mapa`): põe o token na casa (o andar do robô), FORA do registro da batalha (quem anda soma
    * o caminho na store). `false` = token que não está na mesa, casa fora da grade ou ocupada. Ausente = a mesa sem mapa.
+   * B7b: quem anda vira para onde andou (`frenteDoPasso`); `virar` `false` = levado sem virar (o agarrado arrastado).
    */
-  andar?(tokenId: string, para: CasaDoTreino): boolean
+  andar?(tokenId: string, para: CasaDoTreino, virar?: boolean): boolean
 }
 
 /** B7: o mapa do alcance da luta de teste: a grade real, sem paredes (1 unidade = 1 casa, como `pontoDaCasaDoTreino`). */
@@ -187,6 +189,27 @@ export function mapaDaGrade(grade: GradeDaArena): MapaDoAlcance {
 
 /** B7: a casa de cada token, pelo id (a luta gravada v2 leva isto para voltar com as fichas onde estavam). */
 export type PosicoesDaLuta = Readonly<Record<string, CasaDoTreino>>
+
+/** B7b: a frente de cada token, pelo id (a luta gravada v2 leva isto junto das casas; o "pelas costas" lê a frente). */
+export type FrentesDaLuta = Readonly<Record<string, Direcao>>
+
+/**
+ * B7b (o "pelas costas" no treino, sobra da L4 SOS): para onde a ficha olha depois de ir de `de` para `para`: o eixo que
+ * mais andou (empate: o da linha, leste ou oeste). `null` = não andou (a frente fica). Começando, a ficha olha para o meio
+ * da grade, com a mesma conta (`frenteParaOMeio`).
+ */
+export function frenteDoPasso(de: CasaDoTreino, para: CasaDoTreino): Direcao | null {
+  const col = para.col - de.col
+  const row = para.row - de.row
+  if (col === 0 && row === 0) return null
+  if (Math.abs(col) >= Math.abs(row)) return col > 0 ? 'leste' : 'oeste'
+  return row > 0 ? 'sul' : 'norte'
+}
+
+/** B7b: a frente de quem começa a luta na `casa`: para o meio da grade (os dois lados se olham); no meio exato, leste. */
+export function frenteParaOMeio(casa: CasaDoTreino, grade: GradeDaArena): Direcao {
+  return frenteDoPasso(casa, { col: (grade.colunas - 1) / 2, row: (grade.linhas - 1) / 2 }) ?? 'leste'
+}
 
 /** A mesa do treino e do duelo (2 lados). */
 export type MesaEmMemoria = MesaDaLuta<LadoDoTreino>
@@ -386,7 +409,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
    * mesa diz a casa de cada ficha (`posicaoDoToken`), o mapa do alcance (a grade, sem paredes) e move pelo empurrão, pelo
    * deslocamento e pelo andar do robô; `posicoes` (a luta gravada v2) põe cada token onde estava, os outros nas casas iniciais.
    */
-  comMapa?: { posicoes?: PosicoesDaLuta },
+  comMapa?: { posicoes?: PosicoesDaLuta; frentes?: FrentesDaLuta },
 ): MesaDaLuta<L> {
   let vagas = lutadores.vagas
   for (const vaga of vagas) registrarCopiaDaFicha(vaga.personagemId, vaga.origem)
@@ -409,6 +432,10 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
   const porEm = (tokenId: string, casa: CasaDoTreino): void => {
     tokens = tokens.map((token) => (token.id === tokenId ? { ...token, col: casa.col, row: casa.row } : token))
   }
+  // B7b: a frente de cada ficha. Só o andar a vira (para onde andou); o empurrão e o deslocamento não (a ficha é levada).
+  // A frente gravada vem de JSON: a que não é um dos 4 lados vira a de começo.
+  const frenteGravada = (tokenId: string): Direcao | undefined => DIRECOES.find((lado) => lado === comMapa?.frentes?.[tokenId])
+  const frentes = new Map<string, Direcao>(tokens.map((token) => [token.id, frenteGravada(token.id) ?? frenteParaOMeio(token, daGrade)]))
   const deslocar = (tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null => {
     const movido = tokens.find((token) => token.id === tokenId)
     if (movido === undefined) return null
@@ -439,7 +466,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
     : {
         posicaoDoToken: (_sceneKey, tokenId) => {
           const token = tokens.find((candidato) => candidato.id === tokenId)
-          return token === undefined ? null : { casa: { col: token.col, row: token.row }, direcao: null }
+          return token === undefined ? null : { casa: { col: token.col, row: token.row }, direcao: frentes.get(token.id) ?? null }
         },
         mapaDoAlcance: () => mapaDaGrade(daGrade),
         deslocarToken: (_sceneKey, tokenId, pedido) => deslocar(tokenId, pedido),
@@ -456,8 +483,11 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
           porEm(tokenId, de)
           return true
         },
-        andar: (tokenId, para) => {
-          if (!naGrade(para) || ocupante(para, tokenId) !== undefined || !tokens.some((token) => token.id === tokenId)) return false
+        andar: (tokenId, para, virar = true) => {
+          const token = tokens.find((candidato) => candidato.id === tokenId)
+          if (!naGrade(para) || ocupante(para, tokenId) !== undefined || token === undefined) return false
+          const frente = virar ? frenteDoPasso(token, para) : null
+          if (frente !== null) frentes.set(tokenId, frente)
           porEm(tokenId, para)
           return true
         },

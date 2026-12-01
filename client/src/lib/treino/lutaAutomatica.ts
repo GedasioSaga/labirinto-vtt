@@ -8,7 +8,8 @@ import { numeroDaFicha } from '../personagem'
 import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { fimDaLuta, noLadoDeAgora, type FimDaLuta, type MesaParaOFim, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
-import { criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
+import { arrastadosPor } from '../batalha/agarrao'
+import { criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type FrentesDaLuta, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
@@ -95,6 +96,8 @@ export interface LutaGravada<L extends LadoDaLuta = LadoDoTreino> {
   golpesDaVez: GolpesDaVez | null
   /** B7: a casa de cada token (só com o mapa); ausente = a luta sem mapa, ou a fichas nas casas iniciais. */
   posicoes?: PosicoesDaLuta
+  /** B7b: a frente de cada token (só com o mapa); ausente = a gravada de antes da B7b: cada ficha olha para o meio da grade. */
+  frentes?: FrentesDaLuta
 }
 
 /** O que um passo fez. "parado" = não havia vez nem reação esperando (o passo conta, e o teto acaba a luta). */
@@ -110,7 +113,18 @@ export type PassoDaLuta =
   /** L2: um membro do bando golpeou na carta do bando; o dano dele conta na linha do dono (`donoTokenId`). */
   | { tipo: 'bando'; donoTokenId: string; tokenId: string; pedido: PedidoDeAcao }
   /** B7 (opção `mapa`): a ficha da vez andou `blocos` casas (somadas no Mov da vez); `semLimite` = a ficha sem rank de Agilidade andou pelo teto do robô. */
-  | { tipo: 'andar'; tokenId: string; de: CasaDoTreino; para: CasaDoTreino; blocos: number; semLimite: boolean }
+  | {
+      tipo: 'andar'
+      tokenId: string
+      de: CasaDoTreino
+      para: CasaDoTreino
+      blocos: number
+      semLimite: boolean
+      /** B7b (o Agarrão com "arrasta"): os tokens que vieram junto. Ausente = ninguém. */
+      arrastados?: readonly string[]
+      /** B7b: o andar fora da vez, com o contra-ataque guardado (o Mover com `contraDe`). Ausente = o andar da vez. */
+      contraDe?: string
+    }
   | { tipo: 'passarVez'; tokenId: string; aceito: boolean }
   | { tipo: 'parado' }
 
@@ -246,13 +260,43 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
    * blocos somam no Mov da vez (`somarCaminho`, depois de a mesa mudar: a aura e a zona da gravação leem a casa nova).
    * `null` = não andou (a casa ficou ocupada no meio): a vez segue com os golpes.
    */
-  const andarNaMesa = (andar: AndarDoRobo): PassoDaLuta | null => {
+  const andarNaMesa = (andar: AndarDoRobo, contraDe?: string): PassoDaLuta | null => {
     if (mapaDaVista === null || mesa.andar === undefined) return null
     const { colunas, linhas } = mesa.grade()
     const feito = caminhoDoAndar(andar.de, andar.para, colunas, linhas, (casa) => mapaDaVista.ocupada(casa, andar.tokenId))
     if (feito === null || !mesa.andar(andar.tokenId, feito.para)) return null
+    const arrastados = arrastarJunto(andar.tokenId, andar.de, feito.para)
     loja.getState().somarCaminho(CENA_DO_TREINO, andar.tokenId, feito.blocos, feito.caminho)
-    return { tipo: 'andar', tokenId: andar.tokenId, de: andar.de, para: feito.para, blocos: feito.blocos, semLimite: andar.semLimite }
+    return {
+      tipo: 'andar',
+      tokenId: andar.tokenId,
+      de: andar.de,
+      para: feito.para,
+      blocos: feito.blocos,
+      semLimite: andar.semLimite,
+      ...(arrastados.length === 0 ? {} : { arrastados }),
+      ...(contraDe === undefined ? {} : { contraDe }),
+    }
+  }
+
+  /**
+   * B7b (sobra 7 da AGR): quem segura com "arrasta" (`arrastadosPor`) andou de `de` para `para`: cada agarrado anda o
+   * mesmo tanto, ou vai para a casa que quem segura deixou, como na Arena (`comOsArrastados` em `stores/arenaStore.ts`).
+   * O arrastado não vira (é levado) e não soma caminho (não andou na vez dele). Devolve os tokens que vieram.
+   */
+  const arrastarJunto = (tokenId: string, de: CasaDoTreino, para: CasaDoTreino): string[] => {
+    const andar = mesa.andar
+    const { turnos } = cenaDeAgora()
+    const quem = turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId ?? null
+    if (andar === undefined || quem === null) return []
+    const vieram: string[] = []
+    for (const preso of arrastadosPor(turnos.selos, quem)) {
+      const token = preso === tokenId ? undefined : mesa.tokens().find((candidato) => candidato.id === preso)
+      if (token === undefined) continue
+      const mesmoPasso = { col: token.col + para.col - de.col, row: token.row + para.row - de.row }
+      if (andar(preso, mesmoPasso, false) || andar(preso, de, false)) vieram.push(preso)
+    }
+    return vieram
   }
 
   const executar = (jogada: JogadaDoRobo | null, vista: VistaDoRobo): PassoDaLuta => {
@@ -308,7 +352,10 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     const contra = contraDoRobo(vista, opcoes)
     if (contra === null) return null
     for (const pedido of contra.pedidos) {
-      if (loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, null, pedido)) return { tipo: 'agir', tokenId: contra.tokenId, pedido }
+      if (!loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, null, pedido)) continue
+      // B7b: com o mapa, o Mover do contra-ataque anda de verdade (para onde um golpe alcança quem atacou).
+      const andou = pedido.tipo === 'mover' && contra.andar !== null ? andarNaMesa(contra.andar, pedido.contraDe) : null
+      return andou ?? { tipo: 'agir', tokenId: contra.tokenId, pedido }
     }
     return null
   }
@@ -345,7 +392,14 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   const gravar = (): LutaGravada<L> => {
     const agora: LutaGravada<L> = { versao: VERSAO_DA_LUTA_GRAVADA, lutadores: mesa.lutadores(), cena: cenaDeAgora(), sorteio: sorteio.estado(), passos, tetos, golpesDaVez }
     // B7: com o mapa, a casa de cada token vai junto (a luta volta com as fichas onde estavam).
-    if (mapaDaVista !== null) agora.posicoes = Object.fromEntries(mesa.tokens().map((token) => [token.id, { col: token.col, row: token.row }]))
+    if (mapaDaVista !== null) {
+      agora.posicoes = Object.fromEntries(mesa.tokens().map((token) => [token.id, { col: token.col, row: token.row }]))
+      // B7b: e a frente (o "pelas costas" da luta retomada lê a mesma).
+      agora.frentes = Object.fromEntries(mesa.tokens().flatMap((token) => {
+        const frente = mesa.posicaoDoToken?.(CENA_DO_TREINO, token.id)?.direcao ?? null
+        return frente === null ? [] : [[token.id, frente]]
+      }))
+    }
     return structuredClone(agora)
   }
 
@@ -577,7 +631,7 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   const copia = structuredClone(gravada)
   const sorteio = retomarSorteio(copia.sorteio)
   // B7: a gravada v2 com o mapa volta com as fichas onde estavam; a v1 (ou sem casas) nas casas iniciais.
-  const comMapa = opcoes.mapa ? (copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }) : undefined
+  const comMapa = opcoes.mapa ? { ...(copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }), ...(copia.frentes === undefined ? {} : { frentes: copia.frentes }) } : undefined
   const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined, comMapa)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)

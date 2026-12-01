@@ -58,8 +58,6 @@ function pula(motivo: string): Cobertura {
  * `lib/treino/roboDoMapa.test.ts`.
  */
 const NO_MAPA = pelaOpcao('mapa')
-const SEM_MAPA_ANDAR_FORA = 'andar fora da vez (o contra-ataque gasto em se mover, quem segura levando o agarrado): o robô ainda não faz, nem com o mapa'
-const SEM_FRENTE = 'a frente da ficha: no mapa da luta de teste ninguém vira para um lado (fica para a B7b do balanceador)'
 const TOMAR_DEPOIS_DO_DADO = 'tomar o golpe depois do dado: o robô fica com a melhor saída que o dado deu'
 const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
 const SEM_TAMANHO = 'tamanho do token: na luta de teste toda ficha ocupa uma casa, o invocado grande também'
@@ -146,11 +144,12 @@ export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
 /**
  * Laboratório L4 (SOS; achado 3 do auditor do bloco 4): os estados do "Só se" que a luta de teste não sabe. O "pelas
  * costas" (D7 `alvoDeCostas`) lê a frente da ficha no mapa; sem mapa e sem frente, o motor diz "não sei" e o "Só se" não
- * liga (decisão (a) da SOS). O caso do robô: lib/treino/roboDoSoSe.test.ts (2); o dos outros estados (a vida do alvo):
- * o (1) do mesmo arquivo. Fica para a B7 do balanceador (o mapa simples no treino), que dá a frente às fichas.
+ * liga (decisão (a) da SOS). B7b do balanceador: com a opção `mapa`, cada ficha começa olhando para o meio da grade e
+ * vira para onde anda (`frenteDoPasso`, na mesa em memória), e o motor confere o "pelas costas" pela mesma frente. O caso
+ * do robô: lib/treino/roboDoSoSe.test.ts (2), "dobra só nas costas"; o dos outros estados (a vida do alvo): o (1).
  */
 export const COBERTURA_DOS_REQUISITOS_DO_SO_SE = {
-  alvoDeCostas: pula(`pelas costas: ${SEM_FRENTE}, então o "Só se" não liga`),
+  alvoDeCostas: NO_MAPA,
 } satisfies Partial<Record<Requisito['tipo'], Cobertura>>
 
 /**
@@ -464,7 +463,8 @@ export const COBERTURA_DAS_CONTAS_DA_VEZ = {
  */
 export const COBERTURA_DAS_OPCOES_DO_AGARRA = {
   segura: MOTOR,
-  arrasta: pula(SEM_MAPA_ANDAR_FORA),
+  /** B7b (sobra 7 da AGR): com o mapa, quem segura e anda leva o agarrado junto (`arrastarJunto` em lutaAutomatica.ts; o caso: roboDoMapa.test.ts (3)). */
+  arrasta: NO_MAPA,
   soltaAoCair: MOTOR,
   soltaComDano: MOTOR,
 } satisfies Record<keyof AgarraDaCondicao, Cobertura>
@@ -581,8 +581,11 @@ export const COBERTURA_DOS_PEDIDOS = {
   atacar: SEMPRE,
   habilidade: SEMPRE,
   concentrar: pelaOpcao('concentrar'),
-  /** B6: só gasta o contra-ataque guardado que nenhum golpe usou (`contraDoRobo`); andar com ele no mapa fica para a B7b. */
-  mover: pula(SEM_MAPA_ANDAR_FORA),
+  /**
+   * B6: gasta o contra-ataque guardado que nenhum golpe usou (`contraDoRobo`). B7b: com o mapa, anda de verdade até onde
+   * um golpe alcança quem atacou (`andarDoContra` em robo.ts; o caso: roboDoMapa.test.ts (4)). Sem o mapa, só gasta.
+   */
+  mover: NO_MAPA,
   transformar: pelaOpcao('formas'),
   destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
   /**
@@ -598,7 +601,10 @@ export const COBERTURA_DOS_PEDIDOS = {
   /** A vaga "Fica parado", e o golpe de Overload ou Surpresa. */
   naoReagir: SEMPRE,
   passar: pula(TOMAR_DEPOIS_DO_DADO),
-  /** B6: a técnica de reação antes do d20 (`tecnicaDaReacao`, a escolha única); "por perto" (`por`) fica para o mapa (B7). */
+  /**
+   * B6: a técnica de reação antes do d20 (`tecnicaDaReacao`, a escolha única). B7b: o "reagir por perto" (`por`, o Aplauso
+   * da May no lugar do aliado) também, só com o mapa ligado junto (o "perto" vem da casa; o caso: roboDaReacao.test.ts (4)).
+   */
   tecnica: pelaOpcao('reacoes'),
   semDano: pula('passar sem dano: é decisão do mestre na mesa, a luta de teste não tem mestre'),
   /** O "Ativar" da passiva pronta; o lembrete, abaixo. */
