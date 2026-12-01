@@ -2458,8 +2458,33 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       arrasto do mestre (1): "expected { id: 'ana', … } to match object { x: 225, y: 225 }" (:117); mira do
       mestre (1): "expected +0 to be 20" (:138); mira do jogador (1): "expected [] to deeply equal [ { casas: [ …(5) ], visao:
       true } ]" (:148). Verdes depois, e 35 arquivos focados (222 testes) verdes; `tsc` do client exit 0.
-    - **Ficou de fora:** a tela do jogador não DESENHA a Muralha (nenhuma zona aparece no mapa dele; só o mestre as vê): ele
-      sente a parede pelo caminho que dá a volta, sem ver a pedra. Não testado no navegador (sem jornada nesta parte).
+    - **Ficou de fora (FEITO depois, 01/12/2026, `designer-opus`, commit `6c6a02c7d`):** a tela do jogador não DESENHAVA a
+      Muralha. Agora desenha: as casas de `EstadoParaJogador.muralhas` com o mesmo desenho do mestre e da Arena
+      (`muralhasNoMapa` e `desenharZonasNaCamada` em `pixi/drawZonas.ts`), numa faixa própria `muralhasDaBatalha`
+      (`lib/camadas/ordem.ts`, logo acima das paredes; `redrawMuralhas` em `player/PlayerView.tsx`). Só desenha quando as
+      Muralhas, a grade ou o zoom mudam (nada por quadro); a nova entra em 200 ms (alpha, ease-out; pronta com
+      `prefers-reduced-motion`) e some junto com o estado.
+      - **Decisões do Claude:** (a) **Névoa:** a Muralha fica SOB a névoa, como as paredes do mapa: na visão, inteira; no
+        lembrado, escurecida; no nunca visto, preta (e a zona oculta a cobre). O resto da batalha que fica por cima da névoa
+        (grade, alcance, mira) é conta da própria ficha dele; o que é dos outros (as fichas) só chega se ele vê. Assim a pedra
+        não denuncia onde um inimigo fora da vista ergueu a Muralha. Se o dono preferir vê-la sempre (como a decisão (a) de
+        cima, "parede que ele conhece"), é mudar a faixa para depois de `gradeDaBatalha` em `FAIXAS_JOGADOR`. (b) **A cara da
+        Muralha mudou nas três telas:** com o véu da zona (0,12) ela sumia no chão quente do mapa da aventura (o 1º print
+        verde só mostrava a borda fina, igual à grade); agora é pedra quase cheia (0,72; a que tapa a visão, 0,9), cada
+        casa um bloco com a junta clara em cima e à esquerda e a escura embaixo e à direita, e o contorno escuro por fora
+        (`pintarPedra`). Mestre, Arena e jogador continuam iguais entre si. Para voltar ao véu, é tirar o `pedra: true`.
+        (c) A saída não anima (some na troca de vez, como no mestre).
+      - **Jornada só de cliques** `client/e2e/lab-l7-muralha-no-mapa-da-aventura.spec.ts` (LAN de mentira, Edge): o mestre
+        ergue a Muralha de Pedra pela Mesa da batalha, a jogadora vê as 3 casas (`data-muralhas`), a ficha dela não entra
+        ("Parede no caminho"; `data-casas-das-proprias` fica na casa de antes) e, 2 rodadas depois, a pedra some e o mesmo
+        arrasto passa. **Vermelha** com o desenho desligado: "a jogadora deveria ver as 3 casas da Muralha na tela dela …
+        Expected: "3" Received: "0"" (:121:83); **verde** (41,0 s). Prints 1280 x 800:
+        `docs/qualidade-de-vida/depois/muralha-01-jogadora-ve-a-muralha-no-mapa-1280.png` e `muralha-02-acabou-e-a-ficha-passa-1280.png`.
+        Focados verdes (`ordem`, `pilhaDoJogador`, `arenaComoMesa`, `muralhaNoMapa`: 48); `tsc` do client e do e2e exit 0.
+      - **Ficou (achado nesta parte):** o alcance de andar (as casas ao alcance da ficha da vez, `lib/batalha/alcanceNoCampo.ts`)
+        não conta a Muralha, no mestre (`PixiCanvas.tsx`) nem no jogador: a casa de pedra dentro do alcance aparece como
+        alcançável, embora o host e a prévia a recusem. Conserto: passar as casas da Muralha ao `criarCalculoDoAlcance`
+        (somar `paredesDaMuralha` às paredes, como `previaDoPasso.ts`) e na chave do cache.
   - (i) O robô ainda não ergue a Muralha (linha `ergue`); a nota do golpe sem alvo diz "usa Muralha de Pedra em Geomante da
     Muralha: sem reação" (o texto de toda área sem alvo, visto no print L7-02).
   - (j) Não rodado nesta parte: a suíte inteira. Rodados: `arenaComoMesa`, `roboDoMapa`, `coberturaDoRobo` e as pastas
