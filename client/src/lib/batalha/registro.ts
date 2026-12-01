@@ -223,7 +223,17 @@ export type Reversao =
    * Desfazer = o alvo volta a esperar reação (e sai o contra-ataque que ela
    * deu). A store não volta o golpe cuja linha já foi desfeita.
    */
-  | { tipo: 'reacaoComTecnica'; golpe: GolpeDaBatalha; tokenId: string; alvoAntes: AlvoDoGolpe }
+  | {
+      tipo: 'reacaoComTecnica'
+      golpe: GolpeDaBatalha
+      tokenId: string
+      alvoAntes: AlvoDoGolpe
+      /**
+       * L8c (b): os saltos com "para se errar" que esta reação parou (o alvo não foi acertado), como esperavam. O Desfazer
+       * os devolve aos que esperam (e a store refaz a linha de cada um, como a do golpe). Ausente = nenhum.
+       */
+      saltosParados?: readonly GolpeDaBatalha[]
+    }
   /**
    * Tipos de habilidade F4: a técnica que evoluiu na linha. Desfazer tira SÓ
    * ela de `evoluidas` (o combate inteiro de antes apagaria recarga e uso
@@ -583,6 +593,9 @@ function semAReacaoComTecnica(turnos: TurnosDaCena, reversao: Extract<Reversao, 
     const alvos = golpe.alvos.filter((alvo) => alvo.tokenId === tokenId || alvo.danoFinal !== undefined).map((alvo) => (alvo.tokenId === tokenId ? alvoAntes : alvo))
     novosGolpes = [...golpes, { ...golpe, alvos }]
   }
+  // L8c (b): os saltos que a reação parou voltam a esperar (os que já voltaram por outro caminho ficam como estão).
+  const deVolta = (reversao.saltosParados ?? []).filter((parado) => !novosGolpes.some((candidato) => candidato.id === parado.id))
+  if (deVolta.length > 0) novosGolpes = [...novosGolpes, ...deVolta]
   const contras = turnos.contras ?? []
   const semOContra = depois?.saida === 'contra' ? contras.filter((contra) => !(contra.golpeId === golpe.id && contra.tokenId === tokenId)) : contras
   if (novosGolpes === golpes && semOContra.length === contras.length) return turnos

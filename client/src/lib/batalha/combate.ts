@@ -560,6 +560,8 @@ export type PedidoDeAcao =
       forcarRequisitos?: true
       /** REQUISITOS, fase E (G1, G2): o tokenId do aliado a quem pede a ajuda. O host cria a pendência; nada é gasto antes do aceite. */
       ajudaDe?: string
+      /** L8c: para quem cada salto vai, em ordem (a arma montada com "quem usa escolhe"); ver o da habilidade. */
+      saltos?: readonly string[]
     }
   | {
       tipo: 'habilidade'
@@ -613,6 +615,11 @@ export type PedidoDeAcao =
       forcarRequisitos?: true
       /** REQUISITOS, fase E (G1, G2): o tokenId do aliado a quem pede a ajuda. */
       ajudaDe?: string
+      /**
+       * L8c: o 2º golpe que salta com "quem usa escolhe": para quem cada salto vai, em ordem (lista vazia = não saltar). O
+       * host confere cada um contra os que cabem (`saltosEscolhidos`). Ausente = o mais perto, como antes (o robô).
+       */
+      saltos?: readonly string[]
     }
   | { tipo: 'concentrar' }
   /** Q6: o contra-ataque gasto em se mover. Só marca (e tira o atalho); o movimento em si é o arrasto de sempre. */

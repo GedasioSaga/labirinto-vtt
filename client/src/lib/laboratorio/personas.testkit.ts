@@ -425,6 +425,18 @@ export function ricochete(dono: Personagem): CartaoDaFicha {
 const rosaDoRicocheteBase = base('Rosa do Ricochete', { percepcao: 60, agilidade: 40 }, 450)
 export const rosaDoRicochete: PersonaDoLaboratorio = { ficha: comAs(rosaDoRicocheteBase, [golpeLivre('Tiro Certeiro', rosaDoRicocheteBase, 45, 8), ricochete(rosaDoRicocheteBase)]), estilo: 'atiradora (o Ricochete)' }
 
+/** O Ricochete Guiado (L8c): o mesmo Ricochete (1 salto, até 3 casas, 50%, para se errar), com "quem usa escolhe" ligado. */
+export function ricocheteGuiado(dono: Personagem): CartaoDaFicha {
+  return tecnica('Ricochete Guiado', dono, (golpe) => {
+    const dano = comDano(golpe, 40)
+    return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 1, paraSeErrar: true, escolhe: true } } } }) }
+  })
+}
+
+// L8c: a Rosa Guiada, com o Ricochete Guiado. Outro nome e fora das PERSONAS, como a Rosa do Ricochete: o estresse segue igual.
+const rosaGuiadaBase = base('Rosa Guiada', { percepcao: 60, agilidade: 40 }, 450)
+export const rosaGuiada: PersonaDoLaboratorio = { ficha: comAs(rosaGuiadaBase, [ricocheteGuiado(rosaGuiadaBase)]), estilo: 'atiradora (o Ricochete Guiado)' }
+
 /**
  * A Runa Explosiva da Lyra (L8, ARM): a armadilha de 50 num raio 1 em volta de uma casa a até 6 (a área "em volta de uma
  * casa"), que fica 3 rodadas e some no 1º disparo; quem pisa testa Agilidade CD 13 e, passando, toma a metade. O golpe
@@ -445,4 +457,4 @@ export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFich
 const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
 export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha]

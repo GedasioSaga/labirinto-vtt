@@ -152,6 +152,12 @@ function comGolpe(golpes: readonly GolpeDaBatalha[] | undefined, golpe: GolpeDaB
   return golpePendente(golpe) ? [...outros, golpe] : [...outros]
 }
 
+/** L8c (b): os saltos que `resolvido` para, como esperavam, para a reversão da reação (o Desfazer dela os devolve). */
+function comOsSaltosQueParam(pendentes: readonly GolpeDaBatalha[] | undefined, resolvido: GolpeDaBatalha): { saltosParados?: GolpeDaBatalha[] } {
+  const parados = saltosParados(pendentes ?? [], resolvido)
+  return parados.length === 0 ? {} : { saltosParados: parados }
+}
+
 /** L8 (SAL): a linha de cada salto que parou porque `resolvido` errou diz que ele não saiu (o resto do registro igual). */
 function comOsSaltosParados(registro: BatalhaDaCena['registro'], pendentes: readonly GolpeDaBatalha[] | undefined, resolvido: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string): BatalhaDaCena['registro'] {
   return saltosParados(pendentes ?? [], resolvido).reduce((linhas, parado) => linhaAtualizada(linhas, parado.linhaId, `${parado.nome}: não saiu (${nomeDoToken(parado.salto?.alvo ?? '')} não foi acertado)`, []), registro)
@@ -563,7 +569,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const acerto = lida.alvo.danoFinal === undefined ? null : acertoComMarca(mesa, turnos, lida.golpe, lida.alvo, paraAnular(autor, turnos, sceneKey))
     const feita = acerto === null ? lida : { ...lida, alvo: acerto.alvo, golpe: golpeComOAlvo(lida.golpe, acerto.alvo) }
     const quem = quemNaFicha(autor)
-    const partes: Reversao[] = [{ tipo: 'reacaoComTecnica', golpe: feita.golpe, tokenId: alvo.tokenId, alvoAntes: alvo }, ...(acerto?.partes ?? [])]
+    // L8c (b): o Desfazer desta linha devolve os saltos que a reação parou (o alvo não foi acertado).
+    const partes: Reversao[] = [{ tipo: 'reacaoComTecnica', golpe: feita.golpe, tokenId: alvo.tokenId, alvoAntes: alvo, ...comOsSaltosQueParam(turnos.golpes, feita.golpe) }, ...(acerto?.partes ?? [])]
     const efeitos: EfeitoNovo[] = [...(acerto?.efeitos ?? [])]
     let novos: TurnosDaCena = { ...(acerto?.turnos ?? turnos), golpes: comGolpe(turnos.golpes, feita.golpe) }
     // `depoisDaTecnica` devolve o MESMO combate quando a técnica não marca nada (sem recarga, usos nem Overload).
@@ -815,7 +822,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const novos: TurnosDaCena = { ...atual.turnos, golpes: comGolpe(atual.turnos.golpes, novo) }
     const comOGolpe = { ...atual, registro: comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(novo, nomeDoToken), []), atual.turnos.golpes, novo, nomeDoToken) }
     const texto = `${nomeDoToken(alvo.tokenId)} passou sem dano`
-    const linha: LinhaNova = { tipo: 'reacao', texto, autor, tokenIds: [...new Set([alvo.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'reacaoComTecnica', golpe: novo, tokenId: alvo.tokenId, alvoAntes: alvo } }
+    const linha: LinhaNova = { tipo: 'reacao', texto, autor, tokenIds: [...new Set([alvo.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'reacaoComTecnica', golpe: novo, tokenId: alvo.tokenId, alvoAntes: alvo, ...comOsSaltosQueParam(atual.turnos.golpes, novo) } }
     if (alvo.personagemId !== null) linha.personagemIds = [alvo.personagemId]
     gravarCena(sceneKey, comMudanca(comOGolpe, novos, linha))
     return true

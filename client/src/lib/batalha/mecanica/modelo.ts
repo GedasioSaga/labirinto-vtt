@@ -310,6 +310,11 @@ export interface SaltoDoGolpe {
   saltos: number
   /** Para no salto que errar (o alvo esquivou, contra-atacou ou passou sem dano): os seguintes não saem. Ausente = segue. */
   paraSeErrar?: true
+  /**
+   * L8c: quem usa escolhe para quem cada salto vai (a mira pergunta, entre os que cabem: a até `casas` do alvo de antes, à
+   * vista dele, sem repetir), e pode parar antes. Ausente = o inimigo mais perto, como antes (o robô segue no mais perto).
+   */
+  escolhe?: true
 }
 
 /** L8 (SAL): o teto das casas do salto (o mesmo do "perto" do gatilho). */
@@ -1484,11 +1489,15 @@ function segundoGolpeDaPeca(valor: unknown): SegundoGolpeDaPeca {
 /** L8 (SAL): o salto do 2º golpe, as casas e os saltos inteiros nos tetos; o "para se errar" só como sim. */
 function saltoDaPeca(valor: unknown): SaltoDoGolpe {
   const peca = registro(valor, 'salto do 2º golpe')
-  soChaves(peca, ['casas', 'saltos', 'paraSeErrar'], 'salto do 2º golpe')
+  soChaves(peca, ['casas', 'saltos', 'paraSeErrar', 'escolhe'], 'salto do 2º golpe')
   const salto: SaltoDoGolpe = { casas: inteiro(peca.casas, 1, SALTO_CASAS_MAX, 'as casas do salto'), saltos: inteiro(peca.saltos, 1, SALTOS_MAX, 'os saltos') }
   if (peca.paraSeErrar !== undefined) {
     if (peca.paraSeErrar !== true) torta('salto do 2º golpe: "para se errar" só aceita sim')
     salto.paraSeErrar = true
+  }
+  if (peca.escolhe !== undefined) {
+    if (peca.escolhe !== true) torta('salto do 2º golpe: "quem usa escolhe" só aceita sim')
+    salto.escolhe = true
   }
   return salto
 }

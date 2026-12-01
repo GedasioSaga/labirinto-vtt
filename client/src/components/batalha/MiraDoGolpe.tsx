@@ -33,6 +33,7 @@ import { useImagemDaMesa } from '../ImagemDaMesa'
 import { BotaoDaCalculadora, CalculadoraDeDano } from './CalculadoraDeDano'
 import { ContaComBonus } from './ContaComBonus'
 import { EscolhaDoPonto } from './EscolhaDoPonto'
+import { escolhaDoSalto, saltosNaMira, SaltosDaMira } from './SaltosDaMira'
 import { LinhasDeMods, linhasDosMods, modsDasLinhas, resumoDasLinhas, type LinhaDeMod } from './LinhasDeMods'
 import {
   alvoServeAoAbrir,
@@ -124,6 +125,8 @@ export interface EscolhaDaMira {
   direcao?: LadoDaMira
   /** Fase C do alcance: quem usa confirmou o "Fora do alcance, usar mesmo assim?". */
   foraDoAlcance?: true
+  /** L8c: para quem cada salto vai (o salto com "quem usa escolhe"); ausente = o host salta para o mais perto. */
+  saltos?: readonly string[]
 }
 
 /** F2 (fatia B): a resposta de cada pergunta ao abrir: a 1ª opção, ou o mínimo do número. */
@@ -170,6 +173,8 @@ function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAc
   const bala = golpe.armaId !== null && escolha.balaId !== undefined ? { balaId: escolha.balaId } : {}
   // Fase C do alcance: o lado da mira e a confirmação do fora do alcance vão em todo golpe (o host confere as casas acesas).
   const doAlcance = { ...(escolha.direcao === undefined ? {} : { direcao: escolha.direcao }), ...(escolha.foraDoAlcance === undefined ? {} : { foraDoAlcance: escolha.foraDoAlcance }) }
+  // L8c: os saltos escolhidos vão no Atacar (a arma montada) e na técnica; o host confere que cada um cabe.
+  const saltos = escolha.saltos === undefined ? {} : { saltos: escolha.saltos }
   // Fase 8: o item manda só a vaga e os alvos (e o centro da área longe); o efeito, o dano e o selo saem da cópia do host.
   if (golpe.vagaId !== undefined) {
     return {
@@ -186,7 +191,7 @@ function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAc
   if (golpe.tipo === 'atacar') {
     // F2 (fatia C): as respostas de todo golpe do dono (o Electro da Aira) também no Atacar.
     const respostas = escolha.respostas === undefined ? {} : { respostas: escolha.respostas }
-    return { tipo: 'atacar', armaId: golpe.armaId, alvos: escolha.alvos, surpresa: escolha.surpresa, perfurante: escolha.perfurante, ...perfuracao, ...selo, ...bala, ...respostas, ...doAlcance }
+    return { tipo: 'atacar', armaId: golpe.armaId, alvos: escolha.alvos, surpresa: escolha.surpresa, perfurante: escolha.perfurante, ...perfuracao, ...selo, ...bala, ...respostas, ...doAlcance, ...saltos }
   }
   return {
     tipo: 'habilidade',
@@ -205,6 +210,7 @@ function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAc
     ...(escolha.ponto === undefined ? {} : { ponto: escolha.ponto }),
     ...(escolha.centroId === undefined ? {} : { centroId: escolha.centroId }),
     ...doAlcance,
+    ...saltos,
   }
 }
 
@@ -410,6 +416,10 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     return marcadosAoAbrirAMira(golpe, alvos, { sugerido: alvoInicial, daArea, direcao })
   })
   // F2 (fatia F, Siegfried): a arma da técnica (a 1ª levada vem marcada); trocar refaz o Dano base.
+  // L8c: para quem cada salto vai (o "quem usa escolhe"); vale para os alvos marcados quando foi feita (trocou alvo = o mais perto de novo).
+  const chaveDosAlvos = marcados.join(' ')
+  const [escolhaDosSaltos, setEscolhaDosSaltos] = useState<{ chave: string; lista: readonly string[] }>({ chave: '', lista: [] })
+  const doSalto = golpe.saltoNaMira === undefined ? null : saltosNaMira(golpe.saltoNaMira, alvos, marcados, escolhaDosSaltos.chave === chaveDosAlvos ? escolhaDosSaltos.lista : [])
   const [armaId, setArmaId] = useState<string | null>(golpe.armas?.[0]?.id ?? null)
   const armaEscolhida = golpe.armas?.find((arma) => arma.id === armaId) ?? null
   const [foco, setFoco] = useState<string | null>(() => marcados[0] ?? null)
@@ -696,6 +706,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
       ...(golpe.area?.centro === 'alvo' && centroId !== null ? { centroId } : {}),
       ...(direcaoDoPedido === null ? {} : { direcao: direcaoDoPedido }),
       ...(confirmouForaDoAlcance ? { foraDoAlcance: true as const } : {}),
+      ...(doSalto === null ? {} : { saltos: doSalto.escolhidos }),
     })
     // A recusa do host pelo alcance (parede ou condição que a mira não viu) abre a mesma confirmação.
     if (saiu === MOTIVO_FORA_DO_ALCANCE && !confirmouForaDoAlcance) {
@@ -1178,6 +1189,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
             </button>
           )}
         </fieldset>
+        {/* L8c: o salto com "quem usa escolhe": um grupo por salto, aberto no mais perto. */}
+        {doSalto !== null && <SaltosDaMira idBase={idBase} saltos={doSalto.saltos} escolhidos={doSalto.escolhidos} onEscolher={(vez, tokenId) => setEscolhaDosSaltos({ chave: chaveDosAlvos, lista: escolhaDoSalto(doSalto.escolhidos, vez, tokenId) })} />}
         {previasDoMover.map((previa) => (
           <p key={previa.tokenId} className="bt-mira__nota">
             {previa.texto}

@@ -450,8 +450,10 @@ export function frasesDoDano(mecanica: MecanicaV1, ficha?: FichaDaPrevia): strin
   const segundo = dano.segundoGolpe
   // L8 (SAL): o 2º golpe que salta para o inimigo mais perto do último alvo.
   if (segundo?.salta !== undefined) {
-    const { casas, saltos, paraSeErrar } = segundo.salta
-    frases.push(`Depois, salta até ${saltos} ${saltos === 1 ? 'vez' : 'vezes'} para o inimigo mais perto do último alvo (a até ${casas} ${casas === 1 ? 'casa' : 'casas'}, à vista dele), cada salto com ${Math.round(segundo.fracao * 100)}% do anterior${segundo.perfurante ? ', perfurante' : ''} e a reação do alvo novo${paraSeErrar === true ? '; para no que errar' : ''}.`)
+    const { casas, saltos, paraSeErrar, escolhe } = segundo.salta
+    // L8c: com "quem usa escolhe", a mira pergunta para quem salta (o robô segue no mais perto).
+    const paraQuem = escolhe === true ? 'para o inimigo que quem usa escolher, perto' : 'para o inimigo mais perto'
+    frases.push(`Depois, salta até ${saltos} ${saltos === 1 ? 'vez' : 'vezes'} ${paraQuem} do último alvo (a até ${casas} ${casas === 1 ? 'casa' : 'casas'}, à vista dele), cada salto com ${Math.round(segundo.fracao * 100)}% do anterior${segundo.perfurante ? ', perfurante' : ''} e a reação do alvo novo${paraSeErrar === true ? '; para no que errar' : ''}.`)
   } else if (segundo !== undefined) frases.push(`Depois, um 2º golpe nos mesmos alvos com ${Math.round(segundo.fracao * 100)}% do dano${segundo.perfurante ? ', perfurante' : ''}, com outra reação.`)
   const { concentracao, surpresa, extra = [] } = dano.multiplicadores
   const sem = [concentracao ? null : 'a Concentração', surpresa ? null : 'a Surpresa'].filter((item): item is string => item !== null)

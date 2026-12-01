@@ -6,7 +6,7 @@ import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/
 import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/batalha/bonusDoGolpe'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
-import type { MultiplicadorExtra } from '../../lib/batalha/mecanica/modelo'
+import type { MultiplicadorExtra, SaltoDoGolpe } from '../../lib/batalha/mecanica/modelo'
 import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
@@ -137,6 +137,8 @@ export interface GolpeNaTela {
   area?: AreaAMao
   /** F2 (fatia F, Lua Incandescente): o dano se divide entre os marcados, até este teto de alvos. */
   divide?: number
+  /** L8c: o 2º golpe salta e quem usa escolhe para quem (a mira pergunta cada salto). Ausente = não pergunta (o mais perto). */
+  saltoNaMira?: SaltoDoGolpe
   /** Construtor C3: a área da técnica montada marca pela grade (a ficha inteira, a frente de quem age, a mira vira a área). */
   areaPelaGrade?: true
   /** Construtor C3: a técnica montada acerta no máximo tantos alvos (1 alvo, "até N"); a mira avisa antes do host. */
@@ -1056,6 +1058,8 @@ function golpeDaTecnica(
   // F2 (fatia F): a área (Giro de Pá), o dano dividido (Lua Incandescente) e o lembrete da mira (Golpe Baixo).
   if (mecanica?.area !== undefined) golpe.area = mecanica.area
   if (mecanica?.divide !== undefined) golpe.divide = mecanica.divide.teto
+  // L8c: o salto que quem usa escolhe (a mira pergunta para quem; o host confere).
+  if (mecanica?.segundoGolpe?.salta?.escolhe === true) golpe.saltoNaMira = mecanica.segundoGolpe.salta
   // Fase C do alcance: o alcance de QUALQUER cartão (montado, da tabela à mão ou o campo do cartão), como o host confere.
   const doAlcance = alcanceDoCartao(cartao)
   if (doAlcance !== null) golpe.formaDoAlcance = doAlcance.forma
@@ -1665,6 +1669,7 @@ function golpeDaArmaMontada(
   const linha = mecanicaDoCartao(arma)
   if (linha?.tetoDeAlvosComDano !== undefined) golpe.tetoDeAlvos = linha.tetoDeAlvosComDano
   if (linha?.divide !== undefined) golpe.divide = linha.divide.teto
+  if (linha?.segundoGolpe?.salta?.escolhe === true) golpe.saltoNaMira = linha.segundoGolpe.salta
   if (linha?.lembreteNaMira !== undefined) golpe.lembrete = linha.lembreteNaMira
   const extras = extrasEmTodoAlvo(mecanica.dano?.multiplicadores.extra)
   if (extras.length > 0) golpe.multiplicadores = extras

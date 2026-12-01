@@ -1035,8 +1035,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     for (const { golpeId, tokenId } of contrasDaReversao(linha.reversao)) registro = semOContraGasto(registro, golpeId, tokenId)
     const nomeDoToken = nomeDoTokenNa(feito.cena.turnos, mesaDoRpg().personagens)
     for (const parte of reacoesComTecnicaDe(linha.reversao)) {
-      const voltou = feito.cena.turnos.golpes?.find((golpe) => golpe.id === parte.golpe.id)
-      if (voltou !== undefined) registro = linhaAtualizada(registro, voltou.linhaId, textoDoGolpe(voltou, nomeDoToken), [])
+      // L8c (b): e a linha de cada salto que a reação tinha parado ("não saiu") volta a esperar, como a do golpe.
+      for (const id of [parte.golpe.id, ...(parte.saltosParados ?? []).map((parado) => parado.id)]) {
+        const voltou = feito.cena.turnos.golpes?.find((golpe) => golpe.id === id)
+        if (voltou !== undefined) registro = linhaAtualizada(registro, voltou.linhaId, textoDoGolpe(voltou, nomeDoToken), [])
+      }
     }
     // Invocação: o invocado que saiu ou voltou leva a carta do bando junto (some sem ninguém, volta com o mesmo id).
     const turnos = comBandosEmDia(feito.cena.turnos, nomeDoBandoNa(feito.cena.turnos, mesaDoRpg().personagens))

@@ -50,11 +50,12 @@ function comSalto(segundo: SegundoGolpeDaPeca, salta: SaltoDoGolpe | undefined):
   return salta === undefined ? resto : { ...resto, salta }
 }
 
-/** L8 (SAL): o salto com o que mudou; o "para se errar" desmarcado sai da gravação. */
-function saltoTrocado(salto: SaltoDoGolpe, mudou: { casas?: number; saltos?: number; paraSeErrar?: true | undefined }): SaltoDoGolpe {
-  const { paraSeErrar: _antes, ...resto } = salto
+/** L8 (SAL): o salto com o que mudou; o "para se errar" e o "quem usa escolhe" (L8c) desmarcados saem da gravação. */
+function saltoTrocado(salto: SaltoDoGolpe, mudou: { casas?: number; saltos?: number; paraSeErrar?: true | undefined; escolhe?: true | undefined }): SaltoDoGolpe {
+  const { paraSeErrar: _antes, escolhe: _escolheAntes, ...resto } = salto
   const paraSeErrar = 'paraSeErrar' in mudou ? mudou.paraSeErrar : salto.paraSeErrar
-  return { ...resto, casas: mudou.casas ?? salto.casas, saltos: mudou.saltos ?? salto.saltos, ...(paraSeErrar === true ? { paraSeErrar } : {}) }
+  const escolhe = 'escolhe' in mudou ? mudou.escolhe : salto.escolhe
+  return { ...resto, casas: mudou.casas ?? salto.casas, saltos: mudou.saltos ?? salto.saltos, ...(paraSeErrar === true ? { paraSeErrar } : {}), ...(escolhe === true ? { escolhe } : {}) }
 }
 
 export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: BlocosProps) {
@@ -188,6 +189,8 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
               <CampoInteiro rotulo="Salta a até" valor={dano.segundoGolpe.salta.casas} minimo={1} maximo={SALTO_CASAS_MAX} depois="casas do último alvo" onChange={(casas) => trocarSalto(dano, { casas })} />
               <CampoInteiro rotulo="Até" valor={dano.segundoGolpe.salta.saltos} minimo={1} maximo={SALTOS_MAX} depois={dano.segundoGolpe.salta.saltos === 1 ? 'salto (cada um leva a % do anterior)' : 'saltos (cada um leva a % do anterior)'} onChange={(saltos) => trocarSalto(dano, { saltos })} />
               <Marcar rotulo="Para se errar" marcado={dano.segundoGolpe.salta.paraSeErrar === true} onChange={(sim) => trocarSalto(dano, { paraSeErrar: sim ? true : undefined })} />
+              {/* L8c: desmarcado = o mais perto (como antes); marcado = a mira pergunta para quem cada salto vai. */}
+              <Marcar rotulo="Quem usa escolhe para quem salta" marcado={dano.segundoGolpe.salta.escolhe === true} onChange={(sim) => trocarSalto(dano, { escolhe: sim ? true : undefined })} />
             </div>
           )}
           <div className="lb-mec__marcas">

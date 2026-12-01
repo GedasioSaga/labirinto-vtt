@@ -126,7 +126,7 @@ import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasP
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
 import { danoUsaArma, type LadoDoEfeito, type SaltoDoGolpe, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
-import { alvosDosSaltos, errouOAlvo, type CandidatoDoSalto } from './salto'
+import { alvosDosSaltos, errouOAlvo, MOTIVO_DO_SALTO_FORA, saltosEscolhidos, type CandidatoDoSalto } from './salto'
 import { chaveDaCondicao, NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type TipoDoGolpe as TipoDoDanoDoGolpe } from '../condicoes/modelo'
 import type { RespostasDoPedido } from './perguntaNaHora'
 import { lerMarca, MULTIPLICADOR_DA_MARCA } from './marca'
@@ -689,7 +689,8 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       const daRegra = arma !== null && cartaoMontado(arma) ? motivoDoAtacarComArmaMontada(ctx, pedido, arma, combate, acoes) : acoes === null ? null : motivoDoAtacar(acoes)
       // Fase C do alcance: por último, para a confirmação do "usar mesmo assim" só aparecer quando o resto já vale.
       // A Mão nua (o alvo colado de `ALCANCE_DESARMADO`) ainda não é conferida: a Arena e o treino atacam de longe sem a mira.
-      return daRegra ?? (arma === null ? null : motivoDoAlcance(ctx, arma, 'armas', pedido))
+      // L8c: os saltos escolhidos só na arma montada com "quem usa escolhe" (a mesma conferência da técnica).
+      return daRegra ?? motivoDosSaltos(ctx, arma !== null && cartaoMontado(arma) ? arma : null, pedido) ?? (arma === null ? null : motivoDoAlcance(ctx, arma, 'armas', pedido))
     }
     case 'habilidade': {
       const { personagem, sistema } = ctx
@@ -754,6 +755,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
         motivoDoReviver(ctx, mecanicaDoCartao(tecnica.cartao), pedido.alvos) ??
         motivoDaAreaLonge(ctx, mecanicaDoCartao(tecnica.cartao), pedido) ??
         motivoDaCuraSemFerido(ctx, tecnica.cartao, pedido.alvos, pedido.selo !== undefined && pedido.selo !== null) ??
+        motivoDosSaltos(ctx, tecnica.cartao, pedido) ??
         // Fase C do alcance: por último, como no Atacar.
         motivoDoAlcance(ctx, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), pedido)
       )
@@ -1561,11 +1563,47 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   // L8 (SAL): o 2º golpe que salta vai para outros alvos, um golpe por salto, nas partes seguintes de sempre.
   if (parte.salta !== undefined) {
     const idsDosSaltos = [ids.segundo, ...(ids.seguintes ?? [])].filter((daParte): daParte is IdsDaParte => daParte !== undefined)
-    return comOsSaltos(ctx, lancado, { ...semExtras, perfurante: parte.perfurante }, { fracao: parte.fracao, salta: parte.salta }, baseDaParte, idsDosSaltos, (pedidos) => alvosDoGolpe(ctx, pedidos, carga, surpresaEm, overload, reacaoDaParte))
+    return comOsSaltos(ctx, lancado, { ...semExtras, perfurante: parte.perfurante }, { fracao: parte.fracao, salta: parte.salta }, baseDaParte, idsDosSaltos, (pedidos) => alvosDoGolpe(ctx, pedidos, carga, surpresaEm, overload, reacaoDaParte), pedido.saltos)
   }
   const segundos = alvosDoGolpe(ctx, alvosDaParte, carga, surpresaEm, overload, reacaoDaParte)
   const segundo: GolpeDaBatalha = { ...semExtras, id: ids.segundo.golpe, linhaId: ids.segundo.linha, nome: `${golpe.nome} (2º golpe)`.slice(0, NOME_DO_GOLPE_MAX), perfurante: parte.perfurante, alvos: segundos }
   return { ...lancado, segundo, resolvidosDoSegundo: segundos.filter((alvo) => alvo.danoFinal !== undefined) }
+}
+
+/**
+ * L8 (SAL): de onde o 1º salto sai (o último alvo pedido) e para quem os saltos podem ir: quem o golpe ainda não pegou,
+ * fora quem usa, os aliados dele (`ctx.aliados`), os caídos e o bando. `null` = sem alvo ou sem mapa (sem `pegadaDoToken`).
+ */
+function baseDosSaltos(ctx: ContextoDoGolpe, pedidos: readonly Pick<PedidoDeAlvo, 'tokenId'>[]): { de: PegadaNaGrade; candidatos: CandidatoDoSalto[]; mapa: MapaDoAlcance } | null {
+  const pegadaDe = ctx.pegadaDoToken
+  const ultimo = pedidos[pedidos.length - 1]
+  const de = ultimo === undefined || pegadaDe === undefined ? null : pegadaDe(ultimo.tokenId)
+  if (pegadaDe === undefined || de === null) return null
+  const jaPegos = new Set([ctx.carta.tokenId, ...pedidos.map((pedido) => pedido.tokenId)])
+  const caidos = tokensCaidos(ctx.turnos.cartas, ctx.personagens, ctx.sistema)
+  const candidatos = ctx.turnos.cartas.flatMap((carta): CandidatoDoSalto[] => {
+    if (carta.bando !== undefined || jaPegos.has(carta.tokenId) || caidos.has(carta.tokenId)) return []
+    const personagemId = ctx.personagemDoToken(carta.tokenId)
+    if (personagemId !== null && personagemId !== undefined && ctx.aliados?.has(personagemId) === true) return []
+    const ficha = pegadaDe(carta.tokenId)
+    return ficha === null ? [] : [{ tokenId: carta.tokenId, ficha }]
+  })
+  return { de, candidatos, mapa: ctx.mapaDoAlcance?.() ?? MAPA_SEM_PAREDES }
+}
+
+/**
+ * L8c ("quem usa escolhe"): os saltos escolhidos no pedido cabem? Cada um a até as casas do salto do alvo de antes, à vista
+ * dele, entre os que podem levar o salto e sem repetir (`saltosEscolhidos`). Sem `saltos` no pedido = o mais perto (nada a
+ * conferir); com `saltos` numa técnica sem a opção ligada, recusa.
+ */
+function motivoDosSaltos(ctx: ContextoDoGolpe, cartao: CartaoDaFicha | null, pedido: { alvos: readonly PedidoDeAlvo[]; saltos?: readonly string[] }): string | null {
+  if (pedido.saltos === undefined) return null
+  const salta = cartao === null ? undefined : mecanicaDoCartao(cartao)?.segundoGolpe?.salta
+  if (salta?.escolhe !== true) return 'Esta técnica não deixa escolher para quem salta'
+  const daqui = baseDosSaltos(ctx, pedido.alvos)
+  if (daqui === null) return pedido.saltos.length === 0 ? null : MOTIVO_DO_SALTO_FORA
+  const escolha = saltosEscolhidos(daqui.de, daqui.candidatos, salta, daqui.mapa, pedido.saltos)
+  return 'motivo' in escolha ? escolha.motivo : null
 }
 
 /**
@@ -1584,22 +1622,15 @@ function comOsSaltos(
   pedidos: readonly PedidoDeAlvo[],
   ids: readonly IdsDaParte[],
   resolver: (pedidos: readonly PedidoDeAlvo[]) => AlvoDoGolpe[],
+  escolhidos: readonly string[] | undefined,
 ): GolpeLancado {
-  const pegadaDe = ctx.pegadaDoToken
   const ultimo = pedidos[pedidos.length - 1]
   const primeiro = lancado.golpe
-  const de = ultimo === undefined || pegadaDe === undefined ? null : pegadaDe(ultimo.tokenId)
-  if (ultimo === undefined || pegadaDe === undefined || de === null || primeiro === null) return lancado
-  const jaPegos = new Set([ctx.carta.tokenId, ...pedidos.map((pedido) => pedido.tokenId)])
-  const caidos = tokensCaidos(ctx.turnos.cartas, ctx.personagens, ctx.sistema)
-  const candidatos = ctx.turnos.cartas.flatMap((carta): CandidatoDoSalto[] => {
-    if (carta.bando !== undefined || jaPegos.has(carta.tokenId) || caidos.has(carta.tokenId)) return []
-    const personagemId = ctx.personagemDoToken(carta.tokenId)
-    if (personagemId !== null && personagemId !== undefined && ctx.aliados?.has(personagemId) === true) return []
-    const ficha = pegadaDe(carta.tokenId)
-    return ficha === null ? [] : [{ tokenId: carta.tokenId, ficha }]
-  })
-  const tokens = alvosDosSaltos(de, candidatos, parte.salta, ctx.mapaDoAlcance?.() ?? MAPA_SEM_PAREDES).slice(0, ids.length)
+  const daqui = baseDosSaltos(ctx, pedidos)
+  if (ultimo === undefined || daqui === null || primeiro === null) return lancado
+  // L8c: com "quem usa escolhe" e a escolha no pedido, os saltos são os escolhidos (o `podeAgir` já os conferiu; torto = nenhum).
+  const escolha = parte.salta.escolhe === true && escolhidos !== undefined ? saltosEscolhidos(daqui.de, daqui.candidatos, parte.salta, daqui.mapa, escolhidos) : null
+  const tokens = (escolha === null ? alvosDosSaltos(daqui.de, daqui.candidatos, parte.salta, daqui.mapa) : 'motivo' in escolha ? [] : escolha.alvos).slice(0, ids.length)
   const partes: { golpe: GolpeDaBatalha; resolvidos: readonly AlvoDoGolpe[] }[] = []
   let anterior: { golpe: GolpeDaBatalha; tokenId: string } = { golpe: primeiro, tokenId: ultimo.tokenId }
   let dano = ultimo.dano

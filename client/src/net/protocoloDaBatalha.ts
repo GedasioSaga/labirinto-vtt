@@ -70,7 +70,7 @@ import type { CorDoAlcance } from '../lib/batalha/alcance/cor'
 import type { FormaDoAlcance } from '../lib/batalha/alcance/forma'
 import type { AcaoDaMira } from '../lib/batalha/golpe'
 import { ITENS_PARA_JOGADOR_MAX, type ItemParaJogador } from '../lib/batalha/itemNaBatalha'
-import { lerAlcanceDoSelo, type QuemOAlvoPega } from '../lib/batalha/mecanica/modelo'
+import { lerAlcanceDoSelo, SALTOS_MAX, type QuemOAlvoPega } from '../lib/batalha/mecanica/modelo'
 import type { ReacaoDoTipo } from '../lib/batalha/tiposDaHabilidade'
 import type { AreaAMao } from '../lib/batalha/mecanicasAMao'
 import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
@@ -448,6 +448,16 @@ function lerAlvosDoPedido(value: unknown, minimo: number): PedidoDeAlvo[] | null
   return new Set(alvos.map((alvo) => alvo.tokenId)).size === alvos.length ? alvos : null
 }
 
+/**
+ * L8c: para quem cada salto vai (a técnica com "quem usa escolhe"), até `SALTOS_MAX`, sem ficha repetida; lista vazia = não
+ * saltar. Se cada um cabe no salto, quem confere é a store (`motivoDosSaltos`). Ausente, ou `false` = torto.
+ */
+function lerSaltosDoPedido(value: unknown): string[] | undefined | false {
+  if (value === undefined) return undefined
+  const saltos = lerLista(value, SALTOS_MAX, (item) => (textoAte(item, 1, ID_DA_BATALHA_MAX) ? item : null))
+  return saltos !== null && new Set(saltos).size === saltos.length ? saltos : false
+}
+
 function lerAcaoDaTecnica(value: unknown): AcaoDaTecnica | null {
   return value === 'simples' || value === 'completa' || value === 'bonus' || value === 'livre' ? value : null
 }
@@ -602,6 +612,9 @@ export function lerPedidoDeAcao(value: unknown): PedidoDeAcao | null {
       const ajudaDe = ajudaDoPedido(value)
       if (ajudaDe === false) return null
       if (ajudaDe !== undefined) pedido.ajudaDe = ajudaDe
+      const saltos = lerSaltosDoPedido(value.saltos)
+      if (saltos === false) return null
+      if (saltos !== undefined) pedido.saltos = saltos
       return pedido
     }
     case 'habilidade': {
@@ -642,6 +655,10 @@ export function lerPedidoDeAcao(value: unknown): PedidoDeAcao | null {
       const ajudaDe = ajudaDoPedido(value)
       if (ajudaDe === false) return null
       if (ajudaDe !== undefined) pedido.ajudaDe = ajudaDe
+      // L8c: os saltos escolhidos na mira (o "quem usa escolhe").
+      const saltos = lerSaltosDoPedido(value.saltos)
+      if (saltos === false) return null
+      if (saltos !== undefined) pedido.saltos = saltos
       return pedido
     }
     case 'concentrar':
