@@ -142,6 +142,40 @@ test('a jogadora digita a senha no painel da porta de tecnologia: a errada dá N
   await expect(tentarAbrir, 'a porta aberta não oferece mais "Tentar abrir"').toBeHidden({ timeout: ESPERA })
 })
 
+test('o TRAVADO da senha: 3 erros travam o painel, a porta recusa a próxima tentativa e o mestre lê no registro da página Jogos, só com cliques', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'SENHA3')
+  const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
+  await expect(tentarAbrir).toBeVisible({ timeout: ESPERA })
+  await tentarAbrir.click()
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura.getByRole('button', { name: '1', exact: true })).toBeVisible({ timeout: ESPERA })
+
+  const avisos = ['Senha errada. Restam 2 tentativas.', 'Senha errada. Resta 1 tentativa.', 'Senha errada. A fechadura travou.']
+  for (const [i, aviso] of avisos.entries()) {
+    await digitar(moldura, `111${i}`)
+    await moldura.getByRole('button', { name: 'Confirmar a senha' }).click()
+    await expect(moldura, `o ${i + 1}º erro`).toContainText(aviso, { timeout: ESPERA })
+    if (i < 2) await expect(moldura.getByRole('img', { name: 'Visor: negado' })).toBeVisible({ timeout: ESPERA })
+  }
+  await expect(moldura, 'no 3º erro o visor deveria dizer TRAVADO').toContainText('TRAVADO')
+
+  // Travada, a porta recusa até o mestre destravar.
+  await moldura.getByRole('button', { name: 'Desistir' }).click()
+  await tentarAbrir.click()
+  await expect(moldura.getByText('Não dá agora', { exact: true }), 'a porta travada deveria recusar').toBeVisible({ timeout: ESPERA })
+  await expect(moldura).toContainText('A fechadura travou. Só o mestre destrava.')
+  await moldura.getByRole('button', { name: 'Fechar' }).click()
+
+  const aviso = mestre.getByText(/A fechadura travou: destrave no editor da porta/).first()
+  await expect(aviso).toBeVisible({ timeout: ESPERA })
+  await aviso.locator('xpath=ancestor::*[.//button[normalize-space()="Ver"]][1]').getByRole('button', { name: 'Ver' }).click()
+  const registro = mestre.getByRole('region', { name: /Tentativas nas fechaduras/ })
+  await expect(registro.locator('li').first(), 'a trava deveria ficar no registro').toContainText('Travou')
+  await expect(registro.locator('li').nth(1)).toContainText('Senha errada')
+  await expect(registro.locator('li')).toHaveCount(3)
+})
+
 /** A folha de contato: quadros da moldura com o tempo embaixo, em 4 colunas. */
 async function gravarFolha(context: BrowserContext, quadros: { png: Foto; rotulo: string }[], caminho: string): Promise<void> {
   const celulas = quadros.map((q) => `<figure><img src="data:image/png;base64,${q.png.toString('base64')}"><figcaption>${q.rotulo}</figcaption></figure>`).join('')

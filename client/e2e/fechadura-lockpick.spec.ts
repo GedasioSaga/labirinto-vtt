@@ -43,7 +43,7 @@ function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
   return { id, x1: X_DA_PAREDE, y1, x2: X_DA_PAREDE, y2, blocksLight: true, blocksMove: true, door }
 }
 
-function mapa(dificuldade: DificuldadeDaFechadura): MapData {
+function mapa(dificuldade: DificuldadeDaFechadura, quebra: boolean): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE)
   const lara: Token = { id: 'tok-lara', characterId: ID_PERSONAGEM, name: FICHA, x: 7 * GRADE + GRADE / 2, y: 4 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00' }
   return {
@@ -52,14 +52,14 @@ function mapa(dificuldade: DificuldadeDaFechadura): MapData {
     walls: [
       parede('w-cima', 0, 4 * GRADE, null),
       // A porta de madeira, trancada, com a fechadura de lock pick (sem quebrar: a prova não pode perder o item no meio).
-      parede('w-porta', 4 * GRADE, 5 * GRADE, { open: false, locked: true, kind: 'normal', fechadura: { tipo: 'lockpick', dificuldade, quebra: false } }),
+      parede('w-porta', 4 * GRADE, 5 * GRADE, { open: false, locked: true, kind: 'normal', fechadura: quebra ? { tipo: 'lockpick', dificuldade } : { tipo: 'lockpick', dificuldade, quebra: false } }),
       parede('w-baixo', 5 * GRADE, 10 * GRADE, null),
     ],
     tokens: [lara],
   }
 }
 
-function disco(dificuldade: DificuldadeDaFechadura): Record<string, string> {
+function disco(dificuldade: DificuldadeDaFechadura, quebra: boolean): Record<string, string> {
   const personagens = [
     {
       id: ID_PERSONAGEM,
@@ -73,18 +73,18 @@ function disco(dificuldade: DificuldadeDaFechadura): Record<string, string> {
   ]
   const aventura = { version: 1, id: 'adv_lockpick', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
   return {
-    [`${PASTA}/map.json`]: serializeMap(mapa(dificuldade)),
+    [`${PASTA}/map.json`]: serializeMap(mapa(dificuldade, quebra)),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
   }
 }
 
 /** O mestre abre a mesa, a Bia entra pela LAN e recebe a Lara (encostada na porta). */
-async function biaNaPorta(mestre: Page, browser: Parameters<typeof jogadoraEntra>[0], baseURL: string | undefined, codigo: string, dificuldade: DificuldadeDaFechadura): Promise<Page> {
+async function biaNaPorta(mestre: Page, browser: Parameters<typeof jogadoraEntra>[0], baseURL: string | undefined, codigo: string, dificuldade: DificuldadeDaFechadura, quebra = false): Promise<Page> {
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
-  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(dificuldade), aventura: AVENTURA, codigo, guardaAsGravacoes: false })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(dificuldade, quebra), aventura: AVENTURA, codigo, guardaAsGravacoes: false })
   const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
   jogadora.setDefaultTimeout(15_000)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
@@ -130,6 +130,53 @@ test('a jogadora com o Lock pick segura, solta no estalo de cada pino e a porta 
   await expect(moldura).toBeHidden()
   await expect(jogadora.getByRole('button', { name: 'Espiar pela porta' }), 'a porta aberta não deveria oferecer "Espiar"').toBeHidden({ timeout: ESPERA })
   await expect(tentarAbrir).toBeHidden()
+})
+
+test('a quebra do lock pick: segurando além do estalo os pinos escorregam, a tentativa falha e o host sorteia a quebra; quebrado, a porta pede outro e o mestre lê no registro, só com gestos', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  // Difícil: 40% de quebrar a cada falha; a Lara tem 1 Lock pick.
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'LOCK03', 'dificil', true)
+  const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
+  await expect(tentarAbrir).toBeVisible({ timeout: ESPERA })
+  await tentarAbrir.click()
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura).toContainText('Lock pick · Difícil')
+  const segure = moldura.getByRole('button', { name: 'Segure para erguer o pino' })
+  const solte = moldura.getByRole('button', { name: 'Solte!' })
+  const naoAbriu = moldura.getByText('Não abriu', { exact: true })
+  const quebrou = moldura.getByText('Seu Lock pick quebrou.')
+
+  // Falha de propósito (segura além do estalo) até o host sortear a quebra; 12 falhas a 40% = 99,8% de quebrar.
+  for (let falha = 0; falha < 12 && !(await quebrou.isVisible()); falha++) {
+    for (let escorregao = 0; escorregao < 10 && !(await naoAbriu.isVisible()); escorregao++) {
+      await segure.or(naoAbriu).first().waitFor({ state: 'visible', timeout: ESPERA })
+      if (await naoAbriu.isVisible()) break
+      await segure.hover()
+      await jogadora.mouse.down()
+      await solte.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined)
+      await solte.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined)
+      await jogadora.mouse.up()
+    }
+    await expect(naoAbriu, 'os escorregões deveriam acabar a tentativa').toBeVisible({ timeout: ESPERA })
+    if (await quebrou.isVisible()) break
+    await expect(moldura).toContainText('Não abriu. Tente de novo.')
+    await moldura.getByRole('button', { name: 'Tentar de novo' }).click()
+  }
+  await expect(quebrou, 'em 12 falhas no Difícil o lock pick deveria quebrar').toBeVisible()
+
+  // Sem Lock pick na mochila, o host recusa a próxima tentativa.
+  await moldura.getByRole('button', { name: 'Tentar de novo' }).click()
+  await expect(moldura.getByText('Não dá agora', { exact: true })).toBeVisible({ timeout: ESPERA })
+  await expect(moldura).toContainText('Você precisa de um Lock pick na mochila.')
+  await moldura.getByRole('button', { name: 'Fechar' }).click()
+
+  // O mestre lê a quebra no aviso e, pelo "Ver", no registro da página Jogos.
+  const aviso = mestre.getByText(/Bia quebrou um Lock pick/).first()
+  await expect(aviso).toBeVisible({ timeout: ESPERA })
+  await aviso.locator('xpath=ancestor::*[.//button[normalize-space()="Ver"]][1]').getByRole('button', { name: 'Ver' }).click()
+  const registro = mestre.getByRole('region', { name: /Tentativas nas fechaduras/ })
+  await expect(registro.locator('li').first(), 'a quebra deveria ficar no registro da página Jogos').toContainText('Quebrou o lock pick')
+  await expect(registro.locator('li').first()).toContainText('Lock pick, Difícil')
 })
 
 /** A folha de contato: quadros da moldura com o tempo embaixo, em 4 colunas. */
