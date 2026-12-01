@@ -23,6 +23,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { DificuldadeDaFechadura } from '../src/lib/fechaduras/tipos'
 import { acharSolucao, CONFIG_DAS_RUNAS } from '../src/fechaduras/runas/logica'
 import type { MapData, Token, Wall } from '../src/types/map'
+import { dedoNaTela, type Dedo } from './helpers/dedoNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 
@@ -85,12 +86,12 @@ function disco(dificuldade: DificuldadeDaFechadura): Record<string, string> {
 }
 
 /** O mestre abre a mesa, a Bia entra pela LAN e recebe a Lara (encostada na porta). */
-async function biaNaPorta(mestre: Page, browser: Parameters<typeof jogadoraEntra>[0], baseURL: string | undefined, codigo: string, dificuldade: DificuldadeDaFechadura): Promise<Page> {
+async function biaNaPorta(mestre: Page, browser: Parameters<typeof jogadoraEntra>[0], baseURL: string | undefined, codigo: string, dificuldade: DificuldadeDaFechadura, toque = false): Promise<Page> {
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(dificuldade), aventura: AVENTURA, codigo, guardaAsGravacoes: false })
-  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA, toque })
   jogadora.setDefaultTimeout(15_000)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
   await mestreAtribui(mestre, BIA, FICHA)
@@ -267,7 +268,9 @@ const ARCO_DE_UM_GIRO = 50
 const PASSO_DO_ARCO = 5
 
 /** Aperta no meio do anel `anel` (de dentro para fora), arrasta o arco de um giro no `sentido` e solta. */
-async function arrastarOAnel(pagina: Page, moldura: Locator, anel: number, sentido: 1 | -1, aneis: number): Promise<void> {
+async function arrastarOAnel(pagina: Page, moldura: Locator, anel: number, sentido: 1 | -1, aneis: number, dedo?: Dedo): Promise<void> {
+  // Sem dedo, o mouse (a jornada da G3); com dedo, o toque de verdade (G4).
+  const mao: Dedo = dedo ?? { descer: async () => pagina.mouse.down(), mover: async (x, y) => pagina.mouse.move(x, y), subir: async () => pagina.mouse.up() }
   const caixa = await moldura.locator('svg[aria-label^="Selo de pedra"]').boundingBox()
   if (caixa === null) throw new Error('o selo não está na tela')
   // O desenho tem 300 de lado; o miolo vai até 30 e o anel de fora até 136 (`runas/Tela.tsx`).
@@ -278,13 +281,13 @@ async function arrastarOAnel(pagina: Page, moldura: Locator, anel: number, senti
   // Ângulo a partir do alto, crescendo no sentido do relógio (o `lerPonteiro` da tela); começa embaixo, longe da marca.
   const ponto = (graus: number) => ({ x: cx + raio * Math.sin((graus * Math.PI) / 180), y: cy - raio * Math.cos((graus * Math.PI) / 180) })
   const inicio = ponto(180)
-  await pagina.mouse.move(inicio.x, inicio.y)
-  await pagina.mouse.down()
+  if (dedo === undefined) await pagina.mouse.move(inicio.x, inicio.y)
+  await mao.descer(inicio.x, inicio.y)
   for (let andou = PASSO_DO_ARCO; andou <= ARCO_DE_UM_GIRO; andou += PASSO_DO_ARCO) {
     const proximo = ponto(180 + sentido * andou)
-    await pagina.mouse.move(proximo.x, proximo.y)
+    await mao.mover(proximo.x, proximo.y)
   }
-  await pagina.mouse.up()
+  await mao.subir()
 }
 
 test('G3: a jogadora arrasta os anéis de pedra com o mouse, um passo por arco, alinha as ᛟ e a porta abre', async ({ page: mestre, browser, baseURL }) => {
@@ -304,5 +307,25 @@ test('G3: a jogadora arrasta os anéis de pedra com o mouse, um passo por arco, 
   const caminho = acharSolucao(CONFIG_DAS_RUNAS.facil, await giroDosAneis(moldura, 3))
   for (const giro of caminho) await arrastarOAnel(jogadora, moldura, giro.anel, giro.sentido, 3)
   await expect(moldura.getByText('A porta abriu', { exact: true }), 'só arrastando os anéis, com as 3 ᛟ na marca, a porta deveria abrir').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/Bia abriu a porta\. Selo rúnico, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
+})
+
+test('G4: no tablet, a jogadora arrasta os anéis de pedra com o dedo (toque de verdade), alinha as ᛟ e a porta abre', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'RUNAS4', 'facil', true)
+  const dedo = await dedoNaTela(jogadora)
+  await jogadora.getByRole('button', { name: 'Tentar abrir' }).tap({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura.locator('li[data-anel]')).toHaveCount(3, { timeout: ESPERA })
+
+  const antes = await giroDosAneis(moldura, 3)
+  await arrastarOAnel(jogadora, moldura, 2, 1, 3, dedo)
+  await expect(moldura.locator('li[data-anel="2"]'), 'arrastar o anel de fora com o dedo um arco para a direita deveria girá-lo um passo').toHaveAttribute('data-posicao', String((antes[2] + 1) % 8), { timeout: ESPERA })
+  await arrastarOAnel(jogadora, moldura, 2, -1, 3, dedo)
+  await expect(moldura.locator('li[data-anel="2"]'), 'e o arco para a esquerda, voltar').toHaveAttribute('data-posicao', String(antes[2]), { timeout: ESPERA })
+
+  const caminho = acharSolucao(CONFIG_DAS_RUNAS.facil, await giroDosAneis(moldura, 3))
+  for (const giro of caminho) await arrastarOAnel(jogadora, moldura, giro.anel, giro.sentido, 3, dedo)
+  await expect(moldura.getByText('A porta abriu', { exact: true }), 'só com o dedo nos anéis, com as 3 ᛟ na marca, a porta deveria abrir').toBeVisible({ timeout: ESPERA })
   await expect(mestre.getByText(/Bia abriu a porta\. Selo rúnico, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
 })

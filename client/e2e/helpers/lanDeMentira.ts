@@ -187,11 +187,13 @@ export interface JogadoraQueEntra {
   viewport: { width: number; height: number }
   /** Espera de tela comum (mensagem cruzar o fio e a tela pintar). */
   espera: number
+  /** A tela dela tem toque (tablet): `hasTouch`, para o dedo de `helpers/dedoNaTela.ts`. Ausente = só mouse. */
+  toque?: boolean
 }
 
 /** A jogadora abre o `player.html`, digita o código e o nome e entra; o socket dela fala com o mestre pela rede de mentira. */
 export async function jogadoraEntra(browser: Browser, baseURL: string, rede: RedeDeMentira, jogadora: JogadoraQueEntra): Promise<Page> {
-  const contexto = await browser.newContext({ baseURL, viewport: jogadora.viewport })
+  const contexto = await browser.newContext({ baseURL, viewport: jogadora.viewport, hasTouch: jogadora.toque === true })
   contextosDeJogador.push(contexto)
   const page = await contexto.newPage()
   await page.routeWebSocket(

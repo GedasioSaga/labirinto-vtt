@@ -107,6 +107,9 @@
   width: 100%;
   height: auto;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  /* G4: o Edge/Chrome não lê o touch-action do <circle> de dentro do SVG (o da .cf-pega-mao): sem este, no tablet o
+     navegador pega o arrasto do dedo como rolagem e cancela o ponteiro no 1º movimento (pointercancel). */
+  touch-action: none;
 }
 
 .fch-cofre__roda {

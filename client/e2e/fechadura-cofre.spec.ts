@@ -19,6 +19,7 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { DificuldadeDaFechadura } from '../src/lib/fechaduras/tipos'
 import type { MapData, Token, Wall } from '../src/types/map'
+import { dedoNaTela, type Dedo } from './helpers/dedoNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 
@@ -83,12 +84,12 @@ function disco(dificuldade: DificuldadeDaFechadura): Record<string, string> {
 }
 
 /** O mestre abre a mesa, a Bia entra pela LAN e recebe a Lara (encostada na porta). */
-async function biaNaPorta(mestre: Page, browser: Parameters<typeof jogadoraEntra>[0], baseURL: string | undefined, codigo: string, dificuldade: DificuldadeDaFechadura): Promise<Page> {
+async function biaNaPorta(mestre: Page, browser: Parameters<typeof jogadoraEntra>[0], baseURL: string | undefined, codigo: string, dificuldade: DificuldadeDaFechadura, toque = false): Promise<Page> {
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(dificuldade), aventura: AVENTURA, codigo, guardaAsGravacoes: false })
-  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA, toque })
   jogadora.setDefaultTimeout(15_000)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
   await mestreAtribui(mestre, BIA, FICHA)
@@ -280,7 +281,9 @@ const PASSO_DA_MAO = 3
 const PASSOS_DA_MAO_MAX = 420
 
 /** Segura o aro do disco e arrasta em arco para o lado da vez, até o clique ("Solte!"), e solta. */
-async function arrastarODiscoAteOClique(pagina: Page, moldura: Locator): Promise<void> {
+async function arrastarODiscoAteOClique(pagina: Page, moldura: Locator, dedo?: Dedo): Promise<void> {
+  // Sem dedo, o mouse (a jornada da G3); com dedo, o toque de verdade (G4).
+  const mao: Dedo = dedo ?? { descer: async () => pagina.mouse.down(), mover: async (x, y) => pagina.mouse.move(x, y), subir: async () => pagina.mouse.up() }
   const vez = moldura.getByText(/^Gire para a (direita|esquerda)/)
   await vez.waitFor({ state: 'visible', timeout: ESPERA })
   const horario = (await vez.innerText()).includes('direita')
@@ -293,16 +296,16 @@ async function arrastarODiscoAteOClique(pagina: Page, moldura: Locator): Promise
   const ponto = (graus: number) => ({ x: cx + raio * Math.cos((graus * Math.PI) / 180), y: cy + raio * Math.sin((graus * Math.PI) / 180) })
   let angulo = -90
   const inicio = ponto(angulo)
-  await pagina.mouse.move(inicio.x, inicio.y)
-  await pagina.mouse.down()
+  if (dedo === undefined) await pagina.mouse.move(inicio.x, inicio.y)
+  await mao.descer(inicio.x, inicio.y)
   const solte = moldura.getByText('Solte!', { exact: true }).first()
   for (let passo = 0; passo < PASSOS_DA_MAO_MAX; passo++) {
     angulo += horario ? PASSO_DA_MAO : -PASSO_DA_MAO
     const proximo = ponto(angulo)
-    await pagina.mouse.move(proximo.x, proximo.y)
+    await mao.mover(proximo.x, proximo.y)
     if (await solte.isVisible()) break
   }
-  await pagina.mouse.up()
+  await mao.subir()
 }
 
 test('G3: a jogadora arrasta o próprio disco com o mouse para o lado da vez, solta no clique de cada número e a porta de cofre abre', async ({ page: mestre, browser, baseURL }) => {
@@ -325,5 +328,28 @@ test('G3: a jogadora arrasta o próprio disco com o mouse para o lado da vez, so
     await arrastarODiscoAteOClique(jogadora, moldura)
   }
   await expect(abriu, 'só arrastando o disco, com os 3 números encaixados, a porta deveria abrir').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/Bia abriu a porta\. Cofre de disco, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
+})
+
+test('G4: no tablet, a jogadora arrasta o disco com o dedo (toque de verdade) até o clique de cada número e a porta de cofre abre', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'COFRE4', 'facil', true)
+  const dedo = await dedoNaTela(jogadora)
+  await jogadora.getByRole('button', { name: 'Tentar abrir' }).tap({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura.getByText(/^Gire para a direita/), 'a tela do cofre deveria pedir o 1º número').toBeVisible({ timeout: ESPERA })
+
+  await arrastarODiscoAteOClique(jogadora, moldura, dedo)
+  await expect(moldura.getByRole('img', { name: /1 de 3 números encaixados/ }), 'arrastar o disco com o dedo até o clique e tirar o dedo deveria encaixar o 1º número').toBeVisible({ timeout: ESPERA })
+
+  const abriu = moldura.getByText('A porta abriu', { exact: true })
+  for (let giro = 0; giro < 10 && !(await abriu.isVisible()); giro++) {
+    if (!(await moldura.getByText(/^Gire para a (direita|esquerda)/).isVisible())) {
+      await abriu.waitFor({ state: 'visible', timeout: ESPERA }).catch(() => undefined)
+      continue
+    }
+    await arrastarODiscoAteOClique(jogadora, moldura, dedo)
+  }
+  await expect(abriu, 'só com o dedo no disco, com os 3 números encaixados, a porta deveria abrir').toBeVisible({ timeout: ESPERA })
   await expect(mestre.getByText(/Bia abriu a porta\. Cofre de disco, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
 })
