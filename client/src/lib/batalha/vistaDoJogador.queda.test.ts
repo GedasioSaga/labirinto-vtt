@@ -2,7 +2,7 @@
 /**
  * L5f DO LABORATÓRIO (linha 50 do rework das habilidades, caso 4; docs/design/laboratorio-de-mecanicas/PLANO.md §6, L5,
  * "Ficou da L5e" (b)): a queda do selo (D10, "Diminui atributo") é só do host. A carta que o JOGADOR recebe pela LAN
- * (`vistaParaJogador`) leva o selo da Rosa com o nome e os turnos, sem a `queda` nem as `quedasAMais`.
+ * (`vistaParaJogador`) leva o selo da Rosa com o nome e os turnos, sem a `queda`.
  */
 import { describe, expect, it } from 'vitest'
 import type { SeloDaBatalha } from './combate'
@@ -30,7 +30,6 @@ const ENFRAQUECIDA: SeloDaBatalha = {
   turnos: 3,
   total: 3,
   queda: { passo: [{ alvo: 'forca', delta: -5 }], desde: 0, teto: 20 },
-  quedasAMais: [{ passo: [{ alvo: 'agilidade', delta: -2 }], desde: 1 }],
 }
 
 const daYume: ContextoDoJogador = {
@@ -51,6 +50,5 @@ describe('L5f (caso 4 da linha 50): o selo com queda chega ao jogador sem a qued
     expect(daRosa?.selos?.map((selo) => selo.nome)).toEqual(['Enfraquecida'])
     const noFio = JSON.stringify(vista)
     expect(noFio).not.toContain('"queda"')
-    expect(noFio).not.toContain('"quedasAMais"')
   })
 })
