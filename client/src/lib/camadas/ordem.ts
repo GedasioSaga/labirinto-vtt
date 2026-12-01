@@ -191,6 +191,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // atravessadas na parede, com a chama, logo acima das paredes e ainda sob a
   // névoa. Fixa: os móveis presos ficam neste container, fora da lista de camadas.
   faixa('objetosNaParede', [], FIXA, SOB),
+  // L7 (MUR): a Muralha da batalha (as casas que viram parede enquanto a técnica dura), com a cara de pedra do mestre
+  // (`pixi/drawZonas.ts`). Sob a névoa como as paredes: na visão, inteira; no lembrado, escurecida; no nunca visto, preto.
+  faixa('muralhasDaBatalha', [], FIXA, SOB),
   faixa('nuvens', [], ['terreno'], SOB),
   faixa('roomNames', ['regiao'], ['salas'], SOB),
   faixa('textLabels', ['desenho'], ['anotacoes'], SOB),

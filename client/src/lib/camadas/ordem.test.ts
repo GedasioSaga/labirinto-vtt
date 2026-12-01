@@ -119,6 +119,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['doors', ['portas']],
   // OBJETO PRESO NA PAREDE (caça de 12/11/2026, N4, decisão 20, `1ed102ea`): logo acima das paredes, ainda sob a névoa.
   ['objetosNaParede', []],
+  // L7 (MUR, 01/12/2026): a Muralha da batalha, sob a névoa como as paredes. Fixa.
+  ['muralhasDaBatalha', []],
   ['nuvens', ['terreno']],
   ['roomNames', ['salas']],
   ['textLabels', ['anotacoes']],

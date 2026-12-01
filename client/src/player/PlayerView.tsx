@@ -145,6 +145,7 @@ import {
   TURN_RING_PULSE_FROM_SCALE,
 } from '../pixi/constants'
 import { criarGradeDaBatalha, type GradeDaBatalha } from '../pixi/gradeDaBatalha'
+import { desenharZonasNaCamada, muralhasNoMapa } from '../pixi/drawZonas'
 import { parseHexColor } from '../lib/tokenColor'
 import { readTokenHealth } from '../lib/tokenHealth'
 import { drawTokenHealthBar, HEALTH_BAR_LABEL, tokenLabelTop } from '../pixi/drawTokenHealth'
@@ -1539,6 +1540,10 @@ interface Scene {
   agua: AguaDoMapa
   /** MODO BATALHA (B5): a grade de batalha, recortada à vista com folga (`pixi/gradeDaBatalha.ts`). */
   gradeDaBatalha: GradeDaBatalha
+  /** L7 (MUR): a faixa da Muralha da batalha, sob a névoa (`pixi/drawZonas.ts`, `redrawMuralhas`). */
+  muralhasDaBatalha: Container
+  /** L7 (MUR): o que a Muralha desenhou por último (as Muralhas, a grade, o formato e o zoom): igual, nada é desenhado. */
+  ultimasMuralhas: readonly unknown[] | null
   /**
    * BATALHA F1: o anel da ficha da vez — UM Graphics, que muda de ficha (filho
    * do wrapper dela) quando a vez anda. `vezDoAnel`: a ficha onde está agora
@@ -3715,6 +3720,25 @@ function PlayerViewDoCanvas({
     // O nome tem tamanho fixo na tela: o zoom muda a caixa dele no mundo, e quem se cruza.
     separarNomesDasFichas(scene.tokenViews, latestRef.current.map.tokens)
     syncLastSeen(scene, Date.now())
+    // A borda da Muralha tem largura em px de tela.
+    redrawMuralhas(scene)
+  }
+
+  /**
+   * L7 (MUR): as Muralhas de pé na batalha (`muralhas`, do estado que o host manda), com a cara de pedra da Muralha do
+   * mestre e da Arena (`pixi/drawZonas.ts`): o véu, a borda por fora, a nova entrando em 200 ms; a que acaba some junto
+   * com o estado. Sob a névoa, como as paredes do mapa. Só desenha quando as Muralhas, a grade ou o zoom mudam; o
+   * elemento conta as casas pintadas (`data-muralhas`), para a jornada. Hexagonal, nenhuma (como no mestre).
+   */
+  function redrawMuralhas(scene: Scene): void {
+    const { muralhas: atuais, map: atual } = latestRef.current
+    const chave = [atuais, atual.grid, atual.gridShape, scene.camera.scale]
+    if (sameRefs(scene.ultimasMuralhas, chave)) return
+    scene.ultimasMuralhas = chave
+    const zonas = atual.gridShape === 'hex' ? [] : muralhasNoMapa(atuais, atual.grid)
+    desenharZonasNaCamada(scene.muralhasDaBatalha, zonas, scene.camera.scale, { ticker: scene.app.ticker, reducedMotion: prefersReducedMotion })
+    const el = containerRef.current
+    if (el) el.dataset.muralhas = String(zonas.reduce((casas, zona) => casas + zona.casas.length, 0))
   }
 
   function redraw(scene: Scene): void {
@@ -4138,6 +4162,8 @@ function PlayerViewDoCanvas({
       el.dataset.propLabelsCount = String(scene.propLooksCount.labels)
       el.dataset.propImagesCount = String(scene.propLooksCount.images)
       el.dataset.ownTokens = own.join(',')
+      // L7 (MUR): a casa de cada ficha dele, como o host a gravou ("id:col,row"): a jornada vê se a ficha passou da Muralha.
+      el.dataset.casasDasProprias = currentMap.tokens.filter((t) => own.includes(t.id)).map((t) => `${t.id}:${Math.floor(t.x / currentMap.grid)},${Math.floor(t.y / currentMap.grid)}`).join(';')
       el.dataset.waitingTokens = currentMap.tokens.filter((t) => waitingSet.has(t.id)).map((t) => t.id).join(',')
     }
 
@@ -4645,6 +4671,11 @@ function PlayerViewDoCanvas({
         el.dataset.alcanceDoGolpe = `${estado.miras}:${estado.casas}:${estado.animando ? 'anima' : 'parado'}`
       })
       gradeDaBatalha.camada.addChild(alcanceDaBatalha.camada, alcanceDoGolpe.camada, fiosDaBatalha.grafico)
+      // L7 (MUR): a Muralha da batalha sob a névoa, logo acima das paredes (a névoa decide o que dela aparece).
+      const muralhasDaBatalha = new Container()
+      muralhasDaBatalha.label = 'muralhasDaBatalha'
+      muralhasDaBatalha.eventMode = 'none'
+      muralhasDaBatalha.interactiveChildren = false
       const pins = new Container()
       // O selo do objeto que abre mora no container de hoje dos pinos, acima da névoa como eles (o pintor dos
       // pinos só limpa o próprio desenho); a visão de agora decide quais aparecem (`redrawSelosDosObjetos`).
@@ -4724,6 +4755,8 @@ function PlayerViewDoCanvas({
         // OBJETO PRESO NA PAREDE (decisão 20, N4): por cima da parede com textura
         // (12 a 32 px, opaca), que antes cobria a tocha, e ainda SOB a névoa.
         objetosNaParede,
+        // L7 (MUR): a Muralha da batalha, parede de pedra enquanto a técnica dura: sob a névoa como as paredes do mapa.
+        muralhasDaBatalha,
         // NUVENS sobre a planta e SOB a névoa e os nomes: só passam pelo que o
         // jogador conhece, e o nome do lugar segue legível por cima delas.
         nuvens: nuvens.camada,
@@ -5015,6 +5048,8 @@ function PlayerViewDoCanvas({
         terreno,
         agua,
         gradeDaBatalha,
+        muralhasDaBatalha,
+        ultimasMuralhas: null,
         judge: judgeDoMapa,
         anelDaVez: novoAnelDaVez(),
         campo: criarCampoNoJogador(),
@@ -5165,6 +5200,8 @@ function PlayerViewDoCanvas({
       sceneRef.current = scene
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
+      // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
+      redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
       pararDeOuvirAMira = useMiraNoMapa.subscribe((estado, antes) => {
         if (estado.local !== antes.local || estado.remotas !== antes.remotas || estado.foco !== antes.foco) desenharChaoDaBatalha(scene)
@@ -6104,6 +6141,12 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     sceneRef.current?.gradeDaBatalha.definir(batalha, latestRef.current.map)
   }, [batalha])
+
+  // L7 (MUR): a Muralha que nasce ou acaba só repinta a faixa dela, sem redesenhar a cena.
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (scene) redrawMuralhas(scene)
+  }, [muralhas, map.grid, map.gridShape])
 
   // BATALHA F1: a vez andar só muda o anel, sem redesenhar a cena.
   useEffect(() => {
