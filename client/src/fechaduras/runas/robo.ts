@@ -151,6 +151,12 @@ export function amostrarPartida(fechadura: Fechadura, semente: number): { amostr
       amostras.push({ t: Math.round(proxima) / 1000, posicoes: [...fonte.posicoes], alinhados: quantosAlinhados(fonte.posicoes), giros: fonte.giros, fase: fonte.fase })
       proxima += 100
     }
+    // O giro que abre não anda o relógio: a amostra seguinte já mostra o selo aberto (depois do fim nada muda).
+    const ultima = amostras[amostras.length - 1]
+    if (terminou(p) && ultima !== undefined && ultima.fase !== p.fase) {
+      amostras.push({ t: Math.round(proxima) / 1000, posicoes: [...p.posicoes], alinhados: quantosAlinhados(p.posicoes), giros: p.giros, fase: p.fase })
+      proxima += 100
+    }
     anterior = p
   }
   const { resultado, partida } = jogar(fechadura, criarRoboDeGente({ semente }), amostrar)

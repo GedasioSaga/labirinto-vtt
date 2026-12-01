@@ -163,6 +163,7 @@ describe('selo rúnico: o gráfico do estado a cada 0,1 s (camada 2)', () => {
         }
         // 8. O fim do gráfico bate com o resultado, e falhar só acontece no limite.
         expect(terminou(partida)).toBe(true)
+        expect(amostras[amostras.length - 1].fase, 'a última amostra é o fim (o giro que abre não anda o relógio)').toBe(partida.fase)
         expect(resultado.venceu).toBe(partida.fase === 'aberta')
         if (partida.fase === 'falhou') expect(partida.tempoMs).toBe(config.limiteMs)
       }

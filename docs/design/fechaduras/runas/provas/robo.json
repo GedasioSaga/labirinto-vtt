@@ -1,0 +1,115 @@
+{
+  "semente": 3011,
+  "runasPorAnel": 8,
+  "comoJoga": "não sabe a regra do arrasto: aprende cada anel girando-o uma vez; escolhe pelo que vê (ᛟ na marca e distância das outras); se nenhum giro melhora, pensa dois giros à frente; senão mexe para ver; lembra os últimos 10 estados; reação ~250 ms (desvio 50, piso 150) + pensar 450 ms (2 giros: 1,4 s; mexer para ver: 0,7 s) + ver o giro 180 ms; gira para o lado errado em ~3,6% dos giros",
+  "robo": [
+    {
+      "dificuldade": "facil",
+      "aneis": 3,
+      "arrastaFora": 1,
+      "arrastaDentro": 0,
+      "fecha": 0,
+      "distanciaMin": 4,
+      "distanciaMax": 6,
+      "limiteMs": 45000,
+      "meta": {
+        "taxaMin": 0.9,
+        "taxaMax": 1,
+        "ateS": 45
+      },
+      "partidas": 200,
+      "taxa": 0.98,
+      "segundosMedios": 6.512600794572097,
+      "passosMedios": 8.02,
+      "errosMedios": 0.28,
+      "ok": true,
+      "texto": "facil: abriu 98% em até 45 s (meta 90% a 100%)",
+      "outrasSementes": [
+        {
+          "semente": 7000,
+          "taxa": 0.985,
+          "segundosMedios": 6.69,
+          "ok": true
+        },
+        {
+          "semente": 12345,
+          "taxa": 0.975,
+          "segundosMedios": 6.33,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "dificuldade": "normal",
+      "aneis": 4,
+      "arrastaFora": 1,
+      "arrastaDentro": -1,
+      "fecha": 0,
+      "distanciaMin": 3,
+      "distanciaMax": 4,
+      "limiteMs": 60000,
+      "meta": {
+        "taxaMin": 0.6,
+        "taxaMax": 0.8,
+        "ateS": 60
+      },
+      "partidas": 200,
+      "taxa": 0.74,
+      "segundosMedios": 9.431920896378994,
+      "passosMedios": 20.92,
+      "errosMedios": 0.765,
+      "ok": true,
+      "texto": "normal: abriu 74% em até 60 s (meta 60% a 80%)",
+      "outrasSementes": [
+        {
+          "semente": 7000,
+          "taxa": 0.7,
+          "segundosMedios": 9.98,
+          "ok": true
+        },
+        {
+          "semente": 12345,
+          "taxa": 0.7,
+          "segundosMedios": 8.26,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "dificuldade": "dificil",
+      "aneis": 5,
+      "arrastaFora": 1,
+      "arrastaDentro": -1,
+      "fecha": 1,
+      "distanciaMin": 4,
+      "distanciaMax": 6,
+      "limiteMs": 90000,
+      "meta": {
+        "taxaMin": 0.25,
+        "taxaMax": 0.45,
+        "ateS": 90
+      },
+      "partidas": 200,
+      "taxa": 0.39,
+      "segundosMedios": 13.484491363913857,
+      "passosMedios": 54.18,
+      "errosMedios": 2.065,
+      "ok": true,
+      "texto": "dificil: abriu 39% em até 90 s (meta 25% a 45%)",
+      "outrasSementes": [
+        {
+          "semente": 7000,
+          "taxa": 0.355,
+          "segundosMedios": 16.22,
+          "ok": true
+        },
+        {
+          "semente": 12345,
+          "taxa": 0.33,
+          "segundosMedios": 13.98,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

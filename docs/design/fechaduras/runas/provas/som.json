@@ -1,0 +1,212 @@
+{
+  "arquivo": "../../provas/runas-jogada.wav",
+  "segundos": 10.6,
+  "roteiro": [
+    [
+      "giro",
+      0.3
+    ],
+    [
+      "arrasto",
+      0.3
+    ],
+    [
+      "giro",
+      1.2
+    ],
+    [
+      "arrasto",
+      1.2
+    ],
+    [
+      "giro",
+      2
+    ],
+    [
+      "alinhou",
+      2
+    ],
+    [
+      "giro",
+      2.9
+    ],
+    [
+      "arrasto",
+      2.9
+    ],
+    [
+      "giro",
+      3.8
+    ],
+    [
+      "arrasto",
+      3.8
+    ],
+    [
+      "alinhou",
+      3.8
+    ],
+    [
+      "giro",
+      4.9
+    ],
+    [
+      "arrasto",
+      4.9
+    ],
+    [
+      "giro",
+      5.7
+    ],
+    [
+      "arrasto",
+      5.7
+    ],
+    [
+      "alinhou",
+      5.7
+    ],
+    [
+      "giro",
+      6.5
+    ],
+    [
+      "arrasto",
+      6.5
+    ],
+    [
+      "alinhou",
+      6.5
+    ],
+    [
+      "abriu",
+      7.4
+    ],
+    [
+      "falhou",
+      9.6
+    ]
+  ],
+  "gravacao": {
+    "duracaoS": 10.6,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -1.28,
+    "picoVerdadeiroDbtp": -1.27,
+    "lufsIntegrado": -22.99,
+    "lufsCurtoPrazoMax": -23.41,
+    "dcPct": -0.0747,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [
+      2.004,
+      3.804,
+      5.704,
+      6.504,
+      7.404,
+      8.228
+    ],
+    "trensDePulsos": [
+      {
+        "inicio": 2.104,
+        "fim": 2.104,
+        "pulsos": 1
+      }
+    ],
+    "silenciosNoMeio": [
+      {
+        "inicio": 0.57,
+        "fim": 1.2
+      },
+      {
+        "inicio": 1.47,
+        "fim": 2
+      },
+      {
+        "inicio": 2.55,
+        "fim": 2.9
+      },
+      {
+        "inicio": 3.17,
+        "fim": 3.8
+      },
+      {
+        "inicio": 4.35,
+        "fim": 4.9
+      },
+      {
+        "inicio": 5.17,
+        "fim": 5.7
+      },
+      {
+        "inicio": 6.25,
+        "fim": 6.5
+      },
+      {
+        "inicio": 7.05,
+        "fim": 7.4
+      },
+      {
+        "inicio": 8.57,
+        "fim": 9.6
+      }
+    ],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      223,
+      222,
+      292,
+      213,
+      799,
+      212,
+      236,
+      318,
+      103,
+      188,
+      121
+    ],
+    "momentaneoMax": -19.16
+  },
+  "porSom": [
+    {
+      "som": "giro",
+      "segundos": 0.22,
+      "momentaneoMax": -27.41,
+      "picoDbtp": -6.98,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "arrasto",
+      "segundos": 0.27,
+      "momentaneoMax": -29.29,
+      "picoDbtp": -8.73,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "alinhou",
+      "segundos": 0.55,
+      "momentaneoMax": -23.95,
+      "picoDbtp": -7.21,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "abriu",
+      "segundos": 1.17,
+      "momentaneoMax": -19.21,
+      "picoDbtp": -1.27,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "falhou",
+      "segundos": 0.5,
+      "momentaneoMax": -20.27,
+      "picoDbtp": -5.04,
+      "cortes": 0,
+      "cliques": []
+    }
+  ]
+}

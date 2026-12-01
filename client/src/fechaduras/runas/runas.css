@@ -1,1 +1,334 @@
-/* Selo rúnico: o estilo da tela deste tipo, com o prefixo .fch-runas. Lugar reservado pelo núcleo. */
+/*
+ * SELO RÚNICO (docs/design/fechaduras/PLANO.md, tipo 5), dentro da moldura comum (moldura.css dá --fch-*).
+ * Meio-Termo (docs/design/ESTILO-DO-RPG.md): pedra cinza-quente com contorno no tom escuro da própria cor
+ * (nunca preto puro), runas entalhadas escuras, a ᛟ em ouro velho e o brilho das runas em verde-água
+ * contido. Todas as cores são tokens --rn-* em .fch-runas.
+ */
+.fch-runas {
+  --rn-laje: #57534c;
+  --rn-laje-contorno: #3a3732;
+  --rn-sulco: #2f2c28;
+  --rn-pedra-a: #7d776e;
+  --rn-pedra-b: #726c64;
+  --rn-pedra-contorno: #4b4741;
+  --rn-runa: #34302b;
+  --rn-chave: #c9a35a;
+  --rn-chave-contorno: #7d6331;
+  --rn-brilho: #9ad8c8;
+  --rn-brilho-fundo: rgb(154 216 200 / 0.22);
+  --rn-coluna: rgb(210 168 90 / 0.1);
+  --rn-coluna-contorno: rgb(210 168 90 / 0.32);
+  --rn-selecao: #e6d6ac;
+  --rn-realce: #cfe9e1;
+  --rn-miolo: #67625a;
+  --rn-botao: #2a2520;
+  --rn-botao-hover: #352f28;
+  --rn-botao-apertado: #3e372f;
+  --rn-giro: 180ms;
+  display: grid;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fch-runas__placar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fch-runas__contagem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fch-runas__pip {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--rn-chave-contorno);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.fch-runas__pip[data-aceso='true'] {
+  border-color: var(--rn-brilho);
+  background: var(--rn-brilho);
+}
+
+.fch-runas__relogio {
+  color: var(--fch-tinta);
+  font-weight: 600;
+}
+
+.fch-runas__relogio[data-parado='true'] {
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-runas__relogio[data-pouco='true'] {
+  color: var(--fch-ruim);
+}
+
+.fch-runas__mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+@media (max-width: 520px) {
+  .fch-runas__mesa {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.fch-runas__selo {
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 1;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+.fch-runas__selo:active {
+  cursor: grabbing;
+}
+
+.rn-laje {
+  fill: var(--rn-laje);
+  stroke: var(--rn-laje-contorno);
+  stroke-width: 2;
+}
+
+.rn-sulco {
+  fill: var(--rn-sulco);
+}
+
+.rn-anel__giro {
+  transform-box: view-box;
+  transform-origin: 150px 150px;
+  transition: transform var(--rn-giro) cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rn-anel__pedra {
+  fill: var(--rn-pedra-a);
+  stroke: var(--rn-pedra-contorno);
+  stroke-width: 1.5;
+}
+
+.rn-anel[data-par='false'] .rn-anel__pedra {
+  fill: var(--rn-pedra-b);
+}
+
+.rn-anel[data-selecionado='true'] .rn-anel__pedra {
+  stroke: var(--rn-selecao);
+  stroke-width: 2;
+}
+
+.rn-anel__realce {
+  fill: var(--rn-realce);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rn-runa {
+  fill: none;
+  stroke: var(--rn-runa);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.rn-runa--chave {
+  stroke: var(--rn-chave);
+  stroke-width: 2.1;
+}
+
+/* A ᛟ na marca acende na hora, sem transição: é o sinal do jogo e chega pelo teclado dezenas de vezes. */
+.rn-anel[data-alinhado='true'] .rn-runa--chave {
+  stroke: var(--rn-brilho);
+}
+
+.rn-coluna {
+  fill: var(--rn-coluna);
+  stroke: var(--rn-coluna-contorno);
+  stroke-width: 1;
+  pointer-events: none;
+  transition: fill 240ms ease-out;
+}
+
+.rn-marca {
+  fill: var(--fch-latao);
+  stroke: var(--rn-chave-contorno);
+  stroke-width: 1.2;
+}
+
+.rn-miolo circle {
+  fill: var(--rn-miolo);
+  stroke: var(--rn-pedra-contorno);
+  stroke-width: 1.5;
+}
+
+.rn-miolo__odal {
+  fill: none;
+  stroke: var(--rn-chave);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rn-miolo {
+  transform-box: view-box;
+  transform-origin: 150px 150px;
+  transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Aberto: a coluna acende, o miolo afunda na pedra. */
+.fch-runas[data-fase='aberta'] .rn-coluna {
+  fill: var(--rn-brilho-fundo);
+}
+
+.fch-runas[data-fase='aberta'] .rn-miolo {
+  transform: scale(0.92);
+}
+
+.fch-runas[data-fase='aberta'] .rn-miolo__odal {
+  stroke: var(--rn-brilho);
+}
+
+/* Falhou: as runas apagam. */
+.fch-runas[data-fase='falhou'] .fch-runas__selo {
+  opacity: 0.55;
+  transition: opacity 400ms ease-out;
+}
+
+.fch-runas__aneis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fch-runas__linha {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.fch-runas__linha[data-selecionado='true'] {
+  border-color: var(--fch-borda);
+  background: rgb(210 168 90 / 0.06);
+}
+
+.fch-runas__nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--fch-tinta);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fch-runas__girar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fch-borda);
+  border-radius: 8px;
+  background: var(--rn-botao);
+  color: var(--fch-tinta);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-runas__girar:hover:not(:disabled) {
+    background: var(--rn-botao-hover);
+  }
+}
+
+.fch-runas__girar:active:not(:disabled) {
+  transform: scale(0.95);
+  background: var(--rn-botao-apertado);
+}
+
+.fch-runas__girar:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+.fch-runas__girar:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fch-runas__dica {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.fch-runas__odal {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.9em;
+  vertical-align: -0.08em;
+  fill: none;
+  stroke: var(--rn-chave);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fch-runas__teclas {
+  white-space: nowrap;
+}
+
+.fch-runas__anuncio {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--fch-tinta);
+  font-size: 0.85rem;
+}
+
+/* Movimento reduzido: os anéis trocam de lugar sem girar, o miolo não afunda; cor e opacidade ficam. */
+.fch-runas[data-reduzido='true'] .rn-anel__giro,
+.fch-runas[data-reduzido='true'] .rn-miolo {
+  transition: none;
+}
+
+.fch-runas[data-reduzido='true'][data-fase='aberta'] .rn-miolo {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rn-anel__giro,
+  .rn-miolo,
+  .fch-runas__girar {
+    transition: none;
+  }
+
+  .fch-runas[data-fase='aberta'] .rn-miolo {
+    transform: none;
+  }
+}
