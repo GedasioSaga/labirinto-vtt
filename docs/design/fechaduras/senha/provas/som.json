@@ -1,0 +1,202 @@
+{
+  "arquivo": "../../provas/senha-jogada.wav",
+  "segundos": 9.8,
+  "roteiro": [
+    [
+      "tecla",
+      0.6
+    ],
+    [
+      "tecla",
+      1
+    ],
+    [
+      "tecla",
+      1.38
+    ],
+    [
+      "tecla",
+      1.8
+    ],
+    [
+      "apagar",
+      2.35
+    ],
+    [
+      "tecla",
+      2.8
+    ],
+    [
+      "tecla",
+      3.3
+    ],
+    [
+      "negado",
+      3.4
+    ],
+    [
+      "tecla",
+      4.7
+    ],
+    [
+      "tecla",
+      5.08
+    ],
+    [
+      "tecla",
+      5.5
+    ],
+    [
+      "tecla",
+      5.9
+    ],
+    [
+      "tecla",
+      6.45
+    ],
+    [
+      "aceito",
+      6.55
+    ],
+    [
+      "tecla",
+      7.9
+    ],
+    [
+      "tecla",
+      8.25
+    ],
+    [
+      "limpou",
+      8.9
+    ]
+  ],
+  "gravacao": {
+    "duracaoS": 9.8,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -5.78,
+    "picoVerdadeiroDbtp": -5.77,
+    "lufsIntegrado": -21.91,
+    "lufsCurtoPrazoMax": -20.66,
+    "dcPct": -0.0007,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [],
+    "trensDePulsos": [],
+    "silenciosNoMeio": [
+      {
+        "inicio": 0.675,
+        "fim": 1
+      },
+      {
+        "inicio": 1.075,
+        "fim": 1.38
+      },
+      {
+        "inicio": 1.455,
+        "fim": 1.8
+      },
+      {
+        "inicio": 1.875,
+        "fim": 2.35
+      },
+      {
+        "inicio": 2.44,
+        "fim": 2.8
+      },
+      {
+        "inicio": 2.875,
+        "fim": 3.3
+      },
+      {
+        "inicio": 3.84,
+        "fim": 4.7
+      },
+      {
+        "inicio": 4.775,
+        "fim": 5.08
+      },
+      {
+        "inicio": 5.155,
+        "fim": 5.5
+      },
+      {
+        "inicio": 5.575,
+        "fim": 5.9
+      },
+      {
+        "inicio": 5.975,
+        "fim": 6.45
+      },
+      {
+        "inicio": 7.27,
+        "fim": 7.9
+      },
+      {
+        "inicio": 7.975,
+        "fim": 8.25
+      },
+      {
+        "inicio": 8.325,
+        "fim": 8.9
+      }
+    ],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      1181,
+      1181,
+      996,
+      311,
+      1178,
+      1180,
+      1189,
+      529,
+      823,
+      433
+    ],
+    "momentaneoMax": -13.33
+  },
+  "porSom": [
+    {
+      "som": "tecla",
+      "segundos": 0.075,
+      "momentaneoMax": -25.23,
+      "picoDbtp": -11.44,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "apagar",
+      "segundos": 0.09,
+      "momentaneoMax": -25.35,
+      "picoDbtp": -11.28,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "limpou",
+      "segundos": 0.22,
+      "momentaneoMax": -21.86,
+      "picoDbtp": -9.3,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "negado",
+      "segundos": 0.44,
+      "momentaneoMax": -13.33,
+      "picoDbtp": -6.62,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "aceito",
+      "segundos": 0.72,
+      "momentaneoMax": -18.86,
+      "picoDbtp": -5.79,
+      "cortes": 0,
+      "cliques": []
+    }
+  ]
+}

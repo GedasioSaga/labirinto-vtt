@@ -1,0 +1,107 @@
+{
+  "semente": 3011,
+  "partidas": 200,
+  "senha": "1234 (a padrão)",
+  "reacao": "~250 ms (desvio 50, piso 150) + achar a tecla (120 ms no 123, 260 ms no ABC); erro ~3,6% por número e ~5,4% por letra; pausa de 1,5-6 s em ~3% das teclas",
+  "robo": [
+    {
+      "dificuldade": "facil",
+      "config": {
+        "revelaMs": 800,
+        "apagaUm": true,
+        "esqueceMs": null
+      },
+      "meta": {
+        "abreMin": 1,
+        "errosMin": 0,
+        "errosMax": 0.08,
+        "passosMax": 6.5
+      },
+      "semTrava": {
+        "taxa": 1,
+        "errosMedios": 0,
+        "passosMedios": 5.27,
+        "segundosMedios": 3.12
+      },
+      "comTrava": {
+        "travaApos": 3,
+        "taxa": 1,
+        "meta": 0.99
+      },
+      "senhaErrada": {
+        "taxa": 0
+      },
+      "ok": true
+    },
+    {
+      "dificuldade": "normal",
+      "config": {
+        "revelaMs": 0,
+        "apagaUm": true,
+        "esqueceMs": null
+      },
+      "meta": {
+        "abreMin": 1,
+        "errosMin": 0.04,
+        "errosMax": 0.3,
+        "passosMax": 7.5
+      },
+      "semTrava": {
+        "taxa": 1,
+        "errosMedios": 0.12,
+        "passosMedios": 5.73,
+        "segundosMedios": 3.34
+      },
+      "comTrava": {
+        "travaApos": 3,
+        "taxa": 1,
+        "meta": 0.97
+      },
+      "senhaErrada": {
+        "taxa": 0
+      },
+      "ok": true
+    },
+    {
+      "dificuldade": "dificil",
+      "config": {
+        "revelaMs": 0,
+        "apagaUm": false,
+        "esqueceMs": 4000
+      },
+      "meta": {
+        "abreMin": 1,
+        "errosMin": 0.04,
+        "errosMax": 0.4,
+        "passosMax": 10
+      },
+      "semTrava": {
+        "taxa": 1,
+        "errosMedios": 0.12,
+        "passosMedios": 5.92,
+        "segundosMedios": 3.46
+      },
+      "comTrava": {
+        "travaApos": 3,
+        "taxa": 1,
+        "meta": 0.95
+      },
+      "senhaErrada": {
+        "taxa": 0
+      },
+      "ok": true
+    }
+  ],
+  "letras": {
+    "senha": "PORTA7",
+    "dificuldade": "normal",
+    "meta": {
+      "abreMin": 1,
+      "passosMax": 12
+    },
+    "taxa": 1,
+    "passosMedios": 11.95,
+    "errosMedios": 0.3,
+    "segundosMedios": 6.58
+  }
+}
