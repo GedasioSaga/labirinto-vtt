@@ -51,6 +51,7 @@
     }
 
     svg { width: 100%; min-width: 900px; display: block; }
+    .sub { font-size: 0.8rem; line-height: 1.5; color: var(--color-muted); margin-top: 1rem; max-width: 72ch; }
   </style>
 </head>
 <body>
@@ -182,6 +183,7 @@
       <rect x="680" y="370" width="16" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
       <text x="704" y="380" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">onde mora a regra: a conta das casas e a decisão do host</text>
     </svg>
+    <p class="sub">Nota de 30/11/2026 (L6 do laboratório de mecânicas, posta pela S0 do auditor do bloco 7): além do alcance, a mira agora recusa alvo por condição. Provocado (L6a): o bloqueio "Só mira quem pôs" (<code>soMiraQuemPos</code>) deixa o golpe de alvo escolhido ir só em quem provocou (o host diz o motivo, <code>motivoDoAlvoProibido</code>); a mira do mestre (<code>alvosDaOrdem</code>), a da Arena e a do jogador (o recorte <code>SeloParaJogador.soMira</code>) escondem o proibido e o mostram apagado, com o motivo, no "Mostrar todos"; o golpe em área, a ajuda e o próprio token seguem livres. Encantado (L6b): a mira segue o lado de <code>quemLutaPeloDono</code> (lib/batalha/equipes.ts) e o alvo sugerido do encantado são os inimigos de quem encantou (<code>alvoSugerido</code>, lib/batalha/golpe.ts). Erguer: o reviver mira o inimigo caído (mecânica 12). Na LAN, a tela do jogador ainda acende o alvo proibido (o leitor do fio, net/protocol.ts, não aceita o <code>soMira</code>) e o host recusa com o motivo; a mira do caído no Erguer não foi vista no navegador (as duas na L6c).</p>
   </div>
 </body>
 </html>

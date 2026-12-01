@@ -51,6 +51,7 @@
     }
 
     svg { width: 100%; min-width: 900px; display: block; }
+    .sub { font-size: 0.8rem; line-height: 1.5; color: var(--color-muted); margin-top: 1rem; max-width: 72ch; }
   </style>
 </head>
 <body>
@@ -165,6 +166,7 @@
       <rect x="612" y="370" width="16" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
       <text x="636" y="380" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">onde mora a regra: estado e quem vê o quê</text>
     </svg>
+    <p class="sub">Nota de 30/11/2026 (L5 e L6 do laboratório de mecânicas, posta pela S0 do auditor do bloco 7): (1) fora da vez. A passiva "Dispara sozinha" ganhou "ao derrubar", "ao esquivar", o "de quem" e o efeito "Age fora da vez"; no núcleo (<code>foraDaVezDoGatilho</code>, client/src/stores/batalha/nucleo.ts) a forma do dono liga na hora (<code>ligarFormaPeloGatilho</code>, stores/batalha/formaPeloGatilho.ts) e a invocação vira a pendência de sempre (<code>chamarInvocacaoPeloGatilho</code>), as duas com o Desfazer da linha da passiva; o "Põe condição" do gatilho da vez (<code>porDoGatilho</code>, stores/batalha/vez.ts) estoura as pilhas na mesma linha (<code>estouroDasPilhas</code>). (2) Lado. O lado de cada ficha passa por <code>quemLutaPeloDono</code> (lib/batalha/equipes.ts), que lê o selo "Luta por quem pôs" (<code>lutamPorQuemPos</code>, <code>quemEncantou</code>, lib/batalha/condicoes.ts): enquanto o selo dura, o recorte por equipe, a mira e o host seguem o encanto, e o lado volta quando o selo sai (o Desfazer volta o selo). O PJ encantado por outro é comandado pelo mestre até o prazo (<code>comandadaPeloMestre</code>): o host recusa o pedido e o Passar a vez do jogador (net/batalhaNoHost.ts) e o recorte tira o "sua vez" (lib/batalha/vistaDoJogador.ts).</p>
   </div>
 </body>
 </html>
