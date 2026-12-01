@@ -54,7 +54,7 @@ Contagem: 44 linhas na fila. **18 Feitas, 16 Em parte, 10 Abertas.**
 | 16. B8 Só os companions no treino | Os companions da ficha entram e batem na luta do balanceador, e o dano soma no dono. (A invocação já veio na L2.) | Aberta | não saiu | nenhum |
 | 17. B9 Estratégia Esperta | O robô passa a mirar quem cai com um golpe, ler o que o alvo anula e resiste, e escolher a resposta de mais dano; o resultado diz "Estratégia: Esperta". | Aberta | não saiu | nenhum |
 | 18. L9 O robô esperto: o que falta | O robô lê o papel da técnica pelas peças (não pelo Tipo escrito), não se mata com custo em vida, recupera SP e prepara o golpe grande na hora certa. | Feita (01/12; o que ficou: PLANO §6 L9, "Ficou da L9") | não saiu | b0e0227d1, c5e1c4d81, 74dcfd554 |
-| 19. L10 Forma, custo na Pergunta e crítico | Forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; resposta da Pergunta que custa SP, HP ou bala; crítico em faixa e com multiplicador escolhidos. | Aberta | não saiu | nenhum |
+| 19. L10 Forma, custo na Pergunta e crítico | Forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; resposta da Pergunta que custa SP, HP ou bala; crítico em faixa e com multiplicador escolhidos. | Feita em parte: o crítico e o preço da resposta (SP e HP) feitos; a forma ("ao ligar", Escudo da forma, "acaba quando", "ao acabar") e as balas abertas, no PLANO, "Ficou da L10" | não saiu | `3bac9f515` |
 | 20. B10 e L11 Fechamento | O verificador confere item a item contra o que você pediu em 29/11, a suíte inteira roda com dono para cada vermelho, e app, Worker e site saem juntos. | Aberta | não saiu | nenhum |
 
 ## (a) O que ainda está ABERTO na fila, em ordem
