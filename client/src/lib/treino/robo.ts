@@ -911,17 +911,21 @@ function curaValeOGolpe(quanto: number | null, ferido: Lutador): boolean {
   return quanto === null || ferido.vida === null || quanto >= ferido.vida.maximo * CURA_QUE_VALE_O_GOLPE
 }
 
+/** L9 (ROB): a cura que a Esperta mira pelo recurso (`alvosPeloRecurso`): a de SP, a de Escudo e a que só tira condições. */
+function curaPeloRecurso(limpeza: LimpezaAMao): boolean {
+  return limpeza.recurso !== undefined || soTiraCondicoes(limpeza)
+}
+
 /**
- * L9 (ROB), a Esperta: os aliados de pé (do mais ferido ao menos) em quem a cura pelo recurso dela vale; `null` = a cura
- * de HP de sempre (nos `feridos`). SP: em quem o SP não paga o golpe de mais dano da ficha. Escudo: em quem está sem
- * Escudo (o inimigo do robô mira o mais ferido, a regra da sugestão do NPC: é quem vai apanhar). Só tirar condições
- * (cura 0, sem o "só cura"): em quem tem condição negativa que ela tira.
+ * L9 (ROB), a Esperta: os aliados de pé (do mais ferido ao menos) em quem a cura pelo recurso dela (`curaPeloRecurso`)
+ * vale. SP: em quem o SP não paga o golpe de mais dano da ficha. Escudo: em quem está sem Escudo (o inimigo do robô mira o
+ * mais ferido, a regra da sugestão do NPC: é quem vai apanhar). Só tirar condições (cura 0, sem o "só cura"): em quem tem
+ * condição negativa que ela tira. A de SP ou Escudo que a conta diz que não devolve nada não sai.
  */
-function alvosPeloRecurso(vez: VezDoRobo, limpeza: LimpezaAMao, quanto: number | null): Lutador[] | null {
+function alvosPeloRecurso(vez: VezDoRobo, limpeza: LimpezaAMao, quanto: number | null): Lutador[] {
   const naoDevolve = quanto !== null && quanto <= 0
   if (limpeza.recurso === 'sp') return naoDevolve ? [] : vez.aliados.filter((aliado) => spNaoPagaOMelhor(vez, aliado))
   if (limpeza.recurso === 'escudo') return naoDevolve ? [] : vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema))
-  if (!soTiraCondicoes(limpeza)) return null
   return vez.aliados.filter((aliado) => selosQueALimpezaTira(vez.turnos.selos, aliado.vaga.tokenId, limpeza.tira).some((selo) => seloNegativo(selo)))
 }
 
@@ -990,19 +994,20 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
   ]
   for (const { tecnica, pedidoCom } of candidatas) {
     if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'cura') continue
-    const quanto = quantoCura(tecnica, vez)
     const soEmMim = pecasDoCartao(tecnica.cartao)?.alvo.quem === 'si'
     const pesa = custaOGolpe(tecnica.acao)
     const semPerderOGolpe = preparo || !pesa
     // L9 (ROB), a Esperta: a cura pelo recurso dela (o SP, o Escudo, o só tirar condições) vai em quem precisa daquilo.
     const limpeza = limpezaDe(tecnica.cartao)
-    const peloRecurso = esperta && limpeza !== null ? alvosPeloRecurso(vez, limpeza, quanto) : null
-    if (peloRecurso !== null) {
+    if (esperta && limpeza !== null && curaPeloRecurso(limpeza)) {
       if (!semPerderOGolpe) continue
-      const alvos = peloRecurso.filter((aliado) => !soEmMim || aliado.vaga.tokenId === carta.tokenId)
+      const alvos = alvosPeloRecurso(vez, limpeza, quantoCura(tecnica, vez)).filter((aliado) => !soEmMim || aliado.vaga.tokenId === carta.tokenId)
       for (const alvo of alvos.slice(0, ALVOS_DA_CURA_MAX)) lista.push(pedidoCom([{ tokenId: alvo.vaga.tokenId, dano: null }]))
       continue
     }
+    // A conta da cura só com ferido (a Esperta chega aqui sem ferido também): ela é a parte cara da cura.
+    if (feridos.length === 0) continue
+    const quanto = quantoCura(tecnica, vez)
     // A cura que a conta diz que não devolve nada não vale nem a ação livre.
     if (quanto !== null && quanto <= 0) continue
     const alvos = feridos.filter(
