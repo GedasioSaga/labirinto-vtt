@@ -1,4 +1,4 @@
-import type { Agua, CamadaId, Carimbo, ConcealZone, CondicaoPropria, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapLine, MapMarker, Periodo, Pin, PinCard, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
+import type { Agua, CamadaId, Carimbo, ConcealZone, CondicaoPropria, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapLine, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
 import { PERIODO_PADRAO, cenaNoEscuro, lerPeriodo, luzAcesaNoPeriodo, salaEscura, visaoCheiaDoDia } from './periodo'
 import { TETO_DA_LUZ_EM_VISOES_DO_DIA, luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
 import { luzesDosItens } from './luzDoItem'
@@ -104,6 +104,8 @@ import { ehConstrucao } from './mobilia/construcoes'
 
 /** Lista vazia de objetos: a visão sem construção que tape (`mapaDaVisao`). */
 const SEM_PROPS: MapData['props'] = []
+/** Nenhuma tinta: a visão de quem tem a camada Terreno escondida (`texturasDaVisao`). */
+const SEM_TEXTURAS: PinceladaDeTextura[] = []
 
 /**
  * Recorte do mapa que um jogador pode receber. Tudo que sai daqui vai pela
@@ -3804,31 +3806,48 @@ function recorteDoGrupo(
    * FORMAS QUE SÃO CHÃO NA VISÃO ENVIADA (levantamento de 25/11/2026, Nº 19: Sala, região com fundo e desenho cheio
    * contam como Chão em `chaoQueLimita`). A mesma regra das peças (`hiddenFloorIds`, `pecasForaDaCamada`): a forma
    * que o jogador não recebe — sala secreta fechada e o que está dentro dela, desenho secreto, camada escondida
-   * dele, a maioria em zona oculta ou sala secreta fechada — não é chão para a visão DELE, senão a borda do anel
+   * dele, a maioria em zona oculta, sala secreta fechada ou sob teto fechado — não é chão para a visão DELE, senão a borda do anel
    * desenhava o formato dela (ao vivo a secreta fechada é o chão de fora, nada mais). A autoridade fica com todas.
    */
-  const emAreaEscondida = (amostras: readonly RegionPoint[]): boolean => hiddenAreas.length > 0 && mostly(amostras, (p) => inAnyRing(hiddenAreas, p))
+  // Teto fechado entra como nas peças: o prédio (e o que mora nele) não é chão para quem está fora, senão a visão
+  // passava pela janela e desenhava o interior (o cone pelo vão volta pelo `floorForGlimpse`, com a autoridade).
+  const emAreaEscondida = (amostras: readonly RegionPoint[]): boolean =>
+    (hiddenAreas.length > 0 || closedRoofs.length > 0) && mostly(amostras, (p) => inAnyRing(hiddenAreas, p) || underClosedRoof(p))
   const regioesForaDaVisao = new Set(
     map.regions
       .filter(
         (r) =>
           secretRoomIds.has(r.id) ||
           isClosedSecret(r) ||
-          (cortaVisaoPorCamada && !camadas.jogadorVeItem('regiao', r)) ||
+          !jogadorVeItem('regiao', r) ||
           emAreaEscondida(interiorSamples(r.points, r.points)),
       )
       .map((r) => r.id),
   )
   const desenhosForaDaVisao = new Set(
     map.drawings
-      .filter((d) => d.secret === true || (cortaVisaoPorCamada && !camadas.jogadorVeItem('desenho', d)) || emAreaEscondida(drawingSamplePoints(d)))
+      .filter((d) => d.secret === true || !jogadorVeItem('desenho', d) || emAreaEscondida(drawingSamplePoints(d)))
       .map((d) => d.id),
   )
   const regioesDaVisao = listaSemIds(map.regions, regioesForaDaVisao)
   const desenhosDaVisao = listaSemIds(map.drawings, desenhosForaDaVisao)
-  const formasDaVisaoMudaram = regioesDaVisao !== map.regions || desenhosDaVisao !== map.drawings
+  // A TINTA também é chão ali (`pecasDaTinta`): sai da visão dele o pincel e a borracha que moram na área
+  // escondida (sala secreta fechada, como `texturasForaDaSalaSecreta`, zona oculta, teto fechado) e tudo com a camada Terreno
+  // escondida dele. O balde da forma que ele não recebe já cai com ela (`regioesDaVisao`, `desenhosDaVisao`).
+  const texturasDaVisao =
+    map.texturas === undefined
+      ? undefined
+      : !terrenoVisivel
+        ? SEM_TEXTURAS
+        : listaSemIds(
+            map.texturas,
+            new Set(map.texturas.filter((t) => (t.tipo === 'pincel' || t.tipo === 'borracha') && emAreaEscondida(t.pontos)).map((t) => t.id)),
+          )
+  const formasDaVisaoMudaram = regioesDaVisao !== map.regions || desenhosDaVisao !== map.drawings || texturasDaVisao !== map.texturas
   const mapaDaVisaoDoJogador: MapData =
-    aguasDaVisao === map.aguas && !formasDaVisaoMudaram ? mapaDaVisao : { ...mapaDaVisao, aguas: aguasDaVisao, regions: regioesDaVisao, drawings: desenhosDaVisao }
+    aguasDaVisao === map.aguas && !formasDaVisaoMudaram
+      ? mapaDaVisao
+      : { ...mapaDaVisao, aguas: aguasDaVisao, regions: regioesDaVisao, drawings: desenhosDaVisao, texturas: texturasDaVisao }
   /**
    * Chão da conta do cone DESTE prédio: o do jogador mais as peças que só o
    * teto dele escondia (o chão que o balde cria ao encher o interior). Sem

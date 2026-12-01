@@ -603,6 +603,16 @@ describe('filterMapForPlayer — revisão de segurança da visibilidade', () => 
     expect(JSON.stringify(secret)).toBe(JSON.stringify(plain))
   })
 
+  it('SEGURANÇA: a pincelada de textura dentro da sala secreta não desenha o traço no anel (a tinta conta como chão)', () => {
+    const principal = buildFloorPiece('chao-principal', { kind: 'rect', cx: 250, cy: 500, w: 500, h: 1000 }, 'add')
+    const secretRoom = room('sala-secreta', 's', [{ x: 500, y: 100 }, { x: 700, y: 100 }, { x: 700, y: 300 }, { x: 500, y: 300 }], { secret: true })
+    const base = { tokens: [token('heroi', 200, 200)], walls: [], floor: [principal], regions: [secretRoom] }
+    const plain = filterMapForPlayer(twoRooms(base), 'p1', ownership, RADIUS).vision
+    const tinta = [{ id: 'tinta-secreta', tipo: 'pincel' as const, textura: 'floresta', forca: 1, raio: 40, pontos: [{ x: 540, y: 200 }, { x: 660, y: 200 }] }]
+    const pintado = filterMapForPlayer(twoRooms({ ...base, texturas: tinta }), 'p1', ownership, RADIUS).vision
+    expect(JSON.stringify(pintado)).toBe(JSON.stringify(plain))
+  })
+
   it('SEGURANÇA: sala com a maioria das amostras dentro de zona ativa sai sem nome', () => {
     const map = twoRooms({
       concealZones: [activeZone],
