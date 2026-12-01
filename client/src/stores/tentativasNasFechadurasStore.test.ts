@@ -109,6 +109,32 @@ describe('as tentativas nas fechaduras no disco, por aventura', () => {
     parar()
   })
 
+  it('G4: o mapa novo (sem pasta) aberto depois de uma aventura não grava no arquivo dela, e leva a lista dele ao primeiro Salvar', async () => {
+    const disco = discoDeMentira({ '/a': [tentativa(1)] })
+    let lugar: LugarDasTentativas | null = { pasta: '/a', mesaId: 'adv-a' }
+    const avisos: (() => void)[] = []
+    const mudarPara = async (novo: LugarDasTentativas | null) => {
+      lugar = novo
+      for (const avisar of avisos) avisar()
+      await esperar()
+    }
+    const parar = ligarTentativasAoDisco({ lugar: () => lugar, assinarLugar: (aoMudar) => (avisos.push(aoMudar), () => undefined), disco, intervaloMs: 0 })
+    await esperar()
+    useTentativasNasFechadurasStore.getState().registrar(tentativa(2))
+    await esperar()
+    // O mapa novo, nunca salvo: a lista da aventura fica no disco dela, e a do mapa começa vazia.
+    await mudarPara(null)
+    useTentativasNasFechadurasStore.getState().registrar(tentativa(3, 'Zoro'))
+    await esperar()
+    expect(disco.pastas.get('/a')?.map((t) => t.quando)).toEqual([2, 1])
+    expect(useTentativasNasFechadurasStore.getState().tentativas.map((t) => t.quando)).toEqual([3])
+    // O primeiro Salvar: a pasta nova leva só a tentativa do mapa novo.
+    await mudarPara({ pasta: '/nova', mesaId: 'adv-nova' })
+    expect(disco.pastas.get('/nova')?.map((t) => t.ficha)).toEqual(['Zoro'])
+    expect(useTentativasNasFechadurasStore.getState().tentativas.map((t) => t.quando)).toEqual([3])
+    parar()
+  })
+
   it('o texto do arquivo volta igual; a linha torta sai e o arquivo que não é a lista é null', () => {
     const lista = [tentativa(2), tentativa(1)]
     expect(tentativasDoTexto(textoDasTentativas(lista))).toEqual(lista)

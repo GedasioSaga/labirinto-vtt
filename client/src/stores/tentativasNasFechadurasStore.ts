@@ -79,7 +79,8 @@ export async function gravarTentativasAgora(esperaMaximaMs = TENTATIVAS_ESPERA_A
  * dela (o que estava na memória da MESMA aventura, antes de ela ganhar pasta,
  * entra junto, por cima); a cada mudança, grava na pasta dela. Trocar de
  * aventura ou fechá-la grava na hora o que faltava na de antes; trocar começa
- * a lista da nova. Devolve o desligar.
+ * a lista da nova, e fechar (ou abrir uma sem pasta) solta a pasta e começa a
+ * lista da memória (`soltarAPasta`). Devolve o desligar.
  */
 export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () => void {
   const loja = useTentativasNasFechadurasStore
@@ -123,11 +124,27 @@ export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () =
     relogio = setTimeout(gravarAgora, intervaloMs)
   }
 
+  /**
+   * A aventura com pasta fechou, ou a aberta não tem pasta (o mapa novo nunca
+   * salvo, G4): o que a espera segurava vai já à pasta da de antes, e a pasta
+   * é solta, senão a tentativa do mapa novo iria ao arquivo da de antes. A
+   * lista lida da pasta é dela e já está a caminho do disco: sai da memória. A
+   * que ainda não foi lida é só da memória e fica.
+   */
+  const soltarAPasta = () => {
+    void gravarAgora()
+    const eraDaPasta = lida
+    mesaId = null
+    pasta = null
+    lida = false
+    noDisco = null
+    if (eraDaPasta) loja.setState({ tentativas: [] })
+  }
+
   const seguirOLugar = () => {
     const agora = opcoes.lugar()
     if (agora === null) {
-      // A aventura fechou (ou a aberta não tem pasta): o que a espera segurava vai já à pasta da de antes.
-      if (comLugar) void gravarAgora()
+      if (comLugar) soltarAPasta()
       comLugar = false
       return
     }
@@ -141,7 +158,8 @@ export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () =
     lida = false
     noDisco = null
     const alvo = agora.pasta
-    opcoes.disco.ler(alvo).then((doDisco) => {
+    // Lê depois das gravações em fila: reabrir a mesma aventura logo depois de fechá-la não lê o arquivo de antes da última.
+    emCurso.then(() => opcoes.disco.ler(alvo)).then((doDisco) => {
       if (pasta !== alvo) return
       lida = true
       const naMemoria = loja.getState().tentativas
