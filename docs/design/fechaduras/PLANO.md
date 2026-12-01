@@ -98,10 +98,10 @@ A **Senha** (tipo 3) e o **Cofre de disco** (tipo 4, parecido com os volantes) d
 
 ## Pendências (nada fica para trás)
 
-- [ ] Decidir a sobreposição com a fechadura com segredo do pino (seção acima) antes de o G3 construir a Senha.
+- [x] Decidir a sobreposição com a fechadura com segredo do pino (seção acima) antes de o G3 construir a Senha. Respondida na seção da Senha (F3): não juntou; a conferência da porta fica num lugar só (`senhaConfere`). A junção com o teclado do pino continua FORA DO ARTEFATO (ver "Junção", F7).
 - [ ] `DoorState.fechadura` e `Pin.fechadura` (a forma pública do pino no recorte) têm o mesmo nome em objetos diferentes; renomear um deles se confundir.
 
-- [ ] Telas, lógica e robôs dos 6 tipos (G1, G2, G3), com as 7 camadas do teste de jogos.
+- [x] Telas, lógica e robôs dos 6 tipos (G1, G2, G3), com as 7 camadas do teste de jogos. Feitas nas F1 a F6 e juntadas na F7 (seção "Junção"); a camada 7 (o dono joga) segue aberta.
 - [ ] Arrombar: a Força da ficha alarga a janela (o tipo lê a Força; o núcleo ainda não passa a ficha à tela).
 - [ ] Mecanismo: mostrar ao jogador se a ficha tem a peça antes de jogar (hoje o host recusa só no "venceu").
 - [ ] Registro persistente das tentativas na página Jogos (hoje é o aviso).
@@ -430,3 +430,68 @@ Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada
 - [ ] Leitor de tela: não testei com um leitor de verdade; o desenho é uma imagem com rótulo e o aviso é falado (aria-live).
 - [ ] O render offline não passa pelo abafador de 4 kHz do app: no app, o som sai um pouco mais escuro que o `.wav`. O pico do "abriu" (-1,27 dBTP) está perto do teto de -1.
 - [ ] Fora do recorte, segue aberto: o projeto e2e (`tsconfig.e2e.json`) tem TS2589 em `e2e/task-meio-termo-mesas.spec.ts:69`; a minha spec não tem erro.
+
+## Junção (F7, feita em 30/11/2026)
+
+**Resumo.** Os 6 tipos estão prontos e juntos: cada porta trancada pode ter uma fechadura (Lock pick, Mecanismo, Senha, Cofre de disco, Selo rúnico ou Arrombar), com dificuldade e as opções do tipo, todas com padrão. O mestre põe e testa na ficha da porta; o jogador da LAN toca "Tentar abrir" e joga na tela dele; o host confere e abre a porta. Nada de versão publicada (a etapa não pede).
+
+**FEITO** (commits `6e1983556` o teste do registro e do disco; o commit desta seção traz a jornada e este texto).
+
+- **Registro comum com os 6 tipos** (`client/src/fechaduras/registro.ts`): cada tipo tem tela de verdade e robô. Teste novo em `client/src/fechaduras/registro.test.ts`: "os 6 tipos do editor têm tela de verdade e robô" (visto vermelho antes, com o robô do Cofre trocado por `null` por um instante: `AssertionError: cofre: o robô ainda é null: expected null not to be null`) e "a porta com cada um dos 6 tipos e as suas opções vai ao disco e volta igual" (este não foi visto vermelho: guarda o que a F0 já fazia).
+- **Editor da porta com os 6**: a ficha "Fechadura" oferece os 6 (o De mentira fica fora). Na jornada o mestre troca o tipo 6 vezes, escolhe Fácil, desliga a quebra do lock pick e escreve a senha dele.
+- **Mestre testando**: o "Testar a fechadura" foi passado no navegador com os 6 tipos (a tela de cada um abre no editor; a Senha foi jogada até "Senha certa. No teste, nada muda no mapa.").
+- **Mochila com o Lock pick**: a ficha da jogadora leva o Lock pick (`item_lock_pick`) e abre a porta de lock pick; o mestre toca "Pôr o Lock pick no Acervo" e lê "O Lock pick já está no Acervo".
+- **Porta salva e lida**: o teste do disco acima, com as opções de cada tipo.
+- **Tela do jogador da LAN**: a jornada abaixo.
+- **Site** (`client/src/lobby-site` e o Worker `lobby/nuvem`): **não mostra mapa nem porta** (nenhum dos dois lê `walls` nem `door`). Não há o que juntar lá; anotado. O Worker não foi tocado, por isso o `tsc` dele não rodou.
+- **Jornada só de cliques que passa pelos 6** (`client/e2e/fechadura-integracao-6-tipos.spec.ts`, **1 passed em 1,5 min**, Edge, Vite 1470 sem HMR). Uma porta trancada sem fechadura: a jogadora só espia. O mestre escolhe a porta em "Neste mapa", abre "Fechadura" e, para cada tipo, fecha e tranca, escolhe o tipo e Fácil, mexe na opção do tipo e abre o "Testar a fechadura"; a Bia, pela LAN, toca "Tentar abrir" e abre pela solução conhecida (Lock pick: segura e solta no estalo, com o item na mochila; Mecanismo: monta lendo a placa e puxa a alavanca; Senha: a do mestre, 4271; Cofre: segura o lado pedido e solta no clique; Selo: o caminho mais curto pelo que a tela mostra; Arrombar: 3 "Agora!" com o relógio da página parado). Em cada um o host confere, a moldura diz "A porta abriu", o mestre lê "Bia abriu a porta. <tipo>, Fácil." e o "Tentar abrir" some. Vista vermelha antes, com o Lock pick ligado à tela provisória no registro por um instante: `Error: o "Testar a fechadura" do mestre deveria abrir a tela de Lock pick` (spec:115, elemento não encontrado). Travada medida na jornada, durante cada jogada em tempo real: tarefa longa máxima 0 ms e p95 do quadro 16,8 ms nos 5 tipos (INP: Lock pick 48, Mecanismo 32, Senha 48, Cofre 56, Selo 32 ms); o Arrombar mede no spec dele.
+
+**Metas medidas de cada tipo.** % do robô que joga como gente (200 partidas por dificuldade, semente 3011, reação de ~250 ms, nunca abaixo de 150) e o tempo **mediano** de quem abriu, medidos de novo nesta etapa a partir do `registro.ts`; p95 do quadro e som (render offline) medidos por cada tipo na sua etapa. Metas: Fácil >= 90% em até 45 s; Normal 60% a 80% em até 60 s; Difícil 25% a 45% em até 90 s; Senha e Mecanismo sem relógio (passos e erros).
+
+| Tipo | Fácil | Normal | Difícil | p95 do quadro | Som: LUFS integrado (pico verdadeiro) |
+|------|-------|--------|---------|---------------|----------------------------------------|
+| Lock pick | 100% · 5,5 s | 72,5% · 8,6 s | 34,5% · 11,5 s | 16,8 ms | -22,6 (-2,8 dBTP) |
+| Mecanismo (sem relógio) | 100% · 10,3 s · 5 passos · 0 erro | 100% · 21,5 s · 7 passos · 0 erro | 100% · 48,5 s · 11 passos · 2 erros | 16,9 ms | -22,8 (-1,6 dBTP) |
+| Senha (sem relógio) | 100% · 2,8 s · 5 toques | 100% · 2,8 s · 5 toques | 100% · 2,8 s · 5 toques | 16,9 ms | -21,9 (-5,8 dBTP) |
+| Cofre de disco | 100% · 9,2 s | 68,5% · 10,5 s | 34,5% · 16,4 s | 16,8 ms | -22,6 (-2,2 dBTP) |
+| Selo rúnico | 98% · 4,5 s | 74% · 5,6 s | 39% · 9,6 s | 16,8 ms | -23,0 (-1,27 dBTP) |
+| Arrombar | 99,5% · 2,2 s | 69,5% · 1,8 s | 36% · 3,2 s | 16,8 ms | -21,4 (-1,8 dBTP) |
+
+A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das seções de cada tipo (ex.: Cofre Normal 69% → 68,5%) porque aqui o tempo é a mediana e a conta foi refeita do zero; todos dentro das metas. Medir não é ouvir: os `.wav` estão em `docs/design/fechaduras/provas/`.
+
+**Como jogar (para o dono testar, só cliques).**
+
+1. Abra uma aventura no app. No livro da esquerda (Ficha), com nada selecionado, clique a porta na lista "Neste mapa" (ou clique na porta no mapa com a ferramenta Selecionar).
+2. Na ficha da porta: Estado "Fechada", ligue "Trancada", abra a parte "Fechadura" e escolha o tipo e a dificuldade. As opções do tipo aparecem embaixo (quebra do lock pick, senha, dica e trava, peça que falta, barulho e cansaço).
+3. "Testar a fechadura" joga ali mesmo, sem mudar nada no mapa.
+4. Para jogar como jogador: aba Grupo, "Abrir mesa online"; no navegador ou celular, entre com o código; atribua a ficha; encoste a ficha na porta e toque "Tentar abrir". Para o Lock pick, a ficha precisa do Lock pick na mochila.
+5. Como cada um se joga: **Lock pick**, segure o botão (ou Espaço) e solte quando estalar ("Solte!"). **Mecanismo**, toque uma engrenagem e depois um eixo (ou arraste), monte o caminho da manivela até a trava e puxe a alavanca. **Senha**, digite e toque OK. **Cofre**, segure o lado que a tela pede e solte no clique, número a número. **Selo rúnico**, gire os anéis (↺ ↻ ou as setas) até as ᛟ formarem a coluna; girar um anel arrasta o vizinho. **Arrombar**, toque "Empurrar" quando ele virar "Agora!", 3 vezes seguidas (4 no Difícil).
+6. É rascunho para jogar (camada 7): 3 rodadas em cada dificuldade de cada tipo, e as 3 perguntas: foi justo ou deu raiva (em que momento)? algo lento, rápido ou estranho? algum som cansou? Depois disso ajusto só os números de cada tipo (estão listados nas seções de cada um).
+
+**Decisões do Claude (F7):**
+
+1. A jornada da junção escolhe a porta pela lista "Neste mapa" do livro do mestre, e não por um clique no mapa: o editor enquadra a cena no espaço livre entre os livros, e a conta da câmera ou a busca da porta pela cor erraram (pegaram a peça de chão e a ficha). A lista é um gesto real do mestre e não depende da câmera.
+2. A jornada joga tudo na Fácil, numa porta só: o mestre fecha, tranca e troca o tipo a cada rodada, o que prova também que a mesma porta aceita trocar de fechadura no meio da mesa. Normal e Difícil ficam com o robô.
+3. O Arrombar vai por último porque é o único que para o relógio da página da jogadora (`page.clock`); a travada dele fica no spec dele.
+4. Na jornada o mestre desliga "O lock pick pode quebrar", para uma falha de tempo do Playwright não tirar o item no meio da prova (a quebra está provada em `net/fechaduraNoHost.test.ts`).
+5. As linhas comuns das pendências ("Decidir a sobreposição" e "Telas, lógica e robôs dos 6 tipos") foram marcadas por esta etapa, com a referência.
+
+**Pendências com dono (nada fica para trás; juntadas das F0 a F6):**
+
+- [ ] **O dono joga (camada 7)**, os 6 tipos: é o teste que decide. Os números a ajustar estão nas seções de cada tipo.
+- [ ] Núcleo: o atributo da ficha não chega à tela (`PropsDaTela`). A lógica já aceita: a Força alarga a zona do Arrombar, a Agilidade a janela do Lock pick, a Percepção a do Cofre. Faltam a opção "O atributo ajuda" na Fechadura e no editor e a ficha em `PropsDaTela`/`FechaduraDoJogador`.
+- [ ] Núcleo: Mecanismo mostrar antes de jogar se a ficha tem a peça (hoje o host recusa no "venceu").
+- [ ] Núcleo: registro gravado das tentativas na página Jogos (hoje é o aviso).
+- [ ] Desenho da fechadura no mapa (cadeado, teclado, disco, selo) em `pixi/drawDoors.ts`.
+- [ ] Senha: travar por tempo ou por rodadas (campo novo, host e batalha).
+- [ ] Cofre: "Combinação do mestre" (o mestre escreve os números; um bilhete no mapa pode dá-la); pede decidir onde mora o segredo.
+- [ ] Arrombar: "Arrombar também" numa porta de outro tipo, e o "Cansa" tirar SP.
+- [ ] FORA DO ARTEFATO: juntar com a fechadura com segredo do pino (`client/src/player/PlayerLockPad.tsx`, `client/src/lib/pinLock.ts`); o teclado do pino pode usar o painel da Senha. Decide o dono.
+- [ ] `DoorState.fechadura` e `Pin.fechadura` têm o mesmo nome em objetos diferentes.
+- [ ] Leitor de tela: o aviso falado chega tarde nos jogos de reação (Lock pick, Cofre, Arrombar); nenhum tipo foi testado com leitor de verdade.
+- [ ] O render offline do som não passa pelo abafador de 4 kHz do app (no app sai um pouco mais escuro que o `.wav`).
+- [ ] Não passados no navegador: o arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo; o caso sem Lock pick, a quebra, o TRAVADO da Senha e o "Cansa" ficam nos testes de unidade do host.
+- [ ] Mecanismo: o foco do teclado poderia ir ao primeiro eixo quando a peça é pega.
+- [ ] Lock pick: o tremor usa um ease-out na animação inteira (o defeito que a Senha mediu e consertou); vale medir igual.
+- [ ] O relógio quase nunca pesa nos tipos com relógio (medianas de 2 a 16 s contra 45, 60 e 90 s): se o dono quiser pressão de tempo, basta baixar o `limiteMs`.
+- [ ] Fora do recorte: o projeto e2e (`tsconfig.e2e.json`) tem o TS2589 em `e2e/task-meio-termo-mesas.spec.ts:69`, de outra área.
