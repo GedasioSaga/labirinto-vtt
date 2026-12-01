@@ -34,6 +34,14 @@ const ALVO_MS = 5_000
 const TETO_MS = 15_000
 /** B7: o teto do mapa, em vezes o tempo das mesmas lutas sem ele (PLANO do balanceador §5.3). */
 const TETO_DO_MAPA = 1.4
+/**
+ * T0 (auditor do bloco 8): a faixa do controle. Os Marinheiros (`SISTEMA_DO_TESTE`) não têm alcance e ninguém anda, então
+ * com e sem o mapa é a mesma luta: a razão deles mede o viés da própria medida (a ordem, o JIT), não o mapa.
+ */
+const CONTROLE_MIN = 0.85
+const CONTROLE_MAX = 1.25
+/** A meta do §5 do PLANO do balanceador ("7 s ou menos"): só impressa, o portão é a razão. */
+const META_DO_MAPA_MS = 7_000
 const LUTAS = 100
 /** As lutas de aquecimento antes de medir (o JIT). */
 const AQUECIMENTO = 10
@@ -74,22 +82,36 @@ describe('tempo das 100 lutas', () => {
       { nome: 'Marinheiros (o 6×6 da B1)', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores: marinheiros, semente, opcoes: { ...OPCOES_DE_HOJE, mapa } }) },
       { nome: 'personas do laboratório', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_LABORATORIO, lutadores: personas, semente, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa }, catalogo: CONDICOES_DO_LABORATORIO }) },
     ]
-    const medir = (pedido: (semente: number, mapa: boolean) => PedidoDeLuta, mapa: boolean, lutas: number): { ms: number; rodadas: number } => {
-      const inicio = performance.now()
-      let rodadas = 0
-      for (let i = 0; i < lutas; i += 1) rodadas += lutaAutomatica(pedido(1 + i, mapa)).rodada
-      return { ms: performance.now() - inicio, rodadas }
+    type Medida = { ms: number; rodadas: number }
+    /**
+     * T0 (auditor do bloco 8): sem e com o mapa INTERCALADOS luta a luta, a ordem trocando a cada semente (sem/com,
+     * com/sem): a medida em blocos ("sem" sempre antes) dava ao "com" o JIT mais quente e saía ~20% a favor dele.
+     */
+    const medir = (pedido: (semente: number, mapa: boolean) => PedidoDeLuta, lutas: number): { sem: Medida; com: Medida } => {
+      const sem: Medida = { ms: 0, rodadas: 0 }
+      const com: Medida = { ms: 0, rodadas: 0 }
+      for (let i = 0; i < lutas; i += 1) {
+        for (const mapa of i % 2 === 0 ? [false, true] : [true, false]) {
+          const inicio = performance.now()
+          const rodadas = lutaAutomatica(pedido(1 + i, mapa)).rodada
+          const medida = mapa ? com : sem
+          medida.ms += performance.now() - inicio
+          medida.rodadas += rodadas
+        }
+      }
+      return { sem, com }
     }
     const razoes = casos.map(({ nome, pedido }) => {
       // O aquecimento (o JIT): sem ele, a primeira medida sai mais lenta só por ser a primeira.
-      medir(pedido, false, AQUECIMENTO)
-      medir(pedido, true, AQUECIMENTO)
-      const sem = medir(pedido, false, LUTAS)
-      const com = medir(pedido, true, LUTAS)
+      medir(pedido, AQUECIMENTO)
+      const { sem, com } = medir(pedido, LUTAS)
       const razao = com.ms / sem.ms
-      console.info(`[B7 desempenho] 100 lutas 6×6, ${nome}: sem mapa ${Math.round(sem.ms)} ms (${sem.rodadas} rodadas), com mapa ${Math.round(com.ms)} ms (${com.rodadas} rodadas): ${razao.toFixed(2)}× (teto ${TETO_DO_MAPA}×)`)
+      console.info(`[B7 desempenho] 100 lutas 6×6, ${nome}: sem mapa ${Math.round(sem.ms)} ms (${sem.rodadas} rodadas), com mapa ${Math.round(com.ms)} ms (${com.rodadas} rodadas): ${razao.toFixed(2)}× (teto ${TETO_DO_MAPA}×; meta da B7 ${META_DO_MAPA_MS} ms)`)
       return razao
     })
+    const [controle] = razoes
+    expect(controle, 'o controle (os Marinheiros não andam: com e sem o mapa é a mesma luta)').toBeGreaterThanOrEqual(CONTROLE_MIN)
+    expect(controle, 'o controle (os Marinheiros não andam: com e sem o mapa é a mesma luta)').toBeLessThanOrEqual(CONTROLE_MAX)
     expect(razoes.every((razao) => razao <= TETO_DO_MAPA)).toBe(true)
   })
 })
