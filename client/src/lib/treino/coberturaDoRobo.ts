@@ -75,7 +75,7 @@ export const PULOS_DO_ROBO: Readonly<Record<PuloDoRobo, string>> = {
   custoPerguntado: 'custo perguntado sem valor de partida: a tela começaria vazia, o robô não chuta quanto pagar',
   semAcao: 'sem ação que o robô leia na ficha: ele não sabe quando usar',
   custoQueDerruba: 'o custo em HP derrubaria quem usa',
-  reacaoQueNaoAnula: 'reação que não anula o golpe (metade, rolar o d20, ou o texto não diz): o robô só usa a que anula, a que devolve o golpe (o Devolve combinável), ou a que vale contra Overload e Surpresa',
+  reacaoQueNaoAnula: 'reação que não anula o golpe (metade, rolar o d20 na Simples, ou o texto não diz): o robô só usa a que anula, a que devolve o golpe (o Devolve combinável), ou a que vale contra Overload e Surpresa; a Esperta também rola o d20 da técnica quando ele vale mais que o d20 puro',
   curaQueNaoDevolve: 'cura que não devolve vida (só tira condições): o robô usa só a cura que devolve vida',
   curaComDano: 'cura que também dá dano: o robô não sabe se cura ou bate',
   ajudaComDano: 'ajuda com número de dano: o robô usa só a ajuda sem dano',
@@ -247,8 +247,12 @@ export const COBERTURA_DE_ONDE_A_FORMULA_LE = {
 export const COBERTURA_DO_LADO_DO_EFEITO = {
   inimigos: MOTOR,
   aliados: MOTOR,
-  /** A técnica sem dano que só tira condições do inimigo (o dissipar puro): não é cura de aliado nem golpe. */
-  dissipaSemDano: pula('tirar condições do inimigo sem dano (dissipar): o robô ainda não escolhe em quem dissipar'),
+  /**
+   * A técnica sem dano que só tira condições do inimigo (o dissipar puro): não é cura de aliado nem golpe. B9b: a Esperta
+   * a usa no inimigo de quem ela tira mais condições positivas (nunca em quem perderia uma negativa), pela opção do apoio
+   * (`dissipares` em `robo.ts`); a Simples não. O caso: lib/treino/roboEsperto.sobras.test.ts (1).
+   */
+  dissipaSemDano: pelaOpcao('estrategia'),
   /** Nº 9b: o selo do alvo com lado ("Pega em"); a store filtra em `seloNoAcerto`, o robô passa por ela. Caso: lib/batalha/seloComLado.test.ts (3). */
   seloComLado: MOTOR,
   /**
@@ -633,6 +637,9 @@ export const COBERTURA_DOS_PEDIDOS = {
   /**
    * B6: a técnica de reação antes do d20 (`tecnicaDaReacao`, a escolha única). B7b: o "reagir por perto" (`por`, o Aplauso
    * da May no lugar do aliado) também, só com o mapa ligado junto (o "perto" vem da casa; o caso: roboDaReacao.test.ts (4)).
+   * B9b, só a Esperta: a técnica que rola o d20 dela sai quando o dano esperado com o modificador da ficha é menor que o do
+   * d20 puro (`rolarValeMais`), e a técnica de SP não sai quando tiraria o SP do golpe que derruba alguém na próxima vez
+   * (`spLivreDaVaga` em robo.ts). Os casos: lib/treino/roboEsperto.sobras.test.ts (2) e (3).
    */
   tecnica: pelaOpcao('reacoes'),
   semDano: pula('passar sem dano: é decisão do mestre na mesa, a luta de teste não tem mestre'),

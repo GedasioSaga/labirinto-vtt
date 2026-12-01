@@ -27,6 +27,7 @@ import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { formulaDaCura, limpezaDe, respostasPadrao, seloDaMecanica } from '../batalha/mecanicasAMao'
+import { seloNegativo, selosQueALimpezaTira } from '../batalha/debuffs'
 import { passivasDe, passivasLigadas, type PassivaNaTira } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
 import { ehLembreteDaPreparacao } from '../batalha/preparacao'
@@ -296,13 +297,37 @@ function invocadoQueCaiLogo(inimigos: readonly Lutador[], invocados: ReadonlySet
   return maisFraco
 }
 
-/** B6: a ficha da vaga como a escolha da reação a lê (a vida de agora mede os 25% do golpe forte); `null` = sem ficha ou sem sistema. */
-function quemReage(vista: VistaDoRobo, vaga: VagaDaLuta): QuemReage | null {
+/**
+ * B6: a ficha da vaga como a escolha da reação a lê (a vida de agora mede os 25% do golpe forte); `null` = sem ficha ou
+ * sem sistema. B9b: o modificador do d20 puro e, com a Esperta, o SP livre (`spLivreDaVaga`).
+ */
+function quemReage(vista: VistaDoRobo, vaga: VagaDaLuta, opcoes?: OpcoesDoRobo, modificador?: number): QuemReage | null {
   const { sistema } = vista
   const personagem = vista.personagens.find((candidato) => candidato.id === vaga.personagemId)
   if (sistema === null || personagem === undefined) return null
   const recurso = recursoDeVida(sistema)
-  return { personagem, sistema, combate: vista.turnos.combate?.[personagem.id], vida: recurso === null ? null : vidaDoPersonagem(personagem, recurso) }
+  const lido: QuemReage = { personagem, sistema, combate: vista.turnos.combate?.[personagem.id], vida: recurso === null ? null : vidaDoPersonagem(personagem, recurso) }
+  if (modificador !== undefined) lido.modificador = modificador
+  const spLivre = opcoes?.estrategia === 'esperta' ? spLivreDaVaga(vista, vaga, personagem, sistema, opcoes) : undefined
+  if (spLivre !== undefined) lido.spLivre = spLivre
+  return lido
+}
+
+/**
+ * B9b (B6 item 2), a Esperta: o SP que a vaga pode gastar fora da vez sem perder o golpe que derruba alguém na próxima vez
+ * dela (o abate de `abateDaVez`, lido fora da vez como o contra-ataque): o SP de agora menos o custo desse golpe.
+ * `undefined` = nenhum abate, ou o golpe dele não custa SP.
+ */
+function spLivreDaVaga(vista: VistaDoRobo, vaga: VagaDaLuta, personagem: Personagem, sistema: SistemaDeRpg, opcoes: OpcoesDoRobo): number | undefined {
+  const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === vaga.tokenId)
+  const lida = carta === undefined ? null : lerACarta(vista, carta, () => null, opcoes)
+  const golpe = lida === null ? undefined : abateDaVez(lida.vez, lida.sugestao)?.golpes[0]
+  if (lida === null || golpe === undefined) return undefined
+  const tecnica = lida.vez.menus.flatMap((menu) => menu.tecnicas).find((candidata) => candidata.cartao.id === golpe.cartaoId)
+  const custo = tecnica?.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
+  const recursoSp = sistema.recursos.find((recurso) => recurso.tom === 'energia' && recurso.atualEMaximo === true)
+  const sp = recursoSp === undefined ? null : vidaDoPersonagem(personagem, recursoSp)
+  return custo <= 0 || sp === null ? undefined : sp.atual - custo
 }
 
 /**
@@ -321,7 +346,7 @@ function reacaoPendente(vista: VistaDoRobo, opcoes: OpcoesDoRobo): PedidoDeReaca
       const dela = vista.vagas.find((outra) => outra.tokenId === tokenId)
       return dela === undefined ? null : quemReage(vista, dela)
     }
-    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId, opcoes), porPerto)
+    const escolhas = escolhasDoRobo(opcoes, () => quemReage(vista, vaga, opcoes, modificador), (atacanteTokenId) => melhorGolpeDoContra(vista, vaga.tokenId, atacanteTokenId, opcoes), porPerto)
     const pedido = reacaoDoRobo(vista.turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', modificador, vista.turnos.selos, escolhas)
     if (pedido !== null) return pedido
   }
@@ -356,8 +381,8 @@ function utilizavel(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: Sis
   return legivel(tecnica) && tecnica.motivo === null && !custoQueDerruba(tecnica, personagem, sistema)
 }
 
-/** Para que o robô usa a técnica: curar o lado dele, ajudar (Buff), enfraquecer sem dano (Debuff) ou bater. */
-type PapelDaTecnica = 'cura' | 'ajuda' | 'debuff' | 'golpe'
+/** Para que o robô usa a técnica: curar o lado dele, ajudar (Buff), enfraquecer sem dano (Debuff), dissipar (B9b, a Esperta) ou bater. */
+type PapelDaTecnica = 'cura' | 'ajuda' | 'debuff' | 'dissipa' | 'golpe'
 
 /** Sem número de dano: a de suporte ("-") ou o campo que a conta não lê (vazio). */
 function semNumero(tecnica: TecnicaNoMenu): boolean {
@@ -379,15 +404,21 @@ function ehDeAjuda(tecnica: TecnicaNoMenu): boolean {
 function papelDaTecnica(tecnica: TecnicaNoMenu, esperta = false): PapelDaTecnica | null {
   const limpeza = limpezaDe(tecnica.cartao)
   // L4 (EMQ): a montada que cura ou tira condições também no inimigo (o Choque Térmico) é golpe quando dá dano: o motor
-  // põe cada efeito no lado dele. Sem dano (o dissipar puro no inimigo), o robô ainda não usa: ela não é cura de aliado.
+  // põe cada efeito no lado dele. Sem dano (o dissipar puro no inimigo), só a Esperta usa (B9b, `dissipares`): a Simples não.
   const limpaNoInimigo = limpeza !== null && (limpeza.ladoDaCura !== undefined || limpeza.ladoDoTira !== undefined)
-  if (limpaNoInimigo) return tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo' ? 'golpe' : null
+  if (limpaNoInimigo && (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo')) return 'golpe'
+  if (limpaNoInimigo) return esperta && dissipaPuro(limpeza) ? 'dissipa' : null
   if (limpeza !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
   // B9 (g), a Esperta: o Buff com número de dano que mira inimigo (o Tipo Buff de texto, ou a montada que não vale "em si"
   // nem "nos aliados") vira golpe, com o selo que a mira manda (`pedidoDaTecnica`). A montada em si ou nos aliados segue de fora.
   if (ehDeAjuda(tecnica)) return semNumero(tecnica) ? 'ajuda' : esperta && buffQueMiraInimigo(tecnica) ? 'golpe' : null
   if (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo') return 'golpe'
   return tecnica.tipo.tipo === 'debuff' && semNumero(tecnica) ? 'debuff' : null
+}
+
+/** B9b (EMQ): o dissipar puro: só tira condições, e tira no inimigo (sem a cura, que pegaria nele também). */
+function dissipaPuro(limpeza: NonNullable<ReturnType<typeof limpezaDe>>): boolean {
+  return limpeza.ladoDaCura === undefined && limpeza.ladoDoTira !== undefined && limpeza.ladoDoTira !== 'aliados'
 }
 
 /** B9 (g): a técnica de ajuda que pode mirar inimigo: a montada que não vale "em si" nem "nos aliados", ou a de texto (Tipo Buff). */
@@ -1032,6 +1063,32 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
 }
 
 /**
+ * B9b (EMQ, L4 do laboratório), a Esperta: o dissipar puro (sem dano, só tira condições do inimigo) no inimigo de quem ele
+ * tira mais condições positivas (empate: o que mais bate), e nunca em quem perderia uma negativa. A que custa o golpe sai
+ * só quando a vez pode trocar o golpe por preparo (sem abate). Com o mapa, pelo mesmo caminho do Debuff sem dano.
+ */
+function dissipares(vez: VezDoRobo): PedidoDeAcao[] {
+  const { personagem, sistema, turnos } = vez
+  const preparo = preparoDaVez(vez)
+  const lista: PedidoDeAcao[] = []
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, true) !== 'dissipa') continue
+    if (custaOGolpe(tecnica.acao) && !preparo) continue
+    const tira = limpezaDe(tecnica.cartao)?.tira
+    const positivasQueSaem = (lutador: Lutador): number => {
+      const saem = selosQueALimpezaTira(turnos.selos, lutador.vaga.tokenId, tira)
+      return saem.some(seloNegativo) ? 0 : saem.length
+    }
+    const comoAlvo = vez.inimigos.map((lutador) => ({ lutador, saem: positivasQueSaem(lutador), bate: golpeMaisForteDaFicha(lutador.copia) })).filter((visto) => visto.saem > 0)
+    const alvo = comoAlvo.sort((a, b) => b.saem - a.saem || b.bate - a.bate)[0]?.lutador
+    if (alvo === undefined) continue
+    const pedido = debuffNoMapa(vez, tecnica, alvo, (alvos) => pedidoDaTecnica(tecnica, sistema, null, alvos, false))
+    if (pedido !== null) lista.push(pedido)
+  }
+  return lista
+}
+
+/**
  * B7 (`mapa`; vem da B5b): o Debuff sem dano no mapa. A área (a Granada de Clarão, "raio 2 num ponto") cai na colocação que
  * pega mais inimigos, com o centro (o `ponto` na casa de um inimigo) e a direção, pelo mesmo `golpeDaqui` dos golpes; o de
  * alvo escolhido sai só com o alvo no alcance. Sem mapa, no alvo, como antes. `null` = não alcança da casa de agora.
@@ -1252,7 +1309,9 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const reviveres = revives(vez)
   const curasDaVez = opcoes.cura ? curas(vez) : []
   const ajudasDaVez = !ultimo && opcoes.apoio ? ajudas(vez, golpes.length > 0) : []
-  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...ajudasDaVez]
+  // B9b (EMQ): o dissipar puro, só a Esperta, pela opção do apoio.
+  const dissiparesDaVez = !ultimo && opcoes.apoio && opcoes.estrategia === 'esperta' ? dissipares(vez) : []
+  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...dissiparesDaVez, ...ajudasDaVez]
   // B7c (b): o apoio (reviver, curar, ajudar) no aliado vem antes do andar até o inimigo: fica onde alcança, ou anda até lá.
   const apoio = vez.mapa === null ? null : andarDoApoio(vez, [...reviveres, ...curasDaVez, ...ajudasDaVez])
   // L7 (MOV): nada alcança daqui: o salto até a casa de onde o melhor golpe alcança vem antes do golpe, e no lugar do andar.
@@ -1621,18 +1680,39 @@ export function jogadaDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
  * mostra o mesmo que o robô segue. O que muda na luta (o SP curto, a recarga,
  * a ação gasta) não entra: isso é o `motivo` do menu, na hora.
  */
-export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): string | null {
+export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg, esperta = false): string | null {
   if (tecnica.acao === 'passiva') return null
-  const pulo = puloDaTecnica(tecnica, personagem, sistema)
+  const pulo = puloDaTecnica(tecnica, personagem, sistema, esperta)
   return pulo === null ? null : PULOS_DO_ROBO[pulo]
 }
+
+/**
+ * B9b (sobra 2 da B4): o motivo conhecido do robô para a técnica que ele usa e nunca saiu nas lutas (a regra que a deixa
+ * para trás), pelo papel dela; `null` = sem motivo próprio (a tela diz só "nunca usada em N lutas").
+ */
+export function porQueNuncaSai(tecnica: TecnicaNoMenu, esperta = false): string | null {
+  if (tecnica.tipo.tipo === 'reacao') return PORQUE_DA_REACAO
+  switch (papelDaTecnica(tecnica, esperta)) {
+    case 'golpe':
+      return 'o golpe de mais dano sempre ganhou dela'
+    case 'cura':
+      return `a cura só sai com alguém do lado abaixo de ${Math.round(VIDA_QUE_PEDE_CURA * 100)}% da vida`
+    case 'dissipa':
+      return 'nenhum inimigo teve condição positiva que ela tira'
+    default:
+      return null
+  }
+}
+
+/** B9b: o motivo da técnica de reação que nunca saiu (a regra de `tecnicaDaReacao`). */
+const PORQUE_DA_REACAO = 'a reação só sai no golpe que tira 25% da vida de agora ou mais'
 
 /**
  * B4: as opções do menu que ligam a técnica que o robô usa na vez (a cura em `cura`; o Buff e o Debuff sem dano em
  * `apoio`; B5: o reviver em `reviver`, o custo perguntado em `custoPerguntado`); vazio = o golpe, que sai sempre. O "nunca
  * usada" da tela diz a primeira desligada.
  */
-export function opcoesDaTecnica(tecnica: TecnicaNoMenu): (keyof OpcoesDoRobo)[] {
+export function opcoesDaTecnica(tecnica: TecnicaNoMenu, esperta = false): (keyof OpcoesDoRobo)[] {
   // B5: a de custo perguntado (com valor de partida) sai só com `custoPerguntado`, além da opção do papel dela.
   const opcoes: (keyof OpcoesDoRobo)[] = tecnica.custo.tipo === 'pergunta' ? ['custoPerguntado'] : []
   // B6: a técnica só de reação sai no lugar do d20, pela opção `reacoes`.
@@ -1641,9 +1721,9 @@ export function opcoesDaTecnica(tecnica: TecnicaNoMenu): (keyof OpcoesDoRobo)[] 
   if (temReviver(tecnica.cartao)) return [...opcoes, 'reviver']
   // L7 (MOV): o salto até a casa escolhida só sai com o mapa (`saltoDaVez`).
   if (saltoDaTecnica(tecnica.cartao) !== null) return [...opcoes, 'mapa']
-  const papel = papelDaTecnica(tecnica)
+  const papel = papelDaTecnica(tecnica, esperta)
   if (papel === 'cura') return [...opcoes, 'cura']
-  return papel === 'ajuda' || papel === 'debuff' ? [...opcoes, 'apoio'] : opcoes
+  return papel === 'ajuda' || papel === 'debuff' || papel === 'dissipa' ? [...opcoes, 'apoio'] : opcoes
 }
 
 /**
@@ -1662,19 +1742,20 @@ export function usoDoItemNoRobo(tecnica: TecnicaNoMenu, personagem: Personagem, 
 }
 
 /** A linha de `PULOS_DO_ROBO` da técnica, na ordem em que o robô confere (`legivel`, `custoQueDerruba`, `papelDaTecnica`, `curas`). */
-function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg): PuloDoRobo | null {
+function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: SistemaDeRpg, esperta = false): PuloDoRobo | null {
   if (tecnica.cartao.aMao === true) return 'aMao'
   // B5: com valor de partida, o custo perguntado sai pela opção `custoPerguntado` (`comOCustoDePartida`); sem ele, de fora.
   if (tecnica.custo.tipo === 'pergunta' && tecnica.custo.sugestao === null) return 'custoPerguntado'
   if (tecnica.acao === null) return 'semAcao'
   if (custoQueDerruba(tecnica, personagem, sistema)) return 'custoQueDerruba'
   // B6: a só de reação nunca sai na vez; no lugar do d20, a que anula ou vale contra Overload e Surpresa (`roboDaReacao.ts`).
-  if (tecnica.tipo.tipo === 'reacao') return reacaoQueORoboUsa(tecnica.cartao, tecnica.overload) ? null : 'reacaoQueNaoAnula'
+  if (tecnica.tipo.tipo === 'reacao') return reacaoQueORoboUsa(tecnica.cartao, tecnica.overload, esperta) ? null : 'reacaoQueNaoAnula'
   // B5: o reviver não tem papel de golpe nem de cura: vai no aliado caído (`revives`, opção `reviver`).
   if (temReviver(tecnica.cartao)) return null
   // L7 (MOV): o salto até a casa escolhida vai antes do golpe que não alcança (`saltoDaVez`, opção `mapa`).
   if (saltoDaTecnica(tecnica.cartao) !== null) return null
-  const papel = papelDaTecnica(tecnica)
+  // B9b (i): a Esperta usa o Buff com dano que mira inimigo (golpe) e o dissipar puro.
+  const papel = papelDaTecnica(tecnica, esperta)
   if (papel === 'cura') {
     // A cura de fora da luta: sem carga guardada e sem selo somando, como no começo da luta (o mesmo corte de `curas`).
     const quanto = quantoCura(tecnica, { personagem, sistema, combate: undefined, bonus: bonusDaBatalha(undefined, '') })

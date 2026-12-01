@@ -1,8 +1,8 @@
 import type { EscolhasDaReacao } from '../arena/reacaoDoBoneco'
 import type { AlvoDoGolpe, CombateDoPersonagem, GolpeDaBatalha, SaidaDaTecnica } from '../batalha/combate'
 import { reacaoAMaoDe, reageContraOverload, reageContraSurpresa } from '../batalha/mecanicasAMao'
-import { fatorDaSaida } from '../batalha/reacao'
-import { reacoesParaOAlvo, reacoesPorPerto, saidasDaTecnica, type PedidoDeTecnica } from '../batalha/reacaoComTecnica'
+import { fatorDaSaida, saidasPossiveis } from '../batalha/reacao'
+import { reacoesParaOAlvo, reacoesPorPerto, saidasDaTecnica, type PedidoDeTecnica, type ReacaoComTecnica } from '../batalha/reacaoComTecnica'
 import { lerTipo, modoDaReacao } from '../batalha/tiposDaHabilidade'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
@@ -21,8 +21,10 @@ import type { OpcoesDoRobo } from './opcoesDoRobo'
  * A escolha da técnica mora numa função só (`tecnicaDaReacao`); a L3 do laboratório somou a defesa combinada em
  * `saidaDoRobo`: a técnica que devolve em quem atacou (o Devolve o golpe combinável) também sai no golpe forte, e o d20 da
  * técnica que devolve conta como a metade.
- * O robô usa a saída que a ficha diz (a lida do texto, ou as da tabela); a do texto que não diz ("escolher") e a que
- * rola o d20 com a técnica ficam de fora (`saidaDoRobo`). Puro: sem store.
+ * O robô usa a saída que a ficha diz (a lida do texto, ou as da tabela); a do texto que não diz ("escolher") fica de
+ * fora (`saidaDoRobo`). B9b, só a Esperta: a técnica que rola o d20 dela (o Aparar, "anula com 15") sai quando o dano
+ * esperado com o modificador da ficha é menor que o do d20 puro (`rolarValeMais`), e a técnica de SP não sai quando
+ * deixaria sem o SP do golpe que derruba alguém na próxima vez (`QuemReage.spLivre`). Puro: sem store.
  */
 
 /** O golpe que tira esta parte da vida de agora (25%) ou mais pede a técnica que anula. */
@@ -37,6 +39,41 @@ export interface QuemReage {
   combate: CombateDoPersonagem | undefined
   /** `null` = sem vida legível (a técnica do golpe forte não sai: não há como medir os 25%). */
   vida: VidaDaFicha | null
+  /** B9b (B6 item 1): o modificador do d20 puro desta vaga (os selos de agora); ausente = 0. */
+  modificador?: number
+  /**
+   * B9b (B6 item 2), só a Esperta: o SP que a reação pode gastar sem tirar o do golpe que derruba alguém na próxima vez
+   * (o SP de agora menos o custo desse golpe). Ausente = nenhum golpe a guardar.
+   */
+  spLivre?: number
+}
+
+/** B9b (B6 item 1): a parte do dano que fica, na média dos 20 lados do dado, com o d20 puro (o boneco toma a melhor saída). */
+function ficaNoD20(modificador: number): number {
+  let soma = 0
+  for (let d20 = 1; d20 <= LADOS_DO_D20; d20 += 1) soma += fatorDaSaida(saidasPossiveis(d20, d20 + modificador)[0] ?? 'cheio')
+  return soma / LADOS_DO_D20
+}
+
+/** B9b (B6 item 1): a mesma média com o d20 da técnica: o total `anulaCom` ou mais anula; abaixo, o 1 é crítico e o resto toma inteiro (a regra do host). */
+function ficaNoRolar(modificador: number, anulaCom: number): number {
+  let soma = 0
+  for (let d20 = 1; d20 <= LADOS_DO_D20; d20 += 1) soma += d20 + modificador >= anulaCom ? 0 : fatorDaSaida(d20 === 1 ? 'critico' : 'cheio')
+  return soma / LADOS_DO_D20
+}
+
+const LADOS_DO_D20 = 20
+
+/** B9b (B6 item 1), a Esperta: rolar o d20 da técnica deixa passar menos dano, na média, que o d20 puro desta vaga. */
+export function rolarValeMais(rolagem: NonNullable<ReacaoComTecnica['rolagemDaTabela']>, modificadorDoD20: number): boolean {
+  return ficaNoRolar(rolagem.modificador, rolagem.anulaCom) < ficaNoD20(modificadorDoD20)
+}
+
+/** B9b (B6 item 2), a Esperta: a técnica de SP que tiraria o SP do golpe que derruba, num golpe que não derruba quem reage. */
+function gastaOSpDoAbate(reacao: ReacaoComTecnica, quem: QuemReage, dano: number | null): boolean {
+  const { custo } = reacao
+  if (quem.spLivre === undefined || custo.tipo !== 'valor' || custo.recurso !== 'sp' || custo.valor <= quem.spLivre) return false
+  return dano !== null && quem.vida !== null && dano < quem.vida.atual
 }
 
 /** A parte do dano que chega e fica em quem reage com a saída (0 = anula); `null` = o robô não sabe (rolar, ou o texto não diz). */
@@ -92,10 +129,11 @@ export function saidaDoRobo(cartao: CartaoDaFicha, contraOverloadOuSurpresa: boo
  * A técnica de reação que o robô usa em algum golpe (a tela "O que ficou de fora" lê daqui, B4): a que anula, ou a que vale
  * contra Overload ou Surpresa e segura alguma parte. `overload` = a leitura da técnica (`TecnicaNoMenu.overload`).
  */
-export function reacaoQueORoboUsa(cartao: CartaoDaFicha, overload: boolean): boolean {
+export function reacaoQueORoboUsa(cartao: CartaoDaFicha, overload: boolean, esperta = false): boolean {
   if (!lerTipo(cartao).tambemReacao) return false
   const valeContra = overload || reageContraOverload(cartao) || reageContraSurpresa(cartao)
-  return saidaDoRobo(cartao, valeContra) !== null
+  // B9b (B6 item 1): a Esperta usa a que rola o d20 dela quando vale mais que o d20 puro (a conta é na hora).
+  return saidaDoRobo(cartao, valeContra) !== null || (esperta && reacaoAMaoDe(cartao)?.rolagem !== undefined)
 }
 
 /**
@@ -103,14 +141,17 @@ export function reacaoQueORoboUsa(cartao: CartaoDaFicha, overload: boolean): boo
  * d20, ou `null` (o d20 de sempre; no Overload e na Surpresa, receber o golpe). Só a técnica sem motivo (recarga, usos,
  * Overload já usado, SP que não paga) e de custo lido na ficha.
  */
-export function tecnicaDaReacao(golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, quem: QuemReage, porPerto?: (tokenId: string) => QuemReage | null): PedidoDeTecnica | null {
+export function tecnicaDaReacao(golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, quem: QuemReage, porPerto?: (tokenId: string) => QuemReage | null, esperta = false): PedidoDeTecnica | null {
   const contraOverload = golpe.overload === true
   const contraSurpresa = golpe.surpresa === true
   const especial = contraOverload || contraSurpresa
   if (!especial && (alvo.dano === null || quem.vida === null || alvo.dano < quem.vida.atual * PARTE_DA_VIDA_QUE_PEDE_A_TECNICA)) return null
   for (const reacao of reacoesParaOAlvo(alvo, quem.personagem, quem.sistema, quem.combate, contraOverload, contraSurpresa)) {
     if (reacao.motivo !== null || reacao.custo.tipo === 'pergunta' || (!especial && reacao.overload)) continue
-    const saida = saidaDoRobo(reacao.cartao, especial)
+    if (esperta && gastaOSpDoAbate(reacao, quem, alvo.dano)) continue
+    const { rolagemDaTabela } = reacao
+    const rola = esperta && rolagemDaTabela !== undefined && rolarValeMais(rolagemDaTabela, quem.modificador ?? 0)
+    const saida = saidaDoRobo(reacao.cartao, especial) ?? (rola ? 'rolar' : null)
     if (saida === null) continue
     const pedido: PedidoDeTecnica = { tipo: 'tecnica', golpeId: golpe.id, tokenId: alvo.tokenId, cartaoId: reacao.cartao.id, saida, custo: null }
     if (reacao.seloNoAtacante !== null) pedido.seloNoAtacante = reacao.seloNoAtacante
@@ -144,14 +185,14 @@ export function contraVale(danoQueChega: number | null, melhorGolpe: number): bo
  * boneco, letra por letra). `quem` e `melhorGolpe` só são lidos quando um golpe espera por ela (o robô monta isso em
  * `robo.ts`: o melhor golpe do contra é o da vez dele, fora da vez).
  */
-export function escolhasDoRobo(opcoes: Pick<OpcoesDoRobo, 'reacoes' | 'contraAtaque' | 'mapa'>, quem: () => QuemReage | null, melhorGolpe: (atacanteTokenId: string) => number, porPerto?: (tokenId: string) => QuemReage | null): EscolhasDaReacao | null {
+export function escolhasDoRobo(opcoes: Pick<OpcoesDoRobo, 'reacoes' | 'contraAtaque' | 'mapa'> & Partial<Pick<OpcoesDoRobo, 'estrategia'>>, quem: () => QuemReage | null, melhorGolpe: (atacanteTokenId: string) => number, porPerto?: (tokenId: string) => QuemReage | null): EscolhasDaReacao | null {
   if (!opcoes.reacoes && !opcoes.contraAtaque) return null
   return {
     tecnica: (golpe, alvo) => {
       if (!opcoes.reacoes) return null
       const lido = quem()
       // B7b: o "reagir por perto" precisa do "perto" do mapa.
-      return lido === null ? null : tecnicaDaReacao(golpe, alvo, lido, opcoes.mapa ? porPerto : undefined)
+      return lido === null ? null : tecnicaDaReacao(golpe, alvo, lido, opcoes.mapa ? porPerto : undefined, opcoes.estrategia === 'esperta')
     },
     contra: (golpe, alvo) => opcoes.contraAtaque && contraVale(alvo.dano, melhorGolpe(golpe.atacanteTokenId)),
   }
