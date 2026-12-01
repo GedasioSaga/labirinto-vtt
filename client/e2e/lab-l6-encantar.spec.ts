@@ -3,7 +3,7 @@
 // do lado de quem pôs até o prazo); na vez da Rosa, a mira do Tiro Certeiro acende o Brakka, o antigo colega, e a Yume,
 // agora do lado dela, sai da lista. Nenhum setState: o disco é de mentira (helpers/laboratorio.ts).
 import { test, expect, type Page } from '@playwright/test'
-import { abrirArenaDoLaboratorio, arrastarFicha, palcoDaArena } from './helpers/laboratorio'
+import { abrirArenaDoLaboratorio, arrastarFicha, casaNaTela, palcoDaArena } from './helpers/laboratorio'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -26,6 +26,7 @@ test('na Arena, a Yume encanta a Rosa, e a mira dela acende o Brakka e não a Yu
   await botaoDoRegistro.click()
   await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
   const registro = page.getByRole('list', { name: 'Registro da batalha' })
+  await registroAcimaDaGrade(page)
 
   await vezDe(page, 'Yume Encantadora')
   await page.getByRole('list', { name: 'Ações de Yume Encantadora' }).getByRole('button', { name: /^Habilidades/ }).click()
@@ -42,8 +43,30 @@ test('na Arena, a Yume encanta a Rosa, e a mira dela acende o Brakka e não a Yu
   await expect(page.getByRole('checkbox', { name: /Brakka/ })).toHaveCount(1)
   await expect(page.getByRole('checkbox', { name: /Yume/ })).toHaveCount(0)
   await page.waitForTimeout(1500)
+  await registroAcimaDaGrade(page)
   await page.screenshot({ path: `${PROVAS}/L6-03-rosa-encantada-mira-o-brakka-1280.png` })
 })
+
+/**
+ * T0 (auditor do bloco 8, print L6-03): o Registro aberto é uma faixa de cima que acaba ACIMA da 1ª fileira da grade (a
+ * grade é enquadrada de novo abaixo dele), e não cobre mais as fileiras de cima nem a pílula ENCANTADO da Rosa.
+ */
+async function registroAcimaDaGrade(page: Page): Promise<void> {
+  const caixaDoRegistro = page.locator('.bt-faixa__registro')
+  await expect
+    .poll(
+      async () => {
+        const caixa = await caixaDoRegistro.boundingBox()
+        const linha0 = await casaNaTela(page, { col: 0, row: 0 })
+        const linha1 = await casaNaTela(page, { col: 0, row: 1 })
+        if (caixa === null) return 'o Registro está fechado'
+        const topoDaGrade = linha0.y - (linha1.y - linha0.y) / 2
+        return caixa.y + caixa.height <= topoDaGrade ? 'acima' : `o Registro acaba em ${Math.round(caixa.y + caixa.height)} px, a grade começa em ${Math.round(topoDaGrade)} px`
+      },
+      { timeout: 5_000 },
+    )
+    .toBe('acima')
+}
 
 /** Passa a vez (o botão do mestre) até chegar a de `nome`: a ordem da Arena sai do sorteio. */
 async function vezDe(page: Page, nome: string): Promise<void> {

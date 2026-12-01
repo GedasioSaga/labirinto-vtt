@@ -65,6 +65,11 @@ export interface OpcoesDoPalco {
 export interface PalcoPixiDaArena {
   /** As props mudaram: redesenha (antes de pronto, só guarda para a montagem). */
   atualizar: () => void
+  /**
+   * O que flutua sobre o palco mudou (o Registro abriu ou fechou, T0 do auditor do bloco 8): enquadra a grade de novo na
+   * parte livre. A câmera que o mestre mexeu (pan ou zoom) fica onde ele deixou.
+   */
+  reenquadrar: () => void
   /** Onde a ficha está na tela, em px da janela; `null` antes de pronto, depois de destruído ou ficha desconhecida. */
   readonly consulta: ConsultaDaFicha
   destruir: () => void
@@ -106,6 +111,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
   let destruido = false
   let desmontar: (() => void) | null = null
   let atualizarMontado: (() => void) | null = null
+  let reenquadrarMontado: (() => void) | null = null
   let consultaMontada: ConsultaDaFicha | null = null
 
   const montar = () => {
@@ -310,6 +316,9 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       desenharJudge()
     }
     atualizarMontado = atualizar
+    reenquadrarMontado = () => {
+      if (!cameraMexida) enquadrar()
+    }
 
     // ── Consulta (a mira e os efeitos) ──
     consultaMontada = (tokenId) => {
@@ -516,6 +525,9 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
     atualizar: () => {
       if (!destruido) atualizarMontado?.()
     },
+    reenquadrar: () => {
+      if (!destruido) reenquadrarMontado?.()
+    },
     consulta: (tokenId) => consultaMontada?.(tokenId) ?? null,
     destruir: () => {
       if (destruido) return
@@ -523,6 +535,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       desmontar?.()
       desmontar = null
       atualizarMontado = null
+      reenquadrarMontado = null
       consultaMontada = null
     },
   }

@@ -353,6 +353,10 @@
 .ar-tela:not(:has(.pp-batalha-lembretes)):not(:has(.ar-pendencias:not(.ar-pendencias--bando) > .ar-pendencias__rolo:not(:empty))) .pp-batalha-menu:has(> .bt-secao) {
   top: calc(var(--ar-barra) + 10px);
 }
+/* T0 (auditor do bloco 8, print L6-03): na Arena o Registro aberto é uma faixa de cima de altura FIXA (4 linhas a 800 px),
+   logo abaixo da ordem: o palco a soma à faixa e enquadra a grade abaixo dela (PalcoDaArena.tsx), então ela não cobre o
+   mapa. Altura fixa, e não só um teto: uma linha nova da batalha não muda a parte livre nem mexe na grade. */
+.ar-tela .pp-batalha-faixa .bt-faixa__registro { height: min(20vh, 150px); max-height: none; }
 /* S0 (sobras do fechamento 4): com o Registro aberto, o menu da vez normal (as tiras; a lista e a mira, de 46vw) fica na
    mesma coluna livre e não passa mais por baixo dele. Fechado, as tiras e a mira voltam à largura de sempre. */
 .ar-tela:has(.bt-faixa__registro) .pp-batalha-menu > .bt-vez { width: min(clamp(280px, 34vw, 470px), max(280px, 50vw - 442px)); }
