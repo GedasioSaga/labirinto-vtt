@@ -156,3 +156,51 @@ Testes: `logica.test.ts` (10; visto vermelho antes, 10 de 10), `giro.test.ts` (9
 - [ ] O som "solto" sozinho é baixo (-38 LUFS): só a catraca perdendo força, de propósito; ouvir.
 - [ ] Teclado: a ordem de Tab é placa, bandeja, ações; pegar na bandeja e voltar à placa pede Shift+Tab. Levar o foco ao primeiro eixo ao pegar a peça seria melhor.
 - [ ] Gráfico como imagem: as provas têm o CSV e as propriedades em teste, sem um desenho do gráfico.
+
+## Tipo 1: Lock pick (F1, feito em 30/11/2026)
+
+**O jogo.** Os pinos sobem um por vez enquanto o jogador SEGURA (mouse, dedo ou Espaço; Enter com o foco no botão). Cada pino tem um ponto escondido: ao chegar lá ele estala (som), brilha e o botão diz "Solte!". Soltar no ponto trava o pino; soltar antes devolve o pino sem castigo; passar do ponto derruba o pino e gasta uma folga do lock pick. Sem folga, a tentativa falha (o host sorteia a quebra, núcleo). O relógio começa no primeiro toque.
+
+| | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Pinos | 3 | 4 | 5 |
+| Tempo no ponto (a janela) | 440 ms | 288 ms | 259 ms |
+| Folgas | 4 | 3 | 4 |
+| Relógio | 45 s | 60 s | 90 s |
+| Velocidade do pino (curso/s, ±12% por pino) | 0,5 | 0,6 | 0,7 |
+
+O ponto de cada pino sai da semente, entre 40% e 74% do curso. Arquivos: `client/src/fechaduras/lockpick/` (`logica.ts`, `robo.ts`, `Tela.tsx`, `lockpick.css`, `som.ts`, `logica.test.ts`), `client/e2e/fechadura-lockpick.spec.ts`, `docs/design/fechaduras/lockpick/gerar-provas.mts` e `provas/`.
+
+**Provas (as 7 camadas do teste de jogos):**
+
+1. **Robô de gente** (200 partidas por dificuldade, semente 3011; reação ~250 ms, desvio 50, piso 150, e hesitação de 150 a 400 ms em 12% das solturas): Fácil **100%** (média 6,0 s, 3,3 toques), Normal **72,5%** (8,7 s, 5,1 toques), Difícil **34,5%** (11,4 s, 6,7 toques). Metas: >= 90%, 60-80%, 25-45%. Cobrado em `logica.test.ts` e no `registro.test.ts`. Teste visto vermelho antes: `Tests 17 failed | 1 passed (18)`.
+2. **Gráfico a cada 0,1 s** sem tela: `provas/grafico-{facil,normal,dificil}.svg` (e `.png`) e `provas/estado-normal.json`. Em teste, 30 partidas por dificuldade: amostra de 0,1 em 0,1 s; subindo, o pino nunca passa do fim do ponto; altura entre 0 e 1; folgas nunca passam do máximo nem voltam; pino travado não destrava; subindo, a altura só cresce; falhou por folga = gastou todas; abriu = todos travados; relógio nunca passa do limite.
+3. **Folha de contato**: `provas/folha-de-contato.png`, 16 quadros com o tempo embaixo (relógio da página parado com `page.clock`, quadro a quadro).
+4. **Som** (render offline, `provas/som-do-lock-pick.wav`, 8,2 s, 48 kHz; `provas/som.json`): LUFS integrado **-22,6**, pico verdadeiro **-2,8 dBTP**, **0 cliques**, **0 cortes**. Medir não é ouvir.
+5. **Travada** (tempo real, Edge, 3 toques na Normal; `provas/travada.json`): tarefa longa máxima **0 ms**, p95 do quadro **16,8 ms**, INP 24 a 32 ms.
+6. **Prints a 1280x800**: `provas/layout-1-inicio-1280.png`, `layout-2-no-ponto-1280.png`, `layout-3-passou-do-ponto-1280.png`.
+7. **Jornada só de gestos** (verde): a Bia, com o Lock pick na mochila, numa porta Fácil, segura e solta no "Solte!" até a porta abrir; o host confere e o mestre lê "Bia abriu a porta. Lock pick, Fácil.". Vista VERMELHA antes da tela de verdade: `Error: a tela do lock pick deveria ter o botão de segurar` (`element(s) not found`, spec:109). **O dono joga por último**: é rascunho.
+
+**Decisões do Claude (F1):**
+
+1. O ponto é escondido e se SENTE (estalo, brilho, "Solte!"): jogo de reação, não de mira. A janela é em tempo (ms no ponto), igual em todo pino da dificuldade.
+2. Soltar cedo não custa folga; só passar do ponto custa.
+3. Segurar depois de o pino cair não ergue de novo: solte e aperte (evita subir sem querer).
+4. O relógio começa no primeiro toque (dá tempo de ler a dica).
+5. O aviso do ponto entra sem transição (um fade atrasaria o sinal de um jogo de reação); só a saída é suave. Tremor de 1,5 px no estalo e de 3 px no escorregão, desligados com movimento reduzido.
+6. O estalo fica abaixo do abafador de 4 kHz do app (`lib/sons/contexto.ts`).
+7. A tela avisa a moldura 0,7 s depois do último pino ou da última folga, para ver o trinco recolher e ouvir o fim.
+
+**Ficou (nada fica para trás):**
+
+- [ ] Agilidade da ficha: a lógica já alarga a janela (`alargar`, até +25%, testado), mas o núcleo não passa a ficha à tela e a porta não tem a opção "A Agilidade ajuda". Pede o núcleo: campo na `Fechadura`, editor e a ficha em `PropsDaTela` (o mesmo caminho da Força do Arrombar).
+- [ ] "Testar a fechadura" do mestre com a tela de verdade não foi passado no navegador; só o lado do jogador está na jornada.
+- [ ] Sem Lock pick (recusa "Você precisa de um Lock pick na mochila."): é do núcleo e está só em `net/fechaduraNoHost.test.ts`, não na jornada do tipo.
+- [ ] A quebra do lock pick ao falhar (sorteio do host) não está na jornada: a porta da prova tem `quebra: false`.
+- [ ] O relógio quase nunca pesa: o robô leva de 6 a 11 s em média contra 45/60/90 s (as metas do plano). Para pressão de tempo, baixar o `limiteMs` (só número).
+- [ ] O Playwright em tempo real não acerta a janela da Normal (na medida, 3 toques deram 3 folgas); a jornada usa a Fácil (440 ms). A Normal pede reação de gente atenta: o dono joga e diz.
+- [ ] O render offline não passa pelo abafador de 4 kHz: o som do app sai um pouco mais escuro que o `.wav`.
+- [ ] Leitor de tela: o aviso falado (`aria-live`) chega tarde para reagir ao estalo; sem alternativa por enquanto.
+- [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Ajustar só números (janela, velocidade, folgas, relógio).
+
+Commits: `a0f829d55` (jogo, robô, gráfico, som, jornada), `b1f147f92` (travada, folha de contato, prints, estalo sem atraso) e o deste registro.

@@ -1,7 +1,7 @@
 {
   "longtaskMaxMs": 0,
-  "inpMs": 32,
-  "frameP95Ms": 16.80000000000109,
+  "inpMs": 24,
+  "frameP95Ms": 16.800000000000182,
   "toques": 3,
   "limiteDaTarefaLongaMs": 200,
   "limiteDoQuadroP95Ms": 20
