@@ -273,7 +273,8 @@ robô dela precisa.
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" (L5a, os gatilhos, FEITA 30/11: `a963f4f30`, `08395fb0a`, `67ab2155f`; o que ficou está em "Ficou da L5a"). **L5b (PIL, as pilhas) FEITA 30/11: `daafac69c`, `7a6801c58`**; o que ficou está em "Ficou da L5b". **L5 FEITA em parte (30/11)**: o "Pronto quando" da PIL está cumprido; o da GAT também desde a L5c (a forma ligada pelo gatilho que corta o mesmo golpe, `65778740d`); o que sobrou da L5c está na nº 11d (L5d FEITA em parte, `1eeb2d64d` e `581938287`), e o da L5d na nº 11e |
 | 11b | **L5c** "Ficou da L5a" e "Ficou da L5b" | 11 | decisão do Claude (30/11): logo depois da L5b e antes da L6, porque mexe no mesmo gatilho, no mesmo golpe e na mesma tela de condições. Lista com o que falta em §6, L5, "L5c (o resto)". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L5c FEITA em parte (30/11): `65778740d` (a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho: "Ficou da L5a" (a) e (c2)) e `1a5a895de` (o estouro na hora no gatilho da vez: metade da "Ficou da L5b" (a))**; o resto está na nº 11d e em §6, L5, "Ficou da L5c" |
 | 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim. **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 (nº 12: L6a e L6b) rodou ANTES desta 11d, sem nota na época. Decisão do Claude: a 11d segue ABERTA e roda agora depois da L6 e da L6c (12a), antes da L7 (nº 14); quem a pegar relê o gatilho, o golpe e a tela de condições como a L6 os deixou (o `quemLutaPeloDono` e o `comandadaPeloMestre` entraram no mesmo caminho). Mais um caso para ela: a Pele de Pedra numa ficha sem a forma (§6, L5, "Ficou da L5c" (h)). **L5d FEITA em parte (30/11): `1eeb2d64d` (a AGR nº 2 no gatilho, a linha 81, a Pele de Pedra sem a forma, o "aliado" com mapa, o robô da L5c contado em separado) e `581938287` (o estouro na hora na pega com teste da zona e no "Ao acertar" do item na ficha, o boneco com o gatilho de pilhas)**; o resto está na nº 11e e em §6, L5, "Ficou da L5d" |
-| 11e | **L5e** "Ficou da L5d" | 11d | o que a L5d não fez por passos (nada cortado): a técnica X sem alvo na hora (L5a (b)), DEV (a) e (b), GUA (g) e (h), as linhas 50 e 72 do rework, o "Liga uma forma" do editor no navegador com print, o "Pôr condição" da ficha pelo mestre com o estouro na hora; e, somada pela T0 (01/12), a gravação dupla do `mexerNaFicha` no "Ao acertar" do item ((h)). Lista e recortes em §6, L5, "Ficou da L5d". Dono: `programador-frontend`, porta própria do Vite; antes da L7 (nº 14), pelo mesmo motivo da 11d; `verificador-realidade` no fim |
+| 11e | **L5e** "Ficou da L5d" | 11d | o que a L5d não fez por passos (nada cortado): a técnica X sem alvo na hora (L5a (b)), DEV (a) e (b), GUA (g) e (h), as linhas 50 e 72 do rework, o "Liga uma forma" do editor no navegador com print, o "Pôr condição" da ficha pelo mestre com o estouro na hora; e, somada pela T0 (01/12), a gravação dupla do `mexerNaFicha` no "Ao acertar" do item ((h)). Lista e recortes em §6, L5, "Ficou da L5d". Dono: `programador-frontend`, porta própria do Vite; antes da L7 (nº 14), pelo mesmo motivo da 11d; `verificador-realidade` no fim. **L5e FEITA em parte (01/12)**: (a) em `d5e5b441e`, (h) em `8d5fe7bf6` (sem gravação dupla; o estouro que some no mesmo acerto perdia o dano, consertado), (f) em `78e44128f`, GUA (h) em `36c9d873d`, GUA (g) em `891c6b133`; o caso de robô da zona já era da T0 (`4efeea709`); o resto na nº 11f (§6, L5, "Ficou da L5e") |
+| 11f | **L5f** "Ficou da L5e" | 11e | DEV (a) e (b); a linha 50 do rework (casos 1 sem SP, 2 e 4; o 3 fica com o teste que cobre) e a linha 72; o "Liga uma forma" do editor no navegador com print, junto da pílula do Guardado na Arena e do aviso do "Pôr condição" do mestre. Lista em §6, L5, "Ficou da L5e". Dono: `programador-frontend`, porta própria do Vite; antes da L7 (nº 14); `verificador-realidade` no fim |
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c); **FEITO na S0 do auditor do bloco 7 (30/11, `4208a41d8`)**. Detalhe do (8) abaixo da tabela |
 | 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**; o resto na 12c (L6d). Lista em §6, L6, "L6a" e "L6b". **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 rodou antes da 11d (L5d), que dizia "antes da L6"; a 11d ficou aberta e vai depois da 12a (nota na linha 11d) |
 | 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: (b), (c), (d), (e), (f) e o alvo sugerido do painel do mestre com teste próprio; (a) e (g) presos (`stores/batalha/ordem.ts` e `net/protocol.ts` com outra sessão) e o (h) novo foram para a nº 12c. Detalhe em §6, L6, "L6c" (nota e diagrama em `a879bdcb2`) |
@@ -1949,6 +1950,70 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     da mesa da aventura: o `mexerNaFicha` dentro do `itemNoAcerto` (o "Ao acertar" do item, `estourosNaFicha`) grava a
     ficha, e o assinante da mesa da aventura pode gravar de novo a mesma mudança. Conferir com 1 teste (o estouro na ficha
     grava uma vez só, e o Desfazer volta uma vez só); consertar se gravar duas.
+- **L5e ("Ficou da L5d", nº 11e): FEITA em parte em 01/12/2026** (commits `d5e5b441e` (a), `8d5fe7bf6` (h), `78e44128f` (f),
+  `36c9d873d` GUA (h), `891c6b133` GUA (g)). Dono: `programador-frontend` (Opus 5.5). Vite: não foi preciso (nada de tela
+  nova nesta parte).
+  - **(a) a técnica X sem alvo sai na hora: FEITA** (`d5e5b441e`). No `aplicarDisparo` do núcleo, o "só a técnica X" que
+    não é forma nem invocação e é montado "em quem usa" (`tecnicaSemAlvoPeloNome`, `stores/batalha/formaPeloGatilho.ts`)
+    ganha a ação guardada de sempre e, depois que a linha do gatilho grava, sai pelo golpe fora da vez
+    (`tecnicaForaDaVez` da fatia do golpe: o `agirNaCena` com o `contraDe`, a carta do dono, de graça se o gatilho diz). O
+    núcleo não alcança a fatia do golpe: a fábrica liga o gancho (`ligarATecnicaForaDaVez`), como o
+    `ligarOEstouroDasPilhas`. A técnica que pede alvo segue guardada no menu. **Decisões do Claude:** (1) a técnica sai na
+    linha dela, logo abaixo da do gatilho (o Desfazer dela devolve a ação guardada; o da linha do gatilho a tira), em vez
+    de uma linha só: o golpe fora da vez já grava a linha dele com o Desfazer de sempre; (2) quem age é o mestre (o host
+    age pela regra, como o estouro na pega), para o jogador que não é dono do gatilho não ter o pedido recusado.
+    Vermelho antes do conserto: "AssertionError: the given combination of arguments (undefined and string) is invalid
+    for this assertion" em `lib/batalha/gatilhosNaHora.test.ts:119:28` (sem a linha "Kael usa Grito de Guerra").
+    **Balanceador:** linha `'naHora:tecnicaSemAlvo': MOTOR` em `COBERTURA_DOS_GATILHOS_NOVOS` (`lib/treino/coberturaDoRobo.ts`)
+    e o caso "L5e" em `lib/treino/roboDosGatilhos.test.ts` (o Grito de Guerra do Brakka sai na linha logo abaixo do
+    gatilho em pelo menos 3 de 5 lutas). Vermelho com o `ligarATecnicaForaDaVez` comentado em `stores/batalhaFabrica.ts`
+    (desfeito): "AssertionError: lutas com o Grito de Guerra saindo na hora pelo gatilho: expected 0 to be greater than or
+    equal to 3" em `roboDosGatilhos.test.ts:145:97`.
+  - **(h) a gravação dupla: CONFERIDA, sem gravação dupla; o teste achou outro defeito, consertado** (`8d5fe7bf6`). Teste
+    `stores/batalhaFabrica.l5eGravacaoDupla.test.ts`: o "Ao acertar" que põe 2 pilhas da Toxina (estoura com 2: -30 de
+    vida e some) na ficha do Brakka, depois o que o assinante da mesa faz (`espelharPastilhas` e `recalcularAuras`, como o
+    `ponteDasCondicoes.ts`), e o Desfazer. O defeito: a condição que entra e estoura com o "some" no mesmo acerto deixava a
+    lista da ficha igual, o `porCondicoesDoAcerto` devolvia `null` e o dano e a nota do estouro se perdiam. Vermelho:
+    "AssertionError: expected 'Bastião usa Golpe de Escudo em Brakka…' to contain 'Toxina Cumulativa'" em
+    `batalhaFabrica.l5eGravacaoDupla.test.ts:96:26`. Depois do conserto, a gravação dupla vista vermelha com o dano do
+    estouro aplicado duas vezes em `stores/batalha/selos.ts` (desfeito com `git checkout`, diff vazio): "AssertionError:
+    expected 100 to be 70" em `batalhaFabrica.l5eGravacaoDupla.test.ts:103:36`. Sem a sabotagem: verde.
+  - **(f) o "Pôr condição" do mestre com o estouro na hora: FEITO** (`78e44128f`). `porCondicaoComEstouro`
+    (`lib/condicoes/porDoMestre.ts`, puro): a mesma regra do "Ao acertar" (`estourosNaFicha`), com o dano e a cura do
+    estouro na vida (um de cada vez). O `porCondicaoNasFichas` (`stores/condicoesDoMestre.ts`) grava por ela; o aviso diz
+    o que estourou e o Desfazer volta a vida só no que ainda está como o estouro deixou. Vermelho (com a função ainda sem o
+    estouro): "AssertionError: expected [ 'Toxina Cumulativa' ] to deeply equal [ 'Paralisado' ]" em
+    `lib/condicoes/porDoMestre.test.ts:37:49`. **Balanceador:** nada novo (fora da batalha o robô não joga; o gatilho de
+    pilhas segue `pilhas: MOTOR`).
+  - **GUA (h) as saídas e a animação do dano em quem guarda: FEITAS** (`36c9d873d`). No `acertoComAGuarda`
+    (`stores/batalha/golpe.ts`), o dano em quem pôs a guarda passa pelo `saidasDoDano` (o Dormindo sai) e vira o efeito
+    "dano" nele (os 4 pontos que leem o `acertoComMarca` juntam os `efeitos`). Caso em `lib/batalha/guarda.test.ts`.
+    Vermelho: "AssertionError: expected true to be false" em `guarda.test.ts:113:24` (o Dormindo ficava).
+  - **GUA (g) a cor da pílula "Guardado": era defeito, CONSERTADO** (`891c6b133`). A pílula pinta pela natureza, e o
+    Guardado (positiva) nascia sem natureza, que conta como debuff (vermelho, e um "limpa debuffs" o tiraria). Agora a
+    condição positiva sem natureza no pedido nasce "buff" (`pedidoComACondicao`, `lib/condicoes/seloResultante.ts`).
+    Vermelho: "AssertionError: expected undefined to be 'buff'" em `guarda.test.ts:109:94`. A suíte da área
+    (`src/lib/condicoes`, `src/lib/batalha`, `src/stores`, 267 arquivos) rodou depois: 1730 verdes e 2 vermelhos fora da
+    área (abaixo, "Achados de passagem").
+  - **O caso de robô do estouro na pega da zona:** já feito pela T0 (`4efeea709`, "Na T0" acima); nada a fazer aqui.
+  - **Achados de passagem (sem esta etapa tocar no mapa):** `stores/gridSubscription.test.ts:56` ("expected vi.fn() to be
+    called 1 times, but got 0 times") e `stores/mapClipboard.test.ts:143` ("expected [ 'Grog da Cripta', 'Grog 2' ] to
+    deeply equal [ 'Grog da Cripta', 'Grog' ]") falham sozinhos também; o 2º parece o `af25e24e0` (nomes numerados na
+    cópia). Dono: o da B5 do balanceador ("Vermelhos de teste sem dono"), `programador-frontend`.
+  - **Não conferido:** a pílula do Guardado e o aviso do "Pôr condição" vistos no navegador (só pelos testes de motor);
+    o efeito "dano" em quem guarda tocando na tela.
+- **Ficou da L5e (com dono; nada cortado, só adiado por passos; é a nº 11f da fila, `programador-frontend`):**
+  - (a) **DEV (a)**, o "com a reação de quem atacou" na parte em % do Devolve, e **DEV (b)**, a jornada só de cliques do
+    editor do Revide (recortes em §6, L3, "Ficou da L3 DEV").
+  - (b) **Linha 50 do rework**: o caso 3 (o "???" dos selos na técnica oculta) **fica** com o teste que já cobre
+    (`stores/batalhaFabrica.habilidadeOculta.test.ts:107`, "o selo com o nome da técnica oculta vai ao golpe como ???");
+    o caso 1 (o "Marcar?" do robô sem SP, o host recusa) tem só o caminho que paga (`lib/treino/marcaNoTreino.test.ts`);
+    os casos 1 (sem SP), 2 (a reação com técnica contra `alvoNaoDesvia`) e 4 (o envio dos selos com queda ao jogador, "só
+    do host") seguem sem teste: um teste curto por caso.
+  - (c) **Linha 72 do rework**: o selo "também no catálogo" nas linhas da ficha (`emil-design-eng` antes; print a 1280 x
+    800).
+  - (d) **"Ficou da L5c" (g)**: o "Liga uma forma" do editor (Livros › técnica › Dispara sozinha › "Ao ser atingido")
+    visto no navegador, 1 print a 1280 x 800; junto, a pílula do Guardado na Arena e o aviso do "Pôr condição" do mestre.
 
 ### L6. Controle: Provocar, Ações na vez e Lutar por quem usou (PRO, ACO, LAD)
 - **Precisa de:** B5, L2.
