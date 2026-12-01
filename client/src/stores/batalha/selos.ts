@@ -68,7 +68,7 @@ import type { NucleoDaBatalha } from './nucleo'
  * Bug de 28/11/2026: a queda em % do Diminui atributo (e da condição) vira número com o atributo de AGORA de quem leva:
  * a ficha mais os mods da batalha (o Cansaço do Overload, outra queda), nunca abaixo de 0. O token sem ficha perde 0.
  */
-function atributoDeAgora(turnos: TurnosDaCena, tokenId: string, dele: Personagem | undefined): (atributo: string) => number {
+export function atributoDeAgora(turnos: TurnosDaCena, tokenId: string, dele: Personagem | undefined): (atributo: string) => number {
   const bonus = bonusDaBatalha(turnos.selos, tokenId)
   return (atributo) => (dele === undefined ? 0 : Math.max(0, valorDoRank(dele, atributo) + totalDoBonus(bonus, atributo)))
 }

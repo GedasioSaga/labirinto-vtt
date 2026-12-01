@@ -155,6 +155,39 @@ describe('L5d: o resto dos gatilhos', () => {
     expect(garra()?.regras?.vez).toEqual([{ quando: 'comeco', faz: 'tira', v: VEZES_A_FORCA * valorDoRank(doBrakka, 'forca'), conta: 'fixo', recurso: 'vida' }])
   })
 
+  it('L7 (AGR nº 2): a pega SEM teste da zona do Brakka põe a Garra, que tira pela Força do dono da zona, em número', () => {
+    const emMemoria = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: brakka.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }]), undefined, false, [GARRA])
+    const nomeDoToken = new Map(emMemoria.tokens().map((token) => [token.id, token.name]))
+    const colunas: Readonly<Record<string, number>> = { Brakka: 0, Bastião: 1 }
+    const mesa: MesaDaBatalha = { ...emMemoria, posicaoDoToken: (_cena, tokenId) => ({ casa: { col: colunas[nomeDoToken.get(tokenId) ?? ''] ?? 9, row: 0 }, direcao: null }) }
+    const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = emMemoria.tokens()
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, emMemoria.personagens(), emMemoria.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+    const turnos = () => loja.getState().cenas[CENA]?.turnos
+    const doBrakka = turnos()?.cartas.find((carta) => carta.nome === 'Brakka')
+    const doBastiao = turnos()?.cartas.find((carta) => carta.nome === 'Bastião')
+    const brakkaDaMesa = emMemoria.personagens().find((personagem) => personagem.nome === 'Brakka')
+    const agora = loja.getState().cenas[CENA]
+    if (doBrakka === undefined || doBastiao === undefined || brakkaDaMesa === undefined || agora === undefined) throw new Error('sem as cartas')
+    const zona: ZonaDaBatalha = {
+      id: 'zona_da_garra',
+      nome: 'Chão de Garras',
+      donoTokenId: doBrakka.tokenId,
+      donoPersonagemId: brakkaDaMesa.id,
+      forma: { tipo: 'raio', casas: 2 },
+      longe: false,
+      origem: { col: 0, row: 0, tamanho: 1 },
+      direcao: 'leste',
+      ateRodada: 9,
+      pegas: [{ quem: 'inimigos', selo: { nome: 'Garra', turnos: 3 } }],
+      dentro: [],
+    }
+    loja.setState({ cenas: { ...loja.getState().cenas, [CENA]: { ...agora, turnos: { ...agora.turnos, zonas: [zona] } } } })
+    loja.getState().recalcularAuras(CENA)
+    const garra = (turnos()?.selos ?? []).find((selo) => selo.tokenId === doBastiao.tokenId && selo.nome === 'Garra')
+    expect(garra?.regras?.vez).toEqual([{ quando: 'comeco', faz: 'tira', v: VEZES_A_FORCA * valorDoRank(brakkaDaMesa, 'forca'), conta: 'fixo', recurso: 'vida' }])
+  })
+
   it('linha 81: o lembrete do gatilho que pergunta entra na linha do golpe que o provocou, e o Desfazer dela o tira', () => {
     const alerta = passivaComGatilho('Alerta', kael.ficha, { quando: 'aoReceber', pergunta: true, efeitos: [{ tipo: 'recuperar', recurso: 'hp', valor: 10, turnos: 1 }] })
     const { loja, mesa, cena } = batalha([{ ficha: comAs(kael.ficha, [alerta]), lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }])

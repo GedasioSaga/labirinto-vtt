@@ -35,7 +35,7 @@ import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import { bonusDaBatalha } from '../../lib/batalha/selos'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
-import { curaComOsSelos } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, vezEmNumeros } from '../../lib/batalha/condicoes'
 import { catalogoDaMesa, type MesaDaBatalha } from '../../lib/batalha/mesa'
 import { marcarDesfeita, nomeDoAutor, semOContraGasto, semARecargaNasVezes, semOGastoNaFotoDaVez, type Reversao } from '../../lib/batalha/registro'
 import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
@@ -45,7 +45,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { DependenciasDaBatalha, BatalhaDaCena, BatalhaState } from './tipos'
 import { comAVezDeAgora } from '../../lib/batalha/requisitos/ajuda'
 import { type EfeitoNovo, type FichasDaMesa, fichasDaMesa, type LinhaNova, comMudanca, comEfeitos, nomeDoTokenNa, nomeDoBandoNa, linhaAtualizada, personagemDoTokenNa, MESTRE, quemNaFicha } from './cena'
-import { comPilhasDaMesa, criarSeloComACondicao, pedidoComACondicao, selosDaEntrada } from './selos'
+import { atributoDeAgora, comPilhasDaMesa, criarSeloComACondicao, pedidoComACondicao, selosDaEntrada } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
@@ -138,6 +138,16 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     return (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados)
   }
 
+  /**
+   * L7 (sobra nº 2 da AGR): o Efeito na vez "pelo atributo de quem pôs" da condição que a aura ou a zona põe vira número
+   * com a ficha do portador ou do dono da zona (com os selos dele agora), como o golpe faz (`atributoDeQuemPos` em
+   * selos.ts). Sem a ficha (a zona sem dono na luta), o pedido fica como estava.
+   */
+  const pelaFichaDeQuemPos = (turnos: TurnosDaCena, pedido: SeloDoGolpe, personagemId: string | null, tokenId: string): SeloDoGolpe => {
+    const dele = personagemId === null ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId)
+    return dele === undefined ? pedido : vezEmNumeros(pedido, atributoDeAgora(turnos, tokenId, dele))
+  }
+
   const comAurasEmDia = (sceneKey: string, cena: BatalhaDaCena): BatalhaDaCena => {
     const { turnos } = cena
     if (!temAura(turnos.selos)) return cena
@@ -161,7 +171,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       tokenIds.add(selo.tokenId)
     }
     for (const pega of mudanca.entram) {
-      const pedido = pedidoComACondicao({ nome: pega.nome, turnos: null, daAura: pega.fonte.id }, criadas, personagemDe(pega.portadorTokenId) ?? null)
+      const portadorId = personagemDe(pega.portadorTokenId) ?? null
+      const pedido = pelaFichaDeQuemPos(turnos, pedidoComACondicao({ nome: pega.nome, turnos: null, daAura: pega.fonte.id }, criadas, portadorId), portadorId, pega.portadorTokenId)
       const natureza = pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff'
       const novo = criarSelo(pega.tokenId, { ...pedido, natureza }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: `Aura de ${nomeDe(pega.portadorTokenId)}` })
       const entrada = entradaDoSelo(selos, novo)
@@ -206,7 +217,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       tokenIds.add(selo.tokenId)
     }
     for (const { zona, pega, tokenId } of mudanca.entram) {
-      const pedido = pedidoComACondicao({ ...pega.selo, turnos: null, daZona: zona.id }, criadas, zona.donoPersonagemId)
+      const pedido = pelaFichaDeQuemPos(turnos, pedidoComACondicao({ ...pega.selo, turnos: null, daZona: zona.id }, criadas, zona.donoPersonagemId), zona.donoPersonagemId, zona.donoTokenId)
       const natureza = pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff'
       const novo = criarSelo(tokenId, { ...pedido, natureza }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: zona.nome })
       const entrada = entradaDoSelo(selos, novo)
@@ -299,7 +310,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     if (teste === undefined) return null
     const rolado = testeDaPega(turnos, zona, teste, ficha)
     if (!rolado.pegou) return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, não pegou` }
-    const pedido = pedidoComACondicao(pega.selo, criadas, zona.donoPersonagemId)
+    const pedido = pelaFichaDeQuemPos(turnos, pedidoComACondicao(pega.selo, criadas, zona.donoPersonagemId), zona.donoPersonagemId, zona.donoTokenId)
     const novo = criarSelo(ficha.tokenId, { ...pedido, natureza: pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff' }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: zona.nome })
     // L5d ("Ficou da L5b" (a)): a pega com teste é um selo comum pelos turnos dela: soma pilha como o golpe (`comPilhasDaMesa`) e estoura na hora.
     const gravada = selosDaEntrada(entradaDoSelo(turnos.selos, novo, { comPilhas: comPilhasDaMesa(criadas) }))
