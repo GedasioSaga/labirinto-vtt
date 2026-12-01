@@ -73,8 +73,14 @@ test('a chave "Mapa" do "O que considerar": desligada por padrão, e ligada sai 
   // Ligar e testar de novo: o "Mapa" sai do "Desligado por você".
   await mapa.click()
   await expect(mapa).toBeChecked()
+  // T0 (auditor do bloco 8): o resultado de antes fica na tela, marcado "A montagem mudou", até o novo chegar. Sem esperar
+  // o novo, a conferência de baixo podia passar no meio da troca; o aviso some só quando o resultado com o mapa chega.
+  const velho = page.getByText('A montagem mudou depois deste teste.')
+  await expect(velho).toBeVisible()
   await page.getByRole('button', { name: 'Testar de novo' }).click()
-  await expect(page.getByRole('region', { name: /Técnicas mais usadas/ })).toBeVisible({ timeout: 180_000 })
+  await expect(velho).toHaveCount(0, { timeout: 180_000 })
+  await expect(page.getByRole('region', { name: /Técnicas mais usadas/ })).toBeVisible()
+  await expect(fora).toBeVisible()
   await expect(fora.getByText('Mapa', { exact: true })).toHaveCount(0)
   await expect(menu.locator('summary')).toContainText('tudo ligado')
   await page.waitForTimeout(800)

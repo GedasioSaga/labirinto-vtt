@@ -64,9 +64,11 @@ test('tempo no Chromium a 3x, semente do app: cada mesa como a PRIMEIRA imagem d
     const page = await browser.newPage()
     await observarTarefasLongas(page)
     await page.goto('/player.html')
-    const prop: Prop = { id: `m-${c.tipo}`, src: '', x: 0, y: 0, width: c.casasW * CASA, height: c.casasH * CASA, linkedMapPath: null, mobilia: c.tipo, mobiliaCor: MATERIAIS[c.madeira].hex }
     const medida = await page.evaluate(
-      async ({ p, mornasPedidas }) => {
+      async ({ tipo, largura, altura, cor, mornasPedidas }) => {
+        // A mesa nasce aqui, dos números: o `Prop` passado de fora virava `Unboxed<Prop>` no Playwright, fundo demais para
+        // o tsc (TS2589), como em task-guias-desenho.spec.ts.
+        const p: Prop = { id: `m-${tipo}`, src: '', x: 0, y: 0, width: largura, height: altura, linkedMapPath: null, mobilia: tipo, mobiliaCor: cor }
         const moveis = (await import(/* @vite-ignore */ '/src/texturas/meioTermo/moveis/index.ts')) as typeof import('../src/texturas/meioTermo/moveis') // cast seguro: é este mesmo módulo servido pelo Vite, e import por string não traz tipo
         const raster = (await import(/* @vite-ignore */ '/src/pixi/rasterDosMoveis.ts')) as typeof import('../src/pixi/rasterDosMoveis') // idem
         const chave = raster.chaveDoMovel(p, 3, 1)
@@ -80,7 +82,7 @@ test('tempo no Chromium a 3x, semente do app: cada mesa como a PRIMEIRA imagem d
         const mornas = Array.from({ length: mornasPedidas }, medir).sort((a, b) => a - b)
         return { fria, morna: mornas[Math.floor(mornasPedidas / 2)] }
       },
-      { p: prop, mornasPedidas: MORNAS },
+      { tipo: c.tipo, largura: c.casasW * CASA, altura: c.casasH * CASA, cor: MATERIAIS[c.madeira].hex, mornasPedidas: MORNAS },
     )
     const longas = await tarefasLongas(page)
     tempos.push({ nome: c.nome, ...medida, maiorTarefa: Math.max(0, ...longas) })

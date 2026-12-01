@@ -51,6 +51,41 @@ function testarNaPagina(page: Page, k: number): Promise<Rodada> {
   )
 }
 
+/** B7 (o portão do mapa): as 100 lutas do portão de `cemLutas.desempenho.test.ts`. */
+const LUTAS_DO_MAPA = 100
+
+/**
+ * T0 (auditor do bloco 8; B2 (c) do PLANO do balanceador): o "Testar" das 100 lutas 6x6 das personas do laboratório COM o
+ * mapa, com `k` workers. As personas, e não os Marinheiros: as fichas do `SISTEMA_DO_TESTE` não têm alcance e ninguém
+ * anda, então o mapa só pesa nas personas.
+ */
+function testarAsPersonasComOMapa(page: Page, k: number): Promise<Rodada> {
+  return page.evaluate(
+    async ({ k, lutas }) => {
+      const { abrirWorkerDoBalanceador, testarNoWorker } = await import('/src/lib/treino/balanceadorNoWorker.ts')
+      const { lutadoresDe } = await import('/src/lib/treino/fichasDeTreino.testkit.ts')
+      const { OPCOES_DO_BALANCEADOR } = await import('/src/lib/treino/opcoesDoRobo.ts')
+      const lab = await import('/src/lib/laboratorio/personas.testkit.ts')
+      const lutadores = lutadoresDe([
+        ...[lab.kael, lab.morvath, lab.yume, lab.mira, lab.presa, lab.sombra].map((persona) => ({ ficha: persona.ficha, lado: 'a' as const })),
+        ...[lab.bastiao, lab.cleriga, lab.geomante, lab.brakka, lab.lyra, lab.rosa].map((persona) => ({ ficha: persona.ficha, lado: 'b' as const })),
+      ])
+      let abertos = 0
+      const abrir = () => {
+        abertos += 1
+        return abrirWorkerDoBalanceador()
+      }
+      const inicio = performance.now()
+      const pedido = { tipo: 'balanco' as const, serie: { sistema: lab.SISTEMA_DO_LABORATORIO, lutadores, semente: 1 }, n: lutas, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa: true }, catalogo: lab.CONDICOES_DO_LABORATORIO }
+      const saida = await testarNoWorker(pedido, () => undefined, abrir, k).saida
+      const ms = performance.now() - inicio
+      if (!saida.ok) throw new Error(`o Testar falhou: ${saida.detalhe}`)
+      return { ms, abertos, balanco: JSON.stringify(saida.valor) }
+    },
+    { k, lutas: LUTAS_DO_MAPA },
+  )
+}
+
 /** A CPU ocupada da máquina em 1 s (0 a 1), antes da rodada: o navegador está parado, então é a de fora. */
 async function cpuDeFora(): Promise<number> {
   const tempos = () => cpus().map(({ times }) => ({ ocioso: times.idle, total: times.user + times.nice + times.sys + times.idle + times.irq }))
@@ -122,6 +157,25 @@ test('500 lutas 6x6: 1 worker e K workers, tempo e memória impressos (sem teto)
       const pico = Math.max(...amostras)
       console.info(`[B2] rodada ${rodada}, ${k} worker(s): ${Math.round(ms)} ms; CPU de fora ${Math.round(cpu * 100)}%; memória privada do navegador ${Math.round(inicio / MB)} MB no começo, pico ${Math.round(pico / MB)} MB (+${Math.round((pico - inicio) / MB)} MB, ${amostras.length} amostras)`)
       expect(abertos).toBe(k)
+      if (deUm === null) deUm = balanco
+      expect(balanco).toBe(deUm)
+    }
+  }
+})
+
+test('B7: 100 lutas 6x6 das personas com o mapa, 1 worker e K workers, tempo impresso (sem teto)', async ({ page }) => {
+  test.setTimeout(900_000)
+  await page.route(`**${FOLHA}`, (rota) => rota.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>B7</title>' }))
+  await page.goto(FOLHA)
+  const k = await page.evaluate(async () => (await import('/src/lib/treino/balanceadorNoWorker.ts')).workersDaMaquina())
+  console.info(`[B7 no worker] K = ${k}, ${cpus().length} núcleos`)
+  let deUm: string | null = null
+  for (let rodada = 1; rodada <= RODADAS; rodada += 1) {
+    for (const quantos of [1, k]) {
+      const cpu = await cpuDeFora()
+      const { ms, abertos, balanco } = await testarAsPersonasComOMapa(page, quantos)
+      console.info(`[B7 no worker] rodada ${rodada}, ${quantos} worker(s): ${Math.round(ms)} ms; CPU de fora ${Math.round(cpu * 100)}%`)
+      expect(abertos).toBe(quantos)
       if (deUm === null) deUm = balanco
       expect(balanco).toBe(deUm)
     }

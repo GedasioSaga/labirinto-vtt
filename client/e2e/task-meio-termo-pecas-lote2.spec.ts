@@ -209,9 +209,12 @@ test('tempo no Chromium a 3x: cada peça do lote 2 como a PRIMEIRA imagem de uma
     tempos.push({
       nome,
       ...(await page.evaluate(
-        async ({ caminho, caminhoDaChave, movel, mornasPedidas }) => {
+        async ({ caminho, caminhoDaChave, caminhoDoMapa, mapa, mornasPedidas }) => {
           const m = (await import(/* @vite-ignore */ caminho)) as typeof import('../src/texturas/meioTermo/moveis') // cast seguro: o caminho é este mesmo módulo servido pelo Vite, e import por string não traz tipo
           const r = (await import(/* @vite-ignore */ caminhoDaChave)) as typeof import('../src/pixi/rasterDosMoveis') // cast seguro: idem, o módulo da chave da imagem
+          const f = (await import(/* @vite-ignore */ caminhoDoMapa)) as typeof import('../src/lib/mapFile') // cast seguro: idem, o leitor do mapa do app
+          const [movel] = f.deserializeMap(mapa).props
+          if (movel === undefined) throw new Error('o mapa da peça veio sem a peça')
           const chave = r.chaveDoMovel(movel, 3, 1)
           if (chave === null) throw new Error(`${movel.mobilia}: sem desenho com textura`)
           const d = chave.desenho
@@ -224,7 +227,9 @@ test('tempo no Chromium a 3x: cada peça do lote 2 como a PRIMEIRA imagem de uma
           const mornas = Array.from({ length: mornasPedidas }, medir).sort((a, b) => a - b)
           return { fria, morna: mornas[Math.floor(mornasPedidas / 2)] }
         },
-        { caminho: '/src/texturas/meioTermo/moveis/index.ts', caminhoDaChave: '/src/pixi/rasterDosMoveis.ts', movel: prop, mornasPedidas: MORNAS },
+        // A peça vai num mapa, como texto: o `Prop` passado de fora virava `Unboxed<Prop>` no Playwright, fundo demais para o
+        // tsc (TS2589), como em task-guias-desenho.spec.ts; do lado da página, o `deserializeMap` do app o lê.
+        { caminho: '/src/texturas/meioTermo/moveis/index.ts', caminhoDaChave: '/src/pixi/rasterDosMoveis.ts', caminhoDoMapa: '/src/lib/mapFile.ts', mapa: serializeMap({ ...createEmptyMap('map_lote2', 'Lote 2', 4, 4, GRADE_DE_REFERENCIA), props: [prop] }), mornasPedidas: MORNAS },
       )),
     })
     await page.close()

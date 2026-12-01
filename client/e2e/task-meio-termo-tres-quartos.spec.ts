@@ -64,9 +64,12 @@ test('tempo a 3x de cada tipo do catálogo em 3/4, semente do app: fria <= 100 m
     await page.goto('/player.html')
     const prop: Prop = { ...criarMovel(tipo, { x: 0, y: 0 }, CASA, `e2e-${tipo}`), mobiliaCor: MATERIAIS.carvalho.hex }
     const medida = await page.evaluate(
-      async ({ p, mornasPedidas }) => {
+      async ({ mapa, mornasPedidas }) => {
         const moveis = (await import(/* @vite-ignore */ '/src/texturas/meioTermo/moveis/index.ts')) as typeof import('../src/texturas/meioTermo/moveis') // cast seguro: o módulo servido pelo Vite
         const raster = (await import(/* @vite-ignore */ '/src/pixi/rasterDosMoveis.ts')) as typeof import('../src/pixi/rasterDosMoveis') // idem
+        const mapFile = (await import(/* @vite-ignore */ '/src/lib/mapFile.ts')) as typeof import('../src/lib/mapFile') // idem, o leitor do mapa do app
+        const [p] = mapFile.deserializeMap(mapa).props
+        if (p === undefined) throw new Error('o mapa da peça veio sem a peça')
         const chave = raster.chaveDoMovel(p, 3, 1, 'tres-quartos')
         if (chave === null) throw new Error('sem desenho com textura')
         const medir = (): number => {
@@ -85,7 +88,9 @@ test('tempo a 3x de cada tipo do catálogo em 3/4, semente do app: fria <= 100 m
         mornas.sort((a, b) => a - b)
         return { fria, morna: mornas[Math.floor(mornasPedidas / 2)] }
       },
-      { p: prop, mornasPedidas: MORNAS },
+      // A peça vai num mapa, como texto: o `Prop` passado de fora virava `Unboxed<Prop>` no Playwright, fundo demais para o
+      // tsc (TS2589), como em task-guias-desenho.spec.ts; do lado da página, o `deserializeMap` do app o lê.
+      { mapa: serializeMap({ ...createEmptyMap('map_tres_quartos', 'Tres quartos', 4, 4, CASA), props: [prop] }), mornasPedidas: MORNAS },
     )
     tempos.push({ tipo, ...medida, maiorTarefa: Math.max(0, ...(await tarefasLongas(page))) })
     await page.close()
