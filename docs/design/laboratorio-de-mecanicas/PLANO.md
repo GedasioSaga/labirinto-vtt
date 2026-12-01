@@ -3284,10 +3284,43 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   sempre à noite."; conferir o painel de hoje e atualizar a jornada (ou devolver o aviso, se sumiu por engano). (d) no
   print L6-03, o Registro aberto cobre as 4 fileiras de cima da grade da Arena (o enquadramento desvia da faixa da
   ordem, não do Registro aberto embaixo dela): medir o Registro como faixa de cima, como o botão REAÇÃO em `4757eb0c4`.
+  - **Na F1 (01/12/2026, `programador-frontend`, trilha Fechamento):** **(d) FEITA na T0 (`0fc92e0ba`)**, só não
+    estava marcada aqui (§6, L6, "Na T0"). **(c) FEITA em `cc9e94495`:** o aviso não tinha sumido do código; as dicas do
+    painel (`lib/dicaDoPainel.ts`) o escondiam num balão (`visibility: hidden`), porque o `status` está ligado ao grupo
+    "Período fixo" por `aria-describedby`. Defeito de verdade (nem o leitor de tela ouvia a troca): a frase ganhou
+    `lb-field__hint--fixa` (`AmbienteDaCenaControls.tsx:154`), a classe que o próprio `dicaDoPainel` reserva para aviso de
+    estado. Caso novo em `AmbienteDaCenaControls.test.tsx`, visto vermelho antes: "AssertionError: expected [ <p
+    id="_r_0_-estado" …(2)></p> ] to deeply equal []" (:99:86). A jornada era vermelha na :91 ("Expected: "Esta cena fica
+    sempre à noite." … element(s) not found") e, com o aviso de volta, na :128 ("strict mode violation:
+    getByText('80%') resolved to 2 elements", o resumo da cabeça da ficha também diz 80%): passou a ler o número exato.
+    Depois: "11 passed" e "2 passed (28.6s)" (Edge, vite sem HMR na 1467). **(a) FEITA EM PARTE em `84092ea01`:**
+    o palco mede o desenho (`medirOJudge` em `pixi/palcoDaArena.ts`): a caixa do sprite do Judge (`judge.camada.getBounds()`,
+    o quadro inteiro da folha) contra a caixa desenhada de cada ficha (`involucroDe(id).getBounds()`: anel, foto, nome,
+    vida e selos), escrita em `data-judge-caixa` e `data-judge-cobre`; a jornada `agarrao-ligado-arrasta-e-solta` confere
+    as duas, junto do `data-judge-tapa` da regra. Vermelha com o Judge desenhado de propósito na casa da 1ª ficha
+    (desfeito): "Expected: "" Received: "arena_tok_1 arena_tok_2"" (:196, o `data-judge-tapa` da regra seguia "").
+    **E vermelha SEM a sabotagem, com defeito de verdade:** depois do arrasto (passo 4), o sprite cobre as pílulas
+    SEGURANDO e AGARRADO do Juggernaut e do Goblin, que estão na fileira logo abaixo dos pés dele (print
+    `provas/L11-01-judge-cobre-as-pilulas-1280.png`: "JUAGARRADO"). A regra `casasQueOJudgeTapa` não conta essa fileira,
+    e as pílulas da ficha de baixo sobem para a fileira dos pés. **Ficou da F1 (a), dono `programador-frontend`, trilha
+    LAB, depois da L10 (ela está em `lib/batalha` agora; esta etapa não podia editar):** em `lib/batalha/judge.ts:73`,
+    `casasQueOJudgeTapa` passa a contar também a fileira de baixo dos pés (`pes.row + 1`, as 3 colunas), com 1 caso no
+    teste do `judge` e a conta das casas em `lib/arena/montagem.ts:111` e `lib/arena/grade.ts:132` (as duas já leem a
+    mesma função). A jornada fica vermelha até lá (decisão 22 (a)); com o conserto ela tem de passar sem tocar no spec.
 - **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 5) o
   TS2589 de `e2e/task-camadas-desempenho.spec.ts(207,23)` no `tsc -p tsconfig.e2e.json`, de antes (segue na B5 do
   balanceador; aqui, se ninguém o fechar antes); (nº 9) o caso de teste do Desfazer da saída do par ("Segurando saiu de
   ...") numa linha própria.
+  - **Na F1 (01/12/2026):** **(nº 5) FEITA:** o `task-camadas-desempenho.spec.ts:207` em `722696204`, o
+    `task-guias-desenho.spec.ts:40` em `cda9e0a2f` e o resto da cadeia em `10f5bca30`; conferido nesta etapa: `rtk proxy
+    npx tsc --noEmit -p tsconfig.e2e.json` com exit 0 e saída vazia. **(nº 9) ABERTA, dono `programador-frontend`,
+    trilha LAB (o caso mora na store da batalha):** procurei o caminho e não o achei sem mexer em `stores/batalha`. O
+    `agarroesEmDia` só tira o par que saiu AGORA (`antes` x `depois`), então tirar o Agarrado por `setState` não solta o
+    Segurando; e os caminhos que tiram o Agarrado (golpe com `soltaComDano`, tirar o selo, o prazo ao passar a vez)
+    escrevem a linha deles na mesma gravação, e a saída do par cai junto (`comAgarroesEmDia`, `stores/batalha/nucleo.ts:
+    466`, `nova`). A linha própria sai quando a última linha não é desta gravação (ex.: a reação que resolve o golpe numa
+    gravação seguinte, ou a última linha desfeita). O caso: num desses, o Desfazer da linha "Segurando saiu de ... (o par
+    saiu)" devolve o Segurando.
 - **Da L7d (01/12/2026, o (q) da "Ficou da L7c"), dono `automacao-devops`, só na release:** a suíte inteira (`vitest` de
   todo o client, `tsc` dos três projetos e as jornadas `e2e/lab-*.spec.ts`) e o app instalado do dono: o agarrado que vai
   junto no mapa da aventura e o ataque de oportunidade sem o "Fora do alcance", no mestre e no jogador pela LAN. Não cabe
@@ -3301,6 +3334,17 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   só a Arena foi medida; conferir com print a 1280. (c) dono `verificador-realidade`: 1 das 9 execuções da jornada
   `agarrao-ligado-arrasta-e-solta` caiu no passo 1 com o app de volta à tela inicial (vite com HMR; artefato em
   `%TEMP%/portao-labirinto/artefatos/avulso-1796068921161`); se voltar a cair, a hipótese é a recarga do HMR.
+  - **Na F1 (01/12/2026):** **(a) CONFERIDA, sem conserto:** o host recebe o "aplicar" de uma saída cujo selo já saiu e
+    só tira o lembrete, sem linha e sem custo (`stores/batalha/passivas.ts:207-212`, `tentarSairDoSelo`: selo
+    `undefined` → `gravarCena(..., comMudanca(cena, comCombate(turnos), null))`, `true`). Filtrar por `ehSaidaSemOSelo`
+    em `lib/condicoes/ensaio.ts:313` ou em `lib/treino/robo.ts` não muda nada que o dono veja; não filtrei (decisão 22
+    (e)). **(b) ABERTA, dono `programador-frontend`:** o que a S0/S1 fez na tela do jogador (`a496f7a13`, print S1-01) foi
+    o Registro e a mira contra a coluna do menu, não a faixa dos lembretes. Hoje `.pp-batalha-lembretes`
+    (`player/player.css:1231-1242`) segue com `max-width` de até 560 px também com o Registro aberto. Recorte: espelhar
+    `arena.css:383-388` (com o Registro aberto, a faixa na coluna livre do menu, `--pp-coluna-livre` de
+    `player.css:1076-1088`, e os botões do "Tentar sair" na linha de baixo), print a 1280 pela LAN de mentira com um Agarrado
+    no PJ da jogadora (o lembrete "Tentar sair" na faixa) e o Registro aberto. **Não fiz:** `player/player.css` tem 292 linhas sem commit de outra sessão (01/12, a frente do
+    "comigo"/fechaduras); espere o commit dela.
 - **Sobras da B5b (30/11, escritas na B5b; fonte: o plano do balanceador, B5, "Ficou da B5b"):** (a) dono
   `programador-frontend`: o `tsc -p tsconfig.e2e.json` segue com exit 2 (TS2589 do `Unboxed` do Playwright sobre `MapData`
   e `Prop`, um lugar por vez); 8 lugares consertados em `722696204`, o próximo é `e2e/task-guias-desenho.spec.ts(40,23)`.
@@ -3309,6 +3353,16 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   do botão "Arma padrão" na tela do jogador e do campo "Alvos do golpe" no editor do item (G2), junto do item 11 da LC.
   (d) o reparo dos alvos (`405776007`) visto no app instalado: as cópias `.antes-do-reparo-dos-alvos` ao lado do
   `rpg.json` e do `itens.json` e a arma convertida com 12 alvos e o "Confira" novo.
+  - **Na F1 (01/12/2026):** **(a) FEITA** (o `task-guias-desenho` em `cda9e0a2f`, o resto em `10f5bca30`; `tsc -p
+    tsconfig.e2e.json` exit 0, conferido). **(b) FEITA em `e49b15dfc`:** os 3 vermelhos eram a jornada velha, não a tela:
+    (1) "getByText('Desenha na camada padrão por enquanto.') … element(s) not found" (:123), o motivo mudou de texto em
+    `0250b04b7` ("Sala e texto ficam sempre na camada deles."); (2) "toBeFocused … Received: inactive" (:134), o menu com
+    ficha na seleção abre na "Vida ›" (`MenuDaSelecao.tsx:169`), e a jornada desce pela seta até o "Mover para camada";
+    (3) "toHaveAttribute('data-alvo-do-item', 'recusa') … Received: """ (:197), a página Cena ganhou seções acima das
+    Camadas e a linha da Decoração ficou abaixo da janela; a jornada fecha o "Chão do mapa" e confere que as linhas estão
+    na tela. Depois: "3 passed (1.5m)". **(c) FEITA em `890d66dbe`** (antes desta etapa, sem marca aqui): as jornadas só
+    de cliques `task-jornada-arma-padrao-do-jogador.spec.ts` e `task-jornada-alvos-do-golpe.spec.ts`, cada uma vista
+    vermelha no cabeçalho dela. **(d) segue com `automacao-devops`, só no app instalado.**
 - `verificador-realidade` item a item contra os literais de 29/11 (01h35 e 01h45) e as 22 linhas do §4; o estresse com
   todas as personas completas; `automacao-devops` publica app, Worker e site; `HANDOFF.md` e a linha de feito no
   `PEDIDOS.md`.
@@ -3316,7 +3370,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   `docs/design/habilidades-rework/PENDENCIAS.md` linhas 29, 39, 73 e 98):** o `ux-driver medir` (longtask, p95 do quadro
   e INP) no editor de habilidades e na lista da ficha, que nunca rodou (linhas 29, 73 e 98); no app instalado (fs do
   Tauri), o `gravarCatalogo` com a cópia e o `guardarCopiaDasHabilidadesAoAbrir` na abertura real (linha 39). Se uma
-  etapa L antes daqui mexer nessas telas, a medição vai com ela.
+  etapa L antes daqui mexer nessas telas, a medição vai com ela. **Dono `automacao-devops` (F1, 01/12): só o app instalado
+  prova; não cabe numa etapa sem a release.**
 - **A suíte inteira uma vez, com dono para cada vermelho (30/11; `docs/design/condicoes-personalizaveis/PENDENCIAS.md`,
   "Outras áreas" e "Por tempo"):** os vermelhos fora das etapas (loja, `player/main.*`, caminhamento, contas,
   `fogFilter`, `mapFile`, e os que caem por tempo com a máquina carregada) ganham dono ou são consertados aqui; os de
@@ -3325,12 +3380,20 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   não é etapa nem tem linha na fila. Decisão do Claude: ficam AQUI, na L11, dono `programador-frontend` (conferir se o
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de
   arte no PLANO dela com dono). Mesma regra para os de mobília, minigames e animações da linha acima: sem frente com
-  etapa na fila, o dono é o desta L11.
+  etapa na fila, o dono é o desta L11. **FEITA na F1 (01/12/2026, `ca1af8dc2`): era o teste velho, não a tela.** Os lotes
+  de chão da frente de arte (L07 a L12) puseram cartões novos (35 hoje) e a forma Masmorra nas Lajotas; o teste listava os
+  22 de antes e andava por índice. Os 6 vermelhos: "expected [ 'Areia', 'Duna', 'Campo', …(32) ] to deeply equal [
+  'Areia', 'Duna', 'Campo', …(19) ]" (:58), "expected 'arenito-em-lajes' to be 'rua-de-tijolos'" (:71 e :212),
+  "expected [ 'Clara', 'Escura', 'Masmorra' ] to deeply equal [ 'Clara', 'Escura' ]" (:136), "expected [ -1, +0, -1 ]
+  to deeply equal [ -1, +0 ]" (:167) e "expected [ 'false', 'true', 'false' ] to deeply equal [ 'false', 'true' ]"
+  (:183). Agora a lista sai do catálogo (`agruparPorForma(listarTexturas())`), com a ordem dos de antes conferida, e as
+  setas andam pelo nome do cartão (decisão 22 (b)). Depois: "14 passed". Nenhuma linha nova na frente de arte.
 - **R0 (achado 4, a nota):** as sobras 1 e 10 da AGR seguem ABERTAS na nº 7c (antes da L5c), não aqui. **FEITAS na S0 do
   auditor do bloco 7 (30/11, `4208a41d8`).**
 - **R0, de passagem (não conferido):** o `tsc -p tsconfig.e2e.json` mostrou também `src/puzzles/motor.ts(188,4)` TS2366,
   num arquivo com mudança sem commit de outra sessão (puzzles); se continuar depois do commit dela, dono
-  `programador-frontend`, aqui.
+  `programador-frontend`, aqui. **Conferido na F1 (01/12/2026): não continua.** A sessão dos puzzles commitou o arquivo
+  (`0aaee09bf`) e o `tsc -p tsconfig.e2e.json` saiu com exit 0 e saída vazia.
 - A próxima fila: uma rodada nova da fase A (§2), com estilos que ainda não passaram (bardo, alquimista, vampiro, piloto,
   pistoleiro de duas armas), sobre a main publicada.
 
@@ -3470,6 +3533,17 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `atacanteTokenId`). (e) A mira abre com quem fugiu marcado também quando o NPC não tem sugestão (o menu do jogador
     passa a sugerir). (f) O (o), o J do kit, foi para a nº 14b: a troca do modelo sem o "há metal ali?" deixaria o Passo de
     Tração ir a qualquer casa.
+22. **F1 (01/12/2026), as sobras de tela e de teste da L11:** (a) A medida do Judge usa a caixa do QUADRO inteiro do
+    sprite (192 x 240 da folha), não a tinta: é maior que o desenho, então nunca deixa passar uma ficha coberta; o preço
+    é poder acusar o canto transparente do quadro. A jornada do agarrão ficou VERMELHA de propósito, com o defeito que a
+    medida achou (as pílulas da fileira de baixo dos pés); o conserto é na regra, em `lib/batalha`, que esta etapa não
+    podia editar (a L10 estava lá). Rumo escrito na L11 ("Ficou da F1" (a)). (b) O teste do `TexturasControls` lê a lista
+    do catálogo em vez de escrevê-la: cada lote da frente de arte o deixava vermelho sem defeito na tela; a ordem dos
+    cartões de antes segue conferida. (c) A frase de estado do Ambiente da cena virou `lb-field__hint--fixa` (aviso, não
+    explicação), em vez de tirar o `aria-describedby` do grupo: o leitor de tela segue lendo a frase como descrição dos
+    rádios. (d) As jornadas velhas (`task-luz-ambiente-da-cena`, `task-camadas-mover-item`) foram atualizadas ao app de
+    hoje onde o vermelho era o spec, cada troca com o porquê na linha. (e) A Q0 (a) ficou sem filtro: o host já descarta
+    a saída sem o selo sem linha e sem custo.
 
 ---
 
