@@ -287,8 +287,11 @@ robô dela precisa.
 | 13a | **B7c** "Ficou da B7" | 13 | decisão do Claude (01/12, T0, achado 10 do auditor do bloco 8: a B7c não tinha linha aqui): (a) a (g) do plano do balanceador, B7, "Ficou da B7": o mapa ligado por padrão revendo os ~20 testes do robô, o andar até o aliado para curar, ajudar ou reviver, o aviso do `semLimite` na tela, a área que lê o "em quem" de cada efeito, a opção da Bônus na vez (só se o dono pedir), as personas acima da meta de 7 s ((f), dono `otimizador-performance`: começar pela "Ficou da B1" (a)) e a origem do golpe de frente de 350 ((g)). Dono: `programador-frontend` (o (f): `otimizador-performance`), porta própria do Vite; antes da L7 (nº 14), que precisa do andar até o aliado; `verificador-realidade` no fim. **B7c FEITA em parte (01/12, `bdb445c79`, `818d05834`, `242122a47`, `41ef039c3`)**: (g) o 350 é a carga 3 do Concentrar (x3,5), não defeito, e o teste confere; (d) a área lê o "em quem" (o aliado de ganho); (b) o andar até o aliado para reviver, curar ou ajudar; (b2) quem guarda fica perto do guardado; o portão de tempo de novo, sem viés (1,08x e 1,09x no controle, 0,89x nas personas). A B7 fica FEITA. O resto está na nº 13c (B7d). |
 | 13c | **B7d** "Ficou da B7c" | 13a | decisão do Claude (01/12, na B7c): o plano do balanceador, B7, "Ficou da B7c": (a) o mapa ligado por padrão revendo os ~20 testes do robô; (c) o aviso do `semLimite` na tela do resultado (receita lá; a jornada precisa de uma ficha sem rank de Agilidade); (e) a Bônus na vez, só se o dono pedir; (f) as personas acima de 7 s (dono `otimizador-performance`); (h) regravar os hashes `personas6x6` e `personas6x6Mapa` junto da L6e (j); (i) a Muralha como parede, na L7. Dono: `programador-frontend` (o (f): `otimizador-performance`; o (h): quem fizer a L6e (j)), porta própria do Vite. **B7d FEITA (01/12, `42306c5c2` (a), `4c92a3e06` (c), `773296878` diagrama)**: (a) o mapa LIGADO por padrão no balanceador, os testes do robô revistos um a um (os que testam outra coisa sem posição dizem `mapa: false` com o porquê; nenhum hash regravado; as jornadas b7 e p4 ajustadas, vermelhas antes); (c) o resultado avisa quem andou pelo teto do robô sem rank de Agilidade (linha `COBERTURA_DO_ANDAR.semLimite`, caso `roboDoMapa` (10), teste de tela; a jornada só de cliques não dá hoje, só o One Piece embutido abre o balanceador); (f) medido e a meta nova das personas escrita com o porquê. A B7 fica FEITA. O que ficou, com dono, no plano do balanceador, B7, "Ficou da B7d": (c2) a jornada quando um sistema do mestre abrir o mundo do livro; (e) a Bônus na vez, só se o dono pedir; (f) a otimização das personas (`otimizador-performance`) |
 | 13b | **T0** as lacunas do auditor do bloco 8 (NECESSITA TRABALHO, 10 achados) | 13 | decisão do Claude (01/12): logo depois do bloco 8. **T0 FEITA (01/12)**: (1) o portão de tempo sem viés em `15a443820` (intercalado luta a luta, os Marinheiros como controle; plano do balanceador, B7b, "Correção da T0"; a meta de 7 s no §5 de lá); (2) a B2 (c) em `10f5bca30` (os números na B7b do balanceador); (3) os 3 diagramas e o `INDEX.md` em `9e7277d76`; (4) os "não conferidos" escritos na L5e ((h), §6, L5), na L6d ((i), §6, L6) e na B7c ((g)); (5) a asserção de 4 elementos do `roboDoSoSe` vista vermelha (B7b de lá, "A frente das fichas"); (6) a jornada `b7-mapa` espera o resultado novo, vermelha na linha 84, em `10f5bca30`; (7) a cadeia de TS2589 fechada em `10f5bca30` (L11 (b)); (8) o Registro da Arena como faixa de cima em `0fc92e0ba` (§6, L6, "Na T0"); (9) o caso de robô da L5d com o mapa em `4efeea709` (§6, L5, "Na T0"); (10) a linha 13a acima |
-| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. **MUR FEITA (L7b-muralha, 01/12: `cd9f8d562`, `bbd2c2523`, `e14b70af6`)**: a Muralha barra o andar, o empurrão e (a Alta) a mira, na Arena e no treino; a zona em linha guarda a diagonal. Faltam PER, o K do kit e a Muralha no andar e na mira do cliente do mapa (em §6 L7, "Ficou da L7a-mover" e "Ficou da L7b-muralha"), `programador-frontend`. |
-| 15 | **L8** Salto e armadilha | B7 | **L8 FEITA. SAL (L8a-salto, 01/12: `38769dfe3`, `d837f6214`, `cd96640e9`)**: o 2º golpe salta para o inimigo mais perto do último alvo, à vista dele (a parede e a Muralha Alta cortam), até K saltos, X% do anterior, cada um com linha e reação próprias e "para se errar"; na Arena e no mapa da aventura, com Desfazer; robô e linha do balanceador. **ARM (L8b-armadilha, 01/12: `388041025`, `b153efe03`)**: a armadilha no chão (a zona que tira o dano da técnica de quem pôs em quem entra, já está nela ou começa a vez nela, a metade com o teste, some depois de N disparos, visível ou escondida); na Arena e no mapa da aventura (o host confere; o jogador recebe só a que pode ver), com Desfazer; o robô não pisa na que vê. Ficou o que está em §6 L8, "Ficou da L8a" (a) e (b) e "Ficou da L8b", com dono. |
+| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. **MUR FEITA (L7b-muralha, 01/12: `cd9f8d562`, `bbd2c2523`, `e14b70af6`)**: a Muralha barra o andar, o empurrão e (a Alta) a mira, na Arena e no treino; a zona em linha guarda a diagonal. **PER FEITA (L7c, 01/12: `dca6c9d5d`, `9bd715cbe`, `bae431329`)**: o golpe em quem chega perto ou foge de perto, 1 por rodada; a Muralha no mapa da aventura também ((h) da "Ficou da L7b-muralha", `4cad9e493`). **L7 FEITA** desde a T1 do bloco 10 (01/12, lacunas do auditor: o "chega perto" e o Mover no mapa da aventura ganharam teste, vistos vermelhos; §6 L7, "Na T1"). O K do kit e o resto estão na nº 14a. |
+| 14a | **L7d** "Ficou da L7c" | 14 | decisão do Claude (01/12, T1 do bloco 10, achado do auditor: a "Ficou da L7c" não tinha linha aqui): §6 L7, "Ficou da L7c": (k) o robô troca de lugar, faz o Resgate e ergue a Muralha (dono `programador-frontend`, **na B10 do balanceador**, escrito lá na T1); (m) o agarrado vai junto no mapa da aventura (`App.tsx`, `onBatalhaAndou`; `git diff --stat` do `App.tsx` limpo antes); (n) o K, Campo de Arrasto, conferido contra o plano do kit e fechado com o MUR; (o) o J, Passo de Tração, até a casa escolhida ou o metal do mapa (depois de a frente das fechaduras fechar); (p) a mira do mestre e a do jogador sem o "Fora do alcance" no ataque de oportunidade, e a `oportunidade` no `ContraParaJogador`; (q) a suíte inteira e o app instalado do dono (`verificador-realidade`, no fim da nº 14a). Dono: `programador-frontend`, trilha Mecânicas (o (k): na B10). A (l) ficou FEITA na T1. |
+| 15 | **L8** Salto e armadilha | B7 | **L8 FEITA. SAL (L8a-salto, 01/12: `38769dfe3`, `d837f6214`, `cd96640e9`)**: o 2º golpe salta para o inimigo mais perto do último alvo, à vista dele (a parede e a Muralha Alta cortam), até K saltos, X% do anterior, cada um com linha e reação próprias e "para se errar"; na Arena e no mapa da aventura, com Desfazer; robô e linha do balanceador. **ARM (L8b-armadilha, 01/12: `388041025`, `b153efe03`)**: a armadilha no chão (a zona que tira o dano da técnica de quem pôs em quem entra, já está nela ou começa a vez nela, a metade com o teste, some depois de N disparos, visível ou escondida); na Arena e no mapa da aventura (o host confere; o jogador recebe só a que pode ver), com Desfazer; o robô não pisa na que vê. Na T1 do bloco 10 (01/12, lacunas do auditor) o salto com K = 2 e a ARM com 2 disparos, a metade exata e o disparo de quem começa a vez dentro ganharam teste, vistos vermelhos (§6 L8, "Na T1"). O que ficou está nas nº 15a e 15b. |
+| 15a | **L8c** "Ficou da L8a" | 15 | decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8a": (a) o "quem usa escolhe" do salto (a mira pergunta para quem salta, o pedido leva a escolha, o host confere; o destino antigo "L8b, junto da ARM" caducou quando a L8b fechou sem ela); (b) o Desfazer da reação com técnica ou do "passar sem dano" devolve o salto que parou por ela (`reacaoComTecnica` leva os `saltosParados`). O (c) (o robô escolhe o 1º alvo pelo que o salto rende) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, depois da nº 14a e antes da B8 (nº 16). |
+| 15b | **L8d** "Ficou da L8b" | 15 | decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8b": (b) a zona com pega COM teste testa quem entra andando na Arena e na luta de teste (`recalcularAuras` no `somarCaminho` sempre que houver pega com teste; conferir o guarda `lutaAutomatica.igual` e escrever o porquê se os hashes mudarem); (c) o editor da armadilha (`PecasDaArmadilha`) aberto no navegador e a tela do JOGADOR na LAN com a armadilha, e a suíte inteira (`verificador-realidade`, no fim). O (a) (o robô PÕE a armadilha) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, junto da nº 15a. |
 | 16 | B8 só os companions (a invocação veio na L2) | - | |
 | 17 | B9 Estratégia Esperta | B5 a B8 | |
 | 18 | **L9** O robô esperto: o que falta | B9 | estende a Esperta |
@@ -2418,8 +2421,9 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `net/protocoloDaBatalha.ts` (livre, como o do `soMira`) antes de esperar o `net/protocol.ts`.
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
-- **FEITA no "Pronto quando" (01/12/2026):** MOV (L7a), MUR (L7b e no mapa), PER (L7c). O que ficou, com dono, na "Ficou da
-  L7c" (k) a (q), no fim desta seção.
+- **FEITA no "Pronto quando" (01/12/2026):** MOV (L7a), MUR (L7b e no mapa), PER (L7c). O auditor do bloco 10 achou partes
+  do "Pronto quando" sem teste (o "chega perto" e o Mover no mapa); fechadas na T1 do bloco 10 ("Na T1", no fim desta seção).
+  O que ficou, com dono, na "Ficou da L7c" (k) a (q), na fila nº 14a.
 - **Precisa de:** B7, L3.
 - **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 2) o
   Efeito na vez pelo atributo de quem pôs não tira nada pela aura e pela zona (`stores/batalha/nucleo.ts`,
@@ -2675,8 +2679,9 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - (k) O robô ainda não usa a troca de lugar nem o Resgate (Mover em aliado) nem ergue a Muralha: as linhas `troca`,
     `emAliado` (`COBERTURA_DO_MOVER`) e `ergue` (`COBERTURA_DA_MURALHA`) seguem "pula", e a tela "O que ficou de fora" lê só
     a linha `mover` dos efeitos (a B10 do balanceador). Dono: `programador-frontend`, na B10 do balanceador (o papel do robô
-    para técnica que só move ou só ergue parede). Antes da (d) da L7a e da (i) da L7b, que ficam aqui.
-  - (l) A prova com teste do salto e da troca no mapa da aventura (a (e) da L7a; a linha 14 da fila diz "no mapa"): um caso
+    para técnica que só move ou só ergue parede; **escrito lá na T1 do bloco 10**, "Do laboratório (L7c ...)"). Antes da (d)
+    da L7a e da (i) da L7b, que ficam aqui.
+  - (l) **FEITA na T1 do bloco 10 (ver "Na T1" abaixo).** A prova com teste do salto e da troca no mapa da aventura (a (e) da L7a; a linha 14 da fila diz "no mapa"): um caso
     em `components/batalha/contratoDoCombate.testkit.ts` pela `entradaDoMapaDoMestre`, como o "L7 (MOV)" da Arena. O código
     é o mesmo caminho (`stores/mesaDaAventura.ts`, `deslocarToken`); falta só o teste. Dono: `programador-frontend`, na
     próxima parte da trilha Mecânicas. Não feito aqui por passos.
@@ -2696,6 +2701,22 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     (`net/protocoloDaBatalha.ts:1582`, sem mexer em `protocol.ts`): sem ela, o menu dele não sugere quem fugiu. Dono:
     `programador-frontend`, trilha Mecânicas.
   - (q) Não rodado: a suíte inteira; o app instalado do dono. A jornada foi vista só no Edge, porta 1467.
+- **Na T1 do bloco 10 (01/12/2026, `programador-frontend`; lacunas do auditor da trilha das mecânicas).** Testes novos em
+  `components/arena/arenaComoMesa.test.ts`, cada um visto vermelho com o código desligado à mão e verde depois:
+  - **O "chega perto" (`inimigoEntra`), sem teste até aqui:** "L7 (PER)", 2º caso: o Bastião Sentinela com a Sentinela de
+    "quando um inimigo chega perto (até 1 casa)", 1 por rodada; a Sombra anda até colar nele, o Registro diz "Sentinela
+    (Inimigo entra perto (até 1 casa))" e o Atacar fora da vez sai nela. Vermelho com a chamada de `pertoDoAndar` desligada
+    em `somarCaminho` (`stores/batalhaFabrica.ts`): "AssertionError: expected [] to deeply equal [ [ 'arena_tok_1', …(3) ] ]"
+    (:339:102).
+  - **A (l) da "Ficou da L7c" (o Mover no mapa da aventura):** "L7 (MOV) no mapa da aventura": pela `entradaDoMapaDoMestre`
+    com as casas, a Substituição troca a Yume com a cópia e o Salto Ilusório a leva até a casa escolhida (a casa lida do token
+    no mapa), e o Desfazer volta os dois. `CENA_DO_MAPA` passou a ser exportada do `contratoDoCombate.testkit.ts` para o caso
+    ler o registro do mapa. Vermelho com o `deslocarToken` de `stores/mesaDaAventura.ts` devolvendo `null`: "AssertionError:
+    expected [ { col: 2, row: 3 }, …(1) ] to deeply equal [ { col: 7, row: 3 }, …(1) ]" (:217:75). Jornada não feita (cara:
+    a mesa do mestre com mapa e fichas pede o app inteiro; o teste passa pelo mesmo `deslocarToken` do app).
+  - Verdes depois: `arenaComoMesa` (17), `roboDoMapa`, `coberturaDoRobo` (os casos do PERTO, do SALTO e da ARMADILHA
+    seguem verdes) e `lutaAutomatica.igual` (os hashes iguais, sem mudança): 4 arquivos, 35 testes.
+  - **A L7 fica FEITA** (os itens 1 e 4 da T1 feitos); o resto na nº 14a da fila.
 
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
@@ -2831,7 +2852,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - (a) O "quem usa escolhe" do salto (a linha 19 do §4): a mira pergunta para quem salta, entre os que o motor aceita (a até
     N casas do último, à vista), e o pedido leva a escolha (o host confere). Arquivos: `components/batalha/MiraDoGolpe.tsx`, o
     `PedidoDeAcao` em `lib/batalha/combate.ts` (`net/protocoloDaBatalha.ts` para o jogador, sem `protocol.ts`), `comOsSaltos`.
-    Dono: `programador-frontend`, trilha Mecânicas (L8b, junto da ARM).
+    Dono: `programador-frontend`, trilha Mecânicas, na **nº 15a da fila** (L8c). Antes dizia "L8b, junto da ARM"; a L8b fechou
+    sem ela (por passos), e a T1 do bloco 10 deu este destino.
   - (b) O Desfazer da linha de uma reação com técnica ou do "passar sem dano" volta o alvo a esperar, mas não traz de volta o
     salto que parou por ela (o Desfazer da linha do tiro desfaz tudo, como testado). Conserto: a reversão `reacaoComTecnica`
     leva os saltos parados (`saltosParados`) e o Desfazer os devolve aos pendentes. Dono: `programador-frontend`, trilha Mecânicas.
@@ -2842,6 +2864,26 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - (e) Não verificado: a suíte inteira; o app instalado do dono; a tela do JOGADOR na LAN (o salto nele chega pelo
     `GolpeParaJogador` de sempre, com o nome "(1º salto)"; não abri o jogador); os números que o portão "B7 (3)" imprime (o
     console.info não chega à saída do vitest, só o verde).
+- **Na T1 do bloco 10 (01/12/2026, `programador-frontend`; lacunas do auditor da trilha das mecânicas).** O "Pronto quando"
+  pedia "até K saltos" e "some depois de N disparos", mas os testes só tinham K = 1 e N = 1, e a metade aceitava 25 ou 50
+  (`DANOS_DA_RUNA`: com a metade desligada, o caso "L8 (ARM)" de antes seguiu VERDE). Testes novos em
+  `components/arena/arenaComoMesa.test.ts`, cada um visto vermelho com o código desligado à mão e verde depois:
+  - **SAL com K = 2:** "L8 (SAL)", 3º caso: o Ricochete Duplo (40, 2 saltos a até 3 casas, 50%) com o Bastião, a Yume e a
+    Sombra em linha, 2 casas entre um e outro (a Sombra a 4 do Bastião: o 2º salto sai da Yume). Cada golpe espera a reação do
+    próprio alvo; as vidas caem [40, 20, 10]; as linhas "Rosa do Ricochete usa Ricochete Duplo (1º salto) em Yume: 20 · não
+    reagiu, recebeu 20" e "(2º salto) em Sombra: 10 · não reagiu, recebeu 10". Vermelho com `alvosDosSaltos`
+    (`lib/batalha/salto.ts`) forçado a 1 salto: "AssertionError: expected [ [ 'Ricochete Duplo', …(1) ], …(1) ] to deeply equal
+    [ [ 'Ricochete Duplo', …(1) ], …(2) ]" (:421:137).
+  - **ARM (a), (b) e (c) num caso só:** "L8 (ARM)", 3º caso: a Runa Dupla (50, 2 disparos, Agilidade CD 1: quem pisa sempre
+    passa). O Bastião entra: exatamente 25 e a Runa fica com 1 disparo; a vez dele começa dentro: mais 25 e ela some (a 1ª
+    linha sem "a armadilha some", a 2ª com). Vermelhos: (b) a metade desligada em `danoDoDisparo` (`lib/batalha/zona.ts`):
+    "expected [ 50, [ 1 ] ] to deeply equal [ 25, [ 1 ] ]" (:490:92); (a) `armadilhaDepoisDoDisparo` tirando a zona no 1º
+    disparo: "expected [ 25, [] ] to deeply equal [ 25, [ 1 ] ]" (:490:92); (c) o disparo de quem começa a vez dentro
+    desligado em `testesNasZonas` (`stores/batalha/nucleo.ts`): "expected [ 25, [ { …(12) } ] ] to deeply equal [ 50, [] ]"
+    (:493:50).
+  - Verdes depois: `arenaComoMesa` (17), `roboDoMapa`, `coberturaDoRobo` (os casos do SALTO e da ARMADILHA seguem verdes) e
+    `lutaAutomatica.igual` (os hashes iguais, sem mudança): 4 arquivos, 35 testes.
+  - **A L8 fica FEITA** (os itens 2 e 3 da T1 feitos); o resto nas nº 15a e 15b da fila.
 
 ### L9. O robô esperto: o que falta (ROB)
 - **Precisa de:** B9.

@@ -1238,6 +1238,15 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   mapa e o robô não para na que vê (`COBERTURA_DA_ARMADILHA`, caso `roboDoMapa.test.ts` (13)), mas ele não sabe PÔR a
   armadilha (a linha `poe` pula): ela sai onde a área cai, como as outras áreas. Na Esperta, pôr a armadilha na casa por onde
   o inimigo mais perto passa para chegar a quem usa (o caminho de `caminhoDoAndar`), com um caso de robô que a põe na frente.
+- **Do laboratório (L7c, 01/12, "Ficou da L7c" (k); acrescentado na T1 do bloco 10, auditor da trilha das mecânicas; dono
+  `programador-frontend`):** o motor troca de lugar, puxa o aliado (o Resgate, Mover em aliado) e ergue a Muralha com o mapa,
+  mas o robô não usa nenhum dos três: as linhas `troca` e `emAliado` de `COBERTURA_DO_MOVER` e `ergue` de
+  `COBERTURA_DA_MURALHA` (`lib/treino/coberturaDoRobo.ts:748-749` e `:763`) seguem "pula", e a tela "O que ficou de fora"
+  lê só a linha `mover` dos efeitos. Na Esperta, o papel do robô para a técnica que só move ou só ergue parede: (1) trocar de
+  lugar com o aliado ferido que está colado num inimigo; (2) puxar o aliado caído ou abaixo da metade para longe de quem o
+  cerca (o Resgate); (3) erguer a Muralha entre quem usa e o inimigo de alcance curto mais perto. Um caso de robô para cada
+  um em `roboDoMapa.test.ts`, e as 3 linhas viram SABE (ou ganham motivo na tela). Antes da (d) da L7a e da (i) da L7b,
+  que esperam isto no plano do laboratório.
 
 ### Resumo dos cruzamentos com a leva das condições
 
