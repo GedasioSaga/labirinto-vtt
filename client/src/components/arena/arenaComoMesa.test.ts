@@ -11,12 +11,14 @@ import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
 import type { LadoDaMira } from '../../lib/batalha/area'
-import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, rosaDoRicochete, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { armadilhasVistas } from '../../lib/batalha/zona'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
+import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
-import { entradaDaArena, entradaDoMapaDoMestre, pedidoDaTela, usar } from '../batalha/contratoDoCombate.testkit'
+import { useMapStore } from '../../stores/mapStore'
+import { CENA_DO_MAPA, entradaDaArena, entradaDoMapaDoMestre, pedidoDaTela, usar } from '../batalha/contratoDoCombate.testkit'
 
 afterEach(() => {
   useArenaStore.getState().sair()
@@ -191,6 +193,43 @@ describe('L7 (MOV): troca de lugar, casa escolhida, Vórtice e Resgate', () => {
   })
 })
 
+/**
+ * L7 (MOV) no mapa da aventura (a (l) da "Ficou da L7c"): a mesma troca e o mesmo salto pela mesa do mestre com as casas
+ * (`stores/mesaDaAventura.ts`, `deslocarToken`), com o Desfazer. A casa é lida do token no mapa, não da batalha.
+ */
+describe('L7 (MOV) no mapa da aventura: a troca de lugar e a casa escolhida pela mesa do mestre', () => {
+  it('a Substituição troca a Yume com a cópia e o Salto Ilusório a leva até a casa escolhida, no mapa; o Desfazer volta os dois', () => {
+    const mapa = entradaDoMapaDoMestre({ a: [{ ficha: yumeSubstituta.ficha, casa: { col: 2, row: 3 } }, { ficha: copiaIlusoria.ficha, casa: { col: 7, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 10, row: 6 } }] }, { comAsCasas: true })
+    const casaNoMapa = (nome: string): CasaDaArena => {
+      const { tokens, grid } = useMapStore.getState().map
+      const token = tokens.find((candidato) => candidato.id === mapa.token(nome))
+      if (token === undefined) throw new Error(`${nome} não está no mapa`)
+      return { col: Math.floor(token.x / grid), row: Math.floor(token.y / grid) }
+    }
+    const desfazerNoMapa = (): void => {
+      const linha = (useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.registro ?? []).filter((candidata) => JSON.stringify(candidata.reversao).includes('"empurrao"')).pop()
+      if (linha === undefined) throw new Error('o deslocamento não entrou no registro do mapa')
+      expect(useBatalhaStore.getState().desfazer(CENA_DO_MAPA, linha.id, { tipo: 'mestre' })).toBe(true)
+    }
+    mapa.vezDe('Yume Substituta')
+    expect(usar(mapa, 'Yume Substituta', idDe(yumeSubstituta, 'Substituição'), ['Cópia Ilusória'])).toEqual({ ok: true, tela: null })
+    mapa.ninguemReage()
+    expect([casaNoMapa('Yume Substituta'), casaNoMapa('Cópia Ilusória')]).toEqual([{ col: 7, row: 3 }, { col: 2, row: 3 }])
+    desfazerNoMapa()
+    expect([casaNoMapa('Yume Substituta'), casaNoMapa('Cópia Ilusória')]).toEqual([{ col: 2, row: 3 }, { col: 7, row: 3 }])
+
+    mapa.passarAVez()
+    mapa.vezDe('Yume Substituta')
+    const salto = { ...pedidoDaTela(mapa, 'Yume Substituta', idDe(yumeSubstituta, 'Salto Ilusório'), []), ponto: { col: 5, row: 5 } }
+    expect(mapa.agir('Yume Substituta', salto)).toEqual({ ok: true, tela: null })
+    mapa.ninguemReage()
+    expect(casaNoMapa('Yume Substituta')).toEqual({ col: 5, row: 5 })
+    desfazerNoMapa()
+    expect(casaNoMapa('Yume Substituta')).toEqual({ col: 2, row: 3 })
+    mapa.fechar()
+  })
+})
+
 /** O lado da mira da Muralha nos testes: a linha de 3 para o sul. */
 const SUL: LadoDaMira = 'sul'
 
@@ -290,7 +329,44 @@ describe('L7 (PER): o golpe em quem foge de perto', () => {
     expect(andarAte('Sombra', { col: 9, row: 3 })).toBe(true)
     expect(cena().turnos.contras ?? []).toEqual([])
   })
+
+  it('a Sentinela de "quando um inimigo chega perto (até 1 casa)": a Sombra anda até colar no Bastião e o Atacar fora da vez sai nela', () => {
+    const arena = entradaDaArena({ a: [{ ficha: SENTINELA_QUE_ESPERA, casa: { col: 5, row: 2 } }], b: [{ ficha: sombra.ficha, casa: { col: 9, row: 2 } }] })
+    arena.vezDe('Sombra')
+    const sombraId = arena.token('Sombra')
+    expect(andarAte('Sombra', { col: 6, row: 2 })).toBe(true)
+    const contras = cena().turnos.contras ?? []
+    expect(contras.map((contra) => [contra.tokenId, contra.oportunidade, contra.so, contra.origem])).toEqual([[arena.token('Bastião Sentinela'), sombraId, 'atacar', 'Sentinela']])
+    expect(cena().registro.some((linha) => linha.texto.includes('Sentinela (Inimigo entra perto (até 1 casa))'))).toBe(true)
+    const antes = arena.recurso('Sombra', 'hp')
+    const golpeId = contras[0]?.golpeId ?? ''
+    expect(batalhaDaArena.getState().agir(CENA_DA_ARENA, AUTOR_DA_ARENA, null, { tipo: 'atacar', armaId: null, alvos: [{ tokenId: sombraId, dano: 20 }], surpresa: false, perfurante: false, contraDe: golpeId })).toBe(true)
+    arena.ninguemReage()
+    expect(arena.recurso('Sombra', 'hp')).toBeLessThan(antes)
+  })
 })
+
+/** L7 (PER), o "chega perto": o Bastião Sentinela com a Sentinela trocada por "quando um inimigo chega perto (até 1 casa)". */
+const SENTINELA_QUE_ESPERA = comAs(
+  { ...bastiaoSentinela.ficha, abas: { ...bastiaoSentinela.ficha.abas, [ABA_DAS_TECNICAS]: (bastiaoSentinela.ficha.abas[ABA_DAS_TECNICAS] ?? []).filter((cartao) => cartao.nome !== 'Sentinela') } },
+  [passivaComGatilho('Sentinela', bastiaoSentinela.ficha, { quando: 'inimigoEntra', n: 1, vezes: 'umaPorRodada', efeitos: [{ tipo: 'foraDaVez', acao: 'atacar', deGraca: true }] })],
+)
+
+/** L8 (SAL) com K = 2: o Ricochete da Rosa com 2 saltos (o raio que salta de inimigo em inimigo). */
+const RICOCHETE_DUPLO = tecnica('Ricochete Duplo', rosaDoRicochete.ficha, (golpe) => {
+  const dano = comDano(golpe, 40)
+  return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 2, paraSeErrar: true } } } }) }
+})
+
+/** L8 (ARM): a Runa da Lyra com 2 disparos e CD 1 (quem pisa sempre passa no teste e toma a metade: exatamente 25). */
+const RUNA_DUPLA = tecnica('Runa Dupla', lyraDaRuna.ficha, (golpe) => ({
+  ...golpe,
+  custos: [],
+  alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 1, centro: 'ponto' }, alcance: 6 },
+  teste: { tipo: 'naoErra' },
+  dano: comDano(golpe, 50),
+  efeitos: [{ tipo: 'zona', rodadas: 3, presa: 'chao', pegas: [], armadilha: { quem: 'inimigos', disparos: 2, teste: { atributo: 'agilidade', cd: { fixo: 1 } } } }],
+}))
 
 describe('L8 (SAL): o 2º golpe que salta', () => {
   const NOMES = ['Bastião', 'Yume', 'Sombra'] as const
@@ -332,6 +408,28 @@ describe('L8 (SAL): o 2º golpe que salta', () => {
     mapa.ninguemReage()
     expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - mapa.recurso(nome, 'hp'))).toEqual([40, 20, 0])
     mapa.fechar()
+  })
+
+  it('com K = 2, o Ricochete Duplo salta do Bastião para a Yume e dela para a Sombra: 40, 20 e 10, cada salto com a linha e a reação do alvo dele', () => {
+    // Em linha, 2 casas entre um e outro: a Sombra está a 4 do Bastião (fora das 3 do salto), então o 2º salto sai da Yume.
+    const arena = entradaDaArena({ a: [{ ficha: comAs(rosaDoRicochete.ficha, [RICOCHETE_DUPLO]), casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 6, row: 3 } }, { ficha: yume.ficha, casa: { col: 8, row: 3 } }, { ficha: sombra.ficha, casa: { col: 10, row: 3 } }] })
+    const nomeDe = new Map<string, string>(NOMES.map((nome) => [tokenDe(nome).id, nome]))
+    const antes = NOMES.map((nome) => arena.recurso(nome, 'hp'))
+    arena.vezDe('Rosa do Ricochete')
+    expect(usar(arena, 'Rosa do Ricochete', RICOCHETE_DUPLO.id, ['Bastião'])).toEqual({ ok: true, tela: null })
+    // Cada golpe espera a reação do próprio alvo: o tiro, o 1º salto e o 2º.
+    expect((cena().turnos.golpes ?? []).map((golpe) => [golpe.nome, golpe.alvos.map((alvo) => [nomeDe.get(alvo.tokenId), alvo.dano])])).toEqual([
+      ['Ricochete Duplo', [['Bastião', 40]]],
+      ['Ricochete Duplo (1º salto)', [['Yume', 20]]],
+      ['Ricochete Duplo (2º salto)', [['Sombra', 10]]],
+    ])
+    arena.ninguemReage()
+    expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - arena.recurso(nome, 'hp'))).toEqual([40, 20, 10])
+    // Uma linha por salto, cada uma com a reação do alvo dele.
+    expect(cena().registro.map((linha) => linha.texto).filter((texto) => texto.includes('salto)'))).toEqual([
+      'Rosa do Ricochete usa Ricochete Duplo (1º salto) em Yume: 20 · não reagiu, recebeu 20',
+      'Rosa do Ricochete usa Ricochete Duplo (2º salto) em Sombra: 10 · não reagiu, recebeu 10',
+    ])
   })
 })
 
@@ -378,5 +476,21 @@ describe('L8 (ARM): a armadilha no chão', () => {
     // O golpe não tira o dano na hora; a Runa nasce com o Bastião dentro e explode nele (50, ou 25 se ele passou).
     expect(DANOS_DA_RUNA.includes(antes - mapa.recurso('Bastião', 'hp'))).toBe(true)
     mapa.fechar()
+  })
+
+  it('a Runa Dupla (2 disparos, CD 1) tira exatamente 25 do Bastião que entra e fica com 1 disparo; a vez dele começa dentro: mais 25 e ela some', () => {
+    const arena = entradaDaArena({ a: [{ ficha: comAs(lyraDaRuna.ficha, [RUNA_DUPLA]), casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 3 } }] })
+    const antes = arena.recurso('Bastião', 'hp')
+    const tirou = () => antes - arena.recurso('Bastião', 'hp')
+    arena.vezDe('Lyra da Runa')
+    const runa = { ...pedidoDaTela(arena, 'Lyra da Runa', RUNA_DUPLA.id, []), ponto: { col: 5, row: 3 } }
+    expect(arena.agir('Lyra da Runa', runa)).toEqual({ ok: true, tela: null })
+    // O mestre leva o Bastião para dentro: ele passa no teste (CD 1), toma a metade (25, não 50) e a Runa fica com 1 disparo.
+    expect(andarAte('Bastião', { col: 6, row: 3 })).toBe(true)
+    expect([tirou(), (cena().turnos.zonas ?? []).map((zona) => zona.armadilha?.disparos)]).toEqual([25, [1]])
+    // A vez do Bastião começa com ele dentro: o 2º disparo (mais 25) e a Runa some.
+    arena.vezDe('Bastião')
+    expect([tirou(), cena().turnos.zonas ?? []]).toEqual([50, []])
+    expect(cena().registro.filter((linha) => linha.texto.includes('pisa na armadilha (Runa Dupla)')).map((linha) => linha.texto.endsWith('a armadilha some'))).toEqual([false, true])
   })
 })

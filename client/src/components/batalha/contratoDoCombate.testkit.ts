@@ -66,7 +66,8 @@ import { pedidosDaVez, type PedidosDaVez } from './pedidosDaVez'
 
 export const SISTEMA: SistemaDeRpg = SISTEMA_ONE_PIECE
 const MESTRE: AutorDaAcao = { tipo: 'mestre' }
-const CENA_DO_MAPA = 'cena_do_contrato'
+/** A cena da batalha do mapa da aventura de teste (o caso que lê o registro ou desfaz uma linha no mapa usa o mesmo id). */
+export const CENA_DO_MAPA = 'cena_do_contrato'
 const CASA_DO_MAPA = 50
 const SEMENTE_DO_SITE = 20261110
 /** Quantas vezes a vez anda até chegar em alguém (o elenco tem no máximo 5 cartas). */
