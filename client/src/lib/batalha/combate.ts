@@ -937,10 +937,10 @@ export interface ContraAtaque {
    */
   origem?: string
   /**
-   * L7 (PER, o ataque de oportunidade): a ação nasceu de quem fugiu de perto (`atacanteTokenId`) e o golpe o alcança da
-   * casa de onde ele saiu: o robô não confere o alcance nele. Ausente = o alcance de sempre.
+   * L7 (PER, o ataque de oportunidade): a ficha que fugiu de perto (ou chegou perto) e disparou a ação. O golpe a alcança
+   * da casa de onde ela saiu: o robô não confere o alcance nela, e o menu do mestre a sugere. Ausente = sem oportunidade.
    */
-  alcanceLivre?: true
+  oportunidade?: string
 }
 
 /** L3 (FORA): só o Atacar, ou só a técnica com este nome (na ficha de quem age fora da vez). */

@@ -1398,7 +1398,8 @@ export function contraDoRobo(vista: VistaDoRobo, opcoes: OpcoesDoRobo = OPCOES_D
   for (const contra of vista.turnos.contras ?? []) {
     const carta = vista.turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId)
     if (carta === undefined || !vista.vagas.some((vaga) => vaga.tokenId === contra.tokenId)) continue
-    const golpes = golpesDoContra(vista, carta, contra.atacanteTokenId, opcoes, contra.alcanceLivre === true).flatMap((golpe) => {
+    // L7 (PER): o ataque de oportunidade vai em quem fugiu, sem conferir o alcance nele.
+    const golpes = golpesDoContra(vista, carta, contra.oportunidade ?? contra.atacanteTokenId, opcoes, contra.oportunidade !== undefined).flatMap((golpe) => {
       const pedido = comContraDe(golpe.pedido, contra.golpeId)
       return pedido === null ? [] : [pedido]
     })

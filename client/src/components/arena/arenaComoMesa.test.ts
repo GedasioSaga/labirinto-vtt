@@ -274,7 +274,7 @@ describe('L7 (PER): o golpe em quem foge de perto', () => {
     const sombraId = arena.token('Sombra')
     expect(andarAte('Sombra', { col: 9, row: 2 })).toBe(true)
     const contras = cena().turnos.contras ?? []
-    expect(contras.map((contra) => [contra.tokenId, contra.atacanteTokenId, contra.so, contra.alcanceLivre])).toEqual([[arena.token('Bastião Sentinela'), sombraId, 'atacar', true]])
+    expect(contras.map((contra) => [contra.tokenId, contra.oportunidade, contra.so, contra.origem])).toEqual([[arena.token('Bastião Sentinela'), sombraId, 'atacar', 'Sentinela']])
     expect(cena().registro.some((linha) => linha.texto.includes('Sentinela (Inimigo sai de perto (até 1 casa))'))).toBe(true)
 
     // O Atacar sai fora da vez na Sombra, 3 casas longe (alcança da casa de onde ela saiu), de graça.

@@ -767,8 +767,8 @@ export const COBERTURA_DA_MURALHA = {
  * L7 do laboratório (PER): o "perto" do Dispara sozinha (o inimigo que, andando, chega a até N casas do dono ou foge de perto
  * dele) e o "1 vez por rodada" do gatilho. Com o mapa, o motor confere o caminho de quem andou (`pertoDoAndar` no núcleo,
  * chamado por `somarCaminho`, o mesmo nas 3 mesas) e dá a ação guardada do "Age fora da vez", que o robô usa como o
- * contra-ataque (a opção `contraAtaque`), sem conferir o alcance em quem fugiu (`alcanceLivre`: o golpe sai da casa de
- * onde ele saiu). Sem o mapa ninguém está perto de ninguém e nada dispara. O caso: lib/treino/roboDoMapa.test.ts (11).
+ * contra-ataque (a opção `contraAtaque`), sem conferir o alcance em quem fugiu (`ContraAtaque.oportunidade`: o golpe o
+ * alcança da casa de onde ele saiu). Sem o mapa ninguém está perto de ninguém e nada dispara. O caso: lib/treino/roboDoMapa.test.ts (11).
  */
 export const COBERTURA_DO_PERTO = {
   inimigoEntra: NO_MAPA,

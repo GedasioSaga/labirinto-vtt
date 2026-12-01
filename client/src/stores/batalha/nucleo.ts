@@ -54,9 +54,6 @@ import { formaPeloNome } from '../../lib/batalha/transformacao'
 
 /** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
 const FORA_DA_VEZ: { foraDaVez: true } = { foraDaVez: true }
-/** L7 (PER): o golpe do ataque de oportunidade alcança quem fugiu (ver `ContraAtaque.alcanceLivre`). */
-const ALCANCE_LIVRE: { alcanceLivre: true } = { alcanceLivre: true }
-
 /** L5d: o `estouroDasPilhas` da fatia dos selos, como o núcleo o chama (a pega da aura e da zona). */
 export type EstouroDasPilhasNoNucleo = (
   turnos: TurnosDaCena,
@@ -700,9 +697,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       const contras = novos.contras ?? []
       if (contras.length >= CONTRAS_MAX) return 'ninguém age fora da vez: ações guardadas demais'
       const golpeId = `gatilho_${novoIdDeLinha()}`
-      // L7 (PER): o ataque de oportunidade sugere quem andou e o alcança da casa de onde ele saiu (`alcanceLivre`).
-      const perto = GATILHOS_DE_PERTO.includes(disparo.gatilho.quando) && disparo.alvoTokenId !== undefined ? { atacanteTokenId: disparo.alvoTokenId, ...ALCANCE_LIVRE } : { atacanteTokenId: tokenId }
-      const contra = contraGanhoAgora(novos, { golpeId, tokenId, personagemId, ...perto, origem: nome, ...(efeito.so === undefined ? {} : { so: efeito.so }), ...(efeito.deGraca === true ? { deGraca: efeito.deGraca } : {}) })
+      // L7 (PER): o ataque de oportunidade guarda quem andou (`oportunidade`): o menu o sugere e o golpe o alcança da casa de onde ele saiu.
+      const perto = GATILHOS_DE_PERTO.includes(disparo.gatilho.quando) && disparo.alvoTokenId !== undefined ? { oportunidade: disparo.alvoTokenId } : {}
+      const contra = contraGanhoAgora(novos, { golpeId, tokenId, personagemId, atacanteTokenId: tokenId, ...perto, origem: nome, ...(efeito.so === undefined ? {} : { so: efeito.so }), ...(efeito.deGraca === true ? { deGraca: efeito.deGraca } : {}) })
       novos = { ...novos, contras: [...contras, contra] }
       partes.push({ tipo: 'golpe', golpeId })
       // L5e (L5a (b)): a técnica comum sem alvo sai na hora, depois desta linha gravar (pela ação guardada que ela dá).

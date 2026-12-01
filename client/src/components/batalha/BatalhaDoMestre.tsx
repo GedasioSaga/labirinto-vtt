@@ -411,7 +411,8 @@ function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras 
         motivoDaRecusa={(pedido) => pedidos.motivoDoAgir(null, pedido)}
         doMestre
         // L3 (FORA): a ação da técnica ("Comando: Ataque!") veio de quem a usou, não de quem bateu: sem alvo sugerido.
-        sugestao={{ chave: null, alvoTokenId: contra.origem === undefined ? contra.atacanteTokenId : null }}
+        // L7 (PER): o ataque de oportunidade sugere quem fugiu de perto.
+        sugestao={{ chave: null, alvoTokenId: contra.oportunidade ?? (contra.origem === undefined ? contra.atacanteTokenId : null) }}
         onAgir={(pedido) => pedidos.agir(null, pedido)}
         alvoDoMapa={alvoDoMapa}
         onMirando={mirarNoMapaDoMestre}
