@@ -95,8 +95,9 @@ export interface OpcoesDoRobo {
    * B9: a ESTRATÉGIA do robô (`roboEsperto.ts`). `simples` = o robô de sempre (bate no mais ferido em %, o golpe de mais
    * dano cru, o apoio só na rodada ímpar). `esperta` = a Simples mais: o alvo que cai com um golpe primeiro (abate), o dano
    * esperado com o que o alvo anula, resiste e recebe a mais, o apoio sem a regra da rodada ímpar quando não há abate, a
-   * Pergunta na hora pela resposta de mais dano e o Buff com número de dano como golpe. Não é chave liga/desliga: é o
-   * seletor embaixo das chaves.
+   * Pergunta na hora pela resposta de mais dano e o Buff com número de dano como golpe. L9 do laboratório (ROB): o papel
+   * pelas peças (não pelo Tipo escrito), a cura pelo recurso (SP, Escudo, tirar condições) e o preparo do golpe barrado
+   * que vale 2x o melhor de agora. Não é chave liga/desliga: é o seletor embaixo das chaves.
    */
   readonly estrategia: EstrategiaDoRobo
 }
@@ -110,7 +111,7 @@ export const NOMES_DAS_ESTRATEGIAS: Readonly<Record<EstrategiaDoRobo, string>> =
 /** B9: o seletor, na ordem da tela, com a frase de cada estratégia. */
 export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRobo; readonly frase: string }[] = [
   { estrategia: 'simples', frase: 'bate no mais ferido com o golpe de mais dano, e o apoio só na rodada ímpar' },
-  { estrategia: 'esperta', frase: 'derruba primeiro quem cai com um golpe, conta o que o alvo anula e resiste, apoia em qualquer rodada, tira os reforços do inimigo e guarda o SP do golpe que derruba' },
+  { estrategia: 'esperta', frase: 'derruba primeiro quem cai com um golpe, conta o que o alvo anula e resiste, apoia em qualquer rodada, tira os reforços do inimigo, guarda o SP do golpe que derruba, lê o que a técnica faz pelas peças, devolve SP e Escudo a quem falta e prepara o golpe que vale o dobro' },
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
