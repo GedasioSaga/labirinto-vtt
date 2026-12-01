@@ -1,1 +1,321 @@
-/* Arrombar: o estilo da tela deste tipo, com o prefixo .fch-arrombar. Lugar reservado pelo núcleo. */
+/*
+ * ARROMBAR (docs/design/fechaduras/PLANO.md, tipo 6), dentro da moldura comum (moldura.css dá --fch-*).
+ * Meio-Termo (docs/design/ESTILO-DO-RPG.md): pedra, tábuas e ferro com contorno no tom escuro da própria
+ * cor (nunca preto puro), cores contidas; a única cor quente forte é a luz da fresta e a zona de latão.
+ */
+.fch-arrombar {
+  --ar-pedra: #5a554e;
+  --ar-pedra-contorno: #3d3934;
+  --ar-junta: #48443e;
+  --ar-batente: #4a4038;
+  --ar-batente-contorno: #2f2822;
+  --ar-luz: #f3d48a;
+  --ar-tabua: #7a5434;
+  --ar-tabua-contorno: #4c331e;
+  --ar-fresta-da-tabua: #5a3c23;
+  --ar-ferro: #5d6266;
+  --ar-ferro-contorno: #3a3e41;
+  --ar-rebite: #8a9094;
+  --ar-espelho: #b48a45;
+  --ar-espelho-contorno: #76592a;
+  --ar-buraco: #2a1d12;
+  --ar-trilho: #2a221a;
+  --ar-trilho-contorno: #4a3c2b;
+  --ar-zona: rgba(210, 168, 90, 0.34);
+  --ar-zona-acesa: rgba(243, 212, 138, 0.72);
+  --ar-marcador: #e8e2d6;
+  --ar-marcador-contorno: #7c766c;
+  --ar-botao: #2a2219;
+  --ar-botao-hover: #33291e;
+  --ar-tinta-no-latao: #1d160c;
+  display: grid;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fch-arrombar__placar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fch-arrombar__contas {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fch-arrombar__golpe,
+.fch-arrombar__folego {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--fch-borda);
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+/* O golpe certo acende NA HORA (é o retorno do empurrão); só o apagar, quando os golpes zeram, é suave. */
+.fch-arrombar__golpe[data-certo='true'] {
+  border-color: var(--fch-latao);
+  background: var(--fch-latao);
+  transition: none;
+}
+
+.fch-arrombar__folego {
+  border-color: var(--fch-bom);
+  background: var(--fch-bom);
+}
+
+.fch-arrombar__folego[data-gasto='true'] {
+  border-color: var(--fch-borda);
+  background: transparent;
+  transition: none;
+}
+
+.fch-arrombar__relogio {
+  min-width: 3.2em;
+  color: var(--fch-tinta);
+  font-weight: 650;
+  text-align: right;
+  transition: color 200ms ease;
+}
+
+.fch-arrombar__relogio[data-parado='true'] {
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-arrombar__relogio[data-pouco='true'] {
+  color: var(--fch-ruim);
+}
+
+.fch-arrombar__desenho {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+/* O desenho */
+.ar-parede {
+  fill: var(--ar-pedra);
+  stroke: var(--ar-pedra-contorno);
+  stroke-width: 2;
+}
+
+.ar-junta {
+  fill: none;
+  stroke: var(--ar-junta);
+  stroke-width: 2;
+}
+
+.ar-batente {
+  fill: var(--ar-batente);
+  stroke: var(--ar-batente-contorno);
+  stroke-width: 2;
+}
+
+.ar-luz {
+  fill: var(--ar-luz);
+}
+
+/* A porta gira na dobradiça (esquerda): cada golpe certo abre a fresta; errar, ela volta. */
+.ar-porta {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fch-arrombar[data-ultimo='errou'] .ar-porta {
+  transition-duration: 260ms;
+}
+
+/* Abrir é o momento raro: a porta gira inteira, com a curva de movimento na tela. */
+.fch-arrombar[data-fase='aberta'] .ar-porta {
+  transition: transform 520ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.ar-tabua {
+  fill: var(--ar-tabua);
+  stroke: var(--ar-tabua-contorno);
+  stroke-width: 2;
+}
+
+.ar-fresta-da-tabua {
+  stroke: var(--ar-fresta-da-tabua);
+  stroke-width: 2;
+}
+
+.ar-cinta {
+  fill: var(--ar-ferro);
+  stroke: var(--ar-ferro-contorno);
+  stroke-width: 1.5;
+}
+
+.ar-rebite {
+  fill: var(--ar-rebite);
+  stroke: var(--ar-ferro-contorno);
+  stroke-width: 1;
+}
+
+.ar-espelho {
+  fill: var(--ar-espelho);
+  stroke: var(--ar-espelho-contorno);
+  stroke-width: 1.5;
+}
+
+.ar-buraco {
+  fill: var(--ar-buraco);
+}
+
+/* A barra de força: o curso tem folga dos lados para o marcador nas pontas não ser cortado. */
+.fch-arrombar__barra {
+  overflow: hidden;
+  padding: 6px 12px;
+  border: 1.5px solid var(--ar-trilho-contorno);
+  border-radius: 10px;
+  background: var(--ar-trilho);
+}
+
+.fch-arrombar__curso {
+  position: relative;
+  height: 30px;
+}
+
+/* Cada faixa ocupa o curso inteiro: o translateX em % anda a fração da barra (sem variável no pai). */
+.fch-arrombar__faixa {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A zona muda de lugar depois de cada empurrão: desliza no recuo (380 ms), para o olho seguir. */
+.fch-arrombar__faixa--zona {
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fch-arrombar__zona {
+  height: 100%;
+  border: 1.5px solid var(--fch-latao);
+  border-radius: 6px;
+  background: var(--ar-zona);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+/* O marcador dentro da zona: acende NA HORA (o sinal de um jogo de tempo não pode chegar atrasado). */
+.fch-arrombar[data-na-zona='true'] .fch-arrombar__zona {
+  border-color: var(--ar-luz);
+  background: var(--ar-zona-acesa);
+  transition: none;
+}
+
+.fch-arrombar__marcador {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: -3px;
+  width: 6px;
+  border: 1px solid var(--ar-marcador-contorno);
+  border-radius: 3px;
+  background: var(--ar-marcador);
+}
+
+.fch-arrombar__empurrar {
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--fch-latao);
+  border-radius: 10px;
+  background: var(--ar-botao);
+  color: var(--fch-tinta);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 90ms ease,
+    color 90ms ease,
+    opacity 120ms ease;
+}
+
+.fch-arrombar__empurrar:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fch-arrombar__empurrar:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+/* No recuo o empurrão não conta: o botão fica um pouco apagado. */
+.fch-arrombar__empurrar[data-recuo='true'] {
+  opacity: 0.72;
+}
+
+.fch-arrombar__empurrar[data-na-zona='true'] {
+  background: var(--fch-latao);
+  color: var(--ar-tinta-no-latao);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fch-arrombar__empurrar:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-arrombar__empurrar:hover:not(:disabled) {
+    background: var(--ar-botao-hover);
+  }
+
+  .fch-arrombar__empurrar[data-na-zona='true']:hover {
+    background: var(--fch-latao);
+  }
+}
+
+.fch-arrombar__dica,
+.fch-arrombar__anuncio {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.88rem;
+}
+
+.fch-arrombar__dica b {
+  color: var(--fch-tinta);
+  font-weight: 600;
+}
+
+.fch-arrombar__anuncio {
+  min-height: 1.3em;
+}
+
+/* Movimento reduzido: a porta e a zona mudam parados (sem giro, sem deslize); ficam a cor e a opacidade. */
+@media (prefers-reduced-motion: reduce) {
+  .ar-porta,
+  .fch-arrombar[data-fase='aberta'] .ar-porta,
+  .fch-arrombar__faixa--zona {
+    transition: none;
+  }
+
+  .fch-arrombar__empurrar:active:not(:disabled) {
+    transform: none;
+  }
+
+  /* A porta aberta não gira: some por opacidade e a luz aparece por trás (o !important vence o scaleX do style). */
+  .fch-arrombar[data-fase='aberta'] .ar-porta {
+    transform: none !important;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+}

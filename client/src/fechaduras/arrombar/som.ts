@@ -21,7 +21,7 @@ import { estaCalado, useSomStore } from '../../stores/somStore'
 export type SomDoArrombar = 'golpe' | 'baque' | 'abriu' | 'falhou'
 
 /** O ganho de todas as vozes, acertado pela medida (LUFS e pico da gravação em gerar-provas.mts). */
-const GANHO = 1.5
+const GANHO = 1.35
 
 const BRUTAS: Readonly<Record<SomDoArrombar, readonly Voz[]>> = {
   golpe: [

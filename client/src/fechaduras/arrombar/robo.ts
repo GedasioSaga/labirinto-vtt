@@ -42,6 +42,13 @@ export interface AmostraDoArrombar {
   fase: FaseDoArrombar
 }
 
+/** Cada empurrão do robô, no instante em que saiu. */
+export interface EmpurraoDoRobo {
+  t: number
+  marcador: number
+  certo: boolean
+}
+
 interface Jogo {
   p: PartidaDoArrombar
   aoPasso?: (p: PartidaDoArrombar) => void
@@ -92,10 +99,13 @@ export function jogarArrombar(fechadura: Fechadura, gente: RoboDeGente): Partida
 export const ROBO: RoboDaFechadura | null = jogarArrombar
 
 /** O gráfico do estado (camada 2): uma partida do robô, amostrada a cada 0,1 s do relógio do jogo, sem tela. */
-export function amostrarPartida(fechadura: Fechadura, semente: number): { amostras: AmostraDoArrombar[]; partida: PartidaDoArrombar; resultado: PartidaDoRobo } {
+export function amostrarPartida(fechadura: Fechadura, semente: number): { amostras: AmostraDoArrombar[]; empurroes: EmpurraoDoRobo[]; partida: PartidaDoArrombar; resultado: PartidaDoRobo } {
   const amostras: AmostraDoArrombar[] = []
+  const empurroes: EmpurraoDoRobo[] = []
   let proxima = 0
   const amostrar = (p: PartidaDoArrombar): void => {
+    // O empurrão no instante exato (o marcador não anda no empurrar): o gráfico o marca onde aconteceu.
+    if (p.empurroes > empurroes.length) empurroes.push({ t: p.tempoMs / 1000, marcador: posicaoDoMarcador(p), certo: p.ultimo === 'acertou' })
     while (p.comecou && p.tempoMs >= proxima - 1e-9) {
       const zona = zonaDaVez(p)
       amostras.push({ t: Math.round(proxima) / 1000, marcador: posicaoDoMarcador(p), zonaIni: zona.ini, zonaFim: zona.fim, velocidade: p.velocidade, seguidos: p.seguidos, folegoGasto: p.folegoGasto, empurroes: p.empurroes, fase: p.fase })
@@ -103,5 +113,5 @@ export function amostrarPartida(fechadura: Fechadura, semente: number): { amostr
     }
   }
   const { resultado, partida } = jogar(fechadura, criarRoboDeGente({ semente }), amostrar)
-  return { amostras, partida, resultado }
+  return { amostras, empurroes, partida, resultado }
 }

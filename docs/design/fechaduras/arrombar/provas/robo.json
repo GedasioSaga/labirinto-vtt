@@ -1,0 +1,71 @@
+{
+  "semente": 3011,
+  "acelera": 1.1,
+  "recuoMs": 380,
+  "robo": "antecipa o centro da zona: pronto depois do recuo e de uma reação de ~250 ms (desvio 50, piso 150) + 160 ms de preparo; erro de tempo de 40 ms de desvio, o triplo em 12% dos empurrões",
+  "resultados": [
+    {
+      "dificuldade": "facil",
+      "golpes": 3,
+      "velocidade": 0.8,
+      "zona": 0.16,
+      "folegoMax": 3,
+      "limiteMs": 45000,
+      "janelaMs": 200,
+      "meta": {
+        "taxaMin": 0.9,
+        "taxaMax": 1,
+        "ateS": 45
+      },
+      "partidas": 200,
+      "taxa": 0.995,
+      "segundosMedios": 2.7144118856531185,
+      "passosMedios": 3.52,
+      "errosMedios": 0.41,
+      "ok": true,
+      "texto": "facil: abriu 100% em até 45 s (meta 90% a 100%)"
+    },
+    {
+      "dificuldade": "normal",
+      "golpes": 3,
+      "velocidade": 1,
+      "zona": 0.115,
+      "folegoMax": 2,
+      "limiteMs": 60000,
+      "janelaMs": 115,
+      "meta": {
+        "taxaMin": 0.6,
+        "taxaMax": 0.8,
+        "ateS": 60
+      },
+      "partidas": 200,
+      "taxa": 0.695,
+      "segundosMedios": 2.300058468187434,
+      "passosMedios": 3.745,
+      "errosMedios": 0.43,
+      "ok": true,
+      "texto": "normal: abriu 70% em até 60 s (meta 60% a 80%)"
+    },
+    {
+      "dificuldade": "dificil",
+      "golpes": 4,
+      "velocidade": 1.2,
+      "zona": 0.115,
+      "folegoMax": 3,
+      "limiteMs": 90000,
+      "janelaMs": 96,
+      "meta": {
+        "taxaMin": 0.25,
+        "taxaMax": 0.45,
+        "ateS": 90
+      },
+      "partidas": 200,
+      "taxa": 0.36,
+      "segundosMedios": 3.86327782619276,
+      "passosMedios": 6.365,
+      "errosMedios": 0.775,
+      "ok": true,
+      "texto": "dificil: abriu 36% em até 90 s (meta 25% a 45%)"
+    }
+  ]
+}

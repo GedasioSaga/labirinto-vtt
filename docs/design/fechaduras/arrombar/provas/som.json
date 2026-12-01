@@ -1,0 +1,142 @@
+{
+  "arquivo": "../../provas/arrombar-jogada.wav",
+  "segundos": 8.4,
+  "roteiro": [
+    [
+      "golpe",
+      0.6
+    ],
+    [
+      "golpe",
+      1.4
+    ],
+    [
+      "baque",
+      2.3
+    ],
+    [
+      "golpe",
+      3.2
+    ],
+    [
+      "golpe",
+      4
+    ],
+    [
+      "abriu",
+      4.8
+    ],
+    [
+      "baque",
+      6.4
+    ],
+    [
+      "falhou",
+      7.2
+    ]
+  ],
+  "gravacao": {
+    "duracaoS": 8.4,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -1.76,
+    "picoVerdadeiroDbtp": -1.76,
+    "lufsIntegrado": -21.37,
+    "lufsCurtoPrazoMax": -23.45,
+    "dcPct": -0.096,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [
+      4.803,
+      7.208
+    ],
+    "trensDePulsos": [
+      {
+        "inicio": 4.922,
+        "fim": 4.922,
+        "pulsos": 1
+      }
+    ],
+    "silenciosNoMeio": [
+      {
+        "inicio": 0.86,
+        "fim": 1.4
+      },
+      {
+        "inicio": 1.66,
+        "fim": 2.3
+      },
+      {
+        "inicio": 2.52,
+        "fim": 3.2
+      },
+      {
+        "inicio": 3.46,
+        "fim": 4
+      },
+      {
+        "inicio": 4.26,
+        "fim": 4.8
+      },
+      {
+        "inicio": 5.62,
+        "fim": 6.4
+      },
+      {
+        "inicio": 6.62,
+        "fim": 7.2
+      }
+    ],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      125,
+      121,
+      91,
+      126,
+      150,
+      121,
+      89,
+      95,
+      null
+    ],
+    "momentaneoMax": -19.92
+  },
+  "porSom": [
+    {
+      "som": "golpe",
+      "segundos": 0.26,
+      "lufs": -20.53,
+      "momentaneoMax": -20.53,
+      "picoDbtp": -1.81,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "baque",
+      "segundos": 0.22,
+      "lufs": -23.64,
+      "momentaneoMax": -23.64,
+      "picoDbtp": -3.58,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "abriu",
+      "segundos": 0.82,
+      "lufs": -21.84,
+      "momentaneoMax": -19.93,
+      "picoDbtp": -2.56,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "falhou",
+      "segundos": 0.42,
+      "lufs": -21.19,
+      "momentaneoMax": -21.19,
+      "picoDbtp": -3.6,
+      "cortes": 0,
+      "cliques": []
+    }
+  ]
+}
