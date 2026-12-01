@@ -1311,6 +1311,15 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   B8 (o Achar escalando os companions do alvo, abaixo). Novo, visto nesta etapa: o dano por técnica não conta a condição que
   sangra nas vezes seguintes (o Queimando da técnica soma no `danoCausado`, não no `danoPorUso` dela); se o dono quiser, a
   condição guarda o cartão que a pôs e o dano dela vai para a técnica (dono `programador-frontend`, B10).
+- **Medida para o (k), vista na L9 do laboratório (01/12/2026; fonte: `docs/design/laboratorio-de-mecanicas/PLANO.md` §6
+  L9, "Ficou da L9" (g)):** o `cemLutas.desempenho.test.ts` "B7 (3)" ESTOUROU o tempo do caso (`TETO_MS * 8` = 120 s) nesta
+  máquina, com a CPU a 40-43% (o Playwright da trilha LAB rodando): personas na Esperta 56331 ms sem mapa / 60412 ms com
+  mapa (1,07x), Marinheiros na Simples 3563/3823 ms (1,07x); os casos "2×1" e "6×6 em espelho" passaram. As medidas de
+  antes da B9a (§6 B7, "O portão de tempo") davam personas 20000 a 28636 ms sem mapa. A L9 pesa pouco: A/B intercalado, 30
+  lutas das personas na Esperta sem mapa, com e sem o que ela pôs na vez (o preparo e a cura pelo recurso): 19881 ms
+  contra 19424 ms (1,023x). Rumo do (k): medir a Esperta inteira sem carga de fora e, se for ela, perfilar o abate
+  (`abateDaVez` lê os golpes em cada inimigo) e o `spLivreDaVaga`; e decidir se o caso "B7 (3)" ganha mais tempo ou passa
+  a medir as personas na Simples (o que ele mede é o mapa, não a estratégia).
 - Dono: `programador-frontend`.
 - Arquivos: `lib/treino/robo.ts` e arquivo novo `lib/treino/roboEsperto.ts`, `coberturaDoRobo.ts`.
 - Esperta = a Simples mais: (a) o alvo que cai com um golpe vem primeiro (abate); (b) o dano esperado com o
