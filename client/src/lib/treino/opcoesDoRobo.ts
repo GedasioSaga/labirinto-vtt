@@ -110,7 +110,7 @@ export const NOMES_DAS_ESTRATEGIAS: Readonly<Record<EstrategiaDoRobo, string>> =
 /** B9: o seletor, na ordem da tela, com a frase de cada estratégia. */
 export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRobo; readonly frase: string }[] = [
   { estrategia: 'simples', frase: 'bate no mais ferido com o golpe de mais dano, e o apoio só na rodada ímpar' },
-  { estrategia: 'esperta', frase: 'derruba primeiro quem cai com um golpe, conta o que o alvo anula e resiste, e apoia em qualquer rodada' },
+  { estrategia: 'esperta', frase: 'derruba primeiro quem cai com um golpe, conta o que o alvo anula e resiste, apoia em qualquer rodada, tira os reforços do inimigo e guarda o SP do golpe que derruba' },
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
