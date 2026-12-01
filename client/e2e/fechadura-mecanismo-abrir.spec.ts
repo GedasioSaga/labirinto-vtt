@@ -18,6 +18,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token, Wall } from '../src/types/map'
+import type { Fechadura } from '../src/lib/fechaduras/tipos'
 import { acharSolucao, type Eixo, type QuadroVisivel, type Sentido, type Tamanho } from '../src/fechaduras/mecanismo/logica'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 
@@ -44,7 +45,7 @@ function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
   return { id, x1: X_DA_PAREDE, y1, x2: X_DA_PAREDE, y2, blocksLight: true, blocksMove: true, door }
 }
 
-function mapa(): MapData {
+function mapa(fechadura: Fechadura): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE)
   const lara: Token = { id: 'tok-lara', characterId: ID_PERSONAGEM, name: FICHA, x: 7 * GRADE + GRADE / 2, y: 4 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00' }
   return {
@@ -52,20 +53,20 @@ function mapa(): MapData {
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: 8 * GRADE, cy: 5 * GRADE, w: 16 * GRADE - 20, h: 10 * GRADE - 20 }, op: 'add', modifiers: {} }],
     walls: [
       parede('w-cima', 0, 4 * GRADE, null),
-      parede('w-porta', 4 * GRADE, 5 * GRADE, { open: false, locked: true, kind: 'normal', fechadura: { tipo: 'mecanismo', dificuldade: 'facil' } }),
+      parede('w-porta', 4 * GRADE, 5 * GRADE, { open: false, locked: true, kind: 'normal', fechadura }),
       parede('w-baixo', 5 * GRADE, 10 * GRADE, null),
     ],
     tokens: [lara],
   }
 }
 
-function disco(): Record<string, string> {
+function disco(fechadura: Fechadura): Record<string, string> {
   const personagens = [
     { id: ID_PERSONAGEM, tipo: 'jogador', nome: FICHA, atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }, recursos: { hp: 100, sp: 50 }, maximos: { hp: 100, sp: 50 } },
   ]
   const aventura = { version: 1, id: 'adv_mecanismo', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
   return {
-    [`${PASTA}/map.json`]: serializeMap(mapa()),
+    [`${PASTA}/map.json`]: serializeMap(mapa(fechadura)),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
   }
@@ -91,7 +92,24 @@ async function lerAPlaca(pagina: Page): Promise<QuadroVisivel> {
     manivela: { eixo: { id: 'manivela', col: 0, lin: linDaManivela }, tamanho: (await numero('data-manivela-tamanho')) as Tamanho },
     trava: { eixo: { id: 'trava', col: colunas - 1, lin: linDaTrava }, tamanho: (await numero('data-trava-tamanho')) as Tamanho, sentido: (await numero('data-trava-sentido')) as Sentido },
     pecas,
-    encaixe: null,
+    encaixe: await lerOEncaixe(caixa),
+  }
+}
+
+async function lerOEncaixe(caixa: ReturnType<Page['locator']>): Promise<QuadroVisivel['encaixe']> {
+  const id = await caixa.getAttribute('data-encaixe-eixo')
+  if (id === null) return null
+  const [col, lin] = id.split('-').map(Number)
+  return { eixo: { id, col, lin }, tamanho: Number(await caixa.getAttribute('data-encaixe-tamanho')) as Tamanho, nome: '' }
+}
+
+/** Toca a engrenagem na bandeja e depois o eixo, para cada peça da montagem. */
+async function montar(pagina: Page, montagem: Readonly<Record<string, number>>): Promise<void> {
+  const moldura = pagina.getByRole('dialog', { name: 'Porta trancada' })
+  for (const [eixo, tamanho] of Object.entries(montagem)) {
+    await moldura.locator(`.fch-mec__peca[data-peca-tamanho="${tamanho}"]`).first().click()
+    await moldura.locator(`.fch-mec__alvo[data-eixo="${eixo}"]`).click()
+    await expect(moldura.locator(`.fch-mec__alvo[data-eixo="${eixo}"]`)).toHaveAttribute('data-ocupado', '')
   }
 }
 
@@ -104,7 +122,7 @@ test('a jogadora monta as engrenagens do Mecanismo, puxa a alavanca e a porta de
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
-  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco({ tipo: 'mecanismo', dificuldade: 'facil' }), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
   const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
   jogadora.setDefaultTimeout(15_000)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
@@ -176,4 +194,37 @@ test('a jogadora monta as engrenagens do Mecanismo, puxa a alavanca e a porta de
   await expect(moldura).toBeHidden()
   await expect(jogadora.getByRole('button', { name: 'Espiar pela porta' }), 'a porta aberta não deveria oferecer "Espiar"').toBeHidden({ timeout: ESPERA })
   await expect(tentarAbrir).toBeHidden()
+})
+
+test('falta uma peça: sem ela o mecanismo monta mas não gira, e o host recusa quem não tem a peça na mochila, só com cliques', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(360_000)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const PECA = 'Engrenagem de bronze'
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco({ tipo: 'mecanismo', dificuldade: 'facil', peca: PECA }), aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
+  jogadora.setDefaultTimeout(15_000)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(BIA)
+  await mestreAtribui(mestre, BIA, FICHA)
+
+  const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
+  await tentarAbrir.click({ timeout: ESPERA })
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  await expect(moldura.locator('.fch-mec__falta'), 'o encaixe tracejado deveria dizer qual peça falta').toHaveText(`falta: ${PECA}`, { timeout: ESPERA })
+
+  const montagem = acharSolucao(await lerAPlaca(jogadora))
+  expect(montagem).not.toBeNull()
+  await montar(jogadora, montagem ?? {})
+  const alavanca = moldura.getByRole('button', { name: 'Puxar a alavanca' })
+  await alavanca.click()
+  await expect(moldura.locator('.fch-mec__status')).toHaveText(`Montou, mas não gira: falta ${PECA}.`, { timeout: ESPERA })
+
+  // Ela não tem a peça: encaixa "da mochila", a placa gira, e o host confere e recusa.
+  await moldura.getByRole('button', { name: `Encaixar ${PECA} (da mochila)` }).click()
+  await alavanca.click()
+  await expect(moldura, 'o host deveria recusar: a ficha não tem a peça').toContainText('Falta uma peça no mecanismo. Ache-a e tente de novo.', { timeout: ESPERA })
+  await moldura.getByRole('button', { name: 'Fechar' }).click()
+  await expect(moldura).toBeHidden()
+  await expect(tentarAbrir, 'a porta continua trancada').toBeVisible({ timeout: ESPERA })
 })

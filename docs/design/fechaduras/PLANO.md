@@ -111,3 +111,48 @@ A **Senha** (tipo 3) e o **Cofre de disco** (tipo 4, parecido com os volantes) d
 
 - F0 (núcleo): pronta. Modelo, disco, recorte, host, item Lock pick, editor com "Testar a fechadura", "Tentar abrir" e a moldura, o registro com os 7 tipos e as 6 pastas reservadas (tela provisória: "Abrir"/"Falhar"; na Senha, campo e "Conferir"). Provas: `lib/mapFile.fechadura.test.ts`, `lib/fogFilter.fechaduraDaPorta.test.ts`, `net/fechaduraNoHost.test.ts`, `lib/fechaduras/roboDeGente.test.ts`, `fechaduras/registro.test.ts` e a jornada só de cliques `client/e2e/fechadura-nucleo-tentar-abrir.spec.ts` (tipo De mentira).
 - A jornada usa o tipo De mentira de propósito: continua valendo quando as telas de verdade entrarem.
+
+## Tipo 2: Mecanismo (F2, feito em 30/11/2026)
+
+**FEITO** (commits `128e5ba63` lógica, robô, giro e sons; `2e56de40e` tela, provas e jornada; o commit desta seção traz a 2ª jornada, a da peça que falta).
+
+- **O jogo** (`client/src/fechaduras/mecanismo/logica.ts`): uma placa de ferro com uma grade pequena de eixos. À esquerda a manivela (gira no horário quando se puxa a alavanca), à direita a trava (a seta diz para onde ela solta). O jogador põe engrenagens da bandeja nos eixos. A física é de verdade: duas engrenagens engrenam quando a soma dos raios é a distância dos eixos (raios 1/4, 1/2, 3/4: lado a lado engrenam pequena com grande e média com média), batem quando passa (não entra, conta erro) e ficam soltas quando falta; cada uma inverte o sentido. Puxar a alavanca diz até onde a força chegou: abriu, girou solto, falta a peça, ou a trava girou ao contrário. Nada quebra; errar só conta.
+- **Dificuldade** (padrão Normal): Fácil 5x2 (6 eixos, caminho de 3 a 4, 1 engrenagem a mais na bandeja); Normal 6x3 (11 eixos, 1 buraco, caminho de 4 a 6, 2 a mais); Difícil 7x3 (13 eixos, 2 buracos, caminho de 6 a 8, 4 a mais). Mesma semente, mesma placa.
+- **Falta uma peça** (opção da porta, já no editor da F0): a engrenagem colada na trava não vem na bandeja; o encaixe fica tracejado com "falta: <nome>" e não aceita outra. Sem ela o mecanismo monta mas não gira ("Montou, mas não gira: falta <nome>."). "Encaixar <nome> (da mochila)" põe a peça; ao abrir, o host confere a mochila (sem ela: "Falta uma peça no mecanismo. Ache-a e tente de novo."; com ela, a peça fica no mecanismo).
+- **Tela** (`Tela.tsx`, `Placa.tsx`, `mecanismo.css`, na moldura comum): arrastar da bandeja para o eixo (fantasma segue o ponteiro, o eixo sob ele acende, o original fica apagado, soltar fora devolve) ou tocar a engrenagem e depois o eixo (teclado: Enter e Enter; Esc solta a peça antes de fechar a moldura); tocar uma engrenagem posta a devolve; Ctrl+Z e "Desfazer"; a batida treme o eixo e marca a vizinha de vermelho. Meio-Termo: ferro quente, bronze, aço, contorno no tom escuro da própria cor, sombra suave. Movimento reduzido: sem giro nem tremor, o resultado aparece parado.
+- **Giro** (`giro.ts`): função pura do tempo. Abriu: 1 volta da manivela em 1,2 s (ease-in-out) e o ferrolho sai do batente de 0,85 a 1,3 s (ease-out); solto: meia volta que perde força em 1,1 s; travou: anda 40 graus em 0,3 s e para no tranco (morre em 0,5 s). Depois de falhar, tudo volta ao repouso em 280 ms. A tela desenha exatamente este giro.
+- **Sons** (`sons.ts`, receitas do `lib/sons`, respeitam mudo e volume): encaixe, bate, abriu (catraca nos mesmos instantes do giro + ferrolho), solto e travou.
+
+**Medidas** (regra de teste de jogos):
+
+| Camada | Medida |
+|---|---|
+| 1. Robô de gente (reação ~250 ms, nunca abaixo de 150 ms, erro, semente 3011, 200 partidas) | Fácil: abriu 100%, 4,8 passos, 0,17 erro, 11,1 s (meta >= 98% em 45 s, 4 a 10 passos, 0 a 1,5 erro). Normal: 100%, 7,3 passos, 0,71 erro, 23,0 s (meta >= 95% em 60 s, 6 a 16, 0,2 a 3). Difícil: 99%, 11,8 passos, 1,96 erro, 50,4 s (meta >= 90% em 90 s, 9 a 26, 0,5 a 5). Sem relógio no jogo: os segundos são o ritmo de gente. |
+| 2. Gráfico a cada 0,1 s | `provas/grafico-abriu.csv` e `grafico-travou.csv`; 9 propriedades em `giro.test.ts` (mesmo arco na borda de quem engrena, parado o que não está ligado, ferrolho só ao abrir e sem voltar, fim em <= 1,6 s, arranque suave, tranco <= 4 graus que assenta, movimento reduzido parado, 1 tique por dente) |
+| 3. Folha de contato | `provas/folha-de-contato.png` (16 quadros, 0 a 1,5 s, a mesma Placa da tela) |
+| 4. Som (render offline, `gerar-provas.mts`) | jogada: LUFS integrado -22,8, pico verdadeiro -1,6 dBTP, 0 corte, 0 clique. `.wav` em `docs/design/fechaduras/provas/mecanismo-jogada.wav`. Medir não é ouvir. |
+| 5. Travada (Edge, jornada inteira) | p95 do quadro 16,9 ms, 0 tarefa longa |
+| 6. Layout 1280x800 | `provas/tela-1-placa-vazia.png`, `tela-2-engrenagem-na-mao.png`, `tela-3-a-porta-abriu.png` |
+| 7. O dono joga | pendente: rascunho para jogar |
+
+Testes: `logica.test.ts` (10; visto vermelho antes, 10 de 10), `giro.test.ts` (9; escrito depois do `giro.ts`, não visto vermelho) e a jornada só de cliques `client/e2e/fechadura-mecanismo-abrir.spec.ts` (2 casos, 2 passed: abrir pela LAN; e a peça que falta, recusada pelo host. O 1º caso foi visto vermelho com a tela provisória; o 2º foi escrito com a tela pronta).
+
+**Decisões do Claude (Mecanismo):**
+
+1. A peça que falta é sempre a engrenagem colada na trava (o único eixo que toca a trava): assim não dá para contornar o encaixe.
+2. A tela não sabe o que tem na mochila (o contrato da tela não passa a ficha): "Encaixar <nome> (da mochila)" sempre aparece, e quem decide é o host no fim. Escrito no botão e na mensagem.
+3. O jogo não tem relógio nem "falhou": puxar a alavanca errada conta erro e a jogada segue; desistir é o "Desistir" da moldura.
+4. Os segundos do robô são o ritmo de gente (procurar a peça na bandeja + arrastar + reação), não um limite do jogo. O robô conhece a montagem e erra como gente: mede a execução, não a descoberta. Quem decide se o quebra-cabeça é bom é o dono jogando.
+5. Depois de girar solto ou travar, a alavanca volta e tudo retorna ao repouso (280 ms), para o dente da engrenagem nova não aparecer encavalado.
+6. A medida de travada da jornada usa 1 evaluate só para pôr e ler um contador de quadro e de tarefa longa; a tela é dirigida só por clique.
+
+**O que ficou (pendências do Mecanismo):**
+
+- [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade; foi justo ou deu raiva? algo lento, rápido ou estranho? algum som cansou? Ajustar só números (`QUADRO_POR_DIFICULDADE`, tempos do `giro.ts`, `GANHO` do som).
+- [ ] Mostrar antes de jogar se a ficha tem a peça (já na lista do núcleo): precisa de um campo novo no contrato da tela (`PropsDaTela`) e do `FechaduraDoJogador`, arquivos do núcleo.
+- [ ] O "Testar a fechadura" do mestre com o Mecanismo não foi passado no navegador (só o lado do jogador está na jornada).
+- [ ] O caso "com a peça na mochila" abre e gasta a peça: provado só no `net/fechaduraNoHost.test.ts` da F0, não na jornada.
+- [ ] O render offline não passa pelo abafador de 4 kHz da saída do app (`lib/sons/contexto.ts`); o som real sai um pouco mais escuro que o `.wav`.
+- [ ] O som "solto" sozinho é baixo (-38 LUFS): só a catraca perdendo força, de propósito; ouvir.
+- [ ] Teclado: a ordem de Tab é placa, bandeja, ações; pegar na bandeja e voltar à placa pede Shift+Tab. Levar o foco ao primeiro eixo ao pegar a peça seria melhor.
+- [ ] Gráfico como imagem: as provas têm o CSV e as propriedades em teste, sem um desenho do gráfico.
