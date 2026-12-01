@@ -65,6 +65,10 @@
 //                                             assiste a outra luta; assistindo, aceitar = ocupado; parar e assistir de novo
 //                                             seguem o índice); 12 contas numa luta e a 13ª no assistir = cheia; a conta
 //                                             fora 3 min sai da ordem e a luta segue; imprime o maior frame enviado e recebido
+//      node fumaca.mjs encanto             -> L6e (i2) do laboratório: a Nami (a Yume das personas, com o Encantar) e o
+//                                             Zoro (a Rosa das personas), fichas de fumaca-encanto.json; a Nami encanta
+//                                             o Zoro, o único de pé do outro lado, e o duelo acaba na hora com a vitória
+//                                             dela (o encantado luta pelo lado de quem pôs)
 // Outro endereço: NUVEM_URL=http://127.0.0.1:9000 node fumaca.mjs
 //
 // Prova do bundle (nada de Tauri, React, DOM ou Pixi):
@@ -75,6 +79,7 @@
 // Nomes e e-mails inventados (@example.com).
 
 import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 
 const BASE = process.env.NUVEM_URL ?? 'http://127.0.0.1:8787'
@@ -1439,6 +1444,50 @@ async function dueloNoHistorico(sala, duelo) {
   )
 }
 
+/**
+ * L6e (i2) do laboratório (docs/design/laboratorio-de-mecanicas/PLANO.md §6, L6, "Ficou da L6d"): o duelo com um encantado
+ * pelo Worker de verdade, o que o `duelo.l6d.test.ts` prova pela regra sem o `wrangler dev`. A Nami joga a Yume das personas
+ * (com o Encantar), o Zoro a Rosa; quem tiver a 1ª vez do lado do Zoro passa, a Nami encanta o Zoro e o duelo acaba na hora
+ * com a vitória dela, porque ele luta agora pelo lado de quem pôs.
+ */
+async function aceiteDoEncanto() {
+  const campanhaId = `fumaca-encanto-${Date.now().toString(36)}`
+  console.log(`campanha ${campanhaId} em ${BASE}`)
+  const fixas = JSON.parse(readFileSync(new URL('./fumaca-encanto.json', import.meta.url), 'utf8'))
+  const nami = { ...fixas.yume, id: 'pers_nami', tipo: 'jogador', dono: 'conta_nami' }
+  const zoro = { ...fixas.rosa, id: 'pers_zoro', tipo: 'jogador', dono: 'conta_zoro' }
+  const publicada = await doApp('POST', `/api/c/${campanhaId}/publicar`, { ...pedidoDePublicar([nami, zoro]), sistema: SISTEMA_DO_DUELO })
+  if (publicada.status !== 200) throw new Error(`publicar falhou (${publicada.status}): ${JSON.stringify(publicada.corpo)}`)
+  const salas = { conta_nami: await Sala.abrir(campanhaId, NAMI), conta_zoro: await Sala.abrir(campanhaId, ZORO) }
+  try {
+    await salas.conta_nami.mandar({ t: 'ola', desdeRev: null, v: VERSAO, clienteId: 'cli_nami' })
+    await salas.conta_zoro.mandar({ t: 'ola', desdeRev: null, v: VERSAO, clienteId: 'cli_zoro' })
+    await Promise.all([salas.conta_nami, salas.conta_zoro].map((sala) => doDuelo(sala, (m) => m.t === 'duelo.lista', 'a lista vazia')))
+    let duelo = await comecarDuelo(salas.conta_nami, salas.conta_zoro, 'conta_zoro', 'pers_nami', 'pers_zoro')
+    const doZoro = duelo.lutadores.vagas.find((vaga) => vaga.lado === 'b').tokenId
+    const jogar = async (contaId, jogada, oQue) => {
+      const sala = salas[contaId]
+      await sala.mandar({ t: 'duelo.jogar', id: duelo.id, jogada })
+      const resposta = await doDuelo(sala, (m) => (m.t === 'duelo.estado' && m.duelo.id === duelo.id && m.duelo.seq === duelo.seq + 1) || (m.t === 'duelo.recusado' && m.id === duelo.id), oQue)
+      if (resposta.t === 'duelo.recusado') throw new Error(`${oQue} recusado: ${resposta.motivo}`)
+      return resposta.duelo
+    }
+    const vez = () => ({ cartaId: duelo.turnos.vez, rodada: duelo.turnos.rodada })
+    const daVez = () => duelo.turnos.cartas.find((carta) => carta.id === duelo.turnos.vez)
+    if (daVez()?.tokenId === doZoro) duelo = await jogar('conta_zoro', { tipo: 'passar', seq: duelo.seq, vez: vez() }, 'o Zoro passar a vez')
+    const pedido = { tipo: 'habilidade', cartaoId: fixas.encantarId, armaId: null, alvos: [{ tokenId: doZoro, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null, respostas: {} }
+    duelo = await jogar('conta_nami', { tipo: 'agir', seq: duelo.seq, vez: vez(), pedido }, 'o Encantar da Nami')
+    const golpe = duelo.turnos.golpes?.[0]
+    if (duelo.fim === null && golpe !== undefined) duelo = await jogar('conta_zoro', { tipo: 'reagir', seq: duelo.seq, pedido: { tipo: 'naoReagir', golpeId: golpe.id, tokenId: doZoro } }, 'o Zoro não reagir')
+    const selos = (duelo.turnos.selos ?? []).filter((selo) => selo.tokenId === doZoro).map((selo) => selo.nome)
+    console.log(`        selos do Zoro: ${JSON.stringify(selos)}; fim: ${JSON.stringify(duelo.fim)}, seq ${duelo.seq}`)
+    conferir('a Nami encanta o Zoro pelo Worker: o selo Encantado no Zoro e o duelo acaba com a vitória da Nami', selos.includes('Encantado') && duelo.fim?.tipo === 'vitoria' && duelo.fim.vencedor === 'a', JSON.stringify({ selos, fim: duelo.fim }))
+  } finally {
+    salas.conta_nami.fechar()
+    salas.conta_zoro.fechar()
+  }
+}
+
 async function aceiteDoDuelo() {
   const campanhaId = `fumaca-duelo-${Date.now().toString(36)}`
   console.log(`campanha ${campanhaId} em ${BASE}`)
@@ -2582,6 +2631,8 @@ try {
     await aceiteDoMural()
   } else if (modo === 'duelo') {
     await aceiteDoDuelo()
+  } else if (modo === 'encanto') {
+    await aceiteDoEncanto()
   } else if (modo === 'sala') {
     await aceiteDaSala()
   } else if (modo === 'bordas') {

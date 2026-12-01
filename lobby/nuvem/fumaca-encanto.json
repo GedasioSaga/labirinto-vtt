@@ -1,0 +1,230 @@
+{
+ "origem": "client/src/lib/laboratorio/personas.testkit.ts: comAs(yume.ficha, [encantar(yume.ficha)]) e rosa.ficha (L6e (i2), 01/12/2026)",
+ "encantarId": "cart_c0297f6c-c4c2-4fba-b9aa-f4204a6ea76b",
+ "yume": {
+  "id": "pers_af65ae35-9eb8-4af1-b151-5d81a24d0831",
+  "tipo": "jogador",
+  "nome": "Yume",
+  "descricao": "",
+  "retrato": null,
+  "escolhas": {},
+  "etiquetas": [],
+  "recursos": {
+   "hp": 450,
+   "sp": 200,
+   "escudo": 0
+  },
+  "maximos": {
+   "hp": 450,
+   "sp": 200
+  },
+  "modificadoresDosRecursos": {},
+  "atributos": {
+   "forca": 20,
+   "agilidade": 40,
+   "percepcao": 20,
+   "resistencia": 20,
+   "intuicao": 20,
+   "espirito": 20,
+   "carisma": 50,
+   "determinacao": 20
+  },
+  "modificadoresDosAtributos": {},
+  "cartoesAtivos": [],
+  "historico": [],
+  "abas": {
+   "habilidades": [
+    {
+     "id": "cart_b8b4a9f1-43ec-4fd1-acd0-67e1e8940e87",
+     "nome": "Lâmina Ilusória",
+     "campos": {},
+     "extras": [],
+     "atributos": [],
+     "imagem": null,
+     "modificadores": [],
+     "subcartoes": [],
+     "mecanica": {
+      "versao": 2,
+      "limite": {},
+      "teste": {
+       "tipo": "reacao"
+      },
+      "efeitos": [
+       {
+        "tipo": "selo",
+        "nome": "Confuso",
+        "duracao": 2
+       }
+      ],
+      "acao": "simples",
+      "custos": [],
+      "alvo": {
+       "quem": "inimigos",
+       "forma": {
+        "tipo": "um"
+       },
+       "alcance": 1
+      },
+      "dano": {
+       "base": {
+        "formula": "25"
+       },
+       "multiplicadores": {
+        "concentracao": true,
+        "surpresa": true
+       }
+      }
+     }
+    },
+    {
+     "id": "cart_c0297f6c-c4c2-4fba-b9aa-f4204a6ea76b",
+     "nome": "Encantar",
+     "campos": {
+      "acao": "Ação Simples",
+      "tipo": "Debuff",
+      "efeito": "Ataque Simples: acerta 1 inimigo, com alcance de 12 casas. Não dá dano. Não erra: o alvo não reage. Se acertar: Encantado por 2 vezes do alvo (luta do lado de quem pôs; se ganhar de novo, o prazo recomeça). Não custa nada. Espera 2 rodadas para usar de novo.",
+      "custo": "",
+      "tempo": "2",
+      "dano": "-"
+     },
+     "extras": [],
+     "atributos": [],
+     "imagem": null,
+     "modificadores": [],
+     "subcartoes": [],
+     "mecanica": {
+      "versao": 7,
+      "limite": {
+       "recarga": 2
+      },
+      "teste": {
+       "tipo": "naoErra"
+      },
+      "efeitos": [
+       {
+        "tipo": "selo",
+        "nome": "Encantado",
+        "duracao": 2,
+        "propria": {
+         "nome": "Encantado",
+         "cor": "#b05fc4",
+         "simbolo": "gota",
+         "tipo": "negativa",
+         "pecas": [
+          {
+           "tipo": "bloqueio",
+           "itens": {
+            "lutaPorQuemPos": true
+           }
+          }
+         ],
+         "prazo": {
+          "modo": "turnos",
+          "n": 2,
+          "deNovo": "renova"
+         },
+         "saidas": []
+        }
+       }
+      ],
+      "acao": "simples",
+      "custos": [],
+      "alvo": {
+       "quem": "inimigos",
+       "forma": {
+        "tipo": "um"
+       },
+       "alcance": 12
+      }
+     }
+    }
+   ],
+   "pericias": [],
+   "vantagens": [],
+   "desvantagens": [],
+   "transformacoes": [],
+   "armas": [],
+   "balas": [],
+   "itens": []
+  }
+ },
+ "rosa": {
+  "id": "pers_da285653-073d-45c9-94d2-359cef986241",
+  "tipo": "jogador",
+  "nome": "Rosa",
+  "descricao": "",
+  "retrato": null,
+  "escolhas": {},
+  "etiquetas": [],
+  "recursos": {
+   "hp": 450,
+   "sp": 200,
+   "escudo": 0
+  },
+  "maximos": {
+   "hp": 450,
+   "sp": 200
+  },
+  "modificadoresDosRecursos": {},
+  "atributos": {
+   "forca": 20,
+   "agilidade": 40,
+   "percepcao": 60,
+   "resistencia": 20,
+   "intuicao": 20,
+   "espirito": 20,
+   "carisma": 20,
+   "determinacao": 20
+  },
+  "modificadoresDosAtributos": {},
+  "cartoesAtivos": [],
+  "historico": [],
+  "abas": {
+   "habilidades": [
+    {
+     "id": "cart_a60e17f6-925d-435b-9882-aff965477030",
+     "nome": "Tiro Certeiro",
+     "campos": {},
+     "extras": [],
+     "atributos": [],
+     "imagem": null,
+     "modificadores": [],
+     "subcartoes": [],
+     "mecanica": {
+      "versao": 2,
+      "limite": {},
+      "teste": {
+       "tipo": "reacao"
+      },
+      "efeitos": [],
+      "acao": "simples",
+      "custos": [],
+      "alvo": {
+       "quem": "inimigos",
+       "forma": {
+        "tipo": "um"
+       },
+       "alcance": 8
+      },
+      "dano": {
+       "base": {
+        "formula": "45"
+       },
+       "multiplicadores": {
+        "concentracao": true,
+        "surpresa": true
+       }
+      }
+     }
+    }
+   ],
+   "pericias": [],
+   "vantagens": [],
+   "desvantagens": [],
+   "transformacoes": [],
+   "armas": [],
+   "balas": [],
+   "itens": []
+  }
+ }
+}
