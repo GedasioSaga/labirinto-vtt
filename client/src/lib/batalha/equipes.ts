@@ -142,7 +142,7 @@ export function quemLutaPeloDono(turnos: QuemLutaNosTurnos): readonly FichaPeloD
 }
 
 /** O que `quemLutaPeloDono` lê dos turnos: os invocados, os companions e, para o "Luta por quem pôs", os selos e as cartas. */
-interface QuemLutaNosTurnos {
+export interface QuemLutaNosTurnos {
   invocados?: readonly (FichaPeloDono & { tokenId: string })[]
   companions?: readonly FichaPeloDono[]
   selos?: Parameters<typeof lutamPorQuemPos>[0]
@@ -166,8 +166,7 @@ interface QuemLutaNosTurnos {
  */
 export function ladoNaBatalha(personagemId: string | null, mesa: LadosDaBatalha): string | null {
   if (personagemId === null) return null
-  const doInvocado = mesa.invocados.find((invocado) => invocado.personagemId === personagemId)
-  const quemDaOLado = doInvocado === undefined ? personagemId : doInvocado.donoPersonagemId
+  const quemDaOLado = quemDaOLadoNaBatalha(personagemId, mesa.invocados)
   const tipo = mesa.personagens.find((personagem) => personagem.id === quemDaOLado)?.tipo
   if (mesa.equipes !== undefined && mesa.equipes.length > 0) {
     const equipe = equipeDe(quemDaOLado, equipesNaLeitura(mesa.equipes, mesa.personagens))
@@ -175,6 +174,24 @@ export function ladoNaBatalha(personagemId: string | null, mesa: LadosDaBatalha)
     return tipo === 'npc' ? LADO_DOS_NPCS : null
   }
   return tipo === undefined ? null : `tipo:${tipo}`
+}
+
+/**
+ * L6c do laboratório: de quem é o lado de `personagemId` na luta, salto a salto pelos que lutam pelo dono
+ * (`quemLutaPeloDono`: o encantado vai a quem encantou, o invocado e o companion ao dono). O invocado da Rosa encantada
+ * pela Yume luta pela Yume; o Brakka encantado pelo Esqueleto da Yume, também. Antes era um salto só. Ciclo (dois que se
+ * encantam um ao outro): para no último antes de repetir.
+ */
+export function quemDaOLadoNaBatalha(personagemId: string, invocados: readonly FichaPeloDono[]): string {
+  const vistos = new Set([personagemId])
+  let atual = personagemId
+  for (let salto = 0; salto < invocados.length; salto++) {
+    const proximo = invocados.find((invocado) => invocado.personagemId === atual)?.donoPersonagemId
+    if (proximo === undefined || vistos.has(proximo)) break
+    vistos.add(proximo)
+    atual = proximo
+  }
+  return atual
 }
 
 /** Construtor C3 (revisão): `outro` está do lado de `deQuem` na luta (`ladoNaBatalha`). Quem não tem lado não tem aliado. */

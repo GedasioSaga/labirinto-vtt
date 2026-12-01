@@ -17,7 +17,8 @@ import {
   type SeloDoGolpe,
   type SeloPedido,
 } from '../batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, quemEncantou } from '../batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado } from '../batalha/condicoes'
+import { ladoNaLutaDaVaga } from './fimDaLuta'
 import { lerDano, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
@@ -225,15 +226,6 @@ function lutadoresDePe(vista: VistaDasPassivas): Lutador[] {
     lista.push({ vaga, copia, vida, proporcao: vida === null ? 1 : vida.atual / vida.maximo })
   }
   return lista
-}
-
-/**
- * L6 do laboratório (LAD): o lado em que a vaga luta agora: o de quem a encantou ou ergueu (o "Luta por quem pôs", a mesma
- * regra do host em `quemLutaPeloDono`), ou o dela. Quem pôs sem vaga na luta não muda nada.
- */
-export function ladoNaLutaDaVaga<L extends string>(vagas: readonly { lado: L; personagemId: string; tokenId: string }[], selos: TurnosDaCena['selos'], vaga: { lado: L; tokenId: string }): L {
-  const encantador = quemEncantou(selos, vaga.tokenId)
-  return (encantador === null ? undefined : vagas.find((outra) => outra.personagemId === encantador)?.lado) ?? vaga.lado
 }
 
 /** Do mais ferido ao menos (empate: a ordem das vagas; `sort` é estável). */
@@ -871,7 +863,7 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
   if (minhaVaga === undefined || personagem === undefined || !dePe(personagem, sistema)) return null
   const naLuta = doMaisFerido(lutadoresDePe(vista))
   // L6 (LAD): o encantado e o erguido lutam pelo lado de quem os pôs; os outros, idem, pelo lado deles agora.
-  const ladoDe = (vaga: VagaDaLuta): VagaDaLuta['lado'] => ladoNaLutaDaVaga(vista.vagas, turnos.selos, vaga)
+  const ladoDe = (vaga: VagaDaLuta): VagaDaLuta['lado'] => ladoNaLutaDaVaga(vista.vagas, turnos, vaga)
   const meuLado = ladoDe(minhaVaga)
   const inimigos = naLuta.filter((lutador) => ladoDe(lutador.vaga) !== meuLado)
   // O alvo e o golpe que o app sugere para o NPC (a escolha do painel do mestre), sobre as equipes da luta.
@@ -927,7 +919,7 @@ function caidosDoLado(vista: VistaDoRobo, doLado: (lado: VagaDaLuta['lado']) => 
   const naOrdem = new Set(vista.turnos.cartas.map((carta) => carta.tokenId))
   const lista: Lutador[] = []
   for (const vaga of vista.vagas) {
-    if (!doLado(ladoNaLutaDaVaga(vista.vagas, vista.turnos.selos, vaga)) || !naOrdem.has(vaga.tokenId)) continue
+    if (!doLado(ladoNaLutaDaVaga(vista.vagas, vista.turnos, vaga)) || !naOrdem.has(vaga.tokenId)) continue
     const copia = vista.personagens.find((personagem) => personagem.id === vaga.personagemId)
     const vida = copia === undefined ? null : vidaDoPersonagem(copia, recurso)
     if (copia !== undefined && vida !== null && vida.atual <= 0) lista.push({ vaga, copia, vida, proporcao: 0 })

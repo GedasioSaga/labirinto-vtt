@@ -36,6 +36,14 @@ function vezDeComSelo(luta: LutaEmAndamento, nome: string | null, selo: string):
   return (turnos.selos ?? []).some((umSelo) => umSelo.tokenId === vez.tokenId && umSelo.nome.startsWith(selo)) ? { nome: dono.nome, vezId: vez.id } : null
 }
 
+/** Os nomes de quem tem agora um selo que começa com `selo`. */
+function nomesComSelo(luta: LutaEmAndamento, selo: string): string[] {
+  const { turnos } = luta.cena()
+  const tokens = new Set((turnos.selos ?? []).filter((umSelo) => umSelo.nome.startsWith(selo)).map((umSelo) => umSelo.tokenId))
+  const ids = new Set(turnos.cartas.filter((carta) => tokens.has(carta.tokenId)).map((carta) => carta.personagemId))
+  return luta.mesa().personagens().filter((personagem) => ids.has(personagem.id)).map((personagem) => personagem.nome)
+}
+
 /** A Clériga ferida (250 de 500): a mais ferida, o alvo que a Rosa escolheria sem o Provocar. */
 const clerigaFerida: Personagem = { ...cleriga.ficha, recursos: { ...cleriga.ficha.recursos, hp: 250 } }
 
@@ -108,7 +116,7 @@ describe('L6 do laboratório: o robô e o controle', () => {
     const ladoB = ['Rosa', 'Brakka', 'Recruta']
     const vidaDe = (luta: LutaEmAndamento, nomes: readonly string[]): number => nomes.reduce((soma, nome) => soma + hpDe(luta, nome), 0)
     const placar = { a: 0, b: 0, outros: 0 }
-    const conta = { encantar: 0, erguer: 0, vezesEncantado: 0, tirouDeAEncantado: 0, tirouDeBEncantado: 0, voltas: 0, vezesErguido: 0, tirouDeAErguido: 0 }
+    const conta = { encantar: 0, erguer: 0, vezesEncantado: 0, tirouDeAEncantado: 0, tirouDeBEncantado: 0, voltas: 0, vezesErguido: 0, tirouDeAErguido: 0, tirouDoEncantadoPeloColega: 0 }
     for (let n = 0; n < LUTAS_DO_LAD; n++) {
       const lutadores = lutadoresDe([{ ficha: yumeQueEncanta, lado: 'a' }, { ficha: morvathQueErgue, lado: 'a' }, { ficha: rosa.ficha, lado: 'b' }, { ficha: brakka.ficha, lado: 'b' }, { ficha: recruta.ficha, lado: 'b' }])
       const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
@@ -117,8 +125,13 @@ describe('L6 do laboratório: o robô e o controle', () => {
         const encantado = vezDeComSelo(luta, null, 'Encantado')
         const erguido = vezDeComSelo(luta, null, 'Erguido')
         const vez = cartaDaVez(luta.cena().turnos)
-        const antes = { a: vidaDe(luta, ladoA), b: vidaDe(luta, ladoB) }
+        // L6c: na vez do antigo colega (do Lado B, de pé, sem o selo), quanto ele tira de quem está encantado agora.
+        const daVez = vez === null ? undefined : luta.mesa().personagens().find((personagem) => personagem.id === vez.personagemId)?.nome
+        const encantadosAgora = nomesComSelo(luta, 'Encantado')
+        const doColega = encantado === null && daVez !== undefined && ladoB.includes(daVez) && encantadosAgora.length > 0
+        const antes = { a: vidaDe(luta, ladoA), b: vidaDe(luta, ladoB), encantados: vidaDe(luta, encantadosAgora) }
         luta.passo()
+        if (doColega) conta.tirouDoEncantadoPeloColega += Math.max(0, antes.encantados - vidaDe(luta, encantadosAgora))
         const tirouDeA = Math.max(0, antes.a - vidaDe(luta, ladoA))
         if (encantado !== null && vez !== null) {
           jaEncantados.add(vez.tokenId)
@@ -151,6 +164,8 @@ describe('L6 do laboratório: o robô e o controle', () => {
     expect(conta.tirouDeAEncantado).toBe(0)
     expect(conta.tirouDeBEncantado).toBeGreaterThan(0)
     expect(conta.voltas).toBeGreaterThan(0)
+    // L6c: o antigo colega mira o encantado pelo lado de agora (o alvo sugerido lê `ladoNaBatalha`, a regra do host).
+    expect.soft(conta.tirouDoEncantadoPeloColega, 'o antigo colega tira vida do encantado').toBeGreaterThan(0)
     // Erguido: luta pelo Morvath até o fim (nunca tira vida do lado dele).
     expect(conta.vezesErguido).toBeGreaterThan(0)
     expect(conta.tirouDeAErguido).toBe(0)

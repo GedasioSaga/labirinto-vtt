@@ -30,7 +30,7 @@ import { projetarParaJogador } from '../nuvem/projecao'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import { fimDaLuta, mesaDosLutadores, type FimDaLuta } from './fimDaLuta'
+import { fimDaLuta, mesaDosLutadores, noLadoDeAgora, type FimDaLuta } from './fimDaLuta'
 import { TETOS_DO_TREINO } from './lutaAutomatica'
 import {
   criarMesaEmMemoria,
@@ -295,7 +295,7 @@ function cenaDaLoja(loja: LojaDaBatalha): BatalhaDaCena {
 
 /** O fim pela regra da luta de treino (vitória, todos caídos, tempo pelos tetos de sempre). */
 function fimNaMesa(mesa: MesaEmMemoria, cena: BatalhaDaCena, passos: number): FimDoDuelo | null {
-  return fimDaLuta(mesa, { rodada: cena.turnos.rodada, passos }, TETOS_DO_TREINO)
+  return fimDaLuta(noLadoDeAgora(mesa, () => cena.turnos), { rodada: cena.turnos.rodada, passos }, TETOS_DO_TREINO)
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -986,9 +986,12 @@ export function jogarNaMesa<L extends LadoDaLuta>(
   return { ok: true, mexeuNaLuta: true, mesa: { lutadores: mesa.lutadores(), posicoes: copia.posicoes, montagem: false, cena: cenaDaLoja(loja), passos } }
 }
 
-/** O fim pela regra da luta de treino sobre os campos da jogada (os tetos de sempre). */
+/**
+ * O fim pela regra da luta de treino sobre os campos da jogada (os tetos de sempre). L6c (f): cada vaga conta pelo lado em
+ * que luta agora (o encantado, pelo de quem o encantou), como a luta automática; o duelo do site e a luta v4 passam aqui.
+ */
 export function fimDaMesaDaJogada<L extends LadoDaLuta>(sistema: SistemaDeRpg | null, mesa: MesaDaJogada<L>): FimDaLuta<L> | null {
-  return fimDaLuta(mesaDosLutadores(sistema, mesa.lutadores), { rodada: mesa.cena.turnos.rodada, passos: mesa.passos }, TETOS_DO_TREINO)
+  return fimDaLuta(noLadoDeAgora(mesaDosLutadores(sistema, mesa.lutadores), () => mesa.cena.turnos), { rodada: mesa.cena.turnos.rodada, passos: mesa.passos }, TETOS_DO_TREINO)
 }
 
 /**

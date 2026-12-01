@@ -7,10 +7,10 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
 import type { CondicaoPropria } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
-import { fimDaLuta, type FimDaLuta, type MesaParaOFim, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
+import { fimDaLuta, noLadoDeAgora, type FimDaLuta, type MesaParaOFim, type RelogioDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { criarMesaEmMemoria, GRADE_DO_TREINO, pontoDaCasaDoTreino, soOsDoisLados, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
-import { contraDoRobo, jogadaDoRobo, ladoNaLutaDaVaga, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
+import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo, type VistaDoRobo } from './robo'
 import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
@@ -178,15 +178,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   const relogio = (): RelogioDaLuta => ({ rodada: cenaDeAgora().turnos.rodada, passos })
   // L6 do laboratório (LAD): o fim conta cada um pelo lado em que luta agora (o encantado e o erguido, pelo de quem os pôs):
   // o lado que só tem de pé o erguido do outro já perdeu, e a luta não corre até o teto de tempo.
-  const mesaDoFim: MesaParaOFim<L> = {
-    vagas: () => {
-      const vagas = mesa.vagas()
-      const selos = loja.getState().cenas[CENA_DO_TREINO]?.turnos.selos
-      return selos === undefined || selos.length === 0 ? vagas : vagas.map((vaga) => ({ ...vaga, lado: ladoNaLutaDaVaga(vagas, selos, vaga) }))
-    },
-    personagens: () => mesa.personagens(),
-    sistema: () => mesa.sistema(),
-  }
+  const mesaDoFim: MesaParaOFim<L> = noLadoDeAgora({ vagas: () => mesa.vagas(), personagens: () => mesa.personagens(), sistema: () => mesa.sistema() }, () => loja.getState().cenas[CENA_DO_TREINO]?.turnos)
   let fim = fimDaLuta(mesaDoFim, relogio(), tetos)
 
   const golpesNaVez = (chave: string): number => (golpesDaVez !== null && golpesDaVez.chave === chave ? golpesDaVez.golpes : 0)

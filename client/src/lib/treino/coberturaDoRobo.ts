@@ -387,7 +387,9 @@ export const COBERTURA_DOS_BLOQUEIOS = {
    * L6 do laboratório (LAD, o Encantar e o Erguer): quem tem luta do lado de quem pôs (`quemLutaPeloDono` no host; o robô e
    * o fim da luta pelo `ladoNaLutaDaVaga`). O robô encanta o inimigo que mais bate (com a opção `apoio`) e ergue o inimigo
    * caído (com a `reviver`). O caso: a Yume encanta, o Morvath ergue, e o placar das 20 lutas fecha
-   * (`lib/treino/roboDoControle.test.ts`).
+   * (`lib/treino/roboDoControle.test.ts`). L6c: o lado salta mais de uma vez (`quemDaOLadoNaBatalha`: o invocado do
+   * encantado e o encantado por um invocado), o fim do duelo do site e da luta v4 conta pelo lado de agora
+   * (`noLadoDeAgora`), e o alvo sugerido lê o lado de agora: no mesmo caso, o antigo colega tira vida do encantado.
    */
   lutaPorQuemPos: SEMPRE,
 } satisfies Record<BloqueioDaCondicao, Cobertura>

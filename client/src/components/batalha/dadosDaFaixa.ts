@@ -1,5 +1,6 @@
 import { maximoComposto } from '../../lib/ajusteDaFicha'
-import { equipeDe, type Equipe } from '../../lib/batalha/equipes'
+import { quemEncantou } from '../../lib/batalha/condicoes'
+import { equipeDe, quemDaOLadoNaBatalha, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
 import { recursoDoEscudo } from '../../lib/batalha/leituraDaFicha'
 import { equipamentoNoAcervo } from '../../lib/batalha/municoesDoAcervo'
 import { bonusDaRoupa } from '../../lib/mochila/bonusDaRoupa'
@@ -308,11 +309,14 @@ export function faixaDoMestre({ turnos, fichas, personagens, equipes, sistema, r
   const caidos = tokensCaidos(turnos.cartas, personagens, sistema)
   // Achado 4 (09/11): as fichas de mesmo nome com número, pela ordem do mapa ("Urso 1", "Urso 2"), como na lista de quem entra e na mira.
   const rotulos = nomesNumerados(fichas.map((ficha) => ({ id: ficha.id, nome: ficha.name })))
+  const lutamPeloDono = quemLutaPeloDono(turnos)
   const cartas = turnos.cartas.map((carta): DadosDaCarta => {
     if (carta.bando !== undefined) return cartaDoBandoNoMestre(carta, turnos, { fichaPorId, personagemPorId, equipes, sistema })
     const ficha = fichaPorId.get(carta.tokenId)
     const personagem = carta.personagemId === null ? undefined : personagemPorId.get(carta.personagemId)
-    const equipe = carta.personagemId === null ? null : equipeDe(carta.personagemId, equipes)
+    // L6c (d): o encantado e o erguido mostram o lado em que lutam agora (o de quem os pôs), não o da montagem.
+    const doLado = carta.personagemId === null || quemEncantou(turnos.selos, carta.tokenId) === null ? carta.personagemId : quemDaOLadoNaBatalha(carta.personagemId, lutamPeloDono)
+    const equipe = doLado === null ? null : equipeDe(doLado, equipes)
     const recursos = personagem === undefined ? [] : recursosDaCarta(personagem, sistema)
     // F3: a forma ativada pelo menu (só enquanto o cartão segue ligado) e a imagem dela, que vence a foto.
     const forma = carta.personagemId === null ? undefined : turnos.formas?.[carta.personagemId]

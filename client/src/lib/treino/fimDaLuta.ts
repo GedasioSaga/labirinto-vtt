@@ -1,3 +1,5 @@
+import { quemEncantou } from '../batalha/condicoes'
+import { quemDaOLadoNaBatalha, quemLutaPeloDono, type QuemLutaNosTurnos } from '../batalha/equipes'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import type { LadoDaLuta, LadoDoTreino, LutadoresDaLuta, MesaDaLuta } from './mesaEmMemoria'
@@ -56,6 +58,35 @@ export type MesaParaOFim<L extends LadoDaLuta = LadoDoTreino> = Pick<MesaDaLuta<
 /** A leitura do fim sobre os lutadores guardados (o estado do duelo e da luta v4), sem montar a mesa inteira. */
 export function mesaDosLutadores<L extends LadoDaLuta>(sistema: SistemaDeRpg | null, lutadores: LutadoresDaLuta<L>): MesaParaOFim<L> {
   return { vagas: () => lutadores.vagas, personagens: () => lutadores.personagens, sistema: () => sistema }
+}
+
+/** O que o lado de agora lê dos turnos: os selos (o "Luta por quem pôs") e os invocados (o quem pôs que é invocado). */
+export type TurnosDoLado = Pick<QuemLutaNosTurnos, 'selos' | 'invocados'>
+
+/**
+ * L6 do laboratório (LAD): o lado em que a vaga luta agora: o de quem a encantou ou ergueu (o "Luta por quem pôs", a mesma
+ * regra do host em `quemLutaPeloDono`), ou o dela. L6c: salto a salto (`quemDaOLadoNaBatalha`): o encantado por quem foi
+ * encantado segue o último, e o encantado por um invocado segue a vaga do dono dele. Quem pôs sem vaga na luta não muda nada.
+ */
+export function ladoNaLutaDaVaga<L extends string>(vagas: readonly { lado: L; personagemId: string; tokenId: string }[], turnos: TurnosDoLado, vaga: { lado: L; personagemId: string; tokenId: string }): L {
+  if (quemEncantou(turnos.selos, vaga.tokenId) === null) return vaga.lado
+  const porQuem = quemDaOLadoNaBatalha(vaga.personagemId, quemLutaPeloDono({ ...turnos, cartas: vagas }))
+  return vagas.find((outra) => outra.personagemId === porQuem)?.lado ?? vaga.lado
+}
+
+/**
+ * L6c (f): a mesa do fim com cada vaga no lado em que luta agora (`ladoNaLutaDaVaga`), lidos os turnos a cada leitura. A
+ * luta automática, o duelo do site e a luta v4 contam o fim por aqui: o lado que só tem de pé o encantado do outro já perdeu.
+ */
+export function noLadoDeAgora<L extends LadoDaLuta>(mesa: MesaParaOFim<L>, turnos: () => TurnosDoLado | undefined): MesaParaOFim<L> {
+  return {
+    ...mesa,
+    vagas: () => {
+      const vagas = mesa.vagas()
+      const deAgora = turnos()
+      return deAgora === undefined || (deAgora.selos ?? []).length === 0 ? vagas : vagas.map((vaga) => ({ ...vaga, lado: ladoNaLutaDaVaga(vagas, deAgora, vaga) }))
+    },
+  }
 }
 
 function tetoValido(valor: number): boolean {

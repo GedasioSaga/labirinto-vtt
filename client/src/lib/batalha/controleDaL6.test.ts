@@ -112,4 +112,25 @@ describe('L6 do laboratório: Lutar por quem usou (LAD) no motor', () => {
     expect(sugestaoParaNpc(rosaFerida[0], { turnos: semProvocacao, registro: [], regras: null }, { ...ctx, personagens: rosaFerida }).alvoTokenId).toBe(`tok_${ROSA}`)
     expect(sugestaoParaNpc(rosaFerida[0], { turnos, registro: [], regras: null }, { ...ctx, personagens: rosaFerida }).alvoTokenId).toBe(`tok_${BRAKKA}`)
   })
+
+  it('L6c (e): o invocado da Rosa encantada luta pela Yume, e o Brakka encantado pelo Esqueleto da Yume conta pela Yume', () => {
+    const ESQUELETO_DA_ROSA = 'p_esqueleto_rosa'
+    const ESQUELETO_DA_YUME = 'p_esqueleto_yume'
+    const invocados = [
+      { tokenId: 'tok_esq_rosa', personagemId: ESQUELETO_DA_ROSA, donoPersonagemId: ROSA },
+      { tokenId: 'tok_esq_yume', personagemId: ESQUELETO_DA_YUME, donoPersonagemId: YUME },
+    ]
+    const encantada = { ...turnosVazios(), cartas, invocados, selos: [selo(ENCANTADO, `tok_${ROSA}`, YUME)] }
+    expect(ladoNaBatalha(ESQUELETO_DA_ROSA, { equipes, personagens, invocados: quemLutaPeloDono(encantada) })).toBe('eq_a')
+    const peloEsqueleto = { ...turnosVazios(), cartas, invocados, selos: [selo(ENCANTADO, `tok_${BRAKKA}`, ESQUELETO_DA_YUME)] }
+    expect(ladoNaBatalha(BRAKKA, { equipes, personagens, invocados: quemLutaPeloDono(peloEsqueleto) })).toBe('eq_a')
+  })
+
+  it('L6c: o alvo sugerido do painel do mestre lê o lado de agora (o Brakka mira a Rosa encantada; a Yume, não)', () => {
+    const rosaFerida = personagens.map((umPersonagem) => (umPersonagem.id === ROSA ? { ...umPersonagem, recursos: { ...umPersonagem.recursos, hp: 100 } } : umPersonagem))
+    const turnos = { ...turnosVazios(), cartas, selos: [selo(ENCANTADO, `tok_${ROSA}`, YUME)] }
+    const cena = { turnos, registro: [], regras: null }
+    expect(sugestaoParaNpc(rosaFerida[2], cena, { ...ctx, personagens: rosaFerida }).alvoTokenId).toBe(`tok_${ROSA}`)
+    expect(sugestaoParaNpc(rosaFerida[0], cena, { ...ctx, personagens: rosaFerida }).alvoTokenId).toBe(`tok_${BRAKKA}`)
+  })
 })

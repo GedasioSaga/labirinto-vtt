@@ -6,8 +6,14 @@
  * (`treino_a1`, `treino_b2`): o mesmo inimigo duas vezes são dois lutadores.
  */
 import { describe, expect, it } from 'vitest'
+import type { SeloDaBatalha } from '../batalha/combate'
+import { turnosVazios, type TurnosDaCena } from '../batalha/turnos'
+import { traduzirCondicao } from '../condicoes/traducao'
+import { ENCANTADO } from '../laboratorio/personas.testkit'
 import { personagemDoArquivo, type Personagem } from '../personagem'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
+import type { BatalhaDaCena } from '../../stores/batalha/tipos'
+import { fimDaMesaDaJogada } from './duelo'
 import { fimDaLuta, type TetosDaLuta } from './fimDaLuta'
 import { criarMesaEmMemoria, montarLutadores, type EscolhaDaVaga, type MesaEmMemoria } from './mesaEmMemoria'
 
@@ -95,5 +101,31 @@ describe('fim da luta de treino', () => {
     ])
     expect(derrubar(mesa, 'treino_b1')).toBe(true)
     expect(fimDaLuta(mesa, { rodada: TETOS.rodadas + 1, passos: TETOS.passos }, TETOS)).toEqual({ tipo: 'vitoria', vencedor: 'a' })
+  })
+})
+
+/** L6c: o selo do Encantado que `posPor` põe em `tokenId` (com o bloqueio "Luta por quem pôs"), como o host o guarda. */
+function encantadoPor(tokenId: string, posPor: string): SeloDaBatalha {
+  const montada = { id: 'cond_encantado', nome: ENCANTADO.nome, tipo: ENCANTADO.tipo, pecas: ENCANTADO.pecas, prazo: ENCANTADO.prazo, saidas: ENCANTADO.saidas }
+  const traduzido = traduzirCondicao(montada, { quemPos: { personagemId: posPor } })
+  const turnos = traduzido.turnos ?? null
+  return { id: `selo_${tokenId}`, tokenId, nome: traduzido.nome, turnos, total: turnos, ...(traduzido.regras === undefined ? {} : { regras: traduzido.regras }), ...(traduzido.posPor === undefined ? {} : { posPor: traduzido.posPor }) }
+}
+
+describe('L6c (f): o duelo do site conta o fim pelo lado de agora', () => {
+  it('o Lado B que só tem de pé o encantado do Zé já perdeu; pelo Esqueleto do Zé, idem; sem o selo, continua', () => {
+    const mesa = mesaDe([
+      { ficha: ZE, lado: 'a' },
+      { ficha: MARINHEIRO, lado: 'b' },
+      { ficha: LIA, lado: 'b' },
+    ])
+    expect(derrubar(mesa, 'treino_b1')).toBe(true)
+    const lutadores = { vagas: mesa.vagas(), personagens: mesa.personagens() }
+    const cenaCom = (turnos: Partial<TurnosDaCena>): BatalhaDaCena => ({ turnos: { ...turnosVazios(), rodada: 2, ...turnos }, registro: [], regras: null, caminhos: {}, trilhas: {}, zerados: 0, rev: 0, turnosRev: 0 })
+    const jogada = (turnos: Partial<TurnosDaCena>) => ({ lutadores, posicoes: {}, montagem: false, cena: cenaCom(turnos), passos: 4 })
+    expect(fimDaMesaDaJogada(SISTEMA_ONE_PIECE, jogada({ selos: [encantadoPor('treino_tok_b2', 'treino_a1')] }))).toEqual({ tipo: 'vitoria', vencedor: 'a' })
+    const esqueleto = { tokenId: 'tok_esq', personagemId: 'inv_esq', donoTokenId: 'treino_tok_a1', donoPersonagemId: 'treino_a1', cartaoId: 'cart_esq', opcao: 'Esqueleto', ultra: false, nome: 'Esqueleto', blocos: 4, dano: 20, pedidoId: 'ped_esq', linhaId: 'lin_esq', linhaDoPedido: 'lin_esq' }
+    expect(fimDaMesaDaJogada(SISTEMA_ONE_PIECE, jogada({ invocados: [esqueleto], selos: [encantadoPor('treino_tok_b2', 'inv_esq')] }))).toEqual({ tipo: 'vitoria', vencedor: 'a' })
+    expect(fimDaMesaDaJogada(SISTEMA_ONE_PIECE, jogada({}))).toBeNull()
   })
 })
