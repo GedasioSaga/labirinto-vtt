@@ -13,7 +13,7 @@ import { brakka, ENCANTADO, ERGUIDO, erguer, LENTIDAO, morvath, PRESSA, PROVOCAD
 import type { Personagem } from '../personagem'
 import { acoesDaVez } from './acoes'
 import type { SeloDaBatalha } from './combate'
-import { acoesDosSelos, motivoDoProvocado, vantagemDaReacao } from './condicoes'
+import { acoesDosSelos, comandadaPeloMestre, motivoDoProvocado, vantagemDaReacao } from './condicoes'
 import { aliadosNaLuta, ladoNaBatalha, quemLutaPeloDono, type Equipe } from './equipes'
 import { sugestaoParaNpc } from './golpe'
 import { turnosVazios } from './turnos'
@@ -87,6 +87,13 @@ describe('L6 do laboratório: Lutar por quem usou (LAD) no motor', () => {
     // O prazo acabou (o selo saiu): volta ao lado dela. Posto pelo mestre (sem quem pôs), ninguém troca de lado.
     expect(ladoNaBatalha(ROSA, { equipes, personagens, invocados: quemLutaPeloDono({ ...turnos, selos: [] }) })).toBe('eq_b')
     expect(ladoNaBatalha(ROSA, { equipes, personagens, invocados: quemLutaPeloDono({ ...turnos, selos: [selo(ENCANTADO, `tok_${ROSA}`)] }) })).toBe('eq_b')
+  })
+
+  it('o PJ encantado por outro é do mestre até o prazo; posto por ele mesmo, segue dele', () => {
+    const selos = [selo(ENCANTADO, `tok_${ROSA}`, YUME)]
+    expect(comandadaPeloMestre(selos, `tok_${ROSA}`, new Set([ROSA]))).toBe(true)
+    expect(comandadaPeloMestre(selos, `tok_${ROSA}`, new Set([YUME, ROSA]))).toBe(false)
+    expect(comandadaPeloMestre([], `tok_${ROSA}`, new Set([ROSA]))).toBe(false)
   })
 
   it('o Erguer do Morvath monta no editor (o reviver no inimigo caído com o Erguido) e o Erguido luta por quem usou', () => {
