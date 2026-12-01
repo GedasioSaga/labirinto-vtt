@@ -36,6 +36,7 @@ import { EscolhaDoPonto } from './EscolhaDoPonto'
 import { LinhasDeMods, linhasDosMods, modsDasLinhas, resumoDasLinhas, type LinhaDeMod } from './LinhasDeMods'
 import {
   alvoServeAoAbrir,
+  caidoQueOReviverServe,
   alvosEmVoltaDoCentro,
   alvosNaOrdemDaAjuda,
   distanciaNaMira,
@@ -974,7 +975,9 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
           </label>
         )}
         {golpe.area?.centro !== undefined && deQuemAge === null && <p className="bt-mira__nota">Sem o mapa, a mira não sabe onde cada um está: o centro da área não dá para escolher aqui.</p>}
-        {golpe.reviver === true && !alvos.some((alvo) => alvo.caiu && alvo.lado !== 'outro') && <p className="bt-mira__nota">Ninguém do seu lado caiu: reviver só vale em quem está com 0 de vida.</p>}
+        {golpe.reviver === true && !alvos.some((alvo) => caidoQueOReviverServe(golpe, alvo)) && (
+          <p className="bt-mira__nota">{golpe.contraInimigos === true ? 'Nenhum inimigo caiu' : 'Ninguém do seu lado caiu'}: reviver só vale em quem está com 0 de vida.</p>
+        )}
         {golpe.divide !== undefined && <p className="bt-mira__nota">{textoDoDanoDividido(base, marcados.length, golpe.divide)}</p>}
         {balas.length > 0 && (
           <fieldset className="bt-mira__balas">

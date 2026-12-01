@@ -667,9 +667,16 @@ export function alvosNaOrdemDaAjuda<T extends AlvoNaMira>(alvos: readonly T[]): 
  *    estar ferido, e só o host sabe;
  *  - outra ajuda (Buff): o lado de quem usa, de pé.
  */
+/**
+ * Fase 6 (H14): o caído que o reviver serve: o do lado de quem usa (o contrário de toda outra ajuda). L6c do laboratório
+ * (o Erguer): o reviver com o alvo nos inimigos (`contraInimigos`) serve ao INIMIGO caído.
+ */
+export function caidoQueOReviverServe(golpe: Pick<GolpeNaTela, 'contraInimigos'>, alvo: Pick<AlvoNaMira, 'caiu' | 'lado'>): boolean {
+  return alvo.caiu && (golpe.contraInimigos === true ? alvo.lado === 'outro' : alvo.lado !== 'outro')
+}
+
 export function alvoServeAoAbrir(golpe: Pick<GolpeNaTela, 'cura' | 'reacao' | 'contraInimigos' | 'reviver'>, alvo: AlvoNaMira): boolean {
-  // Fase 6 (H14): o reviver serve aos caídos do lado de quem usa (o contrário de toda outra ajuda).
-  if (golpe.reviver === true) return !alvo.motivo && alvo.caiu && alvo.lado !== 'outro'
+  if (golpe.reviver === true) return !alvo.motivo && caidoQueOReviverServe(golpe, alvo)
   if (alvo.motivo || alvo.caiu) return false
   if (!golpeDeAjuda(golpe)) return alvo.lado === 'outro'
   if (alvo.lado === 'outro') return false

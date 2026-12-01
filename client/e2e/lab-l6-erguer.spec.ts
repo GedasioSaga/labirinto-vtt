@@ -1,0 +1,73 @@
+// JORNADA SÓ POR CLIQUES (L6c do laboratório de mecânicas, docs/design/laboratorio-de-mecanicas/PLANO.md §6, L6, "Ficou"
+// (c) e (d)): na Arena de testes, o Morvath Erguedor contra a Rosa e o Brakka. O mestre derruba o Brakka pelo "Dar dano…"
+// da carta; na vez do Morvath, a mira do Erguer acende o Brakka caído e não diz "Ninguém do seu lado caiu" (o Erguer mira
+// o INIMIGO caído). Erguido, o Brakka passa a mostrar o Lado A na carta da ordem. Nenhum setState: o disco é de mentira
+// (helpers/laboratorio.ts).
+import { test, expect, type Page } from '@playwright/test'
+import { abrirArenaDoLaboratorio, palcoDaArena } from './helpers/laboratorio'
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+
+const PROVAS = '../docs/design/laboratorio-de-mecanicas/provas'
+
+test('na Arena, o Morvath ergue o Brakka caído: a mira acende o caído e a carta dele vai para o Lado A', async ({ page }) => {
+  test.setTimeout(300_000)
+  page.setDefaultTimeout(15_000)
+  // O vite frio transforma o app inteiro na 1ª carga.
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirArenaDoLaboratorio(page, 'LAB6C')
+  await page.getByRole('button', { name: 'Pôr Morvath Erguedor no Lado A' }).click()
+  await page.getByRole('button', { name: 'Pôr Rosa no Lado B' }).click()
+  await page.getByRole('button', { name: 'Pôr Brakka no Lado B' }).click()
+  await page.getByRole('button', { name: 'Começar o teste' }).click()
+  await expect(palcoDaArena(page)).toBeVisible()
+  const botaoDoRegistro = page.getByRole('button', { name: 'Registro', exact: true })
+  await botaoDoRegistro.click()
+  await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
+  const registro = page.getByRole('list', { name: 'Registro da batalha' })
+
+  // O mestre derruba o Brakka: "Dar dano…" no menu da carta dele.
+  await cartaDe(page, 'Brakka').click()
+  await page.getByRole('menu').getByRole('menuitem', { name: /^Dar dano/ }).click()
+  const janela = page.getByRole('dialog', { name: 'Dar dano' })
+  await expect(janela.getByRole('combobox', { name: 'Em quem' })).toHaveValue(/./)
+  await expect(janela.getByRole('combobox', { name: 'Em quem' }).locator('option:checked')).toHaveText('Brakka')
+  await janela.getByRole('textbox', { name: 'Dano' }).fill('9999')
+  await janela.getByRole('button', { name: /^Dar 9999 de dano/ }).click()
+  await expect(cartaDe(page, 'Brakka')).toHaveAccessibleName(/HP 0 de/)
+  await expect(cartaDe(page, 'Brakka')).toHaveAccessibleName(/equipe Lado B/)
+
+  await vezDe(page, 'Morvath Erguedor')
+  await page.getByRole('list', { name: 'Ações de Morvath Erguedor' }).getByRole('button', { name: /^Habilidades/ }).click()
+  await page.getByRole('button', { name: /^Erguer/ }).first().click()
+  // A mira do Erguer: o Brakka caído acende e a nota do reviver de aliado não aparece.
+  const noBrakka = page.getByRole('checkbox', { name: /Brakka/ })
+  await expect(noBrakka).toHaveCount(1)
+  await expect(page.getByText('Ninguém do seu lado caiu', { exact: false })).toHaveCount(0)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: `${PROVAS}/L6-04-erguer-mira-o-brakka-caido-1280.png` })
+  if (!(await noBrakka.isChecked())) await noBrakka.check()
+  await page.getByRole('button', { name: /Enter/ }).click()
+  await page.getByRole('button', { name: /^Não reagir/ }).first().click()
+  await expect(registro.getByRole('listitem').filter({ hasText: /Erguer/ }).filter({ hasText: /Brakka/ }).first()).toBeVisible()
+  // L6c (d): erguido, o Brakka luta pelo Morvath: a carta da ordem mostra o Lado A.
+  await expect(cartaDe(page, 'Brakka')).toHaveAccessibleName(/equipe Lado A/)
+})
+
+/** A carta de `nome` na ordem dos turnos ("1º Brakka, equipe Lado B, …. Abre o menu da carta"). */
+function cartaDe(page: Page, nome: string) {
+  return page.getByRole('list', { name: 'Ordem dos turnos' }).getByRole('button', { name: new RegExp(`º ${nome},`) }).first()
+}
+
+/** Passa a vez (o botão do mestre) até chegar a de `nome`: a ordem da Arena sai do sorteio. */
+async function vezDe(page: Page, nome: string): Promise<void> {
+  const quem = page.locator('.bt-turno__quem')
+  for (let passe = 0; passe < 4; passe += 1) {
+    await expect(quem).toHaveText(/▸ \S/)
+    const agora = (await quem.textContent()) ?? ''
+    if (agora.includes(nome)) return
+    await page.getByRole('button', { name: 'Passar a vez' }).click()
+    await expect(quem).not.toHaveText(agora)
+  }
+  throw new Error(`a vez de ${nome} não chegou`)
+}

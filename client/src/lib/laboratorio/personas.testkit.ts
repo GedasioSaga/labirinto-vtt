@@ -330,4 +330,8 @@ export function erguer(dono: Personagem): CartaoDaFicha {
 const yumeEncantadoraBase = base('Yume Encantadora', { carisma: 50, agilidade: 40 }, 450)
 export const yumeEncantadora: PersonaDoLaboratorio = { ficha: comAs(yumeEncantadoraBase, [golpeLivre('Lâmina Ilusória', yumeEncantadoraBase, 25, 12), encantar(yumeEncantadoraBase)]), estilo: 'ilusionista (o Encantar)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha]
+// L6c (LAD): o Morvath da jornada do Erguer, com o Erguer. Outro nome e fora das PERSONAS: o Morvath de sempre não muda.
+const morvathErguedorBase = base('Morvath Erguedor', { espirito: 45 }, 450)
+export const morvathErguedor: PersonaDoLaboratorio = { ficha: comAs(morvathErguedorBase, [golpeLivre('Toque Gélido', morvathErguedorBase, 30), erguer(morvathErguedorBase)]), estilo: 'necromante (o Erguer)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha]
