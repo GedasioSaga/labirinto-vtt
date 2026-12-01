@@ -452,6 +452,12 @@ export interface PropostaDoAchar {
    * conferência, para a proposta dizer qual técnica pesa mais. Vazio com o botão desligado.
    */
   usosDasTecnicas: Readonly<Record<string, number>>
+  /**
+   * B9b (sobra 1 do P4): o dano por luta que cada técnica dos alvos tirou do outro lado nas lutas da conferência (o
+   * contador por técnica do `lutaContada`): o "pesa mais" pelo dano real. Ausente com o botão desligado (ou proposta de
+   * antes da B9b: a tela volta à estimativa usos × dano da proposta).
+   */
+  danoDasTecnicas?: Readonly<Record<string, number>>
 }
 
 /** Um passo do progresso: lutas feitas, total previsto e a frase da fase ("Tentativa 3: HP ×2,45 dá 9,6 turnos"). */

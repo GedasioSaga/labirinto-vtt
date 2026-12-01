@@ -532,6 +532,16 @@ export interface ContadorDaVaga {
   andouSemLimite?: true
   /** B8: a vaga é companion da vaga `companionDe` (o dano e a cura dela somam na linha do dono no balanço). Ausente = vaga de sempre. */
   companionDe?: string
+  /**
+   * B9b (sobra 3 da B6): as técnicas que saíram no contra-ataque (o id do cartão = vezes). Os `usos` as contam como
+   * `USO_DO_CONTRA`; aqui a tela "O que ficou de fora" vê que a técnica saiu, só no contra. Ausente = nenhuma.
+   */
+  noContra?: Record<string, number>
+  /**
+   * B9b (sobra 1 do P4): o HP + Escudo que cada ação desta vaga tirou do outro lado no passo dela (a chave dos `usos`; a
+   * técnica do contra-ataque pelo id dela). Mede o "pesa mais" do "Achar os números" pelo dano real. Ausente = nenhum.
+   */
+  danoPorUso?: Record<string, number>
 }
 
 /** A luta com os contadores ao lado do resumo. */
@@ -556,6 +566,20 @@ function contadorVazio(vaga: string): ContadorDaVaga {
 
 /** B6: a chave dos usos do contra-ataque (o golpe com `contraDe`): a tabela "mais usadas" o mostra como "Contra-ataque". */
 export const USO_DO_CONTRA = 'contra'
+
+/** B9b: a técnica do contra-ataque do passo (o golpe com `contraDe`); `null` = o passo não é contra-ataque com técnica. */
+function tecnicaDoContra(passo: PassoDaLuta): string | null {
+  if (passo.tipo !== 'agir') return null
+  const { pedido } = passo
+  return pedido.tipo === 'habilidade' && pedido.contraDe !== undefined ? pedido.cartaoId : null
+}
+
+/** Soma `vezes` na chave do registro, criando o registro quando falta. */
+function somarNo(registro: Record<string, number> | undefined, chave: string, vezes: number): Record<string, number> {
+  const certo = registro ?? {}
+  certo[chave] = (certo[chave] ?? 0) + vezes
+  return certo
+}
 
 /** O que o passo usou, pela chave dos usos; `null` = passo que não é uso (passar a vez, mover, parado). */
 function usoDoPasso(passo: PassoDaLuta): string | null {
@@ -618,6 +642,8 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   let primeiraACair: string | null = null
   /** Quem deu o último golpe: o dano das reações e passivas que vêm depois é dele. */
   let agressor: string | null = null
+  /** B9b: a ação do último golpe do agressor (a chave dos usos; a técnica no contra-ataque): o dano dele cai na reação depois. */
+  let golpeDoAgressor: string | null = null
   let antes = fotografar()
   let resumo = luta.resumo()
   while (resumo === null) {
@@ -630,10 +656,16 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     const uso = passo === null ? null : usoDoPasso(passo)
     const quemReagiu = passo === null ? null : passo.tipo === 'reagir' || passo.tipo === 'passiva' ? vagaDoToken(passo.pedido.tokenId) : passo.tipo === 'marcar' ? vagaDoToken(passo.tokenId) : null
     const quemUsou = autor ?? quemReagiu
+    // B9b: a técnica do contra-ataque (a chave do dano por uso também é ela, não o "contra").
+    const doContra = passo === null ? null : tecnicaDoContra(passo)
     if (uso !== null && quemUsou !== null) {
       const usos = contador(quemUsou).usos
       usos[uso] = (usos[uso] ?? 0) + 1
+      if (doContra !== null) contador(quemUsou).noContra = somarNo(contador(quemUsou).noContra, doContra, 1)
     }
+    // O golpe do bando não é técnica da ficha; o dano do golpe cai no passo dele ou na reação que vem depois.
+    if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'bando') && autor !== null) golpeDoAgressor = passo.tipo === 'agir' ? (doContra ?? uso) : null
+    const chaveDoDano = passo !== null && (passo.tipo === 'agir' || passo.tipo === 'reagir') ? golpeDoAgressor : null
     if (passo !== null && passo.tipo === 'andar' && passo.semLimite) {
       const andarilho = vagaDoToken(passo.tokenId)
       if (andarilho !== null) contador(andarilho).andouSemLimite = true
@@ -646,7 +678,11 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
         const perdeu = eraAssim.defesa - agora.defesa
         if (perdeu > 0) {
           conta.danoSofrido += perdeu
-          if (causador !== null && ladoDa(causador) !== ladoDa(vaga)) contador(causador).danoCausado += perdeu
+          if (causador !== null && ladoDa(causador) !== ladoDa(vaga)) {
+            const deQuem = contador(causador)
+            deQuem.danoCausado += perdeu
+            if (chaveDoDano !== null && causador === agressor) deQuem.danoPorUso = somarNo(deQuem.danoPorUso, chaveDoDano, perdeu)
+          }
         }
         const curou = agora.hp - eraAssim.hp
         if (curou > 0 && autor !== null) contador(autor).cura += curou

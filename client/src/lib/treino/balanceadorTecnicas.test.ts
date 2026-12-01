@@ -47,6 +47,8 @@ describe('o botão Técnicas do "Achar os números"', () => {
     expect(Math.abs(pelasTecnicas.conferencia.vitoria - 0.6)).toBeLessThanOrEqual(0.1)
     // A técnica que pesa mais sai das lutas conferidas: o Golpe Esmagador foi usado.
     expect(pelasTecnicas.usosDasTecnicas[golpeId] ?? 0).toBeGreaterThan(0)
+    // B9b (sobra 1 do P4): o "pesa mais" pelo dano real: o contador por técnica do `lutaContada` mediu o dano do golpe.
+    expect(pelasTecnicas.danoDasTecnicas?.[golpeId] ?? 0).toBeGreaterThan(0)
 
     const copia = ajustarFicha(inimigo, pelasTecnicas.ajuste, SISTEMA_DO_TESTE)
     expect(numerosDoGolpe(copia, golpeId).dano).toEqual({ formula: String(Math.round(800 * pelasTecnicas.ajuste.tecnicas)) })

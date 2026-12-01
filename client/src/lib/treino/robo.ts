@@ -1688,13 +1688,21 @@ export function motivoDoPulo(tecnica: TecnicaNoMenu, personagem: Personagem, sis
 
 /**
  * B9b (sobra 2 da B4): o motivo conhecido do robô para a técnica que ele usa e nunca saiu nas lutas (a regra que a deixa
- * para trás), pelo papel dela; `null` = sem motivo próprio (a tela diz só "nunca usada em N lutas").
+ * para trás), pelo papel dela; `null` = sem motivo próprio (a tela diz só "nunca usada em N lutas"). O golpe só tem o
+ * motivo quando outro golpe da ficha (`daFicha`, fora da luta) dá mais dano: o mais forte que nunca saiu fica sem.
  */
-export function porQueNuncaSai(tecnica: TecnicaNoMenu, esperta = false): string | null {
+export function porQueNuncaSai(tecnica: TecnicaNoMenu, daFicha: readonly TecnicaNoMenu[], esperta = false): string | null {
   if (tecnica.tipo.tipo === 'reacao') return PORQUE_DA_REACAO
   switch (papelDaTecnica(tecnica, esperta)) {
-    case 'golpe':
-      return 'o golpe de mais dano sempre ganhou dela'
+    case 'golpe': {
+      const dano = tecnica.dano.tipo === 'valor' ? tecnica.dano.valor : null
+      let maisForte: { nome: string; dano: number } | null = null
+      for (const outra of daFicha) {
+        if (outra.dano.tipo !== 'valor' || papelDaTecnica(outra, esperta) !== 'golpe' || (maisForte !== null && outra.dano.valor <= maisForte.dano)) continue
+        maisForte = { nome: outra.cartao.nome.trim() || 'outro golpe', dano: outra.dano.valor }
+      }
+      return dano === null || maisForte === null || maisForte.dano <= dano ? null : `o golpe de mais dano (${maisForte.nome}) sempre ganhou dela`
+    }
     case 'cura':
       return `a cura só sai com alguém do lado abaixo de ${Math.round(VIDA_QUE_PEDE_CURA * 100)}% da vida`
     case 'dissipa':

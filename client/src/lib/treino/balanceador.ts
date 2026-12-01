@@ -116,6 +116,8 @@ interface SomaDaVaga {
   semLimite?: true
   /** B8: algum companion desta vaga entrou numa luta (o dano dele está somado aqui). */
   comCompanions?: true
+  /** B9b (sobra 3 da B6): as técnicas que saíram no contra-ataque (id = vezes), para o "usada só no contra-ataque". */
+  noContra?: Map<string, number>
 }
 
 /** B8: o que a linha do dono diz quando o dano dos companions dele está somado nela. */
@@ -163,7 +165,7 @@ export function lutasDoBalanco(pedido: Omit<PedidoDoBalanco, 'n'>, parte: ParteD
 /** As N lutas da semente com os contadores somados: o "Testar" num worker só. */
 export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador): BalancoDaSerie {
   // O inventário sai antes das lutas: as fichas da luta são as do pedido, e as lutas trabalham em cópias.
-  const inventario = inventarioDaLuta(pedido.lutadores, pedido.sistema)
+  const inventario = inventarioDaLuta(pedido.lutadores, pedido.sistema, esperta(pedido))
   const lutas = lutasDoBalanco(pedido, { inicio: 0, fim: pedido.n }, (feitas) => aviso?.(feitas, pedido.n, 'Lutando'))
   return balancoDasLutas(pedido, lutas, inventario)
 }
@@ -172,7 +174,12 @@ export function rodarBalanco(pedido: PedidoDoBalanco, aviso?: AvisoDoBalanceador
  * O balanço das lutas na ordem do índice: com 1 worker (`rodarBalanco`) ou com as partes de K workers juntadas (B2,
  * `juntarLutas`), a mesma soma na mesma ordem, então o mesmo balanço byte a byte. A luta típica é refeita aqui.
  */
-export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoBalanco[], inventario: InventarioDaLuta = inventarioDaLuta(pedido.lutadores, pedido.sistema)): BalancoDaSerie {
+/** B9b (i): o inventário lê a estratégia do robô (a Esperta usa técnicas que a Simples pula). */
+function esperta(pedido: PedidoDoBalanco): boolean {
+  return (pedido.opcoes ?? OPCOES_DO_BALANCEADOR).estrategia === 'esperta'
+}
+
+export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoBalanco[], inventario: InventarioDaLuta = inventarioDaLuta(pedido.lutadores, pedido.sistema, esperta(pedido))): BalancoDaSerie {
   const { lutadores, sistema, catalogo } = pedido
   const n = lutas.length
   const opcoes = pedido.opcoes ?? OPCOES_DO_BALANCEADOR
@@ -218,6 +225,10 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
         soma.semSpSoma += contador.semSpNaRodada
       }
       for (const [uso, vezes] of Object.entries(contador.usos)) soma.usos.set(uso, (soma.usos.get(uso) ?? 0) + vezes)
+      for (const [cartaoId, vezes] of Object.entries(contador.noContra ?? {})) {
+        soma.noContra ??= new Map()
+        soma.noContra.set(cartaoId, (soma.noContra.get(cartaoId) ?? 0) + vezes)
+      }
       if (contador.andouSemLimite === true) soma.semLimite = true
     }
     if (primeiraACair !== null) {
@@ -294,7 +305,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
     vagas,
     tecnicas: tecnicas.slice(0, TECNICAS_NA_LISTA),
     tipica,
-    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => somas.get(vaga)?.usos),
+    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => somas.get(vaga)?.usos, (vaga) => somas.get(vaga)?.noContra),
   }
 }
 
@@ -348,6 +359,8 @@ export interface AlvoNaLuta {
   semSpNaRodada: number | null
   /** Usos de cada ação dos alvos (o id do cartão da técnica, ou o tipo), as cópias somadas. */
   usos: Record<string, number>
+  /** B9b (sobra 1 do P4): o dano que cada ação dos alvos tirou do outro lado (`ContadorDaVaga.danoPorUso`), as cópias somadas. */
+  danoPorUso?: Record<string, number>
 }
 
 /** O que uma luta da medida devolve. */
@@ -388,12 +401,14 @@ export function lutasDaMedida(pedido: PedidoDasLutasDaMedida, medida: Pick<Pedid
 /** O que as vagas dos alvos fizeram: a primeira queda de SP e os usos somados. */
 function alvoNaLuta(contadores: readonly ContadorDaVaga[]): AlvoNaLuta {
   const usos: Record<string, number> = {}
+  const danoPorUso: Record<string, number> = {}
   let semSpNaRodada: number | null = null
   for (const contador of contadores) {
     for (const [uso, vezes] of Object.entries(contador.usos)) usos[uso] = (usos[uso] ?? 0) + vezes
+    for (const [uso, dano] of Object.entries(contador.danoPorUso ?? {})) danoPorUso[uso] = (danoPorUso[uso] ?? 0) + dano
     if (contador.semSpNaRodada !== null && (semSpNaRodada === null || contador.semSpNaRodada < semSpNaRodada)) semSpNaRodada = contador.semSpNaRodada
   }
-  return { semSpNaRodada, usos }
+  return { semSpNaRodada, usos, danoPorUso }
 }
 
 function* medir(ctx: Contexto, ajuste: AjusteDaFicha, n: number, semente: number, contar = false): PassoDaBusca<Medida> {
@@ -422,10 +437,10 @@ function custoQueDura(medida: Medida): { rodada: number; custo: number } | null 
   return { rodada, custo: Math.min(CUSTO_MAXIMO, Math.max(CUSTO_MINIMO, Math.round((rodada / medida.mediana) * 20) / 20)) }
 }
 
-/** Usos por luta de cada ação dos alvos nas lutas contadas (vazio sem contar). */
-function usosPorLuta(medida: Medida): Record<string, number> {
+/** Usos por luta de cada ação dos alvos nas lutas contadas (vazio sem contar). B9b: `qual` = o dano de cada ação, por luta. */
+function usosPorLuta(medida: Medida, qual: 'usos' | 'danoPorUso' = 'usos'): Record<string, number> {
   const soma: Record<string, number> = {}
-  for (const luta of medida.lutas) for (const [uso, vezes] of Object.entries(luta.alvo?.usos ?? {})) soma[uso] = (soma[uso] ?? 0) + vezes
+  for (const luta of medida.lutas) for (const [uso, vezes] of Object.entries(luta.alvo?.[qual] ?? {})) soma[uso] = (soma[uso] ?? 0) + vezes
   return Object.fromEntries(Object.entries(soma).map(([uso, vezes]) => [uso, vezes / Math.max(1, medida.lutas.length)]))
 }
 
@@ -645,5 +660,6 @@ export function* buscarNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador
     conferencia: { n, mediana, q25, q75, vitoria: vitoriaConferida, vitoriaMin, vitoriaMax },
     avisos,
     usosDasTecnicas: usosPorLuta(conferida),
+    ...(contar ? { danoDasTecnicas: usosPorLuta(conferida, 'danoPorUso') } : {}),
   }
 }

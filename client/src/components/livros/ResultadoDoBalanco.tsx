@@ -698,9 +698,10 @@ function golpesPorCartao(personagem: Personagem, sistema: SistemaDeRpg): Map<str
 
 /**
  * Botão "Técnicas" (pedido do dono de 30/11): cada técnica que a proposta muda, Hoje → Proposta, e a que pesa mais no
- * resultado (usos por luta na conferência × o dano da proposta, sobre todas as técnicas dos inimigos com dano).
+ * resultado (B9b: o dano real de cada técnica nas lutas da conferência, `danos`; sem ele, a estimativa de antes: usos por
+ * luta × o dano da proposta), sobre todas as técnicas dos inimigos com dano.
  */
-function tecnicasDaProposta(fichas: readonly { modelo: Personagem; depois: Personagem }[], usos: Readonly<Record<string, number>>, sistema: SistemaDeRpg): { linhas: LinhaDaTecnica[]; pesa: TecnicaQuePesa | null } {
+function tecnicasDaProposta(fichas: readonly { modelo: Personagem; depois: Personagem }[], usos: Readonly<Record<string, number>>, sistema: SistemaDeRpg, danos?: Readonly<Record<string, number>>): { linhas: LinhaDaTecnica[]; pesa: TecnicaQuePesa | null } {
   const linhas: LinhaDaTecnica[] = []
   const pesos: { id: string; nome: string; vezes: number; peso: number }[] = []
   for (const { modelo, depois } of fichas) {
@@ -715,7 +716,7 @@ function tecnicasDaProposta(fichas: readonly { modelo: Personagem; depois: Perso
     for (const golpe of proposta.values()) {
       if (golpe.cartao === null || golpe.valor === null) continue
       const vezes = usos[golpe.cartao.id] ?? 0
-      if (vezes > 0) pesos.push({ id: golpe.cartao.id, nome: `${golpe.nome}${deQuem}`, vezes, peso: vezes * golpe.valor })
+      if (vezes > 0) pesos.push({ id: golpe.cartao.id, nome: `${golpe.nome}${deQuem}`, vezes, peso: danos === undefined ? vezes * golpe.valor : (danos[golpe.cartao.id] ?? 0) })
     }
   }
   const total = pesos.reduce((soma, item) => soma + item.peso, 0)
@@ -802,7 +803,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
     const ficha = porId.get(id)
     return ficha === undefined ? [] : [{ modelo: ficha, depois: id === alvos[0] && depois !== undefined ? depois : ajustarFicha(ficha, ajuste, sistema) }]
   })
-  const tecnicas = tecnicasDaProposta(fichas, proposta.usosDasTecnicas, sistema)
+  const tecnicas = tecnicasDaProposta(fichas, proposta.usosDasTecnicas, sistema, proposta.danoDasTecnicas)
   const quem = alvos.length > 1 ? 'todos os inimigos' : (modelo?.nome ?? 'o inimigo')
   const hpHoje = modelo === undefined ? null : hpMaximo(modelo, sistema)
   const hpDepois = depois === undefined ? null : hpMaximo(depois, sistema)

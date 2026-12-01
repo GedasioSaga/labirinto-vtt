@@ -56,8 +56,9 @@ describe('o inventário da luta (B4)', () => {
     // B7d (a): o Mapa ligado por padrão (era desligado da B7 à B7c): nada desligado.
     expect(semUso.desligadas).toEqual([])
     expect(semUso.puladas).toEqual([{ origem: doZe?.origem, nome: 'Zé', tecnicas: doZe?.puladas }])
+    // B9b (sobra 2 da B4): o Olhar Fundo bate menos que o Corte Duplo, então o "nunca usada" diz o motivo do robô.
     expect(semUso.nuncaUsadas).toEqual([
-      { origem: doZe?.origem, nome: 'Zé', tecnicas: [{ nome: 'Corte Duplo', motivo: 'nunca usada em 10 lutas' }, { nome: 'Olhar Fundo', motivo: 'nunca usada em 10 lutas' }] },
+      { origem: doZe?.origem, nome: 'Zé', tecnicas: [{ nome: 'Corte Duplo', motivo: 'nunca usada em 10 lutas' }, { nome: 'Olhar Fundo', motivo: 'nunca usada em 10 lutas: o golpe de mais dano (Corte Duplo) sempre ganhou dela' }] },
     ])
     const desligado = coberturaDoBalanco(inventario, { ...OPCOES_DO_BALANCEADOR, custoPerguntado: false }, 10, () => undefined)
     expect(desligado.nuncaUsadas[0]?.tecnicas[1]).toEqual({ nome: 'Olhar Fundo', motivo: 'Custo perguntado na hora desligado' })
