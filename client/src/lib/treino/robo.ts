@@ -1180,18 +1180,23 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const golpes = noInvocado.length > 0 ? noInvocado : noSugerido
   // B7: o andar mira o mesmo alvo dos golpes (o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
   const naVez = invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : { quem: alvo, crus: crusDoSugerido }
-  const andar = vez.mapa === null ? null : andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao))
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
-  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...(opcoes.apoio ? ajudas(vez, golpes.length > 0) : [])]
+  const reviveres = revives(vez)
+  const curasDaVez = opcoes.cura ? curas(vez) : []
+  const ajudasDaVez = !ultimo && opcoes.apoio ? ajudas(vez, golpes.length > 0) : []
+  const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...ajudasDaVez]
+  // B7c (b): o apoio (reviver, curar, ajudar) no aliado vem antes do andar até o inimigo: fica onde alcança, ou anda até lá.
+  const apoio = vez.mapa === null ? null : andarDoApoio(vez, [...reviveres, ...curasDaVez, ...ajudasDaVez])
+  const andar = vez.mapa === null || apoio === 'fica' ? null : (apoio ?? andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao)))
   const podeConcentrar = opcoes.concentrar && motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
   const antesDoGolpe = deGraca || (emRecarga > 0 && emRecarga >= VANTAGEM_PARA_ESPERAR * (golpes[0]?.dano ?? 0))
   return {
     golpes: [
-      ...revives(vez),
-      ...(opcoes.cura ? curas(vez) : []),
+      ...reviveres,
+      ...curasDaVez,
       ...preparo,
       ...(antesDoGolpe ? [CONCENTRAR] : []),
       ...golpes.map((golpe) => golpe.pedido),
@@ -1199,6 +1204,44 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
     ],
     andar,
   }
+}
+
+/** B7c (b): o cartão do pedido de apoio (a técnica da ficha ou o item da mochila); `null` = outro pedido. */
+function cartaoDoApoio(vez: VezDoRobo, pedido: PedidoDeAcao): TecnicaNoMenu['cartao'] | null {
+  if (pedido.tipo === 'habilidade') return tecnicasDeApoio(vez).find((tecnica) => tecnica.cartao.id === pedido.cartaoId)?.cartao ?? null
+  if (pedido.tipo === 'item') return vez.itens.find((item) => item.vaga.id === pedido.vagaId)?.tecnica.cartao ?? null
+  return null
+}
+
+/**
+ * B7c (b): o andar até o aliado do apoio (`apoios`: o reviver, a cura e a ajuda, na ordem da vez), com o mapa. O primeiro
+ * pedido de alvo escolhido num aliado (ou num caído) que já alcança daqui segura a ficha onde está (`'fica'`: o apoio
+ * sai antes do andar até o inimigo); o que alcança de uma casa livre no que sobra do limite da vez faz andar até a mais
+ * perto delas. `null` = nenhum apoio a buscar nesta vez: o andar de sempre, até o inimigo. Decisões do Claude (01/12): o
+ * aliado que nem andando se alcança nesta vez não puxa a ficha (ela segue para o inimigo); a área de apoio (a cura em
+ * volta) e o apoio "em si" saem de onde estiverem, como antes.
+ */
+function andarDoApoio(vez: VezDoRobo & { acoes: AcoesDaVez }, apoios: readonly PedidoDeAcao[]): AndarDoRobo | 'fica' | null {
+  const { mapa, acoes, carta } = vez
+  const de = mapa?.pegada(carta.tokenId) ?? null
+  if (mapa === null || de === null) return null
+  const inimigosDePe = new Set(vez.inimigos.map((inimigo) => inimigo.vaga.tokenId))
+  const restante = motivoDoBloqueio(vez.turnos.selos, carta.tokenId, 'naoMove') !== null ? 0 : (acoes.blocos.limite ?? CASAS_SEM_LIMITE) - acoes.blocos.andados
+  for (const pedido of apoios) {
+    const cartao = cartaoDoApoio(vez, pedido)
+    const alvoId = tokensDoPedido(pedido)[0]
+    if (cartao === null || alvoId === undefined || alvoId === carta.tokenId || inimigosDePe.has(alvoId)) continue
+    const alcance = alcanceDoGolpe(cartao, grupoDoCartao(cartao.id), selosQueMudamOAlcance(vez.turnos.selos, carta.tokenId))
+    const ficha = mapa.pegada(alvoId)
+    if (alcance === null || alcance.forma.tipo === 'si' || formaDeArea(alcance.forma) || ficha === null) continue
+    const { forma } = alcance
+    const alcanca = (quemUsa: PegadaNaGrade): boolean => alcancaOAlvo(forma, quemUsa, { tokenId: alvoId, ficha }, mapa.alcance)
+    if (alcanca(de)) return 'fica'
+    if (restante <= 0) continue
+    const para = destinoDoAndar({ de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa) => mapa.ocupada(casa, carta.tokenId), golpes: [alcanca], alvo: null })
+    if (para !== null) return { tokenId: carta.tokenId, de: { col: de.col, row: de.row }, para, semLimite: acoes.blocos.limite === null }
+  }
+  return null
 }
 
 /**

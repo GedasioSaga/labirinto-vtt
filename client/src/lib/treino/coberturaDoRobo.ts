@@ -706,6 +706,18 @@ export const COBERTURA_DAS_SAIDAS_DA_REACAO = {
 
 // ─── As funções da store da batalha e as capacidades da mesa ────────────────
 
+/**
+ * B7c: para onde o robô anda na vez, com o mapa (`vezDoRobo` em robo.ts). Até o inimigo (B7a, `andarDaVez`; caso (1) do
+ * roboDoMapa.test.ts); até o aliado do apoio (B7c (b), `andarDoApoio`: o reviver, a cura e a ajuda de alvo escolhido
+ * que alcança andando nesta vez vêm antes do inimigo; caso (6)); para perto do colega que a Guarda protege (a Guarda de 1
+ * casa só vale colada): ainda não.
+ */
+export const COBERTURA_DO_ANDAR = {
+  ateOInimigo: NO_MAPA,
+  ateOAliado: NO_MAPA,
+  pertoDoGuardado: pula('andar para perto do colega que a Guarda protege: o robô ainda não anda por ela (B7c (b2), dono programador-frontend)'),
+} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado', Cobertura>
+
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
 
@@ -862,6 +874,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
   escolhasDaMira: COBERTURA_DAS_ESCOLHAS_DA_MIRA,
   pedidos: COBERTURA_DOS_PEDIDOS,
+  andar: COBERTURA_DO_ANDAR,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,

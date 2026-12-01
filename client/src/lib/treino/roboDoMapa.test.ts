@@ -181,4 +181,21 @@ describe('B7: o mapa simples na luta de teste', () => {
     for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
     expect([hpDe(luta, 'Inimigo Um') < 600, hpDe(luta, 'Inimigo Dois') < 600, hpDe(luta, 'Ferido')]).toEqual([true, true, 340])
   })
+
+  it('(6) B7c (b): a cura de toque anda até o aliado ferido longe e cura na mesma vez (não vai atrás do inimigo)', () => {
+    const base = lutador('Curandeira', 600, 400)
+    const toque = tecnica('Toque de Cura', base, (cura) => ({ ...cura, custos: [], alvo: { ...cura.alvo, alcance: 1 }, efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { formula: '200' }, emQuem: 'alvo' }] }), 'cura')
+    const ferido = lutador('Ferido', 600)
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [toque]), lado: 'a' },
+      { ficha: { ...ferido, recursos: { ...ferido.recursos, hp: 100 } }, lado: 'a' },
+      { ficha: lutador('Inimigo', 9000), lado: 'b' },
+    ]
+    // O Ferido a 5 casas da Curandeira (rank 8: 8 casas na vez); o inimigo no outro canto.
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 0, row: 3 }, treino_tok_a2: { col: 5, row: 3 }, treino_tok_b1: { col: 11, row: 7 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const vez = primeiraVez(luta, 'treino_tok_a1')
+    const cura = vez.find((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === toque.id)
+    expect([vez[0]?.tipo, cura?.tipo === 'agir' && cura.pedido.tipo === 'habilidade' ? cura.pedido.alvos.map((alvo) => alvo.tokenId) : null]).toEqual(['andar', ['treino_tok_a2']])
+  })
 })
