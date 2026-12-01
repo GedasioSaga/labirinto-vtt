@@ -61,7 +61,8 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
   const fantasma = useRef<HTMLDivElement>(null)
   const engolirClique = useRef(false)
   const terminou = useRef(false)
-  const { largura, altura } = medidasDaPlaca(m)
+  const medidas = medidasDaPlaca(m)
+  const { largura, altura } = medidas
   const tamanhoDe = (pecaId: string): Tamanho | undefined => m.pecas.find((p) => p.id === pecaId)?.tamanho
   const naPlaca = new Set(Object.values(estado.postas))
   const naBandeja = m.pecas.filter((p) => !naPlaca.has(p.id))
@@ -213,7 +214,7 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
     let melhor: string | null = null
     let menor = RAIO_DO_ALVO * U
     for (const e of m.eixos) {
-      const p = pontoDoEixo(e.col, e.lin)
+      const p = pontoDoEixo(medidas, e.col, e.lin)
       const d = Math.hypot(p.x - px, p.y - py)
       if (d < menor) {
         menor = d
@@ -334,7 +335,7 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
       >
         <PlacaParada quadro={m} postas={estado.postas} pecaPosta={estado.pecaPosta} bateu={bateu?.contra ?? null} />
         {m.eixos.map((e) => {
-          const p = pontoDoEixo(e.col, e.lin)
+          const p = pontoDoEixo(medidas, e.col, e.lin)
           const pecaId = estado.postas[e.id]
           return (
             <button
@@ -356,7 +357,7 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
           )
         })}
         {enc !== null && !estado.pecaPosta && (
-          <span className="fch-mec__falta" style={{ left: `${(pontoDoEixo(enc.eixo.col, enc.eixo.lin).x / largura) * 100}%`, top: `${((pontoDoEixo(enc.eixo.col, enc.eixo.lin).y + 0.62 * U) / altura) * 100}%` }} title={enc.nome}>
+          <span className="fch-mec__falta" style={{ left: `${(pontoDoEixo(medidas, enc.eixo.col, enc.eixo.lin).x / largura) * 100}%`, top: `${((pontoDoEixo(medidas, enc.eixo.col, enc.eixo.lin).y + 0.62 * U) / altura) * 100}%` }} title={enc.nome}>
             falta: {enc.nome}
           </span>
         )}

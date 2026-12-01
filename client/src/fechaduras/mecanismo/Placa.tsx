@@ -19,12 +19,77 @@ const ALTURA_DO_DENTE = 0.075
 /** Pixels por unidade no ícone da bandeja: a grande cabe em ~47 px, a pequena fica com ~17 px. */
 const PIXELS_DO_ICONE = 30
 
-export function medidasDaPlaca(q: Pick<QuadroVisivel, 'colunas' | 'linhas'>): { largura: number; altura: number } {
-  return { largura: (q.colunas - 1) * U + 2 * MARGEM + FOLGA_DO_FERROLHO, altura: (q.linhas - 1) * U + 2 * MARGEM }
+/** O retângulo da placa começa a tantos pixels da beira do viewBox. */
+export const BORDA_DA_PLACA = 6
+/** Respiro entre o que gira e a borda da placa. */
+const RESPIRO = 6
+/** A sombra da engrenagem: raio + 3, deslocada (3, 5). */
+const ALCANCE_DA_SOMBRA = 9
+/** O punho da manivela: centro a raio + 22, raio 10; no giro ele passa por todos os lados. */
+const ALCANCE_DO_BRACO = 32
+/** A seta do sentido em volta da trava: raio + 20 e a ponta. */
+const ALCANCE_DA_SETA = 30
+/** O batente do ferrolho: começa a raio + 46 da trava e tem 14 de largura. */
+const ALCANCE_DO_BATENTE = 60
+
+/** As medidas da placa e onde fica o eixo (0, 0): as margens crescem com a maior engrenagem do quadro. */
+export interface MedidasDaPlaca {
+  largura: number
+  altura: number
+  esquerda: number
+  cima: number
 }
 
-export function pontoDoEixo(col: number, lin: number): { x: number; y: number } {
-  return { x: MARGEM + col * U, y: MARGEM + lin * U }
+type QuadroDaPlaca = Pick<QuadroVisivel, 'colunas' | 'linhas' | 'manivela' | 'trava' | 'pecas' | 'encaixe' | 'eixos'>
+
+/** O maior alcance de uma engrenagem de bronze ou da peça que falta, com a sombra. */
+function alcanceDoBronze(q: QuadroDaPlaca): number {
+  const tamanhos = [...q.pecas.map((p) => p.tamanho), ...(q.encaixe === null ? [] : [q.encaixe.tamanho])]
+  return Math.max(0, ...tamanhos.map((t) => (RAIO[t] + ALTURA_DO_DENTE / 2) * U + ALCANCE_DA_SOMBRA))
+}
+
+/**
+ * A margem de cada lado cresce com o que gira perto dela (a manivela grande
+ * com o braço, a trava grande com a seta, a maior engrenagem da bandeja): o
+ * print do gate de 30/11 21:03 mostrou a manivela e a seta da trava passando
+ * da borda de cima e da esquerda com a margem fixa de 80.
+ */
+export function medidasDaPlaca(q: QuadroDaPlaca): MedidasDaPlaca {
+  const folga = BORDA_DA_PLACA + RESPIRO
+  const manivela = RAIO[q.manivela.tamanho] * U + ALCANCE_DO_BRACO
+  const rTrava = RAIO[q.trava.tamanho] * U
+  const bronze = alcanceDoBronze(q)
+  // A manivela mora na coluna 0; os eixos livres começam na coluna 1.
+  const esquerda = Math.ceil(Math.max(MARGEM, manivela + folga, bronze + folga - U))
+  const vertical = Math.ceil(Math.max(MARGEM, manivela + folga, rTrava + ALCANCE_DA_SETA + folga, bronze + folga))
+  const direita = Math.ceil(Math.max(MARGEM + FOLGA_DO_FERROLHO, rTrava + ALCANCE_DO_BATENTE + folga, rTrava + ALCANCE_DA_SETA + folga))
+  return { largura: esquerda + (q.colunas - 1) * U + direita, altura: 2 * vertical + (q.linhas - 1) * U, esquerda, cima: vertical }
+}
+
+export function pontoDoEixo(medidas: Pick<MedidasDaPlaca, 'esquerda' | 'cima'>, col: number, lin: number): { x: number; y: number } {
+  return { x: medidas.esquerda + col * U, y: medidas.cima + lin * U }
+}
+
+/** Um círculo do que a placa desenha, no pior giro (a prova de que tudo cabe na borda). */
+export interface CirculoNaPlaca {
+  oQue: string
+  x: number
+  y: number
+  raio: number
+}
+
+export function circulosDaPlaca(q: QuadroDaPlaca, medidas: MedidasDaPlaca): CirculoNaPlaca[] {
+  const manivela = pontoDoEixo(medidas, q.manivela.eixo.col, q.manivela.eixo.lin)
+  const trava = pontoDoEixo(medidas, q.trava.eixo.col, q.trava.eixo.lin)
+  const rTrava = RAIO[q.trava.tamanho] * U
+  const bronze = alcanceDoBronze(q)
+  const livres = [...q.eixos, ...(q.encaixe === null ? [] : [q.encaixe.eixo])]
+  return [
+    { oQue: 'manivela com o braço', ...manivela, raio: RAIO[q.manivela.tamanho] * U + ALCANCE_DO_BRACO },
+    { oQue: 'trava com a seta', ...trava, raio: rTrava + ALCANCE_DA_SETA },
+    { oQue: 'batente do ferrolho', x: trava.x + rTrava + ALCANCE_DO_BATENTE, y: trava.y, raio: 0 },
+    ...livres.map((e) => ({ oQue: `a maior engrenagem no eixo ${e.id}`, ...pontoDoEixo(medidas, e.col, e.lin), raio: bronze })),
+  ]
 }
 
 /** Meio passo de dente nos eixos ímpares: assim o dente de um entra no vão do vizinho, em qualquer direção. */
@@ -60,6 +125,7 @@ export function caminhoDaEngrenagem(tamanho: Tamanho): string {
 export type Material = 'bronze' | 'ferro' | 'aco' | 'peca'
 
 interface EngrenagemProps {
+  medidas: MedidasDaPlaca
   id: string
   col: number
   lin: number
@@ -71,8 +137,8 @@ interface EngrenagemProps {
   bate?: boolean
 }
 
-function Engrenagem({ id, col, lin, tamanho, material, angulo, braco = false, bate = false }: EngrenagemProps) {
-  const { x, y } = pontoDoEixo(col, lin)
+function Engrenagem({ medidas, id, col, lin, tamanho, material, angulo, braco = false, bate = false }: EngrenagemProps) {
+  const { x, y } = pontoDoEixo(medidas, col, lin)
   const fase = faseDoEixo(col, lin, tamanho)
   const r = RAIO[tamanho] * U
   return (
@@ -132,14 +198,15 @@ function SetaDoSentido({ x, y, r, sentido }: { x: number; y: number; r: number; 
 }
 
 export function Placa({ quadro, postas, pecaPosta, giro, bateu = null }: PlacaProps) {
-  const { largura, altura } = medidasDaPlaca(quadro)
+  const medidas = medidasDaPlaca(quadro)
+  const { largura, altura } = medidas
   const angulo = (id: string) => giro?.angulos[id] ?? 0
-  const trava = pontoDoEixo(quadro.trava.eixo.col, quadro.trava.eixo.lin)
+  const trava = pontoDoEixo(medidas, quadro.trava.eixo.col, quadro.trava.eixo.lin)
   const rTrava = RAIO[quadro.trava.tamanho] * U
   const enc = quadro.encaixe
   return (
     <svg className="fch-mec__svg" viewBox={`0 0 ${largura} ${altura}`} role="img" aria-label={`Placa do mecanismo: ${quadro.eixos.length} eixos livres, a manivela à esquerda e a trava à direita.`}>
-      <rect className="fch-mec__placa" x={6} y={6} width={largura - 12} height={altura - 12} rx={14} />
+      <rect className="fch-mec__placa" x={BORDA_DA_PLACA} y={BORDA_DA_PLACA} width={largura - 2 * BORDA_DA_PLACA} height={altura - 2 * BORDA_DA_PLACA} rx={14} />
       {[
         [22, 22],
         [largura - 22, 22],
@@ -154,23 +221,23 @@ export function Placa({ quadro, postas, pecaPosta, giro, bateu = null }: PlacaPr
       </g>
       <rect className="fch-mec__batente" x={trava.x + rTrava + 46} y={trava.y - 16} width={14} height={32} rx={3} />
       {quadro.eixos.map((e) => {
-        const { x, y } = pontoDoEixo(e.col, e.lin)
+        const { x, y } = pontoDoEixo(medidas, e.col, e.lin)
         return <circle key={e.id} className="fch-mec__eixo" cx={x} cy={y} r={7} />
       })}
       {enc !== null && !pecaPosta && (() => {
-        const { x, y } = pontoDoEixo(enc.eixo.col, enc.eixo.lin)
+        const { x, y } = pontoDoEixo(medidas, enc.eixo.col, enc.eixo.lin)
         return <circle className="fch-mec__encaixe" cx={x} cy={y} r={RAIO[enc.tamanho] * U} />
       })()}
       <SetaDoSentido x={trava.x} y={trava.y} r={rTrava} sentido={quadro.trava.sentido} />
-      <Engrenagem id="trava" col={quadro.trava.eixo.col} lin={quadro.trava.eixo.lin} tamanho={quadro.trava.tamanho} material="aco" angulo={angulo('trava')} />
-      <Engrenagem id="manivela" col={quadro.manivela.eixo.col} lin={quadro.manivela.eixo.lin} tamanho={quadro.manivela.tamanho} material="ferro" angulo={angulo('manivela')} braco />
+      <Engrenagem medidas={medidas} id="trava" col={quadro.trava.eixo.col} lin={quadro.trava.eixo.lin} tamanho={quadro.trava.tamanho} material="aco" angulo={angulo('trava')} />
+      <Engrenagem medidas={medidas} id="manivela" col={quadro.manivela.eixo.col} lin={quadro.manivela.eixo.lin} tamanho={quadro.manivela.tamanho} material="ferro" angulo={angulo('manivela')} braco />
       {Object.entries(postas).map(([eixoId, pecaId]) => {
         const eixo = quadro.eixos.find((e) => e.id === eixoId)
         const tamanho = tamanhoDe(quadro.pecas, pecaId)
         if (eixo === undefined || tamanho === undefined) return null
-        return <Engrenagem key={pecaId} id={eixoId} col={eixo.col} lin={eixo.lin} tamanho={tamanho} material="bronze" angulo={angulo(eixoId)} bate={bateu === eixoId} />
+        return <Engrenagem medidas={medidas} key={pecaId} id={eixoId} col={eixo.col} lin={eixo.lin} tamanho={tamanho} material="bronze" angulo={angulo(eixoId)} bate={bateu === eixoId} />
       })}
-      {enc !== null && pecaPosta && <Engrenagem id={enc.eixo.id} col={enc.eixo.col} lin={enc.eixo.lin} tamanho={enc.tamanho} material="peca" angulo={angulo(enc.eixo.id)} />}
+      {enc !== null && pecaPosta && <Engrenagem medidas={medidas} id={enc.eixo.id} col={enc.eixo.col} lin={enc.eixo.lin} tamanho={enc.tamanho} material="peca" angulo={angulo(enc.eixo.id)} />}
     </svg>
   )
 }
