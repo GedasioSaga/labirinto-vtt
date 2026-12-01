@@ -94,6 +94,29 @@ test('o "Liga uma forma" da Pele de Pedra no editor, a 1280 x 800', async ({ pag
   await page.screenshot({ path: `${PROVAS}/L5G-04-liga-uma-forma-no-editor-1280.png` })
 })
 
+test('na Arena, a Guarda do Bastião põe na Clériga a pílula "Guardado" de buff (não de debuff)', async ({ page }) => {
+  test.setTimeout(300_000)
+  page.setDefaultTimeout(15_000)
+  page.setDefaultNavigationTimeout(180_000)
+  await abrirArenaDoLaboratorio(page, 'LAB5G3')
+  await page.getByRole('button', { name: 'Pôr Bastião no Lado A' }).click()
+  await page.getByRole('button', { name: 'Pôr Clériga no Lado A' }).click()
+  await page.getByRole('button', { name: 'Pôr Rosa no Lado B' }).click()
+  await page.getByRole('button', { name: 'Começar o teste' }).click()
+  await expect(palcoDaArena(page)).toBeVisible()
+  await vezDe(page, 'Bastião')
+  await page.getByRole('list', { name: 'Ações de Bastião' }).getByRole('button', { name: /^Habilidades/ }).click()
+  await page.getByRole('button', { name: /^Guarda/ }).first().click()
+  const naCleriga = page.getByRole('checkbox', { name: /Clériga/ })
+  if (!(await naCleriga.isChecked())) await naCleriga.check()
+  await page.getByRole('button', { name: /Enter/ }).click()
+  // A pílula na carta da Clériga, na faixa da ordem: a natureza dela pinta a cor (GUA (g), `891c6b133`).
+  const pilula = page.locator('.bt-carta').filter({ hasText: 'Clériga' }).locator('.bt-selo').filter({ hasText: /Guardado/i })
+  await expect(pilula).toHaveAttribute('data-natureza', 'buff')
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: `${PROVAS}/L5G-05-pilula-do-guardado-na-arena-1280.png` })
+})
+
 /** No livro: Jogadores › a ficha › Abrir ficha › Editar › a técnica no editor. Devolve o editor aberto. */
 async function abrirNoEditor(page: Page, quem: string, tecnica: string): Promise<Locator> {
   await page.getByRole('tab', { name: 'Jogadores' }).click()
