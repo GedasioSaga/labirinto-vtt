@@ -2431,10 +2431,35 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     do robô, e a sobra nº 2 da AGR (a aura e a zona pelo atributo de quem pôs, Ficou da L7a-mover (b)). Não feita por passos.
   - (g) O K, Campo de Arrasto (`kitMagnetico.ts:209-231`), conferido contra `docs/design/kit-magnetico/PLANO.md:122` e `:134`:
     não feito por passos.
-  - (h) A Muralha no mapa da aventura: o deslocamento já respeita (o mesmo pedido), e a mira do host também (`stores/batalha/
-    golpe.ts`); falta o ANDAR da ficha (o host valida em `net/hostSession.ts` pelo `validateTokenMove` com `map.walls`: pôr
-    as `paredesDaMuralha` da cena junto) e a mira do cliente (`mesaDoMestre.ts:148`, `BatalhaDoJogador.tsx:252`,
-    `stores/batalha/miraNaMesa.ts:68`: o `mapaComAMuralha` com as zonas da cena). Sem teste no mapa ainda.
+  - (h) **FEITO (01/12/2026, `programador-frontend`, commit `4cad9e493`).** A Muralha no mapa da aventura barra o andar e
+    a mira, pela mesma regra de `lib/batalha/zona.ts` (sem conta nova: `muralhasDasZonas`, `casasDasMuralhas` e
+    `mapaComAsMuralhas` são os mesmos `casasDaMuralha`/`mapaComAMuralha` partidos para a tela do jogador, que só recebe as
+    Muralhas). **Andar:** o host recusa com `wall` o passo do jogador para a casa da Muralha, e o caminho que a
+    atravessaria dá a volta, como a parede que ele conhece (`paredesDaMuralhaDaCena` em `net/hostSession.ts`, lida pela
+    `ponteDaBatalha.cena`; `batalha.muralha` em `lib/moveValidation.ts`, também nas contas do abismo, do objeto e do
+    esbarrão); acabou a Muralha, passa de novo. O arrasto do mestre para nela como na parede, com o aviso "A Muralha da
+    batalha segurou a ficha..." (`moveTokenLive` em `stores/mapStore.ts`, as casas vindas do canvas, `paredesDaMuralhaNoMapa`);
+    o Ctrl passa por cima, como em toda parede. **Mira:** a "passagem e visão" tapa a mira do mestre (`mesaDoMestre.ts`), a do
+    jogador (`BatalhaDoJogador.tsx`) e as miras dos outros no chão das duas telas (`miraNaMesa.ts`, `hostBridge.ts`), pela
+    mesma conta (`mapaDaMiraDaFicha` em `lib/batalha/alcance/segmentos.ts`); a "só passagem" não tapa. As Muralhas vão ao
+    jogador no estado da batalha (`EstadoParaJogador.muralhas`, lido em `net/protocoloDaBatalha.ts`; `protocol.ts` não mudou),
+    e a prévia do passo dele conta a Muralha como o host (`previaDoPasso.ts`, `playerConnection.ts`, `PlayerView.tsx`).
+    - **Decisões do Claude:** (a) A Muralha da batalha é de todos na luta: o jogador recebe todas as casas, mesmo a de quem
+      ele não vê, e o host a conta como parede que ele CONHECE (o caminho dá a volta; não para na frente dela como na
+      parede escondida). Se o dono quiser a outra regra (só a Muralha de quem ele vê), é mudar `muralhasParaJogador`
+      (`vistaDoJogador.ts`) e passar ao host só essas no `paredesDoJogador`. (b) A casa da Muralha fora do mapa (coluna ou
+      linha negativa, na borda) não vai ao jogador. (c) O mestre que põe a ficha dentro da Muralha com o Ctrl a deixa presa
+      até a Muralha acabar (como na Arena): sem o "nunca prender" do objeto.
+    - **Testes (`lib/batalha/muralhaNoMapa.test.ts`, 6; vistos vermelhos antes do conserto; as linhas são as da 1ª rodada
+      vermelha, antes de o teste da prévia entrar, menos a da prévia):** passo do jogador pela LAN (2):
+      "expected { type: 'token.move.accepted', …(4) } to deeply equal { type: 'token.move.rejected', …(2) }" (:96) e "…to
+      match object { type: 'token.move.rejected', …(1) }" (:106, a Muralha que acaba); prévia (1): "expected { ok: true, x:
+      325, y: 225, …(2) } to deeply equal { ok: false, reason: 'wall' }" (:116, visto com o `previaDoPasso.ts` de antes);
+      arrasto do mestre (1): "expected { id: 'ana', … } to match object { x: 225, y: 225 }" (:117); mira do
+      mestre (1): "expected +0 to be 20" (:138); mira do jogador (1): "expected [] to deeply equal [ { casas: [ …(5) ], visao:
+      true } ]" (:148). Verdes depois, e 35 arquivos focados (222 testes) verdes; `tsc` do client exit 0.
+    - **Ficou de fora:** a tela do jogador não DESENHA a Muralha (nenhuma zona aparece no mapa dele; só o mestre as vê): ele
+      sente a parede pelo caminho que dá a volta, sem ver a pedra. Não testado no navegador (sem jornada nesta parte).
   - (i) O robô ainda não ergue a Muralha (linha `ergue`); a nota do golpe sem alvo diz "usa Muralha de Pedra em Geomante da
     Muralha: sem reação" (o texto de toda área sem alvo, visto no print L7-02).
   - (j) Não rodado nesta parte: a suíte inteira. Rodados: `arenaComoMesa`, `roboDoMapa`, `coberturaDoRobo` e as pastas
