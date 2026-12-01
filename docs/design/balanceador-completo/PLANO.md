@@ -1408,6 +1408,87 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   um em `roboDoMapa.test.ts`, e as 3 linhas viram SABE (ou ganham motivo na tela). Antes da (d) da L7a e da (i) da L7b,
   que esperam isto no plano do laboratório.
 
+#### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
+
+Feito só a parte do robô e da tela. A publicação continua para quando o dono pedir (ver "Fica para a publicação").
+
+- **L7c (k), na Esperta com o mapa** (`terrenos` em `lib/treino/robo.ts` e as contas puras no módulo novo
+  `lib/treino/roboDoTerreno.ts`). A técnica sem dano que só troca de lugar, só puxa o aliado ou só ergue a Muralha
+  (`jeitoDoTerreno`) ganha o papel `terreno`. A Simples continua a tratá-la como antes. (1) **Troca** (`quemTrocar`): com o
+  aliado abaixo da metade colado num inimigo, ao alcance, com menos vida que quem usa, e quem usa não colado em inimigo.
+  (2) **Resgate** (`quemResgatar`): com o aliado caído (só com a opção `reviver`) ou abaixo da metade, colado num inimigo,
+  ao alcance, e quem usa longe de inimigos. Puxa primeiro o mais ferido. (3) **Muralha** (`muralhaDaVez` e `ladoDaMuralha`):
+  no inimigo de alcance curto (o golpe mais longe dele cola, `alcanceMaiorDaFicha`) mais perto, a 2 casas ou mais. A direção
+  é a que tem mais casas num caminho mais curto entre os dois, com todas as casas livres. Uma Muralha de pé de quem usa
+  basta. As três vêm antes do outro preparo e só quando a vez pode trocar o golpe por preparo (sem abate). As linhas
+  `mover.troca`, `mover.emAliado` e `muralha.ergue` viram SABE (`pelaOpcao('estrategia')`). O motivo do "nunca usada" de
+  cada uma fica em `PORQUE_DO_TERRENO`. Casos: `roboDoMapa.test.ts` (14), (15) e (16).
+- **L8a (c)** (`alvoPelosSaltos` e `rendeDoGolpe`): na Esperta com o mapa, o valor de cada inimigo é o do melhor golpe
+  nele mais o que os saltos rendem dali (`rendeDosSaltos`, que usa `alvosDosSaltos` só para leitura, com a fração do
+  anterior arredondada para baixo, como o motor). O que vale mais que o sugerido vira o alvo, com esse golpe na frente. No
+  empate fica o sugerido. Só roda quando a ficha tem técnica que salta (`temSalto`). O abate continua contando só o dano no
+  alvo. Caso: `roboDoMapa.test.ts` (17).
+- **L8b (a)** (`armadilhaDaVez`): na Esperta com o mapa, quando nenhum golpe alcança daqui, a armadilha "em volta de uma
+  casa" cai na 1ª casa do caminho do inimigo mais perto até quem usa (`caminhoDoAndar`) que a área alcança. Isso substitui
+  o andar. Com inimigo no alcance, ela continua caindo nele como golpe, porque dispara na hora com o mesmo dano. Uma
+  armadilha de pé de quem usa basta. A linha `armadilha.poe` vira SABE. Caso: `roboDoMapa.test.ts` (18).
+- **Imbuir** (linha 10 do RESUMO): o caso de robô está em `roboDosItens.test.ts`. A luta gravada leva o selo `ligada` do
+  Imbuir Elementos. Com a opção, o Corte leva a resposta do elemento; desligada, vai sem ela. **Arma montada** (linha 11c):
+  continua sem caso, porque a opção não alcança a luta. Ver "Fica para a publicação" (3).
+- **Tela "O que ficou de fora"** (`coberturasDaTecnica` em `lib/treino/inventarioDaLuta.ts`). Casa agora também: o jeito do
+  Mover (`COBERTURA_DO_MOVER`), a Muralha, a armadilha, os saltos, o dissipar puro (`ladoDoEfeito.dissipaSemDano` no lugar
+  do "só tirar condições") e a condição criada na técnica (as peças em `COBERTURA_DA_CONDICAO`, os itens do bloqueio e as
+  saídas). A mesa do teste entra uma vez por balanço (`DA_MESA_QUE_PESA`: a luz e a escuridão, com onde = "a mesa da luta
+  de teste"). A linha `efeitos.tirarSelos` passou a `pelaOpcao('estrategia')`, porque a Esperta usa a que só tira
+  condições nos dois lados (L9 e B9b). Caso: `inventarioDaLuta.b10.test.ts` (1).
+- **Sobra (3) da B4:** o número e o "% das lutas." da frase da meta quebram juntos (`.bl-meta__junto`,
+  `BalanceadorDaLuta.tsx` e `balancear.css`). Decisão: incomodava, porque uma unidade sozinha numa linha lê como frase
+  quebrada.
+- **Vermelhos vistos antes do conserto** (o robô de antes, `git show HEAD:…/robo.ts`, depois o arquivo de volta):
+  (14) `AssertionError: expected undefined to deeply equal [ 'treino_tok_a2' ]`; (15) idem; (16)
+  `AssertionError: expected null to match object { alvos: [], direcao: 'leste' }`; (17)
+  `AssertionError: expected [ 'treino_tok_b2', 'treino_tok_b3' ] to include 'treino_tok_b1'`; (18)
+  `AssertionError: expected [ undefined, false, undefined ] to deeply equal [ 3, true, false ]`. Imbuir (mutação: o robô
+  sem a resposta do Imbuir) `AssertionError: expected [ false, +0 ] to deeply equal [ true, +0 ]`. Inventário (1), com a
+  linha `efeitos.tirarSelos` de antes: `AssertionError: expected [ false, 'pula', true, true ] to deeply equal [ false,
+  'robo', true, true ]`.
+
+##### Hashes da B10-robô
+
+- `2798a6186`: o robô (`roboDoTerreno.ts`, `robo.ts`), as 5 linhas do registro e os casos (14) a (18) e o do Imbuir.
+- `b2c35dfb5`: a tela "O que ficou de fora" (`inventarioDaLuta.ts`) e o caso `inventarioDaLuta.b10.test.ts` (1).
+- `c442a65bf`: a frase da meta (sobra (3) da B4).
+- `074a7d8f4`: a nota no diagrama `arena-multijogador` e a linha do INDEX.
+- Conferido depois do último conserto: `npx tsc --noEmit -p .` (client) e `-p ../lobby/nuvem/tsconfig.json`, os dois com
+  saída vazia e exit 0; vitest focado (`--maxWorkers=2`): roboDoMapa, roboDosItens, inventarioDaLuta, inventarioDaLuta.b10,
+  coberturaDoRobo, roboEsperto* e lutaAutomatica.igual, todos verdes. Os hashes do `lutaAutomatica.igual` não mudaram.
+
+##### Fica para a publicação (só quando o dono pedir; dono `verificador-realidade`, depois `automacao-devops`)
+
+1. O `verificador-realidade` lê, item a item, cada linha PULA e IGNORA do registro contra o literal do dono e o §2. Depois
+   o app e o Worker são publicados juntos (`scripts/publicar-versao.cjs`). O Worker leva `roboDoTerreno.ts` porque o
+   `robo.ts` o importa; o arquivo é puro.
+2. A frase da Esperta no menu (`opcoesDoRobo.ts`) ainda não fala de troca, Resgate, Muralha, saltos nem armadilha. Fica com
+   o `programador-frontend` na publicação. Hoje o texto continua certo, só não está completo.
+3. **Arma montada (dono decide; recomendação do Claude: manter a opção e escrever na frase dela que hoje não muda nada).**
+   Desde a E6a nenhuma arma da batalha é montada (`armasDaVaga` em `lib/batalha/leituraDaFicha.ts` não leva `mecanica`).
+   Por isso a chave "Arma montada" do menu não muda luta nenhuma e não há caso de robô possível sem mexer na leitura da
+   mochila, que é da trilha LAB. Recorte para a trilha LAB, se o dono quiser a arma montada de volta: `armasDaVaga` levar a
+   `mecanica` do item do Acervo. Depois disso, um caso em `roboDosItens.test.ts`.
+
+##### Ficou da B10-robô (dono `programador-frontend`, B10 ou etapa nova)
+
+- (a) Print da sobra (2) da B4 (a dica do "Quanto dura" a 1280 com o Assistente, no 1º e no último turno) e print da frase
+  da meta depois do `.bl-meta__junto`: não tirados nesta etapa, por falta de passos (o teto de 200 do agente). A frase da
+  meta mudou só no CSS e não foi vista no navegador.
+- (b) Contra o robô, a armadilha à vista funciona como parede: o inimigo robô não para nem passa no que vê
+  (`casasDasArmadilhasQueEvita`). Só a escondida dispara nele. Para gente na mesa, ela é armadilha de verdade.
+- (c) A Muralha de forma "num ponto" (sem direção) não sai: `ladoDaMuralha` só olha as formas com direção.
+- (d) O valor dos saltos usa o dano cru de cada salto, não o "toma 0" da Esperta (`danoEsperado`) no alvo do salto. O
+  empate de distância no salto segue a ordem do robô (do mais ferido ao menos), não a ordem das cartas do motor.
+- (e) A troca e o Resgate não medem para onde o aliado vai parar. O Resgate leva o aliado para perto de quem usa, que está
+  longe de inimigos, mas a casa exata de chegada não é conferida.
+
 ### Resumo dos cruzamentos com a leva das condições
 
 | Arquivo | Leva das condições | Aqui |
@@ -1496,6 +1577,15 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     golpe mais forte e o Buff/Debuff ficam com o "nunca usada em N lutas" (o motivo deles depende da luta); (e) o dano por
     técnica é o HP + Escudo do outro lado no passo do golpe e na reação logo depois (a chave do agressor); a condição que
     sangra depois não conta; (f) o P4 itens 2 e 3 ficam escritos com o porquê, sem opção nova (ver "B9b sobras: FEITA").
+15. B10-robô (01/12): tudo só na Esperta com o mapa (a Simples, o site e a Arena iguais). (a) "Ferido" = abaixo da metade
+    da vida, o mesmo corte da troca e do Resgate; (b) a troca exige quem usa longe de inimigos e com mais vida que o aliado;
+    o Resgate exige quem usa longe de inimigos (puxar para perto dele não salvaria ninguém); (c) "alcance curto" = o golpe
+    mais longe do inimigo cola (1 casa); a Muralha sai na direção com mais casas num caminho mais curto entre os dois, e não
+    sai de novo enquanto a de quem usa está de pé; (d) os saltos entram só na escolha do alvo (o abate continua com o dano no
+    alvo); (e) a armadilha vai no caminho do inimigo mais perto só quando nenhum golpe alcança daqui; com inimigo no alcance,
+    cai nele (dispara na hora, o mesmo dano); (f) a linha `efeitos.tirarSelos` vira `pelaOpcao('estrategia')`; (g) a mesa
+    entra no "O que ficou de fora" só pela luz e pela escuridão (o resto que pula na mesa é do mestre ou da aventura); (h) a
+    frase da meta quebra com o número e a unidade juntos.
 
 ---
 
