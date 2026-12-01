@@ -2551,6 +2551,16 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
         alcançável: expected true to be false" (:37) e "expected true to be false" (:47, a Muralha que acaba); verdes
         depois, com `muralhaNoMapa` (8 testes); `tsc` do client exit 0. A jornada
         `e2e/lab-l7-muralha-no-mapa-da-aventura.spec.ts` não ganhou asserção: a tela não escreve atributo do alcance.
+        **VISTO NA TELA (01/12/2026, G5 das fechaduras, trilha Sobras, `programador-frontend`, commit `e546efceb`):** as
+        duas telas escrevem no canvas o alcance desenhado (`data-alcance-de-andar`, "col,row" por espaço;
+        `PixiCanvas.tsx:redesenharAlcance` e `PlayerView.tsx:desenharChaoDaBatalha`), e a jornada confere, na vez da
+        Iris, que o alcance da jogadora e o do mestre deixam a casa de pedra de fora e a devolvem quando a Muralha acaba.
+        A Iris foi para a 5,4, encostada na pedra (o alcance dela é de 1 bloco: na 4,4 a pedra nunca cairia nele).
+        Vermelha com o `c2f6acee1` desligado: "a casa de pedra 6,4 deveria ficar fora do alcance da jogadora … Received
+        string: "5,4 6,4 4,4 5,5 5,3 6,5 6,3 4,5 4,3"" (:134) e, com só o do mestre desligado, a mesma do mestre (:135);
+        verde (29,3 s). Prints 1280 x 800: `docs/qualidade-de-vida/depois/muralha-03-alcance-da-jogadora-sem-a-pedra-1280.png`
+        e `muralha-04-alcance-do-mestre-sem-a-pedra-1280.png`; `muralha-01` e `-02` refeitos com a Iris na 5,4. Detalhe no
+        PLANO das fechaduras, seção G5, item 4.
   - (i) O robô ainda não ergue a Muralha (linha `ergue`); a nota do golpe sem alvo diz "usa Muralha de Pedra em Geomante da
     Muralha: sem reação" (o texto de toda área sem alvo, visto no print L7-02).
   - (j) Não rodado nesta parte: a suíte inteira. Rodados: `arenaComoMesa`, `roboDoMapa`, `coberturaDoRobo` e as pastas
