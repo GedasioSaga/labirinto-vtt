@@ -24,8 +24,9 @@ import { chaveDoLimite, comLembrada, comLembreteDoGatilho, comLembretesDoMomento
 import { comSeloNovo, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { fichasNaAura, mudancaDasAuras, temAura, type FichaNaAura, type MesmoLadoNaLuta } from '../../lib/batalha/aura'
 import { distanciaEntreFichas, pegadaDaCasa, pegadaDaFicha } from '../../lib/batalha/area'
-import { entradasNaZona, fichasDentroDaZona, mudancaDasZonas, temPegaSemTeste, testesDaFicha, textoDaZonaNascida, zonaNascida, zonasComANova, zonasQueAcabam } from '../../lib/batalha/zona'
-import type { PegaDaZonaNoGolpe, TesteDoSeloNoGolpe, ZonaDaBatalha } from '../../lib/batalha/combate'
+import { armadilhaDepoisDoDisparo, armadilhaPega, danoDoDisparo, entradasNaZona, fichasDentroDaZona, mudancaDasZonas, temPegaSemTeste, testesDaFicha, textoDaZonaNascida, zonaNascida, zonasComANova, zonasQueAcabam } from '../../lib/batalha/zona'
+import type { ArmadilhaDaZonaNoGolpe, PegaDaZonaNoGolpe, TesteDoSeloNoGolpe, ZonaDaBatalha } from '../../lib/batalha/combate'
+import { ajustesDoDano } from '../../lib/batalha/reacao'
 import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/disputa'
 import { TEXTO_DO_ALVO_SEM_FICHA } from '../../lib/batalha/disputaNoUso'
 import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
@@ -264,7 +265,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    * condição não testa. Rola aqui, nunca na gravação de toda cena: o Desfazer de um teste não rola de novo sozinho.
    * Nada a fazer = `null`.
    */
-  const testesNasZonas = (sceneKey: string, turnos: TurnosDaCena, quem: 'entradas' | { vezDe: string }): { turnos: TurnosDaCena; partes: Reversao[]; textos: string[]; tokenIds: string[] } | null => {
+  const testesNasZonas = (sceneKey: string, turnos: TurnosDaCena, quem: 'entradas' | { vezDe: string }): { turnos: TurnosDaCena; partes: Reversao[]; textos: string[]; tokenIds: string[]; disparou: boolean } | null => {
     const zonas = turnos.zonas ?? []
     if (zonas.length === 0) return null
     const fichas = fichasNoMapa(sceneKey, turnos)
@@ -277,6 +278,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const partes: Reversao[] = []
     const textos: string[] = []
     const tokenIds = new Set<string>()
+    let disparou = false
     for (const zona of zonas) {
       let testam: FichaNaAura[]
       if (quem === 'entradas') {
@@ -289,7 +291,18 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       } else {
         testam = fichasDentroDaZona(zona, fichas).filter((ficha) => ficha.tokenId === quem.vezDe)
       }
+      // L8 (ARM): a armadilha dispara em quem ela pega, antes das pegas; o último disparo a tira do chão (a zona inteira).
+      let armadilha: ArmadilhaDaZonaNoGolpe | null | undefined = zona.armadilha
       for (const ficha of testam) {
+        if (armadilha === null) break
+        if (armadilha !== undefined && armadilhaPega({ ...zona, armadilha }, ficha, mesmoLado)) {
+          const disparo = disparoDaArmadilha({ ...turnos, selos }, zona, armadilha, ficha)
+          partes.push(...disparo.partes)
+          armadilha = armadilhaDepoisDoDisparo(armadilha)
+          textos.push(`${nomeDe(ficha.tokenId)} pisa na armadilha (${zona.nome}): ${disparo.texto}${armadilha === null ? '; a armadilha some' : ''}`)
+          tokenIds.add(ficha.tokenId)
+          disparou = true
+        }
         for (const pega of testesDaFicha(zona, ficha, selos, mesmoLado)) {
           const posto = pegaTestada({ ...turnos, selos }, zona, pega, ficha, criadas)
           if (posto === null) continue
@@ -299,9 +312,31 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
           tokenIds.add(ficha.tokenId)
         }
       }
+      if (armadilha !== zona.armadilha) {
+        // O Desfazer devolve a zona como era (os disparos e o chão), na mesma linha.
+        partes.push({ tipo: 'zona', zonaId: zona.id, antes: zona })
+        const disparada = armadilha
+        depois = disparada === null || disparada === undefined ? depois.filter((candidata) => candidata.id !== zona.id) : depois.map((candidata) => (candidata.id === zona.id ? { ...candidata, armadilha: disparada } : candidata))
+      }
     }
-    if (partes.length === 0) return null
-    return { turnos: { ...turnos, selos: [...selos], zonas: depois }, partes, textos, tokenIds: [...tokenIds] }
+    if (partes.length === 0 && !disparou) return null
+    return { turnos: { ...turnos, selos: [...selos], zonas: depois }, partes, textos, tokenIds: [...tokenIds], disparou }
+  }
+
+  /**
+   * L8 (ARM): um disparo da armadilha na ficha: o teste (a mesma disputa da pega, com a CD de quem pôs) e o dano da técnica
+   * de quem pôs, ou a metade para quem passou; o dano comum (sem reação, sem tipo), como a colisão, com o Desfazer junto.
+   */
+  const disparoDaArmadilha = (turnos: TurnosDaCena, zona: ZonaDaBatalha, armadilha: ArmadilhaDaZonaNoGolpe, ficha: FichaNaAura): { partes: Reversao[]; texto: string } => {
+    const rolado = armadilha.teste === undefined ? null : testeDaPega(turnos, zona, armadilha.teste, ficha)
+    const passou = rolado !== null && !rolado.pegou
+    const dano = danoDoDisparo(armadilha, passou)
+    const teste = rolado === null ? '' : `${rolado.texto}${passou ? ', toma a metade' : ''}; `
+    if (dano <= 0) return { partes: [], texto: `${teste}sem dano` }
+    if (ficha.personagemId === null) return { partes: [], texto: `${teste}${dano} de dano (${TEXTO_DO_ALVO_SEM_FICHA})` }
+    const feitas = mexerNaFicha(mesa, ficha.personagemId, (atual, sistema) => ajustesDoDano(atual, sistema, dano, false), quemNaFicha(MESTRE))
+    if (feitas === null || feitas === 'recusada') return { partes: [], texto: `${teste}${dano} de dano (a ficha não mudou)` }
+    return { partes: reversaoDaFicha(ficha.personagemId, feitas), texto: `${teste}${dano} de dano` }
   }
 
   /** O teste de uma pega e, se pegou, o selo da condição pelos turnos dela (o mesmo caminho do selo da aura). */
@@ -460,6 +495,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     }
     depois = comZonasEmDia(sceneKey, depois)
     if (depois !== cena) set({ cenas: { ...get().cenas, [sceneKey]: depois } })
+    // L8 (ARM): o dano da armadilha pode derrubar quem pisou: o aviso de quem caiu, como depois do golpe.
+    if (testes?.disparou === true) avisarQuemCaiu(sceneKey, MESTRE)
   }
 
   /** Aplica `mudar` aos turnos da cena; mudou = grava com a linha que `linha` monta. */

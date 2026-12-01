@@ -1,5 +1,5 @@
 import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { PEGAS_DA_ZONA_MAX, RODADAS_DA_ZONA_MAX, TESTE_DO_TIPO_DE_PARTIDA, type PegaDaZonaDaMecanica, type TesteDoTipo, type ZonaDaMecanica } from '../../../lib/batalha/mecanica/modelo'
+import { DISPAROS_DA_ARMADILHA_MAX, PEGAS_DA_ZONA_MAX, RODADAS_DA_ZONA_MAX, TESTE_DO_TIPO_DE_PARTIDA, type ArmadilhaDaZona, type PegaDaZonaDaMecanica, type TesteDoTipo, type ZonaDaMecanica } from '../../../lib/batalha/mecanica/modelo'
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
 import { CampoInteiro, Escolha, Marcar, Texto, type Opcao } from './controles'
@@ -100,11 +100,70 @@ const MURALHAS: readonly Opcao<MuralhaNoEditor>[] = [
   { valor: 'visao', rotulo: 'Barra a passagem e a visão' },
 ]
 
-/** L7 (MUR): liga ou desliga a Muralha. Ligada, a zona fica no chão; desligada sem pega, volta a pega de partida (a zona de sempre precisa de uma). */
+/** L7 (MUR): liga ou desliga a Muralha. Ligada, a zona fica no chão (e sai a armadilha); desligada sem pega, volta a pega de partida (a zona de sempre precisa de uma). */
 function zonaComAMuralha(zona: ZonaDaPeca, muralha: MuralhaNoEditor, ficha: FichaDaPrevia): ZonaDaPeca {
-  const { bloqueia: _antes, ...semMuralha } = zona
+  const { bloqueia: _antes, armadilha: _armadilha, ...semMuralha } = zona
   if (muralha !== 'nao') return { ...semMuralha, presa: 'chao', bloqueia: muralha }
-  return semMuralha.pegas.length === 0 ? { ...semMuralha, pegas: zonaDePartida(ficha).pegas } : semMuralha
+  const comArmadilha = zona.armadilha === undefined ? semMuralha : { ...semMuralha, armadilha: zona.armadilha }
+  return comArmadilha.pegas.length === 0 && zona.armadilha === undefined ? { ...comArmadilha, pegas: zonaDePartida(ficha).pegas } : comArmadilha
+}
+
+/** L8 (ARM): a armadilha de partida: pega os inimigos, some no 1º disparo, à vista e sem teste. */
+const ARMADILHA_DE_PARTIDA: ArmadilhaDaZona = { quem: 'inimigos', disparos: 1 }
+
+/** L8 (ARM): liga ou desliga a armadilha. Ligada, a zona fica no chão e sai a Muralha; desligada sem pega, volta a pega de partida. */
+function zonaComAArmadilha(zona: ZonaDaPeca, liga: boolean, ficha: FichaDaPrevia): ZonaDaPeca {
+  const { armadilha: _antes, bloqueia: _muralha, ...semArmadilha } = zona
+  if (liga) return { ...semArmadilha, presa: 'chao', armadilha: ARMADILHA_DE_PARTIDA }
+  const comMuralha = zona.bloqueia === undefined ? semArmadilha : { ...semArmadilha, bloqueia: zona.bloqueia }
+  return comMuralha.pegas.length === 0 && zona.bloqueia === undefined ? { ...comMuralha, pegas: zonaDePartida(ficha).pegas } : comMuralha
+}
+
+const ARMADILHA_NO_EDITOR: readonly Opcao<'nao' | 'sim'>[] = [
+  { valor: 'nao', rotulo: 'Não' },
+  { valor: 'sim', rotulo: 'Sim: tira o dano da técnica em quem pisa' },
+]
+
+/** L8 (ARM): as opções da armadilha (cada uma liga e desliga com o valor dela). */
+function PecasDaArmadilha({ armadilha, ficha, onChange }: { armadilha: ArmadilhaDaZona; ficha: FichaDaPrevia; onChange: (armadilha: ArmadilhaDaZona) => void }) {
+  const atributos = ficha.sistema.atributos
+  const { teste } = armadilha
+  const trocarTeste = (novo: TesteDoTipo | undefined) => {
+    const { teste: _antes, ...semTeste } = armadilha
+    onChange(novo === undefined ? semTeste : { ...semTeste, teste: novo })
+  }
+  const cdDeUmValor = teste === undefined || 'porCarga' in teste.cd ? null : teste.cd
+  return (
+    <div className="lb-mec__linha lb-mec__linha--recuo">
+      <Escolha<ArmadilhaDaZona['quem']> legenda="Quem pisa e toma" opcoes={QUEM_PEGA} valor={armadilha.quem} onChange={(quem) => onChange({ ...armadilha, quem })} />
+      <CampoInteiro rotulo="Some depois de" valor={armadilha.disparos} minimo={1} maximo={DISPAROS_DA_ARMADILHA_MAX} depois={armadilha.disparos === 1 ? 'disparo' : 'disparos'} onChange={(disparos) => onChange({ ...armadilha, disparos })} />
+      <Marcar
+        rotulo="Escondida: só quem pôs (e o mestre) vê"
+        marcado={armadilha.escondida === true}
+        onChange={(sim) => {
+          const { escondida: _antes, ...aVista } = armadilha
+          onChange(sim ? { ...aVista, escondida: true } : aVista)
+        }}
+      />
+      <Marcar
+        rotulo="Com teste: quem passa toma a metade"
+        marcado={teste !== undefined}
+        bloqueio={teste === undefined && atributos.length === 0 ? 'O sistema da ficha não tem atributos para testar.' : null}
+        onChange={(sim) => trocarTeste(sim ? testeDePartida(ficha) : undefined)}
+      />
+      {teste !== undefined && (
+        <>
+          <Escolha legenda="Testa" opcoes={atributos.map((atributo) => ({ valor: atributo.id, rotulo: atributo.nome }))} valor={teste.atributo} onChange={(atributo) => trocarTeste({ ...teste, atributo })} />
+          {cdDeUmValor === null ? (
+            <p className="lb-field__hint">A CD deste teste muda com a Concentração: o editor mostra só a CD de um valor.</p>
+          ) : (
+            <CampoDaCd rotulo="Contra CD" numero={cdDeUmValor} ficha={ficha} onChange={(cd) => trocarTeste({ ...teste, cd })} />
+          )}
+        </>
+      )}
+      <p className="lb-field__hint">Quem entra nela, já está nela quando nasce ou começa a vez nela toma o dano da técnica (o do Quanto dano, com a ficha de quem pôs). O golpe não tira esse dano na hora.</p>
+    </div>
+  )
 }
 
 export function PecasDaZona({ zona, ficha, longe, onChange }: { zona: ZonaDaPeca; ficha: FichaDaPrevia; longe: boolean; onChange: (zona: ZonaDaPeca) => void }) {
@@ -113,11 +172,11 @@ export function PecasDaZona({ zona, ficha, longe, onChange }: { zona: ZonaDaPeca
     {
       valor: 'quemUsa',
       rotulo: 'Anda com quem usa',
-      bloqueio: zona.bloqueia !== undefined && zona.presa !== 'quemUsa' ? 'A Muralha fica no chão.' : longe && zona.presa !== 'quemUsa' ? 'Só com a área em volta de quem usa (bloco 4).' : null,
+      bloqueio: zona.bloqueia !== undefined && zona.presa !== 'quemUsa' ? 'A Muralha fica no chão.' : zona.armadilha !== undefined && zona.presa !== 'quemUsa' ? 'A armadilha fica no chão.' : longe && zona.presa !== 'quemUsa' ? 'Só com a área em volta de quem usa (bloco 4).' : null,
     },
   ]
   // Com a Muralha a zona pode ficar só com a parede: a última pega também sai.
-  const podeTirar = zona.pegas.length > 1 || zona.bloqueia !== undefined
+  const podeTirar = zona.pegas.length > 1 || zona.bloqueia !== undefined || zona.armadilha !== undefined
   const trocarPega = (indice: number, nova: PegaDaZonaDaMecanica | null) =>
     onChange({ ...zona, pegas: nova === null ? zona.pegas.filter((_, j) => j !== indice) : zona.pegas.map((pega, j) => (j === indice ? nova : pega)) })
   return (
@@ -127,6 +186,10 @@ export function PecasDaZona({ zona, ficha, longe, onChange }: { zona: ZonaDaPeca
         <Escolha<ZonaDaMecanica['presa']> legenda="A zona" opcoes={presas} valor={zona.presa} onChange={(presa) => onChange({ ...zona, presa })} />
         <Escolha<MuralhaNoEditor> legenda="Muralha (as casas viram parede)" opcoes={MURALHAS} valor={zona.bloqueia ?? 'nao'} onChange={(muralha) => onChange(zonaComAMuralha(zona, muralha, ficha))} />
       </div>
+      <div className="lb-mec__linha lb-mec__linha--recuo">
+        <Escolha<'nao' | 'sim'> legenda="Armadilha" opcoes={ARMADILHA_NO_EDITOR} valor={zona.armadilha === undefined ? 'nao' : 'sim'} onChange={(liga) => onChange(zonaComAArmadilha(zona, liga === 'sim', ficha))} />
+      </div>
+      {zona.armadilha !== undefined && <PecasDaArmadilha armadilha={zona.armadilha} ficha={ficha} onChange={(armadilha) => onChange({ ...zona, armadilha })} />}
       {zona.bloqueia !== undefined && (
         <p className="lb-field__hint">Enquanto a zona dura, ninguém anda pelas casas dela, o empurrão bate nelas{zona.bloqueia === 'visao' ? ' e a mira não passa' : ''}. Não nasce em casa ocupada.</p>
       )}

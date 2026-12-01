@@ -317,4 +317,33 @@ describe('B7: o mapa simples na luta de teste', () => {
     const perdas = ['Inimigo Um', 'Inimigo Dois'].map((nome) => 900 - hpDe(luta, nome)).sort((a, b) => a - b)
     expect([perdas, 900 - hpDe(luta, 'Longe')]).toEqual([[20, 40], 0])
   })
+
+  it('(13) L8 (ARM): com o mapa, o robô não pisa na armadilha que vê em volta do Saco; a escondida ele não vê, pisa e ela dispara', () => {
+    /** A 1ª vez do espadachim com a armadilha do Saco (60, 1 disparo) nas 8 casas em volta dele: quanto ele perdeu, se bateu e quantas zonas ficaram. */
+    const vez = (escondida: boolean): [number, boolean, number] => {
+      const escolhas: EscolhaDaVaga[] = [{ ficha: lutador('Espadachim', 400, 400), lado: 'a' }, { ficha: lutador('Saco', 2000), lado: 'b' }]
+      const gravada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }).gravar()
+      gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 } }
+      const armadilha: ZonaDaBatalha = {
+        id: 'zona_armadilha',
+        nome: 'Runa do Saco',
+        donoTokenId: 'treino_tok_b1',
+        donoPersonagemId: null,
+        forma: { tipo: 'raio', casas: 1 },
+        longe: false,
+        origem: { col: 8, row: 3, tamanho: 1 },
+        direcao: 'norte',
+        ateRodada: 99,
+        pegas: [],
+        dentro: [],
+        armadilha: { quem: 'inimigos', dano: 60, disparos: 1, escondida },
+      }
+      gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, zonas: [armadilha] } }
+      const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
+      const passos = primeiraVez(luta, 'treino_tok_a1')
+      return [400 - hpDe(luta, 'Espadachim'), passos.some((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'atacar'), (luta.cena().turnos.zonas ?? []).length]
+    }
+    // À vista: ele não para em volta do Saco (nem bate) e a armadilha fica. Escondida: cola, toma os 60, ela some e ele bate.
+    expect([vez(false), vez(true)]).toEqual([[0, false, 1], [60, true, 0]])
+  })
 })

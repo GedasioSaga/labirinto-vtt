@@ -445,7 +445,25 @@ export interface ZonaDaMecanica {
    * empurrão bate e o salto não cai nelas; `visao` = isso e a mira não passa. Só no chão; não nasce em casa ocupada.
    */
   bloqueia?: 'passagem' | 'visao'
+  /**
+   * L8 (ARM), versão 13: a armadilha. Quem entra na zona (ou já está nela quando ela nasce, ou começa a vez nela) e é
+   * pego (`quem`, pelo lado de quem pôs) toma o dano da técnica de quem pôs; com `teste`, quem passa toma a metade. A
+   * zona some depois de `disparos` disparos (ou nas rodadas, o que vier antes). `escondida` = só quem pôs (e o mestre) a
+   * vê. Com a armadilha o golpe não tira o dano na hora: o dano é da armadilha. Só no chão; não é Muralha.
+   */
+  armadilha?: ArmadilhaDaZona
 }
+
+/** L8 (ARM): a armadilha da zona (ver `ZonaDaMecanica.armadilha`). */
+export interface ArmadilhaDaZona {
+  quem: 'inimigos' | 'aliados' | 'todos'
+  disparos: number
+  escondida?: true
+  teste?: TesteDoTipo
+}
+
+/** L8 (ARM): disparos de uma armadilha, de 1 a 5. */
+export const DISPAROS_DA_ARMADILHA_MAX = 5
 
 export interface PegaDaZonaDaMecanica {
   quem: 'inimigos' | 'aliados' | 'todos'
@@ -781,13 +799,13 @@ export function precisaDaVersao12(mecanica: Partial<Pick<MecanicaV2, 'alvo'>>): 
 
 /** Versão 13 (laboratório, L7 MOV): os rumos novos do Mover (a troca, a casa escolhida, o centro da área e quem usa recuando). */
 export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas' | 'dano'>>): boolean {
-  // L8 (SAL): o 2º golpe que salta também entra na 13 (ainda não publicada).
+  // L8 (SAL): o 2º golpe que salta também entra na 13 (ainda não publicada). L8 (ARM): e a armadilha da zona (nos efeitos, abaixo).
   if (mecanica.dano?.segundoGolpe?.salta !== undefined) return true
   // L7 (MUR): a Muralha entra na mesma 13 (ainda não publicada). L5f (DEV (a)): e o "com a reação de quem atacou" do Devolve.
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.comReacao === true)) return true
   // L7 (PER): o "perto" (inimigo entra, inimigo sai) e o "1 vez por rodada" do Dispara sozinha, também na 13.
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && (GATILHOS_DE_PERTO.includes(peca.quando) || peca.vezes === 'umaPorRodada'))) return true
-  return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && efeito.bloqueia !== undefined))
+  return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && (efeito.bloqueia !== undefined || efeito.armadilha !== undefined)))
 }
 
 /** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade"; LC-3c: ou a criada na peça ("+ Criar condição nova"). */
@@ -1340,14 +1358,30 @@ function condicaoDaPega(valor: unknown, onde: string): CondicaoDaPeca {
 
 /** E4: a Zona no chão (as rodadas, presa ou não, e 1 ou 2 pegas). */
 function zonaLida(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'zona' }> {
-  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas', 'bloqueia'], onde)
+  soChaves(peca, ['tipo', 'rodadas', 'presa', 'pegas', 'bloqueia', 'armadilha'], onde)
   const pegas = lista(peca.pegas, PEGAS_DA_ZONA_MAX, `${onde} (pegas)`).map((pega, indice) => pegaDaZonaLida(pega, indice, onde))
   const bloqueia = peca.bloqueia === undefined ? undefined : umDe(peca.bloqueia, ['passagem', 'visao'] as const, `${onde} (a Muralha barra a passagem, ou a passagem e a visão)`)
-  // L7 (MUR): a Muralha pode ser só a parede, sem pega.
-  if (pegas.length === 0 && bloqueia === undefined) torta(`${onde}: a zona precisa de pelo menos uma pega (quem pega qual condição)`)
+  const armadilha = peca.armadilha === undefined ? undefined : armadilhaLida(peca.armadilha, onde)
+  // L7 (MUR): a Muralha pode ser só a parede, sem pega. L8 (ARM): e a armadilha, só o dano.
+  if (pegas.length === 0 && bloqueia === undefined && armadilha === undefined) torta(`${onde}: a zona precisa de pelo menos uma pega (quem pega qual condição)`)
   const zona: Extract<Efeito, { tipo: 'zona' }> = { tipo: 'zona', rodadas: inteiro(peca.rodadas, 1, RODADAS_DA_ZONA_MAX, `${onde} (rodadas)`), presa: umDe(peca.presa ?? 'chao', ['chao', 'quemUsa'] as const, `${onde} (no chão ou com quem usa)`), pegas }
   if (bloqueia !== undefined) zona.bloqueia = bloqueia
+  if (armadilha !== undefined) zona.armadilha = armadilha
   return zona
+}
+
+/** L8 (ARM): a armadilha da zona (quem pega, os disparos, escondida e o teste para tomar a metade). */
+function armadilhaLida(valor: unknown, onde: string): ArmadilhaDaZona {
+  const ondeDela = `${onde} (armadilha)`
+  const peca = registro(valor, ondeDela)
+  soChaves(peca, ['quem', 'disparos', 'escondida', 'teste'], ondeDela)
+  const armadilha: ArmadilhaDaZona = { quem: umDe(peca.quem, ['inimigos', 'aliados', 'todos'] as const, `${ondeDela} (quem pega)`), disparos: inteiro(peca.disparos, 1, DISPAROS_DA_ARMADILHA_MAX, `${ondeDela} (disparos)`) }
+  if (peca.escondida !== undefined) {
+    if (peca.escondida !== true) torta(`${ondeDela}: "escondida" é true ou fica de fora`)
+    armadilha.escondida = true
+  }
+  if (peca.teste !== undefined) armadilha.teste = testeDoTipo(peca.teste, ondeDela)
+  return armadilha
 }
 
 /** E4: a zona pede a área da técnica (raio, quadrado, linha, cruz, leque); presa a quem usa, só a área em volta dele. Uma por técnica. */
@@ -1360,6 +1394,9 @@ function conferirZona(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica): voi
   if (forma.tipo === 'um' || forma.tipo === 'varios') torta('a zona é a área da técnica: escolha uma área (raio, quadrado, linha, cruz ou leque)')
   if (zona.presa === 'quemUsa' && centroDaArea(forma) !== null) torta('a zona que anda com quem usa precisa da área em volta dele')
   if (zona.presa === 'quemUsa' && zona.bloqueia !== undefined) torta('a Muralha fica no chão: não anda com quem usa')
+  // L8 (ARM): a armadilha é chão em que se pisa: fica no chão e não é parede.
+  if (zona.armadilha !== undefined && zona.presa === 'quemUsa') torta('a armadilha fica no chão: não anda com quem usa')
+  if (zona.armadilha !== undefined && zona.bloqueia !== undefined) torta('a armadilha não é Muralha: ninguém pisa na parede')
 }
 
 /** L7 (MOV): a casa escolhida é o centro da área "em volta de uma casa"; o "a partir do centro" pede uma área. */
@@ -1959,7 +1996,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
   if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
   // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
-  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha da zona, o "com a reação de quem atacou" do Devolve o golpe e o 2º golpe que salta só existem na versão 13 da mecânica, e esta é a ${versao}`)
+  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe e o 2º golpe que salta só existem na versão 13 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')

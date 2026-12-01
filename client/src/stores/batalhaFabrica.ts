@@ -240,6 +240,9 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       }
       // L7 (PER): o andar passa pelos gatilhos do "perto" (o ataque de oportunidade de quem ele deixou para trás).
       nucleo.pertoDoAndar(sceneKey, tokenId, casas)
+      // L8 (ARM): a armadilha dispara em quem parou nela. A Arena e a luta de teste não passam pela ponte do mapa (que chama o
+      // mesmo `recalcularAuras` no app); só com armadilha no chão, para as lutas sem ela seguirem iguais.
+      if ((cenaDe(sceneKey)?.turnos.zonas ?? []).some((zona) => zona.armadilha !== undefined)) nucleo.recalcularAuras(sceneKey)
     },
 
     ligada: (sceneKey) => Object.hasOwn(get().cenas, sceneKey),

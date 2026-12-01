@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
+import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -788,6 +788,23 @@ export const COBERTURA_DO_SALTO = {
   paraSeErrar: MOTOR,
 } satisfies Record<'salta' | Extract<keyof SaltoDoGolpe, 'paraSeErrar'>, Cobertura>
 
+/**
+ * L8 do laboratório (ARM): a armadilha da zona (a Runa Explosiva da Lyra). Com o mapa, o motor a dispara em quem ela pega e
+ * entra nela, já está nela quando nasce ou começa a vez nela (`testesNasZonas` no núcleo, com o dano da técnica de quem pôs,
+ * o teste para a metade e os disparos que faltam). O robô não para na armadilha que vê e que o pega (`casasDasArmadilhasQueEvita`,
+ * pela `ocupada` do mapa do robô em lutaAutomatica.ts); a escondida dos outros ele não vê e pisa. Pôr a armadilha no lugar
+ * certo ele ainda não sabe (`poe`): solta onde a mira da área cai, como as outras áreas. Sem o mapa a zona não nasce. O caso:
+ * lib/treino/roboDoMapa.test.ts (13).
+ */
+export const COBERTURA_DA_ARMADILHA = {
+  dispara: NO_MAPA,
+  evita: NO_MAPA,
+  metade: MOTOR,
+  disparos: MOTOR,
+  escondida: NO_MAPA,
+  poe: pula('pôr a armadilha onde o inimigo vai pisar: o robô ainda não prevê o caminho dos outros (ela sai onde a área cai)'),
+} satisfies Record<'dispara' | 'evita' | 'metade' | Extract<keyof ArmadilhaDaZona, 'disparos' | 'escondida'> | 'poe', Cobertura>
+
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
 
@@ -949,6 +966,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   muralha: COBERTURA_DA_MURALHA,
   perto: COBERTURA_DO_PERTO,
   salto: COBERTURA_DO_SALTO,
+  armadilha: COBERTURA_DA_ARMADILHA,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,

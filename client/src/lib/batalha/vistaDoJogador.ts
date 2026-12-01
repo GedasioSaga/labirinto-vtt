@@ -50,9 +50,9 @@ import {
 import { mudancaDoSelo } from './alcance/doGolpe'
 import { chavesDoDono, saidasTiradasPeloAtacante } from './mecanicasAMao'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from './requisitos/modelo'
-import type { MuralhaDaZona, SubidaNaRodada } from './combate'
+import type { ArmadilhaParaJogador, MuralhaDaZona, SubidaNaRodada } from './combate'
 import type { Casa } from './area'
-import { muralhasDasZonas, ZONAS_MAX } from './zona'
+import { armadilhasVistas, muralhasDasZonas, ZONAS_MAX } from './zona'
 import { corDaEquipe, equipeDe, equipesNaLeitura, ladoNaBatalha, NOME_DA_EQUIPE_MAX, NOME_DA_EQUIPE_PADRAO, quemDaAEquipeNaCarta, quemLutaPeloDono, type Equipe, type LadosDaBatalha } from './equipes'
 import type { JudgeNaCena } from './judge'
 import { limiteDeArmas, recursoDoEscudo } from './leituraDaFicha'
@@ -298,6 +298,8 @@ export interface EstadoParaJogador {
    * não atravessar a "passagem e visão" (`mapaDaMiraDaFicha`). Ausente = nenhuma.
    */
   muralhas?: MuralhaDaZona[]
+  /** L8 (ARM): as casas das armadilhas que ele pode ver (a não escondida, e a escondida que ele pôs). Ausente = nenhuma. */
+  armadilhas?: ArmadilhaParaJogador[]
 }
 
 /** "Simples 0/1 · Bônus 0/0 · Mov 2/4": a mesma forma de `acoesDaVez`. */
@@ -1230,6 +1232,12 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   // L7 (MUR): as Muralhas de pé, para a mira dele contar a parede como o host conta.
   const muralhas = muralhasParaJogador(turnos.zonas)
   if (muralhas.length > 0) estado.muralhas = muralhas
+  // L8 (ARM): só as armadilhas que ele pode ver (a regra de `armadilhaVistaPor`), no teto das Muralhas.
+  const armadilhas = armadilhasVistas(turnos.zonas, (tokenId, personagemId) => fichaMinha(tokenId, personagemId, ctx))
+    .slice(0, MURALHAS_PARA_JOGADOR_MAX)
+    .map((armadilha) => ({ casas: armadilha.casas.filter((casa) => casa.col <= CASA_DA_MURALHA_MAX && casa.row <= CASA_DA_MURALHA_MAX).slice(0, CASAS_DA_MURALHA_MAX) }))
+    .filter((armadilha) => armadilha.casas.length > 0)
+  if (armadilhas.length > 0) estado.armadilhas = armadilhas
   return estado
 }
 

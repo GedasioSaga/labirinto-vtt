@@ -145,7 +145,7 @@ import {
   TURN_RING_PULSE_FROM_SCALE,
 } from '../pixi/constants'
 import { criarGradeDaBatalha, type GradeDaBatalha } from '../pixi/gradeDaBatalha'
-import { desenharZonasNaCamada, muralhasNoMapa } from '../pixi/drawZonas'
+import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../pixi/drawZonas'
 import { parseHexColor } from '../lib/tokenColor'
 import { readTokenHealth } from '../lib/tokenHealth'
 import { drawTokenHealthBar, HEALTH_BAR_LABEL, tokenLabelTop } from '../pixi/drawTokenHealth'
@@ -231,7 +231,7 @@ import {
 } from '../lib/batalha/ferramentasDoJogador'
 import { centroDaCasa, type Casa } from '../lib/batalha/blocos'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
-import type { MuralhaDaZona } from '../lib/batalha/combate'
+import type { ArmadilhaParaJogador, MuralhaDaZona } from '../lib/batalha/combate'
 import { resolveTokenRelease } from './tokenRelease'
 import { findTapTarget, holdBecomesSignal, type TapTarget } from './tapTarget'
 import { drawSharedRoute, sharedRouteLabel } from './drawSharedRoute'
@@ -327,6 +327,8 @@ interface PlayerViewProps {
   batalha?: boolean
   /** L7 (MUR): as Muralhas de pé que o host mandou (`batalha.estado`): a prévia do passo dá a volta nelas, como o host. */
   muralhas?: readonly MuralhaDaZona[]
+  /** L8 (ARM): as armadilhas que ele pode ver (`batalha.estado`), com o véu de perigo, na camada das Muralhas. */
+  armadilhas?: readonly ArmadilhaParaJogador[]
   /**
    * BATALHA F1: a ficha da vez, quando ele a vê (o token da carta da vez em
    * `batalha.estado`). Ganha o anel da vez, que chega pulsando na troca e bate
@@ -2624,6 +2626,7 @@ function PlayerViewDoCanvas({
   luz = null,
   batalha = false,
   muralhas,
+  armadilhas,
   vezTokenId = null,
   campo = null,
   alcanceDaVez = null,
@@ -2717,6 +2720,7 @@ function PlayerViewDoCanvas({
     luz,
     batalha,
     muralhas,
+    armadilhas,
     vezTokenId,
     campo,
     alcanceDaVez,
@@ -3738,14 +3742,17 @@ function PlayerViewDoCanvas({
    * elemento conta as casas pintadas (`data-muralhas`), para a jornada. Hexagonal, nenhuma (como no mestre).
    */
   function redrawMuralhas(scene: Scene): void {
-    const { muralhas: atuais, map: atual } = latestRef.current
-    const chave = [atuais, atual.grid, atual.gridShape, scene.camera.scale]
+    const { muralhas: atuais, armadilhas: armadilhasAgora, map: atual } = latestRef.current
+    const chave = [atuais, armadilhasAgora, atual.grid, atual.gridShape, scene.camera.scale]
     if (sameRefs(scene.ultimasMuralhas, chave)) return
     scene.ultimasMuralhas = chave
     const zonas = atual.gridShape === 'hex' ? [] : muralhasNoMapa(atuais, atual.grid)
-    desenharZonasNaCamada(scene.muralhasDaBatalha, zonas, scene.camera.scale, { ticker: scene.app.ticker, reducedMotion: prefersReducedMotion })
+    // L8 (ARM): as armadilhas que ele vê, na mesma camada (sob a névoa), com o véu de perigo.
+    const armadilhas = atual.gridShape === 'hex' ? [] : armadilhasNoMapa(armadilhasAgora, atual.grid)
+    desenharZonasNaCamada(scene.muralhasDaBatalha, [...armadilhas, ...zonas], scene.camera.scale, { ticker: scene.app.ticker, reducedMotion: prefersReducedMotion })
     const el = containerRef.current
     if (el) el.dataset.muralhas = String(zonas.reduce((casas, zona) => casas + zona.casas.length, 0))
+    if (el) el.dataset.armadilhas = String(armadilhas.reduce((casas, zona) => casas + zona.casas.length, 0))
   }
 
   function redraw(scene: Scene): void {

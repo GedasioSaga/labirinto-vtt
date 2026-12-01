@@ -1,6 +1,6 @@
 import { Container, Graphics, type Ticker } from 'pixi.js'
 import type { Casa } from '../lib/batalha/area'
-import type { MuralhaDaZona, ZonaDaBatalha } from '../lib/batalha/combate'
+import type { ArmadilhaParaJogador, MuralhaDaZona, ZonaDaBatalha } from '../lib/batalha/combate'
 import { pegadaDaFichaEm } from '../lib/batalha/movimentoEmBatalha'
 import { casasDaZona, pegadaDaZona } from '../lib/batalha/zona'
 import type { Token } from '../types/map'
@@ -31,6 +31,12 @@ const COR_DA_ZONA = 0x7fb4e8
 /** L7 (MUR): a Muralha que barra a passagem (pedra clara) e a que barra também a visão (pedra escura). */
 const COR_DA_MURALHA = 0xb59a6d
 const COR_DA_MURALHA_QUE_TAPA = 0x6e5a43
+/**
+ * L8 (ARM): a armadilha é véu de perigo (vermelho de brasa), não o azul do campo; a escondida, que só o mestre (e quem pôs)
+ * vê, num roxo apagado, para o mestre saber que os outros não a veem.
+ */
+const COR_DA_ARMADILHA = 0xe0643c
+const COR_DA_ARMADILHA_ESCONDIDA = 0x8a6fb0
 /**
  * L7 (MUR): a Muralha é parede, não chão que pega: com o véu da zona (0,12) ela sumia no chão quente do mapa da aventura
  * (print da tela do jogador de 01/12/2026, só a borda fina, igual à grade). A pedra quase cheia (a que tapa a visão, mais
@@ -77,7 +83,25 @@ export function zonasNoMapa(zonas: readonly ZonaDaBatalha[] | undefined, tokens:
     // A zona no canto do mapa não pinta fora dele. L7 (MUR): a Muralha pinta só as casas que viraram parede, cor de pedra.
     const casas = (zona.muralha?.casas ?? casasDaZona(zona, origem)).filter(casaNoMapa)
     if (casas.length === 0) return []
-    return [zona.muralha === undefined ? { chave: zona.id, casas, casa: grid, cor: COR_DA_ZONA } : { chave: zona.id, casas, casa: grid, cor: corDaMuralha(zona.muralha.visao), pedra: true }]
+    if (zona.muralha !== undefined) return [{ chave: zona.id, casas, casa: grid, cor: corDaMuralha(zona.muralha.visao), pedra: true }]
+    return [{ chave: zona.id, casas, casa: grid, cor: zona.armadilha === undefined ? COR_DA_ZONA : zona.armadilha.escondida ? COR_DA_ARMADILHA_ESCONDIDA : COR_DA_ARMADILHA }]
+  })
+}
+
+/**
+ * L8 (ARM): as armadilhas da tela do jogador (`EstadoParaJogador.armadilhas`: só as casas das que ele pode ver), com o
+ * véu de perigo do mestre. A chave sai das casas, como a da Muralha do jogador.
+ */
+export function armadilhasNoMapa(armadilhas: readonly ArmadilhaParaJogador[] | undefined, grid: number): ZonaNoMapa[] {
+  if (!(grid > 0) || armadilhas === undefined || armadilhas.length === 0) return []
+  const vistas = new Map<string, number>()
+  return armadilhas.flatMap((armadilha): ZonaNoMapa[] => {
+    const casas = armadilha.casas.filter(casaNoMapa)
+    if (casas.length === 0) return []
+    const base = `armadilha|${casas.map((casa) => `${casa.col},${casa.row}`).join(';')}`
+    const vez = (vistas.get(base) ?? 0) + 1
+    vistas.set(base, vez)
+    return [{ chave: vez === 1 ? base : `${base}#${vez}`, casas, casa: grid, cor: COR_DA_ARMADILHA }]
   })
 }
 

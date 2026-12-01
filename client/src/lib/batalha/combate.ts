@@ -1348,10 +1348,30 @@ export interface ZonaDoGolpe {
   direcao?: LadoDaMira
   /** L7 (MUR): a Muralha. As casas viram parede para o andar e o deslocamento (`passagem`), e também para a mira (`visao`). */
   bloqueia?: BloqueioDaZona
+  /** L8 (ARM): a armadilha; o dano é o da técnica de quem pôs (`golpe.ts`), que o golpe não tira na hora. */
+  armadilha?: ArmadilhaDaZonaNoGolpe
+}
+
+/**
+ * L8 (ARM): a armadilha da zona como o golpe a leva e a batalha a guarda: quem pega (pelo lado de quem pôs), o dano da
+ * técnica de quem pôs (a base das peças, com a ficha dele), o teste para tomar a metade, `disparos` = os que ainda
+ * faltam (some no último) e `escondida` = só quem pôs (e o mestre) a vê. Tirado pelo host, nunca do fio.
+ */
+export interface ArmadilhaDaZonaNoGolpe {
+  quem: 'inimigos' | 'aliados' | 'todos'
+  dano: number
+  disparos: number
+  escondida: boolean
+  teste?: TesteDoSeloNoGolpe
 }
 
 /** L7 (MUR): o que a Muralha barra: só a passagem, ou a passagem e a visão (o alcance). */
 export type BloqueioDaZona = 'passagem' | 'visao'
+
+/** L8 (ARM): uma armadilha como vai ao jogador: só as casas (o dano, os disparos e o teste ficam no host). */
+export interface ArmadilhaParaJogador {
+  casas: readonly Casa[]
+}
 
 /** L7 (MUR): as casas da Muralha, tiradas quando ela nasce (a casa ocupada fica de fora), e se ela barra a visão também. */
 export interface MuralhaDaZona {
@@ -1380,6 +1400,8 @@ export interface ZonaDaBatalha {
   carga?: number
   /** L7 (MUR): as casas que viraram parede enquanto a zona dura. */
   muralha?: MuralhaDaZona
+  /** L8 (ARM): a armadilha, com os disparos que faltam (o último a tira do chão). */
+  armadilha?: ArmadilhaDaZonaNoGolpe
 }
 
 export interface MoverDoGolpe {

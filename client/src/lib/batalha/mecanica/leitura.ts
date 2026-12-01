@@ -6,12 +6,12 @@ import type { FormaDaArea } from '../area'
 import type { LeituraDaAcao, LeituraDoCusto, LeituraDoTempo } from '../leituraDaFicha'
 import type { SoSe } from '../requisitos/soSe'
 import type { AtributosDaPassivaAMao, DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
-import type { ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
+import type { ArmadilhaDaZonaNoGolpe, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
 import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
-import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type MultiplicadorExtra, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
+import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type ArmadilhaDaZona, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type MultiplicadorExtra, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
 import { cdDoTeste, disputaDoTeste } from './teste'
 
 /**
@@ -844,12 +844,26 @@ function zonaDaLinha(zona: Extract<MecanicaV1['efeitos'][number], { tipo: 'zona'
     forma: area.forma,
     longe: area.centro !== undefined,
     ...(zona.bloqueia === undefined ? {} : { bloqueia: zona.bloqueia }),
+    // L8 (ARM): o dano entra no golpe (`golpe.ts`), com a ficha de quem pôs; aqui fica 0.
+    ...(zona.armadilha === undefined ? {} : { armadilha: armadilhaDaLinha(zona.armadilha) }),
     pegas: zona.pegas.map((pega) => ({
       quem: pega.quem,
       // A pega nos aliados (o Campo Magnético) é positiva: o "tira as negativas" não a leva.
       selo: seloDaCondicao(pega.condicao, pega.quem === 'aliados' ? 'buff' : 'debuff'),
       ...(pega.teste === undefined ? {} : { teste: { atributoId: pega.teste.atributo, cd: cdDoTeste(pega.teste.cd), ...(pega.teste.contra === undefined ? {} : { contra: pega.teste.contra }) } }),
     })),
+  }
+}
+
+/** L8 (ARM): a armadilha da peça como o golpe a leva (o teste na forma do selo, como o da pega). */
+function armadilhaDaLinha(armadilha: ArmadilhaDaZona): ArmadilhaDaZonaNoGolpe {
+  const { teste } = armadilha
+  return {
+    quem: armadilha.quem,
+    dano: 0,
+    disparos: armadilha.disparos,
+    escondida: armadilha.escondida === true,
+    ...(teste === undefined ? {} : { teste: { atributoId: teste.atributo, cd: cdDoTeste(teste.cd), ...(teste.contra === undefined ? {} : { contra: teste.contra }) } }),
   }
 }
 

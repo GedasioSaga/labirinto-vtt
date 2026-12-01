@@ -2185,6 +2185,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             batalha={state.batalha === true}
             // L7 (MUR): a Muralha de pé que o host mandou, para a prévia do passo contar como ele.
             muralhas={state.batalhaEstado?.muralhas}
+            armadilhas={state.batalhaEstado?.armadilhas}
             // MODO BATALHA (B6): o caminho andado (o dele numerado, o dos colegas à vista).
             caminhos={state.caminhos}
             // BATALHA F1 (S4): a ficha da vez que ele vê ganha o anel com o pulso de chegada.

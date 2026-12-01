@@ -14,7 +14,8 @@ import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
 import { pegadaDaCasa, type Casa } from '../batalha/area'
-import { casasDaMuralha, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
+import { casasDaMuralha, casasDasArmadilhasQueEvita, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
+import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../batalha/equipes'
 import { casaParaOInvocado, concentrarParaInvocar, golpesDoBando, invocacoesDoRobo } from './roboDosInvocados'
 import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from './sorteio'
 
@@ -47,6 +48,8 @@ import { criarSorteio, retomarSorteio, type EstadoDoSorteio, type Sorteio } from
 
 /** A chave da cena da batalha do treino (a store do treino só tem esta). */
 export const CENA_DO_TREINO = 'treino'
+/** L8 (ARM): nenhuma armadilha à vista (o caminho de sempre, sem conta). */
+const SEM_ARMADILHAS: ReadonlySet<string> = new Set()
 
 /** Quem age no registro: a luta automática é do mestre da mesa em memória (como a arena, `AUTOR_DA_ARENA`). */
 export const AUTOR_DO_ROBO: AutorDaAcao = { tipo: 'mestre' }
@@ -254,7 +257,8 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
         },
         // L7 (MUR, aviso da B7): a casa da Muralha conta como ocupada (o robô não para nela) e, na "passagem e visão", como
         // parede para o alcance dele (o mesmo mapa do host, `mapaComAMuralha`).
-        ocupada: (casa, menos) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row) || muralhaAgora().some((parede) => parede.col === casa.col && parede.row === casa.row),
+        // L8 (ARM): e a casa da armadilha que ele vê e que o pega (o robô não para nela; a escondida dos outros, ele pisa).
+        ocupada: (casa, menos) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row) || muralhaAgora().some((parede) => parede.col === casa.col && parede.row === casa.row) || armadilhasQueEvita(menos).has(`${casa.col},${casa.row}`),
         get alcance() {
           // Refeito só quando as zonas mudam: o robô lê o alcance muitas vezes por vez (o portão de tempo da B7).
           const zonas = loja.getState().cenas[CENA_DO_TREINO]?.turnos.zonas
@@ -272,6 +276,21 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   /** L7 (MUR): as casas da Muralha na luta de agora. */
   function muralhaAgora(): Casa[] {
     return casasDaMuralha(loja.getState().cenas[CENA_DO_TREINO]?.turnos.zonas)
+  }
+  /** L8 (ARM): as casas ("col,row") das armadilhas que `tokenId` vê e que o pegam; refeitas só quando as zonas mudam (o portão de tempo da B7). */
+  let armadilhasGuardadas: { zonas: TurnosDaCena['zonas']; porToken: Map<string, ReadonlySet<string>> } | null = null
+  function armadilhasQueEvita(tokenId: string): ReadonlySet<string> {
+    const turnos = loja.getState().cenas[CENA_DO_TREINO]?.turnos
+    const zonas = turnos?.zonas
+    if (turnos === undefined || zonas === undefined || !zonas.some((zona) => zona.armadilha !== undefined)) return SEM_ARMADILHAS
+    if (armadilhasGuardadas === null || armadilhasGuardadas.zonas !== zonas) armadilhasGuardadas = { zonas, porToken: new Map() }
+    const guardada = armadilhasGuardadas.porToken.get(tokenId)
+    if (guardada !== undefined) return guardada
+    const lados = { equipes: mesa.equipes(), personagens: mesa.personagens(), invocados: quemLutaPeloDono(turnos) }
+    const personagemId = mesa.tokens().find((token) => token.id === tokenId)?.characterId ?? null
+    const casas = new Set(casasDasArmadilhasQueEvita(zonas, { tokenId, personagemId }, (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados)).map((casa) => `${casa.col},${casa.row}`))
+    armadilhasGuardadas.porToken.set(tokenId, casas)
+    return casas
   }
 
   /**

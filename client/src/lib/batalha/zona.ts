@@ -17,7 +17,7 @@ import { distanciaEntreFichas, ehDiagonal, fichaNaArea, fichaPertoDoCentro, lado
 import type { FichaNaAura, MesmoLadoNaLuta } from './aura'
 import { MAPA_SEM_PAREDES, type MapaDoAlcance } from './alcance/quemEntra'
 import type { ParedeDoPasso } from './blocos'
-import type { MuralhaDaZona, PegaDaZonaNoGolpe, SeloDaBatalha, ZonaDaBatalha, ZonaDoGolpe } from './combate'
+import type { ArmadilhaDaZonaNoGolpe, ArmadilhaParaJogador, MuralhaDaZona, PegaDaZonaNoGolpe, SeloDaBatalha, ZonaDaBatalha, ZonaDoGolpe } from './combate'
 import type { CdDaDisputa } from './disputa'
 import { nomeDaCondicaoDoSelo } from './condicoes'
 import { chaveDaCondicao } from '../condicoes/modelo'
@@ -273,7 +273,45 @@ export function zonaNascida(golpe: ZonaDoGolpe, quem: { id: string; nome: string
   if (quem.carga !== undefined && quem.carga > 0) zona.carga = quem.carga
   // L7 (MUR): a Muralha fica no chão (a leitura recusa a presa a quem usa); as casas saem agora, sem as ocupadas.
   if (golpe.bloqueia !== undefined && origem !== null) zona.muralha = muralhaNascida(zona, origem, ocupadas, golpe.bloqueia === 'visao')
+  // L8 (ARM): a armadilha fica no chão (a leitura recusa a presa a quem usa), com os disparos dela.
+  if (golpe.armadilha !== undefined && origem !== null) zona.armadilha = golpe.armadilha
   return zona
+}
+
+/** L8 (ARM): a armadilha da zona pega esta ficha (pelo lado de quem pôs, a mesma regra da pega). */
+export function armadilhaPega(zona: Pick<ZonaDaBatalha, 'armadilha' | 'donoTokenId' | 'donoPersonagemId'>, ficha: Pick<FichaNaAura, 'tokenId' | 'personagemId'>, mesmoLado: MesmoLadoNaLuta): boolean {
+  return zona.armadilha !== undefined && pegaValeNaFicha(zona.armadilha, zona, ficha, mesmoLado)
+}
+
+/**
+ * L8 (ARM): quem vê a armadilha. A não escondida, todos; a escondida, só quem pôs (o token dele, ou outra ficha do
+ * mesmo personagem). O mestre vê todas (o mapa dele e a Arena desenham todas, `zonasNoMapa`).
+ */
+export function armadilhaVistaPor(zona: Pick<ZonaDaBatalha, 'armadilha' | 'donoTokenId' | 'donoPersonagemId'>, ehDeQuemVe: (tokenId: string, personagemId: string | null) => boolean): boolean {
+  const { armadilha } = zona
+  if (armadilha === undefined) return false
+  return !armadilha.escondida || ehDeQuemVe(zona.donoTokenId, zona.donoPersonagemId)
+}
+
+/** L8 (ARM): as casas das armadilhas que quem vê enxerga (a tela do jogador). A casa fora do mapa fica de fora. */
+export function armadilhasVistas(zonas: readonly ZonaDaBatalha[] | undefined, ehDeQuemVe: (tokenId: string, personagemId: string | null) => boolean): ArmadilhaParaJogador[] {
+  return (zonas ?? []).flatMap((zona) => (zona.origem === null || !armadilhaVistaPor(zona, ehDeQuemVe) ? [] : [{ casas: casasDaZona(zona, zona.origem).filter((casa) => casa.col >= 0 && casa.row >= 0) }])).filter((armadilha) => armadilha.casas.length > 0)
+}
+
+/** L8 (ARM): as casas das armadilhas que a ficha vê e que a pegam (as que o robô não pisa). Sem armadilha = nenhuma. */
+export function casasDasArmadilhasQueEvita(zonas: readonly ZonaDaBatalha[] | undefined, ficha: Pick<FichaNaAura, 'tokenId' | 'personagemId'>, mesmoLado: MesmoLadoNaLuta): Casa[] {
+  const daFicha = (tokenId: string, personagemId: string | null): boolean => tokenId === ficha.tokenId || (personagemId !== null && personagemId === ficha.personagemId)
+  return (zonas ?? []).flatMap((zona) => (zona.origem === null || !armadilhaVistaPor(zona, daFicha) || !armadilhaPega(zona, ficha, mesmoLado) ? [] : casasDaZona(zona, zona.origem)))
+}
+
+/** L8 (ARM): o dano de um disparo: o da técnica, ou a metade (para baixo) para quem passou no teste. */
+export function danoDoDisparo(armadilha: Pick<ArmadilhaDaZonaNoGolpe, 'dano'>, passou: boolean): number {
+  return passou ? Math.floor(armadilha.dano / 2) : armadilha.dano
+}
+
+/** L8 (ARM): a armadilha depois de um disparo: os disparos que faltam, ou `null` (era o último: ela some). */
+export function armadilhaDepoisDoDisparo(armadilha: ArmadilhaDaZonaNoGolpe): ArmadilhaDaZonaNoGolpe | null {
+  return armadilha.disparos <= 1 ? null : { ...armadilha, disparos: armadilha.disparos - 1 }
 }
 
 /** As zonas com a nova no fim; acima do teto, a mais velha sai (`saiu`). */
@@ -306,7 +344,7 @@ const QUEM_DA_ZONA_NO_TEXTO: Readonly<Record<PegaDaZonaNoGolpe['quem'], string>>
  * "fica 2 rodadas: inimigo que entrar testa Espírito CD 13; aliado dentro fica Campo Magnético": a zona na mira e no
  * papel do editor (uma frase só para os dois). `cdDoTeste` resolve a CD com a ficha de quem usa (`cdDaDisputa`).
  */
-export function textoDaZonaDoGolpe(zona: Pick<ZonaDoGolpe, 'rodadas' | 'presa' | 'pegas' | 'bloqueia'>, nomeDoAtributo: (id: string) => string, cdDoTeste: (cd: CdDaDisputa) => number | 'acerta' | null): string {
+export function textoDaZonaDoGolpe(zona: Pick<ZonaDoGolpe, 'rodadas' | 'presa' | 'pegas' | 'bloqueia' | 'armadilha'>, nomeDoAtributo: (id: string) => string, cdDoTeste: (cd: CdDaDisputa) => number | 'acerta' | null): string {
   const pegas = zona.pegas.map((pega) => {
     const quem = QUEM_DA_ZONA_NO_TEXTO[pega.quem]
     if (pega.teste === undefined) return `${quem} dentro fica ${pega.selo.nome.trim()}`
@@ -316,7 +354,20 @@ export function textoDaZonaDoGolpe(zona: Pick<ZonaDoGolpe, 'rodadas' | 'presa' |
     return `${quem} que entrar testa ${nomeDoAtributo(pega.teste.atributoId)} ${cd === null ? 'contra a CD da fórmula' : `CD ${cd}`}`
   })
   const muralha = zona.bloqueia === undefined ? [] : [TEXTO_DA_MURALHA[zona.bloqueia]]
-  return `fica ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' e anda com quem usa' : ''}: ${[...muralha, ...pegas].join('; ')}`
+  const armadilha = zona.armadilha === undefined ? [] : [textoDaArmadilha(zona.armadilha, nomeDoAtributo, cdDoTeste)]
+  return `fica ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' e anda com quem usa' : ''}: ${[...muralha, ...armadilha, ...pegas].join('; ')}`
+}
+
+/**
+ * L8 (ARM): "armadilha: inimigo que pisar toma o dano (testa Agilidade CD 13 para a metade); some no 1º disparo; escondida".
+ * O número do dano sai no golpe (a ficha de quem pôs): a mira fala "o dano".
+ */
+function textoDaArmadilha(armadilha: ArmadilhaDaZonaNoGolpe, nomeDoAtributo: (id: string) => string, cdDoTeste: (cd: CdDaDisputa) => number | 'acerta' | null): string {
+  const quem = QUEM_DA_ZONA_NO_TEXTO[armadilha.quem]
+  const cd = armadilha.teste === undefined ? null : cdDoTeste(armadilha.teste.cd)
+  const teste = armadilha.teste === undefined || cd === 'acerta' ? '' : ` (testa ${nomeDoAtributo(armadilha.teste.atributoId)} ${cd === null ? 'contra a CD da fórmula' : `CD ${cd}`} para a metade)`
+  const some = armadilha.disparos === 1 ? 'some no 1º disparo' : `some depois de ${armadilha.disparos} disparos`
+  return `armadilha: ${quem} que pisar toma o dano${teste}; ${some}${armadilha.escondida ? '; escondida' : ''}`
 }
 
 /** L7 (MUR): o que a Muralha barra, na frase. */
@@ -326,6 +377,8 @@ const TEXTO_DA_MURALHA: Readonly<Record<NonNullable<ZonaDoGolpe['bloqueia']>, st
 }
 
 /** "Campo de Arrasto: zona raio 2 por 2 rodadas (anda com quem usa)": a nota do golpe quando a zona nasce. L7: "muralha linha 3". */
-export function textoDaZonaNascida(nome: string, zona: Pick<ZonaDoGolpe, 'forma' | 'rodadas' | 'presa' | 'bloqueia'>): string {
+export function textoDaZonaNascida(nome: string, zona: Pick<ZonaDoGolpe, 'forma' | 'rodadas' | 'presa' | 'bloqueia' | 'armadilha'>): string {
+  // L8 (ARM): "Runa Explosiva: armadilha raio 1 (50 de dano) por 3 rodadas"; a escondida não diz onde (a linha vai ao jogador).
+  if (zona.armadilha !== undefined) return `${nome}: armadilha${zona.armadilha.escondida ? ' escondida' : ` ${textoDaFormaDaZona(zona.forma)}`} (${zona.armadilha.dano} de dano) por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}`
   return `${nome}: ${zona.bloqueia === undefined ? 'zona' : 'muralha'} ${textoDaFormaDaZona(zona.forma)} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}${zona.presa === 'quemUsa' ? ' (anda com quem usa)' : ''}`
 }

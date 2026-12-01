@@ -16,7 +16,7 @@ import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca,
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type ArmadilhaDaZona, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -393,7 +393,17 @@ function fraseDaZona(zona: ZonaDaMecanica, ficha?: FichaDaPrevia): string {
   })
   // L7 (MUR): a Muralha vem antes das pegas.
   const muralha = zona.bloqueia === undefined ? [] : [zona.bloqueia === 'visao' ? 'as casas viram parede (ninguém passa nem mira através; não nasce em casa ocupada)' : 'as casas viram parede (ninguém passa; não nasce em casa ocupada)']
-  return `${onde} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}: ${[...muralha, ...pegas].join('; ')}.`
+  // L8 (ARM): a armadilha vem antes das pegas, como a Muralha.
+  const armadilha = zona.armadilha === undefined ? [] : [fraseDaArmadilha(zona.armadilha, ficha)]
+  return `${onde} por ${zona.rodadas} ${zona.rodadas === 1 ? 'rodada' : 'rodadas'}: ${[...muralha, ...armadilha, ...pegas].join('; ')}.`
+}
+
+/** L8 (ARM): "é armadilha: inimigo que entra ou começa a vez nela toma o dano da técnica (...); some no 1º disparo; escondida (...)". */
+function fraseDaArmadilha(armadilha: ArmadilhaDaZona, ficha?: FichaDaPrevia): string {
+  const quem = QUEM_DA_ZONA_NA_FRASE[armadilha.quem]
+  const teste = armadilha.teste === undefined ? '' : ` (testa ${nomeDoAtributo(armadilha.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(armadilha.teste.cd, ficha)}${fraseDaCategoria(armadilha.teste.contra)}: passou, toma a metade)`
+  const some = armadilha.disparos === 1 ? 'some no 1º disparo' : `some depois de ${armadilha.disparos} disparos`
+  return `é armadilha: ${quem} que entra ou começa a vez nela toma o dano da técnica${teste}, e o golpe não o tira na hora; ${some}${armadilha.escondida === true ? '; escondida (só quem pôs e o mestre a veem)' : ''}`
 }
 
 /** O começo da frase do selo: depende de como o golpe pega ("Se acertar", "Se o alvo falhar"). */

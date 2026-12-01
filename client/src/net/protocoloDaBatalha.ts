@@ -55,6 +55,7 @@ import {
   type PedidoDoContador,
   type PedidoDeMarca,
   type MuralhaDaZona,
+  type ArmadilhaParaJogador,
   NOME_DO_SELO_MAX,
 } from '../lib/batalha/combate'
 import { NUMERO_DA_FICHA_MAX } from '../lib/ajusteDaFicha'
@@ -1689,6 +1690,10 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   const muralhas = opcional(value.muralhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerMuralha))
   if (muralhas === null) return null
   if (muralhas !== undefined && muralhas.length > 0) estado.muralhas = muralhas
+  // L8 (ARM): as armadilhas que ele vê, com os tetos da Muralha.
+  const armadilhas = opcional(value.armadilhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerArmadilha))
+  if (armadilhas === null) return null
+  if (armadilhas !== undefined && armadilhas.length > 0) estado.armadilhas = armadilhas
   return estado
 }
 
@@ -1737,13 +1742,25 @@ function lerAparencias(value: unknown, tokensDasCartas: ReadonlySet<string>, ima
 }
 
 /** L7 (MUR): uma Muralha no fio: as casas (no teto, dentro da grade) e se barra a visão. Sem casa nenhuma = torta. */
-function lerMuralha(value: unknown): MuralhaDaZona | null {
-  if (!isRecord(value) || typeof value.visao !== 'boolean') return null
-  const casas = lerLista(value.casas, CASAS_DA_MURALHA_MAX, (item) => {
+/** L8 (ARM): uma armadilha no fio: só as casas, nos tetos da Muralha. */
+function lerArmadilha(value: unknown): ArmadilhaParaJogador | null {
+  if (!isRecord(value)) return null
+  const casas = lerCasasDaZona(value.casas)
+  return casas === null || casas.length === 0 ? null : { casas }
+}
+
+/** As casas da Muralha e da armadilha no fio (o teto e a maior coluna ou linha). */
+function lerCasasDaZona(value: unknown): { col: number; row: number }[] | null {
+  return lerLista(value, CASAS_DA_MURALHA_MAX, (item) => {
     if (!isRecord(item)) return null
     const { col, row } = item
     return inteiroAte(col, 0, CASA_DA_MURALHA_MAX) && inteiroAte(row, 0, CASA_DA_MURALHA_MAX) ? { col, row } : null
   })
+}
+
+function lerMuralha(value: unknown): MuralhaDaZona | null {
+  if (!isRecord(value) || typeof value.visao !== 'boolean') return null
+  const casas = lerCasasDaZona(value.casas)
   return casas === null || casas.length === 0 ? null : { casas, visao: value.visao }
 }
 

@@ -425,4 +425,24 @@ export function ricochete(dono: Personagem): CartaoDaFicha {
 const rosaDoRicocheteBase = base('Rosa do Ricochete', { percepcao: 60, agilidade: 40 }, 450)
 export const rosaDoRicochete: PersonaDoLaboratorio = { ficha: comAs(rosaDoRicocheteBase, [golpeLivre('Tiro Certeiro', rosaDoRicocheteBase, 45, 8), ricochete(rosaDoRicocheteBase)]), estilo: 'atiradora (o Ricochete)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha]
+/**
+ * A Runa Explosiva da Lyra (L8, ARM): a armadilha de 50 num raio 1 em volta de uma casa a até 6 (a área "em volta de uma
+ * casa"), que fica 3 rodadas e some no 1º disparo; quem pisa testa Agilidade CD 13 e, passando, toma a metade. O golpe
+ * não tira o dano na hora: o dano é da armadilha. `escondida` = só a Lyra (e o mestre) a veem.
+ */
+export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFicha {
+  return tecnica(escondida ? 'Runa Oculta' : 'Runa Explosiva', dono, (golpe) => ({
+    ...golpe,
+    custos: [],
+    alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 1, centro: 'ponto' }, alcance: 6 },
+    teste: { tipo: 'naoErra' },
+    dano: comDano(golpe, 50),
+    efeitos: [{ tipo: 'zona', rodadas: 3, presa: 'chao', pegas: [], armadilha: { quem: 'inimigos', disparos: 1, teste: { atributo: 'agilidade', cd: { fixo: 13 } }, ...(escondida ? { escondida: true } : {}) } }],
+  }))
+}
+
+// L8 (ARM): a Lyra da Runa. Outro nome e fora das PERSONAS, como a Rosa do Ricochete: o estresse segue igual.
+const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
+export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha]

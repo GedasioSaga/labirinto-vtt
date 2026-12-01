@@ -11,7 +11,8 @@ import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
 import type { LadoDaMira } from '../../lib/batalha/area'
-import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, rosaDoRicochete, sombra, tecnica, yume, yumeSubstituta, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, presa, rosa, rosaDoRicochete, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { armadilhasVistas } from '../../lib/batalha/zona'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
@@ -330,6 +331,52 @@ describe('L8 (SAL): o 2º golpe que salta', () => {
     expect(usar(mapa, 'Rosa do Ricochete', idDe(rosaDoRicochete, 'Ricochete'), ['Bastião'])).toEqual({ ok: true, tela: null })
     mapa.ninguemReage()
     expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - mapa.recurso(nome, 'hp'))).toEqual([40, 20, 0])
+    mapa.fechar()
+  })
+})
+
+describe('L8 (ARM): a armadilha no chão', () => {
+  /** O que a Runa tirou: 50, ou 25 para quem passou no teste de Agilidade (o d20 é o de verdade). */
+  const DANOS_DA_RUNA = [25, 50]
+
+  it('a Runa Explosiva da Lyra fica no chão sem tirar dano, explode no Bastião que entra e some; o Desfazer a devolve; a escondida só a Lyra vê', () => {
+    const arena = entradaDaArena({ a: [{ ficha: lyraDaRuna.ficha, casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 8, row: 3 } }] })
+    const antes = arena.recurso('Bastião', 'hp')
+    arena.vezDe('Lyra da Runa')
+    const runa = { ...pedidoDaTela(arena, 'Lyra da Runa', idDe(lyraDaRuna, 'Runa Explosiva'), []), ponto: { col: 5, row: 3 } }
+    expect(arena.agir('Lyra da Runa', runa)).toEqual({ ok: true, tela: null })
+    // No chão, com o dano da técnica (50) e 1 disparo; ninguém tomou dano ainda.
+    expect([(cena().turnos.zonas ?? []).map((zona) => [zona.armadilha?.dano, zona.armadilha?.disparos]), arena.recurso('Bastião', 'hp')]).toEqual([[[50, 1]], antes])
+    // O mestre leva o Bastião para dentro (6,3): a Runa explode nele e some.
+    expect(andarAte('Bastião', { col: 6, row: 3 })).toBe(true)
+    const tirou = antes - arena.recurso('Bastião', 'hp')
+    const linha = cena().registro.find((candidata) => candidata.texto.includes('pisa na armadilha (Runa Explosiva)'))
+    expect([DANOS_DA_RUNA.includes(tirou), linha?.texto.includes('a armadilha some'), cena().turnos.zonas ?? []]).toEqual([true, true, []])
+    // O Desfazer da linha devolve a vida e a Runa no chão.
+    expect(linha === undefined ? false : batalhaDaArena.getState().desfazer(CENA_DA_ARENA, linha.id, AUTOR_DA_ARENA)).toBe(true)
+    expect([arena.recurso('Bastião', 'hp'), (cena().turnos.zonas ?? []).length]).toEqual([antes, 1])
+
+    // A Runa Oculta (escondida) longe do Bastião: o mestre (a Arena) vê as duas; quem não pôs vê só a de antes; a Lyra, as duas.
+    // A ação da Lyra já foi na Runa de antes, e o Bastião sai da Runa devolvida (senão ela explode no começo da vez dele).
+    expect(andarAte('Bastião', { col: 9, row: 3 })).toBe(true)
+    arena.passarAVez()
+    arena.vezDe('Lyra da Runa')
+    const oculta = { ...pedidoDaTela(arena, 'Lyra da Runa', idDe(lyraDaRuna, 'Runa Oculta'), []), ponto: { col: 3, row: 6 } }
+    expect(arena.agir('Lyra da Runa', oculta)).toEqual({ ok: true, tela: null })
+    const zonas = cena().turnos.zonas
+    const lyra = tokenDe('Lyra da Runa').id
+    expect([zonas?.length, armadilhasVistas(zonas, () => false).length, armadilhasVistas(zonas, (tokenId) => tokenId === lyra).length]).toEqual([2, 1, 2])
+  })
+
+  it('no mapa da aventura (a mesa do mestre, o host confere), a Runa posta em cima do Bastião explode nele uma vez só', () => {
+    const mapa = entradaDoMapaDoMestre({ a: [{ ficha: lyraDaRuna.ficha, casa: { col: 2, row: 3 } }], b: [{ ficha: bastiao.ficha, casa: { col: 6, row: 3 } }] }, { comAsCasas: true })
+    const antes = mapa.recurso('Bastião', 'hp')
+    mapa.vezDe('Lyra da Runa')
+    const runa = { ...pedidoDaTela(mapa, 'Lyra da Runa', idDe(lyraDaRuna, 'Runa Explosiva'), ['Bastião']), ponto: { col: 6, row: 3 } }
+    expect(mapa.agir('Lyra da Runa', runa)).toEqual({ ok: true, tela: null })
+    mapa.ninguemReage()
+    // O golpe não tira o dano na hora; a Runa nasce com o Bastião dentro e explode nele (50, ou 25 se ele passou).
+    expect(DANOS_DA_RUNA.includes(antes - mapa.recurso('Bastião', 'hp'))).toBe(true)
     mapa.fechar()
   })
 })
