@@ -464,7 +464,7 @@ export const COBERTURA_DAS_OPCOES_DO_ATAQUE = {
    * L10 do laboratório (CRI): o crítico do Ataca com ("o alvo crita com o d20 de 1 a N", "o crítico vale xM"; o `faz`
    * 'normal' é o Ataca com só com o crítico). O motor guarda a faixa e o multiplicador na rolagem da reação
    * (`criticoDaReacao`, `rolarReacao`), e o robô rola como sempre: a luta de teste já dá o crítico maior. O caso:
-   * `lib/batalha/criticoL10.test.ts` (o motor) e o (19) de `lib/treino/roboDoMapa.test.ts` (a luta do robô).
+   * `lib/batalha/criticoL10.test.ts` (o motor; a luta do robô com o crítico ficou na "Ficou da L10" do plano do laboratório).
    */
   critaAte: MOTOR,
   critico: MOTOR,
@@ -479,7 +479,7 @@ export const COBERTURA_DO_CRITICO_DA_MARCA = {
 /**
  * L10 do laboratório (PCU): o preço da resposta da Pergunta na hora (+N de SP ou HP, cobrado com a técnica). O host cobra e
  * recusa a que não cabe; a Simples manda a 1ª resposta (como antes), e a Esperta escolhe a paga de mais dano
- * (`respostasDeMaisDano`, pela opção da estratégia). O caso: o (20) de `lib/treino/roboDoMapa.test.ts`.
+ * (`respostasDeMaisDano`, pela opção da estratégia). O caso: `lib/treino/roboDaL10.test.ts` (o Pacto Variável da Lyra).
  */
 export const COBERTURA_DA_RESPOSTA = {
   custo: pelaOpcao('estrategia'),
