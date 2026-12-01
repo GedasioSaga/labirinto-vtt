@@ -142,7 +142,34 @@ export function fimDaVezComGatilhos(personagem: Personagem, criadas: readonly Co
     if (contado.condicao !== null) ficam.push(contado.condicao)
   }
   const fim = contarFimDaVez(contou ? comCondicoesNaFicha(personagem, ficam) : personagem)
-  let ficha = fim.personagem
+  return { ...comAsPecasDosDisparos(fim.personagem, disparos, criadas), acabaram: fim.acabaram, disparos }
+}
+
+/**
+ * L5d ("Ficou da L5b" (b)): o estouro NA HORA na ficha. A condição que juntou N pilhas agora (o "Ao acertar" do item)
+ * dispara aqui, pela mesma regra do fim da vez (`estourarAsPilhas`), e não espera o fim da vez de quem tem. Só os
+ * gatilhos de pilhas; nada estourou = a MESMA ficha e nenhum disparo. O dano e a cura ficam para quem chama (a vida).
+ */
+export function estourosNaFicha(personagem: Personagem, criadas: readonly CondicaoPropria[]): Omit<FimDaVezComGatilhos, 'acabaram'> {
+  const disparos: DisparoDoGatilho[] = []
+  const ficam: CondicaoNaFicha[] = []
+  for (const condicao of condicoesDe(personagem)) {
+    const gatilho = condicao.gatilhoFeito === true ? null : gatilhoDe(condicao, criadas)
+    if (gatilho === null || gatilho.pilhas === undefined) {
+      ficam.push(condicao)
+      continue
+    }
+    const contado = estourarAsPilhas(condicao, gatilho)
+    if (contado.dispara) disparos.push({ condicaoId: condicao.id, nome: condicaoDoCatalogo(condicao.condId, criadas)?.nome ?? 'Condição', pecas: gatilho.pecas, saiu: contado.item === null })
+    if (contado.item !== null) ficam.push(contado.item)
+  }
+  if (disparos.length === 0) return { personagem, disparos, dano: 0, cura: 0 }
+  return { ...comAsPecasDosDisparos(comCondicoesNaFicha(personagem, ficam), disparos, criadas), disparos }
+}
+
+/** As peças dos disparos na ficha, na ordem: a condição e o "tira" mudam a ficha; o dano e a cura saem somados. */
+function comAsPecasDosDisparos(personagem: Personagem, disparos: readonly DisparoDoGatilho[], criadas: readonly CondicaoPropria[]): { personagem: Personagem; dano: number; cura: number } {
+  let ficha = personagem
   let dano = 0
   let curaPedida = 0
   for (const disparo of disparos) {
@@ -157,7 +184,7 @@ export function fimDaVezComGatilhos(personagem: Personagem, criadas: readonly Co
     }
   }
   const cura = curaPedida === 0 ? 0 : curaComAsCondicoes(curaPedida, ficha, criadas).cura
-  return { personagem: ficha, acabaram: fim.acabaram, disparos, dano, cura }
+  return { personagem: ficha, dano, cura }
 }
 
 // ─── A linha do registro ─────────────────────────────────────────────────────

@@ -2,14 +2,20 @@
 /**
  * L5d DO LABORATÓRIO (docs/design/laboratorio-de-mecanicas/PLANO.md §6, L5, "Ficou da L5c" (c)): pela store do app sobre a
  * mesa em memória do treino. A sobra da AGR nº 2 (o Efeito na vez pelo atributo de QUEM PÔS na condição que o gatilho da
- * vez põe: quem pôs é quem pôs a que disparou) e a linha 81 do rework das habilidades (o lembrete do gatilho que pergunta
- * entra no registro, junto da linha que o provocou, e sai com o Desfazer dela).
+ * vez põe: quem pôs é quem pôs a que disparou), a linha 81 do rework das habilidades (o lembrete do gatilho que pergunta
+ * entra no registro, junto da linha que o provocou, e sai com o Desfazer dela) e o estouro das pilhas NA HORA na pega com
+ * teste da zona ("Ficou da L5b" (a)) e na ficha pelo "Ao acertar" do item ("Ficou da L5b" (b)).
  */
 import { describe, expect, it } from 'vitest'
 import { valorDoRank } from '../lib/ajusteDaFicha'
-import type { PedidoDeAcao } from '../lib/batalha/combate'
+import type { PedidoDeAcao, ZonaDaBatalha } from '../lib/batalha/combate'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
+import type { MesaDaBatalha } from '../lib/batalha/mesa'
+import { condicaoDoCatalogo } from '../lib/condicoes/catalogo'
+import { condicaoDaFabrica } from '../lib/condicoes/fabrica'
+import { condicoesDe } from '../lib/condicoes/naFicha'
 import { lerCondicaoPropria } from '../lib/condicoesProprias'
+import { porCondicoesDoAcerto } from './batalha/condicoesNaFicha'
 import { bastiao, brakka, comAs, kael, passivaComGatilho, SISTEMA_DO_LABORATORIO } from '../lib/laboratorio/personas.testkit'
 import type { Personagem } from '../lib/personagem'
 import { lutadoresDe } from '../lib/treino/fichasDeTreino.testkit'
@@ -69,7 +75,72 @@ function passarAVez(loja: LojaDaBatalha, cena: () => BatalhaDaCena): void {
   expect(loja.getState().passarVez(CENA, MESTRE, { cartaId: turnos.vez ?? '', rodada: turnos.rodada })).toBe(true)
 }
 
+const ENVENENADO = condicaoDaFabrica('envenenado')
+if (ENVENENADO === null) throw new Error('sem o Envenenado de fábrica')
+
+/** A Toxina: o Envenenado (soma pilha) que, ao chegar a 2 pilhas, paralisa e some. */
+const TOXINA = lida({
+  id: 'lab_cond_toxina_l5d',
+  nome: 'Toxina Cumulativa',
+  cor: ENVENENADO.cor,
+  simbolo: ENVENENADO.simbolo,
+  tipo: ENVENENADO.tipo,
+  pecas: [...ENVENENADO.pecas, { tipo: 'gatilho', gatilho: { turnos: 1, vezes: 'uma', aoDisparar: 'some', pilhas: 2, pecas: [{ tipo: 'condicao', nome: 'Paralisado', duracao: 1 }] } }],
+  prazo: { ...ENVENENADO.prazo, n: 10 },
+  saidas: [],
+})
+
 describe('L5d: o resto dos gatilhos', () => {
+  it('"Ficou da L5b" (b): o "Ao acertar" do item que põe 2 pilhas da Toxina NA FICHA estoura na hora: Paralisado na ficha e a Toxina sai', () => {
+    const emMemoria = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: brakka.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }]))
+    const mesa: MesaDaBatalha = { ...emMemoria, condicoesCriadas: (): readonly CondicaoPropria[] => [TOXINA] }
+    const bastiaoAgora = () => emMemoria.personagens().find((personagem) => personagem.nome === 'Bastião')
+    const doBastiao = bastiaoAgora()
+    if (doBastiao === undefined) throw new Error('sem o Bastião')
+    const feito = porCondicoesDoAcerto(mesa, doBastiao.id, { condicoes: [{ nome: 'Toxina Cumulativa', duracao: 10, pilhas: 2 }], origem: 'Adaga Tóxica' })
+    const nomes = condicoesDe(bastiaoAgora() ?? doBastiao).map((condicao) => condicaoDoCatalogo(condicao.condId, [TOXINA])?.nome)
+    expect(nomes).toEqual(['Paralisado'])
+    expect(feito?.disparos.map((disparo) => ({ nome: disparo.nome, saiu: disparo.saiu }))).toEqual([{ nome: 'Toxina Cumulativa', saiu: true }])
+  })
+
+  it('"Ficou da L5b" (a): a pega COM teste da zona que entra com 2 pilhas da Toxina estoura na hora: Paralisado, e a Toxina sai', () => {
+    const emMemoria = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: brakka.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }]), undefined, false, [TOXINA])
+    const nomeDoToken = new Map(emMemoria.tokens().map((token) => [token.id, token.name]))
+    const colunas: Readonly<Record<string, number>> = { Brakka: 0, Bastião: 1 }
+    const mesa: MesaDaBatalha = { ...emMemoria, posicaoDoToken: (_cena, tokenId) => ({ casa: { col: colunas[nomeDoToken.get(tokenId) ?? ''] ?? 9, row: 0 }, direcao: null }) }
+    const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = emMemoria.tokens()
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, emMemoria.personagens(), emMemoria.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+    const cena = (): BatalhaDaCena => {
+      const atual = loja.getState().cenas[CENA]
+      if (atual === undefined) throw new Error('a batalha não ligou')
+      return atual
+    }
+    const carta = (nome: string) => cena().turnos.cartas.find((candidata) => candidata.nome === nome)
+    const doBrakka = carta('Brakka')
+    const doBastiao = carta('Bastião')
+    if (doBrakka === undefined || doBastiao === undefined) throw new Error('sem as cartas')
+    // A zona do Brakka em volta da casa 0 (sem quem usou na ficha da zona: o teste pega sem rolar, como o Mover).
+    const zona: ZonaDaBatalha = {
+      id: 'zona_toxica',
+      nome: 'Nuvem Tóxica',
+      donoTokenId: doBrakka.tokenId,
+      donoPersonagemId: null,
+      forma: { tipo: 'raio', casas: 2 },
+      longe: false,
+      origem: { col: 0, row: 0, tamanho: 1 },
+      direcao: 'leste',
+      ateRodada: 9,
+      pegas: [{ quem: 'todos', selo: { nome: 'Toxina Cumulativa', turnos: 3, pilhas: 2 }, teste: { atributoId: 'resistencia', cd: { tipo: 'fixa', cd: 15 } } }],
+      dentro: [],
+    }
+    loja.setState({ cenas: { ...loja.getState().cenas, [CENA]: { ...cena(), turnos: { ...cena().turnos, zonas: [zona] } } } })
+    loja.getState().recalcularAuras(CENA)
+    const doBastiaoAgora = (cena().turnos.selos ?? []).filter((selo) => selo.tokenId === doBastiao.tokenId).map((selo) => selo.nome)
+    expect(doBastiaoAgora).toContain('Paralisado')
+    expect(doBastiaoAgora).not.toContain('Toxina Cumulativa')
+  })
+
   it('AGR nº 2: a Garra que o gatilho da Pegada põe tira pela Força de quem pôs a Pegada (o Brakka), em número', () => {
     const { loja, mesa, cena } = batalha([{ ficha: brakka.ficha, lado: 'a' }, { ficha: bastiao.ficha, lado: 'b' }], [GARRA, PEGADA])
     const doBastiao = cena().turnos.cartas.find((carta) => carta.nome === 'Bastião')?.tokenId ?? ''

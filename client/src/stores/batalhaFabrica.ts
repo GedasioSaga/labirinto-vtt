@@ -101,6 +101,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   const { mesaDoRpg, cenaDe, gravarCena, desfazerLinha } = nucleo
   const fatiaDasFormas = criarFormas(nucleo)
   const fatiaDosSelos = criarSelos(nucleo)
+  // L5d: a pega da aura e da zona que junta N pilhas estoura na hora, pela mesma regra da fatia dos selos.
+  nucleo.ligarOEstouroDasPilhas(fatiaDosSelos.estouroDasPilhas)
   const fatiaDoGolpe = criarGolpe(nucleo, fatiaDasFormas, fatiaDosSelos)
   const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos)
   const { prazosDaVez } = fatiaDaVez

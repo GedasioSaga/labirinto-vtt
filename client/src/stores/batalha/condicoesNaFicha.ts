@@ -20,7 +20,7 @@ import type { Reversao } from '../../lib/batalha/registro'
 import type { CartaDaOrdem } from '../../lib/batalha/turnos'
 import { novoIdDeSelo } from '../../lib/batalha/selos'
 import { condicaoDoCatalogo } from '../../lib/condicoes/catalogo'
-import { fimDaVezComGatilhos, type DisparoDoGatilho, type FimDaVezComGatilhos } from '../../lib/condicoes/gatilho'
+import { estourosNaFicha, fimDaVezComGatilhos, type DisparoDoGatilho, type FimDaVezComGatilhos } from '../../lib/condicoes/gatilho'
 import { comCondicoesNaFicha, condicoesDe, tirarNoFimDaBatalha, type CondicoesQueAcabaram } from '../../lib/condicoes/naFicha'
 import type { CondicaoNaFicha } from '../../lib/itens/modelo'
 import type { Personagem } from '../../lib/personagem'
@@ -98,12 +98,24 @@ export function espelhoNaHora(mesa: MesaDaBatalha, sceneKey: string, selos: read
   return novos === null ? null : { selos: novos, partes: partesDosEspelhos(selos, novos) }
 }
 
-/** O ACERTO do item põe as condições dele na ficha do alvo. `null` = a mesa não guarda condição na ficha, ou nada entrou. */
-export function porCondicoesDoAcerto(mesa: MesaDaBatalha, personagemId: string, aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes' | 'origem'>): CondicoesMudadas | null {
+/**
+ * O ACERTO do item põe as condições dele na ficha do alvo. L5d ("Ficou da L5b" (b)): a que juntou N pilhas estoura NA
+ * HORA (`estourosNaFicha`); o dano e a cura do estouro vão para a vida por quem chama. `null` = a mesa não guarda
+ * condição na ficha, ou nada entrou.
+ */
+export function porCondicoesDoAcerto(mesa: MesaDaBatalha, personagemId: string, aoAcertar: Pick<AoAcertarDoGolpe, 'condicoes' | 'origem'>): FimDaVezNaMesa | null {
   const lerCriadas = mesa.condicoesCriadas
   if (lerCriadas === undefined || aoAcertar.condicoes.length === 0) return null
   const criadas = lerCriadas()
-  return mudarCondicoes(mesa, personagemId, (atual) => ({ personagem: fichaComAsCondicoesDoAcerto(atual, aoAcertar, criadas), acabaram: [] }))
+  // A conta é feita dentro da gravação da mesa (sobre a ficha de agora); a caixa traz o estouro para fora.
+  const caixa: { estouros?: ReturnType<typeof estourosNaFicha> } = {}
+  const mudou = mudarCondicoes(mesa, personagemId, (atual) => {
+    const estouros = estourosNaFicha(fichaComAsCondicoesDoAcerto(atual, aoAcertar, criadas), criadas)
+    caixa.estouros = estouros
+    return { personagem: estouros.personagem, acabaram: [] }
+  })
+  if (mudou === null) return null
+  return { ...mudou, disparos: caixa.estouros?.disparos ?? [], dano: caixa.estouros?.dano ?? 0, cura: caixa.estouros?.cura ?? 0 }
 }
 
 /** O fim da vez na mesa: o que mudou nas condições e o que os gatilhos dispararam (o dano e a cura vão para a vida por quem chama). */

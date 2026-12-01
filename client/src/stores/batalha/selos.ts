@@ -54,6 +54,7 @@ import { estourosDasPilhas, pedidoDaPecaDoGatilho, textoDoEstouro } from '../../
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
+import { textoDoDisparo } from '../../lib/condicoes/gatilho'
 import type { BatalhaState } from './tipos'
 import { comMudanca, MESTRE, type EfeitoNovo, nomeDoTokenNa, personagemDoTokenNa, quemNaFicha } from './cena'
 import { mexerNaFicha, reversaoDaFicha, tirarPastilhasNaMesa } from './naMesa'
@@ -137,7 +138,7 @@ export function comPilhasDaMesa(
 }
 
 /** A entrada do selo como a store a grava: os selos de agora e a parte do Desfazer (o selo novo e os que o contra apagou, ou o de antes renovado). Não entrou = `null`. */
-function selosDaEntrada(entrada: EntradaDoSelo): { selos: SeloDaBatalha[]; parte: Reversao; trocados?: SeloDaBatalha[] } | null {
+export function selosDaEntrada(entrada: EntradaDoSelo): { selos: SeloDaBatalha[]; parte: Reversao; trocados?: SeloDaBatalha[] } | null {
   switch (entrada.tipo) {
     case 'entrou': {
       const doSelo: Reversao = { tipo: 'selo', seloId: entrada.selo.id, antes: null }
@@ -437,6 +438,19 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     if (naFicha !== null) {
       partes.push(naFicha.parte)
       notas.push(`${aoAcertar.condicoes.map((condicao) => condicao.nome).join(', ')} na ficha`)
+      // L5d ("Ficou da L5b" (b)): a condição que juntou N pilhas na ficha estourou agora; o dano e a cura dela na vida, com o Desfazer da linha.
+      const { personagemId } = alvo
+      if (naFicha.disparos.length > 0 && personagemId !== null) {
+        const nome = nomeDoTokenNa(turnos, mesa.personagens())(alvo.tokenId)
+        notas.push(...naFicha.disparos.map((disparo) => textoDoDisparo(disparo, nome)))
+        // Um de cada vez: o ajuste da vida é o valor final, e a cura lê a vida depois do dano.
+        const naVida = (ajustes: (atual: Personagem, sistema: SistemaDeRpg) => ReturnType<typeof ajustesDoDano>): void => {
+          const feitas = mexerNaFicha(mesa, personagemId, ajustes, quemNaFicha(MESTRE))
+          if (feitas !== null && feitas !== 'recusada') partes.push(...reversaoDaFicha(personagemId, feitas))
+        }
+        if (naFicha.dano > 0) naVida((atual, sistema) => ajustesDoDano(atual, sistema, naFicha.dano, true))
+        if (naFicha.cura > 0) naVida((atual, sistema) => ajustesDaCura(atual, sistema, naFicha.cura))
+      }
       const espelho = alvo.personagemId === null ? null : espelhoNaHora(mesa, sceneKey, selos, alvo.tokenId, alvo.personagemId, turnos.rodada)
       if (espelho !== null) {
         partes.push(...espelho.partes)

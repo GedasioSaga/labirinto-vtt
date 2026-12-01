@@ -43,7 +43,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { DependenciasDaBatalha, BatalhaDaCena, BatalhaState } from './tipos'
 import { comAVezDeAgora } from '../../lib/batalha/requisitos/ajuda'
 import { type EfeitoNovo, type FichasDaMesa, fichasDaMesa, type LinhaNova, comMudanca, comEfeitos, nomeDoTokenNa, nomeDoBandoNa, linhaAtualizada, personagemDoTokenNa, MESTRE, quemNaFicha } from './cena'
-import { criarSeloComACondicao, pedidoComACondicao } from './selos'
+import { comPilhasDaMesa, criarSeloComACondicao, pedidoComACondicao, selosDaEntrada } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
 import { mexerNaFicha, reversaoDaFicha } from './naMesa'
@@ -52,6 +52,14 @@ import { formaPeloNome } from '../../lib/batalha/transformacao'
 
 /** L5 (GAT): a marca do evento que veio de um golpe fora da vez (o literal `true`, sem conversão). */
 const FORA_DA_VEZ: { foraDaVez: true } = { foraDaVez: true }
+
+/** L5d: o `estouroDasPilhas` da fatia dos selos, como o núcleo o chama (a pega da aura e da zona). */
+export type EstouroDasPilhasNoNucleo = (
+  turnos: TurnosDaCena,
+  selos: readonly SeloDaBatalha[],
+  onde: { tokenId: string; personagemId: string | null },
+  autor: AutorDaAcao,
+) => { selos: SeloDaBatalha[]; partes: Reversao[]; notas: string[] } | null
 
 /** REQUISITOS B3: um golpe que a linha lançou (`antes` `null`) ou resolveu (alvo a alvo), para o rastro de quem atacou. */
 export interface GolpeNaLinha {
@@ -156,6 +164,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       partes.push({ tipo: 'selo', seloId: novo.id, antes: null }, ...entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado })))
       textos.push(`Aura de ${nomeDe(pega.portadorTokenId)}: ${nomeDe(pega.tokenId)} ganhou ${novo.nome}`)
       tokenIds.add(pega.tokenId)
+      // L5d ("Ficou da L5b" (a)), decisão do Claude: a pega da aura não soma pilha (sai junto da aura; somada num selo de
+      // outra fonte, a pilha ficaria depois de sair do raio) nem estoura aqui: com o "some", ela entraria de novo na
+      // gravação seguinte e estouraria a cada gravação. Segue estourando no fim da vez de quem tem (`gatilhosDaVez`).
     }
     if (textos.length === 0) return cena
     const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
@@ -198,6 +209,8 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       partes.push({ tipo: 'selo', seloId: novo.id, antes: null }, ...entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado })))
       textos.push(`${zona.nome}: ${nomeDe(tokenId)} está na zona e ganhou ${novo.nome}`)
       tokenIds.add(tokenId)
+      // L5d: como a da aura (decisão do Claude), a pega sem teste não soma pilha nem estoura aqui (entraria de novo a cada
+      // gravação depois do "some"); a com teste é um selo comum e estoura na hora (`pegaTestada`).
     }
     if (textos.length === 0) return cena
     const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
@@ -281,12 +294,27 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     if (!rolado.pegou) return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, não pegou` }
     const pedido = pedidoComACondicao(pega.selo, criadas, zona.donoPersonagemId)
     const novo = criarSelo(ficha.tokenId, { ...pedido, natureza: pedido.regras?.tipo === 'positiva' ? 'buff' : 'debuff' }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: zona.nome })
-    const entrada = entradaDoSelo(turnos.selos, novo)
+    // L5d ("Ficou da L5b" (a)): a pega com teste é um selo comum pelos turnos dela: soma pilha como o golpe (`comPilhasDaMesa`) e estoura na hora.
+    const gravada = selosDaEntrada(entradaDoSelo(turnos.selos, novo, { comPilhas: comPilhasDaMesa(criadas) }))
     const turnosDoSelo = pega.selo.turnos === null ? '' : ` (${pega.selo.turnos} ${pega.selo.turnos === 1 ? 'turno' : 'turnos'})`
-    if (entrada.tipo !== 'entrou') return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, ${novo.nome} não pegou (barrada)` }
-    const partes: Reversao[] = [{ tipo: 'selo', seloId: novo.id, antes: null }, ...entrada.apagados.map((apagado): Reversao => ({ tipo: 'selo', seloId: apagado.id, antes: apagado }))]
-    return { selos: entrada.selos, partes, texto: `${rolado.texto}, ${novo.nome}${turnosDoSelo}` }
+    if (gravada === null) return { selos: turnos.selos ?? [], partes: [], texto: `${rolado.texto}, ${novo.nome} não pegou (barrada)` }
+    const estouro = estouroNaPega(turnos, gravada.selos, ficha.tokenId)
+    const texto = `${rolado.texto}, ${novo.nome}${turnosDoSelo}`
+    if (estouro === null) return { selos: gravada.selos, partes: [gravada.parte], texto }
+    return { selos: estouro.selos, partes: [gravada.parte, ...estouro.partes], texto: `${texto} (${estouro.notas.join('; ')})` }
   }
+
+  /**
+   * L5d ("Ficou da L5b" (a)): o estouro das pilhas mora na fatia dos selos, que nasce depois do núcleo; a fábrica o liga
+   * aqui (`ligarOEstouroDasPilhas`), como a vez já o recebe. Antes de ligar: nada estoura.
+   */
+  let estouroDasPilhas: EstouroDasPilhasNoNucleo = () => null
+  const ligarOEstouroDasPilhas = (estouro: EstouroDasPilhasNoNucleo): void => {
+    estouroDasPilhas = estouro
+  }
+  /** A pega da aura ou da zona que juntou N pilhas em `tokenId` estoura NA HORA (as peças, o "some" ou "continua"), pelo mestre. */
+  const estouroNaPega = (turnos: TurnosDaCena, selos: readonly SeloDaBatalha[], tokenId: string): ReturnType<EstouroDasPilhasNoNucleo> =>
+    estouroDasPilhas({ ...turnos, selos: [...selos] }, selos, { tokenId, personagemId: personagemDoTokenNa(turnos)(tokenId) ?? null }, MESTRE)
 
   /**
    * Kit magnético (E4): a Zona do golpe nasce quando ele sai: no chão (na pegada de quem usou, ou no centro escolhido) ou
@@ -921,7 +949,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo }
 }
 
 /** O que `criarNucleo` devolve. */
