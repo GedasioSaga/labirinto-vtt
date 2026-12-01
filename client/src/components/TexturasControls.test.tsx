@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { FORCA_PADRAO, TAMANHO_DO_PINCEL_PADRAO } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
+import { agruparPorForma, listarTexturas } from '../texturas/catalogo'
 import { TexturasControls } from './TexturasControls'
 
 /*
@@ -44,6 +45,16 @@ function radios(nome: string): HTMLButtonElement[] {
   return Array.from(grupo(nome)?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])
 }
 
+/** O índice do cartão pelo nome: o lote novo da frente de arte não desloca o passo do teste. */
+function indice(nome: string): number {
+  return radios('Textura').findIndex((b) => b.textContent === nome)
+}
+
+/** A textura que o último cartão escolhe na primeira vez (a primeira forma dele). */
+function ultimaDaBiblioteca(): string | undefined {
+  return agruparPorForma(listarTexturas()).at(-1)?.formas[0]?.id
+}
+
 function botao(texto: string): HTMLButtonElement | undefined {
   return Array.from(palco.querySelectorAll('button')).find((b) => b.textContent === texto)
 }
@@ -52,10 +63,14 @@ describe('TexturasControls', () => {
   it('mostra a biblioteca inteira, com a escolhida marcada, e um só ponto de Tab no grupo', () => {
     montar()
     const opcoes = radios('Textura')
-    // O Cascalho (CHÃO E CAMINHO, 12/11/2026, `b5c3469d`) também se vende nas Texturas, depois da Terra; os três
-    // cartões de 14/11/2026 (madeira, pedra, base militar) e, depois deles, os do lote das referências (ae53649d): os
-    // Pisos de cerâmica, o Linóleo verde e a Rua de tijolos.
-    expect(opcoes.map((b) => b.textContent)).toEqual(['Areia', 'Duna', 'Campo', 'Floresta', 'Bosque', 'Pinheiros', 'Chão de floresta', 'Pântano', 'Terra', 'Cascalho', 'Serra', 'Neve', 'Convés', 'Lajotas de pedra', 'Calçamento', 'Chão de metal', 'Pisos de madeira', 'Pisos de pedra', 'Base militar', 'Pisos de cerâmica', 'Linóleo verde', 'Rua de tijolos'])
+    // L11 (01/12/2026): um cartão por textura sozinha ou por grupo de formas, na ordem do catálogo. A lista vem do
+    // catálogo (`agruparPorForma`), não escrita aqui: cada lote de chão da frente de arte (L07 a L12) quebrava este teste.
+    const cartoes = agruparPorForma(listarTexturas()).map((grupo) => grupo.nome)
+    expect(opcoes.map((b) => b.textContent)).toEqual(cartoes)
+    // Os de antes seguem na ordem: o Cascalho depois da Terra (12/11), os de 14/11 e o lote das referências (ae53649d).
+    expect(cartoes.slice(0, 3)).toEqual(['Areia', 'Duna', 'Campo'])
+    const ordem = ['Terra', 'Cascalho', 'Lajotas de pedra', 'Pisos de madeira', 'Pisos de pedra', 'Base militar', 'Pisos de cerâmica', 'Linóleo verde', 'Rua de tijolos']
+    expect(ordem.map((nome) => cartoes.indexOf(nome)).every((indice, i, todos) => indice >= 0 && (i === 0 || indice > todos[i - 1]))).toBe(true)
     expect(opcoes.filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent)).toEqual(['Floresta'])
     expect(opcoes.filter((b) => b.tabIndex === 0)).toHaveLength(1)
   })
@@ -67,12 +82,14 @@ describe('TexturasControls', () => {
     act(() => radios('Textura')[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
     expect(useMapStore.getState().texturaEscolhida).toBe('floresta')
     act(() => radios('Textura')[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
-    // O último cartão é a Rua de tijolos (lote das referências, ae53649d), de uma forma só.
-    expect(useMapStore.getState().texturaEscolhida).toBe('rua-de-tijolos')
-    expect(document.activeElement?.textContent).toBe('Rua de tijolos')
-    // Dois para trás, os Pisos de cerâmica têm formas: a seta escolhe a primeira (Azulejo verde), sem abrir o painel.
-    act(() => radios('Textura')[20].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
-    act(() => radios('Textura')[19].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
+    // O End vai ao último cartão do catálogo (o lote de chão mais novo da frente de arte).
+    expect(useMapStore.getState().texturaEscolhida).toBe(ultimaDaBiblioteca())
+    expect(document.activeElement).toBe(radios('Textura').at(-1))
+    // Dois para trás da Rua de tijolos (lote das referências, ae53649d), os Pisos de cerâmica têm formas: a seta escolhe
+    // a primeira (Azulejo verde), sem abrir o painel. A seta anda a partir do cartão escolhido: o clique o põe ali.
+    act(() => radios('Textura')[indice('Rua de tijolos')].click())
+    act(() => radios('Textura')[indice('Rua de tijolos')].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
+    act(() => radios('Textura')[indice('Linóleo verde')].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
     expect(useMapStore.getState().texturaEscolhida).toBe('azulejo-verde')
     expect(document.activeElement?.textContent).toBe('Pisos de cerâmica')
     expect(palco.querySelector('[role="dialog"]')).toBeNull()
@@ -118,7 +135,7 @@ describe('TexturasControls', () => {
     expect(useMapStore.getState().map.texturas).toBeUndefined()
   })
 
-  describe('formas de uma textura (Lajotas: Clara | Escura)', () => {
+  describe('formas de uma textura (Lajotas: Clara | Escura | Masmorra)', () => {
     const cartao = () => radios('Textura').find((b) => b.textContent === 'Lajotas de pedra')
     /** O painel de formas aberto (o que está saindo, no movimento de fechar, não conta). */
     const painel = () => palco.querySelector<HTMLElement>('[role="dialog"]:not([data-movimento="fechando"])')
@@ -133,8 +150,9 @@ describe('TexturasControls', () => {
       act(() => cartao()?.click())
       expect(useMapStore.getState().texturaEscolhida).toBe('lajotas')
       expect(painel()?.getAttribute('aria-label')).toBe('Formas de Lajotas de pedra')
-      expect(formas().map((b) => b.textContent)).toEqual(['Clara', 'Escura'])
-      expect(formas().map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false'])
+      // A Masmorra (piso-de-masmorra) entrou no grupo das Lajotas pela frente de arte.
+      expect(formas().map((b) => b.textContent)).toEqual(['Clara', 'Escura', 'Masmorra'])
+      expect(formas().map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false'])
       expect(document.activeElement).toBe(formas()[0])
     })
 
@@ -164,7 +182,7 @@ describe('TexturasControls', () => {
       tecla(formas()[0], 'ArrowRight')
       expect(useMapStore.getState().texturaEscolhida).toBe('lajotas-escuras')
       expect(document.activeElement).toBe(formas()[1])
-      expect(formas().map((b) => b.tabIndex)).toEqual([-1, 0])
+      expect(formas().map((b) => b.tabIndex)).toEqual([-1, 0, -1])
       tecla(formas()[1], 'Home')
       expect(useMapStore.getState().texturaEscolhida).toBe('lajotas')
       expect(document.activeElement).toBe(formas()[0])
@@ -180,7 +198,7 @@ describe('TexturasControls', () => {
       expect(useMapStore.getState().texturaEscolhida).toBe('areia')
       act(() => cartao()?.click())
       expect(useMapStore.getState().texturaEscolhida).toBe('lajotas-escuras')
-      expect(formas().map((b) => b.getAttribute('aria-checked'))).toEqual(['false', 'true'])
+      expect(formas().map((b) => b.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
     })
 
     it('textura sem forma não abre painel', () => {
@@ -209,25 +227,26 @@ describe('TexturasControls', () => {
       tecla(cartao(), 'Home')
       expect(useMapStore.getState().texturaEscolhida).toBe('areia')
       tecla(radios('Textura')[0], 'End')
-      expect(useMapStore.getState().texturaEscolhida).toBe('rua-de-tijolos')
-      // De volta pelos cartões do lote das referências, pelos de 14/11/2026 e pelo Chão de metal: cada um com formas
-      // escolhe a primeira.
-      tecla(radios('Textura')[20], 'ArrowLeft')
+      expect(useMapStore.getState().texturaEscolhida).toBe(ultimaDaBiblioteca())
+      // De volta da Rua de tijolos pelos cartões do lote das referências, pelos de 14/11/2026 e pelo Chão de metal: cada
+      // um com formas escolhe a primeira. A seta anda a partir do cartão escolhido: o clique o põe na Rua de tijolos.
+      act(() => radios('Textura')[indice('Rua de tijolos')].click())
+      tecla(radios('Textura')[indice('Rua de tijolos')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('linoleo-verde')
-      tecla(radios('Textura')[19], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Linóleo verde')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('azulejo-verde')
-      tecla(radios('Textura')[18], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Pisos de cerâmica')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('concreto')
-      tecla(radios('Textura')[17], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Base militar')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('paralelepipedo')
-      tecla(radios('Textura')[16], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Pisos de pedra')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('assoalho-claro')
-      tecla(radios('Textura')[15], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Pisos de madeira')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('chao-de-metal')
-      tecla(radios('Textura')[14], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Chão de metal')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('calcamento')
       // Um cartão para trás, as Lajotas: a forma de agora, sem abrir o painel.
-      tecla(radios('Textura')[13], 'ArrowLeft')
+      tecla(radios('Textura')[indice('Calçamento')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('lajotas-escuras')
       expect(palco.querySelector('[role="dialog"]')).toBeNull()
     })
