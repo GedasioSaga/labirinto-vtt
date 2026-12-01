@@ -1073,6 +1073,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     começar pela "Ficou da B1" (a), como escrito acima.
   - (h) dono quem fizer a L6e (j): regravar `personas6x6` e `personas6x6Mapa` do `lutaAutomatica.igual.test.ts` com o porquê
     (o do mapa muda pela B7c (b) e (b2), acima).
+    **FEITA em 01/12 (`e93bc6860`).** A origem do `personas6x6` é `36c9d873d` (L5e GUA (h): o dano da guarda tira de quem
+    a pôs o selo que sai com dano), regra nova decidida, não defeito; achada por bisseção (detalhe na L6d (j) do plano do
+    laboratório). O do mapa: `36c9d873d` (`d0f6aa0a…`), `818d05834` B7c (b) (`3c6b16ed…`) e `242122a47` B7c (b2)
+    (`6a694562…`, o gravado). O teste ficou "2 passed" na main.
   - (i) dono `programador-frontend`, na L7: as casas da Muralha como parede no `movimentoDoRobo` (a L7 cria a Muralha).
     **FEITA na L7b-muralha (01/12, `bbd2c2523`):** `COBERTURA_DA_MURALHA`, o caso `roboDoMapa.test.ts` (9); detalhe no PLANO
     do laboratório, §6 L7, "MUR FEITA".

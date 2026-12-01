@@ -2297,6 +2297,12 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     v4: o mesmo hash de antes") está vermelho na árvore de agora, também com a regra da L6d desligada (rodado à parte,
     "1 failed", 66 s): o hash gravado em `b2b0eda5a` não bate mais; suspeita, os commits da T0 e da L5e
     (`4efeea709` a `891c6b133`), que mudam a luta; achar qual (rodar o teste em cada um) e regravar o hash com o porquê.
+    **(j) FEITA em 01/12 (`e93bc6860`), era mudança de regra decidida, não defeito.** Bisseção numa worktree limpa
+    (verde em `4efeea709`, `78e44128f` e `de0195a2b`; vermelho em `36c9d873d`): o culpado é `36c9d873d`, a GUA (h) da L5e,
+    que passa o dano da guarda em quem a pôs (o Bastião) pelo `saidasDoDano` (`stores/batalha/golpe.ts`, `acertoComAGuarda`).
+    Prova: com só essa linha trocada por "sem saídas", o hash volta a `03312af8…`; o efeito "dano" novo não mexe no hash.
+    Regravados `personas6x6` (`08fd8f18…`) e `personas6x6Mapa` (`6a694562…`; muda também pela B7c (b) `818d05834` e (b2)
+    `242122a47`, de propósito). Depois: "2 passed" na main.
     (k) `stores/tentativasNasFechadurasStore.test.ts` (2 vermelhos, "expected [] to deeply equal [ 2 ]") é da frente das
     fechaduras, que roda agora; avisar a ela. (l) `stores/gridSubscription.test.ts` e `stores/mapClipboard.test.ts`
     seguem vermelhos (já escritos na B5 do balanceador).
