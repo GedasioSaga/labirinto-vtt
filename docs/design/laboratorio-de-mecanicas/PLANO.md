@@ -2485,6 +2485,15 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
         não conta a Muralha, no mestre (`PixiCanvas.tsx`) nem no jogador: a casa de pedra dentro do alcance aparece como
         alcançável, embora o host e a prévia a recusem. Conserto: passar as casas da Muralha ao `criarCalculoDoAlcance`
         (somar `paredesDaMuralha` às paredes, como `previaDoPasso.ts`) e na chave do cache.
+        **FEITO (01/12/2026, `programador-frontend`, commit `c2f6acee1`):** `criarCalculoDoAlcance` recebe as Muralhas
+        (4º argumento, como a prévia) e soma `paredesDaMuralha` às paredes; as casas entram na chave do cache pelo valor
+        (o mestre tira uma lista nova das zonas a cada desenho), e a Muralha que acaba devolve o alcance. Mestre:
+        `muralhasDasZonas` da cena aberta (`PixiCanvas.tsx`, `redesenharAlcance`, que já roda a cada mudança das cenas);
+        jogador: as `muralhas` do host (`sincronizarChaoDaBatalha` em `PlayerView.tsx`; o efeito da vez também roda quando
+        elas mudam). Testes (`lib/batalha/alcanceNoCampo.test.ts`, 2), vermelhos antes: "a casa de pedra não é
+        alcançável: expected true to be false" (:37) e "expected true to be false" (:47, a Muralha que acaba); verdes
+        depois, com `muralhaNoMapa` (8 testes); `tsc` do client exit 0. A jornada
+        `e2e/lab-l7-muralha-no-mapa-da-aventura.spec.ts` não ganhou asserção: a tela não escreve atributo do alcance.
   - (i) O robô ainda não ergue a Muralha (linha `ergue`); a nota do golpe sem alvo diz "usa Muralha de Pedra em Geomante da
     Muralha: sem reação" (o texto de toda área sem alvo, visto no print L7-02).
   - (j) Não rodado nesta parte: a suíte inteira. Rodados: `arenaComoMesa`, `roboDoMapa`, `coberturaDoRobo` e as pastas
