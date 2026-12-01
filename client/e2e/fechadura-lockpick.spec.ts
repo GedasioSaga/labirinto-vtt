@@ -290,3 +290,82 @@ test('provas do lock pick: travada em tempo real, folha de contato e prints de l
     await grafico.close()
   }
 })
+
+/**
+ * G3b: O TREMOR MEDIDO NO NAVEGADOR (antes só no modelo do WAAPI, `fechaduras/tremor.test.ts`). O estalo treme o corpo
+ * da fechadura (1,5 px, 140 ms) e o escorregão treme a gazua (3 px, 140 ms). Só para a medida, as animações novas
+ * nascem pausadas e cada instante é posto à mão (o WAAPI corre no relógio de verdade, fora do `clock` do Playwright);
+ * mede-se o lado da caixa do desenho a cada instante. Grava `tremor-do-estalo.json` e a folha `folha-do-tremor.png`.
+ */
+test('provas do lock pick: o tremor do estalo e do escorregão medidos no navegador, com folha de contato (LAB_FOLHA=1)', async ({ page: mestre, browser, baseURL, context }) => {
+  test.skip(process.env.LAB_FOLHA !== '1', 'só com LAB_FOLHA=1: grava as provas em docs/design/fechaduras/lockpick/provas')
+  test.setTimeout(300_000)
+  const jogadora = await biaNaPorta(mestre, browser, baseURL, 'LOCK03', 'normal')
+  const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
+  await expect(tentarAbrir).toBeVisible({ timeout: ESPERA })
+  await jogadora.clock.install()
+  await jogadora.clock.pauseAt((await jogadora.evaluate(() => Date.now())) + 200)
+  await tentarAbrir.click()
+  await jogadora.clock.runFor(400)
+  const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
+  const segure = moldura.getByRole('button', { name: 'Segure para erguer o pino' })
+  const solte = moldura.getByRole('button', { name: 'Solte!' })
+  await expect(segure).toBeVisible()
+  await jogadora.evaluate(() => {
+    const original = Element.prototype.animate
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+      const animacao = original.apply(this, args)
+      animacao.pause()
+      return animacao
+    }
+  })
+  const INSTANTES = [0, 12, 23, 35, 47, 70, 93, 117, 140]
+  const quadros: { png: Foto; rotulo: string }[] = []
+  /** Põe as animações no instante e mede quanto o desenho andou de lado (px de tela). */
+  async function medirTremor(alvo: Locator, nome: string): Promise<{ ms: number; dx: number }[]> {
+    const medida: { ms: number; dx: number }[] = []
+    let parado: number | null = null
+    for (const ms of [...INSTANTES, 400]) {
+      await jogadora.evaluate((instante) => {
+        for (const animacao of document.getAnimations()) {
+          animacao.pause()
+          animacao.currentTime = instante
+        }
+      }, ms)
+      const x = (await alvo.boundingBox())?.x ?? Number.NaN
+      parado ??= x
+      medida.push({ ms, dx: Math.round((x - parado) * 100) / 100 })
+      if (ms !== 400 && quadros.length < 16) quadros.push({ png: await moldura.screenshot({ animations: 'allow' }), rotulo: `${nome} · ${ms} ms` })
+    }
+    // O tremor medido sai de cena: o próximo instante posto à mão mexe só o tremor seguinte.
+    await jogadora.evaluate(() => {
+      for (const animacao of document.getAnimations()) animacao.cancel()
+    })
+    return medida
+  }
+  // O estalo: segura até "Solte!" (o relógio da página anda em passos de 40 ms).
+  await segure.hover()
+  await jogadora.mouse.down()
+  for (let i = 0; i < 60 && !(await solte.isVisible()); i++) await jogadora.clock.runFor(40)
+  await expect(solte).toBeVisible()
+  const estalo = await medirTremor(moldura.locator('.lp-corpo'), 'estalo')
+  // O escorregão: segue segurando além do ponto até o pino cair.
+  for (let i = 0; i < 40 && (await solte.isVisible()); i++) await jogadora.clock.runFor(40)
+  const escorregao = await medirTremor(moldura.locator('.lp-gazua__haste'), 'escorregão')
+  await jogadora.mouse.up()
+  writeFileSync(`${PROVAS}/tremor-do-estalo.json`, `${JSON.stringify({ instantesMs: INSTANTES, estalo, escorregao }, null, 2)}\n`)
+  await gravarFolha(context, quadros, `${PROVAS}/folha-do-tremor.png`)
+  for (const [nome, medida, nominal] of [['estalo', estalo, 1.5], ['escorregão', escorregao, 3]] as const) {
+    const pico = Math.max(...medida.map((q) => Math.abs(q.dx)))
+    const texto = `${nome}: ${JSON.stringify(medida)}`
+    // Mexe de verdade (pelo menos metade do nominal, na escala do desenho) e volta ao lugar no fim.
+    expect(pico, texto).toBeGreaterThanOrEqual(nominal / 2)
+    expect(medida[medida.length - 1].dx, texto).toBe(0)
+    // Sem o vai e volta espremido no começo (o defeito do ease-out na animação inteira): na metade do 1º trecho
+    // (23 ms de 46,7) o desenho está entre 25% e 85% do 1º extremo (47 ms).
+    const meio = Math.abs(medida.find((q) => q.ms === 23)?.dx ?? 0)
+    const extremo = Math.abs(medida.find((q) => q.ms === 47)?.dx ?? Number.NaN)
+    expect(meio / extremo, texto).toBeGreaterThan(0.25)
+    expect(meio / extremo, texto).toBeLessThan(0.85)
+  }
+})
