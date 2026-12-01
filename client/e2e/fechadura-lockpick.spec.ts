@@ -300,6 +300,8 @@ test('provas do lock pick: travada em tempo real, folha de contato e prints de l
 test('provas do lock pick: o tremor do estalo e do escorregão medidos no navegador, com folha de contato (LAB_FOLHA=1)', async ({ page: mestre, browser, baseURL, context }) => {
   test.skip(process.env.LAB_FOLHA !== '1', 'só com LAB_FOLHA=1: grava as provas em docs/design/fechaduras/lockpick/provas')
   test.setTimeout(300_000)
+  // `LAB_PROVAS` desvia o json e a folha para outra pasta: rodar a prova (a vermelha, por exemplo) sem regravar as do plano.
+  const destino = process.env.LAB_PROVAS ?? PROVAS
   const jogadora = await biaNaPorta(mestre, browser, baseURL, 'LOCK03', 'normal')
   const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
   await expect(tentarAbrir).toBeVisible({ timeout: ESPERA })
@@ -353,8 +355,8 @@ test('provas do lock pick: o tremor do estalo e do escorregão medidos no navega
   for (let i = 0; i < 40 && (await solte.isVisible()); i++) await jogadora.clock.runFor(40)
   const escorregao = await medirTremor(moldura.locator('.lp-gazua__haste'), 'escorregão')
   await jogadora.mouse.up()
-  writeFileSync(`${PROVAS}/tremor-do-estalo.json`, `${JSON.stringify({ instantesMs: INSTANTES, estalo, escorregao }, null, 2)}\n`)
-  await gravarFolha(context, quadros, `${PROVAS}/folha-do-tremor.png`)
+  writeFileSync(`${destino}/tremor-do-estalo.json`, `${JSON.stringify({ instantesMs: INSTANTES, estalo, escorregao }, null, 2)}\n`)
+  await gravarFolha(context, quadros, `${destino}/folha-do-tremor.png`)
   for (const [nome, medida, nominal] of [['estalo', estalo, 1.5], ['escorregão', escorregao, 3]] as const) {
     const pico = Math.max(...medida.map((q) => Math.abs(q.dx)))
     const texto = `${nome}: ${JSON.stringify(medida)}`
