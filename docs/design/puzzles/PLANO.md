@@ -547,7 +547,7 @@ O desenho já resolve: o mapa guarda só `midia:<id>`, e a imagem vai para `<app
 
 ---
 
-## Estátuas no mapa (01/12) — FEITA (a animação do empurrão ficou, ver "O que ficou")
+## Estátuas no mapa (01/12) — FEITA (o deslize, o som e as provas do jogo em 8c3fb4f94; ver "O deslize e o som")
 
 Pedido de 19/11 ("as estátuas no mapa"); pedido literal de 01/12: "Pronto trabalhe no 2 e no 3, respondendo as perguntas, eu gostei de tudo." Commits: **0aaee09bf** (a mecânica, o host, a barra da jogadora e a ficha do mestre) e **a04f64a01** (a jornada só de cliques, os prints, e a sala da tela que sai da ficha e do painel quando a galeria é no mapa).
 
@@ -571,11 +571,28 @@ Pedido de 19/11 ("as estátuas no mapa"); pedido literal de 01/12: "Pronto traba
 6. O selo do desafio de uma galeria no mapa não abre tela: entrar nele responde "Estas estátuas estão no mapa: encoste numa delas e empurre.".
 7. Não entra no balanceador: é puzzle, não mecânica de batalha (o balanceador é da trilha das mecânicas).
 
+**O deslize e o som (01/12, segunda etapa).** Pedido do orquestrador depois da auditoria (sobras (a), (b), (3), (d), (4)). Commit: **8c3fb4f94** (o código e as provas; este registro vai no commit de docs logo depois).
+- O que a jogadora vê: a estátua empurrada (ou puxada) desliza 240 ms até a casa nova, na curva de pedra pesada `cubic-bezier(0.77, 0, 0.175, 1)` (custa a sair e assenta firme, sem passar do ponto), e a ficha dela anda junto, na mesma curva e no mesmo relógio (fica uma casa atrás o caminho todo). Com movimento reduzido, pula como antes. Um segundo empurrão no meio emenda de onde a estátua está, em velocidade constante. No mestre, só o empurrão da jogadora desliza (marca `comEmpurraoRemoto` em `lib/movimentoRemoto.ts`, aplicada por `net/playerChanges.ts`); a estátua que o mestre arrasta pula.
+- O que ela ouve: o arrasto da pedra da tela (`somDasEstatuas.ts`, "arrasta") a cada passo de uma casa e, quando a estátua assenta numa marca, o clique da marca 0,24 s depois (`tocarEmpurraoNoMapa`); "travou" na recusa e "abriu" 690 ms depois do resolvido (`EmpurrarEstatua.tsx`). O mestre não ouve.
+- Custo: parado, nada roda por quadro; o relógio do Pixi entra no começo do deslize e sai no fim. Por quadro, só a posição de um nó muda (`player/estatuasDeslizando.ts` no jogador; `drawProps.deslocar` no mestre). Na chegada, o jogador refaz a camada dos objetos uma vez.
+- A regra pura mora em `puzzles/estatuas/deslizeDaEstatua.ts` (quem andou uma casa, onde está a cada instante, qual ficha acompanha).
+
+**Provas do deslize e do som** (regra de teste de jogos, camadas 2 a 5).
+- Gráfico do movimento (teste de unidade, `deslizeDaEstatua.test.ts`, 2 testes): a posição a cada 0,1 s e a 60 Hz; sai da casa velha, nunca volta, nunca passa da nova e chega em <= 250 ms; só o passo de uma casa de lado desliza; a ficha fica a uma casa da estátua em todo quadro. Vermelho com o deslize desligado: `AssertionError: expected [] to deeply equal [ 'cavalo' ]` (deslizeDaEstatua.test.ts:19) e (:61).
+- No navegador (`client/e2e/estatuas-no-mapa-deslize.spec.ts`, Edge, relógio do Playwright parado e andando de 16 em 16 ms): 16 amostras da tela de verdade, x de 175 a 225 (1 ms: 175; 97 ms: 185; 193 ms: 223,6; último quadro andando aos 241 ms, parada na amostra seguinte). Gráfico em `docs/design/puzzles/provas/estatuas-no-mapa-grafico-do-movimento.json`; folha de contato de 16 quadros com o tempo embaixo em `docs/design/puzzles/provas/estatuas-no-mapa-folha-do-empurrao.png`.
+- Travada, 10 empurrões seguidos nas duas telas: jogadora p95 do quadro 8,5 ms (430 quadros), nenhuma tarefa longa; mestre p95 8,5 ms (364 quadros), 10 tarefas longas, a maior de 118 ms (< 200). Em `docs/design/puzzles/provas/estatuas-no-mapa-travada.json`.
+- Som renderizado offline (a mesma cadeia: ganho, abafador, saída), 2 s: com marca LUFS integrado -50,2, pico -32,4 dBTP; sem marca LUFS -54,3, pico -33,6 dBTP; 0 cortes, 0 cliques, sem silêncio no meio. Os `.wav`: `docs/design/puzzles/provas/estatuas-no-mapa-empurrao-na-marca.wav` e `-sem-marca.wav`; medidas em `estatuas-no-mapa-empurrao-medidas.json`. Medir não é ouvir: o nível é o do puzzle da tela, baixo; quem decide se está bom é o dono, ouvindo.
+- A jornada confere o passo de verdade: a tela do jogador escreve `data-casas-das-estatuas` (`estatua-cavalo@6,5`, coluna e linha contadas de 1) com a casa de cada estátua parada como a tela a desenha, e `estatuas-no-mapa.spec.ts` espera @6,5, @7,5 e @8,5. Vista VERMELHA com o empurrão desligado no host (`playerChanges.ts` aplicando sem `empurrao`): `Error: o 1º empurrão deveria levar a estátua da coluna 6 para a 7 … Expected pattern: /estatua-cavalo@7,5/ Received string: "estatua-cavalo@6,5"` (spec:117). Verde: 1 passed.
+- Barra "Empurrar": centrada no mapa à vista, não na janela (`--pp-painel-ocupa` em `empurrarEstatua.css`); print novo a 1280x800 `docs/qualidade-de-vida/depois/estatuas-02-empurrar-da-jogadora-1280.png` (a barra no meio do mapa, longe do painel). Os prints 01 e 03 foram refeitos na mesma rodada.
+- `client/e2e/lab-l7-muralha-no-mapa-da-aventura.spec.ts`: os 4 prints só saem com `LAB_PRINTS` (antes gravavam em `docs/qualidade-de-vida/depois` em toda rodada).
+- `tsc --noEmit` com zero erro em `client` e `client/tsconfig.e2e.json`.
+
 **O que ficou (com dono).**
-- (a) **A animação do empurrão (<= 250 ms) não foi feita**: a estátua e a ficha pulam para a casa nova nas duas telas. O desenho dos objetos é refeito inteiro por chave (`player/PlayerView.tsx:redrawPropsLayer` e `pixi/PixiCanvas.tsx`, arquivos quentes), e um deslize por quadro ali precisa medir o custo. Por isso também não rodaram o `review-animations` nem a medida do p95 do quadro e de tarefa longa >= 200 ms **durante o empurrão**. Dono: a próxima etapa de puzzles (designer), com a medida no Edge.
-- (b) O som do empurrão no mapa (o `somDasEstatuas.ts` da tela tem "arrasta", "marca" e "abriu") não está ligado na barra da jogadora. Dono: o mesmo da (a), junto da animação.
+- (a) FEITA em 8c3fb4f94 (ver "O deslize e o som"). Ficou: no mestre, a chama, a pintura e a estrela de um objeto não acompanham o deslize (a estátua não tem nenhum dos três); o mestre não ouve o empurrão. Dono: a próxima etapa de puzzles, se o dono pedir.
+- (a-antes) A animação do empurrão (<= 250 ms) não foi feita: a estátua e a ficha pulam para a casa nova nas duas telas. O desenho dos objetos é refeito inteiro por chave (`player/PlayerView.tsx:redrawPropsLayer` e `pixi/PixiCanvas.tsx`, arquivos quentes), e um deslize por quadro ali precisa medir o custo. Por isso também não rodaram o `review-animations` nem a medida do p95 do quadro e de tarefa longa >= 200 ms **durante o empurrão**. Dono: a próxima etapa de puzzles (designer), com a medida no Edge.
+- (b) FEITA em 8c3fb4f94: o arrasto, o clique da marca (só nas marcas do tipo placa de pressão), "travou" e "abriu". Antes: o som do empurrão no mapa (o `somDasEstatuas.ts` da tela tem "arrasta", "marca" e "abriu") não está ligado na barra da jogadora. Dono: o mesmo da (a), junto da animação.
 - (c) Estátua maior que uma casa (2x2) conta só a casa do centro na colisão com outras estátuas e nas marcas. Dono: a próxima etapa de puzzles, se o dono usar estátua grande.
-- (d) A barra "Empurrar" fica centrada na tela inteira, como os outros avisos do pé; com o painel lateral aberto ela encosta na borda dele (print 02). Dono: quem mexer na pilha do pé (`player/pilhaDoPe.ts`).
+- (d) FEITA em 8c3fb4f94 (`--pp-painel-ocupa`, print 02 novo). Antes: a barra "Empurrar" ficava centrada na tela inteira, como os outros avisos do pé; com o painel lateral aberto ela encosta na borda dele (print 02). Dono: quem mexer na pilha do pé (`player/pilhaDoPe.ts`).
 - (e) "Pôr as estátuas no começo" grava um passo do Ctrl+Z do mapa por estátua (até 4). Dono: a próxima etapa de puzzles.
 - (f) Não há "Recomeçar" para a jogadora no mapa (a estátua presa num canto só volta pelo mestre). Dono: o dono decide se quer (no RE não há).
 - (g) A Muralha e a batalha com a galeria no mapa estão provadas só no teste de unidade, não no navegador. Dono: a próxima regressão das estátuas.
