@@ -19,8 +19,8 @@
  * Os tipos moram em `tipos.ts` (o contrato). Puro: sem React, sem rede.
  */
 import { sementeNova, sorteio } from '../giratorias/giratorias'
-import { DIRECOES_DA_BOLINHA, EMPURROES_MAX, ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS, PILARES_DAS_ESTATUAS } from '../tipos'
-import type { AcaoNoPuzzle, DirecaoDaBolinha, EstatuasDoPuzzle, EstatuasNaVista, EstatuasNoProgresso, MaterialDasEstatuas, PilaresDasEstatuas, ProgressoDoPuzzle, Puzzle, QuemMexe, SalaAMaoDasEstatuas } from '../tipos'
+import { DIRECOES_DA_BOLINHA, EMPURROES_MAX, ESTATUAS_MAX, ESTATUAS_NO_MAPA_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS, PILARES_DAS_ESTATUAS } from '../tipos'
+import type { AcaoNoPuzzle, DirecaoDaBolinha, EstatuasDoPuzzle, EstatuasNaVista, EstatuasNoMapa, EstatuasNoProgresso, MaterialDasEstatuas, PilaresDasEstatuas, ProgressoDoPuzzle, Puzzle, QuemMexe, SalaAMaoDasEstatuas } from '../tipos'
 
 export { sementeNova }
 
@@ -41,6 +41,8 @@ const TENTATIVAS_DA_SALA = 40
 const MINIMO_ALVO: Readonly<Record<number, { de: number; ate: number }>> = { 1: { de: 4, ate: 12 }, 2: { de: 7, ate: 20 }, 3: { de: 10, ate: 28 } }
 /** O teto da busca em largura (a maior sala com 3 estátuas tem ~18 mil arranjos). */
 const ESTADOS_MAX = 60_000
+/** O teto do id de objeto guardado nas estátuas no mapa (o mesmo dos ids do fio do puzzle). */
+const ID_DO_OBJETO_MAX = 200
 
 /** As estátuas do puzzle; `null` = é outra mecânica. */
 export function estatuasDoPuzzle(puzzle: Pick<Puzzle, 'futuro'>): EstatuasDoPuzzle | null {
@@ -73,6 +75,7 @@ export function lerEstatuas(valor: unknown): EstatuasDoPuzzle | null {
   const castigoACada = inteiroEntre(valor.castigoACada, 1, CASTIGO_A_CADA_MAX, 0)
   const lado = inteiroEntre(valor.lado, LADO_DAS_ESTATUAS_MIN, LADO_DAS_ESTATUAS_MAX, 6)
   const mao = lerSalaAMao(valor.mao, lado)
+  const noMapa = lerNoMapa(valor.noMapa)
   return {
     tipo: 'estatuas',
     lado,
@@ -84,7 +87,32 @@ export function lerEstatuas(valor: unknown): EstatuasDoPuzzle | null {
     ...(castigoACada > 0 ? { castigoACada } : {}),
     // Só entra quando o mestre montou a sala: a sala salva antes da 4ª leva relê igual.
     ...(mao !== undefined ? { mao } : {}),
+    // No mapa (01/12): só entra quando o mestre ligou; a galeria da tela relê igual.
+    ...(noMapa !== undefined ? { noMapa } : {}),
   }
+}
+
+/** O id de um objeto do mapa guardado no puzzle: texto curto e não vazio. */
+function idDoObjeto(valor: unknown): valor is string {
+  return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_DO_OBJETO_MAX
+}
+
+/** As estátuas e as marcas no mapa, guardadas (01/12): sem repetir, até o teto; a marca que pede estátua de fora da lista vale para qualquer uma. */
+function lerNoMapa(valor: unknown): EstatuasNoMapa | undefined {
+  if (!isRecord(valor) || !Array.isArray(valor.estatuas) || !Array.isArray(valor.marcas)) return undefined
+  const estatuas: EstatuasNoMapa['estatuas'] = []
+  for (const bruta of valor.estatuas) {
+    if (!isRecord(bruta) || !idDoObjeto(bruta.propId) || estatuas.some((e) => e.propId === bruta.propId)) continue
+    if (typeof bruta.x !== 'number' || typeof bruta.y !== 'number' || !Number.isFinite(bruta.x) || !Number.isFinite(bruta.y)) continue
+    if (estatuas.length < ESTATUAS_NO_MAPA_MAX) estatuas.push({ propId: bruta.propId, x: bruta.x, y: bruta.y })
+  }
+  const marcas: EstatuasNoMapa['marcas'] = []
+  for (const bruta of valor.marcas) {
+    if (!isRecord(bruta) || !idDoObjeto(bruta.propId) || marcas.some((m) => m.propId === bruta.propId) || estatuas.some((e) => e.propId === bruta.propId)) continue
+    const pede = bruta.estatua
+    if (marcas.length < ESTATUAS_NO_MAPA_MAX) marcas.push({ propId: bruta.propId, ...(idDoObjeto(pede) && estatuas.some((e) => e.propId === pede) ? { estatua: pede } : {}) })
+  }
+  return { estatuas, marcas }
 }
 
 /** As casas de uma lista: inteiros dentro da sala, sem repetir, fora dos pilares, até `teto`. */

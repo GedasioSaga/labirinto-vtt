@@ -777,6 +777,13 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
       if (casa === null || casa >= LADO_DAS_ESTATUAS_MAX * LADO_DAS_ESTATUAS_MAX || direcao === undefined || (valor.puxar !== undefined && valor.puxar !== true)) return null
       return { tipo: 'empurrar', casa, direcao, ...(valor.puxar === true ? { puxar: true as const } : {}) }
     }
+    case 'empurrarNoMapa': {
+      // No mapa (01/12): a ficha que empurra, o lado e se puxa; o host confere a colisão no mapa de agora.
+      const tokenId = idLido(valor.tokenId)
+      const direcao = DIRECOES_DA_BOLINHA.find((lado) => lado === valor.direcao)
+      if (tokenId === null || direcao === undefined || (valor.puxar !== undefined && valor.puxar !== true)) return null
+      return { tipo: 'empurrarNoMapa', tokenId, direcao, ...(valor.puxar === true ? { puxar: true as const } : {}) }
+    }
     case 'lance': {
       // A casa de onde e a de destino; o host confere a regra no tabuleiro de agora.
       const de = indiceLido(valor.de)

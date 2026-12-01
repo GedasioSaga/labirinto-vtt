@@ -6,6 +6,7 @@ import { ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_D
 import { comEstatuas } from '../edicao'
 import { CampoDoCastigoACada, Secao, type PropsDaSecao } from './comum'
 import { GradeDaSala } from './GradeDaSala'
+import { EstatuasNoMapaNaFicha } from './EstatuasNoMapa'
 
 /**
  * A FICHA DE EMPURRAR ESTÁTUAS (29/11, 2ª leva): o tamanho da galeria, quantas
@@ -27,6 +28,12 @@ const OPCOES_DO_COMECO: readonly { valor: 'sorteado' | 'mao'; rotulo: string }[]
   { valor: 'mao', rotulo: 'Montado à mão' },
 ]
 
+/** Onde fica a galeria (01/12): na tela do puzzle, como antes, ou no mapa. */
+const OPCOES_DO_ONDE: readonly { valor: 'tela' | 'mapa'; rotulo: string }[] = [
+  { valor: 'tela', rotulo: 'Na tela' },
+  { valor: 'mapa', rotulo: 'No mapa' },
+]
+
 export function SecaoEstatuas({ puzzle, mudar }: PropsDaSecao) {
   const estatuas = estatuasDoPuzzle(puzzle)
   if (estatuas === null) return null
@@ -36,8 +43,37 @@ export function SecaoEstatuas({ puzzle, mudar }: PropsDaSecao) {
   const mao = estatuas.mao
   // A sala à mão acompanha o tamanho novo: cada casa fica na mesma linha e coluna.
   const trocarLado = (lado: number) => trocar(mao === undefined ? { lado } : { lado, mao: salaAMaoNoLado(mao, estatuas.lado, lado) })
+  const noMapa = estatuas.noMapa
+  // NO MAPA (01/12): as estátuas e as marcas são objetos do mapa; a sala da tela some da ficha.
+  const onde = (
+    <CampoSeg
+      rotulo="Onde"
+      opcoes={OPCOES_DO_ONDE}
+      valor={noMapa === undefined ? 'tela' : 'mapa'}
+      onChange={(valor) => {
+        if (valor === 'mapa' && noMapa === undefined) trocar({ noMapa: { estatuas: [], marcas: [] } })
+        else if (valor === 'tela' && noMapa !== undefined) trocar({ noMapa: undefined })
+      }}
+    />
+  )
+  if (noMapa !== undefined) {
+    return (
+      <Secao titulo="Galeria das estátuas">
+        {onde}
+        <EstatuasNoMapaNaFicha estatuas={estatuas} noMapa={noMapa} trocar={trocar} />
+        <CampoLiga
+          rotulo="Também dá para puxar"
+          ajuda={estatuas.puxar ? 'Mais fácil: a jogadora também puxa a estátua para o lado dela, recuando uma casa.' : 'Como no RE: só empurrar, com a ficha atrás da estátua.'}
+          ligado={estatuas.puxar}
+          onChange={(puxar) => trocar({ puxar })}
+        />
+        <CampoDoCastigoACada aCada={estatuas.castigoACada ?? 0} movimentos="empurrões" onChange={(castigoACada) => trocar({ castigoACada })} />
+      </Secao>
+    )
+  }
   return (
     <Secao titulo="Galeria das estátuas">
+      {onde}
       <CampoSeg rotulo="Tamanho da sala" opcoes={OPCOES_DO_LADO} valor={String(estatuas.lado)} onChange={(valor) => Number(valor) !== estatuas.lado && trocarLado(Number(valor))} />
       <CampoSeg
         rotulo="Começo"

@@ -228,7 +228,9 @@ import {
   type PuzzleMotivoDaRecusa,
   type PuzzlePlayerMessage,
 } from '../net/protocoloDoPuzzle'
-import type { AcaoNoPuzzle, VistaDoPuzzle } from '../puzzles/tipos'
+import type { AcaoNoPuzzle, DirecaoDaBolinha, VistaDoPuzzle } from '../puzzles/tipos'
+import { estatuaDoSelo, seloDaEstatua } from '../puzzles/estatuas/estatuasQueAndam'
+import { avisoDaEstatua } from './puzzle/estatuaNoMapa'
 import { paredeDoSelo, seloDaFechadura } from '../lib/fechaduras/fechadura'
 import type { JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import { respostaDaFechadura, type RespostaDaFechaduraNoJogador } from './fechadura/respostaDaFechadura'
@@ -970,6 +972,12 @@ export interface PlayerState {
    * novo. Ausente = nenhuma.
    */
   fechaduraResposta?: RespostaDaFechaduraNoJogador
+  /**
+   * ESTÁTUAS NO MAPA (01/12): a resposta do host ao último empurrão (selo
+   * `estatuas:<propId>`): a recusa, o castigo ou a galeria resolvida, em texto
+   * pronto. Some sozinha. Ausente = nenhuma. O empurrão aceito chega pelo mapa.
+   */
+  estatuaAviso?: { id: number; tipo: 'recusa' | 'castigo' | 'resolvido'; texto: string }
   /** DOCUMENTOS (plano dos puzzles, §2.2): o documento que ele está lendo; ausente = nenhum. */
   documento?: DocumentoAberto
   /** O host não deixou ler (`documento.recusado`); some sozinho em `DOCUMENTO_RECUSA_AVISO_MS`. */
@@ -1557,6 +1565,8 @@ export interface PlayerConnection {
    * ou uma tentativa de senha. `false` se não está jogando ou o socket fechou.
    */
   jogarNaFechadura(wallId: string, tokenId: string | undefined, jogada: JogadaNaFechadura | null): boolean
+  /** ESTÁTUAS NO MAPA (01/12): a ficha `tokenId` empurra (ou puxa) a estátua `propId` para `direcao`. `false` se não está jogando ou o socket fechou. */
+  empurrarEstatua(propId: string, tokenId: string, direcao: DirecaoDaBolinha, puxar: boolean): boolean
   /** FECHADURAS: ele fechou a moldura (desistiu ou leu o fim). */
   sairDaFechadura(wallId: string): boolean
   /**
@@ -4178,6 +4188,17 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       if (resposta !== null) setState({ fechaduraResposta: { id: nextNoticeId++, ...resposta } })
       return
     }
+    // ESTÁTUAS NO MAPA (01/12): o selo `estatuas:<propId>` é o empurrão no mapa; a resposta vira um aviso que some sozinho.
+    if (msg.type !== 'puzzle.vista' && estatuaDoSelo(msg.desafioId) !== null) {
+      const aviso = avisoDaEstatua(msg)
+      if (aviso === null) return
+      const id = nextNoticeId++
+      setState({ estatuaAviso: { id, ...aviso } })
+      setTimeout(() => {
+        if (state.estatuaAviso?.id === id) setState({ estatuaAviso: undefined })
+      }, aviso.tipo === 'resolvido' ? PUZZLE_RECUSA_AVISO_MS * 2 : PUZZLE_RECUSA_AVISO_MS)
+      return
+    }
     const aberto = state.puzzle
     if (msg.type === 'puzzle.vista') {
       const vista = msg.vista
@@ -6559,6 +6580,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       const desafioId = seloDaFechadura(wallId)
       if (jogada !== null) return enviarPuzzle({ type: 'puzzle.acao', desafioId, rev: 0, acao: { tipo: 'fechadura', jogada } })
       return enviarPuzzle(tokenId === undefined ? { type: 'puzzle.entrar', desafioId } : { type: 'puzzle.entrar', desafioId, tokenId })
+    },
+
+    empurrarEstatua(propId, tokenId, direcao, puxar) {
+      if (state.status !== 'playing' || propId.length === 0) return false
+      return enviarPuzzle({ type: 'puzzle.acao', desafioId: seloDaEstatua(propId), rev: 0, acao: { tipo: 'empurrarNoMapa', tokenId, direcao, ...(puxar ? { puxar: true } : {}) } })
     },
 
     sairDaFechadura(wallId) {

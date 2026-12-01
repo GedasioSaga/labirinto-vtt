@@ -15,6 +15,9 @@ import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
+import { galeriaDaEstatua, galeriasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
+import { empurrarNoMapa, mapaComEmpurrao, marcasCobertas, type EmpurraoNoMapa } from '../puzzles/estatuas/noMapa'
+import type { Prop } from '../types/map'
 import type {
   AcaoNoPuzzle,
   CastigoQueAge,
@@ -167,6 +170,8 @@ export interface AppliedPuzzle {
   abrirPorta?: string
   /** FECHADURAS: a fechadura nova desta parede-porta (os erros da senha), gravada no mapa do mestre. */
   fechadura?: { wallId: string; fechadura: Fechadura }
+  /** ESTÁTUAS NO MAPA (01/12): onde a estátua empurrada e a ficha que empurrou ficam (posições absolutas). */
+  empurrao?: Pick<EmpurraoNoMapa, 'estatua' | 'ficha'>
   aviso?: AvisoDoPuzzle
 }
 
@@ -186,8 +191,9 @@ function mapaComPortaAberta(map: MapData, wallId: string): MapData {
  * progresso, a mochila dos bonecos sem ficha e a porta ligada aberta. Num passo
  * em que o desafio, o boneco ou a porta não existem, o resto vale.
  */
-export function mapaComPuzzle(map: MapData, aplicado: Pick<AppliedPuzzle, 'desafioId' | 'progresso' | 'mochilasDosBonecos' | 'abrirPorta' | 'fechadura'>): MapData {
-  const novo = mapaComMochilasDosBonecos(mapaComProgressoDoPuzzle(map, aplicado.desafioId, aplicado.progresso), aplicado.mochilasDosBonecos)
+export function mapaComPuzzle(map: MapData, aplicado: Pick<AppliedPuzzle, 'desafioId' | 'progresso' | 'mochilasDosBonecos' | 'abrirPorta' | 'fechadura' | 'empurrao'>): MapData {
+  const empurrado = aplicado.empurrao === undefined ? map : mapaComEmpurrao(map, aplicado.empurrao)
+  const novo = mapaComMochilasDosBonecos(mapaComProgressoDoPuzzle(empurrado, aplicado.desafioId, aplicado.progresso), aplicado.mochilasDosBonecos)
   const comFechadura = aplicado.fechadura === undefined ? novo : mapaComFechadura(novo, aplicado.fechadura.wallId, aplicado.fechadura.fechadura)
   return aplicado.abrirPorta === undefined ? comFechadura : mapaComPortaAberta(comFechadura, aplicado.abrirPorta)
 }
@@ -227,6 +233,8 @@ export interface PedidoNoPuzzle {
   documentoDaBiblioteca: DocumentoDaBiblioteca
   /** Na cooperação: o ponto do selo pelo qual a ficha entrou (a sessão conferiu que ela o alcança). */
   ponto?: number
+  /** Só de `empurrarNoMapaNoHost`: o empurrão no mapa já foi feito e as marcas estão (ou não) cobertas. */
+  estatuasNoMapa?: { nasMarcas: boolean }
 }
 
 /** O que quem resolveu leva, e o que todos os que estão dentro leem. */
@@ -444,6 +452,7 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
     pecaDoAcervo: pedido.pecaDoAcervo,
     novoId: pedido.novoId,
     ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }),
+    ...(pedido.estatuasNoMapa === undefined ? {} : { estatuasNoMapa: pedido.estatuasNoMapa }),
   })
   const recusa = resultado.efeitos.find((efeito): efeito is Extract<EfeitoDoPuzzle, { tipo: 'recusado' }> => efeito.tipo === 'recusado')
   if (recusa !== undefined) return { ok: false, motivo: recusa.motivo }
@@ -515,6 +524,55 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
     ...(aviso === null ? {} : { aviso }),
   }
   return { ok: true, aplicado, castigo: erro === null || castigo === null ? null : { erro, castigo }, resolvido }
+}
+
+/** O pedido de empurrar uma estátua no mapa (01/12): o de sempre do puzzle, mais a colisão de agora. */
+export interface PedidoDeEstatuaNoMapa extends Omit<PedidoNoPuzzle, 'desafio' | 'token' | 'acao' | 'ponto' | 'estatuasNoMapa'> {
+  /** O mapa do piso da ficha (`mapaDoPiso`): a colisão do empurrão. `map` é a cena inteira, onde as marcas contam. */
+  mapaDoPiso: MapData
+  propId: string
+  acao: Extract<AcaoNoPuzzle, { tipo: 'empurrarNoMapa' }>
+  playerId: string
+  ownership: Record<string, string[]>
+  /** A Muralha de pé na batalha da cena (`'col,row'`). */
+  casasBarradas?: ReadonlySet<string>
+  objetoAVista?: (prop: Prop) => boolean
+}
+
+/**
+ * ESTÁTUAS NO MAPA (01/12): a jogadora empurra a estátua `propId`. A colisão
+ * é de `puzzles/estatuas/noMapa.ts`; a conta (resolver, castigo a cada N,
+ * desfecho, porta ligada) é a do motor, por `agirNoHost`. O empurrão vai no
+ * `aplicado` (`mapaComPuzzle` move a estátua e a ficha no mapa do mestre).
+ */
+export function empurrarNoMapaNoHost(pedido: PedidoDeEstatuaNoMapa): ResultadoNoHost {
+  const galeria = galeriaDaEstatua(pedido.map, pedido.propId)
+  if (galeria === null) {
+    const resolvida = galeriasNoMapa(pedido.map).some((g) => g.estatuas.noMapa.estatuas.some((e) => e.propId === pedido.propId))
+    return { ok: false, motivo: resolvida ? 'resolvido' : 'mudou' }
+  }
+  const token = pedido.map.tokens.find((t) => t.id === pedido.acao.tokenId)
+  if (token === undefined) return { ok: false, motivo: 'mudou' }
+  const { noMapa, puxar: podePuxar } = galeria.estatuas
+  const feito = empurrarNoMapa({
+    map: pedido.mapaDoPiso,
+    noMapa,
+    podePuxar,
+    propId: pedido.propId,
+    tokenId: token.id,
+    direcao: pedido.acao.direcao,
+    puxar: pedido.acao.puxar === true,
+    playerId: pedido.playerId,
+    ownership: pedido.ownership,
+    ...(pedido.casasBarradas === undefined ? {} : { casasBarradas: pedido.casasBarradas }),
+    ...(pedido.objetoAVista === undefined ? {} : { objetoAVista: pedido.objetoAVista }),
+  })
+  if (typeof feito === 'string') return { ok: false, motivo: feito }
+  // As marcas contam na cena inteira (a do piso pode não ter todas).
+  const nasMarcas = marcasCobertas(mapaComEmpurrao(pedido.map, feito).props, noMapa, pedido.map.grid)
+  const resultado = agirNoHost({ ...pedido, desafio: galeria.desafio as DesafioDePuzzle, token, acao: pedido.acao, estatuasNoMapa: { nasMarcas } })
+  if (!resultado.ok) return resultado
+  return { ...resultado, aplicado: { ...resultado.aplicado, empurrao: { estatua: feito.estatua, ficha: feito.ficha } } }
 }
 
 /** "Lara errou a combinação em Cofre do Capitão": o que errou, no aviso do mestre. */

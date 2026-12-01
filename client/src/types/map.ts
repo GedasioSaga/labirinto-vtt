@@ -2167,6 +2167,13 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    * dentro. `deserializeMap` o descarta se um arquivo trouxer.
    */
   abrivel?: 'fechado' | 'aberto'
+  /**
+   * Campo de FIO, só no recorte do jogador (01/12): a estátua de uma galeria NO
+   * MAPA ainda não resolvida (`puzzles/estatuas/estatuasQueAndam.ts`); a tela
+   * dele mostra "Empurrar" (e "Puxar", com `'puxar'`) com a ficha encostada.
+   * Nada da galeria além disso. A leitura do disco o descarta.
+   */
+  empurravel?: 'empurrar' | 'puxar'
   /** ÚNICO override de camada do schema. 'objetos' vs 'decoracao' é a
    *  única distinção que o tipo da entidade não deriva sozinho.
    *  undefined = 'objetos'. */

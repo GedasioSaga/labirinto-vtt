@@ -1501,6 +1501,13 @@ export type AcaoNoPuzzle =
   | { tipo: 'pino'; casa: number; ligado: boolean }
   /** Empurrar estátuas: a estátua da casa `casa` anda uma casa para `direcao`, empurrada ou puxada (`puxar`, só quando o mestre deixa). O host confere na sala. */
   | { tipo: 'empurrar'; casa: number; direcao: DirecaoDaBolinha; puxar?: true }
+  /**
+   * Empurrar estátuas NO MAPA (01/12): a ficha `tokenId`, encostada na estátua do
+   * selo `estatuas:<propId>`, a empurra (ou puxa) uma casa para `direcao`. Só
+   * vale por `net/puzzleNoHost.ts` (`empurrarNoMapaNoHost`), que confere a
+   * colisão no mapa; pelo caminho comum do puzzle o motor recusa.
+   */
+  | { tipo: 'empurrarNoMapa'; tokenId: string; direcao: DirecaoDaBolinha; puxar?: true }
   /** Xadrez: a peça branca da casa `de` vai à casa `para`. O host confere a regra e, no mate, responde pelas pretas. */
   | { tipo: 'lance'; de: number; para: number; promove?: TipoDaPeca }
   /**
@@ -1553,6 +1560,9 @@ export type MotivoDaRecusa =
   | 'sem_folego'
   | 'porta_destrancada'
   | 'atributo_nao_confere'
+  // ESTÁTUAS NO MAPA (01/12): a galeria é no mapa, e a ficha precisa estar encostada na estátua.
+  | 'estatuas_no_mapa'
+  | 'estatua_longe'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1593,6 +1603,8 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   atributo_nao_confere: 'O atributo da sua ficha mudou durante a tentativa. Feche e tente de novo.',
   partida_parada: 'A partida parou: o Recomeçar põe o tabuleiro como estava.',
   tabuleiro_no_comeco: 'O tabuleiro já está como começou: não há o que recomeçar.',
+  estatuas_no_mapa: 'Estas estátuas estão no mapa: encoste numa delas e empurre.',
+  estatua_longe: 'Encoste a ficha na estátua, de frente para o lado em que ela vai.',
 }
 
 /** O castigo que de fato faz algo (o `nada` não sai como efeito). */
@@ -1643,6 +1655,12 @@ export interface ContextoDoMotor {
    * (recusa `longe`); no teste, o mestre usa qualquer um.
    */
   ponto?: number
+  /**
+   * Empurrar estátuas NO MAPA (01/12): o host já conferiu e fez o empurrão no
+   * mapa (`puzzles/estatuas/noMapa.ts`) e diz se agora toda marca tem estátua.
+   * Ausente = a ação não veio do host das estátuas no mapa (o motor recusa).
+   */
+  estatuasNoMapa?: { nasMarcas: boolean }
 }
 
 export interface ResultadoDoMotor {
@@ -1771,7 +1789,37 @@ export interface EstatuasDoPuzzle {
    * pela busca) = o jogo usa a sorteada, e a ficha avisa.
    */
   mao?: SalaAMaoDasEstatuas
+  /**
+   * NO MAPA (pedido de 19/11, feito em 01/12): as estátuas são objetos do mapa
+   * e as marcas, outros objetos no chão (a placa de pressão, por exemplo). A
+   * jogadora empurra no mapa, com a colisão do mapa, e a porta ligada abre
+   * quando toda marca tem estátua. Com isto, a sala da tela (lado, pilares,
+   * semente) não vale. Ausente = a galeria na tela, como antes.
+   */
+  noMapa?: EstatuasNoMapa
 }
+
+/** Uma estátua do mapa que anda: o objeto e onde ela começa (o centro, em px), para o "Pôr no começo" do mestre. */
+export interface EstatuaNoMapa {
+  propId: string
+  x: number
+  y: number
+}
+
+/** Uma marca no chão do mapa: o objeto e, se o mestre quiser, a estátua que ela pede (ausente = qualquer uma). */
+export interface MarcaNoMapa {
+  propId: string
+  estatua?: string
+}
+
+/** As estátuas e as marcas no mapa (até `ESTATUAS_NO_MAPA_MAX` de cada). */
+export interface EstatuasNoMapa {
+  estatuas: EstatuaNoMapa[]
+  marcas: MarcaNoMapa[]
+}
+
+/** O teto de estátuas (e de marcas) no mapa: a busca do mínimo fica pequena. */
+export const ESTATUAS_NO_MAPA_MAX = 4
 
 /** As casas da sala montada à mão; as estátuas e as marcas vão de 1 a 3, em número igual. */
 export interface SalaAMaoDasEstatuas {

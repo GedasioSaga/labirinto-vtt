@@ -71,6 +71,7 @@ import { PlayerSecretCheckCard, SECRET_CHECK_NOTICE_TEXT } from './PlayerSecretC
 import { PlayerNoiseCue } from './PlayerNoiseCue'
 import { PeekDoorButton } from './PeekDoorButton'
 import { FechaduraDoJogador } from './fechadura/FechaduraDoJogador'
+import { EmpurrarEstatua } from './puzzle/EmpurrarEstatua'
 import { escapeDisarmsMeasure } from './playerMeasure'
 import { gravarCompartilharComMestre, lerCompartilharComMestre } from './compartilharComMestre'
 import type { FerramentaDeMedida, MedidaCompartilhada } from '../lib/batalha/ferramentasDoJogador'
@@ -3034,6 +3035,17 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
           <p key={state.objetoRecusado.id} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
             {textoDaRecusaDoObjeto(state.objetoRecusado.motivo)}
           </p>
+        )}
+        {/* ESTÁTUAS NO MAPA (01/12): com a ficha encostada numa estátua que anda, Empurrar e Puxar; a resposta do host some sozinha. */}
+        {state.map && (
+          <EmpurrarEstatua
+            props={state.map.props}
+            tokens={state.map.tokens}
+            minhas={ownTokens}
+            grid={state.map.grid}
+            {...(state.estatuaAviso === undefined ? {} : { aviso: state.estatuaAviso })}
+            empurrar={(propId, tokenId, direcao, puxar) => connection.empurrarEstatua(propId, tokenId, direcao, puxar)}
+          />
         )}
         {/* PUZZLE: o host não deixou entrar (o cartão já fechou ao pedir), ou o mestre fechou a tela. Somem sozinhos. */}
         {state.puzzleRecusado && (

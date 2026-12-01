@@ -248,11 +248,13 @@ export function lerConteudoDoArquivo(valor: unknown, mobilia: Prop['mobilia']): 
  * `conteudo` passa por `lerConteudoDoArquivo`. Objeto sem os dois volta o mesmo.
  */
 export function propComConteudoDoArquivo(prop: Prop): Prop {
-  if (!('conteudo' in prop) && !('abrivel' in prop)) return prop
+  // `empurravel` (estátuas no mapa, 01/12) também é campo de fio: sai como o `abrivel`.
+  if (!('conteudo' in prop) && !('abrivel' in prop) && !('empurravel' in prop)) return prop
   const conteudo = lerConteudoDoArquivo(prop.conteudo, prop.mobilia)
   const lido: Prop = { ...prop }
   delete lido.conteudo
   delete lido.abrivel
+  delete lido.empurravel
   if (conteudo !== undefined) lido.conteudo = conteudo
   return lido
 }

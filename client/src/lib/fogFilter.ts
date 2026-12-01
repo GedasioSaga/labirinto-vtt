@@ -68,6 +68,7 @@ import { itemOfPin, readCarriedItems, tokenReachesPin } from './items'
 import { semAsPecasDoEfeito } from './leituraDoItem'
 import { itemDoBrilho, itemDoObjeto, itemParaJogador } from './itemNoMapa'
 import { abrivelParaJogador } from './conteudoDoObjeto'
+import { estatuasQueAndam } from '../puzzles/estatuas/estatuasQueAndam'
 import { readMoedas } from './troca'
 import { lojaParaJogador } from './loja'
 import { keyForPin } from './doorKey'
@@ -5087,6 +5088,7 @@ function recorteDoGrupo(
   // (`propSamplePoints`), como já leva escada, desenho e linha. O objeto
   // preso na parede sai também pelos lados dela (`presoNaParedeAVista`).
   // A construção sai pela regra dela, acima.
+  const estatuasQueAndamNoMapa = estatuasQueAndam(map)
   const propsDoRecorte = [
     ...objetosDoJogador.filter(
       (p) =>
@@ -5096,7 +5098,7 @@ function recorteDoGrupo(
         ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
     ),
     ...construcoesDoRecorte,
-  ].map(propForPlayer)
+  ].map((p) => propForPlayer(p, estatuasQueAndamNoMapa))
   /**
    * PINOS DA MESA: os do mapa e os SELOS dos desafios (o pino derivado, de mesmo
    * id, `lib/desafios.ts`). O selo passa pela memória da planta como passava o
@@ -6633,7 +6635,7 @@ export function waitingTokensForPlayer(view: Pick<PlayerMapView, 'map'>, waiting
  *   oculto nem chega aqui: o filtro acima já tirou).
  * `layer` vai porque a tela do jogador também filtra por camada (`visibleProps`).
  */
-function propForPlayer(prop: MapData['props'][number]): MapData['props'][number] {
+function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>): MapData['props'][number] {
   const forPlayer: MapData['props'][number] = {
     id: prop.id,
     x: prop.x,
@@ -6684,6 +6686,9 @@ function propForPlayer(prop: MapData['props'][number]): MapData['props'][number]
   // (itens, moedas, armadilha) nunca vai: o jogador só descobre ao vencer, pelo desfecho do host.
   const abrivel = abrivelParaJogador(prop)
   if (abrivel !== undefined) forPlayer.abrivel = abrivel
+  // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
+  const anda = andam.get(prop.id)
+  if (anda !== undefined) forPlayer.empurravel = anda
   return forPlayer
 }
 

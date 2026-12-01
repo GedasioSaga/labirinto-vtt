@@ -1415,3 +1415,51 @@ body.pze-arrastando * {
   outline: 2px solid var(--lb-color-brass-bright);
   outline-offset: 1px;
 }
+
+/* ESTÁTUAS NO MAPA (01/12): as listas de estátuas e de marcas da cena, na ficha. */
+.pze-estatuas-no-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pze-estatuas-no-mapa fieldset {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--lb-gr-filete, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+}
+.pze-estatuas-no-mapa legend {
+  padding: 0 4px;
+  font-size: var(--lb-font-size-sm, 13px);
+  color: var(--lb-color-parchment-dim, rgba(236, 234, 228, 0.72));
+}
+.pze-escolha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.pze-escolha input:focus-visible,
+.pze-escolha-pede select:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #e2c07f);
+  outline-offset: 2px;
+}
+.pze-escolha-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.pze-escolha-pede {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--lb-font-size-sm, 13px);
+  color: var(--lb-color-parchment-dim, rgba(236, 234, 228, 0.72));
+}
+.pze-linha-de-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

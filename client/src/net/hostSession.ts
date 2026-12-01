@@ -178,6 +178,7 @@ import { abrirObjeto, fichaAlcancaObjeto, nomeDoJogoDoObjeto, sementeDoObjeto, t
 import type { ObjetoMotivoDaRecusa, ObjetoPlayerMessage } from './protocoloDoObjeto'
 import {
   agirNoHost,
+  empurrarNoMapaNoHost,
   assinaturaDoPuzzle,
   desafioDePuzzleDoMapa,
   progressoDoDesafio,
@@ -189,6 +190,8 @@ import {
 import type { PuzzleFechadoMotivo, PuzzleMotivoDaRecusa, PuzzlePlayerMessage } from './protocoloDoPuzzle'
 import { agirNaFechadura } from './fechaduraNoHost'
 import { paredeDoSelo } from '../lib/fechaduras/fechadura'
+import { estatuaDoSelo } from '../puzzles/estatuas/estatuasQueAndam'
+import { estatuasDoPuzzle } from '../puzzles/estatuas/estatuas'
 import type { TentativaNaFechadura } from '../lib/fechaduras/tentativas'
 import { acaoDeControle } from '../puzzles/combinacao'
 import type { VistaDoPuzzle } from '../puzzles/tipos'
@@ -9789,6 +9792,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // FECHADURAS: o selo `fechadura:<wallId>` é a porta trancada, não um desafio do mapa.
     const paredeDaFechadura = paredeDoSelo(msg.desafioId)
     if (paredeDaFechadura !== null) return handleFechadura(clientId, playerId, record.name, paredeDaFechadura, msg, world)
+    // ESTÁTUAS NO MAPA (01/12): o selo `estatuas:<propId>` é o empurrão no mapa, não a tela de um puzzle.
+    const estatuaDoPedido = estatuaDoSelo(msg.desafioId)
+    if (estatuaDoPedido !== null) return handleEstatuaNoMapa(clientId, playerId, record.name, estatuaDoPedido, msg, world)
     if (msg.type === 'puzzle.sair') {
       if (puzzlesAbertos.get(playerId)?.desafioId === msg.desafioId) puzzlesAbertos.delete(playerId)
       vistasDoPuzzleEnviadas.delete(clientId)
@@ -9801,6 +9807,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const personagens = personagensDoMundo(world)
     if (msg.type === 'puzzle.entrar') {
       if (desafio === null) return recusa('indisponivel')
+      // A galeria no mapa não tem tela: o selo dela (se o mestre deixou um) só ensina a empurrar.
+      if (estatuasDoPuzzle(desafio.minigame.puzzle)?.noMapa !== undefined) return recusa('estatuas_no_mapa')
       // O selo pedido: o do desafio, ou (na cooperação) o de um dos outros pontos. É ele que a ficha precisa alcançar.
       const ficha = fichaNoPuzzle(playerId, scene, world, msg.desafioId, msg.tokenId)
       if (typeof ficha === 'string') return recusa(ficha)
@@ -9875,6 +9883,52 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   /** G5: a batalha que acaba entre duas tentativas na porta não passa o id à próxima. */
   function verAsBatalhasDe(world: HostWorld): void {
     for (const scene of allScenes(world)) batalhaDaCena(scene)
+  }
+
+  /**
+   * ESTÁTUAS NO MAPA (01/12, docs/design/puzzles/PLANO.md): a jogadora empurra
+   * (ou puxa) a estátua `propId` com a ficha dela, pelo fio do puzzle. A regra e
+   * a colisão são de `puzzleNoHost.empurrarNoMapaNoHost`; aqui só o que é da
+   * sessão: jogando, cena sem pausa, a estátua no recorte dele, o piso da ficha,
+   * as fichas e a Muralha de pé. O empurrão vai ao mapa do mestre pelo `applyPuzzle`.
+   */
+  function handleEstatuaNoMapa(clientId: string, playerId: string, nomeDoJogador: string, propId: string, msg: PuzzlePlayerMessage, world: HostWorld): HostResult {
+    const desafioId = msg.desafioId
+    const recusa = (motivo: PuzzleMotivoDaRecusa): HostResult => reply(clientId, { type: 'puzzle.recusado', desafioId, motivo })
+    if (msg.type !== 'puzzle.acao' || msg.acao.tipo !== 'empurrarNoMapa') return msg.type === 'puzzle.sair' ? { outbound: [] } : recusa('indisponivel')
+    const scene = sceneFor(playerId, world)
+    if (scene === null || inPausedScene(scene) || isWorldMap(scene.map) || awayPlayers.has(playerId)) return recusa('indisponivel')
+    // A estátua que ele não está vendo não anda por ele (a recusa não conta que ela existe).
+    if (!objetoNaTela(playerId, scene.map.id)({ id: propId } as Prop)) return recusa('indisponivel')
+    const tokenId = msg.acao.tokenId
+    if (congeladaPresaA(scene.map, [tokenId]) !== null) return recusa('congelado')
+    const floorMap = mapaDoPiso(scene.map, tokenPisoOf(tokenId, scene.map))
+    const muralha = emBatalha(scene) ? casasDaMuralha(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos.zonas) : []
+    const resultado = empurrarNoMapaNoHost({
+      map: scene.map,
+      mapaDoPiso: floorMap,
+      propId,
+      acao: msg.acao,
+      playerId,
+      ownership,
+      casasBarradas: new Set(muralha.map((casa) => `${casa.col},${casa.row}`)),
+      objetoAVista: objetoNaTela(playerId, scene.map.id),
+      personagens: personagensDoMundo(world),
+      sistema: world.rpg?.sistema ?? null,
+      nomeDoJogador,
+      agora: now(),
+      novoId: randomId,
+      pecaDoAcervo,
+      documentoDaBiblioteca,
+    })
+    if (!resultado.ok) return recusa(resultado.motivo)
+    const outbound: Outbound[] = []
+    if (resultado.castigo !== null) outbound.push({ clientId, msg: { type: 'puzzle.castigo', desafioId, ...resultado.castigo } })
+    if (resultado.resolvido !== null) {
+      const { por, modo, texto, premio, abriuPorta } = resultado.resolvido
+      outbound.push({ clientId, msg: { type: 'puzzle.resolvido', desafioId, por, modo, texto, premio, abriuPorta } })
+    }
+    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
   }
 
   /**

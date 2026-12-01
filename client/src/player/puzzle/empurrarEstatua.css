@@ -1,0 +1,108 @@
+/*
+ * ESTÁTUAS NO MAPA (01/12): a barra do pé com "Empurrar" e "Puxar". Mora acima
+ * dos avisos de viagem (`.pp-notice--travel`, bottom 68px), com os tokens do HUD.
+ */
+.pp-estatua {
+  position: fixed;
+  left: 50%;
+  bottom: 116px;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-control-gap, 6px);
+  max-width: min(92vw, 420px);
+  padding: 8px 10px;
+  font-family: var(--lb-font-sans, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--lb-color-parchment, #eceae4);
+  background: var(--lb-color-stone, rgba(19, 19, 23, 0.94));
+  border: 1px solid var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  box-shadow: var(--lb-shadow-float, 0 8px 24px rgba(0, 0, 0, 0.4));
+  transform: translateX(-50%);
+  transition:
+    opacity var(--lb-motion-fast, 150ms) var(--lb-motion-ease, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform var(--lb-motion-fast, 150ms) var(--lb-motion-ease, cubic-bezier(0.23, 1, 0.32, 1));
+
+  @starting-style {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+.pp-estatua__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-control-gap, 6px);
+}
+
+.pp-estatua__nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp-estatua__lado {
+  color: var(--lb-color-parchment-dim, rgba(236, 234, 228, 0.72));
+}
+
+.pp-estatua__botao {
+  flex: 0 0 auto;
+  min-height: var(--lb-control-touch, 36px);
+  padding: 0 12px;
+  font: inherit;
+  color: var(--lb-color-parchment, #eceae4);
+  background: transparent;
+  border: 1px solid var(--lb-color-brass, #b8975a);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--lb-motion-ease, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--lb-motion-fast, 150ms) ease;
+}
+
+.pp-estatua__botao--puxar {
+  border-color: var(--lb-color-line-strong, rgba(255, 255, 255, 0.28));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pp-estatua__botao:hover {
+    background-color: rgba(184, 151, 90, 0.16);
+  }
+}
+
+.pp-estatua__botao:active {
+  transform: scale(0.97);
+}
+
+.pp-estatua__botao:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #e2c07f);
+  outline-offset: 2px;
+}
+
+.pp-estatua__aviso {
+  margin: 0;
+  color: var(--lb-color-parchment-dim, rgba(236, 234, 228, 0.72));
+}
+
+.pp-estatua__aviso--resolvido {
+  color: var(--lb-color-brass-bright, #e2c07f);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-estatua {
+    transition: opacity var(--lb-motion-fast, 150ms) ease;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateX(-50%);
+    }
+  }
+
+  .pp-estatua__botao:active {
+    transform: none;
+  }
+}

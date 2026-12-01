@@ -214,7 +214,13 @@ export function agirNoPuzzle(
       // FECHADURAS: a jogada da porta trancada é do host (`net/fechaduraNoHost.ts`); num puzzle de verdade não vale.
       return recusa(progresso, mochila, 'mudou')
     case 'empurrar':
-      return estatuas === null ? recusa(progresso, mochila, 'mudou') : empurrarEstatua(puzzle, estatuas, progresso, mochila, acao, contexto)
+      // A galeria no mapa (01/12) não tem sala na tela: o empurrão da tela é de antes da troca.
+      return estatuas === null || estatuas.noMapa !== undefined ? recusa(progresso, mochila, 'mudou') : empurrarEstatua(puzzle, estatuas, progresso, mochila, acao, contexto)
+    case 'empurrarNoMapa':
+      // Só o host das estátuas no mapa faz o empurrão (e diz se as marcas estão cobertas); pelo caminho comum, não vale.
+      return estatuas === null || estatuas.noMapa === undefined || contexto.estatuasNoMapa === undefined
+        ? recusa(progresso, mochila, 'mudou')
+        : empurrouNoMapa(puzzle, estatuas, progresso, mochila, contexto.estatuasNoMapa.nasMarcas, contexto)
     case 'pino':
       return caixaDeMusica === null ? recusa(progresso, mochila, 'mudou') : mexerNoCilindro(puzzle, caixaDeMusica, progresso, mochila, acao, contexto)
     case 'girarFio':
@@ -719,6 +725,18 @@ function empurrarEstatua(puzzle: Puzzle, estatuas: EstatuasDoPuzzle, progresso: 
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.estatuas = feito
   if (estatuasNasMarcas(feito.casas, salaDasEstatuas(estatuas))) resolver(a)
+  else contarMovimento(a, estatuas.castigoACada, 'empurroes')
+  return fim(a)
+}
+
+/**
+ * NO MAPA (01/12): o host já moveu a estátua no mapa (`puzzles/estatuas/noMapa.ts`);
+ * aqui só a conta: com toda marca coberta resolve (a porta ligada abre pelo
+ * desfecho); senão conta o empurrão para o castigo a cada N.
+ */
+function empurrouNoMapa(puzzle: Puzzle, estatuas: EstatuasDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], nasMarcas: boolean, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  if (nasMarcas) resolver(a)
   else contarMovimento(a, estatuas.castigoACada, 'empurroes')
   return fim(a)
 }
