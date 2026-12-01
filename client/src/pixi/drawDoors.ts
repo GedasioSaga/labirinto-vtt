@@ -166,9 +166,11 @@ export function drawDoors(
     const color = corDaPortaNoMapa(door)
     const secreta = door.secret === true
     const trancadaComCor = door.locked && !secreta && corPropriaDaPorta(door) !== null
-    // O SELO DA FECHADURA (G2 das fechaduras): só trancada e não secreta. O jogador só recebe a
-    // fechadura enquanto a porta está trancada (`fechaduraParaOJogador`), então o mesmo teste vale para os dois.
-    const fechadura = door.locked && !secreta ? door.fechadura : undefined
+    // O SELO DA FECHADURA (G2 das fechaduras): porta com fechadura, fechada e não secreta. O jogador
+    // nunca recebe `locked` (`fogFilter.ts:withoutLock`), mas só recebe a fechadura enquanto a porta está
+    // trancada: para ele, o selo é o "trancada". O mestre vê o selo também na fechada destrancada (a cor
+    // creme diz que não tranca), e nunca na aberta, onde só sobra o batente.
+    const fechadura = !secreta && (door.locked || !door.open) ? door.fechadura : undefined
     const cadeado = trancadaComCor && fechadura === undefined
     const ring = trancadaComCor ? lockedRingWidth : 0
     // PORTA DESENHADA (lote 18, `portasDesenhadas.ts`): a parede pinta a folha parada,

@@ -54,8 +54,12 @@ describe('o selo da fechadura na porta do mapa', () => {
     expect(new Set(desenhos).size).toBe(TIPOS_DE_FECHADURA.length)
   })
 
-  it('destrancada, secreta ou sem fechadura: o desenho de sempre, sem selo', () => {
-    expect(desenho(desenhar([comFechadura('senha', { locked: false })]))).toBe(desenho(desenhar([porta({ locked: false })])))
+  it('na porta do jogador (que nunca recebe "trancada", só a fechadura enquanto trancada) o selo aparece', () => {
+    expect(selos(desenhar([comFechadura('senha', { locked: false, open: false })]))).toHaveLength(1)
+  })
+
+  it('aberta, secreta ou sem fechadura: o desenho de sempre, sem selo', () => {
+    expect(desenho(desenhar([comFechadura('senha', { locked: false, open: true })]))).toBe(desenho(desenhar([porta({ locked: false, open: true })])))
     expect(desenho(desenhar([comFechadura('senha', { secret: true })]))).toBe(desenho(desenhar([porta({ secret: true })])))
     expect(selos(desenhar([porta({})]))).toEqual([])
   })

@@ -323,7 +323,8 @@ export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso 
       </div>
       <p className="fch-senha__regra">{regraDoPainel(config)} O teclado do computador também digita.</p>
       <button type="button" className="fch-senha__abrir-campo" aria-expanded={comCampo} aria-controls={idDoCampo} onClick={() => setComCampo((aberto) => !aberto)}>
-        {comCampo ? 'Fechar o campo de texto' : 'Digitar num campo de texto'}
+        {/* O nome não muda ao abrir: o estado é o aria-expanded (o leitor diz "expandido"), e a seta mostra. */}
+        Digitar num campo de texto <span aria-hidden="true">{comCampo ? '▴' : '▾'}</span>
       </button>
       {comCampo && (
         <div id={idDoCampo} className="fch-senha__campo">
