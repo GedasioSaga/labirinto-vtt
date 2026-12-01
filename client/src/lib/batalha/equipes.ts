@@ -1,5 +1,5 @@
 import type { Personagem } from '../personagem'
-import { lutamPorQuemPos } from './condicoes'
+import { lutamPorQuemPos, quemEncantou } from './condicoes'
 
 /**
  * EQUIPES (decisão 1 de docs/planos/batalha-one-piece-2026-10-30.md; Q2 e Q5
@@ -192,6 +192,15 @@ export function quemDaOLadoNaBatalha(personagemId: string, invocados: readonly F
     atual = proximo
   }
   return atual
+}
+
+/**
+ * L6c (d) e L6d (i): de quem é a equipe (nome e cor) que a CARTA de `personagemId` mostra, na do mestre (`faixaDoMestre`)
+ * e na que o jogador recebe (`vistaParaJogador`): o encantado e o erguido mostram a de quem os pôs (salto a salto); o resto,
+ * a dele (o companion e o invocado de carta própria seguem como antes).
+ */
+export function quemDaAEquipeNaCarta(personagemId: string, tokenId: string, selos: Parameters<typeof quemEncantou>[0], invocados: readonly FichaPeloDono[]): string {
+  return quemEncantou(selos, tokenId) === null ? personagemId : quemDaOLadoNaBatalha(personagemId, invocados)
 }
 
 /** Construtor C3 (revisão): `outro` está do lado de `deQuem` na luta (`ladoNaBatalha`). Quem não tem lado não tem aliado. */

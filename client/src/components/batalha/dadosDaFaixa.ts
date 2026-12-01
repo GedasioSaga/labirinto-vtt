@@ -1,6 +1,5 @@
 import { maximoComposto } from '../../lib/ajusteDaFicha'
-import { quemEncantou } from '../../lib/batalha/condicoes'
-import { equipeDe, quemDaOLadoNaBatalha, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
+import { equipeDe, quemDaAEquipeNaCarta, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
 import { recursoDoEscudo } from '../../lib/batalha/leituraDaFicha'
 import { equipamentoNoAcervo } from '../../lib/batalha/municoesDoAcervo'
 import { bonusDaRoupa } from '../../lib/mochila/bonusDaRoupa'
@@ -315,7 +314,7 @@ export function faixaDoMestre({ turnos, fichas, personagens, equipes, sistema, r
     const ficha = fichaPorId.get(carta.tokenId)
     const personagem = carta.personagemId === null ? undefined : personagemPorId.get(carta.personagemId)
     // L6c (d): o encantado e o erguido mostram o lado em que lutam agora (o de quem os pôs), não o da montagem.
-    const doLado = carta.personagemId === null || quemEncantou(turnos.selos, carta.tokenId) === null ? carta.personagemId : quemDaOLadoNaBatalha(carta.personagemId, lutamPeloDono)
+    const doLado = carta.personagemId === null ? null : quemDaAEquipeNaCarta(carta.personagemId, carta.tokenId, turnos.selos, lutamPeloDono)
     const equipe = doLado === null ? null : equipeDe(doLado, equipes)
     const recursos = personagem === undefined ? [] : recursosDaCarta(personagem, sistema)
     // F3: a forma ativada pelo menu (só enquanto o cartão segue ligado) e a imagem dela, que vence a foto.

@@ -51,7 +51,7 @@ import { mudancaDoSelo } from './alcance/doGolpe'
 import { chavesDoDono, saidasTiradasPeloAtacante } from './mecanicasAMao'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from './requisitos/modelo'
 import type { SubidaNaRodada } from './combate'
-import { corDaEquipe, equipeDe, equipesNaLeitura, ladoNaBatalha, NOME_DA_EQUIPE_MAX, NOME_DA_EQUIPE_PADRAO, quemLutaPeloDono, type Equipe, type LadosDaBatalha } from './equipes'
+import { corDaEquipe, equipeDe, equipesNaLeitura, ladoNaBatalha, NOME_DA_EQUIPE_MAX, NOME_DA_EQUIPE_PADRAO, quemDaAEquipeNaCarta, quemLutaPeloDono, type Equipe, type LadosDaBatalha } from './equipes'
 import type { JudgeNaCena } from './judge'
 import { limiteDeArmas, recursoDoEscudo } from './leituraDaFicha'
 import { LEMBRETES_DA_MARCA_MAX } from './marca'
@@ -651,7 +651,9 @@ function cartaParaJogador(carta: CartaDaOrdem, nome: string, ctx: ContextoDoJoga
   if (ladoNaLuta !== undefined) saida.ladoNaLuta = ladoNaLuta
   // U1: a equipe como a regra a lê (`equipesNaLeitura`): o jogador criado depois da equipe automática conta
   // como dela, senão a carta dele saía sem equipe e a mira o punha do outro lado do NPC aliado (o Tree).
-  const equipe = carta.personagemId === null || ctx.equipes === undefined ? null : equipeDe(carta.personagemId, equipesNaLeitura(ctx.equipes, ctx.personagens))
+  // L6d (i): o encantado e o erguido mostram a equipe de quem os pôs, como a carta do mestre (`quemDaAEquipeNaCarta`).
+  const doLado = carta.personagemId === null ? null : quemDaAEquipeNaCarta(carta.personagemId, carta.tokenId, turnos.selos, quemLutaPeloDono(turnos))
+  const equipe = doLado === null || ctx.equipes === undefined ? null : equipeDe(doLado, equipesNaLeitura(ctx.equipes, ctx.personagens))
   // Cor e nome passam de novo pelos tetos: a equipe pode ter vindo da tela do mestre sem passar pelo arquivo.
   if (equipe !== null) saida.equipe = { nome: equipe.nome.trim().slice(0, NOME_DA_EQUIPE_MAX) || NOME_DA_EQUIPE_PADRAO, cor: corDaEquipe(equipe.cor) }
   if (carta.extra !== undefined) saida.extra = carta.extra.duracao
