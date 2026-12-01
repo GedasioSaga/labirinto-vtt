@@ -1188,7 +1188,9 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const preparo = ultimo ? [] : [...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...ajudasDaVez]
   // B7c (b): o apoio (reviver, curar, ajudar) no aliado vem antes do andar até o inimigo: fica onde alcança, ou anda até lá.
   const apoio = vez.mapa === null ? null : andarDoApoio(vez, [...reviveres, ...curasDaVez, ...ajudasDaVez])
-  const andar = vez.mapa === null || apoio === 'fica' ? null : (apoio ?? andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao)))
+  // L7 (MOV): nada alcança daqui: o salto até a casa de onde o melhor golpe alcança vem antes do golpe, e no lugar do andar.
+  const saltos = golpes.length > 0 || ultimo || apoio !== null ? [] : saltoDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao))
+  const andar = vez.mapa === null || apoio === 'fica' || saltos.length > 0 ? null : (apoio ?? andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao)))
   const podeConcentrar = opcoes.concentrar && motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
@@ -1198,12 +1200,52 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
       ...reviveres,
       ...curasDaVez,
       ...preparo,
+      ...saltos,
       ...(antesDoGolpe ? [CONCENTRAR] : []),
       ...golpes.map((golpe) => golpe.pedido),
       ...(podeConcentrar && !antesDoGolpe ? [CONCENTRAR] : []),
     ],
     andar,
   }
+}
+
+/** L7 (MOV): o Mover até a casa escolhida da técnica (as casas dele e o alcance da área); `null` = a técnica não salta. */
+function saltoDaTecnica(cartao: TecnicaNoMenu['cartao']): { casas: number; alcance: number | undefined } | null {
+  const pecas = pecasDoCartao(cartao)
+  const mover = pecas?.efeitos.find((efeito) => efeito.tipo === 'mover')
+  return pecas === null || mover === undefined || mover.tipo !== 'mover' || mover.ate !== 'casa' ? null : { casas: mover.casas, alcance: pecas.alvo.alcance }
+}
+
+/**
+ * L7 do laboratório (MOV, opção `mapa`): sem golpe que alcance da casa de agora, a técnica que leva quem usa até a casa
+ * escolhida (o salto, o teleporte): a casa livre a até N casas (as do Mover e o alcance da área) mais perto do alvo, de
+ * onde o melhor golpe alcança (`alcancaDe`); empate, a mais perto de quem usa. `[]` = sem mapa, sem a técnica, ou nenhuma
+ * casa serve.
+ */
+function saltoDaVez(vez: VezDoRobo, alvo: Lutador, emOrdemDeQualquerCasa: readonly GolpeCandidato[]): PedidoDeAcao[] {
+  const { mapa, personagem, sistema, carta } = vez
+  const [melhor] = emOrdemDeQualquerCasa
+  const de = mapa?.pegada(carta.tokenId) ?? null
+  const doAlvo = mapa?.pegada(alvo.vaga.tokenId) ?? null
+  if (mapa === null || melhor === undefined || de === null || doAlvo === null) return []
+  const fichas = fichasDaVez(vez, mapa)
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    const salto = saltoDaTecnica(tecnica.cartao)
+    if (!utilizavel(tecnica, personagem, sistema) || salto === null) continue
+    const teto = Math.min(salto.casas, salto.alcance ?? salto.casas)
+    let escolhida: { casa: Casa; doAlvo: number; deMim: number } | null = null
+    for (let col = Math.max(0, de.col - teto); col <= Math.min(mapa.alcance.colunas - 1, de.col + teto); col++) {
+      for (let row = Math.max(0, de.row - teto); row <= Math.min(mapa.alcance.linhas - 1, de.row + teto); row++) {
+        const casa = { col, row }
+        const aqui = pegadaDaCasa(casa)
+        if ((col === de.col && row === de.row) || mapa.ocupada(casa, carta.tokenId) || !alcancaDe(mapa, melhor, aqui, fichas)) continue
+        const medida = { casa, doAlvo: distanciaEntreFichas(aqui, doAlvo), deMim: distanciaEntreFichas(aqui, de) }
+        if (escolhida === null || medida.doAlvo < escolhida.doAlvo || (medida.doAlvo === escolhida.doAlvo && medida.deMim < escolhida.deMim)) escolhida = medida
+      }
+    }
+    if (escolhida !== null) return [comOnde(pedidoDaTecnica(tecnica, sistema, null, [], false), { ponto: escolhida.casa })]
+  }
+  return []
 }
 
 /** B7c (b): o cartão do pedido de apoio (a técnica da ficha ou o item da mochila); `null` = outro pedido. */
@@ -1521,6 +1563,8 @@ export function opcoesDaTecnica(tecnica: TecnicaNoMenu): (keyof OpcoesDoRobo)[] 
   if (tecnica.tipo.tipo === 'reacao') return [...opcoes, 'reacoes']
   // B5: a de reviver vai no aliado caído, pela opção `reviver`.
   if (temReviver(tecnica.cartao)) return [...opcoes, 'reviver']
+  // L7 (MOV): o salto até a casa escolhida só sai com o mapa (`saltoDaVez`).
+  if (saltoDaTecnica(tecnica.cartao) !== null) return [...opcoes, 'mapa']
   const papel = papelDaTecnica(tecnica)
   if (papel === 'cura') return [...opcoes, 'cura']
   return papel === 'ajuda' || papel === 'debuff' ? [...opcoes, 'apoio'] : opcoes
@@ -1552,6 +1596,8 @@ function puloDaTecnica(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: 
   if (tecnica.tipo.tipo === 'reacao') return reacaoQueORoboUsa(tecnica.cartao, tecnica.overload) ? null : 'reacaoQueNaoAnula'
   // B5: o reviver não tem papel de golpe nem de cura: vai no aliado caído (`revives`, opção `reviver`).
   if (temReviver(tecnica.cartao)) return null
+  // L7 (MOV): o salto até a casa escolhida vai antes do golpe que não alcança (`saltoDaVez`, opção `mapa`).
+  if (saltoDaTecnica(tecnica.cartao) !== null) return null
   const papel = papelDaTecnica(tecnica)
   if (papel === 'cura') {
     // A cura de fora da luta: sem carga guardada e sem selo somando, como no começo da luta (o mesmo corte de `curas`).

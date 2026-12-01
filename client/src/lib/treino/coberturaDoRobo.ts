@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { Efeito, FormaDoAlvo, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
+import type { Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, TipoDoGolpe, UsoDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -285,7 +285,7 @@ export const COBERTURA_DOS_EFEITOS = {
    * robô juntos; o Erguer no inimigo caído pega sempre. O caso: `lib/treino/roboDoControle.test.ts` (LAD, L6d).
    */
   reviver: pelaOpcao('reviver'),
-  /** B7: com o mapa, o motor empurra, puxa e leva quem usa pela casa livre (`deslocarToken` da mesa). */
+  /** B7: com o mapa, o motor empurra, puxa e leva quem usa pela casa livre (`deslocarToken` da mesa). L7: os jeitos em `COBERTURA_DO_MOVER`. */
   mover: NO_MAPA,
   /** B7: com o mapa, a zona fica no chão e pega quem está nela (o motor, pela casa da mesa). */
   zona: NO_MAPA,
@@ -719,6 +719,25 @@ export const COBERTURA_DO_ANDAR = {
   pertoDoGuardado: NO_MAPA,
 } satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado', Cobertura>
 
+/**
+ * L7 do laboratório (MOV): os jeitos do Mover (`JEITOS_DO_MOVER`). Com o mapa, o motor move pela casa livre da mesa: o golpe
+ * que puxa, empurra, anda, recua ou puxa para o centro (o Vórtice, a área com centro) sai como golpe do robô. A casa
+ * escolhida (o salto) o robô decide: sem golpe que alcance da casa de agora, salta para a casa livre mais perto do alvo de
+ * onde o melhor golpe alcança (`saltoDaVez` em robo.ts; o caso: lib/treino/roboDoMapa.test.ts (8)). A troca de lugar e o
+ * Mover em aliado (o Resgate) só movem: sem dano, cura, Buff nem Debuff, o robô ainda não sabe quando usar (o motor:
+ * components/arena/arenaComoMesa.test.ts, L7).
+ */
+export const COBERTURA_DO_MOVER = {
+  puxa: NO_MAPA,
+  empurra: NO_MAPA,
+  anda: NO_MAPA,
+  recua: NO_MAPA,
+  centro: NO_MAPA,
+  casa: NO_MAPA,
+  troca: pula('trocar de lugar: o robô ainda não sabe com quem nem quando trocar (o motor troca, com o mapa)'),
+  emAliado: pula('puxar o aliado (o Resgate): o robô ainda não sabe quando salvar o aliado puxando-o (o motor puxa, com o mapa)'),
+} satisfies Record<JeitoDoMover, Cobertura>
+
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
 
@@ -876,6 +895,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   escolhasDaMira: COBERTURA_DAS_ESCOLHAS_DA_MIRA,
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,
+  mover: COBERTURA_DO_MOVER,
   respostasDaMarca: COBERTURA_DAS_RESPOSTAS_DA_MARCA,
   saidasDaReacao: COBERTURA_DAS_SAIDAS_DA_REACAO,
   invocacao: COBERTURA_DA_INVOCACAO,

@@ -225,4 +225,19 @@ describe('B7: o mapa simples na luta de teste', () => {
     }
     expect([finais.length > 0, finais.every((final) => final <= 1)]).toEqual([true, true])
   })
+  it('(8) L7 (MOV): sem golpe que alcance, o Salto leva quem usa até a casa livre colada no inimigo, e o Atacar sai na mesma vez', () => {
+    // Rank 1 (anda 1 casa): andando, o Atacar desarmado (alcance 1) não chega; o Salto (Ação de Movimento) vai a até 6 casas.
+    const base = lutador('Saltador', 600)
+    const salto = tecnica('Salto', base, (golpe) => ({ ...golpe, acao: 'movimento', custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 6 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 6, ate: 'casa' }] }))
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [salto]), lado: 'a' }, { ficha: lutador('Inimigo', 9000), lado: 'b' }]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const vez = primeiraVez(luta, 'treino_tok_a1')
+    const saltou = vez.find((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === salto.id)
+    const ponto = saltou?.tipo === 'agir' && saltou.pedido.tipo === 'habilidade' ? (saltou.pedido.ponto ?? null) : null
+    const colado = ponto === null ? null : Math.max(Math.abs(ponto.col - 8), Math.abs(ponto.row - 3))
+    const ataque = vez.find((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'atacar')
+    // O Atacar sai na mesma vez, depois do Salto, no Inimigo (o dado diz se acerta).
+    expect([colado, ataque !== undefined && vez.indexOf(ataque) > vez.findIndex((passo) => passo === saltou), ataque?.tipo === 'agir' && ataque.pedido.tipo === 'atacar' ? ataque.pedido.alvos.map((alvo) => alvo.tokenId) : null]).toEqual([1, true, ['treino_tok_b1']])
+  })
 })
