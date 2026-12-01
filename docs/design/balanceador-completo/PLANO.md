@@ -875,6 +875,28 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 ### B7. Mapa simples
 
 - Dono: `programador-frontend`.
+- **B7a, parte do motor: FEITA (30/11, commit `26d707355`).** A opção `mapa` (menu "Mapa"): a mesa em memória sabe a
+  casa de cada ficha (grade 12 x 8 da Arena, sem paredes) e dá `posicaoDoToken`, `mapaDoAlcance`, `deslocarToken`,
+  `empurrarToken`, `voltarEmpurrao` e `andar`; o host confere o alcance, a aura e a zona pegam pela casa, o empurrão move.
+  `lib/treino/movimentoDoRobo.ts` (novo): a colocação da área que pega mais inimigos (centro na casa ou na ficha de um
+  inimigo, direção nas formas que têm; nunca pega aliado quando a forma pega todos), o teste de alcance e o destino do
+  andar. O robô só tenta o golpe que alcança da casa de agora, refaz a área nos alvos da colocação com `ponto`/`centroId`/
+  `direcao`, a área de Debuff (a Granada) ganha o centro, e a vez anda antes (rank de Agilidade x blocos menos o andado;
+  `naoMove` fica; sem rank, 6 casas). Passo novo `andar` (soma no Mov pela `somarCaminho`); `LutaGravada` v2 com as casas
+  (a v1 continua lida). Cobertura: mover, zona, aura, as 5 formas de área, deslocamento, naoMove, empurrar, somarCaminho
+  e os 5 da mesa viraram `pelaOpcao('mapa')`. Testes do plano em `lib/treino/roboDoMapa.test.ts`, vistos vermelhos com o
+  mapa desligado: "(1) expected { tipo: 'agir', …(2) } to match object { tipo: 'andar', blocos: 8 }" (spec:64) e
+  "(2) expected [ 'treino_tok_b2' ] to deeply equal [ 'treino_tok_b1', 'treino_tok_b2' ]" (spec:90). Os 9 hashes do
+  `lutaAutomatica.igual` não mudaram.
+- **Decisão do Claude (30/11):** o `mapa` entra DESLIGADO em `OPCOES_DO_BALANCEADOR`: ligado, os lados começam a 8-11
+  casas e ~20 testes do robô esperam o golpe na 1ª vez. Os testes que fixam a lista de desligadas ganharam "Mapa"; o
+  estresse do laboratório desculpa o Lamaçal (zona) enquanto o robô das 100 lutas não tem mapa.
+- **Ficou da B7a (dono: `programador-frontend`, na B7b):** (a) o portão de tempo (100 lutas 6x6 com o mapa, 3 medidas,
+  carga de CPU de fora anotada) e o teste (3) impresso em `cemLutas.desempenho.test.ts` NÃO foram medidos; (b) o caso da
+  Granada com o mapa no `roboDosItens.test.ts` (1b), visto vermelho, NÃO escrito (o código que dá o centro está no
+  `26d707355`); (c) os hashes novos do `lutaAutomatica.igual` só para casos com o mapa NÃO gravados; (d) ligar o mapa por
+  padrão no balanceador revendo os ~20 testes; (e) a frente da ficha (`alvoDeCostas`), o andar fora da vez (contra-ataque
+  gasto em se mover, `arrasta`) e o andar até o aliado para curar ou ajudar; (f) "Ficou da B1" (a) só depois do portão.
 - **Vem da B5b (30/11):** a Granada de Clarão (área "raio 2 num ponto", alcance 6) não sai do robô nem sozinha na mochila
   (o teste está no comentário do `roboDosItens.test.ts`, caso 1b; vermelho: "expected { tipo: 'atacar', … } to match
   object { tipo: 'item', vagaId: 'vaga_granadaDeClarao' }"). Os filtros de `ajudas()` passam e o pedido do item é montado
