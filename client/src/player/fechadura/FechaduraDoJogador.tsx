@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { distanceToWall, tokenReachesDoor } from '../../lib/doorReach'
+import { atributoQueAjuda, valorNaFicha } from '../../lib/fechaduras/atributo'
+import { vagaDoItem } from '../../lib/fechaduras/lockPick'
 import type { Fechadura, JogadaNaFechadura } from '../../lib/fechaduras/tipos'
+import type { Personagem } from '../../lib/personagem'
+import type { AtributoDoSistema } from '../../lib/sistemaDeRpg'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
-import type { MapData } from '../../types/map'
+import { mochilaQueConta } from '../../net/puzzleNoHost'
+import type { MapData, Token } from '../../types/map'
 import type { RespostaDaFechaduraNoJogador } from './respostaDaFechadura'
 
 /**
@@ -60,15 +65,35 @@ interface FechaduraDoJogadorProps {
   resposta: RespostaDaFechaduraNoJogador | undefined
   onJogar: (wallId: string, tokenId: string | undefined, jogada: JogadaNaFechadura | null) => void
   onSair: (wallId: string) => void
+  /** A ficha de personagem ligada a uma ficha dele no mapa; `null` = boneco sem ficha. */
+  fichaDoToken: (tokenId: string) => Personagem | null
+  /** Os atributos do sistema da mesa (o nome do atributo que ajuda acha o valor por aqui); vazio = mesa sem sistema. */
+  atributosDoSistema: readonly AtributoDoSistema[]
+}
+
+/** O que a ficha que tenta traz à tela: o valor do atributo que ajuda e se tem a peça do Mecanismo. */
+export function fichaNaFechadura(
+  fechadura: Fechadura,
+  token: Pick<Token, 'mochila'> | undefined,
+  ficha: Pick<Personagem, 'atributos' | 'modificadoresDosAtributos' | 'mochila'> | null,
+  atributosDoSistema: readonly AtributoDoSistema[],
+): { atributo: number | null; temAPeca: boolean | null } {
+  const nome = atributoQueAjuda(fechadura)
+  const atributo = nome === null || ficha === null ? null : valorNaFicha(nome, ficha, atributosDoSistema)
+  const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
+  // A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`).
+  const temAPeca = peca === undefined || (token === undefined && ficha === null) ? null : vagaDoItem(mochilaQueConta(token ?? {}, ficha), peca) !== undefined
+  return { atributo, temAPeca }
 }
 
 function sementeNova(): number {
   return Math.floor(Math.random() * 2 ** 31)
 }
 
-export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair }: FechaduraDoJogadorProps) {
+export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, fichaDoToken, atributosDoSistema }: FechaduraDoJogadorProps) {
   const [tentativa, setTentativa] = useState<Tentativa | null>(null)
   const alcance = portaComFechaduraAoAlcance(map, ownTokens)
+  const daFicha = tentativa === null ? null : fichaNaFechadura(tentativa.fechadura, map.tokens.find((t) => t.id === tentativa.tokenId), fichaDoToken(tentativa.tokenId), atributosDoSistema)
 
   // A resposta nova do host para esta porta muda a moldura.
   useEffect(() => {
@@ -134,6 +159,8 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair }
           aoTentarSenha={aoTentarSenha}
           aoTentarDeNovo={aoTentarDeNovo}
           aoFechar={aoFechar}
+          atributo={daFicha?.atributo ?? null}
+          temAPeca={daFicha?.temAPeca ?? null}
         />
       )}
     </>

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type PointerEvent as EventoDoPonteiro } from 'react'
+import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
 import type { PropsDaTela } from '../tipos'
 import {
   avancar,
@@ -125,8 +126,8 @@ const FaceDoDisco = memo(function FaceDoDisco() {
   )
 })
 
-export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar }: PropsDaTela) {
-  const [partida, setPartida] = useState(() => criarPartida(fechadura, semente))
+export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, atributo }: PropsDaTela) {
+  const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo) }))
   const [anuncio, setAnuncio] = useState('')
   /** O lado que está sendo segurado (botão, seta ou mão), para o botão afundar. */
   const [ladoSegurado, setLadoSegurado] = useState<Sentido | null>(null)

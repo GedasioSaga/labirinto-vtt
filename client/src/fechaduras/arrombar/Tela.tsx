@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent as EventoDoMouse, type PointerEvent as EventoDoPonteiro } from 'react'
+import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
 import type { PropsDaTela } from '../tipos'
 import { avancar, criarPartida, dentroDaZona, empurrar, posicaoDoMarcador, terminou, zonaDaVez, type EventoDoArrombar, type PartidaDoArrombar, type PassoDoArrombar } from './logica'
 import { tocarSomDoArrombar } from './som'
@@ -71,8 +72,8 @@ function tremer(alvo: Element | null, reduzido: boolean, amplitude: number): voi
   )
 }
 
-export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTerminar }: PropsDaTela) {
-  const [partida, setPartida] = useState(() => criarPartida(fechadura, semente))
+export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTerminar, atributo }: PropsDaTela) {
+  const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo) }))
   const [anuncio, setAnuncio] = useState('')
   const partidaRef = useRef(partida)
   const botaoRef = useRef<HTMLButtonElement>(null)

@@ -120,6 +120,7 @@ import { nomeNoPuzzle, textoDoFechado } from './puzzle/naRede'
 import { PorCimaDoPuzzle, PuzzleNaRede } from './puzzle/PuzzleNaRede'
 import type { PvNaTela } from './puzzle/tipos'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
+import type { AtributoDoSistema } from '../lib/sistemaDeRpg'
 import { CenarioOverlay } from '../cenario/CenarioOverlay'
 import { deveTocarCenario, marcarCenarioVisto } from '../cenario/jaVisto'
 import { revelacaoDoPino } from '../cenario/revelacao/doPino'
@@ -181,6 +182,8 @@ document.head.prepend(themeStyle)
 
 /** Referência estável: um `[]` novo a cada render redesenharia o canvas sem motivo. */
 const NO_TOKENS: string[] = []
+/** Mesa sem sistema de RPG: nenhum atributo ajuda nas fechaduras (a mesma lista sempre, para não refazer a moldura). */
+const SEM_ATRIBUTOS: readonly AtributoDoSistema[] = []
 const NO_SIGNALS: SignalMark[] = []
 const NO_DESTINATIONS: DestinationMark[] = []
 const NO_PLAYER_LASERS: RemoteLaser[] = []
@@ -1546,6 +1549,14 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
       slots: stableSlotOrder(slotOrder.current.get(character.tokenId), character.slots),
     }))
   }, [map, ownTokens, partyTokens, ligacoesDaFicha, personagensDoJogador])
+  // FECHADURAS: a ficha de personagem de uma ficha dele no mapa (o atributo que ajuda e a peça do Mecanismo).
+  const fichaDoToken = useCallback(
+    (tokenId: string) => {
+      const personagemId = ligacoesDaFicha?.find((ligacao) => ligacao.tokenId === tokenId)?.personagemId
+      return personagemId === undefined || personagemId === null ? null : (personagensDoJogador?.find((p) => p.id === personagemId) ?? null)
+    },
+    [ligacoesDaFicha, personagensDoJogador],
+  )
   useEffect(() => {
     for (const character of inventoryList) slotOrder.current.set(character.tokenId, character.slots.map((slot) => slot.key))
   }, [inventoryList])
@@ -2565,6 +2576,8 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             resposta={state.fechaduraResposta}
             onJogar={(wallId, tokenId, jogada) => connection.jogarNaFechadura(wallId, tokenId, jogada)}
             onSair={(wallId) => connection.sairDaFechadura(wallId)}
+            fichaDoToken={fichaDoToken}
+            atributosDoSistema={sistemaDoJogador?.atributos ?? SEM_ATRIBUTOS}
           />
           {/* Com cartão aberto por cima, o botão sai: um toque nele não pode fechar o cartão e trancar junto. */}
           {noCardOnTop && (

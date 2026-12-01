@@ -30,6 +30,14 @@ export interface PropsDaTela {
   /** Só a Senha: manda a tentativa para conferir (o host, ou o teste local do mestre). */
   aoTentarSenha: (tentativa: string) => void
   aviso: AvisoNaTela | null
+  /**
+   * O valor do atributo que ajuda (`lib/fechaduras/atributo.ts`) na ficha de
+   * quem joga; a tela passa o `alargarDoAtributo` à lógica. `null` = nenhum
+   * (o "Testar" do mestre, a porta sem atributo, a ficha sem ele).
+   */
+  atributo: number | null
+  /** Mecanismo com peça que falta: a ficha de quem joga tem a peça na mochila? `null` = não falta peça, ou não se sabe (o "Testar" do mestre). */
+  temAPeca: boolean | null
 }
 
 /** O robô do tipo: joga a `logica.ts` sem tela, pedindo ao robô de gente quando reagir e se errar. */

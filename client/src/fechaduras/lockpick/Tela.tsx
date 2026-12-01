@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as EventoDoPonteiro } from 'react'
+import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
 import type { PropsDaTela } from '../tipos'
 import { apertar, avancar, criarPartida, soltar, terminou, type EventoDoLockPick, type PartidaDoLockPick, type PassoDoLockPick } from './logica'
 import { tocarSomDoLockPick } from './som'
@@ -59,8 +60,8 @@ function tremer(alvo: Element | null, reduzido: boolean, amplitude: number): voi
   )
 }
 
-export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTerminar }: PropsDaTela) {
-  const [partida, setPartida] = useState(() => criarPartida(fechadura, semente))
+export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTerminar, atributo }: PropsDaTela) {
+  const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo) }))
   const [segurando, setSegurando] = useState(false)
   const [anuncio, setAnuncio] = useState('')
   const partidaRef = useRef(partida)

@@ -1,3 +1,4 @@
+import { TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
 import { geradorDaSemente, METAS_COM_RELOGIO } from '../../lib/fechaduras/roboDeGente'
 import type { DificuldadeDaFechadura, Fechadura } from '../../lib/fechaduras/tipos'
 import type { MetasDoTipo } from '../tipos'
@@ -94,8 +95,18 @@ export interface PassoDoCofre {
 
 const modulo = (n: number): number => ((n % NUMEROS_NO_DISCO) + NUMEROS_NO_DISCO) % NUMEROS_NO_DISCO
 
-export function criarPartida(fechadura: Fechadura, semente: number): PartidaDoCofre {
-  const config = CONFIG_DO_COFRE[fechadura.dificuldade]
+/** O teto do alargar (a ficha atenta): no máximo 25% a mais de janela, como no Lock pick e no Arrombar. */
+export const ALARGAR_MAX = TETO_DO_ALARGAR
+
+export interface OpcoesDaPartida {
+  /** A ficha atenta (Percepção, `lib/fechaduras/atributo.ts`): fração a mais na janela do clique (0 a ALARGAR_MAX). */
+  alargar?: number
+}
+
+export function criarPartida(fechadura: Fechadura, semente: number, opcoes: OpcoesDaPartida = {}): PartidaDoCofre {
+  const alargar = 1 + Math.min(ALARGAR_MAX, Math.max(0, opcoes.alargar ?? 0))
+  const base = CONFIG_DO_COFRE[fechadura.dificuldade]
+  const config = alargar === 1 ? base : { ...base, janelaMs: base.janelaMs * alargar }
   const sortear = geradorDaSemente(semente)
   const combinacao = Array.from({ length: config.numeros }, () => Math.floor(sortear() * NUMEROS_NO_DISCO))
   // O disco começa num número qualquer, também da semente.

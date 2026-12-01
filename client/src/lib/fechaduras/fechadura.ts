@@ -1,5 +1,6 @@
 import type { DoorState } from '../../types/map'
 import {
+  ATRIBUTO_MAX,
   CANSA_S_MAX,
   DICA_MAX,
   DIFICULDADES_DA_FECHADURA,
@@ -79,6 +80,8 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
   if (value.barulho === false) lida.barulho = false
   const cansaS = inteiroLido(value.cansaS, 1, CANSA_S_MAX)
   if (cansaS !== undefined) lida.cansaS = cansaS
+  const atributo = value.atributo === false ? false : textoLido(value.atributo, ATRIBUTO_MAX)
+  if (atributo !== undefined) lida.atributo = atributo
   return lida
 }
 

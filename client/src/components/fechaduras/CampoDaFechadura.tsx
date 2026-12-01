@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
+import { ALARGAR_POR_PONTO, ATRIBUTO_PADRAO, atributoQueAjuda, TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
 import { destravada, fechaduraPadrao, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
 import { ID_DO_ITEM_LOCK_PICK, itemDoLockPick, NOME_DO_LOCK_PICK } from '../../lib/fechaduras/lockPick'
 import {
+  ATRIBUTO_MAX,
   CANSA_S_PADRAO,
   CHANCE_DE_QUEBRAR,
   DICA_MAX,
@@ -76,6 +78,7 @@ export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFecha
           </Nota>
           <CampoSeg rotulo="Dificuldade" opcoes={OPCOES_DA_DIFICULDADE} valor={fechadura.dificuldade} onChange={(dificuldade) => onChange({ ...fechadura, dificuldade })} />
           <OpcoesDoTipo fechadura={fechadura} onChange={onChange} />
+          <OpcaoDoAtributo fechadura={fechadura} onChange={onChange} />
           <Acoes>
             <Botao variante="latao" tamanho="p" onClick={() => setTestando(true)}>
               Testar a fechadura
@@ -85,6 +88,32 @@ export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFecha
         </>
       )}
     </div>
+  )
+}
+
+/** Lock pick, Cofre e Arrombar: o atributo da ficha que alarga a janela ou a zona (`lib/fechaduras/atributo.ts`). Ligado por padrão. */
+function OpcaoDoAtributo({ fechadura, onChange }: { fechadura: Fechadura; onChange: CampoDaFechaduraProps['onChange'] }) {
+  const padrao = ATRIBUTO_PADRAO[fechadura.tipo]
+  if (padrao === undefined) return null
+  const ajuda = atributoQueAjuda(fechadura) !== null
+  const { atributo: _atributo, ...comOPadrao } = fechadura
+  return (
+    <>
+      <Toggle label="O atributo da ficha ajuda" checked={ajuda} onChange={(ligado) => onChange(ligado ? comOPadrao : { ...comOPadrao, atributo: false })} />
+      {ajuda && (
+        <>
+          <CampoTexto
+            rotulo="Qual atributo (nome ou sigla no sistema da mesa)"
+            valor={typeof fechadura.atributo === 'string' ? fechadura.atributo : padrao}
+            maxLength={ATRIBUTO_MAX}
+            onChange={(texto) => onChange({ ...fechadura, atributo: texto }, 'atributo')}
+          />
+          <Nota>
+            Cada ponto do atributo na ficha de quem tenta dá {Math.round(ALARGAR_POR_PONTO * 100)}% a mais de {fechadura.tipo === 'arrombar' ? 'zona' : 'janela'}, até {Math.round(TETO_DO_ALARGAR * 100)}%. Ficha sem esse atributo joga normal.
+          </Nota>
+        </>
+      )}
+    </>
   )
 }
 

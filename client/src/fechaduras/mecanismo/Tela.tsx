@@ -47,7 +47,7 @@ function textoDoResultado(r: Resultado, sentido: 1 | -1, peca: string | undefine
   return { texto: 'Girou solto: a força não chega à trava.', tom: 'ruim' }
 }
 
-export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTerminar }: PropsDaTela) {
+export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTerminar, temAPeca }: PropsDaTela) {
   const m = useMemo(() => gerarMecanismo(fechadura, semente), [fechadura, semente])
   const [estado, setEstado] = useState<EstadoDoMecanismo>(estadoInicial)
   const [historico, setHistorico] = useState<EstadoDoMecanismo[]>([])
@@ -383,10 +383,16 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
         ))}
       </div>
       <p className="fch-mec__regra">Lado a lado, engrenam pequena com grande e média com média. Cada engrenagem inverte o sentido.</p>
+      {/* Antes de jogar: sem a peça na mochila, a porta não abre (o host recusaria só no fim). */}
+      {enc !== null && temAPeca !== null && (
+        <p className="fch-mec__peca-na-mochila" data-tem-a-peca={temAPeca ? 'sim' : 'nao'}>
+          {temAPeca ? `${enc.nome} está na sua mochila.` : `${enc.nome} não está na sua mochila: sem ela a porta não abre.`}
+        </p>
+      )}
 
       <div className="fch-mec__acoes">
         {enc !== null && (
-          <button type="button" className="fch-botao" onClick={encaixarAPeca} disabled={girando !== null}>
+          <button type="button" className="fch-botao" onClick={encaixarAPeca} disabled={girando !== null || (temAPeca === false && !estado.pecaPosta)}>
             {estado.pecaPosta ? `Tirar ${enc.nome}` : `Encaixar ${enc.nome} (da mochila)`}
           </button>
         )}

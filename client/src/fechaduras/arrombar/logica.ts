@@ -87,7 +87,7 @@ export interface PassoDoArrombar {
 }
 
 export interface OpcoesDaPartida {
-  /** A ficha forte: fração a mais de zona (0 a ALARGAR_MAX). O núcleo ainda não passa a ficha à tela (PLANO, pendências). */
+  /** A ficha forte: fração a mais de zona (0 a ALARGAR_MAX). A tela passa o `alargarDoAtributo` da ficha (`lib/fechaduras/atributo.ts`). */
   alargar?: number
 }
 

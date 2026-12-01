@@ -53,6 +53,12 @@ export interface Fechadura {
   barulho?: false
   /** Arrombar: segundos sem fôlego depois de falhar. Ausente = não cansa. */
   cansaS?: number
+  /**
+   * Lock pick, Cofre e Arrombar: o atributo da ficha que alarga a janela ou a
+   * zona (`lib/fechaduras/atributo.ts`), pelo nome ou sigla no sistema da mesa.
+   * Ausente = o do tipo (Agilidade, Percepção, Força); `false` = nenhum ajuda.
+   */
+  atributo?: string | false
 }
 
 /** O que a tela do jogador manda ao host no fim (ou a cada tentativa da Senha). */
@@ -67,6 +73,7 @@ export const ONDE_ESTA_A_PECA_MAX = 200
 export const TRAVA_APOS_MAX = 20
 export const ERROS_MAX = 999
 export const CANSA_S_MAX = 120
+export const ATRIBUTO_MAX = 40
 
 /** A senha que a porta nova ganha: a do teclado de sempre. */
 export const SENHA_PADRAO = '1234'

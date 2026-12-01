@@ -288,6 +288,16 @@
   font-size: 0.82rem;
 }
 
+.fch-mec__peca-na-mochila {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-mec__peca-na-mochila[data-tem-a-peca='nao'] {
+  color: var(--fch-ruim);
+}
+
 /* ---------------------------------------------------------------- ações e situação */
 
 .fch-mec__acoes {

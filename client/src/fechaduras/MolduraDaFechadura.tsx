@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { NOME_DA_DIFICULDADE, type Fechadura } from '../lib/fechaduras/tipos'
+import { alargarDoAtributo, atributoQueAjuda, TETO_DO_ALARGAR } from '../lib/fechaduras/atributo'
 import { REGISTRO_DAS_FECHADURAS } from './registro'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from './tipos'
 import './moldura.css'
@@ -24,6 +25,19 @@ export interface MolduraDaFechaduraProps {
   aoTentarDeNovo: () => void
   /** Desistir no meio ou fechar no fim. */
   aoFechar: () => void
+  /** O valor do atributo que ajuda, na ficha de quem joga (`PropsDaTela.atributo`). Ausente = nenhum (o "Testar" do mestre). */
+  atributo?: number | null
+  /** Mecanismo: a ficha tem a peça que falta (`PropsDaTela.temAPeca`). Ausente = não se sabe. */
+  temAPeca?: boolean | null
+}
+
+/** "Força 12: zona 12% maior." O que o atributo da ficha faz nesta tentativa; `null` = nada a dizer. */
+function linhaDaAjuda(fechadura: Fechadura, valor: number | null): string | null {
+  const nome = atributoQueAjuda(fechadura)
+  const alargar = Math.min(TETO_DO_ALARGAR, alargarDoAtributo(valor))
+  if (nome === null || valor === null || alargar === 0) return null
+  const oQue = fechadura.tipo === 'arrombar' ? 'zona' : 'janela'
+  return `${nome} ${valor}: ${oQue} ${Math.round(alargar * 100)}% maior.`
 }
 
 const CONSULTA_DO_MOVIMENTO = '(prefers-reduced-motion: reduce)'
@@ -38,7 +52,8 @@ function movimentoReduzido(): boolean {
   return window.matchMedia(CONSULTA_DO_MOVIMENTO).matches
 }
 
-export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, aoTerminar, aoTentarSenha, aoTentarDeNovo, aoFechar }: MolduraDaFechaduraProps) {
+export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, aoTerminar, aoTentarSenha, aoTentarDeNovo, aoFechar, atributo = null, temAPeca = null }: MolduraDaFechaduraProps) {
+  const ajuda = linhaDaAjuda(fechadura, atributo)
   const tituloId = useId()
   const caixa = useRef<HTMLDivElement>(null)
   const reduzido = useSyncExternalStore(assinarMovimento, movimentoReduzido)
@@ -73,11 +88,12 @@ export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, 
           <p className="fch-moldura__tipo">
             {definicao.nome} · {NOME_DA_DIFICULDADE[fechadura.dificuldade]}
           </p>
+          {ajuda !== null && <p className="fch-moldura__ajuda">{ajuda}</p>}
         </header>
         {jogando && (
           <div className="fch-moldura__jogo" aria-busy={estado.fase === 'conferindo'}>
             <Suspense fallback={<p className="fch-moldura__carregando">Preparando a fechadura…</p>}>
-              <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} />
+              <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} atributo={atributo} temAPeca={temAPeca} />
             </Suspense>
             <p className="fch-moldura__aviso" role="status">
               {estado.fase === 'conferindo' ? 'Conferindo…' : (aviso?.texto ?? '')}

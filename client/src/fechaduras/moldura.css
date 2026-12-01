@@ -69,6 +69,12 @@
   letter-spacing: 0.02em;
 }
 
+.fch-moldura__ajuda {
+  margin: 2px 0 0;
+  color: var(--fch-bom);
+  font-size: 0.82rem;
+}
+
 .fch-moldura__jogo {
   display: grid;
   gap: 8px;
