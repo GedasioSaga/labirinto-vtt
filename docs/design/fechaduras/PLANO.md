@@ -491,7 +491,7 @@ A Senha errada nunca abriu (0 de 600, F3). Os números de % mudam um pouco das s
 - [x] Leitor de tela: o aviso falado chega tarde nos jogos de reação (Lock pick, Cofre, Arrombar); nenhum tipo foi testado com leitor de verdade. **Rótulos e a dica do som feitos na G2** (`5abbd2be9`); o leitor de verdade e o som da zona do Arrombar estão na tabela da G2.
 - [ ] O render offline do som não passa pelo abafador de 4 kHz do app (no app sai um pouco mais escuro que o `.wav`).
 - [x] (G1, `a1117fed1`) Passados no navegador: a quebra do Lock pick e o caso sem Lock pick, o TRAVADO da Senha e o "Cansa".
-- [ ] Não passados no navegador: o arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (sobrou da G1, ver lá).
+- [ ] Não passados no navegador: o arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (sobrou da G1, ver lá). **Mouse feito na G3a** (`f13f1f08c`); o dedo continua na tabela.
 - [ ] Mecanismo: o foco do teclado poderia ir ao primeiro eixo quando a peça é pega.
 - [x] Lock pick: o tremor usa um ease-out na animação inteira (o defeito que a Senha mediu e consertou); vale medir igual. **Feito na G2** (`5abbd2be9`).
 - [ ] O relógio quase nunca pesa nos tipos com relógio (medianas de 2 a 16 s contra 45, 60 e 90 s): se o dono quiser pressão de tempo, basta baixar o `limiteMs`.
@@ -517,11 +517,11 @@ Feito, item por item do auditor:
 
 **Ficou da G1 (nada fica para trás):**
 
-- [ ] O arrasto do disco (Cofre) e do anel (Selo) com mouse no navegador: não coube nos passos desta etapa (o limite de 200). Próximo passo: uma jornada em `fechadura-cofre.spec.ts` e outra em `fechadura-runas.spec.ts` com `mouse.down`/`move`/`up` sobre o disco e o anel.
-- [ ] A escala do atributo não sabe o tamanho do sistema: no One Piece a Força vai a milhares (os ranks começam em 40), então quase toda ficha chega ao teto de 25%. Alternativa pronta para decidir: usar o rank do atributo (`AtributoDoSistema.rank`, 2,5% por rank) quando o sistema tem tabela.
-- [ ] A ficha DBT guarda os atributos em `Personagem.dbt`, não em `atributos`: nela o atributo não ajuda.
-- [ ] O registro das tentativas não vai ao disco: fechar o app apaga a lista.
-- [ ] Sem jornada própria no navegador: o texto da peça do Mecanismo ("não está na sua mochila") e a opção "O atributo da ficha ajuda" no editor (o efeito do atributo passou na jornada do "Cansa").
+- [x] **Feito na G3a** (`f13f1f08c`), ver a seção. O arrasto do disco (Cofre) e do anel (Selo) com mouse no navegador: não coube nos passos desta etapa (o limite de 200). Próximo passo: uma jornada em `fechadura-cofre.spec.ts` e outra em `fechadura-runas.spec.ts` com `mouse.down`/`move`/`up` sobre o disco e o anel.
+- [x] **Feito na G3a** (`a65fad185`). A escala do atributo não sabe o tamanho do sistema: no One Piece a Força vai a milhares (os ranks começam em 40), então quase toda ficha chega ao teto de 25%. Alternativa pronta para decidir: usar o rank do atributo (`AtributoDoSistema.rank`, 2,5% por rank) quando o sistema tem tabela.
+- [x] **Feito na G3a** (`a65fad185`; o valor já estava em `atributos`, faltava o nome, ver a seção). A ficha DBT guarda os atributos em `Personagem.dbt`, não em `atributos`: nela o atributo não ajuda.
+- [x] **Feito na G3a** (`a65fad185`). O registro das tentativas não vai ao disco: fechar o app apaga a lista.
+- [x] **Feito na G3a** (`f13f1f08c`). Sem jornada própria no navegador: o texto da peça do Mecanismo ("não está na sua mochila") e a opção "O atributo da ficha ajuda" no editor (o efeito do atributo passou na jornada do "Cansa").
 - [x] Da seção "Junção", continuam sem dono nesta etapa: o desenho da fechadura no mapa (`pixi/drawDoors.ts`), a trava da Senha por tempo, a "Combinação do mestre" no Cofre, o leitor de tela, o tremor do Lock pick e a junção da Senha com o teclado do pino (`PlayerLockPad` e `normalizeLockAnswer`; recomendação: a Senha da porta reaproveita os dois). **Todos com dono na G2** (ver a seção e a tabela).
 
 
@@ -558,20 +558,20 @@ Feito, item por item do auditor (parte 6):
 | O dono joga, camada 7 (151, 204, 254, 306, 365, 424, 481) | o dono, com o rascunho | seção "Como jogar" da Junção; depois só números nos `CONFIG_*` de cada `logica.ts` |
 | O relógio quase nunca pesa (200, 307, 369, 426, 497) | o dono diz depois de jogar; o G3 ajusta | `limiteMs` em `fechaduras/<tipo>/logica.ts` |
 | O selo do lado de lá some na névoa da jogadora (só a metade do lado dela aparece; ver `layout-2`) | G3 | camada do selo acima da névoa: `pixi/animadorDePortas.ts` e `player/PlayerView.tsx` |
-| Trava da Senha por rodadas (resto de 245 e 486) | G3, depois do bloco 8 da fila das mecânicas | `lib/fechaduras/fechadura.ts` e `net/fechaduraNoHost.ts`, lendo a rodada de `stores/batalha` |
+| Trava da Senha por rodadas (resto de 245 e 486). **G3a (01/12): não feita, o bloco 8 ainda roda** (`stores/batalha/ordem.ts` e `lib/treino/*` com mudança de outro sem commit) | G3, depois do bloco 8 da fila das mecânicas | `lib/fechaduras/fechadura.ts` e `net/fechaduraNoHost.ts`, lendo a rodada de `stores/batalha` |
 | O editor do pino sugerir "ponha a fechadura na própria porta" quando o `abrePorta` aponta uma porta (resto de 489) | G3 | `components/PinLockControls.tsx` |
 | `DoorState.fechadura` e `Pin.fechadura` com o mesmo nome (102, 490) | G3 | renomear `Pin.fechadura` para `Pin.segredoPublico` em `types/map.ts`, `lib/fogFilter.ts`, `player/playerConnection.ts` |
 | "Arrombar também" numa porta de outro tipo, e o "Cansa" tirar SP (367, 368, 488) | G3 | `lib/fechaduras/tipos.ts` (campo), `player/fechadura/FechaduraDoJogador.tsx` (2ª ação), `net/fechaduraNoHost.ts` (SP pelo `AppliedPuzzle.personagens`) |
-| Leitor de tela de verdade (NVDA) nas 6 telas (203, 251, 312, 373, 430, resto de 491) | o dono (é quem tem NVDA na máquina) com o roteiro do G3 | roteiro em `docs/design/fechaduras/g2/`; os rótulos já passam em `leitorDeTela.test.tsx` |
+| Leitor de tela de verdade (NVDA) nas 6 telas (203, 251, 312, 373, 430, resto de 491). **Roteiro feito na G3a:** `docs/design/fechaduras/g2/roteiro-nvda.md` (`f13f1f08c`) | o dono (é quem tem NVDA na máquina) com o roteiro | roteiro em `docs/design/fechaduras/g2/`; os rótulos já passam em `leitorDeTela.test.tsx` |
 | O Arrombar não tem sinal sonoro da zona (quem não vê não joga) | G3 | `fechaduras/arrombar/som.ts` e `Tela.tsx`, com o som medido de novo (LUFS e pico) |
 | O render offline não passa pelo abafador de 4 kHz (155, 202, 250, 313, 372, 431, 492) | G3 | os `gerar-provas.mts` de cada tipo, com o mesmo filtro de `lib/sons/contexto.ts` |
-| O arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (308, 427, 494, 520) | a etapa que pegou o item 7 do auditor; se não fechar, G3 | `client/e2e/fechadura-cofre.spec.ts` e `fechadura-runas.spec.ts`, com `mouse.down/move/up` |
+| O arrasto do disco (Cofre) e do anel (Selo) com mouse e dedo (308, 427, 494, 520). **Mouse feito na G3a** (`f13f1f08c`); falta o dedo (toque) | a etapa que pegou o item 7 do auditor; se não fechar, G3 | `client/e2e/fechadura-cofre.spec.ts` e `fechadura-runas.spec.ts`, com `mouse.down/move/up` |
 | A medida do tremor do Lock pick no navegador (folha de contato com o estalo) | G3 | `client/e2e/fechadura-lockpick.spec.ts` (provas com `LAB_FOLHA=1`), gravando `provas/tremor-do-estalo.json` como a Senha |
 | "Testar a fechadura" do mestre com a tela de verdade, por tipo (153, 197, 246, 309, 370, 428) | G3 | uma jornada por tipo no spec dele (a integração já abre o Testar dos 6, sem jogar até o fim) |
-| Jornadas que faltam: a peça na mochila abre e gasta (154), o texto "não está na sua mochila" e o toggle do atributo (524), o "Cansa" do Testar (370) | G3 | `fechadura-mecanismo-abrir.spec.ts`, `fechadura-integracao-6-tipos.spec.ts`, `fechadura-arrombar.spec.ts` |
-| Escala do atributo sem o tamanho do sistema (521). Decisão do Claude: usar o rank (2,5% por rank) quando o sistema tem tabela | G3 | `lib/fechaduras/atributo.ts` (`alargarDoAtributo`), com `AtributoDoSistema.rank` |
-| A ficha DBT não ajuda (522) | G3 | `lib/fechaduras/atributo.ts:valorNaFicha`, lendo `Personagem.dbt` |
-| O registro das tentativas não vai ao disco (523). Decisão do Claude: gravar por aventura | G3 | `stores/tentativasNasFechadurasStore.ts` e a pasta da aventura |
+| Jornadas que faltam: a peça na mochila abre e gasta (154), o texto "não está na sua mochila" e o toggle do atributo (524), o "Cansa" do Testar (370). **G3a fez a peça, o "está na sua mochila" e o toggle** (`f13f1f08c`); falta o "Cansa" do Testar | G3 | `fechadura-mecanismo-abrir.spec.ts`, `fechadura-integracao-6-tipos.spec.ts`, `fechadura-arrombar.spec.ts` |
+| ~~Escala do atributo sem o tamanho do sistema (521)~~ **Feito na G3a** (`a65fad185`) | G3 | `lib/fechaduras/atributo.ts` (`alargarDoAtributo`), com `AtributoDoSistema.rank` |
+| ~~A ficha DBT não ajuda (522)~~ **Feito na G3a** (`a65fad185`) | G3 | `lib/fechaduras/atributo.ts:valorNaFicha`, lendo `Personagem.dbt` |
+| ~~O registro das tentativas não vai ao disco (523)~~ **Feito na G3a** (`a65fad185`) | G3 | `stores/tentativasNasFechadurasStore.ts` e a pasta da aventura |
 | Mecanismo: foco no primeiro eixo ao pegar a peça (157, 495) | G3 | `fechaduras/mecanismo/Tela.tsx` |
 | Mecanismo: o gráfico como imagem (158) e o som "solto" baixo, -38 LUFS (156, ouvir) | G3 (gráfico); o dono ouve | `docs/design/fechaduras/mecanismo/gerar-provas.mts` |
 | Lock pick: a Normal em tempo real no Playwright (201) | o dono (reação de gente) | jogar a Normal; o robô já mede 72,5% |
@@ -580,3 +580,39 @@ Feito, item por item do auditor (parte 6):
 | Selo rúnico: o robô bimodal (425) e a propriedade escrita depois do conserto (429) | G3 | `fechaduras/runas/robo.ts` e `logica.test.ts` |
 | TS2589 no projeto e2e (314, 432, 498) | quem mantém essas specs (outro workflow) | `e2e/task-meio-termo-mesas.spec.ts:69` e `e2e/task-guias-desenho.spec.ts:40` |
 | Os diagramas que os hooks pediram (`arquitetura-render-editor`, `desenhado-integracao`): o selo não muda a estrutura, não atualizei | G3, se o desenho da porta ganhar camada nova | `docs/diagrams/` e `INDEX.md` |
+
+## G3a: núcleo e host (01/12/2026)
+
+Recorte desta etapa: itens 1, 2, 3, 4, 5, 9, 11 e 12 da lista da G3. Os itens 6 (selo acima da névoa), 7 (som da zona do
+Arrombar), 8 (tremor do Lock pick no navegador) e 10 (sugestão do editor do pino e o renome de `Pin.fechadura`) são da
+outra etapa da G3 e continuam na tabela acima.
+
+Feito:
+
+1. **O arrasto com mouse** (item 1). `fechadura-cofre.spec.ts`: a Bia segura o aro do disco (`.cf-pega-mao`) e arrasta em arcos de 3° para o lado da vez até "Solte!", e solta; os 3 números e a porta abrem só arrastando. `fechadura-runas.spec.ts`: ela aperta no meio de um anel e arrasta um arco de 50° (um passo); o anel de fora vai e volta, e o caminho do `acharSolucao` inteiro, só arrastando, abre a porta. Vistas vermelhas com o `onPointerDown` do disco e do selo tirados por um instante: `fechadura-cofre.spec.ts:317` (`element(s) not found`, nenhum número encaixado) e `fechadura-runas.spec.ts:299` (`toHaveAttribute(expected) failed`). Commit `f13f1f08c`.
+2. **A escala pelo rank** (item 2). `lib/fechaduras/atributo.ts:ajudaDaFicha`: com tabela de rank no sistema, 2,5% por rank (o R10 chega ao teto de 25%); sem tabela, 1% por ponto, como antes. No One Piece, Força 30 é R1 (2,5%), 160 é R4 (10%), 3000 é R10 (25%). A moldura diz "Força 160 (R4): zona 10% maior." (com vírgula quando há decimal: "2,5%"). Teste `lib/fechaduras/atributoG3.test.ts`, visto vermelho: `TypeError: ajudaDaFicha is not a function`. Commit `a65fad185`.
+3. **A ficha Dragon Ball ajuda** (item 3). O valor já morava em `Personagem.atributos` (`lib/dbt/modelo.ts`: "Os 7 atributos ficam nos campos GENÉRICOS"); o que faltava era o nome: o Dragon Ball Tales não tem Agilidade nem Percepção. Na porta com o atributo padrão, a Destreza faz o papel da Agilidade (Lock pick) e a Sabedoria o da Percepção (Cofre) (`PARENTES_DO_PADRAO`); a Força é a mesma. Mesmo teste, mesma linha vermelha. Commit `a65fad185`.
+4. **O registro por aventura** (item 4). `tentativas-nas-fechaduras.json` na pasta da aventura (`lib/fechaduras/tentativasNoDisco.ts`, escrita segura), ligado no App só no Tauri (`seguirAPastaDasTentativas`) pela `ligarTentativasAoDisco` da loja: abrir a aventura lê a lista dela; cada tentativa (e o "Limpar a lista") grava em até 1 s; trocar de aventura grava a de antes e troca a lista. Teste `stores/tentativasNasFechadurasStore.test.ts`, visto vermelho: `TypeError: ligarTentativasAoDisco is not a function` e `TypeError: textoDasTentativas is not a function`. Commit `a65fad185`.
+5. **O host confere o atributo** (item 5). A tela tira a ajuda ao abrir a tentativa (e no "Tentar de novo"), joga com ela e manda o `alargar` no "venceu" (`JogadaNaFechadura`); o host refaz a conta com a ficha dele (`ajudaDaFicha`, os atributos do sistema da aventura) e recusa o que passar dela com `atributo_nao_confere`: "O atributo da sua ficha mudou durante a tentativa. Feche e tente de novo.". Vistos vermelhos: `AssertionError: expected { ok: true, tipo: 'abriu', …(4) } to deeply equal { ok: false, …(1) }` e `AssertionError: expected { resultado: 'venceu' } to deeply equal { resultado: 'venceu', alargar: 0.1 }`. Commit `a65fad185`.
+6. **As jornadas que faltavam** (item 9), só de gestos: (a) `fechadura-g2.spec.ts`: o mestre troca a porta para o Cofre, Fácil, escreve "5 17 30"; a Bia vê "Percepção 20 (R1): janela 2,5% maior."; o mestre desliga "O atributo da ficha ajuda" e a linha some; ela joga e o disco para no 5 e no 17, e o 30 abre. (b) `fechadura-mecanismo-abrir.spec.ts`: a Lara com a Engrenagem de bronze na mochila, porta Difícil: "Engrenagem de bronze está na sua mochila.", o "Encaixar" ligado, a porta abre e o mestre lê "Engrenagem de bronze ficou no mecanismo". Vistas vermelhas com o toggle e o texto escondidos por um instante: `fechadura-g2.spec.ts:202` (`element(s) not found`) e `fechadura-mecanismo-abrir.spec.ts:253` (`toContainText(expected) failed`). Print a 1280x800 com `LAB_FOLHA=1`: `docs/design/fechaduras/g3/layout-mecanismo-dificil-1280.png` (cabe tudo). Commit `f13f1f08c`.
+7. **Defeito achado pela jornada (b):** a tela da jogadora procurava a peça na mochila da ficha, mas a ficha chega pela LAN SEM a mochila (`paraOFio` tira); quem a mostra é o boneco (espelho da ficha, `lib/mochila/espelho.ts`). Com ficha ligada, o "não está na sua mochila" aparecia sempre e o "Encaixar" ficava desligado. Agora, sem a mochila na ficha, conta o boneco (`fichaNaFechadura`). O host já estava certo (lê a ficha do mapa do mestre). Teste em `player/fechadura/fichaNaFechadura.test.ts`, visto vermelho: `AssertionError: expected false to be true`. Commit `f13f1f08c`.
+8. **O roteiro do NVDA** (item 12): `docs/design/fechaduras/g2/roteiro-nvda.md` (antes, as 3 perguntas por porta, a tabela dos 6 tipos com as teclas e as falas que as telas têm de verdade). Commit `f13f1f08c`.
+9. **A trava da Senha por rodadas** (item 11): não feita. Em 01/12 o bloco 8 da fila das mecânicas ainda rodava (`stores/batalha/ordem.ts`, `lib/batalha/condicoes.ts` e `lib/treino/*` com mudança de outro sem commit). Continua na tabela.
+
+**Regressão da G3a** (Edge, Vite 1470): as 9 specs das fechaduras, **16 passed, 5 skipped** (provas `LAB_FOLHA`), 2 failed: `fechadura-lockpick.spec.ts:117` (a Agilidade 30 da Lara virou R1, 2,5%, e a jornada de gestos foi escrita com a janela 25% maior) e um tropeço do `jogadoraEntra` em `fechadura-g2.spec.ts:178`. Consertos (`bbdda3ecb`): a Lara do Lock pick com Agilidade 950 (R10, a mesma janela de antes) e a jornada da combinação no Fácil (no Normal ela travou o cofre 2 vezes em 4 rodadas: a latência dos gestos deixava escapar 2 números). Depois: Lock pick + G2, **4 passed, 1 skipped**; a da combinação **1 passed** duas vezes seguidas. Unidade: fechaduras, host, puzzles, loja: **38 arquivos, 247 passed** e `fichaNaFechadura` 3 passed. `tsc --noEmit` do client: limpo; o do e2e só tem o TS2589 de outra área (agora em `task-meio-termo-pecas-lote2.spec.ts:212`). O Worker (`lobby/nuvem`) não lê nada do que mudou.
+
+**Decisões do Claude (G3a):**
+
+1. Rank: 2,5% por rank, o R0 não ajuda e o R10 é o teto. Sem tabela, 1% por ponto (o Dragon Ball Tales não tem tabela: Força 18 = 18%).
+2. Os parentes do padrão (Destreza, Sabedoria) só valem quando a porta usa o atributo padrão; o nome que o mestre escreveu vale só ele.
+3. O host aceita o alargar menor ou igual ao da ficha (a ficha pode ter crescido depois de a tela tirar a ajuda) e recusa só o maior. O boneco sem ficha não tem atributo.
+4. O registro mora por aventura; o mapa solto e o navegador ficam na memória, como antes. A aventura que ganha a pasta (o primeiro Salvar) leva a lista da memória. O arquivo ilegível não é lido nem regravado por cima: avisa uma vez.
+5. A jornada da Força do Arrombar passou a esperar "Força 30 (R1): zona 2,5% maior." (a mudança de propósito da escala).
+
+**Ficou da G3a (nada fica para trás):**
+
+- [ ] A trava da Senha por rodadas (item 11): depois do bloco 8 (tabela).
+- [ ] O arrasto com o dedo (toque) no Cofre e no Selo: só o mouse foi passado (tabela).
+- [ ] O "Cansa" do "Testar a fechadura" do mestre (tabela).
+- [ ] O conserto da mochila pela LAN (item 7 acima) tem o vermelho da unidade; o vermelho no navegador foi o do texto escondido, não o da conta antiga.
+- [ ] O diagrama `sistema-dragon-ball` lista `App.tsx` nas fontes: o App ganhou só a ligação do arquivo das tentativas, sem mudar o Dragon Ball; não atualizei.
