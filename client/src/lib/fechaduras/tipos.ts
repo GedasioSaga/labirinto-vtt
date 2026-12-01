@@ -61,6 +61,12 @@ export interface Fechadura {
   /** Senha (SÓ DO MESTRE, G4): a rodada da batalha em que a trava por rodadas pegou, gravada pelo host. */
   travadaNaRodada?: number
   /**
+   * Senha (SÓ DO MESTRE, G5): o id da batalha em que a trava por rodadas
+   * pegou, gravado pelo host. Outra batalha não herda a trava, mesmo que chegue
+   * à rodada dela. Ausente (a trava de antes da G5) = só a conta da rodada.
+   */
+  travadaNaBatalha?: string
+  /**
    * Cofre: a combinação que o mestre escreveu (de 2 a 6 números do disco). Vai
    * ao jogador, como a semente já ia: o disco dele precisa dela para clicar.
    * Ausente = sai da semente, no tamanho da dificuldade.
@@ -105,6 +111,8 @@ export const TRAVA_S_MAX = 3600
 export const TRAVA_RODADAS_MAX = 10
 /** A maior rodada que o disco aceita na trava por rodadas: nenhuma batalha chega perto. */
 export const RODADA_MAX = 100_000
+/** O id da batalha que o disco aceita na trava por rodadas (G5): o host dá um UUID. */
+export const ID_DA_BATALHA_MAX = 64
 /** Os números do disco do Cofre: de 0 a 39 (`fechaduras/cofre/logica.ts` lê daqui). */
 export const NUMEROS_NO_DISCO_DO_COFRE = 40
 /** A combinação do mestre tem de 2 a 6 números. */

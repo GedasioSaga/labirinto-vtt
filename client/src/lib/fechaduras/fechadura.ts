@@ -12,6 +12,7 @@ import {
   DICA_MAX,
   DIFICULDADES_DA_FECHADURA,
   ERROS_MAX,
+  ID_DA_BATALHA_MAX,
   NOME_DA_PECA_MAX,
   ONDE_ESTA_A_PECA_MAX,
   SENHA_MAX,
@@ -99,6 +100,9 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
     lida.travaRodadas = travaRodadas
     const travadaNaRodada = inteiroLido(value.travadaNaRodada, 1, RODADA_MAX)
     if (travadaNaRodada !== undefined) lida.travadaNaRodada = travadaNaRodada
+    // G5: o id da batalha só tem o que dizer junto da rodada em que a trava pegou.
+    const travadaNaBatalha = travadaNaRodada === undefined ? undefined : textoLido(value.travadaNaBatalha, ID_DA_BATALHA_MAX)
+    if (travadaNaBatalha !== undefined) lida.travadaNaBatalha = travadaNaBatalha
   }
   const combinacao = numerosDoCofre(value.combinacao)
   if (combinacao !== null) lida.combinacao = combinacao
@@ -121,7 +125,7 @@ export function combinacaoLida(texto: string): number[] | null {
 
 /** A fechadura como o jogador a recebe: sem a senha, a trava, os erros e o lugar da peça. */
 export function fechaduraParaOJogador(fechadura: Fechadura): Fechadura {
-  const { senha: _senha, travaApos: _trava, erros: _erros, travaS: _travaS, travadaAte: _ate, travaRodadas: _rodadas, travadaNaRodada: _naRodada, ondeEstaAPeca: _onde, ...publica } = fechadura
+  const { senha: _senha, travaApos: _trava, erros: _erros, travaS: _travaS, travadaAte: _ate, travaRodadas: _rodadas, travadaNaRodada: _naRodada, travadaNaBatalha: _naBatalha, ondeEstaAPeca: _onde, ...publica } = fechadura
   return publica
 }
 
@@ -136,18 +140,26 @@ export function portaComFechadura(door: DoorState, fechadura: Fechadura | null):
  * `travadaAte` no relógio do host (`agora`); com a trava por rodadas, só nas
  * `travaRodadas` rodadas da batalha desde `travadaNaRodada` (`rodada`; a
  * batalha que acabou já destravou em `fechaduraEmDia`). Sem `agora` ou sem
- * `rodada` (o robô, o editor), a trava conta como de pé.
+ * `rodada` (o robô, o editor), a trava conta como de pé. `batalha` (G5) é o id
+ * que o host deu à batalha de agora.
  */
-export function senhaTravada(fechadura: Fechadura, agora?: number, rodada?: number): boolean {
+export function senhaTravada(fechadura: Fechadura, agora?: number, rodada?: number, batalha?: string): boolean {
   if (fechadura.travaApos === undefined || (fechadura.erros ?? 0) < fechadura.travaApos) return false
-  if (fechadura.travaRodadas !== undefined && fechadura.travadaNaRodada !== undefined && rodada !== undefined) return !rodadasDaTravaPassaram(fechadura.travadaNaRodada, fechadura.travaRodadas, rodada)
+  if (fechadura.travaRodadas !== undefined && fechadura.travadaNaRodada !== undefined && rodada !== undefined) return !rodadasDaTravaPassaram(fechadura, rodada, batalha)
   if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora === undefined) return true
   return agora < fechadura.travadaAte
 }
 
-/** A trava por rodadas que pegou na rodada `na` já passou na rodada `agora`? Rodada menor = outra batalha, que começou do 1. */
-function rodadasDaTravaPassaram(na: number, rodadas: number, agora: number): boolean {
-  return agora < na || agora >= na + rodadas
+/**
+ * A trava por rodadas já passou na rodada `agora` da batalha `batalha`? Outra
+ * batalha (G5: id diferente do gravado; sem id, a rodada menor, que começou do
+ * 1) não herda a trava; na mesma, passam `travaRodadas` desde `travadaNaRodada`.
+ */
+function rodadasDaTravaPassaram(fechadura: Fechadura, agora: number, batalha: string | undefined): boolean {
+  const na = fechadura.travadaNaRodada
+  if (na === undefined || fechadura.travaRodadas === undefined) return true
+  const outraBatalha = fechadura.travadaNaBatalha !== undefined && batalha !== undefined && batalha !== fechadura.travadaNaBatalha
+  return outraBatalha || agora < na || agora >= na + fechadura.travaRodadas
 }
 
 /** "1 rodada", "2 rodadas": como a trava por rodadas se diz (host e editor). */
@@ -165,12 +177,13 @@ export function duracaoFalada(segundos: number): string {
 /**
  * A trava por tempo ou por rodadas que já passou: as tentativas voltam
  * cheias. A trava por rodadas também passa quando a batalha que a contava
- * acabou (`rodada` ausente) ou outra começou (rodada menor que a da trava).
- * A que vale, e a do mestre, ficam iguais.
+ * acabou (`rodada` ausente) ou outra começou (G5: o id `batalha` não é o
+ * gravado; sem id, a rodada menor que a da trava). A que vale, e a do mestre,
+ * ficam iguais.
  */
-export function fechaduraEmDia(fechadura: Fechadura, agora: number, rodada?: number): Fechadura {
+export function fechaduraEmDia(fechadura: Fechadura, agora: number, rodada?: number, batalha?: string): Fechadura {
   if (fechadura.travaRodadas !== undefined && fechadura.travadaNaRodada !== undefined) {
-    return rodada === undefined || rodadasDaTravaPassaram(fechadura.travadaNaRodada, fechadura.travaRodadas, rodada) ? destravada(fechadura) : fechadura
+    return rodada === undefined || rodadasDaTravaPassaram(fechadura, rodada, batalha) ? destravada(fechadura) : fechadura
   }
   if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora < fechadura.travadaAte) return fechadura
   return destravada(fechadura)
@@ -188,19 +201,23 @@ export function senhaConfere(fechadura: Fechadura, tentativa: string): boolean {
 /**
  * Mais um erro de senha (no teto, fica no teto). O erro que trava marca até
  * quando (com `agora` e a trava por tempo) ou em que rodada (com `rodada`, a
- * da batalha, e a trava por rodadas; fora da batalha não marca nada).
+ * da batalha, e a trava por rodadas; com `batalha`, o id dela, G5; fora da
+ * batalha não marca nada).
  */
-export function comMaisUmErro(fechadura: Fechadura, agora?: number, rodada?: number): Fechadura {
+export function comMaisUmErro(fechadura: Fechadura, agora?: number, rodada?: number, batalha?: string): Fechadura {
   const nova: Fechadura = { ...fechadura, erros: Math.min(ERROS_MAX, (fechadura.erros ?? 0) + 1) }
   if (nova.travaApos === undefined || (nova.erros ?? 0) < nova.travaApos) return nova
-  if (rodada !== undefined && nova.travaRodadas !== undefined) return { ...nova, travadaNaRodada: rodada }
+  if (rodada !== undefined && nova.travaRodadas !== undefined) {
+    const { travadaNaBatalha: _antes, ...semBatalha } = nova
+    return batalha === undefined ? { ...semBatalha, travadaNaRodada: rodada } : { ...semBatalha, travadaNaRodada: rodada, travadaNaBatalha: batalha }
+  }
   if (agora === undefined || nova.travaS === undefined) return nova
   return { ...nova, travadaAte: agora + nova.travaS * 1000 }
 }
 
 /** "Destravar" do mestre: os erros voltam a zero, e a trava por tempo ou por rodadas acaba. */
 export function destravada(fechadura: Fechadura): Fechadura {
-  const { erros: _erros, travadaAte: _ate, travadaNaRodada: _naRodada, ...semErros } = fechadura
+  const { erros: _erros, travadaAte: _ate, travadaNaRodada: _naRodada, travadaNaBatalha: _naBatalha, ...semErros } = fechadura
   return semErros
 }
 

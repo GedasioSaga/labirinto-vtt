@@ -40,6 +40,8 @@ export interface PedidoNaFechadura {
   agora: number
   /** A rodada da batalha na cena da porta (G4, a trava da Senha por rodadas); ausente = fora de batalha. */
   rodada?: number
+  /** G5: o id que o host deu à batalha dessa rodada; outra batalha não herda a trava. Ausente = fora de batalha. */
+  batalha?: string
   /** Até quando (ms do host) esta ficha está sem fôlego nesta porta; ausente = descansada. */
   semFolegoAte?: number
   /** Sorteio do host, 0 a 1: a quebra do lock pick. */
@@ -87,7 +89,7 @@ function plural(n: number): string {
 /** O que já se sabe antes de jogar: porta, alcance, fôlego, trava e o lock pick. `null` = pode. */
 function recusaDeEntrada(p: PedidoNaFechadura, fechadura: Fechadura, mochila: readonly CarriedItem[]): PuzzleMotivoDaRecusa | null {
   if (p.semFolegoAte !== undefined && p.semFolegoAte > p.agora) return 'sem_folego'
-  if (fechadura.tipo === 'senha' && senhaTravada(fechadura, p.agora, p.rodada)) return motivoDaTrava(fechadura)
+  if (fechadura.tipo === 'senha' && senhaTravada(fechadura, p.agora, p.rodada, p.batalha)) return motivoDaTrava(fechadura)
   if (fechadura.tipo === 'lockpick' && !temLockPick(mochila)) return 'sem_lock_pick'
   return null
 }
@@ -124,7 +126,7 @@ export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
   if (!p.door.locked) return { ok: false, motivo: 'porta_destrancada' }
   if (p.door.fechadura === undefined) return { ok: false, motivo: 'indisponivel' }
   // A trava por tempo ou por rodadas que já passou devolve as tentativas cheias antes de tudo.
-  const fechadura = fechaduraEmDia(p.door.fechadura, p.agora, p.rodada)
+  const fechadura = fechaduraEmDia(p.door.fechadura, p.agora, p.rodada, p.batalha)
   const token = p.fichas[0]
   if (token === undefined) return { ok: false, motivo: p.paradas ? 'congelado' : 'longe' }
   const ficha = fichaDoBoneco(token, p.personagens)
@@ -158,8 +160,8 @@ function abriu(p: PedidoNaFechadura, fechadura: Fechadura, por: string, mochilas
 }
 
 function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura, por: string): RespostaDaFechadura {
-  const nova = comMaisUmErro(fechadura, p.agora, p.rodada)
-  const travou = senhaTravada(nova, p.agora, p.rodada)
+  const nova = comMaisUmErro(fechadura, p.agora, p.rodada, p.batalha)
+  const travou = senhaTravada(nova, p.agora, p.rodada, p.batalha)
   const sobram = tentativasQueSobram(nova)
   const dura = quantoATravaDura(nova)
   const texto = travou ? (dura === null ? 'Senha errada. A fechadura travou.' : `Senha errada. A fechadura travou ${dura}.`) : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`

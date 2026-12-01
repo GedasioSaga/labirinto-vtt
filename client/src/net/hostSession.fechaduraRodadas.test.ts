@@ -47,15 +47,34 @@ function tentarSenha(t: ReturnType<typeof mesa>, senha: string): HostResult {
   return t.s.handleMessage('c1', msg, t.world)
 }
 
+/** Erra a senha e devolve o mundo com a porta como o mestre a gravou (travada). */
+function errarETravar(t: ReturnType<typeof mesa>): { travada: Fechadura; comTrava: HostWorld } {
+  const travada = tentarSenha(t, '1111').applyPuzzle?.fechadura?.fechadura
+  if (travada === undefined) throw new Error('sem fechadura gravada')
+  const comTrava: HostWorld = { ...t.world, open: { sceneId: CENA, name: 'Cripta', map: { ...cripta(), walls: cripta().walls.map((w) => (w.id === 'porta' && w.door !== null ? { ...w, door: { ...w.door, fechadura: travada } } : w)) } } }
+  return { travada, comTrava }
+}
+
 describe('hostSession: a trava da Senha por rodadas lê a rodada da batalha', () => {
   it('o erro na rodada 3 grava a rodada da trava; o host recusa por rodadas', () => {
     const t = mesa({ atual: 3 })
-    const errou = tentarSenha(t, '1111')
-    expect(errou.applyPuzzle?.fechadura?.fechadura.travadaNaRodada).toBe(3)
-    const travada = errou.applyPuzzle?.fechadura?.fechadura
-    if (travada === undefined) throw new Error('sem fechadura gravada')
-    const comTrava: HostWorld = { ...t.world, open: { sceneId: CENA, name: 'Cripta', map: { ...cripta(), walls: cripta().walls.map((w) => (w.id === 'porta' && w.door !== null ? { ...w, door: { ...w.door, fechadura: travada } } : w)) } } }
+    const { travada, comTrava } = errarETravar(t)
+    expect(travada.travadaNaRodada).toBe(3)
     const recusa = t.s.handleMessage('c1', { type: 'puzzle.entrar', desafioId: seloDaFechadura('porta') }, comTrava).outbound[0]?.msg
     expect(recusa).toEqual({ type: 'puzzle.recusado', desafioId: seloDaFechadura('porta'), motivo: 'fechadura_travada_por_rodadas' })
+  })
+
+  it('G5: a batalha que acaba leva a trava; a outra que chega à mesma rodada antes de alguém tentar não a herda', () => {
+    const rodada: { atual: number | null } = { atual: 3 }
+    const t = mesa(rodada)
+    const { comTrava } = errarETravar(t)
+    // O mestre encerra a batalha (o envio do host a vê acabar) e inicia outra, que chega à rodada 3.
+    rodada.atual = null
+    t.s.broadcast(comTrava)
+    rodada.atual = 1
+    t.s.broadcast(comTrava)
+    rodada.atual = 3
+    t.s.broadcast(comTrava)
+    expect(t.s.handleMessage('c1', { type: 'puzzle.entrar', desafioId: seloDaFechadura('porta') }, comTrava).outbound).toEqual([])
   })
 })

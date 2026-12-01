@@ -9851,10 +9851,30 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
   }
 
-  /** G4 das fechaduras: a rodada da batalha na cena (a do One Piece ou a do Dragon Ball), para a trava da Senha por rodadas; `undefined` = fora de batalha. */
-  function rodadaDaBatalha(scene: HostScene): number | undefined {
+  /**
+   * G5 das fechaduras: o id que o host dá à batalha de cada cena ao vê-la ligada. Vista desligada (o envio, que sai na
+   * hora em que a cena entra ou sai da batalha, olha toda cena: `verAsBatalhasDe`), o id some, e a próxima batalha ganha
+   * outro: a trava da Senha por rodadas grava o id e outra batalha não a herda. Mora na sessão: reabrir a sala no meio
+   * da batalha dá outro id (a trava de antes solta).
+   */
+  const idsDasBatalhas = new Map<string, string>()
+
+  /** G4/G5 das fechaduras: a rodada e o id da batalha na cena (a do One Piece ou a do Dragon Ball); `undefined` = fora de batalha. */
+  function batalhaDaCena(scene: HostScene): { rodada: number; id: string } | undefined {
     const chave = tableSceneKey(scene)
-    return options.ponteDaBatalha?.cena(chave)?.turnos.rodada ?? options.ponteDaBatalhaDBT?.cena(chave)?.ordem.rodada
+    const rodada = options.ponteDaBatalha?.cena(chave)?.turnos.rodada ?? options.ponteDaBatalhaDBT?.cena(chave)?.ordem.rodada
+    if (rodada === undefined) {
+      idsDasBatalhas.delete(chave)
+      return undefined
+    }
+    const id = idsDasBatalhas.get(chave) ?? randomId()
+    idsDasBatalhas.set(chave, id)
+    return { rodada, id }
+  }
+
+  /** G5: a batalha que acaba entre duas tentativas na porta não passa o id à próxima. */
+  function verAsBatalhasDe(world: HostWorld): void {
+    for (const scene of allScenes(world)) batalhaDaCena(scene)
   }
 
   /**
@@ -9878,6 +9898,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (jogada === undefined) return recusa('indisponivel')
     const fichas = seen.nearTokens.filter((t) => congeladaPresaA(scene.map, [t.id]) === null)
     const folego = semFolegoNasPortas.get(playerId)
+    const batalha = batalhaDaCena(scene)
     const resposta = agirNaFechadura({
       wallId,
       door: seen.door,
@@ -9889,7 +9910,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       jogada,
       nomeDoJogador,
       agora: now(),
-      rodada: rodadaDaBatalha(scene),
+      rodada: batalha?.rodada,
+      batalha: batalha?.id,
       semFolegoAte: folego?.get(wallId),
       sorteio: Math.random(),
     })
@@ -11776,6 +11798,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       waitsEndedInViews = false
       // Antes dos recortes, e em toda cena: quem está longe da porta também não pode herdar ferrolho morto.
       podarFerrolhosDe(world)
+      // G5 das fechaduras: a batalha que acabou (ou começou) desde o último envio, vista em toda cena.
+      verAsBatalhasDe(world)
       // Prazo vencido antes do mapa: o recado da volta chega e o snapshot já sai sem o ajudante.
       const outbound: Outbound[] = expireDue(world)
       // CONGELAR FICHA: o pedido que o mestre congelou sai da espera já neste envio.

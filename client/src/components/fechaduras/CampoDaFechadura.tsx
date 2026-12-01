@@ -73,7 +73,7 @@ function valorDaTrava(fechadura: Fechadura): string {
 
 /** A fechadura com a trava escolhida no campo; a trava que estava valendo (o fim do tempo, a rodada) sai junto. */
 function comATrava(fechadura: Fechadura, valor: string): Fechadura {
-  const { travaS: _s, travadaAte: _ate, travaRodadas: _r, travadaNaRodada: _na, ...semTrava } = fechadura
+  const { travaS: _s, travadaAte: _ate, travaRodadas: _r, travadaNaRodada: _na, travadaNaBatalha: _naBatalha, ...semTrava } = fechadura
   if (valor === '0') return semTrava
   if (valor.startsWith(PREFIXO_DAS_RODADAS)) return { ...semTrava, travaRodadas: Number(valor.slice(PREFIXO_DAS_RODADAS.length)) }
   return { ...semTrava, travaS: Number(valor) }
