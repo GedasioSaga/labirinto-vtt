@@ -114,8 +114,12 @@ export function porCondicoesDoAcerto(mesa: MesaDaBatalha, personagemId: string, 
     caixa.estouros = estouros
     return { personagem: estouros.personagem, acabaram: [] }
   })
-  if (mudou === null) return null
-  return { ...mudou, disparos: caixa.estouros?.disparos ?? [], dano: caixa.estouros?.dano ?? 0, cura: caixa.estouros?.cura ?? 0 }
+  const disparos = caixa.estouros?.disparos ?? []
+  if (mudou === null && disparos.length === 0) return null
+  // L5e: a que entrou e já estourou com o "some" deixa a lista igual (nada a desfazer nela), mas o dano, a cura e a nota valem.
+  const lista = condicoesDe(mesa.personagens().find((personagem) => personagem.id === personagemId) ?? { condicoes: [] })
+  const comOEstouro = mudou ?? { parte: { tipo: 'condicoes', personagemId, antes: lista, depois: lista }, acabaram: [] }
+  return { ...comOEstouro, disparos, dano: caixa.estouros?.dano ?? 0, cura: caixa.estouros?.cura ?? 0 }
 }
 
 /** O fim da vez na mesa: o que mudou nas condições e o que os gatilhos dispararam (o dano e a cura vão para a vida por quem chama). */
