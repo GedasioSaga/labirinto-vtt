@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { pegadaDaCasa, type PegadaNaGrade } from '../../lib/batalha/area'
 import { usaDirecao } from '../../lib/batalha/alcance/forma'
-import { mapaDoAlcance } from '../../lib/batalha/alcance/segmentos'
+import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
+import type { MuralhaDaZona } from '../../lib/batalha/combate'
 import { pegadaDaFichaEm } from '../../lib/batalha/movimentoEmBatalha'
-import { pisoDe } from '../../lib/pisos'
 import { criarEnvioDaMira } from '../../net/envioDaMira'
 import type { BatalhaMiraMessage, MiraNaMesaNoFio } from '../../net/protocoloDaBatalha'
 import type { MapData, Token } from '../../types/map'
@@ -49,7 +49,7 @@ function pegadaDoToken(token: Pick<Token, 'x' | 'y' | 'size'>, grade: number): P
  * (ainda não chegou, ou saiu dela) não acende; o centro numa ficha que ela não tem, também não.
  * Grade hexagonal ou mapa sem grade: nada (a mira só diz o número).
  */
-export function mirasNoChao(miras: readonly MiraNaMesaNoFio[], map: MapData | null | undefined): readonly MiraNoMapa[] {
+export function mirasNoChao(miras: readonly MiraNaMesaNoFio[], map: MapData | null | undefined, muralhas?: readonly MuralhaDaZona[]): readonly MiraNoMapa[] {
   if (miras.length === 0 || map === null || map === undefined || !(map.grid > 0) || map.gridShape === 'hex') return NENHUMA
   const porId = new Map(map.tokens.map((token) => [token.id, token]))
   const noChao = miras.flatMap((mira): MiraNoMapa[] => {
@@ -65,7 +65,8 @@ export function mirasNoChao(miras: readonly MiraNaMesaNoFio[], map: MapData | nu
         quemUsa: pegadaDoToken(token, map.grid),
         direcao: usaDirecao(mira.forma) ? (mira.direcao ?? null) : null,
         acendeQuemUsa: mira.acendeQuemUsa,
-        mapa: mapaDoAlcance(map, pisoDe(token)),
+        // L7 (MUR): a Muralha "passagem e visão" desta batalha tapa as casas atrás dela, como na mira de quem mira.
+        mapa: mapaDaMiraDaFicha(map, token, muralhas),
         centro,
         alvos: [],
         fichas: [],
@@ -79,11 +80,11 @@ export function mirasNoChao(miras: readonly MiraNaMesaNoFio[], map: MapData | nu
  * Entrega as miras da mesa ao chão desta tela enquanto o componente vive; ao sair, o chão apaga as dos
  * outros. `miras` ausente = esta tela não recebe miras (a Arena, o Lobby): o chão fica como está.
  */
-export function useMirasDaMesaNoChao(miras: readonly MiraNaMesaNoFio[] | undefined, map: MapData | undefined): void {
+export function useMirasDaMesaNoChao(miras: readonly MiraNaMesaNoFio[] | undefined, map: MapData | undefined, muralhas?: readonly MuralhaDaZona[]): void {
   const recebe = miras !== undefined
   useEffect(() => {
-    if (miras !== undefined) useMiraNoMapa.getState().mostrarDaMesa(mirasNoChao(miras, map))
-  }, [miras, map])
+    if (miras !== undefined) useMiraNoMapa.getState().mostrarDaMesa(mirasNoChao(miras, map, muralhas))
+  }, [miras, map, muralhas])
   useEffect(() => (recebe ? () => useMiraNoMapa.getState().mostrarDaMesa(NENHUMA) : undefined), [recebe])
 }
 
@@ -106,12 +107,16 @@ export function miraDaTelaNoFio(mira: MiraNoMapa | null): MiraNaMesaNoFio | null
   }
 }
 
+/** L7 (MUR): sem Muralha (a mesa que não diz as da cena aberta). */
+const SEM_MURALHAS = (): readonly MuralhaDaZona[] => []
+
 /**
  * O mestre: as miras dos jogadores (`useMiraNaMesa`) no chão do mapa aberto, refeitas quando elas
- * ou o mapa mudam. Devolve o desligar (a sala fechou).
+ * ou o mapa mudam. `muralhasDaCena`: as Muralhas de pé na batalha da cena aberta (L7, MUR), lidas a
+ * cada desenho. Devolve o desligar (a sala fechou).
  */
-export function ligarMirasDoMestreAoChao(): () => void {
-  const mostrar = () => useMiraNoMapa.getState().mostrarDaMesa(mirasNoChao(useMiraNaMesa.getState().miras, useMapStore.getState().map))
+export function ligarMirasDoMestreAoChao(muralhasDaCena: () => readonly MuralhaDaZona[] = SEM_MURALHAS): () => void {
+  const mostrar = () => useMiraNoMapa.getState().mostrarDaMesa(mirasNoChao(useMiraNaMesa.getState().miras, useMapStore.getState().map, muralhasDaCena()))
   const pararMiras = useMiraNaMesa.subscribe((agora, antes) => {
     if (agora.miras !== antes.miras) mostrar()
   })

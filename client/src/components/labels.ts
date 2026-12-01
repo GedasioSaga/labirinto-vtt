@@ -347,6 +347,13 @@ export const BARRANCO_SEGURA_A_FICHA_TEXT =
   'O barranco segurou a ficha: a parede de terra não se sobe. Ela passa por uma rampa ou pela ponta do risco; para abrir uma rampa, use a ferramenta Barranco no modo Rampa.'
 
 /**
+ * L7 (MUR): a Muralha da batalha segurou o arrasto do mestre. O texto da parede mandaria abrir uma Porta, que na
+ * Muralha não existe: ela some sozinha quando a técnica acaba, e o Ctrl leva a ficha por cima, como em toda parede.
+ */
+export const MURALHA_SEGURA_A_FICHA_TEXT =
+  'A Muralha da batalha segurou a ficha: as casas dela são parede até a técnica acabar. Dê a volta, ou segure Ctrl para atravessar.'
+
+/**
  * Arrastar o token PARA DENTRO do vão de uma porta fechada e destrancada abre
  * a porta e deixa passar — o gesto é o de empurrar a porta. O aviso existe
  * porque isso muda o mapa (o jogador passa a enxergar pelo vão): mudança de

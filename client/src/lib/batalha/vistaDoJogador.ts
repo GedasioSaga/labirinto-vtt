@@ -50,7 +50,9 @@ import {
 import { mudancaDoSelo } from './alcance/doGolpe'
 import { chavesDoDono, saidasTiradasPeloAtacante } from './mecanicasAMao'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from './requisitos/modelo'
-import type { SubidaNaRodada } from './combate'
+import type { MuralhaDaZona, SubidaNaRodada } from './combate'
+import type { Casa } from './area'
+import { muralhasDasZonas, ZONAS_MAX } from './zona'
 import { corDaEquipe, equipeDe, equipesNaLeitura, ladoNaBatalha, NOME_DA_EQUIPE_MAX, NOME_DA_EQUIPE_PADRAO, quemDaAEquipeNaCarta, quemLutaPeloDono, type Equipe, type LadosDaBatalha } from './equipes'
 import type { JudgeNaCena } from './judge'
 import { limiteDeArmas, recursoDoEscudo } from './leituraDaFicha'
@@ -286,6 +288,11 @@ export interface EstadoParaJogador {
    * colega). Nunca de NPC.
    */
   retratos?: Record<string, string>
+  /**
+   * L7 (MUR): as Muralhas de pé na batalha (as casas que viraram parede e se barram a visão também), para a mira dele
+   * não atravessar a "passagem e visão" (`mapaDaMiraDaFicha`). Ausente = nenhuma.
+   */
+  muralhas?: MuralhaDaZona[]
 }
 
 /** "Simples 0/1 · Bônus 0/0 · Mov 2/4": a mesma forma de `acoesDaVez`. */
@@ -1211,5 +1218,27 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   if (Object.keys(aparencias).length > 0) estado.aparencias = aparencias
   const retratos = retratosParaJogador(turnos.cartas.filter(visivel), ctx)
   if (Object.keys(retratos).length > 0) estado.retratos = retratos
+  // L7 (MUR): as Muralhas de pé, para a mira dele contar a parede como o host conta.
+  const muralhas = muralhasParaJogador(turnos.zonas)
+  if (muralhas.length > 0) estado.muralhas = muralhas
   return estado
+}
+
+/** L7 (MUR): Muralhas no fio (o teto das zonas da batalha). */
+export const MURALHAS_PARA_JOGADOR_MAX = ZONAS_MAX
+/** L7 (MUR): casas de uma Muralha no fio (uma área de mesa não chega perto) e a maior coluna ou linha. */
+export const CASAS_DA_MURALHA_MAX = 1024
+export const CASA_DA_MURALHA_MAX = 10_000
+
+/**
+ * L7 (MUR): as Muralhas como vão ao jogador: só as casas e se barram a visão. A Muralha da batalha é de todos na luta
+ * (o host já a conta como parede que ele conhece no passo dele). A casa fora do mapa (coluna ou linha negativa, na borda)
+ * fica de fora: não é casa em que se pisa nem por onde se vê.
+ */
+function muralhasParaJogador(zonas: TurnosDaCena['zonas']): MuralhaDaZona[] {
+  const naGrade = (casa: Casa): boolean => casa.col >= 0 && casa.row >= 0 && casa.col <= CASA_DA_MURALHA_MAX && casa.row <= CASA_DA_MURALHA_MAX
+  return muralhasDasZonas(zonas)
+    .slice(0, MURALHAS_PARA_JOGADOR_MAX)
+    .map((muralha) => ({ casas: muralha.casas.filter(naGrade).slice(0, CASAS_DA_MURALHA_MAX).map((casa) => ({ col: casa.col, row: casa.row })), visao: muralha.visao }))
+    .filter((muralha) => muralha.casas.length > 0)
 }

@@ -9,9 +9,11 @@
  * Puro: sem store, sem rede, sem Pixi.
  */
 
-import type { MapData } from '../../../types/map'
-import { mapaDoPiso } from '../../pisos'
+import type { MapData, NoPiso } from '../../../types/map'
+import { mapaDoPiso, pisoDe } from '../../pisos'
 import { visionSegments } from '../../visibility'
+import type { MuralhaDaZona } from '../combate'
+import { mapaComAsMuralhas } from '../zona'
 import type { MapaDoAlcance } from './quemEntra'
 
 /** Pelo recorte do piso (`mapaDoPiso` devolve o mesmo objeto enquanto o mapa não muda): refaz só quando o mapa muda. */
@@ -25,4 +27,15 @@ export function mapaDoAlcance(map: MapData, piso: number): MapaDoAlcance {
   const novo: MapaDoAlcance = { segmentos: map.gridShape === 'hex' ? [] : visionSegments(doPiso), colunas: map.width, linhas: map.height, grade: map.grid }
   guardados.set(doPiso, novo)
   return novo
+}
+
+/**
+ * L7 (MUR): a conta das casas da mira da `ficha` no mapa da aventura: as paredes do piso dela e, na batalha, a Muralha
+ * "passagem e visão" (`mapaComAsMuralhas` em `lib/batalha/zona.ts`, a mesma do host e da Arena). Um lugar só para a mira
+ * do mestre (`components/batalha/mesaDoMestre.ts`), a do jogador (`BatalhaDoJogador.tsx`) e a dos outros no chão
+ * (`stores/batalha/miraNaMesa.ts`). Sem Muralha = o `mapaDoAlcance` guardado de sempre.
+ */
+export function mapaDaMiraDaFicha(map: MapData, ficha: NoPiso, muralhas: readonly MuralhaDaZona[] | undefined): MapaDoAlcance {
+  const doPiso = mapaDoAlcance(map, pisoDe(ficha))
+  return mapaComAsMuralhas(doPiso, muralhas) ?? doPiso
 }

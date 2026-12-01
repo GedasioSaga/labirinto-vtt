@@ -158,6 +158,7 @@ import type { AppliedDocumento } from './documentoNoHost'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { ligarMirasDoMestreAoChao, miraDaTelaNoFio, useMiraNaMesa } from '../stores/batalha/miraNaMesa'
+import { muralhasDasZonas } from '../lib/batalha/zona'
 import { useDocumentosDoMestreStore } from '../components/documentos/documentosDoMestreStore'
 import { itemParaDar } from '../lib/acervoDeItens'
 import { precosDoAcervoMudaram } from '../lib/loja'
@@ -4812,7 +4813,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
         useMiraNoMapa.subscribe((agora, antes) => {
           if (agora.local !== antes.local && session !== null) void dispatch(session.miraDoMestre(miraDaTelaNoFio(agora.local), world()))
         }),
-        ligarMirasDoMestreAoChao(),
+        // L7 (MUR): a Muralha "passagem e visão" da batalha da cena aberta tapa as miras dos jogadores no chão dele também.
+        ligarMirasDoMestreAoChao(() => muralhasDasZonas(deps.ponteDaBatalha?.cena(tableSceneKey(world().open))?.turnos.zonas)),
       ]
       // DOCUMENTOS: a biblioteca só era lida ao abrir a página Documentos; a sala precisa dela desde o começo (o papel no chão, a leitura).
       const biblioteca = useDocumentosStore.getState()

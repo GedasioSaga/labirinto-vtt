@@ -37,8 +37,7 @@ import type { ConexaoDaBatalha } from './pedidosDaVez'
 import './batalha.css'
 import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
-import { mapaDoAlcance } from '../../lib/batalha/alcance/segmentos'
-import { pisoDe } from '../../lib/pisos'
+import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
 import type { MapData } from '../../types/map'
 import type { MiraNaMesaNoFio } from '../../net/protocoloDaBatalha'
 import { ligarEnvioDaMira, useMirasDaMesaNoChao } from '../../stores/batalha/miraNaMesa'
@@ -194,7 +193,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const mirar = useRef(conexao.mirar)
   mirar.current = conexao.mirar
   useEffect(() => ligarEnvioDaMira((msg) => mirar.current?.(msg)), [])
-  useMirasDaMesaNoChao(mirasDaMesa, mapa)
+  useMirasDaMesaNoChao(mirasDaMesa, mapa, estado.muralhas)
   const [caixaAberta, setCaixaAberta] = useState(false)
   const [livre, setLivre] = useState(false)
   // Pendência do rework de itens: a recusa do Equipar (o limite de "Armas por batalha") no mesmo aviso da recusa da mesa.
@@ -246,11 +245,14 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   // G1 (L2): na vez do bando que ele comanda, a mira conta do primeiro invocado (o comando só sai com a tela que tem o painel).
   const comando = conexao.agirComInvocado === undefined ? undefined : estado.comando
   const tokenDaMira = cartaQueAge?.tokenId ?? comando?.membros[0]?.tokenId
+  // L7 (MUR): no mapa da aventura, a Muralha "passagem e visão" que o host mandou também é parede (a Arena já a põe no
+  // `gradeSemMapa` dela).
+  const muralhas = estado.muralhas
   const mapaDaMira = useMemo(() => {
     const ficha = tokenDaMira === undefined ? undefined : mapa?.tokens.find((token) => token.id === tokenDaMira)
     if (mapa === undefined) return gradeSemMapa
-    return ficha === undefined || !(mapa.grid > 0) ? undefined : mapaDoAlcance(mapa, pisoDe(ficha))
-  }, [mapa, gradeSemMapa, tokenDaMira])
+    return ficha === undefined || !(mapa.grid > 0) ? undefined : mapaDaMiraDaFicha(mapa, ficha, muralhas)
+  }, [mapa, gradeSemMapa, tokenDaMira, muralhas])
   // Fase E do alcance: os selos da ficha que age que mudam o alcance (o host já diz o que cada um faz), para a mira contar como ele.
   const condicoesDaMira = useMemo(() => {
     const carta = tokenDaMira === undefined ? undefined : estado.cartas.find((candidata) => candidata.tokenId === tokenDaMira)

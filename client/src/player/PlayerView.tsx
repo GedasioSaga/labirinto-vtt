@@ -230,6 +230,7 @@ import {
 } from '../lib/batalha/ferramentasDoJogador'
 import { centroDaCasa, type Casa } from '../lib/batalha/blocos'
 import { previaDoPassoEmBatalha } from '../lib/batalha/previaDoPasso'
+import type { MuralhaDaZona } from '../lib/batalha/combate'
 import { resolveTokenRelease } from './tokenRelease'
 import { findTapTarget, holdBecomesSignal, type TapTarget } from './tapTarget'
 import { drawSharedRoute, sharedRouteLabel } from './drawSharedRoute'
@@ -323,6 +324,8 @@ interface PlayerViewProps {
   luz?: LuzDoJogador | null
   /** MODO BATALHA (B5): a cena está em batalha (`snapshot.batalha`); a grade de batalha aparece por cima do mapa. */
   batalha?: boolean
+  /** L7 (MUR): as Muralhas de pé que o host mandou (`batalha.estado`): a prévia do passo dá a volta nelas, como o host. */
+  muralhas?: readonly MuralhaDaZona[]
   /**
    * BATALHA F1: a ficha da vez, quando ele a vê (o token da carta da vez em
    * `batalha.estado`). Ganha o anel da vez, que chega pulsando na troca e bate
@@ -2608,6 +2611,7 @@ function PlayerViewDoCanvas({
   ownTokens,
   luz = null,
   batalha = false,
+  muralhas,
   vezTokenId = null,
   campo = null,
   alcanceDaVez = null,
@@ -2700,6 +2704,7 @@ function PlayerViewDoCanvas({
     ownTokens,
     luz,
     batalha,
+    muralhas,
     vezTokenId,
     campo,
     alcanceDaVez,
@@ -3079,7 +3084,7 @@ function PlayerViewDoCanvas({
     const chave = `${Math.floor(wanted.x / map.grid)},${Math.floor(wanted.y / map.grid)}`
     if (chave === drag.previaChave) return
     drag.previaChave = chave
-    const previa = previaDoPassoEmBatalha(map, drag.tokenId, wanted)
+    const previa = previaDoPassoEmBatalha(map, drag.tokenId, wanted, latestRef.current.muralhas)
     if (!previa.ok) {
       drag.x = wanted.x
       drag.y = wanted.y

@@ -35,6 +35,7 @@ import { criarAlcanceDaBatalha } from './alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
 import { aurasNoMapa, criarAurasDaBatalha } from './drawAuras'
 import { desenharZonasNaCamada, zonasNoMapa } from './drawZonas'
+import { casasDaMuralha } from '../lib/batalha/zona'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarCalculoDoAlcance } from '../lib/batalha/alcanceNoCampo'
 import { acoesDaCarta } from '../lib/batalha/golpe'
@@ -5171,7 +5172,10 @@ function PixiCanvasDoContexto({
         const pegado = { x: worldPoint.x + tokenDragPegada.x, y: worldPoint.y + tokenDragPegada.y }
         const destino = pointWithGuides(applySnap(pegado, map.grid, 'token', teclas.altKey, cells), 'token', teclas)
         const atravessando = isFreeMoveModifier(teclas)
-        useMapStore.getState().moveTokenLive(tokenId, destino.x, destino.y, atravessando)
+        // L7 (MUR): na batalha, a Muralha de pé da cena aberta segura a ficha como a parede (só na grade quadrada,
+        // onde ela é desenhada: `zonasNoMapa` abaixo); o Ctrl passa por cima, como em toda parede.
+        const muralha = map.gridShape === 'hex' ? undefined : casasDaMuralha(useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.zonas)
+        useMapStore.getState().moveTokenLive(tokenId, destino.x, destino.y, atravessando, muralha)
         // A ficha andou de fato (saiu da célula de origem): sai da mesa. Depois
         // do moveTokenLive, que já desenhou o wrapper — o clone do Alt+arrastar
         // inclusive — no lugar novo.

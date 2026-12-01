@@ -11,8 +11,8 @@ import { chaoQueLimita } from './offFloor'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, objetoEscondidoDosJogadores, playerHiddenRings } from './fogFilter'
 import { paredesParaAndarDoJogador, semParedesDeObjeto } from './obstaculosDeObjeto'
 import { clampToMaxStep, findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
-import { passoEmBatalha } from './batalha/movimentoEmBatalha'
-import type { Casa } from './batalha/blocos'
+import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
+import type { Casa, ParedeDoPasso } from './batalha/blocos'
 
 /**
  * Validação autoritativa de movimento de token (modo jogador). O servidor/host
@@ -87,6 +87,11 @@ export interface TokenMoveOptions {
     paredesDoJogador: readonly Wall[]
     /** B6: devolve também as casas andadas (`caminho`), para a prévia desenhar. O host não pede. */
     comCaminho?: boolean
+    /**
+     * L7 (MUR): as paredes da Muralha de pé (`paredesDaMuralha` em `lib/batalha/zona.ts`). Valem como parede que o
+     * jogador conhece e que o host anda: o caminho dá a volta, e a casa dela recusa com `wall`. Ausente = sem Muralha.
+     */
+    muralha?: readonly ParedeDoPasso[]
   }
   /**
    * OBJETO QUE BARRA (`lib/obstaculosDeObjeto.ts`): o HOST diz quais objetos
@@ -407,7 +412,10 @@ export function validateTokenMove(
   // MODO BATALHA: centro da casa, blocos pelo menor caminho legal (o mestre anda livre).
   if (!options.isHost && options.batalha !== undefined) {
     const occupants = options.occupants ?? map.tokens
-    const pedido = {
+    // L7 (MUR): a Muralha entra nas duas listas, e também nas contas de "foi o abismo / foi o objeto" abaixo.
+    const muralha = options.batalha.muralha ?? []
+    const comAMuralha = (lista: readonly ParedeDoPasso[]): readonly ParedeDoPasso[] => (muralha.length === 0 ? lista : [...lista, ...muralha])
+    const pedido: PedidoEmBatalha = {
       grid: map.grid,
       colunas: map.width,
       linhas: map.height,
@@ -415,20 +423,20 @@ export function validateTokenMove(
       para: { x: request.x, y: request.y },
       tamanho: token.size,
       passoMaximo: passoDaFicha,
-      paredesDoHost: paredes,
-      paredesDoJogador: options.batalha.paredesDoJogador,
+      paredesDoHost: comAMuralha(paredes),
+      paredesDoJogador: comAMuralha(options.batalha.paredesDoJogador),
       noChao: (p: Point): boolean => !compiled.bounds || compiled.sample(p.x, p.y) <= 0,
       ocupada: (p: Point): boolean => tokensOccupy(map) && findOccupant(occupants, token.id, p, map.grid) !== undefined,
     }
     const passo = passoEmBatalha(pedido)
     // Sem caminho por causa de um ABISMO (a casa pedida fica na boca, ou atrás dela): a recusa diz isso.
     if (!passo.ok && passo.reason === 'wall' && temAbismo) {
-      const semAbismo = passoEmBatalha({ ...pedido, paredesDoHost: semParedesDeAbismo(paredes), paredesDoJogador: semParedesDeAbismo(options.batalha.paredesDoJogador) })
+      const semAbismo = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semParedesDeAbismo(paredes)), paredesDoJogador: comAMuralha(semParedesDeAbismo(options.batalha.paredesDoJogador)) })
       if (semAbismo.ok) return { ok: false, reason: 'abismo' }
     }
     // Sem caminho por causa de um objeto (a casa pedida fica dentro dele, ou cercada por eles): a recusa diz isso.
     if (!passo.ok && passo.reason === 'wall' && paredes !== semObjetos) {
-      const semOsObjetos = passoEmBatalha({ ...pedido, paredesDoHost: semObjetos, paredesDoJogador: semParedesDeObjeto(options.batalha.paredesDoJogador) })
+      const semOsObjetos = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semObjetos), paredesDoJogador: comAMuralha(semParedesDeObjeto(options.batalha.paredesDoJogador)) })
       if (semOsObjetos.ok) return { ok: false, reason: 'objeto' }
     }
     // O caminho só vai a quem pediu (a prévia do jogador, B6); o host responde o lugar e os blocos.

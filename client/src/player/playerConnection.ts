@@ -4475,7 +4475,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     if (!map || !token) return null
     const reqId = `m${nextReqId++}`
     // MODO BATALHA (B6): a prévia sobre o recorte, ANTES do movimento otimista (é de onde a ficha sai).
-    const previa = state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }) : null
+    // L7 (MUR): com a Muralha de pé que o host mandou, a mesma parede que ele conta.
+    const previa = state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, state.batalhaEstado?.muralhas) : null
     const previstos = previa !== null && previa.ok && previa.blocos !== undefined ? { previstos: previa.blocos } : {}
     // CLICAR PARA ANDAR: o trecho de caminhada vai marcado; o arrasto, sem a marca.
     if (!send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y })) return null

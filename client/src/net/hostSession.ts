@@ -112,6 +112,8 @@ import { tokensOccupy } from '../lib/movementRules'
 import { escadaDaFicha, mapaDoPiso, pisoDe } from '../lib/pisos'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import type { MapaDoAlcance } from '../lib/batalha/alcance/quemEntra'
+import type { ParedeDoPasso } from '../lib/batalha/blocos'
+import { casasDaMuralha, paredesDaMuralha } from '../lib/batalha/zona'
 import { terrenoAltoDoJogador } from '../lib/terrenoAlto'
 import { paredesParaAndar } from '../lib/barranco'
 import { alcancePeloObjeto, paredesParaAndarDoJogador } from '../lib/obstaculosDeObjeto'
@@ -5301,10 +5303,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     occupants: readonly Token[] | undefined,
     paredesDoJogador: readonly Wall[],
     blocosNoHost: number,
+    muralha: readonly ParedeDoPasso[],
   ): Wall[] {
+    // L7 (MUR): a Muralha é parede que ele conhece: entra na conta "só com o que ele conhece" também.
     const soConhecidas = validateTokenMove({ ...floorMap, walls: [...paredesDoJogador] }, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, {
       occupants,
-      batalha: { paredesDoJogador, comCaminho: true },
+      batalha: { paredesDoJogador, comCaminho: true, muralha },
     })
     if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
     const conhecidas = new Set(paredesDoJogador.map((w) => w.id))
@@ -5322,6 +5326,15 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // BARRANCO: o que ele vê do barranco (o do recorte) também segura a conta dele.
     // OBJETO QUE BARRA: e o objeto grande que ele vê (os do recorte), menos o que contém a ficha (`de`).
     return recorte === undefined || recorte.id !== mapId ? null : paredesParaAndarDoJogador(mapaDoPiso(recorte, piso).walls, recorte, piso, de)
+  }
+
+  /**
+   * L7 (MUR): as paredes da Muralha de pé na batalha da cena (`casasDaMuralha`, a mesma conta da Arena e do treino),
+   * em px de mundo do mapa (`grade`). Sem batalha nesta ponte, ou sem Muralha, nenhuma. A Muralha da batalha é de
+   * todos na luta (o mestre a vê desenhada e o jogador a recebe no estado da batalha): conta como parede que ele conhece.
+   */
+  function paredesDaMuralhaDaCena(scene: HostScene, grade: number): ParedeDoPasso[] {
+    return paredesDaMuralha(casasDaMuralha(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos.zonas), grade)
   }
 
   /**
@@ -5390,8 +5403,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // OBJETO QUE BARRA: sem tela dessa cena ele não está vendo objeto nenhum, e as paredes dele são só as do
     // mapa e do barranco: o objeto barra no host (`validateTokenMove`) sem entrar no que ele "conhece".
     const deOndeSai = floorMap.tokens.find((t) => t.id === msg.tokenId) ?? null
+    // L7 (MUR): a Muralha de pé na batalha da cena é parede para o passo dele (a mesma regra da Arena e do treino).
     const batalha = emBatalha(scene)
-      ? { paredesDoJogador: paredesDoRecorte(playerId, scene.map.id, piso, deOndeSai) ?? paredesParaAndar(floorMap.walls, floorMap, piso), comCaminho: true }
+      ? {
+          paredesDoJogador: paredesDoRecorte(playerId, scene.map.id, piso, deOndeSai) ?? paredesParaAndar(floorMap.walls, floorMap, piso),
+          comCaminho: true,
+          muralha: paredesDaMuralhaDaCena(scene, floorMap.grid),
+        }
       : undefined
     // "Objeto no caminho" só do objeto que está na tela DELE; o que ele não vê barra igual e responde como parede.
     const objetoAVista = objetoNaTela(playerId, scene.map.id)
@@ -5420,7 +5438,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     }
     // ESBARRÃO (regra de 27/10): a parede que barrou passa a valer para ele e o mestre fica sabendo.
     // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
-    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos)
+    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha)
     if (esbarrao.length > 0) {
       const memoria = existingMemory(playerId, scene.map)
       const invisiveis = esbarrao.filter((w) => w.hidden === true)

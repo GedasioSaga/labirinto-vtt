@@ -21,6 +21,7 @@ import type { MuralhaDaZona, PegaDaZonaNoGolpe, SeloDaBatalha, ZonaDaBatalha, Zo
 import type { CdDaDisputa } from './disputa'
 import { nomeDaCondicaoDoSelo } from './condicoes'
 import { chaveDaCondicao } from '../condicoes/modelo'
+import type { Wall } from '../../types/map'
 
 /** Zonas ao mesmo tempo na batalha: a mais velha sai quando entra uma além do teto. As rodadas e as pegas têm o teto no modelo (`RODADAS_DA_ZONA_MAX`, `PEGAS_DA_ZONA_MAX`, mecanica/modelo.ts). */
 export const ZONAS_MAX = 8
@@ -97,9 +98,19 @@ export function muralhaNascida(zona: Pick<ZonaDaBatalha, 'forma' | 'longe' | 'di
   return { casas: casasDaZona(zona, origem).filter((casa) => !ocupadas.some((pegada) => casaNaPegada(casa, pegada))), visao }
 }
 
+/** L7 (MUR): as Muralhas que duram (as zonas com casas de parede). O mapa da aventura manda só isto ao jogador (`EstadoParaJogador.muralhas`). */
+export function muralhasDasZonas(zonas: readonly ZonaDaBatalha[] | undefined): MuralhaDaZona[] {
+  return (zonas ?? []).flatMap((zona) => (zona.muralha === undefined ? [] : [zona.muralha]))
+}
+
+/** L7 (MUR): as casas que são parede nestas Muralhas; `soVisao` = só as que barram a visão também (a mira). */
+export function casasDasMuralhas(muralhas: readonly MuralhaDaZona[] | undefined, soVisao = false): Casa[] {
+  return (muralhas ?? []).flatMap((muralha) => (soVisao && !muralha.visao ? [] : muralha.casas))
+}
+
 /** L7 (MUR): as casas que são parede agora (as Muralhas que duram); `soVisao` = só as que barram a visão também (a mira). */
 export function casasDaMuralha(zonas: readonly ZonaDaBatalha[] | undefined, soVisao = false): Casa[] {
-  return (zonas ?? []).flatMap((zona) => (zona.muralha === undefined || (soVisao && !zona.muralha.visao) ? [] : zona.muralha.casas))
+  return casasDasMuralhas(muralhasDasZonas(zonas), soVisao)
 }
 
 /**
@@ -107,10 +118,31 @@ export function casasDaMuralha(zonas: readonly ZonaDaBatalha[] | undefined, soVi
  * Sem essa Muralha = o mesmo `mapa` (`null` fica `null`); com ela e sem mapa, a grade sem paredes (`MAPA_SEM_PAREDES`) ganha as dela.
  */
 export function mapaComAMuralha(mapa: MapaDoAlcance | null, zonas: readonly ZonaDaBatalha[] | undefined): MapaDoAlcance | null {
-  const casas = casasDaMuralha(zonas, true)
+  return mapaComAsMuralhas(mapa, muralhasDasZonas(zonas))
+}
+
+/** L7 (MUR): o `mapaComAMuralha` a partir das Muralhas já tiradas das zonas (a tela do jogador só recebe estas). */
+export function mapaComAsMuralhas(mapa: MapaDoAlcance | null, muralhas: readonly MuralhaDaZona[] | undefined): MapaDoAlcance | null {
+  const casas = casasDasMuralhas(muralhas, true)
   if (casas.length === 0) return mapa
   const base = mapa ?? MAPA_SEM_PAREDES
   return { ...base, segmentos: [...base.segmentos, ...paredesDaMuralha(casas, base.grade)] }
+}
+
+/** L7 (MUR): o começo do id das paredes da Muralha no arrasto do mestre (`paredesDaMuralhaNoMapa`): o aviso diz "Muralha", não "porta". */
+const ID_DA_PAREDE_DA_MURALHA = 'muralha:'
+
+/** L7 (MUR): a parede que barrou o arrasto do mestre é da Muralha? */
+export function ehParedeDaMuralha(id: string): boolean {
+  return id.startsWith(ID_DA_PAREDE_DA_MURALHA)
+}
+
+/**
+ * L7 (MUR): as mesmas paredes de `paredesDaMuralha`, como paredes do mapa (`Wall`, com id), para o arrasto do mestre
+ * (`describeBlockedMove` em `stores/mapStore.ts`). Nunca entram no arquivo do mapa: valem só enquanto a Muralha dura.
+ */
+export function paredesDaMuralhaNoMapa(casas: readonly Casa[], grade: number): Wall[] {
+  return paredesDaMuralha(casas, grade).map((parede, i) => ({ ...parede, id: `${ID_DA_PAREDE_DA_MURALHA}${i}`, blocksLight: false, door: null }))
 }
 
 /**

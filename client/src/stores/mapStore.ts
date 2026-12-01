@@ -97,7 +97,7 @@ import { existeNoMapa } from '../lib/tiposDoEditor'
 import { linkBack, travelDestinationOf } from '../lib/pinTravel'
 import { alignableUnitCount, alignSelectionItems, distributeSelectionItems, type AlignEdge, type DistributeAxis } from '../lib/alignDistribute'
 import {
-  BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, PAREDE_TRAVADA_SEGURA_O_VAO_TEXT, SALA_SECRETA_SEGURA_O_VAO_TEXT, TOOL_CLUSTERS,
+  BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT, PAREDE_TRAVADA_SEGURA_O_VAO_TEXT, SALA_SECRETA_SEGURA_O_VAO_TEXT, TOOL_CLUSTERS,
   avisoDaSalaQueNaoAbriu, avisoDoCorredorAberto, avisoDoEndireitar,
 } from '../components/labels'
 import { endireitarMudariaAlgo, endireitarNoMapa, type IgnoradosNoEndireitar } from '../lib/endireitar'
@@ -122,6 +122,8 @@ import { arrastarPontoChave, editavelPorPontos, inserirPontoChave, removerPontoC
 import { visibleRegions, visibleDrawings, visibleWalls } from '../lib/layers'
 import { comPenhascos, riscarPenhasco as riscarPenhascoNaLista, type LarguraDoPenhasco, type ResultadoDoRisco } from '../lib/penhasco'
 import { barrancoOuVazio, comBarranco, ehParedeDoBarranco, paredesParaAndar, type AreaDoBarranco, type ModoDoBarranco, type PincelDaArea } from '../lib/barranco'
+import type { Casa } from '../lib/batalha/area'
+import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../lib/batalha/zona'
 import type { AlturaDoBarranco, AlturaDoPiso, BarrancoDoMapa, EscolhaDoTema } from '../types/map'
 import { comTemaDoMapa, comTemaDoPiso } from '../lib/temasDoAmbiente'
 import {
@@ -338,12 +340,18 @@ function emOrdemDeQuemLeva<T extends { id: string }>(map: MapData, positions: re
   return [...present.filter((p) => !isCarried(p.id)), ...present.filter((p) => isCarried(p.id))]
 }
 
-function moveTokenExplaining(map: MapData, token: Token, targetX: number, targetY: number): MapData {
+/** L7 (MUR): sem Muralha de pé (fora da batalha, ou nenhuma zona com parede). */
+const SEM_MURALHA: readonly Casa[] = []
+
+function moveTokenExplaining(map: MapData, token: Token, targetX: number, targetY: number, muralha: readonly Casa[] = SEM_MURALHA): MapData {
   const from = { x: token.x, y: token.y }
   const to = { x: targetX, y: targetY }
   // PISOS NA MESMA CENA: só a parede do piso da ficha barra — a do piso de cima não existe aqui.
   // BARRANCO: a linha do barranco do piso segura o arrasto do mestre como parede (a visão passa por cima).
-  const blocked = describeBlockedMove(from, to, paredesParaAndar(mapaDoPiso(map, pisoDe(token)).walls, map, pisoDe(token)), map.grid)
+  const doPiso = paredesParaAndar(mapaDoPiso(map, pisoDe(token)).walls, map, pisoDe(token))
+  // L7 (MUR): as casas da Muralha viram parede só enquanto ela dura (`paredesDaMuralhaNoMapa`; nunca vão ao arquivo).
+  const paredes = muralha.length === 0 ? doPiso : [...doPiso, ...paredesDaMuralhaNoMapa(muralha, map.grid)]
+  const blocked = describeBlockedMove(from, to, paredes, map.grid)
   if (blocked === null) return mapFactory.setTokenPosition(map, token.id, targetX, targetY)
 
   const door = map.walls.find((w) => w.id === blocked.wallId)?.door ?? null
@@ -355,7 +363,7 @@ function moveTokenExplaining(map: MapData, token: Token, targetX: number, target
 
   noticeMoveOnce(
     `${blocked.reason}:${blocked.wallId}`,
-    ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
+    ehParedeDaMuralha(blocked.wallId) ? MURALHA_SEGURA_A_FICHA_TEXT : ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
   )
   return map
 }
@@ -1935,7 +1943,7 @@ interface MapStoreState {
    * caminho, e a porta fechada não abre. Só o editor passa `true`; o jogador
    * nunca chega aqui (o pedido dele passa por `validateTokenMove` no host).
    */
-  moveTokenLive: (id: string, targetX: number, targetY: number, atravessar?: boolean) => void
+  moveTokenLive: (id: string, targetX: number, targetY: number, atravessar?: boolean, muralha?: readonly Casa[]) => void
   movePropLive: (id: string, x: number, y: number) => void
   /** Esc no meio de mover objeto: os objetos voltam aos de `before` (a cópia do Alt some), SEM
    *  histórico; a seleção perde o que deixou de existir. */
@@ -4542,7 +4550,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       withHistory(() => after)
     },
     moveDrawing: (drawingId, dx, dy) => withHistory((map) => mapFactory.moveDrawing(map, drawingId, dx, dy)),
-    moveTokenLive: (id, targetX, targetY, atravessar = false) => {
+    moveTokenLive: (id, targetX, targetY, atravessar = false, muralha = SEM_MURALHA) => {
       const { map } = get()
       const token = map.tokens.find((t) => t.id === id)
       if (!token) return
@@ -4553,7 +4561,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       // Com o Ctrl do mestre a ficha vai direto: nada barra, nada avisa e a
       // porta não abre (ela atravessa, não empurra). Quem vai levado ou a
       // bordo segue a regra dele (`setTokenPosition`).
-      const next = atravessar ? mapFactory.setTokenPosition(map, token.id, targetX, targetY) : moveTokenExplaining(map, token, targetX, targetY)
+      // L7 (MUR): na batalha, a Muralha de pé (`muralha`, as casas que o canvas lê da cena) segura como a parede.
+      const next = atravessar ? mapFactory.setTokenPosition(map, token.id, targetX, targetY) : moveTokenExplaining(map, token, targetX, targetY, muralha)
       if (next !== map) set({ map: next })
     },
     movePropLive: (id, x, y) => set((state) => ({ map: mapFactory.setPropPosition(state.map, id, x, y) })),

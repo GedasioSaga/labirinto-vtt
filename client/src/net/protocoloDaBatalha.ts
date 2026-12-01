@@ -54,6 +54,7 @@ import {
   type PedidoDeAjusteNaBatalha,
   type PedidoDoContador,
   type PedidoDeMarca,
+  type MuralhaDaZona,
 } from '../lib/batalha/combate'
 import { NUMERO_DA_FICHA_MAX } from '../lib/ajusteDaFicha'
 import { COMO_MARCA, LEMBRETES_DA_MARCA_MAX } from '../lib/batalha/marca'
@@ -82,6 +83,9 @@ import {
   ACUMULADORES_DO_DONO_MAX,
   CHAVE_DA_SUBIDA_MAX,
   APARENCIAS_MAX,
+  CASA_DA_MURALHA_MAX,
+  CASAS_DA_MURALHA_MAX,
+  MURALHAS_PARA_JOGADOR_MAX,
   CARTAS_PARA_JOGADOR_MAX,
   CARTOES_NO_COMBATE_MAX,
   INVOCACOES_DO_DONO_MAX,
@@ -1672,6 +1676,10 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   const companions = opcional(value.companions, (item) => lerLista(item, GRUPOS_NA_ESCOLHA_MAX, lerEscolhaDeCompanions))
   if (companions === null) return null
   if (companions !== undefined && companions.length > 0) estado.companions = companions
+  // L7 (MUR): as Muralhas de pé (casas na grade e se barram a visão); torto recusa o estado, como o resto.
+  const muralhas = opcional(value.muralhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerMuralha))
+  if (muralhas === null) return null
+  if (muralhas !== undefined && muralhas.length > 0) estado.muralhas = muralhas
   return estado
 }
 
@@ -1717,6 +1725,17 @@ function lerAparencias(value: unknown, tokensDasCartas: ReadonlySet<string>, ima
     lidas[tokenId] = imagem
   }
   return lidas
+}
+
+/** L7 (MUR): uma Muralha no fio: as casas (no teto, dentro da grade) e se barra a visão. Sem casa nenhuma = torta. */
+function lerMuralha(value: unknown): MuralhaDaZona | null {
+  if (!isRecord(value) || typeof value.visao !== 'boolean') return null
+  const casas = lerLista(value.casas, CASAS_DA_MURALHA_MAX, (item) => {
+    if (!isRecord(item)) return null
+    const { col, row } = item
+    return inteiroAte(col, 0, CASA_DA_MURALHA_MAX) && inteiroAte(row, 0, CASA_DA_MURALHA_MAX) ? { col, row } : null
+  })
+  return casas === null || casas.length === 0 ? null : { casas, visao: value.visao }
 }
 
 export function parseBatalhaEstado(value: unknown): BatalhaEstadoMessage | null {

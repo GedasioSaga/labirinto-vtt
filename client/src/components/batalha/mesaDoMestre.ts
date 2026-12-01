@@ -1,8 +1,8 @@
 import type { InvocadoNaBatalha } from '../../lib/batalha/combate'
 import { selosQueMudamOAlcance } from '../../lib/batalha/alcance/doGolpe'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
-import { mapaDoAlcance } from '../../lib/batalha/alcance/segmentos'
-import { pisoDe } from '../../lib/pisos'
+import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
+import { muralhasDasZonas } from '../../lib/batalha/zona'
 import type { CondicaoPropria, MapData } from '../../types/map'
 import { equipeDe, ladoNaBatalha, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
 import { acoesDoInvocado, comunsQueSaem, membrosDoBando } from '../../lib/batalha/invocacao'
@@ -145,7 +145,9 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
   // Fase C do alcance: as paredes no piso de quem age, as mesmas que o host usa para o mestre. Sem mapa (a Arena),
   // a grade dela: sem isso a mira da vez do bando nunca publicava as casas na store do chão.
   const ficha = mesa.mapa?.tokens.find((token) => token.id === quemAge.tokenId)
-  const mapa = mesa.mapa === undefined ? mesa.gradeSemMapa : ficha === undefined ? undefined : mapaDoAlcance(mesa.mapa, pisoDe(ficha))
+  // L7 (MUR): no mapa da aventura, a Muralha "passagem e visão" da cena também é parede (a mesma conta do host). A Arena
+  // já a põe no `gradeSemMapa` dela (`TelaDaArena.tsx`).
+  const mapa = mesa.mapa === undefined ? mesa.gradeSemMapa : ficha === undefined ? undefined : mapaDaMiraDaFicha(mesa.mapa, ficha, muralhasDasZonas(mesa.cena?.turnos.zonas))
   // Fase E do alcance: as condições de quem age (Ofuscado, Mira Firme) entram na conta da mira, como no host.
   return alvosNaOrdemDaMira(alvos, mesa.fichas, quemAge.tokenId, mesa.tamanhoDaCasa, mapa, selosQueMudamOAlcance(mesa.cena?.turnos.selos, quemAge.tokenId))
 }
