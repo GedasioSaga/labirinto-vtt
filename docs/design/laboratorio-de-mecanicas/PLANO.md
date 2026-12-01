@@ -214,7 +214,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada | Lyra, Rosa, Brakka | médio | L10 |
 | 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele. **FEITA na L8a (01/12, `38769dfe3`, `d837f6214`, `cd96640e9`)**, com o mais perto; o "quem usa escolhe" na "Ficou da L8a" (a) | Rosa, Lyra | médio | L8 |
 | 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 (L5b FEITA 30/11, `daafac69c` e `7a6801c58`; o estouro na hora no gatilho da vez entrou na L5c, `1a5a895de`; o da aura, da zona e da ficha ficou na L5d, "Ficou da L5c") |
-| 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 |
+| 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 (**FEITA na L8b, 01/12, `388041025` e `b153efe03`**: a armadilha da zona, visível ou escondida; o robô não pisa na que vê) |
 | 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M" | Sombra | baixo | L10 |
 
 ### 4.1 Juntadas (eram a mesma ideia)
@@ -288,7 +288,7 @@ robô dela precisa.
 | 13c | **B7d** "Ficou da B7c" | 13a | decisão do Claude (01/12, na B7c): o plano do balanceador, B7, "Ficou da B7c": (a) o mapa ligado por padrão revendo os ~20 testes do robô; (c) o aviso do `semLimite` na tela do resultado (receita lá; a jornada precisa de uma ficha sem rank de Agilidade); (e) a Bônus na vez, só se o dono pedir; (f) as personas acima de 7 s (dono `otimizador-performance`); (h) regravar os hashes `personas6x6` e `personas6x6Mapa` junto da L6e (j); (i) a Muralha como parede, na L7. Dono: `programador-frontend` (o (f): `otimizador-performance`; o (h): quem fizer a L6e (j)), porta própria do Vite. **B7d FEITA (01/12, `42306c5c2` (a), `4c92a3e06` (c), `773296878` diagrama)**: (a) o mapa LIGADO por padrão no balanceador, os testes do robô revistos um a um (os que testam outra coisa sem posição dizem `mapa: false` com o porquê; nenhum hash regravado; as jornadas b7 e p4 ajustadas, vermelhas antes); (c) o resultado avisa quem andou pelo teto do robô sem rank de Agilidade (linha `COBERTURA_DO_ANDAR.semLimite`, caso `roboDoMapa` (10), teste de tela; a jornada só de cliques não dá hoje, só o One Piece embutido abre o balanceador); (f) medido e a meta nova das personas escrita com o porquê. A B7 fica FEITA. O que ficou, com dono, no plano do balanceador, B7, "Ficou da B7d": (c2) a jornada quando um sistema do mestre abrir o mundo do livro; (e) a Bônus na vez, só se o dono pedir; (f) a otimização das personas (`otimizador-performance`) |
 | 13b | **T0** as lacunas do auditor do bloco 8 (NECESSITA TRABALHO, 10 achados) | 13 | decisão do Claude (01/12): logo depois do bloco 8. **T0 FEITA (01/12)**: (1) o portão de tempo sem viés em `15a443820` (intercalado luta a luta, os Marinheiros como controle; plano do balanceador, B7b, "Correção da T0"; a meta de 7 s no §5 de lá); (2) a B2 (c) em `10f5bca30` (os números na B7b do balanceador); (3) os 3 diagramas e o `INDEX.md` em `9e7277d76`; (4) os "não conferidos" escritos na L5e ((h), §6, L5), na L6d ((i), §6, L6) e na B7c ((g)); (5) a asserção de 4 elementos do `roboDoSoSe` vista vermelha (B7b de lá, "A frente das fichas"); (6) a jornada `b7-mapa` espera o resultado novo, vermelha na linha 84, em `10f5bca30`; (7) a cadeia de TS2589 fechada em `10f5bca30` (L11 (b)); (8) o Registro da Arena como faixa de cima em `0fc92e0ba` (§6, L6, "Na T0"); (9) o caso de robô da L5d com o mapa em `4efeea709` (§6, L5, "Na T0"); (10) a linha 13a acima |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. **MUR FEITA (L7b-muralha, 01/12: `cd9f8d562`, `bbd2c2523`, `e14b70af6`)**: a Muralha barra o andar, o empurrão e (a Alta) a mira, na Arena e no treino; a zona em linha guarda a diagonal. Faltam PER, o K do kit e a Muralha no andar e na mira do cliente do mapa (em §6 L7, "Ficou da L7a-mover" e "Ficou da L7b-muralha"), `programador-frontend`. |
-| 15 | **L8** Salto e armadilha | B7 | **SAL FEITA (L8a-salto, 01/12: `38769dfe3`, `d837f6214`, `cd96640e9`)**: o 2º golpe salta para o inimigo mais perto do último alvo, à vista dele (a parede e a Muralha Alta cortam), até K saltos, X% do anterior, cada um com linha e reação próprias e "para se errar"; na Arena e no mapa da aventura, com Desfazer; robô e linha do balanceador. Falta a ARM e o que está em §6 L8, "Ficou da L8a", `programador-frontend`. |
+| 15 | **L8** Salto e armadilha | B7 | **L8 FEITA. SAL (L8a-salto, 01/12: `38769dfe3`, `d837f6214`, `cd96640e9`)**: o 2º golpe salta para o inimigo mais perto do último alvo, à vista dele (a parede e a Muralha Alta cortam), até K saltos, X% do anterior, cada um com linha e reação próprias e "para se errar"; na Arena e no mapa da aventura, com Desfazer; robô e linha do balanceador. **ARM (L8b-armadilha, 01/12: `388041025`, `b153efe03`)**: a armadilha no chão (a zona que tira o dano da técnica de quem pôs em quem entra, já está nela ou começa a vez nela, a metade com o teste, some depois de N disparos, visível ou escondida); na Arena e no mapa da aventura (o host confere; o jogador recebe só a que pode ver), com Desfazer; o robô não pisa na que vê. Ficou o que está em §6 L8, "Ficou da L8a" (a) e (b) e "Ficou da L8b", com dono. |
 | 16 | B8 só os companions (a invocação veio na L2) | - | |
 | 17 | B9 Estratégia Esperta | B5 a B8 | |
 | 18 | **L9** O robô esperto: o que falta | B9 | estende a Esperta |
@@ -2754,7 +2754,79 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     8, 1 salto a até 3 casas, 50%, para se errar), fora das PERSONAS (o estresse segue igual).
   - **O dono percebe (conferido):** o tiro que ricocheteia (jornada L8-01: a Rosa atira no Bastião e o salto sai na Yume, colada
     nele, com a reação dela). O raio que salta de inimigo em inimigo: o mesmo salto com K de 2 ou 3 (o robô (12)). A mina que
-    explode em quem pisa é a ARM, ainda por fazer.
+    explode em quem pisa é a ARM, feita na L8b (abaixo).
+- **ARM FEITA (L8b-armadilha, 01/12/2026: `388041025` motor, editor, store, robô, jogador e testes; `b153efe03` jornada e a mira
+  que lança sem alvo):**
+  - **O que faz:** no bloco "O que deixa", a Zona no chão ganha "Armadilha: Sim, tira o dano da técnica em quem pisa", com
+    "Quem pisa e toma" (inimigos, aliados, todos, pelo lado de quem pôs), "Some depois de N disparos" (1 a
+    `DISPAROS_DA_ARMADILHA_MAX` = 5), "Escondida: só quem pôs (e o mestre) vê" e "Com teste: quem passa toma a metade" (o
+    atributo e a CD, como a pega). Cada opção liga e desliga com o valor dela. Modelo: `ZonaDaMecanica.armadilha` em
+    `lib/batalha/mecanica/modelo.ts` (versão 13, ainda não publicada, `precisaDaVersao13`); a leitura recusa a armadilha que
+    anda com quem usa e a armadilha com Muralha. A frase em `resumo.ts` (`fraseDaArmadilha`), a mira em `zona.ts`
+    (`textoDaArmadilha`), a tela em `components/batalha/blocos/PecasDaZona.tsx` (`PecasDaArmadilha`). Motor: `lancarGolpe`
+    (`lib/batalha/golpe.ts`) não tira o dano da técnica na hora e põe na zona a base das peças com a ficha de quem pôs
+    (`danoDaArmadilha`); `testesNasZonas` (`stores/batalha/nucleo.ts`) dispara a armadilha antes das pegas em quem ela pega e
+    entra nela, já está nela quando ela nasce ou começa a vez nela (`disparoDaArmadilha`: o teste da pega com a CD de quem pôs,
+    o dano comum como a colisão, `ajustesDoDano`, e o Desfazer na mesma linha); o último disparo tira a zona inteira. A linha:
+    "Bastião pisa na armadilha (Runa Explosiva): Agilidade teste d20 4+0 = 4 contra CD 13; 50 de dano; a armadilha some".
+    Todo andar das 3 mesas passa por ela (`somarCaminho` → `recalcularAuras`, em `stores/batalhaFabrica.ts`, só com armadilha
+    no chão: as lutas sem ela seguem iguais, e o guarda `lutaAutomatica.igual` não mudou). Quem cai ao pisar andando tem
+    o aviso de quem caiu (`recalcularAuras` chama `avisarQuemCaiu`; lido no código, sem teste próprio).
+  - **Quem vê (decisão do Claude):** a escondida, só quem pôs (o token dele ou outra ficha do mesmo personagem) e o mestre;
+    a visível, todos. Uma regra só, `armadilhaVistaPor` (`lib/batalha/zona.ts`), lida pelo robô e pela tela do jogador. O
+    mestre e a Arena desenham todas (`zonasNoMapa`, `pixi/drawZonas.ts`): a visível em vermelho de brasa, a escondida num
+    roxo apagado (o mestre sabe que os outros não a veem). O jogador recebe só as casas das que pode ver
+    (`EstadoParaJogador.armadilhas`, `armadilhasVistas`; lidas em `net/protocoloDaBatalha.ts` com os tetos da Muralha;
+    `protocol.ts` não mudou) e a tela dele as desenha na camada das Muralhas, sob a névoa (`armadilhasNoMapa`,
+    `player/PlayerView.tsx`, `player/main.tsx`). A linha da armadilha escondida que nasce não diz onde ("armadilha escondida
+    (50 de dano)"), porque o registro vai ao jogador.
+  - **Outras decisões do Claude:** (1) com a armadilha, o golpe não tira o dano da técnica na hora (senão quem está na área
+    tomaria duas vezes); o selo e o resto do golpe seguem; (2) o dano da armadilha é a base das peças com a ficha de quem pôs,
+    sem as somas de cada alvo (não há alvo ao pôr); a conta que pede o alvo cai no número do 1º alvo do pedido; (3) quem passa
+    no teste toma a metade para baixo; o imune ao teste conta como quem passou; (4) "entra" é parar dentro (como a zona de
+    sempre: passar por cima no caminho não dispara); (5) a mira lança a técnica com armadilha sem alvo marcado (`semAlvo` em
+    `components/batalha/dadosDoMenu.ts`), como a Muralha no chão vazio; (6) a armadilha fica as rodadas da zona OU os disparos,
+    o que vier antes.
+  - **Testes (vistos vermelhos antes, com o gancho desligado):** `components/arena/arenaComoMesa.test.ts` "L8 (ARM)" (o teste
+    2 do plano): na Arena, a Runa Explosiva da Lyra fica no chão sem tirar dano, explode no Bastião que o mestre leva para
+    dentro (50, ou 25 com o teste) e some; o Desfazer devolve a vida e a Runa; a Runa Oculta só a Lyra vê. Vermelho com o
+    disparo desligado: "AssertionError: expected [ false, undefined, [ { …(12) } ] ] to deeply equal [ true, true, [] ]"
+    (:354:115). No mapa da aventura (a mesa do mestre com as casas, o host confere): a Runa posta em cima do Bastião explode
+    nele uma vez só; vermelho: "expected false to be true" (:376:75). Robô: `lib/treino/roboDoMapa.test.ts` (13), com o mapa
+    (o "em `lutaAutomatica` com mapa, ela dispara" do plano): a armadilha à vista em volta do Saco, o espadachim não para
+    nela; a escondida, pisa, toma os 60 e ela some. Vermelho com o desvio e o disparo desligados: "expected [ [ +0, true, 1 ],
+    [ +0, true, 1 ] ] to deeply equal [ [ +0, false, 1 ], [ 60, true, +0 ] ]" (:347:37). Jornada só de cliques
+    `client/e2e/lab-l8-armadilha.spec.ts` (Edge, porta 1467): vermelha com o disparo desligado ("element(s) not found",
+    :44:159: a linha "Bastião pisa na armadilha" não veio) e verde (27,8 s); a 1ª rodada vermelha achou também a mira que
+    pedia um alvo ("Escolha ao menos um alvo"), consertada no `b153efe03`. Prints `provas/L8-02-lyra-poe-a-runa-explosiva-no-chao-1280.png`
+    (a Runa no chão, 3x3 em vermelho, e a linha dela) e `provas/L8-03-a-runa-explode-no-bastiao-e-some-1280.png` (o Bastião
+    650/700, o chão limpo e a linha do disparo). Verdes depois: `arenaComoMesa` (13), `roboDoMapa` (13), `coberturaDoRobo`,
+    `lutaAutomatica.igual` (os hashes iguais, sem mudança), `lib/batalha/mecanica`, `components/batalha/blocos`,
+    `components/batalha/editor`, `mecanicasAMao`, `salto`, `muralhaNoMapa`, `vistaDoJogador`, `protocoloDaBatalha` (29
+    arquivos, 135 testes). Portão de tempo da B7 (`cemLutas.desempenho.test.ts` "B7"): verde 1 vez. `tsc` do client, do e2e e
+    de `lobby/nuvem`: sem erro.
+  - **Balanceador:** `COBERTURA_DA_ARMADILHA` em `lib/treino/coberturaDoRobo.ts` (`dispara`, `evita` e `escondida` com o mapa;
+    `metade` e `disparos` do motor; `poe` pula: o robô não sabe pôr a armadilha no caminho do inimigo), no índice
+    (`armadilha`). O robô não para na casa da armadilha que vê e que o pega (`casasDasArmadilhasQueEvita` pela `ocupada` do mapa
+    em `lib/treino/lutaAutomatica.ts`, refeita só quando as zonas mudam). Persona de teste: a **Lyra da Runa**
+    (`personas.testkit.ts`: a Runa Explosiva, 50 num raio 1 em volta de uma casa a até 6, 3 rodadas, 1 disparo, Agilidade CD 13
+    para a metade, e a Runa Oculta, igual e escondida), fora das PERSONAS (o estresse segue igual).
+  - **O dono percebe (conferido):** a mina que explode em quem pisa (jornada L8-03: o Bastião entra na Runa, toma o dano e ela
+    some). O tiro que ricocheteia e o raio que salta já estavam conferidos na SAL (acima). **Pronto quando:** SAL (até K
+    saltos, cada um com a reação do novo alvo) e ARM (a zona tira o dano da técnica e some depois de N disparos), os dois
+    conferidos. **A L8 está FEITA**; o que ficou está abaixo, com dono.
+- **Ficou da L8b (cada um com dono; nada cortado):**
+  - (a) O robô não sabe PÔR a armadilha onde o inimigo vai pisar (a linha `poe` da `COBERTURA_DA_ARMADILHA` pula). Dono:
+    `programador-frontend`, na B10 do balanceador (o robô esperto); escrito também lá.
+  - (b) A zona com pega COM teste (a de sempre, sem armadilha) não testa quem entra andando na Arena nem na luta de teste:
+    o "quem entra testa" roda em `recalcularAuras`, que o app chama pela ponte do mapa (`stores/ponteDasCondicoes.ts`), mas o
+    andar da Arena e o do robô só passam por `somarCaminho` (achado nesta etapa; a ARM chama `recalcularAuras` ali só com
+    armadilha no chão, para não mudar as lutas do guarda sem o porquê). Conserto: chamar sempre que houver zona com pega com
+    teste e conferir o guarda `lutaAutomatica.igual` (se os hashes mudarem, escrever o porquê). Dono: `programador-frontend`,
+    trilha Mecânicas.
+  - (c) Não verificado: o editor da armadilha (`PecasDaArmadilha`) aberto no navegador (só o `tsc` e os testes do editor de
+    sempre; a jornada usa a técnica já montada da persona); a tela do JOGADOR na LAN com a armadilha (o fio e a leitura estão
+    no código e no `tsc`, mas não abri o jogador); o app instalado do dono; a suíte inteira.
 - **Ficou da L8a (cada um com dono; nada cortado):**
   - (a) O "quem usa escolhe" do salto (a linha 19 do §4): a mira pergunta para quem salta, entre os que o motor aceita (a até
     N casas do último, à vista), e o pedido leva a escolha (o host confere). Arquivos: `components/batalha/MiraDoGolpe.tsx`, o
@@ -2765,8 +2837,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     leva os saltos parados (`saltosParados`) e o Desfazer os devolve aos pendentes. Dono: `programador-frontend`, trilha Mecânicas.
   - (c) O robô mira como sempre: não escolhe o 1º alvo pelo que o salto rende (o inimigo com outros colados). Dono:
     `programador-frontend`, na B10 do balanceador (o robô esperto); escrito também lá.
-  - (d) A ARM da L8 (a zona com o dano da técnica e o "some depois de N disparos"), com os testes (2) do plano. Dono:
-    `programador-frontend`, trilha Mecânicas (L8b).
+  - (d) **FEITA na L8b (01/12, `388041025`, `b153efe03`)**: a ARM da L8 (a zona com o dano da técnica e o "some depois de N
+    disparos"), com os testes (2) do plano; ver "ARM FEITA" acima.
   - (e) Não verificado: a suíte inteira; o app instalado do dono; a tela do JOGADOR na LAN (o salto nele chega pelo
     `GolpeParaJogador` de sempre, com o nome "(1º salto)"; não abri o jogador); os números que o portão "B7 (3)" imprime (o
     console.info não chega à saída do vitest, só o verde).

@@ -1234,6 +1234,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   motor com o mapa (`COBERTURA_DO_SALTO`, caso `roboDoMapa.test.ts` (12)), mas o robô escolhe o 1º alvo como sempre: não
   conta o que os saltos rendem (o inimigo com outros colados vale mais). Na Esperta, somar ao valor do alvo o dano dos
   saltos que o motor daria dali (`alvosDosSaltos` em `lib/batalha/salto.ts`), com um caso de robô que prefere o alvo colado.
+- **Do laboratório (L8b ARM, 01/12, "Ficou da L8b" (a); dono `programador-frontend`):** a armadilha já dispara no motor com o
+  mapa e o robô não para na que vê (`COBERTURA_DA_ARMADILHA`, caso `roboDoMapa.test.ts` (13)), mas ele não sabe PÔR a
+  armadilha (a linha `poe` pula): ela sai onde a área cai, como as outras áreas. Na Esperta, pôr a armadilha na casa por onde
+  o inimigo mais perto passa para chegar a quem usa (o caminho de `caminhoDoAndar`), com um caso de robô que a põe na frente.
 
 ### Resumo dos cruzamentos com a leva das condições
 
