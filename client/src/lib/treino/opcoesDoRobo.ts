@@ -91,10 +91,33 @@ export interface OpcoesDoRobo {
    * mais inimigos, e a aura, a zona e o empurrão valem. Desligada: a luta sem posição, como antes.
    */
   readonly mapa: boolean
+  /**
+   * B9: a ESTRATÉGIA do robô (`roboEsperto.ts`). `simples` = o robô de sempre (bate no mais ferido em %, o golpe de mais
+   * dano cru, o apoio só na rodada ímpar). `esperta` = a Simples mais: o alvo que cai com um golpe primeiro (abate), o dano
+   * esperado com o que o alvo anula, resiste e recebe a mais, o apoio sem a regra da rodada ímpar quando não há abate, a
+   * Pergunta na hora pela resposta de mais dano e o Buff com número de dano como golpe. Não é chave liga/desliga: é o
+   * seletor embaixo das chaves.
+   */
+  readonly estrategia: EstrategiaDoRobo
 }
 
+/** B9: as duas estratégias do seletor "Estratégia do robô". */
+export type EstrategiaDoRobo = 'simples' | 'esperta'
+
+/** B9: o nome da estratégia na tela e no resultado ("Estratégia: Esperta"). */
+export const NOMES_DAS_ESTRATEGIAS: Readonly<Record<EstrategiaDoRobo, string>> = { simples: 'Simples', esperta: 'Esperta' }
+
+/** B9: o seletor, na ordem da tela, com a frase de cada estratégia. */
+export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRobo; readonly frase: string }[] = [
+  { estrategia: 'simples', frase: 'bate no mais ferido com o golpe de mais dano, e o apoio só na rodada ímpar' },
+  { estrategia: 'esperta', frase: 'derruba primeiro quem cai com um golpe, conta o que o alvo anula e resiste, e apoia em qualquer rodada' },
+]
+
+/** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
+export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia'>
+
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -124,11 +147,13 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   // casas e andam o rank de Agilidade por vez; os testes do robô que esperam o golpe na 1ª vez foram revistos um a um
   // (os que testam outra coisa dizem `mapa: false` com o porquê). O site, o duelo, a luta v4 e as 100 lutas seguem sem posição.
   mapa: true,
+  // B9 (01/12): a Esperta é o padrão da tela (PLANO §3.1); o site, o duelo, a luta v4 e as 100 lutas da Arena seguem Simples.
+  estrategia: 'esperta',
 }
 
 /** Uma linha do menu "O que considerar": o rótulo da chave e a frase do que ela faz. */
 export interface OpcaoNoMenu {
-  readonly chave: keyof OpcoesDoRobo
+  readonly chave: ChaveDoMenu
   readonly rotulo: string
   readonly frase: string
 }

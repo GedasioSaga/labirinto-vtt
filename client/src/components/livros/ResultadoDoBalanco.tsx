@@ -367,13 +367,16 @@ function fraseDaFicha(ficha: FichaDeFora, verbo: string): string {
  * desligadas, o que ele ainda não faz, as técnicas puladas e as nunca usadas. Vazio, uma linha só.
  */
 function OQueFicouDeFora({ cobertura, n, classe, estilo }: { cobertura: CoberturaDoBalanco; n: number; classe: string; estilo: { animationDelay: string } | undefined }) {
-  const { desligadas, aindaNao, puladas, nuncaUsadas } = cobertura
+  const { estrategia, desligadas, aindaNao, puladas, nuncaUsadas } = cobertura
+  // B9: a estratégia do robô destas lutas, sempre dita (também com nada de fora).
+  const daEstrategia = <p className="bl-fora__estrategia">Estratégia: {estrategia}</p>
   if (desligadas.length + aindaNao.length + puladas.length + nuncaUsadas.length === 0) {
     return (
       <section className={`mu-cartao bl-fora bl-fora--vazio ${classe}`} style={estilo} aria-label="O que ficou de fora">
         <p className="bl-fora__nada">
           <b>O que ficou de fora:</b> nada. Considerou tudo o que as fichas têm.
         </p>
+        {daEstrategia}
       </section>
     )
   }
@@ -382,6 +385,7 @@ function OQueFicouDeFora({ cobertura, n, classe, estilo }: { cobertura: Cobertur
       <h3 className="bl-sec__tit" id="bl-fora-tit">
         O que ficou de fora <small>o robô destas {n} lutas</small>
       </h3>
+      {daEstrategia}
       {desligadas.length > 0 && (
         <div className="bl-fora__grupo">
           <h4 className="bl-fora__rot">Desligado por você</h4>

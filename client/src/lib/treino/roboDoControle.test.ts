@@ -128,7 +128,10 @@ describe('L6 do laboratório: o robô e o controle', () => {
     const conta = { encantar: 0, erguer: 0, vezesEncantado: 0, tirouDeAEncantado: 0, tirouDeBEncantado: 0, voltas: 0, vezesErguido: 0, tirouDeAErguido: 0, linhasDoErguido: 0, tirouDoEncantadoPeloColega: 0 }
     for (let n = 0; n < LUTAS_DO_LAD; n++) {
       const lutadores = lutadoresDe([{ ficha: yumeQueEncanta, lado: 'a' }, { ficha: morvathQueErgue, lado: 'a' }, { ficha: rosa.ficha, lado: 'b' }, { ficha: brakka.ficha, lado: 'b' }, { ficha: recruta.ficha, lado: 'b' }])
-      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+      // B9 (01/12): com a Esperta (o padrão novo do balanceador), o antigo colega tirou 0 de vida do encantado nas 20 lutas
+      // (o alvo dela passa pelo abate e pelo dano esperado, não pelo mais ferido em %): o caso mede o lado de agora (L6c), não
+      // a escolha do alvo, então joga com a Simples, como antes da B9 (como o `mapa: false` da B7d).
+      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: { ...OPCOES_DO_BALANCEADOR, estrategia: 'simples' } })
       const jaEncantados = new Set<string>()
       while (luta.resumo() === null) {
         const encantado = vezDeComSelo(luta, null, 'Encantado')

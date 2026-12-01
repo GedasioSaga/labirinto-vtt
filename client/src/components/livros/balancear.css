@@ -249,6 +249,9 @@
 .bl-opcao__rot { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment); }
 .bl-opcao__txt small { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); line-height: 1.4; }
 .bl-opcao:has(.bl-opcao__chave:not(:checked)) .bl-opcao__rot { color: var(--lb-color-parchment-dim); }
+/* B9: o seletor "Estratégia do robô", embaixo das chaves, com as duas lado a lado (as mesmas linhas das chaves) */
+.bl-estrategia { margin: 4px 14px 0; padding: 8px 0 4px; border: 0; border-top: 1px solid var(--lb-gr-filete); display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; }
+.bl-estrategia legend { padding: 0 4px; float: left; width: 100%; margin-bottom: 2px; }
 .bl-considerar__rodape { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 14px 12px; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
 
 /* B4: "O que ficou de fora", logo abaixo do placar */
@@ -256,6 +259,9 @@
 .bl-fora--vazio { padding: 12px 18px; }
 .bl-fora__nada { margin: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
 .bl-fora__nada b { font-weight: 500; color: var(--lb-color-parchment); }
+/* B9: "Estratégia: Esperta", a linha do robô destas lutas */
+.bl-fora__estrategia { margin: 4px 0 10px; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-dim); }
+.bl-fora--vazio .bl-fora__estrategia { margin: 4px 0 0; }
 .bl-fora__grupo + .bl-fora__grupo { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--lb-gr-filete); }
 .bl-fora__rot { margin: 0 0 6px; font-size: var(--lb-font-size-xs); font-weight: 500; color: var(--lb-color-parchment-dim); }
 .bl-fora__linha { margin: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-brass-bright); }

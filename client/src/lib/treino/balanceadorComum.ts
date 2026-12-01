@@ -362,6 +362,8 @@ export interface AindaNaoFaz {
  * tudo o que as fichas têm".
  */
 export interface CoberturaDoBalanco {
+  /** B9: a estratégia do robô destas lutas, pelo nome da tela ("Esperta"): o resultado diz "Estratégia: Esperta". */
+  estrategia: string
   /** 1. As opções do menu desligadas, pelo rótulo. */
   desligadas: readonly string[]
   /** 2. O que o robô ainda não faz e as fichas desta luta têm. */

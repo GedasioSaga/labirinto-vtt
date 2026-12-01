@@ -6,7 +6,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { ajustarFicha, ajusteNeutro, BOTOES_DO_AJUSTE, LUTAS_POR_TESTE, NOME_DO_BOTAO } from '../../lib/treino/balanceadorComum'
 import { acharNoWorker, testarNoWorker } from '../../lib/treino/balanceadorNoWorker'
 import { comOsCompanionsDasFichas, comOsMoldesDoBestiario, fichaSemHpNaEscolha, montarLutadores, nomeLivre, VAGAS_POR_LADO_MAX, type EscolhaDaVaga, type LadoDoTreino } from '../../lib/treino/mesaEmMemoria'
-import { OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from '../../lib/treino/opcoesDoRobo'
+import { ESTRATEGIAS_NO_MENU, NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesligadas, type ChaveDoMenu, type EstrategiaDoRobo, type OpcoesDoRobo } from '../../lib/treino/opcoesDoRobo'
 import { ALVO_TODOS, chaveDaMontagem, chaveDasOpcoes, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
@@ -446,7 +446,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
             </p>
           </form>
 
-          <OQueConsiderar opcoes={opcoes} onAlternar={estado.alternarOpcao} onLigarTudo={estado.ligarTudo} />
+          <OQueConsiderar opcoes={opcoes} onAlternar={estado.alternarOpcao} onEscolherEstrategia={estado.escolherEstrategia} onLigarTudo={estado.ligarTudo} />
 
           <div className="bl-acoes">
             <button type="button" className="mu-bt mu-bt--primario" disabled={motivoDoTeste !== null || rodando !== null} onClick={() => testar()}>
@@ -523,21 +523,24 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
 
 interface OQueConsiderarProps {
   opcoes: OpcoesDoRobo
-  onAlternar: (chave: keyof OpcoesDoRobo) => void
+  onAlternar: (chave: ChaveDoMenu) => void
+  onEscolherEstrategia: (estrategia: EstrategiaDoRobo) => void
   onLigarTudo: () => void
 }
 
 /**
  * B4 (PLANO do balanceador completo §3.1): "O que considerar", recolhível, entre a meta e os botões. Uma chave por
  * opção já construída (`OPCOES_NO_MENU`), com a frase do que ela faz; o resumo fechado diz o que está desligado.
+ * B9: embaixo das chaves, o seletor "Estratégia do robô" (Simples ou Esperta); o resumo fechado diz a escolhida.
  */
-function OQueConsiderar({ opcoes, onAlternar, onLigarTudo }: OQueConsiderarProps) {
+function OQueConsiderar({ opcoes, onAlternar, onEscolherEstrategia, onLigarTudo }: OQueConsiderarProps) {
   const desligadas = opcoesDesligadas(opcoes)
+  const estrategia = NOMES_DAS_ESTRATEGIAS[opcoes.estrategia]
   return (
     <details className="bl-considerar">
       <summary className="bl-considerar__cab">
         <span className="bl-considerar__tit">O que considerar</span>
-        <span className="bl-considerar__resumo">{desligadas.length === 0 ? 'tudo ligado' : `desligado: ${desligadas.join(', ')}`}</span>
+        <span className="bl-considerar__resumo">{`${desligadas.length === 0 ? 'tudo ligado' : `desligado: ${desligadas.join(', ')}`} · ${estrategia}`}</span>
       </summary>
       <ul className="bl-considerar__lista">
         {OPCOES_NO_MENU.map((linha) => (
@@ -552,6 +555,18 @@ function OQueConsiderar({ opcoes, onAlternar, onLigarTudo }: OQueConsiderarProps
           </li>
         ))}
       </ul>
+      <fieldset className="bl-estrategia">
+        <legend className="bl-opcao__rot">Estratégia do robô</legend>
+        {ESTRATEGIAS_NO_MENU.map((uma) => (
+          <label key={uma.estrategia} className="bl-opcao">
+            <input type="radio" name="bl-estrategia" className="bl-opcao__chave" checked={opcoes.estrategia === uma.estrategia} onChange={() => onEscolherEstrategia(uma.estrategia)} />
+            <span className="bl-opcao__txt">
+              <span className="bl-opcao__rot">{NOMES_DAS_ESTRATEGIAS[uma.estrategia]}</span>
+              <small>{uma.frase}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <div className="bl-considerar__rodape">
         <button type="button" className="mu-bt mu-bt--p" disabled={desligadas.length === 0} onClick={onLigarTudo}>
           Ligar tudo

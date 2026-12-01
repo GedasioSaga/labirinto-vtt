@@ -42,6 +42,7 @@ import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { pedidoComACondicao } from '../condicoes/seloResultante'
 import type { CondicaoPropria } from '../../types/map'
+import type { TipoDoGolpe } from '../condicoes/modelo'
 import { recursoDeVida, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
@@ -61,6 +62,7 @@ import type { ParedeDoPasso } from '../batalha/blocos'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
+import { alvoDoAbate, danoEsperado, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -374,16 +376,24 @@ function ehDeAjuda(tecnica: TecnicaNoMenu): boolean {
  * de limpeza; a ajuda, o Tipo Buff ou a montada que vale "em si" ou "nos
  * aliados"; o golpe, a de dano lido (ou "% da vida do alvo").
  */
-function papelDaTecnica(tecnica: TecnicaNoMenu): PapelDaTecnica | null {
+function papelDaTecnica(tecnica: TecnicaNoMenu, esperta = false): PapelDaTecnica | null {
   const limpeza = limpezaDe(tecnica.cartao)
   // L4 (EMQ): a montada que cura ou tira condições também no inimigo (o Choque Térmico) é golpe quando dá dano: o motor
   // põe cada efeito no lado dele. Sem dano (o dissipar puro no inimigo), o robô ainda não usa: ela não é cura de aliado.
   const limpaNoInimigo = limpeza !== null && (limpeza.ladoDaCura !== undefined || limpeza.ladoDoTira !== undefined)
   if (limpaNoInimigo) return tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo' ? 'golpe' : null
   if (limpeza !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
-  if (ehDeAjuda(tecnica)) return semNumero(tecnica) ? 'ajuda' : null
+  // B9 (g), a Esperta: o Buff com número de dano que mira inimigo (o Tipo Buff de texto, ou a montada que não vale "em si"
+  // nem "nos aliados") vira golpe, com o selo que a mira manda (`pedidoDaTecnica`). A montada em si ou nos aliados segue de fora.
+  if (ehDeAjuda(tecnica)) return semNumero(tecnica) ? 'ajuda' : esperta && buffQueMiraInimigo(tecnica) ? 'golpe' : null
   if (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo') return 'golpe'
   return tecnica.tipo.tipo === 'debuff' && semNumero(tecnica) ? 'debuff' : null
+}
+
+/** B9 (g): a técnica de ajuda que pode mirar inimigo: a montada que não vale "em si" nem "nos aliados", ou a de texto (Tipo Buff). */
+function buffQueMiraInimigo(tecnica: TecnicaNoMenu): boolean {
+  const quem = pecasDoCartao(tecnica.cartao)?.alvo.quem
+  return quem !== 'si' && quem !== 'aliados'
 }
 
 /** A ação gasta a Simples, que é o golpe da vez. */
@@ -394,6 +404,14 @@ function custaOGolpe(acao: AcaoDaTecnica | AcaoDaForma): boolean {
 /** Nas rodadas ímpares o robô pode trocar o golpe por preparo (forma, Buff, Debuff sem dano, cura); nas pares, bate. */
 function rodadaDePreparo(rodada: number): boolean {
   return rodada % 2 === 1
+}
+
+/**
+ * Se a vez pode trocar o golpe por preparo (forma, Buff, Debuff sem dano, cura que custa o golpe). Simples: a rodada ímpar.
+ * B9 (c), a Esperta: qualquer rodada, menos quando há abate (o golpe que derruba vale mais que o preparo).
+ */
+function preparoDaVez(vez: Pick<VezDoRobo, 'turnos' | 'opcoes' | 'abate'>): boolean {
+  return vez.opcoes.estrategia === 'esperta' ? vez.abate !== true : rodadaDePreparo(vez.turnos.rodada)
 }
 
 /** As técnicas do menu lidas com uma arma (`null` = sem arma). */
@@ -437,6 +455,8 @@ interface VezDoRobo {
   imbuir: RespostasDoPedido | undefined
   /** B7: o mapa, só com a opção `mapa` ligada e a mesa com mapa; `null` = a luta sem posição. */
   mapa: MapaDaVista | null
+  /** B9 (a), a Esperta: há um inimigo que cai com um golpe nesta vez (`vezDoRobo`); ausente = não olhou ou não há. */
+  abate?: boolean
 }
 
 /** B7: o alcance do golpe no mapa: a forma que vale agora, o alvo escolhido e como a área trata o aliado dentro dela (B7c (d)). */
@@ -652,9 +672,10 @@ function danoNoAlvo(tecnica: TecnicaNoMenu, formula: Omit<ContextoDaFormula, 'vi
 function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
   const { personagem, sistema } = vez
   const lista: GolpeCandidato[] = []
+  const esperta = vez.opcoes.estrategia === 'esperta'
   for (const { arma, tecnicas } of vez.menus) {
     for (const tecnica of tecnicas) {
-      if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica) !== 'golpe') continue
+      if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, esperta) !== 'golpe') continue
       const armaId = arma?.id ?? null
       const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir)
       const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
@@ -715,7 +736,9 @@ function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha
 function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
   const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
   const pedidos: PedidoDeAlvo[] = []
-  let soma = 0
+  // O peso de cada alvo na ordem dos golpes: o dano cru (Simples) ou o que chega nele (B9 (b), a Esperta).
+  const pesos: number[] = []
+  const tipos = vez.opcoes.estrategia === 'esperta' ? tiposDoGolpeDoRobo(tecnica.cartao, cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined) : []
   for (const lutador of alvos) {
     const valor = danoNoAlvo(tecnica, formula, lutador)
     if (valor === null) {
@@ -724,10 +747,16 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
     }
     const dano = danoNoTeto(valor)
     pedidos.push({ tokenId: lutador.vaga.tokenId, dano })
-    soma += dano
+    pesos.push(pesoNoAlvo(vez, lutador, tecnica.cartao.nome, tipos, dano))
   }
   if (pedidos.length === 0) return null
-  return { dano: divide ? (pedidos[0]?.dano ?? 0) : soma, pedido: pedidoCom(pedidos) }
+  return { dano: divide ? (pesos[0] ?? 0) : pesos.reduce((soma, peso) => soma + peso, 0), pedido: pedidoCom(pedidos) }
+}
+
+/** O peso do golpe num alvo: o dano cru na Simples; na Esperta (B9 (b)), o que chega nele com os cortes e o "toma 0". */
+function pesoNoAlvo(vez: VezDoRobo, alvo: Lutador, nome: string, tipos: readonly TipoDoGolpe[], dano: number): number {
+  if (vez.opcoes.estrategia !== 'esperta') return dano
+  return danoEsperado({ turnos: vez.turnos, sistema: vez.sistema, atacante: vez.personagem, atacanteTokenId: vez.carta.tokenId, alvo: alvo.copia, alvoTokenId: alvo.vaga.tokenId, nome, tipos, dano })
 }
 
 /** O golpe é o que o app sugere para o NPC: a mesma técnica (ou o Atacar, sem técnica) com a mesma arma. */
@@ -750,7 +779,18 @@ function golpesNoAlvo(vez: VezDoRobo, alvo: Lutador, sugestao: SugestaoDoNpc, cr
 
 /** Os golpes possíveis no alvo, sem ordem e sem olhar o mapa (o Atacar com cada arma, as técnicas e os itens de dano). */
 function candidatosNoAlvo(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
-  return [...ataques(vez, alvo.vaga.tokenId), ...tecnicasDeGolpe(vez, alvo)]
+  return [...ataquesPesados(vez, alvo), ...tecnicasDeGolpe(vez, alvo)]
+}
+
+/** O Atacar no alvo com o peso da estratégia (B9 (b): na Esperta, o que chega nele; os tipos vêm da arma). */
+function ataquesPesados(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
+  const lista = ataques(vez, alvo.vaga.tokenId)
+  if (vez.opcoes.estrategia !== 'esperta') return lista
+  return lista.map((golpe) => {
+    const arma = vez.menus.find((menu) => menu.arma !== null && menu.arma.id === golpe.armaId)?.arma ?? null
+    const respostas = golpe.pedido.tipo === 'atacar' ? golpe.pedido.respostas : undefined
+    return { ...golpe, dano: pesoNoAlvo(vez, alvo, arma?.nome ?? '', tiposDoGolpeDoRobo(arma, respostas), golpe.dano) }
+  })
 }
 
 /** Do mais forte ao mais fraco, o sugerido no empate, a mesma técnica com outra arma só a mais forte (ver `golpesNoAlvo`). */
@@ -809,7 +849,7 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
   const { personagem, sistema, carta } = vez
   const feridos = vez.aliados.filter((aliado) => aliado.proporcao < VIDA_QUE_PEDE_CURA)
   if (feridos.length === 0) return []
-  const preparo = rodadaDePreparo(vez.turnos.rodada)
+  const preparo = preparoDaVez(vez)
   const lista: PedidoDeAcao[] = []
   // B5 (`consumiveis`): o item que cura vem depois das técnicas, com a mesma regra: entra no lugar da cura que falta.
   const candidatas = [
@@ -861,7 +901,7 @@ function revives(vez: VezDoRobo): PedidoDeAcao[] {
  */
 function formas(vez: VezDoRobo): PedidoDeAcao[] {
   if (vez.acoes === null) return []
-  const preparo = rodadaDePreparo(vez.turnos.rodada)
+  const preparo = preparoDaVez(vez)
   const lista: PedidoDeAcao[] = []
   for (const forma of formasNoMenu(vez.personagem, vez.sistema, vez.acoes, vez.combate)) {
     if (forma.ligada || forma.motivo !== null || forma.troca.length > 0 || formaDecididaPeloMestre(forma.cartao)) continue
@@ -957,7 +997,7 @@ function golpeMaisForteDaFicha(personagem: Personagem): number {
 
 function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   const { personagem, sistema, turnos, eu } = vez
-  const preparo = rodadaDePreparo(turnos.rodada)
+  const preparo = preparoDaVez(vez)
   const abrindo = turnos.rodada === 1 && vez.golpesNaVez === 0
   const meus = eu === undefined ? [] : [eu]
   const colegas = vez.aliados.filter((aliado) => aliado !== eu)
@@ -1165,24 +1205,48 @@ interface VezLida {
 
 const VEZ_SEM_NADA: VezLida = { golpes: [], andar: null }
 
+/** B9 (a): o inimigo que cai com um golpe desta vez, com os golpes nele (crus e em ordem, da casa de agora). */
+interface AbateDaVez {
+  quem: Lutador
+  crus: GolpeCandidato[]
+  golpes: GolpeCandidato[]
+}
+
+/**
+ * B9 (a), a Esperta: entre os inimigos que a regra aceita como alvo, o que cai com o melhor golpe esperado de agora
+ * (`alvoDoAbate`, em roboEsperto.ts); `undefined` = nenhum cai. Com o mapa, só o que sai da casa de agora.
+ */
+function abateDaVez(vez: VezDoRobo, sugestao: SugestaoDoNpc): AbateDaVez | undefined {
+  const validos = vez.opcoes.trocarAlvo ? vez.inimigos.filter((lutador) => podeSerAlvo(vez.turnos, lutador, vez.carta.tokenId)) : vez.inimigos
+  const vistos = validos.map((quem): AbateDaVez => {
+    const crus = candidatosNoAlvo(vez, quem)
+    return { quem, crus, golpes: golpesNoAlvo(vez, quem, sugestao, crus) }
+  })
+  return alvoDoAbate(vistos.map((visto) => ({ quem: visto, falta: quantoFaltaParaCair(visto.quem.copia, vez.sistema), melhorGolpe: visto.golpes[0]?.dano ?? 0, ameaca: golpeMaisForteDaFicha(visto.quem.copia) })))
+}
+
 /** `golpesDoRobo` com o andar da vez (B7): os golpes são os que saem da casa de agora; o andar, para onde ir antes. */
 function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo): VezLida {
   if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX) return VEZ_SEM_NADA
   const { turnos } = vista
   const lida = lerACarta(vista, carta, (personagem) => acoesDaCarta({ turnos, carta, personagem, sistema: vista.sistema, regras: vista.regras }), opcoes)
   if (lida === null) return VEZ_SEM_NADA
-  const { vez, alvo, sugestao } = lida
+  const { alvo, sugestao } = lida
+  // B9 (a), a Esperta: o inimigo que cai com um golpe de agora vem antes do sugerido e do invocado que cai logo; com ele,
+  // a vez não troca o golpe por preparo (`preparoDaVez`).
+  const abate = opcoes.estrategia === 'esperta' ? abateDaVez(lida.vez, sugestao) : undefined
+  const vez = abate === undefined ? lida.vez : { ...lida.vez, abate: true }
   const { combate, acoes, inimigos } = vez
   const crusDoSugerido = candidatosNoAlvo(vez, alvo)
   const noSugerido = golpesNoAlvo(vez, alvo, sugestao, crusDoSugerido)
   // L2: com a invocação ligada, o invocado inimigo que cai logo vem antes do sugerido (`invocadoQueCaiLogo`).
   const invocados = new Set((turnos.invocados ?? []).map((invocado) => invocado.tokenId))
-  const invocado = opcoes.invocacao ? invocadoQueCaiLogo(inimigos, invocados, noSugerido[0]?.dano ?? 0) : undefined
+  const invocado = abate === undefined && opcoes.invocacao ? invocadoQueCaiLogo(inimigos, invocados, noSugerido[0]?.dano ?? 0) : undefined
   const crusDoInvocado = invocado === undefined ? [] : candidatosNoAlvo(vez, invocado)
   const noInvocado = invocado === undefined ? [] : golpesNoAlvo(vez, invocado, sugestao, crusDoInvocado)
-  const golpes = noInvocado.length > 0 ? noInvocado : noSugerido
-  // B7: o andar mira o mesmo alvo dos golpes (o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
-  const naVez = invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : { quem: alvo, crus: crusDoSugerido }
+  const golpes = abate !== undefined ? abate.golpes : noInvocado.length > 0 ? noInvocado : noSugerido
+  // B7: o andar mira o mesmo alvo dos golpes (o abate, o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
+  const naVez = abate !== undefined ? { quem: abate.quem, crus: abate.crus } : invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : { quem: alvo, crus: crusDoSugerido }
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
   const reviveres = revives(vez)

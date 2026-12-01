@@ -380,8 +380,13 @@ export const COBERTURA_DA_CONDICAO = {
   acoes: SEMPRE,
   /** Agarrão completo (pedidos de 30/11/2026): cada opção tem a linha dela (`COBERTURA_DAS_OPCOES_DO_AGARRA`). */
   agarra: MOTOR,
-  danoCura: MOTOR,
-  anula: MOTOR,
+  /**
+   * B9 (b): o motor aplica o dano recebido % (e o de um tipo só) e o "toma 0"; a Esperta (`estrategia`) os lê antes de
+   * escolher o golpe (`danoEsperado` em `roboEsperto.ts`): no alvo que anula Cortante, bate com o Impacto. A Simples bate pelo
+   * dano cru. O caso: `lib/treino/roboEsperto.test.ts`.
+   */
+  danoCura: pelaOpcao('estrategia'),
+  anula: pelaOpcao('estrategia'),
   gatilho: MOTOR,
   /**
    * LC-3 (o Puxado do kit): a vantagem e o "só em" da Marca da condição criada chegam ao selo posto pela técnica

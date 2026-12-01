@@ -102,9 +102,9 @@ function ehBalanco(valor: unknown): valor is BalancoDaSerie {
   )
 }
 
-/** Como `ehBalanco`: as quatro listas do "O que ficou de fora" (B4). */
+/** Como `ehBalanco`: as quatro listas do "O que ficou de fora" (B4) e o nome da estratégia (B9). */
 function ehCobertura(valor: unknown): boolean {
-  return ehRegistro(valor) && Array.isArray(valor.desligadas) && Array.isArray(valor.aindaNao) && Array.isArray(valor.puladas) && Array.isArray(valor.nuncaUsadas)
+  return ehRegistro(valor) && typeof valor.estrategia === 'string' && Array.isArray(valor.desligadas) && Array.isArray(valor.aindaNao) && Array.isArray(valor.puladas) && Array.isArray(valor.nuncaUsadas)
 }
 
 /** Como `ehBalanco`: a forma de fora da proposta. */

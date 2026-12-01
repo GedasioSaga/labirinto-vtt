@@ -25,8 +25,11 @@ describe('opcoesDoFio (B4)', () => {
   it('o menu e os padrões têm as mesmas chaves, uma vez cada, e cada uma muda pelo fio (a que faltasse desligava em silêncio)', () => {
     const doMenu = OPCOES_NO_MENU.map((linha) => linha.chave)
     expect(new Set(doMenu).size).toBe(doMenu.length)
-    expect([...doMenu].sort()).toEqual(Object.keys(OPCOES_DO_BALANCEADOR).sort())
+    // B9: a estratégia não é chave do menu (é o seletor embaixo dele), mas vai pelo fio como as chaves.
+    expect([...doMenu, 'estrategia'].sort()).toEqual(Object.keys(OPCOES_DO_BALANCEADOR).sort())
     expect(Object.keys(OPCOES_DE_HOJE).sort()).toEqual(Object.keys(OPCOES_DO_BALANCEADOR).sort())
     for (const chave of doMenu) expect(opcoesDoFio({ [chave]: !OPCOES_DO_BALANCEADOR[chave] })?.[chave]).toBe(!OPCOES_DO_BALANCEADOR[chave])
+    expect(opcoesDoFio({ estrategia: 'simples' })?.estrategia).toBe('simples')
+    expect(opcoesDoFio({ estrategia: 'teimosa' })).toBeNull()
   })
 })

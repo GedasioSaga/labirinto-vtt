@@ -30,7 +30,7 @@ import { doisContraUm, LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from
 import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta, type InscricaoNaLuta } from './luta'
 import { comecarLuta, type PedidoDeLuta } from './lutaAutomatica'
 import type { EscolhaDaVaga, LadoDoTreino } from './mesaEmMemoria'
-import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO } from './opcoesDoRobo'
+import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './opcoesDoRobo'
 import { guardarMecanica } from '../batalha/mecanica/modelos'
 import { mecanicaDoModeloDeItem, type IdDoModeloDeItem } from '../batalha/mecanica/modelosDeItem'
 import type { CarriedItem, PecasDoEfeito } from '../../types/map'
@@ -42,14 +42,22 @@ const SEMENTES = Array.from({ length: 20 }, (_, indice) => sementeDaLuta(1, indi
 /** Um passo a mais que o teto do treino: o duelo e a luta v4 acabam sozinhos antes (o teto deles é o mesmo). */
 const JOGADAS_MAX = 20_000
 const TETO_DO_TESTE_MS = 600_000
+/**
+ * B9, 01/12/2026: a Esperta virou o padrão do `OPCOES_DO_BALANCEADOR`. Os hashes de antes sempre foram o robô Simples, então
+ * `COM_O_MAPA` e `SEM_O_MAPA` dizem `estrategia: 'simples'` e NÃO mudam (nenhum foi regravado por isto). A Esperta tem o
+ * hash dela, `personas6x6Esperta` (as personas sem mapa, com a Esperta), gravado na B9.
+ */
+const SIMPLES: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, estrategia: 'simples' }
 /** B7b: o robô do balanceador com o mapa ligado. */
-const COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: true }
+const COM_O_MAPA = { ...SIMPLES, mapa: true }
 /**
  * B7d (a), 01/12/2026: o robô do balanceador SEM o mapa. O mapa virou padrão no `OPCOES_DO_BALANCEADOR`; os hashes
  * `personas6x6`, `personas2x1` e `itens2x1` sempre foram as lutas sem posição (o mapa tem os dele, com `COM_O_MAPA`),
  * então eles dizem `mapa: false` e NÃO mudam. Nenhum hash foi regravado por isto.
  */
-const SEM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: false }
+const SEM_O_MAPA = { ...SIMPLES, mapa: false }
+/** B9: a Esperta sem o mapa (o padrão da tela, menos o mapa: o caso mede a escolha, como o `personas6x6`). */
+const ESPERTA_SEM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: false }
 
 /** Os hashes gravados na main antes da B1 (5988dd7c0, 30/11/2026). */
 const GRAVADO = {
@@ -78,6 +86,8 @@ const GRAVADO = {
    */
   personas6x6Mapa: '6a694562e924dc2aa000657ef82395697b74e816c8d49a83334135396c297d24',
   itens2x1Mapa: '74fc7e1a63b0df98fcade7d1d319d0754c97223aa2fa64083cf20529a9aa8334',
+  /** B9: as personas do 6×6 sem mapa com a Esperta (gravado na B9, 01/12/2026, não antes da B1). */
+  personas6x6Esperta: 'fb505f0aeec478b93d47043f96503d3d3fbe7c1e51291c73e8bbceac99bf453f',
 }
 
 /** Os campos de relógio (a hora de cada linha e do duelo): mudam de uma execução para outra, não são regra. */
@@ -273,6 +283,16 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
       itens2x1Mapa: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado([ZE_COM_ITENS, LIA_COM_ITENS], 'a'), ...lado([MARINHEIRO], 'b')]), semente, opcoes: COM_O_MAPA })),
+      personas6x6Esperta: textoDoTreino((semente) => ({
+        sistema: SISTEMA_DO_LABORATORIO,
+        lutadores: lutadoresDe([
+          ...lado([kael, morvath, yume, mira, presa, sombra].map((persona) => persona.ficha), 'a'),
+          ...lado([bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => persona.ficha), 'b'),
+        ]),
+        semente,
+        opcoes: ESPERTA_SEM_O_MAPA,
+        catalogo: CONDICOES_DO_LABORATORIO,
+      })),
       duelo2x1: textoDoDuelo([ze(60), LIA], [MARINHEIRO]),
       duelo6x6: textoDoDuelo(MARINHEIROS, MARINHEIROS),
       lutaV4_2x1: textoDaLutaV4([ze(60), LIA], [MARINHEIRO]),

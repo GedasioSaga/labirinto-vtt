@@ -6,7 +6,7 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { AindaNaoFaz, CoberturaDoBalanco, FichaDeFora } from './balanceadorComum'
 import { COBERTURA_DAS_FORMAS, COBERTURA_DAS_PECAS, COBERTURA_DOS_EFEITOS, COBERTURA_DOS_USOS, type Cobertura } from './coberturaDoRobo'
 import type { LutadoresDoTreino } from './mesaEmMemoria'
-import { OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from './opcoesDoRobo'
+import { NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from './opcoesDoRobo'
 import { motivoDoPulo, opcoesDaTecnica, usoDoItemNoRobo } from './robo'
 import { itensDoRobo } from './roboDosItens'
 
@@ -152,6 +152,7 @@ export function coberturaDoBalanco(inventario: InventarioDaLuta, opcoes: OpcoesD
     if (tecnicas.length > 0) nuncaUsadas.push({ origem: ficha.origem, nome: ficha.nome, tecnicas })
   }
   return {
+    estrategia: NOMES_DAS_ESTRATEGIAS[opcoes.estrategia],
     desligadas: opcoesDesligadas(opcoes),
     aindaNao: inventario.aindaNao,
     puladas: inventario.fichas.filter((ficha) => ficha.puladas.length > 0).map((ficha) => ({ origem: ficha.origem, nome: ficha.nome, tecnicas: ficha.puladas })),

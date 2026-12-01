@@ -2,7 +2,7 @@ import { LUTAS_DA_CONFERENCIA, LUTAS_POR_TESTE, BOTOES_DO_AJUSTE, type AjusteDaF
 import { acharNumeros, balancoDasLutas, lutasDaMedida, lutasDoBalanco, rodarBalanco, type PedidoDoAchar } from './balanceador'
 import { pedidoDoFio, type Relogio } from './atendimentoDasLutas'
 import type { ParteDasLutas } from './divisaoDasLutas'
-import { OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type OpcoesDoRobo } from './opcoesDoRobo'
+import { ESTRATEGIAS_NO_MENU, OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type ChaveDoMenu, type OpcoesDoRobo } from './opcoesDoRobo'
 import { ehRegistro } from './protocoloDasLutas'
 import { ehLutaDoBalanco, listaDe, type RespostaDoBalanceador } from './protocoloDoBalanceador'
 import { lerCatalogoDeCondicoes } from '../condicoesProprias'
@@ -67,14 +67,17 @@ function textoDoErro(erro: unknown): string {
 export function opcoesDoFio(valor: unknown): OpcoesDoRobo | null {
   if (valor === undefined) return OPCOES_DO_BALANCEADOR
   if (!ehRegistro(valor)) return null
-  const opcoes: Record<keyof OpcoesDoRobo, boolean> = { ...OPCOES_DO_BALANCEADOR }
+  const ligadas: Record<ChaveDoMenu, boolean> = { ...OPCOES_DO_BALANCEADOR }
   for (const { chave } of OPCOES_NO_MENU) {
     const ligada = valor[chave]
     if (ligada === undefined) continue
     if (typeof ligada !== 'boolean') return null
-    opcoes[chave] = ligada
+    ligadas[chave] = ligada
   }
-  return opcoes
+  // B9: a estratégia ausente vale a do balanceador (a Esperta); fora das duas = erro de forma.
+  const estrategia = valor.estrategia === undefined ? OPCOES_DO_BALANCEADOR.estrategia : ESTRATEGIAS_NO_MENU.find((uma) => uma.estrategia === valor.estrategia)?.estrategia
+  if (estrategia === undefined) return null
+  return { ...ligadas, estrategia }
 }
 
 /** O catálogo do mestre relido (`lerCatalogoDeCondicoes`: a condição torta fica de fora); ausente = nenhum. */

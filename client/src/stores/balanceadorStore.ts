@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { BalancoDaSerie, BotaoDoAjuste, LutasPorTeste, PropostaDoAchar } from '../lib/treino/balanceadorComum'
 import { VAGAS_POR_LADO_MAX, type LadoDoTreino } from '../lib/treino/mesaEmMemoria'
-import { OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type OpcoesDoRobo } from '../lib/treino/opcoesDoRobo'
+import { OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type ChaveDoMenu, type EstrategiaDoRobo, type OpcoesDoRobo } from '../lib/treino/opcoesDoRobo'
 
 /**
  * O ESTADO DE SESSÃO DO "COMPARAR E BALANCEAR" (docs/design/balanceamento/):
@@ -72,7 +72,9 @@ export interface EstadoDoBalanceador {
   mudarAlvo: (alvo: string) => void
   alternarBotao: (botao: BotaoDoAjuste) => void
   mudarNLutas: (n: LutasPorTeste) => void
-  alternarOpcao: (chave: keyof OpcoesDoRobo) => void
+  alternarOpcao: (chave: ChaveDoMenu) => void
+  /** B9: o seletor "Estratégia do robô" (Simples ou Esperta). */
+  escolherEstrategia: (estrategia: EstrategiaDoRobo) => void
   ligarTudo: () => void
   novaSemente: () => void
   guardarBalanco: (guardado: Guardado<BalancoDaSerie> | null) => void
@@ -96,7 +98,8 @@ export function chaveDaMontagem(lados: Record<LadoDoTreino, readonly FichaNoLado
 
 /** O pedaço das opções na chave da montagem (o `extra`): uma letra por opção, na ordem do menu. */
 export function chaveDasOpcoes(opcoes: OpcoesDoRobo): string {
-  return OPCOES_NO_MENU.map((linha) => (opcoes[linha.chave] ? '1' : '0')).join('')
+  // B9: a estratégia entra na chave: trocar Simples por Esperta deixa o resultado de antes marcado como velho.
+  return `${OPCOES_NO_MENU.map((linha) => (opcoes[linha.chave] ? '1' : '0')).join('')}:${opcoes.estrategia}`
 }
 
 function semAFicha(lado: readonly FichaNoLado[], id: string): FichaNoLado[] {
@@ -163,7 +166,9 @@ export const useBalanceadorStore = create<EstadoDoBalanceador>()((set, get) => (
   alternarBotao: (botao) => set({ botoes: { ...get().botoes, [botao]: !get().botoes[botao] } }),
   mudarNLutas: (n) => set({ nLutas: n }),
   alternarOpcao: (chave) => set({ opcoes: { ...get().opcoes, [chave]: !get().opcoes[chave] } }),
-  ligarTudo: () => set({ opcoes: OPCOES_DO_BALANCEADOR }),
+  escolherEstrategia: (estrategia) => set({ opcoes: { ...get().opcoes, estrategia } }),
+  // B9: "Ligar tudo" liga as chaves e deixa a estratégia escolhida como está.
+  ligarTudo: () => set({ opcoes: { ...OPCOES_DO_BALANCEADOR, estrategia: get().opcoes.estrategia } }),
   novaSemente: () => set({ semente: (Math.imul(get().semente ^ 0x9e3779b9, 0x85ebca6b) >>> 0) % SEMENTE_MAX }),
   guardarBalanco: (guardado) => set({ balanco: guardado }),
   guardarProposta: (guardado) => set({ proposta: guardado }),
