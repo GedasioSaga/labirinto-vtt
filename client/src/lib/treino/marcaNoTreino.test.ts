@@ -165,6 +165,26 @@ describe('a marca do Vincent nas 100 lutas (B3 do balanceador completo: a luta a
     expect(lutaContada(pedido()).contadores.some((contador) => (contador.usos['tec_olhar'] ?? 0) > 0)).toBe(true)
   })
 
+  it('L5f (linha 50 do rework, caso 1): a marca só por "Gastar 30 de SP" com 10 de SP, a batalha recusa o SP e o robô segue com o "Agora não"', () => {
+    const vincent = vincentComOCusto('Gastar 30 de SP')
+    // O efeito do Vincent fala em "teste de percepção" (a leitura o pega como teste sem CD): aqui ele sai, e a marca só se paga.
+    const soPaga = (vincent.abas['habilidades'] ?? []).map((cartao) => ({ ...cartao, campos: { ...cartao.campos, efeito: 'Ao atingir inimigos com disparos de sua pistola, Vincent pode realizar uma marca de tinta em seu alvo.' } }))
+    const semSp: Personagem = { ...vincent, abas: { ...vincent.abas, habilidades: soPaga }, recursos: { ...vincent.recursos, sp: 10 } }
+    const luta = comecarLuta({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: semSp, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), semente: 7 })
+    let lembretes = 0
+    let esperando: readonly string[] = []
+    while (luta.fim() === null) {
+      luta.passo()
+      const agora = (luta.cena().turnos.lembretesDaMarca ?? []).map((lembrete) => lembrete.id)
+      expect(agora.filter((id) => esperando.includes(id))).toEqual([])
+      lembretes += agora.filter((id) => !esperando.includes(id)).length
+      esperando = agora
+    }
+    expect(lembretes).toBeGreaterThan(0)
+    expect(luta.cena().registro.map((linha) => linha.texto).filter((texto) => texto.includes('marcou Marinheiro'))).toEqual([])
+    expect((luta.cena().turnos.selos ?? []).some((selo) => selo.marca === true)).toBe(false)
+  })
+
   it('o teste sem CD (o "rolei fora" da mesa) o robô dá por passado e marca; com a opção marca desligada, ninguém marca', () => {
     // "Teste de Percepção" sem CD e sem SP: antes, o robô só tinha o teste (recusado sem CD), o SP e "Agora não".
     const semCd = (opcoes: OpcoesDoRobo): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: vincentComOCusto('Teste de Percepção'), lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), semente: 7, opcoes })
