@@ -5,7 +5,8 @@
  * comando do erguido, como o do invocado que o dono comanda; o fio o lê. Sem a marca do Erguer, nada muda.
  */
 import { describe, expect, it } from 'vitest'
-import type { SeloDaBatalha } from './combate'
+import { combateVazio, type SeloDaBatalha } from './combate'
+import { lembreteDaSaida } from './condicoesNaVez'
 import { comBandosEmDia, idDoBando } from './invocacao'
 import { turnosVazios } from './turnos'
 import { traduzirCondicao } from '../condicoes/traducao'
@@ -60,6 +61,24 @@ describe('L6f (a): o erguido pelo PJ no bando dele, na tela da jogadora', () => 
     expect(vista.comando?.membros.map((membro) => membro.tokenId)).toEqual([`tok_${BRAKKA}`])
     expect(vista.comando?.membros[0]?.acoes.blocos.limite).toBe(4)
     expect(lerEstadoParaJogador(JSON.parse(JSON.stringify(vista)))?.comando?.membros.map((membro) => membro.tokenId)).toEqual([`tok_${BRAKKA}`])
+  })
+
+  it('AGR nº 8: o "Tentar sair" resistido chega à Bia com o "contra Força de quem pôs" (a cópia e o fio levam o contra)', () => {
+    const agarrado: SeloDaBatalha = {
+      id: 'selo_agarrado',
+      tokenId: `tok_${ROSA}`,
+      nome: 'Agarrado',
+      turnos: 2,
+      total: 2,
+      posPor: BRAKKA,
+      regras: { condId: 'cond_agarrado', tipo: 'debuff', deNovo: 'renova', saidas: [{ tipo: 'pagar', como: 'ou', paga: 'sp', v: 25, atr: 'forca', cd: 12, contra: 'forca' }] },
+    }
+    const turnos = { ...turnosVazios(), cartas, vez: `carta_${ROSA}`, selos: [agarrado], combate: { [ROSA]: { ...combateVazio(), lembretes: [lembreteDaSaida(agarrado, 1)] } } }
+    const vista = vistaParaJogador({ turnos, registro: [], regras: null }, daBia)
+    const saida = vista.meus?.find((meu) => meu.personagemId === ROSA)?.saidas?.[0]?.saida
+    expect(saida?.contra).toBe('forca')
+    const lido = lerEstadoParaJogador(JSON.parse(JSON.stringify(vista)))
+    expect(lido?.meus?.find((meu) => meu.personagemId === ROSA)?.saidas?.[0]?.saida.contra).toBe('forca')
   })
 
   it('sem a marca do Erguer (o Encantar, ou selo de antes), o Brakka segue com a carta própria', () => {

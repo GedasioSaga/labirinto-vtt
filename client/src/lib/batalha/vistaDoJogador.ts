@@ -938,9 +938,10 @@ function comSaidasDoDono(meu: CombateParaJogador, turnos: TurnosDaCena): Combate
     const selo = (turnos.selos ?? []).find((candidato) => candidato.id === lembrete.cartaoId && candidato.tokenId === lembrete.tokenId)
     const saida = selo === undefined ? undefined : saidasPagandoDe(selo)[0]
     if (selo === undefined || saida === undefined || !ehNomeDeSelo(selo.nome)) continue
-    // Só os campos da saída (o leitor do fio recusa chave a mais).
-    const { como, paga, v, atr, cd } = saida
-    saidas.push({ seloId: selo.id, nome: selo.nome, saida: { tipo: 'pagar', como, paga, ...(v === undefined ? {} : { v }), ...(atr === undefined ? {} : { atr }), ...(cd === undefined ? {} : { cd }) } })
+    // Só os campos da saída (o leitor do fio recusa chave a mais). AGR nº 8 (L6f): o `contra` vai junto (o "Rolar Força" do
+    // teste resistido diz "contra Força de quem pôs" na tela dela; o leitor do fio, `pagarLido`, já o aceitava).
+    const { como, paga, v, atr, cd, contra } = saida
+    saidas.push({ seloId: selo.id, nome: selo.nome, saida: { tipo: 'pagar', como, paga, ...(v === undefined ? {} : { v }), ...(atr === undefined ? {} : { atr }), ...(cd === undefined ? {} : { cd }), ...(contra === undefined ? {} : { contra }) } })
   }
   if (saidas.length > 0) meu.saidas = saidas.slice(0, LEMBRETES_MAX)
   return meu
