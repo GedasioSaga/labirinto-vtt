@@ -9,7 +9,9 @@
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import type { Efeito } from '../batalha/mecanica/modelo'
-import { guardarMecanica } from '../batalha/mecanica/modelos'
+import { guardarMecanica, mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
+import type { SeloDaBatalha } from '../batalha/combate'
+import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import { mecanicaDoModeloDeItem, type IdDoModeloDeItem } from '../batalha/mecanica/modelosDeItem'
 import { paraJson } from '../nuvem/json'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
@@ -19,7 +21,7 @@ import { novoCartao, type Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import type { CarriedItem, PecasDoEfeito } from '../../types/map'
 import { lutadoresDe } from './fichasDeTreino.testkit'
-import { comecarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
+import { comecarLuta, retomarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 
 /**
@@ -176,9 +178,33 @@ const PISTOLA: CarriedItem = {
   pente: { balaId: 'item_bala_r0', n: 6, nome: 'Bala Explosiva', regra: { bala: { modo: 'soma', valor: 40 } } },
 }
 
-// O "Imbuir" e a "Arma montada" ficaram sem caso (PLANO do balanceador, B5, "Ficou da R0"): nas lutas de teste o robô não
-// liga o Imbuir Elementos (usável pelo "apoio"), e desde a E6a nenhuma arma da batalha é montada (`armasDaVaga` não leva `mecanica`).
+// B10: o "Imbuir" ganhou o caso abaixo (o Imbuir Elementos já ligado na luta: a luta gravada leva o selo `ligada`). A "Arma
+// montada" segue sem caso: desde a E6a nenhuma arma da batalha é montada (`armasDaVaga` não leva `mecanica`), então a opção
+// não muda nada na luta (escrito no PLANO do balanceador, B10).
 describe('B5: as opções do robô sem caso (R0, uma por opção: ligada usa, desligada não)', () => {
+  it('"Imbuir" (B10): com o Imbuir Elementos ligado, o golpe leva a resposta do elemento; desligada, vai sem ela', () => {
+    const base = lutador('Imbuidor', 400)
+    const imbuir = cartaoComAMecanica(novoCartao('Imbuir Elementos'), mecanicaDoModeloNovo('imbuirElementos', SISTEMA_DO_LABORATORIO), 'mestre', { personagem: base, sistema: SISTEMA_DO_LABORATORIO })
+    if (imbuir === null) throw new Error('o editor recusou o Imbuir Elementos')
+    const corte = tecnica('Corte', base, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 30) }))
+    const dono = comAs(base, [imbuir, corte])
+    /** As respostas do 1º Corte do Imbuidor, com o Imbuir ligado desde o começo (o selo da técnica mantida). */
+    const respostasDoCorte = (opcoes: OpcoesDoRobo): number => {
+      const comecada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: dono, lado: 'a' }, { ficha: lutador('Saco', 2000), lado: 'b' }]), semente: SEMENTE, opcoes })
+      const tokenId = tokenDe(comecada, 'Imbuidor')
+      const donoId = comecada.mesa().personagens().find((personagem) => personagem.nome === 'Imbuidor')?.id
+      const gravada = comecada.gravar()
+      const ligado: SeloDaBatalha = { id: 'selo_imbuir_b10', tokenId, nome: 'Imbuir Elementos', turnos: null, total: null, cartaoId: imbuir.id, ligada: true, ...(donoId === undefined ? {} : { donoId }) }
+      gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, selos: [...(gravada.cena.turnos.selos ?? []), ligado] } }
+      const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, opcoes)
+      const passo = vezDe(luta, tokenId)
+      const pedido = passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === corte.id ? passo.pedido : null
+      if (pedido === null) throw new Error('a 1ª jogada do Imbuidor não foi o Corte')
+      return Object.keys(pedido.respostas ?? {}).length
+    }
+    expect([respostasDoCorte(OPCOES) > 0, respostasDoCorte({ ...OPCOES, imbuir: false })]).toEqual([true, 0])
+  })
+
   it('"Reviver": a 1ª vez do Curandeiro é o Reviver no aliado caído; desligada, bate', () => {
     const base = lutador('Curandeiro', 400)
     const reviver = tecnica('Reviver', base, (modelo) => ({ ...modelo, custos: [] }), 'reviver')

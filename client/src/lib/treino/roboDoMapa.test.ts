@@ -15,7 +15,7 @@ import type { ZonaDaBatalha } from '../batalha/combate'
 import type { Efeito } from '../batalha/mecanica/modelo'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
-import { bastiao, bastiaoSentinela, comAs, comDano, guarda, mira, presa, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
+import { bastiao, bastiaoSentinela, comAs, comDano, guarda, mira, muralha, presa, resgate, runaExplosiva, SISTEMA_DO_LABORATORIO, substituicao, tecnica } from '../laboratorio/personas.testkit'
 import type { Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
@@ -387,5 +387,78 @@ describe('B7: o mapa simples na luta de teste', () => {
     const lentos = (luta.cena().turnos.selos ?? []).filter((selo) => selo.tokenId === 'treino_tok_a1' && selo.nome === 'Lento')
     // Ele cola no Saco (entra na névoa), bate, e o teste da entrada sai uma vez só, com o Lento.
     expect([passos.some((passo) => passo.tipo === 'andar'), testes.length, lentos.length]).toEqual([true, 1, 1])
+  })
+})
+
+/** O 1º pedido de técnica `cartaoId` na 1ª vez de a1, com os alvos e onde a área cai. */
+function pedidoDaTecnica(luta: LutaEmAndamento, cartaoId: string): { alvos: string[]; direcao?: string; ponto?: CasaDoTreino; andou: boolean } | null {
+  const vez = primeiraVez(luta, 'treino_tok_a1')
+  const achado = vez.find((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === cartaoId)
+  if (achado?.tipo !== 'agir' || achado.pedido.tipo !== 'habilidade') return null
+  const { alvos, direcao, ponto } = achado.pedido
+  return { alvos: alvos.map((alvo) => alvo.tokenId), ...(direcao === undefined ? {} : { direcao }), ...(ponto === undefined ? {} : { ponto }), andou: vez.some((passo) => passo.tipo === 'andar') }
+}
+
+describe('B10 (robô do mapa, a Esperta): troca, Resgate, Muralha, saltos e armadilha', () => {
+  /** A Ferida (200 de 600) colada no Inimigo, longe de a1 (a 5 casas); a1 inteira e de rank 1. */
+  const naFrente: PosicoesDaLuta = { treino_tok_a1: { col: 1, row: 3 }, treino_tok_a2: { col: 6, row: 3 }, treino_tok_b1: { col: 7, row: 3 } }
+  const ferida = (): Personagem => {
+    const base = lutador('Ferida', 600)
+    return { ...base, recursos: { ...base.recursos, hp: 200 } }
+  }
+
+  it('(14) L7c (k1): troca de lugar com a aliada abaixo da metade colada no inimigo (não em si mesma)', () => {
+    const base = lutador('Trocadora', 600)
+    const troca = substituicao(base)
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [troca]), lado: 'a' }, { ficha: ferida(), lado: 'a' }, { ficha: lutador('Inimigo', 9000), lado: 'b' }]
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), naFrente)
+    expect(pedidoDaTecnica(luta, troca.id)?.alvos).toEqual(['treino_tok_a2'])
+  })
+
+  it('(15) L7c (k2): o Resgate puxa a aliada abaixo da metade colada no inimigo (não a si mesma)', () => {
+    const base = lutador('Resgatadora', 600)
+    const puxa = resgate(base)
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [puxa]), lado: 'a' }, { ficha: ferida(), lado: 'a' }, { ficha: lutador('Inimigo', 9000), lado: 'b' }]
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), naFrente)
+    expect(pedidoDaTecnica(luta, puxa.id)?.alvos).toEqual(['treino_tok_a2'])
+  })
+
+  it('(16) L7c (k3): ergue a Muralha na direção do inimigo de alcance curto (a linha de 3 para o leste, entre os dois)', () => {
+    const base = lutador('Geomante', 600)
+    const pedra = tecnica('Pedrada', base, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 6 }, dano: comDano(golpe, 25) }))
+    const parede = muralha(base, 'Muralha de Pedra', 'passagem')
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [pedra, parede]), lado: 'a' }, { ficha: lutador('Brutamontes', 9000), lado: 'b' }]
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 7, row: 3 } })
+    expect(pedidoDaTecnica(luta, parede.id)).toMatchObject({ alvos: [], direcao: 'leste' })
+  })
+
+  it('(17) L8a (c): o Ricochete vai no inimigo colado em outro (40 + 20 do salto) e não no mais ferido sozinho (40)', () => {
+    const base = lutador('Atiradora', 600)
+    const ricochete = tecnica('Ricochete', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 2 } } } }) }
+    })
+    const isolado = lutador('Isolado', 900)
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [ricochete]), lado: 'a' },
+      // O Isolado é o mais ferido (o alvo que o app sugere); o Um e o Dois, colados, longe dele.
+      { ficha: { ...isolado, recursos: { ...isolado.recursos, hp: 800 } }, lado: 'b' },
+      { ficha: lutador('Um', 900), lado: 'b' },
+      { ficha: lutador('Dois', 900), lado: 'b' },
+    ]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 2, row: 7 }, treino_tok_b2: { col: 9, row: 0 }, treino_tok_b3: { col: 10, row: 0 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    expect(['treino_tok_b2', 'treino_tok_b3']).toContain(pedidoDaTecnica(luta, ricochete.id)?.alvos[0])
+  })
+
+  it('(18) L8b (a): sem inimigo no alcance, a Runa cai no caminho do inimigo mais perto, na frente dele, e a ficha não anda', () => {
+    const base = lutador('Runista', 600)
+    const runa = runaExplosiva(base)
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [runa]), lado: 'a' }, { ficha: lutador('Bruto', 9000), lado: 'b' }]
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), { treino_tok_a1: { col: 1, row: 3 }, treino_tok_b1: { col: 11, row: 3 } })
+    const pedido = pedidoDaTecnica(luta, runa.id)
+    const ponto = pedido?.ponto ?? null
+    // A Runa alcança até 6 casas: o centro na linha 3 (o caminho reto do Bruto), entre os dois, e nenhum andar antes.
+    expect([ponto?.row, ponto !== null && ponto.col > 2 && ponto.col <= 7, pedido?.andou]).toEqual([3, true, false])
   })
 })

@@ -284,9 +284,11 @@ export const COBERTURA_DOS_EFEITOS = {
   cura: pelaOpcao('cura'),
   /**
    * Conferido na B3: a limpeza das peças (`limpezaDasPecas`) lê o "tira condições" como cura de 0, e o robô deixa de
-   * fora a cura que não devolve nada. Junto com uma cura, a limpeza vai com ela (o motor tira).
+   * fora a cura que não devolve nada. Junto com uma cura, a limpeza vai com ela (o motor tira). B10: a Esperta usa a que
+   * só tira condições nos dois lados (a do aliado na L9, o dissipar puro no inimigo na B9b, `ladoDoEfeito.dissipaSemDano`);
+   * a Simples, só junto com uma cura. O caso da tela: lib/treino/inventarioDaLuta.b10.test.ts (1).
    */
-  tirarSelos: pula('só tirar condições: o robô usa a técnica apenas quando ela também cura'),
+  tirarSelos: pelaOpcao('estrategia'),
   dreno: MOTOR,
   /**
    * B5: a técnica (e o item) de reviver no primeiro aliado caído, antes de tudo na vez (`revives` em robo.ts). L6d (h),
@@ -763,8 +765,10 @@ export const COBERTURA_DO_MOVER = {
   recua: NO_MAPA,
   centro: NO_MAPA,
   casa: NO_MAPA,
-  troca: pula('trocar de lugar: o robô ainda não sabe com quem nem quando trocar (o motor troca, com o mapa)'),
-  emAliado: pula('puxar o aliado (o Resgate): o robô ainda não sabe quando salvar o aliado puxando-o (o motor puxa, com o mapa)'),
+  /** B10: a Esperta com o mapa troca de lugar com o aliado ferido colado num inimigo (`quemTrocar` em roboDoTerreno.ts). Caso: roboDoMapa.test.ts (14). */
+  troca: pelaOpcao('estrategia'),
+  /** B10: a Esperta com o mapa puxa o aliado caído ou abaixo da metade para longe de quem o cerca (`quemResgatar`). Caso: roboDoMapa.test.ts (15). */
+  emAliado: pelaOpcao('estrategia'),
 } satisfies Record<JeitoDoMover, Cobertura>
 
 /**
@@ -772,13 +776,13 @@ export const COBERTURA_DO_MOVER = {
  * das casas dela parede no deslocamento (`passoComAMuralha`) e, a "passagem e visão", na mira do host (`mapaComAMuralha`);
  * o robô (o aviso da B7) não para nelas, dá a volta ao andar e só vai à casa do outro lado se o caminho couber no limite
  * (`mapaDaVista.ocupada` e `paredes` em lutaAutomatica.ts, `casasNoLimite` em movimentoDoRobo.ts), e não mira através da que
- * tapa a visão (o `alcance` da vista). O caso: lib/treino/roboDoMapa.test.ts (9). Erguer a Muralha o robô ainda não sabe
- * (a técnica só de parede não tem papel para ele): fica na linha `ergue`.
+ * tapa a visão (o `alcance` da vista). O caso: lib/treino/roboDoMapa.test.ts (9). B10: a Esperta com o mapa ergue a Muralha
+ * entre quem usa e o inimigo de alcance curto mais perto (`ladoDaMuralha` em roboDoTerreno.ts), linha `ergue`; caso (16).
  */
 export const COBERTURA_DA_MURALHA = {
   passagem: NO_MAPA,
   visao: NO_MAPA,
-  ergue: pula('erguer a Muralha: o robô ainda não sabe onde a parede ajuda (ela vale quando o mestre ou a técnica com dano a ergue)'),
+  ergue: pelaOpcao('estrategia'),
 } satisfies Record<NonNullable<ZonaDaMecanica['bloqueia']> | 'ergue', Cobertura>
 
 /**
@@ -814,9 +818,9 @@ export const COBERTURA_DO_SALTO = {
  * L8 do laboratório (ARM): a armadilha da zona (a Runa Explosiva da Lyra). Com o mapa, o motor a dispara em quem ela pega e
  * entra nela, já está nela quando nasce ou começa a vez nela (`testesNasZonas` no núcleo, com o dano da técnica de quem pôs,
  * o teste para a metade e os disparos que faltam). O robô não para na armadilha que vê e que o pega (`casasDasArmadilhasQueEvita`,
- * pela `ocupada` do mapa do robô em lutaAutomatica.ts); a escondida dos outros ele não vê e pisa. Pôr a armadilha no lugar
- * certo ele ainda não sabe (`poe`): solta onde a mira da área cai, como as outras áreas. Sem o mapa a zona não nasce. O caso:
- * lib/treino/roboDoMapa.test.ts (13).
+ * pela `ocupada` do mapa do robô em lutaAutomatica.ts); a escondida dos outros ele não vê e pisa. Sem o mapa a zona não nasce.
+ * O caso: lib/treino/roboDoMapa.test.ts (13). B10 (`poe`): a Esperta, sem golpe que alcance daqui, põe a armadilha na 1ª casa
+ * do caminho do inimigo mais perto até ela (`casaDaArmadilha` em roboDoTerreno.ts); caso (18). A Simples solta onde a área cai.
  */
 export const COBERTURA_DA_ARMADILHA = {
   dispara: NO_MAPA,
@@ -824,7 +828,7 @@ export const COBERTURA_DA_ARMADILHA = {
   metade: MOTOR,
   disparos: MOTOR,
   escondida: NO_MAPA,
-  poe: pula('pôr a armadilha onde o inimigo vai pisar: o robô ainda não prevê o caminho dos outros (ela sai onde a área cai)'),
+  poe: pelaOpcao('estrategia'),
 } satisfies Record<'dispara' | 'evita' | 'metade' | Extract<keyof ArmadilhaDaZona, 'disparos' | 'escondida'> | 'poe', Cobertura>
 
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
@@ -951,7 +955,8 @@ export const COBERTURA_DOS_BOTOES_DO_ACHAR = {
 /**
  * Todas as tabelas, pelo nome do eixo: o teste (as linhas que faltam ou sobram, as opções e os motivos) lê daqui, e toda
  * tabela `COBERTURA_` exportada tem de estar aqui (achado 7 do auditor do bloco 5). A tela "O que ficou de fora" lê só as
- * tabelas da técnica (`coberturasDaTecnica` em `inventarioDaLuta.ts`); as das opções de uma peça seguem fora dela (B10).
+ * tabelas da técnica (`coberturasDaTecnica` em `inventarioDaLuta.ts`), e desde a B10 também as das opções de uma peça (o
+ * Mover, a Muralha, a armadilha, o salto, o lado do efeito), as da condição criada (peças, bloqueios, saídas) e a da mesa.
  */
 export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<string, Cobertura>>>> = {
   pecas: COBERTURA_DAS_PECAS,

@@ -59,14 +59,15 @@ import { comOCustoDePartida, itensDoRobo, melhorBala, pedidoDoItem, respostaDoIm
 import { alcanceDoGolpe, selosQueMudamOAlcance } from '../batalha/alcance/doGolpe'
 import type { GrupoDoAlcance } from '../batalha/alcance/condicoes'
 import type { FormaDoAlcance } from '../batalha/alcance/forma'
-import type { CandidatoNaForma, MapaDoAlcance } from '../batalha/alcance/quemEntra'
+import { casasDaFormaDeQuemUsa, conjuntoDasCasas, type CandidatoNaForma, type MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import type { CartaoComAlcance } from '../batalha/alcanceDoCartao'
 import { distanciaEntreFichas, pegadaDaCasa, type Casa, type PegadaNaGrade } from '../batalha/area'
 import type { ParedeDoPasso } from '../batalha/blocos'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
-import { alcancaOAlvo, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
+import { alcancaOAlvo, caminhoDoAndar, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
 import { alvoDoAbate, danoEsperado, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
+import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, type FichaNoTerreno, type JeitoDoTerreno } from './roboDoTerreno'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -410,8 +411,11 @@ function utilizavel(tecnica: TecnicaNoMenu, personagem: Personagem, sistema: Sis
   return legivel(tecnica) && tecnica.motivo === null && !custoQueDerruba(tecnica, personagem, sistema)
 }
 
-/** Para que o robô usa a técnica: curar o lado dele, ajudar (Buff), enfraquecer sem dano (Debuff), dissipar (B9b, a Esperta) ou bater. */
-type PapelDaTecnica = 'cura' | 'ajuda' | 'debuff' | 'dissipa' | 'golpe'
+/**
+ * Para que o robô usa a técnica: curar o lado dele, ajudar (Buff), enfraquecer sem dano (Debuff), dissipar (B9b, a Esperta),
+ * mexer no terreno (B10, a Esperta: trocar de lugar, puxar o aliado, erguer a Muralha; `terrenos`) ou bater.
+ */
+type PapelDaTecnica = 'cura' | 'ajuda' | 'debuff' | 'dissipa' | 'terreno' | 'golpe'
 
 /** Sem número de dano: a de suporte ("-") ou o campo que a conta não lê (vazio). */
 function semNumero(tecnica: TecnicaNoMenu): boolean {
@@ -438,6 +442,8 @@ function papelDaTecnica(tecnica: TecnicaNoMenu, esperta = false): PapelDaTecnica
   if (limpaNoInimigo && (tecnica.dano.tipo === 'valor' || tecnica.dano.tipo === 'precisaAlvo')) return 'golpe'
   if (limpaNoInimigo) return esperta && dissipaPuro(limpeza) ? 'dissipa' : null
   if (limpeza !== null) return tecnica.dano.tipo === 'valor' ? null : 'cura'
+  // B10 (L7c (k)), a Esperta: a técnica sem dano que só troca de lugar, só puxa o aliado ou só ergue a Muralha.
+  if (esperta && jeitoDoTerreno(pecasDoCartao(tecnica.cartao)) !== null) return 'terreno'
   // L9 (ROB), a Esperta: o papel pelas peças, não pelo Tipo escrito: a montada sem dano que, no inimigo, só põe condição
   // negativa é Debuff (o "Ativa" ou o "Buff" escrito no cartão não a tira do robô).
   if (esperta && semNumero(tecnica) && soPoeNegativaNoInimigo(pecasDoCartao(tecnica.cartao))) return 'debuff'
@@ -574,6 +580,8 @@ interface GolpeCandidato {
   alcance?: AlcanceDoCandidato | null
   /** B7: a técnica de área refeita nos alvos que a colocação pega, com o centro e a direção. Ausente = o Atacar. */
   naArea?: (alvos: readonly Lutador[], onde: OndeDaArea) => Pick<GolpeCandidato, 'dano' | 'pedido'> | null
+  /** B10 (L8a (c)): o 2º golpe que salta da técnica (a parte do dano, as casas e os saltos). Ausente = não salta. */
+  salta?: { fracao: number; casas: number; saltos: number }
 }
 
 /** O Atacar com a arma (`null` = sem arma, a Força); `null` = a conta não lê o dano dela. */
@@ -766,13 +774,15 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
 }
 
 /** B7: o alcance da técnica (ou do item) no mapa e como refazê-la nos alvos que a área (ou o alcance) deixa. Sem mapa: nada. */
-function noMapaDaTecnica(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'alcance' | 'naArea'> {
+function noMapaDaTecnica(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'alcance' | 'naArea' | 'salta'> {
   const pecas = pecasDoCartao(tecnica.cartao)
   const alcance = alcanceDoCandidato(vez, tecnica.cartao, grupoDoCartao(tecnica.cartao.id), alvo.vaga.tokenId, aliadoNaAreaDe(pecas))
   if (alcance === null) return {}
   const forma = pecas?.alvo.forma
   const divide = forma !== undefined && forma.tipo === 'varios' && forma.dividirDano === true
-  return { alcance, naArea: (alvos, onde) => golpeNosLutadores(vez, tecnica, arma, alvos, alvos[0] ?? null, divide, (pedidos) => comOnde(pedidoCom(pedidos), onde)) }
+  const segundo = pecas?.dano?.segundoGolpe
+  const salta = segundo?.salta === undefined ? {} : { salta: { fracao: segundo.fracao, casas: segundo.salta.casas, saltos: segundo.salta.saltos } }
+  return { alcance, ...salta, naArea: (alvos, onde) => golpeNosLutadores(vez, tecnica, arma, alvos, alvos[0] ?? null, divide, (pedidos) => comOnde(pedidoCom(pedidos), onde)) }
 }
 
 /**
@@ -1505,13 +1515,16 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   const invocado = abate === undefined && opcoes.invocacao ? invocadoQueCaiLogo(inimigos, invocados, noSugerido[0]?.dano ?? 0) : undefined
   const crusDoInvocado = invocado === undefined ? [] : candidatosNoAlvo(vez, invocado)
   const noInvocado = invocado === undefined ? [] : golpesNoAlvo(vez, invocado, sugestao, crusDoInvocado)
-  const escolhidos = abate !== undefined ? abate.golpes : noInvocado.length > 0 ? noInvocado : noSugerido
+  // B10 (L8a (c)), a Esperta com o mapa: o golpe que salta soma ao valor do alvo o dano dos saltos que o motor daria dali.
+  const esperta = opcoes.estrategia === 'esperta'
+  const pelosSaltos = esperta && abate === undefined && noInvocado.length === 0 && temSalto(vez) ? alvoPelosSaltos(vez, sugestao, { quem: alvo, crus: crusDoSugerido, golpes: noSugerido }) : undefined
+  const escolhidos = abate !== undefined ? abate.golpes : noInvocado.length > 0 ? noInvocado : (pelosSaltos?.golpes ?? noSugerido)
   // L9 (ROB), a Esperta: o golpe barrado por um requisito em si que vale 2x o melhor de agora: o que o libera vem antes (a
   // condição em si, o Concentrar), ou o golpe que sobe o acumulador vai na frente. Sem preparo no último golpe da vez.
   const liberacao = opcoes.estrategia === 'esperta' && vista.golpesNaVez < GOLPES_POR_VEZ_MAX - 1 ? liberacaoDaVez(vez, escolhidos) : null
   const golpes = liberacao?.tipo === 'acumulador' ? comOQueSobeNaFrente(vez, escolhidos, liberacao.tecnica) : escolhidos
   // B7: o andar mira o mesmo alvo dos golpes (o abate, o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
-  const naVez = abate !== undefined ? { quem: abate.quem, crus: abate.crus } : invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : { quem: alvo, crus: crusDoSugerido }
+  const naVez = abate !== undefined ? { quem: abate.quem, crus: abate.crus } : invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : (pelosSaltos ?? { quem: alvo, crus: crusDoSugerido })
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
   const ultimo = vista.golpesNaVez >= GOLPES_POR_VEZ_MAX - 1
   const reviveres = revives(vez)
@@ -1520,12 +1533,16 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   // B9b (EMQ): o dissipar puro, só a Esperta, pela opção do apoio.
   const dissiparesDaVez = !ultimo && opcoes.apoio && opcoes.estrategia === 'esperta' ? dissipares(vez) : []
   const liberam = liberacao !== null && opcoes.apoio ? pedidosQueLiberam(vez, liberacao) : []
-  const preparo = ultimo ? [] : [...liberam, ...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...dissiparesDaVez, ...ajudasDaVez]
+  // B10 (L7c (k)), a Esperta com o mapa: a troca de lugar, o Resgate e a Muralha (`terrenos`), antes do outro preparo.
+  const terrenosDaVez = !ultimo && esperta ? terrenos(vez) : []
+  const preparo = ultimo ? [] : [...terrenosDaVez, ...liberam, ...(opcoes.formas ? formas(vez) : []), ...(opcoes.contraAtaque ? comandos(vez) : []), ...dissiparesDaVez, ...ajudasDaVez]
   // B7c (b): o apoio (reviver, curar, ajudar) no aliado vem antes do andar até o inimigo: fica onde alcança, ou anda até lá.
   const apoio = vez.mapa === null ? null : andarDoApoio(vez, [...reviveres, ...curasDaVez, ...ajudasDaVez])
   // L7 (MOV): nada alcança daqui: o salto até a casa de onde o melhor golpe alcança vem antes do golpe, e no lugar do andar.
   const saltos = golpes.length > 0 || ultimo || apoio !== null ? [] : saltoDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao))
-  const andar = vez.mapa === null || apoio === 'fica' || saltos.length > 0 ? null : (apoio ?? andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao)))
+  // B10 (L8b (a)), a Esperta: nada alcança daqui: a armadilha no caminho do inimigo mais perto, no lugar do andar.
+  const armadilha = esperta && golpes.length === 0 && !ultimo && apoio === null && saltos.length === 0 ? armadilhaDaVez(vez) : []
+  const andar = vez.mapa === null || apoio === 'fica' || saltos.length > 0 || armadilha.length > 0 ? null : (apoio ?? andarDaVez(vez, naVez.quem, emOrdem([...naVez.crus], sugestao)))
   const podeConcentrar = opcoes.concentrar && motivoDoConcentrar(combate, acoes, chaveDaVez(turnos.rodada, carta.id)) === null
   const deGraca = podeConcentrar && acaoDoConcentrar(acoes, combate?.carga ?? 0) === 'livre'
   const emRecarga = podeConcentrar && !deGraca ? maiorEmRecarga(vez) : 0
@@ -1537,6 +1554,7 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
       ...curasDaVez,
       ...preparo,
       ...saltos,
+      ...armadilha,
       ...(antesDoGolpe ? [CONCENTRAR] : []),
       ...golpes.map((golpe) => golpe.pedido),
       ...(podeConcentrar && !antesDoGolpe ? [CONCENTRAR] : []),
@@ -1582,6 +1600,167 @@ function saltoDaVez(vez: VezDoRobo, alvo: Lutador, emOrdemDeQualquerCasa: readon
     if (escolhida !== null) return [comOnde(pedidoDaTecnica(tecnica, sistema, null, [], false), { ponto: escolhida.casa })]
   }
   return []
+}
+
+/** B10: os de pé de `lutadores` com a casa na grade e a parte da vida (o caído conta 0), na ordem dada. */
+function noTerreno(mapa: MapaDaVista, lutadores: readonly Lutador[]): FichaNoTerreno[] {
+  return lutadores.flatMap((lutador) => {
+    const ficha = mapa.pegada(lutador.vaga.tokenId)
+    return ficha === null ? [] : [{ tokenId: lutador.vaga.tokenId, ficha, proporcao: lutador.proporcao }]
+  })
+}
+
+/**
+ * B10 ("Ficou da L7c" (k) do laboratório), a Esperta com o mapa: as técnicas sem dano que só mexem no terreno
+ * (`jeitoDoTerreno`, em roboDoTerreno.ts). A troca de lugar com o aliado ferido colado num inimigo (`quemTrocar`), o Resgate
+ * do aliado caído ou abaixo da metade colado num inimigo (`quemResgatar`; os caídos só com a opção `reviver`) e a Muralha
+ * entre quem usa e o inimigo de alcance curto mais perto (`muralhaDaVez`). A que custa o golpe sai só quando a vez pode
+ * trocar o golpe por preparo (sem abate). Sem mapa, nada (o lugar não existe).
+ */
+function terrenos(vez: VezDoRobo): PedidoDeAcao[] {
+  const { mapa, personagem, sistema, carta } = vez
+  const de = mapa?.pegada(carta.tokenId) ?? null
+  if (mapa === null || de === null) return []
+  const preparo = preparoDaVez(vez)
+  const eu: FichaNoTerreno = { tokenId: carta.tokenId, ficha: de, proporcao: vez.eu?.proporcao ?? 1 }
+  const inimigos = noTerreno(mapa, vez.inimigos).map((inimigo) => inimigo.ficha)
+  const lista: PedidoDeAcao[] = []
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    const jeito = jeitoDoTerreno(pecasDoCartao(tecnica.cartao))
+    if (jeito === null || !utilizavel(tecnica, personagem, sistema) || (custaOGolpe(tecnica.acao) && !preparo)) continue
+    const alcance = alcanceDoGolpe(tecnica.cartao, grupoDoCartao(tecnica.cartao.id), selosQueMudamOAlcance(vez.turnos.selos, carta.tokenId))
+    if (jeito === 'muralha') {
+      const pedido = alcance === null ? null : muralhaDaVez(vez, mapa, tecnica, de, alcance.forma)
+      if (pedido !== null) lista.push(pedido)
+      continue
+    }
+    const mover = pecasDoCartao(tecnica.cartao)?.efeitos.find((efeito) => efeito.tipo === 'mover')
+    const casas = mover?.tipo === 'mover' ? mover.casas : 0
+    // A troca leva o alvo a até as casas do Mover; o Resgate, o alcance da técnica (sem alcance definido, qualquer casa).
+    const alcanca = (aliado: FichaNoTerreno): boolean =>
+      (jeito !== 'troca' || distanciaEntreFichas(de, aliado.ficha) <= casas) && (alcance === null || alcance.forma.tipo === 'si' || alcancaOAlvo(alcance.forma, de, aliado, mapa.alcance))
+    const aliados = noTerreno(mapa, jeito === 'resgate' ? [...vez.caidos, ...vez.aliados] : vez.aliados)
+    const alvoId = jeito === 'troca' ? quemTrocar(eu, aliados, inimigos, alcanca) : quemResgatar(eu, aliados, inimigos, alcanca)
+    if (alvoId !== null) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvoId, dano: null }], false))
+  }
+  return lista
+}
+
+/** B10: as casas do golpe mais longe da ficha (as técnicas de dano e as armas; sem arma, o Atacar desarmado); sem alcance definido, sem fim. */
+function alcanceMaiorDaFicha(copia: Personagem): number {
+  const casasDe = (forma: FormaDoAlcance | undefined): number => (forma === undefined ? Number.POSITIVE_INFINITY : forma.tipo === 'si' ? 0 : forma.tipo === 'frente' ? forma.lado : forma.ate)
+  const armas = armasDe(copia)
+  let maior = armas.length === 0 ? casasDe(alcanceDoGolpe(null, 'armas', [])?.forma) : 0
+  for (const arma of armas) maior = Math.max(maior, casasDe(alcanceDoGolpe(arma, 'armas', [])?.forma))
+  for (const cartao of copia.abas[ABA_DAS_TECNICAS] ?? []) {
+    if (pecasDoCartao(cartao)?.dano === undefined) continue
+    maior = Math.max(maior, casasDe(alcanceDoGolpe(cartao, 'habilidades', [])?.forma))
+  }
+  return maior
+}
+
+/** B10: o alcance que conta como curto para a Muralha (o corpo a corpo: a casa colada). */
+const ALCANCE_CURTO = 1
+
+/**
+ * B10 (L7c (k) 3): a Muralha entre quem usa e o inimigo de alcance curto mais perto (`ladoDaMuralha`), quando quem usa não
+ * tem Muralha de pé. `null` = nenhum inimigo de alcance curto, ou nenhuma direção que corte o caminho.
+ */
+function muralhaDaVez(vez: VezDoRobo, mapa: MapaDaVista, tecnica: TecnicaDoRobo, de: PegadaNaGrade, forma: FormaDoAlcance): PedidoDeAcao | null {
+  const { carta } = vez
+  if ((vez.turnos.zonas ?? []).some((zona) => zona.donoTokenId === carta.tokenId && zona.muralha !== undefined)) return null
+  const curtos = noTerreno(mapa, vez.inimigos.filter((inimigo) => alcanceMaiorDaFicha(inimigo.copia) <= ALCANCE_CURTO))
+  const [maisPerto] = [...curtos].sort((a, b) => distanciaEntreFichas(de, a.ficha) - distanciaEntreFichas(de, b.ficha))
+  const lado = maisPerto === undefined ? null : ladoDaMuralha(forma, de, maisPerto.ficha, (casa) => !mapa.ocupada(casa, carta.tokenId), mapa.alcance)
+  return lado === null ? null : comOnde(pedidoDaTecnica(tecnica, vez.sistema, null, [], false), { direcao: lado })
+}
+
+/** B10: a casa livre colada em `eu` mais perto de `de` (onde quem vem de `de` para ao chegar); `null` = nenhuma livre. */
+function casaColadaMaisPerto(eu: PegadaNaGrade, de: PegadaNaGrade, livre: (casa: Casa) => boolean, mapa: MapaDaVista): Casa | null {
+  let melhor: { casa: Casa; distancia: number } | null = null
+  for (let col = eu.col - 1; col <= eu.col + eu.tamanho; col += 1) {
+    for (let row = eu.row - 1; row <= eu.row + eu.tamanho; row += 1) {
+      const casa = { col, row }
+      if (col < 0 || row < 0 || col >= mapa.alcance.colunas || row >= mapa.alcance.linhas || !livre(casa)) continue
+      const distancia = distanciaEntreFichas(pegadaDaCasa(casa), de)
+      if (distancia > 0 && distanciaEntreFichas(pegadaDaCasa(casa), eu) === 1 && (melhor === null || distancia < melhor.distancia)) melhor = { casa, distancia }
+    }
+  }
+  return melhor?.casa ?? null
+}
+
+/** B10 (L8b): a técnica de golpe cuja zona é armadilha, com a área "em volta de uma casa" (o centro escolhido). */
+function ehArmadilhaNumaCasa(tecnica: TecnicaNoMenu): boolean {
+  const pecas = pecasDoCartao(tecnica.cartao)
+  const forma = pecas?.alvo.forma
+  return pecas !== null && forma !== undefined && 'centro' in forma && forma.centro === 'ponto' && pecas.efeitos.some((efeito) => efeito.tipo === 'zona' && efeito.armadilha !== undefined)
+}
+
+/**
+ * B10 ("Ficou da L8b" (a) do laboratório), a Esperta com o mapa, quando nenhum golpe alcança daqui: a armadilha no caminho
+ * do inimigo mais perto até quem usa (`caminhoDoAndar`, o mesmo andar do robô), na 1ª casa dele que a área alcança
+ * (`casaDaArmadilha`), no lugar do andar. Com um inimigo no alcance a armadilha cai nele como golpe (dispara na hora, o
+ * mesmo dano sem esperar). Uma armadilha de pé de quem usa basta. `[]` = sem a técnica, ou nenhuma casa do caminho alcança.
+ */
+function armadilhaDaVez(vez: VezDoRobo): PedidoDeAcao[] {
+  const { mapa, carta, personagem, sistema } = vez
+  const de = mapa?.pegada(carta.tokenId) ?? null
+  if (mapa === null || de === null) return []
+  if ((vez.turnos.zonas ?? []).some((zona) => zona.donoTokenId === carta.tokenId && zona.armadilha !== undefined)) return []
+  const [maisPerto] = noTerreno(mapa, vez.inimigos).sort((a, b) => distanciaEntreFichas(de, a.ficha) - distanciaEntreFichas(de, b.ficha))
+  if (maisPerto === undefined) return []
+  const livre = (casa: Casa): boolean => !mapa.ocupada(casa, carta.tokenId)
+  const chegada = casaColadaMaisPerto(de, maisPerto.ficha, livre, mapa)
+  const andar = chegada === null ? null : caminhoDoAndar(maisPerto.ficha, chegada, mapa.alcance.colunas, mapa.alcance.linhas, (casa) => mapa.ocupada(casa, maisPerto.tokenId), mapa.paredes)
+  if (andar === null) return []
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, true) !== 'golpe' || !ehArmadilhaNumaCasa(tecnica)) continue
+    const alcance = alcanceDoGolpe(tecnica.cartao, grupoDoCartao(tecnica.cartao.id), selosQueMudamOAlcance(vez.turnos.selos, carta.tokenId))
+    if (alcance === null) continue
+    const casa = casaDaArmadilha(andar.caminho, conjuntoDasCasas(casasDaFormaDeQuemUsa(alcance.forma, de, null, mapa.alcance)), livre)
+    if (casa !== null) return [comOnde(pedidoDaTecnica(tecnica, sistema, null, [], tecnica.perfurante, vez.imbuir), { ponto: casa })]
+  }
+  return []
+}
+
+/** B10 (L8a): a ficha tem técnica com o 2º golpe que salta (sem ela, a escolha do alvo pelos saltos nem roda). */
+function temSalto(vez: VezDoRobo): boolean {
+  return vez.mapa !== null && vez.menus.some((menu) => menu.tecnicas.some((tecnica) => pecasDoCartao(tecnica.cartao)?.dano?.segundoGolpe?.salta !== undefined))
+}
+
+/** B10 (L8a): o dano que os saltos do golpe dariam dali (`rendeDosSaltos`), saindo do último alvo do pedido; 0 = não salta. */
+function rendeDoGolpe(vez: VezDoRobo, golpe: GolpeCandidato): number {
+  const { mapa } = vez
+  const alvos = golpe.pedido.tipo === 'habilidade' || golpe.pedido.tipo === 'item' ? golpe.pedido.alvos : []
+  const ultimo = alvos[alvos.length - 1]
+  const ficha = ultimo === undefined || mapa === null ? null : mapa.pegada(ultimo.tokenId)
+  if (golpe.salta === undefined || mapa === null || ultimo === undefined || ultimo.dano === null || ficha === null) return 0
+  const pegos = new Set(alvos.map((alvo) => alvo.tokenId))
+  const candidatos = noTerreno(mapa, vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId)))
+  return rendeDosSaltos(ficha, ultimo.dano, candidatos, golpe.salta, mapa.alcance)
+}
+
+/**
+ * B10 ("Ficou da L8a" (c) do laboratório), a Esperta com o mapa: o valor de cada inimigo é o do melhor golpe nele somado ao
+ * que os saltos dele rendem dali; o que vale mais que o alvo de sempre (o sugerido) vira o alvo, com esse golpe na frente.
+ * Empate fica com o de sempre. `undefined` = o de sempre vale mais, ou o melhor nele não salta (nada muda).
+ */
+function alvoPelosSaltos(vez: VezDoRobo, sugestao: SugestaoDoNpc, deSempre: AbateDaVez): AbateDaVez | undefined {
+  const validos = vez.opcoes.trocarAlvo ? vez.inimigos.filter((lutador) => podeSerAlvo(vez.turnos, lutador, vez.carta.tokenId)) : vez.inimigos
+  let melhor: { visto: AbateDaVez; golpe: GolpeCandidato; valor: number; rende: number } | null = null
+  // O de sempre primeiro: no empate, ele fica.
+  for (const quem of [deSempre.quem, ...validos.filter((lutador) => lutador !== deSempre.quem)]) {
+    const crus = quem === deSempre.quem ? deSempre.crus : candidatosNoAlvo(vez, quem)
+    const golpes = quem === deSempre.quem ? deSempre.golpes : golpesNoAlvo(vez, quem, sugestao, crus)
+    for (const golpe of golpes) {
+      const rende = rendeDoGolpe(vez, golpe)
+      const valor = golpe.dano + rende
+      if (melhor === null || valor > melhor.valor) melhor = { visto: { quem, crus, golpes }, golpe, valor, rende }
+    }
+  }
+  if (melhor === null || melhor.rende === 0) return undefined
+  const { visto, golpe } = melhor
+  return { ...visto, golpes: [golpe, ...visto.golpes.filter((outro) => outro !== golpe)] }
 }
 
 /** B7c (b): o cartão do pedido de apoio (a técnica da ficha ou o item da mochila); `null` = outro pedido. */
@@ -1917,6 +2096,10 @@ export function porQueNuncaSai(tecnica: TecnicaNoMenu, daFicha: readonly Tecnica
       return porQueACuraNaoSai(limpezaDe(tecnica.cartao), esperta)
     case 'dissipa':
       return 'nenhum inimigo teve condição positiva que ela tira'
+    case 'terreno': {
+      const jeito = jeitoDoTerreno(pecasDoCartao(tecnica.cartao))
+      return jeito === null ? null : PORQUE_DO_TERRENO[jeito]
+    }
     default:
       return null
   }
@@ -1933,6 +2116,13 @@ function porQueACuraNaoSai(limpeza: LimpezaAMao | null, esperta: boolean): strin
 /** L9 (ROB): a limpeza que não devolve recurso e só tira condições (a cura "0", sem o "só cura"). */
 function soTiraCondicoes(limpeza: LimpezaAMao): boolean {
   return limpeza.recurso === undefined && limpeza.soCura !== true && limpeza.cura.trim() === '0'
+}
+
+/** B10: o motivo da troca, do Resgate e da Muralha que nunca saíram (a regra de `terrenos`). */
+const PORQUE_DO_TERRENO: Readonly<Record<JeitoDoTerreno, string>> = {
+  troca: 'nenhum aliado abaixo da metade da vida ficou colado num inimigo, ao alcance dela, com quem usa longe de inimigos',
+  resgate: 'nenhum aliado caído ou abaixo da metade da vida ficou colado num inimigo, ao alcance dela, com quem usa longe de inimigos',
+  muralha: 'nenhum inimigo de alcance curto ficou a 2 casas ou mais com as casas da parede livres entre os dois (ou a parede dela já estava de pé)',
 }
 
 /** B9b: o motivo da técnica de reação que nunca saiu (a regra de `tecnicaDaReacao`). */
@@ -1954,6 +2144,8 @@ export function opcoesDaTecnica(tecnica: TecnicaNoMenu, esperta = false): (keyof
   if (saltoDaTecnica(tecnica.cartao) !== null) return [...opcoes, 'mapa']
   const papel = papelDaTecnica(tecnica, esperta)
   if (papel === 'cura') return [...opcoes, 'cura']
+  // B10: a troca, o Resgate e a Muralha da Esperta só saem com o mapa (`terrenos`).
+  if (papel === 'terreno') return [...opcoes, 'mapa']
   return papel === 'ajuda' || papel === 'debuff' || papel === 'dissipa' ? [...opcoes, 'apoio'] : opcoes
 }
 
