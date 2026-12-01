@@ -14,12 +14,15 @@ import { acharNumeros, type PedidoDoAchar } from './balanceador'
 import { ajustarFicha, type BotaoDoAjuste } from './balanceadorComum'
 import { brutamontes, brutamontesDe800 } from './balanceadorTecnicas.testkit'
 import { LIA, lutadoresDe, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
+import { OPCOES_DO_BALANCEADOR } from './opcoesDoRobo'
 
 const TETO_DO_TESTE_MS = 120_000
 const NENHUM: Record<BotaoDoAjuste, boolean> = { hp: false, escudo: false, dano: false, atributos: false, tecnicas: false }
 
 function pedido(inimigo: Personagem, botoes: Partial<Record<BotaoDoAjuste, boolean>>, vitoria: number): PedidoDoAchar {
-  return { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: ze(60), lado: 'a' }, { ficha: LIA, lado: 'a' }, { ficha: inimigo, lado: 'b' }]), semente: 11, alvos: [inimigo.id], meta: { turnos: null, vitoria }, botoes: { ...NENHUM, ...botoes } }
+  // B7d (a), 01/12: `mapa: false` porque a conta deste caso é sem posição. Com o mapa (agora padrão) o Zé e a Lia atiram de
+  // longe enquanto o Brutamontes anda até eles, e os aliados vencem 98,5% já de partida: o "Dano no limite" não aparece.
+  return { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: ze(60), lado: 'a' }, { ficha: LIA, lado: 'a' }, { ficha: inimigo, lado: 'b' }]), semente: 11, alvos: [inimigo.id], meta: { turnos: null, vitoria }, botoes: { ...NENHUM, ...botoes }, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa: false } }
 }
 
 /** O dano base e o custo de SP do Golpe Esmagador como a mecânica guardada os tem. */

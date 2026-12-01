@@ -75,7 +75,8 @@ function golpesDaExecucao(extras: readonly MultiplicadorExtra[], mapa?: ComMapa,
     { ficha: brakkaComAExecucao(extras), lado: 'a' },
     { ficha: bastiao.ficha, lado: 'b' },
   ])
-  const opcoes = mapa === undefined ? OPCOES_DO_BALANCEADOR : { ...OPCOES_DO_BALANCEADOR, mapa: true }
+  // B7d (a): o mapa virou padrão no balanceador; sem `mapa` aqui é a luta sem posição, como sempre foi neste teste.
+  const opcoes = { ...OPCOES_DO_BALANCEADOR, mapa: mapa !== undefined }
   const vistos: GolpeVisto[] = []
   for (let n = 0; n < lutas; n += 1) {
     const comecada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes })

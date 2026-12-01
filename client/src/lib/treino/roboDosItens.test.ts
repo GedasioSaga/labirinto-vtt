@@ -22,7 +22,11 @@ import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 
-const OPCOES: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false }
+/**
+ * B7d (a), 01/12: `mapa: false` porque estes casos leem a 1ª vez sem posição (o item ou o golpe logo de cara); com o mapa,
+ * agora padrão, as fichas começam a 8-11 casas e a 1ª vez é andar ou concentrar. O caso com o mapa diz `mapa: true`.
+ */
+const OPCOES: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, invocacao: false, mapa: false }
 const SEMENTE = 7
 /** Passos de sobra para achar a 1ª vez de alguém (uma rodada 1×3 fica bem abaixo disto). */
 const PASSOS_MAX = 400

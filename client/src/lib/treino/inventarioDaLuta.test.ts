@@ -53,8 +53,8 @@ describe('o inventário da luta (B4)', () => {
 
     // No resultado: as puladas por ficha, e o Corte Duplo sem uso nas lutas é "nunca usado"; com uso, sai da lista.
     const semUso = coberturaDoBalanco(inventario, OPCOES_DO_BALANCEADOR, 10, () => undefined)
-    // B7: o Mapa entra no menu desligado por padrão (até a B7b).
-    expect(semUso.desligadas).toEqual(['Mapa'])
+    // B7d (a): o Mapa ligado por padrão (era desligado da B7 à B7c): nada desligado.
+    expect(semUso.desligadas).toEqual([])
     expect(semUso.puladas).toEqual([{ origem: doZe?.origem, nome: 'Zé', tecnicas: doZe?.puladas }])
     expect(semUso.nuncaUsadas).toEqual([
       { origem: doZe?.origem, nome: 'Zé', tecnicas: [{ nome: 'Corte Duplo', motivo: 'nunca usada em 10 lutas' }, { nome: 'Olhar Fundo', motivo: 'nunca usada em 10 lutas' }] },

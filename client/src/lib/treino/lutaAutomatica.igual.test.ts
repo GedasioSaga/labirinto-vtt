@@ -44,6 +44,12 @@ const JOGADAS_MAX = 20_000
 const TETO_DO_TESTE_MS = 600_000
 /** B7b: o robô do balanceador com o mapa ligado. */
 const COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: true }
+/**
+ * B7d (a), 01/12/2026: o robô do balanceador SEM o mapa. O mapa virou padrão no `OPCOES_DO_BALANCEADOR`; os hashes
+ * `personas6x6`, `personas2x1` e `itens2x1` sempre foram as lutas sem posição (o mapa tem os dele, com `COM_O_MAPA`),
+ * então eles dizem `mapa: false` e NÃO mudam. Nenhum hash foi regravado por isto.
+ */
+const SEM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: false }
 
 /** Os hashes gravados na main antes da B1 (5988dd7c0, 30/11/2026). */
 const GRAVADO = {
@@ -243,7 +249,7 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
           ...lado([bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => persona.ficha), 'b'),
         ]),
         semente,
-        opcoes: OPCOES_DO_BALANCEADOR,
+        opcoes: SEM_O_MAPA,
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
       personas2x1: textoDoTreino((semente) => ({
@@ -252,10 +258,10 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
           ? lutadoresDe([...lado([mira.ficha, presa.ficha], 'a'), ...lado([bastiao.ficha], 'b')])
           : lutadoresDe([...lado([bastiao.ficha, cleriga.ficha], 'a'), ...lado([brakka.ficha], 'b')]),
         semente,
-        opcoes: OPCOES_DO_BALANCEADOR,
+        opcoes: SEM_O_MAPA,
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
-      itens2x1: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado([ZE_COM_ITENS, LIA_COM_ITENS], 'a'), ...lado([MARINHEIRO], 'b')]), semente, opcoes: OPCOES_DO_BALANCEADOR })),
+      itens2x1: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado([ZE_COM_ITENS, LIA_COM_ITENS], 'a'), ...lado([MARINHEIRO], 'b')]), semente, opcoes: SEM_O_MAPA })),
       personas6x6Mapa: textoDoTreino((semente) => ({
         sistema: SISTEMA_DO_LABORATORIO,
         lutadores: lutadoresDe([

@@ -75,6 +75,12 @@ test('o botão Técnicas acha o dano do Golpe Esmagador: Hoje → Proposta, a t�
   await botoes.getByRole('button', { name: 'HP', exact: true }).click()
   await botoes.getByRole('button', { name: 'Técnicas', exact: true }).click()
   await expect(botoes.getByRole('button', { name: 'Técnicas', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // B7d (a), 01/12: o mapa virou padrão. Esta conta é sem posição (com o mapa o Zé e a Lia atiram de longe e vencem
+  // ~98% já de partida), então a jornada desliga o "Mapa" no "O que considerar", por clique, antes de achar.
+  const considerar = page.locator('details.bl-considerar')
+  await considerar.locator('summary').click()
+  await considerar.getByRole('checkbox', { name: /Mapa/ }).click()
+  await expect(considerar.getByRole('checkbox', { name: /Mapa/ })).not.toBeChecked()
   await page.getByRole('button', { name: 'Achar os números' }).click()
 
   // A proposta: o Golpe Esmagador Hoje 800 → a Proposta menor, e ele é a técnica que pesa mais.

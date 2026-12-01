@@ -1,8 +1,8 @@
 // JORNADA SÓ POR CLIQUES (B7 do balanceador completo, docs/design/balanceador-completo/PLANO.md, B7): em Livros › One
 // Piece › Comparar e balancear › Testar a luta, o Zé contra o Marinheiro. O menu "O que considerar" tem a chave "Mapa",
-// desligada por padrão (decisão do Claude da B7a), com a frase do que ela faz; o teste com o padrão diz "Mapa" em
-// "Desligado por você". Ligar a chave e testar de novo tira o "Mapa" da lista (print 1, a 1280). Nenhum setState: o disco
-// é de mentira (helpers/mestreDeMentira.ts).
+// LIGADA por padrão desde a B7d (a) (01/12; da B7a à B7c era desligada, e esta jornada conferia o contrário), com a frase
+// do que ela faz; o teste com o padrão não põe "Mapa" em "Desligado por você". Desligar a chave e testar de novo põe o
+// "Mapa" na lista (print 1, a 1280). Nenhum setState: o disco é de mentira (helpers/mestreDeMentira.ts).
 import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
@@ -43,7 +43,7 @@ async function abrirOBalanceador(page: Page): Promise<void> {
   await page.getByRole('tab', { name: 'Testar a luta' }).click()
 }
 
-test('a chave "Mapa" do "O que considerar": desligada por padrão, e ligada sai do "Desligado por você"', async ({ page }) => {
+test('a chave "Mapa" do "O que considerar": ligada por padrão, e desligada entra no "Desligado por você"', async ({ page }) => {
   test.setTimeout(400_000)
   page.setDefaultTimeout(30_000)
   // O vite frio transforma o app inteiro na 1ª carga.
@@ -57,32 +57,32 @@ test('a chave "Mapa" do "O que considerar": desligada por padrão, e ligada sai 
   await page.getByRole('region', { name: /^Inimigos/ }).getByRole('button', { name: 'Clicar põe aqui' }).click()
   await acervo.getByRole('button', { name: /Marinheiro/ }).click()
 
-  // Testar com o padrão da tela: o mapa fica de fora, e o resultado diz.
+  // Testar com o padrão da tela: o mapa entra, e nada fica "Desligado por você".
   await page.getByRole('button', { name: /^Testar \d+ lutas/ }).click()
+  await expect(page.getByRole('region', { name: /Técnicas mais usadas/ })).toBeVisible({ timeout: 180_000 })
   const fora = page.getByRole('region', { name: /O que ficou de fora/ })
-  await expect(fora.getByRole('heading', { name: 'Desligado por você' })).toBeVisible({ timeout: 180_000 })
-  await expect(fora.getByText('Mapa', { exact: true })).toBeVisible()
+  await expect(fora.getByText('Mapa', { exact: true })).toHaveCount(0)
 
-  // O menu tem a chave "Mapa", desligada, com a frase do que ela faz.
+  // O menu tem a chave "Mapa", ligada, com a frase do que ela faz.
   const menu = page.locator('details.bl-considerar')
+  await expect(menu.locator('summary')).toContainText('tudo ligado')
   await menu.locator('summary').click()
   const mapa = menu.getByRole('checkbox', { name: /Mapa/ })
-  await expect(mapa).not.toBeChecked()
+  await expect(mapa).toBeChecked()
   await expect(menu.getByText(/anda até o alvo, só golpeia no alcance/)).toBeVisible()
 
-  // Ligar e testar de novo: o "Mapa" sai do "Desligado por você".
+  // Desligar e testar de novo: o "Mapa" entra no "Desligado por você".
   await mapa.click()
-  await expect(mapa).toBeChecked()
+  await expect(mapa).not.toBeChecked()
   // T0 (auditor do bloco 8): o resultado de antes fica na tela, marcado "A montagem mudou", até o novo chegar. Sem esperar
-  // o novo, a conferência de baixo podia passar no meio da troca; o aviso some só quando o resultado com o mapa chega.
+  // o novo, a conferência de baixo podia passar no meio da troca; o aviso some só quando o resultado sem o mapa chega.
   const velho = page.getByText('A montagem mudou depois deste teste.')
   await expect(velho).toBeVisible()
   await page.getByRole('button', { name: 'Testar de novo' }).click()
   await expect(velho).toHaveCount(0, { timeout: 180_000 })
-  await expect(page.getByRole('region', { name: /Técnicas mais usadas/ })).toBeVisible()
-  await expect(fora).toBeVisible()
-  await expect(fora.getByText('Mapa', { exact: true })).toHaveCount(0)
-  await expect(menu.locator('summary')).toContainText('tudo ligado')
+  await expect(fora.getByRole('heading', { name: 'Desligado por você' })).toBeVisible()
+  await expect(fora.getByText('Mapa', { exact: true })).toBeVisible()
+  await expect(menu.locator('summary')).toContainText('desligado: Mapa')
   await page.waitForTimeout(800)
   await mapa.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${PROVAS}/B7-01.png` })

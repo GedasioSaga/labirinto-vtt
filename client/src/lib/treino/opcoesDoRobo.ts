@@ -111,10 +111,10 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   trocarAlvo: true,
   reviver: true,
   armaMontada: true,
-  // B7 (decisão do Claude, 30/11): o mapa entra no menu DESLIGADO por padrão até a B7b. Ligado, as fichas começam a 8-11
-  // casas e andam o rank de Agilidade por vez: os ~20 testes do robô que usam estas opções esperam o golpe na 1ª vez e
-  // precisam ser revistos um a um antes de o mapa virar padrão. O site, o duelo, a luta v4 e as 100 lutas seguem sem posição.
-  mapa: false,
+  // B7d (a) (01/12): o mapa LIGADO por padrão no balanceador (era desligado desde a B7, 30/11). As fichas começam a 8-11
+  // casas e andam o rank de Agilidade por vez; os testes do robô que esperam o golpe na 1ª vez foram revistos um a um
+  // (os que testam outra coisa dizem `mapa: false` com o porquê). O site, o duelo, a luta v4 e as 100 lutas seguem sem posição.
+  mapa: true,
 }
 
 /** Uma linha do menu "O que considerar": o rótulo da chave e a frase do que ela faz. */

@@ -32,7 +32,9 @@ function danosDoGolpeDaForca(): { abaixo: number[]; acima: number[] } {
   const abaixo = new Set<number>()
   const acima = new Set<number>()
   for (let n = 0; n < LUTAS; n += 1) {
-    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: OPCOES_DO_BALANCEADOR })
+    // B7d (a): `mapa: false` porque o teste lê o dano de base do Golpe da Força; com o mapa (agora padrão) o começo longe
+    // faz o robô concentrar, e o golpe que chega leva a carga (x3,5, a B7c (g)), que o `roboDoSoSe.test.ts` (2) já confere.
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores, semente: SEMENTE + n, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa: false } })
     const jaVistos = new Set<string>()
     for (;;) {
       const vidas = vidasDaCena(luta.mesa().tokens(), luta.mesa().personagens(), SISTEMA_DO_LABORATORIO)
