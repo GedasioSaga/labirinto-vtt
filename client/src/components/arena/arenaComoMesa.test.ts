@@ -11,7 +11,7 @@ import { AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
 import type { LadoDaMira } from '../../lib/batalha/area'
-import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, rosaGuiada, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { armadilhasVistas } from '../../lib/batalha/zona'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
@@ -430,6 +430,45 @@ describe('L8 (SAL): o 2º golpe que salta', () => {
       'Rosa do Ricochete usa Ricochete Duplo (1º salto) em Yume: 20 · não reagiu, recebeu 20',
       'Rosa do Ricochete usa Ricochete Duplo (2º salto) em Sombra: 10 · não reagiu, recebeu 10',
     ])
+  })
+})
+
+describe('L8c: o salto que quem usa escolhe e o Desfazer da reação que o parou', () => {
+  const NOMES = ['Bastião', 'Yume', 'Sombra', 'Clériga'] as const
+  // O Bastião é o alvo; a Yume a 2 casas dele, a Sombra a 3 e a Clériga a 5 (fora das 3 do salto).
+  const LADO_B = [
+    { ficha: bastiao.ficha, casa: { col: 8, row: 3 } },
+    { ficha: yume.ficha, casa: { col: 10, row: 3 } },
+    { ficha: sombra.ficha, casa: { col: 8, row: 6 } },
+    { ficha: cleriga.ficha, casa: { col: 13, row: 8 } },
+  ]
+
+  it('na Arena e no mapa da aventura, o Ricochete Guiado salta para a Sombra escolhida (não a Yume, mais perto); o host recusa o salto fora das casas, o repetido e o a mais', () => {
+    const lados = { a: [{ ficha: rosaGuiada.ficha, casa: { col: 2, row: 3 } }], b: LADO_B }
+    for (const criar of [() => entradaDaArena(lados), () => entradaDoMapaDoMestre(lados, { comAsCasas: true })]) {
+      const entrada = criar()
+      const pedido = (saltos: readonly string[]) => ({ ...pedidoDaTela(entrada, 'Rosa Guiada', idDe(rosaGuiada, 'Ricochete Guiado'), ['Bastião']), saltos: saltos.map((nome) => entrada.token(nome)) })
+      const antes = NOMES.map((nome) => entrada.recurso(nome, 'hp'))
+      entrada.vezDe('Rosa Guiada')
+      const recusas = [['Clériga'], ['Bastião'], ['Sombra', 'Yume']].map((saltos) => entrada.agir('Rosa Guiada', pedido(saltos)).ok)
+      expect([...recusas, entrada.agir('Rosa Guiada', pedido(['Sombra'])).ok]).toEqual([false, false, false, true])
+      entrada.ninguemReage()
+      expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - entrada.recurso(nome, 'hp'))).toEqual([40, 0, 20, 0])
+      entrada.fechar()
+    }
+  })
+
+  it('o Desfazer do "passou sem dano" que parou o salto devolve o salto aos que esperam, e a linha dele volta a esperar', () => {
+    const arena = entradaDaArena({ a: [{ ficha: rosaDoRicochete.ficha, casa: { col: 2, row: 3 } }], b: LADO_B.slice(0, 3) })
+    const nomeDe = new Map<string, string>(NOMES.slice(0, 3).map((nome) => [tokenDe(nome).id, nome]))
+    const esperando = () => (cena().turnos.golpes ?? []).map((golpe) => [golpe.nome, golpe.alvos.map((alvo) => [nomeDe.get(alvo.tokenId), alvo.dano])])
+    arena.vezDe('Rosa do Ricochete')
+    expect(usar(arena, 'Rosa do Ricochete', idDe(rosaDoRicochete, 'Ricochete'), ['Bastião'])).toEqual({ ok: true, tela: null })
+    const tiro = (cena().turnos.golpes ?? []).find((golpe) => golpe.nome === 'Ricochete')
+    expect(tiro === undefined ? false : batalhaDaArena.getState().reagir(CENA_DA_ARENA, AUTOR_DA_ARENA, { tipo: 'semDano', golpeId: tiro.id, tokenId: tokenDe('Bastião').id })).toBe(true)
+    const passou = cena().registro.find((linha) => linha.texto === 'Bastião passou sem dano')
+    expect(passou === undefined ? false : batalhaDaArena.getState().desfazer(CENA_DA_ARENA, passou.id, AUTOR_DA_ARENA)).toBe(true)
+    expect([esperando(), cena().registro.some((linha) => linha.texto.includes('não saiu'))]).toEqual([[['Ricochete', [['Bastião', 40]]], ['Ricochete (1º salto)', [['Yume', 20]]]], false])
   })
 })
 
