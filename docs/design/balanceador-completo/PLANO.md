@@ -268,7 +268,7 @@ OPCOES_DO_BALANCEADOR // tudo ligado + 'esperta': o padrão da tela
 | Mapa (andar, alcance, área, aura, zona, empurrar) | luta sem posição, como hoje | B7 |
 | Companions | o dono luta sozinho (as fichas ligadas não entram) | B8 (feita, 01/12) |
 | Invocação | pula a técnica de invocar | B8 |
-| Estratégia Simples / Esperta | Simples = o robô de hoje | B9 (Esperta) |
+| Estratégia Simples / Esperta | Simples = o robô de hoje | B9 (Esperta; seletor feito na B9a, 01/12) |
 
 ### 3.2 A opção vale no Worker
 
@@ -1213,6 +1213,49 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 
 ### B9. Estratégia Esperta e formas completas
 
+- **B9a FEITA (01/12, `1a05b3451` código e testes, `75c521a8a` jornada e print).** `lib/treino/roboEsperto.ts` com a Esperta
+  = a Simples mais (a) o abate (`alvoDoAbate`: o inimigo que cai com o melhor golpe esperado de agora, contando a vida e o
+  Escudo; mais de um, o que bate mais, `golpeMaisForteDaFicha`; empate, o mais ferido), (b) o dano esperado (`danoEsperado`:
+  a mesma ordem de `acertoComOsCortes`: o "toma 0" com o d20 da média 10, as % da forma, raça, Determinação, dos selos do
+  alvo pelo tipo do golpe e do dano causado de quem bate, e os números), (c) o preparo (forma, Buff, Debuff, cura que custa o
+  golpe) em qualquer rodada quando não há abate (`preparoDaVez` em `robo.ts`; com abate, nenhum preparo que custe o golpe), e
+  (g) o Buff com número de dano que mira inimigo vira golpe com o selo da mira (`papelDaTecnica(tecnica, esperta)`; a montada
+  "em si" ou "nos aliados" segue de fora). `OpcoesDoRobo.estrategia`: `simples` no `OPCOES_DE_HOJE`/`OPCOES_DO_TREINO` (site,
+  Arena, 100 lutas), `esperta` no `OPCOES_DO_BALANCEADOR` (o padrão da tela); `opcoesDoFio` lê (ausente = Esperta; fora das
+  duas = erro de forma); a chave da montagem leva a estratégia. Na tela, o seletor "Estratégia do robô" (rádio) embaixo das
+  chaves do "O que considerar", o resumo fechado diz a escolhida, e o cartão "O que ficou de fora" diz "Estratégia: Esperta"
+  (`CoberturaDoBalanco.estrategia`). Registro: `danoCura` e `anula` da condição = `pelaOpcao('estrategia')`.
+  - Testes (`lib/treino/roboEsperto.test.ts`), vistos vermelhos com a Esperta neutralizada: (1) "AssertionError: expected
+    'Tanque' to be 'Frágil'"; (2) "AssertionError: expected 'Lâmina' to be 'Soco'"; (3) "AssertionError: expected [ …(125) ]
+    to not deeply equal [ …(125) ]". Verdes depois. O caso (2) usa Cortante, não Fogo: ver o (h) da B9b.
+  - `lutaAutomatica.igual.test.ts`: os 11 hashes de antes são da Simples e NÃO mudaram (`COM_O_MAPA`/`SEM_O_MAPA` dizem
+    `estrategia: 'simples'`); hash novo `personas6x6Esperta` = `fb505f0a…bf453f`, visto vermelho ("A GRAVAR") antes de gravar.
+  - `roboDoControle.test.ts` (LAD): com a Esperta o antigo colega tirou 0 do encantado nas 20 lutas; o caso mede o lado de
+    agora (L6c), então joga com a Simples (como o `mapa: false` da B7d). Os outros 108 testes das fichas do balanceador
+    passaram com a Esperta sem mudança (35 arquivos).
+  - Jornada só de cliques `client/e2e/b9-estrategia-esperta.spec.ts`, vista vermelha: "getByText('Estratégia: Esperta')
+    Expected: visible ... element(s) not found" (:65:55); verde "1 passed (19.2s)" (Edge, porta 1471, vite sem HMR). Print
+    `docs/design/laboratorio-de-mecanicas/provas/B9-01.png`.
+- **B9b (dono `programador-frontend`; o que a B9a não fez, nada cortado):**
+  - (d) a Pergunta na hora pela resposta de mais dano. O recorte: o host confia no `alvos[].dano` do pedido (só confere a
+    faixa, `lib/batalha/golpe.ts:407`) e soma só o `somaDasRespostas`; a fórmula que a resposta troca
+    (`respostasMudam.dano`, `formulaDaMecanica(cartao, respostas)`) não é refeita no host, então a Esperta tem de escolher a
+    opção E mandar o dano lido com ela. Conferir antes se a Simples de hoje (1ª opção, dano da fórmula base) já manda dano
+    errado na técnica cuja 1ª resposta troca a fórmula.
+  - (e) formas completas: trocar a forma ligada do grupo quando a nova dá mais; forma do mestre com os números de partida
+    (sem eles, pula com motivo, decisão 9); desfazer a forma quando o custo por turno deixaria sem SP para o golpe.
+  - (f) gastar o acumulador "na hora" quando dá abate.
+  - (h) o tipo Fogo pela Queimadura: o motor de hoje não dá o tipo ao golpe pelo que ele causa (`tiposDoGolpe` em
+    `lib/batalha/golpe.ts` lê `pecasDoCartao(...).golpe.causa`, mas `pecasParaOMotor` já trocou o `golpe` pelos selos, então
+    a lista vem vazia; o `bate` vem certo porque `bateDoCartao` lê a mecânica crua). Recorte para a trilha do laboratório:
+    ler a `causa` da mecânica crua (como `bateDoCartao`) e exportar `tiposDoGolpe`; aí `TIPO_DA_CAUSA` de `roboEsperto.ts`
+    sai e o caso (2) ganha o Fogo. O elemento do Imbuir (o rótulo da resposta) também não entra em `tiposDoGolpeDoRobo`.
+  - (i) o inventário não sabe a estratégia: com a Esperta, o Buff com dano que mira inimigo é usado, mas `puloDaTecnica`
+    (`ajudaComDano`) ainda o põe em "pulou"; passar `opcoes.estrategia` a `inventarioDaLuta`/`motivoDoPulo`.
+  - (j) o "Só se" (L4) em cada alvo no dano esperado (fila do laboratório, §5); o abate da técnica "vários (até N)" usa a
+    soma dos alvos (superestima no principal); a marca e a reação ficam fora da conta.
+  - (k) medir o custo da Esperta (o abate lê os golpes em cada inimigo a cada vez) no `cemLutas.desempenho` com a meta da B1.
+  - As sobras abaixo (B4 2, B6 1 a 3, EMQ dissipar, P4 1 a 3, B8 Achar com companions) seguem para a B9b.
 - Dono: `programador-frontend`.
 - Arquivos: `lib/treino/robo.ts` e arquivo novo `lib/treino/roboEsperto.ts`, `coberturaDoRobo.ts`.
 - Esperta = a Simples mais: (a) o alvo que cai com um golpe vem primeiro (abate); (b) o dano esperado com o
@@ -1373,6 +1416,12 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     sobre o Comparar e balancear.
 12. B8 (01/12): os companions entram com a escolha de sempre da ficha (a da Arena), só no balanceador; somam na
     linha do dono o dano e a cura, não o dano sofrido nem a queda; o companion reage com o d20.
+13. B9a (01/12): na Esperta, empate de abates = cai primeiro quem bate mais (`golpeMaisForteDaFicha`), depois o mais
+    ferido; o "Anula o dano" da passiva com teste conta com o d20 10; o abate conta o Escudo; o preparo que custa o golpe
+    (forma, Buff, Debuff, cura) vale em qualquer rodada sem abate e nunca com abate; a estratégia é um seletor (não entra em
+    "Desligado por você"), dita numa linha própria do cartão; "Ligar tudo" não mexe na estratégia; o teste (2) usa Cortante
+    no lugar de Fogo porque o motor não dá o tipo Fogo pela Queimadura (B9b (h)); o caso LAD do `roboDoControle` joga com a
+    Simples.
 
 ---
 
