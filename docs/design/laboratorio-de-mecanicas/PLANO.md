@@ -207,7 +207,7 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 (FEITA 30/11, `af6a7540c`; o que ficou está em "Ficou da L4-EMQ") |
 | 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
 | 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
-| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6: **FEITA em parte (L6b, 30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: encantar e erguer trocam o lado; o erguido luta com a carta própria (não entra na carta do bando). O resto na L6c (fila, 12a) |
+| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6: **FEITA em parte (L6b, 30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: encantar e erguer trocam o lado; o erguido luta com a carta própria (não entra na carta do bando). O resto na L6c (fila, 12a). **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: o Erguer na tela, o lado com mais de um salto, a carta da Arena, o fim do duelo do site e o Desfazer com teste; a carta do bando e o que depende de `net/protocol.ts` na L6d (fila, 12c) |
 | 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada | Bastião, Rosa | médio | L7 |
 | 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles) | Kael, Lyra | médio | L10 |
@@ -275,8 +275,9 @@ robô dela precisa.
 | 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim. **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 (nº 12: L6a e L6b) rodou ANTES desta 11d, sem nota na época. Decisão do Claude: a 11d segue ABERTA e roda agora depois da L6 e da L6c (12a), antes da L7 (nº 14); quem a pegar relê o gatilho, o golpe e a tela de condições como a L6 os deixou (o `quemLutaPeloDono` e o `comandadaPeloMestre` entraram no mesmo caminho). Mais um caso para ela: a Pele de Pedra numa ficha sem a forma (§6, L5, "Ficou da L5c" (h)). **L5d FEITA em parte (30/11): `1eeb2d64d` (a AGR nº 2 no gatilho, a linha 81, a Pele de Pedra sem a forma, o "aliado" com mapa, o robô da L5c contado em separado) e `581938287` (o estouro na hora na pega com teste da zona e no "Ao acertar" do item na ficha, o boneco com o gatilho de pilhas)**; o resto está na nº 11e e em §6, L5, "Ficou da L5d" |
 | 11e | **L5e** "Ficou da L5d" | 11d | o que a L5d não fez por passos (nada cortado): a técnica X sem alvo na hora (L5a (b)), DEV (a) e (b), GUA (g) e (h), as linhas 50 e 72 do rework, o "Liga uma forma" do editor no navegador com print, o "Pôr condição" da ficha pelo mestre com o estouro na hora. Lista e recortes em §6, L5, "Ficou da L5d". Dono: `programador-frontend`, porta própria do Vite; antes da L7 (nº 14), pelo mesmo motivo da 11d; `verificador-realidade` no fim |
 | 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c); **FEITO na S0 do auditor do bloco 7 (30/11, `4208a41d8`)**. Detalhe do (8) abaixo da tabela |
-| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. Lista em §6, L6, "L6a" e "L6b". **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 rodou antes da 11d (L5d), que dizia "antes da L6"; a 11d ficou aberta e vai depois da 12a (nota na linha 11d) |
-| 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim |
+| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**; o resto na 12c (L6d). Lista em §6, L6, "L6a" e "L6b". **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 rodou antes da 11d (L5d), que dizia "antes da L6"; a 11d ficou aberta e vai depois da 12a (nota na linha 11d) |
+| 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: (b), (c), (d), (e), (f) e o alvo sugerido do painel do mestre com teste próprio; (a) e (g) presos (`stores/batalha/ordem.ts` e `net/protocol.ts` com outra sessão) e o (h) novo foram para a nº 12c. Detalhe em §6, L6, "L6c" |
+| 12c | **L6d** "Ficou da L6c" | 12a | (a) o erguido na carta do bando, quando `stores/batalha/ordem.ts` voltar livre; (g) a mira do jogador na LAN com o `soMira`, a sobra nº 8 da AGR e o aviso "o mestre comanda", quando `net/protocol.ts` voltar livre; (h) o caído que reage ao Erguer (recomendação: não reage; host e robô juntos). Lista e recortes em §6, L6, "Ficou da L6c". Dono: `programador-frontend`, porta própria do Vite; antes de fechar a L6; `verificador-realidade` no fim |
 | 12b | **S0** as lacunas do auditor do bloco 7 (NECESSITA TRABALHO, 6 achados) | 12 | decisão do Claude (30/11): logo depois do bloco 7. **S0 FEITA (30/11)**: (1) as sobras 1 e 10 da AGR (3 prints de layout do editor) em `4208a41d8` (§6, AGR, "Ficou da AGR", nº 1 e nº 10); (2) a nota de posição nas linhas 11d e 12 em `528e4cdec`; (3) os 4 diagramas e o `INDEX.md` em `c55d0031f`, o TS2589 de `task-guias-desenho.spec.ts:40` (e o seguinte, de `task-luz-ambiente-da-cena.spec.ts:35`) em `cda9e0a2f` (o próximo da cadeia ficou na L11, teto de 3 rodadas do tsc), a asserção da `arena-recuperar` vista vermelha (§6, L6, "L6a", "Na S0"); (4) o caso de robô da L5c visto vermelho (§6, L5, "Ficou da L5c" (i)); (5) a Pele de Pedra sem a forma escrita na "Ficou da L5c" (h), teste na L5d; (6) o rumo do Judge na L11 e o REAÇÃO fora da grade em `4757eb0c4` (print L6-03 novo). Notas de §6 e esta linha: `b6a80b15d` |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
@@ -2075,6 +2076,63 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     vite sem HMR na 1466). Sem teste próprio (layout, só print); `tsc --noEmit` do client: exit 0, sem saída. Fica visto
     no print, fora deste conserto: o Registro aberto cobre as 4 fileiras de cima da grade (escrito na L11, "Da S0 do auditor
     do bloco 7").
+- **L6c ("Ficou da L6b", fila 12a) FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`; plano e diagrama no commit desta nota,
+  hash na linha 12a da fila):**
+  - **(b) o Desfazer do Encantar e do Erguer com teste próprio:** `stores/batalhaFabrica.l6cDesfazer.test.ts` (2 testes, a
+    store do app sobre a mesa em memória): o Desfazer da linha do Encantar tira o Encantado da Rosa e o `lutamPorQuemPos`
+    fica vazio; o do Erguer tira o Erguido do Brakka e a vida dele volta a 0. Sem conserto (já funcionava pelo selo).
+  - **(c) o Erguer na tela:** a mira do Erguer NÃO mostrava o inimigo caído (escondido atrás do "Mostrar todos (+3)") e
+    dizia "Ninguém do seu lado caiu". Conserto: `caidoQueOReviverServe` (`components/batalha/dadosDoMenu.ts`), um lugar só
+    para a lista da mira (`alvoServeAoAbrir`), a marca ao abrir e a nota (`MiraDoGolpe.tsx:977`): o reviver com o alvo nos
+    inimigos (`contraInimigos`) serve ao INIMIGO caído; sem ninguém, a nota diz "Nenhum inimigo caiu". Jornada só de
+    cliques `e2e/lab-l6-erguer.spec.ts` (o mestre derruba o Brakka pelo "Dar dano…" da carta, o Morvath Erguedor ergue,
+    "Não reagir", a carta do Brakka vai para o Lado A) e o print `provas/L6-04-erguer-mira-o-brakka-caido-1280.png`. Ficha
+    nova do laboratório `morvathErguedor` (fora das PERSONAS; o Morvath de sempre não muda).
+  - **(d) a carta da ordem da Arena:** `faixaDoMestre` (`components/batalha/dadosDaFaixa.ts`) dá ao encantado e ao erguido
+    a equipe (nome e cor) de quem os pôs. Teste `components/batalha/dadosDaFaixa.l6c.test.ts`; visto também na jornada (c).
+  - **(e) o lado com mais de um salto:** `quemDaOLadoNaBatalha` (`lib/batalha/equipes.ts`) segue o encantado até quem
+    encantou e o invocado até o dono, salto a salto (ciclo: para no último antes de repetir); `ladoNaBatalha` e o
+    `ladoNaLutaDaVaga` do robô leem dele. O invocado da Rosa encantada luta pela Yume; o Brakka encantado pelo Esqueleto
+    da Yume conta pela Yume. Testes em `lib/batalha/controleDaL6.test.ts`.
+  - **(f) o duelo do site:** `noLadoDeAgora` (`lib/treino/fimDaLuta.ts`, com o `ladoNaLutaDaVaga`, que saiu de
+    `robo.ts`) é o fim pelo lado de agora num lugar só: a luta automática, o `fimNaMesa` e o `fimDaMesaDaJogada`
+    (`lib/treino/duelo.ts`, que o Worker chama no duelo e na luta v4). `tsc -p lobby/nuvem/tsconfig.json`: exit 0. A
+    mudança no Worker fica commitada para a próxima versão (não publicada). Teste em `lib/treino/fimDaLuta.test.ts`.
+  - **O alvo sugerido do painel do mestre com teste próprio:** `alvoSugerido` (`lib/batalha/golpe.ts`) lê o lado de cada
+    um por `ladoNaBatalha` com `quemLutaPeloDono` (a regra do host), no lugar do `equipeDe` com o encantador só para quem
+    age: o Brakka mira a Rosa encantada (mais ferida), e a Yume não a mira mais. Teste em `controleDaL6.test.ts`.
+  - **Balanceador:** linha `lutaPorQuemPos` de `coberturaDoRobo.ts` com a nota da L6c; caso de robô no LAD de
+    `roboDoControle.test.ts` (as mesmas 20 lutas): o antigo colega tira vida do encantado (`expect.soft`).
+  - **Vermelho visto:** `AssertionError: expected 'eq_b' to be 'eq_a'` (`controleDaL6.test.ts:124:112`, (e)); `AssertionError:
+    expected 'tok_p_yume' to be 'tok_p_rosa'` (`controleDaL6.test.ts:133:99`, alvo sugerido); `AssertionError: expected null
+    to deeply equal { tipo: 'vitoria', vencedor: 'a' }` (`fimDaLuta.test.ts:126:115`, (f)), os três antes do conserto. Com
+    o `case 'selo'` de `stores/batalha/desfazer.ts` devolvendo a cena sem mudar (desfeito): `AssertionError: expected [
+    'Encantado' ] to not include 'Encantado'` (`batalhaFabrica.l6cDesfazer.test.ts:80:40`) e `expected [ 'Erguido' ] to not
+    include 'Erguido'` (`:95:42`). Com `true ||` no lado da carta (desfeito): `AssertionError: expected { id:
+    'carta_p_rosa', …(17) } to match object { equipe: 'Lado A', cor: '#3f7fbf' }` (`dadosDaFaixa.l6c.test.ts:37:43`). Com o
+    `alvoSugerido` lendo os outros sem o `quemLutaPeloDono` (desfeito): `AssertionError: o antigo colega tira vida do
+    encantado: expected 0 to be greater than 0` (`roboDoControle.test.ts:168:93`). A jornada, antes do conserto:
+    `expect(locator).toHaveCount(expected) failed, Expected: 1, Received: 0` (`lab-l6-erguer.spec.ts:45:26`, o Brakka caído
+    fora da mira); depois, "1 passed (14.6s)" (vite sem HMR na 1466, derrubado e `.vite-1466` apagada). Verdes: lib/batalha,
+    lib/treino, stores, components/batalha e lib/arena, 318 de 320 arquivos; os 2 vermelhos são do mapa e de fora desta
+    etapa (`stores/gridSubscription.test.ts` e `stores/mapClipboard.test.ts`, que não importam nada mexido aqui).
+  - **Decisões do Claude:** a carta mostra o lado de quem pôs só no encantado e no erguido (o companion e o invocado de
+    carta própria seguem como antes: fichas antigas iguais). O alvo sugerido passou à regra do host para todos (o NPC sem
+    equipe contra o NPC de equipe agora é inimigo, como o host já contava desde o conserto de 09/11). A nota do reviver
+    sem caído continua a do lado de quem usa; só o reviver que mira inimigos troca o texto.
+  - **Pronto quando (L6):** o lado troca e volta no prazo: sim. O caído erguido entra no bando: **em parte** (luta do lado
+    de quem usou, a carta própria mostra o Lado A; a carta do bando segue presa, (a) abaixo). O Desfazer volta tudo: sim,
+    com teste próprio. **O dono percebe:** encantar um inimigo (jornada `lab-l6-encantar`, print L6-03) e erguer um caído
+    para lutar do seu lado (jornada `lab-l6-erguer`, print L6-04): sim.
+  - **Ficou da L6c (nada cortado; na L6d, fila 12c, dono `programador-frontend`):** (a) o erguido na carta do bando:
+    preso. Tirar a carta própria dele da ordem e pô-lo no bando mexe em `stores/batalha/ordem.ts` (com outra sessão, sem
+    commit; a ordem proíbe tocar), e o erguido teria de entrar em `turnos.invocados` sem que o `tirarInvocado` apague o
+    NPC do mestre ao cair ou no fim da luta (`lib/batalha/invocacao.ts`, `comBandosEmDia`). (g) o que depende de
+    `net/protocol.ts` (ainda modificado por outra sessão em 30/11, o `parsePlayerMessage` com o `batalha.ajuda` trocado de
+    lugar): a mira do jogador na LAN com o `soMira` (L6a, a), a sobra nº 8 da AGR e o aviso "o mestre comanda" na tela do
+    PJ encantado. (h) novo, visto no teste (b): o Erguer espera a reação do inimigo CAÍDO ("O alvo rola 1d20 para reagir:
+    se esquivar ou contra-atacar, o selo não pega"); quem está com 0 de vida esquivar do Erguer pede decisão de regra
+    (recomendação do Claude: o caído não reage ao reviver; o host e o robô juntos, com caso de robô).
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
 - **Precisa de:** B7, L3.
