@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { ALARGAR_POR_PONTO, ATRIBUTO_PADRAO, atributoQueAjuda, TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
-import { combinacaoLida, destravada, duracaoFalada, fechaduraPadrao, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
+import { combinacaoLida, destravada, duracaoFalada, fechaduraPadrao, rodadasFaladas, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
 import { ID_DO_ITEM_LOCK_PICK, itemDoLockPick, NOME_DO_LOCK_PICK } from '../../lib/fechaduras/lockPick'
 import {
   ATRIBUTO_MAX,
@@ -52,11 +52,31 @@ const TRAVAS: readonly OpcaoDoSel<string>[] = [{ valor: '0', rotulo: 'Nunca' }, 
 
 const FOLEGOS: readonly OpcaoDoSel<string>[] = [5, 10, 20, 30, 60].map((s) => ({ valor: String(s), rotulo: `${s} s` }))
 
-/** A trava da Senha: até o mestre destravar (o de antes, padrão) ou por um tempo, e as tentativas voltam cheias. */
+/** O valor da trava por rodadas no campo ("r2" = 2 rodadas); o número puro é a por tempo, em segundos. */
+const PREFIXO_DAS_RODADAS = 'r'
+
+/**
+ * A trava da Senha: até o mestre destravar (o de antes, padrão), por um tempo
+ * ou por rodadas da batalha (G4); depois as tentativas voltam cheias.
+ */
 const TEMPOS_DA_TRAVA: readonly OpcaoDoSel<string>[] = [
   { valor: '0', rotulo: 'Até você destravar' },
   ...[30, 60, 300, 600, 1800].map((s) => ({ valor: String(s), rotulo: `Por ${duracaoFalada(s)}` })),
+  ...[1, 2, 3, 5].map((r) => ({ valor: `${PREFIXO_DAS_RODADAS}${r}`, rotulo: `Por ${rodadasFaladas(r)} da batalha` })),
 ]
+
+/** O que o campo "Trava por quanto tempo" mostra para a fechadura. */
+function valorDaTrava(fechadura: Fechadura): string {
+  return fechadura.travaRodadas !== undefined ? `${PREFIXO_DAS_RODADAS}${fechadura.travaRodadas}` : String(fechadura.travaS ?? 0)
+}
+
+/** A fechadura com a trava escolhida no campo; a trava que estava valendo (o fim do tempo, a rodada) sai junto. */
+function comATrava(fechadura: Fechadura, valor: string): Fechadura {
+  const { travaS: _s, travadaAte: _ate, travaRodadas: _r, travadaNaRodada: _na, ...semTrava } = fechadura
+  if (valor === '0') return semTrava
+  if (valor.startsWith(PREFIXO_DAS_RODADAS)) return { ...semTrava, travaRodadas: Number(valor.slice(PREFIXO_DAS_RODADAS.length)) }
+  return { ...semTrava, travaS: Number(valor) }
+}
 
 const PECA_PADRAO = 'Peça do mecanismo'
 
@@ -207,16 +227,9 @@ function OpcoesDaSenha({ fechadura, onChange }: { fechadura: Fechadura; onChange
         }}
       />
       {fechadura.travaApos !== undefined && (
-        <CampoSel
-          rotulo="Trava por quanto tempo"
-          opcoes={TEMPOS_DA_TRAVA}
-          valor={String(fechadura.travaS ?? 0)}
-          onChange={(valor) => {
-            const { travaS: _antes, travadaAte: _ate, ...semTempo } = fechadura
-            onChange(valor === '0' ? semTempo : { ...semTempo, travaS: Number(valor) })
-          }}
-        />
+        <CampoSel rotulo="Trava por quanto tempo" opcoes={TEMPOS_DA_TRAVA} valor={valorDaTrava(fechadura)} onChange={(valor) => onChange(comATrava(fechadura, valor))} />
       )}
+      {fechadura.travaApos !== undefined && fechadura.travaRodadas !== undefined && <Nota>Conta as rodadas da batalha desta cena. Fora da batalha não passam rodadas: lá a trava fica até você destravar.</Nota>}
       {erros > 0 && (
         <>
           <Nota>{erros === 1 ? 'Os jogadores erraram a senha 1 vez.' : `Os jogadores erraram a senha ${erros} vezes.`}</Nota>

@@ -1,6 +1,6 @@
 import { ajudaDaFicha, alargarDoAtributo } from '../lib/fechaduras/atributo'
 import type { AtributoDoSistema } from '../lib/sistemaDeRpg'
-import { duracaoFalada, fechaduraEmDia, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
+import { duracaoFalada, fechaduraEmDia, rodadasFaladas, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
 import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
 import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import type { ResultadoDaTentativa } from '../lib/fechaduras/tentativas'
@@ -38,6 +38,8 @@ export interface PedidoNaFechadura {
   jogada: JogadaNaFechadura | null
   nomeDoJogador: string
   agora: number
+  /** A rodada da batalha na cena da porta (G4, a trava da Senha por rodadas); ausente = fora de batalha. */
+  rodada?: number
   /** Até quando (ms do host) esta ficha está sem fôlego nesta porta; ausente = descansada. */
   semFolegoAte?: number
   /** Sorteio do host, 0 a 1: a quebra do lock pick. */
@@ -85,8 +87,22 @@ function plural(n: number): string {
 /** O que já se sabe antes de jogar: porta, alcance, fôlego, trava e o lock pick. `null` = pode. */
 function recusaDeEntrada(p: PedidoNaFechadura, fechadura: Fechadura, mochila: readonly CarriedItem[]): PuzzleMotivoDaRecusa | null {
   if (p.semFolegoAte !== undefined && p.semFolegoAte > p.agora) return 'sem_folego'
-  if (fechadura.tipo === 'senha' && senhaTravada(fechadura, p.agora)) return fechadura.travaS !== undefined && fechadura.travadaAte !== undefined ? 'fechadura_travada_por_tempo' : 'fechadura_travada'
+  if (fechadura.tipo === 'senha' && senhaTravada(fechadura, p.agora, p.rodada)) return motivoDaTrava(fechadura)
   if (fechadura.tipo === 'lockpick' && !temLockPick(mochila)) return 'sem_lock_pick'
+  return null
+}
+
+/** Por que a Senha travada recusa: por rodadas, por tempo, ou até o mestre destravar. */
+function motivoDaTrava(fechadura: Fechadura): PuzzleMotivoDaRecusa {
+  if (fechadura.travaRodadas !== undefined && fechadura.travadaNaRodada !== undefined) return 'fechadura_travada_por_rodadas'
+  if (fechadura.travaS !== undefined && fechadura.travadaAte !== undefined) return 'fechadura_travada_por_tempo'
+  return 'fechadura_travada'
+}
+
+/** A trava que o erro acabou de ligar, dita: "por 30 s", "por 2 rodadas"; `null` = até o mestre destravar. */
+function quantoATravaDura(nova: Fechadura): string | null {
+  if (nova.travaS !== undefined) return `por ${duracaoFalada(nova.travaS)}`
+  if (nova.travaRodadas !== undefined && nova.travadaNaRodada !== undefined) return `por ${rodadasFaladas(nova.travaRodadas)}`
   return null
 }
 
@@ -107,8 +123,8 @@ function alargarConfere(fechadura: Fechadura, ficha: Personagem | null, atributo
 export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
   if (!p.door.locked) return { ok: false, motivo: 'porta_destrancada' }
   if (p.door.fechadura === undefined) return { ok: false, motivo: 'indisponivel' }
-  // A trava por tempo que já passou devolve as tentativas cheias antes de tudo.
-  const fechadura = fechaduraEmDia(p.door.fechadura, p.agora)
+  // A trava por tempo ou por rodadas que já passou devolve as tentativas cheias antes de tudo.
+  const fechadura = fechaduraEmDia(p.door.fechadura, p.agora, p.rodada)
   const token = p.fichas[0]
   if (token === undefined) return { ok: false, motivo: p.paradas ? 'congelado' : 'longe' }
   const ficha = fichaDoBoneco(token, p.personagens)
@@ -142,12 +158,14 @@ function abriu(p: PedidoNaFechadura, fechadura: Fechadura, por: string, mochilas
 }
 
 function senhaErrada(p: PedidoNaFechadura, fechadura: Fechadura, por: string): RespostaDaFechadura {
-  const nova = comMaisUmErro(fechadura, p.agora)
-  const travou = senhaTravada(nova, p.agora)
+  const nova = comMaisUmErro(fechadura, p.agora, p.rodada)
+  const travou = senhaTravada(nova, p.agora, p.rodada)
   const sobram = tentativasQueSobram(nova)
-  const porTempo = nova.travaS === undefined ? null : duracaoFalada(nova.travaS)
-  const texto = travou ? (porTempo === null ? 'Senha errada. A fechadura travou.' : `Senha errada. A fechadura travou por ${porTempo}.`) : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
-  const linhas = travou ? [porTempo === null ? 'A fechadura travou: destrave no editor da porta.' : `A fechadura travou por ${porTempo} (ou destrave no editor da porta).`] : [texto]
+  const dura = quantoATravaDura(nova)
+  const texto = travou ? (dura === null ? 'Senha errada. A fechadura travou.' : `Senha errada. A fechadura travou ${dura}.`) : sobram === null ? 'Senha errada.' : `Senha errada. ${plural(sobram)}.`
+  // A trava por rodadas que pegou fora da batalha: não há rodada para contar, e o mestre lê por quê.
+  const semRodada = nova.travaRodadas !== undefined && dura === null ? 'A fechadura travou: fora da batalha as rodadas não passam; destrave no editor da porta.' : null
+  const linhas = travou ? [semRodada ?? (dura === null ? 'A fechadura travou: destrave no editor da porta.' : `A fechadura travou ${dura} (ou destrave no editor da porta).`)] : [texto]
   const aplicado = aplicadoDaPorta(p.wallId, { fechadura: { wallId: p.wallId, fechadura: nova }, aviso: aviso(p.wallId, 'errou', `${p.nomeDoJogador} errou a senha`, linhas) })
   return { ok: true, tipo: 'falhou', texto, barulho: false, aplicado, registro: { resultado: travou ? 'travou' : 'senha_errada', ficha: por, texto } }
 }

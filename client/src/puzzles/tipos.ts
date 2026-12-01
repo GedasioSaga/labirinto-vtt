@@ -1548,6 +1548,7 @@ export type MotivoDaRecusa =
   | 'sem_lock_pick'
   | 'fechadura_travada'
   | 'fechadura_travada_por_tempo'
+  | 'fechadura_travada_por_rodadas'
   | 'sem_a_peca'
   | 'sem_folego'
   | 'porta_destrancada'
@@ -1585,6 +1586,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   sem_lock_pick: 'Você precisa de um Lock pick na mochila.',
   fechadura_travada: 'A fechadura travou. Só o mestre destrava.',
   fechadura_travada_por_tempo: 'A fechadura travou por um tempo. Espere e tente de novo.',
+  fechadura_travada_por_rodadas: 'A fechadura travou por algumas rodadas. Espere a batalha andar e tente de novo.',
   sem_a_peca: 'Falta uma peça no mecanismo. Ache-a e tente de novo.',
   sem_folego: 'Você ainda está sem fôlego. Espere um pouco.',
   porta_destrancada: 'Esta porta já está destrancada.',

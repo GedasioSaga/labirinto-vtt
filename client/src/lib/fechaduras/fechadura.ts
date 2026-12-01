@@ -6,6 +6,8 @@ import {
   COMBINACAO_MAX,
   COMBINACAO_MIN,
   NUMEROS_NO_DISCO_DO_COFRE,
+  RODADA_MAX,
+  TRAVA_RODADAS_MAX,
   TRAVA_S_MAX,
   DICA_MAX,
   DIFICULDADES_DA_FECHADURA,
@@ -91,6 +93,13 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
   if (travaS !== undefined) lida.travaS = travaS
   const travadaAte = inteiroLido(value.travadaAte, 0, Number.MAX_SAFE_INTEGER)
   if (travadaAte !== undefined) lida.travadaAte = travadaAte
+  // A trava por rodadas não anda junto com a por tempo: com as duas (arquivo à mão), vale o tempo.
+  const travaRodadas = travaS === undefined ? inteiroLido(value.travaRodadas, 1, TRAVA_RODADAS_MAX) : undefined
+  if (travaRodadas !== undefined) {
+    lida.travaRodadas = travaRodadas
+    const travadaNaRodada = inteiroLido(value.travadaNaRodada, 1, RODADA_MAX)
+    if (travadaNaRodada !== undefined) lida.travadaNaRodada = travadaNaRodada
+  }
   const combinacao = numerosDoCofre(value.combinacao)
   if (combinacao !== null) lida.combinacao = combinacao
   return lida
@@ -112,7 +121,7 @@ export function combinacaoLida(texto: string): number[] | null {
 
 /** A fechadura como o jogador a recebe: sem a senha, a trava, os erros e o lugar da peça. */
 export function fechaduraParaOJogador(fechadura: Fechadura): Fechadura {
-  const { senha: _senha, travaApos: _trava, erros: _erros, travaS: _travaS, travadaAte: _ate, ondeEstaAPeca: _onde, ...publica } = fechadura
+  const { senha: _senha, travaApos: _trava, erros: _erros, travaS: _travaS, travadaAte: _ate, travaRodadas: _rodadas, travadaNaRodada: _naRodada, ondeEstaAPeca: _onde, ...publica } = fechadura
   return publica
 }
 
@@ -124,13 +133,26 @@ export function portaComFechadura(door: DoorState, fechadura: Fechadura | null):
 
 /**
  * A Senha está travada? Pelos erros; com a trava por tempo (`travaS`), só até
- * `travadaAte` no relógio do host (`agora`). Sem `agora` (o robô, o editor), a
- * trava conta como de pé.
+ * `travadaAte` no relógio do host (`agora`); com a trava por rodadas, só nas
+ * `travaRodadas` rodadas da batalha desde `travadaNaRodada` (`rodada`; a
+ * batalha que acabou já destravou em `fechaduraEmDia`). Sem `agora` ou sem
+ * `rodada` (o robô, o editor), a trava conta como de pé.
  */
-export function senhaTravada(fechadura: Fechadura, agora?: number): boolean {
+export function senhaTravada(fechadura: Fechadura, agora?: number, rodada?: number): boolean {
   if (fechadura.travaApos === undefined || (fechadura.erros ?? 0) < fechadura.travaApos) return false
+  if (fechadura.travaRodadas !== undefined && fechadura.travadaNaRodada !== undefined && rodada !== undefined) return !rodadasDaTravaPassaram(fechadura.travadaNaRodada, fechadura.travaRodadas, rodada)
   if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora === undefined) return true
   return agora < fechadura.travadaAte
+}
+
+/** A trava por rodadas que pegou na rodada `na` já passou na rodada `agora`? Rodada menor = outra batalha, que começou do 1. */
+function rodadasDaTravaPassaram(na: number, rodadas: number, agora: number): boolean {
+  return agora < na || agora >= na + rodadas
+}
+
+/** "1 rodada", "2 rodadas": como a trava por rodadas se diz (host e editor). */
+export function rodadasFaladas(rodadas: number): string {
+  return rodadas === 1 ? '1 rodada' : `${rodadas} rodadas`
 }
 
 /** "30 s", "5 min", "1 min 30 s": como a trava por tempo se diz (host, editor e tela). */
@@ -140,8 +162,16 @@ export function duracaoFalada(segundos: number): string {
   return resto === 0 ? `${segundos / 60} min` : `${Math.floor(segundos / 60)} min ${resto} s`
 }
 
-/** A trava por tempo que já passou: as tentativas voltam cheias. A que vale, e a do mestre, ficam iguais. */
-export function fechaduraEmDia(fechadura: Fechadura, agora: number): Fechadura {
+/**
+ * A trava por tempo ou por rodadas que já passou: as tentativas voltam
+ * cheias. A trava por rodadas também passa quando a batalha que a contava
+ * acabou (`rodada` ausente) ou outra começou (rodada menor que a da trava).
+ * A que vale, e a do mestre, ficam iguais.
+ */
+export function fechaduraEmDia(fechadura: Fechadura, agora: number, rodada?: number): Fechadura {
+  if (fechadura.travaRodadas !== undefined && fechadura.travadaNaRodada !== undefined) {
+    return rodada === undefined || rodadasDaTravaPassaram(fechadura.travadaNaRodada, fechadura.travaRodadas, rodada) ? destravada(fechadura) : fechadura
+  }
   if (fechadura.travaS === undefined || fechadura.travadaAte === undefined || agora < fechadura.travadaAte) return fechadura
   return destravada(fechadura)
 }
@@ -155,16 +185,22 @@ export function senhaConfere(fechadura: Fechadura, tentativa: string): boolean {
   return fechadura.senha !== undefined && combinacaoConfere(fechadura.senha, tentativa)
 }
 
-/** Mais um erro de senha (no teto, fica no teto). Com `agora` e a trava por tempo, o erro que trava marca até quando. */
-export function comMaisUmErro(fechadura: Fechadura, agora?: number): Fechadura {
+/**
+ * Mais um erro de senha (no teto, fica no teto). O erro que trava marca até
+ * quando (com `agora` e a trava por tempo) ou em que rodada (com `rodada`, a
+ * da batalha, e a trava por rodadas; fora da batalha não marca nada).
+ */
+export function comMaisUmErro(fechadura: Fechadura, agora?: number, rodada?: number): Fechadura {
   const nova: Fechadura = { ...fechadura, erros: Math.min(ERROS_MAX, (fechadura.erros ?? 0) + 1) }
-  if (agora === undefined || nova.travaS === undefined || nova.travaApos === undefined || (nova.erros ?? 0) < nova.travaApos) return nova
+  if (nova.travaApos === undefined || (nova.erros ?? 0) < nova.travaApos) return nova
+  if (rodada !== undefined && nova.travaRodadas !== undefined) return { ...nova, travadaNaRodada: rodada }
+  if (agora === undefined || nova.travaS === undefined) return nova
   return { ...nova, travadaAte: agora + nova.travaS * 1000 }
 }
 
-/** "Destravar" do mestre: os erros voltam a zero, e a trava por tempo acaba. */
+/** "Destravar" do mestre: os erros voltam a zero, e a trava por tempo ou por rodadas acaba. */
 export function destravada(fechadura: Fechadura): Fechadura {
-  const { erros: _erros, travadaAte: _ate, ...semErros } = fechadura
+  const { erros: _erros, travadaAte: _ate, travadaNaRodada: _naRodada, ...semErros } = fechadura
   return semErros
 }
 

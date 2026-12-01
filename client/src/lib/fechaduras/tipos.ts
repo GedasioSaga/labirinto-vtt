@@ -53,6 +53,14 @@ export interface Fechadura {
   /** Senha (SÓ DO MESTRE): até quando (ms do relógio do host) a trava por tempo vale, gravado pelo host. */
   travadaAte?: number
   /**
+   * Senha (SÓ DO MESTRE, G4): a trava dura tantas rodadas da batalha da cena e
+   * depois as tentativas voltam cheias. Fora da batalha não passam rodadas: a
+   * trava fica até o mestre destravar. Nunca junto com `travaS`.
+   */
+  travaRodadas?: number
+  /** Senha (SÓ DO MESTRE, G4): a rodada da batalha em que a trava por rodadas pegou, gravada pelo host. */
+  travadaNaRodada?: number
+  /**
    * Cofre: a combinação que o mestre escreveu (de 2 a 6 números do disco). Vai
    * ao jogador, como a semente já ia: o disco dele precisa dela para clicar.
    * Ausente = sai da semente, no tamanho da dificuldade.
@@ -93,6 +101,10 @@ export const CANSA_S_MAX = 120
 export const ATRIBUTO_MAX = 40
 /** A trava por tempo mais longa: 1 hora. */
 export const TRAVA_S_MAX = 3600
+/** A trava por rodadas mais longa (G4). */
+export const TRAVA_RODADAS_MAX = 10
+/** A maior rodada que o disco aceita na trava por rodadas: nenhuma batalha chega perto. */
+export const RODADA_MAX = 100_000
 /** Os números do disco do Cofre: de 0 a 39 (`fechaduras/cofre/logica.ts` lê daqui). */
 export const NUMEROS_NO_DISCO_DO_COFRE = 40
 /** A combinação do mestre tem de 2 a 6 números. */

@@ -9851,6 +9851,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
   }
 
+  /** G4 das fechaduras: a rodada da batalha na cena (a do One Piece ou a do Dragon Ball), para a trava da Senha por rodadas; `undefined` = fora de batalha. */
+  function rodadaDaBatalha(scene: HostScene): number | undefined {
+    const chave = tableSceneKey(scene)
+    return options.ponteDaBatalha?.cena(chave)?.turnos.rodada ?? options.ponteDaBatalhaDBT?.cena(chave)?.ordem.rodada
+  }
+
   /**
    * FECHADURAS (docs/design/fechaduras/PLANO.md): o jogador tenta abrir uma
    * porta trancada com fechadura, pelo fio do puzzle. `puzzle.entrar` = abriu o
@@ -9883,6 +9889,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       jogada,
       nomeDoJogador,
       agora: now(),
+      rodada: rodadaDaBatalha(scene),
       semFolegoAte: folego?.get(wallId),
       sorteio: Math.random(),
     })
