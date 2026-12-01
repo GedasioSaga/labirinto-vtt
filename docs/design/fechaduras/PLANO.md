@@ -524,3 +524,5 @@ Feito, item por item do auditor:
 - [ ] Sem jornada própria no navegador: o texto da peça do Mecanismo ("não está na sua mochila") e a opção "O atributo da ficha ajuda" no editor (o efeito do atributo passou na jornada do "Cansa").
 - [ ] Da seção "Junção", continuam sem dono nesta etapa: o desenho da fechadura no mapa (`pixi/drawDoors.ts`), a trava da Senha por tempo, a "Combinação do mestre" no Cofre, o leitor de tela, o tremor do Lock pick e a junção da Senha com o teclado do pino (`PlayerLockPad` e `normalizeLockAnswer`; recomendação: a Senha da porta reaproveita os dois).
 
+
+**Regressão da G1** (as 8 specs das fechaduras, Edge, Vite 1470): 11 passed, 5 skipped (as provas com `LAB_FOLHA=1`), 1 failed: a jornada antiga "falta uma peça" do Mecanismo clicava o "Encaixar" sem a peça (`TimeoutError` em `fechadura-mecanismo-abrir.spec.ts:226`), o que a G1 mudou de propósito. A jornada passou a conferir o aviso antes de jogar e o botão desligado (`1fc55186a`): **2 passed (44 s)**. `tsc --noEmit` do client: limpo; o do e2e só tem o TS2589 de `task-meio-termo-mesas.spec.ts:69`, de outra área.
