@@ -1,0 +1,96 @@
+{
+  "partidasPorDificuldade": 200,
+  "semente": 3011,
+  "robo": [
+    {
+      "dificuldade": "facil",
+      "quadro": {
+        "colunas": 5,
+        "linhas": 2,
+        "iscas": 1,
+        "buracos": 0,
+        "caminho": [
+          3,
+          4
+        ]
+      },
+      "meta": {
+        "aberturaMin": 0.98,
+        "segundosMax": 45,
+        "passos": [
+          4,
+          10
+        ],
+        "erros": [
+          0,
+          1.5
+        ]
+      },
+      "abriuAteOTempo": 1,
+      "passosMedios": 4.805,
+      "errosMedios": 0.175,
+      "segundosMedios": 11.116809633025126,
+      "ok": true
+    },
+    {
+      "dificuldade": "normal",
+      "quadro": {
+        "colunas": 6,
+        "linhas": 3,
+        "iscas": 2,
+        "buracos": 1,
+        "caminho": [
+          4,
+          6
+        ]
+      },
+      "meta": {
+        "aberturaMin": 0.95,
+        "segundosMax": 60,
+        "passos": [
+          6,
+          16
+        ],
+        "erros": [
+          0.2,
+          3
+        ]
+      },
+      "abriuAteOTempo": 1,
+      "passosMedios": 7.31,
+      "errosMedios": 0.715,
+      "segundosMedios": 23.044131440577647,
+      "ok": true
+    },
+    {
+      "dificuldade": "dificil",
+      "quadro": {
+        "colunas": 7,
+        "linhas": 3,
+        "iscas": 4,
+        "buracos": 2,
+        "caminho": [
+          6,
+          8
+        ]
+      },
+      "meta": {
+        "aberturaMin": 0.9,
+        "segundosMax": 90,
+        "passos": [
+          9,
+          26
+        ],
+        "erros": [
+          0.5,
+          5
+        ]
+      },
+      "abriuAteOTempo": 0.99,
+      "passosMedios": 11.785,
+      "errosMedios": 1.955,
+      "segundosMedios": 50.438397789347206,
+      "ok": true
+    }
+  ]
+}

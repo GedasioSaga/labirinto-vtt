@@ -1,1 +1,365 @@
-/* Mecanismo: o estilo da tela deste tipo, com o prefixo .fch-mecanismo. Lugar reservado pelo núcleo. */
+/*
+ * MECANISMO (porta de ferro): a placa, a bandeja e a alavanca, com o prefixo .fch-mecanismo.
+ * Meio-Termo (docs/design/ESTILO-DO-RPG.md): cor intermediária, contorno fino no tom escuro da
+ * própria cor, sombra suave. Latão, tinta, bom e ruim vêm da moldura (--fch-*).
+ */
+.fch-mecanismo {
+  --mec-placa: #2b2722;
+  --mec-placa-borda: #15120f;
+  --mec-rebite: #4a4239;
+  --mec-eixo: #57504a;
+  --mec-sombra: rgb(0 0 0 / 0.35);
+  --mec-brilho-do-alvo: rgb(210 168 90 / 0.14);
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------------------- a placa */
+
+.fch-mec__placa-caixa {
+  position: relative;
+  width: 100%;
+}
+
+.fch-mec__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fch-mec__placa {
+  fill: var(--mec-placa);
+  stroke: var(--mec-placa-borda);
+  stroke-width: 3;
+}
+
+.fch-mec__rebite {
+  fill: var(--mec-rebite);
+  stroke: var(--mec-placa-borda);
+  stroke-width: 1.5;
+}
+
+.fch-mec__eixo,
+.fch-mec__cubo {
+  fill: var(--mec-eixo);
+  stroke: var(--mec-placa-borda);
+  stroke-width: 2;
+}
+
+.fch-mec__encaixe {
+  fill: rgb(210 168 90 / 0.06);
+  stroke: var(--fch-latao);
+  stroke-width: 3;
+  stroke-dasharray: 9 7;
+}
+
+.fch-mec__sombra {
+  fill: var(--mec-sombra);
+}
+
+.fch-mec__dentes {
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.fch-mec__furo {
+  fill: var(--mec-placa);
+}
+
+/* Cada material com o contorno no tom escuro da própria cor. */
+.fch-mec__engrenagem--bronze .fch-mec__dentes {
+  fill: #b8863b;
+  stroke: #5f4219;
+}
+
+.fch-mec__engrenagem--ferro .fch-mec__dentes {
+  fill: #8d8a84;
+  stroke: #3b3935;
+}
+
+.fch-mec__engrenagem--aco .fch-mec__dentes {
+  fill: #6d7680;
+  stroke: #2b3036;
+}
+
+.fch-mec__engrenagem--peca .fch-mec__dentes {
+  fill: #d9b062;
+  stroke: #6b5122;
+}
+
+.fch-mec__engrenagem--bate .fch-mec__dentes {
+  stroke: var(--fch-ruim);
+  stroke-width: 5;
+}
+
+/*
+ * A engrenagem que assenta cresce um pouco e aparece (nada surge do nada). A propriedade scale
+ * soma com o rotate do atributo e age no espaço local, cujo 0 0 é o centro da engrenagem.
+ */
+.fch-mec__engrenagem--bronze > .fch-mec__gira,
+.fch-mec__engrenagem--peca > .fch-mec__gira {
+  transition:
+    scale 160ms var(--fch-ease-out),
+    opacity 160ms var(--fch-ease-out);
+}
+
+@starting-style {
+  .fch-mec__engrenagem--bronze > .fch-mec__gira,
+  .fch-mec__engrenagem--peca > .fch-mec__gira {
+    scale: 0.92;
+    opacity: 0.35;
+  }
+}
+
+.fch-mec__braco {
+  fill: #7a776f;
+  stroke: #3b3935;
+  stroke-width: 2;
+}
+
+.fch-mec__punho {
+  fill: #a2412f;
+  stroke: #4a1a12;
+  stroke-width: 2;
+}
+
+.fch-mec__ferrolho rect {
+  fill: #9aa1a8;
+  stroke: #2b3036;
+  stroke-width: 2;
+}
+
+.fch-mec__batente {
+  fill: #3b352e;
+  stroke: var(--mec-placa-borda);
+  stroke-width: 2;
+}
+
+.fch-mec__seta path {
+  fill: none;
+  stroke: var(--fch-latao);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.fch-mec__seta .fch-mec__ponta {
+  fill: var(--fch-latao);
+  stroke: none;
+}
+
+/* ---------------------------------------------------------------- os eixos (alvos de toque) */
+
+.fch-mec__alvo {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.fch-mec__alvo[data-ocupado] {
+  cursor: grab;
+}
+
+.fch-mec__alvo:disabled {
+  cursor: default;
+}
+
+.fch-mec__alvo:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+.fch-mec__alvo[data-acende] {
+  border-color: rgb(210 168 90 / 0.75);
+  background-color: var(--mec-brilho-do-alvo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-mec__alvo:hover:not(:disabled) {
+    border-color: rgb(210 168 90 / 0.5);
+  }
+}
+
+.fch-mec__alvo[data-bate] {
+  border-color: var(--fch-ruim);
+  animation: fch-mec-bate 300ms var(--fch-ease-out);
+}
+
+@keyframes fch-mec-bate {
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+.fch-mec__falta {
+  position: absolute;
+  max-width: 34%;
+  overflow: hidden;
+  translate: -50% 0;
+  color: var(--fch-latao);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- a bandeja */
+
+.fch-mec__bandeja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 6px;
+  border: 1px dashed var(--fch-borda);
+  border-radius: 10px;
+}
+
+.fch-mec__peca {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.03);
+  cursor: grab;
+  touch-action: none;
+  transition:
+    transform 140ms var(--fch-ease-out),
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.fch-mec__peca:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fch-mec__peca[aria-pressed='true'] {
+  border-color: var(--fch-latao);
+  background: var(--mec-brilho-do-alvo);
+  transform: translateY(-2px);
+}
+
+.fch-mec__peca:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 2px;
+}
+
+/* Pegou: o original fica apagado enquanto o fantasma segue o ponteiro. */
+.fch-mec__peca[data-arrastando] {
+  opacity: 0.4;
+}
+
+.fch-mec__peca:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.fch-mec__icone {
+  display: block;
+  height: auto;
+}
+
+.fch-mec__icone .fch-mec__cubo {
+  stroke-width: 6;
+}
+
+.fch-mec__vazia,
+.fch-mec__regra {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.82rem;
+}
+
+/* ---------------------------------------------------------------- ações e situação */
+
+.fch-mec__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fch-mec__alavanca {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fch-mec__alavanca-icone {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.fch-mec__alavanca-braco {
+  transform-box: view-box;
+  transform-origin: 10.2px 16px;
+  transition: transform 180ms var(--fch-ease-out);
+}
+
+.fch-mec__alavanca[data-puxada] .fch-mec__alavanca-braco {
+  transform: rotate(40deg);
+}
+
+.fch-mec__status {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--fch-tinta);
+  font-size: 0.9rem;
+}
+
+.fch-mec__status[data-tom='ruim'] {
+  color: var(--fch-ruim);
+}
+
+.fch-mec__status[data-tom='bom'] {
+  color: var(--fch-bom);
+}
+
+/* O fantasma do arrasto segue o ponteiro quadro a quadro (o transform é escrito direto). */
+.fch-mec__fantasma {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1001;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
+}
+
+.fch-mec__fantasma > svg {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fch-mec__alvo[data-bate] {
+    animation: none;
+  }
+
+  .fch-mec__peca[aria-pressed='true'] {
+    transform: none;
+  }
+
+  .fch-mec__alavanca-braco,
+  .fch-mec__engrenagem--bronze > .fch-mec__gira,
+  .fch-mec__engrenagem--peca > .fch-mec__gira {
+    transition: none;
+  }
+}

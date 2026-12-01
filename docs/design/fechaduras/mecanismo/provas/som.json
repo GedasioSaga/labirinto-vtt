@@ -1,0 +1,93 @@
+{
+  "nota": "Medir não é ouvir: o .wav está em docs/design/fechaduras/provas/mecanismo-jogada.wav.",
+  "meta": {
+    "lufsIntegrado": [
+      -24,
+      -16
+    ],
+    "picoMaxDbfs": -1,
+    "cortes": 0,
+    "cliques": 0
+  },
+  "jogada": {
+    "roteiro": [
+      [
+        "encaixe",
+        0.3
+      ],
+      [
+        "encaixe",
+        1.1
+      ],
+      [
+        "bate",
+        1.9
+      ],
+      [
+        "encaixe",
+        2.7
+      ],
+      [
+        "travou",
+        3.5
+      ],
+      [
+        "encaixe",
+        4.9
+      ],
+      [
+        "abriu",
+        5.7
+      ]
+    ],
+    "lufsIntegrado": -22.82,
+    "picoVerdadeiroDbtp": -1.59,
+    "picoDeAmostraDbfs": -1.59,
+    "cortes": 0,
+    "cliques": 0,
+    "saltos": 2
+  },
+  "aprovado": true,
+  "cada": {
+    "encaixe": {
+      "lufsIntegrado": -22.43,
+      "picoVerdadeiroDbtp": -2.08,
+      "picoDeAmostraDbfs": -2.08,
+      "cortes": 0,
+      "cliques": 0,
+      "saltos": 0
+    },
+    "bate": {
+      "lufsIntegrado": -20.86,
+      "picoVerdadeiroDbtp": -2.87,
+      "picoDeAmostraDbfs": -2.87,
+      "cortes": 0,
+      "cliques": 0,
+      "saltos": 1
+    },
+    "abriu": {
+      "lufsIntegrado": -26.48,
+      "picoVerdadeiroDbtp": -3.23,
+      "picoDeAmostraDbfs": -3.24,
+      "cortes": 0,
+      "cliques": 0,
+      "saltos": 1
+    },
+    "solto": {
+      "lufsIntegrado": -38.03,
+      "picoVerdadeiroDbtp": -13.68,
+      "picoDeAmostraDbfs": -13.77,
+      "cortes": 0,
+      "cliques": 0,
+      "saltos": 1
+    },
+    "travou": {
+      "lufsIntegrado": -20.15,
+      "picoVerdadeiroDbtp": -1.77,
+      "picoDeAmostraDbfs": -1.77,
+      "cortes": 0,
+      "cliques": 0,
+      "saltos": 1
+    }
+  }
+}
