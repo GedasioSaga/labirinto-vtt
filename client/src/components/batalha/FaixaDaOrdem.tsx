@@ -76,8 +76,10 @@ function equipesDaFaixa(cartas: readonly DadosDaCarta[]): { nome: string; cor: s
 }
 
 /** O estado no cabeçalho do jogador: "Sua vez", "Você joga em 2 turnos", "Você caiu". */
-function estadoDoJogador(dados: DadosDaFaixa): { texto: string; tom?: 'vez' | 'caiu' } | null {
+function estadoDoJogador(dados: DadosDaFaixa, nomeDaVez: string | undefined): { texto: string; tom?: 'vez' | 'caiu' } | null {
   if (dados.minhaVez) return { texto: 'Sua vez', tom: 'vez' }
+  // L6e (g2): a ficha dele está encantada por outro: a vez é dela, mas quem joga é o mestre (até o encanto acabar).
+  if (dados.vezDoMestre === true) return { texto: `Vez de ${nomeDaVez ?? 'sua ficha'} · o mestre comanda` }
   if (dados.depois === 'Você caiu') return { texto: dados.depois, tom: 'caiu' }
   if (dados.depois !== null) return { texto: dados.vezForaDaVista ? `${dados.depois} · vez fora da sua vista` : dados.depois }
   return dados.vezForaDaVista ? { texto: 'Vez de alguém fora da sua vista' } : null
@@ -433,10 +435,11 @@ export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil
 
   const cartaDaVez = dados.vez === null ? undefined : dados.cartas.find((carta) => carta.id === dados.vez)
   const quem = dados.minhaVez ? 'Sua vez' : cartaDaVez !== undefined ? cartaDaVez.nome : dados.vezForaDaVista ? 'Vez de alguém fora da sua vista' : 'Ninguém na vez'
-  const anuncio = dados.minhaVez ? 'Sua vez' : cartaDaVez !== undefined ? `Vez de ${cartaDaVez.nome}` : dados.vezForaDaVista ? 'Vez de alguém fora da sua vista' : ''
+  const vezDoMestre = dados.vezDoMestre === true && cartaDaVez !== undefined ? ' · o mestre comanda' : ''
+  const anuncio = dados.minhaVez ? 'Sua vez' : cartaDaVez !== undefined ? `Vez de ${cartaDaVez.nome}${vezDoMestre}` : dados.vezForaDaVista ? 'Vez de alguém fora da sua vista' : ''
   const estiloDoQuadro = cartaDaVez?.cor ? ({ '--lado': cartaDaVez.cor } as CSSProperties) : undefined
   const itensDoMenu = cartaDoMenu === undefined || menuDaCarta === undefined ? [] : menuDaCarta(cartaDoMenu)
-  const estado = doJogador ? estadoDoJogador(dados) : null
+  const estado = doJogador ? estadoDoJogador(dados, cartaDaVez?.nome) : null
   const equipes = doJogador ? equipesDaFaixa(dados.cartas) : []
   const rotuloDaVida = dados.cartas.flatMap((carta) => carta.recursos).find((recurso) => recurso.tom === 'vida')?.rotulo ?? 'HP'
   const classes = ['bt-faixa', doJogador ? 'bt-faixa--jogador' : null, className].filter(Boolean).join(' ')

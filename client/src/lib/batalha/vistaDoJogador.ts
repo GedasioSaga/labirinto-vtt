@@ -245,6 +245,11 @@ export interface EstadoParaJogador {
   minhaVez: boolean
   /** Há vez, mas é de uma carta que ele não vê: "Vez de alguém fora da sua vista". */
   vezForaDaVista: boolean
+  /**
+   * L6e (g2): a carta da vez é de ficha dele, mas encantada por outro: o mestre comanda até o prazo (`minhaVez` é `false`
+   * e o host recusa o pedido dele). A faixa diz "o mestre comanda". Ausente = não é o caso (o estado de antes, byte a byte).
+   */
+  vezDoMestre?: true
   cartas: CartaParaJogador[]
   registro: LinhaParaJogador[]
   regras: RegrasDaBatalha | null
@@ -1173,7 +1178,9 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const daVez = cartaDaVez(turnos)
   const vezVisivel = daVez !== null && visivel(daVez)
   // L6 (LAD): a vez do PJ encantado por outro não é dele (o mestre comanda até o prazo; o host recusa o pedido, `podePedirAcao`).
-  const minhaVez = daVez !== null && ctx.meusTokens.has(daVez.tokenId) && !comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens)
+  const daMinhaFicha = daVez !== null && ctx.meusTokens.has(daVez.tokenId)
+  const vezDoMestre = daMinhaFicha && comandadaPeloMestre(turnos.selos, daVez.tokenId, ctx.meusPersonagens)
+  const minhaVez = daMinhaFicha && !vezDoMestre
   const proxima = proximaCarta(turnos, caidos, visivel)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))
   const registro = registroParaJogador(cena.registro, {
@@ -1195,6 +1202,8 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
     registro,
     regras: cena.regras === null ? null : regrasParaOFio(cena.regras),
   }
+  // L6e (g2): só com a carta da vez no recorte dele (a faixa diz de quem é a vez e que o mestre a comanda).
+  if (vezDoMestre && vezVisivel) estado.vezDoMestre = true
   // F2: campo vazio não sai — o estado da F1 continua igual byte a byte (o host deduplica pelo JSON).
   if (minhaVez) estado.acoes = acoesParaJogador(cena, daVez, ctx)
   const comando = daVez === null ? null : comandoDoBando(turnos, daVez, ctx, idNoFio)

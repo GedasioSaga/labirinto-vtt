@@ -1666,7 +1666,11 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   // G1 (L2): o comando do bando, só na vez da carta de bando que saiu, com membros dela; torto recusa o estado.
   const comando = opcional(value.comando, (item) => lerComandoDoBando(item, vez, cartasLidas))
   if (comando === null) return null
+  // L6e (g2): a vez da ficha dele que o mestre comanda (encantada por outro): só `true`, com a vez na lista e sem `minhaVez`.
+  const { vezDoMestre } = value
+  if (vezDoMestre !== undefined && (vezDoMestre !== true || vez === null || minhaVez)) return null
   const estado: EstadoParaJogador = { rodada, turno: { n, m }, vez, proxima, minhaVez, vezForaDaVista, cartas: cartasLidas, registro: linhas, regras: regrasLidas, ...daF2 }
+  if (vezDoMestre === true) estado.vezDoMestre = true
   if (judge !== undefined) estado.judge = judge
   if (aparencias !== undefined) estado.aparencias = aparencias
   if (retratos !== undefined) estado.retratos = retratos

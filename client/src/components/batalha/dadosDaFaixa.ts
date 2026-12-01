@@ -209,6 +209,8 @@ export interface DadosDaFaixa {
   minhaVez: boolean
   /** Jogador: a vez é de uma carta que ele não vê. */
   vezForaDaVista: boolean
+  /** L6e (g2), jogador: a vez é de ficha dele encantada por outro, e o mestre a comanda até o prazo. */
+  vezDoMestre?: true
   /** "Depois: Bruno" (mestre) ou "Você joga em 2 turnos" (jogador); `null` = nada a dizer. */
   depois: string | null
 }
@@ -513,7 +515,7 @@ export function faixaDoJogador({ estado, fichas, personagens, sistema }: Entrada
     if (faltam !== null) depois = `Você joga em ${faltam} ${faltam === 1 ? 'turno' : 'turnos'}`
     else if (cartas.some((carta) => carta.minha && carta.caiu)) depois = 'Você caiu'
   }
-  return {
+  const faixa: DadosDaFaixa = {
     cartas,
     vez: estado.vez,
     proxima: estado.proxima,
@@ -523,6 +525,8 @@ export function faixaDoJogador({ estado, fichas, personagens, sistema }: Entrada
     vezForaDaVista: estado.vezForaDaVista,
     depois,
   }
+  if (estado.vezDoMestre === true) faixa.vezDoMestre = true
+  return faixa
 }
 
 /** O token da carta da vez que o jogador vê (o anel no mapa dele); `null` fora de batalha, sem vez ou vez fora da vista. */
