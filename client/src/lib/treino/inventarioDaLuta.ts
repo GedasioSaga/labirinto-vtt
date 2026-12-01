@@ -1,10 +1,27 @@
 import { tecnicasNoMenu, type TecnicaNoMenu } from '../batalha/acoes'
 import { lerMarca } from '../batalha/marca'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
+import type { Efeito, JeitoDoMover, MecanicaV1 } from '../batalha/mecanica/modelo'
+import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { AindaNaoFaz, CoberturaDoBalanco, FichaDeFora } from './balanceadorComum'
-import { COBERTURA_DAS_FORMAS, COBERTURA_DAS_PECAS, COBERTURA_DOS_EFEITOS, COBERTURA_DOS_USOS, type Cobertura } from './coberturaDoRobo'
+import {
+  COBERTURA_DA_ARMADILHA,
+  COBERTURA_DA_CONDICAO,
+  COBERTURA_DA_MESA,
+  COBERTURA_DA_MURALHA,
+  COBERTURA_DAS_FORMAS,
+  COBERTURA_DAS_PECAS,
+  COBERTURA_DAS_SAIDAS,
+  COBERTURA_DO_LADO_DO_EFEITO,
+  COBERTURA_DO_MOVER,
+  COBERTURA_DO_SALTO,
+  COBERTURA_DOS_BLOQUEIOS,
+  COBERTURA_DOS_EFEITOS,
+  COBERTURA_DOS_USOS,
+  type Cobertura,
+} from './coberturaDoRobo'
 import type { LutadoresDoTreino } from './mesaEmMemoria'
 import { NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from './opcoesDoRobo'
 import { motivoDoPulo, opcoesDaTecnica, porQueNuncaSai, usoDoItemNoRobo } from './robo'
@@ -41,17 +58,69 @@ export interface InventarioDaLuta {
   aindaNao: readonly AindaNaoFaz[]
 }
 
-/** As linhas do registro que a técnica usa (o uso, a forma do alvo, os efeitos e as peças). */
+/**
+ * As linhas do registro que a técnica usa (o uso, a forma do alvo, os efeitos e as peças). B10 (Q1 e a sobra 1 da B4): e as
+ * das opções de cada peça (o jeito do Mover, a Muralha, a armadilha, os saltos, o dissipar puro) e as da condição criada que
+ * a técnica põe (as peças, os bloqueios e as saídas dela).
+ */
 function coberturasDaTecnica(tecnica: TecnicaNoMenu): Cobertura[] {
   const mecanica = pecasDoCartao(tecnica.cartao)
   if (mecanica === null) return []
+  const salta = mecanica.dano?.segundoGolpe?.salta
   return [
     COBERTURA_DOS_USOS[mecanica.uso ?? 'ativa'],
     COBERTURA_DAS_FORMAS[mecanica.alvo.forma.tipo],
-    ...mecanica.efeitos.map((efeito) => COBERTURA_DOS_EFEITOS[efeito.tipo]),
+    ...mecanica.efeitos.flatMap((efeito) => coberturasDoEfeito(efeito, mecanica)),
     ...(mecanica.pecas ?? []).map((peca) => COBERTURA_DAS_PECAS[peca.tipo]),
+    ...(salta === undefined ? [] : [COBERTURA_DO_SALTO.salta, ...(salta.paraSeErrar === true ? [COBERTURA_DO_SALTO.paraSeErrar] : []), ...(salta.escolhe === true ? [COBERTURA_DO_SALTO.escolhe] : [])]),
   ]
 }
+
+/** B10: as linhas de um efeito, com as das opções dele. */
+function coberturasDoEfeito(efeito: Efeito, mecanica: MecanicaV1): Cobertura[] {
+  switch (efeito.tipo) {
+    case 'tirarSelos':
+      // O dissipar puro (sem dano, só tira condições do inimigo) tem a linha dele no lado do efeito.
+      return [mecanica.dano === undefined && efeito.lado === 'inimigos' ? COBERTURA_DO_LADO_DO_EFEITO.dissipaSemDano : COBERTURA_DOS_EFEITOS.tirarSelos]
+    case 'mover':
+      return [COBERTURA_DOS_EFEITOS.mover, COBERTURA_DO_MOVER[jeitoDoMover(efeito, mecanica)]]
+    case 'zona': {
+      const { bloqueia, armadilha } = efeito
+      const muralha = bloqueia === undefined ? [] : [COBERTURA_DA_MURALHA[bloqueia], COBERTURA_DA_MURALHA.ergue]
+      const deArmadilha = armadilha === undefined ? [] : [COBERTURA_DA_ARMADILHA.dispara, COBERTURA_DA_ARMADILHA.poe, ...(armadilha.escondida === true ? [COBERTURA_DA_ARMADILHA.escondida] : [])]
+      return [COBERTURA_DOS_EFEITOS.zona, ...muralha, ...deArmadilha]
+    }
+    case 'selo':
+      return [COBERTURA_DOS_EFEITOS.selo, ...(efeito.propria === undefined ? [] : coberturasDaCondicao(efeito.propria))]
+    default:
+      return [COBERTURA_DOS_EFEITOS[efeito.tipo]]
+  }
+}
+
+/** B10: o jeito do Mover (a linha de `COBERTURA_DO_MOVER`), pela mesma leitura das peças do motor. */
+function jeitoDoMover(mover: Extract<Efeito, { tipo: 'mover' }>, mecanica: MecanicaV1): JeitoDoMover {
+  if (mover.ate !== undefined) return mover.ate
+  if (mover.de === 'centro') return 'centro'
+  if (mover.quem === 'quemUsa') return mover.rumo === 'perto' ? 'anda' : 'recua'
+  if (mecanica.alvo.quem === 'aliados') return 'emAliado'
+  return mover.rumo === 'perto' ? 'puxa' : 'empurra'
+}
+
+/** B10 (sobra 1 da B4): as linhas da condição criada na técnica: as peças, os itens do bloqueio e as saídas. */
+function coberturasDaCondicao(condicao: CondicaoNaHabilidade): Cobertura[] {
+  const bloqueios = Object.entries(COBERTURA_DOS_BLOQUEIOS)
+  return [
+    ...condicao.pecas.flatMap((peca) => [COBERTURA_DA_CONDICAO[peca.tipo], ...(peca.tipo === 'bloqueio' ? bloqueios.filter(([item]) => item in peca.itens).map(([, cobertura]) => cobertura) : [])]),
+    ...condicao.saidas.map((saida) => COBERTURA_DAS_SAIDAS[saida.tipo]),
+  ]
+}
+
+/**
+ * B10 (sobra 1 da B4): as linhas da mesa do teste que mudam a luta e o robô não faz (a luz e a escuridão), ditas uma vez por
+ * balanço, com onde = a mesa. As outras da mesa que pulam são do mestre ou da aventura (trocar equipe, foto do token).
+ */
+const DA_MESA_QUE_PESA: readonly Cobertura[] = [COBERTURA_DA_MESA.naLuz]
+const ONDE_NA_MESA = 'a mesa da luta de teste'
 
 function temInvocacao(tecnica: TecnicaNoMenu): boolean {
   return (pecasDoCartao(tecnica.cartao)?.pecas ?? []).some((peca) => peca.tipo === 'invocacao')
@@ -134,6 +203,11 @@ export function inventarioDaLuta(lutadores: LutadoresDoTreino, sistema: SistemaD
     if (copia === undefined) continue
     const lidas = sistema === null ? { puladas: [], usaveis: [] } : lerAFicha(copia, sistema, aindaNao, esperta)
     fichas.set(vaga.origem, { origem: vaga.origem, nome: copia.nome, vagas: [vaga.id], ...lidas })
+  }
+  if (fichas.size > 0) {
+    for (const cobertura of DA_MESA_QUE_PESA) {
+      if (cobertura.como === 'pula') aindaNao.set(cobertura.motivo, new Set([...(aindaNao.get(cobertura.motivo) ?? []), ONDE_NA_MESA]))
+    }
   }
   return { fichas: [...fichas.values()], aindaNao: [...aindaNao].map(([motivo, onde]) => ({ motivo, onde: [...onde] })) }
 }
