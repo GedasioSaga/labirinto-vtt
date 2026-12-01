@@ -2436,7 +2436,11 @@ function PixiCanvasDoContexto({
         // Grade hexagonal e imagem exportada: sem casas (a mira só diz o número).
         const miras = exportScene !== null || map.gridShape === 'hex' || !batalhaLigadaRef.current ? [] : mirasParaDesenhar(useMiraNoMapa.getState())
         alcanceDoGolpe.desenhar(miras, camera.scale)
-        alcanceDaBatalha.desenhar(alcanceDoGolpe.temMira() ? null : ultimasCasas, map.grid, camera.scale)
+        const casasDoAlcance = alcanceDoGolpe.temMira() ? null : ultimasCasas
+        alcanceDaBatalha.desenhar(casasDoAlcance, map.grid, camera.scale)
+        // L7 (MUR): as casas do alcance de andar desenhado ("col,row" por espaço; vazio = nenhum), para a jornada conferir a Muralha.
+        const textoDoAlcance = casasDoAlcance === null ? '' : casasDoAlcance.map((casa) => `${casa.col},${casa.row}`).join(' ')
+        if (app.canvas.dataset.alcanceDeAndar !== textoDoAlcance) app.canvas.dataset.alcanceDeAndar = textoDoAlcance
         // D9: o raio das auras, pelos selos da batalha da cena aberta (a imagem exportada e a grade hexagonal saem sem).
         const selosDaCena = useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.selos
         aurasDaBatalha.desenhar(exportScene !== null || map.gridShape === 'hex' ? [] : aurasNoMapa(selosDaCena, map.tokens, map.grid, useCondicoesPropriasStore.getState().catalogo), camera.scale)

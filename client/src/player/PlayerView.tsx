@@ -1872,7 +1872,11 @@ function desenharChaoDaBatalha(scene: Scene): void {
   const escala = scene.camera.scale
   // Fase E: com golpe na mira, as casas dele no chão e o alcance de andar some (como no protótipo); hexagonal, sem casas.
   scene.alcanceDoGolpe.desenhar(chao === null || chao.map.gridShape === 'hex' ? [] : mirasParaDesenhar(useMiraNoMapa.getState()), escala)
-  scene.alcance.desenhar(scene.alcanceDoGolpe.temMira() ? null : (chao?.casas ?? null), chao?.map.grid ?? 0, escala)
+  const casasDoAlcance = scene.alcanceDoGolpe.temMira() ? null : (chao?.casas ?? null)
+  scene.alcance.desenhar(casasDoAlcance, chao?.map.grid ?? 0, escala)
+  // L7 (MUR): as casas do alcance de andar desenhado ("col,row" por espaço; vazio = nenhum), para a jornada conferir a Muralha.
+  const textoDoAlcance = casasDoAlcance === null ? '' : casasDoAlcance.map((casa) => `${casa.col},${casa.row}`).join(' ')
+  if (scene.app.canvas.dataset.alcanceDeAndar !== textoDoAlcance) scene.app.canvas.dataset.alcanceDeAndar = textoDoAlcance
   scene.fios.desenhar(
     chao?.campo?.fios ?? null,
     (tokenId) => {
