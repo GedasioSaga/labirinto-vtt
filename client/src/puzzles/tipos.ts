@@ -1551,6 +1551,7 @@ export type MotivoDaRecusa =
   | 'sem_a_peca'
   | 'sem_folego'
   | 'porta_destrancada'
+  | 'atributo_nao_confere'
 
 /** O texto que o jogador lê na recusa (os do v2 e do v1). */
 export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
@@ -1587,6 +1588,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   sem_a_peca: 'Falta uma peça no mecanismo. Ache-a e tente de novo.',
   sem_folego: 'Você ainda está sem fôlego. Espere um pouco.',
   porta_destrancada: 'Esta porta já está destrancada.',
+  atributo_nao_confere: 'O atributo da sua ficha mudou durante a tentativa. Feche e tente de novo.',
   partida_parada: 'A partida parou: o Recomeçar põe o tabuleiro como estava.',
   tabuleiro_no_comeco: 'O tabuleiro já está como começou: não há o que recomeçar.',
 }

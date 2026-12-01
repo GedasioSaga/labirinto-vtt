@@ -9860,6 +9860,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       fichas,
       paradas: seen.nearTokens.length > 0 && fichas.length === 0,
       personagens: personagensDoMundo(world),
+      // A ausência de sistema é caso do domínio (aventura sem sistema): aí nenhum atributo ajuda.
+      atributosDoSistema: world.rpg?.sistema?.atributos ?? [],
       jogada,
       nomeDoJogador,
       agora: now(),

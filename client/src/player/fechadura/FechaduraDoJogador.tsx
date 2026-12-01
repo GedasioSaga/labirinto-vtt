@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { distanceToWall, tokenReachesDoor } from '../../lib/doorReach'
-import { atributoQueAjuda, valorNaFicha } from '../../lib/fechaduras/atributo'
+import { ajudaDaFicha, alargarDoAtributo, type AjudaDoAtributo } from '../../lib/fechaduras/atributo'
 import { vagaDoItem } from '../../lib/fechaduras/lockPick'
 import type { Fechadura, JogadaNaFechadura } from '../../lib/fechaduras/tipos'
 import type { Personagem } from '../../lib/personagem'
@@ -57,6 +57,8 @@ interface Tentativa extends PortaComFechadura {
   respostaVista: number
   /** O que foi ao host por último: o fim, ou uma tentativa de senha (aí "não abriu" volta ao jogo com o aviso). */
   ultima: 'fim' | 'senha'
+  /** A ajuda do atributo tirada ao abrir (e no "Tentar de novo"): a tela joga com ela e o "venceu" a leva ao host. */
+  ajuda: AjudaDoAtributo | null
 }
 
 interface FechaduraDoJogadorProps {
@@ -77,9 +79,8 @@ export function fichaNaFechadura(
   token: Pick<Token, 'mochila'> | undefined,
   ficha: Pick<Personagem, 'atributos' | 'modificadoresDosAtributos' | 'mochila'> | null,
   atributosDoSistema: readonly AtributoDoSistema[],
-): { atributo: number | null; temAPeca: boolean | null } {
-  const nome = atributoQueAjuda(fechadura)
-  const atributo = nome === null || ficha === null ? null : valorNaFicha(nome, ficha, atributosDoSistema)
+): { atributo: AjudaDoAtributo | null; temAPeca: boolean | null } {
+  const atributo = ficha === null ? null : ajudaDaFicha(fechadura, ficha, atributosDoSistema)
   const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
   // A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`).
   const temAPeca = peca === undefined || (token === undefined && ficha === null) ? null : vagaDoItem(mochilaQueConta(token ?? {}, ficha), peca) !== undefined
@@ -117,8 +118,11 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
     return () => window.clearTimeout(relogio)
   }, [conferindo])
 
+  const ajudaAgora = (porta: PortaComFechadura): AjudaDoAtributo | null =>
+    fichaNaFechadura(porta.fechadura, map.tokens.find((t) => t.id === porta.tokenId), fichaDoToken(porta.tokenId), atributosDoSistema).atributo
+
   const abrir = (porta: PortaComFechadura) => {
-    setTentativa({ ...porta, semente: sementeNova(), estado: { fase: 'jogando' }, aviso: null, respostaVista: resposta?.id ?? 0, ultima: 'fim' })
+    setTentativa({ ...porta, semente: sementeNova(), estado: { fase: 'jogando' }, aviso: null, respostaVista: resposta?.id ?? 0, ultima: 'fim', ajuda: ajudaAgora(porta) })
     onJogar(porta.wallId, porta.tokenId, null)
   }
 
@@ -129,11 +133,15 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
     },
     [tentativa, onJogar],
   )
-  const aoTerminar = useCallback((fim: FimDaTela) => enviar({ resultado: fim.tipo }), [enviar])
+  const alargarUsado = tentativa === null ? 0 : alargarDoAtributo(tentativa.ajuda)
+  const aoTerminar = useCallback(
+    (fim: FimDaTela) => enviar(fim.tipo === 'falhou' ? { resultado: 'falhou' } : alargarUsado > 0 ? { resultado: 'venceu', alargar: alargarUsado } : { resultado: 'venceu' }),
+    [enviar, alargarUsado],
+  )
   const aoTentarSenha = useCallback((senha: string) => enviar({ resultado: 'senha', senha }), [enviar])
   const aoTentarDeNovo = useCallback(() => {
     if (tentativa === null) return
-    setTentativa({ ...tentativa, semente: sementeNova(), estado: { fase: 'jogando' }, aviso: null })
+    setTentativa({ ...tentativa, semente: sementeNova(), estado: { fase: 'jogando' }, aviso: null, ajuda: ajudaAgora(tentativa) })
     onJogar(tentativa.wallId, tentativa.tokenId, null)
   }, [tentativa, onJogar])
   const aoFechar = useCallback(() => {
@@ -159,7 +167,7 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
           aoTentarSenha={aoTentarSenha}
           aoTentarDeNovo={aoTentarDeNovo}
           aoFechar={aoFechar}
-          atributo={daFicha?.atributo ?? null}
+          atributo={tentativa.ajuda}
           temAPeca={daFicha?.temAPeca ?? null}
         />
       )}

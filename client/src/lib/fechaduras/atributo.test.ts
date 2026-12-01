@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { criarPartida as partidaDoCofre, CONFIG_DO_COFRE } from '../../fechaduras/cofre/logica'
 import type { AtributoDoSistema } from '../sistemaDeRpg'
-import { alargarDoAtributo, atributoQueAjuda, valorNaFicha } from './atributo'
+import { alargarDoAtributo, alargarDoValor, atributoQueAjuda, valorNaFicha } from './atributo'
 import { fechaduraLida, fechaduraParaOJogador } from './fechadura'
 
 const SISTEMA: readonly AtributoDoSistema[] = [
@@ -29,10 +29,10 @@ describe('o atributo que ajuda na fechadura', () => {
     expect(valorNaFicha('Sorte', ficha, SISTEMA)).toBeNull()
   })
 
-  it('1 ponto = 1% a mais; sem ficha ou negativo não alarga', () => {
+  it('sem tabela de rank, 1 ponto = 1% a mais; sem ficha ou negativo não alarga', () => {
     expect(alargarDoAtributo(null)).toBe(0)
-    expect(alargarDoAtributo(-4)).toBe(0)
-    expect(alargarDoAtributo(12)).toBeCloseTo(0.12)
+    expect(alargarDoValor(-4, null)).toBe(0)
+    expect(alargarDoValor(12, null)).toBeCloseTo(0.12)
   })
 
   it('a porta guarda o nome ou o desligado, vai ao jogador e volta do disco igual', () => {

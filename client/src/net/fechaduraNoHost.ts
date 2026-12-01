@@ -1,3 +1,5 @@
+import { ajudaDaFicha, alargarDoAtributo } from '../lib/fechaduras/atributo'
+import type { AtributoDoSistema } from '../lib/sistemaDeRpg'
 import { duracaoFalada, fechaduraEmDia, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
 import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
 import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
@@ -30,6 +32,8 @@ export interface PedidoNaFechadura {
   /** Havia ficha dele encostada, mas todas paradas. */
   paradas: boolean
   personagens: readonly Personagem[]
+  /** Os atributos do sistema da aventura (vazio = sem sistema): o host refaz a conta do atributo que ajuda. */
+  atributosDoSistema: readonly AtributoDoSistema[]
   /** `null` = ele abriu o minigame (o host recusa cedo o que já se sabe). */
   jogada: JogadaNaFechadura | null
   nomeDoJogador: string
@@ -86,6 +90,20 @@ function recusaDeEntrada(p: PedidoNaFechadura, fechadura: Fechadura, mochila: re
   return null
 }
 
+/** A folga da conta em ponto flutuante: o mesmo alargar feito na tela e no host. */
+const FOLGA_DO_ALARGAR = 1e-6
+
+/**
+ * O alargar que a tela usou cabe no que a ficha dá, pela mesma conta
+ * (`ajudaDaFicha`)? Menos é sempre aceito (a tela tirou a ajuda ao abrir, e a
+ * ficha pode ter crescido); mais, não: era confiar na tela (G3, item 5).
+ */
+function alargarConfere(fechadura: Fechadura, ficha: Personagem | null, atributosDoSistema: readonly AtributoDoSistema[], usado: number | undefined): boolean {
+  if (usado === undefined) return true
+  const daFicha = ficha === null ? 0 : alargarDoAtributo(ajudaDaFicha(fechadura, ficha, atributosDoSistema))
+  return usado <= daFicha + FOLGA_DO_ALARGAR
+}
+
 export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
   if (!p.door.locked) return { ok: false, motivo: 'porta_destrancada' }
   if (p.door.fechadura === undefined) return { ok: false, motivo: 'indisponivel' }
@@ -106,6 +124,7 @@ export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
     case 'senha':
       return senhaConfere(fechadura, jogada.senha) ? abriu(p, fechadura, por, {}) : senhaErrada(p, fechadura, por)
     case 'venceu': {
+      if (!alargarConfere(fechadura, ficha, p.atributosDoSistema, jogada.alargar)) return { ok: false, motivo: 'atributo_nao_confere' }
       const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
       if (peca === undefined) return abriu(p, fechadura, por, {})
       if (vagaDoItem(mochila, peca) === undefined) return { ok: false, motivo: 'sem_a_peca' }

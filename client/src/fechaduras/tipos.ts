@@ -1,4 +1,5 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
+import type { AjudaDoAtributo } from '../lib/fechaduras/atributo'
 import type { MetaDeDificuldade, PartidaDoRobo, RoboDeGente } from '../lib/fechaduras/roboDeGente'
 import type { DificuldadeDaFechadura, Fechadura, TipoDeFechadura } from '../lib/fechaduras/tipos'
 
@@ -31,11 +32,12 @@ export interface PropsDaTela {
   aoTentarSenha: (tentativa: string) => void
   aviso: AvisoNaTela | null
   /**
-   * O valor do atributo que ajuda (`lib/fechaduras/atributo.ts`) na ficha de
-   * quem joga; a tela passa o `alargarDoAtributo` à lógica. `null` = nenhum
-   * (o "Testar" do mestre, a porta sem atributo, a ficha sem ele).
+   * A ajuda do atributo (`lib/fechaduras/atributo.ts`) na ficha de quem joga,
+   * tirada ao abrir a tentativa; a tela passa o `alargarDoAtributo` à lógica,
+   * e o mesmo alargar vai ao host no "venceu". `null` = nenhuma (o "Testar"
+   * do mestre, a porta sem atributo, a ficha sem ele).
    */
-  atributo: number | null
+  atributo: AjudaDoAtributo | null
   /** Mecanismo com peça que falta: a ficha de quem joga tem a peça na mochila? `null` = não falta peça, ou não se sabe (o "Testar" do mestre). */
   temAPeca: boolean | null
 }

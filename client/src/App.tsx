@@ -38,6 +38,7 @@ import { useTelaDaMesa } from './batalhaJanela/telaDaMesa'
 import { iniciarMesaDaBatalha } from './batalhaJanela/controleDaJanela'
 import { mesaDaAventura } from './stores/mesaDaAventura'
 import { mundoComAsCondicoesCriadas, seguirAPastaDasCondicoes } from './stores/condicoesPropriasStore'
+import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -2223,6 +2224,9 @@ function App() {
   // A lista de condições criadas mora na pasta aberta (`condicoes.json`): segue a pasta a cada abertura.
   // Só no app (Tauri): no navegador não há disco, e a lista fica neste computador.
   useEffect(() => (isTauri() ? seguirAPastaDasCondicoes() : undefined), [])
+
+  // Fechaduras (G3): as tentativas da página Jogos moram na pasta da aventura; fechar o app não as apaga. Só no app (Tauri).
+  useEffect(() => (isTauri() ? seguirAPastaDasTentativas(reportFileError) : undefined), [])
 
   // Entrou no editor por outro caminho (mapa novo ou aberto) com a oferta de
   // "Recuperar" ainda sem resposta: ela NÃO some mais — a cópia fica guardada

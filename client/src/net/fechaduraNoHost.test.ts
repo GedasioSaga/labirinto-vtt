@@ -19,7 +19,7 @@ function porta(fechadura: Fechadura, locked = true): DoorState {
 }
 
 function pedido(fechadura: Fechadura, jogada: JogadaNaFechadura | null, extra: Partial<PedidoNaFechadura> = {}): PedidoNaFechadura {
-  return { wallId: WALL, door: porta(fechadura), fichas: [ficha()], paradas: false, personagens: [], jogada, nomeDoJogador: 'Bia', agora: 1000, sorteio: 0.5, ...extra }
+  return { wallId: WALL, door: porta(fechadura), fichas: [ficha()], paradas: false, personagens: [], atributosDoSistema: [], jogada, nomeDoJogador: 'Bia', agora: 1000, sorteio: 0.5, ...extra }
 }
 
 const LOCK_PICK: CarriedItem = { id: 'v1', nome: 'lock PICK ', quantidade: 2 }

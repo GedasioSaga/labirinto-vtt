@@ -75,7 +75,11 @@ export interface Fechadura {
 }
 
 /** O que a tela do jogador manda ao host no fim (ou a cada tentativa da Senha). */
-export type JogadaNaFechadura = { resultado: 'venceu' } | { resultado: 'falhou' } | { resultado: 'senha'; senha: string }
+export type JogadaNaFechadura =
+  /** `alargar`: a fração a mais que a tela usou (`lib/fechaduras/atributo.ts`); o host confere com a ficha dele. Ausente = nenhuma. */
+  | { resultado: 'venceu'; alargar?: number }
+  | { resultado: 'falhou' }
+  | { resultado: 'senha'; senha: string }
 
 // ------------------------------------------------------------------ tetos (do disco e do fio)
 

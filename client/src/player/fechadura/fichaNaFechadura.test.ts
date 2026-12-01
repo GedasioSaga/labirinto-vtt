@@ -18,7 +18,7 @@ function ficha(parcial: Partial<FichaLida>): FichaLida {
 describe('o que a ficha que tenta traz à tela da fechadura', () => {
   it('Arrombar: a Força da ficha (base + modificador); sem ficha ou sem sistema = nenhum', () => {
     const forte = ficha({ atributos: { for: 15 }, modificadoresDosAtributos: { for: 2 } })
-    expect(fichaNaFechadura({ tipo: 'arrombar', dificuldade: 'normal' }, { mochila: [] }, forte, SISTEMA)).toEqual({ atributo: 17, temAPeca: null })
+    expect(fichaNaFechadura({ tipo: 'arrombar', dificuldade: 'normal' }, { mochila: [] }, forte, SISTEMA)).toEqual({ atributo: { nome: 'Força', valor: 17, rank: null, alargar: 0.17 }, temAPeca: null })
     expect(fichaNaFechadura({ tipo: 'arrombar', dificuldade: 'normal' }, { mochila: [] }, null, SISTEMA).atributo).toBeNull()
     expect(fichaNaFechadura({ tipo: 'arrombar', dificuldade: 'normal' }, { mochila: [] }, forte, []).atributo).toBeNull()
     expect(fichaNaFechadura({ tipo: 'arrombar', dificuldade: 'normal', atributo: false }, { mochila: [] }, forte, SISTEMA).atributo).toBeNull()

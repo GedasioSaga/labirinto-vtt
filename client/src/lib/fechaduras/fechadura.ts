@@ -177,8 +177,11 @@ export function tentativasQueSobram(fechadura: Fechadura): number | null {
 export function jogadaLida(value: unknown): JogadaNaFechadura | null {
   if (!isRecord(value)) return null
   switch (value.resultado) {
-    case 'venceu':
-      return { resultado: 'venceu' }
+    case 'venceu': {
+      // O alargar torto (texto, NaN, negativo) não vira nada: o host confere o que sobra com a ficha.
+      const alargar = typeof value.alargar === 'number' && Number.isFinite(value.alargar) && value.alargar > 0 ? value.alargar : null
+      return alargar === null ? { resultado: 'venceu' } : { resultado: 'venceu', alargar }
+    }
     case 'falhou':
       return { resultado: 'falhou' }
     case 'senha': {

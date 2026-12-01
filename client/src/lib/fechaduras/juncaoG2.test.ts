@@ -17,7 +17,7 @@ const ficha: Token = { id: 'tok-ana', characterId: null, name: 'Ana', x: 0, y: 0
 
 function pedido(fechadura: Fechadura, jogada: JogadaNaFechadura | null, agora: number): PedidoNaFechadura {
   const door: DoorState = { open: false, locked: true, kind: 'normal', fechadura }
-  return { wallId: WALL, door, fichas: [ficha], paradas: false, personagens: [], jogada, nomeDoJogador: 'Bia', agora, sorteio: 0.5 }
+  return { wallId: WALL, door, fichas: [ficha], paradas: false, personagens: [], atributosDoSistema: [], jogada, nomeDoJogador: 'Bia', agora, sorteio: 0.5 }
 }
 
 function fechaduraDepois(r: ReturnType<typeof agirNaFechadura>): Fechadura {

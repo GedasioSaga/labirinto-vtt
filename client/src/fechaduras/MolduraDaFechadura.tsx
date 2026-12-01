@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { NOME_DA_DIFICULDADE, type Fechadura } from '../lib/fechaduras/tipos'
-import { alargarDoAtributo, atributoQueAjuda, TETO_DO_ALARGAR } from '../lib/fechaduras/atributo'
+import type { AjudaDoAtributo } from '../lib/fechaduras/atributo'
 import { REGISTRO_DAS_FECHADURAS } from './registro'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from './tipos'
 import './moldura.css'
@@ -25,19 +25,20 @@ export interface MolduraDaFechaduraProps {
   aoTentarDeNovo: () => void
   /** Desistir no meio ou fechar no fim. */
   aoFechar: () => void
-  /** O valor do atributo que ajuda, na ficha de quem joga (`PropsDaTela.atributo`). Ausente = nenhum (o "Testar" do mestre). */
-  atributo?: number | null
+  /** A ajuda do atributo, na ficha de quem joga (`PropsDaTela.atributo`). Ausente = nenhuma (o "Testar" do mestre). */
+  atributo?: AjudaDoAtributo | null
   /** Mecanismo: a ficha tem a peça que falta (`PropsDaTela.temAPeca`). Ausente = não se sabe. */
   temAPeca?: boolean | null
 }
 
-/** "Força 12: zona 12% maior." O que o atributo da ficha faz nesta tentativa; `null` = nada a dizer. */
-function linhaDaAjuda(fechadura: Fechadura, valor: number | null): string | null {
-  const nome = atributoQueAjuda(fechadura)
-  const alargar = Math.min(TETO_DO_ALARGAR, alargarDoAtributo(valor))
-  if (nome === null || valor === null || alargar === 0) return null
+/** "Força 12: zona 12% maior.", "Força 160 (R4): zona 10% maior." O que o atributo da ficha faz nesta tentativa; `null` = nada a dizer. */
+function linhaDaAjuda(fechadura: Fechadura, ajuda: AjudaDoAtributo | null): string | null {
+  if (ajuda === null || ajuda.alargar === 0) return null
   const oQue = fechadura.tipo === 'arrombar' ? 'zona' : 'janela'
-  return `${nome} ${valor}: ${oQue} ${Math.round(alargar * 100)}% maior.`
+  const rank = ajuda.rank === null ? '' : ` (R${ajuda.rank})`
+  // Uma casa decimal só quando há (2,5%): a vírgula do português.
+  const porcento = String(Math.round(ajuda.alargar * 1000) / 10).replace('.', ',')
+  return `${ajuda.nome} ${ajuda.valor}${rank}: ${oQue} ${porcento}% maior.`
 }
 
 const CONSULTA_DO_MOVIMENTO = '(prefers-reduced-motion: reduce)'
