@@ -1,0 +1,167 @@
+/*
+ * A PEÇA QUE FALTA NO MECANISMO, NA LISTA (EscolhaDaPeca.tsx): a grade de
+ * miniaturas no mesmo material do grimório (campo escuro, filete de 1 px,
+ * latão para a escolhida), e a peça escolhida por extenso embaixo.
+ */
+
+.lb-escolha-da-peca {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-escolha-da-peca__rotulo {
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-escolha-da-peca__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+/* O título de cada parte ocupa a linha inteira da grade. */
+.lb-escolha-da-peca__grupo {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  font: 500 var(--lb-font-size-xs)/1.2 var(--lb-font-utility);
+  letter-spacing: var(--lb-font-tracking-wide);
+  text-transform: uppercase;
+  color: var(--lb-color-parchment-faint);
+}
+
+.lb-peca-mec {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-gr-campo);
+  color: var(--lb-color-parchment-dim);
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) ease,
+    background-color var(--lb-motion-fast) ease,
+    transform var(--lb-motion-fast) var(--lb-gr-ease-out),
+    opacity var(--lb-motion-fast) ease;
+}
+
+.lb-peca-mec img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lb-peca-mec__inicial {
+  font: 600 var(--lb-font-size-lg)/1 var(--lb-font-utility);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-peca-mec:hover:not(:disabled) {
+    background: var(--lb-gr-hover-forte);
+    border-color: var(--lb-gr-filete-latao);
+  }
+}
+
+.lb-peca-mec:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.lb-peca-mec:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-peca-mec[aria-pressed='true'] {
+  border-color: var(--lb-color-brass);
+  background: var(--lb-color-brass-soft);
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass);
+}
+
+.lb-peca-mec[aria-pressed='true']:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--lb-color-brass), var(--lb-shadow-focus);
+}
+
+/* A pronta que ainda não está no Acervo: o mesmo cartão, só o filete tracejado (entra ao escolher). */
+.lb-peca-mec.is-fora:not([aria-pressed='true']) {
+  border-style: dashed;
+}
+
+.lb-peca-mec:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Pondo no Acervo: a própria peça pulsa de leve até o desenho virar item. */
+.lb-peca-mec[aria-busy='true'] {
+  opacity: 1;
+  animation: lb-peca-mec-pondo 900ms ease-in-out infinite alternate;
+}
+
+@keyframes lb-peca-mec-pondo {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-peca-mec {
+    transition: border-color var(--lb-motion-fast) ease, background-color var(--lb-motion-fast) ease;
+  }
+  .lb-peca-mec:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.lb-escolha-da-peca__escolhida {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--lb-gr-filete);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-gr-cartao);
+}
+
+.lb-escolha-da-peca__desenho {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.lb-escolha-da-peca__desenho img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lb-escolha-da-peca__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.4;
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-escolha-da-peca__texto strong {
+  font-weight: 500;
+  font-size: var(--lb-font-size-md);
+  color: var(--lb-color-parchment);
+  overflow-wrap: anywhere;
+}
+
+.lb-escolha-da-peca__onde {
+  color: var(--lb-color-parchment-faint);
+}

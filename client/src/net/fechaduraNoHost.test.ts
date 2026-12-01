@@ -85,6 +85,16 @@ describe('agirNaFechadura', () => {
     expect(r.ok && r.tipo === 'abriu' ? [r.aplicado.abrirPorta, r.aplicado.mochilasDosBonecos] : null).toEqual([WALL, [{ tokenId: 'tok-ana', mochila: [] }]])
   })
 
+  it('Mecanismo com a peça da lista: confere pelo item do Acervo e não pelo nome, e tira uma da pilha', () => {
+    const mecanismo: Fechadura = { tipo: 'mecanismo', dificuldade: 'normal', peca: 'Mola de aço', pecaItemId: 'item_peca_mec-mola' }
+    // O mesmo nome, mas outro item (escrito à mão): não serve.
+    expect(agirNaFechadura(pedido(mecanismo, { resultado: 'venceu' }, { fichas: [ficha([{ id: 'v1', nome: 'Mola de aço' }])] }))).toEqual({ ok: false, motivo: 'sem_a_peca' })
+    // O item da lista, renomeado pelo mestre no Acervo depois: serve.
+    const mola: CarriedItem = { id: 'v2', itemId: 'item_peca_mec-mola', nome: 'Mola velha', quantidade: 2 }
+    const r = agirNaFechadura(pedido(mecanismo, { resultado: 'venceu' }, { fichas: [ficha([mola])] }))
+    expect(r.ok && r.tipo === 'abriu' ? r.aplicado.mochilasDosBonecos : null).toEqual([{ tokenId: 'tok-ana', mochila: [{ ...mola, quantidade: 1 }] }])
+  })
+
   it('recusa longe, parada e porta já destrancada', () => {
     const cofre: Fechadura = { tipo: 'cofre', dificuldade: 'facil' }
     expect(agirNaFechadura(pedido(cofre, null, { fichas: [] }))).toEqual({ ok: false, motivo: 'longe' })

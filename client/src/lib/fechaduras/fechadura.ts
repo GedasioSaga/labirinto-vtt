@@ -1,4 +1,5 @@
 import type { DoorState } from '../../types/map'
+import { ehRefDeMidia } from '../midia'
 import { combinacaoConfere, LOCK_ANSWER_MAX_LENGTH } from '../pinLock'
 import {
   ATRIBUTO_MAX,
@@ -13,6 +14,7 @@ import {
   DIFICULDADES_DA_FECHADURA,
   ERROS_MAX,
   ID_DA_BATALHA_MAX,
+  ID_DO_ITEM_DA_PECA_MAX,
   NOME_DA_PECA_MAX,
   ONDE_ESTA_A_PECA_MAX,
   SENHA_MAX,
@@ -82,7 +84,13 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
   const erros = inteiroLido(value.erros, 1, ERROS_MAX)
   if (erros !== undefined) lida.erros = erros
   const peca = textoLido(value.peca, NOME_DA_PECA_MAX)
-  if (peca !== undefined) lida.peca = peca
+  if (peca !== undefined) {
+    lida.peca = peca
+    // O item e a imagem da peça só valem junto do nome: sem `peca`, não falta peça nenhuma.
+    const pecaItemId = textoLido(value.pecaItemId, ID_DO_ITEM_DA_PECA_MAX)
+    if (pecaItemId !== undefined) lida.pecaItemId = pecaItemId
+    if (ehRefDeMidia(value.pecaImagem)) lida.pecaImagem = value.pecaImagem
+  }
   const onde = textoLido(value.ondeEstaAPeca, ONDE_ESTA_A_PECA_MAX)
   if (onde !== undefined) lida.ondeEstaAPeca = onde
   if (value.barulho === false) lida.barulho = false

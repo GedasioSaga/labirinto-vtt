@@ -13,10 +13,11 @@
  * Puro: sem React, sem disco. Arte do app, nunca texto de usuário: pode ir
  * para `src` de `<img>` como dado SVG.
  */
-import type { IdDaChave, IdDaMetade, IdDaPecaDeEncaixe, IdDaPecaDesenhada, TipoDaPecaDesenhada } from '../tipos'
+import type { IdDaChave, IdDaMetade, IdDaPecaDeEncaixe, IdDaPecaDeMecanismo, IdDaPecaDesenhada, TipoDaPecaDesenhada } from '../tipos'
 import { ARTE_DAS_CHAVES } from './chaves'
 import { ARTE_DAS_METADES, PARES_DE_METADES } from './metades'
 import { ARTE_DAS_PECAS_DE_ENCAIXE } from './pecasDeEncaixe'
+import { ARTE_DAS_PECAS_DE_MECANISMO } from './pecasDeMecanismo'
 import { BASE_DO_MEDALHAO, COR_DO_VAO, engrenagem, escudo, joia } from './tracos'
 
 export { engrenagem, tom } from './tracos'
@@ -48,12 +49,13 @@ export const IDS_DAS_PECAS_DO_TIPO: Readonly<Record<TipoDaPecaDesenhada, readonl
     'med-junco',
     ...idsDe<IdDaPecaDeEncaixe>(ARTE_DAS_PECAS_DE_ENCAIXE),
   ],
+  mecanismo: idsDe<IdDaPecaDeMecanismo>(ARTE_DAS_PECAS_DE_MECANISMO),
   metade: PARES_DE_METADES.flatMap((par): IdDaMetade[] => [...par.metades]),
   chave: ['chave-jardim', 'chave-latao', ...idsDe<IdDaChave>(ARTE_DAS_CHAVES)],
 }
 
 /** Os tipos na ordem da biblioteca. */
-export const TIPOS_DA_PECA_DESENHADA: readonly TipoDaPecaDesenhada[] = ['encaixe', 'metade', 'chave']
+export const TIPOS_DA_PECA_DESENHADA: readonly TipoDaPecaDesenhada[] = ['encaixe', 'mecanismo', 'metade', 'chave']
 
 /** Todas as peças desenhadas, na ordem da biblioteca (por tipo). */
 export const IDS_DAS_PECAS_DESENHADAS: readonly IdDaPecaDesenhada[] = TIPOS_DA_PECA_DESENHADA.flatMap((tipo) => IDS_DAS_PECAS_DO_TIPO[tipo])
@@ -116,6 +118,7 @@ export const ARTE_DAS_PECAS: Readonly<Record<IdDaPecaDesenhada, string>> = {
     '<path d="M18.5 35c0-7 .6-13 2.2-19M24 35V12.5M29.5 35c0-7-.6-13-2.2-19" stroke="#5e4a26" stroke-width="2" fill="none" stroke-linecap="round"/>' +
     '<ellipse cx="20.9" cy="14.6" rx="1.8" ry="4" fill="#5e4a26" transform="rotate(12 20.9 14.6)"/><ellipse cx="24" cy="11.4" rx="1.8" ry="4" fill="#5e4a26"/><ellipse cx="27.1" cy="14.6" rx="1.8" ry="4" fill="#5e4a26" transform="rotate(-12 27.1 14.6)"/>',
   ...ARTE_DAS_PECAS_DE_ENCAIXE,
+  ...ARTE_DAS_PECAS_DE_MECANISMO,
   ...ARTE_DAS_METADES,
   ...ARTE_DAS_CHAVES,
 }
@@ -126,7 +129,12 @@ export const ARTE_DAS_PECAS: Readonly<Record<IdDaPecaDesenhada, string>> = {
  * rasterizador esticaria a peça.
  */
 export function svgDaPeca(id: IdDaPecaDesenhada, lado: number = LADO_DA_ARTE_DA_PECA): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LADO_DA_ARTE_DA_PECA} ${LADO_DA_ARTE_DA_PECA}" width="${lado}" height="${lado}">${ARTE_DAS_PECAS[id]}</svg>`
+  return svgDaArte(ARTE_DAS_PECAS[id], lado)
+}
+
+/** Um miolo de arte no quadro de 48 x 48 (uma peça, o Lock pick) como SVG inteiro de `lado` px. */
+export function svgDaArte(miolo: string, lado: number = LADO_DA_ARTE_DA_PECA): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LADO_DA_ARTE_DA_PECA} ${LADO_DA_ARTE_DA_PECA}" width="${lado}" height="${lado}">${miolo}</svg>`
 }
 
 /** A peça como endereço de `<img>` (dado SVG): a vitrine mostra o desenho sem gravar nada. */

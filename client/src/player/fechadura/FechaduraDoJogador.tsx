@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { distanceToWall, tokenReachesDoor } from '../../lib/doorReach'
 import { ajudaDaFicha, alargarDoAtributo, type AjudaDoAtributo } from '../../lib/fechaduras/atributo'
-import { vagaDoItem } from '../../lib/fechaduras/lockPick'
+import { vagaDaPeca } from '../../lib/fechaduras/lockPick'
 import type { Fechadura, JogadaNaFechadura } from '../../lib/fechaduras/tipos'
 import type { Personagem } from '../../lib/personagem'
 import type { AtributoDoSistema } from '../../lib/sistemaDeRpg'
@@ -81,11 +81,12 @@ export function fichaNaFechadura(
   atributosDoSistema: readonly AtributoDoSistema[],
 ): { atributo: AjudaDoAtributo | null; temAPeca: boolean | null } {
   const atributo = ficha === null ? null : ajudaDaFicha(fechadura, ficha, atributosDoSistema)
-  const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
+  const falta = fechadura.tipo === 'mecanismo' && fechadura.peca !== undefined
   // A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`). Mas a ficha
   // chega à jogadora pela LAN SEM a mochila (`paraOFio`): aí vale o boneco, que espelha a da ficha (`lib/mochila/espelho.ts`).
   const daFicha = ficha !== null && ficha.mochila !== undefined ? ficha : null
-  const temAPeca = peca === undefined || (token === undefined && daFicha === null) ? null : vagaDoItem(mochilaQueConta(token ?? {}, daFicha), peca) !== undefined
+  // A peça da lista confere pelo item do Acervo; a porta de antes dela, pelo nome (`vagaDaPeca`, a mesma regra do host).
+  const temAPeca = !falta || (token === undefined && daFicha === null) ? null : vagaDaPeca(mochilaQueConta(token ?? {}, daFicha), fechadura) !== undefined
   return { atributo, temAPeca }
 }
 

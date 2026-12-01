@@ -74,6 +74,14 @@ export interface Fechadura {
   combinacao?: number[]
   /** Mecanismo: o nome do item que falta (a peça). Ausente = não falta peça. */
   peca?: string
+  /**
+   * Mecanismo (01/12/2026): o id do item do Acervo que é a peça, escolhida na
+   * lista do editor. Presente, o host e a tela conferem a mochila por ele
+   * (como o encaixe do puzzle); ausente (a porta de antes), pelo nome `peca`.
+   */
+  pecaItemId?: string
+  /** Mecanismo: a imagem (`midia:<id>`) do item da peça, para a miniatura no encaixe tracejado da tela do jogador. */
+  pecaImagem?: string
   /** Mecanismo (SÓ DO MESTRE): onde a peça está, nota do mestre. */
   ondeEstaAPeca?: string
   /** Arrombar: `false` = falhar não faz barulho. Ausente = faz (o mestre lê no aviso). */
@@ -100,6 +108,8 @@ export type JogadaNaFechadura =
 export const SENHA_MAX = 12
 export const DICA_MAX = 120
 export const NOME_DA_PECA_MAX = 80
+/** O id do item do Acervo (`item_peca_mec-mola`, `item_...`). */
+export const ID_DO_ITEM_DA_PECA_MAX = 80
 export const ONDE_ESTA_A_PECA_MAX = 200
 export const TRAVA_APOS_MAX = 20
 export const ERROS_MAX = 999

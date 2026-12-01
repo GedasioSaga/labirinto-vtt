@@ -198,11 +198,20 @@ export const PECAS_DESENHADAS: Readonly<Record<IdDaPecaDesenhada, { nome: string
   'chave-cranio': { nome: 'Chave do crânio', descricao: 'Osso. A argola é um crânio pequeno.' },
   'chave-mestra': { nome: 'Chave mestra', descricao: 'Ferro. Quatro folhas na argola e dentes dos dois lados.' },
   'chave-roda': { nome: 'Chave da roda', descricao: 'Latão. A argola é uma engrenagem.' },
+  'mec-engrenagem-aco': { nome: 'Engrenagem grande de aço', descricao: 'Dezesseis dentes e quatro furos entre os raios.' },
+  'mec-pinhao-latao': { nome: 'Pinhão de latão', descricao: 'Pequeno, de sete dentes, com furo quadrado.' },
+  'mec-engrenagem-dupla': { nome: 'Engrenagem dupla de bronze', descricao: 'Uma grande e uma pequena presas no mesmo eixo.' },
+  'mec-roda-catraca': { nome: 'Roda catraca', descricao: 'Ferro negro. A lingueta só deixa girar para um lado.' },
+  'mec-manivela-latao': { nome: 'Manivela de latão', descricao: 'Braço curvo e punho de osso.' },
+  'mec-mola': { nome: 'Mola de aço', descricao: 'Espiral apertada, com um gancho em cada ponta.' },
+  'mec-eixo-dentado': { nome: 'Eixo dentado', descricao: 'Barra de ferro com dentes de um lado.' },
+  'mec-polia-cobre': { nome: 'Polia de cobre', descricao: 'Roda com sulco fundo para a corda.' },
 }
 
 /** O nome de cada tipo de peça na biblioteca do editor, no seletor e na vitrine do acervo. */
 export const NOME_DO_TIPO_DA_PECA: Readonly<Record<TipoDaPecaDesenhada, string>> = {
   encaixe: 'Para encaixar',
+  mecanismo: 'Mecanismo',
   metade: 'Para juntar',
   chave: 'Chaves',
 }

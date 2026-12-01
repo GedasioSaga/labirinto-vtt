@@ -205,6 +205,23 @@
   }
 }
 
+/* A miniatura da peça que falta, dentro do anel tracejado: o jogador vê o que procurar. */
+.fch-mec__falta-miniatura {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fch-mec__botao-miniatura {
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  vertical-align: -5px;
+}
+
 .fch-mec__falta {
   position: absolute;
   max-width: 34%;

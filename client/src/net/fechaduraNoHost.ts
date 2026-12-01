@@ -1,7 +1,7 @@
 import { ajudaDaFicha, alargarDoAtributo } from '../lib/fechaduras/atributo'
 import type { AtributoDoSistema } from '../lib/sistemaDeRpg'
 import { duracaoFalada, fechaduraEmDia, rodadasFaladas, seloDaFechadura, senhaConfere, senhaTravada, comMaisUmErro, tentativasQueSobram } from '../lib/fechaduras/fechadura'
-import { mochilaSemUm, NOME_DO_LOCK_PICK, temLockPick, vagaDoItem } from '../lib/fechaduras/lockPick'
+import { mochilaSemUm, mochilaSemUmDaVaga, NOME_DO_LOCK_PICK, temLockPick, vagaDaPeca } from '../lib/fechaduras/lockPick'
 import { CHANCE_DE_QUEBRAR, NOME_DA_DIFICULDADE, NOME_DA_FECHADURA, type Fechadura, type JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import type { ResultadoDaTentativa } from '../lib/fechaduras/tentativas'
 import { fichaComMochila } from '../lib/mochila/juncao'
@@ -145,8 +145,10 @@ export function agirNaFechadura(p: PedidoNaFechadura): RespostaDaFechadura {
       if (!alargarConfere(fechadura, ficha, p.atributosDoSistema, jogada.alargar)) return { ok: false, motivo: 'atributo_nao_confere' }
       const peca = fechadura.tipo === 'mecanismo' ? fechadura.peca : undefined
       if (peca === undefined) return abriu(p, fechadura, por, {})
-      if (vagaDoItem(mochila, peca) === undefined) return { ok: false, motivo: 'sem_a_peca' }
-      return abriu(p, fechadura, por, mochilaGravada(token, ficha, mochilaSemUm(mochila, peca)), `${peca} ficou no mecanismo.`)
+      // A peça escolhida na lista confere pelo item do Acervo; a porta de antes dela, pelo nome.
+      const vaga = vagaDaPeca(mochila, fechadura)
+      if (vaga === undefined) return { ok: false, motivo: 'sem_a_peca' }
+      return abriu(p, fechadura, por, mochilaGravada(token, ficha, mochilaSemUmDaVaga(mochila, vaga)), `${peca} ficou no mecanismo.`)
     }
     case 'falhou':
       return falhou(p, fechadura, token, ficha, mochila)

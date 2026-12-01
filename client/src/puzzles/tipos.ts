@@ -1352,10 +1352,25 @@ export const CATEGORIA_DA_PECA_DE_PUZZLE = 'Peça de puzzle'
  * é para sempre: o item do acervo é `item_peca_<id>` e os puzzles gravados
  * apontam para ele.
  */
-export type IdDaPecaDesenhada = IdDaPecaDoV2 | IdDaPecaDeEncaixe | IdDaMetade | IdDaChave
+export type IdDaPecaDesenhada = IdDaPecaDoV2 | IdDaPecaDeEncaixe | IdDaPecaDeMecanismo | IdDaMetade | IdDaChave
 
-/** Para que serve a peça: pôr num encaixe, juntar com a outra metade, ou abrir (as chaves). Agrupa a biblioteca. */
-export type TipoDaPecaDesenhada = 'encaixe' | 'metade' | 'chave'
+/** Para que serve a peça: pôr num encaixe, montar um mecanismo, juntar com a outra metade, ou abrir (as chaves). Agrupa a biblioteca. */
+export type TipoDaPecaDesenhada = 'encaixe' | 'mecanismo' | 'metade' | 'chave'
+
+/**
+ * As peças do mecanismo (pedido de 01/12/2026: "que nem no puzzle você cria um
+ * acervo de itens pré-prontos"): a peça que falta na fechadura Mecanismo da
+ * porta, e serve também num encaixe de puzzle (`puzzles/arte/pecasDeMecanismo.ts`).
+ */
+export type IdDaPecaDeMecanismo =
+  | 'mec-engrenagem-aco'
+  | 'mec-pinhao-latao'
+  | 'mec-engrenagem-dupla'
+  | 'mec-roda-catraca'
+  | 'mec-manivela-latao'
+  | 'mec-mola'
+  | 'mec-eixo-dentado'
+  | 'mec-polia-cobre'
 
 /** As peças novas para pôr num encaixe (medalhões, joias, engrenagens, olhos, brasões, estatuetas, orbes, máscaras) e as peças inteiras das metades. */
 export type IdDaPecaDeEncaixe =

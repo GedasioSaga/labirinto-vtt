@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro } from 'react'
 import type { PropsDaTela } from '../tipos'
 import { amostrarGiro, DURACAO_DO_GIRO, relacoesDoGiro } from './giro'
-import { acionar, colocar, estadoInicial, gerarMecanismo, NOME_DO_TAMANHO, porAPeca, tirar, tirarAPeca, type EstadoDoMecanismo, type Resultado, type Tamanho } from './logica'
+import { useImagemDaMesa } from '../../components/ImagemDaMesa'
+import { acionar, colocar, estadoInicial, gerarMecanismo, NOME_DO_TAMANHO, porAPeca, RAIO, tirar, tirarAPeca, type EstadoDoMecanismo, type Resultado, type Tamanho } from './logica'
 import { CURSO_DO_FERROLHO, IconeDaEngrenagem, medidasDaPlaca, Placa, pontoDoEixo, U } from './Placa'
 import { somDoResultado, tocarSomDoMecanismo } from './sons'
 import './mecanismo.css'
@@ -49,6 +50,7 @@ function textoDoResultado(r: Resultado, sentido: 1 | -1, peca: string | undefine
 
 export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTerminar, temAPeca }: PropsDaTela) {
   const m = useMemo(() => gerarMecanismo(fechadura, semente), [fechadura, semente])
+  const resolverImagem = useImagemDaMesa()
   const [estado, setEstado] = useState<EstadoDoMecanismo>(estadoInicial)
   const [historico, setHistorico] = useState<EstadoDoMecanismo[]>([])
   const [naMao, setNaMao] = useState<string | null>(null)
@@ -319,6 +321,9 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
   }
 
   const enc = m.encaixe
+  // A miniatura da peça escolhida no editor (o item do Acervo): no encaixe tracejado e no botão de encaixar.
+  const miniatura = enc === null ? null : resolverImagem(fechadura.pecaImagem)
+  const pontoDoEncaixe = enc === null ? null : pontoDoEixo(medidas, enc.eixo.col, enc.eixo.lin)
   return (
     <div className="fch-mecanismo" onKeyDown={teclar} data-girando={girando !== null ? '' : undefined}>
       <div
@@ -358,6 +363,15 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
             />
           )
         })}
+        {enc !== null && pontoDoEncaixe !== null && miniatura !== null && !estado.pecaPosta && (
+          <img
+            className="fch-mec__falta-miniatura"
+            src={miniatura}
+            alt=""
+            draggable={false}
+            style={{ left: `${(pontoDoEncaixe.x / largura) * 100}%`, top: `${(pontoDoEncaixe.y / altura) * 100}%`, width: `${((RAIO[enc.tamanho] * U * 1.5) / largura) * 100}%` }}
+          />
+        )}
         {enc !== null && !estado.pecaPosta && (
           <span className="fch-mec__falta" style={{ left: `${(pontoDoEixo(medidas, enc.eixo.col, enc.eixo.lin).x / largura) * 100}%`, top: `${((pontoDoEixo(medidas, enc.eixo.col, enc.eixo.lin).y + 0.62 * U) / altura) * 100}%` }} title={enc.nome}>
             falta: {enc.nome}
@@ -395,6 +409,7 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
       <div className="fch-mec__acoes">
         {enc !== null && (
           <button type="button" className="fch-botao" onClick={encaixarAPeca} disabled={girando !== null || (temAPeca === false && !estado.pecaPosta)}>
+            {miniatura !== null && <img className="fch-mec__botao-miniatura" src={miniatura} alt="" draggable={false} />}
             {estado.pecaPosta ? `Tirar ${enc.nome}` : `Encaixar ${enc.nome} (da mochila)`}
           </button>
         )}

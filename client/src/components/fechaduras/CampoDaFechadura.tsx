@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ALARGAR_POR_PONTO, ATRIBUTO_PADRAO, atributoQueAjuda, TETO_DO_ALARGAR } from '../../lib/fechaduras/atributo'
 import { combinacaoLida, destravada, duracaoFalada, fechaduraPadrao, rodadasFaladas, senhaConfere, senhaLimpa } from '../../lib/fechaduras/fechadura'
-import { ID_DO_ITEM_LOCK_PICK, itemDoLockPick, NOME_DO_LOCK_PICK } from '../../lib/fechaduras/lockPick'
+import { lockPickProntoNoAcervo, NOME_DO_LOCK_PICK } from '../../lib/fechaduras/lockPick'
 import {
   ATRIBUTO_MAX,
   CANSA_S_PADRAO,
@@ -12,7 +12,6 @@ import {
   NUMEROS_NO_DISCO_DO_COFRE,
   DIFICULDADES_DA_FECHADURA,
   NOME_DA_DIFICULDADE,
-  NOME_DA_PECA_MAX,
   ONDE_ESTA_A_PECA_MAX,
   SENHA_MAX,
   TIPOS_NO_EDITOR,
@@ -24,7 +23,10 @@ import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import { REGISTRO_DAS_FECHADURAS } from '../../fechaduras/registro'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
-import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { usePecasDoEditor } from '../puzzles/pecasDoEditor'
+import { EscolhaDaPeca, escolherAPeca, primeiraPronta } from './EscolhaDaPeca'
+import { garantirLockPickNoAcervo } from './lockPickNoAcervo'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto, type OpcaoDoSel } from '../grimorio/CampoTexto'
@@ -78,8 +80,6 @@ function comATrava(fechadura: Fechadura, valor: string): Fechadura {
   if (valor.startsWith(PREFIXO_DAS_RODADAS)) return { ...semTrava, travaRodadas: Number(valor.slice(PREFIXO_DAS_RODADAS.length)) }
   return { ...semTrava, travaS: Number(valor) }
 }
-
-const PECA_PADRAO = 'Peça do mecanismo'
 
 function opcoesDoTipo(atual: TipoDeFechadura | undefined): OpcaoDoSel<Escolha>[] {
   const tipos = atual !== undefined && !TIPOS_NO_EDITOR.includes(atual) ? [...TIPOS_NO_EDITOR, atual] : TIPOS_NO_EDITOR
@@ -163,20 +163,8 @@ function OpcoesDoTipo({ fechadura, onChange }: { fechadura: Fechadura; onChange:
     }
     case 'senha':
       return <OpcoesDaSenha fechadura={fechadura} onChange={onChange} />
-    case 'mecanismo': {
-      const { peca: _peca, ondeEstaAPeca: _onde, ...semPeca } = fechadura
-      return (
-        <>
-          <Toggle label="Falta uma peça" checked={fechadura.peca !== undefined} onChange={(ligado) => onChange(ligado ? { ...fechadura, peca: PECA_PADRAO } : semPeca)} />
-          {fechadura.peca !== undefined && (
-            <>
-              <CampoTexto rotulo="Nome da peça (o item que o jogador precisa ter)" valor={fechadura.peca} maxLength={NOME_DA_PECA_MAX} onChange={(peca) => onChange(peca.trim() === '' ? semPeca : { ...fechadura, peca }, 'peca')} />
-              <CampoTexto rotulo="Onde ela está (só você vê)" valor={fechadura.ondeEstaAPeca ?? ''} maxLength={ONDE_ESTA_A_PECA_MAX} onChange={(onde) => onChange(onde.trim() === '' ? { ...semPeca, peca: fechadura.peca } : { ...fechadura, ondeEstaAPeca: onde }, 'onde')} />
-            </>
-          )}
-        </>
-      )
-    }
+    case 'mecanismo':
+      return <OpcoesDoMecanismo fechadura={fechadura} onChange={onChange} />
     case 'arrombar': {
       const { barulho: _barulho, cansaS: _cansa, ...base } = fechadura
       const comBarulho: Pick<Fechadura, 'barulho'> = fechadura.barulho === false ? { barulho: false } : {}
@@ -284,17 +272,88 @@ function OpcoesDoCofre({ fechadura, onChange }: { fechadura: Fechadura; onChange
   )
 }
 
-/** "Pôr o Lock pick no Acervo": o item do núcleo, com id fixo; já está lá, só diz. */
+/**
+ * Mecanismo: "Falta uma peça" escolhe a peça numa lista visual (as prontas do
+ * mecanismo e as do Acervo, `EscolhaDaPeca`); ligar já escolhe a primeira
+ * pronta. "Onde ela está" é nota do mestre e não vai ao jogador.
+ */
+function OpcoesDoMecanismo({ fechadura, onChange }: { fechadura: Fechadura; onChange: CampoDaFechaduraProps['onChange'] }) {
+  const pecas = usePecasDoEditor()
+  const [erro, setErro] = useState<string | null>(null)
+  // A porta de agora: a imagem da peça chega depois de ela entrar no Acervo.
+  const atual = useRef(fechadura)
+  atual.current = fechadura
+  const { peca: _peca, pecaItemId: _item, pecaImagem: _imagem, ondeEstaAPeca: _onde, ...semPeca } = fechadura
+  const { ondeEstaAPeca: _semOnde, ...semOnde } = fechadura
+  const ligar = (ligado: boolean) => {
+    setErro(null)
+    const primeira = primeiraPronta(pecas)
+    if (!ligado || primeira === null) return onChange(semPeca)
+    escolherAPeca(primeira, () => atual.current, onChange).catch((falha: unknown) => setErro(falha instanceof Error ? falha.message : String(falha)))
+  }
+  return (
+    <>
+      <Toggle label="Falta uma peça" checked={fechadura.peca !== undefined} onChange={ligar} />
+      {fechadura.peca !== undefined && (
+        <>
+          <EscolhaDaPeca fechadura={fechadura} onChange={onChange} />
+          <CampoTexto rotulo="Onde ela está (só você vê)" valor={fechadura.ondeEstaAPeca ?? ''} maxLength={ONDE_ESTA_A_PECA_MAX} onChange={(onde) => onChange(onde.trim() === '' ? semOnde : { ...fechadura, ondeEstaAPeca: onde }, 'onde')} />
+        </>
+      )}
+      {erro !== null && <Nota>Não deu para pôr a peça no Acervo: {erro}</Nota>}
+    </>
+  )
+}
+
+/**
+ * O Lock pick no Acervo, sozinho (pedido de 01/12/2026: "Sozinho + desenho"):
+ * a porta de Lock pick, escolhida agora ou aberta no editor, põe o item no
+ * Acervo com o desenho, na pasta Ferramentas (ou só dá o desenho ao que já
+ * está lá sem imagem). Depois, só diz que está lá.
+ */
 function LockPickNoAcervo() {
   const podeGravar = useAcervoDeItensStore((estado) => estado.podeGravar)
-  const jaTem = useAcervoDeItensStore((estado) => estado.itens.some((item) => item.id === ID_DO_ITEM_LOCK_PICK || item.nome.trim().toLocaleLowerCase('pt-BR') === NOME_DO_LOCK_PICK.toLocaleLowerCase('pt-BR')))
-  if (!podeGravar) return null
-  if (jaTem) return <Nota>O {NOME_DO_LOCK_PICK} já está no Acervo: dê ao jogador como qualquer item.</Nota>
-  return (
-    <Acoes>
-      <Botao onClick={() => void useAcervoDeItensStore.getState().salvarItem(itemDoLockPick())}>Pôr o {NOME_DO_LOCK_PICK} no Acervo</Botao>
-    </Acoes>
-  )
+  const avisoDoAcervo = useAcervoDeItensStore((estado) => estado.aviso)
+  const pronto = useAcervoDeItensStore((estado) => lockPickProntoNoAcervo(estado.itens))
+  const [erro, setErro] = useState<string | null>(null)
+  const [tentativa, setTentativa] = useState(0)
+
+  useEffect(() => {
+    lerOAcervoSeFaltar()
+  }, [])
+
+  useEffect(() => {
+    if (!podeGravar || pronto) return
+    let viva = true
+    garantirLockPickNoAcervo().catch((falha: unknown) => {
+      if (viva) setErro(falha instanceof Error ? falha.message : String(falha))
+    })
+    return () => {
+      viva = false
+    }
+  }, [podeGravar, pronto, tentativa])
+
+  if (!podeGravar) return <Nota>{avisoDoAcervo ?? `O Acervo de itens não abriu aqui: o ${NOME_DO_LOCK_PICK} entra nele quando abrir no app.`}</Nota>
+  if (erro !== null) {
+    return (
+      <>
+        <Nota>Não deu para pôr o {NOME_DO_LOCK_PICK} no Acervo: {erro}</Nota>
+        <Acoes>
+          <Botao
+            tamanho="p"
+            onClick={() => {
+              setErro(null)
+              setTentativa((n) => n + 1)
+            }}
+          >
+            Tentar de novo
+          </Botao>
+        </Acoes>
+      </>
+    )
+  }
+  if (!pronto) return <Nota>Pondo o {NOME_DO_LOCK_PICK} no Acervo…</Nota>
+  return <Nota>O {NOME_DO_LOCK_PICK} está no Acervo: dê ao jogador como qualquer item.</Nota>
 }
 
 function sementeNova(): number {

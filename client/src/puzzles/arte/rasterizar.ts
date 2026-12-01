@@ -12,7 +12,7 @@
  */
 import { guardarMidia } from '../../lib/midiaNoDisco'
 import type { IdDaPecaDesenhada } from '../tipos'
-import { svgDaPeca } from './pecas'
+import { svgDaArte, svgDaPeca } from './pecas'
 
 /** O lado do PNG da peça: o da vaga grande da mochila com folga para a tela de alta densidade. */
 export const LADO_DO_PNG_DA_PECA = 256
@@ -52,4 +52,9 @@ export async function pngDoSvg(svg: string, lado: number): Promise<Uint8Array> {
 /** A peça desenhada em PNG, gravada na mídia: devolve a referência `midia:<id>` que o item guarda. Lança com a frase pronta. */
 export async function guardarPecaDesenhada(id: IdDaPecaDesenhada): Promise<string> {
   return guardarMidia(await pngDoSvg(svgDaPeca(id, LADO_DO_PNG_DA_PECA), LADO_DO_PNG_DA_PECA))
+}
+
+/** Outro miolo de arte do quadro de 48 x 48 (o Lock pick), pelo mesmo caminho: PNG de 256 px na mídia. Lança com a frase pronta. */
+export async function guardarArteNaMidia(miolo: string): Promise<string> {
+  return guardarMidia(await pngDoSvg(svgDaArte(miolo, LADO_DO_PNG_DA_PECA), LADO_DO_PNG_DA_PECA))
 }
