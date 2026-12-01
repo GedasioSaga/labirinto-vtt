@@ -272,9 +272,9 @@ robô dela precisa.
 | 10 | B5 itens, vários alvos e alvo trancado | B3 | a L6 precisa (alvo recusado = o próximo). **B5a (a parte do robô) FEITA (30/11, `2a854b919` e `9626881df`)**: o `naoAlvo` = o próximo inimigo já vale no balanceador (opção "Trocar o alvo recusado"). O resto (as "Sobras do fechamento 2" e a sobra (a) da B5a) é da **B5b**, no plano do balanceador. **B5b FEITA (30/11, `405776007`, `6e504c60a`, `6aaa0f8ee`, `722696204`, `f69a9a8cc`)**; as sobras dela foram para a L11 (abaixo) e a B7. **Correção da R0 (auditor do bloco 6, achado 2): B5 FEITA em parte** até a sobra (c) da B5b (L11, com a B10), a Granada da B7 e os casos de robô do "Imbuir" e da "Arma montada" (plano do balanceador, B5, "Ficou da R0"); os de "Reviver", "Custo perguntado na hora" e da bala entraram em `5b50e04b8` |
 | 11 | **L5** Gatilhos novos e pilhas | L3 | usa o "Age fora da vez" (L5a, os gatilhos, FEITA 30/11: `a963f4f30`, `08395fb0a`, `67ab2155f`; o que ficou está em "Ficou da L5a"). **L5b (PIL, as pilhas) FEITA 30/11: `daafac69c`, `7a6801c58`**; o que ficou está em "Ficou da L5b". **L5 FEITA em parte (30/11)**: o "Pronto quando" da PIL está cumprido; o da GAT também desde a L5c (a forma ligada pelo gatilho que corta o mesmo golpe, `65778740d`); o que sobrou da L5c está na nº 11d |
 | 11b | **L5c** "Ficou da L5a" e "Ficou da L5b" | 11 | decisão do Claude (30/11): logo depois da L5b e antes da L6, porque mexe no mesmo gatilho, no mesmo golpe e na mesma tela de condições. Lista com o que falta em §6, L5, "L5c (o resto)". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim. **L5c FEITA em parte (30/11): `65778740d` (a Pele de Pedra, a forma ligada e a invocação chamada pelo gatilho: "Ficou da L5a" (a) e (c2)) e `1a5a895de` (o estouro na hora no gatilho da vez: metade da "Ficou da L5b" (a))**; o resto está na nº 11d e em §6, L5, "Ficou da L5c" |
-| 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim |
-| 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c). Detalhe do (8) abaixo da tabela |
-| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. Lista em §6, L6, "L6a" e "L6b" |
+| 11d | **L5d** "Ficou da L5c" | 11b | o que a L5c não fez por passos (nada cortado): L5a (b), (c) com mapa e (d); L5b (a) na aura e na zona, (b) e (c). Lista e recortes em §6, L5, "Ficou da L5c". Dono: `programador-frontend`, porta própria do Vite; antes da L6, pelo mesmo motivo da 11b; `verificador-realidade` no fim. **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 (nº 12: L6a e L6b) rodou ANTES desta 11d, sem nota na época. Decisão do Claude: a 11d segue ABERTA e roda agora depois da L6 e da L6c (12a), antes da L7 (nº 14); quem a pegar relê o gatilho, o golpe e a tela de condições como a L6 os deixou (o `quemLutaPeloDono` e o `comandadaPeloMestre` entraram no mesmo caminho). Mais um caso para ela: a Pele de Pedra numa ficha sem a forma (§6, L5, "Ficou da L5c" (h)) |
+| 11c | **R0** as lacunas do auditor do bloco 6 (NECESSITA TRABALHO, 8 achados) | 11 | decisão do Claude (30/11): logo depois do bloco 6, antes da L5c. **R0 FEITA em parte (30/11)**: (1) o "aliado" sem mapa em `bf7681045` (§6, L5, "Ficou da L5a" (c)); (2) 3 das 5 opções da B5 em `5b50e04b8` (o "Imbuir" e a "Arma montada" no plano do balanceador, B5, "Ficou da R0"); (3) as linhas vermelhas da Q0 coladas na nº 9c; (5) o TexturasControls na L11; (6) as asserções em `c7ee17461` (a Poção em "Técnicas mais usadas"; o Desfazer da Sede tira o "Guardado (Sede de Sangue de Ragnar)"); (7) a invocação pelo gatilho na L5c ("Ficou da L5a" (c2)); (8) o Judge e o "Dar a vez" em `05933dc0a`. **(4) ABERTO** (as sobras 1 e 10 da AGR, nº 7c); **FEITO na S0 do auditor do bloco 7 (30/11, `4208a41d8`)**. Detalhe do (8) abaixo da tabela |
+| 12 | **L6** Controle: Provocar, Ações na vez e Lutar por quem usou | B5, L2 | **FEITA em parte.** **L6a FEITA (30/11, `57f7e6fe6` e `a92a19dbc`)**: PRO, ACO, a sobra nº 3 da AGR e a jornada da Arena. **L6b (LAD) FEITA em parte (30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: o bloqueio "Luta por quem pôs", o Encantar e o Erguer, o robô, a jornada da Arena. A sobra nº 8 segue presa (`net/protocol.ts` com outra sessão). O que ficou está na 12a. Lista em §6, L6, "L6a" e "L6b". **Nota de posição (S0, auditor do bloco 7, 30/11):** a L6 rodou antes da 11d (L5d), que dizia "antes da L6"; a 11d ficou aberta e vai depois da 12a (nota na linha 11d) |
 | 12a | **L6c** "Ficou da L6" | L6b | o erguido na carta do bando (hoje luta com a carta própria), o Desfazer do Encantar com teste próprio, o Erguer na tela (a mira do inimigo caído e a nota "Ninguém do seu lado caiu" de `MiraDoGolpe.tsx:977`), o lado da carta da Arena no encantado, o invocado do encantado e o fim do duelo do site; e, quando o `net/protocol.ts` voltar livre, a mira do jogador na LAN (L6a, a), a sobra nº 8 e o aviso "o mestre comanda" na tela do PJ encantado. Lista em §6, L6, "L6b", "Ficou". Dono: `programador-frontend`, porta própria do Vite; `verificador-realidade` no fim |
 | 13 | B7 mapa simples no treino | B1 | a L7 e a L8 precisam |
 | 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
@@ -803,6 +803,8 @@ estresse + 1 jornada só por cliques (Playwright, disco de mentira) antes de pub
       `e2e/lc3c-bando-pela-lan.spec.ts`; `/c/<id>/treino`, aba "Luta turno a turno" (`TelaTreino.tsx`), a montagem na
       grade (`montagem/MontagemNaGrade.tsx`, "Quem pode lutar") e a luta em `LutaTurnoATurno.tsx`, que mostra a
       `ArenaDaLuta` com o `BatalhaDoJogador` (o mesmo painel do bando da LAN).
+    - **Sobras 10 e 1 da AGR: FEITAS na S0 do auditor do bloco 7 (30/11, `4208a41d8`)**, os 3 prints em `provas/AGR-03`,
+      `AGR-04` e `AGR-05` (detalhe em §6, AGR, "Ficou da AGR", nº 1 e nº 10). O texto de antes:
     - **Sobra 10 da AGR, que veio para a nº 7c: ABERTA (mesmo dono, `programador-frontend`, a próxima etapa da fila):**
       os prints de layout do editor da peça Agarrão, do "contra" da saída e do "A espera começa" (até 3, a 1280). Não coube
       na N1 nem na Q1 (orçamento de passos; não foi corte por decisão).
@@ -1538,6 +1540,12 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
 1. **O editor das peças Dano e cura e Efeito na vez não foi visto no app** (só o `PecaDanoCura` tem teste de unidade; o
    select "Atributo de quem pôs" do `PecaVez` não tem teste nem print). 1 print de layout do editor de condição com as
    duas peças abertas. Dono: nº 7c (LC-3, o fim: os detalhes de tela das condições), `programador-frontend`.
+   **FEITA na S0 do auditor do bloco 7 (30/11, `4208a41d8`):** `provas/AGR-03-editor-dano-cura-e-vez-1280.png` (Livros ›
+   One Piece › Habilidades › Abraço Armado › Editar › o Envenenado ajustado só nesta habilidade › Ajustar: a peça Dano e
+   cura com o "% · número" em cada linha, a do dano em número; a peça Efeito na vez com "× atributo de quem pôs" e o
+   select do atributo, Força, na linha de baixo). Print descartável (spec apagado), disco de mentira com a técnica no
+   catálogo do livro. Decisão do Claude: o caminho é o "Ajustar" de uma variação já gravada (o mesmo editor do "Ajustar
+   só nesta habilidade", já com as peças), para caber as 3 peças sem montar por clique.
 2. **O Efeito na vez pelo atributo de quem pôs não tira nada pela aura, pela zona e pelo gatilho** (`stores/batalha/
    nucleo.ts`, `pedidoComACondicao` com o portador ou o dono da zona; `stores/batalha/vez.ts:683`, o gatilho): ler ali a
    ficha do portador ou do dono da zona. Donos: a L5 (o gatilho) e a L7 (a aura e a zona, junto do "perto").
@@ -1570,6 +1578,11 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    passo 4 do arrasto com o arrastar desligado. Decisão do Claude (30/11): aceito assim; o arrasto só tem o passo 4 da
    jornada (verde), sem teste de unidade da store, e o robô não o cobre (sobra 7). O editor da peça Agarrão, do "contra" da saída e do "A espera começa" não tem print.
    Dono do print de layout: o nº 7c, `programador-frontend`.
+   **Os prints: FEITOS na S0 do auditor do bloco 7 (30/11, `4208a41d8`):** `provas/AGR-04-editor-agarrao-e-contra-1280.png`
+   (a peça Agarrão inteira e, embaixo, a saída "Pagar ou teste" com "contra · Força de quem pôs"; viewport 1280 x 1395
+   para caber as duas no mesmo quadro) e `provas/AGR-05-espera-da-mantida-no-editor-1280.png` (a técnica mantida com "A
+   espera começa: ao usar · quando parar" e o cartão "Espera 3 rodadas a partir do uso"). O resto da nº 10 (o arrasto sem
+   teste de unidade da store) segue a decisão aceita acima.
 
 **Copiadas para o bloco da etapa dona na Q1 (30/11, achado 5 do auditor do bloco 5):** 2 → L5 (o gatilho) e L7 (a aura e
 a zona); 3 e 8 → L6; 6 → L7; 5 e 9 → L11; 1 e 10 → lista da nº 7c ("Nº 7c na etapa N1"); 7 já estava na B7 do
@@ -2089,7 +2102,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de
   arte no PLANO dela com dono). Mesma regra para os de mobília, minigames e animações da linha acima: sem frente com
   etapa na fila, o dono é o desta L11.
-- **R0 (achado 4, a nota):** as sobras 1 e 10 da AGR seguem ABERTAS na nº 7c (antes da L5c), não aqui.
+- **R0 (achado 4, a nota):** as sobras 1 e 10 da AGR seguem ABERTAS na nº 7c (antes da L5c), não aqui. **FEITAS na S0 do
+  auditor do bloco 7 (30/11, `4208a41d8`).**
 - **R0, de passagem (não conferido):** o `tsc -p tsconfig.e2e.json` mostrou também `src/puzzles/motor.ts(188,4)` TS2366,
   num arquivo com mudança sem commit de outra sessão (puzzles); se continuar depois do commit dela, dono
   `programador-frontend`, aqui.
