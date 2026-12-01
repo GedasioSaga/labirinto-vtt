@@ -44,15 +44,42 @@ export interface OpcoesDasTentativasNoDisco {
   intervaloMs?: number
 }
 
-/** Uma tentativa chega ao disco em até 1 s: fechar o app perde no máximo isso. */
+/** Uma tentativa chega ao disco em até 1 s; fechar a janela, a aventura ou voltar ao início grava na hora. */
 export const TENTATIVAS_INTERVALO_MS = 1000
+
+/** Quanto o fechar da janela espera a lista chegar ao disco: um disco preso não segura a janela. */
+export const TENTATIVAS_ESPERA_AO_FECHAR_MS = 2000
+
+/** O "grave já" da lista ligada ao disco; `null` = nenhuma ligada (navegador, ou antes de o App ligar). */
+let gravarJa: (() => Promise<void>) | null = null
+
+/**
+ * Grava na hora o que a espera de 1 s ainda segura e espera a gravação em
+ * curso acabar, sem passar de `esperaMaximaMs`. O App chama ao fechar a janela
+ * (a limpeza do efeito não roda quando a janela morre) e ao voltar ao início.
+ * A lista que já está no disco não é gravada de novo.
+ */
+export async function gravarTentativasAgora(esperaMaximaMs = TENTATIVAS_ESPERA_AO_FECHAR_MS): Promise<void> {
+  if (gravarJa === null) return
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      gravarJa(),
+      new Promise<void>((resolve) => {
+        relogio = setTimeout(resolve, esperaMaximaMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(relogio)
+  }
+}
 
 /**
  * Liga a lista à pasta da aventura aberta: ao abrir uma aventura, a lista é a
  * dela (o que estava na memória da MESMA aventura, antes de ela ganhar pasta,
  * entra junto, por cima); a cada mudança, grava na pasta dela. Trocar de
- * aventura grava o que faltava na de antes e começa a lista da nova. Devolve
- * o desligar.
+ * aventura ou fechá-la grava na hora o que faltava na de antes; trocar começa
+ * a lista da nova. Devolve o desligar.
  */
 export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () => void {
   const loja = useTentativasNasFechadurasStore
@@ -65,21 +92,30 @@ export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () =
   let noDisco: readonly TentativaNaFechadura[] | null = null
   let relogio: ReturnType<typeof setTimeout> | null = null
   let falhou = false
+  // As gravações em fila, uma por vez no mesmo arquivo; nunca rejeita (a falha vai ao `aoFalhar`).
+  let emCurso: Promise<void> = Promise.resolve()
+  // A última consulta achou a aventura com pasta: a próxima sem pasta é ela fechando.
+  let comLugar = false
 
   const falhar = (acao: string) => (erro: unknown) => {
     if (!falhou) opcoes.aoFalhar?.(acao, erro)
     falhou = true
   }
 
-  const gravarAgora = () => {
+  /** Grava já o que mudou; a promessa acaba quando o disco tem a lista (ou falhou). */
+  const gravarAgora = (): Promise<void> => {
     if (relogio !== null) clearTimeout(relogio)
     relogio = null
     const lista = loja.getState().tentativas
-    if (pasta === null || !lida || lista === noDisco) return
+    if (pasta === null || !lida || lista === noDisco) return emCurso
     noDisco = lista
-    opcoes.disco.gravar(pasta, lista).then(() => {
-      falhou = false
-    }, falhar('guardar as tentativas nas fechaduras'))
+    const alvo = pasta
+    emCurso = emCurso
+      .then(() => opcoes.disco.gravar(alvo, lista))
+      .then(() => {
+        falhou = false
+      }, falhar('guardar as tentativas nas fechaduras'))
+    return emCurso
   }
 
   const agendar = () => {
@@ -89,9 +125,16 @@ export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () =
 
   const seguirOLugar = () => {
     const agora = opcoes.lugar()
-    if (agora === null || (agora.mesaId === mesaId && agora.pasta === pasta)) return
+    if (agora === null) {
+      // A aventura fechou (ou a aberta não tem pasta): o que a espera segurava vai já à pasta da de antes.
+      if (comLugar) void gravarAgora()
+      comLugar = false
+      return
+    }
+    comLugar = true
+    if (agora.mesaId === mesaId && agora.pasta === pasta) return
     // O que faltava gravar vai à pasta de antes, antes da troca.
-    gravarAgora()
+    void gravarAgora()
     if (mesaId !== null && agora.mesaId !== mesaId) loja.setState({ tentativas: [] })
     mesaId = agora.mesaId
     pasta = agora.pasta
@@ -114,8 +157,10 @@ export function ligarTentativasAoDisco(opcoes: OpcoesDasTentativasNoDisco): () =
   })
   const cancelarLugar = opcoes.assinarLugar(seguirOLugar)
   seguirOLugar()
+  gravarJa = gravarAgora
   return () => {
-    gravarAgora()
+    void gravarAgora()
+    if (gravarJa === gravarAgora) gravarJa = null
     cancelarLoja()
     cancelarLugar()
   }

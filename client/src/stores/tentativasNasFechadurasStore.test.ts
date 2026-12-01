@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { tentativasDoTexto, textoDasTentativas, type TentativaNaFechadura } from '../lib/fechaduras/tentativas'
-import { ligarTentativasAoDisco, useTentativasNasFechadurasStore, type LugarDasTentativas } from './tentativasNasFechadurasStore'
+import { gravarTentativasAgora, ligarTentativasAoDisco, useTentativasNasFechadurasStore, type LugarDasTentativas } from './tentativasNasFechadurasStore'
 
 /**
  * G3 das fechaduras (PLANO, tabela da G2): o registro das tentativas vai à
@@ -62,6 +62,50 @@ describe('as tentativas nas fechaduras no disco, por aventura', () => {
     for (const avisar of avisos) avisar()
     await esperar()
     expect(disco.pastas.get('/nova')?.map((t) => t.quando)).toEqual([5])
+    parar()
+  })
+
+  it('fechar a janela grava na hora a tentativa que a espera de 1 s segurava, e o desligar depois não grava de novo', async () => {
+    const disco = discoDeMentira({ '/a': [] })
+    let gravacoes = 0
+    const lento = {
+      ler: disco.ler,
+      // O disco de verdade demora: o fechar espera a gravação acabar, e não só começar.
+      gravar: async (pasta: string, lista: readonly TentativaNaFechadura[]) => {
+        gravacoes++
+        await esperar()
+        await disco.gravar(pasta, lista)
+      },
+    }
+    const parar = ligarTentativasAoDisco({ lugar: () => ({ pasta: '/a', mesaId: 'adv-a' }), assinarLugar: () => () => undefined, disco: lento })
+    await esperar()
+    useTentativasNasFechadurasStore.getState().registrar(tentativa(2))
+    // O que o App faz no X da janela (onCloseRequested): a limpeza do efeito não roda quando a janela morre.
+    await gravarTentativasAgora()
+    expect(disco.pastas.get('/a')?.map((t) => t.quando)).toEqual([2])
+    parar()
+    await esperar()
+    expect(gravacoes).toBe(1)
+  })
+
+  it('fechar a aventura grava na hora o que a espera segurava, como trocar de aventura', async () => {
+    const disco = discoDeMentira({ '/a': [], '/b': [] })
+    let lugar: LugarDasTentativas | null = { pasta: '/a', mesaId: 'adv-a' }
+    const avisos: (() => void)[] = []
+    const mudarPara = async (novo: LugarDasTentativas | null) => {
+      lugar = novo
+      for (const avisar of avisos) avisar()
+      await esperar()
+    }
+    // Um intervalo que o teste nunca alcança: só o "na hora" grava.
+    const parar = ligarTentativasAoDisco({ lugar: () => lugar, assinarLugar: (aoMudar) => (avisos.push(aoMudar), () => undefined), disco, intervaloMs: 60_000 })
+    await esperar()
+    useTentativasNasFechadurasStore.getState().registrar(tentativa(1))
+    await mudarPara({ pasta: '/b', mesaId: 'adv-b' })
+    expect(disco.pastas.get('/a')?.map((t) => t.quando)).toEqual([1])
+    useTentativasNasFechadurasStore.getState().registrar(tentativa(2))
+    await mudarPara(null)
+    expect(disco.pastas.get('/b')?.map((t) => t.quando)).toEqual([2])
     parar()
   })
 

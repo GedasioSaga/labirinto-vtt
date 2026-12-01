@@ -39,6 +39,7 @@ import { iniciarMesaDaBatalha } from './batalhaJanela/controleDaJanela'
 import { mesaDaAventura } from './stores/mesaDaAventura'
 import { mundoComAsCondicoesCriadas, seguirAPastaDasCondicoes } from './stores/condicoesPropriasStore'
 import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
+import { gravarTentativasAgora } from './stores/tentativasNasFechadurasStore'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -2268,7 +2269,9 @@ function App() {
       }),
       perguntar: (texto) => ask(texto, { title: 'Labirinto', kind: 'warning' }),
       // ENTRAR PELO LOBBY: a sala sai do Lobby antes de a janela sumir.
+      // Fechaduras (G3): a tentativa que a espera de 1 s segurava vai ao disco antes.
       fechar: async () => {
+        await gravarTentativasAgora()
         await fecharNoLobbyComPrazo(salaNoLobbyRef.current)
         await getCurrentWindow().destroy()
       },
@@ -2279,8 +2282,11 @@ function App() {
         // O Prelúdio grava o que a digitação ainda segura e, se algo não gravou, pergunta antes (preludio/aoFechar.ts).
         if (!(await preludioDeixaFechar({ esperaMaximaMs: CLOSE_DIALOG_MAX_WAIT_MS }))) return pedido.preventDefault()
         await perguntarAoFechar(pedido)
-        // Sem pergunta, o Tauri fecha a janela logo depois deste handler: a sala sai do Lobby antes.
-        if (!pedido.isPreventDefault()) await fecharNoLobbyComPrazo(salaNoLobbyRef.current)
+        // Sem pergunta, o Tauri fecha a janela logo depois deste handler: as tentativas nas fechaduras vão ao disco e a sala sai do Lobby antes.
+        if (!pedido.isPreventDefault()) {
+          await gravarTentativasAgora()
+          await fecharNoLobbyComPrazo(salaNoLobbyRef.current)
+        }
       })
       .then((fn) => {
         if (cancelled) pararDeOuvir(fn)
@@ -3362,6 +3368,8 @@ function App() {
       async () => {
         pararAndancasDaSessao()
         setScreen('menu')
+        // Fechar a aventura: a tentativa que a espera de 1 s segurava vai ao disco já.
+        await gravarTentativasAgora()
       },
       { antesDeSalvar: pararAndancasDaSessao },
     )
