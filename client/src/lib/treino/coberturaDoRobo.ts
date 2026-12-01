@@ -427,7 +427,9 @@ export const COBERTURA_DOS_BLOQUEIOS = {
    * caído (com a `reviver`). O caso: a Yume encanta, o Morvath ergue, e o placar das 20 lutas fecha
    * (`lib/treino/roboDoControle.test.ts`). L6c: o lado salta mais de uma vez (`quemDaOLadoNaBatalha`: o invocado do
    * encantado e o encantado por um invocado), o fim do duelo do site e da luta v4 conta pelo lado de agora
-   * (`noLadoDeAgora`), e o alvo sugerido lê o lado de agora: no mesmo caso, o antigo colega tira vida do encantado.
+   * (`noLadoDeAgora`), e o alvo sugerido lê o lado de agora: no mesmo caso, o antigo colega tira vida do encantado. L6f:
+   * o erguido sai da ordem e entra no bando de quem o ergueu (`comErguidosEmDia`, na mesma store que o robô usa); o robô o
+   * joga na carta do bando com as técnicas da ficha dele (no mesmo caso, `linhasDoErguido`; cair de novo o devolve à carta).
    */
   lutaPorQuemPos: SEMPRE,
 } satisfies Record<BloqueioDaCondicao, Cobertura>
