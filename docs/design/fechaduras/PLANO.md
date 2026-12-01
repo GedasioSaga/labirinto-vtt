@@ -371,3 +371,62 @@ Commits: `9c997a5e7` (lógica, robô, gráfico, som), `f5d641f29` (tela, jornada
 - [ ] No gráfico, é o 1º empurrão que liga o relógio, então a zona dele não aparece na faixa (a 1ª amostra já vem depois dele), e o ponto verde em t = 0 fica fora da faixa desenhada.
 - [ ] O render offline não passa pelo abafador de 4 kHz do app: no app, o som sai um pouco mais escuro que o `.wav`.
 - [ ] Leitor de tela: o "Agora!" é falado como nome do botão, mas chega tarde para a zona (como o clique do Cofre e o estalo do Lock pick). Ainda não há alternativa.
+
+## Tipo 5: Selo rúnico (F5, feito em 30/11/2026)
+
+**FEITO** (commits `c60886f42` lógica, robô e testes; `d17743cf2` tela, sons, provas e jornada; o commit desta seção traz só este texto).
+
+- **O jogo** (`client/src/fechaduras/runas/logica.ts`): a porta de pedra antiga tem um selo com anéis de pedra concêntricos, cada um com 8 runas entalhadas. Em cada anel há uma **runa do selo** (ᛟ, em ouro velho). O selo abre quando a ᛟ de **todos** os anéis fica sob a marca de cima, formando a coluna. Cada giro anda um passo (1/8 de volta) para um lado. A regra que o jogador **descobre girando**: os anéis estão presos uns aos outros, e girar um arrasta o vizinho. A tela não explica a regra: o vizinho anda 40 ms depois e pisca, e o aviso diz quem andou junto. Nada quebra: só o relógio faz falhar, e ele começa no primeiro giro.
+- **Sempre há solução:** o embaralhamento sai da própria solução. Uma busca em largura a partir do selo aberto (`tabelaDeDistancias`, no máximo 8^5 = 32.768 estados, feita uma vez por dificuldade) mede quantos giros cada estado está do aberto, e a semente escolhe um estado dentro da faixa de giros da dificuldade, sem nenhuma ᛟ na marca. `acharSolucao` desce essa tabela e dá um caminho mais curto (a jornada usa).
+- **Dificuldade** (padrão Normal):
+
+| | Anéis | Girar um anel arrasta | Solução mais curta | Relógio |
+|---|---|---|---|---|
+| Fácil | 3 | o de fora, junto | 4 a 6 giros | 45 s |
+| Normal | 4 | o de fora junto e o de dentro ao contrário | 3 a 4 giros | 60 s |
+| Difícil | 5 | o mesmo, e o da borda arrasta também o do centro (a pedra fecha o círculo) | 4 a 6 giros | 90 s |
+
+  Os números moram em `CONFIG_DAS_RUNAS` (`arrastaFora`, `arrastaDentro`, `fecha`, `distanciaMin`, `distanciaMax`, `limiteMs`). No Normal e no Difícil a solução é curta, mas o arrasto ao contrário faz o giro que parece certo desalinhar o vizinho: é aí que a pessoa empaca.
+- **Opções da porta:** só a dificuldade, como a tabela dos 6 tipos já dizia. O editor da F0 já a oferece; não há campo novo.
+- **Tela** (`Tela.tsx`, `runas.css`, na moldura comum): à esquerda, a laje de pedra com os anéis (cinza-quente alternado), as runas entalhadas escuras, a ᛟ de cada anel em ouro velho, a faixa da coluna no alto e a marca de latão; no centro, um miolo com a ᛟ. À direita, uma linha por anel, da borda para o centro: "↺", o nome ("Anel 4 · borda" … "Anel 1 · centro") com uma bolinha que acende quando a ᛟ daquele anel está na marca, e "↻". Botões de 40 px. Em cima, a contagem "na marca" com uma bolinha por anel e o relógio (parado até o primeiro giro; vermelho nos últimos 10 s). Embaixo, a dica ("Gire os anéis até a runa do selo de cada um ficar sob a marca de cima. A pedra é antiga: repare no que se mexe junto.") e o aviso falado de cada giro ("Anel 2 para a direita. Andou também: anel 1 (ao contrário), anel 3 (junto). Runas do selo na marca: 2 de 4."). Teclado: ↑ ↓ escolhem o anel, ← → giram o escolhido (em captura: a seta não chega ao mapa por trás). Mouse e dedo: arrastar o próprio anel em círculo gira um passo a cada 45° (com 30° de folga); tocar o anel o escolhe. Meio-Termo: pedra com contorno no tom escuro da própria cor, ouro velho, verde-água contido no brilho; tudo em variáveis `--rn-*` sobre as `--fch-*` da moldura. A ᛟ no texto é desenhada (a da fonte sai miúda).
+- **Movimento** (revisto com o review-animations): o anel gira em 180 ms (ease-out forte, transição que se refaz no meio, então giros seguidos não engasgam). O giro fica mesmo pelo teclado porque é a informação do jogo: sem ele, o anel "teleporta" e não se vê quem andou nem para que lado. O vizinho arrastado começa 40 ms depois e pisca (opacidade 0,35 → 0 em 320 ms) para ensinar a regra. A ᛟ na marca acende na hora, sem transição (é o sinal; a revisão tirou os 160 ms que havia, e baixou o piscar de 0,85 e 420 ms, que lavava o anel inteiro na folha). Ao abrir, a coluna acende e o miolo afunda (escala 0,92 em 420 ms, evento raro); a moldura confere 1 s depois. Ao falhar, o selo apaga para 55% em 400 ms. Com movimento reduzido os anéis trocam de lugar sem girar e o miolo não afunda; o piscar do vizinho (opacidade) e as cores ficam.
+- **Sons** (`som.ts`, receitas do `lib/sons`, respeitam mudo e volume, tudo abaixo de 4 kHz): giro (raspar de pedra e um toque grave), arrasto (um segundo raspar mais grave, 40 ms depois: é o som que ensina a regra), alinhou (sino de pedra baixo, Lá 3), abriu (dois sinos, a laje desliza e assenta) e falhou (um tom que desce).
+
+**Medidas** (regra de teste de jogos):
+
+| Camada | Medida |
+|---|---|
+| 1. Robô de gente (semente 3011, 200 partidas). Não sabe a regra: acha que cada anel gira sozinho até girá-lo uma vez e ver quem andou. Escolhe pelo que vê (ᛟ na marca e distância das outras): primeiro um giro que melhora; se nenhum, pensa dois giros à frente; se nem assim, mexe para ver. Lembra os últimos 10 estados. Por giro: reação ~250 ms (desvio 50, piso 150) + pensar 450 ms (dois giros: 1,4 s; mexer para ver: 0,7 s) + 180 ms vendo o giro. Gira para o lado errado em ~3,6% dos giros. | Fácil: abriu 98%, 6,5 s, 8,0 giros, 0,28 erro (meta >= 90% em 45 s). Normal: 74%, 9,4 s, 20,9 giros, 0,77 erro (meta 60% a 80% em 60 s). Difícil: 39%, 13,5 s, 54,2 giros, 2,06 erros (meta 25% a 45% em 90 s). Com as sementes 7000 e 12345: 99%/98%, 70%/70%, 36%/33%, todas dentro. Cobrado em `runas/logica.test.ts` e no `registro.test.ts`. |
+| 2. Gráfico a cada 0,1 s | `runas/provas/grafico-{facil,normal,dificil}.svg` e `.png` (um painel por anel com a distância da ᛟ à marca, de -4 a +4, e a contagem na marca) e `estado-normal.json`. Propriedades em 30 partidas por dificuldade, em `logica.test.ts`: uma amostra a cada 0,1 s sem buraco; o relógio não passa do limite; a contagem é a das ᛟ na marca; aberto = todas na marca; giros não voltam; cada giro anda cada anel no máximo um passo; depois do fim nada muda; a última amostra é o fim e bate com o resultado; falhar só no limite. |
+| 3. Folha de contato | `runas/provas/folha-de-contato.png`: 15 quadros, de 0 a 3,8 s, com o relógio da página parado e as transições do CSS paradas no instante (`document.getAnimations`). Mostra o anel girando, o vizinho indo 40 ms depois e piscando, as ᛟ acendendo, a coluna fechando, o miolo afundando e "A porta abriu". Olhei. |
+| 4. Som (render offline, `runas/gerar-provas.mts`) | Jogada de 10,6 s: LUFS integrado -23,0, pico verdadeiro -1,27 dBTP, 0 corte, 0 clique. `.wav` em `docs/design/fechaduras/provas/runas-jogada.wav`. Medir não é ouvir. |
+| 5. Travada (Edge, 12 giros em tempo real) | p95 do quadro 16,8 ms, tarefa longa máxima 0 ms, INP de 24 a 48 ms em 3 rodadas (`runas/provas/travada.json`) |
+| 6. Layout 1280x800 | `runas/provas/layout-1-inicio-1280.png`, `layout-2-arrastou-1280.png` e `layout-3-aberta-1280.png`. Olhei o 1 e o 2: cabe na moldura. |
+| 7. O dono joga | pendente: rascunho para jogar |
+
+- **Jornada só de cliques** (`client/e2e/fechadura-runas.spec.ts`, as 2 passaram em 33 s). A Bia, pela LAN, toca "Tentar abrir" na porta de pedra (Fácil), gira o anel do centro para a direita e vê o anel 2 ir junto ("Andou também: anel 2 (junto)"); com ↑ e → no teclado gira o anel 2, que arrasta o 3. Depois gira pelo que a tela mostra (o `data-posicao` de cada linha, o mesmo número que o desenho gira, resolvido pelo `acharSolucao`) até a coluna fechar. O host confere, a moldura diz "A porta abriu", o mestre lê "Bia abriu a porta. Selo rúnico, Fácil." e o "Tentar abrir" some. Vista vermelha antes, com a tela provisória: "Error: a tela do selo deveria mostrar os 3 anéis de pedra com os botões de girar" (spec:125, 0 elementos). O 2º teste do arquivo (`LAB_FOLHA=1`) grava a travada, a folha, os prints e os gráficos em PNG.
+
+**Decisões do Claude (F5):**
+
+1. A regra do arrasto muda por dificuldade (junto; junto e ao contrário; e o círculo fechado) e o número de anéis é 3, 4 e 5, como a etapa pediu. As combinações foram escolhidas medindo o robô: com 5 anéis, o arrasto "nos dois vizinhos" sem o círculo fechado deixa só 4.096 estados alcançáveis, e o robô abria 100%; com o círculo fechado são 32.768 e ele empaca como gente.
+2. A ᛟ é a mesma runa em todos os anéis, em ouro velho, para o jogador saber o que alinhar sem ler texto; as outras 7 runas mudam de ordem em cada anel.
+3. O selo começa sem nenhuma ᛟ na marca: a coluna é o que o jogador monta.
+4. O embaralhamento sai da semente de cada tentativa (o núcleo sorteia uma nova a cada "Tentar abrir"), como no Cofre: quem falhou não leva o mesmo selo.
+5. Sem botão de desfazer: girar para o outro lado é o desfazer, e cada giro já é reversível.
+6. O giro anima mesmo pelo teclado (exceção à regra de não animar ação de teclado), porque mostra quem andou e para que lado; com movimento reduzido vira troca instantânea e o piscar do vizinho continua.
+7. O aviso falado diz quem andou junto e quem andou ao contrário. Isso revela a regra a quem usa leitor de tela, como o desenho revela a quem vê.
+8. O robô "pensa" em 1 ou 2 giros e lembra 10 estados: é a forma de jogar de quem não resolve por método. Os tempos de pensar ficaram fixos; o que se ajustou para bater as metas foram as faixas de giros e o arrasto de cada dificuldade.
+9. O `.wav` foi para `docs/design/fechaduras/provas/`, como a etapa pediu; as outras provas estão em `docs/design/fechaduras/runas/provas/`.
+10. O Vite 1472 rodou sem HMR e sem vigiar arquivos, por uma config temporária em `tmp/`, já apagada.
+
+**Pendências do Selo rúnico (nada fica para trás):**
+
+- [ ] O dono joga (camada 7): 3 rodadas em cada dificuldade e as 3 perguntas (foi justo ou deu raiva, e em que momento; algo lento, rápido ou estranho; algum som cansou). Depois, ajustar só os números: `CONFIG_DAS_RUNAS` (faixa de giros, arrasto, relógio), os 180 ms do giro (`--rn-giro` e `ANIMACAO_DO_GIRO_MS`) e o `GANHO` de `som.ts`.
+- [ ] O robô é bimodal no Normal e no Difícil: ou abre em 10 a 15 s, ou empaca até o relógio acabar. A taxa bate a meta, mas quem empaca espera o tempo todo. Se o dono achar ruim, dá para baixar o `limiteMs` ou pôr um "Recomeçar o selo" (volta ao embaralho inicial sem gastar a tentativa).
+- [ ] O relógio quase nunca pesa para quem acha o caminho (média de 6 a 14 s), como nos outros tipos com relógio.
+- [ ] O arrasto do anel com o mouse e o dedo não foi passado no navegador; a jornada usa os botões e o teclado. A conta do ângulo está no `Tela.tsx`, sem teste de unidade.
+- [ ] O "Testar a fechadura" do mestre com o Selo rúnico não foi passado no navegador; a jornada cobre só o lado do jogador.
+- [ ] A propriedade "a última amostra é o fim" foi escrita depois do conserto (achado olhando o gráfico do Difícil, que terminava antes do giro que abriu); não foi vista vermelha.
+- [ ] Leitor de tela: não testei com um leitor de verdade; o desenho é uma imagem com rótulo e o aviso é falado (aria-live).
+- [ ] O render offline não passa pelo abafador de 4 kHz do app: no app, o som sai um pouco mais escuro que o `.wav`. O pico do "abriu" (-1,27 dBTP) está perto do teto de -1.
+- [ ] Fora do recorte, segue aberto: o projeto e2e (`tsconfig.e2e.json`) tem TS2589 em `e2e/task-meio-termo-mesas.spec.ts:69`; a minha spec não tem erro.
