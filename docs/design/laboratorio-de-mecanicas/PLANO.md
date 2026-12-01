@@ -285,7 +285,7 @@ robô dela precisa.
 | 13a | **B7c** "Ficou da B7" | 13 | decisão do Claude (01/12, T0, achado 10 do auditor do bloco 8: a B7c não tinha linha aqui): (a) a (g) do plano do balanceador, B7, "Ficou da B7": o mapa ligado por padrão revendo os ~20 testes do robô, o andar até o aliado para curar, ajudar ou reviver, o aviso do `semLimite` na tela, a área que lê o "em quem" de cada efeito, a opção da Bônus na vez (só se o dono pedir), as personas acima da meta de 7 s ((f), dono `otimizador-performance`: começar pela "Ficou da B1" (a)) e a origem do golpe de frente de 350 ((g)). Dono: `programador-frontend` (o (f): `otimizador-performance`), porta própria do Vite; antes da L7 (nº 14), que precisa do andar até o aliado; `verificador-realidade` no fim. **B7c FEITA em parte (01/12, `bdb445c79`, `818d05834`, `242122a47`, `41ef039c3`)**: (g) o 350 é a carga 3 do Concentrar (x3,5), não defeito, e o teste confere; (d) a área lê o "em quem" (o aliado de ganho); (b) o andar até o aliado para reviver, curar ou ajudar; (b2) quem guarda fica perto do guardado; o portão de tempo de novo, sem viés (1,08x e 1,09x no controle, 0,89x nas personas). A B7 fica FEITA. O resto está na nº 13c (B7d). |
 | 13c | **B7d** "Ficou da B7c" | 13a | decisão do Claude (01/12, na B7c): o plano do balanceador, B7, "Ficou da B7c": (a) o mapa ligado por padrão revendo os ~20 testes do robô; (c) o aviso do `semLimite` na tela do resultado (receita lá; a jornada precisa de uma ficha sem rank de Agilidade); (e) a Bônus na vez, só se o dono pedir; (f) as personas acima de 7 s (dono `otimizador-performance`); (h) regravar os hashes `personas6x6` e `personas6x6Mapa` junto da L6e (j); (i) a Muralha como parede, na L7. Dono: `programador-frontend` (o (f): `otimizador-performance`; o (h): quem fizer a L6e (j)), porta própria do Vite |
 | 13b | **T0** as lacunas do auditor do bloco 8 (NECESSITA TRABALHO, 10 achados) | 13 | decisão do Claude (01/12): logo depois do bloco 8. **T0 FEITA (01/12)**: (1) o portão de tempo sem viés em `15a443820` (intercalado luta a luta, os Marinheiros como controle; plano do balanceador, B7b, "Correção da T0"; a meta de 7 s no §5 de lá); (2) a B2 (c) em `10f5bca30` (os números na B7b do balanceador); (3) os 3 diagramas e o `INDEX.md` em `9e7277d76`; (4) os "não conferidos" escritos na L5e ((h), §6, L5), na L6d ((i), §6, L6) e na B7c ((g)); (5) a asserção de 4 elementos do `roboDoSoSe` vista vermelha (B7b de lá, "A frente das fichas"); (6) a jornada `b7-mapa` espera o resultado novo, vermelha na linha 84, em `10f5bca30`; (7) a cadeia de TS2589 fechada em `10f5bca30` (L11 (b)); (8) o Registro da Arena como faixa de cima em `0fc92e0ba` (§6, L6, "Na T0"); (9) o caso de robô da L5d com o mapa em `4efeea709` (§6, L5, "Na T0"); (10) a linha 13a acima |
-| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | |
+| 14 | **L7** Posição: Mover, Muralha e "perto" | B7, L3 | **MOV FEITA (L7a-mover, 01/12: `1877cbc3a`, `c5415c400`, `0984c973b`)**: os 5 rumos na Arena e no mapa, com Desfazer; o robô salta. Faltam MUR e PER (e o que ficou da MOV, em §6 L7, "Ficou da L7a-mover"), `programador-frontend`. |
 | 15 | **L8** Salto e armadilha | B7 | |
 | 16 | B8 só os companions (a invocação veio na L2) | - | |
 | 17 | B9 Estratégia Esperta | B5 a B8 | |
@@ -2343,6 +2343,51 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - **A Zona no chão só guarda direção reta:** `lib/batalha/golpe.ts:1365` passa a direção do pedido por `ladoReto`
     (`lib/batalha/area.ts:114`), e a zona mirada na diagonal vira norte, leste, sul ou oeste. A Muralha em linha (MUR)
     mirada na diagonal depende disso.
+- **MOV FEITA (L7a-mover, 01/12/2026, `programador-frontend`, porta 1466).** Commits: `1877cbc3a` (o modelo, o caminho, o
+  motor, o editor e o teste 1 na Arena), `c5415c400` (o robô e a linha de cobertura), `0984c973b` (a jornada e o print).
+  - **O que mudou:** a peça Mover ganhou `ate: 'troca' | 'casa'`, `pelo: 'chao'` e `de: 'centro'`, e o "quem usa recua"
+    (quem usa, "para longe"); tudo isso só na **versão 13** da mecânica (`precisaDaVersao13`; a técnica de antes grava igual).
+    O caminho único (`lib/batalha/deslocamento.ts`) ganhou os rumos `ate` (anda até ENTRAR na casa) e `salto` (só a casa de
+    chegada conta; a ficha de referência nela não barra, a troca), o mesmo nas 3 mesas (Arena, aventura, treino) sem mexer
+    nelas. O motor (`stores/batalha/selos.ts`): a troca são 2 deslocamentos com 1 Desfazer (`trocaDeLugar`); a casa escolhida
+    sai quando o golpe sai, acertando ou não (`saltoDoGolpe`, chamado em `stores/batalha/golpe.ts` junto da Zona); o Vórtice
+    mede do centro da área (o `ponto` ou o `centroId` do pedido, que `lib/batalha/golpe.ts` põe no `golpe.mover`), e a ordem
+    de quem anda também (`naOrdemDoMover` com o centro). O editor (`PecasDoMover.tsx`): "Quem anda" com "Quem usa recua",
+    "Troca de lugar com o alvo" e "Quem usa vai até a casa escolhida", o "Pelo chão" e o "A partir do centro da área"; o
+    "Só em inimigo" do Mover saiu (`BlocoDosEfeitos.tsx`), e o Resgate (Mover em aliado) se monta.
+  - **Decisões do Claude:** (a) a casa escolhida é o centro da área "em volta de uma casa" (a leitura recusa sem ela,
+    `conferirMover`): a mira já pede a casa, uma coisa, um lugar. (b) O salto pelo ar confere só a casa de chegada; no mapa
+    da aventura a mesa confere a linha de visão até ela (salto para onde se vê). (c) A troca vale em aliado e em inimigo, com
+    o teste do alvo se houver, e a até N casas; o alvo que não cabe na casa de antes desfaz a ida (nunca 2 fichas na mesma
+    casa). (d) A "cópia" da Yume no laboratório é uma ficha aliada (`copiaIlusoria`); a Invocação dela é o fluxo do Kael,
+    provado na L2. (e) A ordem de quem anda primeiro na área já era garantida (`naOrdemDoMover`, kit magnético E3); a sobra
+    "Na área, a ordem" fica FEITA com o centro do Vórtice.
+  - **Testes (vistos vermelhos antes):** `components/arena/arenaComoMesa.test.ts` "L7 (MOV)" (2 casos), vermelhos com o motor
+    de antes da L7: "AssertionError: expected [ { col: 2, row: 3 }, …(1) ] to deeply equal [ { col: 7, row: 3 }, …(1) ]"
+    (:155:67, a troca) e "AssertionError: expected [ { col: 5, row: 4 }, …(2) ] to deeply equal [ { col: 8, row: 3 }, …(2) ]"
+    (o Vórtice puxava para o Geomante). Robô: `lib/treino/roboDoMapa.test.ts` (8), vermelho "AssertionError: expected [ null,
+    false, false ] to deeply equal [ 1, true, true ]" (:239:130); depois a 3ª parte virou "o Atacar sai no Inimigo" (acertar
+    depende do dado). Jornada só de cliques `client/e2e/lab-l7-mover.spec.ts`, vermelha com o motor de antes ("element(s) not
+    found" na linha "trocam de lugar", :36:128) e verde (25,7 s); print `provas/L7-01-yume-troca-de-lugar-com-a-copia-1280.png`.
+  - **Balanceador:** `COBERTURA_DO_MOVER` em `lib/treino/coberturaDoRobo.ts` (uma linha por `JEITOS_DO_MOVER`): puxa,
+    empurra, anda, recua, centro e casa com o mapa; o robô escolhe a casa do salto (`saltoDaVez` em `lib/treino/robo.ts`: a
+    livre mais perto do alvo, de onde o melhor golpe alcança; empate, a mais perto de quem usa), e a técnica de salto não
+    cai mais em "sem papel" (`puloDaTecnica`) e pede a opção `mapa` (`opcoesDaTecnica`).
+- **Ficou da L7a-mover (dono `programador-frontend`, na próxima parte da L7):**
+  - (a) A sobra nº 6 da AGR: no mapa da aventura o agarrado não vai junto. Receita: depois do andar de quem segura (o do
+    jogador em `App.tsx`, `onBatalhaAndou`, e o do mestre no mapa), cada `arrastadosPor` anda pelo Mover da mesa
+    (`mesaDaAventura.deslocarToken`, rumo "perto" de quem segura, as casas que ele andou), como a Arena faz em
+    `comOsArrastados` (`stores/arenaStore.ts`). Não feito aqui por passos (limite de 200).
+  - (b) A sobra nº 2 da AGR (o Efeito na vez da aura e da zona pelo atributo de quem pôs) é do PER/zona: segue na L7, junto
+    do "perto".
+  - (c) O kit J (Passo de Tração, `components/batalha/editor/kitMagnetico.ts:195-206`): a casa escolhida "pelo chão" já
+    existe como peça; falta trocar o modelo J do kit para ela e o rumo até um objeto de metal do mapa ("há metal ali?"), que
+    lê os objetos do mapa (`lib/mapFile*`, da frente das fechaduras agora): fica para quando ela fechar.
+  - (d) O robô ainda não usa a troca de lugar nem o Resgate (só movem, sem dano, cura, Buff nem Debuff): as linhas
+    `troca` e `emAliado` de `COBERTURA_DO_MOVER` dizem isso ("pula"), e a tela "O que ficou de fora" ainda lê só a linha
+    `mover` dos efeitos (a B10 do balanceador).
+  - (e) Não provado com teste: o salto e a troca no mapa da aventura (`stores/mesaDaAventura.ts` usa o mesmo caminho e a
+    mesma parada; só a linha de visão é dela).
 
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
