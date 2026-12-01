@@ -1230,6 +1230,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   turno do gráfico "Quanto dura" a 1280 com o Assistente aberto, que a dica fica inteira (a B4 mudou o ponto de apoio
   dela, `ResultadoDoBalanco.tsx`, mas a jornada só de cliques não passa o mouse); (3) na mesma largura, a frase da
   meta quebra "% das lutas." numa linha sozinha (`.bl-meta__frase`, de antes da B4): avaliar se incomoda.
+- **Do laboratório (L8a SAL, 01/12, "Ficou da L8a" (c); dono `programador-frontend`):** o 2º golpe que salta já roda no
+  motor com o mapa (`COBERTURA_DO_SALTO`, caso `roboDoMapa.test.ts` (12)), mas o robô escolhe o 1º alvo como sempre: não
+  conta o que os saltos rendem (o inimigo com outros colados vale mais). Na Esperta, somar ao valor do alvo o dano dos
+  saltos que o motor daria dali (`alvosDosSaltos` em `lib/batalha/salto.ts`), com um caso de robô que prefere o alvo colado.
 
 ### Resumo dos cruzamentos com a leva das condições
 
