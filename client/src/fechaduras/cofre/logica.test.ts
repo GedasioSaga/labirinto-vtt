@@ -107,6 +107,10 @@ describe('cofre de disco: a regra', () => {
     expect(solta.partida.atual).toBe(1)
     expect(solta.partida.escapadas).toBe(0)
     expect(sentidoDaVez(solta.partida)).toBe('anti')
+    // O encaixe assenta o disco no número: o que fica sob a marca é o que a combinação escreve.
+    expect(solta.partida.posicao).toBe(noClique.combinacao[0])
+    const continuo = (q: PartidaDoCofre) => (((q.inicio + q.giroTotal) % NUMEROS_NO_DISCO) + NUMEROS_NO_DISCO) % NUMEROS_NO_DISCO
+    expect(continuo(solta.partida)).toBeCloseTo(noClique.combinacao[0], 6)
   })
 
   it('soltar antes do clique não custa folga, mas a roda solta: precisa de meia volta de novo', () => {

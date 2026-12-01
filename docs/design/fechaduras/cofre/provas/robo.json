@@ -1,0 +1,68 @@
+{
+  "semente": 3011,
+  "disco": {
+    "numeros": 40,
+    "velocidade": 16,
+    "embalo": 20
+  },
+  "comoJoga": "reação ~250 ms (desvio 50, piso 150); hesita +150-400 ms em 12% das solturas; aperta a seta errada em 6% dos giros; depois de ver o número escapar, antecipa a soltura (mira 45% da janela, erro de 60 ms)",
+  "robo": [
+    {
+      "dificuldade": "facil",
+      "numeros": 3,
+      "janelaMs": 440,
+      "escapadasMax": 3,
+      "limiteMs": 45000,
+      "meta": {
+        "taxaMin": 0.9,
+        "taxaMax": 1,
+        "ateS": 45
+      },
+      "partidas": 200,
+      "taxa": 1,
+      "segundosMedios": 9.40630099467608,
+      "passosMedios": 3.49,
+      "errosMedios": 0.57,
+      "ok": true,
+      "texto": "facil: abriu 100% em até 45 s (meta 90% a 100%)"
+    },
+    {
+      "dificuldade": "normal",
+      "numeros": 3,
+      "janelaMs": 275,
+      "escapadasMax": 2,
+      "limiteMs": 60000,
+      "meta": {
+        "taxaMin": 0.6,
+        "taxaMax": 0.8,
+        "ateS": 60
+      },
+      "partidas": 200,
+      "taxa": 0.685,
+      "segundosMedios": 10.377402804844465,
+      "passosMedios": 3.92,
+      "errosMedios": 0.575,
+      "ok": true,
+      "texto": "normal: abriu 69% em até 60 s (meta 60% a 80%)"
+    },
+    {
+      "dificuldade": "dificil",
+      "numeros": 4,
+      "janelaMs": 225,
+      "escapadasMax": 3,
+      "limiteMs": 90000,
+      "meta": {
+        "taxaMin": 0.25,
+        "taxaMax": 0.45,
+        "ateS": 90
+      },
+      "partidas": 200,
+      "taxa": 0.345,
+      "segundosMedios": 16.32997720454367,
+      "passosMedios": 5.885,
+      "errosMedios": 0.815,
+      "ok": true,
+      "texto": "dificil: abriu 35% em até 90 s (meta 25% a 45%)"
+    }
+  ]
+}

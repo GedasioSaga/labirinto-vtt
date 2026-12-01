@@ -1,1 +1,454 @@
-/* Cofre de disco: o estilo da tela deste tipo, com o prefixo .fch-cofre. Lugar reservado pelo núcleo. */
+/*
+ * COFRE DE DISCO (docs/design/fechaduras/PLANO.md, tipo 4), dentro da moldura comum (moldura.css dá --fch-*).
+ * Meio-Termo (docs/design/ESTILO-DO-RPG.md): o verde fosco das portas de cofre, aço escovado e latão,
+ * contorno no tom escuro da própria cor (nunca preto puro), cores contidas, sombra suave.
+ */
+.fch-cofre {
+  --cf-placa: #3d4a42;
+  --cf-placa-contorno: #27322b;
+  --cf-rebite: #a68a52;
+  --cf-rebite-contorno: #6d5a33;
+  --cf-anel-trilho: #2b352f;
+  --cf-aro: #8e979c;
+  --cf-aro-contorno: #565e63;
+  --cf-face: #2a2e31;
+  --cf-face-contorno: #1d2124;
+  --cf-marca: #e6dcc6;
+  --cf-marca-fraca: #9aa1a4;
+  --cf-pegador: #4a5156;
+  --cf-pegador-contorno: #2f3539;
+  --cf-serrilha: #343a3e;
+  --cf-miolo: #8e979c;
+  --cf-indice-contorno: #8a6a2e;
+  --cf-brilho: #fff0c4;
+  --cf-luz-apagada: #2b2219;
+  --cf-ferrolho: #b5babd;
+  --cf-ferrolho-contorno: #6e7478;
+  --cf-botao: #2a2219;
+  --cf-botao-segurando: #3a2f22;
+  --cf-botao-hover: #33291e;
+  --cf-casa: #15110d;
+  --cf-tinta-no-latao: #1d160c;
+  display: grid;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fch-cofre__placar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fch-cofre__placar b {
+  color: var(--fch-tinta);
+}
+
+.fch-cofre__folgas {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fch-cofre__folga {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--fch-latao);
+  border-radius: 50%;
+  background: var(--fch-latao);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.fch-cofre__folga[data-gasta='true'] {
+  border-color: var(--fch-borda);
+  background: transparent;
+}
+
+.fch-cofre__relogio {
+  min-width: 3.2em;
+  color: var(--fch-tinta);
+  font-weight: 650;
+  text-align: right;
+  transition: color 200ms ease;
+}
+
+.fch-cofre__relogio[data-parado='true'] {
+  color: var(--fch-tinta-fraca);
+}
+
+.fch-cofre__relogio[data-pouco='true'] {
+  color: var(--fch-ruim);
+}
+
+/* A mesa: a porta do cofre à esquerda, a combinação e os botões à direita. */
+.fch-cofre__mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 262px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.fch-cofre__porta {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  margin: 0;
+}
+
+.fch-cofre__desenho {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+}
+
+.fch-cofre__roda {
+  min-height: 1.3em;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.fch-cofre__roda[data-pegou='true'] {
+  color: var(--fch-tinta);
+}
+
+/* O clique é o aviso de um jogo de reação: entra NA HORA (sem transição), só a saída é suave. */
+.fch-cofre__roda[data-no-clique='true'] {
+  color: var(--fch-latao);
+}
+
+/* O desenho */
+.cf-placa {
+  fill: var(--cf-placa);
+  stroke: var(--cf-placa-contorno);
+  stroke-width: 2;
+}
+
+.cf-rebite {
+  fill: var(--cf-rebite);
+  stroke: var(--cf-rebite-contorno);
+  stroke-width: 1.5;
+}
+
+.cf-ferrolho {
+  fill: var(--cf-ferrolho);
+  stroke: var(--cf-ferrolho-contorno);
+  stroke-width: 1.5;
+}
+
+.cf-ferrolhos {
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.cf-ferrolhos[data-recolhido='true'] {
+  transform: translateX(-22px);
+}
+
+.cf-anel-trilho {
+  fill: none;
+  stroke: var(--cf-anel-trilho);
+  stroke-width: 6;
+}
+
+.cf-anel {
+  fill: none;
+  stroke: var(--fch-latao);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.55;
+  transition: opacity 160ms ease;
+}
+
+.cf-anel[data-pegou='true'] {
+  opacity: 1;
+}
+
+.cf-aro {
+  fill: var(--cf-aro);
+  stroke: var(--cf-aro-contorno);
+  stroke-width: 2;
+}
+
+.cf-face {
+  fill: var(--cf-face);
+  stroke: var(--cf-face-contorno);
+  stroke-width: 1.5;
+}
+
+.cf-marca {
+  stroke: var(--cf-marca-fraca);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.cf-marca--grande {
+  stroke: var(--cf-marca);
+  stroke-width: 2.2;
+}
+
+.cf-numero {
+  fill: var(--cf-marca);
+  font: 600 15px/1 ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-pegador {
+  fill: var(--cf-pegador);
+  stroke: var(--cf-pegador-contorno);
+  stroke-width: 2;
+}
+
+.cf-serrilha {
+  fill: none;
+  stroke: var(--cf-serrilha);
+  stroke-width: 5;
+  stroke-dasharray: 2.4 2.4;
+}
+
+.cf-miolo {
+  fill: var(--cf-miolo);
+  stroke: var(--cf-aro-contorno);
+  stroke-width: 1.5;
+}
+
+.cf-risco {
+  stroke: var(--cf-marca);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.cf-pega-mao {
+  fill: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cf-pega-mao:active {
+  cursor: grabbing;
+}
+
+.cf-indice {
+  fill: var(--fch-latao);
+  stroke: var(--cf-indice-contorno);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.cf-luz {
+  fill: var(--cf-luz-apagada);
+  stroke: var(--cf-indice-contorno);
+  stroke-width: 1.5;
+  transition: fill 160ms ease;
+}
+
+.cf-luz[data-acesa='true'] {
+  fill: var(--cf-brilho);
+  transition: none;
+}
+
+/* O lado: a combinação (uma casa por número, com o sentido embaixo), a vez e os botões. */
+.fch-cofre__lado {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+}
+
+.fch-cofre__combinacao {
+  display: flex;
+  gap: 8px;
+}
+
+.fch-cofre__casa {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 46px;
+  padding: 6px 4px 4px;
+  border: 1px solid var(--fch-borda);
+  border-radius: 8px;
+  background: var(--cf-casa);
+  color: var(--fch-tinta-fraca);
+  transition: border-color 200ms ease;
+}
+
+.fch-cofre__casa[data-davez='true'] {
+  border-color: var(--fch-latao);
+}
+
+.fch-cofre__casa[data-cheia='true'] {
+  border-color: var(--fch-bom);
+}
+
+.fch-cofre__casa b {
+  font: 700 1.25rem/1.1 ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+.fch-cofre__vazio {
+  color: var(--fch-borda);
+}
+
+.fch-cofre__digito {
+  color: var(--fch-tinta);
+  transition:
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .fch-cofre__digito {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.fch-cofre__casa small {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.fch-cofre__vez {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.95rem;
+}
+
+.fch-cofre__vez b {
+  color: var(--fch-tinta);
+  font-weight: 650;
+}
+
+.fch-cofre__botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Os botões de segurar: grandes (cabe o dedo), afundam enquanto segura; o da vez tem a borda de latão. */
+.fch-cofre__girar {
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--fch-borda);
+  border-radius: 10px;
+  background: var(--cf-botao);
+  color: var(--fch-tinta-fraca);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 90ms ease,
+    border-color 160ms ease,
+    color 90ms ease;
+}
+
+.fch-cofre__girar[data-vez='true'] {
+  border-color: var(--fch-latao);
+  color: var(--fch-tinta);
+}
+
+.fch-cofre__girar[data-segurando='true'] {
+  transform: scale(0.98);
+  background: var(--cf-botao-segurando);
+}
+
+.fch-cofre__girar[data-solte='true'] {
+  background: var(--fch-latao);
+  color: var(--cf-tinta-no-latao);
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fch-cofre__girar[data-contramao='true'] {
+  border-color: var(--fch-ruim);
+  color: var(--fch-ruim);
+}
+
+.fch-cofre__girar:focus-visible {
+  outline: 2px solid var(--fch-latao);
+  outline-offset: 3px;
+}
+
+.fch-cofre__girar:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fch-cofre__girar:hover:not(:disabled) {
+    background: var(--cf-botao-hover);
+  }
+
+  .fch-cofre__girar[data-solte='true']:hover {
+    background: var(--fch-latao);
+  }
+}
+
+.fch-cofre__dica,
+.fch-cofre__anuncio {
+  margin: 0;
+  color: var(--fch-tinta-fraca);
+  font-size: 0.88rem;
+}
+
+.fch-cofre__dica b {
+  color: var(--fch-tinta);
+  font-weight: 600;
+}
+
+.fch-cofre__anuncio {
+  min-height: 1.3em;
+  color: var(--fch-tinta);
+}
+
+@media (max-width: 520px) {
+  .fch-cofre__mesa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fch-cofre__porta {
+    max-width: 262px;
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-ferrolhos,
+  .fch-cofre__girar {
+    transition: none;
+  }
+
+  .fch-cofre__girar[data-segurando='true'] {
+    transform: none;
+  }
+
+  .fch-cofre__digito {
+    transition: opacity 160ms ease;
+  }
+
+  @starting-style {
+    .fch-cofre__digito {
+      transform: none;
+    }
+  }
+}
+
+/* O disco: gira por quadro, sem transição (é o estado do jogo). Só o assentar do encaixe desliza, curto. */
+.cf-disco {
+  transform-box: view-box;
+  transform-origin: 130px 130px;
+}
+
+.cf-disco[data-assentando='true'] {
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}

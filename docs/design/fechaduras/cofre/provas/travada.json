@@ -1,0 +1,8 @@
+{
+  "longtaskMaxMs": 0,
+  "inpMs": 32,
+  "frameP95Ms": 16.800000000000182,
+  "giros": 2,
+  "limiteDaTarefaLongaMs": 200,
+  "limiteDoQuadroP95Ms": 20
+}

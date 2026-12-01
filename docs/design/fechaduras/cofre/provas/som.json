@@ -1,0 +1,207 @@
+{
+  "arquivo": "../../provas/cofre-jogada.wav",
+  "segundos": 13.2,
+  "roteiro": [
+    [
+      "pegou",
+      1.25
+    ],
+    [
+      "clique",
+      2.1
+    ],
+    [
+      "encaixou",
+      2.36
+    ],
+    [
+      "contramao",
+      3.2
+    ],
+    [
+      "pegou",
+      4.95
+    ],
+    [
+      "clique",
+      5.6
+    ],
+    [
+      "escapou",
+      5.875
+    ],
+    [
+      "clique",
+      8.1
+    ],
+    [
+      "encaixou",
+      8.34
+    ],
+    [
+      "pegou",
+      9.85
+    ],
+    [
+      "clique",
+      10.4
+    ],
+    [
+      "encaixou",
+      10.66
+    ],
+    [
+      "abriu",
+      10.7
+    ],
+    [
+      "falhou",
+      12.4
+    ]
+  ],
+  "gravacao": {
+    "duracaoS": 13.2,
+    "canais": 1,
+    "taxa": 48000,
+    "picoDbfs": -2.18,
+    "picoVerdadeiroDbtp": -2.18,
+    "lufsIntegrado": -22.6,
+    "lufsCurtoPrazoMax": -23.24,
+    "dcPct": -0.0014,
+    "cortes": 0,
+    "cliques": [],
+    "ataques": [
+      3.202,
+      4.954,
+      9.854,
+      12.404
+    ],
+    "trensDePulsos": [],
+    "silenciosNoMeio": [
+      {
+        "inicio": 1.39,
+        "fim": 2.1
+      },
+      {
+        "inicio": 2.187,
+        "fim": 2.36
+      },
+      {
+        "inicio": 2.564,
+        "fim": 3.2
+      },
+      {
+        "inicio": 3.275,
+        "fim": 4.95
+      },
+      {
+        "inicio": 5.09,
+        "fim": 5.6
+      },
+      {
+        "inicio": 5.687,
+        "fim": 5.875
+      },
+      {
+        "inicio": 6.095,
+        "fim": 8.1
+      },
+      {
+        "inicio": 8.187,
+        "fim": 8.34
+      },
+      {
+        "inicio": 8.544,
+        "fim": 9.85
+      },
+      {
+        "inicio": 9.99,
+        "fim": 10.4
+      },
+      {
+        "inicio": 10.487,
+        "fim": 10.66
+      },
+      {
+        "inicio": 11.56,
+        "fim": 12.4
+      }
+    ],
+    "equilibrioLRdb": null,
+    "centroideHzPorSegundo": [
+      null,
+      230,
+      878,
+      294,
+      233,
+      1786,
+      2730,
+      null,
+      999,
+      230,
+      1008,
+      286,
+      196,
+      null
+    ],
+    "momentaneoMax": -19.51
+  },
+  "porSom": [
+    {
+      "som": "pegou",
+      "segundos": 0.14,
+      "momentaneoMax": -27.59,
+      "picoDbtp": -7.67,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "clique",
+      "segundos": 0.087,
+      "momentaneoMax": -23.56,
+      "picoDbtp": -2.57,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "encaixou",
+      "segundos": 0.204,
+      "momentaneoMax": -22.22,
+      "picoDbtp": -2.36,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "escapou",
+      "segundos": 0.22,
+      "momentaneoMax": -22.83,
+      "picoDbtp": -4.88,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "contramao",
+      "segundos": 0.075,
+      "momentaneoMax": -27.21,
+      "picoDbtp": -4.24,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "abriu",
+      "segundos": 0.86,
+      "momentaneoMax": -19.83,
+      "picoDbtp": -3.02,
+      "cortes": 0,
+      "cliques": []
+    },
+    {
+      "som": "falhou",
+      "segundos": 0.35,
+      "momentaneoMax": -19.47,
+      "picoDbtp": -2.59,
+      "cortes": 0,
+      "cliques": []
+    }
+  ]
+}

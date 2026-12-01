@@ -67,7 +67,9 @@ export interface PartidaDoCofre {
   atual: number
   /** O número sob a marca do disco, contínuo de 0 a 40 (sobe no horário). */
   posicao: number
-  /** Todo o giro desde o começo, com sinal (horário +): a prova da catraca. */
+  /** Onde o disco começou: `inicio + giroTotal` é o giro contínuo que a tela desenha (sem o salto do 39 para o 0). */
+  inicio: number
+  /** Todo o giro desde o começo, com sinal (horário +): a prova da catraca. Só o assentar do encaixe volta o disco. */
   giroTotal: number
   segurando: ModoDeGirar | null
   /** Quanto girou sem soltar nesta pegada (a roda pega em EMBALO). */
@@ -98,7 +100,7 @@ export function criarPartida(fechadura: Fechadura, semente: number): PartidaDoCo
   const combinacao = Array.from({ length: config.numeros }, () => Math.floor(sortear() * NUMEROS_NO_DISCO))
   // O disco começa num número qualquer, também da semente.
   const posicao = Math.floor(sortear() * NUMEROS_NO_DISCO)
-  return { config, combinacao, atual: 0, posicao, giroTotal: 0, segurando: null, embalo: 0, janelaMs: null, escapadas: 0, tempoMs: 0, comecou: false, fase: 'parado', toques: 0, motivo: null }
+  return { config, combinacao, atual: 0, posicao, inicio: posicao, giroTotal: 0, segurando: null, embalo: 0, janelaMs: null, escapadas: 0, tempoMs: 0, comecou: false, fase: 'parado', toques: 0, motivo: null }
 }
 
 export function terminou(partida: PartidaDoCofre): boolean {
@@ -166,14 +168,21 @@ export function girar(partida: PartidaDoCofre, numeros: number): PassoDoCofre {
   return { partida: p, eventos }
 }
 
-/** Solta: com a janela aberta, encaixa o número; antes do clique, a roda solta (meia volta de novo). */
+/**
+ * Solta: com a janela aberta, encaixa o número; antes do clique, a roda solta (meia volta de novo).
+ * O encaixe ASSENTA o disco no número (o dente da roda puxa o disco de volta o que ele andou depois do
+ * clique): o número escrito na combinação é o que fica sob a marca.
+ */
 export function soltar(partida: PartidaDoCofre): PassoDoCofre {
   if (partida.segurando === null || terminou(partida)) return { partida, eventos: [] }
   const parado: PartidaDoCofre = { ...partida, segurando: null, embalo: 0, janelaMs: null, fase: 'parado' }
   if (partida.janelaMs === null) return { partida: parado, eventos: ['soltou'] }
-  const atual = partida.atual + 1
-  if (atual >= partida.combinacao.length) return { partida: { ...parado, atual, fase: 'aberta', motivo: null }, eventos: ['encaixou', 'abriu'] }
-  return { partida: { ...parado, atual }, eventos: ['encaixou'] }
+  const alvo = partida.combinacao[partida.atual]
+  const horario = sentidoDaVez(partida) === 'horario'
+  const passou = horario ? modulo(partida.posicao - alvo) : modulo(alvo - partida.posicao)
+  const assentado: PartidaDoCofre = { ...parado, posicao: alvo, giroTotal: partida.giroTotal - (horario ? passou : -passou), atual: partida.atual + 1 }
+  if (assentado.atual >= partida.combinacao.length) return { partida: { ...assentado, fase: 'aberta', motivo: null }, eventos: ['encaixou', 'abriu'] }
+  return { partida: assentado, eventos: ['encaixou'] }
 }
 
 /** Anda `ms` no tempo do jogo: o motor gira o disco e a janela do clique corre (com o motor ou com a mão parada). */
