@@ -187,12 +187,13 @@ test('G3: o mestre escreve a combinação do Cofre e desliga o atributo no edito
   await combinacao.click()
   await combinacao.pressSequentially('5 17 30')
   await expect(mestre.getByText('O disco abre em 5-17-30, alternando o lado a cada número.')).toBeVisible({ timeout: ESPERA })
-
-  // Com o atributo ligado (o padrão), a Percepção 20 da Lara (R1 no One Piece) alarga a janela do clique.
+  // Fácil: a janela do clique de 440 ms e 3 folgas. No Normal (275 ms, 2 folgas) a latência dos gestos do Playwright às
+  // vezes deixava escapar dois números e o cofre travava (visto 2 vezes em 4 rodadas).
+  await mestre.getByRole('radiogroup', { name: 'Dificuldade' }).getByRole('radio', { name: 'Fácil' }).click()
   const tentarAbrir = jogadora.getByRole('button', { name: 'Tentar abrir' })
   await tentarAbrir.click({ timeout: ESPERA })
   const moldura = jogadora.getByRole('dialog', { name: 'Porta trancada' })
-  await expect(moldura).toContainText('Cofre de disco · Normal', { timeout: ESPERA })
+  await expect(moldura).toContainText('Cofre de disco · Fácil', { timeout: ESPERA })
   await expect(moldura, 'com o atributo ligado, a moldura diz o que a Percepção faz').toContainText('Percepção 20 (R1): janela 2,5% maior.')
   await moldura.getByRole('button', { name: 'Desistir' }).click()
   await expect(moldura).toBeHidden()
@@ -205,7 +206,7 @@ test('G3: o mestre escreve a combinação do Cofre e desliga o atributo no edito
   // A porta mudada chega à jogadora pela sincronia do mapa (LAN de mentira, milissegundos): 1 s de folga antes de tocar.
   await jogadora.waitForTimeout(1_000)
   await tentarAbrir.click({ timeout: ESPERA })
-  await expect(moldura).toContainText('Cofre de disco · Normal', { timeout: ESPERA })
+  await expect(moldura).toContainText('Cofre de disco · Fácil', { timeout: ESPERA })
   await expect(moldura, 'com o atributo desligado no editor, a moldura não fala de janela maior').not.toContainText('janela 2,5% maior')
 
   // A combinação dele: o disco para no 5, depois no 17, e o 30 abre.
@@ -228,5 +229,5 @@ test('G3: o mestre escreve a combinação do Cofre e desliga o atributo no edito
   }
   expect(vistos.join(' | '), 'o disco deveria parar no 5 e no 17, os números que o mestre escreveu').toMatch(/no 5\. 1 de 3 números encaixados.*no 17\. 2 de 3 números encaixados/)
   await expect(abriu, 'o 30 fecha a combinação do mestre e a porta abre').toBeVisible({ timeout: ESPERA })
-  await expect(mestre.getByText(/Bia abriu a porta\. Cofre de disco, Normal\./).first()).toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/Bia abriu a porta\. Cofre de disco, Fácil\./).first()).toBeVisible({ timeout: ESPERA })
 })

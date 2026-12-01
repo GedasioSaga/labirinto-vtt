@@ -65,7 +65,9 @@ function disco(dificuldade: DificuldadeDaFechadura, quebra: boolean): Record<str
       id: ID_PERSONAGEM,
       tipo: 'jogador',
       nome: FICHA,
-      atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 },
+      // G3: a ajuda do atributo vai pelo rank no One Piece (2,5% por rank). Agilidade 950 é o R10, a mesma janela 25% maior
+      // com que esta jornada de gestos foi escrita (antes, 30 pontos já davam o teto).
+      atributos: { forca: 30, agilidade: 950, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 },
       recursos: { hp: 100, sp: 50 },
       maximos: { hp: 100, sp: 50 },
       mochila: [{ id: 'vaga_lockpick', itemId: 'item_lock_pick', nome: 'Lock pick', quantidade: 1 }],
