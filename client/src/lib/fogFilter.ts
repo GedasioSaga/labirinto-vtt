@@ -1641,20 +1641,29 @@ function mostly(samples: readonly RegionPoint[], test: (p: RegionPoint) => boole
  * diferentes no mesmo snapshot — com uma chave só um apagava o outro
  * (contorno refeito a cada passo).
  */
-const playerFloorCache = new WeakMap<FloorPiece[], Map<string, FloorPiece[]>>()
+const playerFloorCache = new WeakMap<readonly unknown[], Map<string, unknown[]>>()
 /** Recortes guardados por chão; passou disso, descarta o mais antigo (chão novo a cada edição, então é raro). */
 const MAX_FLOOR_CUTS = 8
 
 function floorWithout(floor: FloorPiece[], hiddenIds: ReadonlySet<string>): FloorPiece[] {
-  if (hiddenIds.size === 0) return floor
+  return listaSemIds(floor, hiddenIds)
+}
+
+/**
+ * A lista sem os ids, guardada pela referência dela como `floorWithout` (a mesma
+ * cache): as Salas e os desenhos que são chão na visão enviada (`regioesDaVisao`)
+ * voltam na MESMA lista a cada recorte, e o contorno do chão segue cacheado.
+ */
+function listaSemIds<T extends { id: string }>(lista: T[], hiddenIds: ReadonlySet<string>): T[] {
+  if (hiddenIds.size === 0) return lista
   const key = [...hiddenIds].sort().join('|')
-  let cuts = playerFloorCache.get(floor)
+  let cuts = playerFloorCache.get(lista) as Map<string, T[]> | undefined
   const cached = cuts?.get(key)
   if (cached !== undefined) return cached
-  const out = floor.filter((f) => !hiddenIds.has(f.id))
+  const out = lista.filter((f) => !hiddenIds.has(f.id))
   if (cuts === undefined) {
     cuts = new Map()
-    playerFloorCache.set(floor, cuts)
+    playerFloorCache.set(lista, cuts)
   }
   if (cuts.size >= MAX_FLOOR_CUTS) {
     const oldest = cuts.keys().next()
@@ -3791,7 +3800,35 @@ function recorteDoGrupo(
   // A ÁGUA conta como Chão (`chaoQueLimita`) e segue o Chão dela na visão enviada: nenhuma com a camada Chão
   // escondida dos jogadores, nunca a secreta (`aguasDaVisaoDoJogador`, F-N13 da 0.5.62). A autoridade fica com todas.
   const aguasDaVisao = aguasDaVisaoDoJogador(map.aguas, !cortaVisaoPorCamada || camadas.jogadorVe('chao'))
-  const mapaDaVisaoDoJogador: MapData = aguasDaVisao === map.aguas ? mapaDaVisao : { ...mapaDaVisao, aguas: aguasDaVisao }
+  /**
+   * FORMAS QUE SÃO CHÃO NA VISÃO ENVIADA (levantamento de 25/11/2026, Nº 19: Sala, região com fundo e desenho cheio
+   * contam como Chão em `chaoQueLimita`). A mesma regra das peças (`hiddenFloorIds`, `pecasForaDaCamada`): a forma
+   * que o jogador não recebe — sala secreta fechada e o que está dentro dela, desenho secreto, camada escondida
+   * dele, a maioria em zona oculta ou sala secreta fechada — não é chão para a visão DELE, senão a borda do anel
+   * desenhava o formato dela (ao vivo a secreta fechada é o chão de fora, nada mais). A autoridade fica com todas.
+   */
+  const emAreaEscondida = (amostras: readonly RegionPoint[]): boolean => hiddenAreas.length > 0 && mostly(amostras, (p) => inAnyRing(hiddenAreas, p))
+  const regioesForaDaVisao = new Set(
+    map.regions
+      .filter(
+        (r) =>
+          secretRoomIds.has(r.id) ||
+          isClosedSecret(r) ||
+          (cortaVisaoPorCamada && !camadas.jogadorVeItem('regiao', r)) ||
+          emAreaEscondida(interiorSamples(r.points, r.points)),
+      )
+      .map((r) => r.id),
+  )
+  const desenhosForaDaVisao = new Set(
+    map.drawings
+      .filter((d) => d.secret === true || (cortaVisaoPorCamada && !camadas.jogadorVeItem('desenho', d)) || emAreaEscondida(drawingSamplePoints(d)))
+      .map((d) => d.id),
+  )
+  const regioesDaVisao = listaSemIds(map.regions, regioesForaDaVisao)
+  const desenhosDaVisao = listaSemIds(map.drawings, desenhosForaDaVisao)
+  const formasDaVisaoMudaram = regioesDaVisao !== map.regions || desenhosDaVisao !== map.drawings
+  const mapaDaVisaoDoJogador: MapData =
+    aguasDaVisao === map.aguas && !formasDaVisaoMudaram ? mapaDaVisao : { ...mapaDaVisao, aguas: aguasDaVisao, regions: regioesDaVisao, drawings: desenhosDaVisao }
   /**
    * Chão da conta do cone DESTE prédio: o do jogador mais as peças que só o
    * teto dele escondia (o chão que o balde cria ao encher o interior). Sem
@@ -3909,7 +3946,7 @@ function recorteDoGrupo(
   // Por ficha (mesmo índice de `ownTokens`) para a MEMÓRIA POR FICHA (`eyes`); `vision` é a união.
   let visionByTokenSent: RegionPoint[][][] = authorityByToken
   let vision = authorityVision
-  if (ownTokens.length > 0 && (wallsChanged || hiddenFloorIds.size > 0 || pecasForaDaCamada.size > 0 || aguasDaVisao !== map.aguas)) {
+  if (ownTokens.length > 0 && (wallsChanged || hiddenFloorIds.size > 0 || pecasForaDaCamada.size > 0 || aguasDaVisao !== map.aguas || formasDaVisaoMudaram)) {
     // As construções que tapam: as MESMAS da autoridade (`mapaDaVisao`), senão as duas visões divergem e vaza.
     const playerSegments = visionSegments({ ...mapaDaVisaoDoJogador, walls: playerWalls, floor: playerFloorForVision }, peekDoorIds)
     /**

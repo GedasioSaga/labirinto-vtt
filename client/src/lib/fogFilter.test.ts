@@ -368,7 +368,9 @@ describe('filterMapForPlayer — A5: oculto para jogadores e zona oculta', () =>
   it('SEGURANÇA: item secret (token, sala, objeto, escada, desenho) não sai; token próprio secreto sai', () => {
     const map = twoRooms({
       tokens: [token('heroi', 200, 200, { secret: true }), token('aliado', 300, 250, { secret: true })],
-      regions: [room('sala-secreta-comum', 'x', [{ x: 100, y: 100 }, { x: 400, y: 100 }, { x: 400, y: 400 }, { x: 100, y: 400 }], { room: undefined, secret: true })],
+      // Fora do herói: desde c0d8fadc7 (levantamento de 25/11, Nº 7) a região comum secreta segue a Sala secreta
+      // e ABRE para quem tem ficha dentro (`occupiedSecretIds`); aqui o contrato é a fechada, à vista dele.
+      regions: [room('sala-secreta-comum', 'x', [{ x: 260, y: 260 }, { x: 450, y: 260 }, { x: 450, y: 450 }, { x: 260, y: 450 }], { room: undefined, secret: true })],
       props: [{ id: 'bau-secreto', src: '', x: 250, y: 300, width: 40, height: 40, linkedMapPath: null, secret: true }],
       stairs: [{ id: 'escada-secreta', shape: 'straight', direction: 'up', stepWidth: 40, segments: [{ x1: 150, y1: 300, x2: 250, y2: 300 }], secret: true }],
       drawings: [
@@ -589,6 +591,15 @@ describe('filterMapForPlayer — revisão de segurança da visibilidade', () => 
       ownership,
       RADIUS,
     ).vision
+    expect(JSON.stringify(secret)).toBe(JSON.stringify(plain))
+  })
+
+  it('SEGURANÇA: a sala secreta sem peça de chão dentro também não desenha o formato dela no anel (a Sala conta como chão)', () => {
+    const principal = buildFloorPiece('chao-principal', { kind: 'rect', cx: 250, cy: 500, w: 500, h: 1000 }, 'add')
+    const base = { tokens: [token('heroi', 200, 200)], walls: [], floor: [principal] }
+    const plain = filterMapForPlayer(twoRooms(base), 'p1', ownership, RADIUS).vision
+    const secretRoom = room('sala-secreta', 's', [{ x: 500, y: 100 }, { x: 700, y: 100 }, { x: 700, y: 300 }, { x: 500, y: 300 }], { secret: true })
+    const secret = filterMapForPlayer(twoRooms({ ...base, regions: [secretRoom] }), 'p1', ownership, RADIUS).vision
     expect(JSON.stringify(secret)).toBe(JSON.stringify(plain))
   })
 
