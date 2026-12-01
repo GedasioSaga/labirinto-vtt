@@ -611,6 +611,12 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                     </Botao>
                     <span className="pze-nota">{verResolvido ? 'Assim fica o tabuleiro no fim da solução, com as pretas na melhor defesa.' : 'As peças como o jogador as encontra.'}</span>
                   </div>
+                ) : estatuas !== null && estatuas.noMapa !== undefined ? (
+                  <div className="pze-barra">
+                    <span>
+                      Galeria no mapa: {estatuas.noMapa.estatuas.length} {estatuas.noMapa.estatuas.length === 1 ? 'estátua' : 'estátuas'} e {estatuas.noMapa.marcas.length} {estatuas.noMapa.marcas.length === 1 ? 'marca' : 'marcas'}. A jogadora empurra direto no mapa; a ficha ao lado diz o mínimo de movimentos.
+                    </span>
+                  </div>
                 ) : estatuas !== null ? (
                   <div className="pze-barra">
                     <span>{textoDaSala(estatuas)}</span>

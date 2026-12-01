@@ -979,7 +979,8 @@ function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControlsProps, 
   ] : daSala !== null ? [
     // As estátuas: a sala e a regra de puxar (o jogador vê a sala inteira).
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
-    { rotulo: 'Mecânica', valor: `${NOME_DAS_ESTATUAS}: ${textoDaSala(daSala)}` },
+    // No mapa (01/12): a sala da tela não vale; as estátuas e as marcas são objetos da cena.
+    { rotulo: 'Mecânica', valor: daSala.noMapa === undefined ? `${NOME_DAS_ESTATUAS}: ${textoDaSala(daSala)}` : `${NOME_DAS_ESTATUAS} no mapa: ${daSala.noMapa.estatuas.length} ${daSala.noMapa.estatuas.length === 1 ? 'estátua' : 'estátuas'}, ${daSala.noMapa.marcas.length} ${daSala.noMapa.marcas.length === 1 ? 'marca' : 'marcas'}` },
     { rotulo: 'Regra', valor: daSala.puxar ? 'Empurrar e puxar' : 'Só empurrar (com espaço atrás)' },
     { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
     { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },

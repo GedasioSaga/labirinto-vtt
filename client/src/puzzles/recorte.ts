@@ -116,7 +116,8 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   if (placaDeFios !== null) vista.fios = fiosNaVista(placaDeFios, progresso, undefined, faltaNosFios(puzzle, placaDeFios, progresso))
   // A caixa de música: os pinos de agora e a partitura, se está na tampa (a semente fica aqui).
   if (caixaDeMusica !== null) vista.caixaDeMusica = caixaDeMusicaNaVista(caixaDeMusica, progresso.caixaDeMusica)
-  if (estatuas !== null) vista.estatuas = estatuasNaVista(estatuas, progresso.estatuas)
+  // A galeria NO MAPA (01/12) não tem sala na tela: as estátuas andam no mapa.
+  if (estatuas !== null && estatuas.noMapa === undefined) vista.estatuas = estatuasNaVista(estatuas, progresso.estatuas)
   if (xadrez !== null) vista.xadrez = xadrezNaVista(xadrez, progresso.xadrez)
   if (mecanicaDesconhecida(puzzle)) vista.versaoNova = true
   return vista
