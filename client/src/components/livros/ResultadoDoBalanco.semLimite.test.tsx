@@ -18,7 +18,7 @@ import { ResultadoDoBalanco } from './ResultadoDoBalanco'
  */
 
 beforeAll(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
 })
 
 let root: Root | null = null
