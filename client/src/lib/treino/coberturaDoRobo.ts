@@ -917,6 +917,11 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   darAcoesExtras: pula(DO_MESTRE),
   escolherArmas: pula('escolher as armas da luta: o robô usa as equipadas'),
   zerarCarga: pula(DO_MESTRE),
+  /**
+   * N1 da troca com NPC (02/12): a regra passou a recusar só quem está NAQUELA batalha, do outro lado
+   * (stores/batalha/darNaBatalha.test.ts). Não muda o robô: ele nunca dá item a ninguém na luta de teste
+   * (roboDosItens.ts só usa o item na própria vez), e dar não gasta ação; a regra é do "Dar a…" do mestre e do jogador.
+   */
   motivoDoDarNaLuta: MOTOR,
   recebeuNaLuta: MOTOR,
   trocarPerfurante: pula('trocar o Perfurante do golpe: o robô manda o da ficha'),
