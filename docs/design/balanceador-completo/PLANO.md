@@ -1407,6 +1407,30 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   cerca (o Resgate); (3) erguer a Muralha entre quem usa e o inimigo de alcance curto mais perto. Um caso de robô para cada
   um em `roboDoMapa.test.ts`, e as 3 linhas viram SABE (ou ganham motivo na tela). Antes da (d) da L7a e da (i) da L7b,
   que esperam isto no plano do laboratório.
+- **Do laboratório (B10b; copiado em 02/12 do §6 do plano do laboratório, achado 1 do auditor do bloco 11: os recortes
+  diziam "B10" e não estavam aqui; dono de todos `programador-frontend`, trilha Balanceador, etapa B10b):**
+  - **L8c (d):** o robô escolher o salto pelo que rende (hoje pede sem `saltos` e o motor pega o mais perto). Com
+    `SaltoDoGolpe.escolhe`, o robô pode mandar `saltos` no pedido (os candidatos de `opcoesDoSalto`); a linha `escolhe` da
+    `COBERTURA_DO_SALTO` vira esse peso.
+  - **L9 (a):** o preparo pelo acumulador só conhece a subida "ao usar a técnica X" (o golpe X vai na frente, ou a técnica
+    de apoio "em si" X sai antes). As outras subidas (acerta, apanha, esquiva, derruba, começo da vez, gasta SP, gasta
+    reação) o robô não prepara: as de golpe já sobem batendo; as do inimigo não dependem dele.
+  - **L9 (b):** o preparo da condição em si só usa a técnica de apoio com alvo "em si"; a postura (golpe no inimigo com o
+    selo "em quem usa") que liberaria o golpe barrado não é posta na frente.
+  - **L9 (c):** o "paga vida" dentro de um "Um destes" não entra na soma (quem usa escolhe qual paga), e o custo "% do
+    máximo ao usar" (`custoDoMaximo`) só conta se a leitura do menu já o põe no `custo` (não conferido).
+  - **L9 (d):** `soPoeNegativaNoInimigo` lê a condição pelo nome e pela natureza escrita (`seloNegativo`); a criada na
+    técnica (`propria`) ou a variação (`ajuste`) positiva sem natureza conta como negativa. Rumo: ler pela condição que a
+    store monta (`pedidoComACondicao`, como `seloQueGuarda`).
+  - **L9 (e)** (era da B9b (j)): o robô não confere os requisitos no menu, então o golpe barrado segue entre os `golpes`
+    (o host recusa e o robô passa ao próximo) e o abate da Esperta (`abateDaVez`) pode contar o golpe barrado como o melhor.
+  - **L9 (f):** o Escudo vai em quem está sem Escudo, do mais ferido ao menos (quem o inimigo sugerido escolhe); não olha
+    quem o inimigo mira de fato nem quanto Escudo sobra (1 de Escudo conta como com Escudo).
+  - **L10 (e):** a Esperta escolhe a resposta paga pela soma de dano, mas o peso do golpe no ranking (`golpeNosAlvos`) não
+    soma a resposta (o host soma); e a resposta padrão que não cabe (a 1ª) faz a Simples ter o golpe recusado e passar ao
+    próximo, sem trocar de resposta.
+  - Para cada um: caso de robô visto vermelho, linha na cobertura (`lib/treino/coberturaDoRobo.ts`) e o guarda
+    `lutaAutomatica.igual` sem mudar hash antigo (hash novo só com o porquê e o commit culpado).
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
