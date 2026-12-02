@@ -827,14 +827,15 @@ export const COBERTURA_DO_PERTO = {
  * reação do alvo novo; o robô só escolhe a técnica e o 1º alvo, como sempre. Sem o mapa não há para onde saltar. O "para se
  * errar" é do motor: a reação de quem leva o golpe decide o erro (`semOsSaltosParados` na store). O caso:
  * lib/treino/roboDoMapa.test.ts (12).
- * L8c: o "quem usa escolhe" (`escolhe`) é da mira de gente; o pedido do robô vai sem `saltos` e o motor salta para o mais
- * perto, como sem a opção (o peso de escolher o salto pelo que rende é da B10-robo do balanceador). O caso:
- * lib/treino/roboDoMapa.test.ts (12b).
+ * L8c: o "quem usa escolhe" (`escolhe`): na Simples o pedido do robô vai sem `saltos` e o motor salta para o mais perto,
+ * como sem a opção. B10b ("Ficou da L8c" (d)): a Esperta com o mapa manda os `saltos` que rendem mais que os do motor (mais
+ * inimigos derrubados, depois mais dano que conta; `saltosQueRendem` em roboDoTerreno.ts); rende igual, vai sem eles. Os
+ * casos: lib/treino/roboDoMapa.test.ts (12b) (rende igual, sem `saltos`) e (19) (o salto no que cai).
  */
 export const COBERTURA_DO_SALTO = {
   salta: NO_MAPA,
   paraSeErrar: MOTOR,
-  escolhe: MOTOR,
+  escolhe: pelaOpcao('estrategia'),
 } satisfies Record<'salta' | Extract<keyof SaltoDoGolpe, 'paraSeErrar' | 'escolhe'>, Cobertura>
 
 /**

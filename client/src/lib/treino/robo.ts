@@ -67,7 +67,7 @@ import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, caminhoDoAndar, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
 import { alvoDoAbate, danoEsperado, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
-import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, type FichaNoTerreno, type JeitoDoTerreno } from './roboDoTerreno'
+import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -580,8 +580,11 @@ interface GolpeCandidato {
   alcance?: AlcanceDoCandidato | null
   /** B7: a técnica de área refeita nos alvos que a colocação pega, com o centro e a direção. Ausente = o Atacar. */
   naArea?: (alvos: readonly Lutador[], onde: OndeDaArea) => Pick<GolpeCandidato, 'dano' | 'pedido'> | null
-  /** B10 (L8a (c)): o 2º golpe que salta da técnica (a parte do dano, as casas e os saltos). Ausente = não salta. */
-  salta?: { fracao: number; casas: number; saltos: number }
+  /**
+   * B10 (L8a (c)): o 2º golpe que salta da técnica (a parte do dano, as casas e os saltos). Ausente = não salta. B10b (L8c
+   * (d)): `escolhe` = "quem usa escolhe para quem salta" (a Esperta manda os `saltos` que rendem, `pedidoComOsSaltos`).
+   */
+  salta?: { fracao: number; casas: number; saltos: number; escolhe?: true }
 }
 
 /** O Atacar com a arma (`null` = sem arma, a Força); `null` = a conta não lê o dano dela. */
@@ -795,7 +798,8 @@ function noMapaDaTecnica(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFic
   const forma = pecas?.alvo.forma
   const divide = forma !== undefined && forma.tipo === 'varios' && forma.dividirDano === true
   const segundo = pecas?.dano?.segundoGolpe
-  const salta = segundo?.salta === undefined ? {} : { salta: { fracao: segundo.fracao, casas: segundo.salta.casas, saltos: segundo.salta.saltos } }
+  const escolhe: { escolhe?: true } = segundo?.salta?.escolhe === true ? { escolhe: true } : {}
+  const salta = segundo?.salta === undefined ? {} : { salta: { fracao: segundo.fracao, casas: segundo.salta.casas, saltos: segundo.salta.saltos, ...escolhe } }
   return { alcance, ...salta, naArea: (alvos, onde) => golpeNosLutadores(vez, tecnica, arma, alvos, alvos[0] ?? null, divide, (pedidos) => comOnde(pedidoCom(pedidos), onde)) }
 }
 
@@ -1570,7 +1574,8 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
       ...saltos,
       ...armadilha,
       ...(antesDoGolpe ? [CONCENTRAR] : []),
-      ...golpes.map((golpe) => golpe.pedido),
+      // B10b (L8c (d)), a Esperta com o mapa: o golpe de "quem usa escolhe" leva os saltos que rendem mais que os do motor.
+      ...golpes.map((golpe) => (esperta ? pedidoComOsSaltos(vez, golpe) : golpe.pedido)),
       ...(podeConcentrar && !antesDoGolpe ? [CONCENTRAR] : []),
     ],
     andar,
@@ -1752,6 +1757,33 @@ function rendeDoGolpe(vez: VezDoRobo, golpe: GolpeCandidato): number {
   const pegos = new Set(alvos.map((alvo) => alvo.tokenId))
   const candidatos = noTerreno(mapa, vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId)))
   return rendeDosSaltos(ficha, ultimo.dano, candidatos, golpe.salta, mapa.alcance)
+}
+
+/**
+ * B10b ("Ficou da L8c" (d) do laboratório), a Esperta com o mapa: o golpe de "quem usa escolhe para quem salta" leva no pedido
+ * os saltos que rendem mais que os do motor (`saltosQueRendem`: mais inimigos derrubados, depois mais dano que conta, pelo
+ * peso da Esperta em cada um). Rende igual: o pedido de antes, sem `saltos` (o motor salta para o mais perto). O item que
+ * salta segue sem `saltos` (o pedido `item` não os leva, "Ficou da L8c" (a)).
+ */
+function pedidoComOsSaltos(vez: VezDoRobo, golpe: GolpeCandidato): PedidoDeAcao {
+  const { mapa } = vez
+  const { pedido } = golpe
+  const ultimo = pedido.tipo === 'habilidade' ? pedido.alvos[pedido.alvos.length - 1] : undefined
+  const ficha = ultimo === undefined || mapa === null ? null : mapa.pegada(ultimo.tokenId)
+  const tecnica = vez.menus.flatMap((menu) => menu.tecnicas).find((uma) => uma.cartao.id === golpe.cartaoId)
+  if (golpe.salta?.escolhe !== true || pedido.tipo !== 'habilidade' || mapa === null || ultimo === undefined || ultimo.dano === null || ficha === null || tecnica === undefined) return pedido
+  const pegos = new Set(pedido.alvos.map((alvo) => alvo.tokenId))
+  const livres = vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId))
+  const tipos = tiposDoGolpeDoRobo(tecnica.cartao, pedido.respostas)
+  const rende = (tokenId: string, dano: number): RendeDoSalto => {
+    const quem = livres.find((inimigo) => inimigo.vaga.tokenId === tokenId)
+    if (quem === undefined) return { abate: false, dano: 0 }
+    const peso = pesoNoAlvo(vez, quem, tecnica.cartao.nome, tipos, dano)
+    const falta = quantoFaltaParaCair(quem.copia, vez.sistema)
+    return falta === null ? { abate: false, dano: peso } : { abate: peso >= falta, dano: Math.min(peso, falta) }
+  }
+  const saltos = saltosQueRendem(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance, rende)
+  return saltos === null ? pedido : { ...pedido, saltos }
 }
 
 /**

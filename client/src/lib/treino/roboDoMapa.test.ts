@@ -462,3 +462,27 @@ describe('B10 (robô do mapa, a Esperta): troca, Resgate, Muralha, saltos e arma
     expect([ponto?.row, ponto !== null && ponto.col > 2 && ponto.col <= 7, pedido?.andou]).toEqual([3, true, false])
   })
 })
+
+describe('B10b (o que o laboratório mandou): o salto escolhido pelo que rende', () => {
+  it('(19) L8c (d): com "quem usa escolhe", a Esperta manda o salto no Quase Caído (cai com os 20) e não no colado de 900', () => {
+    const base = lutador('Atiradora', 600)
+    const ricochete = tecnica('Ricochete Guiado', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 1, escolhe: true } } } }) }
+    })
+    const quase = lutador('Quase Caído', 900)
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [ricochete]), lado: 'a' },
+      { ficha: lutador('Um', 900), lado: 'b' },
+      { ficha: lutador('Dois', 900), lado: 'b' },
+      // Fora do alcance de quem usa (9 casas), a 3 casas do Um e do Dois: só o salto o pega.
+      { ficha: { ...quase, recursos: { ...quase.recursos, hp: 15 } }, lado: 'b' },
+    ]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 }, treino_tok_b2: { col: 8, row: 4 }, treino_tok_b3: { col: 11, row: 3 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const vez = primeiraVez(luta, 'treino_tok_a1')
+    const pedido = vez.flatMap((passo) => (passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === ricochete.id ? [passo.pedido] : []))[0]
+    for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
+    expect([pedido?.saltos, hpDe(luta, 'Quase Caído') <= 0]).toEqual([['treino_tok_b3'], true])
+  })
+})

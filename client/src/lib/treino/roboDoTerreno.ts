@@ -2,7 +2,7 @@ import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../batalha/alca
 import { casasDaFormaDeQuemUsa, fichaNasCasas, type MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import { DIRECOES, distanciaEntreFichas, LADOS_DA_MIRA, pegadaDaCasa, type Casa, type LadoDaMira, type PegadaNaGrade } from '../batalha/area'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
-import { alvosDosSaltos, type CandidatoDoSalto } from '../batalha/salto'
+import { alvosDosSaltos, opcoesDoSalto, type CandidatoDoSalto } from '../batalha/salto'
 
 /**
  * O ROBÔ NO TERRENO (B10 do balanceador completo, docs/design/balanceador-completo/PLANO.md §6 B10; "Ficou da L7c" (k), da
@@ -122,4 +122,63 @@ export function rendeDosSaltos(ultimo: PegadaNaGrade, dano: number, candidatos: 
     soma += atual
   }
   return soma
+}
+
+/** B10b ("Ficou da L8c" (d)): o que um salto de `dano` rende num alvo: se o derruba, e o dano que conta nele (o que passa da vida não conta). */
+export interface RendeDoSalto {
+  abate: boolean
+  dano: number
+}
+
+interface CadeiaDoSalto {
+  alvos: readonly string[]
+  abates: number
+  dano: number
+}
+
+/** A cadeia `a` rende mais que `b`: mais inimigos derrubados; no empate, mais dano que conta. */
+function rendeMais(a: CadeiaDoSalto, b: CadeiaDoSalto): boolean {
+  return a.abates > b.abates || (a.abates === b.abates && a.dano > b.dano)
+}
+
+/**
+ * B10b ("Ficou da L8c" (d) do laboratório), a Esperta com o mapa e o "quem usa escolhe": os saltos que rendem mais que os
+ * do motor (o mais perto, `alvosDosSaltos`). Anda por todas as cadeias que a mira aceitaria (`opcoesDoSalto` de cada alvo de
+ * antes, sem repetir, até `saltos`), cada salto com a `fracao` do anterior, arredondada para baixo como o motor, e pesa cada
+ * um por `rende`. `null` = nenhuma rende mais que a do motor (o pedido vai sem `saltos`, como antes).
+ */
+export function saltosQueRendem(
+  ultimo: PegadaNaGrade,
+  dano: number,
+  candidatos: readonly CandidatoDoSalto[],
+  salto: { fracao: number; casas: number; saltos: number },
+  mapa: MapaDoAlcance,
+  rende: (tokenId: string, dano: number) => RendeDoSalto,
+): string[] | null {
+  const somar = (alvos: readonly string[]): CadeiaDoSalto => {
+    let atual = dano
+    let abates = 0
+    let soma = 0
+    for (const tokenId of alvos) {
+      atual = Math.floor(atual * salto.fracao)
+      const noAlvo = rende(tokenId, atual)
+      if (noAlvo.abate) abates += 1
+      soma += noAlvo.dano
+    }
+    return { alvos, abates, dano: soma }
+  }
+  const doMotor = somar(alvosDosSaltos(ultimo, candidatos, salto, mapa))
+  let melhor = doMotor
+  const andar = (de: PegadaNaGrade, livres: readonly CandidatoDoSalto[], alvos: readonly string[]): void => {
+    if (alvos.length > 0) {
+      const cadeia = somar(alvos)
+      if (rendeMais(cadeia, melhor)) melhor = cadeia
+    }
+    if (alvos.length >= salto.saltos) return
+    for (const opcao of opcoesDoSalto(de, livres, salto.casas, mapa)) {
+      andar(opcao.ficha, livres.filter((candidato) => candidato.tokenId !== opcao.tokenId), [...alvos, opcao.tokenId])
+    }
+  }
+  andar(ultimo, candidatos, [])
+  return melhor === doMotor ? null : [...melhor.alvos]
 }
