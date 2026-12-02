@@ -227,10 +227,11 @@ const ALVOS_ANTIGOS = [
   '.pp-pincard__watch',
   '.pp-pincard__barrar',
 ]
-const ALVOS_NOVOS = ['.pp-note__close', '.pp-lock__turn', '.pp-personal-notes__remove']
+// O "Apagar" das notas (.pp-personal-notes__remove) saiu com a aba Caderno em 02/12/2026.
+const ALVOS_NOVOS = ['.pp-note__close', '.pp-lock__turn']
 
 describe('alvo de dedo de 44 px', () => {
-  it.each(ALVOS_NOVOS)('%s ("Fechar" do recado, setas do cadeado, "Apagar" das notas) tem o alvo de toque do tema no celular', async (seletor) => {
+  it.each(ALVOS_NOVOS)('%s ("Fechar" do recado, setas do cadeado) tem o alvo de toque do tema no celular', async (seletor) => {
     const regras = lerRegras(await lerPlayerCss())
     const altura = valor(regras, seletor, 'min-height', [CELULAR])
     expect(altura ?? 'sem min-height').toContain('--lb-control-touch')

@@ -4,7 +4,6 @@ import {
   PERSONAL_NOTE_MAX_LENGTH,
   addPersonalNote,
   cleanNoteText,
-  groupNotesByMap,
   notesOnMap,
   personalNoteAtScreen,
   removePersonalNote,
@@ -68,21 +67,6 @@ describe('personalNotes: a anotação do jogador', () => {
     const outra: PersonalNote = { id: 'n2', mapId: 'masmorra', x: 10, y: 20, text: 'armadilha' }
     expect(notesOnMap([BAU, outra], 'vila')).toEqual([BAU])
     expect(notesOnMap([BAU, outra], 'nenhum')).toEqual([])
-  })
-
-  it('o Caderno agrupa por mapa: o da tela primeiro, os outros pela nota mais nova, a mais nova em cima', () => {
-    const armadilha: PersonalNote = { id: 'n2', mapId: 'masmorra', x: 10, y: 20, text: 'armadilha' }
-    const poco: PersonalNote = { id: 'n3', mapId: 'vila', x: 30, y: 40, text: 'poço' }
-    const porta: PersonalNote = { id: 'n4', mapId: 'torre', x: 5, y: 5, text: 'porta falsa' }
-    const grupos = groupNotesByMap([BAU, armadilha, poco, porta], 'vila')
-    expect(grupos.map((g) => [g.mapId, g.here, g.notes.map((n) => n.id)])).toEqual([
-      ['vila', true, ['n3', 'n1']],
-      ['torre', false, ['n4']],
-      ['masmorra', false, ['n2']],
-    ])
-    expect(groupNotesByMap([], 'vila')).toEqual([])
-    // Sem mapa na tela (sala fechada): todos são "outro lugar".
-    expect(groupNotesByMap([BAU], undefined)[0]?.here).toBe(false)
   })
 
   it('apagar tira só a nota pedida', () => {

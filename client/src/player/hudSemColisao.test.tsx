@@ -259,7 +259,7 @@ describe('alvos de toque no celular', () => {
     ['.pp-pincard__travel', false],
     ['.pp-pincard__watch', false],
     ['.pp-pincard__barrar', false],
-    // As abas da gaveta (Jogo, Caderno, Lugares, Dados, Chat) mediam 36 de altura.
+    // As abas da gaveta (Jogo, Lugares, Dados, Chat) mediam 36 de altura.
     ['.pp-tab', false],
   ]
 

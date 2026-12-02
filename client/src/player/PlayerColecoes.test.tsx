@@ -87,7 +87,7 @@ describe('PlayerColecaoList', () => {
 
 describe('PlayerPanel — a coleção mora na aba Lugares, junto das pistas', () => {
   it('aba Lugares mostra "Letreiro 2 de 3" acima da lista de pistas', () => {
-    // jsdom não tem matchMedia: janela larga, painel em coluna (mesmo stub de PlayerPanel.caderno.test).
+    // jsdom não tem matchMedia: janela larga, painel em coluna (mesmo stub de PlayerPanel.abas.test).
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     act(() =>
       root.render(

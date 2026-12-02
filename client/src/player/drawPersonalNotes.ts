@@ -7,8 +7,7 @@ import type { PersonalNote } from './personalNotes'
  * ANOTAÇÕES PESSOAIS no mapa do jogador, em espaço de TELA (tamanho fixo em
  * qualquer zoom), como as bandeirinhas de destino. Linguagem de minimapa:
  * quadradinho chapado claro com fio preto e o texto ao lado — sem ícone de
- * papel, sem textura. Nota fora da tela não ganha seta na borda: são muitas, e
- * "Minhas notas" no Caderno já leva até cada uma.
+ * papel, sem textura. Nota fora da tela não ganha seta na borda: são muitas.
  */
 
 /** Cor da nota: clara e quente, distinta do latão da porta e do azul da própria ficha. */

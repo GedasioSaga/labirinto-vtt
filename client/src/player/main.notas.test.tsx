@@ -3,8 +3,8 @@
  * Fabi liga "Anotar", toca ao lado do baú e escreve "baú trancado aqui". A
  * nota aparece no mapa dela e a lista INTEIRA vai ao host (`mynotes.set`),
  * que a guarda só para ela e devolve na volta (`mynotes.book`) — nenhum sinal,
- * nada para os colegas. O toque longo na nota apaga; "Minhas notas" no
- * Caderno lista as de todos os mapas e centraliza as desta cena.
+ * nada para os colegas. O toque longo na nota apaga. (A lista "Minhas notas"
+ * do Caderno saiu com a aba, em 02/12/2026.)
  *
  * Só o que o jsdom não tem é trocado: a `PlayerView` (Pixi pede WebGL) vira
  * botões que chamam os mesmos ganchos (`onNotePlace`, `onNoteLongPress`) e
@@ -25,8 +25,8 @@ const BAU = { x: 420, y: 180 }
 
 vi.mock('./PlayerView', () => ({
   OWN_TOKEN_CSS: '#4ea1ff',
-  PlayerView: ({ personalNotes = [], onNotePlace, onNoteLongPress, focusPoint, noteArmed }: PlayerViewProps) => (
-    <div data-testid="mapa" data-anotar={String(noteArmed ?? false)} data-foco={focusPoint ? `${focusPoint.x},${focusPoint.y}` : ''}>
+  PlayerView: ({ personalNotes = [], onNotePlace, onNoteLongPress, noteArmed }: PlayerViewProps) => (
+    <div data-testid="mapa" data-anotar={String(noteArmed ?? false)}>
       <ul data-testid="notas-no-mapa">
         {personalNotes.map((nota) => (
           <li key={nota.id}>{nota.text}</li>
@@ -100,12 +100,6 @@ function notasNoMapa(): string[] {
   return Array.from(document.querySelectorAll('[data-testid="notas-no-mapa"] li')).map((li) => li.textContent ?? '')
 }
 
-function aba(nome: RegExp): HTMLButtonElement {
-  const achada = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((b) => nome.test(b.textContent ?? ''))
-  if (!achada) throw new Error(`sem a aba ${nome}`)
-  return achada
-}
-
 function mapa(): HTMLElement {
   const achado = document.querySelector<HTMLElement>('[data-testid="mapa"]')
   if (!achado) throw new Error('mapa fora da tela')
@@ -146,14 +140,9 @@ afterAll(() => {
 })
 
 describe('main.tsx: anotação pessoal de ponta a ponta', () => {
-  it('a lista que o host guardou para ela volta: no mapa só a desta cena; no Caderno, as de todos os mapas', () => {
+  it('a lista que o host guardou para ela volta: no mapa só a desta cena', () => {
     expect(notasNoMapa()).toEqual(['poço seco'])
     expect(notasNoMapa()).not.toContain('armadilha no corredor')
-    act(() => aba(/Caderno/).click())
-    const caderno = document.querySelector('[role="tabpanel"]:not([hidden])')?.textContent ?? ''
-    expect(caderno).toContain('poço seco')
-    expect(caderno).toContain('armadilha no corredor')
-    act(() => aba(/Jogo/).click())
   })
 
   it('Fabi anota pelo menu Marcações: a nota aparece no mapa e a lista INTEIRA vai ao host, sem sinal nenhum', async () => {
@@ -180,15 +169,6 @@ describe('main.tsx: anotação pessoal de ponta a ponta', () => {
     expect(saidas.map((m) => m.type)).toEqual(['mynotes.set'])
     expect(saidas[0]?.notes?.map((nota) => nota.text)).toEqual(['poço seco', 'armadilha no corredor', 'baú trancado aqui'])
     expect(saidas[0]?.notes?.[2]).toMatchObject({ mapId: 'vila', x: BAU.x, y: BAU.y })
-  })
-
-  it('Caderno > Minhas notas: tocar na nota desta cena leva a câmera até ela', () => {
-    act(() => aba(/Caderno/).click())
-    const centrar = document.querySelector<HTMLButtonElement>('button[aria-label="Centralizar em baú trancado aqui"]')
-    if (!centrar) throw new Error('sem a nota em Minhas notas')
-    act(() => centrar.click())
-    expect(mapa().dataset.foco).toBe(`${BAU.x},${BAU.y}`)
-    act(() => aba(/Jogo/).click())
   })
 
   it('toque longo na nota apaga: some do mapa e a lista nova vai ao host depois do intervalo, sem sinal', () => {

@@ -1,8 +1,9 @@
 /**
  * LUGARES convivendo com o que já estava no painel do jogador em
- * auto/int-jogador: "Anotar" e "Minhas notas" (anotacao-pessoal), "Marcar
+ * auto/int-jogador: "Anotar" (anotacao-pessoal), "Marcar
  * destino" e "Tirar marca" (marca-olhem-aqui) e a aba Dados (dado-na-sala).
- * O painel inteiro, com tudo ligado, tem as quatro abas e cada uma faz o seu.
+ * O painel inteiro, com tudo ligado, tem as três abas (o Caderno saiu em
+ * 02/12/2026) e cada uma faz o seu.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -13,7 +14,6 @@ import type { DiceRequest } from '../lib/dice'
 import type { Pin } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS, PlayerPanel } from './PlayerPanel'
 import { rememberPlace, type VisitedPlace } from './playerPlaces'
-import type { PersonalNote } from './personalNotes'
 
 const TEMPLO: Pin = { id: 'pt', x: 300, y: 150, kind: 'exclamacao', description: 'Portas do Templo\nGrandes, de bronze.', image: null }
 
@@ -33,8 +33,6 @@ function explorado() {
 function doisLugares(): VisitedPlace[] {
   return ['l1', 'l2'].reduce<VisitedPlace[]>((lista, id) => rememberPlace(lista, id, createEmptyMap(`m-${id}`, '', 10, 10, 50), explorado(), [], undefined), [])
 }
-
-const NOTA: PersonalNote = { id: 'n1', mapId: 'm-l2', x: 40, y: 60, text: 'baú trancado aqui' }
 
 describe('PlayerPanel: Lugares com Anotar, Marcar destino e Dados', () => {
   let container: HTMLDivElement
@@ -58,7 +56,6 @@ describe('PlayerPanel: Lugares com Anotar, Marcar destino e Dados', () => {
     onToggleNote: () => void
     onToggleDestination: () => void
     onClearDestination: () => void
-    onFocusNote: (noteId: string) => void
   }
 
   function render(chamadas: Chamadas): void {
@@ -86,9 +83,6 @@ describe('PlayerPanel: Lugares com Anotar, Marcar destino e Dados', () => {
           onRenamePlace={() => {}}
           noteArmed={false}
           onToggleNote={chamadas.onToggleNote}
-          personalNotes={[NOTA]}
-          onFocusNote={chamadas.onFocusNote}
-          onRemoveNote={() => {}}
           destinationArmed={false}
           onToggleDestination={chamadas.onToggleDestination}
           hasDestination
@@ -106,7 +100,6 @@ describe('PlayerPanel: Lugares com Anotar, Marcar destino e Dados', () => {
       onToggleNote: vi.fn(),
       onToggleDestination: vi.fn(),
       onClearDestination: vi.fn(),
-      onFocusNote: vi.fn(),
     }
   }
 
@@ -132,9 +125,12 @@ describe('PlayerPanel: Lugares com Anotar, Marcar destino e Dados', () => {
     return achado
   }
 
-  it('as quatro abas, na ordem Jogo, Caderno, Lugares, Dados', () => {
+  // Pedido do dono de 02/12/2026 ("pode tirar esse caderno, serve para nada"): a aba Caderno sai, as outras ficam na ordem.
+  it('sem a aba Caderno: as três abas, na ordem Jogo, Lugares, Dados', () => {
     render(chamadas())
-    expect(abas().map((b) => (b.textContent ?? '').trim())).toEqual(['Jogo', 'Caderno', 'Lugares', 'Dados'])
+    const nomes = abas().map((b) => (b.textContent ?? '').trim())
+    expect(nomes).not.toContain('Caderno')
+    expect(nomes).toEqual(['Jogo', 'Lugares', 'Dados'])
   })
 
   it('Lugares mostra o ponto e a miniatura e centra no ponto; Anotar e Mudar destino seguem na aba Jogo, no menu Marcações', () => {
@@ -162,16 +158,9 @@ describe('PlayerPanel: Lugares com Anotar, Marcar destino e Dados', () => {
     expect(c.onFocusPoint).toHaveBeenCalledWith({ x: 300, y: 150 })
   })
 
-  it('Caderno segue com Minhas notas e Dados segue rolando, com Lugares no meio', () => {
+  it('Dados segue rolando, e a lista de lugares não vaza para ela', () => {
     const c = chamadas()
     render(c)
-
-    act(() => aba('Caderno').click())
-    const caderno = painelAberto()
-    expect(caderno.textContent).toContain('Minhas notas')
-    expect(caderno.textContent).toContain('baú trancado aqui')
-    // A lista de lugares não vaza para o Caderno: cada aba mostra só o seu.
-    expect(caderno.textContent).not.toContain('Portas do Templo')
 
     act(() => aba('Dados').click())
     const dados = painelAberto()

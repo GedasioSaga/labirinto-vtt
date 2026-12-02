@@ -79,10 +79,10 @@ describe('PlayerPanel: aba Chat', () => {
 
   it('antes do welcome não há aba Chat; depois, ela vem por último e o End chega nela', () => {
     render(undefined)
-    expect(abas().map((b) => b.textContent)).toEqual(['Jogo', 'Caderno', 'Lugares'])
+    expect(abas().map((b) => b.textContent)).toEqual(['Jogo', 'Lugares'])
 
     render(chat(undefined))
-    expect(abas().map((b) => b.textContent)).toEqual(['Jogo', 'Caderno', 'Lugares', 'Chat'])
+    expect(abas().map((b) => b.textContent)).toEqual(['Jogo', 'Lugares', 'Chat'])
     const chatTab = aba(/Chat/)
     const painel = document.getElementById(chatTab.getAttribute('aria-controls') ?? '')
     expect(painel?.getAttribute('role')).toBe('tabpanel')

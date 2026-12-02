@@ -2,11 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PLAYER_SETTINGS, PlayerPanel } from './PlayerPanel'
-import type { PersonalNote } from './personalNotes'
-
-const NOTAS: PersonalNote[] = [{ id: 'n1', mapId: 'vila', x: 420, y: 180, text: 'baú trancado aqui' }]
-
-describe('PlayerPanel: Anotar e Minhas notas', () => {
+describe('PlayerPanel: Anotar', () => {
   let container: HTMLDivElement
   let root: Root
 
@@ -36,11 +32,9 @@ describe('PlayerPanel: Anotar e Minhas notas', () => {
   interface Ganchos {
     noteArmed?: boolean
     onToggleNote?: () => void
-    onFocusNote?: (id: string) => void
-    onRemoveNote?: (id: string) => void
   }
 
-  function render({ noteArmed = false, onToggleNote = () => {}, onFocusNote = () => {}, onRemoveNote = () => {} }: Ganchos = {}): void {
+  function render({ noteArmed = false, onToggleNote = () => {} }: Ganchos = {}): void {
     act(() =>
       root.render(
         <PlayerPanel
@@ -59,10 +53,6 @@ describe('PlayerPanel: Anotar e Minhas notas', () => {
           onChangeTokenPhoto={async () => {}}
           noteArmed={noteArmed}
           onToggleNote={onToggleNote}
-          personalNotes={NOTAS}
-          currentMapId="vila"
-          onFocusNote={onFocusNote}
-          onRemoveNote={onRemoveNote}
         />,
       ),
     )
@@ -72,12 +62,6 @@ describe('PlayerPanel: Anotar e Minhas notas', () => {
     const achado = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === nome)
     if (!achado) throw new Error(`sem o botão ${nome}`)
     return achado
-  }
-
-  function aba(nome: RegExp): HTMLButtonElement {
-    const achada = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((b) => nome.test(b.textContent ?? ''))
-    if (!achada) throw new Error(`aba ${nome} não existe`)
-    return achada
   }
 
   it('"Anotar" (no menu Marcações) é um modo de um toque, como o Sinalizar: escolhe e pede o toque no mapa', () => {
@@ -103,23 +87,5 @@ describe('PlayerPanel: Anotar e Minhas notas', () => {
     act(() => botao('Marcações').click())
     act(() => botao('Anotar').click())
     expect(painel?.hasAttribute('hidden')).toBe(true)
-  })
-
-  it('Caderno > Minhas notas: lista as notas e tocar numa centraliza nela', () => {
-    const onFocusNote = vi.fn()
-    const onRemoveNote = vi.fn()
-    render({ onFocusNote, onRemoveNote })
-    act(() => aba(/Caderno/).click())
-    const aberta = container.querySelector('[role="tabpanel"]:not([hidden])')
-    expect(aberta?.textContent).toContain('Minhas notas')
-    expect(aberta?.textContent).toContain('baú trancado aqui')
-    const centrar = container.querySelector<HTMLButtonElement>('button[aria-label="Centralizar em baú trancado aqui"]')
-    if (!centrar) throw new Error('sem o botão de centralizar')
-    act(() => centrar.click())
-    expect(onFocusNote).toHaveBeenCalledWith('n1')
-    const apagar = container.querySelector<HTMLButtonElement>('button[aria-label="Apagar nota baú trancado aqui"]')
-    if (!apagar) throw new Error('sem o botão de apagar')
-    act(() => apagar.click())
-    expect(onRemoveNote).toHaveBeenCalledWith('n1')
   })
 })

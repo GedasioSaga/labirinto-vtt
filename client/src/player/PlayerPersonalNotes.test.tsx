@@ -1,8 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PersonalNoteDraft, PersonalNoteList } from './PlayerPersonalNotes'
-import type { PersonalNote } from './personalNotes'
+import { PersonalNoteDraft } from './PlayerPersonalNotes'
 
 describe('PlayerPersonalNotes', () => {
   let container: HTMLDivElement
@@ -96,52 +95,6 @@ describe('PlayerPersonalNotes', () => {
       })
       expect(onCancel).toHaveBeenCalledTimes(2)
       expect(onSave).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('PersonalNoteList: Minhas notas', () => {
-    const notas: PersonalNote[] = [
-      { id: 'n1', mapId: 'vila', x: 1, y: 2, text: 'baú trancado aqui' },
-      { id: 'n2', mapId: 'vila', x: 3, y: 4, text: '<b>poço</b>' },
-    ]
-
-    const lugar = (mapId: string): string => (mapId === 'masmorra' ? 'Masmorra' : 'Outro lugar')
-
-    it('sem nota: diz como anotar', () => {
-      act(() => root.render(<PersonalNoteList notes={[]} placeLabelOf={lugar} onFocus={() => {}} onRemove={() => {}} />))
-      expect(container.querySelector('li')).toBeNull()
-      expect(container.textContent).toContain('Nenhuma nota ainda')
-    })
-
-    it('notas de outro mapa ficam no Caderno, com o nome do lugar, só para ler e apagar', () => {
-      const onFocus = vi.fn()
-      const onRemove = vi.fn()
-      const armadilha: PersonalNote = { id: 'n3', mapId: 'masmorra', x: 9, y: 9, text: 'armadilha' }
-      act(() => root.render(<PersonalNoteList notes={[...notas, armadilha]} currentMapId="vila" placeLabelOf={lugar} onFocus={onFocus} onRemove={onRemove} />))
-      expect(Array.from(container.querySelectorAll('h3')).map((h) => h.textContent)).toEqual(['Neste lugar', 'Masmorra'])
-      expect(container.querySelector('button[aria-label="Centralizar em armadilha"]')).toBeNull()
-      act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Apagar nota armadilha"]')?.click())
-      expect(onRemove).toHaveBeenCalledWith('n3')
-      expect(onFocus).not.toHaveBeenCalled()
-    })
-
-    it('lista a mais nova em cima; tocar centraliza, "Apagar" apaga; HTML aparece literal', () => {
-      const onFocus = vi.fn()
-      const onRemove = vi.fn()
-      act(() => root.render(<PersonalNoteList notes={notas} currentMapId="vila" placeLabelOf={lugar} onFocus={onFocus} onRemove={onRemove} />))
-      const itens = Array.from(container.querySelectorAll('li'))
-      expect(itens).toHaveLength(2)
-      expect(itens[0]?.textContent).toContain('<b>poço</b>')
-      expect(container.querySelector('b')).toBeNull()
-      const centrar = container.querySelector<HTMLButtonElement>('button[aria-label="Centralizar em baú trancado aqui"]')
-      if (!centrar) throw new Error('sem o botão de centralizar')
-      act(() => centrar.click())
-      expect(onFocus).toHaveBeenCalledWith('n1')
-      const apagar = container.querySelector<HTMLButtonElement>('button[aria-label="Apagar nota baú trancado aqui"]')
-      if (!apagar) throw new Error('sem o botão de apagar')
-      act(() => apagar.click())
-      expect(onRemove).toHaveBeenCalledWith('n1')
-      expect(onFocus).toHaveBeenCalledTimes(1)
     })
   })
 })

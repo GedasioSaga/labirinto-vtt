@@ -16,8 +16,6 @@ export interface PlayerNoteCardProps {
    * `ARRIVAL_CARD_TITLE`.
    */
   title?: string
-  /** Linha pequena abaixo do texto. O recado diz que fica no Caderno; o texto da Sala não tem. */
-  hint?: string
   onClose(): void
   /**
    * Escape fecha o cartão. Desligado enquanto outro cartão (o do pino) está
@@ -48,7 +46,7 @@ export const ONLY_YOU_LABEL = 'Só para você'
  * O texto entra como filho de texto do React (nunca `innerHTML`): o React
  * escapa `<` e `>`, e o recado "<b>x</b>" aparece com os sinais na tela.
  */
-export function PlayerNoteCard({ text, children, title = 'Recado do mestre', hint, onClose, escapeCloses = true, onlyYou = false, seta, forte = false }: PlayerNoteCardProps) {
+export function PlayerNoteCard({ text, children, title = 'Recado do mestre', onClose, escapeCloses = true, onlyYou = false, seta, forte = false }: PlayerNoteCardProps) {
   const titleId = useId()
   const onlyId = useId()
 
@@ -91,7 +89,6 @@ export function PlayerNoteCard({ text, children, title = 'Recado do mestre', hin
         </p>
       )}
       {children}
-      {hint !== undefined && <p className="pp-note__hint">{hint}</p>}
       <button type="button" className="pp-note__close" onClick={onClose}>
         Fechar
       </button>

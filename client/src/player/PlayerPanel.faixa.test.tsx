@@ -123,11 +123,11 @@ describe('PlayerPanel na gramática do grimório (fatia 19a)', () => {
     // Começa na aba Jogo, a primeira: a 6 px, com a largura dela.
     expect(traco?.style.transform).toBe('translateX(6px) scaleX(0.6)')
 
-    const caderno = Array.from(fileira?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []).find((b) => b.textContent === 'Caderno')
-    act(() => caderno?.click())
+    const lugares = Array.from(fileira?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []).find((b) => b.textContent === 'Lugares')
+    act(() => lugares?.click())
     expect(traco?.style.transform).toBe(`translateX(${6 + LARGURA_DA_ABA + 4}px) scaleX(0.6)`)
     // As abas continuam só as abas: o traço não entra na contagem nem no nome delas.
-    expect(Array.from(fileira?.querySelectorAll('[role="tab"]') ?? []).map((b) => b.textContent)).toEqual(['Jogo', 'Caderno', 'Lugares'])
+    expect(Array.from(fileira?.querySelectorAll('[role="tab"]') ?? []).map((b) => b.textContent)).toEqual(['Jogo', 'Lugares'])
   })
 
   it('pelo teclado nada corre: o traço salta para a aba e a folha aparece sem descer; com o dedo, corre e desce', () => {
@@ -142,12 +142,13 @@ describe('PlayerPanel na gramática do grimório (fatia 19a)', () => {
     expect(traco.style.transform).toBe(`translateX(${6 + LARGURA_DA_ABA + 4}px) scaleX(0.6)`)
     expect(saltou()).toBe(true)
 
-    act(() => abas()[2]?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
-    expect(traco.style.transform).toBe(`translateX(${6 + 2 * (LARGURA_DA_ABA + 4)}px) scaleX(0.6)`)
+    // Sem o Caderno (02/12/2026) são duas abas: o dedo volta à primeira e o teclado vai de novo à segunda.
+    act(() => abas()[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
+    expect(traco.style.transform).toBe('translateX(6px) scaleX(0.6)')
     expect(saltou()).toBe(false)
 
-    act(() => abas()[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })))
-    expect(traco.style.transform).toBe('translateX(6px) scaleX(0.6)')
+    act(() => abas()[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })))
+    expect(traco.style.transform).toBe(`translateX(${6 + LARGURA_DA_ABA + 4}px) scaleX(0.6)`)
     expect(saltou()).toBe(true)
 
     const painel = container.querySelector<HTMLButtonElement>('.pp-toggle')
@@ -157,7 +158,7 @@ describe('PlayerPanel na gramática do grimório (fatia 19a)', () => {
     act(() => painel?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
     expect(folha?.classList.contains('pp-panel--teclado')).toBe(false)
     // Reaberta, o traço volta ao lugar da aba de agora, num salto: abrir não é trocar de aba.
-    expect(traco.style.transform).toBe('translateX(6px) scaleX(0.6)')
+    expect(traco.style.transform).toBe(`translateX(${6 + LARGURA_DA_ABA + 4}px) scaleX(0.6)`)
     expect(saltou()).toBe(true)
     parar()
   })
@@ -312,12 +313,12 @@ describe('PlayerPanel na gramática do grimório (fatia 19a)', () => {
       const observador = observadorDaFileira()
       if (!observador) throw new Error('a gaveta aberta sem o observador da fileira')
 
-      const caderno = Array.from(fileira().querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((b) => b.textContent === 'Caderno')
-      act(() => caderno?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
+      const lugares = Array.from(fileira().querySelectorAll<HTMLButtonElement>('[role="tab"]')).find((b) => b.textContent === 'Lugares')
+      act(() => lugares?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })))
       expect(traco().style.transform).toBe(`translateX(${6 + LARGURA_DA_ABA + 4}px) scaleX(0.6)`)
 
       const { saltou, parar } = vigiarSalto(traco())
-      // A tela girou: as abas alargaram, e a do Caderno mudou de lugar.
+      // A tela girou: as abas alargaram, e a de Lugares mudou de lugar.
       larguraDaAba = 80
       act(() => observador.avisar())
       expect(traco().style.transform).toBe(`translateX(${6 + 80 + 4}px) scaleX(0.8)`)

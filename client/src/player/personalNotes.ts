@@ -34,26 +34,6 @@ export function notesOnMap(notes: readonly PersonalNote[], mapId: string): Perso
   return notes.filter((note) => note.mapId === mapId)
 }
 
-/** As notas de um mapa, para o Caderno: `here` = o mapa da tela agora (só delas a câmera vai até a nota). */
-export interface NotesOfMap {
-  mapId: string
-  here: boolean
-  /** Da mais nova para a mais antiga: a lista mostra a mais nova em cima. */
-  notes: PersonalNote[]
-}
-
-/**
- * MINHAS NOTAS por mapa, para o Caderno: o mapa da tela primeiro; depois os
- * outros, o da nota mais nova antes. Nenhuma nota some por estar em outro
- * mapa — o caderno é do jogador, não da cena.
- */
-export function groupNotesByMap(notes: readonly PersonalNote[], currentMapId: string | undefined): NotesOfMap[] {
-  const groups = new Map<string, PersonalNote[]>()
-  for (const note of [...notes].reverse()) groups.set(note.mapId, [...(groups.get(note.mapId) ?? []), note])
-  const list = [...groups].map(([mapId, ofMap]) => ({ mapId, here: mapId === currentMapId, notes: ofMap }))
-  return [...list.filter((group) => group.here), ...list.filter((group) => !group.here)]
-}
-
 /**
  * A nota sob o dedo, pelo ponto de TELA e a câmera de agora: a mais perto,
  * dentro de `radiusPx`. O raio é de tela para valer igual em qualquer zoom.

@@ -650,7 +650,7 @@ export const BLOCOS: readonly Bloco[] = [
     tela: 'jogador', titulo: 'Jogador: aba Jogo', estado: 'jogador no celular, painel aberto', escopo: 'pagina', preparo: { abrir: b('Painel') },
     vai: 'Folha com abas: "No mapa" (4 peças), 2 linhas, fichas Comigo, Grupo, Meu personagem, Visão; Sair no rodapé', fatia: '19',
     linhas: [
-      ...todos([['tab', 'Jogo'], ['tab', 'Caderno'], ['tab', 'Lugares'], ['tab', 'Dados'], ['tab', 'Chat']]),
+      ...todos([['tab', 'Jogo'], ['tab', 'Lugares'], ['tab', 'Dados'], ['tab', 'Chat']]),
       ...todos([b('Centralizar em Heroi'), b('Sinalizar'), b('Marcações'), b('Medir'), b('Laser'), b('Mostrar meu mapa a…'), b('Volto já'), b('Sair')]),
       ...todos([['heading', 'Comigo'], ['textbox', 'Nome'], b('Foto'), b('Esconder')]),
       ...todos([['slider', 'Brilho do explorado 45%'], cx('Grade'), cx('Nomes'), cx('Câmera segue minha ficha'), cx('Efeitos do mapa')]),
@@ -687,7 +687,7 @@ export const FORA_DO_ESPECIFICADO: readonly (readonly [string, string])[] = [
     'Item no chão (essencial da ficha do objeto: Nome do item, Quantidade, Pega sem pedir ao mestre)',
     'só com objeto que é item pegável (o estado de teste não tem); ItemNoMapaControls.test.tsx cobre os campos. Desde a fatia 16a o item fica no essencial, e "No mapa" (aberta) segue com Rotação, Travado, Oculto e Camada',
   ],
-  ['Jogador: Ficha, Grupo, Meus personagens em outra cena, abas Caderno/Lugares/Dados por dentro', 'pedem sistema de RPG, colegas ou histórico; as abas estão cobertas'],
+  ['Jogador: Ficha, Grupo, Meus personagens em outra cena, abas Lugares/Dados por dentro', 'pedem sistema de RPG, colegas ou histórico; as abas estão cobertas'],
   [
     'Ficha do desenho (fatia 16b): Preenchido e Opacidade da forma (retângulo, elipse) no essencial; com "Paredes ao redor" ligado, Aparência das paredes, cor, Passagem pelas paredes e Soltar, na ficha Paredes',
     'o estado de teste só tem a linha dr1, com as paredes desligadas; FichasDosItens16b.test.tsx cobre a forma e ParedesAoRedorControls.test.tsx cobre as paredes ligadas',

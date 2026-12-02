@@ -6089,71 +6089,6 @@ button.pp-colecao__casa:focus-visible {
   justify-content: flex-end;
 }
 
-/* Minhas notas: a linha centraliza; "Apagar" fica à direita, discreto. */
-.pp-personal-notes__item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.pp-personal-notes__item > .pp-character {
-  flex: 1;
-  min-width: 0;
-}
-
-/* MINHAS NOTAS no Caderno, por mapa: um bloco por lugar. */
-.pp-personal-notes__groups {
-  display: grid;
-  gap: 10px;
-}
-
-.pp-personal-notes__group {
-  display: grid;
-  gap: 4px;
-}
-
-/* Nota de outro mapa: só leitura (a câmera não vai a outra cena), sem o realce do botão. */
-.pp-personal-notes__away {
-  color: var(--lb-color-parchment-dim, #a2a09a);
-  cursor: default;
-}
-
-.pp-personal-notes__away:hover {
-  background: transparent;
-}
-
-/* O mesmo quadradinho claro da nota no mapa: retângulo pequeno, chapado, como no minimapa. */
-.pp-personal-notes__mark {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  background: #f2d479;
-  box-shadow: 0 0 0 1px #000000;
-}
-
-.pp-personal-notes__remove {
-  flex: none;
-  min-height: 32px;
-  padding: 4px 8px;
-  font: inherit;
-  font-size: 12px;
-  color: var(--lb-color-parchment-dim, #a2a09a);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--lb-radius-md, 6px);
-  cursor: pointer;
-}
-
-.pp-personal-notes__remove:hover {
-  color: var(--lb-color-parchment, #eceae4);
-  border-color: var(--lb-color-line-panel, rgba(255, 255, 255, 0.18));
-}
-
-.pp-personal-notes__remove:focus-visible {
-  outline: 2px solid var(--lb-color-brass, #e0a44a);
-  outline-offset: 2px;
-}
-
 /* O cartão da anotação foi o jogador que pediu: fica por cima de um recado que chegue enquanto ele digita. */
 .pp-note-draft {
   z-index: 26;
@@ -6550,8 +6485,7 @@ button.pp-colecao__casa:focus-visible {
    os motivos, o campo e os botões do chamado, 32 a 38; o "Fechar" dos cartões,
    40; a coluna do cartão do pino ("Pedir para passar", "Me avise quando der",
    "Barrar a passagem"), 40; o "Fechar" do recado, cerca de 34; as setas do
-   cadeado e o "Apagar" das notas, 32; as abas da gaveta (Jogo, Caderno,
-   Lugares, Dados, Chat), 36. Fica depois das regras de cada controle para
+   cadeado, 32; as abas da gaveta (Jogo, Lugares, Dados, Chat), 36. Fica depois das regras de cada controle para
    vencer na mesma especificidade. */
 @media (max-width: 699px) {
   .pp-floors__tab,
@@ -6566,7 +6500,6 @@ button.pp-colecao__casa:focus-visible {
   .pp-pincard__barrar,
   .pp-note__close,
   .pp-lock__turn,
-  .pp-personal-notes__remove,
   .pp-tab {
     min-height: var(--lb-control-touch, 44px);
   }
@@ -6594,7 +6527,6 @@ button.pp-colecao__casa:focus-visible {
   .pp-pincard__barrar,
   .pp-note__close,
   .pp-lock__turn,
-  .pp-personal-notes__remove,
   .pp-tab {
     min-height: var(--lb-control-touch, 44px);
   }

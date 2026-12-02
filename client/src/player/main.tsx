@@ -168,7 +168,6 @@ import { floorShown, PlayerFloorTabs } from './PlayerFloorTabs'
 import type { RegionPoint } from '../types/map'
 import { textoDoFimDaEspera } from '../lib/encontroMarcado'
 import { usePilhaDoPe } from './pilhaDoPe'
-import { baixarArquivoHtml, montarCaderno, nomeDoArquivoDoCaderno, type EntradaDoCaderno } from './meuCaderno'
 import './player.css'
 
 // Página do jogador: entra com código + nome, espera o mestre e mostra o mapa.
@@ -197,8 +196,6 @@ const NO_PERSONAL_NOTES: readonly PersonalNote[] = []
 const NO_TRAVELERS: PinTravelChoice[] = []
 /** O cartão mostrado pelo mestre nunca é de escada: vem só "!" ou "?". */
 const NO_STAIRS: Stair[] = []
-/** Fechar o recado não perde nada: quem fecha sabe onde reler. */
-const NOTE_KEPT_HINT = 'Fica guardado no Caderno do Painel.'
 /** MAPA POR ANDARES: outro andar não tem visão agora — só a memória. */
 const NO_VISION: RegionPoint[][] = []
 /** Outro andar é só para olhar: arrastar ficha lá não pede nada ao mestre. */
@@ -216,7 +213,6 @@ function filtroDaVistaDeBaixo(altura: AlturaDoPiso): string {
   const efeito = EFEITO_DA_ALTURA[altura]
   return `blur(${efeito.borraoPx}px) brightness(${efeito.brilho}) saturate(${efeito.saturacao})`
 }
-const AWAY_KEPT_HINT = 'Ficam guardados no Caderno do Painel.'
 /** O aviso do "Me avise quando der". */
 const PASSAGE_OPENED_TEXT = 'A passagem que você marcou abriu: já dá para passar.'
 /** O Recarregar da arma equipada na ficha: na batalha a recarga é pela vez (a mesma frase da recusa do host). */
@@ -260,25 +256,6 @@ const JOIN_NOTICE: Notice = { text: 'O código da mesa online vem do mestre.', t
 /** A escolha pura do "Dar item" (`giveChoiceFor`) com o envio de verdade. */
 function withGive(choice: GiveChoice, onGive: (itemId: string) => void): TokenCardGive {
   return choice.kind === 'ready' ? { kind: 'ready', items: choice.items, onGive } : choice
-}
-
-/**
- * O que vai para o arquivo. Pistas: as da tela; depois de um "Reconectar" sem
- * volta, as guardadas na queda (`keptNotebook`). Notas: as que o host
- * devolveu (a conexão as mantém depois da queda).
- */
-function notebookToTake(state: PlayerState): Pick<EntradaDoCaderno, 'cenas' | 'pistas' | 'notas'> {
-  return {
-    cenas: state.knownScenes ?? [],
-    pistas: state.clues ?? state.keptNotebook?.clues ?? [],
-    notas: state.myNotes ?? [],
-  }
-}
-
-/** Há o que levar para casa: alguma cena, pista ou nota. */
-function hasNotebookContent(state: PlayerState): boolean {
-  const { cenas, pistas, notas } = notebookToTake(state)
-  return cenas.length > 0 || pistas.length > 0 || notas.length > 0
 }
 
 function sessionStorageOrNull(): StorageLike | null {
@@ -1251,9 +1228,8 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   /** Ponto já tocado, esperando o texto no cartão; `null` = cartão fechado. */
   const [noteDraft, setNoteDraft] = useState<{ mapId: string; x: number; y: number } | null>(null)
   /**
-   * Pedido de câmera para um PONTO: uma nota de "Minhas notas" ou um ponto conhecido da aba Lugares.
-   * Um só estado para os dois: a PlayerView tem um `focusPoint` só, e o `seq` que cresce junto garante
-   * que o toque mais novo, de qualquer um dos dois, é o que move a câmera.
+   * Pedido de câmera para um PONTO conhecido da aba Lugares. O `seq` que cresce junto garante que o
+   * toque mais novo é o que move a câmera, mesmo no mesmo ponto.
    */
   const [pointFocus, setPointFocus] = useState<FocusPointRequest | null>(null)
   const focusOnPoint = useCallback((x: number, y: number) => {
@@ -1278,14 +1254,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   }, [sceneMapId])
   // Referência estável por cena: a camada do mapa não recebe lista nova a cada snapshot.
   const sceneNotes = useMemo(() => (sceneMapId === undefined ? [] : notesOnMap(personalNotes, sceneMapId)), [personalNotes, sceneMapId])
-  // MINHAS NOTAS: que lugar (da aba Lugares) cada mapa é, pelo que esta tela já viu — é o nome que o
-  // Caderno dá às notas de outro mapa. O host nunca diz o nome de outra cena; o jogador deu nome ao lugar.
-  const [placeOfMap, setPlaceOfMap] = useState<Readonly<Record<string, string>>>({})
-  const currentPlaceId = state.place
-  useEffect(() => {
-    if (sceneMapId === undefined || currentPlaceId === undefined) return
-    setPlaceOfMap((known) => (known[sceneMapId] === currentPlaceId ? known : { ...known, [sceneMapId]: currentPlaceId }))
-  }, [sceneMapId, currentPlaceId])
   /**
    * Trechos até o ponto do menu a partir de onde a ficha ESTÁ agora, só com o
    * que esta tela conhece; `null` = não conhece o caminho. Recalculados a cada
@@ -1614,23 +1582,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   // JOGADOR TRANCA A PORTA: a porta que a ficha dele alcança agora, lida do
   // recorte (a marca "do meu lado" só chega a quem está do lado do ferrolho).
   const acaoFerrolho = useMemo(() => (map ? acaoDeFerrolho(map, ownTokens) : null), [map, ownTokens])
-
-  // LEVAR O MAPA PARA CASA: o arquivo sai do que já está neste aparelho (as
-  // cenas guardadas pela conexão, as pistas e as notas), sem pedir nada ao
-  // mestre — funciona também depois que ele encerra a sala, e depois que a
-  // conexão cai (o mestre fechou o app). O nome é o do personagem; sem ficha
-  // no mapa (sala encerrada), o que ele digitou ao entrar.
-  const firstCharacterName = characters[0]?.name
-  const downloadNotebook = useCallback((): string => {
-    const personagem = firstCharacterName ?? typedName
-    const geradoEm = new Date()
-    const fileName = nomeDoArquivoDoCaderno(personagem, geradoEm)
-    const html = montarCaderno({ ...notebookToTake(connection.getState()), personagem, geradoEm })
-    baixarArquivoHtml(html, fileName)
-    return fileName
-  }, [connection, firstCharacterName, typedName])
-  /** Telas de fim (sala encerrada, conexão caída, sala que não responde): o que o "Guardar meu caderno" disse por último. */
-  const [endDownload, setEndDownload] = useState<string | null>(null)
 
   function changeSettings(next: PlayerViewSettings) {
     setSettings(next)
@@ -2088,14 +2039,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   const auraDoMenu = menuDaFichaAberto === null ? null : auraQueOJogadorLiga(state.map?.tokens.find((t) => t.id === menuDaFichaAberto.tokenId))
 
   // Queda com volta automática: a tela de baixo fica (esmaecida), o véu por cima.
-  // O véu cobre o Painel: o "Guardar meu caderno" do fim de sessão vem nele.
-  const reconnecting = state.reconnecting && (
-    <ReconnectingOverlay
-      info={state.reconnecting}
-      onRetry={() => connection.retryNow()}
-      onDownloadNotebook={hasNotebookContent(state) ? downloadNotebook : undefined}
-    />
-  )
+  const reconnecting = state.reconnecting && <ReconnectingOverlay info={state.reconnecting} onRetry={() => connection.retryNow()} />
   const closeArrival = useCallback(() => connection.dismissArrival(), [connection])
 
   // VOLTO JÁ: fora da mesa, a tela é só o aviso e o "Voltar" — o mapa não fica
@@ -2410,14 +2354,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             setLaserArmed(false)
             setDestinationArmed(false)
           }}
-          personalNotes={personalNotes}
-          currentMapId={sceneMapId}
-          placeOfMap={placeOfMap}
-          onFocusNote={(noteId) => {
-            const note = sceneNotes.find((n) => n.id === noteId)
-            if (note !== undefined) focusOnPoint(note.x, note.y)
-          }}
-          onRemoveNote={removeNote}
           hasDestination={(state.destinations ?? NO_DESTINATIONS).some((mark) => mark.mine)}
           onClearDestination={() => connection.clearDestination()}
           onRenameToken={(tokenId, name) => connection.setOwnTokenName(tokenId, name)}
@@ -2474,7 +2410,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             setLaserArmed(false)
           }}
           onSignOut={onSignOut}
-          onDownloadNotebook={downloadNotebook}
           onOpenInventory={canOpenInventory ? (byKeyboard) => setInventory({ instant: byKeyboard }) : undefined}
           onOpenFicha={servePersonagens ? (byKeyboard) => setFicha({ instant: byKeyboard }) : undefined}
           documentos={servePersonagens ? { novos: novosDocumentos, aberto: gavetaDeDocumentos !== null, onAbrir: alternarGavetaDeDocumentos } : undefined}
@@ -2887,7 +2822,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
           // cartão de cada vez no mesmo lugar.
           <PlayerNoteCard
             title={`Enquanto você esteve fora (${awayNotes.length})`}
-            hint={AWAY_KEPT_HINT}
             onClose={closeAwayNotes}
             escapeCloses={noCardOnTop && !clueCardOpen}
           >
@@ -2908,7 +2842,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
               key={state.note.id}
               title={state.note.from !== undefined && state.note.via !== undefined ? letterTitle(state.note.from, state.note.via) : undefined}
               text={state.note.text}
-              hint={NOTE_KEPT_HINT}
               onClose={closeNote}
               escapeCloses={noCardOnTop && !clueCardOpen}
               onlyYou={state.note.onlyYou === true}
@@ -3328,33 +3261,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   /** O que a frase não cabe: explicação, prova de vida, lista do que conferir. */
   let detail: ReactNode = null
   const actions: ScreenAction[] = []
-  /**
-   * Fim de sessão sem volta garantida: a página some quando ele sair daqui, e
-   * é a última chance de levar o que conhece. Vale para a sala encerrada e
-   * também para a queda — o mestre fechar o app não manda `room.closed`, e é
-   * o fim de sessão mais comum. O aviso entra embaixo do que a tela já explica.
-   */
-  function offerNotebook(): void {
-    if (!hasNotebookContent(state)) return
-    actions.push({
-      label: 'Guardar meu caderno',
-      run: () => {
-        try {
-          setEndDownload(`Baixado: ${downloadNotebook()}`)
-        } catch (erro) {
-          setEndDownload(`Não deu para baixar: ${erro instanceof Error ? erro.message : 'erro desconhecido'}`)
-        }
-      },
-    })
-    if (endDownload !== null) {
-      detail = (
-        <>
-          {detail}
-          <p className="pe-hint">{endDownload}</p>
-        </>
-      )
-    }
-  }
   switch (state.status) {
     case 'connecting':
       if (handshakeOverdue) {
@@ -3387,8 +3293,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
           },
         })
         actions.push({ label: 'Entrar em outra mesa online', run: () => onQuit() })
-        // "Reconectar" e a sala não voltou: as pistas e os recados estão só no guardado da queda.
-        offerNotebook()
       } else {
         message = 'Conectando…'
         detail = (
@@ -3410,7 +3314,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
       // Sem Reconectar: a sala não existe mais.
       message = 'O mestre encerrou a mesa online.'
       actions.push({ label: 'Voltar', primary: true, run: () => onLeave() })
-      offerNotebook()
       break
     case 'replaced':
       // A mesma pessoa, noutra aba: a mesa segue lá. "Usar aqui" traz a
@@ -3432,7 +3335,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
         // o jogador ficava preso na mensagem, sem caminho de volta. Esquece o
         // resume: retomar aquela sessão é justamente o que não funciona mais.
         actions.push({ label: 'Entrar em outra mesa online', run: () => onQuit() })
-        offerNotebook()
       } else {
         // Código errado volta ao formulário COM o que ele digitou: o nome estava certo.
         actions.push({

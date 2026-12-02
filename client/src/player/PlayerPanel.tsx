@@ -10,10 +10,8 @@ import type { ColecaoProgresso } from '../lib/colecao'
 import { PlayerChat, type PlayerChatProps } from './PlayerChat'
 // `PlayerPlacesTab` e não `PlayerPlaces`: no Windows o nome colidiria com `playerPlaces.ts` (a parte pura).
 import { PlayerPlacesTab } from './PlayerPlacesTab'
-import { placeLabel, type VisitedPlace } from './playerPlaces'
+import type { VisitedPlace } from './playerPlaces'
 import { PlayerCluesByPlace } from './PlayerCluesByPlace'
-import { PersonalNoteList } from './PlayerPersonalNotes'
-import type { PersonalNote } from './personalNotes'
 import { DiceFeed, DiceForm, type DiceFeedRoll } from '../components/DiceControls'
 import type { DiceRequest } from '../lib/dice'
 import { PlayerMapShare, type PlayerMapShareProps } from './PlayerMapShare'
@@ -23,12 +21,10 @@ import { IconeDoJogador, type NomeDoIcone } from './IconeDoJogador'
 import { textoBlocos, type FerramentaDeMedida } from '../lib/batalha/ferramentasDoJogador'
 import { acompanharTeclado } from './tecladoDoCelular'
 
-/** Caderno sem pistas passadas (tela antiga, teste): a mesma lista vazia, sem objeto novo a cada render. */
+/** Sem pistas passadas (tela antiga, teste): a mesma lista vazia, sem objeto novo a cada render. */
 const NO_CLUES: readonly ClueEntry[] = []
 const IGNORE_CLUE = (): void => {}
 const NO_COLECOES: readonly ColecaoProgresso[] = []
-const NO_PERSONAL_NOTES: readonly PersonalNote[] = []
-const IGNORE_NOTE = (): void => {}
 /** Sem fichas em outra cena (mestre antigo, teste): a mesma lista vazia a cada render. */
 const NO_ELSEWHERE: readonly OwnTokenElsewhere[] = []
 /** Sem rolagens (ninguém rolou, tela antiga): a mesma lista vazia a cada render. */
@@ -175,11 +171,11 @@ export interface PlayerCharacter {
 /** O que o jogador lê embaixo do NPC que o mestre lhe deu, no lugar do formulário de nome e foto. */
 const LENT_NPC_LABEL = 'Emprestado pelo mestre'
 
-type PanelTab = 'jogo' | 'caderno' | 'lugares' | 'dados' | 'chat'
+// Sem a aba Caderno desde 02/12/2026 (pedido do dono: "serve para nada"). As notas seguem no mapa, pelo "Anotar" das Marcações.
+type PanelTab = 'jogo' | 'lugares' | 'dados' | 'chat'
 
 const PANEL_TABS: { id: PanelTab; label: string }[] = [
   { id: 'jogo', label: 'Jogo' },
-  { id: 'caderno', label: 'Caderno' },
   { id: 'lugares', label: 'Lugares' },
   { id: 'dados', label: 'Dados' },
 ]
@@ -195,7 +191,6 @@ export type PlayerPanelChat = Omit<PlayerChatProps, 'party' | 'visible'>
 const NO_PINS: readonly Pin[] = []
 const NO_PLACES: readonly VisitedPlace[] = []
 const NO_PLACE_NAMES: Readonly<Record<string, string>> = {}
-const NO_PLACE_OF_MAP: Readonly<Record<string, string>> = {}
 const IGNORE_POINT = (): void => {}
 const IGNORE_RENAME = (): void => {}
 
@@ -339,14 +334,6 @@ interface PlayerPanelProps {
   /** Modo "Anotar" ligado: o próximo toque no mapa marca onde vai a anotação pessoal. Sem o callback, não há botão. */
   noteArmed?: boolean
   onToggleNote?: () => void
-  /** MINHAS NOTAS de TODOS os mapas (o host as guarda para ele). Sem `onFocusNote`, a seção não aparece no Caderno. */
-  personalNotes?: readonly PersonalNote[]
-  /** O mapa da tela: as notas dele vêm primeiro no Caderno, e só delas a câmera vai até o ponto. */
-  currentMapId?: string
-  /** Por id de mapa, o lugar (`VisitedPlace.id`) que esta tela viu nele: é o nome que o Caderno dá às notas de lá. */
-  placeOfMap?: Readonly<Record<string, string>>
-  onFocusNote?: (noteId: string) => void
-  onRemoveNote?: (noteId: string) => void
   /** DADO ROLADO NA SALA: pede a rolagem ao host. Sem o callback, não há aba Dados. */
   onRollDice?: (request: DiceRequest) => void
   /**
@@ -367,11 +354,6 @@ interface PlayerPanelProps {
   onStepAway?: () => void
   /** CONTAS: "Sair" — deixa a sala e este aparelho esquece a conta (troca de conta). Sem ele, o botão não aparece. */
   onSignOut?: () => void
-  /**
-   * "Baixar meu caderno": gera o arquivo no aparelho e devolve o nome dele.
-   * Lança quando não deu (o aviso vai para a aba). Ausente = sem o botão.
-   */
-  onDownloadNotebook?: () => string
   /**
    * INVENTÁRIO (tecla I): o botão "Inventário" na barra de cima, ao lado de
    * "Minha ficha". `byKeyboard` = acionado por Enter/Espaço (entra sem
@@ -415,9 +397,6 @@ const NOVOS_NO_SELO_MAX = 9
 /** O balão do botão só-ícone espera isto no ponteiro (o `tipDelay` do tema); depois do primeiro, os vizinhos abrem na hora. */
 const ESPERA_DO_BALAO_MS = 320
 
-/** Resultado do último "Baixar meu caderno", para a aba dizer o que houve. */
-type DownloadResult = { ok: true; fileName: string } | { ok: false; reason: string }
-
 export function PlayerPanel({
   characters,
   characterColor,
@@ -458,11 +437,6 @@ export function PlayerPanel({
   onRenamePlace = IGNORE_RENAME,
   noteArmed = false,
   onToggleNote,
-  personalNotes = NO_PERSONAL_NOTES,
-  currentMapId,
-  placeOfMap = NO_PLACE_OF_MAP,
-  onFocusNote,
-  onRemoveNote = IGNORE_NOTE,
   onRollDice,
   diceRolls = NO_DICE_ROLLS,
   elsewhere = NO_ELSEWHERE,
@@ -471,7 +445,6 @@ export function PlayerPanel({
   markForm,
   onStepAway,
   onSignOut,
-  onDownloadNotebook,
   onOpenInventory,
   onOpenFicha,
   documentos,
@@ -693,12 +666,6 @@ export function PlayerPanel({
     onToggleNote?.()
   }
 
-  function focusNote(noteId: string) {
-    onFocusNote?.(noteId)
-    // Como "Minha ficha": na gaveta o painel cobre o mapa, e a nota está lá.
-    closeDrawer()
-  }
-
   function toggleMeasure() {
     // Mesma razão do Sinalizar: no celular a gaveta cobre o mapa onde o dedo vai medir.
     if (!measureArmed) closeDrawer()
@@ -732,23 +699,6 @@ export function PlayerPanel({
   const [nameDraft, setNameDraft] = useState(myTokenName)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
-  const [download, setDownload] = useState<DownloadResult | null>(null)
-
-  /** O nome do lugar de outro mapa, nas Minhas notas: o que ELE deu na aba Lugares, se esta tela viu aquele mapa. */
-  function notePlaceLabel(mapId: string): string {
-    const placeId = placeOfMap[mapId]
-    const place = placeId === undefined ? undefined : places.find((candidate) => candidate.id === placeId)
-    return place === undefined ? 'Outro lugar' : placeLabel(place, placeNames)
-  }
-
-  function downloadNotebook() {
-    if (onDownloadNotebook === undefined) return
-    try {
-      setDownload({ ok: true, fileName: onDownloadNotebook() })
-    } catch (erro) {
-      setDownload({ ok: false, reason: erro instanceof Error ? erro.message : 'erro desconhecido' })
-    }
-  }
 
   // O nome mandado pelo mestre manda: trocar de personagem, ou o mestre
   // renomear o seu, recarrega o rascunho. Enquanto a pessoa digita nada muda
@@ -1197,55 +1147,6 @@ export function PlayerPanel({
             </section>
             {/* No pé da aba: sair é a última coisa que se faz na mesa. */}
             {onSignOut !== undefined && <SignOutButton onSignOut={onSignOut} />}
-          </div>
-
-          <div
-            role="tabpanel"
-            id={`${panelId}-panel-caderno`}
-            aria-labelledby={`${panelId}-tab-caderno`}
-            className="pp-tabpanel"
-            hidden={tab !== 'caderno'}
-          >
-            {/* Só montado à vista: fora da aba, o texto das notas não fica no documento. */}
-            {tab === 'caderno' && (
-              <>
-                {onFocusNote !== undefined && (
-                  <section className="pp-section" aria-labelledby={`${panelId}-personal`}>
-                    <h2 id={`${panelId}-personal`} className="pp-heading">
-                      Minhas notas
-                    </h2>
-                    <PersonalNoteList
-                      notes={personalNotes}
-                      currentMapId={currentMapId}
-                      placeLabelOf={notePlaceLabel}
-                      onFocus={focusNote}
-                      onRemove={onRemoveNote}
-                    />
-                  </section>
-                )}
-                {onDownloadNotebook !== undefined && (
-                  <section className="pp-section" aria-labelledby={`${panelId}-home`}>
-                    <h2 id={`${panelId}-home`} className="pp-heading">
-                      Levar para casa
-                    </h2>
-                    <p className="pp-empty">Um arquivo com os mapas que você conhece, suas pistas e suas notas. Abre sem internet e sem o mestre.</p>
-                    <button type="button" className="pp-button" onClick={downloadNotebook}>
-                      Baixar meu caderno
-                    </button>
-                    {download?.ok === true && (
-                      <p className="pp-empty" role="status">
-                        Baixado: {download.fileName}
-                      </p>
-                    )}
-                    {download?.ok === false && (
-                      <p className="pp-error" role="alert">
-                        Não deu para baixar: {download.reason}
-                      </p>
-                    )}
-                  </section>
-                )}
-              </>
-            )}
           </div>
 
           <div

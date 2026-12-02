@@ -462,7 +462,7 @@ async function rotulosDaBarraParaFora(page: Page): Promise<string[]> {
 }
 
 /** As abas da gaveta, na ordem. O Chat é a última: a que saía da tela a 320 px. */
-const ABAS_DA_GAVETA = ['Jogo', 'Caderno', 'Lugares', 'Dados', 'Chat']
+const ABAS_DA_GAVETA = ['Jogo', 'Lugares', 'Dados', 'Chat']
 
 /**
  * Por dentro da gaveta aberta: o miolo não rola de lado, cada aba e cada
