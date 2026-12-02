@@ -24,7 +24,7 @@ import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leitura
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
 import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
-import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
+import { cartaoMontado, pecasDoCartao, seloDaPeca, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { formulaDaCura, limpezaDe, mecanicaDoCartao, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
@@ -458,11 +458,14 @@ function papelDaTecnica(tecnica: TecnicaNoMenu, esperta = false): PapelDaTecnica
 /**
  * L9 (ROB): as peças miram inimigo (nem "em si" nem "nos aliados") e cada efeito é um selo negativo no alvo (sem "em quem
  * usa", sem "só nos aliados"), pela mesma leitura da limpeza (`seloNegativo`: o tipo da condição pelo nome, senão a
- * natureza escrita; sem as duas, negativo, como o host).
+ * natureza escrita; sem as duas, negativo, como o host). B10b ("Ficou da L9" (d)): o selo lido como a store o põe
+ * (`seloDaPeca` e `pedidoComACondicao`): a condição criada na técnica (`propria`) e a variação (`ajuste`) de base de fábrica
+ * valem pelo tipo delas (a positiva sem natureza escrita deixa de contar como negativa). A variação de base do catálogo da
+ * mesa não é lida aqui (sem a mesa): segue pela natureza, como antes.
  */
 function soPoeNegativaNoInimigo(pecas: MecanicaV1 | null): boolean {
   if (pecas === null || pecas.alvo.quem === 'si' || pecas.alvo.quem === 'aliados' || pecas.efeitos.length === 0) return false
-  return pecas.efeitos.every((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && efeito.lado !== 'aliados' && seloNegativo({ nome: efeito.nome, natureza: efeito.natureza }))
+  return pecas.efeitos.every((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && efeito.lado !== 'aliados' && seloNegativo(pedidoComACondicao(seloDaPeca(efeito), [], null)))
 }
 
 /** B9b (EMQ): o dissipar puro: só tira condições, e tira no inimigo (sem a cura, que pegaria nele também). */

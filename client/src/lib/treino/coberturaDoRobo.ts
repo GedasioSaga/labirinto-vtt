@@ -494,7 +494,7 @@ export const COBERTURA_DA_RESPOSTA = {
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
  */
-export type LeituraDaEsperta = 'requisitosNoMenu'
+export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -502,6 +502,12 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * barrado vai depois dos que saem e não conta no abate. O caso: `roboEsperto.l9.test.ts`, B10b (e).
    */
   requisitosNoMenu: pelaOpcao('estrategia'),
+  /**
+   * L9 (d): o papel Debuff pelas peças lê a condição como a store a põe (`seloDaPeca` e `pedidoComACondicao` em
+   * `soPoeNegativaNoInimigo`): a criada na técnica positiva sem natureza não vira Debuff. O caso: `roboEsperto.l9.test.ts`,
+   * B10b (d).
+   */
+  condicaoComoAStorePoe: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**

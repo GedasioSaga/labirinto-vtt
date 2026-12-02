@@ -24,6 +24,7 @@ import { PULOS_DO_ROBO } from './coberturaDoRobo'
 import { motivoDoPulo } from './robo'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import type { EscolhaDaVaga } from './mesaEmMemoria'
+import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 
 const SEMENTE = 9
 /** Passos de sobra para a 1ª vez de alguém e o golpe dela se resolver. */
@@ -129,5 +130,18 @@ describe('B10b (o que o laboratório mandou): "Ficou da L9"', () => {
     ateOPrimeiroGolpe(luta, 'treino_tok_a1')
     const ferida = vidaNaLuta(luta, 'Ferido')
     expect([ferida !== null && ferida < 300, vidaNaLuta(luta, 'Robusto')]).toEqual([true, 90])
+  })
+
+  it('(d) a condição criada na técnica, positiva e sem natureza escrita, não faz a técnica virar Debuff no inimigo', () => {
+    const folego: CondicaoNaHabilidade = { nome: 'Fôlego Roubado', cor: '#d9a441', simbolo: 'gota', tipo: 'positiva', pecas: [{ tipo: 'acoes', simples: 1 }], prazo: { modo: 'turnos', n: 2, deNovo: 'renova' }, saidas: [] }
+    const errada = (dono: Personagem): CartaoDaFicha => {
+      const cartao = tecnica('Bênção Torta', dono, (debuff): MecanicaV1 => ({ ...debuff, custos: [], limite: {}, teste: { tipo: 'naoErra' }, efeitos: [{ tipo: 'selo', nome: folego.nome, duracao: 2, propria: folego }] }), 'debuff')
+      return { ...cartao, campos: { ...cartao.campos, [CAMPO_DO_TIPO]: 'Ativa' } }
+    }
+    const quem = comTecnicas(ficha('Feiticeira', { forca: 10, agilidade: 90 }, { hp: 500, sp: 100, escudo: 0 }, {}), (dono) => [errada(dono), golpeDe('Toque', 5)(dono)])
+    // O papel pelas peças (`motivoDoPulo` na Esperta, o mesmo `papelDaTecnica` da vez): sem papel, como na Simples.
+    const noMenu = tecnicasNoMenu(quem, SISTEMA_DO_TESTE, undefined, null, null).find((uma) => uma.cartao.nome === 'Bênção Torta')
+    const pulos = noMenu === undefined ? [] : [motivoDoPulo(noMenu, quem, SISTEMA_DO_TESTE, true), motivoDoPulo(noMenu, quem, SISTEMA_DO_TESTE, false)]
+    expect([usosPorNome(quem, 'esperta', ['Bênção Torta']), pulos]).toEqual([[0], [PULOS_DO_ROBO.semPapel, PULOS_DO_ROBO.semPapel]])
   })
 })
