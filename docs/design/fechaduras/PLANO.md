@@ -790,3 +790,16 @@ Ficou:
 - [ ] Porta de um piso de cima (`doPisoEmEdicao`): o minigame lê as paredes do mapa da cena; se a porta só existir no piso, os dois cliques dizem que ela não está trancada com fechadura. Não testado.
 - [ ] A "Visão de jogador" (janela de teste) não foi passada nesta etapa; ela é o cliente da jogadora e já tem "Tentar abrir".
 
+## O aviso velho da fechadura do mestre (FEITO em 02/12/2026, trilha Tela)
+
+`cdf398496`. Defeito: com o minigame do mestre aberto, o aviso "Encoste uma ficha na porta para tentar abrir." (dos dois cliques sem ficha encostada) ficava por cima da moldura até o prazo de 4 s.
+
+Conserto (`components/fechaduras/FechaduraDoMestre.tsx`): abrir a moldura tira da fila os avisos que levam à fechadura, o "Encoste uma ficha na porta" e o da ficha barrada pela porta ("A porta está trancada e tem fechadura...", com o "Tentar abrir"). Como saem da fila, fechar a moldura não os traz de volta.
+
+Decisão do Claude: o aviso da ficha barrada sai junto, porque é o mesmo defeito (o "Tentar abrir" dele abre a moldura e ele ficava por cima).
+
+Provas:
+
+- Unidade `components/fechaduras/FechaduraDoMestre.aviso.test.tsx`, vista vermelha antes: `AssertionError: expected 1 to be +0` (linha 69, a moldura aberta com o aviso ainda na fila); verde depois, junto com `net/fechaduraDoMestre.test.ts` e `stores/mapStore.fechaduraDoMestre.test.ts` (8 testes).
+- Jornada só de cliques `client/e2e/fechadura-mestre-pela-ficha.spec.ts` (Edge, Vite 1482 sem HMR, `--workers=1`): ao abrir a moldura e depois de fechá-la, lê UMA vez o aviso ainda na tela (a torrada dispensada fica uns ms saindo com `.gr-sai`; esperar pelo aviso esconderia o defeito, porque ele some sozinho em 4 s). Vista vermelha sem o conserto: `Error: com o minigame aberto, o aviso de encostar a ficha deveria sair ... Expected: 0 Received: 1` (`:175`); verde com ele (1 passed).
+
