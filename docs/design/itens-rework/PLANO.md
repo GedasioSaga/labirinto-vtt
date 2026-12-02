@@ -307,4 +307,17 @@ Pedido do dono de 02/12/2026 12:00 (PEDIDOS.md): o jogador entregar item a um NP
 
 ### Caderno (trilha Tela)
 
-(a trilha Tela escreve aqui o fim do Caderno.)
+**Q1 FEITA em 02/12/2026** (trilha Tela): `f55dea94f`. Pedido literal, item (4): "pode tirar esse caderno, serve para nada".
+
+Decisão do Claude (o dono não responde perguntas): saem a aba Caderno do Painel do jogador (com "Minhas notas" e "Baixar meu caderno"), o "Guardar meu caderno" do véu de reconexão (`player/ReconnectingOverlay.tsx`) e das telas de fim (sala encerrada, conexão caída, sala que não responde) e a linha "Fica guardado no Caderno do Painel." do cartão do recado (era mentira: os recados não aparecem em lugar nenhum desde 08/10). FICAM o "Anotar" das Marcações e as notas no mapa; apagar uma nota segue pelo toque longo nela. Nenhum dado gravado do jogador foi apagado (a lista `mynotes` continua no host e na tela).
+
+Feito: `player/PlayerPanel.tsx` (abas Jogo, Lugares, Dados, Chat), `player/main.tsx`, `player/ReconnectingOverlay.tsx`, `player/PlayerNoteCard.tsx` (sem o `hint`), `player/PlayerPersonalNotes.tsx` (sem `PersonalNoteList`), `player/personalNotes.ts` (sem `groupNotesByMap`), `player/meuCaderno.ts` (sem o montador do `.html`; sobrou só `lembrarCena`), `player/player.css` (sem `.pp-personal-notes__*`). Testes que só testavam o Caderno saíram (`PlayerPanel.baixarCaderno`, `main.meuCaderno`, `main.meuCaderno.queda`, `meuCaderno`, `PlayerNoteCard.caderno`, e os casos do Caderno em `PlayerPanel.notas`, `main.notas`, `main.lugares`, `PlayerPersonalNotes`, `personalNotes`); os que usavam a aba como caminho passaram a usar Lugares (`PlayerPanel.abas`, antes `PlayerPanel.caderno`; `PlayerPanel.faixa`, `PlayerPanel.chat`, `PlayerPanel.lugares-convivencia`, `toqueDoJogador`, e2e `helpers/ondeFoiParar.ts` e `task-hud-do-jogador-sem-sobreposicao.spec.ts`).
+
+Provas: teste novo visto vermelho antes (`PlayerPanel.lugares-convivencia.test.tsx`, "sem a aba Caderno"): `AssertionError: expected [ 'Jogo', 'Caderno', 'Lugares', …(1) ] to not include 'Caderno'`; depois, 13 arquivos focados do jogador verdes (203 testes), menos 1 vermelho antigo que não é do Caderno (abaixo). Print da barra sem o Caderno: `docs/qualidade-de-vida/depois/caderno-fora-01.png` (1280, Edge, jogadora entrando pela LAN de mentira).
+
+Ficou, com dono:
+
+- [ ] **ITENS (dono de `player/playerConnection.ts`):** `knownScenes` (`playerConnection.ts:206` import de `lembrarCena`, `:1038-1041`, `:4680`, `:4732`) e `keptNotebook` (`:1049`, `:4733`, `:6482-6486`) só alimentavam o arquivo do caderno e agora não têm leitor. Recorte: tirar os dois campos do estado e o cálculo deles, apagar `player/meuCaderno.ts` e `player/playerConnection.meuCaderno.test.ts`. São memória da conexão, não dado gravado do jogador.
+- [ ] **Tela:** `hudSemColisao.test.tsx` "as rolagens aparecem dentro da aba Dados só na gaveta" está vermelho em HEAD desde 26/11 (a base de `.pp-dados-rolagens` virou `display: grid`); não é do Caderno. Entra na fila de testes vermelhos antigos da trilha Tela.
+- [ ] **Tela (texto):** os textos da Dança (`minigames/danca/tela/textos.ts:90-96`, conferidos por `e2e/task-jornada-danca.spec.ts:669`) dizem "anotado no seu caderno"; a pista vai para Minhas pistas (aba Lugares), e o bônus e o teste não ficam em lugar nenhum da tela. Trocar a frase junto com o teste da Dança.
+- [ ] **Tela (comentário):** `texturas/meioTermo/moveis/index.ts:1042` cita `player/meuCaderno.ts:210` (a grade de 50 px), linha que saiu.
