@@ -478,12 +478,16 @@ export const COBERTURA_DO_CRITICO_DA_MARCA = {
 
 /**
  * L10 do laboratório (PCU): o preço da resposta da Pergunta na hora (+N de SP ou HP, cobrado com a técnica). O host cobra e
- * recusa a que não cabe; a Simples manda a 1ª resposta (como antes), e a Esperta escolhe a paga de mais dano
- * (`respostasDeMaisDano`, pela opção da estratégia). O caso: `lib/treino/roboDaL10.test.ts` (o Pacto Variável da Lyra).
+ * recusa a que não cabe; a Esperta escolhe a paga de mais dano (`respostasDeMaisDano`). B10b ("Ficou da L10" (e)): a Simples
+ * manda a 1ª resposta que cabe (`respostasQueCabem`; antes a 1ª que não cabia era recusada e o robô passava ao próximo
+ * golpe), então o preço vale nas duas. O `dano` da resposta (o "+N" em cada alvo): a Esperta o soma no peso do golpe
+ * (`golpeNosLutadores`, como o host em `lancarGolpe`); a Simples pesa pelo dano cru. Os casos: `lib/treino/roboDaL10.test.ts`
+ * (o Pacto Variável da Lyra; "Ficou da L10" (e1) e (e2)).
  */
 export const COBERTURA_DA_RESPOSTA = {
-  custo: pelaOpcao('estrategia'),
-} satisfies Record<keyof Pick<RespostaDaPeca, 'custo'>, Cobertura>
+  custo: SEMPRE,
+  dano: pelaOpcao('estrategia'),
+} satisfies Record<keyof Pick<RespostaDaPeca, 'custo' | 'dano'>, Cobertura>
 
 /**
  * L3 do laboratório (GUA): a guarda da peça Dano e cura (os números de sempre estão em `danoCura`, acima). O motor manda a

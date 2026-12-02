@@ -26,7 +26,7 @@ import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
-import { formulaDaCura, limpezaDe, mecanicaDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, type LimpezaAMao } from '../batalha/mecanicasAMao'
+import { formulaDaCura, limpezaDe, mecanicaDoCartao, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
 import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
 import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../batalha/acumuladorNaBatalha'
@@ -759,6 +759,23 @@ function recursosDoRobo(personagem: Personagem, sistema: SistemaDeRpg): { sp: nu
   return { sp: sp === null ? null : numeroDaFicha(personagem.recursos, sp.id), hp: hp === null ? null : numeroDaFicha(personagem.recursos, hp.id) }
 }
 
+/**
+ * B10b ("Ficou da L10" (e)), a Simples: as respostas padrão (`respostasPadrao`, a 1ª de cada pergunta), menos na pergunta de
+ * preço cuja 1ª resposta quem usa não paga agora: ali vai a 1ª que paga (`perguntasComOPreco`, a conta da mira). Nenhuma
+ * paga: fica a 1ª (o host recusa e o robô passa ao próximo golpe, como antes). Sem perguntas: `undefined`.
+ */
+function respostasQueCabem(cartao: TecnicaNoMenu['cartao'], tem: { sp: number | null; hp: number | null }, spDaTecnica: number): RespostasDoPedido | undefined {
+  const padrao = respostasPadrao(cartao)
+  if (padrao === undefined) return undefined
+  const respostas: Record<string, string | number> = { ...padrao }
+  for (const pergunta of perguntasComOPreco(perguntasDoCartao(cartao), tem, spDaTecnica, mecanicaDoCartao(cartao)?.custoEmHp ?? 0)) {
+    if (pergunta.tipo !== 'opcoes' || pergunta.opcoes[0]?.motivo === undefined) continue
+    const cabe = pergunta.opcoes.find((opcao) => opcao.motivo === undefined)
+    if (cabe !== undefined) respostas[pergunta.chave] = cabe.valor
+  }
+  return respostas
+}
+
 /** L10 (PCU): o SP que a técnica já custa (a resposta soma por cima). */
 function spDaTecnicaDoRobo(tecnica: TecnicaDoRobo): number {
   return tecnica.custo !== undefined && tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
@@ -773,8 +790,10 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
     for (const tecnica of tecnicas) {
       if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, esperta) !== 'golpe') continue
       const armaId = arma?.id ?? null
-      // L10 (PCU): a Esperta responde a Pergunta na hora com a resposta paga de mais dano (a que não paga fica de fora).
-      const daVez = esperta && cartaoMontado(tecnica.cartao) ? respostasDeMaisDano(tecnica.cartao, recursosDoRobo(personagem, sistema), spDaTecnicaDoRobo(tecnica)) : undefined
+      // L10 (PCU): a Esperta responde a Pergunta na hora com a resposta paga de mais dano (a que não paga fica de fora). B10b
+      // ("Ficou da L10" (e)): a Simples, com a 1ª resposta que cabe (a 1ª que não cabe tinha o golpe recusado pelo host).
+      const tem = recursosDoRobo(personagem, sistema)
+      const daVez = !cartaoMontado(tecnica.cartao) ? undefined : esperta ? respostasDeMaisDano(tecnica.cartao, tem, spDaTecnicaDoRobo(tecnica)) : respostasQueCabem(tecnica.cartao, tem, spDaTecnicaDoRobo(tecnica))
       const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir, daVez)
       const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
       if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId, ...noMapaDaTecnica(vez, tecnica, arma, alvo, pedidoCom) })
@@ -837,9 +856,7 @@ function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha
 function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
   const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
   const pedidos: PedidoDeAlvo[] = []
-  // O peso de cada alvo na ordem dos golpes: o dano cru (Simples) ou o que chega nele (B9 (b), a Esperta).
-  const pesos: number[] = []
-  const tipos = vez.opcoes.estrategia === 'esperta' ? tiposDoGolpeDoRobo(tecnica.cartao, cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined) : []
+  const lidos: { lutador: Lutador; dano: number }[] = []
   for (const lutador of alvos) {
     const valor = danoNoAlvo(tecnica, formula, lutador)
     if (valor === null) {
@@ -848,10 +865,19 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
     }
     const dano = danoNoTeto(valor)
     pedidos.push({ tokenId: lutador.vaga.tokenId, dano })
-    pesos.push(pesoNoAlvo(vez, lutador, tecnica.cartao.nome, tipos, dano))
+    lidos.push({ lutador, dano })
   }
   if (pedidos.length === 0) return null
-  return { dano: divide ? (pesos[0] ?? 0) : pesos.reduce((soma, peso) => soma + peso, 0), pedido: pedidoCom(pedidos) }
+  const pedido = pedidoCom(pedidos)
+  const esperta = vez.opcoes.estrategia === 'esperta'
+  // B10b ("Ficou da L10" (e)), a Esperta: as respostas que vão no pedido (a paga de mais dano, o Imbuir) dão o tipo e somam
+  // o "+N" delas em cada alvo, como o host (`somaDasRespostas` em `lancarGolpe`). A Simples segue pelo dano cru.
+  const respostas = pedido.tipo === 'habilidade' ? pedido.respostas : undefined
+  const tipos = esperta ? tiposDoGolpeDoRobo(tecnica.cartao, respostas ?? (cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined)) : []
+  const daResposta = esperta ? somaDasRespostas(tecnica.cartao, respostas) : 0
+  // O peso de cada alvo na ordem dos golpes: o dano cru (Simples) ou o que chega nele (B9 (b), a Esperta).
+  const pesos = lidos.map(({ lutador, dano }) => pesoNoAlvo(vez, lutador, tecnica.cartao.nome, tipos, dano + daResposta))
+  return { dano: divide ? (pesos[0] ?? 0) : pesos.reduce((soma, peso) => soma + peso, 0), pedido }
 }
 
 /** O peso do golpe num alvo: o dano cru na Simples; na Esperta (B9 (b)), o que chega nele com os cortes e o "toma 0". */

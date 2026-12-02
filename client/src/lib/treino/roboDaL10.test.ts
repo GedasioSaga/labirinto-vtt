@@ -139,3 +139,31 @@ describe('L10 (PCU): o preço da resposta da Pergunta', () => {
     expect([respostaDe(golpe), hpDe(esperta, 'Lyra'), respostaDe(golpeSimples), hpDe(simples, 'Lyra')]).toEqual(['Médio', VIDA_DA_LYRA - 20, 'Fraco', VIDA_DA_LYRA - 10])
   })
 })
+
+describe('B10b (o que o laboratório mandou): "Ficou da L10" (e)', () => {
+  const respostaDe = (passo: PassoDaLuta | null) => (passo?.tipo === 'agir' && passo.pedido.tipo === 'habilidade' ? [passo.pedido.cartaoId, passo.pedido.respostas?.[CHAVE]] : null)
+
+  it('(e1) a Esperta pesa o golpe com a resposta paga: o Pacto com o Médio (30 + 45) vem antes da Rajada de 60', () => {
+    const { lyra, pacto } = lyraComOPacto()
+    const rajada = tecnica('Rajada', lyra, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 60) }))
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(lyra, [pacto, rajada]), lado: 'a' },
+      { ficha: lutador('Alvo', 600), lado: 'b' },
+    ]
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: ESPERTA })
+    expect(respostaDe(primeiroGolpe(luta, 'treino_tok_a1'))).toEqual([pacto.id, 'Médio'])
+  })
+
+  it('(e2) a Simples com a 1ª resposta que não cabe (o Forte, +40 HP com 35 de vida) manda a 1ª que cabe (o Fraco)', () => {
+    const base = lutador('Lyra', VIDA_DA_LYRA, 90)
+    const [forte, fraco] = [PACTO.perguntas[0]?.respostas[2], PACTO.perguntas[0]?.respostas[0]]
+    const caro: PecaPergunta = { ...PACTO, perguntas: PACTO.perguntas.map((pergunta) => ({ ...pergunta, respostas: forte === undefined || fraco === undefined ? pergunta.respostas : [forte, fraco] })) }
+    const pacto = tecnica('Pacto Caro', base, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 30), pecas: [caro] }))
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [pacto]), lado: 'a' },
+      { ficha: lutador('Alvo', 600), lado: 'b' },
+    ]
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: SIMPLES })
+    expect([respostaDe(primeiroGolpe(luta, 'treino_tok_a1')), hpDe(luta, 'Lyra')]).toEqual([[pacto.id, 'Fraco'], VIDA_DA_LYRA - 10])
+  })
+})
