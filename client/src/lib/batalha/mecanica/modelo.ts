@@ -812,6 +812,8 @@ export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && (GATILHOS_DE_PERTO.includes(peca.quando) || peca.vezes === 'umaPorRodada'))) return true
   // L10 (PCU): a resposta da Pergunta que custa, também na 13 (ainda não publicada).
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => resposta.custo !== undefined)))) return true
+  // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação, também na 13.
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))) return true
   return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && (efeito.bloqueia !== undefined || efeito.armadilha !== undefined)))
 }
 
@@ -2007,7 +2009,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
   if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
   // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
-  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe e o 2º golpe que salta só existem na versão 13 da mecânica, e esta é a ${versao}`)
+  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe, o 2º golpe que salta, o preço da resposta e o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação só existem na versão 13 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')

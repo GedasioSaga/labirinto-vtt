@@ -23,7 +23,7 @@ import { lerCondicaoPropria } from '../condicoesProprias'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import type { MecanicaV1, ReacaoDaMecanica } from '../batalha/mecanica/modelo'
-import type { PecaDevolve, PecaGatilho } from '../batalha/mecanica/pecas'
+import { PECA_DE_PARTIDA, type PecaDevolve, type PecaGatilho, type PecaTransformacao } from '../batalha/mecanica/pecas'
 import { mecanicaDoModelo, mecanicaDoModeloNovo, type IdDoModelo } from '../batalha/mecanica/modelos'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../batalha/requisitos/modelo'
 import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
@@ -263,6 +263,26 @@ const kaelDePedraBase = base('Kael de Pedra', { espirito: 50 }, 500)
 export const kaelDePedra: PersonaDoLaboratorio = { ficha: comAPeleDePedra(kaelDePedraBase), estilo: 'invocador de armaduras (a Pele de Pedra)' }
 
 /**
+ * L10b (FRM, o Urso do Kael): a forma montada como o Salvar do editor a grava ("Ligar e manter", Ação Livre, sem custo,
+ * até desligar, sem Fadiga), com as partes que o teste pede.
+ */
+export function formaMontada(nome: string, dono: Personagem, partes: Partial<PecaTransformacao>): CartaoDaFicha {
+  const base = mecanicaDoModeloNovo('aCacadaComeca', SISTEMA_DO_LABORATORIO)
+  const peca: PecaTransformacao = { ...PECA_DE_PARTIDA.transformacao, dura: 0, acoes: 0, mods: [], naoErra: false, fadiga: false, ...partes }
+  const montado = cartaoComAMecanica(novoCartao(nome), { ...base, uso: 'manter', acao: 'livre', custos: [], limite: {}, pecas: [peca] }, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
+  if (montado === null) throw new Error(`o editor recusou ${nome}`)
+  return montado
+}
+
+/** O Urso do plano (L10, teste 1): ao ligar, o Rugido (Amedrontado nos inimigos a até 2 casas); Escudo 150; acaba quando zera. */
+export const PARTES_DO_URSO: Partial<PecaTransformacao> = { aoLigar: { casas: 2, quem: 'inimigos', condicao: { nome: 'Amedrontado', turnos: 2 } }, escudo: 150, acabaQuando: { escudoZerou: true } }
+
+// L10b: o Kael da jornada da Arena com o Urso. Outro nome e fora das PERSONAS: o Kael de sempre (o estresse, o balanço) não
+// muda, e a Arena não mostra dois "Kael".
+const kaelFeraBase = base('Kael Fera', { espirito: 50 }, 500)
+export const kaelFera: PersonaDoLaboratorio = { ficha: { ...kaelFeraBase, abas: { ...kaelFeraBase.abas, transformacoes: [formaMontada('Urso', kaelFeraBase, PARTES_DO_URSO)] } }, estilo: 'invocador de armaduras (vira Urso)' }
+
+/**
  * L6 (PRO): o Provocado criado na técnica. O forte é o bloqueio "Só mira quem pôs" (o golpe de alvo escolhido em outro é
  * recusado); o leve é o Ataca com desvantagem "contra quem não é quem pôs". Negativas, 2 turnos.
  */
@@ -457,4 +477,4 @@ export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFich
 const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
 export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha]

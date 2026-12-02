@@ -775,6 +775,11 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       const nomeDaFadiga = peca.fadigaCond ?? NOME_DA_FADIGA
       if (peca.fadiga && peca.fadigaMods.length > 0) forma.fadiga = seloDeAtributos(nomeDaFadiga, peca.fadigaTurnos, peca.fadigaMods)
       else if (peca.fadiga) forma.fadiga = { nome: nomeDaFadiga, turnos: peca.fadigaTurnos, natureza: 'debuff' }
+      // L10b (FRM): as partes novas vão como gravadas (o motor as lê em stores/batalha/formas.ts).
+      if (peca.aoLigar !== undefined) forma.aoLigar = peca.aoLigar
+      if (peca.escudo !== undefined) forma.escudo = peca.escudo
+      if (peca.acabaQuando !== undefined) forma.acabaQuando = peca.acabaQuando
+      if (peca.aoAcabar !== undefined) forma.aoAcabar = peca.aoAcabar
       linha.forma = forma
       if (peca.dura > 0) linha.duraVezesDoDono = peca.dura
       if (mecanica.limite.overload === true && peca.naoErra) linha.golpesSaoOverload = true

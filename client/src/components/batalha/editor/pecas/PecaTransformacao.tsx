@@ -1,7 +1,9 @@
 import { useId } from 'react'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
-import { MODS_DA_FORMA_MAX, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, type MarcaDaForma, type ModDaForma, type PecaTransformacao } from '../../../../lib/batalha/mecanica/pecas'
+import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, MODS_DA_FORMA_MAX, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
+import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
+import { SoSe } from '../../blocos/SoSe'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { condicaoDaFabrica, desviaComDesvantagem } from '../../../../lib/condicoes/fabrica'
 import { fraseCurta } from '../../../../lib/condicoes/frasesDaCondicao'
@@ -9,7 +11,7 @@ import { legadoDaFadiga } from '../../../../lib/condicoes/legado'
 import { chaveDaCondicao } from '../../../../lib/condicoes/modelo'
 import { SeletorDeCondicao } from '../../blocos/SeletorDeCondicao'
 import { condicaoDoSeletor, useCatalogoDoSeletor } from './condicoesNoSeletor'
-import { Caixa, Campo, Escolher, Frase, Mais, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
+import { Caixa, Campo, Escolher, EscolherCondicao, Frase, Mais, Nota, Numero, PorDaLista, Segmentos, Texto, TextoCurto, Tirar } from './controlesDaPeca'
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
 import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
@@ -187,6 +189,19 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         <Caixa rotulo="Cada ataque deixa uma marca no alvo" marcado={peca.marca} onChange={(marca) => aoMudar(comMarca(peca, marca))} />
       </Frase>
       {peca.marca && <MarcaDaFormaNaTela peca={peca} aoMudar={aoMudar} />}
+      <AreaDaForma rotulo="Ao ligar" efeito={peca.aoLigar} aoMudar={(aoLigar) => aoMudar(comParte(peca, 'aoLigar', aoLigar))} />
+      <Frase>
+        <Caixa rotulo="Escudo da forma" marcado={peca.escudo !== undefined} onChange={(marcado) => aoMudar(comEscudo(peca, marcado ? ESCUDO_DE_PARTIDA : undefined))} />
+        {peca.escudo !== undefined && (
+          <>
+            <Numero rotulo="Quanto de Escudo" valor={peca.escudo} minimo={1} maximo={ESCUDO_DA_FORMA_MAX} onChange={(escudo) => aoMudar({ ...peca, escudo })} />
+            <Texto>somado ao Escudo de quem liga (o Desfazer tira)</Texto>
+          </>
+        )}
+      </Frase>
+      <AcabaQuando peca={peca} aoMudar={aoMudar} arredores={arredores} />
+      <Texto forte>Ao acabar</Texto>
+      <AreaDaForma rotulo="Ao acabar" efeito={peca.aoAcabar} aoMudar={(aoAcabar) => aoMudar(comParte(peca, 'aoAcabar', aoAcabar))} />
       <Frase>
         <Caixa rotulo="Quando acaba, vem" marcado={peca.fadiga} onChange={(fadiga) => aoMudar(comFadiga(peca, fadiga))} />
         {peca.fadiga && (
@@ -199,6 +214,147 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         )}
       </Frase>
       {peca.fadiga && <FadigaDaForma peca={peca} aoMudar={aoMudar} />}
+    </>
+  )
+}
+
+/** L10b (FRM): o que cada opção nova põe quando a caixa liga (a área de 2 casas nos inimigos, 20 de dano, 50 de Escudo). */
+const AREA_DE_PARTIDA: EfeitoDaForma = { casas: 2, quem: 'inimigos', dano: 20 }
+const DANO_DE_PARTIDA = 20
+const CONDICAO_DE_PARTIDA = { nome: 'Amedrontado', turnos: 2 }
+const ESCUDO_DE_PARTIDA = 50
+const QUEM_DA_AREA = QUEM_NA_AREA_DA_FORMA.map((valor) => ({ valor, rotulo: valor }))
+const TIPOS_DA_SAIDA = TIPOS_DE_DANO.map((valor) => ({ valor, rotulo: NOMES_DOS_TIPOS_DE_DANO[valor] }))
+
+/** A peça com a parte opcional trocada; `undefined` tira a chave (a forma de antes não ganha chave vazia). */
+function comParte<K extends 'aoLigar' | 'aoAcabar' | 'acabaQuando'>(peca: PecaTransformacao, chave: K, valor: PecaTransformacao[K]): PecaTransformacao {
+  const copia: PecaTransformacao = { ...peca }
+  if (valor === undefined) delete copia[chave]
+  else copia[chave] = valor
+  return copia
+}
+
+/** O Escudo da forma liga e desliga; desligado, o "Escudo zerou" do "acaba quando" sai junto (o leitor o recusa sem o Escudo). */
+function comEscudo(peca: PecaTransformacao, escudo: number | undefined): PecaTransformacao {
+  if (escudo !== undefined) return { ...peca, escudo }
+  const { escudo: _antes, ...sem } = peca
+  const { escudoZerou: _zerou, ...fim } = peca.acabaQuando ?? {}
+  return comParte(sem, 'acabaQuando', fimOuNada(fim))
+}
+
+/** O "acaba quando" sem nada ligado some (o leitor recusa o vazio). */
+function fimOuNada(fim: FimDaForma): FimDaForma | undefined {
+  return fim.escudoZerou === undefined && fim.saidas === undefined && fim.enquanto === undefined ? undefined : fim
+}
+
+/**
+ * L10b (FRM): o "ao ligar" ou o "ao acabar": a área em volta de quem liga (N casas; inimigos, aliados ou todos) com a
+ * condição e o dano, cada um ligando e desligando com o valor. Sem nenhum dos dois, a área sai (o leitor recusa a vazia).
+ */
+function AreaDaForma({ rotulo, efeito, aoMudar }: { rotulo: string; efeito: EfeitoDaForma | undefined; aoMudar: (efeito: EfeitoDaForma | undefined) => void }) {
+  const mudarParte = (parte: Pick<EfeitoDaForma, 'condicao' | 'dano'>) => {
+    if (efeito === undefined) return
+    const { condicao: _c, dano: _d, ...base } = efeito
+    const novo: EfeitoDaForma = { ...base, ...(parte.condicao === undefined ? {} : { condicao: parte.condicao }), ...(parte.dano === undefined ? {} : { dano: parte.dano }) }
+    aoMudar(novo.condicao === undefined && novo.dano === undefined ? undefined : novo)
+  }
+  return (
+    <>
+      <Frase>
+        <Caixa rotulo={`${rotulo}, em volta de quem liga`} marcado={efeito !== undefined} onChange={(marcado) => aoMudar(marcado ? AREA_DE_PARTIDA : undefined)} />
+        {efeito !== undefined && (
+          <>
+            <Texto>a até</Texto>
+            <Numero rotulo={`${rotulo}: casas`} valor={efeito.casas} minimo={1} maximo={CASAS_DA_FORMA_MAX} onChange={(casas) => aoMudar({ ...efeito, casas })} />
+            <Texto>{efeito.casas === 1 ? 'casa, em' : 'casas, em'}</Texto>
+            <Segmentos rotulo={`${rotulo}: em quem`} valor={efeito.quem} opcoes={QUEM_DA_AREA} onChange={(quem) => aoMudar({ ...efeito, quem })} />
+          </>
+        )}
+      </Frase>
+      {efeito !== undefined && (
+        <div className="lb-pc__frase--sub">
+          <Frase>
+            <Caixa rotulo={`${rotulo}: põe a condição`} marcado={efeito.condicao !== undefined} onChange={(marcado) => mudarParte({ condicao: marcado ? CONDICAO_DE_PARTIDA : undefined, dano: efeito.dano })} />
+            {efeito.condicao !== undefined && <EscolherCondicao rotulo={`${rotulo}: condição`} valor={efeito.condicao} nenhuma={false} onChange={(condicao) => mudarParte({ condicao: condicao === undefined ? undefined : { nome: condicao.nome, turnos: condicao.turnos }, dano: efeito.dano })} />}
+          </Frase>
+          <Frase>
+            <Caixa rotulo={`${rotulo}: dá dano`} marcado={efeito.dano !== undefined} onChange={(marcado) => mudarParte({ condicao: efeito.condicao, dano: marcado ? DANO_DE_PARTIDA : undefined })} />
+            {efeito.dano !== undefined && (
+              <>
+                <Numero rotulo={`${rotulo}: quanto de dano`} valor={efeito.dano} minimo={1} maximo={DANO_DA_FORMA_MAX} onChange={(dano) => mudarParte({ condicao: efeito.condicao, dano })} />
+                <Texto>de dano (o Escudo primeiro)</Texto>
+              </>
+            )}
+          </Frase>
+        </div>
+      )}
+    </>
+  )
+}
+
+/**
+ * L10b (FRM): "Acaba quando" (além do "Dura" e do Desfazer): o Escudo da forma zerou (só com o Escudo), as saídas da
+ * condição que a batalha vê (tomou dano de um tipo, recebeu cura, agiu) e o "Enquanto" (o mesmo componente da passiva).
+ */
+function AcabaQuando({ peca, aoMudar, arredores }: { peca: PecaTransformacao; aoMudar: (peca: PecaTransformacao) => void; arredores: ArredoresDaPeca | undefined }) {
+  const fim: FimDaForma = peca.acabaQuando ?? {}
+  const saidas = fim.saidas ?? []
+  const mudar = (novo: FimDaForma) => aoMudar(comParte(peca, 'acabaQuando', fimOuNada(novo)))
+  const comSaidas = (lista: readonly SaidaDaForma[]): FimDaForma => {
+    const { saidas: _antes, ...sem } = fim
+    return lista.length === 0 ? sem : { ...sem, saidas: lista }
+  }
+  const saidaDe = (tipo: SaidaDaForma['tipo']) => saidas.find((saida) => saida.tipo === tipo)
+  const ligarSaida = (tipo: SaidaDaForma['tipo'], marcado: boolean) => {
+    const sem = saidas.filter((saida) => saida.tipo !== tipo)
+    const nova: SaidaDaForma = tipo === 'dano' ? { tipo, dano: 'qualquer' } : { tipo }
+    mudar(comSaidas(marcado ? [...sem, nova] : sem))
+  }
+  const doDano = saidaDe('dano')
+  const ficha = arredores?.fichaAberta
+  return (
+    <>
+      <Texto forte>Acaba quando</Texto>
+      <div className="lb-pc__frase--sub">
+        {peca.escudo !== undefined && (
+          <Frase>
+            <Caixa
+              rotulo="o Escudo da forma zerar"
+              marcado={fim.escudoZerou === true}
+              onChange={(marcado) => {
+                const { escudoZerou: _antes, ...sem } = fim
+                mudar(marcado ? { ...sem, escudoZerou: true } : sem)
+              }}
+            />
+          </Frase>
+        )}
+        <Frase>
+          <Caixa rotulo="tomar dano" marcado={doDano !== undefined} onChange={(marcado) => ligarSaida('dano', marcado)} />
+          {doDano?.tipo === 'dano' && (
+            <>
+              <Texto>de</Texto>
+              <Escolher rotulo="Acaba com o dano do tipo" valor={doDano.dano} opcoes={TIPOS_DA_SAIDA} onChange={(dano) => mudar(comSaidas(saidas.map((saida) => (saida.tipo === 'dano' ? { tipo: 'dano', dano } : saida))))} />
+            </>
+          )}
+          <Caixa rotulo="receber cura" marcado={saidaDe('cura') !== undefined} onChange={(marcado) => ligarSaida('cura', marcado)} />
+          <Caixa rotulo="agir" marcado={saidaDe('agir') !== undefined} onChange={(marcado) => ligarSaida('agir', marcado)} />
+        </Frase>
+        {ficha === undefined ? (
+          fim.enquanto !== undefined && <Nota>Enquanto: abra pela ficha para mudar.</Nota>
+        ) : (
+          <SoSe
+            onde="passiva"
+            estados={fim.enquanto}
+            ficha={ficha}
+            cartaoId={arredores?.cartao.id ?? ''}
+            de="Acaba quando"
+            onChange={(enquanto) => {
+              const { enquanto: _antes, ...sem } = fim
+              mudar(enquanto === undefined ? sem : { ...sem, enquanto })
+            }}
+          />
+        )}
+      </div>
     </>
   )
 }

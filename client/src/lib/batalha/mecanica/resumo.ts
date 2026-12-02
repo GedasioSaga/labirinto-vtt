@@ -1,6 +1,7 @@
 import type { Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import type { CondicaoPropria } from '../../../types/map'
+import { NOMES_DOS_TIPOS_DE_DANO } from '../../condicoes/modelo'
 import type { SeloDoGolpe } from '../combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import { PORCENTO_QUE_ANULA, textoDaExcecao, textoDoCorte, textoDoLimiteDoAnula, type RegraDoAnula } from '../anulaODano'
@@ -12,7 +13,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDoGatilho, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
@@ -840,8 +841,33 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     mecanica.limite.overload === true && peca.naoErra ? 'os golpes também não erram' : '',
     peca.grupo.trim() === '' ? '' : `troca com as formas do grupo ${peca.grupo.trim()}`,
     forma?.marca === undefined ? '' : `cada ataque ${fraseDaMarca(marcaDaLinhaNaFrase(forma.marca), ficha)}`,
+    peca.escudo === undefined ? '' : `Escudo da forma ${peca.escudo}`,
+    peca.aoLigar === undefined ? '' : `ao ligar, ${fraseDoEfeitoDaForma(peca.aoLigar)}`,
+    peca.acabaQuando === undefined ? '' : `acaba quando ${fraseDoFimDaForma(peca.acabaQuando)}`,
   ].filter((parte) => parte !== '')
-  return `${abre}${primeiraMaiuscula(partes.join('; '))}.${fadigaDaFormaNaFrase(forma?.fadiga, ficha)}`
+  const aoAcabar = peca.aoAcabar === undefined ? '' : ` Ao acabar, ${fraseDoEfeitoDaForma(peca.aoAcabar)}.`
+  return `${abre}${primeiraMaiuscula(partes.join('; '))}.${aoAcabar}${fadigaDaFormaNaFrase(forma?.fadiga, ficha)}`
+}
+
+const QUEM_NA_FRASE_DA_FORMA: Readonly<Record<EfeitoDaForma['quem'], string>> = { inimigos: 'nos inimigos', aliados: 'nos aliados', todos: 'em todos' }
+
+/** L10b (FRM): "Amedrontado por 2 turnos e 30 de dano nos inimigos a até 2 casas" (a área em volta de quem liga). */
+function fraseDoEfeitoDaForma(efeito: EfeitoDaForma): string {
+  const faz = [
+    efeito.condicao === undefined ? '' : `${efeito.condicao.nome} por ${turnosNaFrase(efeito.condicao.turnos)}`,
+    efeito.dano === undefined ? '' : `${efeito.dano} de dano`,
+  ].filter((parte) => parte !== '')
+  return `${faz.join(' e ')} ${QUEM_NA_FRASE_DA_FORMA[efeito.quem]} a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}`
+}
+
+/** L10b (FRM): "o Escudo da forma zerar, tomar dano de Fogo ou enquanto vida abaixo de 30% deixar de valer". */
+function fraseDoFimDaForma(fim: FimDaForma): string {
+  const partes = [
+    fim.escudoZerou === true ? 'o Escudo da forma zerar' : '',
+    ...(fim.saidas ?? []).map((saida) => (saida.tipo === 'cura' ? 'receber cura' : saida.tipo === 'agir' ? 'agir' : saida.dano === 'qualquer' ? 'tomar dano' : `tomar dano de ${NOMES_DOS_TIPOS_DE_DANO[saida.dano]}`)),
+    fim.enquanto === undefined ? '' : `o «${fraseDoSoSe(fim.enquanto, 'passiva')}» deixar de valer`,
+  ].filter((parte) => parte !== '')
+  return partes.length < 2 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} ou ${partes.at(-1) ?? ''}`
 }
 
 /**

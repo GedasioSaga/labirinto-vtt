@@ -1019,6 +1019,12 @@ export interface FormaNaBatalha {
    * forma desliga sozinha. Ausente = dura até alguém desfazer.
    */
   duracao?: { faltam: number; ligouNa: string }
+  /**
+   * L10b (FRM): as saídas do "acaba quando" da forma montada (tomou dano, recebeu cura, agiu), copiadas ao ligar: a saída
+   * que acontece marca `acabou` (o porquê) e a conferência depois da linha (`formasQueAcabam`) a desliga. Só do host.
+   */
+  saidas?: readonly SaidaDaCondicao[]
+  acabou?: string
 }
 
 /**

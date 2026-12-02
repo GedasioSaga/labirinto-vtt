@@ -4,7 +4,7 @@ import type { ComoPagaAMarca } from '../comoMarca'
 import { ANULA_DE_PARTIDA, CD_DO_ANULA_MAX, CD_DO_ANULA_MIN, corteLido, excecaoLida, MENOS_DO_ANULA_MAX, NOME_DA_EXCECAO_MAX, SP_DO_ANULA_MAX, VEZES_DO_ANULA_MAX, type ExcecaoDoAnula, type RegraDoAnula } from '../anulaODano'
 import type { Numero, NumeroSimples, TipoQueBate } from './modelo'
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
-import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, type AjusteDaCondicao, type CondicaoNaHabilidade } from '../../condicoes/modelo'
+import { FORCA_MAX, FORCA_MIN, PILHAS_MAX, TIPOS_DE_DANO, type AjusteDaCondicao, type CondicaoNaHabilidade, type SaidaDaCondicao } from '../../condicoes/modelo'
 import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
 import { valeEmDoGolpeLido } from '../requisitos/ler'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
@@ -342,6 +342,40 @@ export interface ModDaForma {
   valor: number
 }
 
+/** L10b (FRM): quem a área da forma pega em volta de quem a liga (quem liga nunca entra). */
+export type QuemNaAreaDaForma = 'inimigos' | 'aliados' | 'todos'
+export const QUEM_NA_AREA_DA_FORMA: readonly QuemNaAreaDaForma[] = ['inimigos', 'aliados', 'todos']
+/** L10b (FRM): a área da forma vai de 1 a 10 casas, o dano dela de 1 a 999 e o Escudo da forma de 1 a 9.999. */
+export const CASAS_DA_FORMA_MAX = 10
+export const DANO_DA_FORMA_MAX = 999
+export const ESCUDO_DA_FORMA_MAX = 9999
+/** L10b (FRM): as saídas da forma no "acaba quando" (a de dano com tipo é uma só por tipo). */
+export const SAIDAS_DA_FORMA_MAX = 3
+
+/**
+ * L10b (FRM, versão 13): o que a forma faz em volta de quem a liga, ao ligar ou ao acabar. Cada efeito liga e desliga com o
+ * valor dele: a condição (pelo nome, por N turnos) e o dano fixo, em quem está a até `casas` casas (de borda a borda), dos
+ * inimigos, dos aliados ou de todos. Ao menos um dos dois.
+ */
+export interface EfeitoDaForma {
+  casas: number
+  quem: QuemNaAreaDaForma
+  condicao?: { nome: string; turnos: number }
+  dano?: number
+}
+
+/** L10b (FRM): as saídas da condição que a batalha vê acontecer, que também acabam a forma (tomou dano, recebeu cura, agiu). */
+export type SaidaDaForma = Extract<SaidaDaCondicao, { tipo: 'dano' | 'cura' | 'agir' }>
+
+/** L10b (FRM): por que a forma acaba sozinha, além do "Dura" e do Desfazer. Cada um liga e desliga; ao menos um. */
+export interface FimDaForma {
+  /** O Escudo do dono chegou a 0 depois de um dano (o Escudo da forma zerou). Só com o `escudo` da forma. */
+  escudoZerou?: true
+  saidas?: readonly SaidaDaForma[]
+  /** O "Enquanto": a forma acaba quando o estado do dono deixa de valer (conferido depois do dano e na troca de vez). */
+  enquanto?: SoSe
+}
+
 /**
  * A forma (mecânica 5, D5 e D10): dura alguns turnos, dá ações a mais, muda atributos, marca e deixa a
  * Fadiga no fim. Os `mods` viram os `modificadores` do cartão ao gravar (o app de antes e o site leem
@@ -376,6 +410,14 @@ export interface PecaTransformacao {
   marcaComo?: MarcaDaForma
   /** Condições personalizáveis (§1 linha 6, mecânica 7): "Quando acaba, vem: [condição]", pelo nome. Só com `fadiga`. Ausente = a Fadiga. */
   fadigaCond?: string
+  /** L10b (FRM, versão 13): ao ligar, a área em volta de quem liga. Ausente = nada, como antes. */
+  aoLigar?: EfeitoDaForma
+  /** L10b: o Escudo da forma, somado ao Escudo do dono ao ligar (o Desfazer da linha o tira). Ausente = nenhum. */
+  escudo?: number
+  /** L10b: o "acaba quando". Ausente = só o "Dura" e o Desfazer, como antes. */
+  acabaQuando?: FimDaForma
+  /** L10b: ao acabar (pelo "Dura", pelo Desfazer ou pelo "acaba quando"), a área em volta do dono. A Fadiga segue nos campos dela. */
+  aoAcabar?: EfeitoDaForma
 }
 
 /** Uma linha do "Muda atributo". */
@@ -1231,9 +1273,14 @@ function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
 }
 
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
   const lida = lerTransformacaoDeAntes(peca, onde, partida)
+  // L10b (FRM, versão 13): cada parte nova só quando gravada; a forma de antes lê igual (nenhuma chave nova).
+  if (peca.aoLigar !== undefined) lida.aoLigar = efeitoDaForma(peca.aoLigar, `${onde} (ao ligar)`)
+  if (peca.escudo !== undefined) lida.escudo = inteiro(peca.escudo, 1, ESCUDO_DA_FORMA_MAX, `${onde} (Escudo da forma)`)
+  if (peca.acabaQuando !== undefined) lida.acabaQuando = fimDaForma(peca.acabaQuando, lida.escudo !== undefined, `${onde} (acaba quando)`)
+  if (peca.aoAcabar !== undefined) lida.aoAcabar = efeitoDaForma(peca.aoAcabar, `${onde} (ao acabar)`)
   // Condições personalizáveis (mecânica 7): o jeito da marca e a condição do fim, cada um só junto do que ele muda.
   if (peca.marcaComo !== undefined) {
     if (!lida.marca) torta(`${onde}: o jeito da marca só vale com a marca ligada`)
@@ -1246,6 +1293,52 @@ function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
     if (nome !== NOME_DA_FADIGA) lida.fadigaCond = nome
   }
   return lida
+}
+
+/** L10b (FRM): o "ao ligar" ou o "ao acabar": a área, de quem, e a condição e o dano (ao menos um). */
+function efeitoDaForma(valor: unknown, onde: string): EfeitoDaForma {
+  const cru = registro(valor, onde)
+  soChaves(cru, ['casas', 'quem', 'condicao', 'dano'], onde)
+  const efeito: EfeitoDaForma = { casas: inteiro(cru.casas, 1, CASAS_DA_FORMA_MAX, `${onde} (casas)`), quem: umDe(cru.quem, QUEM_NA_AREA_DA_FORMA, `${onde} (em quem)`) }
+  if (cru.condicao !== undefined) {
+    const condicao = registro(cru.condicao, `${onde} (condição)`)
+    soChaves(condicao, ['nome', 'turnos'], `${onde} (condição)`)
+    efeito.condicao = { nome: texto(condicao.nome, NOME_DO_SELO_MAX, `${onde} (nome da condição)`), turnos: inteiro(condicao.turnos, 1, TURNOS_DA_PECA_MAX, `${onde} (turnos da condição)`) }
+  }
+  if (cru.dano !== undefined) efeito.dano = inteiro(cru.dano, 1, DANO_DA_FORMA_MAX, `${onde} (dano)`)
+  if (efeito.condicao === undefined && efeito.dano === undefined) torta(`${onde}: sem condição nem dano, a área não faz nada`)
+  return efeito
+}
+
+/** L10b (FRM): o "acaba quando". O "Escudo zerou" só com o Escudo da forma; cada saída uma vez. */
+function fimDaForma(valor: unknown, comEscudo: boolean, onde: string): FimDaForma {
+  const cru = registro(valor, onde)
+  soChaves(cru, ['escudoZerou', 'saidas', 'enquanto'], onde)
+  const fim: FimDaForma = {}
+  if (cru.escudoZerou !== undefined) {
+    if (cru.escudoZerou !== true) torta(`${onde}: o "Escudo zerou" é ligado ou fica de fora`)
+    if (!comEscudo) torta(`${onde}: o "Escudo zerou" só vale com o Escudo da forma`)
+    fim.escudoZerou = true
+  }
+  if (cru.saidas !== undefined) {
+    const saidas = lista(cru.saidas, 1, SAIDAS_DA_FORMA_MAX, `${onde} (saídas)`).map((saida, i) => saidaDaForma(saida, `${onde} (saída ${i + 1})`))
+    if (new Set(saidas.map((saida) => saida.tipo)).size !== saidas.length) torta(`${onde}: a mesma saída duas vezes`)
+    fim.saidas = saidas
+  }
+  if (cru.enquanto !== undefined) fim.enquanto = enquantoDaPeca(cru.enquanto, `${onde} (enquanto)`)
+  if (fim.escudoZerou === undefined && fim.saidas === undefined && fim.enquanto === undefined) torta(`${onde}: sem nada ligado`)
+  return fim
+}
+
+function saidaDaForma(valor: unknown, onde: string): SaidaDaForma {
+  const cru = registro(valor, onde)
+  const tipo = umDe(cru.tipo, ['dano', 'cura', 'agir'] as const, onde)
+  if (tipo !== 'dano') {
+    soChaves(cru, ['tipo'], onde)
+    return { tipo }
+  }
+  soChaves(cru, ['tipo', 'dano'], onde)
+  return { tipo, dano: umDe(cru.dano, TIPOS_DE_DANO, `${onde} (tipo do dano)`) }
 }
 
 /** Os campos da forma que já existiam na 6, na mesma ordem (a peça de antes regrava igual). */

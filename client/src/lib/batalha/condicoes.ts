@@ -1,7 +1,7 @@
 import type { AcoesDaCondicaoNoSelo, CriticoDoSelo, GolpeDaBatalha, LembreteDaPassiva, PorVezDoSelo, RegrasDoSelo, SaidaDaReacao, SeloDaBatalha, SeloDoGolpe, VantagemDoDado } from './combate'
 import type { AlcanceDoSelo } from './mecanica/modelo'
 import { condicaoDaFabricaDoSelo, condicaoDasFichasDoSelo, type CondicaoDeFabrica } from '../condicoes/fabrica'
-import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
+import { chaveDaCondicao, PORCENTO_DO_DESLOCAMENTO_MAX, PORCENTO_DO_DESLOCAMENTO_MIN, type BloqueioDaCondicao, type EfeitoNaVez, type SaidaDaCondicao, type TipoDaCondicao, type TipoDoGolpe } from '../condicoes/modelo'
 import { traduzirCondicao } from '../condicoes/traducao'
 import { temEtiqueta } from './etiquetas'
 import { golpeVale, marcaValeNoGolpe, type FatosDoGolpe } from './valeEm'
@@ -783,12 +783,15 @@ export type AcontecimentoDaSaida = { tipo: 'cura' } | { tipo: 'dano'; tipos: rea
 export function selosQueSaemCom(selos: readonly SeloDaBatalha[] | undefined, tokenId: string, acontecimento: AcontecimentoDaSaida): SeloDaBatalha[] {
   return (selos ?? []).filter((selo) => {
     if (selo.tokenId !== tokenId || selo.daPastilha === true) return false
-    return (regrasDoSelo(selo)?.saidas ?? []).some((saida) => {
-      if (saida.tipo !== acontecimento.tipo) return false
-      if (saida.tipo !== 'dano' || acontecimento.tipo !== 'dano') return true
-      return saida.dano === 'qualquer' || acontecimento.tipos.some((tipo) => tipo === saida.dano)
-    })
+    return (regrasDoSelo(selo)?.saidas ?? []).some((saida) => saidaPegaOAcontecimento(saida, acontecimento))
   })
+}
+
+/** A saída vale para o acontecimento: o mesmo tipo e, no dano, "qualquer" ou um dos tipos do golpe. O selo e a forma (L10b) leem por aqui. */
+export function saidaPegaOAcontecimento(saida: SaidaDaCondicao, acontecimento: AcontecimentoDaSaida): boolean {
+  if (saida.tipo !== acontecimento.tipo) return false
+  if (saida.tipo !== 'dano' || acontecimento.tipo !== 'dano') return true
+  return saida.dano === 'qualquer' || acontecimento.tipos.some((tipo) => tipo === saida.dano)
 }
 
 /** "Sangrando saiu de Ilo (recebeu cura)": o pedaço da linha; nenhum = ''. */

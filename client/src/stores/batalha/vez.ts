@@ -320,11 +320,12 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         // Rework das habilidades (D10, E5): a forma montada acaba com a Fadiga da peça (`nota`), nunca com o cansaço de antes.
         const montada = cartao !== null && formaMontada(cartao) !== null
         const overload = cartao !== null && !montada && ehOverload(cartao)
-        const desligada = desligarAForma(saindo.personagemId, saindo.tokenId, forma.cartaoId, overload, novos, quem)
+        const desligada = desligarAForma(sceneKey, saindo.personagemId, saindo.tokenId, forma.cartaoId, overload, novos, quem)
         if (desligada !== null) {
           partes.push(...desligada.partes)
           novos = desligada.turnos
-          efeitos.push({ tipo: 'forma', tokenId: saindo.tokenId, forma: nomeDaForma, ligou: false })
+          // L10b (FRM): o dano do "ao acabar" anima junto (o fim da vez avisa quem caiu depois de gravar).
+          efeitos.push({ tipo: 'forma', tokenId: saindo.tokenId, forma: nomeDaForma, ligou: false }, ...(desligada.efeitos ?? []))
           textos.push(`${nomeDaForma} acabou${desligada.nota ?? (overload ? ': atributos pela metade até o fim da batalha (Cansaço do Overload)' : '')}`)
         }
       }

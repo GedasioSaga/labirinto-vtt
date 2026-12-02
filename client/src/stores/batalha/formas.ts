@@ -21,7 +21,11 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
-import { acaoDaForma, acoesAMaisDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, subidaDeParte, usosDaForma } from '../../lib/batalha/transformacao'
+import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, porqueAFormaAcaba, quemAAreaDaFormaPega, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
+import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
+import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
+import { ajustesDoDano } from '../../lib/batalha/reacao'
+import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import {
   cartaoComADecisao,
   cartaoPorId,
@@ -68,7 +72,53 @@ const ROTULO_DA_ACAO_DA_FORMA: Readonly<Record<AcaoDaForma, string>> = { simples
 
 /** As formas presas ao núcleo da store. */
 export function criarFormas(nucleo: NucleoDaBatalha) {
-  const { mesa, mesaDoRpg, cenaDe, gravarCena, desfazerLinha, rastrear, recusarAcao } = nucleo
+  const { mesa, mesaDoRpg, cenaDe, gravarCena, desfazerLinha, rastrear, recusarAcao, casasNaCena, avisarQuemCaiu } = nucleo
+
+  /**
+   * L10b (FRM): o "ao ligar" ou o "ao acabar" da forma em volta de `dono` (`quemAAreaDaFormaPega`): a condição, pelo nome,
+   * como a técnica a põe (o catálogo do mestre, a de fábrica), e o dano fixo (o Escudo primeiro, sem teste nem corte, como
+   * o Efeito na vez). Os selos e a ficha vão nas partes do Desfazer. Ninguém na área: os MESMOS turnos, e o texto diz.
+   */
+  const efeitoEmVolta = (sceneKey: string, turnos: TurnosDaCena, dono: FichaNaCena, efeito: EfeitoDaForma, origem: string, quem: string): { turnos: TurnosDaCena; partes: Reversao[]; texto: string; efeitos: EfeitoNovo[] } => {
+    const { personagens } = mesaDoRpg()
+    const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
+    const pegos = quemAAreaDaFormaPega(turnos.cartas, dono, efeito, casasNaCena(sceneKey), (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados))
+    const nome = nomeDoTokenNa(turnos, personagens)
+    const partes: Reversao[] = []
+    const efeitos: EfeitoNovo[] = []
+    const comACondicao: string[] = []
+    const comODano: string[] = []
+    let novos = turnos
+    for (const pego of pegos) {
+      if (efeito.condicao !== undefined) {
+        const alvo = personagens.find((candidato) => candidato.id === pego.personagemId)
+        const pedido = pedidoComACondicao({ nome: efeito.condicao.nome, turnos: efeito.condicao.turnos }, catalogoDaMesa(mesa), dono.personagemId)
+        const resolvido = quedaEmNumeros(pedido, (atributo) => (alvo === undefined ? 0 : valorDoRank(alvo, atributo)))
+        const selo = criarSelo(pego.tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem })
+        const selos = comSeloNovo(novos.selos, selo)
+        if (selos !== null) {
+          partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
+          novos = { ...novos, selos }
+          comACondicao.push(nome(pego.tokenId))
+        }
+      }
+      const { dano } = efeito
+      if (dano !== undefined) {
+        const feito = mexerNaFicha(mesa, pego.personagemId, (atual, sistemaDaMesa) => ajustesDoDano(atual, sistemaDaMesa, dano, false), quem)
+        if (feito !== 'recusada') {
+          partes.push(...reversaoDaFicha(pego.personagemId, feito))
+          efeitos.push({ tipo: 'dano', tokenId: pego.tokenId, valor: dano, saida: 'direto' })
+          comODano.push(nome(pego.tokenId))
+        }
+      }
+    }
+    const pedacos = [
+      comACondicao.length === 0 || efeito.condicao === undefined ? '' : `${efeito.condicao.nome} em ${comACondicao.join(', ')}`,
+      comODano.length === 0 || efeito.dano === undefined ? '' : `${efeito.dano} de dano em ${comODano.join(', ')}`,
+    ].filter((pedaco) => pedaco !== '')
+    const texto = `${origem}: ${pedacos.length === 0 ? `ninguém a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}` : pedacos.join('; ')}`
+    return { turnos: novos, partes, texto, efeitos }
+  }
 
   /**
    * Conserto das fichas F1 (Overload): depois dele, os atributos base do
@@ -93,7 +143,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
    * forma). O Desfazer da forma (ação livre) e o fim sozinho da forma com
    * duração (F2b, A Caçada Começa) passam por aqui. `null` = a ficha recusou.
    */
-  const desligarAForma = (personagemId: string, tokenId: string, cartaoId: string, overload: boolean, turnos: TurnosDaCena, quem: string): { turnos: TurnosDaCena; partes: Reversao[]; nota?: string } | null => {
+  const desligarAForma = (sceneKey: string, personagemId: string, tokenId: string, cartaoId: string, overload: boolean, turnos: TurnosDaCena, quem: string): { turnos: TurnosDaCena; partes: Reversao[]; nota?: string; efeitos?: EfeitoNovo[] } | null => {
     // Rework das habilidades (D10, E5): a forma montada, lida antes de desligar (o cartão fica na ficha).
     const { personagens, sistema } = mesaDoRpg()
     const dona = personagens.find((candidato) => candidato.id === personagemId)
@@ -104,6 +154,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
     const partes: Reversao[] = [...reversaoDaFicha(personagemId, fichaMudou)]
     let novos = turnos
     let nota: string | undefined
+    const efeitosDaArea: EfeitoNovo[] = []
     if (montada !== null) {
       // D10: a forma montada deixa a Fadiga da peça no dono (no lugar do cansaço de antes) e leva as ações a mais que deu.
       const fadiga = montada.forma.fadiga
@@ -118,6 +169,15 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
           novos = { ...novos, selos }
           nota = `: ${textoDoSeloComMods(selo, sistema)}`
         }
+      }
+      // L10b (FRM): o "ao acabar" (a área em volta do dono), pelo "Dura", pelo Desfazer ou pelo "acaba quando".
+      const { aoAcabar } = montada.forma
+      if (aoAcabar !== undefined && dona !== undefined && cartaoDaForma !== null) {
+        const area = efeitoEmVolta(sceneKey, novos, { tokenId, personagemId }, aoAcabar, `${nomeNaBatalha(dona, cartaoDaForma, 'A forma')} (ao acabar)`, quem)
+        partes.push(...area.partes)
+        novos = area.turnos
+        efeitosDaArea.push(...area.efeitos)
+        nota = `${nota ?? ''} · ${area.texto}`
       }
       const extras = { ...novos.extras }
       for (const [cartaId, extra] of Object.entries(novos.extras)) {
@@ -150,7 +210,51 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       delete formas[personagemId]
       novos = { ...novos, formas }
     }
-    return nota === undefined ? { turnos: novos, partes } : { turnos: novos, partes, nota }
+    const feito: { turnos: TurnosDaCena; partes: Reversao[]; nota?: string; efeitos?: EfeitoNovo[] } = { turnos: novos, partes }
+    if (nota !== undefined) feito.nota = nota
+    if (efeitosDaArea.length > 0) feito.efeitos = efeitosDaArea
+    return feito
+  }
+
+  /**
+   * L10b (FRM): a conferência do "acaba quando" depois da linha (o núcleo a chama em `avisarQuemCaiu`, depois de todo
+   * dano e na troca de vez): a forma marcada por uma saída (`acabou`), a do Escudo da forma que zerou e a do "Enquanto"
+   * que deixou de valer desligam (`desligarAForma`, com a Fadiga e o "ao acabar"), numa linha própria com o Desfazer.
+   * Nenhuma: a cena fica como está.
+   */
+  const formasQueAcabam = (sceneKey: string, autor: AutorDaAcao): void => {
+    const cena = cenaDe(sceneKey)
+    const { personagens, sistema } = mesaDoRpg()
+    if (cena === undefined || sistema === null) return
+    const quem = quemNaFicha(autor)
+    let novos = cena.turnos
+    const partes: Reversao[] = []
+    const textos: string[] = []
+    const efeitos: EfeitoNovo[] = []
+    const tokenIds: string[] = []
+    for (const [personagemId, forma] of Object.entries(cena.turnos.formas ?? {})) {
+      const dona = personagens.find((candidato) => candidato.id === personagemId)
+      const carta = cena.turnos.cartas.find((candidata) => candidata.personagemId === personagemId)
+      const cartao = dona === undefined ? null : formaDaFicha(dona, sistema, forma.cartaoId)
+      if (dona === undefined || carta === undefined || cartao === null || !dona.cartoesAtivos.includes(forma.cartaoId)) continue
+      const fim = formaMontada(cartao)?.forma.acabaQuando
+      const porque = forma.acabou ?? porqueAFormaAcaba(fim, dona, sistema, () => retratoDoDono(dona, sistema, novos.combate?.[personagemId], nomesDosSelos(novos.selos, carta.tokenId)))
+      if (porque === null) continue
+      const desligada = desligarAForma(sceneKey, personagemId, carta.tokenId, forma.cartaoId, formaEhOverload(cartao), novos, quem)
+      if (desligada === null) continue
+      partes.push(...desligada.partes)
+      novos = desligada.turnos
+      const nomeDaForma = nomeNaBatalha(dona, cartao, 'A forma')
+      efeitos.push({ tipo: 'forma', tokenId: carta.tokenId, forma: nomeDaForma, ligou: false }, ...(desligada.efeitos ?? []))
+      textos.push(`${nomeDaForma} de ${nomeDoTokenNa(cena.turnos, personagens)(carta.tokenId)} acabou (${porque})${desligada.nota ?? ''}`)
+      tokenIds.push(carta.tokenId)
+    }
+    if (textos.length === 0) return
+    const atual = cenaDe(sceneKey) ?? cena
+    gravarCena(sceneKey, {
+      ...comMudanca(atual, novos, { tipo: 'transformacao', texto: textos.join(' · '), autor, tokenIds, reversao: { tipo: 'composta', partes } }),
+      efeitos: comEfeitos(atual.efeitos, efeitos),
+    })
   }
 
   /**
@@ -240,6 +344,9 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
     const efeitos: EfeitoNovo[] = []
     let novos: TurnosDaCena = turnos
     let texto: string
+    // L10b (FRM): o Escudo e a área da forma na linha; com dano em volta, a linha avisa quem caiu depois de gravar.
+    const notasDaForma: string[] = []
+    let houveDanoEmVolta = false
     // Construtor C6: a forma em que o mestre decide os números não liga aqui: o pedido gasta e espera o mestre.
     if (pedido.tipo === 'transformar' && cartao !== null && formaDecididaPeloMestre(cartao)) {
       const lista = turnos.formasPendentes ?? []
@@ -317,21 +424,44 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       // F0c: o campo Duração da forma vale; sem ele, a tabela à mão (`duracaoDaForma`).
       const vezes = cartao === null ? null : duracaoDaForma(cartao)
       if (vezes !== null) forma.duracao = { faltam: vezes, ligouNa: chaveDaVez(turnos.rodada, carta.id) }
+      // L10b (FRM): as saídas do "acaba quando" vão com a forma (a saída que acontece a marca, sem reler a ficha).
+      const daPeca = cartao === null ? null : formaMontada(cartao)?.forma ?? null
+      const saidasDoFim = daPeca?.acabaQuando?.saidas
+      if (saidasDoFim !== undefined) forma.saidas = saidasDoFim
       partes.push({ tipo: 'forma', personagemId, antes: formaAntes })
       novos = { ...novos, formas: { ...(novos.formas ?? {}), [personagemId]: forma } }
+      // L10b (FRM): o Escudo da forma soma no Escudo do dono, e o "ao ligar" pega quem está em volta, nesta linha.
+      const escudoDaForma = daPeca?.escudo
+      if (escudoDaForma !== undefined) {
+        const comEscudo = mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoEscudoDaForma(atual, sistemaDaMesa, escudoDaForma), quem)
+        if (comEscudo !== 'recusada') {
+          partes.push(...reversaoDaFicha(personagemId, comEscudo))
+          notasDaForma.push(`Escudo +${escudoDaForma}`)
+        }
+      }
+      const aoLigar = daPeca?.aoLigar
+      if (aoLigar !== undefined) {
+        const area = efeitoEmVolta(sceneKey, novos, { tokenId: carta.tokenId, personagemId }, aoLigar, `${nomeDaForma} (ao ligar)`, quem)
+        partes.push(...area.partes)
+        novos = area.turnos
+        efeitos.push(...area.efeitos)
+        notasDaForma.push(area.texto)
+        houveDanoEmVolta = area.efeitos.length > 0
+      }
       const efeito: EfeitoNovo = { tipo: 'transformacao', tokenId: carta.tokenId, forma: nomeDaForma, imagem }
       // Fatia C7 (revisão): os números da forma oculta são do segredo (o efeito chega ao dono e aos aliados).
       if (numeros.length > 0 && (cartao === null || !ocultoNaBatalha(personagem, cartao))) efeito.numeros = numeros
       efeitos.push(efeito)
       const comoAtiva = pedido.acao === 'livre' ? 'sem gastar ação' : ROTULO_DA_ACAO_DA_FORMA[pedido.acao]
       const aMais = acoesAMais === 0 ? '' : ` · ${acoesAMais === 1 ? '+1 ação' : `+${acoesAMais} ações`} a mais por vez`
-      texto = `${quemAge} ativa ${nomeDaForma} (${comoAtiva})${aMais}${desligadas.length === 0 ? '' : ` · desliga ${desligadas.join(', ')}`}${notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`}`
+      texto = `${quemAge} ativa ${nomeDaForma} (${comoAtiva})${aMais}${desligadas.length === 0 ? '' : ` · desliga ${desligadas.join(', ')}`}${notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`}${notasDaForma.map((nota) => ` · ${nota}`).join('')}`
     } else {
-      const desligada = desligarAForma(personagemId, carta.tokenId, pedido.cartaoId, cartao !== null && formaEhOverload(cartao), novos, quem)
+      const desligada = desligarAForma(sceneKey, personagemId, carta.tokenId, pedido.cartaoId, cartao !== null && formaEhOverload(cartao), novos, quem)
       if (desligada === null) return false
       partes.push(...desligada.partes)
       novos = desligada.turnos
-      efeitos.push({ tipo: 'forma', tokenId: carta.tokenId, forma: nomeDaForma, ligou: false })
+      efeitos.push({ tipo: 'forma', tokenId: carta.tokenId, forma: nomeDaForma, ligou: false }, ...(desligada.efeitos ?? []))
+      houveDanoEmVolta = (desligada.efeitos ?? []).length > 0
       texto = `${quemAge} desfaz ${nomeDaForma} (ação livre)${desligada.nota ?? ''}`
     }
     // F2b (revisão, Ignição): a troca que muda a Velocidade marca a carta; ela vai ao lugar novo na virada (`passarVez`),
@@ -350,6 +480,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       ...comMudanca(atual, novos, { tipo: 'transformacao', texto, autor, tokenIds: [carta.tokenId], reversao: { tipo: 'composta', partes } }),
       efeitos: comEfeitos(atual.efeitos, efeitos),
     })
+    if (houveDanoEmVolta) avisarQuemCaiu(sceneKey, autor)
     return true
   }
 
@@ -605,7 +736,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       return true
     },
   }
-  return { cansarNoOverload, desligarAForma, subidaDoPedido, mudarForma, custoDaFormaNaVez, custoDaMantidaNaVez, acoes }
+  return { cansarNoOverload, desligarAForma, formasQueAcabam, subidaDoPedido, mudarForma, custoDaFormaNaVez, custoDaMantidaNaVez, acoes }
 }
 
 /** O que `criarFormas` devolve. */

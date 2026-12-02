@@ -30,7 +30,7 @@ import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { soltosPeloDano } from '../../lib/batalha/agarrao'
-import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, selosSemOsQueSaem, vantagemDaReacao, criticoDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
+import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, selosSemOsQueSaem, saidaPegaOAcontecimento, vantagemDaReacao, criticoDaReacao, type AcontecimentoDaSaida } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
 import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
@@ -103,7 +103,7 @@ import { linhaDoItemQueNarra, vagaQueNarra } from '../../lib/batalha/itemNaBatal
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
 import { nomeDaAcaoDaAjuda, pedirAjuda, pedirAoMestre } from './ajuda'
 import type { AceitesDoPedido } from '../../lib/batalha/requisitos/ajuda'
-import type { AcaoDaAjuda } from '../../lib/batalha/combate'
+import type { AcaoDaAjuda, FormaNaBatalha } from '../../lib/batalha/combate'
 import { saltosParados, semOsSaltosParados } from '../../lib/batalha/salto'
 import { basesQueVoltamAoUsar, semEvoluida } from '../../lib/batalha/escolhaEEvolucao'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
@@ -198,8 +198,28 @@ function danoNoAlvo(
  */
 function saidasNoToken(turnos: TurnosDaCena, tokenId: string, acontecimento: AcontecimentoDaSaida, nomeDoToken: (tokenId: string) => string): { turnos: TurnosDaCena; partes: Reversao[]; texto: string } {
   const saida = selosSemOsQueSaem(turnos.selos, tokenId, acontecimento, nomeDoToken(tokenId))
-  if (saida.sairam.length === 0) return { turnos, partes: [], texto: '' }
-  return { turnos: { ...turnos, selos: saida.selos }, partes: saida.sairam.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo })), texto: saida.texto }
+  const marcada = formaQueSaiCom(turnos, tokenId, acontecimento)
+  if (saida.sairam.length === 0 && marcada === null) return { turnos, partes: [], texto: '' }
+  const partes = saida.sairam.map((selo): Reversao => ({ tipo: 'selo', seloId: selo.id, antes: selo }))
+  let novos: TurnosDaCena = saida.sairam.length === 0 ? turnos : { ...turnos, selos: saida.selos }
+  if (marcada !== null) {
+    partes.push({ tipo: 'forma', personagemId: marcada.personagemId, antes: marcada.antes })
+    novos = { ...novos, formas: { ...(novos.formas ?? {}), [marcada.personagemId]: marcada.depois } }
+  }
+  return { turnos: novos, partes, texto: saida.texto }
+}
+
+/**
+ * L10b (FRM): a forma montada de quem tem `tokenId` com uma saída do "acaba quando" que vale para o acontecimento fica
+ * marcada (`acabou`, o porquê); a conferência depois da linha (`formasQueAcabam`, stores/batalha/formas.ts) a desliga.
+ */
+function formaQueSaiCom(turnos: TurnosDaCena, tokenId: string, acontecimento: AcontecimentoDaSaida): { personagemId: string; antes: FormaNaBatalha; depois: FormaNaBatalha } | null {
+  const personagemId = turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId ?? null
+  const forma = personagemId === null ? undefined : turnos.formas?.[personagemId]
+  if (personagemId === null || forma === undefined || forma.acabou !== undefined) return null
+  if (!(forma.saidas ?? []).some((saida) => saidaPegaOAcontecimento(saida, acontecimento))) return null
+  const porque = acontecimento.tipo === 'cura' ? 'recebeu cura' : acontecimento.tipo === 'agir' ? 'agiu' : 'tomou dano'
+  return { personagemId, antes: forma, depois: { ...forma, acabou: porque } }
 }
 
 /** Bug G1-05: o que o "toma 0" e os cortes fizeram no dano que volta ("; Intangível: X tomou 0 de dano", "; Vulnerável +25%"). Nada = vazio. */

@@ -7,7 +7,10 @@ import { normalizar } from './formula'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, ehOverload, lerAcao, lerCusto, tecnicaPorId } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
 import { mecanicaDoCartao, partesEmOrdem, sobeDeParte, usosContamOAdicional, vezesDaForma, type FormaAMao } from './mecanicasAMao'
-import { mesmaReferencia } from './requisitos/contexto'
+import { mesmaReferencia, type QuemUsaNoContexto } from './requisitos/contexto'
+import { enquantoVale } from './requisitos/soSe'
+import type { EfeitoDaForma, FimDaForma } from './mecanica/pecas'
+import { recursoDoEscudo } from '../vidaDaFicha'
 import type { Referencia } from './requisitos/modelo'
 import { blocoDoCartao, motivoDaOrdem, motivoDoSoLigaPor, subidaDaParte, MOTIVO_FORMA_DESLIGADA, MOTIVO_ULTIMA_PARTE } from './requisitos/partes'
 
@@ -657,5 +660,59 @@ export function nomeDaFormaLigada(forma: FormaNaBatalha | undefined, personagem:
     const cartao = cartoes.find((candidato) => candidato.id === forma.cartaoId)
     if (cartao !== undefined) return cartao.nome
   }
+  return null
+}
+
+// ─── L10b (FRM): a área da forma, o Escudo da forma e o "acaba quando" ────────
+
+/** Uma ficha na cena: o token e de quem é. */
+export interface FichaNaCena {
+  tokenId: string
+  personagemId: string
+}
+
+/**
+ * L10b (FRM): quem o "ao ligar" ou o "ao acabar" pega em volta de `dono`: cada token da cena uma vez (a carta extra é o
+ * mesmo token), nunca o dono, a até `efeito.casas` de borda a borda (`casasEntre`; `null` = a mesa sem mapa não sabe, e
+ * ninguém entra), dos inimigos, dos aliados (`mesmoLado`) ou de todos. Na ordem da cena.
+ */
+export function quemAAreaDaFormaPega(
+  cartas: readonly { tokenId: string; personagemId: string | null }[],
+  dono: FichaNaCena,
+  efeito: Pick<EfeitoDaForma, 'casas' | 'quem'>,
+  casasEntre: (deTokenId: string, ateTokenId: string) => number | null,
+  mesmoLado: (personagemId: string, outroId: string) => boolean,
+): FichaNaCena[] {
+  const vistos = new Set<string>([dono.tokenId])
+  const pegos: FichaNaCena[] = []
+  for (const carta of cartas) {
+    const { personagemId } = carta
+    if (personagemId === null || vistos.has(carta.tokenId)) continue
+    vistos.add(carta.tokenId)
+    const casas = casasEntre(dono.tokenId, carta.tokenId)
+    if (casas === null || casas > efeito.casas) continue
+    const aliado = mesmoLado(dono.personagemId, personagemId)
+    if ((efeito.quem === 'inimigos' && aliado) || (efeito.quem === 'aliados' && !aliado)) continue
+    pegos.push({ tokenId: carta.tokenId, personagemId })
+  }
+  return pegos
+}
+
+/** L10b (FRM): o ajuste que soma o Escudo da forma no Escudo do dono (sem Escudo no sistema, nada). */
+export function ajustesDoEscudoDaForma(personagem: Personagem, sistema: SistemaDeRpg, escudo: number): Ajuste[] {
+  const recurso = recursoDoEscudo(sistema)
+  return recurso === null || !(escudo > 0) ? [] : [{ parte: 'recurso', chave: recurso.id, valor: numeroDaFicha(personagem.recursos, recurso.id) + escudo }]
+}
+
+/**
+ * L10b (FRM): por que a forma ligada acaba agora, pelo "acaba quando" que a batalha confere sem ver o acontecimento: o
+ * Escudo do dono em 0 (o Escudo da forma zerou) ou o "Enquanto" que deixou de valer (`retrato` = o estado do dono agora).
+ * `null` = segue ligada. As saídas (dano, cura, agir) marcam a forma na hora (`FormaNaBatalha.acabou`).
+ */
+export function porqueAFormaAcaba(fim: FimDaForma | undefined, dona: Pick<Personagem, 'recursos'>, sistema: SistemaDeRpg, retrato: () => QuemUsaNoContexto): string | null {
+  if (fim === undefined) return null
+  const escudo = recursoDoEscudo(sistema)
+  if (fim.escudoZerou === true && escudo !== null && numeroDaFicha(dona.recursos, escudo.id) <= 0) return 'o Escudo da forma zerou'
+  if (fim.enquanto !== undefined && !enquantoVale(fim.enquanto, retrato())) return 'o «Enquanto» deixou de valer'
   return null
 }

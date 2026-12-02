@@ -107,6 +107,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   nucleo.ligarOEstouroDasPilhas(fatiaDosSelos.estouroDasPilhas)
   const fatiaDoGolpe = criarGolpe(nucleo, fatiaDasFormas, fatiaDosSelos)
   nucleo.ligarATecnicaForaDaVez(fatiaDoGolpe.tecnicaForaDaVez)
+  // L10b (FRM): o "acaba quando" das formas, conferido pelo núcleo depois de cada linha que avisa quem caiu.
+  nucleo.ligarAsFormasQueAcabam(fatiaDasFormas.formasQueAcabam)
   const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos)
   const { prazosDaVez } = fatiaDaVez
   const fatiaDaOrdem = criarOrdem(nucleo, fatiaDaVez)

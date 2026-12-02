@@ -373,6 +373,15 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
   const ligarATecnicaForaDaVez = (lancar: TecnicaForaDaVezNoNucleo): void => {
     tecnicaForaDaVez = lancar
   }
+  /**
+   * L10b (FRM): o "acaba quando" das formas montadas (o Escudo da forma zerou, a saída marcada, o "Enquanto" que deixou de
+   * valer) é conferido depois de cada linha que avisa quem caiu; a conferência mora na fatia das formas, que nasce depois do
+   * núcleo, e a fábrica a liga aqui. Antes de ligar: nada confere, como antes.
+   */
+  let formasQueAcabam: (sceneKey: string, autor: AutorDaAcao) => void = () => undefined
+  const ligarAsFormasQueAcabam = (conferir: (sceneKey: string, autor: AutorDaAcao) => void): void => {
+    formasQueAcabam = conferir
+  }
   /** A pega da aura ou da zona que juntou N pilhas em `tokenId` estoura NA HORA (as peças, o "some" ou "continua"), pelo mestre. */
   const estouroNaPega = (turnos: TurnosDaCena, selos: readonly SeloDaBatalha[], tokenId: string): ReturnType<EstouroDasPilhasNoNucleo> =>
     estouroDasPilhas({ ...turnos, selos: [...selos] }, selos, { tokenId, personagemId: personagemDoTokenNa(turnos)(tokenId) ?? null }, MESTRE)
@@ -520,6 +529,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
 
   const avisarQuemCaiu = (sceneKey: string, autor: AutorDaAcao): void => {
     avisarDosCaidos(sceneKey, autor)
+    formasQueAcabam(sceneKey, autor)
     dispararAFila(sceneKey)
   }
 
@@ -1046,7 +1056,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo, pertoDoAndar }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, ligarAsFormasQueAcabam, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo, pertoDoAndar }
 }
 
 /** O que `criarNucleo` devolve. */

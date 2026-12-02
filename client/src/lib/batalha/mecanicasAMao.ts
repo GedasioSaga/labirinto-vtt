@@ -19,7 +19,7 @@ import { enquantoVale, type SoSe } from './requisitos/soSe'
 import type { QuemUsaNoContexto } from './requisitos/contexto'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 import { temEtiqueta } from './etiquetas'
-import type { DeQuemDoGatilho, QuandoOGatilhoDispara } from './mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDaForma, FimDaForma, QuandoOGatilhoDispara } from './mecanica/pecas'
 
 /**
  * AS MECÂNICAS DAS FICHAS DE HOJE, PROGRAMADAS À MÃO (conserto das fichas F2;
@@ -477,6 +477,11 @@ export interface FormaAMao {
   grupo?: string
   marca?: MarcaAMao
   fadiga?: SeloDoGolpe
+  /** L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da peça, como gravados (ausentes = a forma de antes). */
+  aoLigar?: EfeitoDaForma
+  escudo?: number
+  acabaQuando?: FimDaForma
+  aoAcabar?: EfeitoDaForma
 }
 
 /**
