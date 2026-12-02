@@ -4,7 +4,7 @@ import type { TurnosDaCena } from '../../lib/batalha/turnos'
 import { comMudanca, nomeDaCarta, type LinhaNova } from './cena'
 import type { NucleoDaBatalha } from './nucleo'
 import { recargaAoReceber } from './recargaDoPente'
-import type { BatalhaState } from './tipos'
+import type { BatalhaDaCena, BatalhaState } from './tipos'
 
 /**
  * DAR ITEM NA BATALHA (docs/design/itens-rework/PLANO.md, etapa E6b; decisão 9). O "Dar a…" mora fora
@@ -18,13 +18,16 @@ import type { BatalhaState } from './tipos'
 export function criarDarNaBatalha(nucleo: NucleoDaBatalha) {
   const { mesa, get, mesaDoRpg, gravarCena } = nucleo
 
-  /** As cenas com batalha ligada em que `personagemId` tem carta (fora do bando). */
-  const lutasDe = (personagemId: string) => Object.entries(get().cenas).filter(([, cena]) => cena.turnos.cartas.some((carta) => carta.personagemId === personagemId && carta.bando === undefined))
+  /** `personagemId` tem carta (fora do bando) nesta cena. */
+  const temCarta = (cena: BatalhaDaCena, personagemId: string) => cena.turnos.cartas.some((carta) => carta.personagemId === personagemId && carta.bando === undefined)
 
   const acoes: Pick<BatalhaState, 'motivoDoDarNaLuta' | 'recebeuNaLuta'> = {
+    // N1 da troca com NPC (02/12): só recusa quem está NAQUELA batalha, do outro lado. Antes bastava quem dá estar
+    // numa luta: sem equipes, todo NPC é "do outro lado" de um jogador, e o "Dar a…" ao NPC fora da luta nunca passava.
     motivoDoDarNaLuta: (deId, paraId) => {
       const { personagens } = mesaDoRpg()
-      for (const [, cena] of lutasDe(deId)) {
+      for (const cena of Object.values(get().cenas)) {
+        if (!temCarta(cena, deId) || !temCarta(cena, paraId)) continue
         const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(cena.turnos) }
         if (ladoNaBatalha(deId, lados) !== null && !mesmoLadoNaBatalha(deId, paraId, lados)) {
           const nome = personagens.find((candidato) => candidato.id === paraId)?.nome.trim() || 'Essa ficha'

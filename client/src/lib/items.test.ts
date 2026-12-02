@@ -131,13 +131,18 @@ describe('cleanItemName', () => {
 })
 
 describe('giveTargets: o "Dar a…" do jogador só oferece colega que pode receber', () => {
-  it('ficha encostada de NPC/monstro do mestre não aparece; a de colega encostado sim', () => {
+  // N1 da troca com NPC (pedido do dono de 02/12, revoga a "decisão 2" de 12/11): o NPC encostado também recebe,
+  // com o "Aceitar" do mestre, depois dos colegas. Antes o zumbi ficava de fora.
+  it('o NPC/monstro encostado aparece depois do colega, marcado npc; o colega longe não', () => {
     const map = { ...mapa(), tokens: [token('diego', 180, 200), token('bruno', 230, 200), token('zumbi', 180, 250), token('carla', 600, 600)] }
-    expect(giveTargets(map, ['diego'], ['bruno', 'carla'])).toEqual([{ tokenId: 'bruno', name: 'bruno' }])
+    expect(giveTargets(map, ['diego'], ['bruno', 'carla'])).toEqual([
+      { tokenId: 'bruno', name: 'bruno' },
+      { tokenId: 'zumbi', name: 'zumbi', npc: true },
+    ])
   })
 
-  it('sem a lista de colegas (host antigo): ninguém, em vez de oferecer quem o host recusaria', () => {
-    expect(giveTargets(mapa(), ['diego'], [])).toEqual([])
+  it('sem colega na lista do host, a ficha encostada é NPC (o host sempre manda a lista, vazia ou não)', () => {
+    expect(giveTargets(mapa(), ['diego'], [])).toEqual([{ tokenId: 'bruno', name: 'bruno', npc: true }])
   })
 
   it('a própria ficha nunca é colega, mesmo marcada como tal', () => {

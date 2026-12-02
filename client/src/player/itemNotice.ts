@@ -27,5 +27,14 @@ export function itemNoticeText(notice: ItemNotice): string {
     case 'given':
       // "Você deu Faca a Bruno" / "Ana pagou 3 moedas a você" (decisão 8 do mestre).
       return itemGivenText(notice)
+    // N1 da troca com NPC (02/12): o mestre aprova antes.
+    case 'npc_pedido':
+      return `Pedido enviado ao mestre: ${notice.oQue} para ${notice.quem}`
+    case 'npc_aceito':
+      return `O mestre aceitou: ${notice.oQue} foi para ${notice.quem}`
+    case 'npc_recusado':
+      return `O mestre recusou: ${notice.motivo}`
+    case 'npc_invalido':
+      return notice.motivo
   }
 }

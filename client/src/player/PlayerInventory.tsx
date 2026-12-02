@@ -320,11 +320,26 @@ export function PlayerInventory({ characters, onGive, onPay, onAcender, onPedir,
   // O host recusou: o aviso novo é deste pedido.
   useEffect(() => {
     if (pending === null || pending.kind === 'pedido' || notice === undefined || notice.id === pending.noticeId) return
+    // N1 da troca com NPC: o "Pagar a…" (e o "Dar" sem pedido da mochila) ao NPC acaba quando o pedido chega ao mestre.
+    if (notice.phase === 'npc_pedido' || notice.phase === 'npc_invalido') {
+      setOutcome({ tone: notice.phase === 'npc_pedido' ? 'ok' : 'erro', text: itemNoticeText(notice) })
+      setPending(null)
+      return
+    }
     const recusa = (pending.kind === 'dar' && notice.phase === 'give_rejected') || (pending.kind === 'pagar' && notice.phase === 'coins_rejected')
     if (!recusa) return
     setOutcome({ tone: 'erro', text: itemNoticeText(notice) })
     setPending(null)
   }, [notice, pending])
+
+  // N1 da troca com NPC: a resposta do mestre ("O mestre recusou: …") chega com a tela aberta; o aviso de baixo
+  // fica atrás do véu, então ela aparece aqui também. Só aviso NOVO: o que já estava ao abrir não volta.
+  const avisoAoAbrir = useRef(notice?.id ?? null)
+  useEffect(() => {
+    if (notice === undefined || notice.id === avisoAoAbrir.current) return
+    if (notice.phase !== 'npc_aceito' && notice.phase !== 'npc_recusado') return
+    setOutcome({ tone: notice.phase === 'npc_aceito' ? 'ok' : 'erro', text: itemNoticeText(notice) })
+  }, [notice])
 
   // Nem resposta nem mapa novo: a espera acaba com aviso. O pedido da mochila tem o teto da conexão.
   useEffect(() => {
@@ -474,6 +489,17 @@ export function PlayerInventory({ characters, onGive, onPay, onAcender, onPedir,
   function giveTo(colleague: InventoryColleague, quantidade?: number) {
     const itemId = selected?.itemIds[0]
     if (character === undefined || selected === undefined || itemId === undefined) return
+    // N1 da troca com NPC (02/12): ao NPC, sempre o pedido com a quantidade; a espera acaba quando ele chega à Caixa
+    // do mestre (o item só sai no "Aceitar"), e a resposta do mestre vem depois, no aviso.
+    if (colleague.npc === true && onPedir !== undefined) {
+      const quantos = quantidade ?? selected.quantidade
+      esperar(
+        onPedir({ type: 'mochila.dar', tokenId: character.tokenId, vagaId: itemId, quantidade: quantos, paraTokenId: colleague.tokenId }),
+        `Enviando o pedido ao mestre…`,
+        `Pedido enviado ao mestre: ${quantos > 1 ? `${quantos} ${selected.nome}` : selected.nome} para ${colleague.name}.`,
+      )
+      return
+    }
     // Uma parte da pilha vai pelo pedido novo (E5a); a vaga inteira, pelo `item.give` de sempre.
     if (quantidade !== undefined && quantidade < selected.quantidade && onPedir !== undefined) {
       esperar(
@@ -996,7 +1022,7 @@ function PassoInicial({ slot, character, busy, refs, opcoes, podeLargar, onStart
       ))}
       {semColega && (
         <p id={reasonId} className="pp-inv__motivo">
-          {pagar ? 'Para pagar, encoste a sua ficha na de um colega.' : 'Para dar, encoste a sua ficha na de um colega.'}
+          {pagar ? 'Para pagar, encoste a sua ficha na de um colega ou de um NPC.' : 'Para dar, encoste a sua ficha na de um colega ou de um NPC.'}
         </p>
       )}
       {semRegra(slot) && <p className="pp-inv__motivo">{SEM_REGRA}</p>}

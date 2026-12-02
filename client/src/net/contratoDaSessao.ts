@@ -602,6 +602,16 @@ export interface HostSession {
   /** O pedido de item ainda espera o mestre? `false` depois de decidido, ou quando o jogador saiu. */
   isItemRequestPending(requestId: string): boolean
   /**
+   * TROCA COM NPC (N1, 02/12): "Aceitar" do pedido ao NPC. Revalida contra o mundo de AGORA (encostado, visível,
+   * o item ainda na mochila, a batalha) e devolve `applyItems` + `troca.resultado aceito`, ou `invalido` com o
+   * porquê. Pedido que já não existe não faz nada.
+   */
+  aprovarPedidoAoNpc(requestId: string, source: HostMapSource): HostResult
+  /** "Recusar": `troca.resultado recusado` com o motivo do mestre (vazio = a frase padrão). Nada sai da mochila. */
+  recusarPedidoAoNpc(requestId: string, motivo: string): HostResult
+  /** O pedido ao NPC ainda espera o mestre? `false` depois de decidido. */
+  isPedidoAoNpcPending(requestId: string): boolean
+  /**
    * LOJA — "Vender": revalida contra o mundo de AGORA (a banca pode ter sumido,
    * a mercadoria acabado, a ficha saído da cena ou mudado de dono) e devolve
    * `applyItems` com `venda` (o estoque cai um e a mercadoria entra na mochila

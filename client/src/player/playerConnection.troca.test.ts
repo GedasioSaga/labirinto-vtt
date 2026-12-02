@@ -54,7 +54,8 @@ function jogando(map: MapData = mapa(), ownTokens: string[] = ['bruno']) {
   if (!socket) throw new Error('socket não criado')
   socket.open()
   socket.receive({ type: 'welcome', playerId: 'p1', resumeToken: 'tok', name: 'Bruno' })
-  socket.receive({ type: 'snapshot', rev: 1, map, vision: [], ownTokens, concealed: [] })
+  // N1 da troca com NPC: o host sempre manda os colegas; aqui toda ficha alheia é colega (NPC vira pedido ao mestre).
+  socket.receive({ type: 'snapshot', rev: 1, map, vision: [], ownTokens, concealed: [], partyTokens: map.tokens.map((t) => t.id).filter((id) => !ownTokens.includes(id)) })
   if (connection.getState().status !== 'playing') throw new Error('esperava jogando')
   return { connection, socket }
 }

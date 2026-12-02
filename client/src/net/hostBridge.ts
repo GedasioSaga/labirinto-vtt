@@ -6,6 +6,7 @@ import { tamanhoPadraoDaCena } from '../lib/tamanhoAoEntrar'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { ToastAction, ToastResposta } from '../stores/toastStore'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
+import { TROCA_MOTIVO_MAX } from './protocoloDaTroca'
 import type { MapData, PinPassage, RegionPoint, Token } from '../types/map'
 import { NO_OWNER_RADII, type OwnerVisionRadii } from '../lib/imposedOccupancy'
 import { LASER_MAX_POINTS_PER_MESSAGE, LASER_SEND_INTERVAL_MS } from '../lib/laser'
@@ -47,6 +48,7 @@ import {
   type DoorRequest,
   type HideRequest,
   type ItemRequest,
+  type PedidoAoNpc,
   type AppliedLock,
   type AppliedMark,
   type LockAttempt,
@@ -1116,6 +1118,17 @@ export function itemRequestLine(request: ItemRequest): string {
 }
 
 /**
+ * TROCA COM NPC (N1, 02/12): "Bia (Lara) quer dar Barra de Ouro ×2 a Hector 2", "… quer pagar 3 moedas a …",
+ * mais " em Porto" quando é numa cena de fundo. Os nomes de verdade do mapa do mestre: quem joga, a ficha que dá
+ * e o NPC (a cópia, "Hector 2").
+ */
+export function linhaDoPedidoAoNpc(pedido: PedidoAoNpc): string {
+  const where = pedido.sceneName === undefined ? '' : ` em ${pedido.sceneName}`
+  const quem = pedido.deNome === pedido.playerName ? pedido.playerName : `${pedido.playerName} (${pedido.deNome})`
+  return `${quem} quer ${pedido.verbo} ${pedido.oQue} a ${pedido.paraNome}${where}`
+}
+
+/**
  * "Duda quer se esconder", mais " em Porto" quando a ficha está numa cena de
  * fundo. Ficha com outro nome (a segunda dela, o cavalo) diz qual: "Duda quer
  * esconder Cavalo".
@@ -1398,6 +1411,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const hideToasts = new Map<string, string>()
   /** Linha de cada pedido de item ainda na tela: `requestId` -> id do toast. */
   const itemToasts = new Map<string, string>()
+  // N1 da troca com NPC: requestId do pedido ao NPC → id do aviso na caixa "Pedidos".
+  const pedidoAoNpcToasts = new Map<string, string>()
   /** LOJA: linha de cada "Quero" ainda na tela: `requestId` -> id do toast. */
   const purchaseToasts = new Map<string, string>()
   /** MOEDAS E TROCA: a linha de cada oferta aberta (esperando o jogador ou a contraproposta): `offerId` -> id do toast. */
@@ -2230,6 +2245,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     // E5b dos itens: a resposta da mochila (fora do `HostMessage`) vai na mesma fila da conexão, depois do resto.
     const daMochila = result.respostaDaMochila
     if (daMochila !== undefined) envios.push(sendToClient(daMochila.clientId, daMochila.msg, gzipClients.has(daMochila.clientId)))
+    // N1 da troca com NPC: a resposta do pedido ao NPC (`protocoloDaTroca.ts`), no mesmo caminho.
+    const daTroca = result.respostaDaTroca
+    if (daTroca !== undefined) envios.push(sendToClient(daTroca.clientId, daTroca.msg, gzipClients.has(daTroca.clientId)))
     return Promise.all(envios).then(() => undefined)
   }
 
@@ -3318,6 +3336,50 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       sempreEmCaixa: true,
     })
     itemToasts.set(request.requestId, toastId)
+  }
+
+  /**
+   * TROCA COM NPC (N1, 02/12): "Aceitar" revalida na sessão e grava (o item entra na mochila do NPC: a da cópia
+   * com ficha, ou `Token.mochila` sem ficha); "Recusar" leva o motivo escrito no campo (vazio = a frase padrão).
+   * Nada sai da mochila do jogador antes do "Aceitar".
+   */
+  const answerPedidoAoNpc = (requestId: string, aceitar: boolean, motivo: string) => {
+    const toastId = pedidoAoNpcToasts.get(requestId)
+    pedidoAoNpcToasts.delete(requestId)
+    if (toastId !== undefined) toastSink.dismiss(toastId)
+    if (session === null) return
+    if (!aceitar) {
+      void dispatch(session.recusarPedidoAoNpc(requestId, motivo))
+      return
+    }
+    const result = session.aprovarPedidoAoNpc(requestId, world())
+    if (result.applyItems === undefined || deps.applyItems === undefined) {
+      void dispatch(result)
+      return
+    }
+    deps.applyItems(result.applyItems)
+    void dispatch(result)
+    broadcastNow()
+  }
+
+  /**
+   * O pedido ao NPC: uma linha no grupo "Pedidos", sozinha já em caixa (o jogador espera). "Aceitar" e "Recusar"
+   * com o campo do motivo (opcional, vai com o "Recusar"); o × vale "Recusar" sem motivo. Sem "Deixar todos":
+   * dar item a um NPC é decisão de um em um.
+   */
+  const askPedidoAoNpc = (pedido: PedidoAoNpc) => {
+    const toastId = toastSink.push('instrucao', linhaDoPedidoAoNpc(pedido), null, {
+      actions: [
+        { label: 'Aceitar', run: () => answerPedidoAoNpc(pedido.requestId, true, '') },
+        { label: 'Recusar', run: (motivo) => answerPedidoAoNpc(pedido.requestId, false, motivo ?? '') },
+      ],
+      onDismiss: () => answerPedidoAoNpc(pedido.requestId, false, ''),
+      grupo: 'Pedidos',
+      sempreEmCaixa: true,
+      resposta: { rotulo: `Motivo, se recusar (opcional; ${pedido.playerName} lê)`, maxLength: TROCA_MOTIVO_MAX },
+      ...(pedido.imagem !== undefined ? { imagem: pedido.imagem } : {}),
+    })
+    pedidoAoNpcToasts.set(pedido.requestId, toastId)
   }
 
   /**
@@ -4532,6 +4594,11 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       // Integrador sem quem grave a mochila: "Deixar" não teria como entregar.
       if (deps.applyItems === undefined) void dispatch(session.denyItemRequest(result.itemRequest.requestId))
       else askItem(result.itemRequest)
+    }
+    if (result.pedidoAoNpc !== undefined) {
+      // Integrador sem quem grave a mochila: "Aceitar" não teria como entregar.
+      if (deps.applyItems === undefined) void dispatch(session.recusarPedidoAoNpc(result.pedidoAoNpc.requestId, ''))
+      else askPedidoAoNpc(result.pedidoAoNpc)
     }
     // "Mostrar meu mapa a…" aceito: o colega recebe o trecho no snapshot de agora.
     if (result.mapShared !== undefined) broadcastNow()

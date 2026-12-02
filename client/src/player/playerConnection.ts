@@ -61,12 +61,13 @@ import {
 } from '../net/protocoloDoPersonagem'
 import { mensagensDoSalvar } from '../net/edicaoDoPersonagem'
 import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage, type PedidoDaMochila } from '../net/protocoloDaMochila'
+import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { Ajuste } from '../lib/ajusteDaFicha'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
 import type { ResumoDoLivro } from '../lib/livroDeRegras'
 import type { Personagem } from '../lib/personagem'
 import type { CapituloDoLivro, CatalogosDoSistema, SistemaDeRpg } from '../lib/sistemaDeRpg'
-import { carriedItemsOf, cleanItemName } from '../lib/items'
+import { carriedItemsOf, cleanItemName, quantidadeDe } from '../lib/items'
 import { acharItemNoMapa } from '../lib/itemNoMapa'
 import { canPay, isCoinAmount, ownTradeToken, purseToward, TRADE_ITEMS_MAX } from '../lib/troca'
 import { lojaParaJogador } from '../lib/loja'
@@ -1309,6 +1310,15 @@ export type ItemNotice =
   | { id: number; phase: 'coins_rejected'; reason: CoinsGiveRejection }
   /** DAR ITEM (decisão 8): o item ou as moedas mudaram de mão; `papel` diz se ele deu ou recebeu (`item.given`). */
   | { id: number; phase: 'given'; papel: 'deu' | 'recebeu'; verbo: 'deu' | 'pagou'; oQue: string; quem: string }
+  /**
+   * TROCA COM NPC (N1, 02/12; `net/protocoloDaTroca.ts`): o pedido ao NPC está na Caixa do mestre (`npc_pedido`,
+   * fica até a resposta), o mestre aceitou (`npc_aceito`) ou recusou (`npc_recusado`, com o motivo), ou o host
+   * recusou antes do mestre (`npc_invalido`: longe, sumiu, a batalha).
+   */
+  | { id: number; phase: 'npc_pedido'; oQue: string; quem: string }
+  | { id: number; phase: 'npc_aceito'; oQue: string; quem: string }
+  | { id: number; phase: 'npc_recusado'; motivo: string }
+  | { id: number; phase: 'npc_invalido'; motivo: string }
 
 /**
  * MOEDAS E TROCA: `open` espera a resposta dele; `answered` e `countered`
@@ -2909,6 +2919,26 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const usosPendentes = new Map<string, (motivo: string | null) => void>()
   // E5a: os pedidos da mochila (equipar, recarregar, dar, largar) esperando o `mochila.resultado`, pelo reqId.
   const pedidosDaMochila = new Map<string, (motivo: string | null) => void>()
+  // N1 da troca com NPC: o pedido ao NPC à espera da PRIMEIRA resposta do host (`aguarda` ou `invalido`).
+  const pedidosDaTroca = new Map<string, (motivo: string | null) => void>()
+
+  /** A ficha está na tela e não é dele nem de um colega (`partyTokens`, que o host sempre manda): um NPC do mestre. */
+  function ehNpcNaTela(tokenId: string): boolean {
+    if ((state.ownTokens ?? []).includes(tokenId) || (state.partyTokens ?? []).includes(tokenId)) return false
+    return (state.map?.tokens ?? []).some((t) => t.id === tokenId)
+  }
+
+  /** Manda o pedido ao NPC; resolve com `null` quando ele chega à Caixa do mestre, ou com o porquê da recusa do host. */
+  function pedirAoNpc(pedido: PedidoDeTroca): Promise<string | null> {
+    const reqId = `t${nextReqId++}`
+    if (!send({ ...pedido, reqId })) return Promise.resolve('Sem conexão com o mestre')
+    return new Promise((resolve) => {
+      pedidosDaTroca.set(reqId, resolve)
+      setTimeout(() => {
+        if (pedidosDaTroca.delete(reqId)) resolve('O mestre não respondeu: tente de novo')
+      }, PEDIDO_DA_MOCHILA_ESPERA_MS)
+    })
+  }
   /** PUZZLES: o puzzle de onde ele acabou de sair; a vista dele que ainda estava a caminho não reabre a tela. */
   let puzzleQueSaiu: string | null = null
   /** PESCA: `performance.now()` do último `pesca.vivo` que saiu (no máximo 4 por segundo). */
@@ -3342,7 +3372,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   function showItemNotice(notice: ItemNotice, depois?: ItemNotice): void {
     clearItemTimer()
     setState({ item: notice })
-    if (notice.phase === 'sent') return
+    // O pedido ao NPC espera o mestre sem prazo, como o "Pegar": a resposta dele troca o aviso.
+    if (notice.phase === 'sent' || notice.phase === 'npc_pedido') return
     itemTimer = setTimeout(() => {
       itemTimer = null
       setState({ item: depois })
@@ -4270,7 +4301,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     return conferida !== null && send(conferida)
   }
 
-  function send(message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage): boolean {
+  function send(message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage): boolean {
     // Tela da mesa só olha: nenhum pedido sai dela, nem se o mestre errar e der uma ficha a ela.
     // A exceção é o `som.falhou` (a TV toca os sons, decisão de 23/10): o mestre precisa saber que ela não soou.
     // E o `cutscene.pronta` e o `cutscene.carregando` (09/11): a TV também toca a abertura, e a mesa espera por ela para largar.
@@ -5978,6 +6009,29 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         responder(resultado.ok ? null : (resultado.motivo ?? 'O mestre recusou'))
         return
       }
+      case 'troca.resultado': {
+        // N1 da troca com NPC: a primeira resposta acaba a espera do pedido; a do mestre vem depois, no aviso.
+        const resultado = parseTrocaResultado(data)
+        if (resultado === null || state.status !== 'playing') return
+        const oQue = resultado.oQue ?? 'o item'
+        const quem = resultado.quem ?? 'o NPC'
+        const motivo = resultado.motivo ?? MOTIVO_PADRAO_DA_RECUSA
+        const notice: ItemNotice =
+          resultado.estado === 'aguarda'
+            ? { id: nextNoticeId++, phase: 'npc_pedido', oQue, quem }
+            : resultado.estado === 'aceito'
+              ? { id: nextNoticeId++, phase: 'npc_aceito', oQue, quem }
+              : resultado.estado === 'recusado'
+                ? { id: nextNoticeId++, phase: 'npc_recusado', motivo }
+                : { id: nextNoticeId++, phase: 'npc_invalido', motivo }
+        showItemNotice(notice)
+        const responder = pedidosDaTroca.get(resultado.reqId)
+        if (responder !== undefined && (resultado.estado === 'aguarda' || resultado.estado === 'invalido')) {
+          pedidosDaTroca.delete(resultado.reqId)
+          responder(resultado.estado === 'aguarda' ? null : motivo)
+        }
+        return
+      }
       case 'item.give.rejected': {
         if (state.status !== 'playing') return
         const reason = ITEM_GIVE_REJECTIONS.find((r) => r === data.reason)
@@ -6893,6 +6947,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       if (state.status !== 'playing') return Promise.resolve('Você ainda não está na mesa')
       // Só a ficha DELE: o host confere de novo, mas a tela não pede pelo que não é dele.
       if (!(state.ownTokens ?? []).includes(pedido.tokenId)) return Promise.resolve('Essa ficha não é sua')
+      // N1 da troca com NPC: dar a um NPC vira pedido ao mestre (`troca.dar`); a espera acaba no `aguarda`.
+      if (pedido.type === 'mochila.dar' && ehNpcNaTela(pedido.paraTokenId)) {
+        return pedirAoNpc({ type: 'troca.dar', tokenId: pedido.tokenId, vagaId: pedido.vagaId, quantidade: pedido.quantidade, paraTokenId: pedido.paraTokenId })
+      }
       const reqId = `m${nextReqId++}`
       if (!send({ ...pedido, reqId })) return Promise.resolve('Sem conexão com o mestre')
       return new Promise((resolve) => {
@@ -6906,8 +6964,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     giveItem(itemId, toTokenId) {
       if (state.status !== 'playing' || toTokenId.length === 0) return false
       const own = state.ownTokens ?? []
-      const carrying = (state.map?.tokens ?? []).some((t) => own.includes(t.id) && carriedItemsOf(t).some((item) => item.id === itemId))
-      if (!carrying) return false
+      const dono = (state.map?.tokens ?? []).find((t) => own.includes(t.id) && carriedItemsOf(t).some((item) => item.id === itemId))
+      if (dono === undefined) return false
+      // N1 da troca com NPC: ao NPC, a vaga inteira vira pedido ao mestre; o aviso diz "Pedido enviado ao mestre".
+      if (ehNpcNaTela(toTokenId)) {
+        const vaga = carriedItemsOf(dono).find((item) => item.id === itemId)
+        if (vaga === undefined) return false
+        const reqId = `t${nextReqId++}`
+        return send({ type: 'troca.dar', reqId, tokenId: dono.id, vagaId: itemId, quantidade: quantidadeDe(vaga), paraTokenId: toTokenId })
+      }
       return send({ type: 'item.give', itemId, toTokenId })
     },
 
@@ -6918,6 +6983,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       if (map === undefined) return false
       const alvo = map.tokens.find((t) => t.id === toTokenId)
       if (purseToward(ownTokensNow(), alvo, map.grid) < moedas) return false
+      // N1 da troca com NPC: pagar a um NPC também espera o "Aceitar" do mestre.
+      if (ehNpcNaTela(toTokenId)) return send({ type: 'troca.pagar', reqId: `t${nextReqId++}`, paraTokenId: toTokenId, moedas })
       return send({ type: 'coins.give', toTokenId, moedas })
     },
 

@@ -330,6 +330,7 @@ import { marcaDaBase, problemaNaMesa, type AutoriaDaMesa, type MarcaDaBase, type
 import { aplicarAjustes, nomeDoJogadorNoHistorico } from '../lib/ajusteDaFicha'
 import { partesDoLivro, type LivroPedirMessage } from './protocoloDoLivro'
 import { MOCHILA_MOTIVO_MAX, parseMochilaPlayerMessage, type MochilaDarMessage, type MochilaLargarMessage, type MochilaPlayerMessage, type MochilaResultadoMessage } from './protocoloDaMochila'
+import { MOTIVO_PADRAO_DA_RECUSA, TROCA_MOTIVO_MAX, parseTrocaPlayerMessage, type EstadoDaTroca, type TrocaPlayerMessage, type TrocaResultadoMessage } from './protocoloDaTroca'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComArmaPadrao, mochilaComOPenteDevolvido, recarregarForaDaBatalha, vagaQueSai, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
@@ -611,6 +612,27 @@ export interface ItemRequest {
   /** ITEM NO MAPA: quantos vêm na pilha, só quando passa de 1. */
   quantidade?: number
   /** Nome da cena (o que o mestre lê), só quando o item está numa cena de FUNDO. */
+  sceneName?: string
+}
+
+/**
+ * TROCA COM NPC (N1, pedido do dono de 02/12/2026): o "Dar item" ou o "Pagar a…" de um jogador a um NPC, já
+ * conferido (encostado, visível, o item na mochila), à espera do "Aceitar" do mestre. É o que a linha da caixa
+ * de Pedidos mostra, pelos nomes de verdade; nada disto vai ao jogador.
+ */
+export interface PedidoAoNpc {
+  requestId: string
+  playerName: string
+  /** A ficha que dá ou paga. */
+  deNome: string
+  /** O NPC, pelo nome do mapa do mestre ("Hector 2"). */
+  paraNome: string
+  verbo: 'dar' | 'pagar'
+  /** "Barra de Ouro ×2", "3 moedas". */
+  oQue: string
+  /** A imagem do item (a referência da vaga), para o desenho na linha; ausente = sem imagem. */
+  imagem?: string
+  /** Nome da cena, só quando é uma cena de FUNDO. */
   sceneName?: string
 }
 
@@ -1314,6 +1336,10 @@ export interface HostResult {
    * `HostMessage` do `protocol.ts`; o integrador a manda junto com o `outbound`, só a quem pediu.
    */
   respostaDaMochila?: { clientId: string; msg: MochilaResultadoMessage }
+  /** TROCA COM NPC (N1, 02/12): a resposta do pedido ao NPC (`protocoloDaTroca.ts`), só a quem pediu, como a da mochila. */
+  respostaDaTroca?: { clientId: string; msg: TrocaResultadoMessage }
+  /** TROCA COM NPC: pedido NOVO que espera o mestre; o integrador põe a linha na caixa "Pedidos". */
+  pedidoAoNpc?: PedidoAoNpc
   /** Broadcast com `primeiro` (`PartesDoBroadcast`): as conexões cuja tela ficou para depois, uma tarefa cada. */
   recortesAdiados?: string[]
   /** Chamado NOVO na fila: o integrador mostra a linha e toca o bipe. Repetição do mesmo chamado não vem. */
@@ -2400,6 +2426,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const lastHideRequestAt = porJogador.registrar('jogador', new Map<string, number>())
   // Por playerId: o pedido de item que espera o mestre (no máximo um).
   const pendingItems = porJogador.registrar('conexao', new Map<string, PendingItem>())
+  // TROCA COM NPC (N1): por requestId, o pedido ao NPC que espera o mestre (até `PEDIDOS_AO_NPC_MAX` por jogador).
+  const pedidosAoNpc = new Map<string, { playerId: string; msg: TrocaPlayerMessage }>()
   /** BAÚ, CAIXA E BARRIL: a abertura em jogo na tela de cada jogador (uma por vez; pedir outra troca). */
   const objetosEmJogo = new Map<string, ObjetoEmJogo>()
   /**
@@ -7281,27 +7309,122 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       return recusa('Só dá para dar a um colega que você vê nesta cena.')
     }
     if (!tokensTouch(giverSeen, targetSeen, map.grid)) return recusa(`Chegue perto de ${nomeOuAlguem(targetSeen.name)} para dar.`)
-    // Decisão 9: na batalha, item só vai para aliado (o colega do outro lado da luta recusa, como no "Dar a…" do mestre).
+    const passado = passarDaMochila(token, target, targetSeen.name, msg.vagaId, msg.quantidade, acervo)
+    return typeof passado === 'string' ? recusa(passado) : feito(passado.change)
+  }
+
+  /**
+   * O dar de uma ficha a outra, já encostadas (o colega do `mochila.dar`, o NPC do `troca.dar`): a regra da
+   * batalha, a vaga, quantos cabem. A pilha do mesmo item do Acervo soma na de quem recebe; o que não coube fica
+   * com quem deu. Devolve a mudança e o que foi ("Faca ×2"), ou a frase da recusa.
+   */
+  function passarDaMochila(token: Token, target: Token, targetSeenName: string, vagaId: string, quantidade: number, acervo: AcervoDaMochila): { change: ItemChange; oQue: string; imagem?: string } | string {
+    // Decisão 9: na batalha, item só vai para aliado (quem está do outro lado NAQUELA luta recusa, como no "Dar a…" do mestre).
     if (token.characterId !== null && target.characterId !== null) {
       const naLuta = options.motivoDoDarNaLuta?.(token.characterId, target.characterId) ?? null
-      if (naLuta !== null) return recusa(naLuta)
+      if (naLuta !== null) return naLuta
     }
     const mochila = carriedItemsOf(token)
-    const vaga = mochila.find((item) => item.id === msg.vagaId)
-    if (vaga === undefined) return recusa('O item já não está na mochila.')
+    const vaga = mochila.find((item) => item.id === vagaId)
+    if (vaga === undefined) return 'O item já não está na mochila.'
     const tem = quantidadeDe(vaga)
-    if (msg.quantidade > tem) return recusa(`Você só tem ${tem} ${vaga.nome}.`)
+    if (quantidade > tem) return `Você só tem ${tem} ${vaga.nome}.`
     // Só os dados da coisa vão: o aceso, o equipado e o pente são de quem tinha (`vagaQueSai`, como no `passarAoAliado`).
-    const recebeu = mochilaComItemDoAcervo(carriedItemsOf(target), vagaQueSai(vagaApagada(vaga)), msg.quantidade, randomId())
-    if (recebeu === null || recebeu.entraram < 1) return recusa(`A mochila de ${nomeOuAlguem(targetSeen.name)} não cabe mais ${vaga.nome}.`)
+    const recebeu = mochilaComItemDoAcervo(carriedItemsOf(target), vagaQueSai(vagaApagada(vaga)), quantidade, randomId())
+    if (recebeu === null || recebeu.entraram < 1) return `A mochila de ${nomeOuAlguem(targetSeenName)} não cabe mais ${vaga.nome}.`
     const resta = tem - recebeu.entraram
     const doador = resta > 0 ? mochila.map((item) => (item === vaga ? pilhaCom(item, resta) : item)) : semAVaga(mochila, vaga.id, acervo)
-    return feito({
+    const change: ItemChange = {
       mochilas: [
         { tokenId: token.id, mochila: doador },
         { tokenId: target.id, mochila: recebeu.mochila },
       ],
-    })
+    }
+    const oQue = recebeu.entraram > 1 ? `${vaga.nome} ×${recebeu.entraram}` : vaga.nome
+    return vaga.imagem === undefined || vaga.imagem === null ? { change, oQue } : { change, oQue, imagem: vaga.imagem }
+  }
+
+  /**
+   * TROCA COM NPC (N1, pedido do dono de 02/12; `protocoloDaTroca.ts`): confere o pedido contra o mundo de AGORA,
+   * no pedido e de novo no "Aceitar" do mestre. O alvo é um NPC (ficha que não é de jogador nenhum) que ele VÊ e
+   * que está ENCOSTADO numa ficha dele; o item é da ficha dele de verdade (`fichasDoPersonagem`), e as moedas saem
+   * da primeira ficha dele encostada que tem o bastante (a régua do `coins.give`). Devolve a mudança ou a frase.
+   */
+  function conferirTrocaComNpc(
+    playerId: string,
+    msg: TrocaPlayerMessage,
+    world: HostWorld,
+  ): { scene: HostScene; change: ItemChange; deNome: string; paraNome: string; quem: string; oQue: string; imagem?: string } | string {
+    const naoEhNpc = 'Só dá para pedir isso a um NPC que você vê nesta cena.'
+    const owned = new Set(ownership[playerId] ?? [])
+    const ehNpc = (tokenId: string) => !owned.has(tokenId) && !isOtherPlayersToken(playerId, tokenId)
+    if (msg.type === 'troca.dar') {
+      const ficha = fichasDoPersonagem(playerId, world).find(({ token }) => token.id === msg.tokenId)
+      if (ficha === undefined) return 'Esta ficha não é sua'
+      const { scene, token } = ficha
+      const map = scene.map
+      const memory = memoryFor(playerId, map, world)
+      const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, undefined, undefined, loansFor(playerId))
+      const giverSeen = view.map.tokens.find((t) => t.id === token.id)
+      const targetSeen = view.map.tokens.find((t) => t.id === msg.paraTokenId)
+      const target = map.tokens.find((t) => t.id === msg.paraTokenId)
+      if (giverSeen === undefined || targetSeen === undefined || target === undefined || !ehNpc(target.id)) return naoEhNpc
+      if (!tokensTouch(giverSeen, targetSeen, map.grid)) return `Chegue perto de ${nomeOuAlguem(targetSeen.name)} para dar.`
+      const passado = passarDaMochila(token, target, targetSeen.name, msg.vagaId, msg.quantidade, options.acervoDaMochila?.() ?? ACERVO_DA_VAGA)
+      if (typeof passado === 'string') return passado
+      return { scene, ...passado, deNome: nomeOuAlguem(token.name), paraNome: nomeOuAlguem(target.name), quem: nomeOuAlguem(targetSeen.name) }
+    }
+    const scene = sceneFor(playerId, world)
+    if (scene === null) return naoEhNpc
+    const map = scene.map
+    const memory = memoryFor(playerId, map, world)
+    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, undefined, undefined, loansFor(playerId))
+    const targetSeen = view.map.tokens.find((t) => t.id === msg.paraTokenId)
+    const target = map.tokens.find((t) => t.id === msg.paraTokenId)
+    if (targetSeen === undefined || target === undefined || !ehNpc(target.id)) return naoEhNpc
+    const touching = view.map.tokens.filter((t) => owned.has(t.id) && tokensTouch(t, targetSeen, map.grid))
+    if (touching.length === 0) return `Chegue perto de ${nomeOuAlguem(targetSeen.name)} para pagar.`
+    for (const seen of touching) {
+      const giver = map.tokens.find((t) => t.id === seen.id)
+      const change = giver === undefined ? null : payCoinsChange(giver, target, msg.moedas)
+      if (giver !== undefined && change !== null) {
+        return { scene, change, deNome: nomeOuAlguem(giver.name), paraNome: nomeOuAlguem(target.name), quem: nomeOuAlguem(targetSeen.name), oQue: moedasLabel(msg.moedas) }
+      }
+    }
+    return 'A sua ficha ao lado dele não tem tantas moedas.'
+  }
+
+  /** Quantos pedidos ao NPC um jogador pode ter esperando o mestre ao mesmo tempo. */
+  const PEDIDOS_AO_NPC_MAX = 3
+
+  /** A resposta do pedido ao NPC, só a quem pediu. */
+  const respostaDaTroca = (clientId: string, reqId: string, estado: EstadoDaTroca, extra: Pick<TrocaResultadoMessage, 'oQue' | 'quem' | 'motivo'>): HostResult => ({
+    outbound: [],
+    respostaDaTroca: { clientId, msg: { type: 'troca.resultado', reqId, estado, ...extra, ...(extra.motivo !== undefined ? { motivo: extra.motivo.slice(0, TROCA_MOTIVO_MAX) } : {}) } },
+  })
+
+  /** `troca.dar` e `troca.pagar`: confere, guarda o pedido e responde `aguarda`; a linha vai à caixa do mestre. */
+  function handleTroca(clientId: string, msg: TrocaPlayerMessage, world: HostWorld): HostResult {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (statusOf(playerId) !== 'playing') return respostaDaTroca(clientId, msg.reqId, 'invalido', { motivo: 'Você ainda não está na mesa' })
+    const meus = [...pedidosAoNpc.values()].filter((pedido) => pedido.playerId === playerId).length
+    if (meus >= PEDIDOS_AO_NPC_MAX) return respostaDaTroca(clientId, msg.reqId, 'invalido', { motivo: 'Seus pedidos ainda esperam o mestre.' })
+    const conferido = conferirTrocaComNpc(playerId, msg, world)
+    if (typeof conferido === 'string') return respostaDaTroca(clientId, msg.reqId, 'invalido', { motivo: conferido })
+    const requestId = randomId()
+    pedidosAoNpc.set(requestId, { playerId, msg })
+    const pedido: PedidoAoNpc = {
+      requestId,
+      playerName: players.get(playerId)?.name ?? 'Jogador',
+      deNome: conferido.deNome,
+      paraNome: conferido.paraNome,
+      verbo: msg.type === 'troca.dar' ? 'dar' : 'pagar',
+      oQue: conferido.oQue,
+      ...(conferido.imagem !== undefined ? { imagem: conferido.imagem } : {}),
+      ...backgroundSceneName(conferido.scene, world),
+    }
+    return { ...respostaDaTroca(clientId, msg.reqId, 'aguarda', { oQue: conferido.oQue, quem: conferido.quem }), pedidoAoNpc: pedido }
   }
 
   /**
@@ -10413,8 +10536,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       const msg = parsePlayerMessage(raw)
       if (msg === null) {
         // E5b dos itens: os pedidos da mochila têm o próprio leitor (`protocoloDaMochila.ts`), fora do `protocol.ts`.
-        const daMochila = parseMochilaPlayerMessage(valorDoFio(raw))
-        return daMochila === null ? refuseMalformed(clientId, raw) : handleMochila(clientId, daMochila, toWorld(source))
+        const fio = valorDoFio(raw)
+        const daMochila = parseMochilaPlayerMessage(fio)
+        if (daMochila !== null) return handleMochila(clientId, daMochila, toWorld(source))
+        // N1 da troca com NPC: o pedido ao NPC também tem o próprio leitor (`protocoloDaTroca.ts`).
+        const daTroca = parseTrocaPlayerMessage(fio)
+        return daTroca === null ? refuseMalformed(clientId, raw) : handleTroca(clientId, daTroca, toWorld(source))
       }
       const world = toWorld(source)
       // Prazo vencido vale ANTES do pedido: o ajudante que já voltou ao mestre não anda mais.
@@ -10503,6 +10630,36 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     isItemRequestPending(requestId) {
       return findPendingItem(requestId) !== undefined
+    },
+
+    aprovarPedidoAoNpc(requestId, source) {
+      const pendente = pedidosAoNpc.get(requestId)
+      if (pendente === undefined) return { outbound: [] }
+      pedidosAoNpc.delete(requestId)
+      const clientId = players.get(pendente.playerId)?.clientId ?? null
+      // Saiu da sala enquanto o mestre decidia: nada sai da mochila dele.
+      if (clientId === null || statusOf(pendente.playerId) !== 'playing') return { outbound: [] }
+      const world = toWorld(source)
+      // O mundo de AGORA: ele pode ter se afastado, o item pode ter saído, a batalha pode ter ligado.
+      const conferido = conferirTrocaComNpc(pendente.playerId, pendente.msg, world)
+      if (typeof conferido === 'string') return respostaDaTroca(clientId, pendente.msg.reqId, 'invalido', { motivo: `Não deu: ${conferido}` })
+      return {
+        ...respostaDaTroca(clientId, pendente.msg.reqId, 'aceito', { oQue: conferido.oQue, quem: conferido.quem }),
+        applyItems: { ...backgroundSceneId(conferido.scene, world), ...conferido.change, ...autoriaDosItens(pendente.playerId) },
+      }
+    },
+
+    recusarPedidoAoNpc(requestId, motivo) {
+      const pendente = pedidosAoNpc.get(requestId)
+      if (pendente === undefined) return { outbound: [] }
+      pedidosAoNpc.delete(requestId)
+      const clientId = players.get(pendente.playerId)?.clientId ?? null
+      if (clientId === null) return { outbound: [] }
+      return respostaDaTroca(clientId, pendente.msg.reqId, 'recusado', { motivo: motivo.trim() || MOTIVO_PADRAO_DA_RECUSA })
+    },
+
+    isPedidoAoNpcPending(requestId) {
+      return pedidosAoNpc.has(requestId)
     },
 
     approvePurchase(requestId, source) {

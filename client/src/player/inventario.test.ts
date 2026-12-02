@@ -340,9 +340,13 @@ describe('inventoryCharacters: só as fichas do próprio jogador, com o que ele 
     expect(eu.condition).toEqual({ kind: 'hidden' })
   })
 
-  it('colegas são fichas de OUTROS jogadores encostadas NESTA ficha: NPC e colega longe ficam de fora', () => {
+  // N1 da troca com NPC (pedido do dono de 02/12, revoga a "decisão 2"): o NPC encostado entra depois dos colegas.
+  it('colegas são fichas de OUTROS jogadores encostadas NESTA ficha, e depois os NPCs encostados; colega longe fica de fora', () => {
     const [eu] = inventoryCharacters(mapa([jill, diego, npc, longe]), ['jill'], ['diego', 'bruno'], '#4ea1ff')
-    expect(eu.colleagues.map((c) => ({ tokenId: c.tokenId, name: c.name }))).toEqual([{ tokenId: 'diego', name: 'Diego' }])
+    const perto = eu.colleagues.map((c) => c.tokenId)
+    expect(perto[0]).toBe('diego')
+    expect(perto).not.toContain('bruno')
+    expect(eu.colleagues.every((c) => (c.tokenId === 'diego' ? c.npc === undefined : c.npc === true))).toBe(true)
   })
 
   it('SEGURANÇA: nada de pontos de vida sai daqui — só o estado', () => {

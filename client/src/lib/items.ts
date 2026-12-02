@@ -225,18 +225,21 @@ export function darDoAcervoChange(token: Token, item: ItemParaDar, quantidade: n
 export interface GiveTarget {
   tokenId: string
   name: string
+  /** TROCA COM NPC (N1, 02/12): ficha do mestre; dar ou pagar a ela vira pedido que o mestre aceita ou recusa. */
+  npc?: true
 }
 
 /**
- * O "Dar a…" do jogador: só as fichas de COLEGAS (`partyTokenIds`, que o host
- * manda no snapshot) encostadas numa ficha dele. NPC e monstro do mestre não
- * entram — o host recusaria, e a opção nunca funcionaria.
+ * O "Dar a…" do jogador: as fichas de COLEGAS (`partyTokenIds`, que o host manda no snapshot) e, desde o pedido
+ * do dono de 02/12 (N1, revoga a "decisão 2" de 12/11), os NPCs que ele vê, encostados numa ficha dele. Os
+ * colegas primeiro; ao NPC o item só vai depois do "Aceitar" do mestre.
  */
 export function giveTargets(map: MapData, ownTokenIds: readonly string[], partyTokenIds: readonly string[]): GiveTarget[] {
   const mine = map.tokens.filter((t) => ownTokenIds.includes(t.id))
-  return map.tokens
-    .filter((t) => !ownTokenIds.includes(t.id) && partyTokenIds.includes(t.id) && mine.some((m) => tokensTouch(m, t, map.grid)))
-    .map((t) => ({ tokenId: t.id, name: t.name }))
+  const encostados = map.tokens.filter((t) => !ownTokenIds.includes(t.id) && mine.some((m) => tokensTouch(m, t, map.grid)))
+  const colegas = encostados.filter((t) => partyTokenIds.includes(t.id)).map((t): GiveTarget => ({ tokenId: t.id, name: t.name }))
+  const npcs = encostados.filter((t) => !partyTokenIds.includes(t.id)).map((t): GiveTarget => ({ tokenId: t.id, name: t.name, npc: true }))
+  return [...colegas, ...npcs]
 }
 
 /**

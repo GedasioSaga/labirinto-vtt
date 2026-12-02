@@ -38,8 +38,8 @@ export const SEM_COLEGA_NO_TESTE = 'No teste não há outro jogador para receber
 
 /**
  * Por que "Dar item" está apagado, na voz do jogador; `null` = o botão nem
- * aparece. NPC nunca recebe item (decisão 2): para ele o botão some, e o
- * cartão fica com "Falar" e "Ação". Na janela de teste, a ficha que seria de
+ * aparece. Desde 02/12 (N1 da troca com NPC; revoga a decisão 2) o NPC
+ * recebe, com o "Aceitar" do mestre. Na janela de teste, a ficha que seria de
  * um colega (`semColegaNoTeste`) mostra o botão apagado com o porquê.
  */
 function giveBlockedText(give: Exclude<TokenCardGive, { kind: 'ready' }>, name: string, semColegaNoTeste: boolean): string | null {
@@ -80,7 +80,8 @@ export function PlayerTokenCard({ token, onClose, onSend, waiting, give }: Playe
   const teste = useContext(NoTeste)
   const semColegaNoTeste = teste !== null && teste.fichasDeJogador.has(token.id)
   /** Por que "Dar item" está apagado; `null` com ele aceso. */
-  const giveReason = give.kind === 'ready' ? null : giveBlockedText(give, name, semColegaNoTeste)
+  // N1 da troca com NPC: na janela de teste, a ficha do colega não é NPC (não há quem receba), mesmo "pronta".
+  const giveReason = semColegaNoTeste ? SEM_COLEGA_NO_TESTE : give.kind === 'ready' ? null : giveBlockedText(give, name, semColegaNoTeste)
   /** O botão aparece aceso (`ready`) ou apagado com o porquê; para o NPC, some. */
   const showGive = give.kind === 'ready' || giveReason !== null
 

@@ -3,6 +3,7 @@ import { itemParaDar } from '../lib/acervoDeItens'
 import { ITEM_DESCRICAO_MAX, ITEM_NAME_MAX_LENGTH, ITEM_QUANTIDADE_MAX, cleanItemName, mochilaComItemDoAcervo, quantidadeDe, type ItemParaDar } from '../lib/items'
 import { mochilaComAVagaEditada, mochilaSemAMudanca, precoValido, quantidadeValida, type MudancaNaVaga } from '../lib/mochila/editarVaga'
 import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
+import type { AlvoDoDar } from '../lib/mochila/alvosDoDar'
 import { balasParaOPente, ehRecusa, equiparNaMochila, guardarNaMochila, penteDaArma, seEquipa, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { gravarComDesfazerDasVagas, recarregarPeloMestre, type MochilaQueGrava } from './penteDoMestre'
@@ -39,10 +40,16 @@ export interface MochilaDoMestreProps {
 
 /** O "Dar a…" da vaga (itens refeitos, E3): a quem dá e como. */
 export interface DarAAliado {
-  alvos: readonly { id: string; nome: string }[]
+  alvos: readonly AlvoDoDar[]
   /** Dá `quantos` da vaga ao aliado `alvoId`; devolve a frase do aviso (com o Desfazer já posto) ou o motivo de não ter dado. */
   dar: (vaga: CarriedItem, alvoId: string, quantos: number) => { ok: true } | { ok: false; motivo: string }
 }
+
+/** Os grupos da lista do "Dar a…" (N1 da troca com NPC, 02/12), na ordem: `lib/mochila/alvosDoDar.ts`. */
+const GRUPOS_DO_DAR: readonly { grupo: AlvoDoDar['grupo']; rotulo: string }[] = [
+  { grupo: 'jogador', rotulo: 'Jogadores' },
+  { grupo: 'npc', rotulo: 'NPCs' },
+]
 
 /** "Pente 4 de 6 · Bala de Prata", o Recarregar (na hora, fora da batalha) e, com mais de uma bala que serve, qual. */
 function PenteDaVaga({ arma, mochila, acervo, onRecarregar }: { arma: CarriedItem; mochila: readonly CarriedItem[]; acervo: AcervoDaMochila; onRecarregar: (balaVagaId: string) => void }) {
@@ -113,12 +120,21 @@ function DarDaVaga({ vaga, darA, onFeito }: { vaga: CarriedItem; darA: DarAAliad
         <label className="lb-field" htmlFor={`${idBase}-alvo`}>
           <span className="lb-label">Para quem</span>
           <select id={`${idBase}-alvo`} className="lb-input" value={alvoId} onChange={(event) => setAlvoId(event.target.value)}>
-            {darA.alvos.map((alvo) => (
-              <option key={alvo.id} value={alvo.id}>
-                {alvo.nome}
-              </option>
-            ))}
+            {GRUPOS_DO_DAR.map(({ grupo, rotulo }) => {
+              const doGrupo = darA.alvos.filter((alvo) => alvo.grupo === grupo)
+              if (doGrupo.length === 0) return null
+              return (
+                <optgroup key={grupo} label={rotulo}>
+                  {doGrupo.map((alvo) => (
+                    <option key={alvo.id} value={alvo.id}>
+                      {alvo.modelo === true ? `${alvo.nome} (modelo)` : alvo.nome}
+                    </option>
+                  ))}
+                </optgroup>
+              )
+            })}
           </select>
+          {darA.alvos.find((alvo) => alvo.id === alvoId)?.modelo === true && <span className="lb-field__hint">Fora deste mapa: dar ao modelo só vale para as cópias postas depois.</span>}
         </label>
         {tem > 1 && (
           <label className="lb-field" htmlFor={`${idBase}-qtd`}>

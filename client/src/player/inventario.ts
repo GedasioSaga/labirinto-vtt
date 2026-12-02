@@ -328,6 +328,8 @@ export interface InventoryPayer {
 export interface InventoryColleague {
   tokenId: string
   name: string
+  /** N1 da troca com NPC (02/12): ficha do mestre; dar ou pagar vira pedido que o mestre aceita. */
+  npc?: true
   /**
    * As fichas DELE encostadas neste colega, na ordem do mapa — a ordem em que
    * o host procura quem paga (`handleCoinsGive`, net/hostSession.ts). Inclui
@@ -384,6 +386,7 @@ export function inventoryCharacters(
     return token === undefined ? [] : [token]
   })
   const party = map.tokens.filter((t) => partyTokenIds.includes(t.id) && !ownTokenIds.includes(t.id))
+  const npcs = map.tokens.filter((t) => !partyTokenIds.includes(t.id) && !ownTokenIds.includes(t.id))
   // Na ORDEM DO MAPA, e não na de `ownTokenIds`: é a ordem em que o host procura quem paga.
   const ownInMapOrder = map.tokens.filter((t) => ownTokenIds.includes(t.id))
   const colleagueOf = (colleague: Token): InventoryColleague => ({
@@ -406,7 +409,8 @@ export function inventoryCharacters(
       condicoesProprias: condicoesPropriasOf(token),
       slots: inventorySlots(token),
       moedas: moedasDe(token),
-      colleagues: party.filter((t) => tokensTouch(token, t, map.grid)).map(colleagueOf),
+      // N1 da troca com NPC (02/12): depois dos colegas, os NPCs encostados (o mestre aprova antes).
+      colleagues: [...party.filter((t) => tokensTouch(token, t, map.grid)).map(colleagueOf), ...npcs.filter((t) => tokensTouch(token, t, map.grid)).map((t) => ({ ...colleagueOf(t), npc: true as const }))],
       limiteDeArmas: limiteDe(token),
     }
   })

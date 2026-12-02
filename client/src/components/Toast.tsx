@@ -4,7 +4,16 @@ import { GRUPO_DO_TESTE } from '../net/visaoDeTeste/avisosDeTeste'
 import type { ToastMessage, ToastResposta } from '../stores/toastStore'
 import { agruparAvisos, deixarTodos, temRespostaEmLote, tituloDaCaixa, type ItemDaPilha } from './caixaDeAvisos'
 import { Torrada } from './grimorio/Torrada'
+import { useImagemDaMesa } from './ImagemDaMesa'
 import './Toast.css'
+
+/** O desenho do item na linha do pedido (N1 da troca com NPC). Decorativo: a linha já diz o nome. */
+function ImagemDoAviso({ imagem }: { imagem: string }) {
+  const src = useImagemDaMesa()(imagem)
+  const [falhou, setFalhou] = useState(false)
+  if (src === null || falhou) return null
+  return <img className="lb-toastcaixa__img" src={src} alt="" onError={() => setFalhou(true)} />
+}
 
 interface ToastProps {
   toasts: ToastMessage[]
@@ -513,7 +522,14 @@ function CaixaDeAvisos({ grupo, toasts, onDismiss, rascunhos }: CaixaDeAvisosPro
       <ul className="lb-toastcaixa__rows lb-scroll">
         {toasts.map((toast) => (
           <li key={toast.id} className="lb-toastcaixa__row">
-            <span className="lb-toast__text">{toast.text}</span>
+            {toast.imagem === undefined ? (
+              <span className="lb-toast__text">{toast.text}</span>
+            ) : (
+              <span className="lb-toastcaixa__comimagem">
+                <ImagemDoAviso imagem={toast.imagem} />
+                <span className="lb-toast__text">{toast.text}</span>
+              </span>
+            )}
             {toast.detalhe !== undefined && <DetalheVivo ler={toast.detalhe} />}
             {/* Na linha, o botão de latão é o "Deixar todos" da caixa; aqui a
                 resposta esperada só ganha o contorno cheio. Caixa de uma linha

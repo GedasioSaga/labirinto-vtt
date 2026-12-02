@@ -19,6 +19,7 @@ import { fichaComMochila } from '../lib/mochila/juncao'
 import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
 import { moedasDe } from '../lib/troca'
 import { MochilaDoMestre, type DarAAliado } from './MochilaDoMestre'
+import { alvosDoDar } from '../lib/mochila/alvosDoDar'
 import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import { ehRecusa, mochilaComBalasDeVolta, mochilaComOPenteDevolvido, mochilaDesfeita, vagaQueSai } from '../lib/mochila/armaNaMochila'
 import { passarAoAliado } from '../lib/mochila/darAVarias'
@@ -365,9 +366,7 @@ function comOPenteDeVolta(change: AppliedItems | null, tokenId: string, item: Ca
  * vazia e guardada (A8, `passarAoAliado`).
  */
 function darAAliadoDe(personagemId: string): DarAAliado {
-  const alvos = personagensAtivos(useAdventureStore.getState())
-    .filter((candidato) => candidato.id !== personagemId)
-    .map((candidato) => ({ id: candidato.id, nome: candidato.nome || 'Sem nome' }))
+  const alvos = alvosDoDar(personagensAtivos(useAdventureStore.getState()), personagemId, useMapStore.getState().map.tokens)
   const dar: DarAAliado['dar'] = (vaga, alvoId, quantos) => {
     const aventura = useAdventureStore.getState()
     const agora = personagensAtivos(aventura)

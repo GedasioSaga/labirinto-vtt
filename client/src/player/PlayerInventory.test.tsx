@@ -300,7 +300,7 @@ describe('PlayerInventory', () => {
     render(personagens([JILL], ['jill'], []))
     act(() => vaga('Chave do Escudo').click())
     expect(botao('Dar item').disabled).toBe(true)
-    expect(detalhe()).toContain('Para dar, encoste a sua ficha na de um colega.')
+    expect(detalhe()).toContain('Para dar, encoste a sua ficha na de um colega ou de um NPC.')
   })
 
   /** Sem a pergunta "Sim/Não" (decisão 8 do mestre, 12/11/2026): tocar no colega já dá. */

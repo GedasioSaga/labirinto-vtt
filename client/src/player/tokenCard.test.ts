@@ -98,9 +98,10 @@ describe('giveChoiceFor ("Entregar item" no cartão, a mesma régua do item.give
   const mapa = (tokens: Token[]) => ({ ...createEmptyMap('m', '', 10, 10, GRID), tokens })
   const POCAO = { id: 'pocao', nome: 'Poção' }
 
-  it('NPC (ficha que não é de colega) não recebe: o mestre é quem mexe na mochila dele', () => {
+  // N1 da troca com NPC (pedido do dono de 02/12, revoga a "decisão 2"): o NPC encostado recebe, com o "Aceitar" do mestre.
+  it('NPC encostado recebe como o colega (o mestre aprova depois); ficha que sumiu não', () => {
     const tokens = [ficha('eu', 100, 100, { mochila: [POCAO] }), ficha('npc', 150, 100)]
-    expect(giveChoiceFor(mapa(tokens), ['eu'], [], 'npc')).toEqual({ kind: 'npc' })
+    expect(giveChoiceFor(mapa(tokens), ['eu'], [], 'npc')).toEqual({ kind: 'ready', items: [POCAO] })
     expect(giveChoiceFor(mapa(tokens), ['eu'], [], 'sumiu')).toEqual({ kind: 'npc' })
   })
 

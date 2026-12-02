@@ -123,6 +123,8 @@ export interface ToastMessage {
    * Ausente = só o aviso simples (sem extras) se funde, por tipo e texto.
    */
   chave?: string
+  /** TROCA COM NPC (N1, 02/12): a imagem do item do pedido (a referência da vaga, `useImagemDaMesa` resolve). Ausente = sem desenho. */
+  imagem?: string
 }
 
 /** Extras de `push`: botões, o que o × faz, o grupo, se ele abre a caixa sozinho, o campo de resposta, a urgência, a linha viva e a chave. */
@@ -135,6 +137,7 @@ export interface ToastExtras {
   urgente?: boolean
   detalhe?: () => string
   chave?: string
+  imagem?: string
 }
 
 /**
@@ -255,6 +258,7 @@ export const useToastStore = create<ToastState>()((set, get) => {
       if (extras.urgente === true) toast.urgente = true
       if (extras.detalhe !== undefined) toast.detalhe = extras.detalhe
       if (extras.chave !== undefined) toast.chave = extras.chave
+      if (extras.imagem !== undefined) toast.imagem = extras.imagem
       // Repetido: troca no lugar, com o id de antes e o prazo contando de novo.
       const repetido = avisoRepetido(get().toasts, toast)
       const id = repetido?.id ?? crypto.randomUUID()

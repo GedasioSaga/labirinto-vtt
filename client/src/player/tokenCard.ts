@@ -65,7 +65,8 @@ export type GiveChoice = { kind: 'ready'; items: CarriedItem[] } | { kind: 'empt
 
 export function giveChoiceFor(map: MapData, ownTokens: readonly string[], partyTokens: readonly string[], targetId: string): GiveChoice {
   const target = map.tokens.find((t) => t.id === targetId)
-  if (target === undefined || !partyTokens.includes(targetId)) return { kind: 'npc' }
+  // N1 da troca com NPC (02/12): o NPC também recebe, com o "Aceitar" do mestre (a conexão manda `troca.dar`).
+  if (target === undefined || ownTokens.includes(targetId)) return { kind: 'npc' }
   const touching = map.tokens.filter((t) => ownTokens.includes(t.id) && tokensTouch(t, target, map.grid))
   if (touching.length === 0) return { kind: 'far' }
   const items = touching.flatMap(carriedItemsOf)

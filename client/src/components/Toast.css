@@ -309,6 +309,22 @@
   padding: var(--lb-space-2) 0;
 }
 
+/* N1 da troca com NPC: o desenho do item ao lado da linha do pedido. */
+.lb-toastcaixa__comimagem {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+
+.lb-toastcaixa__img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--lb-color-line-divider);
+}
+
 .lb-toastcaixa__row + .lb-toastcaixa__row {
   border-top: 1px solid var(--lb-color-line-divider);
 }
