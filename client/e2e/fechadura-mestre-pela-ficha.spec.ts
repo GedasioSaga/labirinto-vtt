@@ -30,6 +30,9 @@ const PORTA = { x: 400, y: 225 }
 const LONGE = { x: 525, y: 225 }
 const ENCOSTADA = { x: 425, y: 225 }
 const MARCO = { x: 125, y: 225 }
+const AVISO_DE_ENCOSTAR = 'Encoste uma ficha na porta para tentar abrir.'
+/** O aviso ainda na tela: a torrada dispensada fica uns ms saindo (`.gr-sai`, inerte) antes de deixar o DOM. */
+const avisoNaTela = (mestre: Page): Locator => mestre.getByText(AVISO_DE_ENCOSTAR).and(mestre.locator(':not(.gr-sai *)'))
 
 function parede(id: string, y1: number, y2: number, door: Wall['door']): Wall {
   return { id, x1: 400, y1, x2: 400, y2, blocksLight: true, blocksMove: true, door }
@@ -157,7 +160,7 @@ test('o mestre encosta a ficha, dá dois cliques na porta trancada com fechadura
 
   // Sem ficha encostada, os dois cliques dizem o que fazer e a porta não abre.
   await mestre.mouse.dblclick(porta.x, porta.y)
-  await expect(mestre.getByText('Encoste uma ficha na porta para tentar abrir.').first(), 'sem ficha encostada, a tela deveria dizer o que fazer').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(AVISO_DE_ENCOSTAR).first(), 'sem ficha encostada, a tela deveria dizer o que fazer').toBeVisible({ timeout: ESPERA })
   await expect(mestre.getByRole('dialog', { name: /^Porta trancada/ })).toBeHidden()
 
   // Encosta o Vincent na porta e dá dois cliques nela: o minigame abre, jogado por ele.
@@ -167,6 +170,9 @@ test('o mestre encosta a ficha, dá dois cliques na porta trancada com fechadura
   await expect(moldura, 'dois cliques na porta trancada com fechadura, com a ficha encostada, deveriam abrir o minigame').toBeVisible({ timeout: ESPERA })
   await expect(moldura).toContainText('Vincent G.')
   await expect(moldura).toContainText('Lock pick · Fácil')
+  // O aviso de antes (02/12/2026): com o minigame aberto, "Encoste uma ficha..." não fica por cima da moldura.
+  // Leitura única, sem esperar: o aviso some sozinho em 4 s, e esperar por ele esconderia o defeito.
+  expect(await avisoNaTela(mestre).count(), 'com o minigame aberto, o aviso de encostar a ficha deveria sair').toBe(0)
   if (PRINTS !== '') await mestre.screenshot({ path: `${PRINTS}/mestre-1-minigame-pela-ficha-1280.png` })
 
   await abrirComOLockPick(mestre, moldura)
@@ -174,6 +180,7 @@ test('o mestre encosta a ficha, dá dois cliques na porta trancada com fechadura
   if (PRINTS !== '') await mestre.screenshot({ path: `${PRINTS}/mestre-2-a-porta-abriu-1280.png` })
   await moldura.getByRole('button', { name: 'Fechar' }).click()
   await expect(moldura).toBeHidden()
+  expect(await avisoNaTela(mestre).count(), 'fechar o minigame não deveria trazer o aviso de volta').toBe(0)
 
   // A tentativa foi de verdade: na ficha da porta, ela está aberta e destrancada.
   await mestre.mouse.click(porta.x, porta.y)

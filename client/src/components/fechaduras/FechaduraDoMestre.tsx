@@ -3,14 +3,14 @@ import { alargarDoAtributo, type AjudaDoAtributo } from '../../lib/fechaduras/at
 import type { Fechadura, JogadaNaFechadura } from '../../lib/fechaduras/tipos'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
-import { quemTentaNaPorta, tentarComAFicha } from '../../net/fechaduraDoMestre'
+import { quemTentaNaPorta, tentarComAFicha, TEXTO_SEM_FICHA_ENCOSTADA } from '../../net/fechaduraDoMestre'
 import { hostPlayerChanges } from '../../net/playerChanges'
 import { textoDaRecusaDoPuzzle } from '../../net/protocoloDoPuzzle'
 import { fichaDoBoneco } from '../../net/puzzleNoHost'
 import { fichaNaFechadura } from '../../player/fechadura/FechaduraDoJogador'
 import { hostWorldOf, useAdventureStore } from '../../stores/adventureStore'
 import { useFechaduraDoMestreStore } from '../../stores/fechaduraDoMestreStore'
-import { useMapStore } from '../../stores/mapStore'
+import { DOOR_COM_FECHADURA_TEXT, useMapStore } from '../../stores/mapStore'
 import { useRpgStore } from '../../stores/rpgStore'
 import { useTentativasNasFechadurasStore } from '../../stores/tentativasNasFechadurasStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -36,6 +36,18 @@ interface Tentativa {
 
 function sementeNova(): number {
   return Math.floor(Math.random() * 2 ** 31)
+}
+
+/**
+ * Os avisos que levam até a fechadura: o "Encoste uma ficha na porta" dos dois cliques sem ficha e o da ficha barrada
+ * pela porta (com o "Tentar abrir"). Com a moldura aberta eles já cumpriram o papel: saem da fila, em vez de ficar por
+ * cima do minigame até o prazo, e fechar a moldura não os traz de volta (pedido de 02/12/2026).
+ */
+const AVISOS_QUE_LEVAM_A_FECHADURA: readonly string[] = [TEXTO_SEM_FICHA_ENCOSTADA, DOOR_COM_FECHADURA_TEXT]
+
+function tirarOsAvisosDaFechadura(): void {
+  const { toasts, dismiss } = useToastStore.getState()
+  for (const aviso of toasts) if (AVISOS_QUE_LEVAM_A_FECHADURA.includes(aviso.text)) dismiss(aviso.id)
 }
 
 /** Os personagens e os atributos do sistema da aventura aberta (o mesmo mundo que a ponte do host lê). */
@@ -80,6 +92,7 @@ export function FechaduraDoMestre() {
       if (dados === null) return
       const { resposta } = tentarComAFicha({ ...dados, wallId, tokenId, jogada: null, agora: Date.now(), sorteio: 0.5, semFolegoAte: semFolego.current.get(`${tokenId}|${wallId}`) })
       const estado: EstadoDaMoldura = resposta.ok ? { fase: 'jogando' } : { fase: 'recusado', texto: textoDaRecusaDoPuzzle(resposta.motivo) }
+      tirarOsAvisosDaFechadura()
       setTentativa({ wallId, tokenId, nome: dados.token.name, fechadura: dados.fechadura, semente: sementeNova(), estado, aviso: null, ajuda: dados.ajuda, temAPeca: dados.temAPeca })
     },
     [comAFicha],
