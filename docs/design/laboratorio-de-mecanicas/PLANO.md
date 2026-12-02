@@ -3139,7 +3139,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     B10-robo, junto da L8a (c). Recorte para o plano de lá (`docs/design/balanceador-completo/PLANO.md`, B10): "com
     `SaltoDoGolpe.escolhe`, o robô pode mandar `saltos` no pedido (os candidatos de `opcoesDoSalto`); a linha `escolhe` da
     `COBERTURA_DO_SALTO` vira esse peso". Dono: `programador-frontend`, trilha Balanceador (não escrito lá por mim: arquivo
-    da outra trilha).
+    da outra trilha). **FEITO na B10b do balanceador (02/12, `979ed976f`; copiado para a B10 em `b90b23900`):** a Esperta
+    com o mapa manda os `saltos` que rendem mais que os do motor; caso `roboDoMapa.test.ts` (19).
 - **L8d FEITA (nº 15b da fila; 01/12/2026, `programador-frontend`, trilha Mecânicas): `ffcec2e5f` (o conserto, os testes,
   a cobertura e o caso de robô), `f7e1d441e` (a tela do jogador e as duas jornadas), `55e182fd3` (diagrama).**
   - **(b) Quem entra andando testa:** `zonaTestaQuemEntra` (`lib/batalha/zona.ts`: a armadilha ou uma pega COM teste) e o
@@ -3223,7 +3224,10 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     ms contra 19424 ms (1,023x). O resto é leitura com memória (`mecanicaDoCartao`) ou cartão sem requisito.
   - **Arena e site:** seguem Simples (`OPCOES_DE_HOJE`); só o (1) muda lá: o NPC deixa de usar a técnica cujo custo em vida
     o derrubaria.
-- **Ficou da L9 (com dono; nada cortado do pedido):**
+- **Ficou da L9 (com dono; nada cortado do pedido):** (02/12) copiados para a B10 do balanceador (`b90b23900`); na B10b:
+  **(d) FEITO (`76d475e5c`), (e) FEITO (`e88e552bf`), (f) FEITO EM PARTE (`fa88fcdd7`: o Escudo que sobra conta; quem o
+  inimigo mira segue aberto)**; (a), (b), (c) e a outra metade do (f) seguem com dono no "Ficou da B10b" do plano do
+  balanceador (etapa B10c).
   - (a) dono `programador-frontend`, B10 do balanceador: o preparo pelo acumulador só conhece a subida "ao usar a técnica
     X" (o golpe X vai na frente, ou a técnica de apoio "em si" X sai antes). As outras subidas (acerta, apanha, esquiva,
     derruba, começo da vez, gasta SP, gasta reação) o robô não prepara: as de golpe já sobem batendo; as do inimigo não
@@ -3323,7 +3327,9 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       rolagem: o jogador pela LAN pode ver o dano do crítico com x1,5 no botão. A tela que o host mostra está certa.
     - (e) mesmo dono, B10 do balanceador: a Esperta escolhe a resposta paga pela soma de dano, mas o peso do golpe no
       ranking (`golpeNosAlvos`) não soma a resposta (o host soma); e a resposta padrão que não cabe (a 1ª) faz a Simples
-      ter o golpe recusado e passar ao próximo, sem trocar de resposta.
+      ter o golpe recusado e passar ao próximo, sem trocar de resposta. **FEITO na B10b do balanceador (02/12,
+      `98c481423`):** a Esperta soma o "+N" da resposta no peso; a Simples manda a 1ª que paga; casos `roboDaL10.test.ts`
+      (e1) e (e2).
     - (f) a condição com crítico (campos novos na Marca e no Ataca com) lida por um app de antes fica torta (o leitor
       recusa chave que não conhece); conferir na publicação se a condição tem versão própria a subir.
 
