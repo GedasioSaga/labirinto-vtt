@@ -32,7 +32,8 @@ test('Kael muda a Armadura Viva no editor e, na Arena, as Armaduras nascem, desv
 
   // O livro: Jogadores › Kael › Abrir ficha › Editar › Armadura Viva no editor.
   await page.getByRole('tab', { name: 'Jogadores' }).click()
-  await page.getByRole('list', { name: 'Fichas de jogador' }).getByRole('listitem').filter({ hasText: 'Kael' }).getByRole('button', { name: 'Abrir ficha' }).click()
+  // O nome exato: desde o Kael de Pedra (L5c, 65778740d) o "hasText: 'Kael'" achava as duas fichas (F2, 02/12/2026).
+  await page.getByRole('list', { name: 'Fichas de jogador' }).getByRole('listitem').filter({ has: page.getByText('Kael', { exact: true }) }).getByRole('button', { name: 'Abrir ficha' }).click()
   const ficha = page.getByRole('dialog', { name: 'Kael' })
   await ficha.getByRole('button', { name: 'Editar' }).click()
   await ficha.getByRole('button', { name: 'Abrir Armadura Viva no editor' }).click()
