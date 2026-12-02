@@ -1432,6 +1432,51 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   - Para cada um: caso de robô visto vermelho, linha na cobertura (`lib/treino/coberturaDoRobo.ts`) e o guarda
     `lutaAutomatica.igual` sem mudar hash antigo (hash novo só com o porquê e o commit culpado).
 
+#### B10b, o que o laboratório mandou: FEITA EM PARTE (02/12; não publicada; `b90b23900`, `979ed976f`, `98c481423`, `e88e552bf`, `76d475e5c`, `fa88fcdd7`)
+
+- **L8c (d) FEITO (`979ed976f`):** na Esperta com o mapa, o golpe de "quem usa escolhe" leva no pedido os `saltos` que
+  rendem mais que os do motor (`saltosQueRendem` em `lib/treino/roboDoTerreno.ts`: anda por todas as cadeias que a mira
+  aceitaria, `opcoesDoSalto`; mais inimigos derrubados, depois mais dano que conta pelo peso da Esperta). Rende igual: vai sem
+  `saltos`, como antes (o (12b) segue igual). Linha: `COBERTURA_DO_SALTO.escolhe` = `pelaOpcao('estrategia')`. Caso
+  `roboDoMapa.test.ts` (19), vermelho antes: `AssertionError: expected [ undefined, false ] to deeply equal [ [
+  'treino_tok_b3' ], true ]`.
+- **L10 (e) FEITO (`98c481423`):** (e1) a Esperta soma no peso de cada alvo o "+N" das respostas que manda
+  (`somaDasRespostas`, como o host) e lê o tipo delas (`golpeNosLutadores`); (e2) a Simples manda a 1ª resposta que paga
+  (`respostasQueCabem`), não a 1ª que o host recusava. Linhas: `COBERTURA_DA_RESPOSTA.custo` = SEMPRE, `.dano` =
+  `pelaOpcao('estrategia')`. Casos `roboDaL10.test.ts` (e1) e (e2), vermelhos antes: (e1) `AssertionError: expected [ …(2) ]
+  to deeply equal [ …(2) ]` (a Rajada no lugar do Pacto); (e2) `AssertionError: expected [ null, 35 ] to deeply equal [ [ …(2)
+  ], 25 ]`.
+- **L9 (e) FEITO (`e88e552bf`):** a Esperta lê os requisitos para usar como o menu os apaga (`barradoNoMenu`:
+  `motivoDosRequisitosNoMenu` com os selos de quem usa no retrato); o golpe barrado vai depois dos que saem e não conta no
+  abate. Linha nova: `COBERTURA_DAS_LEITURAS_DA_ESPERTA.requisitosNoMenu`. Caso `roboEsperto.l9.test.ts` B10b (e), vermelho
+  antes: `AssertionError: expected [ 300, 85 ] to deeply equal [ 290, 90 ]`.
+- **L9 (d) FEITO (`76d475e5c`):** `soPoeNegativaNoInimigo` lê cada selo como a store o põe (`seloDaPeca` e
+  `pedidoComACondicao`): a criada na técnica positiva sem natureza não vira Debuff. Linha:
+  `leiturasDaEsperta.condicaoComoAStorePoe`. Caso B10b (d), vermelho antes: `AssertionError: expected [ [ +0 ], [ null, …(1)
+  ] ] to deeply equal [ [ +0 ], [ …(2) ] ]`.
+- **L9 (f) FEITO EM PARTE (`fa88fcdd7`):** o Escudo que sobra conta (`semEscudo` com o `quanto` da técnica: abaixo do que
+  ela dá é "sem Escudo"). Linha: `leiturasDaEsperta.escudoQueSobra`. Caso B10b (f), vermelho antes: `AssertionError:
+  expected false to be true`.
+- Guarda `lutaAutomatica.igual`: verde depois de cada parte, nenhum hash mudou (nenhuma persona tem salto que escolhe,
+  resposta com preço ou "+N", requisito que falta, condição criada positiva sem natureza, nem aliado com pouco Escudo).
+
+##### Ficou da B10b (dono `programador-frontend`, trilha Balanceador, etapa B10c; nada cortado)
+
+- (a) **L9 (a)**, o preparo pelas outras subidas do acumulador (acerta, apanha, esquiva, derruba, começo da vez, gasta SP,
+  gasta reação): não feito. Recomendação do Claude: só "gasta SP" e "gasta reação" dependem de quem usa e valem um preparo;
+  as de golpe já sobem batendo e as do inimigo não dependem dele. Caso de robô e linha em `leiturasDaEsperta` juntos.
+- (b) **L9 (b)**, a postura (golpe no inimigo com o selo "em quem usa") que liberaria o golpe barrado: não feita.
+  `pedidosQueLiberam` só olha a técnica de apoio "em si"; o rumo é aceitar também o golpe cujo selo vai `em: 'quemUsa'`
+  com o nome pedido, posto na frente como o `comOQueSobeNaFrente`.
+- (c) **L9 (c)**, o "paga vida" dentro de um "Um destes" e o `custoDoMaximo`: não feito nem conferido. Rumo: no "Um
+  destes" em que toda opção paga vida, somar a menor em `hpQueATecnicaCusta`; conferir se a leitura do menu já põe o "% do
+  máximo" no `custo`.
+- (d) **L9 (f), a outra metade:** o Escudo ainda vai do mais ferido ao menos, sem olhar quem o inimigo mira de fato.
+- (e) **Do (19):** o 1º alvo pelos saltos (`alvoPelosSaltos`) ainda soma o salto do motor (o mais perto), não o escolhido;
+  e o valor dos saltos sem "escolhe" segue o dano cru ("Ficou da B10-robô" (d)).
+- (f) Não verificado: a tela "O que ficou de fora" com a linha `escolhe` agora "robô" (só o teste do inventário); a Arena e o
+  site, onde a Simples agora troca a resposta de preço que não cabe (o NPC do mestre também: é a mesma Simples).
+
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
 Feito só a parte do robô e da tela. A publicação continua para quando o dono pedir (ver "Fica para a publicação").
