@@ -13,7 +13,7 @@ import {
 } from '../../../lib/condicoesProprias'
 import type { CondicaoPropria } from '../../../types/map'
 import { Segmentos } from '../../batalha/editor/pecas/controlesDaPeca'
-import { andarPelosRadios } from '../../grimorio/comum'
+import { andarPelosRadios } from '../../../lib/primitivosDaTela'
 import { PastilhaDeCondicao } from '../../PastilhaDeCondicao'
 import { SeletorDeDesenho } from '../icones/SeletorDeDesenho'
 import './pecas/estilo'
