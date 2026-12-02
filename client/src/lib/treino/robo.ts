@@ -465,7 +465,17 @@ function papelDaTecnica(tecnica: TecnicaNoMenu, esperta = false): PapelDaTecnica
  */
 function soPoeNegativaNoInimigo(pecas: MecanicaV1 | null): boolean {
   if (pecas === null || pecas.alvo.quem === 'si' || pecas.alvo.quem === 'aliados' || pecas.efeitos.length === 0) return false
-  return pecas.efeitos.every((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && efeito.lado !== 'aliados' && seloNegativo(pedidoComACondicao(seloDaPeca(efeito), [], null)))
+  return pecas.efeitos.every((efeito) => efeito.tipo === 'selo' && efeito.em === undefined && efeito.lado !== 'aliados' && seloNegativo(seloComoAStorePoe(seloDaPeca(efeito))))
+}
+
+/**
+ * B10b (L9 (d)): o selo como a limpeza o lê, depois da condição resolvida (`pedidoComACondicao`): o nome, a natureza e a
+ * regra congelada. A variação do pedido (`ajuste`, a escolha da técnica) já virou regra aqui e não é o `ajuste` do selo da
+ * mesa (o de "ajuste de número"), então não vai.
+ */
+function seloComoAStorePoe(pedido: SeloDoGolpe): Parameters<typeof seloNegativo>[0] {
+  const posto = pedidoComACondicao(pedido, [], null)
+  return { nome: posto.nome, ...(posto.natureza === undefined ? {} : { natureza: posto.natureza }), ...(posto.regras === undefined ? {} : { regras: posto.regras }), ...(posto.semRegra === undefined ? {} : { semRegra: posto.semRegra }) }
 }
 
 /** B9b (EMQ): o dissipar puro: só tira condições, e tira no inimigo (sem a cura, que pegaria nele também). */
