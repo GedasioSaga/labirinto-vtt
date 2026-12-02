@@ -50,7 +50,8 @@ import type { TipoDoGolpe } from '../condicoes/modelo'
 import { recursoDeVida, recursoDoCusto, recursoDoEscudo, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
-import { nomesDosSelos } from '../batalha/requisitos/montar'
+import { nomesDosSelos, retratoDoDono } from '../batalha/requisitos/montar'
+import { motivoDosRequisitosNoMenu } from '../batalha/requisitos/portao'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { escolhasDoRobo, reacaoQueORoboUsa, type QuemReage } from './roboDaReacao'
@@ -585,6 +586,11 @@ interface GolpeCandidato {
    * (d)): `escolhe` = "quem usa escolhe para quem salta" (a Esperta manda os `saltos` que rendem, `pedidoComOsSaltos`).
    */
   salta?: { fracao: number; casas: number; saltos: number; escolhe?: true }
+  /**
+   * B10b ("Ficou da L9" (e)), a Esperta: um requisito para usar falta agora, como o menu o apaga (`barradoNoMenu`). Fica na
+   * lista (o preparo da L9 o procura), mas depois dos que saem, e não conta no abate.
+   */
+  barrado?: true
 }
 
 /** O Atacar com a arma (`null` = sem arma, a Força); `null` = a conta não lê o dano dela. */
@@ -796,7 +802,8 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
       const daVez = !cartaoMontado(tecnica.cartao) ? undefined : esperta ? respostasDeMaisDano(tecnica.cartao, tem, spDaTecnicaDoRobo(tecnica)) : respostasQueCabem(tecnica.cartao, tem, spDaTecnicaDoRobo(tecnica))
       const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir, daVez)
       const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
-      if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId, ...noMapaDaTecnica(vez, tecnica, arma, alvo, pedidoCom) })
+      const barrado: { barrado?: true } = esperta && barradoNoMenu(vez, tecnica.cartao) ? { barrado: true } : {}
+      if (golpe !== null) lista.push({ ...golpe, cartaoId: tecnica.cartao.id, armaId, ...noMapaDaTecnica(vez, tecnica, arma, alvo, pedidoCom), ...barrado })
     }
   }
   // B5 (`consumiveis`): o item de dano é golpe candidato como a técnica (sem arma: o host lê o dano das peças dele).
@@ -898,10 +905,22 @@ function ehOSugerido(golpe: GolpeCandidato, sugestao: SugestaoDoNpc): boolean {
  */
 function golpesNoAlvo(vez: VezDoRobo, alvo: Lutador, sugestao: SugestaoDoNpc, crus: GolpeCandidato[] = candidatosNoAlvo(vez, alvo)): GolpeCandidato[] {
   const { mapa } = vez
-  if (mapa === null) return emOrdem(crus, sugestao)
   // B7: com o mapa, só o que sai da casa de agora (a área já na colocação dela).
-  const fichas = fichasDaVez(vez, mapa)
-  return emOrdem(crus.flatMap((golpe) => golpeDaqui(vez, golpe, fichas) ?? []), sugestao)
+  const fichas = mapa === null ? null : fichasDaVez(vez, mapa)
+  const ordem = fichas === null ? emOrdem(crus, sugestao) : emOrdem(crus.flatMap((golpe) => golpeDaqui(vez, golpe, fichas) ?? []), sugestao)
+  // B10b ("Ficou da L9" (e)): o barrado por requisito (só a Esperta o marca) vai depois dos que saem, na mesma ordem.
+  return [...ordem.filter((golpe) => golpe.barrado !== true), ...ordem.filter((golpe) => golpe.barrado === true)]
+}
+
+/**
+ * B10b ("Ficou da L9" (e) do laboratório), a Esperta: o cartão tem um requisito para usar que falta agora, lido como o menu
+ * do jogador o apaga (`motivoDosRequisitosNoMenu`: só o que FALTA; o que pergunta ou não se sabe segue), com os selos de
+ * quem usa no retrato. O host confere tudo de novo ao lançar.
+ */
+function barradoNoMenu(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolean {
+  if (cartao.requisitos === undefined) return false
+  const quemUsa = { ...retratoDoDono(vez.personagem, vez.sistema, vez.combate, nomesDosSelos(vez.turnos.selos, vez.carta.tokenId)), tokenId: vez.carta.tokenId }
+  return motivoDosRequisitosNoMenu(cartao.requisitos, 'usar', { quemUsa }) !== null
 }
 
 /** Os golpes possíveis no alvo, sem ordem e sem olhar o mapa (o Atacar com cada arma, as técnicas e os itens de dano). */
@@ -1537,7 +1556,9 @@ function abateDaVez(vez: VezDoRobo, sugestao: SugestaoDoNpc): AbateDaVez | undef
     const crus = candidatosNoAlvo(vez, quem)
     return { quem, crus, golpes: golpesNoAlvo(vez, quem, sugestao, crus) }
   })
-  return alvoDoAbate(vistos.map((visto) => ({ quem: visto, falta: quantoFaltaParaCair(visto.quem.copia, vez.sistema), melhorGolpe: visto.golpes[0]?.dano ?? 0, ameaca: golpeMaisForteDaFicha(visto.quem.copia) })))
+  // B10b ("Ficou da L9" (e)): o golpe barrado por requisito não derruba ninguém agora.
+  const melhorQueSai = (visto: AbateDaVez): number => visto.golpes.find((golpe) => golpe.barrado !== true)?.dano ?? 0
+  return alvoDoAbate(vistos.map((visto) => ({ quem: visto, falta: quantoFaltaParaCair(visto.quem.copia, vez.sistema), melhorGolpe: melhorQueSai(visto), ameaca: golpeMaisForteDaFicha(visto.quem.copia) })))
 }
 
 /** `golpesDoRobo` com o andar da vez (B7): os golpes são os que saem da casa de agora; o andar, para onde ir antes. */

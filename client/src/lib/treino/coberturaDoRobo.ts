@@ -490,6 +490,21 @@ export const COBERTURA_DA_RESPOSTA = {
 } satisfies Record<keyof Pick<RespostaDaPeca, 'custo' | 'dano'>, Cobertura>
 
 /**
+ * B10b do balanceador (o que o laboratório mandou, "Ficou da L9" do plano do laboratório): as leituras da ficha que a
+ * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
+ * a linha diz se o robô as olha ao escolher.
+ */
+export type LeituraDaEsperta = 'requisitosNoMenu'
+
+export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
+  /**
+   * L9 (e): o requisito para usar que falta agora (como o menu do jogador o apaga, `barradoNoMenu` em robo.ts): o golpe
+   * barrado vai depois dos que saem e não conta no abate. O caso: `roboEsperto.l9.test.ts`, B10b (e).
+   */
+  requisitosNoMenu: pelaOpcao('estrategia'),
+} satisfies Record<LeituraDaEsperta, Cobertura>
+
+/**
  * L3 do laboratório (GUA): a guarda da peça Dano e cura (os números de sempre estão em `danoCura`, acima). O motor manda a
  * parte do dano para quem pôs; o robô põe a condição com a guarda num colega, nunca nele (`ajudas` em `robo.ts`), pela opção
  * `apoio`. O caso: o Bastião guarda a Clériga contra 2 Marinheiros (`lib/treino/roboDaGuarda.test.ts`).
@@ -1005,6 +1020,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoAtaque: COBERTURA_DAS_OPCOES_DO_ATAQUE,
   criticoDaMarca: COBERTURA_DO_CRITICO_DA_MARCA,
   resposta: COBERTURA_DA_RESPOSTA,
+  leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
   opcoesDoAgarra: COBERTURA_DAS_OPCOES_DO_AGARRA,

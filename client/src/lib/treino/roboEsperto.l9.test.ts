@@ -22,8 +22,12 @@ import { OPCOES_DO_BALANCEADOR, type EstrategiaDoRobo, type OpcoesDoRobo } from 
 import { tecnicasNoMenu } from '../batalha/acoes'
 import { PULOS_DO_ROBO } from './coberturaDoRobo'
 import { motivoDoPulo } from './robo'
+import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
+import type { EscolhaDaVaga } from './mesaEmMemoria'
 
 const SEMENTE = 9
+/** Passos de sobra para a 1ª vez de alguém e o golpe dela se resolver. */
+const PASSOS_MAX = 400
 const opcoesCom = (estrategia: EstrategiaDoRobo): OpcoesDoRobo => ({ ...OPCOES_DO_BALANCEADOR, mapa: false, estrategia })
 
 /** A ficha com as técnicas dadas. */
@@ -90,5 +94,40 @@ describe('L9: o robô esperto, o que falta', () => {
     const [mirarAntes = 0, certeiroDepois = 0] = usosPorNome(rosa(40), 'esperta', ['Mirar', 'Tiro Certeiro'])
     // Com o Tiro de 60 (100 < 2x 60), bater vale mais que mirar: nem o Mirar nem o Tiro Certeiro saem.
     expect([ritualNaEsperta > 0, mirarAntes > 0, certeiroDepois > 0, usosPorNome(rosa(60), 'esperta', ['Mirar', 'Tiro Certeiro'])]).toEqual([true, true, true, [0, 0]])
+  })
+})
+
+/** A vida de agora de `nome` na luta. */
+function vidaNaLuta(luta: ReturnType<typeof comecarLuta>, nome: string): number | null {
+  const copia = luta.mesa().personagens().find((personagem) => personagem.nome === nome)
+  const recurso = recursoDeVida(SISTEMA_DO_TESTE)
+  return copia === undefined || recurso === null ? null : (vidaDoPersonagem(copia, recurso)?.atual ?? null)
+}
+
+/** Anda a luta até o 1º golpe aceito de `tokenId` se resolver. */
+function ateOPrimeiroGolpe(luta: ReturnType<typeof comecarLuta>, tokenId: string): void {
+  for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null; passos++) {
+    const passo = luta.passo()
+    if (passo === null) return
+    if (passo.tipo === 'agir' && passo.tokenId === tokenId) break
+  }
+  for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
+}
+
+describe('B10b (o que o laboratório mandou): "Ficou da L9"', () => {
+  it('(e) o golpe barrado por requisito não conta no abate: a Esperta bate no Ferido (o sugerido), não no Robusto que só o barrado derrubaria', () => {
+    // O Golpe Final (100) pede a condição "Fúria" em si, que a Feiticeira não tem e nada lhe dá; o Toque (10) sai sempre.
+    const final = (dono: Personagem): CartaoDaFicha => comRequisito(golpeDe('Golpe Final', 100)(dono), { tipo: 'selo', nome: 'Fúria' })
+    const quem = comTecnicas(ficha('Feiticeira', { forca: 1, agilidade: 90 }, { hp: 500, sp: 100, escudo: 0 }, {}), (dono) => [final(dono), golpeDe('Toque', 10)(dono)])
+    const ferido = ficha('Ferido', { forca: 1, agilidade: 1 }, { hp: 1000, sp: 0, escudo: 0 }, {})
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: quem, lado: 'a' },
+      { ficha: { ...ferido, recursos: { ...ferido.recursos, hp: 300 } }, lado: 'b' },
+      { ficha: ficha('Robusto', { forca: 1, agilidade: 1 }, { hp: 90, sp: 0, escudo: 0 }, {}), lado: 'b' },
+    ]
+    const luta = comecarLuta({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: opcoesCom('esperta') })
+    ateOPrimeiroGolpe(luta, 'treino_tok_a1')
+    const ferida = vidaNaLuta(luta, 'Ferido')
+    expect([ferida !== null && ferida < 300, vidaNaLuta(luta, 'Robusto')]).toEqual([true, 90])
   })
 })
