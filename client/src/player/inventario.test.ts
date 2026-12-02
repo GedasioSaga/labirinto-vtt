@@ -169,13 +169,15 @@ describe('itemGlyph: o desenho da vaga sai do nome', () => {
 })
 
 describe('grade de 4 colunas', () => {
-  it('vagas vazias completam a fileira e a grade nunca tem menos de 8', () => {
+  // A mochila do jogador tem 16 vagas desde a E5a dos itens (92dddb9e3, 26/11/2026, docs/design/itens-rework/PLANO.md:
+  // "grade de 16 vagas"); o teste ainda dizia 8, o mínimo de antes.
+  it('vagas vazias completam a fileira e a grade nunca tem menos de 16', () => {
     expect(INVENTORY_COLUMNS).toBe(4)
-    expect(INVENTORY_MIN_SLOTS).toBe(8)
-    expect(emptySlotCount(0)).toBe(8)
-    expect(emptySlotCount(3)).toBe(5)
-    expect(emptySlotCount(8)).toBe(0)
-    expect(emptySlotCount(9)).toBe(3)
+    expect(INVENTORY_MIN_SLOTS).toBe(16)
+    expect(emptySlotCount(0)).toBe(16)
+    expect(emptySlotCount(3)).toBe(13)
+    expect(emptySlotCount(16)).toBe(0)
+    expect(emptySlotCount(17)).toBe(3)
   })
 
   it('setas andam de vaga em vaga; sem vaga embaixo, fica onde está', () => {

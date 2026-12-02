@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, Graphics, Text } from 'pixi.js'
+import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from './PlayerPanel'
@@ -76,8 +77,14 @@ function mundo(): Container {
   return world
 }
 
+/**
+ * A camada das fichas contada da ponta do mundo pela ordem das faixas: as que vêm depois dela (o selo das portas das
+ * FECHADURAS G3b, 7b03d9d8c, e o Judge da BATALHA F3) ficam por cima. Antes era `at(-2)` fixo, e o selo o quebrou.
+ */
+const FICHAS_DA_PONTA = FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === 'tokens') - FAIXAS_JOGADOR.length
+
 function camadaDasFichas(): Container {
-  const camada = mundo().children.at(-2) // a última faixa é a do Judge (BATALHA F3), por cima das fichas
+  const camada = mundo().children.at(FICHAS_DA_PONTA)
   if (!(camada instanceof Container)) throw new Error('a PlayerView não montou a camada das fichas')
   return camada
 }

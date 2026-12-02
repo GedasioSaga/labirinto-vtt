@@ -145,8 +145,8 @@ describe('PlayerInventory', () => {
     expect(vaga('Moedas: 15').textContent).toContain('15')
     expect(vaga('Erva verde, 2 unidades').textContent).toContain('2')
     expect(vaga('Chave do Escudo').querySelector('.pp-inv__qtd')).toBeNull()
-    // Três vagas cheias numa grade de 8: cinco vazias, só de enfeite.
-    expect(d.querySelectorAll('.pp-inv__vazia')).toHaveLength(5)
+    // Três vagas cheias numa grade de 16 (VAGAS_DA_MOCHILA, E5a em 92dddb9e3; era 8): treze vazias, só de enfeite.
+    expect(d.querySelectorAll('.pp-inv__vazia')).toHaveLength(13)
     d.querySelectorAll('.pp-inv__vazia').forEach((vazia) => expect(vazia.closest('[aria-hidden="true"]')).not.toBeNull())
   })
 
@@ -507,7 +507,8 @@ describe('PlayerInventory', () => {
   it('sem nada: só vagas vazias, o convite, e o foco no Fechar', () => {
     render(personagens([ficha('jill', 'Jill', 100)], ['jill']))
     expect(dialogo().querySelector('[role="grid"]')).toBeNull()
-    expect(dialogo().querySelectorAll('.pp-inv__vazia')).toHaveLength(8)
+    // A grade nunca tem menos que as 16 vagas da mochila (VAGAS_DA_MOCHILA, E5a em 92dddb9e3; era 8).
+    expect(dialogo().querySelectorAll('.pp-inv__vazia')).toHaveLength(16)
     expect(dialogo().textContent).toContain('Nada na mochila. Itens que você pegar no mapa aparecem aqui.')
     expect(document.activeElement).toBe(botao('Fechar'))
   })

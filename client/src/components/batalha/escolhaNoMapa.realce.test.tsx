@@ -38,6 +38,15 @@ vi.mock('pixi.js', async (importOriginal) => {
   return { ...pixi, Application: ApplicationSemGpu, Text: TextSemMedida }
 })
 
+/**
+ * Sem GPU não há quadro para esperar: a espera da abertura do editor (`esperarAGpuSossegar`, e71ef058d, 01/12/2026)
+ * só resolve no teto de 2 s no jsdom, e o `vi.waitFor` desiste em 1 s. Aqui ela resolve na hora; o resto do módulo é o real.
+ */
+vi.mock('../../pixi/aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../pixi/aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
 const URSO: Token = { id: 'tok_urso', characterId: null, name: 'Urso de Teste', x: 200, y: 200, size: 1, image: null, npc: true }
 const CAPITA: Token = { id: 'tok_capita', characterId: null, name: 'Capitã de Teste', x: 400, y: 200, size: 1, image: null }
 
