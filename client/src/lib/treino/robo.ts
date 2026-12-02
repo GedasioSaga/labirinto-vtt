@@ -1001,7 +1001,7 @@ function curaPeloRecurso(limpeza: LimpezaAMao): boolean {
 function alvosPeloRecurso(vez: VezDoRobo, limpeza: LimpezaAMao, quanto: number | null): Lutador[] {
   const naoDevolve = quanto !== null && quanto <= 0
   if (limpeza.recurso === 'sp') return naoDevolve ? [] : vez.aliados.filter((aliado) => spNaoPagaOMelhor(vez, aliado))
-  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema))
+  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema, quanto))
   return vez.aliados.filter((aliado) => selosQueALimpezaTira(vez.turnos.selos, aliado.vaga.tokenId, limpeza.tira).some((selo) => seloNegativo(selo)))
 }
 
@@ -1041,11 +1041,14 @@ function spDoMelhorGolpeDasPecas(personagem: Personagem): number {
   return custo
 }
 
-/** L9 (ROB): a ficha está sem Escudo de pé (o sistema sem Escudo: não). */
-function semEscudo(personagem: Personagem, sistema: SistemaDeRpg): boolean {
+/**
+ * L9 (ROB): a ficha está sem Escudo de pé (o sistema sem Escudo: não). B10b ("Ficou da L9" (f)): o que sobra conta, então
+ * o Escudo abaixo do que a técnica dá (`quanto`) também é "sem Escudo" (1 de Escudo não segura o golpe); sem `quanto`, só o 0.
+ */
+function semEscudo(personagem: Personagem, sistema: SistemaDeRpg, quanto: number | null): boolean {
   const recurso = recursoDoEscudo(sistema)
   const escudo = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
-  return escudo !== null && escudo.atual <= 0
+  return escudo !== null && (escudo.atual <= 0 || (quanto !== null && escudo.atual < quanto))
 }
 
 /**

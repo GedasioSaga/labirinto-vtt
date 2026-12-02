@@ -144,4 +144,16 @@ describe('B10b (o que o laboratório mandou): "Ficou da L9"', () => {
     const pulos = noMenu === undefined ? [] : [motivoDoPulo(noMenu, quem, SISTEMA_DO_TESTE, true), motivoDoPulo(noMenu, quem, SISTEMA_DO_TESTE, false)]
     expect([usosPorNome(quem, 'esperta', ['Bênção Torta']), pulos]).toEqual([[0], [PULOS_DO_ROBO.semPapel, PULOS_DO_ROBO.semPapel]])
   })
+
+  it('(f) o Escudo que sobra conta: o aliado com 1 de Escudo recebe a Barreira de 40 (1 de Escudo não é "com Escudo")', () => {
+    const barreira = (dono: Personagem): CartaoDaFicha =>
+      tecnica('Barreira', dono, (cura): MecanicaV1 => ({ ...cura, custos: [], limite: {}, alvo: { quem: 'aliados', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'cura', recurso: 'escudo', quanto: { fixo: 40 }, emQuem: 'alvo' }] }), 'cura')
+    const clériga = comTecnicas(ficha('Clériga', { espirito: 60, agilidade: 90 }, { hp: 450, sp: 100, escudo: 100 }, {}), (dono) => [barreira(dono), golpeDe('Toque', 5)(dono)])
+    const fino = ficha('Escudo Fino', { forca: 1, agilidade: 1 }, { hp: 450, sp: 0, escudo: 1 }, {})
+    const pedido: PedidoDeLuta = { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: clériga, lado: 'a' }, { ficha: fino, lado: 'a' }, { ficha: boneco(), lado: 'b' }]), semente: SEMENTE, opcoes: opcoesCom('esperta') }
+    const luta = comecarLuta(pedido)
+    const vaga = luta.mesa().vagas().find((uma) => luta.mesa().personagens().find((personagem) => personagem.id === uma.personagemId)?.nome === 'Clériga')
+    const usos = lutaContada(pedido).contadores.find((contador) => contador.vaga === vaga?.id)?.usos ?? {}
+    expect((usos[clériga.abas.habilidades?.find((cartao) => cartao.nome === 'Barreira')?.id ?? '?'] ?? 0) > 0).toBe(true)
+  })
 })

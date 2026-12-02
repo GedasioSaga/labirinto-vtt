@@ -494,7 +494,7 @@ export const COBERTURA_DA_RESPOSTA = {
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
  */
-export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe'
+export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -508,6 +508,12 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * B10b (d).
    */
   condicaoComoAStorePoe: pelaOpcao('estrategia'),
+  /**
+   * L9 (f): a cura pelo recurso Escudo vai no aliado com o Escudo abaixo do que ela dá (`semEscudo` com o `quanto`), não só
+   * no de 0 (1 de Escudo contava como "com Escudo"). Quem o inimigo mira de fato segue fora (B10b, plano). O caso:
+   * `roboEsperto.l9.test.ts`, B10b (f).
+   */
+  escudoQueSobra: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
