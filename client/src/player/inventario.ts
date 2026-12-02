@@ -41,11 +41,39 @@ export function inventoryCondition(token: Pick<Token, 'health'>): InventoryCondi
 }
 
 /** O desenho da vaga. O nome manda; o desenho só ajuda a achar de relance. */
-export type ItemGlyph = 'moedas' | 'chave' | 'papel' | 'erva' | 'frasco' | 'arma' | 'pistola' | 'bala' | 'item'
+export type ItemGlyph =
+  | 'moedas'
+  | 'chave'
+  | 'papel'
+  | 'erva'
+  | 'frasco'
+  | 'arma'
+  | 'pistola'
+  | 'bala'
+  | 'tocha'
+  | 'lampiao'
+  | 'vela'
+  | 'barra'
+  | 'joia'
+  | 'moeda'
+  | 'armadura'
+  | 'item'
 
-/** Palavras que puxam cada desenho, sem acento e em minúsculas. A ordem decide o empate. */
+/**
+ * Palavras que puxam cada desenho, sem acento e em minúsculas. A ordem decide o empate: a armadura vem antes
+ * da arma ("armadura" começa com "arma"). Luz, valor e armadura (01/12/2026, Comigo em grade): sem o nome à
+ * vista, a tocha e a barra de ouro não podem ser a mesma caixa.
+ */
 const GLYPH_WORDS: readonly (readonly [ItemGlyph, RegExp])[] = [
-  ['chave', /\b(chave|gazua|cartao de acesso)/],
+  ['chave', /\b(chave|gazua|lock ?pick|cartao de acesso)/],
+  ['tocha', /\b(tocha|archote|facho)/],
+  ['lampiao', /\b(lampiao|lanterna|lamparina|candeeiro|luminaria)/],
+  ['vela', /\b(vela|candelabro|castical)/],
+  // Palavra inteira: "barraca" não é barra de ouro.
+  ['barra', /\b(barras?|lingotes?|pepitas?)\b/],
+  ['joia', /\b(joia|gema|anel|colar|brinco|bracelete|pingente|diamante|rubi|esmeralda|safira|perola|cristal|tesouro|coroa|calice|idolo)/],
+  ['moeda', /\b(moeda|dobrao|berry|berries)/],
+  ['armadura', /\b(armadura|escudo|elmo|capacete|colete|cota de malha|couraca|peitoral|manopla|grevas)/],
   ['papel', /\b(carta|bilhete|mapa|nota|diario|livro|pagina|pergaminho|documento|jornal|recado|foto|relatorio)/],
   ['erva', /\b(erva|planta|flor|raiz|cogumelo|folha|musgo|semente)/],
   ['frasco', /\b(poca|frasco|remedio|elixir|antidoto|tonico|garrafa|spray|curativo|bandagem|atadura|ampola|seringa|kit)/],
@@ -136,8 +164,30 @@ function slotDaVaga(item: CarriedItem, chave: string): InventorySlot {
   return slot
 }
 
+/**
+ * Sem palavra no nome, a categoria do Acervo (a lista padrão, `CATEGORIAS_PADRAO`) ainda diz o desenho; e o item
+ * que ilumina, sem nome de luz, é um lampião. Só o que sobra disso é a caixa.
+ */
+const GLYPH_DA_CATEGORIA: ReadonlyMap<string, ItemGlyph> = new Map([
+  ['arma', 'arma'],
+  ['armadura', 'armadura'],
+  ['municao', 'bala'],
+  ['chave', 'chave'],
+  ['tesouro', 'joia'],
+  ['fruta', 'erva'],
+  ['consumivel', 'frasco'],
+])
+
+/** O desenho pelo nome; sem palavra conhecida, pela luz e pela categoria. */
+function glyphDoNome(item: Pick<CarriedItem, 'nome' | 'categoria' | 'luz'>): ItemGlyph {
+  const pelo = itemGlyph(item.nome)
+  if (pelo !== 'item') return pelo
+  if (item.luz !== undefined) return 'lampiao'
+  return GLYPH_DA_CATEGORIA.get(plain(item.categoria ?? '')) ?? 'item'
+}
+
 /** O desenho pelo tipo, quando a vaga o tem; senão, pelo nome, como sempre. */
-function glyphDaVaga(item: Pick<CarriedItem, 'nome' | 'tipo'>): ItemGlyph {
+function glyphDaVaga(item: Pick<CarriedItem, 'nome' | 'tipo' | 'categoria' | 'luz'>): ItemGlyph {
   switch (item.tipo) {
     case 'corpo':
     case 'hibrida':
@@ -150,8 +200,12 @@ function glyphDaVaga(item: Pick<CarriedItem, 'nome' | 'tipo'>): ItemGlyph {
       return 'bala'
     case 'consumivel':
       return itemGlyph(item.nome) === 'erva' ? 'erva' : 'frasco'
+    case 'equipamento': {
+      const pelo = glyphDoNome(item)
+      return pelo === 'item' ? 'armadura' : pelo
+    }
     default:
-      return itemGlyph(item.nome)
+      return glyphDoNome(item)
   }
 }
 
@@ -431,6 +485,13 @@ const FALLBACK_BY_GLYPH: Readonly<Record<Exclude<ItemGlyph, 'moedas'>, string>> 
   arma: 'Para atacar, avise o mestre: o dano é com ele.',
   pistola: 'Para atacar, avise o mestre: o dano é com ele.',
   bala: 'Munição: vai para o pente pelo Recarregar da arma que a aceita.',
+  tocha: 'Ilumina quando acesa: a luz anda com a sua ficha.',
+  lampiao: 'Ilumina quando aceso: a luz anda com a sua ficha.',
+  vela: 'Ilumina quando acesa: a luz anda com a sua ficha.',
+  barra: 'Tem valor: dá para oferecer numa troca.',
+  joia: 'Tem valor: dá para oferecer numa troca.',
+  moeda: 'Tem valor: dá para oferecer numa troca.',
+  armadura: 'Para vestir ou usar na defesa, avise o mestre.',
   item: 'Para usar, diga ao mestre o que quer fazer com ele.',
 }
 

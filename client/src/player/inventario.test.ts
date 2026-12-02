@@ -156,7 +156,13 @@ describe('itemGlyph: o desenho da vaga sai do nome', () => {
     ['Carta da mãe', 'papel'],
     ['Mapa do esgoto', 'papel'],
     ['Faca de combate', 'arma'],
-    ['Anel de prata', 'item'],
+    // Desenhos de valor e de luz (01/12/2026, Comigo em grade): o anel deixou de ser a caixa genérica.
+    ['Anel de prata', 'joia'],
+    ['Tocha', 'tocha'],
+    ['Barra de Ouro', 'barra'],
+    ['Barraca de lona', 'item'],
+    ['Escudo de madeira', 'armadura'],
+    ['Corda', 'item'],
   ])('%s → %s', (nome, glifo) => {
     expect(itemGlyph(nome)).toBe(glifo)
   })

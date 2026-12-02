@@ -33,6 +33,13 @@ const TELA = { width: 1280, height: 800 }
 const ESPERA = 10_000
 const PRINTS = '../docs/qualidade-de-vida/depois'
 const LUZ = { cor: '#ffb35c', alcanceEmCasas: 3, forca: 0.8, crepita: true as const }
+/**
+ * A imagem de um item do Acervo: a vaga leva só a referência (`midia:<id>`, lib/midia.ts) e a tela da jogadora a
+ * busca na rota de mídia da sala (`/media/<id>`), que aqui a rede de mentira atende com um mapa do tesouro 32x32.
+ */
+const ID_DO_MAPA = `${'0123456789abcdef'.repeat(4)}.png`
+const MAPA_PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAbklEQVR42mNgGAWjYDCBihCN//TAeB1wb18DTfGoA0YdMDIccERDAYyx8ekWAjBL0R1DNQckOMhhpfGFxPAIAWw+RZenSRogZDGx6kfLAZIdQGrQE9I/dEKAUp/jConRRDj4HTCgjdJRMAoGAgAADjRkJYP/9G8AAAAASUVORK5CYII='
 
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE)
@@ -57,6 +64,14 @@ const MOCHILA_DA_LARA: CarriedItem[] = [
   { id: 'v-ouro-1', itemId: 'item_barra_ouro', nome: 'Barra de Ouro', tipo: 'outros', descricao: 'Pesada, fria, com o selo do Banco Real.' },
   { id: 'v-ouro-2', itemId: 'item_barra_ouro', nome: 'Barra de Ouro', tipo: 'outros', descricao: 'Pesada, fria, com o selo do Banco Real.' },
   { id: 'v-chave', itemId: 'item_chave_calabouco', nome: 'Chave do Calabouço', tipo: 'outros' },
+  // Retoque de 01/12: um de cada desenho novo (luz, valor, escudo) e um item COM imagem do Acervo, que
+  // continua mostrando a imagem no lugar do desenho. Com as duas Barras juntas, 13 quadrados.
+  { id: 'v-lampiao', itemId: 'item_lampiao', nome: 'Lampião', tipo: 'outros', luz: LUZ },
+  { id: 'v-vela', itemId: 'item_vela', nome: 'Vela', tipo: 'outros', luz: LUZ },
+  { id: 'v-rubi', itemId: 'item_anel_rubi', nome: 'Anel de Rubi', tipo: 'outros' },
+  { id: 'v-moeda', itemId: 'item_moeda_antiga', nome: 'Moeda Antiga', tipo: 'outros', quantidade: 3, empilhavel: true },
+  { id: 'v-escudo', itemId: 'item_escudo', nome: 'Escudo de Madeira', tipo: 'equipamento' },
+  { id: 'v-mapa', itemId: 'item_mapa_ilha', nome: 'Mapa da Ilha', tipo: 'outros', imagem: `midia:${ID_DO_MAPA}` },
 ]
 
 function disco(): Record<string, string> {
@@ -96,16 +111,21 @@ test('a Bia escolhe a Barra de Ouro na grade do Comigo, toca "Dar a…", escolhe
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
   const caio = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-caio', nome: CAIO, viewport: TELA, espera: ESPERA })
   for (const pagina of [bia, caio]) pagina.setDefaultTimeout(15_000)
+  // A rota de mídia da sala (no app real, o servidor da mesa): só a imagem do Mapa da Ilha existe.
+  await bia.route(`**/media/${ID_DO_MAPA}`, (rota) => rota.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(MAPA_PNG_BASE64, 'base64') }))
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain(CAIO)
   await mestreAtribui(mestre, BIA, FICHA_DA_BIA)
   await mestreAtribui(mestre, CAIO, FICHA_DO_CAIO)
 
-  // A grade da Bia: 7 quadrados para as 8 vagas (as duas Barras viram uma, com o 2 no canto), nenhum "Dar item".
+  // A grade da Bia: 13 quadrados para as 14 vagas (as duas Barras viram uma, com o 2 no canto), nenhum "Dar item".
   const comigo = bia.getByRole('region', { name: 'Comigo' })
   await expect(comigo, 'o painel da Bia deveria mostrar o "Comigo"').toBeVisible({ timeout: ESPERA })
   const grade = comigo.getByRole('grid', { name: 'Itens com você' })
   await expect(grade, 'o Comigo deveria ser uma grade de itens').toBeVisible({ timeout: ESPERA })
-  await expect(grade.getByRole('gridcell')).toHaveCount(7)
+  await expect(grade.getByRole('gridcell')).toHaveCount(13)
+  // O item com imagem do Acervo mostra a imagem, não o desenho; os de luz e de valor têm desenho próprio, não a caixa.
+  await expect(quadrado(comigo, 'Mapa da Ilha').locator('img')).toHaveCount(1)
+  await expect(quadrado(comigo, 'Mapa da Ilha').locator('svg')).toHaveCount(0)
   await expect(quadrado(comigo, 'Barra de Ouro, 2 unidades')).toBeVisible()
   await expect(quadrado(comigo, 'Bala de Prata, 19 unidades')).toBeVisible()
   await expect(quadrado(comigo, 'Tocha, aceso')).toBeVisible()
@@ -143,4 +163,10 @@ test('a Bia escolhe a Barra de Ouro na grade do Comigo, toca "Dar a…", escolhe
   await comigo.getByRole('group', { name: 'Barra de Ouro' }).getByRole('button', { name: 'Ver' }).click()
   await expect(comigo.getByRole('group', { name: 'Barra de Ouro' })).toContainText('Pesada, fria, com o selo do Banco Real.')
   await print(bia, 'comigo-grade-03')
+
+  // A 1920x1080: os 12 quadrados que sobraram cabem na largura do painel, sem estourar.
+  await bia.setViewportSize({ width: 1920, height: 1080 })
+  await expect(grade.getByRole('gridcell')).toHaveCount(12)
+  await grade.scrollIntoViewIfNeeded()
+  await print(bia, 'comigo-grade-04-1920')
 })

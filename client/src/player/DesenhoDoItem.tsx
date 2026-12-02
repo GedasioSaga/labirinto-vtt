@@ -105,6 +105,57 @@ const GLYPHS: Record<ItemGlyph, ReactNode> = {
       <path d="M6.5 17h5M12.5 17h5" />
     </>
   ),
+  // Tocha: o cabo afinando para baixo, o copo e a chama.
+  tocha: (
+    <>
+      <path d="M10.6 21h2.8l.9-8.5H9.7Z" />
+      <path d="M8.6 12.5h6.8" />
+      <path d="M12 3.2c2 2 3.2 3.6 3.2 5.4a3.2 3.2 0 0 1-6.4 0c0-1.8 1.2-3.4 3.2-5.4Z" />
+    </>
+  ),
+  // Lampião: a alça, a tampa, o vidro com a chama dentro e a base.
+  lampiao: (
+    <>
+      <path d="M10 5a2 2 0 0 1 4 0" />
+      <path d="M8.5 6.5h7M9.2 6.5v11h5.6v-11M7.8 17.5h8.4V20H7.8Z" />
+      <path d="M12 9.6c1 1 1.5 1.8 1.5 2.6a1.5 1.5 0 0 1-3 0c0-.8.5-1.6 1.5-2.6Z" />
+    </>
+  ),
+  // Vela no pires: o corpo, o pavio e a chama.
+  vela: (
+    <>
+      <path d="M9.5 10.5h5V20h-5ZM6.5 20.5h11M12 10.5V9" />
+      <path d="M12 3.5c1.3 1.3 2 2.3 2 3.2a2 2 0 0 1-4 0c0-.9.7-1.9 2-3.2Z" />
+    </>
+  ),
+  // Barra (lingote) em perspectiva: a frente e o topo.
+  barra: (
+    <>
+      <path d="M3.5 18h17l-2.6-6.2H6.1Z" />
+      <path d="M6.1 11.8 8 8.5h8l1.9 3.3M8 8.5l-1 3.3M16 8.5l1 3.3" />
+    </>
+  ),
+  // Joia lapidada: a mesa em cima e as facetas até a ponta.
+  joia: (
+    <>
+      <path d="M7 4.5h10l3.5 4.5L12 20 3.5 9Z" />
+      <path d="M3.5 9h17M9.5 4.5 8.2 9 12 20l3.8-11-1.3-4.5" />
+    </>
+  ),
+  // Uma moeda só (a bolsa é a pilha de duas): o aro e o miolo.
+  moeda: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="5" />
+    </>
+  ),
+  // Escudo: o que se veste ou se usa na defesa.
+  armadura: (
+    <>
+      <path d="M12 3.2 19 6v5.6c0 4.3-2.9 7.4-7 9.2-4.1-1.8-7-4.9-7-9.2V6Z" />
+      <path d="M12 3.2v17.6M5.2 11h13.6" />
+    </>
+  ),
   // Caixinha: o objeto genérico.
   item: (
     <>
