@@ -3312,8 +3312,11 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       jornada da Arena (o Kael vira Urso, e o Rugido pega quem está a 2 casas), só de cliques, vista vermelha.
     - (b) mesmo dono: a jornada só de cliques do editor com as opções novas (a "custa HP a mais" no Pacto Variável e o
       "crita com 1 a N" na Marca), e a mira com a resposta apagada; 1 a 3 prints. Não vi nada disto no navegador.
-    - (c) mesmo dono: o caso de robô do crítico numa luta (o motor está coberto por `criticoL10.test.ts`; falta a luta de
-      teste com a Sombra marcando e a rolagem com a faixa); e as balas como preço da resposta (o PCU pediu "SP, HP ou
+    - (c) mesmo dono: ~~o caso de robô do crítico numa luta~~ **FEITO depois, no mesmo dia** (`roboDaL10.test.ts`, 3º caso:
+      na luta de teste, o Olho da Garganta da Sombra deixa a marca com o crítico no Alvo e `criticoDaReacao` lê 1 a 10, x2;
+      vermelho com a tradução do crítico da marca desligada à mão: "AssertionError: expected null to deeply equal {
+      critaAte: 10, critico: 2 }" (`:116:100`); a rolagem não fica à vista entre passos porque o robô rola e escolhe no
+      mesmo passo). Segue aberto: as balas como preço da resposta (o PCU pediu "SP, HP ou
       balas"; as balas ficaram de fora: a munição gasta 1 por tiro em `municao` do golpe, e a resposta teria de gastar N).
     - (d) mesmo dono: a reação COM TÉCNICA (`reagirComTecnicaNaCena`, `stores/batalha/golpe.ts`) não lê o crítico de peça
       (só o d20 puro o lê); o leitor do fio (`net/protocoloDaBatalha.ts`) não foi conferido para os campos novos da
