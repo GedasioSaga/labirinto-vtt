@@ -299,7 +299,7 @@ robô dela precisa.
 | 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma) |
 | 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
 | 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **Aberto:** o FRM inteiro, a jornada da Arena e o resto, em "Ficou da L10", com dono. |
-| 20 | B10 e **L11** fechamento | tudo | verificador e publicação |
+| 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9) |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
 a regra de 30/11), mas ninguém o tirava da frente quando uma ficha andava, era empurrada ou arrastada para o corpo dele
@@ -3434,6 +3434,69 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   "Outras áreas" e "Por tempo"):** os vermelhos fora das etapas (loja, `player/main.*`, caminhamento, contas,
   `fogFilter`, `mapFile`, e os que caem por tempo com a máquina carregada) ganham dono ou são consertados aqui; os de
   item e mochila já estão na B5, e os de texturas, mobília, minigames e animações vão às frentes de arte.
+  - **FEITA na F2 (02/12/2026, trilha Fechamento; commits `231a28261`, `9017dfe0b`, `b9c743862`).** (1) `tsc` dos três
+    projetos: client, `-p tsconfig.e2e.json` e `-p lobby/nuvem/tsconfig.json`, todos com exit 0 e saída vazia (de novo
+    depois dos consertos: client e e2e, exit 0). (2) A suíte inteira de `vitest` do client, uma vez (`--maxWorkers=2`,
+    7158 s): **22394 passaram, 179 falharam, 18 pulados** (22591), em 46 arquivos. Rodados de novo sozinhos, com a
+    máquina parada: os 46 seguem vermelhos, então nenhum é "por tempo com a máquina carregada"; os 3 de tempo caem também
+    sozinhos. Nenhum é regressão deste bloco (`7a238ba1e..`): as causas são de antes dele. O guarda
+    `lutaAutomatica.igual` passou (89,9 s): nenhum hash mudou no bloco; o único hash novo, `personas6x6Esperta` (B9a,
+    `1a05b3451`), tem o porquê escrito. O `estresse` passou (15,6 s). **Consertados aqui (25 testes, vistos vermelhos na
+    suíte):** `escolhaNoMapa.realce` (2, área da batalha: "expected "vi.fn()" to be called at least once"; a espera da
+    GPU de `e71ef058d` resolve só no teto de 2 s no jsdom, e o `vi.waitFor` desiste em 1 s; o teste a resolve na hora);
+    `PlayerView.fichaAgarrada` (15) e `PlayerView.companheiro` (4) ("a ficha da Ana não está no mundo": a faixa
+    `selosDasPortas` das FECHADURAS G3b, `7b03d9d8c`, entrou acima das fichas e o `at(-2)` fixo errou a camada; agora a
+    conta sai de `FAIXAS_JOGADOR`); `inventario` (1) e `PlayerInventory` (2) ("expected 16 to be 8": a regra de 16 é a
+    válida, `docs/design/itens-rework/PLANO.md:217`, E5a `92dddb9e3`); `folhaSemGrimorio` (1, o editor de condição
+    `NomeEPastilha.tsx` puxava `components/grimorio/comum.ts` para a ficha do jogador pela habilidade; o
+    `andarPelosRadios` foi para `lib/primitivosDaTela.ts`, que o `comum.ts` reexporta). Depois: "Tests 101 passed",
+    "76 passed", "9 passed". **Ficam 154 vermelhos, todos antigos, cada grupo com dono (decisão 24):**
+    - **(a) `pixi/PixiCanvas.*.test.tsx`, 88 em 13 arquivos** (camadaTravada, carimbos, continente, desempenho,
+      fantasmaDoEndireitar, guias, menuDaParede, movimento, objetos, paredesPorCima, penhasco, telaEmBloco, texturas).
+      Causa conferida: a mesma do `escolhaNoMapa.realce` (`e71ef058d`, 01/12 12h21, a espera de `esperarAGpuSossegar`).
+      Dono `programador-frontend` (frente do editor, não é mecânica). Recorte: em cada arquivo, o mesmo `vi.mock` de
+      `'./aberturaDoEditor'` de `231a28261` (o `esperarAGpuSossegar` resolve na hora, o resto real) e rodar de novo; o que
+      sobrar (a régua da guia "0° · 7,5 m" contra "7,5 m · 0,0°" no `guias`, e 4 do `movimento`) é outra causa, a olhar
+      depois.
+    - **(b) `player/PlayerView.*.test.tsx`, 25 em 7 arquivos** (borda 8, frente 9, focoDaFicha 3, pinoMinimo 2, olhar 1,
+      pinca 1, ultimoAvistamento 1). Causa conferida: a faixa `selosDasPortas` (`7b03d9d8c`, 01/12 01h35). Dono
+      `programador-frontend` (frente das fechaduras). Recorte: o `FICHAS_DA_PONTA` de `231a28261` no lugar do `at(-2)`
+      (olhar, pinca, borda, frente, focoDaFicha); no `pinoMinimo:121` o `at(-4)` dos pinos vira a conta pela faixa `pins`;
+      no `ultimoAvistamento` o "62 to be 63" é a contagem de filhos do mundo, com uma faixa a mais.
+    - **(c) loja, 24** (`hostBridge.loja` 5, `hostSession.loja` 10, `loja` 3, `PlayerPinCard.loja` 3, `mapFile.loja` 1,
+      `vendaDaLoja` 1, `visaoDeTeste.pedidos` 1): já estavam na lista de 30/11. Dono `programador-frontend`, aqui na L11;
+      não é mecânica nem barato (o pedido "Quero" não chega ao mestre e a mercadoria perde campos na leitura).
+    - **(d) itens: `party.itens` 4, `inventario.acervo` 1, `imagemDoItem` 1** (lista de 30/11): seguem na B5 do plano do
+      balanceador ("Sobras do fechamento 2"), como o destino de 30/11 manda.
+    - **(e) `mapFile.camadas` 2** (o round-trip dos mapas de antes não sai igual; lista de 30/11, `mapFile.*`) e **(f)
+      `main.revelacaoSobreOCartao` 1 e `hudSemColisao` 1** (lista de 30/11, `player/main.*`): dono `programador-frontend`,
+      aqui. O (e) roda em todo N1 (`sempreNoN1`): é o primeiro a olhar.
+    - **(g) `PropertiesPanel.selecao` 1** (a ficha "Fechadura" entrou na faixa da porta) e **(h) `retoqueQuente.desenho`
+      1** (guarda de fonte do PlayerView), **`gridSubscription` 1** e **`mapClipboard` 1** ("Grog 2", a cópia do NPC de
+      `a9779c2f8`, 26/11): fora da lista de 30/11, mas de antes deste bloco; dono `programador-frontend`, aqui.
+    - **(i) tempo, 3, vermelhos também sozinhos:** `cemLutas.desempenho` "B7 (3)" estourou os 120 s ("Test timed out in
+      120000ms"; impresso: Marinheiros sem mapa 6762 ms, com mapa 7296 ms, 1,08×; personas sem mapa 95420 ms, com mapa
+      107702 ms, 1,13×; teto 1,4×, meta da B7 7000 ms): é a B9b (k) do plano do balanceador ("Ficou da L9" (g)), com estes
+      números. `hostSession.periodo.desempenho` "Luz L3" ("Test timed out in 5000ms") e `moveisMt3` (tapete a 3x em 125 a
+      171 ms, teto 100): dono `programador-frontend`, aqui (Luz e Meio-Termo não têm etapa na fila; regra da R0).
+    (3) As jornadas, uma por vez (Edge, vite sem HMR na 1468): as 27 `e2e/lab-*.spec.ts` e as 8 novas ou mexidas do bloco
+    (b8, b9, b9b, comigo-grade-dar, fechadura-mestre-pela-ficha, agarrao-ligado, task-camadas-mover-item,
+    task-luz-ambiente-da-cena): **46 passaram e 2 falharam** (48 testes, 11,6 min). `lab-l2-invocacao:35` era vermelho
+    antigo do spec ("strict mode violation: … filter({ hasText: 'Kael' }) … resolved to 2 elements", desde o Kael de
+    Pedra, `65778740d`, 30/11): consertado em `b9c743862`, "1 passed". `agarrao-ligado-arrasta-e-solta:199` segue
+    vermelho de propósito ("Expected: "" Received: "arena_tok_1 arena_tok_2""): é o "Ficou da F1" (a), trilha LAB. (4) O
+    Worker (`wrangler dev --local`, porta 8797, porque a 8787 é do servidor de outro projeto do dono, que não fechei):
+    `node fumaca.mjs` (W1) exit 0, `encanto` exit 0, `bordas` exit 0; **`duelo` exit 1, "FALHOU agir recusado: regra"**,
+    logo depois do andar da M1 (a ficha da Nami em (6, 7), a do Zoro em (10, 3), o Atacar da 1ª arma a 4 casas). Não
+    conferi se é regressão: o L7d (p) só afrouxa o `golpeForaDasCasas`. Dono trilha Balanceador (`lobby/nuvem`),
+    `programador-frontend`. Recorte: ler qual conferência do `podeAgir` recusa (o Worker só manda "regra"); se for o
+    alcance, o jogador do roteiro tem de andar até colar (o roteiro, não o motor); senão, achar o commit. O `luta` (~4 min)
+    não rodou. (5) A medida (`ux-driver medir` não abre essas telas: só existem com o disco de mentira; medida pela
+    jornada, `e2e/helpers/medirNaJornada.ts`, num spec de descarte já apagado; vite de dev, 3 rodadas): abrir a ficha
+    longtask 110 a 117 ms, INP 144 a 152; "Editar" da lista 79 a 150 ms; rolar a lista 0 ms, p95 do quadro 8,4 ms; **abrir
+    o editor da habilidade: longtask 206, 208 e 214 ms (passa dos 200 ms que reprovam)**, INP 16; rolar o editor 0 ms; Tab
+    ×5 0 ms. Dono `programador-frontend`, trilha LAB: perfilar a abertura do `EditorDaHabilidade.tsx` e cortar só no ponto
+    medido; conferir antes no build (o vite de dev pesa mais). O que só o app instalado dá segue com `automacao-devops`.
 - **R0 (30/11, auditor do bloco 6, achado 5): os 6 vermelhos do `TexturasControls`** tinham dono "a frente de arte", que
   não é etapa nem tem linha na fila. Decisão do Claude: ficam AQUI, na L11, dono `programador-frontend` (conferir se o
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de
@@ -3612,6 +3675,19 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     (o guarda `lutaAutomatica.igual` fica igual); só a Esperta escolhe pelo dano. (h) O FRM ficou inteiro para a próxima
     etapa: não cabia nos passos desta com o "ao ligar" em área, o Escudo da forma, o "acaba quando" e o "ao acabar", os
     testes e a jornada; meio FRM sem commit seria pior que nenhum.
+24. **F2 (02/12/2026), a suíte inteira com dono:** (a) Consertei aqui só o vermelho antigo barato da área das mecânicas
+    ou o que a tarefa nomeou: o teste da batalha (`escolhaNoMapa.realce`), os do jogador com a ficha agarrada e com o
+    companion, a jornada da L2, o Grimório no bundle do jogador (o caminho passava pelo editor de condição) e os do
+    inventário (a tarefa os nomeou). (b) Os outros 154, de frentes sem etapa na fila (editor, fechaduras, loja, Luz,
+    Meio-Termo), ficaram com dono e recorte no §6 L11, e não no plano de cada frente: uma coisa, um lugar, e a regra da
+    R0 diz que frente sem etapa tem como dono esta L11. Os de item seguem na B5 do balanceador e o do tempo das 100 lutas
+    na B9b (k), onde já estavam. (c) Os 88 do `PixiCanvas` e os 25 do `PlayerView` têm causa única e conferida, e o
+    conserto é o mesmo já feito nos arquivos da batalha (`231a28261`). Não os fiz por não serem da área das mecânicas e
+    pelo teto de passos; o recorte está pronto para quem os pegar. (d) A regra de 16 vagas é a do plano dos itens
+    (E5a). Atualizei os testes e não o código. (e) A espera da GPU (`e71ef058d`) fica como está no app: o teste é que não
+    tem GPU. (f) As provas que as jornadas reescrevem (53 PNG) voltaram ao commit de cada etapa (`git restore` só nelas),
+    porque cada print é a prova da etapa que o tirou. (g) A medida do editor foi pela jornada, porque o `ux-driver` não
+    instala o disco de mentira. O spec de descarte foi apagado.
 
 ---
 
