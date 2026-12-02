@@ -298,7 +298,7 @@ robô dela precisa.
 | 16 | B8 só os companions (a invocação veio na L2) | - | **B8 FEITA (01/12, `6b10442e3`, docs `02da190ea`, `2b21c4bf8`)**: a opção "Companions" do "O que considerar" (ligada só no balanceador): os companions da ficha entram antes da 1ª vez ao lado do dono, com vaga (`a1c1`) e carta própria, o robô joga por eles e o dano e a cura somam na linha "Rei Lázaro (com companions)"; linha em `coberturaDoRobo.ts` e caso de robô em `roboDosCompanions.test.ts`; hashes do `lutaAutomatica.igual` iguais. O que ficou está na "Ficou da B8" do plano do balanceador (B9 e B10) e o recorte da Arena (d) para a trilha LAB. |
 | 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma) |
 | 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
-| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **Aberto:** o FRM inteiro, a jornada da Arena e o resto, em "Ficou da L10", com dono. |
+| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **Aberto:** (b), (d), (e), (f) da "Ficou da L10" e a "Ficou da L10b", com dono. |
 | 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9) |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
@@ -3314,6 +3314,39 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       `components/batalha/editor/pecas/PecaTransformacao.tsx`, frase em `resumo.ts` (`fraseDaTransformacao`), versão 13,
       linha em `COBERTURA_DAS_PECAS.transformacao` e caso de robô; o teste 1 (o Urso do Kael e o Manto da Lyra) e a
       jornada da Arena (o Kael vira Urso, e o Rugido pega quem está a 2 casas), só de cliques, vista vermelha.
+      **FEITA na L10b (02/12/2026, `a9f31889e` o código e os testes, `ac6b228bb` a jornada).** Peça: `aoLigar` e `aoAcabar`
+      (`EfeitoDaForma`: 1 a 10 casas, inimigos/aliados/todos, a condição pelo nome por N turnos e o dano fixo de 1 a 999,
+      cada um liga e desliga; ao menos um), `escudo` (1 a 9.999) e `acabaQuando` (`FimDaForma`: `escudoZerou` só com o
+      Escudo, as saídas dano de um tipo/cura/agir, o `enquanto`), versão 13 (`precisaDaVersao13`). Motor:
+      `stores/batalha/formas.ts` (`efeitoEmVolta`, o Escudo no `mudarForma`, o "ao acabar" no `desligarAForma`, que agora
+      recebe a `sceneKey`; a conferência `formasQueAcabam`, ligada no núcleo e chamada em `avisarQuemCaiu`); a saída marca
+      a forma em `saidasNoToken` (`golpe.ts`, `FormaNaBatalha.acabou`, pelo `saidaPegaOAcontecimento` de `condicoes.ts`);
+      as contas puras em `lib/batalha/transformacao.ts` (`quemAAreaDaFormaPega`, `ajustesDoEscudoDaForma`,
+      `porqueAFormaAcaba`). Editor: `PecaTransformacao.tsx` (Ao ligar, Escudo da forma, Acaba quando com o `SoSe`, Ao
+      acabar com a Fadiga logo abaixo); frase em `fraseDaTransformacao`. A Fadiga de antes lê e roda igual (o guarda
+      `lutaAutomatica.igual.test.ts` verde sem regravar). Testes: `stores/batalhaFabrica.l10bForma.test.ts` (o Urso e o
+      Manto), vermelhos com o conserto desligado à mão: "AssertionError: expected [ [], [], [], 150 ] to deeply equal [
+      [ 'Amedrontado' ], …(3) ]" (`:104:161`) e "AssertionError: expected [ 500, 500, 450 ] to deeply equal [ 460, 500,
+      450 ]" (`:121:105`); robô `lib/treino/roboDaL10b.test.ts` (o Urso sem mapa, o Manto com mapa): "AssertionError:
+      expected [] to have a length of 1 but got +0" (`:57:109`) e "expected 'Fim da vez: Manto de Chamas acabou · …' to
+      contain 'Manto de Chamas (ao acabar): 40 de da…'" (`:64:89`); depois 4 passed. Jornada `e2e/lab-l10b-forma-urso.spec.ts`
+      (o Kael Fera, persona nova fora das PERSONAS, vira Urso e o Rugido pega o Recruta a 2 casas): vermelha com o "ao
+      ligar" desligado à mão, "expect(locator).toBeVisible() failed … element(s) not found" (`:42:159`); depois "1 passed
+      (45.7s)" (msedge, `--workers=1`, Vite sem HMR na 1466, derrubado e `.vite-1466` apagada); print `provas/L10b-01`.
+      `tsc -p .` com 1 erro só, de outra trilha (`src/player/tokenCard.ts(66,75) TS6133`, trilha Itens); `tsc -p
+      ../lobby/nuvem/tsconfig.json` e `-p tsconfig.e2e.json` exit 0; 18 arquivos de teste focados, 63 passed.
+      - **Ficou da L10b, com dono:** (1) dono trilha BALANCEADOR (`lib/treino/coberturaDoRobo.ts` tinha mudança sem
+        commit da trilha Balanceador durante toda a etapa): a tabela nova, recorte exato: depois da `COBERTURA_DA_RESPOSTA`,
+        `export const COBERTURA_DA_FORMA_DA_PECA = { aoLigar: NO_MAPA, escudo: pelaOpcao('formas'), acabaQuando:
+        pelaOpcao('formas'), aoAcabar: NO_MAPA } satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' |
+        'acabaQuando' | 'aoAcabar'>, Cobertura>` (o tipo `PecaTransformacao` no import de tipos de `../batalha/mecanica/
+        pecas`), a linha `formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,` em `TABELAS_DA_COBERTURA` e o comentário da
+        `COBERTURA_DAS_PECAS.transformacao` citando `roboDaL10b.test.ts`; o caso do robô já existe. (2) dono
+        `programador-frontend`, LAB: a jornada só de cliques do EDITOR com as opções novas (a UI nova do editor não foi
+        vista no navegador; só a da Arena). (3) mesmo dono: a forma ligada pelo gatilho (`stores/batalha/formaPeloGatilho.ts`)
+        não roda o "ao ligar" nem o Escudo nem copia as saídas (só o Ativar do menu e o robô); o dano da área não tira os
+        selos que saem com dano dos pegos e, no "ao acabar" dentro da conferência, quem cai só é avisado na próxima
+        linha. (4) mesmo dono, na publicação: a forma com as partes novas é versão 13; o app de antes a lê como "atualize".
     - (b) mesmo dono: a jornada só de cliques do editor com as opções novas (a "custa HP a mais" no Pacto Variável e o
       "crita com 1 a N" na Marca), e a mira com a resposta apagada; 1 a 3 prints. Não vi nada disto no navegador.
     - (c) mesmo dono: ~~o caso de robô do crítico numa luta~~ **FEITO depois, no mesmo dia** (`roboDaL10.test.ts`, 3º caso:
@@ -3694,6 +3727,14 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     tem GPU. (f) As provas que as jornadas reescrevem (53 PNG) voltaram ao commit de cada etapa (`git restore` só nelas),
     porque cada print é a prova da etapa que o tirou. (g) A medida do editor foi pela jornada, porque o `ux-driver` não
     instala o disco de mentira. O spec de descarte foi apagado.
+25. **L10b (02/12/2026), o FRM inteiro (decisões do Claude):** (a) "O Escudo da forma zerou" = o Escudo do dono em 0
+    depois de um dano com a forma ligada (o Escudo não guarda de onde veio). (b) A área é em volta de quem liga, de borda a
+    borda, sem mira (o plano citava a mira no Ativar; nada a mirar); quem liga nunca entra; sem mapa (a luta de teste sem a
+    opção `mapa`), ninguém entra, e a linha diz "ninguém a até N casas". (c) O dano da área é fixo, sem teste nem corte,
+    o Escudo primeiro (como o Efeito na vez). (d) Das saídas da condição, a forma usa as que a batalha vê acontecer (dano
+    de um tipo, cura, agir); o "teste" e o "pagar" são escolha de quem tem a condição, e na forma o Desfazer já é livre.
+    (e) O "Enquanto" é conferido depois de cada linha que avisa quem caiu (dano, troca de vez), não ao ligar. (f) A Fadiga
+    segue nos campos dela (a de antes lê igual); "vira um deles" é a tela: a caixa fica no bloco "Ao acabar".
 
 ---
 
