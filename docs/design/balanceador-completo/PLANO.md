@@ -1304,7 +1304,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     (19.4s)" (Edge, porta 1470, vite sem HMR, derrubado e `.vite-1470` apagada). Print
     `docs/design/laboratorio-de-mecanicas/provas/B9b-01.png`.
   - `tsc --noEmit`: client, `lobby/nuvem/tsconfig.json` e `tsconfig.e2e.json`, exit 0, sem saída.
-- **Ainda da B9b (dono `programador-frontend`, nada cortado):** (d) a Pergunta na hora pela resposta de mais dano; (e) as
+- **Ainda da B9b (dono `programador-frontend`, nada cortado; na B10c (03/12): (k) FEITO, (d) coberto pela L10 (e) na montada, o resto em "Ficou da B10c" (e) e (f), dono B10e):** (d) a Pergunta na hora pela resposta de mais dano; (e) as
   formas completas; (f) o acumulador "na hora" no abate; (h) o tipo Fogo pela Queimadura (recorte da trilha LAB, fila nº 17);
   (j) o "Só se" em cada alvo no dano esperado e o abate de "vários (até N)"; (k) medir o custo da Esperta no
   `cemLutas.desempenho` (agora com o `spLivreDaVaga`, que lê a carta fora da vez a cada golpe forte com técnica de SP); a da
@@ -1367,7 +1367,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 
 ### B10. Fechamento
 
-- **Da B8 (01/12, `6b10442e3`; dono `programador-frontend`):** (a) as técnicas do companion entram em "Técnicas mais
+- **Da B8 (01/12, `6b10442e3`; dono `programador-frontend`; (a), (b) e (c) FEITOS na B10c, `d99ea2c6d`):** (a) as técnicas do companion entram em "Técnicas mais
   usadas" e no "O que ficou de fora" (hoje `inventarioDaLuta` lê só as vagas do pedido e os usos do companion não somam
   no dono: dar a linha "Lobo Cinza (de Rei Lázaro)" na lista); (b) o `dePe` de `lutasDoBalanco` conta o companion de pé:
   contar só as fichas escolhidas (ou dizer "com companions"); (c) um teste da luta pausada com companions esperando
@@ -1460,7 +1460,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - Guarda `lutaAutomatica.igual`: verde depois de cada parte, nenhum hash mudou (nenhuma persona tem salto que escolhe,
   resposta com preço ou "+N", requisito que falta, condição criada positiva sem natureza, nem aliado com pouco Escudo).
 
-##### Ficou da B10b (dono `programador-frontend`, trilha Balanceador, etapa B10c; nada cortado)
+##### Ficou da B10b (dono `programador-frontend`, trilha Balanceador, etapa B10c; nada cortado; na B10c: (b) e (c) FEITOS, o resto em "Ficou da B10c", dono B10e)
 
 - (a) **L9 (a)**, o preparo pelas outras subidas do acumulador (acerta, apanha, esquiva, derruba, começo da vez, gasta SP,
   gasta reação): não feito. Recomendação do Claude: só "gasta SP" e "gasta reação" dependem de quem usa e valem um preparo;
@@ -1476,6 +1476,73 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   e o valor dos saltos sem "escolhe" segue o dano cru ("Ficou da B10-robô" (d)).
 - (f) Não verificado: a tela "O que ficou de fora" com a linha `escolhe` agora "robô" (só o teste do inventário); a Arena e o
   site, onde a Simples agora troca a resposta de preço que não cabe (o NPC do mestre também: é a mesma Simples).
+
+#### B10c, a retomada de 03/12: FEITA EM PARTE (não publicada; `d99ea2c6d`, `cdef5dfff`, `403e7a584`, `3f9808fad`, `8536435d1`)
+
+O trabalho sem commit de 02/12 (a sessão caiu) foi lido, conferido e rodado antes do commit; a medida de descarte
+`zzB10cMedida.test.ts` foi usada e apagada (1 luta fria das personas: Simples 1997 ms, Esperta 2703 ms sem mapa; 1424 e 1873
+ms com mapa).
+
+- **B10 (a), (b) e (c) da B8: FEITOS (`d99ea2c6d`).** (a) os usos do companion têm a linha dele, "Lobo Cinza (de Rei
+  Lázaro)" (`nomeDoCompanion` em `inventarioDaLuta.ts`), em "Técnicas mais usadas" e no "O que ficou de fora" (o inventário lê
+  `lutadores.companions`; o balanço soma usos e contra-ataque do companion à parte do dono). (b) o "de pé" conta só as fichas
+  escolhidas. (c) a luta pausada no meio com os companions, gravada em JSON e retomada, termina igual à inteira (o `gravar`
+  já os levava: o caso é guarda). Casos `roboDosCompanions.test.ts` (6), (4) e (5), vermelhos antes: (6) `AssertionError:
+  expected [] to deeply equal [ 'Lobo Branco (de Rei Lázaro)', …(2) ]`; (4) `AssertionError: expected [ …(2) ] to deeply equal
+  [ [], true ]`; (5), por mutação (o `gravar` sem as vagas dos companions), `AssertionError: expected [] to deeply equal [
+  'a1c1', 'a1c2', 'a1c3' ]`.
+- **"Ficou da B10b" (c), L9 (c): FEITO (`cdef5dfff`).** O "Um destes" em que toda opção paga vida soma a menor no custo que
+  derruba (`hpQueATecnicaCusta`). Conferido: o "% do máximo ao usar" já vem no `custo` do menu (`custoDasPecas` lê
+  `de: 'maximo'`). Linha `leiturasDaEsperta.pagaVidaNoUmDestes` = SEMPRE (vale nas duas estratégias). Caso
+  `roboEsperto.l9.test.ts` (c), vermelho antes: `AssertionError: expected [ 1, 1 ] to deeply equal [ +0, +0 ]`.
+- **"Ficou da B10b" (b), L9 (b): FEITO (`8536435d1`).** A postura (golpe no inimigo com o selo `em: 'quemUsa'` do nome que o
+  golpe barrado pede) vai na frente (`comAPosturaNaFrente`). Linha `leiturasDaEsperta.posturaQueLibera` =
+  `pelaOpcao('estrategia')`. Caso `roboEsperto.l9.test.ts` (b), vermelho antes: `AssertionError: expected [ false, false ] to
+  deeply equal [ true, true ]`.
+- **O guarda (achados do auditor do bloco 11): FEITO (`403e7a584`).** Hashes novos, os antigos sem mudança:
+  `personas6x6EspertaMapa` = `52ae8409…5595c1c` (a Esperta com o mapa, o padrão da tela, não tinha hash desde que o
+  `COM_O_MAPA` passou à Simples) e `caminhosDaEsperta3x3` = `71c2f16c…353790` (`caminhosDaEsperta.testkit.ts`: uma ficha por
+  caminho que as personas não andam). Por que o `personas6x6Esperta` não mudou com a B9b, a L9 e a L10: nenhuma persona tem
+  as peças que essas etapas ensinaram (dissipar puro, reação de rolar, Debuff só com condição, requisito em si, Escudo que
+  sobra, Pergunta com preço). O caso confere que cada caminho SAIU nas 20 lutas (Aparar, Lentidão, Barreira, Mirar, Tiro
+  Certeiro e o Pacto pago no Médio). Visto morder: com o `barradoNoMenu` desligado o hash do 3×3 mudou (`5f69a466…`) e o das
+  personas não.
+- **B9b (k): FEITO (`3f9808fad`).** Medido com a CPU a 51% de fora (03/12): a Esperta custa **1,52×** a Simples por rodada
+  nas personas sem mapa (20 lutas: Simples 13372 ms em 608 rodadas, Esperta 18835 ms em 564; 100 lutas ≈ 67 s e 94 s). O
+  lento são as personas, não a Esperta: sem perfil do abate. Decisão do Claude: o "B7 (3)" mede o mapa, então as personas
+  jogam com a Simples e o caso ganha 240 s (os Marinheiros levaram 19,5 s e as personas 42 s por série nesta carga: 156 s;
+  razões 1,10× e 0,94×, verde); caso novo "B9b (k)" com teto de 2,5× por rodada, visto vermelho com o teto em 0
+  (`expected 1.518483737924974 to be less than or equal to 0`), verde depois.
+- **B9b (d): já coberto pela L10 (e) (`98c481423`)** na técnica montada (a Esperta manda a resposta paga de mais dano e o dano
+  com ela; a Simples a 1ª que cabe). Fica a de mecânica à mão (`respostasMudam.dano`), abaixo.
+- Conferido depois do último conserto: `tsc --noEmit -p .` (client) e `-p ../lobby/nuvem/tsconfig.json`, exit 0, sem saída;
+  vitest focado verde: `lutaAutomatica.igual` (3), `coberturaDoRobo*`, `roboEsperto*`, `inventarioDaLuta*`, `balanceador*`,
+  `roboDosCompanions`, `roboDaL10`; `cemLutas.desempenho` "B7 (3)" e "B9b (k)" verdes.
+
+##### Ficou da B10c (dono `programador-frontend`, trilha Balanceador, etapa B10e; nada cortado)
+
+- (a) **"Ficou da B10b" (a), L9 (a):** o preparo pelas subidas "gasta SP" e "gasta reação" do acumulador (recomendação do
+  Claude de 02/12 segue: as de golpe já sobem batendo e as do inimigo não dependem dele). Rumo: em `oQueLibera` (robo.ts),
+  além do `usaTecnica`, devolver a liberação `gastaSp` (a técnica de SP mais barata que alcança o nível) e `gastaReacao`.
+- (b) **"Ficou da B10b" (d), L9 (f), a outra metade:** o Escudo vai do mais ferido ao menos; ler quem o inimigo mira (o
+  sugerido dele, `sugestaoDoNpc` do lado de lá) e dar a Barreira nele primeiro.
+- (c) **"Ficou da B10b" (e):** `alvoPelosSaltos` soma o salto do motor e o dano cru (`rendeDoGolpe`); trocar por
+  `saltosQueRendem` (com "escolhe") e pelo peso da Esperta (`pesoNoAlvo`, como `pedidoComOsSaltos`), com um caso em
+  `roboDoMapa.test.ts` (20). Junto, o "Ficou da B10-robô" (d).
+- (d) **"Ficou da B10b" (f):** a tela "O que ficou de fora" com a linha `escolhe` e a Arena/site com a Simples que troca a
+  resposta de preço: conferir no navegador (jornada só de cliques).
+- (e) **B9b (d), a mecânica à mão:** a técnica de tabela à mão com `respostasMudam.dano` (o Fogo do Siegfried, o "vital") vai
+  sem respostas no pedido do robô (`!cartaoMontado` em `tecnicasDeGolpe`); conferir se o host refaz o dano pela resposta
+  padrão e, se não, mandar a resposta e o dano lido com ela.
+- (f) **B9b (e), (f), (j):** as formas completas (trocar a forma do grupo, forma do mestre com os números, desfazer pelo custo
+  por turno); o acumulador gasto "na hora" no abate (o gasto A4 com `bonusDoGasto`, `acumuladorNaBatalha.ts`); o "Só se" em
+  cada alvo no dano esperado e o abate de "vários (até N)" pela soma (superestima). Não começados.
+- (g) **O guarda:** o Dissipar do `caminhosDaEsperta3x3` não saiu nas 20 lutas, nem com o Fortalecido (positiva de fábrica) do
+  Defensor; o porquê não foi achado (o `seloDeRegra` só barra selo de passiva). Achar e, com ele saindo, um hash novo com o
+  porquê (o de hoje não muda). A postura (L9 (b)) e o "Um destes" que paga vida também não estão em ficha do guarda: entram
+  no mesmo caso novo.
+- (h) As sobras antigas da B10 que seguem: a frase da Esperta no menu ("Fica para a publicação" (2)), "Ficou da B10-robô"
+  (a) a (e), as sobras da B4 (2), e o novo da B9b (a condição que sangra na técnica que a pôs).
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
