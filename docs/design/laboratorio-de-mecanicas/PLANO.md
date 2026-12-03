@@ -3604,6 +3604,37 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       107702 ms, 1,13×; teto 1,4×, meta da B7 7000 ms): é a B9b (k) do plano do balanceador ("Ficou da L9" (g)), com estes
       números. `hostSession.periodo.desempenho` "Luz L3" ("Test timed out in 5000ms") e `moveisMt3` (tapete a 3x em 125 a
       171 ms, teto 100): dono `programador-frontend`, aqui (Luz e Meio-Termo não têm etapa na fila; regra da R0).
+    - **Q2 FEITA (03/12/2026, trilha Balanceador e Tela): (a), (b), (c), (e), (f), (g), (h) e os dois de tempo do (i)
+      verdes; nenhum era defeito do app, todos eram teste velho contra mudança de propósito.** Cada arquivo rodado antes
+      (vermelho visto) e depois. **(a)** `7c88e9213`: sozinhos eram 16 vermelhos (os 88 da suíte eram a mesma espera
+      com a máquina carregada); o `vi.mock` de `./aberturaDoEditor` foi para os 13 arquivos ("sem o texto Lanterna",
+      "expected +0 to be close to 1.5" no `movimento`, 8). Sobras de outra causa: o `desempenho` conta o grupo de render
+      das paredes tortas (`ada7b898e`, 17/11; "expected [ …(11) ] to have a length of 10 but got 11"); o `guias` segue
+      o mesmo `ada7b898e` (rótulo "0° · 7,5 m", o Ctrl solta em vez de travar o ângulo, e a ponta de parede e o
+      vértice de sala começam em y = 650 para o encaixe de 5° não ganhar da guia: "expected { x: 800, y: 500 } to
+      deeply equal { x: 800, y: 450 }"). 13 arquivos, "168 passed". **(b)** `d22755f8d`: a camada pela ordem das
+      faixas (`tokens`, `pins`, `lastSeen`) nos 7 arquivos; "49 passed". **(c)** `4a621d3c9`: não era defeito; a venda
+      cobra a bolsa (`9fef0dd57`) e, desde `a810fe600` (25/11), a digitada também cobra o número dela; o preço antigo
+      vira número na leitura ("1 moeda" → "1", a linha do mestre lê "1 berry", `45e4b4b60`) e o texto que não é número
+      fica "Preço a conferir", sem venda. O "Quero" da Ana sem moedas voltava "no_coins" ("expected 'no_coins' to be
+      'pending'"). 7 arquivos, "63 passed". **(e), (g), (h)** `b551124b3`: o mapa novo nasce com grade desde 26/11
+      (`NEW_MAP_SHOW_GRID`; a entrada montada em código fixa `showGrid: false`, como quando a saída foi congelada); a
+      ficha Fechadura do editor (`8189cc5a5`); a chave dos móveis com `[...deslizando]` (`8c3fb4f94`); a grade que
+      já nasce ligada no `gridSubscription`; e o "Grog 2" é do `af25e24e0` (nomes numerados, 26/11), não do
+      `a9779c2f8`. "73 passed". **(f)** `53848e067`: os dois contra `06d2b6be4` (26/11): um toque, uma camada (o cartão
+      vem depois da revelação só no pino de item ou loja) e as rolagens na aba Dados também no notebook; "97 passed".
+      **(i)** `80d172543`: "Luz L3" ganhou prazo próprio de 15 s (o de 5 s era o padrão do vitest, não teto: o teste
+      mede a vila 8 vezes, 3066 ms sozinho em 03/12); os tetos (p95 <= 10 ms, 1,2x a L2) ficaram. `moveisMt3` verde
+      sozinho em 03/12, teto mantido (o vermelho era carga). Também, da Q1: os textos da Dança e os comentários do
+      Caderno (`0cf76308d`, abaixo no PLANO dos itens); `PlayerPanel.chat`, `.faixa`, `.notas`, `main.lugares` e
+      `main.notas` rodados de novo: "23 passed". `tsc` do client e do `tsconfig.e2e.json`: exit 0, saída vazia.
+      **Ficou, com dono (`programador-frontend`, trilha Tela):** (1) `e2e/task-jornada-danca.spec.ts` (b) vermelho
+      ANTES do texto trocado, em `mestreAbrePino` ("tocar o pino de minigame com Selecionar não abriu a 'Dança ao
+      vivo'"): o clique do mestre selecionou a "Peça de chão · Retângulo" em vez do pino (Edge, Vite sem HMR na 1470).
+      Não conferi se é a régua `naTelaDoMestre` (enquadramento) ou o pino que perdeu o toque para a peça, nem os casos
+      (a), (c) e (d) do mesmo spec; por isso a frase nova da Dança não foi vista na tela. (2) Para a etapa do
+      Fechamento: o projeto `desempenho` do vitest (`moveisMt3`, `periodo.desempenho`, `cemLutas.desempenho`) rodar
+      sozinho, com a máquina parada, depois do resto da suíte; misturado, mede a carga.
     (3) As jornadas, uma por vez (Edge, vite sem HMR na 1468): as 27 `e2e/lab-*.spec.ts` e as 8 novas ou mexidas do bloco
     (b8, b9, b9b, comigo-grade-dar, fechadura-mestre-pela-ficha, agarrao-ligado, task-camadas-mover-item,
     task-luz-ambiente-da-cena): **46 passaram e 2 falharam** (48 testes, 11,6 min). `lab-l2-invocacao:35` era vermelho
