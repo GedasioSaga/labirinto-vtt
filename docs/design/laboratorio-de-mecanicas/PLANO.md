@@ -3879,6 +3879,10 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       `player/playerConnection.ts` manda o mesmo pedido de novo uma vez, passado o intervalo, sem aviso (só mostra
       "Espere um instante e tente de novo" se o 2º também voltar "devagar"); 1 teste de host e 1 da conexão, vistos
       vermelhos antes; a jornada passa sem tocar no spec.
+      **FEITA na I1 (03/12, trilha Itens, `17af73b1d`):** como decidido, mas o motivo vai numa mensagem nova
+      `dar.devagar` (`net/protocoloDoDevagar.ts`; o `protocol.ts` é de outra sessão), com o pedido e quanto falta.
+      `comigo-grade-dar.spec.ts` com `--repeat-each=5`, spec intocado: "5 passed (1.8m)". Detalhe no PLANO dos itens,
+      "Ficou da F3".
     - **(b) `task-hud-do-jogador-sem-sobreposicao.spec.ts`, 7 de 31** (`:541` em 768x1024: "Ficha [494,25 78x44] cruza
       Onde estou", a gaveta cruza "Onde estou" e a "linha do chamado"; em 667x375: "Ficha cruza abas de andar"; `:716` em 5
       telas de dedo com porta trancada: a "faixa da porta" cobre Painel, Minha ficha, escada e "Espiar pela porta"). O
