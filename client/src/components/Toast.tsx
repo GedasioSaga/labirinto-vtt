@@ -97,6 +97,7 @@ export function Toast({ toasts, onDismiss, onPausar, onRetomar }: ToastProps) {
   }
 
   const { saindo, ordem, saiu } = useTorradasSaindo(toasts)
+  useForaDasAbasDaJanela(pilhaRef, toasts.length > 0 || saindo.length > 0)
 
   if (toasts.length === 0 && saindo.length === 0) return null
 
@@ -397,6 +398,70 @@ function usePausaEnquantoLe(
     if (pilha === null || !motivos.current.foco) return
     if (!pilha.contains(document.activeElement)) marcar('foco', false)
   }, [toasts, pilhaRef, marcar])
+}
+
+/** Folga, em px, entre a base das abas (ou do cabeçalho) da janela e o primeiro aviso. */
+const FOLGA_SOB_A_JANELA_PX = 8
+
+/**
+ * Onde acaba o topo da janela aberta mais de cima (cabeçalho e, se houver, a lista de abas dela), em px da
+ * viewport, ou `null` sem janela aberta ou com a janela longe da coluna da pilha. A lista de abas só conta na
+ * metade de cima da janela: uma lista de abas no meio do conteúdo não é o topo da janela.
+ */
+function baseDoTopoDaJanela(pilha: HTMLElement): number | null {
+  const janela = Array.from(document.querySelectorAll<HTMLElement>('.lb-dialog-backdrop [role="dialog"]')).at(-1)
+  if (janela === undefined) return null
+  const caixa = janela.getBoundingClientRect()
+  const minha = pilha.getBoundingClientRect()
+  if (minha.left >= caixa.right || minha.right <= caixa.left) return null
+  let base = caixa.top
+  const cabecalho = janela.querySelector('.lb-dialog__head')
+  if (cabecalho !== null) base = Math.max(base, cabecalho.getBoundingClientRect().bottom)
+  const abas = janela.querySelector('[role="tablist"]')
+  if (abas !== null) {
+    const daLista = abas.getBoundingClientRect()
+    if (daLista.height > 0 && daLista.bottom <= caixa.top + caixa.height / 2) base = Math.max(base, daLista.bottom)
+  }
+  return base
+}
+
+/**
+ * Janela aberta sobre o mapa (T1, 03/12, visto no print `npc-item-01`): a pilha, que fica ACIMA do véu de propósito
+ * (o "Desfazer" do "Usar" da ficha, `Toast.css`), tapava as abas da ficha do NPC ("Vantagens…", "Mochila e
+ * equipamento") até o aviso sair. Com uma janela que cruza a coluna da pilha, a pilha desce para logo abaixo do
+ * cabeçalho e das abas dela; sem janela, ou com a janela longe, volta ao canto do CSS. Mede de novo quando a árvore
+ * muda (janela abre ou fecha, aviso chega) e quando a tela muda de tamanho, no máximo uma vez por quadro.
+ */
+function useForaDasAbasDaJanela(pilhaRef: RefObject<HTMLDivElement | null>, ativo: boolean): void {
+  useLayoutEffect(() => {
+    const pilha = pilhaRef.current
+    if (!ativo || pilha === null) return
+    const medir = () => {
+      pilha.style.removeProperty('top')
+      const base = baseDoTopoDaJanela(pilha)
+      if (base === null || pilha.getBoundingClientRect().top >= base + FOLGA_SOB_A_JANELA_PX) return
+      const pai = pilha.offsetParent
+      const origem = pai === null ? 0 : pai.getBoundingClientRect().top + pai.clientTop
+      pilha.style.top = `${base + FOLGA_SOB_A_JANELA_PX - origem}px`
+    }
+    let quadro = 0
+    const pedir = () => {
+      if (quadro === 0) quadro = requestAnimationFrame(() => {
+        quadro = 0
+        medir()
+      })
+    }
+    medir()
+    const observador = new MutationObserver(pedir)
+    observador.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('resize', pedir)
+    return () => {
+      observador.disconnect()
+      window.removeEventListener('resize', pedir)
+      if (quadro !== 0) cancelAnimationFrame(quadro)
+      pilha.style.removeProperty('top')
+    }
+  }, [ativo, pilhaRef])
 }
 
 /**

@@ -143,5 +143,12 @@ test('o mestre entrega pelo Hector 2 a Barra da mochila dele e uma Poção do Ac
   await expect(grupos.first(), 'o 1º grupo do "Dar a…" é o dos jogadores').toHaveAttribute('label', 'Jogadores')
   await expect(grupos.last(), 'o 2º grupo do "Dar a…" é o dos NPCs').toHaveAttribute('label', 'NPCs')
   await expect(ficha.getByRole('button', { name: 'Entregar item' }), 'a ficha do NPC também entrega').toBeVisible()
+  // T1 (03/12): a pilha de avisos do canto tapava as abas da ficha ("Vantagens…", "Mochila e equipamento") até o
+  // aviso sair, visto neste print. Com a ficha aberta, os avisos ficam abaixo das abas.
+  const pilha = mestre.locator('.lb-toaststack')
+  await expect(pilha.locator('.lb-toast').first(), 'os avisos da entrega deveriam estar na tela').toBeVisible()
+  const abas = await ficha.getByRole('tablist').first().boundingBox()
+  const avisos = await pilha.boundingBox()
+  expect(abas !== null && avisos !== null && avisos.y >= abas.y + abas.height, `a pilha de avisos ${JSON.stringify(avisos)} cobre as abas da ficha ${JSON.stringify(abas)}`).toBe(true)
   await print(mestre, 'npc-item-01-ficha-do-npc-dar-a')
 })
