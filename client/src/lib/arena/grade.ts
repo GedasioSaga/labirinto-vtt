@@ -127,7 +127,10 @@ export function casasDoNomeAcimaDoJudge(judge: PontoNaArena): CasaDaArena[] {
   return [-1, 0, 1].map((lado) => ({ col: pes.col + lado, row }))
 }
 
-/** O Judge tira a casa: o corpo, a capa ou a faixa do nome acima da cabeça (`casasQueOJudgeTapa`). `null` = sem Judge na grade. */
+/**
+ * O Judge tira a casa: o corpo, a capa, a faixa do nome acima da cabeça ou a fileira logo abaixo dos pés (L11: as
+ * pílulas da ficha de lá sobem para a fileira dos pés) (`casasQueOJudgeTapa`). `null` = sem Judge na grade.
+ */
 function tiradaPeloJudge(casa: CasaDaArena, judge: PontoNaArena | null): boolean {
   return judge !== null && casasQueOJudgeTapa(casaSobOPonto(judge)).some((tirada) => tirada.col === casa.col && tirada.row === casa.row)
 }

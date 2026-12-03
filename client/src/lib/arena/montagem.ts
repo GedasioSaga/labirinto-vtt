@@ -102,13 +102,28 @@ const NORTE_DO_ARBITRO = 2
 const SUL_DO_ARBITRO = CASAS_DO_JUDGE_ACIMA + 2
 
 /**
+ * L11 ("Ficou da F1" (a)): a coluna de folga de cada lado do que o Judge árbitro tapa. O quadro da folha dele tem as 3 casas
+ * de largura inteiras, e o nome e as pílulas (AGARRADO) da ficha na coluna logo depois passam um pouco da casa dela: na
+ * jornada do agarrão, o Judge que saía da frente com o Goblin a 2 colunas ficava com o sprite encostado nas pílulas dele.
+ */
+const FOLGA_DO_ARBITRO = 1
+
+/** As casas da folga: as das colunas do lado (`casasQueOJudgeTapa`) afastadas `FOLGA_DO_ARBITRO` para fora. */
+function casasDaFolga(pes: CasaDaArena): CasaDaArena[] {
+  return casasQueOJudgeTapa(pes)
+    .filter((casa) => casa.col !== pes.col)
+    .map((casa) => ({ col: casa.col + Math.sign(casa.col - pes.col) * FOLGA_DO_ARBITRO, row: casa.row }))
+}
+
+/**
  * O Judge de pé em `pes` cabe? Dentro da grade, a cabeça sem passar da borda de cima, nenhuma ficha no corpo e nenhuma
- * na faixa do nome acima da cabeça (`casasDoNomeAcimaDoJudge`: o nome dela encostaria nos chifres).
+ * na faixa do nome acima da cabeça (`casasDoNomeAcimaDoJudge`: o nome dela encostaria nos chifres), nem na coluna de
+ * folga de cada lado (`casasDaFolga`).
  */
 function judgeCabe(pes: CasaDaArena, grade: GradeDaArena, tokens: readonly Pick<Token, 'id' | 'x' | 'y'>[]): boolean {
   if (pes.col < 0 || pes.col >= grade.colunas || pes.row < CASAS_DO_JUDGE_ACIMA || pes.row >= grade.linhas) return false
-  // R0: o corpo, a capa dos lados e a faixa do nome (`casasQueOJudgeTapa`), não só a coluna dele.
-  return !casasQueOJudgeTapa(pes).some((casa) => casaOcupadaNaArena(tokens, '', centroDaCasaNaArena(casa)))
+  // R0: o corpo, a capa dos lados, a faixa do nome e a fileira abaixo dos pés (`casasQueOJudgeTapa`), não só a coluna dele.
+  return ![...casasQueOJudgeTapa(pes), ...casasDaFolga(pes)].some((casa) => casaOcupadaNaArena(tokens, '', centroDaCasaNaArena(casa)))
 }
 
 /** A casa em que o Judge cabe mais perto de `origem` (no empate, a de cima, depois a da esquerda); `null` = nenhuma (a grade cheia). */

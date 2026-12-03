@@ -61,18 +61,21 @@ const CASAS_AO_NORTE = 2
  * (`pixi/judgeDoMapa.ts`), então cobre a casa dos pés e as 2 de cima.
  */
 export const CASAS_DO_CORPO_ACIMA = 2
+/** Fileiras abaixo da dos pés que o Judge tapa: as pílulas da ficha de lá sobem para a fileira dos pés (L11, F1 (a)). */
+export const CASAS_ABAIXO_DOS_PES = 1
 
 /**
  * R0 (auditor do bloco 6, prints AGR-01 e L5-PIL-02: o Judge cobria o nome e as fichas ao lado): as casas que o Judge de
  * pé em `pes` TAPA na tela, de cima para baixo, em 3 colunas (a dele e a de cada lado): a faixa do nome acima da cabeça
  * (o nome da ficha de lá encostaria nos chifres) e o corpo, da cabeça aos pés (`CASAS_DO_CORPO_ACIMA` + 1 linhas). As 3
  * colunas porque o quadro da folha tem 3 casas de largura e a capa, os chifres e a arma abrem quase 1 casa para cada lado
- * (no print AGR-01 refeito, a ficha ao lado da cabeça ficava com o nome embaixo dos chifres). Pode sair do mapa: quem
- * chama confere.
+ * (no print AGR-01 refeito, a ficha ao lado da cabeça ficava com o nome embaixo dos chifres). E a fileira logo abaixo
+ * dos pés (`CASAS_ABAIXO_DOS_PES`): a ficha de lá mostra as pílulas (SEGURANDO, AGARRADO) acima do anel, na fileira dos
+ * pés, embaixo do sprite (L11, print L11-01: "JUAGARRADO"). Pode sair do mapa: quem chama confere.
  */
 export function casasQueOJudgeTapa(pes: Casa): Casa[] {
   const casas: Casa[] = []
-  for (let acima = CASAS_DO_CORPO_ACIMA + 1; acima >= 0; acima -= 1) for (const lado of [-1, 0, 1]) casas.push({ col: pes.col + lado, row: pes.row - acima })
+  for (let acima = CASAS_DO_CORPO_ACIMA + 1; acima >= -CASAS_ABAIXO_DOS_PES; acima -= 1) for (const lado of [-1, 0, 1]) casas.push({ col: pes.col + lado, row: pes.row - acima })
   return casas
 }
 /**
