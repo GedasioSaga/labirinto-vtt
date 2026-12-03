@@ -155,18 +155,50 @@ export function saltosQueRendem(
   mapa: MapaDoAlcance,
   rende: (tokenId: string, dano: number) => RendeDoSalto,
 ): string[] | null {
-  const somar = (alvos: readonly string[]): CadeiaDoSalto => {
-    let atual = dano
-    let abates = 0
-    let soma = 0
-    for (const tokenId of alvos) {
-      atual = Math.floor(atual * salto.fracao)
-      const noAlvo = rende(tokenId, atual)
-      if (noAlvo.abate) abates += 1
-      soma += noAlvo.dano
-    }
-    return { alvos, abates, dano: soma }
+  const { cadeia, doMotor } = melhorCadeia(ultimo, dano, candidatos, salto, mapa, rende)
+  return doMotor ? null : [...cadeia.alvos]
+}
+
+/**
+ * B10e ("Ficou da B10c" (c) e "Ficou da B10-robô" (d)): o dano que conta nos saltos do golpe, pelo `rende` da Esperta (o
+ * "toma 0" e o que passa da vida não contam): a cadeia que ela escolhe com `escolhe` (`saltosQueRendem`), senão a do motor.
+ */
+export function valorDosSaltos(
+  ultimo: PegadaNaGrade,
+  dano: number,
+  candidatos: readonly CandidatoDoSalto[],
+  salto: { fracao: number; casas: number; saltos: number; escolhe?: true },
+  mapa: MapaDoAlcance,
+  rende: (tokenId: string, dano: number) => RendeDoSalto,
+): number {
+  if (salto.escolhe === true) return melhorCadeia(ultimo, dano, candidatos, salto, mapa, rende).cadeia.dano
+  return somaDaCadeia(alvosDosSaltos(ultimo, candidatos, salto, mapa), dano, salto.fracao, rende).dano
+}
+
+/** Os saltos `alvos` em fila, cada um com a `fracao` do anterior arredondada para baixo (como o motor), pesados por `rende`. */
+function somaDaCadeia(alvos: readonly string[], dano: number, fracao: number, rende: (tokenId: string, dano: number) => RendeDoSalto): CadeiaDoSalto {
+  let atual = dano
+  let abates = 0
+  let soma = 0
+  for (const tokenId of alvos) {
+    atual = Math.floor(atual * fracao)
+    const noAlvo = rende(tokenId, atual)
+    if (noAlvo.abate) abates += 1
+    soma += noAlvo.dano
   }
+  return { alvos, abates, dano: soma }
+}
+
+/** A cadeia que rende mais entre todas as que a mira aceitaria; `doMotor` = nenhuma rende mais que a do motor (fica ela). */
+function melhorCadeia(
+  ultimo: PegadaNaGrade,
+  dano: number,
+  candidatos: readonly CandidatoDoSalto[],
+  salto: { fracao: number; casas: number; saltos: number },
+  mapa: MapaDoAlcance,
+  rende: (tokenId: string, dano: number) => RendeDoSalto,
+): { cadeia: CadeiaDoSalto; doMotor: boolean } {
+  const somar = (alvos: readonly string[]): CadeiaDoSalto => somaDaCadeia(alvos, dano, salto.fracao, rende)
   const doMotor = somar(alvosDosSaltos(ultimo, candidatos, salto, mapa))
   let melhor = doMotor
   const andar = (de: PegadaNaGrade, livres: readonly CandidatoDoSalto[], alvos: readonly string[]): void => {
@@ -180,5 +212,5 @@ export function saltosQueRendem(
     }
   }
   andar(ultimo, candidatos, [])
-  return melhor === doMotor ? null : [...melhor.alvos]
+  return { cadeia: melhor, doMotor: melhor === doMotor }
 }

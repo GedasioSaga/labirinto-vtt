@@ -15,13 +15,15 @@ import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { CAMPO_DO_TIPO } from '../batalha/tiposDaHabilidade'
 import { comDano, tecnica } from '../laboratorio/personas.testkit'
-import type { CartaoDaFicha, Personagem } from '../personagem'
+import { novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../batalha/requisitos/modelo'
 import { lutadoresDe, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
 import { comecarLuta, lutaContada, type PedidoDeLuta } from './lutaAutomatica'
 import { OPCOES_DO_BALANCEADOR, type EstrategiaDoRobo, type OpcoesDoRobo } from './opcoesDoRobo'
 import { tecnicasNoMenu } from '../batalha/acoes'
 import { PULOS_DO_ROBO } from './coberturaDoRobo'
-import { motivoDoPulo } from './robo'
+import { golpesDoRobo, motivoDoPulo } from './robo'
+import type { SeloDaBatalha } from '../batalha/combate'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import type { EscolhaDaVaga } from './mesaEmMemoria'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
@@ -175,5 +177,69 @@ describe('B10b (o que o laboratório mandou): "Ficou da L9"', () => {
     const estrategias: readonly EstrategiaDoRobo[] = ['esperta', 'simples']
     const pagaVida = estrategias.flatMap((estrategia) => usosPorNome(brakka(pacto), estrategia, ['Pacto']))
     expect(pagaVida).toEqual([0, 0])
+  })
+})
+
+/** O cartão que só define o acumulador `nome` (id `acu_<chave>`, até 3), que sobe pela regra `sobe`. */
+function cartaoDoAcumulador(nome: string, chave: string, sobe: AcumuladorDaFicha['sobe']): CartaoDaFicha {
+  const acumulador: AcumuladorDaFicha = { v: VERSAO_DO_ACUMULADOR, id: `acu_${chave}`, nome, maximo: 3, sobe, desce: [{ quando: 'fimDaBatalha' }], ganho: { ganho: 'nada' } }
+  return { ...novoCartao(nome), acumulador: { ...acumulador } }
+}
+
+describe('B10e ("Ficou da B10c"): o que faltava da L9', () => {
+  it('(a) o preparo pelo "gasta SP" e pelo "gasta reação": o golpe que sobe o acumulador vai na frente e libera o Golpe Final', () => {
+    // O Golpe Final (100) pede o acumulador no nível 1 e o gasta; o Toque (10) sai sempre e vale mais que o golpe que prepara (8).
+    const final = (chave: string, nome: string) => (dono: Personagem): CartaoDaFicha =>
+      comRequisito(golpeDe('Golpe Final', 100)(dono), { tipo: 'contador', acumulador: { id: `acu_${chave}`, nome }, nivel: 1, gasta: true })
+    // Fúria: sobe 1 a cada 30 SP gastos; o Golpe Caro custa 30 de SP.
+    const caro = golpeDe('Golpe Caro', 8, (golpe) => ({ ...golpe, custos: [{ recurso: 'sp', quanto: { fixo: 30 }, quando: 'aoUsar' }] }))
+    const furioso = comTecnicas(ficha('Furioso', { forca: 1, agilidade: 90 }, { hp: 500, sp: 300, escudo: 0 }, {}), (dono) => [
+      final('furia', 'Fúria')(dono),
+      caro(dono),
+      golpeDe('Toque', 10)(dono),
+      cartaoDoAcumulador('Fúria', 'furia', [{ quando: 'gastaSp', cada: 30, quanto: 1 }]),
+    ])
+    // Ímpeto: sobe 1 ao gastar a reação; o Golpe Reflexo pede a reação livre (e a gasta).
+    const reflexo = (dono: Personagem): CartaoDaFicha => comRequisito(golpeDe('Golpe Reflexo', 8)(dono), { tipo: 'reacaoLivre' })
+    const atento = comTecnicas(ficha('Atento', { forca: 1, agilidade: 90 }, { hp: 500, sp: 300, escudo: 0 }, {}), (dono) => [
+      final('impeto', 'Ímpeto')(dono),
+      reflexo(dono),
+      golpeDe('Toque', 10)(dono),
+      cartaoDoAcumulador('Ímpeto', 'impeto', [{ quando: 'gastaReacao', quanto: 1 }]),
+    ])
+    const sobem = (quem: Personagem, preparo: string): boolean[] => usosPorNome(quem, 'esperta', [preparo, 'Golpe Final']).map((usos) => usos > 0)
+    // A Simples segue igual: bate o Toque e nunca libera o Golpe Final.
+    expect([sobem(furioso, 'Golpe Caro'), sobem(atento, 'Golpe Reflexo'), usosPorNome(furioso, 'simples', ['Golpe Final'])]).toEqual([[true, true], [true, true], [0]])
+  })
+
+  it('(b) a Barreira vai primeiro em quem o inimigo mira de fato: o Tanque que o provocou, não a Clériga mais ferida', () => {
+    const barreira = (dono: Personagem): CartaoDaFicha =>
+      tecnica('Barreira', dono, (cura): MecanicaV1 => ({ ...cura, custos: [], limite: {}, alvo: { quem: 'aliados', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'cura', recurso: 'escudo', quanto: { fixo: 40 }, emQuem: 'alvo' }] }), 'cura')
+    // Os dois com 10 de Escudo (abaixo dos 40 que a Barreira dá: "sem Escudo"); a Clériga é a mais ferida.
+    const clerigaBase = ficha('Clériga', { espirito: 60, agilidade: 90 }, { hp: 450, sp: 100, escudo: 10 }, {})
+    const clériga = comTecnicas({ ...clerigaBase, recursos: { ...clerigaBase.recursos, hp: 200 } }, (dono) => [barreira(dono), golpeDe('Toque', 5)(dono)])
+    const lutadores = lutadoresDe([
+      { ficha: clériga, lado: 'a' },
+      { ficha: ficha('Tanque', { forca: 1, agilidade: 1 }, { hp: 450, sp: 0, escudo: 10 }, {}), lado: 'a' },
+      { ficha: boneco(), lado: 'b' },
+    ])
+    const pedido: PedidoDeLuta = { sistema: SISTEMA_DO_TESTE, lutadores, semente: SEMENTE, opcoes: opcoesCom('esperta') }
+    const luta = comecarLuta(pedido)
+    const personagens = luta.mesa().personagens()
+    const vagas = luta.mesa().vagas()
+    const idDe = (nome: string): string => personagens.find((personagem) => personagem.nome === nome)?.id ?? '?'
+    const tokenDe = (nome: string): string => vagas.find((vaga) => vaga.personagemId === idDe(nome))?.tokenId ?? '?'
+    const nomeDoToken = (tokenId: string): string => personagens.find((personagem) => personagem.id === vagas.find((vaga) => vaga.tokenId === tokenId)?.personagemId)?.nome ?? '?'
+    const cena = luta.cena()
+    // O Boneco provocado pelo Tanque ("Só mira quem pôs"): é nele que o Boneco bate.
+    const provocado: SeloDaBatalha = { id: 'selo_provocado', tokenId: tokenDe('Boneco'), nome: 'Provocado', turnos: 2, total: 2, posPor: idDe('Tanque'), regras: { condId: 'cond_provocado', tipo: 'negativa', deNovo: 'renova', bloqueios: ['soMiraQuemPos'] } }
+    const turnos = { ...cena.turnos, selos: [...(cena.turnos.selos ?? []), provocado] }
+    const carta = turnos.cartas.find((uma) => uma.tokenId === tokenDe('Clériga'))
+    if (carta === undefined) throw new Error('a Clériga não tem carta')
+    const barreiraId = clériga.abas.habilidades?.find((cartao) => cartao.nome === 'Barreira')?.id
+    const alvos = golpesDoRobo({ turnos, regras: cena.regras ?? null, vagas, personagens, sistema: SISTEMA_DO_TESTE, golpesNaVez: 0 }, carta, pedido.opcoes).flatMap((pedidoDoRobo) =>
+      pedidoDoRobo.tipo === 'habilidade' && pedidoDoRobo.cartaoId === barreiraId ? pedidoDoRobo.alvos.map((alvo) => nomeDoToken(alvo.tokenId)) : [],
+    )
+    expect(alvos).toEqual(['Tanque', 'Clériga'])
   })
 })

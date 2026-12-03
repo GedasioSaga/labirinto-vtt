@@ -504,7 +504,7 @@ export const COBERTURA_DA_RESPOSTA = {
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
  */
-export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra' | 'pagaVidaNoUmDestes' | 'posturaQueLibera'
+export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra' | 'pagaVidaNoUmDestes' | 'posturaQueLibera' | 'preparoPeloGasto' | 'escudoEmQuemOInimigoMira' | 'saltoPeloQueRende'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -520,7 +520,7 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   condicaoComoAStorePoe: pelaOpcao('estrategia'),
   /**
    * L9 (f): a cura pelo recurso Escudo vai no aliado com o Escudo abaixo do que ela dá (`semEscudo` com o `quanto`), não só
-   * no de 0 (1 de Escudo contava como "com Escudo"). Quem o inimigo mira de fato segue fora (B10b, plano). O caso:
+   * no de 0 (1 de Escudo contava como "com Escudo"). Quem o inimigo mira de fato: `escudoEmQuemOInimigoMira` (B10e). O caso:
    * `roboEsperto.l9.test.ts`, B10b (f).
    */
   escudoQueSobra: pelaOpcao('estrategia'),
@@ -535,6 +535,27 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * pede) vai na frente dos outros golpes (`comAPosturaNaFrente` em robo.ts). O caso: `roboEsperto.l9.test.ts`, (b).
    */
   posturaQueLibera: pelaOpcao('estrategia'),
+  /**
+   * L9 (a), B10e: o acumulador do golpe barrado que sobe "a cada N SP gastos" ou "ao gastar a reação": o golpe que sai e
+   * gasta o SP que falta (o mais barato; nenhum gasta tudo, o que mais gasta) ou que pede a reação livre vai na frente
+   * (`comOGastoNaFrente` e `comAReacaoGastaNaFrente` em robo.ts). As outras subidas (acerta, apanha, esquiva, derruba, começo
+   * da vez) não pedem preparo: as de golpe já sobem batendo e as do inimigo não dependem de quem usa. O caso:
+   * `roboEsperto.l9.test.ts`, B10e (a).
+   */
+  preparoPeloGasto: pelaOpcao('estrategia'),
+  /**
+   * L9 (f), a outra metade, B10e: a cura pelo recurso Escudo vai primeiro em quem o inimigo mira de fato: o que o provocou
+   * ("Só mira quem pôs", `primeiroOsMirados` em robo.ts); sem provocação, o mais ferido, que é o alvo que o app sugere ao
+   * inimigo. O caso: `roboEsperto.l9.test.ts`, B10e (b).
+   */
+  escudoEmQuemOInimigoMira: pelaOpcao('estrategia'),
+  /**
+   * B10e ("Ficou da B10c" (c) e "Ficou da B10-robô" (d)), com o mapa: o 1º alvo pelos saltos (`alvoPelosSaltos`) soma o que
+   * os saltos rendem pelo peso da Esperta em cada um (o "toma 0" e o que passa da vida não contam) e, com "quem usa
+   * escolhe", pela cadeia que ela manda (`valorDosSaltos` em roboDoTerreno.ts), não pela do motor com o dano cru. O caso:
+   * `roboDoMapa.test.ts` (20).
+   */
+  saltoPeloQueRende: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**

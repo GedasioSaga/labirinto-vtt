@@ -17,7 +17,7 @@ import {
   type SeloDoGolpe,
   type SeloPedido,
 } from '../batalha/combate'
-import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, regrasDoSelo } from '../batalha/condicoes'
+import { comportamentoDoSelo, danoPorVezDoSelo, motivoDoNaoAlvo, motivoDoProvocado, provocacaoDe, regrasDoSelo } from '../batalha/condicoes'
 import { ladoNaLutaDaVaga } from './fimDaLuta'
 import { lerDano, normalizar, type ContextoDaFormula } from '../batalha/formula'
 import { armasDe, motivoDaArmaNaMao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
@@ -68,7 +68,7 @@ import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, caminhoDoAndar, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
 import { alvoDoAbate, danoEsperado, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
-import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
+import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, valorDosSaltos, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -1020,8 +1020,20 @@ function curaPeloRecurso(limpeza: LimpezaAMao): boolean {
 function alvosPeloRecurso(vez: VezDoRobo, limpeza: LimpezaAMao, quanto: number | null): Lutador[] {
   const naoDevolve = quanto !== null && quanto <= 0
   if (limpeza.recurso === 'sp') return naoDevolve ? [] : vez.aliados.filter((aliado) => spNaoPagaOMelhor(vez, aliado))
-  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema, quanto))
+  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : primeiroOsMirados(vez, vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema, quanto)))
   return vez.aliados.filter((aliado) => selosQueALimpezaTira(vez.turnos.selos, aliado.vaga.tokenId, limpeza.tira).some((selo) => seloNegativo(selo)))
+}
+
+/**
+ * B10e (L9 (f), a outra metade), a Esperta: o Escudo vai primeiro em quem o inimigo mira de fato. O alvo que o app sugere a
+ * cada inimigo (`sugestaoParaNpc`) é o mais ferido, a mesma ordem de `aliados`, a não ser que ele esteja provocado ("Só mira
+ * quem pôs", `provocacaoDe`): então mira quem o provocou, que passa à frente. O empate de vida segue a ordem das vagas
+ * (a sugestão segue a das cartas): mudar isso trocaria lutas que o guarda já fixou, sem ganho que se meça.
+ */
+function primeiroOsMirados(vez: VezDoRobo, aliados: readonly Lutador[]): Lutador[] {
+  const provocadores = new Set(vez.inimigos.flatMap((inimigo) => provocacaoDe(vez.turnos.selos, inimigo.vaga.tokenId)?.personagemId ?? []))
+  const mirado = (aliado: Lutador): boolean => provocadores.has(aliado.vaga.personagemId)
+  return [...aliados.filter(mirado), ...aliados.filter((aliado) => !mirado(aliado))]
 }
 
 /** L9 (ROB): o SP de agora (abaixo do máximo) não paga o golpe de mais dano da ficha: o robô pelo menu dele, o colega pelas peças. */
@@ -1363,8 +1375,17 @@ function maiorEmRecarga(vez: VezDoRobo): number {
   return maior
 }
 
-/** L9 (ROB): o que libera o golpe barrado: a condição em si (pelo nome), a carga do Concentrar, ou a técnica que sobe o acumulador. */
-type Liberacao = { tipo: 'selo'; nome: string } | { tipo: 'carga' } | { tipo: 'acumulador'; tecnica: Referencia }
+/**
+ * L9 (ROB): o que libera o golpe barrado: a condição em si (pelo nome), a carga do Concentrar, ou a técnica que sobe o
+ * acumulador. B10e (L9 (a)): ou o acumulador que sobe "a cada `cada` SP gastos" (`sp` = o SP que falta gastar para o nível),
+ * ou o que sobe ao gastar a reação.
+ */
+type Liberacao =
+  | { tipo: 'selo'; nome: string }
+  | { tipo: 'carga' }
+  | { tipo: 'acumulador'; tecnica: Referencia }
+  | { tipo: 'gastaSp'; sp: number; cada: number }
+  | { tipo: 'gastaReacao' }
 
 /** L9 (ROB): o mesmo nome, sem acento nem caixa (o nome da condição e da técnica, como o host compara). */
 function mesmoNome(a: string, b: string): boolean {
@@ -1384,8 +1405,15 @@ function oQueLibera(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): Liberacao 
     if (requisito.tipo !== 'contador' || requisito.nao === true) continue
     const { acumulador } = requisito
     const def = acumuladoresDoPersonagem(vez.personagem).find((candidato) => candidato.id === acumulador.id || mesmoNome(candidato.nome, acumulador.nome))
-    if (def === undefined || nivelDoAcumulador(vez.combate, def.id) >= requisito.nivel) continue
+    const nivel = def === undefined ? 0 : nivelDoAcumulador(vez.combate, def.id)
+    if (def === undefined || nivel >= requisito.nivel) continue
     for (const subida of def.sobe) if (subida.quando === 'usaTecnica') return { tipo: 'acumulador', tecnica: subida.tecnica }
+    // B10e (L9 (a)): só depois do "ao usar a técnica X" (a ficha que tinha os dois segue igual). As subidas de golpe já sobem
+    // batendo e as do inimigo não dependem de quem usa: só o SP e a reação gastos valem um preparo.
+    for (const subida of def.sobe) {
+      if (subida.quando === 'gastaSp' && subida.cada > 0 && subida.quanto > 0) return { tipo: 'gastaSp', sp: Math.ceil((requisito.nivel - nivel) / subida.quanto) * subida.cada, cada: subida.cada }
+      if (subida.quando === 'gastaReacao' && subida.quanto > 0 && vez.combate?.semReacao !== true) return { tipo: 'gastaReacao' }
+    }
   }
   return null
 }
@@ -1422,7 +1450,8 @@ function liberacaoDaVez(vez: VezDoRobo, golpes: readonly GolpeCandidato[]): Libe
  * turno em si acaba no fim da própria vez: o robô prepararia para sempre sem bater).
  */
 function pedidosQueLiberam(vez: VezDoRobo, liberacao: Liberacao): PedidoDeAcao[] {
-  if (liberacao.tipo === 'carga') return []
+  // B10e (L9 (a)): o SP e a reação gastos sobem batendo (o golpe vai na frente, `comOPreparoNaFrente`), sem técnica de apoio.
+  if (liberacao.tipo !== 'acumulador' && liberacao.tipo !== 'selo') return []
   const preparo = preparoDaVez(vez)
   const lista: PedidoDeAcao[] = []
   for (const tecnica of tecnicasDeApoio(vez)) {
@@ -1458,6 +1487,52 @@ function comAPosturaNaFrente(vez: VezDoRobo, golpes: readonly GolpeCandidato[], 
     (pecasDoCartao(cartao)?.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.em === 'quemUsa' && mesmoNome(efeito.nome, nome))
   const postura = (golpe: GolpeCandidato): boolean => vez.menus.some(({ tecnicas }) => tecnicas.some((tecnica) => tecnica.cartao.id === golpe.cartaoId && poeEmSi(tecnica.cartao)))
   return [...golpes.filter(postura), ...golpes.filter((golpe) => !postura(golpe))]
+}
+
+/** B10e: a técnica do menu do golpe candidato (o Atacar e o item: `undefined`). */
+function tecnicaDoGolpe(vez: VezDoRobo, golpe: GolpeCandidato): TecnicaDoRobo | undefined {
+  return golpe.cartaoId === null ? undefined : vez.menus.flatMap((menu) => menu.tecnicas).find((tecnica) => tecnica.cartao.id === golpe.cartaoId)
+}
+
+/**
+ * B10e (L9 (a)), a Esperta: o acumulador sobe "a cada `cada` SP gastos". Vai na frente o golpe que sai (não barrado) mais
+ * barato que gasta o SP que falta de uma vez; nenhum gasta tudo: o que mais gasta (sobe o que dá agora). O golpe que custa
+ * menos que `cada` não sobe nada (o resto não guarda, `quantoARegraSobe`). A ordem do resto não muda.
+ */
+function comOGastoNaFrente(vez: VezDoRobo, golpes: readonly GolpeCandidato[], sp: number, cada: number): GolpeCandidato[] {
+  const custoDe = (golpe: GolpeCandidato): number => {
+    const tecnica = tecnicaDoGolpe(vez, golpe)
+    return tecnica === undefined ? 0 : spDaTecnicaDoRobo(tecnica)
+  }
+  const sobem = golpes.filter((golpe) => golpe.barrado !== true && custoDe(golpe) >= cada)
+  const alcancam = sobem.filter((golpe) => custoDe(golpe) >= sp)
+  const escolhido = alcancam.length > 0 ? alcancam.reduce((melhor, golpe) => (custoDe(golpe) < custoDe(melhor) ? golpe : melhor)) : sobem.reduce<GolpeCandidato | undefined>((melhor, golpe) => (melhor === undefined || custoDe(golpe) > custoDe(melhor) ? golpe : melhor), undefined)
+  return escolhido === undefined ? [...golpes] : [escolhido, ...golpes.filter((golpe) => golpe !== escolhido)]
+}
+
+/** B10e (L9 (a)), a Esperta: o acumulador sobe ao gastar a reação: o golpe que sai e pede a reação livre (e a gasta) vai na frente. */
+function comAReacaoGastaNaFrente(vez: VezDoRobo, golpes: readonly GolpeCandidato[]): GolpeCandidato[] {
+  const gasta = (golpe: GolpeCandidato): boolean => {
+    const tecnica = tecnicaDoGolpe(vez, golpe)
+    return golpe.barrado !== true && tecnica !== undefined && requisitosParaUsar(tecnica.cartao).some((requisito) => requisito.tipo === 'reacaoLivre')
+  }
+  return [...golpes.filter(gasta), ...golpes.filter((golpe) => !gasta(golpe))]
+}
+
+/** L9 (ROB) e B10e: os golpes com o que prepara o golpe barrado na frente (a condição e a carga saem antes, como apoio). */
+function comOPreparoNaFrente(vez: VezDoRobo, golpes: GolpeCandidato[], liberacao: Liberacao | null): GolpeCandidato[] {
+  switch (liberacao?.tipo) {
+    case 'acumulador':
+      return comOQueSobeNaFrente(vez, golpes, liberacao.tecnica)
+    case 'selo':
+      return comAPosturaNaFrente(vez, golpes, liberacao.nome)
+    case 'gastaSp':
+      return comOGastoNaFrente(vez, golpes, liberacao.sp, liberacao.cada)
+    case 'gastaReacao':
+      return comAReacaoGastaNaFrente(vez, golpes)
+    default:
+      return golpes
+  }
 }
 
 /** A carta lida para o robô: a vez dela (ou o contra-ataque, com `acoes` null), o alvo que o app sugere e a sugestão. */
@@ -1624,8 +1699,7 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   // L9 (ROB), a Esperta: o golpe barrado por um requisito em si que vale 2x o melhor de agora: o que o libera vem antes (a
   // condição em si, o Concentrar), ou o golpe que sobe o acumulador vai na frente. Sem preparo no último golpe da vez.
   const liberacao = opcoes.estrategia === 'esperta' && vista.golpesNaVez < GOLPES_POR_VEZ_MAX - 1 ? liberacaoDaVez(vez, escolhidos) : null
-  const golpes =
-    liberacao?.tipo === 'acumulador' ? comOQueSobeNaFrente(vez, escolhidos, liberacao.tecnica) : liberacao?.tipo === 'selo' ? comAPosturaNaFrente(vez, escolhidos, liberacao.nome) : escolhidos
+  const golpes = comOPreparoNaFrente(vez, escolhidos, liberacao)
   // B7: o andar mira o mesmo alvo dos golpes (o abate, o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
   const naVez = abate !== undefined ? { quem: abate.quem, crus: abate.crus } : invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : (pelosSaltos ?? { quem: alvo, crus: crusDoSugerido })
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.
@@ -1832,16 +1906,35 @@ function temSalto(vez: VezDoRobo): boolean {
   return vez.mapa !== null && vez.menus.some((menu) => menu.tecnicas.some((tecnica) => pecasDoCartao(tecnica.cartao)?.dano?.segundoGolpe?.salta !== undefined))
 }
 
-/** B10 (L8a): o dano que os saltos do golpe dariam dali (`rendeDosSaltos`), saindo do último alvo do pedido; 0 = não salta. */
+/**
+ * B10 (L8a): o dano que os saltos do golpe dariam dali, saindo do último alvo do pedido; 0 = não salta. B10e ("Ficou da
+ * B10c" (c) e "Ficou da B10-robô" (d)): pelo peso da Esperta em cada salto (`rendeNoSalto`: o "toma 0" e o que passa da vida
+ * não contam) e, com "quem usa escolhe", pela cadeia que ela manda (`valorDosSaltos`), não pela do motor com o dano cru.
+ */
 function rendeDoGolpe(vez: VezDoRobo, golpe: GolpeCandidato): number {
   const { mapa } = vez
-  const alvos = golpe.pedido.tipo === 'habilidade' || golpe.pedido.tipo === 'item' ? golpe.pedido.alvos : []
+  const { pedido } = golpe
+  const alvos = pedido.tipo === 'habilidade' || pedido.tipo === 'item' ? pedido.alvos : []
   const ultimo = alvos[alvos.length - 1]
   const ficha = ultimo === undefined || mapa === null ? null : mapa.pegada(ultimo.tokenId)
   if (golpe.salta === undefined || mapa === null || ultimo === undefined || ultimo.dano === null || ficha === null) return 0
   const pegos = new Set(alvos.map((alvo) => alvo.tokenId))
-  const candidatos = noTerreno(mapa, vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId)))
-  return rendeDosSaltos(ficha, ultimo.dano, candidatos, golpe.salta, mapa.alcance)
+  const livres = vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId))
+  const tecnica = [...vez.menus.flatMap((menu) => menu.tecnicas), ...vez.itens.map((item) => item.tecnica)].find((uma) => uma.cartao.id === golpe.cartaoId)
+  if (tecnica === undefined) return rendeDosSaltos(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance)
+  const tipos = tiposDoGolpeDoRobo(tecnica.cartao, pedido.tipo === 'habilidade' ? pedido.respostas : undefined)
+  return valorDosSaltos(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance, rendeNoSalto(vez, livres, tecnica.cartao.nome, tipos))
+}
+
+/** B10b e B10e: o que um salto de `dano` rende no inimigo livre `tokenId`, pelo peso da Esperta (`pesoNoAlvo`) e o que falta para ele cair. */
+function rendeNoSalto(vez: VezDoRobo, livres: readonly Lutador[], nome: string, tipos: readonly TipoDoGolpe[]): (tokenId: string, dano: number) => RendeDoSalto {
+  return (tokenId, dano) => {
+    const quem = livres.find((inimigo) => inimigo.vaga.tokenId === tokenId)
+    if (quem === undefined) return { abate: false, dano: 0 }
+    const peso = pesoNoAlvo(vez, quem, nome, tipos, dano)
+    const falta = quantoFaltaParaCair(quem.copia, vez.sistema)
+    return falta === null ? { abate: false, dano: peso } : { abate: peso >= falta, dano: Math.min(peso, falta) }
+  }
 }
 
 /**
@@ -1860,14 +1953,7 @@ function pedidoComOsSaltos(vez: VezDoRobo, golpe: GolpeCandidato): PedidoDeAcao 
   const pegos = new Set(pedido.alvos.map((alvo) => alvo.tokenId))
   const livres = vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId))
   const tipos = tiposDoGolpeDoRobo(tecnica.cartao, pedido.respostas)
-  const rende = (tokenId: string, dano: number): RendeDoSalto => {
-    const quem = livres.find((inimigo) => inimigo.vaga.tokenId === tokenId)
-    if (quem === undefined) return { abate: false, dano: 0 }
-    const peso = pesoNoAlvo(vez, quem, tecnica.cartao.nome, tipos, dano)
-    const falta = quantoFaltaParaCair(quem.copia, vez.sistema)
-    return falta === null ? { abate: false, dano: peso } : { abate: peso >= falta, dano: Math.min(peso, falta) }
-  }
-  const saltos = saltosQueRendem(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance, rende)
+  const saltos = saltosQueRendem(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance, rendeNoSalto(vez, livres, tecnica.cartao.nome, tipos))
   return saltos === null ? pedido : { ...pedido, saltos }
 }
 

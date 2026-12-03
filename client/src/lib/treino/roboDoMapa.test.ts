@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
-import type { ZonaDaBatalha } from '../batalha/combate'
+import type { SeloDaBatalha, ZonaDaBatalha } from '../batalha/combate'
 import type { Efeito } from '../batalha/mecanica/modelo'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
@@ -484,5 +484,29 @@ describe('B10b (o que o laboratório mandou): o salto escolhido pelo que rende',
     const pedido = vez.flatMap((passo) => (passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === ricochete.id ? [passo.pedido] : []))[0]
     for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
     expect([pedido?.saltos, hpDe(luta, 'Quase Caído') <= 0]).toEqual([['treino_tok_b3'], true])
+  })
+})
+
+describe('B10e ("Ficou da B10c" (c)): o 1º alvo pelos saltos pesa o que o salto rende de fato', () => {
+  it('(20) o salto no Intangível vale 0 para a Esperta: o Ricochete fica no Isolado (40) e não vai no Um (40 + 20 que o Fantasma não toma)', () => {
+    const base = lutador('Atiradora', 600)
+    const ricochete = tecnica('Ricochete Guiado', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 1, escolhe: true } } } }) }
+    })
+    const isolado = lutador('Isolado', 900)
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: comAs(base, [ricochete]), lado: 'a' },
+      // O Isolado é o mais ferido (o alvo que o app sugere), sozinho; o Um tem o Fantasma (Intangível) colado: o único salto.
+      { ficha: { ...isolado, recursos: { ...isolado.recursos, hp: 800 } }, lado: 'b' },
+      { ficha: lutador('Um', 900), lado: 'b' },
+      { ficha: lutador('Fantasma', 900), lado: 'b' },
+    ]
+    const gravada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }).gravar()
+    gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 2, row: 7 }, treino_tok_b2: { col: 8, row: 3 }, treino_tok_b3: { col: 8, row: 4 } }
+    const intangivel: SeloDaBatalha = { id: 'selo_fantasma', tokenId: 'treino_tok_b3', nome: 'Intangível', turnos: 9, total: 9 }
+    gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, selos: [...(gravada.cena.turnos.selos ?? []), intangivel] } }
+    const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
+    expect(pedidoDaTecnica(luta, ricochete.id)?.alvos[0]).toBe('treino_tok_b1')
   })
 })
