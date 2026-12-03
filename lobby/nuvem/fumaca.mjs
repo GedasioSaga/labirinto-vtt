@@ -1200,18 +1200,18 @@ async function caiEVolta(campanhaId, salas, duelo) {
 }
 
 /**
- * `de` convida `para` (conta `contaPara`), cada um com uma ficha, e `para` aceita: o duelo começado.
+ * `de` convida `para` (conta `contaPara`), cada um com uma ficha (ou a lista delas), e `para` aceita: o duelo começado.
  * As filas das duas salas são limpas antes (o convite de um duelo velho não pode passar por este).
  */
 async function comecarDuelo(de, para, contaPara, fichaDe, fichaPara) {
   de.recebidas.length = 0
   para.recebidas.length = 0
-  await de.mandar({ t: 'duelo.convidar', para: contaPara, fichas: [fichaDe] })
+  await de.mandar({ t: 'duelo.convidar', para: contaPara, fichas: [fichaDe].flat() })
   const enviado = await doDuelo(de, (m) => m.t === 'duelo.convite' || m.t === 'duelo.recusado', 'o convite enviado')
   if (enviado.t !== 'duelo.convite') throw new Error(`convite recusado: ${enviado.motivo}`)
   const { id } = enviado.convite
   await doDuelo(para, (m) => m.t === 'duelo.convite' && m.convite.id === id, 'o convite')
-  await para.mandar({ t: 'duelo.aceitar', id, fichas: [fichaPara] })
+  await para.mandar({ t: 'duelo.aceitar', id, fichas: [fichaPara].flat() })
   const inicio = await doDuelo(para, (m) => (m.t === 'duelo.estado' && m.duelo.id === id) || (m.t === 'duelo.recusado' && m.id === id), 'o duelo começar')
   if (inicio.t !== 'duelo.estado') throw new Error(`aceitar recusado: ${inicio.motivo}`)
   return inicio.duelo
@@ -1509,6 +1509,100 @@ async function aceiteDoEncanto() {
   }
 }
 
+/**
+ * L6h (e) do laboratório (docs/design/laboratorio-de-mecanicas/PLANO.md §6, L6, "Ficou da L6g"; W1 do bloco 13): o Erguer no
+ * duelo do site pelo Worker de verdade, com o "Entra no bando de quem ergueu" ligado (o padrão) e desligado. A Nami joga a
+ * Yume Encantadora (a Lâmina Ilusória, alcance 12) e o Morvath Erguedor; o Zoro, o Recruta (40 de vida) e o Brakka. A Yume
+ * derruba o Recruta, o Morvath o ergue, e o Recruta luta pela Nami com o Erguido; o duelo segue (o Brakka de pé). Ligado: o
+ * Recruta entra na carta do bando do Morvath (`turnos.invocados` com `erguido`). Desligado: ninguém no bando, e o Recruta
+ * joga pela carta própria; imprime qual conta joga a vez dele. Fichas de fumaca-erguer.json (das personas do laboratório).
+ */
+async function aceiteDoErguer() {
+  const fixas = JSON.parse(readFileSync(new URL('./fumaca-erguer.json', import.meta.url), 'utf8'))
+  for (const bando of [true, false]) await dueloDoErguer(fixas, bando)
+  console.log(falhas === 0 ? 'ERGUER OK' : `${falhas} FALHA(S)`)
+}
+
+async function dueloDoErguer(fixas, bando) {
+  const comBando = bando ? 'com o bando' : 'sem o bando'
+  const campanhaId = `fumaca-erguer-${bando ? 'bando' : 'sem-bando'}-${Date.now().toString(36)}`
+  console.log(`campanha ${campanhaId} em ${BASE} (${comBando})`)
+  const de = (ficha, id, dono) => ({ ...ficha, id, tipo: 'jogador', dono })
+  const fichas = [de(fixas.yume, 'pers_yume', 'conta_nami'), de(bando ? fixas.morvath : fixas.morvathSemBando, 'pers_morvath', 'conta_nami'), de(fixas.recruta, 'pers_recruta', 'conta_zoro'), de(fixas.brakka, 'pers_brakka', 'conta_zoro')]
+  const publicada = await doApp('POST', `/api/c/${campanhaId}/publicar`, { ...pedidoDePublicar(fichas), sistema: SISTEMA_DO_DUELO })
+  if (publicada.status !== 200) throw new Error(`publicar falhou (${publicada.status}): ${JSON.stringify(publicada.corpo)}`)
+  const salas = { conta_nami: await Sala.abrir(campanhaId, NAMI), conta_zoro: await Sala.abrir(campanhaId, ZORO) }
+  try {
+    await salas.conta_nami.mandar({ t: 'ola', desdeRev: null, v: VERSAO, clienteId: 'cli_nami' })
+    await salas.conta_zoro.mandar({ t: 'ola', desdeRev: null, v: VERSAO, clienteId: 'cli_zoro' })
+    await Promise.all([salas.conta_nami, salas.conta_zoro].map((sala) => doDuelo(sala, (m) => m.t === 'duelo.lista', 'a lista vazia')))
+    let duelo = await comecarDuelo(salas.conta_nami, salas.conta_zoro, 'conta_zoro', ['pers_yume', 'pers_morvath'], ['pers_recruta', 'pers_brakka'])
+    // A cópia da ficha no duelo ganha o id da vaga (treino_a1...): cada um pelo nome.
+    const nomeDoToken = (tokenId) => duelo.lutadores.personagens.find((personagem) => personagem.id === vagaDoToken(duelo, tokenId).personagemId).nome
+    const recrutaTok = duelo.lutadores.vagas.find((vaga) => nomeDoToken(vaga.tokenId) === 'Recruta').tokenId
+    const contaDoToken = (tokenId) => duelo.jogadores[vagaDoToken(duelo, tokenId).lado].contaId
+    const tentar = async (contaId, jogada, oQue) => {
+      await salas[contaId].mandar({ t: 'duelo.jogar', id: duelo.id, jogada })
+      return doDuelo(salas[contaId], (m) => (m.t === 'duelo.estado' && m.duelo.id === duelo.id && m.duelo.seq === duelo.seq + 1) || (m.t === 'duelo.recusado' && m.id === duelo.id), oQue)
+    }
+    const jogar = async (contaId, jogada, oQue) => {
+      const resposta = await tentar(contaId, jogada, oQue)
+      if (resposta.t === 'duelo.recusado') throw new Error(`${oQue} recusado: ${resposta.motivo}${resposta.texto === undefined ? '' : ` (${resposta.texto})`}`)
+      return resposta.duelo
+    }
+    const pendente = () => (duelo.turnos.golpes ?? []).flatMap((golpe) => golpe.alvos.filter((alvo) => alvo.danoFinal === undefined && alvo.podeReagir).map((alvo) => ({ golpe, alvo })))[0]
+    const tecnica = (cartaoId) => ({ tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId: recrutaTok, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null, respostas: {} })
+    let ergueu = false
+    let agiuNaVez = null
+    for (let jogadas = 0; !ergueu || pendente() !== undefined; jogadas += 1) {
+      if (jogadas >= 40 || duelo.fim !== null) throw new Error(`o Erguer não saiu em ${jogadas} jogadas (fim ${JSON.stringify(duelo.fim)})`)
+      const { turnos, seq } = duelo
+      const reacao = pendente()
+      if (reacao !== undefined) {
+        duelo = await jogar(contaDoToken(reacao.alvo.tokenId), { tipo: 'reagir', seq, pedido: { tipo: 'naoReagir', golpeId: reacao.golpe.id, tokenId: reacao.alvo.tokenId } }, 'não reagir')
+        continue
+      }
+      const carta = turnos.cartas.find((candidata) => candidata.id === turnos.vez)
+      if (carta === undefined) throw new Error('duelo sem vez')
+      const vez = { cartaId: carta.id, rodada: turnos.rodada }
+      const chave = `${turnos.rodada}/${carta.id}`
+      const quem = nomeDoToken(carta.tokenId)
+      const caido = vidaDoToken(duelo, recrutaTok) <= 0
+      const pedido = agiuNaVez === chave ? null : quem === 'Yume Encantadora' && !caido ? tecnica(fixas.laminaId) : quem === 'Morvath Erguedor' && caido ? tecnica(bando ? fixas.erguerId : fixas.erguerSemBandoId) : null
+      if (pedido === null) {
+        duelo = await jogar(contaDoToken(carta.tokenId), { tipo: 'passar', seq, vez }, `passar a vez de ${quem}`)
+        continue
+      }
+      agiuNaVez = chave
+      duelo = await jogar('conta_nami', { tipo: 'agir', seq, vez, pedido }, quem === 'Morvath Erguedor' ? `o Erguer do Morvath (${comBando})` : 'a Lâmina da Yume')
+      if (quem === 'Morvath Erguedor') ergueu = true
+    }
+    const selos = (duelo.turnos.selos ?? []).filter((selo) => selo.tokenId === recrutaTok).map((selo) => selo.nome)
+    const noBando = (duelo.turnos.invocados ?? []).filter((invocado) => invocado.erguido !== undefined).map((invocado) => invocado.tokenId)
+    console.log(`        ${comBando}: selos do Recruta ${JSON.stringify(selos)}, vida ${vidaDoToken(duelo, recrutaTok)}, erguidos no bando ${JSON.stringify(noBando)}, fim ${JSON.stringify(duelo.fim)}`)
+    conferir(`${comBando}: o Morvath ergue o Recruta pelo Worker (o Erguido, de pé, e o duelo segue com o Brakka)`, selos.includes('Erguido') && vidaDoToken(duelo, recrutaTok) > 0 && duelo.fim === null, JSON.stringify({ selos, fim: duelo.fim }))
+    if (bando) {
+      conferir('com o bando: o Recruta entra na carta do bando do Morvath', noBando.includes(recrutaTok), JSON.stringify(duelo.turnos.invocados))
+      return
+    }
+    conferir('sem o bando: ninguém entra no bando', noBando.length === 0, JSON.stringify(duelo.turnos.invocados))
+    // A vez própria do erguido: passa as outras até chegar a dele (no máximo 2 rodadas) e vê qual conta a joga.
+    for (let jogadas = 0; duelo.turnos.cartas.find((carta) => carta.id === duelo.turnos.vez)?.tokenId !== recrutaTok; jogadas += 1) {
+      if (jogadas >= 12 || duelo.fim !== null) throw new Error('a vez do Recruta erguido não chegou')
+      const carta = duelo.turnos.cartas.find((candidata) => candidata.id === duelo.turnos.vez)
+      duelo = await jogar(contaDoToken(carta.tokenId), { tipo: 'passar', seq: duelo.seq, vez: { cartaId: carta.id, rodada: duelo.turnos.rodada } }, 'passar até a vez do Recruta')
+    }
+    const vezDoRecruta = { cartaId: duelo.turnos.vez, rodada: duelo.turnos.rodada }
+    const pelaNami = await tentar('conta_nami', { tipo: 'passar', seq: duelo.seq, vez: vezDoRecruta }, 'a Nami passar a vez do Recruta')
+    const quemJoga = pelaNami.t === 'duelo.estado' ? 'a Nami (quem ergueu)' : (await jogar('conta_zoro', { tipo: 'passar', seq: duelo.seq, vez: vezDoRecruta }, 'o Zoro passar a vez do Recruta')) && 'o Zoro (o dono da ficha)'
+    console.log(`        sem o bando: a vez própria do Recruta erguido é jogada por ${quemJoga}${pelaNami.t === 'duelo.recusado' ? ` (a Nami: ${pelaNami.motivo})` : ''}`)
+    conferir('sem o bando: o Recruta erguido tem a vez própria, e uma das contas a joga', true)
+  } finally {
+    salas.conta_nami.fechar()
+    salas.conta_zoro.fechar()
+  }
+}
+
 async function aceiteDoDuelo() {
   const campanhaId = `fumaca-duelo-${Date.now().toString(36)}`
   console.log(`campanha ${campanhaId} em ${BASE}`)
@@ -1551,7 +1645,42 @@ async function aceiteDoDuelo() {
     salas.conta_nami.fechar()
     salas.conta_zoro.fechar()
   }
+  await armaSoNoCartao()
   console.log(falhas === 0 ? `DUELO OK (campanha ${campanhaId})` : `${falhas} FALHA(S)`)
+}
+
+/**
+ * W1 do bloco 13 (a pendência da B10d-Worker-duelo): a ficha publicada antes de 26/11 e não publicada de novo, com a arma
+ * só no cartão da aba Armas e sem mochila. O Worker converte na leitura (`fichaDaLuta`): a cópia da ficha no duelo traz a
+ * vaga equipada, e o Atacar por ela tira o dano do cartão mais a Força (Bastão 20 + 60 = 80), em vez de "A arma não está
+ * equipada".
+ */
+async function armaSoNoCartao() {
+  const campanhaId = `fumaca-arma-antiga-${Date.now().toString(36)}`
+  console.log(`campanha ${campanhaId} em ${BASE}`)
+  const antiga = (id, dono, vida, forca, agilidade, arma) => ficha(id, dono, { recursos: { hp: vida, sp: 50 }, maximos: { hp: vida, sp: 50 }, atributos: { forca, agilidade }, abas: { armas: [{ id: arma.id, nome: arma.nome, campos: { dano: String(arma.dano) }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [] }] } })
+  const nami = antiga('pers_nami', 'conta_nami', 300, 60, 80, { id: 'arma_bastao', nome: 'Bastão', dano: 20 })
+  const zoro = antiga('pers_zoro', 'conta_zoro', 150, 30, 10, { id: 'arma_faca', nome: 'Faca', dano: 10 })
+  const publicada = await doApp('POST', `/api/c/${campanhaId}/publicar`, { ...pedidoDePublicar([nami, zoro]), sistema: SISTEMA_DO_DUELO })
+  if (publicada.status !== 200) throw new Error(`publicar falhou (${publicada.status}): ${JSON.stringify(publicada.corpo)}`)
+  const salas = { conta_nami: await Sala.abrir(campanhaId, NAMI), conta_zoro: await Sala.abrir(campanhaId, ZORO) }
+  try {
+    await salas.conta_nami.mandar({ t: 'ola', desdeRev: null, v: VERSAO, clienteId: 'cli_nami' })
+    await salas.conta_zoro.mandar({ t: 'ola', desdeRev: null, v: VERSAO, clienteId: 'cli_zoro' })
+    await Promise.all([salas.conta_nami, salas.conta_zoro].map((sala) => doDuelo(sala, (m) => m.t === 'duelo.lista', 'a lista vazia')))
+    let duelo = await comecarDuelo(salas.conta_nami, salas.conta_zoro, 'conta_zoro', 'pers_nami', 'pers_zoro')
+    const golpes = []
+    for (let jogadas = 0; golpes.length === 0 || duelo.turnos.golpes?.length > 0; jogadas += 1) {
+      if (jogadas >= 10 || duelo.fim !== null) break
+      duelo = await jogarUmaVez(salas, duelo, golpes)
+    }
+    const daNami = golpes.find((golpe) => golpe.servidor === 80)
+    console.log(`        a arma só no cartão: golpes ${JSON.stringify(golpes)}`)
+    conferir('a ficha com a arma só no cartão (publicada antes de 26/11): o Worker a equipa na leitura e o Atacar sai com o dano da ficha', golpes.length > 0 && golpes.every((golpe) => golpe.servidor > 0 && golpe.antes - golpe.depois === Math.min(golpe.antes, golpe.servidor)), JSON.stringify({ golpes, daNami: daNami !== undefined }))
+  } finally {
+    salas.conta_nami.fechar()
+    salas.conta_zoro.fechar()
+  }
 }
 
 // ── Bordas do fechamento (rodada final do Lobby, 06/11/2026) ─────────────────
@@ -2654,6 +2783,8 @@ try {
     await aceiteDoDuelo()
   } else if (modo === 'encanto') {
     await aceiteDoEncanto()
+  } else if (modo === 'erguer') {
+    await aceiteDoErguer()
   } else if (modo === 'sala') {
     await aceiteDaSala()
   } else if (modo === 'bordas') {

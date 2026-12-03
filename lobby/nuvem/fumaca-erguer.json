@@ -1,0 +1,646 @@
+{
+  "origem": "client/src/lib/laboratorio/personas.testkit.ts: morvathErguedor.ficha (o Erguer com o bando ligado, o padrão), a mesma com o Erguer de bando: false (como erguerCom(false) do roboDoControle.l6g.test.ts), yumeEncantadora.ficha (a Lâmina Ilusória, alcance 12), recruta.ficha e brakka.ficha (W1 do bloco 13, 03/12/2026)",
+  "erguerId": "cart_2ce1d88a-0fbd-4a69-af8e-25c91de56943",
+  "erguerSemBandoId": "cart_d506e98c-dd66-4f28-9141-b82edc559bad",
+  "laminaId": "cart_a0622509-5b0c-42ce-9a63-cd38ca2996a9",
+  "morvath": {
+    "id": "pers_0718961c-a70d-46a4-88e8-0f839b7380c1",
+    "tipo": "jogador",
+    "nome": "Morvath Erguedor",
+    "descricao": "",
+    "retrato": null,
+    "escolhas": {},
+    "etiquetas": [],
+    "recursos": {
+      "hp": 450,
+      "sp": 200,
+      "escudo": 0
+    },
+    "maximos": {
+      "hp": 450,
+      "sp": 200
+    },
+    "modificadoresDosRecursos": {},
+    "atributos": {
+      "forca": 20,
+      "agilidade": 20,
+      "percepcao": 20,
+      "resistencia": 20,
+      "intuicao": 20,
+      "espirito": 45,
+      "carisma": 20,
+      "determinacao": 20
+    },
+    "modificadoresDosAtributos": {},
+    "cartoesAtivos": [],
+    "historico": [],
+    "abas": {
+      "habilidades": [
+        {
+          "id": "cart_9e2b6ab4-69db-4097-a863-031024f96dcb",
+          "nome": "Toque Gélido",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 2,
+            "limite": {},
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [],
+            "acao": "simples",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 1
+            },
+            "dano": {
+              "base": {
+                "formula": "30"
+              },
+              "multiplicadores": {
+                "concentracao": true,
+                "surpresa": true
+              }
+            }
+          }
+        },
+        {
+          "id": "cart_2ce1d88a-0fbd-4a69-af8e-25c91de56943",
+          "nome": "Erguer",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 12,
+            "limite": {
+              "usosPorBatalha": 1
+            },
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [
+              {
+                "tipo": "reviver",
+                "volta": {
+                  "porcento": 25,
+                  "de": "hpMaximo",
+                  "deQuem": "alvo"
+                }
+              },
+              {
+                "tipo": "selo",
+                "nome": "Erguido",
+                "duracao": "ateTirar",
+                "propria": {
+                  "nome": "Erguido",
+                  "cor": "#5f6b7a",
+                  "simbolo": "gota",
+                  "tipo": "negativa",
+                  "pecas": [
+                    {
+                      "tipo": "bloqueio",
+                      "itens": {
+                        "lutaPorQuemPos": true
+                      }
+                    }
+                  ],
+                  "prazo": {
+                    "modo": "batalha",
+                    "deNovo": "renova"
+                  },
+                  "saidas": []
+                }
+              }
+            ],
+            "acao": "completa",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 12,
+              "estado": "caido"
+            }
+          }
+        }
+      ],
+      "pericias": [],
+      "vantagens": [],
+      "desvantagens": [],
+      "transformacoes": [],
+      "armas": [],
+      "balas": [],
+      "itens": []
+    }
+  },
+  "morvathSemBando": {
+    "id": "pers_0718961c-a70d-46a4-88e8-0f839b7380c1",
+    "tipo": "jogador",
+    "nome": "Morvath Erguedor",
+    "descricao": "",
+    "retrato": null,
+    "escolhas": {},
+    "etiquetas": [],
+    "recursos": {
+      "hp": 450,
+      "sp": 200,
+      "escudo": 0
+    },
+    "maximos": {
+      "hp": 450,
+      "sp": 200
+    },
+    "modificadoresDosRecursos": {},
+    "atributos": {
+      "forca": 20,
+      "agilidade": 20,
+      "percepcao": 20,
+      "resistencia": 20,
+      "intuicao": 20,
+      "espirito": 45,
+      "carisma": 20,
+      "determinacao": 20
+    },
+    "modificadoresDosAtributos": {},
+    "cartoesAtivos": [],
+    "historico": [],
+    "abas": {
+      "habilidades": [
+        {
+          "id": "cart_9e2b6ab4-69db-4097-a863-031024f96dcb",
+          "nome": "Toque Gélido",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 2,
+            "limite": {},
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [],
+            "acao": "simples",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 1
+            },
+            "dano": {
+              "base": {
+                "formula": "30"
+              },
+              "multiplicadores": {
+                "concentracao": true,
+                "surpresa": true
+              }
+            }
+          }
+        },
+        {
+          "id": "cart_d506e98c-dd66-4f28-9141-b82edc559bad",
+          "nome": "Erguer",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 14,
+            "limite": {
+              "usosPorBatalha": 1
+            },
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [
+              {
+                "tipo": "reviver",
+                "volta": {
+                  "porcento": 25,
+                  "de": "hpMaximo",
+                  "deQuem": "alvo"
+                },
+                "bando": false
+              },
+              {
+                "tipo": "selo",
+                "nome": "Erguido",
+                "duracao": "ateTirar",
+                "propria": {
+                  "nome": "Erguido",
+                  "cor": "#5f6b7a",
+                  "simbolo": "gota",
+                  "tipo": "negativa",
+                  "pecas": [
+                    {
+                      "tipo": "bloqueio",
+                      "itens": {
+                        "lutaPorQuemPos": true
+                      }
+                    }
+                  ],
+                  "prazo": {
+                    "modo": "batalha",
+                    "deNovo": "renova"
+                  },
+                  "saidas": []
+                }
+              }
+            ],
+            "acao": "completa",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 12,
+              "estado": "caido"
+            }
+          }
+        }
+      ],
+      "pericias": [],
+      "vantagens": [],
+      "desvantagens": [],
+      "transformacoes": [],
+      "armas": [],
+      "balas": [],
+      "itens": []
+    }
+  },
+  "yume": {
+    "id": "pers_af0307de-eeb0-43b4-959a-602f681f425b",
+    "tipo": "jogador",
+    "nome": "Yume Encantadora",
+    "descricao": "",
+    "retrato": null,
+    "escolhas": {},
+    "etiquetas": [],
+    "recursos": {
+      "hp": 450,
+      "sp": 200,
+      "escudo": 0
+    },
+    "maximos": {
+      "hp": 450,
+      "sp": 200
+    },
+    "modificadoresDosRecursos": {},
+    "atributos": {
+      "forca": 20,
+      "agilidade": 40,
+      "percepcao": 20,
+      "resistencia": 20,
+      "intuicao": 20,
+      "espirito": 20,
+      "carisma": 50,
+      "determinacao": 20
+    },
+    "modificadoresDosAtributos": {},
+    "cartoesAtivos": [],
+    "historico": [],
+    "abas": {
+      "habilidades": [
+        {
+          "id": "cart_a0622509-5b0c-42ce-9a63-cd38ca2996a9",
+          "nome": "Lâmina Ilusória",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 2,
+            "limite": {},
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [],
+            "acao": "simples",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 12
+            },
+            "dano": {
+              "base": {
+                "formula": "25"
+              },
+              "multiplicadores": {
+                "concentracao": true,
+                "surpresa": true
+              }
+            }
+          }
+        },
+        {
+          "id": "cart_8b880e68-4762-4b4f-8b15-564d4a2c98c0",
+          "nome": "Encantar",
+          "campos": {
+            "acao": "Ação Simples",
+            "tipo": "Debuff",
+            "efeito": "Ataque Simples: acerta 1 inimigo, com alcance de 12 casas. Não dá dano. Não erra: o alvo não reage. Se acertar: Encantado por 2 vezes do alvo (luta do lado de quem pôs; se ganhar de novo, o prazo recomeça). Não custa nada. Espera 2 rodadas para usar de novo.",
+            "custo": "",
+            "tempo": "2",
+            "dano": "-"
+          },
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 7,
+            "limite": {
+              "recarga": 2
+            },
+            "teste": {
+              "tipo": "naoErra"
+            },
+            "efeitos": [
+              {
+                "tipo": "selo",
+                "nome": "Encantado",
+                "duracao": 2,
+                "propria": {
+                  "nome": "Encantado",
+                  "cor": "#b05fc4",
+                  "simbolo": "gota",
+                  "tipo": "negativa",
+                  "pecas": [
+                    {
+                      "tipo": "bloqueio",
+                      "itens": {
+                        "lutaPorQuemPos": true
+                      }
+                    }
+                  ],
+                  "prazo": {
+                    "modo": "turnos",
+                    "n": 2,
+                    "deNovo": "renova"
+                  },
+                  "saidas": []
+                }
+              }
+            ],
+            "acao": "simples",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 12
+            }
+          }
+        }
+      ],
+      "pericias": [],
+      "vantagens": [],
+      "desvantagens": [],
+      "transformacoes": [],
+      "armas": [],
+      "balas": [],
+      "itens": []
+    }
+  },
+  "recruta": {
+    "id": "pers_f382488c-80eb-408f-892d-d10e0908d867",
+    "tipo": "jogador",
+    "nome": "Recruta",
+    "descricao": "",
+    "retrato": null,
+    "escolhas": {},
+    "etiquetas": [],
+    "recursos": {
+      "hp": 40,
+      "sp": 200,
+      "escudo": 0
+    },
+    "maximos": {
+      "hp": 40,
+      "sp": 200
+    },
+    "modificadoresDosRecursos": {},
+    "atributos": {
+      "forca": 20,
+      "agilidade": 1,
+      "percepcao": 20,
+      "resistencia": 1,
+      "intuicao": 20,
+      "espirito": 20,
+      "carisma": 20,
+      "determinacao": 20
+    },
+    "modificadoresDosAtributos": {},
+    "cartoesAtivos": [],
+    "historico": [],
+    "abas": {
+      "habilidades": [
+        {
+          "id": "cart_409f4fdd-7dd9-4055-afa8-eb8a9709bc2b",
+          "nome": "Soco",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 2,
+            "limite": {},
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [],
+            "acao": "simples",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 1
+            },
+            "dano": {
+              "base": {
+                "formula": "5"
+              },
+              "multiplicadores": {
+                "concentracao": true,
+                "surpresa": true
+              }
+            }
+          }
+        }
+      ],
+      "pericias": [],
+      "vantagens": [],
+      "desvantagens": [],
+      "transformacoes": [],
+      "armas": [],
+      "balas": [],
+      "itens": []
+    }
+  },
+  "brakka": {
+    "id": "pers_40e53591-bd8b-4a80-add2-db29ef76aec6",
+    "tipo": "jogador",
+    "nome": "Brakka",
+    "descricao": "",
+    "retrato": null,
+    "escolhas": {},
+    "etiquetas": [],
+    "recursos": {
+      "hp": 600,
+      "sp": 200,
+      "escudo": 0
+    },
+    "maximos": {
+      "hp": 600,
+      "sp": 200
+    },
+    "modificadoresDosRecursos": {},
+    "atributos": {
+      "forca": 60,
+      "agilidade": 20,
+      "percepcao": 20,
+      "resistencia": 20,
+      "intuicao": 20,
+      "espirito": 20,
+      "carisma": 20,
+      "determinacao": 20
+    },
+    "modificadoresDosAtributos": {},
+    "cartoesAtivos": [],
+    "historico": [],
+    "abas": {
+      "habilidades": [
+        {
+          "id": "cart_a9583d5d-5280-444c-93b0-5b0c10370264",
+          "nome": "Golpe Sangrento",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 2,
+            "limite": {},
+            "teste": {
+              "tipo": "reacao"
+            },
+            "efeitos": [],
+            "acao": "simples",
+            "custos": [],
+            "alvo": {
+              "quem": "inimigos",
+              "forma": {
+                "tipo": "um"
+              },
+              "alcance": 1
+            },
+            "dano": {
+              "base": {
+                "formula": "70"
+              },
+              "multiplicadores": {
+                "concentracao": true,
+                "surpresa": true
+              }
+            }
+          }
+        },
+        {
+          "id": "cart_e7361eff-107b-4205-90be-ffa57d68dc47",
+          "nome": "Revide",
+          "campos": {},
+          "extras": [],
+          "atributos": [],
+          "imagem": null,
+          "modificadores": [],
+          "subcartoes": [],
+          "mecanica": {
+            "versao": 10,
+            "uso": "reacao",
+            "acao": "livre",
+            "custos": [
+              {
+                "recurso": "sp",
+                "quanto": {
+                  "fixo": 20
+                },
+                "quando": "aoUsar"
+              }
+            ],
+            "limite": {
+              "recarga": 2
+            },
+            "alvo": {
+              "quem": "si",
+              "forma": {
+                "tipo": "um"
+              }
+            },
+            "teste": {
+              "tipo": "naoErra"
+            },
+            "efeitos": [],
+            "reacao": {
+              "defesa": {
+                "tipo": "rola",
+                "atributos": [
+                  "forca"
+                ],
+                "anulaCom": 12
+              }
+            },
+            "pecas": [
+              {
+                "tipo": "devolve",
+                "escolha": false,
+                "soma": "",
+                "porcento": 100,
+                "de": "golpe",
+                "quando": "desviou"
+              }
+            ]
+          }
+        }
+      ],
+      "pericias": [],
+      "vantagens": [],
+      "desvantagens": [],
+      "transformacoes": [],
+      "armas": [],
+      "balas": [],
+      "itens": []
+    }
+  }
+}
