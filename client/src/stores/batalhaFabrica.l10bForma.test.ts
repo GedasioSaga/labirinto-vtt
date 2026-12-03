@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
-import { formaMontada as forma, PARTES_DO_URSO } from '../lib/laboratorio/personas.testkit'
+import { comAs, formaMontada as forma, PARTES_DO_URSO, passivaComGatilho } from '../lib/laboratorio/personas.testkit'
 import type { VezEsperada } from '../lib/batalha/ponte'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../lib/personagem'
@@ -109,5 +109,17 @@ describe('L10b (FRM): a forma inteira', () => {
     expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'destransformar', cartaoId: manto.id })).toBe(true)
     expect([recurso(mesa, 'Lobo 1', 'hp'), recurso(mesa, 'Lobo 2', 'hp'), recurso(mesa, 'Lyra', 'hp')]).toEqual([460, 500, 450])
     expect(textos(loja).some((texto) => texto.includes('Manto de Chamas (ao acabar): 40 de dano em Lobo 1'))).toBe(true)
+  })
+
+  it('(3) L10d: a forma ligada pelo gatilho ("ao ser atingido") roda o "ao ligar" e o Escudo da forma, como o Ativar', () => {
+    const base = ficha('Kael', ATRIBUTOS, { hp: 500, sp: 200, escudo: 0 }, {})
+    const urso = forma('Urso', base, PARTES_DO_URSO)
+    const pele = passivaComGatilho('Pele do Urso', base, { quando: 'aoSerAtingido', efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: 'Urso' }, deGraca: true }] })
+    const { loja, mesa } = batalha(comAs(comAForma(base, urso), [pele]))
+    const doKael = token(loja, 'Kael')
+    expect(loja.getState().agir(CENA, MESTRE, naVezDe(loja, 'Lobo 1'), atacar(doKael, 200))).toBe(true)
+    semReagir(loja, doKael)
+    // O Rugido pega os 2 lobos perto (não o de longe) e o Escudo de 150 segura quase todo o golpe.
+    expect([selosDe(loja, token(loja, 'Lobo 1')), selosDe(loja, token(loja, 'Lobo 2')), selosDe(loja, token(loja, 'Lobo 3')), recurso(mesa, 'Kael', 'hp') > 400]).toEqual([['Amedrontado'], ['Amedrontado'], [], true])
   })
 })

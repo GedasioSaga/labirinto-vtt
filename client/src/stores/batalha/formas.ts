@@ -66,6 +66,7 @@ import type { BatalhaDaCena, BatalhaState } from './tipos'
 import { MESTRE, GASTO_ZERO, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, nomeDoBandoNa } from './cena'
 import { mexerNaFicha, reversaoDaFicha, semOsQueAcabaram, textoDosQueSairam, trocarFicha } from './naMesa'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
+import { efeitoDaFormaEmVolta } from './formaPeloGatilho'
 import type { NucleoDaBatalha } from './nucleo'
 
 const ROTULO_DA_ACAO_DA_FORMA: Readonly<Record<AcaoDaForma, string>> = { simples: 'Simples', completa: 'Completa', bonus: 'Bônus', livre: 'Livre' }
@@ -79,46 +80,8 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
    * como a técnica a põe (o catálogo do mestre, a de fábrica), e o dano fixo (o Escudo primeiro, sem teste nem corte, como
    * o Efeito na vez). Os selos e a ficha vão nas partes do Desfazer. Ninguém na área: os MESMOS turnos, e o texto diz.
    */
-  const efeitoEmVolta = (sceneKey: string, turnos: TurnosDaCena, dono: FichaNaCena, efeito: EfeitoDaForma, origem: string, quem: string): { turnos: TurnosDaCena; partes: Reversao[]; texto: string; efeitos: EfeitoNovo[] } => {
-    const { personagens } = mesaDoRpg()
-    const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
-    const pegos = quemAAreaDaFormaPega(turnos.cartas, dono, efeito, casasNaCena(sceneKey), (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados))
-    const nome = nomeDoTokenNa(turnos, personagens)
-    const partes: Reversao[] = []
-    const efeitos: EfeitoNovo[] = []
-    const comACondicao: string[] = []
-    const comODano: string[] = []
-    let novos = turnos
-    for (const pego of pegos) {
-      if (efeito.condicao !== undefined) {
-        const alvo = personagens.find((candidato) => candidato.id === pego.personagemId)
-        const pedido = pedidoComACondicao({ nome: efeito.condicao.nome, turnos: efeito.condicao.turnos }, catalogoDaMesa(mesa), dono.personagemId)
-        const resolvido = quedaEmNumeros(pedido, (atributo) => (alvo === undefined ? 0 : valorDoRank(alvo, atributo)))
-        const selo = criarSelo(pego.tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem })
-        const selos = comSeloNovo(novos.selos, selo)
-        if (selos !== null) {
-          partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
-          novos = { ...novos, selos }
-          comACondicao.push(nome(pego.tokenId))
-        }
-      }
-      const { dano } = efeito
-      if (dano !== undefined) {
-        const feito = mexerNaFicha(mesa, pego.personagemId, (atual, sistemaDaMesa) => ajustesDoDano(atual, sistemaDaMesa, dano, false), quem)
-        if (feito !== 'recusada') {
-          partes.push(...reversaoDaFicha(pego.personagemId, feito))
-          efeitos.push({ tipo: 'dano', tokenId: pego.tokenId, valor: dano, saida: 'direto' })
-          comODano.push(nome(pego.tokenId))
-        }
-      }
-    }
-    const pedacos = [
-      comACondicao.length === 0 || efeito.condicao === undefined ? '' : `${efeito.condicao.nome} em ${comACondicao.join(', ')}`,
-      comODano.length === 0 || efeito.dano === undefined ? '' : `${efeito.dano} de dano em ${comODano.join(', ')}`,
-    ].filter((pedaco) => pedaco !== '')
-    const texto = `${origem}: ${pedacos.length === 0 ? `ninguém a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}` : pedacos.join('; ')}`
-    return { turnos: novos, partes, texto, efeitos }
-  }
+  const efeitoEmVolta = (sceneKey: string, turnos: TurnosDaCena, dono: FichaNaCena, efeito: EfeitoDaForma, origem: string, quem: string) =>
+    efeitoDaFormaEmVolta(mesa, turnos, dono, efeito, { origem, quem, casasEntre: casasNaCena(sceneKey) })
 
   /**
    * Conserto das fichas F1 (Overload): depois dele, os atributos base do

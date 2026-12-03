@@ -733,11 +733,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       if (forma !== null) {
         const nomeDaForma = nomeNaBatalha(agora, forma, 'a forma')
         if (agora.cartoesAtivos.includes(forma.id)) return `${nomeDaForma} já está ligada`
-        const ligada = ligarFormaPeloGatilho(mesa, novos, personagemId, forma, quem, pagar)
+        const ligada = ligarFormaPeloGatilho(mesa, novos, personagemId, forma, { quem, pagar, casasEntre: casasNaCena(sceneKey) })
         if (ligada === null) return `${nomeDaForma} não ligou (sem o recurso)`
         novos = ligada.turnos
         partes.push(...ligada.partes)
-        return `liga ${nomeDaForma}`
+        return [`liga ${nomeDaForma}`, ...ligada.notas].join(' · ')
       }
       const chamada = chamarInvocacaoPeloGatilho(mesa, novos, { personagem: agora, tokenId }, { tecnica: nomeDaTecnica, pagar, autor, linhaId })
       if (chamada === null) return null

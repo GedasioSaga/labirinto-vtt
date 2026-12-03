@@ -12,14 +12,77 @@ import { lerInvocacao, novoIdDeInvocacao, pedirInvocacao } from '../../lib/batal
 import { tecnicasDe } from '../../lib/batalha/leituraDaFicha'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import type { Reversao } from '../../lib/batalha/registro'
-import { ativarForma, duracaoDaForma } from '../../lib/batalha/transformacao'
+import { ajustesDoEscudoDaForma, ativarForma, duracaoDaForma, formaMontada, quemAAreaDaFormaPega, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import { nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
+import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
+import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
+import { ajustesDoDano } from '../../lib/batalha/reacao'
+import { catalogoDaMesa } from '../../lib/batalha/mesa'
+import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros } from '../../lib/batalha/selos'
+import { valorDoRank } from '../../lib/ajusteDaFicha'
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { quemNaFicha } from './cena'
+import { fichasDaMesa, nomeDoTokenNa, quemNaFicha, type EfeitoNovo } from './cena'
 import { mexerNaFicha, reversaoDaFicha, trocarFicha } from './naMesa'
+import { pedidoComACondicao } from './selos'
+
+/** A distância de borda a borda entre duas fichas na cena; `null` = sem posição (a mesa sem mapa). */
+type CasasEntre = (deTokenId: string, ateTokenId: string) => number | null
+
+/**
+ * L10b (FRM): o "ao ligar" ou o "ao acabar" da forma em volta de `dono` (`quemAAreaDaFormaPega`): a condição, pelo nome,
+ * como a técnica a põe (o catálogo do mestre, a de fábrica), e o dano fixo (o Escudo primeiro, sem teste nem corte, como
+ * o Efeito na vez). Os selos e a ficha vão nas partes do Desfazer. Ninguém na área: os MESMOS turnos, e o texto diz.
+ * L10d: um lugar só, para o Ativar (`formas.ts`) e para a forma ligada pelo gatilho (`ligarFormaPeloGatilho`).
+ */
+export function efeitoDaFormaEmVolta(
+  mesa: MesaDaBatalha,
+  turnos: TurnosDaCena,
+  dono: FichaNaCena,
+  efeito: EfeitoDaForma,
+  { origem, quem, casasEntre }: { origem: string; quem: string; casasEntre: CasasEntre },
+): { turnos: TurnosDaCena; partes: Reversao[]; texto: string; efeitos: EfeitoNovo[] } {
+  const { personagens } = fichasDaMesa(mesa)
+  const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
+  const pegos = quemAAreaDaFormaPega(turnos.cartas, dono, efeito, casasEntre, (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados))
+  const nome = nomeDoTokenNa(turnos, personagens)
+  const partes: Reversao[] = []
+  const efeitos: EfeitoNovo[] = []
+  const comACondicao: string[] = []
+  const comODano: string[] = []
+  let novos = turnos
+  for (const pego of pegos) {
+    if (efeito.condicao !== undefined) {
+      const alvo = personagens.find((candidato) => candidato.id === pego.personagemId)
+      const pedido = pedidoComACondicao({ nome: efeito.condicao.nome, turnos: efeito.condicao.turnos }, catalogoDaMesa(mesa), dono.personagemId)
+      const resolvido = quedaEmNumeros(pedido, (atributo) => (alvo === undefined ? 0 : valorDoRank(alvo, atributo)))
+      const selo = criarSelo(pego.tokenId, resolvido, { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem })
+      const selos = comSeloNovo(novos.selos, selo)
+      if (selos !== null) {
+        partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
+        novos = { ...novos, selos }
+        comACondicao.push(nome(pego.tokenId))
+      }
+    }
+    const { dano } = efeito
+    if (dano !== undefined) {
+      const feito = mexerNaFicha(mesa, pego.personagemId, (atual, sistemaDaMesa) => ajustesDoDano(atual, sistemaDaMesa, dano, false), quem)
+      if (feito !== 'recusada') {
+        partes.push(...reversaoDaFicha(pego.personagemId, feito))
+        efeitos.push({ tipo: 'dano', tokenId: pego.tokenId, valor: dano, saida: 'direto' })
+        comODano.push(nome(pego.tokenId))
+      }
+    }
+  }
+  const pedacos = [
+    comACondicao.length === 0 || efeito.condicao === undefined ? '' : `${efeito.condicao.nome} em ${comACondicao.join(', ')}`,
+    comODano.length === 0 || efeito.dano === undefined ? '' : `${efeito.dano} de dano em ${comODano.join(', ')}`,
+  ].filter((pedaco) => pedaco !== '')
+  const texto = `${origem}: ${pedacos.length === 0 ? `ninguém a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}` : pedacos.join('; ')}`
+  return { turnos: novos, partes, texto, efeitos }
+}
 
 function mesmoNome(a: string, b: string): boolean {
   return a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR')
@@ -76,9 +139,16 @@ export function chamarInvocacaoPeloGatilho(
 /**
  * A forma ligada: os turnos com ela e as partes do Desfazer. `pagar` = o gatilho sem o "de graça": a forma "Ligar e manter"
  * com custo cobra ao ligar, como na vez (sem o recurso, não liga). `null` = não ligou (já ligada, sem o recurso, ou a mesa
- * recusou a ficha).
+ * recusou a ficha). L10d ("Ficou da L10b" (3)): como o Ativar, as saídas do "acaba quando" vão com a forma, o Escudo da
+ * forma soma e o "ao ligar" pega quem está em volta; `notas` e `efeitos` vão na linha de quem chama.
  */
-export function ligarFormaPeloGatilho(mesa: MesaDaBatalha, turnos: TurnosDaCena, personagemId: string, forma: CartaoDaFicha, quem: string, pagar: boolean): { turnos: TurnosDaCena; partes: Reversao[] } | null {
+export function ligarFormaPeloGatilho(
+  mesa: MesaDaBatalha,
+  turnos: TurnosDaCena,
+  personagemId: string,
+  forma: CartaoDaFicha,
+  { quem, pagar, casasEntre }: { quem: string; pagar: boolean; casasEntre: CasasEntre },
+): { turnos: TurnosDaCena; partes: Reversao[]; notas: string[]; efeitos: EfeitoNovo[] } | null {
   const antes = mesa.personagens().find((personagem) => personagem.id === personagemId)
   const sistemaDaMesa = mesa.sistema()
   const custo = pagar && antes !== undefined ? custoDaFormaMantida(forma, antes) : null
@@ -103,5 +173,30 @@ export function ligarFormaPeloGatilho(mesa: MesaDaBatalha, turnos: TurnosDaCena,
   const vezes = duracaoDaForma(forma)
   const carta = turnos.cartas.find((candidata) => candidata.personagemId === personagemId && candidata.bando === undefined)
   if (vezes !== null && carta !== undefined) naBatalha.duracao = { faltam: vezes, ligouNa: chaveDaVez(turnos.rodada, carta.id) }
-  return { turnos: { ...turnos, formas: { ...(turnos.formas ?? {}), [personagemId]: naBatalha } }, partes }
+  const daPeca = formaMontada(forma)?.forma ?? null
+  const saidasDoFim = daPeca?.acabaQuando?.saidas
+  if (saidasDoFim !== undefined) naBatalha.saidas = saidasDoFim
+  let novos: TurnosDaCena = { ...turnos, formas: { ...(turnos.formas ?? {}), [personagemId]: naBatalha } }
+  const notas: string[] = []
+  const efeitos: EfeitoNovo[] = []
+  const escudoDaForma = daPeca?.escudo
+  if (escudoDaForma !== undefined) {
+    const comEscudo = mexerNaFicha(mesa, personagemId, (atual, sistema) => ajustesDoEscudoDaForma(atual, sistema, escudoDaForma), quem)
+    if (comEscudo !== 'recusada') {
+      partes.push(...reversaoDaFicha(personagemId, comEscudo))
+      notas.push(`Escudo +${escudoDaForma}`)
+    }
+  }
+  // A carta do dono fora do bando (a de quem liga); o dono sem carta (fora da ordem) não tem casa de onde a área parta.
+  const aoLigar = daPeca?.aoLigar
+  if (aoLigar !== undefined && carta !== undefined) {
+    const depois = mesa.personagens().find((personagem) => personagem.id === personagemId)
+    const origem = `${depois === undefined ? forma.nome : nomeNaBatalha(depois, forma, 'A forma')} (ao ligar)`
+    const area = efeitoDaFormaEmVolta(mesa, novos, { tokenId: carta.tokenId, personagemId }, aoLigar, { origem, quem, casasEntre })
+    partes.push(...area.partes)
+    novos = area.turnos
+    efeitos.push(...area.efeitos)
+    notas.push(area.texto)
+  }
+  return { turnos: novos, partes, notas, efeitos }
 }

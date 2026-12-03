@@ -373,7 +373,7 @@ function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe: GolpeD
  * ou já ligada, não faz nada (é o limite natural: liga uma vez e fica até desligar). As partes vão na linha do golpe (o
  * Desfazer desliga junto) e o "Pele de Pedra: Pedra ligou" vai no pedaço do alvo.
  */
-function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, dele: Personagem, sistema: SistemaDeRpg, quem: string): { acerto: AcertoNaMarca; dele: Personagem } {
+function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, dele: Personagem, sistema: SistemaDeRpg, { quem, casasEntre }: Pick<ContextoDaAnulacao, 'quem' | 'casasEntre'>): { acerto: AcertoNaMarca; dele: Personagem } {
   let atual = acerto
   let ficha = dele
   for (const gatilho of formasAntesDoDano(dele, sistema)) {
@@ -384,10 +384,10 @@ function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, de
       continue
     }
     if (ficha.cartoesAtivos.includes(forma.id)) continue
-    const ligada = ligarFormaPeloGatilho(mesa, atual.turnos, ficha.id, forma, quem, !gatilho.deGraca)
+    const ligada = ligarFormaPeloGatilho(mesa, atual.turnos, ficha.id, forma, { quem, pagar: !gatilho.deGraca, casasEntre })
     if (ligada === null) continue
     ficha = mesa.personagens().find((personagem) => personagem.id === dele.id) ?? ficha
-    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: ${nomeNaBatalha(ficha, forma, 'a forma')} ligou`) }
+    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: ${nomeNaBatalha(ficha, forma, 'a forma')} ligou${ligada.notas.map((nota) => ` · ${nota}`).join('')}`) }
   }
   return { acerto: atual, dele: ficha }
 }
@@ -408,7 +408,7 @@ function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMarca, go
   const { danoFinal } = acertoDoGolpe.alvo
   if (fichaDoAlvo === undefined || sistema === null || danoFinal === undefined || danoFinal <= 0) return acertoDoGolpe
   // L5c (a Pele de Pedra): a forma que o "Ao ser atingido (antes do dano)" liga entra antes dos cortes; o golpe já sai com ela.
-  const { acerto, dele } = acertoComAFormaDoGatilho(mesa, acertoDoGolpe, fichaDoAlvo, sistema, contexto.quem)
+  const { acerto, dele } = acertoComAFormaDoGatilho(mesa, acertoDoGolpe, fichaDoAlvo, sistema, contexto)
   // Fase 5: e o selo montado com regra de dano recebido (−20% a menos, +50% a mais), por último.
   // Rework das condições (E3): o dano de um tipo só pelos tipos do golpe (Congelado: Impacto +50%) e o dano causado de quem bate (Amedrontado −20%).
   const dosSelosDoAlvo = reducoesDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos)
