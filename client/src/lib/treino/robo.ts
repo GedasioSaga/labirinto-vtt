@@ -28,7 +28,7 @@ import { cartaoMontado, pecasDoCartao, seloDaPeca, seloDasPecas } from '../batal
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { formulaDaCura, limpezaDe, mecanicaDoCartao, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
-import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
+import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type QuantoPagaDeVida, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
 import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../batalha/acumuladorNaBatalha'
 import { seloNegativo, selosQueALimpezaTira } from '../batalha/debuffs'
 import { passivasDe, passivasLigadas, type PassivaNaTira } from '../batalha/passivas'
@@ -381,14 +381,23 @@ function custoQueDerruba(tecnica: TecnicaNoMenu, personagem: Personagem, sistema
   return custo > 0 && custo >= vida.atual
 }
 
-/** L9 (ROB): o HP que usar a técnica tira de quem usa: o "ao usar", o "depois" e cada "paga vida" da raiz "Todos estes". */
+/**
+ * L9 (ROB): o HP que usar a técnica tira de quem usa: o "ao usar" (o "% do máximo ao usar" já vem nele: a leitura do menu,
+ * `custoDasPecas`, o põe no `custo`; conferido na B10c), o "depois" e cada "paga vida" da raiz "Todos estes". B10c (L9 (c)):
+ * o "Um destes" em que TODA opção paga vida soma a menor (quem usa escolhe qual paga, e paga a mais barata); com uma opção
+ * que não paga vida, quem usa foge do HP e o grupo não soma nada.
+ */
 function hpQueATecnicaCusta(tecnica: TecnicaNoMenu, vida: VidaDaFicha): number {
   const aoUsar = tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'hp' ? tecnica.custo.valor : 0
   const depois = mecanicaDoCartao(tecnica.cartao)?.custoEmHp ?? 0
+  // A porcentagem é do HP máximo, para cima, como o avaliador dos requisitos (`julgarRecurso`).
+  const hpDe = (paga: QuantoPagaDeVida): number => (paga.porcento !== undefined ? Math.ceil((vida.maximo * paga.porcento) / 100) : paga.hp)
   let pagaVida = 0
-  for (const requisito of requisitosParaUsar(tecnica.cartao)) {
-    // A porcentagem é do HP máximo, para cima, como o avaliador dos requisitos (`julgarRecurso`).
-    if (requisito.tipo === 'pagaVida') pagaVida += requisito.porcento !== undefined ? Math.ceil((vida.maximo * requisito.porcento) / 100) : requisito.hp
+  for (const requisito of requisitosParaUsar(tecnica.cartao)) if (requisito.tipo === 'pagaVida') pagaVida += hpDe(requisito)
+  for (const peca of blocoDoCartao(tecnica.cartao)?.usar?.todos ?? []) {
+    if (!ehUmDestes(peca)) continue
+    const custos = peca.umDestes.flatMap((opcao) => (ehNaoLido(opcao) || opcao.tipo !== 'pagaVida' ? [] : [hpDe(opcao)]))
+    if (custos.length > 0 && custos.length === peca.umDestes.length) pagaVida += Math.min(...custos)
   }
   return aoUsar + depois + pagaVida
 }

@@ -156,4 +156,16 @@ describe('B10b (o que o laboratório mandou): "Ficou da L9"', () => {
     const usos = lutaContada(pedido).contadores.find((contador) => contador.vaga === vaga?.id)?.usos ?? {}
     expect((usos[clériga.abas.habilidades?.find((cartao) => cartao.nome === 'Barreira')?.id ?? '?'] ?? 0) > 0).toBe(true)
   })
+
+  it('(c) B10c: o "Um destes" em que toda opção paga vida conta a menor: com 50 de vida, o Pacto que paga 50 ou 60 não sai, nas duas estratégias', () => {
+    const umDestes = (nome: string, opcoes: readonly Record<string, unknown>[]) => (dono: Personagem): CartaoDaFicha => ({
+      ...golpeDe(nome, 70)(dono),
+      requisitos: { v: 1, usar: { todos: [{ id: 'req_c', umDestes: opcoes.map((opcao, indice) => ({ id: `req_c${indice}`, ...opcao })) }] } },
+    })
+    const pacto = umDestes('Pacto', [{ tipo: 'pagaVida', hp: 50 }, { tipo: 'pagaVida', hp: 60 }])
+    const brakka = (especial: (dono: Personagem) => CartaoDaFicha): Personagem => comTecnicas(ficha('Brakka', { forca: 10, agilidade: 90 }, { hp: 50, sp: 0, escudo: 0 }, {}), (dono) => [especial(dono), golpeDe('Soco', 10)(dono)])
+    const estrategias: readonly EstrategiaDoRobo[] = ['esperta', 'simples']
+    const pagaVida = estrategias.flatMap((estrategia) => usosPorNome(brakka(pacto), estrategia, ['Pacto']))
+    expect(pagaVida).toEqual([0, 0])
+  })
 })

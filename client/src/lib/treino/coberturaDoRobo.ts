@@ -494,7 +494,7 @@ export const COBERTURA_DA_RESPOSTA = {
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
  */
-export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra'
+export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra' | 'pagaVidaNoUmDestes'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -514,6 +514,12 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * `roboEsperto.l9.test.ts`, B10b (f).
    */
   escudoQueSobra: pelaOpcao('estrategia'),
+  /**
+   * L9 (c), B10c: o "paga vida" dentro de um "Um destes" em que toda opção paga vida soma a menor no custo que derruba
+   * (`hpQueATecnicaCusta` em robo.ts); o "% do máximo ao usar" já vinha no custo do menu. Vale nas duas estratégias, como o
+   * resto do custo que derruba. O caso: `roboEsperto.l9.test.ts`, (c).
+   */
+  pagaVidaNoUmDestes: SEMPRE,
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
