@@ -205,14 +205,14 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 9 | PRO | Provocar: bloqueio "só mira quem pôs" (forte) e, no Ataca com, o filtro "contra quem não é quem pôs" (leve, desvantagem); o alvo sugerido e o robô respeitam | Bastião | alto | L6: **FEITA (L6a, 30/11, `57f7e6fe6` e `a92a19dbc`)** |
 | 10 | ACO | Peça nova da condição, "Ações na vez": +N ou -N Simples, Bônus e Movimento enquanto ela durar | Clériga, bardo, controle | alto | L6: **FEITA (L6a, 30/11, `57f7e6fe6` e `a92a19dbc`)** |
 | 11 | EMQ | "Em quem" por efeito: na área, cada efeito escolhe inimigos, aliados ou todos; no alvo único, cura e tirar condições também no inimigo (dissipar, apagar o Queimando) | Clériga, Lyra | alto | L4 (FEITA 30/11, `af6a7540c`; o que ficou está em "Ficou da L4-EMQ") |
-| 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7 |
-| 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7 |
-| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6: **FEITA em parte (L6b, 30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: encantar e erguer trocam o lado; o erguido luta com a carta própria (não entra na carta do bando). O resto na L6c (fila, 12a). **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: o Erguer na tela, o lado com mais de um salto, a carta da Arena, o fim do duelo do site e o Desfazer com teste; a carta do bando e o que depende de `net/protocol.ts` na L6d (fila, 12c) |
+| 12 | MUR | Zona que bloqueia: "passagem" ou "passagem e visão"; enquanto ela dura, as casas viram parede (o andar para, o empurrão bate, o alcance não passa) | Geomante, Lyra | alto | L7: **FEITA (L7b-muralha, 01/12, `cd9f8d562`, `bbd2c2523`, `e14b70af6`)** |
+| 13 | MOV | Mover com rumos novos: trocar de lugar, ir até a casa escolhida (salto, teleporte), "a partir do centro da área" (vórtice), quem usa para longe (recuar) e em aliado (resgate) | Yume, Geomante, Bastião | médio | L7: **FEITA (L7a-mover, 01/12, `1877cbc3a`, `c5415c400`, `0984c973b`)**; o J do kit (Passo de Tração, com o "há metal ali?") segue na L7f (fila 14c) |
+| 14 | LAD | Efeito "Passa a lutar por quem usou" (N turnos ou até o fim), com "erguer caído" (volta e entra no bando de quem usou, pelo molde da L2) | Morvath, Yume | médio | L6: **FEITA em parte (L6b, 30/11, `2c74eedd5`, `eab8983fb` e `36b7cb0e0`)**: encantar e erguer trocam o lado; o erguido luta com a carta própria (não entra na carta do bando). O resto na L6c (fila, 12a). **L6c FEITA em parte (30/11, `d501adb87` e `5e48fa6fb`)**: o Erguer na tela, o lado com mais de um salto, a carta da Arena, o fim do duelo do site e o Desfazer com teste. **A carta do bando FEITA na L6f (01/12, `30afc4e91`, `3dc76b41c`, `a01385c12`; fila 12e)**, sem depender de `net/protocol.ts`, e a opção "Entra no bando de quem ergueu" na L6g (03/12, `6344c8961`; fila 12f): **a LAD e a L6 FEITAS**; o que ficou na L6h (fila 12g) |
 | 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada. **FEITA na L7c (01/12, `dca6c9d5d`, `9bd715cbe`)**; o resto na "Ficou da L7c" | Bastião, Rosa | médio | L7 |
-| 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
+| 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9: **FEITA (01/12, `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**; o que ficou em "Ficou da L9" (§6 L9) |
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles). **FEITA na L10b (02/12, `a9f31889e`, `ac6b228bb`)**; o que ficou em "Ficou da L10b" (§6 L10) | Kael, Lyra | médio | L10 |
 | 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada. **FEITA na L10 (01/12, `3bac9f515`) com SP e HP**; a jornada do editor FEITA na L10c (03/12, `732968bfc`); as balas seguem na "Ficou da L10" (c), dono L10d | Lyra, Rosa, Brakka | médio | L10 |
-| 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele. **FEITA na L8a (01/12, `38769dfe3`, `d837f6214`, `cd96640e9`)**, com o mais perto; o "quem usa escolhe" **FEITO na L8c (01/12, `f32271a80`)** | Rosa, Lyra | médio | L8 |
+| 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele. **FEITA na L8a (01/12, `38769dfe3`, `d837f6214`, `cd96640e9`)**, com o mais perto; o "quem usa escolhe" **FEITO na L8c (01/12, `f32271a80`)**, e no item virado técnica e na Mesa da batalha na L8e (03/12, `1ae3c9208`, `6e0be30a8`) | Rosa, Lyra | médio | L8 |
 | 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 (L5b FEITA 30/11, `daafac69c` e `7a6801c58`; o estouro na hora no gatilho da vez entrou na L5c, `1a5a895de`; o da aura, da zona e da ficha ficou na L5d, "Ficou da L5c") |
 | 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 (**FEITA na L8b, 01/12, `388041025` e `b153efe03`**: a armadilha da zona, visível ou escondida; o robô não pisa na que vê) |
 | 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M". **FEITA na L10 (01/12, `3bac9f515`)**; a reação com técnica e o fio FEITOS na L10c (03/12, `450bcf92e`), a versão da condição (`40ad1b58e`); a jornada do editor da Marca na L10d ("Ficou da L10" (b)) | Sombra | baixo | L10 |
@@ -254,12 +254,12 @@ robô dela precisa.
 | # | Etapa | Precisa de | Por que aqui |
 |---|---|---|---|
 | 0 | a leva das condições (E1 a E8) publicada | - | ordem dura dos dois planos |
-| 1 | **L1** Arena completa e a bancada do laboratório | 0 | a queixa do dono; toda etapa seguinte prova na Arena |
-| 2 | B3 marca, opções do robô e registro de cobertura | 0 | o "sempre": cada etapa L põe a linha dela no registro |
-| 3 | **L2** Invocação completa | L1, B3 | prioridade 1 do dono |
-| 4 | B4 menu "o que considerar" e "o que ficou de fora" | B3, L1 | o pedido de 01h25 |
-| 5 | B6 robô com técnica de reação e contra-ataque | B3 | a L3 precisa |
-| 6 | **LC** Sobras das condições personalizáveis | 0 | o que a leva das condições e o kit magnético deixaram aberto; vem antes da L3, que também mexe em condição (a guarda) |
+| 1 | **L1** Arena completa e a bancada do laboratório | 0 | a queixa do dono; toda etapa seguinte prova na Arena. **FEITA (conferência da fila na L8e, 03/12: a linha não tinha a marca; versão e commits no `RESUMO-DAS-FASES.md`)** |
+| 2 | B3 marca, opções do robô e registro de cobertura | 0 | o "sempre": cada etapa L põe a linha dela no registro. **FEITA (conferência da fila na L8e, 03/12: a linha não tinha a marca; versão e commits no `RESUMO-DAS-FASES.md`)** |
+| 3 | **L2** Invocação completa | L1, B3 | prioridade 1 do dono. **FEITA (conferência da fila na L8e, 03/12: a linha não tinha a marca; versão e commits no `RESUMO-DAS-FASES.md`)** |
+| 4 | B4 menu "o que considerar" e "o que ficou de fora" | B3, L1 | o pedido de 01h25. **FEITA (conferência da fila na L8e, 03/12: a linha não tinha a marca; versão e commits no `RESUMO-DAS-FASES.md`)** |
+| 5 | B6 robô com técnica de reação e contra-ataque | B3 | a L3 precisa. **FEITA (conferência da fila na L8e, 03/12: a linha não tinha a marca; versão e commits no `RESUMO-DAS-FASES.md`)** |
+| 6 | **LC** Sobras das condições personalizáveis | 0 | o que a leva das condições e o kit magnético deixaram aberto; vem antes da L3, que também mexe em condição (a guarda). **Em parte (conferência da fila na L8e, 03/12):** o que ficou é o 23 e o E6 (a jogadora da LAN receber o tipo, as pilhas e as peças da condição criada pelo mestre; recorte no "Ficou da LC-2" (i)), que esperam a outra sessão fechar o `net/protocol.ts`. Dono: `programador-frontend`, trilha LAB, numa etapa própria assim que o `protocol.ts` for commitado (a mensagem nova em arquivo de protocolo separado); `verificador-realidade` no fim |
 | 6b | **LC-3** O jogador da LAN e o site de mentira, e as sobras da LC | LC-2 | o que a LC-1 e a LC-2 adiaram, com nome e dono (M0, auditor do bloco 2); era antes da L3, que mexe em condição. **EM ANDAMENTO** (LC-3a e LC-3b feitas em parte); a L3 passou na frente em 30/11 sem nota (achado do auditor do bloco 3, N0): o resto vai para a nº 7b |
 | 7 | **L3** Reação combinável, ação fora da vez e guarda | B6 | o exemplo de 01h45 (FEITA 30/11: DEV `601a6af38`, FORA `75cf047b2`, GUA `e85570882`; as sobras foram para a L5) |
 | 7b | **LC-3 (o resto)** "Ficou da LC-3a" e "Ficou da LC-3b" | L3 | decisão do Claude (N0, 30/11): logo depois da L3 e antes da B1, porque a guarda da L3 já mexeu em condição e nada do resto depende da B1. Dono: `programador-frontend`; `verificador-realidade` no fim. **FEITA na LC-3c (30/11: d5fbdc540, afcb90f6a, 916d8f27a, de9ffc385, d78c7a351, 43231187e), menos a medida do ArenaDaLuta no treino do site, que foi para a nº 7c** |
@@ -298,10 +298,13 @@ robô dela precisa.
 | 15 | **L8** Salto e armadilha | B7 | **L8 FEITA. SAL (L8a-salto, 01/12: `38769dfe3`, `d837f6214`, `cd96640e9`)**: o 2º golpe salta para o inimigo mais perto do último alvo, à vista dele (a parede e a Muralha Alta cortam), até K saltos, X% do anterior, cada um com linha e reação próprias e "para se errar"; na Arena e no mapa da aventura, com Desfazer; robô e linha do balanceador. **ARM (L8b-armadilha, 01/12: `388041025`, `b153efe03`)**: a armadilha no chão (a zona que tira o dano da técnica de quem pôs em quem entra, já está nela ou começa a vez nela, a metade com o teste, some depois de N disparos, visível ou escondida); na Arena e no mapa da aventura (o host confere; o jogador recebe só a que pode ver), com Desfazer; o robô não pisa na que vê. Na T1 do bloco 10 (01/12, lacunas do auditor) o salto com K = 2 e a ARM com 2 disparos, a metade exata e o disparo de quem começa a vez dentro ganharam teste, vistos vermelhos (§6 L8, "Na T1"). O que ficou está nas nº 15a e 15b. |
 | 15a | **L8c** "Ficou da L8a" | 15 | **FEITA (01/12: `f32271a80`, `892bbc988`, `f19f470c0`, `ac0295d4c`, `b60d3587b`, `c0cf18fc4`)**: a opção "Quem usa escolhe para quem salta" na peça (desligada = o mais perto), a mira pergunta cada salto (aberta no mais perto, com "Não saltar"), o pedido leva `saltos` (também pela LAN) e o host confere (casas, à vista, sem repetir, no máximo K); o robô segue no mais perto (linha `escolhe` da cobertura, caso 12b); o Desfazer da reação que parou o salto o devolve. Jornadas só de cliques na Arena e na LAN, vistas vermelhas (§6 L8, "L8c FEITA"; decisão 18 no §9). O que ficou: §6 L8, "Ficou da L8c" (o item virado técnica e a Mesa da batalha não perguntam o salto, com o recorte e o dono; o robô escolher pelo que rende na B10). Antes: decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8a": (a) o "quem usa escolhe" do salto (a mira pergunta para quem salta, o pedido leva a escolha, o host confere; o destino antigo "L8b, junto da ARM" caducou quando a L8b fechou sem ela); (b) o Desfazer da reação com técnica ou do "passar sem dano" devolve o salto que parou por ela (`reacaoComTecnica` leva os `saltosParados`). O (c) (o robô escolhe o 1º alvo pelo que o salto rende) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, depois da nº 14a e antes da B8 (nº 16). |
 | 15b | **L8d** "Ficou da L8b" | 15 | **FEITA (01/12: `ffcec2e5f`, `f7e1d441e`, `55e182fd3`)**: (b) o `somarCaminho` chama o `recalcularAuras` com qualquer zona que testa quem entra (`zonaTestaQuemEntra`: armadilha ou pega COM teste): na Arena e na luta de teste quem entra andando testa, uma vez por entrada (a ponte do mapa no mesmo passo não testa de novo); os hashes do `lutaAutomatica.igual` não mudaram; linha `naZonaComTeste` na `COBERTURA_DO_ANDAR` e caso de robô (13b). (c) O editor da armadilha conferido no navegador (jornada `lab-l8d-editor-da-armadilha`, print L8-09) e a tela do jogador pela LAN (jornada `lab-l8d-armadilha-pela-lan`, prints L8-07 e L8-08), que achou e consertou um bug: a tela do jogador só pintava a armadilha que chegava no próximo zoom ou na próxima Muralha. Vermelhos no §6 L8, "L8d FEITA"; decisão 20 no §9. O que ficou (a suíte inteira, o app instalado, os números do B7 (3)): §6 L8, "Ficou da L8d", na nº 20 (L11, `verificador-realidade`). Antes: decisão do Claude (01/12, T1 do bloco 10): §6 L8, "Ficou da L8b": (b) a zona com pega COM teste testa quem entra andando na Arena e na luta de teste (`recalcularAuras` no `somarCaminho` sempre que houver pega com teste; conferir o guarda `lutaAutomatica.igual` e escrever o porquê se os hashes mudarem); (c) o editor da armadilha (`PecasDaArmadilha`) aberto no navegador e a tela do JOGADOR na LAN com a armadilha, e a suíte inteira (`verificador-realidade`, no fim). O (a) (o robô PÕE a armadilha) está na B10 do balanceador. Dono: `programador-frontend`, trilha Mecânicas, junto da nº 15a. |
+| 15c | **L8e** "Ficou da L8c" (a) e (b), "Ficou da L8d" (b), a AGR nº 9 e os papéis do auditor do bloco 11 | 15b | **FEITA (03/12: `1ae3c9208`, `6e0be30a8`, `368c60408`; diagrama `0866ee065`)**: o item virado técnica e a Mesa da batalha perguntam o salto (vermelhos e jornada só de cliques); a armadilha num ponto pela Mesa vai pelo menu do mapa (decisão 27 (a)); o Desfazer da saída do par numa linha própria devolve o Segurando (AGR nº 9, só teste); o §4 (LAD, ROB, MUR, MOV), a citação do vermelho LAD `:182:32` e a seção (a) do `RESUMO-DAS-FASES.md` em dia; a fila conferida (decisão 27 (f)). Detalhe em §6, L8, "L8e FEITA". O que ficou na 15d |
+| 15d | **L8f** "Ficou da L8e" | 15c | (a) o item com salto no mapa da aventura (o testkit recusa a vaga); (b) a jornada LAN da jogadora usando o item que salta; (c) a jornada do mestre pondo a armadilha num ponto a partir da Mesa; (d) Balanceador: o robô manda os saltos no pedido do item, com caso em `roboDoMapa.test.ts` (escrito aqui; o plano de lá é da outra trilha); (g) o recorte B9b (h) da nº 17: `tiposDoGolpe` (`lib/batalha/golpe.ts`) lê a `causa` da mecânica crua e é exportado, para a Queimadura dar o tipo Fogo (o caso (2) da Esperta ganha o Fogo). Sem peça nova: linha de cobertura só se nascer opção nova. Lista em §6, L8, "Ficou da L8e" (a (e) é da nº 20; a (f) é da 19a). Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim |
 | 16 | B8 só os companions (a invocação veio na L2) | - | **B8 FEITA (01/12, `6b10442e3`, docs `02da190ea`, `2b21c4bf8`)**: a opção "Companions" do "O que considerar" (ligada só no balanceador): os companions da ficha entram antes da 1ª vez ao lado do dono, com vaga (`a1c1`) e carta própria, o robô joga por eles e o dano e a cura somam na linha "Rei Lázaro (com companions)"; linha em `coberturaDoRobo.ts` e caso de robô em `roboDosCompanions.test.ts`; hashes do `lutaAutomatica.igual` iguais. O que ficou está na "Ficou da B8" do plano do balanceador (B9 e B10) e o recorte da Arena (d) para a trilha LAB. |
-| 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma) |
+| 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma). **Na conferência da fila da L8e (03/12), o recorte (h) ganhou etapa: a L8f (nº 15d), item (g)** |
 | 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
 | 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **L10c (03/12: `dcee7448c`, `450bcf92e`, `40ad1b58e`, `732968bfc`):** o Judge que tapa a fileira dos pés ("Ficou da F1" (a), a jornada do agarrão verde sem tocar no spec), a reação com técnica e o fio com o crítico (d), a versão 3 do `condicoes.json` (f) e a jornada do editor do PCU (b, parte). A (e) foi FEITA na B10b. **Aberto, com dono (`programador-frontend`, LAB, a L10d):** a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga, e a "Ficou da L10b" (2) a (4). |
+| 19a | **L10d** "Ficou da L10b" e "Ficou da L10c" | 19 | a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga (visto também no print `provas/L8-10-mesa-escolhe-a-sombra-1280.png` da L8e) e a "Ficou da L10b" (2) a (4). Toda opção nova com linha em `coberturaDoRobo.ts` e caso de robô. Lista em §6, L10. Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim. Linha nova da conferência da fila na L8e (decisão 27 (f)): o aberto da 19 tinha dono e etapa só dentro da linha 19 |
 | 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9) |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
@@ -1598,7 +1601,7 @@ Os pedidos literais do dono de 30/11, ~09h55 a ~12h15 (fim do `PEDIDOS.md`). Don
    **Segue presa (L6a, 30/11)**: o `net/protocol.ts` continua modificado por outra sessão, sem commit.
 9. **A linha "X arrastou Y" não volta pelo Desfazer** (o andar da Arena nunca voltou; a linha só conta). E a saída do par
    ("Segurando saiu de ...") numa linha própria, quando não cai junto da linha que a causou, volta com ela pelo Desfazer da
-   linha, mas não tem caso de teste. Decisão do Claude (30/11): aceito assim. Dono do caso de teste do Desfazer: a L11.
+   linha, mas não tem caso de teste. Decisão do Claude (30/11): aceito assim. Dono do caso de teste do Desfazer: a L11. **O caso de teste FEITO na L8e (03/12, `368c60408`): §6 L8, "L8e FEITA" (c).**
 10. **A jornada da AGR foi vista vermelha no passo 3** (o rótulo do "Rolar" com o "contra", o que levou à sobra 8), não no
    passo 4 do arrasto com o arrastar desligado. Decisão do Claude (30/11): aceito assim; o arrasto só tem o passo 4 da
    jornada (verde), sem teste de unidade da store, e o robô não o cobre (sobra 7). O editor da peça Agarrão, do "contra" da saída e do "A espera começa" não tem print.
@@ -2524,7 +2527,7 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     expected [ 'carta_p_rosa', 'carta_p_brakka' ] to deeply equal [ 'carta_p_rosa', 'bando_tok_p_rosa' ]` (`:59:52`).
   - **Caso de robô (`3dc76b41c`) e linha (`b940df31f`):** no LAD de `roboDoControle.test.ts`, o erguido conta pela vez do
     bando com ele (`erguidoNaVezDoBando`) e o robô o joga lá (`linhasDoErguido` > 0; nunca tira vida do lado A). Vermelho
-    com a regra desligada: `AssertionError: expected 0 to be greater than 0` (`roboDoControle.test.ts:182:32`). Linha
+    com a regra desligada: `AssertionError: expected 0 to be greater than 0` (`roboDoControle.test.ts:182:32`; correção da L8e, 03/12, achado do auditor do bloco 11: a `:182` é a linha do `vezesErguido`, não a do `linhasDoErguido`, que é a `:183`: com a regra desligada o erguido nunca chega à vez do bando e o teste para ali, antes de contar as linhas dele). Linha
     `lutaPorQuemPos` em `coberturaDoRobo.ts` com a nota da L6f.
   - **Jornada da Arena só de cliques (`a01385c12`):** `e2e/lab-l6-erguer.spec.ts`: erguido, o Brakka sai da ordem e
     aparece a carta "Brakka de Morvath Erguedor" (Lado A); o Desfazer da linha devolve a carta dele, caído e no Lado B;
@@ -3221,11 +3224,11 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   - (a) O item virado técnica com salto e "quem usa escolhe": o pedido `item` não leva `saltos`, então o host salta para o
     mais perto. Recorte: `saltos` no tipo `item` de `lib/batalha/combate.ts`, copiar em `ctxDoItem`
     (`lib/batalha/itemNaBatalha.ts`, junto do `foraDoAlcance`), o `case 'item'` de `lerPedidoDeAcao`, o ramo do item em
-    `pedidoSemForcar` (`MiraDoGolpe.tsx`) e o `saltoNaMira` no golpe do item. Dono: `programador-frontend`, trilha Mecânicas.
+    `pedidoSemForcar` (`MiraDoGolpe.tsx`) e o `saltoNaMira` no golpe do item. Dono: `programador-frontend`, trilha Mecânicas. **FEITO na L8e (03/12, `1ae3c9208`).**
   - (b) A Mesa da batalha (a doca e a janela à parte, `batalhaJanela/`) mira com os rádios dela, não com a `MiraDoGolpe`: não
     pergunta o salto, e o mestre que lança por ela pega o mais perto. Recorte: o pedido `agir`/`contra` da Mesa
     (`batalhaJanela/protocolo.ts`, `espelhoOP.ts`) levar `saltos` e a `MesaDaBatalha.tsx` mostrar os grupos de
-    `SaltosDaMira`. Não conferido no navegador. Dono: `programador-frontend`, trilha Mecânicas.
+    `SaltosDaMira`. Não conferido no navegador. Dono: `programador-frontend`, trilha Mecânicas. **FEITO na L8e (03/12, `6e0be30a8`), com jornada só de cliques.**
   - (c) Não verificado por teste próprio: o Desfazer da reação COM TÉCNICA que parou o salto (a mesma reversão do "passar
     sem dano", testada); o editor com a caixa "Quem usa escolhe para quem salta" aberto no navegador (só o `tsc`); o duelo
     do site pelo Worker com o salto escolhido (a mira é a mesma, o Worker não foi tocado); o app instalado do dono; a suíte
@@ -3272,9 +3275,62 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     onde o mestre lança a técnica do NPC no mapa da aventura, não tem essa grade (`EscolhaDoPonto` só está na
     `MiraDoGolpe`; `batalhaJanela/espelhoOP.ts` conta "quem sai" com `ponto: null`): o mestre pondo a armadilha "num ponto"
     pela Mesa não foi conferido. É o mesmo recorte do "Ficou da L8c" (b) (a Mesa mirar como a `MiraDoGolpe`). Dono:
-    `programador-frontend`, trilha Mecânicas, junto do "Ficou da L8c" (b).
+    `programador-frontend`, trilha Mecânicas, junto do "Ficou da L8c" (b). **Na L8e (03/12): decisão 27 (a), a Mesa manda a área "num ponto" para o "Usar pelo menu no mapa" (a `EscolhaDoPonto` da `MiraDoGolpe`), como já fazia; a jornada disso no navegador segue na "Ficou da L8e" (c).**
   - (c) O robô PÔR a armadilha onde o inimigo vai pisar segue na B10 do balanceador ("Ficou da L8b" (a)); o robô não desvia
     da zona com pega com teste (só da armadilha que vê): fica como está, a linha `naZonaComTeste` diz isso.
+
+- **L8e FEITA (nº 15c da fila; 03/12/2026, `programador-frontend`, trilha LAB): `1ae3c9208` (o item), `6e0be30a8` (a Mesa),
+  `368c60408` (a sobra nº 9 da AGR), `0866ee065` (diagrama `combate-tres-entradas`, nota 15).**
+  - **(a) O item virado técnica com "quem usa escolhe":** o pedido `item` leva `saltos` (`lib/batalha/combate.ts`),
+    `pedidoDaTecnicaDoItem` os copia para a técnica do item (o host confere em `motivoDosSaltos`, como na técnica), o fio os
+    lê no `case 'item'` de `lerPedidoDeAcao` e a `MiraDoGolpe` os manda no ramo do item. O jogador recebe o salto do item
+    no recorte (`ItemParaJogador.salta`, lido por `lerSaltoDoItem` em `net/protocoloDaBatalha.ts`, sem `protocol.ts`) e a
+    mira dele pergunta cada salto (`golpesDosItensDoJogador` põe o `saltoNaMira`). Vermelhos: `arenaComoMesa.test.ts` "L8e"
+    (a Pedra Guiada, item com o Ricochete Guiado), com a cópia desligada: "o salto deveria cair na Sombra escolhida, não na
+    Yume mais perto: expected [ 40, 20, +0, +0 ] to deeply equal [ 40, +0, 20, +0 ]" (`:559:161`);
+    `lib/batalha/vistaDoJogador.l8e.test.ts`, com os dois leitores desligados: "expected [ [ 'Pedra Guiada', undefined ] ]
+    to deeply equal [ [ 'Pedra Guiada', …(1) ] ]" (`:47:58`) e "expected [ undefined, undefined, …(2) ] to deeply equal [ [
+    'tok_sombra' ], [], …(2) ]" (`:57:165`).
+  - **(b) A Mesa da batalha pergunta o salto:** a principal manda, de cada ficha na grade, quem cabe no salto dali
+    (`saltoNoEspelho` em `batalhaJanela/espelhoOP.ts`: o outro lado, de pé, `opcoesDoSalto`, a conta do host); a Mesa tira
+    os que o golpe já pegou e monta um grupo por salto ("1º salto · de Bastião", aberto no mais perto, com "Não saltar";
+    `saltosNaMesa` em `batalhaJanela/saltosDaMesa.ts`); o pedido `agir`/`contra` leva os `saltos` (`LanceDaMesa`, lido em
+    `protocolo.ts`, até `SALTOS_MAX`, sem repetir) e o `agirOP`/`contraOP` os passa ao host. Vermelhos:
+    `batalhaJanela/saltosDaMesa.test.ts` com a escolha ignorada e o leitor largando o campo: "expected [ …(4) ] to deeply
+    equal [ …(4) ]" (`:26:133`) e "expected [ undefined, undefined, …(3) ] to deeply equal [ [ 'sombra' ], [], undefined,
+    …(2) ]" (`:40:204`). Jornada só de cliques `e2e/lab-l8e-salto-pela-mesa.spec.ts` (mapa da aventura, a Rosa Guiada NPC
+    numa equipe do mestre; a Mesa abre o salto na Yume, o mestre clica na Sombra e lança): com os `saltos` largados no
+    `espelhoOP`, "Expected substring: "Ricochete Guiado (1º salto) em Sombra"" (`:103:106`); depois "1 passed (10.4s)"
+    (Edge, vite sem HMR na 1466). A 1ª corrida achou um defeito de layout meu, consertado: os rótulos dos saltos saíam
+    "Y…", "S…" (a classe `mb-op--alvo` guarda uma coluna de 22 px para o avatar). Print `provas/L8-10-mesa-escolhe-a-sombra-1280.png`.
+  - **(c) A sobra nº 9 da AGR (o Desfazer da saída do par numa linha própria):** `components/arena/agarraoDesfazerDoPar.test.ts`:
+    a reação ao 1º golpe do Golpe Duplo do Ogro resolve com o 2º golpe ainda na última linha; o 80 faz o Juggernaut soltar o
+    Goblin (`soltaComDano` 50) e "Segurando saiu de Juggernaut (o par saiu)" sai numa linha própria (`comAgarroesEmDia`);
+    o Desfazer dela devolve o Segurando. Vermelho com a reversão dessa linha esvaziada: "o Desfazer da linha própria deveria
+    devolver o Segurando: expected +0 to be 1" (`:86:85`). Sem conserto de código.
+  - **Balanceador:** sem linha nova nem caso de robô (decisão 27 (c)): o item com salto é a mesma peça
+    (`COBERTURA_DO_SALTO.escolhe`). O que falta do robô está em "Ficou da L8e" (d).
+  - **`tsc`:** `client` (`-p .`), `lobby/nuvem` e `tsconfig.e2e.json`: exit 0, sem saída. Verdes: `arenaComoMesa` (L8, 10),
+    `batalhaJanela/` (4), `protocoloDaBatalha.l8c`, `vistaDoJogador.l8e`, `agarraoDesfazerDoPar`.
+- **Ficou da L8e (cada um com dono; nada cortado; linha 15d da fila):**
+  - (a) O item no mapa da aventura não tem teste: no testkit (`montarOMapa`, `components/batalha/contratoDoCombate.testkit.ts`)
+    o pedido do item volta "O item não está na mochila de quem usa" (a vaga não chega à cópia do host; suspeita não provada:
+    a aventura do testkit sem `mochilaMigrada`). Conferir se é só do testkit e pôr o caso do mapa no teste "L8e". Dono:
+    `programador-frontend`, LAB.
+  - (b) A jogadora usando pela LAN o item que salta (a mira dela com o grupo do salto) só tem os testes do fio: 1 jornada
+    só de cliques. Dono: `programador-frontend`, LAB.
+  - (c) O mestre pondo a armadilha "num ponto" a partir da Mesa (o "Usar pelo menu no mapa" e a `EscolhaDoPonto`) não foi
+    visto no navegador (decisão 27 (a)). Dono: `programador-frontend`, LAB.
+  - (d) Balanceador: a Esperta com o mapa manda os `saltos` na técnica (B10b, `979ed976f`), mas o pedido `item` do robô
+    (`lib/treino/robo.ts`) segue sem eles: mandar os mesmos saltos no item, com um caso em `roboDoMapa.test.ts`. Dono:
+    `programador-frontend`, trilha Balanceador (escrito aqui; o plano de lá é da outra trilha).
+  - (e) O `contraOP` da Mesa leva os `saltos` (o mesmo `acaoDoGolpe`), sem teste próprio: a jornada cobre o `agir`. Dono:
+    `verificador-realidade`, na nº 20.
+  - (f) No print L8-10, o Judge do mapa da aventura aparece colado no Bastião (o cavalo encosta no anel dele): é o "Judge do
+    mapa sem a folga" que já está na L10d (nº 19a). Dono: o da L10d.
+  - (g) Achado na conferência da fila: o recorte B9b (h) do balanceador (fila nº 17) não tinha etapa na trilha LAB. `tiposDoGolpe`
+    (`lib/batalha/golpe.ts`) lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos: ler a da mecânica crua
+    (como `bateDoCartao`) e exportar, para a Queimadura dar o tipo Fogo. Dono: `programador-frontend`, LAB, na L8f.
 
 ### L9. O robô esperto: o que falta (ROB)
 - **Precisa de:** B9.
@@ -3552,7 +3608,7 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     escrevem a linha deles na mesma gravação, e a saída do par cai junto (`comAgarroesEmDia`, `stores/batalha/nucleo.ts:
     466`, `nova`). A linha própria sai quando a última linha não é desta gravação (ex.: a reação que resolve o golpe numa
     gravação seguinte, ou a última linha desfeita). O caso: num desses, o Desfazer da linha "Segurando saiu de ... (o par
-    saiu)" devolve o Segurando.
+    saiu)" devolve o Segurando. **FEITA na L8e (03/12, `368c60408`)**: o caso é a reação ao 1º golpe de um golpe duplo com o 2º ainda na última linha (§6 L8, "L8e FEITA" (c)).
 - **Da L7d (01/12/2026, o (q) da "Ficou da L7c"), dono `automacao-devops`, só na release:** a suíte inteira (`vitest` de
   todo o client, `tsc` dos três projetos e as jornadas `e2e/lab-*.spec.ts`) e o app instalado do dono: o agarrado que vai
   junto no mapa da aventura e o ataque de oportunidade sem o "Fora do alcance", no mestre e no jogador pela LAN. Não cabe
@@ -3919,6 +3975,18 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     para o próximo golpe dele.
 
 ---
+
+27. **L8e (03/12/2026):** (a) A Mesa da batalha não ganha grade própria para a área "num ponto" (a armadilha): o
+    `porQueNoMapa` segue mandando para o "Usar pelo menu no mapa", onde a `EscolhaDoPonto` da `MiraDoGolpe` já marca o
+    ponto (uma coisa, um lugar); falta só ver no navegador, "Ficou da L8e" (c). (b) A Mesa não tem a grade: a principal
+    manda, de cada ficha, quem cabe no salto (`saltoNoEspelho`, com a conta do host, `opcoesDoSalto`), a Mesa só tira os
+    já pegos e abre cada salto no mais perto, como a mira; o host confere de novo. (c) Sem linha nova de cobertura nem caso
+    de robô: o item com salto é a mesma peça (`COBERTURA_DO_SALTO.escolhe`); o robô mandar os saltos no item é a "Ficou da
+    L8e" (d). (d) O teste do item com salto roda só na Arena (o testkit do mapa recusa o item; "Ficou da L8e" (a)). (e) A
+    AGR nº 9 não pedia conserto: entrou o teste, visto vermelho com a reversão da linha própria esvaziada. (f) Conferência
+    da fila: as linhas 1 a 5 ganharam a marca FEITA que só o RESUMO tinha; a 6 ganhou dono para o 23 e o E6; o aberto da
+    19 ganhou a linha 19a (L10d); o recorte (h) da 17 ganhou etapa (L8f, nº 15d). As outras abertas (9b, 11i, 12g, 14c,
+    20) já tinham dono e etapa.
 
 ## 10. O que o dono vai perceber
 - **Primeiro, a Arena:** empurrão e puxão mexem as fichas, zonas e auras aparecem no chão, os companions entram, as
