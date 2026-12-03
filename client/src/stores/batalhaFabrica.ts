@@ -203,7 +203,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       fatiaDaVez.acoes.espelharPastilhas(sceneKey)
       lembretesDaPrimeiraVez(sceneKey)
       // Fase C: o Iniciar já abre a vez do primeiro; a vida por turno do prazo dele sai aqui (linha própria, com Desfazer).
-      prazosDaVez(sceneKey, null, cartaDaVez(get().cenas[sceneKey].turnos), MESTRE)
+      prazosDaVez(sceneKey, cartaDaVez(get().cenas[sceneKey].turnos), MESTRE, [])
     },
 
     desligar: (sceneKey) => {

@@ -758,7 +758,8 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // Nº 3 do levantamento: tirar o espelho tira a pastilha dele (e o prazo) da ficha do mapa; senão a vez seguinte o poria de volta.
     const daFicha = depois === null && antes.daPastilha === true ? tirarPastilhasNaMesa(mesa, sceneKey, antes.tokenId, [antes.nome]) : null
     // ITENS REFEITOS, E6c: o espelho de uma condição da FICHA de personagem: ela sai da ficha também.
-    const personagemId = cena.turnos.cartas.find((carta) => carta.tokenId === antes.tokenId)?.personagemId ?? null
+    // L6h (d): o erguido no bando de quem o ergueu não tem carta; a ficha dele vem dos invocados.
+    const personagemId = cena.turnos.cartas.find((carta) => carta.tokenId === antes.tokenId)?.personagemId ?? cena.turnos.invocados?.find((membro) => membro.tokenId === antes.tokenId)?.personagemId ?? null
     const daPersonagem = depois === null && antes.daPastilha === true && personagemId !== null ? tirarDaFichaPeloEspelho(mesa, personagemId, antes.nome) : null
     const partes = [doSelo, ...(daFicha === null ? [] : [daFicha]), ...(daPersonagem === null ? [] : [daPersonagem.parte])]
     const reversao: Reversao = partes.length === 1 ? doSelo : { tipo: 'composta', partes }

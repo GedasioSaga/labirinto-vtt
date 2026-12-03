@@ -109,6 +109,24 @@ interface VezQueComeca {
   virou: boolean
 }
 
+/** A ficha no mapa (e a de personagem, se tiver) que acaba a vez: o prazo dela desconta. */
+interface FichaQueSai {
+  tokenId: string
+  personagemId: string | null
+}
+
+/**
+ * L6h (b): quem acaba a vez com a carta `sai`, lido nos turnos de ANTES da vez andar (o erguido cujo selo acabou nesta
+ * vez ainda é do bando): a própria ficha, ou cada membro do bando (o erguido e os invocados), já que a carta do bando
+ * não tem ficha própria.
+ */
+function fichasQueSaem(antes: TurnosDaCena, sai: CartaDaOrdem | null): FichaQueSai[] {
+  if (sai === null) return []
+  const { bando } = sai
+  if (bando === undefined) return [{ tokenId: sai.tokenId, personagemId: sai.personagemId }]
+  return (antes.invocados ?? []).filter((membro) => membro.donoTokenId === bando.donoTokenId).map(({ tokenId, personagemId }) => ({ tokenId, personagemId }))
+}
+
 /** A vez presa ao núcleo da store, às formas e ao golpe. */
 export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore, fatiaDosSelos: Pick<SelosDaBatalha, 'estouroDasPilhas' | 'atributoDeQuemPos'>) {
   const { mesa, deps, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos, zonasNoComecoDaVez } = nucleo
@@ -342,8 +360,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
   }
 
   /**
-   * Fase C (prazo das condições, `lib/prazoNaVez.ts`): a vez passou de `de`
-   * para `para`. A ficha de `de` desconta 1 turno de cada prazo (o que a
+   * Fase C (prazo das condições, `lib/prazoNaVez.ts`): a vez passou de quem
+   * sai (`quemSai`) para `para`. A ficha de quem sai desconta 1 turno de cada prazo (o que a
    * batalha ainda segura por selo de mesmo nome fica aceso); a de `para`
    * perde a vida por turno, direto no HP (sem Escudo, sem redução: Envenenado
    * 3 x 4 tira 12, como fora da batalha), menos a do prazo que um selo de mesmo
@@ -385,7 +403,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     return { partes, dano: danoFeito }
   }
 
-  const prazosDaVez = (sceneKey: string, de: CartaDaOrdem | null, para: CartaDaOrdem | null, autor: AutorDaAcao): Reversao[] => {
+  const prazosDaVez = (sceneKey: string, para: CartaDaOrdem | null, autor: AutorDaAcao, quemSai: readonly FichaQueSai[]): Reversao[] => {
     const { fichaDaCena, mudarFichaDaCena } = mesa
     const cena = cenaDe(sceneKey)
     if (cena === undefined || fichaDaCena === undefined || mudarFichaDaCena === undefined) return []
@@ -395,33 +413,35 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     const textos: string[] = []
     const tokenIds = new Set<string>()
     const efeitos: EfeitoNovo[] = []
-    // Fim da vez de quem sai (a carta do bando não tem ficha própria no mapa).
-    const saindo = de === null || de.bando !== undefined ? null : fichaDaCena(sceneKey, de.tokenId)
-    const fim = saindo === null ? null : fimDoPrazoNaVez(saindo, chavesDosSelos(cena.turnos.selos).get(saindo.id))
-    if (saindo !== null && fim !== null) {
-      const depois = condicoesDaFicha(fim.token)
-      mudarFichaDaCena(sceneKey, saindo.id, (token) => comCondicoes(token, depois))
-      partes.push({ tipo: 'prazo', tokenId: saindo.id, antes: condicoesDaFicha(saindo) })
-      if (fim.acabaram.length > 0) {
-        textos.push(textoDosPrazosQueAcabaram(fim.acabaram, nomeDe(saindo.id)))
-        tokenIds.add(saindo.id)
+    // Fim da vez de quem sai. L6h (b): a carta do bando não tem ficha própria; quem sai são os membros dela (`quemSai`).
+    for (const quem of quemSai) {
+      const saindo = fichaDaCena(sceneKey, quem.tokenId)
+      const fim = saindo === null ? null : fimDoPrazoNaVez(saindo, chavesDosSelos(cena.turnos.selos).get(saindo.id))
+      if (saindo !== null && fim !== null) {
+        const depois = condicoesDaFicha(fim.token)
+        mudarFichaDaCena(sceneKey, saindo.id, (token) => comCondicoes(token, depois))
+        partes.push({ tipo: 'prazo', tokenId: saindo.id, antes: condicoesDaFicha(saindo) })
+        if (fim.acabaram.length > 0) {
+          textos.push(textoDosPrazosQueAcabaram(fim.acabaram, nomeDe(saindo.id)))
+          tokenIds.add(saindo.id)
+        }
       }
-    }
-    // ITENS REFEITOS, E6c: as condições da FICHA de quem sai descontam no fim da vez dele (a "por N turnos").
-    const daFicha = de === null || de.personagemId === null ? null : contarFimDaVezNaMesa(mesa, de.personagemId)
-    if (de !== null && daFicha !== null) {
+      // ITENS REFEITOS, E6c: as condições da FICHA de quem sai descontam no fim da vez dele (a "por N turnos").
+      const { personagemId } = quem
+      const daFicha = personagemId === null ? null : contarFimDaVezNaMesa(mesa, personagemId)
+      if (personagemId === null || daFicha === null) continue
       partes.push(daFicha.parte)
       if (daFicha.acabaram.length > 0) {
-        textos.push(`${daFicha.acabaram.join(', ')} ${daFicha.acabaram.length === 1 ? 'acabou' : 'acabaram'} em ${nomeDe(de.tokenId)}`)
-        tokenIds.add(de.tokenId)
+        textos.push(`${daFicha.acabaram.join(', ')} ${daFicha.acabaram.length === 1 ? 'acabou' : 'acabaram'} em ${nomeDe(quem.tokenId)}`)
+        tokenIds.add(quem.tokenId)
       }
       // Pedido de 26/11: o gatilho "depois de X turnos" disparou no fim da vez dele (as condições já entraram acima).
-      if (de.personagemId !== null && daFicha.disparos.length > 0) {
-        for (const disparo of daFicha.disparos) textos.push(textoDoDisparo(disparo, nomeDe(de.tokenId)))
-        tokenIds.add(de.tokenId)
-        const vida = vidaDoGatilho(de.personagemId, daFicha.dano, daFicha.cura, autor)
+      if (daFicha.disparos.length > 0) {
+        for (const disparo of daFicha.disparos) textos.push(textoDoDisparo(disparo, nomeDe(quem.tokenId)))
+        tokenIds.add(quem.tokenId)
+        const vida = vidaDoGatilho(personagemId, daFicha.dano, daFicha.cura, autor)
         partes.push(...vida.partes)
-        if (vida.dano > 0) efeitos.push({ tipo: 'dano', tokenId: de.tokenId, valor: vida.dano, saida: 'direto' })
+        if (vida.dano > 0) efeitos.push({ tipo: 'dano', tokenId: quem.tokenId, valor: vida.dano, saida: 'direto' })
       }
     }
     // Começo da vez de quem entra: lida DEPOIS do desconto (a mesma ficha pode ter a vez de novo).
@@ -847,7 +867,10 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     // entra), no combate que a linha "Vez" guarda: o Desfazer da vez os volta.
     const combates = combatesNoComecoDaVez(vez.depois, mesaDoRpg().personagens, vez.entra?.personagemId ?? null, vez.virou ? antes.rodada : null)
     // G1 (L2): a vez do dono que começa conta para o invocado de "N vezes" (a carta extra também), no combate desta linha.
-    const depois = comAVezDoDonoContada(combates === undefined || combates === vez.depois.combate ? vez.depois : { ...vez.depois, combate: combates }, vez.entra)
+    const contada = comAVezDoDonoContada(combates === undefined || combates === vez.depois.combate ? vez.depois : { ...vez.depois, combate: combates }, vez.entra)
+    // L6h (b): o selo do Erguer que acabou na vez do bando devolve o erguido às cartas dele, como tirar o selo à mão (o
+    // Desfazer da vez volta o selo, e o `desfazerLinha` o põe de novo no bando).
+    const depois = vez.acabaram.some((selo) => selo.erguido !== undefined) ? comBandosEmDia(contada, nomeDoBandoNa(contada, mesaDoRpg().personagens)) : contada
     // Conserto das fichas F1 (bug 3): a linha guarda só o que a vez mudou (o Desfazer volta só isso).
     const mudou = mudancasDaVez(antes, depois)
     // 26/11/2026: o "Recupera por turno" da ficha de quem começa a vez (o +10 SP automático saiu).
@@ -876,7 +899,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     // L2: o invocado de "N vezes do dono" que chegou ao fim sai no começo da vez do dono.
     fimDoTempoDosInvocados(sceneKey, vez.entra)
     // Fase C: o prazo das condições (o desconto de quem saiu, a vida por turno de quem entra).
-    const prazos = prazosDaVez(sceneKey, sai, vez.entra, autor)
+    const prazos = prazosDaVez(sceneKey, vez.entra, autor, fichasQueSaem(antes, sai))
     // 18/11/2026: na virada, o prazo de quem está fora da ordem também anda (um turno por rodada).
     if (vez.virou) prazos.push(...prazosForaDaOrdem(sceneKey, autor))
     // Nº 3 do levantamento: o prazo andou (ou acabou e a pastilha apagou): o espelho acompanha.
