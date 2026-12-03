@@ -114,7 +114,7 @@ export interface DancaDesfechoSinal {
   itens: { playerId: string; nome: string; itemId: string; texto: string }[]
 }
 
-/** O que a SESSÃO grava por conta do desfecho: recados e pistas no caderno de cada um. */
+/** O que a SESSÃO grava por conta do desfecho: recados e pistas de cada um (a pista em "Minhas pistas", aba Lugares). */
 export interface EfeitosDaDanca {
   notas: { playerId: string; texto: string }[]
   pistas: { playerId: string; titulo: string; texto: string; fonte: string }[]
@@ -388,7 +388,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
         if (!passou && m.consequencia.tipo !== 'nada') seu.consequencia = { ...m.consequencia }
         outbound.push(...para(p, { type: 'danca.desfecho', sessao: d.sessao, todosPassaram, portaAberta: porta !== undefined, mesa, seu }))
         if (todosPassaram) {
-          // O prêmio é de CADA um: a chave de latão na mochila de todos, a pista no caderno de todos.
+          // O prêmio é de CADA um: a chave de latão na mochila de todos, a pista nas "Minhas pistas" de todos.
           if (m.premio.tipo === 'item' && m.premio.texto.trim() !== '') itens.push({ playerId: p.playerId, nome: p.nome, itemId: ctx.randomId(), texto: m.premio.texto })
           if (m.premio.tipo === 'pista') {
             const titulo = m.npc.trim() === '' ? TITULO_DA_PISTA_SEM_NPC : m.npc.trim()

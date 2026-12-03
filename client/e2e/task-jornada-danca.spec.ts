@@ -666,7 +666,7 @@ test('(b) um não toca nada: nota abaixo de B, a porta continua fechada, só ele
   const desfechoDaAna = await jogadorVeDesfecho(ana, ESPERA_DA_DEMO)
   await expect(desfechoDaAna).toHaveText('Você passou, mas nem todos passaram: o prêmio só sai quando o grupo inteiro passa.')
   const desfechoDoBruno = await jogadorVeDesfecho(bruno, ESPERA)
-  await expect(desfechoDoBruno).toContainText(`Anotado no seu caderno: ${PENALIDADE}.`)
+  await expect(desfechoDoBruno).toContainText(`Penalidade: ${PENALIDADE}.`)
   const mesa = await mesaDoJogador(ana)
   expect(mesa.some((l) => new RegExp(`^${BRUNO} \\| (C|D|Falhou) \\|`).test(l)), `a linha de Bruno deveria ficar abaixo de B. Mesa: ${mesa.join(' / ')}`).toBe(true)
   expect(mesa.some((l) => /^Você \| (S|A|B) \|/.test(l)), `Ana tocou tudo e deveria passar. Mesa: ${mesa.join(' / ')}`).toBe(true)

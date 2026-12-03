@@ -85,15 +85,17 @@ export function tituloDoResultado(motivo: MotivoDoFim, desfecho: Omit<DancaDesfe
   return 'Não foi desta vez'
 }
 
+// Sem o Caderno (Q1, f55dea94f, 02/12/2026): a pista vai para "Minhas pistas", na aba Lugares (`dancaNoHost.ts`), e o
+// bônus e a penalidade não ficam guardados em lugar nenhum da tela; quem guarda é o mestre, que aplica no próximo teste.
 const FRASE_DO_PREMIO: Record<MinigameDanca['premio']['tipo'], (texto: string) => string> = {
   item: (t) => `${t || 'O item'} foi para a sua mochila.`,
-  pista: (t) => `Pista anotada no seu caderno: ${t}`,
-  bonus: (t) => `Bônus anotado no seu caderno: ${t}. O mestre aplica no próximo teste.`,
+  pista: (t) => `Pista em Minhas pistas, na aba Lugares: ${t}`,
+  bonus: (t) => `Bônus: ${t}. O mestre aplica no próximo teste.`,
   nada: () => 'Sem prêmio além da passagem.',
 }
 
 const FRASE_DA_CONSEQUENCIA: Record<MinigameDanca['consequencia']['tipo'], (texto: string) => string> = {
-  teste: (t) => `Anotado no seu caderno: ${t}. O mestre aplica no próximo teste.`,
+  teste: (t) => `Penalidade: ${t}. O mestre aplica no próximo teste.`,
   barulho: () => 'O barulho chamou atenção. O mestre narra o que vem.',
   espera: () => 'Dá para tentar de novo na próxima rodada.',
   nada: () => 'Nada mais acontece.',
