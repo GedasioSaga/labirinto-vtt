@@ -308,6 +308,7 @@ robô dela precisa.
 | 19b | **L10e** "Ficou da L10d" | 19a | (a) a jornada só de cliques do CRI (o "O alvo crita com o d20 de 1 a" e o "Crita até" na Marca da condição pelo "Ajustar só nesta habilidade", e a luta que usa a marca: o selo no alvo mostra a faixa no `SeloDialog`); (b) as balas como preço da resposta (o recorte da "Ficou da L10" (c)), com o caso de robô de arma de pente pela trilha BALANCEADOR no mesmo trabalho; (c) o resto da "Ficou da L10b" (3): o dano da área da forma não tira os selos que saem com dano dos pegos, e o "ao acabar" dentro da conferência avisa quem cai só na linha seguinte; (d) o caso de robô da forma ligada pelo gatilho com o "ao ligar" (trilha BALANCEADOR, `roboDaL10b.test.ts`; recorte em §6 L10, "Na L10d"); (e) o print de uma luta no mapa da aventura com o Judge longe das fichas (a regra está provada por teste; o print L8-10 é de antes). Lista em §6, L10, "Na L10d". Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim |
 | 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9). **F3, o fechamento do bloco 12: FEITA (03/12: `4207f5dbb`, `538ecf61b`, `db68ee606`)**: tsc dos três projetos exit 0; vitest 22537 passaram e 31 falharam em 10 arquivos, todos consertados (5 do bloco, teste seguindo o código; 20 antigos pela receita da Q2; 6 de tempo); projeto `desempenho` sozinho verde; jornadas: 32 `lab-*`, 3 `npc-*`, fechadura e agarrão verdes; vermelhas antigas com dono: `comigo-grade-dar` (o host descarta calado o 2º "Dar a…" em menos de 250 ms, trilha Itens), `task-hud-do-jogador-sem-sobreposicao` 7 de 31 e `task-jornada-danca` 4 de 4 (trilha Tela; **na T1, 03/12: a Dança 4 de 4 verde `10280d69d`, a caixa de música `51cfeb71a`, o HUD 768 e 667 `9f5b62f2e`; seguem os 5 da porta trancada nos celulares, dono `programador-frontend`, prioridade baixa, §6 L11 "FEITA na F3" (b)**); guarda `lutaAutomatica.igual` verde (§6 L11, "FEITA na F3"). Falta a próxima publicação, só quando o dono pedir |
 | 20a | **B10f** "Ficou da B10e" (trilha Balanceador) | 20 | dono `programador-frontend`; o plano do balanceador, §6 B10, "Ficou da B10e" (a) a (g): (a) a leitura do Escudo limitada ao máximo (a Barreira do motor soma sem teto: recorte para o LAB decidir se é regra), (b) a técnica à mão com `respostasMudam` sem resposta no pedido do robô (o host não refaz: `somaDasRespostas` devolve 0), (c) o empate de distância no salto pela ordem das cartas, (d) a jornada só de cliques do "O que ficou de fora" e da Simples que troca a resposta de preço na Arena e no site, (e) B9b (e), (f), (j), (f) as sobras antigas da B10, (g) a técnica de apoio que gasta SP ou reação. B10e FEITA EM PARTE (03/12: `5e620c13b`, `7651307e8`, `b9f5e683d`) |
+| 20b | **W1b** "Ficou da W1" (trilha Balanceador) | 20 | dono `programador-frontend`; o plano do balanceador, §6, "W1-fumaças-do-Worker", "Ficou da W1": (a) no duelo do site, a vez própria (e a reação) do erguido ou do encantado com carta própria vai para a conta do lado de agora (decisão 17 do balanceador; `podeJogar` em `lib/treino/duelo.ts:1015`, e o mesmo na luta v4), teste de duelo vermelho antes e a fumaça `erguer` conferindo a conta; (b) recorte para a trilha Itens: o tipo `ItemDoCatalogo` num módulo puro, para a conversão da ficha entrar nas entradas do `lib/nuvem/pureza.test.ts`; (c) o deploy do Worker na próxima versão, quando o dono pedir. W1 FEITA (03/12) |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
 a regra de 30/11), mas ninguém o tirava da frente quando uma ficha andava, era empurrada ou arrastada para o corpo dele
@@ -2602,6 +2603,11 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   (`espelhoNaHora`, `stores/batalha/condicoesNaFicha.ts:93`), vermelho antes. (e) Não visto ainda: o erguido no mapa da
   aventura (print de uma luta no mapa) e o Erguer no duelo do site pelo Worker (`fumaca.mjs`), também com o `bando`
   desligado. (f) Segue com o Balanceador (o `expect.soft` do LAD). `verificador-realidade` no fim.
+  **(e), a metade do Worker: VISTA na W1 (03/12, trilha Balanceador; detalhe no plano do balanceador, "W1-fumaças-do-Worker"):**
+  `node fumaca.mjs erguer` (modo novo) exit 0, "ERGUER OK": com o bando ligado, o Recruta erguido (Erguido, vida 10)
+  entra na carta do bando do Morvath; desligado, ninguém no bando e ele joga pela carta própria. Achado: sem o bando, a
+  vez própria do erguido no duelo do site é da conta do dono da ficha, não da de quem ergueu; dono na linha 20b da fila
+  (W1 (a)). Continua aberta da (e): o erguido no mapa da aventura (print), com a L6h.
 
 ### L7. Posição: Mover, Muralha e "perto" (MOV, MUR, PER)
 - **FEITA no "Pronto quando" (01/12/2026):** MOV (L7a), MUR (L7b e no mapa), PER (L7c). O auditor do bloco 10 achou partes
@@ -3924,6 +3930,18 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     (`403e7a584`, com o porquê). (5) Os 62 PNG de prova que as jornadas reescreveram voltaram ao HEAD (`git restore` só
     deles); o vite da 1468 caiu, `node_modules/.vite-1468` e `client/vite.f3-semhmr.config.ts` (da F3 anterior) foram
     apagados.
+  - **W1, as fumaças do Worker: FEITA (03/12/2026, bloco 13, trilha Balanceador; o item 4 do que segura a 0.6.23;
+    `40d09061f`, `1159f69c9`).**
+    `wrangler dev --local` na porta 8797 (a 8787 é de outro projeto do dono, intocada), com o bundle congelado, 0
+    recargas. Antes e depois do conserto, todas exit 0: W1 "TUDO OK" (30 ok), `encanto` (o Encantado no Zoro, vitória da
+    Nami), `bordas` "BORDAS OK" (12 ok), `duelo` "DUELO OK" (17 ok antes, 18 depois; 1º golpe 80 = 20 + 60), `luta` "LUTA
+    OK" (27 ok; o robô assume o Judge; maior frame 777 bytes) e o modo novo `erguer` "ERGUER OK" (5 ok; a L6h (e) do
+    Worker). Conserto: o Worker converte na leitura a ficha publicada antes de 26/11 com a arma só no cartão
+    (`lobby/nuvem/src/fichaDaLuta.ts`; a pendência da B10d), com teste visto vermelho ("expected [] to deeply equal [
+    'Espada' ]") e o caso novo da fumaça `duelo` (no Worker de antes: "FALHOU  a ficha treino_a1 não tem arma equipada
+    na mochila"). O bundle segue sem Tauri, React e Pixi (6 módulos puros a mais). Sem deploy: o Worker vai com a próxima
+    versão. Detalhe, saídas e o "Ficou da W1" (a)-(c) no plano do balanceador, "W1-fumaças-do-Worker"; o (a) é a linha
+    20b da fila.
 - **R0 (30/11, auditor do bloco 6, achado 5): os 6 vermelhos do `TexturasControls`** tinham dono "a frente de arte", que
   não é etapa nem tem linha na fila. Decisão do Claude: ficam AQUI, na L11, dono `programador-frontend` (conferir se o
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de
