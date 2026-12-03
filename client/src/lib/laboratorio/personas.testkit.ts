@@ -23,7 +23,7 @@ import { lerCondicaoPropria } from '../condicoesProprias'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import type { MecanicaV1, ReacaoDaMecanica } from '../batalha/mecanica/modelo'
-import { PECA_DE_PARTIDA, type PecaDevolve, type PecaGatilho, type PecaTransformacao } from '../batalha/mecanica/pecas'
+import { PECA_DE_PARTIDA, type PecaDevolve, type PecaGatilho, type PecaPergunta, type PecaTransformacao } from '../batalha/mecanica/pecas'
 import { mecanicaDoModelo, mecanicaDoModeloNovo, type IdDoModelo } from '../batalha/mecanica/modelos'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../batalha/requisitos/modelo'
 import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
@@ -282,6 +282,15 @@ export const PARTES_DO_URSO: Partial<PecaTransformacao> = { aoLigar: { casas: 2,
 const kaelFeraBase = base('Kael Fera', { espirito: 50 }, 500)
 export const kaelFera: PersonaDoLaboratorio = { ficha: { ...kaelFeraBase, abas: { ...kaelFeraBase.abas, transformacoes: [formaMontada('Urso', kaelFeraBase, PARTES_DO_URSO)] } }, estilo: 'invocador de armaduras (vira Urso)' }
 
+// L10 ("Ficou da L10" (b)): a Lyra da jornada do editor (PCU), com 35 de vida e o Pacto Variável de respostas de graça; o
+// mestre põe o preço em HP no editor, por cliques. Outro nome e fora das PERSONAS, como o Kael Fera.
+const PACTO_DE_GRACA: PecaPergunta = { tipo: 'pergunta', npc: 'primeira', perguntas: [{ texto: 'Quanto você paga?', respostas: [{ nome: 'Fraco', dano: 20, perfuracao: 0 }, { nome: 'Forte', dano: 100, perfuracao: 0 }] }] }
+const lyraDoPactoBase = base('Lyra do Pacto', { espirito: 50 }, 35)
+export const lyraDoPacto: PersonaDoLaboratorio = {
+  ficha: comAs(lyraDoPactoBase, [tecnica('Pacto Variável', lyraDoPactoBase, (golpe) => ({ ...golpe, custos: [], teste: { tipo: 'naoErra' }, dano: comDano(golpe, 30), pecas: [PACTO_DE_GRACA] }))]),
+  estilo: 'paga o golpe com a vida (o Pacto Variável)',
+}
+
 /**
  * L6 (PRO): o Provocado criado na técnica. O forte é o bloqueio "Só mira quem pôs" (o golpe de alvo escolhido em outro é
  * recusado); o leve é o Ataca com desvantagem "contra quem não é quem pôs". Negativas, 2 turnos.
@@ -477,4 +486,4 @@ export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFich
 const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
 export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha]
