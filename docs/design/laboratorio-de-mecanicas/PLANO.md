@@ -3380,7 +3380,11 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
 - **Ficou da L9 (com dono; nada cortado do pedido):** (02/12) copiados para a B10 do balanceador (`b90b23900`); na B10b:
   **(d) FEITO (`76d475e5c`), (e) FEITO (`e88e552bf`), (f) FEITO EM PARTE (`fa88fcdd7`: o Escudo que sobra conta; quem o
   inimigo mira segue aberto)**; (a), (b), (c) e a outra metade do (f) seguem com dono no "Ficou da B10b" do plano do
-  balanceador (etapa B10c).
+  balanceador (etapa B10c). **Na B10c: (b) FEITO (`8536435d1`) e (c) FEITO (`cdef5dfff`). Na B10e (03/12): (a) FEITO só para
+  "gasta SP" e "gasta reação" (`5e620c13b`; as outras subidas não pedem preparo, decisão 16 do balanceador) e a outra metade
+  do (f) FEITA (`5e620c13b`: a Barreira vai primeiro no provocador de quem a provocou). A L9 está fechada; o que sobrou da
+  B10e (a leitura do Escudo limitado ao máximo, a técnica de apoio que gasta SP ou reação) tem dono no "Ficou da B10e" do
+  plano do balanceador (etapa B10f).**
   - (a) dono `programador-frontend`, B10 do balanceador: o preparo pelo acumulador só conhece a subida "ao usar a técnica
     X" (o golpe X vai na frente, ou a técnica de apoio "em si" X sai antes). As outras subidas (acerta, apanha, esquiva,
     derruba, começo da vez, gasta SP, gasta reação) o robô não prepara: as de golpe já sobem batendo; as do inimigo não
