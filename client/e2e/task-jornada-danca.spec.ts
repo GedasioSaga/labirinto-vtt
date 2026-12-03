@@ -35,7 +35,6 @@ import { test as base, expect, type Browser, type BrowserContext, type Locator, 
 import { buildPin, createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { MINIGAME_PADRAO, type MinigameDanca, type NotaDaDanca, type TrilhaDanca } from '../src/minigames/danca/tipos'
-import { contentBounds, fitCamera } from '../src/pixi/world'
 import type { MapData, Pin, Token, Wall } from '../src/types/map'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
 import { pickTool } from './helpers/tools'
@@ -70,8 +69,6 @@ const LINHAS = 12
 const LARGURA = COLUNAS * GRADE
 const ALTURA = LINHAS * GRADE
 const TELA = { width: 1280, height: 800 }
-/** Igual a `FIT_MARGIN` de pixi/PixiCanvas.tsx (enquadramento de abertura do editor). */
-const FIT_MARGIN_MESTRE = 40
 
 const ID_DO_PINO = 'pino-danca'
 const ID_DA_PORTA = 'porta-ziza'
@@ -327,20 +324,25 @@ async function mestreAtribui(mestre: Page, jogador: string, nomeDoToken: string)
   await expect(card.getByRole('button', { name: `Remover ${nomeDoToken}` }), `${jogador} deveria ficar com ${nomeDoToken}`).toBeVisible()
 }
 
-/** Mundo → tela do mestre, com o enquadramento de abertura da cena (conteúdo, margem 40). */
-async function naTelaDoMestre(mestre: Page, mapa: MapData, p: Ponto): Promise<Ponto> {
-  const caixa = await mestre.locator('canvas').first().boundingBox()
-  if (!caixa) throw new Error('régua: o canvas do mestre não tem caixa')
-  const limites = contentBounds(mapa)
-  if (!limites) throw new Error('régua: a cena não tem conteúdo para o editor enquadrar')
-  const c = fitCamera(limites, { width: caixa.width, height: caixa.height }, FIT_MARGIN_MESTRE)
-  return { x: caixa.x + p.x * c.scale + c.x, y: caixa.y + p.y * c.scale + c.y }
+/**
+ * Mundo → tela do mestre, pela câmera que o canvas publica (`data-camera`: x, y e escala em px de tela). Antes a
+ * régua refazia o enquadramento de abertura no canvas INTEIRO; desde `3f4b8d251` (12/11) o editor enquadra só a
+ * parte que os painéis deixam livre (`freeArea`), e o clique caía fora do pino, na peça de chão (T1, 03/12: os 4
+ * casos vermelhos em `mestreAbrePino`; com esta régua, os 4 verdes, sem mudar a seleção do mestre).
+ */
+async function naTelaDoMestre(mestre: Page, p: Ponto): Promise<Ponto> {
+  const canvas = mestre.locator('canvas[data-camera]').first()
+  await expect(canvas).toHaveAttribute('data-camera', /\d/)
+  const [x, y, escala] = ((await canvas.getAttribute('data-camera')) ?? '').split(' ').map(Number)
+  const caixa = await canvas.boundingBox()
+  if (caixa === null || x === undefined || y === undefined || escala === undefined) throw new Error('régua: o mapa do mestre não está na tela')
+  return { x: caixa.x + x + p.x * escala, y: caixa.y + y + p.y * escala }
 }
 
 /** O painel da dança do pino: Selecionar, toque no pino, e a seção "Dança ao vivo" aparece. */
-async function mestreAbrePino(mestre: Page, mapa: MapData): Promise<Locator> {
+async function mestreAbrePino(mestre: Page): Promise<Locator> {
   await pickTool(mestre, 'Selecionar')
-  const ponto = await naTelaDoMestre(mestre, mapa, POS_PINO)
+  const ponto = await naTelaDoMestre(mestre, POS_PINO)
   await mestre.mouse.click(ponto.x, ponto.y)
   const painel = mestre.getByRole('region', { name: 'Dança ao vivo' })
   await expect(painel, 'tocar o pino de minigame com Selecionar não abriu a "Dança ao vivo"').toBeVisible({ timeout: ESPERA })
@@ -610,7 +612,7 @@ async function mesaConvidada(browser: Browser, mestre: Page, baseURL: string, ma
   await mestreAtribui(mestre, ANA, TOKEN_ANA)
   await mestreAtribui(mestre, BRUNO, TOKEN_BRUNO)
   for (const j of [ana, bruno]) await expect(j.page.locator('canvas').first(), `${j.nome}: o mapa não apareceu`).toBeVisible({ timeout: ESPERA })
-  const painel = await mestreAbrePino(mestre, mapa)
+  const painel = await mestreAbrePino(mestre)
   await mestreConvidaTodos(painel)
   await jogadorFicaPronto(ana)
   await jogadorFicaPronto(bruno)
