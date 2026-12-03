@@ -392,14 +392,16 @@ export function PlayerInventory({ characters, onGive, onPay, onAcender, onPedir,
     setVia(null)
   }
 
-  // A resposta de um pedido que chega depois de a tela fechar não escreve em nada.
+  // A resposta de um pedido que chega depois de a tela fechar não escreve em nada. O `true` no corpo do efeito
+  // (I1, 03/12): o StrictMode do desenvolvimento desmonta e monta de novo, e sem ele o `false` da 1ª limpeza
+  // ficava para sempre: todo pedido do Inventário (o "Dar item" ao NPC inclusive) parava em "Enviando…".
   const vivo = useRef(true)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    vivo.current = true
+    return () => {
       vivo.current = false
-    },
-    [],
-  )
+    }
+  }, [])
 
   /** Um pedido que acaba pela promessa: a linha de status diz "…" enquanto espera e o resultado depois. */
   function esperar(promessa: Promise<string | null>, texto: string, feito: string) {
