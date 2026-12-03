@@ -70,7 +70,7 @@ import type { CorDoAlcance } from '../lib/batalha/alcance/cor'
 import type { FormaDoAlcance } from '../lib/batalha/alcance/forma'
 import type { AcaoDaMira } from '../lib/batalha/golpe'
 import { ITENS_PARA_JOGADOR_MAX, type ItemParaJogador } from '../lib/batalha/itemNaBatalha'
-import { lerAlcanceDoSelo, SALTOS_MAX, type QuemOAlvoPega } from '../lib/batalha/mecanica/modelo'
+import { lerAlcanceDoSelo, SALTO_CASAS_MAX, SALTOS_MAX, type QuemOAlvoPega, type SaltoDoGolpe } from '../lib/batalha/mecanica/modelo'
 import type { ReacaoDoTipo } from '../lib/batalha/tiposDaHabilidade'
 import type { AreaAMao } from '../lib/batalha/mecanicasAMao'
 import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
@@ -703,6 +703,10 @@ export function lerPedidoDeAcao(value: unknown): PedidoDeAcao | null {
       const ajudaDe = ajudaDoPedido(value)
       if (ajudaDe === false) return null
       if (ajudaDe !== undefined) pedido.ajudaDe = ajudaDe
+      // L8e: os saltos escolhidos na mira do item virado técnica, como na técnica.
+      const saltos = lerSaltosDoPedido(value.saltos)
+      if (saltos === false) return null
+      if (saltos !== undefined) pedido.saltos = saltos
       return pedido
     }
     default:
@@ -1410,6 +1414,13 @@ function lerAreaDoItem(value: unknown): AreaAMao | null {
   return centro === 'ponto' || centro === 'alvo' ? { forma, quem, centro } : null
 }
 
+/** L8e: o salto com "quem usa escolhe" do item no recorte (as casas e os saltos no teto da peça); torto = `null`. */
+function lerSaltoDoItem(value: unknown): SaltoDoGolpe | null {
+  if (!isRecord(value) || !inteiroAte(value.casas, 1, SALTO_CASAS_MAX) || !inteiroAte(value.saltos, 1, SALTOS_MAX) || value.escolhe !== true) return null
+  if (value.paraSeErrar !== undefined && value.paraSeErrar !== true) return null
+  return { casas: value.casas, saltos: value.saltos, escolhe: true, ...(value.paraSeErrar === true ? { paraSeErrar: true } : {}) }
+}
+
 /** Fase 8: um item no recorte. Ids, nome e frase no teto; enums fechados; nada de peças. */
 function lerItemParaJogador(value: unknown): ItemParaJogador | null {
   if (!isRecord(value)) return null
@@ -1437,6 +1448,11 @@ function lerItemParaJogador(value: unknown): ItemParaJogador | null {
     if (value[chave] === undefined) continue
     if (value[chave] !== true) return null
     item[chave] = true
+  }
+  if (value.salta !== undefined) {
+    const salta = lerSaltoDoItem(value.salta)
+    if (salta === null) return null
+    item.salta = salta
   }
   return item
 }

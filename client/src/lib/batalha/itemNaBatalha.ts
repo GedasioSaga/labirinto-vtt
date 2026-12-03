@@ -9,7 +9,7 @@ import { danoDaTecnica } from './leituraDaTecnica'
 import { lerMarca } from './marca'
 import { regraNoAcervo } from './municoesDoAcervo'
 import { pecasDoCartao, reacaoDasPecas } from './mecanica/leitura'
-import { lerMecanica, type QuemOAlvoPega } from './mecanica/modelo'
+import { lerMecanica, type QuemOAlvoPega, type SaltoDoGolpe } from './mecanica/modelo'
 import { resumoDoEfeitoDoItem } from './mecanica/resumoDoItem'
 import { limpezaDe, mecanicaDoCartao, perfuranteDaMecanica, respostasPadrao, type AreaAMao } from './mecanicasAMao'
 import { REGISTRO_TEXTO_MAX } from './registro'
@@ -141,6 +141,8 @@ export function pedidoDaTecnicaDoItem(pedido: PedidoDoItem, cartao: CartaoDaFich
     // REQUISITOS C: a caixa, a escolha e o "usar mesmo assim" do mestre seguem para a técnica do item.
     ...(pedido.respostas === undefined ? {} : { respostas: pedido.respostas }),
     ...(pedido.forcarRequisitos === undefined ? {} : { forcarRequisitos: pedido.forcarRequisitos }),
+    // L8e: para quem cada salto vai (a técnica do item com "quem usa escolhe"); o host confere como na técnica.
+    ...(pedido.saltos === undefined ? {} : { saltos: pedido.saltos }),
   }
 }
 
@@ -186,6 +188,8 @@ export interface ItemParaJogador {
   reviver?: true
   cura?: true
   semAlvo?: true
+  /** L8e: o 2º golpe que salta com "quem usa escolhe": a mira do jogador pergunta para quem cada salto vai, como na técnica. */
+  salta?: SaltoDoGolpe
 }
 
 /** Teto de itens de um personagem no fio (a mochila tem bem menos vagas com efeito). */
@@ -234,6 +238,7 @@ export function itensParaJogador(mochila: readonly CarriedItem[] | undefined): I
       if (mecanica?.reviver !== undefined) item.reviver = true
       if (limpezaDe(cartao) !== null) item.cura = true
       if (mecanica?.semAlvo === true) item.semAlvo = true
+      if (mecanica?.segundoGolpe?.salta?.escolhe === true) item.salta = mecanica.segundoGolpe.salta
       return [item]
     })
   // E6b (decisão 12): o consumível sem efeito vai junto, com a frase "o mestre narra".

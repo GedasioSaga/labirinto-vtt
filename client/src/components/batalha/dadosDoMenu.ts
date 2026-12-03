@@ -1264,6 +1264,8 @@ export function golpesDosItensDoJogador(itens: readonly ItemParaJogador[], acoes
     if (item.tetoDeAlvos !== undefined) base.tetoDeAlvos = item.tetoDeAlvos
     if (item.reviver === true) base.reviver = true
     if (item.semAlvo === true) base.semAlvo = true
+    // L8e: o item com o salto que quem usa escolhe: a mira do jogador pergunta cada salto, como na técnica.
+    if (item.salta !== undefined) base.saltoNaMira = item.salta
     if (item.cura === true && item.area === undefined) {
       base.alvoEmSi = true
       base.cura = true

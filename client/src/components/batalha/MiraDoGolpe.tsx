@@ -173,7 +173,7 @@ function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAc
   const bala = golpe.armaId !== null && escolha.balaId !== undefined ? { balaId: escolha.balaId } : {}
   // Fase C do alcance: o lado da mira e a confirmação do fora do alcance vão em todo golpe (o host confere as casas acesas).
   const doAlcance = { ...(escolha.direcao === undefined ? {} : { direcao: escolha.direcao }), ...(escolha.foraDoAlcance === undefined ? {} : { foraDoAlcance: escolha.foraDoAlcance }) }
-  // L8c: os saltos escolhidos vão no Atacar (a arma montada) e na técnica; o host confere que cada um cabe.
+  // L8c: os saltos escolhidos vão no Atacar (a arma montada), na técnica e (L8e) no item; o host confere que cada um cabe.
   const saltos = escolha.saltos === undefined ? {} : { saltos: escolha.saltos }
   // Fase 8: o item manda só a vaga e os alvos (e o centro da área longe); o efeito, o dano e o selo saem da cópia do host.
   if (golpe.vagaId !== undefined) {
@@ -186,6 +186,8 @@ function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAc
       ...doAlcance,
       // REQUISITOS G: só as respostas dos requisitos da vaga (a caixa, o "Um destes"); o item não tem as da mecânica.
       ...(respostasDosRequisitos(escolha.respostas) === undefined ? {} : { respostas: respostasDosRequisitos(escolha.respostas) }),
+      // L8e: o item virado técnica com "quem usa escolhe" leva os saltos, como a técnica.
+      ...saltos,
     }
   }
   if (golpe.tipo === 'atacar') {

@@ -12,8 +12,10 @@ import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import type { Efeito, MecanicaV1 } from '../../lib/batalha/mecanica/modelo'
 import type { PedidoDeAcao, SeloDaBatalha } from '../../lib/batalha/combate'
 import type { LadoDaMira } from '../../lib/batalha/area'
-import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, rosaGuiada, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
+import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, CONDICOES_DO_LABORATORIO, copiaIlusoria, FERIDA_ABERTA, geomante, geomanteDaMuralha, geomanteDoVortice, mira, passivaComGatilho, presa, rosa, rosaDoRicochete, ricocheteGuiado, rosaGuiada, sombra, tecnica, yume, yumeSubstituta, lyraDaRuna, type PersonaDoLaboratorio } from '../../lib/laboratorio/personas.testkit'
 import { armadilhasVistas } from '../../lib/batalha/zona'
+import { paraJson } from '../../lib/nuvem/json'
+import type { CarriedItem } from '../../types/map'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useBatalhaStore } from '../../stores/batalhaStore'
@@ -539,6 +541,23 @@ describe('L8c: o salto que quem usa escolhe e o Desfazer da reação que o parou
       expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - entrada.recurso(nome, 'hp'))).toEqual([40, 0, 20, 0])
       entrada.fechar()
     }
+  })
+
+  it('L8e: o item virado técnica com "quem usa escolhe" (a Pedra Guiada) leva os saltos no pedido e o host salta na Sombra escolhida', () => {
+    const pecas = paraJson(ricocheteGuiado(rosaGuiada.ficha).mecanica)
+    if (pecas === null || typeof pecas !== 'object' || Array.isArray(pecas)) throw new Error('o Ricochete Guiado não virou peças')
+    const pedra: CarriedItem = { id: 'vaga_pedra_guiada', nome: 'Pedra Guiada', quantidade: 2, tipo: 'consumivel', efeito: { mecanica: pecas, gasta: 'um', onde: 'sempre' } }
+    const lados = { a: [{ ficha: { ...rosaGuiada.ficha, mochila: [pedra] }, casa: { col: 2, row: 3 } }], b: LADO_B }
+    // Só a Arena: no mapa da aventura do testkit (`montarOMapa`) a vaga não chega à cópia do host ("O item não está na mochila
+    // de quem usa"); a conta é a mesma (`pedidoDaTecnicaDoItem`). Ver o PLANO, "Ficou da L8e".
+    const entrada = entradaDaArena(lados)
+    const antes = NOMES.map((nome) => entrada.recurso(nome, 'hp'))
+    entrada.vezDe('Rosa Guiada')
+    const pedido: PedidoDeAcao = { tipo: 'item', vagaId: pedra.id, alvos: [{ tokenId: entrada.token('Bastião'), dano: null }], saltos: [entrada.token('Sombra')] }
+    expect(entrada.agir('Rosa Guiada', pedido)).toEqual({ ok: true, tela: null })
+    entrada.ninguemReage()
+    expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - entrada.recurso(nome, 'hp')), 'o salto deveria cair na Sombra escolhida, não na Yume mais perto').toEqual([40, 0, 20, 0])
+    entrada.fechar()
   })
 
   it('o Desfazer do "passou sem dano" que parou o salto devolve o salto aos que esperam, e a linha dele volta a esperar', () => {
