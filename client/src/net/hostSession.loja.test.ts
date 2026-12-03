@@ -40,12 +40,16 @@ function botica(extra: Partial<Pin> = {}): Pin {
   }
 }
 
-/** Ana encostada na banca; Bia longe dela, no mesmo mercado. */
+/**
+ * Ana encostada na banca, com 100 moedas; Bia longe dela, no mesmo mercado. Desde a venda que cobra a bolsa (Fase 5,
+ * 9fef0dd57) e o preço numa fonte só (a810fe600, 25/11/2026) a mercadoria digitada também cobra o número dela: sem
+ * moedas, o "Quero" volta "no_coins" e nem chega ao mestre.
+ */
 function mercado(pins: Pin[] = [botica()], tokens?: Token[]): MapData {
   return {
     ...createEmptyMap('mapa-mercado', 'Mercado', 1000, 1000, GRID),
     pins,
-    tokens: tokens ?? [ficha('ana', 180, 200, { mochila: [{ id: 'faca', nome: 'Faca' }] }), ficha('bia', 600, 200)],
+    tokens: tokens ?? [ficha('ana', 180, 200, { mochila: [{ id: 'faca', nome: 'Faca' }], moedas: 100 }), ficha('bia', 600, 200)],
   }
 }
 
@@ -148,7 +152,8 @@ describe('hostSession: "Quero"', () => {
       playerName: 'Ana',
       pinLabel: 'Botica de Zulmira',
       itemName: 'Xarope de tosse',
-      preco: '1 moeda',
+      // O "1 moeda" antigo vira número na leitura e a linha do mestre lê berries (45e4b4b60, 25/11/2026).
+      preco: '1 berry',
       sceneName: 'Mercado',
     })
     expect(t.s.isPurchasePending(r.purchaseRequest?.requestId ?? '')).toBe(true)
@@ -238,6 +243,8 @@ describe('hostSession: a resposta do mestre', () => {
       sceneId: 'cena-mercado',
       venda: { pinId: 'botica', itemId: 'xarope' },
       mochilas: [{ tokenId: 'ana', mochila: [{ id: 'faca', nome: 'Faca' }, { id: expect.any(String), nome: 'Xarope de tosse' }] }],
+      // A bolsa paga na mesma mudança (Fase 5, 9fef0dd57): 100 - 1.
+      bolsas: [{ tokenId: 'ana', moedas: 99 }],
     })
     // O id novo não repete o de nada que já está na mochila.
     expect(r.applyItems?.mochilas[0]?.mochila[1]?.id).not.toBe('faca')

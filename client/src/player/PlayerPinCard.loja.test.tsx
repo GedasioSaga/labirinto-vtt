@@ -65,9 +65,11 @@ describe('PlayerPinCard: loja com preços', () => {
 
   const status = (): string | null | undefined => container.querySelector('.pp-loja [role="status"]')?.textContent
 
+  // O preço numa fonte só (a810fe600, 25/11/2026): o texto antigo que é número vira berries, e o que não é ("uma
+  // vela") fica "Preço a conferir" até o mestre digitar um número; até lá não se vende (nada sai de graça em silêncio).
   it('mostra cada mercadoria com o preço e o estoque, na ordem do mestre', () => {
     render(banca(), () => {})
-    expect(linhas()).toEqual(['Xarope de tosse | 1 moeda | 3 em estoque | Quero', 'Atadura | 2 moedas | Acabou | Quero', 'Água benta | uma vela | Quero'])
+    expect(linhas()).toEqual(['Xarope de tosse | 1 berry | 3 em estoque | Quero', 'Atadura | 2 berries | Acabou | Quero', 'Água benta | Preço a conferir | Quero'])
   })
 
   it('"Quero" manda a mercadoria tocada, e o nome acessível diz qual', () => {
@@ -78,11 +80,12 @@ describe('PlayerPinCard: loja com preços', () => {
     expect(onBuy).toHaveBeenCalledWith('xarope')
   })
 
-  it('mercadoria que acabou não se pede', () => {
+  it('mercadoria que acabou, ou de preço a conferir, não se pede', () => {
     const onBuy = vi.fn()
     render(banca(), onBuy)
     expect(botao('Quero Atadura').disabled).toBe(true)
-    expect(botao('Quero Água benta').disabled).toBe(false)
+    expect(botao('Quero Água benta').disabled).toBe(true)
+    expect(botao('Quero Xarope de tosse').disabled).toBe(false)
   })
 
   it('com um pedido esperando o mestre, nenhuma mercadoria se pede e o cartão diz o que foi pedido', () => {
@@ -118,6 +121,6 @@ describe('PlayerPinCard: loja com preços', () => {
     // O mapa chega da rede sem validação por campo: só texto vale.
     const torta = { id: 'x', nome: 7, preco: null } as unknown as NonNullable<Pin['loja']>[number] // teste: simula JSON torto vindo da rede
     render(banca({ loja: [torta, { id: 'agua', nome: 'Água benta', preco: 'uma vela' }] }), () => {})
-    expect(linhas()).toEqual(['Água benta | uma vela | Quero'])
+    expect(linhas()).toEqual(['Água benta | Preço a conferir | Quero'])
   })
 })

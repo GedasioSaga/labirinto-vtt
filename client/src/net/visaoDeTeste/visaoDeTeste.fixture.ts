@@ -203,7 +203,9 @@ export const BANCA: Pin = {
   kind: 'exclamacao',
   description: 'Botica',
   image: null,
-  loja: [{ id: 'xarope', nome: 'Xarope de tosse', preco: '1 moeda', estoque: 3 }],
+  // Sem preço próprio: a digitada sai grátis. Desde o preço numa fonte só (a810fe600, 25/11/2026) o "1 moeda" de antes
+  // cobra 1 da bolsa, e a Ana, sem moedas, ouvia "no_coins" antes de o pedido chegar ao editor.
+  loja: [{ id: 'xarope', nome: 'Xarope de tosse', preco: '', estoque: 3 }],
 }
 
 function laboratorio(): MapData {

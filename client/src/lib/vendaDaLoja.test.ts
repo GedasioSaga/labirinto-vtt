@@ -21,10 +21,14 @@ describe('a venda da banca', () => {
     expect(vendida).toEqual({ mochila: [{ ...mochila[0], categoria: 'Consumível', preco: 30, quantidade: 2 }], moedas: 70 })
   })
 
-  it('sem moedas a venda não sai; a mercadoria digitada continua como antes (vaga nova, bolsa igual)', () => {
+  // Desde o preço numa fonte só (a810fe600, 25/11/2026) a digitada também cobra o número dela, e o texto que não é
+  // número ("uma moeda") não se vende até o mestre conferir: nada sai de graça em silêncio.
+  it('sem moedas a venda não sai; a digitada cobra o número dela (vaga nova) e a de preço a conferir não se vende', () => {
     const doAcervo: LojaItem = { id: 'm1', nome: 'Poção', preco: '30 berries', acervo: POCAO }
     expect(vendaNaFicha([], 29, doAcervo, 'nova')).toBe('semMoedas')
-    expect(vendaNaFicha([], 0, { id: 'm2', nome: 'Vela', preco: 'uma moeda' }, 'nova')).toEqual({ mochila: [{ id: 'nova', nome: 'Vela' }], moedas: null })
+    expect(vendaNaFicha([], 0, { id: 'm2', nome: 'Vela', preco: '1 moeda' }, 'nova')).toBe('semMoedas')
+    expect(vendaNaFicha([], 5, { id: 'm2', nome: 'Vela', preco: '1 moeda' }, 'nova')).toEqual({ mochila: [{ id: 'nova', nome: 'Vela' }], moedas: 4 })
+    expect(vendaNaFicha([], 5, { id: 'm3', nome: 'Vela', preco: 'uma moeda' }, 'nova')).toBeNull()
   })
 })
 

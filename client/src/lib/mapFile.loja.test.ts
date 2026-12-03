@@ -11,12 +11,15 @@ import { deserializeMap, serializeMap } from './mapFile'
 const pino = (extra: string): string => `{"id": "p", "x": 1, "y": 2, "kind": "exclamacao", "description": "", "image": null${extra}}`
 
 describe('mapFile: loja', () => {
-  it('as mercadorias vão e voltam do disco', () => {
+  // O preço numa fonte só (a810fe600, 25/11/2026): o texto antigo que é número volta como o número, nunca some.
+  it('as mercadorias vão e voltam do disco; o preço antigo "1 moeda" volta como "1"', () => {
     const map = {
       ...createEmptyMap('map_l', 'L', 5, 5, 64),
       pins: [{ id: 'b', x: 64, y: 64, kind: 'exclamacao' as const, description: 'Banca', image: null, loja: [{ id: 'x', nome: 'Xarope', preco: '1 moeda', estoque: 2 }] }],
     }
-    expect(deserializeMap(serializeMap(map)).pins[0]?.loja).toEqual([{ id: 'x', nome: 'Xarope', preco: '1 moeda', estoque: 2 }])
+    const lida = deserializeMap(serializeMap(map))
+    expect(lida.pins[0]?.loja).toEqual([{ id: 'x', nome: 'Xarope', preco: '1', estoque: 2 }])
+    expect(deserializeMap(serializeMap(lida)).pins[0]?.loja).toEqual(lida.pins[0]?.loja)
   })
 
   it('mercadoria torta cai, a boa fica, e campo desconhecido não entra no mapa do mestre', () => {

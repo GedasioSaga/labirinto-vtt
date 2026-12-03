@@ -43,9 +43,10 @@ function mapaCom(pins: Pin[], tokens: Token[] = []): MapData {
 }
 
 describe('lerLojaDoArquivo', () => {
+  // O preço numa fonte só (a810fe600, 25/11/2026): o texto antigo que é número volta como o número ("3 moedas" -> "3").
   it('volta só id, nome, preço e estoque, sem campo desconhecido', () => {
     const lida = lerLojaDoArquivo([{ id: 'a', nome: 'Faca', preco: '3 moedas', estoque: 2, custoDoMestre: 'nada' }])
-    expect(lida).toEqual([{ id: 'a', nome: 'Faca', preco: '3 moedas', estoque: 2 }])
+    expect(lida).toEqual([{ id: 'a', nome: 'Faca', preco: '3', estoque: 2 }])
   })
 
   it('item sem id ou sem nome em texto cai; preço que não é texto vira vazio; estoque torto volta ausente', () => {
@@ -90,10 +91,10 @@ describe('lerLojaDoArquivo', () => {
 })
 
 describe('lojaParaJogador', () => {
-  it('leva id, nome, preço e estoque, na ordem do mestre', () => {
+  it('leva id, nome, preço e estoque, na ordem do mestre; o preço vai resolvido, e o texto a conferir vai como está', () => {
     expect(lojaParaJogador(banca())).toEqual([
-      { id: 'xarope', nome: 'Xarope de tosse', preco: '1 moeda', estoque: 3 },
-      { id: 'atadura', nome: 'Atadura', preco: '2 moedas', estoque: 0 },
+      { id: 'xarope', nome: 'Xarope de tosse', preco: '1', estoque: 3 },
+      { id: 'atadura', nome: 'Atadura', preco: '2', estoque: 0 },
       { id: 'agua', nome: 'Água benta', preco: 'uma vela' },
     ])
   })
@@ -117,10 +118,13 @@ describe('lojaParaJogador', () => {
 })
 
 describe('itemAVenda e textoDoEstoque', () => {
-  it('item com estoque, ou sem conta, está à venda; esgotado ou inexistente não', () => {
+  it('item com estoque, ou sem conta, está à venda; esgotado, de preço a conferir ou inexistente não', () => {
     expect(itemAVenda(banca(), 'xarope')?.nome).toBe('Xarope de tosse')
-    expect(itemAVenda(banca(), 'agua')?.nome).toBe('Água benta')
+    const semConta = banca({ loja: [{ id: 'corda', nome: 'Corda', preco: '4' }] })
+    expect(itemAVenda(semConta, 'corda')?.nome).toBe('Corda')
     expect(itemAVenda(banca(), 'atadura')).toBeNull()
+    // "uma vela" não virou número: espera o mestre conferir (a810fe600, 25/11/2026).
+    expect(itemAVenda(banca(), 'agua')).toBeNull()
     expect(itemAVenda(banca(), 'inventado')).toBeNull()
   })
 

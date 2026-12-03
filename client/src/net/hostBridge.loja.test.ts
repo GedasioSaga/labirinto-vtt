@@ -15,7 +15,11 @@ import { createHostBridge, purchaseRequestLine } from './hostBridge'
 const ROOM = { code: 'AB12CD', urls: ['http://192.168.0.2:7777'], qrSvg: '<svg/>' }
 const GRID = 40
 
-const ana: Token = { id: 'ana', characterId: null, name: 'Ana', x: 180, y: 200, size: 1, image: null }
+/**
+ * Com 10 moedas: desde a venda que cobra a bolsa (Fase 5, 9fef0dd57) e o preço numa fonte só (a810fe600, 25/11/2026)
+ * a mercadoria digitada também cobra o número dela, e sem moedas o "Quero" nem chega à caixa ("no_coins").
+ */
+const ana: Token = { id: 'ana', characterId: null, name: 'Ana', x: 180, y: 200, size: 1, image: null, moedas: 10 }
 
 const BOTICA: Pin = {
   id: 'botica',
@@ -84,12 +88,13 @@ describe('hostBridge: o "Quero" vira pedido na caixa', () => {
     useToastStore.setState({ toasts: [] })
   })
 
-  it('"Ana quer Xarope de tosse (1 moeda) em Botica de Zulmira, Mercado", com "Vender" e "Não", sozinho já em caixa', async () => {
+  it('"Ana quer Xarope de tosse (1 berry) em Botica de Zulmira, Mercado", com "Vender" e "Não", sozinho já em caixa', async () => {
     const m = await mesa()
     m.quero('xarope')
     expect(m.pedidos()).toHaveLength(1)
     const [linha] = m.pedidos()
-    expect(linha?.text).toBe('Ana quer Xarope de tosse (1 moeda) em Botica de Zulmira, Mercado')
+    // O "1 moeda" antigo vira número na leitura e a linha do mestre lê berries (45e4b4b60, 25/11/2026).
+    expect(linha?.text).toBe('Ana quer Xarope de tosse (1 berry) em Botica de Zulmira, Mercado')
     expect(linha?.actions?.map((a) => a.label)).toEqual(['Vender', 'Não'])
     expect(linha?.sempreEmCaixa).toBe(true)
     // Vender é uma mercadoria por vez: nada de "Deixar todos" respondendo em lote.
@@ -109,6 +114,7 @@ describe('hostBridge: o "Quero" vira pedido na caixa', () => {
       sceneId: 'cena-mercado',
       venda: { pinId: 'botica', itemId: 'xarope' },
       mochilas: [{ tokenId: 'ana', mochila: [{ id: expect.any(String), nome: 'Xarope de tosse' }] }],
+      bolsas: [{ tokenId: 'ana', moedas: 9 }],
     })
     expect(m.sent().slice(antes)).toContainEqual({ clientId: 'c1', msg: { type: 'pin.buy.answer', answer: 'sold', nome: 'Xarope de tosse' } })
     expect(m.pedidos()).toHaveLength(0)
