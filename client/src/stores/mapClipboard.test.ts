@@ -140,7 +140,8 @@ describe('copiar, colar e recortar', () => {
     useMapStore.getState().loadMap(mapFactory.addToken(cripta(), { ...grog, name: 'Grog da Cripta' }))
     expect(useMapStore.getState().pasteClipboardAt({ x: 300, y: 300 })).toBe(true)
     const naCripta = useMapStore.getState().map.tokens
-    expect(naCripta.map((t) => t.name)).toEqual(['Grog da Cripta', 'Grog'])
+    // A cópia ganha o próximo número livre no nome (Duplicar e nomes numerados, af25e24e0, 26/11/2026).
+    expect(naCripta.map((t) => t.name)).toEqual(['Grog da Cripta', 'Grog 2'])
     expect(naCripta[0]?.id).toBe('grog')
     expect(naCripta[1]?.id).not.toBe('grog')
 

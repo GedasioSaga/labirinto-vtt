@@ -433,7 +433,8 @@ describe('painel de propriedades — faixa da seleção e ordem por tarefa', () 
       }),
     )
     const fichas = Array.from(container.querySelectorAll('.gr-folha[data-pagina="ficha"] .gr-ficha__tit')).map((t) => t.textContent)
-    expect(fichas).toEqual(['Quem abre', 'Aparência', 'Parede em volta'])
+    // A ficha Fechadura entrou depois de Quem abre com o editor da fechadura (FECHADURAS, 8189cc5a5, 30/11/2026).
+    expect(fichas).toEqual(['Quem abre', 'Fechadura', 'Aparência', 'Parede em volta'])
     // O tipo mora na Aparência e a parede na sua ficha: nenhum título solto de antes.
     expect(titulos()).toEqual([])
     expect(container.querySelector('.lb-ficha-da-porta [role="radiogroup"]')?.textContent).toContain('Aberta')

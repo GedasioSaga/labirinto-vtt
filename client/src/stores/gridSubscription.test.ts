@@ -51,7 +51,8 @@ describe('subscribeToGridRedraw', () => {
     const onChange = vi.fn()
     const unsubscribe = subscribeToGridRedraw(onChange)
 
-    useMapStore.getState().setShowGrid(true)
+    // O mapa novo nasce COM grade desde a qualidade de vida de 26/11/2026 (`NEW_MAP_SHOW_GRID`): muda é desligar.
+    useMapStore.getState().setShowGrid(!useMapStore.getState().map.showGrid)
 
     expect(onChange).toHaveBeenCalledTimes(1)
     unsubscribe()

@@ -29,8 +29,11 @@ describe('camadas no arquivo: mapa de antes', () => {
     ['maps/L1.json', JSON.stringify(l1Json), antesL1],
     ['__fixtures__/legacy-map.json', JSON.stringify(legacyMapJson), antesLegacyMap],
     ['__fixtures__/legacy-room-door.json', JSON.stringify(legacyRoomDoorJson), antesLegacyRoomDoor],
-    ['__fixtures__/andar6.ts', serializeMap(andar6()), antesAndar6],
-    ['__fixtures__/hazardTower.ts', serializeMap(torre()), antesTorre],
+    // Os montados em código nascem do `createEmptyMap`, e desde a qualidade de vida de 26/11/2026 o mapa novo nasce
+    // COM grade (`NEW_MAP_SHOW_GRID`). Antes nascia sem: o `showGrid: false` refaz a entrada de quando a saída foi
+    // congelada, e a ida e volta confere que o mapa salvo sem grade continua sem.
+    ['__fixtures__/andar6.ts', serializeMap({ ...andar6(), showGrid: false }), antesAndar6],
+    ['__fixtures__/hazardTower.ts', serializeMap({ ...torre(), showGrid: false }), antesTorre],
   ]
 
   for (const [nome, bruto, antes] of fixtures) {
