@@ -21,10 +21,8 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
-import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, porqueAFormaAcaba, quemAAreaDaFormaPega, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
-import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
-import { ajustesDoDano } from '../../lib/batalha/reacao'
 import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import {
   cartaoComADecisao,
