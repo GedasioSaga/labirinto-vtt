@@ -1,4 +1,6 @@
-import { DIRECOES, LADOS_DA_MIRA, ladoReto, type LadoDaMira } from '../lib/batalha/area'
+import { DIRECOES, distanciaEntreFichas, LADOS_DA_MIRA, ladoReto, type LadoDaMira } from '../lib/batalha/area'
+import { MAPA_SEM_PAREDES } from '../lib/batalha/alcance/quemEntra'
+import { opcoesDoSalto, type CandidatoDoSalto } from '../lib/batalha/salto'
 import { MOTIVO_FORA_DO_ALCANCE } from '../lib/batalha/alcance/doGolpe'
 import { motivoDoConcentrar } from '../lib/batalha/acoes'
 import { ALVOS_MAX, chaveDaVez, type PedidoDeAcao } from '../lib/batalha/combate'
@@ -117,6 +119,25 @@ function ladoEAreaNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): P
   return { lado, area: { pega, casa } }
 }
 
+/**
+ * L8e ("Ficou da L8c" (b)): o salto com "quem usa escolhe" na mesa. De cada ficha na grade, para quem o salto pode ir dali:
+ * o outro lado, de pé, a até as casas do salto e à vista (`opcoesDoSalto`, a mesma conta da `MiraDoGolpe` e do host), do mais
+ * perto ao mais longe. A mesa tira os que o golpe já pegou e monta os grupos (`saltosNaMesa`); o host confere de novo.
+ */
+function saltoNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Pick<GolpeNoEspelho, 'salto'> {
+  const salto = golpe.saltoNaMira
+  if (salto === undefined) return {}
+  const candidatos = alvos.flatMap((alvo): CandidatoDoSalto[] => (alvo.lado !== 'outro' || alvo.caiu || alvo.naGrade === undefined ? [] : [{ tokenId: alvo.tokenId, ficha: alvo.naGrade.ficha }]))
+  const vizinhos: Record<string, { id: string; casas: number }[]> = {}
+  for (const alvo of alvos) {
+    const grade = alvo.naGrade
+    if (grade === undefined) continue
+    const outros = candidatos.filter((candidato) => candidato.tokenId !== alvo.tokenId)
+    vizinhos[alvo.tokenId] = opcoesDoSalto(grade.ficha, outros, salto.casas, grade.mapa ?? MAPA_SEM_PAREDES).map((candidato) => ({ id: candidato.tokenId, casas: distanciaEntreFichas(grade.ficha, candidato.ficha) }))
+  }
+  return Object.keys(vizinhos).length === 0 ? {} : { salto: { saltos: salto.saltos, vizinhos } }
+}
+
 function detalheDoGolpe(golpe: GolpeNaTela): string {
   const dano = golpe.dano.semDano ? 'sem dano' : golpe.dano.valor === null ? 'dano pela vida' : `dano ${formatarNumero(golpe.dano.valor)}`
   return [golpe.acaoTexto, dano, golpe.custoTexto, golpe.tempoTexto].filter((parte): parte is string => typeof parte === 'string' && parte !== '').join(' · ')
@@ -159,6 +180,7 @@ function golpeNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Golpe
     perfurante: golpe.perfurante || (golpe.balas?.length === 1 && golpe.balas[0]?.doPente === true && golpe.balas[0].perfurante === true),
     ajustavel: comNumero,
     ...ladoEAreaNoEspelho(golpe, alvos),
+    ...saltoNoEspelho(golpe, alvos),
   }
 }
 
@@ -458,7 +480,7 @@ function encerrarOP(sceneKey: string): RespostaDaMesa {
 }
 
 /** O pedido do golpe com o de sempre da mira, o ajuste da mesa (Dano base, Surpresa, Perfurante) e o alcance (o lado, o "usar mesmo assim"). */
-function acaoDoGolpe(golpe: GolpeNaTela, alvos: readonly string[], ajuste: AjusteDoGolpe | undefined, alcance: AlcanceDoPedido): PedidoDeAcao {
+function acaoDoGolpe(golpe: GolpeNaTela, alvos: readonly string[], ajuste: AjusteDoGolpe | undefined, alcance: AlcanceDoPedido, saltos: readonly string[] | undefined): PedidoDeAcao {
   const comNumero = !golpe.dano.semDano && golpe.dano.valor !== null
   const danoDaFicha = golpe.dano.semDano ? null : (golpe.dano.valor ?? 0)
   const dano = comNumero && ajuste !== undefined && ajuste.dano !== null ? ajuste.dano : danoDaFicha
@@ -473,6 +495,8 @@ function acaoDoGolpe(golpe: GolpeNaTela, alvos: readonly string[], ajuste: Ajust
     acao: null,
     selo,
     ...alcance,
+    // L8e: os saltos que o mestre escolheu na mesa (o host confere cada um, como no menu da vez).
+    ...(saltos === undefined ? {} : { saltos }),
   })
 }
 
@@ -537,7 +561,7 @@ function agirOP(sceneKey: string, pedido: Extract<PedidoDaMesa, { acao: 'agir' }
   if (dosAlvos !== null) return recusa(dosAlvos)
   const { alcance, fora } = alcanceDoPedido(golpe, doNpc.alvos, pedido)
   if (fora !== null) return fora
-  const acao = acaoDoGolpe(golpe, pedido.alvos, pedido.ajuste, alcance)
+  const acao = acaoDoGolpe(golpe, pedido.alvos, pedido.ajuste, alcance, pedido.saltos)
   const vez = { cartaId: carta.id, rodada: turnos.rodada }
   const loja = useBatalhaStore.getState()
   const motivo = loja.motivoDoAgir(sceneKey, MESTRE, vez, acao)
@@ -625,7 +649,7 @@ function contraOP(sceneKey: string, pedido: Extract<PedidoDaMesa, { acao: 'contr
   // L7d (p): o ataque de oportunidade alcança quem fugiu da casa de onde ele saiu (a mesma conta do host).
   const { alcance, fora } = alcanceDoPedido(golpe, alvos, pedido, contra.oportunidade ?? null)
   if (fora !== null) return fora
-  const golpeDaMira = acaoDoGolpe(golpe, pedido.alvos, pedido.ajuste, alcance)
+  const golpeDaMira = acaoDoGolpe(golpe, pedido.alvos, pedido.ajuste, alcance, pedido.saltos)
   if (golpeDaMira.tipo !== 'atacar' && golpeDaMira.tipo !== 'habilidade') return recusa('Esta ação não serve de contra-ataque.')
   const acao: PedidoDeAcao = { ...golpeDaMira, contraDe: contra.golpeId }
   const motivo = loja.motivoDoAgir(sceneKey, MESTRE, null, acao)

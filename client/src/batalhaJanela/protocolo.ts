@@ -1,5 +1,6 @@
 import { LADOS_DA_MIRA, type LadoDaMira } from '../lib/batalha/area'
-import type { AjusteDoGolpe, AlcanceDoPedido, EspelhoDaBatalha, PedidoDaMesa, RespostaDaMesa, TelaDoMenuDoMapa } from './tipos'
+import { SALTOS_MAX } from '../lib/batalha/mecanica/modelo'
+import type { AjusteDoGolpe, AlcanceDoPedido, EspelhoDaBatalha, LanceDaMesa, PedidoDaMesa, RespostaDaMesa, TelaDoMenuDoMapa } from './tipos'
 
 /** As telas do menu da vez que a mesa pode pedir (26/11/2026). */
 const TELAS_DO_MENU_DO_MAPA: readonly TelaDoMenuDoMapa[] = ['formas', 'passivas', 'itens']
@@ -102,10 +103,16 @@ function comAlcanceDoPedido(pedido: AlcanceDoPedido, o: Record<string, unknown>)
 }
 
 /** O golpe (`agir`, `contra`) com o ajuste, o `forcar` e o alcance opcionais; torto = `null`. */
-function comOpcionaisDoGolpe<P extends { ajuste?: AjusteDoGolpe; forcar?: true } & AlcanceDoPedido>(pedido: P, o: Record<string, unknown>): P | null {
+function comOpcionaisDoGolpe<P extends { ajuste?: AjusteDoGolpe; forcar?: true } & LanceDaMesa>(pedido: P, o: Record<string, unknown>): P | null {
   const forcar = lerConfirmacao(o.forcar)
   if (forcar === null || !comAlcanceDoPedido(pedido, o)) return null
   if (forcar === true) pedido.forcar = true
+  // L8e: os saltos escolhidos (até `SALTOS_MAX`, sem repetir); se cabem, quem confere é a principal e o host.
+  if (o.saltos !== undefined) {
+    const saltos = listaDeIds(o.saltos)
+    if (saltos === null || saltos.length > SALTOS_MAX || new Set(saltos).size !== saltos.length) return null
+    pedido.saltos = saltos
+  }
   if (o.ajuste === undefined) return pedido
   const ajuste = lerAjuste(o.ajuste)
   if (ajuste === null) return null

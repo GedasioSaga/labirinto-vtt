@@ -116,6 +116,18 @@ export interface GolpeNoEspelho {
    */
   /** `pega` tem os 4 lados retos e, na linha com "Inclui diagonal" (`lado.diagonal`), também as 4 diagonais. */
   area?: { pega: Readonly<Partial<Record<LadoDaMira, readonly string[]>>>; casa: string }
+  /**
+   * L8e (o "Ficou da L8c" (b) do laboratório): o 2º golpe que salta com "quem usa escolhe". A mesa não tem a grade: a
+   * principal conta, de cada ficha, para quem o salto pode ir dali (`opcoesDoSalto`, a conta do host). Ausente = o golpe
+   * não salta com escolha (ou ninguém está na grade): o host salta para o mais perto, como antes.
+   */
+  salto?: SaltoNoEspelho
+}
+
+/** L8e: o salto que a mesa pergunta: quantos no máximo e, de cada ficha, quem cabe (do mais perto ao mais longe, com as casas). */
+export interface SaltoNoEspelho {
+  saltos: number
+  vizinhos: Readonly<Record<string, readonly { id: string; casas: number }[]>>
 }
 
 /** Um alvo possível da vez. */
@@ -306,6 +318,11 @@ export interface AlcanceDoPedido {
   foraDoAlcance?: true
 }
 
+/** L8e: o lance da mesa: o alcance e, no golpe que salta com escolha, para quem cada salto vai (vazio = não saltar). */
+export interface LanceDaMesa extends AlcanceDoPedido {
+  saltos?: readonly string[]
+}
+
 /** O que a tela pede. Lista fechada: a principal confere cada campo antes de aplicar (`protocolo.ts`). */
 export type PedidoDaMesa =
   | { acao: 'passar'; sceneKey: string; vez: string }
@@ -313,9 +330,9 @@ export type PedidoDaMesa =
   /** Um item do menu da carta (`CartaNoEspelho.menu`): a principal remonta o menu e aplica o item com este id. */
   | { acao: 'itemDaCarta'; sceneKey: string; cartaId: string; item: string }
   /** `forcar` (REQUISITOS G): o "Usar mesmo assim" do golpe cinza só pelos requisitos (`GolpeNoEspelho.forcavel`). */
-  | ({ acao: 'agir'; sceneKey: string; vez: string; golpe: string; alvos: readonly string[]; ajuste?: AjusteDoGolpe; forcar?: true } & AlcanceDoPedido)
+  | ({ acao: 'agir'; sceneKey: string; vez: string; golpe: string; alvos: readonly string[]; ajuste?: AjusteDoGolpe; forcar?: true } & LanceDaMesa)
   /** O contra-ataque do NPC: o golpe dele fora da vez. */
-  | ({ acao: 'contra'; sceneKey: string; golpeId: string; golpe: string; alvos: readonly string[]; ajuste?: AjusteDoGolpe; forcar?: true } & AlcanceDoPedido)
+  | ({ acao: 'contra'; sceneKey: string; golpeId: string; golpe: string; alvos: readonly string[]; ajuste?: AjusteDoGolpe; forcar?: true } & LanceDaMesa)
   /** O contra-ataque gasto em se mover (o jeito de abrir mão dele). */
   | { acao: 'abrirMao'; sceneKey: string; golpeId: string }
   | { acao: 'ordenar'; sceneKey: string }

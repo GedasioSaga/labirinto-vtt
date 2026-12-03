@@ -3,7 +3,8 @@ import type { LadoDaMira } from '../lib/batalha/area'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, textoDaAreaNaMira } from '../components/batalha/ladosDaMira'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
 import { iniciais } from '../components/FichaPecas'
-import type { AjusteDoGolpe, AlcanceDoPedido, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, ItemDaCartaNoEspelho, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
+import { escolhaDoSaltoNaMesa, saltosNaMesa } from './saltosDaMesa'
+import type { AjusteDoGolpe, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, ItemDaCartaNoEspelho, LanceDaMesa, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
 
 /**
@@ -324,7 +325,8 @@ interface EscolhaProps {
   ladoNoMapa: LadoDaMira | null
 }
 
-type AoLancar = (golpe: GolpeNoEspelho, alvos: readonly string[], ajuste: AjusteDoGolpe | undefined, alcance: AlcanceDoPedido) => Promise<RespostaDaMesa>
+/** `lance`: o alcance (o lado, o "usar mesmo assim") e, no golpe que salta com escolha, os saltos (L8e). */
+type AoLancar = (golpe: GolpeNoEspelho, alvos: readonly string[], ajuste: AjusteDoGolpe | undefined, lance: LanceDaMesa) => Promise<RespostaDaMesa>
 
 /** O golpe, os alvos e o lado escolhidos agora, para as casas no mapa do app; `null` = apagar. */
 type AoMirar = (escolha: { golpe: string; alvos: readonly string[]; direcao?: LadoDaMira } | null) => void
@@ -366,6 +368,12 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
   const validos = marcados.filter((id) => possiveis.some((alvo) => alvo.id === id)).slice(0, Math.max(golpe?.alvosMax ?? 0, 0))
   const umSo = golpe?.alvo === 'um'
   const nada = golpes.length > 0 && golpes.every((candidato) => !escolhivel(candidato))
+  // L8e ("Ficou da L8c" (b)): o salto que quem usa escolhe, um grupo por salto (abre no mais perto, como o menu da vez).
+  // Trocar de golpe ou de alvo volta todos ao mais perto.
+  const chaveDosSaltos = golpe === null ? '' : `${golpe.chave}|${validos.join(',')}`
+  const [escolhaDosSaltos, setEscolhaDosSaltos] = useState<{ chave: string; lista: readonly string[] }>({ chave: '', lista: [] })
+  const doSalto = golpe?.salto === undefined || golpe.alvo === 'nenhum' ? null : saltosNaMesa(golpe.salto, validos, escolhaDosSaltos.chave === chaveDosSaltos ? escolhaDosSaltos.lista : [])
+  const nomeDoToken = (id: string): string => alvos.find((alvo) => alvo.id === id)?.nome ?? id
 
   // Sobra do alcance (23/11/2026): a escolha acende as casas no mapa do app, como a mira do menu da vez.
   // Lançar e o Esc apagam até a próxima troca de golpe ou de alvo; sair da vez (ou fechar a mesa) apaga também.
@@ -451,9 +459,10 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
   const lancar = (confirmouForaDoAlcance = false) => {
     if (!podeLancar || golpe === null) return
     setForaDoAlcance(null)
-    const alcance: AlcanceDoPedido = {}
+    const alcance: LanceDaMesa = {}
     if (direcao !== null) alcance.direcao = direcao
     if (confirmouForaDoAlcance) alcance.foraDoAlcance = true
+    if (doSalto !== null) alcance.saltos = doSalto.escolhidos
     void onLancar(golpe, golpe.alvo === 'nenhum' ? [] : validos, ajuste, alcance).then((resposta) => {
       // Item 16: lançou, a mira apaga até a próxima troca. Alguém fora das casas acesas: a mira fica e a pergunta
       // do menu da vez abre (antes a mesa só mostrava a recusa do host, sem como seguir).
@@ -562,6 +571,23 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
           {naArea !== null && <p className="mb-nota">{textoDaAreaNaMira(naArea.length, vira)}</p>}
         </fieldset>
       )}
+      {doSalto?.saltos.map((salto, vez) => (
+        <fieldset key={`${vez}-${salto.de}`} className="mb-grupo" data-escolha disabled={desligado}>
+          <legend>{`${vez + 1}º salto · de ${nomeDoToken(salto.de)}`}</legend>
+          <div className="mb-alvos">
+            {salto.opcoes.map((opcao) => (
+              <label key={opcao.id} className="mb-op">
+                <input type="radio" name={`mb-salto-${chave}-${vez}`} checked={doSalto.escolhidos[vez] === opcao.id} onChange={() => setEscolhaDosSaltos({ chave: chaveDosSaltos, lista: escolhaDoSaltoNaMesa(doSalto.escolhidos, vez, opcao.id) })} />
+                <span className="mb-op__nome">{`${nomeDoToken(opcao.id)} · ${opcao.casas} ${opcao.casas === 1 ? 'casa' : 'casas'}`}</span>
+              </label>
+            ))}
+            <label className="mb-op">
+              <input type="radio" name={`mb-salto-${chave}-${vez}`} checked={doSalto.escolhidos[vez] === undefined} onChange={() => setEscolhaDosSaltos({ chave: chaveDosSaltos, lista: escolhaDoSaltoNaMesa(doSalto.escolhidos, vez, null) })} />
+              <span className="mb-op__nome">Não saltar</span>
+            </label>
+          </div>
+        </fieldset>
+      ))}
       {ajustavel && ajusteAberto && (
         <div className="mb-ajuste" id={idDoAjuste}>
           <label>
