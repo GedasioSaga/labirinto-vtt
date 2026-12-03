@@ -204,7 +204,6 @@ import { TOKEN_ACTION_TEXT_MAX_LENGTH, type TokenAction } from '../lib/tokenActi
 import { MY_NOTES_SEND_INTERVAL_MS, type PersonalNote } from '../lib/minhasNotas'
 import { tokenCardName, type TokenActionNotice } from './tokenCard'
 import { ESPERA_ONDE_MAX_LENGTH, isWaitMinutes, type FimDaEspera } from '../lib/encontroMarcado'
-import { lembrarCena, type CenaLembrada } from './meuCaderno'
 import type { DificuldadeDanca } from '../minigames/danca/tipos'
 import { parseDancaHostMessage, parseDancaPlayerMessage, type DancaEvento, type DancaPlacarAoVivo, type DancaPlacarFinal, type DancaPlayerMessage } from '../net/protocoloDaDanca'
 import { dancaAceitaPronto, dancaNaPista, receberDanca, type DancaDoJogador } from './estadoDaDanca'
@@ -1033,21 +1032,6 @@ export interface PlayerState {
    * meio-tempo não vira aviso de queda. Ausente no resto do tempo.
    */
   away?: true
-  /**
-   * LEVAR O MAPA PARA CASA: as cenas por onde ele passou nesta conexão, na
-   * ordem da primeira chegada, com a última memória que o host mandou de cada
-   * uma (`meuCaderno.ts`). Só a planta e as fichas DELE; nada pedido ao host.
-   * O lobby e o fim da sala não apagam: é justamente ao fim que ele baixa.
-   */
-  knownScenes?: CenaLembrada[]
-  /**
-   * LEVAR O CADERNO PARA CASA depois de uma queda: o "Reconectar" zera
-   * `clues` e `notebook` (o `clues.book`/`notes.book` da volta é quem manda),
-   * mas se a sala não voltar — o mestre fechou o app — as pistas e os recados
-   * sumiriam do aparelho. Ficam aqui, só para o arquivo, até o primeiro
-   * snapshot da volta provar que a sala está viva de novo; a tela nunca os mostra.
-   */
-  keptNotebook?: { clues: ClueEntry[]; notes: NoteEntry[] }
   /** Caminho da régua, "Mostrar a…": esperando a lista, ou os colegas da mesma cena. */
   routePeers?: CluePeers
   /** Caminho da régua: o último envio e a resposta do host. */
@@ -4714,7 +4698,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     arrivalFromMapId = null
     const arrivalFocus = atalho ? { seq: (state.arrivalFocus?.seq ?? 0) + 1, tokenId: arrivedToken(next, ownTokens) } : state.arrivalFocus
     arrivalTokenId = null
-    const knownScenes = lembrarCena(state.knownScenes ?? [], { map: next, vision, explored, concealed, ownTokens })
     // `sceneName` entra SEMPRE, inclusive `undefined`: snapshot sem nome apaga o selo da cena anterior.
     // ESCONDER-SE: o mestre deixou — a ficha PEDIDA chega oculta para jogadores, e a espera acaba.
     // Só ela conta: outra ficha própria que o mestre já ocultou chega com `secret` em todo snapshot.
@@ -4733,7 +4716,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // lembrado cujo centro ele vê agora sem o objeto vir no recorte é esquecido.
     const objetosLembrados = lembrar(state.objetosLembrados, map, vision)
     // O mapa chegou: quem pedia ficha já tem uma, e o pedido termina aqui.
-    // A sala está viva: as pistas e os recados voltam a vir do host, e o guardado da queda sai.
     setState({
       status: 'playing',
       rev,
@@ -4766,8 +4748,6 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       error: undefined,
       seatClaim: undefined,
       arrivalFocus,
-      knownScenes,
-      keptNotebook: undefined,
       ...passageWatchAfter(next),
       ...(hideDone || hideLost ? { hide: undefined } : {}),
     })
@@ -6547,12 +6527,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     // já também: quem diz se ele segue fora é o host, na retomada.
     // O chat fica, como na volta automática: o `welcome` zera as listas e as
     // menções não lidas voltam com a história do canal delas.
-    // Segundo "Reconectar" seguido: `clues` já está vazio, e o guardado da primeira queda continua valendo.
-    const keptNotebook = {
-      clues: state.clues ?? state.keptNotebook?.clues ?? [],
-      notes: state.notebook ?? state.keptNotebook?.notes ?? [],
-    }
-    setState({ keptNotebook, status: 'connecting', hide: undefined, compra: undefined, porAtravessar: undefined, olhares: undefined, ondas: undefined, alto: undefined, letterPeers: undefined, letterSend: undefined, selfName: undefined, chatSend: undefined, error: undefined, rev: -1, map: undefined, objetosLembrados: undefined, vision: undefined, explored: undefined, ownTokens: undefined, partyTokens: undefined, concealed: undefined, glimpses: undefined, elsewhere: undefined, peek: undefined, pinPeek: undefined, sceneName: undefined, place: undefined, destinations: undefined, hazards: undefined, hazardNotice: undefined, gatilhos: undefined, andares: undefined, luz: undefined, batalha: undefined, caminhos: undefined, caminhosZerados: undefined, batalhaIniciada: undefined, signals: undefined, laser: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, note: undefined, arrival: undefined, alarm: undefined, item: undefined, lever: undefined, roomText: undefined, notebook: undefined, unreadNotes: undefined, clues: undefined, colecoes: undefined, shownClue: undefined, shownPin: undefined, cluePeers: undefined, clueShow: undefined, paused: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapPeers: undefined, mapShare: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, waitingTokens: undefined, away: undefined, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
+    setState({ status: 'connecting', hide: undefined, compra: undefined, porAtravessar: undefined, olhares: undefined, ondas: undefined, alto: undefined, letterPeers: undefined, letterSend: undefined, selfName: undefined, chatSend: undefined, error: undefined, rev: -1, map: undefined, objetosLembrados: undefined, vision: undefined, explored: undefined, ownTokens: undefined, partyTokens: undefined, concealed: undefined, glimpses: undefined, elsewhere: undefined, peek: undefined, pinPeek: undefined, sceneName: undefined, place: undefined, destinations: undefined, hazards: undefined, hazardNotice: undefined, gatilhos: undefined, andares: undefined, luz: undefined, batalha: undefined, caminhos: undefined, caminhosZerados: undefined, batalhaIniciada: undefined, signals: undefined, laser: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, note: undefined, arrival: undefined, alarm: undefined, item: undefined, lever: undefined, roomText: undefined, notebook: undefined, unreadNotes: undefined, clues: undefined, colecoes: undefined, shownClue: undefined, shownPin: undefined, cluePeers: undefined, clueShow: undefined, paused: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapPeers: undefined, mapShare: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, waitingTokens: undefined, away: undefined, ...NO_PASSAGE_WATCH, ...NO_ROUTE })
     open()
   }
 
