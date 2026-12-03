@@ -1940,16 +1940,18 @@ function rendeNoSalto(vez: VezDoRobo, livres: readonly Lutador[], nome: string, 
 /**
  * B10b ("Ficou da L8c" (d) do laboratório), a Esperta com o mapa: o golpe de "quem usa escolhe para quem salta" leva no pedido
  * os saltos que rendem mais que os do motor (`saltosQueRendem`: mais inimigos derrubados, depois mais dano que conta, pelo
- * peso da Esperta em cada um). Rende igual: o pedido de antes, sem `saltos` (o motor salta para o mais perto). O item que
- * salta segue sem `saltos` (o pedido `item` não os leva, "Ficou da L8c" (a)).
+ * peso da Esperta em cada um). Rende igual: o pedido de antes, sem `saltos` (o motor salta para o mais perto). L8f ("Ficou
+ * da L8e" (d) do laboratório): o item que salta leva os mesmos `saltos` (o pedido `item` os leva desde a L8e), pela técnica
+ * que o item vira (`vez.itens`); o dano cru de cada alvo vai no pedido do item como no da técnica (`golpeNosAlvos`).
  */
 function pedidoComOsSaltos(vez: VezDoRobo, golpe: GolpeCandidato): PedidoDeAcao {
   const { mapa } = vez
   const { pedido } = golpe
-  const ultimo = pedido.tipo === 'habilidade' ? pedido.alvos[pedido.alvos.length - 1] : undefined
-  const ficha = ultimo === undefined || mapa === null ? null : mapa.pegada(ultimo.tokenId)
-  const tecnica = vez.menus.flatMap((menu) => menu.tecnicas).find((uma) => uma.cartao.id === golpe.cartaoId)
-  if (golpe.salta?.escolhe !== true || pedido.tipo !== 'habilidade' || mapa === null || ultimo === undefined || ultimo.dano === null || ficha === null || tecnica === undefined) return pedido
+  if (golpe.salta?.escolhe !== true || mapa === null || (pedido.tipo !== 'habilidade' && pedido.tipo !== 'item')) return pedido
+  const ultimo = pedido.alvos[pedido.alvos.length - 1]
+  const ficha = ultimo === undefined ? null : mapa.pegada(ultimo.tokenId)
+  const tecnica = pedido.tipo === 'item' ? vez.itens.find((item) => item.vaga.id === pedido.vagaId)?.tecnica : vez.menus.flatMap((menu) => menu.tecnicas).find((uma) => uma.cartao.id === golpe.cartaoId)
+  if (ultimo === undefined || ultimo.dano === null || ficha === null || tecnica === undefined) return pedido
   const pegos = new Set(pedido.alvos.map((alvo) => alvo.tokenId))
   const livres = vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId))
   const tipos = tiposDoGolpeDoRobo(tecnica.cartao, pedido.respostas)

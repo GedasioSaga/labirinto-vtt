@@ -16,7 +16,9 @@ import type { Efeito } from '../batalha/mecanica/modelo'
 import { condicaoDaFabrica } from '../condicoes/fabrica'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import { bastiao, bastiaoSentinela, comAs, comDano, guarda, mira, muralha, presa, resgate, runaExplosiva, SISTEMA_DO_LABORATORIO, substituicao, tecnica } from '../laboratorio/personas.testkit'
+import { paraJson } from '../nuvem/json'
 import type { Personagem } from '../personagem'
+import type { CarriedItem } from '../../types/map'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, retomarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
@@ -484,6 +486,34 @@ describe('B10b (o que o laboratório mandou): o salto escolhido pelo que rende',
     const pedido = vez.flatMap((passo) => (passo.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === ricochete.id ? [passo.pedido] : []))[0]
     for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
     expect([pedido?.saltos, hpDe(luta, 'Quase Caído') <= 0]).toEqual([['treino_tok_b3'], true])
+  })
+
+  it('(22) L8f ("Ficou da L8e" (d)): o item que salta com "quem usa escolhe" (a Pedra Guiada) leva os mesmos saltos no pedido "item"', () => {
+    const base = lutador('Atiradora', 600)
+    const ricochete = tecnica('Ricochete Guiado', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 1, escolhe: true } } } }) }
+    })
+    const pecas = paraJson(ricochete.mecanica)
+    if (pecas === null || typeof pecas !== 'object' || Array.isArray(pecas)) throw new Error('o Ricochete Guiado não virou peças')
+    const pedra: CarriedItem = { id: 'vaga_pedra_guiada', nome: 'Pedra Guiada', quantidade: 2, tipo: 'consumivel', efeito: { mecanica: pecas, gasta: 'um', onde: 'sempre' } }
+    const quase = lutador('Quase Caído', 900)
+    const fragil = lutador('Frágil', 900)
+    // O item não escolhe o 1º alvo pelos saltos (`temSalto` lê só as técnicas; B10e (c)): ele vai no Quase Caído (30, cai com
+    // os 40). Dali o motor saltaria no Dois, colado (900); a Esperta manda o salto no Frágil, a 3 casas, que cai com os 20.
+    const escolhas: EscolhaDaVaga[] = [
+      { ficha: { ...base, mochila: [pedra] }, lado: 'a' },
+      { ficha: lutador('Um', 900), lado: 'b' },
+      { ficha: lutador('Dois', 900), lado: 'b' },
+      { ficha: { ...quase, recursos: { ...quase.recursos, hp: 30 } }, lado: 'b' },
+      { ficha: { ...fragil, recursos: { ...fragil.recursos, hp: 15 } }, lado: 'b' },
+    ]
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 4 }, treino_tok_b2: { col: 12, row: 4 }, treino_tok_b3: { col: 11, row: 3 }, treino_tok_b4: { col: 14, row: 3 } }
+    const luta = retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes)
+    const vez = primeiraVez(luta, 'treino_tok_a1')
+    const pedido = vez.flatMap((passo) => (passo.tipo === 'agir' && passo.pedido.tipo === 'item' && passo.pedido.vagaId === pedra.id ? [passo.pedido] : []))[0]
+    for (let passos = 0; passos < PASSOS_MAX && (luta.cena().turnos.golpes ?? []).length > 0; passos++) luta.passo()
+    expect([pedido?.alvos.map((alvo) => alvo.tokenId), pedido?.saltos, hpDe(luta, 'Quase Caído') <= 0, hpDe(luta, 'Frágil') <= 0]).toEqual([['treino_tok_b3'], ['treino_tok_b4'], true, true])
   })
 })
 
