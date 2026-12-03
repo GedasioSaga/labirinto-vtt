@@ -1,4 +1,4 @@
-# Fila das mecânicas: o que foi feito, fase por fase (até 03/12/2026, 13h35)
+# Fila das mecânicas: o que foi feito, fase por fase (até 03/12/2026, depois da L8f)
 
 Fontes lidas: `docs/design/laboratorio-de-mecanicas/PLANO.md` (§4, §5, §6, §9), `docs/design/balanceador-completo/PLANO.md` (B1 a B10), `PEDIDOS.md` (29/11 a 01/12), as notas de cada versão em `tmp/rel-0.6.18` a `tmp/rel-0.6.21`, o `HANDOFF.md` e o `git log`.
 
@@ -6,7 +6,7 @@ Como achei a versão de cada commit: as tags `v0.6.18` a `v0.6.21` só existem n
 
 Como ler a coluna Situação: **Feita** = o "Pronto quando" da fase foi cumprido (se sobrou algo pequeno, vem entre parênteses). **Em parte** = entrou, mas o plano deixa itens abertos com dono. **Aberta** = nenhum commit.
 
-Contagem: 53 linhas na fila. **25 Feitas, 23 Em parte, 5 Abertas.**
+Contagem (refeita na L8f, 03/12, pela coluna Situação): 58 linhas na fila. **29 Feitas, 24 Em parte, 5 Abertas.**
 
 ## Tabela, na ordem da fila
 
@@ -19,7 +19,7 @@ Contagem: 53 linhas na fila. **25 Feitas, 23 Em parte, 5 Abertas.**
 | 4. B4 Menu "O que considerar" e "O que ficou de fora" | No Comparar e balancear, você liga e desliga o que o robô usa (curar, buff, concentrar, passivas, marca, formas, invocação, condições do mestre, reação, contra-ataque, ação fora da vez). Um cartão diz o que ficou de fora e por quê. | Feita | 0.6.20 | 0a9474d78, e34f8557f |
 | 5. B6 Robô com técnica de reação e contra-ataque | O robô se defende com técnicas de reação, contra-ataca, usa o Devolve no golpe forte e a Guarda num aliado. | Feita | 0.6.20 | 8ee84b5eb, b53662ec9 |
 | 6. LC Sobras das condições personalizáveis | Condição "não pode ser alvo" passa a valer na área e na ajuda; a nota da condição aparece na pílula; "Ajustar só nesta habilidade" e "+ Criar condição nova" chegam às peças Pergunta, Imbuir, Gatilho, Zona, Mover e Invocação; "Abrir a habilidade" leva à técnica certa. | Em parte (ficou o item 23/E6: a jogadora da LAN receber as condições criadas pelo mestre; espera o `net/protocol.ts`, ainda modificado por outra sessão) | 0.6.20 | 8d978e29f, ad81dd478, ede94971e |
-| 6b. LC-3 O jogador da LAN e o site de mentira | O Puxado do kit magnético virou condição (a vantagem da marca agora chega); a condição que um item põe aceita pilhas, força e ajuste; nasce a bancada de teste da LAN e do site. Conserto: a jogadora marcava a Arma padrão pelo site e era sempre recusada. | Em parte (LC-3a e LC-3b; o resto virou a linha 7b) | 0.6.20 | 5b2f4ca3a, ef53bab87, d72dd9193 |
+| 6b. LC-3 O jogador da LAN e o site de mentira | O Puxado do kit magnético virou condição (a vantagem da marca agora chega); a condição que um item põe aceita pilhas, força e ajuste; nasce a bancada de teste da LAN e do site. Conserto: a jogadora marcava a Arma padrão pelo site e era sempre recusada. | Feita (LC-3a e LC-3b; o resto na 7b e na 7c, as duas feitas; marca da L8f, 03/12) | 0.6.20 | 5b2f4ca3a, ef53bab87, d72dd9193 |
 | 7. L3 Reação combinável, ação fora da vez e guarda | A técnica pode devolver o golpe de jeitos combináveis: tomar e devolver, desviar e devolver inteiro, devolver só uma parte em % ou só se desviar. Novo efeito "Age fora da vez" (ex.: "Comando: Ataque!" manda o bicho atacar na hora). Nova Guarda: parte do dano vai para quem pôs a condição (100% é interceptar, 50% é elo vital). | Feita (as sobras foram para a L5; só a jornada de cliques do editor do Revide segue aberta, na 11g) | 0.6.20 | 601a6af38, 75cf047b2, e85570882 |
 | 7b. LC-3 (o resto) | A condição do item mostra o que faz; a lista de condições mantém o nome legível com o Assistente aberto; a vez do bando pela LAN a 1280x800 foi medida e consertada. | Feita (menos a medida do treino do site, que passou à 7c) | 0.6.20 | d5fbdc540, afcb90f6a, 43231187e |
 | 7c. LC-3 (o fim) | Acabamento de tela: títulos longos da faixa cabem em uma linha, a fila de avisos da sala some ao fechar, 3 prints do editor das peças de dano, agarrão e espera, e a medida do treino do site. | Feita | 0.6.21 | 831fa3a96, 826c09e9a, 4208a41d8 |
@@ -61,9 +61,10 @@ Contagem: 53 linhas na fila. **25 Feitas, 23 Em parte, 5 Abertas.**
 | 15a. L8c | No salto, quem usa escolhe o alvo (opção na peça; desligada = o mais perto); o Desfazer da reação com técnica devolve o salto que parou por ela. | Feita (01/12) | 0.6.22 | f32271a80, 892bbc988, f19f470c0, ac0295d4c, b60d3587b |
 | 15b. L8d | A zona com pega com teste testa também quem entra andando (Arena e luta de teste); o editor da armadilha e a tela do jogador pela LAN conferidos no navegador (e a tela do jogador passou a pintar a armadilha na hora). | Feita (01/12) | 0.6.22 | ffcec2e5f, f7e1d441e |
 | 15c. L8e | No salto em que quem usa escolhe, o item virado técnica e a Mesa da batalha também perguntam para onde o golpe pula (antes, só a mira do menu); a armadilha "num ponto" pela Mesa segue pelo "Usar pelo menu no mapa". O Desfazer da linha "Segurando saiu de ..." devolve o Segurando (provado por teste). | Feita (03/12) | não saiu | 1ae3c9208, 6e0be30a8, 368c60408 |
-| 15d. L8f | O item que salta no mapa da aventura e pela LAN, a armadilha num ponto pela Mesa vista no navegador, o robô mandando os saltos no item, e a Queimadura dando o tipo Fogo ao golpe. | Aberta | não saiu | nenhum |
+| 15d. L8f | O item que salta também vale no mapa da aventura e pela LAN (a jogadora escolhe o salto do item na tela dela); o contra-ataque do NPC pela Mesa leva o salto escolhido; o robô manda os saltos no item; o golpe que causa Queimadura passa a ser de Fogo (e o Choque, de Eletricidade), no motor e no robô. | Em parte (03/12; a armadilha num ponto pela Mesa e os achados na 15e) | não saiu | f9f9e390d, 67f77d9a1, f3c21310b, 9cbc77e1d, 9f15ede08 |
+| 15e. L8g | A armadilha num ponto pela Mesa vista no navegador, a frase "Sem dano" na mira do item que dá dano, e o robô escolhendo o 1º alvo do item pelos saltos (trilha Balanceador). | Aberta | não saiu | nenhum |
 | 16. B8 Só os companions no treino | Os companions da ficha entram e batem na luta do balanceador, e o dano soma no dono (opção "Companions" no "O que considerar"). | Feita | 0.6.22 | 6b10442e3 |
-| 17. B9 Estratégia Esperta | O robô mira quem cai com um golpe, lê o que o alvo anula e resiste, e o resultado diz "Estratégia: Esperta". | Em parte (B9a e as sobras da B9b feitas; o resto da B9b ((d), (e), (f), (j)) está no plano do balanceador, com dono; o recorte (h), a Queimadura dar o tipo Fogo, foi para a 15d) | 0.6.22 | 1a05b3451, 75c521a8a |
+| 17. B9 Estratégia Esperta | O robô mira quem cai com um golpe, lê o que o alvo anula e resiste, e o resultado diz "Estratégia: Esperta". | Em parte (B9a e as sobras da B9b feitas; o resto da B9b ((d), (e), (f), (j)) está no plano do balanceador, com dono; o recorte (h), a Queimadura dar o tipo Fogo, foi para a 15d e saiu na L8f, `9f15ede08`) | 0.6.22 | 1a05b3451, 75c521a8a |
 | 18. L9 O robô esperto: o que falta | O robô lê o papel da técnica pelas peças (não pelo Tipo escrito), não se mata com custo em vida, recupera SP e prepara o golpe grande na hora certa. | Feita (01/12; o que ficou: PLANO §6 L9, "Ficou da L9") | 0.6.22 | b0e0227d1, c5e1c4d81, 74dcfd554 |
 | 19. L10 Forma, custo na Pergunta e crítico | Forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; resposta da Pergunta que custa SP ou HP; crítico em faixa e com multiplicador escolhidos. | Em parte (o crítico e o preço da resposta na 0.6.22; o FRM inteiro na L10b e a L10c, 02 e 03/12, não saíram; o resto na 19a) | 0.6.22 (L10); não saiu (L10b, L10c) | 3bac9f515, a9f31889e, dcee7448c |
 | 19a. L10d | O Judge do mapa da aventura guarda a mesma folga da Arena; a técnica com as partes novas da forma ou o bando do Reviver grava a versão 14 (a 0.6.22 pede para atualizar, em vez de dizer "mecânica inválida"); a forma ligada por gatilho também solta o "ao ligar" e o Escudo; o editor da forma visto no navegador. | Em parte (03/12; o crítico no editor e as balas foram para a 19b) | não saiu | 74ff3b787, ee8154b77, 5c932600a, 17f1bd2b6 |
@@ -72,14 +73,14 @@ Contagem: 53 linhas na fila. **25 Feitas, 23 Em parte, 5 Abertas.**
 
 ## (a) O que ainda está ABERTO na fila, em ordem
 
-Refeita na L8e (03/12, 13h35), lida da fila (`PLANO.md` §5). Toda linha aberta tem dono e etapa.
+Refeita na L8e (03/12, 13h35) e conferida de novo na L8f (03/12), lida da fila (`PLANO.md` §5). Toda linha aberta tem dono e etapa.
 
 1. **6, LC.** A jogadora da LAN receber o tipo, as pilhas e as peças da condição criada pelo mestre (o 23 e o E6). Espera a outra sessão commitar o `net/protocol.ts`; dono `programador-frontend`, trilha LAB.
 2. **9b, L4 (o resto).** Controle "Frente" no boneco da Arena, "do alvo" na CD, prévias da mira do EMQ e do ACU, as sobras do "Só se" (lista no PLANO, §6 L4).
 3. **11j, L5j (trilha Balanceador).** O motivo certo no duelo do site; a 11i fez o resto (o selo do catálogo, o texto da volta e o aviso do "Pôr condição"). Depois dela, a L5 fecha.
 4. **12h, L6i.** O texto "Jogador" da carta do bando com dono NPC e o verificador da L6h (a 12g está feita).
-5. **14c, L7f.** O Passo de Tração (J) do kit com o "há metal ali?", o 1º arrasto do mestre na ficha da jogadora, o arrasto do mestre num NPC somando o caminho, e detalhes da Mesa no "age fora da vez".
-6. **15d, L8f.** O item que salta no mapa da aventura e pela LAN, a armadilha num ponto pela Mesa vista no navegador, o robô mandando os saltos no item, e a Queimadura dando o tipo Fogo.
+5. **14d, L7g.** Os detalhes da Mesa no "age fora da vez", o objeto Metálico do mapa no "há metal ali?", a jornada do Passo de Tração e o arrasto do mestre na DBT (a 14c, L7f, está feita).
+6. **15e, L8g.** A armadilha num ponto pela Mesa vista no navegador, a frase "Sem dano" na mira do item que dá dano, e (trilha Balanceador) o 1º alvo do item pelos saltos; o verificador da L8 no fim (a 15d, L8f, fez o resto).
 7. **17, B9 (o resto da B9b).** Resposta de mais dano, formas completas, acumulador no abate, o "Só se" no dano esperado: no plano do balanceador, com dono.
 8. **19b, L10e.** O crítico da Marca no editor e numa luta (jornada), as balas como preço da resposta, as sobras da forma ligada pelo gatilho e o print do Judge no mapa.
 9. **20, B10 e L11.** O fechamento do bloco 12 (suíte e auditor) e a próxima publicação, só quando você pedir.
