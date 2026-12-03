@@ -11,6 +11,7 @@ import { bonusDaBatalha } from '../../lib/batalha/selos'
 import { combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { VERSAO_DA_MIGRACAO_DA_MOCHILA } from '../../lib/mochila/marcador'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { ID_ONE_PIECE, SISTEMA_ONE_PIECE } from '../../lib/sistemaOnePiece'
@@ -469,6 +470,10 @@ function montarOMapa(elenco: Elenco, opcoes: OpcoesDoMapa = {}): { l: Leituras; 
   if (opcoes.comAsCasas === true) useMapStore.getState().loadMap(createEmptyMap(CENA_DO_MAPA, 'Clareira de Teste', 20, 20, CASA_DO_MAPA))
   const aventura = useAdventureStore.getState()
   aventura.virarAventura(null)
+  // L8f (a): a aventura de teste nasce com a mochila migrada, como a que o app de hoje abre (a migração roda na abertura).
+  // Sem o marcador, a dona da mochila é o BONECO (`mesaDaAventura.mochilaDoBoneco`), que nasce vazio aqui, e o item da
+  // ficha voltava "O item não está na mochila de quem usa".
+  useAdventureStore.setState((estado) => (estado.adventure === null ? {} : { adventure: { ...estado.adventure, mochilaMigrada: VERSAO_DA_MIGRACAO_DA_MOCHILA } }))
   aventura.setSistemaDeRpg('one-piece')
   const todos = [...elenco.a, ...elenco.b]
   if (!useAdventureStore.getState().adicionarPersonagens(todos.map((lutador) => lutador.ficha))) throw new Error('a aventura de teste não guardou as fichas')

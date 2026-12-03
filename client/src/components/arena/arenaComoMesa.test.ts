@@ -548,16 +548,17 @@ describe('L8c: o salto que quem usa escolhe e o Desfazer da reação que o parou
     if (pecas === null || typeof pecas !== 'object' || Array.isArray(pecas)) throw new Error('o Ricochete Guiado não virou peças')
     const pedra: CarriedItem = { id: 'vaga_pedra_guiada', nome: 'Pedra Guiada', quantidade: 2, tipo: 'consumivel', efeito: { mecanica: pecas, gasta: 'um', onde: 'sempre' } }
     const lados = { a: [{ ficha: { ...rosaGuiada.ficha, mochila: [pedra] }, casa: { col: 2, row: 3 } }], b: LADO_B }
-    // Só a Arena: no mapa da aventura do testkit (`montarOMapa`) a vaga não chega à cópia do host ("O item não está na mochila
-    // de quem usa"); a conta é a mesma (`pedidoDaTecnicaDoItem`). Ver o PLANO, "Ficou da L8e".
-    const entrada = entradaDaArena(lados)
-    const antes = NOMES.map((nome) => entrada.recurso(nome, 'hp'))
-    entrada.vezDe('Rosa Guiada')
-    const pedido: PedidoDeAcao = { tipo: 'item', vagaId: pedra.id, alvos: [{ tokenId: entrada.token('Bastião'), dano: null }], saltos: [entrada.token('Sombra')] }
-    expect(entrada.agir('Rosa Guiada', pedido)).toEqual({ ok: true, tela: null })
-    entrada.ninguemReage()
-    expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - entrada.recurso(nome, 'hp')), 'o salto deveria cair na Sombra escolhida, não na Yume mais perto').toEqual([40, 0, 20, 0])
-    entrada.fechar()
+    // L8f (a): a Arena e o mapa da aventura, como o L8c.
+    for (const criar of [() => entradaDaArena(lados), () => entradaDoMapaDoMestre(lados, { comAsCasas: true })]) {
+      const entrada = criar()
+      const antes = NOMES.map((nome) => entrada.recurso(nome, 'hp'))
+      entrada.vezDe('Rosa Guiada')
+      const pedido: PedidoDeAcao = { tipo: 'item', vagaId: pedra.id, alvos: [{ tokenId: entrada.token('Bastião'), dano: null }], saltos: [entrada.token('Sombra')] }
+      expect(entrada.agir('Rosa Guiada', pedido), entrada.nome).toEqual({ ok: true, tela: null })
+      entrada.ninguemReage()
+      expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - entrada.recurso(nome, 'hp')), `${entrada.nome}: o salto deveria cair na Sombra escolhida, não na Yume mais perto`).toEqual([40, 0, 20, 0])
+      entrada.fechar()
+    }
   })
 
   it('o Desfazer do "passou sem dano" que parou o salto devolve o salto aos que esperam, e a linha dele volta a esperar', () => {
