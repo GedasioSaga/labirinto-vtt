@@ -18,6 +18,16 @@ import { PaginaCena, type PaginaCenaProps } from './PaginaCena'
  * como empurrão da seleção.
  */
 
+/**
+ * Sem GPU não há quadro para esperar: a espera da abertura do editor (`esperarAGpuSossegar`, e71ef058d, 01/12/2026)
+ * resolve pelos quadros do jsdom ou só no teto de 2 s, e o `vi.waitFor` desiste em 1 s. Aqui ela resolve na hora,
+ * como antes de e71ef058d; o resto do módulo é o real (o mesmo de 7c88e9213).
+ */
+vi.mock('../../pixi/aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../pixi/aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
 vi.mock('pixi.js', async (importOriginal) => {
   const pixi = await importOriginal<typeof import('pixi.js')>()
   class ApplicationSemGpu {
