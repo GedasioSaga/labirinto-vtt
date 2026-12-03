@@ -274,6 +274,32 @@ describe('Dar a um colega encostado', () => {
     }
   })
 
+  it('o 2º "Dar a…" (e "Pagar a…") dentro da janela não some calado: volta "dar.devagar" com o pedido e quanto falta (Ficou da F3)', () => {
+    const duas = [
+      { id: 'barra', nome: 'Barra de Ouro' },
+      { id: 'pino-chave', nome: 'Chave do Escudo' },
+    ]
+    const t = mesa(mansao([], [token('diego', 180, 200, { mochila: duas }), token('bruno', 240, 200), token('carla', 600, 200)]))
+    const primeiro = t.s.handleMessage('c1', { type: 'item.give', itemId: 'barra', toTokenId: 'bruno' }, t.world)
+    t.aplicar(primeiro)
+    t.advance(100)
+    const pedido = { type: 'item.give', itemId: 'pino-chave', toTokenId: 'bruno' } as const
+    const segundo = t.s.handleMessage('c1', pedido, t.world)
+    expect(segundo.applyItems).toBeUndefined()
+    expect(segundo.darDevagar).toEqual({ clientId: 'c1', msg: { type: 'dar.devagar', pedido, esperarMs: DOOR_TOGGLE_MIN_INTERVAL_MS - 100 } })
+    // Passado o que falta, o MESMO pedido passa.
+    t.advance(DOOR_TOGGLE_MIN_INTERVAL_MS - 100)
+    expect(t.s.handleMessage('c1', pedido, t.world).applyItems?.mochilas.map((m) => m.tokenId)).toEqual(['diego', 'bruno'])
+    // O "Pagar a…" tem a janela dele: o 1º conta (aqui recusa "short", Diego não tem moedas), o 2º volta devagar.
+    t.s.handleMessage('c1', { type: 'coins.give', toTokenId: 'bruno', moedas: 2 }, t.world)
+    t.advance(50)
+    expect(t.s.handleMessage('c1', { type: 'coins.give', toTokenId: 'bruno', moedas: 2 }, t.world).darDevagar?.msg).toEqual({
+      type: 'dar.devagar',
+      pedido: { type: 'coins.give', toTokenId: 'bruno', moedas: 2 },
+      esperarMs: DOOR_TOGGLE_MIN_INTERVAL_MS - 50,
+    })
+  })
+
   it('o snapshot diz quais fichas vistas são de COLEGAS: NPC do mestre e a própria ficha ficam de fora', () => {
     const t = mesa(mansao([], [token('diego', 180, 200), token('bruno', 240, 200), token('zumbi', 180, 240), token('carla', 600, 200)]))
     const envio = t.inicial

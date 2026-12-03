@@ -331,6 +331,7 @@ import { aplicarAjustes, nomeDoJogadorNoHistorico } from '../lib/ajusteDaFicha'
 import { partesDoLivro, type LivroPedirMessage } from './protocoloDoLivro'
 import { MOCHILA_MOTIVO_MAX, parseMochilaPlayerMessage, type MochilaDarMessage, type MochilaLargarMessage, type MochilaPlayerMessage, type MochilaResultadoMessage } from './protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, TROCA_MOTIVO_MAX, parseTrocaPlayerMessage, type EstadoDaTroca, type TrocaEntregueMessage, type TrocaPlayerMessage, type TrocaResultadoMessage } from './protocoloDaTroca'
+import type { DarDevagarMessage, PedidoDevagar } from './protocoloDoDevagar'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComArmaPadrao, mochilaComOPenteDevolvido, recarregarForaDaBatalha, vagaQueSai, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
@@ -1367,6 +1368,8 @@ export interface HostResult {
   respostaDaMochila?: { clientId: string; msg: MochilaResultadoMessage }
   /** TROCA COM NPC (N1, 02/12): a resposta do pedido ao NPC (`protocoloDaTroca.ts`), só a quem pediu, como a da mochila. */
   respostaDaTroca?: { clientId: string; msg: TrocaResultadoMessage }
+  /** "Dar a…"/"Pagar a…" que chegou dentro da janela (`protocoloDoDevagar.ts`): volta só a quem pediu, que reenvia uma vez. */
+  darDevagar?: { clientId: string; msg: DarDevagarMessage }
   /** O NPC ENTREGA (N2): "Hector 2 te entregou …" a cada dono da ficha que recebeu; o integrador manda DEPOIS de gravar. */
   avisosDaEntrega?: { clientId: string; msg: TrocaEntregueMessage }[]
   /** TROCA COM NPC: pedido NOVO que espera o mestre; o integrador põe a linha na caixa "Pedidos". */
@@ -6225,13 +6228,20 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   }
 
   /** Limite de 1 pedido de porta por `DOOR_TOGGLE_MIN_INTERVAL_MS`: `false` = o excesso morre em silêncio. */
-  const withinDoorLimit = (limits: Map<string, number>, playerId: string): boolean => {
+  /** Quanto falta para a janela da porta abrir: 0 = o pedido passa (e conta como o último); mais que 0 = chegou cedo. */
+  const esperaDaJanela = (limits: Map<string, number>, playerId: string): number => {
     const at = now()
     const last = limits.get(playerId)
-    if (last !== undefined && at - last < DOOR_TOGGLE_MIN_INTERVAL_MS) return false
+    if (last !== undefined && at - last < DOOR_TOGGLE_MIN_INTERVAL_MS) return DOOR_TOGGLE_MIN_INTERVAL_MS - (at - last)
     limits.set(playerId, at)
-    return true
+    return 0
   }
+  const withinDoorLimit = (limits: Map<string, number>, playerId: string): boolean => esperaDaJanela(limits, playerId) === 0
+  // Ficou da F3 dos itens (03/12): o "Dar a…"/"Pagar a…" que chega cedo não morre calado; volta a quem pediu, que reenvia.
+  const darDevagar = (clientId: string, pedido: PedidoDevagar, esperarMs: number): HostResult => ({
+    outbound: [],
+    darDevagar: { clientId, msg: { type: 'dar.devagar', pedido, esperarMs } },
+  })
 
   function handleDoorToggle(clientId: string, msg: DoorToggleMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -6764,7 +6774,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (statusOf(playerId) !== 'playing') return { outbound: [] }
     const scene = sceneFor(playerId, world)
     if (scene === null) return { outbound: [] }
-    if (!withinDoorLimit(lastItemGiveAt, playerId)) return { outbound: [] }
+    const espera = esperaDaJanela(lastItemGiveAt, playerId)
+    if (espera > 0) return darDevagar(clientId, msg, espera)
 
     const reject = (reason: ItemGiveRejection): HostResult => reply(clientId, { type: 'item.give.rejected', reason })
     const map = scene.map
@@ -6811,7 +6822,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (statusOf(playerId) !== 'playing') return { outbound: [] }
     const scene = sceneFor(playerId, world)
     if (scene === null) return { outbound: [] }
-    if (!withinDoorLimit(lastCoinsGiveAt, playerId)) return { outbound: [] }
+    const espera = esperaDaJanela(lastCoinsGiveAt, playerId)
+    if (espera > 0) return darDevagar(clientId, msg, espera)
 
     const reject = (reason: CoinsGiveRejection): HostResult => reply(clientId, { type: 'coins.give.rejected', reason })
     const map = scene.map

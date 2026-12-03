@@ -2260,6 +2260,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     // N1 da troca com NPC: a resposta do pedido ao NPC (`protocoloDaTroca.ts`), no mesmo caminho.
     const daTroca = result.respostaDaTroca
     if (daTroca !== undefined) envios.push(sendToClient(daTroca.clientId, daTroca.msg, gzipClients.has(daTroca.clientId)))
+    // Ficou da F3 dos itens: o "Dar a…"/"Pagar a…" que chegou cedo volta a quem pediu (`protocoloDoDevagar.ts`), que reenvia.
+    const devagar = result.darDevagar
+    if (devagar !== undefined) envios.push(sendToClient(devagar.clientId, devagar.msg, gzipClients.has(devagar.clientId)))
     // N2: "Hector 2 te entregou …" (`protocoloDaTroca.ts`), também fora do `HostMessage`.
     for (const entrega of result.avisosDaEntrega ?? []) envios.push(sendToClient(entrega.clientId, entrega.msg, gzipClients.has(entrega.clientId)))
     return Promise.all(envios).then(() => undefined)

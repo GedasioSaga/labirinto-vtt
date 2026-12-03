@@ -149,6 +149,28 @@ describe('Dar a… no cliente do jogador', () => {
     expect(connection.getState().rev).toBe(2)
   })
 
+  it('"dar.devagar" (Ficou da F3): reenvia o MESMO pedido uma vez, passado o tempo, sem aviso; o 2º vira "Espere um instante e tente de novo"', () => {
+    vi.useFakeTimers()
+    try {
+      const { connection, socket } = jogando()
+      const pedido = { type: 'item.give', itemId: 'carta', toTokenId: 'bruno' }
+      const antes = socket.sent.length
+      socket.receive({ type: 'dar.devagar', pedido, esperarMs: 120 })
+      vi.advanceTimersByTime(119)
+      expect(socket.sent.length).toBe(antes)
+      vi.advanceTimersByTime(100)
+      expect(socket.sent.slice(antes)).toEqual([pedido])
+      expect(connection.getState().item).toBeUndefined()
+      socket.receive({ type: 'dar.devagar', pedido, esperarMs: 120 })
+      vi.advanceTimersByTime(1000)
+      expect(socket.sent.slice(antes)).toEqual([pedido])
+      const notice = connection.getState().item
+      expect(notice && itemNoticeText(notice)).toBe('Espere um instante e tente de novo')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('item que não está na mochila dele não sai', () => {
     const { connection, socket } = jogando()
     expect(connection.giveItem('inventado', 'bruno')).toBe(false)

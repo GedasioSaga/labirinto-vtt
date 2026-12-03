@@ -62,6 +62,7 @@ import {
 import { mensagensDoSalvar } from '../net/edicaoDoPersonagem'
 import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage, type PedidoDaMochila } from '../net/protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
+import { parseDarDevagar, type DarDevagarMessage } from '../net/protocoloDoDevagar'
 import type { Ajuste } from '../lib/ajusteDaFicha'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
 import type { ResumoDoLivro } from '../lib/livroDeRegras'
@@ -1279,6 +1280,13 @@ function withClue(book: readonly ClueEntry[], clue: ClueEntry): ClueEntry[] {
   return [...book.filter((entry) => entry.id !== clue.id), clue].slice(-CLUEBOOK_MAX_CLUES)
 }
 
+/** `devagar`: o host leu o "Dar a…"/"Pagar a…" cedo demais duas vezes (`dar.devagar`, protocoloDoDevagar.ts); não é motivo do `protocol.ts`. */
+export type RecusaDoDar<Motivo> = Motivo | 'devagar'
+/** O reenvio sai um pouco depois do que o host pediu: o relógio dele e o setTimeout daqui não batem ao milissegundo. */
+const FOLGA_DO_REENVIO_MS = 20
+/** Um 2º `dar.devagar` do mesmo pedido só conta como "o reenvio também voltou" até esta idade do reenvio. */
+const REENVIO_DO_DAR_VALE_MS = 5_000
+
 /**
  * Onde está o "Pegar" (ou o "Dar a…"). `sent` espera o mestre (`direct`: o
  * pino é livre, ninguém decide); `taken` leva o nome do que agora está com o
@@ -1290,8 +1298,8 @@ export type ItemNotice =
   | { id: number; phase: 'taken'; nome: string; imagem?: string }
   | { id: number; phase: 'denied' }
   | { id: number; phase: 'rejected'; reason: PinTakeRejection }
-  | { id: number; phase: 'give_rejected'; reason: ItemGiveRejection }
-  | { id: number; phase: 'coins_rejected'; reason: CoinsGiveRejection }
+  | { id: number; phase: 'give_rejected'; reason: RecusaDoDar<ItemGiveRejection> }
+  | { id: number; phase: 'coins_rejected'; reason: RecusaDoDar<CoinsGiveRejection> }
   /** DAR ITEM (decisão 8): o item ou as moedas mudaram de mão; `papel` diz se ele deu ou recebeu (`item.given`). */
   | { id: number; phase: 'given'; papel: 'deu' | 'recebeu'; verbo: 'deu' | 'pagou'; oQue: string; quem: string }
   /**
@@ -2911,6 +2919,27 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const pedidosDaMochila = new Map<string, (motivo: string | null) => void>()
   // N1 da troca com NPC: o pedido ao NPC à espera da PRIMEIRA resposta do host (`aguarda` ou `invalido`).
   const pedidosDaTroca = new Map<string, (motivo: string | null) => void>()
+  // Ficou da F3 dos itens: o "Dar a…"/"Pagar a…" já reenviado depois de um `dar.devagar`, pelo pedido, com a hora do reenvio.
+  const reenviosDoDar = new Map<string, number>()
+
+  /**
+   * O host leu o pedido cedo demais (`protocoloDoDevagar.ts`). Na 1ª vez, o mesmo pedido volta sozinho,
+   * passado o que falta: a jogadora não lê nada. Se o reenvio também voltar devagar, aí ela lê o motivo.
+   */
+  function receberDarDevagar({ pedido, esperarMs }: DarDevagarMessage): void {
+    const chave = JSON.stringify(pedido)
+    const agora = Date.now()
+    for (const [outra, quando] of reenviosDoDar) if (agora - quando > REENVIO_DO_DAR_VALE_MS) reenviosDoDar.delete(outra)
+    if (reenviosDoDar.delete(chave)) {
+      showItemNotice({ id: nextNoticeId++, phase: pedido.type === 'item.give' ? 'give_rejected' : 'coins_rejected', reason: 'devagar' })
+      return
+    }
+    setTimeout(() => {
+      if (state.status !== 'playing') return
+      reenviosDoDar.set(chave, Date.now())
+      send(pedido)
+    }, esperarMs + FOLGA_DO_REENVIO_MS)
+  }
 
   /** A ficha está na tela e não é dele nem de um colega (`partyTokens`, que o host sempre manda): um NPC do mestre. */
   function ehNpcNaTela(tokenId: string): boolean {
@@ -6025,6 +6054,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         const espera = state.item?.phase === 'sent' || state.item?.phase === 'npc_pedido' ? state.item : undefined
         const { type: _tipo, ...aviso } = entregue
         showItemNotice({ id: nextNoticeId++, phase: 'npc_entregou', ...aviso }, espera)
+        return
+      }
+      case 'dar.devagar': {
+        const devagar = parseDarDevagar(data)
+        if (devagar !== null && state.status === 'playing') receberDarDevagar(devagar)
         return
       }
       case 'item.give.rejected': {

@@ -1,6 +1,8 @@
 import type { ItemNotice } from './playerConnection'
 import { itemGivenText } from './tokenCard'
 
+const ESPERE_E_TENTE_DE_NOVO = 'Espere um instante e tente de novo'
+
 /**
  * O que o jogador lê em cada passo do "Pegar" e do "Dar item". O pino livre
  * não fala em mestre: ninguém está decidindo. Nenhum texto diz onde o item
@@ -19,8 +21,11 @@ export function itemNoticeText(notice: ItemNotice): string {
       if (notice.reason === 'pending') return 'Seu pedido ainda espera o mestre'
       return 'Não dá para pegar isso agora'
     case 'give_rejected':
+      // Ficou da F3 dos itens: só depois de um reenvio que também chegou cedo demais (`dar.devagar`).
+      if (notice.reason === 'devagar') return ESPERE_E_TENTE_DE_NOVO
       return notice.reason === 'far' ? 'Chegue mais perto para dar' : 'Não dá para dar isso agora'
     case 'coins_rejected':
+      if (notice.reason === 'devagar') return ESPERE_E_TENTE_DE_NOVO
       if (notice.reason === 'far') return 'Chegue mais perto para pagar'
       if (notice.reason === 'short') return 'A sua ficha ao lado dele não tem tantas moedas'
       return 'Não dá para pagar a essa ficha'
