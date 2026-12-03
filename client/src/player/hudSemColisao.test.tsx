@@ -591,10 +591,11 @@ describe('gaveta do painel: da largura da barra e das abas, com teto na janela',
     },
   )
 
-  it('as rolagens aparecem dentro da aba Dados só na gaveta: na coluna do notebook a lista do mapa continua à vista', async () => {
+  // Desde 26/11/2026 (06d2b6be4) a lista do mapa sai sozinha depois de uns segundos (`RolagensDoCanto.tsx`), e a aba
+  // Dados é onde o jogador relê as últimas: elas aparecem lá também na coluna do notebook, não só na gaveta.
+  it('as rolagens aparecem dentro da aba Dados na gaveta e na coluna do notebook', async () => {
     const css = await lerPlayerCss()
-    expect(regraBase(css, '.pp-dados-rolagens').get('display')).toBe('none')
-    expect(regraNaMidia(css, GAVETA, '.pp-dados-rolagens').get('display')).toBe('grid')
+    expect(regraBase(css, '.pp-dados-rolagens').get('display')).toBe('grid')
   })
 })
 

@@ -65,7 +65,20 @@ function mestre(): MestreFalso {
   return atual
 }
 
-const POCO: Pin = { id: 'poco', x: 150, y: 100, kind: 'exclamacao', description: 'A água brilha verde.', image: null, nome: 'Poço antigo' }
+/**
+ * Com banca: desde 26/11/2026 (06d2b6be4) o toque no pino abre UMA camada, a revelação sozinha, e o cartão só vem
+ * junto no pino de item ou de loja (nos outros, o próximo toque o abre). A banca deixa o cartão por baixo.
+ */
+const POCO: Pin = {
+  id: 'poco',
+  x: 150,
+  y: 100,
+  kind: 'exclamacao',
+  description: 'A água brilha verde.',
+  image: null,
+  nome: 'Poço antigo',
+  loja: [{ id: 'balde', nome: 'Balde', preco: '1' }],
+}
 const ANA: Token = { id: 'heroi', characterId: null, name: 'Ana', x: 100, y: 100, size: 1, image: null }
 
 function botao(nome: string): HTMLButtonElement {
@@ -125,17 +138,17 @@ afterAll(() => {
 })
 
 describe('main.tsx: a revelação do local por cima do cartão do pino', () => {
-  it('tocar em "Pular" e em "Fechar" fecha só a revelação; o cartão continua por baixo', () => {
+  it('um toque, uma camada: a revelação abre sozinha, "Pular" não a fecha, e o "Fechar" abre o cartão da banca', () => {
     act(() => botao('pino poco').click())
     expect(revelacao(), 'o pino "!" sem imagem abre a revelação da primeira vez').not.toBeNull()
-    expect(cartao(), 'o cartão abre junto, por baixo').not.toBeNull()
+    expect(cartao(), 'o cartão não abre junto por baixo').toBeNull()
 
     tocar(botaoDaRevelacao('Pular'))
-    expect(cartao(), 'tocar em "Pular" não é tocar fora do cartão').not.toBeNull()
+    expect(revelacao(), '"Pular" só termina o texto').not.toBeNull()
 
     tocar(botaoDaRevelacao('Fechar'))
     act(() => vi.advanceTimersByTime(1000))
     expect(revelacao(), '"Fechar" fecha a revelação').toBeNull()
-    expect(cartao(), 'o cartão do pino continua aberto depois da revelação').not.toBeNull()
+    expect(cartao(), 'o cartão da banca vem depois da revelação').not.toBeNull()
   })
 })
