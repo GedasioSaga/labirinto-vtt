@@ -686,6 +686,15 @@ function confiraLido(valor: unknown): string | null {
 }
 
 /**
+ * L10 do laboratório ("Ficou da L10" (f)): a condição traz o crítico de peça (o "crita com 1 a N" ou o "crítico x M" na
+ * Marca ou no Ataca com)? É o que faz o `condicoes.json` sair na versão 3: o app de antes do crítico (que lê até a 2)
+ * recusa a lista com "versão mais nova" em vez de lê-la torta (a peça com chave que ele não conhece some com as outras).
+ */
+export function temCriticoDePeca(condicao: Pick<CondicaoPropria, 'pecas'>): boolean {
+  return (condicao.pecas ?? []).some((peca) => (peca.tipo === 'marca' || peca.tipo === 'ataque') && (peca.critaAte !== undefined || peca.critico !== undefined))
+}
+
+/**
  * A condição traz algum campo do rework (o tipo, o desenho novo, as peças, o prazo, as saídas, o
  * "Confira")? É o que faz o `condicoes.json` sair na versão 2, que o app de antes recusa ler e gravar
  * (sem ela, ele regravaria a lista sem esses campos).

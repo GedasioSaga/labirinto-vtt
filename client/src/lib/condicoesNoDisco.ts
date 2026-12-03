@@ -1,7 +1,7 @@
 import { exists, readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
 import type { CondicaoPropria } from '../types/map'
-import { lerCatalogoDeCondicoes, temCampoDoRework } from './condicoesProprias'
+import { lerCatalogoDeCondicoes, temCampoDoRework, temCriticoDePeca } from './condicoesProprias'
 import { ensureDir, writeTextFileSafely } from './mapFileIO'
 
 /**
@@ -33,7 +33,14 @@ const VERSAO_SEM_PECAS = 1
  * (`temCampoDoRework`: tipo, desenho, peças, prazo, saídas, confira). O app de antes recusa ler e gravar
  * a versão maior que a dele (`versao-mais-nova`), e assim não regrava a lista sem as peças.
  */
-const VERSAO = 2
+const VERSAO_DO_REWORK = 2
+/**
+ * L10 do laboratório ("Ficou da L10" (f)): a lista com o crítico de peça (`temCriticoDePeca`). O app de antes do crítico
+ * lê até a 2: a 3 ele recusa com "versão mais nova", em vez de ler a condição sem as peças.
+ */
+const VERSAO_DO_CRITICO = 3
+/** A maior versão que este app lê. */
+const VERSAO = VERSAO_DO_CRITICO
 
 const NAO_LEU = 'Não foi possível ler a lista de condições desta pasta'
 
@@ -60,9 +67,13 @@ export function condicoesDoTexto(texto: string): CondicoesDoTexto {
   return { ok: true, condicoes: lerCatalogoDeCondicoes(bruto.condicoes) }
 }
 
-/** A versão em que a lista se grava: a 2 só quando alguma condição traz campo novo; sem nenhum, a 1 de antes (o app de antes segue lendo). */
+/**
+ * A versão em que a lista se grava, a menor que guarda tudo: a 3 só com o crítico de peça; a 2 só quando alguma condição
+ * traz campo do rework; sem nenhum, a 1 de antes (o app de antes segue lendo).
+ */
 export function versaoDasCondicoes(condicoes: readonly CondicaoPropria[]): number {
-  return condicoes.some(temCampoDoRework) ? VERSAO : VERSAO_SEM_PECAS
+  if (condicoes.some(temCriticoDePeca)) return VERSAO_DO_CRITICO
+  return condicoes.some(temCampoDoRework) ? VERSAO_DO_REWORK : VERSAO_SEM_PECAS
 }
 
 export function serializarCondicoes(condicoes: readonly CondicaoPropria[]): string {
