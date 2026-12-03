@@ -3767,6 +3767,27 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     o editor da habilidade: longtask 206, 208 e 214 ms (passa dos 200 ms que reprovam)**, INP 16; rolar o editor 0 ms; Tab
     ×5 0 ms. Dono `programador-frontend`, trilha LAB: perfilar a abertura do `EditorDaHabilidade.tsx` e cortar só no ponto
     medido; conferir antes no build (o vite de dev pesa mais). O que só o app instalado dá segue com `automacao-devops`.
+    **Q3 FEITA (03/12, trilha Balanceador, `a05b61b0e`; spec de descarte apagado):** com a máquina parada, os 206 a 214
+    ms NÃO se repetem. Antes do conserto, mesma jornada (3 rodadas, `medirNaJornada.ts`, personas do laboratório): vite
+    de dev, Pacto Variável 95, 97 e 103 ms (INP 72 a 80) e Toque Gélido, a mais pesada das 15 técnicas medidas, 81 a 128
+    ms; build (`vite build` + `preview`), Pacto 62, 64 e 87 ms e Toque Gélido 52, 53 e 57. Com a CPU 2x mais lenta (CDP
+    `setCPUThrottlingRate`), o dev deu 220, 237 e 240 ms: a medida da F2 foi a da máquina carregada (a suíte rodava junto).
+    O perfil (CDP Profiler e a abertura cronometrada) mostrou o tempo em dois lugares: o React montando o editor (no dev,
+    o `GlifoDoAlcance` sozinho levava 21 ms: 509 dos 1124 nós do editor eram os 49 `<rect>` de cada desenho do seletor
+    de forma) e o estilo e o layout que o `showModal` calcula de uma vez (no build, 51 a 58 ms dos 57 a 65). O corte: o
+    desenho virou duas `path` (casas apagadas e acesas, com o mesmo canto arredondado) e o editor abre com 701 nós, as
+    mesmas peças e o mesmo foco ("Começar de um modelo"; desenhos conferidos lado a lado num print). Depois: dev, Toque
+    Gélido 77, 78 e 80 ms e Pacto 89, 91 e 96; dev com CPU 2x, 205, 209 e 210; build, Toque Gélido 57, 61 e 65 e Pacto
+    62, 62 e 68 (no build o ganho fica no ruído: lá o custo é o `showModal`). Testes do editor antes e depois (`pecas/*`,
+    `FichaAbas.trazer`): 7 passed; depois, mais `components/livros`: 10 passed; `e2e/lab-l8d-editor-da-armadilha`: 1
+    passed; `tsc -p .` exit 0. **Ficou, dono `programador-frontend`, trilha LAB (não é defeito, só margem com a máquina
+    carregada; com a CPU 2x o build ainda dá 148 a 197 ms):** (a) o piso de ~20 ms do estilo ao abrir qualquer janela no
+    `body`: com as duas colunas do editor escondidas por CSS, abrir ainda custa 20 a 23 ms, e o app tem seletores
+    `:root:has(...)` (`batalhaJanela/mesaDaBatalha.css`) e `body:has(.lb-toolvariant-menu)` (`main.css`), que fazem o
+    navegador reconferir o documento inteiro a cada nó posto no `body` (não medido um a um; medir antes de trocar); (b) a
+    coluna do papel e do Testar (`ColunaDoPapel`, `ensaiar` ~25 ms no dev) pode nascer um passo depois
+    (`useDeferredValue(valor, inicial)`), se a margem com carga for pedida. O `content-visibility: auto` nas linhas foi
+    testado e recusado: a tarefa longa caiu (115 a 165 ms com CPU 2x), mas o INP subiu para 152 a 424 ms.
 - **R0 (30/11, auditor do bloco 6, achado 5): os 6 vermelhos do `TexturasControls`** tinham dono "a frente de arte", que
   não é etapa nem tem linha na fila. Decisão do Claude: ficam AQUI, na L11, dono `programador-frontend` (conferir se o
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de
