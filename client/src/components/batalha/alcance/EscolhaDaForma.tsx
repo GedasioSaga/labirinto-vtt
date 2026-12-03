@@ -31,20 +31,46 @@ function casasDoGlifo(forma: FormaDoAlcance): { acesas: ReadonlySet<string>; que
   return { acesas: new Set(casas.map((casa) => `${casa.col},${casa.row}`)), quemUsa, centro: null }
 }
 
-export function GlifoDoAlcance({ forma, cor }: { forma: FormaDoAlcance; cor: CorDoAlcance }) {
-  const { acesas, quemUsa, centro } = useMemo(() => casasDoGlifo(forma), [forma])
-  const passo = 30 / LADO_DO_GLIFO
-  const celulas = []
+const PASSO_DO_GLIFO = 30 / LADO_DO_GLIFO
+/** O canto arredondado de cada casa (o `rx` de antes, em unidades do viewBox). */
+const CANTO_DA_CASA = 0.6
+
+/** Uma casa como pedaço de `path`: o mesmo quadrado de canto arredondado do `<rect rx>` de antes. */
+function casaNoPath(col: number, row: number): string {
+  const r = CANTO_DA_CASA
+  const reto = (PASSO_DO_GLIFO - 1 - 2 * r).toFixed(3)
+  const x = (col * PASSO_DO_GLIFO + 0.5 + r).toFixed(3)
+  const y = (row * PASSO_DO_GLIFO + 0.5).toFixed(3)
+  return `M${x} ${y}h${reto}a${r} ${r} 0 0 1 ${r} ${r}v${reto}a${r} ${r} 0 0 1 -${r} ${r}h-${reto}a${r} ${r} 0 0 1 -${r} -${r}v-${reto}a${r} ${r} 0 0 1 ${r} -${r}z`
+}
+
+/**
+ * Q3 (03/12, medido): uma `path` por cor, e não 49 `<rect>` por desenho. O seletor tem ~10 desenhos e eles eram 509 dos
+ * 1124 nós do editor da habilidade, que o `showModal` calcula de uma vez ao abrir. Mesmo desenho, mesmas classes.
+ */
+function caminhosDoGlifo(acesas: ReadonlySet<string>): { acesasD: string; apagadasD: string } {
+  let acesasD = ''
+  let apagadasD = ''
   for (let row = 0; row < LADO_DO_GLIFO; row += 1) {
     for (let col = 0; col < LADO_DO_GLIFO; col += 1) {
-      const chave = `${col},${row}`
-      celulas.push(<rect key={chave} x={col * passo + 0.5} y={row * passo + 0.5} width={passo - 1} height={passo - 1} rx={0.6} className={acesas.has(chave) ? `lb-alc__glifo-acesa lb-alc__glifo-acesa--${cor}` : 'lb-alc__glifo-casa'} />)
+      if (acesas.has(`${col},${row}`)) acesasD += casaNoPath(col, row)
+      else apagadasD += casaNoPath(col, row)
     }
   }
+  return { acesasD, apagadasD }
+}
+
+export function GlifoDoAlcance({ forma, cor }: { forma: FormaDoAlcance; cor: CorDoAlcance }) {
+  const { acesasD, apagadasD, quemUsa, centro } = useMemo(() => {
+    const casas = casasDoGlifo(forma)
+    return { ...casas, ...caminhosDoGlifo(casas.acesas) }
+  }, [forma])
+  const passo = PASSO_DO_GLIFO
   const ficha = (casa: { col: number; row: number }, chave: string) => <circle key={chave} cx={casa.col * passo + passo / 2} cy={casa.row * passo + passo / 2} r={passo * 0.34} className="lb-alc__glifo-ficha" />
   return (
     <svg className="lb-alc__glifo" viewBox="0 0 30 30" aria-hidden="true">
-      {celulas}
+      {apagadasD !== '' && <path className="lb-alc__glifo-casa" d={apagadasD} />}
+      {acesasD !== '' && <path className={`lb-alc__glifo-acesa lb-alc__glifo-acesa--${cor}`} d={acesasD} />}
       {ficha(quemUsa, 'quem')}
       {centro !== null && ficha(centro, 'centro')}
     </svg>
