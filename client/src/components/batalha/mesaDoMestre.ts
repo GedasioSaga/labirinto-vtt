@@ -172,6 +172,7 @@ function membroNaVez(mesa: MesaDoMestre, turnos: TurnosDaCena, bando: CartaDaOrd
     acoes,
     golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(personagem, mesa.sistema, combate, acoes, bonus, undefined, mesa.criadas),
     alvos: alvosDaOrdem(mesa, turnos.cartas, quemAge),
+    ...(invocado.erguido === undefined ? {} : { erguido: true as const }),
   }
 }
 

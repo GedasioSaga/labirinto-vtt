@@ -190,6 +190,8 @@ export interface MembroDoBandoParaJogador {
   nome: string
   /** SÓ do lado do dono ("eu" ou "aliado"): a vida do invocado, como a de um aliado. Nunca ao lado oposto. */
   vida?: VidaNaCarta
+  /** L6g ("Ficou da L6f" (c)): o caído erguido no bando (o painel conta "1 erguido", não "1 invocado"). */
+  erguido?: true
 }
 
 /**
@@ -756,6 +758,7 @@ function bandoParaJogador(carta: CartaDaOrdem, turnos: TurnosDaCena, ctx: Contex
     const personagem = ctx.personagens.find((candidato) => candidato.id === invocado.personagemId)
     const vida = lado === 'outro' || recurso === null || personagem === undefined ? null : vidaDoPersonagem(personagem, recurso)
     if (vida !== null) membro.vida = { atual: vidaNoFio(vida.atual), maximo: Math.max(1, vidaNoFio(vida.maximo)) }
+    if (invocado.erguido !== undefined) membro.erguido = true
     return membro
   })
   // O bando luta do lado do dono (`ladoNaBatalha` lê o invocado pelo dono).

@@ -299,6 +299,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         acoes: membro.acoes,
         golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(ficha, sistema, undefined, membro.acoes, bonus),
         alvos: alvosNaOrdemDaMira(alvosPara({ ...cartaDaVez, tokenId: membro.tokenId }), fichas, membro.tokenId, tamanhoDaCasa, mapaDaMira, condicoesDaMira),
+        ...(noBando?.erguido === true ? { erguido: true as const } : {}),
       }
     })
   }, [comando, cartaDaVez, bandoDaVez, fichasInteiras, sistema, selosQueSomam, nomeDe, imagemDe, alvosPara, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira])

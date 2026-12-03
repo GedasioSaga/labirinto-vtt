@@ -1162,9 +1162,11 @@ function lerBando(value: unknown, lado: LadoNaCarta): BandoParaJogador | null {
 
 function lerMembroDoBando(value: unknown, lado: LadoNaCarta): MembroDoBandoParaJogador | null {
   if (!isRecord(value)) return null
-  const { tokenId, nome, vida } = value
+  const { tokenId, nome, vida, erguido } = value
   if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(nome, 0, NOME_NA_CARTA_MAX)) return null
   const membro: MembroDoBandoParaJogador = { tokenId, nome }
+  // L6g: o erguido no bando (só `true`; o resto é ignorado).
+  if (erguido === true) membro.erguido = true
   if (vida === undefined) return membro
   const vidaLida = lerVidaNaCarta(vida)
   if (lado === 'outro' || vidaLida === null) return null

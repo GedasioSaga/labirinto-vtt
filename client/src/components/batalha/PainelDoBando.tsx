@@ -44,6 +44,16 @@ export interface MembroNaVez {
   /** As técnicas e o Atacar da ficha temporária (o "Golpe" com o dano dele). */
   golpes: readonly GolpeNaTela[]
   alvos: readonly AlvoNaMira[]
+  /** L6g ("Ficou da L6f" (c)): o caído erguido por um reviver com o "Luta por quem pôs" (não é invocado; a ficha é a dele). */
+  erguido?: true
+}
+
+/** L6g: quantos estão no bando, invocados e erguidos contados à parte ("1 erguido", "2 invocados e 1 erguido"). */
+export function quantosNoBando(membros: readonly Pick<MembroNaVez, 'erguido'>[]): string {
+  const erguidos = membros.filter((membro) => membro.erguido === true).length
+  const invocados = membros.length - erguidos
+  const partes = [invocados === 0 ? null : invocados === 1 ? '1 invocado' : `${invocados} invocados`, erguidos === 0 ? null : erguidos === 1 ? '1 erguido' : `${erguidos} erguidos`]
+  return partes.filter((parte) => parte !== null).join(' e ')
 }
 
 export interface PainelDoBandoProps {
@@ -91,7 +101,7 @@ export function PainelDoBando({ nome, cor, membros, onAgir, onEncerrar, onDarDan
         <div>
           <b className="bt-npc__nome">Vez de {nome}</b>
           <span className="bt-npc__perfil">
-            {membros.length === 0 ? 'Nenhum invocado em campo' : `${membros.length === 1 ? '1 invocado' : `${membros.length} invocados`} · cada um ataca uma vez e anda o dele`}
+            {membros.length === 0 ? 'Nenhum invocado em campo' : `${quantosNoBando(membros)} · cada um ataca uma vez e anda o dele`}
           </span>
         </div>
       </div>

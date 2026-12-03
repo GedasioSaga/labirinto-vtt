@@ -3,7 +3,8 @@
 // da carta; na vez do Morvath, a mira do Erguer acende o Brakka caído e não diz "Ninguém do seu lado caiu" (o Erguer mira
 // o INIMIGO caído). Erguido, o Brakka passa a mostrar o Lado A na carta da ordem. L6d (h): o caído não reage ao reviver
 // (a nota da mira diz, e não aparece o "Não reagir"). L6f: erguido, o Brakka sai da ordem e age na carta do bando do
-// Morvath; o Desfazer devolve a carta dele. Nenhum setState: o disco é de mentira (helpers/laboratorio.ts).
+// Morvath; o Desfazer devolve a carta dele. L6g (achado 6 do auditor do bloco 11): na vez do bando ele bate com o Golpe
+// Sangrento na Rosa e o dano sai; o painel diz "1 erguido". Nenhum setState: o disco é de mentira (helpers/laboratorio.ts).
 import { test, expect, type Page } from '@playwright/test'
 import { abrirArenaDoLaboratorio, palcoDaArena } from './helpers/laboratorio'
 
@@ -72,6 +73,18 @@ test('na Arena, o Morvath ergue o Brakka caído: a mira acende o caído e ele en
   await expect(page.getByRole('group', { name: 'Golpe de Brakka' }).getByRole('radio', { name: /Golpe Sangrento/ })).toHaveCount(1)
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${PROVAS}/L6-06-brakka-erguido-age-no-bando-do-morvath-1280.png` })
+  // Achado 6 do auditor do bloco 11 (L6g): ter o Golpe Sangrento na lista não basta; o Brakka bate com ele na Rosa, na vez
+  // do bando, e o dano sai: os 70 da técnica da ficha dele (o invocado bateria com o dano 0 da ficha temporária).
+  await page.getByRole('group', { name: 'Golpe de Brakka' }).getByRole('radio', { name: /Golpe Sangrento/ }).check()
+  const naRosa = page.getByRole('checkbox', { name: /Rosa/ })
+  if (!(await naRosa.isChecked())) await naRosa.check()
+  await page.getByRole('button', { name: /Enter/ }).click()
+  await page.getByRole('button', { name: /^Não reagir/ }).first().click()
+  await expect(registro.getByRole('listitem').filter({ hasText: /Brakka usa Golpe Sangrento em Rosa/ }).first()).toBeVisible()
+  await expect(cartaDe(page, 'Rosa')).toHaveAccessibleName(/HP 380 de 450/)
+  // L6g ("Ficou da L6f" (c)): o painel do bando conta o Brakka como erguido, não como "1 invocado".
+  await expect(page.getByText('1 erguido · cada um ataca uma vez e anda o dele', { exact: true })).toBeVisible()
+  await page.screenshot({ path: `${PROVAS}/L6-09-brakka-erguido-bate-com-o-golpe-sangrento-1280.png` })
 })
 
 /** Abre a técnica Erguer nas Habilidades da vez do Morvath. */
