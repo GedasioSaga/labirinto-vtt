@@ -1,6 +1,6 @@
 import type { CondicaoPropria, MapData, OrigemDaCondicao, Token } from '../types/map'
 import { lerPecasDaCondicao, lerPrazoDaCondicao, lerSaidasDaCondicao, lerTipoDaCondicao } from './condicoes/leitura'
-import { chaveDaCondicao, CONFIRA_DA_CONDICAO_MAX, ehIdDeCondicao } from './condicoes/modelo'
+import { chaveDaCondicao, CONFIRA_DA_CONDICAO_MAX, ehIdDeCondicao, pecasComCritico } from './condicoes/modelo'
 import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, reservaDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
 import { gatilhoLido } from './itens/pecasDoItem'
 import { parseHexColor } from './tokenColor'
@@ -691,7 +691,7 @@ function confiraLido(valor: unknown): string | null {
  * recusa a lista com "versão mais nova" em vez de lê-la torta (a peça com chave que ele não conhece some com as outras).
  */
 export function temCriticoDePeca(condicao: Pick<CondicaoPropria, 'pecas'>): boolean {
-  return (condicao.pecas ?? []).some((peca) => (peca.tipo === 'marca' || peca.tipo === 'ataque') && (peca.critaAte !== undefined || peca.critico !== undefined))
+  return pecasComCritico(condicao.pecas)
 }
 
 /**

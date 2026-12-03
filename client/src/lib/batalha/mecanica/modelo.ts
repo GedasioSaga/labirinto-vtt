@@ -6,7 +6,7 @@ import { CASAS_DO_INVOCADO_MAX, CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, GATILHO
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 // Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
-import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../condicoes/modelo'
+import { pecasComCritico, type AjusteDaCondicao, type CondicaoNaHabilidade } from '../../condicoes/modelo'
 import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
 import { lerSoSe, type SoSe } from '../requisitos/soSe'
 
@@ -62,10 +62,13 @@ import { lerSoSe, type SoSe } from '../requisitos/soSe'
 // versão pública, mas a regra é a mesma: quem grava usa a 12 só com `precisaDaVersao12`.
 // L7 (laboratório, MOV): a 13 é a 12 com os rumos novos do Mover (a troca de lugar, a casa escolhida, o "a partir do centro
 // da área" e quem usa recuando); quem grava usa a 13 só com `precisaDaVersao13`. L8 (SAL): o 2º golpe que salta, na mesma 13.
-export const VERSAO_DA_MECANICA = 13
+// L10d (laboratório, "Ficou da L10b" (4)): a 13 saiu na 0.6.22 (`b69bacad8`), que recusa como "mecânica inválida" as chaves
+// que entraram depois (o "Entra no bando" do Reviver da L6g e as partes novas da Transformação da L10b). A 14 é a 13 com
+// elas, e a 0.6.22 lê a 14 como "atualize o app". Quem grava usa a 14 só com `precisaDaVersao14`.
+export const VERSAO_DA_MECANICA = 14
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -820,11 +823,49 @@ export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && (GATILHOS_DE_PERTO.includes(peca.quando) || peca.vezes === 'umaPorRodada'))) return true
   // L10 (PCU): a resposta da Pergunta que custa, também na 13 (ainda não publicada).
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => resposta.custo !== undefined)))) return true
-  // L6g (LAD): o "Entra no bando de quem ergueu" desligado ou com as casas, também na 13 (ainda não publicada).
-  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'reviver' && efeito.bando !== undefined)) return true
-  // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação, também na 13.
-  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))) return true
   return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && (efeito.bloqueia !== undefined || efeito.armadilha !== undefined)))
+}
+
+/**
+ * Versão 14 (laboratório, L10d): o que entrou depois da 0.6.22, que já lê a 13. A 0.6.22 lê a 14 como "atualize o app";
+ * a técnica gravada 13 por uma versão de teste com estas chaves continua lida (só a de antes da 13 é recusada).
+ */
+export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas'>>): boolean {
+  // L6g (LAD): o "Entra no bando de quem ergueu" desligado ou com as casas.
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'reviver' && efeito.bando !== undefined)) return true
+  // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação.
+  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))
+}
+
+/** O crítico de peça na condição que a técnica põe (a variação ou a criada nela). */
+function condicaoComCritico(condicao: { ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade } | undefined): boolean {
+  return pecasComCritico(condicao?.ajuste?.pecas) || pecasComCritico(condicao?.propria?.pecas)
+}
+
+/**
+ * L10d ("Ficou da L10c" (f1)): a técnica põe uma condição com o crítico de peça (o selo, a zona, o puxão, a Pergunta, o
+ * Imbuir, o Gatilho e a Invocação, os lugares da 9). Só quem GRAVA olha: grava a 13, a 1ª que a 0.6.22 lê com o crítico,
+ * e o app de antes dela diz "atualize o app" em vez de ler a condição torta. O leitor não recusa a 7 a 12 com o crítico,
+ * porque a 0.6.22 já gravou assim.
+ */
+export function criticoNaCondicaoDaTecnica(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas'>>): boolean {
+  const noEfeito = (efeito: Efeito): boolean =>
+    efeito.tipo === 'selo' ? condicaoComCritico(efeito) : efeito.tipo === 'zona' ? efeito.pegas.some((pega) => condicaoComCritico(pega.condicao)) : efeito.tipo === 'mover' && condicaoComCritico(efeito.aoChegarColado)
+  const naPeca = (peca: PecaDaMecanica): boolean => {
+    switch (peca.tipo) {
+      case 'pergunta':
+        return peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => condicaoComCritico(resposta.condicao)))
+      case 'imbuir':
+        return peca.elementos.some((elemento) => condicaoComCritico(elemento.condicao))
+      case 'gatilho':
+        return peca.efeitos.some((efeito) => (efeito.tipo === 'condSi' || efeito.tipo === 'condAlvo') && condicaoComCritico(efeito.condicao))
+      case 'invocacao':
+        return (peca.aoNascer ?? []).some(condicaoComCritico)
+      default:
+        return false
+    }
+  }
+  return (mecanica.efeitos ?? []).some(noEfeito) || (mecanica.pecas ?? []).some(naPeca)
 }
 
 /** LC-2 (nº 5): a condição posta por peça com o "Ajustar só nesta habilidade"; LC-3c: ou a criada na peça ("+ Criar condição nova"). */
@@ -2027,7 +2068,9 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 11 (laboratório, L5 GAT): o mesmo para os gatilhos novos.
   if (versao < 12 && precisaDaVersao12(mecanica)) torta(`o alvo caído fora dos aliados (o Erguer) só existe na versão 12 da mecânica, e esta é a ${versao}`)
   // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
-  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe, o 2º golpe que salta, o preço da resposta e o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação só existem na versão 13 da mecânica, e esta é a ${versao}`)
+  if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe, o 2º golpe que salta, e o preço da resposta só existem na versão 13 da mecânica, e esta é a ${versao}`)
+  // L10d: a 14 com o que entrou depois da 0.6.22; a 13 gravada com elas por uma versão de teste continua lida.
+  if (versao < 13 && precisaDaVersao14(mecanica)) torta(`o "Entra no bando" do Reviver e o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação só existem na versão 14 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
@@ -2053,7 +2096,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : 13) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : versao === 13 ? 13 : 14) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

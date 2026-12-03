@@ -331,6 +331,13 @@ export interface CriticoDaPecaDaCondicao {
   critaAte?: number
   critico?: number
 }
+/**
+ * Alguma peça traz o crítico de peça (o "crita com 1 a N" ou o "crítico x M" na Marca ou no Ataca com)? Um lugar só para a
+ * versão 3 do `condicoes.json` (`temCriticoDePeca`) e a 13 da técnica que põe a condição (`criticoNaCondicaoDaTecnica`).
+ */
+export function pecasComCritico(pecas: readonly PecaDaCondicao[] | undefined): boolean {
+  return (pecas ?? []).some((peca) => (peca.tipo === 'marca' || peca.tipo === 'ataque') && (peca.critaAte !== undefined || peca.critico !== undefined))
+}
 export const CRITA_ATE_MAX = 10
 export const CRITICO_VEZES_MIN = 2
 export const CRITICO_VEZES_MAX = 5
