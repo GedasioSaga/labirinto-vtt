@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent, Graphics } from 'pixi.js'
+import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
 import { createEmptyMap } from '../lib/mapFactory'
 import { PIN_HEAD_OFFSET, PIN_HEIGHT, PIN_MIN_SCREEN_HEIGHT, pinSizeScale } from '../lib/pins'
 import type { MapData, Pin, RegionPoint, Token } from '../types/map'
@@ -112,13 +113,19 @@ function mundo(): Container {
 }
 
 /**
+ * A camada dos pinos contada da ponta do mundo pela ordem das faixas: as que vêm depois dela (o selo das portas das
+ * FECHADURAS G3b, 7b03d9d8c, e o Judge da BATALHA F3) ficam por cima. Antes era o índice fixo, e o selo o quebrou.
+ */
+const PINOS_DA_PONTA = FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === 'pins') - FAIXAS_JOGADOR.length
+
+/**
  * O desenho dos pinos: `world.addChild(…, marks, pins, lastSeen, tokens, judge)` — a
  * lembrança da última vista (outra feature) entrou entre os pinos e as fichas, e o Judge da BATALHA F3 por cima de tudo.
  * A NEBLINA (c8cae0ff) não conta: de dia ela vai para o topo do mundo a cada quadro.
  */
 function desenhoDosPinos(): Graphics {
   // Desde o Ambiente (12/11/2026, `119d1b82`) a neblina anda dentro da camada "clima", junto com as partículas.
-  const desenho = mundo().children.filter((c) => c.label !== 'clima').at(-4)?.children[0]
+  const desenho = mundo().children.filter((c) => c.label !== 'clima').at(PINOS_DA_PONTA)?.children[0]
   if (!(desenho instanceof Graphics)) throw new Error('a camada de pinos não tem o Graphics dos pinos')
   return desenho
 }

@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
+import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from './PlayerPanel'
@@ -118,11 +119,17 @@ function mundo(): Container {
 }
 
 /**
+ * A camada das fichas contada da ponta do mundo pela ordem das faixas: as que vêm depois dela (o selo das portas das
+ * FECHADURAS G3b, 7b03d9d8c, e o Judge da BATALHA F3) ficam por cima. Antes era o índice fixo, e o selo o quebrou.
+ */
+const FICHAS_DA_PONTA = FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === 'tokens') - FAIXAS_JOGADOR.length
+
+/**
  * A NEBLINA (c8cae0ff) não conta na posição: de dia ela vai para o topo do mundo a cada quadro. Desde o Ambiente
  * (12/11/2026, `119d1b82`) ela anda dentro da camada "clima", junto com as partículas.
  */
 function fichaDaAna(): Container {
-  const ficha = mundo().children.filter((c) => c.label !== 'clima').at(-2)?.children[0] // a última faixa é a do Judge (BATALHA F3), por cima das fichas
+  const ficha = mundo().children.filter((c) => c.label !== 'clima').at(FICHAS_DA_PONTA)?.children[0]
   if (!(ficha instanceof Container)) throw new Error('a ficha da Ana não está no mundo')
   return ficha
 }

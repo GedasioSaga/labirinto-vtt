@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, Graphics, Text } from 'pixi.js'
+import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from './PlayerPanel'
@@ -190,7 +191,11 @@ describe('PlayerView — onde vi o colega pela última vez', () => {
     await monta(pacote([ANA_FICHA, BRUNO]))
     const camadas = mundo().children
     const fantasmas = camadaDosFantasmas()
-    expect(camadas.indexOf(fantasmas)).toBe(camadas.length - 3) // logo abaixo das fichas; a última faixa é a do Judge (BATALHA F3)
+    // Contada da ponta pela ordem das faixas: por cima das fichas vêm o selo das portas (FECHADURAS G3b, 7b03d9d8c) e
+    // o Judge (BATALHA F3). Antes era `length - 3` fixo, e o selo o quebrou ("expected 62 to be 63").
+    const daPonta = (id: string): number => FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === id) - FAIXAS_JOGADOR.length
+    expect(daPonta('lastSeen')).toBe(daPonta('tokens') - 1) // logo abaixo das fichas
+    expect(camadas.indexOf(fantasmas)).toBe(camadas.length + daPonta('lastSeen'))
     expect(fantasmas.eventMode).toBe('none')
   })
 

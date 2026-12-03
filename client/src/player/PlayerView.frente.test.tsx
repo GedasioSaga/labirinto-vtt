@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, Graphics, Text } from 'pixi.js'
+import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from './PlayerPanel'
@@ -113,13 +114,19 @@ function mundo(): Container {
 }
 
 /**
+ * A camada das fichas contada da ponta do mundo pela ordem das faixas: as que vêm depois dela (o selo das portas das
+ * FECHADURAS G3b, 7b03d9d8c, e o Judge da BATALHA F3) ficam por cima. Antes era o índice fixo, e o selo o quebrou.
+ */
+const FICHAS_DA_PONTA = FAIXAS_JOGADOR.findIndex((faixa) => faixa.id === 'tokens') - FAIXAS_JOGADOR.length
+
+/**
  * A camada das fichas é a penúltima do mundo, acima da névoa (a última é a do Judge, BATALHA F3).
  * A NEBLINA (c8cae0ff) não conta: de dia ela vai para o topo do mundo a cada quadro, e à noite fica
  * entre o mapa de luz e o contorno da ficha (ordem de propósito, ver PlayerView.mapaDeLuz.test.tsx).
  */
 function camadaDasFichas(): Container {
   // Desde o Ambiente (12/11/2026, `119d1b82`) a neblina anda dentro da camada "clima", junto com as partículas.
-  const camada = mundo().children.filter((c) => c.label !== 'clima').at(-2) // a última faixa é a do Judge (BATALHA F3), por cima das fichas
+  const camada = mundo().children.filter((c) => c.label !== 'clima').at(FICHAS_DA_PONTA)
   if (!(camada instanceof Container)) throw new Error('a PlayerView não montou a camada das fichas')
   return camada
 }
