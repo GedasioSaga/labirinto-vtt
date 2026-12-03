@@ -2090,7 +2090,13 @@ function PixiCanvasDoContexto({
        */
       const judgeGesture = createJudgeGesture({
         posicao: () => judgeDoMapa.posicao(),
-        acertou: (ponto) => judgeDoMapa.acertou(ponto),
+        // L7f (b): o corpo do Judge passa por cima da casa de cima (ele fica de pé atrás da ficha); ali a ficha debaixo do
+        // dedo ganha dele. Antes, o 1º arrasto do mestre na ficha levava o Judge, e só o 2º pegava a ficha.
+        acertou: (ponto) => {
+          if (!judgeDoMapa.acertou(ponto)) return false
+          const { map } = sceneState()
+          return findSelectableAt(clickSelectMap(map), ponto, pinosNoToque(map))?.kind !== 'token'
+        },
         mostrar: (ponto) => judgeDoMapa.arrastar(ponto),
         encaixar: (ponto) => {
           const { map } = sceneState()
