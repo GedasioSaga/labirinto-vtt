@@ -150,6 +150,21 @@ describe('o Devolve o golpe combinável (L3)', () => {
     expect(cena(mesa.loja).turnos.contras?.map((contra) => contra.golpeId)).toEqual([golpeId])
   })
 
+  it('(f) L5h ("Ficou da L5g" (d)): a carga do Concentrar de quem reage NÃO multiplica o golpe que volta, e não é gasta nele', () => {
+    const doBrakka = brakkaCom((dono) => reacaoQueDevolve('Troco', dono, { tipo: 'nenhuma' }, { escolha: false, divide: 7, soma: '', porcento: 100, de: 'golpe' }))
+    const mesa = batalha(doBrakka)
+    expect(mesa.loja.getState().agir(CENA, MESTRE, naVezDe(mesa.loja, 'Brakka'), { tipo: 'concentrar' })).toBe(true)
+    const doBrakkaId = cena(mesa.loja).turnos.cartas.find((carta) => carta.nome === 'Brakka')?.personagemId ?? ''
+    const carga = cena(mesa.loja).turnos.combate?.[doBrakkaId]?.carga
+    expect(carga).toBeGreaterThan(0)
+    const golpeId = bastiaoAtaca(mesa)
+    expect(mesa.loja.getState().reagir(CENA, MESTRE, { tipo: 'tecnica', golpeId, tokenId: token(mesa.loja, 'Brakka'), cartaoId: cartaoDe(mesa.mesa, 'Troco'), saida: 'cheio', custo: null })).toBe(true)
+    // A volta é a parte do golpe de quem atacou (100% de 40), não um golpe do Brakka: a carga dele fica para o próximo golpe.
+    expect(hp(mesa.mesa, 'Bastião')).toBe(700 - GOLPE)
+    expect(textos(mesa.loja).some((texto) => texto.includes(`devolveu ${GOLPE} em Bastião`))).toBe(true)
+    expect(cena(mesa.loja).turnos.combate?.[doBrakkaId]?.carga).toBe(carga)
+  })
+
   it('(d) a peça de antes (duas saídas, ÷ 2) lê igual: "Devolver" toma o golpe inteiro e devolve a metade', () => {
     const doBrakka = brakkaCom((dono) => reacaoQueDevolve('Contra-golpe velho', dono, { tipo: 'fica', porcento: 10 }, { escolha: true, divide: 2, soma: '' }))
     const mesa = batalha(doBrakka)
