@@ -1239,7 +1239,7 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   - Jornada só de cliques `client/e2e/b9-estrategia-esperta.spec.ts`, vista vermelha: "getByText('Estratégia: Esperta')
     Expected: visible ... element(s) not found" (:65:55); verde "1 passed (19.2s)" (Edge, porta 1471, vite sem HMR). Print
     `docs/design/laboratorio-de-mecanicas/provas/B9-01.png`.
-- **B9b (dono `programador-frontend`; o que a B9a não fez, nada cortado):**
+- **B9b (dono `programador-frontend`; o que a B9a não fez, nada cortado; estado em 03/12: (d) a montada FEITA pela L10 (e), a à mão conferida na B10e (e) com o conserto na B10f; (h) é da trilha LAB; (i) e (k) FEITOS; (e), (f) e (j) na B10f, "Ficou da B10e" (e)):**
   - (d) a Pergunta na hora pela resposta de mais dano. O recorte: o host confia no `alvos[].dano` do pedido (só confere a
     faixa, `lib/batalha/golpe.ts:407`) e soma só o `somaDasRespostas`; a fórmula que a resposta troca
     (`respostasMudam.dano`, `formulaDaMecanica(cartao, respostas)`) não é refeita no host, então a Esperta tem de escolher a
@@ -1369,6 +1369,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   quiser, o ajuste do alvo vale também nos companions dele (`ajustarLutadores` em `lib/treino/balanceadorComum.ts`).
 
 ### B10. Fechamento
+
+Estado em 03/12 (B10e): FEITA EM PARTE. Feitos: B10 (a) a (c) da B8 (B10c), L8c (d), L9 (a) a (f), L10 (e), o guarda das
+personas com o mapa e dos caminhos (3x3 e 3x3b). O que falta tem dono e linha em "Ficou da B10e" (etapa B10f) e em "Fica
+para a publicação".
 
 - **Da B8 (01/12, `6b10442e3`; dono `programador-frontend`; (a), (b) e (c) FEITOS na B10c, `d99ea2c6d`):** (a) as técnicas do companion entram em "Técnicas mais
   usadas" e no "O que ficou de fora" (hoje `inventarioDaLuta` lê só as vagas do pedido e os usos do companion não somam
@@ -1522,7 +1526,7 @@ ms com mapa).
   vitest focado verde: `lutaAutomatica.igual` (3), `coberturaDoRobo*`, `roboEsperto*`, `inventarioDaLuta*`, `balanceador*`,
   `roboDosCompanions`, `roboDaL10`; `cemLutas.desempenho` "B7 (3)" e "B9b (k)" verdes.
 
-##### Ficou da B10c (dono `programador-frontend`, trilha Balanceador, etapa B10e; nada cortado)
+##### Ficou da B10c (dono `programador-frontend`, trilha Balanceador, etapa B10e; nada cortado; na B10e: (a), (b), (c) e (g) FEITOS, (e) conferido, o resto em "Ficou da B10e", dono B10f)
 
 - (a) **"Ficou da B10b" (a), L9 (a):** o preparo pelas subidas "gasta SP" e "gasta reação" do acumulador (recomendação do
   Claude de 02/12 segue: as de golpe já sobem batendo e as do inimigo não dependem dele). Rumo: em `oQueLibera` (robo.ts),
@@ -1546,6 +1550,70 @@ ms com mapa).
   no mesmo caso novo.
 - (h) As sobras antigas da B10 que seguem: a frase da Esperta no menu ("Fica para a publicação" (2)), "Ficou da B10-robô"
   (a) a (e), as sobras da B4 (2), e o novo da B9b (a condição que sangra na técnica que a pôs).
+
+#### B10e, o "Ficou da B10c": FEITA EM PARTE (03/12; não publicada; `5e620c13b` o robô (a) a (c), `7651307e8` o guarda (g))
+
+- **(a) L9 (a): FEITO (`5e620c13b`).** O preparo pelas subidas "gasta SP" e "gasta reação" do acumulador. `oQueLibera`
+  devolve, depois do "ao usar a técnica X" (a ficha que tinha os dois segue igual), a liberação `gastaSp` (o SP que falta
+  para o nível, a cada `cada`) e `gastaReacao` (com a reação livre agora). Na vez, `comOPreparoNaFrente` põe na frente o
+  golpe que sai e gasta o SP que falta (o mais barato; nenhum gasta tudo, o que mais gasta; o que custa menos que `cada`
+  não sobe nada) ou o golpe com o requisito "reação livre" (que a gasta). Linha:
+  `leiturasDaEsperta.preparoPeloGasto` = `pelaOpcao('estrategia')`. Caso `roboEsperto.l9.test.ts` B10e (a), vermelho antes:
+  `AssertionError: expected [ [ false, false ], …(2) ] to deeply equal [ Array(3) ]`.
+- **(b) L9 (f), a outra metade: FEITO (`5e620c13b`).** A Barreira (a cura pelo recurso Escudo) vai primeiro em quem o
+  inimigo mira de fato (`primeiroOsMirados`): o alvo que o app sugere a cada inimigo é o mais ferido, a mesma ordem de
+  `aliados`, a não ser que ele esteja provocado ("Só mira quem pôs", `provocacaoDe`); então quem o provocou passa à frente.
+  Linha: `leiturasDaEsperta.escudoEmQuemOInimigoMira`. Caso B10e (b), vermelho antes: `AssertionError: expected [
+  'Clériga', 'Tanque' ] to deeply equal [ 'Tanque', 'Clériga' ]`.
+- **(c) "Ficou da B10b" (e) e "Ficou da B10-robô" (d), a 1ª metade: FEITO (`5e620c13b`).** `alvoPelosSaltos` soma o que os
+  saltos rendem pelo peso da Esperta em cada salto (`rendeNoSalto`: `pesoNoAlvo` até o que falta para cair; o "toma 0" e o
+  que passa da vida não contam) e, com "quem usa escolhe", pela cadeia que ela manda (`valorDosSaltos` em
+  `roboDoTerreno.ts`, a mesma conta de `saltosQueRendem`), não pela do motor com o dano cru. Linha:
+  `leiturasDaEsperta.saltoPeloQueRende`. Caso `roboDoMapa.test.ts` (20), vermelho antes: `AssertionError: expected
+  'treino_tok_b2' to be 'treino_tok_b1'`.
+- **(g) O guarda: FEITO (`7651307e8`).** O porquê do Dissipar que não sai no `caminhosDaEsperta3x3`, medido nas 20 lutas (a
+  medida de descarte foi apagada): o Dissipar está na lista da Clériga em toda vez com o Fortalecido (338 de 676), mas sempre
+  atrás da Barreira, que sai 468 vezes. O robô lê o Escudo pelo `vidaDoPersonagem`, que o limita ao máximo (o Escudo Fino tem
+  máximo 1), e a Barreira do motor soma sem teto (o Escudo Fino chega a 231): para o robô ele fica "sem Escudo" para sempre,
+  e a Barreira (cura, que vem antes do preparo) toma a ação. Consertar a leitura mudaria o hash antigo do 3×3: fica na B10f,
+  abaixo. Hash novo, os antigos sem mudança: `caminhosDaEsperta3x3b` = `4ffa7bee…d88486e` (`ladosDosCaminhosB10e` em
+  `caminhosDaEsperta.testkit.ts`: o Dissipar sem a Barreira na frente, a postura da L9 (b), o "Um destes" que paga vida
+  da L9 (c) e as subidas "gasta SP" e "gasta reação" da (a)); o teste confere que as 8 técnicas desses caminhos SAÍRAM nas
+  20 lutas. Visto morder: com o preparo pelo SP desligado o hash vira `92e41e3e…` e saem só 5 das 8.
+- **(e) B9b (d), a mecânica à mão: CONFERIDO, conserto na B10f.** O host NÃO refaz a resposta padrão: `somaDasRespostas`
+  (`lib/batalha/mecanicasAMao.ts:1942`) devolve 0 com `respostas` ausente, e o dano que a resposta troca
+  (`respostasMudam.dano`, o "vital") só vale com a resposta no pedido. Então o golpe à mão do robô (o Fogo do Siegfried,
+  o "vital") sai sem o "+10" e sem o dano da resposta.
+- Conferido depois do último conserto: `tsc --noEmit -p .` (client) e `-p ../lobby/nuvem/tsconfig.json`, os dois com saída vazia e exit 0;
+  vitest focado verde: `lutaAutomatica.igual` (4), `coberturaDoRobo*`, `roboEsperto*`, `roboDoMapa`.
+
+##### Ficou da B10e (dono `programador-frontend`, trilha Balanceador, etapa B10f; nada cortado)
+
+- (a) **A leitura do Escudo do robô (achado da B10e (g)):** `semEscudo` (`lib/treino/robo.ts`) lê o Escudo limitado ao
+  máximo e o motor soma a Barreira sem teto. Recomendação do Claude: ler o Escudo como o motor o guarda (o número da ficha,
+  sem o limite) e, antes, perguntar à trilha LAB se o Escudo acima do máximo é regra (como vida temporária) ou defeito da
+  cura do Escudo (recorte para o LAB: a cura de `recurso: 'escudo'` respeitar o máximo, ou não). Muda o hash antigo
+  `caminhosDaEsperta3x3` (a Barreira deixa de ir no Escudo Fino): só com o porquê escrito e o commit culpado, e o hash
+  antigo fica gravado ao lado (regra do guarda).
+- (b) **B9b (d), a mecânica à mão (B10e (e)):** a técnica de tabela à mão com `respostasMudam` vai sem respostas no
+  pedido do robô (`!cartaoMontado` em `tecnicasDeGolpe`, `robo.ts`). Rumo: mandar `respostasPadrao` (Simples) ou a resposta
+  de mais dano (Esperta) também na à mão, com o dano lido com ela (`formulaDaMecanica(cartao, respostas)`); um caso de
+  robô com o Fogo do Siegfried (o "+10" no dano) e a linha em `COBERTURA_DA_RESPOSTA`. Confere antes se a Simples muda o
+  hash antigo (o Zé e os Marinheiros do guarda não têm técnica à mão com resposta: conferir).
+- (c) **"Ficou da B10-robô" (d), a 2ª metade:** o empate de distância no salto segue a ordem do robô (do mais ferido ao
+  menos, `noTerreno(mapa, vez.inimigos)`), não a ordem das cartas que o motor usa em `alvosDosSaltos`.
+- (d) **"Ficou da B10b" (f):** a tela "O que ficou de fora" com a linha `escolhe` (e as três linhas novas da B10e, que
+  são leituras e não aparecem na tela) e a Arena/site com a Simples que troca a resposta de preço: conferir no navegador
+  por jornada só de cliques (Vite 1470, sem HMR). Não feito na B10e por falta de passos.
+- (e) **B9b (e), (f), (j):** as formas completas (trocar a forma do grupo, forma do mestre com os números, desfazer pelo
+  custo por turno); o acumulador gasto "na hora" no abate (o gasto A4 com `bonusDoGasto`, `acumuladorNaBatalha.ts`); o
+  "Só se" em cada alvo no dano esperado e o abate de "vários (até N)" pela soma (superestima). Não começados.
+- (f) **As sobras antigas da B10:** a frase da Esperta no menu ("Fica para a publicação" (2), agora também o preparo pelo
+  SP e pela reação, a Barreira em quem o inimigo mira e os saltos pelo que rendem), "Ficou da B10-robô" (a), (b), (c) e
+  (e), as sobras da B4 (2) e o novo da B9b (a condição que sangra contada na técnica que a pôs).
+- (g) **Da (a) da B10e:** a técnica de apoio "em si" que gasta SP ou a reação não prepara (só o golpe vai na frente); e a
+  Barreira em quem o inimigo mira lê só a provocação: o empate de vida segue a ordem das vagas (a sugestão do app segue a
+  das cartas), de propósito (decisão 16).
 
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
@@ -1751,6 +1819,14 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     cai nele (dispara na hora, o mesmo dano); (f) a linha `efeitos.tirarSelos` vira `pelaOpcao('estrategia')`; (g) a mesa
     entra no "O que ficou de fora" só pela luz e pela escuridão (o resto que pula na mesa é do mestre ou da aventura); (h) a
     frase da meta quebra com o número e a unidade juntos.
+16. B10e (03/12): tudo só na Esperta, menos o que já valia nas duas. (a) Só "gasta SP" e "gasta reação" ganham preparo (as
+    subidas de golpe já sobem batendo, as do inimigo não dependem de quem usa); o "ao usar a técnica X" vem antes, para a
+    ficha que tinha os dois seguir igual; o golpe vai na frente, a técnica de apoio não. (b) "Quem o inimigo mira" = o
+    provocador do inimigo provocado; sem provocação, o mais ferido (a mesma ordem de sempre); o empate de vida fica na
+    ordem das vagas, para não mudar as lutas que o guarda já fixou. (c) O valor dos saltos no 1º alvo usa o mesmo peso do
+    pedido dos saltos (o que falta para cair é o teto). (g) O Escudo lido com o limite do máximo ficou como está nesta
+    etapa: consertar muda um hash antigo, e a regra do dono diz que hash antigo não muda sem o porquê e o commit culpado;
+    o caso novo do guarda anda pelos caminhos sem a Barreira.
 
 ---
 
