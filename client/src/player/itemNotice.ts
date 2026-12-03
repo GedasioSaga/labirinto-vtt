@@ -36,5 +36,8 @@ export function itemNoticeText(notice: ItemNotice): string {
       return `O mestre recusou: ${notice.motivo}`
     case 'npc_invalido':
       return notice.motivo
+    // N2 (02/12): o mestre entregou pelo NPC. "Hector 2 te entregou Barra de Ouro ×2" / "Hector 2 te pagou 3 moedas".
+    case 'npc_entregou':
+      return `${notice.quem} te ${notice.verbo} ${notice.oQue}`
   }
 }

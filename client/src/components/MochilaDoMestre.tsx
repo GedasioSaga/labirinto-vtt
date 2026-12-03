@@ -267,7 +267,7 @@ function EditorDaVaga({ vaga, categorias, onSalvar, onCancelar }: { vaga: Carrie
 }
 
 /** O "+ Adicionar": busca no Acervo, a quantidade e o item novo pelo nome. `onAdicionar` devolve o motivo de não ter entrado, ou `null`. */
-function AdicionarAMochila({ onAdicionar, onFechar }: { onAdicionar: (item: ItemParaDar, quantidade: number) => string | null; onFechar: () => void }) {
+export function AdicionarAMochila({ onAdicionar, onFechar, rotulo = 'Adicionar à mochila' }: { onAdicionar: (item: ItemParaDar, quantidade: number) => string | null; onFechar: () => void; rotulo?: string }) {
   const idBase = useId()
   const itens = useAcervoDeItensStore((state) => state.itens)
   const [busca, setBusca] = useState('')
@@ -310,7 +310,7 @@ function AdicionarAMochila({ onAdicionar, onFechar }: { onAdicionar: (item: Item
   }
 
   return (
-    <div className="lb-inv-mestre__form" role="group" aria-label="Adicionar à mochila" onKeyDown={escFechaSo(onFechar)}>
+    <div className="lb-inv-mestre__form" role="group" aria-label={rotulo} onKeyDown={escFechaSo(onFechar)}>
       <div className="lb-inv-mestre__linha">
         <label className="lb-field" htmlFor={`${idBase}-busca`}>
           <span className="lb-label">Buscar no Acervo ou nome do item novo</span>

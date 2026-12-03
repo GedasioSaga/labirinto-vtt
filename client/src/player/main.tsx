@@ -141,8 +141,7 @@ import { fichasComAMochilaDasLigacoes } from '../lib/batalha/municaoDaFicha'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { moedasDe, ownTradeToken, purseToward } from '../lib/troca'
 import { PlayerTradeCard } from './PlayerTradeCard'
-import { itemNoticeText } from './itemNotice'
-import { MiniaturaDoItem } from '../components/MiniaturaDoItem'
+import { AvisoDoItem } from './AvisoDoItem'
 import { compraNoticeText } from './compraNotice'
 import { HIDE_NOTICE_TEXT } from './hideNotice'
 import { leverNoticeText } from './leverNotice'
@@ -2691,7 +2690,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             token={openToken}
             onClose={closeTokenCard}
             waiting={state.tokenAction?.phase === 'waiting'}
-            give={withGive(giveChoiceFor(map, ownTokens, partyTokens, openToken.id), (itemId) => {
+            give={withGive(giveChoiceFor(map, ownTokens, openToken.id), (itemId) => {
               if (connection.giveItem(itemId, openToken.id)) setOpenTokenId(null)
             })}
             onSend={(action, text) => {
@@ -2789,13 +2788,8 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             {leverNoticeText(state.lever.phase)}
           </p>
         )}
-        {state.item && (
-          <p key={state.item.id} className={state.item.phase === 'taken' ? 'pp-notice pp-notice--item' : 'pp-notice'} role="status" aria-live="polite">
-            {/* A miniatura do que ele pegou, no chão ou na estrelinha (pedido de 21/11/2026); o texto continua o mesmo. */}
-            {state.item.phase === 'taken' && <MiniaturaDoItem imagem={state.item.imagem} nome={state.item.nome} className="pp-notice__miniatura" />}
-            {itemNoticeText(state.item)}
-          </p>
-        )}
+        {/* `key` no id: aviso novo remonta a linha (anima e anuncia de novo). */}
+        {state.item && <AvisoDoItem key={state.item.id} notice={state.item} />}
         {/* LOJA: com o cartão da banca aberto, o pedido aparece nele; fechado, aqui. */}
         {state.compra && openPin?.id !== state.compra.pinId && (
           <p key={state.compra.id} className="pp-notice" role="status" aria-live="polite">

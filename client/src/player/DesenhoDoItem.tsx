@@ -28,7 +28,7 @@ export function slotLabel(slot: InventorySlot): string {
  * ACERVO DE ITENS: a imagem do item, quando ele tem uma (o jogador a busca por
  * URL da sala, `useImagemDaMesa`); sem ela, ou se não carregar, o desenho do nome.
  */
-export function ImagemOuGlifo({ slot, className }: { slot: InventorySlot; className: string }) {
+export function ImagemOuGlifo({ slot, className }: { slot: Pick<InventorySlot, 'imagem' | 'glyph'>; className: string }) {
   const src = useImagemDaMesa()(slot.imagem)
   const [falhou, setFalhou] = useState<string | null>(null)
   if (src === null || src === falhou) return <Glyph kind={slot.glyph} className={className} />

@@ -49,6 +49,9 @@ import {
   type HideRequest,
   type ItemRequest,
   type PedidoAoNpc,
+  type AlvoDaEntrega,
+  type AvisoDaFichaQueDeu,
+  type EntregaDoNpc,
   type AppliedLock,
   type AppliedMark,
   type LockAttempt,
@@ -761,6 +764,15 @@ export interface HostBridge extends RedeDosSons {
    * responder. Sem sala, ou sem quem grave a mochila, não sai (`unavailable`).
    */
   proposeTrade(playerId: string, tokenId: string, proposta: TradeProposal): TradeProposeResult
+  /** O NPC ENTREGA (N2, 02/12): as fichas de jogador encostadas no NPC; sala fechada = nenhuma. */
+  alvosDaEntregaDoNpc(npcTokenId: string): AlvoDaEntrega[]
+  /**
+   * N2: o "Entregar item" do cartão do token e da ficha do NPC. Grava pelo caminho dos itens e, depois do recorte
+   * novo, manda "Hector 2 te entregou …" ao dono da ficha. `null` = entregou; texto = por que não (o mestre lê).
+   */
+  entregarDoNpc(entrega: EntregaDoNpc): string | null
+  /** N2: o "Dar a…" da ficha do mestre gravou numa ficha de jogador: o mesmo aviso ao dono dela. Sala fechada = nada. */
+  avisarEntregaDaFicha(aviso: AvisoDaFichaQueDeu): void
   /**
    * "Desfazer" do diário: devolve a ficha da viagem `entryId` à cena e à casa
    * de onde saiu, e tira a linha do diário. Só vale para a ÚLTIMA viagem do
@@ -2248,6 +2260,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     // N1 da troca com NPC: a resposta do pedido ao NPC (`protocoloDaTroca.ts`), no mesmo caminho.
     const daTroca = result.respostaDaTroca
     if (daTroca !== undefined) envios.push(sendToClient(daTroca.clientId, daTroca.msg, gzipClients.has(daTroca.clientId)))
+    // N2: "Hector 2 te entregou …" (`protocoloDaTroca.ts`), também fora do `HostMessage`.
+    for (const entrega of result.avisosDaEntrega ?? []) envios.push(sendToClient(entrega.clientId, entrega.msg, gzipClients.has(entrega.clientId)))
     return Promise.all(envios).then(() => undefined)
   }
 
@@ -5284,6 +5298,32 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       const result = session.playerNote(playerId, text, world())
       void dispatch(result)
       return result.delivery
+    },
+
+    alvosDaEntregaDoNpc(npcTokenId) {
+      return session === null ? [] : session.alvosDaEntregaDoNpc(npcTokenId, world())
+    },
+
+    entregarDoNpc(entrega) {
+      if (session === null) return 'Abra a sala: a entrega vai a uma ficha de jogador.'
+      if (deps.applyItems === undefined) return 'Esta mesa não grava itens.'
+      const result = session.entregarDoNpc(entrega, world())
+      if (result.recusa !== undefined) return result.recusa
+      if (result.applyItems === undefined) return 'Não deu para entregar.'
+      deps.applyItems(result.applyItems)
+      // O recorte novo (com o item e a imagem dele) sai antes do aviso: o aviso nunca chega antes do item.
+      broadcastNow()
+      void dispatch(result)
+      return null
+    },
+
+    avisarEntregaDaFicha(aviso) {
+      if (session === null) return
+      const result = session.avisarEntregaDaFicha(aviso, world())
+      if ((result.avisosDaEntrega ?? []).length === 0) return
+      // A ficha já gravou (o funil da aventura): o recorte com o item sai antes do aviso, como no "Entregar item".
+      broadcastNow()
+      void dispatch(result)
     },
 
     proposeTrade(playerId, tokenId, proposta) {

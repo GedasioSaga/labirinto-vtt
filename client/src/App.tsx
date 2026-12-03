@@ -227,6 +227,7 @@ import { framePlace, goToMapObject } from './stores/mapObjectNavigation'
 import { fontesDaBusca, irAoAchado, mandarFichaPara } from './stores/buscaDoMestre'
 import { ligacaoLevarFicha } from './stores/levarFicha'
 import { ligarSalaAoEnvio } from './stores/enviarParaCena'
+import { ligarSalaAEntrega } from './stores/entregaDoNpc'
 import type { ActiveAlarmView } from './components/SceneAlarmControls'
 import { PinsSection } from './components/PinsSection'
 import { pinDirectory, type PinDirectoryEntry } from './lib/pinDirectory'
@@ -1020,6 +1021,11 @@ function App() {
   const hostBridgeRef = useRef<HostBridge | null>(null)
   // "Enviar para cena ›" (clique direito no token): a ficha de jogador viaja pela sala aberta.
   useEffect(() => ligarSalaAoEnvio(() => hostBridgeRef.current), [])
+  // O NPC ENTREGA (N2): o "Entregar item" e o aviso do "Dar a…" da ficha saem pela sala aberta.
+  useEffect(() => {
+    ligarSalaAEntrega(() => hostBridgeRef.current)
+    return () => ligarSalaAEntrega(null)
+  }, [])
   // VISÃO DOS JOGADORES: o anel do editor usa o raio que a sessão aplica a cada ficha; sem sala, nenhum.
   useEffect(() => {
     useVisaoDosJogadoresStore.getState().definirRaiosDaSessao((alvo) => hostBridgeRef.current?.tokenVisionRadii(alvo) ?? NO_OWNER_RADII)

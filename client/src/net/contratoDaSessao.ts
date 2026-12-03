@@ -32,7 +32,7 @@ import type { PonteDaBatalhaDBT } from '../lib/dbt/batalha/ponte'
 import type { SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
-import type { AbaloResult, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, GatherArrival, HeldTokens, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
+import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, EntregaDoNpc, GatherArrival, HeldTokens, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
 
 export interface HostSessionOptions {
   code: string
@@ -611,6 +611,16 @@ export interface HostSession {
   recusarPedidoAoNpc(requestId: string, motivo: string): HostResult
   /** O pedido ao NPC ainda espera o mestre? `false` depois de decidido. */
   isPedidoAoNpcPending(requestId: string): boolean
+  /** O NPC ENTREGA (N2, 02/12): as fichas de jogador encostadas no NPC `npcTokenId`; NPC sumido ou de jogador = nenhuma. */
+  alvosDaEntregaDoNpc(npcTokenId: string, source: HostMapSource): AlvoDaEntrega[]
+  /**
+   * N2: o mestre entrega pelo NPC (da mochila dele, do Acervo ou moedas) à ficha de jogador encostada nele.
+   * Devolve `applyItems` + `avisosDaEntrega` (o "te entregou" ao dono da ficha), ou `recusa` com a frase que o
+   * mestre lê (longe, a batalha, a mochila cheia); com `recusa`, nada muda.
+   */
+  entregarDoNpc(entrega: EntregaDoNpc, source: HostMapSource): HostResult & { recusa?: string }
+  /** N2: o "Dar a…" da ficha do mestre gravou numa ficha de jogador; o aviso ao dono dela (nada a gravar aqui). */
+  avisarEntregaDaFicha(aviso: AvisoDaFichaQueDeu, source: HostMapSource): HostResult
   /**
    * LOJA — "Vender": revalida contra o mundo de AGORA (a banca pode ter sumido,
    * a mercadoria acabado, a ficha saído da cena ou mudado de dono) e devolve

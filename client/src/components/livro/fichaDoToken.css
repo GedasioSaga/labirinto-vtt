@@ -119,3 +119,15 @@
   border: 1px solid var(--lb-gr-filete);
   background: var(--lb-gr-campo);
 }
+
+/* O NPC ENTREGA (N2, 02/12): a mochila e o "Entregar item" um embaixo do outro, no cartão Mochila do token e na
+   ficha do NPC (`inventarioDoMestre` em RpgDialogs.tsx; esta folha entra pelo PropertiesPanel, sempre carregado). */
+.lb-mochila-do-npc {
+  display: grid;
+  gap: 8px;
+}
+
+/* O botão fechado tem a largura do texto, como o "+ Adicionar"; aberto, o formulário ocupa a linha. */
+.lb-mochila-do-npc > .lb-btn {
+  justify-self: start;
+}

@@ -145,7 +145,7 @@ import type { BatalhaDBTPlayerMessage } from './protocoloDaBatalhaDBT'
 import { metrosPorCasa } from '../lib/dbt/batalha/contas'
 import { MOTOR_DRAGON_BALL, motorDoSistema } from '../lib/motores'
 import { tokenHasPass } from '../lib/pinPass'
-import { carriedItemsOf, cleanItemName, mochilaComItemDoAcervo, quantidadeDe, tokenReachesPin, tokensTouch, type ItemChange } from '../lib/items'
+import { carriedItemsOf, cleanItemName, mochilaComItemDoAcervo, quantidadeDe, tokenReachesPin, tokensTouch, type ItemChange, type ItemParaDar } from '../lib/items'
 import { acharItemNoMapa, dropItemChange, fichaAlcancaItem, pegarItemChange, type ItemNoMapa } from '../lib/itemNoMapa'
 import { ehRefDeMidia } from '../lib/midia'
 import { itemAVenda, precoEmMoedas, textoDoPrecoDaBanca } from '../lib/loja'
@@ -330,7 +330,7 @@ import { marcaDaBase, problemaNaMesa, type AutoriaDaMesa, type MarcaDaBase, type
 import { aplicarAjustes, nomeDoJogadorNoHistorico } from '../lib/ajusteDaFicha'
 import { partesDoLivro, type LivroPedirMessage } from './protocoloDoLivro'
 import { MOCHILA_MOTIVO_MAX, parseMochilaPlayerMessage, type MochilaDarMessage, type MochilaLargarMessage, type MochilaPlayerMessage, type MochilaResultadoMessage } from './protocoloDaMochila'
-import { MOTIVO_PADRAO_DA_RECUSA, TROCA_MOTIVO_MAX, parseTrocaPlayerMessage, type EstadoDaTroca, type TrocaPlayerMessage, type TrocaResultadoMessage } from './protocoloDaTroca'
+import { MOTIVO_PADRAO_DA_RECUSA, TROCA_MOTIVO_MAX, parseTrocaPlayerMessage, type EstadoDaTroca, type TrocaEntregueMessage, type TrocaPlayerMessage, type TrocaResultadoMessage } from './protocoloDaTroca'
 import { limiteDeArmas } from '../lib/batalha/leituraDaFicha'
 import { ehRecusa, equiparNaMochila, guardarNaMochila, mochilaComArmaPadrao, mochilaComOPenteDevolvido, recarregarForaDaBatalha, vagaQueSai, type AcervoDaMochila } from '../lib/mochila/armaNaMochila'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
@@ -634,6 +634,35 @@ export interface PedidoAoNpc {
   imagem?: string
   /** Nome da cena, só quando é uma cena de FUNDO. */
   sceneName?: string
+}
+
+/**
+ * O NPC ENTREGA (N2, pedido do dono de 02/12: "Mestre manda pelo NPC"): o que o mestre entrega pelo NPC
+ * `npcTokenId` à ficha de jogador `paraTokenId`, encostada nele na mesma cena. Da mochila do NPC a vaga sai dele;
+ * do Acervo o item nasce novo; as moedas saem da bolsa dele.
+ */
+export interface EntregaDoNpc {
+  npcTokenId: string
+  paraTokenId: string
+  origem: { de: 'mochila'; vagaId: string; quantidade: number } | { de: 'acervo'; item: ItemParaDar; quantidade: number } | { de: 'moedas'; moedas: number }
+}
+
+/** N2: uma ficha de jogador encostada no NPC, a quem o "Entregar item" pode entregar. */
+export interface AlvoDaEntrega {
+  tokenId: string
+  /** A ficha pelo nome do mapa do mestre. */
+  nome: string
+  /** Quem joga com ela ("Bia"; dois donos = "Bia, Caio"). */
+  jogador: string
+}
+
+/** N2: o "Dar a…" da ficha do mestre deu a uma ficha de jogador; o aviso vai ao dono dela, depois de gravado. */
+export interface AvisoDaFichaQueDeu {
+  dePersonagemId: string
+  paraPersonagemId: string
+  /** "Faca", "Barra de Ouro ×2". */
+  oQue: string
+  imagem?: string
 }
 
 /**
@@ -1338,6 +1367,8 @@ export interface HostResult {
   respostaDaMochila?: { clientId: string; msg: MochilaResultadoMessage }
   /** TROCA COM NPC (N1, 02/12): a resposta do pedido ao NPC (`protocoloDaTroca.ts`), só a quem pediu, como a da mochila. */
   respostaDaTroca?: { clientId: string; msg: TrocaResultadoMessage }
+  /** O NPC ENTREGA (N2): "Hector 2 te entregou …" a cada dono da ficha que recebeu; o integrador manda DEPOIS de gravar. */
+  avisosDaEntrega?: { clientId: string; msg: TrocaEntregueMessage }[]
   /** TROCA COM NPC: pedido NOVO que espera o mestre; o integrador põe a linha na caixa "Pedidos". */
   pedidoAoNpc?: PedidoAoNpc
   /** Broadcast com `primeiro` (`PartesDoBroadcast`): as conexões cuja tela ficou para depois, uma tarefa cada. */
@@ -7394,6 +7425,69 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     return 'A sua ficha ao lado dele não tem tantas moedas.'
   }
 
+  /** N2: os jogadores donos da ficha `tokenId` (o "Atribuir" pode dar a mesma ficha a mais de um). */
+  const donosDaFicha = (tokenId: string): string[] => Object.entries(ownership).flatMap(([playerId, ids]) => (ids.includes(tokenId) ? [playerId] : []))
+
+  /** N2: o NPC (ficha de jogador nenhum) e a cena dele, em qualquer cena servida. */
+  const npcNaCena = (npcTokenId: string, world: HostWorld): { scene: HostScene; npc: Token } | null => {
+    if (donosDaFicha(npcTokenId).length > 0) return null
+    for (const scene of allScenes(world)) {
+      const npc = scene.map.tokens.find((t) => t.id === npcTokenId)
+      if (npc !== undefined) return { scene, npc }
+    }
+    return null
+  }
+
+  /** N2: as fichas de jogador ENCOSTADAS no NPC, na cena dele (a régua do dar entre colegas, `tokensTouch`). */
+  const alvosDaEntrega = (scene: HostScene, npc: Token): AlvoDaEntrega[] =>
+    scene.map.tokens.flatMap((t) => {
+      const donos = donosDaFicha(t.id)
+      if (t.id === npc.id || donos.length === 0 || !tokensTouch(t, npc, scene.map.grid)) return []
+      const jogador = donos.flatMap((playerId) => players.get(playerId)?.name ?? []).join(', ')
+      return [{ tokenId: t.id, nome: nomeOuAlguem(t.name), jogador: jogador === '' ? 'Jogador' : jogador }]
+    })
+
+  /**
+   * N2: "Hector 2 te entregou …" a cada dono da ficha `tokenId` que está jogando. `de` = quem entregou, pelo nome
+   * que a mesa mostra ("Nome para os jogadores"; sem nome, "Alguém"); `null` = ninguém no mapa, "Alguém".
+   */
+  const avisosDaEntrega = (tokenId: string, de: Token | null, verbo: TrocaEntregueMessage['verbo'], oQue: string, imagem: string | undefined): { clientId: string; msg: TrocaEntregueMessage }[] => {
+    const quem = de === null ? 'Alguém' : nomeOuAlguem(tokenAsSeenByPlayer(de, false).name)
+    return donosDaFicha(tokenId).flatMap((playerId) => {
+      const clientId = players.get(playerId)?.clientId ?? null
+      if (clientId === null || statusOf(playerId) !== 'playing') return []
+      return [{ clientId, msg: { type: 'troca.entregue' as const, quem, verbo, oQue, ...(imagem !== undefined ? { imagem } : {}) } }]
+    })
+  }
+
+  /**
+   * N2: a mudança do que o NPC entrega à ficha `para`. Da mochila, pelo `passarDaMochila` (o mesmo dar entre
+   * fichas, com a regra da batalha); do Acervo, nasce na mochila dele (a mesma regra da batalha, nada sai do NPC);
+   * moedas, pela régua do "Pagar a…". Devolve a mudança e o que foi, ou a frase da recusa (que o mestre lê).
+   */
+  function mudancaDaEntrega(npc: Token, para: Token, origem: EntregaDoNpc['origem']): { change: ItemChange; verbo: TrocaEntregueMessage['verbo']; oQue: string; imagem?: string } | string {
+    if (origem.de === 'mochila') {
+      const passado = passarDaMochila(npc, para, para.name, origem.vagaId, origem.quantidade, options.acervoDaMochila?.() ?? ACERVO_DA_VAGA)
+      return typeof passado === 'string' ? passado : { ...passado, verbo: 'entregou' }
+    }
+    if (origem.de === 'moedas') {
+      const change = payCoinsChange(npc, para, origem.moedas)
+      return change === null ? `${nomeOuAlguem(npc.name)} não tem ${moedasLabel(origem.moedas)} para entregar.` : { change, verbo: 'pagou', oQue: moedasLabel(origem.moedas) }
+    }
+    if (npc.characterId !== null && para.characterId !== null) {
+      const naLuta = options.motivoDoDarNaLuta?.(npc.characterId, para.characterId) ?? null
+      if (naLuta !== null) return naLuta
+    }
+    const nome = cleanItemName(origem.item.nome)
+    const recebeu = mochilaComItemDoAcervo(carriedItemsOf(para), origem.item, origem.quantidade, randomId())
+    if (recebeu === null) return 'O item precisa de um nome.'
+    if (recebeu.entraram < 1) return `A mochila de ${nomeOuAlguem(para.name)} não cabe mais ${nome}.`
+    const imagem = recebeu.mochila.find((vaga) => vaga.id === recebeu.vagaId)?.imagem
+    const oQue = recebeu.entraram > 1 ? `${nome} ×${recebeu.entraram}` : nome
+    const change: ItemChange = { mochilas: [{ tokenId: para.id, mochila: recebeu.mochila }] }
+    return typeof imagem === 'string' ? { change, verbo: 'entregou', oQue, imagem } : { change, verbo: 'entregou', oQue }
+  }
+
   /** Quantos pedidos ao NPC um jogador pode ter esperando o mestre ao mesmo tempo. */
   const PEDIDOS_AO_NPC_MAX = 3
 
@@ -10660,6 +10754,38 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     isPedidoAoNpcPending(requestId) {
       return pedidosAoNpc.has(requestId)
+    },
+
+    alvosDaEntregaDoNpc(npcTokenId, source) {
+      const achado = npcNaCena(npcTokenId, toWorld(source))
+      return achado === null ? [] : alvosDaEntrega(achado.scene, achado.npc)
+    },
+
+    entregarDoNpc(entrega, source) {
+      const world = toWorld(source)
+      const achado = npcNaCena(entrega.npcTokenId, world)
+      if (achado === null) return { outbound: [], recusa: 'Este token já não é um NPC no mapa.' }
+      const { scene, npc } = achado
+      const para = scene.map.tokens.find((t) => t.id === entrega.paraTokenId)
+      if (para === undefined || !alvosDaEntrega(scene, npc).some((alvo) => alvo.tokenId === para.id)) {
+        return { outbound: [], recusa: `Encoste a ficha do jogador em ${nomeOuAlguem(npc.name)} para entregar.` }
+      }
+      const feito = mudancaDaEntrega(npc, para, entrega.origem)
+      if (typeof feito === 'string') return { outbound: [], recusa: feito }
+      return {
+        outbound: [],
+        applyItems: { ...backgroundSceneId(scene, world), ...feito.change },
+        avisosDaEntrega: avisosDaEntrega(para.id, npc, feito.verbo, feito.oQue, feito.imagem),
+      }
+    },
+
+    avisarEntregaDaFicha(aviso, source) {
+      const cenas = allScenes(toWorld(source))
+      const de = cenas.flatMap((scene) => scene.map.tokens).find((t) => t.characterId === aviso.dePersonagemId) ?? null
+      const fichas = cenas.flatMap((scene) => scene.map.tokens).filter((t) => t.characterId === aviso.paraPersonagemId)
+      // A mesma ficha em duas cenas, ou dois tokens do mesmo personagem: um aviso só por conexão.
+      const porConexao = new Map(fichas.flatMap((t) => avisosDaEntrega(t.id, de, 'entregou', aviso.oQue, aviso.imagem)).map((envio) => [envio.clientId, envio]))
+      return { outbound: [], avisosDaEntrega: [...porConexao.values()] }
     },
 
     approvePurchase(requestId, source) {

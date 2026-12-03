@@ -155,6 +155,8 @@ const DESENHOS = {
   esq: caminho('M15 6l-6 6 6 6'),
   /* Ficha do token (fatia 9): Condições e os cartões de Comportamento. */
   estrela: caminho('M12 4l2.3 4.9 5.2.6-3.9 3.6 1.1 5.2L12 15.7l-4.7 2.6 1.1-5.2-3.9-3.6 5.2-.6z'),
+  // A mochila do NPC (N2, 02/12): alça, corpo e o bolso da frente.
+  mochila: caminho('M9 6.5V5a3 3 0 0 1 6 0v1.5 M6 7.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V20H6z M9 12.5h6v3.5H9z'),
   elo: caminho('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
   carroca: (
     <>

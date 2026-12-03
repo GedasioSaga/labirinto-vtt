@@ -337,8 +337,9 @@ export function PlayerInventory({ characters, onGive, onPay, onAcender, onPedir,
   const avisoAoAbrir = useRef(notice?.id ?? null)
   useEffect(() => {
     if (notice === undefined || notice.id === avisoAoAbrir.current) return
-    if (notice.phase !== 'npc_aceito' && notice.phase !== 'npc_recusado') return
-    setOutcome({ tone: notice.phase === 'npc_aceito' ? 'ok' : 'erro', text: itemNoticeText(notice) })
+    // N2: o que o NPC entregou ("Hector 2 te entregou …") também, pelo mesmo motivo.
+    if (notice.phase !== 'npc_aceito' && notice.phase !== 'npc_recusado' && notice.phase !== 'npc_entregou') return
+    setOutcome({ tone: notice.phase === 'npc_recusado' ? 'erro' : 'ok', text: itemNoticeText(notice) })
   }, [notice])
 
   // Nem resposta nem mapa novo: a espera acaba com aviso. O pedido da mochila tem o teto da conexão.

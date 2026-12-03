@@ -2,6 +2,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import type { CarriedItem, Token } from '../../types/map'
 import type { TokenCarryWiring } from '../../lib/party'
 import { isEditableTarget } from '../../lib/keymap'
+import { carriedItemsOf } from '../../lib/items'
+import { moedasDe, moedasLabel } from '../../lib/troca'
+import { EntregarItemDoNpc } from '../EntregarItemDoNpc'
+import { InventarioDaFicha } from '../InventarioDaFicha'
 import { pisoDe } from '../../lib/pisos'
 import { readTokenPatrol } from '../../lib/npcPatrol'
 import { readTokenWatch, WATCH_DIRECTIONS } from '../../lib/npcWatch'
@@ -165,6 +169,12 @@ function resumoDasLuzes(luzes: TokenLightsControlsProps['lights'], itens: readon
   return dosItens === null ? dasLuzes : `${dasLuzes} · ${dosItens}`
 }
 
+/** "2 itens · 9 moedas", "Vazia". */
+function resumoDaMochila(itens: readonly CarriedItem[], moedas: number): string {
+  const partes = [...(itens.length > 0 ? [plural(itens.length, 'item', 'itens')] : []), ...(moedas > 0 ? [moedasLabel(moedas)] : [])]
+  return partes.length === 0 ? 'Vazia' : partes.join(' · ')
+}
+
 /** Os cartões na ordem do protótipo; os que dependem de uma ligação do App só entram com ela. */
 function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
   const { token } = props
@@ -227,6 +237,27 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       resumo: token.rotina === undefined ? 'Sem rotina' : 'Pelo estado do mundo',
       ligado: token.rotina !== undefined,
       corpo: props.rotinaDaFicha,
+    })
+  }
+  // O NPC ENTREGA (N2, 02/12): a mochila do NPC (com ficha, a da cópia; sem ficha, `Token.mochila`) e o "Entregar item".
+  // Mostra no token que não é de jogador (a marca "Ficha de jogador" ou a ficha ligada do tipo Jogador ficam de fora).
+  const tipoDaFicha = token.characterId === null ? undefined : personagensAtivos(useAdventureStore.getState()).find((personagem) => personagem.id === token.characterId)?.tipo
+  if (token.playerCharacter !== true && tipoDaFicha !== 'jogador') {
+    const itens = carriedItemsOf(token)
+    const moedas = moedasDe(token)
+    cartoes.push({
+      id: 'mochila',
+      rotulo: 'Mochila',
+      icone: 'mochila',
+      resumo: resumoDaMochila(itens, moedas),
+      ligado: itens.length > 0 || moedas > 0,
+      corpo: (
+        <div className="lb-mochila-do-npc">
+          <InventarioDaFicha itens={itens} vazio={`Nada com ${token.name.trim() || 'o NPC'}. Entregue do Acervo, ou dê pela ficha.`} />
+          {moedas > 0 && <p className="lb-ficha__vazio">{moedasLabel(moedas)}</p>}
+          <EntregarItemDoNpc npcTokenId={token.id} npcNome={token.name.trim() || 'O NPC'} mochila={itens} moedas={moedas} />
+        </div>
+      ),
     })
   }
   const luzes = props.tokenLights.lights

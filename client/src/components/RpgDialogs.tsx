@@ -19,6 +19,8 @@ import { fichaComMochila } from '../lib/mochila/juncao'
 import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
 import { moedasDe } from '../lib/troca'
 import { MochilaDoMestre, type DarAAliado } from './MochilaDoMestre'
+import { EntregarItemDoNpc } from './EntregarItemDoNpc'
+import { ponteDaEntrega } from '../stores/entregaDoNpc'
 import { alvosDoDar } from '../lib/mochila/alvosDoDar'
 import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import { ehRecusa, mochilaComBalasDeVolta, mochilaComOPenteDevolvido, mochilaDesfeita, vagaQueSai } from '../lib/mochila/armaNaMochila'
@@ -391,6 +393,11 @@ function darAAliadoDe(personagemId: string): DarAAliado {
     // E6b: na batalha, a linha do registro; a munição recebida recarrega o pente vazio de quem recebeu.
     useBatalhaStore.getState().recebeuNaLuta({ personagemIds: [para.id] }, { tipo: 'mestre' }, `${de.nome} deu ${quantosForam} a ${para.nome}`)
     useToastStore.getState().push('info', `${de.nome} deu ${quantosForam} a ${para.nome}.${balas}`, undefined, { actions: [{ label: 'Desfazer', run: () => void desfazer() }] })
+    // N2 (02/12): à ficha de jogador, o mesmo aviso do "Entregar item" ("Hector 2 te entregou Faca"), pela sala aberta.
+    if (para.tipo === 'jogador') {
+      const oQue = passado.entraram > 1 ? `${vaga.nome} ×${passado.entraram}` : vaga.nome
+      ponteDaEntrega()?.avisarEntregaDaFicha({ dePersonagemId: de.id, paraPersonagemId: para.id, oQue, ...(typeof vaga.imagem === 'string' ? { imagem: vaga.imagem } : {}) })
+    }
     return { ok: true }
   }
   return { alvos, dar }
@@ -499,7 +506,11 @@ function inventarioDoMestre(
     return null
   }
   if (aplicarItens === undefined) return { inventario: <InventarioDaFicha itens={itens} vazio={`Nada com ${dono}. Dê um item pelo acervo de itens.`} />, ...doBoneco }
-  const inventario = (
+  // N2 (02/12): na ficha do NPC com token no mapa, o "Entregar item" à ficha de jogador encostada nele.
+  // A bolsa é a da mesma dona da mochila mostrada (a ficha depois da migração, senão o boneco).
+  const moedas = mochilaNaFicha ? moedasDe(personagem) : moedasDe(token)
+  const entregar = personagem.tipo === 'jogador' ? null : <EntregarItemDoNpc npcTokenId={token.id} npcNome={dono} mochila={itens} moedas={moedas} />
+  const grade = (
     <MochilaDoMestre
       itens={itens}
       dono={dono}
@@ -544,6 +555,16 @@ function inventarioDoMestre(
       )}
     />
   )
+  // Com o "Entregar item", a grade e ele um embaixo do outro com folga (a mesma regra do cartão Mochila do token).
+  const inventario =
+    entregar === null ? (
+      grade
+    ) : (
+      <div className="lb-mochila-do-npc">
+        {grade}
+        {entregar}
+      </div>
+    )
   // O cartão da arma equipada grava pelo mesmo caminho da grade (a ficha, ou o boneco dono antes da migração).
   const pente = acoesDoPenteDoMestre({ dono, gravar, mochilaDeAgora }, ficha)
   return { inventario, pente, ...doBoneco }

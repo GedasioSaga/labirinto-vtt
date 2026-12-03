@@ -1,4 +1,5 @@
 import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
+import { ehRefDeMidia } from '../lib/midia'
 
 /**
  * TROCA COM NPC (pedido do dono de 02/12/2026; docs/design/itens-rework/PLANO.md, "Troca com NPC e fim do
@@ -108,4 +109,32 @@ export function parseTrocaResultado(value: unknown): TrocaResultadoMessage | nul
   const quem = textoCortado(value.quem, TROCA_TEXTO_MAX)
   const motivo = estado === 'recusado' || estado === 'invalido' ? textoCortado(value.motivo, TROCA_MOTIVO_MAX) : undefined
   return { type: 'troca.resultado', reqId: value.reqId, estado, ...(oQue !== undefined ? { oQue } : {}), ...(quem !== undefined ? { quem } : {}), ...(motivo !== undefined ? { motivo } : {}) }
+}
+
+/**
+ * O NPC ENTREGA (N2, pedido do dono de 02/12, item 2: "a mecânica de npc entregar item"; resposta dele: "Mestre
+ * manda pelo NPC"). O mestre entrega, pelo cartão do token ou pela ficha do NPC, um item da mochila do NPC, um do
+ * Acervo ou moedas a uma ficha de jogador ENCOSTADA; e o "Dar a…" da ficha do mestre a uma ficha de jogador. O
+ * aviso vai só ao dono da ficha que recebeu, DEPOIS de o item estar na mochila dele: "Hector 2 te entregou Barra de
+ * Ouro ×2", "Hector 2 te pagou 3 moedas". `quem` = o NPC como o jogador o vê ("Alguém" sem nome público); `imagem`
+ * = a referência de mídia do item, para a miniatura (ausente = as iniciais). Mora aqui porque o verbo do
+ * `item.given` de `protocol.ts` é só 'deu' | 'pagou', entre colegas. Aditiva: jogador antigo ignora.
+ */
+export interface TrocaEntregueMessage {
+  type: 'troca.entregue'
+  quem: string
+  verbo: 'entregou' | 'pagou'
+  /** "Barra de Ouro", "Barra de Ouro ×2" ou "3 moedas". */
+  oQue: string
+  imagem?: string
+}
+
+/** O aviso do NPC que entregou, como o jogador o lê; fora de forma, `null` (sem aviso). Textos aparados e cortados. */
+export function parseTrocaEntregue(value: unknown): TrocaEntregueMessage | null {
+  if (!isRecord(value) || value.type !== 'troca.entregue') return null
+  if (value.verbo !== 'entregou' && value.verbo !== 'pagou') return null
+  const quem = textoCortado(value.quem, TROCA_TEXTO_MAX)
+  const oQue = textoCortado(value.oQue, TROCA_TEXTO_MAX)
+  if (quem === undefined || oQue === undefined) return null
+  return { type: 'troca.entregue', quem, verbo: value.verbo, oQue, ...(ehRefDeMidia(value.imagem) ? { imagem: value.imagem } : {}) }
 }

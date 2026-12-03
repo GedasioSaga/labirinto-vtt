@@ -67,3 +67,17 @@
   gap: 4px;
   margin: 2px 0;
 }
+
+/*
+ * O desenho do item na moldura (N2, 02/12): o aviso "Hector 2 te entregou …" do jogador mostra o item como a grade
+ * do Comigo (`player/DesenhoDoItem.tsx`): a imagem ocupa a moldura (a regra do `> img` acima); o glifo, no tom.
+ */
+.lb-miniatura > svg.lb-miniatura__desenho {
+  width: 72%;
+  height: 72%;
+  color: var(--lb-miniatura-tom);
+}
+
+.lb-miniatura:has(> svg.lb-miniatura__desenho) {
+  background: var(--lb-miniatura-fundo);
+}

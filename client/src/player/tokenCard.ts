@@ -57,13 +57,13 @@ export function findTappedOtherToken(
 
 /**
  * "Dar item" no cartão, com o que esta tela já sabe — a mesma régua do
- * `item.give` no host: só ficha de COLEGA (`partyTokens`; NPC é do mestre) e
- * só das fichas dele ENCOSTADAS nela. Os itens são os dessas fichas: o host
+ * `item.give` no host: a ficha de um colega ou um NPC (desde a N1, 02/12, com
+ * o "Aceitar" do mestre), e só das fichas dele ENCOSTADAS nela. Os itens são os dessas fichas: o host
  * recusaria (`far`) item de uma ficha dele que está longe.
  */
 export type GiveChoice = { kind: 'ready'; items: CarriedItem[] } | { kind: 'empty' } | { kind: 'far' } | { kind: 'npc' }
 
-export function giveChoiceFor(map: MapData, ownTokens: readonly string[], partyTokens: readonly string[], targetId: string): GiveChoice {
+export function giveChoiceFor(map: MapData, ownTokens: readonly string[], targetId: string): GiveChoice {
   const target = map.tokens.find((t) => t.id === targetId)
   // N1 da troca com NPC (02/12): o NPC também recebe, com o "Aceitar" do mestre (a conexão manda `troca.dar`).
   if (target === undefined || ownTokens.includes(targetId)) return { kind: 'npc' }

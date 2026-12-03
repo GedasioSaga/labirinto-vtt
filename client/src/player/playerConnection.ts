@@ -61,7 +61,7 @@ import {
 } from '../net/protocoloDoPersonagem'
 import { mensagensDoSalvar } from '../net/edicaoDoPersonagem'
 import { parseMochilaResultado, PEDIDO_DA_MOCHILA_ESPERA_MS, type MochilaPlayerMessage, type PedidoDaMochila } from '../net/protocoloDaMochila'
-import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
+import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado, type PedidoDeTroca, type TrocaPlayerMessage } from '../net/protocoloDaTroca'
 import type { Ajuste } from '../lib/ajusteDaFicha'
 import { lerPacoteDoLivro, parseLivroParte, parseLivroRecusa, receberParte, type ChegadaDoLivro, type LivroPedirMessage } from '../net/protocoloDoLivro'
 import type { ResumoDoLivro } from '../lib/livroDeRegras'
@@ -1319,6 +1319,12 @@ export type ItemNotice =
   | { id: number; phase: 'npc_aceito'; oQue: string; quem: string }
   | { id: number; phase: 'npc_recusado'; motivo: string }
   | { id: number; phase: 'npc_invalido'; motivo: string }
+  /**
+   * O NPC ENTREGA (N2, 02/12; `troca.entregue`): o mestre entregou, pelo NPC `quem`, um item ou moedas a uma ficha
+   * dele: "Hector 2 te entregou Barra de Ouro". `imagem`: a referência de mídia do item, para a miniatura (como o
+   * `taken`); ausente = as iniciais.
+   */
+  | { id: number; phase: 'npc_entregou'; quem: string; verbo: 'entregou' | 'pagou'; oQue: string; imagem?: string }
 
 /**
  * MOEDAS E TROCA: `open` espera a resposta dele; `answered` e `countered`
@@ -6030,6 +6036,15 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
           pedidosDaTroca.delete(resultado.reqId)
           responder(resultado.estado === 'aguarda' ? null : motivo)
         }
+        return
+      }
+      case 'troca.entregue': {
+        // N2: "Hector 2 te entregou …", no lugar do aviso do item pego (com a miniatura).
+        const entregue = parseTrocaEntregue(data)
+        if (entregue === null || state.status !== 'playing') return
+        const espera = state.item?.phase === 'sent' || state.item?.phase === 'npc_pedido' ? state.item : undefined
+        const { type: _tipo, ...aviso } = entregue
+        showItemNotice({ id: nextNoticeId++, phase: 'npc_entregou', ...aviso }, espera)
         return
       }
       case 'item.give.rejected': {
