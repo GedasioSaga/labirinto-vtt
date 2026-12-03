@@ -13,6 +13,11 @@ import { CARIMBOS_NOVOS, PALETA_DOS_NOVOS } from './novos'
 
 const TODOS = [...CARIMBOS_EMBUTIDOS, ...CARIMBOS_NOVOS]
 const PALETA_DE_TODOS = [...PALETA_DOS_EMBUTIDOS, ...PALETA_DOS_NOVOS]
+/**
+ * Prazo próprio dos oito giros: os 5 s são o padrão do vitest, não um teto de desempenho. A Árvore morta passou dele
+ * na suíte e também sozinha (5333 ms, F3 do bloco 12, 03/12/2026, com a máquina ocupada por outro build).
+ */
+const PRAZO_DOS_OITO_GIROS_MS = 15_000
 
 /** Saturação HSL de 0 a 1. */
 function saturacao([r, g, b]: Rgb): number {
@@ -224,7 +229,7 @@ describe('biblioteca de carimbos', () => {
       }
       // Os oito giros não saem iguais (a mata não fica de árvores clonadas).
       expect(new Set(desenhos).size).toBeGreaterThanOrEqual(4)
-    })
+    }, PRAZO_DOS_OITO_GIROS_MS)
   }
 
   it('a luz não gira: a face mais clara da pedra fica sempre do lado de cima à esquerda', () => {

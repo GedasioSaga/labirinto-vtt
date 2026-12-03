@@ -9,6 +9,13 @@ import { TEXTURAS_EMBUTIDAS } from './embutidas'
 import { LADO_DO_LADRILHO, pixelsDoLadrilho } from './ladrilhos'
 import { cristas, fbm, hash, mod, valor, vizinhos } from './ruido'
 
+/**
+ * Prazo próprio de cada ladrilho: os 5 s são o padrão do vitest, não um teto de desempenho. O terra-rachada e o
+ * chao-de-mina passaram dele na suíte, e o terra-rachada também sozinho (5772 ms, F3 do bloco 12, 03/12/2026, com a
+ * máquina ocupada por outro build).
+ */
+const PRAZO_DO_LADRILHO_MS = 15_000
+
 const HASH_ANTES_DA_F5: Record<string, string> = {
   areia: '07860dc67fbed4981f80f7100191c2f2ac0a1c66c1ef6a44217bdbd7ea00768b',
   duna: 'd633a6305ccff8b087115735118bfd62a283548410323a09fa31cbef43937e2b',
@@ -121,7 +128,7 @@ describe('texturas embutidas: os mesmos bytes de antes da F5', () => {
     it(`${textura.id}: hash dos pixels igual`, async () => {
       const pixels = pixelsDoLadrilho(textura.cor, textura.lado ?? LADO_DO_LADRILHO)
       expect(await sha256(pixels)).toBe(HASH_ANTES_DA_F5[textura.id])
-    })
+    }, PRAZO_DO_LADRILHO_MS)
   }
 })
 

@@ -18,6 +18,12 @@ const PRAZO_MINUTOS = 30
 const RECADO = 'Menino voltou ao mestre: o acordo acabou.'
 /** Intervalo do ping do aparelho vivo no teste (bem abaixo de `HOST_STALE_AFTER_MS`). */
 const PING_MS = 1_000
+/**
+ * Prazo próprio do "um dia inteiro": avançar 24 h com o ping de 1 s anda 86 400 voltas do relógio falso. Os 5 s são o
+ * padrão do vitest, não um teto de desempenho: sozinho leva 2,6 s, e na suíte passou deles (5007 ms, F3 do bloco 12,
+ * 03/12/2026, com a máquina carregada).
+ */
+const PRAZO_DO_DIA_INTEIRO_MS = 15_000
 
 function ficha(id: string, name: string, x: number, extra: Partial<Token> = {}): Token {
   return { id, characterId: null, name, x, y: 100, size: 1, image: null, ...extra }
@@ -134,5 +140,5 @@ describe('hostBridge: o ajudante volta sozinho no fim do prazo', () => {
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTO)
     expect(t.recadosPara('c1')).toEqual([])
     expect(t.fichasDe('Duda')).toEqual(['tiziu'])
-  })
+  }, PRAZO_DO_DIA_INTEIRO_MS)
 })

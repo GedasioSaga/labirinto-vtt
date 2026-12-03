@@ -121,6 +121,13 @@ function leitorDeMentira(arquivos: Record<string, string>): Leitor {
   return (caminho) => (Object.hasOwn(arquivos, caminho) ? arquivos[caminho] : null)
 }
 
+/**
+ * Prazo próprio da caminhada pelo disco: os 5 s são o padrão do vitest, não um teto de desempenho. O grafo do jogador
+ * cresce com o app e a caminhada passou deles na suíte (11,2 s) e também sozinha (7,2 s; 9,1 s com prazo folgado),
+ * na F3 do bloco 12, 03/12/2026, com a máquina ocupada por outros programas do dono.
+ */
+const PRAZO_DA_CAMINHADA_MS = 30_000
+
 describe('a folha do jogador não leva o grimório do mestre', () => {
   it('nenhum módulo alcançado a partir de player/boot.tsx mora em components/grimorio/', async () => {
     const { ler, entrada } = await leitorDoDisco()
@@ -132,7 +139,7 @@ describe('a folha do jogador não leva o grimório do mestre', () => {
       percurso.proibidos.map((cadeia) => cadeia.map((caminho) => caminho.slice(caminho.indexOf('/src/') + 1)).join(' → ')),
       'o grimório entrou no bundle do jogador por este caminho',
     ).toEqual([])
-  })
+  }, PRAZO_DA_CAMINHADA_MS)
 
   describe('a régua morde (grafo de mentira)', () => {
     const ENTRADA = '/c/src/player/boot.tsx'
