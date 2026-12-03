@@ -3894,13 +3894,32 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       botão "Ficha" é de `9d2491324` e a faixa da porta de `2be5f53a7`, os dois antes do bloco; o bloco só tirou a aba
       Caderno e o CSS dela (Q1). A 1280x800 passa. **Dono `programador-frontend`, trilha Tela**, depois do resto: o dono
       mandou parar os testes de celular por enquanto (24/10, foco só no PC); o 768x1024 é o primeiro a olhar.
+      **`:541` (hoje `:510`) FEITO na T1 (03/12, trilha Tela, `9f5b62f2e`):** a barra de pílulas, com "DOCS" e "Ficha",
+      media ~547 px, e a coluna do painel tem a largura dela (`--pp-bar-w`). Decisão do Claude: entre 700 e 899 px, e
+      deitado até 899, "Minha ficha", "Inventário", "DOCS" e "Ficha" ficam só com o ícone, num alvo quadrado, como na
+      barra da batalha (~284 px); o nome fica no botão para o leitor de tela (com `scale(0)`, para a caixa do texto não
+      sair do quadrado, que o spec confere) e as teclas I e D seguem. Celular em pé (a faixa de couro) igual. Spec
+      intocado: os dois verdes; o arquivo inteiro deu 24 passaram, 2 pulados, 5 vermelhos. **Ficou, dono
+      `programador-frontend`, trilha Tela, prioridade baixa (foco só no PC): os 5 da porta trancada (`:716`, hoje
+      `:694`)**, em 568x320 (com e sem alarme), 667x375, 844x390 com alarme e 320x568: a faixa da porta, ao crescer
+      (o campo "Pedir ao mestre" da J3 aberto dentro dela, 219 a 269 px de alto), passa por cima da "escada" e do
+      "Espiar pela porta" (a 568x320 também da barra). As ações do lugar param acima de `--pp-faixa-da-porta`, que é a
+      altura fixa da faixa de duas linhas, e não a de agora. Recorte: medir a faixa (ResizeObserver) e pôr a altura
+      real em `--pp-faixa-da-porta`, ou o campo do pedido abrir como folha que tira as ações do lugar enquanto está
+      aberto; spec intocado. Não comecei.
     - **(c) `task-jornada-danca.spec.ts`, os 4 casos (a) a (d)** no mesmo passo, `mestreAbrePino` (`:346`, "tocar o pino
       de minigame com Selecionar não abriu a 'Dança ao vivo'"): é o (1) do "Ficou" da Q2, agora visto nos 4. Nenhum commit
       do bloco mexeu na seleção do mestre (`PixiCanvas.tsx`, `mapStore.ts`); o do bloco no spec (`0cf76308d`) só troca o
-      texto. **Dono `programador-frontend`, trilha Tela**, com o recorte da Q2.
+      texto. **Dono `programador-frontend`, trilha Tela**, com o recorte da Q2. **FEITO na T1 (03/12, trilha Tela,
+      `10280d69d`):** era o spec. A régua `naTelaDoMestre` refazia o enquadramento de abertura no canvas INTEIRO, e desde
+      `3f4b8d251` (12/11) o editor enquadra só a parte que os painéis deixam livre (`freeArea`): o clique caía fora do
+      pino. Agora ela lê a câmera que o canvas publica (`data-camera`, como `lab-l7-muralha-no-mapa-da-aventura`); a
+      seleção do mestre não mudou. "4 passed" (4,2 min, Edge, vite sem HMR na 1481), o que também mostra na tela a frase
+      nova da Dança (`0cf76308d`, caso (b)).
     - **(d) `lab-caixa-de-musica-revisao.spec.ts:37`** ("Expected pattern: /^Passo 2, / Received: "Passo 1, Dó""): o
       foco é lido logo depois da seta, sem esperar; verde sozinha. **Dono `programador-frontend`, trilha Tela
-      (puzzles):** ler o foco com `expect.poll` no `:37` e nas setas seguintes.
+      (puzzles):** ler o foco com `expect.poll` no `:37` e nas setas seguintes. **FEITO na T1 (03/12, trilha Tela,
+      `51cfeb71a`):** `expect.poll` depois de cada seta (direita, cima, End, Home); `--repeat-each=5`: "40 passed".
     (4) O guarda `lutaAutomatica.igual`: "3 passed" (100,7 s); nenhum hash mudou além dos dois novos da B10c
     (`403e7a584`, com o porquê). (5) Os 62 PNG de prova que as jornadas reescreveram voltaram ao HEAD (`git restore` só
     deles); o vite da 1468 caiu, `node_modules/.vite-1468` e `client/vite.f3-semhmr.config.ts` (da F3 anterior) foram
