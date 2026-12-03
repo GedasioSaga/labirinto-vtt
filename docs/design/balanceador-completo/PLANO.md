@@ -755,7 +755,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - **Sobras do fechamento 2 (30/11; fonte: o retorno do G2 no workflow do fechamento, commits 6e0129a7 e c1b24782, e o
   do G1).** O G2 fechou os 5 testes vermelhos sem dono (`coisaERegra` 2, `gruposDaBiblioteca` 2,
   `FichaDePersonagemDialog:176`: 95fe3d74, e9fc4146, e1d7e8e2) e os 3 bugs de 28/11 (o golpe Híbrido sem teto de alvos e
-  as armas convertidas com Alvos 1 em 6e0129a7; o jogador que não marcava a Arma padrão em c1b24782). O que ficou:
+  as armas convertidas com Alvos 1 em 6e0129a7; o jogador que não marcava a Arma padrão em c1b24782). **Nota de 03/12:
+  os vermelhos de itens que a F2 do laboratório mandou para cá (grupo (d): `party.itens` 4, `inventario.acervo` 1,
+  `imagemDoItem` 1) foram FEITOS na N3 da trilha Itens (`ff4568f57`, teste velho; `docs/design/itens-rework/PLANO.md`
+  §5): saem da B5.** O que ficou:
   - **Arma convertida antes do 6e0129a7 continua com Alvos 1 no Acervo.** A conversão só roda uma vez; o dado salvo não
     foi reescrito, porque o mestre pode ter posto 1 de propósito. Decisão do Claude (30/11, o dono não responde
     perguntas; desfazível): um reparo de uma vez só, só nos itens que ainda têm a linha "Confira" da conversão não

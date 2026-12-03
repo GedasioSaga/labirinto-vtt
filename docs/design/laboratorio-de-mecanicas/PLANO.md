@@ -3545,7 +3545,10 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       `vendaDaLoja` 1, `visaoDeTeste.pedidos` 1): já estavam na lista de 30/11. Dono `programador-frontend`, aqui na L11;
       não é mecânica nem barato (o pedido "Quero" não chega ao mestre e a mercadoria perde campos na leitura).
     - **(d) itens: `party.itens` 4, `inventario.acervo` 1, `imagemDoItem` 1** (lista de 30/11): seguem na B5 do plano do
-      balanceador ("Sobras do fechamento 2"), como o destino de 30/11 manda.
+      balanceador ("Sobras do fechamento 2"), como o destino de 30/11 manda. **FEITOS na N3 da trilha Itens (03/12,
+      `ff4568f57`; o destino passou da B5 para a N3, `docs/design/itens-rework/PLANO.md` §5):** os 6 eram teste velho,
+      código certo pelo plano dos itens (o devolvido ao chão é a estrela desde `b4e57a07c`; uma vaga do Acervo por vaga
+      da grade desde a E5a `92dddb9e3`; a imagem do item vai até 2 MB, `043052451`); "Tests 16 passed".
     - **(e) `mapFile.camadas` 2** (o round-trip dos mapas de antes não sai igual; lista de 30/11, `mapFile.*`) e **(f)
       `main.revelacaoSobreOCartao` 1 e `hudSemColisao` 1** (lista de 30/11, `player/main.*`): dono `programador-frontend`,
       aqui. O (e) roda em todo N1 (`sempreNoN1`): é o primeiro a olhar.
