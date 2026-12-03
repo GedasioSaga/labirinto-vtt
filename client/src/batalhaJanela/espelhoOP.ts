@@ -373,7 +373,9 @@ function contraNoEspelho(mesa: MesaDaCena, turnos: TurnosDaCena): ContraNoEspelh
     desde: contraVistoEm.get(contra.golpeId) ?? null,
     golpes: comMenu ? golpesDoContra(mesa, turnos, carta).map((golpe) => golpeNoEspelho(golpe, alvos)) : [],
     alvos: alvosNoEspelho(alvos),
-    alvoSugerido: contra.atacanteTokenId,
+    // L7e: o ataque de oportunidade sugere quem fugiu (ou chegou) de perto, como o menu da vez. O "age fora da vez" de um
+    // gatilho guarda o próprio dono em `atacanteTokenId`: sem isto, a Mesa abria com ele marcado e o golpe saía nele mesmo.
+    alvoSugerido: contra.oportunidade ?? (contra.atacanteTokenId === contra.tokenId ? null : contra.atacanteTokenId),
   }
 }
 
