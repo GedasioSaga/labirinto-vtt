@@ -101,17 +101,17 @@ describe('giveChoiceFor ("Entregar item" no cartão, a mesma régua do item.give
   // N1 da troca com NPC (pedido do dono de 02/12, revoga a "decisão 2"): o NPC encostado recebe, com o "Aceitar" do mestre.
   it('NPC encostado recebe como o colega (o mestre aprova depois); ficha que sumiu não', () => {
     const tokens = [ficha('eu', 100, 100, { mochila: [POCAO] }), ficha('npc', 150, 100)]
-    expect(giveChoiceFor(mapa(tokens), ['eu'], [], 'npc')).toEqual({ kind: 'ready', items: [POCAO] })
-    expect(giveChoiceFor(mapa(tokens), ['eu'], [], 'sumiu')).toEqual({ kind: 'npc' })
+    expect(giveChoiceFor(mapa(tokens), ['eu'], 'npc')).toEqual({ kind: 'ready', items: [POCAO] })
+    expect(giveChoiceFor(mapa(tokens), ['eu'], 'sumiu')).toEqual({ kind: 'npc' })
   })
 
   it('colega longe: "chegue perto"; encostado sem item: mochila vazia; encostado com item: os itens da ficha encostada', () => {
     const longe = [ficha('eu', 100, 100, { mochila: [POCAO] }), ficha('bia', 400, 400)]
-    expect(giveChoiceFor(mapa(longe), ['eu'], ['bia'], 'bia')).toEqual({ kind: 'far' })
+    expect(giveChoiceFor(mapa(longe), ['eu'], 'bia')).toEqual({ kind: 'far' })
     const vazia = [ficha('eu', 100, 100), ficha('bia', 150, 100)]
-    expect(giveChoiceFor(mapa(vazia), ['eu'], ['bia'], 'bia')).toEqual({ kind: 'empty' })
+    expect(giveChoiceFor(mapa(vazia), ['eu'], 'bia')).toEqual({ kind: 'empty' })
     // A ficha dele LONGE da Bia não entra: o host recusaria o item dela com "far".
     const duas = [ficha('eu', 100, 100, { mochila: [POCAO] }), ficha('eu2', 450, 450, { mochila: [{ id: 'faca', nome: 'Faca' }] }), ficha('bia', 150, 100)]
-    expect(giveChoiceFor(mapa(duas), ['eu', 'eu2'], ['bia'], 'bia')).toEqual({ kind: 'ready', items: [POCAO] })
+    expect(giveChoiceFor(mapa(duas), ['eu', 'eu2'], 'bia')).toEqual({ kind: 'ready', items: [POCAO] })
   })
 })
