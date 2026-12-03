@@ -77,7 +77,7 @@ import { aoAcertarDoGolpe, juntarEfeitos } from './aoAcertarDoItem'
 import { danoDaTecnica, danoDaTecnicaComAVida, leituraDaTecnica } from './leituraDaTecnica'
 import { comOBonusDoGasto, comOBonusDosAcumuladores, motivoDasRespostasDasSubidas, respostasDasSubidas, type GastoDoAcumulador } from './acumuladorNaBatalha'
 import { atacarCorpoACorpo, bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe, type GolpeDoBonus } from './bonusDoGolpe'
-import { etiquetasDaFicha } from './etiquetas'
+import { ETIQUETA_DO_METAL, etiquetasDaFicha, POLARIZADO } from './etiquetas'
 import type { ContextoDosRequisitos } from './requisitos/contexto'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from './requisitos/montar'
 import { comOBonusDasPassivas } from './passivaEnquanto'
@@ -109,6 +109,7 @@ import {
   gastaACarga,
   limpezaDe,
   mantidaDe,
+  alvoTemOPedido,
   mecanicaDoCartao,
   motivoDaRespostaVetada,
   motivoDasRespostasDoGolpe,
@@ -124,7 +125,7 @@ import {
   ladoVale,
   type MecanicaAMao,
 } from './mecanicasAMao'
-import { dividirDano, ladoReto, pegadaDaCasa, type Direcao, type PegadaNaGrade } from './area'
+import { distanciaEntreFichas, dividirDano, ladoReto, pegadaDaCasa, type Casa, type Direcao, type PegadaNaGrade } from './area'
 import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
@@ -757,6 +758,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
         motivoDoSeloPedido(tecnica.cartao, selosDosAlvos, etiquetasDosAlvos) ??
         motivoDoReviver(ctx, mecanicaDoCartao(tecnica.cartao), pedido.alvos) ??
         motivoDaAreaLonge(ctx, mecanicaDoCartao(tecnica.cartao), pedido) ??
+        motivoDoMetal(ctx, mecanicaDoCartao(tecnica.cartao), pedido.ponto) ??
         motivoDaCuraSemFerido(ctx, tecnica.cartao, pedido.alvos, pedido.selo !== undefined && pedido.selo !== null) ??
         motivoDosSaltos(ctx, tecnica.cartao, pedido) ??
         // Fase C do alcance: por último, como no Atacar.
@@ -1089,6 +1091,29 @@ function motivoDaAreaLonge(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, ped
   if (centro === 'alvo' && pedido.centroId === undefined) return 'Escolha a ficha do centro da área'
   if (centro !== 'alvo' || pedido.centroId === undefined || ctx.pegadaDoToken === undefined) return null
   return ctx.pegadaDoToken(pedido.centroId) === null ? 'A ficha do centro da área não está no mapa' : null
+}
+
+/** L7f (MOV): a recusa do "há metal ali?" (`motivoDoMetal`). */
+export const MOTIVO_SEM_METAL = 'Não há metal ali: escolha uma casa com uma ficha Polarizada ou Metálica (nela ou colada nela)'
+
+/**
+ * L7f (MOV, o "há metal ali?" do Passo de Tração): a casa escolhida tem, nela ou colada nela, uma ficha da luta (fora quem
+ * usa) com o selo Polarizado ou a etiqueta Metálico (a ficha e os itens equipados, `alvoTemOPedido`). Recusa antes de cobrar.
+ * Sem mapa (sem `pegadaDoToken`) ou sem a casa (o `motivoDaAreaLonge` pede) não confere: o mestre move.
+ */
+function motivoDoMetal(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, ponto: Casa | undefined): string | null {
+  const pegadaDe = ctx.pegadaDoToken
+  if (linha?.mover?.metal !== true || ponto === undefined || pegadaDe === undefined) return null
+  const casa = pegadaDaCasa(ponto)
+  const metal = { nome: POLARIZADO, etiqueta: ETIQUETA_DO_METAL }
+  const temMetal = ctx.turnos.cartas.some((carta) => {
+    if (carta.bando !== undefined || carta.tokenId === ctx.carta.tokenId) return false
+    const ficha = pegadaDe(carta.tokenId)
+    if (ficha === null || distanciaEntreFichas(casa, ficha) > 1) return false
+    const selos = (ctx.turnos.selos ?? []).filter((selo) => selo.tokenId === carta.tokenId).map((selo) => selo.nome)
+    return alvoTemOPedido(metal, selos, etiquetasDaFicha(fichaDoToken(ctx, carta.tokenId)))
+  })
+  return temMetal ? null : MOTIVO_SEM_METAL
 }
 
 /** O pedido como a conferência do alcance o lê (Atacar, a técnica e a técnica do item). */

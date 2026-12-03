@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
+import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
@@ -868,6 +868,16 @@ export const COBERTURA_DO_MOVER = {
 } satisfies Record<JeitoDoMover, Cobertura>
 
 /**
+ * L7f do laboratório (MOV): o "há metal ali?" da casa escolhida (`MoverDaMecanica.metal`, o Passo de Tração do kit). Com o
+ * mapa, o robô escolhe a casa livre colada no inimigo (a mesma conta do salto, `saltoDaVez`) e o host recusa a casa sem uma
+ * ficha Polarizada ou Metálica nela ou colada nela (`motivoDoMetal` em lib/batalha/golpe.ts); recusado, o robô segue para o
+ * próximo lance. O caso: lib/treino/roboDoMapa.test.ts (21).
+ */
+export const COBERTURA_DO_METAL = {
+  metal: NO_MAPA,
+} satisfies Record<Extract<keyof MoverDaMecanica, 'metal'>, Cobertura>
+
+/**
  * L7 do laboratório (MUR): a Muralha (a zona cujas casas viram parede, `ZonaDaMecanica.bloqueia`). Com o mapa, o motor faz
  * das casas dela parede no deslocamento (`passoComAMuralha`) e, a "passagem e visão", na mira do host (`mapaComAMuralha`);
  * o robô (o aviso da B7) não para nelas, dá a volta ao andar e só vai à casa do outro lado se o caminho couber no limite
@@ -1100,6 +1110,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,
   mover: COBERTURA_DO_MOVER,
+  metal: COBERTURA_DO_METAL,
   muralha: COBERTURA_DA_MURALHA,
   perto: COBERTURA_DO_PERTO,
   salto: COBERTURA_DO_SALTO,

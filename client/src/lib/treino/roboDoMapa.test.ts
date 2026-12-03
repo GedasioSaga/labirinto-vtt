@@ -509,4 +509,24 @@ describe('B10e ("Ficou da B10c" (c)): o 1º alvo pelos saltos pesa o que o salto
     const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
     expect(pedidoDaTecnica(luta, ricochete.id)?.alvos[0]).toBe('treino_tok_b1')
   })
+
+  it('(21) L7f (MOV): o Passo de Tração com o "há metal ali?" vai à casa colada no inimigo Metálico; sem metal, a regra recusa e o robô não o usa', () => {
+    // Rank 1 (anda 1 casa): o Atacar desarmado não chega; o Passo (Ação de Movimento) vai pelo chão a até 3 casas (o alcance da mira, como no kit).
+    const base = lutador('Puxador', 600)
+    const passo = tecnica('Passo de Tração', base, (golpe) => ({ ...golpe, acao: 'movimento', custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 3 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 3, ate: 'casa', pelo: 'chao', metal: true }] }))
+    const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 6, row: 3 } }
+    const vezCom = (inimigo: Personagem): PassoDaLuta[] => {
+      const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [passo]), lado: 'a' }, { ficha: inimigo, lado: 'b' }]
+      return primeiraVez(retomarComAs(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }), posicoes), 'treino_tok_a1')
+    }
+    const pontoDoPasso = (vez: PassoDaLuta[]): { col: number; row: number } | null => {
+      const usou = vez.find((item) => item.tipo === 'agir' && item.pedido.tipo === 'habilidade' && item.pedido.cartaoId === passo.id)
+      return usou?.tipo === 'agir' && usou.pedido.tipo === 'habilidade' ? (usou.pedido.ponto ?? null) : null
+    }
+    const comMetal = pontoDoPasso(vezCom({ ...lutador('Metálico', 9000), etiquetas: ['Metálico'] }))
+    const semMetal = pontoDoPasso(vezCom(lutador('Pedra', 9000)))
+    // Colada no inimigo da casa (6, 3): a distância do xadrez 1.
+    const colada = comMetal === null ? null : Math.max(Math.abs(comMetal.col - 6), Math.abs(comMetal.row - 3))
+    expect([colada, semMetal]).toEqual([1, null])
+  })
 })

@@ -1,3 +1,4 @@
+import { ETIQUETA_DO_METAL, POLARIZADO } from '../../../lib/batalha/etiquetas'
 import { ABA_DAS_TECNICAS } from '../../../lib/batalha/leituraDaFicha'
 import type { Custo, DanoDaMecanica, MecanicaV1, Teste } from '../../../lib/batalha/mecanica/modelo'
 import { PECA_DE_PARTIDA, type AcumuladorDaPeca, type FamiliaDaPeca, type PecaDaMecanica } from '../../../lib/batalha/mecanica/pecas'
@@ -47,12 +48,11 @@ export interface CartaoDoKit {
 
 export const NOME_DO_KIT_MAGNETICO = 'Kit magnético (exemplo)'
 export const NOME_DA_CARGA = 'Carga Magnética'
-/** A etiqueta de material que o kit lê (na ficha, na arma, na armadura, na bala). */
-export const ETIQUETA_DO_METAL = 'Metálico'
+/** L7f: a etiqueta do metal e o Polarizado moram em `lib/batalha/etiquetas.ts` (o host do "há metal ali?" lê de lá). */
+export { ETIQUETA_DO_METAL, POLARIZADO }
 export const VALOR_DO_CAMPO = 'Campo'
 export const VALOR_DA_PROFICIENCIA = 'Proficiência em Fruta'
 /** As condições do catálogo que o kit põe (o nome liga o selo à condição criada). */
-export const POLARIZADO = 'Polarizado'
 export const ARRASTADO = 'Arrastado'
 export const PROTECAO_MAGNETICA = 'Proteção Magnética'
 /** A condição do puxão (LC-3): a Marca x1 com vantagem, só de quem pôs, só corpo a corpo, 1 turno. */
@@ -195,15 +195,17 @@ export const CARTOES_DO_KIT_MAGNETICO: readonly CartaoDoKit[] = [
   {
     id: 'passoDeTracao',
     nome: 'Passo de Tração',
-    dica: 'Ação de Movimento: anda até 3 casas rumo a um alvo Polarizado a até 4 casas',
+    dica: 'Ação de Movimento: anda pelo chão até a casa escolhida a até 3 casas, que precisa de metal (uma ficha Polarizada ou Metálica nela ou colada nela)',
+    // L7f (MOV): a casa escolhida pelo chão com o "há metal ali?" (versão 14); o alcance da mira = as casas do andar (a
+    // casa a 4 ficaria sem andar). Escolher a casa do metal anda até colar nele. As técnicas J já gravadas seguem iguais.
     mecanica: () => ({
-      versao: 6,
+      versao: 14,
       acao: 'movimento',
       custos: custoEmSp(10),
       limite: { recarga: 1 },
-      alvo: { quem: 'inimigos', forma: { tipo: 'um' }, alcance: 4, exigeSelo: POLARIZADO },
+      alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 3 },
       teste: { tipo: 'naoErra' },
-      efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 3 }],
+      efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 3, ate: 'casa', pelo: 'chao', metal: true }],
     }),
   },
   {

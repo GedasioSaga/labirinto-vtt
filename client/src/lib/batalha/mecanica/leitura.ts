@@ -841,6 +841,7 @@ function moverDaLinha(mover: Extract<MecanicaV1['efeitos'][number], { tipo: 'mov
   // L7 (MOV): os rumos novos (a casa e o centro chegam do pedido da mira, no golpe).
   if (mover.ate !== undefined) lido.ate = mover.ate
   if (mover.pelo !== undefined) lido.pelo = mover.pelo
+  if (mover.metal === true) lido.metal = true
   if (mover.de !== undefined) lido.de = mover.de
   return lido
 }

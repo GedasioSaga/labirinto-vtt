@@ -15,7 +15,7 @@ import type { Casa } from '../lib/batalha/area'
 import type { PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
-import { acoesDaCarta } from '../lib/batalha/golpe'
+import { acoesDaCarta, MOTIVO_SEM_METAL } from '../lib/batalha/golpe'
 import { ABA_DAS_TECNICAS, PREFIXO_DA_ARMA_DA_MOCHILA } from '../lib/batalha/leituraDaFicha'
 import { chaveDaPerguntaDaPeca } from '../lib/batalha/mecanica/leitura'
 import { lerMecanica, type MecanicaV1 } from '../lib/batalha/mecanica/modelo'
@@ -411,6 +411,28 @@ describe('5. Campo de Arrasto: a zona por 2 rodadas', () => {
     b.andar('Orc', { col: 7, row: 5 })
     expect(selosDe(b, 'Orc')).toContain('Arrastado')
     expect(registro(b)).toMatch(/Orc.*Espírito/)
+  })
+})
+
+describe('6. Passo de Tração (L7f): a casa escolhida pelo chão, com o "há metal ali?"', () => {
+  it('recusa a casa do Orc (sem metal) sem cobrar; na casa colada no Goblin Metálico, anda 3 casas e paga 10 de SP', () => {
+    const { vagn, kit } = vagnComOKit()
+    const { goblin } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }, { ficha: orc(), lado: 'b' }], { Vagn: { col: 2, row: 5 }, Goblin: { col: 6, row: 5 }, Orc: { col: 2, row: 8 } })
+    const vez = naVezDe(b, 'Vagn')
+    const passo = cartaoDo(kit, 'passoDeTracao')
+    const sp = b.spDe('Vagn')
+    expect(b.loja.getState().motivoDoAgir(CENA, MESTRE, vez, usar(b, passo, [], { ponto: { col: 2, row: 8 } }))).toBe(MOTIVO_SEM_METAL)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, passo, [], { ponto: { col: 5, row: 5 } }))).toBe(true)
+    expect([b.casaDe('Vagn'), sp - b.spDe('Vagn')]).toEqual([{ col: 5, row: 5 }, 10])
+  })
+  it('na casa do próprio Goblin, anda até colar nele (a ficha não atravessa a outra)', () => {
+    const { vagn, kit } = vagnComOKit()
+    const { goblin } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }], { Vagn: { col: 2, row: 5 }, Goblin: { col: 5, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'passoDeTracao'), [], { ponto: { col: 5, row: 5 } }))).toBe(true)
+    expect(b.casaDe('Vagn')).toEqual({ col: 4, row: 5 })
   })
 })
 

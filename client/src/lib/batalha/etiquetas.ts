@@ -14,6 +14,11 @@ import { regraNoAcervo } from './municoesDoAcervo'
  * Puro: o Acervo da batalha (`regraNoAcervo`) é o espelho já carregado, sem disco nem rede.
  */
 
+/** A etiqueta de material que o kit magnético lê (na ficha, na arma, na armadura, na bala). */
+export const ETIQUETA_DO_METAL = 'Metálico'
+/** A condição do kit magnético que marca o alvo como metal (o nome liga o selo à condição criada). */
+export const POLARIZADO = 'Polarizado'
+
 /** Teto de letras de uma etiqueta. */
 export const ETIQUETA_MAX = 24
 /** Teto de etiquetas num item. */

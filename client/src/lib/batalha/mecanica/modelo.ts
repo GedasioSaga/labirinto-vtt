@@ -507,6 +507,12 @@ export interface MoverDaMecanica {
   ate?: 'troca' | 'casa'
   /** L7 (MOV): só na `casa`: pelo chão, casa por casa, sem atravessar parede nem ficha (o Passo de Tração). Ausente = pelo ar (só a casa de chegada conta). */
   pelo?: 'chao'
+  /**
+   * L7f (MOV, versão 14): o "há metal ali?" do Passo de Tração. Só na `casa`: a casa escolhida tem de ter uma ficha com o
+   * selo Polarizado ou a etiqueta Metálico; sem ela o host recusa antes de cobrar, e quem usa anda até colar no metal. O
+   * objeto de metal do mapa pede a etiqueta no objeto (trilha do mapa). Ausente = qualquer casa.
+   */
+  metal?: true
   /** L7 (MOV): só no alvo que puxa ou empurra: o rumo a partir do centro da área (o Vórtice). Ausente = a partir de quem usa. */
   de?: 'centro'
 }
@@ -833,6 +839,8 @@ export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
 export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' | 'pecas'>>): boolean {
   // L6g (LAD): o "Entra no bando de quem ergueu" desligado ou com as casas.
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'reviver' && efeito.bando !== undefined)) return true
+  // L7f (MOV): o "há metal ali?" da casa escolhida (o Passo de Tração).
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'mover' && efeito.metal === true)) return true
   // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação.
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))
 }
@@ -1368,7 +1376,7 @@ function pedidoEAjusteNaCondicao(peca: Record<string, unknown>, onde: string): P
 
 /** E3: o Mover (quem anda, para onde, quantas casas, o teste, a colisão e a condição do puxão). */
 function moverLido(peca: Record<string, unknown>, onde: string): Extract<Efeito, { tipo: 'mover' }> {
-  soChaves(peca, ['tipo', 'quem', 'rumo', 'casas', 'teste', 'colisao', 'aoChegarColado', 'ate', 'pelo', 'de'], onde)
+  soChaves(peca, ['tipo', 'quem', 'rumo', 'casas', 'teste', 'colisao', 'aoChegarColado', 'ate', 'pelo', 'metal', 'de'], onde)
   const quem = umDe(peca.quem ?? 'alvo', ['alvo', 'quemUsa'] as const, `${onde} (quem anda)`)
   const rumo = umDe(peca.rumo, ['longe', 'perto'] as const, `${onde} (para longe ou para perto)`)
   const lido: Extract<Efeito, { tipo: 'mover' }> = { tipo: 'mover', quem, rumo, casas: inteiro(peca.casas, 1, CASAS_DO_MOVER_MAX, `${onde} (casas)`) }
@@ -1381,6 +1389,11 @@ function moverLido(peca: Record<string, unknown>, onde: string): Extract<Efeito,
   if (peca.pelo !== undefined) {
     if (lido.ate !== 'casa') torta(`${onde}: "pelo chão" só vale até a casa escolhida`)
     lido.pelo = umDe(peca.pelo, ['chao'] as const, `${onde} (pelo chão)`)
+  }
+  if (peca.metal !== undefined) {
+    if (lido.ate !== 'casa') torta(`${onde}: "há metal ali?" só vale até a casa escolhida`)
+    if (peca.metal !== true) torta(`${onde}: "há metal ali?" é true ou fica de fora`)
+    lido.metal = true
   }
   if (peca.de !== undefined) {
     if (quem !== 'alvo' || lido.ate !== undefined) torta(`${onde}: "a partir do centro da área" só vale no alvo que é puxado ou empurrado`)
@@ -2070,7 +2083,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   // Versão 13 (laboratório, L7 MOV): o mesmo para os rumos novos do Mover.
   if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe, o 2º golpe que salta, e o preço da resposta só existem na versão 13 da mecânica, e esta é a ${versao}`)
   // L10d: a 14 com o que entrou depois da 0.6.22; a 13 gravada com elas por uma versão de teste continua lida.
-  if (versao < 13 && precisaDaVersao14(mecanica)) torta(`o "Entra no bando" do Reviver e o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação só existem na versão 14 da mecânica, e esta é a ${versao}`)
+  if (versao < 13 && precisaDaVersao14(mecanica)) torta(`o "Entra no bando" do Reviver, o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação e o "há metal ali?" do Mover só existem na versão 14 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')

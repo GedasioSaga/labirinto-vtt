@@ -41,7 +41,7 @@ function comQuemAnda(mover: MoverDaPeca, quem: QuemAnda): MoverDaPeca {
   // L7 (MOV): a troca guarda o teste do alvo; sem colisão nem condição ao chegar (cada um cai na casa do outro).
   if (quem === 'troca') return { tipo: 'mover', quem: 'alvo', rumo: 'perto', casas: mover.casas, ate: 'troca', ...(mover.teste === undefined ? {} : { teste: mover.teste }) }
   const rumo = quem === 'puxa' ? 'perto' : 'longe'
-  const { aoChegarColado, ate: _ate, pelo: _pelo, ...base } = mover
+  const { aoChegarColado, ate: _ate, pelo: _pelo, metal: _metal, ...base } = mover
   return { ...base, quem: 'alvo', rumo, ...(rumo === 'perto' && aoChegarColado !== undefined ? { aoChegarColado } : {}) }
 }
 
@@ -76,6 +76,14 @@ export function PecasDoMover({ mover, ficha, comArea, areaNumaCasa, onChange }: 
             onChange={(sim) => {
               const { pelo: _antes, ...semPelo } = mover
               onChange(sim ? { ...semPelo, pelo: 'chao' } : semPelo)
+            }}
+          />
+          <Marcar
+            rotulo="Há metal ali? Só numa casa com uma ficha Polarizada ou Metálica (anda até colar nela)"
+            marcado={mover.metal === true}
+            onChange={(sim) => {
+              const { metal: _antes, ...semMetal } = mover
+              onChange(sim ? { ...semMetal, metal: true } : semMetal)
             }}
           />
           {!areaNumaCasa && <p className="lb-field__hint">A casa escolhida é o centro da área: no bloco 4, escolha uma área "em volta de uma casa".</p>}

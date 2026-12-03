@@ -1454,6 +1454,8 @@ export interface MoverDoGolpe {
   ate?: 'troca' | 'casa'
   pelo?: 'chao'
   de?: 'centro'
+  /** L7f (MOV): o "há metal ali?" (`MoverDaMecanica.metal`): o host recusa a casa sem ficha Polarizada ou Metálica. */
+  metal?: true
   /** L7 (MOV): a casa escolhida na mira (o centro da área com "em volta de uma casa"): a do salto e o centro do Vórtice. Tirado pelo host. */
   ponto?: Casa
   /** L7 (MOV): a ficha do centro da área ("em volta de um alvo"): o centro do Vórtice. Tirado pelo host. */

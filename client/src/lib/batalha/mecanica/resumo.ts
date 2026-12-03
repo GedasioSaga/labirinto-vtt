@@ -368,7 +368,11 @@ function listaComE(itens: readonly string[]): string {
 function fraseDoMover(mover: MoverDaMecanica, ficha?: FichaDaPrevia): string {
   const casas = `${mover.casas} ${mover.casas === 1 ? 'casa' : 'casas'}`
   // L7 (MOV): os rumos novos.
-  if (mover.ate === 'casa') return mover.pelo === 'chao' ? `Quem usa anda até a casa escolhida, a até ${casas}, sem atravessar parede nem ficha.` : `Quem usa salta até a casa escolhida, a até ${casas} (só a casa de chegada precisa estar livre).`
+  if (mover.ate === 'casa') {
+    // L7f (MOV): o "há metal ali?" do Passo de Tração.
+    const metal = mover.metal === true ? ' Só numa casa com uma ficha Polarizada ou Metálica, nela ou colada nela.' : ''
+    return (mover.pelo === 'chao' ? `Quem usa anda até a casa escolhida, a até ${casas}, sem atravessar parede nem ficha.` : `Quem usa salta até a casa escolhida, a até ${casas} (só a casa de chegada precisa estar livre).`) + metal
+  }
   const colisao = mover.colisao === undefined ? '' : `; batendo em parede ou ficha, ${mover.colisao} de dano em cada`
   if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? `Quem usa recua até ${casas} para longe do alvo, sem atravessar parede nem ficha (não gasta os blocos da vez)${colisao}.` : `Quem usa anda até ${casas} até o alvo, sem atravessar parede nem ficha (não gasta os blocos da vez).`
   const testeDoAlvo = mover.teste === undefined ? '' : ` se o alvo falhar no teste de ${nomeDoAtributo(mover.teste.atributo, ficha)} (d20 + mod) contra ${textoDaCd(mover.teste.cd, ficha)} (teste contra deslocamento)`
