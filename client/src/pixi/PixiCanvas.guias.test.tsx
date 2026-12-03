@@ -28,6 +28,16 @@ const tela = vi.hoisted(() => {
   return { apps, largura: 1200, altura: 800 }
 })
 
+/**
+ * Sem GPU não há quadro para esperar: a espera da abertura do editor (`esperarAGpuSossegar`, e71ef058d, 01/12/2026)
+ * resolve pelos quadros do jsdom ou, com a máquina carregada, só no teto de 2 s; o `monta` não espera o `init` e a
+ * ficha ainda não está no palco. Aqui ela resolve na hora, como antes de e71ef058d; o resto do módulo é o real.
+ */
+vi.mock('./aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
 vi.mock('pixi.js', async (importOriginal) => {
   const pixi = await importOriginal<typeof import('pixi.js')>()
   class ApplicationSemGpu {
@@ -620,13 +630,16 @@ describe('PixiCanvas — guias em todo arrasto de corpo e de ponto (pedido 3, fa
   })
 
   describe('ponto', () => {
+    // Desde o alinhamento de paredes (ada7b898e, 17/11/2026) a ponta de parede e o vértice de sala encaixam em
+    // 0/45/90° quando ficam a até 5°, e esse encaixe tem a palavra final sobre a guia. Por isso a parede e o
+    // triângulo começam em y = 650: até o alvo (800, 450) o traço fica a ~16°, longe de 0°, e a guia é quem manda.
     it('ponta de parede solta: encaixa no centro da sala (âncora da caixa), com a guia', async () => {
-      prepara(mapaCom({ walls: [paredeSolta('solta', 100, 500, 300, 500)] }))
+      prepara(mapaCom({ walls: [paredeSolta('solta', 100, 650, 300, 650)] }))
       await monta()
       seleciona('wall', 'solta')
-      ponteiro('pointerdown', { x: 300, y: 500 })
+      ponteiro('pointerdown', { x: 300, y: 650 })
       ponteiro('pointermove', { x: 803, y: 450 })
-      expect(atual().walls[0]).toMatchObject({ x1: 100, y1: 500, x2: 800, y2: 450 })
+      expect(atual().walls[0]).toMatchObject({ x1: 100, y1: 650, x2: 800, y2: 450 })
       expect(guiaMagenta()).not.toBeNull()
     })
 
@@ -644,11 +657,11 @@ describe('PixiCanvas — guias em todo arrasto de corpo e de ponto (pedido 3, fa
     })
 
     it('vértice de região: encaixa no centro da outra sala', async () => {
-      const triangulo: Region = { id: 'tri', points: [{ x: 100, y: 500 }, { x: 200, y: 500 }, { x: 150, y: 600 }], tag: '', fillColor: '#3a7ad0', fillPattern: 'solid', data: {} }
+      const triangulo: Region = { id: 'tri', points: [{ x: 100, y: 650 }, { x: 200, y: 650 }, { x: 150, y: 750 }], tag: '', fillColor: '#3a7ad0', fillPattern: 'solid', data: {} }
       prepara(mapa([ALVO, triangulo]))
       await monta()
       seleciona('region', 'tri')
-      ponteiro('pointerdown', { x: 200, y: 500 })
+      ponteiro('pointerdown', { x: 200, y: 650 })
       ponteiro('pointermove', { x: 803, y: 450 })
       expect(atual().regions.find((r) => r.id === 'tri')?.points[1]).toEqual({ x: 800, y: 450 })
       expect(guiaMagenta()).not.toBeNull()
@@ -743,11 +756,12 @@ describe('PixiCanvas — espaçamento igual e o número dos vãos (pedido 3, fat
   })
 
   it('arrasto de PONTO (a ponta de uma parede) tem a guia, mas não mede vão', async () => {
-    const solta: Wall = { id: 'solta', x1: 100, y1: 500, x2: 300, y2: 500, blocksLight: true, blocksMove: true, door: null }
+    // Em y = 650, e não 500: a ~4° de 0° o encaixe de ângulo da parede (ada7b898e) ganharia da guia.
+    const solta: Wall = { id: 'solta', x1: 100, y1: 650, x2: 300, y2: 650, blocksLight: true, blocksMove: true, door: null }
     prepara(mapa([ALVO], [solta]))
     await monta()
     act(() => useMapStore.setState({ selection: [{ kind: 'wall', id: 'solta' }] }))
-    ponteiro('pointerdown', { x: 300, y: 500 })
+    ponteiro('pointerdown', { x: 300, y: 650 })
     ponteiro('pointermove', { x: 803, y: 450 })
     expect(useMapStore.getState().map.walls[0]).toMatchObject({ x2: 800, y2: 450 })
     expect(guiaMagenta()).not.toBeNull()
@@ -945,7 +959,7 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       ponteiro('pointermove', { x: 420, y: 504 })
       expect(guiaMagenta()).not.toBeNull()
       // 320 px = 5 células de 1,5 m. Vírgula nos dois números (conferência guias-4e5).
-      expect(rotuloDoAngulo()).toBe('7,5 m · 0,0°')
+      expect(rotuloDoAngulo()).toBe('0° · 7,5 m')
       ponteiro('pointerup', { x: 420, y: 504 })
       expect(atual().drawings[0]).toMatchObject({ kind: 'line', x1: 100, y1: 500, x2: 420, y2: 500 })
       expect(guiaMagenta()).toBeNull()
@@ -960,19 +974,17 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       expect(atual().drawings[0]).toMatchObject({ kind: 'line', x2: 800, y2: 200 })
     })
 
-    it('linha com Ctrl: a trava de ângulo manda, sem guia, e o rótulo mostra o ângulo travado', async () => {
+    // Alinhamento de paredes (ada7b898e, 17/11/2026): o Ctrl deixou de travar o ângulo de 45 em 45 e virou a tecla
+    // "livre" de todo gesto. A linha fica onde o cursor está, torta, e o rótulo mostra o ângulo com uma casa.
+    it('linha com Ctrl: fica livre, sem guia nem encaixe de ângulo, e o rótulo mostra o ângulo torto', async () => {
       await monta()
       usa('line')
       ponteiro('pointerdown', { x: 100, y: 500 })
       ponteiro('pointermove', { x: 420, y: 504 }, { ctrl: true })
       expect(guiaMagenta()).toBeNull()
-      expect(rotuloDoAngulo()).toBe('7,5 m · 0°')
+      expect(rotuloDoAngulo()).toBe('0,7° · 7,5 m')
       ponteiro('pointerup', { x: 420, y: 504 }, { ctrl: true })
-      const linhaFeita = atual().drawings[0]
-      if (linhaFeita.kind !== 'line') throw new Error('esperava uma linha')
-      expect(linhaFeita.y2).toBeCloseTo(500)
-      // A trava guarda o comprimento do arrasto (hypot(320, 4)), sem encaixe nenhum.
-      expect(linhaFeita.x2).toBeCloseTo(100 + Math.hypot(320, 4))
+      expect(atual().drawings[0]).toMatchObject({ kind: 'line', x1: 100, y1: 500, x2: 420, y2: 504 })
     })
 
     it('parede: a ponta encaixa na borda da sala, e perto da quina o ímã de vértice ganha da guia', async () => {
@@ -1061,7 +1073,7 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
     ponteiro('pointerdown', { x: 100, y: 500 })
     ponteiro('pointerup', { x: 100, y: 500 })
     ponteiro('pointermove', { x: 420, y: 500 })
-    expect(rotuloDoAngulo()).toBe('7,5 m · 0,0°')
+    expect(rotuloDoAngulo()).toBe('0° · 7,5 m')
   })
 
   /**
@@ -1093,7 +1105,7 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       clica({ x: 100, y: 500 })
       ponteiro('pointermove', { x: 420, y: 504 })
       expect(guiaMagenta()).not.toBeNull()
-      expect(rotuloDoAngulo()).toBe('7,5 m · 0,0°')
+      expect(rotuloDoAngulo()).toBe('0° · 7,5 m')
       clica({ x: 420, y: 504 })
       fechaComEnter()
       expect(pontosDoCaminho()).toEqual([

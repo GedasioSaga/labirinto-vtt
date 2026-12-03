@@ -26,6 +26,16 @@ const tela = vi.hoisted(() => {
   return { palcos, largura: 1200, altura: 800 }
 })
 
+/**
+ * Sem GPU não há quadro para esperar: a espera da abertura do editor (`esperarAGpuSossegar`, e71ef058d, 01/12/2026)
+ * resolve pelos quadros do jsdom ou, com a máquina carregada, só no teto de 2 s; o `monta` não espera o `init` e a
+ * ficha ainda não está no palco. Aqui ela resolve na hora, como antes de e71ef058d; o resto do módulo é o real.
+ */
+vi.mock('./aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
 vi.mock('pixi.js', async (importOriginal) => {
   const pixi = await importOriginal<typeof import('pixi.js')>()
   class ApplicationSemGpu {

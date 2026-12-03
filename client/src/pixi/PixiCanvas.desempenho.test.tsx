@@ -33,6 +33,16 @@ const tela = vi.hoisted(() => {
   return { apps, largura: 1200, altura: 800 }
 })
 
+/**
+ * Sem GPU não há quadro para esperar: a espera da abertura do editor (`esperarAGpuSossegar`, e71ef058d, 01/12/2026)
+ * resolve pelos quadros do jsdom ou, com a máquina carregada, só no teto de 2 s; o `monta` não espera o `init` e a
+ * ficha ainda não está no palco. Aqui ela resolve na hora, como antes de e71ef058d; o resto do módulo é o real.
+ */
+vi.mock('./aberturaDoEditor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./aberturaDoEditor')>()),
+  esperarAGpuSossegar: async (): Promise<void> => {},
+}))
+
 vi.mock('pixi.js', async (importOriginal) => {
   const pixi = await importOriginal<typeof import('pixi.js')>()
   class ApplicationSemGpu {
@@ -223,8 +233,12 @@ describe('PixiCanvas — o mundo fora da árvore de eventos e em grupos de rende
     expect(mundo().eventMode).toBe('none')
     expect(mundo().isRenderGroup).toBe(true)
     const grupos = descendentes(mundo()).filter((no) => no.isRenderGroup)
-    expect(grupos).toHaveLength(10)
-    for (const proprio of [hover, rascunho, guia, rotulo, fantasma, camadaDoTeste, previaDosCarimbos, nuvens, telhados, fogos]) expect(grupos).toContain(proprio)
+    // O laranja das paredes tortas (alinhamento de paredes, ada7b898e, 17/11/2026) tem grupo PRÓPRIO dentro do grupo
+    // dos rótulos: o rótulo e o verde mudam a cada pointermove, e sem ele cada mudança refazia as paredes tortas.
+    const paredesTortas = rotulo?.children.find((no) => no instanceof Graphics && no.isRenderGroup) ?? null
+    expect(paredesTortas).not.toBeNull()
+    expect(grupos).toHaveLength(11)
+    for (const proprio of [hover, rascunho, guia, rotulo, paredesTortas, fantasma, camadaDoTeste, previaDosCarimbos, nuvens, telhados, fogos]) expect(grupos).toContain(proprio)
   })
 
   it('os ouvintes continuam no stage: o hover segue o ponteiro e o arrasto move a ficha', async () => {
