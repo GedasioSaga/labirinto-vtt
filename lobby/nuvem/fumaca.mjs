@@ -71,6 +71,11 @@
 //                                             dela (o encantado luta pelo lado de quem pôs)
 // Outro endereço: NUVEM_URL=http://127.0.0.1:9000 node fumaca.mjs
 //
+// Com outra sessão editando o client (o Worker empacota lib/batalha, lib/treino...), o `wrangler dev` recarrega no
+// meio e derruba os sockets: o `luta` falha nas duas ausências de 3 min ("não saiu", "não assumiu"; B10d, 03/12).
+// Para ele, o bundle congelado: `npx wrangler deploy src/dev.ts --dry-run --outdir <pasta>` e depois
+// `npx wrangler dev <pasta>/dev.js -c wrangler.toml --no-bundle --local --port 8797` (sem o -c, sem os DOs).
+//
 // Prova do bundle (nada de Tauri, React, DOM ou Pixi):
 //   npx wrangler deploy --dry-run --outdir <pasta> --metafile <pasta>/meta.json
 //   e conferir as entradas do meta.json e o texto do index.js (a porta src/dev.ts não entra).
@@ -1084,13 +1089,28 @@ const SISTEMA_DO_DUELO = {
 /** O dano que o cliente "pede" em todo Atacar: o servidor tem de ignorar e usar o da ficha. */
 const DANO_FORJADO = 99999
 
+/**
+ * A ficha como o app a publica depois da conversão dos itens (E6a, `f0924b71c`, 26/11): o Atacar lista só a arma
+ * EQUIPADA da mochila (`armasDe`), e o cartão da aba Armas fica só para ler (`naMochila`). O Worker não tem o
+ * Acervo: o ataque vai na `regra` da vaga, como `blocosDaArma` converte o cartão de antes (o dano dele, a Força
+ * somada, a ação vazia = Simples, o teto de alvos 12 da batalha, sem alcance).
+ */
 function lutadoraDoDuelo(id, dono, vida, forca, agilidade, arma) {
+  const itemId = `item_${arma.id}`
   return ficha(id, dono, {
     recursos: { hp: vida, sp: 50 },
     maximos: { hp: vida, sp: 50 },
     atributos: { forca, agilidade },
-    abas: { armas: [{ id: arma.id, nome: arma.nome, campos: { dano: String(arma.dano) }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [] }] },
+    abas: { armas: [{ id: arma.id, nome: arma.nome, campos: { dano: String(arma.dano) }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], naMochila: true, itemId }] },
+    mochila: [{ id: `vaga_${arma.id}`, nome: arma.nome, itemId, tipo: 'corpo', quantidade: 1, equipado: true, regra: { ataque: { dano: arma.dano, soma: 'forca', acao: '', alvos: 12 } } }],
   })
+}
+
+/** O id da 1ª arma equipada da cópia da ficha, como o Atacar a pede (`mochila:<vaga>`, `PREFIXO_DA_ARMA_DA_MOCHILA`). */
+function armaEquipadaDe(copia) {
+  const vaga = (copia.mochila ?? []).find((candidata) => candidata.equipado === true)
+  if (vaga === undefined) throw new Error(`a ficha ${copia.id} não tem arma equipada na mochila`)
+  return `mochila:${vaga.id}`
 }
 
 const doDuelo = (sala, criterio, descricao) => sala.esperar((m) => typeof m.t === 'string' && m.t.startsWith('duelo.') && criterio(m), descricao)
@@ -1128,7 +1148,7 @@ function proximaJogada(duelo) {
   const minha = vagaDoToken(duelo, carta.tokenId)
   const alvo = duelo.lutadores.vagas.find((vaga) => vaga.lado !== minha.lado)
   const copia = duelo.lutadores.personagens.find((p) => p.id === minha.personagemId)
-  const pedido = { tipo: 'atacar', armaId: copia.abas.armas[0].id, alvos: [{ tokenId: alvo.tokenId, dano: DANO_FORJADO }], surpresa: false, perfurante: false }
+  const pedido = { tipo: 'atacar', armaId: armaEquipadaDe(copia), alvos: [{ tokenId: alvo.tokenId, dano: DANO_FORJADO }], surpresa: false, perfurante: false }
   return { contaId, jogada: { tipo: 'agir', seq, vez, pedido } }
 }
 
@@ -1137,7 +1157,8 @@ async function jogarUmaVez(salas, duelo, golpesConferidos) {
   const sala = salas[contaId]
   await sala.mandar({ t: 'duelo.jogar', id: duelo.id, jogada })
   const resposta = await doDuelo(sala, (m) => (m.t === 'duelo.estado' && m.duelo.id === duelo.id && m.duelo.seq === duelo.seq + 1) || (m.t === 'duelo.recusado' && m.id === duelo.id), `o estado depois de ${jogada.tipo}`)
-  if (resposta.t === 'duelo.recusado') throw new Error(`${jogada.tipo} recusado: ${resposta.motivo}`)
+  // O `texto` é o motivo que a regra da batalha deu (o Worker já manda; sem ele, "regra" não diz qual conferência recusou).
+  if (resposta.t === 'duelo.recusado') throw new Error(`${jogada.tipo} recusado: ${resposta.motivo}${resposta.texto === undefined ? '' : ` (${resposta.texto})`}`)
   if (golpe !== undefined) {
     const antes = vidaDoToken(duelo, golpe.tokenId)
     const depois = vidaDoToken(resposta.duelo, golpe.tokenId)
@@ -1850,7 +1871,7 @@ function proximaJogadaNaLuta(luta) {
   if ((turnos.gastos?.[carta.id]?.simples ?? 0) > 0 || vidaNaLuta(luta, carta.tokenId) <= 0) return passar
   const alvo = luta.lutadores.vagas.find((vaga) => vaga.lado !== minha.lado && vaga.fora !== true && vidaNaLuta(luta, vaga.tokenId) > 0)
   if (alvo === undefined) return passar
-  const pedido = { tipo: 'atacar', armaId: copiaNaLuta(luta, minha).abas.armas[0].id, alvos: [{ tokenId: alvo.tokenId, dano: DANO_FORJADO }], surpresa: false, perfurante: false }
+  const pedido = { tipo: 'atacar', armaId: armaEquipadaDe(copiaNaLuta(luta, minha)), alvos: [{ tokenId: alvo.tokenId, dano: DANO_FORJADO }], surpresa: false, perfurante: false }
   return { contaId: minha.contaId, jogada: { tipo: 'agir', seq, vez, pedido } }
 }
 
