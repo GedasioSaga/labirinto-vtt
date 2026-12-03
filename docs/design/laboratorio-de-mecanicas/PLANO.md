@@ -211,11 +211,11 @@ valor, menos quando a etapa precisa antes de algo do balanceador.
 | 15 | PER | Momentos "inimigo entra" e "inimigo sai de perto (até N casas)" no Dispara sozinha, com o "Age fora da vez" (ataque de oportunidade), 1 por rodada. **FEITA na L7c (01/12, `dca6c9d5d`, `9bd715cbe`)**; o resto na "Ficou da L7c" | Bastião, Rosa | médio | L7 |
 | 16 | ROB | O robô (na Esperta) lê o papel pelas PEÇAS, não pelo Tipo escrito; conta todo custo em vida que o derruba (o "depois" e o "paga vida" também, nas duas estratégias); recupera SP e põe Escudo na hora certa; prepara (usa a técnica que libera a melhor barrada por acumulador, carga ou condição em si) | Lyra, Rosa, Brakka, Clériga | médio | L9 |
 | 17 | FRM | Transformação com "ao ligar" (área e efeitos, Escudo da forma), "acaba quando" (as saídas da condição, o Escudo da forma zerou, o "Enquanto" deixou de valer) e "ao acabar" (efeitos; a Fadiga vira um deles). **FEITA na L10b (02/12, `a9f31889e`, `ac6b228bb`)**; o que ficou em "Ficou da L10b" (§6 L10) | Kael, Lyra | médio | L10 |
-| 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada. **FEITA na L10 (01/12, `3bac9f515`) com SP e HP**; as balas na "Ficou da L10" (c) | Lyra, Rosa, Brakka | médio | L10 |
+| 18 | PCU | Resposta da Pergunta que custa +N de SP, HP ou balas, cobrada com a técnica; a que não cabe fica apagada. **FEITA na L10 (01/12, `3bac9f515`) com SP e HP**; a jornada do editor FEITA na L10c (03/12, `732968bfc`); as balas seguem na "Ficou da L10" (c), dono L10d | Lyra, Rosa, Brakka | médio | L10 |
 | 19 | SAL | 2º golpe que salta: "para outro alvo a até N casas do último" (o mais perto, ou quem usa escolhe), até K saltos, X% do anterior, cada um com a reação dele. **FEITA na L8a (01/12, `38769dfe3`, `d837f6214`, `cd96640e9`)**, com o mais perto; o "quem usa escolhe" **FEITO na L8c (01/12, `f32271a80`)** | Rosa, Lyra | médio | L8 |
 | 20 | PIL | Gatilho da condição "ao chegar a N pilhas", com as peças de hoje, e "some" ou "continua" | Sombra | médio | L5 (L5b FEITA 30/11, `daafac69c` e `7a6801c58`; o estouro na hora no gatilho da vez entrou na L5c, `1a5a895de`; o da aura, da zona e da ficha ficou na L5d, "Ficou da L5c") |
 | 21 | ARM | Pega da Zona com o dano da técnica de quem pôs em quem entra ou começa dentro (teste para tomar metade) e "some depois de N disparos" | Lyra, Rosa | baixo | L8 (**FEITA na L8b, 01/12, `388041025` e `b153efe03`**: a armadilha da zona, visível ou escondida; o robô não pisa na que vê) |
-| 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M". **FEITA na L10 (01/12, `3bac9f515`)**; a reação com técnica e a luta do robô na "Ficou da L10" (c) e (d) | Sombra | baixo | L10 |
+| 22 | CRI | No Ataca com e na Marca: "o alvo crita com 1 a N" e "crítico x M". **FEITA na L10 (01/12, `3bac9f515`)**; a reação com técnica e o fio FEITOS na L10c (03/12, `450bcf92e`), a versão da condição (`40ad1b58e`); a jornada do editor da Marca na L10d ("Ficou da L10" (b)) | Sombra | baixo | L10 |
 
 ### 4.1 Juntadas (eram a mesma ideia)
 - O Tipo que contradiz a peça, nascer colado, o Golem 2x2, a força do Ultra, o desvia, a imagem, o molde, quem comanda,
@@ -298,7 +298,7 @@ robô dela precisa.
 | 16 | B8 só os companions (a invocação veio na L2) | - | **B8 FEITA (01/12, `6b10442e3`, docs `02da190ea`, `2b21c4bf8`)**: a opção "Companions" do "O que considerar" (ligada só no balanceador): os companions da ficha entram antes da 1ª vez ao lado do dono, com vaga (`a1c1`) e carta própria, o robô joga por eles e o dano e a cura somam na linha "Rei Lázaro (com companions)"; linha em `coberturaDoRobo.ts` e caso de robô em `roboDosCompanions.test.ts`; hashes do `lutaAutomatica.igual` iguais. O que ficou está na "Ficou da B8" do plano do balanceador (B9 e B10) e o recorte da Arena (d) para a trilha LAB. |
 | 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma) |
 | 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
-| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **Aberto:** (b), (d), (e), (f) da "Ficou da L10" e a "Ficou da L10b", com dono. |
+| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **L10c (03/12: `dcee7448c`, `450bcf92e`, `40ad1b58e`, `732968bfc`):** o Judge que tapa a fileira dos pés ("Ficou da F1" (a), a jornada do agarrão verde sem tocar no spec), a reação com técnica e o fio com o crítico (d), a versão 3 do `condicoes.json` (f) e a jornada do editor do PCU (b, parte). A (e) foi FEITA na B10b. **Aberto, com dono (`programador-frontend`, LAB, a L10d):** a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga, e a "Ficou da L10b" (2) a (4). |
 | 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9) |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
@@ -3304,7 +3304,7 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     que custa nem crítico de peça). `tsc -p .` e `tsc -p lobby/nuvem/tsconfig.json` com exit 0 e saída vazia; verdes
     também: `src/lib/condicoes/`, `src/lib/batalha/mecanica/`, `coberturaDoRobo`, `components/condicoes`, `reacao`,
     `inventarioDaLuta`, `roboEsperto`, `roboDaReacao`, `dadosDoMenu`, `l5gReacaoSemDesviar` (72 + 18 testes).
-  - **Ficou da L10, com dono (nº 19 da fila segue aberta):**
+  - **Ficou da L10, com dono (nº 19 da fila segue aberta; o que a L10c fez e o que sobrou para a L10d, abaixo em cada letra):**
     - (a) dono `programador-frontend`, trilha LAB, a próxima etapa: **o FRM inteiro**, como está no "Pronto quando" e nos
       "Testes" acima: na `PecaTransformacao` (`lib/batalha/mecanica/pecas.ts`), "ao ligar" (efeitos com área em volta de
       quem liga: a condição em quem está a N casas, inimigos/aliados/todos; o dano), o "Escudo da forma N" (soma no Escudo
@@ -3349,15 +3349,37 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
         linha. (4) mesmo dono, na publicação: a forma com as partes novas é versão 13; o app de antes a lê como "atualize".
     - (b) mesmo dono: a jornada só de cliques do editor com as opções novas (a "custa HP a mais" no Pacto Variável e o
       "crita com 1 a N" na Marca), e a mira com a resposta apagada; 1 a 3 prints. Não vi nada disto no navegador.
+      **FEITA EM PARTE na L10c (03/12/2026, `732968bfc`): o PCU.** Jornada `e2e/lab-l10c-preco-da-resposta-pelo-editor.spec.ts`,
+      só de cliques: o mestre abre o Pacto Variável da Lyra do Pacto (persona nova fora das PERSONAS, 35 de vida, respostas
+      de graça) no editor, põe "custa HP a mais" e 40 na resposta Forte, salva; na Arena a mira mostra "Forte (+40 HP)"
+      apagada e o Fraco aceso. Vermelha com o `onChange` do "Custo da resposta" desligado à mão: "element(s) not found"
+      (`:37:24`); depois "1 passed (34.4s)" (msedge, `--workers=1`, Vite sem HMR na 1467, derrubado e `.vite-1467`
+      apagada); prints `provas/L10c-01` (o editor) e `provas/L10c-02` (a mira). **Ficou, dono `programador-frontend`, LAB,
+      a L10d:** a parte do CRI da jornada (o "O alvo crita com o d20 de 1 a" e o "Crita até" de `CriticoDaPeca.tsx` na Marca
+      de uma condição, pelo editor da condição, e a luta que usa a marca), que não coube nesta etapa.
     - (c) mesmo dono: ~~o caso de robô do crítico numa luta~~ **FEITO depois, no mesmo dia** (`roboDaL10.test.ts`, 3º caso:
       na luta de teste, o Olho da Garganta da Sombra deixa a marca com o crítico no Alvo e `criticoDaReacao` lê 1 a 10, x2;
       vermelho com a tradução do crítico da marca desligada à mão: "AssertionError: expected null to deeply equal {
       critaAte: 10, critico: 2 }" (`:116:100`); a rolagem não fica à vista entre passos porque o robô rola e escolhe no
       mesmo passo). Segue aberto: as balas como preço da resposta (o PCU pediu "SP, HP ou
       balas"; as balas ficaram de fora: a munição gasta 1 por tiro em `municao` do golpe, e a resposta teria de gastar N).
+      **Segue aberto na L10c (03/12), dono `programador-frontend`, LAB, a L10d (decisão do Claude: não coube no limite de
+      passos desta etapa; nada cortado).** Recorte: `CustoDaResposta.recurso` ganha `'balas'` (`lib/batalha/mecanica/pecas.ts:190`
+      e o leitor perto da `:1016`); o rótulo "+N balas" em `mecanica/leitura.ts:717` e a frase em `resumo.ts:825`;
+      `custoDaPergunta` vira `{ sp, hp, balas }` e `motivoDoPrecoDaResposta` (`mecanicasAMao.ts:2167-2230`) recusa sem N balas
+      da arma da técnica (`municaoDaFicha`); a cobrança com a técnica em `lib/batalha/golpe.ts:1525` e a munição gasta N vezes
+      no `stores/batalha/naMesa.ts` (cada uma com a parte `municao` do Desfazer); a opção "custa balas a mais" em
+      `PecaPergunta.tsx` (`OPCOES_DE_CUSTO`); a versão 13 já conta `custo`; balanceador: a `COBERTURA_DA_RESPOSTA` já cobre o
+      `custo`, falta o caso de robô com arma de pente (dono BALANCEADOR, no mesmo trabalho).
     - (d) mesmo dono: a reação COM TÉCNICA (`reagirComTecnicaNaCena`, `stores/batalha/golpe.ts`) não lê o crítico de peça
       (só o d20 puro o lê); o leitor do fio (`net/protocoloDaBatalha.ts`) não foi conferido para os campos novos da
       rolagem: o jogador pela LAN pode ver o dano do crítico com x1,5 no botão. A tela que o host mostra está certa.
+      **FEITA na L10c (03/12/2026, `450bcf92e`):** o `reagirComTecnicaNaCena` passa o `criticoDaReacao` (a Marca de quem
+      reage e o Ataca com de quem bate) ao `reagirComTecnica` (`lib/batalha/reacaoComTecnica.ts`), que o põe na rolagem e
+      resolve a rolagem da tabela (o Giro) como crítico de 1 a `critaAte` (`saidaDoPassar`); o `lerRolagem` do fio lê
+      `critaAte` (2 a `CRITA_ATE_MAX`) e `critico` (`CRITICO_VEZES_MIN` a `MAX`). Teste `lib/batalha/reacaoComTecnica.l10.test.ts`,
+      vermelho com o conserto desfeito: "expected [ 'cheio', 100, undefined, …(3) ] to deeply equal [ 'critico', 200, 3, 2,
+      'cheio', 100 ]" (`:27:183`) e "expected { d20: 3, modificador: 1, …(2) } to deeply equal { …(4) }" (`:46:41`).
     - (e) mesmo dono, B10 do balanceador: a Esperta escolhe a resposta paga pela soma de dano, mas o peso do golpe no
       ranking (`golpeNosAlvos`) não soma a resposta (o host soma); e a resposta padrão que não cabe (a 1ª) faz a Simples
       ter o golpe recusado e passar ao próximo, sem trocar de resposta. **FEITO na B10b do balanceador (02/12,
@@ -3365,6 +3387,16 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       (e1) e (e2).
     - (f) a condição com crítico (campos novos na Marca e no Ataca com) lida por um app de antes fica torta (o leitor
       recusa chave que não conhece); conferir na publicação se a condição tem versão própria a subir.
+      **FEITA na L10c (03/12/2026, `40ad1b58e`), decisão do Claude (a recomendada):** o `condicoes.json` com o crítico de
+      peça (`temCriticoDePeca`, `lib/condicoesProprias.ts`) grava a versão 3 (`versaoDasCondicoes`, `lib/condicoesNoDisco.ts`);
+      este app lê até a 3, e o app de antes (que lê até a 2) recusa a lista com "versão mais nova" (o aviso "atualize" que
+      já existia, sem regravar por cima) em vez de lê-la sem as peças. Sem o crítico, segue a 2. Teste
+      `lib/condicoesNoDisco.l10.test.ts`, vermelho com o leitor de antes: "expected [ 2, 2, [...] ] to deeply equal [ 3, 2,
+      [...] ]" (`:25:126`) e "expected [ false, {...} ] to deeply equal [ true, {...} ]" (`:30:73`). **Ficou, com dono:**
+      (f1) dono `programador-frontend`, LAB: a condição com crítico DENTRO da técnica (a `propria` e o `ajuste` com peças da
+      condição) não conta no `precisaDaVersao13` (`lib/batalha/mecanica/modelo.ts:806`); o app de antes lê a técnica com a
+      condição torta. (f2) mesma trilha, na publicação: a condição na ficha e no mapa (o `rpg.json` e o mapa, que não têm a
+      versão do `condicoes.json`) e a lista "neste computador" (`localStorage`) seguem lidas tortas por um app de antes.
 
 ### L11. Fechamento (junto da B10)
 - **Da S0 do auditor do bloco 7 (30/11), com dono `programador-frontend`, aqui:** (a) **fraqueza da jornada do Judge**:
@@ -3404,6 +3436,13 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     `casasQueOJudgeTapa` passa a contar também a fileira de baixo dos pés (`pes.row + 1`, as 3 colunas), com 1 caso no
     teste do `judge` e a conta das casas em `lib/arena/montagem.ts:111` e `lib/arena/grade.ts:132` (as duas já leem a
     mesma função). A jornada fica vermelha até lá (decisão 22 (a)); com o conserto ela tem de passar sem tocar no spec.
+    **FEITA na L10c (03/12/2026, `dcee7448c`):** `CASAS_ABAIXO_DOS_PES = 1` no `casasQueOJudgeTapa`; o teste
+    `lib/batalha/judge.test.ts` vermelho com 0: "expected [] to deeply equal [ { col: 4, row: 6 }, …(2) ]" (`:9:20`). Só a
+    regra não bastou: a jornada caiu depois do arrasto com o Judge fora da frente 3 casas à direita e o sprite cruzando o
+    Goblin a 2 colunas ("Received: "arena_tok_2"", `:199`): o quadro da folha tem as 3 casas inteiras e as pílulas passam
+    da casa. O árbitro da Arena guarda 1 coluna de folga de cada lado (`casasDaFolga`, `lib/arena/montagem.ts`); depois
+    "1 passed (39.1s)", spec sem toque. **Ficou, dono `programador-frontend`, LAB:** o Judge do mapa da aventura
+    (`judgePertoDoGrupo`, `lib/batalha/judge.ts:321`) não tem a folga (só a regra); conferir com print de uma luta no mapa.
 - **Sobras da AGR (copiadas na Q1, 30/11, achado 5 do auditor do bloco 5; o recorte está em "Ficou da AGR"):** (nº 5) o
   TS2589 de `e2e/task-camadas-desempenho.spec.ts(207,23)` no `tsc -p tsconfig.e2e.json`, de antes (segue na B5 do
   balanceador; aqui, se ninguém o fechar antes); (nº 9) o caso de teste do Desfazer da saída do par ("Segurando saiu de
