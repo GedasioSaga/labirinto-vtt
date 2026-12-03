@@ -1640,6 +1640,59 @@ O `node fumaca.mjs duelo` vermelho da F2 (laboratório, §6 L11, "FEITA na F2" (
   nuvem fichas com a arma só no cartão; no duelo do site, o Atacar delas volta "A arma não está equipada" até o mestre
   abrir o app (a conversão `stores/conversaoDosItens.ts` e `net/nuvem/migracaoDaMochila.ts`) e publicar. Conferir se a
   publicação manda as fichas já convertidas e, se não mandar, decidir o que fazer: trilha Itens, `programador-frontend`.
+  **FEITO na W1 (abaixo):** a publicação de antes NÃO mandava as fichas convertidas; o Worker passou a converter na
+  leitura.
+
+#### W1-fumaças-do-Worker: FEITA (03/12; bloco 13, trilha Balanceador; não publicada, sem deploy; `40d09061f`, `1159f69c9`)
+
+O item 4 do que segura a 0.6.23 (auditor do bloco 12: "as fumaças do Worker rodadas de novo antes do deploy"), a
+pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
+
+- **As fumaças, `wrangler dev --local` na porta 8797** (a 8787 é do `mtg-server.exe` de outro projeto do dono, não foi
+  tocada), com o bundle congelado do cabeçalho da `fumaca.mjs` (`wrangler deploy src/dev.ts --dry-run --outdir`, depois
+  `wrangler dev <pasta>/dev.js -c wrangler.toml --no-bundle`): nenhuma recarga no meio (0 "Reloading"). **Antes do
+  conserto** (o Worker do HEAD `e3a83843a`): W1 exit 0 ("TUDO OK", 30 ok), `encanto` exit 0, `bordas` exit 0 ("BORDAS
+  OK", 12 ok), `duelo` exit 0 ("DUELO OK", 17 ok), `luta` exit 0 ("LUTA OK", 27 ok). **Depois** (o Worker com a
+  `fichaDaLuta`): W1 exit 0 (30 ok), `encanto` exit 0 (o Zoro com o Encantado, vitória da Nami no seq 1), `bordas` exit
+  0 (12 ok), `duelo` exit 0 ("DUELO OK", 18 ok: 1º golpe 80 = Bastão 20 + Força 60, a Nami vence na rodada 2, e o caso
+  novo da arma só no cartão), `erguer` exit 0 ("ERGUER OK", 5 ok, modo novo), `luta` exit 0 ("LUTA OK", 27 ok; o robô
+  assume o Judge depois dos 3 min; maior frame enviado 777 bytes, maior `luta.estado` 11164 bytes).
+- **A arma só no cartão (a pendência da B10d):** conferido que a publicação de antes de 26/11 não manda a ficha
+  convertida: o app só leva a ficha convertida ao Lobby quando o mestre abre o mapa (`converterFichasDoMapa`, que chama
+  `levarFichasAoLobby`). Conserto no Worker, na leitura: `lobby/nuvem/src/fichaDaLuta.ts` roda a mesma conversão do app
+  (`converterFicha` de `lib/itens/conversao/ficha.ts`) com o Acervo vazio, sem gravar, nas três leituras da luta
+  (`fichasDaConta` do duelo e da luta v4, `fichasDoTreino` e `baseDoJuiz`). A ficha já convertida volta a mesma. Teste
+  `lib/treino/duelo.armaDoCartao.test.ts`, vermelho antes: "AssertionError: expected [] to deeply equal [ 'Espada' ]";
+  verde depois (o Atacar do Zé tira 80 do Marinheiro). Na fumaça, o caso novo do `duelo` (`armaSoNoCartao`) no Worker de
+  antes: "FALHOU  a ficha treino_a1 não tem arma equipada na mochila"; no novo, "ok … o Worker a equipa na leitura e o
+  Atacar sai com o dano da ficha" (80, vida 150 -> 70).
+- **O bundle continua sem Tauri, React e Pixi:** a 1ª versão puxava `lib/acervoDeItens.ts` (Tauri, o `toastStore` com
+  React, o disco do mapa): 107 módulos a mais, 2974 KiB. A conversão importava dele o `itemParaDar` (que já mora em
+  `lib/itemParaDar.ts`) e a constante `ITEM_SEM_NOME`, que passou para `lib/leituraDoItem.ts` (o `acervoDeItens.ts`
+  reexporta; quem importa de lá não muda). Agora: 6 módulos a mais, todos puros (`mochila/municao`, `itemParaDar`,
+  `itens/conversao/comum`, `acervo`, `ficha` e a `fichaDaLuta`), 2640 KiB (antes 2615), 0 `@tauri-apps`, 0 `react`.
+- **O Erguer no duelo do site (L6h (e) do laboratório), modo novo `node fumaca.mjs erguer`** (fichas em
+  `lobby/nuvem/fumaca-erguer.json`, das personas: Yume Encantadora e Morvath Erguedor da Nami contra o Recruta e o Brakka
+  do Zoro; a Yume derruba o Recruta e o Morvath o ergue). Com o bando ligado: o Recruta com o Erguido, vida 10, entra na
+  carta do bando do Morvath (`treino_tok_b1` nos `invocados`), o duelo segue. Com o bando desligado: o Erguido, vida 10,
+  ninguém no bando, e o Recruta joga pela carta própria. Igual no Worker de antes e no novo.
+- **Achado, com dono (Ficou da W1 (a)):** sem o bando, a vez própria do erguido no duelo do site é jogada pelo **Zoro**, o
+  dono da ficha ("a Nami: naoEDaConta"): `podeJogar` do duelo (`lib/treino/duelo.ts:1015`) olha o lado de partida da
+  vaga, não o de agora. Com o bando ligado não acontece (a carta do bando é do Morvath). Decisão do Claude (17, abaixo).
+- `tsc --noEmit -p lobby/nuvem/tsconfig.json` e o do client: ver "Saída do tsc" abaixo.
+- **Ficou da W1 (nada cortado; dono `programador-frontend`, trilha Balanceador, linha 20b da fila do laboratório):**
+  (a) no duelo do site, a vez própria do erguido (e do encantado) com carta própria vai para a conta do lado de AGORA
+  (decisão 17): `podeJogar` em `lib/treino/duelo.ts` com o lado de agora (`ladoNaLutaDaVaga`/`noLadoDeAgora` de
+  `lib/treino/fimDaLuta.ts`), também a reação dele; 1 teste de duelo vermelho antes (o molde é o
+  `duelo.l6d.test.ts`) e a fumaça `erguer` passa a conferir a conta. Na luta v4 (`lib/treino/luta.ts:394`, por conta) o
+  mesmo, se o erguido for de outra conta. (b) Uma guarda que barre a volta de import de Tauri na conversão: o
+  `lib/nuvem/pureza.test.ts` não aceita `lib/itens/conversao/ficha.ts` como entrada porque ele segue também o
+  `import type` relativo (o `ItemDoCatalogo` mora em `acervoDeItens.ts`); tentado e desfeito aqui (com o import de
+  antes: "src/lib/acervoDeItens.ts: importa o pacote @tauri-apps/plugin-fs, fora de PACOTES_PERMITIDOS"; com o novo, o
+  mesmo, pelo `import type`). Recorte para a trilha Itens: mover o tipo `ItemDoCatalogo` para um módulo puro (por
+  exemplo `lib/itens/modelo.ts`) e depois pôr a conversão nas entradas da guarda. Até lá, a prova é a lista de módulos do
+  bundle (`--dry-run`), como acima. (c) A fumaça só roda com o `wrangler dev`: o deploy segue para a próxima versão,
+  quando o dono pedir.
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
@@ -1827,6 +1880,13 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     pedido dos saltos (o que falta para cair é o teto). (g) O Escudo lido com o limite do máximo ficou como está nesta
     etapa: consertar muda um hash antigo, e a regra do dono diz que hash antigo não muda sem o porquê e o commit culpado;
     o caso novo do guarda anda pelos caminhos sem a Barreira.
+17. W1 (03/12): (a) A ficha da nuvem com a arma só no cartão é convertida pelo Worker na LEITURA, sem gravar, com o Acervo
+    vazio (o Acervo não vai à nuvem): o cartão vira o próprio item, como o app faz sem Acervo. Quando o mestre abrir o
+    mapa, a conversão do app (com o Acervo dele) leva a ficha de verdade ao Lobby e a do Worker deixa de ter o que mudar.
+    Gravar no Worker foi descartado: mudaria a ficha do mestre sem o app. (b) `ITEM_SEM_NOME` mora em
+    `lib/leituraDoItem.ts` (puro) e o `acervoDeItens.ts` reexporta: uma constante, um lugar, e o Worker sem Tauri. (c) No
+    duelo do site, a vez própria do erguido ou do encantado deve ser da conta do lado de AGORA (quem ergueu ou encantou),
+    como a carta do bando já é; hoje é da conta do dono da ficha. Fica para a W1 (a), com teste vermelho antes.
 
 ---
 
