@@ -45,6 +45,15 @@ const META_DO_MAPA_MS = 7_000
 const LUTAS = 100
 /** As lutas de aquecimento antes de medir (o JIT). */
 const AQUECIMENTO = 10
+/**
+ * B9b (k), B10c: o custo da Esperta (o abate lê os golpes em cada inimigo a cada vez; o `spLivreDaVaga` lê a carta fora da
+ * vez) contra a Simples, nas personas sem mapa, por rodada. 20 lutas de cada (as personas na Esperta levam ~1 s por luta
+ * nesta máquina: 100 de cada passariam dos 120 s do caso). Medido em 03/12/2026 com a CPU a 51% de fora: 1,52× por rodada
+ * (Simples 13372 ms em 608 rodadas, Esperta 18835 ms em 564); o teto de 2,5× deixa folga para a carga (plano, B9b (k)).
+ */
+const LUTAS_DA_ESPERTA = 20
+const AQUECIMENTO_DA_ESPERTA = 2
+const TETO_DA_ESPERTA = 2.5
 
 /** As 100 lutas pelo atendimento do worker: o tempo de fora (com a releitura do pedido). */
 function medirSerie(nome: string, pedido: PedidoDaSerie): number {
@@ -71,7 +80,9 @@ describe('tempo das 100 lutas', () => {
     expect(medirSerie('6×6 em espelho', { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([...lado('a'), ...lado('b')]), semente: 1 })).toBeLessThanOrEqual(TETO_MS)
   })
 
-  it('B7 (3): com o mapa, as 100 lutas 6×6 ficam até 1,4× as mesmas sem o mapa (os Marinheiros da B1 e as personas)', { timeout: TETO_MS * 8 }, () => {
+  // B10c (B9b (k)): 240 s. Com a máquina dividida (03/12: CPU a 51% de fora) os Marinheiros levaram 19,5 s e as personas na
+  // Simples 42 s por série: 156 s no total, acima dos 120 s de antes. O portão é a razão, não o tempo solto.
+  it('B7 (3): com o mapa, as 100 lutas 6×6 ficam até 1,4× as mesmas sem o mapa (os Marinheiros da B1 e as personas)', { timeout: TETO_MS * 16 }, () => {
     const lado = <T,>(fichas: readonly T[], ladoDaVaga: EscolhaDaVaga['lado']) => fichas.map((ficha) => ({ ficha, lado: ladoDaVaga }))
     const marinheiros = lutadoresDe([...lado(Array.from({ length: 6 }, () => MARINHEIRO), 'a'), ...lado(Array.from({ length: 6 }, () => MARINHEIRO), 'b')])
     const personas = lutadoresDe([
@@ -80,7 +91,9 @@ describe('tempo das 100 lutas', () => {
     ])
     const casos = [
       { nome: 'Marinheiros (o 6×6 da B1)', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores: marinheiros, semente, opcoes: { ...OPCOES_DE_HOJE, mapa } }) },
-      { nome: 'personas do laboratório', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_LABORATORIO, lutadores: personas, semente, opcoes: { ...OPCOES_DO_BALANCEADOR, mapa }, catalogo: CONDICOES_DO_LABORATORIO }) },
+      // B10c (B9b (k)): o B7 (3) mede o MAPA, então as personas jogam com a Simples (a Esperta, padrão da tela desde a B9a,
+      // levava as 220 lutas acima dos 120 s do caso; o custo dela tem o caso próprio, abaixo).
+      { nome: 'personas do laboratório', pedido: (semente: number, mapa: boolean): PedidoDeLuta => ({ sistema: SISTEMA_DO_LABORATORIO, lutadores: personas, semente, opcoes: { ...OPCOES_DO_BALANCEADOR, estrategia: 'simples', mapa }, catalogo: CONDICOES_DO_LABORATORIO }) },
     ]
     type Medida = { ms: number; rodadas: number }
     /**
@@ -113,5 +126,41 @@ describe('tempo das 100 lutas', () => {
     expect(controle, 'o controle (os Marinheiros não andam: com e sem o mapa é a mesma luta)').toBeGreaterThanOrEqual(CONTROLE_MIN)
     expect(controle, 'o controle (os Marinheiros não andam: com e sem o mapa é a mesma luta)').toBeLessThanOrEqual(CONTROLE_MAX)
     expect(razoes.every((razao) => razao <= TETO_DO_MAPA)).toBe(true)
+  })
+
+  it('B9b (k): a Esperta nas personas 6×6 sem mapa fica até TETO_DA_ESPERTA× a Simples nas mesmas lutas', { timeout: TETO_MS * 8 }, () => {
+    const personas = lutadoresDe([
+      ...[kael, morvath, yume, mira, presa, sombra].map((persona) => ({ ficha: persona.ficha, lado: 'a' as const })),
+      ...[bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => ({ ficha: persona.ficha, lado: 'b' as const })),
+    ])
+    const pedido = (semente: number, esperta: boolean): PedidoDeLuta => ({
+      sistema: SISTEMA_DO_LABORATORIO,
+      lutadores: personas,
+      semente,
+      opcoes: { ...OPCOES_DO_BALANCEADOR, mapa: false, estrategia: esperta ? 'esperta' : 'simples' },
+      catalogo: CONDICOES_DO_LABORATORIO,
+    })
+    // Intercaladas luta a luta, a ordem trocando a cada semente (como o B7 (3)): a razão aguenta a carga de fora.
+    const medir = (lutas: number): { simples: { ms: number; rodadas: number }; esperta: { ms: number; rodadas: number } } => {
+      const simples = { ms: 0, rodadas: 0 }
+      const esperta = { ms: 0, rodadas: 0 }
+      for (let i = 0; i < lutas; i += 1) {
+        for (const ehEsperta of i % 2 === 0 ? [false, true] : [true, false]) {
+          const inicio = performance.now()
+          const rodadas = lutaAutomatica(pedido(1 + i, ehEsperta)).rodada
+          const medida = ehEsperta ? esperta : simples
+          medida.ms += performance.now() - inicio
+          medida.rodadas += rodadas
+        }
+      }
+      return { simples, esperta }
+    }
+    medir(AQUECIMENTO_DA_ESPERTA)
+    const { simples, esperta } = medir(LUTAS_DA_ESPERTA)
+    // A Esperta joga outras lutas (outras rodadas): a razão é por rodada, não por luta.
+    const razao = esperta.ms / Math.max(1, esperta.rodadas) / (simples.ms / Math.max(1, simples.rodadas))
+    const cem = (ms: number): number => Math.round((ms * LUTAS) / LUTAS_DA_ESPERTA)
+    console.info(`[B9b (k) desempenho] ${LUTAS_DA_ESPERTA} lutas 6×6 das personas sem mapa: Simples ${Math.round(simples.ms)} ms (${simples.rodadas} rodadas), Esperta ${Math.round(esperta.ms)} ms (${esperta.rodadas} rodadas): ${razao.toFixed(2)}× por rodada (teto ${TETO_DA_ESPERTA}×); 100 lutas ≈ Simples ${cem(simples.ms)} ms, Esperta ${cem(esperta.ms)} ms (meta da B1, a dos Marinheiros: ${ALVO_MS} ms)`)
+    expect(razao).toBeLessThanOrEqual(TETO_DA_ESPERTA)
   })
 })
