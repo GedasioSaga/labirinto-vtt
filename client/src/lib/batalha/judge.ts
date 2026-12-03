@@ -78,6 +78,22 @@ export function casasQueOJudgeTapa(pes: Casa): Casa[] {
   for (let acima = CASAS_DO_CORPO_ACIMA + 1; acima >= -CASAS_ABAIXO_DOS_PES; acima -= 1) for (const lado of [-1, 0, 1]) casas.push({ col: pes.col + lado, row: pes.row - acima })
   return casas
 }
+
+/**
+ * L11 ("Ficou da F1" (a)): a coluna de folga de cada lado do que o Judge tapa. O quadro da folha dele tem as 3 casas
+ * de largura inteiras, e o nome e as pílulas (AGARRADO) da ficha na coluna logo depois passam um pouco da casa dela: na
+ * jornada do agarrão, o Judge que saía da frente com o Goblin a 2 colunas ficava com o sprite encostado nas pílulas dele.
+ * L10d: o mesmo no mapa da aventura (`judgePertoDoGrupo`; print L8-10, o Judge colado no Bastião).
+ */
+export const FOLGA_DO_JUDGE = 1
+
+/** As casas da folga: as das colunas do lado (`casasQueOJudgeTapa`) afastadas `FOLGA_DO_JUDGE` para fora. Pode sair do mapa. */
+export function casasDaFolgaDoJudge(pes: Casa): Casa[] {
+  return casasQueOJudgeTapa(pes)
+    .filter((casa) => casa.col !== pes.col)
+    .map((casa) => ({ col: casa.col + Math.sign(casa.col - pes.col) * FOLGA_DO_JUDGE, row: casa.row }))
+}
+
 /**
  * Pedido de 19/11/2026 ("em mapas muito grande coloco o Juiz para nascer perto
  * dos jogadores da batalha"): o lugar lembrado deste mapa só vale a até tantos
@@ -318,7 +334,8 @@ export function judgePertoDoGrupo(grupo: readonly { x: number; y: number }[], le
   const naGrade = (casa: Casa): boolean => casa.col >= 0 && casa.row >= 0 && casa.col < colunas && casa.row < linhas
   const centro = (casa: Casa): { x: number; y: number } => ({ x: (casa.col + 0.5) * grid, y: (casa.row + 0.5) * grid })
   // R0: livre = os pés no chão e nenhuma ficha em nada do que ele tapa (o corpo, a capa e a faixa do nome), não só nos pés.
-  const livre = (casa: Casa): boolean => grade.noChao(centro(casa)) && !casasQueOJudgeTapa(casa).some((tapada) => naGrade(tapada) && grade.ocupada(centro(tapada)))
+  // L10d: nem na coluna de folga de cada lado (`casasDaFolgaDoJudge`), como o árbitro da Arena.
+  const livre = (casa: Casa): boolean => grade.noChao(centro(casa)) && ![...casasQueOJudgeTapa(casa), ...casasDaFolgaDoJudge(casa)].some((tapada) => naGrade(tapada) && grade.ocupada(centro(tapada)))
 
   const noMapa = grupo.filter((ficha) => Number.isFinite(ficha.x) && Number.isFinite(ficha.y) && naGrade(casaDe(ficha)))
   if (noMapa.length === 0) return null
