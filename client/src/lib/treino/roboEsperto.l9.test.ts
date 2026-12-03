@@ -157,6 +157,14 @@ describe('B10b (o que o laboratório mandou): "Ficou da L9"', () => {
     expect((usos[clériga.abas.habilidades?.find((cartao) => cartao.nome === 'Barreira')?.id ?? '?'] ?? 0) > 0).toBe(true)
   })
 
+  it('(b) B10c: a postura (o golpe no inimigo que põe o "Mirando" em quem usa) vai na frente e libera o Tiro Certeiro na Esperta', () => {
+    const postura = golpeDe('Golpe Postural', 30, (golpe) => ({ ...golpe, efeitos: [{ tipo: 'selo', nome: 'Mirando', duracao: 2, em: 'quemUsa' }] }))
+    const certeiro = (dono: Personagem): CartaoDaFicha => comRequisito(golpeDe('Tiro Certeiro', 100)(dono), { tipo: 'selo', nome: 'Mirando' })
+    const rosa = comTecnicas(ficha('Rosa', { percepcao: 60, agilidade: 70 }, { hp: 450, sp: 0, escudo: 0 }, {}), (dono) => [certeiro(dono), postura(dono), golpeDe('Tiro', 40)(dono)])
+    const [comPostura = 0, certeiros = 0] = usosPorNome(rosa, 'esperta', ['Golpe Postural', 'Tiro Certeiro'])
+    expect([comPostura > 0, certeiros > 0]).toEqual([true, true])
+  })
+
   it('(c) B10c: o "Um destes" em que toda opção paga vida conta a menor: com 50 de vida, o Pacto que paga 50 ou 60 não sai, nas duas estratégias', () => {
     const umDestes = (nome: string, opcoes: readonly Record<string, unknown>[]) => (dono: Personagem): CartaoDaFicha => ({
       ...golpeDe(nome, 70)(dono),

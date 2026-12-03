@@ -1448,6 +1448,18 @@ function comOQueSobeNaFrente(vez: VezDoRobo, golpes: readonly GolpeCandidato[], 
   return [...golpes.filter(sobe), ...golpes.filter((golpe) => !sobe(golpe))]
 }
 
+/**
+ * B10c (L9 (b)), a Esperta: a postura que libera o golpe barrado pela condição em si. O golpe no inimigo cujo selo vai em quem
+ * usa (`em: 'quemUsa'`) com o nome pedido vai na frente dos outros, como o que sobe o acumulador: ele bate e deixa a condição
+ * para o golpe barrado (na mesma vez, ou na próxima). A ordem do resto não muda.
+ */
+function comAPosturaNaFrente(vez: VezDoRobo, golpes: readonly GolpeCandidato[], nome: string): GolpeCandidato[] {
+  const poeEmSi = (cartao: TecnicaNoMenu['cartao']): boolean =>
+    (pecasDoCartao(cartao)?.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.em === 'quemUsa' && mesmoNome(efeito.nome, nome))
+  const postura = (golpe: GolpeCandidato): boolean => vez.menus.some(({ tecnicas }) => tecnicas.some((tecnica) => tecnica.cartao.id === golpe.cartaoId && poeEmSi(tecnica.cartao)))
+  return [...golpes.filter(postura), ...golpes.filter((golpe) => !postura(golpe))]
+}
+
 /** A carta lida para o robô: a vez dela (ou o contra-ataque, com `acoes` null), o alvo que o app sugere e a sugestão. */
 interface CartaLida<A extends AcoesDaVez | null> {
   vez: VezDoRobo & { acoes: A }
@@ -1612,7 +1624,8 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   // L9 (ROB), a Esperta: o golpe barrado por um requisito em si que vale 2x o melhor de agora: o que o libera vem antes (a
   // condição em si, o Concentrar), ou o golpe que sobe o acumulador vai na frente. Sem preparo no último golpe da vez.
   const liberacao = opcoes.estrategia === 'esperta' && vista.golpesNaVez < GOLPES_POR_VEZ_MAX - 1 ? liberacaoDaVez(vez, escolhidos) : null
-  const golpes = liberacao?.tipo === 'acumulador' ? comOQueSobeNaFrente(vez, escolhidos, liberacao.tecnica) : escolhidos
+  const golpes =
+    liberacao?.tipo === 'acumulador' ? comOQueSobeNaFrente(vez, escolhidos, liberacao.tecnica) : liberacao?.tipo === 'selo' ? comAPosturaNaFrente(vez, escolhidos, liberacao.nome) : escolhidos
   // B7: o andar mira o mesmo alvo dos golpes (o abate, o invocado que cai logo, senão o sugerido); sem mapa, nada a medir.
   const naVez = abate !== undefined ? { quem: abate.quem, crus: abate.crus } : invocado !== undefined && noInvocado.length > 0 ? { quem: invocado, crus: crusDoInvocado } : (pelosSaltos ?? { quem: alvo, crus: crusDoSugerido })
   // O último golpe da vez fica para a cura e o golpe: o preparo de ação livre não toma o lugar do ataque.

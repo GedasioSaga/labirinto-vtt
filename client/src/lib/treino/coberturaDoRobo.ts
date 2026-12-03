@@ -494,7 +494,7 @@ export const COBERTURA_DA_RESPOSTA = {
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
  */
-export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra' | 'pagaVidaNoUmDestes'
+export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra' | 'pagaVidaNoUmDestes' | 'posturaQueLibera'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -520,6 +520,11 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * resto do custo que derruba. O caso: `roboEsperto.l9.test.ts`, (c).
    */
   pagaVidaNoUmDestes: SEMPRE,
+  /**
+   * L9 (b), B10c: a postura (o golpe no inimigo cujo selo vai em quem usa, `em: 'quemUsa'`, com o nome que o golpe barrado
+   * pede) vai na frente dos outros golpes (`comAPosturaNaFrente` em robo.ts). O caso: `roboEsperto.l9.test.ts`, (b).
+   */
+  posturaQueLibera: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
