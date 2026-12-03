@@ -305,7 +305,7 @@ robô dela precisa.
 | 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
 | 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **L10c (03/12: `dcee7448c`, `450bcf92e`, `40ad1b58e`, `732968bfc`):** o Judge que tapa a fileira dos pés ("Ficou da F1" (a), a jornada do agarrão verde sem tocar no spec), a reação com técnica e o fio com o crítico (d), a versão 3 do `condicoes.json` (f) e a jornada do editor do PCU (b, parte). A (e) foi FEITA na B10b. **Aberto, com dono (`programador-frontend`, LAB, a L10d):** a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga, e a "Ficou da L10b" (2) a (4). |
 | 19a | **L10d** "Ficou da L10b" e "Ficou da L10c" | 19 | a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga (visto também no print `provas/L8-10-mesa-escolhe-a-sombra-1280.png` da L8e) e a "Ficou da L10b" (2) a (4). Toda opção nova com linha em `coberturaDoRobo.ts` e caso de robô. Lista em §6, L10. Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim. Linha nova da conferência da fila na L8e (decisão 27 (f)): o aberto da 19 tinha dono e etapa só dentro da linha 19 |
-| 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9) |
+| 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9). **F3, o fechamento do bloco 12: FEITA (03/12: `4207f5dbb`, `538ecf61b`, `db68ee606`)**: tsc dos três projetos exit 0; vitest 22537 passaram e 31 falharam em 10 arquivos, todos consertados (5 do bloco, teste seguindo o código; 20 antigos pela receita da Q2; 6 de tempo); projeto `desempenho` sozinho verde; jornadas: 32 `lab-*`, 3 `npc-*`, fechadura e agarrão verdes; vermelhas antigas com dono: `comigo-grade-dar` (o host descarta calado o 2º "Dar a…" em menos de 250 ms, trilha Itens), `task-hud-do-jogador-sem-sobreposicao` 7 de 31 e `task-jornada-danca` 4 de 4 (trilha Tela); guarda `lutaAutomatica.igual` verde (§6 L11, "FEITA na F3"). Falta a próxima publicação, só quando o dono pedir |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
 a regra de 30/11), mas ninguém o tirava da frente quando uma ficha andava, era empurrada ou arrastada para o corpo dele
@@ -3788,6 +3788,59 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     coluna do papel e do Testar (`ColunaDoPapel`, `ensaiar` ~25 ms no dev) pode nascer um passo depois
     (`useDeferredValue(valor, inicial)`), se a margem com carga for pedida. O `content-visibility: auto` nas linhas foi
     testado e recusado: a tarefa longa caiu (115 a 165 ms com CPU 2x), mas o INP subiu para 152 a 424 ms.
+  - **FEITA na F3 (03/12/2026, fechamento do bloco 12, `programador-frontend`; commits `4207f5dbb`, `538ecf61b`,
+    `db68ee606`).** (1) `tsc` dos três projetos (client, `-p tsconfig.e2e.json`, `-p lobby/nuvem/tsconfig.json`): exit 0 e
+    saída vazia às 13h42-13h44 e de novo depois do último conserto (17h, `NODE_OPTIONS=--max-old-space-size=8192`). (2) A
+    suíte inteira do `vitest` do client, uma vez (`--maxWorkers=2`, 7267 s, até 15h45): **22586 testes, 22537 passaram,
+    31 falharam, 18 pulados**, em 10 arquivos; nenhum era defeito do app. Rodados de novo sozinhos (8 arquivos: "237
+    passed"; o projeto `desempenho` inteiro sozinho, como pediu a Q2 (2): "13 passed", 209 testes e 1 pulado, 248 s):
+    - **Do bloco 12, mudança de propósito, o teste segue o código (`4207f5dbb`, 5):** `PropertiesPanel.ficha` 1 ("expected
+      [ 'Vigia', 'Patrulha', …(6) ] to deeply equal [ …(5) ]", `:119`, o cartão Mochila do NPC da N2 `39aaa0aff`);
+      `main.agirSobreFicha` 3 ("expected [ 'Falar', 'Ação', 'Dar item' ] to deeply equal [ 'Falar', 'Ação' ]", `:152`, o
+      "Dar item" ao NPC da N1 `a30b76c19`; o filtro do "nada sai" passou a contar também o `troca.dar`);
+      `batalhaFabrica.condicoesNadaSome` 1 ("expected { ok: true, … } to deeply equal { ok: false, … }", `:200`: a versão 3
+      do `condicoes.json` é a do crítico de peça da L10c `40ad1b58e` e este app a lê; o "mais nova" virou 4).
+    - **Antigos, a receita da Q2 (`538ecf61b`, 20):** `PixiCanvas.fantasmaDeTeste` 16 e `PaginaCena` 4 ("expected
+      "vi.fn()" to be called at least once", `:134` e `:286`): a espera da GPU de `e71ef058d` (01/12, antes do bloco); o
+      mesmo `vi.mock` de `aberturaDoEditor` do `7c88e9213`.
+    - **Tempo (`db68ee606` e um sem mudança, 6):** prazo próprio, como o "Luz L3" de `80d172543` (os 5 s são o padrão do
+      vitest, não teto): `carimbos/embutidos` 1 (Árvore morta 5333 ms sozinha), `texturas/embutidas.hash` 2 (terra-rachada
+      5772 ms sozinha), `folhaSemGrimorio` 1 (a caminhada pelo grafo do jogador: 7,2 s sozinha, 30 s de prazo) e
+      `hostBridge.ajudante` 1 (o dia inteiro do relógio falso: 2,6 s sozinho, 5007 ms na suíte; 15 s). `moveisMt3` (tapete a
+      3x em 123 ms na suíte, teto 100) verde sozinho, sem mudança: era a carga.
+    (3) As jornadas, uma por vez (Edge, vite sem HMR na 1468): as 32 `e2e/lab-*.spec.ts`, as 3 `npc-*`,
+    `fechadura-mestre-pela-ficha`, `comigo-grade-dar`, `agarrao-ligado-arrasta-e-solta` e as 2 mexidas do bloco fora delas
+    (`task-hud-do-jogador-sem-sobreposicao`, `task-jornada-danca`): 40 arquivos. **Verdes:** as 32 `lab-*` (a
+    `lab-caixa-de-musica-revisao` com 1 de 8 vermelho na 1ª volta e "8 passed" sozinha), as 3 `npc-*`, a fechadura e o
+    agarrão ("1 passed", spec intocado: o "Ficou da F1" (a) segue FEITO). **Vermelhas, nenhuma do bloco 12, cada uma com
+    dono:**
+    - **(a) `comigo-grade-dar.spec.ts:157`** ("a Chave deveria sair da grade da Bia … Expected: 0 Received: 1"), 4 de 7
+      voltas. Causa medida (spec de descarte, já apagado): a Bia manda o `item.give` da Chave 283 ms depois do da Barra
+      quando passa, e menos de 250 ms quando cai; o host descarta calado o 2º pelo `withinDoorLimit(lastItemGiveAt)`
+      (`net/hostSession.ts:6767`, `DOOR_TOGGLE_MIN_INTERVAL_MS = 250` em `:1924`, de `d456fb99a`): sem aviso, sem
+      `item.give.rejected`. Na F2 passou porque a máquina estava carregada. Gente não dá 3 cliques em 250 ms, mas o
+      descarte calado esconde o caso. **Dono `programador-frontend`, trilha Itens.** Decisão do Claude (recomendado): o
+      host responde `item.give.rejected` com um motivo novo ("devagar") no lugar do `{ outbound: [] }`, e o
+      `player/playerConnection.ts` manda o mesmo pedido de novo uma vez, passado o intervalo, sem aviso (só mostra
+      "Espere um instante e tente de novo" se o 2º também voltar "devagar"); 1 teste de host e 1 da conexão, vistos
+      vermelhos antes; a jornada passa sem tocar no spec.
+    - **(b) `task-hud-do-jogador-sem-sobreposicao.spec.ts`, 7 de 31** (`:541` em 768x1024: "Ficha [494,25 78x44] cruza
+      Onde estou", a gaveta cruza "Onde estou" e a "linha do chamado"; em 667x375: "Ficha cruza abas de andar"; `:716` em 5
+      telas de dedo com porta trancada: a "faixa da porta" cobre Painel, Minha ficha, escada e "Espiar pela porta"). O
+      botão "Ficha" é de `9d2491324` e a faixa da porta de `2be5f53a7`, os dois antes do bloco; o bloco só tirou a aba
+      Caderno e o CSS dela (Q1). A 1280x800 passa. **Dono `programador-frontend`, trilha Tela**, depois do resto: o dono
+      mandou parar os testes de celular por enquanto (24/10, foco só no PC); o 768x1024 é o primeiro a olhar.
+    - **(c) `task-jornada-danca.spec.ts`, os 4 casos (a) a (d)** no mesmo passo, `mestreAbrePino` (`:346`, "tocar o pino
+      de minigame com Selecionar não abriu a 'Dança ao vivo'"): é o (1) do "Ficou" da Q2, agora visto nos 4. Nenhum commit
+      do bloco mexeu na seleção do mestre (`PixiCanvas.tsx`, `mapStore.ts`); o do bloco no spec (`0cf76308d`) só troca o
+      texto. **Dono `programador-frontend`, trilha Tela**, com o recorte da Q2.
+    - **(d) `lab-caixa-de-musica-revisao.spec.ts:37`** ("Expected pattern: /^Passo 2, / Received: "Passo 1, Dó""): o
+      foco é lido logo depois da seta, sem esperar; verde sozinha. **Dono `programador-frontend`, trilha Tela
+      (puzzles):** ler o foco com `expect.poll` no `:37` e nas setas seguintes.
+    (4) O guarda `lutaAutomatica.igual`: "3 passed" (100,7 s); nenhum hash mudou além dos dois novos da B10c
+    (`403e7a584`, com o porquê). (5) Os 62 PNG de prova que as jornadas reescreveram voltaram ao HEAD (`git restore` só
+    deles); o vite da 1468 caiu, `node_modules/.vite-1468` e `client/vite.f3-semhmr.config.ts` (da F3 anterior) foram
+    apagados.
 - **R0 (30/11, auditor do bloco 6, achado 5): os 6 vermelhos do `TexturasControls`** tinham dono "a frente de arte", que
   não é etapa nem tem linha na fila. Decisão do Claude: ficam AQUI, na L11, dono `programador-frontend` (conferir se o
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de

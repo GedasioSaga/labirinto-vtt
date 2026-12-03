@@ -337,6 +337,10 @@ O que a N1, a N2 e a Q1 deixaram com dono ITENS, e os vermelhos antigos de itens
 - **Balanceador:** nada novo (nenhuma mecânica nova; só limpeza e testes).
 - **Não verificado:** o caminho real do app Tauri (LAN de verdade pelo `server.rs`); as jornadas usam a LAN de mentira (`helpers/lanDeMentira.ts`).
 
+### Ficou da F3 (fechamento do bloco 12, 03/12) — dono `programador-frontend`, trilha Itens
+
+- [ ] **O 2º "Dar a…" em menos de 250 ms some calado.** `e2e/comigo-grade-dar.spec.ts:157` caiu em 4 de 7 voltas ("a Chave deveria sair da grade da Bia … Expected: 0 Received: 1"); na F2 passou porque a máquina estava carregada. Medido num spec de descarte (já apagado): a Bia manda o `item.give` da Chave certo, 283 ms depois do da Barra quando passa e menos de 250 ms quando cai; o host o descarta pelo `withinDoorLimit(lastItemGiveAt)` (`net/hostSession.ts:6767`; `DOOR_TOGGLE_MIN_INTERVAL_MS = 250`, `:1924`, de `d456fb99a`) com `{ outbound: [] }`: nem aviso, nem `item.give.rejected`. Não é do bloco 12. Decisão do Claude (recomendado): o host responde `item.give.rejected` com o motivo novo "devagar" e a conexão (`player/playerConnection.ts`) manda o mesmo pedido de novo uma vez, passado o intervalo, sem aviso; só se o 2º também voltar "devagar" aparece "Espere um instante e tente de novo". 1 teste de host e 1 da conexão, vistos vermelhos antes; a jornada passa sem tocar no spec. O mesmo vale para o `coins.give` (`lastCoinsGiveAt`, `handleCoinsGive`). Detalhe em `docs/design/laboratorio-de-mecanicas/PLANO.md` §6 L11, "FEITA na F3" (a).
+
 ### Caderno (trilha Tela)
 
 **Q1 FEITA em 02/12/2026** (trilha Tela): `f55dea94f`. Pedido literal, item (4): "pode tirar esse caderno, serve para nada".
