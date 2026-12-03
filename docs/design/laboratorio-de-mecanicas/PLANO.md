@@ -303,8 +303,9 @@ robô dela precisa.
 | 16 | B8 só os companions (a invocação veio na L2) | - | **B8 FEITA (01/12, `6b10442e3`, docs `02da190ea`, `2b21c4bf8`)**: a opção "Companions" do "O que considerar" (ligada só no balanceador): os companions da ficha entram antes da 1ª vez ao lado do dono, com vaga (`a1c1`) e carta própria, o robô joga por eles e o dano e a cura somam na linha "Rei Lázaro (com companions)"; linha em `coberturaDoRobo.ts` e caso de robô em `roboDosCompanions.test.ts`; hashes do `lutaAutomatica.igual` iguais. O que ficou está na "Ficou da B8" do plano do balanceador (B9 e B10) e o recorte da Arena (d) para a trilha LAB. |
 | 17 | B9 Estratégia Esperta | B5 a B8 | **B9a FEITA (01/12, `1a05b3451`, `75c521a8a`, plano `1f930baaf`)**: abate, dano esperado, apoio sem a rodada ímpar, Buff com dano como golpe, o seletor e "Estratégia: Esperta" no resultado. **B9b sobras FEITAS (01/12, `5a878e69c`, `9811c0f4b`, `5f61e0c35`, `7cb5d81e5`, plano `1b0cbfdb2`)**: o dissipar puro da EMQ no inimigo com condição positiva (a linha `dissipaSemDano` virou SABE na Esperta), a reação que rola o d20 dela quando vale mais, guardar o SP do golpe que derruba, "usada só no contra-ataque", o motivo do "nunca usada", o inventário que lê a estratégia, e o "pesa mais" do Achar pelo dano real (contador por técnica no `lutaContada`); P4 (2) e (3) escritos com o porquê. **Ainda da B9b (dono `programador-frontend`, no plano do balanceador):** (d) resposta de mais dano, (e) formas completas, (f) acumulador no abate, (j) o "Só se" no dano esperado, (k) medir o custo, e o Achar com os companions do alvo. **Recorte para a trilha LAB (B9b (h)):** em `lib/batalha/golpe.ts`, `tiposDoGolpe` lê a `causa` de `pecasDoCartao`, que já trocou o `golpe` pelos selos (`pecasParaOMotor`): o golpe que causa Queimadura nunca tem o tipo Fogo (nem Choque o Eletricidade); ler a `causa` da mecânica crua, como `bateDoCartao`, e exportar `tiposDoGolpe` (o robô usa a mesma). **Na conferência da fila da L8e (03/12), o recorte (h) ganhou etapa: a L8f (nº 15d), item (g)** |
 | 18 | **L9** O robô esperto: o que falta | B9 | **FEITA (01/12: `b0e0227d1`, `c5e1c4d81`, `74dcfd554`)**: estende a Esperta. O custo que derruba soma o "ao usar", o "depois" e o "paga vida" nas duas estratégias (conserto: a Arena e o site também; os 12 hashes do `lutaAutomatica.igual` não mudaram); na Esperta, o papel pelas peças (a montada que só põe condição negativa no inimigo é Debuff), a cura pelo recurso (SP, Escudo, só tirar condições) e o preparo do golpe barrado que vale 2x. 3 testes vistos vermelhos (§6 L9, "L9 FEITA"; decisão 19 no §9). O que ficou: §6 L9, "Ficou da L9", com dono. |
-| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **L10c (03/12: `dcee7448c`, `450bcf92e`, `40ad1b58e`, `732968bfc`):** o Judge que tapa a fileira dos pés ("Ficou da F1" (a), a jornada do agarrão verde sem tocar no spec), a reação com técnica e o fio com o crítico (d), a versão 3 do `condicoes.json` (f) e a jornada do editor do PCU (b, parte). A (e) foi FEITA na B10b. **Aberto, com dono (`programador-frontend`, LAB, a L10d):** a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga, e a "Ficou da L10b" (2) a (4). |
-| 19a | **L10d** "Ficou da L10b" e "Ficou da L10c" | 19 | a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga (visto também no print `provas/L8-10-mesa-escolhe-a-sombra-1280.png` da L8e) e a "Ficou da L10b" (2) a (4). Toda opção nova com linha em `coberturaDoRobo.ts` e caso de robô. Lista em §6, L10. Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim. Linha nova da conferência da fila na L8e (decisão 27 (f)): o aberto da 19 tinha dono e etapa só dentro da linha 19 |
+| 19 | **L10** Forma, custo na Pergunta e crítico | B9 | **FEITA EM PARTE (01/12: `3bac9f515`)**: o CRI (o crítico da Marca e do Ataca com, faixa e multiplicador) e o PCU (a resposta que custa SP ou HP, apagada quando não cabe; a Esperta escolhe a resposta paga de mais dano), com 3 testes vistos vermelhos (§6 L10; decisão 23 no §9). **L10b (02/12: `a9f31889e`, `ac6b228bb`): o FRM inteiro FEITO** (o teste 1 e a jornada da Arena vistos vermelhos). **L10c (03/12: `dcee7448c`, `450bcf92e`, `40ad1b58e`, `732968bfc`):** o Judge que tapa a fileira dos pés ("Ficou da F1" (a), a jornada do agarrão verde sem tocar no spec), a reação com técnica e o fio com o crítico (d), a versão 3 do `condicoes.json` (f) e a jornada do editor do PCU (b, parte). A (e) foi FEITA na B10b. **Aberto, com dono (`programador-frontend`, LAB, a L10d):** a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga, e a "Ficou da L10b" (2) a (4). **L10d (03/12: `74ff3b787`, `ee8154b77`, `5c932600a`, `e1c55c788`, `17f1bd2b6`): o Judge do mapa com a folga, (f1), (f2) fechada sem código, a versão 14 ((4)), a forma do gatilho ((3)) e a jornada do editor da FRM ((2)) FEITOS; o resto na nº 19b (L10e).** |
+| 19a | **L10d** "Ficou da L10b" e "Ficou da L10c" | 19 | a parte do CRI da (b), as balas (c), (f1) e (f2) da (f), o Judge do mapa sem a folga (visto também no print `provas/L8-10-mesa-escolhe-a-sombra-1280.png` da L8e) e a "Ficou da L10b" (2) a (4). Toda opção nova com linha em `coberturaDoRobo.ts` e caso de robô. Lista em §6, L10. Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim. Linha nova da conferência da fila na L8e (decisão 27 (f)): o aberto da 19 tinha dono e etapa só dentro da linha 19. **FEITA EM PARTE na L10d (03/12, §6 L10, "Na L10d"); o que sobrou foi para a 19b** |
+| 19b | **L10e** "Ficou da L10d" | 19a | (a) a jornada só de cliques do CRI (o "O alvo crita com o d20 de 1 a" e o "Crita até" na Marca da condição pelo "Ajustar só nesta habilidade", e a luta que usa a marca: o selo no alvo mostra a faixa no `SeloDialog`); (b) as balas como preço da resposta (o recorte da "Ficou da L10" (c)), com o caso de robô de arma de pente pela trilha BALANCEADOR no mesmo trabalho; (c) o resto da "Ficou da L10b" (3): o dano da área da forma não tira os selos que saem com dano dos pegos, e o "ao acabar" dentro da conferência avisa quem cai só na linha seguinte; (d) o caso de robô da forma ligada pelo gatilho com o "ao ligar" (trilha BALANCEADOR, `roboDaL10b.test.ts`; recorte em §6 L10, "Na L10d"); (e) o print de uma luta no mapa da aventura com o Judge longe das fichas (a regra está provada por teste; o print L8-10 é de antes). Lista em §6, L10, "Na L10d". Dono: `programador-frontend`, trilha LAB, porta própria do Vite; `verificador-realidade` no fim |
 | 20 | B10 e **L11** fechamento | tudo | verificador e publicação. **F2, a suíte inteira com dono: FEITA (02/12: `231a28261`, `9017dfe0b`, `b9c743862`)**: tsc dos três projetos exit 0; vitest 22394 passaram e 179 falharam, 25 consertados aqui, os 154 que ficam são antigos e têm dono por grupo; jornadas 47 de 48 (a do Judge é vermelha de propósito, "Ficou da F1" (a)); Worker: W1, encanto e bordas verdes, duelo vermelho com dono; o editor da habilidade abre com longtask de 206 a 214 ms, com dono (§6 L11, "FEITA na F2"; decisão 24 no §9). **F3, o fechamento do bloco 12: FEITA (03/12: `4207f5dbb`, `538ecf61b`, `db68ee606`)**: tsc dos três projetos exit 0; vitest 22537 passaram e 31 falharam em 10 arquivos, todos consertados (5 do bloco, teste seguindo o código; 20 antigos pela receita da Q2; 6 de tempo); projeto `desempenho` sozinho verde; jornadas: 32 `lab-*`, 3 `npc-*`, fechadura e agarrão verdes; vermelhas antigas com dono: `comigo-grade-dar` (o host descarta calado o 2º "Dar a…" em menos de 250 ms, trilha Itens), `task-hud-do-jogador-sem-sobreposicao` 7 de 31 e `task-jornada-danca` 4 de 4 (trilha Tela); guarda `lutaAutomatica.igual` verde (§6 L11, "FEITA na F3"). Falta a próxima publicação, só quando o dono pedir |
 
 **R0, achado 8 (o Judge e o "Dar a vez", `05933dc0a`, 30/11).** Causa: o árbitro da Arena nascia certo (`judgeDoArbitro`,
@@ -3549,6 +3550,60 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
       condição) não conta no `precisaDaVersao13` (`lib/batalha/mecanica/modelo.ts:806`); o app de antes lê a técnica com a
       condição torta. (f2) mesma trilha, na publicação: a condição na ficha e no mapa (o `rpg.json` e o mapa, que não têm a
       versão do `condicoes.json`) e a lista "neste computador" (`localStorage`) seguem lidas tortas por um app de antes.
+  - **Na L10d (03/12/2026, `programador-frontend`, trilha LAB; nº 19a da fila):**
+    - **Fato achado: a versão 13 da mecânica JÁ SAIU na 0.6.22** (`b69bacad8` tem `VERSAO_DA_MECANICA = 13`, e o
+      `3bac9f515` do CRI e do PCU está nela). As notas deste plano que dizem "13, ainda não publicada" valem só até 02/12. A
+      0.6.22 lê a 13, conhece o crítico de peça da condição e o preço da resposta, mas recusa as chaves que entraram depois
+      (o `bando` do Reviver da L6g, o `aoLigar`, o `escudo`, o `acabaQuando` e o `aoAcabar` da Transformação da L10b) como
+      "mecânica inválida" (o `soChaves` do leitor: "tem "aoLigar", que este app não conhece"), não como "atualize o app".
+    - **"Ficou da L10b" (4) FEITA em `ee8154b77` (decisão 28 (a)):** a versão 14 (`precisaDaVersao14`,
+      `lib/batalha/mecanica/modelo.ts`) com o bando e as partes novas da forma; quem grava usa a 14 só com elas
+      (`guardarMecanica`), e a 0.6.22 lê a 14 como "atualize o app". O leitor de hoje lê a 13 gravada com elas por uma versão
+      de teste (só recusa abaixo da 13, como antes). **Nota para a publicação da 0.6.23:** "As técnicas com o Entra no bando
+      do Reviver ou com o ao ligar, o Escudo, o acaba quando e o ao acabar da Transformação gravam a versão 14 da mecânica: o
+      app 0.6.22 pede para atualizar ao abrir a ficha com elas; as técnicas de antes continuam iguais." O Worker do duelo
+      (`lobby/nuvem`) lê pela mesma regra e só lê a 14 depois do próximo deploy (sem deploy aqui).
+    - **(f1) FEITA em `ee8154b77`:** a técnica que põe uma condição com o crítico de peça (o `ajuste` e a `propria` no selo,
+      na zona, no puxão, na Pergunta, no Imbuir, no Gatilho e na Invocação: `criticoNaCondicaoDaTecnica`) grava a 13, a 1ª
+      que a 0.6.22 lê com o crítico; o app de antes dela diz "atualize o app" em vez de ler a condição torta. Só quem grava
+      olha: o leitor não recusa a 7 a 12 com o crítico, porque a 0.6.22 já gravou assim. O "tem crítico de peça" mora num
+      lugar só (`pecasComCritico`, `lib/condicoes/modelo.ts`), que o `temCriticoDePeca` do `condicoes.json` também usa.
+      Teste `lib/batalha/mecanica/versao14.l10d.test.ts`, vermelho antes: "AssertionError: expected [ 7, 7, 7 ] to deeply
+      equal [ 13, 13, 7 ]" (`:39:94`) e "expected [ 13, 'futura' ] to deeply equal [ 14, 'pecas' ]" (`:56:36`); depois 2
+      passed, e 143 verdes em `lib/batalha/mecanica`, `lib/condicoes*`, o guarda `lutaAutomatica.igual.test.ts` (sem
+      regravar hash), `roboDaL10b`, `roboDoControle.l6g`, `batalhaFabrica.l10bForma` e `lib/laboratorio`.
+    - **(f2) FECHADA sem código (decisão 28 (b)):** o crítico de peça só nasce num app 0.6.22 ou mais novo, e a 0.6.22 já
+      lê as peças com ele (o leitor da condição dela aceita `critaAte` e `critico`). Quem leria a condição da ficha, do mapa
+      ou do `localStorage` torta é só um app 0.6.21 ou mais velho, abrindo uma campanha gravada por um mais novo (os
+      jogadores entram pelo navegador servido pelo host: mesma versão). Se o dono quiser fechar também esse caso, o recorte
+      é uma versão das condições no `rpg.json` e no mapa (como o `versaoDasCondicoes` do `condicoes.json`), na trilha do mapa.
+    - **Judge do mapa com a folga FEITO em `74ff3b787`:** a folga de uma coluna de cada lado (`casasDaFolgaDoJudge`) saiu de
+      `lib/arena/montagem.ts` e mora em `lib/batalha/judge.ts`, usada pelo árbitro da Arena e pelo `judgePertoDoGrupo` do
+      mapa da aventura (uma coisa, um lugar). Teste em `lib/batalha/judge.test.ts`, vermelho antes: "AssertionError:
+      expected { x: 275, y: 175 } to deeply equal { x: 225, y: 175 }" (`:27:60`, o Judge parava com a ficha a 2 colunas
+      dos pés); depois verdes os 8 do Judge e da Arena e 42 de `arenaComoMesa`, `desfazerDoMestre`, `arenaStore.recuperar`
+      e `placar`. O print de uma luta no mapa não foi refeito (19b (e)).
+    - **"Ficou da L10b" (3) FEITA EM PARTE em `5c932600a`:** a forma que o gatilho liga (`ligarFormaPeloGatilho`, pelo
+      núcleo e pelo "ao ser atingido" do golpe) leva as saídas do "acaba quando", soma o Escudo da forma e roda o "ao
+      ligar" em volta do dono; o efeito em volta mora num lugar só (`efeitoDaFormaEmVolta`, `stores/batalha/
+      formaPeloGatilho.ts`; o Ativar de `formas.ts` o chama). A linha diz "liga Urso · Escudo +150 · Urso (ao ligar): …".
+      Teste (3) em `stores/batalhaFabrica.l10bForma.test.ts` (a Pele do Urso liga o Urso quando o Lobo bate), vermelho
+      antes: "AssertionError: expected [ [], [], [], false ] to deeply equal [ [ 'Amedrontado' ], …(3) ]" (`:123:163`);
+      depois 24 verdes com `gatilhosNaHora`, `formaDoMestre`, `roboDosGatilhos`, `roboDaL10b`, o guarda e
+      `mudarFichaDoToken`. Sem opção nova: a cobertura da forma não muda. **Ficou (19b (c) e (d)):** o dano da área não tira
+      os selos que saem com dano; o "ao acabar" na conferência avisa a queda só na linha seguinte; e o caso de robô da forma
+      ligada pelo gatilho com o "ao ligar" (trilha BALANCEADOR, recorte: em `lib/treino/roboDaL10b.test.ts`, um 3º caso com
+      o Urso de `PARTES_DO_URSO` e a passiva `passivaComGatilho('Pele do Urso', …, { quando: 'aoSerAtingido', efeitos: [{
+      tipo: 'foraDaVez', acao: { tecnica: 'Urso' }, deGraca: true }] })`, conferindo "Urso (ao ligar)" no registro).
+    - **"Ficou da L10b" (2), a jornada do editor da FRM, FEITA:** `e2e/lab-l10d-forma-pelo-editor.spec.ts`, só de cliques:
+      o mestre abre o Urso do Kael Fera no editor, sobe o "Quanto de Escudo" para 300 e o "Ao ligar: casas" para 3, salva;
+      na Arena, com o Recruta a 3 casas, liga o Urso pelo menu e o Registro diz "Kael Fera ativa Urso … Escudo +300 · Urso
+      (ao ligar): Amedrontado em Recruta". Vermelha com o `onChange` do "Quanto de Escudo" desligado à mão: "expect(locator).
+      toBeVisible() failed … element(s) not found" (`:60:159`); depois "1 passed (33.2s)" (msedge, `--workers=1`, Vite sem
+      HMR na 1467, derrubado e `.vite-1467` apagada); prints `provas/L10d-01` (o editor) e `provas/L10d-02` (o Registro).
+      `tsc -p .`, `-p ../lobby/nuvem/tsconfig.json` e `-p tsconfig.e2e.json` com exit 0 e saída vazia.
+    - **Não feitos aqui (decisão 28 (c), o limite de passos da etapa; nada cortado), na 19b:** a jornada do CRI ((a)) e as
+      balas como preço da resposta ((b), o recorte da "Ficou da L10" (c) segue valendo).
 
 ### L11. Fechamento (junto da B10)
 - **Da S0 do auditor do bloco 7 (30/11), com dono `programador-frontend`, aqui:** (a) **fraqueza da jornada do Judge**:
@@ -4061,6 +4116,15 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     da fila: as linhas 1 a 5 ganharam a marca FEITA que só o RESUMO tinha; a 6 ganhou dono para o 23 e o E6; o aberto da
     19 ganhou a linha 19a (L10d); o recorte (h) da 17 ganhou etapa (L8f, nº 15d). As outras abertas (9b, 11i, 12g, 14c,
     20) já tinham dono e etapa.
+28. **L10d (03/12/2026), decisões do Claude (o dono não responde; o recomendado):** (a) A 13 saiu na 0.6.22, então o que
+    entrou nela depois vai para uma 14, como a 11 depois da 0.6.20: a 0.6.22 diz "atualize o app" em vez de "mecânica
+    inválida". O leitor de hoje NÃO recusa a 13 com essas chaves (uma versão de teste pode tê-la gravado; recusar só serviria
+    para apagar o trabalho de alguém). O crítico de peça dentro da técnica fica na 13 (a 0.6.22 o lê), só no gravador. (b)
+    O (f2) fecha sem código: o único leitor torto é um app 0.6.21 ou mais velho abrindo dado de um mais novo; o recorte
+    está escrito se o dono quiser. (c) A jornada do CRI e as balas foram para a L10e (nº 19b): a etapa coube o Judge, a
+    versão 14 com o (f1), a forma do gatilho e a jornada do editor da FRM; nada foi cortado, cada um tem dono e linha. (d) A
+    jornada da FRM sobe o "Quanto de Escudo" e o "Ao ligar: casas" do Urso do Kael Fera (a persona que a L10b já tinha), em
+    vez de uma persona nova: as duas opções novas aparecem na tela do editor e o efeito delas sai no Registro da Arena.
 
 ## 10. O que o dono vai perceber
 - **Primeiro, a Arena:** empurrão e puxão mexem as fichas, zonas e auras aparecem no chão, os companions entram, as

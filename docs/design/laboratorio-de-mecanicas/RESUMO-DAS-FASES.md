@@ -63,7 +63,8 @@ Contagem: 53 linhas na fila. **25 Feitas, 23 Em parte, 5 Abertas.**
 | 17. B9 Estratégia Esperta | O robô mira quem cai com um golpe, lê o que o alvo anula e resiste, e o resultado diz "Estratégia: Esperta". | Em parte (B9a e as sobras da B9b feitas; o resto da B9b ((d), (e), (f), (j)) está no plano do balanceador, com dono; o recorte (h), a Queimadura dar o tipo Fogo, foi para a 15d) | 0.6.22 | 1a05b3451, 75c521a8a |
 | 18. L9 O robô esperto: o que falta | O robô lê o papel da técnica pelas peças (não pelo Tipo escrito), não se mata com custo em vida, recupera SP e prepara o golpe grande na hora certa. | Feita (01/12; o que ficou: PLANO §6 L9, "Ficou da L9") | 0.6.22 | b0e0227d1, c5e1c4d81, 74dcfd554 |
 | 19. L10 Forma, custo na Pergunta e crítico | Forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; resposta da Pergunta que custa SP ou HP; crítico em faixa e com multiplicador escolhidos. | Em parte (o crítico e o preço da resposta na 0.6.22; o FRM inteiro na L10b e a L10c, 02 e 03/12, não saíram; o resto na 19a) | 0.6.22 (L10); não saiu (L10b, L10c) | 3bac9f515, a9f31889e, dcee7448c |
-| 19a. L10d | A parte do crítico no editor, as balas na Pergunta, o (f1) e o (f2) da forma, o Judge do mapa sem encostar em ninguém, e as sobras da L10b. | Aberta | não saiu | nenhum |
+| 19a. L10d | O Judge do mapa da aventura guarda a mesma folga da Arena; a técnica com as partes novas da forma ou o bando do Reviver grava a versão 14 (a 0.6.22 pede para atualizar, em vez de dizer "mecânica inválida"); a forma ligada por gatilho também solta o "ao ligar" e o Escudo; o editor da forma visto no navegador. | Em parte (03/12; o crítico no editor e as balas foram para a 19b) | não saiu | 74ff3b787, ee8154b77, 5c932600a, 17f1bd2b6 |
+| 19b. L10e | O crítico da Marca visto no editor e numa luta, as balas como preço da resposta, e as sobras da forma do gatilho. | Aberta | não saiu | nenhum |
 | 20. B10 e L11 Fechamento | O verificador confere item a item contra o que você pediu em 29/11, a suíte inteira roda com dono para cada vermelho, e app, Worker e site saem juntos. | Em parte (F2, a suíte inteira com dono, feita em 02/12; F3, o fechamento do bloco 12, feita em 03/12: suíte, jornadas e guarda, com as sobras de tela e de itens com dono; falta a próxima publicação, só quando você pedir) | 0.6.22 (F2) | 231a28261, 9017dfe0b, b9c743862, 4207f5dbb, db68ee606 |
 
 ## (a) O que ainda está ABERTO na fila, em ordem
@@ -77,7 +78,7 @@ Refeita na L8e (03/12, 13h35), lida da fila (`PLANO.md` §5). Toda linha aberta 
 5. **14c, L7f.** O Passo de Tração (J) do kit com o "há metal ali?", o 1º arrasto do mestre na ficha da jogadora, o arrasto do mestre num NPC somando o caminho, e detalhes da Mesa no "age fora da vez".
 6. **15d, L8f.** O item que salta no mapa da aventura e pela LAN, a armadilha num ponto pela Mesa vista no navegador, o robô mandando os saltos no item, e a Queimadura dando o tipo Fogo.
 7. **17, B9 (o resto da B9b).** Resposta de mais dano, formas completas, acumulador no abate, o "Só se" no dano esperado: no plano do balanceador, com dono.
-8. **19a, L10d.** A parte do crítico no editor, as balas na Pergunta, o (f1) e o (f2) da forma, o Judge do mapa sem encostar e as sobras da L10b.
+8. **19b, L10e.** O crítico da Marca no editor e numa luta (jornada), as balas como preço da resposta, as sobras da forma ligada pelo gatilho e o print do Judge no mapa.
 9. **20, B10 e L11.** O fechamento do bloco 12 (suíte e auditor) e a próxima publicação, só quando você pedir.
 
 Fechadas desde a versão anterior deste resumo (01/12, 15h51): 12e (a L6 fecha), 15a, 15b, 15c, 16, 18; em parte: 11g, 11h, 12f, 14b, 17 (B9a), 19 (L10, L10b, L10c).
