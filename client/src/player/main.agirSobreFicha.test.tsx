@@ -148,8 +148,9 @@ describe('main.tsx: agir sobre uma ficha de ponta a ponta', () => {
     expect(dialogo().getAttribute('aria-label')).toBe('Ficha: Mulher de capuz')
     // O retrato DA FICHA TOCADA (não o da Gabi) ao lado das ações: sem foto, as iniciais do nome dela.
     expect(dialogo().querySelector('.pp-tokencard__face')?.textContent).toBe('MD')
-    // A Severa não é de jogador (NPC): só Falar e Ação, sem "Dar item" (decisão 2 do mestre, 12/11/2026).
-    expect(Array.from(dialogo().querySelectorAll('.pp-tokencard__actions button')).map((b) => b.textContent)).toEqual(['Falar', 'Ação'])
+    // A Severa não é de jogador (NPC): Falar, Ação e, desde a N1 da troca com NPC (02/12, a30b76c19), "Dar item",
+    // que só sai com o "Aceitar" do mestre.
+    expect(Array.from(dialogo().querySelectorAll('.pp-tokencard__actions button')).map((b) => b.textContent)).toEqual(['Falar', 'Ação', 'Dar item'])
     act(() => botao('Falar', dialogo()).click())
     const campo = dialogo().querySelector('input')
     if (!(campo instanceof HTMLInputElement)) throw new Error('sem o campo do que ele diz')
@@ -186,13 +187,13 @@ describe('main.tsx: agir sobre uma ficha de ponta a ponta', () => {
     expect(avisos()).toEqual(['O mestre recusou: Ação com Mulher de capuz'])
   })
 
-  it('para quem não é jogador o "Dar item" nem aparece, e nada sai', () => {
+  it('para o NPC o "Dar item" aparece (N1, 02/12), e só abrir e fechar o cartão não manda nada', () => {
     const antes = mestre().sent.length
     act(() => botao('ficha severa').click())
-    expect(dialogo().textContent).not.toContain('Dar item')
+    expect(dialogo().textContent).toContain('Dar item')
     expect(dialogo().textContent).not.toContain('Entregar')
     act(() => botao('Fechar', dialogo()).click())
-    expect(mestre().sent.slice(antes).filter((m) => JSON.stringify(m).includes('item.give'))).toEqual([])
+    expect(mestre().sent.slice(antes).filter((m) => /item\.give|troca\.dar/.test(JSON.stringify(m)))).toEqual([])
   })
 
   it('o mestre deixou um colega agir com a ficha dela: o cartão "Bruno agiu com Gabi" diz o que ele fez, e fica até fechar', () => {

@@ -196,7 +196,8 @@ describe('E8 teste 1: a criada de mesmo nome e o arquivo', () => {
     expect(versaoDasCondicoes([montada])).toBe(2)
     const texto = serializarCondicoes([montada])
     expect(condicoesDoTexto(texto)).toMatchObject({ ok: true })
-    const maisNovo = JSON.stringify({ ...JSON.parse(texto), versao: 3 })
+    // 4: a 3 é a do crítico de peça (VERSAO_DO_CRITICO, L10c 40ad1b58e) e este app a lê.
+    const maisNovo = JSON.stringify({ ...JSON.parse(texto), versao: 4 })
     expect(condicoesDoTexto(maisNovo)).toEqual({ ok: false, motivo: 'versao-mais-nova' })
   })
 })

@@ -116,7 +116,8 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
     const titulo = Array.from(container.querySelectorAll('h3')).find((h) => h.classList.contains('gr-titulo-secao'))
     expect(texto(titulo)).toContain('Comportamento')
     expect(antes(cabecalho('Levar para outra cena'), titulo ?? null)).toBe(true)
-    expect(cartoes().map((c) => texto(c.querySelector('.gr-cartao__rot')))).toEqual(['Vigia', 'Patrulha', 'Levar junto', 'Veículo', 'Rotina', 'Luzes', 'Piso'])
+    // "Mochila": o cartão do NPC desde a N2 da troca com NPC (03/12, 39aaa0aff), com o "Entregar item" dentro.
+    expect(cartoes().map((c) => texto(c.querySelector('.gr-cartao__rot')))).toEqual(['Vigia', 'Patrulha', 'Levar junto', 'Veículo', 'Rotina', 'Mochila', 'Luzes', 'Piso'])
   })
 
   it('a Vida saiu da ficha (D): sem "Vida atual", "Vida máxima" nem "Jogadores veem a barra"', () => {
