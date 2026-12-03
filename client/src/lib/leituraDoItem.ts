@@ -19,6 +19,11 @@ import { ehRefDeMidia } from './midia'
 
 /** Teto do nome do item, em unidades UTF-16: é texto que o jogador lê no cartão e na mochila. */
 export const ITEM_NAME_MAX_LENGTH = 60
+/**
+ * O nome do item que veio sem nome (o Acervo e a conversão das fichas). Mora aqui, e não em `acervoDeItens.ts` (que
+ * reexporta), porque a conversão das fichas roda também no Worker do Lobby (`lobby/nuvem/src/fichaDaLuta.ts`), sem Tauri.
+ */
+export const ITEM_SEM_NOME = 'Item sem nome'
 /** Teto da descrição do item: texto que o jogador lê no detalhe do inventário. */
 export const ITEM_DESCRICAO_MAX = 2000
 /** Teto do nome da categoria ("Consumível"). */

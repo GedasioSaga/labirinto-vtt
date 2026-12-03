@@ -30,6 +30,7 @@ import {
 import { resumoDoDuelo } from '../../../client/src/lib/treino/lutaDoLobby'
 import { dueloParaOLado, dueloParaOsLados, ladoDaContaNoDuelo, type DueloDoLado } from '../../../client/src/lib/treino/vistaDoDuelo'
 import { gravarCota, lerCota, lerFicha, lerSistema, membroPorConta } from './banco'
+import { fichaDaLuta } from './fichaDaLuta'
 import { gravarNoHistorico } from './historicoDeLutas'
 import type { Ouvinte } from './chat'
 import { ErroDoBanco, jsonDoTexto, numero, texto, type Linha } from './linhas'
@@ -382,13 +383,16 @@ export function motorDe(sistema: SistemaDeRpg): MotorDoDuelo {
   return { sistema, rolarD20: () => secureRollDie(D20) }
 }
 
-/** Os docs COMPLETOS das fichas (com o `dono`, achado Tr5), se todas são da conta, estão na mesa e não foram apagadas; senão `null`. */
+/**
+ * Os docs COMPLETOS das fichas (com o `dono`, achado Tr5), se todas são da conta, estão na mesa e não foram apagadas; senão
+ * `null`. Com os itens convertidos na leitura (`fichaDaLuta`: a arma só no cartão vira a vaga equipada, W1 do bloco 13).
+ */
 export function fichasDaConta(sql: SqlStorage, contaId: string, ids: readonly string[]): Personagem[] | null {
   const docs: Personagem[] = []
   for (const id of ids) {
     const ficha = lerFicha(sql, id)
     if (ficha === undefined || ficha.apagada || ficha.visivel !== 'mesa' || ficha.doc.dono !== contaId) return null
-    docs.push(ficha.doc)
+    docs.push(fichaDaLuta(ficha.doc))
   }
   return docs
 }

@@ -1,8 +1,10 @@
-import { ITEM_SEM_NOME, itemParaDar, type ItemDoCatalogo } from '../../acervoDeItens'
+// Só o tipo do Acervo: `acervoDeItens.ts` lê e grava pelo Tauri, e esta conversão roda também no Worker do Lobby.
+import type { ItemDoCatalogo } from '../../acervoDeItens'
+import { itemParaDar } from '../../itemParaDar'
 import { ABA_DAS_ARMAS, CAMPO_DA_CAPACIDADE, CAMPO_DA_CATEGORIA, CAMPO_DA_QUANTIDADE, CAMPO_DO_EFEITO, lerCategoria, limiteDeArmas, type CategoriaDaArma } from '../../batalha/leituraDaFicha'
 import { ALVOS_MAX } from '../../batalha/combate'
 import { ATAQUE_SEM_ATRIBUTO, ATAQUE_SO_DE_EFEITO } from '../../batalha/formula'
-import { ITEM_DESCRICAO_MAX, ITEM_QUANTIDADE_MAX } from '../../leituraDoItem'
+import { ITEM_DESCRICAO_MAX, ITEM_QUANTIDADE_MAX, ITEM_SEM_NOME } from '../../leituraDoItem'
 import { ehRefDeMidia } from '../../midia'
 import { nomesDeMunicaoIguais } from '../../mochila/municao'
 import type { CartaoDaFicha, Personagem } from '../../personagem'

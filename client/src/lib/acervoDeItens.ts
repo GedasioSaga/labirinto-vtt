@@ -5,7 +5,7 @@ import { luzDoItemLida } from './luzDoItem'
 import { ehRefDeMidia } from './midia'
 import type { EfeitoDoItem, LuzDoItem, RequisitosNaVaga } from '../types/map'
 import { requisitosGuardados } from './batalha/requisitos/guardados'
-import { efeitoDoItemLido } from './leituraDoItem'
+import { efeitoDoItemLido, ITEM_SEM_NOME } from './leituraDoItem'
 import { ensureDir, writeTextFileSafely } from './mapFileIO'
 import { converterItensDoAcervo } from './itens/conversao/acervo'
 import { blocosDoItemLidos, confiraLido, tipoDoItemLido } from './itens/leitura'
@@ -93,7 +93,7 @@ export function ehCategoriaDeMunicao(categoria: string): boolean {
 }
 /** Teto de categorias na lista (o seletor do item vira lista de rolagem sem fim). */
 export const CATEGORIAS_MAX = 40
-export const ITEM_SEM_NOME = 'Item sem nome'
+export { ITEM_SEM_NOME }
 
 /**
  * Um item do acervo, como fica GRAVADO. SISTEMA DE ITENS REFEITO (docs/design/itens-rework/PLANO.md

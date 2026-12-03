@@ -43,6 +43,7 @@ import type { GolpesDaVez } from '../../../client/src/lib/treino/lutaAutomatica'
 import type { BatalhaDaCena } from '../../../client/src/stores/batalhaFabrica'
 import { lutaParaAConta, lutaParaTodos } from '../../../client/src/lib/treino/vistaDaLuta'
 import { lerFicha, membroPorConta } from './banco'
+import { fichaDaLuta } from './fichaDaLuta'
 import { fichasDaConta, gravarComCota, motorDe, sistemaDoDuelo, type SalaDoDuelo } from './duelo'
 import { gravarNoHistorico, lutaDoHistorico, paginaDoHistorico } from './historicoDeLutas'
 import { ErroDoBanco, numero, texto, textoOuNulo, type Linha } from './linhas'
@@ -663,7 +664,7 @@ function fichasDoTreino(sql: SqlStorage, ids: readonly string[]): Personagem[] |
   for (const id of ids) {
     const ficha = lerFicha(sql, id)
     if (ficha === undefined || ficha.apagada || ficha.visivel !== 'treino') return null
-    docs.push(ficha.doc)
+    docs.push(fichaDaLuta(ficha.doc))
   }
   return docs
 }
@@ -672,7 +673,7 @@ function fichasDoTreino(sql: SqlStorage, ids: readonly string[]): Personagem[] |
 function baseDoJuiz(sql: SqlStorage, baseFichaId: string | null): Personagem | null {
   if (baseFichaId === null) return null
   const ficha = lerFicha(sql, baseFichaId)
-  return ficha === undefined || ficha.apagada || ficha.visivel === 'mestre' ? null : ficha.doc
+  return ficha === undefined || ficha.apagada || ficha.visivel === 'mestre' ? null : fichaDaLuta(ficha.doc)
 }
 
 /** O aceite serve para o papel? As fichas de quem joga (dele, na mesa), os inimigos e os ajustes do Judge; quem arbitra ou assiste, sem nada. */
