@@ -22,7 +22,7 @@ import {
   COBERTURA_DOS_USOS,
   type Cobertura,
 } from './coberturaDoRobo'
-import type { LutadoresDoTreino } from './mesaEmMemoria'
+import type { LutadoresDoTreino, VagaDoTreino } from './mesaEmMemoria'
 import { NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesligadas, type OpcoesDoRobo } from './opcoesDoRobo'
 import { motivoDoPulo, opcoesDaTecnica, porQueNuncaSai, usoDoItemNoRobo } from './robo'
 import { itensDoRobo } from './roboDosItens'
@@ -186,6 +186,18 @@ function lerAFicha(copia: Personagem, sistema: SistemaDeRpg, aindaNao: Map<strin
 }
 
 /**
+ * B10 (a): o nome do companion nas listas do balanço, com o dono: "Lobo Cinza (de Rei Lázaro)". Sem o dono na montagem,
+ * só o nome da cópia.
+ */
+export function nomeDoCompanion(lutadores: LutadoresDoTreino, companion: VagaDoTreino): string {
+  const nomeDe = (personagemId: string): string | undefined => lutadores.personagens.find((personagem) => personagem.id === personagemId)?.nome
+  const proprio = nomeDe(companion.personagemId) ?? companion.id
+  const dono = lutadores.vagas.find((vaga) => vaga.id === companion.companionDe)
+  const nomeDoDono = dono === undefined ? undefined : nomeDe(dono.personagemId)
+  return nomeDoDono === undefined ? proprio : `${proprio} (de ${nomeDoDono})`
+}
+
+/**
  * O inventário das fichas da luta. Sem sistema, o menu não lê técnica nenhuma: as fichas entram sem técnicas. B9b (i):
  * `esperta` = a Estratégia Esperta, que usa o Buff com dano que mira inimigo, o dissipar puro e a reação que rola o d20.
  */
@@ -203,6 +215,22 @@ export function inventarioDaLuta(lutadores: LutadoresDoTreino, sistema: SistemaD
     if (copia === undefined) continue
     const lidas = sistema === null ? { puladas: [], usaveis: [] } : lerAFicha(copia, sistema, aindaNao, esperta)
     fichas.set(vaga.origem, { origem: vaga.origem, nome: copia.nome, vagas: [vaga.id], ...lidas })
+  }
+  // B10 (a): os companions que esperam o dono entram com a linha deles ("Lobo Cinza (de Rei Lázaro)"); as cópias do mesmo
+  // companion de donos da mesma ficha somam numa linha só, como as cópias de uma ficha.
+  for (const vaga of lutadores.companions ?? []) {
+    const dono = lutadores.vagas.find((candidata) => candidata.id === vaga.companionDe)
+    const chave = `${dono?.origem ?? ''}>${vaga.origem}`
+    const ja = fichas.get(chave)
+    if (ja !== undefined) {
+      fichas.set(chave, { ...ja, vagas: [...ja.vagas, vaga.id] })
+      continue
+    }
+    const copia = porId.get(vaga.personagemId)
+    if (copia === undefined) continue
+    const nome = nomeDoCompanion(lutadores, vaga)
+    const lidas = sistema === null ? { puladas: [], usaveis: [] } : lerAFicha({ ...copia, nome }, sistema, aindaNao, esperta)
+    fichas.set(chave, { origem: vaga.origem, nome, vagas: [vaga.id], ...lidas })
   }
   if (fichas.size > 0) {
     for (const cobertura of DA_MESA_QUE_PESA) {

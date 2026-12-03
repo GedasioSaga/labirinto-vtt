@@ -29,7 +29,7 @@ import {
 import { sementeDaLuta } from './cemLutas'
 import type { ParteDasLutas } from './divisaoDasLutas'
 import { lutaAutomatica, lutaContada, USO_DO_CONTRA, type ContadorDaVaga } from './lutaAutomatica'
-import { coberturaDoBalanco, inventarioDaLuta, type InventarioDaLuta } from './inventarioDaLuta'
+import { coberturaDoBalanco, inventarioDaLuta, nomeDoCompanion, type InventarioDaLuta } from './inventarioDaLuta'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 import type { LadoDoTreino, LutadoresDoTreino } from './mesaEmMemoria'
 import type { CondicaoPropria } from '../../types/map'
@@ -150,12 +150,14 @@ export function lutasDoBalanco(pedido: Omit<PedidoDoBalanco, 'n'>, parte: ParteD
   const { lutadores, sistema, catalogo } = pedido
   const opcoes = pedido.opcoes ?? OPCOES_DO_BALANCEADOR
   const lutas: LutaDoBalanco[] = []
+  // B10 (b): o "de pé" conta só as fichas escolhidas (as vagas do pedido); o companion e o invocado de pé ficam fora.
+  const escolhidas = new Set(lutadores.vagas.map((vaga) => vaga.id))
   for (let indice = parte.inicio; indice < parte.fim; indice += 1) {
     const semente = sementeDaLuta(pedido.semente, indice)
     const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes, catalogo })
     const { fim, rodada } = resumo
     const dePe = { a: 0, b: 0 }
-    for (const lutador of resumo.lutadores) if (lutador.vida !== null && lutador.vida.atual > 0) dePe[lutador.lado] += 1
+    for (const lutador of resumo.lutadores) if (escolhidas.has(lutador.vaga) && lutador.vida !== null && lutador.vida.atual > 0) dePe[lutador.lado] += 1
     lutas.push({ semente, rodada, vencedor: fim.tipo === 'vitoria' ? fim.vencedor : null, noTeto: fim.tipo === 'tempo', dePe, contadores, primeiraACair })
     aoLutar?.(lutas.length)
   }
@@ -190,6 +192,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
   const porTurno = new Map<number, TurnoNoHistograma>()
   const dePe = { a: 0, b: 0 }
   for (const vaga of lutadores.vagas) somas.set(vaga.id, { danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiu: 0, caiuSoma: 0, primeiro: 0, semSp: 0, semSpSoma: 0, usos: new Map() })
+  const usosDosCompanions = new Map<string, Pick<SomaDaVaga, 'usos' | 'noContra'>>()
 
   for (const { rodada, vencedor, contadores, primeiraACair, ...luta } of lutas) {
     if (vencedor !== null) vitorias[vencedor] += 1
@@ -208,6 +211,15 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
         doDono.danoCausado += contador.danoCausado
         doDono.cura += contador.cura
         doDono.comCompanions = true
+        // B10 (a): os usos do companion ficam na linha dele ("Lobo Cinza (de Rei Lázaro)") em "Técnicas mais usadas" e no
+        // "O que ficou de fora", não no dono.
+        const doCompanion = usosDosCompanions.get(contador.vaga) ?? { usos: new Map<string, number>() }
+        for (const [uso, vezes] of Object.entries(contador.usos)) doCompanion.usos.set(uso, (doCompanion.usos.get(uso) ?? 0) + vezes)
+        for (const [cartaoId, vezes] of Object.entries(contador.noContra ?? {})) {
+          doCompanion.noContra ??= new Map()
+          doCompanion.noContra.set(cartaoId, (doCompanion.noContra.get(cartaoId) ?? 0) + vezes)
+        }
+        usosDosCompanions.set(contador.vaga, doCompanion)
         continue
       }
       const soma = somas.get(contador.vaga)
@@ -272,6 +284,10 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
       ...(soma.semLimite === true ? { andouSemLimite: true as const } : {}), // `as const`: o literal `true` do campo opcional, não um cast
     }
   })
+  for (const companion of lutadores.companions ?? []) {
+    const quem = nomeDoCompanion(lutadores, companion)
+    for (const [uso, vezes] of usosDosCompanions.get(companion.id)?.usos ?? []) tecnicas.push({ nome: nomeDoUso(lutadores, companion.personagemId, uso), vezes: vezes / n, lado: companion.lado, quem })
+  }
   tecnicas.sort((x, y) => y.vezes - x.vezes)
 
   const turnoMaximo = ordenadas.length === 0 ? 0 : ordenadas[ordenadas.length - 1]
@@ -305,7 +321,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
     vagas,
     tecnicas: tecnicas.slice(0, TECNICAS_NA_LISTA),
     tipica,
-    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => somas.get(vaga)?.usos, (vaga) => somas.get(vaga)?.noContra),
+    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => (somas.get(vaga) ?? usosDosCompanions.get(vaga))?.usos, (vaga) => (somas.get(vaga) ?? usosDosCompanions.get(vaga))?.noContra),
   }
 }
 
