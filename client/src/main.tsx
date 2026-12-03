@@ -5,8 +5,8 @@ import { createRoot } from 'react-dom/client'
 import './lib/dbt/livroDoApp'
 import App from './App'
 import { EditorErrorBoundary } from './components/EditorErrorBoundary'
-import { guardarHabilidadeNoCatalogo } from './components/habilidades/guardarNoCatalogo'
-import { registrarGuardarNoCatalogo } from './components/habilidades/ponteDoCatalogo'
+import { guardarHabilidadeNoCatalogo, nomesDasHabilidadesNoCatalogo } from './components/habilidades/guardarNoCatalogo'
+import { registrarGuardarNoCatalogo, registrarNomesNoCatalogo } from './components/habilidades/ponteDoCatalogo'
 // Rework das condições (E7/E8): as criadas da pasta chegam aos seletores; o import registra (não depende de outra tela importar).
 import './components/batalha/editor/pecas/condicoesDoApp'
 import './components/batalha/editor/pecas/bestiarioDoApp'
@@ -66,6 +66,8 @@ ligarPonteDasCondicoes()
 // "Guardar também no catálogo do livro" (rework das habilidades): só o app grava no catálogo do disco;
 // a lista da ficha é a mesma do site, que não pode importar o Tauri (`components/habilidades/ponteDoCatalogo.ts`).
 registrarGuardarNoCatalogo(guardarHabilidadeNoCatalogo)
+// L5i (a): e lê os nomes do catálogo para o selo "também no catálogo" nas linhas da ficha.
+registrarNomesNoCatalogo(nomesDasHabilidadesNoCatalogo)
 
 // Arquivo solto fora de uma área que o aceite (hoje só a imagem do pino) não
 // pode abrir na janela no lugar do app. O Tauri entrega o arrastar ao DOM

@@ -19,3 +19,20 @@ export function registrarGuardarNoCatalogo(guardar: GuardarNoCatalogoDoLivro): v
 export function guardarNoCatalogoRegistrado(): GuardarNoCatalogoDoLivro | null {
   return guardarRegistrado
 }
+
+/** Os nomes das habilidades que o catálogo do livro `sistemaId` tem (como estão gravados). */
+export type NomesNoCatalogoDoLivro = (sistemaId: string) => Promise<readonly string[]>
+
+let nomesRegistrado: NomesNoCatalogoDoLivro | null = null
+
+/**
+ * L5i (a) do laboratório (linha 72 do rework das habilidades): o selo "também no catálogo" nas linhas da ficha. Quem lê
+ * o catálogo mora no app, como quem grava (o disco do mestre); a entrada do app registra, e fora dele não há selo.
+ */
+export function registrarNomesNoCatalogo(ler: NomesNoCatalogoDoLivro): void {
+  nomesRegistrado = ler
+}
+
+export function nomesNoCatalogoRegistrado(): NomesNoCatalogoDoLivro | null {
+  return nomesRegistrado
+}

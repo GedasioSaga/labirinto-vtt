@@ -143,6 +143,13 @@
   color: var(--lb-color-brass-bright);
 }
 
+/* L5i (a): a habilidade também está no catálogo do livro (latão, como no protótipo do rework: "etiqueta--latao"). As duas
+   classes: o .lb-ficha__chip do FichaDePersonagem.css carrega depois e, com o mesmo peso, venceria a cor. */
+.lb-ficha__chip.lb-habs__chip-catalogo {
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-brass-bright);
+}
+
 .lb-habs__acoes {
   display: flex;
   flex-wrap: wrap;

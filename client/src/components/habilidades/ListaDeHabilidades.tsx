@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import { temConfira } from '../../lib/batalha/mecanica/conversao/comum'
 import { converterFicha } from '../../lib/batalha/mecanica/conversao/ficha'
@@ -7,6 +7,7 @@ import type { FichaDaPrevia } from '../../lib/batalha/mecanica/resumo'
 import { perdeuARegraAoSerTrazida } from '../../lib/batalha/mecanicasAMao'
 import { temPonteDoApp } from '../../lib/foraDoApp'
 import { abaTemCatalogo, cartaoDoCatalogo, itensDaAba, type ItemEscolhivel } from '../../lib/livroDeRegras'
+import { chaveDoNomeDaEntrada } from '../../lib/livros/catalogo'
 import { cartoesDaAba, novoCartao, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { AbaDoSistema, SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { AcumuladoresNaFicha } from '../batalha/acumulador/AcumuladoresNaFicha'
@@ -38,7 +39,7 @@ import {
   type FiltroDaLista,
   type LinhaDaLista,
 } from './listaDaFicha'
-import { guardarNoCatalogoRegistrado } from './ponteDoCatalogo'
+import { guardarNoCatalogoRegistrado, nomesNoCatalogoRegistrado } from './ponteDoCatalogo'
 import './habilidades.css'
 
 const EditorDaHabilidade = lazy(() => import('../batalha/editor/EditorDaHabilidade').then((modulo) => ({ default: modulo.EditorDaHabilidade })))
@@ -112,6 +113,7 @@ export function ListaDeHabilidades({ filtro, personagem, sistema, onChange, quem
   // A ficha mais nova que esta lista mandou (ou recebeu): as gravações seguidas do editor somam, não se sobrescrevem.
   const ultimaFicha = useRef(personagem)
   ultimaFicha.current = personagem
+  const noCatalogo = useNomesNoCatalogo(quemEdita === 'mestre' ? sistema.id : null)
 
   if (abas === null) return null
   const abaDoFiltro: AbaDoSistema = filtro === 'formas' && abas.formas !== null ? abas.formas : abas.habilidades
@@ -149,7 +151,13 @@ export function ListaDeHabilidades({ filtro, personagem, sistema, onChange, quem
   const guardarNoCatalogo =
     quemEdita === 'mestre' && temPonteDoApp() && guardarRegistrado !== null
       ? (cartao: CartaoDaFicha) => {
-          guardarRegistrado(cartao, sistema).then(setAviso, (erro: unknown) => setAviso(erro instanceof Error ? erro.message : String(erro)))
+          guardarRegistrado(cartao, sistema).then(
+            (frase) => {
+              setAviso(frase)
+              noCatalogo.reler()
+            },
+            (erro: unknown) => setAviso(erro instanceof Error ? erro.message : String(erro)),
+          )
         }
       : undefined
   const relatorioDoAberto = aberto === null || convertida === null ? [] : convertida.relatorio.cartoes.filter((linha) => linha.cartaoId === aberto.id)
@@ -302,6 +310,7 @@ export function ListaDeHabilidades({ filtro, personagem, sistema, onChange, quem
               aba={abas.formas !== null && linha.abaId === abas.formas.id ? abas.formas : abas.habilidades}
               filtro={filtro}
               quemEdita={quemEdita}
+              tambemNoCatalogo={linha.abaId === ABA_DAS_TECNICAS && noCatalogo.nomes.has(chaveDoNomeDaEntrada(linha.cartao.nome))}
               nova={novas.has(linha.cartao.id)}
               testando={testando === linha.cartao.id}
               confirmando={confirmando === linha.cartao.id}
@@ -352,6 +361,8 @@ interface LinhaDaHabilidadeProps {
   aba: AbaDoSistema
   filtro: FiltroDaLista
   quemEdita: QuemEditaAMecanica
+  /** L5i (a): a habilidade de mesmo nome está no catálogo do livro (o selo "também no catálogo"). */
+  tambemNoCatalogo: boolean
   nova: boolean
   testando: boolean
   confirmando: boolean
@@ -367,7 +378,7 @@ interface LinhaDaHabilidadeProps {
 }
 
 /** Uma linha: o nome, a ação, o custo e a frase (tocar abre o editor), mais Testar, Subir, Descer e Remover. */
-function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba, filtro, quemEdita, nova, testando, confirmando, onAbrir, onTestar, onSubir, onDescer, onPedirTirar, onTirar, onCancelarTirar, onGravar }: LinhaDaHabilidadeProps) {
+function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba, filtro, quemEdita, tambemNoCatalogo, nova, testando, confirmando, onAbrir, onTestar, onSubir, onDescer, onPedirTirar, onTirar, onCancelarTirar, onGravar }: LinhaDaHabilidadeProps) {
   const { cartao, abaId } = linha
   const resumo = resumoDaLinha(cartao, ficha)
   const semNome = cartao.nome.trim() === ''
@@ -394,6 +405,7 @@ function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba,
               {resumo.custo !== null && <span className="lb-ficha__chip lb-ficha__chip--etiqueta">{resumo.custo}</span>}
               {filtro === 'todas' && forma && <span className="lb-ficha__chip lb-habs__chip-forma">Transformação</span>}
               {quemEdita === 'mestre' && temConfira(cartao) && <span className="lb-ficha__chip lb-habs__chip-confira">Convertida: confira</span>}
+              {tambemNoCatalogo && !semNome && <span className="lb-ficha__chip lb-habs__chip-catalogo">também no catálogo</span>}
               {cartao.mecanicaProposta !== undefined && <span className="lb-ficha__chip lb-ficha__chip--etiqueta">{quemEdita === 'mestre' ? 'Proposta do dono' : 'Proposta esperando o mestre'}</span>}
             </span>
             <span className="lb-habs__resumo">{resumo.frase}</span>
@@ -475,4 +487,40 @@ function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba,
       )}
     </li>
   )
+}
+
+const SEM_NOMES: ReadonlySet<string> = new Set()
+
+/** Os nomes (pela chave de busca) das habilidades do catálogo do livro, e o "leia de novo" depois de o editor guardar uma. */
+interface NomesNoCatalogo {
+  nomes: ReadonlySet<string>
+  reler: () => void
+}
+
+/**
+ * L5i (a), a linha 72 do rework: o catálogo do livro `sistemaId` lido pela ponte do app (`ponteDoCatalogo.ts`), só para
+ * o mestre (`null` = não lê). Fora do app não há ponte, e o catálogo que não leu deixa a lista sem selo: o selo só
+ * informa, nada depende dele.
+ */
+function useNomesNoCatalogo(sistemaId: string | null): NomesNoCatalogo {
+  const [lidos, setLidos] = useState<{ sistemaId: string; nomes: ReadonlySet<string> } | null>(null)
+  const [leitura, setLeitura] = useState(0)
+  const ler = nomesNoCatalogoRegistrado()
+  const comPonte = sistemaId !== null && temPonteDoApp() && ler !== null
+  useEffect(() => {
+    if (!comPonte || sistemaId === null || ler === null) return
+    let vale = true
+    ler(sistemaId).then(
+      (nomes) => {
+        if (vale) setLidos({ sistemaId, nomes: new Set(nomes.map(chaveDoNomeDaEntrada)) })
+      },
+      () => {
+        if (vale) setLidos(null)
+      },
+    )
+    return () => {
+      vale = false
+    }
+  }, [comPonte, ler, sistemaId, leitura])
+  return { nomes: lidos !== null && lidos.sistemaId === sistemaId ? lidos.nomes : SEM_NOMES, reler: () => setLeitura((atual) => atual + 1) }
 }

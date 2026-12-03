@@ -30,6 +30,23 @@ export async function guardarHabilidadeNoCatalogo(cartao: CartaoDaFicha, sistema
   return fraseDoGuardado(item, lido.itens)
 }
 
+/**
+ * L5i (a): os nomes das habilidades no catálogo do livro, para o selo "também no catálogo" da lista da ficha. Pelo
+ * catálogo aberto do mesmo livro na Biblioteca (a tela e o disco andam juntos), senão pelo disco; o disco que não leu
+ * lança, e a lista fica sem selo.
+ */
+export async function nomesDasHabilidadesNoCatalogo(sistemaId: string): Promise<readonly string[]> {
+  const loja = useCatalogoStore.getState()
+  const itens = loja.sistemaId === sistemaId ? loja.itens : await itensDoDisco(sistemaId)
+  return itens.filter((item) => item.tipo === 'habilidade').map((item) => item.nome)
+}
+
+async function itensDoDisco(sistemaId: string): Promise<readonly ItemDoCatalogo[]> {
+  const lido = await lerCatalogo(sistemaId)
+  if (!lido.lido) throw new Error(lido.aviso ?? 'O catálogo do livro não foi lido do disco.')
+  return lido.itens
+}
+
 function entradaParaGuardar(cartao: CartaoDaFicha, catalogo: readonly ItemDoCatalogo[]): ItemDoCatalogo {
   const item = entradaDaHabilidade(cartao, catalogo)
   if (item === null) throw new Error('Dê um nome próprio à habilidade para guardar no catálogo do livro.')
