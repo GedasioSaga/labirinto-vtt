@@ -11,7 +11,8 @@ import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import type { PecaPergunta } from '../batalha/mecanica/pecas'
 import { CAMPO_DO_TIPO } from '../batalha/tiposDaHabilidade'
 import { comDano, tecnica } from '../laboratorio/personas.testkit'
-import type { CartaoDaFicha, Personagem } from '../personagem'
+import { novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../batalha/requisitos/modelo'
 import type { EscolhaDaVaga } from './mesaEmMemoria'
 
 /** A ficha com as técnicas dadas (montadas com a ficha como dona). */
@@ -111,5 +112,82 @@ export function ladosDosCaminhos(): EscolhaDaVaga[] {
     { ficha: defensor, lado: 'b' },
     { ficha: rosa, lado: 'b' },
     { ficha: lyra, lado: 'b' },
+  ]
+}
+
+/** B10e: o nome de cada técnica do `caminhosDaEsperta3x3b` que só um caminho da Esperta (ou a leitura de vida do robô) usa. */
+export const TECNICAS_DOS_CAMINHOS_B10E = {
+  /** B9b (EMQ): o dissipar puro no Fortalecido do Defensor, agora sem a Barreira na frente (o porquê, no plano: B10e (g)). */
+  dissipar: 'Dissipar',
+  /** L9 (b), B10c: a postura que põe o "Mirando" em quem usa e libera o Tiro Certeiro. */
+  postura: 'Golpe Postural',
+  tiroCerteiro: 'Tiro Certeiro',
+  /** L9 (c), B10c: o Pacto com "Um destes" que paga 50 ou 60 de vida (sai enquanto a vida paga a menor). */
+  pacto: 'Pacto de Sangue',
+  /** L9 (a), B10e: o golpe de 30 SP que sobe a Fúria e libera o golpe que a pede. */
+  golpeCaro: 'Golpe Caro',
+  finalDaFuria: 'Golpe da Fúria',
+  /** L9 (a), B10e: o golpe que gasta a reação, sobe o Ímpeto e libera o golpe que o pede. */
+  reflexo: 'Golpe Reflexo',
+  finalDoImpeto: 'Golpe do Ímpeto',
+} as const
+
+/** O cartão que só define o acumulador `nome` (id `acu_<chave>`, até 3), que sobe pela regra `sobe`. */
+function cartaoDoAcumulador(nome: string, chave: string, sobe: AcumuladorDaFicha['sobe']): CartaoDaFicha {
+  const acumulador: AcumuladorDaFicha = { v: VERSAO_DO_ACUMULADOR, id: `acu_${chave}`, nome, maximo: 3, sobe, desce: [{ quando: 'fimDaBatalha' }], ganho: { ganho: 'nada' } }
+  return { ...novoCartao(nome), acumulador: { ...acumulador } }
+}
+
+/**
+ * B10e (g), o guarda que não mordeu: os caminhos que o `caminhosDaEsperta3x3` não anda. Lá o Dissipar nunca sai (a Barreira
+ * vai toda vez no Escudo Fino, que o robô lê sempre "sem Escudo": B10e (g) no plano), e nenhuma ficha tem a postura nem o
+ * "Um destes" que paga vida. Lado a: a Clériga (só o Dissipar), a Rosa (a postura e o Tiro Certeiro) e o Brakka (o Pacto de
+ * Sangue, 50 ou 60 de vida, com 130 de vida). Lado b: o Defensor (o Fortalecer que o Dissipar tira), o Furioso (a Fúria
+ * pelo SP gasto) e o Atento (o Ímpeto pela reação gasta).
+ */
+export function ladosDosCaminhosB10e(): EscolhaDaVaga[] {
+  const nomes = TECNICAS_DOS_CAMINHOS_B10E
+  const dissipar = (dono: Personagem): CartaoDaFicha =>
+    tecnica(nomes.dissipar, dono, (golpe): MecanicaV1 => ({ ...golpe, custos: [], dano: undefined, efeitos: [{ tipo: 'tirarSelos', quais: 'positivos', lado: 'inimigos' }] }))
+  const cleriga = comTecnicas(ficha('Clériga', { espirito: 60, agilidade: 80 }, { hp: 450, sp: 100, escudo: 0 }, {}), (dono) => [dissipar(dono), golpeDe('Toque', 5)(dono)])
+
+  const postura = golpeDe(nomes.postura, 30, (golpe) => ({ ...golpe, efeitos: [{ tipo: 'selo', nome: 'Mirando', duracao: 2, em: 'quemUsa' }] }))
+  const certeiro = (dono: Personagem): CartaoDaFicha => comRequisito(golpeDe(nomes.tiroCerteiro, 100)(dono), { tipo: 'selo', nome: 'Mirando' })
+  const rosa = comTecnicas(ficha('Rosa', { percepcao: 60, agilidade: 70 }, { hp: 450, sp: 0, escudo: 0 }, {}), (dono) => [certeiro(dono), postura(dono), golpeDe('Tiro', 40)(dono)])
+
+  const pacto = (dono: Personagem): CartaoDaFicha => ({
+    ...golpeDe(nomes.pacto, 70)(dono),
+    requisitos: { v: 1, usar: { todos: [{ id: 'req_b10e', umDestes: [{ id: 'req_b10e0', tipo: 'pagaVida', hp: 50 }, { id: 'req_b10e1', tipo: 'pagaVida', hp: 60 }] }] } },
+  })
+  const brakka = comTecnicas(ficha('Brakka', { forca: 10, agilidade: 60 }, { hp: 130, sp: 0, escudo: 0 }, {}), (dono) => [pacto(dono), golpeDe('Soco', 10)(dono)])
+
+  const fortalecer = (dono: Personagem): CartaoDaFicha =>
+    tecnica('Fortalecer', dono, (buff): MecanicaV1 => ({ ...buff, acao: 'simples', custos: [], limite: {}, alvo: { quem: 'si', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'selo', nome: 'Fortalecido', duracao: 3 }] }), 'buff')
+  const defensor = comTecnicas(ficha('Defensor', { forca: 40, agilidade: 5 }, { hp: 400, sp: 30, escudo: 0 }, {}), (dono) => [fortalecer(dono), golpeDe('Pancada', 60)(dono)])
+
+  const finalPor = (nome: string, chave: string, acumulador: string) => (dono: Personagem): CartaoDaFicha =>
+    comRequisito(golpeDe(nome, 100)(dono), { tipo: 'contador', acumulador: { id: `acu_${chave}`, nome: acumulador }, nivel: 1, gasta: true })
+  const caro = golpeDe(nomes.golpeCaro, 8, (golpe) => ({ ...golpe, custos: [{ recurso: 'sp', quanto: { fixo: 30 }, quando: 'aoUsar' }] }))
+  const furioso = comTecnicas(ficha('Furioso', { forca: 1, agilidade: 40 }, { hp: 450, sp: 300, escudo: 0 }, {}), (dono) => [
+    finalPor(nomes.finalDaFuria, 'furia', 'Fúria')(dono),
+    caro(dono),
+    golpeDe('Cutucada', 10)(dono),
+    cartaoDoAcumulador('Fúria', 'furia', [{ quando: 'gastaSp', cada: 30, quanto: 1 }]),
+  ])
+  const reflexo = (dono: Personagem): CartaoDaFicha => comRequisito(golpeDe(nomes.reflexo, 8)(dono), { tipo: 'reacaoLivre' })
+  const atento = comTecnicas(ficha('Atento', { forca: 1, agilidade: 30 }, { hp: 450, sp: 300, escudo: 0 }, {}), (dono) => [
+    finalPor(nomes.finalDoImpeto, 'impeto', 'Ímpeto')(dono),
+    reflexo(dono),
+    golpeDe('Beliscão', 10)(dono),
+    cartaoDoAcumulador('Ímpeto', 'impeto', [{ quando: 'gastaReacao', quanto: 1 }]),
+  ])
+
+  return [
+    { ficha: cleriga, lado: 'a' },
+    { ficha: rosa, lado: 'a' },
+    { ficha: brakka, lado: 'a' },
+    { ficha: defensor, lado: 'b' },
+    { ficha: furioso, lado: 'b' },
+    { ficha: atento, lado: 'b' },
   ]
 }

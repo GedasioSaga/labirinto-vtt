@@ -29,7 +29,7 @@ import { aplicarJogada, criarDuelo, type DueloGravado, type JogadaDoDuelo, type 
 import { doisContraUm, LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta, type InscricaoNaLuta } from './luta'
 import { comecarLuta, type PassoDaLuta, type PedidoDeLuta } from './lutaAutomatica'
-import { ladosDosCaminhos, RESPOSTA_DA_ESPERTA, TECNICAS_DOS_CAMINHOS } from './caminhosDaEsperta.testkit'
+import { ladosDosCaminhos, ladosDosCaminhosB10e, RESPOSTA_DA_ESPERTA, TECNICAS_DOS_CAMINHOS, TECNICAS_DOS_CAMINHOS_B10E } from './caminhosDaEsperta.testkit'
 import type { EscolhaDaVaga, LadoDoTreino } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './opcoesDoRobo'
 import { guardarMecanica } from '../batalha/mecanica/modelos'
@@ -363,5 +363,40 @@ describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam
     const queSaem = Object.values(TECNICAS_DOS_CAMINHOS).filter((nome) => nome !== TECNICAS_DOS_CAMINHOS.dissipar)
     expect([...saiu].sort()).toEqual([...queSaem, RESPOSTA_DA_ESPERTA].sort())
     expect(visto).toEqual(GRAVADO_DA_B10C)
+  })
+})
+
+/**
+ * B10e (g), o guarda que não mordeu (gravado em 03/12/2026; os hashes de antes não mudam). O Dissipar do
+ * `caminhosDaEsperta3x3` nunca sai: o robô lê o Escudo do Escudo Fino pelo `vidaDoPersonagem`, que o limita ao máximo (1),
+ * e a Barreira do motor soma sem teto (ele chega a 231); para o robô ele fica "sem Escudo" para sempre, e a Barreira, que é
+ * cura e vem antes do preparo, toma a ação da Clériga em toda vez. O conserto do robô mudaria o hash antigo: fica no plano
+ * (B10f). `caminhosDaEsperta3x3b` (`ladosDosCaminhosB10e`) anda pelo Dissipar sem a Barreira na frente, pela postura (L9 (b)),
+ * pelo "Um destes" que paga vida (L9 (c)) e pelas subidas "gasta SP" e "gasta reação" do acumulador (L9 (a), B10e), e o
+ * teste confere que cada técnica desses caminhos SAIU em alguma das 20 lutas.
+ */
+const GRAVADO_DA_B10E = {
+  caminhosDaEsperta3x3b: '4ffa7beecb69cc1279d881bb28f9cc933511fdf1c7ce1d5038e21d573d88486e',
+}
+
+describe('B10e: os caminhos que o 3x3 da B10c não anda', () => {
+  it('o hash do 3x3b, e as técnicas dos caminhos saem', { timeout: TETO_DO_TESTE_MS }, async () => {
+    const lados = ladosDosCaminhosB10e()
+    const idsDosCaminhos = new Map(Object.values(TECNICAS_DOS_CAMINHOS_B10E).map((nome) => {
+      const id = lados.flatMap((escolha) => escolha.ficha.abas.habilidades ?? []).find((cartao) => cartao.nome === nome)?.id
+      if (id === undefined) throw new Error(`sem a técnica ${nome}`)
+      return [id, nome] as const
+    }))
+    const saiu = new Set<string>()
+    const lerPasso = (passo: PassoDaLuta | null): void => {
+      if (passo?.tipo !== 'agir' || passo.pedido.tipo !== 'habilidade') return
+      const nome = idsDosCaminhos.get(passo.pedido.cartaoId)
+      if (nome !== undefined) saiu.add(nome)
+    }
+    const texto = textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe(lados), semente, opcoes: ESPERTA_SEM_O_MAPA }), lerPasso)
+    const visto = { caminhosDaEsperta3x3b: await sha256(texto) }
+    console.info(`[B10e igual] ${JSON.stringify(visto)}`)
+    expect([...saiu].sort()).toEqual(Object.values(TECNICAS_DOS_CAMINHOS_B10E).sort())
+    expect(visto).toEqual(GRAVADO_DA_B10E)
   })
 })
