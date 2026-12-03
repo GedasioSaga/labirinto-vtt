@@ -3699,7 +3699,13 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     conferi se é regressão: o L7d (p) só afrouxa o `golpeForaDasCasas`. Dono trilha Balanceador (`lobby/nuvem`),
     `programador-frontend`. Recorte: ler qual conferência do `podeAgir` recusa (o Worker só manda "regra"); se for o
     alcance, o jogador do roteiro tem de andar até colar (o roteiro, não o motor); senão, achar o commit. O `luta` (~4 min)
-    não rodou. (5) A medida (`ux-driver medir` não abre essas telas: só existem com o disco de mentira; medida pela
+    não rodou. **B10d FEITA (03/12, trilha Balanceador, `71b3c9618`; só a fumaça mudou, sem deploy):** a regra era "A
+    arma não está equipada" (o Worker já mandava o texto; a fumaça agora o imprime), não o alcance. Culpado: `f0924b71c`
+    (E6a dos itens, 26/11: o Atacar lista só a arma equipada da mochila), mudança de propósito; as fichas da fumaça ainda
+    traziam a arma só no cartão. Agora vêm como o app publica depois da conversão (vaga equipada com o ataque na `regra`).
+    W1, `encanto`, `bordas`, `duelo` e `luta` com exit 0 (a `luta` pelo bundle congelado: o `wrangler dev` recarrega
+    quando outra trilha edita o client). Detalhe e o que ficou (fichas antigas na nuvem, trilha Itens) no plano do
+    balanceador, "B10d-Worker-duelo". (5) A medida (`ux-driver medir` não abre essas telas: só existem com o disco de mentira; medida pela
     jornada, `e2e/helpers/medirNaJornada.ts`, num spec de descarte já apagado; vite de dev, 3 rodadas): abrir a ficha
     longtask 110 a 117 ms, INP 144 a 152; "Editar" da lista 79 a 150 ms; rolar a lista 0 ms, p95 do quadro 8,4 ms; **abrir
     o editor da habilidade: longtask 206, 208 e 214 ms (passa dos 200 ms que reprovam)**, INP 16; rolar o editor 0 ms; Tab

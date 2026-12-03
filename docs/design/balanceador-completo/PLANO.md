@@ -1547,6 +1547,32 @@ ms com mapa).
 - (h) As sobras antigas da B10 que seguem: a frase da Esperta no menu ("Fica para a publicação" (2)), "Ficou da B10-robô"
   (a) a (e), as sobras da B4 (2), e o novo da B9b (a condição que sangra na técnica que a pôs).
 
+#### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
+
+O `node fumaca.mjs duelo` vermelho da F2 (laboratório, §6 L11, "FEITA na F2" (4)). Só o roteiro da fumaça mudou
+(`lobby/nuvem/fumaca.mjs`); o motor e o Worker não.
+
+- **Qual regra recusava:** o Worker já mandava o texto da regra no `duelo.recusado` (`texto`); a fumaça só imprimia o
+  `motivo`. Agora imprime os dois. Vermelho, antes do conserto: "FALHOU  agir recusado: regra (A arma não está
+  equipada)". Não era o alcance: a arma sem alcance no item não entra na conta das casas.
+- **O commit culpado:** `f0924b71c` (E6a dos itens, 26/11): o Atacar lista só as armas EQUIPADAS da mochila (`armasDe`), e
+  as fichas da fumaça ainda traziam a arma só como cartão da aba Armas. É a mudança de propósito dos itens, não regressão.
+  Conserto no roteiro: `lutadoraDoDuelo` monta a ficha como o app a publica depois da conversão (o cartão com
+  `naMochila`, a vaga equipada com o ataque na `regra`, como `blocosDaArma` converte: o dano do cartão, a Força somada, a
+  ação vazia, 12 alvos, sem alcance), e o Atacar pede `mochila:<vaga>` (`armaEquipadaDe`), no duelo e na luta.
+- **Rodado (`wrangler dev --local`, porta 8797; a 8787 é de outro projeto do dono e não foi tocada):** `duelo` exit 0
+  ("DUELO OK", 1º golpe 80 = Bastão 20 + Força 60, a Nami vence na rodada 2); W1 exit 0 (30 ok); `encanto` exit 0;
+  `bordas` exit 0 (12 ok); `luta` exit 0 (27 ok, "LUTA OK"; o j12 sai da ordem 180 s depois da queda, o robô assume o
+  Judge). A 1ª rodada da `luta` deu 2 vermelhos nas ausências de 3 min ("não saiu", "não assumiu"): o `wrangler dev`
+  recarregou no meio da espera ("Reloading local server", outra trilha editando o client que o Worker empacota). Com o
+  bundle congelado (`wrangler deploy src/dev.ts --dry-run --outdir`, depois `wrangler dev <pasta>/dev.js -c wrangler.toml
+  --no-bundle`), nenhuma recarga e tudo verde. O jeito está no cabeçalho da `fumaca.mjs`. `tsc -p lobby/nuvem/tsconfig.json`:
+  exit 0, saída vazia.
+- **Ficou, com dono (não conferido aqui):** uma campanha publicada antes de 26/11 e não publicada de novo guarda na
+  nuvem fichas com a arma só no cartão; no duelo do site, o Atacar delas volta "A arma não está equipada" até o mestre
+  abrir o app (a conversão `stores/conversaoDosItens.ts` e `net/nuvem/migracaoDaMochila.ts`) e publicar. Conferir se a
+  publicação manda as fichas já convertidas e, se não mandar, decidir o que fazer: trilha Itens, `programador-frontend`.
+
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
 Feito só a parte do robô e da tela. A publicação continua para quando o dono pedir (ver "Fica para a publicação").
