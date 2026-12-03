@@ -28,7 +28,8 @@ import { sementeDaLuta } from './cemLutas'
 import { aplicarJogada, criarDuelo, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo } from './duelo'
 import { doisContraUm, LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta, type InscricaoNaLuta } from './luta'
-import { comecarLuta, type PedidoDeLuta } from './lutaAutomatica'
+import { comecarLuta, type PassoDaLuta, type PedidoDeLuta } from './lutaAutomatica'
+import { ladosDosCaminhos, RESPOSTA_DA_ESPERTA, TECNICAS_DOS_CAMINHOS } from './caminhosDaEsperta.testkit'
 import type { EscolhaDaVaga, LadoDoTreino } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, OPCOES_DO_TREINO, type OpcoesDoRobo } from './opcoesDoRobo'
 import { guardarMecanica } from '../batalha/mecanica/modelos'
@@ -58,6 +59,8 @@ const COM_O_MAPA = { ...SIMPLES, mapa: true }
 const SEM_O_MAPA = { ...SIMPLES, mapa: false }
 /** B9: a Esperta sem o mapa (o padrão da tela, menos o mapa: o caso mede a escolha, como o `personas6x6`). */
 const ESPERTA_SEM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: false }
+/** B10c: o padrão da tela inteiro, a Esperta com o mapa (o `COM_O_MAPA` é a Simples desde a B9). */
+const ESPERTA_COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: true }
 
 /** Os hashes gravados na main antes da B1 (5988dd7c0, 30/11/2026). */
 const GRAVADO = {
@@ -120,14 +123,18 @@ async function sha256(texto: string): Promise<string> {
 const seisDe = (ficha: Personagem, lado: LadoDoTreino): EscolhaDaVaga[] => Array.from({ length: 6 }, () => ({ ficha, lado }))
 const lado = (fichas: readonly Personagem[], deQual: LadoDoTreino): EscolhaDaVaga[] => fichas.map((ficha) => ({ ficha, lado: deQual }))
 
-/** O treino passo a passo: cada passo, a linha nova do registro e o resumo do fim. */
-function textoDoTreino(pedidoDa: (semente: number) => PedidoDeLuta): string {
+/**
+ * O treino passo a passo: cada passo, a linha nova do registro e o resumo do fim. `aoPassar` (B10c) só lê cada passo
+ * cru (com os ids de verdade), sem mudar o texto do hash.
+ */
+function textoDoTreino(pedidoDa: (semente: number) => PedidoDeLuta, aoPassar?: (passo: PassoDaLuta | null) => void): string {
   const hash = novoRegistro()
   for (const semente of SEMENTES) {
     hash.novaLuta()
     const luta = comecarLuta(pedidoDa(semente))
     while (luta.fim() === null) {
       const passo = luta.passo()
+      aoPassar?.(passo)
       const registro = luta.cena().registro
       hash.somar([passo, registro.length, registro[registro.length - 1]?.texto ?? null])
     }
@@ -301,5 +308,60 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
     const visto = Object.fromEntries(await Promise.all(Object.entries(conteudos).map(async ([nome, texto]) => [nome, await sha256(texto)] as const)))
     console.info(`[B1 igual] ${JSON.stringify(visto)}`)
     expect(visto).toEqual(GRAVADO)
+  })
+})
+
+/**
+ * B10c (o guarda, achados do auditor do bloco 11; gravados em 02/12/2026, não antes da B1). Dois buracos:
+ *
+ * (1) Desde a B9 o `COM_O_MAPA` é a Simples, então a Esperta com o mapa (a B7c, a B10-robô do mapa e a L8c (d), que só rodam
+ * nela) não tinha hash. `personas6x6EspertaMapa` = as personas do 6×6 com o padrão da tela inteiro (Esperta e mapa).
+ *
+ * (2) O `personas6x6Esperta` não mudou com a B9b, a L9 nem a L10, e a razão é que nenhuma persona tem as peças que essas
+ * etapas ensinaram: a Esperta só se separa da Simples nesses caminhos quando a ficha tem dissipar puro, reação de rolar,
+ * Debuff montado só com condição, golpe com requisito, Barreira de Escudo ou Pergunta com preço. O guarda só morde no
+ * caminho que as fichas dele andam. `caminhosDaEsperta3x3` leva uma ficha por caminho (`caminhosDaEsperta.testkit.ts`),
+ * e o teste confere que cada técnica desses caminhos SAIU em alguma das 20 lutas e que o Pacto saiu com a resposta que
+ * só a Esperta paga: sem isso, o hash podia ficar igual por não passar por lá, como o das personas.
+ */
+const GRAVADO_DA_B10C = {
+  personas6x6EspertaMapa: '52ae8409be654c921c9bfb6bef48b46df2b57fd70dbb8e95aca6112fc5595c1c',
+  caminhosDaEsperta3x3: '71c2f16caff82d551b55e834e867f4276551b913aadad01e0b481398ab353790',
+}
+
+describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam', () => {
+  it('os hashes da Esperta, e as técnicas dos caminhos saem', { timeout: TETO_DO_TESTE_MS }, async () => {
+    const lados = ladosDosCaminhos()
+    const idsDosCaminhos = new Map(Object.values(TECNICAS_DOS_CAMINHOS).map((nome) => {
+      const id = lados.flatMap((escolha) => escolha.ficha.abas.habilidades ?? []).find((cartao) => cartao.nome === nome)?.id
+      if (id === undefined) throw new Error(`sem a técnica ${nome}`)
+      return [id, nome] as const
+    }))
+    const saiu = new Set<string>()
+    const lerPasso = (passo: PassoDaLuta | null): void => {
+      const cru = JSON.stringify(passo) ?? ''
+      for (const [id, nome] of idsDosCaminhos) if (cru.includes(id)) saiu.add(nome)
+      if (cru.includes(`"${RESPOSTA_DA_ESPERTA}"`)) saiu.add(RESPOSTA_DA_ESPERTA)
+    }
+    const conteudos = {
+      personas6x6EspertaMapa: textoDoTreino((semente) => ({
+        sistema: SISTEMA_DO_LABORATORIO,
+        lutadores: lutadoresDe([
+          ...lado([kael, morvath, yume, mira, presa, sombra].map((persona) => persona.ficha), 'a'),
+          ...lado([bastiao, cleriga, geomante, brakka, lyra, rosa].map((persona) => persona.ficha), 'b'),
+        ]),
+        semente,
+        opcoes: ESPERTA_COM_O_MAPA,
+        catalogo: CONDICOES_DO_LABORATORIO,
+      })),
+      caminhosDaEsperta3x3: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe(lados), semente, opcoes: ESPERTA_SEM_O_MAPA }), lerPasso),
+    }
+    const visto = Object.fromEntries(await Promise.all(Object.entries(conteudos).map(async ([nome, texto]) => [nome, await sha256(texto)] as const)))
+    console.info(`[B10c igual] ${JSON.stringify(visto)}`)
+    // O Dissipar NÃO saiu nas 20 lutas (nem com o Fortalecido do Defensor, uma positiva de fábrica): o porquê não foi achado
+    // na B10c e está no plano do balanceador (B10e). O caminho dele segue coberto só pelo `roboEsperto.sobras` (1).
+    const queSaem = Object.values(TECNICAS_DOS_CAMINHOS).filter((nome) => nome !== TECNICAS_DOS_CAMINHOS.dissipar)
+    expect([...saiu].sort()).toEqual([...queSaem, RESPOSTA_DA_ESPERTA].sort())
+    expect(visto).toEqual(GRAVADO_DA_B10C)
   })
 })
