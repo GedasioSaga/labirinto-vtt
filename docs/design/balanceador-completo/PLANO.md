@@ -1679,7 +1679,7 @@ pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
 - **Achado, com dono (Ficou da W1 (a)):** sem o bando, a vez própria do erguido no duelo do site é jogada pelo **Zoro**, o
   dono da ficha ("a Nami: naoEDaConta"): `podeJogar` do duelo (`lib/treino/duelo.ts:1015`) olha o lado de partida da
   vaga, não o de agora. Com o bando ligado não acontece (a carta do bando é do Morvath). Decisão do Claude (17, abaixo).
-- `tsc --noEmit -p lobby/nuvem/tsconfig.json` e o do client: ver "Saída do tsc" abaixo.
+- `tsc --noEmit -p .` (client) e `-p lobby/nuvem/tsconfig.json`, depois do último conserto, com `NODE_OPTIONS=--max-old-space-size=8192`: os dois exit 0, saída vazia. `duelo.armaDoCartao.test.ts`: 1 passed.
 - **Ficou da W1 (nada cortado; dono `programador-frontend`, trilha Balanceador, linha 20b da fila do laboratório):**
   (a) no duelo do site, a vez própria do erguido (e do encantado) com carta própria vai para a conta do lado de AGORA
   (decisão 17): `podeJogar` em `lib/treino/duelo.ts` com o lado de agora (`ladoNaLutaDaVaga`/`noLadoDeAgora` de
