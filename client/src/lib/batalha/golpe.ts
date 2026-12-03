@@ -129,7 +129,7 @@ import { distanciaEntreFichas, dividirDano, ladoReto, pegadaDaCasa, type Casa, t
 import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
-import { danoUsaArma, type LadoDoEfeito, type SaltoDoGolpe, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
+import { danoUsaArma, lerMecanica, type LadoDoEfeito, type SaltoDoGolpe, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
 import { alvosDosSaltos, errouOAlvo, MOTIVO_DO_SALTO_FORA, saltosEscolhidos, type CandidatoDoSalto } from './salto'
 import { chaveDaCondicao, NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO, type TipoDoGolpe as TipoDoDanoDoGolpe } from '../condicoes/modelo'
 import type { RespostasDoPedido } from './perguntaNaHora'
@@ -1253,6 +1253,24 @@ const TIPO_DO_DANO_DA_CAUSA: Readonly<Partial<Record<TipoQueCausa, TipoDoDanoDoG
 /** Os tipos de dano que um golpe pode ter (o "qualquer" é a ausência). */
 const TIPOS_DO_DANO_DO_GOLPE: readonly TipoDoDanoDoGolpe[] = TIPOS_DE_DANO.filter((tipo): tipo is TipoDoDanoDoGolpe => tipo !== 'qualquer')
 
+/**
+ * L8f (o recorte B9b (h) do balanceador): o tipo do dano de cada condição que o cartão causa (Queimadura = Fogo), lido da
+ * mecânica CRUA, como `bateDoCartao`: `pecasDoCartao` já trocou o `golpe` pelos selos (`pecasParaOMotor`) e não tem mais a
+ * `causa`. Sem mecânica montada, o que as peças lidas ainda trazem. O motor (`tiposDoGolpe`) e o robô (`tiposDoGolpeDoRobo`)
+ * leem daqui: uma conta só.
+ */
+export function tiposDaCausaDoCartao(cartao: ChaveDaMecanica | null): TipoDoDanoDoGolpe[] {
+  if (cartao === null || typeof cartao === 'string') return []
+  const crua = cartao.mecanica === undefined ? null : lerMecanica(cartao.mecanica)
+  const causas = crua?.tipo === 'pecas' ? (crua.mecanica.golpe?.causa ?? []) : (pecasDoCartao(cartao)?.golpe?.causa ?? [])
+  const tipos = new Set<TipoDoDanoDoGolpe>()
+  for (const causa of causas) {
+    const tipo = TIPO_DO_DANO_DA_CAUSA[causa.tipo]
+    if (tipo !== undefined) tipos.add(tipo)
+  }
+  return [...tipos]
+}
+
 /** O tipo de dano de um nome ("Fogo", o rótulo do elemento do Imbuir); `null` = não é tipo de dano. */
 function tipoDoDanoPeloNome(nome: string): TipoDoDanoDoGolpe | null {
   const chave = chaveDaCondicao(nome)
@@ -1264,13 +1282,10 @@ function tipoDoDanoPeloNome(nome: string): TipoDoDanoDoGolpe | null {
  * vence o gravado), o que as peças causam (Queimadura = Fogo) e o elemento escolhido do Imbuir (o rótulo dele é o
  * nome do tipo). Vazio = qualquer tipo.
  */
-function tiposDoGolpe(bate: TipoQueBate | null, pecas: ReturnType<typeof pecasDoCartao>, rotulos: readonly string[]): TipoDoDanoDoGolpe[] {
+function tiposDoGolpe(bate: TipoQueBate | null, cartao: ChaveDaMecanica | null, rotulos: readonly string[]): TipoDoDanoDoGolpe[] {
   const tipos = new Set<TipoDoDanoDoGolpe>()
   if (bate !== null) tipos.add(bate)
-  for (const causa of pecas?.golpe?.causa ?? []) {
-    const tipo = TIPO_DO_DANO_DA_CAUSA[causa.tipo]
-    if (tipo !== undefined) tipos.add(tipo)
-  }
+  for (const tipo of tiposDaCausaDoCartao(cartao)) tipos.add(tipo)
   for (const rotulo of rotulos) {
     const tipo = tipoDoDanoPeloNome(rotulo)
     if (tipo !== null) tipos.add(tipo)
@@ -1412,8 +1427,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   }
   // Rework das condições (risco 3, E3): os tipos do dano (como bate, o que causa, o elemento do Imbuir); sem tipo = qualquer.
   // O Atacar lê a arma montada (como ela bate e o que causa); a técnica, as peças dela e a resposta da Pergunta na hora.
-  const pecasDosTipos = pedido.tipo === 'atacar' ? (arma === null ? null : pecasDoCartao(arma)) : pecas
-  const tipos = tiposDoGolpe(pedido.tipo === 'atacar' ? (arma === null ? null : bateDoCartao(arma)) : bate, pecasDosTipos, deTodoGolpe.rotulos)
+  // L8f (B9b (h)): o que o golpe causa sai da mecânica crua do cartão (a arma no Atacar; a técnica, ou o item virado técnica).
+  const cartaoDosTipos = pedido.tipo === 'atacar' ? arma : (tecnica?.cartao ?? null)
+  const tipos = tiposDoGolpe(pedido.tipo === 'atacar' ? (arma === null ? null : bateDoCartao(arma)) : bate, cartaoDosTipos, deTodoGolpe.rotulos)
   if (tipos.length > 0) golpe.tipos = tipos
   // A porcentagem só vai quando é parcial: 100 é o Perfurante de sempre (golpe sem o campo).
   // Construtor C1: na técnica montada a perfuração do texto da ficha não vale; fase 5 (B13): vale a das peças.

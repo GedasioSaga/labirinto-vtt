@@ -70,9 +70,8 @@ describe('B9: a Estratégia Esperta', () => {
     expect(primeiroGolpe(pedido('simples')).alvo).toBe('Tanque')
   })
 
-  // O plano dizia "anula fogo"; o motor de hoje não dá o tipo Fogo ao golpe pela Queimadura que ele causa (`tiposDoGolpe`
-  // em lib/batalha/golpe.ts lê `pecasDoCartao`, que já trocou o tipo pelo selo), então o caso usa o tipo que o motor lê
-  // (como o golpe bate). O Fogo pela Queimadura ficou escrito para a trilha do laboratório (PLANO do balanceador, B9b).
+  // O plano dizia "anula fogo"; o motor de antes não dava o tipo Fogo ao golpe pela Queimadura que ele causa, então o caso
+  // usa o tipo de como o golpe bate. Desde a L8f do laboratório (B9b (h)) o Fogo pela Queimadura vale: é o caso (2b).
   it('(2) o alvo que anula Cortante: a Esperta troca a Lâmina (150, Cortante) pelo Soco (60, Impacto); a Simples manda a Lâmina', () => {
     const lamina = golpeDe('Lâmina', 150, (golpe) => ({ ...golpe, golpe: { bate: { tipo: 'cortante', regra: REGRA_DE_PARTIDA.cortante } } }))
     const soco = golpeDe('Soco', 60, (golpe) => ({ ...golpe, golpe: { bate: { tipo: 'impacto', regra: REGRA_DE_PARTIDA.impacto } } }))
@@ -86,6 +85,20 @@ describe('B9: a Estratégia Esperta', () => {
     const nomeDo = (cartaoId: string | null): string | undefined => quem.abas.habilidades?.find((cartao) => cartao.id === cartaoId)?.nome
     expect(nomeDo(primeiroGolpe(pedido('esperta'), pedra).cartaoId)).toBe('Soco')
     expect(nomeDo(primeiroGolpe(pedido('simples'), pedra).cartaoId)).toBe('Lâmina')
+  })
+
+  it('(2b) L8f (B9b (h)): o alvo que anula Fogo: a Lâmina que causa Queimadura (150) bate Fogo, e a Esperta troca pelo Soco (60); a Simples manda a Lâmina', () => {
+    const lamina = golpeDe('Lâmina', 150, (golpe) => ({ ...golpe, golpe: { causa: [{ tipo: 'queimadura', regra: { ...REGRA_DE_PARTIDA.queimadura, quando: 'sempre' } }] } }))
+    const soco = golpeDe('Soco', 60, (golpe) => ({ ...golpe, golpe: { bate: { tipo: 'impacto', regra: REGRA_DE_PARTIDA.impacto } } }))
+    const quem = atacante((dono) => [lamina(dono), soco(dono)])
+    const lutadores = lutadoresDe([
+      { ficha: quem, lado: 'a' },
+      { ficha: ferida('Golem', 500, 500), lado: 'b' },
+    ])
+    const igneo = (tokenDe: (nome: string) => string): SeloDaBatalha[] => [{ id: 'selo_igneo', tokenId: tokenDe('Golem'), nome: 'Pele Ígnea', turnos: null, total: null, regras: { condId: 'cond_pele_ignea', tipo: 'positiva', deNovo: 'renova', danoPorTipo: [{ tipo: 'fogo', porcento: -100 }] } }]
+    const pedido = (estrategia: EstrategiaDoRobo): PedidoDeLuta => ({ sistema: SISTEMA_DO_TESTE, lutadores, semente: SEMENTE, opcoes: opcoesCom(estrategia) })
+    const nomeDo = (cartaoId: string | null): string | undefined => quem.abas.habilidades?.find((cartao) => cartao.id === cartaoId)?.nome
+    expect([nomeDo(primeiroGolpe(pedido('esperta'), igneo).cartaoId), nomeDo(primeiroGolpe(pedido('simples'), igneo).cartaoId)]).toEqual(['Soco', 'Lâmina'])
   })
 
   it('(3) mesma semente e mesmas opções = mesmo resumo, e a Esperta joga outra luta que a Simples', () => {

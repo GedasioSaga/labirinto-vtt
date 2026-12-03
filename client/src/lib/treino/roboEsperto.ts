@@ -1,6 +1,5 @@
 import { anulacaoNoGolpe } from '../batalha/anulacaoNoGolpe'
-import type { TipoQueCausa } from '../batalha/mecanica/modelo'
-import { pecasDoCartao } from '../batalha/mecanica/leitura'
+import { tiposDaCausaDoCartao } from '../batalha/golpe'
 import { bateDasRespostas, bateDoCartao, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
 import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
 import {
@@ -38,26 +37,17 @@ import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../vidaDaFicha
 const D20_DA_CONTA = 10
 
 /**
- * O tipo do dano de cada condição que o golpe montado causa, como o motor lê (`TIPO_DO_DANO_DA_CAUSA` em
- * `lib/batalha/golpe.ts`, que não é exportado; a trilha do laboratório exporta `tiposDoGolpe` e esta cópia sai, B9b).
- */
-const TIPO_DA_CAUSA: Readonly<Partial<Record<TipoQueCausa, TipoDoGolpe>>> = { queimadura: 'fogo', veneno: 'veneno', congelamento: 'gelo', choque: 'eletricidade' }
-
-/**
  * Os tipos do dano do golpe, cada um uma vez, como o motor os lê para os cortes: como ele bate (a resposta vence o
- * gravado) e o que as peças causam (Queimadura = Fogo). O Atacar lê a arma (`cartao` = a arma; `null` = sem arma).
- * Fica de fora o elemento do Imbuir (o rótulo da resposta), que o motor também conta. Vazio = qualquer tipo.
+ * gravado) e o que as peças causam (Queimadura = Fogo; L8f: a mesma conta do motor, `tiposDaCausaDoCartao`, que lê a
+ * mecânica crua). O Atacar lê a arma (`cartao` = a arma; `null` = sem arma). Fica de fora o elemento do Imbuir (o rótulo
+ * da resposta), que o motor também conta. Vazio = qualquer tipo.
  */
 export function tiposDoGolpeDoRobo(cartao: ChaveDaMecanica | null, respostas: RespostasDoPedido | undefined): TipoDoGolpe[] {
   if (cartao === null) return []
   const tipos = new Set<TipoDoGolpe>()
   const bate = bateDasRespostas(cartao, respostas) ?? bateDoCartao(cartao)
   if (bate !== null) tipos.add(bate)
-  const pecas = typeof cartao === 'string' ? null : pecasDoCartao(cartao)
-  for (const causa of pecas?.golpe?.causa ?? []) {
-    const tipo = TIPO_DA_CAUSA[causa.tipo]
-    if (tipo !== undefined) tipos.add(tipo)
-  }
+  for (const tipo of tiposDaCausaDoCartao(cartao)) tipos.add(tipo)
   return [...tipos]
 }
 
