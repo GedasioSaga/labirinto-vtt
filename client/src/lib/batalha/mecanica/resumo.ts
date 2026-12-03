@@ -688,7 +688,7 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       return `Quem usa recupera ${efeito.porcentoDoDano}% do dano que causar, em HP.`
     case 'reviver':
       // Fase 6 (H14): o caído volta e joga de novo na próxima vez dele (a ordem lê a vida de agora).
-      return 'porcento' in efeito.volta ? `Quem caiu levanta com ${efeito.volta.porcento}% do HP máximo dele e joga de novo na próxima vez.` : `Quem caiu levanta com ${numeroDaPeca(efeito.volta, ficha)} de HP e joga de novo na próxima vez.`
+      return `${'porcento' in efeito.volta ? `Quem caiu levanta com ${efeito.volta.porcento}% do HP máximo dele e joga de novo na próxima vez.` : `Quem caiu levanta com ${numeroDaPeca(efeito.volta, ficha)} de HP e joga de novo na próxima vez.`}${fraseDoBandoDoErguido(efeito.bando)}`
     case 'mover':
       return fraseDoMover(efeito, ficha)
     case 'zona':
@@ -698,6 +698,16 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
     case 'aMao':
       return `À mão (o app lembra o mestre): ${efeito.texto.trim()}`
   }
+}
+
+/**
+ * L6g (LAD): o "Entra no bando de quem ergueu" fora do padrão. Ausente (entra, andando o da carta dele) não diz nada: o
+ * texto das técnicas de antes fica igual.
+ */
+function fraseDoBandoDoErguido(bando: Extract<Efeito, { tipo: 'reviver' }>['bando']): string {
+  if (bando === undefined) return ''
+  if (bando === false) return ' Com o "Luta por quem pôs", não entra no bando de quem ergueu: luta pela carta própria.'
+  return ` Com o "Luta por quem pôs", entra no bando de quem ergueu e anda ${bando.casas} ${bando.casas === 1 ? 'casa' : 'casas'} por vez.`
 }
 
 /** L3 (FORA): "O alvo age fora da vez: só Atacar, de graça (1 por golpe; o golpe fora da vez não gera outro)." */

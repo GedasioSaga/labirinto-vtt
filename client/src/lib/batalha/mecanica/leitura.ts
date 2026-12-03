@@ -483,7 +483,8 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   if (linha.area !== undefined && centro !== null) linha.area.centro = centro
   if (mecanica.alvo.alcance !== undefined) linha.alcance = mecanica.alvo.alcance
   const reviver = mecanica.efeitos.find((efeito) => efeito.tipo === 'reviver')
-  if (reviver !== undefined && reviver.tipo === 'reviver') linha.reviver = 'porcento' in reviver.volta ? { porcento: reviver.volta.porcento } : { formula: formulaDoNumero(reviver.volta) }
+  // L6g (LAD): o "Entra no bando de quem ergueu" vai junto (ausente = entra, o padrão).
+  if (reviver !== undefined && reviver.tipo === 'reviver') linha.reviver = { ...('porcento' in reviver.volta ? { porcento: reviver.volta.porcento } : { formula: formulaDoNumero(reviver.volta) }), ...(reviver.bando === undefined ? {} : { bando: reviver.bando }) }
   if (forma.tipo === 'varios' && forma.dividirDano === true) linha.divide = { teto: forma.max }
   else if (forma.tipo === 'varios') linha.tetoDeAlvosComDano = forma.max
   else if (forma.tipo === 'um') linha.tetoDeAlvosComDano = 1

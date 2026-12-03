@@ -2,7 +2,7 @@ import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, DANO_MAX, CUSTO_MAX, MODS_POR_SEL
 import type { EscopoDoAlcance, MudancaDoAlcance } from '../alcance/condicoes'
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import { gatilhoLido } from '../../itens/pecasDoItem'
-import { CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, GATILHOS_DE_PERTO, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, devolveCombinavel, invocacaoDaVersao8, lerEscolhaDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
+import { CASAS_DO_INVOCADO_MAX, CASAS_DO_MOVER_MAX, CATEGORIAS_DO_TESTE, GATILHOS_DE_PERTO, CHAVES_DA_CONDICAO_DA_PECA, CHAVES_DO_PEDIDO_DA_CONDICAO, devolveCombinavel, invocacaoDaVersao8, lerEscolhaDaPeca, lerPecas, lerPedidoDaCondicao, motivoDasPecasComOUso, NOME_CURTO_MAX as NOME_DO_VALOR_MAX, type CategoriaDoTeste, type CondicaoDaPeca, type PecaDaMecanica, type PedidoDaCondicaoPosta } from './pecas'
 import { ETIQUETA_MAX, etiquetaLida } from '../etiquetas'
 // Condições personalizáveis (E2): só funções (nenhuma chamada no topo do módulo), então o ciclo condicoes ↔ mecanica não pesa na carga.
 import { lerAjusteDaCondicao } from '../../condicoes/leitura'
@@ -382,6 +382,14 @@ export const CURAS_NO_ALVO_MAX = 2
 /** Fase 6: com quanta vida o caído volta: "25% do HP máximo" (dele) ou um número / fórmula na ficha de quem usa. */
 export type VoltaDoReviver = NumeroSimples | { porcento: number; de: 'hpMaximo'; deQuem: 'alvo' }
 
+/**
+ * L6g do laboratório (LAD, decisão 17 (a)): "Entra no bando de quem ergueu", que só vale quando a técnica também põe o
+ * "Luta por quem pôs" (o Erguer). Ausente = entra, andando por vez o que a carta própria dele andaria (o padrão, como na
+ * L6f); `false` = não entra (luta pela carta própria, do lado de quem pôs, como antes da L6f); `casas` = entra e anda
+ * estas casas por vez no bando.
+ */
+export type BandoDoErguido = false | { casas: number }
+
 export type Efeito =
   /**
    * O comportamento do selo vem do NOME, pela tabela de `condicoes.ts` (a
@@ -410,7 +418,7 @@ export type Efeito =
   /** Fase 5: roubo de vida: parte do dano que o golpe causou volta em HP para quem usa. */
   | { tipo: 'dreno'; recurso: 'hp'; porcentoDoDano: number }
   /** Fase 6 (H14): o caído volta com esta vida (a parte do HP máximo dele, ou um número / fórmula de quem usa). Só com `alvo.estado: 'caido'`. */
-  | { tipo: 'reviver'; volta: VoltaDoReviver }
+  | { tipo: 'reviver'; volta: VoltaDoReviver; bando?: BandoDoErguido }
   /** Kit magnético (E3, D6): empurra ou puxa o alvo acertado, ou leva quem usa até ele, pelo caminho do deslocamento. */
   | ({ tipo: 'mover' } & MoverDaMecanica)
   /** Kit magnético (E4, D9): deixa a área da técnica no chão (ou presa a quem usa) por N rodadas, pondo as condições das pegas. */
@@ -812,6 +820,8 @@ export function precisaDaVersao13(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'gatilho' && (GATILHOS_DE_PERTO.includes(peca.quando) || peca.vezes === 'umaPorRodada'))) return true
   // L10 (PCU): a resposta da Pergunta que custa, também na 13 (ainda não publicada).
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => resposta.custo !== undefined)))) return true
+  // L6g (LAD): o "Entra no bando de quem ergueu" desligado ou com as casas, também na 13 (ainda não publicada).
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'reviver' && efeito.bando !== undefined)) return true
   // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação, também na 13.
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))) return true
   return (mecanica.efeitos ?? []).some((efeito) => (efeito.tipo === 'mover' && (efeito.ate !== undefined || efeito.pelo !== undefined || efeito.de !== undefined || (efeito.quem === 'quemUsa' && efeito.rumo === 'longe'))) || (efeito.tipo === 'zona' && (efeito.bloqueia !== undefined || efeito.armadilha !== undefined)))
@@ -1662,8 +1672,8 @@ function efeito(valor: unknown, indice: number): Efeito {
       if (peca.recurso === 'sp') aindaNaoRoda('roubo de SP pelo dano')
       return { tipo, recurso: umDe(peca.recurso, ['hp'] as const, `${onde} (recurso)`), porcentoDoDano: inteiro(peca.porcentoDoDano, 1, 100, `${onde} (parte do dano que volta, %)`) }
     case 'reviver':
-      soChaves(peca, ['tipo', 'volta'], onde)
-      return { tipo, volta: voltaDoReviver(peca.volta, onde) }
+      soChaves(peca, ['tipo', 'volta', 'bando'], onde)
+      return { tipo, volta: voltaDoReviver(peca.volta, onde), ...(peca.bando === undefined ? {} : { bando: bandoDoErguido(peca.bando, onde) }) }
     case 'foraDaVez': {
       soChaves(peca, ['tipo', 'acao', 'deGraca', 'de'], onde)
       if (typeof peca.deGraca !== 'boolean') torta(`${onde}: diga se a ação fora da vez é de graça`)
@@ -1716,6 +1726,14 @@ function voltaDoReviver(valor: unknown, onde: string): VoltaDoReviver {
   soChaves(peca, ['porcento', 'de', 'deQuem'], `${onde} (com quanto volta)`)
   if ((peca.de ?? 'hpMaximo') !== 'hpMaximo' || (peca.deQuem ?? 'alvo') !== 'alvo') aindaNaoRoda('reviver com outra parte que não o HP máximo do caído')
   return { porcento: inteiro(peca.porcento, 1, 100, `${onde} (com quanto volta, %)`), de: 'hpMaximo', deQuem: 'alvo' }
+}
+
+/** L6g (LAD): o "Entra no bando de quem ergueu" desligado (`false`) ou com as casas por vez (de 0 ao teto do invocado). */
+function bandoDoErguido(valor: unknown, onde: string): BandoDoErguido {
+  if (valor === false) return false
+  const peca = registro(valor, `${onde} (entra no bando de quem ergueu)`)
+  soChaves(peca, ['casas'], `${onde} (entra no bando de quem ergueu)`)
+  return { casas: inteiro(peca.casas, 0, CASAS_DO_INVOCADO_MAX, `${onde} (casas por vez no bando)`) }
 }
 
 /** Fase 6: o reviver pede o alvo caído e o alvo caído pede o reviver; ele não junta com dano, cura ou limpeza (a vida que volta é a dele). */

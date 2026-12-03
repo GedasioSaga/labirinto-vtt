@@ -252,7 +252,10 @@ export interface AreaAMao {
 }
 
 /** Fase 6 (técnica montada, H14): o caído volta com esta vida: a parte do HP máximo dele, ou a fórmula na ficha de quem usa. */
-export type ReviverAMao = { porcento: number } | { formula: string }
+export type ReviverAMao = ({ porcento: number } | { formula: string }) & {
+  /** L6g do laboratório (LAD): o "Entra no bando de quem ergueu" da peça (`BandoDoErguido`); ausente = entra, como a carta dele anda. */
+  bando?: false | { casas: number }
+}
 
 /**
  * F2 (fatia B): o que uma resposta muda no golpe. `dano`: a fórmula no lugar

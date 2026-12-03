@@ -310,6 +310,16 @@ export const COBERTURA_DOS_EFEITOS = {
 } satisfies Record<Efeito['tipo'], Cobertura>
 
 /**
+ * L6g do laboratório (LAD, decisão 17 (a)): o "Entra no bando de quem ergueu" da peça Reviver. O robô usa a mesma store do
+ * app: ligado (o padrão), o erguido entra no bando e o robô o joga lá (o caso LAD de `roboDoControle.test.ts`); desligado,
+ * joga pela carta própria do lado de quem pôs; com as casas, anda esse número no bando. O caso do desligado:
+ * lib/treino/roboDoControle.l6g.test.ts.
+ */
+export const COBERTURA_DO_REVIVER = {
+  bando: SEMPRE,
+} satisfies Record<Exclude<keyof Extract<Efeito, { tipo: 'reviver' }>, 'tipo' | 'volta'>, Cobertura>
+
+/**
  * Versão 7 (condições personalizáveis): a condição que o selo põe (a variação, a própria) e o pedido dela. O motor resolve
  * tudo. LC-2 (nº 5, versão 9): o `ajuste` vale também na condição das peças (`CondicaoDaPeca`: Pergunta, Imbuir, Gatilho,
  * Zona, Mover, Invocação ao nascer), pelo mesmo `seloDaCondicao` → `pedidoComACondicao` da luta de teste. O caso de robô:
@@ -1038,6 +1048,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   subidasDoAcumulador: COBERTURA_DAS_SUBIDAS_DO_ACUMULADOR,
   botoesDoAchar: COBERTURA_DOS_BOTOES_DO_ACHAR,
   efeitos: COBERTURA_DOS_EFEITOS,
+  reviver: COBERTURA_DO_REVIVER,
   condicaoPosta: COBERTURA_DA_CONDICAO_POSTA,
   usos: COBERTURA_DOS_USOS,
   formas: COBERTURA_DAS_FORMAS,

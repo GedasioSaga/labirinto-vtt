@@ -56,7 +56,7 @@ import {
 } from '../../lib/batalha/golpe'
 import { linhaComOGasto, sobraDoUso, textoDoGasto } from '../../lib/batalha/itemNaBatalha'
 import { alvoDaFormula, lerDano } from '../../lib/batalha/formula'
-import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCura, idDaChave, itemQueATecnicaGasta, ladoVale, limpezaDe, marcaDoCartao, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasDoDono, saidasTiradasPeloAtacante, tecnicaSemRegraPropria } from '../../lib/batalha/mecanicasAMao'
+import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCura, idDaChave, itemQueATecnicaGasta, ladoVale, limpezaDe, marcaDoCartao, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasDoDono, saidasTiradasPeloAtacante, tecnicaSemRegraPropria, type ReviverAMao } from '../../lib/batalha/mecanicasAMao'
 import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
@@ -121,15 +121,17 @@ import { tirarDaFichaPeloEspelho } from './condicoesNaFicha'
  */
 function comOErguidoMarcado(
   turnos: TurnosDaCena,
-  de: { tokenId: string; quemPos: string | null; cartaoId: string | null; ficha: Personagem | null; sistema: SistemaDeRpg; regras: ContextoDoGolpe['regras'] },
+  de: { tokenId: string; quemPos: string | null; cartaoId: string | null; ficha: Personagem | null; sistema: SistemaDeRpg; regras: ContextoDoGolpe['regras']; bando: ReviverAMao['bando'] },
 ): TurnosDaCena {
   const { quemPos, cartaoId } = de
+  // L6g: com o "Entra no bando de quem ergueu" desligado na peça, não marca (luta pela carta própria, do lado de quem pôs).
+  if (de.bando === false) return turnos
   const selo = (turnos.selos ?? []).find((candidato) => candidato.tokenId === de.tokenId && candidato.posPor === quemPos && candidato.cartaoId === cartaoId && seloComBloqueio(candidato, 'lutaPorQuemPos'))
   const carta = turnos.cartas.find((candidata) => candidata.tokenId === de.tokenId && candidata.bando === undefined)
   if (quemPos === null || selo === undefined || carta === undefined) return turnos
   // O movimento de uma vez inteira dela (sem o gasto da última vez): o limite que a carta própria teria. Sem limite (a ficha
-  // sem rank de Agilidade) = o teto do invocado, o maior movimento fixo que o bando aceita.
-  const limite = acoesDaCarta({ turnos: { ...turnos, gastos: {}, extras: {} }, carta, personagem: de.ficha, sistema: de.sistema, regras: de.regras }).blocos.limite
+  // sem rank de Agilidade) = o teto do invocado, o maior movimento fixo que o bando aceita. L6g: as casas da peça vencem.
+  const limite = de.bando === undefined ? acoesDaCarta({ turnos: { ...turnos, gastos: {}, extras: {} }, carta, personagem: de.ficha, sistema: de.sistema, regras: de.regras }).blocos.limite : de.bando.casas
   const blocos = limite ?? BLOCOS_DO_INVOCADO_MAX
   const selos = (turnos.selos ?? []).map((candidato) => (candidato.id === selo.id ? { ...candidato, erguido: { blocos } } : candidato))
   return { ...turnos, selos }
@@ -1427,7 +1429,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           if (voltou !== null) partes.push(...reversaoDaFicha(alvo.personagemId, voltou))
           const coube = Math.min(volta, vidaDoAlvo.maximo - vidaDoAlvo.atual)
           golpe = golpeComOAlvo(golpe, { ...alvo, nota: `levantou com ${coube} de vida` })
-          novos = comOErguidoMarcado(novos, { tokenId: alvo.tokenId, quemPos: carta.personagemId, cartaoId: pedido.tipo === 'habilidade' ? pedido.cartaoId : null, ficha: fichaDoAlvo ?? null, sistema: ctx.sistema, regras: ctx.regras })
+          novos = comOErguidoMarcado(novos, { tokenId: alvo.tokenId, quemPos: carta.personagemId, cartaoId: pedido.tipo === 'habilidade' ? pedido.cartaoId : null, ficha: fichaDoAlvo ?? null, sistema: ctx.sistema, regras: ctx.regras, bando: reviver.bando })
         }
       }
       // Fase 5: a cura em quem usa (o golpe que cura quem bate), depois dos alvos; recusada, nada sai.

@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { DANO_MAX, NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { centroDaArea, CURAS_NO_ALVO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CURA, NOMES_QUE_TIRA_MAX, SELOS_NO_GOLPE_MAX, TEXTO_A_MAO_MAX, type Efeito, type Numero, type NumeroSimples, type Recurso } from '../../../lib/batalha/mecanica/modelo'
 import { ehAjuda } from '../../../lib/batalha/mecanica/modelos'
+import { CASAS_DO_INVOCADO_MAX } from '../../../lib/batalha/mecanica/pecas'
 import { fraseDoEfeito } from '../../../lib/batalha/mecanica/resumo'
 import { Bloco, CampoInteiro, Escolha, Marcar, numeroDoTexto, semEspaco, Texto, textoDoNumero, type BlocosProps, type Opcao } from './controles'
 import { comLado, EscolhaDoLado } from './EscolhaDoLado'
@@ -71,6 +72,14 @@ function PecasDoForaDaVez({ fora, noAliado, onChange }: { fora: ForaDaPeca; noAl
 
 /** Fase 6 (H14): a parte do HP máximo com que o caído volta, de partida. */
 const REVIVER_DE_PARTIDA = 25
+
+/** L6g (LAD): as casas por vez no bando de quem ergueu, de partida, ao marcar o "número fixo" (o comum de uma carta). */
+const CASAS_NO_BANDO_DE_PARTIDA = 6
+
+/** L6g (LAD): o reviver sem o `bando` (ausente = entra no bando de quem ergueu, andando o que a carta dele anda). */
+function semOBando(reviver: Extract<Efeito, { tipo: 'reviver' }>): Extract<Efeito, { tipo: 'reviver' }> {
+  return { tipo: 'reviver', volta: reviver.volta }
+}
 
 /** A parte do dano que volta em vida, de partida (o H17). */
 const DRENO_DE_PARTIDA = 50
@@ -291,7 +300,27 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
       />
       {revive !== undefined && revive.tipo === 'reviver' && 'porcento' in revive.volta && (
         <div className="lb-mec__linha lb-mec__linha--recuo">
-          <CampoInteiro rotulo="Levanta com" valor={revive.volta.porcento} minimo={1} maximo={100} depois="% do HP máximo dele" onChange={(porcento) => trocarUm((efeito) => efeito.tipo === 'reviver', { tipo: 'reviver', volta: { porcento, de: 'hpMaximo', deQuem: 'alvo' } })} />
+          <CampoInteiro rotulo="Levanta com" valor={revive.volta.porcento} minimo={1} maximo={100} depois="% do HP máximo dele" onChange={(porcento) => trocarUm((efeito) => efeito.tipo === 'reviver', { ...revive, volta: { porcento, de: 'hpMaximo', deQuem: 'alvo' } })} />
+        </div>
+      )}
+      {/* L6g (LAD, decisão 17 (a)): com o "Luta por quem pôs" (o Erguer), o erguido entra no bando de quem ergueu; liga/desliga, com as casas. */}
+      {revive !== undefined && revive.tipo === 'reviver' && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          <Marcar
+            rotulo='Entra no bando de quem ergueu (se a técnica põe o "Luta por quem pôs")'
+            marcado={revive.bando !== false}
+            onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'reviver', sim ? semOBando(revive) : { ...revive, bando: false })}
+          />
+          {revive.bando !== false && (
+            <Marcar
+              rotulo="Anda um número fixo de casas no bando (sem marcar: o que a carta dele anda)"
+              marcado={revive.bando !== undefined}
+              onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'reviver', sim ? { ...revive, bando: { casas: CASAS_NO_BANDO_DE_PARTIDA } } : semOBando(revive))}
+            />
+          )}
+          {revive.bando !== undefined && revive.bando !== false && (
+            <CampoInteiro rotulo="Anda" valor={revive.bando.casas} minimo={0} maximo={CASAS_DO_INVOCADO_MAX} depois="casas por vez no bando" onChange={(casas) => trocarUm((efeito) => efeito.tipo === 'reviver', { ...revive, bando: { casas } })} />
+          )}
         </div>
       )}
       {/* Kit magnético (E3): puxa, empurra ou leva quem usa até o alvo (um por técnica). */}
