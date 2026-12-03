@@ -5,8 +5,7 @@
  * canvas): o que se confere é o caminho e as recusas.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_TOKEN_IMAGE_BYTES, TOKEN_IMAGE_SIZE_MESSAGE } from './imageImport'
-import { escolherImagemDoItem, IMAGEM_DO_ITEM_TIPO, imagemDoItemDoBlob, type CaminhoDaImagem } from './imagemDoItem'
+import { escolherImagemDoItem, IMAGEM_DO_ITEM_GRANDE, IMAGEM_DO_ITEM_MAX_BYTES, IMAGEM_DO_ITEM_TIPO, imagemDoItemDoBlob, type CaminhoDaImagem } from './imagemDoItem'
 
 const REF = `midia:${'c'.repeat(64)}.webp`
 const WEBP = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x45, 0x42, 0x50])
@@ -43,16 +42,18 @@ describe('colar ou soltar (Blob)', () => {
     expect(caminho.reduzidas).toEqual([])
   })
 
-  it('recusa arquivo gigante (um arrasto errado)', async () => {
+  // A régua é a do item, 2 MB (decisão 15 do protótipo, docs/design/itens-rework/PLANO.md 1.2; 043052451),
+  // não mais os 25 MB da imagem do token.
+  it('recusa imagem acima de 2 MB (um arrasto errado)', async () => {
     const caminho = caminhoDeMentira()
-    // Um Blob que DIZ ter 25 MB e um byte, sem alocar 25 MB no teste.
-    class BlobGigante extends Blob {
+    // Um Blob que DIZ ter 2 MB e um byte, sem alocar 2 MB no teste.
+    class BlobGrande extends Blob {
       override get size(): number {
-        return MAX_TOKEN_IMAGE_BYTES + 1
+        return IMAGEM_DO_ITEM_MAX_BYTES + 1
       }
     }
-    const gigante = new BlobGigante([Uint8Array.from([1])], { type: 'image/png' })
-    await expect(imagemDoItemDoBlob(gigante, caminho)).rejects.toThrow(TOKEN_IMAGE_SIZE_MESSAGE)
+    const grande = new BlobGrande([Uint8Array.from([1])], { type: 'image/png' })
+    await expect(imagemDoItemDoBlob(grande, caminho)).rejects.toThrow(IMAGEM_DO_ITEM_GRANDE)
     expect(caminho.reduzidas).toEqual([])
   })
 })

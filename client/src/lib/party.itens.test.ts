@@ -64,7 +64,9 @@ describe('partyItemChange', () => {
     expect(change).toEqual({ sceneId: 'cena-mansao', mochilas: [{ tokenId: 'diego', mochila: [] }] })
   })
 
-  it('Devolver ao chão: sai da mochila e vira pino pegável, com o mesmo nome, onde a ficha está', () => {
+  // Desde b4e57a07c (17/11/2026, "algo brilha") o item devolvido ao chão é um OBJETO do mapa:
+  // a estrela (sem imagem) ou a imagem no chão (`dropItemChange`, `lib/itemNoMapa.ts`), não mais o pino de item.
+  it('Devolver ao chão: sai da mochila e vira a estrela pegável, com o mesmo nome, onde a ficha está', () => {
     const world = mundo()
     const [item] = membroDiego(world).mochila
     if (item === undefined) throw new Error('sem item')
@@ -75,22 +77,22 @@ describe('partyItemChange', () => {
     const depois = applyItemChange(cena.map, change)
     expect(change.sceneId).toBe('cena-mansao')
     expect(depois.tokens.find((t) => t.id === 'diego')?.mochila).toBeUndefined()
-    const pino = depois.pins.find((p) => p.id === CHAVE.id)
-    expect(pino).toMatchObject({ x: 200, y: 120, kind: 'exclamacao', item: { nome: CHAVE.nome } })
-    // Aplicar de novo (um passo do desfazer que já tem o pino) não o duplica.
-    expect(applyItemChange(depois, change).pins.filter((p) => p.id === CHAVE.id)).toHaveLength(1)
+    const estrela = depois.props.find((p) => p.id === CHAVE.id)
+    expect(estrela).toMatchObject({ x: 200, y: 120, marcaDoItem: 'estrela', item: { nome: CHAVE.nome } })
+    // Aplicar de novo (um passo do desfazer que já tem a estrela) não a duplica.
+    expect(applyItemChange(depois, change).props.filter((p) => p.id === CHAVE.id)).toHaveLength(1)
   })
 
-  it('Devolver no térreo: o pino nasce sem campo piso (arquivo igual ao de mapa sem pisos)', () => {
+  it('Devolver no térreo: a estrela nasce sem campo piso (arquivo igual ao de mapa sem pisos)', () => {
     const world = mundo()
     const [item] = membroDiego(world).mochila
     if (item === undefined) throw new Error('sem item')
     const change = partyItemChange(world, { kind: 'devolver', item }, 'novo-id')
-    expect(change?.addPin?.id).toBe(CHAVE.id)
-    expect(change?.addPin).not.toHaveProperty('piso')
+    expect(change?.addProp?.id).toBe(CHAVE.id)
+    expect(change?.addProp).not.toHaveProperty('piso')
   })
 
-  it('Devolver com a ficha no 1º piso: o pino nasce no piso DELA — aparece no recorte dela e não no térreo', () => {
+  it('Devolver com a ficha no 1º piso: a estrela nasce no piso DELA — aparece no recorte dela e não no térreo', () => {
     const world = mundo([ficha('diego', { x: 300, y: 300, piso: 1, mochila: [CHAVE] })])
     const [item] = membroDiego(world).mochila
     if (item === undefined) throw new Error('sem item')
@@ -99,17 +101,17 @@ describe('partyItemChange', () => {
     const [cena] = world.background
     if (cena === undefined) throw new Error('sem cena')
     const depois = applyItemChange(cena.map, change)
-    expect(depois.pins.find((p) => p.id === CHAVE.id)).toMatchObject({ x: 300, y: 300, piso: 1, item: { nome: CHAVE.nome } })
-    expect(mapaDoPiso(depois, 1).pins.map((p) => p.id)).toContain(CHAVE.id)
-    expect(mapaDoPiso(depois, 0).pins.map((p) => p.id)).not.toContain(CHAVE.id)
+    expect(depois.props.find((p) => p.id === CHAVE.id)).toMatchObject({ x: 300, y: 300, piso: 1, item: { nome: CHAVE.nome } })
+    expect(mapaDoPiso(depois, 1).props.map((p) => p.id)).toContain(CHAVE.id)
+    expect(mapaDoPiso(depois, 0).props.map((p) => p.id)).not.toContain(CHAVE.id)
   })
 
-  it('Devolver quando já existe pino com o id do item: o pino novo ganha outro id, não some nem sobrescreve', () => {
+  it('Devolver quando já existe pino com o id do item: a estrela ganha outro id, não some nem sobrescreve', () => {
     const world = mundo(undefined, [buildPin(CHAVE.id, { x: 10, y: 10 }, 'interrogacao')])
     const [item] = membroDiego(world).mochila
     if (item === undefined) throw new Error('sem item')
     const change = partyItemChange(world, { kind: 'devolver', item }, 'novo-id')
-    expect(change?.addPin?.id).toBe('novo-id')
+    expect(change?.addProp?.id).toBe('novo-id')
   })
 
   it('Dar: o mestre dá um item novo, com o nome aparado, à ficha do jogador na cena dele', () => {
