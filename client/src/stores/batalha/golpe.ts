@@ -462,6 +462,13 @@ function textoDasExtras(extras: AcoesExtras): string {
 
 const EXTRAS_MAX = 20
 
+/**
+ * L5i (b), achado da L5g: a linha da reação que devolve "com a reação de quem atacou" avisa que o golpe da volta vem em
+ * outra linha. Vale nos dois sentidos do registro (a Arena mostra a mais nova em cima). O caso do robô conta as voltas
+ * por este texto (`lib/treino/roboDaReacao.test.ts`).
+ */
+export const TEXTO_DA_VOLTA_COM_REACAO = 'e ele reage: o golpe da volta sai em linha própria'
+
 function contadorDeExtra(valor: number): number {
   return Number.isFinite(valor) ? Math.min(EXTRAS_MAX, Math.max(0, Math.trunc(valor))) : 0
 }
@@ -711,7 +718,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         voltaComReacao = { contraDe: golpe.id, tokenId: golpe.atacanteTokenId, dano: devolve }
         const comASoma = somaDoDevolve > 0 ? ` + ${somaDoDevolve}` : ''
         const conta = feita.volta === undefined ? '' : contaDaVolta(feita.volta, golpeDaVolta)
-        textoDoRebate = ` · devolve ${devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${conta}${comASoma}), e ele reage: o golpe sai na linha abaixo`
+        textoDoRebate = ` · devolve ${devolve} em ${nomeDoTokenNa(turnos, personagens)(golpe.atacanteTokenId)} (${conta}${comASoma}), ${TEXTO_DA_VOLTA_COM_REACAO}`
       } else if (devolve > 0) {
         if (comAReacao) textoDoRebate = golpe.contraDe === undefined ? ' · (contra-ataques guardados demais: volta sem a reação)' : ' · (o golpe de volta não gera outro: volta sem a reação)'
         const cortado = cortarNoAtacante(devolve)

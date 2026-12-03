@@ -19,6 +19,7 @@ import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
 import { modoDaReacao } from '../batalha/tiposDaHabilidade'
 import { bastiao, brakka, comAs, reacaoQueDevolve, revide, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
 import { rodarBalanco } from './balanceador'
+import { TEXTO_DA_VOLTA_COM_REACAO } from '../../stores/batalha/golpe'
 
 /** O teste (3) da L3 no balanceador: a semente e as lutas do caso da Guarda (`roboDaGuarda.test.ts`). */
 const SEMENTE_DO_REVIDE = 3012
@@ -161,7 +162,7 @@ describe('L3 do laboratório: o robô e a defesa combinada (o Devolve o golpe co
       const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: bastiao.ficha, lado: 'a' }, { ficha: doBrakka, lado: 'b' }]), semente: SEMENTE_DO_REVIDE + i, opcoes: OPCOES_DO_BALANCEADOR })
       for (let passo = 0; passo < PASSOS_MAX && luta.fim() === null; passo += 1) luta.passo()
       expect(luta.fim()).not.toBeNull()
-      voltas += luta.cena().registro.filter((linha) => linha.texto.includes('e ele reage: o golpe sai na linha abaixo')).length
+      voltas += luta.cena().registro.filter((linha) => linha.texto.includes(TEXTO_DA_VOLTA_COM_REACAO)).length
       expect((luta.cena().turnos.golpes ?? []).filter((golpe) => golpe.contraDe !== undefined && golpe.alvos.some((alvo) => alvo.danoFinal === undefined))).toEqual([])
     }
     expect(voltas).toBeGreaterThan(0)
