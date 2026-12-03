@@ -575,7 +575,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const cartaoDaReacao = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao ?? pedido.cartaoId
     const esquiva = rolado !== null && reacaoAMaoDe(cartaoDaReacao)?.rolagem === undefined && esquivaComDesvantagem(selosDeQuemReage, rolado.vantagem?.modo) ? rolarODadoDaEsquiva(deps.rolarD20, rolado.d20) : undefined
     const combateBase = combateAntes ?? combateVazio()
-    const lida = reagirComTecnica(golpe, alvo.tokenId, pedido, personagem, sistema, combateBase, rolado?.d20 ?? null, rolado?.vantagem, esquiva)
+    // L10 (CRI, "Ficou da L10" (d)): a técnica que rola lê o crítico da Marca de quem reage e do Ataca com de quem bate, como o d20 puro.
+    const critico = rolado === null ? null : criticoDaReacao(selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(reageTokenId) ?? null)
+    const lida = reagirComTecnica(golpe, alvo.tokenId, pedido, personagem, sistema, combateBase, rolado?.d20 ?? null, rolado?.vantagem, esquiva, critico)
     if (lida === null) return false
     // L5f (linha 50 do rework, caso 2): a raça de quem atacou que não deixa desviar vale também na técnica que resolve como
     // esquiva, como na escolha depois do d20. A técnica que rola o dado dela (o Giro bloqueia, não esquiva) fica como está.

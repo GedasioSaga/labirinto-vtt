@@ -10,6 +10,7 @@ import {
   type AcaoDaTecnica,
   type AlvoDoGolpe,
   type CombateDoPersonagem,
+  type CriticoDoSelo,
   type GolpeDaBatalha,
   type PedidoDeReacao,
   type SaidaDaReacao,
@@ -19,6 +20,7 @@ import {
   type VantagemNaRolagem,
 } from './combate'
 import { ajustesDoCusto, depoisDaTecnica, resolverAlvo, rolarReacao } from './golpe'
+import { saidaDoPassar } from './reacao'
 import { tecnicaPorId, tecnicasComForma, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
 import { leituraDaTecnica } from './leituraDaTecnica'
 import { modificadorDoTeste } from './marca'
@@ -352,7 +354,8 @@ function comTecnicaNoAlvo(golpe: GolpeDaBatalha, tokenId: string, tecnica: Tecni
  * devolver `null` (aqui não se confere de novo). "rolar" precisa do `d20`
  * (do host); as outras saídas resolvem o alvo na hora, sem dado. A saída
  * diferente da lida marca `aMao` (o registro diz "(à mão)"). `null` = alvo
- * que não está mais esperando, técnica sumida ou "rolar" sem d20.
+ * que não está mais esperando, técnica sumida ou "rolar" sem d20. `critico` (L10, CRI) = o crítico da Marca de quem
+ * reage e do Ataca com de quem bate (`criticoDaReacao`), que fica na rolagem como no d20 puro.
  */
 export function reagirComTecnica(
   golpe: GolpeDaBatalha,
@@ -364,6 +367,7 @@ export function reagirComTecnica(
   d20: number | null,
   vantagem?: VantagemNaRolagem,
   d20DaEsquiva?: number,
+  critico?: CriticoDoSelo | null,
 ): ReacaoFeita | null {
   const achada = tecnicaPorId(personagem, sistema, pedido.cartaoId)
   if (achada === null) return null
@@ -384,9 +388,9 @@ export function reagirComTecnica(
     // F2 (fatia D, Giro da Lança): o modificador sai da ficha e o total resolve na hora (anulaCom ou mais anula; o 1 natural é crítico).
     // F2 (revisão da fatia E): o dado da esquiva do Marcado vale na escolha depois do d20; o Giro bloqueia com a lança (não é esquiva) e fica com o dele.
     const esquiva = rolagem === undefined ? d20DaEsquiva : undefined
-    novo = rolarReacao(golpe, tokenId, rolagem === undefined ? (pedido.modificador ?? 0) : maiorModificador(personagem, sistema, rolagem.atributos), d20, vantagem, esquiva)
+    novo = rolarReacao(golpe, tokenId, rolagem === undefined ? (pedido.modificador ?? 0) : maiorModificador(personagem, sistema, rolagem.atributos), d20, vantagem, esquiva, critico)
     const total = novo.alvos.find((candidato) => candidato.tokenId === tokenId)?.rolagem?.total
-    if (rolagem !== undefined && total !== undefined) novo = resolverAlvo(novo, tokenId, total >= rolagem.anulaCom ? 'esquiva' : d20 === DADO_DO_CRITICO ? 'critico' : 'cheio')
+    if (rolagem !== undefined && total !== undefined) novo = resolverAlvo(novo, tokenId, total >= rolagem.anulaCom ? 'esquiva' : saidaDoPassar(d20, critico?.critaAte) === 'critico' ? 'critico' : 'cheio')
   } else {
     // F2 (fatia D, Armadura Humana): a saída da tabela resolve como `noAlvo` e fica com a parte `fator` do dano.
     novo = saidaDaTabela === undefined ? resolverAlvo(golpe, tokenId, saida) : comFatorNoAlvo(resolverAlvo(golpe, tokenId, saidaDaTabela.noAlvo), tokenId, saidaDaTabela.fator)
@@ -411,9 +415,6 @@ export function reagirComTecnica(
   if (cura > 0) feita.cura = cura
   return feita
 }
-
-/** O 1 natural do d20 (crítico, como em `reacao.ts`). */
-const DADO_DO_CRITICO = 1
 
 /** F2 (fatia D): o alvo já resolvido fica com a parte `fator` do dano que chegou, para baixo (Defender: 90%). */
 function comFatorNoAlvo(golpe: GolpeDaBatalha, tokenId: string, fator: number): GolpeDaBatalha {

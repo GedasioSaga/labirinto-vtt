@@ -81,6 +81,7 @@ import { AUTOR_NO_REGISTRO_MAX, REGISTRO_PARA_JOGADOR_MAX, REGISTRO_TEXTO_MAX, t
 import { lerRegrasDaBatalha, type RegrasDaBatalha } from '../lib/batalha/regrasDoCampo'
 import { ehAlvoDeMod, ehNomeDeSelo } from '../lib/batalha/selos'
 import type { DuracaoDaExtra } from '../lib/batalha/turnos'
+import { CRITA_ATE_MAX, CRITICO_VEZES_MAX, CRITICO_VEZES_MIN } from '../lib/condicoes/modelo'
 import {
   ACUMULADORES_DO_DONO_MAX,
   CHAVE_DA_SUBIDA_MAX,
@@ -1505,6 +1506,17 @@ function lerRolagem(value: unknown): RolagemDaReacao | null {
   if (d20DaEsquiva !== undefined) {
     if (!lerD20(d20DaEsquiva) || d20DaEsquiva > d20) return null
     rolagem.d20DaEsquiva = d20DaEsquiva
+  }
+  // L10 (CRI, "Ficou da L10" (d)): a faixa e o multiplicador do crítico da Marca e do Ataca com, na faixa do editor
+  // (`criticoLido`); sem eles o jogador pela LAN via o dano do crítico com o x1,5 de sempre no botão.
+  const { critaAte, critico } = value
+  if (critaAte !== undefined) {
+    if (!inteiroAte(critaAte, 2, CRITA_ATE_MAX)) return null
+    rolagem.critaAte = critaAte
+  }
+  if (critico !== undefined) {
+    if (!inteiroAte(critico, CRITICO_VEZES_MIN, CRITICO_VEZES_MAX)) return null
+    rolagem.critico = critico
   }
   return rolagem
 }
