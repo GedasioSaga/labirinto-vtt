@@ -37,6 +37,8 @@ const L2_RAZAO_MAXIMA = 5
 const L3_RAZAO_MAXIMA = 1.2
 /** Abaixo disto a diferença é ruído do relógio (o p95 de antes fica perto de 1 ms). */
 const RUIDO_MS = 0.25
+/** O prazo do teste da Luz L3, que mede a vila 8 vezes: ~5x os 3066 ms medidos sozinho em 03/12/2026. */
+const PRAZO_DA_VILA_INTEIRA_MS = 15_000
 
 function parede(id: string, x1: number, y1: number, x2: number, y2: number, extra: Partial<Wall> = {}): Wall {
   return { id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null, ...extra }
@@ -211,7 +213,9 @@ describe('Dia/Tarde/Noite: custo no mestre na vila com 20 luzes e 30 NPCs', () =
     console.info(`[luz-l3] recorte p95 por jogador, lampiões que acendem sozinhos: ${medidas.map(([p, ms]) => `${p} ${ms.toFixed(2)} ms`).join(' | ')} | noite ${noite.toFixed(2)} ms (L2 noite ${l2Noite.toFixed(2)} ms)`)
     for (const [periodo, ms] of [...medidas, ['noite', noite] as const]) expect(ms, periodo).toBeLessThanOrEqual(FILTER_P95_BUDGET_MS)
     expect(noite).toBeLessThanOrEqual(Math.max(l2Noite * L3_RAZAO_MAXIMA, l2Noite + RUIDO_MS))
-  })
+    // O prazo do TESTE não é teto de desempenho (os tetos são o p95 e a razão acima): ele mede 8 vezes a vila inteira.
+    // Medido em 03/12/2026: 3066 ms sozinho; na suíte inteira (02/12, máquina carregada) passou dos 5 s padrão.
+  }, PRAZO_DA_VILA_INTEIRA_MS)
 
   it('Luz L3: troca de período com 7 jogadores e os lampiões que acendem sozinhos, nenhuma tarefa >= 200 ms', () => {
     const base = vila(true)
