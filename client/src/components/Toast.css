@@ -73,7 +73,7 @@
   cursor: pointer;
   transition:
     background-color var(--lb-motion-fast) var(--lb-motion-ease),
-    transform 160ms ease-out;
+    transform 160ms var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 @media (hover: hover) and (pointer: fine) {
