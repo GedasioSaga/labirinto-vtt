@@ -6,7 +6,7 @@ import { ImagemOuIniciais } from '../FichaPecas'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { BotaoDaCameraDaBatalha, BotaoDoSomDoCombate } from './ChavesDoCombate'
-import type { DadosDaFaixa, LinhaNaTela } from './dadosDaFaixa'
+import { tipoDaCartaNoMestre, type DadosDaFaixa, type LinhaNaTela } from './dadosDaFaixa'
 import { RegistroDaBatalha } from './RegistroDaBatalha'
 import './batalha.css'
 
@@ -93,7 +93,7 @@ export function PainelDaBatalha({
               <span className="bt-painel-vez__quem">
                 <span className="bt-painel-vez__nome">{daVez.nome}</span>
                 <span className="bt-painel-vez__sub">
-                  {[daVez.equipe, daVez.npc ? 'NPC' : daVez.personagemId === null ? 'sem ficha' : 'jogador', daVez.caiu ? 'caiu' : null].filter(Boolean).join(' · ')}
+                  {[daVez.equipe, tipoDaCartaNoMestre(daVez), daVez.caiu ? 'caiu' : null].filter(Boolean).join(' · ')}
                 </span>
               </span>
             </div>

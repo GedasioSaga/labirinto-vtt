@@ -359,6 +359,15 @@ export function faixaDoMestre({ turnos, fichas, personagens, equipes, sistema, r
   }
 }
 
+/**
+ * O tipo de quem joga a carta, no painel da vez do mestre ("NPC", "jogador" ou "sem ficha"). L6i (a): a carta do bando não
+ * tem ficha própria, mas não é "sem ficha": o `npc` dela vem do dono (`cartaDoBandoNoMestre`).
+ */
+export function tipoDaCartaNoMestre(carta: Pick<DadosDaCarta, 'npc' | 'personagemId' | 'bando'>): 'NPC' | 'jogador' | 'sem ficha' {
+  if (carta.npc) return 'NPC'
+  return carta.personagemId === null && carta.bando === undefined ? 'sem ficha' : 'jogador'
+}
+
 /** COMPANION: "Companion de Aira" na carta do mestre (o dono pela lista da batalha). */
 function companionNoMestre(turnos: TurnosDaCena, tokenId: string, personagemPorId: ReadonlyMap<string, Personagem>): Pick<DadosDaCarta, 'companionDe'> {
   const companion = turnos.companions?.find((candidato) => candidato.tokenId === tokenId)
@@ -385,6 +394,8 @@ function cartaDoBandoNoMestre(
   const doDono = turnos.cartas.find((candidata) => candidata.tokenId === donoTokenId && candidata.bando === undefined)
   const donoNome = mesa.fichaPorId.get(donoTokenId)?.name.trim() || doDono?.nome?.trim() || (doDono?.personagemId == null ? undefined : mesa.personagemPorId.get(doDono.personagemId)?.nome) || null
   const equipe = doDono?.personagemId == null ? null : equipeDe(doDono.personagemId, mesa.equipes)
+  // L6i (a): o tipo é o do dono (o bando do Morvath Erguedor do mestre é NPC na Mesa), não o de uma carta sem ficha.
+  const donoEhNpc = doDono?.personagemId == null ? false : mesa.personagemPorId.get(doDono.personagemId)?.tipo === 'npc'
   return {
     id: carta.id,
     tokenId: carta.tokenId,
@@ -400,7 +411,7 @@ function cartaDoBandoNoMestre(
     empate: turnos.empates[carta.id] ?? null,
     personagemId: null,
     minha: false,
-    npc: false,
+    npc: donoEhNpc,
     bando: { membros },
   }
 }

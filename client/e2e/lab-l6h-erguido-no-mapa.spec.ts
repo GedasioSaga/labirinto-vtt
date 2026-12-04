@@ -89,6 +89,8 @@ test('no mapa da aventura, o Morvath ergue o Brakka caído e ele entra no bando,
   // O Brakka sai da ordem e entra na carta do bando do Morvath; o token dele continua no mapa.
   await expect(mesa.getByText(/Brakka de Morvath Erguedor/).first()).toBeVisible()
   await expect(mesa.getByRole('button', { name: /^Brakka [^d].*: menu da carta$/ })).toHaveCount(0)
+  // L6i (a): a linha do bando na Mesa diz o tipo do dono (o Morvath é NPC), não o "Jogador" de uma carta sem ficha.
+  await expect(mesa.locator('li.mb-linha', { hasText: 'Brakka de Morvath' }).locator('small').first()).toHaveText('NPC · Jogadores')
   if (PROVAS !== '') {
     // O efeito do Erguer (a faixa com o nome) dura uns segundos; o print é do mapa depois dele.
     await page.waitForTimeout(6000)
