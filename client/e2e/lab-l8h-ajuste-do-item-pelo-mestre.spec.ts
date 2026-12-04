@@ -104,7 +104,9 @@ test('pela Mesa da batalha, o mestre ajusta a Pedra Pesada para 70 com Surpresa,
   // A chave é o rótulo (o input fica escondido sob o trilho): o clique vai no rótulo, como o do mestre.
   await mestre.locator('label.bt-chave', { hasText: 'Surpresa' }).click()
   await expect(mestre.getByRole('switch', { name: /^Surpresa/ })).toBeChecked()
-  if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/L8-14-mestre-ajusta-o-item-1280.png` })
+  // S1 (bloco 16): o print saía no meio da transição de 150 ms da chave (trilho ainda cinza, bolinha à esquerda) e a
+  // Surpresa parecia desligada; com as animações adiantadas até o fim, o print mostra a chave como ela fica.
+  if (PROVAS !== '') await mestre.screenshot({ path: `${PROVAS}/L8-14-mestre-ajusta-o-item-1280.png`, animations: 'disabled' })
   await mestre.getByRole('button', { name: /Enter/ }).click()
 
   // O host ouve o Dano base e a Surpresa do mestre no item (sem o ajuste, a Pedra tirava 40 e a Yume podia reagir).
