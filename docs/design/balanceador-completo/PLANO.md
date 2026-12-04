@@ -1626,6 +1626,14 @@ ms com mapa).
   "Um tiro"; com 6, "Três tiros", e o pente desce 3. Visto vermelho sem o `balas` no `tem`. A linha na cobertura já
   existe (`COBERTURA_DA_RESPOSTA.custo: SEMPRE`): só o comentário dela passa a citar o caso. Confere antes se o guarda
   `lutaAutomatica.igual` muda (nenhuma ficha dele tem resposta com preço: não deve).
+- (i) **Do laboratório, L7g (04/12, `71d4c2055`; plano do laboratório §6 L7 "Ficou da L7g" (b), fila 14e (b)): o objeto
+  Metálico do mapa no "há metal ali?" do J, Passo de Tração**, no mesmo trabalho em que a trilha LAB fizer o host ler o
+  objeto (fila 14e (a)). O mapa já guarda a etiqueta (`Prop.metalico`) e `casasDeMetal(map)` (`lib/metalDoMapa.ts`) dá as
+  casas cobertas. Recorte: o robô do J (`lib/treino/robo.ts`, a casa escolhida do mover com `metal`) passa a aceitar a
+  casa colada numa casa de metal do mapa, além da ficha Polarizada ou Metálica; linha em `COBERTURA_DO_METAL`
+  (`lib/treino/coberturaDoRobo.ts`) e um caso em `roboDoMapa.test.ts` com a grade de ferro (sem ficha de metal na luta, o
+  robô anda até colar na grade), visto vermelho antes. O guarda `lutaAutomatica.igual` não muda (nenhum mapa dele tem
+  objeto Metálico).
 
 #### B10f, o "Ficou da B10e": FEITA EM PARTE (03/12; não publicada, sem deploy do Worker; `60bbeb069` (a) a (c))
 
