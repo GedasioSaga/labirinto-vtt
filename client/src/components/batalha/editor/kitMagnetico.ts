@@ -195,7 +195,7 @@ export const CARTOES_DO_KIT_MAGNETICO: readonly CartaoDoKit[] = [
   {
     id: 'passoDeTracao',
     nome: 'Passo de Tração',
-    dica: 'Ação de Movimento: anda pelo chão até a casa escolhida a até 3 casas, que precisa de metal (uma ficha Polarizada ou Metálica nela ou colada nela)',
+    dica: 'Ação de Movimento: anda pelo chão até a casa escolhida a até 3 casas, que precisa de metal (uma ficha Polarizada ou Metálica, ou um objeto Metálico do mapa, nela ou colado nela)',
     // L7f (MOV): a casa escolhida pelo chão com o "há metal ali?" (versão 14); o alcance da mira = as casas do andar (a
     // casa a 4 ficaria sem andar). Escolher a casa do metal anda até colar nele. As técnicas J já gravadas seguem iguais.
     mecanica: () => ({

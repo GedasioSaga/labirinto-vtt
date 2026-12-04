@@ -79,7 +79,7 @@ export function PecasDoMover({ mover, ficha, comArea, areaNumaCasa, onChange }: 
             }}
           />
           <Marcar
-            rotulo="Há metal ali? Só numa casa com uma ficha Polarizada ou Metálica (anda até colar nela)"
+            rotulo="Há metal ali? Só numa casa com uma ficha Polarizada ou Metálica, ou um objeto Metálico do mapa (anda até colar nela)"
             marcado={mover.metal === true}
             onChange={(sim) => {
               const { metal: _antes, ...semMetal } = mover

@@ -370,7 +370,8 @@ function fraseDoMover(mover: MoverDaMecanica, ficha?: FichaDaPrevia): string {
   // L7 (MOV): os rumos novos.
   if (mover.ate === 'casa') {
     // L7f (MOV): o "há metal ali?" do Passo de Tração.
-    const metal = mover.metal === true ? ' Só numa casa com uma ficha Polarizada ou Metálica, nela ou colada nela.' : ''
+    // L7h: ou um objeto Metálico do mapa.
+    const metal = mover.metal === true ? ' Só numa casa com uma ficha Polarizada ou Metálica, ou um objeto Metálico, nela ou colado nela.' : ''
     return (mover.pelo === 'chao' ? `Quem usa anda até a casa escolhida, a até ${casas}, sem atravessar parede nem ficha.` : `Quem usa salta até a casa escolhida, a até ${casas} (só a casa de chegada precisa estar livre).`) + metal
   }
   const colisao = mover.colisao === undefined ? '' : `; batendo em parede ou ficha, ${mover.colisao} de dano em cada`
