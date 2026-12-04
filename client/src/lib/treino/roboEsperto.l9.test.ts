@@ -243,3 +243,28 @@ describe('B10e ("Ficou da B10c"): o que faltava da L9', () => {
     expect(alvos).toEqual(['Tanque', 'Clériga'])
   })
 })
+
+describe('B10f ("Ficou da B10e" (a)): o Escudo como o motor o guarda', () => {
+  it('(a) o Escudo acima do máximo conta: o Escudo Fino com 200 (máximo 1) não recebe a Barreira de 40', () => {
+    const barreira = (dono: Personagem): CartaoDaFicha =>
+      tecnica('Barreira', dono, (cura): MecanicaV1 => ({ ...cura, custos: [], limite: {}, alvo: { quem: 'aliados', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'cura', recurso: 'escudo', quanto: { fixo: 40 }, emQuem: 'alvo' }] }), 'cura')
+    const clériga = comTecnicas(ficha('Clériga', { espirito: 60, agilidade: 90 }, { hp: 450, sp: 100, escudo: 100 }, {}), (dono) => [barreira(dono), golpeDe('Toque', 5)(dono)])
+    const fino = ficha('Escudo Fino', { forca: 1, agilidade: 1 }, { hp: 450, sp: 0, escudo: 1 }, {})
+    const pedido: PedidoDeLuta = { sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: clériga, lado: 'a' }, { ficha: fino, lado: 'a' }, { ficha: boneco(), lado: 'b' }]), semente: SEMENTE, opcoes: opcoesCom('esperta') }
+    const luta = comecarLuta(pedido)
+    const cena = luta.cena()
+    // O que a Barreira do motor deixa no Escudo Fino (máximo 1, o de entrada na mesa): ela soma sem teto (`curaDoRecurso.ts`),
+    // e o dano gasta o número da ficha (`ajustesDoDano`): 200, não 1.
+    const personagens = luta.mesa().personagens().map((personagem) => (personagem.nome === 'Escudo Fino' ? { ...personagem, recursos: { ...personagem.recursos, escudo: 200 } } : personagem))
+    const vagas = luta.mesa().vagas()
+    const tokenDaClériga = vagas.find((vaga) => personagens.find((personagem) => personagem.id === vaga.personagemId)?.nome === 'Clériga')?.tokenId
+    const carta = cena.turnos.cartas.find((uma) => uma.tokenId === tokenDaClériga)
+    if (carta === undefined) throw new Error('a Clériga não tem carta')
+    const barreiraId = clériga.abas.habilidades?.find((cartao) => cartao.nome === 'Barreira')?.id
+    const nomeDoToken = (tokenId: string): string => personagens.find((personagem) => personagem.id === vagas.find((vaga) => vaga.tokenId === tokenId)?.personagemId)?.nome ?? '?'
+    const alvos = golpesDoRobo({ turnos: cena.turnos, regras: cena.regras ?? null, vagas, personagens, sistema: SISTEMA_DO_TESTE, golpesNaVez: 0 }, carta, pedido.opcoes).flatMap((pedidoDoRobo) =>
+      pedidoDoRobo.tipo === 'habilidade' && pedidoDoRobo.cartaoId === barreiraId ? pedidoDoRobo.alvos.map((alvo) => nomeDoToken(alvo.tokenId)) : [],
+    )
+    expect(alvos).toEqual([])
+  })
+})

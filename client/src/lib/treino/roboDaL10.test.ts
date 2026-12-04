@@ -18,7 +18,7 @@ import type { PecaPergunta } from '../batalha/mecanica/pecas'
 import { custoDaPergunta, perguntasComOPreco, perguntasDoGolpe } from '../batalha/mecanicasAMao'
 import { comAs, comDano, SISTEMA_DO_LABORATORIO, tecnica } from '../laboratorio/personas.testkit'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
-import type { CartaoDaFicha, Personagem } from '../personagem'
+import { novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, type LutaEmAndamento, type PassoDaLuta } from './lutaAutomatica'
@@ -166,5 +166,47 @@ describe('B10b (o que o laboratório mandou): "Ficou da L10" (e)', () => {
     ]
     const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: SIMPLES })
     expect([respostaDe(primeiroGolpe(luta, 'treino_tok_a1')), hpDe(luta, 'Lyra')]).toEqual([[pacto.id, 'Fraco'], VIDA_DA_LYRA - 10])
+  })
+})
+
+/** A Gram: Alvorada do Siegfried (id da ficha real): a tabela à mão pergunta "Imbuir fogo? (+10 de dano)", Não ou Sim. */
+const GRAM = 'cart_bce515c2-a102-4ee0-b0ac-748878dce49a'
+/** A Ignição do Siegfried: ligada, o fogo fica vetado ("Com a Ignição ligada não dá para imbuir fogo"). */
+const IGNICAO = 'cart_d6374db1-54d6-4859-9938-1765e2684c38'
+/** Força 20 + 20 da Gram: o dano cru; o fogo soma 10 por cima no host (`somaDasRespostas`). */
+const DANO_DA_GRAM = 40
+const FOGO = 10
+
+function lutaDoSiegfried(opcoes: OpcoesDoRobo, ativos: readonly string[] = []): LutaEmAndamento {
+  const base = lutador('Siegfried', 600, 90)
+  const gram: CartaoDaFicha = { ...novoCartao('Gram: Alvorada'), id: GRAM, campos: { acao: 'Ação Simples', custo: '-10', tempo: '2', dano: 'Força + 20' } }
+  const ignicao: CartaoDaFicha = { ...novoCartao('Ignição'), id: IGNICAO, campos: { requisito: 'Forma' } }
+  // A Ignição só na ficha que a traz ligada: desligada, a Esperta (com `formas`) a ligaria antes do golpe.
+  const siegfried: Personagem = { ...base, abas: { ...base.abas, habilidades: [gram], transformacoes: ativos.includes(IGNICAO) ? [ignicao] : [] }, cartoesAtivos: [...ativos] }
+  const escolhas: EscolhaDaVaga[] = [
+    { ficha: siegfried, lado: 'a' },
+    { ficha: lutador('Alvo', 900), lado: 'b' },
+  ]
+  return comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes })
+}
+
+/** O fogo pedido e o dano que o golpe da Gram leva ao Alvo (o host já somou o fogo), logo depois do 1º golpe do Siegfried. */
+function fogoEDano(luta: LutaEmAndamento): [string | number | undefined, number | null | undefined] {
+  const passo = primeiroGolpe(luta, 'treino_tok_a1')
+  const pedido = passo?.tipo === 'agir' && passo.pedido.tipo === 'habilidade' && passo.pedido.cartaoId === GRAM ? passo.pedido : null
+  const golpe = (luta.cena().turnos.golpes ?? []).find((umGolpe) => umGolpe.atacanteTokenId === 'treino_tok_a1')
+  return [pedido?.respostas?.fogo, golpe?.alvos[0]?.dano]
+}
+
+describe('B10f ("Ficou da B10e" (b)): a técnica da tabela à mão com a Pergunta na hora', () => {
+  it('(b1) a Esperta imbui o fogo da Gram (+10 no Alvo); a Simples manda a 1ª resposta (Não), e as duas vão com a resposta', () => {
+    expect([fogoEDano(lutaDoSiegfried(ESPERTA)), fogoEDano(lutaDoSiegfried(SIMPLES))]).toEqual([
+      ['sim', DANO_DA_GRAM + FOGO],
+      ['nao', DANO_DA_GRAM],
+    ])
+  })
+
+  it('(b2) com a Ignição ligada o fogo é vetado: a Esperta manda Não e o golpe sai (o host não o recusa)', () => {
+    expect(fogoEDano(lutaDoSiegfried(ESPERTA, [IGNICAO]))).toEqual(['nao', DANO_DA_GRAM])
   })
 })

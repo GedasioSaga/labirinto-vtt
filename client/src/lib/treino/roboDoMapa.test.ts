@@ -560,3 +560,33 @@ describe('B10e ("Ficou da B10c" (c)): o 1º alvo pelos saltos pesa o que o salto
     expect([colada, semMetal]).toEqual([1, null])
   })
 })
+
+describe('B10f ("Ficou da B10e" (c)): o empate de distância no salto pela ordem das cartas', () => {
+  it('(23) dois a 2 casas do Um: o motor salta no 1º das cartas (20), não no Intangível mais ferido; a Esperta vai no Um (40 + 20), não no Isolado (40)', () => {
+    const base = lutador('Atiradora', 600, 90)
+    const ricochete = tecnica('Ricochete', base, (golpe) => {
+      const dano = comDano(golpe, 40)
+      return { ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, teste: { tipo: 'naoErra' }, ...(dano === undefined ? {} : { dano: { ...dano, segundoGolpe: { fracao: 0.5, perfurante: false, salta: { casas: 3, saltos: 1 } } } }) }
+    })
+    const comVida = (ficha: Personagem, hp: number): Personagem => ({ ...ficha, recursos: { ...ficha.recursos, hp } })
+    const escolhas = (vidaDoB3: number, vidaDoB4: number): EscolhaDaVaga[] => [
+      { ficha: comAs(base, [ricochete]), lado: 'a' },
+      // O Isolado é o mais ferido (o alvo que o app sugere), sozinho; o b3 e o b4 ficam longe de quem usa (9 casas), a 2 do Um.
+      { ficha: comVida(lutador('Isolado', 900), 800), lado: 'b' },
+      { ficha: lutador('Um', 900), lado: 'b' },
+      { ficha: comVida(lutador('Três', 900), vidaDoB3), lado: 'b' },
+      { ficha: comVida(lutador('Quatro', 900), vidaDoB4), lado: 'b' },
+    ]
+    const ordemDoB3EDoB4 = (luta: LutaEmAndamento): string[] => luta.cena().turnos.cartas.flatMap((carta) => (carta.tokenId === 'treino_tok_b3' || carta.tokenId === 'treino_tok_b4' ? [carta.tokenId] : []))
+    // A ordem das cartas sai da semente; o que vem DEPOIS nas cartas fica mais ferido (o robô o põe antes) e Intangível.
+    const ordem = ordemDoB3EDoB4(comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas(900, 900)), semente: SEMENTE, opcoes: COM_MAPA }))
+    const depois = ordem[1] ?? '?'
+    const comecada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(depois === 'treino_tok_b3' ? escolhas(850, 900) : escolhas(900, 850)), semente: SEMENTE, opcoes: COM_MAPA })
+    const gravada = comecada.gravar()
+    gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 2, row: 7 }, treino_tok_b2: { col: 9, row: 3 }, treino_tok_b3: { col: 11, row: 1 }, treino_tok_b4: { col: 11, row: 5 } }
+    const intangivel: SeloDaBatalha = { id: 'selo_intangivel', tokenId: depois, nome: 'Intangível', turnos: 9, total: 9 }
+    gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, selos: [...(gravada.cena.turnos.selos ?? []), intangivel] } }
+    const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
+    expect([ordemDoB3EDoB4(comecada), pedidoDaTecnica(luta, ricochete.id)?.alvos[0]]).toEqual([ordem, 'treino_tok_b2'])
+  })
+})

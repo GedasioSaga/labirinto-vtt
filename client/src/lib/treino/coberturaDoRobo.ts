@@ -7,7 +7,7 @@ import type { ComoMarca } from '../batalha/marca'
 import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import type { MantidaAMao } from '../batalha/mecanicasAMao'
+import type { MantidaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
@@ -493,12 +493,27 @@ export const COBERTURA_DO_CRITICO_DA_MARCA = {
  * manda a 1ª resposta que cabe (`respostasQueCabem`; antes a 1ª que não cabia era recusada e o robô passava ao próximo
  * golpe), então o preço vale nas duas. O `dano` da resposta (o "+N" em cada alvo): a Esperta o soma no peso do golpe
  * (`golpeNosLutadores`, como o host em `lancarGolpe`); a Simples pesa pelo dano cru. Os casos: `lib/treino/roboDaL10.test.ts`
- * (o Pacto Variável da Lyra; "Ficou da L10" (e1) e (e2)).
+ * (o Pacto Variável da Lyra; "Ficou da L10" (e1) e (e2)). Falta o `custo` em BALAS (L10e): o robô não manda a bala na técnica
+ * que atira com "Dano da Bala" nem conta as balas no preço, então a Esperta pode pedir a resposta de balas que o host recusa
+ * ("Balas insuficientes"). Dono B10g, no plano do balanceador ("Ficou da B10f" (a)).
  */
 export const COBERTURA_DA_RESPOSTA = {
   custo: SEMPRE,
   dano: pelaOpcao('estrategia'),
 } satisfies Record<keyof Pick<RespostaDaPeca, 'custo' | 'dano'>, Cobertura>
+
+/**
+ * B10f ("Ficou da B10e" (b)): a resposta da Pergunta na hora da técnica da TABELA À MÃO (`respostasMudam`). Antes o robô a
+ * mandava sem respostas, e o host não refaz a padrão: o "+10" do fogo do Siegfried (`soma`) e a fórmula trocada pela resposta
+ * (`dano`, o "vital") nunca valiam. Agora vai como na montada (`respostasDoGolpe` em robo.ts): a Esperta escolhe a de mais
+ * `soma` que paga; a Simples manda a 1ª que cabe; a resposta que a forma ligada veta (o fogo com a Ignição) troca pela 1ª
+ * que fica. O `dano` vale nas duas, lido com a resposta que vai (`danoNoAlvo`), mas nenhuma escolhe pela fórmula: a tabela
+ * não separa a escolha do fato ("acertou o ponto vital?"). O caso: `lib/treino/roboDaL10.test.ts`, B10f (b1) e (b2).
+ */
+export const COBERTURA_DA_RESPOSTA_DA_TABELA = {
+  soma: pelaOpcao('estrategia'),
+  dano: SEMPRE,
+} satisfies Record<keyof Pick<MudancaDaResposta, 'soma' | 'dano'>, Cobertura>
 
 /**
  * L10b do laboratório (FRM; "Ficou da L10b" (1), feita na L10e): as partes novas da Transformação. O robô liga a forma pela
@@ -519,7 +534,17 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
  * Estratégia Esperta faz antes de escolher o golpe e o preparo. Não são peça nem opção de peça (a regra já as aplica no host);
  * a linha diz se o robô as olha ao escolher.
  */
-export type LeituraDaEsperta = 'requisitosNoMenu' | 'condicaoComoAStorePoe' | 'escudoQueSobra' | 'pagaVidaNoUmDestes' | 'posturaQueLibera' | 'preparoPeloGasto' | 'escudoEmQuemOInimigoMira' | 'saltoPeloQueRende'
+export type LeituraDaEsperta =
+  | 'requisitosNoMenu'
+  | 'condicaoComoAStorePoe'
+  | 'escudoQueSobra'
+  | 'pagaVidaNoUmDestes'
+  | 'posturaQueLibera'
+  | 'preparoPeloGasto'
+  | 'escudoEmQuemOInimigoMira'
+  | 'saltoPeloQueRende'
+  | 'escudoComoOMotor'
+  | 'saltoNaOrdemDasCartas'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -571,6 +596,18 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * `roboDoMapa.test.ts` (20).
    */
   saltoPeloQueRende: pelaOpcao('estrategia'),
+  /**
+   * B10f ("Ficou da B10e" (a)): o Escudo de agora como o motor o guarda (`escudoComoOMotor` em roboEsperto.ts), o número da
+   * ficha sem o limite do máximo: a Barreira soma sem teto (`curaDoRecurso.ts`, regra do motor) e o dano gasta o número
+   * inteiro. Vale no "sem Escudo" da Barreira e no que falta para cair do abate. O caso: `roboEsperto.l9.test.ts`, B10f (a).
+   */
+  escudoComoOMotor: pelaOpcao('estrategia'),
+  /**
+   * B10f ("Ficou da B10e" (c)), com o mapa: no empate de distância, o salto que o motor dá vai no 1º das cartas
+   * (`baseDosSaltos` em golpe.ts); o robô conta a cadeia do motor com os inimigos na mesma ordem (`naOrdemDasCartas` em
+   * robo.ts), não do mais ferido ao menos. O caso: `roboDoMapa.test.ts` (23).
+   */
+  saltoNaOrdemDasCartas: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
@@ -1108,6 +1145,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoAtaque: COBERTURA_DAS_OPCOES_DO_ATAQUE,
   criticoDaMarca: COBERTURA_DO_CRITICO_DA_MARCA,
   resposta: COBERTURA_DA_RESPOSTA,
+  respostaDaTabela: COBERTURA_DA_RESPOSTA_DA_TABELA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,

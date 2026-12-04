@@ -26,7 +26,7 @@ import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, pecasDoCartao, seloDaPeca, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
-import { formulaDaCura, limpezaDe, mecanicaDoCartao, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao } from '../batalha/mecanicasAMao'
+import { formulaDaCura, limpezaDe, mecanicaDoCartao, mudancaDasRespostas, perguntasComAsFormas, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
 import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type QuantoPagaDeVida, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
 import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../batalha/acumuladorNaBatalha'
@@ -47,7 +47,7 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { pedidoComACondicao } from '../condicoes/seloResultante'
 import type { CondicaoPropria } from '../../types/map'
 import type { TipoDoGolpe } from '../condicoes/modelo'
-import { recursoDeVida, recursoDoCusto, recursoDoEscudo, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
+import { recursoDeVida, recursoDoCusto, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
 import { nomesDosSelos, retratoDoDono } from '../batalha/requisitos/montar'
@@ -67,7 +67,7 @@ import type { ParedeDoPasso } from '../batalha/blocos'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, caminhoDoAndar, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
-import { alvoDoAbate, danoEsperado, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
+import { alvoDoAbate, danoEsperado, escudoComoOMotor, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
 import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, valorDosSaltos, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
 
 /**
@@ -753,8 +753,9 @@ function pedidoDaTecnica(tecnica: TecnicaDoRobo, sistema: SistemaDeRpg, armaId: 
   const selo = seloDaMira(tecnica.cartao, sistema)
   // Rework das habilidades (PLANO.md E3): a técnica montada com perguntas vai com a 1ª opção de cada uma (a Pergunta na hora, o
   // "Marcar?"); o "Imbuir?" é do dono e, sem resposta, vale o "Não" (B5: com a opção `imbuir`, o golpe leva o elemento,
-  // `imbuir`). A da tabela e a de texto seguem sem respostas. L10 (PCU): `daVez` = as respostas que a Esperta escolheu.
-  const respostas = comImbuir(cartaoMontado(tecnica.cartao) ? (daVez ?? respostasPadrao(tecnica.cartao)) : undefined, imbuir)
+  // `imbuir`). L10 (PCU): `daVez` = as respostas que o golpe escolheu (`respostasDoGolpe`; B10f: também a da tabela à mão).
+  // Fora do golpe, a da tabela e a de texto seguem sem respostas.
+  const respostas = comImbuir(daVez ?? (cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined), imbuir)
   return {
     tipo: 'habilidade',
     cartaoId: tecnica.cartao.id,
@@ -772,8 +773,16 @@ function pedidoDaTecnica(tecnica: TecnicaDoRobo, sistema: SistemaDeRpg, armaId: 
   }
 }
 
-/** O dano da técnica no alvo: o lido; o "% da vida do alvo", com a vida dele (o motor refaz a conta na hora). `null` = a conta não lê. */
-function danoNoAlvo(tecnica: TecnicaNoMenu, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, alvo: Lutador): number | null {
+/**
+ * O dano da técnica no alvo: o lido; o "% da vida do alvo", com a vida dele (o motor refaz a conta na hora). `null` = a conta
+ * não lê. B10f ("Ficou da B10e" (b)): na técnica da tabela à mão, a resposta que troca a fórmula (`respostas`) vale no número
+ * do pedido, que é o que o host usa nela (ele não relê a tabela à mão).
+ */
+function danoNoAlvo(tecnica: TecnicaNoMenu, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, alvo: Lutador, respostas: RespostasDoPedido | undefined): number | null {
+  if (!cartaoMontado(tecnica.cartao) && mudancaDasRespostas(tecnica.cartao, respostas).dano !== null) {
+    const comAResposta = danoDaTecnicaComAVida(tecnica.cartao, formula, alvo.vida, respostas)
+    return comAResposta.tipo === 'valor' ? comAResposta.valor : null
+  }
   if (tecnica.dano.tipo === 'valor') return tecnica.dano.valor
   if (tecnica.dano.tipo !== 'precisaAlvo' || alvo.vida === null) return null
   const comAVida = danoDaTecnicaComAVida(tecnica.cartao, formula, alvo.vida)
@@ -809,6 +818,35 @@ function spDaTecnicaDoRobo(tecnica: TecnicaDoRobo): number {
   return tecnica.custo !== undefined && tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
 }
 
+/**
+ * As respostas da Pergunta na hora que o robô manda no golpe. L10 (PCU): a Esperta, a paga de mais dano (a que não paga
+ * fica de fora); B10b ("Ficou da L10" (e)): a Simples, a 1ª que cabe. B10f ("Ficou da B10e" (b)): também na técnica da
+ * tabela à mão (o fogo do Siegfried, +10), que antes ia sem respostas, e o host não refaz a padrão (`somaDasRespostas`
+ * devolve 0 sem elas). A Esperta escolhe pela `soma` da resposta; a que troca a fórmula (o "vital", os quadrados empurrados)
+ * fica na padrão: a tabela não separa a escolha do fato, e escolher "acertou o ponto vital" seria o robô mentir o dado.
+ * Sem perguntas: `undefined`.
+ */
+function respostasDoGolpe(vez: VezDoRobo, tecnica: TecnicaDoRobo): RespostasDoPedido | undefined {
+  const tem = recursosDoRobo(vez.personagem, vez.sistema)
+  const spDaTecnica = spDaTecnicaDoRobo(tecnica)
+  const escolhidas = vez.opcoes.estrategia === 'esperta' ? respostasDeMaisDano(tecnica.cartao, tem, spDaTecnica) : respostasQueCabem(tecnica.cartao, tem, spDaTecnica)
+  return escolhidas === undefined ? undefined : semARespostaVetada(tecnica.cartao, escolhidas, vez.personagem.cartoesAtivos)
+}
+
+/**
+ * B10f ("Ficou da B10e" (b)): a resposta que a forma ligada veta (o fogo com a Ignição, `perguntasComAsFormas`, a mesma
+ * conta da mira) troca pela 1ª opção que fica; o host recusaria o golpe inteiro (`motivoDaRespostaVetada`).
+ */
+function semARespostaVetada(cartao: TecnicaNoMenu['cartao'], respostas: RespostasDoPedido, ativos: readonly string[]): RespostasDoPedido {
+  const certas: Record<string, string | number> = { ...respostas }
+  for (const pergunta of perguntasComAsFormas(perguntasDoCartao(cartao), cartao.id, ativos)) {
+    if (pergunta.tipo !== 'opcoes' || pergunta.opcoes.some((opcao) => opcao.valor === certas[pergunta.chave])) continue
+    const primeira = pergunta.opcoes[0]
+    if (primeira !== undefined) certas[pergunta.chave] = primeira.valor
+  }
+  return certas
+}
+
 /** As técnicas de golpe possíveis, com o dano lido com cada arma utilizável (a que fala de "Dano da arma" muda com ela). */
 function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
   const { personagem, sistema } = vez
@@ -818,10 +856,7 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
     for (const tecnica of tecnicas) {
       if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, esperta) !== 'golpe') continue
       const armaId = arma?.id ?? null
-      // L10 (PCU): a Esperta responde a Pergunta na hora com a resposta paga de mais dano (a que não paga fica de fora). B10b
-      // ("Ficou da L10" (e)): a Simples, com a 1ª resposta que cabe (a 1ª que não cabe tinha o golpe recusado pelo host).
-      const tem = recursosDoRobo(personagem, sistema)
-      const daVez = !cartaoMontado(tecnica.cartao) ? undefined : esperta ? respostasDeMaisDano(tecnica.cartao, tem, spDaTecnicaDoRobo(tecnica)) : respostasQueCabem(tecnica.cartao, tem, spDaTecnicaDoRobo(tecnica))
+      const daVez = respostasDoGolpe(vez, tecnica)
       const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir, daVez)
       const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
       const barrado: { barrado?: true } = esperta && barradoNoMenu(vez, tecnica.cartao) ? { barrado: true } : {}
@@ -884,10 +919,13 @@ function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha
 /** O golpe nos `alvos`, com o dano lido em cada um; `null` = a conta não lê o dano no `principal` (ou não sobrou alvo). B7: a área usa este. */
 function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
   const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
+  // As respostas que vão no pedido (as mesmas com qualquer alvo): a da tabela à mão muda o dano lido (B10f).
+  const semAlvos = pedidoCom([])
+  const respostas = semAlvos.tipo === 'habilidade' ? semAlvos.respostas : undefined
   const pedidos: PedidoDeAlvo[] = []
   const lidos: { lutador: Lutador; dano: number }[] = []
   for (const lutador of alvos) {
-    const valor = danoNoAlvo(tecnica, formula, lutador)
+    const valor = danoNoAlvo(tecnica, formula, lutador, respostas)
     if (valor === null) {
       if (lutador === principal) return null
       continue
@@ -901,7 +939,6 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
   const esperta = vez.opcoes.estrategia === 'esperta'
   // B10b ("Ficou da L10" (e)), a Esperta: as respostas que vão no pedido (a paga de mais dano, o Imbuir) dão o tipo e somam
   // o "+N" delas em cada alvo, como o host (`somaDasRespostas` em `lancarGolpe`). A Simples segue pelo dano cru.
-  const respostas = pedido.tipo === 'habilidade' ? pedido.respostas : undefined
   const tipos = esperta ? tiposDoGolpeDoRobo(tecnica.cartao, respostas ?? (cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined)) : []
   const daResposta = esperta ? somaDasRespostas(tecnica.cartao, respostas) : 0
   // O peso de cada alvo na ordem dos golpes: o dano cru (Simples) ou o que chega nele (B9 (b), a Esperta).
@@ -1075,11 +1112,11 @@ function spDoMelhorGolpeDasPecas(personagem: Personagem): number {
 /**
  * L9 (ROB): a ficha está sem Escudo de pé (o sistema sem Escudo: não). B10b ("Ficou da L9" (f)): o que sobra conta, então
  * o Escudo abaixo do que a técnica dá (`quanto`) também é "sem Escudo" (1 de Escudo não segura o golpe); sem `quanto`, só o 0.
+ * B10f ("Ficou da B10e" (a)): o Escudo como o motor o guarda (`escudoComoOMotor`): o que a Barreira pôs acima do máximo conta.
  */
 function semEscudo(personagem: Personagem, sistema: SistemaDeRpg, quanto: number | null): boolean {
-  const recurso = recursoDoEscudo(sistema)
-  const escudo = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
-  return escudo !== null && (escudo.atual <= 0 || (quanto !== null && escudo.atual < quanto))
+  const escudo = escudoComoOMotor(personagem, sistema)
+  return escudo !== null && (escudo <= 0 || (quanto !== null && escudo < quanto))
 }
 
 /**
@@ -1919,11 +1956,25 @@ function rendeDoGolpe(vez: VezDoRobo, golpe: GolpeCandidato): number {
   const ficha = ultimo === undefined || mapa === null ? null : mapa.pegada(ultimo.tokenId)
   if (golpe.salta === undefined || mapa === null || ultimo === undefined || ultimo.dano === null || ficha === null) return 0
   const pegos = new Set(alvos.map((alvo) => alvo.tokenId))
-  const livres = vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId))
+  const livres = naOrdemDasCartas(vez, vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId)))
   const tecnica = [...vez.menus.flatMap((menu) => menu.tecnicas), ...vez.itens.map((item) => item.tecnica)].find((uma) => uma.cartao.id === golpe.cartaoId)
   if (tecnica === undefined) return rendeDosSaltos(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance)
   const tipos = tiposDoGolpeDoRobo(tecnica.cartao, pedido.tipo === 'habilidade' ? pedido.respostas : undefined)
   return valorDosSaltos(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance, rendeNoSalto(vez, livres, tecnica.cartao.nome, tipos))
+}
+
+/**
+ * B10f ("Ficou da B10e" (c), a 2ª metade do "Ficou da B10-robô" (d)): os inimigos na ordem das cartas da cena, a que o motor
+ * dá aos candidatos do salto (`baseDosSaltos` em golpe.ts): no empate de distância o salto vai no 1º das cartas, e o robô
+ * contava pelo 1º da ordem dele (do mais ferido ao menos). Quem não tem carta vai no fim, na ordem de antes.
+ */
+function naOrdemDasCartas(vez: VezDoRobo, lutadores: readonly Lutador[]): Lutador[] {
+  const ordem = new Map<string, number>()
+  vez.turnos.cartas.forEach((carta, indice) => {
+    if (!ordem.has(carta.tokenId)) ordem.set(carta.tokenId, indice)
+  })
+  const lugar = (lutador: Lutador): number => ordem.get(lutador.vaga.tokenId) ?? vez.turnos.cartas.length
+  return [...lutadores].sort((a, b) => lugar(a) - lugar(b))
 }
 
 /** B10b e B10e: o que um salto de `dano` rende no inimigo livre `tokenId`, pelo peso da Esperta (`pesoNoAlvo`) e o que falta para ele cair. */
@@ -1953,7 +2004,7 @@ function pedidoComOsSaltos(vez: VezDoRobo, golpe: GolpeCandidato): PedidoDeAcao 
   const tecnica = pedido.tipo === 'item' ? vez.itens.find((item) => item.vaga.id === pedido.vagaId)?.tecnica : vez.menus.flatMap((menu) => menu.tecnicas).find((uma) => uma.cartao.id === golpe.cartaoId)
   if (ultimo === undefined || ultimo.dano === null || ficha === null || tecnica === undefined) return pedido
   const pegos = new Set(pedido.alvos.map((alvo) => alvo.tokenId))
-  const livres = vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId))
+  const livres = naOrdemDasCartas(vez, vez.inimigos.filter((inimigo) => !pegos.has(inimigo.vaga.tokenId)))
   const tipos = tiposDoGolpeDoRobo(tecnica.cartao, pedido.respostas)
   const saltos = saltosQueRendem(ficha, ultimo.dano, noTerreno(mapa, livres), golpe.salta, mapa.alcance, rendeNoSalto(vez, livres, tecnica.cartao.nome, tipos))
   return saltos === null ? pedido : { ...pedido, saltos }

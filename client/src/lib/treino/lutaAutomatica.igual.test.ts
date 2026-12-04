@@ -326,8 +326,17 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
  */
 const GRAVADO_DA_B10C = {
   personas6x6EspertaMapa: '52ae8409be654c921c9bfb6bef48b46df2b57fd70dbb8e95aca6112fc5595c1c',
-  caminhosDaEsperta3x3: '71c2f16caff82d551b55e834e867f4276551b913aadad01e0b481398ab353790',
+  caminhosDaEsperta3x3: '5021d0f17699da0ea7068b72d743857c925629b9d972acda07515a880eefccd9',
 }
+
+/**
+ * O `caminhosDaEsperta3x3` gravado na B10c (02/12/2026), antes da B10f. Mudou de propósito na B10f (a) (03/12/2026, o commit
+ * "fix(balanceador): B10f (a)" do plano do balanceador): o robô passou a ler o Escudo como o motor o guarda
+ * (`escudoComoOMotor`), sem o limite do máximo. A Barreira do motor soma sem teto (regra, `curaDoRecurso.ts`); o Escudo Fino
+ * (máximo 1) chegava a 231 e o robô o via com 1, "sem Escudo" para sempre, e a Barreira tomava a ação da Clériga em toda
+ * vez. Agora ela para quando ele tem Escudo, e o Dissipar sai. Nenhum outro hash mudou.
+ */
+const CAMINHOS_3X3_ANTES_DA_B10F ='71c2f16caff82d551b55e834e867f4276551b913aadad01e0b481398ab353790'
 
 describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam', () => {
   it('os hashes da Esperta, e as técnicas dos caminhos saem', { timeout: TETO_DO_TESTE_MS }, async () => {
@@ -358,10 +367,10 @@ describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam
     }
     const visto = Object.fromEntries(await Promise.all(Object.entries(conteudos).map(async ([nome, texto]) => [nome, await sha256(texto)] as const)))
     console.info(`[B10c igual] ${JSON.stringify(visto)}`)
-    // O Dissipar NÃO saiu nas 20 lutas (nem com o Fortalecido do Defensor, uma positiva de fábrica): o porquê não foi achado
-    // na B10c e está no plano do balanceador (B10e). O caminho dele segue coberto só pelo `roboEsperto.sobras` (1).
-    const queSaem = Object.values(TECNICAS_DOS_CAMINHOS).filter((nome) => nome !== TECNICAS_DOS_CAMINHOS.dissipar)
-    expect([...saiu].sort()).toEqual([...queSaem, RESPOSTA_DA_ESPERTA].sort())
+    // B10f (a): o Dissipar sai agora (a Barreira não toma mais toda vez da Clériga: o robô lê o Escudo do Escudo Fino como o
+    // motor o guarda). Antes da B10f ele não saía nas 20 lutas, e o porquê foi achado na B10e (g).
+    expect([...saiu].sort()).toEqual([...Object.values(TECNICAS_DOS_CAMINHOS), RESPOSTA_DA_ESPERTA].sort())
+    expect(visto.caminhosDaEsperta3x3).not.toBe(CAMINHOS_3X3_ANTES_DA_B10F)
     expect(visto).toEqual(GRAVADO_DA_B10C)
   })
 })
@@ -371,7 +380,7 @@ describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam
  * `caminhosDaEsperta3x3` nunca sai: o robô lê o Escudo do Escudo Fino pelo `vidaDoPersonagem`, que o limita ao máximo (1),
  * e a Barreira do motor soma sem teto (ele chega a 231); para o robô ele fica "sem Escudo" para sempre, e a Barreira, que é
  * cura e vem antes do preparo, toma a ação da Clériga em toda vez. O conserto do robô mudaria o hash antigo: fica no plano
- * (B10f). `caminhosDaEsperta3x3b` (`ladosDosCaminhosB10e`) anda pelo Dissipar sem a Barreira na frente, pela postura (L9 (b)),
+ * (B10f; feito na B10f (a), o `CAMINHOS_3X3_ANTES_DA_B10F` acima). `caminhosDaEsperta3x3b` (`ladosDosCaminhosB10e`) anda pelo Dissipar sem a Barreira na frente, pela postura (L9 (b)),
  * pelo "Um destes" que paga vida (L9 (c)) e pelas subidas "gasta SP" e "gasta reação" do acumulador (L9 (a), B10e), e o
  * teste confere que cada técnica desses caminhos SAIU em alguma das 20 lutas.
  */
