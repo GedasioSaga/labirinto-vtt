@@ -19,6 +19,7 @@ import {
   type GolpeDaBatalha,
   type PedidoDeAcao,
   type SaidaDaReacao,
+  type SaidaDaTecnica,
   type SeloDaBatalha,
   type UltimaAcaoDoRastro,
 } from '../../lib/batalha/combate'
@@ -60,7 +61,7 @@ import { cartoesLigados, chavesDoDono, disputaNoUso, formaQueMarca, formulaDaCur
 import { comADisputaNoUso } from '../../lib/batalha/disputaNoUso'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { debuffsDobrados } from '../../lib/batalha/debuffs'
-import { contaDaVolta, motivoDaReacaoComTecnica, quantoVolta, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
+import { contaDaVolta, motivoDaReacaoComTecnica, motivoDasSaidasTiradas, MOTIVO_FICHA_SEM_PERSONAGEM, quantoVolta, reacoesDisponiveis, reagirComTecnica, temOverloadDeReacao, temReacaoContraSurpresa, type PedidoDeTecnica } from '../../lib/batalha/reacaoComTecnica'
 import { casaNaAreaVirada, pegadaDaFicha } from '../../lib/batalha/area'
 import { guardaNoAlvo, parteDaGuarda } from '../../lib/batalha/guarda'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
@@ -115,6 +116,36 @@ import type { NucleoDaBatalha, TecnicaForaDaVezNoNucleo } from './nucleo'
 import type { FormasDaBatalha } from './formas'
 import { comOSelado, type SelosDaBatalha } from './selos'
 import { tirarDaFichaPeloEspelho } from './condicoesNaFicha'
+
+/** O motivo da cena sem batalha, no `motivoDoAgir` e no `motivoDoReagir`. */
+const MOTIVO_SEM_BATALHA_NA_CENA = 'A batalha não está ligada nesta cena'
+/** W1c (d): o golpe que já fechou, ou o alvo que não espera mais (a mesma frase do duelo do site). */
+const MOTIVO_DO_GOLPE_RESOLVIDO = 'Esse golpe já foi resolvido'
+/** W1c (d): o d20 da reação com o modificador fora do teto do fio. */
+const MOTIVO_DO_MODIFICADOR = `Modificador de -${MODIFICADOR_DA_REACAO_MAX} a ${MODIFICADOR_DA_REACAO_MAX}`
+/** W1c (d): a reação livre (sem golpe) de uma ficha que não está na ordem. */
+const MOTIVO_FORA_DA_ORDEM = 'Esta ficha não está na ordem da batalha'
+/** W1c (d): o "perto" do Aplauso (F2, fatia B): no lugar de um alvo, só um dos `porPerto` dele, com a técnica que rebate de perto, rebatendo. */
+const MOTIVO_DO_REBATE_DE_PERTO = 'No lugar de outro alvo, só quem está perto dele, com a técnica que rebate de perto, rebatendo'
+/** W1c (d): a técnica que não mexe no alvo (`reagirComTecnica` devolve `null`). */
+const MOTIVO_DA_TECNICA_SEM_EFEITO = 'Esta técnica não resolve este golpe agora'
+/** W1c (d): a saída tirada que não tem verbo no motivo das tiradas. */
+const MOTIVO_DA_SAIDA_TIRADA = 'A batalha tira esta saída de quem reage agora'
+/** W1c (d): as saídas que têm verbo no motivo das tiradas (`motivoDasSaidasTiradas`); o 'rolar' fica de fora, como no host. */
+const SAIDAS_COM_VERBO: readonly Exclude<SaidaDaTecnica, 'rolar'>[] = ['esquiva', 'contra', 'metade', 'cheio']
+
+/** W1c (d): a porta da reação com técnica: o motivo da recusa, ou o que o host já leu para seguir (`portaDaReacaoComTecnica`). */
+type PortaDaReacao =
+  | { tipo: 'recusa'; motivo: string }
+  | {
+      tipo: 'passa'
+      reageTokenId: string
+      personagemId: string
+      personagem: Personagem
+      sistema: SistemaDeRpg
+      combateAntes: CombateDoPersonagem | undefined
+      doPortao: ResultadoDoPortao
+    }
 
 /**
  * L6f (LAD, o Erguer): o reviver que pôs o "Luta por quem pôs" no caído que levantou marca esse selo (`erguido`), com o
@@ -518,6 +549,56 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   }
 
   /**
+   * W1c (d) (linha 20d da fila do laboratório): as conferências SÓ DE LEITURA da reação com técnica, na ordem do host.
+   * `reagirComTecnicaNaCena` segue só com `passa`; o `motivoDoReagir` devolve o motivo da `recusa` (o duelo do site, que
+   * não monta o portão dos requisitos sozinho, lê dele). O que só se sabe gravando (o custo, os gastos dos requisitos, o
+   * item e o dano que a mesa recusa) fica fora daqui.
+   */
+  const portaDaReacaoComTecnica = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, autor: AutorDaAcao, pedido: PedidoDeTecnica): PortaDaReacao => {
+    // F2 (fatia B, o "perto" do Aplauso): quem reage no lugar do alvo é um dos `porPerto` dele, só com a técnica que rebate e só rebatendo.
+    const { por } = pedido
+    if (por !== undefined && (!(alvo.porPerto ?? []).includes(por) || pedido.saida !== 'contra' || rebatePertoDe(pedido.cartaoId) === null)) return { tipo: 'recusa', motivo: MOTIVO_DO_REBATE_DE_PERTO }
+    const reageTokenId = por ?? alvo.tokenId
+    const personagemId = por === undefined ? alvo.personagemId : (personagemDoTokenNa(turnos)(por) ?? null)
+    if (personagemId === null) return { tipo: 'recusa', motivo: MOTIVO_FICHA_SEM_PERSONAGEM }
+    const { personagens, sistema } = mesaDoRpg()
+    const personagem = personagens.find((candidato) => candidato.id === personagemId) ?? null
+    const combateAntes = turnos.combate?.[personagemId]
+    // REQUISITOS D: a técnica na reação passa pelo mesmo portão do golpe, com o retrato "na reação" (o pedido ao aliado e o
+    // "o mestre decide" não valem nela) e o alvo dela = quem atacou. O pedido da reação não leva respostas: a caixa recusa.
+    const doPortao = portaoDaReacao(sceneKey, turnos, autor, personagem, personagemId, reageTokenId, golpe.atacanteTokenId, pedido.cartaoId)
+    // Conserto das fichas F1: contra golpe Overload, só técnica Overload. F2 (revisão da fatia E): contra Surpresa, só a que vale contra
+    // ela; a técnica que o mestre confirma (Recuperação de forças) só ele usa.
+    const daRegra = motivoDaReacaoComTecnica({ personagem, sistema, combate: combateAntes, quemPede: autor.tipo, requisitos: motivoDoPortao(doPortao) }, alvo, pedido, golpe.overload, golpe.surpresa)
+    if (daRegra !== null) return { tipo: 'recusa', motivo: daRegra }
+    // Sem personagem ou sistema a regra acima já recusou com o motivo dela; aqui é só para o tipo.
+    if (personagem === null || sistema === null) return { tipo: 'recusa', motivo: MOTIVO_FICHA_SEM_PERSONAGEM }
+    // S4: Atordoado ou Paralisado não reage, nem com técnica. Rework das condições (D3): o bloqueio "Não pode reagir".
+    const naoReage = naoReageDoToken(turnos.selos, reageTokenId)
+    if (naoReage !== null) return { tipo: 'recusa', motivo: naoReage }
+    // Rework das condições (D10): "Não pode usar técnica" (o Silenciado) vale também na reação com técnica.
+    const semTecnica = motivoDoBloqueio(turnos.selos, reageTokenId, 'naoTecnica')
+    if (semTecnica !== null) return { tipo: 'recusa', motivo: semTecnica }
+    return { tipo: 'passa', reageTokenId, personagemId, personagem, sistema, combateAntes, doPortao }
+  }
+
+  /**
+   * L5f (linha 50 do rework, caso 2) e L5g (achado 2 da L5f), lidos num lugar só desde a W1c (d): a saída em que a técnica
+   * resolve (`saida`, a do alvo depois dela) está tirada de quem reage agora? A raça de quem atacou que não deixa desviar
+   * (com o retrato dele) e o "Não pode desviar" das condições de quem reage (o Aéreo, o Caído), como o d20 já lia
+   * (`saidasComOsSelos`); o menu tira as mesmas (`reacoesSemAsSaidasTiradas`). O motivo ("Não pode desviar agora"), ou `null`.
+   */
+  const motivoDaSaidaTiradaNaReacao = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, reageTokenId: string, saida: SaidaDaReacao | undefined): string | null => {
+    if (saida === undefined) return null
+    const doAtacante = mesaDoRpg().personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
+    const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId)))
+    const tiradas = [...tiradasPorQuemAtacou, ...saidasTiradas(selosDoToken(turnos.selos, reageTokenId))]
+    if (!tiradas.includes(saida)) return null
+    const comVerbo = SAIDAS_COM_VERBO.filter((candidata) => candidata === saida)
+    return comVerbo.length === 0 ? MOTIVO_DA_SAIDA_TIRADA : motivoDasSaidasTiradas(comVerbo)
+  }
+
+  /**
    * Tipos de habilidade F1: a reação COM TÉCNICA (sem d20, ou "rolar" com o
    * d20 do host). Confere a regra (`motivoDaReacaoComTecnica`), cobra o custo
    * pela aventura, marca recarga, usos e Overload, resolve o alvo (dano,
@@ -528,25 +609,12 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
    */
   const reagirComTecnicaNaCena = (sceneKey: string, cena: BatalhaDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, autor: AutorDaAcao, pedido: PedidoDeTecnica): boolean => {
     const { turnos } = cena
-    // F2 (fatia B, o "perto" do Aplauso): quem reage no lugar do alvo é um dos `porPerto` dele, só com a técnica que rebate e só rebatendo.
     const { por } = pedido
-    if (por !== undefined && (!(alvo.porPerto ?? []).includes(por) || pedido.saida !== 'contra' || rebatePertoDe(pedido.cartaoId) === null)) return false
-    const reageTokenId = por ?? alvo.tokenId
-    const personagemId = por === undefined ? alvo.personagemId : (personagemDoTokenNa(turnos)(por) ?? null)
-    if (personagemId === null) return false
-    const { personagens, sistema } = mesaDoRpg()
-    const personagem = personagens.find((candidato) => candidato.id === personagemId) ?? null
-    const combateAntes = turnos.combate?.[personagemId]
-    // REQUISITOS D: a técnica na reação passa pelo mesmo portão do golpe, com o retrato "na reação" (o pedido ao aliado e o
-    // "o mestre decide" não valem nela) e o alvo dela = quem atacou. O pedido da reação não leva respostas: a caixa recusa.
-    const doPortao = portaoDaReacao(sceneKey, turnos, autor, personagem, personagemId, reageTokenId, golpe.atacanteTokenId, pedido.cartaoId)
-    // Conserto das fichas F1: contra golpe Overload, só técnica Overload. F2 (revisão da fatia E): contra Surpresa, só a que vale contra
-    // ela; a técnica que o mestre confirma (Recuperação de forças) só ele usa.
-    if (motivoDaReacaoComTecnica({ personagem, sistema, combate: combateAntes, quemPede: autor.tipo, requisitos: motivoDoPortao(doPortao) }, alvo, pedido, golpe.overload, golpe.surpresa) !== null || personagem === null || sistema === null) return false
-    // S4: Atordoado ou Paralisado não reage, nem com técnica. Rework das condições (D3): o bloqueio "Não pode reagir".
-    if (naoReageDoToken(turnos.selos, reageTokenId) !== null) return false
-    // Rework das condições (D10): "Não pode usar técnica" (o Silenciado) vale também na reação com técnica.
-    if (motivoDoBloqueio(turnos.selos, reageTokenId, 'naoTecnica') !== null) return false
+    // W1c (d): as conferências só de leitura moram na porta, que o `motivoDoReagir` também lê (uma regra, um lugar).
+    const porta = portaDaReacaoComTecnica(sceneKey, turnos, golpe, alvo, autor, pedido)
+    if (porta.tipo === 'recusa') return false
+    const { reageTokenId, personagemId, personagem, sistema, combateAntes, doPortao } = porta
+    const { personagens } = mesaDoRpg()
     // F2 (revisão da fatia D): quem está preso no Campo de Contenção rola com desvantagem, sem marcar.
     const selosDeQuemReage = selosDoToken(turnos.selos, reageTokenId)
     const rolado = pedido.saida === 'rolar' ? rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(reageTokenId) ?? null)) : null
@@ -559,14 +627,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const critico = rolado === null ? null : criticoDaReacao(selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(reageTokenId) ?? null)
     const lida = reagirComTecnica(golpe, alvo.tokenId, pedido, personagem, sistema, combateBase, rolado?.d20 ?? null, rolado?.vantagem, esquiva, critico)
     if (lida === null) return false
-    // L5f (linha 50 do rework, caso 2): a raça de quem atacou que não deixa desviar vale também na técnica que resolve como
-    // esquiva, como na escolha depois do d20. A técnica que rola o dado dela (o Giro bloqueia, não esquiva) fica como está.
-    const doAtacante = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
-    const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId)))
-    // L5g (achado 2 da L5f): e o "Não pode desviar" das condições de quem reage (o Aéreo, o Caído), como o d20 já lia
-    // (`saidasComOsSelos`). O menu tira as mesmas (`reacoesSemAsSaidasTiradas`).
-    const tiradas = [...tiradasPorQuemAtacou, ...saidasTiradas(selosDeQuemReage)]
-    if (pedido.saida !== 'rolar' && lida.alvo.saida !== undefined && tiradas.includes(lida.alvo.saida)) return false
+    // L5f (linha 50 do rework, caso 2) e L5g: a saída tirada de quem reage (`motivoDaSaidaTiradaNaReacao`). A técnica que rola o
+    // dado dela (o Giro bloqueia, não esquiva) fica como está.
+    if (pedido.saida !== 'rolar' && motivoDaSaidaTiradaNaReacao(turnos, golpe, reageTokenId, lida.alvo.saida) !== null) return false
     // R1: resolvido na reação, o alvo passa pela marca antes do dano (o golpe da reversão já leva o dobro).
     const acerto = lida.alvo.danoFinal === undefined ? null : acertoComMarca(mesa, turnos, lida.golpe, lida.alvo, paraAnular(autor, turnos, sceneKey))
     const feita = acerto === null ? lida : { ...lida, alvo: acerto.alvo, golpe: golpeComOAlvo(lida.golpe, acerto.alvo) }
@@ -1650,10 +1713,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   /** REQUISITOS E e J2: o aliado aceitou (ou o mestre aprovou); o pedido congelado roda o portão inteiro de novo, com o autor de quem pediu. */
   const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, undefined, aceites)
 
-  const acoes: Pick<BatalhaState, 'motivoDoAgir' | 'alcanceDaMira' | 'agir' | 'reagir' | 'darDano' | 'darAcoesExtras' | 'escolherArmas' | 'zerarCarga' | 'trocarPerfurante'> = {
+  const acoes: Pick<BatalhaState, 'motivoDoAgir' | 'motivoDoReagir' | 'alcanceDaMira' | 'agir' | 'reagir' | 'darDano' | 'darAcoesExtras' | 'escolherArmas' | 'zerarCarga' | 'trocarPerfurante'> = {
     motivoDoAgir: (sceneKey, autor, vez, pedido, tela) => {
       const cena = cenaDe(sceneKey)
-      if (cena === undefined) return 'A batalha não está ligada nesta cena'
+      if (cena === undefined) return MOTIVO_SEM_BATALHA_NA_CENA
       const { turnos } = cena
       const contraDe = pedido.tipo === 'concentrar' ? undefined : pedido.contraDe
       const contra = contraDe === undefined ? null : ((turnos.contras ?? []).find((candidato) => candidato.golpeId === contraDe) ?? null)
@@ -1662,6 +1725,28 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const carta = contra === null ? cartaDaVez(turnos) : (turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId) ?? null)
       if (carta === null || carta.bando !== undefined) return 'Não é a vez desta ficha'
       return podeAgir(contextoDaCarta(sceneKey, cena, autor, carta, turnos, tela), pedido)
+    },
+
+    motivoDoReagir: (sceneKey, autor, pedido) => {
+      const cena = cenaDe(sceneKey)
+      if (cena === undefined) return MOTIVO_SEM_BATALHA_NA_CENA
+      const { turnos } = cena
+      // O começo do `reagir`, na mesma ordem.
+      if ((pedido.tipo === 'rolar' || pedido.tipo === 'rerolar') && (!Number.isInteger(pedido.modificador) || Math.abs(pedido.modificador) > MODIFICADOR_DA_REACAO_MAX)) return MOTIVO_DO_MODIFICADOR
+      if (pedido.tipo === 'rolar' && pedido.golpeId === null) return turnos.cartas.some((carta) => carta.tokenId === pedido.tokenId) ? null : MOTIVO_FORA_DA_ORDEM
+      const golpe = (turnos.golpes ?? []).find((candidato) => candidato.id === pedido.golpeId)
+      const alvo = golpe?.alvos.find((candidato) => candidato.tokenId === pedido.tokenId)
+      if (golpe === undefined || alvo === undefined || alvo.danoFinal !== undefined) return MOTIVO_DO_GOLPE_RESOLVIDO
+      // O d20, o Passar e o "sem dano" ficam com a frase de quem chama (o duelo do site faz o mesmo).
+      if (pedido.tipo !== 'tecnica') return null
+      // `reagirComTecnicaNaCena`, só a parte que se sabe lendo: a porta, e depois a saída tirada (só fora do 'rolar', que espera o d20).
+      const porta = portaDaReacaoComTecnica(sceneKey, turnos, golpe, alvo, autor, pedido)
+      if (porta.tipo === 'recusa') return porta.motivo
+      if (pedido.saida === 'rolar') return null
+      // Sem o d20, a técnica resolve como no host (o dado da esquiva e o crítico só existem no 'rolar').
+      const lida = reagirComTecnica(golpe, alvo.tokenId, pedido, porta.personagem, porta.sistema, porta.combateAntes ?? combateVazio(), null)
+      if (lida === null) return MOTIVO_DA_TECNICA_SEM_EFEITO
+      return motivoDaSaidaTiradaNaReacao(turnos, golpe, porta.reageTokenId, lida.alvo.saida)
     },
 
     alcanceDaMira: (sceneKey, autor, tokenId, acao) => {

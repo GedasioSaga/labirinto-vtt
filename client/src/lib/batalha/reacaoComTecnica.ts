@@ -191,6 +191,9 @@ export const MOTIVO_SO_OVERLOAD = 'Contra Overload, só outra Overload defende'
 /** F2 (revisão da fatia E): o motivo da técnica que não vale contra golpe Surpresa. */
 export const MOTIVO_SO_CONTRA_SURPRESA = 'Contra Surpresa não há reação: só a técnica que vale contra ela defende'
 
+/** A ficha sem personagem (ou a mesa sem sistema): não reage com técnica. W1c (d): o `motivoDoReagir` da store diz o mesmo. */
+export const MOTIVO_FICHA_SEM_PERSONAGEM = 'Ficha sem personagem não reage com técnica'
+
 /**
  * F2 (revisão da fatia E, Recuperação de forças: "vale também contra
  * Surpresa"): o personagem tem técnica de reação que vale contra golpe
@@ -301,7 +304,7 @@ export function motivoDaReacaoComTecnica(ctx: ContextoDaReacao, alvo: AlvoQueRea
   if (pedido.custo !== null && (!Number.isInteger(pedido.custo) || pedido.custo < 0 || pedido.custo > CUSTO_MAX)) return 'Custo inválido'
   if (pedido.seloNoAtacante !== undefined && seloPedidoValido(pedido.seloNoAtacante, ctx.sistema) === null) return 'Selo inválido'
   const { personagem, sistema } = ctx
-  if (personagem === null || sistema === null) return 'Ficha sem personagem não reage com técnica'
+  if (personagem === null || sistema === null) return MOTIVO_FICHA_SEM_PERSONAGEM
   // Fatia C7 (revisão): a técnica oculta é só do mestre (o jogador nem a vê; o pedido dele é forjado).
   const oculto = ctx.quemPede === 'jogador' ? motivoDoOcultoParaJogador(personagem, pedido.cartaoId) : null
   if (oculto !== null) return oculto

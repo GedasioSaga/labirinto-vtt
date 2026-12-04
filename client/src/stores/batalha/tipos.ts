@@ -135,6 +135,14 @@ export interface BatalhaState {
    * recusado agora (o texto curto da regra, `podeAgir`), ou `null`. Só lê.
    */
   motivoDoAgir: (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, tela?: TelaDoPedido) => string | null
+  /**
+   * W1c (d) (linha 20d da fila do laboratório): por que o `reagir` deste pedido seria recusado agora, ou `null`. Só lê.
+   * Na reação com técnica, o motivo de cada recusa de regra do host (`portaDaReacaoComTecnica`, a mesma que o `reagir`
+   * confere: o rebate de perto, a ficha sem personagem, a regra da técnica com o portão dos requisitos "na reação", o
+   * "Não pode reagir", o "Não pode usar técnica" e a saída tirada). `null` também quando a regra deixa e a recusa vem da
+   * mesa ao gravar (custo, gastos dos requisitos, item, dano), e no d20, no Passar e no "sem dano" depois do golpe achado.
+   */
+  motivoDoReagir: (sceneKey: string, autor: AutorDaAcao, pedido: PedidoDeReacao) => string | null
   /** Fase D do alcance: a mira aberta de `tokenId` (a carta da vez ou a do contra-ataque) como a mesa a vê; `null` = nada acende. Só lê. */
   alcanceDaMira: (sceneKey: string, autor: AutorDaAcao, tokenId: string, acao: AcaoDaMira) => AlcanceDaMira | null
   /** O mestre dá a vez a uma carta (até a de quem caiu). */
