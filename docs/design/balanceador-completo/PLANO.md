@@ -2016,7 +2016,10 @@ da fila do laboratório, com o recorte abaixo.
   mesa.casasDeMetal?.(CENA_DO_TREINO, '') ?? [] }`. (3) O caso (24) de `lib/treino/roboDoMapa.test.ts` já está no disco, sem
   commit, visto vermelho na L7h ("AssertionError: expected null to deeply equal { col: 5, row: 4 }"); commitar junto com
   robo.ts e lutaAutomatica.ts depois de `roboDoMapa` e `lutaAutomatica.igual` verdes (os hashes antigos sem mudança; hash
-  novo só se acrescenta, com o porquê).
+  novo só se acrescenta, com o porquê). **FEITO na F6 (04/12, Fechamento do bloco 15, `9f62973e0`), pelo recorte acima:**
+  `casaDoSalto` (a busca da casa, uma só para as duas candidatas) e a 2ª candidata colada no objeto Metálico; o caso
+  (24) passou e `roboDoMapa` + `lutaAutomatica.igual` deram "31 passed", nenhum hash mudou nem foi acrescentado. O
+  comentário do caso (22) ("`temSalto` lê só as técnicas", sobra da B10g-1) foi trocado no mesmo commit.
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
