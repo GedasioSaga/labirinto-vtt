@@ -918,6 +918,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             // Fase C do alcance: o pedido do jogador mede com as paredes que ELE vê (a tela dele); o do mestre, com o mapa inteiro.
             // L7 (MUR): a Muralha "passagem e visão" é parede para a mira também (a do jogador e a do mestre).
             mapaDoAlcance: () => mapaComAMuralha(tela === undefined ? (mesa.mapaDoAlcance?.(sceneKey, carta.tokenId) ?? null) : tela.mapaDoAlcance(carta.tokenId), turnos.zonas),
+            // L7h (fila nº 14e (a)): o "há metal ali?" lê os objetos Metálicos do mapa (o mapa inteiro, a conta é do host).
+            // Mesa sem a lista (a Arena) = só as fichas contam.
+            casasDeMetal: () => mesa.casasDeMetal?.(sceneKey, carta.tokenId) ?? [],
           }),
       // U3: a regra única de "quem pode ajudar quem": o aliado é o do lado na luta, jogador ou NPC, para toda técnica (montada,
       // de texto e à mão), a mesma regra da mira do mestre. A Luz do Sol (o selo só nos aliados, sem dano neles) lê a mesma lista.

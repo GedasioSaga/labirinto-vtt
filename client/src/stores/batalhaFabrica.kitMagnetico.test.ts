@@ -94,7 +94,7 @@ interface Batalha {
 }
 
 /** A batalha no mapa de mentira: cada ficha na sua casa; `paredes` = casas onde não se entra. */
-function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' }[], casas: Record<string, Casa>, paredes: readonly Casa[] = []): Batalha {
+function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' }[], casas: Record<string, Casa>, paredes: readonly Casa[] = [], metal: readonly Casa[] = []): Batalha {
   const base = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe(lutadores))
   const tokens = base.tokens()
   const nomePorToken = new Map(tokens.map((token) => [token.id, token.name]))
@@ -112,6 +112,8 @@ function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' 
       const casa = lugar.get(nomePorToken.get(tokenId) ?? '')
       return casa === undefined ? null : { casa, direcao: null }
     },
+    // L7h: as casas dos objetos Metálicos do mapa (a grade de ferro), como a mesa da aventura as dá.
+    ...(metal.length === 0 ? {} : { casasDeMetal: () => metal }),
     // O mesmo caminho da mesa da aventura: casa por casa, sem sair da grade, sem atravessar parede nem outra ficha.
     deslocarToken: (_cena, tokenId, pedido) => {
       const nome = nomePorToken.get(tokenId) ?? ''
@@ -433,6 +435,17 @@ describe('6. Passo de Tração (L7f): a casa escolhida pelo chão, com o "há me
     const vez = naVezDe(b, 'Vagn')
     expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'passoDeTracao'), [], { ponto: { col: 5, row: 5 } }))).toBe(true)
     expect(b.casaDe('Vagn')).toEqual({ col: 4, row: 5 })
+  })
+  it('L7h: o objeto Metálico do mapa conta como metal: a casa colada na grade de ferro passa; longe dela, a recusa diz o objeto', () => {
+    const { vagn, kit } = vagnComOKit()
+    // Só o Orc (sem metal) na luta; a grade de ferro na casa (5, 7), duas abaixo do caminho do Vagn.
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: orc(), lado: 'b' }], { Vagn: { col: 2, row: 5 }, Orc: { col: 12, row: 12 } }, [], [{ col: 5, row: 7 }])
+    const vez = naVezDe(b, 'Vagn')
+    const passo = cartaoDo(kit, 'passoDeTracao')
+    expect(b.loja.getState().motivoDoAgir(CENA, MESTRE, vez, usar(b, passo, [], { ponto: { col: 4, row: 4 } }))).toBe(MOTIVO_SEM_METAL)
+    expect(MOTIVO_SEM_METAL).toContain('ou um objeto Metálico')
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, passo, [], { ponto: { col: 4, row: 6 } }))).toBe(true)
+    expect(b.casaDe('Vagn')).toEqual({ col: 4, row: 6 })
   })
 })
 

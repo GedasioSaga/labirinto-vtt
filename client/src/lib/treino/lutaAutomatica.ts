@@ -104,6 +104,11 @@ export interface LutaGravada<L extends LadoDaLuta = LadoDoTreino> {
   posicoes?: PosicoesDaLuta
   /** B7b: a frente de cada token (só com o mapa); ausente = a gravada de antes da B7b: cada ficha olha para o meio da grade. */
   frentes?: FrentesDaLuta
+  /**
+   * L7h do laboratório (fila nº 14e (b)): as casas de um objeto Metálico do mapa (a grade de ferro) para o "há metal ali?"
+   * do Passo de Tração (só com o mapa). Ausente = sem objeto de metal: só as fichas contam, como antes.
+   */
+  metal?: readonly CasaDoTreino[]
 }
 
 /** O que um passo fez. "parado" = não havia vez nem reação esperando (o passo conta, e o teto acaba a luta). */
@@ -439,6 +444,9 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
         const frente = mesa.posicaoDoToken?.(CENA_DO_TREINO, token.id)?.direcao ?? null
         return frente === null ? [] : [[token.id, frente]]
       }))
+      // L7h: e a grade de ferro, quando há (a luta sem objeto de metal grava igual a antes).
+      const metal = mesa.casasDeMetal?.(CENA_DO_TREINO, '') ?? []
+      if (metal.length > 0) agora.metal = metal.map((casa) => ({ col: casa.col, row: casa.row }))
     }
     return structuredClone(agora)
   }
@@ -734,7 +742,7 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   const copia = structuredClone(gravada)
   const sorteio = retomarSorteio(copia.sorteio)
   // B7: a gravada v2 com o mapa volta com as fichas onde estavam; a v1 (ou sem casas) nas casas iniciais.
-  const comMapa = opcoes.mapa ? { ...(copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }), ...(copia.frentes === undefined ? {} : { frentes: copia.frentes }) } : undefined
+  const comMapa = opcoes.mapa ? { ...(copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }), ...(copia.frentes === undefined ? {} : { frentes: copia.frentes }), ...(copia.metal === undefined ? {} : { metal: copia.metal }) } : undefined
   const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined, comMapa, opcoes.companions)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)

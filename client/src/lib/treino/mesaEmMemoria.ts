@@ -494,8 +494,10 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
    * B7 do balanceador (a opção `mapa`): ausente = a mesa sem mapa (ninguém sabe onde ninguém está, como antes). Presente, a
    * mesa diz a casa de cada ficha (`posicaoDoToken`), o mapa do alcance (a grade, sem paredes) e move pelo empurrão, pelo
    * deslocamento e pelo andar do robô; `posicoes` (a luta gravada v2) põe cada token onde estava, os outros nas casas iniciais.
+   * L7h do laboratório (fila nº 14e (b)): `metal` = as casas de um objeto Metálico (a grade de ferro), para o "há metal ali?"
+   * (`casasDeMetal`); ausente ou vazia = só as fichas contam, como antes.
    */
-  comMapa?: { posicoes?: PosicoesDaLuta; frentes?: FrentesDaLuta },
+  comMapa?: { posicoes?: PosicoesDaLuta; frentes?: FrentesDaLuta; metal?: readonly CasaDoTreino[] },
   /**
    * B8 do balanceador (a opção `companions`): a mesa põe os companions na grade (`porCompanionsAoLado`) quando o dono os
    * leva; a batalha então pergunta quem vai no Iniciar. Desligada (o padrão): a mesa sem companion, como antes.
@@ -553,6 +555,8 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
     porEm(tokenId, ultima)
     return { de, para: pontoDaCasaDoTreino(ultima), casas: caminho.casas.length, parou: caminho.parou }
   }
+  // L7h: a grade de ferro, só as casas dentro da grade (a gravada torta não põe metal fora dela).
+  const metalDaGrade: readonly CasaDoTreino[] = (comMapa?.metal ?? []).filter(naGrade).map((casa) => ({ col: casa.col, row: casa.row }))
   const doMapa: Partial<MesaDaLuta<L>> = comMapa === undefined
     ? {}
     : {
@@ -561,6 +565,7 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
           return token === undefined ? null : { casa: { col: token.col, row: token.row }, direcao: frentes.get(token.id) ?? null }
         },
         mapaDoAlcance: () => mapaDaGrade(daGrade),
+        ...(comMapa.metal === undefined || comMapa.metal.length === 0 ? {} : { casasDeMetal: () => metalDaGrade }),
         deslocarToken: (_sceneKey, tokenId, pedido) => deslocar(tokenId, pedido),
         empurrarToken: (_sceneKey, tokenId, deQuemTokenId, casas) => {
           const feito = deslocar(tokenId, { de: deQuemTokenId, rumo: 'longe', casas })

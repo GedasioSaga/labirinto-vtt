@@ -90,6 +90,12 @@ export interface MesaDaBatalha {
    */
   mapaDoAlcance?(sceneKey: string, tokenId: string): MapaDoAlcance | null
   /**
+   * L7h do laboratório (o "há metal ali?" do Passo de Tração, fila nº 14e (a)): as casas que os objetos Metálicos do mapa
+   * cobrem no piso de `tokenId` (`casasDeMetal` de `lib/metalDoMapa.ts`). Opcional: sem ele, só as fichas contam como metal
+   * (a Arena; o treino só com a grade de ferro da luta gravada).
+   */
+  casasDeMetal?(sceneKey: string, tokenId: string): readonly Casa[]
+  /**
    * REQUISITOS E5: a ficha `tokenId` está na luz agora (o mapa inteiro da cena, `lib/luzNaFicha.ts`).
    * `null` = ficha ou cena fora de alcance. Opcional: sem ele o requisito de luz sai "não sei".
    */

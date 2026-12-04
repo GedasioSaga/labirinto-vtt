@@ -212,6 +212,11 @@ export interface ContextoDoGolpe {
    */
   mapaDoAlcance?: () => MapaDoAlcance | null
   /**
+   * L7h do laboratório (fila nº 14e (a)): as casas dos objetos Metálicos do mapa no piso de quem usa, para o "há metal
+   * ali?" (`motivoDoMetal`). Ausente = só as fichas contam como metal (a Arena, o treino sem a grade de ferro).
+   */
+  casasDeMetal?: () => readonly Casa[]
+  /**
    * U3 (plano de 10/11): a regra única de "quem pode ajudar quem". Os ids de
    * personagem ALIADOS de quem age NA LUTA (`aliadosNaLuta`: quem está do lado
    * dele, a equipe ou, sem equipes, o tipo; jogador ou NPC; o invocado conta
@@ -1102,17 +1107,19 @@ function motivoDaAreaLonge(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, ped
 }
 
 /** L7f (MOV): a recusa do "há metal ali?" (`motivoDoMetal`). */
-export const MOTIVO_SEM_METAL = 'Não há metal ali: escolha uma casa com uma ficha Polarizada ou Metálica (nela ou colada nela)'
+export const MOTIVO_SEM_METAL = 'Não há metal ali: escolha uma casa com uma ficha Polarizada ou Metálica, ou um objeto Metálico (nela ou colada nela)'
 
 /**
  * L7f (MOV, o "há metal ali?" do Passo de Tração): a casa escolhida tem, nela ou colada nela, uma ficha da luta (fora quem
  * usa) com o selo Polarizado ou a etiqueta Metálico (a ficha e os itens equipados, `alvoTemOPedido`). Recusa antes de cobrar.
  * Sem mapa (sem `pegadaDoToken`) ou sem a casa (o `motivoDaAreaLonge` pede) não confere: o mestre move.
+ * L7h (fila nº 14e (a)): ou uma casa de objeto Metálico do mapa (`casasDeMetal`), nela ou colada nela.
  */
 function motivoDoMetal(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, ponto: Casa | undefined): string | null {
   const pegadaDe = ctx.pegadaDoToken
   if (linha?.mover?.metal !== true || ponto === undefined || pegadaDe === undefined) return null
   const casa = pegadaDaCasa(ponto)
+  if ((ctx.casasDeMetal?.() ?? []).some((objeto) => distanciaEntreFichas(casa, pegadaDaCasa(objeto)) <= 1)) return null
   const metal = { nome: POLARIZADO, etiqueta: ETIQUETA_DO_METAL }
   const temMetal = ctx.turnos.cartas.some((carta) => {
     if (carta.bando !== undefined || carta.tokenId === ctx.carta.tokenId) return false

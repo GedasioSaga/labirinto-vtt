@@ -2,6 +2,7 @@ import { direcaoDaRotacao } from '../lib/batalha/area'
 import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import { fichaNaLuz } from '../lib/luzNaFicha'
+import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
 import { pisoDe } from '../lib/pisos'
 import { temporariosDaCena } from '../lib/batalha/invocacao'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
@@ -274,6 +275,15 @@ export const mesaDaAventura: MesaDaBatalha = {
     const map = mapaDaCena(sceneKey)
     const token = map?.tokens.find((candidato) => candidato.id === tokenId)
     return map === null || token === undefined || !(map.grid > 0) ? null : mapaDoAlcance(map, pisoDe(token))
+  },
+
+  // L7h (fila nº 14e (a)): o "há metal ali?" do Passo de Tração lê os objetos Metálicos do mapa, no piso de quem usa.
+  casasDeMetal: (sceneKey, tokenId) => {
+    const map = mapaDaCena(sceneKey)
+    const token = map?.tokens.find((candidato) => candidato.id === tokenId)
+    if (map === null || token === undefined) return []
+    const piso = pisoDe(token)
+    return casasDosObjetosMetalicos({ grid: map.grid, props: map.props.filter((prop) => pisoDe(prop) === piso) })
   },
 
   // ITENS REFEITOS, E6c: a mesa da aventura guarda as condições na ficha (o catálogo das criadas é o do mestre).

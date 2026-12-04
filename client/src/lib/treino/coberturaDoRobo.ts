@@ -600,11 +600,13 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    */
   saltoPeloQueRende: pelaOpcao('estrategia'),
   /**
-   * B10f ("Ficou da B10e" (a)): o Escudo de agora como o motor o guarda (`escudoComoOMotor` em roboEsperto.ts), o número da
+   * B10f ("Ficou da B10e" (a)): o Escudo de agora como o motor o guarda (`escudoDeAgora` em roboEsperto.ts), o número da
    * ficha sem o limite do máximo: a Barreira soma sem teto (`curaDoRecurso.ts`, regra do motor) e o dano gasta o número
    * inteiro. Vale no "sem Escudo" da Barreira e no que falta para cair do abate. O caso: `roboEsperto.l9.test.ts`, B10f (a).
+   * R1 do bloco 15: atrás da opção `escudoAcimaDoMaximo` ("Escudo acima do máximo", ligada por padrão; só a Esperta a lê),
+   * para o hash antigo do guarda voltar a passar com ela desligada. O caso desligado: `roboEsperto.l9.test.ts`, B10f (a) R1.
    */
-  escudoComoOMotor: pelaOpcao('estrategia'),
+  escudoComoOMotor: pelaOpcao('escudoAcimaDoMaximo'),
   /**
    * B10f ("Ficou da B10e" (c)), com o mapa: no empate de distância, o salto que o motor dá vai no 1º das cartas
    * (`baseDosSaltos` em golpe.ts); o robô conta a cadeia do motor com os inimigos na mesma ordem (`naOrdemDasCartas` em
@@ -926,7 +928,9 @@ export const COBERTURA_DO_MOVER = {
  * L7f do laboratório (MOV): o "há metal ali?" da casa escolhida (`MoverDaMecanica.metal`, o Passo de Tração do kit). Com o
  * mapa, o robô escolhe a casa livre colada no inimigo (a mesma conta do salto, `saltoDaVez`) e o host recusa a casa sem uma
  * ficha Polarizada ou Metálica nela ou colada nela (`motivoDoMetal` em lib/batalha/golpe.ts); recusado, o robô segue para o
- * próximo lance. O caso: lib/treino/roboDoMapa.test.ts (21).
+ * próximo lance. O caso: lib/treino/roboDoMapa.test.ts (21). L7h (fila nº 14e (b)): o objeto Metálico do mapa (a grade de
+ * ferro, `casasDeMetal` da mesa) também conta; recusada a casa colada no inimigo, o robô tenta a casa livre colada no objeto
+ * de onde o melhor golpe alcança. O caso: roboDoMapa.test.ts (24).
  */
 export const COBERTURA_DO_METAL = {
   metal: NO_MAPA,
@@ -1090,6 +1094,12 @@ export const COBERTURA_DA_MESA = {
   tirarTokensDosCompanions: pula('tirar os companions no fim da batalha: a luta de teste não desliga a batalha, acaba pelo próprio fim (vitória ou teto)'),
   posicaoDoToken: NO_MAPA,
   mapaDoAlcance: NO_MAPA,
+  /**
+   * L7h do laboratório (fila nº 14e (b)): os objetos Metálicos do mapa no "há metal ali?". A luta de teste os tem pela grade
+   * de ferro da luta gravada (`LutaGravada.metal`, as casas de metal da mesa); o robô do Passo de Tração tenta também a casa
+   * colada no objeto (`saltoDaVez` em robo.ts). Caso: roboDoMapa.test.ts (24).
+   */
+  casasDeMetal: NO_MAPA,
   naLuz: pula('luz e escuridão: a luta de teste não tem luz'),
   /** Sem mapa, a condição é selo da batalha, que conta o prazo sozinho: nada se perde. */
   fichaDaCena: MOTOR,
