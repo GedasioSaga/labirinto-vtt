@@ -788,6 +788,18 @@ function pedidoDaTecnica(tecnica: TecnicaDoRobo, sistema: SistemaDeRpg, armaId: 
 }
 
 /**
+ * B10h ("Ficou da B10f" (g)): o pedido da técnica fora do golpe (cura, apoio, Debuff, dissipar, comando, terreno, salto,
+ * preparo): sem arma e sem perfurar, com as respostas padrão (a 1ª de cada pergunta, também na tabela à mão, como a Bênção
+ * da Aira, "Quantos turnos?") menos a que a forma ligada veta (`semARespostaVetada`), como o golpe faz. Antes, só a montada
+ * levava as padrão, e a da tabela à mão ia sem respostas.
+ */
+function pedidoForaDoGolpe(vez: Pick<VezDoRobo, 'sistema' | 'personagem'>, tecnica: TecnicaDoRobo, alvos: readonly PedidoDeAlvo[]): PedidoDeAcao {
+  const padrao = respostasPadrao(tecnica.cartao)
+  const respostas = padrao === undefined ? undefined : semARespostaVetada(tecnica.cartao, padrao, vez.personagem.cartoesAtivos)
+  return pedidoDaTecnica(tecnica, vez.sistema, null, alvos, false, undefined, respostas)
+}
+
+/**
  * O dano da técnica no alvo: o lido; o "% da vida do alvo", com a vida dele (o motor refaz a conta na hora). `null` = a conta
  * não lê. B10f ("Ficou da B10e" (b)): na técnica da tabela à mão, a resposta que troca a fórmula (`respostas`) vale no número
  * do pedido, que é o que o host usa nela (ele não relê a tabela à mão). B10g ("Ficou da B10f" (a)): com a bala do pedido
@@ -1287,7 +1299,7 @@ function curas(vez: VezDoRobo): PedidoDeAcao[] {
   const lista: PedidoDeAcao[] = []
   // B5 (`consumiveis`): o item que cura vem depois das técnicas, com a mesma regra: entra no lugar da cura que falta.
   const candidatas = [
-    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDaTecnica(tecnica, sistema, null, alvos, false) })),
+    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoForaDoGolpe(vez, tecnica, alvos) })),
     ...vez.itens.map((item) => ({ tecnica: item.tecnica, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDoItem(item, alvos) })),
   ]
   for (const { tecnica, pedidoCom } of candidatas) {
@@ -1327,7 +1339,7 @@ function revives(vez: VezDoRobo): PedidoDeAcao[] {
     if (!utilizavel(tecnica, personagem, sistema) || !temReviver(tecnica.cartao)) continue
     // L6 (LAD): o Erguer (o reviver com o "Luta por quem pôs") vai no inimigo caído; o reviver de sempre, no aliado.
     const caido = seloQueEncanta(vez, tecnica.cartao) ? vez.caidosInimigos[0] : vez.caidos[0]
-    if (caido !== undefined) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: caido.vaga.tokenId, dano: null }], false))
+    if (caido !== undefined) lista.push(pedidoForaDoGolpe(vez, tecnica, [{ tokenId: caido.vaga.tokenId, dano: null }]))
   }
   const caido = vez.caidos[0]
   if (caido === undefined) return lista
@@ -1515,7 +1527,7 @@ function ajudas(vez: VezDoRobo, haGolpe: boolean): PedidoDeAcao[] {
   // de Guerra) como o Buff, depois das técnicas.
   const candidatas = [
     // L9 (ROB): a Esperta lê o papel pelas peças (`papelDaTecnica` com a estratégia).
-    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, papel: papelDaTecnica(tecnica, vez.opcoes.estrategia === 'esperta'), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDaTecnica(tecnica, sistema, null, alvos, false) })),
+    ...tecnicasDeApoio(vez).map((tecnica) => ({ tecnica, papel: papelDaTecnica(tecnica, vez.opcoes.estrategia === 'esperta'), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoForaDoGolpe(vez, tecnica, alvos) })),
     ...vez.itens.map((item) => ({ tecnica: item.tecnica, papel: papelDoItem(item.tecnica, sistema), pedidoCom: (alvos: readonly PedidoDeAlvo[]) => pedidoDoItem(item, alvos) })),
   ]
   for (const { tecnica, papel, pedidoCom } of candidatas) {
@@ -1561,7 +1573,7 @@ function dissipares(vez: VezDoRobo): PedidoDeAcao[] {
     const comoAlvo = vez.inimigos.map((lutador) => ({ lutador, saem: positivasQueSaem(lutador), bate: golpeMaisForteDaFicha(lutador.copia) })).filter((visto) => visto.saem > 0)
     const alvo = comoAlvo.sort((a, b) => b.saem - a.saem || b.bate - a.bate)[0]?.lutador
     if (alvo === undefined) continue
-    const pedido = debuffNoMapa(vez, tecnica, alvo, (alvos) => pedidoDaTecnica(tecnica, sistema, null, alvos, false))
+    const pedido = debuffNoMapa(vez, tecnica, alvo, (alvos) => pedidoForaDoGolpe(vez, tecnica, alvos))
     if (pedido !== null) lista.push(pedido)
   }
   return lista
@@ -1606,7 +1618,7 @@ function comandos(vez: VezDoRobo): PedidoDeAcao[] {
     const fora = pecasDoCartao(tecnica.cartao)?.efeitos.find((efeito) => efeito.tipo === 'foraDaVez')
     if (fora === undefined || fora.tipo !== 'foraDaVez') continue
     const alvo = fora.de === 'alvo' ? colega : eu
-    if (alvo !== undefined) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvo.vaga.tokenId, dano: null }], false))
+    if (alvo !== undefined) lista.push(pedidoForaDoGolpe(vez, tecnica, [{ tokenId: alvo.vaga.tokenId, dano: null }]))
   }
   return lista
 }
@@ -1713,7 +1725,7 @@ function pedidosQueLiberam(vez: VezDoRobo, liberacao: Liberacao): PedidoDeAcao[]
     const pesa = custaOGolpe(tecnica.acao)
     if (pesa && !preparo) continue
     if (liberacao.tipo === 'acumulador' ? !ehATecnica(tecnica.cartao, liberacao.tecnica) : !poeACondicaoQueDura(pecas, liberacao.nome, pesa)) continue
-    lista.push(pedidoDaTecnica(tecnica, vez.sistema, null, [{ tokenId: vez.carta.tokenId, dano: null }], false))
+    lista.push(pedidoForaDoGolpe(vez, tecnica, [{ tokenId: vez.carta.tokenId, dano: null }]))
   }
   return lista
 }
@@ -1735,7 +1747,7 @@ function gastoEmSiQuePrepara(vez: VezDoRobo, liberacao: Extract<Liberacao, { tip
     return (preparo || !custaOGolpe(tecnica.acao)) && gasta(tecnica)
   })
   const [maisBarata] = [...emSi].sort((a, b) => spDaTecnicaDoRobo(a) - spDaTecnicaDoRobo(b))
-  return maisBarata === undefined ? [] : [pedidoDaTecnica(maisBarata, vez.sistema, null, [{ tokenId: vez.carta.tokenId, dano: null }], false)]
+  return maisBarata === undefined ? [] : [pedidoForaDoGolpe(vez, maisBarata, [{ tokenId: vez.carta.tokenId, dano: null }])]
 }
 
 /** L9 (ROB): as peças põem a condição `nome`; `pesa` = a técnica custa o golpe, e então a condição tem de durar 2 turnos ou mais. */
@@ -2081,7 +2093,7 @@ function saltoDaVez(vez: VezDoRobo, alvo: Lutador, emOrdemDeQualquerCasa: readon
     const colada = metal.length === 0 ? null : casaDoSalto(mapa, carta.tokenId, de, doAlvo, teto, coladaNoMetal)
     if (colada !== null && (escolhida === null || colada.col !== escolhida.col || colada.row !== escolhida.row)) casas.push(colada)
     if (casas.length > 0) {
-      const pedido = pedidoDaTecnica(tecnica, sistema, null, [], false)
+      const pedido = pedidoForaDoGolpe(vez, tecnica, [])
       return casas.map((casa) => comOnde(pedido, { ponto: casa }))
     }
   }
@@ -2127,7 +2139,7 @@ function terrenos(vez: VezDoRobo): PedidoDeAcao[] {
       (jeito !== 'troca' || distanciaEntreFichas(de, aliado.ficha) <= casas) && (alcance === null || alcance.forma.tipo === 'si' || alcancaOAlvo(alcance.forma, de, aliado, mapa.alcance))
     const aliados = noTerreno(mapa, jeito === 'resgate' ? [...vez.caidos, ...vez.aliados] : vez.aliados)
     const alvoId = jeito === 'troca' ? quemTrocar(eu, aliados, inimigos, alcanca) : quemResgatar(eu, aliados, inimigos, alcanca)
-    if (alvoId !== null) lista.push(pedidoDaTecnica(tecnica, sistema, null, [{ tokenId: alvoId, dano: null }], false))
+    if (alvoId !== null) lista.push(pedidoForaDoGolpe(vez, tecnica, [{ tokenId: alvoId, dano: null }]))
   }
   return lista
 }
@@ -2158,7 +2170,7 @@ function muralhaDaVez(vez: VezDoRobo, mapa: MapaDaVista, tecnica: TecnicaDoRobo,
   const curtos = noTerreno(mapa, vez.inimigos.filter((inimigo) => alcanceMaiorDaFicha(inimigo.copia) <= ALCANCE_CURTO))
   const [maisPerto] = [...curtos].sort((a, b) => distanciaEntreFichas(de, a.ficha) - distanciaEntreFichas(de, b.ficha))
   const lado = maisPerto === undefined ? null : ladoDaMuralha(forma, de, maisPerto.ficha, (casa) => !mapa.ocupada(casa, carta.tokenId), mapa.alcance)
-  return lado === null ? null : comOnde(pedidoDaTecnica(tecnica, vez.sistema, null, [], false), { direcao: lado })
+  return lado === null ? null : comOnde(pedidoForaDoGolpe(vez, tecnica, []), { direcao: lado })
 }
 
 /** B10: a casa livre colada em `eu` mais perto de `de` (onde quem vem de `de` para ao chegar); `null` = nenhuma livre. */

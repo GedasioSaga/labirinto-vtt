@@ -7,7 +7,7 @@ import type { ComoMarca } from '../batalha/marca'
 import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import type { MantidaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
+import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
@@ -518,6 +518,16 @@ export const COBERTURA_DA_RESPOSTA_DA_TABELA = {
   soma: pelaOpcao('estrategia'),
   dano: SEMPRE,
 } satisfies Record<keyof Pick<MudancaDaResposta, 'soma' | 'dano'>, Cobertura>
+
+/**
+ * B10h ("Ficou da B10f" (g)): a técnica da tabela à mão FORA do golpe (cura, apoio, Debuff, terreno, preparo). Antes só o
+ * golpe mandava as respostas; a Bênção da Aira ("Quantos turnos?", "Qual físico?") ia sem elas e o host punha o selo das
+ * respostas sem turnos e sem o bônus. Agora toda chamada fora do golpe vai com as padrão menos a vetada (`pedidoForaDoGolpe`
+ * em robo.ts), nas duas estratégias. O caso: `lib/treino/roboDaTabelaAMao.b10h.test.ts`.
+ */
+export const COBERTURA_DA_TABELA_FORA_DO_GOLPE = {
+  seloDasRespostas: SEMPRE,
+} satisfies Record<keyof Pick<MecanicaAMao, 'seloDasRespostas'>, Cobertura>
 
 /**
  * L10b do laboratório (FRM; "Ficou da L10b" (1), feita na L10e): as partes novas da Transformação. O robô liga a forma pela
@@ -1214,6 +1224,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   criticoDaMarca: COBERTURA_DO_CRITICO_DA_MARCA,
   resposta: COBERTURA_DA_RESPOSTA,
   respostaDaTabela: COBERTURA_DA_RESPOSTA_DA_TABELA,
+  tabelaForaDoGolpe: COBERTURA_DA_TABELA_FORA_DO_GOLPE,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
