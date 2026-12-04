@@ -1693,6 +1693,13 @@ pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
   exemplo `lib/itens/modelo.ts`) e depois pôr a conversão nas entradas da guarda. Até lá, a prova é a lista de módulos do
   bundle (`--dry-run`), como acima. (c) A fumaça só roda com o `wrangler dev`: o deploy segue para a próxima versão,
   quando o dono pedir.
+  (d) (achado da L5j do laboratório, 03/12, `bd77fb8fb`; dois donos no mesmo commit) o motivo dos requisitos da técnica
+  NA REAÇÃO no duelo do site: o host passa `requisitos: motivoDoPortao(portaoDaReacao(…))` a `motivoDaReacaoComTecnica`
+  (`stores/batalha/golpe.ts`, `reagirComTecnicaNaCena`) e o duelo não tem a mesa (posições, aliados) para montar o
+  portão, então a recusa por requisito sai sem texto. Recorte: a trilha LAB cria `motivoDoReagir(sceneKey, autor,
+  pedido)` na store, como o `motivoDoAgir`, com o motivo de cada `return false` de `reagirComTecnicaNaCena`; esta trilha
+  troca o espelho de `textoDaReacaoRecusada` (`lib/treino/duelo.ts`: selos e saída tirada, feito na L5j) pela leitura
+  dele, e 1 caso de duelo com técnica de reação com requisito que falta, visto vermelho. Linha 20b (d) da fila.
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
