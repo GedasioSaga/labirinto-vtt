@@ -1796,7 +1796,7 @@ pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
   troca o espelho de `textoDaReacaoRecusada` (`lib/treino/duelo.ts`: selos e saída tirada, feito na L5j) pela leitura
   dele, e 1 caso de duelo com técnica de reação com requisito que falta, visto vermelho. Linha 20b (d) da fila.
 
-#### W1b-conta-do-lado-de-agora: FEITA EM PARTE (04/12; bloco 14, trilha Balanceador; não publicada, sem deploy; `db65d3db3`)
+#### W1b-conta-do-lado-de-agora: FEITA EM PARTE (04/12; bloco 14, trilha Balanceador; não publicada, sem deploy; `db65d3db3`, `714ad31cf`)
 
 O "Ficou da W1", item a item. (a) feito; (b), (c) e (d) não são desta trilha sozinha e foram para a linha nova 20d (W1c)
 da fila do laboratório, com o recorte abaixo.
@@ -1817,6 +1817,15 @@ da fila do laboratório, com o recorte abaixo.
   'treino_tok_b1' not to be 'treino_tok_b1'" (:171:93, a vez parava na Rosa). Depois: 4 passed. Vizinhos (duelo, bordas,
   segurança, l6d, luta, fimDaLuta, arbitroDaLuta, marcaNoTreino, opcoesDoRobo, roboDoControle e o guarda
   `lutaAutomatica.igual`), com o W1b: 12 arquivos, 105 passed; nenhum hash do guarda mudou (a luta automática não passa pelo `podeJogar`).
+- **A tela do site (achado nesta etapa, `714ad31cf`):** só a regra não bastava. A vista da Bia já dizia que a vez da Rosa
+  encantada não é dela (`comandadaPeloMestre`), e a da Ana não tinha o token: ninguém via "sua vez", e o duelo parava ali
+  pela tela. Agora `vistaDoDuelo.ts` (`vagasDoLado`) e `vistaDaLuta.ts` (`minhas`) acrescentam a vaga que uma ficha do
+  lado ou da conta comanda (`vagaQueComanda`; o `contaQueComanda` foi para `fimDaLuta.ts`, e a jogada, o robô e a vista
+  leem dali). O dono de sempre segue vendo a ficha como dele, sem a vez. 2 casos a mais em `duelo.w1b.test.ts` (vista do
+  duelo e da luta v4), vistos vermelhos: "AssertionError: expected [ false, false ] to deeply equal [ true, false ]"
+  (:183:148 e :190:86). Depois: 6 passed; `vistaDoDuelo.test`, `luta.test`, `fimDaLuta.test`, `l6d` e as telas do site
+  (`lobby-site/telas/luta` e `treino`, 38 passed) verdes. Não houve jornada só de cliques no site (pede o Worker e o site
+  juntos; está na 20d (e)).
 - **Fumaça `erguer`** (`lobby/nuvem/fumaca.mjs`): sem o bando, o Zoro tenta passar a vez do Recruta erguido primeiro e
   depois a Nami, sobre o mesmo `seq`; confere "o Zoro recebe naoEDaConta, a Nami a passa". No Worker de antes, a W1
   imprimiu "a Nami: naoEDaConta" (o Zoro jogava), que é o vermelho deste conferir; não reconstruí o Worker de antes.
@@ -1826,7 +1835,9 @@ da fila do laboratório, com o recorte abaixo.
   ("ERGUER OK"; "sem o bando: a vez própria do Recruta erguido é jogada por a Nami (quem ergueu) (o Zoro: naoEDaConta)");
   `bordas` exit 0 ("BORDAS OK"); `encanto` exit 0 (o Zoro com o Encantado, vitória da Nami no seq 1); `luta` exit 0
   ("LUTA OK", 27 jogadas aceitas, maior frame 777 bytes, maior `luta.estado` 10838 bytes). Worker derrubado e o bundle
-  apagado.
+  apagado. **De novo com a vista (`714ad31cf`, bundle 2650,05 KiB, 0 `@tauri-apps`, 0 "Reloading"):** as seis exit 0
+  ("TUDO OK", "DUELO OK", "ERGUER OK" com "o Zoro: naoEDaConta", "BORDAS OK", o `encanto` com a vitória da Nami no seq 1,
+  "LUTA OK" com 24 jogadas aceitas e maior `luta.estado` 10768 bytes). A 8787 seguiu de pé.
 - `tsc --noEmit -p .` (client) e `-p lobby/nuvem/tsconfig.json`, depois do último conserto, com
   `NODE_OPTIONS=--max-old-space-size=8192`: os dois exit 0, saída vazia.
 - **Ficou da W1b (nada cortado; linha 20d (W1c) da fila do laboratório):** (b) o tipo `ItemDoCatalogo` num módulo puro e a
@@ -1838,7 +1849,10 @@ da fila do laboratório, com o recorte abaixo.
   `stores/batalha/golpe.ts` (o recorte da "Ficou da W1" (d), sem mudança; `rg motivoDoReagir client/src` dá 0 hoje);
   depois esta trilha troca o espelho de `textoDaReacaoRecusada` pela leitura dele, com 1 caso de duelo visto vermelho.
   (e) Não visto: o erguido no mapa da aventura (print, L6h (e) do laboratório, trilha LAB) e a reação do erguido pela
-  fumaça (só o teste a confere).
+  fumaça (só o teste a confere). E a jornada só de cliques no site (`lobby-site`, a `ArenaDaLuta`/`LutaNaArena`, com o
+  Worker local): a Ana encanta a Rosa da Bia e, na vez da Rosa, o "Passar" e as técnicas aparecem na tela da Ana e não
+  na da Bia; conferir também que frase a tela da Bia mostra nessa vez (a vista diz que a vez é "do mestre", e no site
+  não há mestre). Dono: trilha Balanceador, `programador-frontend`, na 20d.
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
