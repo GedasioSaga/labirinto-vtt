@@ -6,7 +6,7 @@ Como achei a versão de cada commit: as tags `v0.6.18` a `v0.6.21` só existem n
 
 Como ler a coluna Situação: **Feita** = o "Pronto quando" da fase foi cumprido (se sobrou algo pequeno, vem entre parênteses). **Em parte** = entrou, mas o plano deixa itens abertos com dono. **Aberta** = nenhum commit.
 
-Contagem (refeita na L6i, 03/12, pela coluna Situação: a 12h feita): 61 linhas na fila. **32 Feitas, 24 Em parte, 5 Abertas** (14d, 15e, 19c, 20a, 20b).
+Contagem (refeita na B10f, 03/12, pela coluna Situação: a 20a em parte e a 20c nova): 62 linhas na fila. **32 Feitas, 25 Em parte, 5 Abertas** (14d, 15e, 19c, 20b, 20c).
 
 ## Tabela, na ordem da fila
 
@@ -71,7 +71,8 @@ Contagem (refeita na L6i, 03/12, pela coluna Situação: a 12h feita): 61 linhas
 | 19b. L10e | O crítico da Marca visto no editor e numa luta, as balas como preço da resposta, e as sobras da forma do gatilho. | Em parte (03/12: a resposta da Pergunta que custa balas, o dano da área da forma que tira o Confuso e avisa quem cai na hora, e o robô com a forma ligada pelo gatilho; o crítico no navegador e o print do Judge na 19c) | não saiu | 4c19a7924, b5460d691, 94e2a5957 |
 | 19c. L10f | O selo no alvo mostra o crítico que a técnica ajustou, a jornada só de cliques do crítico da Marca, e o print de uma luta no mapa com o Judge longe das fichas. | Aberta | não saiu | nenhum |
 | 20. B10 e L11 Fechamento | O verificador confere item a item contra o que você pediu em 29/11, a suíte inteira roda com dono para cada vermelho, e app, Worker e site saem juntos. | Em parte (F2, a suíte inteira com dono, feita em 02/12; F3, o fechamento do bloco 12, feita em 03/12: suíte, jornadas e guarda, com as sobras de tela e de itens com dono; falta a próxima publicação, só quando você pedir) | 0.6.22 (F2) | 231a28261, 9017dfe0b, b9c743862, 4207f5dbb, db68ee606 |
-| 20a. B10f | Sobras do robô da B10e (trilha Balanceador): o Escudo lido como o motor guarda, a resposta de mais dano na técnica à mão, o empate do salto pela ordem do motor, a jornada da linha "escolhe" e da Simples, e as sobras da B9b. | Aberta | não saiu | nenhum |
+| 20a. B10f | Sobras do robô da B10e (trilha Balanceador): o Escudo lido como o motor guarda, a resposta de mais dano na técnica à mão, o empate do salto pela ordem do motor, a jornada da linha "escolhe" e da Simples, e as sobras da B9b. | Em parte (03/12: o robô lê o Escudo que a Barreira põe acima do máximo, manda a resposta da técnica da tabela à mão, o fogo do Siegfried soma os +10, e no empate do salto segue a ordem do motor; o resto na 20c) | não saiu | 60bbeb069 |
+| 20c. B10g | O resto das sobras do robô (trilha Balanceador): o robô atirar a técnica com a bala e pagar a resposta em balas (arma de pente), a jornada do "O que ficou de fora", as sobras da B9b e da B10, a técnica de apoio que gasta SP, a resposta que troca a fórmula (o fogo do Vagn) e as respostas fora do golpe. | Aberta | não saiu | nenhum |
 | 20b. W1b | Sobras da W1 (trilha Balanceador): a vez do erguido no duelo do site na conta do lado de agora, o tipo do item num módulo puro (trilha Itens), o deploy do Worker quando você pedir, e o motivo dos requisitos na reação do duelo (achado da L5j). | Aberta | não saiu | nenhum |
 
 ## (a) O que ainda está ABERTO na fila, em ordem
@@ -87,8 +88,9 @@ Refeita na L8e (03/12, 13h35) e conferida de novo na L8f (03/12), lida da fila (
 7. **17, B9 (o resto da B9b).** Resposta de mais dano, formas completas, acumulador no abate, o "Só se" no dano esperado: no plano do balanceador, com dono.
 8. **19b, L10e.** O crítico da Marca no editor e numa luta (jornada), as balas como preço da resposta, as sobras da forma ligada pelo gatilho e o print do Judge no mapa.
 9. **20, B10 e L11.** O fechamento do bloco 12 (suíte e auditor) e a próxima publicação, só quando você pedir.
-10. **20a, B10f (trilha Balanceador).** As sobras do robô da B10e (lista no plano do balanceador, "Ficou da B10e").
+10. ~~20a, B10f~~ **Em parte na B10f (03/12, `60bbeb069`): o Escudo como o motor, a resposta da tabela à mão e o empate do salto.** O resto foi para a 20c.
 11. **20b, W1b (trilha Balanceador).** A vez do erguido no duelo do site na conta do lado de agora, o tipo do item num módulo puro, o deploy do Worker quando você pedir e (d) o motivo dos requisitos na reação do duelo (plano do balanceador, "Ficou da W1").
+12. **20c, B10g (trilha Balanceador).** O que sobrou da B10f, a arma de pente primeiro (lista no plano do balanceador, "Ficou da B10f").
 
 Fechadas desde a versão anterior deste resumo (01/12, 15h51): 12e (a L6 fecha), 15a, 15b, 15c, 16, 18; em parte: 11g, 11h, 12f, 14b, 17 (B9a), 19 (L10, L10b, L10c).
 
