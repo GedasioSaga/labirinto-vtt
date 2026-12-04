@@ -19,7 +19,7 @@ import { chaveDaCondicao } from '../condicoes/modelo'
 import { normalizar } from './formula'
 import { CAMPO_DO_CUSTO, tecnicasDe } from './leituraDaFicha'
 import type { Reversao } from './registro'
-import { pecasDoCartao } from './mecanica/leitura'
+import { cartaoMontado, pecasDoCartao } from './mecanica/leitura'
 import { atributoNoMotor, nomeDoAtributoDaPeca } from './mecanica/pecas'
 import { marcaDoCartao, type MarcaAMao } from './mecanicasAMao'
 import { comSeloNovo, criarSelo, ondeNaVez, pegaOSelo } from './selos'
@@ -144,7 +144,9 @@ export function lerMarca(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & Part
   }
   const texto = textoDoCartao(cartao)
   if (!/\bmarca\b/.test(texto)) return null
-  if (!passiva) return { tipo: 'aoAcertar' }
+  // L10f: a técnica montada vale pela peça, não pela frase gerada ("a marca sai com esse golpe" do Marcado): pela palavra,
+  // o golpe mandava a marca de antes e o selo da peça (com o "Ajustar só nesta habilidade") não ia.
+  if (!passiva) return cartaoMontado(cartao) ? null : { tipo: 'aoAcertar' }
   const custo = normalizar(cartao.campos[CAMPO_DO_CUSTO] ?? '')
   const teste = testeDoTexto(custo, sistema) ?? testeDoTexto(texto, sistema)
   const sp = spDoTexto(custo)
