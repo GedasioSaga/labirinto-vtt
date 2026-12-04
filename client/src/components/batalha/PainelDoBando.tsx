@@ -80,7 +80,7 @@ export function PainelDoBando({ nome, cor, membros, onAgir, onEncerrar, onDarDan
   const [golpeChave, setGolpeChave] = useState<string | null>(valido?.chave ?? null)
   const golpe = quem?.golpes.find((candidato) => candidato.chave === golpeChave && candidato.motivo === null) ?? valido
   const [aviso, setAviso] = useState<string | null>(null)
-  const estilo = cor === null ? undefined : ({ '--lado': cor } as CSSProperties)
+  const estilo = cor === null ? undefined : ({ '--lado': cor } as CSSProperties) // cast: o CSSProperties do React não tipa custom property, e o React repassa '--lado' ao style; o pior caso é a cor do lado não pintar (na tela do jogador `cor` é sempre null)
   // Invocação (pedido de 01/11): o lobo apontado em "Quem age" (o mouse ou o foco) acende no mapa; sem apontar, o escolhido.
   const [apontado, setApontado] = useState<string | null>(null)
   const destaque = apontado ?? quem?.tokenId ?? null
