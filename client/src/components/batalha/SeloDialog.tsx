@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
-import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, type NaturezaDoSelo, type SeloPedido } from '../../lib/batalha/combate'
+import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, type NaturezaDoSelo, type RegrasDoSelo, type SeloPedido } from '../../lib/batalha/combate'
 import { ehNomeDeSelo, naturezaDosMods, textoDoSelo, type AlvoDeMod } from '../../lib/batalha/selos'
-import { prazoCurto } from '../../lib/condicoes/frasesDaCondicao'
+import { prazoCurto, textoDoCriticoDoSelo } from '../../lib/condicoes/frasesDaCondicao'
 import { lerInteiro } from './dadosDoMenu'
 // Só o app abre esta janela: registra as criadas da pasta nos seletores (o site não a carrega).
 import './editor/pecas/condicoesDoApp'
@@ -30,6 +30,11 @@ export interface SeloDialogProps {
   quem: string
   /** O selo a editar (com os mods); `null` = pôr um novo. */
   selo: SeloPedido | null
+  /**
+   * L10f (CRI): as regras do PRÓPRIO selo a editar (`regrasDoSelo`), para a linha "Neste selo: …" com o crítico que o
+   * "Ajustar só nesta habilidade" da técnica deixou. Ausente ou `null` = sem a linha (o selo novo, o "só o nome").
+   */
+  regras?: Pick<RegrasDoSelo, 'marcaCritico' | 'atacaCom'> | null
   /** As opções das linhas de modificador (`alvosDeMod(sistema)`). */
   alvosDeMod: readonly AlvoDeMod[]
   /** Ao editar um selo posto por técnica: a cor do Tipo, que não muda com as linhas. Ausente = a cor segue o sinal das linhas. */
@@ -46,7 +51,7 @@ const TURNOS_PADRAO = '1'
 /** O nome da cor na prévia (o leitor de tela não vê a cor). */
 const NOME_DA_NATUREZA: Record<NaturezaDoSelo, string> = { buff: 'buff, verde', debuff: 'debuff, roxo', passiva: 'passiva, dourado', condicao: 'condição, a cor de sempre' }
 
-export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTirar, onFechar }: SeloDialogProps) {
+export function SeloDialog({ quem, selo, regras = null, alvosDeMod, corFixa, onConfirmar, onTirar, onFechar }: SeloDialogProps) {
   const idBase = useId()
   const [nome, setNome] = useState(selo?.nome ?? '')
   const [ateTirar, setAteTirar] = useState(selo !== null && selo.turnos === null)
@@ -60,6 +65,8 @@ export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTir
   const naLista = catalogo.opcoes.find((opcao) => opcao.nome === limpo)
   const condicao = limpo === '' ? null : condicaoDoSeletor(catalogo, limpo)
   const frase = condicao === null ? null : (catalogo.opcoes.find((opcao) => opcao.condicao.id === condicao.id)?.frase ?? '')
+  /** L10f: o crítico do próprio selo; só com o nome de antes (outro nome é outra condição: a regra congelada sai, `seloEditado`). */
+  const criticoDoSelo = selo !== null && limpo === selo.nome ? textoDoCriticoDoSelo(regras) : ''
   /** D6: escolher a condição traz o prazo dela; os turnos ainda mudam à mão. */
   const escolher = (opcao: OpcaoDeCondicao) => {
     setErro(null)
@@ -156,6 +163,7 @@ export function SeloDialog({ quem, selo, alvosDeMod, corFixa, onConfirmar, onTir
               : 'Nome fora do catálogo: o selo só marca a carta.'
             : `${naLista === undefined ? `Vale como ${condicao.nome}: ` : ''}${frase === null || frase === '' ? 'sem peça, o mestre narra' : frase}. O prazo dela: ${prazoCurto(condicao.montada.prazo)}.`}
         </p>
+        {criticoDoSelo !== '' && <p className="bt-selo-form__conta" data-neste-selo="">{`Neste selo: ${criticoDoSelo}.`}</p>}
         <label className="bt-form__linha" htmlFor={`${idBase}-nome`}>
           <span>Nome</span>
           <span className="bt-selo-form__campo">

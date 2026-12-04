@@ -20,7 +20,7 @@ import { acoesDaCarta, sugestaoParaNpc } from '../../lib/batalha/golpe'
 import { motivoDaInvocacao, quantosNoCampo } from '../../lib/batalha/invocacao'
 import { fichasComAsMochilasDosBonecos } from '../../lib/batalha/municaoDaFicha'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
-import { lembreteDoSelo, motivoDoBloqueio, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
+import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
 import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante, soOMestreReage } from '../../lib/batalha/mecanicasAMao'
 import { avisoDasReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
@@ -971,6 +971,7 @@ export function DialogoDoMestreNaCena({ sceneKey, dialogo, onFechar }: { sceneKe
       <SeloDialog
         quem={nomeDaFicha(mesa, tokenId)}
         selo={selo === null ? null : { nome: selo.nome, turnos: selo.turnos, ...(selo.mods === undefined ? {} : { mods: selo.mods }) }}
+        regras={selo === null ? null : regrasDoSelo(selo)}
         alvosDeMod={alvosDeMod(mesa.sistema)}
         corFixa={selo?.cartaoId === undefined ? undefined : (selo.natureza ?? 'condicao')}
         onConfirmar={(pedido) => (seloId === null ? pedidos.porSelo(tokenId, pedido) : pedidos.editarSelo(seloId, pedido))}

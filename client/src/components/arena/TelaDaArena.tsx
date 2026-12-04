@@ -8,6 +8,7 @@ import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { CENA_DA_ARENA, type ContaDoPlacar, type SessaoDaArena } from '../../lib/arena/tipos'
 import type { FormaPendente, SeloDaBatalha, ZonaDaBatalha } from '../../lib/batalha/combate'
+import { regrasDoSelo } from '../../lib/batalha/condicoes'
 import { contadorNoMenu } from '../../lib/batalha/contadorNoMenu'
 import type { Equipe } from '../../lib/batalha/equipes'
 import { recursoDoEscudo } from '../../lib/batalha/leituraDaFicha'
@@ -259,6 +260,7 @@ function DialogoNaArena({ dialogo, cena, sessao, mesa, sistema, onFechar }: Dial
       <SeloDialog
         quem={nomeDoToken(sessao, tokenId)}
         selo={selo === null ? null : { nome: selo.nome, turnos: selo.turnos, ...(selo.mods === undefined ? {} : { mods: selo.mods }) }}
+        regras={selo === null ? null : regrasDoSelo(selo)}
         alvosDeMod={alvosDeMod(sistema)}
         corFixa={selo?.cartaoId === undefined ? undefined : (selo.natureza ?? 'condicao')}
         onConfirmar={(pedido) => (seloId === null ? PEDIDOS.porSelo(tokenId, pedido) : PEDIDOS.editarSelo(seloId, pedido))}

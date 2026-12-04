@@ -335,6 +335,16 @@ export function textoDoCritico(critico: CriticoDaPecaDaCondicao): string {
   return faixa !== '' && vezes !== '' ? `${faixa}, e ${vezes}` : faixa + vezes
 }
 
+/**
+ * L10f (CRI no `SeloDialog`): o crítico que as regras do PRÓPRIO selo trazem (a Marca e cada Ataca com, como o "Ajustar só
+ * nesta habilidade" da técnica os deixou), pelo `textoDoCritico`; as frases iguais entram uma vez. Sem crítico = vazio.
+ */
+export function textoDoCriticoDoSelo(regras: Pick<RegrasDoSelo, 'marcaCritico' | 'atacaCom'> | null): string {
+  if (regras === null) return ''
+  const textos = [regras.marcaCritico, ...(regras.atacaCom ?? [])].flatMap((critico) => (critico === undefined ? [] : [textoDoCritico(critico)]))
+  return [...new Set(textos.filter((texto) => texto !== ''))].join('; ')
+}
+
 /** L6 (ACO): "+1 Simples, −1 Bônus" (as linhas ligadas, com o sinal); nenhuma = vazio. */
 export function textoDasAcoes(acoes: Readonly<Partial<Record<AcaoDaVezDaCondicao, number>>>): string {
   return ACOES_DA_VEZ_DA_CONDICAO.flatMap((acao) => {
