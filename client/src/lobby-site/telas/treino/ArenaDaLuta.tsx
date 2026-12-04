@@ -12,6 +12,7 @@ import type { EstadoParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { marcaRoladaFora, marcaSemCusto } from '../../../lib/treino/duelo'
+import { vagaQueComanda } from '../../../lib/treino/fimDaLuta'
 import type { LadoDaLuta, VagaDaLuta } from '../../../lib/treino/mesaEmMemoria'
 import { vidasDaCena } from '../../../lib/vidaDaFicha'
 import { useDoSite, useSistemaDoLobby } from '../contexto'
@@ -146,7 +147,9 @@ export function ArenaDaLuta({ titulo, icone, fio, vista, meuLado, ehMinha, grade
 
   const acabou = fio.fim !== null
   const fichas = useMemo(() => fichasDaLuta(fio, demo), [fio, demo])
-  const meus = useMemo(() => copiasDoLado(fio, ehMinha ?? ((vaga) => vaga.lado === meuLado)), [fio, meuLado, ehMinha])
+  // W1c (e): as fichas do lado e as que o lado joga agora (o encantado ou erguido por ele, `vagaQueComanda`): sem a cópia
+  // da ficha encantada, quem encantou via a vez dela sem vida nem técnicas. A dona segue com a ficha dela na faixa.
+  const meus = useMemo(() => copiasDoLado(fio, ehMinha ?? ((vaga) => vaga.lado === meuLado || vagaQueComanda(fio.lutadores.vagas, fio.turnos, vaga).lado === meuLado)), [fio, meuLado, ehMinha])
   // A ficha é pública no site (`faixaComFichaPublica`): a mira da cura sabe quem está ferido também no outro lado.
   const vidaPublica = useMemo(() => {
     const vidas = vidasDaCena(fichas, fio.lutadores.personagens, sistema)

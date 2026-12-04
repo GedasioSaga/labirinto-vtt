@@ -4,6 +4,7 @@ import { cartaDaVez } from '../../../lib/batalha/turnos'
 import type { MembroProjetado } from '../../../lib/nuvem/tipos'
 import { VOLTA_DO_AUSENTE_MS, type DueloNoFio, type JogadaDoDuelo } from '../../../lib/treino/duelo'
 import type { ConviteDoDuelo } from '../../../lib/treino/dueloDoLobby'
+import { vagaQueComanda } from '../../../lib/treino/fimDaLuta'
 import { VAGAS_POR_LADO_MAX, type LadoDoTreino } from '../../../lib/treino/mesaEmMemoria'
 import type { DueloRecebido } from '../../../lib/treino/vistaDoDuelo'
 import type { EstadoDoDuelo, RecusaDoDuelo } from '../../dados/dueloDaCampanha'
@@ -17,7 +18,7 @@ import { ArenaDaLuta, type JogadasDaLuta } from './ArenaDaLuta'
 import type { RespostaDoAndar } from './grade/GradeDaArena'
 import { fichasDoPedido, lembrarMontagemDoDuelo, MontagemDoDuelo, montagemInicialDoDuelo, useMontagemNoServidor } from './montagem/MontagemDoDuelo'
 import type { PecaNaGrade } from './montagem/regrasDaMontagem'
-import { nomeDaVez, oQueEsperaDeMim } from './quemJoga'
+import { nomeDaVez, oQueEsperaDeMim, vezJogadaPeloOutro } from './quemJoga'
 import { contar, relogioDaVolta, textoDaRecusa, textoDoConviteFechado, textoDoFim, tomDoFim } from './textosDoTreino'
 
 /**
@@ -215,6 +216,7 @@ function DueloNaArena({ duelo, meuLado, conectado, ocupado, recusa, onFechar }: 
 
   const vezDoToken = cartaDaVez(duelo.turnos)?.tokenId
   const espera = oQueEsperaDeMim(duelo, meuLado)
+  const jogadaPeloOutro = fim === null ? vezJogadaPeloOutro(duelo, meuLado) : null
 
   return (
     <ArenaDaLuta
@@ -224,7 +226,8 @@ function DueloNaArena({ duelo, meuLado, conectado, ocupado, recusa, onFechar }: 
       vista={duelo.vista}
       meuLado={meuLado}
       jogadas={jogadas}
-      podeAndar={(vaga, emPe) => soLeitura === null && vaga.lado === meuLado && emPe && conectado && !ocupado && vaga.tokenId === vezDoToken}
+      // W1c (e): anda quem joga a ficha agora (o encantado ou erguido é do lado de quem o pôs, a regra do `podeJogar`).
+      podeAndar={(vaga, emPe) => soLeitura === null && vagaQueComanda(duelo.lutadores.vagas, duelo.turnos, vaga).lado === meuLado && emPe && conectado && !ocupado && vaga.tokenId === vezDoToken}
       onAndar={andar}
       detalhes={<span>{fim === null ? 'Sem relógio' : 'Acabou'}</span>}
       aviso={
@@ -238,6 +241,11 @@ function DueloNaArena({ duelo, meuLado, conectado, ocupado, recusa, onFechar }: 
           <p className="lo-ar-aviso" role="status">
             <span className="lo-ar-aviso__ponto" aria-hidden="true" />
             {outro.nome} caiu da conexão: <span className="lo-ar-aviso__relogio">{relogioDaVolta(outro.ausenteDesde + VOLTA_DO_AUSENTE_MS - agora)}</span> para voltar.
+          </p>
+        ) : jogadaPeloOutro !== null ? (
+          <p className="lo-ar-aviso" role="status">
+            <span className="lo-ar-aviso__ponto" aria-hidden="true" />
+            {jogadaPeloOutro}
           </p>
         ) : undefined
       }

@@ -180,13 +180,15 @@ describe('W1b (a): a tela do site dá a vez do encantado a quem o encantou', () 
   it('duelo do site: na vez da Rosa encantada, a vista da Ana diz "sua vez" e a da Bia não', () => {
     const inicio = dueloDaAnaEDaBia()
     const duelo = passarAte(noDuelo, rosaEncantada(noDuelo, inicio), tokenDe(inicio, rosa.ficha))
-    expect([dueloParaOLado(duelo, 'a', SISTEMA_DO_LABORATORIO).vista.minhaVez, dueloParaOLado(duelo, 'b', SISTEMA_DO_LABORATORIO).vista.minhaVez]).toEqual([true, false])
+    const daBia = dueloParaOLado(duelo, 'b', SISTEMA_DO_LABORATORIO).vista
+    // W1c (e): no site não há mestre: a vista da Bia não diz que "o mestre comanda" (a tela dela diz quem joga).
+    expect([dueloParaOLado(duelo, 'a', SISTEMA_DO_LABORATORIO).vista.minhaVez, daBia.minhaVez, daBia.vezDoMestre]).toEqual([true, false, undefined])
   })
 
   it('luta v4: na vez da Rosa encantada, a vista da conta da Ana diz "sua vez" e a da Bia não', () => {
     const inicio = lutaDaAnaEDaBia()
     const luta = passarAte(naLuta, rosaEncantada(naLuta, inicio), tokenDe(inicio, rosa.ficha))
     const todas = lutaParaTodos(luta, SISTEMA_DO_LABORATORIO)
-    expect([todas.get(CONTA_A)?.vista.minhaVez, todas.get(CONTA_B)?.vista.minhaVez]).toEqual([true, false])
+    expect([todas.get(CONTA_A)?.vista.minhaVez, todas.get(CONTA_B)?.vista.minhaVez, todas.get(CONTA_B)?.vista.vezDoMestre]).toEqual([true, false, undefined])
   })
 })

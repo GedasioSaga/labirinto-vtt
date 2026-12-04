@@ -107,6 +107,18 @@ function fioDoLado(fio: DueloNoFio, lado: LadoDoTreino): DueloNoFio {
   }
 }
 
+/**
+ * W1c (e): no site não há mestre. O `vezDoMestre` da vista ("o mestre comanda" na faixa da ordem, a regra da mesa da LAN)
+ * sai da vista do site: a vez do encantado ou do erguido é de quem o pôs (decisão 17 do balanceador), e a tela do site diz
+ * quem joga. O duelo e a luta v4 leem daqui (uma regra, um lugar).
+ */
+export function vistaSemMestre(vista: EstadoParaJogador): EstadoParaJogador {
+  if (vista.vezDoMestre !== true) return vista
+  const semAVezDoMestre = { ...vista }
+  delete semAVezDoMestre.vezDoMestre
+  return semAVezDoMestre
+}
+
 /** A vista de um lado sobre o duelo guardado, com o registro do fio (`fio.registro`). */
 function vistaDoLado(duelo: DueloGravado, lado: LadoDoTreino, sistema: SistemaDeRpg | null, fio: DueloNoFio): EstadoParaJogador {
   // A mesma mesa da jogada (`aplicarJogada`): os tokens com o nome da cópia e as duas equipes dos lados.
@@ -123,7 +135,7 @@ function vistaDoLado(duelo: DueloGravado, lado: LadoDoTreino, sistema: SistemaDe
     personagens: duelo.lutadores.personagens,
     sistema,
   })
-  return { ...vista, registro: [...fio.registro] }
+  return { ...vistaSemMestre(vista), registro: [...fio.registro] }
 }
 
 /** O lado a partir do fio já montado: o fio recortado e a vista dele. */

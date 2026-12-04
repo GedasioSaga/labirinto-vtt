@@ -10,7 +10,7 @@ import { linhaQueOArbitroDesfaz } from './arbitroDaLuta'
 import { contaQueComanda } from './fimDaLuta'
 import { participanteDaConta, type EstadoDaLuta, type FimDaLutaV4, type MarcoDaLuta, type ModoDaLuta, type ParticipanteDaLuta } from './luta'
 import { criarMesaEmMemoria, type CasaDoTreino, type LutadoresDaLuta, type VagaDaLuta } from './mesaEmMemoria'
-import { efeitosDoLado, turnosDoLado } from './vistaDoDuelo'
+import { efeitosDoLado, turnosDoLado, vistaSemMestre } from './vistaDoDuelo'
 
 /**
  * A VISTA DE CADA CONTA NA LUTA DE N LADOS (Arena multijogador, fatia F2 de
@@ -187,7 +187,7 @@ function lutaDoRecorte(luta: EstadoDaLuta, fio: LutaNoFio, recorte: RecorteDaCon
     sistema,
   })
   const recortado = fioDoRecorte(fio, recorte)
-  return { ...recortado, olhar: recorte.olhar, vista: { ...vista, registro: [...recortado.registro] } }
+  return { ...recortado, olhar: recorte.olhar, vista: { ...vistaSemMestre(vista), registro: [...recortado.registro] } }
 }
 
 /** A luta para uma conta; `null` = a conta não está nesta luta. */

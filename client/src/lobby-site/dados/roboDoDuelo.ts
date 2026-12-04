@@ -3,6 +3,7 @@ import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import type { TurnosDaCena } from '../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { aplicarJogada, type DueloGravado, type JogadaDoDuelo, type JogadorDoDuelo, type MotorDoDuelo } from '../../lib/treino/duelo'
+import { vagaQueComanda, type TurnosDoLado } from '../../lib/treino/fimDaLuta'
 import type { LadoDoTreino, LutadoresDoTreino } from '../../lib/treino/mesaEmMemoria'
 import { OPCOES_DE_HOJE } from '../../lib/treino/opcoesDoRobo'
 import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo } from '../../lib/treino/robo'
@@ -37,9 +38,14 @@ export function vistaDoGravado(duelo: DueloGravado): VistaDoDuelo {
   return { turnos: duelo.cena.turnos, regras: duelo.cena.regras, lutadores: duelo.lutadores, jogadores: duelo.jogadores }
 }
 
-/** O lado do token; `null` = token sem vaga. */
-export function ladoDoToken(lutadores: LutadoresDoTreino, tokenId: string): LadoDoTreino | null {
-  return lutadores.vagas.find((vaga) => vaga.tokenId === tokenId)?.lado ?? null
+/**
+ * O lado que joga o token agora; `null` = token sem vaga. W1c (e): o encantado ou erguido é jogado pelo lado de quem o pôs
+ * (`vagaQueComanda`, a mesma regra do `podeJogar` do duelo): sem isto o robô do lado da dona pedia a vez dele e levava
+ * `naoEDaConta`, e o "O robô escolhe" de quem encantou não fazia nada.
+ */
+export function ladoDoToken(lutadores: LutadoresDoTreino, turnos: TurnosDoLado, tokenId: string): LadoDoTreino | null {
+  const vaga = lutadores.vagas.find((candidata) => candidata.tokenId === tokenId)
+  return vaga === undefined ? null : vagaQueComanda(lutadores.vagas, turnos, vaga).lado
 }
 
 /** Quantos golpes a carta da vez já deu, pela chave da vez de agora. */
@@ -53,7 +59,7 @@ export function proximaDoRobo(vista: VistaDoDuelo, sistema: SistemaDeRpg, golpes
   const { turnos, regras, lutadores } = vista
   const jogada = jogadaDoRobo({ turnos, regras, vagas: lutadores.vagas, personagens: lutadores.personagens, sistema, golpesNaVez: golpesNaVezDe(turnos, golpesDaVez) }, OPCOES_DE_HOJE)
   if (jogada === null) return null
-  const lado = ladoDoToken(lutadores, jogada.tipo === 'reagir' ? jogada.pedido.tokenId : jogada.tokenId)
+  const lado = ladoDoToken(lutadores, turnos, jogada.tipo === 'reagir' ? jogada.pedido.tokenId : jogada.tokenId)
   return lado === null ? null : { lado, jogada }
 }
 
@@ -71,7 +77,7 @@ export interface PassoDoRobo {
 /** A ficha `tokenId` é de um lado que o robô joga? */
 function tokenDoRobo(duelo: DueloGravado, podeJogar: (lado: LadoDoTreino) => boolean): (tokenId: string) => boolean {
   return (tokenId) => {
-    const lado = ladoDoToken(duelo.lutadores, tokenId)
+    const lado = ladoDoToken(duelo.lutadores, duelo.cena.turnos, tokenId)
     return lado !== null && podeJogar(lado)
   }
 }
@@ -85,7 +91,7 @@ function tokenDoRobo(duelo: DueloGravado, podeJogar: (lado: LadoDoTreino) => boo
 function passivaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lado: LadoDoTreino) => boolean): DueloGravado | null {
   const { vagas, personagens } = duelo.lutadores
   for (const pedido of passivasDoRobo({ turnos: duelo.cena.turnos, vagas, personagens, sistema: motor.sistema }, tokenDoRobo(duelo, podeJogar), OPCOES_DE_HOJE)) {
-    const lado = ladoDoToken(duelo.lutadores, pedido.tokenId)
+    const lado = ladoDoToken(duelo.lutadores, duelo.cena.turnos, pedido.tokenId)
     if (lado === null) continue
     const feito = aplicarJogada(duelo, motor, duelo.jogadores[lado].contaId, { tipo: 'passiva', seq: duelo.seq, pedido })
     if (feito.ok) return feito.duelo
@@ -100,7 +106,7 @@ function passivaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (l
  */
 function marcaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lado: LadoDoTreino) => boolean): DueloGravado | null {
   const marca = marcaDoRobo(duelo.cena.turnos, tokenDoRobo(duelo, podeJogar), OPCOES_DE_HOJE)
-  const lado = marca === null ? null : ladoDoToken(duelo.lutadores, marca.tokenId)
+  const lado = marca === null ? null : ladoDoToken(duelo.lutadores, duelo.cena.turnos, marca.tokenId)
   if (marca === null || lado === null) return null
   for (const pedido of marca.pedidos) {
     const feito = aplicarJogada(duelo, motor, duelo.jogadores[lado].contaId, { tipo: 'marcar', seq: duelo.seq, pedido })

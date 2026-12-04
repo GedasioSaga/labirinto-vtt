@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { GRADES_DA_ARENA, type CasaDaArena } from '../../../lib/arena/grade'
 import { cartaDaVez } from '../../../lib/batalha/turnos'
 import { VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo } from '../../../lib/treino/duelo'
+import { contaQueComanda } from '../../../lib/treino/fimDaLuta'
 import type { LadoDaLuta, VagaDaLuta } from '../../../lib/treino/mesaEmMemoria'
 import type { LutaRecebida } from '../../dados/fioDaLuta'
 import type { RecusaDaLuta } from '../../dados/lutasDaCampanha'
@@ -109,7 +110,9 @@ export function LutaNaArena({ luta, eu, conectado, ocupado, recusa, onFechar }: 
   const vagaDaVez = carta === null ? undefined : luta.lutadores.vagas.find((vaga) => vaga.tokenId === carta.tokenId)
   const fichaDaVez = luta.lutadores.personagens.find((personagem) => personagem.id === vagaDaVez?.personagemId)?.nome
   const quemDaVez = vagaDaVez === undefined ? null : `${fichaDaVez ?? 'a ficha'} (${nomeDoLado(vagaDaVez.lado)})`
-  const ehMinha = (vaga: VagaDaLuta): boolean => vaga.contaId === eu
+  // W1c (e): as fichas da conta e as que ela joga agora (o encantado ou erguido por uma ficha dela, `contaQueComanda`).
+  const jogaAgora = (vaga: VagaDaLuta): boolean => contaQueComanda(luta.lutadores.vagas, luta.turnos, vaga) === eu
+  const ehMinha = (vaga: VagaDaLuta): boolean => vaga.contaId === eu || jogaAgora(vaga)
   const ausente = fim === null ? luta.participantes.find((participante) => participante.ausenteDesde !== null && participante.contaId !== eu && participante.robo !== true && participante.papel !== 'espectador') : undefined
 
   const estado = (() => {
@@ -139,7 +142,7 @@ export function LutaNaArena({ luta, eu, conectado, ocupado, recusa, onFechar }: 
       ehMinha={ehMinha}
       grade={GRADES_DA_ARENA[luta.tamanho]}
       jogadas={jogadas}
-      podeAndar={(vaga, emPe) => joga && !pausada && ehMinha(vaga) && emPe && conectado && !ocupado && vaga.tokenId === carta?.tokenId}
+      podeAndar={(vaga, emPe) => joga && !pausada && jogaAgora(vaga) && emPe && conectado && !ocupado && vaga.tokenId === carta?.tokenId}
       onAndar={andar}
       detalhes={<span>{lados.map(nomeDoLado).join(' × ')}</span>}
       aviso={
