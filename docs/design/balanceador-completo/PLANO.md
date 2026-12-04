@@ -1806,6 +1806,48 @@ ms com mapa).
   o (g) (as respostas da tabela à mão fora do golpe). E a frase velha no caso (22) do `roboDoMapa.test.ts` ("`temSalto` lê só
   as técnicas"), que segue: o arquivo estava com mudança sem commit da trilha LAB.
 
+#### B10h, o resto da 20c: EM PARTE (04/12, bloco 16; não publicada, sem build nem deploy; `22a0b9b20`, `34f244684`, `881640458`, `b0419d69c`)
+
+- **(j) a 2ª metade, o "Só se" (L4) em cada alvo no dano esperado: FEITO (`22a0b9b20`).** A Esperta confere o "Só se" de
+  cada extra com o retrato dos requisitos daquele alvo só (`soSeDoGolpe`, `contextoDosRequisitos` com o alvo, como o host em
+  `multiplicadoresNoGolpe`) e pesa o dano com o "+N" na base e os extras por cima (`comOSoSe`, a ordem de `danoQueChega`). O
+  "pelas costas" fica fora da conta do robô (a vista do mapa não tem a frente das fichas; o host o aplica): decisão do Claude
+  21 (04/12). Caso `roboDoSoSe.b10h.test.ts` (o Choque x3 abaixo de 50% contra o Soco 50), vermelho antes: `expected [
+  'Soco', 'Soco' ] to deeply equal [ 'Choque', 'Soco' ]`. Linha `leiturasDaEsperta.soSeNoAlvo`. O abate de "vários (até N)"
+  já era a 1ª metade (`88c87d3e9`).
+- **(e) a técnica de apoio "em si" que gasta SP ou a reação: FEITO (`34f244684`).** Com o acumulador que sobe ao gastar SP
+  ou a reação e nenhum golpe que os gaste, a técnica de apoio "em si" que os gasta prepara (`gastoEmSiQuePrepara` em
+  `robo.ts`, a mais barata em SP; a que custa o golpe só na vez de preparo). Caso `roboDoPreparo.b10h.test.ts` (a Meditação,
+  ação livre, 30 de SP, sobe a Fúria e solta o Golpe Final; a Simples não), vermelho antes: `expected [ [ false, false ], [
+  false, false ] ] to deeply equal [ [ true, true ], [ false, false ] ]`. Linha `leiturasDaEsperta.apoioEmSiPeloGasto`.
+  Achado: a Ação Bônus da técnica fica "só quando o mestre dá" no menu do treino, por isso o caso usa a ação livre.
+- **(g) as respostas da tabela à mão fora do golpe: FEITO (`881640458`).** Toda chamada fora do golpe (cura, apoio, Debuff,
+  dissipar, comando, terreno, salto, preparo) passa por `pedidoForaDoGolpe`: as respostas padrão, também na tabela à mão,
+  menos a que a forma ligada veta (`semARespostaVetada`). Caso `roboDaTabelaAMao.b10h.test.ts` (a Bênção da Aira), vermelho
+  antes: `expected [ [ null, false ], [ null, false ] ] to deeply equal [ [ 1, true ], [ 1, true ] ]` (sem respostas o host
+  punha a Bênção de uma Raposa sem turnos e sem o bônus no físico). Linha nova `tabelaForaDoGolpe.seloDasRespostas` (SEMPRE).
+- **(d), a frase da Esperta no menu: FEITA (`b0419d69c`; "Fica para a publicação" (2)).** A frase de `ESTRATEGIAS_NO_MENU`
+  cita agora a troca de lugar, o Resgate, a Muralha, a armadilha, os saltos na ordem das cartas, a troca e o desfazer da
+  forma, o acumulador na hora só no abate, o abate pelo principal, a tabela à mão, o "Só se" e o Escudo. Caso
+  `opcoesDoRobo.b10h.test.ts`, vermelho antes com 11 trechos faltando. Não vista na tela (a frase só mudou de texto).
+- Guarda `lutaAutomatica.igual`: verde depois de cada parte ("5 passed"), o arquivo não foi tocado, nenhum hash mudou nem foi
+  acrescentado. Rodado no fim: `npx vitest run src/lib/treino/lutaAutomatica.igual.test.ts src/lib/treino/roboDoMapa.test.ts
+  src/lib/treino/roboDaL10.test.ts --maxWorkers=2` = "Test Files 3 passed (3), Tests 39 passed (39)".
+- **Segue na 20c (mesma linha da fila, EM PARTE; dono `programador-frontend`, trilha Balanceador), NÃO FECHADOS no bloco 16,
+  por falta de passos:**
+  - **(f) o fogo do Vagn, COMEÇADO e desfeito:** a marca `escolha?: true` na `PerguntaNaHora` (`lib/batalha/perguntaNaHora.ts`)
+    e no `PERGUNTA_DO_FOGO` (`mecanicasAMao.ts`), e `comAFormulaQueDaMais` em `robo.ts` (a Esperta lê o dano com cada opção
+    da pergunta de escolha cuja resposta troca a fórmula). O robô passou a pedir 65 ("35 Espírito + 20 + 10") com o fogo, mas
+    o 1º golpe da Projeção Letal no caso ainda saiu 55 nas duas estratégias: há uma 2ª chamada com `fogo: 'nao'` (vista no
+    `danoNoAlvo`) que ganha. Falta achar de onde ela vem (suspeitas: o pedido que o host recusa e o robô troca pelo seguinte,
+    ou outro caminho de candidatos). O diff e o caso estão em `tmp/rel-bloco-16/b10h-f-fogo-do-vagn-em-andamento.patch` e
+    `tmp/rel-bloco-16/roboDoFogo.b10h.test.ts.txt` (o caso: `expected [ true, +0 ] to deeply equal [ true, 10 ]`). Os três
+    arquivos voltaram ao HEAD; nada da (f) foi commitado.
+  - **(d) o resto:** "Ficou da B10-robô" (a) os prints (o "Quanto dura" a 1280 com o Assistente e a frase da meta; também a
+    sobra da B4 (2)), (b) a armadilha à vista como parede contra o robô, (c) a Muralha "num ponto", (e) a troca e o Resgate
+    sem medir a casa de chegada; e a condição que sangra contada na técnica que a pôs. Não começados.
+- tsc: ver a linha da fila 20c (rodado só se a RAM deixou, regra da máquina).
+
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
 O `node fumaca.mjs duelo` vermelho da F2 (laboratório, §6 L11, "FEITA na F2" (4)). Só o roteiro da fumaça mudou
@@ -2241,6 +2283,10 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
 20. B10g-2 (04/12): a troca da forma do grupo sai quando a prévia da nova soma mais ("de → para" da tira), sem peso por
     atributo: é a mesma conta que a tela mostra ao jogador; o desfazer pelo custo olha o golpe de SP mais barato de fora da
     forma; o gasto na hora decide pelo dano cru contra o que falta para cair (o "toma 0" fica de fora, como no resto do abate).
+21. B10h (04/12): o "Só se" do multiplicador extra entra no dano esperado da Esperta alvo a alvo; o "pelas costas" fica
+    fora da conta do robô (a vista do mapa não tem a frente das fichas), o host o aplica. O apoio "em si" que gasta SP ou a
+    reação só prepara quando nenhum golpe os gasta (o golpe prepara batendo). Fora do golpe, a técnica vai com as respostas
+    padrão também na tabela à mão (a 1ª opção, o mínimo no número), menos a vetada pela forma ligada.
 
 ---
 
