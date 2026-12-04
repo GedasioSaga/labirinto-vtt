@@ -116,6 +116,7 @@
       <!-- nota de 19/11/2026 (refatoração, sem mudar o fluxo): as seis escolhas do editor (conjunto, pino, zona, risco, água, abismo) são lidas por pixi/escolhaDoEditor.ts, que também guarda o que o Esc solta e a ordem do Delete; a escolha do painel na store passa por uma regra só (escolhaNoPainel, SEM_ESCOLHA) -->
       <!-- nota de 19/11/2026 (refatoração, sem mudar o fluxo): a máquina de gestos do PixiCanvas começa a sair dele — o tipo do modo do gesto em pixi/modoDoGesto.ts, o Pincel de revelar, o Penhasco e as Texturas em pixi/pinceisNoEditor.ts e o Carimbos em pixi/carimboNoEditor.ts, no molde de neblinaNoEditor.ts (comecar, mover, soltar, descartar) -->
       <!-- nota de 01/12/2026 (abrir o editor): em "Vista e abertura", antes do app.init, pixi/aberturaDoEditor.ts:esperarAGpuSossegar espera sem travar os quadros voltarem ao ritmo (a GPU acabar o raster da tela nova; teto 2 s); o contorno do chão corre durante a espera; medida em docs/performance/pixi-abertura-do-editor.md -->
+      <!-- nota de 04/12/2026 (L7h, sem mudar o fluxo): o arrasto do mestre de uma ficha na batalha saiu do PixiCanvas (andarDoMestreNaBatalha) para stores/batalha/arrastoDoMestre.ts; o PixiCanvas só o chama, e na batalha DBT a ficha da luta soma o caminho com o mestre de autor -->
 
     <!-- ============ zonas ============ -->
     <rect x="60" y="40" width="880" height="104" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
