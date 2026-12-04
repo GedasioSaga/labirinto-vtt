@@ -2230,7 +2230,8 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     de ser desenhada" (`ReferenceError: useLugarDaPilha is not defined` em `components/Toast.tsx:34`): era trabalho sem
     commit da trilha Tela, commitado logo depois (`c23b1f124`); com o Vite subido de novo, as duas passaram. O `tsc -p
     lobby/nuvem/tsconfig.json` deu 4 TS6133/TS6196 só em `stores/batalha/golpe.ts` (imports que ficaram sem uso no
-    trabalho sem commit da trilha LAB, 32 linhas tiradas, não meu; no HEAD o arquivo os usa).
+    trabalho sem commit da trilha LAB, 32 linhas tiradas, não meu; no HEAD o arquivo os usa); rodado de novo no fim, exit 0,
+    sem saída.
 - **Ficou da L5j (nada cortado):** o motivo dos requisitos da técnica NA REAÇÃO no duelo (o host passa `requisitos` a
   `motivoDaReacaoComTecnica` e o duelo não tem a mesa para montar o portão): não é sobra da L5, é o espelho do duelo
   inteiro; foi para a 20b (d) da fila, com o recorte (o `motivoDoReagir` da store, trilha LAB, e o duelo lendo dele,
