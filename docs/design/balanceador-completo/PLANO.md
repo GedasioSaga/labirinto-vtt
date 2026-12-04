@@ -1370,9 +1370,9 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 
 ### B10. Fechamento
 
-Estado em 03/12 (B10e): FEITA EM PARTE. Feitos: B10 (a) a (c) da B8 (B10c), L8c (d), L9 (a) a (f), L10 (e), o guarda das
-personas com o mapa e dos caminhos (3x3 e 3x3b). O que falta tem dono e linha em "Ficou da B10e" (etapa B10f) e em "Fica
-para a publicação".
+Estado em 03/12 (B10f): FEITA EM PARTE. Feitos: B10 (a) a (c) da B8 (B10c), L8c (d), L9 (a) a (f), L10 (e), o guarda das
+personas com o mapa e dos caminhos (3x3 e 3x3b); na B10f, o "Ficou da B10e" (a), (b) e (c). O que falta tem dono e linha
+em "Ficou da B10f" (etapa B10g, linha 20c da fila do laboratório) e em "Fica para a publicação".
 
 - **Da B8 (01/12, `6b10442e3`; dono `programador-frontend`; (a), (b) e (c) FEITOS na B10c, `d99ea2c6d`):** (a) as técnicas do companion entram em "Técnicas mais
   usadas" e no "O que ficou de fora" (hoje `inventarioDaLuta` lê só as vagas do pedido e os usos do companion não somam
@@ -1587,7 +1587,7 @@ ms com mapa).
 - Conferido depois do último conserto: `tsc --noEmit -p .` (client) e `-p ../lobby/nuvem/tsconfig.json`, os dois com saída vazia e exit 0;
   vitest focado verde: `lutaAutomatica.igual` (4), `coberturaDoRobo*`, `roboEsperto*`, `roboDoMapa`.
 
-##### Ficou da B10e (dono `programador-frontend`, trilha Balanceador, etapa B10f; nada cortado; (h) veio do laboratório na L10e)
+##### Ficou da B10e (dono `programador-frontend`, trilha Balanceador, etapa B10f; nada cortado; (h) veio do laboratório na L10e; na B10f: (a), (b) e (c) FEITOS, o resto em "Ficou da B10f", dono B10g)
 
 - (a) **A leitura do Escudo do robô (achado da B10e (g)):** `semEscudo` (`lib/treino/robo.ts`) lê o Escudo limitado ao
   máximo e o motor soma a Barreira sem teto. Recomendação do Claude: ler o Escudo como o motor o guarda (o número da ficha,
@@ -1626,6 +1626,68 @@ ms com mapa).
   "Um tiro"; com 6, "Três tiros", e o pente desce 3. Visto vermelho sem o `balas` no `tem`. A linha na cobertura já
   existe (`COBERTURA_DA_RESPOSTA.custo: SEMPRE`): só o comentário dela passa a citar o caso. Confere antes se o guarda
   `lutaAutomatica.igual` muda (nenhuma ficha dele tem resposta com preço: não deve).
+
+#### B10f, o "Ficou da B10e": FEITA EM PARTE (03/12; não publicada, sem deploy do Worker; `60bbeb069` (a) a (c))
+
+- **(a) A leitura do Escudo: FEITO.** Decisão do Claude 18 (a): o Escudo acima do máximo é REGRA do motor, não defeito, e o
+  motor não muda (sem recorte para a trilha LAB): `curaDoRecurso.ts` escreve "Escudo: soma por cima do que tem, sem teto (a
+  Barreira é uma camada a mais, não 'encher' o Escudo)" e o dano gasta o número inteiro da ficha (`ajustesDoDano`,
+  `reacao.ts`). O robô é que lia errado. `escudoComoOMotor` (`roboEsperto.ts`) lê o número da ficha sem o limite (a ficha que
+  não conta Escudo segue fora, como antes); vale no `semEscudo` (`robo.ts`, a Barreira) e no `quantoFaltaParaCair` (o abate:
+  o mesmo defeito, uma coisa num lugar). Linha: `leiturasDaEsperta.escudoComoOMotor` = `pelaOpcao('estrategia')`. Caso
+  `roboEsperto.l9.test.ts` B10f (a), vermelho antes: `AssertionError: expected [ 'Escudo Fino' ] to deeply equal []`. O
+  guarda: o hash antigo `caminhosDaEsperta3x3` mudou de propósito, `71c2f16c…ab353790` → `5021d0f1…0eefccd9`; o antigo
+  fica gravado ao lado (`CAMINHOS_3X3_ANTES_DA_B10F` em `lutaAutomatica.igual.test.ts`), com o porquê e este commit como
+  culpado. O Dissipar agora SAI nas 20 lutas (o teste passou a pedir todas as técnicas dos caminhos). Nenhum outro hash
+  mudou (B1, personas, `personas6x6EspertaMapa`, `caminhosDaEsperta3x3b`).
+- **(b) A técnica da tabela à mão com a Pergunta na hora: FEITO.** `respostasDoGolpe` (`robo.ts`) manda as respostas também
+  na à mão (a Esperta, a paga de mais `soma`; a Simples, a 1ª que cabe), `semARespostaVetada` troca a resposta que a forma
+  ligada veta (o fogo com a Ignição, `perguntasComAsFormas`, a conta da mira) pela 1ª que fica, e `danoNoAlvo` lê o dano
+  com a resposta que troca a fórmula (o host usa o número do pedido na à mão). A Simples NÃO muda o hash antigo (conferido:
+  nenhuma ficha do guarda tem técnica da tabela à mão). Linha: `COBERTURA_DA_RESPOSTA_DA_TABELA` (`soma` pela
+  `estrategia`, `dano` sempre), no registro como `respostaDaTabela`. Casos `roboDaL10.test.ts` B10f (b1) (a Gram do
+  Siegfried: a Esperta manda "sim" e o Alvo toma 40 + 10; a Simples, "nao" e 40) e (b2) (com a Ignição ligada, a Esperta
+  manda "nao" e o golpe sai), vermelhos com a à mão desligada: `expected [ Array(2) ] to deeply equal [ [ 'sim', 50 ], [
+  'nao', 40 ] ]` (`:203:88`) e `expected [ undefined, 40 ] to deeply equal [ 'nao', 40 ]` (`:210:60`).
+- **(c) O empate de distância no salto: FEITO.** `naOrdemDasCartas` (`robo.ts`) põe os inimigos livres na ordem das cartas
+  da cena, a que o motor dá aos candidatos (`baseDosSaltos` em `golpe.ts`), no `rendeDoGolpe` e no `pedidoComOsSaltos`.
+  Linha: `leiturasDaEsperta.saltoNaOrdemDasCartas`. Caso `roboDoMapa.test.ts` (23): dois inimigos a 2 casas do Um, o de
+  depois nas cartas mais ferido e Intangível; o motor salta no 1º das cartas (20 de dano) e a Esperta vai no Um (40 + 20),
+  não no Isolado (40). Vermelho antes: recebeu `'treino_tok_b1'` no lugar de `'treino_tok_b2'`.
+- Conferido depois do último conserto: `tsc --noEmit -p .` (client) e `-p ../lobby/nuvem/tsconfig.json`, os dois com saída
+  vazia e exit 0; vitest focado verde: `lutaAutomatica.igual` (4, com o `caminhosDaEsperta3x3` novo), `coberturaDoRobo*`,
+  `roboEsperto*`, `roboDaL10*`, `roboDoMapa`, `inventarioDaLuta.b10` e os `duelo*` do site (12 arquivos, 127 testes).
+  O robô do site (Worker) só muda com o deploy, quando o dono pedir.
+
+##### Ficou da B10f (dono `programador-frontend`, trilha Balanceador, etapa B10g, linha 20c da fila do laboratório; nada cortado)
+
+- (a) **= "Ficou da B10e" (h), o caso de robô da arma de pente (as balas como preço).** Achado da B10f: o recorte da (h)
+  supõe "a bala que o robô manda no pedido da técnica", e o robô NÃO manda bala na técnica: `pedidoDaTecnica` (`robo.ts`)
+  não leva `balaId` (só o Atacar leva, `ataqueCom` com `melhorBala`), então o "Dano da Bala" da técnica lê 0 e o host
+  conta 0 balas para a resposta ("Balas insuficientes: custa 3, você tem 0"). Recorte, tudo em `lib/treino/robo.ts`: (1) na
+  técnica cuja fórmula usa "Dano da Bala" (`formulaUsaBala`) com arma de bala, escolher a bala como o Atacar (`melhorBala`,
+  com a opção `consumiveis`), mandar o `balaId` no pedido e ler o dano com ela (o `bala` do contexto da fórmula); (2) o
+  `tem` de `respostasDoGolpe` ganha `balas: balasParaAResposta([bala])` (sem bala, `[]` = 0); (3) o caso da (h) em
+  `roboDaL10.test.ts` (a Rajada com 2 e com 6 no pente da Rosa), visto vermelho; (4) conferir o guarda (a Lia tem a Rosa
+  Fúnebre: se alguma técnica dela diz "Dano da Bala", o hash muda e precisa do porquê). O comentário de
+  `COBERTURA_DA_RESPOSTA` já diz que o `custo` em balas falta (B10g).
+- (b) = "Ficou da B10e" (d): a jornada só de cliques do "O que ficou de fora" (a linha `escolhe` e agora a tabela
+  `respostaDaTabela`) e da Simples que troca a resposta de preço na Arena e no site (Vite 1470 ou 1471, sem HMR).
+- (c) = "Ficou da B10e" (e): B9b (e) as formas completas, (f) o acumulador gasto "na hora" no abate, (j) o "Só se" em cada
+  alvo e o abate de "vários (até N)". Não começados.
+- (d) = "Ficou da B10e" (f): a frase da Esperta no menu (agora também o Escudo como o motor, o salto na ordem das cartas e a
+  resposta da tabela à mão), "Ficou da B10-robô" (a), (b), (c) e (e), as sobras da B4 (2) e a condição que sangra contada
+  na técnica que a pôs.
+- (e) = "Ficou da B10e" (g), a 1ª metade: a técnica de apoio "em si" que gasta SP ou a reação não prepara (a 2ª metade, o
+  empate de vida da Barreira, é de propósito, decisão 16).
+- (f) **Novo da B10f (b):** a Esperta escolhe a resposta da tabela à mão só pela `soma`; o fogo do Vagn troca a FÓRMULA
+  (`dano: 'Espírito + 20 + 10'`, sem `soma`), então ela fica no "Não". Decisão 18 (b): o robô não escolhe pela fórmula
+  porque a tabela não separa escolha de fato ("Acertou ponto vital?"). Recorte para a trilha LAB (`lib/batalha/
+  mecanicasAMao.ts`): marcar na pergunta que é ESCOLHA de quem usa (ex.: `escolha: true` na `PerguntaNaHora`, ou o fogo do
+  Vagn como `soma: 10` sobre "Espírito + 20", como o do Siegfried); depois a B10g pesa a fórmula só nessas, com 1 caso.
+- (g) **Novo da B10f (b):** só o GOLPE manda as respostas da tabela à mão; as outras chamadas de `pedidoDaTecnica` (apoio,
+  cura, Debuff, terreno, `robo.ts`) seguem sem respostas na à mão (ex.: a Bênção da Aira, "quantos turnos"). Recorte: as
+  respostas padrão com o veto (`semARespostaVetada`) nessas chamadas, 1 caso de robô e o guarda conferido.
 
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
@@ -1906,6 +1968,14 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     `lib/leituraDoItem.ts` (puro) e o `acervoDeItens.ts` reexporta: uma constante, um lugar, e o Worker sem Tauri. (c) No
     duelo do site, a vez própria do erguido ou do encantado deve ser da conta do lado de AGORA (quem ergueu ou encantou),
     como a carta do bando já é; hoje é da conta do dono da ficha. Fica para a W1 (a), com teste vermelho antes.
+18. B10f (03/12): (a) O Escudo acima do máximo é regra do motor ("a Barreira é uma camada a mais", `curaDoRecurso.ts`; o
+    dano gasta o número inteiro): o motor fica como está e o robô passa a ler como ele (`escudoComoOMotor`), no "sem
+    Escudo" da Barreira e no que falta para cair do abate. Muda o hash antigo `caminhosDaEsperta3x3`, com o antigo gravado
+    ao lado e o porquê (a regra do guarda). (b) Na tabela à mão, a Esperta escolhe a resposta pela `soma` (o "+10" do fogo);
+    a resposta que troca a fórmula fica na padrão, porque a tabela não separa a escolha de quem usa do fato do golpe
+    ("Acertou ponto vital?"): escolher pelo dano seria o robô mentir o dado. Só o golpe manda as respostas da à mão nesta
+    etapa (o resto tem dono, "Ficou da B10f" (g)). (c) No empate de distância, o salto segue a ordem das cartas da cena,
+    a mesma do motor; quem não tem carta vai no fim.
 
 ---
 
