@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import type { PecaTransformacao } from '../batalha/mecanica/pecas'
-import { formaMontada, PARTES_DO_URSO, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
+import { comAs, formaMontada, PARTES_DO_URSO, passivaComGatilho, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import { lutadoresDe } from './fichasDeTreino.testkit'
 import { comecarLuta, type LutaEmAndamento } from './lutaAutomatica'
@@ -56,5 +56,14 @@ describe('L10b (FRM): a forma inteira na luta de teste', () => {
     const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: lyra, lado: 'a' }, { ficha: lutador('Alvo', 2000), lado: 'b' }]), semente: SEMENTE, opcoes: COM_MAPA })
     andarAte(luta, () => textos(luta).some((texto) => texto.includes('Manto de Chamas (ao acabar)')))
     expect(textos(luta).find((texto) => texto.includes('Manto de Chamas (ao acabar)'))).toContain('Manto de Chamas (ao acabar): 40 de dano em Alvo')
+  })
+
+  it('(c) L10e: a Pele do Urso liga o Urso quando o Alvo bate, e o "ao ligar" pega o Alvo colado (o robô não liga a forma)', () => {
+    const { ficha: kael } = comAForma(lutador('Kael', 900), 'Urso', PARTES_DO_URSO)
+    const pele = passivaComGatilho('Pele do Urso', kael, { quando: 'aoSerAtingido', efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: 'Urso' }, deGraca: true }] })
+    // Sem a opção `formas`, só o gatilho (o motor) liga o Urso: o caso prova a forma do gatilho, não a do menu.
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAs(kael, [pele]), lado: 'a' }, { ficha: lutador('Alvo', 2000, 60), lado: 'b' }]), semente: SEMENTE, opcoes: { ...COM_MAPA, formas: false } })
+    andarAte(luta, () => textos(luta).some((texto) => texto.includes('Urso (ao ligar)')))
+    expect([textos(luta).find((texto) => texto.includes('Urso (ao ligar)')), escudoDe(luta, 'Kael') > 0]).toEqual([expect.stringContaining('Urso (ao ligar): Amedrontado em Alvo'), true])
   })
 })

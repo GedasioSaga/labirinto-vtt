@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { MantidaAMao } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
@@ -93,6 +93,7 @@ export const COBERTURA_DAS_PECAS = {
   /** Dispara sozinha; o "Ativar" vira lembrete, que o robô responde pelas passivas. */
   gatilho: MOTOR,
   raca: MOTOR,
+  /** As partes da forma (o ao ligar, o Escudo, o acaba quando, o ao acabar) em `COBERTURA_DA_FORMA_DA_PECA`; robô: roboDaL10b.test.ts. */
   transformacao: pelaOpcao('formas'),
   status: MOTOR,
   diminui: MOTOR,
@@ -498,6 +499,20 @@ export const COBERTURA_DA_RESPOSTA = {
   custo: SEMPRE,
   dano: pelaOpcao('estrategia'),
 } satisfies Record<keyof Pick<RespostaDaPeca, 'custo' | 'dano'>, Cobertura>
+
+/**
+ * L10b do laboratório (FRM; "Ficou da L10b" (1), feita na L10e): as partes novas da Transformação. O robô liga a forma pela
+ * opção `formas` (`formasNoMenu`) e o motor faz o resto: o "ao ligar" e o "ao acabar" pegam quem está a N casas, então só
+ * com o mapa (sem casas, ninguém entra); o Escudo soma e o "acaba quando" desliga pela regra. A forma ligada pelo gatilho
+ * (a Pele do Urso, "ao ser atingido") roda o mesmo "ao ligar" pelo motor, sem a opção. Os casos do robô:
+ * lib/treino/roboDaL10b.test.ts ((a) o Urso e o Escudo, (b) o Manto que explode ao acabar, (c) a Pele do Urso).
+ */
+export const COBERTURA_DA_FORMA_DA_PECA = {
+  aoLigar: NO_MAPA,
+  escudo: pelaOpcao('formas'),
+  acabaQuando: pelaOpcao('formas'),
+  aoAcabar: NO_MAPA,
+} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar'>, Cobertura>
 
 /**
  * B10b do balanceador (o que o laboratório mandou, "Ficou da L9" do plano do laboratório): as leituras da ficha que a
@@ -1093,6 +1108,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   opcoesDoAtaque: COBERTURA_DAS_OPCOES_DO_ATAQUE,
   criticoDaMarca: COBERTURA_DO_CRITICO_DA_MARCA,
   resposta: COBERTURA_DA_RESPOSTA,
+  formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,
