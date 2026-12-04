@@ -6,7 +6,7 @@ Como achei a versão de cada commit: as tags `v0.6.18` a `v0.6.21` só existem n
 
 Como ler a coluna Situação: **Feita** = o "Pronto quando" da fase foi cumprido (se sobrou algo pequeno, vem entre parênteses). **Em parte** = entrou, mas o plano deixa itens abertos com dono. **Aberta** = nenhum commit.
 
-Contagem (refeita na L5j, 03/12, pela coluna Situação, com as linhas 20a e 20b que faltavam, lacuna do auditor do bloco 13): 60 linhas na fila. **31 Feitas, 23 Em parte, 6 Abertas** (12h, 14d, 15e, 19b, 20a, 20b).
+Contagem (refeita na L10e, 03/12, pela coluna Situação: a 19b em parte e a 19c nova): 61 linhas na fila. **31 Feitas, 24 Em parte, 6 Abertas** (12h, 14d, 15e, 19c, 20a, 20b).
 
 ## Tabela, na ordem da fila
 
@@ -68,7 +68,8 @@ Contagem (refeita na L5j, 03/12, pela coluna Situação, com as linhas 20a e 20b
 | 18. L9 O robô esperto: o que falta | O robô lê o papel da técnica pelas peças (não pelo Tipo escrito), não se mata com custo em vida, recupera SP e prepara o golpe grande na hora certa. | Feita (01/12; o que ficou: PLANO §6 L9, "Ficou da L9") | 0.6.22 | b0e0227d1, c5e1c4d81, 74dcfd554 |
 | 19. L10 Forma, custo na Pergunta e crítico | Forma que explode ao ligar ou ao acabar e que cai quando a casca quebra; resposta da Pergunta que custa SP ou HP; crítico em faixa e com multiplicador escolhidos. | Em parte (o crítico e o preço da resposta na 0.6.22; o FRM inteiro na L10b e a L10c, 02 e 03/12, não saíram; o resto na 19a) | 0.6.22 (L10); não saiu (L10b, L10c) | 3bac9f515, a9f31889e, dcee7448c |
 | 19a. L10d | O Judge do mapa da aventura guarda a mesma folga da Arena; a técnica com as partes novas da forma ou o bando do Reviver grava a versão 14 (a 0.6.22 pede para atualizar, em vez de dizer "mecânica inválida"); a forma ligada por gatilho também solta o "ao ligar" e o Escudo; o editor da forma visto no navegador. | Em parte (03/12; o crítico no editor e as balas foram para a 19b) | não saiu | 74ff3b787, ee8154b77, 5c932600a, 17f1bd2b6 |
-| 19b. L10e | O crítico da Marca visto no editor e numa luta, as balas como preço da resposta, e as sobras da forma do gatilho. | Aberta | não saiu | nenhum |
+| 19b. L10e | O crítico da Marca visto no editor e numa luta, as balas como preço da resposta, e as sobras da forma do gatilho. | Em parte (03/12: a resposta da Pergunta que custa balas, o dano da área da forma que tira o Confuso e avisa quem cai na hora, e o robô com a forma ligada pelo gatilho; o crítico no navegador e o print do Judge na 19c) | não saiu | 4c19a7924, b5460d691, 94e2a5957 |
+| 19c. L10f | O selo no alvo mostra o crítico que a técnica ajustou, a jornada só de cliques do crítico da Marca, e o print de uma luta no mapa com o Judge longe das fichas. | Aberta | não saiu | nenhum |
 | 20. B10 e L11 Fechamento | O verificador confere item a item contra o que você pediu em 29/11, a suíte inteira roda com dono para cada vermelho, e app, Worker e site saem juntos. | Em parte (F2, a suíte inteira com dono, feita em 02/12; F3, o fechamento do bloco 12, feita em 03/12: suíte, jornadas e guarda, com as sobras de tela e de itens com dono; falta a próxima publicação, só quando você pedir) | 0.6.22 (F2) | 231a28261, 9017dfe0b, b9c743862, 4207f5dbb, db68ee606 |
 | 20a. B10f | Sobras do robô da B10e (trilha Balanceador): o Escudo lido como o motor guarda, a resposta de mais dano na técnica à mão, o empate do salto pela ordem do motor, a jornada da linha "escolhe" e da Simples, e as sobras da B9b. | Aberta | não saiu | nenhum |
 | 20b. W1b | Sobras da W1 (trilha Balanceador): a vez do erguido no duelo do site na conta do lado de agora, o tipo do item num módulo puro (trilha Itens), o deploy do Worker quando você pedir, e o motivo dos requisitos na reação do duelo (achado da L5j). | Aberta | não saiu | nenhum |
