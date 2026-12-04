@@ -26,6 +26,7 @@ import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { fichasDaMesa, nomeDoTokenNa, quemNaFicha, type EfeitoNovo } from './cena'
 import { mexerNaFicha, reversaoDaFicha, trocarFicha } from './naMesa'
+import { saidasNoToken } from './saidasNoToken'
 import { pedidoComACondicao } from './selos'
 
 /** A distância de borda a borda entre duas fichas na cena; `null` = sem posição (a mesa sem mapa). */
@@ -35,6 +36,8 @@ type CasasEntre = (deTokenId: string, ateTokenId: string) => number | null
  * L10b (FRM): o "ao ligar" ou o "ao acabar" da forma em volta de `dono` (`quemAAreaDaFormaPega`): a condição, pelo nome,
  * como a técnica a põe (o catálogo do mestre, a de fábrica), e o dano fixo (o Escudo primeiro, sem teste nem corte, como
  * o Efeito na vez). Os selos e a ficha vão nas partes do Desfazer. Ninguém na área: os MESMOS turnos, e o texto diz.
+ * L10e: o dano tira dos pegos os selos que saem com dano (o Confuso) e marca a forma deles que acaba com dano
+ * (`saidasNoToken`, o mesmo do golpe); o texto das saídas vai junto na linha.
  * L10d: um lugar só, para o Ativar (`formas.ts`) e para a forma ligada pelo gatilho (`ligarFormaPeloGatilho`).
  */
 export function efeitoDaFormaEmVolta(
@@ -52,6 +55,7 @@ export function efeitoDaFormaEmVolta(
   const efeitos: EfeitoNovo[] = []
   const comACondicao: string[] = []
   const comODano: string[] = []
+  const saidas: string[] = []
   let novos = turnos
   for (const pego of pegos) {
     if (efeito.condicao !== undefined) {
@@ -73,12 +77,18 @@ export function efeitoDaFormaEmVolta(
         partes.push(...reversaoDaFicha(pego.personagemId, feito))
         efeitos.push({ tipo: 'dano', tokenId: pego.tokenId, valor: dano, saida: 'direto' })
         comODano.push(nome(pego.tokenId))
+        // O dano da área não tem tipo: sai o que sai com qualquer dano.
+        const saida = saidasNoToken(novos, pego.tokenId, { tipo: 'dano', tipos: [] }, nome)
+        partes.push(...saida.partes)
+        novos = saida.turnos
+        if (saida.texto !== '') saidas.push(saida.texto)
       }
     }
   }
   const pedacos = [
     comACondicao.length === 0 || efeito.condicao === undefined ? '' : `${efeito.condicao.nome} em ${comACondicao.join(', ')}`,
     comODano.length === 0 || efeito.dano === undefined ? '' : `${efeito.dano} de dano em ${comODano.join(', ')}`,
+    ...saidas,
   ].filter((pedaco) => pedaco !== '')
   const texto = `${origem}: ${pedacos.length === 0 ? `ninguém a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}` : pedacos.join('; ')}`
   return { turnos: novos, partes, texto, efeitos }

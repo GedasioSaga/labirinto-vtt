@@ -30,10 +30,10 @@ function comAForma(dono: Personagem, cartao: CartaoDaFicha): Personagem {
 
 const lobo = (n: number): Personagem => ficha(`Lobo ${n}`, ATRIBUTOS, { hp: 500, sp: 50, escudo: 0 }, {})
 
-/** A batalha com o dono no lado A e 3 lobos no B, nas casas pedidas (a 1, a 2 e a 6 casas do dono). */
-function batalha(dono: Personagem): { loja: LojaDaBatalha; mesa: MesaEmMemoria } {
+/** A batalha com o dono no lado A e 3 lobos no B, nas casas pedidas (a 1, a 2 e a 6 casas do dono). `colado` troca o Lobo 1. */
+function batalha(dono: Personagem, colado: Personagem = lobo(1)): { loja: LojaDaBatalha; mesa: MesaEmMemoria } {
   const posicoes: PosicoesDaLuta = { treino_tok_a1: { col: 3, row: 3 }, treino_tok_b1: { col: 4, row: 3 }, treino_tok_b2: { col: 5, row: 3 }, treino_tok_b3: { col: 9, row: 3 } }
-  const lutadores = lutadoresDe([{ ficha: dono, lado: 'a' }, { ficha: lobo(1), lado: 'b' }, { ficha: lobo(2), lado: 'b' }, { ficha: lobo(3), lado: 'b' }])
+  const lutadores = lutadoresDe([{ ficha: dono, lado: 'a' }, { ficha: colado, lado: 'b' }, { ficha: lobo(2), lado: 'b' }, { ficha: lobo(3), lado: 'b' }])
   const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadores, undefined, false, undefined, { posicoes })
   const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
   const tokens = mesa.tokens()
@@ -121,5 +121,21 @@ describe('L10b (FRM): a forma inteira', () => {
     semReagir(loja, doKael)
     // O Rugido pega os 2 lobos perto (não o de longe) e o Escudo de 150 segura quase todo o golpe.
     expect([selosDe(loja, token(loja, 'Lobo 1')), selosDe(loja, token(loja, 'Lobo 2')), selosDe(loja, token(loja, 'Lobo 3')), recurso(mesa, 'Kael', 'hp') > 400]).toEqual([['Amedrontado'], ['Amedrontado'], [], true])
+  })
+
+  it('(4) L10e: o "ao acabar" da conferência tira o Confuso (sai com dano) do lobo colado e avisa a queda dele na mesma hora', () => {
+    const base = ficha('Lyra', ATRIBUTOS, { hp: 450, sp: 200, escudo: 0 }, {})
+    const manto = forma('Manto Frágil', base, { aoLigar: { casas: 1, quem: 'inimigos', condicao: { nome: 'Confuso', turnos: 3 } }, escudo: 100, acabaQuando: { escudoZerou: true }, aoAcabar: { casas: 1, quem: 'todos', dano: 40 } })
+    const fraco = ficha('Lobo 1', ATRIBUTOS, { hp: 30, sp: 50, escudo: 0 }, {})
+    const uivo = passivaComGatilho('Último Uivo', fraco, { quando: 'aoCair', vezes: 'umaPorBatalha', efeitos: [{ tipo: 'aviso', texto: 'uiva ao cair' }] })
+    const { loja } = batalha(comAForma(base, manto), comAs(fraco, [uivo]))
+    const daLyra = token(loja, 'Lyra')
+    expect(loja.getState().agir(CENA, MESTRE, naVezDe(loja, 'Lyra'), { tipo: 'transformar', cartaoId: manto.id, acao: 'livre', trocarImagem: false })).toBe(true)
+    const confuso = selosDe(loja, token(loja, 'Lobo 1'))
+    // O Lobo 2 zera o Escudo da forma; a conferência desliga o Manto, e o "ao acabar" derruba o Lobo 1 (30 de vida).
+    expect(loja.getState().agir(CENA, MESTRE, naVezDe(loja, 'Lobo 2'), atacar(daLyra, 200))).toBe(true)
+    semReagir(loja, daLyra)
+    const fim = textos(loja).findIndex((texto) => texto.includes('Manto Frágil de Lyra acabou'))
+    expect([confuso, selosDe(loja, token(loja, 'Lobo 1')), fim >= 0, textos(loja).slice(fim + 1).some((texto) => texto.includes('uiva ao cair'))]).toEqual([['Confuso'], [], true, true])
   })
 })

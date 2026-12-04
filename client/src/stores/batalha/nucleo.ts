@@ -530,6 +530,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
   const avisarQuemCaiu = (sceneKey: string, autor: AutorDaAcao): void => {
     avisarDosCaidos(sceneKey, autor)
     formasQueAcabam(sceneKey, autor)
+    // L10e: o "ao acabar" da conferência pode derrubar alguém; o aviso sai já, não na linha seguinte (quem já foi avisado
+    // não é avisado de novo: a chave fica em `lembradas`).
+    avisarDosCaidos(sceneKey, autor)
     dispararAFila(sceneKey)
   }
 
