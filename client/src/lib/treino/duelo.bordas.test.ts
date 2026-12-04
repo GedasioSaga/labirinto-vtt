@@ -461,6 +461,17 @@ describe('a reação com técnica: saída, custo e selo vêm da ficha, não do p
     expect(valsa).toEqual({ ok: false, motivo: 'regra', texto: 'Silenciado: não pode usar técnica' })
   })
 
+  it('W1c (d): a Valsa que só vale com o Marinheiro Mirando, sem o selo, é recusada com o motivo do requisito, o mesmo do host (motivoDoReagir)', () => {
+    const base = marinheiroComValsa()
+    const soMirando = (base.abas.habilidades ?? []).map((cartao) => ({ ...cartao, requisitos: { v: 1, usar: { todos: [{ id: 'req_w1c', tipo: 'selo', nome: 'Mirando' }] } } }))
+    const m = motor()
+    const d = naVezDoZe(daConta(ze(60), CONTA_A), { ...base, abas: { ...base.abas, habilidades: soMirando } }, m)
+    const atacou = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'o Zé atacar')
+    const golpeId = atacou.cena.turnos.golpes?.at(-1)?.id ?? ''
+    const valsa = aplicarJogada(atacou, m, CONTA_B, { tipo: 'reagir', seq: atacou.seq, pedido: { tipo: 'tecnica', golpeId, tokenId: TOKEN_DO_MARINHEIRO, cartaoId: 'tec_valsa', saida: 'esquiva', custo: null } })
+    expect(valsa.ok ? null : valsa).toEqual({ ok: false, motivo: 'regra', texto: expect.stringMatching(/Mirando/) })
+  })
+
   it('o selo pedido em quem atacou é o da ficha ("Marcado" por 2 turnos), nunca o nome forjado', () => {
     const m = motor()
     const { duelo, golpeId } = golpeEsperando(m)
