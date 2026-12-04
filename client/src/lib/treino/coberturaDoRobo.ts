@@ -554,6 +554,7 @@ export type LeituraDaEsperta =
   | 'gastoNaHoraNoAbate'
   | 'abateNoPrincipal'
   | 'soSeNoAlvo'
+  | 'apoioEmSiPeloGasto'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -648,6 +649,12 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * (a vista do mapa não tem a frente); o host o aplica. O caso: `roboDoSoSe.b10h.test.ts`.
    */
   soSeNoAlvo: pelaOpcao('estrategia'),
+  /**
+   * B10h ("Ficou da B10f" (e)): o acumulador que sobe ao gastar SP ou a reação, sem golpe que os gaste: a técnica de apoio
+   * "em si" que os gasta prepara (`gastoEmSiQuePrepara` em robo.ts; a de ação que custa o golpe, só na vez de preparo). O
+   * caso: `roboDoPreparo.b10h.test.ts` (a Meditação de 30 de SP sobe a Fúria e solta o Golpe Final).
+   */
+  apoioEmSiPeloGasto: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**

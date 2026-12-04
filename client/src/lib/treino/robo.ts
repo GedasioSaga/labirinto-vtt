@@ -1700,7 +1700,9 @@ function liberacaoDaVez(vez: VezDoRobo, golpes: readonly GolpeCandidato[]): Libe
  * turno em si acaba no fim da própria vez: o robô prepararia para sempre sem bater).
  */
 function pedidosQueLiberam(vez: VezDoRobo, liberacao: Liberacao): PedidoDeAcao[] {
-  // B10e (L9 (a)): o SP e a reação gastos sobem batendo (o golpe vai na frente, `comOPreparoNaFrente`), sem técnica de apoio.
+  // B10e (L9 (a)): o SP e a reação gastos sobem batendo (o golpe vai na frente, `comOPreparoNaFrente`); B10h: sem golpe que
+  // os gaste, a técnica de apoio "em si" que os gasta prepara (`gastoEmSiQuePrepara`).
+  if (liberacao.tipo === 'gastaSp' || liberacao.tipo === 'gastaReacao') return gastoEmSiQuePrepara(vez, liberacao)
   if (liberacao.tipo !== 'acumulador' && liberacao.tipo !== 'selo') return []
   const preparo = preparoDaVez(vez)
   const lista: PedidoDeAcao[] = []
@@ -1714,6 +1716,26 @@ function pedidosQueLiberam(vez: VezDoRobo, liberacao: Liberacao): PedidoDeAcao[]
     lista.push(pedidoDaTecnica(tecnica, vez.sistema, null, [{ tokenId: vez.carta.tokenId, dano: null }], false))
   }
   return lista
+}
+
+/**
+ * B10h ("Ficou da B10f" (e) = "Ficou da B10e" (g), a 1ª metade): o acumulador que sobe ao gastar SP (pelo menos `cada`) ou
+ * a reação, sem golpe que o gaste (o golpe que gasta vai na frente e prepara batendo): a técnica de apoio "em si" que gasta
+ * o SP (o custo dela) ou a reação (pede a reação livre) prepara, a mais barata em SP. A que custa o golpe, só na vez de
+ * preparo (`preparoDaVez`), como as outras. `[]` = há golpe que gasta, ou nenhuma técnica em si gasta.
+ */
+function gastoEmSiQuePrepara(vez: VezDoRobo, liberacao: Extract<Liberacao, { tipo: 'gastaSp' | 'gastaReacao' }>): PedidoDeAcao[] {
+  const gasta = (tecnica: TecnicaDoRobo): boolean =>
+    liberacao.tipo === 'gastaSp' ? spDaTecnicaDoRobo(tecnica) >= liberacao.cada : requisitosParaUsar(tecnica.cartao).some((requisito) => requisito.tipo === 'reacaoLivre')
+  const golpeQueGasta = vez.menus.some(({ tecnicas }) => tecnicas.some((tecnica) => utilizavel(tecnica, vez.personagem, vez.sistema) && papelDaTecnica(tecnica, true) === 'golpe' && !barradoNoMenu(vez, tecnica.cartao) && gasta(tecnica)))
+  if (golpeQueGasta) return []
+  const preparo = preparoDaVez(vez)
+  const emSi = tecnicasDeApoio(vez).filter((tecnica) => {
+    if (!utilizavel(tecnica, vez.personagem, vez.sistema) || papelDaTecnica(tecnica, true) === 'golpe' || pecasDoCartao(tecnica.cartao)?.alvo.quem !== 'si') return false
+    return (preparo || !custaOGolpe(tecnica.acao)) && gasta(tecnica)
+  })
+  const [maisBarata] = [...emSi].sort((a, b) => spDaTecnicaDoRobo(a) - spDaTecnicaDoRobo(b))
+  return maisBarata === undefined ? [] : [pedidoDaTecnica(maisBarata, vez.sistema, null, [{ tokenId: vez.carta.tokenId, dano: null }], false)]
 }
 
 /** L9 (ROB): as peças põem a condição `nome`; `pesa` = a técnica custa o golpe, e então a condição tem de durar 2 turnos ou mais. */
