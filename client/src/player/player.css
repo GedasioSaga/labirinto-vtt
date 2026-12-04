@@ -8063,9 +8063,15 @@ button.pp-colecao__casa:focus-visible {
   }
 
   /* T2 (03/12): só com o ícone, também fora da batalha, o mouse ganha o balão com o nome (as regras do balão,
-     junto da barra da batalha). No celular, que é toque, o hover não existe e o balão não aparece. */
+     junto da barra da batalha). No celular, que é toque, o hover não existe e o balão não aparece.
+     F5 (04/12): aqui o balão cresce para a esquerda, da borda direita do botão. Com o `left: 0` da barra da batalha
+     ele passava da borda direita do botão quadrado e, mesmo invisível, contava como conteúdo dele (scrollWidth de 81
+     a 130 px num botão de 42; task-hud-do-jogador-sem-sobreposicao, "cada rótulo dentro do seu botão", 9 vermelhos).
+     O que passa para a esquerda não entra no scrollWidth. */
   .pp-bar [data-dica]::after {
     display: block;
+    left: auto;
+    right: 0;
   }
 }
 
