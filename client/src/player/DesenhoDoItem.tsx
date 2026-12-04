@@ -32,7 +32,9 @@ export function ImagemOuGlifo({ slot, className }: { slot: Pick<InventorySlot, '
   const src = useImagemDaMesa()(slot.imagem)
   const [falhou, setFalhou] = useState<string | null>(null)
   if (src === null || src === falhou) return <Glyph kind={slot.glyph} className={className} />
-  return <img className={`${className} pp-inv__foto`} src={src} alt="" aria-hidden="true" onError={() => setFalhou(src)} />
+  // `draggable={false}`: o arrasto nativo da imagem do navegador deixava uma cópia translúcida deslocada atrás do
+  // ponteiro (print do dono de 04/12, a Barra de Ouro em dobro); o item se arrasta pelo arrasto do Inventário.
+  return <img className={`${className} pp-inv__foto`} src={src} alt="" aria-hidden="true" draggable={false} onError={() => setFalhou(src)} />
 }
 
 function Glyph({ kind, className }: { kind: ItemGlyph; className?: string }) {
