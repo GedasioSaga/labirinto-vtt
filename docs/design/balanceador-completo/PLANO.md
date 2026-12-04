@@ -1696,6 +1696,18 @@ ms com mapa).
 - (g) **Novo da B10f (b):** só o GOLPE manda as respostas da tabela à mão; as outras chamadas de `pedidoDaTecnica` (apoio,
   cura, Debuff, terreno, `robo.ts`) seguem sem respostas na à mão (ex.: a Bênção da Aira, "quantos turnos"). Recorte: as
   respostas padrão com o veto (`semARespostaVetada`) nessas chamadas, 1 caso de robô e o guarda conferido.
+- (h) **Do laboratório, L8g (04/12; plano do laboratório §6 L8, "Ficou da L8f" (c), fila 15e (c); escrito pela trilha LAB,
+  que não edita `lib/treino`): o 1º alvo do ITEM que salta pelos saltos.** A L8f (d) fez o robô mandar os saltos no pedido
+  `item` (`pedidoComOsSaltos` lê `vez.itens`), e o `rendeDoGolpe` já acha a técnica do item, mas a escolha do 1º alvo pelos
+  saltos nem roda para quem só tem o item: `temSalto` (`robo.ts`, hoje `:1942`) olha só `vez.menus`, e o `alvoPelosSaltos`
+  (`:1734`) só é chamado com ele `true`. Conferido na L8g: `temSalto` = `vez.mapa !== null && vez.menus.some(... salta ...)`.
+  Recorte, tudo em `lib/treino/robo.ts`: (1) `temSalto` olha também `vez.itens.some((item) => pecasDoCartao(item.tecnica.cartao)
+  ?.dano?.segundoGolpe?.salta !== undefined)`; (2) conferir que `golpesNoAlvo` traz o golpe do item (senão o item não entra
+  na conta do `alvoPelosSaltos`); (3) 1 caso de robô em `roboDoMapa.test.ts` no molde do (22): a ficha só com a Pedra Guiada
+  (o item com o Ricochete Guiado), o Um e o Frágil ao lado de quem cai; a Esperta vai no alvo cujo salto derruba, visto
+  vermelho com o `temSalto` de antes; (4) a cobertura: a mesma linha `COBERTURA_DO_SALTO.escolhe` (decisão 30 (b) do
+  laboratório), só o comentário cita o caso; (5) o guarda `lutaAutomatica.igual` não deve mudar (nenhuma ficha dele tem
+  item com salto): conferir. Dono: `programador-frontend`, trilha Balanceador, etapa B10g, linha 20c (h) da fila.
 
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
