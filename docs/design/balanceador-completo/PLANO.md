@@ -1647,7 +1647,9 @@ ms com mapa).
   guarda: o hash antigo `caminhosDaEsperta3x3` mudou de propósito, `71c2f16c…ab353790` → `5021d0f1…0eefccd9`; o antigo
   fica gravado ao lado (`CAMINHOS_3X3_ANTES_DA_B10F` em `lutaAutomatica.igual.test.ts`), com o porquê e este commit como
   culpado. O Dissipar agora SAI nas 20 lutas (o teste passou a pedir todas as técnicas dos caminhos). Nenhum outro hash
-  mudou (B1, personas, `personas6x6EspertaMapa`, `caminhosDaEsperta3x3b`).
+  mudou (B1, personas, `personas6x6EspertaMapa`, `caminhosDaEsperta3x3b`). **Desfeito na R1 do bloco 15 (04/12,
+  `e6421caf8`; decisão 18 revista):** o hash antigo voltou; a leitura nova é a opção `escudoAcimaDoMaximo`, e o
+  comportamento novo tem hash acrescentado (`GRAVADO_DA_R1`). Ver "Ficou da B10f" (i).
 - **(b) A técnica da tabela à mão com a Pergunta na hora: FEITO.** `respostasDoGolpe` (`robo.ts`) manda as respostas também
   na à mão (a Esperta, a paga de mais `soma`; a Simples, a 1ª que cabe), `semARespostaVetada` troca a resposta que a forma
   ligada veta (o fogo com a Ignição, `perguntasComAsFormas`, a conta da mira) pela 1ª que fica, e `danoNoAlvo` lê o dano
@@ -1696,6 +1698,23 @@ ms com mapa).
 - (g) **Novo da B10f (b):** só o GOLPE manda as respostas da tabela à mão; as outras chamadas de `pedidoDaTecnica` (apoio,
   cura, Debuff, terreno, `robo.ts`) seguem sem respostas na à mão (ex.: a Bênção da Aira, "quantos turnos"). Recorte: as
   respostas padrão com o veto (`semARespostaVetada`) nessas chamadas, 1 caso de robô e o guarda conferido.
+- (i) **R1 do bloco 15 (o hash antigo do guarda de volta): FEITO (04/12, `e6421caf8`; linha 20a da fila do laboratório).**
+  O auditor do bloco 14 achou a regra do dono quebrada: a B10f (a) trocou o hash antigo `caminhosDaEsperta3x3`. Conserto
+  (decisão 18 revista): a opção `escudoAcimaDoMaximo` em `opcoesDoRobo.ts` (linha "Escudo acima do máximo" no menu,
+  ligada por padrão), lida por `escudoDeAgora` (`roboEsperto.ts`, ex-`escudoComoOMotor`) no `semEscudo` e no
+  `quantoFaltaParaCair` (`robo.ts`, pelo `vez.opcoes`); a linha `leiturasDaEsperta.escudoComoOMotor` passou a
+  `pelaOpcao('escudoAcimaDoMaximo')` (entrou por acidente no commit da trilha LAB `2fe1889e7`, que levou o
+  `coberturaDoRobo.ts` com a minha edição ainda sem commit; o `e6421caf8` é o que faz compilar). Provas: (1) o guarda com o
+  3x3 da opção desligada e o hash antigo, vermelho antes no HEAD: `AssertionError: expected [ 'Aparar', 'Barreira', …(5) ]
+  to deeply equal [ 'Aparar', 'Barreira', …(4) ]` (+ "Dissipar"; o hash saía `5021d0f1…`), verde depois, e o hash
+  acrescentado `GRAVADO_DA_R1` (opção ligada, o Dissipar sai); `git diff 60bbeb069^ HEAD -- lutaAutomatica.igual.test.ts`
+  sem nenhuma linha de hash removida, só a acrescentada. (2) Caso de robô `roboEsperto.l9.test.ts` B10f (a) R1 (opção
+  desligada, o Escudo Fino com 200 de máximo 1 recebe a Barreira de novo), vermelho antes: `AssertionError: expected [] to
+  deeply equal [ 'Escudo Fino' ]`. (3) Jornada só de cliques `e2e/b10f-escudo-acima-do-maximo.spec.ts` (a chave ligada por
+  padrão; desligada, entra no "Desligado por você"), vermelha com a linha do menu tirada à mão: `expect(locator).
+  toBeChecked() failed … element(s) not found` (:73); verde: "1 passed (24.6s)"; print `provas/R1-01-escudo-acima-do-
+  maximo-desligado-1280.png`. tsc do client, do Worker e do e2e: exit 0. Nada ficou da R1. O que muda no (d): a leitura
+  do Escudo já tem frase própria no menu (a linha nova); a frase da Esperta segue no (d).
 - (h) **Do laboratório, L8g (04/12; plano do laboratório §6 L8, "Ficou da L8f" (c), fila 15e (c); escrito pela trilha LAB,
   que não edita `lib/treino`): o 1º alvo do ITEM que salta pelos saltos.** A L8f (d) fez o robô mandar os saltos no pedido
   `item` (`pedidoComOsSaltos` lê `vez.itens`), e o `rendeDoGolpe` já acha a técnica do item, mas a escolha do 1º alvo pelos
@@ -2051,7 +2070,15 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
 18. B10f (03/12): (a) O Escudo acima do máximo é regra do motor ("a Barreira é uma camada a mais", `curaDoRecurso.ts`; o
     dano gasta o número inteiro): o motor fica como está e o robô passa a ler como ele (`escudoComoOMotor`), no "sem
     Escudo" da Barreira e no que falta para cair do abate. Muda o hash antigo `caminhosDaEsperta3x3`, com o antigo gravado
-    ao lado e o porquê (a regra do guarda). (b) Na tabela à mão, a Esperta escolhe a resposta pela `soma` (o "+10" do fogo);
+    ao lado e o porquê (a regra do guarda). **Revista na R1 do bloco 15 (04/12, `e6421caf8`), decisão do Claude:** a regra
+    do dono é "hash antigo nunca muda", sem exceção com porquê; o auditor do bloco 14 apontou a troca. A leitura nova foi
+    para trás da opção `escudoAcimaDoMaximo` ("Escudo acima do máximo" no "O que considerar"; `escudoDeAgora` em
+    `roboEsperto.ts`), LIGADA em todas as opções de fábrica (`OPCOES_DE_HOJE` e as que a herdam: o robô já lia assim desde a
+    B10f, e só a Esperta a usa, então o site, o duelo e a luta v4, na Simples, não mudam). Escolhi o "O que considerar", e
+    não um ajuste escondido da Esperta, pela regra "tudo personalizável" e porque o fio do Worker já lê a chave ausente como
+    o padrão (`opcoesDoFio`). O 3x3 da B10c roda com ela DESLIGADA e o hash antigo `71c2f16c…ab353790` voltou ao
+    `GRAVADO_DA_B10C`; o comportamento novo ganhou o hash ACRESCENTADO `GRAVADO_DA_R1.caminhosDaEsperta3x3EscudoAcimaDoMaximo`
+    = `5021d0f1…0eefccd9`, com o porquê. O `CAMINHOS_3X3_ANTES_DA_B10F` saiu (o antigo está de volta no lugar dele). (b) Na tabela à mão, a Esperta escolhe a resposta pela `soma` (o "+10" do fogo);
     a resposta que troca a fórmula fica na padrão, porque a tabela não separa a escolha de quem usa do fato do golpe
     ("Acertou ponto vital?"): escolher pelo dano seria o robô mentir o dado. Só o golpe manda as respostas da à mão nesta
     etapa (o resto tem dono, "Ficou da B10f" (g)). (c) No empate de distância, o salto segue a ordem das cartas da cena,
