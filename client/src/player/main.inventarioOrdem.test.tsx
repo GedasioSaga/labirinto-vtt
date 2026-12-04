@@ -73,9 +73,10 @@ function snapshot(rev: number, jill: Partial<Token>): unknown {
   }
 }
 
+/** 04/12/2026 (`60442c11e`): o botão saiu da barra de cima; o inventário abre pelo expandir do "Inventário" do painel (com a tecla I). */
 function botaoDoInventario(): HTMLButtonElement {
-  const achado = Array.from(document.querySelectorAll<HTMLButtonElement>('.pp-bar button')).find((b) => b.getAttribute('aria-keyshortcuts') === 'I')
-  if (achado === undefined) throw new Error('a barra não tem o botão do inventário')
+  const achado = document.querySelector<HTMLButtonElement>('.pp-panel button[aria-label="Abrir o inventário"]')
+  if (achado === null) throw new Error('o painel não tem o expandir do inventário')
   return achado
 }
 
