@@ -3787,9 +3787,10 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition:
-    background-color var(--lb-motion-fast) ease,
-    transform 120ms var(--bt-ease-out);
+  /* Só o aperto anima. T2 (03/12): o fundo tinha transição e a letra não; ao trocar o marcado, o chip que saía
+     ficava um instante preto com a letra já escura (o "Yume · 1 casa" preto e sem texto do print L8-11, em 3 de
+     5 voltas) e o que entrava, claro com a letra clara. A troca do marcado é na hora, fundo e letra juntos. */
+  transition: transform 120ms var(--bt-ease-out);
 }
 .bt-escolha__chip:has(input:checked) {
   background: var(--bt-tinta);
