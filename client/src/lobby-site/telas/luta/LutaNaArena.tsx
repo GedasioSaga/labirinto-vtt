@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { GRADES_DA_ARENA, type CasaDaArena } from '../../../lib/arena/grade'
 import { cartaDaVez } from '../../../lib/batalha/turnos'
 import { VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo } from '../../../lib/treino/duelo'
-import { contaQueComanda } from '../../../lib/treino/fimDaLuta'
+import { contaQueComanda, ladoNaLutaDaVaga } from '../../../lib/treino/fimDaLuta'
 import type { LadoDaLuta, VagaDaLuta } from '../../../lib/treino/mesaEmMemoria'
 import type { LutaRecebida } from '../../dados/fioDaLuta'
 import type { RecusaDaLuta } from '../../dados/lutasDaCampanha'
@@ -10,6 +10,7 @@ import { useAgora, useSite } from '../contexto'
 import { Icone } from '../Icone'
 import { ArenaDaLuta, type JogadasDaLuta } from '../treino/ArenaDaLuta'
 import type { RespostaDoAndar } from '../treino/grade/GradeDaArena'
+import { vezDaLutaJogadaPorOutraConta } from '../treino/quemJoga'
 import { relogioDaVolta } from '../treino/textosDoTreino'
 import { PainelDoArbitro } from './PainelDoArbitro'
 import { juntarNomes, nomeDoTime, textoDaRecusaDaLuta, textoDoFimDaLuta, tomDoFimDaLuta, TEXTO_DO_MODO } from './textosDaLuta'
@@ -109,11 +110,15 @@ export function LutaNaArena({ luta, eu, conectado, ocupado, recusa, onFechar }: 
   const carta = cartaDaVez(luta.turnos)
   const vagaDaVez = carta === null ? undefined : luta.lutadores.vagas.find((vaga) => vaga.tokenId === carta.tokenId)
   const fichaDaVez = luta.lutadores.personagens.find((personagem) => personagem.id === vagaDaVez?.personagemId)?.nome
-  const quemDaVez = vagaDaVez === undefined ? null : `${fichaDaVez ?? 'a ficha'} (${nomeDoLado(vagaDaVez.lado)})`
+  // E1: o lado em que a ficha luta agora (a encantada ou erguida, pelo de quem a pôs), como a carta da ordem mostra.
+  const quemDaVez = vagaDaVez === undefined ? null : `${fichaDaVez ?? 'a ficha'} (${nomeDoLado(ladoNaLutaDaVaga(luta.lutadores.vagas, luta.turnos, vagaDaVez))})`
   // W1c (e): as fichas da conta e as que ela joga agora (o encantado ou erguido por uma ficha dela, `contaQueComanda`).
   const jogaAgora = (vaga: VagaDaLuta): boolean => contaQueComanda(luta.lutadores.vagas, luta.turnos, vaga) === eu
   const ehMinha = (vaga: VagaDaLuta): boolean => vaga.contaId === eu || jogaAgora(vaga)
   const ausente = fim === null ? luta.participantes.find((participante) => participante.ausenteDesde !== null && participante.contaId !== eu && participante.robo !== true && participante.papel !== 'espectador') : undefined
+  // E1 (bloco 16): a vez de uma ficha desta conta que outra conta joga agora (encantada ou erguida): a tela da dona diz quem
+  // joga, no aviso do cabeçalho como no duelo (decisão 21 do balanceador); no site não há mestre.
+  const jogadaPorOutra = joga ? vezDaLutaJogadaPorOutraConta(luta, eu) : null
 
   const estado = (() => {
     if (fim !== null) return null
@@ -155,6 +160,11 @@ export function LutaNaArena({ luta, eu, conectado, ocupado, recusa, onFechar }: 
           <p className="lo-ar-aviso" role="status">
             <span className="lo-ar-aviso__ponto" aria-hidden="true" />
             {ausente.nome} caiu da conexão: <span className="lo-ar-aviso__relogio">{relogioDaVolta(ausente.ausenteDesde + VOLTA_DO_AUSENTE_MS - agora)}</span> para voltar.
+          </p>
+        ) : jogadaPorOutra !== null ? (
+          <p className="lo-ar-aviso" role="status">
+            <span className="lo-ar-aviso__ponto" aria-hidden="true" />
+            {jogadaPorOutra}
           </p>
         ) : undefined
       }

@@ -6,6 +6,7 @@
  * a Bia ainda tem a Yume Encantadora de pé, e a luta segue.
  */
 import { describe, expect, it } from 'vitest'
+import { vezDaLutaJogadaPorOutraConta, vezJogadaPeloOutro } from '../../lobby-site/telas/treino/quemJoga'
 import type { PedidoDeAcao } from '../batalha/combate'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
 import { cartaDaVez } from '../batalha/turnos'
@@ -190,5 +191,26 @@ describe('W1b (a): a tela do site dá a vez do encantado a quem o encantou', () 
     const luta = passarAte(naLuta, rosaEncantada(naLuta, inicio), tokenDe(inicio, rosa.ficha))
     const todas = lutaParaTodos(luta, SISTEMA_DO_LABORATORIO)
     expect([todas.get(CONTA_A)?.vista.minhaVez, todas.get(CONTA_B)?.vista.minhaVez, todas.get(CONTA_B)?.vista.vezDoMestre]).toEqual([true, false, undefined])
+  })
+
+  it('E1, luta v4: na vez da Rosa encantada, a tela da Bia (a dona) diz que quem joga é a Ana, sem mestre; a da Ana não diz nada', () => {
+    const inicio = lutaDaAnaEDaBia()
+    const luta = passarAte(naLuta, rosaEncantada(naLuta, inicio), tokenDe(inicio, rosa.ficha))
+    const todas = lutaParaTodos(luta, SISTEMA_DO_LABORATORIO)
+    const fraseNaTelaDe = (contaId: string): string | null => {
+      const daConta = todas.get(contaId)
+      if (daConta === undefined) throw new Error(`sem a luta de ${contaId}`)
+      return vezDaLutaJogadaPorOutraConta(daConta, contaId)
+    }
+    expect([fraseNaTelaDe(CONTA_B), fraseNaTelaDe(CONTA_A)]).toEqual(['Rosa está sob encanto: nesta vez quem joga é Ana.', null])
+  })
+
+  it('E1, duelo: com a marca do Erguer no selo (L6f), a frase da dona diz que a Rosa luta pelo lado da Ana, e não "sob encanto"', () => {
+    const inicio = dueloDaAnaEDaBia()
+    const duelo = passarAte(noDuelo, rosaEncantada(noDuelo, inicio), tokenDe(inicio, rosa.ficha))
+    const rosaTok = tokenDe(inicio, rosa.ficha)
+    const selos = (duelo.cena.turnos.selos ?? []).map((selo) => (selo.tokenId === rosaTok ? { ...selo, erguido: { blocos: 4 } } : selo))
+    const erguida: DueloGravado = { ...duelo, cena: { ...duelo.cena, turnos: { ...duelo.cena.turnos, selos } } }
+    expect(vezJogadaPeloOutro(dueloParaOLado(erguida, 'b', SISTEMA_DO_LABORATORIO), 'b')).toBe('Rosa luta pelo lado de Ana: nesta vez quem joga é Ana.')
   })
 })

@@ -1,9 +1,9 @@
-import { quemEncantou } from '../../../lib/batalha/condicoes'
-import { cartaDaVez } from '../../../lib/batalha/turnos'
+import { cartaDaVez, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import type { Personagem } from '../../../lib/personagem'
 import type { DueloNoFio } from '../../../lib/treino/duelo'
-import { vagaQueComanda } from '../../../lib/treino/fimDaLuta'
+import { contaQueComanda, vagaQueComanda } from '../../../lib/treino/fimDaLuta'
 import type { LadoDoTreino } from '../../../lib/treino/mesaEmMemoria'
+import type { LutaNoFio } from '../../../lib/treino/vistaDaLuta'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 
@@ -38,8 +38,18 @@ function tokensDoLado(duelo: DueloNoFio, lado: LadoDoTreino): Set<string> {
 }
 
 /**
+ * A frase da tela da dona quando outra pessoa joga a vez da ficha dela (W1c (e) no duelo, E1 na luta v4): no site não há
+ * mestre, então ela diz quem joga. O Encantar e o Erguer põem o mesmo bloqueio "Luta por quem pôs"; o que separa o erguido
+ * é a marca do Erguer no selo (`SeloDaBatalha.erguido`, L6f): ele "luta pelo lado de" quem o ergueu.
+ */
+function fraseDaVezJogadaPorOutro(turnos: TurnosDaCena, tokenId: string, ficha: string, quemJoga: string): string {
+  const erguida = (turnos.selos ?? []).some((selo) => selo.tokenId === tokenId && selo.erguido !== undefined)
+  return `${ficha} ${erguida ? `luta pelo lado de ${quemJoga}` : 'está sob encanto'}: nesta vez quem joga é ${quemJoga}.`
+}
+
+/**
  * W1c (e): a frase da vez de uma ficha deste lado que o outro lado joga agora (encantada ou erguida por ele), para a tela
- * da dona, que não joga essa vez: no site não há mestre, então ela diz quem joga. `null` = a vez não é desse caso.
+ * da dona, que não joga essa vez. `null` = a vez não é desse caso.
  */
 export function vezJogadaPeloOutro(duelo: DueloNoFio, meuLado: LadoDoTreino): string | null {
   const carta = cartaDaVez(duelo.turnos)
@@ -49,9 +59,23 @@ export function vezJogadaPeloOutro(duelo: DueloNoFio, meuLado: LadoDoTreino): st
   const quemJoga = vagaQueComanda(vagas, duelo.turnos, vaga).lado
   if (quemJoga === meuLado) return null
   const ficha = personagens.find((personagem) => personagem.id === vaga.personagemId)?.nome ?? 'Sua ficha'
-  const outro = duelo.jogadores[quemJoga].nome
-  const porQue = quemEncantou(duelo.turnos.selos, vaga.tokenId) === null ? `luta pelo lado de ${outro}` : 'está sob encanto'
-  return `${ficha} ${porQue}: nesta vez quem joga é ${outro}.`
+  return fraseDaVezJogadaPorOutro(duelo.turnos, vaga.tokenId, ficha, duelo.jogadores[quemJoga].nome)
+}
+
+/**
+ * E1 (bloco 16): a mesma frase na luta v4 (`LutaNaArena`), pela conta: a vez é de uma ficha da conta `eu` que outra conta
+ * joga agora (`contaQueComanda`, a regra da jogada, do robô e da vista). `null` = a vez não é desse caso.
+ */
+export function vezDaLutaJogadaPorOutraConta(luta: Pick<LutaNoFio, 'lutadores' | 'turnos' | 'participantes'>, eu: string): string | null {
+  const carta = cartaDaVez(luta.turnos)
+  const { vagas, personagens } = luta.lutadores
+  const vaga = carta === null ? undefined : vagas.find((candidata) => candidata.tokenId === carta.tokenId)
+  if (vaga === undefined || vaga.contaId !== eu) return null
+  const quemJoga = contaQueComanda(vagas, luta.turnos, vaga)
+  if (quemJoga === undefined || quemJoga === eu) return null
+  const ficha = personagens.find((personagem) => personagem.id === vaga.personagemId)?.nome ?? 'Sua ficha'
+  const outra = luta.participantes.find((participante) => participante.contaId === quemJoga)?.nome ?? 'outra conta'
+  return fraseDaVezJogadaPorOutro(luta.turnos, vaga.tokenId, ficha, outra)
 }
 
 /** Algum golpe espera a reação de uma ficha deste conjunto? */
