@@ -4,8 +4,8 @@ import { CASA_DA_ARENA, centroDaCasaNaArena, type GradeDaArena } from '../arena/
 import { tecnicasNoMenu } from '../batalha/acoes'
 import { casaNaArea, DIRECOES } from '../batalha/area'
 import type { ParedeDoPasso } from '../batalha/blocos'
-import type { AcaoDaTecnica, EfeitoDaBatalha, LembreteDaMarca, PedidoDeAcao, PedidoDeAlvo, PedidoDeEvolucao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../batalha/combate'
-import { ehLembreteDoSangramento } from '../batalha/condicoes'
+import type { AcaoDaTecnica, EfeitoDaBatalha, GolpeDaBatalha, LembreteDaMarca, PedidoDeAcao, PedidoDeAlvo, PedidoDeEvolucao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, SaidaDaTecnica } from '../batalha/combate'
+import { ehLembreteDoSangramento, motivoDoBloqueio, naoReageDoToken, saidasTiradas } from '../batalha/condicoes'
 import { preenchimentoDaVariante, varianteDoPedido } from '../batalha/escolhaEEvolucao'
 import { acoesDaCarta, danoSugeridoDoAtaque } from '../batalha/golpe'
 import { armaSoDeEfeito } from '../batalha/formula'
@@ -13,14 +13,15 @@ import { armasDe, balaDaArma, ehPerfurante, perfuracaoDe, recursoDoCusto, tecnic
 import { danoDaTecnica } from '../batalha/leituraDaTecnica'
 import { cartaoMontado } from '../batalha/mecanica/leitura'
 import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca, pedidoDaPassivaDeMarca } from '../batalha/marca'
-import { chavesDoDono, ligadasDoDono, mecanicaDoCartao, motivoDasRespostasDoGolpe, reacaoAMaoDe, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
-import { motivoDaReacaoComTecnica, saidasDaTecnica } from '../batalha/reacaoComTecnica'
+import { chavesDoDono, ligadasDoDono, mecanicaDoCartao, motivoDasRespostasDoGolpe, reacaoAMaoDe, saidasTiradasPeloAtacante, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
+import { motivoDaReacaoComTecnica, motivoDasSaidasTiradas, saidasDaTecnica, type PedidoDeTecnica } from '../batalha/reacaoComTecnica'
 import { passoEmBatalha } from '../batalha/movimentoEmBatalha'
 import { motivoDaPassiva } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
 import type { RegrasDaBatalha } from '../batalha/regrasDoCampo'
 import { registroParaJogador, type LinhaParaJogador } from '../batalha/registro'
-import { bonusDaBatalha, bonusDaReacao, seloPedidoValido } from '../batalha/selos'
+import { nomesDosSelos, retratoDoDono } from '../batalha/requisitos/montar'
+import { bonusDaBatalha, bonusDaReacao, seloPedidoValido, selosDoToken } from '../batalha/selos'
 import { modoDaReacao, seloDaReacao } from '../batalha/tiposDaHabilidade'
 import { acaoDaForma, formaDaFicha } from '../batalha/transformacao'
 import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
@@ -696,16 +697,42 @@ export type JogadaNaMesa<L extends LadoDaLuta = LadoDoTreino> = { ok: true; mesa
 /**
  * Por que a batalha recusou a reação, no texto do app: o golpe que já fechou
  * (a frase do host da mesa) ou a regra da técnica de reação
- * (`motivoDaReacaoComTecnica`, a mesma conferência da store). `null` = a regra
- * não diz (fica a frase do código).
+ * (`motivoDaReacaoComTecnica`, a mesma conferência da store) e, depois dela,
+ * os selos de quem reage e a saída que a batalha tira dele
+ * (`motivoDaSaidaTirada`). `null` = a regra não diz (fica a frase do código).
  */
-function textoDaReacaoRecusada(turnos: TurnosDaCena, pedido: PedidoDeReacao, personagem: Personagem | null, sistema: SistemaDeRpg): string | null {
+function textoDaReacaoRecusada(turnos: TurnosDaCena, pedido: PedidoDeReacao, personagem: Personagem | null, sistema: SistemaDeRpg, personagens: readonly Personagem[]): string | null {
   const golpe = (turnos.golpes ?? []).find((candidato) => candidato.id === pedido.golpeId)
   const alvo = golpe?.alvos.find((candidato) => candidato.tokenId === pedido.tokenId)
   if (golpe === undefined || alvo === undefined || alvo.danoFinal !== undefined) return TEXTO_DO_GOLPE_RESOLVIDO
   if (pedido.tipo !== 'tecnica') return null
   const combate = personagem === null ? undefined : turnos.combate?.[personagem.id]
-  return motivoDaReacaoComTecnica({ personagem, sistema, combate, quemPede: 'jogador' }, alvo, pedido, golpe.overload, golpe.surpresa)
+  const motivo = motivoDaReacaoComTecnica({ personagem, sistema, combate, quemPede: 'jogador' }, alvo, pedido, golpe.overload, golpe.surpresa)
+  // Sem personagem a regra acima já recusou ("Ficha sem personagem…"): o `null` aqui é só para o tipo.
+  if (motivo !== null || personagem === null) return motivo
+  // Na ordem do host (`reagirComTecnicaNaCena`): o "Não pode reagir" e o "Não pode usar técnica" dos selos de quem reage, e então a saída tirada.
+  return naoReageDoToken(turnos.selos, pedido.tokenId) ?? motivoDoBloqueio(turnos.selos, pedido.tokenId, 'naoTecnica') ?? motivoDaSaidaTirada(turnos, golpe, pedido, personagem, sistema, personagens)
+}
+
+/** L5j: as saídas que têm verbo no motivo das tiradas (`motivoDasSaidasTiradas`); o 'rolar' fica de fora, como no host. */
+const SAIDAS_COM_VERBO: readonly Exclude<SaidaDaTecnica, 'rolar'>[] = ['esquiva', 'contra', 'metade', 'cheio']
+
+/**
+ * L5j ("Ficou da L5g" (e)): a saída que a batalha tira de quem reage, no texto do menu da mesa ("Não pode desviar
+ * agora"). As mesmas tiradas que o host confere em `reagirComTecnicaNaCena` (`stores/batalha/golpe.ts`): a raça de
+ * quem atacou (com o retrato dele) e as condições de quem reage, contra a saída em que a técnica resolve (a da tabela,
+ * senão a pedida). `null` = a saída não foi tirada.
+ */
+function motivoDaSaidaTirada(turnos: TurnosDaCena, golpe: GolpeDaBatalha, pedido: PedidoDeTecnica, personagem: Personagem, sistema: SistemaDeRpg, personagens: readonly Personagem[]): string | null {
+  const atacante = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
+  const retrato = atacante === undefined ? null : retratoDoDono(atacante, sistema, turnos.combate?.[atacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId))
+  const pelaRaca = atacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(atacante), retrato)
+  const tiradas = [...pelaRaca, ...saidasTiradas(selosDoToken(turnos.selos, pedido.tokenId))]
+  const achada = tecnicaPorId(personagem, sistema, pedido.cartaoId)
+  const daTabela = achada === null ? undefined : reacaoAMaoDe(achada.cartao)?.saidas?.find((candidata) => candidata.saida === pedido.saida)
+  const resolvida = daTabela?.noAlvo ?? pedido.saida
+  const fora = SAIDAS_COM_VERBO.filter((saida) => saida === resolvida && tiradas.includes(saida))
+  return fora.length === 0 ? null : motivoDasSaidasTiradas(fora)
 }
 
 /**
@@ -781,7 +808,7 @@ function jogarNaLoja(
       const refeito = reacaoRecalculada(jogada.pedido, turnos, personagem, sistema)
       if (!refeito.ok) return refeito
       if (loja.getState().reagir(CENA_DO_DUELO, autor, refeito.pedido)) return null
-      return recusa('regra', textoDaReacaoRecusada(turnos, refeito.pedido, personagem, sistema))
+      return recusa('regra', textoDaReacaoRecusada(turnos, refeito.pedido, personagem, sistema, mesa.personagens()))
     }
     case 'marcar': {
       // O lembrete é da ficha que atirou: só quem a joga responde (a store confere a passiva, o SP e o alvo).

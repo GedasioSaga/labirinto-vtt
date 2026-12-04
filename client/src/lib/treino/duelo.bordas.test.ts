@@ -447,8 +447,18 @@ describe('a reação com técnica: saída, custo e selo vêm da ficha, não do p
     const atacou = aceita(aplicarJogada(d, m, CONTA_A, { tipo: 'agir', seq: d.seq, vez: vezDe(d), pedido: { tipo: 'atacar', armaId: idDaArma(ESPADA_NA_MOCHILA), alvos: [{ tokenId: TOKEN_DO_MARINHEIRO, dano: null }], surpresa: false, perfurante: false } }), 'o Zé atacar')
     const golpeId = atacou.cena.turnos.golpes?.at(-1)?.id ?? ''
     const valsa = aplicarJogada(atacou, m, CONTA_B, { tipo: 'reagir', seq: atacou.seq, pedido: { tipo: 'tecnica', golpeId, tokenId: TOKEN_DO_MARINHEIRO, cartaoId: 'tec_valsa', saida: 'esquiva', custo: null } })
-    expect(valsa.ok).toBe(false)
+    // L5j ("Ficou da L5g" (e)): o motivo é o da saída tirada, o mesmo do menu da mesa, não a frase genérica do código.
+    expect(valsa).toEqual({ ok: false, motivo: 'regra', texto: 'Não pode desviar agora' })
     expect(copia(atacou, 'treino_b1').recursos.sp).toBe(50)
+  })
+
+  it('L5j: o Marinheiro Silenciado depois do golpe tem a Valsa recusada com o motivo do selo, como o host da mesa', () => {
+    const m = motor()
+    const { duelo, golpeId } = golpeEsperando(m)
+    const silencio = { id: 'selo_silencio', tokenId: TOKEN_DO_MARINHEIRO, nome: 'Silenciado', turnos: 2, total: 2 }
+    const silenciado: DueloGravado = { ...duelo, cena: { ...duelo.cena, turnos: { ...duelo.cena.turnos, selos: [...(duelo.cena.turnos.selos ?? []), silencio] } } }
+    const valsa = aplicarJogada(silenciado, m, CONTA_B, { tipo: 'reagir', seq: silenciado.seq, pedido: { tipo: 'tecnica', golpeId, tokenId: TOKEN_DO_MARINHEIRO, cartaoId: 'tec_valsa', saida: 'esquiva', custo: null } })
+    expect(valsa).toEqual({ ok: false, motivo: 'regra', texto: 'Silenciado: não pode usar técnica' })
   })
 
   it('o selo pedido em quem atacou é o da ficha ("Marcado" por 2 turnos), nunca o nome forjado', () => {
