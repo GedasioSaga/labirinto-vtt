@@ -1454,6 +1454,12 @@ function lerItemParaJogador(value: unknown): ItemParaJogador | null {
     if (salta === null) return null
     item.salta = salta
   }
+  // L8g: o dano que o host lê das peças (só para a mira); o número no teto do dano, ou 'pelaVida'.
+  if (value.dano !== undefined) {
+    if (value.dano === 'pelaVida') item.dano = 'pelaVida'
+    else if (inteiroAte(value.dano, 0, DANO_MAX)) item.dano = value.dano
+    else return null
+  }
   return item
 }
 

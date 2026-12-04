@@ -886,7 +886,8 @@ function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): CombatePa
     }
     if (ajudas.length > 0) meu.ajudas = ajudas.slice(-AJUDAS_PARA_JOGADOR_MAX)
     // Fase 8: os itens da mochila da cópia do host (a ficha que ele opera na vez): só a frase e a mira.
-    const itens = personagem === undefined ? [] : itensParaJogador(personagem.mochila)
+    // L8g: com o dano que o host lê das peças (a mira do jogador dizia "Sem dano: o alvo não reage." no item que bate).
+    const itens = personagem === undefined ? [] : itensParaJogador(personagem.mochila, ctx.sistema === null ? undefined : { quemUsa: personagem, sistema: ctx.sistema, selos: turnos.selos, tokenId: carta.tokenId })
     if (itens.length > 0) meu.itens = itens
     meus.push(ctx.meusPersonagens.has(personagemId) ? comSaidasDoDono(comFormasEsperando(comInvocacoesDoDono(comPassivasDoDono(meu, combate, [...passivasLigadas(turnos.selos, personagemId)], visivel), turnos, personagemId), turnos, personagemId), turnos) : meu)
   }

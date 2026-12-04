@@ -1243,7 +1243,8 @@ export function golpesDosItensDoJogador(itens: readonly ItemParaJogador[], acoes
       acao: item.acao,
       acaoTexto: textoDaAcao(item.acao),
       tempoTexto: null,
-      dano: danoNaTela({ tipo: 'semDano' }),
+      // L8g: o dano que o host leu das peças (o alvo reage); sem ele, o item não dá dano.
+      dano: danoNaTela(item.dano === undefined ? { tipo: 'semDano' } : item.dano === 'pelaVida' ? { tipo: 'precisaAlvo' } : { tipo: 'valor', valor: item.dano, conta: String(item.dano) }),
       overload: false,
       perfurante: false,
       perfuracao: null,

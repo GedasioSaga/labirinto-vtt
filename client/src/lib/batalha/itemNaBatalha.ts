@@ -5,6 +5,7 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { usoComOAlvoDaAjuda } from '../itens/leitura'
 import { DANO_MAX, type AcaoDaTecnica, type PedidoDeAcao, type PedidoDeAlvo } from './combate'
 import { ABA_DAS_TECNICAS } from './leituraDaFicha'
+import type { LeituraDoDano } from './formula'
 import { danoDaTecnica } from './leituraDaTecnica'
 import { lerMarca } from './marca'
 import { regraNoAcervo } from './municoesDoAcervo'
@@ -112,6 +113,14 @@ export function fichaComOItem(personagem: Personagem, cartao: CartaoDaFicha): Pe
 }
 
 /**
+ * O dano das peças do item na ficha de quem usa (sem arma; com o que os selos dele somam). L8g: a mesma conta vai no
+ * pedido do host e no recorte do jogador (`itensParaJogador`), para a mira dele não dizer "Sem dano" no item que bate.
+ */
+function danoDoItem(cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, selos: readonly SeloQueSoma[] | undefined, tokenId: string): LeituraDoDano {
+  return danoDaTecnica(cartao, { personagem: quemUsa, sistema, arma: null, bonusDaBatalha: bonusDaBatalha(selos, tokenId) })
+}
+
+/**
  * O pedido da "técnica" do item, como a mira do mestre o mandaria: sem custo,
  * a ação das peças (`acao: null`), o perfurante e o selo das peças, e o dano
  * lido das peças na ficha de quem usa (o pedido do item não traz número:
@@ -120,7 +129,7 @@ export function fichaComOItem(personagem: Personagem, cartao: CartaoDaFicha): Pe
 export function pedidoDaTecnicaDoItem(pedido: PedidoDoItem, cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, selos: readonly SeloQueSoma[] | undefined, tokenId: string): PedidoDaHabilidade {
   const sugerido = lerMarca(cartao, sistema)?.tipo === 'aoAcertar' ? null : seloSugeridoDaTecnica(cartao, sistema)
   const selo = sugerido === null ? null : seloPedidoValido(sugerido, sistema)
-  const lido = danoDaTecnica(cartao, { personagem: quemUsa, sistema, arma: null, bonusDaBatalha: bonusDaBatalha(selos, tokenId) })
+  const lido = danoDoItem(cartao, quemUsa, sistema, selos, tokenId)
   const dano = lido.tipo === 'valor' ? Math.min(DANO_MAX, Math.max(0, Math.floor(lido.valor))) : null
   const alvos: PedidoDeAlvo[] = pedido.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano }))
   return {
@@ -190,6 +199,26 @@ export interface ItemParaJogador {
   semAlvo?: true
   /** L8e: o 2º golpe que salta com "quem usa escolhe": a mira do jogador pergunta para quem cada salto vai, como na técnica. */
   salta?: SaltoDoGolpe
+  /**
+   * L8g: o dano que o host lê das peças na ficha de quem usa (`danoDoItem`), só para a mira dizer o número e que o alvo
+   * reage; quem manda no dano continua o host. 'pelaVida' = a conta depende da vida do alvo (o host faz ao lançar).
+   * Ausente = o item não dá dano (ou a conta não fecha, e o host também não dá).
+   */
+  dano?: number | 'pelaVida'
+}
+
+/** L8g: o dano do item como o recorte o leva (ausente = sem dano), pela mesma conta do pedido do host. */
+export interface ContaDoDanoDoItem {
+  quemUsa: Personagem
+  sistema: SistemaDeRpg
+  selos: readonly SeloQueSoma[] | undefined
+  tokenId: string
+}
+
+function danoParaJogador(cartao: CartaoDaFicha, conta: ContaDoDanoDoItem): ItemParaJogador['dano'] {
+  const lido = danoDoItem(cartao, fichaComOItem(conta.quemUsa, cartao), conta.sistema, conta.selos, conta.tokenId)
+  if (lido.tipo === 'valor') return Math.min(DANO_MAX, Math.max(0, Math.floor(lido.valor)))
+  return lido.tipo === 'precisaAlvo' ? 'pelaVida' : undefined
 }
 
 /** Teto de itens de um personagem no fio (a mochila tem bem menos vagas com efeito). */
@@ -210,8 +239,11 @@ export function itensQueNarram(mochila: readonly CarriedItem[] | undefined): Ite
   }))
 }
 
-/** Os itens da lista Itens da batalha para a tela do jogador, lidos da mochila da cópia do host. */
-export function itensParaJogador(mochila: readonly CarriedItem[] | undefined): ItemParaJogador[] {
+/**
+ * Os itens da lista Itens da batalha para a tela do jogador, lidos da mochila da cópia do host. L8g: com `conta` (a ficha
+ * de quem usa, o sistema e os selos), o item que dá dano leva o número (`dano`).
+ */
+export function itensParaJogador(mochila: readonly CarriedItem[] | undefined, conta?: ContaDoDanoDoItem): ItemParaJogador[] {
   const comEfeito = vagasDeUsarNaBatalha(mochila)
     .slice(0, ITENS_PARA_JOGADOR_MAX)
     .flatMap((vaga): ItemParaJogador[] => {
@@ -239,6 +271,8 @@ export function itensParaJogador(mochila: readonly CarriedItem[] | undefined): I
       if (limpezaDe(cartao) !== null) item.cura = true
       if (mecanica?.semAlvo === true) item.semAlvo = true
       if (mecanica?.segundoGolpe?.salta?.escolhe === true) item.salta = mecanica.segundoGolpe.salta
+      const dano = pecas.dano === undefined || conta === undefined ? undefined : danoParaJogador(cartao, conta)
+      if (dano !== undefined) item.dano = dano
       return [item]
     })
   // E6b (decisão 12): o consumível sem efeito vai junto, com a frase "o mestre narra".
