@@ -43,10 +43,119 @@
   justify-content: flex-end;
 }
 
-@media (max-width: 699px) {
+/*
+ * NO CELULAR, TRÊS ANDARES (T2, 03/12/2026): em coluna o campo abria em cinco
+ * andares (rótulo, campo, contador, atalhos, envio, e o × caía num sexto) e a
+ * faixa da porta crescia de 106 para 219 a 269 px, por cima da escada e do
+ * "Espiar pela porta" e, deitado a 568 x 320, até da barra do painel. Aqui são
+ * três: o rótulo; o campo com os atalhos ao lado; o envio com o "Voltar" e o
+ * ×. O contador fica só para o leitor de tela (o campo já para nos 120 pelo
+ * `maxLength`). A altura é a régua `--pp-faixa-do-pedido`, e no celular
+ * deitado as ações do lugar param acima dela enquanto o campo está aberto.
+ */
+@media (max-width: 699px), (max-height: 480px) {
+  :root {
+    /* O rótulo de 18 px, duas linhas de toque, os dois vãos de 6 px, o respiro de 6 px e o filete. */
+    --pp-faixa-do-pedido: calc(18px + 2 * var(--lb-control-touch, 44px) + 2 * 6px + 2 * 6px + 2px);
+  }
+
   .pp-notice--door.pp-door-ask {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rotulo rotulo'
+      'campo atalhos'
+      'envio envio';
+    align-items: center;
+    gap: 6px;
     width: auto;
-    padding: 12px;
+    padding: 6px;
     border-radius: 16px;
+  }
+
+  .pp-door-ask__label {
+    grid-area: rotulo;
+    padding-left: 6px;
+    line-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pp-door-ask > .pp-tokencard__field {
+    grid-area: campo;
+    min-width: 0;
+    height: var(--lb-control-touch, 44px);
+  }
+
+  .pp-door-ask__count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pp-door-ask__row {
+    grid-area: atalhos;
+    flex-wrap: nowrap;
+  }
+
+  .pp-door-ask__row--end {
+    grid-area: envio;
+  }
+
+  .pp-door-ask .pp-notice__action {
+    padding-inline: 10px;
+  }
+
+  /* Numa faixa ainda mais estreita o "Enviar ao mestre" corta em reticências: nunca quebra para um quarto andar. */
+  .pp-door-ask .pp-notice__action--primary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Em pé e estreito (320 px) o envio não cabe numa linha com o "Voltar" e o ×,
+ * e o "Enviar ao mestre" cortava. Em pé sobra altura: o × sobe para o canto do
+ * rótulo, como o fechar de um cartão, e o envio fica inteiro.
+ */
+@media (max-width: 699px) and (min-height: 481px) {
+  .pp-notice--door.pp-door-ask {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'rotulo rotulo fechar'
+      'campo atalhos atalhos'
+      'enviar enviar voltar';
+  }
+
+  .pp-door-ask__row--end {
+    display: contents;
+  }
+
+  .pp-door-ask .pp-notice__close {
+    grid-area: fechar;
+    justify-self: end;
+  }
+
+  .pp-door-ask .pp-notice__action--primary {
+    grid-area: enviar;
+    justify-self: end;
+  }
+
+  .pp-door-ask__row--end > .pp-notice__action:not(.pp-notice__action--primary) {
+    grid-area: voltar;
+  }
+}
+
+/* Deitado, as ações do lugar descem até o segundo andar do chão (player.css): com o campo aberto, ele fica acima do campo. */
+@media (max-height: 480px) {
+  body:has(.pp-notice--door.pp-door-ask) {
+    --pp-piso-1: calc(var(--pp-chao) + var(--pp-faixa-do-pedido) + var(--lb-control-gap, 8px));
   }
 }
