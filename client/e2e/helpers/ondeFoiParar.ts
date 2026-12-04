@@ -217,7 +217,7 @@ export const BLOCOS: readonly Bloco[] = [
       l('Acervo de tokens', ['heading', 'Acervo de tokens'], marcador('Acervo'), ['radio', 'Tokens']),
       l('Acervo de tokens: + Pasta', b('Nova pasta'), marcador('Acervo'), ['radio', 'Tokens']),
       l('Acervo de itens', ['region', 'Itens'], marcador('Acervo'), ['radio', 'Itens']),
-      l('Acervo de itens: Categorias', b('Categorias'), marcador('Acervo'), ['radio', 'Itens']),
+      l('Acervo de itens: + Pasta', b('Nova pasta'), marcador('Acervo'), ['radio', 'Itens']),
       l('Acervo de itens: Novo item', b('Novo item'), marcador('Acervo'), ['radio', 'Itens']),
     ],
   },
@@ -227,7 +227,9 @@ export const BLOCOS: readonly Bloco[] = [
     tela: 'mestre', titulo: 'Botões da barra', estado: 'editor aberto', escopo: 'barra',
     vai: 'Barra no pé do mapa: Escolher / Construir / Terreno / Esconder e revelar / Anotar (feito na fatia 6)', fatia: '6',
     linhas: [
-      ...todos(['Selecionar', 'Parede', 'Porta', 'Luz', 'Sala', 'Chão', 'Caminho', 'Penhasco', 'Texturas', 'Carimbos', 'Escada', 'Objeto', 'Zona oculta', 'Pincel de revelar', 'Desenho', 'Texto', 'Pino', 'Medir', 'Borracha'].map(b)),
+      // A barra de TOOLBAR_GROUPS (components/labels.ts): o Caminho saiu em 12/11 (251ac3d69, vai no Chão), o Penhasco mora
+      // no botão Desnível desde 16/11 (ac4939cf6), e a Construção, a Água e o Clima ganharam botão próprio.
+      ...todos(['Selecionar', 'Parede', 'Porta', 'Luz', 'Sala', 'Chão', 'Construção', 'Desnível', 'Texturas', 'Água', 'Carimbos', 'Clima', 'Escada', 'Objeto', 'Zona oculta', 'Pincel de revelar', 'Desenho', 'Texto', 'Pino', 'Medir', 'Borracha'].map(b)),
       // Desde a fatia 6 as salas e a Região moram no botão Sala, e o móvel e a Peça no botão Objeto.
       ...['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região'].map((o) => l(`Sala: Forma ${o}`, ['radio', o], b('Opções de Sala'))),
       ...['Móvel', 'Imagem'].map((o) => l(`Objeto: Colocar ${o}`, ['radio', o], b('Opções de Objeto'))),
@@ -251,8 +253,11 @@ export const BLOCOS: readonly Bloco[] = [
       l('Chão: Tamanho do pincel', rg('Tamanho do pincel'), b('Opções de Chão')),
       l('Chão: Operação', rg('Operação'), b('Opções de Chão')),
       l('Escada: Tamanho', rg('Tamanho'), b('Opções de Escada')),
-      ...['Barril', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Cadeira', 'Cerca', 'Sebe', 'Jardineira', 'Armário de cozinha', 'Aparador', 'Fogueira', 'Tapete', 'Tapete longo', 'Lápide', 'Vaso de planta', 'Lampião', 'Quadro de avisos', 'Poço', 'Barraca de feira', 'Carroça', 'Arco do portão', 'Placa de seta'].map((o) => l(`Objetos: ${o}`, ['radio', o], b('Opções de Objeto'), ['radio', 'Móvel'], b('Opções de Objeto'))),
-      l('Objetos: Atalho Árvore redonda (arma o Carimbo)', b('Árvore redonda'), b('Opções de Objeto'), ['radio', 'Móvel'], b('Opções de Objeto')),
+      ...['Barril', 'Caixa', 'Baú', 'Cama', 'Mesa', 'Mesa quadrada', 'Mesa redonda', 'Cadeira', 'Cerca', 'Jardineira', 'Armário de cozinha', 'Aparador', 'Fogueira', 'Tapete', 'Tapete longo', 'Lápide', 'Vaso de planta', 'Lampião', 'Quadro de avisos', 'Carroça', 'Placa de seta'].map((o) => l(`Objetos: ${o}`, ['radio', o], b('Opções de Objeto'), ['radio', 'Móvel'], b('Opções de Objeto'))),
+      // Poço, Barraca de feira e Arco do portão moram no botão Construção desde 12/11 (lib/mobilia/construcoes.ts).
+      ...['Poço', 'Barraca de feira', 'Arco do portão'].map((o) => l(`Construção: ${o}`, ['radio', o], b('Opções de Construção'))),
+      // O atalho da árvore (16/11, a natureza mora no Carimbo) chama-se 'Árvores, pedras e tocos' (lib/toolVariants.ts).
+      l('Objetos: Atalho Árvores, pedras e tocos (arma o Carimbo)', b('Árvores, pedras e tocos'), b('Opções de Objeto'), ['radio', 'Móvel'], b('Opções de Objeto')),
       l('Desenho: Forma (7 formas)', rg('Forma'), b('Opções de Desenho')),
       l('Desenho: Modo (Traço livre / Balde)', rg('Modo'), b('Opções de Desenho')),
       l('Desenho: Textura do traço', rg('Textura do traço'), b('Opções de Desenho')),
@@ -272,7 +277,6 @@ export const BLOCOS: readonly Bloco[] = [
     ['Região', [['heading', 'Ferramenta · Região'], rg('Forma'), ...REGIAO_ESTILO]],
     ['Sala', [['heading', 'Ferramenta · Sala'], rg('Forma'), ...REGIAO_ESTILO]],
     ['Chão', [['heading', 'Ferramenta · Chão'], rg('Forma'), rg('Tinta'), rg('Operação')]],
-    ['Caminho', [['heading', 'Ferramenta · Caminho'], ['textbox', 'Cor deste caminho'], ['slider', 'Largura']]],
     ['Penhasco', [['heading', 'Ferramenta · Penhasco'], rg('Ao riscar'), rg('Largura do pincel'), rg('Altura do penhasco'), b('Ligar o relevo')]],
     ['Texturas', [['heading', 'Ferramenta · Texturas'], rg('Ao pintar'), rg('Textura'), ['region', 'Colar ou soltar a imagem da nova textura'], b('Escolher imagem…'), b('Procurar texturas novas'), ['slider', 'Tamanho do pincel'], ['slider', 'Força']]],
     ['Carimbos', [['heading', 'Ferramenta · Carimbos'], rg('Ao clicar'), rg('Objeto'), ['radio', 'Árvore'], ['region', 'Colar ou soltar a imagem do novo carimbo'], b('Escolher imagem…'), b('Procurar carimbos novos'), ['slider', 'Tamanho'], ['slider', 'Largura do spray'], ['slider', 'Densidade do spray']]],
@@ -280,7 +284,8 @@ export const BLOCOS: readonly Bloco[] = [
     ['Peça', [['heading', 'Ferramenta · Objeto de imagem'], rg('Colocar')]],
     ['Zona oculta', [['heading', 'Ferramenta · Zona oculta']]],
     ['Pincel de revelar', [['heading', 'Ferramenta · Pincel de revelar'], rg('Ao pintar'), rg('Largura do pincel')]],
-    ['Objetos', [['heading', 'Ferramenta · Objeto'], rg('Colocar'), rg('Objeto')]],
+    // Desde 10/11 (3ecd84b1c) o Objeto da ficha é a busca "Procurar objeto" com os grupos (EscolhaDoObjeto.tsx).
+    ['Objetos', [['heading', 'Ferramenta · Objeto'], rg('Colocar'), ['searchbox', 'Procurar objeto']]],
     ['Desenho', [['heading', 'Ferramenta · Pincel'], rg('Forma'), rg('Modo'), rg('Textura do traço'), ['textbox', 'Cor'], ['slider', 'Espessura'], rg('Ponta da linha')]],
     ['Texto', [['heading', 'Ferramenta · Texto'], ['textbox', 'Cor'], ['slider', 'Tamanho da fonte'], ['combobox', 'Fonte']]],
     ['Pino', [['heading', 'Ferramenta · Pino'], rg('Tipo do pino'), rg('Ícone no mapa')]],
@@ -291,7 +296,11 @@ export const BLOCOS: readonly Bloco[] = [
     vai: nome === 'Penhasco' || nome === 'Texturas' || nome === 'Carimbos' ? 'Página Ficha, ficha da ferramenta com a biblioteca em grade de cartões (feito)' : 'Página Ficha, ficha da ferramenta: cabeça com dica e tecla (feito)', fatia: '7',
     linhas: nome === 'Chão'
       ? [...todos(alvos), { ...l('Chão do mapa', b('Chão do mapa'), b('Ir para Cena')), vai: 'Página Cena, pela nota "Ir para Cena" da ficha do Chão (feito, fatia 7)' }]
-      : todos(alvos),
+      : nome === 'Luz'
+        // Desde 09/11 (dd3079608) o botão Luz da barra abre a "Luz da cena"; a ferramenta arma pela tecla H (lib/keymap.ts),
+        // a mesma do "Pôr uma luz no mapa" de lá.
+        ? todos(alvos).map((linha) => ({ ...linha, tecla: 'h' }))
+        : todos(alvos),
   })),
 
   // ─── Ficha da seleção ─────────────────────────────────────────────────
@@ -648,11 +657,11 @@ export const BLOCOS: readonly Bloco[] = [
   },
   {
     tela: 'jogador', titulo: 'Jogador: aba Jogo', estado: 'jogador no celular, painel aberto', escopo: 'pagina', preparo: { abrir: b('Painel') },
-    vai: 'Folha com abas: "No mapa" (4 peças), 2 linhas, fichas Comigo, Grupo, Meu personagem, Visão; Sair no rodapé', fatia: '19',
+    vai: 'Folha com abas: "No mapa" (4 peças), 2 linhas, fichas Inventário (era "Comigo" até 04/12), Grupo, Meu personagem, Visão; Sair no rodapé', fatia: '19',
     linhas: [
       ...todos([['tab', 'Jogo'], ['tab', 'Lugares'], ['tab', 'Dados'], ['tab', 'Chat']]),
       ...todos([b('Centralizar em Heroi'), b('Sinalizar'), b('Marcações'), b('Medir'), b('Laser'), b('Mostrar meu mapa a…'), b('Volto já'), b('Sair')]),
-      ...todos([['heading', 'Comigo'], ['textbox', 'Nome'], b('Foto'), b('Esconder')]),
+      ...todos([['heading', 'Inventário'], ['textbox', 'Nome'], b('Foto'), b('Esconder')]),
       ...todos([['slider', 'Brilho do explorado 45%'], cx('Grade'), cx('Nomes'), cx('Câmera segue minha ficha'), cx('Efeitos do mapa')]),
     ],
   },
@@ -662,7 +671,10 @@ export const BLOCOS: readonly Bloco[] = [
 export const FORA_DO_ESPECIFICADO: readonly (readonly [string, string])[] = [
   ['Voltar à cena anterior (seta do chip da cena, fatia 3)', 'só aparece depois de viajar entre cenas; ChipDaCena.test.tsx cobre'],
   ['Menu Arquivo com imagem de fundo (Trocar imagem, Chão a partir da imagem, Linhas e portas, Recriar minimapa)', 'só com imagem de fundo; sem ela o item é "Importar imagem de fundo…" (coberto); LivroDoMestre.test.tsx cobre os quatro'],
-  ['Configurações do mapa: "Esconder Aventura e Esta cena ao usar ferramenta" (Categorias do painel)', 'aposentada na fatia 2: Aventura e Cena viraram páginas do livro, e quem tinha a escolha salva não quebra (a chave sai do aparelho)'],
+  ['Caminho (a ferramenta própria, na barra e na Ficha da ferramenta)', 'saiu da barra em 12/11 (251ac3d69): o Chão desenha o caminho (Forma Caminho), com material, largura, borda e "Conta como Chão" (TerrenoControls.tsx)'],
+  ['Objetos: Sebe', 'saiu do menu Objeto em 16/11 (e214d4de6): a natureza mora no Carimbo, e a sebe virou o carimbo "Sebe aparada"; a sebe dos mapas antigos continua Objeto'],
+  ['Acervo de itens: Categorias', 'aposentado em 18/11 (747669a99, pedido do mestre): as categorias viraram pastas, e o "+ Pasta" do acervo de itens está no bloco Acervos'],
+  ['Configurações do mapa: "Esconder Aventura e Esta cena ao usar ferramenta" (Categorias do painel)','aposentada na fatia 2: Aventura e Cena viraram páginas do livro, e quem tinha a escolha salva não quebra (a chave sai do aparelho)'],
   ['Endireitar na sala ou parede solta', 'só com traço torto; coberto no desenho'],
   [
     'Abrir para o corredor (no "Mais ações" da ficha da sala desde a fatia 15)',

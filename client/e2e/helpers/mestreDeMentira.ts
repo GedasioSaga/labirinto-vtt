@@ -35,6 +35,9 @@ export async function abrirAventuraDeMentira(
         for (const [id, ouvinte] of ouvintes) if (ouvinte.event === event) ouvinte.handler({ event, id, payload })
       }
       janela.isTauri = true
+      // O Tauri real injeta esta ponte, e o `_unlisten` do @tauri-apps/api a chama ao desligar um ouvinte (fechar a sala);
+      // sem ela, o desligar vira "Cannot read properties of undefined (reading 'unregisterListener')" (o lanDeMentira já a tinha).
+      janela.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: (_event: string, id: number) => ouvintes.delete(id) }
       janela.__TAURI_INTERNALS__ = {
         metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
         convertFileSrc: (caminho: string) => String(caminho),

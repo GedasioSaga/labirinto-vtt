@@ -157,7 +157,7 @@ Parte de: editor aberto. Vai para: Marcador Acervo: o seg "O que mostrar" troca 
 | Acervo de tokens | heading "Acervo de tokens" | (livro do mestre) > clicar tab "Acervo" > clicar radio "Tokens" | (do bloco) |
 | Acervo de tokens: + Pasta | button "Nova pasta" | (livro do mestre) > clicar tab "Acervo" > clicar radio "Tokens" | (do bloco) |
 | Acervo de itens | region "Itens" | (livro do mestre) > clicar tab "Acervo" > clicar radio "Itens" | (do bloco) |
-| Acervo de itens: Categorias | button "Categorias" | (livro do mestre) > clicar tab "Acervo" > clicar radio "Itens" | (do bloco) |
+| Acervo de itens: + Pasta | button "Nova pasta" | (livro do mestre) > clicar tab "Acervo" > clicar radio "Itens" | (do bloco) |
 | Acervo de itens: Novo item | button "Novo item" | (livro do mestre) > clicar tab "Acervo" > clicar radio "Itens" | (do bloco) |
 
 ### Botões da barra
@@ -172,10 +172,12 @@ Parte de: editor aberto. Vai para: Barra no pé do mapa: Escolher / Construir / 
 | Luz | button "Luz" | (barra de ferramentas) | (do bloco) |
 | Sala | button "Sala" | (barra de ferramentas) | (do bloco) |
 | Chão | button "Chão" | (barra de ferramentas) | (do bloco) |
-| Caminho | button "Caminho" | (barra de ferramentas) | (do bloco) |
-| Penhasco | button "Penhasco" | (barra de ferramentas) | (do bloco) |
+| Construção | button "Construção" | (barra de ferramentas) | (do bloco) |
+| Desnível | button "Desnível" | (barra de ferramentas) | (do bloco) |
 | Texturas | button "Texturas" | (barra de ferramentas) | (do bloco) |
+| Água | button "Água" | (barra de ferramentas) | (do bloco) |
 | Carimbos | button "Carimbos" | (barra de ferramentas) | (do bloco) |
+| Clima | button "Clima" | (barra de ferramentas) | (do bloco) |
 | Escada | button "Escada" | (barra de ferramentas) | (do bloco) |
 | Objeto | button "Objeto" | (barra de ferramentas) | (do bloco) |
 | Zona oculta | button "Zona oculta" | (barra de ferramentas) | (do bloco) |
@@ -221,7 +223,6 @@ Parte de: editor aberto. Vai para: Cantinho do botão (clique direito ou segurar
 | Objetos: Mesa redonda | radio "Mesa redonda" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Cadeira | radio "Cadeira" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Cerca | radio "Cerca" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
-| Objetos: Sebe | radio "Sebe" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Jardineira | radio "Jardineira" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Armário de cozinha | radio "Armário de cozinha" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Aparador | radio "Aparador" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
@@ -232,12 +233,12 @@ Parte de: editor aberto. Vai para: Cantinho do botão (clique direito ou segurar
 | Objetos: Vaso de planta | radio "Vaso de planta" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Lampião | radio "Lampião" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Quadro de avisos | radio "Quadro de avisos" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
-| Objetos: Poço | radio "Poço" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
-| Objetos: Barraca de feira | radio "Barraca de feira" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Carroça | radio "Carroça" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
-| Objetos: Arco do portão | radio "Arco do portão" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Objetos: Placa de seta | radio "Placa de seta" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
-| Objetos: Atalho Árvore redonda (arma o Carimbo) | button "Árvore redonda" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
+| Construção: Poço | radio "Poço" | (tela) > clicar button "Opções de Construção" | (do bloco) |
+| Construção: Barraca de feira | radio "Barraca de feira" | (tela) > clicar button "Opções de Construção" | (do bloco) |
+| Construção: Arco do portão | radio "Arco do portão" | (tela) > clicar button "Opções de Construção" | (do bloco) |
+| Objetos: Atalho Árvores, pedras e tocos (arma o Carimbo) | button "Árvores, pedras e tocos" | (tela) > clicar button "Opções de Objeto" > clicar radio "Móvel" > clicar button "Opções de Objeto" | (do bloco) |
 | Desenho: Forma (7 formas) | radiogroup "Forma" | (tela) > clicar button "Opções de Desenho" | (do bloco) |
 | Desenho: Modo (Traço livre / Balde) | radiogroup "Modo" | (tela) > clicar button "Opções de Desenho" | (do bloco) |
 | Desenho: Textura do traço | radiogroup "Textura do traço" | (tela) > clicar button "Opções de Desenho" | (do bloco) |
@@ -271,7 +272,7 @@ Parte de: ferramenta Luz armada, nada selecionado. Vai para: Página Ficha, fich
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Ferramenta · Luz | heading "Ferramenta · Luz" | (livro do mestre) | (do bloco) |
+| Ferramenta · Luz | heading "Ferramenta · Luz" | (livro do mestre) > tecla h | (do bloco) |
 
 ### Ficha da ferramenta: Região
 
@@ -314,16 +315,6 @@ Parte de: ferramenta Chão armada, nada selecionado. Vai para: Página Ficha, fi
 | Tinta | radiogroup "Tinta" | (livro do mestre) | (do bloco) |
 | Operação | radiogroup "Operação" | (livro do mestre) | (do bloco) |
 | Chão do mapa | button "Chão do mapa" | (livro do mestre) > clicar button "Ir para Cena" | Página Cena, pela nota "Ir para Cena" da ficha do Chão (feito, fatia 7) |
-
-### Ficha da ferramenta: Caminho
-
-Parte de: ferramenta Caminho armada, nada selecionado. Vai para: Página Ficha, ficha da ferramenta: cabeça com dica e tecla (feito). Fatia: 7.
-
-| Controle | Nome acessível | Caminho hoje | Vai para |
-|---|---|---|---|
-| Ferramenta · Caminho | heading "Ferramenta · Caminho" | (livro do mestre) | (do bloco) |
-| Cor deste caminho | textbox "Cor deste caminho" | (livro do mestre) | (do bloco) |
-| Largura | slider "Largura" | (livro do mestre) | (do bloco) |
 
 ### Ficha da ferramenta: Penhasco
 
@@ -384,7 +375,7 @@ Parte de: ferramenta Peça armada, nada selecionado. Vai para: Página Ficha, fi
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Ferramenta · Peça | heading "Ferramenta · Peça" | (livro do mestre) | (do bloco) |
+| Ferramenta · Objeto de imagem | heading "Ferramenta · Objeto de imagem" | (livro do mestre) | (do bloco) |
 | Colocar | radiogroup "Colocar" | (livro do mestre) | (do bloco) |
 
 ### Ficha da ferramenta: Zona oculta
@@ -411,9 +402,9 @@ Parte de: ferramenta Objetos armada, nada selecionado. Vai para: Página Ficha, 
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Ferramenta · Objetos | heading "Ferramenta · Objetos" | (livro do mestre) | (do bloco) |
+| Ferramenta · Objeto | heading "Ferramenta · Objeto" | (livro do mestre) | (do bloco) |
 | Colocar | radiogroup "Colocar" | (livro do mestre) | (do bloco) |
-| Objeto | radiogroup "Objeto" | (livro do mestre) | (do bloco) |
+| Procurar objeto | searchbox "Procurar objeto" | (livro do mestre) | (do bloco) |
 
 ### Ficha da ferramenta: Desenho
 
@@ -521,7 +512,7 @@ Parte de: pino de exclamação selecionado. Vai para: Página Ficha do pino: ess
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
 | Marco: todos veem | checkbox "Marco: todos veem" | (livro do mestre) | (do bloco) |
 | Ler só de perto | checkbox "Ler só de perto" | (livro do mestre) | (do bloco) |
-| Excluir ponto de interesse | button "Excluir ponto de interesse" | (livro do mestre) | (do bloco) |
+| Apagar pino | button "Apagar pino" | (livro do mestre) | (do bloco) |
 | Cor do pino | radiogroup "Cor do pino" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Outra cor… | textbox "Outra cor…" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Cor padrão | button "Cor padrão" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
@@ -574,7 +565,7 @@ Parte de: pino de viagem selecionado. Vai para: Página Ficha do pino: destino e
 |---|---|---|---|
 | Leva a… | button "Leva a…" | (livro do mestre) | (do bloco) |
 | Passagem | radiogroup "Passagem" | (livro do mestre) | (do bloco) |
-| Excluir pino de viagem | button "Excluir pino de viagem" | (livro do mestre) | (do bloco) |
+| Apagar pino de viagem | button "Apagar pino de viagem" | (livro do mestre) | (do bloco) |
 | Transição ao atravessar | heading "Transição ao atravessar" | (livro do mestre) > clicar button "/^Mais da viagem/" | (do bloco) |
 | Nenhuma Chega direto | button "Nenhuma Chega direto" | (livro do mestre) > clicar button "/^Mais da viagem/" | (do bloco) |
 | Procurar animações novas | button "Procurar animações novas" | (livro do mestre) > clicar button "/^Mais da viagem/" | (do bloco) |
@@ -590,7 +581,7 @@ Parte de: alavanca selecionada. Vai para: Página Ficha do pino (alavanca com "A
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Abre a porta | combobox "Abre a porta" | (livro do mestre) | (do bloco) |
-| Excluir alavanca | button "Excluir alavanca" | (livro do mestre) | (do bloco) |
+| Apagar alavanca | button "Apagar alavanca" | (livro do mestre) | (do bloco) |
 
 ### Ficha da porta
 
@@ -933,13 +924,13 @@ Parte de: peça de chão (retângulo) selecionada. Vai para: Página Ficha da pe
 
 ### Ficha da zona oculta
 
-Parte de: zona oculta selecionada. Vai para: Página Ficha da zona: cabeça com o Excluir zona; Nome, Revelar para jogadores e Revelar para… no essencial; Depende do estado fechada (feito). Fatia: 16a.
+Parte de: zona oculta selecionada. Vai para: Página Ficha da zona: cabeça com o Apagar zona; Nome, Revelar para jogadores e Revelar para… no essencial; Depende do estado fechada (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Nome | textbox "Nome" | (livro do mestre) | (do bloco) |
 | Revelar para jogadores | checkbox "Revelar para jogadores" | (livro do mestre) | (do bloco) |
-| Excluir zona | button "Excluir zona" | (livro do mestre) | (do bloco) |
+| Apagar zona | button "Apagar zona" | (livro do mestre) | (do bloco) |
 
 ### Seleção múltipla
 
@@ -972,14 +963,14 @@ Parte de: diálogo aberto pela engrenagem. Vai para: Mesmo diálogo, casca nova 
 | Espessura | slider "Espessura" | (tela) | (do bloco) |
 | Estilo da linha da grade | radiogroup "Estilo da linha da grade" | (tela) | (do bloco) |
 | Alinhar grade à imagem | heading "Alinhar grade à imagem" | (tela) | (do bloco) |
-| Unidades por célula | spinbutton "Unidades por célula" | (tela) | (do bloco) |
+| Unidades por casa | spinbutton "Unidades por casa" | (tela) | (do bloco) |
 | Unidade | textbox "Unidade" | (tela) | (do bloco) |
 | Casas decimais | spinbutton "Casas decimais" | (tela) | (do bloco) |
 | Modo de medição | combobox "Modo de medição" | (tela) | (do bloco) |
-| Passo máximo (quadrados) | spinbutton "Passo máximo (quadrados)" | (tela) | (do bloco) |
+| Passo máximo (casas) | spinbutton "Passo máximo (casas)" | (tela) | (do bloco) |
 | Fichas ocupam espaço | checkbox "Fichas ocupam espaço" | (tela) | (do bloco) |
-| Largura (quadros) | spinbutton "Largura (quadros)" | (tela) | (do bloco) |
-| Altura (quadros) | spinbutton "Altura (quadros)" | (tela) | (do bloco) |
+| Largura (casas) | spinbutton "Largura (casas)" | (tela) | (do bloco) |
+| Altura (casas) | spinbutton "Altura (casas)" | (tela) | (do bloco) |
 | Aplicar 30 × 20 | button "Aplicar 30 × 20" | (tela) | (do bloco) |
 | Texto de chegada | textbox "Texto de chegada" | (tela) | (do bloco) |
 | Rostos só de perto | checkbox "Rostos só de perto" | (tela) | (do bloco) |
@@ -992,7 +983,7 @@ Parte de: diálogo aberto pela engrenagem da cena (livro da mesa, página Cenas)
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Visão nesta cena (quadrados) | spinbutton "Visão nesta cena (quadrados)" | (tela) | (do bloco) |
+| Visão nesta cena (casas) | spinbutton "Visão nesta cena (casas)" | (tela) | (do bloco) |
 | Cena escura | checkbox "Cena escura" | (tela) | (do bloco) |
 | Tipo de mapa | radiogroup "Tipo de mapa" | (tela) | (do bloco) |
 | Relevo | checkbox "Relevo" | (tela) | (do bloco) |
@@ -1031,7 +1022,7 @@ Parte de: app do mestre, sala fechada. Vai para: Livro da mesa: topo da Sala (sa
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Marcador Grupo (a aba Jogo de antes) | tab "Grupo" | (livro da mesa) | (do bloco) |
-| Abrir sala | button "Abrir sala" | (livro da mesa) | (do bloco) |
+| Abrir mesa online | button "Abrir mesa online" | (livro da mesa) | (do bloco) |
 | Visão de jogador | button "Visão de jogador" | (livro da mesa) | (do bloco) |
 | Rede local (a dica do firewall) | dialog "Rede local" | (livro da mesa) > clicar button "Rede" | (do bloco) |
 | Personagens: + Personagem | button "+ Personagem" | (livro da mesa) > clicar tab "Grupo" > clicar button "Personagens" | (do bloco) |
@@ -1052,7 +1043,7 @@ Parte de: sala fechada. Vai para: Marcador Chat do livro da mesa (feito). Fatia:
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Chat sem sala: o convite com Abrir sala (no lugar do "Ir para Jogo") | region "Chat dos jogadores" | (livro da mesa) > clicar tab "Chat" | Página Chat, "O chat abre junto com a sala" + Abrir sala |
+| Chat sem sala: o convite com Abrir mesa online (no lugar do "Ir para Jogo") | region "Chat dos jogadores" | (livro da mesa) > clicar tab "Chat" | Página Chat, "O chat abre junto com a mesa online" + Abrir mesa online |
 
 ### Cenas
 
@@ -1061,12 +1052,12 @@ Parte de: aventura aberta, livro da mesa. Vai para: Marcador Cenas do livro da m
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Cripta | button "Cripta" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
-| Renomear Cripta | button "Renomear Cripta" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
-| Mover Cripta para… | button "Mover Cripta para…" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
-| Planta de Cripta | button "Planta de Cripta" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
 | Configurar Cripta | button "Configurar Cripta" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
 | + Nova cena | button "+ Nova cena" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
 | Revisar aventura | button "Revisar aventura" | (livro da mesa) > clicar tab "Cenas" | (do bloco) |
+| Mais ações da cena: Renomear… | menuitem "Renomear…" | (livro da mesa) > clicar tab "Cenas" > clicar button "Mais ações de Cripta" | (do bloco) |
+| Mais ações da cena: Mover para… | menuitem "Mover para…" | (livro da mesa) > clicar tab "Cenas" > clicar button "Mais ações de Cripta" | (do bloco) |
+| Mais ações da cena: Mostrar a planta aos jogadores… | menuitem "Mostrar a planta aos jogadores…" | (livro da mesa) > clicar tab "Cenas" > clicar button "Mais ações de Cripta" | (do bloco) |
 | Mais ações da cena: Duplicar | menuitem "Duplicar" | (livro da mesa) > clicar tab "Cenas" > clicar button "Mais ações de Cripta" | (do bloco) |
 | Mais ações da cena: Subir | menuitem "Subir" | (livro da mesa) > clicar tab "Cenas" > clicar button "Mais ações de Cripta" | (do bloco) |
 | Mais ações da cena: Descer | menuitem "Descer" | (livro da mesa) > clicar tab "Cenas" > clicar button "Mais ações de Cripta" | (do bloco) |
@@ -1077,19 +1068,19 @@ Parte de: aventura aberta, livro da mesa. Vai para: Marcador Cenas do livro da m
 
 ### Livro da mesa, sala aberta
 
-Parte de: sala aberta (código ONDE01), página Grupo. Vai para: Livro da mesa: topo da Sala (código, Mais da sala, Laser, Som, Convidar) e página Mesa (feito). Fatia: 4.
+Parte de: sala aberta (código ONDE01), página Grupo. Vai para: Livro da mesa: topo da Sala (código, Mais da mesa online, Laser, Som, Convidar) e página Mesa (feito). Fatia: 4.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
-| Código da sala (copia ao clicar) | button "/^Código da sala ONDE01/" | (livro da mesa) | (do bloco) |
+| Código da mesa online (copia ao clicar) | button "/^Código da mesa online ONDE01/" | (livro da mesa) | (do bloco) |
 | Laser do mestre | button "Laser" | (livro da mesa) | (do bloco) |
 | Som da mesa (pop do botão Som) | slider "Volume" | (livro da mesa) > clicar button "Som" | (do bloco) |
 | Grupo | heading "Grupo" | (livro da mesa) > clicar tab "Grupo" | (do bloco) |
 | Convidar jogadores: Tornar pública | button "Tornar pública" | (livro da mesa) > clicar button "Convidar" | (do bloco) |
 | Convidar jogadores: o pop com o QR, os endereços na rede local e a dica do firewall | dialog "Convidar jogadores" | (livro da mesa) > clicar button "Convidar" | (do bloco) |
-| Mais da sala: Visão de jogador | menuitem "Visão de jogador…" | (livro da mesa) > clicar button "Mais da sala" | (do bloco) |
-| Mais da sala: Fechar sala | menuitem "Fechar sala…" | (livro da mesa) > clicar button "Mais da sala" | (do bloco) |
-| Fechar sala: a confirmação | alertdialog "Fechar a sala?" | (livro da mesa) > clicar button "Mais da sala" > clicar menuitem "Fechar sala…" | (do bloco) |
+| Mais da mesa online: Visão de jogador | menuitem "Visão de jogador…" | (livro da mesa) > clicar button "Mais da mesa online" | (do bloco) |
+| Mais da mesa online: Fechar mesa online | menuitem "Fechar mesa online…" | (livro da mesa) > clicar button "Mais da mesa online" | (do bloco) |
+| Fechar mesa online: a confirmação | alertdialog "Fechar a mesa online?" | (livro da mesa) > clicar button "Mais da mesa online" > clicar menuitem "Fechar mesa online…" | (do bloco) |
 | Mesa: Teste secreto | button "/^Teste secreto/" | (livro da mesa) > clicar tab "Mesa" | (do bloco) |
 | Mesa: Ruído | button "Ruído" | (livro da mesa) > clicar tab "Mesa" > clicar button "/^Ruído/" | (do bloco) |
 | Mesa: Alcance do ruído | combobox "Alcance do ruído" | (livro da mesa) > clicar tab "Mesa" > clicar button "/^Ruído/" | (do bloco) |
@@ -1107,7 +1098,7 @@ Parte de: sala aberta; Ana na Cripta, Bruno chegando sem ficha, Caio fora. Vai p
 | Buscar jogador | searchbox "Buscar jogador" | (livro da mesa) | (do bloco) |
 | Pedindo (chip do alto) | button "/^Pedindo/" | (livro da mesa) | (do bloco) |
 | Chegando: Atribuir a ficha livre | button "/Atribuir Goblin$/" | (livro da mesa) | (do bloco) |
-| Chegando: lista Atribuir token | combobox "Atribuir token" | (livro da mesa) | (do bloco) |
+| Chegando: lista Atribuir token | button "Atribuir token" | (livro da mesa) | (do bloco) |
 | Chegando: Emprestar como ajudante | button "Emprestar como ajudante…" | (livro da mesa) | (do bloco) |
 | Chegando: Expulsar | button "Expulsar" | (livro da mesa) | (do bloco) |
 | Cena: recolher e abrir | button "/^Cripta.*jogadores/" | (livro da mesa) | (do bloco) |
@@ -1140,7 +1131,7 @@ Parte de: Ana jogando na Cripta, ficha aberta. Vai para: Seg Ações · Mochila 
 | Revelar planta | button "Revelar planta" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
 | Esconder de novo | button "Esconder de novo" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Visão" | (do bloco) |
 | Remover Guerreira | button "Remover Guerreira" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ficha" | (do bloco) |
-| Atribuir token | combobox "Atribuir token" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ficha" | (do bloco) |
+| Atribuir token | button "Atribuir token" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ficha" | (do bloco) |
 
 ### Grupo: ficha de Caio, fora da mesa
 
@@ -1172,7 +1163,6 @@ Parte de: jogador no celular (390 px), painel fechado. Vai para: Faixa de couro 
 |---|---|---|---|
 | Painel | button "Painel" | (tela) | (do bloco) |
 | Minha ficha | button "Minha ficha" | (tela) | (do bloco) |
-| Inventário | button "Inventário" | (tela) | (do bloco) |
 | Aproximar | button "Aproximar" | (tela) | (do bloco) |
 | Afastar | button "Afastar" | (tela) | (do bloco) |
 | Som | button "Som" | (tela) | (do bloco) |
@@ -1180,12 +1170,11 @@ Parte de: jogador no celular (390 px), painel fechado. Vai para: Faixa de couro 
 
 ### Jogador: aba Jogo
 
-Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa" (4 peças), 2 linhas, fichas Comigo, Grupo, Meu personagem, Visão; Sair no rodapé. Fatia: 19.
+Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa" (4 peças), 2 linhas, fichas Inventário (era "Comigo" até 04/12), Grupo, Meu personagem, Visão; Sair no rodapé. Fatia: 19.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Jogo | tab "Jogo" | (tela) | (do bloco) |
-| Caderno | tab "Caderno" | (tela) | (do bloco) |
 | Lugares | tab "Lugares" | (tela) | (do bloco) |
 | Dados | tab "Dados" | (tela) | (do bloco) |
 | Chat | tab "Chat" | (tela) | (do bloco) |
@@ -1197,11 +1186,11 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 | Mostrar meu mapa a… | button "Mostrar meu mapa a…" | (tela) | (do bloco) |
 | Volto já | button "Volto já" | (tela) | (do bloco) |
 | Sair | button "Sair" | (tela) | (do bloco) |
-| Comigo | heading "Comigo" | (tela) | (do bloco) |
+| Inventário | heading "Inventário" | (tela) | (do bloco) |
 | Nome | textbox "Nome" | (tela) | (do bloco) |
 | Foto | button "Foto" | (tela) | (do bloco) |
 | Esconder | button "Esconder" | (tela) | (do bloco) |
-| Brilho do explorado 55% | slider "Brilho do explorado 55%" | (tela) | (do bloco) |
+| Brilho do explorado 45% | slider "Brilho do explorado 45%" | (tela) | (do bloco) |
 | Grade | checkbox "Grade" | (tela) | (do bloco) |
 | Nomes | checkbox "Nomes" | (tela) | (do bloco) |
 | Câmera segue minha ficha | checkbox "Câmera segue minha ficha" | (tela) | (do bloco) |
@@ -1213,6 +1202,9 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 |---|---|
 | Voltar à cena anterior (seta do chip da cena, fatia 3) | só aparece depois de viajar entre cenas; ChipDaCena.test.tsx cobre |
 | Menu Arquivo com imagem de fundo (Trocar imagem, Chão a partir da imagem, Linhas e portas, Recriar minimapa) | só com imagem de fundo; sem ela o item é "Importar imagem de fundo…" (coberto); LivroDoMestre.test.tsx cobre os quatro |
+| Caminho (a ferramenta própria, na barra e na Ficha da ferramenta) | saiu da barra em 12/11 (251ac3d69): o Chão desenha o caminho (Forma Caminho), com material, largura, borda e "Conta como Chão" (TerrenoControls.tsx) |
+| Objetos: Sebe | saiu do menu Objeto em 16/11 (e214d4de6): a natureza mora no Carimbo, e a sebe virou o carimbo "Sebe aparada"; a sebe dos mapas antigos continua Objeto |
+| Acervo de itens: Categorias | aposentado em 18/11 (747669a99, pedido do mestre): as categorias viraram pastas, e o "+ Pasta" do acervo de itens está no bloco Acervos |
 | Configurações do mapa: "Esconder Aventura e Esta cena ao usar ferramenta" (Categorias do painel) | aposentada na fatia 2: Aventura e Cena viraram páginas do livro, e quem tinha a escolha salva não quebra (a chave sai do aparelho) |
 | Endireitar na sala ou parede solta | só com traço torto; coberto no desenho |
 | Abrir para o corredor (no "Mais ações" da ficha da sala desde a fatia 15) | só com corredor a abrir ou parede encostando na borda da sala; task-abrir-para-o-corredor.spec.ts abre o vão pelo item do menu, e CabecaDaSelecao.abrirCorredor.test.tsx cobre o item apagado com o motivo (sala travada, secreta, uma linha só) |
@@ -1222,15 +1214,15 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 | Livro de regras (página Mesa; e Grupo com a sala fechada) | só com sistema de RPG que tem livro |
 | Divisor "Altura das Cenas" (coluna da direita) | saiu na fatia 4: as Cenas viraram uma página do livro da mesa e não há mais altura a repartir; a chave guardada sai do aparelho |
 | Grupo do mestre (fatia 5): sob o título de cada cena, o pedido de passagem ("Deixar ir: <nome>", "Não: <nome>") | pede um jogador que viajou até um pino de passagem ligado a outra cena; GrupoCompacto.test.tsx e PartySection.test.tsx alcançam os dois botões sob o título da cena (o resto do Grupo com jogadores está no estado "mestre com jogadores") |
-| Teste secreto com jogadores (Teste, Para quem, Pedir teste, Encerrar), na ficha Teste secreto da página Mesa | só com jogadores na sala; sem eles a ficha mostra o aviso e o Pedir teste apagado (coberto) |
-| Pausa geral dos NPCs (faixa no alto da página Grupo e "Pausar todos os NPCs" no "Mais da sala") | só com NPC andando; TopoDaSala.test.tsx cobre o item do menu |
+| Teste secreto com jogadores (Teste, Para quem, Pedir teste, Encerrar), na ficha Teste secreto da página Mesa | só com jogadores na mesa online; sem eles a ficha mostra o aviso e o Pedir teste apagado (coberto) |
+| Pausa geral dos NPCs (faixa no alto da página Grupo e "Pausar todos os NPCs" no "Mais da mesa online") | só com NPC andando; TopoDaSala.test.tsx cobre o item do menu |
 | Depende do estado (porta, luz, zona, pino) | só com Estado do mundo criado |
 | Item no chão (essencial da ficha do objeto: Nome do item, Quantidade, Pega sem pedir ao mestre) | só com objeto que é item pegável (o estado de teste não tem); ItemNoMapaControls.test.tsx cobre os campos. Desde a fatia 16a o item fica no essencial, e "No mapa" (aberta) segue com Rotação, Travado, Oculto e Camada |
-| Jogador: Ficha, Grupo, Meus personagens em outra cena, abas Caderno/Lugares/Dados por dentro | pedem sistema de RPG, colegas ou histórico; as abas estão cobertas |
+| Jogador: Ficha, Grupo, Meus personagens em outra cena, abas Lugares/Dados por dentro | pedem sistema de RPG, colegas ou histórico; as abas estão cobertas |
 | Ficha do desenho (fatia 16b): Preenchido e Opacidade da forma (retângulo, elipse) no essencial; com "Paredes ao redor" ligado, Aparência das paredes, cor, Passagem pelas paredes e Soltar, na ficha Paredes | o estado de teste só tem a linha dr1, com as paredes desligadas; FichasDosItens16b.test.tsx cobre a forma e ParedesAoRedorControls.test.tsx cobre as paredes ligadas |
 | Ficha da peça de chão (fatia 16b): Voltar à cor do chão, os campos da Borda irregular ligada (Intensidade, Tamanho do dente, Semente) e as medidas das outras formas (raios, Lados, largura em cada ponto, vértices; blocos sem Rotação) | o estado de teste só tem o retângulo f1, sem cor própria nem borda irregular; FichasDosItens16b.test.tsx cobre a cor própria e a borda irregular |
 | Ficha da região (fatia 16b): "Mostrar aos jogadores", na ficha Gatilho | só aparece com um gatilho escolhido (a região r1 não tem); AreaTriggerControls.test.tsx cobre |
 | Acervo (fatia 18b): o "+" que põe no centro da vista ("Pôr <nome> no centro do mapa"), na linha do token e no cartão do item | pedem um token guardado no acervo do disco do app e um item no acervo de itens, que o estado de teste não tem; TokenLibraryPanel.linhas.test.tsx e AcervoDeItensPanel.test.tsx alcançam os dois botões, e task-jornada-item-do-acervo-no-mapa.spec.ts põe o item no mapa por ele e confere na tela |
 | Ficha da escada (fatia 16b): o Diâmetro da espiral e o "Revelar para" da escada secreta | pedem escada espiral, ou escada secreta com a sala aberta; FichasDosItens16b.test.tsx e StairControls.tamanho.test.tsx cobrem o Diâmetro, RevealToControls.test.tsx cobre o Revelar para |
 
-Total: 703 controles em 70 blocos.
+Total: 699 controles em 69 blocos.

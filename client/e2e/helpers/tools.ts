@@ -60,4 +60,6 @@ const FERRAMENTA_AGRUPADA: Record<string, { botao: string; opcao: string } | und
   Região: { botao: 'Sala', opcao: 'Região' },
   Objetos: { botao: 'Objeto', opcao: 'Móvel' },
   Peça: { botao: 'Objeto', opcao: 'Imagem' },
+  // 16/11/2026 (ac4939cf6): o Penhasco mora no botão Desnível, com o Barranco e o Abismo (DESNIVEL_SHAPE_GROUP).
+  Penhasco: { botao: 'Desnível', opcao: 'Penhasco' },
 }
