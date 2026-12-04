@@ -1587,7 +1587,7 @@ ms com mapa).
 - Conferido depois do último conserto: `tsc --noEmit -p .` (client) e `-p ../lobby/nuvem/tsconfig.json`, os dois com saída vazia e exit 0;
   vitest focado verde: `lutaAutomatica.igual` (4), `coberturaDoRobo*`, `roboEsperto*`, `roboDoMapa`.
 
-##### Ficou da B10e (dono `programador-frontend`, trilha Balanceador, etapa B10f; nada cortado)
+##### Ficou da B10e (dono `programador-frontend`, trilha Balanceador, etapa B10f; nada cortado; (h) veio do laboratório na L10e)
 
 - (a) **A leitura do Escudo do robô (achado da B10e (g)):** `semEscudo` (`lib/treino/robo.ts`) lê o Escudo limitado ao
   máximo e o motor soma a Barreira sem teto. Recomendação do Claude: ler o Escudo como o motor o guarda (o número da ficha,
@@ -1614,6 +1614,18 @@ ms com mapa).
 - (g) **Da (a) da B10e:** a técnica de apoio "em si" que gasta SP ou a reação não prepara (só o golpe vai na frente); e a
   Barreira em quem o inimigo mira lê só a provocação: o empate de vida segue a ordem das vagas (a sugestão do app segue a
   das cartas), de propósito (decisão 16).
+- (h) **Do laboratório, L10e (03/12, `b5460d691`; plano do laboratório §6 L10 "Na L10e" (b), fila 19b (b)): o caso de robô
+  com arma de pente das balas como preço da resposta**, no mesmo trabalho que a regra pede. A resposta da Pergunta agora
+  pode custar `{ recurso: 'balas', valor: N }`: o tiro gasta 1 e a resposta mais N da bala do pedido; o host recusa sem
+  elas ("Balas insuficientes: custa 3, você tem 2") e a mira apaga. Recorte exato: em `lib/treino/robo.ts`, o `tem` que vai
+  ao `respostasQueCabem` (`:799`) e ao `respostasDeMaisDano` (`:824`) ganha `balas`, pela bala que o robô manda no
+  pedido da técnica (`balasParaAResposta([bala])` de `lib/batalha/mecanicasAMao.ts`; sem bala, `[]` = 0); hoje o campo
+  fica ausente (`QueQuemUsaTem.balas?`, "não olha as balas"), e a Esperta escolheria a resposta de balas que o host
+  recusa. Caso de robô em `lib/treino/roboDaL10.test.ts`: a Rajada do Vincent (a técnica "Dano da Bala" com "Um tiro" e
+  "Três tiros (+2 balas)", como em `stores/batalhaFabrica.l10eBalas.test.ts`) com 2 no pente da Rosa: a Esperta manda
+  "Um tiro"; com 6, "Três tiros", e o pente desce 3. Visto vermelho sem o `balas` no `tem`. A linha na cobertura já
+  existe (`COBERTURA_DA_RESPOSTA.custo: SEMPRE`): só o comentário dela passa a citar o caso. Confere antes se o guarda
+  `lutaAutomatica.igual` muda (nenhuma ficha dele tem resposta com preço: não deve).
 
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
