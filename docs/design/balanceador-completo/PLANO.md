@@ -1768,6 +1768,44 @@ ms com mapa).
   "Dano da Bala" da técnica lê 0 com a munição do pente (`BalaDaArma.dano` = `''`), enquanto o Atacar lê a regra da vaga
   ("+Percepção / 2" da Prata); conferir se a técnica deve ler a mesma regra.
 
+#### B10g-2, o resto do "Ficou da B10f": EM PARTE (04/12, bloco 15; não publicada, sem deploy do Worker; `1c72a93d8`, `3266a9618`, `88c87d3e9`)
+
+- **(c) B9b (e), as formas completas: FEITO (`1c72a93d8`).** Caso `roboDasFormas.b10g.test.ts`. (e1) A Esperta troca a forma
+  ligada do grupo pela que dá mais (`quantoAFormaDa`: a soma de "de → para" da prévia da tira, que já desliga a do grupo;
+  decisão do Claude 20: a mesma conta da tela, sem peso por atributo); a Simples segue sem trocar. Vermelho antes:
+  `expected [ [ 'Fera Fraca' ], [ 'Fera Fraca' ] ] to deeply equal [ [ 'Fera Forte' ], [ 'Fera Fraca' ] ]`. (e2) A forma do
+  mestre com os números de partida (os modificadores que o cartão guarda) é pedida, e a luta sem mestre (a de teste,
+  `lutaAutomatica.ts`, e a do site, `luta.ts`) a decide com eles (`decisoesDasFormasDoMestre` em `robo.ts`, o
+  `decidirForma` da store); sem os números, o robô não a pede (decisão 9). Na Arena decide o mestre. Vermelho antes:
+  `expected [ [], [], +0 ] to deeply equal [ [ 'Sulong' ], [], +0 ]`. (e3) A Esperta não paga o lembrete do custo por turno
+  em SP que deixaria sem SP para o golpe (hoje algum golpe de SP de fora da forma cabe, depois de pagar nenhum) e desfaz a
+  forma na vez, ação livre (`formaQueTiraOSpDoGolpe`); a Simples paga. Vermelho antes (a leitura desligada à mão):
+  `AssertionError: expected [ …(2) ] to deeply equal [ [ [], true, false ], …(1) ]`. Conferido: o lembrete do custo da
+  forma desfeita não fica preso (sumiu na luta do caso). Linhas: `leiturasDaEsperta.formaQueDaMais` e
+  `desfazFormaPeloCusto` (`estrategia`), `COBERTURA_DOS_PEDIDOS.decidirForma` e `destransformar` = `pelaOpcao('formas')`
+  (eram `pula`); o `cancelarForma` segue `pula`.
+- **(c) B9b (f), o acumulador gasto "na hora" no abate: FEITO (`3266a9618`).** O A4 com `gasta` e `ate` (quem usa escolhe
+  de `nivel` até o teto; sem resposta, o host gasta o teto): o dano do golpe soma o que o gasto dá (`danoDoGastoNaHora`,
+  `bonusDoGasto`, nas duas estratégias; antes o robô lia o dano sem ele), e a Esperta manda o teto só quando ele derruba o
+  principal; senão gasta o mínimo e guarda a carga (`gastoGuardado`). Caso `roboDoAcumulador.b10g.test.ts`: (f1) sem abate
+  a Esperta guarda a Carga (5) e a Simples gasta tudo (0), vermelho antes `expected [ +0, +0 ] to deeply equal [ 5, +0 ]`;
+  (f2) com abate a Esperta gasta tudo e o Alvo cai na 1ª Descarga, vermelho com o dano do gasto fora da conta
+  `expected [ 5, false ] to deeply equal [ +0, true ]`. Linha: `leiturasDaEsperta.gastoNaHoraNoAbate`.
+- **(c) B9b (j), a 1ª metade: FEITO (`88c87d3e9`).** O golpe de "vários (até N)" derruba pelo que chega no principal
+  (`noPrincipal` no candidato), não pela soma dos alvos, e no abate o golpe que mais tira do principal vai primeiro
+  (`pelaQuedaNoPrincipal`; sem golpe de vários alvos, a mesma lista). Caso `roboDoAbate.b10g.test.ts` (j): a Esperta derruba o
+  Tanque com o Soco (95), não com a Rajada (50 em cada, 100 na soma); vermelho antes `expected [ false, true ] to deeply
+  equal [ true, true ]`. Linha: `leiturasDaEsperta.abateNoPrincipal`.
+- Guarda `lutaAutomatica.igual`: verde depois de cada parte, nenhum hash mudou, o arquivo não foi tocado. tsc do client e do
+  Worker: exit 0 depois do último conserto.
+- **Segue na 20c (mesma linha da fila, EM PARTE; dono `programador-frontend`, trilha Balanceador), NÃO COMEÇADOS nesta
+  etapa, por falta de passos:** a 2ª metade da (j), o "Só se" (L4) em cada alvo no dano esperado; o (d) (a frase da
+  Esperta no menu, agora também com a troca e o desfazer da forma, o gasto na hora e o abate pelo principal; "Ficou da
+  B10-robô" (a), (b), (c) e (e); as sobras da B4 (2); a condição que sangra contada na técnica que a pôs); o (e) (a técnica
+  de apoio "em si" que gasta SP ou reação); o (f) (o fogo do Vagn, com o recorte da pergunta de escolha para a trilha LAB);
+  o (g) (as respostas da tabela à mão fora do golpe). E a frase velha no caso (22) do `roboDoMapa.test.ts` ("`temSalto` lê só
+  as técnicas"), que segue: o arquivo estava com mudança sem commit da trilha LAB.
+
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
 O `node fumaca.mjs duelo` vermelho da F2 (laboratório, §6 L11, "FEITA na F2" (4)). Só o roteiro da fumaça mudou
@@ -2158,6 +2196,9 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     v4 joga também o encantado e o erguido que uma ficha do Judge comanda, para a vez deles não parar com o mestre fora.
     (d) O (b) da W1 (o tipo do item num módulo puro) ficou com a trilha Itens, como a W1 escreveu: os arquivos não são
     desta trilha, e a guarda de pureza só muda junto com eles.
+20. B10g-2 (04/12): a troca da forma do grupo sai quando a prévia da nova soma mais ("de → para" da tira), sem peso por
+    atributo: é a mesma conta que a tela mostra ao jogador; o desfazer pelo custo olha o golpe de SP mais barato de fora da
+    forma; o gasto na hora decide pelo dano cru contra o que falta para cair (o "toma 0" fica de fora, como no resto do abate).
 
 ---
 
