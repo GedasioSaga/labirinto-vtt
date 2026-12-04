@@ -2046,6 +2046,40 @@ da fila do laboratório, com o recorte abaixo.
   - **Não verificado:** a luta v4 na tela (o `LutaNaArena` ganhou o mesmo `ehMinha`/`podeAndar` pela conta que comanda, sem
     jornada própria; a vista v4 está no caso de `duelo.w1b.test.ts`); a frase da dona na luta v4 (lá a linha de estado diz
     "Vez de Rosa (Lado B)", sem "mestre" e sem dizer quem joga); o app Tauri real; o site publicado (só com o deploy).
+    **A luta v4 na tela e a frase da dona nela: FEITAS na E1 (bloco 16, abaixo).**
+- **E1-a-frase-do-encantado-na-luta-v4: FEITA (04/12; bloco 16, trilha Balanceador; sem build, sem deploy; `3d60b91dd`;
+  linha 20d da fila do laboratório; a P1 da trilha LAB confere).** A sobra da W1c que o auditor do bloco 15 achou sem linha
+  na fila: na luta v4 do site (a "Luta com vários", `LutaNaArena`), na vez da ficha encantada ou erguida que a conta de quem
+  a pôs joga, a tela da dona não dizia quem joga.
+  - **O que mudou:** a frase mora num lugar só, `fraseDaVezJogadaPorOutro` (`lobby-site/telas/treino/quemJoga.ts`), lida
+    pelo duelo (`vezJogadaPeloOutro`) e pela luta v4 (`vezDaLutaJogadaPorOutraConta`, pela conta: a vez é de uma ficha da
+    conta e `contaQueComanda` diz outra). Na `LutaNaArena`, a frase vai ao aviso do cabeçalho, como no duelo (decisão 21
+    (a)): "Rosa está sob encanto: nesta vez quem joga é Ana." A linha de estado passa a dizer o lado em que a ficha luta
+    agora (`ladoNaLutaDaVaga`, como a carta da ordem já mostrava "Lado A"): "Vez de Rosa (Ana)", e não "Vez de Rosa
+    (você)", que contradizia o aviso. Isso vale também para quem assiste e para o árbitro.
+  - **O ramo do erguido da decisão 21 (b) não saía:** o Encantar e o Erguer põem o mesmo "Luta por quem pôs", e o
+    `quemEncantou` não separa os dois, então o erguido também lia "está sob encanto". Agora quem separa é a marca do Erguer
+    no selo (`SeloDaBatalha.erguido`, L6f): o erguido "luta pelo lado de <conta>".
+  - **Testes vistos vermelhos:** 2 casos em `lib/treino/duelo.w1b.test.ts`. (1) Luta v4, a frase nas telas da Bia e da
+    Ana: "TypeError: vezDaLutaJogadaPorOutraConta is not a function". (2) Duelo com a marca do Erguer, contra o
+    `quemJoga.ts` do HEAD: "Expected: 'Rosa luta pelo lado de Ana: nesta vez quem joga é Ana.' Received: 'Rosa está sob
+    encanto: nesta vez quem joga é Ana.'". Depois do conserto: o arquivo inteiro com 8 passed, e com `olharDaLuta`,
+    `fioDaLuta` e o guarda `lutaAutomatica.igual`, 4 arquivos e 17 passed. O guarda não foi tocado e nenhum hash mudou.
+  - **Jornada só de cliques:** `client/e2e/e1-encantado-na-luta-v4.spec.ts`, com o site no vite da 1471 (sem HMR) e o
+    Worker de verdade no `wrangler dev src/dev.ts --local --port 8797` (a 8787 não foi tocada). A Ana cria a luta de todos
+    contra todos com a Yume e chama a Bia; a Bia aceita com a Rosa e a Lia; a Ana começa; a Yume encanta a Rosa. Na vez
+    da Rosa, a tela da Bia mostra a frase e nenhum menu nem Passar da Rosa; a tela da Ana mostra o menu da Rosa e o Passar.
+    Vermelhos: (1) sem o aviso, "getByRole('status').filter({ hasText: 'Rosa está sob encanto' }) … element(s) not
+    found"; (2) a linha de estado: "Expected substring: 'Vez de Rosa (Ana)' Received string: 'Vez de Rosa (você). Sem
+    relógio: cada um joga quando puder.'". Verde: "1 passed (12.0s)", e "1 passed (16.7s)" depois do último conserto.
+    Prints: `provas/E1-01-vez-da-rosa-encantada-na-luta-v4-tela-da-bia-1280.png` e `provas/E1-02-…-tela-da-ana-1280.png`.
+  - **Regra 2:** não há mecânica nova, só a tela lendo a regra que a jogada, o robô e a vista já leem (`contaQueComanda`,
+    `lutaPorQuemPos` de `COBERTURA_DOS_BLOQUEIOS`). Por isso não entrou linha nova na cobertura.
+  - **Decisão do Claude 22 (o dono não responde; ficou o recomendado):** na luta v4, a frase vai ao aviso do cabeçalho,
+    como no duelo, e a linha de estado só corrige o lado. Assim a frase não aparece duas vezes. O erguido é reconhecido
+    pela marca do selo, e não pelo nome da condição, porque a condição pode ter qualquer nome.
+  - **Não verificado:** o app Tauri real; o site publicado (só com o deploy, que é do dono); o erguido na tela do site
+    (só o teste confere, porque o erguido marcado age na carta do bando de quem o ergueu e não tem vez própria).
 - **Ficou da L7h (b) (linha 14e da fila do laboratório; escrito na W1c-d, 04/12; dono trilha Balanceador,
   `programador-frontend`; a L7 só fecha com isto):** a parte LAB da L7h está feita (`2fe1889e7`: o host lê os objetos
   Metálicos do mapa em `casasDeMetal`; a linha `casasDeMetal` de `COBERTURA_DA_MESA`, a grade de ferro do treino em
