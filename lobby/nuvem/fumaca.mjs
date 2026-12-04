@@ -1515,7 +1515,8 @@ async function aceiteDoEncanto() {
  * Yume Encantadora (a Lâmina Ilusória, alcance 12) e o Morvath Erguedor; o Zoro, o Recruta (40 de vida) e o Brakka. A Yume
  * derruba o Recruta, o Morvath o ergue, e o Recruta luta pela Nami com o Erguido; o duelo segue (o Brakka de pé). Ligado: o
  * Recruta entra na carta do bando do Morvath (`turnos.invocados` com `erguido`). Desligado: ninguém no bando, e o Recruta
- * joga pela carta própria; imprime qual conta joga a vez dele. Fichas de fumaca-erguer.json (das personas do laboratório).
+ * joga pela carta própria; W1b: a vez dele é da conta da Nami (o Zoro recebe naoEDaConta). Fichas de fumaca-erguer.json
+ * (das personas do laboratório).
  */
 async function aceiteDoErguer() {
   const fixas = JSON.parse(readFileSync(new URL('./fumaca-erguer.json', import.meta.url), 'utf8'))
@@ -1592,11 +1593,14 @@ async function dueloDoErguer(fixas, bando) {
       const carta = duelo.turnos.cartas.find((candidata) => candidata.id === duelo.turnos.vez)
       duelo = await jogar(contaDoToken(carta.tokenId), { tipo: 'passar', seq: duelo.seq, vez: { cartaId: carta.id, rodada: duelo.turnos.rodada } }, 'passar até a vez do Recruta')
     }
-    const vezDoRecruta = { cartaId: duelo.turnos.vez, rodada: duelo.turnos.rodada }
-    const pelaNami = await tentar('conta_nami', { tipo: 'passar', seq: duelo.seq, vez: vezDoRecruta }, 'a Nami passar a vez do Recruta')
-    const quemJoga = pelaNami.t === 'duelo.estado' ? 'a Nami (quem ergueu)' : (await jogar('conta_zoro', { tipo: 'passar', seq: duelo.seq, vez: vezDoRecruta }, 'o Zoro passar a vez do Recruta')) && 'o Zoro (o dono da ficha)'
-    console.log(`        sem o bando: a vez própria do Recruta erguido é jogada por ${quemJoga}${pelaNami.t === 'duelo.recusado' ? ` (a Nami: ${pelaNami.motivo})` : ''}`)
-    conferir('sem o bando: o Recruta erguido tem a vez própria, e uma das contas a joga', true)
+    // W1b (decisão 17 do balanceador): a vez própria do erguido é da conta de quem ergueu. O Zoro tenta primeiro (no Worker
+    // de antes ele a jogava, e a Nami recebia naoEDaConta); depois a Nami, sobre o mesmo seq.
+    const passarORecruta = { tipo: 'passar', seq: duelo.seq, vez: { cartaId: duelo.turnos.vez, rodada: duelo.turnos.rodada } }
+    const peloZoro = await tentar('conta_zoro', passarORecruta, 'o Zoro passar a vez do Recruta')
+    const pelaNami = peloZoro.t === 'duelo.recusado' ? await tentar('conta_nami', passarORecruta, 'a Nami passar a vez do Recruta') : null
+    const quemJoga = pelaNami?.t === 'duelo.estado' ? 'a Nami (quem ergueu)' : peloZoro.t === 'duelo.estado' ? 'o Zoro (o dono da ficha)' : 'ninguém'
+    console.log(`        sem o bando: a vez própria do Recruta erguido é jogada por ${quemJoga}${peloZoro.t === 'duelo.recusado' ? ` (o Zoro: ${peloZoro.motivo})` : ''}`)
+    conferir('sem o bando: a vez própria do Recruta erguido é da conta de quem ergueu (o Zoro recebe naoEDaConta, a Nami a passa)', peloZoro.t === 'duelo.recusado' && peloZoro.motivo === 'naoEDaConta' && pelaNami?.t === 'duelo.estado', JSON.stringify({ zoro: peloZoro.t === 'duelo.recusado' ? peloZoro.motivo : peloZoro.t, nami: pelaNami?.t ?? null }))
   } finally {
     salas.conta_nami.fechar()
     salas.conta_zoro.fechar()

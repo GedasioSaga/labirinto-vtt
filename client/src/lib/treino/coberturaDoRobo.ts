@@ -447,6 +447,9 @@ export const COBERTURA_DOS_BLOQUEIOS = {
    * (`noLadoDeAgora`), e o alvo sugerido lê o lado de agora: no mesmo caso, o antigo colega tira vida do encantado. L6f:
    * o erguido sai da ordem e entra no bando de quem o ergueu (`comErguidosEmDia`, na mesma store que o robô usa); o robô o
    * joga na carta do bando com as técnicas da ficha dele (no mesmo caso, `linhasDoErguido`; cair de novo o devolve à carta).
+   * W1b: no duelo do site e na luta v4, a vez e a reação do encantado ou do erguido com carta própria são da conta de quem
+   * o pôs (`vagaQueComanda`), e o robô do Judge joga também o que uma ficha dele comanda. O caso: a Rosa encantada pela
+   * Yume da conta no robô tem a vez jogada pelo robô (`lib/treino/duelo.w1b.test.ts`).
    */
   lutaPorQuemPos: SEMPRE,
 } satisfies Record<BloqueioDaCondicao, Cobertura>

@@ -69,9 +69,18 @@ export type TurnosDoLado = Pick<QuemLutaNosTurnos, 'selos' | 'invocados'>
  * encantado segue o último, e o encantado por um invocado segue a vaga do dono dele. Quem pôs sem vaga na luta não muda nada.
  */
 export function ladoNaLutaDaVaga<L extends string>(vagas: readonly { lado: L; personagemId: string; tokenId: string }[], turnos: TurnosDoLado, vaga: { lado: L; personagemId: string; tokenId: string }): L {
-  if (quemEncantou(turnos.selos, vaga.tokenId) === null) return vaga.lado
+  return vagaQueComanda(vagas, turnos, vaga).lado
+}
+
+/**
+ * W1b do balanceador (decisão 17): a vaga que comanda agora a vez e a reação de `vaga`: a de quem a encantou ou ergueu (o
+ * mesmo salto a salto do `ladoNaLutaDaVaga`), ou ela mesma. O duelo do site e a luta v4 dão a jogada do encantado e do
+ * erguido com carta própria à conta dessa vaga, como a carta do bando já é de quem ergueu.
+ */
+export function vagaQueComanda<V extends { personagemId: string; tokenId: string }>(vagas: readonly V[], turnos: TurnosDoLado, vaga: V): V {
+  if (quemEncantou(turnos.selos, vaga.tokenId) === null) return vaga
   const porQuem = quemDaOLadoNaBatalha(vaga.personagemId, quemLutaPeloDono({ ...turnos, cartas: vagas }))
-  return vagas.find((outra) => outra.personagemId === porQuem)?.lado ?? vaga.lado
+  return vagas.find((outra) => outra.personagemId === porQuem) ?? vaga
 }
 
 /**

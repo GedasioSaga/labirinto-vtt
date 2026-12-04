@@ -31,7 +31,7 @@ import { projetarParaJogador } from '../nuvem/projecao'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { MesaDaBatalha } from '../batalha/mesa'
-import { fimDaLuta, mesaDosLutadores, noLadoDeAgora, type FimDaLuta } from './fimDaLuta'
+import { fimDaLuta, mesaDosLutadores, noLadoDeAgora, vagaQueComanda, type FimDaLuta } from './fimDaLuta'
 import { TETOS_DO_TREINO } from './lutaAutomatica'
 import {
   criarMesaEmMemoria,
@@ -672,7 +672,8 @@ function vagaDoToken<L extends LadoDaLuta>(lutadores: LutadoresDaLuta<L>, tokenI
  * Quem joga e onde (o que muda entre o duelo e a luta v4 de `luta.ts`): no
  * duelo, a ficha é do lado da conta e a largada é na metade dele; na luta v4,
  * a ficha é da própria conta (no time cada um joga a sua) e a largada é na
- * zona do lado.
+ * zona do lado. W1b: nos dois, o encantado e o erguido com carta própria são
+ * de quem os pôs (`vagaQueComanda`), a vez e a reação.
  */
 export interface QuemJoga {
   autor: AutorDaAcao
@@ -1039,7 +1040,8 @@ export function aplicarJogada(duelo: DueloGravado, motor: MotorDoDuelo, contaId:
   const jogador = duelo.jogadores[lado]
   const quem: QuemJoga = {
     autor: { tipo: 'jogador', playerId: jogador.contaId, nome: jogador.nome },
-    podeJogar: (vaga) => vaga.lado === lado,
+    // W1b (decisão 17 do balanceador): o encantado e o erguido com carta própria são do lado de quem os pôs.
+    podeJogar: (vaga) => vagaQueComanda(duelo.lutadores.vagas, duelo.cena.turnos, vaga).lado === lado,
     podeMontarEm: (casa) => ladoDaMetade(casa.col) === lado,
   }
   const feito = jogarNaMesa(duelo, motor, quem, jogada, GRADE_DO_TREINO, regraDoAndar)

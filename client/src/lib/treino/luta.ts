@@ -8,7 +8,7 @@ import { cartaDaVez, combatentesIniciais, type AutorDaAcao } from '../batalha/tu
 import { projetarParaTreino } from '../nuvem/projecao'
 import type { Personagem } from '../personagem'
 import { aplicarSangramentos, fimDaMesaDaJogada, jogarNaMesa, marcaRoladaFora, marcaSemCusto, VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type QuemJoga, type RegraDoAndar } from './duelo'
-import type { FimDaLuta } from './fimDaLuta'
+import { vagaQueComanda, type FimDaLuta, type TurnosDoLado } from './fimDaLuta'
 import { fichaDoJuiz, juizNaoReage, type AjustesDoJuiz } from './juiz'
 import { AUTOR_DO_ROBO, type GolpesDaVez } from './lutaAutomatica'
 import {
@@ -391,7 +391,7 @@ export function aplicarJogadaNaLuta(luta: EstadoDaLuta, motor: MotorDoDuelo, con
   const grade = GRADES_DA_ARENA[luta.tamanho]
   const quem: QuemJoga = {
     autor: { tipo: 'jogador', playerId: contaId, nome: eu.nome },
-    podeJogar: (vaga) => vaga.contaId === contaId && vaga.fora !== true,
+    podeJogar: (vaga) => contaQueComanda(luta.lutadores.vagas, luta.cena.turnos, vaga) === contaId && vaga.fora !== true,
     podeMontarEm: (casa) => ladoDaZona(luta.lutadores.vagas, grade, casa) === meuLado,
   }
   const feito = jogarNaMesa(luta, motor, quem, jogada, grade, regraDoAndar)
@@ -463,8 +463,12 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
 function jogarPeloRobo(luta: EstadoDaLuta, motor: MotorDoDuelo): EstadoDaLuta {
   const contasDoRobo = new Set(luta.participantes.filter((participante) => participante.robo === true).map((participante) => participante.contaId))
   if (luta.fim !== null || luta.pausada === true || contasDoRobo.size === 0) return luta
-  const doRobo = (vaga: VagaDaLuta): boolean => vaga.contaId !== undefined && contasDoRobo.has(vaga.contaId) && vaga.fora !== true
   const aberta = abrirNaLoja(luta, motor)
+  // W1b: o robô joga também o encantado e o erguido que uma ficha dele comanda agora (os turnos de cada passo).
+  const doRobo = (vaga: VagaDaLuta): boolean => {
+    const conta = contaQueComanda(aberta.mesa.vagas(), aberta.cena().turnos, vaga)
+    return conta !== undefined && contasDoRobo.has(conta) && vaga.fora !== true
+  }
   let golpesDaVez = luta.golpesDoRobo ?? null
   let agora = luta
   for (let deu = 0; deu < PASSOS_DO_ROBO_MAX; deu += 1) {
@@ -489,6 +493,16 @@ function jogarPeloRobo(luta: EstadoDaLuta, motor: MotorDoDuelo): EstadoDaLuta {
 /** A vaga ainda luta (está na ordem)? */
 function aindaLuta(vaga: VagaDaLuta): boolean {
   return vaga.fora !== true
+}
+
+/**
+ * W1b (decisão 17 do balanceador): a conta que joga a vaga agora: a da vaga de quem a encantou ou ergueu
+ * (`vagaQueComanda`), enquanto essa vaga ainda luta; senão a dela. Quem pôs e saiu da luta não leva a ficha junto: ela
+ * volta à conta de sempre, para a vez dela não ficar parada sem ninguém que a jogue (decisão 19).
+ */
+function contaQueComanda(vagas: readonly VagaDaLuta[], turnos: TurnosDoLado, vaga: VagaDaLuta): string | undefined {
+  const dona = vagaQueComanda(vagas, turnos, vaga)
+  return aindaLuta(dona) ? dona.contaId : vaga.contaId
 }
 
 /** A conta ainda tem ficha na luta? */
