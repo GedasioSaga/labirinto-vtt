@@ -216,6 +216,8 @@ export interface MapaDaVista {
   alcance: MapaDoAlcance
   /** L7 (MUR): as paredes da Muralha agora (1 unidade por casa), para o andar dar a volta. Ausente = sem paredes. */
   readonly paredes?: readonly ParedeDoPasso[]
+  /** L7h (fila nº 14e (b)): as casas dos objetos Metálicos do mapa (a grade de ferro), para o "há metal ali?". Ausente = nenhuma. */
+  readonly casasDeMetal?: readonly Casa[]
 }
 
 /** B7: o andar da vez: de onde, para onde, e se o limite veio do teto de quem não tem rank de Agilidade. */
@@ -1959,18 +1961,37 @@ function vezDoRobo(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo
   }
 }
 
-/** L7 (MOV): o Mover até a casa escolhida da técnica (as casas dele e o alcance da área); `null` = a técnica não salta. */
-function saltoDaTecnica(cartao: TecnicaNoMenu['cartao']): { casas: number; alcance: number | undefined } | null {
+/**
+ * L7 (MOV): o Mover até a casa escolhida da técnica (as casas dele e o alcance da área); `null` = a técnica não salta.
+ * L7h (fila nº 14e (b)): `metal` = o "há metal ali?" (o Passo de Tração).
+ */
+function saltoDaTecnica(cartao: TecnicaNoMenu['cartao']): { casas: number; alcance: number | undefined; metal: boolean } | null {
   const pecas = pecasDoCartao(cartao)
   const mover = pecas?.efeitos.find((efeito) => efeito.tipo === 'mover')
-  return pecas === null || mover === undefined || mover.tipo !== 'mover' || mover.ate !== 'casa' ? null : { casas: mover.casas, alcance: pecas.alvo.alcance }
+  return pecas === null || mover === undefined || mover.tipo !== 'mover' || mover.ate !== 'casa' ? null : { casas: mover.casas, alcance: pecas.alvo.alcance, metal: mover.metal === true }
+}
+
+/** L7 (MOV): a casa livre a até `teto` casas de `de` que `serve`, a mais perto do alvo; empate, a mais perto de quem usa. */
+function casaDoSalto(mapa: MapaDaVista, tokenId: string, de: PegadaNaGrade, doAlvo: PegadaNaGrade, teto: number, serve: (aqui: PegadaNaGrade) => boolean): Casa | null {
+  let escolhida: { casa: Casa; doAlvo: number; deMim: number } | null = null
+  for (let col = Math.max(0, de.col - teto); col <= Math.min(mapa.alcance.colunas - 1, de.col + teto); col++) {
+    for (let row = Math.max(0, de.row - teto); row <= Math.min(mapa.alcance.linhas - 1, de.row + teto); row++) {
+      const casa = { col, row }
+      const aqui = pegadaDaCasa(casa)
+      if ((col === de.col && row === de.row) || mapa.ocupada(casa, tokenId) || !serve(aqui)) continue
+      const medida = { casa, doAlvo: distanciaEntreFichas(aqui, doAlvo), deMim: distanciaEntreFichas(aqui, de) }
+      if (escolhida === null || medida.doAlvo < escolhida.doAlvo || (medida.doAlvo === escolhida.doAlvo && medida.deMim < escolhida.deMim)) escolhida = medida
+    }
+  }
+  return escolhida === null ? null : escolhida.casa
 }
 
 /**
  * L7 do laboratório (MOV, opção `mapa`): sem golpe que alcance da casa de agora, a técnica que leva quem usa até a casa
  * escolhida (o salto, o teleporte): a casa livre a até N casas (as do Mover e o alcance da área) mais perto do alvo, de
  * onde o melhor golpe alcança (`alcancaDe`); empate, a mais perto de quem usa. `[]` = sem mapa, sem a técnica, ou nenhuma
- * casa serve.
+ * casa serve. L7h (fila nº 14e (b)): com o "há metal ali?" e um objeto Metálico no mapa, a casa livre colada no objeto (de
+ * onde o melhor golpe alcança) vem depois dessa: o host recusa a de antes quando não há metal nela, e o robô tenta a seguinte.
  */
 function saltoDaVez(vez: VezDoRobo, alvo: Lutador, emOrdemDeQualquerCasa: readonly GolpeCandidato[]): PedidoDeAcao[] {
   const { mapa, personagem, sistema, carta } = vez
@@ -1979,21 +2000,22 @@ function saltoDaVez(vez: VezDoRobo, alvo: Lutador, emOrdemDeQualquerCasa: readon
   const doAlvo = mapa?.pegada(alvo.vaga.tokenId) ?? null
   if (mapa === null || melhor === undefined || de === null || doAlvo === null) return []
   const fichas = fichasDaVez(vez, mapa)
+  const alcanca = (aqui: PegadaNaGrade): boolean => alcancaDe(mapa, melhor, aqui, fichas)
   for (const tecnica of tecnicasDeApoio(vez)) {
     const salto = saltoDaTecnica(tecnica.cartao)
     if (!utilizavel(tecnica, personagem, sistema) || salto === null) continue
     const teto = Math.min(salto.casas, salto.alcance ?? salto.casas)
-    let escolhida: { casa: Casa; doAlvo: number; deMim: number } | null = null
-    for (let col = Math.max(0, de.col - teto); col <= Math.min(mapa.alcance.colunas - 1, de.col + teto); col++) {
-      for (let row = Math.max(0, de.row - teto); row <= Math.min(mapa.alcance.linhas - 1, de.row + teto); row++) {
-        const casa = { col, row }
-        const aqui = pegadaDaCasa(casa)
-        if ((col === de.col && row === de.row) || mapa.ocupada(casa, carta.tokenId) || !alcancaDe(mapa, melhor, aqui, fichas)) continue
-        const medida = { casa, doAlvo: distanciaEntreFichas(aqui, doAlvo), deMim: distanciaEntreFichas(aqui, de) }
-        if (escolhida === null || medida.doAlvo < escolhida.doAlvo || (medida.doAlvo === escolhida.doAlvo && medida.deMim < escolhida.deMim)) escolhida = medida
-      }
+    const casas: Casa[] = []
+    const escolhida = casaDoSalto(mapa, carta.tokenId, de, doAlvo, teto, alcanca)
+    if (escolhida !== null) casas.push(escolhida)
+    const metal = salto.metal ? (mapa.casasDeMetal ?? []) : []
+    const coladaNoMetal = (aqui: PegadaNaGrade): boolean => alcanca(aqui) && metal.some((objeto) => distanciaEntreFichas(aqui, pegadaDaCasa(objeto)) <= 1)
+    const colada = metal.length === 0 ? null : casaDoSalto(mapa, carta.tokenId, de, doAlvo, teto, coladaNoMetal)
+    if (colada !== null && (escolhida === null || colada.col !== escolhida.col || colada.row !== escolhida.row)) casas.push(colada)
+    if (casas.length > 0) {
+      const pedido = pedidoDaTecnica(tecnica, sistema, null, [], false)
+      return casas.map((casa) => comOnde(pedido, { ponto: casa }))
     }
-    if (escolhida !== null) return [comOnde(pedidoDaTecnica(tecnica, sistema, null, [], false), { ponto: escolhida.casa })]
   }
   return []
 }

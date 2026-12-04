@@ -499,7 +499,7 @@ describe('B10b (o que o laboratório mandou): o salto escolhido pelo que rende',
     const pedra: CarriedItem = { id: 'vaga_pedra_guiada', nome: 'Pedra Guiada', quantidade: 2, tipo: 'consumivel', efeito: { mecanica: pecas, gasta: 'um', onde: 'sempre' } }
     const quase = lutador('Quase Caído', 900)
     const fragil = lutador('Frágil', 900)
-    // O item não escolhe o 1º alvo pelos saltos (`temSalto` lê só as técnicas; B10e (c)): ele vai no Quase Caído (30, cai com
+    // O 1º alvo vai no Quase Caído pelo abate, que vem antes dos saltos (desde a B10g (h) `temSalto` lê também os itens): (30, cai com
     // os 40). Dali o motor saltaria no Dois, colado (900); a Esperta manda o salto no Frágil, a 3 casas, que cai com os 20.
     const escolhas: EscolhaDaVaga[] = [
       { ficha: { ...base, mochila: [pedra] }, lado: 'a' },
@@ -558,6 +558,21 @@ describe('B10e ("Ficou da B10c" (c)): o 1º alvo pelos saltos pesa o que o salto
     // Colada no inimigo da casa (6, 3): a distância do xadrez 1.
     const colada = comMetal === null ? null : Math.max(Math.abs(comMetal.col - 6), Math.abs(comMetal.row - 3))
     expect([colada, semMetal]).toEqual([1, null])
+  })
+
+  it('(24) L7h (MOV): com a grade de ferro no mapa (objeto Metálico) e o inimigo sem metal, o Passo de Tração vai à casa colada na grade de onde o soco alcança', () => {
+    const base = lutador('Puxador', 600)
+    const passo = tecnica('Passo de Tração', base, (golpe) => ({ ...golpe, acao: 'movimento', custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 3 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 3, ate: 'casa', pelo: 'chao', metal: true }] }))
+    const escolhas: EscolhaDaVaga[] = [{ ficha: comAs(base, [passo]), lado: 'a' }, { ficha: lutador('Pedra', 9000), lado: 'b' }]
+    const gravada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }).gravar()
+    // A Pedra na casa (6, 3); a grade de ferro na (6, 5). A casa colada na Pedra mais perto de quem usa, (5, 2), fica longe da
+    // grade (o host recusa); a (5, 4) é colada na Pedra e na grade.
+    gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 6, row: 3 } }
+    gravada.metal = [{ col: 6, row: 5 }]
+    const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
+    expect(luta.gravar().metal).toEqual([{ col: 6, row: 5 }])
+    const usou = primeiraVez(luta, 'treino_tok_a1').find((item) => item.tipo === 'agir' && item.pedido.tipo === 'habilidade' && item.pedido.cartaoId === passo.id)
+    expect(usou?.tipo === 'agir' && usou.pedido.tipo === 'habilidade' ? (usou.pedido.ponto ?? null) : null).toEqual({ col: 5, row: 4 })
   })
 })
 

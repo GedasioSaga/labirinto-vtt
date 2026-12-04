@@ -278,6 +278,10 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
         get paredes() {
           return paredesDaMuralha(muralhaAgora(), 1)
         },
+        // L7h (fila nº 14e (b)): a grade de ferro do treino (`comMapa.metal`), a mesma que o host lê no "há metal ali?".
+        get casasDeMetal() {
+          return mesa.casasDeMetal?.(CENA_DO_TREINO, '') ?? []
+        },
       }
   let alcanceGuardado: { zonas: TurnosDaCena['zonas']; mapa: MapaDaVista['alcance'] } | null = null
   /** L7 (MUR): as casas da Muralha na luta de agora. */
