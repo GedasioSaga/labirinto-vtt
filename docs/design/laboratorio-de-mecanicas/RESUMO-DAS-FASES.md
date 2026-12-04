@@ -6,7 +6,7 @@ Como achei a versão de cada commit: as tags `v0.6.18` a `v0.6.21` só existem n
 
 Como ler a coluna Situação: **Feita** = o "Pronto quando" da fase foi cumprido (se sobrou algo pequeno, vem entre parênteses). **Em parte** = entrou, mas o plano deixa itens abertos com dono. **Aberta** = nenhum commit.
 
-Contagem (refeita na L8f, 03/12, pela coluna Situação): 58 linhas na fila. **29 Feitas, 24 Em parte, 5 Abertas.**
+Contagem (refeita na L5j, 03/12, pela coluna Situação, com as linhas 20a e 20b que faltavam, lacuna do auditor do bloco 13): 60 linhas na fila. **31 Feitas, 23 Em parte, 6 Abertas** (12h, 14d, 15e, 19b, 20a, 20b).
 
 ## Tabela, na ordem da fila
 
@@ -29,7 +29,7 @@ Contagem (refeita na L8f, 03/12, pela coluna Situação): 58 linhas na fila. **2
 | 9b. L4 (o resto) | A passiva só vale "enquanto" a condição for verdade (Raça, Mudar atributo, Dispara sozinha, Resiste); a mira mostra o x2 só no alvo que cumpre; acumulador pelo nome e "do alvo" na cura; "Pega em" no selo; a jogadora da LAN vê a pergunta do acumulador. | Em parte (abertos: controle "Frente" no boneco da Arena e jornada da Sombra pelas costas; "do alvo" na CD; teclas das variáveis; prévias da mira do EMQ e do ACU; 7 sobras do "Só se") | 0.6.21 | f8549d4f2, e8c3cae94, f02a13afd |
 | 9c. Q0 e Q1 | Conserto de bug da 0.6.20: o lembrete "Tentar sair" ficava na faixa depois de a condição sair. A mira cabe a 1280 com o Registro aberto; as tabelas do que o robô sabe fazer (37) passam a ficar num registro único, conferido por teste. | Feita | 0.6.21 | ec1f3c67c, 0c6615d70, 41fdaab76 |
 | 10. B5 Itens, vários alvos e alvo trancado | O robô usa itens, vários alvos, Imbuir, o custo perguntado na hora e troca o alvo recusado pelo próximo. Conserto único das armas convertidas antes com "Alvos 1" (cópia de segurança ao lado). | Em parte (o caso de robô do Imbuir FEITO na B10-robô, 01/12, `2798a6186`, ainda não publicado; a Arma montada fica sem caso porque a opção não alcança a luta desde a E6a, com o dono decidindo na publicação (plano do balanceador, B10, "Fica para a publicação" (3)); fica a sobra (c) da B5b, na L11) | 0.6.21 | 2a854b919, 405776007, 5b50e04b8 |
-| 11. L5 Gatilhos novos e pilhas | A passiva dispara "ao derrubar" e "ao esquivar", pode valer para minhas criaturas ou um aliado a até N casas, e pode dar uma ação fora da vez (Sede de Sangue cura e dá ação ao derrubar). A condição "ao chegar a N pilhas" estoura na hora (Toxina Cumulativa). | Em parte (L5a e L5b feitas; a L5 só fecha com a 11i) | 0.6.21 | 08395fb0a, daafac69c, a963f4f30 |
+| 11. L5 Gatilhos novos e pilhas | A passiva dispara "ao derrubar" e "ao esquivar", pode valer para minhas criaturas ou um aliado a até N casas, e pode dar uma ação fora da vez (Sede de Sangue cura e dá ação ao derrubar). A condição "ao chegar a N pilhas" estoura na hora (Toxina Cumulativa). | Feita (03/12: as sobras seguiram de 11b a 11j, e a 11j fechou a última) | 0.6.21 | 08395fb0a, daafac69c, a963f4f30 |
 | 11b. L5c | A Pele de Pedra liga a forma de Pedra antes do dano e o mesmo golpe já chega cortado; o gatilho pode chamar uma invocação; a pilha posta pelo gatilho da vez estoura na hora. | Em parte (resto foi para a 11d) | 0.6.21 | 65778740d, 1a5a895de |
 | 11c. R0 Lacunas do auditor do bloco 6 | Mais prova do que regra nova: o gatilho "aliado a até N casas" foi testado sem mapa e em 5 lutas de robô; o robô ganhou casos para Reviver, custo perguntado e bala. Na tela, o Judge sai da frente quando uma ficha anda por baixo dele e o "Dar a vez" não cruza as barras de vida. | Em parte (2 das 5 opções da B5 sem caso de robô ficaram na B10; os 6 vermelhos do TexturasControls foram para a L11) | 0.6.21 | bf7681045, 5b50e04b8, 05933dc0a |
 | 11d. L5d | A condição que um gatilho põe sabe quem pôs a que disparou; as pilhas estouram na hora também na pega da zona e no "Ao acertar" do item; a Pele de Pedra numa ficha sem a forma avisa por quê. | Em parte (resto na 11e) | 0.6.21 | 1eeb2d64d, 581938287 |
@@ -38,7 +38,7 @@ Contagem (refeita na L8f, 03/12, pela coluna Situação): 58 linhas na fila. **2
 | 11g. L5g | Fecha a L5: jornada de cliques do editor do Revide (com a caixa "Quem bateu reage"), o "Liga uma forma" e a pílula do Guardado vistos no navegador; o menu e o host não oferecem mais a técnica que esquiva contra quem "não desvia". | Em parte (os achados 1, 2 e 4 consertados, o 3 visto; o resto na 11h) | 0.6.22 | e71be122c, 50dd3afa0, ca8d7bad4 |
 | 11h. L5h | O Concentrar não multiplica mais a parte que volta no Devolve. | Em parte (o (d); o resto na 11i) | não saiu | 55e387334 |
 | 11i. L5i | O selo "também no catálogo" na lista da ficha, o texto "o golpe sai na linha abaixo", o aviso do "Pôr condição" visto no navegador e o motivo certo no duelo do site. | Em parte (o selo, o texto e o aviso; o motivo do duelo na 11j) | não saiu | 83cc06308, c99a4d8f8, 2dc01f507 |
-| 11j. L5j | O duelo do site diz o motivo certo quando a reação cai numa saída que o atacante tira (trilha Balanceador). | Aberta | não saiu | nenhum |
+| 11j. L5j | O duelo do site diz o motivo certo quando a reação cai numa saída que o atacante tira ("Não pode desviar agora") e quando quem reage está Silenciado ou não pode reagir (trilha Balanceador). | Feita (o motivo dos requisitos na reação foi para a 20b (d)) | não saiu | bd77fb8fb |
 | 12. L6 Controle: Provocar, Ações na vez e Lutar por quem usou | Provocar: a condição trava o alvo para mirar só quem pôs, ou dá desvantagem contra os outros. Peça "Ações na vez": +N ou -N Simples, Bônus e Movimento. Encantar e Erguer: o alvo troca de lado até o prazo (Erguer levanta inimigo caído); o PJ encantado é comandado pelo mestre. | Feita (a L6 fechou com o caído erguido na carta do bando, na 12e, 01/12) | 0.6.21 | 57f7e6fe6, a92a19dbc, 2c74eedd5 |
 | 12a. L6c | O Erguer aparece na tela (a mira acende o inimigo caído); o lado vale com mais de um salto (o invocado do encantado luta pelo encantador); a carta da Arena mostra o lado; o duelo do site termina certo. | Em parte (resto na 12c) | 0.6.21 | d501adb87, 5e48fa6fb |
 | 12b. S0 Lacunas do auditor do bloco 7 | 3 prints de layout do editor das peças de dano e cura, agarrão e espera; diagramas; o botão REAÇÃO deixou de cobrir a última fileira da grade. | Feita | 0.6.21 | 4208a41d8, c55d0031f, 4757eb0c4 |
@@ -70,6 +70,8 @@ Contagem (refeita na L8f, 03/12, pela coluna Situação): 58 linhas na fila. **2
 | 19a. L10d | O Judge do mapa da aventura guarda a mesma folga da Arena; a técnica com as partes novas da forma ou o bando do Reviver grava a versão 14 (a 0.6.22 pede para atualizar, em vez de dizer "mecânica inválida"); a forma ligada por gatilho também solta o "ao ligar" e o Escudo; o editor da forma visto no navegador. | Em parte (03/12; o crítico no editor e as balas foram para a 19b) | não saiu | 74ff3b787, ee8154b77, 5c932600a, 17f1bd2b6 |
 | 19b. L10e | O crítico da Marca visto no editor e numa luta, as balas como preço da resposta, e as sobras da forma do gatilho. | Aberta | não saiu | nenhum |
 | 20. B10 e L11 Fechamento | O verificador confere item a item contra o que você pediu em 29/11, a suíte inteira roda com dono para cada vermelho, e app, Worker e site saem juntos. | Em parte (F2, a suíte inteira com dono, feita em 02/12; F3, o fechamento do bloco 12, feita em 03/12: suíte, jornadas e guarda, com as sobras de tela e de itens com dono; falta a próxima publicação, só quando você pedir) | 0.6.22 (F2) | 231a28261, 9017dfe0b, b9c743862, 4207f5dbb, db68ee606 |
+| 20a. B10f | Sobras do robô da B10e (trilha Balanceador): o Escudo lido como o motor guarda, a resposta de mais dano na técnica à mão, o empate do salto pela ordem do motor, a jornada da linha "escolhe" e da Simples, e as sobras da B9b. | Aberta | não saiu | nenhum |
+| 20b. W1b | Sobras da W1 (trilha Balanceador): a vez do erguido no duelo do site na conta do lado de agora, o tipo do item num módulo puro (trilha Itens), o deploy do Worker quando você pedir, e o motivo dos requisitos na reação do duelo (achado da L5j). | Aberta | não saiu | nenhum |
 
 ## (a) O que ainda está ABERTO na fila, em ordem
 
@@ -77,13 +79,15 @@ Refeita na L8e (03/12, 13h35) e conferida de novo na L8f (03/12), lida da fila (
 
 1. **6, LC.** A jogadora da LAN receber o tipo, as pilhas e as peças da condição criada pelo mestre (o 23 e o E6). Espera a outra sessão commitar o `net/protocol.ts`; dono `programador-frontend`, trilha LAB.
 2. **9b, L4 (o resto).** Controle "Frente" no boneco da Arena, "do alvo" na CD, prévias da mira do EMQ e do ACU, as sobras do "Só se" (lista no PLANO, §6 L4).
-3. **11j, L5j (trilha Balanceador).** O motivo certo no duelo do site; a 11i fez o resto (o selo do catálogo, o texto da volta e o aviso do "Pôr condição"). Depois dela, a L5 fecha.
+3. ~~11j, L5j~~ **FEITA na L5j (03/12, `bd77fb8fb`): a L5 fechou.** O motivo dos requisitos na reação do duelo, achado nela, foi para a 20b (d).
 4. **12h, L6i.** O texto "Jogador" da carta do bando com dono NPC e o verificador da L6h (a 12g está feita).
 5. **14d, L7g.** Os detalhes da Mesa no "age fora da vez", o objeto Metálico do mapa no "há metal ali?", a jornada do Passo de Tração e o arrasto do mestre na DBT (a 14c, L7f, está feita).
 6. **15e, L8g.** A armadilha num ponto pela Mesa vista no navegador, a frase "Sem dano" na mira do item que dá dano, e (trilha Balanceador) o 1º alvo do item pelos saltos; o verificador da L8 no fim (a 15d, L8f, fez o resto).
 7. **17, B9 (o resto da B9b).** Resposta de mais dano, formas completas, acumulador no abate, o "Só se" no dano esperado: no plano do balanceador, com dono.
 8. **19b, L10e.** O crítico da Marca no editor e numa luta (jornada), as balas como preço da resposta, as sobras da forma ligada pelo gatilho e o print do Judge no mapa.
 9. **20, B10 e L11.** O fechamento do bloco 12 (suíte e auditor) e a próxima publicação, só quando você pedir.
+10. **20a, B10f (trilha Balanceador).** As sobras do robô da B10e (lista no plano do balanceador, "Ficou da B10e").
+11. **20b, W1b (trilha Balanceador).** A vez do erguido no duelo do site na conta do lado de agora, o tipo do item num módulo puro, o deploy do Worker quando você pedir e (d) o motivo dos requisitos na reação do duelo (plano do balanceador, "Ficou da W1").
 
 Fechadas desde a versão anterior deste resumo (01/12, 15h51): 12e (a L6 fecha), 15a, 15b, 15c, 16, 18; em parte: 11g, 11h, 12f, 14b, 17 (B9a), 19 (L10, L10b, L10c).
 
