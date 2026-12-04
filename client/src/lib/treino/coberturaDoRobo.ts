@@ -552,6 +552,7 @@ export type LeituraDaEsperta =
   | 'formaQueDaMais'
   | 'desfazFormaPeloCusto'
   | 'gastoNaHoraNoAbate'
+  | 'abateNoPrincipal'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -634,6 +635,12 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * principal e, senão, gasta o mínimo e guarda a carga (`gastoGuardado`). O caso: `roboDoAcumulador.b10g.test.ts` (f1) e (f2).
    */
   gastoNaHoraNoAbate: pelaOpcao('estrategia'),
+  /**
+   * B9b (j), B10g-2: o golpe de "vários (até N)" derruba pelo que chega no principal (`noPrincipal` em robo.ts), não pela
+   * soma dos alvos; no abate, o que mais tira do principal vai primeiro (`pelaQuedaNoPrincipal`). O "Só se" em cada alvo
+   * segue sem caso (B10g-3). O caso: `roboDoAbate.b10g.test.ts` (j).
+   */
+  abateNoPrincipal: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**

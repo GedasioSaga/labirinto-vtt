@@ -597,6 +597,11 @@ function aliadoNaAreaDe(pecas: MecanicaV1 | null): AliadoNaArea {
 
 interface GolpeCandidato {
   dano: number
+  /**
+   * B9b (j), B10g-2: o peso só no alvo principal (o golpe de "vários (até N)" soma os alvos em `dano`, que superestima o
+   * abate dele). Ausente = o mesmo que `dano` (um alvo só, o Atacar).
+   */
+  noPrincipal?: number
   pedido: PedidoDeAcao
   /** Técnica: o cartão (a mesma técnica com outra arma não repete). `null` = o Atacar. */
   cartaoId: string | null
@@ -953,7 +958,7 @@ function alvosDoGolpe(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao'], alvo: Lut
  * O golpe da técnica (ou do item) nos alvos dela, com o dano lido em cada um; `null` = a conta não lê o dano no escolhido.
  * Na ordem dos golpes conta a soma dos alvos (B5: a de vários alvos que acerta 3 vale o triplo); a que divide, um só.
  */
-function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
+function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvo: Lutador, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido' | 'noPrincipal'> | null {
   const { alvos, divide } = alvosDoGolpe(vez, tecnica.cartao, alvo)
   return golpeNosLutadores(vez, tecnica, arma, alvos, alvo, divide, pedidoCom)
 }
@@ -1001,7 +1006,7 @@ function gastoGuardado(vez: VezDoRobo, tecnica: TecnicaNoMenu, formula: Omit<Con
 }
 
 /** O golpe nos `alvos`, com o dano lido em cada um; `null` = a conta não lê o dano no `principal` (ou não sobrou alvo). B7: a área usa este. */
-function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
+function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido' | 'noPrincipal'> | null {
   // As respostas que vão no pedido (as mesmas com qualquer alvo): a da tabela à mão muda o dano lido (B10f).
   const semAlvos = pedidoCom([])
   const respostas = semAlvos.tipo === 'habilidade' ? semAlvos.respostas : undefined
@@ -1036,7 +1041,11 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
   const daResposta = esperta ? somaDasRespostas(tecnica.cartao, respostas) : 0
   // O peso de cada alvo na ordem dos golpes: o dano cru (Simples) ou o que chega nele (B9 (b), a Esperta).
   const pesos = lidos.map(({ lutador, dano }) => pesoNoAlvo(vez, lutador, tecnica.cartao.nome, tipos, dano + daResposta))
-  return { dano: divide ? (pesos[0] ?? 0) : pesos.reduce((soma, peso) => soma + peso, 0), pedido }
+  const dano = divide ? (pesos[0] ?? 0) : pesos.reduce((soma, peso) => soma + peso, 0)
+  // B9b (j): com mais de um alvo, o peso no principal vai à parte, para o abate (`abateDaVez`) não contar os outros.
+  const doPrincipal = lidos.findIndex(({ lutador }) => lutador === principal)
+  const noPrincipal = pesos[doPrincipal]
+  return lidos.length > 1 && noPrincipal !== undefined ? { dano, pedido, noPrincipal } : { dano, pedido }
 }
 
 /** O peso do golpe num alvo: o dano cru na Simples; na Esperta (B9 (b)), o que chega nele com os cortes e o "toma 0". */
@@ -1855,14 +1864,30 @@ interface AbateDaVez {
  * B9 (a), a Esperta: entre os inimigos que a regra aceita como alvo, o que cai com o melhor golpe esperado de agora
  * (`alvoDoAbate`, em roboEsperto.ts); `undefined` = nenhum cai. Com o mapa, só o que sai da casa de agora.
  */
+/**
+ * B9b (j), B10g-2: no abate, o golpe de "vários (até N)" vale pelo que chega no principal (`noPrincipal`), não pela soma
+ * dos alvos: os que saem vão do que mais tira do principal ao que menos (estável; os barrados seguem no fim). Sem golpe de
+ * vários alvos, a MESMA lista (a ordem de sempre).
+ */
+function pelaQuedaNoPrincipal(golpes: GolpeCandidato[]): GolpeCandidato[] {
+  if (!golpes.some((golpe) => golpe.noPrincipal !== undefined)) return golpes
+  const valor = (golpe: GolpeCandidato): number => golpe.noPrincipal ?? golpe.dano
+  const saem = golpes.filter((golpe) => golpe.barrado !== true).sort((a, b) => valor(b) - valor(a))
+  return [...saem, ...golpes.filter((golpe) => golpe.barrado === true)]
+}
+
 function abateDaVez(vez: VezDoRobo, sugestao: SugestaoDoNpc): AbateDaVez | undefined {
   const validos = vez.opcoes.trocarAlvo ? vez.inimigos.filter((lutador) => podeSerAlvo(vez.turnos, lutador, vez.carta.tokenId)) : vez.inimigos
   const vistos = validos.map((quem): AbateDaVez => {
     const crus = candidatosNoAlvo(vez, quem)
-    return { quem, crus, golpes: golpesNoAlvo(vez, quem, sugestao, crus) }
+    return { quem, crus, golpes: pelaQuedaNoPrincipal(golpesNoAlvo(vez, quem, sugestao, crus)) }
   })
   // B10b ("Ficou da L9" (e)): o golpe barrado por requisito não derruba ninguém agora.
-  const melhorQueSai = (visto: AbateDaVez): number => visto.golpes.find((golpe) => golpe.barrado !== true)?.dano ?? 0
+  // B9b (j), B10g-2: o golpe de vários alvos derruba pelo que chega no principal, não pela soma dos alvos.
+  const melhorQueSai = (visto: AbateDaVez): number => {
+    const golpe = visto.golpes.find((candidato) => candidato.barrado !== true)
+    return golpe === undefined ? 0 : (golpe.noPrincipal ?? golpe.dano)
+  }
   return alvoDoAbate(vistos.map((visto) => ({ quem: visto, falta: quantoFaltaParaCair(visto.quem.copia, vez.sistema, vez.opcoes.escudoAcimaDoMaximo), melhorGolpe: melhorQueSai(visto), ameaca: golpeMaisForteDaFicha(visto.quem.copia) })))
 }
 
