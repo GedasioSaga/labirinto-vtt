@@ -1362,6 +1362,18 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     joinToastIds.add(id)
     return id
   }
+  /**
+   * L7g (fila nº 14d (a)): o "entrou e está sem personagem" de cada jogador (playerId → aviso). Ele pede "Abra o Grupo…
+   * para atribuir um": quem já tem ficha (o mestre deu, ou ele pegou uma livre) não está mais sem, e o aviso sai.
+   */
+  const waitingJoinToasts = new Map<string, string>()
+  const pruneWaitingJoinToasts = (players: readonly PlayerInfo[]) => {
+    for (const [playerId, toastId] of waitingJoinToasts) {
+      if (players.some((player) => player.playerId === playerId && player.status === 'waiting')) continue
+      waitingJoinToasts.delete(playerId)
+      toastSink.dismiss(toastId)
+    }
+  }
   const reportError = (context: string, error: unknown): void => {
     toastSink.push('error', `${context}: ${errorText(error)}`)
   }
@@ -1721,6 +1733,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     // CUTSCENE EM VÍDEO: quem acabou de entrar (jogador ou TV) recebe o vídeo da exibição aberta.
     reconciliarCutsceneDeVideo()
     const list = playerList()
+    pruneWaitingJoinToasts(list)
     const key = JSON.stringify(list)
     if (key === lastPlayersKey) return
     lastPlayersKey = key
@@ -3042,11 +3055,11 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       announceReturn(player.playerId, player.name)
       return
     }
-    const text =
-      player.status === 'waiting'
-        ? `${player.name} entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.`
-        : `${player.name} voltou para a mesa online.`
-    pushJoinToast(text)
+    if (player.status !== 'waiting') {
+      pushJoinToast(`${player.name} voltou para a mesa online.`)
+      return
+    }
+    waitingJoinToasts.set(player.playerId, pushJoinToast(`${player.name} entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.`))
   }
 
   /** CONTAS: "Ana entrou com a conta e recebeu Lírio" — as fichas dos personagens que o mestre deu à conta. */
@@ -4987,6 +5000,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       // Sem sala, "entrou e está sem personagem" e "voltou" ficariam errados até o prazo deles (nº 7c (d)).
       for (const id of joinToastIds) toastSink.dismiss(id)
       joinToastIds.clear()
+      waitingJoinToasts.clear()
       // Sem sala, "Desembarcar" não teria a quem mandar.
       syncCaravanToasts([])
       pruneActionToasts()

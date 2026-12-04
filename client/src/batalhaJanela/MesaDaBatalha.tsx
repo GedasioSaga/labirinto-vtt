@@ -4,6 +4,7 @@ import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, textoDaAreaNaMira } from '../compone
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
 import { iniciais } from '../components/FichaPecas'
 import { escolhaDoSaltoNaMesa, saltosNaMesa } from './saltosDaMesa'
+import { textoDoAbrirMao, textoDoUso, tirouVinte, trilhaDoContra } from './trilhaDoContra'
 import type { AjusteDoGolpe, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, ItemDaCartaNoEspelho, LanceDaMesa, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
 
@@ -758,22 +759,26 @@ interface ContraProps {
 
 /** O contra-ataque: a única hora em que a ação não é de quem tem a vez. Quem tirou 20 escolhe o golpe; depois a vez volta. */
 function TrocaDoContra({ contra, agora, ocupado, desligado, menuDoMapa, onContra, onAbrirMao, onMira, ladoNoMapa }: ContraProps) {
+  const passos = trilhaDoContra(contra)
   return (
     <div className="mb-troca" data-contra data-entra>
       <ol className="mb-trilha" aria-label="Ordem desta troca">
-        <li data-e="feito">1. {contra.de} atacou</li>
+        <li data-e="feito">{passos[0]}</li>
         <li data-e="agora" aria-current="step">
-          2. {contra.quem} contra-ataca
+          {passos[1]}
         </li>
-        <li data-e="depois">3. Volta para {contra.de}</li>
+        <li data-e="depois">{passos[2]}</li>
       </ol>
       <h3 className="mb-contra__titulo">Contra-ataque</h3>
       <div className="mb-contra__quem">
         <Avatar nome={contra.quem} cor={null} grande />
         <b>{contra.doMestre ? `${contra.quem} age agora` : `${contra.quem} escolhe o golpe`}</b>
-        <span className="mb-dado" data-pop aria-label="Tirou 20 na reação">
-          20
-        </span>
+        {/* L7g: o dado só no 20 na reação; o gatilho e a técnica que dá a ação não rolaram nada. */}
+        {tirouVinte(contra) && (
+          <span className="mb-dado" data-pop aria-label="Tirou 20 na reação">
+            20
+          </span>
+        )}
       </div>
       {contra.doMestre ? (
         <>
@@ -1314,10 +1319,10 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
             pedir(
               'contra',
               { acao: 'contra', sceneKey, golpeId: contra.golpeId, golpe: golpe.chave, alvos, ...(ajuste === undefined ? {} : { ajuste }), ...alcance, ...(golpe.forcavel ? { forcar: true } : {}) },
-              `${contra.quem} contra-atacou com ${golpe.nome}${golpe.forcavel || alcance.foraDoAlcance === true ? ' mesmo assim' : ''}.`,
+              textoDoUso(contra, golpe.nome, golpe.forcavel || alcance.foraDoAlcance === true),
             )
           }
-          onAbrirMao={() => void pedir('abrirMao', { acao: 'abrirMao', sceneKey, golpeId: contra.golpeId }, `${contra.quem} abriu mão do golpe: a vez voltou para ${contra.de}.`)}
+          onAbrirMao={() => void pedir('abrirMao', { acao: 'abrirMao', sceneKey, golpeId: contra.golpeId }, textoDoAbrirMao(contra))}
         />
       )
     }

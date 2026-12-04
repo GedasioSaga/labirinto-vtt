@@ -240,7 +240,19 @@ export interface ContraNoEspelho {
   alvos: readonly AlvoNoEspelho[]
   /** O alvo sugerido: quem atacou. */
   alvoSugerido: string | null
+  /**
+   * L7g (fila nº 14d (a)): de quem é a vez que esta troca segura, para quem ela volta. No 20 na reação é quem atacou (`de`);
+   * no "age fora da vez" de um gatilho, `de` é o próprio dono e a vez é de quem disparou (a Iris que fugiu do Vigia).
+   */
+  vezDe: string
+  /** L7g: por que age fora da vez. 'reacao' = tirou 20 na reação; 'tecnica' = a técnica de `de` deu a ação; 'gatilho' = um gatilho do próprio dono. */
+  motivo: MotivoDoContra
+  /** L7g: o nome da técnica ou do gatilho que deu a ação ("Sentinela"); `null` no 20 na reação. */
+  origem: string | null
 }
+
+/** L7g: de onde veio a ação fora da vez (ver `ContraNoEspelho.motivo`). */
+export type MotivoDoContra = 'reacao' | 'tecnica' | 'gatilho'
 
 /** Uma linha do registro, a mais nova primeiro. */
 export interface LinhaNoEspelho {

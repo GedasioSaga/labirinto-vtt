@@ -387,10 +387,17 @@ function contraNoEspelho(mesa: MesaDaCena, turnos: TurnosDaCena): ContraNoEspelh
   const carta = turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId && candidata.bando === undefined)
   const comMenu = doMestre && carta !== undefined
   const alvos = comMenu ? alvosDaOrdem(mesa, turnos.cartas, carta) : []
+  // L7g (fila nº 14d (a)): a vez que a troca segura (a do `contrasQueSeguramAVez`), para quem ela volta.
+  const daVez = cartaDaVez(turnos)
+  const deQuemAVez = daVez === null ? contra.atacanteTokenId : daVez.tokenId
+  const origem = contra.origem ?? null
   return {
     golpeId: contra.golpeId,
     quem: nomeDaFicha(mesa, contra.tokenId, carta),
     de: nomeDaFicha(mesa, contra.atacanteTokenId),
+    vezDe: nomeDaFicha(mesa, deQuemAVez, daVez ?? undefined),
+    motivo: origem === null ? 'reacao' : contra.atacanteTokenId === contra.tokenId ? 'gatilho' : 'tecnica',
+    origem,
     doMestre,
     desde: contraVistoEm.get(contra.golpeId) ?? null,
     golpes: comMenu ? golpesDoContra(mesa, turnos, carta).map((golpe) => golpeNoEspelho(golpe, alvos)) : [],

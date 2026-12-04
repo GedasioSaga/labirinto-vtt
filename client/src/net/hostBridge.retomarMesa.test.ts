@@ -118,6 +118,18 @@ describe('hostBridge: retomar a mesa', () => {
     expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual(['Ana entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.'])
   })
 
+  // L7g (fila nº 14d (a)): no print L7e-02, "Bia entrou e está sem personagem" seguia na tela com a Iris já atribuída.
+  it('o mestre dá a ficha: o aviso "entrou e está sem personagem" sai da pilha (o de outro jogador sem ficha fica)', async () => {
+    const m = montar(null)
+    await m.bridge.start({ resume: false })
+    m.entra('c1', 'Ana')
+    m.entra('c2', 'Beto')
+    const ana = m.bridge.players().find((player) => player.name === 'Ana')
+    if (ana === undefined) throw new Error('a Ana não entrou')
+    m.bridge.assignToken(ana.playerId, 'lirio')
+    expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual(['Beto entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.'])
+  })
+
   // LC-3c (fila nº 7c (d)): o "Abra o Grupo, no livro da mesa" ficava até 10 s depois do "Voltar ao início".
   it('fechar a sala dispensa os avisos de quem entrou: o "sem personagem" não fica na tela sem mesa', async () => {
     const m = montar()
