@@ -1,6 +1,7 @@
 import { tecnicasNoMenu, type TecnicaNoMenu } from '../batalha/acoes'
 import { lerMarca } from '../batalha/marca'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
+import { mecanicaDoCartao } from '../batalha/mecanicasAMao'
 import type { Efeito, JeitoDoMover, MecanicaV1 } from '../batalha/mecanica/modelo'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import type { Personagem } from '../personagem'
@@ -11,6 +12,7 @@ import {
   COBERTURA_DA_CONDICAO,
   COBERTURA_DA_MESA,
   COBERTURA_DA_MURALHA,
+  COBERTURA_DA_RESPOSTA_DA_TABELA,
   COBERTURA_DAS_FORMAS,
   COBERTURA_DAS_PECAS,
   COBERTURA_DAS_SAIDAS,
@@ -65,7 +67,7 @@ export interface InventarioDaLuta {
  */
 function coberturasDaTecnica(tecnica: TecnicaNoMenu): Cobertura[] {
   const mecanica = pecasDoCartao(tecnica.cartao)
-  if (mecanica === null) return []
+  if (mecanica === null) return coberturasDaTabela(tecnica.cartao)
   const salta = mecanica.dano?.segundoGolpe?.salta
   return [
     COBERTURA_DOS_USOS[mecanica.uso ?? 'ativa'],
@@ -73,6 +75,19 @@ function coberturasDaTecnica(tecnica: TecnicaNoMenu): Cobertura[] {
     ...mecanica.efeitos.flatMap((efeito) => coberturasDoEfeito(efeito, mecanica)),
     ...(mecanica.pecas ?? []).map((peca) => COBERTURA_DAS_PECAS[peca.tipo]),
     ...(salta === undefined ? [] : [COBERTURA_DO_SALTO.salta, ...(salta.paraSeErrar === true ? [COBERTURA_DO_SALTO.paraSeErrar] : []), ...(salta.escolhe === true ? [COBERTURA_DO_SALTO.escolhe] : [])]),
+  ]
+}
+
+/**
+ * B10g ("Ficou da B10f" (b)): a técnica da TABELA À MÃO (`mecanicasAMao.ts`) com a resposta que muda o golpe: a `soma` e a
+ * fórmula trocada (`dano`) têm a linha `COBERTURA_DA_RESPOSTA_DA_TABELA`. Antes o inventário só lia o cartão montado, e a
+ * linha nunca chegava ao "O que ficou de fora" (a jornada da B10g a viu de fora com a linha `pula`).
+ */
+function coberturasDaTabela(cartao: TecnicaNoMenu['cartao']): Cobertura[] {
+  const mudancas = mecanicaDoCartao(cartao)?.respostasMudam ?? []
+  return [
+    ...(mudancas.some((mudanca) => mudanca.soma !== undefined) ? [COBERTURA_DA_RESPOSTA_DA_TABELA.soma] : []),
+    ...(mudancas.some((mudanca) => mudanca.dano !== undefined) ? [COBERTURA_DA_RESPOSTA_DA_TABELA.dano] : []),
   ]
 }
 
