@@ -73,7 +73,8 @@ test('o mestre entrega pelo Guarda (NPC sem ficha) a Chave da mochila do token �
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
   bia.setDefaultTimeout(15_000)
   await mestreAtribui(mestre, BIA, LARA)
-  const comigo = bia.getByRole('region', { name: 'Comigo' })
+  // 04/12/2026: o "Comigo" do painel virou o "Inventário" (pedido do dono), com as ações da tela grande.
+  const comigo = bia.getByRole('region', { name: 'Inventário' })
 
   // 2. O mestre acha o Guarda e abre o cartão Mochila do token (a mochila do token, sem ficha).
   await abrirPaginaDoLivro(mestre, 'Cena')

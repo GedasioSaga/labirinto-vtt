@@ -3333,9 +3333,18 @@
   }
 }
 
-/* A linha do que foi pedido ("Equipando…", "Você largou…", "Solte perto da sua ficha."), fora da faixa. */
+/* O botão desligado da faixa ("Dar a…" sem ninguém encostado) com a pele de desligado: o contorno de latão
+   do painel (`.pp-bloco .pp-button`, mesma força e mais abaixo) a cobria, e ele parecia tocável. */
+.pp-comigo__detalhe .pp-button:disabled,
+.pp-comigo__detalhe .pp-button[aria-disabled='true'] {
+  color: var(--lb-color-parchment-faint, #6d6c68);
+  border-color: var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
+}
+
+/* A linha do que foi pedido ("Equipando…", "Você largou…", "Solte perto da sua ficha."), fora da faixa,
+   alinhada à grade (o recuo de 12 px de todo filho do bloco). */
 .pp-comigo__status {
-  margin: 0;
+  margin: 0 12px;
   font-size: var(--lb-font-size-md, 13px);
   line-height: 1.45;
   color: var(--lb-color-parchment-dim, #a2a09a);

@@ -644,7 +644,7 @@ export const BLOCOS: readonly Bloco[] = [
   {
     tela: 'jogador', titulo: 'Jogador: barra de cima e cantos', estado: 'jogador no celular (390 px), painel fechado', escopo: 'pagina',
     vai: 'Faixa de couro com 4 atalhos + mão flutuante de latão', fatia: '19',
-    linhas: todos([b('Painel'), b('Minha ficha'), b('Inventário'), b('Aproximar'), b('Afastar'), b('Som'), b('Chamar o mestre')]),
+    linhas: todos([b('Painel'), b('Minha ficha'), b('Aproximar'), b('Afastar'), b('Som'), b('Chamar o mestre')]),
   },
   {
     tela: 'jogador', titulo: 'Jogador: aba Jogo', estado: 'jogador no celular, painel aberto', escopo: 'pagina', preparo: { abrir: b('Painel') },

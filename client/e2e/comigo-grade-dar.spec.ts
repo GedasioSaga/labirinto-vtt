@@ -118,8 +118,9 @@ test('a Bia escolhe a Barra de Ouro na grade do Comigo, toca "Dar a…", escolhe
   await mestreAtribui(mestre, CAIO, FICHA_DO_CAIO)
 
   // A grade da Bia: 13 quadrados para as 14 vagas (as duas Barras viram uma, com o 2 no canto), nenhum "Dar item".
-  const comigo = bia.getByRole('region', { name: 'Comigo' })
-  await expect(comigo, 'o painel da Bia deveria mostrar o "Comigo"').toBeVisible({ timeout: ESPERA })
+  // 04/12/2026: o "Comigo" do painel virou o "Inventário" (pedido do dono), com as ações da tela grande.
+  const comigo = bia.getByRole('region', { name: 'Inventário' })
+  await expect(comigo, 'o painel da Bia deveria mostrar o "Inventário"').toBeVisible({ timeout: ESPERA })
   const grade = comigo.getByRole('grid', { name: 'Itens com você' })
   await expect(grade, 'o Comigo deveria ser uma grade de itens').toBeVisible({ timeout: ESPERA })
   await expect(grade.getByRole('gridcell')).toHaveCount(13)
@@ -138,30 +139,30 @@ test('a Bia escolhe a Barra de Ouro na grade do Comigo, toca "Dar a…", escolhe
   const detalhe = comigo.getByRole('group', { name: 'Barra de Ouro' })
   await expect(detalhe).toContainText('×2')
   await detalhe.getByRole('button', { name: 'Dar a…' }).click()
-  const colegas = detalhe.getByRole('list', { name: 'Dar Barra de Ouro a' })
+  // 04/12: o passo é o da tela grande ("Dar a quem?"); o quadrado ×2 são duas vagas, e o Dar leva a da primeira.
+  const colegas = detalhe.getByRole('list', { name: 'Dar a quem?' })
   await expect(colegas.getByRole('button', { name: FICHA_DO_CAIO })).toBeVisible()
-  await expect(detalhe).toContainText('Vai 1 de 2.')
   await print(bia, 'comigo-grade-02')
   await colegas.getByRole('button', { name: FICHA_DO_CAIO }).click()
 
   // UMA barra saiu: a da Bia fica sem o número no canto, e a do Caio chega.
   await expect(quadrado(comigo, 'Barra de Ouro'), 'depois de dar, a Bia deveria ficar com uma Barra só').toBeVisible({ timeout: ESPERA })
   await expect(quadrado(comigo, 'Barra de Ouro, 2 unidades')).toHaveCount(0)
-  const comigoDoCaio = caio.getByRole('region', { name: 'Comigo' })
+  const comigoDoCaio = caio.getByRole('region', { name: 'Inventário' })
   await expect(quadrado(comigoDoCaio, 'Barra de Ouro'), 'a Barra deveria chegar à mochila do Caio').toBeVisible({ timeout: ESPERA })
 
   // A Chave (uma só): dar tira o quadrado da grade dela, e o detalhe fecha junto.
   await quadrado(comigo, 'Chave do Calabouço').click()
   await comigo.getByRole('group', { name: 'Chave do Calabouço' }).getByRole('button', { name: 'Dar a…' }).click()
-  await comigo.getByRole('list', { name: 'Dar Chave do Calabouço a' }).getByRole('button', { name: FICHA_DO_CAIO }).click()
+  await comigo.getByRole('list', { name: 'Dar a quem?' }).getByRole('button', { name: FICHA_DO_CAIO }).click()
   await expect(quadrado(comigo, 'Chave do Calabouço'), 'a Chave deveria sair da grade da Bia').toHaveCount(0, { timeout: ESPERA })
   await expect(comigo.getByRole('group', { name: 'Chave do Calabouço' })).toHaveCount(0)
   await expect(quadrado(comigoDoCaio, 'Chave do Calabouço')).toBeVisible({ timeout: ESPERA })
 
-  // O "Ver" da Barra que ficou: o texto do item, o mesmo do inventário.
+  // 04/12: o "Ver" saiu da faixa (o expandir do Inventário abre a carta inteira); a faixa da Barra que ficou tem o Largar.
   await quadrado(comigo, 'Barra de Ouro').click()
-  await comigo.getByRole('group', { name: 'Barra de Ouro' }).getByRole('button', { name: 'Ver' }).click()
-  await expect(comigo.getByRole('group', { name: 'Barra de Ouro' })).toContainText('Pesada, fria, com o selo do Banco Real.')
+  await expect(comigo.getByRole('group', { name: 'Barra de Ouro' }).getByRole('button', { name: 'Ver' })).toHaveCount(0)
+  await expect(comigo.getByRole('group', { name: 'Barra de Ouro' }).getByRole('button', { name: 'Largar' })).toBeVisible()
   await print(bia, 'comigo-grade-03')
 
   // A 1920x1080: os 12 quadrados que sobraram cabem na largura do painel, sem estourar.

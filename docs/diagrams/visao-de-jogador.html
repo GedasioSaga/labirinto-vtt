@@ -66,6 +66,7 @@
   <div class="diagram">
     <svg viewBox="0 0 920 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="visao-de-jogador-title visao-de-jogador-desc">
       <title id="visao-de-jogador-title">Arquitetura da Visão de jogador</title>
+      <!-- nota de 04/12/2026 (Inventário no painel): o item arrastado do Inventário do painel ao mapa vai como mochila.soltar (net/protocoloDaMochila.ts, fora do protocol.ts); o host confere a casa a até 1 da ficha e a parede no caminho (lib/soltarNaCasa.ts) e larga pelo caminho do Largar; nenhum node novo. -->
       <!-- nota de 03/12/2026 (I1): o "Dar a…"/"Pagar a…" entre colegas que chega em menos de 250 ms volta como dar.devagar (net/protocoloDoDevagar.ts, fora do protocol.ts) e a conexão o reenvia uma vez; nenhum node novo. -->
       <!-- nota de 03/12/2026 (N2, o NPC entrega): o "Entregar item" do mestre (cartão do token e ficha do NPC) grava pelo caminho dos itens e a sessão manda troca.entregue (net/protocoloDaTroca.ts, fora do HostMessage) só ao dono da ficha encostada, depois do recorte; o jogador lê "Hector 2 te entregou …" com o desenho do item (player/AvisoDoItem.tsx); na janela de teste chega pelo mesmo canal; este fluxo não muda -->
       <!-- nota de 02/12/2026 (N1 da troca com NPC): a linha da caixa "Pedidos" (Toast.tsx) pode levar o desenho do item (ToastMessage.imagem, resolvido por useImagemDaMesa); o pedido ao NPC chega por ela; este fluxo não muda -->

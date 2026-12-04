@@ -85,7 +85,8 @@ test('a Bia dá a Barra ao Hector 2 pelo painel Inventário, o mestre aceita e a
   await mestreAtribui(mestre, BIA, LARA)
 
   // 1. O Inventário pela barra de cima (a tela do print do dono), a Barra, "Dar item" e o Hector 2.
-  await bia.getByRole('button', { name: /^Inventário/ }).first().click()
+  // 04/12/2026: o botão saiu da barra de cima; a tela grande abre pelo expandir do "Inventário" do painel.
+  await bia.getByRole('button', { name: 'Abrir o inventário' }).click()
   const inventario = bia.getByRole('dialog', { name: 'Inventário' })
   const grade = inventario.getByRole('grid', { name: `Itens de ${LARA}` })
   await grade.getByRole('button', { name: BARRA, exact: true }).click()

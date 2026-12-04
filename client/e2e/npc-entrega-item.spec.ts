@@ -97,7 +97,8 @@ test('o mestre entrega pelo Hector 2 a Barra da mochila dele e uma Poção do Ac
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
   bia.setDefaultTimeout(15_000)
   await mestreAtribui(mestre, BIA, LARA)
-  const comigo = bia.getByRole('region', { name: 'Comigo' })
+  // 04/12/2026: o "Comigo" do painel virou o "Inventário" (pedido do dono), com as ações da tela grande.
+  const comigo = bia.getByRole('region', { name: 'Inventário' })
 
   // 2. O mestre acha o Hector 2 e abre o cartão Mochila do token.
   await abrirPaginaDoLivro(mestre, 'Cena')

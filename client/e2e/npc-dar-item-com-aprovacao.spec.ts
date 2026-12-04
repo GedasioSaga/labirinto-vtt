@@ -87,7 +87,7 @@ function quadrado(comigo: Locator, nome: string): Locator {
 async function darA(comigo: Locator, item: string, para: string): Promise<void> {
   await quadrado(comigo, item).click()
   await comigo.getByRole('group', { name: item }).getByRole('button', { name: 'Dar a…' }).click()
-  await comigo.getByRole('list', { name: `Dar ${item} a` }).getByRole('button', { name: para }).click()
+  await comigo.getByRole('list', { name: 'Dar a quem?' }).getByRole('button', { name: para }).click()
 }
 
 async function print(pagina: Page, nome: string): Promise<void> {
@@ -111,7 +111,8 @@ test('a Bia dá a Barra ao Hector 2 e o mestre aceita na Caixa; a Chave para a Z
   await mestreAtribui(mestre, BIA, LARA)
 
   // 1-2. A Bia pede: o pedido vai ao mestre, e a Barra fica com ela até ele aceitar.
-  const comigo = bia.getByRole('region', { name: 'Comigo' })
+  // 04/12/2026: o "Comigo" do painel virou o "Inventário" (pedido do dono), com as ações da tela grande.
+  const comigo = bia.getByRole('region', { name: 'Inventário' })
   await expect(quadrado(comigo, 'Barra de Ouro'), 'a Barra deveria estar no Comigo da Bia').toBeVisible({ timeout: ESPERA })
   await darA(comigo, 'Barra de Ouro', HECTOR)
   await expect(bia.getByText(/Pedido enviado ao mestre/).first(), 'a Bia deveria ler que o pedido foi ao mestre').toBeVisible({ timeout: ESPERA })
@@ -127,7 +128,7 @@ test('a Bia dá a Barra ao Hector 2 e o mestre aceita na Caixa; a Chave para a Z
   await expect(bia.getByText(/O mestre aceitou/).first()).toBeVisible({ timeout: ESPERA })
   // A mochila do Hector 2, por clique: o mestre o dá ao Caio, e a Barra aparece no Comigo dele.
   await mestreAtribui(mestre, CAIO, HECTOR)
-  await expect(quadrado(caio.getByRole('region', { name: 'Comigo' }), 'Barra de Ouro'), 'a Barra deveria estar na mochila do Hector 2').toBeVisible({ timeout: ESPERA })
+  await expect(quadrado(caio.getByRole('region', { name: 'Inventário' }), 'Barra de Ouro'), 'a Barra deveria estar na mochila do Hector 2').toBeVisible({ timeout: ESPERA })
 
   // 4. A recusa com motivo: a Chave para a Zulmira (NPC sem ficha).
   await darA(comigo, 'Chave do Calabouço', ZULMIRA)
