@@ -329,6 +329,7 @@ import { aplicarImagem, aplicarPartesPelaBase } from './edicaoDoPersonagem'
 import { marcaDaBase, problemaNaMesa, type AutoriaDaMesa, type MarcaDaBase, type VistaDaConexao } from './nuvem/emissor'
 import { aplicarAjustes, nomeDoJogadorNoHistorico } from '../lib/ajusteDaFicha'
 import { partesDoLivro, type LivroPedirMessage } from './protocoloDoLivro'
+import { centroDaCasaDoMapa, motivoParaNaoSoltar } from '../lib/soltarNaCasa'
 import { MOCHILA_MOTIVO_MAX, parseMochilaPlayerMessage, type MochilaDarMessage, type MochilaLargarMessage, type MochilaPlayerMessage, type MochilaResultadoMessage } from './protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, TROCA_MOTIVO_MAX, parseTrocaPlayerMessage, type EstadoDaTroca, type TrocaEntregueMessage, type TrocaPlayerMessage, type TrocaResultadoMessage } from './protocoloDaTroca'
 import type { DarDevagarMessage, PedidoDevagar } from './protocoloDoDevagar'
@@ -7283,6 +7284,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         return darDaMochila(playerId, msg, ficha, acervo, recusa, feito, world)
       case 'mochila.largar':
         return largarDaMochila(msg, ficha, acervo, recusa, feito)
+      case 'mochila.soltar': {
+        // Inventário no painel (04/12/2026): o item arrastado cai na casa onde o jogador soltou, até 1 casa da ficha;
+        // a mesma régua que acendeu as casas na tela, conferida de novo aqui com o mapa inteiro (paredes que ele não vê).
+        const motivo = motivoParaNaoSoltar(scene.map, token, { col: msg.col, row: msg.row })
+        if (motivo !== null) return recusa(motivo)
+        return largarDaMochila(msg, ficha, acervo, recusa, feito, centroDaCasaDoMapa({ col: msg.col, row: msg.row }, scene.map.grid))
+      }
       case 'mochila.padrao': {
         // Bugs de 28/11/2026: o dono marca a "Arma padrão" pela tela dele, pela mesma regra do mestre (só arma equipada).
         const nova = mochilaComArmaPadrao(mochila, msg.vagaId, msg.marcar, acervo)
@@ -7299,11 +7307,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * vazia e guardada (A8): as balas do pente voltam antes para a mochila; o aceso fica.
    */
   function largarDaMochila(
-    msg: MochilaLargarMessage,
+    msg: Pick<MochilaLargarMessage, 'vagaId' | 'quantidade'>,
     ficha: { token: Token; scene: HostScene },
     acervo: AcervoDaMochila,
     recusa: (motivo: string) => HostResult,
     feito: (change: ItemChange) => HostResult,
+    /** Onde cai (o meio da casa do `mochila.soltar`); ausente = onde a ficha está, o largar de sempre. */
+    onde?: { x: number; y: number },
   ): HostResult {
     const { scene, token } = ficha
     const mochila = carriedItemsOf(token)
@@ -7314,7 +7324,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const resta = tem - msg.quantidade
     const queCai = pilhaCom(vagaQueSai(vagaApagada(vaga)), msg.quantidade)
     // O largar de sempre sobre uma mochila só com o que cai: a mochila de verdade é a de baixo.
-    const noChao = dropItemChange(scene.map, { ...token, mochila: [queCai] }, vaga.id, randomId())
+    const noChao = dropItemChange(scene.map, { ...token, ...onde, mochila: [queCai] }, vaga.id, randomId())
     if (noChao === null) return recusa(`Não deu para largar ${vaga.nome}.`)
     const fica = resta > 0 ? mochila.map((item) => (item === vaga ? pilhaCom(item, resta) : item)) : semAVaga(mochila, vaga.id, acervo)
     return feito({ ...noChao, mochilas: [{ tokenId: token.id, mochila: fica }] })

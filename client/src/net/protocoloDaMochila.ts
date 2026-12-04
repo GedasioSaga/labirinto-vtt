@@ -16,6 +16,10 @@ import { ITEM_QUANTIDADE_MAX } from '../lib/leituraDoItem'
  * - `mochila.dar`: `quantidade` da vaga à ficha `paraTokenId` (colega encostado, ou NPC aliado). A
  *   arma vai vazia e guardada (A8).
  * - `mochila.largar`: `quantidade` da vaga no chão, ao lado da ficha. A arma vai vazia (A8).
+ * - `mochila.soltar`: `quantidade` da vaga no chão, na casa (`col`, `row`) onde o jogador soltou o item
+ *   arrastado (inventário no painel, 04/12/2026). O host confere a casa de novo (`motivoParaNaoSoltar`,
+ *   lib/soltarNaCasa.ts: até 1 casa da ficha, dentro do mapa, sem parede no caminho) e larga como o
+ *   `mochila.largar`.
  * - `mochila.padrao`: o toque "Arma padrão" na arma EQUIPADA (bugs de 28/11/2026: o dono marca pela tela
  *   dele, como o mestre). `marcar: true` = ela vira a padrão; `false` = vale a primeira equipada.
  *
@@ -62,6 +66,17 @@ export interface MochilaLargarMessage {
   quantidade: number
 }
 
+export interface MochilaSoltarMessage {
+  type: 'mochila.soltar'
+  reqId: string
+  tokenId: string
+  vagaId: string
+  quantidade: number
+  /** A casa onde o item cai: coluna e linha da grade, a partir de 0. */
+  col: number
+  row: number
+}
+
 export interface MochilaPadraoMessage {
   type: 'mochila.padrao'
   reqId: string
@@ -71,7 +86,7 @@ export interface MochilaPadraoMessage {
   marcar: boolean
 }
 
-export type MochilaPlayerMessage = MochilaEquiparMessage | MochilaRecarregarMessage | MochilaDarMessage | MochilaLargarMessage | MochilaPadraoMessage
+export type MochilaPlayerMessage = MochilaEquiparMessage | MochilaRecarregarMessage | MochilaDarMessage | MochilaLargarMessage | MochilaSoltarMessage | MochilaPadraoMessage
 
 /** O pedido como a tela o monta: a mensagem sem o `reqId`, que a conexão põe ao enviar. */
 export type PedidoDaMochila =
@@ -79,6 +94,7 @@ export type PedidoDaMochila =
   | Omit<MochilaRecarregarMessage, 'reqId'>
   | Omit<MochilaDarMessage, 'reqId'>
   | Omit<MochilaLargarMessage, 'reqId'>
+  | Omit<MochilaSoltarMessage, 'reqId'>
   | Omit<MochilaPadraoMessage, 'reqId'>
 
 /** A resposta a um pedido da mochila, só a quem pediu. `motivo` só na recusa: a frase que o jogador lê. */
@@ -95,6 +111,9 @@ export const PEDIDO_DA_MOCHILA_ESPERA_MS = 10_000
 /** Teto do `motivo` da recusa (a mesma régua do `item.usar.result`). */
 export const MOCHILA_MOTIVO_MAX = 240
 
+/** Teto de coluna e linha da casa do `mochila.soltar`: nenhum mapa chega perto. */
+const CASA_MAX = 100_000
+
 /** Teto dos ids que o jogador manda (vaga, ficha, pedido). */
 const ID_MAX = 200
 
@@ -108,6 +127,11 @@ function ehId(value: unknown): value is string {
 
 function ehQuantidade(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= ITEM_QUANTIDADE_MAX
+}
+
+/** Uma coluna ou linha da grade: inteiro de 0 ao teto (o host confere se cabe no mapa). */
+function ehCasa(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= CASA_MAX
 }
 
 /** O pedido do jogador, campo a campo; qualquer campo torto recusa a mensagem inteira. */
@@ -127,6 +151,10 @@ export function parseMochilaPlayerMessage(value: unknown): MochilaPlayerMessage 
         : null
     case 'mochila.largar':
       return ehId(value.vagaId) && ehQuantidade(value.quantidade) ? { type: 'mochila.largar', reqId, tokenId, vagaId: value.vagaId, quantidade: value.quantidade } : null
+    case 'mochila.soltar':
+      return ehId(value.vagaId) && ehQuantidade(value.quantidade) && ehCasa(value.col) && ehCasa(value.row)
+        ? { type: 'mochila.soltar', reqId, tokenId, vagaId: value.vagaId, quantidade: value.quantidade, col: value.col, row: value.row }
+        : null
     case 'mochila.padrao':
       return ehId(value.vagaId) && typeof value.marcar === 'boolean' ? { type: 'mochila.padrao', reqId, tokenId, vagaId: value.vagaId, marcar: value.marcar } : null
     default:
