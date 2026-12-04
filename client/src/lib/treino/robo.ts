@@ -25,7 +25,7 @@ import { armasDe, balaDaArma, motivoDaArmaNaMao, motivoSemMunicao, type ArmaDaFi
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
 import { lerMarca, type ComoMarca } from '../batalha/marca'
 import { cartaoPorId, formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
-import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, seloDaPeca, seloDasPecas } from '../batalha/mecanica/leitura'
+import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, seloDaPeca, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { balasParaAResposta, formulaDaCura, limpezaDe, mecanicaDoCartao, mudancaDasRespostas, perguntasComAsFormas, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao, type QueQuemUsaTem } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
@@ -52,7 +52,8 @@ import type { TipoDoGolpe } from '../condicoes/modelo'
 import { recursoDeVida, recursoDoCusto, vidaDoPersonagem, type VidaDaFicha } from '../vidaDaFicha'
 import { PULOS_DO_ROBO, type PuloDoRobo } from './coberturaDoRobo'
 import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
-import { nomesDosSelos, retratoDoDono } from '../batalha/requisitos/montar'
+import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../batalha/requisitos/montar'
+import { soSeVale } from '../batalha/requisitos/soSe'
 import { motivoDosRequisitosNoMenu } from '../batalha/requisitos/portao'
 import { equipesDasVagas, type VagaDaLuta } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
@@ -1041,13 +1042,58 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
   // o "+N" delas em cada alvo, como o host (`somaDasRespostas` em `lancarGolpe`). A Simples segue pelo dano cru.
   const tipos = esperta ? tiposDoGolpeDoRobo(tecnica.cartao, respostas ?? (cartaoMontado(tecnica.cartao) ? respostasPadrao(tecnica.cartao) : undefined)) : []
   const daResposta = esperta ? somaDasRespostas(tecnica.cartao, respostas) : 0
+  // B10h (B9b (j), a 2ª metade), a Esperta: o "Só se" (L4) de cada alvo multiplica e soma só no alvo que cumpre, como o host.
+  const soSe = esperta ? soSeDoGolpe(vez, tecnica.cartao) : null
   // O peso de cada alvo na ordem dos golpes: o dano cru (Simples) ou o que chega nele (B9 (b), a Esperta).
-  const pesos = lidos.map(({ lutador, dano }) => pesoNoAlvo(vez, lutador, tecnica.cartao.nome, tipos, dano + daResposta))
+  const pesos = lidos.map(({ lutador, dano }) => pesoNoAlvo(vez, lutador, tecnica.cartao.nome, tipos, comOSoSe(soSe, lutador, dano + daResposta)))
   const dano = divide ? (pesos[0] ?? 0) : pesos.reduce((soma, peso) => soma + peso, 0)
   // B9b (j): com mais de um alvo, o peso no principal vai à parte, para o abate (`abateDaVez`) não contar os outros.
   const doPrincipal = lidos.findIndex(({ lutador }) => lutador === principal)
   const noPrincipal = pesos[doPrincipal]
   return lidos.length > 1 && noPrincipal !== undefined ? { dano, pedido, noPrincipal } : { dano, pedido }
+}
+
+/** B10h: o que os extras com "Só se" dão num alvo (os que ele cumpre multiplicam e somam o "+N"). */
+type SoSeNoAlvo = (alvo: Lutador) => { extras: number[]; soma: number }
+
+/**
+ * B10h ("Segue na 20c" da B10g-2 = B9b (j), a 2ª metade), a Esperta: os extras com "Só se" (L4) da técnica montada,
+ * conferidos em cada alvo com o retrato dos requisitos daquele alvo só, como o host (`multiplicadoresNoGolpe` em
+ * `lib/batalha/golpe.ts`). O robô vê tudo (é o mestre na luta de teste, `AUTOR_DO_ROBO`). O "pelas costas" fica "não sei"
+ * (a vista do mapa não tem a frente das fichas): no robô não liga, no host sim. `null` = a técnica sem "Só se".
+ */
+function soSeDoGolpe(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): SoSeNoAlvo | null {
+  const pecas = pecasDoCartao(cartao)
+  const condicionais = pecas === null ? undefined : multiplicadoresDasPecas(pecas).soSe
+  if (condicionais === undefined) return null
+  const lutadores = [...vez.aliados, ...vez.inimigos, ...vez.caidos, ...vez.caidosInimigos]
+  const fichaDoToken = new Map(lutadores.map((lutador) => [lutador.vaga.tokenId, lutador.copia.id]))
+  const { mapa } = vez
+  return (alvo) => {
+    const retrato = contextoDosRequisitos({
+      personagem: vez.personagem,
+      sistema: vez.sistema,
+      tokenId: vez.carta.tokenId,
+      cartaId: vez.carta.id,
+      turnos: vez.turnos,
+      personagens: [vez.personagem, ...lutadores.map((lutador) => lutador.copia)],
+      personagemDoToken: (tokenId) => fichaDoToken.get(tokenId),
+      aliados: new Set(vez.aliados.map((lutador) => lutador.copia.id)),
+      ...(mapa === null ? {} : { pegadaDoToken: (tokenId: string) => mapa.pegada(tokenId) }),
+      visao: 'tudo',
+      alvos: [alvo.vaga.tokenId],
+      autorEhMestre: true,
+      noTreino: true,
+    })
+    return extrasNoAlvo(condicionais, (extra) => soSeVale(extra.soSe, retrato))
+  }
+}
+
+/** B10h: o dano cru no alvo com o "Só se" dele, na ordem do host (`danoQueChega`): o "+N" na base, depois os extras, para baixo. */
+function comOSoSe(soSe: SoSeNoAlvo | null, alvo: Lutador, dano: number): number {
+  if (soSe === null) return dano
+  const { extras, soma } = soSe(alvo)
+  return Math.floor(extras.reduce((produto, vezes) => produto * vezes, dano + soma))
 }
 
 /** O peso do golpe num alvo: o dano cru na Simples; na Esperta (B9 (b)), o que chega nele com os cortes e o "toma 0". */

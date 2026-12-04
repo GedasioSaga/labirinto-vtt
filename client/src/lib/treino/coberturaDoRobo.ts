@@ -141,7 +141,7 @@ export const COBERTURA_DO_DEVOLVE = {
  */
 export const COBERTURA_DO_MULTIPLICADOR_EXTRA = {
   vezes: MOTOR,
-  /** Só se (até 3 estados, de quem usa e do alvo, o "pelas costas" incluído): o motor confere cada alvo. */
+  /** Só se (até 3 estados, de quem usa e do alvo, o "pelas costas" incluído): o motor confere cada alvo; a Esperta o pesa (B10h, `leiturasDaEsperta.soSeNoAlvo`). */
   soSe: MOTOR,
   /** Soma +N: o dano a mais, na base antes de multiplicar. */
   soma: MOTOR,
@@ -553,6 +553,7 @@ export type LeituraDaEsperta =
   | 'desfazFormaPeloCusto'
   | 'gastoNaHoraNoAbate'
   | 'abateNoPrincipal'
+  | 'soSeNoAlvo'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -637,10 +638,16 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   gastoNaHoraNoAbate: pelaOpcao('estrategia'),
   /**
    * B9b (j), B10g-2: o golpe de "vários (até N)" derruba pelo que chega no principal (`noPrincipal` em robo.ts), não pela
-   * soma dos alvos; no abate, o que mais tira do principal vai primeiro (`pelaQuedaNoPrincipal`). O "Só se" em cada alvo
-   * segue sem caso (B10g-3). O caso: `roboDoAbate.b10g.test.ts` (j).
+   * soma dos alvos; no abate, o que mais tira do principal vai primeiro (`pelaQuedaNoPrincipal`). O caso:
+   * `roboDoAbate.b10g.test.ts` (j).
    */
   abateNoPrincipal: pelaOpcao('estrategia'),
+  /**
+   * B10h (B9b (j), a 2ª metade): o "Só se" (L4) de cada extra conferido em cada alvo no dano esperado (`soSeDoGolpe` e
+   * `comOSoSe` em robo.ts, o retrato dos requisitos com aquele alvo só, como o host). O "pelas costas" fica de fora da conta
+   * (a vista do mapa não tem a frente); o host o aplica. O caso: `roboDoSoSe.b10h.test.ts`.
+   */
+  soSeNoAlvo: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
