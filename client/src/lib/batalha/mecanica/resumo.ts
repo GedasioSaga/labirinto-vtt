@@ -13,7 +13,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, precoDaResposta, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
@@ -835,8 +835,8 @@ function fraseDaResposta(resposta: RespostaDaPeca, ficha?: FichaDaPrevia): strin
     resposta.condicao === undefined ? '' : `deixa ${condicaoNaFrase(resposta.condicao, ficha)}`,
     resposta.perfuracao === 0 ? '' : `${resposta.perfuracao}% passa do Escudo`,
     resposta.mover === undefined ? '' : `${resposta.mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${resposta.mover.casas} ${resposta.mover.casas === 1 ? 'casa' : 'casas'}`,
-    // L10 (PCU): "custa +20 HP" (cobrado com a técnica).
-    resposta.custo === undefined ? '' : `custa +${resposta.custo.valor} ${resposta.custo.recurso === 'sp' ? 'SP' : 'HP'}`,
+    // L10 (PCU): "custa +20 HP" (cobrado com a técnica); L10e: "custa +2 balas".
+    resposta.custo === undefined ? '' : `custa +${precoDaResposta(resposta.custo)}`,
   ].filter((parte) => parte !== '')
   return `${resposta.nome} ${muda.length === 0 ? 'não muda nada' : muda.join(', ')}`
 }

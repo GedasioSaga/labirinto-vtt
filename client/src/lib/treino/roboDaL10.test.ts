@@ -127,7 +127,8 @@ describe('L10 (PCU): o preço da resposta da Pergunta', () => {
       ['Médio (+20 HP)', null],
       ['Forte (+40 HP)', 'A vida não paga: custa 40 de HP, você tem 35'],
     ])
-    expect(custoDaPergunta(cartao, { [CHAVE]: 'Médio' })).toEqual({ sp: 0, hp: 20 })
+    // L10e: o preço da resposta ganhou as balas (o laboratório, fila nº 19b (b)); de graça aqui.
+    expect(custoDaPergunta(cartao, { [CHAVE]: 'Médio' })).toEqual({ sp: 0, hp: 20, balas: 0 })
   })
 
   it('(robô) a Esperta paga o Médio (o de mais dano que a vida paga); a Simples, o Fraco; o host cobra o HP da resposta', () => {

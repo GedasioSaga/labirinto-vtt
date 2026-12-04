@@ -1157,12 +1157,15 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const { armaId, balaId } = lancado.municao
       // ITENS REFEITOS, E6a: a bala do pente sai do pente (nunca da vaga da munição); a de antes, da mochila.
       const doPente = armaNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId)?.pente !== undefined
-      const parte = doPente ? gastarDoPenteNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId) : gastarMunicaoNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId, balaId)
-      if (parte === 'recusada') {
-        recusarAcao(sceneKey, cena, partes, autor)
-        return false
+      // L10e (PCU): a resposta que custa balas tira as dela junto com a do tiro (`n`), cada uma com a parte no Desfazer.
+      for (let tiro = 0; tiro < (lancado.municao.n ?? 1); tiro += 1) {
+        const parte = doPente ? gastarDoPenteNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId) : gastarMunicaoNaMesa(mesa, sceneKey, carta.tokenId, carta.personagemId, armaId, balaId)
+        if (parte === 'recusada') {
+          recusarAcao(sceneKey, cena, partes, autor)
+          return false
+        }
+        if (parte !== null) partes.push(parte)
       }
-      if (parte !== null) partes.push(parte)
       // Decisão 3: o pente zerou? A mesa recarrega da mochila, agora se a ação da recarga cabe, senão no começo da próxima vez.
       if (doPente) {
         const recarga = recargaDepoisDoTiro(mesa, sceneKey, { carta, chaveDoGasto, regras: ctx.regras }, novos, armaId)

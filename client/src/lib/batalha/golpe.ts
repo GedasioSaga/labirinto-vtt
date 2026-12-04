@@ -90,6 +90,8 @@ import {
   chavesDoDono,
   contaQuemOViuLutar,
   custoDaMarca,
+  BALAS_DO_TIRO,
+  balasParaAResposta,
   custoDaPergunta,
   motivoDoPrecoDaResposta,
   extraDeTodoGolpe,
@@ -296,9 +298,10 @@ export interface GolpeLancado {
   /**
    * MUNIÇÃO (pedido de 16/11/2026): a bala ligada à mochila que o tiro usou.
    * A store tira 1 dela da mochila de quem atirou (`gastarMunicaoDaFicha`).
-   * Ausente = sem bala, ou bala só de texto (o app não conta).
+   * Ausente = sem bala, ou bala só de texto (o app não conta). L10e: `n` = as balas do tiro e as da resposta da Pergunta
+   * ("+2 balas" = 3); ausente = 1.
    */
-  municao?: { armaId: string; balaId: string }
+  municao?: { armaId: string; balaId: string; n?: number }
 }
 
 /** F2 (fatia C): quantos ids de parte a store manda além do 2º golpe (o Atacar da Aira com a Bênção usa 1). */
@@ -728,6 +731,11 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       if (pedido.balaId !== undefined && (arma === null || !formulaUsaBala(formulaDoDano) || balaDaArma(arma, pedido.balaId) === null)) return 'Bala não encontrada na arma'
       const semMunicao = motivoSemMunicaoDoPedido(arma, pedido.balaId)
       if (semMunicao !== null) return semMunicao
+      // L10e (PCU): as balas a mais da resposta saem da bala do tiro, junto com a dele; sem bala, não há o que gastar.
+      const balasDaResposta = custoDaPergunta(tecnica.cartao, pedido.respostas).balas
+      const balaDoTiro = pedido.balaId !== undefined && arma !== null ? balaDaArma(arma, pedido.balaId) : null
+      const semBalas = balasDaResposta === 0 ? null : motivoDoPrecoDaResposta({ recurso: 'balas', valor: balasDaResposta }, { sp: null, hp: null, balas: balasParaAResposta(balaDoTiro === null ? [] : [balaDoTiro]) }, 0, 0)
+      if (semBalas !== null) return semBalas
       // Construtor C1 (revisão, decisão 2): a mesma conta que `lancarGolpe` faz pelas peças, com a arma, a bala e os selos de quem usa.
       const balaDaFormula = pedido.balaId !== undefined && arma !== null ? balaDaArma(arma, pedido.balaId) : null
       const semConta = motivoDoDanoDasPecas(ctx, tecnica.cartao, { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula)), acumuladores: combate.acumuladores })
@@ -1564,7 +1572,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   if (gasta && combateNovo.carga !== 0) combateNovo = { ...combateNovo, carga: 0 }
   // Rework das habilidades (D10): o SP do "Sim" do "Marcar?" da técnica soma no de todo golpe (o Electro, o elemento do Imbuir).
   // L10 (PCU): e o preço das respostas da Pergunta na hora (o SP soma aqui; o HP, no custo em HP da técnica, abaixo).
-  const daPergunta = pedido.tipo === 'habilidade' && tecnica !== null ? custoDaPergunta(tecnica.cartao, respostas) : { sp: 0, hp: 0 }
+  const daPergunta = pedido.tipo === 'habilidade' && tecnica !== null ? custoDaPergunta(tecnica.cartao, respostas) : { sp: 0, hp: 0, balas: 0 }
   const custoEmSp = deTodoGolpe.custoEmSp + (pedido.tipo === 'habilidade' && tecnica !== null ? custoDaMarca(tecnica.cartao, respostas) : 0) + daPergunta.sp
   // Conserto das fichas F1 (+10 SP por vez): o SP do Electro também conta como gasto.
   if (custoEmSp > 0 && combateNovo.gastouSp !== true) combateNovo = { ...combateNovo, gastouSp: true }
@@ -1589,7 +1597,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     cargaUsada: carga,
     ...(tecnica?.overload === true ? { gastaOOverload: true } : {}),
     ...(tecnicaDeAjuda(tecnica, pecas) ? { ajuda: true } : {}),
-    ...(bala !== null && arma !== null && bala.municao !== undefined ? { municao: { armaId: arma.id, balaId: bala.id } } : {}),
+    // L10e (PCU): as balas da resposta saem junto com a do tiro; a ação "de graça" não cobra o preço da resposta.
+    ...(bala !== null && arma !== null && bala.municao !== undefined ? { municao: { armaId: arma.id, balaId: bala.id, ...(daPergunta.balas > 0 && contra?.deGraca !== true ? { n: BALAS_DO_TIRO + daPergunta.balas } : {}) } } : {}),
   }
   // F2 (fatia C): o Atacar melhorado repete o golpe inteiro (mesmos alvos, mesmo dano e selo), cada parte com a própria reação.
   if (melhorado !== null) {

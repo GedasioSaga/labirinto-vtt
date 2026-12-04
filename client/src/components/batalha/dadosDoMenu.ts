@@ -31,7 +31,7 @@ import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preench
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
-import { alvoTemOPedido, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
+import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
@@ -1113,7 +1113,8 @@ function golpeDaTecnica(
     // L10 (PCU): a resposta que custa mais do que quem usa tem (SP) ou que a vida não paga (HP) fica apagada, com o motivo.
     const spDoSistema = recursoDoCusto(sistema, 'sp')
     const hpDoSistema = recursoDeVida(sistema)
-    const tem = { sp: spDoSistema === null ? null : numeroDaFicha(personagem.recursos, spDoSistema.id), hp: hpDoSistema === null ? null : numeroDaFicha(personagem.recursos, hpDoSistema.id) }
+    // L10e: as balas da bala da técnica que mais tem (a bala se escolhe depois; o host confere a escolhida).
+    const tem = { sp: spDoSistema === null ? null : numeroDaFicha(personagem.recursos, spDoSistema.id), hp: hpDoSistema === null ? null : numeroDaFicha(personagem.recursos, hpDoSistema.id), balas: balasParaAResposta(arma === null || balas.length === 0 ? [] : arma.balas) }
     const spDaTecnica = tecnica.custo !== undefined && tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' ? tecnica.custo.valor : 0
     golpe.perguntas = perguntasComOPreco(perguntas, tem, spDaTecnica, mecanica?.custoEmHp ?? 0)
     const ctxDaFormula = { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores: combate?.acumuladores }

@@ -19,7 +19,7 @@ import { enquantoVale, type SoSe } from './requisitos/soSe'
 import type { QuemUsaNoContexto } from './requisitos/contexto'
 import { golpeVale, type FatosDoGolpe } from './valeEm'
 import { temEtiqueta } from './etiquetas'
-import type { DeQuemDoGatilho, EfeitoDaForma, FimDaForma, QuandoOGatilhoDispara } from './mecanica/pecas'
+import type { CustoDaResposta, DeQuemDoGatilho, EfeitoDaForma, FimDaForma, QuandoOGatilhoDispara, RecursoDaResposta } from './mecanica/pecas'
 
 /**
  * AS MECÂNICAS DAS FICHAS DE HOJE, PROGRAMADAS À MÃO (conserto das fichas F2;
@@ -281,7 +281,7 @@ export interface MudancaDaResposta {
   /** Kit magnético (E3): a resposta puxa ou empurra o alvo; `null` = esta resposta não move (a Pergunta move em outra). */
   mover?: MoverDaResposta | null
   /** L10 do laboratório (PCU): o preço da resposta, cobrado com a técnica (`custoDaPergunta`). Ausente = de graça. */
-  custo?: { recurso: 'sp' | 'hp'; valor: number }
+  custo?: CustoDaResposta
 }
 
 /**
@@ -2168,10 +2168,11 @@ export function custoDaMarca(cartao: ChaveDaMecanica | null, respostas: Resposta
 
 /**
  * L10 do laboratório (PCU): o SP e o HP que as respostas escolhidas da Pergunta na hora custam (somam no custo da
- * técnica). Sem respostas, ou respostas de graça: 0 e 0. Ex.: o Pacto Variável com "Forte (+20 HP)" = `{ sp: 0, hp: 20 }`.
+ * técnica). Sem respostas, ou respostas de graça: 0 e 0. Ex.: o Pacto Variável com "Forte (+20 HP)" = `{ sp: 0, hp: 20, balas: 0 }`.
+ * L10e: e as balas a mais, além da do tiro (a Rajada com "Três tiros (+2 balas)" = `{ sp: 0, hp: 0, balas: 2 }`).
  */
-export function custoDaPergunta(cartao: ChaveDaMecanica | null, respostas: RespostasDoPedido | undefined): { sp: number; hp: number } {
-  const custo = { sp: 0, hp: 0 }
+export function custoDaPergunta(cartao: ChaveDaMecanica | null, respostas: RespostasDoPedido | undefined): Record<RecursoDaResposta, number> {
+  const custo = { sp: 0, hp: 0, balas: 0 }
   const mecanica = cartao === null || respostas === undefined ? null : mecanicaDoCartao(cartao)
   for (const muda of mecanica?.respostasMudam ?? []) {
     if (muda.custo === undefined || respostas?.[muda.chave] !== muda.valor) continue
@@ -2185,7 +2186,7 @@ export function custoDaPergunta(cartao: ChaveDaMecanica | null, respostas: Respo
  * técnica (`spDaTecnica`) passa do que tem, ou o HP da resposta somado ao da técnica (`hpDaTecnica`) o derrubaria. A mira
  * apaga essas respostas.
  */
-export function perguntasComOPreco(perguntas: readonly PerguntaNaHora[], tem: { sp: number | null; hp: number | null }, spDaTecnica: number, hpDaTecnica: number): PerguntaNaHora[] {
+export function perguntasComOPreco(perguntas: readonly PerguntaNaHora[], tem: QueQuemUsaTem, spDaTecnica: number, hpDaTecnica: number): PerguntaNaHora[] {
   return perguntas.map((pergunta) => {
     if (pergunta.tipo !== 'opcoes' || !pergunta.opcoes.some((opcao) => opcao.custo !== undefined)) return pergunta
     const opcoes = pergunta.opcoes.map((opcao): OpcaoDaPergunta => {
@@ -2202,7 +2203,7 @@ export function perguntasComOPreco(perguntas: readonly PerguntaNaHora[], tem: { 
  * perguntas ficam com o padrão (`respostasPadrao`). Sem perguntas: `undefined`. Ex.: o Pacto Variável com 35 de vida e
  * "Fraco (+10 HP, +20)", "Médio (+20 HP, +45)", "Forte (+40 HP, +100)" = "Médio" (o Forte derrubaria).
  */
-export function respostasDeMaisDano(cartao: ChaveDaMecanica, tem: { sp: number | null; hp: number | null }, spDaTecnica: number): RespostasDoPedido | undefined {
+export function respostasDeMaisDano(cartao: ChaveDaMecanica, tem: QueQuemUsaTem, spDaTecnica: number): RespostasDoPedido | undefined {
   const padrao = respostasPadrao(cartao)
   if (padrao === undefined) return undefined
   const mecanica = mecanicaDoCartao(cartao)
@@ -2221,8 +2222,41 @@ export function respostasDeMaisDano(cartao: ChaveDaMecanica, tem: { sp: number |
   return respostas
 }
 
+/**
+ * L10 (PCU) e L10e: o que quem usa tem para pagar a resposta. `null` = a ficha não conta (paga). `balas`: as da bala com que a
+ * técnica atira (o tiro gasta 1, a resposta mais N); 0 = a técnica não atira com bala contada. Ausente = não olha as balas
+ * (o robô de hoje: o caso de arma de pente é da trilha BALANCEADOR, "Ficou da B10e" do plano dele).
+ */
+export interface QueQuemUsaTem {
+  sp: number | null
+  hp: number | null
+  balas?: number | null
+}
+
+/** L10e: a bala do tiro, que sai antes das da resposta. */
+export const BALAS_DO_TIRO = 1
+
+/**
+ * L10e: as balas com que quem usa paga a resposta: as da bala do tiro (o host, com a bala do pedido) ou, na mira, antes
+ * de escolher a bala, as da que mais tem. `null` = alguma não é contada (a bala só de texto: o tiro sai de graça, e as da
+ * resposta também); 0 = sem bala (a técnica não atira com bala). Ex.: o pente da Rosa com 2 = 2.
+ */
+export function balasParaAResposta(balas: readonly { municao?: { quantos: number } }[]): number | null {
+  let mais = 0
+  for (const bala of balas) {
+    if (bala.municao === undefined) return null
+    mais = Math.max(mais, bala.municao.quantos)
+  }
+  return mais
+}
+
 /** L10 (PCU): por que a resposta de preço `custo` não cabe; `null` = cabe. A vida que zeraria não paga (o golpe derrubaria quem usa). */
-export function motivoDoPrecoDaResposta(custo: { recurso: 'sp' | 'hp'; valor: number }, tem: { sp: number | null; hp: number | null }, spDaTecnica: number, hpDaTecnica: number): string | null {
+export function motivoDoPrecoDaResposta(custo: CustoDaResposta, tem: QueQuemUsaTem, spDaTecnica: number, hpDaTecnica: number): string | null {
+  if (custo.recurso === 'balas') {
+    const custa = custo.valor + BALAS_DO_TIRO
+    const balas = tem.balas ?? null
+    return balas !== null && balas < custa ? `Balas insuficientes: custa ${custa}, você tem ${balas}` : null
+  }
   if (custo.recurso === 'sp') {
     const custa = custo.valor + spDaTecnica
     return tem.sp !== null && tem.sp < custa ? `SP insuficiente: custa ${custa}, você tem ${tem.sp}` : null

@@ -181,15 +181,26 @@ export interface RespostaDaPeca {
   mover?: MoverDaResposta
   /**
    * L10 do laboratório (PCU): a resposta custa +N de SP ou de HP, cobrado com a técnica (soma no custo dela). A que quem
-   * usa não paga fica apagada na mira, e o host a recusa. Ausente = de graça, como antes. Versão 13.
+   * usa não paga fica apagada na mira, e o host a recusa. Ausente = de graça, como antes. Versão 13; as balas (L10e), 14.
    */
   custo?: CustoDaResposta
 }
 
-/** L10 (PCU): o preço de uma resposta da Pergunta. */
+/**
+ * L10 (PCU): o preço de uma resposta da Pergunta. L10e: `balas` = mais N balas da bala com que a técnica atira (a do
+ * pedido), além da do tiro; sem bala contada, não há o que gastar.
+ */
 export interface CustoDaResposta {
-  recurso: 'sp' | 'hp'
+  recurso: RecursoDaResposta
   valor: number
+}
+/** L10 (PCU) e L10e: do que a resposta cobra. */
+export type RecursoDaResposta = 'sp' | 'hp' | 'balas'
+export const RECURSOS_DA_RESPOSTA: readonly RecursoDaResposta[] = ['sp', 'hp', 'balas']
+/** L10e: o preço da resposta como se lê, num lugar só (o rótulo da mira e a frase do editor): "20 HP", "2 balas", "1 bala". */
+export function precoDaResposta(custo: CustoDaResposta): string {
+  if (custo.recurso === 'balas') return `${custo.valor} ${custo.valor === 1 ? 'bala' : 'balas'}`
+  return `${custo.valor} ${custo.recurso === 'sp' ? 'SP' : 'HP'}`
 }
 /** L10 (PCU): o teto do preço de uma resposta. */
 export const CUSTO_DA_RESPOSTA_MAX = 999
@@ -1017,7 +1028,7 @@ function resposta(valor: unknown, onde: string): RespostaDaPeca {
   if (peca.custo !== undefined) {
     const custo = registro(peca.custo, `${onde} (custo)`)
     soChaves(custo, ['recurso', 'valor'], `${onde} (custo)`)
-    lida.custo = { recurso: umDe(custo.recurso, ['sp', 'hp'] as const, `${onde} (custo em)`), valor: inteiro(custo.valor, 1, CUSTO_DA_RESPOSTA_MAX, `${onde} (quanto custa)`) }
+    lida.custo = { recurso: umDe(custo.recurso, RECURSOS_DA_RESPOSTA, `${onde} (custo em)`), valor: inteiro(custo.valor, 1, CUSTO_DA_RESPOSTA_MAX, `${onde} (quanto custa)`) }
   }
   return lida
 }

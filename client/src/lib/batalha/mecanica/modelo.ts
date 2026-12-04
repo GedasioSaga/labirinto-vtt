@@ -841,6 +841,8 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'reviver' && efeito.bando !== undefined)) return true
   // L7f (MOV): o "há metal ali?" da casa escolhida (o Passo de Tração).
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'mover' && efeito.metal === true)) return true
+  // L10e (PCU): a resposta da Pergunta que custa balas (a 0.6.22 lê só SP e HP e a recusaria como mecânica inválida).
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => resposta.custo?.recurso === 'balas')))) return true
   // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação.
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))
 }

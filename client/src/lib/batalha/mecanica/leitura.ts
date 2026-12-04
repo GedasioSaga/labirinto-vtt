@@ -8,7 +8,7 @@ import type { SoSe } from '../requisitos/soSe'
 import type { AtributosDaPassivaAMao, DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
 import type { ArmadilhaDaZonaNoGolpe, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
-import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
+import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, precoDaResposta, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
 import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type ArmadilhaDaZona, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type MultiplicadorExtra, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
@@ -715,7 +715,7 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
   switch (peca.tipo) {
     case 'pergunta': {
       // L10 (PCU): a resposta que custa diz o preço no rótulo ("Forte (+20 HP)") e o leva para a mira apagar a que não cabe.
-      const perguntas = peca.perguntas.map((pergunta, i): PerguntaNaHora => ({ chave: chaveDaPerguntaDaPeca(i), texto: pergunta.texto, para: 'quemUsa', tipo: 'opcoes', opcoes: pergunta.respostas.map((resposta) => (resposta.custo === undefined ? { valor: resposta.nome, rotulo: resposta.nome } : { valor: resposta.nome, rotulo: `${resposta.nome} (+${resposta.custo.valor} ${resposta.custo.recurso === 'sp' ? 'SP' : 'HP'})`, custo: resposta.custo })) }))
+      const perguntas = peca.perguntas.map((pergunta, i): PerguntaNaHora => ({ chave: chaveDaPerguntaDaPeca(i), texto: pergunta.texto, para: 'quemUsa', tipo: 'opcoes', opcoes: pergunta.respostas.map((resposta) => (resposta.custo === undefined ? { valor: resposta.nome, rotulo: resposta.nome } : { valor: resposta.nome, rotulo: `${resposta.nome} (+${precoDaResposta(resposta.custo)})`, custo: resposta.custo })) }))
       const mudam = peca.perguntas.flatMap((pergunta, i) =>
         pergunta.respostas.flatMap((resposta): MudancaDaResposta[] => {
           const muda: MudancaDaResposta = { chave: chaveDaPerguntaDaPeca(i), valor: resposta.nome }

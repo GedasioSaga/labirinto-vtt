@@ -8,6 +8,7 @@
  *
  * Puro: sem store, sem rede.
  */
+import type { CustoDaResposta } from './mecanica/pecas'
 
 /** Respostas no pedido: a chave da pergunta → a opção escolhida (texto) ou o número digitado. */
 export type RespostasDoPedido = Readonly<Record<string, string | number>>
@@ -28,7 +29,7 @@ export interface OpcaoDaPergunta {
   valor: string
   rotulo: string
   /** L10 do laboratório (PCU): o preço da resposta (soma no custo da técnica). Ausente = de graça. */
-  custo?: { recurso: 'sp' | 'hp'; valor: number }
+  custo?: CustoDaResposta
   /** L10 (PCU): por que quem usa não paga esta resposta agora (a mira a apaga). Ausente = pode. */
   motivo?: string
 }
