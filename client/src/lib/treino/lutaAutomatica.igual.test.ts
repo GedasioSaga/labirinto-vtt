@@ -326,32 +326,38 @@ describe('B1: a otimização não muda a luta (hash de 20 sementes)', () => {
  */
 const GRAVADO_DA_B10C = {
   personas6x6EspertaMapa: '52ae8409be654c921c9bfb6bef48b46df2b57fd70dbb8e95aca6112fc5595c1c',
-  caminhosDaEsperta3x3: '5021d0f17699da0ea7068b72d743857c925629b9d972acda07515a880eefccd9',
+  caminhosDaEsperta3x3: '71c2f16caff82d551b55e834e867f4276551b913aadad01e0b481398ab353790',
 }
 
 /**
- * O `caminhosDaEsperta3x3` gravado na B10c (02/12/2026), antes da B10f. Mudou de propósito na B10f (a) (03/12/2026, o commit
- * "fix(balanceador): B10f (a)" do plano do balanceador): o robô passou a ler o Escudo como o motor o guarda
- * (`escudoComoOMotor`), sem o limite do máximo. A Barreira do motor soma sem teto (regra, `curaDoRecurso.ts`); o Escudo Fino
- * (máximo 1) chegava a 231 e o robô o via com 1, "sem Escudo" para sempre, e a Barreira tomava a ação da Clériga em toda
- * vez. Agora ela para quando ele tem Escudo, e o Dissipar sai. Nenhum outro hash mudou.
+ * R1 do bloco 15 (04/12/2026; regra do dono: hash antigo do guarda nunca muda). A B10f (a) (03/12) trocou o hash antigo do
+ * `caminhosDaEsperta3x3`: o robô passou a ler o Escudo como o motor o guarda (`escudoComoOMotor`), sem o limite do máximo.
+ * A leitura nova foi para trás da opção `escudoAcimaDoMaximo` ("Escudo acima do máximo" no "O que considerar", ligada por
+ * padrão); o 3x3 da B10c roda com ela DESLIGADA, o robô de antes da B10f, e o hash gravado na B10c volta a valer. O
+ * comportamento novo tem o hash acrescentado em `GRAVADO_DA_R1`, abaixo.
  */
-const CAMINHOS_3X3_ANTES_DA_B10F ='71c2f16caff82d551b55e834e867f4276551b913aadad01e0b481398ab353790'
+const ESCUDO_ATE_O_MAXIMO: OpcoesDoRobo = { ...ESPERTA_SEM_O_MAPA, escudoAcimaDoMaximo: false }
+
+/** As técnicas dos caminhos do 3x3 que saíram nas 20 lutas (e a resposta que só a Esperta paga), lidas passo a passo. */
+function tecnicasQueSaem(lados: readonly EscolhaDaVaga[]): { saiu: Set<string>; lerPasso: (passo: PassoDaLuta | null) => void } {
+  const idsDosCaminhos = new Map(Object.values(TECNICAS_DOS_CAMINHOS).map((nome) => {
+    const id = lados.flatMap((escolha) => escolha.ficha.abas.habilidades ?? []).find((cartao) => cartao.nome === nome)?.id
+    if (id === undefined) throw new Error(`sem a técnica ${nome}`)
+    return [id, nome] as const
+  }))
+  const saiu = new Set<string>()
+  const lerPasso = (passo: PassoDaLuta | null): void => {
+    const cru = JSON.stringify(passo) ?? ''
+    for (const [id, nome] of idsDosCaminhos) if (cru.includes(id)) saiu.add(nome)
+    if (cru.includes(`"${RESPOSTA_DA_ESPERTA}"`)) saiu.add(RESPOSTA_DA_ESPERTA)
+  }
+  return { saiu, lerPasso }
+}
 
 describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam', () => {
   it('os hashes da Esperta, e as técnicas dos caminhos saem', { timeout: TETO_DO_TESTE_MS }, async () => {
     const lados = ladosDosCaminhos()
-    const idsDosCaminhos = new Map(Object.values(TECNICAS_DOS_CAMINHOS).map((nome) => {
-      const id = lados.flatMap((escolha) => escolha.ficha.abas.habilidades ?? []).find((cartao) => cartao.nome === nome)?.id
-      if (id === undefined) throw new Error(`sem a técnica ${nome}`)
-      return [id, nome] as const
-    }))
-    const saiu = new Set<string>()
-    const lerPasso = (passo: PassoDaLuta | null): void => {
-      const cru = JSON.stringify(passo) ?? ''
-      for (const [id, nome] of idsDosCaminhos) if (cru.includes(id)) saiu.add(nome)
-      if (cru.includes(`"${RESPOSTA_DA_ESPERTA}"`)) saiu.add(RESPOSTA_DA_ESPERTA)
-    }
+    const { saiu, lerPasso } = tecnicasQueSaem(lados)
     const conteudos = {
       personas6x6EspertaMapa: textoDoTreino((semente) => ({
         sistema: SISTEMA_DO_LABORATORIO,
@@ -363,15 +369,40 @@ describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam
         opcoes: ESPERTA_COM_O_MAPA,
         catalogo: CONDICOES_DO_LABORATORIO,
       })),
-      caminhosDaEsperta3x3: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe(lados), semente, opcoes: ESPERTA_SEM_O_MAPA }), lerPasso),
+      // R1: o robô de antes da B10f (o Escudo lido até o máximo), o do hash gravado na B10c.
+      caminhosDaEsperta3x3: textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe(lados), semente, opcoes: ESCUDO_ATE_O_MAXIMO }), lerPasso),
     }
     const visto = Object.fromEntries(await Promise.all(Object.entries(conteudos).map(async ([nome, texto]) => [nome, await sha256(texto)] as const)))
     console.info(`[B10c igual] ${JSON.stringify(visto)}`)
-    // B10f (a): o Dissipar sai agora (a Barreira não toma mais toda vez da Clériga: o robô lê o Escudo do Escudo Fino como o
-    // motor o guarda). Antes da B10f ele não saía nas 20 lutas, e o porquê foi achado na B10e (g).
-    expect([...saiu].sort()).toEqual([...Object.values(TECNICAS_DOS_CAMINHOS), RESPOSTA_DA_ESPERTA].sort())
-    expect(visto.caminhosDaEsperta3x3).not.toBe(CAMINHOS_3X3_ANTES_DA_B10F)
+    // O Dissipar NÃO saiu nas 20 lutas (nem com o Fortalecido do Defensor, uma positiva de fábrica): o porquê não foi achado
+    // na B10c e está no plano do balanceador (B10e). O caminho dele segue coberto só pelo `roboEsperto.sobras` (1).
+    // B10e (g) achou o porquê (o Escudo lido até o máximo), e com o `escudoAcimaDoMaximo` ligado ele sai (`GRAVADO_DA_R1`).
+    const queSaem = Object.values(TECNICAS_DOS_CAMINHOS).filter((nome) => nome !== TECNICAS_DOS_CAMINHOS.dissipar)
+    expect([...saiu].sort()).toEqual([...queSaem, RESPOSTA_DA_ESPERTA].sort())
     expect(visto).toEqual(GRAVADO_DA_B10C)
+  })
+})
+
+/**
+ * R1 do bloco 15 (04/12/2026), hash ACRESCENTADO (nenhum de antes muda). `caminhosDaEsperta3x3EscudoAcimaDoMaximo` = o 3x3
+ * da B10c com o padrão do balanceador, o `escudoAcimaDoMaximo` ligado (B10f (a)): o robô lê o Escudo como o motor o guarda,
+ * a Barreira do motor soma sem teto (`curaDoRecurso.ts`) e o Escudo Fino (máximo 1) chega a 231; com a leitura até o
+ * máximo ele ficava "sem Escudo" para sempre e a Barreira tomava a ação da Clériga em toda vez. Com a opção ligada ela para
+ * quando ele tem Escudo, e o Dissipar sai. O hash é o que a B10f (a) gravou no lugar do antigo, em 03/12/2026.
+ */
+const GRAVADO_DA_R1 = {
+  caminhosDaEsperta3x3EscudoAcimaDoMaximo: '5021d0f17699da0ea7068b72d743857c925629b9d972acda07515a880eefccd9',
+}
+
+describe('R1: o 3x3 da B10c com o Escudo acima do máximo (B10f (a), a opção ligada)', () => {
+  it('o hash do 3x3 com a opção ligada, e o Dissipar sai', { timeout: TETO_DO_TESTE_MS }, async () => {
+    const lados = ladosDosCaminhos()
+    const { saiu, lerPasso } = tecnicasQueSaem(lados)
+    const texto = textoDoTreino((semente) => ({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe(lados), semente, opcoes: ESPERTA_SEM_O_MAPA }), lerPasso)
+    const visto = { caminhosDaEsperta3x3EscudoAcimaDoMaximo: await sha256(texto) }
+    console.info(`[R1 igual] ${JSON.stringify(visto)}`)
+    expect([...saiu].sort()).toEqual([...Object.values(TECNICAS_DOS_CAMINHOS), RESPOSTA_DA_ESPERTA].sort())
+    expect(visto).toEqual(GRAVADO_DA_R1)
   })
 })
 
@@ -380,7 +411,7 @@ describe('B10c: a Esperta com o mapa e pelos caminhos que as personas não andam
  * `caminhosDaEsperta3x3` nunca sai: o robô lê o Escudo do Escudo Fino pelo `vidaDoPersonagem`, que o limita ao máximo (1),
  * e a Barreira do motor soma sem teto (ele chega a 231); para o robô ele fica "sem Escudo" para sempre, e a Barreira, que é
  * cura e vem antes do preparo, toma a ação da Clériga em toda vez. O conserto do robô mudaria o hash antigo: fica no plano
- * (B10f; feito na B10f (a), o `CAMINHOS_3X3_ANTES_DA_B10F` acima). `caminhosDaEsperta3x3b` (`ladosDosCaminhosB10e`) anda pelo Dissipar sem a Barreira na frente, pela postura (L9 (b)),
+ * (B10f; feito na B10f (a), atrás da opção `escudoAcimaDoMaximo` desde a R1: `GRAVADO_DA_R1` acima). `caminhosDaEsperta3x3b` (`ladosDosCaminhosB10e`) anda pelo Dissipar sem a Barreira na frente, pela postura (L9 (b)),
  * pelo "Um destes" que paga vida (L9 (c)) e pelas subidas "gasta SP" e "gasta reação" do acumulador (L9 (a), B10e), e o
  * teste confere que cada técnica desses caminhos SAIU em alguma das 20 lutas.
  */

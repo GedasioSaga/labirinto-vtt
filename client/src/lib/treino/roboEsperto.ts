@@ -99,19 +99,25 @@ export function danoEsperado(golpe: GolpeQueAEspertaPesa): number {
  * B10f ("Ficou da B10e" (a)): o Escudo de agora como o motor o guarda e o gasta: o número da ficha, sem o limite do máximo
  * (a Barreira soma sem teto, `curaDoRecurso.ts`, e o dano gasta o número inteiro, `ajustesDoDano` em `reacao.ts`). `null` =
  * o sistema sem Escudo, ou a ficha que não conta Escudo (sem máximo, como `vidaDoPersonagem` a lê).
+ * R1 do bloco 15 (regra do dono: o hash antigo do guarda não muda): a leitura sem teto vem da opção `escudoAcimaDoMaximo`;
+ * `acimaDoMaximo` falso = a leitura de antes da B10f, o Escudo limitado ao máximo (`vidaDoPersonagem`).
  */
-export function escudoComoOMotor(personagem: Personagem, sistema: SistemaDeRpg): number | null {
+export function escudoDeAgora(personagem: Personagem, sistema: SistemaDeRpg, acimaDoMaximo: boolean): number | null {
   const recurso = recursoDoEscudo(sistema)
-  if (recurso === null || vidaDoPersonagem(personagem, recurso) === null) return null
-  return Math.max(0, numeroDaFicha(personagem.recursos, recurso.id))
+  const ateOMaximo = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
+  if (recurso === null || ateOMaximo === null) return null
+  return Math.max(0, acimaDoMaximo ? numeroDaFicha(personagem.recursos, recurso.id) : ateOMaximo.atual)
 }
 
-/** O que o golpe precisa tirar para derrubar a ficha agora: a vida e o Escudo de pé. `null` = sem vida legível (nunca é abate). */
-export function quantoFaltaParaCair(personagem: Personagem, sistema: SistemaDeRpg): number | null {
+/**
+ * O que o golpe precisa tirar para derrubar a ficha agora: a vida e o Escudo de pé (`escudoDeAgora`, pela opção
+ * `escudoAcimaDoMaximo`). `null` = sem vida legível (nunca é abate).
+ */
+export function quantoFaltaParaCair(personagem: Personagem, sistema: SistemaDeRpg, escudoAcimaDoMaximo: boolean): number | null {
   const recurso = recursoDeVida(sistema)
   const vida = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
   if (vida === null) return null
-  return Math.max(0, vida.atual) + (escudoComoOMotor(personagem, sistema) ?? 0)
+  return Math.max(0, vida.atual) + (escudoDeAgora(personagem, sistema, escudoAcimaDoMaximo) ?? 0)
 }
 
 /** Um inimigo que a Esperta olha para o abate: quanto falta para cair, o melhor golpe esperado nele agora e o quanto ele bate. */

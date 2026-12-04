@@ -67,7 +67,7 @@ import type { ParedeDoPasso } from '../batalha/blocos'
 import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, caminhoDoAndar, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
-import { alvoDoAbate, danoEsperado, escudoComoOMotor, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
+import { alvoDoAbate, danoEsperado, escudoDeAgora, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
 import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, valorDosSaltos, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
 
 /**
@@ -1057,7 +1057,7 @@ function curaPeloRecurso(limpeza: LimpezaAMao): boolean {
 function alvosPeloRecurso(vez: VezDoRobo, limpeza: LimpezaAMao, quanto: number | null): Lutador[] {
   const naoDevolve = quanto !== null && quanto <= 0
   if (limpeza.recurso === 'sp') return naoDevolve ? [] : vez.aliados.filter((aliado) => spNaoPagaOMelhor(vez, aliado))
-  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : primeiroOsMirados(vez, vez.aliados.filter((aliado) => semEscudo(aliado.copia, vez.sistema, quanto)))
+  if (limpeza.recurso === 'escudo') return naoDevolve ? [] : primeiroOsMirados(vez, vez.aliados.filter((aliado) => semEscudo(vez, aliado.copia, quanto)))
   return vez.aliados.filter((aliado) => selosQueALimpezaTira(vez.turnos.selos, aliado.vaga.tokenId, limpeza.tira).some((selo) => seloNegativo(selo)))
 }
 
@@ -1112,10 +1112,11 @@ function spDoMelhorGolpeDasPecas(personagem: Personagem): number {
 /**
  * L9 (ROB): a ficha está sem Escudo de pé (o sistema sem Escudo: não). B10b ("Ficou da L9" (f)): o que sobra conta, então
  * o Escudo abaixo do que a técnica dá (`quanto`) também é "sem Escudo" (1 de Escudo não segura o golpe); sem `quanto`, só o 0.
- * B10f ("Ficou da B10e" (a)): o Escudo como o motor o guarda (`escudoComoOMotor`): o que a Barreira pôs acima do máximo conta.
+ * B10f ("Ficou da B10e" (a)): o Escudo como o motor o guarda (`escudoDeAgora`): o que a Barreira pôs acima do máximo conta.
+ * R1 (bloco 15): só com a opção `escudoAcimaDoMaximo`; desligada, o Escudo até o máximo, como antes da B10f.
  */
-function semEscudo(personagem: Personagem, sistema: SistemaDeRpg, quanto: number | null): boolean {
-  const escudo = escudoComoOMotor(personagem, sistema)
+function semEscudo(vez: VezDoRobo, personagem: Personagem, quanto: number | null): boolean {
+  const escudo = escudoDeAgora(personagem, vez.sistema, vez.opcoes.escudoAcimaDoMaximo)
   return escudo !== null && (escudo <= 0 || (quanto !== null && escudo < quanto))
 }
 
@@ -1707,7 +1708,7 @@ function abateDaVez(vez: VezDoRobo, sugestao: SugestaoDoNpc): AbateDaVez | undef
   })
   // B10b ("Ficou da L9" (e)): o golpe barrado por requisito não derruba ninguém agora.
   const melhorQueSai = (visto: AbateDaVez): number => visto.golpes.find((golpe) => golpe.barrado !== true)?.dano ?? 0
-  return alvoDoAbate(vistos.map((visto) => ({ quem: visto, falta: quantoFaltaParaCair(visto.quem.copia, vez.sistema), melhorGolpe: melhorQueSai(visto), ameaca: golpeMaisForteDaFicha(visto.quem.copia) })))
+  return alvoDoAbate(vistos.map((visto) => ({ quem: visto, falta: quantoFaltaParaCair(visto.quem.copia, vez.sistema, vez.opcoes.escudoAcimaDoMaximo), melhorGolpe: melhorQueSai(visto), ameaca: golpeMaisForteDaFicha(visto.quem.copia) })))
 }
 
 /** `golpesDoRobo` com o andar da vez (B7): os golpes são os que saem da casa de agora; o andar, para onde ir antes. */
@@ -1983,7 +1984,7 @@ function rendeNoSalto(vez: VezDoRobo, livres: readonly Lutador[], nome: string, 
     const quem = livres.find((inimigo) => inimigo.vaga.tokenId === tokenId)
     if (quem === undefined) return { abate: false, dano: 0 }
     const peso = pesoNoAlvo(vez, quem, nome, tipos, dano)
-    const falta = quantoFaltaParaCair(quem.copia, vez.sistema)
+    const falta = quantoFaltaParaCair(quem.copia, vez.sistema, vez.opcoes.escudoAcimaDoMaximo)
     return falta === null ? { abate: false, dano: peso } : { abate: peso >= falta, dano: Math.min(peso, falta) }
   }
 }

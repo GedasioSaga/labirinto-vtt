@@ -92,6 +92,15 @@ export interface OpcoesDoRobo {
    */
   readonly mapa: boolean
   /**
+   * B10f (a) do balanceador, opção desde a R1 do bloco 15 (04/12/2026; regra do dono: o hash antigo do guarda não muda): o
+   * ESCUDO ACIMA DO MÁXIMO. Ligada, a Esperta lê o Escudo como o motor o guarda (`escudoDeAgora` em roboEsperto.ts): o
+   * número da ficha sem o teto do máximo, porque a Barreira do motor soma sem teto (`curaDoRecurso.ts`) e o dano gasta o
+   * número inteiro. Vale no "sem Escudo" da Barreira e no que falta para cair do abate. Desligada: o Escudo limitado ao
+   * máximo, como antes da B10f (o Escudo Fino com 231 de 1 fica "sem Escudo" e a Barreira volta para ele em toda vez).
+   * Ligada em todas as opções de fábrica (o robô de hoje já lia assim desde a B10f); só o guarda antigo a desliga.
+   */
+  readonly escudoAcimaDoMaximo: boolean
+  /**
    * B9: a ESTRATÉGIA do robô (`roboEsperto.ts`). `simples` = o robô de sempre (bate no mais ferido em %, o golpe de mais
    * dano cru, o apoio só na rodada ímpar). `esperta` = a Simples mais: o alvo que cai com um golpe primeiro (abate), o dano
    * esperado com o que o alvo anula, resiste e recebe a mais, o apoio sem a regra da rodada ímpar quando não há abate, a
@@ -118,7 +127,7 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -184,6 +193,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'reviver', rotulo: 'Reviver aliados', frase: 'usa a técnica (ou o item) de reviver no aliado caído' },
   { chave: 'armaMontada', rotulo: 'Arma montada', frase: 'ataca com a arma montada pelo dano das peças dela' },
   { chave: 'mapa', rotulo: 'Mapa', frase: 'anda até o alvo, só golpeia no alcance, mira a área nos inimigos juntos; a aura, a zona e o empurrão valem' },
+  // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
+  { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },
 ]
 
 /** As opções desligadas, pelo rótulo do menu (na ordem da tela): o "Desligado por você" do resultado. */
