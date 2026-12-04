@@ -16,6 +16,7 @@ import { comCliqueParaAndar } from '../lib/cliqueParaAndar'
 import type { OffFloor } from '../lib/offFloor'
 import { comFichasNoPadrao, comTamanhoAoEntrar, fichasForaDoPadrao } from '../lib/tamanhoAoEntrar'
 import { comBarraPassagemNoMapa, comTapaVisaoNoMapa } from '../lib/obstaculosDeObjeto'
+import { comMetalicoNoMapa } from '../lib/metalDoMapa'
 import type { Camera, Point } from '../pixi/world'
 import type { DoorMode, DrawingTool, RoomFreeKind, Selection } from '../types/tools'
 import type { SnapTargetKind, SnapTargets } from '../pixi/grid'
@@ -1882,6 +1883,8 @@ interface MapStoreState {
   setPropBarraPassagem: (id: string, barra: boolean) => void
   /** "Tapa a visão" da construção (`Prop.tapaVisao`, `lib/obstaculosDeObjeto.ts`). Com histórico; escolher o que já vale não cria passo. */
   setPropTapaVisao: (id: string, tapa: boolean) => void
+  /** "Metálico" do objeto (`Prop.metalico`, `lib/metalDoMapa.ts`, L7g). Com histórico; escolher o que já vale não cria passo. */
+  setPropMetalico: (id: string, metalico: boolean) => void
   updateCurvePoint: (drawingId: string, index: number, x: number, y: number) => void
   insertCurvePoint: (drawingId: string, afterIndex: number, x: number, y: number) => void
   removeCurvePoint: (drawingId: string, index: number) => void
@@ -4475,6 +4478,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     setScenarioLink: (value) => withHistory((map) => mapFactory.setScenarioLink(map, value)),
     setPropBarraPassagem: (id, barra) => passoSeMudou((map) => comBarraPassagemNoMapa(map, id, barra)),
     setPropTapaVisao: (id, tapa) => passoSeMudou((map) => comTapaVisaoNoMapa(map, id, tapa)),
+    setPropMetalico: (id, metalico) => passoSeMudou((map) => comMetalicoNoMapa(map, id, metalico)),
     setPropLinkedPath: (id, path) => withHistory((map) => ({
       ...map,
       props: map.props.map((p) => (p.id === id ? { ...p, linkedMapPath: path } : p)),

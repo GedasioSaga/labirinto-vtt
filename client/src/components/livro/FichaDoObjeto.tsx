@@ -6,6 +6,7 @@ import { meioTermoLigado } from '../../lib/estiloDoMapa'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
 import { barraPassagemEscolhida, objetoPodeBarrar, objetoPodeTapar, tapaVisaoEscolhida } from '../../lib/obstaculosDeObjeto'
 import { formaNoChao } from '../../lib/itemNoMapa'
+import { objetoMetalico } from '../../lib/metalDoMapa'
 import { useMapStore } from '../../stores/mapStore'
 import { Toggle } from '../Toggle'
 import { Essencial } from '../grimorio/Cartoes'
@@ -97,6 +98,9 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
   const explicacaoDaPassagemId = useId()
   // "Tapa a visão" (construções, 12/11/2026): também direto à cena aberta, com um Ctrl+Z.
   const setPropTapaVisao = useMapStore((state) => state.setPropTapaVisao)
+  // L7g: "Metálico" (o "Há metal ali?" do Passo de Tração), também direto à cena aberta, com um Ctrl+Z.
+  const setPropMetalico = useMapStore((state) => state.setPropMetalico)
+  const explicacaoDoMetalId = useId()
   const explicacaoDaVisaoId = useId()
   const ehItem = prop.item !== undefined
   // A mesma escolha de antes: o item no chão com a ligação montada mostra o item; o resto, o móvel (se for móvel).
@@ -157,6 +161,15 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
               <Toggle label="Tapa a visão" checked={tapaVisaoEscolhida(prop)} onChange={(tapa) => setPropTapaVisao(prop.id, tapa)} describedBy={explicacaoDaVisaoId} />
               <p id={explicacaoDaVisaoId} className="lb-field__hint">
                 Os jogadores não veem o que está atrás desta construção, como numa parede. Escondida, ela não tapa nada.
+              </p>
+            </div>
+          )}
+          {/* METÁLICO (L7g): o item no chão não mostra (ele é do jogador que o pega, não do mapa). */}
+          {!ehItem && (
+            <div className="lb-field">
+              <Toggle label="Metálico" checked={objetoMetalico(prop)} onChange={(metalico) => setPropMetalico(prop.id, metalico)} describedBy={explicacaoDoMetalId} />
+              <p id={explicacaoDoMetalId} className="lb-field__hint">
+                Conta como metal no “Há metal ali?” das técnicas: a casa dele e as coladas nela.
               </p>
             </div>
           )}

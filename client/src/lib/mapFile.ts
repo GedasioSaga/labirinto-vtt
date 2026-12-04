@@ -134,6 +134,7 @@ import { fichaComFormaDoArquivo } from './formaVisivel'
 import { perigosFromFile } from './perigo'
 import { lerVistaDosMoveis, propMobiliaFromFile } from './mobilia'
 import { lerBarraPassagem, lerTapaVisao } from './obstaculosDeObjeto'
+import { lerMetalico } from './metalDoMapa'
 import { propComConteudoDoArquivo } from './conteudoDoObjeto'
 import { readPinLeverDoor } from './lever'
 import { readAreaTriggers } from './areaTriggers'
@@ -1276,7 +1277,8 @@ function deserializeMapFields(json: string): MapData {
       // TAPA A VISÃO (`tapaVisao`, construções de 12/11/2026): a mesma regra, só construção e só o que difere do padrão.
       // CONTEÚDO de baú, caixa e barril (15/11/2026): novo e opcional, lido depois do tipo do móvel (que decide se vale);
       // `abrivel` é campo de fio e sai (`lib/conteudoDoObjeto.ts`).
-      propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))),
+      // METÁLICO (`metalico`, L7g, `lib/metalDoMapa.ts`): novo e opcional, só o `true` fica.
+      lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))),
     ),
     // TRANSIÇÃO ESPECIAL da escada: mesma regra do pino de viagem.
     // ESCADA COM MATERIAL (16/11/2026): material, tom ou feitio que esta versão não conhece caem fora (a escada sai como linha).

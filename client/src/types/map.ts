@@ -2329,6 +2329,11 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  e salva igual; a 0.5.61 ignora o campo. Vai ao jogador junto da construção
    *  que ele recebe: a luz da tela dele é contada com ele. */
   tapaVisao?: boolean
+  /** METÁLICO (L7g, 04/12/2026, `lib/metalDoMapa.ts`): o objeto é de metal para o
+   *  "Há metal ali?" do Passo de Tração (a grade de ferro, o portão). Só o `true` é
+   *  gravado; ausente = não é metal, e mapa de antes abre e salva igual. Fica só com o
+   *  mestre: a conta é do host, e o recorte do jogador não leva o campo. */
+  metalico?: true
 }
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
