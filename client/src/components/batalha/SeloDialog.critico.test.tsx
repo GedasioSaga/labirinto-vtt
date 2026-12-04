@@ -27,7 +27,7 @@ afterEach(() => {
 
 const SELO = { nome: 'Marcado (Provocar)', turnos: 2 }
 
-function abrir(selo: typeof SELO | null, regras: Pick<RegrasDoSelo, 'marcaCritico' | 'atacaCom'> | null): void {
+function abrir(selo: typeof SELO | null, regras: Pick<RegrasDoSelo, 'marcaCritico' | 'atacaCom' | 'base'> | null): void {
   palco = document.createElement('div')
   document.body.appendChild(palco)
   raiz = createRoot(palco)
@@ -50,8 +50,12 @@ function digitar(campo: HTMLInputElement, valor: string): void {
 
 describe('L10f: o SeloDialog mostra o crítico do próprio selo', () => {
   it('a Marca ajustada na técnica (crita com 1 a 4) aparece no selo do alvo; sem crítico, e no selo novo, nada', () => {
-    abrir(SELO, { marcaCritico: { critaAte: 4 } })
+    abrir(SELO, { base: 'Marcado', marcaCritico: { critaAte: 4 } })
     expect(linhaDoSelo(), 'o selo aberto mostra a faixa da Marca ajustada').toBe('Neste selo: o alvo crita com o d20 de 1 a 4.')
+    // A variação vale como a base (a regra congelada), e não "Nome fora do catálogo: o selo só marca a carta".
+    expect(document.body.textContent).toContain('Vale como Marcado: ')
+    expect(document.body.textContent).not.toContain('o selo só marca a carta')
+    expect(document.body.textContent, 'a frase da condição termina num ponto só').not.toContain('..')
     act(() => raiz?.unmount())
     abrir(SELO, {})
     expect(linhaDoSelo(), 'o selo sem crítico não tem a linha').toBeNull()

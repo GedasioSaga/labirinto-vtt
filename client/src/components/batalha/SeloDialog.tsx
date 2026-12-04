@@ -34,7 +34,7 @@ export interface SeloDialogProps {
    * L10f (CRI): as regras do PRÓPRIO selo a editar (`regrasDoSelo`), para a linha "Neste selo: …" com o crítico que o
    * "Ajustar só nesta habilidade" da técnica deixou. Ausente ou `null` = sem a linha (o selo novo, o "só o nome").
    */
-  regras?: Pick<RegrasDoSelo, 'marcaCritico' | 'atacaCom'> | null
+  regras?: Pick<RegrasDoSelo, 'marcaCritico' | 'atacaCom' | 'base'> | null
   /** As opções das linhas de modificador (`alvosDeMod(sistema)`). */
   alvosDeMod: readonly AlvoDeMod[]
   /** Ao editar um selo posto por técnica: a cor do Tipo, que não muda com as linhas. Ausente = a cor segue o sinal das linhas. */
@@ -63,10 +63,15 @@ export function SeloDialog({ quem, selo, regras = null, alvosDeMod, corFixa, onC
   const catalogo = useCatalogoDoSeletor()
   const limpo = nome.trim()
   const naLista = catalogo.opcoes.find((opcao) => opcao.nome === limpo)
-  const condicao = limpo === '' ? null : condicaoDoSeletor(catalogo, limpo)
-  const frase = condicao === null ? null : (catalogo.opcoes.find((opcao) => opcao.condicao.id === condicao.id)?.frase ?? '')
-  /** L10f: o crítico do próprio selo; só com o nome de antes (outro nome é outra condição: a regra congelada sai, `seloEditado`). */
-  const criticoDoSelo = selo !== null && limpo === selo.nome ? textoDoCriticoDoSelo(regras) : ''
+  /** L10f: o selo com o nome de antes (outro nome é outra condição: a regra congelada sai ao salvar, `seloEditado`). */
+  const nomeDeAntes = selo !== null && limpo === selo.nome
+  // L10f: a variação ("Marcado (Provocar)") vale como a base dela (`regras.base`), e não como nome fora do catálogo.
+  const base = nomeDeAntes ? regras?.base : undefined
+  const condicao = limpo === '' ? null : (condicaoDoSeletor(catalogo, limpo) ?? (base === undefined ? null : condicaoDoSeletor(catalogo, base)))
+  // A frase do catálogo já termina em ponto; a linha abaixo põe o dela ("desvantagem.. O prazo" antes da L10f).
+  const frase = condicao === null ? null : (catalogo.opcoes.find((opcao) => opcao.condicao.id === condicao.id)?.frase ?? '').replace(/\.$/, '')
+  /** L10f: o crítico do próprio selo, posto pelo "Ajustar só nesta habilidade" da técnica. */
+  const criticoDoSelo = nomeDeAntes ? textoDoCriticoDoSelo(regras) : ''
   /** D6: escolher a condição traz o prazo dela; os turnos ainda mudam à mão. */
   const escolher = (opcao: OpcaoDeCondicao) => {
     setErro(null)
