@@ -1927,6 +1927,19 @@ da fila do laboratório, com o recorte abaixo.
   Worker local): a Ana encanta a Rosa da Bia e, na vez da Rosa, o "Passar" e as técnicas aparecem na tela da Ana e não
   na da Bia; conferir também que frase a tela da Bia mostra nessa vez (a vista diz que a vez é "do mestre", e no site
   não há mestre). Dono: trilha Balanceador, `programador-frontend`, na 20d.
+- **Ficou da L7h (b) (linha 14e da fila do laboratório; escrito na W1c-d, 04/12; dono trilha Balanceador,
+  `programador-frontend`; a L7 só fecha com isto):** a parte LAB da L7h está feita (`2fe1889e7`: o host lê os objetos
+  Metálicos do mapa em `casasDeMetal`; a linha `casasDeMetal` de `COBERTURA_DA_MESA`, a grade de ferro do treino em
+  `comMapa.metal` e `LutaGravada.metal`). Falta o robô do J (Passo de Tração) escolher a casa colada no metal. Recorte:
+  (1) `lib/treino/robo.ts`: em `MapaDaVista`, `readonly casasDeMetal?: readonly Casa[]`; `saltoDaTecnica` devolve também
+  `metal: mover.metal === true`; em `saltoDaVez`, com `salto.metal` e `casasDeMetal` não vazia, depois da casa de antes, uma
+  2ª candidata: livre, a até `teto`, de onde `alcancaDe` o melhor golpe, a até 1 de uma casa de metal
+  (`distanciaEntreFichas(aqui, pegadaDaCasa(metal)) <= 1`), mais perto do alvo e, no empate, de quem usa; devolver
+  `[antes, colada]` sem repetir. (2) `lib/treino/lutaAutomatica.ts`, no `mapaDaVista`: `get casasDeMetal() { return
+  mesa.casasDeMetal?.(CENA_DO_TREINO, '') ?? [] }`. (3) O caso (24) de `lib/treino/roboDoMapa.test.ts` já está no disco, sem
+  commit, visto vermelho na L7h ("AssertionError: expected null to deeply equal { col: 5, row: 4 }"); commitar junto com
+  robo.ts e lutaAutomatica.ts depois de `roboDoMapa` e `lutaAutomatica.igual` verdes (os hashes antigos sem mudança; hash
+  novo só se acrescenta, com o porquê).
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
