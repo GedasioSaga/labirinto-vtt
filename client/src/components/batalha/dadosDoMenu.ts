@@ -248,6 +248,11 @@ export interface GolpeNaTela {
   invocacao?: boolean
   /** Fase 8: o item da mochila (a vaga); a mira manda o pedido `item` com ela, não o da técnica. Ausente = golpe da ficha. */
   vagaId?: string
+  /**
+   * L8h (decisão 34 (c)): o item na mira do JOGADOR: o host não ouve o número, a Surpresa nem o Perfurante dele no item,
+   * então a mira não mostra o "Ajustar" e o pedido vai sem `daMira`. Ausente = a mira do mestre (o "Ajustar" dele vale).
+   */
+  semAjuste?: true
   /** REQUISITOS G: o que falta dos requisitos; com `motivo` igual a ele, o mestre vê "Usar mesmo assim". Ausente = o cinza não é dos requisitos. */
   faltaDosRequisitos?: string
   /** REQUISITOS G: o mestre usou mesmo assim: o pedido vai com `forcarRequisitos` (o host pula o que falta; o custo normal fica). */
@@ -1274,6 +1279,8 @@ export function golpesDosItensDoJogador(itens: readonly ItemParaJogador[], acoes
       base.alvoEmSi = true
       base.cura = true
     }
+    // L8h: o jogador não ajusta o dano do item (o host lê das peças).
+    base.semAjuste = true
     return comACaraDoItem(base, item)
   })
 }

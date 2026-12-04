@@ -124,21 +124,28 @@ function danoDoItem(cartao: CartaoDaFicha, quemUsa: Personagem, sistema: Sistema
  * O pedido da "técnica" do item, como a mira do mestre o mandaria: sem custo,
  * a ação das peças (`acao: null`), o perfurante e o selo das peças, e o dano
  * lido das peças na ficha de quem usa (o pedido do item não traz número:
- * quem pede não manda no efeito).
+ * quem pede não manda no efeito). L8h (decisão 34 (c)): o "Ajustar" da mira
+ * do MESTRE (`daMira`, só com `doMestre`) vale como na técnica montada: o
+ * número de cada alvo, a Surpresa e o Perfurante (o da mecânica vence, como
+ * no `lancarGolpe`). Sem ele (o robô, o jogador), as peças e sem Surpresa.
  */
-export function pedidoDaTecnicaDoItem(pedido: PedidoDoItem, cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, selos: readonly SeloQueSoma[] | undefined, tokenId: string): PedidoDaHabilidade {
+export function pedidoDaTecnicaDoItem(pedido: PedidoDoItem, cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, selos: readonly SeloQueSoma[] | undefined, tokenId: string, doMestre: boolean): PedidoDaHabilidade {
   const sugerido = lerMarca(cartao, sistema)?.tipo === 'aoAcertar' ? null : seloSugeridoDaTecnica(cartao, sistema)
   const selo = sugerido === null ? null : seloPedidoValido(sugerido, sistema)
+  const ajuste = doMestre ? pedido.daMira : undefined
   const lido = danoDoItem(cartao, quemUsa, sistema, selos, tokenId)
   const dano = lido.tipo === 'valor' ? Math.min(DANO_MAX, Math.max(0, Math.floor(lido.valor))) : null
-  const alvos: PedidoDeAlvo[] = pedido.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano }))
+  // O número do mestre passa como veio, como o `comODanoDasPecas` deixa passar o dele na técnica montada.
+  const alvos: PedidoDeAlvo[] = pedido.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano: ajuste === undefined ? dano : alvo.dano }))
+  const daMecanica = perfuranteDaMecanica(cartao, respostasPadrao(cartao))
   return {
     tipo: 'habilidade',
     cartaoId: cartao.id,
     armaId: null,
     alvos,
-    surpresa: false,
-    perfurante: perfuranteDaMecanica(cartao, respostasPadrao(cartao)) ?? false,
+    surpresa: ajuste?.surpresa === true,
+    perfurante: daMecanica ?? ajuste?.perfurante === true,
+    ...(daMecanica === undefined && ajuste?.perfuracao !== undefined ? { perfuracao: ajuste.perfuracao } : {}),
     custo: null,
     acao: null,
     ...(selo === null ? {} : { selo }),
@@ -164,14 +171,17 @@ export interface UsoDoItem {
   indice: number
 }
 
-/** O item do pedido na mochila de `personagem` (a ficha da carta que age), virado técnica; ou o motivo da recusa. */
-export function usoDoItem(personagem: Personagem | null, sistema: SistemaDeRpg | null, pedido: PedidoDoItem, selos: readonly SeloQueSoma[] | undefined, tokenId: string): UsoDoItem | string {
+/**
+ * O item do pedido na mochila de `personagem` (a ficha da carta que age), virado técnica; ou o motivo da recusa.
+ * `doMestre` = o autor é o mestre (L8h: só o "Ajustar" dele vale no item).
+ */
+export function usoDoItem(personagem: Personagem | null, sistema: SistemaDeRpg | null, pedido: PedidoDoItem, selos: readonly SeloQueSoma[] | undefined, tokenId: string, doMestre: boolean): UsoDoItem | string {
   if (personagem === null || sistema === null) return 'Ficha sem personagem não tem mochila: use "Dar dano"'
   const achada = vagaParaUsar(personagem.mochila, pedido.vagaId, true)
   if (typeof achada === 'string') return achada
   const cartao = cartaoDoItem(achada.vaga)
   const quemUsa = fichaComOItem(personagem, cartao)
-  return { quemUsa, cartao, pedido: pedidoDaTecnicaDoItem(pedido, cartao, quemUsa, sistema, selos, tokenId), vaga: achada.vaga, indice: achada.indice }
+  return { quemUsa, cartao, pedido: pedidoDaTecnicaDoItem(pedido, cartao, quemUsa, sistema, selos, tokenId, doMestre), vaga: achada.vaga, indice: achada.indice }
 }
 
 /**

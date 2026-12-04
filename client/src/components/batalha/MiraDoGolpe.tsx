@@ -176,11 +176,15 @@ function pedidoSemForcar(golpe: GolpeNaTela, escolha: EscolhaDaMira): PedidoDeAc
   // L8c: os saltos escolhidos vão no Atacar (a arma montada), na técnica e (L8e) no item; o host confere que cada um cabe.
   const saltos = escolha.saltos === undefined ? {} : { saltos: escolha.saltos }
   // Fase 8: o item manda só a vaga e os alvos (e o centro da área longe); o efeito, o dano e o selo saem da cópia do host.
+  // L8h (decisão 34 (c)): na mira do mestre, o "Ajustar" vai junto (o número de cada alvo, a Surpresa e o Perfurante),
+  // e o host o ouve como na técnica montada; a do jogador (`semAjuste`) segue sem número.
   if (golpe.vagaId !== undefined) {
+    const ajuste = golpe.semAjuste === true ? null : { surpresa: escolha.surpresa, perfurante: escolha.perfurante, ...perfuracao }
     return {
       tipo: 'item',
       vagaId: golpe.vagaId,
-      alvos: escolha.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano: null })),
+      alvos: escolha.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano: ajuste === null ? null : alvo.dano })),
+      ...(ajuste === null ? {} : { daMira: ajuste }),
       ...(escolha.ponto === undefined ? {} : { ponto: escolha.ponto }),
       ...(escolha.centroId === undefined ? {} : { centroId: escolha.centroId }),
       ...doAlcance,
@@ -908,7 +912,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const visiveis = filtra ? lista.filter((alvo) => marcadosSet.has(alvo.tokenId) || alvo.tokenId === pedindo || alvoServeAoAbrir(golpe, alvo)) : lista
   const escondidos = lista.length - visiveis.length
   // O Dano base que não fecha (fórmula, campo vazio) abre os ajustes: é ali que se digita.
-  const ajustesAbertos = !semDano && (ajustando || base === null)
+  // L8h: o item na mira do jogador não se ajusta (o host lê o dano das peças).
+  const ajustesAbertos = !semDano && golpe.semAjuste !== true && (ajustando || base === null)
 
   return (
     <>
@@ -1361,7 +1366,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
             <button type="submit" className="bt-botao bt-botao--batalha">
               {textoDoLancar} <kbd>Enter</kbd>
             </button>
-            {!semDano && (
+            {!semDano && golpe.semAjuste !== true && (
               <button type="button" className="bt-botao" aria-expanded={ajustesAbertos} disabled={base === null} title={base === null ? 'Digite o Dano base: a ficha não dá um número' : undefined} onClick={() => setAjustando(!ajustando)}>
                 {ajustesAbertos ? 'Fechar ajustes' : 'Ajustar'}
               </button>

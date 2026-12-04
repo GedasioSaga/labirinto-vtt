@@ -639,10 +639,23 @@ export type PedidoDeAcao =
    * Fase 8 (SISTEMA.md §5.2): usar o item da vaga `vagaId` da mochila da
    * ficha que age. Só o id e os alvos: quem resolve lê o efeito da cópia dele
    * (`lib/batalha/itemNaBatalha.ts`), e o `dano` de cada alvo é ignorado (sai
-   * das peças). `ponto`/`centroId` = o centro da área longe (a granada), como
-   * na habilidade. Nunca é contra-ataque.
+   * das peças), fora o do mestre com `daMira`. `ponto`/`centroId` = o centro
+   * da área longe (a granada), como na habilidade. Nunca é contra-ataque.
    */
-  | { tipo: 'item'; vagaId: string; alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string; direcao?: LadoDaMira; foraDoAlcance?: true; contraDe?: undefined; respostas?: RespostasDoPedido; forcarRequisitos?: true; ajudaDe?: string; /** L8e: os saltos escolhidos na mira, como na técnica (o item com "quem usa escolhe"). */ saltos?: readonly string[] }
+  | { tipo: 'item'; vagaId: string; alvos: readonly PedidoDeAlvo[]; ponto?: { col: number; row: number }; centroId?: string; direcao?: LadoDaMira; foraDoAlcance?: true; contraDe?: undefined; respostas?: RespostasDoPedido; forcarRequisitos?: true; ajudaDe?: string; /** L8e: os saltos escolhidos na mira, como na técnica (o item com "quem usa escolhe"). */ saltos?: readonly string[]; daMira?: AjusteDoItem }
+
+/**
+ * L8h (decisão 34 (c) do laboratório): o "Ajustar" da mira do MESTRE no item, como na técnica montada: com ele, o número
+ * de cada alvo (`alvos[].dano`), a Surpresa e o Perfurante do pedido valem. Só com autor mestre (o do jogador o host não
+ * ouve; o leitor do fio nem o lê); ausente = o dano sai das peças, sem Surpresa (o robô, que manda o dano cru, e o pedido
+ * de antes).
+ */
+export interface AjusteDoItem {
+  surpresa: boolean
+  perfurante: boolean
+  /** A porcentagem do Perfurante (1 a 99); ausente = 100%, como na técnica. */
+  perfuracao?: number
+}
 
 /** Os tipos de pedido de ação, para o enum fechado do fio. */
 export type TipoDoPedidoDeAcao = PedidoDeAcao['tipo']

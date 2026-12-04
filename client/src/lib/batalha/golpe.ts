@@ -794,7 +794,7 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
  * `podeAgir`, no `lancarGolpe` e na store.
  */
 export function ctxDoItem(ctx: ContextoDoGolpe, pedido: PedidoDoItem): { ctx: ContextoDoGolpe; uso: UsoDoItem } | string {
-  const uso = usoDoItem(ctx.personagem, ctx.sistema, pedido, ctx.turnos.selos, ctx.carta.tokenId)
+  const uso = usoDoItem(ctx.personagem, ctx.sistema, pedido, ctx.turnos.selos, ctx.carta.tokenId, ctx.autor.tipo === 'mestre')
   if (typeof uso === 'string') return uso
   const { quemUsa } = uso
   return { ctx: { ...ctx, personagem: quemUsa, personagens: ctx.personagens.map((candidato) => (candidato.id === quemUsa.id ? quemUsa : candidato)) }, uso }

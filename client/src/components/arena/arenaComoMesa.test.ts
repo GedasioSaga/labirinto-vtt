@@ -16,12 +16,13 @@ import { bastiao, bastiaoDoResgate, bastiaoSentinela, cleriga, comAs, comDano, C
 import { armadilhasVistas } from '../../lib/batalha/zona'
 import { paraJson } from '../../lib/nuvem/json'
 import type { CarriedItem } from '../../types/map'
+import type { CartaoDaFicha } from '../../lib/personagem'
 import { zonasNoMapa } from '../../pixi/drawZonas'
 import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMapStore } from '../../stores/mapStore'
-import { CENA_DO_MAPA, entradaDaArena, entradaDoMapaDoMestre, pedidoDaTela, usar } from '../batalha/contratoDoCombate.testkit'
+import { CENA_DO_MAPA, entradaDaArena, entradaDoMapaDoJogador, entradaDoMapaDoMestre, pedidoDaTela, usar, type EntradaDoContrato } from '../batalha/contratoDoCombate.testkit'
 
 afterEach(() => {
   useArenaStore.getState().sair()
@@ -54,6 +55,13 @@ function desfazerODeslocamento(): void {
   const linha = cena().registro.filter((candidata) => JSON.stringify(candidata.reversao).includes('"empurrao"')).pop()
   if (linha === undefined) throw new Error('o deslocamento não entrou no registro')
   expect(batalhaDaArena.getState().desfazer(CENA_DA_ARENA, linha.id, AUTOR_DA_ARENA)).toBe(true)
+}
+
+/** A vaga da mochila com as peças da técnica `cartao` como efeito (o item virado técnica). */
+function vagaDoItem(id: string, nome: string, cartao: CartaoDaFicha): CarriedItem {
+  const pecas = paraJson(cartao.mecanica)
+  if (pecas === null || typeof pecas !== 'object' || Array.isArray(pecas)) throw new Error(`${nome} não virou peças`)
+  return { id, nome, quantidade: 3, tipo: 'consumivel', efeito: { mecanica: pecas, gasta: 'um', onde: 'sempre' } }
 }
 
 /** Um golpe de 5 que não erra, com alcance 6 (o alvo longe, para ver o caminho), e o Mover pedido. */
@@ -559,6 +567,58 @@ describe('L8c: o salto que quem usa escolhe e o Desfazer da reação que o parou
       expect(NOMES.map((nome, indice) => (antes[indice] ?? 0) - entrada.recurso(nome, 'hp')), `${entrada.nome}: o salto deveria cair na Sombra escolhida, não na Yume mais perto`).toEqual([40, 0, 20, 0])
       entrada.fechar()
     }
+  })
+
+  /**
+   * L8h (PLANO.md §6 L8, "Ficou da L8g" (a) e (b); decisão 34 (c)): o item segue a técnica montada. O "Ajustar" da mira do
+   * MESTRE (o número de cada alvo e a Surpresa, em `daMira`) vale no item como na técnica; o pedido sem a mira (o do robô,
+   * com o dano cru) e o da jogadora pela LAN seguem com o dano das peças (40).
+   */
+  it('L8h: o número e a Surpresa do mestre valem no item como na técnica; o pedido sem a mira e o da jogadora seguem as peças', () => {
+    const pedra = tecnica('Pedra Pesada', rosa.ficha, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, dano: comDano(golpe, 40) }))
+    const vaga = vagaDoItem('vaga_pedra_pesada', 'Pedra Pesada', pedra)
+    const lados = (daJogadora: boolean) => ({ a: [{ ficha: { ...comAs(rosa.ficha, [pedra]), tipo: 'jogador' as const, mochila: [vaga] }, casa: { col: 2, row: 3 }, ...(daJogadora ? { daJogadora: true as const } : {}) }], b: [{ ficha: yume.ficha, casa: { col: 6, row: 3 } }] }) // as const: os literais do tipo da ficha e da marca, não conversão
+    const perdaDaYume = (entrada: EntradaDoContrato, pedido: (entrada: EntradaDoContrato) => PedidoDeAcao): number => {
+      const antes = entrada.recurso('Yume', 'hp')
+      entrada.vezDe('Rosa')
+      expect(entrada.agir('Rosa', pedido(entrada)), entrada.nome).toEqual({ ok: true, tela: null })
+      entrada.ninguemReage()
+      const perda = antes - entrada.recurso('Yume', 'hp')
+      entrada.fechar()
+      return perda
+    }
+    const ajustados = (entrada: EntradaDoContrato) => [{ tokenId: entrada.token('Yume'), dano: 70 }]
+    const daTecnica = (entrada: EntradaDoContrato): PedidoDeAcao => {
+      const pedido = pedidoDaTela(entrada, 'Rosa', pedra.id, ['Yume'])
+      if (pedido.tipo !== 'habilidade') throw new Error('a Pedra Pesada não saiu como técnica')
+      return { ...pedido, alvos: ajustados(entrada), surpresa: true }
+    }
+    const doItem = (comAMira: boolean) => (entrada: EntradaDoContrato): PedidoDeAcao => ({ tipo: 'item', vagaId: vaga.id, alvos: ajustados(entrada), ...(comAMira ? { daMira: { surpresa: true, perfurante: false } } : {}) })
+    for (const [nome, criar] of [['Arena', () => entradaDaArena(lados(false))], ['mapa (mestre)', () => entradaDoMapaDoMestre(lados(false), { comAsCasas: true })]] as const) { // as const: as duplas [nome, criar], não conversão
+      const tecnicaDoMestre = perdaDaYume(criar(), daTecnica)
+      expect([perdaDaYume(criar(), doItem(true)), perdaDaYume(criar(), doItem(false))], `${nome}: o item do mestre com a mira tira o mesmo que a técnica (70 com Surpresa); sem a mira, as peças`).toEqual([tecnicaDoMestre, 40])
+      expect(tecnicaDoMestre, nome).toBeGreaterThan(40)
+    }
+    expect(perdaDaYume(entradaDoMapaDoJogador(lados(true)), doItem(true)), 'o "Ajustar" da jogadora no item: o host não ouve').toBe(40)
+  })
+
+  it('L8h (b): o item com o dano pela vida do alvo (20% da vida) tira 90 da Yume (450), do mestre e da jogadora pela LAN', () => {
+    const pedra = tecnica('Pedra da Vida', rosa.ficha, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 8 }, ...(golpe.dano === undefined ? {} : { dano: { ...golpe.dano, base: { formula: '20% da vida do alvo' } } }) }))
+    const vaga = vagaDoItem('vaga_pedra_da_vida', 'Pedra da Vida', pedra)
+    const lados = (daJogadora: boolean) => ({ a: [{ ficha: { ...rosa.ficha, tipo: 'jogador' as const, mochila: [vaga] }, casa: { col: 2, row: 3 }, ...(daJogadora ? { daJogadora: true as const } : {}) }], b: [{ ficha: yume.ficha, casa: { col: 6, row: 3 } }] }) // as const: idem
+    // Uma entrada de cada vez (as três dividem as stores): montar, usar e fechar.
+    const perdas = [() => entradaDaArena(lados(false)), () => entradaDoMapaDoMestre(lados(false), { comAsCasas: true }), () => entradaDoMapaDoJogador(lados(true))].map((criar) => {
+      const entrada = criar()
+      const antes = entrada.recurso('Yume', 'hp')
+      entrada.vezDe('Rosa')
+      // A mira manda 0 no dano pela vida (o jogador não vê a vida do alvo); quem faz a conta é o host.
+      expect(entrada.agir('Rosa', { tipo: 'item', vagaId: vaga.id, alvos: [{ tokenId: entrada.token('Yume'), dano: 0 }] }), entrada.nome).toEqual({ ok: true, tela: null })
+      entrada.ninguemReage()
+      const perda = [entrada.nome, antes - entrada.recurso('Yume', 'hp')]
+      entrada.fechar()
+      return perda
+    })
+    expect(perdas).toEqual([['Arena', 90], ['mapa (mestre)', 90], ['mapa (jogador)', 90]])
   })
 
   it('o Desfazer do "passou sem dano" que parou o salto devolve o salto aos que esperam, e a linha dele volta a esperar', () => {
