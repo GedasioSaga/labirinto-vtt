@@ -551,6 +551,7 @@ export type LeituraDaEsperta =
   | 'saltoNaOrdemDasCartas'
   | 'formaQueDaMais'
   | 'desfazFormaPeloCusto'
+  | 'gastoNaHoraNoAbate'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -627,6 +628,12 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * robo.ts): o lembrete do custo não é pago e a vez a desfaz (ação livre) antes do golpe. O caso: `roboDasFormas.b10g.test.ts` (e3).
    */
   desfazFormaPeloCusto: pelaOpcao('estrategia'),
+  /**
+   * B9b (f), B10g-2: o acumulador de gasto "na hora" (A4 com `gasta` e `ate`): o dano do golpe soma o que o gasto dá
+   * (`danoDoGastoNaHora` em robo.ts, a conta do host, nas duas estratégias); a Esperta manda o teto só quando ele derruba o
+   * principal e, senão, gasta o mínimo e guarda a carga (`gastoGuardado`). O caso: `roboDoAcumulador.b10g.test.ts` (f1) e (f2).
+   */
+  gastoNaHoraNoAbate: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
@@ -1039,6 +1046,11 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   recalcularAuras: MOTOR,
   /** O robô tenta e a regra recusa o que não vale. */
   motivoDoAgir: MOTOR,
+  /**
+   * W1c (d): o motivo da reação recusada, só leitura, pela mesma porta que o `reagir` confere (`portaDaReacaoComTecnica`
+   * em stores/batalha/golpe.ts). Não é mecânica nova: o robô reage pelo `reagir`, e o duelo do site lê o motivo dele.
+   */
+  motivoDoReagir: MOTOR,
   alcanceDaMira: pula('a mira desenhada na tela: o robô não desenha; com o mapa ele mede o alcance pela mesma conta das casas'),
   darVez: pula(DO_MESTRE),
   moverCarta: pula(DO_MESTRE),

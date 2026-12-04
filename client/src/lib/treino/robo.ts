@@ -29,8 +29,8 @@ import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, seloDaPeca, seloDa
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { balasParaAResposta, formulaDaCura, limpezaDe, mecanicaDoCartao, mudancaDasRespostas, perguntasComAsFormas, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao, type QueQuemUsaTem } from '../batalha/mecanicasAMao'
 import { blocoDoCartao } from '../batalha/requisitos/partes'
-import { ehNaoLido, ehUmDestes, type PecaDoGrupo, type QuantoPagaDeVida, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
-import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../batalha/acumuladorNaBatalha'
+import { chaveDaResposta, ehNaoLido, ehUmDestes, type PecaDoGrupo, type QuantoPagaDeVida, type Referencia, type Requisito } from '../batalha/requisitos/modelo'
+import { acumuladoresDoPersonagem, bonusDoGasto, nivelDoAcumulador, type GastoDoAcumulador } from '../batalha/acumuladorNaBatalha'
 import { seloNegativo, selosQueALimpezaTira } from '../batalha/debuffs'
 import { passivasDe, passivasLigadas, type PassivaNaTira } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
@@ -958,6 +958,48 @@ function golpeNosAlvos(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha
   return golpeNosLutadores(vez, tecnica, arma, alvos, alvo, divide, pedidoCom)
 }
 
+/**
+ * B9b (f), B10g-2: o gasto "na hora" do acumulador (o requisito A4 com `gasta` e `ate`: quem usa escolhe de `nivel` até o
+ * teto, no máximo o que tem; sem resposta, o host lê o teto). Só os que têm escolha (teto acima do mínimo).
+ */
+function gastosNaHora(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): { chave: string; minimo: number; teto: number; acumulador: Referencia }[] {
+  const definicoes = acumuladoresDoPersonagem(vez.personagem)
+  return requisitosParaUsar(cartao).flatMap((requisito) => {
+    if (requisito.tipo !== 'contador' || requisito.gasta !== true || requisito.ate === undefined || requisito.nao === true) return []
+    const { acumulador } = requisito
+    const def = definicoes.find((candidato) => candidato.id === acumulador.id || mesmoNome(candidato.nome, acumulador.nome))
+    const teto = def === undefined ? 0 : Math.min(requisito.ate, nivelDoAcumulador(vez.combate, def.id))
+    return teto > requisito.nivel ? [{ chave: chaveDaResposta(requisito.id), minimo: requisito.nivel, teto, acumulador }] : []
+  })
+}
+
+/** B9b (f): o que o pedido gasta dos acumuladores na hora, pela resposta dele (um número entre o mínimo e o teto), senão o teto. */
+function gastosDoPedido(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao'], respostas: RespostasDoPedido | undefined): GastoDoAcumulador[] {
+  return gastosNaHora(vez, cartao).map(({ chave, minimo, teto, acumulador }) => {
+    const resposta = respostas?.[chave]
+    return { acumulador, n: typeof resposta === 'number' && resposta >= minimo && resposta <= teto ? resposta : teto }
+  })
+}
+
+/** B9b (f): o dano que o gasto soma no golpe (o acumulador "pelo que gastou", `bonusDoGasto`, a mesma conta do host). */
+function danoDoGastoNaHora(vez: VezDoRobo, gastos: readonly GastoDoAcumulador[]): number {
+  return gastos.length === 0 ? 0 : bonusDoGasto(acumuladoresDoPersonagem(vez.personagem), gastos).reduce((soma, parte) => soma + parte.delta, 0)
+}
+
+/**
+ * B9b (f), B10g-2, a Esperta: o acumulador de gasto "na hora" vai inteiro (o teto, a resposta de partida) só quando o
+ * golpe com ele derruba o principal (o dano cru contra o que falta para cair); senão, as respostas que gastam o mínimo e
+ * guardam a carga para o abate. `null` = nada a guardar (sem gasto na hora, sem principal, ou derruba).
+ */
+function gastoGuardado(vez: VezDoRobo, tecnica: TecnicaNoMenu, formula: Omit<ContextoDaFormula, 'vidaDoAlvo'>, principal: Lutador | null, respostas: RespostasDoPedido | undefined): Record<string, number> | null {
+  const naHora = gastosNaHora(vez, tecnica.cartao)
+  if (naHora.length === 0 || principal === null) return null
+  const valor = danoNoAlvo(tecnica, formula, principal, respostas)
+  const falta = quantoFaltaParaCair(principal.copia, vez.sistema, vez.opcoes.escudoAcimaDoMaximo)
+  if (valor !== null && falta !== null && danoNoTeto(valor + danoDoGastoNaHora(vez, gastosDoPedido(vez, tecnica.cartao, respostas))) >= falta) return null
+  return Object.fromEntries(naHora.map((gasto) => [gasto.chave, gasto.minimo]))
+}
+
 /** O golpe nos `alvos`, com o dano lido em cada um; `null` = a conta não lê o dano no `principal` (ou não sobrou alvo). B7: a área usa este. */
 function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null, alvos: readonly Lutador[], principal: Lutador | null, divide: boolean, pedidoCom: (alvos: readonly PedidoDeAlvo[]) => PedidoDeAcao): Pick<GolpeCandidato, 'dano' | 'pedido'> | null {
   // As respostas que vão no pedido (as mesmas com qualquer alvo): a da tabela à mão muda o dano lido (B10f).
@@ -965,7 +1007,13 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
   const respostas = semAlvos.tipo === 'habilidade' ? semAlvos.respostas : undefined
   // B10g ("Ficou da B10f" (a)): a bala do pedido entra na conta, como o host a lê (`balaDaArma` pelo `balaId`).
   const bala = semAlvos.tipo === 'habilidade' && semAlvos.balaId !== undefined && arma !== null ? balaDaArma(arma, semAlvos.balaId) : null
-  const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus, ...(bala === null ? {} : { bala }) }
+  // B9b (f), B10g-2: o dano do acumulador "pelo que gastou" que o gasto na hora do pedido leva (sem resposta, o teto), como o
+  // host; a Esperta guarda a carga (o mínimo) quando o teto não derruba o principal (`gastoGuardado`).
+  const semGasto = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus, ...(bala === null ? {} : { bala }) }
+  const guardado = vez.opcoes.estrategia === 'esperta' ? gastoGuardado(vez, tecnica, semGasto, principal, respostas) : null
+  const respostasDoGasto = guardado === null ? respostas : { ...(respostas ?? {}), ...guardado }
+  const formula = semGasto
+  const doGasto = danoDoGastoNaHora(vez, gastosDoPedido(vez, tecnica.cartao, respostasDoGasto))
   const pedidos: PedidoDeAlvo[] = []
   const lidos: { lutador: Lutador; dano: number }[] = []
   for (const lutador of alvos) {
@@ -974,12 +1022,13 @@ function golpeNosLutadores(vez: VezDoRobo, tecnica: TecnicaNoMenu, arma: ArmaDaF
       if (lutador === principal) return null
       continue
     }
-    const dano = danoNoTeto(valor)
+    const dano = danoNoTeto(valor + doGasto)
     pedidos.push({ tokenId: lutador.vaga.tokenId, dano })
     lidos.push({ lutador, dano })
   }
   if (pedidos.length === 0) return null
-  const pedido = pedidoCom(pedidos)
+  const feito = pedidoCom(pedidos)
+  const pedido = guardado !== null && feito.tipo === 'habilidade' ? { ...feito, respostas: respostasDoGasto } : feito
   const esperta = vez.opcoes.estrategia === 'esperta'
   // B10b ("Ficou da L10" (e)), a Esperta: as respostas que vão no pedido (a paga de mais dano, o Imbuir) dão o tipo e somam
   // o "+N" delas em cada alvo, como o host (`somaDasRespostas` em `lancarGolpe`). A Simples segue pelo dano cru.
