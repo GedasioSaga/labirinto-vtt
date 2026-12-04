@@ -14,8 +14,8 @@
 // Primeiro com TUDO aceso ao mesmo tempo: a ficha encostada numa escada que
 // liga pisos E numa porta fechada, abas de andar, hora
 // do dia, tela acesa, quatro rolagens (a mais nova de nome comprido e quatro
-// dados), a mão do "Chamar o mestre" acesa (duas linhas) e os quatro atalhos
-// da barra (com a "Ficha" de personagem). Depois os casos que apertam um canto
+// dados), a mão do "Chamar o mestre" acesa (duas linhas) e os três atalhos
+// da barra (com a "Ficha" de personagem; o "Inventário" saiu dela no 60442c11e). Depois os casos que apertam um canto
 // da tela: a porta trancada com a faixa dos pedidos no celular deitado (com e
 // sem alarme), o alarme num mapa com sete fichas, a pausa com um aviso
 // que passa, e o tablet com a coluna do painel aberta, sem abas de andar e com
@@ -251,7 +251,7 @@ const AVISOS_QUE_FICAM = '.pp-notice--pause, .pp-notice--congelado, .pp-notice--
 const FLUTUANTES: readonly Flutuante[] = [
   { nome: 'Painel', seletor: '.pp-bar > .pp-toggle', toque: true },
   { nome: 'Minha ficha', seletor: '.pp-bar > .pp-mine', toque: true },
-  { nome: 'Inventário', seletor: '.pp-bar > .pp-bag', toque: true },
+  // Sem o "Inventário" da barra desde o 60442c11e (04/12): o dono pediu o inventário no painel e o botão fora da barra de cima.
   { nome: 'Ficha', seletor: '.pp-bar > .pp-ficha-btn', toque: true },
   { nome: 'gaveta do painel', seletor: '.pp-panel', toque: false },
   { nome: 'alarme', seletor: '.pp-alarm', toque: false },
@@ -276,7 +276,6 @@ const FLUTUANTES: readonly Flutuante[] = [
 const JUNTOS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ['Painel', 'gaveta do painel'],
   ['Minha ficha', 'gaveta do painel'],
-  ['Inventário', 'gaveta do painel'],
   ['Ficha', 'gaveta do painel'],
   ['faixa da porta', 'pedido da porta'],
 ]
@@ -379,7 +378,6 @@ const nomeDaTela = (tela: Tela): string => `${tela.width}x${tela.height}${tela.t
 const ACESOS = [
   'Painel',
   'Minha ficha',
-  'Inventário',
   'abas de andar',
   'Onde estou',
   'tela acesa',
@@ -399,7 +397,8 @@ const ACESOS = [
  * e cruza as abas de andar (a partir de 404). O defeito é anterior à fatia
  * 19a: com o código de antes dela a barra ia até 416 px e cruzava do mesmo
  * jeito. Ali a barra segue medida com três atalhos até a pílula do celular
- * deitado ser resolvida; nas outras sete telas, com quatro.
+ * deitado ser resolvida; nas outras sete telas, com quatro. Desde o 60442c11e
+ * (04/12) são dois e três: o "Inventário" saiu da barra (pedido do dono).
  */
 const comAFicha = (tela: Tela): boolean => tela !== DEITADO_PEQUENO
 
@@ -539,7 +538,7 @@ for (const tela of TELAS) {
       // A coluna do notebook nasce aberta e entra na conta; a gaveta do celular nasce fechada.
       expect(medidas.some((m) => m.nome === 'gaveta do painel')).toBe(!tela.gaveta)
       expect(problemas(medidas, tela, alvoMinimo(tela))).toEqual([])
-      expect(await rotulosDaBarraParaFora(page), 'os quatro atalhos da barra, cada rótulo dentro do seu botão').toEqual([])
+      expect(await rotulosDaBarraParaFora(page), 'os atalhos da barra, cada rótulo dentro do seu botão').toEqual([])
     })
 
     test('gaveta aberta: nada do mapa fica por cima dela, a rolagem feita por ela aparece nela, e fechar devolve o HUD', async ({ page }) => {
@@ -555,7 +554,7 @@ for (const tela of TELAS) {
 
       // Só a barra (o cabeçalho da gaveta) e a gaveta: o zoom, a mão, o som, a coluna do canto e as ações do lugar saíram de cena.
       const comAGaveta = await medir(page)
-      expect(comAGaveta.map((m) => m.nome).filter((nome) => !['Painel', 'Minha ficha', 'Inventário', 'Ficha', 'gaveta do painel'].includes(nome))).toEqual([])
+      expect(comAGaveta.map((m) => m.nome).filter((nome) => !['Painel', 'Minha ficha', 'Ficha', 'gaveta do painel'].includes(nome))).toEqual([])
       expect(comAGaveta.some((m) => m.nome === 'Ficha'), 'a "Ficha" na barra, com a gaveta aberta').toBe(comAFicha(tela))
       expect(problemas(comAGaveta, tela, alvoMinimo(tela))).toEqual([])
       expect(await rotulosDaBarraParaFora(page), 'com a gaveta aberta, cada rótulo da barra dentro do seu botão').toEqual([])
