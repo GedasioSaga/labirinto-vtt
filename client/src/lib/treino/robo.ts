@@ -8,6 +8,7 @@ import {
   type AcaoDaTecnica,
   type BonusDaBatalha,
   type CombateDoPersonagem,
+  type DecisaoDaForma,
   type LembreteDaPassiva,
   type PedidoDeAcao,
   type PedidoDeAlvo,
@@ -23,7 +24,7 @@ import { CAMPO_DO_DANO, formulaUsaBala, lerDano, normalizar, type ContextoDaForm
 import { armasDe, balaDaArma, motivoDaArmaNaMao, motivoSemMunicao, type ArmaDaFicha, type BalaDaArma } from '../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../batalha/leituraDaTecnica'
 import { lerMarca, type ComoMarca } from '../batalha/marca'
-import { formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
+import { cartaoPorId, formaDecididaPeloMestre } from '../batalha/mecanica/formaDoMestre'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, seloDaPeca, seloDasPecas } from '../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { balasParaAResposta, formulaDaCura, limpezaDe, mecanicaDoCartao, mudancaDasRespostas, perguntasComAsFormas, perguntasComOPreco, perguntasDoCartao, respostasDeMaisDano, respostasPadrao, seloDaMecanica, somaDasRespostas, type LimpezaAMao, type QueQuemUsaTem } from '../batalha/mecanicasAMao'
@@ -38,11 +39,12 @@ import { ehLembreteDaSaida } from '../batalha/condicoesNaVez'
 import type { RegrasDaBatalha } from '../batalha/regrasDoCampo'
 import { bonusDaBatalha, bonusDaReacao, seloPedidoValido, selosDoToken } from '../batalha/selos'
 import { seloSugeridoDaTecnica } from '../batalha/tiposDaHabilidade'
-import { formasNoMenu } from '../batalha/transformacao'
+import { formasNoMenu, type FormaNoMenu } from '../batalha/transformacao'
+import { ehLembreteDoCustoDaForma, formasComCustoPorTurno } from '../batalha/custoPorTurno'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
 import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
-import { numeroDaFicha, type Personagem } from '../personagem'
+import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { pedidoComACondicao } from '../condicoes/seloResultante'
 import type { CondicaoPropria } from '../../types/map'
@@ -1231,20 +1233,82 @@ function revives(vez: VezDoRobo): PedidoDeAcao[] {
 }
 
 /**
+ * B9b (e), B10g-2: o quanto a forma muda a ficha, pela prévia que a tira Transformação mostra ("FOR 160 → 190"): a soma
+ * de `para - de` de cada número. Na troca, a prévia já desliga a do mesmo grupo, então a soma é o que a nova dá A MAIS
+ * que a ligada (decisão do Claude 20: a mesma conta da tela, sem peso por atributo).
+ */
+function quantoAFormaDa(forma: Pick<FormaNoMenu, 'numeros'>): number {
+  return forma.numeros.reduce((soma, numero) => soma + numero.para - numero.de, 0)
+}
+
+/**
+ * B9b (e), B10g-2, a Esperta: a forma ligada cujo custo por turno em SP (com o lembrete dele esperando) deixaria a ficha
+ * sem SP para o golpe: hoje algum golpe de SP que não é da forma cabe, e depois de pagar nenhum cabe. Aí o robô não paga o
+ * lembrete (`respostasDoLembrete`) e desfaz a forma na vez (`formas`), que é ação livre. `null` = nenhuma.
+ */
+function formaQueTiraOSpDoGolpe(personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined): string | null {
+  const recursoSp = sistema.recursos.find((recurso) => recurso.tom === 'energia' && recurso.atualEMaximo === true)
+  const sp = recursoSp === undefined ? null : vidaDoPersonagem(personagem, recursoSp)
+  if (sp === null) return null
+  const custos = tecnicasNoMenu(personagem, sistema, combate, null, null).flatMap((tecnica) =>
+    tecnica.forma === undefined && tecnica.dano.tipo !== 'semDano' && tecnica.custo.tipo === 'valor' && tecnica.custo.recurso === 'sp' && tecnica.custo.valor > 0 ? [tecnica.custo.valor] : [],
+  )
+  const maisBarato = Math.min(...custos)
+  if (!Number.isFinite(maisBarato) || sp.atual < maisBarato) return null
+  for (const { cartao, custo } of formasComCustoPorTurno(personagem, sistema)) {
+    if (custo.recurso !== 'sp') continue
+    const esperando = (combate?.lembretes ?? []).some((lembrete) => lembrete.cartaoId === cartao.id && ehLembreteDoCustoDaForma(lembrete))
+    if (esperando && sp.atual - custo.valor < maisBarato) return cartao.id
+  }
+  return null
+}
+
+/**
+ * B9b (e), B10g-2: a forma do mestre ("o mestre decide os números") com os números de partida: os modificadores que o
+ * cartão guarda (a última decisão, ou os que a ficha escreveu). Sem eles, o robô não a pede (decisão 9: pula com motivo).
+ */
+function temOsNumerosDePartida(cartao: Pick<CartaoDaFicha, 'modificadores'>): boolean {
+  return cartao.modificadores.length > 0
+}
+
+/**
  * As formas que ele ativa: desligada, sem motivo que a apague (ação, usos,
- * custo, ordem das partes), que não troca outra forma ligada e que não espera
- * o mestre decidir os números. A que custa o golpe, só na rodada de preparo.
+ * custo, ordem das partes). A que troca outra forma ligada do grupo, só na
+ * Esperta e só quando a nova dá mais (B9b (e)); a do mestre, só com os
+ * números de partida (quem decide é a luta de teste, `decisoesDasFormasDoMestre`,
+ * ou o mestre da Arena). A que custa o golpe, só na rodada de preparo.
  */
 function formas(vez: VezDoRobo): PedidoDeAcao[] {
   if (vez.acoes === null) return []
   const preparo = preparoDaVez(vez)
+  const esperta = vez.opcoes.estrategia === 'esperta'
   const lista: PedidoDeAcao[] = []
+  // B9b (e), a Esperta: desfaz (ação livre) a forma cujo custo desta vez tiraria o SP do golpe; o lembrete dela esperou.
+  const desfazer = esperta ? formaQueTiraOSpDoGolpe(vez.personagem, vez.sistema, vez.combate) : null
+  if (desfazer !== null) lista.push({ tipo: 'destransformar', cartaoId: desfazer })
   for (const forma of formasNoMenu(vez.personagem, vez.sistema, vez.acoes, vez.combate)) {
-    if (forma.ligada || forma.motivo !== null || forma.troca.length > 0 || formaDecididaPeloMestre(forma.cartao)) continue
+    if (forma.ligada || forma.motivo !== null) continue
+    if (forma.troca.length > 0 && !(esperta && quantoAFormaDa(forma) > 0)) continue
+    if (formaDecididaPeloMestre(forma.cartao) && !temOsNumerosDePartida(forma.cartao)) continue
     if (custaOGolpe(forma.acaoDaFicha) && !preparo) continue
     lista.push({ tipo: 'transformar', cartaoId: forma.cartao.id, acao: forma.acaoDaFicha, trocarImagem: false })
   }
   return lista
+}
+
+/**
+ * B9b (e), B10g-2: na luta sem mestre (a de teste e a do site), a forma do mestre que o robô pediu liga com os números de
+ * partida: a decisão é a que o cartão já guarda (os modificadores, sem habilidade nova). Só as pendências das fichas do
+ * robô (`doRobo`, pelo token); a forma sem os números nunca chega aqui (o robô não a pede).
+ */
+export function decisoesDasFormasDoMestre(turnos: Pick<TurnosDaCena, 'formasPendentes'>, personagens: readonly Personagem[], doRobo: (tokenId: string) => boolean): { pendenteId: string; decisao: DecisaoDaForma }[] {
+  return (turnos.formasPendentes ?? []).flatMap((pendente) => {
+    if (!doRobo(pendente.tokenId)) return []
+    const personagem = personagens.find((candidato) => candidato.id === pendente.personagemId)
+    const cartao = personagem === undefined ? null : cartaoPorId(personagem, pendente.cartaoId)
+    if (cartao === null || !temOsNumerosDePartida(cartao)) return []
+    return [{ pendenteId: pendente.id, decisao: { mods: cartao.modificadores.map((mod) => ({ atributo: mod.atributo, delta: mod.delta })), habilidade: null } }]
+  })
 }
 
 /** O nome do selo que a técnica deixa em quem acerta (o da mira, ou o das peças); `null` = nenhum que o robô consiga conferir. */
@@ -2322,7 +2386,11 @@ function respostasDoLembrete(lembrete: LembreteDaPassiva, lutador: Lutador, turn
     const atributoId = atributoMaisAlto(lutador.copia, sistema)
     return atributoId === null ? [pular] : [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true, atributoId }, pular]
   }
-  if (lembrete.tipo === 'porTurno') return [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true }, pular]
+  if (lembrete.tipo === 'porTurno') {
+    // B9b (e), a Esperta: o custo da forma que tiraria o SP do golpe espera; a vez desfaz a forma (`formaQueTiraOSpDoGolpe`).
+    const desfaz = opcoes.formas && opcoes.estrategia === 'esperta' && ehLembreteDoCustoDaForma(lembrete) && formaQueTiraOSpDoGolpe(lutador.copia, sistema, turnos.combate?.[lutador.copia.id]) === cartaoId
+    return desfaz ? [] : [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true }, pular]
+  }
   // Rework das condições (D8, E5): o robô sempre tenta sair (o host paga se puder, senão rola, como o NPC).
   if (ehLembreteDaSaida(lembrete)) return [{ tipo: 'lembrete', tokenId, cartaoId, aplicar: true }, pular]
   if (!opcoes.passivas) return [pular]

@@ -12,7 +12,7 @@ import { arrastadosPor } from '../batalha/agarrao'
 import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type FrentesDaLuta, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
-import { contraDoRobo, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
+import { contraDoRobo, decisoesDasFormasDoMestre, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
 import { pegadaDaCasa, type Casa } from '../batalha/area'
 import { casasDaMuralha, casasDasArmadilhasQueEvita, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../batalha/equipes'
@@ -344,6 +344,11 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     return vieram
   }
 
+  /** B9b (e), B10g-2: a luta de teste não tem mestre; a forma do mestre que o robô pediu liga com os números de partida. */
+  const decidirAsFormasDoMestre = (): void => {
+    for (const { pendenteId, decisao } of decisoesDasFormasDoMestre(cenaDeAgora().turnos, mesa.personagens(), () => true)) loja.getState().decidirForma(CENA_DO_TREINO, pendenteId, decisao)
+  }
+
   const executar = (jogada: JogadaDoRobo | null, vista: VistaDoRobo): PassoDaLuta => {
     if (jogada === null) return { tipo: 'parado' }
     if (jogada.tipo === 'reagir') return { tipo: 'reagir', pedido: jogada.pedido, aceito: loja.getState().reagir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.pedido) }
@@ -355,6 +360,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     for (const pedido of jogada.golpes) {
       if (!loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.esperado, pedido)) continue
       golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
+      if (pedido.tipo === 'transformar') decidirAsFormasDoMestre()
       return { tipo: 'agir', tokenId: jogada.tokenId, pedido }
     }
     return { tipo: 'passarVez', tokenId: jogada.tokenId, aceito: loja.getState().passarVez(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.esperado) }

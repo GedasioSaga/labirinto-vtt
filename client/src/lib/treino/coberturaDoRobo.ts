@@ -62,7 +62,7 @@ const TOMAR_DEPOIS_DO_DADO = 'tomar o golpe depois do dado: o robô fica com a m
 const SO_O_MESTRE_DESISTE = 'cancelar a invocação: o robô nunca desiste da pendência que pediu'
 const SEM_TAMANHO = 'tamanho do token: na luta de teste toda ficha ocupa uma casa, o invocado grande também'
 const DO_MESTRE = 'ferramenta do mestre na mesa: a luta de teste não tem mestre'
-const FORMA_DO_MESTRE = 'forma em que o mestre decide os números: a luta de teste não tem mestre'
+const FORMA_DO_MESTRE = 'desistir da forma pedida: a luta sem mestre a decide com os números de partida'
 const SO_DA_AVENTURA = 'batalha salva da aventura: a luta de teste não fica salva no mapa'
 
 // ─── A técnica que o robô deixa de fora pela leitura dela (`motivoDoPulo` em robo.ts) ─────────────
@@ -549,6 +549,8 @@ export type LeituraDaEsperta =
   | 'saltoPeloQueRende'
   | 'escudoComoOMotor'
   | 'saltoNaOrdemDasCartas'
+  | 'formaQueDaMais'
+  | 'desfazFormaPeloCusto'
 
 export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
   /**
@@ -614,6 +616,17 @@ export const COBERTURA_DAS_LEITURAS_DA_ESPERTA = {
    * robo.ts), não do mais ferido ao menos. O caso: `roboDoMapa.test.ts` (23).
    */
   saltoNaOrdemDasCartas: pelaOpcao('estrategia'),
+  /**
+   * B9b (e), B10g-2 ("Ficou da B10f" (c)): a forma que troca a ligada do mesmo grupo sai quando a nova dá mais, pela prévia
+   * da tira Transformação (`quantoAFormaDa` em robo.ts, a soma de "de → para"); a Simples segue sem trocar. O caso:
+   * `roboDasFormas.b10g.test.ts` (e1).
+   */
+  formaQueDaMais: pelaOpcao('estrategia'),
+  /**
+   * B9b (e), B10g-2: a forma ligada cujo custo por turno em SP deixaria sem SP para o golpe (`formaQueTiraOSpDoGolpe` em
+   * robo.ts): o lembrete do custo não é pago e a vez a desfaz (ação livre) antes do golpe. O caso: `roboDasFormas.b10g.test.ts` (e3).
+   */
+  desfazFormaPeloCusto: pelaOpcao('estrategia'),
 } satisfies Record<LeituraDaEsperta, Cobertura>
 
 /**
@@ -775,8 +788,10 @@ export const COBERTURA_DOS_PEDIDOS = {
    * um golpe alcança quem atacou (`andarDoContra` em robo.ts; o caso: roboDoMapa.test.ts (4)). Sem o mapa, só gasta.
    */
   mover: NO_MAPA,
+  /** B9b (e), B10g-2: a troca no grupo só na Esperta (`formaQueDaMais`); a forma do mestre só com os números de partida (`decidirForma`). */
   transformar: pelaOpcao('formas'),
-  destransformar: pula('desfazer a forma: o robô nunca desliga uma forma ligada'),
+  /** B9b (e), B10g-2: só a Esperta, quando o custo por turno da forma tiraria o SP do golpe (`desfazFormaPeloCusto`, acima). */
+  destransformar: pelaOpcao('formas'),
   /**
    * LC-3 (nº 15): o "Ao acertar" do item lê a condição criada pelo catálogo da mesa (`catalogoDeCondicoes`), como a
    * técnica. B5: o robô usa o item (`pedidoDoItem`, opção `consumiveis`); a condição do acerto vem do mesmo
@@ -1065,7 +1080,12 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   invocar: pelaOpcao('invocacao'),
   colocarInvocado: pelaOpcao('invocacao'),
   cancelarInvocacao: pula(SO_O_MESTRE_DESISTE),
-  decidirForma: pula(FORMA_DO_MESTRE),
+  /**
+   * B9b (e), B10g-2 (decisão 9): a forma do mestre com os números de partida (os modificadores que o cartão guarda) liga na
+   * luta sem mestre com eles (`decisoesDasFormasDoMestre` em robo.ts, na luta de teste e na do site); sem eles, o robô não a
+   * pede. Na Arena, quem decide é o mestre. O caso: `roboDasFormas.b10g.test.ts` (e2).
+   */
+  decidirForma: pelaOpcao('formas'),
   cancelarForma: pula(FORMA_DO_MESTRE),
   agirComInvocado: pelaOpcao('invocacao'),
   /** B8: antes da 1ª vez, cada dono leva a escolha de sempre da ficha (`levarOsCompanions` em lutaAutomatica.ts). */

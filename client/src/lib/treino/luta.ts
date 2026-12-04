@@ -27,7 +27,7 @@ import {
   type VagaDaLuta,
 } from './mesaEmMemoria'
 import { OPCOES_DE_HOJE } from './opcoesDoRobo'
-import { golpesDoRobo, marcaDoRobo, passivasDoRobo } from './robo'
+import { decisoesDasFormasDoMestre, golpesDoRobo, marcaDoRobo, passivasDoRobo } from './robo'
 
 /**
  * A LUTA DE N LADOS, motor v4 (Arena multijogador, fatia F2 de
@@ -448,7 +448,12 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
   const jaDeu = golpesDaVez !== null && golpesDaVez.chave === chave ? golpesDaVez.golpes : 0
   const golpes = golpesDoRobo({ turnos, regras, vagas: aberta.mesa.vagas(), personagens: aberta.mesa.personagens(), sistema: aberta.mesa.sistema(), golpesNaVez: jaDeu }, carta, OPCOES_DE_HOJE)
   for (const pedido of golpes) {
-    if (batalha.agir(CENA_DA_LUTA, AUTOR_DO_ROBO, esperado, pedido)) return { jogou: true, golpesDaVez: { chave, golpes: jaDeu + 1 } }
+    if (!batalha.agir(CENA_DA_LUTA, AUTOR_DO_ROBO, esperado, pedido)) continue
+    // B9b (e), B10g-2: a luta do site não tem mestre; a forma do mestre que o robô pediu liga com os números de partida.
+    if (pedido.tipo === 'transformar') {
+      for (const { pendenteId, decisao } of decisoesDasFormasDoMestre(aberta.cena().turnos, aberta.mesa.personagens(), tokenDoRobo)) aberta.loja.getState().decidirForma(CENA_DA_LUTA, pendenteId, decisao)
+    }
+    return { jogou: true, golpesDaVez: { chave, golpes: jaDeu + 1 } }
   }
   return batalha.passarVez(CENA_DA_LUTA, AUTOR_DO_ROBO, esperado) ? { jogou: true, golpesDaVez } : ROBO_PAROU
 }
