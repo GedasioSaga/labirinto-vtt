@@ -6,7 +6,7 @@ Como achei a versão de cada commit: as tags `v0.6.18` a `v0.6.21` só existem n
 
 Como ler a coluna Situação: **Feita** = o "Pronto quando" da fase foi cumprido (se sobrou algo pequeno, vem entre parênteses). **Em parte** = entrou, mas o plano deixa itens abertos com dono. **Aberta** = nenhum commit.
 
-Contagem (refeita na L10e, 03/12, pela coluna Situação: a 19b em parte e a 19c nova): 61 linhas na fila. **31 Feitas, 24 Em parte, 6 Abertas** (12h, 14d, 15e, 19c, 20a, 20b).
+Contagem (refeita na L6i, 03/12, pela coluna Situação: a 12h feita): 61 linhas na fila. **32 Feitas, 24 Em parte, 5 Abertas** (14d, 15e, 19c, 20a, 20b).
 
 ## Tabela, na ordem da fila
 
@@ -47,7 +47,7 @@ Contagem (refeita na L10e, 03/12, pela coluna Situação: a 19b em parte e a 19c
 | 12e. L6f | O caído erguido passa a entrar de verdade na carta do bando de quem o ergueu (store, robô, Arena e tela do jogador); a jornada LAN da mira provocada; a sobra nº 8 da AGR. | Feita (a L6 fecha; sobras na 12f) | 0.6.22 | 30afc4e91, 3dc76b41c, a01385c12, 1598cc69b |
 | 12f. L6g | A peça Reviver ganha a opção "Entra no bando de quem ergueu": só com ela ligada o erguido entra no bando. | Em parte (resto na 12g) | não saiu | 6344c8961, e7dedec8f |
 | 12g. L6h | O prazo em vezes do selo do erguido contado na vez do bando, o "mudar selo" achando a ficha do erguido sem carta, e o erguido visto no mapa da aventura e no duelo do site. | Feita (o erguido volta às cartas quando o selo acaba na vez do bando; as condições da ficha do bando descontam na vez dele) | não saiu | d532122a1, 54502a6ed |
-| 12h. L6i | A carta do bando na Mesa diz "Jogador" com o dono NPC; o verificador da L6h. | Aberta | não saiu | nenhum |
+| 12h. L6i | A carta do bando na Mesa diz "Jogador" com o dono NPC; o verificador da L6h. | Feita (a carta do bando diz o tipo do dono: "NPC · Jogadores" na Mesa, print L6I-01; a L6h conferida item por item; a L6 fechou) | não saiu | a7f490f74 |
 | 13. B7 Mapa simples no treino | No balanceador, a chave "Mapa" põe as fichas numa grade: valem frente e costas, quem agarra arrasta, a Granada funciona no mapa, o contra-ataque anda. O tempo do teste com mapa foi medido contra o limite de 1,4x (refeito sem viés na T0). | Feita | 0.6.21 | 26d707355, 884d94353, b2b0eda5a |
 | 13a. B7c | Com o mapa, o robô anda até o aliado que vai curar, reviver ou ajudar, e quem pôs a Guarda fica perto do guardado. A área lê "em quem" de cada efeito. O golpe de frente de 350 não era defeito: é a carga 3 do Concentrar (x3,5). | Em parte (resto na 13c) | 0.6.21 | bdb445c79, 818d05834, 242122a47 |
 | 13b. T0 Lacunas do auditor do bloco 8 | O teste de tempo do mapa deixou de ser viciado pela ordem das lutas; o Registro da Arena virou faixa fixa de cima e não cobre mais a grade. | Feita | 0.6.21 | 15a443820, 0fc92e0ba, 10f5bca30 |
@@ -81,7 +81,7 @@ Refeita na L8e (03/12, 13h35) e conferida de novo na L8f (03/12), lida da fila (
 1. **6, LC.** A jogadora da LAN receber o tipo, as pilhas e as peças da condição criada pelo mestre (o 23 e o E6). Espera a outra sessão commitar o `net/protocol.ts`; dono `programador-frontend`, trilha LAB.
 2. **9b, L4 (o resto).** Controle "Frente" no boneco da Arena, "do alvo" na CD, prévias da mira do EMQ e do ACU, as sobras do "Só se" (lista no PLANO, §6 L4).
 3. ~~11j, L5j~~ **FEITA na L5j (03/12, `bd77fb8fb`): a L5 fechou.** O motivo dos requisitos na reação do duelo, achado nela, foi para a 20b (d).
-4. **12h, L6i.** O texto "Jogador" da carta do bando com dono NPC e o verificador da L6h (a 12g está feita).
+4. ~~12h, L6i~~ **FEITA na L6i (03/12, `a7f490f74`): a L6 fechou.** A carta do bando diz o tipo do dono, e a L6h foi conferida item por item.
 5. **14d, L7g.** Os detalhes da Mesa no "age fora da vez", o objeto Metálico do mapa no "há metal ali?", a jornada do Passo de Tração e o arrasto do mestre na DBT (a 14c, L7f, está feita).
 6. **15e, L8g.** A armadilha num ponto pela Mesa vista no navegador, a frase "Sem dano" na mira do item que dá dano, e (trilha Balanceador) o 1º alvo do item pelos saltos; o verificador da L8 no fim (a 15d, L8f, fez o resto).
 7. **17, B9 (o resto da B9b).** Resposta de mais dano, formas completas, acumulador no abate, o "Só se" no dano esperado: no plano do balanceador, com dono.
