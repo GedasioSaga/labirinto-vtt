@@ -407,3 +407,88 @@ O "Ficou" (c) da T2: o balão do nome do atalho só com ícone (fora da batalha,
 - `tsc --noEmit` do client e do `tsconfig.e2e.json`: exit 0, saída vazia.
 - **Balanceador:** nada novo (nenhuma mecânica nova: só o tamanho e o lugar de um balão). O guarda `lutaAutomatica.igual` não muda.
 - **Não verificado:** o app Tauri real (a jornada usa o host de mentira) e o celular deitado (é toque, sem hover; o balão só abre pelo teclado com `:focus-visible`).
+
+## 6. Inventário no painel (04/12)
+
+Pedido do dono de 04/12, por volta das 11h32, com 5 prints (`tmp/inventario-no-painel/pedido-01..05.png`):
+
+- o "Comigo" do painel vira "Inventário", com a tecla I e o expandir;
+- o botão "Inventário" sai da barra de cima;
+- as opções da tela grande vão para a faixa;
+- arrastar o item até o chão larga ele no mapa;
+- a grade fica "só ícone, nome ao tocar", com o desenho consertado.
+
+Feito pelo `designer-opus`, direto na main.
+
+**Commits**
+
+- `e65ea315b`: o host do arrasto. A mensagem `mochila.soltar` fica em `net/protocoloDaMochila.ts`; o `protocol.ts` não foi tocado. A regra da casa está em `lib/soltarNaCasa.ts`: a casa dentro do mapa, a até 1 casa da ficha (as 8 vizinhas e a própria, contando o tamanho da ficha) e sem parede ou porta fechada no caminho (`isTokenPathClear`). Depois disso, o item cai pelo caminho do Largar de hoje (`largarDaMochila` com o ponto da casa).
+- `4ed0754b1`: as ações da vaga saem da tela grande e vão para `player/AcoesDaVaga.tsx` (`useAcoesDaVaga` + `Actions`). Cobrem Equipar/Guardar, Recarregar, Jogar, Usar, Acender, Dar e Largar, com o pedido pendente e a linha de status. A tela grande e o painel usam o mesmo código (uma coisa, um lugar). O `<img>` do item ganhou `draggable={false}`.
+- `60442c11e`: o "Comigo" vira "Inventário".
+  - O cabeçalho leva o expandir (`aria-label` "Abrir o inventário", com a tecla I dentro e `aria-keyshortcuts` "I").
+  - O botão sai da barra. A tecla I continua abrindo a tela grande.
+  - A faixa usa as ações da tela grande.
+  - O arrasto ao mapa está em `player/ArrastoAoMapa.tsx` e usa Pointer Events (mouse e dedo).
+  - O desenho fica numa caixa fixa no meio do quadrado, nas duas grades.
+- `6e955d95c`: a jornada `client/e2e/inventario-no-painel.spec.ts` e as jornadas antigas ajustadas ao nome novo. Também entram o botão desligado da faixa com a pele de desligado, a linha de status alinhada e a nota no `visao-de-jogador` e no INDEX.
+
+**Causa da cópia deslocada (pedido-05):** era o fantasma nativo do navegador ao arrastar a `<img>` do item. Ele saía deslocado e por cima do painel. O `draggable={false}` e o `-webkit-user-drag: none` tiram esse fantasma; quem arrasta agora é o nosso, que segue o ponteiro. A caixa preta atrás do desenho vinha pintada na própria imagem do Acervo. O `mix-blend-mode: lighten` a funde no fundo escuro do quadrado. A Bala alta saía por baixo do quadro porque a imagem com 100% de altura media a linha pela altura natural dela. Agora o desenho fica numa caixa absoluta (`.pp-comigo__arte`, `inset: 8px`).
+
+**Decisões do Claude**
+
+1. O "Ver" saiu da faixa: o expandir abre a carta inteira na tela grande.
+2. Arrastar um quadrado ×2 de duas vagas larga a vaga da primeira (uma Barra). Uma pilha numa vaga só cai inteira. Para largar uma parte, use o "Largar" da faixa, que pergunta quantos.
+3. "Não é parede" foi lido assim: casa dentro do mapa, sem parede nem porta fechada entre o centro da ficha e o centro da casa.
+4. O Largar de hoje não tem regra de batalha no host; no host, a batalha só recusa o Recarregar. O soltar segue o mesmo caminho, então não ganhou regra de batalha própria.
+5. Soltar fora do mapa (de volta ao painel) cancela em silêncio. O Esc também cancela.
+6. O Acender só aparece na ficha DELE, nas duas telas: a emprestada, o host recusa (`handleItemAcender`). Sem as fichas da tela grande, a luz que não está em `acendiveis` vai para uma ficha emprestada.
+7. O "Dar" da faixa se chama "Dar a…"; a tela grande segue com "Dar item".
+8. A linha de status fica fora da faixa, embaixo, alinhada à grade.
+9. A tecla I mora dentro do expandir.
+10. O número da pilha fica sempre no canto de cima à direita, numa plaquinha escura. O E de equipado fica sempre embaixo à esquerda.
+11. O quadrado leva `touch-action: none`, para o dedo arrastar sem rolar o painel. Limiar de 6 px no mouse e 10 px no dedo.
+12. O movimento ficou assim:
+    - a cópia segue o ponteiro só por `transform`, a 1,06x;
+    - a volta à grade leva 220 ms e o pouso na casa 160 ms, ambos com `cubic-bezier(0.23, 1, 0.32, 1)`;
+    - com movimento reduzido, os dois viram só um sumiço de 120 ms;
+    - as casas acendem com `@starting-style`.
+
+   Na revisão (`review-animations`) ficou um ponto pequeno: pegar outro item nos 220 ms da volta não faz nada.
+
+**Testes**
+
+- O host (`net/soltarNaCasa.test.ts`) foi visto vermelho antes:
+  - "expected undefined to deeply equal { type: 'mochila.resultado', …(2) }";
+  - "expected undefined to match object { ok: false, …(1) }".
+
+  Depois: 2 passed.
+- O `PlayerBackpack.test.tsx` foi visto vermelho contra o componente antigo:
+  - "expected 'Comigo' to be 'Inventário'";
+  - "expected [ 'Dar a…', 'Ver' ] to deeply equal ArrayContaining{…}".
+
+  Mais dois vermelhos de texto, do "Dar a…".
+- Os testes da área ficaram verdes: 214 passed em 10 arquivos. São eles: PlayerBackpack, itemPegavel.ui, PlayerPanel.ficha, main.inventario, main.visorDoItem, PlayerTradeCard, PlayerInventory, soltarNaCasa, hudSemColisao e inventario.
+- Os testes que liam o texto "Comigo" ou o botão da barra agora leem "Inventário" ou o expandir, com o motivo escrito no teste.
+
+**Jornada**
+
+- Vermelha com o componente antigo: "o painel da Bia deveria mostrar o "Inventário"".
+- Verde: "1 passed (23.4s)".
+- Junto com as antigas, todas no Edge, com 1 worker e o Vite sem HMR na 1484: "9 passed (1.6m)". As antigas são comigo-grade-dar, npc-dar-pelo-inventario, npc-dar-item-com-aprovacao, npc-entrega-item, npc-entrega-sem-ficha e task-balao.
+- Os PNGs das jornadas antigas voltaram ao HEAD.
+- O `tsc --noEmit` do client e do `tsconfig.e2e.json` saiu com exit 0.
+
+**Prints** (1280x800, em `docs/qualidade-de-vida/depois/`)
+
+- `inventario-painel-01-painel-novo.png`
+- `-02-faixa-com-as-opcoes.png`
+- `-03-arrasto-com-as-casas.png`
+- `-04-tela-grande.png`
+
+**Dado entre telas:** o item largado aparece no chão para todos e é pego pelo cartão do item no chão, como no Largar de hoje. A mochila do painel e a da tela grande são a mesma.
+
+**Ficou com dono**
+
+- O toque de verdade no celular não foi testado. O código é de Pointer Events com `touch-action: none`, e o dono pediu para não testar no celular (24/10).
+- O app Tauri real não foi aberto; a jornada usa o host de mentira.
+- O "Vai 1 de 2." do Comigo antigo não existe no passo da tela grande. Volta se o dono quiser.
