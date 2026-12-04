@@ -1775,7 +1775,7 @@ pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
   vaga, não o de agora. Com o bando ligado não acontece (a carta do bando é do Morvath). Decisão do Claude (17, abaixo).
 - `tsc --noEmit -p .` (client) e `-p lobby/nuvem/tsconfig.json`, depois do último conserto, com `NODE_OPTIONS=--max-old-space-size=8192`: os dois exit 0, saída vazia. `duelo.armaDoCartao.test.ts`: 1 passed.
 - **Ficou da W1 (nada cortado; dono `programador-frontend`, trilha Balanceador, linha 20b da fila do laboratório):**
-  **(a) FEITO na W1b (04/12, `db65d3db3`, abaixo); (b), (c) e (d) seguem na linha 20d (W1c), "Ficou da W1b".**
+  **(a) FEITO na W1b (04/12, `db65d3db3`, abaixo); (b) FEITO na W1c-b (04/12, `8a4e7da71`); (c) e (d) seguem na linha 20d (W1c), "Ficou da W1b".**
   (a) no duelo do site, a vez própria do erguido (e do encantado) com carta própria vai para a conta do lado de AGORA
   (decisão 17): `podeJogar` em `lib/treino/duelo.ts` com o lado de agora (`ladoNaLutaDaVaga`/`noLadoDeAgora` de
   `lib/treino/fimDaLuta.ts`), também a reação dele; 1 teste de duelo vermelho antes (o molde é o
@@ -1840,10 +1840,11 @@ da fila do laboratório, com o recorte abaixo.
   "LUTA OK" com 24 jogadas aceitas e maior `luta.estado` 10768 bytes). A 8787 seguiu de pé.
 - `tsc --noEmit -p .` (client) e `-p lobby/nuvem/tsconfig.json`, depois do último conserto, com
   `NODE_OPTIONS=--max-old-space-size=8192`: os dois exit 0, saída vazia.
-- **Ficou da W1b (nada cortado; linha 20d (W1c) da fila do laboratório):** (b) o tipo `ItemDoCatalogo` num módulo puro e a
-  conversão (`lib/itens/conversao/ficha.ts`) nas entradas do `lib/nuvem/pureza.test.ts`: dono trilha Itens
-  (`programador-frontend`), o recorte da "Ficou da W1" (b) sem mudança; os arquivos (`lib/acervoDeItens.ts`, `lib/itens/*`)
-  não são desta trilha. Até lá, a prova segue a lista do bundle (acima: 0 `@tauri-apps`). (c) O deploy do Worker
+- **Ficou da W1b (nada cortado; linha 20d (W1c) da fila do laboratório):** (b) **FEITO na W1c-b (04/12, trilha Itens,
+  `8a4e7da71`; PLANO dos itens, "W1c-b")**: o `ItemDoCatalogo` (e o `TiroDaMunicao`) mora no módulo puro
+  `lib/itens/modelo.ts`, o `acervoDeItens.ts` reexporta, e a conversão (`lib/itens/conversao/ficha.ts`) é entrada do
+  `lib/nuvem/pureza.test.ts`, vista vermelha antes com o import de antes ("src/lib/acervoDeItens.ts: importa o pacote
+  @tauri-apps/plugin-fs, fora de PACOTES_PERMITIDOS"); o arquivo inteiro "5 passed", o bundle do Worker incluído. (c) O deploy do Worker
   (`fichaDaLuta`, versão 14 e agora a conta de quem pôs) com a próxima versão, quando o dono pedir. (d) O motivo dos
   requisitos na reação do duelo: espera a trilha LAB criar `motivoDoReagir(sceneKey, autor, pedido)` em
   `stores/batalha/golpe.ts` (o recorte da "Ficou da W1" (d), sem mudança; `rg motivoDoReagir client/src` dá 0 hoje);
