@@ -1958,13 +1958,52 @@ da fila do laboratório, com o recorte abaixo.
   d20, no Passar e no "sem dano" depois do golpe achado (o mesmo `null` do espelho de hoje). Teste
   `stores/batalhaFabrica.w1cMotivoDoReagir.test.ts` (o Passo de Valsa com o requisito de selo "Mirando"), visto
   vermelho com o `golpe.ts` do HEAD de antes: "TypeError: loja.getState(...).motivoDoReagir is not a function" nos 2
-  casos; depois 2 passed. **Falta (d), desta trilha:** trocar o espelho de `textoDaReacaoRecusada` (`lib/treino/duelo.ts`)
+  casos; depois 2 passed. **(d), desta trilha, FEITO na W1c (04/12, `92f733d2b`, abaixo):** trocar o espelho de `textoDaReacaoRecusada` (`lib/treino/duelo.ts`)
   pela leitura dele, com 1 caso de duelo de técnica de reação com requisito que falta, visto vermelho.
   (e) Não visto: o erguido no mapa da aventura (print, L6h (e) do laboratório, trilha LAB) e a reação do erguido pela
   fumaça (só o teste a confere). E a jornada só de cliques no site (`lobby-site`, a `ArenaDaLuta`/`LutaNaArena`, com o
   Worker local): a Ana encanta a Rosa da Bia e, na vez da Rosa, o "Passar" e as técnicas aparecem na tela da Ana e não
   na da Bia; conferir também que frase a tela da Bia mostra nessa vez (a vista diz que a vez é "do mestre", e no site
-  não há mestre). Dono: trilha Balanceador, `programador-frontend`, na 20d.
+  não há mestre). Dono: trilha Balanceador, `programador-frontend`, na 20d. **(e) FEITO na W1c (04/12, `ef50d8b02`, abaixo).**
+- **W1c-o-balanceador-da-20d: FEITA (04/12; bloco 15, trilha Balanceador; não publicada, sem deploy; `92f733d2b` (d), `ef50d8b02` (e)).** Com ela a linha 20d
+  (e a 20b, que apontava para ela) fica FEITA; o (c), o deploy do Worker (`fichaDaLuta`, versão 14, a conta de quem pôs e agora
+  a vista sem o "mestre"), é do dono e sai com a próxima versão, quando ele pedir.
+  - **(d)** `jogarNaLoja` (`lib/treino/duelo.ts`), caso `reagir`: a recusa da loja vira `motivoDoReagir(CENA_DO_DUELO, autor, pedido)`,
+    como o `motivoDoAgir` do caso `agir`; o espelho `textoDaReacaoRecusada` e o `motivoDaSaidaTirada` saíram (e 9 imports).
+    Caso novo em `duelo.bordas.test.ts` (a Valsa do Marinheiro que só vale Mirando), vermelho antes: "expected { ok: false,
+    motivo: 'regra' } to deeply equal { ok: false, motivo: 'regra', …(1) }" (o texto faltava). Depois: duelo, bordas, w1b,
+    segurança, l6d, o `w1cMotivoDoReagir` da loja e o guarda `lutaAutomatica.igual`: 7 arquivos, 84 passed, nenhum hash mudou.
+  - **(e)** Jornada só de cliques `client/e2e/w1c-encantado-no-site.spec.ts`: o site de verdade (vite do site na 1471, sem HMR)
+    e o Worker de verdade (bundle congelado de `src/dev.ts` no `wrangler dev --local` da 8797; a 8787 não foi tocada); a rede de
+    cada navegador leva o `/api` ao Worker com o `?eu=` da conta (o papel do portão), o HTTP por `route.fetch` e o WebSocket por
+    repasse. A Ana desafia a Bia com a Yume; a Bia aceita com a Rosa e a Lia; a Yume encanta a Rosa (tenta de novo se o d20 não
+    pegar). Na vez da Rosa encantada: na tela da Ana, o Passar, o menu da Rosa com o Tiro Certeiro e o "O robô escolhe", que
+    joga a vez; na da Bia, nada disso, a faixa sem "mestre" e a frase "Rosa está sob encanto: nesta vez quem joga é Ana."
+    Vermelhos: (1) "O robô escolhe" não achado na tela da Ana; (2) a faixa da Bia "Vez de Rosa · o mestre comanda"; (3) as
+    Habilidades da Rosa na Ana: "Nenhuma habilidade na ficha" (e a carta "Sem vida na ficha"); (4) com o `ladoDoToken` mutado
+    de volta para `vaga.lado`: "o \"O robô escolhe\" da Ana não jogou a vez da Rosa". Verde: 3 passed seguidos (`--repeat-each=3`)
+    e 1 passed de novo depois do último conserto. Prints `provas/W1c-01-vez-da-rosa-encantada-na-tela-da-ana-1280.png` e
+    `provas/W1c-02-vez-da-rosa-encantada-na-tela-da-bia-1280.png`.
+  - **Consertos do (e):** `vistaSemMestre` (`lib/treino/vistaDoDuelo.ts`, também na luta v4 por `vistaDaLuta.ts`) tira o
+    `vezDoMestre` da vista do site; os 2 casos de vista de `duelo.w1b.test.ts` ganharam essa conferência, vermelhos antes:
+    "expected [ true, false, true ] to deeply equal [ true, false, undefined ]". O site lê a vaga que comanda (`vagaQueComanda` e
+    `contaQueComanda`, de `fimDaLuta.ts`, a regra do `podeJogar`; uma regra, um lugar): as cópias que o HUD lê (`ArenaDaLuta`,
+    `meus`: as do lado e as que o lado joga agora), o andar (`podeAndar` no `TelaDuelo` e no `LutaNaArena`), o `oQueEsperaDeMim`
+    (`quemJoga.ts`) e o lado do robô do site (`ladoDoToken` em `lobby-site/dados/roboDoDuelo.ts`, também no robô do treino).
+    A frase da dona: `vezJogadaPeloOutro` (`quemJoga.ts`) no aviso do cabeçalho do duelo (`TelaDuelo`).
+  - **Decisão do Claude 21 (o dono não responde; o recomendado):** (a) a frase da dona mora no aviso do cabeçalho do site e não
+    na `FaixaDaOrdem` (arquivo da trilha LAB, que segue dizendo "o mestre comanda" na mesa da LAN, onde é verdade); o site tira o
+    `vezDoMestre` da vista porque lá ninguém é mestre. (b) Erguido usa "luta pelo lado de <conta>"; encantado, "está sob encanto".
+    (c) Regra 2: não há mecânica nova; o robô do site passou a ler a mesma regra que o duelo já conferia (`lutaPorQuemPos` de
+    `COBERTURA_DOS_BLOQUEIOS`, sem linha nova), provado pela jornada com a mutação.
+  - **Fumaças do Worker** (bundle 2727953 bytes, 0 `@tauri-apps`, 0 "Reloading" no log): padrão "TUDO OK"; `duelo` "DUELO OK";
+    `erguer` "ERGUER OK" (o Zoro: naoEDaConta); `bordas` "BORDAS OK"; `encanto` com o Encantado no Zoro e a vitória da Nami no
+    seq 1; `luta` "LUTA OK" (26 jogadas aceitas, maior frame 777 bytes, maior `luta.estado` 11277 bytes). Todas exit 0, 0 FALHOU.
+  - `tsc --noEmit` com `NODE_OPTIONS=--max-old-space-size=8192`, depois do último conserto: `-p .` (client), `-p
+    lobby/nuvem/tsconfig.json` e `-p tsconfig.e2e.json`, os três exit 0 e saída vazia.
+  - **Não verificado:** a luta v4 na tela (o `LutaNaArena` ganhou o mesmo `ehMinha`/`podeAndar` pela conta que comanda, sem
+    jornada própria; a vista v4 está no caso de `duelo.w1b.test.ts`); a frase da dona na luta v4 (lá a linha de estado diz
+    "Vez de Rosa (Lado B)", sem "mestre" e sem dizer quem joga); o app Tauri real; o site publicado (só com o deploy).
 - **Ficou da L7h (b) (linha 14e da fila do laboratório; escrito na W1c-d, 04/12; dono trilha Balanceador,
   `programador-frontend`; a L7 só fecha com isto):** a parte LAB da L7h está feita (`2fe1889e7`: o host lê os objetos
   Metálicos do mapa em `casasDeMetal`; a linha `casasDeMetal` de `COBERTURA_DA_MESA`, a grade de ferro do treino em
