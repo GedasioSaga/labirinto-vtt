@@ -89,13 +89,18 @@ async function abrirFichaDaLara(mestre: Page): Promise<Locator> {
   return ficha
 }
 
-/** O "Dar a…" da vaga: o NPC no grupo NPCs da lista e "Dar". O item sai da ficha da Lara. */
-async function darAoHector(ficha: Locator, item: string): Promise<void> {
+/**
+ * O "Dar a…" da vaga: o NPC no grupo NPCs da lista e "Dar". O item sai da ficha da Lara. `antesDeDar` roda com o
+ * "Dar a…" aberto e o Hector 2 escolhido (o print npc-dar-01; T2, 03/12): a lista nativa aberta não sai no print,
+ * e os grupos dela são conferidos aqui.
+ */
+async function darAoHector(ficha: Locator, item: string, antesDeDar?: () => Promise<void>): Promise<void> {
   await ficha.getByRole('button', { name: item, exact: true }).click()
   await ficha.getByRole('region', { name: `Item: ${item}` }).getByRole('button', { name: 'Dar a…' }).click()
   const form = ficha.getByRole('group', { name: `Dar ${item} a um aliado` })
   await expect(form.locator('optgroup[label="NPCs"] option', { hasText: HECTOR }), `o Hector 2 deveria estar no grupo NPCs do "Dar a…" de ${item}`).toHaveCount(1)
   await form.getByLabel('Para quem').selectOption({ label: HECTOR })
+  if (antesDeDar !== undefined) await antesDeDar()
   await form.getByRole('button', { name: 'Dar', exact: true }).click()
   await expect(form.getByRole('alert'), `o "Dar" de ${item} ao Hector 2 não deveria ser recusado`).toHaveCount(0)
   await expect(ficha.getByRole('button', { name: item, exact: true }), `${item} deveria sair da ficha da Lara`).toHaveCount(0, { timeout: 10_000 })
@@ -118,8 +123,7 @@ async function abrirAMesa(mestre: Page): Promise<void> {
 test('sem batalha: o mestre dá a Barra da ficha da Lara ao Hector 2 e ela aparece na mochila do NPC, só com cliques', async ({ page: mestre }) => {
   await abrirAMesa(mestre)
   const ficha = await abrirFichaDaLara(mestre)
-  await print(mestre, 'npc-dar-01-ficha-da-jogadora-dar-a-npc')
-  await darAoHector(ficha, BARRA)
+  await darAoHector(ficha, BARRA, () => print(mestre, 'npc-dar-01-ficha-da-jogadora-dar-a-npc'))
   await ficha.getByRole('button', { name: 'Fechar', exact: true }).click()
   await naMochilaDoHector(mestre, BARRA)
   await print(mestre, 'npc-dar-02-mochila-do-npc-pela-ficha')
