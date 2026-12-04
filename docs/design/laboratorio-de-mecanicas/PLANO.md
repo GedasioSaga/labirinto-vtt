@@ -3209,6 +3209,24 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     um caso em `roboDoMapa.test.ts` com a grade de ferro (o robô do J escolhe a casa colada no objeto).
   - (c) A jornada só de cliques do Passo de Tração pelo editor e na luta; (d) o arrasto do mestre na batalha DBT
     (`useBatalhaDBTStore.somarCaminho`, com o autor). Não feitos nesta etapa (trilha LAB). Dono: `programador-frontend`.
+- **Na L7h (04/12, bloco 15, trilha LAB): EM PARTE** (marca escrita na W1c-d, com os vermelhos do retorno da etapa).
+  (a) FEITO `2fe1889e7`: `casasDeMetal?` na `MesaDaBatalha` e no `ContextoDoGolpe`, o mapa da aventura liga no piso de
+  quem usa (`stores/mesaDaAventura.ts`), `motivoDoMetal` aceita a casa a até 1 de um objeto Metálico e o
+  `MOTIVO_SEM_METAL` diz "ou um objeto Metálico"; teste `batalhaFabrica.kitMagnetico.test.ts` 'L7h' visto vermelho duas
+  vezes ("expected 'Não há metal ali: escolha uma casa co…' to contain 'ou um objeto Metálico'", depois "expected false to
+  be true"). (d) FEITO `b4874b06b`: `stores/batalha/arrastoDoMestre.ts` (saiu do `PixiCanvas.tsx`); na DBT a ficha da luta
+  soma por `useBatalhaDBTStore.somarCaminho(..., { tipo: 'mestre' })`; teste visto vermelho com o ramo DBT desligado
+  ("expected [ undefined, undefined, undefined ] to deeply equal [ 2, 3, undefined ]"). (c) FEITO `50097ba47`: jornada
+  `e2e/lab-l7h-passo-de-tracao-no-metal.spec.ts` (o mestre marca "Há metal ali?" no editor e liga "Metálico" na grade
+  de ferro; a Bia pela LAN de mentira: a casa longe é recusada, a colada passa); vermelhos: o alerta "Escolha ao menos
+  um alvo" (bug real: o salto para casa vazia pedia alvo; `semAlvo` em `components/batalha/dadosDoMenu.ts`, decisão do
+  Claude: mover quem usa até a casa não pede alvo) e "Expected 'tok-yume:5,5' Received 'tok-yume:2,4'" com
+  `casasDeMetal` desligado; depois 2 passed com a `lab-l7f`. (b) EM PARTE: a linha `casasDeMetal` de
+  `COBERTURA_DA_MESA` e a grade de ferro do treino (`comMapa.metal`, `LutaGravada.metal`) no `2fe1889e7`; falta o robô
+  escolher a casa colada no metal, trilha Balanceador, plano do balanceador "Ficou da L7h (b)"; o caso (24) de
+  `lib/treino/roboDoMapa.test.ts` está no disco, sem commit, visto vermelho ("expected null to deeply equal { col: 5,
+  row: 4 }"). Não verificado: o app Tauri real (linha 20); o `tsc` da L7h não rodou na etapa (RAM e outros tsc vivos);
+  o da W1c-d, depois, deu exit 0 no client e no Worker com o código da L7h já no HEAD.
 
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
