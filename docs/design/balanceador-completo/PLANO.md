@@ -1905,9 +1905,23 @@ da fila do laboratório, com o recorte abaixo.
   `lib/nuvem/pureza.test.ts`, vista vermelha antes com o import de antes ("src/lib/acervoDeItens.ts: importa o pacote
   @tauri-apps/plugin-fs, fora de PACOTES_PERMITIDOS"); o arquivo inteiro "5 passed", o bundle do Worker incluído. (c) O deploy do Worker
   (`fichaDaLuta`, versão 14 e agora a conta de quem pôs) com a próxima versão, quando o dono pedir. (d) O motivo dos
-  requisitos na reação do duelo: espera a trilha LAB criar `motivoDoReagir(sceneKey, autor, pedido)` em
-  `stores/batalha/golpe.ts` (o recorte da "Ficou da W1" (d), sem mudança; `rg motivoDoReagir client/src` dá 0 hoje);
-  depois esta trilha troca o espelho de `textoDaReacaoRecusada` pela leitura dele, com 1 caso de duelo visto vermelho.
+  requisitos na reação do duelo: **a parte LAB FEITA na W1c-d (04/12, `2c8a61be4`; a linha `motivoDoReagir: MOTOR` de
+  `COBERTURA_DAS_ACOES_DA_LOJA` entrou pelo commit `3266a9618` desta trilha, que levou a linha do disco junto).
+  ESTA TRILHA JÁ PODE LER.** A assinatura, em `BatalhaState` (`stores/batalha/tipos.ts`) e na loja:
+  `motivoDoReagir: (sceneKey: string, autor: AutorDaAcao, pedido: PedidoDeReacao) => string | null`; no duelo,
+  `loja.getState().motivoDoReagir(CENA_DO_DUELO, autor, refeito.pedido)`, como o `motivoDoAgir` do caso 'agir' do
+  `jogarNaLoja`. Ela só lê e passa pela MESMA porta do host (`portaDaReacaoComTecnica`, que o `reagirComTecnicaNaCena`
+  confere antes de gravar): o rebate de perto, a ficha sem personagem, `motivoDaReacaoComTecnica` com
+  `requisitos: motivoDoPortao(portaoDaReacao(…))` (o portão "na reação", com a mesa da loja: posições e aliados), o
+  "Não pode reagir", o "Não pode usar técnica" e, fora do 'rolar', a saída tirada ("Não pode desviar agora",
+  `motivoDaSaidaTiradaNaReacao`). Antes disso: 'A batalha não está ligada nesta cena', o modificador fora do teto, a
+  ficha fora da ordem na reação livre e 'Esse golpe já foi resolvido' (a frase do `TEXTO_DO_GOLPE_RESOLVIDO` do duelo).
+  `null` = a regra deixa (a recusa que sobra é da mesa ao gravar: custo, gastos dos requisitos, item, dano), e também no
+  d20, no Passar e no "sem dano" depois do golpe achado (o mesmo `null` do espelho de hoje). Teste
+  `stores/batalhaFabrica.w1cMotivoDoReagir.test.ts` (o Passo de Valsa com o requisito de selo "Mirando"), visto
+  vermelho com o `golpe.ts` do HEAD de antes: "TypeError: loja.getState(...).motivoDoReagir is not a function" nos 2
+  casos; depois 2 passed. **Falta (d), desta trilha:** trocar o espelho de `textoDaReacaoRecusada` (`lib/treino/duelo.ts`)
+  pela leitura dele, com 1 caso de duelo de técnica de reação com requisito que falta, visto vermelho.
   (e) Não visto: o erguido no mapa da aventura (print, L6h (e) do laboratório, trilha LAB) e a reação do erguido pela
   fumaça (só o teste a confere). E a jornada só de cliques no site (`lobby-site`, a `ArenaDaLuta`/`LutaNaArena`, com o
   Worker local): a Ana encanta a Rosa da Bia e, na vez da Rosa, o "Passar" e as técnicas aparecem na tela da Ana e não
