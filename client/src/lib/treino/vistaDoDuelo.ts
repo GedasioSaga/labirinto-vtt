@@ -3,7 +3,8 @@ import type { TurnosDaCena } from '../batalha/turnos'
 import { vistaParaJogador, type EstadoParaJogador } from '../batalha/vistaDoJogador'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { dueloParaOFio, type DueloGravado, type DueloNoFio } from './duelo'
-import { criarMesaEmMemoria, LADOS_DO_TREINO, type LadoDoTreino } from './mesaEmMemoria'
+import { vagaQueComanda, type TurnosDoLado } from './fimDaLuta'
+import { criarMesaEmMemoria, LADOS_DO_TREINO, type LadoDoTreino, type VagaDaLuta } from './mesaEmMemoria'
 
 /**
  * A VISTA DE CADA LADO NO FIO DO DUELO (fatia M2 da Arena no site): o recorte
@@ -85,9 +86,18 @@ export function efeitosDoLado(efeitos: readonly EfeitoDaBatalha[], meusTokens: R
   })
 }
 
+/**
+ * As fichas que o lado vê como dele: as que entraram por ele e, W1b (decisão 17 do balanceador), o encantado ou o erguido
+ * que uma ficha dele comanda agora (`vagaQueComanda`, a mesma regra do `podeJogar`): a vez e a reação dele são deste lado.
+ * O dono de sempre segue vendo a ficha como dele, mas a vez não é dele (`comandadaPeloMestre` na vista).
+ */
+function vagasDoLado(vagas: readonly VagaDaLuta<LadoDoTreino>[], turnos: TurnosDoLado, lado: LadoDoTreino): VagaDaLuta<LadoDoTreino>[] {
+  return vagas.filter((vaga) => vaga.lado === lado || vagaQueComanda(vagas, turnos, vaga).lado === lado)
+}
+
 /** O fio de sempre recortado para um lado: nada do que, na vista, só o outro lado vê. As fichas vão inteiras (a ficha é pública no duelo). */
 function fioDoLado(fio: DueloNoFio, lado: LadoDoTreino): DueloNoFio {
-  const doLado = fio.lutadores.vagas.filter((vaga) => vaga.lado === lado)
+  const doLado = vagasDoLado(fio.lutadores.vagas, fio.turnos, lado)
   const meusTokens = new Set(doLado.map((vaga) => vaga.tokenId))
   const minhasFichas = new Set(doLado.map((vaga) => vaga.personagemId))
   return {
@@ -101,7 +111,7 @@ function fioDoLado(fio: DueloNoFio, lado: LadoDoTreino): DueloNoFio {
 function vistaDoLado(duelo: DueloGravado, lado: LadoDoTreino, sistema: SistemaDeRpg | null, fio: DueloNoFio): EstadoParaJogador {
   // A mesma mesa da jogada (`aplicarJogada`): os tokens com o nome da cópia e as duas equipes dos lados.
   const mesa = criarMesaEmMemoria(sistema, duelo.lutadores)
-  const doLado = duelo.lutadores.vagas.filter((vaga) => vaga.lado === lado)
+  const doLado = vagasDoLado(duelo.lutadores.vagas, duelo.cena.turnos, lado)
   const vista = vistaParaJogador(duelo.cena, {
     playerId: duelo.jogadores[lado].contaId,
     meusTokens: new Set(doLado.map((vaga) => vaga.tokenId)),

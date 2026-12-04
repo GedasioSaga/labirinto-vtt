@@ -13,6 +13,8 @@ import { comAs, encantar, rosa, SISTEMA_DO_LABORATORIO, yume, yumeEncantadora } 
 import type { Personagem } from '../personagem'
 import { aplicarJogada, criarDuelo, type DueloGravado, type JogadaDoDuelo, type MotorDoDuelo, type ResultadoDaJogada } from './duelo'
 import { aplicarJogadaNaLuta, criarLuta, type EstadoDaLuta, type ResultadoNaLuta } from './luta'
+import { lutaParaTodos } from './vistaDaLuta'
+import { dueloParaOLado } from './vistaDoDuelo'
 
 const CONTA_A = 'conta_ana'
 const CONTA_B = 'conta_bia'
@@ -171,5 +173,20 @@ describe('W1b (a): a vez e a reação do encantado são da conta de quem o encan
       if (esperaABia(luta) === undefined) expect(cartaDaVez(luta.cena.turnos)?.tokenId).not.toBe(rosaTok)
     }
     expect(luta.cena.turnos.rodada).toBeGreaterThan(rodada)
+  })
+})
+
+describe('W1b (a): a tela do site dá a vez do encantado a quem o encantou', () => {
+  it('duelo do site: na vez da Rosa encantada, a vista da Ana diz "sua vez" e a da Bia não', () => {
+    const inicio = dueloDaAnaEDaBia()
+    const duelo = passarAte(noDuelo, rosaEncantada(noDuelo, inicio), tokenDe(inicio, rosa.ficha))
+    expect([dueloParaOLado(duelo, 'a', SISTEMA_DO_LABORATORIO).vista.minhaVez, dueloParaOLado(duelo, 'b', SISTEMA_DO_LABORATORIO).vista.minhaVez]).toEqual([true, false])
+  })
+
+  it('luta v4: na vez da Rosa encantada, a vista da conta da Ana diz "sua vez" e a da Bia não', () => {
+    const inicio = lutaDaAnaEDaBia()
+    const luta = passarAte(naLuta, rosaEncantada(naLuta, inicio), tokenDe(inicio, rosa.ficha))
+    const todas = lutaParaTodos(luta, SISTEMA_DO_LABORATORIO)
+    expect([todas.get(CONTA_A)?.vista.minhaVez, todas.get(CONTA_B)?.vista.minhaVez]).toEqual([true, false])
   })
 })

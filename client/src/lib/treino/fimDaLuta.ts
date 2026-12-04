@@ -2,7 +2,7 @@ import { quemEncantou } from '../batalha/condicoes'
 import { quemDaOLadoNaBatalha, quemLutaPeloDono, type QuemLutaNosTurnos } from '../batalha/equipes'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
-import type { LadoDaLuta, LadoDoTreino, LutadoresDaLuta, MesaDaLuta } from './mesaEmMemoria'
+import type { LadoDaLuta, LadoDoTreino, LutadoresDaLuta, MesaDaLuta, VagaDaLuta } from './mesaEmMemoria'
 
 /**
  * O FIM DA LUTA DE TREINO (LOBBY v2, fatia T2 de
@@ -81,6 +81,16 @@ export function vagaQueComanda<V extends { personagemId: string; tokenId: string
   if (quemEncantou(turnos.selos, vaga.tokenId) === null) return vaga
   const porQuem = quemDaOLadoNaBatalha(vaga.personagemId, quemLutaPeloDono({ ...turnos, cartas: vagas }))
   return vagas.find((outra) => outra.personagemId === porQuem) ?? vaga
+}
+
+/**
+ * W1b (decisões 17 e 19 do balanceador): a conta que joga a vaga agora na luta v4: a da vaga de quem a encantou ou ergueu
+ * (`vagaQueComanda`), enquanto essa vaga ainda luta; senão a dela. Quem pôs e saiu da luta não leva a ficha junto: ela
+ * volta à conta de sempre, para a vez dela não ficar parada sem ninguém que a jogue. A jogada, o robô e a vista leem daqui.
+ */
+export function contaQueComanda(vagas: readonly VagaDaLuta[], turnos: TurnosDoLado, vaga: VagaDaLuta): string | undefined {
+  const dona = vagaQueComanda(vagas, turnos, vaga)
+  return dona.fora === true ? vaga.contaId : dona.contaId
 }
 
 /**

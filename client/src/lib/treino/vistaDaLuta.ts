@@ -7,6 +7,7 @@ import { vistaParaJogador, type ContextoDoJogador, type EstadoParaJogador } from
 import { projetarParaJogador } from '../nuvem/projecao'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { linhaQueOArbitroDesfaz } from './arbitroDaLuta'
+import { contaQueComanda } from './fimDaLuta'
 import { participanteDaConta, type EstadoDaLuta, type FimDaLutaV4, type MarcoDaLuta, type ModoDaLuta, type ParticipanteDaLuta } from './luta'
 import { criarMesaEmMemoria, type CasaDoTreino, type LutadoresDaLuta, type VagaDaLuta } from './mesaEmMemoria'
 import { efeitosDoLado, turnosDoLado } from './vistaDoDuelo'
@@ -137,7 +138,9 @@ function recorteDaConta(luta: EstadoDaLuta, contaId: string, olhar: OlharNaLuta)
   return {
     contaId,
     olhar,
-    minhas: vagas.filter((vaga) => vaga.contaId === contaId),
+    // W1b (decisão 17 do balanceador): também o encantado ou o erguido que uma ficha da conta comanda agora; o dono de
+    // sempre segue vendo a ficha como dele, mas a vez não é dele (`comandadaPeloMestre` na vista).
+    minhas: vagas.filter((vaga) => vaga.contaId === contaId || contaQueComanda(vagas, luta.cena.turnos, vaga) === contaId),
     aliadas: vagas.filter((vaga) => lado !== null && vaga.lado === lado && vaga.contaId !== contaId),
     desfazivel: null,
   }

@@ -8,7 +8,7 @@ import { cartaDaVez, combatentesIniciais, type AutorDaAcao } from '../batalha/tu
 import { projetarParaTreino } from '../nuvem/projecao'
 import type { Personagem } from '../personagem'
 import { aplicarSangramentos, fimDaMesaDaJogada, jogarNaMesa, marcaRoladaFora, marcaSemCusto, VOLTA_DO_AUSENTE_MS, type JogadaDoDuelo, type MotivoDaRecusa, type MotorDoDuelo, type QuemJoga, type RegraDoAndar } from './duelo'
-import { vagaQueComanda, type FimDaLuta, type TurnosDoLado } from './fimDaLuta'
+import { contaQueComanda, type FimDaLuta } from './fimDaLuta'
 import { fichaDoJuiz, juizNaoReage, type AjustesDoJuiz } from './juiz'
 import { AUTOR_DO_ROBO, type GolpesDaVez } from './lutaAutomatica'
 import {
@@ -493,16 +493,6 @@ function jogarPeloRobo(luta: EstadoDaLuta, motor: MotorDoDuelo): EstadoDaLuta {
 /** A vaga ainda luta (está na ordem)? */
 function aindaLuta(vaga: VagaDaLuta): boolean {
   return vaga.fora !== true
-}
-
-/**
- * W1b (decisão 17 do balanceador): a conta que joga a vaga agora: a da vaga de quem a encantou ou ergueu
- * (`vagaQueComanda`), enquanto essa vaga ainda luta; senão a dela. Quem pôs e saiu da luta não leva a ficha junto: ela
- * volta à conta de sempre, para a vez dela não ficar parada sem ninguém que a jogue (decisão 19).
- */
-function contaQueComanda(vagas: readonly VagaDaLuta[], turnos: TurnosDoLado, vaga: VagaDaLuta): string | undefined {
-  const dona = vagaQueComanda(vagas, turnos, vaga)
-  return aindaLuta(dona) ? dona.contaId : vaga.contaId
 }
 
 /** A conta ainda tem ficha na luta? */
