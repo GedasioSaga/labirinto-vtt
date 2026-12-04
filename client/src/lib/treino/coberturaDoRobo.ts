@@ -975,8 +975,9 @@ export const COBERTURA_DO_PERTO = {
  * inimigos derrubados, depois mais dano que conta; `saltosQueRendem` em roboDoTerreno.ts); rende igual, vai sem eles. Os
  * casos: lib/treino/roboDoMapa.test.ts (12b) (rende igual, sem `saltos`) e (19) (o salto no que cai).
  * L8f ("Ficou da L8e" (d) do laboratório): o item que salta com `escolhe` é a mesma peça e a mesma linha (o inventário a lê
- * das peças do item): a Esperta manda os mesmos `saltos` no pedido `item` (`pedidoComOsSaltos`). O caso: (22). O 1º alvo
- * do item ainda não é escolhido pelos saltos (`temSalto` lê só as técnicas; B10e (c) do balanceador).
+ * das peças do item): a Esperta manda os mesmos `saltos` no pedido `item` (`pedidoComOsSaltos`). O caso: (22). B10g ("Ficou
+ * da B10f" (h)): o 1º alvo do item também é escolhido pelos saltos (`temSalto` lê os itens); o caso:
+ * `roboDoMapa.itemQueSalta.test.ts`.
  */
 export const COBERTURA_DO_SALTO = {
   salta: NO_MAPA,

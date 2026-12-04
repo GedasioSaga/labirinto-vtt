@@ -1981,9 +1981,13 @@ function armadilhaDaVez(vez: VezDoRobo): PedidoDeAcao[] {
   return []
 }
 
-/** B10 (L8a): a ficha tem técnica com o 2º golpe que salta (sem ela, a escolha do alvo pelos saltos nem roda). */
+/**
+ * B10 (L8a): a ficha tem técnica com o 2º golpe que salta (sem ela, a escolha do alvo pelos saltos nem roda). B10g ("Ficou da
+ * B10f" (h)): ou o item que salta (`vez.itens`, com `consumiveis`): o golpe dele já entra em `golpesNoAlvo` (`tecnicasDeGolpe`).
+ */
 function temSalto(vez: VezDoRobo): boolean {
-  return vez.mapa !== null && vez.menus.some((menu) => menu.tecnicas.some((tecnica) => pecasDoCartao(tecnica.cartao)?.dano?.segundoGolpe?.salta !== undefined))
+  const salta = (tecnica: TecnicaNoMenu): boolean => pecasDoCartao(tecnica.cartao)?.dano?.segundoGolpe?.salta !== undefined
+  return vez.mapa !== null && (vez.menus.some((menu) => menu.tecnicas.some(salta)) || vez.itens.some((item) => salta(item.tecnica)))
 }
 
 /**
