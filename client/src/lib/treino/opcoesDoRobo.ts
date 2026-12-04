@@ -120,7 +120,12 @@ export const NOMES_DAS_ESTRATEGIAS: Readonly<Record<EstrategiaDoRobo, string>> =
 /** B9: o seletor, na ordem da tela, com a frase de cada estratégia. */
 export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRobo; readonly frase: string }[] = [
   { estrategia: 'simples', frase: 'bate no mais ferido com o golpe de mais dano, e o apoio só na rodada ímpar' },
-  { estrategia: 'esperta', frase: 'derruba primeiro quem cai com um golpe, conta o que o alvo anula e resiste, apoia em qualquer rodada, tira os reforços do inimigo, guarda o SP do golpe que derruba, lê o que a técnica faz pelas peças, devolve SP e Escudo a quem falta e prepara o golpe que vale o dobro' },
+  // B10h ("Fica para a publicação" (2) e "Ficou da B10f" (d)): a frase cita tudo o que a Esperta faz além da Simples.
+  {
+    estrategia: 'esperta',
+    frase:
+      'derruba primeiro quem cai com um golpe (o de vários alvos pelo que tira do principal), conta o que o alvo anula e resiste, o "Só se" de cada alvo e o Escudo como a luta o guarda, apoia em qualquer rodada, tira os reforços do inimigo, guarda o SP do golpe que derruba, lê o que a técnica faz pelas peças, devolve SP e Escudo a quem falta, prepara o golpe que vale o dobro (também com o apoio em si que gasta SP), troca e desfaz a forma pelo que dá mais, gasta o acumulador na hora só no abate, escolhe a resposta da tabela à mão de mais dano e, com o mapa, faz a troca de lugar, o Resgate, a Muralha e a armadilha e escolhe o alvo pelos saltos, na ordem das cartas',
+  },
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
