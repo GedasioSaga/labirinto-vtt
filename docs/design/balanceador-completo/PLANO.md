@@ -1728,6 +1728,46 @@ ms com mapa).
   laboratório), só o comentário cita o caso; (5) o guarda `lutaAutomatica.igual` não deve mudar (nenhuma ficha dele tem
   item com salto): conferir. Dono: `programador-frontend`, trilha Balanceador, etapa B10g, linha 20c (h) da fila.
 
+#### B10g-1, (a), (h) e (b) do "Ficou da B10f": FEITA (04/12, bloco 15; não publicada, sem deploy do Worker; `d1bdb2cd2`, `27cfdacf1`, `804500d2f`)
+
+- **(a) As balas como preço no robô: FEITO (`d1bdb2cd2`).** `balaDaTecnica` (`robo.ts`): na técnica cuja fórmula diz "Dano
+  da Bala" (a peça, senão o campo Dano, como o host), com `consumiveis` e arma de bala, vai a bala de mais dano lido na
+  técnica (`melhorBalaPor`, a mesma escolha do `melhorBala`, em `roboDosItens.ts`); nenhuma passa o sem bala (a munição do
+  pente tem `dano: ''` e lê 0 no "Dano da Bala"), então só a resposta de preço em balas pede uma, e vai a que mais tem
+  (`balaQueMaisTem`). O pedido leva o `balaId` (`pedidoDaTecnica`), o dano é lido com a bala (`golpeNosLutadores`,
+  `danoNoAlvo`), e `respostasDoGolpe` conta as balas dela no `tem` (`balasParaAResposta`; sem bala, 0) nas duas estratégias.
+  Decisão do Claude 19 (04/12): sem resposta de balas, o empate fica sem bala (não gasta munição por nada). Caso
+  `roboDaL10.test.ts` B10g (a Rajada do Vincent, "Dano da Bala + 200", com 2 e com 6 no pente da Rosa): vermelho antes,
+  `expected [ [ undefined, undefined, undefined ], … ] to deeply equal [ [ 'Um tiro', 'municao:item_bala-de-prata', 1 ],
+  [ 'Três tiros', 'municao:item_bala-de-prata', 3 ] ]` (o host recusava os "Três tiros" sem bala e a Rajada nunca saía);
+  verde depois. Linha: `COBERTURA_DA_RESPOSTA.custo` (SEMPRE), o comentário cita o caso. Prova: `rg -c balas
+  client/src/lib/treino/robo.ts` = 7. Guarda `lutaAutomatica.igual` "4 passed", nenhum hash mudou.
+- **(h) O 1º alvo do item que salta: FEITO (`27cfdacf1`).** `temSalto` olha também `vez.itens`; o golpe do item já entra em
+  `golpesNoAlvo` (`tecnicasDeGolpe`). Caso em arquivo próprio, `roboDoMapa.itemQueSalta.test.ts` (decisão do Claude: o
+  `roboDoMapa.test.ts` estava com o caso (24) da trilha LAB sem commit havia mais de 20 min), no molde do (17) e do (22): só
+  com a Pedra Guiada, a Esperta joga o item no Um (40 + 20 do salto), não no Isolado mais ferido (40). Vermelho antes:
+  `AssertionError: expected [ 'treino_tok_b2', 'treino_tok_b3' ] to include 'treino_tok_b1'`. Linha:
+  `COBERTURA_DO_SALTO.escolhe`, o comentário cita o caso. Guarda verde, sem hash mudado; os casos (17), (19), (20), (22) e
+  (23) do `roboDoMapa.test.ts` seguem verdes. Fica uma linha de comentário velha no (22) ("`temSalto` lê só as técnicas"):
+  quem editar o `roboDoMapa.test.ts` depois do commit da trilha LAB troca por "o abate vem antes do salto" (dono trilha
+  Balanceador, etapa B10g-2).
+- **(b) A jornada só de cliques: FEITA (`804500d2f`).** `e2e/b10g-o-que-ficou-de-fora-e-a-simples.spec.ts` (Livros › One
+  Piece › Comparar e balancear, Simples): a Rosa Guiada (o salto que "quem usa escolhe") e a Gram do Siegfried (a tabela à
+  mão) fora do "O robô ainda não faz", e o Pacto Caro da Lyra (Forte +40 HP com 35 de vida) em "Técnicas mais usadas" (a
+  Simples manda o Fraco). Achado da jornada: o inventário não lia a tabela à mão, e a linha `respostaDaTabela` nunca chegava à
+  tela; `coberturasDaTabela` (`inventarioDaLuta.ts`) passou a ler. Vermelha por mutação, as duas vezes com a jornada: (1) as
+  linhas `escolhe` e `respostaDaTabela.soma` como `pula` e a Simples com as respostas padrão: "MUTACAO B10g escolhe /
+  Ricochete Guiado (Rosa Guiada)" no "O robô ainda não faz" e "Nunca usadas / Lyra: não usou 1 técnica: Pacto Caro"; (2)
+  depois do conserto do inventário, só a tabela como `pula`: "MUTACAO B10g tabela / Gram: Alvorada (Siegfried)". Verde: "1
+  passed (13.8s)" (Vite 1471 sem HMR, Edge). Print `provas/B10g-01-o-que-ficou-de-fora-e-a-simples-1280.png`. A Arena do
+  mestre e o treino do site usam a mesma Simples (`jogadaDoRobo`); a jornada no site fica com a da W1c (e), fila 20d.
+- Conferido depois do último conserto: tsc do client só com erros de arquivo de outra trilha (`lib/condicoes/diag-l10f.test.ts`,
+  sem rastreio; antes, `player/PlayerInventory.tsx`, já consertado pela trilha Itens), tsc do Worker e do e2e exit 0.
+- **Segue na B10g-2 (linha 20c da fila, mesma trilha):** os itens (c), (d), (e), (f) e (g) do "Ficou da B10f", não
+  começados nesta etapa (a etapa era a 1ª metade). Achado para a trilha LAB (fila 20c, recorte, prioridade baixa): o
+  "Dano da Bala" da técnica lê 0 com a munição do pente (`BalaDaArma.dano` = `''`), enquanto o Atacar lê a regra da vaga
+  ("+Percepção / 2" da Prata); conferir se a técnica deve ler a mesma regra.
+
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
 O `node fumaca.mjs duelo` vermelho da F2 (laboratório, §6 L11, "FEITA na F2" (4)). Só o roteiro da fumaça mudou
