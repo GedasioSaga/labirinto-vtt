@@ -496,9 +496,10 @@ export const COBERTURA_DO_CRITICO_DA_MARCA = {
  * manda a 1ª resposta que cabe (`respostasQueCabem`; antes a 1ª que não cabia era recusada e o robô passava ao próximo
  * golpe), então o preço vale nas duas. O `dano` da resposta (o "+N" em cada alvo): a Esperta o soma no peso do golpe
  * (`golpeNosLutadores`, como o host em `lancarGolpe`); a Simples pesa pelo dano cru. Os casos: `lib/treino/roboDaL10.test.ts`
- * (o Pacto Variável da Lyra; "Ficou da L10" (e1) e (e2)). Falta o `custo` em BALAS (L10e): o robô não manda a bala na técnica
- * que atira com "Dano da Bala" nem conta as balas no preço, então a Esperta pode pedir a resposta de balas que o host recusa
- * ("Balas insuficientes"). Dono B10g, no plano do balanceador ("Ficou da B10f" (a)).
+ * (o Pacto Variável da Lyra; "Ficou da L10" (e1) e (e2)). O `custo` em BALAS (L10e), B10g ("Ficou da B10f" (a)): a técnica que
+ * atira com "Dano da Bala" leva a bala no pedido (`balaDaTecnica` em robo.ts, com `consumiveis`) e as duas estratégias contam
+ * as balas dela no preço (`respostasDoGolpe`, a mesma conta do host); sem bala, 0, e a resposta de balas fica de fora (nunca
+ * a que o host recusa). Caso: `roboDaL10.test.ts` B10g (a Rajada do Vincent com 2 e com 6 no pente da Rosa).
  */
 export const COBERTURA_DA_RESPOSTA = {
   custo: SEMPRE,

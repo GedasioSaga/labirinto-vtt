@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
+import { BALA_DA_PRATA, VAGA_DA_ROSA, vincentArmado } from '../batalha/fichasDaFatiaE.testkit'
 import { criticoDaReacao } from '../batalha/condicoes'
 import { chaveDaPerguntaDaPeca } from '../batalha/mecanica/leitura'
 import type { PecaPergunta } from '../batalha/mecanica/pecas'
@@ -208,5 +209,45 @@ describe('B10f ("Ficou da B10e" (b)): a técnica da tabela à mão com a Pergunt
 
   it('(b2) com a Ignição ligada o fogo é vetado: a Esperta manda Não e o golpe sai (o host não o recusa)', () => {
     expect(fogoEDano(lutaDoSiegfried(ESPERTA, [IGNICAO]))).toEqual(['nao', DANO_DA_GRAM])
+  })
+})
+
+/**
+ * B10g ("Ficou da B10f" (a), a (h) da B10e; laboratório L10e, `b5460d691`): a Rajada do Vincent atira com a bala da Rosa
+ * ("Dano da Bala + 200") e pergunta "Um tiro" ou "Três tiros (+2 balas)", como em `stores/batalhaFabrica.l10eBalas.test.ts`.
+ */
+const RAJADA: PecaPergunta = {
+  tipo: 'pergunta',
+  npc: 'primeira',
+  perguntas: [{ texto: 'Quantos tiros?', respostas: [{ nome: 'Um tiro', dano: 0, perfuracao: 0 }, { nome: 'Três tiros', dano: 60, perfuracao: 0, custo: { recurso: 'balas', valor: 2 } }] }],
+}
+
+/** A resposta e a bala do 1º pedido da Rajada que o host aceitou, e o pente da Rosa logo depois, com `noPente` balas (sem pilha fora). */
+function tiroDaRajada(noPente: number): [string | number | undefined, string | undefined, number | undefined] {
+  const armado = vincentArmado(noPente, 0)
+  const rajada = tecnica('Rajada', armado, (golpe) => ({ ...golpe, acao: 'simples', custos: [], teste: { tipo: 'naoErra' }, ...(golpe.dano === undefined ? {} : { dano: { ...golpe.dano, base: { formula: 'Dano da Bala + 200' } } }), pecas: [RAJADA] }))
+  // Só a Rajada no menu: o Desenhar o alvo do Vincent também diz "Dano da Bala".
+  const vincent: Personagem = { ...armado, abas: { ...armado.abas, habilidades: [rajada] } }
+  const escolhas: EscolhaDaVaga[] = [
+    { ficha: vincent, lado: 'a' },
+    { ficha: lutador('Alvo', 900), lado: 'b' },
+  ]
+  const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: ESPERTA })
+  for (let passos = 0; passos < PASSOS_MAX && luta.resumo() === null; passos++) {
+    const passo = luta.passo()
+    if (passo === null) break
+    if (passo.tipo !== 'agir' || passo.pedido.tipo !== 'habilidade' || passo.pedido.cartaoId !== rajada.id) continue
+    const pente = luta.mesa().personagens().find((personagem) => personagem.nome.startsWith('Vincent'))?.mochila?.find((vaga) => vaga.id === VAGA_DA_ROSA)?.pente?.n
+    return [passo.pedido.respostas?.[CHAVE], passo.pedido.balaId, pente]
+  }
+  return [undefined, undefined, undefined]
+}
+
+describe('B10g ("Ficou da B10f" (a)): as balas como preço da resposta no robô', () => {
+  it('a Esperta manda a bala na Rajada; com 2 no pente, "Um tiro" (o pente desce 1); com 6, "Três tiros" (desce 3)', () => {
+    expect([tiroDaRajada(2), tiroDaRajada(6)]).toEqual([
+      ['Um tiro', BALA_DA_PRATA, 1],
+      ['Três tiros', BALA_DA_PRATA, 3],
+    ])
   })
 })

@@ -2,7 +2,7 @@ import { motivoDaTecnica, tecnicasNoMenu, type AcoesDaVez, type TecnicaNoMenu } 
 import type { BonusDaBatalha, CombateDoPersonagem, PedidoDeAcao, PedidoDeAlvo } from '../batalha/combate'
 import { danoSugeridoDoAtaque } from '../batalha/golpe'
 import { cartaoDoItem, fichaComOItem, vagasDeUsarNaBatalha, type VagaComEfeito } from '../batalha/itemNaBatalha'
-import { motivoSemMunicao, type ArmaDaFicha } from '../batalha/leituraDaFicha'
+import { motivoSemMunicao, type ArmaDaFicha, type BalaDaArma } from '../batalha/leituraDaFicha'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { chavesDoDono, imbuirLigado, ligadasDoDono, respostasPadrao, type ElementoAMao } from '../batalha/mecanicasAMao'
 import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
@@ -85,10 +85,18 @@ export interface BalaDoRobo {
  * passa o tiro sem escolha (`semBala`, o de antes). Empate fica o de antes: não gasta bala especial por nada.
  */
 export function melhorBala(personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha, semBala: number | null): BalaDoRobo | null {
+  return melhorBalaPor(arma, semBala, (bala) => danoSugeridoDoAtaque(personagem, sistema, arma, bala))
+}
+
+/**
+ * A mesma escolha de `melhorBala` com o dano lido por `danoCom` (`null` = a conta não lê com essa bala). B10g ("Ficou da
+ * B10f" (a)): a técnica que diz "Dano da Bala" lê o dano dela com cada bala, e o Atacar, o tiro.
+ */
+export function melhorBalaPor(arma: ArmaDaFicha, semBala: number | null, danoCom: (bala: BalaDaArma) => number | null): BalaDoRobo | null {
   let melhor: BalaDoRobo | null = null
   for (const bala of arma.balas) {
     if (motivoSemMunicao(bala) !== null) continue
-    const dano = danoSugeridoDoAtaque(personagem, sistema, arma, bala)
+    const dano = danoCom(bala)
     if (dano === null) continue
     const piso = melhor?.dano ?? semBala ?? Number.NEGATIVE_INFINITY
     if (dano > piso) melhor = { balaId: bala.id, dano }
