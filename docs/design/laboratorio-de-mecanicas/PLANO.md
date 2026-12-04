@@ -4573,7 +4573,10 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
     no HEAD.
     (5) Nenhum PNG de prova foi reescrito (sem jornada). (6) `git status` no fim: nada do bloco 15 sem commit; sobram
     `protocol.ts`, `ordem.ts` (só fim de linha) e os dois PNG alheios. (7) Não sobrou pasta `client/node_modules/.vite-<porta>`
-    (só a `.vite-temp` do vite); a 1468 não chegou a subir.
+    (só a `.vite-temp` do vite); a 1468 não chegou a subir. **Regra da máquina, para o auditor:** a suíte já rodava quando o disco passou
+    abaixo de 8 GB (7,99 às 16h58, 7,94 no fim, às 17h10); deixei terminar. E as duas rodadas sozinhas do
+    `hostSession.periodo.desempenho` (15 s cada) saíram com 7,8 GB livres: o meu comando conferia o piso de 7, não o de 8.
+    Erro meu; todos os `tsc` e os outros `vitest` saíram com o piso cumprido (RAM e disco).
 - **R0 (30/11, auditor do bloco 6, achado 5): os 6 vermelhos do `TexturasControls`** tinham dono "a frente de arte", que
   não é etapa nem tem linha na fila. Decisão do Claude: ficam AQUI, na L11, dono `programador-frontend` (conferir se o
   vermelho é do teste velho ou da tela, consertar ou reescrever o teste e, se for de arte, abrir a linha da frente de
