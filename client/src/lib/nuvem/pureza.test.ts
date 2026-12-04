@@ -52,20 +52,31 @@ function pastaDaNuvem(): string {
 }
 
 /**
- * As entradas: todo `.ts` da pasta que não é teste, e a grade da Arena
- * (`lib/arena/grade.ts`), que o treino e o duelo do Worker importam direto:
- * ela tem de continuar pura mesmo se nada da nuvem chegar a ela.
+ * Arquivos de fora de `lib/nuvem` que o Worker importa direto, então têm de
+ * continuar puros mesmo se nada da nuvem chegar a eles: a grade da Arena (o
+ * treino e o duelo) e a conversão da ficha (`lobby/nuvem/src/fichaDaLuta.ts`,
+ * W1c (b): o `ItemDoCatalogo` mora no módulo puro `lib/itens/modelo.ts`, e o
+ * import de volta do `acervoDeItens.ts`, que puxa Tauri, reprova aqui).
  */
+const ENTRADAS_DE_FORA: readonly { caminho: string; nome: string }[] = [
+  { caminho: '../arena/grade.ts', nome: 'A grade da Arena' },
+  { caminho: '../itens/conversao/ficha.ts', nome: 'A conversão da ficha' },
+]
+
+/** As entradas: todo `.ts` da pasta que não é teste, e as `ENTRADAS_DE_FORA`. */
 function entradasDaNuvem(): string[] {
   const pasta = pastaDaNuvem()
   if (!ts.sys.directoryExists(pasta)) throw new Error(`A pasta da nuvem não está em ${pasta}`)
-  const grade = comBarra(ts.sys.resolvePath(`${pasta}/../arena/grade.ts`))
-  if (!ts.sys.fileExists(grade)) throw new Error(`A grade da Arena não está em ${grade}`)
+  const deFora = ENTRADAS_DE_FORA.map(({ caminho, nome }) => {
+    const arquivo = comBarra(ts.sys.resolvePath(`${pasta}/${caminho}`))
+    if (!ts.sys.fileExists(arquivo)) throw new Error(`${nome} não está em ${arquivo}`)
+    return arquivo
+  })
   const daNuvem = ts.sys
     .readDirectory(pasta, ['.ts'], undefined, undefined, 1)
     .map(comBarra)
     .filter((arquivo) => !arquivo.endsWith('.test.ts') && !arquivo.endsWith('.d.ts'))
-  return [...daNuvem, grade]
+  return [...daNuvem, ...deFora]
 }
 
 function relativo(arquivo: string): string {
@@ -214,6 +225,7 @@ describe('pureza do núcleo da nuvem', () => {
     expect(arquivos).toContain('src/lib/personagem.ts')
     expect(arquivos).toContain('src/lib/items.ts')
     expect(arquivos).toContain('src/lib/arena/grade.ts')
+    expect(arquivos).toContain('src/lib/itens/conversao/ficha.ts')
     expect(arquivos.some((arquivo) => arquivo.endsWith('.test.ts'))).toBe(false)
   })
 

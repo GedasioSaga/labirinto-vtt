@@ -9,7 +9,7 @@ import { efeitoDoItemLido, ITEM_SEM_NOME } from './leituraDoItem'
 import { ensureDir, writeTextFileSafely } from './mapFileIO'
 import { converterItensDoAcervo } from './itens/conversao/acervo'
 import { blocosDoItemLidos, confiraLido, tipoDoItemLido } from './itens/leitura'
-import type { BlocosDoItem, ConfiraDoItem, TipoDoItem } from './itens/modelo'
+import type { BlocosDoItem, ItemDoCatalogo, TiroDaMunicao } from './itens/modelo'
 import { ehIdDePasta, pastasDasCategorias, pastasLidas, pastasPorPai, PASTAS_MAX, type PastaDeItens } from './pastasDosItens'
 import { PECAS_DESENHADAS } from '../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type IdDaPecaDesenhada } from '../puzzles/tipos'
@@ -96,75 +96,11 @@ export const CATEGORIAS_MAX = 40
 export { ITEM_SEM_NOME }
 
 /**
- * Um item do acervo, como fica GRAVADO. SISTEMA DE ITENS REFEITO (docs/design/itens-rework/PLANO.md
- * §1.2, E1): ganha o `tipo` e os blocos de regra (`BlocosDoItem`), preenchidos pela conversão na
- * leitura (`lib/itens/conversao/acervo.ts`); os campos antigos (`categoria`, `municoes`, `tiro`,
- * `efeito`) continuam no arquivo até a E7, e as telas de hoje ainda os leem.
+ * O item do acervo (`ItemDoCatalogo`) e o tiro da munição (`TiroDaMunicao`) moram no módulo puro
+ * `lib/itens/modelo.ts` desde a W1c (b) (04/12), para a conversão da ficha, que o Worker também roda,
+ * não puxar o Tauri deste arquivo; a reexportação deixa quem importa daqui como está.
  */
-export interface ItemDoCatalogo extends BlocosDoItem {
-  id: string
-  nome: string
-  /** Referência de mídia (`midia:<id>`); `null` = sem imagem (a vaga mostra as iniciais). */
-  imagem: string | null
-  descricao: string
-  /** Texto livre; a lista do acervo só sugere. Vazio = sem categoria. */
-  categoria: string
-  /** Preço em berries, para a loja; `null` = sem preço. */
-  preco: number | null
-  /** Dar de novo a quem já tem soma na mesma vaga ("Poção ×3"). */
-  empilhavel: boolean
-  /**
-   * MUNIÇÃO (pedido de 16/11/2026: "cada arma pode usar certos de munição"):
-   * os ids dos itens de Munição que a arma de fogo aceita. A batalha mostra
-   * cada uma como bala da arma, com a quantidade da mochila. Ausente = a arma
-   * não declara munição.
-   */
-  municoes?: string[]
-  /**
-   * MUNIÇÃO COMO FONTE ÚNICA (decisão do dono de 25/11/2026): o que a bala faz no tiro, no item e não
-   * no cartão da arma. Ausente = a bala usa o dano da arma (ou o do tipo de bala da ficha, quando há).
-   */
-  tiro?: TiroDaMunicao
-  /**
-   * ITEM QUE ILUMINA (pedido de 18/11/2026): a cor, o alcance em casas, a
-   * força e se crepita como fogo. Vai com a cópia dada (`itemParaDar`): no
-   * chão clareia, na mochila só aceso. Ausente = não ilumina.
-   */
-  luz?: LuzDoItem
-  /**
-   * PASTAS (pedido de 18/11/2026): o id da pasta onde o item mora no Acervo.
-   * Ausente = Sem pasta. Só organiza o Acervo: não vai com a cópia dada.
-   */
-  pasta?: string
-  /**
-   * EFEITO DO ITEM (Fase 7, SISTEMA.md §5.1): as peças da técnica, quanto
-   * gasta e onde vale. Vai com a cópia dada (`itemParaDar`), com a frase.
-   * Ausente = item sem efeito (os de antes da Fase 7 abrem iguais).
-   */
-  efeito?: EfeitoDoItem
-  /**
-   * REQUISITOS (fase A de docs/design/habilidades/REQUISITOS.md §3.2): o que precisa estar certo
-   * para usar o item. Vai com a cópia dada, como o efeito (fase B2). Opaco aqui; quem lê é
-   * `lerRequisitos`. Ausente = sem requisito.
-   */
-  requisitos?: RequisitosNaVaga
-  /** O tipo (PLANO §1.2). Ausente só no item que ainda não passou pela conversão (o app de antes não o grava). */
-  tipo?: TipoDoItem
-  /** Os avisos "Confira" da conversão, com os números lado a lado. O mestre apaga ao conferir. Ausente = nenhum. */
-  confira?: ConfiraDoItem[]
-  /** A categoria de antes ("Fruta", "Tesouro") do item que virou Outros, guardada para não perder. */
-  categoriaAntiga?: string
-}
-
-/**
- * O tiro da munição, como o subcartão "Tipos de bala" o escrevia: `dano` "+15" soma ao da arma, "40"
- * troca, "+Percepção / 2" conta pela ficha de quem atira (`danoDoAtaque`); `efeito` é texto que a
- * batalha mostra e, falando de prata, vira o selo "Cura reduzida" no alvo (25/11/2026; antes "Ferido por prata").
- */
-export interface TiroDaMunicao {
-  dano: string
-  efeito: string
-}
+export type { ItemDoCatalogo, TiroDaMunicao }
 
 /** O teto do dano da bala: uma fórmula curta, como o campo Dano do cartão. */
 const DANO_DA_BALA_MAX = 120

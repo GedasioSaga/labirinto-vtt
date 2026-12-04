@@ -1,6 +1,5 @@
-import type { ItemDoCatalogo } from '../../acervoDeItens'
 import { pecasGuardadas } from '../leitura'
-import type { BalaDoItem, BlocosDoItem, ConfiraDoItem, TipoDoItem, UsoDoItem } from '../modelo'
+import type { BalaDoItem, BlocosDoItem, ConfiraDoItem, ItemDoCatalogo, TipoDoItem, UsoDoItem } from '../modelo'
 import { comConfira, ehNomeDeArremesso, ehNomeQueVolta, normalizado, tipoPelaCategoria } from './comum'
 
 /**

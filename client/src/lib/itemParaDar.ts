@@ -1,6 +1,5 @@
-import type { ItemDoCatalogo } from './acervoDeItens'
 import type { ItemParaDar, MunicaoDaVaga } from './items'
-import type { BlocosDoItem } from './itens/modelo'
+import type { BlocosDoItem, ItemDoCatalogo } from './itens/modelo'
 import { resumoDoEfeitoDoItem } from './batalha/mecanica/resumoDoItem'
 
 /**
