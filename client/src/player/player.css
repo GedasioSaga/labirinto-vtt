@@ -3085,11 +3085,28 @@
   height: 26px;
 }
 
-/* ACERVO DE ITENS: a imagem do item ocupa o quadrado inteiro, sem cortar (a do inventário corta para o palco). */
+/*
+ * INVENTÁRIO NO PAINEL (04/12/2026): o desenho mora numa caixa FIXA no meio do quadrado. Antes a imagem
+ * de 100% de altura media a linha da grade pelo tamanho natural dela (a Bala de Prata, alta, saía por
+ * baixo do quadro); agora toda imagem cabe na mesma caixa, contida e centrada.
+ */
+.pp-comigo__arte {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* ACERVO DE ITENS: a imagem do item, inteira na caixa. `lighten`: o fundo preto que vem pintado na imagem
+   some no fundo do quadrado (o "caixa preta atrás" do print do dono); o resto do desenho fica como é. */
 .pp-comigo__desenho.pp-inv__foto {
   width: 100%;
   height: 100%;
+  min-height: 0;
   object-fit: contain;
+  mix-blend-mode: lighten;
+  -webkit-user-drag: none;
 }
 
 .pp-comigo__qtd {
@@ -3102,7 +3119,10 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--lb-color-parchment, #eceae4);
-  /* Por cima da imagem clara do item o número continua legível. */
+  /* Por cima da imagem clara do item o número continua legível: a plaquinha escura, sempre no canto de cima à direita. */
+  padding: 1px 4px;
+  background: rgba(10, 10, 12, 0.72);
+  border-radius: 4px;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
@@ -3233,6 +3253,180 @@
     .pp-comigo__detalhe {
       transform: none;
     }
+  }
+}
+
+/* O expandir com a tecla I, no fim do cabeçalho: o botão de latão compacto, a tecla e as duas setas. */
+.pp-bloco .pp-comigo__expandir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+}
+
+.pp-comigo__expandir .pp-comigo__tecla {
+  margin: 0;
+}
+
+.pp-comigo__expandir-icone {
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  .pp-bloco .pp-comigo__expandir {
+    min-height: 44px;
+  }
+}
+
+/* Pegar o quadrado arrasta (mouse e dedo): o dedo não rola o painel por cima da grade. */
+.pp-comigo__quadrado {
+  touch-action: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pp-comigo__quadrado {
+    cursor: grab;
+  }
+}
+
+/* O que está sendo arrastado fica apagado no lugar: a cópia está no dedo. */
+.pp-comigo__vaga[data-arrastando] > .pp-comigo__quadrado {
+  opacity: 0.35;
+}
+
+/* A faixa do item escolhido usa os botões da tela grande, mais baixos aqui: o painel é estreito. */
+.pp-comigo__detalhe .pp-inv__passo {
+  gap: 6px;
+}
+
+.pp-comigo__detalhe .pp-inv__acoes,
+.pp-comigo__detalhe .pp-inv__colegas,
+.pp-comigo__detalhe .pp-inv__passo-topo,
+.pp-comigo__detalhe .pp-inv__passo-escolhas {
+  gap: 6px;
+}
+
+.pp-comigo__detalhe .pp-inv__acao {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.pp-comigo__detalhe .pp-inv__campo .pp-input {
+  min-height: 36px;
+}
+
+.pp-comigo__detalhe .pp-inv__passo-topo > .pp-inv__pergunta,
+.pp-comigo__detalhe .pp-inv__passo-escolhas > .pp-inv__pergunta {
+  min-height: 36px;
+}
+
+.pp-comigo__detalhe .pp-inv__motivo {
+  font-size: var(--lb-font-size-sm, 11.5px);
+  max-width: none;
+}
+
+@media (pointer: coarse) {
+  .pp-comigo__detalhe .pp-inv__acao,
+  .pp-comigo__detalhe .pp-inv__campo .pp-input {
+    min-height: 44px;
+  }
+}
+
+/* A linha do que foi pedido ("Equipando…", "Você largou…", "Solte perto da sua ficha."), fora da faixa. */
+.pp-comigo__status {
+  margin: 0;
+  font-size: var(--lb-font-size-md, 13px);
+  line-height: 1.45;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+.pp-comigo__status:empty {
+  display: block;
+  height: 0;
+  margin-top: -6px;
+}
+
+.pp-comigo__status--erro {
+  color: var(--lb-color-ember, #e2645a);
+}
+
+/*
+ * ARRASTAR AO MAPA (04/12/2026): a cópia do item segue o ponteiro (só o transform, posto direto no elemento),
+ * por cima de tudo; as casas onde ele pode cair acendem por cima do mapa e embaixo do painel, e a casa
+ * sob o ponteiro destaca antes de soltar.
+ */
+html.pp-arrastando,
+html.pp-arrastando * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.pp-arrasto {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--lb-color-parchment, #eceae4);
+  background: var(--lb-color-stone-raised, #232328);
+  border: 1px solid var(--lb-color-brass, #e0a44a);
+  border-radius: var(--lb-radius-sm, 6px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.pp-arrasto__desenho {
+  width: 26px;
+  height: 26px;
+}
+
+.pp-arrasto__desenho.pp-inv__foto {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+}
+
+.pp-soltar {
+  position: fixed;
+  z-index: 9;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pp-soltar__casa {
+  position: absolute;
+  box-sizing: border-box;
+  background: rgba(224, 164, 74, 0.14);
+  border: 1px solid rgba(243, 186, 102, 0.55);
+  border-radius: 3px;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+@starting-style {
+  .pp-soltar__casa {
+    opacity: 0;
+  }
+}
+
+/* A casa sob o ponteiro: é ali que o item cai. */
+.pp-soltar__casa[data-alvo] {
+  background: rgba(243, 186, 102, 0.34);
+  border: 2px solid var(--lb-color-brass-bright, #f3ba66);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-soltar__casa {
+    transition: opacity 120ms ease;
   }
 }
 
@@ -7243,6 +7437,16 @@ button.pp-colecao__casa:focus-visible {
 .pp-inv__glifo {
   width: 28px;
   height: 28px;
+}
+
+/* INVENTÁRIO NO PAINEL (04/12/2026): na grade da tela grande a imagem do item ocupa a parte de cima da vaga,
+   contida, e o fundo preto pintado nela some no fundo da vaga (o mesmo conserto da grade do painel). */
+.pp-inv__item > .pp-inv__glifo.pp-inv__foto {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  mix-blend-mode: lighten;
+  -webkit-user-drag: none;
 }
 
 /* ACERVO DE ITENS: a imagem do item no lugar do desenho, no mesmo quadrado (vaga e palco). */

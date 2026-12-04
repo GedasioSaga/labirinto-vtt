@@ -355,19 +355,14 @@ interface PlayerPanelProps {
   /** CONTAS: "Sair" — deixa a sala e este aparelho esquece a conta (troca de conta). Sem ele, o botão não aparece. */
   onSignOut?: () => void
   /**
-   * INVENTÁRIO (tecla I): o botão "Inventário" na barra de cima, ao lado de
-   * "Minha ficha". `byKeyboard` = acionado por Enter/Espaço (entra sem
-   * animação). Ausente (tela antiga, teste, nenhuma ficha dele no mapa) = sem o botão.
-   */
-  onOpenInventory?: (byKeyboard: boolean) => void
-  /**
-   * FICHA DE PERSONAGEM: o botão "Ficha" na barra de cima, depois do
-   * Inventário. `byKeyboard` como no Inventário. Ausente (mapa solto, mestre
+   * FICHA DE PERSONAGEM: o botão "Ficha" na barra de cima. `byKeyboard` = acionado por
+   * Enter/Espaço (entra sem animação). O "Inventário" saiu da barra em 04/12/2026: ele mora
+   * no painel, com a tecla I e o expandir (PlayerBackpack.tsx). Ausente (mapa solto, mestre
    * antigo: o host não serve ficha) = sem o botão.
    */
   onOpenFicha?: (byKeyboard: boolean) => void
   /**
-   * DOCUMENTOS (tecla D): o botão "Documentos" logo depois do Inventário, com o
+   * DOCUMENTOS (tecla D): o botão "Documentos" na barra de cima, com o
    * selo dos documentos novos. `byKeyboard` como no Inventário. Ausente (mapa
    * solto, mestre antigo: o host não serve ficha) = sem o botão.
    */
@@ -376,7 +371,7 @@ interface PlayerPanelProps {
    * PAINEL DO JOGADOR (protótipo aprovado em 19/11/2026): com a faixa da ordem dos
    * turnos na tela (a batalha da cena dele, One Piece ou Dragon Ball), a barra fica
    * com "Painel" e três ícones, cada um com o nome no balão: "Centralizar em mim"
-   * (o "Minha ficha", que centra a câmera), "Inventário (I)" e "Ficha de
+   * (o "Minha ficha", que centra a câmera), "Documentos (D)" e "Ficha de
    * personagem". Sai a dupla "Minha ficha" / "Ficha" e o vão da faixa cresce. Sem
    * a faixa (inclusive no modo batalha B6 sem ordem), a barra de sempre.
    */
@@ -445,7 +440,6 @@ export function PlayerPanel({
   markForm,
   onStepAway,
   onSignOut,
-  onOpenInventory,
   onOpenFicha,
   documentos,
   barraDaBatalha = false,
@@ -788,24 +782,6 @@ export function PlayerPanel({
             {/* Abaixo de 380 px só a mira fica à vista: com a "Ficha" de personagem, a barra passava da tela de 320 (player.css).
                 Na batalha, só a mira e o nome que diz o que ela faz (no balão e no leitor de tela). */}
             <span className="pp-mine__rotulo">{barraDaBatalha ? 'Centralizar em mim' : 'Minha ficha'}</span>
-          </button>
-        )}
-        {onOpenInventory !== undefined && (
-          <button
-            type="button"
-            className="pp-bag"
-            aria-haspopup="dialog"
-            aria-keyshortcuts="I"
-            data-dica="Inventário (I)"
-            // `detail` 0 = Enter/Espaço: quem veio pelo teclado não espera animação.
-            onClick={(event) => onOpenInventory(event.detail === 0)}
-          >
-            <IconeDoJogador nome="mochila" className="pp-bag__icon" />
-            {/* Em tela de menos de 380 px a barra não cabia: só a bolsa fica à vista, e o nome continua para o leitor de tela (player.css). */}
-            <span className="pp-bag__rotulo">Inventário</span>
-            <kbd className="pp-bag__key" aria-hidden="true">
-              I
-            </kbd>
           </button>
         )}
         {documentos !== undefined && (

@@ -33,7 +33,7 @@ describe('PlayerPanel: botão "Ficha"', () => {
     container.remove()
   })
 
-  function render(onOpenFicha?: (byKeyboard: boolean) => void, onOpenInventory?: (byKeyboard: boolean) => void): void {
+  function render(onOpenFicha?: (byKeyboard: boolean) => void): void {
     act(() =>
       root.render(
         <PlayerPanel
@@ -51,7 +51,6 @@ describe('PlayerPanel: botão "Ficha"', () => {
           onRenameToken={() => {}}
           onChangeTokenPhoto={async () => {}}
           onOpenFicha={onOpenFicha}
-          onOpenInventory={onOpenInventory}
         />,
       ),
     )
@@ -101,10 +100,11 @@ describe('PlayerPanel: botão "Ficha"', () => {
     expect(atalho.get('flex-direction')).toBe('column')
     expect(atalho.get('min-width')).toBe('0')
 
-    render(() => {}, () => {})
-    // Os quatro são filhos diretos da faixa: cada um ganha a sua coluna (`.pp-bar > button`).
+    render(() => {})
+    // Os atalhos são filhos diretos da faixa: cada um ganha a sua coluna (`.pp-bar > button`). O "Inventário" saiu da
+    // barra em 04/12/2026 (pedido do dono: ele mora no painel, com a tecla I e o expandir).
     const atalhos = Array.from(container.querySelectorAll<HTMLElement>('.pp-bar > button')).map((b) => b.className)
-    expect(atalhos).toEqual(['pp-toggle', 'pp-mine', 'pp-bag', 'pp-ficha-btn'])
+    expect(atalhos).toEqual(['pp-toggle', 'pp-mine', 'pp-ficha-btn'])
 
     // O rótulo só sai da vista na pílula estreita e baixa: nenhuma mídia que vale em pé o recorta.
     for (const rotulo of ['.pp-mine__rotulo', '.pp-bag__rotulo', '.pp-ficha-btn__rotulo']) {
@@ -118,9 +118,10 @@ describe('PlayerPanel: botão "Ficha"', () => {
   const SO_ICONE = '(min-width: 700px) and (max-width: 899px), (max-width: 899px) and (max-height: 480px)'
 
   it('fora da batalha, entre 700 e 899 px, os atalhos só com o ícone ganham o balão com o nome', async () => {
-    render(() => {}, () => {})
-    const dicas = ['.pp-mine', '.pp-bag', '.pp-ficha-btn'].map((seletor) => container.querySelector(`.pp-bar ${seletor}`)?.getAttribute('data-dica'))
-    expect(dicas).toEqual(['Minha ficha', 'Inventário (I)', 'Ficha de personagem'])
+    render(() => {})
+    // Sem o "Inventário (I)": saiu da barra em 04/12/2026 (mora no painel).
+    const dicas = ['.pp-mine', '.pp-ficha-btn'].map((seletor) => container.querySelector(`.pp-bar ${seletor}`)?.getAttribute('data-dica'))
+    expect(dicas).toEqual(['Minha ficha', 'Ficha de personagem'])
     const css = await lerPlayerCss()
     expect(regraNaMidia(css, SO_ICONE, '.pp-bar [data-dica]::after').get('display')).toBe('block')
   })

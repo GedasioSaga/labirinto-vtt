@@ -1,14 +1,18 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CarriedItem } from '../types/map'
+import { createEmptyMap } from '../lib/mapFactory'
+import type { CarriedItem, Token } from '../types/map'
+import { inventoryCharacters } from './inventario'
 import { PlayerBackpack } from './PlayerBackpack'
 
 /**
  * "Comigo" em GRADE DE ÍCONES (pedido do dono, 01/12/2026): um quadradinho por
  * item com o desenho e a quantidade no canto; itens iguais viram um só, com a
  * soma; tocar mostra o nome e as ações embaixo da grade. Some o "Dar item"
- * repetido em cada linha.
+ * repetido em cada linha. INVENTÁRIO NO PAINEL (pedido do dono, 04/12/2026): o
+ * "Comigo" vira o "Inventário", com a tecla I e o expandir que abre a tela grande,
+ * e a faixa de baixo ganha as MESMAS ações da tela grande (AcoesDaVaga.tsx).
  */
 
 const COLEGAS = [
@@ -16,7 +20,7 @@ const COLEGAS = [
   { tokenId: 'bruno', name: 'Bruno' },
 ]
 
-describe('Comigo em grade', () => {
+describe('Inventário do painel, em grade', () => {
   let container: HTMLDivElement
   let root: Root
 
@@ -74,6 +78,10 @@ describe('Comigo em grade', () => {
     act(() => botao('Dar a…').click())
     act(() => botao('Carla').click())
     expect(onGive.mock.calls).toEqual([['ouro1', 'carla']])
+    // 04/12: a faixa espera o mapa novo, como a tela grande (os botões ficam ocupados até lá); ele chega sem a barra dada.
+    const semUmaBarra = itens.filter((item) => item.id !== 'ouro1')
+    act(() => root.render(<PlayerBackpack items={semUmaBarra} colleagues={COLEGAS} onGive={onGive} />))
+    expect(container.textContent).toContain('Você deu Barra de Ouro a Carla.')
 
     act(() => quadrado('Bala de Prata').click())
     act(() => botao('Dar a…').click())
@@ -86,7 +94,8 @@ describe('Comigo em grade', () => {
 
   it('teclado: as setas andam na grade com uma parada só do Tab, Enter escolhe e leva às ações, Esc volta ao quadrado', () => {
     const itens: CarriedItem[] = ['Boomerang', 'Tocha', 'Rosa Fúnebre', 'Faca', 'Corda', 'Mapa'].map((nome, i) => ({ id: `i${i}`, nome }))
-    act(() => root.render(<PlayerBackpack items={itens} colleagues={[]} onGive={vi.fn()} />))
+    // 04/12: com colega encostado, para o "Dar a…" estar ligado (sem ninguém ele fica desligado com o motivo, como na tela grande).
+    act(() => root.render(<PlayerBackpack items={itens} colleagues={COLEGAS} onGive={vi.fn()} />))
     const paradas = () => quadrados().filter((b) => b.tabIndex === 0)
     expect(paradas().map((b) => b.textContent)).toEqual(['Boomerang'])
 
@@ -108,11 +117,37 @@ describe('Comigo em grade', () => {
     expect(document.activeElement).toBe(botao('Dar a…'))
 
     act(() => botao('Dar a…').click())
-    expect(container.textContent).toContain('Ninguém encostado em você.')
-    tecla(botao('Dar a…'), 'Escape')
-    expect(container.textContent).not.toContain('Ninguém encostado em você.')
+    expect(container.textContent).toContain('Dar a quem?')
+    tecla(botao('Carla'), 'Escape')
+    expect(container.textContent).not.toContain('Dar a quem?')
     tecla(botao('Dar a…'), 'Escape')
     expect(container.querySelector('[role="group"]')).toBeNull()
     expect(document.activeElement).toBe(quadrado('Corda'))
+  })
+
+  it('04/12: a seção se chama Inventário e, no cabeçalho, o expandir com a tecla I abre a tela grande', () => {
+    const onExpandir = vi.fn()
+    act(() => root.render(<PlayerBackpack items={[{ id: 'chave', nome: 'Chave do Calabouço' }]} colleagues={[]} onGive={vi.fn()} onExpandir={onExpandir} />))
+    expect(container.querySelector('h2')?.textContent).toBe('Inventário')
+    const expandir = botao('Abrir o inventário')
+    expect(expandir.querySelector('kbd')?.textContent).toBe('I')
+    expect(expandir.getAttribute('aria-keyshortcuts')).toBe('I')
+    act(() => expandir.click())
+    expect(onExpandir).toHaveBeenCalledTimes(1)
+  })
+
+  it('04/12: a faixa traz as ações da tela grande (Equipar, Dar a…, Largar; o Ver saiu) e o Equipar pede à mesa pela ficha dona', () => {
+    const rosa: CarriedItem = { id: 'v-rosa', itemId: 'item_rosa', nome: 'Rosa Fúnebre', tipo: 'fogo' }
+    const jill: Token = { id: 'jill', characterId: null, name: 'Jill', x: 75, y: 75, size: 1, image: null, mochila: [rosa] }
+    const fichas = inventoryCharacters({ ...createEmptyMap('m1', '', 12, 6, 50), tokens: [jill] }, ['jill'], [], '#4ea1ff')
+    const onPedir = vi.fn(() => new Promise<string | null>(() => {}))
+    act(() => root.render(<PlayerBackpack items={[rosa]} colleagues={[]} onGive={vi.fn()} fichas={fichas} onPedir={onPedir} />))
+    act(() => quadrado('Rosa Fúnebre').click())
+    const nomes = [...(container.querySelector('[role="group"]')?.querySelectorAll('button') ?? [])].map((b) => b.textContent)
+    expect(nomes).toEqual(expect.arrayContaining(['Equipar', 'Dar a…', 'Largar']))
+    expect(nomes).not.toContain('Ver')
+    act(() => botao('Equipar').click())
+    expect(onPedir).toHaveBeenCalledWith({ type: 'mochila.equipar', tokenId: 'jill', vagaId: 'v-rosa', equipado: true })
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Equipando Rosa Fúnebre…')
   })
 })

@@ -1548,7 +1548,7 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
   useEffect(() => {
     if (!canOpenInventory) setInventory(null)
   }, [canOpenInventory])
-  // A tecla I abre e fecha, como o "Inventário" da barra. Nunca dentro de campo
+  // A tecla I abre e fecha, como o expandir do "Inventário" do painel. Nunca dentro de campo
   // de texto, com Ctrl/Alt/Cmd (atalho do navegador) nem por cima de outro cartão modal.
   useEffect(() => {
     if (!canOpenInventory) return
@@ -2376,8 +2376,14 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             onGive: (itemId, toTokenId) => void connection.giveItem(itemId, toTokenId),
             onPay: (toTokenId, moedas) => void connection.giveCoins(toTokenId, moedas),
             onAcender: (tokenId, itemId, acesa) => void connection.acenderItem(tokenId, itemId, acesa),
-            // O "Ver" do Comigo lê o texto do item na MESMA memória do inventário.
-            itemTexts,
+            // INVENTÁRIO NO PAINEL (04/12/2026): a faixa tem as ações da tela grande, pelas mesmas fichas e mensagens;
+            // o expandir abre a tela grande (o botão "Inventário" saiu da barra; a tecla I continua); arrastar ao mapa larga na casa.
+            fichas: inventoryList,
+            onPedir: (pedido) => connection.pedirNaMochila(pedido),
+            onUsar: (tokenId, vagaId, alvoTokenId) => connection.usarItemFora(tokenId, vagaId, alvoTokenId),
+            notice: state.item,
+            onExpandir: canOpenInventory ? (byKeyboard) => setInventory({ instant: byKeyboard }) : undefined,
+            mapa: map,
           }}
           chat={
             chatLog === undefined
@@ -2409,7 +2415,6 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
             setLaserArmed(false)
           }}
           onSignOut={onSignOut}
-          onOpenInventory={canOpenInventory ? (byKeyboard) => setInventory({ instant: byKeyboard }) : undefined}
           onOpenFicha={servePersonagens ? (byKeyboard) => setFicha({ instant: byKeyboard }) : undefined}
           documentos={servePersonagens ? { novos: novosDocumentos, aberto: gavetaDeDocumentos !== null, onAbrir: alternarGavetaDeDocumentos } : undefined}
           barraDaBatalha={state.batalhaEstado !== undefined || vistaDBT !== undefined}

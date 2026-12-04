@@ -55,9 +55,10 @@ describe('telas do item pegável', () => {
     expect([...container.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Pegar')
   })
 
-  it('Comigo: lista o que o jogador carrega; vazio diz que não há nada', () => {
+  // 04/12/2026: o "Comigo" virou o "Inventário" do painel (pedido do dono).
+  it('Inventário do painel: lista o que o jogador carrega; vazio diz que não há nada', () => {
     act(() => root.render(<PlayerBackpack items={[]} colleagues={[]} onGive={vi.fn()} />))
-    expect(container.textContent).toContain('Comigo')
+    expect(container.textContent).toContain('Inventário')
     expect(container.textContent).toContain('Nada com você.')
     act(() => root.render(<PlayerBackpack items={[{ id: 'chave', nome: 'Chave do Escudo' }]} colleagues={[]} onGive={vi.fn()} />))
     expect(container.textContent).toContain('Chave do Escudo')
@@ -95,11 +96,12 @@ describe('telas do item pegável', () => {
     expect(onGive).toHaveBeenCalledWith('chave', 'carla')
   })
 
-  it('Dar a… sem ninguém encostado explica em vez de abrir lista vazia', () => {
+  // 04/12: a faixa usa as ações da tela grande, onde o "Dar" sem ninguém encostado fica desligado com o motivo ao lado.
+  it('Dar a… sem ninguém encostado fica desligado e explica em vez de abrir lista vazia', () => {
     act(() => root.render(<PlayerBackpack items={[{ id: 'chave', nome: 'Chave do Escudo' }]} colleagues={[]} onGive={vi.fn()} />))
     act(() => quadrado('Chave do Escudo').click())
-    act(() => botao('Dar a…').click())
-    expect(container.textContent).toContain('Ninguém encostado em você.')
+    expect(botao('Dar a…').disabled).toBe(true)
+    expect(container.textContent).toContain('Para dar, encoste a sua ficha na de um colega ou de um NPC.')
   })
 
   it('ITEM QUE ILUMINA no Comigo: "Acender"/"Apagar" só no item que ilumina da ficha dele, pela ficha dona da vaga', () => {
@@ -122,18 +124,19 @@ describe('telas do item pegável', () => {
     // Na grade, as ações são do item escolhido: o interruptor só aparece no Lampião (a Vela é da emprestada, a chave não ilumina).
     const interruptoresDe = (nome: string) => {
       if (quadrado(nome).closest('[role="gridcell"]')?.getAttribute('aria-selected') !== 'true') act(() => quadrado(nome).click())
-      const nomes = [...container.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))
-      return nomes.filter((n) => n?.startsWith('Acender') === true || n?.startsWith('Apagar') === true)
+      // 04/12: o botão da faixa é o da tela grande ("Acender", com `aria-pressed`), sem o nome do item no rótulo.
+      const nomes = [...container.querySelectorAll('button')].map((b) => b.textContent)
+      return nomes.filter((n) => n === 'Acender' || n === 'Apagar')
     }
     expect(interruptoresDe('Vela')).toEqual([])
     expect(interruptoresDe('Chave do Escudo')).toEqual([])
-    expect(interruptoresDe('Lampião')).toEqual(['Acender: Lampião'])
-    act(() => botao('Acender: Lampião').click())
+    expect(interruptoresDe('Lampião')).toEqual(['Acender'])
+    act(() => botao('Acender').click())
     expect(onAcender).toHaveBeenLastCalledWith('jill', 'lampiao', true)
     // Aceso, o mesmo quadrado continua escolhido (o detalhe não fecha) e ganha o ponto de chama.
     desenhar(true)
     expect(quadrado('Lampião').querySelector('.pp-comigo__chama')).not.toBeNull()
-    const apagar = botao('Apagar: Lampião')
+    const apagar = botao('Apagar')
     expect(apagar.textContent).toBe('Apagar')
     expect(apagar.getAttribute('aria-pressed')).toBe('true')
     act(() => apagar.click())

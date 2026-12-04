@@ -1,11 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
-import { quantidadeDe } from '../lib/items'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { moedasLabel } from '../lib/troca'
-import type { CarriedItem } from '../types/map'
+import { casasParaSoltar, SOLTE_PERTO, type CasaDoMapa } from '../lib/soltarNaCasa'
+import type { CarriedItem, MapData } from '../types/map'
+import { fraseDoFeito } from './acoesDaMochila'
+import { Actions, quantosDaVaga, useAcoesDaVaga, type MensagensDaVaga } from './AcoesDaVaga'
+import { useArrastoAoMapa } from './ArrastoAoMapa'
 import { emOrdemEstavel, quadradosDoComigo } from './comigo'
 import { ImagemOuGlifo, slotLabel } from './DesenhoDoItem'
 import { IconeDoJogador } from './IconeDoJogador'
-import { INVENTORY_COLUMNS, gridMove, slotDescription, slotFallbackLine, type InventorySlot, type ItemTexts } from './inventario'
+import { INVENTORY_COLUMNS, gridMove, inventorySlots, type InventoryCharacter, type InventorySlot } from './inventario'
 
 /** Um colega a quem dar: a ficha dele encostada numa das do jogador. */
 export interface BackpackColleague {
@@ -18,30 +21,30 @@ export interface BackpackColleague {
   moedas?: number
 }
 
-interface PlayerBackpackProps {
+interface PlayerBackpackProps extends Partial<Pick<MensagensDaVaga, 'onPedir' | 'onUsar' | 'notice'>> {
   /** O que as fichas do jogador carregam. */
   items: CarriedItem[]
-  /** Fichas de colegas encostadas agora — as únicas a quem dá para passar um item. */
+  /** Fichas de colegas encostadas agora — as do "Pagar a…" do cabeçalho (e do "Dar a…" sem `fichas`). */
   colleagues: BackpackColleague[]
   onGive: (itemId: string, toTokenId: string) => void
   /** MOEDAS E TROCA: a bolsa que dá para pagar (a da ficha dele que mais tem). Ausente = zero. */
   moedas?: number
   /** "Pagar a…" um colega encostado. Ausente = sem o botão. */
   onPay?: (toTokenId: string, moedas: number) => void
-  /**
-   * ITEM QUE ILUMINA: as vagas que o jogador pode acender, pela ficha dona de
-   * cada uma (vaga → ficha). Só as da ficha DELE (nunca a emprestada: o host
-   * recusaria) e só item que ilumina. Ausente ou sem a vaga = sem o botão.
-   */
+  /** ITEM QUE ILUMINA, sem `fichas`: a ficha dona de cada vaga que ilumina (vaga → ficha). */
   acendiveis?: ReadonlyMap<string, string>
   /** "Acender"/"Apagar": o mesmo `item.acender` do inventário e da ficha. */
   onAcender?: (tokenId: string, itemId: string, acesa: boolean) => void
-  /** O "Ver": o texto que o mestre escreveu em cada item, a MESMA memória do inventário (`rememberItemTexts`). */
-  itemTexts?: ItemTexts
+  /**
+   * As fichas DELE como a tela grande as mostra (`inventoryCharacters`): a faixa age na ficha dona da
+   * vaga escolhida, com os colegas e os NPCs encostados nela. Ausente = uma ficha só, montada destas props.
+   */
+  fichas?: InventoryCharacter[]
+  /** O botão de expandir: abre a tela grande do Inventário (a mesma da tecla I). Ausente = sem o botão. */
+  onExpandir?: (byKeyboard: boolean) => void
+  /** O mapa da tela: onde o item arrastado pode cair. Ausente (ou sem `onPedir`) = sem arrastar ao mapa. */
+  mapa?: Pick<MapData, 'width' | 'height' | 'grid' | 'walls' | 'tokens'> | null
 }
-
-/** Sem memória de textos: o "Ver" cai na linha do que dá para fazer com o item, como no inventário. */
-const SEM_TEXTOS: ItemTexts = new Map()
 
 /** A margem da ficha dos dois lados (`.pp-bloco > *`, 12 px cada): o que sobra é a largura da grade. */
 const MARGEM_DA_FICHA = 24
@@ -57,26 +60,24 @@ function colunasQueCabem(largura: number): number {
   return Math.min(COLUNAS_MAXIMAS, Math.max(INVENTORY_COLUMNS, cabem))
 }
 
-/** O que está aberto embaixo do item escolhido: nada, os colegas do "Dar a…" ou o texto do "Ver". */
-type Passo = 'nada' | 'dar' | 'ver'
-
-/** Para onde o foco vai depois do próximo desenho (quem mudou a tela diz). */
-type FocoDepois = 'acao' | 'quadrado' | 'dar' | 'ver'
+/** O foco volta à grade depois do próximo desenho (a faixa fechou). */
+type FocoDepois = 'quadrado'
 
 /**
- * "Comigo": a mochila do jogador no painel, em GRADE DE ÍCONES (pedido do
- * dono, 01/12/2026). Um quadradinho por item, com o desenho (o mesmo do
- * inventário) e a quantidade no canto; o igual se junta ("Barra de Ouro ×2",
- * `quadradosDoComigo`). Tocar mostra o nome e só as ações que fazem sentido,
- * embaixo da grade: "Dar a…" (abre os colegas encostados; passa UM),
- * "Acender"/"Apagar" no item de luz da ficha dele e "Ver" (o texto do item).
- * A bolsa e o "Pagar a…" ficam no cabeçalho. As mensagens ao host são as de
- * sempre (`item.give`, `coins.give`, `item.acender`).
+ * "Inventário" no painel do jogador (pedido do dono de 04/12/2026: o "Comigo" vira o Inventário). Uma
+ * GRADE DE ÍCONES (01/12): um quadrado por item, só o desenho, com a quantidade e o E de equipado sempre
+ * no mesmo canto; o igual se junta ("Barra de Ouro ×2", `quadradosDoComigo`). Tocar mostra o nome e,
+ * na faixa de baixo, as MESMAS ações da tela grande (`AcoesDaVaga.tsx`): Equipar ou Guardar,
+ * Recarregar, Jogar, Usar, Acender, "Dar a…" (colega ou NPC encostado; ao NPC, o mestre aprova) e
+ * "Largar". No cabeçalho, a bolsa, o "Pagar a…" e o botão de expandir com a tecla I, que abre a tela
+ * grande. Arrastar o quadrado até o mapa larga o item na casa onde soltar, até 1 casa da ficha
+ * (`ArrastoAoMapa.tsx`); mais longe, ele volta e a linha de status diz "Solte perto da sua ficha.".
  *
- * Teclado: a grade é UMA parada do Tab; as setas andam (Home/End, Ctrl para
- * as pontas), Enter ou Espaço escolhe e leva às ações, Esc volta um passo.
+ * Teclado: a grade é UMA parada do Tab; as setas andam (Home/End, Ctrl para as pontas), Enter ou
+ * Espaço escolhe e leva às ações, Esc volta um passo. O caminho sem arrasto é o "Largar" da faixa.
  */
-export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, acendiveis, onAcender, itemTexts = SEM_TEXTOS }: PlayerBackpackProps) {
+export function PlayerBackpack(props: PlayerBackpackProps) {
+  const { items, colleagues, onGive, moedas = 0, onPay, acendiveis, onAcender, fichas, onExpandir, mapa, onPedir, onUsar, notice } = props
   const headingId = useId()
   const detalheId = useId()
   const [pagando, setPagando] = useState(false)
@@ -87,37 +88,68 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
     ordem.current = quadrados.flatMap((quadrado) => quadrado.itemIds)
   }, [quadrados])
 
+  // Sem as fichas da tela grande (o painel solto dos testes), uma ficha só com tudo o que ele carrega.
+  const personagens = useMemo(() => fichas ?? fichasDasProps(items, colleagues, moedas, acendiveis), [fichas, items, colleagues, moedas, acendiveis])
+
   // O escolhido e o da parada do Tab são lembrados pelas VAGAS: o quadrado continua o mesmo
   // quando o estado dele muda (aceso, em uso) ou quando sai uma das vagas juntas.
   const [escolhida, setEscolhida] = useState<readonly string[] | null>(null)
   const [foco, setFoco] = useState<readonly string[] | null>(null)
-  const [passo, setPasso] = useState<Passo>('nada')
-  // Aberto pelo teclado: o detalhe entra sem movimento (resposta a tecla não anima).
+  // Aberto pelo teclado: a faixa entra sem movimento (resposta a tecla não anima).
   const [instante, setInstante] = useState(false)
   const escolhido = escolhida === null ? null : (quadrados.find((quadrado) => temVaga(quadrado, escolhida)) ?? null)
   const comFoco = foco ?? escolhida
   const indiceDoFoco = comFoco === null ? 0 : Math.max(0, quadrados.findIndex((quadrado) => temVaga(quadrado, comFoco)))
 
+  // A faixa age na VAGA da ficha dona (a primeira do quadrado), como a tela grande: dar ou largar a Barra
+  // de um quadrado "×2" passa uma das duas.
+  const dono = escolhido === null ? undefined : donoDaVaga(personagens, escolhido.itemIds[0])
+  const vaga = escolhido === null || dono === undefined ? undefined : dono.slots.find((slot) => slot.itemIds.includes(escolhido.itemIds[0] ?? ''))
+
   const botoes = useRef(new Map<string, HTMLButtonElement>())
-  const acaoRef = useRef<HTMLButtonElement>(null)
-  const verRef = useRef<HTMLButtonElement>(null)
+  const vagaRef = useRef<HTMLButtonElement | null>(null)
+  vagaRef.current = escolhido === null ? null : (botoes.current.get(chaveDe(escolhido)) ?? null)
   const focarDepois = useRef<FocoDepois | null>(null)
+
+  const acoes = useAcoesDaVaga({
+    characters: personagens,
+    character: dono,
+    selected: vaga,
+    vagaRef,
+    onGive: (itemId, toTokenId) => {
+      onGive(itemId, toTokenId)
+      return true
+    },
+    onPay: (toTokenId, quanto) => {
+      if (onPay === undefined) return false
+      onPay(toTokenId, quanto)
+      return true
+    },
+    onAcender:
+      onAcender === undefined
+        ? undefined
+        : (tokenId, vagaId, acesa) => {
+            // Sem `fichas`, a ficha dona da luz vem de `acendiveis` (a do jogador; a emprestada o host recusa).
+            onAcender(fichas === undefined ? (acendiveis?.get(vagaId) ?? tokenId) : tokenId, vagaId, acesa)
+            return true
+          },
+    onPedir,
+    onUsar,
+    notice,
+  })
 
   useEffect(() => {
     const alvo = focarDepois.current
     if (alvo === null) return
     focarDepois.current = null
-    if (alvo === 'acao' || alvo === 'dar') acaoRef.current?.focus()
-    else if (alvo === 'ver') verRef.current?.focus()
-    else botoes.current.get(chaveDe(quadrados[indiceDoFoco]))?.focus()
+    botoes.current.get(chaveDe(quadrados[indiceDoFoco]))?.focus()
   })
 
-  // O item escolhido saiu da mochila (foi dado, o mestre tirou): o detalhe fecha, e o
-  // foco que estava nele (e sumiu com ele) volta à grade em vez de cair no nada.
+  // O item escolhido saiu da mochila (foi dado, largado, o mestre tirou): a faixa fecha, e o foco que
+  // estava nela (e sumiu com ela) volta à grade em vez de cair no nada.
   useEffect(() => {
     if (escolhida === null || escolhido !== null) return
     setEscolhida(null)
-    setPasso('nada')
     if (document.activeElement === null || document.activeElement === document.body) focarDepois.current = 'quadrado'
   }, [escolhida, escolhido])
 
@@ -125,20 +157,21 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
     setFoco(quadrado.itemIds)
     const mesmo = escolhido !== null && chaveDe(escolhido) === chaveDe(quadrado)
     if (via === 'toque' && mesmo) {
-      // Tocar de novo no escolhido fecha o detalhe: a grade volta a ser só a grade.
+      // Tocar de novo no escolhido fecha a faixa: a grade volta a ser só a grade.
       setEscolhida(null)
-      setPasso('nada')
+      acoes.irAoInicio()
       return
     }
-    if (!mesmo) setPasso('nada')
+    if (!mesmo) acoes.irAoInicio()
     if (escolhido === null) setInstante(via === 'teclado')
     setEscolhida(quadrado.itemIds)
-    if (via === 'teclado') focarDepois.current = 'acao'
+    // Pelo teclado, o foco vai à ação que o Enter da tela grande escolhe (a principal que vale).
+    if (via === 'teclado') acoes.focusNext.current = 'acao'
   }
 
   function fecharDetalhe() {
     setEscolhida(null)
-    setPasso('nada')
+    acoes.irAoInicio()
     focarDepois.current = 'quadrado'
   }
 
@@ -165,17 +198,42 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
     botoes.current.get(chaveDe(alvo))?.focus()
   }
 
-  // Esc dentro do detalhe: fecha o que o "Dar a…"/"Ver" abriu (o foco volta a quem abriu); senão, o detalhe.
+  // Esc dentro da faixa: fecha a pergunta aberta (o foco volta à ação); senão, a faixa.
   function onTeclaNoDetalhe(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Escape') return
     event.preventDefault()
     event.stopPropagation()
-    if (passo === 'nada') {
+    if (acoes.step.kind === 'idle') {
       fecharDetalhe()
       return
     }
-    focarDepois.current = passo
-    setPasso('nada')
+    acoes.back()
+  }
+
+  // ARRASTAR AO MAPA: as casas até 1 da ficha dona da vaga, pela régua que o host confere de novo.
+  const arrasto = useArrastoAoMapa({
+    casasDe: (quadrado) => {
+      if (mapa === undefined || mapa === null || onPedir === undefined) return null
+      const ficha = donoDaVaga(personagens, quadrado.itemIds[0])
+      const token = ficha === undefined ? undefined : mapa.tokens.find((t) => t.id === ficha.tokenId)
+      return token === undefined ? null : { casas: casasParaSoltar(mapa, token), grid: mapa.grid }
+    },
+    onSoltar: (quadrado, casa) => soltarNaCasa(quadrado, casa),
+    onLonge: () => acoes.avisar(SOLTE_PERTO),
+  })
+
+  /** O item arrastado cai na casa: a vaga inteira da ficha dona (a pilha vai toda; parte dela, pelo "Largar"). */
+  function soltarNaCasa(quadrado: InventorySlot, casa: CasaDoMapa) {
+    const vagaId = quadrado.itemIds[0]
+    const ficha = donoDaVaga(personagens, vagaId)
+    const daFicha = ficha?.slots.find((slot) => slot.itemIds.includes(vagaId ?? ''))
+    if (onPedir === undefined || ficha === undefined || daFicha === undefined || vagaId === undefined) return
+    const quantidade = quantosDaVaga(daFicha)
+    acoes.pedir(
+      onPedir({ type: 'mochila.soltar', tokenId: ficha.tokenId, vagaId, quantidade, col: casa.col, row: casa.row }),
+      `Largando ${daFicha.nome}…`,
+      fraseDoFeito('largar', daFicha.nome, quantidade),
+    )
   }
 
   // Quantos quadrados cabem por fileira na largura da ficha (de 4 a 8): no painel largo a grade
@@ -192,7 +250,7 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
     return () => observador.disconnect()
   }, [])
 
-  // O detalhe abre embaixo da grade, que pode estar no pé do painel: rola até ele ficar à vista
+  // A faixa abre embaixo da grade, que pode estar no pé do painel: rola até ela ficar à vista
   // (sem deslizar quando veio do teclado ou com movimento reduzido).
   const detalheRef = useRef<HTMLDivElement>(null)
   const chaveDoEscolhido = escolhido === null ? null : chaveDe(escolhido)
@@ -201,7 +259,7 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
     if (chaveDoEscolhido === null || caixa === null || typeof caixa.scrollIntoView !== 'function') return
     const suave = !instante && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     caixa.scrollIntoView({ block: 'nearest', behavior: suave ? 'smooth' : 'auto' })
-  }, [chaveDoEscolhido, passo, instante])
+  }, [chaveDoEscolhido, acoes.step, instante])
 
   const linhas: InventorySlot[][] = []
   for (let at = 0; at < quadrados.length; at += colunas) linhas.push(quadrados.slice(at, at + colunas))
@@ -213,7 +271,7 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
           <span className="pp-bloco__med" aria-hidden="true">
             <IconeDoJogador nome="mochila" />
           </span>
-          Comigo
+          Inventário
         </h2>
         {moedas > 0 && (
           <span className="pp-comigo__bolsa">
@@ -224,6 +282,23 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
         {moedas > 0 && onPay !== undefined && (
           <button type="button" className="pp-button pp-comigo__pagar" aria-expanded={pagando} onClick={() => setPagando((atual) => !atual)}>
             Pagar a…
+          </button>
+        )}
+        {onExpandir !== undefined && (
+          <button
+            type="button"
+            className="pp-button pp-comigo__expandir"
+            aria-label="Abrir o inventário"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="I"
+            title="Abrir o inventário (I)"
+            // `detail` 0 = Enter/Espaço: quem veio pelo teclado não espera animação (como o botão de antes, na barra).
+            onClick={(event) => onExpandir(event.detail === 0)}
+          >
+            <kbd className="pp-bag__key pp-comigo__tecla" aria-hidden="true">
+              I
+            </kbd>
+            <IconeExpandir />
           </button>
         )}
       </div>
@@ -254,7 +329,14 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
                 const acesa = quadrado.luz?.acesa === true
                 const chave = chaveDe(quadrado)
                 return (
-                  <div key={chave} role="gridcell" aria-selected={escolhido !== null && chaveDe(escolhido) === chave} className="pp-comigo__vaga" data-acesa={acesa ? '' : undefined}>
+                  <div
+                    key={chave}
+                    role="gridcell"
+                    aria-selected={escolhido !== null && chaveDe(escolhido) === chave}
+                    className="pp-comigo__vaga"
+                    data-acesa={acesa ? '' : undefined}
+                    data-arrastando={arrasto.arrastando === quadrado.itemIds[0] ? '' : undefined}
+                  >
                     <button
                       ref={(botao) => {
                         if (botao === null) botoes.current.delete(chave)
@@ -264,10 +346,17 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
                       className="pp-comigo__quadrado"
                       tabIndex={at === indiceDoFoco ? 0 : -1}
                       title={quadrado.nome}
-                      onClick={() => escolher(quadrado, 'toque')}
+                      onClick={() => {
+                        if (arrasto.engolirClique()) return
+                        escolher(quadrado, 'toque')
+                      }}
+                      onPointerDown={(event) => arrasto.comecar(event, quadrado)}
                       onKeyDown={(event) => onTeclaNoQuadrado(event, at)}
                     >
-                      <ImagemOuGlifo slot={quadrado} className="pp-comigo__desenho" />
+                      {/* O desenho mora numa caixa fixa no meio do quadrado: imagem alta ou larga fica contida e centrada. */}
+                      <span className="pp-comigo__arte" aria-hidden="true">
+                        <ImagemOuGlifo slot={quadrado} className="pp-comigo__desenho" />
+                      </span>
                       <span className="pp-sr-only">{slotLabel(quadrado)}</span>
                       {quadrado.quantidade > 1 && (
                         <span className="pp-comigo__qtd" aria-hidden="true">
@@ -290,30 +379,27 @@ export function PlayerBackpack({ items, colleagues, onGive, moedas = 0, onPay, a
         </div>
       )}
       {escolhido !== null && (
-        <Detalhe
+        <div
+          ref={detalheRef}
           id={detalheId}
-          caixaRef={detalheRef}
-          quadrado={escolhido}
-          items={items}
-          passo={passo}
-          instante={instante}
-          colleagues={colleagues}
-          texto={textoDoVer(escolhido, itemTexts)}
-          acaoRef={acaoRef}
-          verRef={verRef}
-          dono={escolhido.luz === undefined || onAcender === undefined ? undefined : acendiveis?.get(escolhido.luz.vagaId)}
-          onPasso={(proximo) => setPasso((atual) => (atual === proximo ? 'nada' : proximo))}
-          onGive={(tokenId) => {
-            const primeiro = escolhido.itemIds[0]
-            if (primeiro === undefined) return
-            setPasso('nada')
-            focarDepois.current = 'dar'
-            onGive(primeiro, tokenId)
-          }}
-          onAcender={(tokenId, vagaId, acesa) => onAcender?.(tokenId, vagaId, acesa)}
+          role="group"
+          aria-label={escolhido.nome}
+          className="pp-comigo__detalhe"
+          data-instante={instante ? '' : undefined}
           onKeyDown={onTeclaNoDetalhe}
-        />
+        >
+          <p className="pp-comigo__nome">
+            <span className="pp-comigo__nome-texto">{escolhido.nome}</span>
+            {escolhido.quantidade > 1 && <span className="pp-comigo__soma">×{escolhido.quantidade}</span>}
+          </p>
+          {acoes.props !== null && <Actions {...acoes.props} rotuloDoDar="Dar a…" />}
+        </div>
       )}
+      {/* Fora da faixa: o "Você largou…" fica à vista depois que o item sai da grade (e a faixa fecha com ele). */}
+      <p className={acoes.erro ? 'pp-comigo__status pp-comigo__status--erro' : 'pp-comigo__status'} role="status" aria-live="polite">
+        {acoes.statusText}
+      </p>
+      {arrasto.camada}
     </section>
   )
 }
@@ -328,90 +414,46 @@ function temVaga(quadrado: InventorySlot, ids: readonly string[]): boolean {
   return quadrado.itemIds.some((id) => ids.includes(id))
 }
 
-/** O "Ver": o texto do mestre (o do Acervo, ou o do pino que o jogador leu), senão o que dá para fazer com o item; e o efeito, quando há. */
-function textoDoVer(quadrado: InventorySlot, itemTexts: ItemTexts): string {
-  const texto = slotDescription(quadrado, itemTexts) ?? slotFallbackLine(quadrado)
-  return quadrado.efeitoResumo === undefined ? texto : `${texto} ${quadrado.efeitoResumo}`
+/** A ficha DELE que carrega esta vaga. */
+function donoDaVaga(personagens: readonly InventoryCharacter[], vagaId: string | undefined): InventoryCharacter | undefined {
+  return vagaId === undefined ? undefined : personagens.find((ficha) => ficha.slots.some((slot) => slot.itemIds.includes(vagaId)))
 }
 
-/** O que o "Dar a…" de um quadrado com mais de um passa: um só, ou a pilha da primeira vaga inteira. */
-function dicaDoDar(quadrado: InventorySlot, items: readonly CarriedItem[]): string | null {
-  const primeira = items.find((item) => item.id === quadrado.itemIds[0])
-  const naVaga = primeira === undefined ? 1 : quantidadeDe(primeira)
-  if (quadrado.quantidade <= 1) return null
-  if (naVaga === quadrado.quantidade) return `Vão os ${naVaga} juntos.`
-  return naVaga === 1 ? `Vai 1 de ${quadrado.quantidade}.` : `Vão ${naVaga} de ${quadrado.quantidade}.`
+/**
+ * Sem as fichas da tela grande: uma ficha com o que ele carrega e os colegas do painel. O item de luz que
+ * não está em `acendiveis` é de ficha emprestada (ajudante, NPC): vai numa segunda ficha, não editável,
+ * e fica sem o "Acender", como na tela grande (o host recusaria).
+ */
+function fichasDasProps(items: CarriedItem[], colleagues: readonly BackpackColleague[], moedas: number, acendiveis: ReadonlyMap<string, string> | undefined): InventoryCharacter[] {
+  const emprestado = (item: CarriedItem): boolean => item.luz !== undefined && acendiveis !== undefined && !acendiveis.has(item.id)
+  const proprios = fichaDasProps('', items.filter((item) => !emprestado(item)), colleagues, moedas, true)
+  const deOutra = items.filter(emprestado)
+  return deOutra.length === 0 ? [proprios] : [proprios, fichaDasProps('emprestada', deOutra, colleagues, 0, false)]
 }
 
-interface DetalheProps {
-  id: string
-  /** A caixa do detalhe, para rolar até ela quando abre no pé do painel. */
-  caixaRef: RefObject<HTMLDivElement | null>
-  quadrado: InventorySlot
-  items: readonly CarriedItem[]
-  passo: Passo
-  instante: boolean
-  colleagues: BackpackColleague[]
-  texto: string
-  acaoRef: RefObject<HTMLButtonElement | null>
-  verRef: RefObject<HTMLButtonElement | null>
-  /** A ficha DELE que leva o item de luz; ausente = sem "Acender" (não ilumina, ou é da emprestada). */
-  dono: string | undefined
-  onPasso: (passo: Exclude<Passo, 'nada'>) => void
-  onGive: (toTokenId: string) => void
-  onAcender: (tokenId: string, vagaId: string, acesa: boolean) => void
-  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void
+function fichaDasProps(tokenId: string, items: CarriedItem[], colleagues: readonly BackpackColleague[], moedas: number, editable: boolean): InventoryCharacter {
+  return {
+    tokenId,
+    name: '',
+    photo: null,
+    color: '',
+    editable,
+    condition: { kind: 'hidden' },
+    conditions: [],
+    condicoesProprias: [],
+    slots: inventorySlots({ mochila: items }),
+    moedas,
+    colleagues: colleagues.map((colleague) => ({ tokenId: colleague.tokenId, name: colleague.name, payers: [] })),
+    limiteDeArmas: null,
+  }
 }
 
-/** O item escolhido, embaixo da grade: o nome, a soma e só as ações que fazem sentido para ele. */
-function Detalhe({ id, caixaRef, quadrado, items, passo, instante, colleagues, texto, acaoRef, verRef, dono, onPasso, onGive, onAcender, onKeyDown }: DetalheProps) {
-  const luz = quadrado.luz
-  const acesa = luz?.acesa === true
-  const dica = dicaDoDar(quadrado, items)
+/** Duas setas para fora, nos cantos: "abrir em tela grande". O traço fino dos ícones da barra. */
+function IconeExpandir(): ReactNode {
   return (
-    <div ref={caixaRef} id={id} role="group" aria-label={quadrado.nome} className="pp-comigo__detalhe" data-instante={instante ? '' : undefined} onKeyDown={onKeyDown}>
-      <p className="pp-comigo__nome">
-        <span className="pp-comigo__nome-texto">{quadrado.nome}</span>
-        {quadrado.quantidade > 1 && <span className="pp-comigo__soma">×{quadrado.quantidade}</span>}
-      </p>
-      <div className="pp-comigo__acoes">
-        <button ref={acaoRef} type="button" className="pp-button" aria-expanded={passo === 'dar'} onClick={() => onPasso('dar')}>
-          Dar a…
-        </button>
-        {dono !== undefined && luz !== undefined && (
-          <button
-            type="button"
-            className="pp-button"
-            aria-label={`${acesa ? 'Apagar' : 'Acender'}: ${quadrado.nome}`}
-            aria-pressed={acesa}
-            onClick={() => onAcender(dono, luz.vagaId, !acesa)}
-          >
-            {acesa ? 'Apagar' : 'Acender'}
-          </button>
-        )}
-        <button ref={verRef} type="button" className="pp-button" aria-expanded={passo === 'ver'} onClick={() => onPasso('ver')}>
-          Ver
-        </button>
-      </div>
-      {passo === 'dar' &&
-        (colleagues.length === 0 ? (
-          <p className="pp-empty pp-comigo__aberto">Ninguém encostado em você.</p>
-        ) : (
-          <div className="pp-comigo__aberto">
-            {dica !== null && <p className="pp-comigo__dica">{dica}</p>}
-            <ul className="pp-list pp-comigo__colegas" aria-label={`Dar ${quadrado.nome} a`}>
-              {colleagues.map((colleague) => (
-                <li key={colleague.tokenId}>
-                  <button type="button" className="pp-button" onClick={() => onGive(colleague.tokenId)}>
-                    {colleague.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      {passo === 'ver' && <p className="pp-comigo__texto pp-comigo__aberto">{texto}</p>}
-    </div>
+    <svg className="pp-comigo__expandir-icone" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+    </svg>
   )
 }
 

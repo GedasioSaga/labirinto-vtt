@@ -61,9 +61,10 @@ function ficha(id: string, name: string, x: number, extra: Partial<Token> = {}):
   return { id, characterId: null, name, x, y: 100, size: 1, image: null, ...extra }
 }
 
+/** 04/12/2026: o botão saiu da barra de cima; o inventário abre pelo expandir do "Inventário" do painel (com a tecla I). */
 function botaoDoInventario(): HTMLButtonElement {
-  const achado = Array.from(document.querySelectorAll<HTMLButtonElement>('.pp-bar button')).find((b) => b.getAttribute('aria-keyshortcuts') === 'I')
-  if (achado === undefined) throw new Error('a barra não tem o botão do inventário')
+  const achado = document.querySelector<HTMLButtonElement>('.pp-panel button[aria-label="Abrir o inventário"]')
+  if (achado === null) throw new Error('o painel não tem o expandir do inventário')
   return achado
 }
 
@@ -122,9 +123,10 @@ afterAll(() => {
 })
 
 describe('main.tsx: o inventário de ponta a ponta', () => {
-  it('a barra de cima tem "Inventário"; o clique abre o inventário com a ficha dele', () => {
+  it('a barra de cima não tem mais "Inventário"; o expandir do painel abre o inventário com a ficha dele', () => {
+    expect(document.querySelector('.pp-bar button[aria-keyshortcuts="I"]')).toBeNull()
     const abrir = botaoDoInventario()
-    expect(abrir.textContent).toContain('Inventário')
+    expect(abrir.getAttribute('aria-keyshortcuts')).toBe('I')
     expect(abrir.getAttribute('aria-haspopup')).toBe('dialog')
     act(() => abrir.focus())
     act(() => abrir.click())
@@ -136,7 +138,7 @@ describe('main.tsx: o inventário de ponta a ponta', () => {
     expect(abrir.closest('[inert]')).not.toBeNull()
   })
 
-  it('Esc fecha e o foco volta ao botão da barra', () => {
+  it('Esc fecha e o foco volta ao expandir do painel', () => {
     tecla('Escape')
     expect(inventario()).toBeNull()
     expect(botaoDoInventario().closest('[inert]')).toBeNull()
