@@ -1775,6 +1775,7 @@ pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
   vaga, não o de agora. Com o bando ligado não acontece (a carta do bando é do Morvath). Decisão do Claude (17, abaixo).
 - `tsc --noEmit -p .` (client) e `-p lobby/nuvem/tsconfig.json`, depois do último conserto, com `NODE_OPTIONS=--max-old-space-size=8192`: os dois exit 0, saída vazia. `duelo.armaDoCartao.test.ts`: 1 passed.
 - **Ficou da W1 (nada cortado; dono `programador-frontend`, trilha Balanceador, linha 20b da fila do laboratório):**
+  **(a) FEITO na W1b (04/12, `db65d3db3`, abaixo); (b), (c) e (d) seguem na linha 20d (W1c), "Ficou da W1b".**
   (a) no duelo do site, a vez própria do erguido (e do encantado) com carta própria vai para a conta do lado de AGORA
   (decisão 17): `podeJogar` em `lib/treino/duelo.ts` com o lado de agora (`ladoNaLutaDaVaga`/`noLadoDeAgora` de
   `lib/treino/fimDaLuta.ts`), também a reação dele; 1 teste de duelo vermelho antes (o molde é o
@@ -1794,6 +1795,50 @@ pendência acima da B10d e a metade do Worker da L6h (e) do laboratório.
   pedido)` na store, como o `motivoDoAgir`, com o motivo de cada `return false` de `reagirComTecnicaNaCena`; esta trilha
   troca o espelho de `textoDaReacaoRecusada` (`lib/treino/duelo.ts`: selos e saída tirada, feito na L5j) pela leitura
   dele, e 1 caso de duelo com técnica de reação com requisito que falta, visto vermelho. Linha 20b (d) da fila.
+
+#### W1b-conta-do-lado-de-agora: FEITA EM PARTE (04/12; bloco 14, trilha Balanceador; não publicada, sem deploy; `db65d3db3`)
+
+O "Ficou da W1", item a item. (a) feito; (b), (c) e (d) não são desta trilha sozinha e foram para a linha nova 20d (W1c)
+da fila do laboratório, com o recorte abaixo.
+
+- **(a) FEITO: a vez e a reação do encantado e do erguido com carta própria são da conta de quem os pôs** (decisão 17).
+  Função nova `vagaQueComanda(vagas, turnos, vaga)` em `lib/treino/fimDaLuta.ts`: a vaga de quem encantou ou ergueu, no
+  mesmo salto a salto do `ladoNaLutaDaVaga` (que agora lê dela; uma regra, um lugar), ou a própria vaga. No duelo do site
+  (`aplicarJogada`, `lib/treino/duelo.ts`) o `podeJogar` compara o lado dessa vaga com o da conta; na luta v4
+  (`aplicarJogadaNaLuta`, `lib/treino/luta.ts`) compara a conta dela (`contaQueComanda`), e o robô do Judge (`doRobo` do
+  `jogarPeloRobo`) joga também o que uma ficha dele comanda, lido nos turnos de cada passo. Quem pôs e saiu da luta v4
+  (`fora`) não leva a ficha junto: ela volta à conta de sempre (decisão 19). A reação passa pelo mesmo `podeJogar` (o
+  caso `reagir` do `jogarNaLoja`). Cobertura: a linha `lutaPorQuemPos` de `COBERTURA_DOS_BLOQUEIOS` ganhou o W1b e o caso.
+- **Teste** `lib/treino/duelo.w1b.test.ts` (a Yume da Ana encanta a Rosa da Bia; a Yume Encantadora da Bia segue de pé),
+  4 casos, os 4 vistos vermelhos antes do conserto: duelo, vez da Rosa: "AssertionError: expected { Object (ok, duelo) }
+  to deeply equal { ok: false, motivo: 'naoEDaConta' }" (:129:58); duelo, a reação da Rosa à Lâmina da Bia: a mesma
+  falha (:142:61); luta v4, vez da Rosa: "expected { Object (ok, luta) } to deeply equal { ok: false, motivo:
+  'naoEDaConta' }" (:151:63); luta v4 com a conta da Ana no robô (o caso de robô): "AssertionError: expected
+  'treino_tok_b1' not to be 'treino_tok_b1'" (:171:93, a vez parava na Rosa). Depois: 4 passed. Vizinhos (duelo, bordas,
+  segurança, l6d, luta, fimDaLuta, arbitroDaLuta, marcaNoTreino, opcoesDoRobo, roboDoControle e o guarda
+  `lutaAutomatica.igual`), com o W1b: 12 arquivos, 105 passed; nenhum hash do guarda mudou (a luta automática não passa pelo `podeJogar`).
+- **Fumaça `erguer`** (`lobby/nuvem/fumaca.mjs`): sem o bando, o Zoro tenta passar a vez do Recruta erguido primeiro e
+  depois a Nami, sobre o mesmo `seq`; confere "o Zoro recebe naoEDaConta, a Nami a passa". No Worker de antes, a W1
+  imprimiu "a Nami: naoEDaConta" (o Zoro jogava), que é o vermelho deste conferir; não reconstruí o Worker de antes.
+- **Rodado** (`wrangler dev --local`, porta 8797, bundle congelado do cabeçalho da `fumaca.mjs`; a 8787 é do outro
+  projeto do dono e seguiu de pé, não foi tocada; 0 "Reloading"; 0 `@tauri-apps` no bundle, 2649,59 KiB): padrão exit 0
+  ("TUDO OK"); `duelo` exit 0 ("DUELO OK", com a arma só no cartão: servidor 80, antes 150, depois 70); `erguer` exit 0
+  ("ERGUER OK"; "sem o bando: a vez própria do Recruta erguido é jogada por a Nami (quem ergueu) (o Zoro: naoEDaConta)");
+  `bordas` exit 0 ("BORDAS OK"); `encanto` exit 0 (o Zoro com o Encantado, vitória da Nami no seq 1); `luta` exit 0
+  ("LUTA OK", 27 jogadas aceitas, maior frame 777 bytes, maior `luta.estado` 10838 bytes). Worker derrubado e o bundle
+  apagado.
+- `tsc --noEmit -p .` (client) e `-p lobby/nuvem/tsconfig.json`, depois do último conserto, com
+  `NODE_OPTIONS=--max-old-space-size=8192`: os dois exit 0, saída vazia.
+- **Ficou da W1b (nada cortado; linha 20d (W1c) da fila do laboratório):** (b) o tipo `ItemDoCatalogo` num módulo puro e a
+  conversão (`lib/itens/conversao/ficha.ts`) nas entradas do `lib/nuvem/pureza.test.ts`: dono trilha Itens
+  (`programador-frontend`), o recorte da "Ficou da W1" (b) sem mudança; os arquivos (`lib/acervoDeItens.ts`, `lib/itens/*`)
+  não são desta trilha. Até lá, a prova segue a lista do bundle (acima: 0 `@tauri-apps`). (c) O deploy do Worker
+  (`fichaDaLuta`, versão 14 e agora a conta de quem pôs) com a próxima versão, quando o dono pedir. (d) O motivo dos
+  requisitos na reação do duelo: espera a trilha LAB criar `motivoDoReagir(sceneKey, autor, pedido)` em
+  `stores/batalha/golpe.ts` (o recorte da "Ficou da W1" (d), sem mudança; `rg motivoDoReagir client/src` dá 0 hoje);
+  depois esta trilha troca o espelho de `textoDaReacaoRecusada` pela leitura dele, com 1 caso de duelo visto vermelho.
+  (e) Não visto: o erguido no mapa da aventura (print, L6h (e) do laboratório, trilha LAB) e a reação do erguido pela
+  fumaça (só o teste a confere).
 
 #### B10-robô do mapa e casos: FEITA (01/12; não publicada; `2798a6186`, `b2c35dfb5`, `c442a65bf`, `074a7d8f4`)
 
@@ -1996,6 +2041,14 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     ("Acertou ponto vital?"): escolher pelo dano seria o robô mentir o dado. Só o golpe manda as respostas da à mão nesta
     etapa (o resto tem dono, "Ficou da B10f" (g)). (c) No empate de distância, o salto segue a ordem das cartas da cena,
     a mesma do motor; quem não tem carta vai no fim.
+19. W1b (04/12): (a) A conta que joga o encantado e o erguido com carta própria sai da vaga de quem os pôs
+    (`vagaQueComanda`), a mesma regra do lado do fim e do robô; o `ladoNaLutaDaVaga` passou a ler dela, para não haver
+    duas cópias do salto a salto. (b) Na luta v4, se a vaga de quem pôs saiu da luta (`fora`), a ficha volta à conta de
+    sempre: sem isso a vez dela pararia sem ninguém que a jogasse (a saída tira da ordem só as cartas da conta que sai). O
+    lado do fim não muda por isso (o `noLadoDeAgora` segue contando pelo lado de quem pôs). (c) O robô do Judge na luta
+    v4 joga também o encantado e o erguido que uma ficha do Judge comanda, para a vez deles não parar com o mestre fora.
+    (d) O (b) da W1 (o tipo do item num módulo puro) ficou com a trilha Itens, como a W1 escreveu: os arquivos não são
+    desta trilha, e a guarda de pureza só muda junto com eles.
 
 ---
 
