@@ -2086,9 +2086,12 @@
  * O balão do botão só-ícone: espera o `tipDelay` do tema no ponteiro e chega em
  * 125 ms; pelo teclado aparece na hora, sem movimento. Sai sem esmaecer por cima
  * do próximo. Aberto um, o do vizinho abre na hora até o ponteiro sair da barra
- * (`data-quente`, posto por `PlayerPanel`).
+ * (`data-quente`, posto por `PlayerPanel`). T2 (03/12): o `data-dica` vai
+ * sempre; o balão só existe onde o botão fica só com o ícone — na barra da
+ * batalha (aqui) e, fora dela, entre 700 e 899 px (a regra junto da T1, abaixo).
  */
-.pp-bar--batalha [data-dica]::after {
+.pp-bar [data-dica]::after {
+  display: none;
   content: attr(data-dica);
   position: absolute;
   top: calc(100% + 8px);
@@ -2113,26 +2116,29 @@
   transition-duration: 0ms;
   transition-timing-function: var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
+.pp-bar--batalha [data-dica]::after {
+  display: block;
+}
 @media (hover: hover) and (pointer: fine) {
-  .pp-bar--batalha [data-dica]:hover::after {
+  .pp-bar [data-dica]:hover::after {
     opacity: 1;
     transform: none;
     transition-duration: 125ms;
     transition-delay: var(--lb-motion-tip-delay, 320ms);
   }
-  .pp-bar--batalha[data-quente] [data-dica]:hover::after {
+  .pp-bar[data-quente] [data-dica]:hover::after {
     transition-duration: 0ms;
     transition-delay: 0ms;
   }
 }
-.pp-bar--batalha [data-dica]:focus-visible::after {
+.pp-bar [data-dica]:focus-visible::after {
   opacity: 1;
   transform: none;
   transition-duration: 0ms;
   transition-delay: 0ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pp-bar--batalha [data-dica]::after {
+  .pp-bar [data-dica]::after {
     transform: none;
   }
 }
@@ -8054,6 +8060,12 @@ button.pp-colecao__casa:focus-visible {
 
   .pp-bar .pp-bag__key {
     display: none;
+  }
+
+  /* T2 (03/12): só com o ícone, também fora da batalha, o mouse ganha o balão com o nome (as regras do balão,
+     junto da barra da batalha). No celular, que é toque, o hover não existe e o balão não aparece. */
+  .pp-bar [data-dica]::after {
+    display: block;
   }
 }
 

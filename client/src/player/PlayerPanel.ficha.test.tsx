@@ -112,6 +112,19 @@ describe('PlayerPanel: botão "Ficha"', () => {
     }
   })
 
+  // T2 (03/12): entre 700 e 899 px (e deitado até 899) os atalhos ficam só com o ícone também FORA da batalha
+  // (T1), mas o balão (`data-dica`) só era posto com a barra da batalha: com o mouse numa janela estreita, o
+  // ícone não dizia o que era.
+  const SO_ICONE = '(min-width: 700px) and (max-width: 899px), (max-width: 899px) and (max-height: 480px)'
+
+  it('fora da batalha, entre 700 e 899 px, os atalhos só com o ícone ganham o balão com o nome', async () => {
+    render(() => {}, () => {})
+    const dicas = ['.pp-mine', '.pp-bag', '.pp-ficha-btn'].map((seletor) => container.querySelector(`.pp-bar ${seletor}`)?.getAttribute('data-dica'))
+    expect(dicas).toEqual(['Minha ficha', 'Inventário (I)', 'Ficha de personagem'])
+    const css = await lerPlayerCss()
+    expect(regraNaMidia(css, SO_ICONE, '.pp-bar [data-dica]::after').get('display')).toBe('block')
+  })
+
   it('abaixo de 380 px, na barra de pílulas, "Minha ficha" e "Ficha" viram alvos quadrados; o nome fica para o leitor de tela', async () => {
     const css = await lerPlayerCss()
     for (const seletor of ['.pp-mine', '.pp-ficha-btn']) {

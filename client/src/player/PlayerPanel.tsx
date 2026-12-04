@@ -736,8 +736,9 @@ export function PlayerPanel({
     }
   }
 
-  // Barra da batalha: o primeiro balão espera no ponteiro; aberto um, os vizinhos abrem na hora,
-  // sem espera nem movimento, até o ponteiro sair da barra (`data-quente`, player.css).
+  // Barra só com ícones (a da batalha, e fora dela entre 700 e 899 px; T2, 03/12): o primeiro balão espera no
+  // ponteiro; aberto um, os vizinhos abrem na hora, sem espera nem movimento, até o ponteiro sair da barra
+  // (`data-quente`, player.css). O `data-dica` vai sempre: é o CSS que decide em que largura o balão aparece.
   const balaoTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(balaoTimer.current), [])
   function aquecerOBalao(event: PointerEvent<HTMLDivElement>) {
@@ -763,8 +764,8 @@ export function PlayerPanel({
       <div
         ref={barElRef}
         className={['pp-bar', open ? null : 'pp-bar--alone', barraDaBatalha ? 'pp-bar--batalha' : null].filter(Boolean).join(' ')}
-        onPointerOver={barraDaBatalha ? aquecerOBalao : undefined}
-        onPointerLeave={barraDaBatalha ? esfriarOBalao : undefined}
+        onPointerOver={aquecerOBalao}
+        onPointerLeave={esfriarOBalao}
       >
         <button
           ref={toggleRef}
@@ -782,7 +783,7 @@ export function PlayerPanel({
           {chatMention && <UnreadDot />}
         </button>
         {first !== undefined && (
-          <button type="button" className="pp-mine" data-dica={barraDaBatalha ? 'Centralizar em mim' : undefined} onClick={(event) => focusToken(first.id, event)}>
+          <button type="button" className="pp-mine" data-dica={barraDaBatalha ? 'Centralizar em mim' : 'Minha ficha'} onClick={(event) => focusToken(first.id, event)}>
             <IconeDoJogador nome="mira" className="pp-mine__icon" />
             {/* Abaixo de 380 px só a mira fica à vista: com a "Ficha" de personagem, a barra passava da tela de 320 (player.css).
                 Na batalha, só a mira e o nome que diz o que ela faz (no balão e no leitor de tela). */}
@@ -795,7 +796,7 @@ export function PlayerPanel({
             className="pp-bag"
             aria-haspopup="dialog"
             aria-keyshortcuts="I"
-            data-dica={barraDaBatalha ? 'Inventário (I)' : undefined}
+            data-dica="Inventário (I)"
             // `detail` 0 = Enter/Espaço: quem veio pelo teclado não espera animação.
             onClick={(event) => onOpenInventory(event.detail === 0)}
           >
@@ -816,7 +817,7 @@ export function PlayerPanel({
             aria-keyshortcuts="D"
             // O número de novos vai junto do nome: o selo é só de olhar.
             aria-label={documentos.novos === 0 ? 'Documentos' : `Documentos, ${documentos.novos} ${documentos.novos === 1 ? 'documento novo' : 'documentos novos'}`}
-            data-dica={barraDaBatalha ? 'Documentos (D)' : undefined}
+            data-dica="Documentos (D)"
             onClick={(event) => documentos.onAbrir(event.detail === 0)}
           >
             <IconeDoJogador nome="documento" className="pp-docs-btn__icon" />
@@ -839,7 +840,7 @@ export function PlayerPanel({
             aria-haspopup="dialog"
             // "Minha ficha", ao lado, centra a câmera no token: o nome diz que esta é a ficha de PERSONAGEM.
             aria-label="Ficha de personagem"
-            data-dica={barraDaBatalha ? 'Ficha de personagem' : undefined}
+            data-dica="Ficha de personagem"
             onClick={(event) => onOpenFicha(event.detail === 0)}
           >
             <IconeDoJogador nome="ficha" className="pp-ficha-btn__icon" />
