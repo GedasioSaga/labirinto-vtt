@@ -2089,15 +2089,25 @@
  * (`data-quente`, posto por `PlayerPanel`). T2 (03/12): o `data-dica` vai
  * sempre; o balão só existe onde o botão fica só com o ícone — na barra da
  * batalha (aqui) e, fora dela, entre 700 e 899 px (a regra junto da T1, abaixo).
+ *
+ * T2 (c) (04/12): com o painel aberto, a barra é o cabeçalho dele, e logo abaixo
+ * dela vêm o vão (`--pp-bar-gap`) e as abas, com 6 px de respiro da `.pp-tabs`
+ * em cima: 20 px até o botão da aba. O balão de antes (26 px de alto, 8 px abaixo
+ * do botão) cobria "Lugares", "Dados" e "Chat" a 768 e a 1280 px
+ * (e2e/task-balao-da-barra-do-jogador). Agora ele tem uma linha de 14 px e 2 px
+ * de cada lado, e fica no meio desse vão: não cobre botão nenhum. Recolhido o
+ * painel, embaixo da barra é o mapa.
  */
 .pp-bar [data-dica]::after {
+  /* A altura do balão: a linha (`line-height`) e o `padding` de cima e de baixo. */
+  --pp-dica-h: 18px;
   display: none;
   content: attr(data-dica);
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + (var(--pp-bar-gap) + 6px - var(--pp-dica-h)) / 2);
   left: 0;
   z-index: 20;
-  padding: 5px 9px;
+  padding: 2px 8px;
   border-radius: var(--lb-radius-sm, 6px);
   background: var(--lb-color-stone-raised, #232328);
   box-shadow:
@@ -2106,7 +2116,7 @@
   font-family: var(--lb-font-sans, system-ui, sans-serif);
   font-size: 12px;
   font-weight: 400;
-  line-height: 1.3;
+  line-height: 14px;
   color: var(--lb-color-parchment, #eceae4);
   white-space: nowrap;
   pointer-events: none;
