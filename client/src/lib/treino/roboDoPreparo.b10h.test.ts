@@ -27,7 +27,7 @@ const golpeDe = (nome: string, dano: number) => (dono: Personagem): CartaoDaFich
 
 function cartaoDoAcumulador(nome: string, chave: string, sobe: SubidaDoAcumulador[]): CartaoDaFicha {
   const acumulador: AcumuladorDaFicha = { v: VERSAO_DO_ACUMULADOR, id: `acu_${chave}`, nome, maximo: 3, sobe, desce: [{ quando: 'fimDaBatalha' }], ganho: { ganho: 'nada' } }
-  return { ...novoCartao(nome), acumulador }
+  return { ...novoCartao(nome), acumulador: { ...acumulador } }
 }
 
 /** O Furioso com 450 de 500 (a cura do menu só sai com algo a curar; o robô só cura abaixo de 60%). */

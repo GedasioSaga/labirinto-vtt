@@ -1846,7 +1846,8 @@ ms com mapa).
   - **(d) o resto:** "Ficou da B10-robô" (a) os prints (o "Quanto dura" a 1280 com o Assistente e a frase da meta; também a
     sobra da B4 (2)), (b) a armadilha à vista como parede contra o robô, (c) a Muralha "num ponto", (e) a troca e o Resgate
     sem medir a casa de chegada; e a condição que sangra contada na técnica que a pôs. Não começados.
-- tsc: ver a linha da fila 20c (rodado só se a RAM deixou, regra da máquina).
+- tsc: ver a linha da fila 20c (rodado só se a RAM deixou, regra da máquina). **Rodado na E1 (04/12), abaixo: os três
+  projetos com exit 0, depois do conserto de tipo do `roboDoPreparo.b10h.test.ts`.**
 
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
@@ -2078,6 +2079,11 @@ da fila do laboratório, com o recorte abaixo.
   - **Decisão do Claude 22 (o dono não responde; ficou o recomendado):** na luta v4, a frase vai ao aviso do cabeçalho,
     como no duelo, e a linha de estado só corrige o lado. Assim a frase não aparece duas vezes. O erguido é reconhecido
     pela marca do selo, e não pelo nome da condição, porque a condição pode ter qualquer nome.
+  - **tsc, depois do último conserto** (com `NODE_OPTIONS=--max-old-space-size=8192`): `-p .` (client), `-p
+    lobby/nuvem/tsconfig.json` e `-p tsconfig.e2e.json`, os três com exit 0 e saída vazia. Antes, o do client deu 1 erro do
+    B10h (e), que tinha ficado sem tsc: "roboDoPreparo.b10h.test.ts(30,33): error TS2322: Type 'AcumuladorDaFicha' is not
+    assignable to type 'Readonly<Record<string, unknown>>'". Consertado como nos outros casos (`acumulador: { ...acumulador
+    }`), e o caso seguiu verde, com 1 passed. Com isso, a pendência "tsc não rodado" da B10h está fechada.
   - **Não verificado:** o app Tauri real; o site publicado (só com o deploy, que é do dono); o erguido na tela do site
     (só o teste confere, porque o erguido marcado age na carta do bando de quem o ergueu e não tem vez própria).
 - **Ficou da L7h (b) (linha 14e da fila do laboratório; escrito na W1c-d, 04/12; dono trilha Balanceador,
