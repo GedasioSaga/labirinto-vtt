@@ -41,6 +41,79 @@
   z-index: 101;
 }
 
+/*
+ * PILHA RECOLHIDA sob a janela (T2, 03/12): abaixo das abas a pilha ainda
+ * cobria o conteúdo da ficha ("Armas por batalha / Sem limite", print
+ * npc-item-01). Sem lugar ao lado da janela, os avisos que já estavam na tela
+ * recolhem na pílula "Avisos (N)", na margem à direita da janela (por cima do
+ * trilho, que o véu já apagou); o clique abre a pilha abaixo das abas e outro
+ * recolhe (Toast.tsx, `useRecolherSobAJanela`). `visibility` e não `display`:
+ * a pilha recolhida guarda a caixa, e a medida do lugar continua a mesma.
+ */
+.lb-toaststack--recolhida {
+  visibility: hidden;
+}
+
+.lb-toastpilula {
+  position: fixed;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* A mesma largura de LARGURA_DA_PILULA_PX (Toast.tsx): a margem da janela tem de caber. */
+  width: 56px;
+  min-height: 52px;
+  padding: var(--lb-space-1);
+  color: var(--lb-color-parchment);
+  font: inherit;
+  background: var(--lb-color-stone-solid);
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-toastpilula:hover {
+    background: var(--lb-color-stone-hover);
+  }
+}
+
+/* O aperto responde na hora: o botão afunda um pouco. */
+.lb-toastpilula:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-toastpilula:active {
+    transform: none;
+  }
+}
+
+.lb-toastpilula:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-toastpilula[aria-expanded='false'] {
+  border-color: var(--lb-color-brass);
+}
+
+.lb-toastpilula__n {
+  font-size: var(--lb-font-size-lg);
+  font-weight: var(--lb-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lb-font-leading-tight);
+}
+
+.lb-toastpilula__rotulo {
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-dim);
+}
+
 .lb-toast {
   display: flex;
   align-items: flex-start;

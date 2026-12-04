@@ -145,10 +145,22 @@ test('o mestre entrega pelo Hector 2 a Barra da mochila dele e uma Poção do Ac
   await expect(ficha.getByRole('button', { name: 'Entregar item' }), 'a ficha do NPC também entrega').toBeVisible()
   // T1 (03/12): a pilha de avisos do canto tapava as abas da ficha ("Vantagens…", "Mochila e equipamento") até o
   // aviso sair, visto neste print. Com a ficha aberta, os avisos ficam abaixo das abas.
+  // T2 (03/12): abaixo das abas ela ainda cobria o conteúdo ("Armas por batalha / Sem limite"). A 1280 px não há
+  // lugar ao lado da ficha: os avisos que já estavam na tela recolhem na pílula "Avisos (N)", na margem fora da
+  // ficha, e nenhum aviso fica por cima dela. A pílula abre a pilha (abaixo das abas, a regra da T1) e recolhe.
   const pilha = mestre.locator('.lb-toaststack')
-  await expect(pilha.locator('.lb-toast').first(), 'os avisos da entrega deveriam estar na tela').toBeVisible()
+  const pilula = mestre.getByRole('button', { name: /^Avisos \(\d+\)$/ })
+  await expect(pilula, 'os avisos de antes da ficha deveriam recolher na pílula').toHaveAttribute('aria-expanded', 'false')
+  await expect(pilha.locator('.lb-toast').first(), 'recolhida, nenhum aviso cobre a ficha').toBeHidden()
+  const daFicha = await ficha.boundingBox()
+  const daPilula = await pilula.boundingBox()
+  expect(daFicha !== null && daPilula !== null && daPilula.x >= daFicha.x + daFicha.width, `a pílula ${JSON.stringify(daPilula)} cobre a ficha ${JSON.stringify(daFicha)}`).toBe(true)
+  await print(mestre, 'npc-item-01-ficha-do-npc-dar-a')
+  await pilula.click()
+  await expect(pilha.locator('.lb-toast').first(), 'a pílula abre a pilha').toBeVisible()
   const abas = await ficha.getByRole('tablist').first().boundingBox()
   const avisos = await pilha.boundingBox()
   expect(abas !== null && avisos !== null && avisos.y >= abas.y + abas.height, `a pilha de avisos ${JSON.stringify(avisos)} cobre as abas da ficha ${JSON.stringify(abas)}`).toBe(true)
-  await print(mestre, 'npc-item-01-ficha-do-npc-dar-a')
+  await pilula.click()
+  await expect(pilha.locator('.lb-toast').first(), 'e recolhe de novo').toBeHidden()
 })
