@@ -3447,6 +3447,25 @@ Presa com a linha de 1 casa contra o Brakka), com a trava desligada: "o mouse do
 Expected: checked, Received: unchecked". Verdes: 2 passed; a jornada passed (21,6 s); `lab-l7-muralha` e
 `lab-l7-muralha-no-mapa-da-aventura` passed. Print: `provas/L7-mira-travada-01-seta-e-mouse-do-outro-lado-1280.png`.
 
+**Mira travada na Mesa em janela (05/12, bloco 18, LAB A, `cb2d4959a`): FEITA.** A sobra acima ("a Mesa da batalha ficou
+como estava") fechada: a trava vale igual na Mesa da batalha, encostada ou na janela à parte do mestre. Na Mesa
+(`batalhaJanela/MesaDaBatalha.tsx`, `EscolhaDoGolpe`): escolher a seta (também a já marcada, pelo `onClick`) ou marcar e
+desmarcar um alvo trava a forma (`travadaNo`, presa ao golpe); o lado do mouse no mapa principal (`ladoNoMapa` do espelho)
+só vira antes disso; a linha "Travado para a direita · clique numa seta ou no mapa para virar" aparece sob as setas. O
+clique no mapa principal: `batalhaJanela/miraDaMesa.ts` ouve com o mesmo `ouvirCliqueNoMapa` da mira do menu da vez (casa
+fora das fichas, sem arrasto), só enquanto a mira no chão é a da mesa, e guarda `{ lado, vez }` (`cliqueNoMapaDaMesa`);
+`mesa.ts` refaz o espelho a cada clique (`ouvirCliqueDaMesa`, porque o clique não muda store nenhuma) e o `espelhoOP.ts` o
+leva em `cliqueNoMapa` (`tipos.ts`); a Mesa vira para o lado e trava quando a `vez` muda (só os cliques depois de a
+escolha abrir). O Dragon Ball não tem alcance: nada muda lá. **Vermelhos:** `batalhaJanela/miraDaMesa.travada.test.ts`
+(2 testes) "TypeError: ouvirCliqueDaMesa is not a function" nos dois (o clique não ia à mesa); a jornada só de cliques
+`e2e/mesa-trava-da-mira-em-janela.spec.ts` (o popup da Mesa no msedge, a Presa com a linha de 1 casa contra o Brakka; mouse
+e clique no mapa principal, seta na janela), com a Mesa do HEAD: "o mouse do outro lado desmarcou o alvo travado na Mesa
+… Expected: checked, Received: unchecked". **Verdes:** 2 passed (com `miraDaMesa.test.ts` e `MiraDoGolpe.travada.test.tsx`:
+6 passed; `src/batalhaJanela` inteira: 5 arquivos, 9 passed); a jornada 1 passed (19,2 s); `lab-l8e-salto-pela-mesa`
+passed (16,8 s). Prints (layout, `animations: 'disabled'`): `provas/L7-mesa-travada-01-seta-e-mouse-do-outro-lado.png` e
+`provas/L7-mesa-travada-02-clique-no-mapa-vira-para-cima.png`. O app instalado (Tauri, a janela de verdade) fica na 20e.
+Decisão 48.
+
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
 - **Arquivos:** SAL: `lib/batalha/mecanica/modelo.ts` (`:241-251`), `lib/batalha/{golpe,area}.ts` (`area.ts:191`),
@@ -5381,6 +5400,21 @@ Expected: checked, Received: unchecked". Verdes: 2 passed; a jornada passed (21,
     em" promete; sem lado nos dois, nada muda (o guarda verde). (d) **O sistema com o SP é o Super Poder, abreviação SP**
     (o aviso casa nome, abreviação ou id), numa cópia do One Piece feita pela tela, como o mestre faria; nada do disco do
     laboratório muda.
+48. **Bloco 18, trilha LAB A, sobras com dono do bloco 17 (05/12/2026): o "emprestada" do recorte e a mira travada na
+    Mesa, decisões do Claude (o dono não responde; o recomendado):** (a) **Uma régua só no host** (`npcDoMestre`,
+    `net/hostSession.ts`): a peça do acervo (`npc`) ligada a personagem do tipo Jogador é a ficha do jogador também no
+    `token.edit` e no `token.aura`, não só em `fichasDoPersonagem`. Sem isso, tirar a marca `emprestada` do recorte faria
+    a tela dele oferecer nome, foto e aura que o host desfazia em silêncio. O NPC emprestado de verdade (sem personagem,
+    ligado a personagem NPC, ou a ficha do dono que saiu) segue recusado e marcado (`ca1bff244`; anotado no
+    `docs/design/itens-rework/PLANO.md`, no lugar do "Sem tocar" do Bug do Acender). (b) **O recorte recebe as fichas da
+    régua do host** (`PlayerOnlyView.fichasDoPersonagem`, último parâmetro de `filterMapForPlayer`) só no snapshot do
+    jogador; sem o conjunto (tela da mesa e os recortes de conferência do host, que não leem `emprestada`), a regra de
+    antes. (c) **Na Mesa, a trava é presa ao golpe:** trocar de golpe volta a seguir o mouse, como o lado volta ao de abrir
+    do golpe novo; a legenda "Para onde a forma aponta · ou aponte com o mouse no mapa" fica (outras jornadas a usam), e a
+    frase da trava é uma linha a mais sob as setas, só travada. (d) **O helper `e2e/helpers/lanDeMentira.ts` abre a Mesa
+    em outra janela** (`abrir_janela_batalha` vira o popup do navegador, como em `task-jornada-esquecidos-alcance`);
+    antes o pedido caía no `default` e nada abria. Exceção de trilha anotada: o helper é comum, a mudança só acrescenta
+    um caso.
 
 ## 10. O que o dono vai perceber
 - **Primeiro, a Arena:** empurrão e puxão mexem as fichas, zonas e auras aparecem no chão, os companions entram, as
