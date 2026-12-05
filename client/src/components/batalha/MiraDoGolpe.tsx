@@ -25,7 +25,7 @@ import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMov
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
 import { corDoAlcance, type CorDoAlcance } from '../../lib/batalha/alcance/cor'
 import { descreverAlcance, olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
-import { useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
+import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
 import type { AcaoDaMira } from '../../lib/batalha/golpe'
 import { ehNomeDeSelo, textoDoSelo } from '../../lib/batalha/selos'
 import { iniciais } from '../FichaPecas'
@@ -422,6 +422,9 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const olhaParaUmLado = formaOlhaParaUmLado(golpe, alvos)
   // Construtor C3: a área montada aponta para a frente de quem age (ou o lado que pega mais); quem usa pode virar.
   const [direcao, setDirecao] = useState<LadoDaMira>(() => direcaoAoAbrirAMira(golpe, alvos))
+  // MIRA TRAVADA (pedido de 04/12/2026): a área segue o mouse só até a primeira escolha de quem usa (a seta, as setas do
+  // teclado, o clique no mapa, marcar ou desmarcar um alvo). Depois só a seta ou o clique no mapa a viram.
+  const [travada, setTravada] = useState(false)
   // U1 (decisão 3): a regra única de quem vem marcado; sem ninguém que sirva, abre sem alvo (a nota diz por quê).
   const [marcados, setMarcados] = useState<readonly string[]>(() => {
     // Fase E: a condição que encolhe ou estica a área muda quem ela pega já ao abrir.
@@ -524,6 +527,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     const alvo = alvos.find((candidato) => candidato.tokenId === tokenId)
     if (alvo === undefined || alvo.motivo) return
     setErro(null)
+    // MIRA TRAVADA (04/12/2026): marcar ou desmarcar é escolha de quem usa; o mouse não vira mais a área.
+    setTravada(true)
     // A ajuda num alvo do outro lado: o primeiro toque pergunta na linha dele; o segundo marca.
     if (confirmaOutroLado && ajuda && alvo.lado === 'outro' && !marcados.includes(tokenId) && pedindo !== tokenId) {
       setPedindo(tokenId)
@@ -578,6 +583,12 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     // Fase E do alcance: a forma que olha sem área montada (o alcance do cartão de texto) só vira; não marca ninguém.
     const daArea = marcasDaAreaVirada(golpe, alvos, lado)
     if (daArea !== null) setMarcados(daArea)
+  }
+
+  /** MIRA TRAVADA (04/12/2026): a seta ou o clique no mapa viram a área e a travam (o mouse não a vira mais). */
+  const escolherLado = (lado: LadoDaMira) => {
+    setTravada(true)
+    virarArea(lado)
   }
 
   // Conserto de 25/11/2026 ("me movo mas ... os inimigos não ficam marcados"): as marcas da área montada são da casa
@@ -853,8 +864,10 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   virarAgora.current = virarArea
   const direcaoAgora = useRef(direcao)
   direcaoAgora.current = direcao
+  const travadaAgora = useRef(travada)
+  travadaAgora.current = travada
   useEffect(() => {
-    if (ladoDoMouse !== null && olhaParaUmLado && ladoDoMouse !== direcaoAgora.current) virarAgora.current(ladoDoMouse)
+    if (ladoDoMouse !== null && olhaParaUmLado && !travadaAgora.current && ladoDoMouse !== direcaoAgora.current) virarAgora.current(ladoDoMouse)
   }, [ladoDoMouse, olhaParaUmLado])
 
   // Fase E do alcance: a mira no chão (a camada `pixi/alcanceDoGolpe.ts` lê da store; ninguém guarda cópia).
@@ -905,6 +918,15 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     },
     [],
   )
+  // MIRA TRAVADA (04/12/2026): o clique no mapa (fora das fichas) vira a área para o lado do clique e trava; só a mira que esta tela pôs.
+  const escolherAgora = useRef(escolherLado)
+  escolherAgora.current = escolherLado
+  useEffect(() => {
+    if (!olhaParaUmLado) return undefined
+    return ouvirCliqueNoMapa((lado) => {
+      if (publicada.current !== null && useMiraNoMapa.getState().local === publicada.current) escolherAgora.current(lado)
+    })
+  }, [olhaParaUmLado])
 
   const verbo = rotuloDoLancar ?? 'Lançar'
   const textoDoLancar = marcados.length > 1 ? `${verbo} em ${marcados.length} alvos` : verbo
@@ -935,7 +957,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
             <span className="bt-mira__casinha" aria-hidden="true" />
             <span className="bt-mira__alcance-texto">
               {descreverAlcance(formaAgora, acendeQuemUsa)}
-              {olhaParaUmLado && <span className="bt-mira__alcance-lado">{` · virado ${NOME_DO_LADO[direcao]} (mouse ou setas)`}</span>}
+              {olhaParaUmLado && <span className="bt-mira__alcance-lado">{travada ? ` · travado ${NOME_DO_LADO[direcao]} · clique numa seta ou no mapa para virar` : ` · virado ${NOME_DO_LADO[direcao]} (mouse ou setas)`}</span>}
             </span>
             {alcanceAgora?.aviso !== null && alcanceAgora?.aviso !== undefined && <span className="bt-mira__alcance-aviso">{alcanceAgora.aviso}</span>}
           </p>
@@ -976,7 +998,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
               {/* A linha reta com "Inclui diagonal" (29/11/2026): os 8 lados; as outras formas, os 4. */}
               {(alcanceAgora !== null && olhaNaDiagonal(alcanceAgora.forma) ? LADOS_COM_DIAGONAL : LADOS_DA_AREA).map((lado) => (
                 <label key={lado.direcao} className="bt-escolha__chip bt-mira__lado" title={lado.rotulo}>
-                  <input type="radio" className="bt-sr" name={`${idBase}-area`} checked={direcao === lado.direcao} onChange={() => virarArea(lado.direcao)} />
+                  <input type="radio" className="bt-sr" name={`${idBase}-area`} checked={direcao === lado.direcao} onChange={() => escolherLado(lado.direcao)} onClick={() => setTravada(true)} />
                   <span aria-hidden="true">{lado.seta}</span>
                   <span className="bt-sr">{lado.rotulo}</span>
                 </label>

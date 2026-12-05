@@ -141,6 +141,43 @@ export const useMiraNoMapa = create<EstadoDaMiraNoMapa>()((set, get) => ({
   },
 }))
 
+/** Quanto o ponteiro pode andar entre apertar e soltar e ainda ser clique (px de tela): mais que isso é arrasto. */
+const FOLGA_DO_CLIQUE_PX = 5
+
+/** A casa é de uma ficha (a pegada inteira, do token grande também). */
+function casaDeFicha(casa: Casa, fichas: readonly PegadaNaGrade[]): boolean {
+  return fichas.some((ficha) => casa.col >= ficha.col && casa.col < ficha.col + ficha.tamanho && casa.row >= ficha.row && casa.row < ficha.row + ficha.tamanho)
+}
+
+/**
+ * MIRA TRAVADA (pedido de 04/12/2026: "se eu dou lock in em um alvo porque que quando eu movo meu mouse ele tira
+ * seleção"): o clique no mapa vira a forma para o lado do clique. Ouve o apertar e o soltar na janela inteira, na
+ * captura (antes de quem trata o mapa: a Arena, o mapa do mestre e o do jogador, sem mexer em nenhum), e chama
+ * `aoClicar` com o lado do clique quando o ponteiro estava sobre o mapa nos dois (a casa em foco que o `apontar`
+ * deixa), não andou (o arrasto da câmera ou da ficha não conta) e a casa não é de ficha nenhuma (o clique na ficha
+ * marca o alvo, pelo caminho de sempre). Devolve o desligar.
+ */
+export function ouvirCliqueNoMapa(aoClicar: (lado: LadoDaMira) => void): () => void {
+  let apertou: { pointerId: number; x: number; y: number } | null = null
+  const aoApertar = (evento: PointerEvent) => {
+    apertou = evento.button === 0 && useMiraNoMapa.getState().foco !== null ? { pointerId: evento.pointerId, x: evento.clientX, y: evento.clientY } : null
+  }
+  const aoSoltar = (evento: PointerEvent) => {
+    const inicio = apertou
+    apertou = null
+    if (inicio === null || evento.pointerId !== inicio.pointerId || Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y) > FOLGA_DO_CLIQUE_PX) return
+    const { local, foco, lado } = useMiraNoMapa.getState()
+    if (local === null || foco === null || lado === null || casaDeFicha(foco, local.fichas)) return
+    aoClicar(lado)
+  }
+  window.addEventListener('pointerdown', aoApertar, true)
+  window.addEventListener('pointerup', aoSoltar, true)
+  return () => {
+    window.removeEventListener('pointerdown', aoApertar, true)
+    window.removeEventListener('pointerup', aoSoltar, true)
+  }
+}
+
 let guardado: { local: MiraNoMapa | null; remotas: readonly MiraNoMapa[]; foco: Casa | null; miras: readonly MiraNoDesenho[] } | null = null
 
 /**
