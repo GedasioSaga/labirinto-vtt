@@ -178,7 +178,11 @@ function recomendar(balanco: BalancoDaSerie, porId: ReadonlyMap<string, Personag
   if (tempo >= 0.1) recs.push({ icone: 'relogio', tom: 'alerta', texto: <><b>{pct(tempo)}</b> das lutas bateram no teto de {TETO_DE_TURNOS} turnos sem vencedor: ninguém consegue derrubar ninguém.</> })
   if (balanco.p90 - balanco.p10 >= Math.max(4, mediana)) recs.push({ icone: 'testar', tom: 'info', texto: <>A duração varia muito, de <b>{balanco.p10}</b> a <b>{balanco.p90}</b> turnos em 8 de cada 10 lutas: o d20 pesa. Mais HP e menos dano deixam a luta mais previsível.</> })
   if (vitoria >= 0.97 && vitoriaPct === null) recs.push({ icone: 'balanca', tom: 'info', texto: <>Os aliados vencem quase sempre (<b>{pct(vitoria)}</b>). Para um chefe, marque "os aliados vençam em 70%" e deixe o app mexer no Dano.</> })
-  if (vitoria < 0.35) recs.push({ icone: 'nao', tom: 'alerta', texto: <>Os aliados perdem <b>{pct(1 - vitoria)}</b> das lutas. Para um encontro justo, tire um inimigo ou marque a meta de vitória.</> })
+  // Bloco 18 (o achado da B7d): o "perdem" conta só as derrotas; o teto (sem vencedor) não é derrota e tem a frase dele. Com as
+  // duas fichas iguais a tela dizia "perdem 71%" (30% de derrota mais 41% no teto). Só quando perdem mais do que vencem.
+  const derrota = balanco.vitorias.b / balanco.n
+  const semVencedor = balanco.vitorias.empate / balanco.n
+  if (vitoria < 0.35 && derrota > vitoria) recs.push({ icone: 'nao', tom: 'alerta', texto: <>Os aliados perdem <b>{pct(derrota)}</b> das lutas{semVencedor > 0 ? <> (e <b>{pct(semVencedor)}</b> acabam sem vencedor)</> : null}. Para um encontro justo, tire um inimigo ou marque a meta de vitória.</> })
   return recs
 }
 
