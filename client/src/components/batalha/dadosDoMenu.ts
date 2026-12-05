@@ -6,7 +6,7 @@ import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/
 import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/batalha/bonusDoGolpe'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
-import type { MultiplicadorExtra, SaltoDoGolpe } from '../../lib/batalha/mecanica/modelo'
+import type { LadoDoEfeito, MultiplicadorExtra, SaltoDoGolpe } from '../../lib/batalha/mecanica/modelo'
 import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
@@ -31,7 +31,7 @@ import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preench
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, type LeituraDoDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
-import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao } from '../../lib/batalha/mecanicasAMao'
+import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao, formulaDaCura, ladoVale, type LimpezaAMao } from '../../lib/batalha/mecanicasAMao'
 import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
@@ -215,6 +215,15 @@ export interface GolpeNaTela {
    * teste é rolado ao usar), é golpe, não ajuda: a mira abre no inimigo de pé. Ausente = a regra de sempre.
    */
   contraInimigos?: true
+  /**
+   * "Ficou da 9b-ACU" (h): a técnica montada que pega todos, não erra e tem dano. Ninguém reage, mas é golpe, não Buff:
+   * a nota diz "Não erra" e a mira abre como golpe. Ausente = a regra de sempre.
+   */
+  golpeCerto?: true
+  /** "Ficou da 9b-EMQ" (d): o dano só pega neste lado (o "Pega em" do dano na técnica que pega todos); ausente = em todos. */
+  ladoDoDano?: LadoDoEfeito
+  /** "Ficou da 9b-FOR" (a) e "9b-EMQ" (d): a cura que a mira mostra alvo a alvo (`curaNoAlvoDaMira`); ausente = não mostra. */
+  curaNaMira?: CuraNaMira
   /** Tipos de habilidade F2: o bônus dos selos de quem age que entrou na conta (`bonusDaBatalha`); ausente = nenhum. */
   bonus?: BonusDaBatalha
   /** Atacar com arma: a categoria da ficha ("De fogo"); ausente = a ficha não diz. */
@@ -447,6 +456,36 @@ export interface VidaNaMira {
 }
 
 /**
+ * "Ficou da 9b-FOR" (a) e "9b-EMQ" (d): a cura da técnica com o contexto de quem usa, para a mira fechar a conta pela
+ * vida de cada alvo que quem olha vê ("Vida que falta do alvo / 2") e dizer quem fica sem cura pelo lado. A prévia não
+ * conta os selos de quem recebe (a store conta, `curaComOsSelos`).
+ */
+export interface CuraNaMira {
+  limpeza: LimpezaAMao
+  personagem: Personagem
+  sistema: SistemaDeRpg
+  bonus?: BonusDaBatalha
+  acumuladores?: Readonly<Record<string, number>>
+}
+
+/** A cura num alvo da mira: o número, o "sem cura" do lado, ou `null` (quem olha não vê a vida, ou a conta não fecha). */
+export type CuraNoAlvoDaMira = { tipo: 'cura'; valor: number } | { tipo: 'foraDoLado'; texto: string } | null
+
+export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado' | 'vida'>, carga: number): CuraNoAlvoDaMira {
+  const lado = cura.limpeza.ladoDaCura
+  if (!ladoVale(lado, alvo.lado !== 'outro')) return { tipo: 'foraDoLado', texto: `sem cura: só nos ${lado === 'inimigos' ? 'inimigos' : 'aliados'}` }
+  const vidaDoAlvo = alvo.vida === undefined ? null : { atual: alvo.vida.atual, maximo: alvo.vida.maximo }
+  const lida = lerDano(formulaDaCura(cura.limpeza, carga), { personagem: cura.personagem, sistema: cura.sistema, arma: null, vidaDoAlvo, bonusDaBatalha: cura.bonus, acumuladores: cura.acumuladores })
+  return lida.tipo === 'valor' ? { tipo: 'cura', valor: lida.valor } : null
+}
+
+/** "Ficou da 9b-EMQ" (d): o dano que o host zera neste alvo (o outro lado do "Pega em"), em frase; `null` = pega. */
+export function danoForaDoLado(golpe: Pick<GolpeNaTela, 'ladoDoDano'>, alvo: Pick<AlvoNaMira, 'lado'>): string | null {
+  if (golpe.ladoDoDano === undefined || ladoVale(golpe.ladoDoDano, alvo.lado !== 'outro')) return null
+  return `sem dano: só nos ${golpe.ladoDoDano}`
+}
+
+/**
  * U1: a vida que a mira mostra, lida como a regra da cura a lê
  * (`motivoDaCuraSemFerido`: o recurso de vida do sistema), para o "ferido" da
  * tela ser o mesmo da regra. `undefined` = sem ficha, sem sistema ou sem vida.
@@ -647,8 +686,8 @@ export function semFeridoDoLado(alvos: readonly AlvoNaMira[]): boolean {
  * rolado ao usar) também não tem reação, mas é golpe: antes a mira dele abria
  * sem alvo, com os aliados na frente e os inimigos atrás do "mostrar todos".
  */
-export function golpeDeAjuda(golpe: Pick<GolpeNaTela, 'cura' | 'reacao' | 'contraInimigos'>): boolean {
-  return golpe.cura === true || (golpe.reacao === 'nunca' && golpe.contraInimigos !== true)
+export function golpeDeAjuda(golpe: Pick<GolpeNaTela, 'cura' | 'reacao' | 'contraInimigos' | 'golpeCerto'>): boolean {
+  return golpe.cura === true || (golpe.reacao === 'nunca' && golpe.contraInimigos !== true && golpe.golpeCerto !== true)
 }
 
 /**
@@ -683,7 +722,7 @@ export function caidoQueOReviverServe(golpe: Pick<GolpeNaTela, 'contraInimigos'>
   return alvo.caiu && (golpe.contraInimigos === true ? alvo.lado === 'outro' : alvo.lado !== 'outro')
 }
 
-export function alvoServeAoAbrir(golpe: Pick<GolpeNaTela, 'cura' | 'reacao' | 'contraInimigos' | 'reviver'>, alvo: AlvoNaMira): boolean {
+export function alvoServeAoAbrir(golpe: Pick<GolpeNaTela, 'cura' | 'reacao' | 'contraInimigos' | 'golpeCerto' | 'reviver'>, alvo: AlvoNaMira): boolean {
   if (golpe.reviver === true) return !alvo.motivo && caidoQueOReviverServe(golpe, alvo)
   if (alvo.motivo || alvo.caiu) return false
   if (!golpeDeAjuda(golpe)) return alvo.lado === 'outro'
@@ -1146,6 +1185,10 @@ function golpeDaTecnica(
       golpe.reacao = reacaoDasPecas(alvoDasPecas)
       golpe.alvoEmSi = alvoDasPecas.alvo.quem === 'si' || (alvoDasPecas.alvo.quem === 'aliados' && mecanica?.area === undefined)
       if (alvoDasPecas.alvo.quem === 'inimigos') golpe.contraInimigos = true
+      // "Ficou da 9b-ACU" (h): a que pega todos, não erra e tem dano é golpe certo, não Buff.
+      if (alvoDasPecas.alvo.quem === 'todos' && golpe.reacao === 'nunca' && alvoDasPecas.dano !== undefined) golpe.golpeCerto = true
+      // "Ficou da 9b-EMQ" (d): o lado do dano, para a mira não prometer dano no aliado que o host zera.
+      if (alvoDasPecas.alvo.quem === 'todos' && alvoDasPecas.dano?.lado !== undefined) golpe.ladoDoDano = alvoDasPecas.dano.lado
     }
   }
   if (mecanica?.lembreteNaMira !== undefined) golpe.lembrete = mecanica.lembreteNaMira
@@ -1173,6 +1216,12 @@ function golpeDaTecnica(
   if (limpezaDaVez !== null && limpezaDaVez.ladoDaCura === undefined && limpezaDaVez.ladoDoTira === undefined && golpe.areaPelaGrade !== true) {
     golpe.alvoEmSi = true
     golpe.cura = true
+  }
+  // "Ficou da 9b-FOR" (a) e "9b-EMQ" (d): a mira mostra a cura alvo a alvo quando a conta lê o alvo ou a cura tem lado.
+  if (limpezaDaVez !== null && limpezaDaVez.porcentoDoMaximo === undefined && limpezaDaVez.cura.trim() !== '0') {
+    const curaNaMira: CuraNaMira = { limpeza: limpezaDaVez, personagem, sistema, bonus, acumuladores: combate?.acumuladores }
+    const leOAlvo = lerDano(limpezaDaVez.cura, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonus, acumuladores: combate?.acumuladores }).tipo === 'precisaAlvo'
+    if (leOAlvo || limpezaDaVez.ladoDaCura !== undefined) golpe.curaNaMira = curaNaMira
   }
   // F2 (fatia C): mais as perguntas de todo golpe do dono (o Electro da Aira).
   // F2 (fatia D, Imbuir Fogo): a opção que a forma ligada não deixa some (a Ignição ligada deixa só "Não" no fogo).
@@ -1437,7 +1486,7 @@ export function distanciaNaMira(alvo: AlvoNaMira): number | null {
  * buff) e quem age em si mesmo pegam, como no host. LC item 1: a área e a ajuda que a condição desliga
  * (`alvoMas`) também não; a área não acende quem tem o motivo (`candidatosDaArea`).
  */
-export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area' | 'cura' | 'reacao' | 'contraInimigos' | 'soContra'>, alvo: AlvoNaMira): string | null {
+export function motivoDoAlvoNaTecnica(golpe: Pick<GolpeNaTela, 'reviver' | 'area' | 'cura' | 'reacao' | 'contraInimigos' | 'golpeCerto' | 'soContra'>, alvo: AlvoNaMira): string | null {
   if (golpe.reviver === true && !alvo.caiu) return motivoDoAlvoDePe(alvo.nome)
   // Kit magnético (lacuna 4): sem o selo nem a etiqueta pedidos, a mesma regra do host (`alvoTemOPedido`). Sem saber os selos
   // do alvo, ou a etiqueta pedida de quem a mira não vê a ficha: o host confere.

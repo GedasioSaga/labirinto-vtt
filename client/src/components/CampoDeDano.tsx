@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { atributoComposto } from '../lib/ajusteDaFicha'
+import { acumuladoresDoPersonagem } from '../lib/batalha/acumuladorNaBatalha'
 import { lerDano, normalizar, variaveisEscondidasPeloAtributo } from '../lib/batalha/formula'
 import { lerDanoDoCartao } from '../lib/livros/saude'
 import type { CartaoDaFicha, Personagem } from '../lib/personagem'
@@ -66,6 +67,17 @@ const VIDA_DO_ALVO: Tecla = {
   encaixe: 'sufixo',
   dica: 'Depois de um número e sozinho no campo: "30% da vida do alvo"',
 }
+
+/**
+ * "Ficou da 9b-FOR" (b), FOR 3 da L4: as variáveis da batalha que a leitura entende (`variavelDaBatalha`, formula.ts),
+ * lidas na hora do golpe (sem o valor desta ficha ao lado: muda na luta). Sem "do alvo" = de quem usa.
+ */
+const VARIAVEIS_DA_BATALHA: readonly Tecla[] = [
+  { chave: 'bat-falta', rotulo: 'Vida que falta', texto: 'Vida que falta', encaixe: 'palavra', dica: 'A vida que falta a quem usa, na hora do golpe' },
+  { chave: 'bat-sp', rotulo: 'SP', texto: 'SP', encaixe: 'palavra', dica: 'O SP de quem usa, na hora do golpe' },
+  { chave: 'bat-escudo', rotulo: 'Escudo', texto: 'Escudo', encaixe: 'palavra', dica: 'O Escudo de quem usa, na hora do golpe' },
+  { chave: 'bat-alvo', rotulo: 'do alvo', texto: 'do alvo', encaixe: 'palavra', dica: 'Depois de Vida, SP ou Escudo: lê o alvo do golpe ("Vida que falta do alvo")' },
+]
 
 const ESPACO = /\s/
 
@@ -186,6 +198,15 @@ export function CampoDeDano({ rotulo, campoId, cartao, personagem, sistema, semD
     })),
     ...(semDanoDaArma ? [] : [DANO_DA_ARMA]),
     ...(semVidaDoAlvo ? [] : [VIDA_DO_ALVO]),
+    ...VARIAVEIS_DA_BATALHA,
+    // "Ficou da 9b-FOR" (b): os acumuladores da ficha pelo nome (o nível de agora na batalha; fora dela, 0).
+    ...acumuladoresDoPersonagem(personagem).map((acumulador) => ({
+      chave: `acu-${acumulador.id}`,
+      rotulo: acumulador.nome,
+      texto: acumulador.nome,
+      encaixe: 'palavra' as const,
+      dica: `O nível de ${acumulador.nome} na hora do golpe`,
+    })),
   ]
   const teclas = [...variaveis, ...OPERADORES]
 

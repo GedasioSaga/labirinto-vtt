@@ -48,6 +48,8 @@ import {
   alvosNaAreaPelaGrade,
   areaComFrente,
   contaDoGolpe,
+  curaNoAlvoDaMira,
+  danoForaDoLado,
   extrasNoAlvo,
   formatarNumero,
   lerInteiro,
@@ -364,7 +366,8 @@ function notaDaReacao(golpe: GolpeNaTela, semReacao: boolean, semDano: boolean):
   // Fase 8: o item não é Buff: ninguém reage, e o efeito vale em quem foi marcado (o teste da granada é rolado ao usar).
   if (golpe.reacao === 'nunca' && golpe.vagaId !== undefined) return NOTA_DO_ITEM
   if (golpe.reacao === 'nunca' && golpe.contraInimigos === true && golpe.reviver === true) return NOTA_DO_REVIVER_NO_INIMIGO
-  if (golpe.reacao === 'nunca' && golpe.contraInimigos === true) return NOTA_DO_GOLPE_CERTO
+  // 'Ficou da 9b-ACU' (h): também o golpe certo em todos (`golpeCerto`).
+  if (golpe.reacao === 'nunca' && (golpe.contraInimigos === true || golpe.golpeCerto === true)) return NOTA_DO_GOLPE_CERTO
   if (golpe.reacao === 'nunca') return NOTA_DO_BUFF
   if (semReacao) return golpe.overload ? 'Overload: o alvo não reage.' : 'Surpresa: o alvo não reage.'
   if (semDano) return golpe.reacao === 'sempre' ? NOTA_DO_DEBUFF_SEM_DANO : 'Sem dano: o alvo não reage.'
@@ -556,7 +559,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const comSurpresa = surpresa && !contra
   const semReacao = comSurpresa || golpe.overload
   // L4 (ACU 5, nº 9b): o golpe certo nos inimigos não é Buff ("Quem recebe · você e aliados" mentia no Soco Magnético).
-  const buff = golpe.reacao === 'nunca' && golpe.contraInimigos !== true
+  const buff = golpe.reacao === 'nunca' && golpe.contraInimigos !== true && golpe.golpeCerto !== true
   const comPerfurante = !semDano && perfurante
   /** A porcentagem digitada (1 a 100); `null` = torta. Só conta com o Perfurante ligado. */
   const perfuracao = lerPerfuracao(perfuracaoTexto)
@@ -1095,6 +1098,9 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
             // L4 (SOS 3): o x2 do "só se" só no alvo que cumpre agora, e o "+N" na conta.
             const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo))
             const editado = editados[alvo.tokenId] !== undefined
+            // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.
+            const danoFora = danoForaDoLado(golpe, alvo)
+            const curaAqui = golpe.curaNaMira === undefined ? null : curaNoAlvoDaMira(golpe.curaNaMira, alvo, carga)
             // Perfurante parcial: quanto do que chega vai direto no HP ("· 123 direto no HP").
             const direto = conta === null || !comPerfurante || perfuracao === null || perfuracao >= PERFURACAO_MAX ? '' : ` · ${formatarNumero(divisaoDoDano(conta.valor, perfuracao).direto)} direto no HP`
             return (
@@ -1185,11 +1191,18 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                           Voltar à conta
                         </button>
                       </>
+                    ) : danoFora !== null ? (
+                      danoFora
                     ) : conta === null ? (
                       'Digite o dano base'
                     ) : (
                       `chega ${conta.conta}${direto}`
                     )}
+                  </span>
+                )}
+                {marcado && curaAqui !== null && (
+                  <span className="bt-alvo__conta" data-cura-no-alvo={alvo.tokenId}>
+                    {curaAqui.tipo === 'cura' ? `cura ${formatarNumero(curaAqui.valor)}` : curaAqui.texto}
                   </span>
                 )}
               </div>
