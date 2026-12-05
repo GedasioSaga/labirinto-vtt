@@ -476,3 +476,31 @@ export interface PropostaDoAchar {
 
 /** Um passo do progresso: lutas feitas, total previsto e a frase da fase ("Tentativa 3: HP ×2,45 dá 9,6 turnos"). */
 export type AvisoDoBalanceador = (feitas: number, total: number, fase: string) => void
+
+/**
+ * A régua do pedido do dono (04/12): a proposta chegou na meta com a mediana conferida a até 1,5 turno e a vitória a até
+ * 10 pontos. Uma régua só para a procura (o aviso de "longe"), a tela (a confiança e os avisos) e a bateria.
+ */
+export const TOLERANCIA_DO_PEDIDO: Readonly<{ turnos: number; vitoria: number }> = { turnos: 1.5, vitoria: 0.1 }
+
+/** O que a tela mostra da proposta: o nível da confiança e os avisos, pela conferência (as 200 lutas novas). */
+export interface LeituraDaProposta {
+  nivel: 'alta' | 'media' | 'baixa'
+  avisos: readonly AvisoDoAchar[]
+  /** Quanto a conferência ficou da meta: turnos e pontos de vitória (0 na meta não pedida). */
+  faltaTurnos: number
+  faltaVitoria: number
+}
+
+/** Os avisos que dizem "não chegou": dentro da régua eles contradizem a conferência e saem. */
+const AVISOS_DE_DISTANCIA: ReadonlySet<AvisoDoAchar['tipo']> = new Set(['longe', 'limiteTurnos', 'limiteVitoria'])
+
+export function lerProposta(proposta: PropostaDoAchar, turnos: number | null, vitoria: number | null): LeituraDaProposta {
+  const { conferencia } = proposta
+  const faltaTurnos = turnos === null ? 0 : Math.abs(conferencia.mediana - turnos)
+  const faltaVitoria = vitoria === null ? 0 : Math.abs(conferencia.vitoria - vitoria)
+  const dentro = faltaTurnos <= TOLERANCIA_DO_PEDIDO.turnos && faltaVitoria <= TOLERANCIA_DO_PEDIDO.vitoria
+  const avisos = dentro ? proposta.avisos.filter((aviso) => !AVISOS_DE_DISTANCIA.has(aviso.tipo)) : proposta.avisos
+  const nivel = !dentro || avisos.some((aviso) => !avisoSoInforma(aviso)) ? 'baixa' : faltaTurnos <= 0.6 && faltaVitoria <= 0.05 ? 'alta' : 'media'
+  return { nivel, avisos, faltaTurnos, faltaVitoria }
+}

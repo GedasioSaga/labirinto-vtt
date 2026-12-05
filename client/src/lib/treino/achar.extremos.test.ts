@@ -12,15 +12,15 @@ import { brakka, bastiao, cleriga, kaelFera, mira, presa, recruta, rosa } from '
 import type { Personagem } from '../personagem'
 import { ARMADURA, lutadoresDoDono } from './achar.casoDoDono.testkit'
 import { acharNumeros, type PedidoDoAchar } from './balanceador'
-import { avisoSoInforma, type BotaoDoAjuste, type MetaDoAchar, type PropostaDoAchar } from './balanceadorComum'
+import { avisoSoInforma, TOLERANCIA_DO_PEDIDO, type BotaoDoAjuste, type MetaDoAchar, type PropostaDoAchar } from './balanceadorComum'
 import { brutamontesDe800 } from './balanceadorTecnicas.testkit'
 import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
 import { comOsCompanionsDasFichas, type EscolhaDaVaga, type LutadoresDoTreino } from './mesaEmMemoria'
 import { OPCOES_DO_BALANCEADOR, type OpcoesDoRobo } from './opcoesDoRobo'
 
 /** Um cenário passa com a mediana conferida a até 1,5 turno da meta e a vitória a até 10 pontos (o pedido do dono). */
-const TOLERANCIA_DOS_TURNOS = 1.5
-const TOLERANCIA_DA_VITORIA = 0.1
+const TOLERANCIA_DOS_TURNOS = TOLERANCIA_DO_PEDIDO.turnos
+const TOLERANCIA_DA_VITORIA = TOLERANCIA_DO_PEDIDO.vitoria
 /** Uma procura de cada cenário num worker só, numa máquina disputada. */
 const TETO_DO_CENARIO_MS = 600_000
 /** A semente da tela ao abrir (`SEMENTE_INICIAL` do balanceadorStore): a do print do dono. */
@@ -43,8 +43,8 @@ interface Cenario {
   opcoes?: OpcoesDoRobo
   semente?: number
   alcancavel: boolean
-  /** Falha conhecida, com o porquê: roda como 'it.fails' (se passar a acertar, o teste avisa para tirar daqui). */
-  pendente?: string
+  /** No impossível: o porquê que a tela tem de dar (um destes tipos de aviso). */
+  avisoEsperado?: readonly PropostaDoAchar['avisos'][number]['tipo'][]
 }
 
 const contra = (a: readonly Personagem[], b: readonly Personagem[]): LutadoresDoTreino =>
@@ -60,27 +60,34 @@ const CENARIOS: readonly Cenario[] = [
   { id: '(a)', nome: 'o caso do dono: 2×1, 15 turnos e 50%, tudo ligado', lutadores: lutadoresDoDono, alvos: [ARMADURA], meta: { turnos: 15, vitoria: 0.5 }, botoes: TODOS, semente: SEMENTE_DA_TELA, alcancavel: true },
   { id: '(b)', nome: 'inimigo forte demais (golpe de 800, aliados 0%): 8 turnos e 50%', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: 8, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
   { id: '(c)', nome: 'inimigo fraco demais (Recruta de HP 40, aliados 100%): 10 turnos e 50%', lutadores: zeELia(recruta.ficha), alvos: [recruta.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
-  // Com o mapa, as Presas enfraquecidas param de agir (as lutas empatam no teto de 30 rodadas, só 'Vez:' no registro) e
-  // as fortes derrubam o Bastião em ~7 turnos: o 1 contra 6 sai sem mapa. O robô parado fica anotado no PLANO (04/12).
-  { id: '(d)', nome: '1 contra 6 (o Bastião contra 6 Presas): 10 turnos e 50%', lutadores: () => contra([bastiao.ficha], Array.from({ length: 6 }, () => presa.ficha)), alvos: [presa.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true, pendente: 'a mediana conferida fica em 8,48 turnos e 60% (1,52 turno da meta, 0,02 além do ±1,5). No 1 contra 6 a duração e a vitória andam em degraus: o Dano das Presas de ×0,78 para ×0,80 leva 8,9 turnos e 88% a 10,5 turnos e 28% (sementes fixas), e nenhuma das 44 tentativas, com e sem mapa, ficou a menos de 1 tolerância de 10 turnos e 50%' },
+  // Com o mapa, as Presas enfraquecidas param de agir (as lutas empatam no teto de 30 rodadas): o 1 contra 6 sai sem
+  // mapa (o robô parado é do bloco 18, roboParadoNoMapa.test.ts). Sem mapa a luta anda em degraus: o Dano das Presas de
+  // ×0,78 para ×0,80 leva 8,9 turnos e 88% a 10,5 turnos e 28%, e nem a volta extra com passo 3 vezes menor (04/12) saiu
+  // de 8,5 turnos e 60%, 0,02 turno fora da régua. A tela diz por quê: a duração parou perto de 8,2 (o aviso de longe).
+  { id: '(d)', nome: 'impossível na régua: 1 contra 6 (o Bastião contra 6 Presas), 10 turnos e 50%', lutadores: () => contra([bastiao.ficha], Array.from({ length: 6 }, () => presa.ficha)), alvos: [presa.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: false, avisoEsperado: ['longe'] },
   { id: '(e)', nome: '6 contra 1 (3 Zés e 3 Lias contra o Marinheiro): 8 turnos e 50%', lutadores: () => contra([ze(60), ze(60), ze(60), LIA, LIA, LIA], [MARINHEIRO]), alvos: [MARINHEIRO], meta: { turnos: 8, vitoria: 0.5 }, botoes: TODOS, alcancavel: true },
   { id: '(f1)', nome: 'meta de 3 turnos e 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 3, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
   { id: '(f2)', nome: 'meta de 25 turnos e 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 25, vitoria: 0.5 }, botoes: TODOS, alcancavel: true },
-  { id: '(f3)', nome: 'meta de 40 turnos (a luta para em 30 rodadas)', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 40, vitoria: null }, botoes: TODOS, alcancavel: false },
+  { id: '(f3)', nome: 'meta de 40 turnos (a luta para em 30 rodadas)', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 40, vitoria: null }, botoes: TODOS, alcancavel: false, avisoEsperado: ['tetoDaLuta'] },
   { id: '(g1)', nome: 'vitória de 5% em 10 turnos', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 10, vitoria: 0.05 }, botoes: TODOS, alcancavel: true },
   { id: '(g2)', nome: 'vitória de 95% em 10 turnos', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 10, vitoria: 0.95 }, botoes: TODOS, alcancavel: true },
   // Só com a vida, o Marinheiro derruba o Zé e a Lia em ~9 turnos por mais HP que tenha: a meta de 12 da 1ª versão da
   // bateria era impossível (a procura velha parou em 9,1 com o aviso de limite); 8,5 cabe.
   { id: '(h1)', nome: 'só HP: 8,5 turnos', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 8.5, vitoria: null }, botoes: so('hp'), alcancavel: true },
   { id: '(h2)', nome: 'só Escudo: 8,5 turnos', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 8.5, vitoria: null }, botoes: so('escudo'), alcancavel: true },
+  // As metas originais de (h1) e (h2), que nenhum HP ou Escudo alcança: a tela tem de dizer por quê.
+  { id: '(h1-12)', nome: 'impossível: só HP, 12 turnos', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 12, vitoria: null }, botoes: so('hp'), alcancavel: false, avisoEsperado: ['limiteTurnos', 'longe'] },
+  { id: '(h2-12)', nome: 'impossível: só Escudo, 12 turnos', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 12, vitoria: null }, botoes: so('escudo'), alcancavel: false, avisoEsperado: ['limiteTurnos', 'longe'] },
   { id: '(h3)', nome: 'só Dano: 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: null, vitoria: 0.5 }, botoes: so('dano'), alcancavel: true },
   { id: '(h4)', nome: 'só Atributos: 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: null, vitoria: 0.5 }, botoes: so('atributos'), alcancavel: true },
   { id: '(h5)', nome: 'só Técnicas: 50% (golpe de 800)', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: null, vitoria: 0.5 }, botoes: so('tecnicas'), opcoes: SEM_MAPA, alcancavel: true },
   // 10 turnos e 50% não cabem: com o HP no mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga ainda leva a
   // luta a ~14 turnos (14,3 e 55% com os Atributos a ×5,31, na depuração de 04/12). 15 turnos cabe.
   { id: '(i)', nome: 'cura, Escudo e companion nos inimigos (3×3): 15 turnos e 50%', lutadores: lutadoresDoI, alvos: [cleriga.ficha, mira.ficha, kaelFera.ficha], meta: { turnos: 15, vitoria: 0.5 }, botoes: TODOS, alcancavel: true },
-  { id: '(j1)', nome: 'impossível: 1 turno e 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 1, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: false },
-  { id: '(j2)', nome: 'impossível: só Escudo contra o golpe de 800 (aliados 0%), 50%', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: null, vitoria: 0.5 }, botoes: so('escudo'), opcoes: SEM_MAPA, alcancavel: false },
+  { id: '(i-10)', nome: 'impossível: o 3×3 em 10 turnos e 50% (a meta original)', lutadores: lutadoresDoI, alvos: [cleriga.ficha, mira.ficha, kaelFera.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, alcancavel: false, avisoEsperado: ['limiteTurnos', 'longe'] },
+  // A 1ª versão contava 1 turno como impossível; 2 turnos e 43% ficam dentro da régua do pedido (±1,5 turno e ±10 pontos).
+  { id: '(j1)', nome: '1 turno e 50% (sem mapa)', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 1, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
+  { id: '(j2)', nome: 'impossível: só Escudo contra o golpe de 800 (aliados 0%), 50%', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: null, vitoria: 0.5 }, botoes: so('escudo'), opcoes: SEM_MAPA, alcancavel: false, avisoEsperado: ['limiteVitoria'] },
 ]
 
 function pedidoDo(cenario: Cenario): PedidoDoAchar {
@@ -127,6 +134,8 @@ function conferir(cenario: Cenario): void {
     expect(longe, `${cenario.nome}: ${texto}`).toBeLessThanOrEqual(1)
   } else {
     expect(proposta.avisos.some((aviso) => !avisoSoInforma(aviso)), `${cenario.nome} sem o porquê: ${texto}`).toBe(true)
+    const esperado = cenario.avisoEsperado
+    if (esperado !== undefined) expect(proposta.avisos.some((aviso) => esperado.includes(aviso.tipo)), `${cenario.nome}: o porquê esperado é ${esperado.join(' ou ')}: ${texto}`).toBe(true)
     expect(longe, `${cenario.nome} mais longe que hoje: ${texto}`).toBeLessThanOrEqual(distancia(cenario.meta, hoje.mediana, hoje.vitoria) + 0.25)
   }
 }
@@ -134,6 +143,5 @@ function conferir(cenario: Cenario): void {
 const comId = (lista: readonly Cenario[]) => lista.map((cenario): [string, Cenario] => [cenario.id, cenario])
 
 describe('o "Achar os números" em situações extremas', () => {
-  it.each(comId(CENARIOS.filter((cenario) => cenario.pendente === undefined)))('%s', { timeout: TETO_DO_CENARIO_MS }, (_id, cenario) => conferir(cenario))
-  it.fails.each(comId(CENARIOS.filter((cenario) => cenario.pendente !== undefined)))('%s (pendente: falha conhecida)', { timeout: TETO_DO_CENARIO_MS }, (_id, cenario) => conferir(cenario))
+  it.each(comId(CENARIOS))('%s', { timeout: TETO_DO_CENARIO_MS }, (_id, cenario) => conferir(cenario))
 })

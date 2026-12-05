@@ -8,6 +8,7 @@ import {
   ajustarFicha,
   ajusteNeutro,
   avisoSoInforma,
+  lerProposta,
   escudoDe,
   hpMaximo,
   BOTOES_DO_AJUSTE,
@@ -640,17 +641,21 @@ function FichaPorFicha({ balanco, classe, estilo }: { balanco: BalancoDaSerie; c
 // O cartão da proposta
 // ───────────────────────────────────────────────────────────────────────────
 
-type Confianca = { nivel: 'alta' | 'media' | 'baixa'; motivo: string }
+type Confianca = { nivel: 'alta' | 'media' | 'baixa'; motivo: string; avisos: readonly AvisoDoAchar[] }
 
 function confiancaDa(proposta: PropostaDoAchar, turnos: number | null, vitoria: number | null): Confianca {
   const { conferencia } = proposta
-  if (proposta.avisos.some((aviso) => !avisoSoInforma(aviso))) return { nivel: 'baixa', motivo: 'a meta não coube nos botões ligados: o porquê vem logo abaixo, com os números mais perto que achei.' }
-  const distTurnos = turnos === null ? 0 : Math.abs(conferencia.mediana - turnos)
-  const distVitoria = vitoria === null ? 0 : Math.abs(conferencia.vitoria - vitoria)
+  // Uma régua só (a do pedido, a mesma da procura e da bateria): dentro dela, nada de "não cheguei".
+  const { nivel, avisos, faltaTurnos, faltaVitoria } = lerProposta(proposta, turnos, vitoria)
   const leitura = [turnos === null ? null : `a mediana deu ${umaCasa(conferencia.mediana)} turnos para ${turnos} pedidos`, vitoria === null ? null : `a vitória deu ${pct(conferencia.vitoria)} para ${pct(vitoria)}`].filter((parte) => parte !== null).join(' e ')
-  if (distTurnos <= 0.6 && distVitoria <= 0.05) return { nivel: 'alta', motivo: `${leitura}.` }
-  if (distTurnos <= 1.5 && distVitoria <= 0.1) return { nivel: 'media', motivo: `${leitura}: perto, mas o d20 ainda puxa. Rodar de novo pode afinar.` }
-  return { nivel: 'baixa', motivo: `${leitura}: longe da meta. Ligue outro botão ou procure de novo.` }
+  if (nivel === 'alta') return { nivel, motivo: `${leitura}.`, avisos }
+  if (nivel === 'media') {
+    const pontos = Math.round(faltaVitoria * 100)
+    const falta = [turnos === null ? null : `a ${umaCasa(faltaTurnos)} ${faltaTurnos < 2 ? 'turno' : 'turnos'} da meta de duração`, vitoria === null ? null : `a ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'} da meta de vitória`].filter((parte) => parte !== null).join(' e ')
+    return { nivel, motivo: `ficou ${falta}, dentro da margem pedida (±1,5 turno e ±10 pontos). Rodar de novo pode afinar.`, avisos }
+  }
+  if (avisos.some((aviso) => !avisoSoInforma(aviso))) return { nivel, motivo: 'a meta não coube nos botões ligados: o porquê vem logo abaixo, com os números mais perto que achei.', avisos }
+  return { nivel, motivo: `${leitura}: longe da meta. Ligue outro botão ou procure de novo.`, avisos }
 }
 
 const NOME_DA_CONFIANCA: Readonly<Record<Confianca['nivel'], string>> = { alta: 'Confiança alta', media: 'Confiança média', baixa: 'Confiança baixa' }
@@ -888,7 +893,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
             </span>
             {NOME_DA_CONFIANCA[confianca.nivel]}: {confianca.motivo}
           </p>
-          {proposta.avisos.map((aviso, i) => (
+          {confianca.avisos.map((aviso, i) => (
             <p key={i} className={aviso.tipo === 'spAcaba' ? 'bl-proposta__conf' : 'bl-proposta__aviso'}>
               {textoDoAviso(aviso, turnos, vitoria, ajuste)}
             </p>

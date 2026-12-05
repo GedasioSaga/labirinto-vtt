@@ -25,6 +25,7 @@ import {
   type TentativaDoAchar,
   type TurnoNoHistograma,
   type VagaNoBalanco,
+  TOLERANCIA_DO_PEDIDO,
 } from './balanceadorComum'
 import { sementeDaLuta } from './cemLutas'
 import type { ParteDasLutas } from './divisaoDasLutas'
@@ -72,12 +73,13 @@ const LUTA_PARADA = 0.5
 /** Perto o bastante para parar: na procura grossa, no ajuste fino, e longe o bastante para a proposta dizer por quê. */
 const PERTO_NA_PROCURA = { turnos: 0.5, vitoria: 0.05 }
 const PERTO_NO_FINO = { turnos: 0.4, vitoria: 0.03 }
-const LONGE_DA_META = { turnos: 1, vitoria: 0.06 }
+/** Longe = fora da régua do pedido, a mesma da tela e da bateria. */
+const LONGE_DA_META = TOLERANCIA_DO_PEDIDO
 /**
  * A régua para escolher o mais perto entre duas tentativas: 1 turno e meio vale o mesmo que 10 pontos de vitória.
  * Com a régua de parar (0,5 turno = 5 pontos), 14 turnos e 55% perdia para 7 turnos e 8% numa meta de 10 e 50%.
  */
-const ESCALA_DA_DISTANCIA = { turnos: 1.5, vitoria: 0.1 }
+const ESCALA_DA_DISTANCIA = TOLERANCIA_DO_PEDIDO
 /** O Escudo nunca tira toda a vida do alvo (a faixa do Escudo em log precisa de vida > 0). */
 const VIDA_MINIMA_DO_ESCUDO = 1
 /** Os botões multiplicam entre estes limites (o Escudo soma até 20 vezes a vida do alvo). */

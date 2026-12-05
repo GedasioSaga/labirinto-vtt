@@ -2623,3 +2623,42 @@ antes (com (h1) e (h2) em 12 turnos, impossíveis por qualquer procura) deu 7 de
    sementes fixas deixariam de dar o mesmo resultado): ficou o teto por lutas.
 5. A meta de 10 turnos do (i) não cabe: com o HP no mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga ainda
    leva a luta a ~14 turnos. A bateria pede 15.
+
+### Rodada 2 (05/12): uma régua só, os cenários difíceis de volta
+
+Pedido do coordenador depois do print 01: a tela se contradizia (no alto "Achei", 16,3 turnos e 55%; embaixo "Confiança
+baixa" e, em vermelho, "Não cheguei a 15 turnos").
+
+1. **Uma régua só.** `TOLERANCIA_DO_PEDIDO` (±1,5 turno e ±10 pontos, em `balanceadorComum.ts`) vale para a procura (o
+   aviso `longe` e a escolha do mais perto), para a tela e para a bateria. A tela lê a proposta por `lerProposta`, pela
+   conferência: dentro da régua, os avisos de distância (`longe`, `limiteTurnos`, `limiteVitoria`) saem e a confiança
+   diz em tom neutro "ficou a 1,3 turno da meta de duração e a 5 pontos da meta de vitória, dentro da margem pedida";
+   o vermelho e o "não cheguei" ficam só fora da régua. Teste `leituraDaProposta.test.ts`, visto vermelho nas linhas 19
+   e 32 antes da troca.
+2. **O (d), 1 contra 6.** Tentei uma volta extra do ajuste fino com o passo 3 vezes menor, entre os degraus: o (d)
+   ficou nos mesmos 8,5 turnos e 60% (26 tentativas) e o (i) saiu da régua (16,0 turnos e 61%). A volta saiu. A régua
+   não cabe no 1 contra 6 com estas fichas: o Dano das Presas de ×0,78 para ×0,80 leva 8,9 turnos e 88% a 10,5 turnos e
+   28%. O (d) virou impossível na régua, e o teste confere o porquê que a tela dá (o aviso `longe`: a duração parou perto
+   de 8,2).
+3. **Os cenários difíceis de volta**, conferindo o aviso: (h1-12) e (h2-12), só HP ou só Escudo em 12 turnos
+   (`limiteTurnos`: HP ×25 e Escudo +12.000 param em 9,4 turnos); (i-10), o 3×3 em 10 turnos e 50% (`longe`: 11,8
+   turnos e 36%). (f3) confere `tetoDaLuta` e (j2) confere `limiteVitoria`. O (j1), 1 turno e 50%, chega a 2,0 turnos e
+   43%, dentro da régua: virou alcançável.
+4. **O 3×3 na tela.** Num worker só, o (i) leva 221 a 348 s (31 tentativas, ~1.900 lutas). Na tela, com 4 workers, a
+   estimativa é 60 a 90 s. Não medi na tela: o disco de mentira da jornada só tem as fichas do caso do dono. Cortar
+   lutas nas tentativas longe da meta mudaria todas as medidas da bateria (as sementes fixas), e o teto por tempo
+   deixaria a procura dependente da máquina. Ficou o teto por lutas: 2.800 de procura + 480 do fino + 200 da conferência.
+
+5. **Com o código final:** a jornada `achar-os-numeros-extremos.spec.ts` passou (1 passed, 1,1 min) e o print 01 foi
+   refeito: "Confiança média: ficou a 1,3 turno da meta de duração e a 5 pontos da meta de vitória", sem vermelho. O
+   caso do dono levou 34,6 s na tela. A bateria tem 21 cenários e todos passam: os 2 que a volta extra tinha mudado,
+   (d) e (i), foram rodados de novo com o código final (8,5 turnos e 60% com o aviso `longe`; 16,1 turnos e 59%).
+
+### Para o bloco 18: o robô parado no mapa
+
+Reproduzido em `client/src/lib/treino/roboParadoNoMapa.test.ts`: o Bastião contra 6 Presas com HP ×0,1, Dano ×0,5,
+Atributos ×0,2 e Técnicas ×0,1, semente 4242, 10 lutas. **Sem o mapa** a luta acaba antes do teto (o teste passa).
+**Com o mapa** a maioria empata no teto de 30 rodadas: as Presas não agem e o registro só tem "Vez:". O caso com mapa
+roda como `it.fails` e vai ficar vermelho quando o robô (`robo.ts` / `roboDoTerreno.ts`) ou o mapa consertar. Aí o
+`fails` sai e o (d) da bateria pode voltar a usar o mapa. O recorte: por que a Presa enfraquecida, no mapa, passa a vez
+sem andar nem atacar (alcance, custo de SP das técnicas a ×0,1, ou a escolha de alvo com Atributos ×0,2).
