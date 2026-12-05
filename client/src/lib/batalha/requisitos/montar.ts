@@ -116,7 +116,7 @@ export function cartaoDoPedido(personagem: Pick<Personagem, 'abas'>, cartaoId: s
 }
 
 /** B1: as ligadas = os selos que ele pôs com um cartão (a Melodia, na opção escolhida), as formas e passivas ativas e as mantidas. */
-function ligadasDe(personagem: Personagem, combate: CombateDoPersonagem | undefined, turnos: TurnosDaCena, nomeDoCartao: (id: string) => string | undefined): LigadaNoContexto[] {
+function ligadasDe(personagem: Personagem, combate: CombateDoPersonagem | undefined, turnos: Pick<TurnosDaCena, 'selos'>, nomeDoCartao: (id: string) => string | undefined): LigadaNoContexto[] {
   const ligadas: LigadaNoContexto[] = []
   for (const selo of turnos.selos ?? []) {
     if (selo.donoId !== personagem.id || selo.cartaoId === undefined) continue
@@ -203,7 +203,17 @@ export function contextoDoMenuDoJogador(personagem: Personagem, sistema: Sistema
  * passiva é lida: a vida, o Escudo, os acumuladores e as formas da ficha, e os selos dele quando quem lê sabe. Sem o
  * sistema, só os acumuladores (a vida fica "não sei" e o "Enquanto" da vida não liga).
  */
-export function retratoDoDono(personagem: Personagem, sistema: SistemaDeRpg | null, combate: CombateDoPersonagem | undefined, selos?: readonly string[]): QuemUsaNoContexto {
+export function retratoDoDono(personagem: Personagem, sistema: SistemaDeRpg | null, combate: CombateDoPersonagem | undefined, selos?: readonly string[], ordem?: Pick<TurnosDaCena, 'selos'>): QuemUsaNoContexto {
+  const semAsLigadas = retratoSemAsLigadas(personagem, sistema, combate, selos)
+  if (ordem === undefined) return semAsLigadas
+  // 9b-SOS (d): com a ordem, as ligadas (os selos que ele pôs com um cartão, as formas e passivas ativas, as mantidas),
+  // como no retrato de quem usa: o "Enquanto a técnica X estiver ligada" deixa de ficar "não sei".
+  const nomes = new Map<string, string>()
+  for (const cartao of todosOsCartoes(personagem)) if (!nomes.has(cartao.id)) nomes.set(cartao.id, cartao.nome)
+  return { ...semAsLigadas, ligadas: ligadasDe(personagem, combate, ordem, (id) => nomes.get(id)) }
+}
+
+function retratoSemAsLigadas(personagem: Personagem, sistema: SistemaDeRpg | null, combate: CombateDoPersonagem | undefined, selos?: readonly string[]): QuemUsaNoContexto {
   const quem: QuemUsaNoContexto =
     sistema === null
       ? {

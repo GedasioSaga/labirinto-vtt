@@ -5,6 +5,7 @@ import { CASA_DA_ARENA, GRADES_DA_ARENA } from '../../lib/arena/grade'
 import { escolhaDoToken } from '../../lib/arena/montagem'
 import { DICA_DO_RECUPERAR, MOTIVO_TUDO_CHEIO, recursosQueEnchem, type OrigemDaRecuperacao } from '../../lib/arena/recuperar'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
+import { direcaoDaRotacao, type Direcao } from '../../lib/batalha/area'
 import { mapaComAMuralha } from '../../lib/batalha/zona'
 import { CENA_DA_ARENA, type ContaDoPlacar, type SessaoDaArena } from '../../lib/arena/tipos'
 import type { FormaPendente, SeloDaBatalha, ZonaDaBatalha } from '../../lib/batalha/combate'
@@ -134,6 +135,27 @@ function fotosDoPalco(formas: FotosDaForma | null, tokens: readonly Token[], cop
 }
 
 /** O nome da ficha no palco (o do token). */
+/** L4 (9b-SOS (a)): as 4 frentes no menu da carta, na ordem ↑ → ↓ ←, com a seta no rótulo. */
+const FRENTES_NO_MENU: readonly { frente: Direcao; seta: string; para: string }[] = [
+  { frente: 'norte', seta: '↑', para: 'cima' },
+  { frente: 'leste', seta: '→', para: 'a direita' },
+  { frente: 'sul', seta: '↓', para: 'baixo' },
+  { frente: 'oeste', seta: '←', para: 'a esquerda' },
+]
+
+/** Os itens "Frente" da carta: virar a ficha no palco. Sem frente ainda, nenhum apagado (o "pelas costas" fica "não sei"). */
+function itensDaFrente(sessao: SessaoDaArena, tokenId: string): ItemDoMenuDaCarta[] {
+  const agora = direcaoDaRotacao(sessao.tokens.find((token) => token.id === tokenId)?.rotation)
+  return FRENTES_NO_MENU.map(({ frente, seta, para }, indice) => ({
+    id: `frente-${frente}`,
+    ...(indice === 0 ? { secao: 'Frente' } : {}),
+    rotulo: `${seta} Olhar para ${para}`,
+    detalhe: agora === frente ? 'Olha para cá agora' : agora === null ? 'Sem frente ainda: o "pelas costas" fica "não sei"' : 'Vira a ficha no palco; não entra no registro',
+    marcado: agora === frente,
+    onEscolher: () => useArenaStore.getState().virarFicha(tokenId, frente),
+  }))
+}
+
 function nomeDoToken(sessao: SessaoDaArena, tokenId: string): string {
   return sessao.tokens.find((token) => token.id === tokenId)?.name.trim() || 'Ficha'
 }
@@ -419,6 +441,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         onEscolher: () => loja.adicionarCartaExtra(CENA_DA_ARENA, carta.tokenId, indice + 1, 'sempre'),
       })
       if (carta.extra !== null) itens.push({ id: 'tirar-extra', rotulo: 'Tirar esta carta extra', onEscolher: () => loja.removerCarta(CENA_DA_ARENA, carta.id) })
+      // L4 (9b-SOS (a)): a frente da ficha no palco (o "pelas costas" do "Só se"); a de agora fica apagada.
+      if (carta.bando === undefined) itens.push(...itensDaFrente(sessao, carta.tokenId))
       itens.push({ id: 'dano', secao: 'Combate', rotulo: 'Dar dano…', detalhe: 'Gasta o Escudo primeiro; entra no registro', onEscolher: () => setDialogo({ tipo: 'dano', tokenId: carta.tokenId }) })
       // Pedido de 30/11/2026: HP, SP e Escudo da cópia ao máximo (a carta do bando, que junta vários, fica de fora).
       if (personagemId !== null && carta.bando === undefined) {

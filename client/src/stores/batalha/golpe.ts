@@ -591,7 +591,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   const motivoDaSaidaTiradaNaReacao = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, reageTokenId: string, saida: SaidaDaReacao | undefined): string | null => {
     if (saida === undefined) return null
     const doAtacante = mesaDoRpg().personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
-    const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId)))
+    const tiradasPorQuemAtacou = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retratoDoDono(doAtacante, mesa.sistema(), turnos.combate?.[doAtacante.id], nomesDosSelos(turnos.selos, golpe.atacanteTokenId), turnos))
     const tiradas = [...tiradasPorQuemAtacou, ...saidasTiradas(selosDoToken(turnos.selos, reageTokenId))]
     if (!tiradas.includes(saida)) return null
     const comVerbo = SAIDAS_COM_VERBO.filter((candidata) => candidata === saida)
@@ -1830,7 +1830,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             // Rework das habilidades (D3, a Passiva de raça): e a raça de quem atacou que não deixa desviar ("quem ele acerta não esquiva").
             const doAtacante = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
             // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora de cada um.
-            const retrato = (ficha: Personagem, tokenId: string) => retratoDoDono(ficha, mesa.sistema(), turnos.combate?.[ficha.id], nomesDosSelos(turnos.selos, tokenId))
+            const retrato = (ficha: Personagem, tokenId: string) => retratoDoDono(ficha, mesa.sistema(), turnos.combate?.[ficha.id], nomesDosSelos(turnos.selos, tokenId), turnos)
             const daRaca = [...(doAlvo === undefined ? [] : saidasTiradasDoDono(chavesDoDono(doAlvo), retrato(doAlvo, alvo.tokenId))), ...(doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante), retrato(doAtacante, golpe.atacanteTokenId)))]
             if (alvo.rolagem === undefined || daRaca.includes(pedido.saida) || !saidasComOsSelos(saidasDaRolagem(alvo.rolagem), selosDoToken(turnos.selos, alvo.tokenId)).includes(pedido.saida)) return false
             saida = pedido.saida

@@ -1,6 +1,7 @@
 import type { ConsultaDaFicha } from '../../components/batalha/MiraDoGolpe'
 import type { FotosDaForma, SelosNasFichas } from '../../pixi/tokenPhotoSprite'
 import type { CondicaoPropria, Token } from '../../types/map'
+import type { Direcao } from '../batalha/area'
 import type { SeloDaBatalha, ZonaDaBatalha } from '../batalha/combate'
 import type { JudgeNaCena } from '../batalha/judge'
 import type { Personagem } from '../personagem'
@@ -186,6 +187,11 @@ export interface AcoesDaArena {
   lutar: (fichas: readonly Personagem[]) => boolean
   /** Soltou a ficha em (x, y), já no centro da casa (px do mundo): anda e soma os blocos na batalha da arena. `false` = ficha desconhecida ou a mesma casa. */
   moverFicha: (tokenId: string, x: number, y: number) => boolean
+  /**
+   * L4 (9b-SOS (a)): vira a frente da ficha no palco (o `rotation` do token, como no mapa), para o "pelas costas". Sem
+   * linha no registro (como o arrastar). `false` = ficha desconhecida, fora da luta ou já olhando para lá.
+   */
+  virarFicha: (tokenId: string, frente: Direcao) => boolean
   /** Ajusta o boneco: na montagem, guarda; na luta, troca a cópia dele direto (sem linha no registro). */
   ajustarBoneco: (ajuste: Partial<AjustesDoBoneco>) => void
   /**

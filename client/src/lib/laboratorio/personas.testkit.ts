@@ -452,6 +452,20 @@ export function sentinelaDeQualquerAcao(dono: Personagem): CartaoDaFicha {
 const bastiaoVigiaBase = base('Bastião Vigia', { resistencia: 60, agilidade: 10 }, 700)
 export const bastiaoVigia: PersonaDoLaboratorio = { ficha: comAs(bastiaoVigiaBase, [golpeLivre('Golpe de Escudo', bastiaoVigiaBase, 40), sentinelaDeQualquerAcao(bastiaoVigiaBase)]), estilo: 'tanque (a Sentinela de qualquer ação)' }
 
+/** L4 (9b-SOS (a)): a Punhalada, 45 de dano, x2 "só se pelas costas do alvo" (o multiplicador extra com o "Só se"). */
+export function punhalada(dono: Personagem): CartaoDaFicha {
+  return tecnica('Punhalada', dono, (golpe) => {
+    const dano = comDano(golpe, 45)
+    if (dano === undefined) throw new Error('o modelo golpe veio sem dano')
+    return { ...golpe, custos: [], dano: { ...dano, multiplicadores: { ...dano.multiplicadores, extra: [{ nome: 'Pelas costas', vezes: 2, soSe: [{ id: 's1', tipo: 'alvoDeCostas' }] }] } } }
+  })
+}
+
+// L4 (9b-SOS (a)): a Sombra da jornada "pelas costas" da Arena. Outro nome e fora das PERSONAS: a Sombra de sempre (o
+// estresse, o balanço) não muda.
+const sombraDaPunhaladaBase = base('Sombra da Punhalada', { agilidade: 60, forca: 40 }, 450)
+export const sombraDaPunhalada: PersonaDoLaboratorio = { ficha: comAs(sombraDaPunhaladaBase, [punhalada(sombraDaPunhaladaBase)]), estilo: 'assassino (a Punhalada)' }
+
 /**
  * O Ricochete da Rosa (L8, SAL): o tiro de 40 (alcance 8) que salta 1 vez para o inimigo mais perto do alvo, a até 3
  * casas e à vista dele, com 50% e a reação do alvo novo; para se o 1º alvo não for acertado.
@@ -499,4 +513,4 @@ export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFich
 const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
 export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha]

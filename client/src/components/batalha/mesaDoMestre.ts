@@ -17,8 +17,10 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { imagemDaCartaDoMestre, recursosDaCarta } from './dadosDaFaixa'
 import { nomeDoBando } from './dadosDaInvocacao'
 import type { AlvoDoDano } from './DarDanoDialog'
-import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, vidaNaMira, type AlvoNaMira, type DadosDoAlvo } from './dadosDoMenu'
+import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, posicoesDaTela, vidaNaMira, type AlvoNaMira, type DadosDoAlvo } from './dadosDoMenu'
 import type { MembroNaVez, PendenciaNaTela } from './InvocacoesDoMestre'
+import { contextoDosRequisitos } from '../../lib/batalha/requisitos/montar'
+import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
 
 /**
  * A MESA COMO O MESTRE A LÊ (U4 do plano de unificação do combate,
@@ -53,6 +55,19 @@ export interface MesaDoMestre {
 }
 
 const SEM_INVOCADOS: readonly InvocadoNaBatalha[] = []
+
+/**
+ * L4 (SOS 3; 9b-SOS (a)): o "só se" de um alvo na prévia da mira do mestre, pelo retrato do mestre com só esse alvo (o
+ * mesmo componente do host), com a pegada e a frente das fichas da tela (`posicoesDaTela`), como o host passa em
+ * `stores/batalha/golpe.ts`: o "pelas costas" liga na prévia. Ficha sem frente ou mesa sem grade = "não sei".
+ */
+export function soSeNoAlvoDoMestre(mesa: MesaDoMestre, turnos: TurnosDaCena, carta: CartaDaOrdem, personagem: Personagem | null): ((soSe: SoSe, tokenId: string) => boolean) | undefined {
+  const { sistema } = mesa
+  if (personagem === null || sistema === null) return undefined
+  const personagemDoToken = (tokenId: string) => turnos.cartas.find((daOrdem) => daOrdem.tokenId === tokenId)?.personagemId
+  const posicoes = posicoesDaTela(mesa.fichas, mesa.tamanhoDaCasa)
+  return (soSe, alvo) => soSeVale(soSe, contextoDosRequisitos({ personagem, sistema, tokenId: carta.tokenId, cartaId: carta.id, turnos, personagens: mesa.personagens, personagemDoToken, visao: 'tudo', autorEhMestre: true, alvos: [alvo], ...posicoes }))
+}
 
 /** O nome da ficha no mapa, com o número quando o nome repete (achado 4); ficha sem nome usa o da carta. */
 export function nomeDaFicha(mesa: MesaDoMestre, tokenId: string, carta?: CartaDaOrdem): string {
@@ -164,6 +179,7 @@ function membroNaVez(mesa: MesaDoMestre, turnos: TurnosDaCena, bando: CartaDaOrd
   const habilidades = personagem !== null && mesa.sistema !== null ? golpesDeHabilidade(personagem, mesa.sistema, combate, acoes, null, bonus) : []
   const ficha = mesa.fichas.find((candidata) => candidata.id === invocado.tokenId)
   const quemAge: CartaDaOrdem = { id: bando.id, tokenId: invocado.tokenId, personagemId: invocado.personagemId, nome: invocado.nome }
+  const soSeDoMembro = soSeNoAlvoDoMestre(mesa, turnos, quemAge, personagem)
   return {
     tokenId: invocado.tokenId,
     nome: ficha?.name.trim() || invocado.nome,
@@ -173,6 +189,8 @@ function membroNaVez(mesa: MesaDoMestre, turnos: TurnosDaCena, bando: CartaDaOrd
     golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(personagem, mesa.sistema, combate, acoes, bonus, undefined, mesa.criadas),
     alvos: alvosDaOrdem(mesa, turnos.cartas, quemAge),
     ...(invocado.erguido === undefined ? {} : { erguido: true as const }),
+    // L4 (9b-SOS (b)): o "Só se" de cada alvo na prévia da mira do invocado, com o retrato dele.
+    ...(soSeDoMembro === undefined ? {} : { soSeNoAlvo: soSeDoMembro }),
   }
 }
 

@@ -7,6 +7,7 @@ import type { MotivoDaOpcao } from './dadosDaInvocacao'
 import type { FormaNoMenu } from '../../lib/batalha/transformacao'
 import { partesDaFicha, type MedidorNaTela } from './requisitosNoMenu'
 import { CHAVE_DA_MAO_NUA, pipsDaVez, textoDaCarga, type AlvoNaMira, type ArmaDaMochilaNoMenu, type GolpeNaTela } from './dadosDoMenu'
+import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { tocarSomDoCombate } from '../../lib/sons/sonsDoCombate'
 import { BotaoDoSomDoCombate } from './ChavesDoCombate'
 import { ListaDeFormas, nomeDaForma } from './ListaDeFormas'
@@ -122,6 +123,8 @@ export interface MenuDaVezProps {
   onEncerrar?: () => boolean
   /** S4: a ficha clicada no mapa enquanto mira. */
   alvoDoMapa?: { tokenId: string; seq: number } | null
+  /** L4 (9b-SOS (b)): o "Só se" de cada alvo na prévia da mira (o x2 só no alvo que cumpre). Ausente = não sei. */
+  soSeNoAlvo?: (soSe: SoSe, tokenId: string) => boolean
   /** S4: liga e desliga o "clicar na ficha escolhe o alvo". */
   onMirando?: (mirando: boolean) => void
   consulta?: ConsultaDaFicha | null
@@ -449,6 +452,7 @@ export function MenuDaVez(props: MenuDaVezProps) {
           golpe={tela.golpe}
           carga={carga}
           alvos={alvos}
+          {...(props.soSeNoAlvo === undefined ? {} : { soSeNoAlvo: props.soSeNoAlvo })}
           alvoDoMapa={alvoDoMapa}
           consulta={consulta}
           contra={modoContra}

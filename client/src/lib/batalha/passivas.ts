@@ -1035,7 +1035,7 @@ export function disparosDosGatilhos(evento: EventoDoGatilho, turnos: TurnosDaCen
         // Kit magnético (E2): o "só em" só dispara no golpe que passa no filtro (sem golpe, não passa).
         if (gatilho.se !== undefined && (evento.golpe === undefined || !golpeVale(gatilho.se, evento.golpe))) return
         // L4 (SOS 1): o "Enquanto" só deixa disparar com o estado de agora do dono.
-        if (gatilho.enquanto !== undefined && !enquantoVale(gatilho.enquanto, retratoDoDono(personagem, sistema, combate, nomesDosSelos(turnos.selos, tokenId)))) return
+        if (gatilho.enquanto !== undefined && !enquantoVale(gatilho.enquanto, retratoDoDono(personagem, sistema, combate, nomesDosSelos(turnos.selos, tokenId), turnos))) return
         const disparo: DisparoDoGatilho = { personagemId, tokenId, cartaoId: cartao.id, indice, gatilho, chave }
         if (evento.alvoTokenId !== undefined) disparo.alvoTokenId = evento.alvoTokenId
         if (evento.foraDaVez === true) disparo.doForaDaVez = true

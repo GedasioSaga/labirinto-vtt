@@ -35,7 +35,7 @@ import {
   type MontagemDaArena,
   type SessaoDaArena,
 } from '../lib/arena/tipos'
-import { direcaoDaRotacao, type Casa } from '../lib/batalha/area'
+import { DIRECOES, direcaoDaRotacao, type Casa } from '../lib/batalha/area'
 import { casasDaMuralha, paredesDaMuralha } from '../lib/batalha/zona'
 import type { EfeitoDaBatalha, GolpeDaBatalha } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, passoComAMuralha, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
@@ -522,6 +522,9 @@ function comOsArrastados(tokens: Token[], turnos: TurnosDaCena | undefined, toke
   return depois
 }
 
+/** L4 (9b-SOS (a)): os graus de cada frente (norte 0, leste 90, sul 180, oeste 270), a conta de `direcaoDaRotacao`. */
+const QUARTO_DE_VOLTA_DA_FRENTE = 90
+
 export const useArenaStore = create<ArenaState>()((set, get) => {
   /** Muda a montagem (só montando). A mesma montagem de volta = nada. */
   const mudarMontagem = (mudar: (montagem: MontagemDaArena) => MontagemDaArena): void => {
@@ -652,6 +655,15 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
       // O boneco anda e o Judge (que é ele) vai junto; o árbitro sai da frente de quem andou (e de quem foi arrastado).
       if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) batalha.moverJudge(CENA_DA_ARENA, passo.x, passo.y)
       else arbitroSaiDaFrente()
+      return true
+    },
+
+    virarFicha: (tokenId, frente) => {
+      const sessao = get().sessao
+      const token = sessao?.tokens.find((candidato) => candidato.id === tokenId)
+      if (sessao === null || sessao.fase !== 'lutando' || token === undefined || direcaoDaRotacao(token.rotation) === frente) return false
+      const rotation = DIRECOES.indexOf(frente) * QUARTO_DE_VOLTA_DA_FRENTE
+      set({ sessao: { ...sessao, tokens: sessao.tokens.map((candidato) => (candidato.id === tokenId ? { ...candidato, rotation } : candidato)) } })
       return true
     },
 

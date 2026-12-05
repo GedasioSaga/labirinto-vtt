@@ -199,7 +199,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       const cartao = dona === undefined ? null : formaDaFicha(dona, sistema, forma.cartaoId)
       if (dona === undefined || carta === undefined || cartao === null || !dona.cartoesAtivos.includes(forma.cartaoId)) continue
       const fim = formaMontada(cartao)?.forma.acabaQuando
-      const porque = forma.acabou ?? porqueAFormaAcaba(fim, dona, sistema, () => retratoDoDono(dona, sistema, novos.combate?.[personagemId], nomesDosSelos(novos.selos, carta.tokenId)))
+      const porque = forma.acabou ?? porqueAFormaAcaba(fim, dona, sistema, () => retratoDoDono(dona, sistema, novos.combate?.[personagemId], nomesDosSelos(novos.selos, carta.tokenId), novos))
       if (porque === null) continue
       const desligada = desligarAForma(sceneKey, personagemId, carta.tokenId, forma.cartaoId, formaEhOverload(cartao), novos, quem)
       if (desligada === null) continue

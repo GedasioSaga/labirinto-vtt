@@ -7,7 +7,7 @@ import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/bata
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
 import type { MultiplicadorExtra, SaltoDoGolpe } from '../../lib/batalha/mecanica/modelo'
-import type { SoSe } from '../../lib/batalha/requisitos/soSe'
+import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
 import { cartaoEstaOculto, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import {
   ALVOS_MAX,
@@ -36,7 +36,7 @@ import type { MoverDoGolpe } from '../../lib/batalha/combate'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
-import { direcaoDaRotacao, DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Casa, type Direcao, type LadoDaMira, type PegadaNaGrade } from '../../lib/batalha/area'
+import { atrasDaFrente, direcaoDaRotacao, DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Casa, type Direcao, type LadoDaMira, type PegadaNaGrade } from '../../lib/batalha/area'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
 import { casasDaExplosao, casasDoAlcance } from '../../lib/batalha/alcance/casas'
 import type { FormaDoAlcance } from '../../lib/batalha/alcance/forma'
@@ -73,7 +73,8 @@ import type { CartaParaJogador, CombateParaJogador } from '../../lib/batalha/vis
 import { NOME_DO_TEXTO_DE_ANTES, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { recursoDeVida, recursoDoCusto, vidaDoPersonagem } from '../../lib/vidaDaFicha'
-import type { ContextoDosRequisitos } from '../../lib/batalha/requisitos/contexto'
+import type { AlvoNoContexto, ContextoDosRequisitos, QuemUsaNoContexto } from '../../lib/batalha/requisitos/contexto'
+import { contextoDoMenuDoJogador } from '../../lib/batalha/requisitos/montar'
 import { TIPOS_DE_ARMA } from '../../lib/itens/modelo'
 import { tipoDaVaga, type AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import type { CondicaoPropria } from '../../types/map'
@@ -815,6 +816,68 @@ export function alvosNaOrdemDaMira<T extends AlvoNaMira>(alvos: readonly T[], fi
     if (condicoes !== undefined && condicoes.length > 0) naGrade.condicoes = condicoes
     return { ...alvo, deslocamento: { col: dele.col - daOrigem.col, row: dele.row - daOrigem.row }, naGrade }
   })
+}
+
+/** Onde cada ficha está na grade e para onde olha, como a tela as tem. */
+export interface PosicoesDaTela {
+  pegadaDoToken: (tokenId: string) => PegadaNaGrade | null
+  /** `null` = a ficha nunca ganhou frente (sem `rotation`) ou não está na tela. */
+  frenteDoToken: (tokenId: string) => Direcao | null
+}
+
+/**
+ * L4 (9b-SOS (a) e (b)): a pegada e a frente de cada ficha pelo que a tela tem (x, y, size e rotation, a mesma conta da
+ * ordem da mira), para o "pelas costas" da prévia. Sem o lado da casa (a mesa sem grade) = `undefined`: não sei.
+ */
+export function posicoesDaTela(fichas: readonly FichaComPosicao[], tamanhoDaCasa: number | undefined): PosicoesDaTela | undefined {
+  if (tamanhoDaCasa === undefined || !Number.isFinite(tamanhoDaCasa) || tamanhoDaCasa <= 0) return undefined
+  const porId = new Map(fichas.map((ficha) => [ficha.id, ficha] as const))
+  return {
+    pegadaDoToken: (tokenId) => {
+      const ficha = porId.get(tokenId)
+      return ficha?.x === undefined || ficha.y === undefined ? null : pegadaDaFichaEm({ x: ficha.x, y: ficha.y }, ficha.size, tamanhoDaCasa)
+    },
+    frenteDoToken: (tokenId) => direcaoDaRotacao(porId.get(tokenId)?.rotation),
+  }
+}
+
+/** O que a tela de quem joga sabe de um alvo para o "Só se" (o nome, os selos e, só com a barra à vista, a vida). */
+export type AlvoDoSoSeNaTela = Pick<AlvoNoContexto, 'nome' | 'barraVisivel' | 'vida' | 'selos' | 'tipo'>
+
+/**
+ * L4 (9b-SOS (b)): o "Só se" de um alvo na mira de quem joga pela tela do jogador (o menu da vez, o bando e, na Arena,
+ * todas as fichas). O retrato é o do menu (`quemUsa`) com só esse alvo. A vida do alvo só entra com a barra dele à vista
+ * (decisão do Claude, 04/12: o NPC na LAN fica "não sei" e o x2 da vida não aparece; o host confere). O que a tela não
+ * sabe (a marca, quem já agiu) fica "não sei" e não liga, como no host sem certeza.
+ */
+export function soSeNoAlvoDaTela(quemUsa: QuemUsaNoContexto, posicoes: PosicoesDaTela | undefined, alvoDe: (tokenId: string) => AlvoDoSoSeNaTela | undefined): (soSe: SoSe, tokenId: string) => boolean {
+  return (soSe, tokenId) => {
+    const sabido = alvoDe(tokenId)
+    const alvo: AlvoNoContexto = { tokenId, nome: sabido?.nome ?? 'Ficha', barraVisivel: sabido?.barraVisivel === true }
+    if (sabido?.selos !== undefined) alvo.selos = sabido.selos
+    if (sabido?.tipo !== undefined) alvo.tipo = sabido.tipo
+    if (sabido?.vida !== undefined && alvo.barraVisivel) alvo.vida = sabido.vida
+    const minha = posicoes?.pegadaDoToken(quemUsa.tokenId) ?? null
+    const dele = posicoes?.pegadaDoToken(tokenId) ?? null
+    const frente = posicoes?.frenteDoToken(tokenId) ?? null
+    if (tokenId !== quemUsa.tokenId && minha !== null && dele !== null && frente !== null) alvo.deCostas = atrasDaFrente(dele, frente, minha)
+    return soSeVale(soSe, { quemUsa, alvos: [alvo] })
+  }
+}
+
+/**
+ * L4 (9b-SOS (b)): o alvo como o recorte do jogador o tem: os selos da carta (para todos que a veem) e a vida só das
+ * fichas que esta tela tem (a dele e a dos aliados; na Arena, todas): é a barra que ele vê. Fora da ordem = não sei.
+ */
+export function alvoDoSoSeNoRecorte(cartas: readonly Pick<CartaParaJogador, 'tokenId' | 'personagemId' | 'nome' | 'selos'>[], fichas: readonly Personagem[], sistema: SistemaDeRpg, tokenId: string): AlvoDoSoSeNaTela | undefined {
+  const carta = cartas.find((candidata) => candidata.tokenId === tokenId)
+  if (carta === undefined) return undefined
+  const ficha = carta.personagemId === undefined ? undefined : fichas.find((candidata) => candidata.id === carta.personagemId)
+  const alvo: AlvoDoSoSeNaTela = { nome: ficha?.nome.trim() || carta.nome.trim() || 'Ficha', barraVisivel: ficha !== undefined }
+  if (carta.selos !== undefined) alvo.selos = carta.selos.map((selo) => selo.nome)
+  const vida = ficha === undefined ? undefined : contextoDoMenuDoJogador(ficha, sistema, tokenId, undefined).quemUsa.vida
+  if (vida !== undefined) alvo.vida = vida
+  return alvo
 }
 
 const ROTULO_DA_ACAO: Record<AcaoDaTecnica | 'passiva', string> = {

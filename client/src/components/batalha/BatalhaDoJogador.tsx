@@ -16,10 +16,11 @@ import { formasNoMenu } from '../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../lib/batalha/mecanica/formaDoMestre'
 import { ATACANTE_FORA_DA_VISTA, selosParaOBonus, type CartaParaJogador, type EfeitoParaJogador, type EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
+import type { CombateDoPersonagem } from '../../lib/batalha/combate'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { BotaoDeReacao } from './BotaoDeReacao'
 import { CaixaDeReacao, type BonusDaReacaoNaTela, type ReacaoNaCaixa } from './CaixaDeReacao'
-import { alvosDoRecorte, alvosNaOrdemDaMira, armaPadraoNaBatalha, armasDaMochilaNoMenu, combateDoJogador, golpesDeAtaque, golpesDeHabilidade, golpesDosItensDoJogador, type VidaNaMira } from './dadosDoMenu'
+import { alvoDoSoSeNoRecorte, alvosDoRecorte, alvosNaOrdemDaMira, armaPadraoNaBatalha, armasDaMochilaNoMenu, combateDoJogador, golpesDeAtaque, golpesDeHabilidade, golpesDosItensDoJogador, posicoesDaTela, soSeNoAlvoDaTela, type VidaNaMira } from './dadosDoMenu'
 import { EfeitosDaBatalha, type PalcoDosEfeitos } from './EfeitosDaBatalha'
 import { invocacaoDaFicha, motivoNoJogador, pedidoDeInvocacao } from './dadosDaInvocacao'
 import type { EvoluirNaTela } from './ListaDeTecnicas'
@@ -284,10 +285,19 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   // A ficha temporária vem com os aliados (sem ela, o Atacar); a vida, só a que a carta do bando mostra a ele.
   const { agirComInvocado } = conexao
   const bandoDaVez = comando === undefined ? undefined : cartaDaVez?.bando
+  // L4 (9b-SOS (b)): o "Só se" de cada alvo na prévia da mira, com o que esta tela sabe: a pegada e a frente das fichas,
+  // os selos do recorte e a vida só das fichas que ela tem (a dele e a dos aliados; na Arena, todas).
+  const soSeDe = useCallback(
+    (ficha: Personagem, tokenId: string, doCombate: CombateDoPersonagem | undefined) =>
+      sistema === null ? undefined : soSeNoAlvoDaTela(contextoDoMenuDoJogador(ficha, sistema, tokenId, doCombate).quemUsa, posicoesDaTela(fichas, tamanhoDaCasa), (alvo) => alvoDoSoSeNoRecorte(estado.cartas, fichasInteiras, sistema, alvo)),
+    [sistema, fichas, tamanhoDaCasa, estado.cartas, fichasInteiras],
+  )
+  const soSeNoAlvo = useMemo(() => (cartaQueAge === undefined || personagem === null ? undefined : soSeDe(personagem, cartaQueAge.tokenId, combate)), [soSeDe, cartaQueAge, personagem, combate])
   const membrosDoComando = useMemo((): MembroNaVez[] => {
     if (comando === undefined || cartaDaVez === undefined || bandoDaVez === undefined) return []
     return comando.membros.map((membro) => {
       const ficha = fichasInteiras.find((candidata) => candidata.id === membro.personagemId) ?? null
+      const soSeDoMembro = ficha === null ? undefined : soSeDe(ficha, membro.tokenId, undefined)
       const bonus = bonusDaBatalha(selosQueSomam, membro.tokenId)
       const habilidades = ficha !== null && sistema !== null ? golpesDeHabilidade(ficha, sistema, undefined, membro.acoes, null, bonus) : []
       const noBando = bandoDaVez.membros.find((candidato) => candidato.tokenId === membro.tokenId)
@@ -300,9 +310,10 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(ficha, sistema, undefined, membro.acoes, bonus),
         alvos: alvosNaOrdemDaMira(alvosPara({ ...cartaDaVez, tokenId: membro.tokenId }), fichas, membro.tokenId, tamanhoDaCasa, mapaDaMira, condicoesDaMira),
         ...(noBando?.erguido === true ? { erguido: true as const } : {}),
+        ...(soSeDoMembro === undefined ? {} : { soSeNoAlvo: soSeDoMembro }),
       }
     })
-  }, [comando, cartaDaVez, bandoDaVez, fichasInteiras, sistema, selosQueSomam, nomeDe, imagemDe, alvosPara, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira])
+  }, [comando, cartaDaVez, bandoDaVez, fichasInteiras, sistema, selosQueSomam, nomeDe, imagemDe, alvosPara, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira, soSeDe])
 
   const menu = useMemo(() => {
     if (cartaQueAge === undefined) return null
@@ -656,6 +667,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
             onZerarCarga={zerarCarga === undefined || personagemId === undefined ? undefined : () => zerarCarga(personagemId)}
             onEncerrar={naVezDele && vez !== null ? () => conexao.passarVez(vez, estado.rodada) : undefined}
             alvoDoMapa={alvoDoMapa}
+            {...(soSeNoAlvo === undefined ? {} : { soSeNoAlvo })}
             onMirando={onMirando}
             consulta={consulta}
             // U1: na Arena quem opera é o mestre: a mira diz o lado de cada alvo ("quem usa", "outro lado") e a ajuda

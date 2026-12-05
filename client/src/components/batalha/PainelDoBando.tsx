@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type CSSProperties } from 'react'
 import type { AcoesDaVez } from '../../lib/batalha/acoes'
 import type { PedidoDeAcao } from '../../lib/batalha/combate'
+import type { SoSe } from '../../lib/batalha/requisitos/soSe'
 import { ImagemOuIniciais } from '../FichaPecas'
 import { partesDoNomeDoMembro } from './dadosDaFaixa'
 import { economiaDoInvocado } from './dadosDaInvocacao'
@@ -46,6 +47,8 @@ export interface MembroNaVez {
   alvos: readonly AlvoNaMira[]
   /** L6g ("Ficou da L6f" (c)): o caído erguido por um reviver com o "Luta por quem pôs" (não é invocado; a ficha é a dele). */
   erguido?: true
+  /** L4 (9b-SOS (b)): o "Só se" de cada alvo na prévia da mira dele (o x2 só no alvo que cumpre). Ausente = não sei. */
+  soSeNoAlvo?: (soSe: SoSe, tokenId: string) => boolean
 }
 
 /** L6g: quantos estão no bando, invocados e erguidos contados à parte ("1 erguido", "2 invocados e 1 erguido"). */
@@ -176,6 +179,7 @@ export function PainelDoBando({ nome, cor, membros, onAgir, onEncerrar, onDarDan
               golpe={golpe}
               carga={0}
               alvos={quem.alvos}
+              {...(quem.soSeNoAlvo === undefined ? {} : { soSeNoAlvo: quem.soSeNoAlvo })}
               rotuloDoLancar="Atacar"
               semVoltar
               onVoltar={() => {}}

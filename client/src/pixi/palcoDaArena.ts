@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Sprite, Texture, type Ticker } from '
 import type { ConsultaDaFicha } from '../components/batalha/MiraDoGolpe'
 import { CASA_DA_ARENA, centroDaCasaSob } from '../lib/arena/grade'
 import type { PalcoDaArenaProps } from '../lib/arena/tipos'
+import { direcaoDaRotacao, type Direcao } from '../lib/batalha/area'
 import { tokenRadiusOf } from '../lib/doorReach'
 import type { CondicaoPropria, Token } from '../types/map'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
@@ -94,6 +95,39 @@ function prefersReducedMotion(): boolean {
 }
 
 /** Algum sprite de foto ainda sem textura (a carga é assíncrona e não pede quadro sozinha)? */
+/** L4 (9b-SOS (a)): a seta da frente: quanto passa do aro, quanto entra nele e a meia largura (px do mundo). */
+const SETA_FORA_PX = 9
+const SETA_DENTRO_PX = 3
+const SETA_MEIA_LARGURA_PX = 8
+const COR_DA_FRENTE = 0xf2c94c
+const COR_DO_CONTORNO_DA_FRENTE = 0x2a1f0a
+const CONTORNO_DA_FRENTE_PX = 2
+const PASSO_DA_FRENTE: Record<Direcao, readonly [number, number]> = { norte: [0, -1], leste: [1, 0], sul: [0, 1], oeste: [-1, 0] }
+
+/**
+ * L4 (9b-SOS (a)): A FRENTE DE CADA FICHA, uma seta no aro do lado para onde ela olha (`Token.rotation`, a mesma conta
+ * do host, `direcaoDaRotacao`), para o mestre ver quem está de costas. Ficha sem frente fica sem seta (o "pelas costas"
+ * fica "não sei"). Devolve "Nome:frente" de cada seta, para o `data-frentes` do palco.
+ */
+function desenharFrentes(camada: Graphics, tokens: readonly Token[]): string {
+  camada.clear()
+  const marcadas: string[] = []
+  for (const token of tokens) {
+    const frente = direcaoDaRotacao(token.rotation)
+    if (frente === null) continue
+    const [dx, dy] = PASSO_DA_FRENTE[frente]
+    const raio = tokenRadiusOf(token, CASA_DA_ARENA)
+    const ponta = { x: token.x + dx * (raio + SETA_FORA_PX), y: token.y + dy * (raio + SETA_FORA_PX) }
+    const base = { x: token.x + dx * (raio - SETA_DENTRO_PX), y: token.y + dy * (raio - SETA_DENTRO_PX) }
+    camada
+      .poly([ponta.x, ponta.y, base.x - dy * SETA_MEIA_LARGURA_PX, base.y + dx * SETA_MEIA_LARGURA_PX, base.x + dy * SETA_MEIA_LARGURA_PX, base.y - dx * SETA_MEIA_LARGURA_PX])
+      .fill({ color: COR_DA_FRENTE })
+      .stroke({ width: CONTORNO_DA_FRENTE_PX, color: COR_DO_CONTORNO_DA_FRENTE })
+    marcadas.push(`${token.name.trim() || token.id}:${frente}`)
+  }
+  return marcadas.join(' ')
+}
+
 function temFotoCarregando(no: Container): boolean {
   for (const filho of no.children) {
     if (filho instanceof Sprite && filho.visible && filho.texture === Texture.EMPTY) return true
@@ -194,7 +228,9 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       el.dataset.zonas = String(zonasDeAgora.length)
       el.dataset.auras = String(aurasDeAgora.length)
     }
-    world.addChild(chao, grade.camada, auras.camada, alcanceDoGolpe.camada, fichas, judge.camada)
+    // L4 (9b-SOS (a)): a seta da frente de cada ficha, por cima delas (`desenharFrentes`).
+    const frentes = new Graphics()
+    world.addChild(chao, grade.camada, auras.camada, alcanceDoGolpe.camada, fichas, frentes, judge.camada)
     const desenharAlcance = () => {
       if (destruido) return
       alcanceDoGolpe.desenhar(mirasParaDesenhar(useMiraNoMapa.getState()), camera.scale)
@@ -296,6 +332,7 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
       zonasDeAgora = zonasNoMapa(dados.zonas, fichasDeAgora, CASA_DA_ARENA)
       aurasDeAgora = aurasNoMapa(dados.selosDaBatalha, fichasDeAgora, CASA_DA_ARENA, dados.condicoesCriadas ?? SEM_CRIADAS)
       desenharOChaoDaBatalha()
+      el.dataset.frentes = desenharFrentes(frentes, fichasDeAgora)
       pedirQuadro()
     }
 

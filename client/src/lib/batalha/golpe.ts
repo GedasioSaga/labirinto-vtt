@@ -525,7 +525,7 @@ export function bonusDeQuemAge(ctx: Pick<ContextoDoGolpe, 'turnos' | 'carta' | '
   const personagemId = ctx.carta.personagemId
   const combate = personagemId === null ? undefined : ctx.turnos.combate?.[personagemId]
   // L4 (SOS 1): o Muda atributo das passivas com "Enquanto", conferido nesta leitura (o Limiar Sangrento).
-  const comAsPassivas = comOBonusDasPassivas(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, ctx.sistema, combate, nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId))
+  const comAsPassivas = comOBonusDasPassivas(bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId), ctx.personagem, ctx.sistema, combate, nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId), ctx.turnos)
   // Kit magnético (E2): o dano do acumulador "pelo que gastou" entra só no golpe que gasta, pelo gasto do portão.
   return bonusParaOGolpe(comOBonusDoGasto(comOBonusDosAcumuladores(comAsPassivas, ctx.personagem, combate), ctx.personagem, gastos), golpe)
 }
@@ -1384,7 +1384,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const daTecnicaNaRaca = pedido.tipo === 'atacar' ? null : (tecnica?.cartao ?? null)
   const bate = daTecnicaNaRaca === null ? null : (bateDasRespostas(daTecnicaNaRaca, respostas) ?? bateDoCartao(daTecnicaNaRaca))
   // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora de quem bate.
-  const donoDaRaca = personagem === null ? null : retratoDoDono(personagem, sistema, ctx.turnos.combate?.[personagem.id], nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId))
+  const donoDaRaca = personagem === null ? null : retratoDoDono(personagem, sistema, ctx.turnos.combate?.[personagem.id], nomesDosSelos(ctx.turnos.selos, ctx.carta.tokenId), ctx.turnos)
   const daRaca = pedido.tipo === 'atacar' || tecnica !== null ? somaCorpoACorpo(cartoes, daTecnicaNaRaca, atacarCorpoACorpo(arma), donoDaRaca) + somaNosFisicos(cartoes, daTecnicaNaRaca, bate, donoDaRaca) : 0
   // F2b (Imbuir Fogo do Siegfried): o +10 da resposta soma por cima da fórmula (a da arma escolhida), em cada alvo.
   const doFogo = tecnica === null ? 0 : somaDasRespostas(tecnica.cartao, respostas)

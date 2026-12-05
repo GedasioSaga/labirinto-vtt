@@ -16,8 +16,17 @@ function tempoDaLinha(item: ItemDoStatus): string {
   return item.dura === 'turnos' ? `turnos:${item.turnos}` : item.dura
 }
 
-function LinhaDoStatus({ item, podeTirar, aoMudar, aoTirar }: { item: ItemDoStatus; podeTirar: boolean; aoMudar: (item: ItemDoStatus) => void; aoTirar: () => void }) {
+function LinhaDoStatus({ item, podeTirar, naPassiva, aoMudar, aoTirar }: { item: ItemDoStatus; podeTirar: boolean; naPassiva: boolean; aoMudar: (item: ItemDoStatus) => void; aoTirar: () => void }) {
   const nome = STATUS_DAS_PECAS.find((opcao) => opcao.valor === item.atributo)?.rotulo ?? item.atributo
+  // L4 (9b-SOS (f)): na passiva o motor lê só o número fixo no dono, enquanto ela vale: sem tempo nem fórmula aqui.
+  if (naPassiva)
+    return (
+      <li className="lb-pc__item">
+        <Escolher rotulo="Atributo" valor={item.atributo} opcoes={STATUS_DAS_PECAS} onChange={(atributo) => aoMudar({ ...item, atributo })} />
+        <Numero rotulo={`${nome}: quanto`} valor={item.valor} minimo={-200} maximo={200} semZero onChange={(valor) => aoMudar({ ...item, modo: 'fixo', valor })} />
+        {podeTirar && <Tirar rotulo={`Tirar ${nome}`} onClick={aoTirar} />}
+      </li>
+    )
   return (
     <li className="lb-pc__item">
       <Escolher rotulo="Atributo" valor={item.atributo} opcoes={STATUS_DAS_PECAS} onChange={(atributo) => aoMudar({ ...item, atributo })} />
@@ -71,6 +80,25 @@ export function PecaStatus({ peca, mecanica, aoMudar }: PropsDaPeca<'status'>) {
   // O golpe guarda um selo só em quem usa (modelo.ts, "mais de um selo em quem usa"): num ataque, as
   // linhas no dono precisam do mesmo tempo, senão a técnica inteira fica inválida ao salvar.
   const temposNoDono = peca.quem === 'si' && mecanica.dano !== undefined ? new Set(itens.filter((item) => item.dura !== 'permanente').map(tempoDaLinha)).size : 0
+  // L4 (9b-SOS (f)): na passiva o Muda atributo vale só no dono, em número fixo, enquanto ela está ligada (e o "Enquanto"
+  // vale); a fórmula e os aliados ficam para quando o dono pedir (decisão do Claude, 30/11).
+  const naPassiva = mecanica.uso === 'passiva'
+  if (naPassiva)
+    return (
+      <>
+        <ul className="lb-pc__lista">
+          {itens.map((item, indice) => (
+            <LinhaDoStatus key={indice} item={item} podeTirar={itens.length > 1} naPassiva aoMudar={(novo) => aoMudar({ ...peca, itens: trocado(itens, indice, novo) })} aoTirar={() => aoMudar({ ...peca, itens: semOItem(itens, indice) })} />
+          ))}
+        </ul>
+        {itens.length < ITENS_DO_STATUS_MAX && (
+          <div>
+            <Mais onClick={() => aoMudar({ ...peca, itens: [...itens, itemNovo(itens)] })}>Atributo</Mais>
+          </div>
+        )}
+        <Nota>Na passiva vale no dono, em número fixo, enquanto ela estiver ligada (e o "Enquanto…", se houver, valer). Negativo tira.</Nota>
+      </>
+    )
   return (
     <>
       <Frase>
@@ -92,6 +120,7 @@ export function PecaStatus({ peca, mecanica, aoMudar }: PropsDaPeca<'status'>) {
             key={indice}
             item={item}
             podeTirar={itens.length > 1}
+            naPassiva={false}
             aoMudar={(novo) => aoMudar({ ...peca, itens: trocado(itens, indice, novo) })}
             aoTirar={() => aoMudar({ ...peca, itens: semOItem(itens, indice) })}
           />
