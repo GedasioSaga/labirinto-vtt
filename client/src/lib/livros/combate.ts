@@ -430,14 +430,17 @@ export function fichaMinima(sistema: SistemaDeRpg, nome: string): Personagem {
     return ficha
   }
   const tecnicas = abaDasTecnicasMinima(sistema)
-  if (tecnicas !== null) {
-    const golpe = novoCartao(NOME_DO_GOLPE_MINIMO)
-    golpe.campos = { [tecnicas.dano]: FICHA_MINIMA_DANO }
-    const acao = campoDaAba(tecnicas.aba, CAMPO_DA_ACAO)
-    if (acao !== null) golpe.campos[acao] = ACAO_DO_GOLPE_MINIMO
-    ficha.abas = { ...ficha.abas, [tecnicas.aba.id]: [golpe] }
-  }
+  if (tecnicas !== null) ficha.abas = { ...ficha.abas, [tecnicas.aba.id]: [golpeNaAba(tecnicas, FICHA_MINIMA_DANO)] }
   return ficha
+}
+
+/** A técnica "Golpe" com o `dano` no campo de dano da aba (Ação Simples, se a aba tem o campo da ação): a da ficha mínima e a do invocado. */
+function golpeNaAba(tecnicas: { aba: AbaDoSistema; dano: string }, dano: string): CartaoDaFicha {
+  const golpe = novoCartao(NOME_DO_GOLPE_MINIMO)
+  golpe.campos = { [tecnicas.dano]: dano }
+  const acao = campoDaAba(tecnicas.aba, CAMPO_DA_ACAO)
+  if (acao !== null) golpe.campos[acao] = ACAO_DO_GOLPE_MINIMO
+  return golpe
 }
 
 /** De onde a ficha nova de NPC começa: a mínima, em branco ou como variação de um modelo do bestiário. */
@@ -462,30 +465,32 @@ export interface NumerosDaFichaDoInvocado {
 
 /**
  * INVOCAÇÃO (docs/planos/batalha-invocacao-plano.md): o personagem
- * TEMPORÁRIO de um invocado, no molde da `fichaMinima`: NPC de força 1, HP
- * `hp`/`hp` no recurso da força e a técnica "Golpe" com o dano `dano` (Ação
- * Simples), com a marca `invocadoPor` (o dono) e `invocadoNaCena` (a batalha).
- * Sistema sem o recurso ou sem a aba das técnicas: o que faltar fica de fora.
+ * TEMPORÁRIO de um invocado, no molde da `fichaMinima`: NPC de força 1, a
+ * vida do sistema em `hp`/`hp` e a técnica "Golpe" com o dano `dano` (Ação
+ * Simples) na aba das técnicas, com a marca `invocadoPor` (o dono) e
+ * `invocadoNaCena` (a batalha). A vida e a aba saem como na ficha mínima
+ * (linha 3 da fila, bloco 17): no One Piece o HP e as Habilidades; num
+ * sistema do mestre o recurso de tom vida (o "Vigor") e a aba com o campo
+ * "Dano". Sistema sem vida ou sem aba com dano: o que faltar fica de fora.
  */
 export function fichaDoInvocado(sistema: SistemaDeRpg, nome: string, numeros: NumerosDaFichaDoInvocado, donoId: string, sceneKey: string): Personagem {
   const ficha: Personagem = { ...novoPersonagem(sistema, 'npc', nome), combate: { forca: FORCA_PADRAO, invocadoPor: donoId, invocadoNaCena: sceneKey } }
-  if (sistema.recursos.some((recurso) => recurso.id === RECURSO_QUE_A_FORCA_MULTIPLICA)) {
-    ficha.recursos = { ...ficha.recursos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
-    ficha.maximos = { [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
+  const vida = vidaDaFichaMinima(sistema)
+  if (vida !== null) {
+    ficha.recursos = { ...ficha.recursos, [vida]: numeros.hp }
+    ficha.maximos = { [vida]: numeros.hp }
   }
-  const golpe = golpeDoInvocado(sistema, numeros.dano)
-  if (golpe !== null) ficha.abas = { ...ficha.abas, [ABA_DAS_TECNICAS]: [golpe] }
+  const tecnicas = abaDasTecnicasMinima(sistema)
+  if (tecnicas !== null) ficha.abas = { ...ficha.abas, [tecnicas.aba.id]: [golpeNaAba(tecnicas, String(numeros.dano))] }
   return ficha
 }
 
-/** A técnica "Golpe" do invocado (o dano da peça, Ação Simples); `null` = o sistema não tem a aba das técnicas com dano. */
-function golpeDoInvocado(sistema: SistemaDeRpg, dano: number): CartaoDaFicha | null {
-  const aba = sistema.abas.find((candidata) => candidata.id === ABA_DAS_TECNICAS)
-  if (aba === undefined || !aba.campos.some((campo) => campo.id === CAMPO_DO_DANO)) return null
-  const golpe = novoCartao(NOME_DO_GOLPE_MINIMO)
-  golpe.campos = { [CAMPO_DO_DANO]: String(dano) }
-  if (aba.campos.some((campo) => campo.id === CAMPO_DA_ACAO)) golpe.campos[CAMPO_DA_ACAO] = ACAO_DO_GOLPE_MINIMO
-  return golpe
+/**
+ * As abas em que a cópia leva só as técnicas que ficam: a das técnicas do sistema (a da ficha mínima) e a `habilidades`,
+ * a que a batalha lê, se o sistema tem as duas. No One Piece as duas são a mesma.
+ */
+function abasComTecnicas(sistema: SistemaDeRpg, tecnicas: { aba: AbaDoSistema } | null): string[] {
+  return sistema.abas.filter((aba) => aba.id === ABA_DAS_TECNICAS || aba.id === tecnicas?.aba.id).map((aba) => aba.id)
 }
 
 /**
@@ -493,22 +498,29 @@ function golpeDoInvocado(sistema: SistemaDeRpg, dano: number): CartaoDaFicha | n
  * bestiário ou quem invoca) copiada como a "Nova variação" (sem dono, sem jogador, sem histórico), com a vida da peça
  * (a que o mestre confirmou no Colocar) e só as técnicas que `ficaATecnica` deixa (as escolhidas, nunca outra
  * invocação: quem chama decide). Com dano, a peça também dá o "Golpe" dela, antes das do molde (dano 0 = só as do molde
- * e o Atacar com a arma da ficha). As marcas `invocadoPor` e `invocadoNaCena`, como a criatura simples.
+ * e o Atacar com a arma da ficha). As marcas `invocadoPor` e `invocadoNaCena`, como a criatura simples. A vida e a aba
+ * das técnicas saem como na ficha mínima (linha 3 da fila, bloco 17): num sistema do mestre, o "Vigor" e os "Poderes".
  */
 export function fichaDoMolde(sistema: SistemaDeRpg, molde: Personagem, nome: string, numeros: NumerosDaFichaDoInvocado, ficaATecnica: (cartao: CartaoDaFicha) => boolean, donoId: string, sceneKey: string): Personagem {
   // Nasce sem as formas ligadas do molde (a cópia de quem invoca não chega transformada).
   const ficha: Personagem = { ...novaVariacao(molde, nome), cartoesAtivos: [], combate: { forca: FORCA_PADRAO, invocadoPor: donoId, invocadoNaCena: sceneKey } }
-  if (sistema.recursos.some((recurso) => recurso.id === RECURSO_QUE_A_FORCA_MULTIPLICA)) {
-    ficha.recursos = { ...ficha.recursos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
-    ficha.maximos = { ...ficha.maximos, [RECURSO_QUE_A_FORCA_MULTIPLICA]: numeros.hp }
+  const vida = vidaDaFichaMinima(sistema)
+  if (vida !== null) {
+    ficha.recursos = { ...ficha.recursos, [vida]: numeros.hp }
+    ficha.maximos = { ...ficha.maximos, [vida]: numeros.hp }
     // G1: o máximo é a vida da peça. O "+N de HP" que a ficha do molde soma (o modificador do recurso) não vem junto; as
     // formas já nascem desligadas. Sem isso a cópia do Kael com +300 nascia com 1200 de 900.
-    const { [RECURSO_QUE_A_FORCA_MULTIPLICA]: _somaDoMolde, ...outrosModificadores } = ficha.modificadoresDosRecursos ?? {}
+    const { [vida]: _somaDoMolde, ...outrosModificadores } = ficha.modificadoresDosRecursos ?? {}
     ficha.modificadoresDosRecursos = outrosModificadores
   }
-  const doMolde = (ficha.abas[ABA_DAS_TECNICAS] ?? []).filter(ficaATecnica)
-  const golpe = numeros.dano > 0 ? golpeDoInvocado(sistema, numeros.dano) : null
-  ficha.abas = { ...ficha.abas, [ABA_DAS_TECNICAS]: golpe === null ? doMolde : [golpe, ...doMolde] }
+  const tecnicas = abaDasTecnicasMinima(sistema)
+  const golpe = numeros.dano > 0 && tecnicas !== null ? golpeNaAba(tecnicas, String(numeros.dano)) : null
+  const abas = { ...ficha.abas }
+  for (const id of abasComTecnicas(sistema, tecnicas)) {
+    const doMolde = (abas[id] ?? []).filter(ficaATecnica)
+    abas[id] = golpe !== null && id === tecnicas?.aba.id ? [golpe, ...doMolde] : doMolde
+  }
+  ficha.abas = abas
   return ficha
 }
 
