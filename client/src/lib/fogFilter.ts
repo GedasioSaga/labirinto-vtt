@@ -1959,7 +1959,10 @@ interface TokenCut {
   alert: WatchAlert | null
   /** AJUDANTE CONTRATADO: o acordo da SESSÃO, só na emprestada que vai a quem a segura. */
   contract: TokenContract | undefined
-  /** NPC EMPRESTADO: a ficha de NPC na posse de quem recebe, sem acordo — a tela dele não oferece nome nem foto. */
+  /**
+   * NPC EMPRESTADO: a ficha de NPC na posse de quem recebe, sem acordo — a tela dele não oferece nome nem foto.
+   * A peça NPC que o host conta como ficha do jogador (`PlayerOnlyView.fichasDoPersonagem`) não é emprestada.
+   */
   lentNpc: boolean
   /** MARCA DE COMPANHEIRO que ESTE recorte decidiu (`companionsByToken`); `undefined` = nenhuma. */
   companion: TokenCompanion | undefined
@@ -2737,6 +2740,7 @@ export function filterMapForPlayer(
   leituras?: LeiturasDoJogador,
   papeis?: PapeisDosDocumentos,
   pastilhas?: PastilhasDasFichas,
+  fichasDoPersonagem?: ReadonlySet<string>,
 ): PlayerMapView {
   // Jogador sem entrada de posse não tem token nem visão. A marca do guarda
   // (?, !) mede as fichas de TODOS os jogadores que ele recebe, não só as dele.
@@ -2763,6 +2767,7 @@ export function filterMapForPlayer(
     leituras,
     papeis,
     pastilhas,
+    fichasDoPersonagem,
   })
 }
 
@@ -2835,6 +2840,14 @@ export interface PlayerOnlyView {
    * que tem a biblioteca). Ausente = nenhum papel sai (falha fechada).
    */
   papeis?: PapeisDosDocumentos
+  /**
+   * PEÇA DO ACERVO LIGADA AO JOGADOR: as fichas que o host conta como DESTE
+   * jogador de verdade (`fichasDoPersonagem` do host: sem empréstimo, e a peça
+   * `npc` só quando ligada a personagem do tipo Jogador). A peça `npc` que está
+   * aqui não sai `emprestada`. Ausente = nenhuma exceção (toda ficha `npc` na
+   * posse dele, sem acordo, sai emprestada, como antes).
+   */
+  fichasDoPersonagem?: ReadonlySet<string>
 }
 
 /** OLHOS DO GUARDA: as fichas de todos os jogadores da sala — quem a marca do guarda considera. */
@@ -2935,7 +2948,7 @@ function recorteDoGrupo(
   explored: Exploration | undefined,
   seenDoors: ReadonlyMap<string, DoorState> | undefined,
   watchTargets: ReadonlySet<string> | undefined,
-  { pinAudiences, enteredRooms, playerId, loans, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, leituras, papeis, pastilhas }: PlayerOnlyView,
+  { pinAudiences, enteredRooms, playerId, loans, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, leituras, papeis, pastilhas, fichasDoPersonagem }: PlayerOnlyView,
   ceuDoMundi: boolean,
   /**
    * TERRENO ALTO (`vistaDeCimaDoPiso`): as fichas do recorte são OLHOS DE
@@ -2961,7 +2974,7 @@ function recorteDoGrupo(
   // Luz L3: a luz apagada no período da cena sai antes de tudo (`soLuzesAcesas`).
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(soLuzesAcesas(mapaInteiro, viewers), pisoDoGrupo(mapaInteiro, viewers, loans)))
   if (isWorldMap(map))
-    return filterWorldMapForGroup(map, viewers, explored, seenDoors, watchTargets, { pinAudiences, enteredRooms, playerId, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, papeis, pastilhas })
+    return filterWorldMapForGroup(map, viewers, explored, seenDoors, watchTargets, { pinAudiences, enteredRooms, playerId, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, papeis, pastilhas, fichasDoPersonagem })
   // CAMADAS: tudo o que sai pergunta ao olho "Jogadores veem" da camada do item
   // (`lib/camadas/consulta.ts`), INCLUSIVE chão, linha e marcador — que antes
   // saíam pela rede e só a tela do jogador escondia. Nada oculto dos jogadores:
@@ -4977,7 +4990,9 @@ function recorteDoGrupo(
   // rotina, o vínculo de quem a leva...) fica com ele: `tokenForPlayer`.
   // NPC EMPRESTADO: a marca `emprestada` do mapa do mestre não sai de ficha
   // nenhuma; a ficha de NPC na posse deste jogador, sem acordo, leva a marca só
-  // para ele — a tela dele não oferece nome nem foto (o host recusa).
+  // para ele — a tela dele não oferece nome nem foto (o host recusa). A peça
+  // do acervo (`npc`) que o host conta como dele (`fichasDoPersonagem`: ligada
+  // a personagem Jogador, sem empréstimo) não leva: é a ficha dele.
   // Marca de companheiro DEPOIS do filtro: ficha que não sai não leva o nome do dono a lugar nenhum.
   // Ficha disfarçada pelo mestre (outro nome ou nenhum) também não: a marca diria quem está por trás.
   // Sem `companionOf` (tela da mesa), nenhuma sai marcada — e `companion` do mapa do mestre nunca passa.
@@ -5011,7 +5026,8 @@ function recorteDoGrupo(
       readsRealName: own && contrato === undefined,
       alert,
       contract: playerId === undefined ? undefined : contrato,
-      lentNpc: playerId !== undefined && contrato === undefined && own && t.npc === true,
+      // Sem `fichasDoPersonagem` (tela da mesa, recorte de conferência), nenhuma exceção: a regra de antes.
+      lentNpc: playerId !== undefined && contrato === undefined && own && t.npc === true && fichasDoPersonagem?.has(t.id) !== true,
       companion: shadow || tokenPublicNameMode(t.publicName) !== 'same' ? undefined : companionOf?.get(t.id),
       aBordo: playerId !== undefined && own ? aboardOf(t.id) : undefined,
       embarcavel: playerId !== undefined && !shadow && boardable.has(t.id),

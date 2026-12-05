@@ -3818,6 +3818,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     const pastilhas = pastilhasDoMapa(map, world)
+    // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
+    const fichasDele = new Set(fichasDoPersonagem(playerId, world).map(({ token }) => token.id))
     const recortar = (): PlayerMapView =>
       filterMapForPlayer(
         mapaDoRecorte,
@@ -3842,6 +3844,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
         cenarios.doJogador(playerId),
         papeisDaSessao(),
         pastilhas,
+        fichasDele,
       )
     let cut = recortar()
     // SALA SECRETA QUE ABRE (N3, passo 4): o lugar dela nasce PRETO, não lembrado.
@@ -7118,7 +7121,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     const scene = allScenes(world).find((s) => s.map.tokens.some((t) => t.id === msg.tokenId))
     if (scene === undefined) return refuse()
     // NPC EMPRESTADO: NPC do mestre dado pelo "Atribuir" anda e vê, mas o nome e a foto são do mestre.
-    if (scene.map.tokens.some((t) => t.id === msg.tokenId && t.npc === true)) return refuse()
+    // A peça do acervo ligada a personagem Jogador é a ficha dele (`npcDoMestre`): essa ele edita.
+    const deJogador = personagensDeJogador(world)
+    if (scene.map.tokens.some((t) => t.id === msg.tokenId && npcDoMestre(t, deJogador))) return refuse()
     if (msg.image !== undefined) {
       const at = now()
       const last = lastTokenPhotoAt.get(playerId)
@@ -7172,7 +7177,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     if (helperLoans.has(msg.tokenId) || loans.get(msg.tokenId)?.borrowerId === playerId) return refuse()
     const scene = allScenes(world).find((s) => s.map.tokens.some((t) => t.id === msg.tokenId))
     const token = scene?.map.tokens.find((t) => t.id === msg.tokenId)
-    if (scene === undefined || token === undefined || token.npc === true) return refuse()
+    if (scene === undefined || token === undefined || npcDoMestre(token, personagensDeJogador(world))) return refuse()
     const aura = lerAura(token.aura)
     if (aura === null) return refuse()
     // Já está como ele pediu: nada a gravar, nada a mandar.
@@ -7550,22 +7555,35 @@ export function createHostSession(options: HostSessionOptions): HostSession {
    * contratado, ou a do dono que saiu) e o NPC do mestre dado pelo "Atribuir"
    * — a ficha de personagem delas é de outro, ou do mestre. Exceção: a peça
    * marcada NPC (toda peça do acervo nasce assim) que o mestre ligou a um
-   * personagem do tipo Jogador é a ficha desse jogador.
+   * personagem do tipo Jogador é a ficha desse jogador (`npcDoMestre`; o
+   * `token.edit`, o `token.aura` e o recorte, sem a marca `emprestada`, seguem a mesma régua).
    */
   const fichasDoPersonagem = (playerId: string, world: HostWorld): { token: Token; scene: HostScene }[] => {
     const achadas: { token: Token; scene: HostScene }[] = []
-    const deJogador = new Set((world.rpg?.personagens ?? []).filter((personagem) => personagem.tipo === 'jogador').map((personagem) => personagem.id))
+    const deJogador = personagensDeJogador(world)
     for (const tokenId of ownership[playerId] ?? []) {
       if (helperLoans.has(tokenId) || loans.get(tokenId)?.borrowerId === playerId) continue
       for (const scene of allScenes(world)) {
         const token = scene.map.tokens.find((t) => t.id === tokenId)
         if (token === undefined) continue
-        if (token.npc !== true || (token.characterId !== null && deJogador.has(token.characterId))) achadas.push({ token, scene })
+        if (!npcDoMestre(token, deJogador)) achadas.push({ token, scene })
         break
       }
     }
     return achadas
   }
+
+  /** Os ids dos personagens do tipo Jogador da aventura (a régua de `npcDoMestre`). */
+  const personagensDeJogador = (world: HostWorld): ReadonlySet<string> =>
+    new Set((world.rpg?.personagens ?? []).filter((personagem) => personagem.tipo === 'jogador').map((personagem) => personagem.id))
+
+  /**
+   * A ficha `npc` é do mestre (o jogador anda com ela, mas nome, foto e aura são do mestre), fora a peça do
+   * acervo ligada a um personagem do tipo Jogador: essa é a ficha do jogador. Uma régua só para
+   * `fichasDoPersonagem`, `token.edit`, `token.aura` e a marca `emprestada` do recorte.
+   */
+  const npcDoMestre = (token: Token, deJogador: ReadonlySet<string>): boolean =>
+    token.npc === true && (token.characterId === null || !deJogador.has(token.characterId))
 
   /** O que a tela do jogador recebe: os personagens das fichas dele, na ordem da aventura, e as fichas, com ou sem personagem. */
   const personagensDoJogador = (playerId: string, world: HostWorld, rpg: RpgDoMundo): { personagens: Personagem[]; tokens: TokenDoPersonagem[] } => {
