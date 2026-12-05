@@ -184,3 +184,37 @@ Max nas quatro porque a E1 define o formato que app, site, jogador e Worker leem
 - Onda 1: as de fábrica postas pelo nome já fazem na batalha o que o cartão diz (bloqueios, pilhas, contra, saídas por cura, dano e ação); a pastilha com 10 desenhos novos; o editor ainda é o de hoje.
 - Onda 2: Livros › Condições nova (as 35 de fábrica e as suas, busca, filtros, editor com peças, cartão e boneco ao vivo); escolher a condição em técnica, item e "Pôr selo…" pela lista; na batalha, Efeito na vez, gatilho, teste por turno, "Tentar sair" e aura.
 - Onda 3: a 0.6.7 publicada (app, site e Worker), com as provas e os prints em `docs/design/condicoes-rework/provas/`.
+
+## 9. Condições escondidas (04/12)
+
+Pedido do dono: "eu tinha feito uma condição chamado Agarrado, você excluiu? eu fiz na parte de condição feitas pelo
+mestre." A condição não tinha sido apagada: estava na lista "neste computador" (`localStorage` `lb-condicoes-proprias`).
+**Causa:** a campanha (a pasta) tem o próprio `condicoes.json` desde 10/11 e herda a lista do computador só na primeira vez
+(a regra de 09/11, `stores/condicoesPropriasStore.ts`, `mudarDeLugar`); o que foi criado no computador depois ficava fora
+da campanha, e o editor da técnica dizia "Nome fora do catálogo". O Claude já tinha trazido a Agarrado à mão para a campanha
+do dono; os dados do dono não foram tocados de novo.
+
+**Resposta do dono: "Avisar e trazer" (`1cde19d15`).** As duas listas continuam, mas nada fica escondido:
+
+- `condicoesSoNoComputador()` e `soNoComputador()` na store: as do computador que a pasta não tem, pelo id; o nome que a
+  pasta já tem com outro id é conflito (aparece, não vem). Neste computador, ou com a pasta ainda chegando do disco
+  (`lendo`), nada.
+- `trazerDoComputador(ids)`: grava pelo caminho de sempre da pasta (`persistir`: ler-mudar-gravar na fila, com a cópia
+  `.antes-condicoes-v2`); no disco, de novo, a que outra janela já pôs (id ou nome) não entra duas vezes.
+- Livros › Condições (`components/livros/CondicoesSoNoComputador.tsx`, acima das abas): "N condições estão neste computador
+  e não nesta campanha", a lista, o "Trazer" de cada uma e o "Trazer para esta campanha" (todas).
+- Editor da técnica (`PecasDoSelo.tsx`): o nome fora do catálogo que está no computador diz "A condição «Agarrado» está
+  neste computador, não nesta campanha.", com o "Trazer para esta campanha"; trazida, o selo a acha pelo nome. O editor roda
+  também no site: a lista do computador entra por um registro à parte (`editor/pecas/condicoesNoComputador.ts`, ligado em
+  `condicoesDoApp.ts`), sem mexer no `condicoesNoSeletor.ts` (estava com mudança sem commit de outra fila).
+
+**Decisões do Claude:** o aviso fica acima das abas (não só em "Condições do Mestre"), para não esconder de novo; o nome
+compara sem caixa e sem espaço nas pontas. **Vermelhos:** `stores/condicoesPropriasStore.test.ts` (2 testes novos)
+"TypeError: condicoesSoNoComputador is not a function" e "TypeError: loja(...).trazerDoComputador is not a function"; a
+jornada `e2e/condicoes-escondidas-no-computador.spec.ts` (só cliques; a pasta com o Encharcado, o computador com o
+Agarrado semeado por `addInitScript` no estado inicial), com o servidor sem o conserto: o editor mostrava "Nome fora do
+catálogo" e não "A condição «Agarrado» está neste computador, não nesta campanha.". Verdes: 6 passed na store; a jornada
+passed (15,2 s). Prints: `provas/escondidas-01-editor-da-tecnica-1280.png` e `provas/escondidas-02-aviso-em-condicoes-1280.png`.
+**Limite da prova:** o disco de mentira das jornadas (`e2e/helpers/mestreDeMentira.ts`) não tem o `plugin:fs|rename` da
+gravação segura, então a 2ª gravação partiria do arquivo de antes; a jornada grava uma vez só, e o "sem perder as que já
+estavam" fica com o teste da store (que tem o `rename`).

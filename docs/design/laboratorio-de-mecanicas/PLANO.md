@@ -3340,6 +3340,26 @@ arquivo do conserto, sem mudança de ninguém, desfeita com `git checkout -- <ar
   caso (24) passou, com o guarda: "31 passed", hashes sem mudança. Com isso a 14b, a 14c e a 14d também fecham (a única
   sobra delas era este caso). A L7 segue EM PARTE só pelo (q) da 14a (o app instalado, linha 20).
 
+**Mira travada (04/12).** Pedido do dono: "se eu dou lock in em um alvo porque que quando eu movo meu mouse ele tira
+seleção" (Arena, Abraço Armado, linha reta de 1 casa com diagonal: escolhida a seta → e marcado o Judge, o mouse no mapa
+virava a área para a esquerda e desmarcava). **Causa:** `components/batalha/MiraDoGolpe.tsx`, o efeito do lado do ponteiro
+(`useMiraNoMapa`, `estado.lado`) chamava `virarArea` a cada mudança, e `virarArea` refaz as marcas (`setMarcados`).
+**Conserto (`6e26a4cae`):** a área segue o mouse só até a primeira escolha de quem usa (a seta, as setas do teclado, o
+clique no mapa, marcar ou desmarcar um alvo); depois fica travada (`travada` na mira) e a frase diz "travado para a
+direita · clique numa seta ou no mapa para virar". O clique no mapa vira para o lado do clique e trava de novo:
+`ouvirCliqueNoMapa` em `stores/batalha/miraNoMapa.ts` ouve apertar e soltar na janela, na captura, e só conta o clique sobre o
+mapa (a casa em foco do `apontar`), sem arrasto (5 px) e fora das fichas (o clique na ficha marca o alvo). Vale para a mira
+do mestre e para a do jogador pela LAN (as duas são a `MiraDoGolpe`; o mapa de cada um já chama o `apontar`). **Decisões do
+Claude:** clicar na seta que já está marcada também trava (o `onClick`, porque o `onChange` do rádio não dispara); o
+clique no mapa não mexe em `pixi/` nem em `player/` (a janela inteira, pela store); a Mesa da batalha (`batalhaJanela/`,
+outro componente) ficou como estava. **Vermelhos:** `MiraDoGolpe.travada.test.tsx` (2 testes) "expected { judge: false,
+direita: false, …(1) } to deeply equal { judge: true, direita: true, …(1) }" (a frase era " · virado para baixo (mouse ou
+setas)") e, com o clique desligado, "o clique acima vira para cima (o Judge sai da área): expected { cima: false, judge:
+true } to deeply equal { cima: true, judge: false }"; a jornada `e2e/lab-l7-mira-travada.spec.ts` (só mouse e cliques, a
+Presa com a linha de 1 casa contra o Brakka), com a trava desligada: "o mouse do outro lado desmarcou o alvo travado …
+Expected: checked, Received: unchecked". Verdes: 2 passed; a jornada passed (21,6 s); `lab-l7-muralha` e
+`lab-l7-muralha-no-mapa-da-aventura` passed. Print: `provas/L7-mira-travada-01-seta-e-mouse-do-outro-lado-1280.png`.
+
 ### L8. Salto e armadilha (SAL, ARM)
 - **Precisa de:** B7.
 - **Arquivos:** SAL: `lib/batalha/mecanica/modelo.ts` (`:241-251`), `lib/batalha/{golpe,area}.ts` (`area.ts:191`),
