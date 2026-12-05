@@ -5305,9 +5305,11 @@ Expected: checked, Received: unchecked". Verdes: 2 passed; a jornada passed (21,
     e a luta parada tem o caso dela (`roboParadoNoMapa.test.ts`). (e) **Linhas 9 e 9b, a parte do robô e do duelo do (e):**
     o duelo do site passou a somar as passivas com o "Enquanto" (antes não somava nenhuma) na técnica antiga, com a ordem;
     a montada a regra já refazia pelas peças. A reação do duelo (`bonusDaReacao` em `duelo.ts`) segue como a reação do
-    host, que é da trilha LAB no mesmo (e): as duas mudam juntas, quando a do host mudar. (f) **A opção `contornar` não
-    entrou na `coberturaDoRobo.ts`:** é jeito do robô andar, não mecânica da ficha; o caso dela é o
-    `roboParadoNoMapa.test.ts` e a chave está no menu e no fio (`atendimentoDoBalanceador.test.ts` confere).
+    host, que é da trilha LAB no mesmo (e): as duas mudam juntas, quando a do host mudar. (f) **A opção `contornar` entrou na
+    `coberturaDoRobo.ts`** como linha do andar (`COBERTURA_DO_ANDAR.daAVolta`, pela opção): o `coberturaDoRobo.test.ts`
+    pede que toda opção ligue alguma linha, e ficou vermelho sem ela ("AssertionError: expected [ 'contornar' ] to deeply
+    equal []"). O caso dela é o `roboParadoNoMapa.test.ts`; a chave está no menu e no fio
+    (`atendimentoDoBalanceador.test.ts` confere).
 
 45. **Bloco 18, trilha LAB B, linha 9 (05/12/2026), decisões do Claude:** (a) **A tela do jogador não tem a ordem:** o
     recorte não diz quem pôs cada selo, então o "Enquanto a técnica X ligada" fica "não sei" (não liga) na prévia do

@@ -976,7 +976,14 @@ export const COBERTURA_DO_ANDAR = {
    * quando há zona que testa, `zonaTestaQuemEntra`), uma vez por entrada. O robô não desvia dela (só da armadilha que vê). Caso (13b).
    */
   naZonaComTeste: NO_MAPA,
-} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado' | 'semLimite' | 'naZonaComTeste', Cobertura>
+  /**
+   * Bloco 18 (o robô parado no mapa): com a opção `contornar`, quando nenhuma casa do limite fica mais perto do alvo na
+   * conta do xadrez, o andar vai pela distância a pé, dando a volta nas ocupadas (`destinoDoAndar` em movimentoDoRobo.ts),
+   * e a casa de quem caiu não tapa o andar do robô (`ocupadaNoAndar`, `mesa.andar` com `pisavel`). Caso:
+   * roboParadoNoMapa.test.ts (o Bastião contra 6 Presas fracas, que empatava no teto).
+   */
+  daAVolta: pelaOpcao('contornar'),
+} satisfies Record<'ateOInimigo' | 'ateOAliado' | 'pertoDoGuardado' | 'semLimite' | 'naZonaComTeste' | 'daAVolta', Cobertura>
 
 /**
  * L7 do laboratório (MOV): os jeitos do Mover (`JEITOS_DO_MOVER`). Com o mapa, o motor move pela casa livre da mesa: o golpe
