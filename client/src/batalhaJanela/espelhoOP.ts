@@ -264,7 +264,9 @@ function golpesDoContra(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOr
   const arma = armaPadraoNaBatalha(personagem, combate)
   const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
   const trava = travaDoToken(turnos.selos, carta.tokenId)
-  const habilidades = personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus) : []
+  // Linha 6 da fila do laboratório: os selos dele com a regra congelada (a criada também) apagam a técnica como o host.
+  const selosDele = (turnos.selos ?? []).filter((selo) => selo.tokenId === carta.tokenId)
+  const habilidades = personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDele) : []
   const todos = [...habilidades, ...golpesDeAtaque(personagem, sistema, combate, null, bonus)]
   return trava === null ? todos : todos.map((golpe) => ({ ...golpe, motivo: trava }))
 }

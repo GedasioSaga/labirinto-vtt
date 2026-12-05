@@ -1,7 +1,7 @@
 import { contraParaOMenu } from '../../lib/batalha/foraDaVez'
 import { useEffect, useMemo, useState } from 'react'
 import { motivoDoConcentrar } from '../../lib/batalha/acoes'
-import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type AjudaPendente, type ContraAtaque, type FormaPendente, type PedidoDeAcao } from '../../lib/batalha/combate'
+import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type AjudaPendente, type ContraAtaque, type FormaPendente, type PedidoDeAcao, type SeloDaBatalha } from '../../lib/batalha/combate'
 import { EscolhaDoAliado, PedidosDeAjuda, type AjudaNaTela } from './PedidosDeAjuda'
 import { escolhaDaAjuda, type EscolhaDaAjuda } from '../../lib/batalha/requisitos/ajuda'
 import { aliadosNaLuta, equipeDe, quemLutaPeloDono } from '../../lib/batalha/equipes'
@@ -206,6 +206,11 @@ function comATrava<T extends { motivo: string | null }>(lista: T[], trava: strin
   return trava === null ? lista : lista.map((item) => ({ ...item, motivo: trava }))
 }
 
+/** Linha 6 da fila do laboratório: os selos da ficha, com a regra congelada, para o menu do mestre apagar a técnica como o host. */
+function selosDaFicha(turnos: TurnosDaCena, tokenId: string): SeloDaBatalha[] {
+  return (turnos.selos ?? []).filter((selo) => selo.tokenId === tokenId)
+}
+
 /**
  * Pedido de 09/11/2026 (item 5): os golpes e as formas da vez do NPC, lidos
  * num lugar só, para a aba Batalha e o menu do centro (`VezDoNpcNoCentro`)
@@ -224,10 +229,12 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   const trava = travaDoToken(turnos.selos, carta.tokenId)
   // REQUISITOS C e G: o mestre vê tudo: o que falta apaga com o motivo, e ele usa mesmo assim (a leitura da tira).
   const requisitos = retratoDoMestre(mesa, turnos, carta, personagem)
-  const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, acoes, arma, bonus, requisitos) : [], trava)
+  // Linha 6 da fila do laboratório (o bloqueio de quem age): os selos dele com a regra congelada (a criada também) apagam a técnica como o host.
+  const selosDele = selosDaFicha(turnos, carta.tokenId)
+  const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, acoes, arma, bonus, requisitos, selosDele) : [], trava)
   const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, acoes, bonus, requisitos, mesa.criadas), trava)
   // Fase 8: os itens com efeito da mochila da ficha do NPC (NPC sem ficha não tem mochila: o mestre usa Dar dano).
-  const itens = comATrava(personagem !== null && sistema !== null ? golpesDeItem(personagem, sistema, combate, acoes, bonus, requisitos) : [], trava)
+  const itens = comATrava(personagem !== null && sistema !== null ? golpesDeItem(personagem, sistema, combate, acoes, bonus, requisitos, selosDele) : [], trava)
   // F3: as formas do NPC (a tira Transformação). C6: a forma em que o mestre decide os números não mostra prévia; a que já espera fica apagada.
   const esperando = (turnos.formasPendentes ?? []).filter((pendente) => pendente.personagemId === personagem?.id)
   const formas = (personagem !== null && sistema !== null ? formasComODecidirDoMestre(formasNoMenu(personagem, sistema, acoes, combate), esperando) : []).map((forma) => (trava === null ? forma : { ...forma, motivo: trava, motivoDosUsos: trava }))
@@ -379,7 +386,7 @@ function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras 
   const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
   const trava = travaDoToken(turnos.selos, carta.tokenId)
   // Fora da vez: a ação da vez não conta (`acoes` null), como no contra-ataque do jogador.
-  const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus) : [], trava)
+  const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDaFicha(turnos, carta.tokenId)) : [], trava)
   const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava)
   return (
     <div className="bt-centro-do-mestre" data-contra="sim" data-limite-da-leitura data-atras={atras ? 'sim' : undefined} inert={atras}>
@@ -457,7 +464,7 @@ function MenuDaVezDoNpc({
   const golpesDoContra =
     guardados.length === 0
       ? undefined
-      : { armas: comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava), habilidades: comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus) : [], trava) }
+      : { armas: comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava), habilidades: comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDaFicha(turnos, tokenId)) : [], trava) }
   // O mestre vê tudo: os aliados do NPC são os do lado dele na luta (a mesma regra do host).
   // REQUISITOS G: o "Usar mesmo assim" não pede ajuda (o host pula o que falta); com o "Um destes", a opção escolhida manda.
   const agirOuEscolher = (pedido: PedidoDeAcao): boolean => {

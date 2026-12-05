@@ -8,6 +8,7 @@
  *    dela, com o motivo que o host daria, a partir dos selos da carta dela (a regra da criada refeita na tela).
  */
 import { describe, expect, it } from 'vitest'
+import { golpesDaVezDoNpc } from '../../components/batalha/BatalhaDoMestre'
 import { golpesDeAtaque, golpesDeHabilidade } from '../../components/batalha/dadosDoMenu'
 import { lerEstadoParaJogador } from '../../net/protocoloDaBatalha'
 import { regrasDaVaga } from '../../player/acoesDaMochila'
@@ -121,5 +122,15 @@ describe('Linha 6 da fila: a (g) da LC-3c e o bloqueio de quem age, pela LAN', (
     expect(selos?.map((selo) => selo.nome)).toEqual(['Pacto Oculto'])
     const tiro = golpesDeHabilidade(personagens[0], SISTEMA_DO_LABORATORIO, undefined, lido.acoes ?? null, null, undefined, undefined, selos).find((golpe) => golpe.nome === 'Tiro Certeiro')
     expect(tiro?.motivo).toBe('Pacto Oculto: não pode usar técnica')
+  })
+
+  it('o menu do mestre também apaga o Tiro Certeiro pela criada nos selos da Rosa, não só pelo nome', () => {
+    const turnos = { ...turnosVazios(), cartas, vez: `carta_${ROSA}`, selos: [seloDa(SEGREDO, `tok_${ROSA}`)] }
+    const mesa = { cena: undefined, fichas: [], personagens, equipes: undefined, sistema: SISTEMA_DO_LABORATORIO, rotulos: new Map<string, string>(), criadas: [SEGREDO] }
+    // As ações da vez dela, as mesmas que o recorte mandou à Bia.
+    const acoes = pelaRede(turnos.selos).lido.acoes
+    if (acoes === undefined) throw new Error('a vez da Rosa veio sem as ações')
+    const { habilidades } = golpesDaVezDoNpc(mesa, turnos, cartas[0], personagens[0], acoes)
+    expect(habilidades.find((golpe) => golpe.nome === 'Tiro Certeiro')?.motivo).toBe('Pacto Oculto: não pode usar técnica')
   })
 })

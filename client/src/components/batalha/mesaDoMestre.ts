@@ -179,7 +179,7 @@ function membroNaVez(mesa: MesaDoMestre, turnos: TurnosDaCena, bando: CartaDaOrd
   const combate = turnos.combate?.[invocado.personagemId]
   // L4 (9b-SOS (e)): com o Muda atributo das passivas do invocado, como no golpe do host.
   const bonus = bonusDaBatalhaNaCena(turnos, invocado.tokenId, personagem, mesa.sistema)
-  const habilidades = personagem !== null && mesa.sistema !== null ? golpesDeHabilidade(personagem, mesa.sistema, combate, acoes, null, bonus) : []
+  const habilidades = personagem !== null && mesa.sistema !== null ? golpesDeHabilidade(personagem, mesa.sistema, combate, acoes, null, bonus, undefined, (turnos.selos ?? []).filter((selo) => selo.tokenId === invocado.tokenId)) : []
   const ficha = mesa.fichas.find((candidata) => candidata.id === invocado.tokenId)
   const quemAge: CartaDaOrdem = { id: bando.id, tokenId: invocado.tokenId, personagemId: invocado.personagemId, nome: invocado.nome }
   const soSeDoMembro = soSeNoAlvoDoMestre(mesa, turnos, quemAge, personagem)
