@@ -1917,6 +1917,10 @@ hash mudado. Os casos de robô: `lib/treino/roboDoTerreno.b10i.test.ts` (1) a (4
 - Guarda `lutaAutomatica.igual.test.ts`: verde, arquivo não tocado, nenhum hash mudado nem acrescentado. Rodado junto:
   cobertura, inventário (3), opções (2), `lutaAutomatica` e contadores, `roboDoMapa` (2) e os 4 casos: "Test Files 12
   passed (12), Tests 56 passed (56)".
+- tsc depois do último conserto (05/12, RAM >= 7 GB, nenhum outro tsc): `-p lobby/nuvem/tsconfig.json` exit 0 e
+  `-p tsconfig.e2e.json` exit 0, os dois sem saída; o do client exit 2 com 9 erros, todos em arquivos sem rastreio de outra
+  sessão no Achar os números (`achar.antes.tmp.test.ts`, `achar.antigo.tmp.ts`, `achar.depurar.test.ts`,
+  `achar.extremos.test.ts`: `process` sem os tipos do Node e um campo `botao`), nenhum em arquivo da B10i.
 - Diagramas: não editados (funções novas em arquivos que já existiam, uma opção e duas tabelas na cobertura; a estrutura
   das áreas não mudou).
 
