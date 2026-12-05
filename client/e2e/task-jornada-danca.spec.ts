@@ -588,13 +588,16 @@ async function mesaDoJogador(j: Jogador): Promise<string[]> {
     .evaluateAll((linhas) => linhas.map((l) => Array.from(l.querySelectorAll('span'), (s) => (s.textContent ?? '').trim()).join(' | ')))
 }
 
-/** Volta ao mapa e lê a seção "Comigo" (a mochila) do painel do jogador. */
+/**
+ * Volta ao mapa e lê a seção "Inventário" (a mochila) do painel do jogador. Era "Comigo" até a `60442c11e` (04/12), que
+ * renomeou a seção; o nome de cada item segue no texto do quadrado (`pp-sr-only`), então o `toContainText` vale igual.
+ */
 async function mochilaDoJogador(j: Jogador): Promise<Locator> {
   await dialogoDaDanca(j).getByRole('button', { name: 'Voltar ao mapa' }).click()
   await expect(dialogoDaDanca(j), `${j.nome}: "Voltar ao mapa" não fechou a dança`).toBeHidden({ timeout: ESPERA })
-  const comigo = j.page.getByRole('region', { name: 'Comigo' })
-  await expect(comigo, `${j.nome}: o painel não mostra a seção "Comigo"`).toBeVisible({ timeout: ESPERA })
-  return comigo
+  const inventario = j.page.getByRole('region', { name: 'Inventário' })
+  await expect(inventario, `${j.nome}: o painel não mostra a seção "Inventário"`).toBeVisible({ timeout: ESPERA })
+  return inventario
 }
 
 interface Mesa {
