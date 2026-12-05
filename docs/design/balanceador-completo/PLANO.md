@@ -1802,7 +1802,11 @@ ms com mapa).
 - **Segue na B10g-2 (linha 20c da fila, mesma trilha):** os itens (c), (d), (e), (f) e (g) do "Ficou da B10f", não
   começados nesta etapa (a etapa era a 1ª metade). Achado para a trilha LAB (fila 20c, recorte, prioridade baixa): o
   "Dano da Bala" da técnica lê 0 com a munição do pente (`BalaDaArma.dano` = `''`), enquanto o Atacar lê a regra da vaga
-  ("+Percepção / 2" da Prata); conferir se a técnica deve ler a mesma regra.
+  ("+Percepção / 2" da Prata); conferir se a técnica deve ler a mesma regra. **Resolvido no bloco 17 (05/12, trilha LAB 1,
+  linha 20 da fila do laboratório e decisão 41 de lá; `cae3ac94b`):** a técnica e o Atacar já liam a mesma `BalaDaArma`; o
+  0 vinha do pente sem a cópia da regra. O defeito real era o pente à mão do mestre sem a pilha da bala, que agora copia a
+  regra e o nome do Acervo (`mochilaComPenteAjustado`). O caso B10g do robô (o pente sem a cópia) continua certo como está.
+  Referência cruzada anotada no Fechamento F8 do bloco 17.
 
 #### B10g-2, o resto do "Ficou da B10f": EM PARTE (04/12, bloco 15; não publicada, sem deploy do Worker; `1c72a93d8`, `3266a9618`, `88c87d3e9`)
 
