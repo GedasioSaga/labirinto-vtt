@@ -144,3 +144,43 @@ Fixture nova `lib/batalha/fichasDoKitMagnetico.testkit.ts` (Vagn com o kit intei
 - **Arena e duelo do Worker:** sem mapa, Mover e zona viram nota (D10); a condição criada pelo mestre não tem regra lá (limite de hoje).
 - **`pixi/PixiCanvas.tsx` é compartilhado:** só a linha que chama `drawZonas`; conferir `git status` antes de editar.
 - **O Impacto com casas passa a mover sozinho** (D11): o mestre que movia à mão moveria duas vezes; o registro diz "empurrado N casas" e o Desfazer volta.
+
+## 9. Etiquetas para escolher (04/12)
+
+Pedido do dono (04/12 23:02, PEDIDOS.md; print `tmp/etiquetas/pedido-10.png`): "aqui as etiquetas é só de escrever, você deveria fazer um conjunto baseado nas técnicas que já tem para escolher e caso queiramos criar uma nova ter algum lugar para criar".
+
+**O que mudou.** O campo Etiquetas (a ficha, o item do Acervo e o "ou a etiqueta" do alvo da técnica) virou UM seletor: em cima as postas (chips com ×), embaixo o conjunto inteiro para marcar, cada etiqueta com quem a lê ("lida por: Toxina Cumulativa", com o ponto de latão) ou "nenhuma regra lê ainda", e no pé o "+ Nova etiqueta". Peças:
+- `lib/batalha/conjuntoDeEtiquetas.ts` (puro): `etiquetasLidasEm` (toda chave `etiqueta`/`exigeEtiqueta` de uma técnica, condição ou item, a qualquer profundidade), `conjuntoDeEtiquetas` (junta sem repetir pela chave de `temEtiqueta`), `ETIQUETAS_EMBUTIDAS`, `textoDeQuemLe` e o catálogo puro (`lerCatalogoDeEtiquetas`, `catalogoComEtiqueta`, `catalogoSemEtiqueta`).
+- `stores/conjuntoDeEtiquetasStore.ts` (puro, sem Tauri): o que o seletor lê. Vazio no site do Lobby e no jogador.
+- `stores/etiquetasCriadasStore.ts` + `lib/etiquetasNoDisco.ts` (app do mestre): o catálogo de etiquetas e o `ligarOConjuntoDeEtiquetas` (as fontes do app no store puro), chamados no `App.tsx`.
+- `components/SugestoesDeEtiqueta.tsx`: o `CampoDeEtiquetas` trocado por dentro (props novas `rotulo` e `maximo`); o datalist, `useEtiquetasSugeridas` e `ListaDeEtiquetas` saíram. `BlocoDoAlvo.tsx` usa o mesmo campo com `maximo={1}`. CSS em `main.css` (`.lb-etq__*`).
+
+**Commits:** `8dddf8d43` (o seletor, o conjunto, o catálogo, os 4 testes); o seguinte traz a jornada, os prints e este registro.
+
+**tsc:** `rtk proxy npx tsc --noEmit -p .` sem erro nos arquivos desta leva; os 9 erros que restam são todos de `lib/treino/achar.*` (arquivos temporários do agente do "Achar os números", fora do git, em andamento).
+
+**Decisões do Claude** (o dono não responde perguntas nesta leva; todas pelo recomendado do orquestrador):
+1. **Um seletor, três lugares.** O alvo da técnica guarda uma etiqueta só (`exigeEtiqueta`): o mesmo campo com `maximo={1}`, a marca vira bolinha, marcar outra troca e clicar na marcada tira.
+2. **Lista, não chips, para o conjunto:** cada etiqueta leva a linha de quem a lê, que não cabe num chip na coluna estreita da ficha. Os chips ficam só para as postas (resumo e ×). Ordem alfabética; a marcada não pula para o topo (nada se move embaixo do ponteiro). A caixa mostra uns cinco e rola por dentro (`overscroll-behavior: contain`).
+3. **Fontes do conjunto:** (a) as técnicas das fichas (da aventura aberta e do livro aberto, `mundoDoLivroStore.daPasta`), as entradas do catálogo do livro (quando o livro foi aberto), as condições de fábrica e criadas e os itens do Acervo, pela busca das chaves que LEEM (`etiqueta`, `exigeEtiqueta`; a peça nova que ler etiqueta com o mesmo nome entra sozinha); (b) a embutida Metálico, lida pelo "Há metal ali?" do Mover (`motivoDoMetal`, `golpe.ts`); (c) as postas nas fichas e nos itens do Acervo (a entrada do catálogo do livro não tem etiqueta); (d) o catálogo do mestre; mais as postas no campo aberto.
+4. **Polarizado NÃO entra como embutida.** É o selo (a condição) que o "Há metal ali?" aceita no lugar da Metálico: `alvoTemOPedido` compara Polarizado com os selos, não com as etiquetas. Pôr "Polarizado" como etiqueta não faria efeito nenhum, e o seletor não promete o que não acontece.
+5. **O catálogo mora com a lista de condições criadas:** `etiquetas.json` na pasta aberta (ao lado do `condicoes.json`, pelo mesmo `lugarDasCondicoesAberto`), com fila por pasta, gravação segura e `.anterior`; sem pasta (mapa solto, navegador), neste computador (`localStorage`, `lb-etiquetas-criadas`). Sem migração do computador para a pasta (não havia lista antes). Arquivo ilegível ou de versão mais nova não é regravado: o aviso diz e o "Criar" não grava ali. Teto de 200.
+6. **Criar:** "+ Nova etiqueta" abre o nome; digitar filtra a lista; nome novo mostra "+ Criar etiqueta «X»" (Enter faz o mesmo); nome que já existe (sem acento nem caixa) diz "Já existe: X" e o Enter marca a de lá. A criada vai para o catálogo E fica marcada no campo onde nasceu; o foco vai para a linha dela.
+7. **Apagar e renomear:** apagar só a criada que nenhuma ficha, item, técnica ou condição usa (nem o campo aberto), pelo × da linha, sem confirmação (não se perde nada). Renomear fica FORA: as fichas e as técnicas guardam o texto, e renomear seguro pediria regravar fichas de pastas fechadas e técnicas do livro que o app não tem abertas.
+8. **Lobby e jogador:** o store puro fica vazio; o seletor mostra a embutida e as da própria ficha, e o criar vira "+ Pôr «X»" (só no campo, sem catálogo). O fecho do componente é zustand + libs puras (nada de `@tauri-apps`); `lib/nuvem/pureza.test.ts` verde.
+9. **Teclado e movimento:** a lista tem um ponto só na ordem de Tab; setas, Home e End andam; Enter e Espaço marcam; Esc no nome limpa e, vazio, fecha e devolve o foco ao "+ Nova etiqueta". Só cor anima (110 ms, a marca e o hover atrás de `hover: hover`); abrir o nome não anima (ação frequente). Linhas e botões com 44 px de alvo.
+
+**Testes (no máximo 2 por caso), vistos vermelhos antes do conserto:**
+- `lib/batalha/conjuntoDeEtiquetas.test.ts` (2): vermelho `AssertionError: expected [] to deeply equal [ [ 'Escamado', [ 'Lodo' ] ], …(3) ]` e `expected [] to deeply equal [ [ 'Metálico', true, true, 2 ], …(1) ]`.
+- `stores/etiquetasCriadasStore.test.ts` (2): vermelho `AssertionError: expected undefined to be true // Object.is equality` nos dois.
+- Verdes: 4 de 4. Os antigos (fichas, PlayerFicha, editor de sistema, livro de regras, kit magnético, editor da mecânica, crítico L10, nuvem `aplicar` e `pureza`): 15 arquivos, 108 testes, verdes, nada a consertar.
+
+**Jornada só de cliques:** `client/e2e/etiquetas-para-escolher.spec.ts` (bancada do laboratório, disco de mentira). Vermelha com o `SugestoesDeEtiqueta.tsx` do HEAD: `TimeoutError: locator.scrollIntoViewIfNeeded: Timeout 15000ms exceeded. - waiting for getByRole('dialog', { name: 'Yume' }).getByRole('list', { name: 'Etiquetas', exact: true })`. Verde: abre a ficha da Yume, vê a Metálico com "lida por", marca a Metálico, cria a Voador, abre a Sombra e vê a Voador, abre a Toxina Cumulativa no editor e vê a Voador no "ou a etiqueta", marca ali, salva, e a Yume passa a mostrar "lida por: Toxina Cumulativa" (`1 passed`).
+
+**Prints (1280 px):** `docs/qualidade-de-vida/depois/etiquetas-01-ficha-com-o-conjunto-1280.png`, `etiquetas-02-outra-ficha-ve-a-criada-1280.png`, `etiquetas-03-alvo-da-tecnica-1280.png`.
+
+**Ficou:**
+- Os outros campos de etiqueta de REGRA seguem de escrever: o "com X" do Vale em (`ValeEmDoMedidor.tsx`), o "Só se tiver a etiqueta" do Deslocamento e o do Anula no editor de condição. Fora dos três lugares pedidos; o que eles leem já entra no conjunto. Próximo passo natural: trocar os três pelo mesmo `CampoDeEtiquetas` com `maximo={1}`.
+- Renomear etiqueta (decisão 7).
+- O catálogo do livro (`useCatalogoStore`) só conta depois que o livro do sistema foi aberto na sessão.
+- O catálogo do mapa solto (`localStorage`) não migra para a pasta.
