@@ -200,8 +200,10 @@
 .bl-hist__foco { fill: rgba(255, 236, 200, 0.06); pointer-events: none; }
 .bl-hist__mediana { stroke: var(--lb-color-parchment-dim); stroke-width: 1.5; }
 .bl-hist__meta { stroke: var(--lb-color-brass-bright); stroke-width: 1.5; }
+/* B10i ("Ficou da B10-robô" (a)): perto da borda direita o "left" alto deixava a dica com quase nenhuma largura (uma palavra
+   por linha); a largura vem do texto, até 260 px e nunca maior que a área, e o ponto de apoio da B4 a mantém dentro. */
 .bl-hist__dica {
-  position: absolute; top: 0; margin: 0; padding: 6px 8px; max-width: 260px;
+  position: absolute; top: 0; margin: 0; padding: 6px 8px; width: max-content; max-width: min(260px, 100%);
   border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-sm); background: var(--lb-gr-papel-alto);
   font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment); pointer-events: none; box-shadow: var(--lb-shadow-float);
 }
