@@ -13,17 +13,24 @@ export interface ParteDasLutas {
 
 /** Mais que isso não acelera o bastante para valer a memória de mais um motor (cada worker carrega o seu). */
 export const WORKERS_NO_MAXIMO = 4
+/**
+ * O "Achar os números" (bloco 18): até 8. São ~1.900 lutas uma medida depois da outra (o 3×3 com cura e companion), não
+ * as 100 do "Testar". Na tela, o 3×3 caiu de 40 a 45 s com 4 workers para 31 a 38 s com 8, a mesma proposta; o pico de
+ * memória do navegador subiu ~0,6 GB (1,4 para 2,0 GB), só durante a procura. Medido em PLANO.md do balanceador.
+ */
+export const WORKERS_DO_ACHAR_NO_MAXIMO = 8
 /** `navigator.deviceMemory` (GB, só no Chromium) igual ou abaixo disso = 1 worker: a máquina do dono fica sem RAM. */
 export const MEMORIA_DE_UM_WORKER_SO = 4
 
 /**
- * K: o menor entre `WORKERS_NO_MAXIMO` e os núcleos menos 1 (um fica para a página), e 1 quando a memória é
- * `MEMORIA_DE_UM_WORKER_SO` GB ou menos. Sem saber os núcleos, 1; sem saber a memória (fora do Chromium), pelos núcleos.
+ * K: o menor entre o máximo (`WORKERS_NO_MAXIMO`, ou `WORKERS_DO_ACHAR_NO_MAXIMO` no "Achar") e os núcleos menos 1 (um
+ * fica para a página), e 1 quando a memória é `MEMORIA_DE_UM_WORKER_SO` GB ou menos. Sem saber os núcleos, 1; sem saber
+ * a memória (fora do Chromium), pelos núcleos.
  */
-export function quantosWorkers(nucleos: number | undefined, memoriaGb: number | undefined): number {
+export function quantosWorkers(nucleos: number | undefined, memoriaGb: number | undefined, maximo = WORKERS_NO_MAXIMO): number {
   if (nucleos === undefined || !Number.isFinite(nucleos)) return 1
   if (memoriaGb !== undefined && memoriaGb <= MEMORIA_DE_UM_WORKER_SO) return 1
-  return Math.max(1, Math.min(WORKERS_NO_MAXIMO, Math.floor(nucleos) - 1))
+  return Math.max(1, Math.min(maximo, Math.floor(nucleos) - 1))
 }
 
 /** As `n` lutas em até `k` partes contíguas, as primeiras com uma luta a mais; nunca parte vazia (k > n dá n partes). */

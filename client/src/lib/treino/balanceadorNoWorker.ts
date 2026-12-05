@@ -1,7 +1,7 @@
 import { pedidoDoAchar } from './atendimentoDoBalanceador'
 import { buscarNumeros, type BuscaDoAchar, type LutaDaMedida, type LutaDoBalanco, type PedidoDeMedida } from './balanceador'
 import type { BalancoDaSerie, PropostaDoAchar } from './balanceadorComum'
-import { dividirLutas, juntarLutas, quantosWorkers, type ParteDasLutas } from './divisaoDasLutas'
+import { dividirLutas, juntarLutas, quantosWorkers, WORKERS_DO_ACHAR_NO_MAXIMO, WORKERS_NO_MAXIMO, type ParteDasLutas } from './divisaoDasLutas'
 import type { SaidaDasLutas } from './lutasNoWorker'
 import { respostaDoBalanceador, type PedidoAoBalanceador, type RespostaDoBalanceador } from './protocoloDoBalanceador'
 
@@ -40,10 +40,10 @@ export function abrirWorkerDoBalanceador(): CanalDoBalanceador {
 }
 
 /** K desta máquina: os núcleos e, só no Chromium (a WebView2 do app), a memória em GB (`navigator.deviceMemory`). */
-export function workersDaMaquina(): number {
+export function workersDaMaquina(maximo = WORKERS_NO_MAXIMO): number {
   if (typeof navigator === 'undefined') return 1
   const memoria = 'deviceMemory' in navigator && typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : undefined
-  return quantosWorkers(navigator.hardwareConcurrency, memoria)
+  return quantosWorkers(navigator.hardwareConcurrency, memoria, maximo)
 }
 
 function textoDoErro(erro: unknown): string {
@@ -258,12 +258,12 @@ export function testarNoWorker(
   return executar(pedido, (resposta) => (resposta.tipo === 'balanco' ? resposta.balanco : null), progresso, abrir)
 }
 
-/** O "Achar os números"; K > 1 divide cada medida em K workers (B2). */
+/** O "Achar os números"; K > 1 divide cada medida em K workers (B2), até 8 (`WORKERS_DO_ACHAR_NO_MAXIMO`, bloco 18). */
 export function acharNoWorker(
   pedido: PedidoDoAcharAoWorker,
   progresso: ProgressoDoBalanceador,
   abrir: () => CanalDoBalanceador = abrirWorkerDoBalanceador,
-  k: number = workersDaMaquina(),
+  k: number = workersDaMaquina(WORKERS_DO_ACHAR_NO_MAXIMO),
 ): BalanceadorNoWorker<PropostaDoAchar> {
   if (k > 1) return acharEmPartes(pedido, progresso, abrir, k)
   return executar(pedido, (resposta) => (resposta.tipo === 'achar' ? resposta.proposta : null), progresso, abrir)

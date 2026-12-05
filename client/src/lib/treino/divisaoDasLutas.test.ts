@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { atenderBalanceador } from './atendimentoDoBalanceador'
 import { acharNoWorker, testarNoWorker, type CanalDoBalanceador } from './balanceadorNoWorker'
-import { dividirLutas, juntarLutas, quantosWorkers } from './divisaoDasLutas'
+import { dividirLutas, juntarLutas, quantosWorkers, WORKERS_DO_ACHAR_NO_MAXIMO } from './divisaoDasLutas'
 import { doisContraUm, SISTEMA_DO_TESTE } from './fichasDeTreino.testkit'
 import type { PedidoAoBalanceador } from './protocoloDoBalanceador'
 
@@ -80,5 +80,18 @@ describe('as lutas divididas em K workers (B2)', () => {
     expect(deUm.valor.tentativas.length).toBeGreaterThan(1)
     expect(JSON.stringify(deTres.valor)).toBe(JSON.stringify(deUm.valor))
     expect([tres.abertos(), tres.fechados()]).toEqual([3, 3])
+  })
+  // Bloco 18 (o 3×3 do "Achar" abaixo de 60 s na tela): o "Achar" usa até 8 workers (o "Testar" segue com até 4), e a
+  // proposta em 8 workers é a mesma de 1, byte a byte (as lutas por índice, juntadas na ordem do índice).
+  it('o Achar os números usa até 8 workers e em 8 dá a mesma proposta que 1 worker (o Testar segue com até 4)', { timeout: TETO_DO_TESTE_MS }, async () => {
+    expect([quantosWorkers(20, 8, WORKERS_DO_ACHAR_NO_MAXIMO), quantosWorkers(6, 8, WORKERS_DO_ACHAR_NO_MAXIMO), quantosWorkers(20, 4, WORKERS_DO_ACHAR_NO_MAXIMO), quantosWorkers(20, 8)]).toEqual([8, 5, 1, 4])
+    const pedido = { tipo: 'achar', serie: SERIE, alvos: [SERIE.lutadores.vagas[2].origem], meta: { turnos: 6, vitoria: null }, botoes: { hp: true, escudo: false, dano: false, atributos: false, tecnicas: false } } as const // `as const`: o literal 'achar', não é cast
+    const um = canaisNaMesmaThread()
+    const oito = canaisNaMesmaThread()
+    const deUm = await acharNoWorker(pedido, () => undefined, um.abrir, 1).saida
+    const deOito = await acharNoWorker(pedido, () => undefined, oito.abrir, 8).saida
+    if (!deUm.ok || !deOito.ok) throw new Error(`o Achar falhou: ${JSON.stringify([deUm, deOito])}`)
+    expect(JSON.stringify(deOito.valor)).toBe(JSON.stringify(deUm.valor))
+    expect([oito.abertos(), oito.fechados()]).toEqual([8, 8])
   })
 })
