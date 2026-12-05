@@ -30,10 +30,15 @@ function disco(): Record<string, string> {
   }
 }
 
-/** Sobe o app com as personas e abre Livros › One Piece › Arena de testes, só com cliques. */
-export async function abrirArenaDoLaboratorio(page: Page, codigo: string): Promise<void> {
+/** Sobe o app com as personas e abre a aventura do laboratório (o mapa vazio, o livro do mestre à esquerda). */
+export async function abrirAventuraDoLaboratorio(page: Page, codigo: string): Promise<void> {
   // Sem o "Dispensar aviso" das outras jornadas: o disco do laboratório não abre com aviso nenhum (medido no 1º vermelho).
   await abrirAventuraDeMentira(page, disco(), AVENTURA_DO_LABORATORIO, codigo)
+}
+
+/** Sobe o app com as personas e abre Livros › One Piece › Arena de testes, só com cliques. */
+export async function abrirArenaDoLaboratorio(page: Page, codigo: string): Promise<void> {
+  await abrirAventuraDoLaboratorio(page, codigo)
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()

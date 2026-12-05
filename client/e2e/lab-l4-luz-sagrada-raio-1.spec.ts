@@ -6,7 +6,8 @@
 // Bastião não apanha. Nenhum setState: o disco é de mentira (helpers/laboratorio.ts).
 //
 // VERMELHO: com a prévia por alvo desligada (`ladoDoDano` e `curaNaMira` sem gravar em dadosDoMenu.ts), a linha do
-// Bastião não diz "sem dano: só nos inimigos".
+// Bastião não diz "sem dano: só nos inimigos". Bloco 18 (o selo): com o "Pega em" do selo desligado (`seloSoEm` sem ler em
+// `seloPegaNoAlvo`, lib/batalha/mecanicasAMao.ts), a carta do Bastião fica com o Ofuscado.
 //
 // COMO RODAR: LAB_PORTA=1467 LAB_NAVEGADOR=msedge npx playwright test e2e/lab-l4-luz-sagrada-raio-1.spec.ts --workers=1 --trace=off --reporter=line
 import { test, expect, type Page } from '@playwright/test'
@@ -53,9 +54,15 @@ test('na Arena, a Luz Sagrada de raio 1 fere só o inimigo e cura só o aliado, 
   await page.getByRole('button', { name: /Enter/ }).click()
   const daLuz = registro.getByRole('listitem').filter({ hasText: /Luz Sagrada/ }).first()
   // O Brakka, inimigo, apanha os 30; o Bastião, aliado, não apanha (a cura dele não entra: a vida já estava cheia).
-  // O Ofuscado do selo (o 'Pega em' só nos inimigos) não apareceu no registro da Arena: fica escrito no plano, sem prova aqui.
   await expect(daLuz).toContainText('Brakka 30')
   await expect(daLuz).toContainText('Bastião sem reação · vida já cheia, não curou')
+  // "Ficou da 9b-FOR/EMQ/ACU" (e), bloco 18: o Ofuscado do selo ("Pega em: só inimigos") aparece como no mapa da batalha,
+  // na carta da ordem de quem o tem: o Brakka fica Ofuscado, o Bastião não. A linha do golpe não diz o selo sem teste,
+  // nem no mapa (a pílula da carta é o lugar dele).
+  const seloNaCarta = (nome: string) => page.locator('.bt-carta').filter({ hasText: nome }).locator('.bt-selo').filter({ hasText: /Ofuscado/ })
+  await expect(seloNaCarta('Brakka'), 'o Brakka, inimigo, deveria ficar Ofuscado').toHaveCount(1)
+  await expect(seloNaCarta('Bastião'), 'o Bastião, aliado, não pega o Ofuscado').toHaveCount(0)
+  // O print mostra o "Ofuscado 2" na carta do Brakka e em cima da ficha dele no palco (a faixa da Luz Sagrada ainda passa).
   await page.screenshot({ path: `${PROVAS}/L4-EMQ-02-luz-sagrada-raio-1-registro-1280.png` })
 })
 

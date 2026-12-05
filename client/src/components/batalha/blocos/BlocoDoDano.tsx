@@ -104,7 +104,8 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
             legenda="Como conta"
             opcoes={[
               { valor: 'formula', rotulo: 'Fórmula' },
-              { valor: 'vida', rotulo: 'Pela vida do alvo' },
+              // L4 (nº 9b, FOR 4): "Pela vida", sem "do alvo": o "De quem" logo abaixo diz de quem (o alvo ou quem usa).
+              { valor: 'vida', rotulo: 'Pela vida' },
             ]}
             valor={pelaVida === null ? 'formula' : 'vida'}
             onChange={(como) => trocarDano(como === 'vida' ? { ...sem(dano, 'arma'), base: VIDA_DE_PARTIDA } : { ...dano, base: { formula: '' } })}
