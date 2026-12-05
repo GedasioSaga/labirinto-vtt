@@ -467,6 +467,33 @@ const sombraDaPunhaladaBase = base('Sombra da Punhalada', { agilidade: 60, forca
 export const sombraDaPunhalada: PersonaDoLaboratorio = { ficha: comAs(sombraDaPunhaladaBase, [punhalada(sombraDaPunhaladaBase)]), estilo: 'assassino (a Punhalada)' }
 
 /**
+ * "Ficou da 9b-EMQ" (e): a Luz Sagrada de raio 1 de verdade (3x3 em volta de quem usa), que pega todos e não erra: 30 de
+ * dano só nos inimigos, cura 40 só nos aliados e o Ofuscado (2 rodadas) só nos inimigos (o "Pega em" do selo).
+ */
+export function luzSagradaDeRaio1(dono: Personagem): CartaoDaFicha {
+  return tecnica('Luz Sagrada', dono, (golpe) => {
+    const dano = comDano(golpe, 30)
+    if (dano === undefined) throw new Error('o modelo golpe veio sem dano')
+    return {
+      ...golpe,
+      custos: [],
+      alvo: { quem: 'todos', forma: { tipo: 'quadrado', lado: 3, centro: 'si' } },
+      teste: { tipo: 'naoErra' },
+      dano: { ...dano, lado: 'inimigos' },
+      efeitos: [
+        { tipo: 'cura', recurso: 'hp', quanto: { formula: '40' }, emQuem: 'alvo', lado: 'aliados' },
+        { tipo: 'selo', nome: 'Ofuscado', duracao: 2, natureza: 'debuff', lado: 'inimigos' },
+      ],
+    }
+  })
+}
+
+// "Ficou da 9b-EMQ" (e): a Clériga da jornada da Luz Sagrada na Arena. Outro nome e fora das PERSONAS: a Clériga de
+// sempre (o estresse, o balanço) não muda.
+const clerigaDaLuzBase = base('Clériga da Luz', { espirito: 50, resistencia: 30 }, 500)
+export const clerigaDaLuz: PersonaDoLaboratorio = { ficha: comAs(clerigaDaLuzBase, [luzSagradaDeRaio1(clerigaDaLuzBase)]), estilo: 'curandeira (a Luz Sagrada de raio 1)' }
+
+/**
  * O Ricochete da Rosa (L8, SAL): o tiro de 40 (alcance 8) que salta 1 vez para o inimigo mais perto do alvo, a até 3
  * casas e à vista dele, com 50% e a reação do alvo novo; para se o 1º alvo não for acertado.
  */
@@ -513,4 +540,4 @@ export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFich
 const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
 export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha, clerigaDaLuz.ficha]

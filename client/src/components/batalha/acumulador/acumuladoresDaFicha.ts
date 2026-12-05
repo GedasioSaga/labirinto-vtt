@@ -1,5 +1,6 @@
-import { comARodadaSemUso, comGastoNoAcumulador, combateNoComecoDaBatalha, comOEventoNosAcumuladores, ganhoDosMarcos, nivelDoAcumulador, valorDoGanho, type EventoDoAcumulador } from '../../../lib/batalha/acumuladorNaBatalha'
+import { chaveDaPerguntaDaSubida, comARodadaSemUso, comGastoNoAcumulador, combateNoComecoDaBatalha, comOEventoNosAcumuladores, RESPOSTA_NAO_DA_SUBIDA, ganhoDosMarcos, nivelDoAcumulador, valorDoGanho, type EventoDoAcumulador } from '../../../lib/batalha/acumuladorNaBatalha'
 import { combateVazio, type CombateDoPersonagem } from '../../../lib/batalha/combate'
+import { RESPOSTA_SIM } from '../../../lib/batalha/requisitos/modelo'
 import { lerContador, type LeituraDoContador } from '../../../lib/batalha/contador'
 import { normalizar } from '../../../lib/batalha/formula'
 import { ABA_DAS_TECNICAS } from '../../../lib/batalha/leituraDaFicha'
@@ -359,8 +360,13 @@ const ROTULO_DO_EVENTO: Readonly<Record<Exclude<EventoDoAcumulador['quando'], 'u
 export function eventosDoTeste(acumulador: AcumuladorDaFicha): EventoDoTeste[] {
   const eventos: EventoDoTeste[] = []
   const tem = (rotulo: string) => eventos.some((evento) => evento.rotulo === rotulo)
-  for (const regra of acumulador.sobe) {
+  for (const [indice, regra] of acumulador.sobe.entries()) {
     if (regra.quando === 'naoLida') continue
+    // "Ficou da 9b-ACU" (f), ACU 4: a regra com pergunta ganha o golpe que acertou com cada resposta (a decisão q da L4 era não simular).
+    if (regra.pergunta !== undefined && (regra.quando === 'acerta' || regra.quando === 'derruba' || (regra.quando === 'usaTecnica' && regra.seAcertar === true))) {
+      for (const evento of eventosDaPergunta(regra, chaveDaPerguntaDaSubida(acumulador.id, indice))) if (!tem(evento.rotulo)) eventos.push(evento)
+      continue
+    }
     const evento: EventoDoTeste =
       regra.quando === 'usaTecnica'
         ? regra.seAcertar === true
@@ -374,6 +380,16 @@ export function eventosDoTeste(acumulador: AcumuladorDaFicha): EventoDoTeste[] {
   if (acumulador.desce.some((regra) => regra.quando === 'apanha') && !tem(ROTULO_DO_EVENTO.apanha)) eventos.push({ tipo: 'evento', evento: { quando: 'apanha' }, rotulo: ROTULO_DO_EVENTO.apanha })
   eventos.push({ tipo: 'gasta', rotulo: 'Uma técnica gasta 1' }, { tipo: 'rodada', rotulo: 'Nova rodada' }, { tipo: 'fim', rotulo: 'Fim da batalha' })
   return eventos
+}
+
+/** "Ficou da 9b-ACU" (f), ACU 4: "Acertou um golpe, respondeu Sim" e "…, respondeu Não", com a resposta no golpe de mentira. */
+function eventosDaPergunta(regra: Extract<AcumuladorDaFicha['sobe'][number], { quando: 'acerta' | 'derruba' | 'usaTecnica' }>, chave: string): EventoDoTeste[] {
+  return [RESPOSTA_SIM, RESPOSTA_NAO_DA_SUBIDA].map((resposta): EventoDoTeste => {
+    const golpe = { tecnica: regra.quando === 'usaTecnica' ? regra.tecnica : null, tiro: false, corpoACorpo: true, etiquetas: [], respostas: { [chave]: resposta } }
+    const evento: EventoDoAcumulador = regra.quando === 'usaTecnica' ? { quando: 'acertaComTecnica', tecnica: regra.tecnica, golpe } : { quando: regra.quando, golpe }
+    const base = regra.quando === 'usaTecnica' ? `Acertou com ${regra.tecnica.nome}` : ROTULO_DO_EVENTO[regra.quando]
+    return { tipo: 'evento', evento, rotulo: `${base}, respondeu ${resposta === RESPOSTA_SIM ? 'Sim' : 'Não'}` }
+  })
 }
 
 /** O passo pelo motor de verdade (as mesmas funções da batalha), com a linha do registro. */
