@@ -492,3 +492,10 @@ Feito pelo `designer-opus`, direto na main.
 - O toque de verdade no celular não foi testado. O código é de Pointer Events com `touch-action: none`, e o dono pediu para não testar no celular (24/10).
 - O app Tauri real não foi aberto; a jornada usa o host de mentira.
 - O "Vai 1 de 2." do Comigo antigo não existe no passo da tela grande. Volta se o dono quiser.
+
+**Bug do Acender (04/12 23h)** — o dono, na 0.6.24: "não consigo mais acender objetos que geram luz" (print `tmp/inventario-no-painel/bug-acender-11.png`: a Tocha só com "Dar a…" e "Largar").
+- Causa: a ficha dos jogadores do dono é peça do acervo (`npc: true`) ligada a personagem Jogador. O recorte a marca `emprestada` (`lentNpc`, `lib/fogFilter.ts:5024`), então `editable` é falso, mas o host a conta como dele (`fichasDoPersonagem`, `net/hostSession.ts:7563`) e aceita o `item.acender`. O filtro `character.editable` no Acender (`player/AcoesDaVaga.tsx:396`) escondia o botão.
+- Commit culpado: `4ed0754b1` (o `&& character.editable` entrou na tela grande, que antes acendia essa ficha); `60442c11e` levou a mesma regra ao painel. O Comigo antigo (`acendiveis`) já não acendia essa ficha; quem acendia era a tela grande, cujo botão saiu da barra.
+- Conserto: `InventoryCharacter.acende`, preenchido em `player/main.tsx` com `editable` ou o token em `personagens.tokens` (a lista que o host manda de `fichasDoPersonagem`, a mesma régua do `acenderItem` de `playerConnection.ts`); o Acender lê `acende ?? editable`. A ficha de NPC emprestado de verdade continua sem o botão.
+- Vermelhos: `main.acenderNoInventario.test.tsx` "expected [ 'Dar a…', 'Largar' ] to include 'Acender'" (painel) e o mesmo na tela grande; a jornada `e2e/acender-no-inventario.spec.ts` "a faixa da Tocha deveria oferecer "Acender"". Verdes depois: 3 passed; jornada 1 passed (a Tocha acende, fica "Apagar" depois da volta da mesa, e a tela grande mostra "Apagar").
+- Sem tocar: o `emprestada` do recorte para a peça ligada ao Jogador (fica no `lib/fogFilter.ts`, que é do bloco 17) — anotado, não consertado aqui.

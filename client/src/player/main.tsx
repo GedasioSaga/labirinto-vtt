@@ -1512,9 +1512,13 @@ export function Session({ connection, code, typedName, hostName, onLeave, onQuit
       const personagem = personagemId === undefined || personagemId === null ? undefined : personagensDoJogador?.find((p) => p.id === personagemId)
       return personagem === undefined ? null : limiteDeArmas(personagem)
     }
+    // ITEM QUE ILUMINA (bug de 04/12/2026): a mesa aceita o "Acender" das fichas que ela manda em `personagens.tokens`
+    // (`fichasDoPersonagem`), também a peça do acervo ligada ao Jogador que o recorte marca `emprestada`.
+    const fichasDele = new Set(ligacoesDaFicha?.map((ligacao) => ligacao.tokenId))
     return (map ? inventoryCharacters(map, ownTokens, partyTokens, OWN_TOKEN_CSS, limiteDe) : []).map((character) => ({
       ...character,
       slots: stableSlotOrder(slotOrder.current.get(character.tokenId), character.slots),
+      acende: character.editable || fichasDele.has(character.tokenId),
     }))
   }, [map, ownTokens, partyTokens, ligacoesDaFicha, personagensDoJogador])
   // FECHADURAS: a ficha de personagem de uma ficha dele no mapa (o atributo que ajuda e a peça do Mecanismo).

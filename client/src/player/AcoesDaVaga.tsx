@@ -393,7 +393,8 @@ export function useAcoesDaVaga({ characters, character, selected, vagaRef, onGiv
             focusNext.current = quantosDaVaga(selected) > 1 && onPedir !== undefined ? 'campo' : 'colega'
           },
           // Acender só na ficha DELE: a emprestada (ajudante, NPC) o host recusa em silêncio (`handleItemAcender`), regra do "Comigo" de 01/12.
-          opcoes: opcoesDaVaga(selected, character).filter((opcao) => podeFazer(opcao, onAcender !== undefined && character.editable, onPedir !== undefined, onUsar !== undefined)),
+          // `acende` (04/12): a peça do acervo ligada ao Jogador chega `emprestada`, mas é dele para o host.
+          opcoes: opcoesDaVaga(selected, character).filter((opcao) => podeFazer(opcao, onAcender !== undefined && (character.acende ?? character.editable), onPedir !== undefined, onUsar !== undefined)),
           balas: balasParaAArma(selected, slots),
           darComQuantidade: onPedir !== undefined && quantosDaVaga(selected) > 1,
           podeLargar: onPedir !== undefined,

@@ -367,6 +367,12 @@ export interface InventoryCharacter {
   colleagues: InventoryColleague[]
   /** O "Armas por batalha" da ficha (o limite do Equipar); `null` = sem limite, ou a ficha não chegou. */
   limiteDeArmas: number | null
+  /**
+   * ITEM QUE ILUMINA: a mesa aceita o "Acender" desta ficha. Vai além do `editable`: a peça do acervo
+   * ligada a personagem Jogador chega `emprestada` no recorte, mas o host a conta como dele
+   * (`fichasDoPersonagem`, net/hostSession.ts) — bug de 04/12/2026. Ausente = o `editable`.
+   */
+  acende?: boolean
 }
 
 /**
