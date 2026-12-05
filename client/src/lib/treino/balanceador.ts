@@ -58,6 +58,8 @@ const BOTOES_DA_AMEACA: readonly BotaoDoAjuste[] = ['tecnicas', 'dano', 'atribut
 const VOLTAS_DA_PROCURA = 3
 const TENTATIVAS_POR_RETA = 7
 const TENTATIVAS_NO_FINO = 3
+/** No resgate (o fino fora da régua do pedido): tentativas por reta, para cercar a meta e ainda dividir o cerco. */
+const TENTATIVAS_NO_RESGATE = 5
 /** Lutas de cada tentativa do ajuste fino: a vitória de 40 lutas erra ~8 pontos; a de 160, ~4. */
 const LUTAS_DO_AJUSTE_FINO = 160
 /** Teto de lutas da procura, sem a conferência: ~45 s com 4 workers na máquina do dono (18,5 s davam 1.240 lutas). */
@@ -754,12 +756,19 @@ function* procurarNaReta(ctx: Contexto, reta: Reta, passos: { tolerancia: number
   return { melhor, limite: false }
 }
 
+/** Uma reta que a procura persegue: por onde anda, que meta e o alvo dela. */
+interface RetaDaProcura {
+  qual: QualReta
+  meta: 'turnos' | 'vitoria'
+  alvo: number
+}
+
 /** Que reta persegue cada meta, pelos eixos que têm botão ligado. */
-function retasDaProcura(ctx: Contexto): { qual: QualReta; meta: 'turnos' | 'vitoria'; alvo: number }[] {
+function retasDaProcura(ctx: Contexto): RetaDaProcura[] {
   const { turnos, vitoria } = ctx.metas
   const temVida = ctx.vida.botoes.length > 0
   const temAmeaca = ctx.ameaca.botoes.length > 0
-  const retas: { qual: QualReta; meta: 'turnos' | 'vitoria'; alvo: number }[] = []
+  const retas: RetaDaProcura[] = []
   if (temVida && temAmeaca) {
     if (vitoria !== null) retas.push({ qual: 'forca', meta: 'vitoria', alvo: vitoria })
     if (turnos !== null) retas.push({ qual: 'proporcao', meta: 'turnos', alvo: turnos })
@@ -781,6 +790,28 @@ function presosNoLimite(ctx: Contexto, ponto: Ponto, qual: QualReta, meta: 'turn
   const ameaca = qual !== 'vida' && naBorda(ctx.ameaca, ponto.a, falta < 0)
   const presos = qual === 'forca' ? (vida && ameaca ? [ctx.vida, ctx.ameaca] : []) : [...(vida ? [ctx.vida] : []), ...(ameaca ? [ctx.ameaca] : [])]
   return presos.flatMap((eixo) => eixo.botoes.map((b) => b.botao))
+}
+
+/**
+ * O resgate (bloco 19): o ajuste fino ficou fora da régua do pedido e ainda cabem lutas no teto da procura. Mais voltas
+ * pelas retas em 160 lutas, do ponto mais perto, com tentativas para cercar a meta e dividir o cerco; para dentro da
+ * régua, sem lutas no teto ou quando uma volta não aproximou. O 3×3 com a semente da tela (2026) parava em 14,6 turnos e
+ * 67%: o fino cercou a vitória entre 78% e 21% e não tinha tentativa para dividir, com 1.120 lutas sobrando no teto.
+ * Dentro da régua nada roda: a procura de quem já chegava fica a mesma, medida a medida.
+ */
+function* resgatarForaDaRegua(ctx: Contexto, retas: readonly RetaDaProcura[], de: Avaliado): PassoDaBusca<Avaliado> {
+  let melhor = de
+  while (distancia(ctx, melhor.medida, LONGE_DA_META) > 1 && temFolga(ctx, LUTAS_DO_AJUSTE_FINO)) {
+    let ponto: Ponto = melhor
+    for (const { qual, meta, alvo } of retas) {
+      const achado = yield* procurarNaReta(ctx, retaPor(ctx, qual, meta, alvo, ponto), { tolerancia: PERTO_NO_FINO[meta], maximo: TENTATIVAS_NO_RESGATE, n: LUTAS_DO_AJUSTE_FINO, inicial: PASSO_DO_FINO, reserva: 0 })
+      ponto = achado.melhor
+    }
+    const novo = ctx.melhores.get(LUTAS_DO_AJUSTE_FINO) ?? melhor
+    if (novo === melhor) break
+    melhor = novo
+  }
+  return melhor
 }
 
 /** "Achar os números" num worker só: a busca com as lutas de cada medida feitas aqui, na ordem do índice. */
@@ -891,6 +922,8 @@ export function* buscarNumeros(pedido: PedidoDoAchar, aviso?: AvisoDoBalanceador
       }
     }
     final = ctx.melhores.get(LUTAS_DO_AJUSTE_FINO) ?? fino
+    ctx.fase = 'Procurando mais perto da meta'
+    final = yield* resgatarForaDaRegua(ctx, retas, final)
   }
 
   // A métrica parada até a borda (o golpe de 800 derruba igual com o Dano a ×0,5): a borda empata com o ponto de hoje e

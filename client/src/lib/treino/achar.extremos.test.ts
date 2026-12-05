@@ -82,10 +82,15 @@ const CENARIOS: readonly Cenario[] = [
   { id: '(h3)', nome: 'só Dano: 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: null, vitoria: 0.5 }, botoes: so('dano'), alcancavel: true },
   { id: '(h4)', nome: 'só Atributos: 50%', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: null, vitoria: 0.5 }, botoes: so('atributos'), alcancavel: true },
   { id: '(h5)', nome: 'só Técnicas: 50% (golpe de 800)', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: null, vitoria: 0.5 }, botoes: so('tecnicas'), opcoes: SEM_MAPA, alcancavel: true },
-  // 10 turnos e 50% não cabem: com o HP no mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga ainda leva a
-  // luta a ~14 turnos (14,3 e 55% com os Atributos a ×5,31, na depuração de 04/12). 15 turnos cabe.
+  // 15 turnos, não os 10 da 1ª versão: com o HP perto do mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga
+  // leva a luta a 11 turnos ou mais (o (i-10) abaixo chega a 11,4 só com os Atributos no máximo, ×6).
   { id: '(i)', nome: 'cura, Escudo e companion nos inimigos (3×3): 15 turnos e 50%', lutadores: lutadoresDoI, alvos: [cleriga.ficha, mira.ficha, kaelFera.ficha], meta: { turnos: 15, vitoria: 0.5 }, botoes: TODOS, alcancavel: true },
-  { id: '(i-10)', nome: 'impossível: o 3×3 em 10 turnos e 50% (a meta original)', lutadores: lutadoresDoI, alvos: [cleriga.ficha, mira.ficha, kaelFera.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, alcancavel: false, avisoEsperado: ['limiteTurnos', 'longe'] },
+  // O (i) com a semente da tela (bloco 18): a procura parava em 14,1 turnos e 64% (HP ×0,15, Atributos ×3,03, Técnicas ×8),
+  // com a força longe do limite, e a tela dizia "Não cheguei a 50% de vitória: o mais perto foi 67%".
+  { id: '(i-2026)', nome: 'o (i) com a semente da tela (2026): 15 turnos e 50%', lutadores: lutadoresDoI, alvos: [cleriga.ficha, mira.ficha, kaelFera.ficha], meta: { turnos: 15, vitoria: 0.5 }, botoes: TODOS, semente: SEMENTE_DA_TELA, alcancavel: true },
+  // A meta original do (i). Era impossível (13,6 turnos e 78%, o aviso longe); com o resgate do bloco 19 (o fino fora da
+  // régua procura mais, enquanto cabe no teto) chega a 11,4 turnos e 52% com HP ×0,11, Atributos ×6 e Técnicas ×8.
+  { id: '(i-10)', nome: 'o 3×3 em 10 turnos e 50% (a meta original)', lutadores: lutadoresDoI, alvos: [cleriga.ficha, mira.ficha, kaelFera.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, alcancavel: true },
   // A 1ª versão contava 1 turno como impossível; 2 turnos e 43% ficam dentro da régua do pedido (±1,5 turno e ±10 pontos).
   { id: '(j1)', nome: '1 turno e 50% (sem mapa)', lutadores: zeELia(MARINHEIRO), alvos: [MARINHEIRO], meta: { turnos: 1, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
   { id: '(j2)', nome: 'impossível: só Escudo contra o golpe de 800 (aliados 0%), 50%', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: null, vitoria: 0.5 }, botoes: so('escudo'), opcoes: SEM_MAPA, alcancavel: false, avisoEsperado: ['limiteVitoria'] },

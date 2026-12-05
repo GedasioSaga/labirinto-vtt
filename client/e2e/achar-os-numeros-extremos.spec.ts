@@ -148,4 +148,11 @@ test('o 3×3 com cura, Escudo e companion acha os números em menos de 1 minuto'
   await proposta.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${PROVAS}/achar-os-numeros-03-tres-contra-tres.png` })
   expect(segundosNaTela * 1000, `o 3×3 levou ${segundosNaTela} s na tela: ${linhaDoTempo}`).toBeLessThan(TEMPO_DO_3X3_MS)
+  // Bloco 19 (achar-3x3-semente-2026): com a semente da tela, a conferência dentro da régua do pedido e sem o "Não
+  // cheguei". Antes a tela dizia 14,1 turnos e 64%, "Confiança baixa" e "Não cheguei a 50% de vitória: o mais perto foi 67%".
+  const turnos = Number((/dura ([\d,]+) turnos/.exec(conferencia)?.[1] ?? 'NaN').replace(',', '.'))
+  const vitoria = Number(/vencem (\d+)%/.exec(conferencia)?.[1] ?? 'NaN')
+  expect(Math.abs(turnos - 15), conferencia).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(vitoria - 50), conferencia).toBeLessThanOrEqual(10)
+  await expect(proposta.getByText(/Não cheguei a/)).toHaveCount(0)
 })
