@@ -60,8 +60,9 @@ const CENARIOS: readonly Cenario[] = [
   { id: '(a)', nome: 'o caso do dono: 2×1, 15 turnos e 50%, tudo ligado', lutadores: lutadoresDoDono, alvos: [ARMADURA], meta: { turnos: 15, vitoria: 0.5 }, botoes: TODOS, semente: SEMENTE_DA_TELA, alcancavel: true },
   { id: '(b)', nome: 'inimigo forte demais (golpe de 800, aliados 0%): 8 turnos e 50%', lutadores: zeELia(BRUTAMONTES), alvos: [BRUTAMONTES], meta: { turnos: 8, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
   { id: '(c)', nome: 'inimigo fraco demais (Recruta de HP 40, aliados 100%): 10 turnos e 50%', lutadores: zeELia(recruta.ficha), alvos: [recruta.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: true },
-  // Com o mapa, as Presas enfraquecidas param de agir (as lutas empatam no teto de 30 rodadas): o 1 contra 6 sai sem
-  // mapa (o robô parado é do bloco 18, roboParadoNoMapa.test.ts). Sem mapa a luta anda em degraus: o Dano das Presas de
+  // Com o mapa, as Presas enfraquecidas paravam de agir (as lutas empatavam no teto de 30 rodadas): o 1 contra 6 sai sem
+  // mapa. O robô parado foi consertado no bloco 18 (a opção `contornar`, roboParadoNoMapa.test.ts); o (d) segue sem mapa
+  // porque a bateria mede a procura (decisão 44 (d) do laboratório). Sem mapa a luta anda em degraus: o Dano das Presas de
   // ×0,78 para ×0,80 leva 8,9 turnos e 88% a 10,5 turnos e 28%, e nem a volta extra com passo 3 vezes menor (04/12) saiu
   // de 8,5 turnos e 60%, 0,02 turno fora da régua. A tela diz por quê: a duração parou perto de 8,2 (o aviso de longe).
   { id: '(d)', nome: 'impossível na régua: 1 contra 6 (o Bastião contra 6 Presas), 10 turnos e 50%', lutadores: () => contra([bastiao.ficha], Array.from({ length: 6 }, () => presa.ficha)), alvos: [presa.ficha], meta: { turnos: 10, vitoria: 0.5 }, botoes: TODOS, opcoes: SEM_MAPA, alcancavel: false, avisoEsperado: ['longe'] },
