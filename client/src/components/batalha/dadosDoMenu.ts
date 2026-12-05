@@ -35,6 +35,7 @@ import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpe
 import type { MoverDoGolpe, ParteDoBonus } from '../../lib/batalha/combate'
 import type { CategoriaDoTeste } from '../../lib/batalha/mecanica/pecas'
 import { categoriasQueOGolpeTesta, notaDaResistenciaNaMira, type ResistenciaNoTeste } from '../../lib/batalha/resiste'
+import { resistenciasDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
@@ -620,6 +621,18 @@ export interface MiraDoRecorte {
    * trazem a vida. Não muda o lado de ninguém. Ausente = sem vida pública (a mesa por LAN).
    */
   vidaPublica?: (tokenId: string) => VidaNaMira | null
+  /**
+   * L4 (ACU 2, nº 9b): o combate das fichas de quem olha (`estado.meus`: na Arena, todas as cópias; na LAN, só as dele),
+   * para a Resiste que vale agora no alvo (a Âncora com Carga 1 ou mais). Ausente = não sei.
+   */
+  combates?: readonly CombateParaJogador[]
+}
+
+/** L4 (ACU 2, nº 9b): a Resiste que vale agora na ficha do recorte, pelo combate dela em `combates`; sem o combate, nada. */
+function resistenciasNoRecorte(ficha: Personagem, carta: Pick<CartaParaJogador, 'selos'>, mira: Pick<MiraDoRecorte, 'combates' | 'sistema'>): Pick<DadosDoAlvo, 'resistencias'> {
+  const combate = combateDoJogador(mira.combates?.find((meu) => meu.personagemId === ficha.id), null)
+  if (combate === undefined) return {}
+  return { resistencias: resistenciasDaFicha(ficha, combate, mira.sistema, carta.selos?.map((selo) => selo.nome)) }
 }
 
 /**
@@ -675,6 +688,8 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         ...(carta.selos === undefined ? {} : { selos: carta.selos }),
         // Kit magnético (lacuna 4): as etiquetas só da ficha que quem olha tem (a dele, a do aliado); a do inimigo, o host confere.
         ...(ficha === undefined || ficha === null ? {} : { etiquetas: etiquetasDaFicha(ficha) }),
+        // L4 (ACU 2, nº 9b): a Resiste do alvo só com a ficha e o combate dele na mão (na Arena, todos; na LAN, a dele).
+        ...(ficha === undefined || ficha === null ? {} : resistenciasNoRecorte(ficha, carta, mira)),
         ...provocadoEm(carta.tokenId),
       }),
     )

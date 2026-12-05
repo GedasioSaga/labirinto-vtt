@@ -278,8 +278,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   // U1: os alvos da mira e o oponente da passiva, do ponto de vista de quem age, pela mesma montagem do mestre no mapa
   // (`alvosDoRecorte`): o lado na luta, a vida quando quem olha a tem, o ferido e o caído.
   const alvosPara = useCallback(
-    (quemAge: CartaParaJogador | null) => alvosDoRecorte({ cartas: estado.cartas, quemAge, personagens: fichasInteiras, sistema, nomeDe, imagemDe, vidaPublica }),
-    [estado.cartas, fichasInteiras, sistema, nomeDe, imagemDe, vidaPublica],
+    (quemAge: CartaParaJogador | null) => alvosDoRecorte({ cartas: estado.cartas, quemAge, personagens: fichasInteiras, sistema, nomeDe, imagemDe, vidaPublica, combates: estado.meus }),
+    [estado.cartas, fichasInteiras, sistema, nomeDe, imagemDe, vidaPublica, estado.meus],
   )
   // D4: a vida de cada ficha, para o impacto do tamanho do golpe e a queda. Só a que quem olha PODE ver (a mesma da
   // mira: a dele, a do aliado, a que o host pôs na carta); ficha sem vida no recorte = `null` (o tremor do meio, sem tombo).

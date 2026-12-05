@@ -16,6 +16,7 @@
  * cliques (`e2e/helpers/laboratorio.ts`, que grava estas fichas no disco de mentira).
  */
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
+import { CARTOES_DO_KIT_MAGNETICO, fichaComOKitMagnetico } from '../../components/batalha/editor/kitMagnetico'
 import type { CondicaoPropria } from '../../types/map'
 import type { Caracteristica } from '../caracteristicas/tipos'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
@@ -540,4 +541,33 @@ export function runaExplosiva(dono: Personagem, escondida = false): CartaoDaFich
 const lyraDaRunaBase = base('Lyra da Runa', { espirito: 60 }, 450)
 export const lyraDaRuna: PersonaDoLaboratorio = { ficha: comAs(lyraDaRunaBase, [golpeLivre('Fagulha', lyraDaRunaBase, 25, 6), runaExplosiva(lyraDaRunaBase), runaExplosiva(lyraDaRunaBase, true)]), estilo: 'maga (a Runa Explosiva)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha, clerigaDaLuz.ficha]
+/**
+ * L4 (ACU 1 a 3, nº 9b): o kit magnético como o mestre o monta (`fichaComOKitMagnetico`), com a Carga com que a batalha
+ * começa. `alcanceDoPunho` = o Punho de Massa de longe (a Arena põe os lados longe; sem o corpo a corpo), com os mesmos
+ * requisitos da Carga (gasta de 1 a 3, +10 cada).
+ */
+function comOKitMagnetico(dono: Personagem, cargaInicial: number, alcanceDoPunho?: number): Personagem {
+  const kit = fichaComOKitMagnetico(dono, SISTEMA_DO_LABORATORIO, { cargaInicial })
+  if (typeof kit === 'string') throw new Error(kit)
+  if (alcanceDoPunho === undefined) return kit.personagem
+  const doKit = CARTOES_DO_KIT_MAGNETICO.find((cartao) => cartao.id === 'punhoDeMassa')
+  const punho = kit.cartoes.get('punhoDeMassa')
+  if (doKit === undefined || punho === undefined) throw new Error('o kit perdeu o Punho de Massa')
+  const deLonge = tecnica(punho.nome, kit.personagem, () => {
+    const mecanica = doKit.mecanica(SISTEMA_DO_LABORATORIO, kit.carga)
+    const { corpoACorpo: _perto, ...alvo } = mecanica.alvo
+    return { ...mecanica, alvo: { ...alvo, alcance: alcanceDoPunho } }
+  })
+  const comACarga: CartaoDaFicha = { ...deLonge, id: punho.id, ...(punho.requisitos === undefined ? {} : { requisitos: punho.requisitos }) }
+  const tecnicas = kit.personagem.abas[ABA_DAS_TECNICAS] ?? []
+  return { ...kit.personagem, abas: { ...kit.personagem.abas, [ABA_DAS_TECNICAS]: tecnicas.map((cartao) => (cartao.id === punho.id ? comACarga : cartao)) } }
+}
+
+// L4 (ACU 1 a 3, nº 9b): a Ferra (o kit com Carga 3, o Punho de Massa de longe: Força 40 + Espírito 20 = 60) contra o Lastro
+// (o kit com Carga 1: a Âncora Magnética vale contra o empurrão do Punho). Fora das PERSONAS: o estresse segue igual.
+const ferraBase = base('Ferra', { forca: 40, espirito: 20 }, 500)
+export const ferra: PersonaDoLaboratorio = { ficha: comOKitMagnetico(ferraBase, 3, 12), estilo: 'kit magnético (o Punho de Massa que gasta Cargas)' }
+const lastroBase = base('Lastro', { forca: 30, resistencia: 30 }, 600)
+export const lastro: PersonaDoLaboratorio = { ficha: comOKitMagnetico(lastroBase, 1), estilo: 'kit magnético (a Âncora com Carga 1)' }
+
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha, clerigaDaLuz.ficha, ferra.ficha, lastro.ficha]

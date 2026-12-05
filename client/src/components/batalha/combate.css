@@ -1233,6 +1233,27 @@
 .bt-mira .bt-alvo__conta em {
   color: var(--lb-color-ember);
 }
+/* L4 (ACU 1, nº 9b): a conta com "+N nome" ("(60 + 30 Carga Magnética: gastou 3) = 90") desce para a linha de baixo,
+   alinhada à direita: na mesma linha, ela empurrava o nome do alvo para fora. */
+.bt-mira .bt-alvo__conta[data-longa] {
+  grid-column: 2 / -1;
+  white-space: normal;
+  text-align: right;
+}
+/* L4 (ACU 2, nº 9b): a Resiste do alvo ("Âncora Magnética: vantagem"), uma nota na linha de baixo, não um número. */
+.bt-mira .bt-alvo__conta[data-resiste-no-alvo] {
+  grid-column: 2 / -1;
+  justify-self: start;
+  white-space: normal;
+  font-family: inherit;
+  font-stretch: normal;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  /* Só aparece no alvo marcado, que fica com o fundo escuro. */
+  color: var(--lb-color-parchment-dim);
+}
 
 /* A ajuda num alvo do outro lado (a mira do mestre): a pergunta na própria linha, antes de marcar. */
 .bt-alvo__confirma {

@@ -1121,7 +1121,10 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
             // L4 (SOS 3): o x2 do "só se" só no alvo que cumpre agora, e o "+N" na conta.
             const editado = editados[alvo.tokenId] !== undefined
             // L4 (ACU 1, nº 9b): o +N por Carga gasta pela resposta de "Quanto gastar…?" (o dano editado à mão fica como está).
-            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo, editado ? undefined : respostasDosRequisitos))
+            const extras = extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo, editado ? undefined : respostasDosRequisitos)
+            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extras)
+            // A conta com "+N nome" (o Peso, a Carga gasta) é longa: desce para a linha de baixo e o nome do alvo fica inteiro.
+            const contaLonga = extras.some((extra) => extra.soma !== undefined && extra.soma > 0)
             // L4 (ACU 2, nº 9b): a Resiste do alvo no teste do golpe ("Âncora Magnética: vantagem"), como o host a aplica.
             const resistenciaAqui = resistenciaNoAlvoDaMira(golpe, alvo)
             // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.
@@ -1199,7 +1202,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                   </span>
                 )}
                 {marcado && !semDano && (
-                  <span className="bt-alvo__conta">
+                  <span className="bt-alvo__conta" data-longa={contaLonga ? '' : undefined}>
                     {editado ? (
                       <>
                         <em>editado</em>
