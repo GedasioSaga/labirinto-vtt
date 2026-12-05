@@ -101,15 +101,21 @@ function turnosDoMembro(turnos: TurnosDaCena, cartaId: string, tokenId: string):
 /**
  * Os golpes da carta do bando, membro por membro, na ordem do bando. O teto de golpes por vez vale por membro (o
  * golpe de Ação Livre sem custo não segura a vez para sempre); `golpesNaVez` é o total da carta.
+ *
+ * 13c (f), otimização das personas: preguiçoso, membro por membro. Quem chama para no 1º golpe que a store aceita, e a
+ * lista inteira refazia o `golpesDoRobo` de TODOS os membros a cada passo (9% do tempo das 100 lutas 6x6 das personas,
+ * medido com `--cpu-prof`). A ordem e os pedidos são os mesmos, então as lutas e os hashes do guarda não mudam.
  */
-export function golpesDoBando(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo): GolpeDoBando[] {
-  if (!opcoes.invocacao || carta.bando === undefined) return []
+export function* golpesDoBando(vista: VistaDoRobo, carta: CartaDaOrdem, opcoes: OpcoesDoRobo): Generator<GolpeDoBando, void, undefined> {
+  if (!opcoes.invocacao || carta.bando === undefined) return
   const membros = membrosDoBando(vista.turnos, carta)
-  if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX * Math.max(1, membros.length)) return []
-  return membros.flatMap((membro) => {
+  if (vista.golpesNaVez >= GOLPES_POR_VEZ_MAX * Math.max(1, membros.length)) return
+  for (const membro of membros) {
     const doMembro: CartaDaOrdem = { id: carta.id, tokenId: membro.tokenId, personagemId: membro.personagemId, nome: membro.nome }
     const pedidos = golpesDoRobo({ ...vista, turnos: turnosDoMembro(vista.turnos, carta.id, membro.tokenId), golpesNaVez: 0 }, doMembro, opcoes)
     // O invocado só golpeia (a store recusa o resto: `agirComInvocado` aceita o Atacar e a técnica).
-    return pedidos.filter((pedido) => pedido.tipo === 'atacar' || pedido.tipo === 'habilidade').map((pedido) => ({ tokenId: membro.tokenId, pedido }))
-  })
+    for (const pedido of pedidos) {
+      if (pedido.tipo === 'atacar' || pedido.tipo === 'habilidade') yield { tokenId: membro.tokenId, pedido }
+    }
+  }
 }

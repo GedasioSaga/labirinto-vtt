@@ -29,13 +29,12 @@ import { cdDoTeste, disputaDoTeste } from './teste'
  * Puro: sem store, sem rede.
  */
 
-/** A leitura de cada objeto de mecânica, uma vez por nome de cartão (o cartão é imutável: editar troca o objeto). */
-const lidas = new WeakMap<object, Map<string, MecanicaLida>>()
-
-/** A chave do nome na memória: o cartão sem nome não divide a leitura com o que tem. */
-function chaveDoNome(nome: string | undefined): string {
-  return nome === undefined ? '' : `n:${nome}`
-}
+/**
+ * A leitura de cada objeto de mecânica, uma vez por nome de cartão (o cartão é imutável: editar troca o objeto). A chave
+ * é o próprio nome, `undefined` incluído: o cartão sem nome não divide a leitura com o que tem. 13c (f), otimização das
+ * personas: sem montar uma string de chave a cada leitura (esta função era 3,8% de tempo próprio nas 100 lutas 6x6).
+ */
+const lidas = new WeakMap<object, Map<string | undefined, MecanicaLida>>()
 
 /**
  * As peças do cartão para o MOTOR, lidas e conferidas: com o tipo do golpe já montado em peças
@@ -48,13 +47,12 @@ function chaveDoNome(nome: string | undefined): string {
 export function mecanicaLidaDoCartao(cartao: Pick<CartaoDaFicha, 'mecanica'> & { nome?: string }): MecanicaLida {
   const guardada = cartao.mecanica
   if (guardada === undefined) return { tipo: 'nenhuma' }
-  const chave = chaveDoNome(cartao.nome)
-  const porNome = lidas.get(guardada) ?? new Map<string, MecanicaLida>()
-  const memoria = porNome.get(chave)
+  const porNome = lidas.get(guardada)
+  const memoria = porNome?.get(cartao.nome)
   if (memoria !== undefined) return memoria
   const lida = lerMecanicaParaOMotor(guardada, cartao.nome)
-  porNome.set(chave, lida)
-  lidas.set(guardada, porNome)
+  if (porNome === undefined) lidas.set(guardada, new Map([[cartao.nome, lida]]))
+  else porNome.set(cartao.nome, lida)
   return lida
 }
 

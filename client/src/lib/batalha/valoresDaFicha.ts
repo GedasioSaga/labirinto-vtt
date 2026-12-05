@@ -53,13 +53,15 @@ function valoresDoCartao(cartao: CartaoDaFicha, achados: ValorDaFicha[], vistos:
  */
 export function valoresDaFicha(personagem: Pick<Personagem, 'abas'> | null): readonly ValorDaFicha[] {
   if (personagem === null) return []
-  const guardado = MEMO.get(personagem)
+  // 13c (f), otimização das personas: a memória é pelas ABAS (a conta só lê elas), não pela ficha. A vida e os recursos
+  // trocam o objeto da ficha a cada golpe e mantêm as abas, e a releitura de todos os cartões era 3% das 100 lutas 6x6.
+  const guardado = MEMO.get(personagem.abas)
   if (guardado !== undefined) return guardado
   const achados: ValorDaFicha[] = []
   const vistos = new Set<string>()
   for (const cartoes of Object.values(personagem.abas)) for (const cartao of cartoes) valoresDoCartao(cartao, achados, vistos)
   const ordenados = [...achados].sort((a, b) => b.palavras.length - a.palavras.length)
-  MEMO.set(personagem, ordenados)
+  MEMO.set(personagem.abas, ordenados)
   return ordenados
 }
 
