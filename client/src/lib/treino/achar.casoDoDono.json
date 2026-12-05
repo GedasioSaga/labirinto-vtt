@@ -1,0 +1,899 @@
+{
+ "_o_que_e": "O caso do print do dono de 04/12 (Achar os números): as 3 fichas com os números e as técnicas, sem texto pessoal e com nomes trocados. Só dados de teste.",
+ "fichas": {
+  "Pintor": {
+   "id": "pers_ab10bcaa-1d1f-465d-91a3-4c6638ef838c",
+   "tipo": "jogador",
+   "nome": "Pintor",
+   "escolhas": {
+    "raca": "Humano",
+    "oficio": "Artista",
+    "armasPorBatalha": "2 armas"
+   },
+   "recursos": {
+    "hp": 450,
+    "sp": 5,
+    "escudo": 20
+   },
+   "maximos": {
+    "sp": 60,
+    "hp": 600,
+    "escudo": 20
+   },
+   "modificadoresDosRecursos": {},
+   "atributos": {
+    "forca": 10,
+    "agilidade": 35,
+    "percepcao": 35,
+    "resistencia": 10,
+    "intuicao": 30,
+    "espirito": 25,
+    "carisma": 35,
+    "determinacao": 25
+   },
+   "modificadoresDosAtributos": {},
+   "cartoesAtivos": [],
+   "abas": {
+    "habilidades": [
+     {
+      "id": "cart_45405a41-ce97-40e9-a891-347285dddcd6",
+      "nome": "Olhar artístico",
+      "campos": {
+       "acao": "Passiva",
+       "efeito": "Ao atingir inimigos com disparos de sua pistola, ao passar em um teste de percepção, Vincent pode realizar uma marca de tinta em seu alvo, deixando exposto seu ponto fraco. Caso Vincent ou aliados acertem um golpe nesta marca: o alvo terá uma desvantagem ao realizar uma esquiva do golpe, ou terá um bônus em dano neste golpe. Validar com o mestre Limite: Vincent pode manter apenas um ponto vulnerável marcado por alvo. A marca desaparece após ser explorada.",
+       "custo": "Teste de Percepção Cd 15 ou Gastar 30 de SP",
+       "tipo": "Passiva"
+      },
+      "extras": [
+       {
+        "nome": "Efeito da Marca",
+        "valor": "Essa marca dura 3 Turnos, um oponente pode ter somente uma marca, na rodada o primeiro que acertar a marca da o dobro de dano convencional, contudo só o primeiro."
+       }
+      ],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_206aa17a-dc52-472b-adab-8cd4c71638b0",
+      "nome": "Desenhar o alvo",
+      "campos": {
+       "acao": "Simples",
+       "efeito": "Atinge 1 inimigo e expõe um ponto vulnerável no alvo com uma marca de tinta. Dano Perfurante",
+       "custo": "20 Sp",
+       "tempo": "3",
+       "dano": "Dano da Bala + Dano da Arma + Percepção",
+       "tipo": "Debuff"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_5ef11e05-c73e-4972-a432-9fc23a6641ef",
+      "nome": "Passo de Valsa",
+      "campos": {
+       "acao": "Reação",
+       "efeito": "Ao ser alvo de um ataque corpo a corpo, Vincent realiza sua reação para esquivar e realizar uma marca de tinta contra o adversário.",
+       "custo": "25 Sp",
+       "tempo": "3",
+       "dano": "0",
+       "tipo": "Reação"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     }
+    ],
+    "pericias": [
+     {
+      "id": "cart_0afaa8a7-0b94-4a5c-8cbb-c6c8d61335ae",
+      "nome": "Acrobacia",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "agilidade"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_d7c11a4d-f9dd-4c12-8c4d-8c0239fe6165",
+      "nome": "Atuação",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "intuicao"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_f530f4eb-fc1c-42df-a7e5-91c672644c3d",
+      "nome": "Costura",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "intuicao"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_76a971e6-991c-4a21-92a7-04f6c84c8fe2",
+      "nome": "Pintura",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "intuicao"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_671548eb-4e28-46e1-a03c-23f95bdb0b83",
+      "nome": "Prestidigitação",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "espirito"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_1bb08a74-f47f-46f4-9184-0be5b590b1ab",
+      "nome": "Atletismo",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "agilidade"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_0c29f556-fe03-4a69-8796-83e33ef599b0",
+      "nome": "Sedução",
+      "campos": {},
+      "extras": [],
+      "atributos": [
+       "espirito",
+       "carisma"
+      ],
+      "modificadores": [],
+      "subcartoes": []
+     }
+    ],
+    "vantagens": [
+     {
+      "id": "cart_eb29b028-846b-4964-aef4-425095421906",
+      "nome": "Sensitivo",
+      "campos": {
+       "efeito": "Recebe vantagem em todos os Testes de Intuição"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_57791f00-106a-4e14-a365-6c72a4d6eb12",
+      "nome": "Beleza Natural",
+      "campos": {
+       "efeito": "Você tem vantagem em Testes de Carisma (Persuasão) em pessoas que possam te enxergar."
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_c0c2060d-34cd-465d-9b8a-edfc7009ff4c",
+      "nome": "Determinação",
+      "campos": {
+       "efeito": "Humano possui vantagem em testes de determinação"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     }
+    ],
+    "desvantagens": [
+     {
+      "id": "cart_83a85651-52a4-4379-8575-95c3b571a612",
+      "nome": "Audição Ruim",
+      "campos": {
+       "efeito": "Você tem desvantagem em Testes de Percepção que envolvam a Audição."
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     },
+     {
+      "id": "cart_52a3adf6-8ba0-4ba4-8ead-b14b7abb3e78",
+      "nome": "Mentalmente instável",
+      "campos": {},
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": []
+     }
+    ],
+    "transformacoes": [],
+    "armas": [
+     {
+      "id": "cart_5d1de574-d982-4406-896f-62048d135b4a",
+      "nome": "Rosa Fúnebre",
+      "campos": {
+       "dano": "20",
+       "acao": "Ação Simples",
+       "categoria": "De fogo",
+       "atributoDoAtaque": "Percepção"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": [
+       {
+        "id": "cart_e41ee968-7a05-4591-a003-6900a6482e91",
+        "nome": "Bala de Prata",
+        "campos": {
+         "dano": "+Percepção / 2",
+         "efeito": "Cura pela metade: lembrete. Inimigos feridos pela bala de prata terão a cura recebida reduzida pela metade (o mestre corta à mão).",
+         "quantidade": "40"
+        },
+        "extras": [],
+        "atributos": [],
+        "modificadores": [],
+        "subcartoes": [],
+        "itemId": "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+        "naMochila": true
+       }
+      ],
+      "itemId": "item_conv_2d47b32333b6efe5",
+      "naMochila": true
+     },
+     {
+      "id": "cart_14bb12f0-e74e-4c8a-a720-95a2f7994320",
+      "nome": "Boomerang",
+      "campos": {
+       "categoria": "Arremesso",
+       "dano": "0",
+       "efeito": "Não dá dano: ao acertar, atordoa o alvo. 3 usos por combate (à mão até o app ter efeito de arma com usos).",
+       "atributoDoAtaque": "Nada"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": [],
+      "mecanica": {
+       "versao": 1,
+       "acao": "simples",
+       "custos": [],
+       "teste": {
+        "tipo": "reacao"
+       },
+       "alvo": {
+        "quem": "inimigos",
+        "forma": {
+         "tipo": "um"
+        }
+       },
+       "limite": {
+        "usosPorBatalha": 3
+       },
+       "efeitos": [
+        {
+         "tipo": "selo",
+         "nome": "Atordoado",
+         "duracao": 1,
+         "natureza": "debuff"
+        }
+       ]
+      },
+      "itemId": "item_54cf22a9-d56c-48bd-acb6-0719f90886b9",
+      "naMochila": true
+     }
+    ],
+    "itens": []
+   },
+   "mochila": [
+    {
+     "id": "74dae7f0-a70b-4dce-a357-6667246d458e",
+     "nome": "Boomerang",
+     "itemId": "item_54cf22a9-d56c-48bd-acb6-0719f90886b9",
+     "categoria": "Arma",
+     "tipo": "arremesso",
+     "regra": {
+      "ataque": {
+       "dano": 0,
+       "soma": "",
+       "acao": "",
+       "alvos": 12
+      },
+      "arremesso": {
+       "recarga": {
+        "acao": "Ação Livre",
+        "rodadas": 0
+       },
+       "volta": true
+      }
+     },
+     "equipado": true
+    },
+    {
+     "id": "4399a9d1-6674-4e0e-af9d-a9403602f809",
+     "nome": "Tocha",
+     "itemId": "item_f72cd5e8-f7fc-43c4-b0d1-5416b7f31567",
+     "categoria": "miscellaneous",
+     "empilhavel": true,
+     "luz": {
+      "cor": "#ffe9c2",
+      "alcanceEmCasas": 4.5,
+      "forca": 1,
+      "crepita": true
+     },
+     "tipo": "outros"
+    },
+    {
+     "id": "5bba2a96-ed00-4b4b-bb40-7aebfedcf88a",
+     "nome": "Bala de Prata",
+     "itemId": "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+     "categoria": "Munição",
+     "quantidade": 19,
+     "empilhavel": true,
+     "tipo": "municao",
+     "regra": {
+      "bala": {
+       "modo": "atributo",
+       "valor": 0,
+       "atributo": "Percepção",
+       "divisor": 2
+      },
+      "aoAcertar": {
+       "versao": 2,
+       "acao": "livre",
+       "custos": [],
+       "limite": {},
+       "alvo": {
+        "quem": "inimigos",
+        "forma": {
+         "tipo": "um"
+        }
+       },
+       "teste": {
+        "tipo": "naoErra"
+       },
+       "efeitos": [
+        {
+         "tipo": "selo",
+         "nome": "Cura reduzida",
+         "duracao": 1,
+         "natureza": "debuff",
+         "regra": {
+          "curaRecebida": -50
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "id": "vaga_conv_a651a54f56e77587",
+     "nome": "Rosa Fúnebre",
+     "itemId": "item_conv_2d47b32333b6efe5",
+     "categoria": "Arma",
+     "municoes": [
+      {
+       "itemId": "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+       "nome": "Bala de Prata"
+      },
+      {
+       "itemId": "item_e62fef7e-d6ba-4329-b402-732afd955ff4",
+       "nome": "Bala Perfurante"
+      },
+      {
+       "itemId": "item_27df9492-4cc2-46bc-a650-955a71918a7c",
+       "nome": "Bala de Borracha"
+      },
+      {
+       "itemId": "item_f1c07067-2f38-4356-b203-ee5ac9a0f0be",
+       "nome": "Munição Comum"
+      }
+     ],
+     "tipo": "fogo",
+     "regra": {
+      "ataque": {
+       "dano": 20,
+       "soma": "percepcao",
+       "acao": "Ação Simples",
+       "alvos": 1,
+       "alcance": {
+        "tipo": "linha",
+        "ate": 5
+       }
+      },
+      "pente": {
+       "capacidade": 10,
+       "aceita": [
+        "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+        "item_e62fef7e-d6ba-4329-b402-732afd955ff4",
+        "item_27df9492-4cc2-46bc-a650-955a71918a7c",
+        "item_f1c07067-2f38-4356-b203-ee5ac9a0f0be"
+       ],
+       "recarga": {
+        "acao": "Ação Simples",
+        "rodadas": 1
+       }
+      }
+     },
+     "equipado": true,
+     "pente": {
+      "balaId": "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+      "n": 7
+     }
+    },
+    {
+     "id": "5e32e0d8-ed42-4a81-9f30-112b2c037455",
+     "nome": "Munição Comum",
+     "itemId": "item_f1c07067-2f38-4356-b203-ee5ac9a0f0be",
+     "categoria": "Munição",
+     "quantidade": 6,
+     "empilhavel": true,
+     "tipo": "municao",
+     "regra": {
+      "bala": {
+       "modo": "soma",
+       "valor": 0
+      }
+     }
+    },
+    {
+     "id": "b0bd705d-d924-4fa9-883b-14e628902bb8",
+     "nome": "Barra de Ouro",
+     "itemId": "item_56e1f98d-bfd8-405c-b3c4-d5a90aa75358",
+     "categoria": "Tesouro",
+     "preco": 10000,
+     "empilhavel": true,
+     "tipo": "outros"
+    },
+    {
+     "id": "3cc30ee6-23a0-4fc3-a9d6-6c748988f3b2",
+     "nome": "Barra de Ouro",
+     "itemId": "item_56e1f98d-bfd8-405c-b3c4-d5a90aa75358",
+     "categoria": "Tesouro",
+     "tipo": "outros"
+    },
+    {
+     "id": "4e4faafc-65b8-460f-93ed-19a0ffafaebb",
+     "nome": "Chave do Calabolso",
+     "itemId": "item_2739232a-593d-498a-9330-6aa540d03228",
+     "tipo": "outros"
+    }
+   ]
+  },
+  "Pistoleiro": {
+   "id": "pers_4e0142e4-79c1-4e31-8281-1d894faeea0b",
+   "tipo": "npc",
+   "nome": "Pistoleiro",
+   "escolhas": {
+    "raca": "Humano",
+    "oficio": "Gatuno",
+    "armasPorBatalha": "1 arma"
+   },
+   "recursos": {
+    "hp": 400,
+    "sp": 40,
+    "escudo": 100
+   },
+   "maximos": {
+    "hp": 500,
+    "escudo": 100,
+    "sp": 100
+   },
+   "modificadoresDosRecursos": {},
+   "atributos": {
+    "forca": 10,
+    "agilidade": 20,
+    "percepcao": 50,
+    "resistencia": 50,
+    "intuicao": 0,
+    "espirito": 0,
+    "carisma": 0,
+    "determinacao": 0
+   },
+   "modificadoresDosAtributos": {},
+   "cartoesAtivos": [],
+   "abas": {
+    "habilidades": [],
+    "pericias": [],
+    "vantagens": [],
+    "desvantagens": [],
+    "transformacoes": [],
+    "armas": [
+     {
+      "id": "cart_2909f7a2-b885-4890-af8e-ce5728cd7068",
+      "nome": "Revolver",
+      "campos": {
+       "dano": "10",
+       "atributoDoAtaque": "Percepção",
+       "categoria": "De fogo"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": [
+       {
+        "id": "cart_01a467f9-7120-4457-9c5d-897beb83ef74",
+        "nome": "Bala de Prata",
+        "campos": {
+         "dano": "Percepção / 2"
+        },
+        "extras": [],
+        "atributos": [],
+        "modificadores": [],
+        "subcartoes": [],
+        "municaoPeloNome": true,
+        "naMochila": true
+       }
+      ],
+      "armaPadrao": true,
+      "itemId": "item_conv_69b4173c8f8bab18",
+      "naMochila": true
+     }
+    ],
+    "balas": [],
+    "itens": []
+   },
+   "mochila": [
+    {
+     "id": "69b25f64-435f-4c46-83da-a95ada94c670",
+     "nome": "Tocha",
+     "itemId": "item_f72cd5e8-f7fc-43c4-b0d1-5416b7f31567",
+     "categoria": "miscellaneous",
+     "luz": {
+      "cor": "#ffe9c2",
+      "alcanceEmCasas": 4.5,
+      "forca": 1,
+      "crepita": true
+     },
+     "tipo": "outros"
+    },
+    {
+     "id": "vaga_conv_4cde82da8562f740",
+     "nome": "Revolver",
+     "itemId": "item_conv_69b4173c8f8bab18",
+     "categoria": "Arma",
+     "municoes": [
+      {
+       "itemId": "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+       "nome": "Bala de Prata"
+      },
+      {
+       "itemId": "item_f1c07067-2f38-4356-b203-ee5ac9a0f0be",
+       "nome": "Munição Comum"
+      },
+      {
+       "itemId": "item_27df9492-4cc2-46bc-a650-955a71918a7c",
+       "nome": "Bala de Borracha"
+      },
+      {
+       "itemId": "item_e62fef7e-d6ba-4329-b402-732afd955ff4",
+       "nome": "Bala Perfurante"
+      }
+     ],
+     "tipo": "fogo",
+     "regra": {
+      "ataque": {
+       "dano": 10,
+       "soma": "percepcao",
+       "acao": "",
+       "alvos": 12,
+       "alcance": {
+        "tipo": "linha",
+        "ate": 6
+       }
+      },
+      "pente": {
+       "capacidade": 5,
+       "aceita": [
+        "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+        "item_f1c07067-2f38-4356-b203-ee5ac9a0f0be",
+        "item_27df9492-4cc2-46bc-a650-955a71918a7c",
+        "item_e62fef7e-d6ba-4329-b402-732afd955ff4"
+       ],
+       "recarga": {
+        "acao": "Ação Simples",
+        "rodadas": 0
+       }
+      }
+     },
+     "equipado": true
+    },
+    {
+     "id": "item_1141a8f4-c7f0-4884-ac8f-b64dd2b686ec",
+     "nome": "Bala de Prata",
+     "itemId": "item_34081497-ab73-4882-b8d7-4fecba2f6097",
+     "categoria": "Munição",
+     "quantidade": 10,
+     "empilhavel": true,
+     "tipo": "municao",
+     "regra": {
+      "bala": {
+       "modo": "atributo",
+       "valor": 0,
+       "atributo": "Percepção",
+       "divisor": 2
+      },
+      "aoAcertar": {
+       "versao": 2,
+       "acao": "livre",
+       "custos": [],
+       "limite": {},
+       "alvo": {
+        "quem": "inimigos",
+        "forma": {
+         "tipo": "um"
+        }
+       },
+       "teste": {
+        "tipo": "naoErra"
+       },
+       "efeitos": [
+        {
+         "tipo": "selo",
+         "nome": "Cura reduzida",
+         "duracao": 1,
+         "natureza": "debuff",
+         "regra": {
+          "curaRecebida": -50
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "id": "item_3dede247-f1f9-47a8-a4bd-2be447473b60",
+     "nome": "Munição Comum",
+     "itemId": "item_f1c07067-2f38-4356-b203-ee5ac9a0f0be",
+     "categoria": "Munição",
+     "quantidade": 6,
+     "empilhavel": true,
+     "tipo": "municao",
+     "regra": {
+      "bala": {
+       "modo": "soma",
+       "valor": 0
+      }
+     }
+    }
+   ],
+   "combate": {
+    "forca": 1
+   }
+  },
+  "Armadura": {
+   "id": "pers_7db7dc70-f0b0-4caf-8fa0-f8ea06620e89",
+   "tipo": "npc",
+   "nome": "Armadura",
+   "escolhas": {},
+   "recursos": {
+    "hp": 1500,
+    "sp": 1000,
+    "escudo": 200
+   },
+   "maximos": {
+    "hp": 1500
+   },
+   "modificadoresDosRecursos": {},
+   "atributos": {
+    "forca": 100,
+    "agilidade": 0,
+    "percepcao": 100,
+    "resistencia": 100,
+    "intuicao": 0,
+    "espirito": 100,
+    "carisma": 0,
+    "determinacao": 0
+   },
+   "modificadoresDosAtributos": {},
+   "cartoesAtivos": [],
+   "abas": {
+    "habilidades": [
+     {
+      "id": "cart_9c8a06e3-a6f1-4dbe-936c-6d4d487d39b4",
+      "nome": "Abraço Armado",
+      "campos": {
+       "acao": "Ação Completa",
+       "tipo": "Ativa",
+       "efeito": "Ataque Completo: acerta todos os inimigos numa linha reta de 1 casa. Golpe corpo a corpo. Dano: Força + 20. Não multiplica com a Concentração nem com a Surpresa. Não erra: o alvo não reage. Se acertar: Agarrado até tirarem. Custa 30 SP. Enquanto mantida, custa 20 SP a cada vez (o mestre aplica ou pula). Espera 3 rodadas para usar de novo.",
+       "custo": "30 SP",
+       "tempo": "3",
+       "dano": "Força + 20"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": [],
+      "mecanica": {
+       "versao": 6,
+       "acao": "completa",
+       "custos": [
+        {
+         "recurso": "sp",
+         "quanto": {
+          "fixo": 30
+         },
+         "quando": "aoUsar"
+        },
+        {
+         "recurso": "sp",
+         "quanto": {
+          "fixo": 20
+         },
+         "quando": "porTurno"
+        }
+       ],
+       "limite": {
+        "recarga": 3
+       },
+       "alvo": {
+        "quem": "inimigos",
+        "forma": {
+         "tipo": "linha",
+         "casas": 1,
+         "diagonal": true
+        },
+        "corpoACorpo": true
+       },
+       "teste": {
+        "tipo": "naoErra"
+       },
+       "efeitos": [
+        {
+         "tipo": "selo",
+         "nome": "Agarrado",
+         "duracao": "ateTirar",
+         "natureza": "debuff"
+        }
+       ],
+       "dano": {
+        "base": {
+         "formula": "Força + 20"
+        },
+        "multiplicadores": {
+         "concentracao": false,
+         "surpresa": false
+        }
+       }
+      }
+     },
+     {
+      "id": "cart_48f0c983-00c1-4204-815b-47ac3cb0ab27",
+      "nome": "Apertar",
+      "campos": {
+       "acao": "Ação Completa",
+       "tipo": "Ativa",
+       "efeito": "Ataque Completo: acerta todos os inimigos numa linha reta de 1 casa. Golpe corpo a corpo. Dano: Força. Não erra: o alvo não reage. Não custa nada.",
+       "custo": "",
+       "tempo": "",
+       "dano": "Força"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": [],
+      "mecanica": {
+       "versao": 6,
+       "acao": "completa",
+       "custos": [],
+       "limite": {},
+       "alvo": {
+        "quem": "inimigos",
+        "forma": {
+         "tipo": "linha",
+         "casas": 1,
+         "diagonal": true
+        },
+        "corpoACorpo": true
+       },
+       "teste": {
+        "tipo": "naoErra"
+       },
+       "efeitos": [],
+       "dano": {
+        "base": {
+         "formula": "Força"
+        },
+        "multiplicadores": {
+         "concentracao": true,
+         "surpresa": true
+        }
+       }
+      }
+     },
+     {
+      "id": "cart_82776e52-119b-4d89-a87e-0fd0e825d383",
+      "nome": "Defesa de Ferro",
+      "campos": {
+       "acao": "Passiva",
+       "tipo": "Passiva",
+       "efeito": "Passiva: sozinha, sem gastar ação: quando o dono é atingido, antes do dano, anula 50% do dano, a não ser que o golpe tenha Perfurante. Não custa nada.",
+       "custo": "",
+       "tempo": "",
+       "dano": "-"
+      },
+      "extras": [],
+      "atributos": [],
+      "modificadores": [],
+      "subcartoes": [],
+      "mecanica": {
+       "versao": 5,
+       "acao": "simples",
+       "custos": [],
+       "limite": {},
+       "alvo": {
+        "quem": "si",
+        "forma": {
+         "tipo": "um"
+        }
+       },
+       "teste": {
+        "tipo": "naoErra"
+       },
+       "efeitos": [],
+       "uso": "passiva",
+       "pecas": [
+        {
+         "tipo": "gatilho",
+         "quando": "aoSerAtingido",
+         "efeitos": [
+          {
+           "tipo": "anula",
+           "por": "sempre",
+           "vezes": 1,
+           "paga": 0,
+           "teste": "",
+           "cd": 12,
+           "exceto": {
+            "tipo": "perfurante"
+           },
+           "corte": {
+            "porcento": 50
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "pericias": [],
+    "vantagens": [],
+    "desvantagens": [],
+    "transformacoes": [],
+    "armas": [],
+    "balas": [],
+    "itens": []
+   },
+   "combate": {
+    "forca": 1
+   },
+   "caracteristicas": [
+    {
+     "tipo": "recuperacao",
+     "id": "carac_mx3arhk5_1",
+     "sp": {
+      "quanto": "10"
+     }
+    }
+   ]
+  }
+ }
+}

@@ -4,7 +4,8 @@
     { "glob": "src/pixi/rasterDosMoveis.sementes*.test.ts", "porque": "varredura de sementes das peças: Mt4 692 s, Mt5 335 s, Mt3 312 s, base 23 s (24/10/2026, máquina disputada); 77% do tempo somado da suíte" },
     { "glob": "src/lib/caminhamento/robo*.test.ts", "porque": "robô que joga uma partida inteira num teste só: 17 s e 15 s (24/10/2026)" },
     { "glob": "src/lib/laboratorio/estresse.test.ts", "porque": "o estresse do laboratório de mecânicas: as personas em todos os pares, 10 lutas cada (L1, 29/11/2026); roda 1 vez no fim de cada etapa" },
-    { "glob": "src/lib/treino/lutaAutomatica.igual.test.ts", "porque": "o hash de 20 sementes 2x1 e 6x6 no treino, no duelo e na luta v4 (B1 do balanceador, 30/11/2026): 50 a 100 s; confere que otimização não muda regra" }
+    { "glob": "src/lib/treino/lutaAutomatica.igual.test.ts", "porque": "o hash de 20 sementes 2x1 e 6x6 no treino, no duelo e na luta v4 (B1 do balanceador, 30/11/2026): 50 a 100 s; confere que otimização não muda regra" },
+    { "glob": "src/lib/treino/achar.*.test.ts", "porque": "a bateria do 'Achar os números' em situações extremas (04/12/2026): 18 procuras de ~1.000 a 2.800 lutas num worker só, minutos" }
   ],
   "desempenho": [
     { "glob": "src/net/hostSession.custoCom7.test.ts", "porque": "mede custo com 7 jogadores; falha sob carga" },

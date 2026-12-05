@@ -10,11 +10,14 @@ import {
   avisoSoInforma,
   escudoDe,
   hpMaximo,
+  BOTOES_DO_AJUSTE,
   LUTAS_DA_CONFERENCIA,
   LUTAS_POR_TENTATIVA,
   NOME_DO_BOTAO,
   tecnicasMudadas,
+  type AjusteDaFicha,
   type AvisoDoAchar,
+  type TentativaDoAchar,
   type BalancoDaSerie,
   type BotaoDoAjuste,
   type CoberturaDoBalanco,
@@ -641,7 +644,7 @@ type Confianca = { nivel: 'alta' | 'media' | 'baixa'; motivo: string }
 
 function confiancaDa(proposta: PropostaDoAchar, turnos: number | null, vitoria: number | null): Confianca {
   const { conferencia } = proposta
-  if (proposta.avisos.some((aviso) => !avisoSoInforma(aviso))) return { nivel: 'baixa', motivo: 'um botão bateu no limite antes da meta.' }
+  if (proposta.avisos.some((aviso) => !avisoSoInforma(aviso))) return { nivel: 'baixa', motivo: 'a meta não coube nos botões ligados: o porquê vem logo abaixo, com os números mais perto que achei.' }
   const distTurnos = turnos === null ? 0 : Math.abs(conferencia.mediana - turnos)
   const distVitoria = vitoria === null ? 0 : Math.abs(conferencia.vitoria - vitoria)
   const leitura = [turnos === null ? null : `a mediana deu ${umaCasa(conferencia.mediana)} turnos para ${turnos} pedidos`, vitoria === null ? null : `a vitória deu ${pct(conferencia.vitoria)} para ${pct(vitoria)}`].filter((parte) => parte !== null).join(' e ')
@@ -658,12 +661,26 @@ const LIMITE_DO_BOTAO: Partial<Readonly<Record<BotaoDoAjuste, string>>> = {
   tecnicas: ' (o dano das técnicas vai de ×0,1 a ×8)',
 }
 
-function textoDoAviso(aviso: AvisoDoAchar, turnos: number | null, vitoria: number | null): string {
+/** O lado do limite em que o botão parou, lido no ajuste: abaixo de hoje = no mínimo. */
+function ladoDoLimite(botao: BotaoDoAjuste, ajuste: AjusteDaFicha): string {
+  if (botao === 'escudo') return ajuste.escudo < 0 ? 'sem Escudo' : 'com o Escudo no máximo'
+  return `com ${NOME_DO_BOTAO[botao] === 'Técnicas' ? 'as Técnicas' : `o ${NOME_DO_BOTAO[botao]}`} no ${ajuste[botao] < 1 ? 'mínimo' : 'máximo'} (×${formatarNumero(ajuste[botao])})`
+}
+
+function textoDoAviso(aviso: AvisoDoAchar, turnos: number | null, vitoria: number | null, ajuste: AjusteDaFicha): string {
   if (aviso.tipo === 'semAmeaca') return 'A meta de vitória ficou de fora: ligue "Dano", "Atributos" ou "Técnicas" para o app mexer nela.'
+  if (aviso.tipo === 'semVida') return 'A meta de duração ficou de fora: com um tipo só de botão, as duas metas não cabem juntas. Ligue "HP" ou "Escudo" para o app mexer nela.'
+  if (aviso.tipo === 'semBotao') return 'Os botões ligados não mudam esta ficha: o "Dano" é a força de NPC (jogador não tem) e o "Técnicas" precisa de técnica montada com dano. Ligue outro botão.'
   if (aviso.tipo === 'semTecnicas') return 'O botão "Técnicas" não achou técnica montada com dano fixo ou de fórmula nos inimigos: nada a escalar. Monte a técnica no editor ou ligue outro botão.'
   if (aviso.tipo === 'spAcaba') return `O SP acabava na rodada ${umaCasa(aviso.rodada)} de uma luta de ${umaCasa(aviso.mediana)} turnos: o custo de SP das técnicas caiu para ×${formatarNumero(aviso.custo)} antes de procurar o dano.`
-  if (aviso.tipo === 'limiteTurnos') return `Nem com o ${NOME_DO_BOTAO[aviso.botao]} no limite a luta chega a ${turnos ?? '?'} turnos: os inimigos derrubam os aliados antes, ou o dano dos aliados passa de qualquer vida. Ligue outro botão e procure de novo.`
-  return `Nem com o ${NOME_DO_BOTAO[aviso.botao]} no limite${LIMITE_DO_BOTAO[aviso.botao] ?? ''} os aliados chegam a ${vitoria === null ? '?' : pct(vitoria)} de vitória.`
+  if (aviso.tipo === 'tetoDaLuta') return `A luta para em ${aviso.rodadas} rodadas (empate pelo tempo): não existe luta de ${turnos ?? '?'} turnos. Procurei a mais longa que cabe.`
+  if (aviso.tipo === 'longe') {
+    const chegou = aviso.meta === 'turnos' ? `${umaCasa(aviso.chegou)} turnos` : `${pct(aviso.chegou)} de vitória`
+    const pedido = aviso.meta === 'turnos' ? `${turnos ?? '?'} turnos` : `${vitoria === null ? '?' : pct(vitoria)} de vitória`
+    return `Não cheguei a ${pedido}: o mais perto foi ${chegou}, e mexer mais nos botões ligados não aproximou (a luta não muda mais nesse rumo).`
+  }
+  if (aviso.tipo === 'limiteTurnos') return `Nem ${ladoDoLimite(aviso.botao, ajuste)} a luta chega a ${turnos ?? '?'} turnos${vitoria === null ? '' : ` mantendo ${pct(vitoria)} de vitória`}. Ligue outro botão e procure de novo.`
+  return `Nem ${ladoDoLimite(aviso.botao, ajuste)}${LIMITE_DO_BOTAO[aviso.botao] ?? ''} os aliados chegam a ${vitoria === null ? '?' : pct(vitoria)} de vitória.`
 }
 
 /** Uma técnica do inimigo na proposta: o dano (e o custo, se mudou) de hoje e o da proposta. */
@@ -809,7 +826,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
   const hpDepois = depois === undefined ? null : hpMaximo(depois, sistema)
   const mudancas: string[] = []
   if (ajuste.hp !== 1) mudancas.push(alvos.length > 1 || hpDepois === null ? `HP ×${umaCasa(ajuste.hp)}` : `HP ${formatarNumero(hpDepois)}`)
-  if (ajuste.escudo !== 0) mudancas.push(`Escudo +${formatarNumero(ajuste.escudo)}`)
+  if (ajuste.escudo !== 0) mudancas.push(`Escudo ${ajuste.escudo > 0 ? '+' : '−'}${formatarNumero(Math.abs(ajuste.escudo))}`)
   if (ajuste.dano !== 1) mudancas.push(`dano ×${formatarNumero(ajuste.dano)}`)
   if (ajuste.atributos !== 1) mudancas.push(`atributos ×${formatarNumero(ajuste.atributos)}`)
   if (ajuste.tecnicas !== 1) mudancas.push(`dano das técnicas ×${formatarNumero(ajuste.tecnicas)}`)
@@ -832,7 +849,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
       <h3 className="bl-proposta__tit" id="bl-proposta-tit">
         {titulo}
         <small>
-          {proposta.tentativas.length} tentativas de {LUTAS_POR_TENTATIVA} lutas + {LUTAS_DA_CONFERENCIA} lutas novas para conferir · {umaCasa(guardada.ms / 1000)} s
+          {proposta.tentativas.length} tentativas ({formatarNumero(proposta.tentativas.reduce((soma, tentativa) => soma + tentativa.n, 0))} lutas) + {LUTAS_DA_CONFERENCIA} lutas novas para conferir · {umaCasa(guardada.ms / 1000)} s
         </small>
       </h3>
       <div className="bl-proposta__corpo">
@@ -873,7 +890,7 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
           </p>
           {proposta.avisos.map((aviso, i) => (
             <p key={i} className={aviso.tipo === 'spAcaba' ? 'bl-proposta__conf' : 'bl-proposta__aviso'}>
-              {textoDoAviso(aviso, turnos, vitoria)}
+              {textoDoAviso(aviso, turnos, vitoria, ajuste)}
             </p>
           ))}
           {outraSaida !== null && outraSaida > 0 && (
@@ -897,45 +914,97 @@ export function CartaoDaProposta({ guardada, velha, porId, sistema, onAplicar, o
   )
 }
 
-const GRAF = { largura: 340, altura: 170, esq: 30, dir: 12, topo: 16, base: 22 }
+const GRAF = { largura: 340, altura: 112, esq: 34, dir: 12, topo: 18, base: 16 }
 
+/** Um botão que a procura mexeu: o menor e o maior valor das tentativas e o da proposta (abaixo de ×1 inclusive). */
+interface BotaoDaProcura {
+  botao: BotaoDoAjuste
+  menor: number
+  maior: number
+  proposta: number
+}
+
+function botoesDaProcura(tentativas: readonly TentativaDoAchar[], ajuste: AjusteDaFicha): BotaoDaProcura[] {
+  return BOTOES_DO_AJUSTE.flatMap((botao) => {
+    const valores = tentativas.map((tentativa) => tentativa.ajuste[botao])
+    const neutro = botao === 'escudo' ? 0 : 1
+    if (valores.every((valor) => valor === neutro)) return []
+    return [{ botao, menor: Math.min(...valores), maior: Math.max(...valores), proposta: ajuste[botao] }]
+  })
+}
+
+function escreverBotao(botao: BotaoDoAjuste, valor: number): string {
+  if (botao === 'escudo') return `${valor < 0 ? '−' : '+'}${formatarNumero(Math.abs(Math.round(valor)))}`
+  return `×${formatarNumero(Math.round(valor * 100) / 100)}`
+}
+
+/** 04/12: o "Como achei" mostra a procura de verdade: as duas metas por tentativa, na ordem, e cada botão mexido. */
 function ComoAchei({ proposta, turnos, vitoria }: { proposta: PropostaDoAchar; turnos: number | null; vitoria: number | null }) {
-  const meta: 'turnos' | 'vitoria' = turnos !== null ? 'turnos' : 'vitoria'
-  const alvo = meta === 'turnos' ? turnos : vitoria
-  const pontos = proposta.tentativas.filter((tentativa) => tentativa.meta === meta)
-  if (pontos.length < 2 || alvo === null) return null
-  const botao = pontos[0].botao
-  const xs = pontos.map((ponto) => ponto.ajuste[botao])
-  const ys = [...pontos.map((ponto) => ponto.valor), alvo]
-  const [xMin, xMax] = [Math.min(...xs), Math.max(...xs)]
+  const { tentativas, ajuste } = proposta
+  const paineis: { meta: 'turnos' | 'vitoria'; alvo: number }[] = []
+  if (turnos !== null) paineis.push({ meta: 'turnos', alvo: turnos })
+  if (vitoria !== null) paineis.push({ meta: 'vitoria', alvo: vitoria })
+  if (tentativas.length < 2 || paineis.length === 0) return null
+  const chave = JSON.stringify(ajuste)
+  // A proposta é a tentativa com o mesmo ajuste e mais lutas (o ajuste fino mede de novo o ponto da procura grossa).
+  const final = tentativas.reduce((achada, tentativa, i) => (JSON.stringify(tentativa.ajuste) === chave && (achada < 0 || tentativa.n >= tentativas[achada].n) ? i : achada), -1)
+  const mexidos = botoesDaProcura(tentativas, ajuste)
+  return (
+    <figure className="bl-como">
+      <figcaption>Como achei: cada ponto é uma tentativa, na ordem. O primeiro é a luta de hoje; os maiores tiveram mais de {LUTAS_POR_TENTATIVA} lutas; o anel é a proposta.</figcaption>
+      {paineis.map(({ meta, alvo }) => (
+        <PainelDaProcura key={meta} tentativas={tentativas} meta={meta} alvo={alvo} final={final} />
+      ))}
+      {mexidos.length > 0 && (
+        <ul className="bl-como__botoes" aria-label="Botões que a procura mexeu">
+          {mexidos.map((mexido) => (
+            <li key={mexido.botao}>
+              <b>{NOME_DO_BOTAO[mexido.botao]}</b> de {escreverBotao(mexido.botao, mexido.menor)} a {escreverBotao(mexido.botao, mexido.maior)} · proposta {escreverBotao(mexido.botao, mexido.proposta)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </figure>
+  )
+}
+
+function PainelDaProcura({ tentativas, meta, alvo, final }: { tentativas: readonly TentativaDoAchar[]; meta: 'turnos' | 'vitoria'; alvo: number; final: number }) {
+  const valores = tentativas.map((tentativa) => (meta === 'turnos' ? tentativa.mediana : tentativa.vitoria))
+  const ys = [...valores, alvo]
   const [yMin, yMax] = [Math.min(...ys), Math.max(...ys)]
   const largura = GRAF.largura - GRAF.esq - GRAF.dir
   const altura = GRAF.altura - GRAF.topo - GRAF.base
-  const px = (valor: number) => GRAF.esq + (xMax === xMin ? largura / 2 : ((valor - xMin) / (xMax - xMin)) * largura)
+  const px = (i: number) => GRAF.esq + (tentativas.length < 2 ? largura / 2 : (i / (tentativas.length - 1)) * largura)
   const py = (valor: number) => GRAF.topo + altura - (yMax === yMin ? altura / 2 : ((valor - yMin) / (yMax - yMin)) * altura)
   const escrever = (valor: number) => (meta === 'turnos' ? umaCasa(valor) : pct(valor))
-  const escreverX = (valor: number) => (botao === 'escudo' ? `+${formatarNumero(Math.round(valor))}` : `×${formatarNumero(Math.round(valor * 100) / 100)}`)
+  const rotulo = meta === 'turnos' ? 'Turnos (mediana)' : 'Vitória dos aliados'
+  const leitura = `${rotulo} em cada tentativa: ${valores.map((valor, i) => `${i + 1}: ${escrever(valor)}`).join('; ')}. Meta ${escrever(alvo)}.`
   return (
-    <figure className="bl-como">
-      <figcaption>
-        Como achei: cada ponto é uma tentativa ({NOME_DO_BOTAO[botao]} × {meta === 'turnos' ? 'turnos, mediana' : 'vitória dos aliados'})
-      </figcaption>
-      <svg viewBox={`0 0 ${GRAF.largura} ${GRAF.altura}`} role="img" aria-label={pontos.map((ponto, i) => `Tentativa ${i + 1}: ${escreverX(ponto.ajuste[botao])} deu ${escrever(ponto.valor)}`).join('; ')}>
-        <line x1={GRAF.esq} x2={GRAF.largura - GRAF.dir} y1={py(alvo)} y2={py(alvo)} className="bl-como__meta" />
-        <text x={GRAF.largura - GRAF.dir} y={py(alvo) - 4} textAnchor="end" className="bl-hist__rot bl-hist__rot--meta">
-          meta {escrever(alvo)}
-        </text>
-        <polyline points={pontos.map((ponto) => `${px(ponto.ajuste[botao])},${py(ponto.valor)}`).join(' ')} className="bl-como__linha" />
-        {pontos.map((ponto, i) => (
-          <circle key={i} cx={px(ponto.ajuste[botao])} cy={py(ponto.valor)} r={i === pontos.length - 1 ? 4 : 3} className={i === 0 ? 'bl-como__ponto bl-como__ponto--hoje' : 'bl-como__ponto'} />
-        ))}
-        <text x={GRAF.esq} y={GRAF.altura - 6} className="bl-hist__eixo">
-          {escreverX(xMin)}
-        </text>
-        <text x={GRAF.largura - GRAF.dir} y={GRAF.altura - 6} textAnchor="end" className="bl-hist__eixo">
-          {escreverX(xMax)}
-        </text>
-      </svg>
-    </figure>
+    <svg viewBox={`0 0 ${GRAF.largura} ${GRAF.altura}`} role="img" aria-label={leitura}>
+      <text x={GRAF.esq} y={10} className="bl-hist__rot">
+        {rotulo}
+      </text>
+      <line x1={GRAF.esq} x2={GRAF.largura - GRAF.dir} y1={py(alvo)} y2={py(alvo)} className="bl-como__meta" />
+      <text x={GRAF.largura - GRAF.dir} y={py(alvo) - 4} textAnchor="end" className="bl-hist__rot bl-hist__rot--meta">
+        meta {escrever(alvo)}
+      </text>
+      <polyline points={valores.map((valor, i) => `${px(i)},${py(valor)}`).join(' ')} className="bl-como__linha" />
+      {valores.map((valor, i) => (
+        <circle key={i} cx={px(i)} cy={py(valor)} r={tentativas[i].n > LUTAS_POR_TENTATIVA ? 4 : 2.5} className={i === 0 ? 'bl-como__ponto bl-como__ponto--hoje' : 'bl-como__ponto'} />
+      ))}
+      {final >= 0 && <circle cx={px(final)} cy={py(valores[final])} r={7} className="bl-como__final" />}
+      <text x={GRAF.esq - 4} y={py(yMax) + 3} textAnchor="end" className="bl-hist__eixo">
+        {escrever(yMax)}
+      </text>
+      <text x={GRAF.esq - 4} y={py(yMin) + 3} textAnchor="end" className="bl-hist__eixo">
+        {escrever(yMin)}
+      </text>
+      <text x={GRAF.esq} y={GRAF.altura - 3} className="bl-hist__eixo">
+        1
+      </text>
+      <text x={GRAF.largura - GRAF.dir} y={GRAF.altura - 3} textAnchor="end" className="bl-hist__eixo">
+        {tentativas.length}
+      </text>
+    </svg>
   )
 }

@@ -143,11 +143,10 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
     motivoDoTeste ??
     (!meta.usarTurnos && !meta.usarVitoria
       ? 'Marque pelo menos uma meta na frase.'
-      : !BOTOES_DO_AJUSTE.some((botao) => botoes[botao])
+      : // 04/12: a procura muda a duração por qualquer botão (menos dano também alonga a luta): sem a trava do HP/Escudo.
+        !BOTOES_DO_AJUSTE.some((botao) => botoes[botao])
         ? 'Ligue pelo menos um botão em "mexendo em".'
-        : meta.usarTurnos && !meta.usarVitoria && !botoes.hp && !botoes.escudo
-          ? 'Para mudar quanto a luta dura, deixe o app mexer no HP ou no Escudo.'
-          : null)
+        : null)
 
   const validarMeta = (): string | null => {
     if (meta.usarTurnos && turnosPedidos === null) return `A duração vai de ${TURNOS_DA_META[0]} a ${TURNOS_DA_META[1]} turnos, em número inteiro.`

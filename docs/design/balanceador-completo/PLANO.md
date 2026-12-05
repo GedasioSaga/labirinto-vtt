@@ -2455,3 +2455,134 @@ Quando a leva das condições e a 0.6.16 estiverem publicadas (B0), o `otimizado
 com: este arquivo (§5.1 e §6 B1), o perfil em `tmp/rel-kit-magnetico/notas.md:100-122` e a regra de gravar
 o hash do registro de 20 sementes na main **antes** de mexer. Depois, uma etapa por vez, o
 `programador-frontend` da B2 à B9, e `verificador-realidade` + `automacao-devops` na B10.
+
+## Achar os números em situações extremas (04/12)
+
+Pedido do dono (04/12 ~23h, PEDIDOS.md, print `tmp/achar-os-numeros/pedido-07.png`): "eu quero que você de uma checada
+nessa parte de achar numeros, ele não ta conseguindo, faça esse simulação e faça funcionar em cituações extremas até
+conseguir." O caso do print: Vincent G. e Hector contra a Juggernaut Armor, meta 15 turnos e 50%, tudo ligado, e a tela
+dizia "Não achei números melhores que os de hoje" com a proposta igual à de hoje (aliados 0%).
+
+### A causa
+
+Reproduzida por teste (`achar.extremos.test.ts`, cenário (a), as fichas do dono copiadas só nos números em
+`lib/treino/achar.casoDoDono.json`, nomes trocados para Pintor, Pistoleiro e Armadura). Instrumentada luta a luta:
+
+1. **A meta de turnos batia por coincidência.** Hoje a Armadura derruba os aliados na rodada 15 em quase toda luta
+   (o Abraço Armado de 120 sem reação, todo turno): mediana 14,9 para 15 pedidos. A procura velha dava a duração só ao
+   HP (`balanceador.ts`, o `procurar(ctx, pool, 'turnos', ...)` do laço das duas metas, antigas linhas 637-643) e parava
+   na 1ª tentativa (0,3 de tolerância): o HP nunca mexia.
+2. **A vitória ia só para um botão de ameaça, e só ele não chega.** Com as Técnicas a ×0,10 a Armadura quase não bate,
+   mas os aliados também não a derrubam: a Defesa de Ferro corta 50% do dano, e 1.500 de HP + 200 de Escudo passam de 30
+   rodadas. A luta vira empate pelo teto (30 rodadas), e empate não é vitória: 0% em ×1, ×0,56, ×0,17 e ×0,10. O que
+   faltava era DESCER o HP junto, e a procura velha nunca combinava os dois eixos.
+3. **A métrica parada devolvia o ponto de hoje sem dizer nada.** Com todas as tentativas no mesmo 0%, o "melhor"
+   (o `<` estrito do `anotar`, antiga linha 528) ficava na 1ª (×1). A borda achada na 1ª volta se perdia na volta
+   seguinte (4 tentativas acabavam antes de ver a borda, e o `vence` de cada volta sobrescrevia o anterior, antigas
+   linhas 639-643 e 664): avisos vazios e a proposta neutra = "Não achei números melhores que os de hoje".
+
+### O conserto
+
+`balanceador.ts`, a procura do "Achar os números" refeita (a luta não mudou):
+
+- **Dois eixos em log, que descem e sobem:** a VIDA (HP, depois Escudo, que agora também tira o Escudo de hoje) e a
+  AMEAÇA (Técnicas, depois Dano, depois Atributos). O segundo botão do eixo só mexe quando o primeiro bate no limite
+  (combina os botões quando um só não basta).
+- **Duas retas quase independentes:** a FORÇA (vida + ameaça) leva a vitória à meta; a PROPORÇÃO (vida − ameaça), com
+  a mesma força, leva a duração. A procura alterna as duas (até 3 voltas de 40 lutas), cada reta alarga o passo até
+  cercar a meta (secante; parada, o passo dobra até a borda) e divide o cerco pela falsa posição com margem.
+- **Ajuste fino com 160 lutas** do ponto mais perto (a vitória de 40 lutas erra ~8 pontos), mais uma volta curta se
+  ainda longe. O que vai para a ficha é o que foi medido (o ajuste sai arredondado já na tentativa).
+- **O porquê quando não chega:** o botão preso no limite (no mínimo ou no máximo), o teto de 30 rodadas (aviso novo
+  `tetoDaLuta`), a métrica que parou de andar (`longe`, com o mais perto), um tipo só de botão (`semVida`, como o
+  `semAmeaca`), nenhum botão que mexa na ficha (`semBotao`).
+- **Teto de tempo:** 2.800 lutas de procura no máximo, mais as 200 da conferência.
+
+A tela (`ResultadoDoBalanco.tsx`): o "Como achei" virou um painel por meta (turnos e vitória por tentativa, na ordem,
+com a luta de hoje, as de 160 lutas maiores e o anel na proposta) e a lista dos botões que a procura mexeu, de quanto a
+quanto (abaixo de ×1 inclusive). Os avisos dizem o lado do limite ("com as Técnicas no mínimo (×0,1)"). O Escudo
+negativo sai "Escudo −200". A trava "Para mudar quanto a luta dura, deixe o app mexer no HP ou no Escudo" saiu do
+`BalanceadorDaLuta.tsx`: menos dano também alonga a luta.
+
+### A bateria
+
+`client/src/lib/treino/achar.extremos.test.ts` (projeto `lento`), sementes fixas. Critério do dono: alcançável =
+mediana conferida a até ±1,5 turno e vitória a até ±10 pontos da meta, nas 200 lutas novas. Impossível = a proposta diz
+por quê (um aviso que não só informa) e fica pelo menos tão perto da meta quanto hoje (folga de 0,25 tolerância).
+
+Antes = a procura velha (HEAD de 04/12 23h49) nos mesmos cenários; depois = a procura nova. Números da conferência
+(200 lutas novas). Projeto `lento`, `--maxWorkers=2`, máquina dividida com o workflow do bloco 17.
+
+| Cenário | Meta | Antes | Depois | Passa (antes / depois) |
+|---|---|---|---|---|
+| (a) o caso do dono, 2×1, tudo ligado | 15 t, 50% | 14,9 t 0%, igual a hoje, sem aviso | 16,3 t 55% (HP ×0,27, Técnicas ×0,36), aviso `longe` | não / sim |
+| (b) inimigo forte (golpe 800, sem mapa) | 8 t, 50% | 6,9 t 52% | 7,3 t 55% | sim / sim |
+| (c) inimigo fraco (Recruta, sem mapa) | 10 t, 50% | 9,1 t 100% | 10,0 t 47% | não / sim |
+| (d) 1 contra 6 (Bastião x 6 Presas) | 10 t, 50% | com mapa: 6,9 t 0%, igual a hoje | sem mapa: 8,5 t 60% (HP ×0,14, Dano ×0,9, Técnicas ×0,1), aviso `longe` | não / **não, por 0,02 turno** (pendente) |
+| (e) 6 contra 1 | 8 t, 50% | 7,9 t 100% | 7,7 t 50% | não / sim |
+| (f1) 3 turnos (sem mapa) | 3 t, 50% | 3,0 t 98% | 2,8 t 41% | não / sim |
+| (f2) 25 turnos | 25 t, 50% | 9,4 t 0% | 25,7 t 52% | não / sim |
+| (f3) 40 turnos (impossível) | 40 t | 9,4 t, `limiteTurnos` | 30,6 t, `tetoDaLuta` | sim / sim |
+| (g1) vitória 5% | 10 t, 5% | 9,3 t 7% | 11,0 t 4% | sim / sim |
+| (g2) vitória 95% | 10 t, 95% | 9,3 t 7% | 9,1 t 97% | não / sim |
+| (h1) só HP | 8,5 t | 8,4 t | 8,4 t | sim / sim |
+| (h2) só Escudo | 8,5 t | 8,3 t (+220) | 8,4 t (+250) | sim / sim |
+| (h3) só Dano | 50% | 45% | 60%, aviso `longe` | sim / sim |
+| (h4) só Atributos | 50% | 45% | 60%, aviso `longe` | sim / sim |
+| (h5) só Técnicas (golpe 800) | 50% | 60% | 60%, aviso `longe` | sim / sim |
+| (i) 3×3, cura + Escudo + companion | 15 t, 50% | (meta 10 t) 13,5 t 97% | 16,1 t 59% (HP ×0,18, Atributos ×2,58, Técnicas ×8) | não / sim |
+| (j1) 1 turno (impossível) | 1 t, 50% | 1,2 t 100%, mais longe que hoje | 2,0 t 43%, aviso `longe` | não / sim |
+| (j2) só Escudo contra golpe 800 (impossível) | 50% | 1%, `limiteVitoria` | 1%, `limiteVitoria` | sim / sim |
+
+**Antes: 9 de 18. Depois: 17 de 18**, e o (d) roda como `it.fails` com o porquê escrito no cenário. A 1ª rodada do
+antes (com (h1) e (h2) em 12 turnos, impossíveis por qualquer procura) deu 7 de 18 em 443 s.
+
+### O tempo
+
+- **Na tela, o caso do dono (100 lutas, 4 workers):** antes 20,9 s (15 tentativas, e a proposta era a de hoje); depois
+  **31,7 s** (12 tentativas, 1.080 lutas + 200 da conferência). Dentro dos 60 s.
+- **A bateria (um worker só por cenário):** antes 443 s; depois 729 a 1.085 s, conforme a carga da máquina. O mais caro é
+  o (i), 3×3 com cura e companion: 221 a 348 s num worker só (31 tentativas, ~1.900 lutas). Na tela, dividido em 4
+  workers, deve ficar perto de 1 minuto e meio: acima dos 60 s, ver "O que ficou".
+- O teto da procura: 2.800 lutas de 40 + 3 de 160 no ajuste fino + 200 da conferência.
+
+### Decisões do Claude (o dono não responde perguntas; todas desfazíveis)
+
+1. A ordem dos botões em cada eixo: HP antes de Escudo; Técnicas antes de Dano antes de Atributos (a ordem de prioridade
+   que já existia). O Escudo agora pode tirar o de hoje (até 0).
+2. Com um tipo só de botão e as duas metas, a vida persegue a duração e a ameaça a vitória; a outra meta sai com aviso
+   (`semAmeaca` / `semVida`), como antes.
+3. Meta de turnos acima do teto de 30 rodadas: a procura vai até o teto e avisa (`tetoDaLuta`). A tela já limita a meta a
+   30; a bateria pede 40 direto na procura.
+4. Multiplicadores de Dano, Atributos e Técnicas arredondados de 0,01 em 0,01 (antes 0,05): ×0,13 não vira ×0,15.
+5. As fichas do caso do dono no repo só com os números e as técnicas, sem descrição, retrato, histórico nem imagens, e
+   com os nomes trocados (o repo é público).
+6. Tolerância usada: a do pedido (±1,5 turno, ±10 pontos), mais justa que a "média" da confiança (que é a mesma) e mais
+   frouxa que a "alta" (±0,6 / ±5).
+7. A régua para escolher a tentativa mais perto é a do pedido (1,5 turno vale 10 pontos de vitória). A régua de parar
+   (0,5 turno = 5 pontos) escolhia 7 turnos e 8% no lugar de 14 turnos e 55% numa meta de 10 e 50%.
+8. Métrica parada até a borda (o golpe de 800 derruba igual com o Dano a ×0,5): a proposta vai para a borda e o aviso diz
+   o botão no limite, em vez de devolver os números de hoje sem porquê. O teste antigo `balanceadorTecnicas.test.ts`
+   (o `limiteVitoria` do Dano) passou a valer por isso.
+9. Cenários trocados na bateria, com o porquê escrito no próprio cenário: (h1) e (h2) pedem 8,5 turnos (12 era
+   impossível só com a vida), (i) pede 15 turnos (10 não cabe com HP e Técnicas no limite), e (d) roda sem mapa (com o
+   mapa, as Presas fracas param de agir). O (d) segue pendente (`it.fails`), ver "O que ficou".
+10. A bateria fica no projeto `lento` do `vitest.projetos.json` (12 a 18 minutos).
+
+### O que ficou
+
+1. **(d) 1 contra 6, por 0,02 turno.** A conferência fica em 8,48 turnos e 60% (a tolerância é 1,5 turno). No 1 contra
+   6 a duração e a vitória andam em degraus: o Dano das Presas de ×0,78 para ×0,80 leva 8,9 turnos e 88% a 10,5
+   turnos e 28% (sementes fixas), e nenhuma das 44 tentativas, com e sem mapa, ficou dentro de 10 turnos e 50%. A
+   tela mostra os números mais perto e o aviso de que a duração parou perto de 8,2. O teste roda como `it.fails`
+   (avisa se passar a acertar).
+2. **Com o mapa, as Presas enfraquecidas param de agir.** Com HP ×0,1 e Atributos ×0,2 as lutas empatam no teto de 30
+   rodadas, e o registro só tem "Vez:". É do robô ou do mapa (a trilha BALANCEADOR do bloco 17 mexe no `robo.ts`), não
+   da procura: por isso o (d) roda sem mapa. A procura trata a luta parada (o `LUTA_PARADA`), mas não a conserta.
+3. **"Confiança baixa" no caso do dono.** 16,3 turnos está dentro do ±1,5 do pedido, mas o aviso `longe` dispara a partir
+   de 1 turno (e 6 pontos de vitória), mais justo. O aviso fala do ajuste fino (16,1, em 160 lutas) e a frase de cima
+   da conferência (16,3, em 200 lutas novas): os dois números aparecem.
+4. **Tempo do 3×3.** O (i) passa de 60 s na tela. Um teto por tempo deixaria a procura dependente da máquina (as
+   sementes fixas deixariam de dar o mesmo resultado): ficou o teto por lutas.
+5. A meta de 10 turnos do (i) não cabe: com o HP no mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga ainda
+   leva a luta a ~14 turnos. A bateria pede 15.

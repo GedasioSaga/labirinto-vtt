@@ -404,19 +404,33 @@ export interface MetaDoAchar {
   vitoria: number | null
 }
 
+/** Uma tentativa da procura (04/12: a mediana e a vitória de cada uma, para o "Como achei" mostrar as duas metas). */
 export interface TentativaDoAchar {
-  botao: BotaoDoAjuste
+  /** A meta que a reta desta tentativa perseguia. */
   meta: 'turnos' | 'vitoria'
+  /** Todos os botões da tentativa (a procura mexe em mais de um, para baixo e para cima de ×1). */
   ajuste: AjusteDaFicha
-  /** A mediana de turnos (meta de duração) ou a vitória dos aliados (0 a 1). */
-  valor: number
+  /** A mediana de turnos e a vitória dos aliados (0 a 1) nas lutas da tentativa. */
+  mediana: number
+  vitoria: number
+  /** Lutas da tentativa: `LUTAS_POR_TENTATIVA` na procura, mais no ajuste fino. */
+  n: number
 }
 
 export type AvisoDoAchar =
+  /** A meta ficou longe com o botão no limite da faixa (no mínimo ou no máximo: a tela lê o lado no ajuste). */
   | { tipo: 'limiteTurnos'; botao: BotaoDoAjuste }
   | { tipo: 'limiteVitoria'; botao: BotaoDoAjuste }
   /** Meta de vitória sem botão de ameaça (Dano, Atributos ou Técnicas): só a duração foi perseguida. */
   | { tipo: 'semAmeaca' }
+  /** Meta de duração sem botão de vida (HP ou Escudo), com a de vitória junto: só a vitória foi perseguida. */
+  | { tipo: 'semVida' }
+  /** Nenhum botão ligado mexe nesta ficha (o Dano é a força de NPC; as Técnicas pedem técnica montada com dano). */
+  | { tipo: 'semBotao' }
+  /** A meta de turnos passa do teto de rodadas da luta (empate pelo tempo): a procura foi até o teto. */
+  | { tipo: 'tetoDaLuta'; rodadas: number }
+  /** A meta ficou longe sem botão no limite: mexer mais não aproximou. `chegou` = o mais perto (turnos, ou vitória de 0 a 1). */
+  | { tipo: 'longe'; meta: 'turnos' | 'vitoria'; chegou: number }
   /** Botão "Técnicas": nenhum alvo tem técnica montada com dano fixo ou de fórmula (nada a escalar). */
   | { tipo: 'semTecnicas' }
   /**
@@ -427,7 +441,7 @@ export type AvisoDoAchar =
 
 /** Os avisos que só informam (não dizem que a busca falhou). */
 export function avisoSoInforma(aviso: AvisoDoAchar): boolean {
-  return aviso.tipo === 'semAmeaca' || aviso.tipo === 'spAcaba'
+  return aviso.tipo === 'semAmeaca' || aviso.tipo === 'semVida' || aviso.tipo === 'spAcaba'
 }
 
 export interface ConferenciaDoAchar {
