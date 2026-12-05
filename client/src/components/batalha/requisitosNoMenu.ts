@@ -1,7 +1,9 @@
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import type { CombateDoPersonagem } from '../../lib/batalha/combate'
-import { acumuladoresDoPersonagem, chaveDaSubida, jaSubiuNaRodada, nivelDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
+import { ALVO_DO_DANO, type CombateDoPersonagem, type ParteDoBonus } from '../../lib/batalha/combate'
+import { acumuladoresDoPersonagem, chaveDaSubida, comOBonusDoGasto, jaSubiuNaRodada, nivelDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
+import { bonusParaOGolpe } from '../../lib/batalha/bonusDoGolpe'
+import type { FatosDoGolpe } from '../../lib/batalha/valeEm'
 import type { AcumuladorDaFicha } from '../../lib/batalha/requisitos/modelo'
 import { contadorDoPersonagem } from '../../lib/batalha/contador'
 import { partesEmOrdem } from '../../lib/batalha/mecanicasAMao'
@@ -165,6 +167,25 @@ export function perguntasDosRequisitos(requisitos: unknown, para: 'usar' | 'evol
   const avaliacao = avaliarDoCartao(lerRequisitos(requisitos), para, ctx, doReq === undefined ? {} : { respostas: doReq })
   if (avaliacao === null || avaliacao.veredito === 'falta') return []
   return avaliacao.perguntasNaHora
+}
+
+/**
+ * L4 (ACU 1, nº 9b): o dano do acumulador "pelo que gastou" (a Carga Magnética: +10 por Carga gasta) que o golpe soma,
+ * pela resposta de "Quanto gastar de …?" (sem resposta, o teto): os gastos da mesma avaliação do portão do host e a mesma
+ * conta (`comOBonusDoGasto`), só com as partes que valem neste golpe (o "Vale em"). `undefined` = o cartão não soma nada assim.
+ */
+export function leitorDoDanoDoGasto(requisitos: unknown, ctx: ContextoDosRequisitos | undefined, personagem: Pick<Personagem, 'abas'>, golpe: FatosDoGolpe): ((respostas: RespostasDoPedido) => readonly ParteDoBonus[]) | undefined {
+  if (requisitos === undefined || ctx === undefined) return undefined
+  const lidos = lerRequisitos(requisitos)
+  const partes = (respostas: RespostasDoPedido): readonly ParteDoBonus[] => {
+    const doReq = respostasDosRequisitos(respostas)
+    const avaliacao = avaliarDoCartao(lidos, 'usar', ctx, doReq === undefined ? {} : { respostas: doReq })
+    if (avaliacao === null || avaliacao.veredito === 'falta') return []
+    const gastos = avaliacao.gastos.flatMap((gasto) => (gasto.recurso === 'acumulador' ? [{ acumulador: gasto.acumulador, n: gasto.n }] : []))
+    // Sem parte de dano (nada gasto "pelo que gastou", ou o "Vale em" não pega este golpe), o bônus não tem a chave do dano.
+    return bonusParaOGolpe(comOBonusDoGasto(undefined, personagem, gastos), golpe)?.[ALVO_DO_DANO] ?? []
+  }
+  return partes({}).length === 0 ? undefined : partes
 }
 
 /** O leitor das perguntas que a mira e o Evoluir chamam; `undefined` = o cartão não pergunta nada. */

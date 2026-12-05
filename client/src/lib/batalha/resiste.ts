@@ -1,7 +1,7 @@
 import type { VantagemDoDado } from './combate'
 import type { ContraDaDisputa, QuemRola } from './disputa'
 import type { CategoriaDoTeste } from './mecanica/pecas'
-import type { ResisteAMao } from './mecanicasAMao'
+import type { MecanicaAMao, ResisteAMao } from './mecanicasAMao'
 import type { QuemUsaNoContexto } from './requisitos/contexto'
 import { enquantoVale } from './requisitos/soSe'
 
@@ -72,4 +72,18 @@ export function disputaComAResistencia<T extends { testa: 'quemUsa' | 'alvo'; ro
 /** "resiste com vantagem (Âncora Magnética)" ou "imune (Âncora Magnética): passou sem rolar". */
 export function textoDaResistencia(resistencia: ResistenciaNoTeste): string {
   return resistencia.como === 'imune' ? `imune (${resistencia.nome}): passou sem rolar` : `resiste com vantagem (${resistencia.nome})`
+}
+
+/**
+ * L4 (ACU 2, nº 9b): as categorias que o golpe testa no alvo (o teste da técnica, o do Mover e o do selo), para a mira
+ * dizer "Âncora Magnética: vantagem" no alvo que tem a Resiste valendo. Nenhuma = o golpe não testa nada com categoria.
+ */
+export function categoriasQueOGolpeTesta(mecanica: Pick<MecanicaAMao, 'disputa' | 'mover' | 'selo' | 'selosAMais'>): CategoriaDoTeste[] {
+  const achadas = [mecanica.disputa?.categoria, mecanica.mover?.teste?.contra, mecanica.selo?.pega?.contra, ...(mecanica.selosAMais ?? []).map((selo) => selo.pega?.contra)]
+  return [...new Set(achadas.filter((categoria): categoria is CategoriaDoTeste => categoria !== undefined))]
+}
+
+/** L4 (ACU 2): a nota da mira no alvo: "Âncora Magnética: vantagem" ou "Âncora Magnética: imune". */
+export function notaDaResistenciaNaMira(resistencia: ResistenciaNoTeste): string {
+  return `${resistencia.nome}: ${resistencia.como === 'imune' ? 'imune' : 'vantagem'}`
 }

@@ -13,6 +13,7 @@ import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante } from '..
 import { selosDoToken } from '../../lib/batalha/selos'
 import { motivoDaProvocacao, provocacaoDe } from '../../lib/batalha/condicoes'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
+import { resistenciasDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -95,6 +96,12 @@ function vidaDoInvocado(mesa: MesaDoMestre, invocado: InvocadoNaBatalha): { atua
   return vida === undefined ? null : { atual: vida.atual, maximo: vida.maximo }
 }
 
+/** L4 (ACU 2, nº 9b): a Resiste da ficha que vale agora, com o combate, os selos e a ordem da cena (o mestre vê a ficha). */
+function resistenciasNaOrdem(mesa: MesaDoMestre, personagem: Personagem, tokenId: string): DadosDoAlvo['resistencias'] {
+  const turnos = mesa.cena?.turnos
+  return resistenciasDaFicha(personagem, turnos?.combate?.[personagem.id], mesa.sistema, nomesDosSelos(turnos?.selos, tokenId), turnos)
+}
+
 /** Os alvos da mira do mestre: uma por ficha na ordem, do ponto de vista de quem age. A carta do bando vira os invocados dela. */
 export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[], quemAge: CartaDaOrdem): AlvoNaMira[] {
   const caidos = tokensCaidos(cartas, mesa.personagens, mesa.sistema)
@@ -155,6 +162,8 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
         selos: selosDoToken(mesa.cena?.turnos.selos, carta.tokenId),
         // Kit magnético (lacuna 4): o mestre vê a ficha, então as etiquetas dela (o "só em quem é Metálico").
         ...(personagem === undefined ? {} : { etiquetas: etiquetasDaFicha(personagem) }),
+        // L4 (ACU 2, nº 9b): a Resiste que vale agora na ficha (a Âncora com Carga 1 ou mais), para a nota da mira.
+        ...(personagem === undefined ? {} : { resistencias: resistenciasNaOrdem(mesa, personagem, carta.tokenId) }),
         ...provocadoEm(carta.tokenId, carta.personagemId),
       }),
     )

@@ -32,7 +32,9 @@ import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerDano, t
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
 import { alvoTemOPedido, balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta, type AreaAMao, formulaDaCura, ladoVale, type LimpezaAMao } from '../../lib/batalha/mecanicasAMao'
-import type { MoverDoGolpe } from '../../lib/batalha/combate'
+import type { MoverDoGolpe, ParteDoBonus } from '../../lib/batalha/combate'
+import type { CategoriaDoTeste } from '../../lib/batalha/mecanica/pecas'
+import { categoriasQueOGolpeTesta, notaDaResistenciaNaMira, type ResistenciaNoTeste } from '../../lib/batalha/resiste'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
 import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
@@ -50,7 +52,7 @@ import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/pergun
 import { perguntasDasSubidas } from '../../lib/batalha/acumuladorNaBatalha'
 import type { Referencia } from '../../lib/batalha/requisitos/modelo'
 import { motivoDosRequisitosNoMenu } from '../../lib/batalha/requisitos/portao'
-import { leitorDasPerguntas, somasDaTecnica, tiposDoGolpe, type SomaNaTira, type TipoNaTira } from './requisitosNoMenu'
+import { leitorDasPerguntas, leitorDoDanoDoGasto, somasDaTecnica, tiposDoGolpe, type SomaNaTira, type TipoNaTira } from './requisitosNoMenu'
 import { alvoPadraoEmSi, reacaoDoTipo, rotuloDoTipo, seloSugeridoDaTecnica, type ReacaoDoTipo } from '../../lib/batalha/tiposDaHabilidade'
 import {
   CAMPO_DA_ACAO,
@@ -273,6 +275,13 @@ export interface GolpeNaTela {
   /** REQUISITOS G: as perguntas dos requisitos na hora de usar (a caixa "Cumpriu?", o "Um destes"), relidas com as respostas. Ausente = não pergunta. */
   perguntasDosRequisitos?: (respostas: RespostasDoPedido) => readonly PerguntaNaHora[]
   /**
+   * L4 (ACU 1, nº 9b): o dano do acumulador "pelo que gastou" com as respostas dos requisitos ("Quanto gastar de Carga
+   * Magnética?"; sem resposta, o teto), que a mira soma na base de cada alvo como o host. Ausente = a técnica não soma nada assim.
+   */
+  danoDoGasto?: (respostas: RespostasDoPedido) => readonly ParteDoBonus[]
+  /** L4 (ACU 2, nº 9b): as categorias que o golpe testa no alvo (o Mover: deslocamento), para a nota da Resiste. Ausente = nenhuma. */
+  categoriasDoTeste?: readonly CategoriaDoTeste[]
+  /**
    * Kit magnético (E3): o Mover do golpe com as respostas de agora (a Polaridade troca puxa por empurra), para a prévia
    * por alvo na mira; o mesmo `moverDoGolpe` do host. `undefined` = não move com essas respostas. Ausente = a técnica não move.
    */
@@ -436,6 +445,8 @@ export interface AlvoNaMira {
   provocado?: string
   /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo (com os itens equipados). Ausente = quem olha não vê a ficha. */
   etiquetas?: readonly string[]
+  /** L4 (ACU 2, nº 9b): a Resiste que vale agora no alvo, por categoria (a Âncora com Carga 1 ou mais). Ausente = quem olha não vê a ficha. */
+  resistencias?: Partial<Record<CategoriaDoTeste, ResistenciaNoTeste>>
   /** A miniatura: a imagem da forma, a foto do token ou o retrato (referência ou embutida, como na faixa); ausente = as iniciais. */
   imagem?: string | null
   /** A cor da equipe, no anel da miniatura; ausente = o anel neutro. */
@@ -518,6 +529,8 @@ export interface DadosDoAlvo {
   etiquetas?: readonly string[]
   /** L6 (PRO): o motivo do Provocar de quem age, quando este alvo não é quem provocou. */
   provocado?: string
+  /** L4 (ACU 2): a Resiste que vale agora no alvo (`resistenciasDaFicha`). Ausente = não sei. */
+  resistencias?: Partial<Record<CategoriaDoTeste, ResistenciaNoTeste>>
 }
 
 /**
@@ -538,7 +551,23 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
   if (dados.provocado !== undefined) alvo.provocado = dados.provocado
+  if (dados.resistencias !== undefined && Object.keys(dados.resistencias).length > 0) alvo.resistencias = dados.resistencias
   return alvo
+}
+
+/**
+ * L4 (ACU 2, nº 9b): a nota da Resiste do alvo na mira ("Âncora Magnética: vantagem"), quando o golpe testa uma categoria
+ * em que ela vale agora (a imune vence a de vantagem, como no host). `null` = nada a dizer.
+ */
+export function resistenciaNoAlvoDaMira(golpe: Pick<GolpeNaTela, 'categoriasDoTeste'>, alvo: Pick<AlvoNaMira, 'resistencias'>): string | null {
+  const resistencias = alvo.resistencias
+  if (golpe.categoriasDoTeste === undefined || resistencias === undefined) return null
+  const valem = golpe.categoriasDoTeste.flatMap((categoria) => {
+    const resistencia = resistencias[categoria]
+    return resistencia === undefined ? [] : [resistencia]
+  })
+  const vence = valem.find((resistencia) => resistencia.como === 'imune') ?? valem[0]
+  return vence === undefined ? null : notaDaResistenciaNaMira(vence)
 }
 
 /** As duas cartas são da mesma equipe (o recorte só leva o nome e a cor; duas equipes com os dois iguais contam como uma). */
@@ -1152,6 +1181,9 @@ function golpeDaTecnica(
   const selo = seloDaMecanica(cartao, padrao) ?? (semSelo ? null : seloSugeridoDaTecnica(cartao, sistema))
   if (selo !== null) golpe.selo = selo
   const mecanica = mecanicaDoCartao(cartao)
+  // L4 (ACU 2, nº 9b): o que o golpe testa no alvo com categoria (o Mover do Punho de Massa: deslocamento), para a nota da Âncora.
+  const categorias = mecanica === null ? [] : categoriasQueOGolpeTesta(mecanica)
+  if (categorias.length > 0) golpe.categoriasDoTeste = categorias
   // Kit magnético (lacuna 4): o "só em quem tem o selo ou a etiqueta", para a mira dar o motivo no alvo sem os dois.
   if (mecanica?.soContraOSelo !== undefined) golpe.soContra = mecanica.soContraOSelo
   // Kit magnético (E3): a prévia do Mover na mira só quando a técnica move (pelo efeito ou por alguma resposta).
@@ -1262,6 +1294,9 @@ function golpeDaTecnica(
   const comMods = selo?.natureza === 'buff' || selo?.natureza === 'debuff' || (opcoes ?? []).some((opcao) => (opcao.selo?.mods?.length ?? 0) > 0)
   if (comMods) golpe.alvosDeMod = alvosDeMod(sistema)
   comOsRequisitosNaTira(golpe, cartao, tecnica.motivoDosRequisitos, requisitos)
+  // L4 (ACU 1, nº 9b): o +N por Carga gasta na prévia, pela resposta de "Quanto gastar…?" (a mesma conta do host).
+  const danoDoGasto = leitorDoDanoDoGasto(cartao.requisitos, requisitos, personagem, golpeDoBonus(tecnica.cartao, arma))
+  if (danoDoGasto !== undefined) golpe.danoDoGasto = danoDoGasto
   const tipos = tiposDoGolpe(cartao)
   if (tipos.length > 0) golpe.tiposDoGolpe = tipos
   const somas = somasDaTecnica(personagem, cartao)
@@ -1914,9 +1949,19 @@ export interface ExtraNaConta {
  * (`cumpre`, o mesmo componente do host com o retrato deste alvo). Sem `cumpre` (quem lê não sabe), só os de todo alvo:
  * o host confere de novo e o registro mostra o dano de verdade.
  */
-export function extrasNoAlvo(golpe: Pick<GolpeNaTela, 'multiplicadores' | 'multiplicadoresSoSe'>, tokenId: string, cumpre: ((soSe: SoSe, tokenId: string) => boolean) | undefined): ExtraNaConta[] {
+export function extrasNoAlvo(golpe: Pick<GolpeNaTela, 'multiplicadores' | 'multiplicadoresSoSe' | 'danoDoGasto'>, tokenId: string, cumpre: ((soSe: SoSe, tokenId: string) => boolean) | undefined, respostasDoGasto?: RespostasDoPedido): ExtraNaConta[] {
   const comSoSe = cumpre === undefined ? [] : (golpe.multiplicadoresSoSe ?? []).filter((extra) => extra.soSe !== undefined && cumpre(extra.soSe, tokenId))
-  return [...(golpe.multiplicadores ?? []), ...comSoSe]
+  return [...(golpe.multiplicadores ?? []), ...comSoSe, ...extrasDoGasto(golpe, respostasDoGasto)]
+}
+
+/**
+ * L4 (ACU 1, nº 9b): o "+N" do acumulador "pelo que gastou" ("+ 30 Carga Magnética: gastou 3"), somado na base antes de
+ * multiplicar, como o host. `respostas` = as dos requisitos na mira (sem resposta, o teto); ausente = não soma (o dano
+ * editado à mão já é o dano daquele alvo).
+ */
+function extrasDoGasto(golpe: Pick<GolpeNaTela, 'danoDoGasto'>, respostas: RespostasDoPedido | undefined): ExtraNaConta[] {
+  if (golpe.danoDoGasto === undefined || respostas === undefined) return []
+  return golpe.danoDoGasto(respostas).flatMap((parte) => (parte.delta > 0 ? [{ nome: parte.nome, vezes: 1, soma: parte.delta }] : []))
 }
 
 /**

@@ -50,6 +50,7 @@ import {
   contaDoGolpe,
   curaNoAlvoDaMira,
   danoForaDoLado,
+  resistenciaNoAlvoDaMira,
   extrasNoAlvo,
   formatarNumero,
   lerInteiro,
@@ -1118,8 +1119,11 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
             const marcado = marcadosSet.has(alvo.tokenId)
             const baseDoAlvo = marcado ? baseDe(alvo.tokenId) : null
             // L4 (SOS 3): o x2 do "só se" só no alvo que cumpre agora, e o "+N" na conta.
-            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo))
             const editado = editados[alvo.tokenId] !== undefined
+            // L4 (ACU 1, nº 9b): o +N por Carga gasta pela resposta de "Quanto gastar…?" (o dano editado à mão fica como está).
+            const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo, editado ? undefined : respostasDosRequisitos))
+            // L4 (ACU 2, nº 9b): a Resiste do alvo no teste do golpe ("Âncora Magnética: vantagem"), como o host a aplica.
+            const resistenciaAqui = resistenciaNoAlvoDaMira(golpe, alvo)
             // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.
             const danoFora = danoForaDoLado(golpe, alvo)
             const curaAqui = golpe.curaNaMira === undefined ? null : curaNoAlvoDaMira(golpe.curaNaMira, alvo, carga)
@@ -1220,6 +1224,11 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                     ) : (
                       `chega ${conta.conta}${direto}`
                     )}
+                  </span>
+                )}
+                {marcado && resistenciaAqui !== null && (
+                  <span className="bt-alvo__conta" data-resiste-no-alvo={alvo.tokenId}>
+                    {resistenciaAqui}
                   </span>
                 )}
                 {marcado && curaAqui !== null && (
