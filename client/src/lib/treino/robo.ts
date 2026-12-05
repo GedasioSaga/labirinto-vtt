@@ -214,6 +214,11 @@ export interface MapaDaVista {
   pegada(tokenId: string): PegadaNaGrade | null
   /** Outra ficha (de pé ou caída) está nesta casa; a de `menos` não conta. */
   ocupada(casa: Casa, menos: string): boolean
+  /**
+   * Bloco 18 (opção `contornar`): a `ocupada` do andar, em que a casa de quem caiu não tapa (o robô anda por ela e para
+   * nela, como o mestre arrastaria o corpo para o lado). Ausente = o andar lê a `ocupada`.
+   */
+  ocupadaNoAndar?(casa: Casa, menos: string): boolean
   alcance: MapaDoAlcance
   /** L7 (MUR): as paredes da Muralha agora (1 unidade por casa), para o andar dar a volta. Ausente = sem paredes. */
   readonly paredes?: readonly ParedeDoPasso[]
@@ -1168,7 +1173,8 @@ function golpesNoAlvo(vez: VezDoRobo, alvo: Lutador, sugestao: SugestaoDoNpc, cr
  */
 function barradoNoMenu(vez: VezDoRobo, cartao: TecnicaNoMenu['cartao']): boolean {
   if (cartao.requisitos === undefined) return false
-  const quemUsa = { ...retratoDoDono(vez.personagem, vez.sistema, vez.combate, nomesDosSelos(vez.turnos.selos, vez.carta.tokenId)), tokenId: vez.carta.tokenId }
+  // Bloco 18 (linhas 9 e 9b (e)): o retrato com a ordem (as ligadas), como o do motor.
+  const quemUsa = { ...retratoDoDono(vez.personagem, vez.sistema, vez.combate, nomesDosSelos(vez.turnos.selos, vez.carta.tokenId), vez.turnos), tokenId: vez.carta.tokenId }
   return motivoDosRequisitosNoMenu(cartao.requisitos, 'usar', { quemUsa }) !== null
 }
 
@@ -1882,7 +1888,8 @@ function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta: Carta
   const combate = turnos.combate?.[personagem.id]
   const acoes = acoesDe(personagem)
   // L4 (SOS 1): o Muda atributo das passivas com "Enquanto" que valem agora entra na conta, como na tela do mestre.
-  const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, combate, nomesDosSelos(turnos.selos, carta.tokenId)) ?? {}
+  // Bloco 18 (linhas 9 e 9b (e)): com a ordem, como o motor (`bonusDeQuemAge`): o "Enquanto a técnica X ligada" liga.
+  const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, combate, nomesDosSelos(turnos.selos, carta.tokenId), turnos) ?? {}
   const armas = armasUtilizaveis(personagem, combate)
   const armasDoMenu: readonly (ArmaDaFicha | null)[] = armas.length > 0 ? armas : [null]
   const doMenu = (arma: ArmaDaFicha | null): TecnicaDoRobo[] => {
@@ -2418,7 +2425,7 @@ function andarDaVez(vez: VezDoRobo & { acoes: AcoesDaVez }, alvo: Lutador, emOrd
   if (restante <= 0 || de === null) return null
   const fichas = fichasDaVez(vez, mapa)
   const golpes = emOrdemDeQualquerCasa.map((golpe) => (quemUsa: PegadaNaGrade) => alcancaDe(mapa, golpe, quemUsa, fichas))
-  const grade = { de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa: Casa) => mapa.ocupada(casa, carta.tokenId), ...paredesDa(mapa) }
+  const grade = { de, restante, colunas: mapa.alcance.colunas, linhas: mapa.alcance.linhas, ocupada: (casa: Casa) => (mapa.ocupadaNoAndar === undefined ? mapa.ocupada(casa, carta.tokenId) : mapa.ocupadaNoAndar(casa, carta.tokenId)), ...paredesDa(mapa), contornar: vez.opcoes.contornar }
   // B7c (b2): quem pôs a Guarda fica a até N casas de cada colega guardado; longe dele, volta antes de tudo.
   const guardados = guardadosDaVez(vez, mapa)
   const perto = (pegada: PegadaNaGrade): boolean => guardados.every((guardado) => distanciaEntreFichas(pegada, guardado.ficha) <= guardado.casas)

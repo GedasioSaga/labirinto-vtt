@@ -164,6 +164,11 @@ export const COBERTURA_DOS_REQUISITOS_DO_SO_SE = {
  * de agora do dono (`retratoDoDono`); o robô não decide nada novo (bate como antes, e o número muda sozinho quando a vida
  * cruza o limiar). O Muda atributo na passiva também é motor (soma no dono, sem selo). O caso do robô:
  * lib/treino/roboDoEnquanto.test.ts (o Limiar Sangrento do Brakka, 20 lutas).
+ * Bloco 18 (linhas 9 e 9b (e) do laboratório): o retrato do robô (`barradoNoMenu`) e o bônus com que ele escolhe o golpe
+ * (`lerACarta`, robo.ts) levam a ordem da batalha, como o `retratoDoDono` do motor: o "Enquanto a técnica X estiver ligada"
+ * liga na conta dele também (antes ficava "não sei" e ele escolhia pelo dano sem a passiva). O duelo do site
+ * (`tecnicaRecalculada`, duelo.ts) soma o mesmo bônus no dano da técnica antiga. Casos: roboDoEnquanto.test.ts (a Força da
+ * Fúria: com a Fúria ligada ele bate com o Golpe da Força, 105) e duelo.enquanto.test.ts (105 e 85).
  */
 export const COBERTURA_DO_ENQUANTO_DA_PASSIVA = {
   raca: MOTOR,

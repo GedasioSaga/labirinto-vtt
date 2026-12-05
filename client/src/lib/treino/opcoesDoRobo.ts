@@ -100,6 +100,15 @@ export interface OpcoesDoRobo {
    */
   readonly pisaNaArmadilha: boolean
   /**
+   * Bloco 18 ("Para o bloco 18: o robô parado no mapa", do balanceador): DÁ A VOLTA. Com o mapa, o robô anda para a casa
+   * que fica mais perto do alvo na conta do xadrez; quando nenhuma fica (as do meio ocupadas, a ficha caída inclusive, que
+   * segue na casa dela como na Arena), ele passava a vez parado, e a luta empatava no teto (o Bastião contra 6 Presas
+   * fracas: 10 de 10 lutas no teto de 30 rodadas). Ligada: anda pela distância a pé, dando a volta nas casas ocupadas
+   * (`destinoDoAndar` em movimentoDoRobo.ts). Desligada: fica, como antes. Só no balanceador; o site, o duelo, a luta v4 e
+   * as 100 lutas da Arena seguem sem (e sem mapa).
+   */
+  readonly contornar: boolean
+  /**
    * B10f (a) do balanceador, opção desde a R1 do bloco 15 (04/12/2026; regra do dono: o hash antigo do guarda não muda): o
    * ESCUDO ACIMA DO MÁXIMO. Ligada, a Esperta lê o Escudo como o motor o guarda (`escudoDeAgora` em roboEsperto.ts): o
    * número da ficha sem o teto do máximo, porque a Barreira do motor soma sem teto (`curaDoRecurso.ts`) e o dano gasta o
@@ -140,7 +149,7 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, contornar: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -172,6 +181,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   mapa: true,
   // B10i (bloco 17): a armadilha à vista deixa de ser parede contra o robô, só aqui.
   pisaNaArmadilha: true,
+  // Bloco 18: o robô que não acha casa mais perto dá a volta nas ocupadas (o robô parado no mapa), só aqui.
+  contornar: true,
   // B9 (01/12): a Esperta é o padrão da tela (PLANO §3.1); o site, o duelo, a luta v4 e as 100 lutas da Arena seguem Simples.
   estrategia: 'esperta',
 }
@@ -211,6 +222,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'mapa', rotulo: 'Mapa', frase: 'anda até o alvo, só golpeia no alcance, mira a área nos inimigos juntos; a aura, a zona e o empurrão valem' },
   // B10i (bloco 17): o "Ficou da B10-robô" (b).
   { chave: 'pisaNaArmadilha', rotulo: 'Pisa na armadilha à vista', frase: 'com o mapa, pisa na armadilha que vê quando nenhum golpe sai sem pisar e o disparo não o derruba' },
+  // Bloco 18: o robô parado no mapa ("Para o bloco 18" do balanceador).
+  { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
   { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },
 ]

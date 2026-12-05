@@ -254,6 +254,18 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     return null
   }
 
+  /**
+   * Bloco 18 (opção `contornar`): o token caído (a vida a 0 ou menos), que no andar do robô não tapa a casa. A ficha sem
+   * vida no sistema nunca cai (como `tokensCaidos`).
+   */
+  const vidaDaMesa = recursoDeVida(mesa.sistema())
+  const caiuNaMesa = (tokenId: string): boolean => {
+    const personagemId = mesa.tokens().find((token) => token.id === tokenId)?.characterId
+    const personagem = personagemId === undefined ? undefined : mesa.personagens().find((candidato) => candidato.id === personagemId)
+    const vida = personagem === undefined || vidaDaMesa === null ? null : vidaDoPersonagem(personagem, vidaDaMesa)
+    return vida !== null && vida.atual <= 0
+  }
+
   /** B7 (opção `mapa`): a casa de cada ficha pela mesa de agora, como o robô a lê. `null` = a luta sem mapa. */
   const mapaDaVista: MapaDaVista | null = !opcoes.mapa || mesa.andar === undefined
     ? null
@@ -266,6 +278,8 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
         // parede para o alcance dele (o mesmo mapa do host, `mapaComAMuralha`).
         // L8 (ARM): e a casa da armadilha que ele vê e que o pega (o robô não para nela; a escondida dos outros, ele pisa).
         ocupada: (casa, menos) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row) || muralhaAgora().some((parede) => parede.col === casa.col && parede.row === casa.row) || armadilhasQueEvita(menos).has(`${casa.col},${casa.row}`),
+        // Bloco 18 (opção `contornar`): no andar, a casa de quem caiu não tapa (o resto da `ocupada` vale igual).
+        ...(opcoes.contornar ? { ocupadaNoAndar: (casa: Casa, menos: string) => mesa.tokens().some((token) => token.id !== menos && token.col === casa.col && token.row === casa.row && !caiuNaMesa(token.id)) || muralhaAgora().some((parede) => parede.col === casa.col && parede.row === casa.row) || armadilhasQueEvita(menos).has(`${casa.col},${casa.row}`) } : {}),
         get alcance() {
           // Refeito só quando as zonas mudam: o robô lê o alcance muitas vezes por vez (o portão de tempo da B7).
           const zonas = loja.getState().cenas[CENA_DO_TREINO]?.turnos.zonas
@@ -315,8 +329,10 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   const andarNaMesa = (andar: AndarDoRobo, contraDe?: string): PassoDaLuta | null => {
     if (mapaDaVista === null || mesa.andar === undefined) return null
     const { colunas, linhas } = mesa.grade()
-    const feito = caminhoDoAndar(andar.de, andar.para, colunas, linhas, (casa) => mapaDaVista.ocupada(casa, andar.tokenId), mapaDaVista.paredes)
-    if (feito === null || !mesa.andar(andar.tokenId, feito.para)) return null
+    const { ocupadaNoAndar } = mapaDaVista
+    const ocupada = (casa: Casa): boolean => (ocupadaNoAndar === undefined ? mapaDaVista.ocupada(casa, andar.tokenId) : ocupadaNoAndar(casa, andar.tokenId))
+    const feito = caminhoDoAndar(andar.de, andar.para, colunas, linhas, ocupada, mapaDaVista.paredes)
+    if (feito === null || !mesa.andar(andar.tokenId, feito.para, true, ocupadaNoAndar === undefined ? undefined : caiuNaMesa)) return null
     const arrastados = arrastarJunto(andar.tokenId, andar.de, feito.para)
     loja.getState().somarCaminho(CENA_DO_TREINO, andar.tokenId, feito.blocos, feito.caminho)
     return {

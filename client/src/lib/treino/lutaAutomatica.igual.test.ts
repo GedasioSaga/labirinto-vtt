@@ -48,7 +48,14 @@ const TETO_DO_TESTE_MS = 600_000
  * `COM_O_MAPA` e `SEM_O_MAPA` dizem `estrategia: 'simples'` e NÃO mudam (nenhum foi regravado por isto). A Esperta tem o
  * hash dela, `personas6x6Esperta` (as personas sem mapa, com a Esperta), gravado na B9.
  */
-const SIMPLES: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, estrategia: 'simples' }
+/**
+ * Bloco 18 (05/12/2026, o robô parado no mapa): a opção `contornar` ("Dá a volta") ligou no `OPCOES_DO_BALANCEADOR` e muda
+ * o andar das lutas com mapa (o `personas6x6Mapa` e o `personas6x6EspertaMapa` mudavam: as personas também se cercam de
+ * caídos). Regra do dono: o hash antigo não muda; as constantes daqui dizem `contornar: false` (o andar de antes). Nenhum
+ * hash foi regravado por isto.
+ */
+const ANDAR_DE_ANTES: Pick<OpcoesDoRobo, 'contornar'> = { contornar: false }
+const SIMPLES: OpcoesDoRobo = { ...OPCOES_DO_BALANCEADOR, ...ANDAR_DE_ANTES, estrategia: 'simples' }
 /** B7b: o robô do balanceador com o mapa ligado. */
 const COM_O_MAPA = { ...SIMPLES, mapa: true }
 /**
@@ -58,9 +65,9 @@ const COM_O_MAPA = { ...SIMPLES, mapa: true }
  */
 const SEM_O_MAPA = { ...SIMPLES, mapa: false }
 /** B9: a Esperta sem o mapa (o padrão da tela, menos o mapa: o caso mede a escolha, como o `personas6x6`). */
-const ESPERTA_SEM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: false }
+const ESPERTA_SEM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, ...ANDAR_DE_ANTES, mapa: false }
 /** B10c: o padrão da tela inteiro, a Esperta com o mapa (o `COM_O_MAPA` é a Simples desde a B9). */
-const ESPERTA_COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, mapa: true }
+const ESPERTA_COM_O_MAPA = { ...OPCOES_DO_BALANCEADOR, ...ANDAR_DE_ANTES, mapa: true }
 
 /** Os hashes gravados na main antes da B1 (5988dd7c0, 30/11/2026). */
 const GRAVADO = {

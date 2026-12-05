@@ -190,8 +190,9 @@ export interface MesaDaLuta<L extends LadoDaLuta = LadoDaLuta> extends MesaDaBat
    * B7 do balanceador (a opção `mapa`): põe o token na casa (o andar do robô), FORA do registro da batalha (quem anda soma
    * o caminho na store). `false` = token que não está na mesa, casa fora da grade ou ocupada. Ausente = a mesa sem mapa.
    * B7b: quem anda vira para onde andou (`frenteDoPasso`); `virar` `false` = levado sem virar (o agarrado arrastado).
+   * Bloco 18: `pisavel` = o ocupante que não tapa a casa (a opção `contornar`: quem caiu); ausente = todo ocupante tapa.
    */
-  andar?(tokenId: string, para: CasaDoTreino, virar?: boolean): boolean
+  andar?(tokenId: string, para: CasaDoTreino, virar?: boolean, pisavel?: (ocupanteId: string) => boolean): boolean
 }
 
 /** B7: o mapa do alcance da luta de teste: a grade real, sem paredes (1 unidade = 1 casa, como `pontoDaCasaDoTreino`). */
@@ -580,9 +581,11 @@ export function criarMesaEmMemoria<L extends LadoDaLuta>(
           porEm(tokenId, de)
           return true
         },
-        andar: (tokenId, para, virar = true) => {
+        andar: (tokenId, para, virar = true, pisavel) => {
           const token = tokens.find((candidato) => candidato.id === tokenId)
-          if (!naGrade(para) || ocupante(para, tokenId) !== undefined || token === undefined) return false
+          // Bloco 18 (opção `contornar` do robô): `pisavel` = o ocupante que não tapa a casa (quem caiu); todos os da casa precisam ser.
+          const tapada = pisavel === undefined ? ocupante(para, tokenId) !== undefined : tokens.some((outro) => outro.id !== tokenId && outro.col === para.col && outro.row === para.row && !pisavel(outro.id))
+          if (!naGrade(para) || tapada || token === undefined) return false
           const frente = virar ? frenteDoPasso(token, para) : null
           if (frente !== null) frentes.set(tokenId, frente)
           porEm(tokenId, para)

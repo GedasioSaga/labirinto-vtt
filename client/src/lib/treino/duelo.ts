@@ -16,10 +16,12 @@ import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca, pedidoDaPassiv
 import { chavesDoDono, ligadasDoDono, mecanicaDoCartao, motivoDasRespostasDoGolpe, reacaoAMaoDe, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
 import { saidasDaTecnica } from '../batalha/reacaoComTecnica'
 import { passoEmBatalha } from '../batalha/movimentoEmBatalha'
+import { comOBonusDasPassivas } from '../batalha/passivaEnquanto'
 import { motivoDaPassiva } from '../batalha/passivas'
 import type { VezEsperada } from '../batalha/ponte'
 import type { RegrasDaBatalha } from '../batalha/regrasDoCampo'
 import { registroParaJogador, type LinhaParaJogador } from '../batalha/registro'
+import { nomesDosSelos } from '../batalha/requisitos/montar'
 import { bonusDaBatalha, bonusDaReacao, seloPedidoValido } from '../batalha/selos'
 import { modoDaReacao, seloDaReacao } from '../batalha/tiposDaHabilidade'
 import { acaoDaForma, formaDaFicha } from '../batalha/transformacao'
@@ -461,7 +463,9 @@ function tecnicaRecalculada(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }
   if (pedido.variante !== undefined) semNumero.variante = pedido.variante
   if (respostas !== undefined) semNumero.respostas = respostas
   const arma = pedido.armaId === null ? null : (armasDe(personagem).find((candidata) => candidata.id === pedido.armaId) ?? null)
-  const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
+  // Bloco 18 (linhas 9 e 9b (e) do laboratório): o Muda atributo das passivas com o "Enquanto" que vale agora, com a ordem
+  // (o "Enquanto a técnica X ligada"), como o motor (`bonusDeQuemAge`): o dano da técnica antiga sai daqui.
+  const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, turnos.combate?.[personagem.id], nomesDosSelos(turnos.selos, carta.tokenId), turnos)
   const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: cena.regras })
   const tecnica = tecnicasNoMenu(personagem, sistema, turnos.combate?.[personagem.id], acoes, arma, bonus).find((candidata) => candidata.cartao.id === pedido.cartaoId)
   if (tecnica === undefined) return { ok: true, pedido: semNumero }

@@ -126,6 +126,49 @@ export interface PedidoDoAndar {
   permitida?: (casa: Casa) => boolean
   /** L7 (MUR): as paredes da Muralha (1 unidade por casa): só vale a casa que o andar alcança, dando a volta, no `restante`. Ausente = sem paredes. */
   paredes?: readonly ParedeDoPasso[]
+  /**
+   * Bloco 18 (a opção `contornar`): nenhuma casa do limite fica mais perto do alvo na conta do xadrez (as do meio
+   * ocupadas, a ficha caída inclusive): anda pela distância a pé, dando a volta (`passosAteOAlvo`). Ausente = fica.
+   */
+  contornar?: boolean
+}
+
+/** As 8 vizinhas de uma casa (as do xadrez: a diagonal custa 1, como `distanciaEmCasas`). */
+const VIZINHAS: readonly Casa[] = [
+  { col: -1, row: -1 },
+  { col: 0, row: -1 },
+  { col: 1, row: -1 },
+  { col: -1, row: 0 },
+  { col: 1, row: 0 },
+  { col: -1, row: 1 },
+  { col: 0, row: 1 },
+  { col: 1, row: 1 },
+]
+
+/**
+ * Bloco 18 (o robô parado no mapa, "Para o bloco 18" do plano do balanceador): quantos passos a pé de cada casa até o
+ * alvo, dando a volta nas casas ocupadas (a ficha caída segue na casa dela, como na Arena: `casaOcupadaNaArena`). A
+ * conta do xadrez não vê quem está no meio: a Presa de 1 casa por vez, com caídos entre ela e o Bastião, não achava casa
+ * "mais perto" e passava a vez até o teto. Busca em largura a partir do alvo, 8 vizinhas, a casa ocupada não passa (a
+ * Muralha já é ocupada na `ocupada` do robô). `Infinity` = não chega.
+ */
+function passosAteOAlvo(alvo: Casa, colunas: number, linhas: number, ocupada: (casa: Casa) => boolean): (casa: Casa) => number {
+  const chave = (casa: Casa): number => casa.row * colunas + casa.col
+  const passos = new Map<number, number>([[chave(alvo), 0]])
+  const fila: Casa[] = [alvo]
+  for (let i = 0; i < fila.length; i += 1) {
+    const casa = fila[i]
+    if (casa === undefined) break
+    const daqui = (passos.get(chave(casa)) ?? 0) + 1
+    for (const passo of VIZINHAS) {
+      const vizinha = { col: casa.col + passo.col, row: casa.row + passo.row }
+      if (vizinha.col < 0 || vizinha.row < 0 || vizinha.col >= colunas || vizinha.row >= linhas) continue
+      if (passos.has(chave(vizinha)) || ocupada(vizinha)) continue
+      passos.set(chave(vizinha), daqui)
+      fila.push(vizinha)
+    }
+  }
+  return (casa) => passos.get(chave(casa)) ?? Number.POSITIVE_INFINITY
 }
 
 /** As casas livres a até `restante` da casa `de` (sem ela, e só as `permitida`), da mais perto à mais longe; empate linha a linha. */
@@ -167,6 +210,17 @@ export function destinoDoAndar(pedido: PedidoDoAndar): Casa | null {
     const distancia = distanciaEmCasas(casa, alvo)
     if (distancia < perto) {
       perto = distancia
+      melhor = casa
+    }
+  }
+  if (melhor !== null || pedido.contornar !== true) return melhor
+  // Bloco 18: nada fica mais perto no xadrez; a pé, dando a volta, a casa do limite com menos passos até o alvo.
+  const passos = passosAteOAlvo(alvo, pedido.colunas, pedido.linhas, pedido.ocupada)
+  let menos = passos(pedido.de)
+  for (const casa of casas) {
+    const n = passos(casa)
+    if (n < menos) {
+      menos = n
       melhor = casa
     }
   }
