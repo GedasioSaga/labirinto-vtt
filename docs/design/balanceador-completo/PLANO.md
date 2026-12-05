@@ -1316,7 +1316,8 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
   `cemLutas.desempenho` (agora com o `spLivreDaVaga`, que lê a carta fora da vez a cada golpe forte com técnica de SP); a da
   B8 (o Achar escalando os companions do alvo, abaixo). Novo, visto nesta etapa: o dano por técnica não conta a condição que
   sangra nas vezes seguintes (o Queimando da técnica soma no `danoCausado`, não no `danoPorUso` dela); se o dono quiser, a
-  condição guarda o cartão que a pôs e o dano dela vai para a técnica (dono `programador-frontend`, B10).
+  condição guarda o cartão que a pôs e o dano dela vai para a técnica (dono `programador-frontend`, B10). **FEITO na B10i
+  (`fd9da4c9e`, a linha 17 da fila do laboratório): o contador anota quem pôs o selo; ver a B10i abaixo.**
 - **Medida para o (k), vista na L9 do laboratório (01/12/2026; fonte: `docs/design/laboratorio-de-mecanicas/PLANO.md` §6
   L9, "Ficou da L9" (g)):** o `cemLutas.desempenho.test.ts` "B7 (3)" ESTOUROU o tempo do caso (`TETO_MS * 8` = 120 s) nesta
   máquina, com a CPU a 40-43% (o Playwright da trilha LAB rodando): personas na Esperta 56331 ms sem mapa / 60412 ms com
@@ -1373,7 +1374,9 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 
 ### B10. Fechamento
 
-Estado em 03/12 (B10f): FEITA EM PARTE. Feitos: B10 (a) a (c) da B8 (B10c), L8c (d), L9 (a) a (f), L10 (e), o guarda das
+**Estado no bloco 17 (05/12, B10i): FEITA no que cabe no repo** (`fd9da4c9e`, `ce834a495`; a B10i abaixo). Fica fora do repo
+só a publicação ("Fica para a publicação" (1): o verificador, o app e o Worker publicados juntos), que é a linha 20e da
+fila do laboratório, dono `automacao-devops` quando o dono pedir a versão. Estado em 03/12 (B10f): FEITA EM PARTE. Feitos: B10 (a) a (c) da B8 (B10c), L8c (d), L9 (a) a (f), L10 (e), o guarda das
 personas com o mapa e dos caminhos (3x3 e 3x3b); na B10f, o "Ficou da B10e" (a), (b) e (c). O que falta tem dono e linha
 em "Ficou da B10f" (etapa B10g, linha 20c da fila do laboratório) e em "Fica para a publicação".
 
@@ -1399,7 +1402,9 @@ em "Ficou da B10f" (etapa B10g, linha 20c da fila do laboratório) e em "Fica pa
   a luz, o alcance), hoje fora de `coberturasDaTecnica`; (2) conferir com print, passando o mouse no 1º e no último
   turno do gráfico "Quanto dura" a 1280 com o Assistente aberto, que a dica fica inteira (a B4 mudou o ponto de apoio
   dela, `ResultadoDoBalanco.tsx`, mas a jornada só de cliques não passa o mouse); (3) na mesma largura, a frase da
-  meta quebra "% das lutas." numa linha sozinha (`.bl-meta__frase`, de antes da B4): avaliar se incomoda.
+  meta quebra "% das lutas." numa linha sozinha (`.bl-meta__frase`, de antes da B4): avaliar se incomoda. **As três FECHADAS: (1) na B10 (`b2c35dfb5`:
+  `coberturasDaCondicao` e `DA_MESA_QUE_PESA` em `inventarioDaLuta.ts`); (2) na B10i (`ce834a495`): o print achou a dica do
+  último turno com uma palavra por linha, consertada; (3) na B10-robô (`.bl-meta__junto`), vista no print `B10i-01`.**
 - **Do laboratório (L8a SAL, 01/12, "Ficou da L8a" (c); dono `programador-frontend`):** o 2º golpe que salta já roda no
   motor com o mapa (`COBERTURA_DO_SALTO`, caso `roboDoMapa.test.ts` (12)), mas o robô escolhe o 1º alvo como sempre: não
   conta o que os saltos rendem (o inimigo com outros colados vale mais). Na Esperta, somar ao valor do alvo o dano dos
@@ -1861,8 +1866,59 @@ ms com mapa).
   - **(d) o resto:** "Ficou da B10-robô" (a) os prints (o "Quanto dura" a 1280 com o Assistente e a frase da meta; também a
     sobra da B4 (2)), (b) a armadilha à vista como parede contra o robô, (c) a Muralha "num ponto", (e) a troca e o Resgate
     sem medir a casa de chegada; e a condição que sangra contada na técnica que a pôs. Não começados.
+    **FEITOS no bloco 17, na B10i (abaixo): a 20c, a 20a, a 17 e a B10 fecham com ela.**
 - tsc: ver a linha da fila 20c (rodado só se a RAM deixou, regra da máquina). **Rodado na E1 (04/12), abaixo: os três
   projetos com exit 0, depois do conserto de tipo do `roboDoPreparo.b10h.test.ts`.**
+
+#### B10i, o resto do (d) da 20c e a linha 17: FEITA (04-05/12, bloco 17; não publicada, sem build nem deploy; `fd9da4c9e`, `ce834a495`)
+
+O "Ficou da B10-robô" (a), (b), (c) e (e), as sobras (2) e (3) da B4 e o novo da B9b (a condição que sangra contada na
+técnica que a pôs, a linha 17 da fila do laboratório). Cada um com caso visto vermelho e linha na cobertura; o guarda sem
+hash mudado. Os casos de robô: `lib/treino/roboDoTerreno.b10i.test.ts` (1) a (4). Decisão 23.
+
+- **(b) a armadilha à vista (`fd9da4c9e`).** Opção nova `pisaNaArmadilha` ("Pisa na armadilha à vista" no "O que considerar";
+  ligada só no `OPCOES_DO_BALANCEADOR`, desligada no `OPCOES_DE_HOJE`: o site, o duelo, a luta v4 e as 100 lutas da Arena
+  ficam iguais). A vez do robô sem golpe (só o Concentrar) com armadilha à vista no caminho é refeita com ele pisando
+  (`vezPisando` em `lutaAutomatica.ts`: o token em `pisando` deixa de evitar as casas dela), quando a soma dos disparos das
+  armadilhas à vista é menor que a vida dele; vale a refeita com golpe ou com andar para outra casa (o golpe vem no passo
+  depois do andar). Caso (1): desligada `[0, false, 1]`, ligada `[60, true, 0]`; vermelho antes: `expected [ [ +0, false,
+  1 ], [ +0, false, 1 ] ] to deeply equal [ [ +0, false, 1 ], [ 60, true, +0 ] ]`. O caso (13) de `roboDoMapa.test.ts` passou
+  a dizer `pisaNaArmadilha: false` (é ele que prova a parede). Cobertura `COBERTURA_DA_ARMADILHA.pisa`, que o inventário
+  mostra na armadilha à vista.
+- **(c) a Muralha "num ponto" (`fd9da4c9e`).** `pontoDaMuralha` (`roboDoTerreno.ts`): entre as casas que o alcance acende, o
+  centro cuja explosão (toda livre) mais fica entre quem usa e o inimigo de alcance curto, como a direção de
+  `ladoDaMuralha`; `muralhaDaVez` manda `ponto` na forma `ponto`. Caso (2); vermelho antes: `expected [ undefined, false ]
+  to deeply equal [ [], true ]`. Cobertura `COBERTURA_DA_MURALHA.ergueNumPonto`, que o inventário mostra na Muralha "em
+  volta de uma casa".
+- **(e) a casa de chegada (`fd9da4c9e`).** `chegadaDoPuxao` (o caminho do puxão do motor, `caminhoDoDeslocamento`, parando
+  antes da casa ocupada, da Muralha e da borda) e `chegaLongeDosInimigos`; na troca, a casa de quem usa com o tamanho do
+  aliado. A troca e o Resgate só saem no aliado que chega longe de inimigo. Caso (3): o Resgate de 5 casas sai, o de 1
+  casa (a aliada pararia colada no Outro) não; vermelho com o `robo.ts` do HEAD: `expected [ [ 'treino_tok_a2' ], …(1) ] to
+  deeply equal [ [ 'treino_tok_a2' ], null ]`. A troca usa a mesma conta, sem caso de luta próprio: na luta de teste toda
+  ficha tem 1 casa e quem troca já não pode estar colado em inimigo, então a chegada da troca só muda com ficha maior.
+  Cobertura `COBERTURA_DA_CHEGADA_DO_MOVER` (`troca`, `emAliado`), que o inventário mostra nas duas.
+- **(linha 17) a condição que sangra (`fd9da4c9e`).** O selo não guarda quem o pôs, então `lutaContada` anota, a cada golpe,
+  os selos que nasceram ou renovaram o prazo do lado de lá do agressor (`anotarQuemPos`), com a vaga e a chave do golpe; o
+  Aplicar do sangramento (o lembrete, cujo `cartaoId` é o id do selo) soma o dano nessa vaga e nessa técnica. Achado no
+  caminho: o selo nasce no passo da REAÇÃO de quem leva o golpe (o "cheio" ou a "metade"), não no `agir`. Caso (4): a soma
+  do dano por técnica da Lyra é todo o dano que o Saco sofreu (900); vermelho antes: `expected [ true, true, 642 ] to deeply
+  equal [ true, true, 900 ]`. Muda o `danoPorUso` (o "dano por técnica" e o "pesa mais" do Achar) e o `danoCausado` do
+  Aplicar, que antes ia para o último agressor (às vezes do mesmo lado de quem sangrava, e aí não contava). Revê a decisão
+  14 (e). Cobertura `COBERTURA_DO_DANO_DA_CONDICAO.naTecnicaQueAPos`.
+- **(a) os prints, e a sobra (2) da B4 (`ce834a495`).** Jornada só de cliques `e2e/b10i-quanto-dura-1280.spec.ts` (1280 x 800,
+  o Assistente aberto, o Marujo contra o Marinheiro): a frase da meta numa linha e a dica do 1º e do último turno dentro da
+  área do gráfico. O print achou defeito: no último turno a dica ficava com uma palavra por linha (o `left` alto deixava
+  quase nenhuma largura). Conserto em `balancear.css` (`.bl-hist__dica`: `width: max-content`, `max-width: min(260px,
+  100%)`). Vista vermelha com a altura medida: `Expected: <= 30, Received: 136`; verde depois. Prints
+  `docs/design/laboratorio-de-mecanicas/provas/B10i-01-meta-1280.png`, `B10i-02-dica-1o-turno-1280.png` e
+  `B10i-03-dica-ultimo-turno-1280.png` (Edge, Vite sem HMR na 1471, derrubado e `.vite-1471` apagada). A frase da meta:
+  "70 % das lutas." juntos numa linha (a sobra (3) da B4 não volta). O `balancear.css` tinha 5 linhas de outra sessão sem
+  commit (o `.bl-como`): só o trecho da dica foi commitado.
+- Guarda `lutaAutomatica.igual.test.ts`: verde, arquivo não tocado, nenhum hash mudado nem acrescentado. Rodado junto:
+  cobertura, inventário (3), opções (2), `lutaAutomatica` e contadores, `roboDoMapa` (2) e os 4 casos: "Test Files 12
+  passed (12), Tests 56 passed (56)".
+- Diagramas: não editados (funções novas em arquivos que já existiam, uma opção e duas tabelas na cobertura; a estrutura
+  das áreas não mudou).
 
 #### B10d-Worker-duelo: FEITA (03/12; não publicada, sem deploy; `71b3c9618`)
 
@@ -2189,18 +2245,20 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
    a E6a nenhuma arma da batalha é montada (quando houver, ataca pelo dano das peças dela)", com a asserção num teste do
    menu vista vermelha. Trazer a arma montada de volta continua sendo escolha do dono, e não há pedido dele para isso.**
 
-##### Ficou da B10-robô (dono `programador-frontend`, B10 ou etapa nova)
+##### Ficou da B10-robô (dono `programador-frontend`, B10 ou etapa nova) — TUDO FEITO: (d) na B10e e na B10f; (a), (b), (c) e (e) na B10i (bloco 17)
 
 - (a) Print da sobra (2) da B4 (a dica do "Quanto dura" a 1280 com o Assistente, no 1º e no último turno) e print da frase
   da meta depois do `.bl-meta__junto`: não tirados nesta etapa, por falta de passos (o teto de 200 do agente). A frase da
-  meta mudou só no CSS e não foi vista no navegador.
+  meta mudou só no CSS e não foi vista no navegador. **FEITO na B10i (`ce834a495`): os prints, e a dica do último turno consertada.**
 - (b) Contra o robô, a armadilha à vista funciona como parede: o inimigo robô não para nem passa no que vê
-  (`casasDasArmadilhasQueEvita`). Só a escondida dispara nele. Para gente na mesa, ela é armadilha de verdade.
-- (c) A Muralha de forma "num ponto" (sem direção) não sai: `ladoDaMuralha` só olha as formas com direção.
+  (`casasDasArmadilhasQueEvita`). Só a escondida dispara nele. Para gente na mesa, ela é armadilha de verdade. **FEITO na
+  B10i (`fd9da4c9e`): a opção `pisaNaArmadilha`.**
+- (c) A Muralha de forma "num ponto" (sem direção) não sai: `ladoDaMuralha` só olha as formas com direção. **FEITO na B10i
+  (`fd9da4c9e`): `pontoDaMuralha`.**
 - (d) O valor dos saltos usa o dano cru de cada salto, não o "toma 0" da Esperta (`danoEsperado`) no alvo do salto. O
   empate de distância no salto segue a ordem do robô (do mais ferido ao menos), não a ordem das cartas do motor.
 - (e) A troca e o Resgate não medem para onde o aliado vai parar. O Resgate leva o aliado para perto de quem usa, que está
-  longe de inimigos, mas a casa exata de chegada não é conferida.
+  longe de inimigos, mas a casa exata de chegada não é conferida. **FEITO na B10i (`fd9da4c9e`): `chegadaDoPuxao`.**
 
 ### Resumo dos cruzamentos com a leva das condições
 
@@ -2352,6 +2410,15 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     então ligar segue sendo a escolha certa. As duas fichas com o fogo vetado por forma (Vagn e Siegfried, a Ignição) são
     as únicas da tabela à mão com `respostaVetada` em pergunta de escolha; sem pedido do dono, a conta da forma contra a
     resposta não entra (decisão do Claude, desfazível).
+
+23. B10i, bloco 17 (05/12): (a) `pisaNaArmadilha` ligada só no balanceador (o site, o duelo, a luta v4 e as 100 lutas da
+    Arena iguais); o robô pisa só quando a vez sem pisar fica sem golpe e a soma dos disparos das armadilhas à vista é menor
+    que a vida dele (não se mata para chegar). (b) A chegada do Resgate é prevista com as casas que o robô vê ocupadas (a
+    armadilha à vista dele conta; o motor a atravessaria): a previsão erra para o lado cauteloso. (c) A Muralha sem
+    direção só sai na forma "num ponto"; a que nasce em volta de quem usa (`volta`, `cruz`) o cercaria, e a "na ficha" cai
+    sobre uma ficha (a casa não está livre); nenhuma técnica tem essas hoje. (d) O sangramento vai para quem pôs o selo
+    pela anotação do contador, sem mudar o selo (guardar quem pôs no selo mudaria o motor e o registro, trilha LAB): o selo
+    nascido ou renovado no golpe (ou na reação ao golpe) do agressor, do lado de lá. Revê a 14 (e).
 
 ---
 
