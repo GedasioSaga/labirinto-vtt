@@ -8,8 +8,10 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
+import { turnosVazios } from '../../lib/batalha/turnos'
+import { vistaParaJogador, type ContextoDoJogador } from '../../lib/batalha/vistaDoJogador'
 import { brakkaComOLimiar, DANO_DO_GOLPE_DA_FORCA, LIMIAR_DO_LIMIAR } from '../../lib/laboratorio/limiarSangrento.testkit'
-import { sombra } from '../../lib/laboratorio/personas.testkit'
+import { SISTEMA_DO_LABORATORIO, sombra } from '../../lib/laboratorio/personas.testkit'
 import { paraJson } from '../../lib/nuvem/json'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import type { CarriedItem } from '../../types/map'
@@ -39,5 +41,24 @@ describe('o item do NPC com as passivas (bloco 19, linha 9)', () => {
     mapa.ninguemReage()
     expect(antes - mapa.recurso('Sombra', 'hp'), 'o item do NPC deveria somar o Limiar').toBe(DANO_DO_GOLPE_DA_FORCA + LIMIAR_DO_LIMIAR)
     mapa.fechar()
+  })
+
+  it('o recorte do jogador leva o dano da Pedra da Força com o +20 do Limiar, a mesma conta do pedido do host', () => {
+    const { brakka, pedra } = brakkaComAPedra()
+    const ficha = { ...brakka, id: 'p_brakka', tipo: 'jogador' as const } // as const: o literal do tipo da ficha, não conversão
+    const carta = { id: 'carta_brakka', tokenId: 'tok_brakka', personagemId: ficha.id }
+    const daBia: ContextoDoJogador = {
+      playerId: 'jog_bia',
+      meusTokens: new Set([carta.tokenId]),
+      tokensNoRecorte: new Map([[carta.tokenId, ficha.nome]]),
+      meusPersonagens: new Set([ficha.id]),
+      aliados: new Set(),
+      equipes: undefined,
+      personagens: [ficha],
+      sistema: SISTEMA_DO_LABORATORIO,
+    }
+    const vista = vistaParaJogador({ turnos: { ...turnosVazios(), cartas: [carta], vez: carta.id }, registro: [], regras: null }, daBia)
+    const item = vista.meus?.find((meu) => meu.personagemId === ficha.id)?.itens?.find((candidato) => candidato.vagaId === pedra.id)
+    expect(item?.dano, 'o recorte deveria somar o Limiar').toBe(DANO_DO_GOLPE_DA_FORCA + LIMIAR_DO_LIMIAR)
   })
 })

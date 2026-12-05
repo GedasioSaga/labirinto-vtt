@@ -14,7 +14,7 @@ import { lerMecanica, type QuemOAlvoPega, type SaltoDoGolpe } from './mecanica/m
 import { resumoDoEfeitoDoItem } from './mecanica/resumoDoItem'
 import { limpezaDe, mecanicaDoCartao, perfuranteDaMecanica, respostasPadrao, type AreaAMao } from './mecanicasAMao'
 import { REGISTRO_TEXTO_MAX } from './registro'
-import { bonusDaBatalha, seloPedidoValido, type SeloQueSoma } from './selos'
+import { seloPedidoValido } from './selos'
 import { seloSugeridoDaTecnica, type ReacaoDoTipo } from './tiposDaHabilidade'
 
 /**
@@ -228,12 +228,12 @@ export interface ItemParaJogador {
 export interface ContaDoDanoDoItem {
   quemUsa: Personagem
   sistema: SistemaDeRpg
-  selos: readonly SeloQueSoma[] | undefined
-  tokenId: string
+  /** Bloco 19 (linha 9): o bônus de quem usa, o mesmo que o pedido do host lê (`bonusDeQuemAge`), não só os selos. */
+  bonus: BonusDoItem
 }
 
 function danoParaJogador(cartao: CartaoDaFicha, conta: ContaDoDanoDoItem): ItemParaJogador['dano'] {
-  const lido = danoDoItem(cartao, fichaComOItem(conta.quemUsa, cartao), conta.sistema, () => bonusDaBatalha(conta.selos, conta.tokenId))
+  const lido = danoDoItem(cartao, fichaComOItem(conta.quemUsa, cartao), conta.sistema, conta.bonus)
   if (lido.tipo === 'valor') return Math.min(DANO_MAX, Math.max(0, Math.floor(lido.valor)))
   return lido.tipo === 'precisaAlvo' ? 'pelaVida' : undefined
 }
@@ -258,7 +258,7 @@ export function itensQueNarram(mochila: readonly CarriedItem[] | undefined): Ite
 
 /**
  * Os itens da lista Itens da batalha para a tela do jogador, lidos da mochila da cópia do host. L8g: com `conta` (a ficha
- * de quem usa, o sistema e os selos), o item que dá dano leva o número (`dano`).
+ * de quem usa, o sistema e o bônus dela), o item que dá dano leva o número (`dano`).
  */
 export function itensParaJogador(mochila: readonly CarriedItem[] | undefined, conta?: ContaDoDanoDoItem): ItemParaJogador[] {
   const comEfeito = vagasDeUsarNaBatalha(mochila)

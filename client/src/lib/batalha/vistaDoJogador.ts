@@ -69,6 +69,8 @@ import type { BatalhaEmTurnos } from './ponte'
 import { escudoMaisAlto, registroParaJogador, type LinhaDoRegistro, type LinhaParaJogador } from './registro'
 import { BLOCOS_POR_RANK_PADRAO, regrasParaOFio, type RegrasDaBatalha } from './regrasDoCampo'
 import { itensParaJogador, type ItemParaJogador } from './itemNaBatalha'
+import { golpeDoBonus } from './bonusDoGolpe'
+import { bonusDeQuemAge } from './golpe'
 import { ehAlvoDeMod, ehNomeDeSelo, selosDoToken, type SeloQueSoma } from './selos'
 import { aparenciaDaForma, formaNaVez, nomeDaFormaLigada } from './transformacao'
 import { cartaDaVez, contrasQueSeguramAVez, proximaCarta, tokensCaidos, turnoNoM, type CartaDaOrdem, type DuracaoDaExtra, type TurnoNoM, type TurnosDaCena } from './turnos'
@@ -959,7 +961,13 @@ function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): CombatePa
     if (ajudas.length > 0) meu.ajudas = ajudas.slice(-AJUDAS_PARA_JOGADOR_MAX)
     // Fase 8: os itens da mochila da cópia do host (a ficha que ele opera na vez): só a frase e a mira.
     // L8g: com o dano que o host lê das peças (a mira do jogador dizia "Sem dano: o alvo não reage." no item que bate).
-    const itens = personagem === undefined ? [] : itensParaJogador(personagem.mochila, ctx.sistema === null ? undefined : { quemUsa: personagem, sistema: ctx.sistema, selos: turnos.selos, tokenId: carta.tokenId })
+    // Bloco 19 (linha 9): e com o bônus de quem usa que o pedido do host lê (`bonusDeQuemAge`: as passivas com "Enquanto",
+    // com a ordem, e os acumuladores), não só os selos.
+    const sistemaDoItem = ctx.sistema
+    const itens =
+      personagem === undefined
+        ? []
+        : itensParaJogador(personagem.mochila, sistemaDoItem === null ? undefined : { quemUsa: personagem, sistema: sistemaDoItem, bonus: (quemUsa, cartao) => bonusDeQuemAge({ turnos, carta, personagem: quemUsa, sistema: sistemaDoItem }, golpeDoBonus(cartao, null, null)) })
     if (itens.length > 0) meu.itens = itens
     meus.push(ctx.meusPersonagens.has(personagemId) ? comSaidasDoDono(comFormasEsperando(comInvocacoesDoDono(comPassivasDoDono(meu, combate, [...passivasLigadas(turnos.selos, personagemId)], visivel), turnos, personagemId), turnos, personagemId), turnos) : meu)
   }
