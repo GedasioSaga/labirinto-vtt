@@ -5488,6 +5488,14 @@ Decisão 48.
     (f) **A Ferra e o Lastro ficam fora das PERSONAS** (o estresse e o balanço seguem iguais); o Punho da Ferra alcança 12
     casas, sem o corpo a corpo, porque a Arena põe os lados longe, como o Soco do Vagn. Desfazível: tirar as duas fichas de
     `FICHAS_DO_LABORATORIO` e a jornada.
+51. **Bloco 18, trilha Balanceador, etapa achar-3x3-abaixo-de-60s (05/12/2026), decisões do Claude (o dono não responde;
+    o recomendado):** (a) **O "Achar os números" usa até 8 workers; o "Testar" segue com até 4** (`cca17fa03`). Medido na
+    tela (plano do balanceador, "O 3×3 na tela, medido"): o 3×3 com cura e companion caiu de 40 a 45 s (58,4 s com a
+    máquina dividida) para 30,5 a 38,0 s, 0,77x, com a mesma proposta byte a byte; o pico de memória do navegador sobe
+    ~0,6 GB só durante a procura, dentro do teto de ~1,5 GB a mais da B2. (b) **A fila de partes saiu:** medida na tela,
+    não ganhou nada que o ruído não explique, e 40 linhas sem ganho comprovado não ficam. (c) **Nenhum corte no motor:** o
+    perfil do 3×3 é plano (a maior função própria, 3,2%), e o motor mexe nos hashes. Desfazível: `WORKERS_DO_ACHAR_NO_MAXIMO`
+    de volta a 4 em `divisaoDasLutas.ts`.
 
 ## 10. O que o dono vai perceber
 - **Primeiro, a Arena:** empurrão e puxão mexem as fichas, zonas e auras aparecem no chão, os companions entram, as
