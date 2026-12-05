@@ -196,7 +196,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'variosAlvos', rotulo: 'Vários alvos', frase: 'a técnica "vários (até N)" acerta os N inimigos mais feridos' },
   { chave: 'trocarAlvo', rotulo: 'Trocar o alvo recusado', frase: 'o inimigo que não pode ser alvo dá lugar ao próximo, sem perder a vez' },
   { chave: 'reviver', rotulo: 'Reviver aliados', frase: 'usa a técnica (ou o item) de reviver no aliado caído' },
-  { chave: 'armaMontada', rotulo: 'Arma montada', frase: 'ataca com a arma montada pelo dano das peças dela' },
+  // Linhas 10 e 11c do laboratório (decisão 38 (b)): a opção fica, mas a frase diz que hoje ela não muda nada (`armasDaVaga` não leva `mecanica`).
+  { chave: 'armaMontada', rotulo: 'Arma montada', frase: 'hoje não muda a luta: desde a E6a nenhuma arma da batalha é montada (quando houver, ataca pelo dano das peças dela)' },
   { chave: 'mapa', rotulo: 'Mapa', frase: 'anda até o alvo, só golpeia no alcance, mira a área nos inimigos juntos; a aura, a zona e o empurrão valem' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
   { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },
