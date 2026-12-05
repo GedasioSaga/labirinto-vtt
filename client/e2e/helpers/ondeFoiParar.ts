@@ -110,13 +110,18 @@ const PINO_RECURSOS: Alvo[] =['Animação do cenário', 'Item pegável', 'Fechad
 
 const sel = (tipo: NonNullable<Preparo['selecao']>[number]['tipo'], id: string): Preparo => ({ selecao: [{ tipo, id }] })
 const ferramenta = (nome: string): Preparo => ({ ferramenta: nome })
-/** Móvel: o que ele é (Tipo, Vista, Forma) no essencial; as cores na ficha Aparência, fechada (o nome do cabeçalho leva o resumo: "Aparência Padrão"). */
-const MOVEL = (id: string, essencial: Alvo[], aparencia: Alvo[]): Bloco => ({
+/**
+ * Móvel: o que ele é (Tipo, Vista, Forma) no essencial; os materiais na ficha Aparência, fechada (o nome do cabeçalho
+ * leva o resumo). Desde o MT12 (27/10, `d0173febb`, o Meio-Termo ligado para todos) os 11 móveis de antes saem com
+ * textura: a Aparência é um grupo de amostras por lugar do móvel (`MaterialDaPeca.tsx`, `LUGARES_DE_MATERIAL`), e o
+ * Preencher, a Cor, as cores da cama e a Cor da linha ficaram só no desenho em linhas (FORA_DO_ESPECIFICADO).
+ */
+const MOVEL = (id: string, essencial: Alvo[], materiais: string[]): Bloco => ({
   tela: 'mestre', titulo: `Ficha do objeto: ${id.replace('m-', '')}`, estado: `objeto "${id}" selecionado no mapa`, escopo: 'esquerda', preparo: sel('prop', id),
-  vai: 'Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito)', fatia: '16a',
+  vai: 'Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito)', fatia: '16a',
   linhas: [
     ...todos([['combobox', 'Tipo'], ...essencial, ...OBJETO_NO_MAPA]),
-    ...todos([...aparencia, ['textbox', 'Cor da linha']], b('/^Aparência/')),
+    ...todos(materiais.map(rg), b('/^Aparência/')),
     ...todos(OBJETO_JOGADORES, b('/^Para os jogadores/')),
   ],
 })
@@ -464,13 +469,13 @@ export const BLOCOS: readonly Bloco[] = [
     vai: 'Página Ficha do objeto: No mapa aberta; Para os jogadores fechada; a imagem solta não tem essencial (feito)', fatia: '16a',
     linhas: [...todos(OBJETO_NO_MAPA), ...todos(OBJETO_JOGADORES, b('/^Para os jogadores/'))],
   },
-  MOVEL('m-barril', [], [cx('Preencher'), ['textbox', 'Cor']]),
-  MOVEL('m-catre', [], [cx('Preencher'), ['textbox', 'Cor'], ['textbox', 'Cor do travesseiro'], rg('Paleta: cor do travesseiro'), ['textbox', 'Cor do cobertor'], rg('Paleta: cor do cobertor')]),
-  MOVEL('m-cerca', [], []),
-  MOVEL('m-armario', [rg('Vista')], [cx('Preencher'), ['textbox', 'Cor']]),
-  MOVEL('m-aparador', [rg('Vista')], [cx('Preencher'), ['textbox', 'Cor']]),
-  MOVEL('m-fogueira', [rg('Vista')], [cx('Preencher'), ['textbox', 'Cor']]),
-  MOVEL('m-tapete', [rg('Vista'), rg('Forma')], [cx('Preencher'), ['textbox', 'Cor']]),
+  MOVEL('m-barril', [], ['Madeira', 'Aros']),
+  MOVEL('m-catre', [], ['Madeira', 'Cobertor', 'Travesseiro']),
+  MOVEL('m-cerca', [], ['Mourões', 'Entre os mourões']),
+  MOVEL('m-armario', [rg('Vista')], ['Madeira', 'Puxadores']),
+  MOVEL('m-aparador', [rg('Vista')], ['Madeira', 'Puxadores']),
+  MOVEL('m-fogueira', [rg('Vista')], ['Pedras', 'Lenha']),
+  MOVEL('m-tapete', [rg('Vista'), rg('Forma')], ['Tecido']),
   {
     tela: 'mestre', titulo: 'Ficha do desenho', estado: 'linha desenhada selecionada', escopo: 'esquerda', preparo: sel('drawing', 'dr1'),
     vai: 'Página Ficha do desenho: Cor, Espessura, Formato da linha e Oculto no essencial; Traço e Paredes fechadas; Endireitar no "Mais ações" (feito)', fatia: '16b',
@@ -552,14 +557,16 @@ export const BLOCOS: readonly Bloco[] = [
   // ─── Livro da mesa (direita) ──────────────────────────────────────────
   {
     tela: 'mestre', titulo: 'Livro da mesa, sala fechada', estado: 'app do mestre, sala fechada', escopo: 'direita',
-    vai: 'Livro da mesa: topo da Sala (sala fechada), páginas Grupo e Mesa (feito); Personagens e Contas viram fichas recolhidas no fim do Grupo (fatia 5, feito)', fatia: '4 e 5',
+    vai: 'Livro da mesa: topo da Sala (sala fechada), páginas Grupo e Mesa (feito); Personagens (Jogadores desde 21/11) e Contas viram fichas recolhidas no fim do Grupo (fatia 5, feito)', fatia: '4 e 5',
     linhas: [
       l('Marcador Grupo (a aba Jogo de antes)', marcador('Grupo')),
       l('Abrir mesa online', b('Abrir mesa online')),
       l('Visão de jogador', b('Visão de jogador')),
       { ...l('Rede local (a dica do firewall)', ['dialog', 'Rede local'], b('Rede')), noPop: true },
-      l('Personagens: + Personagem', b('+ Personagem'), marcador('Grupo'), b('Personagens')),
-      l('Personagens: Importar personagens', b('Importar personagens…'), marcador('Grupo'), b('Personagens')),
+      // 21/11 (`7d0e9d706`): a ficha recolhida "Personagens" virou "Jogadores" (as de NPC moram no Acervo, "Mostrar no Acervo").
+      l('Jogadores: + Jogador', b('+ Jogador'), marcador('Grupo'), b('Jogadores')),
+      l('Jogadores: Importar personagens', b('Importar personagens…'), marcador('Grupo'), b('Jogadores')),
+      l('Jogadores: Mostrar no Acervo (as fichas de NPC)', b('Mostrar no Acervo'), marcador('Grupo'), b('Jogadores')),
       l('Contas: Só com conta', cx('Só com conta'), marcador('Grupo'), b('Contas dos jogadores')),
       l('Contas: nome da nova conta', ['textbox', 'Nome do jogador'], marcador('Grupo'), b('Contas dos jogadores')),
       l('Contas: PIN', ['textbox', 'PIN'], marcador('Grupo'), b('Contas dos jogadores')),
@@ -673,6 +680,10 @@ export const FORA_DO_ESPECIFICADO: readonly (readonly [string, string])[] = [
   ['Menu Arquivo com imagem de fundo (Trocar imagem, Chão a partir da imagem, Linhas e portas, Recriar minimapa)', 'só com imagem de fundo; sem ela o item é "Importar imagem de fundo…" (coberto); LivroDoMestre.test.tsx cobre os quatro'],
   ['Caminho (a ferramenta própria, na barra e na Ficha da ferramenta)', 'saiu da barra em 12/11 (251ac3d69): o Chão desenha o caminho (Forma Caminho), com material, largura, borda e "Conta como Chão" (TerrenoControls.tsx)'],
   ['Objetos: Sebe', 'saiu do menu Objeto em 16/11 (e214d4de6): a natureza mora no Carimbo, e a sebe virou o carimbo "Sebe aparada"; a sebe dos mapas antigos continua Objeto'],
+  [
+    'Ficha do objeto, Aparência dos 11 móveis de antes: Preencher, Cor, Cor do travesseiro e do cobertor (com as paletas) e Cor da linha',
+    'só no desenho em linhas: desde o MT12 (27/10, d0173febb, o Meio-Termo ligado para todos) o móvel sai com textura e a Aparência é o material de cada lugar (Madeira, Aros, Puxadores…, MaterialDaPeca.tsx), que o estado de teste confere; MobiliaControls.desenho.test.tsx e PropertiesPanel.mobilia.test.tsx cobrem os campos do desenho em linhas',
+  ],
   ['Acervo de itens: Categorias', 'aposentado em 18/11 (747669a99, pedido do mestre): as categorias viraram pastas, e o "+ Pasta" do acervo de itens está no bloco Acervos'],
   ['Configurações do mapa: "Esconder Aventura e Esta cena ao usar ferramenta" (Categorias do painel)','aposentada na fatia 2: Aventura e Cena viraram páginas do livro, e quem tinha a escolha salva não quebra (a chave sai do aparelho)'],
   ['Endireitar na sala ou parede solta', 'só com traço torto; coberto no desenho'],

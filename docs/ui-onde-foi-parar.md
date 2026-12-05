@@ -739,7 +739,7 @@ Parte de: peça de imagem selecionada. Vai para: Página Ficha do objeto: No map
 
 ### Ficha do objeto: barril
 
-Parte de: objeto "m-barril" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-barril" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -748,15 +748,14 @@ Parte de: objeto "m-barril" selecionado no mapa. Vai para: Página Ficha do obje
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Preencher | checkbox "Preencher" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor | textbox "Cor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Madeira | radiogroup "Madeira" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Aros | radiogroup "Aros" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
 ### Ficha do objeto: catre
 
-Parte de: objeto "m-catre" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-catre" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -765,19 +764,15 @@ Parte de: objeto "m-catre" selecionado no mapa. Vai para: Página Ficha do objet
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Preencher | checkbox "Preencher" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor | textbox "Cor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor do travesseiro | textbox "Cor do travesseiro" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Paleta: cor do travesseiro | radiogroup "Paleta: cor do travesseiro" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor do cobertor | textbox "Cor do cobertor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Paleta: cor do cobertor | radiogroup "Paleta: cor do cobertor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Madeira | radiogroup "Madeira" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Cobertor | radiogroup "Cobertor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Travesseiro | radiogroup "Travesseiro" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
 ### Ficha do objeto: cerca
 
-Parte de: objeto "m-cerca" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-cerca" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -786,13 +781,14 @@ Parte de: objeto "m-cerca" selecionado no mapa. Vai para: Página Ficha do objet
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Mourões | radiogroup "Mourões" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Entre os mourões | radiogroup "Entre os mourões" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
 ### Ficha do objeto: armario
 
-Parte de: objeto "m-armario" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-armario" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -802,15 +798,14 @@ Parte de: objeto "m-armario" selecionado no mapa. Vai para: Página Ficha do obj
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Preencher | checkbox "Preencher" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor | textbox "Cor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Madeira | radiogroup "Madeira" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Puxadores | radiogroup "Puxadores" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
 ### Ficha do objeto: aparador
 
-Parte de: objeto "m-aparador" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-aparador" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -820,15 +815,14 @@ Parte de: objeto "m-aparador" selecionado no mapa. Vai para: Página Ficha do ob
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Preencher | checkbox "Preencher" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor | textbox "Cor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Madeira | radiogroup "Madeira" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Puxadores | radiogroup "Puxadores" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
 ### Ficha do objeto: fogueira
 
-Parte de: objeto "m-fogueira" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-fogueira" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -838,15 +832,14 @@ Parte de: objeto "m-fogueira" selecionado no mapa. Vai para: Página Ficha do ob
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Preencher | checkbox "Preencher" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor | textbox "Cor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Pedras | radiogroup "Pedras" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Lenha | radiogroup "Lenha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
 ### Ficha do objeto: tapete
 
-Parte de: objeto "m-tapete" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência e Para os jogadores fechadas (feito). Fatia: 16a.
+Parte de: objeto "m-tapete" selecionado no mapa. Vai para: Página Ficha do objeto: Tipo, Vista e Forma no essencial; No mapa aberta; Aparência (os materiais, MT12) e Para os jogadores fechadas (feito). Fatia: 16a.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -857,9 +850,7 @@ Parte de: objeto "m-tapete" selecionado no mapa. Vai para: Página Ficha do obje
 | Travado | checkbox "Travado" | (livro do mestre) | (do bloco) |
 | Oculto no editor | checkbox "Oculto no editor" | (livro do mestre) | (do bloco) |
 | Oculto para jogadores | checkbox "Oculto para jogadores" | (livro do mestre) | (do bloco) |
-| Preencher | checkbox "Preencher" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor | textbox "Cor" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
-| Cor da linha | textbox "Cor da linha" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
+| Tecido | radiogroup "Tecido" | (livro do mestre) > clicar button "/^Aparência/" | (do bloco) |
 | Rótulo para jogadores | textbox "Rótulo para jogadores" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 | Mostrar imagem ao jogador | checkbox "Mostrar imagem ao jogador" | (livro do mestre) > clicar button "/^Para os jogadores/" | (do bloco) |
 
@@ -1017,7 +1008,7 @@ Parte de: aberto pelo "?". Vai para: Diálogo Atalhos com a lista nova. Fatia: 2
 
 ### Livro da mesa, sala fechada
 
-Parte de: app do mestre, sala fechada. Vai para: Livro da mesa: topo da Sala (sala fechada), páginas Grupo e Mesa (feito); Personagens e Contas viram fichas recolhidas no fim do Grupo (fatia 5, feito). Fatia: 4 e 5.
+Parte de: app do mestre, sala fechada. Vai para: Livro da mesa: topo da Sala (sala fechada), páginas Grupo e Mesa (feito); Personagens (Jogadores desde 21/11) e Contas viram fichas recolhidas no fim do Grupo (fatia 5, feito). Fatia: 4 e 5.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -1025,8 +1016,9 @@ Parte de: app do mestre, sala fechada. Vai para: Livro da mesa: topo da Sala (sa
 | Abrir mesa online | button "Abrir mesa online" | (livro da mesa) | (do bloco) |
 | Visão de jogador | button "Visão de jogador" | (livro da mesa) | (do bloco) |
 | Rede local (a dica do firewall) | dialog "Rede local" | (livro da mesa) > clicar button "Rede" | (do bloco) |
-| Personagens: + Personagem | button "+ Personagem" | (livro da mesa) > clicar tab "Grupo" > clicar button "Personagens" | (do bloco) |
-| Personagens: Importar personagens | button "Importar personagens…" | (livro da mesa) > clicar tab "Grupo" > clicar button "Personagens" | (do bloco) |
+| Jogadores: + Jogador | button "+ Jogador" | (livro da mesa) > clicar tab "Grupo" > clicar button "Jogadores" | (do bloco) |
+| Jogadores: Importar personagens | button "Importar personagens…" | (livro da mesa) > clicar tab "Grupo" > clicar button "Jogadores" | (do bloco) |
+| Jogadores: Mostrar no Acervo (as fichas de NPC) | button "Mostrar no Acervo" | (livro da mesa) > clicar tab "Grupo" > clicar button "Jogadores" | (do bloco) |
 | Contas: Só com conta | checkbox "Só com conta" | (livro da mesa) > clicar tab "Grupo" > clicar button "Contas dos jogadores" | (do bloco) |
 | Contas: nome da nova conta | textbox "Nome do jogador" | (livro da mesa) > clicar tab "Grupo" > clicar button "Contas dos jogadores" | (do bloco) |
 | Contas: PIN | textbox "PIN" | (livro da mesa) > clicar tab "Grupo" > clicar button "Contas dos jogadores" | (do bloco) |
@@ -1204,6 +1196,7 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 | Menu Arquivo com imagem de fundo (Trocar imagem, Chão a partir da imagem, Linhas e portas, Recriar minimapa) | só com imagem de fundo; sem ela o item é "Importar imagem de fundo…" (coberto); LivroDoMestre.test.tsx cobre os quatro |
 | Caminho (a ferramenta própria, na barra e na Ficha da ferramenta) | saiu da barra em 12/11 (251ac3d69): o Chão desenha o caminho (Forma Caminho), com material, largura, borda e "Conta como Chão" (TerrenoControls.tsx) |
 | Objetos: Sebe | saiu do menu Objeto em 16/11 (e214d4de6): a natureza mora no Carimbo, e a sebe virou o carimbo "Sebe aparada"; a sebe dos mapas antigos continua Objeto |
+| Ficha do objeto, Aparência dos 11 móveis de antes: Preencher, Cor, Cor do travesseiro e do cobertor (com as paletas) e Cor da linha | só no desenho em linhas: desde o MT12 (27/10, d0173febb, o Meio-Termo ligado para todos) o móvel sai com textura e a Aparência é o material de cada lugar (Madeira, Aros, Puxadores…, MaterialDaPeca.tsx), que o estado de teste confere; MobiliaControls.desenho.test.tsx e PropertiesPanel.mobilia.test.tsx cobrem os campos do desenho em linhas |
 | Acervo de itens: Categorias | aposentado em 18/11 (747669a99, pedido do mestre): as categorias viraram pastas, e o "+ Pasta" do acervo de itens está no bloco Acervos |
 | Configurações do mapa: "Esconder Aventura e Esta cena ao usar ferramenta" (Categorias do painel) | aposentada na fatia 2: Aventura e Cena viraram páginas do livro, e quem tinha a escolha salva não quebra (a chave sai do aparelho) |
 | Endireitar na sala ou parede solta | só com traço torto; coberto no desenho |
@@ -1225,4 +1218,4 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 | Acervo (fatia 18b): o "+" que põe no centro da vista ("Pôr <nome> no centro do mapa"), na linha do token e no cartão do item | pedem um token guardado no acervo do disco do app e um item no acervo de itens, que o estado de teste não tem; TokenLibraryPanel.linhas.test.tsx e AcervoDeItensPanel.test.tsx alcançam os dois botões, e task-jornada-item-do-acervo-no-mapa.spec.ts põe o item no mapa por ele e confere na tela |
 | Ficha da escada (fatia 16b): o Diâmetro da espiral e o "Revelar para" da escada secreta | pedem escada espiral, ou escada secreta com a sala aberta; FichasDosItens16b.test.tsx e StairControls.tamanho.test.tsx cobrem o Diâmetro, RevealToControls.test.tsx cobre o Revelar para |
 
-Total: 699 controles em 69 blocos.
+Total: 691 controles em 69 blocos.
