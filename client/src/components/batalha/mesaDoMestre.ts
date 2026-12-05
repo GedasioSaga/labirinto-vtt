@@ -1,4 +1,4 @@
-import type { InvocadoNaBatalha } from '../../lib/batalha/combate'
+import type { InvocadoNaBatalha, SaidaDaReacao } from '../../lib/batalha/combate'
 import { selosQueMudamOAlcance } from '../../lib/batalha/alcance/doGolpe'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
@@ -7,8 +7,10 @@ import type { CondicaoPropria, MapData } from '../../types/map'
 import { equipeDe, ladoNaBatalha, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
 import { acoesDoInvocado, comunsQueSaem, membrosDoBando } from '../../lib/batalha/invocacao'
 import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
-import { reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
-import { bonusDaBatalha, selosDoToken } from '../../lib/batalha/selos'
+import { reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
+import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
+import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante } from '../../lib/batalha/mecanicasAMao'
+import { selosDoToken } from '../../lib/batalha/selos'
 import { motivoDaProvocacao, provocacaoDe } from '../../lib/batalha/condicoes'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
@@ -19,7 +21,7 @@ import { nomeDoBando } from './dadosDaInvocacao'
 import type { AlvoDoDano } from './DarDanoDialog'
 import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, posicoesDaTela, vidaNaMira, type AlvoNaMira, type DadosDoAlvo } from './dadosDoMenu'
 import type { MembroNaVez, PendenciaNaTela } from './InvocacoesDoMestre'
-import { contextoDosRequisitos } from '../../lib/batalha/requisitos/montar'
+import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
 
 /**
@@ -175,7 +177,8 @@ function membroNaVez(mesa: MesaDoMestre, turnos: TurnosDaCena, bando: CartaDaOrd
   const personagem = mesa.personagens.find((candidato) => candidato.id === invocado.personagemId) ?? null
   const acoes = acoesDoInvocado(turnos, bando.id, invocado)
   const combate = turnos.combate?.[invocado.personagemId]
-  const bonus = bonusDaBatalha(turnos.selos, invocado.tokenId)
+  // L4 (9b-SOS (e)): com o Muda atributo das passivas do invocado, como no golpe do host.
+  const bonus = bonusDaBatalhaNaCena(turnos, invocado.tokenId, personagem, mesa.sistema)
   const habilidades = personagem !== null && mesa.sistema !== null ? golpesDeHabilidade(personagem, mesa.sistema, combate, acoes, null, bonus) : []
   const ficha = mesa.fichas.find((candidata) => candidata.id === invocado.tokenId)
   const quemAge: CartaDaOrdem = { id: bando.id, tokenId: invocado.tokenId, personagemId: invocado.personagemId, nome: invocado.nome }
@@ -228,6 +231,25 @@ export function pendenciasDeInvocacaoNaTela(mesa: MesaDoMestre, turnos: TurnosDa
   })
 }
 
+/** Quem reage ou quem atacou, na caixa da reação do mestre: a ficha e o token dela. */
+export interface FichaNaReacao {
+  personagem: Personagem
+  tokenId: string
+}
+
+/**
+ * L4 (9b-SOS (e)): as saídas da reação que as raças tiram na caixa do mestre: a de quem reage (o ogro só Defende ou
+ * Recebe) e a de quem atacou (quem ele acerta não desvia), cada uma com o "Enquanto" conferido no retrato de agora do
+ * dono, com o combate, os selos e a ordem: a mesma leitura do host (`stores/batalha/golpe.ts`, `daRaca`).
+ */
+export function saidasTiradasPelasRacas(turnos: TurnosDaCena, sistema: SistemaDeRpg | null, deQuemReage: FichaNaReacao | undefined, doAtacante: FichaNaReacao | undefined): { doDono: SaidaDaReacao[]; peloAtacante: SaidaDaReacao[] } {
+  const retrato = (ficha: FichaNaReacao) => retratoDoDono(ficha.personagem, sistema, turnos.combate?.[ficha.personagem.id], nomesDosSelos(turnos.selos, ficha.tokenId), turnos)
+  return {
+    doDono: deQuemReage === undefined ? [] : saidasTiradasDoDono(chavesDoDono(deQuemReage.personagem), retrato(deQuemReage)),
+    peloAtacante: doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante.personagem), retrato(doAtacante)),
+  }
+}
+
 /**
  * Os alvos do "Dar dano" do mestre: uma ficha por carta. A carta do bando não
  * é ficha (a store recusa): o dano vai em cada invocado dele, pelo nome do
@@ -240,7 +262,8 @@ export function alvosDoDarDano(mesa: MesaDoMestre, turnos: TurnosDaCena, aberto:
   // Conserto das fichas F1 (S4): Resiliente e Determinação de quem leva o dano, no aviso da janela.
   const reducoesDaCarta = (carta: CartaDaOrdem) => {
     const personagem = carta.personagemId === null ? undefined : mesa.personagens.find((candidato) => candidato.id === carta.personagemId)
-    return personagem === undefined || mesa.sistema === null ? [] : reducoesDoDano(personagem, mesa.sistema)
+    // L4 (9b-SOS (e)): com o combate, os selos e a ordem (o "Enquanto a técnica X ligada"), como o host desconta.
+    return personagem === undefined || mesa.sistema === null ? [] : reducoesDoDanoNaCena(personagem, mesa.sistema, turnos, carta.tokenId)
   }
   const doBando = (carta: CartaDaOrdem): AlvoDoDano[] => membrosDoBando({ invocados }, carta).map((invocado) => ({ tokenId: invocado.tokenId, nome: mesa.fichas.find((ficha) => ficha.id === invocado.tokenId)?.name.trim() || invocado.nome }))
   const alvos = turnos.cartas

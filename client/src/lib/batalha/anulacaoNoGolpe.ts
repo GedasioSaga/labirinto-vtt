@@ -1,4 +1,5 @@
 import type { Personagem } from '../personagem'
+import { bonusDaBatalhaNaCena } from './passivaEnquanto'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { anulaAindaVale, anulaTudo, danoDepoisDoCorte, golpeAtravessa, lembradasComOUso, nomeDaExcecao, PORCENTO_QUE_ANULA, textoDoAnulado, textoDoAnuladoEmParte, textoDoLimiteDoAnula, type CorteDoAnula, type ExcecaoDoAnula, type OQueOGolpeTem, type RegraDoAnula } from './anulaODano'
 import { pedidoDaMarca } from './comoMarca'
@@ -10,7 +11,7 @@ import { cartoesLigados } from './mecanicasAMao'
 import { anulasDasPassivas } from './passivas'
 import { numeroDoRecurso } from './recursosDaBatalha'
 import type { ReducaoDoDano } from './reducaoDoDano'
-import { bonusDaBatalha, selosDoToken } from './selos'
+import { selosDoToken } from './selos'
 import type { TurnosDaCena } from './turnos'
 import { golpeVale } from './valeEm'
 
@@ -126,7 +127,7 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
     }
     const saida = saidaDoAnula(regra)
     const recursos = { sp: numeroDoRecurso(alvo, sistema, 'sp'), vida: numeroDoRecurso(alvo, sistema, 'hp') }
-    const rolar = (atributo: string): { d20: number; modificador: number } => ({ d20: pedido.rolarD20(), modificador: modificadorDoTeste(alvo, sistema, atributo, bonusDaBatalha(turnos.selos, pedido.alvoTokenId)) })
+    const rolar = (atributo: string): { d20: number; modificador: number } => ({ d20: pedido.rolarD20(), modificador: modificadorDoTeste(alvo, sistema, atributo, bonusDaBatalhaNaCena(turnos, pedido.alvoTokenId, alvo, sistema)) })
     const tentativa = saida === null ? null : tentarSair(saida, recursos, rolar)
     if (tentativa !== null && !tentativa.sai) {
       motivos.push(`${nome} não anulou: ${motivoDaTentativa(tentativa)}`)

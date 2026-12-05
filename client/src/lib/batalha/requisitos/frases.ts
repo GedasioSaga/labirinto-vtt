@@ -303,6 +303,11 @@ export function fraseDoRequisito(requisito: OpcaoDoUmDestes): string {
   return maiuscula(textosDaOpcao(requisito).frase)
 }
 
+/** A mesma frase no meio de outra, sem a maiúscula ("enquanto com Pedra ligada"; L4, linha 9 da fila, o resumo do "Enquanto"). */
+export function fraseDoRequisitoNoMeio(requisito: OpcaoDoUmDestes): string {
+  return textosDaOpcao(requisito).frase
+}
+
 /** O nome curto do requisito, o que vai no motivo ("Polaridade 2", "50 SP", "Melodia ligada"). */
 export function nomeCurtoDoRequisito(requisito: OpcaoDoUmDestes): string {
   return textosDaOpcao(requisito).curto

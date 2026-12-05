@@ -5,7 +5,8 @@ import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { reducaoDaRaca } from './mecanicasAMao'
 import { efeitosDasFormasLigadas } from './transformacao'
 import type { CombateDoPersonagem, SeloDaBatalha } from './combate'
-import { retratoDoDono } from './requisitos/montar'
+import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
+import type { TurnosDaCena } from './turnos'
 import { comportamentoDoSelo, regrasDoSelo } from './condicoes'
 import { NOMES_DOS_TIPOS_DE_DANO, type TipoDoGolpe } from '../condicoes/modelo'
 
@@ -55,18 +56,27 @@ export function reducaoDaDeterminacao(personagem: Personagem, sistema: SistemaDe
 /**
  * O que tira do dano que chega na ficha AGORA, na ordem forma, raça (F2 fatia
  * E, Superioridade do Ogro: −30% em tudo, `mecanicasAMao.ts`), Determinação.
- * Nenhum: lista vazia.
+ * Nenhum: lista vazia. `ordem` = os selos da cena, para o "Enquanto a técnica X ligada" (ausente = não sei, não liga).
  */
-export function reducoesDoDano(personagem: Personagem, sistema: SistemaDeRpg, combate?: CombateDoPersonagem, selos?: readonly string[]): ReducaoDoDano[] {
+export function reducoesDoDano(personagem: Personagem, sistema: SistemaDeRpg, combate?: CombateDoPersonagem, selos?: readonly string[], ordem?: Pick<TurnosDaCena, 'selos'>): ReducaoDoDano[] {
   const reducoes: ReducaoDoDano[] = []
   const { reducaoDoDano, formaDaReducao } = efeitosDasFormasLigadas(personagem, sistema)
   if (reducaoDoDano > 0) reducoes.push({ nome: formaDaReducao ?? 'forma', porcento: reducaoDoDano })
-  // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora (a vida da ficha; o combate e os selos quando quem lê os tem).
-  const raca = reducaoDaRaca(personagem, retratoDoDono(personagem, sistema, combate, selos))
+  // L4 (SOS 1): a raça com "Enquanto" confere o estado de agora (a vida da ficha; o combate, os selos e a ordem quando quem lê os tem).
+  const raca = reducaoDaRaca(personagem, retratoDoDono(personagem, sistema, combate, selos, ordem))
   if (raca !== null && raca.porcento > 0) reducoes.push(raca)
   const determinacao = reducaoDaDeterminacao(personagem, sistema)
   if (determinacao > 0) reducoes.push({ nome: 'Determinação', porcento: determinacao })
   return reducoes
+}
+
+/**
+ * L4 (9b-SOS (e)): as reduções da ficha NA CENA, com tudo que o host sabe: o combate dela, os selos no token e a ordem
+ * (as técnicas ligadas). É a leitura das prévias e do dano do mestre (o Dar dano, o aviso da reação, o dano por vez),
+ * a mesma do golpe no host.
+ */
+export function reducoesDoDanoNaCena(personagem: Personagem, sistema: SistemaDeRpg, turnos: Pick<TurnosDaCena, 'selos' | 'combate'>, tokenId: string): ReducaoDoDano[] {
+  return reducoesDoDano(personagem, sistema, turnos.combate?.[personagem.id], nomesDosSelos(turnos.selos, tokenId), turnos)
 }
 
 /** O selo como o dano o lê: de quem é, o nome, a regra própria e, no host, a congelada da condição. */

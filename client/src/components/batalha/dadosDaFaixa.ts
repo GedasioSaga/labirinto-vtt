@@ -19,6 +19,21 @@ import { numeroDaFicha, type Personagem } from '../../lib/personagem'
 import type { RecursoDoSistema, SistemaDeRpg, TomDoRecurso } from '../../lib/sistemaDeRpg'
 import { nomeDoBando } from './dadosDaInvocacao'
 import { nomesNumerados } from './nomesNumerados'
+import { reducoesDoDano, type ReducaoDoDano } from '../../lib/batalha/reducaoDoDano'
+import { combateDoJogador } from './dadosDoMenu'
+
+/**
+ * L4 (9b-SOS (e)): as reduções do dano na tela do jogador (o "Me dar dano", o aviso da reação), com o combate dele e os
+ * selos que a carta traz no recorte, para o "Enquanto" da raça (o Escudo, os acumuladores, "com o selo X"). A ordem
+ * não vem ao jogador (o recorte não diz quem pôs cada selo): o "Enquanto a técnica X ligada" fica "não sei" na prévia,
+ * como em todo o menu dele (`contextoDoMenuDoJogador`); o host desconta com a ordem (`reducoesDoDanoNaCena`).
+ */
+export function reducoesNoRecorte(personagem: Personagem, sistema: SistemaDeRpg, estado: Pick<EstadoParaJogador, 'cartas' | 'meus'>, tokenId: string): ReducaoDoDano[] {
+  const combate = combateDoJogador(estado.meus?.find((meu) => meu.personagemId === personagem.id), null)
+  const carta = estado.cartas.find((daOrdem) => daOrdem.tokenId === tokenId)
+  const selos = carta === undefined ? undefined : (carta.selos ?? []).map((selo) => selo.nome)
+  return reducoesDoDano(personagem, sistema, combate, selos)
+}
 
 /**
  * O QUE A FAIXA DA ORDEM MOSTRA (F1 da batalha One Piece, seção 4 do plano):

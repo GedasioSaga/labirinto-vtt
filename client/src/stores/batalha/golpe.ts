@@ -3,6 +3,7 @@
  * esquiva, passar), o dano no alvo com a marca e as reduções, os golpes sem resposta que fecham na virada
  * e os ajustes do mestre no golpe (dano à mão, ações extras, armas, carga, perfurante).
  */
+import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import {
   ARMAS_NA_BATALHA_MAX,
   BLOCOS_DO_INVOCADO_MAX,
@@ -25,7 +26,7 @@ import {
 } from '../../lib/batalha/combate'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { NOME_DA_MARCA, acertoNaMarca, criarMarca, golpeComOAlvo, marcaDoToken, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../lib/batalha/marca'
-import { bonusDaBatalha, comSeloNovo, selosDoToken } from '../../lib/batalha/selos'
+import { comSeloNovo, selosDoToken } from '../../lib/batalha/selos'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../lib/ajusteDaFicha'
 import { naOrdemDoMover } from '../../lib/batalha/deslocamento'
@@ -34,7 +35,7 @@ import { soltosPeloDano } from '../../lib/batalha/agarrao'
 import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos, esquivaComDesvantagem, motivoDoBloqueio, naoReageDoToken, notaDosSelosNaCura, saidasComOsSelos, saidasTiradas, motivosDaReacao, seloComBloqueio, selosQueSaemNoGolpe, vantagemDaReacao, criticoDaReacao } from '../../lib/batalha/condicoes'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../lib/batalha/curaDoRecurso'
-import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
+import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDoDanoNaCena, reducoesDosSelos } from '../../lib/batalha/reducaoDoDano'
 import { anulacaoNoGolpe, type AnulacaoNoGolpe } from '../../lib/batalha/anulacaoNoGolpe'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import {
@@ -414,7 +415,7 @@ function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMarca, go
   // Fase 5: e o selo montado com regra de dano recebido (−20% a menos, +50% a mais), por último.
   // Rework das condições (E3): o dano de um tipo só pelos tipos do golpe (Congelado: Impacto +50%) e o dano causado de quem bate (Amedrontado −20%).
   const dosSelosDoAlvo = reducoesDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos)
-  const doAlvo = [...reducoesDoDano(dele, sistema, acerto.turnos.combate?.[dele.id], nomesDosSelos(acerto.turnos.selos, alvo.tokenId)), ...dosSelosDoAlvo]
+  const doAlvo = [...reducoesDoDano(dele, sistema, acerto.turnos.combate?.[dele.id], nomesDosSelos(acerto.turnos.selos, alvo.tokenId), acerto.turnos), ...dosSelosDoAlvo]
   // Pedido de 27/11/2026: a raça com 100%, a condição Intangível e o "Anula o dano" da passiva, pela mesma função.
   const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal })
   const anulado = anulacao !== null && anulacao.anulou ? acertoAnulado(mesa, acerto, dele.id, anulacao, contexto.quem) : null
@@ -732,7 +733,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       // Rework das habilidades (D3, a peça Devolve o golpe): mais o atributo de quem reagiu, lido como a soma do rebate (antes do cansaço),
       // só quando o golpe ficou nele (a defesa que zerou o dano não devolve). Na peça nova (L3), só quando algo volta.
       // Bug G1-06 (28/11/2026): com o atributo dos marcos do acumulador, como no golpe (`bonusDeQuemAge`).
-      const bonusDeQuemReage = comOBonusDosAcumuladores(bonusDaBatalha(turnos.selos, reageTokenId), personagem, combateAntes)
+      const bonusDeQuemReage = comOBonusDosAcumuladores(bonusDaBatalhaNaCena(turnos, reageTokenId, personagem, sistema), personagem, combateAntes)
       const somaQueVale = feita.volta === undefined ? ((depois.danoFinal ?? 0) <= 0 ? undefined : feita.devolveSoma) : typeof daVolta === 'number' && daVolta > 0 ? feita.volta.soma : undefined
       const lidaDoDevolve = somaQueVale === undefined ? null : lerDano(somaQueVale, { personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDeQuemReage })
       const somaDoDevolve = lidaDoDevolve?.tipo === 'valor' ? Math.max(0, Math.floor(lidaDoDevolve.valor)) : 0
@@ -1014,8 +1015,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     // Sem ficha ou sem sistema não há o que rolar: os testes falham (o mestre força, se quiser).
     if (quemUsa === null || sistema === null) return testes.map((teste) => ({ requisitoId: teste.id, passou: false, seFalhar: teste.seFalhar, texto: `${teste.atributo.nome}: sem ficha para rolar, falhou` }))
     return rolarOsTestes(testes, {
-      quemUsa: { personagem: quemUsa, bonus: bonusDaBatalha(ctx.turnos.selos, ctx.carta.tokenId) },
-      alvo: alvo === undefined || primeiro === undefined ? null : { personagem: alvo, bonus: bonusDaBatalha(ctx.turnos.selos, primeiro) },
+      quemUsa: { personagem: quemUsa, bonus: bonusDaBatalhaNaCena(ctx.turnos, ctx.carta.tokenId, quemUsa, ctx.sistema) },
+      alvo: alvo === undefined || primeiro === undefined ? null : { personagem: alvo, bonus: bonusDaBatalhaNaCena(ctx.turnos, primeiro, alvo, ctx.sistema) },
       sistema,
       rolarD20: deps.rolarD20,
     })
@@ -1122,7 +1123,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const fichaNaDisputa = (personagemId: string | null, tokenId: string) => {
       const dele = personagemId === null ? undefined : personagens.find((candidato) => candidato.id === personagemId)
       // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
-      return dele === undefined ? null : { personagem: dele, bonus: bonusDaBatalha(turnos.selos, tokenId), acumuladores: turnos.combate?.[dele.id]?.acumuladores }
+      return dele === undefined ? null : { personagem: dele, bonus: bonusDaBatalhaNaCena(turnos, tokenId, dele, ctx.sistema), acumuladores: turnos.combate?.[dele.id]?.acumuladores }
     }
     const deQuemUsa = fichaNaDisputa(carta.personagemId, carta.tokenId)
     const usado =
@@ -1138,7 +1139,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
             // Kit magnético (E3): a Resiste do alvo (a Âncora) no teste com categoria, pelo nível de agora dos acumuladores dele.
             resistenciaDoAlvo: (alvo, categoria) => {
               const dele = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
-              return resistenciaDaFicha(dele, dele === undefined ? undefined : turnos.combate?.[dele.id], categoria, ctx.sistema, nomesDosSelos(turnos.selos, alvo.tokenId))
+              return resistenciaDaFicha(dele, dele === undefined ? undefined : turnos.combate?.[dele.id], categoria, ctx.sistema, nomesDosSelos(turnos.selos, alvo.tokenId), turnos)
             },
           })
     const lancado = usado?.lancado ?? bruto
@@ -1382,7 +1383,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const fichaDoAlvo = alvo.personagemId === null ? undefined : mesa.personagens().find((candidato) => candidato.id === alvo.personagemId)
           // A cura lê o Espírito de quem usa DEPOIS da limpeza (sem o cansaço, se ele limpou a si mesmo); com 3 cargas, a fórmula do X3 da ficha.
           // L4 (FOR, nº 9b): o acumulador de quem usa pelo nome e o "do alvo" deste alvo (a conta fecha alvo a alvo, como o dano).
-          const formulaDoAlvo = { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, sistemaDaCura), bonusDaBatalha: bonusDaBatalha(novos.selos, carta.tokenId), acumuladores: acumuladoresDeQuemUsa }
+          const formulaDoAlvo = { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, sistemaDaCura), bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa }
           const lida = lerDano(formulaDaCura(limpeza, lancado.cargaUsada), formulaDoAlvo)
           // Fase 5: o SP e o Escudo (a Barreira) pela mesma porta da ficha; a nota diz o recurso.
           const recursoDaCura = limpeza.recurso ?? 'hp'
@@ -1465,7 +1466,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const fichaDoAlvo = alvo.personagemId === null ? undefined : mesa.personagens().find((candidato) => candidato.id === alvo.personagemId)
           const vidaDoAlvo = fichaDoAlvo === undefined || vida === null ? null : vidaDoPersonagem(fichaDoAlvo, vida)
           if (vidaDoAlvo === null || alvo.personagemId === null) continue
-          const lida = 'porcento' in reviver ? null : lerDano(reviver.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, ctx.sistema), bonusDaBatalha: bonusDaBatalha(novos.selos, carta.tokenId), acumuladores: acumuladoresDeQuemUsa })
+          const lida = 'porcento' in reviver ? null : lerDano(reviver.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: fichaDoAlvo === undefined ? null : alvoDaFormula(fichaDoAlvo, ctx.sistema), bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
           // Volta com pelo menos 1: reviver que deixa a ficha a 0 não reviveria.
           const volta = Math.max(1, 'porcento' in reviver ? Math.floor((vidaDoAlvo.maximo * reviver.porcento) / 100) : lida?.tipo === 'valor' ? lida.valor : 1)
           const voltou = mexerNaFicha(mesa, alvo.personagemId, (atual, sistema) => ajustesDaCura(atual, sistema, volta), quem)
@@ -1482,7 +1483,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       // Fase 5: a cura em quem usa (o golpe que cura quem bate), depois dos alvos; recusada, nada sai.
       const emQuemUsa = cartaoDoPedido === null ? undefined : mecanicaDoCartao(cartaoDoPedido)?.curaEmQuemUsa
       if (emQuemUsa !== undefined && ctx.personagem !== null && ctx.sistema !== null && carta.personagemId !== null) {
-        const lida = lerDano(emQuemUsa.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(novos.selos, carta.tokenId), acumuladores: acumuladoresDeQuemUsa })
+        const lida = lerDano(emQuemUsa.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
         const base = lida.tipo === 'valor' ? lida.valor : 0
         const cura = emQuemUsa.recurso === 'hp' ? curaComOsSelos(base, novos.selos, carta.tokenId) : base
         const curou = cura <= 0 ? null : mexerNaFicha(mesa, carta.personagemId, (atual, sistema) => (emQuemUsa.recurso === 'hp' ? ajustesDaCura(atual, sistema, cura) : ajustesDoRecursoDaCura(atual, sistema, emQuemUsa.recurso, cura)), quem)
@@ -1921,7 +1922,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         mesa,
         personagemId,
         (atual, sistema) => {
-          const reducoes = reducoesDoDano(atual, sistema)
+          const reducoes = reducoesDoDanoNaCena(atual, sistema, cena.turnos, tokenId)
           dado = danoComAsReducoes(valor, reducoes)
           reducao = reducoes.length === 0 ? '' : ` (${reducoes.map((parte) => `${parte.nome} -${parte.porcento}%`).join(', ')}: de ${valor})`
           return ajustesDoDano(atual, sistema, dado, false)

@@ -2,6 +2,7 @@
  * O núcleo da store da batalha One Piece, que toda fatia de `stores/batalha/` recebe: ler e gravar a
  * cena, avisar quem caiu, os lembretes depois do dano, a revelação ao usar e o Desfazer de uma linha.
  */
+import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import type { StoreApi } from 'zustand/vanilla'
 import { acumuladoresComODono, acumuladoresDoPersonagem, comOEventoNosAcumuladores, eventoNosAcumuladores, type EventoDoAcumulador } from '../../lib/batalha/acumuladorNaBatalha'
 import { combateVazio, CONTRAS_MAX, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type SoForaDaVez, type UltimaAcaoDoRastro } from '../../lib/batalha/combate'
@@ -33,7 +34,6 @@ import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
 import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
 import { resistenciaDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
-import { bonusDaBatalha } from '../../lib/batalha/selos'
 import { mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { curaComOsSelos, vezEmNumeros } from '../../lib/batalha/condicoes'
@@ -245,13 +245,13 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const { personagens, sistema } = mesaDoRpg()
     const resiste = ficha.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === ficha.personagemId)
     const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
-    const resistencia = resistenciaDaFicha(resiste, combate, teste.contra, sistema, nomesDosSelos(turnos.selos, ficha.tokenId))
+    const resistencia = resistenciaDaFicha(resiste, combate, teste.contra, sistema, nomesDosSelos(turnos.selos, ficha.tokenId), turnos)
     if (resistencia?.como === 'imune') return { pegou: false, texto: textoDaResistencia(resistencia) }
     const usa = zona.donoPersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === zona.donoPersonagemId)
     if (resiste === undefined || usa === undefined || sistema === null) return { pegou: true, texto: TEXTO_DO_ALVO_SEM_FICHA }
-    const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, ficha.tokenId) }
+    const doAlvo = { personagem: resiste, bonus: bonusDaBatalhaNaCena(turnos, ficha.tokenId, resiste, sistema) }
     // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
-    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, zona.donoTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
+    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalhaNaCena(turnos, zona.donoTokenId, usa, sistema), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
     const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, zona.carga ?? 0, deps.rolarD20)
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo

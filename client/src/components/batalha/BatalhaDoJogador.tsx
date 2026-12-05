@@ -5,7 +5,8 @@ import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type PedidoDeAcao } from '..
 import { motivoDoEvoluirNaFicha } from '../../lib/batalha/escolhaEEvolucao'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { motivoDoBloqueio, saidasTiradas, travaDosSelos } from '../../lib/batalha/condicoes'
-import { avisoDasReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
+import { avisoDasReducoes } from '../../lib/batalha/reducaoDoDano'
+import { reducoesNoRecorte } from './dadosDaFaixa'
 import { reacoesDoJogador, reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import type { VezEsperada } from '../../lib/batalha/ponte'
 import { bonusDaBatalha, bonusDaReacao, type SeloQueSoma } from '../../lib/batalha/selos'
@@ -535,7 +536,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
           motivoDoBloqueio(selosQueSomam, reacao.tokenId, 'naoTecnica'),
         )
         // Conserto das fichas F1 (S4): Resiliente, Determinação (HP abaixo da metade): o aviso do que sai do dano.
-        const reducao = avisoDasReducoes(reducoesDoDano(dele, sistema))
+        // L4 (9b-SOS (e)): com o combate dele e os selos da carta no recorte (o "Enquanto" da raça), como o "Me dar dano".
+        const reducao = avisoDasReducoes(reducoesNoRecorte(dele, sistema, { cartas: estado.cartas, meus: estado.meus }, reacao.tokenId))
         if (reducao !== '') item.reducao = reducao
       }
       return item

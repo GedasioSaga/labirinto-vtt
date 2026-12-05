@@ -7,7 +7,7 @@ import { escolhaDaAjuda, type EscolhaDaAjuda } from '../../lib/batalha/requisito
 import { aliadosNaLuta, equipeDe, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
 import { cartaoDoPedido, contextoDosRequisitos, nomesDosSelos, vizinhosDaTela } from '../../lib/batalha/requisitos/montar'
-import { comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
+import { bonusDaBatalhaNaCena, comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
 import { motivoDoEvoluir, portaoDoEvoluir } from '../../lib/batalha/escolhaEEvolucao'
 import { nivelDoContador } from '../../lib/batalha/contador'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
@@ -20,8 +20,8 @@ import { motivoDaInvocacao, quantosNoCampo } from '../../lib/batalha/invocacao'
 import { fichasComAsMochilasDosBonecos } from '../../lib/batalha/municaoDaFicha'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
-import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante, soOMestreReage } from '../../lib/batalha/mecanicasAMao'
-import { avisoDasReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
+import { soOMestreReage } from '../../lib/batalha/mecanicasAMao'
+import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaBatalha, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
 import { aparenciaDaForma, formasNoMenu } from '../../lib/batalha/transformacao'
@@ -45,7 +45,7 @@ import { invocacaoDaFicha, pedidoDeInvocacao } from './dadosDaInvocacao'
 import { RECUSA_SEM_MOTIVO, armaPadraoNaBatalha, economiaEmTexto, golpesDeAtaque, golpesDeHabilidade, golpesDeItem } from './dadosDoMenu'
 import { InvocacoesPendentes, PainelDoBando, type PendenciaNaTela } from './InvocacoesDoMestre'
 import { FormasPendentes } from './FormasDoMestre'
-import { alvosDaOrdem, alvosDoDarDano, nomeDaFicha, pendenciasDeInvocacaoNaTela, soSeNoAlvoDoMestre, vezDoBandoNaTela, type MesaDoMestre } from './mesaDoMestre'
+import { alvosDaOrdem, alvosDoDarDano, nomeDaFicha, pendenciasDeInvocacaoNaTela, saidasTiradasPelasRacas, soSeNoAlvoDoMestre, vezDoBandoNaTela, type MesaDoMestre } from './mesaDoMestre'
 import { MenuDaVez, type InvocarNoMenu, type TelaInicialDoMenu } from './MenuDaVez'
 import { useArmasDaMochilaDoMestre } from './armasDaMochilaDoMestre'
 import { nomesNumerados } from './nomesNumerados'
@@ -611,17 +611,21 @@ function usePendentesDoMestre(mesa: Mesa): PendenteNaTela[] {
         if (golpe.overload) item.overload = true
         if (golpe.surpresa) item.surpresa = true
         // Tipos de habilidade F2: o "+3 na reação" dos selos de quem reage começa no modificador (NPC e "Rolar por Lia").
-        const bonus = bonusDaBatalha(turnos.selos, alvo.tokenId)
+        // L4 (9b-SOS (e)): e o Muda atributo das passivas dele que valem agora (o "Enquanto" com a ordem).
+        const quemReageNaFicha = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
+        const bonus = bonusDaBatalhaNaCena(turnos, alvo.tokenId, quemReageNaFicha, sistema)
         const partes = partesDoBonus(bonus, ALVO_DA_REACAO)
         if (partes.length > 0) item.bonus = { total: bonusDaReacao(bonus), partes }
         // F2 (fatia A): Aéreo tira a Esquiva e o Contra-ataque dos botões.
         // F2 (fatia E, Orgulho dos Ogros): o ogro (menos a Ryoko) só Defende ou Recebe.
-        const deQuemReage = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
+        const deQuemReage = quemReageNaFicha
         // Rework das habilidades (D3): e a raça de quem atacou que não deixa desviar (o host já recusa a Esquiva; o botão some).
         const doAtacante = golpe.atacantePersonagemId === null ? undefined : personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
-        const peloAtacante = doAtacante === undefined ? [] : saidasTiradasPeloAtacante(chavesDoDono(doAtacante))
+        // L4 (9b-SOS (e)): as duas raças com o "Enquanto" conferido no retrato de agora, com a ordem, como o host.
+        const pelasRacas = saidasTiradasPelasRacas(turnos, sistema, deQuemReage === undefined ? undefined : { personagem: deQuemReage, tokenId: alvo.tokenId }, doAtacante === undefined ? undefined : { personagem: doAtacante, tokenId: golpe.atacanteTokenId })
+        const peloAtacante = pelasRacas.peloAtacante
         const pelosSelos = saidasTiradas(selosDoToken(turnos.selos, alvo.tokenId))
-        const semSaidas = [...new Set([...pelosSelos, ...(deQuemReage === undefined ? [] : saidasTiradasDoDono(chavesDoDono(deQuemReage))), ...peloAtacante])]
+        const semSaidas = [...new Set([...pelosSelos, ...pelasRacas.doDono, ...peloAtacante])]
         // L5g (achado 1 da L5f): a técnica de reação perde as mesmas saídas que o host recusa nela (os selos e a raça de quem
         // atacou; a raça de quem reage, como o ogro, não vale na técnica: decisão do Claude, §9 do plano).
         const semSaidasNaTecnica = [...new Set([...pelosSelos, ...peloAtacante])]
@@ -641,7 +645,7 @@ function usePendentesDoMestre(mesa: Mesa): PendenteNaTela[] {
         if (soDoMestre.length > 0) item.tecnicas = reacoesComOBloqueio(reacoesSemAsSaidasTiradas(soDoMestre, semSaidasNaTecnica), motivoDoBloqueio(turnos.selos, alvo.tokenId, 'naoTecnica'))
         // Conserto das fichas F1 (S4): Resiliente e Determinação de quem reage, no aviso da caixa.
         const doAlvo = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
-        const reducao = doAlvo === undefined || sistema === null ? '' : avisoDasReducoes(reducoesDoDano(doAlvo, sistema))
+        const reducao = doAlvo === undefined || sistema === null ? '' : avisoDasReducoes(reducoesDoDanoNaCena(doAlvo, sistema, turnos, alvo.tokenId))
         if (reducao !== '') item.reducao = reducao
         // F2 (fatia B, o "perto" do Aplauso): quem pode rebater no lugar dele. Ficha de jogador: a pergunta vai a ele (o mestre vê o nome); NPC: na caixa do mestre.
         const dePerto = (alvo.porPerto ?? []).flatMap((tokenId) => {

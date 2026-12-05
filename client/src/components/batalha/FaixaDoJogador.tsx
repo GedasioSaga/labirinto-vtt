@@ -4,11 +4,10 @@ import { travaDoContador } from '../../lib/batalha/condicoes'
 import { contadorDoPersonagem } from '../../lib/batalha/contador'
 import { acumuladorQueCarrega } from '../../lib/batalha/acumuladorNaBatalha'
 import { nivelNosSelos } from './requisitosNoMenu'
-import { reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
 import type { EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
-import { faixaDoJogador, linhasDoJogador, type DadosDaCarta, type FichaNaFaixa } from './dadosDaFaixa'
+import { faixaDoJogador, linhasDoJogador, reducoesNoRecorte, type DadosDaCarta, type FichaNaFaixa } from './dadosDaFaixa'
 import { AjustarDialog } from './AjustarDialog'
 import { DarDanoDialog } from './DarDanoDialog'
 import { FaixaDaOrdem } from './FaixaDaOrdem'
@@ -248,7 +247,7 @@ export function FaixaDoJogador({ estado, meus = NINGUEM, aliados = NINGUEM, fich
       {danoEm !== null && onMeDarDano !== undefined && (() => {
         // Conserto das fichas F1 (S4): com Resiliente (ou Determinação), digita o dano cheio e o app desconta.
         const personagem = danoEm.personagemId === null ? undefined : meus.find((candidato) => candidato.id === danoEm.personagemId)
-        const reducoes = personagem === undefined || sistema === null ? [] : reducoesDoDano(personagem, sistema)
+        const reducoes = personagem === undefined || sistema === null ? [] : reducoesNoRecorte(personagem, sistema, estado, danoEm.tokenId)
         return <DarDanoDialog titulo="Me dar dano" alvos={[{ tokenId: danoEm.tokenId, nome: danoEm.nome, reducoes }]} onConfirmar={onMeDarDano} onFechar={() => setDanoEm(null)} />
       })()}
     </>

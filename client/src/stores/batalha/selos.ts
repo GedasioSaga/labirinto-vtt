@@ -2,6 +2,7 @@
  * A fatia dos SELOS da store da batalha One Piece: o selo que o golpe põe no acerto (e o que renova), os
  * aliados que ele poupa, e o que o mestre põe, edita e tira à mão (`porSelo`, `editarSelo`, `tirarSelo`).
  */
+import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
 import { comCondicaoDaMantida } from '../../lib/batalha/custoPorTurno'
 import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
@@ -494,17 +495,17 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const resiste = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
     const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
     const selosDele = nomesDosSelos(turnos.selos, alvo.tokenId)
-    const resistencia = resistenciaDaFicha(resiste, combate, 'deslocamento', sistema, selosDele)
+    const resistencia = resistenciaDaFicha(resiste, combate, 'deslocamento', sistema, selosDele, turnos)
     if (resistencia?.como === 'imune') return { move: false, texto: `${textoDaResistencia(resistencia)}, não se move` }
-    const sempre = mover.teste === undefined ? testeSempreDaFicha(resiste, combate, 'deslocamento', sistema, selosDele) : null
+    const sempre = mover.teste === undefined ? testeSempreDaFicha(resiste, combate, 'deslocamento', sistema, selosDele, turnos) : null
     const teste: TesteDoSeloNoGolpe | null = mover.teste ?? (sempre === null ? null : { atributoId: sempre.atributoId, cd: { tipo: 'fixa', cd: sempre.cd }, contra: 'deslocamento' })
     if (teste === null) return { move: true, texto: resistencia === null ? '' : textoDaResistencia(resistencia) }
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     // O "testa sempre" é contra a CD fixa da própria Resiste: não precisa da ficha de quem usa.
     if (resiste === undefined || sistema === null || (usa === undefined && sempre === null)) return { move: true, texto: TEXTO_DO_ALVO_SEM_FICHA }
-    const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
+    const doAlvo = { personagem: resiste, bonus: bonusDaBatalhaNaCena(turnos, alvo.tokenId, resiste, sistema) }
     // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
-    const deQuemUsa = usa === undefined ? doAlvo : { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
+    const deQuemUsa = usa === undefined ? doAlvo : { personagem: usa, bonus: bonusDaBatalhaNaCena(turnos, golpe.atacanteTokenId, usa, sistema), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
     const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)
     const move = quemUsaVence(resultado, 'alvo')
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
@@ -683,12 +684,12 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const resiste = personagens.find((candidato) => candidato.id === alvo.personagemId)
     // O alvo sem ficha (token genérico) não rola: o selo entra e a linha avisa, como no teste da técnica montada.
     if (usa === undefined || resiste === undefined || sistema === null) return { pega: true, alvo: comTexto(`${selo.nome}: ${TEXTO_DO_ALVO_SEM_FICHA}`) }
-    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
-    const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
+    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalhaNaCena(turnos, golpe.atacanteTokenId, usa, sistema), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
+    const doAlvo = { personagem: resiste, bonus: bonusDaBatalhaNaCena(turnos, alvo.tokenId, resiste, sistema) }
     const atributo = sistema.atributos.find((candidato) => candidato.id === pega.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? pega.atributoId : atributo
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem ou o deixa passar sem rolar.
-    const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra, sistema, nomesDosSelos(turnos.selos, alvo.tokenId))
+    const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra, sistema, nomesDosSelos(turnos.selos, alvo.tokenId), turnos)
     if (resistencia?.como === 'imune') return { pega: false, alvo: comTexto(`${quem}: ${textoDaResistencia(resistencia)}, sem ${selo.nome}`) }
     const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(pega), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)
     const pegou = quemUsaVence(resultado, 'alvo')
@@ -734,8 +735,8 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     const resiste = personagens.find((candidato) => candidato.id === alvo.personagemId)
     if (disputa === null || usa === undefined || resiste === undefined || sistema === null) return seloComOTeste(turnos, golpe, alvo)
-    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
-    const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
+    const deQuemUsa = { personagem: usa, bonus: bonusDaBatalhaNaCena(turnos, golpe.atacanteTokenId, usa, sistema), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
+    const doAlvo = { personagem: resiste, bonus: bonusDaBatalhaNaCena(turnos, alvo.tokenId, resiste, sistema) }
     const quemUsaTesta = disputa.testa === 'quemUsa'
     // F2 (fatia C): a carga gasta no golpe entra na CD (a dança da Aira).
     const resultado = rolarDisputa(disputa, { testa: quemUsaTesta ? deQuemUsa : doAlvo, usa: deQuemUsa, resiste: quemUsaTesta ? doAlvo : deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)

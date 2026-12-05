@@ -2,6 +2,7 @@
  * A fatia das PASSIVAS e dos ajustes da store da batalha One Piece: passiva e lembrete da regra, evoluir
  * técnica, marcar o alvo, ajuste à mão na batalha e o contador.
  */
+import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import {
   combateVazio,
   type CombateDoPersonagem,
@@ -21,7 +22,6 @@ import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { pagaNaResposta } from '../../lib/batalha/comoMarca'
 import { comLembreteDaMarca, criarMarca, marcaDoToken, moldeDaMarca, modificadorDoTeste, motivoDaMarca, passivaDaMarca, pedidoDaPassivaDeMarca } from '../../lib/batalha/marca'
 import {
-  bonusDaBatalha,
   comSeloNovo,
   ondeNaVez,
   nomeDoSeloNaBatalha,
@@ -37,7 +37,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { aplicarPassaPeloEscudo, ehLembreteDaSaida, motivoDaEscolha, saidasPagandoDe, tentarSair, type EscolhaDaSaida } from '../../lib/batalha/condicoesNaVez'
 import { ajusteDoRecurso, numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { ehLembreteDaPreparacao, NOME_DA_PREPARACAO, seloDaPreparacao } from '../../lib/batalha/preparacao'
-import { danoComAsReducoes, reducoesDoDano } from '../../lib/batalha/reducaoDoDano'
+import { danoComAsReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { custoPorTurno, textoDoCustoPorTurno } from '../../lib/batalha/custoPorTurno'
 import { cartaoDaVariante, comEvoluida, custoDaEvolucao, evolucaoDe, motivoDoEvoluir, portaoDoEvoluir, varianteDoPedido, type ContextoDaEvolucao } from '../../lib/batalha/escolhaEEvolucao'
 import { acoesDaCarta, ajustesDoCusto, custoEmSp, depoisDaTecnica, textoDaRolagem } from '../../lib/batalha/golpe'
@@ -140,7 +140,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
           const recurso = recursoDeVida(sistemaDaMesa)
           const vida = recurso === null ? null : vidaDoPersonagem(atual, recurso)
           const porVez = porVezDoLembrete(lembrete, turnos.selos, vida === null ? undefined : { maximo: vida.maximo, atual: vida.atual }).dano
-          const reducoes = reducoesDoDano(atual, sistemaDaMesa)
+          const reducoes = reducoesDoDanoNaCena(atual, sistemaDaMesa, turnos, carta.tokenId)
           dado = danoComAsReducoes(porVez, reducoes)
           reducao = reducoes.length === 0 ? '' : `; ${reducoes.map((parte) => `${parte.nome} -${parte.porcento}%`).join(', ')}: de ${porVez}`
           return ajustesDoDano(atual, sistemaDaMesa, dado, !peloEscudo)
@@ -225,9 +225,9 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
         : (atributo: string) => ({
             rotulo: `${sistema.atributos.find((candidato) => candidato.id === atributo)?.nome ?? atributo} de ${quemPos.nome}`,
             d20: deps.rolarD20(),
-            modificador: modificadorDoTeste(quemPos, sistema, atributo, bonusDaBatalha(turnos.selos, tokenDeQuemPos)),
+            modificador: modificadorDoTeste(quemPos, sistema, atributo, bonusDaBatalhaNaCena(turnos, tokenDeQuemPos, quemPos, sistema)),
           })
-    const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalha(turnos.selos, carta.tokenId)) }), escolha, rolarQuemPos)
+    const tentativa = tentarSair(saida, recursos, (atributo) => ({ d20: deps.rolarD20(), modificador: modificadorDoTeste(personagem, sistema, atributo, bonusDaBatalhaNaCena(turnos, carta.tokenId, personagem, sistema)) }), escolha, rolarQuemPos)
     const paga = tentativa.paga
     if (paga !== null && paga.recurso !== 'acao' && paga.quanto > 0) {
       const qual = paga.recurso === 'sp' ? 'sp' : 'hp'
@@ -569,7 +569,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     if (pedido.como === 'teste' && leitura.teste !== null && leitura.teste.cd !== null) {
       const d20 = deps.rolarD20()
       // O digitado na tela vence o do rank (o parse do fio já limitou o número).
-      const modificador = pedido.modificador ?? modificadorDoTeste(personagem, sistema, leitura.teste.atributoId, bonusDaBatalha(turnos.selos, lembrete.tokenId))
+      const modificador = pedido.modificador ?? modificadorDoTeste(personagem, sistema, leitura.teste.atributoId, bonusDaBatalhaNaCena(turnos, lembrete.tokenId, personagem, sistema))
       const total = d20 + modificador
       passou = total >= leitura.teste.cd
       detalhe = `${leitura.teste.nome} ${textoDaRolagem(d20, modificador, total)} contra CD ${leitura.teste.cd}`

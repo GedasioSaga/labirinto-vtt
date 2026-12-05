@@ -1,6 +1,6 @@
 import { avaliarRequisitos } from './avaliar'
 import type { ContextoDosRequisitos, QuemUsaNoContexto } from './contexto'
-import { fraseDoRequisito } from './frases'
+import { fraseDoRequisitoNoMeio } from './frases'
 import { requisitoSoltoLido } from './ler'
 import type { Requisito, TipoDeRequisito } from './modelo'
 
@@ -68,5 +68,5 @@ export function enquantoVale(enquanto: SoSe | undefined, dono: QuemUsaNoContexto
 
 /** A frase do resumo: "só se alvo com vida abaixo de 30%" ou "enquanto vida abaixo de 30%". */
 export function fraseDoSoSe(soSe: SoSe, onde: OndeDoSoSe): string {
-  return `${onde === 'golpe' ? 'só se' : 'enquanto'} ${soSe.map(fraseDoRequisito).join(' e ')}`
+  return `${onde === 'golpe' ? 'só se' : 'enquanto'} ${soSe.map(fraseDoRequisitoNoMeio).join(' e ')}`
 }
