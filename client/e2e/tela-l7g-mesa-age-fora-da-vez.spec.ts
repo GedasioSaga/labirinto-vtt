@@ -37,6 +37,8 @@ const GRADE = 50
 const TELA = { width: 1280, height: 800 }
 /** A pausa de gente no arrasto: segura um instante antes de andar e confere a casa antes de soltar. */
 const PAUSA_DE_GENTE_MS = 250
+/** Intervalo entre duas leituras da câmera: duas iguais seguidas = a câmera parou (F9, 05/12). */
+const CAMERA_PARADA_MS = 200
 
 const CODIGO = 'AGRL7G'
 const BIA = 'Bia'
@@ -191,8 +193,30 @@ async function casaNaTela(pagina: Page, casa: Casa): Promise<{ x: number; y: num
   return { x: caixa.x + x + centro.x * escala, y: caixa.y + y + centro.y * escala }
 }
 
-/** Arrasta a ficha como gente: aperta, segura, anda em passos, confere a casa e solta. */
+/**
+ * Espera a câmera parar, como gente espera a tela assentar. Ao confirmar o Agarrão a mira fecha e a câmera volta em
+ * alguns quadros; a casa lida no meio da volta errava a ficha (F9, 05/12: "Received: tok-iris:5,4" e "tok-iris:4,2",
+ * 3 de 5 no HEAD e 3 de 4 no código de antes do bloco 18; com a espera, 5 de 5 verdes).
+ */
+async function cameraParada(pagina: Page): Promise<void> {
+  const canvas = pagina.locator('canvas[data-camera]').first()
+  let anterior = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await canvas.getAttribute('data-camera')) ?? ''
+        const parada = agora !== '' && agora === anterior
+        anterior = agora
+        return parada
+      },
+      { message: 'a câmera da Bia não parou', timeout: ESPERA, intervals: [CAMERA_PARADA_MS] },
+    )
+    .toBe(true)
+}
+
+/** Arrasta a ficha como gente: espera a tela parar, aperta, segura, anda em passos, confere a casa e solta. */
 async function arrastarNaTela(pagina: Page, de: Casa, para: Casa): Promise<void> {
+  await cameraParada(pagina)
   const inicio = await casaNaTela(pagina, de)
   const fim = await casaNaTela(pagina, para)
   await pagina.mouse.move(inicio.x, inicio.y)
