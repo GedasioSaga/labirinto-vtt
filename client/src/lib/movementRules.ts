@@ -89,8 +89,8 @@ function pecasQuePrendem(pecas: readonly PecaDaCondicao[] | undefined): boolean 
 
 /**
  * D10: a ficha tem a pastilha de uma condição que não deixa andar: a criada pelas peças dela; a de fábrica (a
- * pastilha no molde das criadas e as seis de sempre) pelas peças da fábrica. Do jogador a regra não chega
- * (`semARegra`): o host confere.
+ * pastilha no molde das criadas e as seis de sempre) pelas peças da fábrica. Desde a LC-2 (i) do laboratório, as peças da
+ * criada chegam ao jogador na ficha que ele vê (`condicaoParaOJogador`); o host confere do mesmo jeito.
  */
 export function fichaPresa(token: { conditions?: unknown; condicoesProprias?: unknown }): boolean {
   if (condicoesPropriasOf(token).some((propria) => pecasQuePrendem(propria.pecas ?? condicaoDaFabrica(propria.id)?.pecas))) return true

@@ -5,6 +5,7 @@ import { catalogoDeCondicoes, condicaoDoCatalogoPeloNome, type CondicaoDoCatalog
 import { fraseCurta, type ContextoDasFrases } from '../../../../lib/condicoes/frasesDaCondicao'
 import { nomesQueImpedem, type RascunhoDoLegado } from '../../../../lib/condicoes/legado'
 import { chaveDaCondicao, ROTULO_DA_VARIACAO_MAX, turnosDoPrazo, type PrazoDaCondicao, type TipoDaCondicao } from '../../../../lib/condicoes/modelo'
+import { lerCondicoesRecebidas, seguirCondicoesRecebidas } from '../../../../lib/condicoes/recebidasDoMestre'
 import type { CondicaoPropria } from '../../../../types/map'
 import type { QuemEditaNoEditor } from '../gravarNoCartao'
 
@@ -49,12 +50,17 @@ export function registrarCondicoesDoApp(condicoes: CondicoesDoApp): void {
   doApp = condicoes
 }
 
+/*
+ * Fora do app (LC-2 (i) do laboratório, o E6): as criadas do mestre que chegaram ao jogador da LAN no recorte da batalha
+ * (`lib/condicoes/recebidasDoMestre.ts`, só as dos selos à vista dele). Só leitura: o "Criar" segue fora
+ * (`virarCondicaoNovaRegistrado` é `null` sem o app). No site ninguém grava: a lista é a de fábrica.
+ */
 function lerCriadas(): readonly CondicaoPropria[] {
-  return doApp === null ? SEM_CRIADAS : doApp.fonte.ler()
+  return doApp === null ? lerCondicoesRecebidas() : doApp.fonte.ler()
 }
 
 function seguirCriadas(aviso: () => void): () => void {
-  return doApp === null ? () => undefined : doApp.fonte.seguir(aviso)
+  return doApp === null ? seguirCondicoesRecebidas(aviso) : doApp.fonte.seguir(aviso)
 }
 
 /** Uma condição na lista do seletor. */

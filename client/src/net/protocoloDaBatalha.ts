@@ -84,6 +84,7 @@ import type { DuracaoDaExtra } from '../lib/batalha/turnos'
 import { CRITA_ATE_MAX, CRITICO_VEZES_MAX, CRITICO_VEZES_MIN } from '../lib/condicoes/modelo'
 import {
   ACUMULADORES_DO_DONO_MAX,
+  cartasComAsCriadas,
   CHAVE_DA_SUBIDA_MAX,
   APARENCIAS_MAX,
   CASA_DA_MURALHA_MAX,
@@ -119,6 +120,8 @@ import {
   type SeloParaJogador,
   type VidaNaCarta,
 } from '../lib/batalha/vistaDoJogador'
+import { lerCatalogoDeCondicoes } from '../lib/condicoesProprias'
+import { condicaoParaOJogador } from '../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../lib/batalha/requisitos/modelo'
 
@@ -1204,6 +1207,8 @@ function lerSeloVisto(value: unknown): SeloParaJogador | null {
   // de quem age). Aditivo e tolerante como o alcance: o torto sai calado.
   const soMira = isRecord(value.soMira) ? value.soMira : null
   if (soMira !== null && textoAte(soMira.tokenId, 1, ID_DA_BATALHA_MAX) && textoAte(soMira.nome, 0, NOME_DO_SELO_MAX)) selo.soMira = { tokenId: soMira.tokenId, nome: soMira.nome }
+  // LC-2 (i) (o 23): a marca da criada do mestre, aditiva e tolerante como o alcance (a regra NUNCA vem do fio: `cartasComAsCriadas`).
+  if (textoAte(value.criada, 1, ID_DA_BATALHA_MAX)) selo.criada = value.criada
   return selo
 }
 
@@ -1733,7 +1738,10 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   // L6e (g2): a vez da ficha dele que o mestre comanda (encantada por outro): só `true`, com a vez na lista e sem `minhaVez`.
   const { vezDoMestre } = value
   if (vezDoMestre !== undefined && (vezDoMestre !== true || vez === null || minhaVez)) return null
-  const estado: EstadoParaJogador = { rodada, turno: { n, m }, vez, proxima, minhaVez, vezForaDaVista, cartas: cartasLidas, registro: linhas, regras: regrasLidas, ...daF2 }
+  // LC-2 (i) (o 23 e o E6): as criadas do mestre nos selos à vista, aditivas e tolerantes (a torta sai calada) e de novo no
+  // recorte do jogador; cada selo marcado ganha aqui, na tela dele, a regra dela (o menu e a mira a leem). Nunca do fio.
+  const condicoesCriadas = lerCatalogoDeCondicoes(value.condicoesCriadas).map(condicaoParaOJogador)
+  const estado: EstadoParaJogador = { rodada, turno: { n, m }, vez, proxima, minhaVez, vezForaDaVista, cartas: cartasComAsCriadas(cartasLidas, condicoesCriadas), registro: linhas, regras: regrasLidas, ...daF2 }
   if (vezDoMestre === true) estado.vezDoMestre = true
   if (judge !== undefined) estado.judge = judge
   if (aparencias !== undefined) estado.aparencias = aparencias
@@ -1752,6 +1760,7 @@ export function lerEstadoParaJogador(value: unknown): EstadoParaJogador | null {
   const armadilhas = opcional(value.armadilhas, (item) => lerLista(item, MURALHAS_PARA_JOGADOR_MAX, lerArmadilha))
   if (armadilhas === null) return null
   if (armadilhas !== undefined && armadilhas.length > 0) estado.armadilhas = armadilhas
+  if (condicoesCriadas.length > 0) estado.condicoesCriadas = condicoesCriadas
   return estado
 }
 

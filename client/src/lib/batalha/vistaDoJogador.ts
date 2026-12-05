@@ -3,6 +3,10 @@ import { idsOcultos } from '../habilidadeOculta'
 import { acoesDosSelos, comandadaPeloMestre, porcentoDoDeslocamento, provocacaoDe, tipoDoSelo } from './condicoes'
 import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
 import { PILHAS_MAX, PILHAS_MIN, type TipoDaCondicao } from '../condicoes/modelo'
+import { montarCondicao } from '../condicoes/montadaDaAntiga'
+import { condicaoParaOJogador } from '../condicoes/paraOJogador'
+import { traduzirCondicao } from '../condicoes/traducao'
+import type { CondicaoPropria } from '../../types/map'
 import { etiquetasDaFicha } from './etiquetas'
 import { ehImagemDaMesa, ehRefDeMidia } from '../midia'
 import { numeroDaFicha, type Personagem } from '../personagem'
@@ -42,6 +46,7 @@ import {
   type ModDoSelo,
   type NaturezaDoSelo,
   type NumeroDaForma,
+  type RegrasDoSelo,
   type RolagemDaReacao,
   type SaidaDaReacao,
   type SeloDaBatalha,
@@ -222,6 +227,17 @@ export interface SeloParaJogador {
    * os outros com "Provocado: só mira Bastião"; o host confere do mesmo jeito). Ausente = o selo não prende a mira. Aditivo.
    */
   soMira?: { tokenId: string; nome: string }
+  /**
+   * LC-2 (i) do laboratório (o 23): o id da condição criada pelo mestre (em `EstadoParaJogador.condicoesCriadas`) cuja regra
+   * este selo congelou. Ausente = de fábrica, de nome livre ou variação (o ajuste mora na técnica de quem pôs). Aditivo.
+   */
+  criada?: string
+  /**
+   * LC-2 (i) (o 23): a regra da `criada`, lida NA TELA DO JOGADOR como o host a lê (`cartasComAsCriadas`), para o menu e a
+   * mira dele apagarem o que o host recusaria (`seloComBloqueio`, `motivoDoNaoAlvoNosSelos`). Nunca no fio: o host não a
+   * manda (`RegrasDoSelo` é só do host) e o leitor do fio não a lê.
+   */
+  regras?: RegrasDoSelo
 }
 
 /**
@@ -302,6 +318,12 @@ export interface EstadoParaJogador {
   muralhas?: MuralhaDaZona[]
   /** L8 (ARM): as casas das armadilhas que ele pode ver (a não escondida, e a escondida que ele pôs). Ausente = nenhuma. */
   armadilhas?: ArmadilhaParaJogador[]
+  /**
+   * LC-2 (i) do laboratório (o 23 e o E6): as condições criadas pelo mestre dos selos que saem nas cartas dele, cada uma uma
+   * vez e no recorte do jogador (`condicaoParaOJogador`: sem o "Confira" e sem a origem). Só leitura: o menu dele lê o
+   * bloqueio delas e o seletor do editor dele as lista, sem o "Criar". Ausente = nenhuma (o estado de antes, byte a byte).
+   */
+  condicoesCriadas?: CondicaoPropria[]
 }
 
 /** "Simples 0/1 · Bônus 0/0 · Mov 2/4": a mesma forma de `acoesDaVez`. */
@@ -512,6 +534,8 @@ export interface ContextoDoJogador {
   /** Todos os personagens do mundo (para o tipo e a vida). */
   personagens: readonly Personagem[]
   sistema: SistemaDeRpg | null
+  /** LC-2 (i): as condições que o mestre criou (o catálogo da pasta). Ausente = nenhuma (o robô, a Arena, o site). */
+  condicoesCriadas?: readonly CondicaoPropria[]
 }
 
 /** Teto de cartas no fio (o mesmo número de fichas que o recorte aguenta com folga). */
@@ -580,7 +604,46 @@ function seloNaCarta(selo: SeloDaBatalha, turnos: TurnosDaCena, ctx: ContextoDoJ
   const provocacao = provocacaoDe([selo], selo.tokenId)
   const deQuemPos = provocacao === null ? undefined : turnos.cartas.find((carta) => carta.personagemId === provocacao.personagemId && carta.bando === undefined)
   if (deQuemPos !== undefined) saida.soMira = { tokenId: deQuemPos.tokenId, nome: (personagemDaCarta(deQuemPos, ctx)?.nome ?? '').slice(0, NOME_DO_SELO_MAX) }
+  // LC-2 (i) (o 23): a criada do mestre cuja regra o selo congelou; a lista sai junto (`criadasDasCartas`).
+  const criada = criadaDoSelo(selo, ctx.condicoesCriadas)
+  if (criada !== null) saida.criada = criada.id
   return saida
+}
+
+/**
+ * LC-2 (i) do laboratório (o 23): a condição criada pelo mestre cuja regra o selo congelou (`regras.condId`). A variação
+ * ("Névoa (Punho)") fica de fora: o ajuste mora na técnica de quem pôs, e a regra da base apagaria o que o host deixa. O
+ * selo sem regra congelada também: o host o lê pelo nome só na de fábrica (`regrasDoSelo`).
+ */
+function criadaDoSelo(selo: SeloDaBatalha, criadas: readonly CondicaoPropria[] | undefined): CondicaoPropria | null {
+  const { regras } = selo
+  if (regras === undefined || regras.base !== undefined || regras.variacao !== undefined || criadas === undefined) return null
+  return criadas.find((criada) => criada.id === regras.condId) ?? null
+}
+
+/** LC-2 (i): as criadas que os selos das cartas que SAEM marcam, cada uma uma vez, na ordem, no recorte do jogador. */
+function criadasDasCartas(cartas: readonly CartaParaJogador[], criadas: readonly CondicaoPropria[] | undefined): CondicaoPropria[] {
+  const marcadas = new Set(cartas.flatMap((carta) => (carta.selos ?? []).map((selo) => selo.criada)))
+  return (criadas ?? []).filter((criada) => marcadas.has(criada.id)).map(condicaoParaOJogador)
+}
+
+/**
+ * LC-2 (i) do laboratório (o 23), NA TELA DO JOGADOR: cada selo marcado com uma criada da lista ganha a regra dela, lida
+ * como o host a lê (`traduzirCondicao` da montada, com as pilhas do selo): o menu e a mira dele (`seloComBloqueio`,
+ * `motivoDoNaoAlvoNosSelos`) apagam o que o host recusaria. A marca sem a criada na lista sai. Quem chama é o leitor do
+ * fio (`lerEstadoParaJogador`), depois de ler as duas.
+ */
+export function cartasComAsCriadas(cartas: readonly CartaParaJogador[], criadas: readonly CondicaoPropria[]): CartaParaJogador[] {
+  return cartas.map((carta) => (carta.selos?.some((selo) => selo.criada !== undefined) === true ? { ...carta, selos: carta.selos.map((selo) => seloComACriada(selo, criadas)) } : carta))
+}
+
+function seloComACriada(selo: SeloParaJogador, criadas: readonly CondicaoPropria[]): SeloParaJogador {
+  if (selo.criada === undefined) return selo
+  const { criada: id, ...semAMarca } = selo
+  const criada = criadas.find((candidata) => candidata.id === id)
+  if (criada === undefined) return semAMarca
+  const regras = traduzirCondicao(montarCondicao(criada), selo.pilhas === undefined ? {} : { pilhas: selo.pilhas }).regras
+  return regras === undefined ? selo : { ...selo, regras }
 }
 
 /**
@@ -1249,6 +1312,9 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
     .map((armadilha) => ({ casas: armadilha.casas.filter((casa) => casa.col <= CASA_DA_MURALHA_MAX && casa.row <= CASA_DA_MURALHA_MAX).slice(0, CASAS_DA_MURALHA_MAX) }))
     .filter((armadilha) => armadilha.casas.length > 0)
   if (armadilhas.length > 0) estado.armadilhas = armadilhas
+  // LC-2 (i) (o 23 e o E6): só as criadas que os selos das cartas que saem marcam (a do NPC fora da vista não sai).
+  const condicoesCriadas = criadasDasCartas(cartas, ctx.condicoesCriadas)
+  if (condicoesCriadas.length > 0) estado.condicoesCriadas = condicoesCriadas
   return estado
 }
 

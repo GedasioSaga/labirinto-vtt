@@ -1,4 +1,4 @@
-import type { Agua, CamadaId, Carimbo, ConcealZone, CondicaoPropria, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapLine, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
+import type { Agua, CamadaId, Carimbo, ConcealZone, DoorState, Drawing, FloorPiece, HazardKind, LayerId, Light, MapData, MapLine, MapMarker, Periodo, Pin, PinCard, PinceladaDeTextura, PinExitLabel, Region, RegionPoint, Stair, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, Wall, WatchAlert } from '../types/map'
 import { PERIODO_PADRAO, cenaNoEscuro, lerPeriodo, luzAcesaNoPeriodo, salaEscura, visaoCheiaDoDia } from './periodo'
 import { TETO_DA_LUZ_EM_VISOES_DO_DIA, luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
 import { luzesDosItens } from './luzDoItem'
@@ -32,6 +32,7 @@ import { ehImagemDaMesa } from './midia'
 import type { FormasVisiveis } from './mudarFicha'
 import { tokenConditionsOf } from './tokenConditions'
 import { condicoesPropriasOf } from './condicoesProprias'
+import { condicaoParaOJogador } from './condicoes/paraOJogador'
 import type { PastilhasDasFichas, PastilhasDoToken } from './condicoes/pastilhas'
 import { parseHexColor, selectedTokenColor, TOKEN_COLOR_DEFAULT } from './tokenColor'
 import { carrierIdOf } from './carry'
@@ -2028,19 +2029,6 @@ interface TokenCut {
  * fichas estão sem dono), `hidden` (ficha oculta nem chega aqui) e
  * `characterId` (vínculo do mestre; o jogador recebe `null`).
  */
-/**
- * A condição criada como a pastilha do jogador a desenha: só o que se desenha (o id, o nome, a cor, o
- * desenho de reserva, o símbolo digitado e o desenho novo). Rework das condições (E1): lista do que PASSA,
- * não do que fica de fora, para campo novo do mestre (a regra, o número, o gatilho, as peças, o prazo,
- * as saídas, o tipo, o "Confira") nunca atravessar por esquecimento.
- */
-function semARegra({ id, nome, cor, simbolo, texto, desenho }: CondicaoPropria): CondicaoPropria {
-  const pastilha: CondicaoPropria = { id, nome, cor, simbolo }
-  if (texto !== undefined) pastilha.texto = texto
-  if (desenho !== undefined) pastilha.desenho = desenho
-  return pastilha
-}
-
 function tokenForPlayer(token: Token, cut: TokenCut): Token {
   const forPlayer: Token = {
     id: token.id,
@@ -2058,10 +2046,12 @@ function tokenForPlayer(token: Token, cut: TokenCut): Token {
   // montadas pelo host com as do token juntas); sem, as do próprio token, como sempre.
   const conditions = cut.pastilhas?.conditions ?? tokenConditionsOf(token)
   if (conditions.length > 0) forPlayer.conditions = [...conditions]
-  // CONDIÇÃO CRIADA PELO MESTRE: vai inteira (nome, cor, desenho ou símbolo digitado) e já limpa
-  // campo a campo (`condicoesPropriasOf`): só texto curto, cor `#rrggbb`, id de desenho da biblioteca e símbolo de até 2 caracteres.
-  // As da ficha passam pelo mesmo leitor: a regra da condição (`regra`, `n`) é do mestre e não atravessa.
-  const condicoesProprias = (cut.pastilhas?.condicoesProprias ?? condicoesPropriasOf(token)).map(semARegra)
+  // CONDIÇÃO CRIADA PELO MESTRE: já limpa campo a campo (`condicoesPropriasOf`): só texto curto, cor `#rrggbb`, id de
+  // desenho da biblioteca e símbolo de até 2 caracteres. As da ficha passam pelo mesmo leitor. Depois, a lista do que PASSA
+  // (`condicaoParaOJogador`; LC-2 (i) do laboratório, o 23 e o E6): o desenho, o tipo e as regras (as peças, o prazo e as
+  // saídas; a regra de antes já em peças), as mesmas da lista da batalha; o "Confira", a origem e a regra crua (`regra`,
+  // `n`, `gatilho`) ficam com o mestre.
+  const condicoesProprias = (cut.pastilhas?.condicoesProprias ?? condicoesPropriasOf(token)).map(condicaoParaOJogador)
   if (condicoesProprias.length > 0) forPlayer.condicoesProprias = condicoesProprias
   if (cut.health !== undefined) forPlayer.health = { ...cut.health }
   if (cut.alert !== null) forPlayer.alerta = cut.alert

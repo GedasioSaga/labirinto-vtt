@@ -293,6 +293,7 @@ import {
   type MiraNaMesaNoFio,
 } from '../net/protocoloDaBatalha'
 import type { EfeitoParaJogador, EstadoParaJogador } from '../lib/batalha/vistaDoJogador'
+import { receberCondicoesDoMestre } from '../lib/condicoes/recebidasDoMestre'
 import {
   parseBatalhaDBTAliados,
   parseBatalhaDBTEfeitos,
@@ -3568,6 +3569,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     if (state.batalhaEstado !== undefined || state.aliados !== undefined || state.batalhaEfeitos !== undefined || state.recusaDaBatalha !== undefined || state.mirasDaMesa !== undefined) {
       setState({ batalhaEstado: undefined, aliados: undefined, batalhaEfeitos: undefined, recusaDaBatalha: undefined, mirasDaMesa: undefined })
     }
+    // LC-2 (i): as criadas do mestre saem do seletor junto com o recorte.
+    receberCondicoesDoMestre([])
     // BATALHA DBT: a faixa Dragon Ball também mentiria na cena nova.
     esquecerBatalhaDBT()
   }
@@ -6257,6 +6260,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         if (msg.estado === null) esquecerBatalha()
         // Só com mapa na tela: o recorte fala de fichas que ele tem de ver (o host o manda depois do snapshot).
         else if (state.status === 'playing') setState({ batalhaEstado: msg.estado })
+        // LC-2 (i) do laboratório (o E6): as criadas do mestre à vista dele vão para o seletor do editor (vazia ao sair).
+        receberCondicoesDoMestre(msg.estado?.condicoesCriadas ?? [])
         return
       }
       case 'batalha.aliados': {

@@ -1,5 +1,6 @@
 import type { InvocadoNaBatalha } from '../lib/batalha/combate'
 import type { Personagem } from '../lib/personagem'
+import type { CondicaoPropria } from '../types/map'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { aliadosDe, type Equipe } from '../lib/batalha/equipes'
 import type { BatalhaEmTurnos, PonteDaBatalha, TelaDoPedido, VezEsperada } from '../lib/batalha/ponte'
@@ -101,6 +102,8 @@ export interface FichasDaMesa {
   sistema: SistemaDeRpg | null
   personagens: readonly Personagem[]
   equipes?: readonly Equipe[]
+  /** LC-2 (i) do laboratório: as condições que o mestre criou (`RpgDoMundo.condicoesCriadas`). Ausente = nenhuma. */
+  condicoesCriadas?: readonly CondicaoPropria[]
 }
 
 export interface DepsDaBatalhaNoHost {
@@ -377,6 +380,8 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       equipes,
       personagens,
       sistema: mesa?.sistema ?? null,
+      // LC-2 (i): o recorte leva só as criadas que os selos à vista dele marcam (`criadasDasCartas`).
+      ...(mesa?.condicoesCriadas === undefined ? {} : { condicoesCriadas: mesa.condicoesCriadas }),
     }
   }
 
