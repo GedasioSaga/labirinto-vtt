@@ -1147,13 +1147,41 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
 - **Pronto quando da B7: conferido de novo (01/12).** O mapa entra no padrão do balanceador e os testes do robô passam
   com ele (acima). **A B7 fica FEITA**, a B7d inclusive; o que ficou tem dono e linha abaixo.
 - **Ficou da B7d (nada cortado):**
-  - (c2) dono `programador-frontend`, quando um sistema do mestre abrir o mundo do livro (hoje só o One Piece embutido
-    abre, `temMundoDoLivro`): a jornada só de cliques do aviso "não têm rank de Agilidade", com o sistema sem a tabela no
-    disco de mentira (o rascunho da tentativa está descrito na (c) acima).
+  - (c2) **FEITO no bloco 17 (05/12, linha 13c, `341a07d7d`).** O sistema do mestre já abre o mundo do livro: pelo editor,
+    Grupo › Jogadores › "Abrir o mundo do <sistema>" (`PersonagensSection.tsx`, `onAbrirMundo`, para qualquer sistema da
+    pasta de mapas que manda); o `temMundoDoLivro` só vale para a tela Livros do início. A jornada só de cliques
+    `e2e/b7d-aviso-sem-rank-sistema-do-mestre.spec.ts`: o mestre faz o sistema pela tela (Configurações do mapa › Sistema
+    de RPG › "Trocar sistema da pasta…" › Novo sistema › Copiar de One Piece › "Copiar e editar", nome "Mar Sem Ventos",
+    Atributos › a Agilidade sem "Tem rank"), salva, escolhe o sistema para a pasta, abre o mundo dele e testa Andarilho
+    contra Saco (desarmados) com o mapa do padrão; o resultado diz "Andarilho, Saco não têm rank de Agilidade: no mapa, o
+    robô andou até 6 casas por vez". Vermelha com o `semLimite` do passo `andar` forçado a `false` em `lutaAutomatica.ts`
+    (mutação de teste, desfeita; o Vite sem vigiar reiniciado): "expect(locator).toBeVisible() failed … element(s) not
+    found" (`:100:23`); verde sem ela, "1 passed" (porta 1470, Edge). Print `provas/B7d-c2-01-aviso-sem-rank-1280.png`.
+    Visto no print, sem ser desta linha: com as duas fichas iguais, "Os aliados perdem 71% das lutas" e 41% batem no teto
+    de 30 turnos (o lado que começa? a meta conta o teto como derrota?); registrado aqui para não se perder, sem dono
+    ainda (o auditor do bloco decide se vira linha).
   - (e) a opção "o mestre dá a Bônus na vez" (L3 FORA (e)): só se o dono pedir.
-  - (f) dono `otimizador-performance`: as personas para perto de 7 s sem mudar os 11 hashes, começando pela "Ficou da B1" (a)
-    e pelo perfil da (f) acima (o golpe de cada membro do bando calculado uma vez por vez, não a cada passo; o `agir` que a
-    store recusa sem copiar o estado); medir de novo pelo "B7 (3)" de `cemLutas.desempenho.test.ts`.
+  - (f) **EM PARTE no bloco 17 (05/12, linha 13c, `cd0c8cfe6`).** Medido como na B7d (as personas 6x6 da `personas.testkit`,
+    a Simples, sem e com o mapa intercalados luta a luta, a ordem trocando, as mesmas sementes 1 a 30; o motor empacotado
+    com esbuild numa pasta descartável, o de antes com os 3 arquivos do HEAD no lugar, os dois intercalados no mesmo
+    processo; prioridade alta, CPU de fora 35%): **antes 31,2 s / 27,9 s por 100 lutas (sem / com o mapa), depois 28,3 s /
+    25,2 s: 0,91x e 0,90x**, o hash das 60 lutas igual nos dois (`f2cfbefeeafe82db`, o mesmo da B7d). O guarda
+    `lutaAutomatica.igual.test.ts` verde com os hashes antigos ("5 passed", arquivo intocado). Os cortes, só nos pontos do
+    perfil (`node --cpu-prof`, 24 lutas): (1) `golpesDoBando` preguiçoso (`roboDosInvocados.ts`): a lista refazia o
+    `golpesDoRobo` de todos os membros a cada passo e quem chama para no 1º aceito (9% inclusivo; deu ~2%, o bando
+    costuma ter 1 ou 2); (2) `valoresDaFicha` com a memória pelas abas, não pela ficha (`lib/batalha/valoresDaFicha.ts`:
+    a vida troca o objeto da ficha a cada golpe; ~4%); (3) `mecanicaLidaDoCartao` sem montar uma string de chave por
+    leitura (`lib/batalha/mecanica/leitura.ts`: 3,8% de tempo próprio caiu para 0,8%). **Exceção de trilha:** os dois
+    arquivos de `lib/batalha` são da trilha LAB 2; estavam limpos (`git diff --stat` vazio) e o corte não muda o que
+    devolvem. O "agir que a store recusa" não é gargalo: contadas as chamadas da store em 20 lutas, 42 recusas em 3857
+    `agir` (6 ms de 9,6 s). **Por que não chega perto de 7 s (decisão 24 do §9):** o perfil é plano (a maior função
+    sozinha tem 4,1% de tempo próprio, o `agirComACarta` da store); por área, 42% em `lib/batalha` (a leitura da ficha e
+    as regras), 24% no robô e 24% na store, e o registro e as reversões entram no hash. **O que falta, dono
+    `otimizador-performance`, trilha Balanceador:** o HEAD de hoje (31,2 s) já passava da meta da B7d (até 22 s por 100
+    lutas com prioridade alta, medidos em 01/12 com CPU de fora a 61%); depois dos cortes, 28,3 s. Achar a piora entre
+    01/12 e hoje (empacotar o motor em commits do meio, do jeito acima, e comparar intercalado) e cortar nela, sem mudar
+    os hashes, até a meta da B7d passar de novo; o "B7 (3)" de `cemLutas.desempenho.test.ts` (a razão do mapa) segue
+    como portão (0,90x aqui).
   - Visto na jornada, fora desta trilha (sem dono aqui; registrado para não se perder): ao abrir o app, a página lança
     "TypeError: Cannot read properties of undefined (reading 'unregisterListener')" em `src/sonsJanela/controleDaJanela.ts:228`
     e `:272` (no `parar`), sem derrubar a tela.
@@ -2423,6 +2451,15 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     sobre uma ficha (a casa não está livre); nenhuma técnica tem essas hoje. (d) O sangramento vai para quem pôs o selo
     pela anotação do contador, sem mudar o selo (guardar quem pôs no selo mudaria o motor e o registro, trilha LAB): o selo
     nascido ou renovado no golpe (ou na reação ao golpe) do agressor, do lado de lá. Revê a 14 (e).
+24. Linha 13c, bloco 17 (05/12), B7d (f) e (c2): (a) **A meta "perto de 7 s" das personas sai.** Com o perfil plano (a
+    maior função sozinha tem 4,1%; 42% do tempo na leitura da ficha e nas regras de `lib/batalha`, 24% no robô, 24% na
+    store) e o registro e as reversões dentro do hash, 3x mais rápido pede refazer a regra, não cortar o que sobra. Fica a
+    meta da B7d (até 22 s por 100 lutas com prioridade alta e até 1,4x com o mapa), e a 13c segue Em parte só até ela
+    passar de novo. (b) O corte entrou em dois arquivos da trilha LAB 2 (`valoresDaFicha.ts`, `mecanica/leitura.ts`),
+    limpos na hora, porque era ali o ponto medido; a trilha LAB 2 não precisava parar. (c) A jornada (c2) faz o sistema
+    pela cópia do One Piece com a Agilidade sem "Tem rank", e não pelo "Em branco": é o que o mestre faria para usar as
+    fichas que já tem (os ids das partes ficam os do One Piece). (d) O vermelho da jornada veio de uma mutação de teste
+    (o `semLimite` forçado a `false`), como o teste de tela da B7d (c): não havia defeito a consertar no caminho.
 
 ---
 
