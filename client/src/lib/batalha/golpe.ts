@@ -794,7 +794,9 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
  * `podeAgir`, no `lancarGolpe` e na store.
  */
 export function ctxDoItem(ctx: ContextoDoGolpe, pedido: PedidoDoItem): { ctx: ContextoDoGolpe; uso: UsoDoItem } | string {
-  const uso = usoDoItem(ctx.personagem, ctx.sistema, pedido, ctx.turnos.selos, ctx.carta.tokenId, ctx.autor.tipo === 'mestre')
+  // Bloco 19 (linha 9 da fila do laboratório): o dano do item com o bônus de quem age, o mesmo da técnica (as passivas
+  // com "Enquanto" e os acumuladores); antes só os selos, e o número do mestre passa como veio (`comODanoDasPecas`).
+  const uso = usoDoItem(ctx.personagem, ctx.sistema, pedido, (quemUsa, cartao) => bonusDeQuemAge({ ...ctx, personagem: quemUsa }, golpeDoBonus(cartao, null, null)), ctx.autor.tipo === 'mestre')
   if (typeof uso === 'string') return uso
   const { quemUsa } = uso
   return { ctx: { ...ctx, personagem: quemUsa, personagens: ctx.personagens.map((candidato) => (candidato.id === quemUsa.id ? quemUsa : candidato)) }, uso }

@@ -1,13 +1,13 @@
 import { contraParaOMenu } from '../../lib/batalha/foraDaVez'
 import { useEffect, useMemo, useState } from 'react'
 import { motivoDoConcentrar } from '../../lib/batalha/acoes'
-import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type AjudaPendente, type ContraAtaque, type FormaPendente, type PedidoDeAcao, type SeloDaBatalha } from '../../lib/batalha/combate'
+import { ALVO_DA_REACAO, chaveDaVez, partesDoBonus, type AjudaPendente, type BonusDaBatalha, type ContraAtaque, type FormaPendente, type PedidoDeAcao, type SeloDaBatalha } from '../../lib/batalha/combate'
 import { EscolhaDoAliado, PedidosDeAjuda, type AjudaNaTela } from './PedidosDeAjuda'
 import { escolhaDaAjuda, type EscolhaDaAjuda } from '../../lib/batalha/requisitos/ajuda'
 import { aliadosNaLuta, equipeDe, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { comOBonusDosAcumuladores } from '../../lib/batalha/acumuladorNaBatalha'
-import { cartaoDoPedido, contextoDosRequisitos, nomesDosSelos, vizinhosDaTela } from '../../lib/batalha/requisitos/montar'
-import { bonusDaBatalhaNaCena, comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
+import { cartaoDoPedido, contextoDosRequisitos, vizinhosDaTela } from '../../lib/batalha/requisitos/montar'
+import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import { motivoDoEvoluir, portaoDoEvoluir } from '../../lib/batalha/escolhaEEvolucao'
 import { nivelDoContador } from '../../lib/batalha/contador'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
@@ -23,7 +23,7 @@ import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoT
 import { soOMestreReage } from '../../lib/batalha/mecanicasAMao'
 import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
-import { alvosDeMod, bonusDaBatalha, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
+import { alvosDeMod, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
 import { aparenciaDaForma, formasNoMenu } from '../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../lib/batalha/mecanica/formaDoMestre'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
@@ -212,6 +212,18 @@ function selosDaFicha(turnos: TurnosDaCena, tokenId: string): SeloDaBatalha[] {
 }
 
 /**
+ * O bônus da batalha de quem age no menu do mestre, num lugar só para o menu da vez e o contra-ataque (bloco 19, linha 9
+ * da fila do laboratório: antes os menus de contra somavam só os selos). Tipos de habilidade F2: os selos do NPC somam na
+ * conta. L4 (SOS 1 e 9b-SOS (e)): e o Muda atributo das passivas com "Enquanto" que valem agora, com o combate, os selos e
+ * a ordem (`bonusDaBatalhaNaCena`, a leitura do host). REQUISITOS C: e o ganho dos acumuladores (a conta de
+ * `bonusDeQuemAge`, que o host faz no golpe).
+ */
+function bonusDoMenuDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaDaOrdem, personagem: Personagem | null): BonusDaBatalha | undefined {
+  const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
+  return comOBonusDosAcumuladores(bonusDaBatalhaNaCena(turnos, carta.tokenId, personagem, mesa.sistema), personagem, combate)
+}
+
+/**
  * Pedido de 09/11/2026 (item 5): os golpes e as formas da vez do NPC, lidos
  * num lugar só, para a aba Batalha e o menu do centro (`VezDoNpcNoCentro`)
  * mostrarem o mesmo.
@@ -221,10 +233,7 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
   // Construtor C8: a arma padrão da ficha entra no "Dano da arma" das técnicas (sem padrão, a 1ª levada).
   const arma = armaPadraoNaBatalha(personagem, combate)
-  // Tipos de habilidade F2: os selos do NPC somam na conta (a mesma `bonusDaBatalha` do jogador e da caixa).
-  // REQUISITOS C: o ganho dos acumuladores soma no dano (a mesma conta do host).
-  // L4 (SOS 1): e o Muda atributo das passivas com "Enquanto" que valem agora (a mesma conta do host).
-  const bonus = comOBonusDosAcumuladores(comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, combate, nomesDosSelos(turnos.selos, carta.tokenId)), personagem, combate)
+  const bonus = bonusDoMenuDoNpc(mesa, turnos, carta, personagem)
   // Conserto das fichas F1 (S4): Atordoado ou Paralisado só passa a vez; tudo apaga com o motivo, menos o Encerrar.
   const trava = travaDoToken(turnos.selos, carta.tokenId)
   // REQUISITOS C e G: o mestre vê tudo: o que falta apaga com o motivo, e ele usa mesmo assim (a leitura da tira).
@@ -239,6 +248,23 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   const esperando = (turnos.formasPendentes ?? []).filter((pendente) => pendente.personagemId === personagem?.id)
   const formas = (personagem !== null && sistema !== null ? formasComODecidirDoMestre(formasNoMenu(personagem, sistema, acoes, combate), esperando) : []).map((forma) => (trava === null ? forma : { ...forma, motivo: trava, motivoDosUsos: trava }))
   return { trava, habilidades, armas, formas, itens }
+}
+
+/**
+ * Bloco 19 (linha 9 da fila do laboratório, os menus de contra): as ações do NPC que contra-ataca, fora da vez (sem a
+ * ação da vez: `acoes` null), com a trava dele, num lugar só para o contra no centro, o contra que o NPC da vez guarda e
+ * o contra pela Mesa da janela (`espelhoOP.ts`).
+ */
+export function golpesDoContraDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaDaOrdem, personagem: Personagem | null) {
+  const { sistema } = mesa
+  const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
+  const arma = armaPadraoNaBatalha(personagem, combate)
+  // O bônus do menu da vez: os selos, o Muda atributo das passivas (com a ordem) e os acumuladores.
+  const bonus = bonusDoMenuDoNpc(mesa, turnos, carta, personagem)
+  const trava = travaDoToken(turnos.selos, carta.tokenId)
+  const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDaFicha(turnos, carta.tokenId)) : [], trava)
+  const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava)
+  return { armas, habilidades }
 }
 
 /** REQUISITOS G: o retrato de quem age como o mestre o vê (tudo), para o menu, a mira e o Evoluir. */
@@ -379,15 +405,12 @@ export function VezDoNpcNoCentro({ sceneKey, telaInicial }: { sceneKey: string; 
 function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras }: { mesa: Mesa; pedidos: PedidosDaVez; turnos: TurnosDaCena; contra: ContraAtaque; alvoDoMapa: { tokenId: string; seq: number } | null; atras: boolean }) {
   const carta = turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId && candidata.bando === undefined)
   if (carta === undefined) return null
-  const { personagens, sistema } = mesa
+  const { personagens } = mesa
   const personagem = carta.personagemId === null ? null : (personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
   const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
-  const arma = armaPadraoNaBatalha(personagem, combate)
-  const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
   const trava = travaDoToken(turnos.selos, carta.tokenId)
   // Fora da vez: a ação da vez não conta (`acoes` null), como no contra-ataque do jogador.
-  const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDaFicha(turnos, carta.tokenId)) : [], trava)
-  const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava)
+  const { armas, habilidades } = golpesDoContraDoNpc(mesa, turnos, carta, personagem)
   return (
     <div className="bt-centro-do-mestre" data-contra="sim" data-limite-da-leitura data-atras={atras ? 'sim' : undefined} inert={atras}>
       <MenuDaVez
@@ -459,12 +482,7 @@ function MenuDaVezDoNpc({
   const sugestao = personagem === null ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos: tokensCaidos(turnos.cartas, personagens, sistema) })
   // Conserto de 19/11: o contra-ataque que o próprio NPC da vez guarda entra no menu dele ("Contra-ataque · Guardado"), como no jogador.
   const guardados = (turnos.contras ?? []).filter((contra) => contra.tokenId === tokenId)
-  const arma = armaPadraoNaBatalha(personagem, combate)
-  const bonus = bonusDaBatalha(turnos.selos, tokenId)
-  const golpesDoContra =
-    guardados.length === 0
-      ? undefined
-      : { armas: comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava), habilidades: comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDaFicha(turnos, tokenId)) : [], trava) }
+  const golpesDoContra = guardados.length === 0 ? undefined : golpesDoContraDoNpc(mesa, turnos, carta, personagem)
   // O mestre vê tudo: os aliados do NPC são os do lado dele na luta (a mesma regra do host).
   // REQUISITOS G: o "Usar mesmo assim" não pede ajuda (o host pula o que falta); com o "Um destes", a opção escolhida manda.
   const agirOuEscolher = (pedido: PedidoDeAcao): boolean => {
@@ -578,7 +596,8 @@ function LembretesDosNpcs({ pedidos, mesa, turnos, exceto }: { pedidos: PedidosD
   for (const lembrete of turnos.lembretesDaMarca ?? []) {
     const personagem = mesa.personagens.find((candidato) => candidato.id === lembrete.personagemId)
     if (personagem === undefined) continue
-    const item = marcaNaTela(lembrete, personagem, mesa.sistema, (tokenId) => nomeDaFicha(mesa, tokenId), bonusDaBatalha(turnos.selos, lembrete.tokenId), nomeDaFicha(mesa, lembrete.tokenId))
+    // Bloco 19 (linha 9): o modificador automático do teste com o bônus que o host rola (`bonusDaBatalhaNaCena`, as passivas).
+    const item = marcaNaTela(lembrete, personagem, mesa.sistema, (tokenId) => nomeDaFicha(mesa, tokenId), bonusDaBatalhaNaCena(turnos, lembrete.tokenId, personagem, mesa.sistema), nomeDaFicha(mesa, lembrete.tokenId))
     if (item !== null) marcas.push(item)
   }
   if (itens.length === 0 && marcas.length === 0) return null

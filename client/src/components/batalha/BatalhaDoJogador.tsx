@@ -302,7 +302,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     return comando.membros.map((membro) => {
       const ficha = fichasInteiras.find((candidata) => candidata.id === membro.personagemId) ?? null
       const soSeDoMembro = ficha === null ? undefined : soSeDe(ficha, membro.tokenId, undefined)
-      const bonus = bonusDaBatalha(selosQueSomam, membro.tokenId)
+      // Bloco 19 (linha 9): o Muda atributo das passivas do membro, como o menu dele (sem a ordem: decisão 45 (a)).
+      const bonus = comOBonusDasPassivas(bonusDaBatalha(selosQueSomam, membro.tokenId), ficha, sistema, undefined, nomesDosSelos(selosQueSomam, membro.tokenId))
       // LC-3c (g) e o bloqueio de quem age: os selos do membro (com a regra da criada) e as criadas do recorte.
       const selosDoMembro = estado.cartas.find((carta) => carta.tokenId === membro.tokenId)?.selos
       const habilidades = ficha !== null && sistema !== null ? golpesDeHabilidade(ficha, sistema, undefined, membro.acoes, null, bonus, undefined, selosDoMembro) : []
@@ -428,12 +429,15 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     for (const meu of estado.meus ?? []) {
       const dele = meus.find((candidato) => candidato.id === meu.personagemId)
       for (const lembrete of meu.marcas ?? []) {
-        const item = marcaNaTela(lembrete, dele, sistema, nomeDe, bonusDaBatalha(selosQueSomam, lembrete.tokenId), varios ? nomeDe(lembrete.tokenId) : undefined)
+        // Bloco 19 (linha 9): o modificador automático do teste com o Muda atributo das passivas, como o menu dele (sem a
+        // ordem, que o recorte não tem: decisão 45 (a)); o host rola com o dele (`bonusDaBatalhaNaCena`).
+        const bonus = comOBonusDasPassivas(bonusDaBatalha(selosQueSomam, lembrete.tokenId), dele, sistema, combateDoJogador(meu, chave), nomesDosSelos(selosQueSomam, lembrete.tokenId))
+        const item = marcaNaTela(lembrete, dele, sistema, nomeDe, bonus, varios ? nomeDe(lembrete.tokenId) : undefined)
         if (item !== null) itens.push(item)
       }
     }
     return itens
-  }, [pedirMarca, estado.meus, meus, sistema, nomeDe, selosQueSomam])
+  }, [pedirMarca, estado.meus, meus, sistema, nomeDe, selosQueSomam, chave])
   // Na Arena o mestre opera tudo ("Vez de Lia"): aplica o "a cada turno" quando quiser, como na aba Batalha.
   const operaComoMestre = textoDaVez === 'vezDe'
 

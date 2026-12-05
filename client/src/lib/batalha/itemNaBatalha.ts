@@ -3,7 +3,7 @@ import { quantidadeDe } from '../items'
 import { cartoesDaAba, novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { usoComOAlvoDaAjuda } from '../itens/leitura'
-import { DANO_MAX, type AcaoDaTecnica, type PedidoDeAcao, type PedidoDeAlvo } from './combate'
+import { DANO_MAX, type AcaoDaTecnica, type BonusDaBatalha, type PedidoDeAcao, type PedidoDeAlvo } from './combate'
 import { ABA_DAS_TECNICAS } from './leituraDaFicha'
 import type { LeituraDoDano } from './formula'
 import { danoDaTecnica } from './leituraDaTecnica'
@@ -113,11 +113,18 @@ export function fichaComOItem(personagem: Personagem, cartao: CartaoDaFicha): Pe
 }
 
 /**
- * O dano das peças do item na ficha de quem usa (sem arma; com o que os selos dele somam). L8g: a mesma conta vai no
- * pedido do host e no recorte do jogador (`itensParaJogador`), para a mira dele não dizer "Sem dano" no item que bate.
+ * Bloco 19 (linha 9 da fila do laboratório): o bônus da batalha de quem usa o item, lido por quem chama (o host lê o de
+ * quem age, `bonusDeQuemAge`, o mesmo da técnica: os selos, o Muda atributo das passivas com "Enquanto" e os
+ * acumuladores). `quemUsa` = a ficha já com o cartão do item.
  */
-function danoDoItem(cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, selos: readonly SeloQueSoma[] | undefined, tokenId: string): LeituraDoDano {
-  return danoDaTecnica(cartao, { personagem: quemUsa, sistema, arma: null, bonusDaBatalha: bonusDaBatalha(selos, tokenId) })
+export type BonusDoItem = (quemUsa: Personagem, cartao: CartaoDaFicha) => BonusDaBatalha | undefined
+
+/**
+ * O dano das peças do item na ficha de quem usa (sem arma; com o bônus de quem usa). L8g: a mesma conta vai no pedido
+ * do host e no recorte do jogador (`itensParaJogador`), para a mira dele não dizer "Sem dano" no item que bate.
+ */
+function danoDoItem(cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, bonus: BonusDoItem): LeituraDoDano {
+  return danoDaTecnica(cartao, { personagem: quemUsa, sistema, arma: null, bonusDaBatalha: bonus(quemUsa, cartao) })
 }
 
 /**
@@ -129,11 +136,11 @@ function danoDoItem(cartao: CartaoDaFicha, quemUsa: Personagem, sistema: Sistema
  * número de cada alvo, a Surpresa e o Perfurante (o da mecânica vence, como
  * no `lancarGolpe`). Sem ele (o robô, o jogador), as peças e sem Surpresa.
  */
-export function pedidoDaTecnicaDoItem(pedido: PedidoDoItem, cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, selos: readonly SeloQueSoma[] | undefined, tokenId: string, doMestre: boolean): PedidoDaHabilidade {
+export function pedidoDaTecnicaDoItem(pedido: PedidoDoItem, cartao: CartaoDaFicha, quemUsa: Personagem, sistema: SistemaDeRpg, bonus: BonusDoItem, doMestre: boolean): PedidoDaHabilidade {
   const sugerido = lerMarca(cartao, sistema)?.tipo === 'aoAcertar' ? null : seloSugeridoDaTecnica(cartao, sistema)
   const selo = sugerido === null ? null : seloPedidoValido(sugerido, sistema)
   const ajuste = doMestre ? pedido.daMira : undefined
-  const lido = danoDoItem(cartao, quemUsa, sistema, selos, tokenId)
+  const lido = danoDoItem(cartao, quemUsa, sistema, bonus)
   const dano = lido.tipo === 'valor' ? Math.min(DANO_MAX, Math.max(0, Math.floor(lido.valor))) : null
   // O número do mestre passa como veio, como o `comODanoDasPecas` deixa passar o dele na técnica montada.
   const alvos: PedidoDeAlvo[] = pedido.alvos.map((alvo) => ({ tokenId: alvo.tokenId, dano: ajuste === undefined ? dano : alvo.dano }))
@@ -175,13 +182,13 @@ export interface UsoDoItem {
  * O item do pedido na mochila de `personagem` (a ficha da carta que age), virado técnica; ou o motivo da recusa.
  * `doMestre` = o autor é o mestre (L8h: só o "Ajustar" dele vale no item).
  */
-export function usoDoItem(personagem: Personagem | null, sistema: SistemaDeRpg | null, pedido: PedidoDoItem, selos: readonly SeloQueSoma[] | undefined, tokenId: string, doMestre: boolean): UsoDoItem | string {
+export function usoDoItem(personagem: Personagem | null, sistema: SistemaDeRpg | null, pedido: PedidoDoItem, bonus: BonusDoItem, doMestre: boolean): UsoDoItem | string {
   if (personagem === null || sistema === null) return 'Ficha sem personagem não tem mochila: use "Dar dano"'
   const achada = vagaParaUsar(personagem.mochila, pedido.vagaId, true)
   if (typeof achada === 'string') return achada
   const cartao = cartaoDoItem(achada.vaga)
   const quemUsa = fichaComOItem(personagem, cartao)
-  return { quemUsa, cartao, pedido: pedidoDaTecnicaDoItem(pedido, cartao, quemUsa, sistema, selos, tokenId, doMestre), vaga: achada.vaga, indice: achada.indice }
+  return { quemUsa, cartao, pedido: pedidoDaTecnicaDoItem(pedido, cartao, quemUsa, sistema, bonus, doMestre), vaga: achada.vaga, indice: achada.indice }
 }
 
 /**
@@ -226,7 +233,7 @@ export interface ContaDoDanoDoItem {
 }
 
 function danoParaJogador(cartao: CartaoDaFicha, conta: ContaDoDanoDoItem): ItemParaJogador['dano'] {
-  const lido = danoDoItem(cartao, fichaComOItem(conta.quemUsa, cartao), conta.sistema, conta.selos, conta.tokenId)
+  const lido = danoDoItem(cartao, fichaComOItem(conta.quemUsa, cartao), conta.sistema, () => bonusDaBatalha(conta.selos, conta.tokenId))
   if (lido.tipo === 'valor') return Math.min(DANO_MAX, Math.max(0, Math.floor(lido.valor)))
   return lido.tipo === 'precisaAlvo' ? 'pelaVida' : undefined
 }

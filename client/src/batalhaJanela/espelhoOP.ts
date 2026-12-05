@@ -4,19 +4,17 @@ import { opcoesDoSalto, type CandidatoDoSalto } from '../lib/batalha/salto'
 import { MOTIVO_FORA_DO_ALCANCE } from '../lib/batalha/alcance/doGolpe'
 import { motivoDoConcentrar } from '../lib/batalha/acoes'
 import { ALVOS_MAX, chaveDaVez, type PedidoDeAcao } from '../lib/batalha/combate'
-import { travaDoToken } from '../lib/batalha/condicoes'
 import { acoesDaCarta, sugestaoParaNpc } from '../lib/batalha/golpe'
 import type { LinhaDoRegistro, TipoDaLinha } from '../lib/batalha/registro'
 import { danoFinal } from '../lib/batalha/reacao'
-import { bonusDaBatalha } from '../lib/batalha/selos'
 import { formasQueDesligamNoFim, type FormaNoMenu } from '../lib/batalha/transformacao'
 import type { Personagem } from '../lib/personagem'
 import { nomeDaForma } from '../components/batalha/ListaDeFormas'
 import { passivasNaCena } from '../components/batalha/PassivasDaBatalha'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../lib/batalha/turnos'
-import { ehDoMestre, golpesDaVezDoNpc, mesaAgora, sugestaoNaTela, type MesaDaCena } from '../components/batalha/BatalhaDoMestre'
+import { ehDoMestre, golpesDaVezDoNpc, golpesDoContraDoNpc, mesaAgora, sugestaoNaTela, type MesaDaCena } from '../components/batalha/BatalhaDoMestre'
 import { faixaDoMestre, linhasDoMestre, type RecursoNaCarta } from '../components/batalha/dadosDaFaixa'
-import { armaPadraoNaBatalha, economiaEmTexto, formatarNumero, golpesDeAtaque, golpesDeHabilidade, pipsDaVez, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
+import { economiaEmTexto, formatarNumero, pipsDaVez, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
 import { itensDaCartaDoMestre } from '../components/batalha/menuDaCartaDoMestre'
 import { alvosDaOrdem, nomeDaFicha } from '../components/batalha/mesaDoMestre'
 import { deixarParaDepois, deveAReacao, travasDeixadas } from '../components/batalha/travaDoPassar'
@@ -256,19 +254,15 @@ function outrasAcoes(
   }
 }
 
-/** As ações do NPC que contra-ataca, como o menu do contra no centro as lê: fora da vez (sem a ação da vez), com a trava dele. */
+/**
+ * As ações do NPC que contra-ataca, as do menu do contra no centro: fora da vez (sem a ação da vez), com a trava dele.
+ * Bloco 19 (linha 9 da fila do laboratório): a mesma leitura do centro (`golpesDoContraDoNpc`), sem cópia; antes esta
+ * cópia somava só os selos e o contra pela Mesa saía sem o Muda atributo das passivas e sem os acumuladores.
+ */
 function golpesDoContra(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrdem): GolpeNaTela[] {
-  const { personagens, sistema } = mesa
-  const personagem = carta.personagemId === null ? null : (personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
-  const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
-  const arma = armaPadraoNaBatalha(personagem, combate)
-  const bonus = bonusDaBatalha(turnos.selos, carta.tokenId)
-  const trava = travaDoToken(turnos.selos, carta.tokenId)
-  // Linha 6 da fila do laboratório: os selos dele com a regra congelada (a criada também) apagam a técnica como o host.
-  const selosDele = (turnos.selos ?? []).filter((selo) => selo.tokenId === carta.tokenId)
-  const habilidades = personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDele) : []
-  const todos = [...habilidades, ...golpesDeAtaque(personagem, sistema, combate, null, bonus)]
-  return trava === null ? todos : todos.map((golpe) => ({ ...golpe, motivo: trava }))
+  const personagem = carta.personagemId === null ? null : (mesa.personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
+  const { armas, habilidades } = golpesDoContraDoNpc(mesa, turnos, carta, personagem)
+  return [...habilidades, ...armas]
 }
 
 function vezNoEspelho(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrdem, recursosDaVez: readonly RecursoNoEspelho[], equipe: string | null, posicao: number, registro: readonly LinhaDoRegistro[]): VezNoEspelho {

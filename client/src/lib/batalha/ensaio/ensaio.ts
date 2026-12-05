@@ -21,7 +21,8 @@ import { pecasDo } from '../mecanica/pecas'
 import { mecanicaDoCartao, perguntasDoCartao, respostasPadrao } from '../mecanicasAMao'
 import type { PerguntaNaHora, RespostasDoPedido } from '../perguntaNaHora'
 import { reacoesParaOAlvo, type ReacaoComTecnica } from '../reacaoComTecnica'
-import { bonusDaBatalha, selosDoToken, textoDoSeloComMods } from '../selos'
+import { bonusDaBatalhaNaCena } from '../passivaEnquanto'
+import { selosDoToken, textoDoSeloComMods } from '../selos'
 import { lerTipo } from '../tiposDaHabilidade'
 import { combatentesIniciais, type AutorDaAcao } from '../turnos'
 
@@ -489,7 +490,8 @@ function golpeDoBonecoComNumero(montada: MesaDoEnsaio, sistema: SistemaDeRpg): P
   if (carta === undefined || boneco === undefined || ficha === undefined) return []
   if (!selosDoToken(turnos.selos, boneco.tokenId).some((selo) => (selo.mods ?? []).length > 0)) return []
   const alvo = montada.vagaDoAdversario ?? montada.vagaDeQuemUsa
-  const lido = danoDoAtaque({ personagem: ficha, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalha(turnos.selos, boneco.tokenId) })
+  // Bloco 19 (linha 9): o bônus do boneco na cena (os selos e o Muda atributo das passivas dele), a mesma leitura do host.
+  const lido = danoDoAtaque({ personagem: ficha, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalhaNaCena(turnos, boneco.tokenId, ficha, sistema) })
   if (lido.tipo !== 'valor') return []
   const nome = nomeNaVaga(mesa, boneco)
   const ataque: PedidoDeAcao = { tipo: 'atacar', armaId: null, alvos: [{ tokenId: alvo.tokenId, dano: danoNoTeto(lido.valor) }], surpresa: false, perfurante: false }
