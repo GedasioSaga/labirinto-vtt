@@ -7,7 +7,7 @@ import { pedidoDaMarca, textoDoPedidoDaMarca } from '../comoMarca'
 import { PORCENTO_QUE_ANULA, textoDaExcecao, textoDoCorte, textoDoLimiteDoAnula, type RegraDoAnula } from '../anulaODano'
 import { fraseDoSelo, textoDoSeloResultante, type FraseDoSelo } from '../../condicoes/frasesDaCondicao'
 import { condicaoDoPedido, condicaoDoSelo, pedidoComACondicao, pedidoDaFadiga } from '../../condicoes/seloResultante'
-import { cdDaExpressao } from '../disputa'
+import { cdDaExpressao, cdPedeOAlvo } from '../disputa'
 import { lerDano, normalizar } from '../formula'
 import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
@@ -311,6 +311,7 @@ function quemRolaNaFrase(quem: QuemRolaNoTeste, ficha?: FichaDaPrevia): string {
 export function previaDaCd(formula: string, ficha?: FichaDaPrevia): string | null {
   if (ficha === undefined || ficha.soNomes === true || formula.trim() === '') return null
   const valor = cdDaExpressao(formula, { personagem: ficha.personagem }, ficha.sistema)
+  if (valor === null && cdPedeOAlvo(formula, { personagem: ficha.personagem }, ficha.sistema)) return 'conta alvo a alvo, com a ficha de cada alvo'
   return valor === null ? 'a fórmula não fecha com esta ficha' : `= ${valor} com a ficha de hoje`
 }
 

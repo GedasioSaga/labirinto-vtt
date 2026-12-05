@@ -66,7 +66,7 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem no d20 dele ou o deixa passar sem rolar.
     const resistencia = disputa.categoria === undefined ? null : (ctx.resistenciaDoAlvo?.(alvo, disputa.categoria) ?? null)
     const daResistencia = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
-    const resultado = resistencia?.como === 'imune' ? null : rolarDisputa(disputaComAResistencia(disputa, resistencia), { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
+    const resultado = resistencia?.como === 'imune' ? null : rolarDisputa(disputaComAResistencia(disputa, resistencia), { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo, alvo: doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
     const venceu = resultado !== null && quemUsaVence(resultado, disputa.testa)
     const textoDoTeste = resultado === null ? daResistencia.replace(/; $/, '') : `${daResistencia}${textoDaDisputa(resultado)}`
     if (venceu) {

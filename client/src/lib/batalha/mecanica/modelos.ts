@@ -1,7 +1,7 @@
 import { numeroDaFicha, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { CUSTO_MAX, DANO_MAX } from '../combate'
-import { cdDaExpressao } from '../disputa'
+import { cdDaExpressao, cdPedeOAlvo } from '../disputa'
 import { CAMPO_DO_DANO, lerFormula } from '../formula'
 import { formaDoAlcanceGuardada } from '../alcanceDoCartao'
 import { CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, type LeituraDaAcao, type LeituraDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
@@ -730,7 +730,8 @@ function problemaDoTeste(teste: Teste, ficha: FichaDaPrevia): string | null {
   const quem = teste.tipo === 'resistencia' ? [teste.alvo] : [teste.usuario, teste.alvo]
   if (quem.some((lado) => !ficha.sistema.atributos.some((atributo) => atributo.id === lado.atributo))) return 'o atributo do teste não existe neste sistema'
   if (teste.tipo !== 'resistencia') return null
-  const fecha = numerosDaCd(teste.cd).every((numero) => 'fixo' in numero || cdDaExpressao(numero.formula, { personagem: ficha.personagem }, ficha.sistema) !== null)
+  // 'Ficou da 9b-FOR' (a): a CD com 'do alvo' fecha alvo a alvo, na batalha.
+  const fecha = numerosDaCd(teste.cd).every((numero) => 'fixo' in numero || cdDaExpressao(numero.formula, { personagem: ficha.personagem }, ficha.sistema) !== null || cdPedeOAlvo(numero.formula, { personagem: ficha.personagem }, ficha.sistema))
   return fecha ? null : 'a fórmula da CD não fecha com esta ficha'
 }
 

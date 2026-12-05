@@ -230,14 +230,17 @@ export const COBERTURA_DAS_VARIAVEIS_DA_FORMULA = {
  * Laboratório L4 (FOR, nº 9b): onde as variáveis da batalha (o acumulador pelo nome e o "do alvo") valem além do dano das
  * peças. A cura fecha o "do alvo" alvo a alvo na store; a CD e o custo leem o acumulador de quem usa. O robô passa pela
  * mesma store e pelo mesmo menu: motor. O caso do robô: lib/treino/roboDaCuraPeloAlvo.test.ts (a cura); a CD e o custo pela
- * store: lib/batalha/variaveisNaCuraECd.test.ts (2).
+ * store: lib/batalha/variaveisNaCuraECd.test.ts (2). "Ficou da 9b-FOR" (a): a CD com "do alvo" fecha alvo a alvo na disputa
+ * (`rolarDisputa` recebe a ficha do alvo), pela mesma store: o caso (3) do mesmo arquivo. O custo com "do alvo" segue
+ * "precisa do alvo" (decisão do Claude de 30/11: o custo é cobrado uma vez, antes dos alvos).
  */
 export const COBERTURA_DE_ONDE_A_FORMULA_LE = {
   dano: MOTOR,
   cura: MOTOR,
   cd: MOTOR,
+  cdDoAlvo: MOTOR,
   custo: MOTOR,
-} satisfies Record<'dano' | 'cura' | 'cd' | 'custo', Cobertura>
+} satisfies Record<'dano' | 'cura' | 'cd' | 'cdDoAlvo' | 'custo', Cobertura>
 
 /**
  * Laboratório L4 (EMQ): o lado de cada efeito entre os alvos (o dano, a cura e o tirar condições: só nos inimigos ou só nos

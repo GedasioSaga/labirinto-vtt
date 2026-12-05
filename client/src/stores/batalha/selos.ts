@@ -505,7 +505,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
     // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
     const deQuemUsa = usa === undefined ? doAlvo : { personagem: usa, bonus: bonusDaBatalha(turnos.selos, golpe.atacanteTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
-    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
+    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)
     const move = quemUsaVence(resultado, 'alvo')
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo
@@ -690,7 +690,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem ou o deixa passar sem rolar.
     const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra, sistema, nomesDosSelos(turnos.selos, alvo.tokenId))
     if (resistencia?.como === 'imune') return { pega: false, alvo: comTexto(`${quem}: ${textoDaResistencia(resistencia)}, sem ${selo.nome}`) }
-    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(pega), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
+    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(pega), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)
     const pegou = quemUsaVence(resultado, 'alvo')
     const antes = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
     return { pega: pegou, alvo: comTexto(`${antes}${quem}: ${textoDaDisputa(resultado)}, ${pegou ? selo.nome : `sem ${selo.nome}`}`) }
@@ -738,7 +738,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, alvo.tokenId) }
     const quemUsaTesta = disputa.testa === 'quemUsa'
     // F2 (fatia C): a carga gasta no golpe entra na CD (a dança da Aira).
-    const resultado = rolarDisputa(disputa, { testa: quemUsaTesta ? deQuemUsa : doAlvo, usa: deQuemUsa, resiste: quemUsaTesta ? doAlvo : deQuemUsa }, sistema, golpe.carga ?? 0, deps.rolarD20)
+    const resultado = rolarDisputa(disputa, { testa: quemUsaTesta ? deQuemUsa : doAlvo, usa: deQuemUsa, resiste: quemUsaTesta ? doAlvo : deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)
     // Quando o alvo testa, quem usa vence se o alvo NÃO passou; sem teste (concentração), quem usa vence.
     const venceu = quemUsaVence(resultado, disputa.testa)
     const comTexto: AlvoDoGolpe = { ...alvo, disputa: `${textoDaDisputa(resultado)}, ${venceu ? 'o selo pegou' : 'o selo não pegou'}` }

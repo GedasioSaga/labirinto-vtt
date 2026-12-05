@@ -110,4 +110,31 @@ describe('L4 (FOR, nº 9b): o acumulador pelo nome e o "do alvo" na cura, na CD 
     const registro = cena(loja).registro.map((linha) => linha.texto)
     expect([spAntes - (pessoa('Clériga')?.recursos.sp ?? 0), registro.some((texto) => texto.includes('contra CD 13'))], registro.join('\n')).toEqual([20, true])
   })
+
+  it('(3) "Ficou da 9b-FOR" (a): a CD "9 + Vida que falta do alvo / 100" fecha alvo a alvo pela ficha de quem testa: o Brakka (200 de 600) testa contra CD 13', () => {
+    const juizo = tecnica('Juízo', cleriga.ficha, (golpe): MecanicaV1 => ({
+      ...golpe,
+      custos: [],
+      teste: { tipo: 'resistencia', alvo: { atributo: 'resistencia' }, cd: { formula: '9 + Vida que falta do alvo / 100' }, sePassar: 'nada' },
+    }))
+    const mesa = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([
+      { ficha: comAs(cleriga.ficha, [juizo]), lado: 'a' },
+      { ficha: comVida(brakka.ficha, 200), lado: 'b' },
+    ]))
+    const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = mesa.tokens()
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+    const pessoa = (nome: string): Personagem | undefined => mesa.personagens().find((personagem) => personagem.nome === nome)
+    const tokenDe = (nome: string): string => cena(loja).turnos.cartas.find((carta) => carta.nome === nome)?.tokenId ?? ''
+    for (let i = 0; i < 4 && cena(loja).turnos.cartas.find((carta) => carta.id === cena(loja).turnos.vez)?.nome !== 'Clériga'; i += 1) {
+      const { turnos } = cena(loja)
+      expect(loja.getState().passarVez(CENA, MESTRE, { cartaId: turnos.vez ?? '', rodada: turnos.rodada })).toBe(true)
+    }
+    const cartaoId = [...Object.values(pessoa('Clériga')?.abas ?? {}).flat()].reverse().find((cartao) => cartao.nome === 'Juízo')?.id ?? ''
+    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId: tokenDe('Brakka'), dano: 0 }], surpresa: false, perfurante: false, custo: null, acao: null }
+    const vez = { cartaId: cena(loja).turnos.vez ?? '', rodada: cena(loja).turnos.rodada }
+    expect(loja.getState().agir(CENA, MESTRE, vez, pedido)).toBe(true)
+    const registro = cena(loja).registro.map((linha) => linha.texto)
+    expect(registro.some((texto) => texto.includes('contra CD 13')), registro.join('\n')).toBe(true)
+  })
 })

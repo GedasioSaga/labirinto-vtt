@@ -1,7 +1,7 @@
 import type { Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { BonusDaBatalha, VantagemDoDado, VantagemNaRolagem } from './combate'
-import { lerFormula } from './formula'
+import { alvoDaFormula, lerFormula, type AlvoDaFormula, type LeituraDoDano } from './formula'
 import { modificadorDoTeste } from './marca'
 import { textoDaRolagem } from './golpe'
 import { rolarComVantagem } from './reacao'
@@ -78,9 +78,21 @@ export function modificadorDaDisputa(ficha: FichaNaDisputa, sistema: SistemaDeRp
  * ou pede arma). Lida por `lerFormula`, não por `lerDano`: o "dano" dos selos
  * (Fúria +30) e a força do NPC são do dano, não da CD.
  */
-export function cdDaExpressao(formula: string, usa: FichaNaDisputa, sistema: SistemaDeRpg): number | null {
-  const lido = lerFormula(formula, { personagem: usa.personagem, sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: usa.bonus, acumuladores: usa.acumuladores, modificador: (atributoId) => modificadorDaDisputa(usa, sistema, atributoId) })
+export function cdDaExpressao(formula: string, usa: FichaNaDisputa, sistema: SistemaDeRpg, alvo: AlvoDaFormula | null = null): number | null {
+  const lido = leituraDaCd(formula, usa, sistema, alvo)
   return lido.tipo === 'valor' ? lido.valor : null
+}
+
+function leituraDaCd(formula: string, usa: FichaNaDisputa, sistema: SistemaDeRpg, alvo: AlvoDaFormula | null): LeituraDoDano {
+  return lerFormula(formula, { personagem: usa.personagem, sistema, arma: null, vidaDoAlvo: alvo, bonusDaBatalha: usa.bonus, acumuladores: usa.acumuladores, modificador: (atributoId) => modificadorDaDisputa(usa, sistema, atributoId) })
+}
+
+/**
+ * "Ficou da 9b-FOR" (a): a CD por fórmula que lê o alvo ("9 + Vida que falta do alvo / 100") só fecha alvo a alvo, na
+ * disputa (`rolarDisputa` recebe a ficha do alvo). O editor e a frase do resumo aceitam: fecha na batalha, não na ficha.
+ */
+export function cdPedeOAlvo(formula: string, usa: FichaNaDisputa, sistema: SistemaDeRpg): boolean {
+  return leituraDaCd(formula, usa, sistema, null).tipo === 'precisaAlvo'
 }
 
 /**
@@ -88,21 +100,21 @@ export function cdDaExpressao(formula: string, usa: FichaNaDisputa, sistema: Sis
  * fecha (construtor C4). `usa` = a ficha de quem usa a técnica; `carga` = a
  * concentração dela (0 a 3).
  */
-export function cdDaDisputa(cd: CdDaDisputa, usa: FichaNaDisputa, sistema: SistemaDeRpg, carga: number): number | 'acerta' | null {
+export function cdDaDisputa(cd: CdDaDisputa, usa: FichaNaDisputa, sistema: SistemaDeRpg, carga: number, alvo: AlvoDaFormula | null = null): number | 'acerta' | null {
   switch (cd.tipo) {
     case 'fixa':
       return cd.cd
     case 'formula':
       return cd.base + (cd.mais ?? 0) + modificadorDaDisputa(usa, sistema, cd.atributoId)
     case 'expressao':
-      return cdDaExpressao(cd.formula, usa, sistema)
+      return cdDaExpressao(cd.formula, usa, sistema, alvo)
     case 'porCarga': {
       const nivel = Math.trunc(carga)
       const daTabela = nivel >= 1 ? cd.cargas[Math.min(nivel, cd.cargas.length) - 1] : undefined
-      const semCarga = cdDaDisputa(cd.semCarga, usa, sistema, 0)
+      const semCarga = cdDaDisputa(cd.semCarga, usa, sistema, 0, alvo)
       if (daTabela === undefined) return semCarga
       if (typeof daTabela !== 'object') return daTabela
-      if ('expressao' in daTabela) return cdDaExpressao(daTabela.expressao, usa, sistema)
+      if ('expressao' in daTabela) return cdDaExpressao(daTabela.expressao, usa, sistema, alvo)
       return semCarga === 'acerta' || semCarga === null ? semCarga : semCarga + daTabela.mais
     }
   }
@@ -132,17 +144,19 @@ function rolar(ficha: FichaNaDisputa, sistema: SistemaDeRpg, quem: QuemRola, rol
  * A disputa rolada. Quem testa rola (`rola`) contra `contra`; contra CD, passa com o
  * total IGUAL ou acima; contra outro d20, passa só VENCENDO (empate não
  * vence: "só põe Atordoado se ele vencer"). `usa` = quem usa a técnica (a CD
- * por fórmula e a concentração são dele); `resiste` = quem rola o outro d20.
+ * por fórmula e a concentração são dele); `resiste` = quem rola o outro d20;
+ * `alvo` = o alvo da técnica, que a CD com "do alvo" lê ("Ficou da 9b-FOR" (a);
+ * ausente = a CD com "do alvo" não fecha, como antes).
  */
 export function rolarDisputa(
   disputa: { rola: QuemRola; contra: ContraDaDisputa },
-  fichas: { testa: FichaNaDisputa; usa: FichaNaDisputa; resiste: FichaNaDisputa },
+  fichas: { testa: FichaNaDisputa; usa: FichaNaDisputa; resiste: FichaNaDisputa; alvo?: FichaNaDisputa },
   sistema: SistemaDeRpg,
   carga: number,
   rolarD20: () => number,
 ): ResultadoDaDisputa {
   if (disputa.contra.tipo === 'cd') {
-    const cd = cdDaDisputa(disputa.contra.cd, fichas.usa, sistema, carga)
+    const cd = cdDaDisputa(disputa.contra.cd, fichas.usa, sistema, carga, fichas.alvo === undefined ? null : alvoDaFormula(fichas.alvo.personagem, sistema))
     if (cd === 'acerta') return { tipo: 'automatico', passou: true }
     if (cd === null) return { tipo: 'semCd', passou: false }
     const rolagem = rolar(fichas.testa, sistema, disputa.rola, rolarD20)

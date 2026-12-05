@@ -252,7 +252,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const doAlvo = { personagem: resiste, bonus: bonusDaBatalha(turnos.selos, ficha.tokenId) }
     // L4 (FOR, nº 9b): a CD por fórmula lê o acumulador de quem usa pelo nome.
     const deQuemUsa = { personagem: usa, bonus: bonusDaBatalha(turnos.selos, zona.donoTokenId), acumuladores: turnos.combate?.[usa.id]?.acumuladores }
-    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa }, sistema, zona.carga ?? 0, deps.rolarD20)
+    const resultado = rolarDisputa(disputaComAResistencia(disputaDoTesteDoSelo(teste), resistencia), { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, zona.carga ?? 0, deps.rolarD20)
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo
     return { pegou: quemUsaVence(resultado, 'alvo'), texto: `${resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `}${quem} ${textoDaDisputa(resultado)}` }
