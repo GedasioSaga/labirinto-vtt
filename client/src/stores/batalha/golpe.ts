@@ -1372,6 +1372,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
           const aliado = alvo.personagemId !== null && (alvo.personagemId === carta.personagemId || aliadosDoLado?.has(alvo.personagemId) === true)
           const tiraAqui = aliadosDoLado === null || ladoVale(limpeza.ladoDoTira, aliado)
           const curaAqui = aliadosDoLado === null || ladoVale(limpeza.ladoDaCura, aliado)
+          // L4 (EMQ, nº 9b, bloco 18): o alvo fora do lado da cura e do tirar não passa pela limpeza (a linha do inimigo da
+          // Luz Sagrada dizia "curou 0"). Sem lado nos dois (`aliadosDoLado` nulo), os dois valem: a técnica de antes segue igual.
+          if (!curaAqui && (limpeza.soCura === true || !tiraAqui)) continue
           // F2 (fatia F, Medicina): a que só cura deixa os debuffs.
           // Fase 5: a montada tira pelo nome (o antídoto), as positivas ou todas; ausente = os negativos.
           const tirados = limpeza.soCura === true || !tiraAqui ? [] : selosQueALimpezaTira(novos.selos, alvo.tokenId, limpeza.tira)

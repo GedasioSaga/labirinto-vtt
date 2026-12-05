@@ -3,14 +3,16 @@
  * o Ofuscado da Luz Sagrada de raio 1 (o "Pega em: só inimigos" do selo) na Arena de testes, como no mapa da batalha.
  * A jornada `e2e/lab-l4-luz-sagrada-raio-1.spec.ts` procurava o selo na linha do registro, que não diz o selo sem teste
  * (nem no mapa); o selo mora na carta da ordem. Aqui, a mesma Luz na Arena e no mapa do mestre: o Brakka (inimigo) fica
- * Ofuscado, o Bastião (aliado) não. Personas do laboratório, nada do dono.
+ * Ofuscado, o Bastião (aliado) não. E a linha do golpe no Brakka (bloco 18): a cura "só nos aliados" escrevia "curou 0" no
+ * inimigo (`stores/batalha/golpe.ts`, a limpeza alvo a alvo). Personas do laboratório, nada do dono.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
 import { bastiao, brakka, clerigaDaLuz } from '../../lib/laboratorio/personas.testkit'
-import { useArenaStore } from '../../stores/arenaStore'
+import { CENA_DA_ARENA } from '../../lib/arena/tipos'
+import { batalhaDaArena, useArenaStore } from '../../stores/arenaStore'
 import { useBatalhaStore } from '../../stores/batalhaStore'
-import { entradaDaArena, entradaDoMapaDoMestre, usar, type Elenco, type EntradaDoContrato } from '../batalha/contratoDoCombate.testkit'
+import { CENA_DO_MAPA, entradaDaArena, entradaDoMapaDoMestre, usar, type Elenco, type EntradaDoContrato } from '../batalha/contratoDoCombate.testkit'
 
 afterEach(() => {
   useArenaStore.getState().sair()
@@ -55,5 +57,19 @@ describe('o Ofuscado da Luz Sagrada só nos inimigos, na Arena como no mapa (L4,
       return visto
     })
     expect(vistos).toEqual(MESAS.map(({ nome }) => ({ nome, pedido: { ok: true, tela: null }, brakka: true, bastiao: false })))
+  })
+
+  it('a linha da Luz não diz "curou 0" no Brakka: a cura só nos aliados não passa pelo inimigo, na Arena e no mapa', () => {
+    const vistos = MESAS.map(({ nome, montar }) => {
+      const mesa = montar()
+      mesa.vezDe(CLERIGA)
+      usar(mesa, CLERIGA, idDaLuz(), ['Bastião', 'Brakka'])
+      mesa.ninguemReage()
+      const registro = nome === 'Arena' ? batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.registro : useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.registro
+      const linha = (registro ?? []).find((candidata) => candidata.texto.includes('usa Luz Sagrada'))?.texto ?? ''
+      mesa.fechar()
+      return { nome, doBrakka: linha.slice(linha.indexOf('Brakka 30')) }
+    })
+    expect(vistos).toEqual(MESAS.map(({ nome }) => ({ nome, doBrakka: 'Brakka 30 sem reação' })))
   })
 })
