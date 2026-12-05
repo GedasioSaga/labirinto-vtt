@@ -10,6 +10,7 @@ import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../../lib/condic
 import { condicaoDoPedido } from '../../../lib/condicoes/seloResultante'
 import { aplicarAjuste, nomeDaVariacao } from '../../../lib/condicoes/variacao'
 import { EditorPuroDaCondicao, type CondicaoAbertaNaHabilidade, type EscolhaDaHabilidade, type GravacaoDoEditor } from '../../condicoes/editor/EditorPuroDaCondicao'
+import { useCondicaoSoNoComputador } from '../editor/pecas/condicoesNoComputador'
 import { condicaoDoSeletor, duracaoDoPrazo, useCatalogoDoSeletor, useHabilidadeNoEditor, virarCondicaoNovaRegistrado, type OpcaoDeCondicao } from '../editor/pecas/condicoesNoSeletor'
 import { RegraDeAntes } from '../editor/pecas/RegraDeAntes'
 import { CampoDaCd, CategoriaNoBloco } from './BlocoDoTeste'
@@ -187,6 +188,9 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
   const prazoDela = resolvida === null ? null : duracaoDoPrazo(resolvida.montada.prazo)
   const virar = virarCondicaoNovaRegistrado()
   const comVariacao = selo.ajuste !== undefined || propria !== undefined
+  // CONDIÇÕES ESCONDIDAS (04/12/2026): o nome fora do catálogo que está na lista deste computador (não na campanha) vem com o "Trazer".
+  const noComputador = useCondicaoSoNoComputador(selo.semRegra !== true && resolvida === null ? selo.nome : '')
+  const [erroAoTrazer, setErroAoTrazer] = useState<string | null>(null)
   const usarSoACondicao = useRef<HTMLButtonElement>(null)
   const irARegraDeAntes = () => {
     usarSoACondicao.current?.scrollIntoView({ block: 'center' })
@@ -221,7 +225,9 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
     selo.semRegra === true
       ? `Só o nome: na carta aparece ${selo.nome.trim() === '' ? 'o selo' : selo.nome.trim()}, sem regra nenhuma.`
       : resolvida === null
-        ? 'Nome fora do catálogo: o app só mostra o selo na carta (crie a condição em Livros › Condições para ela ter regra).'
+        ? noComputador !== null
+          ? `A condição «${noComputador.condicao.nome}» está neste computador, não nesta campanha.`
+          : 'Nome fora do catálogo: o app só mostra o selo na carta (crie a condição em Livros › Condições para ela ter regra).'
         : descrito.oracoes.length === 0
           ? `${descrito.nome}: sem peça, o mestre narra.`
           : `${naLista === undefined && !comVariacao ? `Vale como ${resolvida.montada.nome}: ` : 'O que faz: '}${descrito.oracoes.join('; ')}.`
@@ -256,6 +262,18 @@ export function PecasDoSelo({ selo, ajuda, emQuemPode, bloqueioEmQuemUsa, listaI
         </div>
       )}
       <p className="lb-field__hint lb-mec__regra">{oQueFaz}</p>
+      {noComputador !== null && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          <button type="button" className="lb-btn lb-btn--compact" onClick={() => setErroAoTrazer(noComputador.trazer() ? null : 'Não veio: o catálogo desta campanha está cheio, ou a condição já está nele.')}>
+            Trazer para esta campanha
+          </button>
+          {erroAoTrazer !== null && (
+            <span className="lb-field__hint" role="alert">
+              {erroAoTrazer}
+            </span>
+          )}
+        </div>
+      )}
       {comVariacao && resolvida !== null && (
         <section className="lb-cs-antes" aria-label={propria !== undefined ? 'Condição criada nesta habilidade' : 'Condição ajustada só nesta habilidade'}>
           <h4 className="lb-cs-antes__tit">{propria !== undefined ? 'Criada nesta habilidade' : 'Ajustada só nesta habilidade'}</h4>

@@ -45,6 +45,7 @@ import { REGISTRO_DAS_PECAS_DA_CONDICAO } from '../condicoes/editor/registro'
 import { ChipDaCondicao, contextoDoCatalogo, FormDePorCondicao, simboloDoCatalogo } from '../condicoes/PorCondicao'
 import { PastilhaDeCondicao } from '../PastilhaDeCondicao'
 import { avisarComDesfazer, gravarNoMundo } from './comum'
+import { CondicoesSoNoComputador } from './CondicoesSoNoComputador'
 import { IconeDoMundo } from './icones'
 import { escolherNaBiblioteca } from './PaginaItens'
 import '../condicoes/condicoes.css'
@@ -491,6 +492,9 @@ export function PaginaCondicoes({ personagens, sistema }: PaginaCondicoesProps) 
           Criar condição
         </button>
       </header>
+
+      {/* CONDIÇÕES ESCONDIDAS (04/12/2026): as que estão neste computador e não na campanha aberta, com o "Trazer". */}
+      <CondicoesSoNoComputador />
 
       <div className="cdl-abas" role="tablist" aria-label="Que condições" onKeyDown={teclarNasAbas}>
         {ABAS_DAS_CONDICOES.map((cada, indice) => (

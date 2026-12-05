@@ -150,3 +150,39 @@ describe('a lista de condições criadas mora na pasta aberta', () => {
     await expect(daPasta.pasta?.()).resolves.toBe(PASTA_DE_GOA)
   })
 })
+
+/**
+ * CONDIÇÕES ESCONDIDAS (pedido de 04/12/2026: "eu tinha feito uma condição chamado Agarrado, você excluiu?"): a pasta não
+ * herda mais a lista do computador depois da 1ª vez, e a condição criada no computador ficava escondida. Agora a store
+ * acha as que estão só no computador (pelo id; o nome que a pasta já tem com outro id é conflito e não vem) e as traz pelo
+ * caminho de gravação da pasta, sem perder as que já estavam.
+ */
+describe('as condições que estão neste computador e não na pasta (04/12/2026)', () => {
+  const AGARRADO: CondicaoPropria = { id: 'cond_agarrado', nome: 'Agarrado', cor: '#c07a3a', simbolo: 'rede' }
+  const ENCHARCADO: CondicaoPropria = { id: 'cond_encharcado', nome: 'Encharcado', cor: '#3a7ac0', simbolo: 'gota' }
+  const QUEIMANDO_DE_OUTRO_ID: CondicaoPropria = { ...QUEIMANDO, id: 'cond_queimando_do_pc' }
+
+  it('a store acha as do computador que faltam na pasta, e o nome que a pasta já tem com outro id vem como conflito', async () => {
+    const { condicoesSoNoComputador } = await import('./condicoesPropriasStore')
+    arquivos.set(ARQUIVO_DE_GOA, serializarCondicoes([ENCHARCADO, QUEIMANDO]))
+    window.localStorage.setItem(CHAVE_DO_COMPUTADOR, JSON.stringify([AGARRADO, ENCHARCADO, QUEIMANDO_DE_OUTRO_ID]))
+    await loja().mudarDeLugar(NA_PASTA_DE_GOA)
+    expect(condicoesSoNoComputador()).toEqual({ faltam: [AGARRADO], conflitos: [QUEIMANDO_DE_OUTRO_ID] })
+    // No computador não há o que trazer.
+    await loja().mudarDeLugar(NO_COMPUTADOR)
+    expect(condicoesSoNoComputador()).toEqual({ faltam: [], conflitos: [] })
+  })
+
+  it('trazer grava na pasta, com a cópia de antes, sem perder as que já estavam; o computador fica como estava', async () => {
+    const { condicoesSoNoComputador } = await import('./condicoesPropriasStore')
+    arquivos.set(ARQUIVO_DE_GOA, serializarCondicoes([ENCHARCADO]))
+    window.localStorage.setItem(CHAVE_DO_COMPUTADOR, JSON.stringify([AGARRADO]))
+    await loja().mudarDeLugar(NA_PASTA_DE_GOA)
+    expect(loja().trazerDoComputador([AGARRADO.id])).toBe(true)
+    expect(loja().catalogo).toEqual([ENCHARCADO, AGARRADO])
+    await vi.waitFor(() => expect(condicoesGravadasEm(ARQUIVO_DE_GOA)).toEqual([ENCHARCADO, AGARRADO]))
+    expect(condicoesGravadasEm(`${ARQUIVO_DE_GOA}.anterior`)).toEqual([ENCHARCADO])
+    expect(JSON.parse(window.localStorage.getItem(CHAVE_DO_COMPUTADOR) ?? '[]')).toEqual([AGARRADO])
+    expect(condicoesSoNoComputador()).toEqual({ faltam: [], conflitos: [] })
+  })
+})

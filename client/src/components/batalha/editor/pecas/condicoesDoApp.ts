@@ -1,7 +1,8 @@
 import { CONFIRA_DA_CONDICAO_MAX } from '../../../../lib/condicoes/modelo'
 import { criarCondicaoPropria } from '../../../../lib/condicoesProprias'
-import { useCondicoesPropriasStore } from '../../../../stores/condicoesPropriasStore'
+import { condicoesSoNoComputador, useCondicoesPropriasStore } from '../../../../stores/condicoesPropriasStore'
 import { useToastStore } from '../../../../stores/toastStore'
+import { registrarCondicoesNoComputador } from './condicoesNoComputador'
 import { registrarCondicoesDoApp, type CondicoesDoApp } from './condicoesNoSeletor'
 
 /**
@@ -32,3 +33,10 @@ export const CONDICOES_DO_APP: CondicoesDoApp = {
 }
 
 registrarCondicoesDoApp(CONDICOES_DO_APP)
+
+// CONDIÇÕES ESCONDIDAS (04/12/2026): o nome fora do catálogo que está na lista deste computador vem com o "Trazer".
+registrarCondicoesNoComputador({
+  ler: () => condicoesSoNoComputador().faltam,
+  seguir: (aviso) => useCondicoesPropriasStore.subscribe(() => aviso()),
+  trazer: (id) => useCondicoesPropriasStore.getState().trazerDoComputador([id]),
+})

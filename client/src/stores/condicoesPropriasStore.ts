@@ -98,6 +98,14 @@ interface CondicoesPropriasState {
    * rejeita: o que o disco recusar vira aviso.
    */
   mudarDeLugar: (lugar: LugarDasCondicoes) => Promise<void>
+  /** A lista da pasta ainda está chegando do disco (o catálogo da tela está vazio só por isso). */
+  lendo: boolean
+  /**
+   * CONDIÇÕES ESCONDIDAS (04/12/2026): traz para a pasta as condições deste computador com estes ids, pelo mesmo
+   * caminho de gravação (ler-mudar-gravar na fila, com a cópia de antes). Só as que faltam na pasta e cujo nome ela
+   * não tem (`condicoesSoNoComputador`). `false` = nenhuma para trazer, ou não cabem; aí nada muda.
+   */
+  trazerDoComputador: (ids: readonly string[]) => boolean
 }
 
 /** A pasta do lugar de agora, já pedida ao sistema; `null` = neste computador. */
@@ -184,6 +192,7 @@ export const useCondicoesPropriasStore = create<CondicoesPropriasState>()((set, 
   return {
     catalogo: lerDoComputador(),
     lugar: NO_COMPUTADOR,
+    lendo: false,
 
     salvar: (condicao) => {
       const limpa = lidaSemPerder(condicao)
@@ -219,13 +228,25 @@ export const useCondicoesPropriasStore = create<CondicoesPropriasState>()((set, 
       persistir((lista) => listaSemCondicao(lista, id))
     },
 
+    trazerDoComputador: (ids) => {
+      const escolhidas = new Set(ids)
+      const trazidas = condicoesSoNoComputador().faltam.filter((condicao) => escolhidas.has(condicao.id))
+      if (trazidas.length === 0) return false
+      const catalogo = listaComTodas(get().catalogo, trazidas)
+      if (catalogo === null) return false
+      set({ catalogo })
+      // No disco, de novo: a que outra janela já pôs lá (o id ou o nome) não entra duas vezes.
+      persistir((lista) => listaComTodas(lista, soNoComputador(lista, trazidas).faltam) ?? lista)
+      return true
+    },
+
     mudarDeLugar: async (lugar) => {
       if (lugar.chave === get().lugar) return
       geracao += 1
       const minha = geracao
       if (lugar.pasta === null) {
         pastaDeAgora = null
-        set({ lugar: lugar.chave, catalogo: lerDoComputador() })
+        set({ lugar: lugar.chave, catalogo: lerDoComputador(), lendo: false })
         return
       }
       const pasta = lugar.pasta()
@@ -233,7 +254,7 @@ export const useCondicoesPropriasStore = create<CondicoesPropriasState>()((set, 
       pasta.catch(() => undefined)
       pastaDeAgora = pasta
       // A lista do lugar de antes sai da tela na hora: os chips de outra pasta não ficam à mão enquanto esta abre.
-      set({ lugar: lugar.chave, catalogo: [] })
+      set({ lugar: lugar.chave, catalogo: [], lendo: true })
       const doComputador = lerDoComputador()
       let caminho: string
       try {
@@ -241,7 +262,7 @@ export const useCondicoesPropriasStore = create<CondicoesPropriasState>()((set, 
       } catch (erro) {
         // Nem o caminho da pasta saiu: a lista do computador vale na tela, sem gravar em lugar nenhum.
         if (minha !== geracao) return
-        set({ catalogo: doComputador })
+        set({ catalogo: doComputador, lendo: false })
         avisar('error', `Não foi possível abrir a lista de condições desta pasta: ${textoDoErro(erro)}`)
         return
       }
@@ -257,11 +278,62 @@ export const useCondicoesPropriasStore = create<CondicoesPropriasState>()((set, 
         }
       }
       if (minha !== geracao) return
-      set({ catalogo: lidas.condicoes })
+      set({ catalogo: lidas.condicoes, lendo: false })
       if (lidas.aviso !== null) avisar(lidas.podeGravar ? 'info' : 'error', lidas.aviso)
     },
   }
 })
+
+/** CONDIÇÕES ESCONDIDAS (04/12/2026): o que está neste computador e não na pasta aberta. */
+export interface SoNoComputador {
+  /** Pode trazer: nem o id nem o nome estão na pasta. */
+  faltam: readonly CondicaoPropria[]
+  /** O nome já está na pasta com outro id: não vem (seriam duas com o mesmo nome). */
+  conflitos: readonly CondicaoPropria[]
+}
+
+const NADA_SO_NO_COMPUTADOR: SoNoComputador = { faltam: [], conflitos: [] }
+
+function chaveDoNomeDaCondicao(nome: string): string {
+  return nome.trim().toLocaleLowerCase('pt-BR')
+}
+
+/** As de `doComputador` que a lista da pasta não tem, pelo id; o nome que ela já tem com outro id é conflito. */
+export function soNoComputador(daPasta: readonly CondicaoPropria[], doComputador: readonly CondicaoPropria[]): SoNoComputador {
+  const ids = new Set(daPasta.map((condicao) => condicao.id))
+  const nomes = new Set(daPasta.map((condicao) => chaveDoNomeDaCondicao(condicao.nome)))
+  const deFora = doComputador.filter((condicao) => !ids.has(condicao.id))
+  if (deFora.length === 0) return NADA_SO_NO_COMPUTADOR
+  const comNomeNaPasta = (condicao: CondicaoPropria) => nomes.has(chaveDoNomeDaCondicao(condicao.nome))
+  return { faltam: deFora.filter((condicao) => !comNomeNaPasta(condicao)), conflitos: deFora.filter(comNomeNaPasta) }
+}
+
+/** A última conta (a tela pede a cada desenho; a mesma resposta enquanto nada muda, para o `useSyncExternalStore`). */
+let contaDoComputador: { catalogo: readonly CondicaoPropria[]; cru: string | null; resposta: SoNoComputador } | null = null
+
+function lerCruDoComputador(): string | null {
+  try {
+    return window.localStorage.getItem(CHAVE)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * CONDIÇÕES ESCONDIDAS (pedido de 04/12/2026: "eu tinha feito uma condição chamado Agarrado, você excluiu?"): a pasta
+ * herda a lista do computador só na 1ª vez (a regra de 09/11, acima), e o que o mestre criou no computador depois
+ * ficava escondido. As duas listas continuam; isto diz o que está no computador e não na pasta aberta. Neste
+ * computador, ou com a pasta ainda chegando do disco, nada.
+ */
+export function condicoesSoNoComputador(): SoNoComputador {
+  const { lugar, lendo, catalogo } = useCondicoesPropriasStore.getState()
+  if (lugar === NO_COMPUTADOR || pastaDeAgora === null || lendo) return NADA_SO_NO_COMPUTADOR
+  const cru = lerCruDoComputador()
+  if (contaDoComputador !== null && contaDoComputador.catalogo === catalogo && contaDoComputador.cru === cru) return contaDoComputador.resposta
+  const resposta = soNoComputador(catalogo, lerDoComputador())
+  contaDoComputador = { catalogo, cru, resposta }
+  return resposta
+}
 
 /** O que o "Guardar no catálogo" responde: a condição que entrou na lista, ou o porquê de não ter entrado. */
 export type GuardadaNoCatalogo = { tipo: 'guardou'; condicao: CondicaoPropria } | { tipo: 'falhou'; motivo: string }
