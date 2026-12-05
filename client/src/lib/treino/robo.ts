@@ -71,7 +71,7 @@ import { motivoDoBloqueio } from '../batalha/condicoes'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
 import { alcancaOAlvo, caminhoDoAndar, CASAS_SEM_LIMITE, destinoDoAndar, formaDeArea, melhorColocacao, type AliadoNaArea, type OndeDaArea } from './movimentoDoRobo'
 import { alvoDoAbate, danoEsperado, escudoDeAgora, quantoFaltaParaCair, tiposDoGolpeDoRobo } from './roboEsperto'
-import { casaDaArmadilha, jeitoDoTerreno, ladoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, valorDosSaltos, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
+import { casaDaArmadilha, chegadaDoPuxao, chegaLongeDosInimigos, jeitoDoTerreno, ladoDaMuralha, pontoDaMuralha, quemResgatar, quemTrocar, rendeDosSaltos, saltosQueRendem, valorDosSaltos, type FichaNoTerreno, type JeitoDoTerreno, type RendeDoSalto } from './roboDoTerreno'
 
 /**
  * O ROBÔ DO TREINO (LOBBY v2, fatia T3 de
@@ -2162,9 +2162,15 @@ function terrenos(vez: VezDoRobo): PedidoDeAcao[] {
     }
     const mover = pecasDoCartao(tecnica.cartao)?.efeitos.find((efeito) => efeito.tipo === 'mover')
     const casas = mover?.tipo === 'mover' ? mover.casas : 0
+    // B10i ("Ficou da B10-robô" (e)): a casa de chegada do aliado não pode ficar colada em inimigo. Na troca ele vai para a
+    // casa de quem usa (com o tamanho dele); no Resgate, pelo caminho do puxão do motor (`chegadaDoPuxao`).
+    const chegaSalvo = (aliado: FichaNoTerreno): boolean => {
+      const chegada = jeito === 'troca' ? { ...aliado.ficha, col: de.col, row: de.row } : chegadaDoPuxao(de, aliado.ficha, casas, (casa) => !mapa.ocupada(casa, aliado.tokenId), mapa.alcance)
+      return chegaLongeDosInimigos(chegada, inimigos)
+    }
     // A troca leva o alvo a até as casas do Mover; o Resgate, o alcance da técnica (sem alcance definido, qualquer casa).
     const alcanca = (aliado: FichaNoTerreno): boolean =>
-      (jeito !== 'troca' || distanciaEntreFichas(de, aliado.ficha) <= casas) && (alcance === null || alcance.forma.tipo === 'si' || alcancaOAlvo(alcance.forma, de, aliado, mapa.alcance))
+      (jeito !== 'troca' || distanciaEntreFichas(de, aliado.ficha) <= casas) && (alcance === null || alcance.forma.tipo === 'si' || alcancaOAlvo(alcance.forma, de, aliado, mapa.alcance)) && chegaSalvo(aliado)
     const aliados = noTerreno(mapa, jeito === 'resgate' ? [...vez.caidos, ...vez.aliados] : vez.aliados)
     const alvoId = jeito === 'troca' ? quemTrocar(eu, aliados, inimigos, alcanca) : quemResgatar(eu, aliados, inimigos, alcanca)
     if (alvoId !== null) lista.push(pedidoForaDoGolpe(vez, tecnica, [{ tokenId: alvoId, dano: null }]))
@@ -2197,7 +2203,14 @@ function muralhaDaVez(vez: VezDoRobo, mapa: MapaDaVista, tecnica: TecnicaDoRobo,
   if ((vez.turnos.zonas ?? []).some((zona) => zona.donoTokenId === carta.tokenId && zona.muralha !== undefined)) return null
   const curtos = noTerreno(mapa, vez.inimigos.filter((inimigo) => alcanceMaiorDaFicha(inimigo.copia) <= ALCANCE_CURTO))
   const [maisPerto] = [...curtos].sort((a, b) => distanciaEntreFichas(de, a.ficha) - distanciaEntreFichas(de, b.ficha))
-  const lado = maisPerto === undefined ? null : ladoDaMuralha(forma, de, maisPerto.ficha, (casa) => !mapa.ocupada(casa, carta.tokenId), mapa.alcance)
+  if (maisPerto === undefined) return null
+  const livre = (casa: Casa): boolean => !mapa.ocupada(casa, carta.tokenId)
+  // B10i ("Ficou da B10-robô" (c)): a Muralha "num ponto" (sem direção) vai no centro que mais corta o caminho.
+  if (forma.tipo === 'ponto') {
+    const ponto = pontoDaMuralha(forma, de, maisPerto.ficha, livre, mapa.alcance)
+    return ponto === null ? null : comOnde(pedidoForaDoGolpe(vez, tecnica, []), { ponto })
+  }
+  const lado = ladoDaMuralha(forma, de, maisPerto.ficha, livre, mapa.alcance)
   return lado === null ? null : comOnde(pedidoForaDoGolpe(vez, tecnica, []), { direcao: lado })
 }
 

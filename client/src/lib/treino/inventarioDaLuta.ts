@@ -9,6 +9,7 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import type { AindaNaoFaz, CoberturaDoBalanco, FichaDeFora } from './balanceadorComum'
 import {
   COBERTURA_DA_ARMADILHA,
+  COBERTURA_DA_CHEGADA_DO_MOVER,
   COBERTURA_DA_CONDICAO,
   COBERTURA_DA_MESA,
   COBERTURA_DA_MURALHA,
@@ -101,12 +102,19 @@ function coberturasDoEfeito(efeito: Efeito, mecanica: MecanicaV1): Cobertura[] {
     case 'tirarSelos':
       // O dissipar puro (sem dano, só tira condições do inimigo) tem a linha dele no lado do efeito.
       return [mecanica.dano === undefined && efeito.lado === 'inimigos' ? COBERTURA_DO_LADO_DO_EFEITO.dissipaSemDano : COBERTURA_DOS_EFEITOS.tirarSelos]
-    case 'mover':
-      return [COBERTURA_DOS_EFEITOS.mover, COBERTURA_DO_MOVER[jeitoDoMover(efeito, mecanica)]]
+    case 'mover': {
+      const jeito = jeitoDoMover(efeito, mecanica)
+      // B10i: a troca e o Resgate conferem a casa de chegada do aliado.
+      const chegada = jeito === 'troca' || jeito === 'emAliado' ? [COBERTURA_DA_CHEGADA_DO_MOVER[jeito]] : []
+      return [COBERTURA_DOS_EFEITOS.mover, COBERTURA_DO_MOVER[jeito], ...chegada]
+    }
     case 'zona': {
       const { bloqueia, armadilha } = efeito
-      const muralha = bloqueia === undefined ? [] : [COBERTURA_DA_MURALHA[bloqueia], COBERTURA_DA_MURALHA.ergue]
-      const deArmadilha = armadilha === undefined ? [] : [COBERTURA_DA_ARMADILHA.dispara, COBERTURA_DA_ARMADILHA.poe, ...(armadilha.escondida === true ? [COBERTURA_DA_ARMADILHA.escondida] : [])]
+      // B10i: a Muralha "num ponto" (a área em volta de uma casa) e a armadilha à vista que o robô pisa com a opção.
+      const { forma } = mecanica.alvo
+      const numPonto = forma !== undefined && 'centro' in forma && forma.centro === 'ponto' ? [COBERTURA_DA_MURALHA.ergueNumPonto] : []
+      const muralha = bloqueia === undefined ? [] : [COBERTURA_DA_MURALHA[bloqueia], COBERTURA_DA_MURALHA.ergue, ...numPonto]
+      const deArmadilha = armadilha === undefined ? [] : [COBERTURA_DA_ARMADILHA.dispara, COBERTURA_DA_ARMADILHA.poe, ...(armadilha.escondida === true ? [COBERTURA_DA_ARMADILHA.escondida] : [COBERTURA_DA_ARMADILHA.pisa])]
       return [COBERTURA_DOS_EFEITOS.zona, ...muralha, ...deArmadilha]
     }
     case 'selo':

@@ -336,10 +336,12 @@ describe('B7: o mapa simples na luta de teste', () => {
   })
 
   it('(13) L8 (ARM): com o mapa, o robô não pisa na armadilha que vê em volta do Saco; a escondida ele não vê, pisa e ela dispara', () => {
+    // B10i (bloco 17): a parede à vista é a opção `pisaNaArmadilha` desligada; ligada, roboDoTerreno.b10i.test.ts (1).
+    const PAREDE_A_VISTA: OpcoesDoRobo = { ...COM_MAPA, pisaNaArmadilha: false }
     /** A 1ª vez do espadachim com a armadilha do Saco (60, 1 disparo) nas 8 casas em volta dele: quanto ele perdeu, se bateu e quantas zonas ficaram. */
     const vez = (escondida: boolean): [number, boolean, number] => {
       const escolhas: EscolhaDaVaga[] = [{ ficha: lutador('Espadachim', 400, 400), lado: 'a' }, { ficha: lutador('Saco', 2000), lado: 'b' }]
-      const gravada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: COM_MAPA }).gravar()
+      const gravada = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe(escolhas), semente: SEMENTE, opcoes: PAREDE_A_VISTA }).gravar()
       gravada.posicoes = { treino_tok_a1: { col: 2, row: 3 }, treino_tok_b1: { col: 8, row: 3 } }
       const armadilha: ZonaDaBatalha = {
         id: 'zona_armadilha',
@@ -356,7 +358,7 @@ describe('B7: o mapa simples na luta de teste', () => {
         armadilha: { quem: 'inimigos', dano: 60, disparos: 1, escondida },
       }
       gravada.cena = { ...gravada.cena, turnos: { ...gravada.cena.turnos, zonas: [armadilha] } }
-      const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, COM_MAPA)
+      const luta = retomarLuta(gravada, SISTEMA_DO_LABORATORIO, PAREDE_A_VISTA)
       const passos = primeiraVez(luta, 'treino_tok_a1')
       return [400 - hpDe(luta, 'Espadachim'), passos.some((passo) => passo.tipo === 'agir' && passo.pedido.tipo === 'atacar'), (luta.cena().turnos.zonas ?? []).length]
     }

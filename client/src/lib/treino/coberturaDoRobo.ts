@@ -995,6 +995,25 @@ export const COBERTURA_DO_MOVER = {
 } satisfies Record<JeitoDoMover, Cobertura>
 
 /**
+ * B10i ("Ficou da B10-robô" (e)): a troca e o Resgate conferem a casa de chegada do aliado. Na troca, a casa de quem usa
+ * (com o tamanho do aliado); no Resgate, o caminho do puxão do motor (`chegadaDoPuxao` em roboDoTerreno.ts). Colada em
+ * inimigo, a técnica não sai nele. Caso: roboDoTerreno.b10i.test.ts (3).
+ */
+export const COBERTURA_DA_CHEGADA_DO_MOVER = {
+  troca: pelaOpcao('estrategia'),
+  emAliado: pelaOpcao('estrategia'),
+} satisfies Record<Extract<JeitoDoMover, 'troca' | 'emAliado'>, Cobertura>
+
+/**
+ * Linha 17 do laboratório (B10i): a condição que sangra (Sangrando, Queimando) conta no dano da técnica que a pôs, no
+ * "dano por técnica" do balanceador (`ContadorDaVaga.danoPorUso`). O selo não guarda quem o pôs: o contador anota o golpe
+ * em que ele nasceu ou renovou (`anotarQuemPos` em lutaAutomatica.ts) e soma nele o Aplicar do lembrete. Caso: (4).
+ */
+export const COBERTURA_DO_DANO_DA_CONDICAO = {
+  naTecnicaQueAPos: SEMPRE,
+} satisfies Record<'naTecnicaQueAPos', Cobertura>
+
+/**
  * L7f do laboratório (MOV): o "há metal ali?" da casa escolhida (`MoverDaMecanica.metal`, o Passo de Tração do kit). Com o
  * mapa, o robô escolhe a casa livre colada no inimigo (a mesma conta do salto, `saltoDaVez`) e o host recusa a casa sem uma
  * ficha Polarizada ou Metálica nela ou colada nela (`motivoDoMetal` em lib/batalha/golpe.ts); recusado, o robô segue para o
@@ -1018,7 +1037,9 @@ export const COBERTURA_DA_MURALHA = {
   passagem: NO_MAPA,
   visao: NO_MAPA,
   ergue: pelaOpcao('estrategia'),
-} satisfies Record<NonNullable<ZonaDaMecanica['bloqueia']> | 'ergue', Cobertura>
+  /** B10i ("Ficou da B10-robô" (c)): a Muralha "num ponto" (sem direção) sai no centro que mais corta o caminho (`pontoDaMuralha`). Caso: roboDoTerreno.b10i.test.ts (2). */
+  ergueNumPonto: pelaOpcao('estrategia'),
+} satisfies Record<NonNullable<ZonaDaMecanica['bloqueia']> | 'ergue' | 'ergueNumPonto', Cobertura>
 
 /**
  * L7 do laboratório (PER): o "perto" do Dispara sozinha (o inimigo que, andando, chega a até N casas do dono ou foge de perto
@@ -1069,7 +1090,12 @@ export const COBERTURA_DA_ARMADILHA = {
   disparos: MOTOR,
   escondida: NO_MAPA,
   poe: pelaOpcao('estrategia'),
-} satisfies Record<'dispara' | 'evita' | 'metade' | Extract<keyof ArmadilhaDaZona, 'disparos' | 'escondida'> | 'poe', Cobertura>
+  /**
+   * B10i ("Ficou da B10-robô" (b)): com a opção, a armadilha à vista deixa de ser parede: sem golpe que saia sem pisar e com
+   * vida para o disparo, o robô pisa nela (`vezPisando` em lutaAutomatica.ts). Caso: roboDoTerreno.b10i.test.ts (1).
+   */
+  pisa: pelaOpcao('pisaNaArmadilha'),
+} satisfies Record<'dispara' | 'evita' | 'metade' | Extract<keyof ArmadilhaDaZona, 'disparos' | 'escondida'> | 'poe' | 'pisa', Cobertura>
 
 /** Uma função da store da batalha (`BatalhaState`): o que a tela, o mestre, a regra ou o robô chamam. */
 export type AcaoDaLoja = { [K in keyof BatalhaState]: BatalhaState[K] extends (...args: never[]) => unknown ? K : never }[keyof BatalhaState]
@@ -1263,6 +1289,8 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,
   mover: COBERTURA_DO_MOVER,
+  chegadaDoMover: COBERTURA_DA_CHEGADA_DO_MOVER,
+  danoDaCondicao: COBERTURA_DO_DANO_DA_CONDICAO,
   metal: COBERTURA_DO_METAL,
   muralha: COBERTURA_DA_MURALHA,
   perto: COBERTURA_DO_PERTO,

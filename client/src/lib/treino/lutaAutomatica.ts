@@ -290,7 +290,10 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
   }
   /** L8 (ARM): as casas ("col,row") das armadilhas que `tokenId` vê e que o pegam; refeitas só quando as zonas mudam (o portão de tempo da B7). */
   let armadilhasGuardadas: { zonas: TurnosDaCena['zonas']; porToken: Map<string, ReadonlySet<string>> } | null = null
+  /** B10i (opção `pisaNaArmadilha`): o token que, nesta vez, pisa nas armadilhas à vista (não as evita); `null` = ninguém. */
+  let pisando: string | null = null
   function armadilhasQueEvita(tokenId: string): ReadonlySet<string> {
+    if (tokenId === pisando) return SEM_ARMADILHAS
     const turnos = loja.getState().cenas[CENA_DO_TREINO]?.turnos
     const zonas = turnos?.zonas
     if (turnos === undefined || zonas === undefined || !zonas.some((zona) => zona.armadilha !== undefined)) return SEM_ARMADILHAS
@@ -415,11 +418,47 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     return null
   }
 
+  /** B10i: o disparo de todas as armadilhas à vista da cena, somado, não derruba `tokenId` (a vida de agora é maior). */
+  const aguentaAsArmadilhas = (tokenId: string): boolean => {
+    const dano = (cenaDeAgora().turnos.zonas ?? []).reduce((soma, zona) => soma + (zona.armadilha === undefined || zona.armadilha.escondida ? 0 : zona.armadilha.dano), 0)
+    const personagemId = mesa.tokens().find((token) => token.id === tokenId)?.characterId ?? null
+    const copia = mesa.personagens().find((personagem) => personagem.id === personagemId)
+    const recurso = recursoDeVida(mesa.sistema())
+    const vida = copia === undefined || recurso === null ? null : vidaDoPersonagem(copia, recurso)
+    return vida !== null && vida.atual > dano
+  }
+
+  /**
+   * B10i ("Ficou da B10-robô" (b), opção `pisaNaArmadilha`): a vez sem golpe com o caminho fechado pela armadilha à vista é
+   * refeita com quem joga pisando nela (`pisando`), quando o disparo não o derruba. Vale a refeita que tem golpe ou que anda
+   * para outra casa; `null` = a vez de antes (sem a opção, sem mapa, com golpe, sem armadilha no caminho ou sem vida para pisar).
+   */
+  const vezPisando = (vista: VistaDoRobo, jogada: JogadaDoRobo | null): Extract<JogadaDoRobo, { tipo: 'vez' }> | null => {
+    if (!opcoes.pisaNaArmadilha || mapaDaVista === null || jogada?.tipo !== 'vez' || temGolpe(jogada.golpes)) return null
+    if (armadilhasQueEvita(jogada.tokenId).size === 0 || !aguentaAsArmadilhas(jogada.tokenId)) return null
+    pisando = jogada.tokenId
+    const refeita = jogadaDoRobo(vista, opcoes)
+    pisando = null
+    if (refeita?.tipo !== 'vez') return null
+    // O golpe da refeita vem no passo depois do andar: vale também o andar para outra casa (a de onde o golpe alcança).
+    const outroAndar = refeita.andar !== undefined && (jogada.andar === undefined || refeita.andar.para.col !== jogada.andar.para.col || refeita.andar.para.row !== jogada.andar.para.row)
+    return temGolpe(refeita.golpes) || outroAndar ? refeita : null
+  }
+
   /** A reação esperando primeiro; depois o contra-ataque guardado (a vez espera por ele, `contrasQueSeguramAVez`); depois a vez. */
   const jogar = (vista: VistaDoRobo): PassoDaLuta => {
     const jogada = jogadaDoRobo(vista, opcoes)
     const contra = jogada?.tipo === 'reagir' ? null : contraAceito(vista)
-    return contra ?? executar(jogada, vista)
+    if (contra !== null) return contra
+    const pisandoNela = vezPisando(vista, jogada)
+    if (pisandoNela === null) return executar(jogada, vista)
+    // O andar da vez refeita passa pelas casas da armadilha: quem joga segue pisando até o passo sair.
+    pisando = pisandoNela.tokenId
+    try {
+      return executar(pisandoNela, vista)
+    } finally {
+      pisando = null
+    }
   }
 
   const passo = (): PassoDaLuta | null => {
@@ -618,6 +657,29 @@ function usoDoPasso(passo: PassoDaLuta): string | null {
   return null
 }
 
+/** B10i: a vez tem algo além do Concentrar (o que o robô deixa no fim da lista quando nada mais sai). */
+function temGolpe(golpes: readonly PedidoDeAcao[]): boolean {
+  return golpes.some((pedido) => pedido.tipo !== 'concentrar')
+}
+
+/**
+ * Linha 17 (B10i): os selos que o golpe de `deQuem` pôs: os que nasceram (id novo) ou renovaram o prazo (o Queimando que o
+ * acerto novo renova) entre `antes` e `depois` ficam anotados como dele, na chave do golpe.
+ */
+function anotarQuemPos(
+  quemPos: Map<string, { vaga: string; chave: string }>,
+  antes: TurnosDaCena['selos'],
+  depois: TurnosDaCena['selos'],
+  deQuem: { vaga: string; chave: string },
+  doOutroLado: (tokenId: string) => boolean,
+): void {
+  const eram = new Map((antes ?? []).map((selo) => [selo.id, selo]))
+  for (const selo of depois ?? []) {
+    const era = eram.get(selo.id)
+    if ((era === undefined || (selo.turnos ?? 0) > (era.turnos ?? 0)) && doOutroLado(selo.tokenId)) quemPos.set(selo.id, deQuem)
+  }
+}
+
 /** A luta inteira com os contadores de cada vaga: o resumo é o de `lutaAutomatica` com a mesma semente. */
 export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoDeLuta<L>): LutaContada<L> {
   const luta = comecarLuta(pedido)
@@ -663,10 +725,18 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   /** B9b: a ação do último golpe do agressor (a chave dos usos; a técnica no contra-ataque): o dano dele cai na reação depois. */
   let golpeDoAgressor: string | null = null
   let antes = fotografar()
+  /**
+   * Linha 17 do laboratório (B10i): a condição que sangra conta no dano da técnica que a pôs. O selo não guarda quem o pôs,
+   * então o contador anota, em cada golpe, os selos que nasceram (ou renovaram o prazo) nele: a vaga e a chave do golpe.
+   * O Aplicar do sangramento (o lembrete, cujo `cartaoId` é o id do selo) soma o dano nessa vaga e nessa técnica.
+   */
+  const quemPosOSelo = new Map<string, { vaga: string; chave: string }>()
+  let selosAntes = luta.cena().turnos.selos
   let resumo = luta.resumo()
   while (resumo === null) {
     const passo = luta.passo()
     const depois = fotografar()
+    const selosDepois = luta.cena().turnos.selos
     const rodada = luta.relogio().rodada
     // L2: o golpe do bando é do dono (o dano das Armaduras soma na linha do Kael); a invocação também é a vez dele.
     const autor = passo === null ? null : passo.tipo === 'bando' ? vagaDoToken(passo.donoTokenId) : passo.tipo === 'agir' || passo.tipo === 'passarVez' || passo.tipo === 'invocar' ? vagaDoToken(passo.tokenId) : null
@@ -688,7 +758,19 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
       const andarilho = vagaDoToken(passo.tokenId)
       if (andarilho !== null) contador(andarilho).andouSemLimite = true
     }
-    const causador = autor ?? agressor
+    // O golpe resolve no passo dele ou na reação de quem o leva (o "cheio" ou a "metade"): os selos que nascem no lado de lá
+    // do agressor são dele (o que nasce do lado dele é apoio ou a reação de quem levou, e não sangra no inimigo).
+    if (chaveDoDano !== null && agressor !== null && selosDepois !== selosAntes) {
+      const doAgressor = agressor
+      anotarQuemPos(quemPosOSelo, selosAntes, selosDepois, { vaga: doAgressor, chave: chaveDoDano }, (tokenId) => {
+        const vaga = vagaDoToken(tokenId)
+        return vaga !== null && ladoDa(vaga) !== ladoDa(doAgressor)
+      })
+    }
+    selosAntes = selosDepois
+    // Linha 17: o Aplicar do sangramento é dano de quem pôs o selo, na técnica que o pôs.
+    const sangria = passo !== null && passo.tipo === 'passiva' && passo.pedido.tipo === 'lembrete' && passo.pedido.aplicar ? (quemPosOSelo.get(passo.pedido.cartaoId) ?? null) : null
+    const causador = sangria?.vaga ?? autor ?? agressor
     for (const [vaga, agora] of depois) {
       const eraAssim = antes.get(vaga)
       const conta = contador(vaga)
@@ -699,7 +781,8 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
           if (causador !== null && ladoDa(causador) !== ladoDa(vaga)) {
             const deQuem = contador(causador)
             deQuem.danoCausado += perdeu
-            if (chaveDoDano !== null && causador === agressor) deQuem.danoPorUso = somarNo(deQuem.danoPorUso, chaveDoDano, perdeu)
+            if (sangria !== null) deQuem.danoPorUso = somarNo(deQuem.danoPorUso, sangria.chave, perdeu)
+            else if (chaveDoDano !== null && causador === agressor) deQuem.danoPorUso = somarNo(deQuem.danoPorUso, chaveDoDano, perdeu)
           }
         }
         const curou = agora.hp - eraAssim.hp

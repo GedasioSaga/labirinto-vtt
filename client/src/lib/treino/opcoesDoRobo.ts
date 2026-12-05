@@ -92,6 +92,14 @@ export interface OpcoesDoRobo {
    */
   readonly mapa: boolean
   /**
+   * B10i ("Ficou da B10-robô" (b) do balanceador, bloco 17): PISA NA ARMADILHA À VISTA. Com o mapa, o robô evita a
+   * armadilha que vê (a casa dela conta como ocupada, `casasDasArmadilhasQueEvita`), e contra ele a armadilha à vista era
+   * parede: quem se cerca de uma nunca apanhava de quem bate de perto. Ligada: quando nenhum golpe sai sem pisar e o disparo
+   * de todas as armadilhas à vista não o derruba, ele pisa (anda por elas e toma o disparo), como gente na mesa. Desligada: a
+   * parede de antes. Só no balanceador; o site, o duelo, a luta v4 e as 100 lutas da Arena seguem sem (e sem mapa).
+   */
+  readonly pisaNaArmadilha: boolean
+  /**
    * B10f (a) do balanceador, opção desde a R1 do bloco 15 (04/12/2026; regra do dono: o hash antigo do guarda não muda): o
    * ESCUDO ACIMA DO MÁXIMO. Ligada, a Esperta lê o Escudo como o motor o guarda (`escudoDeAgora` em roboEsperto.ts): o
    * número da ficha sem o teto do máximo, porque a Barreira do motor soma sem teto (`curaDoRecurso.ts`) e o dano gasta o
@@ -132,7 +140,7 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -162,6 +170,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   // casas e andam o rank de Agilidade por vez; os testes do robô que esperam o golpe na 1ª vez foram revistos um a um
   // (os que testam outra coisa dizem `mapa: false` com o porquê). O site, o duelo, a luta v4 e as 100 lutas seguem sem posição.
   mapa: true,
+  // B10i (bloco 17): a armadilha à vista deixa de ser parede contra o robô, só aqui.
+  pisaNaArmadilha: true,
   // B9 (01/12): a Esperta é o padrão da tela (PLANO §3.1); o site, o duelo, a luta v4 e as 100 lutas da Arena seguem Simples.
   estrategia: 'esperta',
 }
@@ -199,6 +209,8 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   // Linhas 10 e 11c do laboratório (decisão 38 (b)): a opção fica, mas a frase diz que hoje ela não muda nada (`armasDaVaga` não leva `mecanica`).
   { chave: 'armaMontada', rotulo: 'Arma montada', frase: 'hoje não muda a luta: desde a E6a nenhuma arma da batalha é montada (quando houver, ataca pelo dano das peças dela)' },
   { chave: 'mapa', rotulo: 'Mapa', frase: 'anda até o alvo, só golpeia no alcance, mira a área nos inimigos juntos; a aura, a zona e o empurrão valem' },
+  // B10i (bloco 17): o "Ficou da B10-robô" (b).
+  { chave: 'pisaNaArmadilha', rotulo: 'Pisa na armadilha à vista', frase: 'com o mapa, pisa na armadilha que vê quando nenhum golpe sai sem pisar e o disparo não o derruba' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
   { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },
 ]

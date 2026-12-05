@@ -1,6 +1,8 @@
 import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../batalha/alcance/forma'
+import { casasDaExplosao } from '../batalha/alcance/casas'
 import { casasDaFormaDeQuemUsa, fichaNasCasas, type MapaDoAlcance } from '../batalha/alcance/quemEntra'
 import { DIRECOES, distanciaEntreFichas, LADOS_DA_MIRA, pegadaDaCasa, type Casa, type LadoDaMira, type PegadaNaGrade } from '../batalha/area'
+import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../batalha/deslocamento'
 import type { MecanicaV1 } from '../batalha/mecanica/modelo'
 import { alvosDosSaltos, opcoesDoSalto, type CandidatoDoSalto } from '../batalha/salto'
 
@@ -88,17 +90,63 @@ export function ladoDaMuralha(forma: FormaDoAlcance, eu: PegadaNaGrade, inimigo:
   for (const lado of lados) {
     const casas = casasDaFormaDeQuemUsa(forma, eu, lado, mapa)
     if (casas.length === 0 || !casas.every(livre)) continue
-    // "Entre": a casa num dos caminhos mais curtos de um ao outro (a soma das distâncias não passa da distância entre eles).
-    const entre = casas.filter((casa) => {
-      const pegada = pegadaDaCasa(casa)
-      return distanciaEntreFichas(pegada, eu) + distanciaEntreFichas(pegada, inimigo) <= distancia
-    }).length
+    const entre = casasEntre(casas, eu, inimigo)
     if (entre > nota) {
       nota = entre
       melhor = lado
     }
   }
   return melhor
+}
+
+/** Quantas das `casas` ficam "entre": num dos caminhos mais curtos de um ao outro (a soma das distâncias não passa da distância entre eles). */
+function casasEntre(casas: readonly Casa[], eu: PegadaNaGrade, inimigo: PegadaNaGrade): number {
+  const distancia = distanciaEntreFichas(eu, inimigo)
+  return casas.filter((casa) => {
+    const pegada = pegadaDaCasa(casa)
+    return distanciaEntreFichas(pegada, eu) + distanciaEntreFichas(pegada, inimigo) <= distancia
+  }).length
+}
+
+/**
+ * B10i ("Ficou da B10-robô" (c)): a Muralha "num ponto" (a área longe em volta de uma casa, sem direção). O centro, entre as
+ * casas que o alcance acende, cuja explosão (todas as casas livres) mais fica entre quem usa e o `inimigo`, como a direção de
+ * `ladoDaMuralha`; empate, o primeiro na ordem das casas acesas. `null` = o inimigo colado, ou nenhum centro corta o caminho.
+ */
+export function pontoDaMuralha(forma: Extract<FormaDoAlcance, { tipo: 'ponto' }>, eu: PegadaNaGrade, inimigo: PegadaNaGrade, livre: (casa: Casa) => boolean, mapa: MapaDoAlcance): Casa | null {
+  if (distanciaEntreFichas(eu, inimigo) < 2) return null
+  let melhor: Casa | null = null
+  let nota = 0
+  for (const centro of casasDaFormaDeQuemUsa(forma, eu, null, mapa)) {
+    const casas = casasDaExplosao({ forma, centro: pegadaDaCasa(centro), ...mapa })
+    if (casas.length === 0 || !casas.every(livre)) continue
+    const entre = casasEntre(casas, eu, inimigo)
+    if (entre > nota) {
+      nota = entre
+      melhor = centro
+    }
+  }
+  return melhor
+}
+
+/**
+ * B10i ("Ficou da B10-robô" (e)): onde o aliado puxado pelo Resgate para (`aliado`, `casas` casas para perto de `eu`): o
+ * mesmo caminho do motor (`caminhoDoDeslocamento`, como `deslocar` da mesa), parando antes da casa que não está `livre`
+ * (outra ficha, a Muralha) ou fora da grade. A pegada de chegada, com o tamanho do aliado.
+ */
+export function chegadaDoPuxao(eu: PegadaNaGrade, aliado: PegadaNaGrade, casas: number, livre: (casa: Casa) => boolean, mapa: MapaDoAlcance): PegadaNaGrade {
+  const passo = (_de: Casa, para: Casa): PassoDoDeslocamento => {
+    if (para.col < 0 || para.row < 0 || para.col >= mapa.colunas || para.row >= mapa.linhas) return 'borda'
+    return livre(para) ? 'livre' : 'parede'
+  }
+  const caminho = caminhoDoDeslocamento({ col: eu.col, row: eu.row }, { col: aliado.col, row: aliado.row }, casas, 'perto', passo)
+  const ultima = caminho.casas[caminho.casas.length - 1]
+  return ultima === undefined ? aliado : { ...aliado, col: ultima.col, row: ultima.row }
+}
+
+/** B10i ("Ficou da B10-robô" (e)): a pegada de chegada não fica colada em inimigo nenhum (a troca e o Resgate só valem assim). */
+export function chegaLongeDosInimigos(chegada: PegadaNaGrade, inimigos: readonly PegadaNaGrade[]): boolean {
+  return !coladaEmInimigo(chegada, inimigos)
 }
 
 /**
