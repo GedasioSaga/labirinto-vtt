@@ -2732,6 +2732,16 @@ desligar "Dá a volta", Testar a luta e ver "Desligado por você: Dá a volta" n
 do menu, até 2 prints. Não coube nos passos da etapa. Verdes nesta etapa: o guarda (5 de 5, nenhum hash mudou), a bateria
 do "Achar os números" (21 de 21) e o resto de `lib/treino` com a tela do balanceador (72 de 73 arquivos; o 73º, o
 `coberturaDoRobo.test.ts`, ficou vermelho sem a linha da opção e verde com ela, `2c3a7533c`).
+**FEITO no bloco 19 (05/12, trilha Balanceador, `311c87331`).** A jornada só de cliques
+`client/e2e/b18-da-a-volta-no-balanceador.spec.ts` (o Zé contra o Marinheiro, disco de mentira, como a do Escudo R1):
+testa com o padrão e "Dá a volta" não entra no "O que ficou de fora"; o menu "O que considerar" diz "tudo ligado", a chave
+está marcada com a frase dela; desligar põe "desligado: Dá a volta" no resumo, "Testar de novo" troca o resultado velho e
+o "Desligado por você" diz "Dá a volta". **Vista vermelha** com a linha `contornar` fora do `OPCOES_NO_MENU`:
+"Error: expect(locator).toBeChecked() failed … getByRole('checkbox', { name: /^Dá a volta/ }) … element(s) not found"
+(linha 74 da jornada); **verde** com a linha de volta (1 passed, 14,1 s, Edge, Vite sem HMR na 1470). Prints
+`provas/B18-01-da-a-volta-desligada-no-menu-1280.png` (a chave desmarcada entre as outras) e
+`provas/B18-02-da-a-volta-no-desligado-por-voce-1280.png` (o resultado). `tsc -p tsconfig.e2e.json`: exit 0, saída vazia.
+Nenhum código de produto mudou (a opção, a linha do menu e a da cobertura são do bloco 18); nenhum hash do guarda mexido.
 
 ### O 3×3 na tela, medido (bloco 18, 05/12, trilha Balanceador, `cca17fa03`)
 
