@@ -39,7 +39,7 @@ import './batalha.css'
 import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
-import type { MapData } from '../../types/map'
+import type { CondicaoPropria, MapData } from '../../types/map'
 import type { MiraNaMesaNoFio } from '../../net/protocoloDaBatalha'
 import { ligarEnvioDaMira, useMirasDaMesaNoChao } from '../../stores/batalha/miraNaMesa'
 
@@ -181,6 +181,7 @@ const CLASSE_DA_FAIXA = 'pp-batalha-faixa'
 const VAO_DOS_LEMBRETES = 10
 const SEM_EFEITOS: readonly EfeitoParaJogador[] = []
 const NINGUEM: readonly Personagem[] = []
+const SEM_CRIADAS: readonly CondicaoPropria[] = []
 
 /** Tipos de habilidade F2: o "+3 na reação" dos selos de quem reage, como a caixa o mostra; nenhum = ausente. */
 function bonusDaReacaoDe(selos: readonly SeloQueSoma[], tokenId: string): BonusDaReacaoNaTela | undefined {
@@ -268,6 +269,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const { zerarCarga } = conexao
   // Tipos de habilidade F2: os selos do recorte (a carta extra repete os do token: conta uma vez), na forma que `bonusDaBatalha` lê.
   const selosQueSomam = useMemo(() => selosParaOBonus(estado.cartas), [estado.cartas])
+  // LC-3c (g): as criadas que o host mandou no recorte (as dos selos à vista e as que as fichas dele nomeiam).
+  const criadas = estado.condicoesCriadas ?? SEM_CRIADAS
 
   // U1: as fichas inteiras que quem olha tem (as dele e as dos aliados; na Arena, todas as cópias): daqui sai a vida de cada alvo.
   const fichasInteiras = useMemo(() => [...meus, ...aliados], [meus, aliados])
@@ -299,7 +302,9 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
       const ficha = fichasInteiras.find((candidata) => candidata.id === membro.personagemId) ?? null
       const soSeDoMembro = ficha === null ? undefined : soSeDe(ficha, membro.tokenId, undefined)
       const bonus = bonusDaBatalha(selosQueSomam, membro.tokenId)
-      const habilidades = ficha !== null && sistema !== null ? golpesDeHabilidade(ficha, sistema, undefined, membro.acoes, null, bonus) : []
+      // LC-3c (g) e o bloqueio de quem age: os selos do membro (com a regra da criada) e as criadas do recorte.
+      const selosDoMembro = estado.cartas.find((carta) => carta.tokenId === membro.tokenId)?.selos
+      const habilidades = ficha !== null && sistema !== null ? golpesDeHabilidade(ficha, sistema, undefined, membro.acoes, null, bonus, undefined, selosDoMembro) : []
       const noBando = bandoDaVez.membros.find((candidato) => candidato.tokenId === membro.tokenId)
       return {
         tokenId: membro.tokenId,
@@ -307,13 +312,13 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         imagem: imagemDe(membro.tokenId),
         vida: noBando?.vida ?? null,
         acoes: membro.acoes,
-        golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(ficha, sistema, undefined, membro.acoes, bonus),
+        golpes: habilidades.length > 0 ? habilidades : golpesDeAtaque(ficha, sistema, undefined, membro.acoes, bonus, undefined, criadas),
         alvos: alvosNaOrdemDaMira(alvosPara({ ...cartaDaVez, tokenId: membro.tokenId }), fichas, membro.tokenId, tamanhoDaCasa, mapaDaMira, condicoesDaMira),
         ...(noBando?.erguido === true ? { erguido: true as const } : {}),
         ...(soSeDoMembro === undefined ? {} : { soSeNoAlvo: soSeDoMembro }),
       }
     })
-  }, [comando, cartaDaVez, bandoDaVez, fichasInteiras, sistema, selosQueSomam, nomeDe, imagemDe, alvosPara, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira, soSeDe])
+  }, [comando, cartaDaVez, bandoDaVez, fichasInteiras, sistema, selosQueSomam, estado.cartas, criadas, nomeDe, imagemDe, alvosPara, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira, soSeDe])
 
   const menu = useMemo(() => {
     if (cartaQueAge === undefined) return null
@@ -326,14 +331,17 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     // REQUISITOS E: no treino do Lobby o pedido ao aliado apaga com "Só na mesa".
     const doMenu = personagem !== null && sistema !== null ? contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate) : undefined
     const requisitos = doMenu === undefined || !noTreino ? doMenu : { ...doMenu, noTreino: true }
-    const habilidades = (comAcoes: typeof acoes) => (personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, comAcoes, arma, bonus, requisitos) : [])
-    const selosDoDono = estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos?.length ?? 0
     // REQUISITOS G: os acumuladores dele no topo ("POLARIDADE 1/3"); o contador antigo, pelo selo da carta.
     const seloDaCarta = estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos
+    // Linha 6 da fila (o bloqueio de quem age): os selos da carta dele, com a regra da criada (`cartasComAsCriadas`), apagam
+    // a técnica como o host recusa ("Não pode usar técnica", "Só ação simples"), a de fábrica e a criada.
+    const habilidades = (comAcoes: typeof acoes) => (personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, comAcoes, arma, bonus, requisitos, seloDaCarta) : [])
+    const selosDoDono = seloDaCarta?.length ?? 0
     return {
-      armas: golpesDeAtaque(personagem, sistema, combate, acoes, bonus, requisitos),
+      // LC-3c (g): as criadas do recorte (`EstadoParaJogador.condicoesCriadas`) no "Ao acertar" da bala, como a batalha a põe.
+      armas: golpesDeAtaque(personagem, sistema, combate, acoes, bonus, requisitos, criadas),
       habilidades: habilidades(acoes),
-      contra: { armas: golpesDeAtaque(personagem, sistema, combate, null, bonus, requisitos), habilidades: habilidades(null) },
+      contra: { armas: golpesDeAtaque(personagem, sistema, combate, null, bonus, requisitos, criadas), habilidades: habilidades(null) },
       medidores: personagem !== null && sistema !== null ? medidoresDaFicha(personagem, sistema, combate, (_cartaoId, nome) => nivelNosSelos(seloDaCarta, nome), estado.rodada) : undefined,
       // C4: inimigos do mais perto ao mais longe, aliados depois, ele por último.
       alvos: alvosNaOrdemDaMira(alvosPara(cartaQueAge), fichas, cartaQueAge.tokenId, tamanhoDaCasa, mapaDaMira, condicoesDaMira),
@@ -345,7 +353,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
       // Fase 8: os itens que o host mandou (a frase e a mira, sem as peças); usar um gasta a ação da vez.
       itens: golpesDosItensDoJogador(meuCombate?.itens ?? [], acoes),
     }
-  }, [cartaQueAge, personagem, sistema, combate, acoes, estado.cartas, estado.rodada, meuCombate, alvosPara, selosQueSomam, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira, noTreino])
+  }, [cartaQueAge, personagem, sistema, combate, acoes, estado.cartas, estado.rodada, meuCombate, alvosPara, selosQueSomam, fichas, tamanhoDaCasa, mapaDaMira, condicoesDaMira, noTreino, criadas])
 
   const contrasNoMenu = useMemo<ContraNoMenu[]>(
     () =>

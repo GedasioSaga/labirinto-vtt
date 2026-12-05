@@ -106,12 +106,15 @@ function selosDeQuemUsa(requisitos: ContextoDosRequisitos | undefined): SeloComA
 /**
  * Rework das condições (D10, os bloqueios no menu): a técnica cinza pelos selos de quem age, a mesma regra do host
  * (`podeAgir`): "Não pode usar técnica" (o Silenciado; o item virado técnica passa) e, na de Completa ou Bônus, "Só
- * ação simples" (o Confuso). O que o menu sabe dos selos é o nome (o retrato dos requisitos): a condição criada pela
- * peça o host recusa com o motivo. O motivo de antes (a ação gasta, a recarga) vem primeiro.
+ * ação simples" (o Confuso). O motivo de antes (a ação gasta, a recarga) vem primeiro.
+ *
+ * Linha 6 da fila do laboratório (o bloqueio de quem age): com `selosDeQuemAge` (os selos da carta dele, com a regra
+ * congelada: a da criada pelo mestre também), o menu lê a regra como o host; sem eles, só os nomes do retrato dos
+ * requisitos (a de fábrica pelo nome), como antes.
  */
-function comOBloqueioDaTecnica(golpe: GolpeNaTela, requisitos: ContextoDosRequisitos | undefined, doItem: boolean): GolpeNaTela {
+function comOBloqueioDaTecnica(golpe: GolpeNaTela, requisitos: ContextoDosRequisitos | undefined, doItem: boolean, selosDeQuemAge?: readonly SeloComARegra[]): GolpeNaTela {
   if (golpe.motivo !== null) return golpe
-  const selos = selosDeQuemUsa(requisitos)
+  const selos = selosDeQuemAge ?? selosDeQuemUsa(requisitos)
   const semTecnica = doItem ? null : motivoDoBloqueioNosSelos(selos, 'naoTecnica')
   const motivo = semTecnica ?? (golpe.acao === 'completa' || golpe.acao === 'bonus' ? motivoDoBloqueioNosSelos(selos, 'soSimples') : null)
   return motivo === null ? golpe : { ...golpe, motivo }
@@ -1279,7 +1282,8 @@ function comOsRequisitosNaTira(golpe: GolpeNaTela, cartao: Pick<CartaoDaFicha, '
 /**
  * As técnicas (Habilidades + as das transformações ligadas), com o motivo de
  * cada apagada. `acoes` null = fora da vez (contra-ataque). `bonus` (tipos de
- * habilidade F2) = o `bonusDaBatalha` de quem age: entra na conta do dano.
+ * habilidade F2) = o `bonusDaBatalha` de quem age: entra na conta do dano. `selosDeQuemAge` = os selos dele com a regra
+ * (a carta do jogador, a ordem do mestre): o bloqueio da criada também apaga; ausente = só pelos nomes do retrato.
  */
 export function golpesDeHabilidade(
   personagem: Personagem,
@@ -1289,11 +1293,12 @@ export function golpesDeHabilidade(
   arma: ArmaDaFicha | null,
   bonus?: BonusDaBatalha,
   requisitos?: ContextoDosRequisitos,
+  selosDeQuemAge?: readonly SeloComARegra[],
 ): GolpeNaTela[] {
   const todas = tecnicasDe(personagem, sistema)
   // REQUISITOS C: `requisitos` = o retrato de quem age (o mestre vê tudo; o jogador, o recorte): o que FALTA apaga com o motivo.
   // Rework das condições (D10): o bloqueio de quem age (Silenciado, Confuso) apaga a técnica com o motivo, como o host recusa.
-  return tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus, requisitos).map((tecnica) => comOBloqueioDaTecnica(golpeDaTecnica(tecnica, personagem, sistema, combate, arma, bonus, todas, acoes, requisitos), requisitos, false))
+  return tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus, requisitos).map((tecnica) => comOBloqueioDaTecnica(golpeDaTecnica(tecnica, personagem, sistema, combate, arma, bonus, todas, acoes, requisitos), requisitos, false, selosDeQuemAge))
 }
 
 /** Fase 8: o golpe da técnica do item com a cara do item: a chave, o nome, a frase e quantos tem. */
@@ -1320,7 +1325,7 @@ function comACaraDoItem(golpe: GolpeNaTela, item: { vagaId: string; nome: string
  * lança (`ctxDoItem`). Para quem tem as peças: o mestre e o NPC com ficha. O
  * jogador recebe a lista pronta do host (`golpesDosItensDoJogador`).
  */
-export function golpesDeItem(personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, acoes: AcoesDaVez | null, bonus?: BonusDaBatalha, requisitos?: ContextoDosRequisitos): GolpeNaTela[] {
+export function golpesDeItem(personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, acoes: AcoesDaVez | null, bonus?: BonusDaBatalha, requisitos?: ContextoDosRequisitos, selosDeQuemAge?: readonly SeloComARegra[]): GolpeNaTela[] {
   // E6b (decisão 12): o consumível sem efeito entra na lista com "o mestre narra" (sem alvo, nada é gasto).
   const narram = golpesDosItensDoJogador(itensQueNarram(personagem.mochila), acoes)
   const vagas = vagasDeUsarNaBatalha(personagem.mochila)
@@ -1337,7 +1342,7 @@ export function golpesDeItem(personagem: Personagem, sistema: SistemaDeRpg, comb
     const vaga = cartoes.get(tecnica.cartao.id)
     if (vaga === undefined) return []
     // Rework das condições (D10): o item passa pelo "Não pode usar técnica"; o "Só ação simples" vale nele também.
-    const golpe = comOBloqueioDaTecnica(golpeDaTecnica(tecnica, ficha, sistema, combate, null, bonus, todas, acoes, requisitos), requisitos, true)
+    const golpe = comOBloqueioDaTecnica(golpeDaTecnica(tecnica, ficha, sistema, combate, null, bonus, todas, acoes, requisitos), requisitos, true, selosDeQuemAge)
     return [comACaraDoItem(golpe, { vagaId: vaga.id, nome: vaga.nome.trim() || 'Item', resumo: vaga.efeitoResumo ?? '', quantos: quantidadeDe(vaga), gasta: vaga.efeito.gasta === 'um' })]
   })
   return [...comEfeito, ...narram]
@@ -1664,8 +1669,9 @@ function textoDoAtaqueExtra(acoes: AcoesDaVez | null): string | null {
  * O Atacar: uma tira por arma levada; sem arma, o ataque desarmado (Força).
  * Q2: Força + dano da arma, editável. `bonus` (tipos de habilidade F2) = o
  * `bonusDaBatalha` de quem age ("FOR +20" entra na Força da conta). LC-3 (nº 15): `criadas` = o catálogo do mestre,
- * para o "Ao acertar" da bala ler a condição criada como a batalha a põe; ausente = só as de fábrica (o jogador da LAN
- * e o site não recebem o catálogo: o recorte do 23, `net/protocol.ts`).
+ * para o "Ao acertar" da bala ler a condição criada como a batalha a põe; ausente = só as de fábrica. O jogador da LAN
+ * passa as do recorte (LC-3c (g), `EstadoParaJogador.condicoesCriadas`: as que a ficha dele nomeia); o site não passa
+ * nenhuma, porque a luta do treino não carrega o catálogo do mestre (a mira diz o que o motor dele faz).
  */
 export function golpesDeAtaque(
   personagem: Personagem | null,

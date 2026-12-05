@@ -2,6 +2,7 @@ import { fraseDoLimite } from '../lib/mochila/armaNaMochila'
 import { ROTULO_DO_TIPO, TIPOS_COM_PENTE, TIPOS_DE_ARMA, TIPOS_QUE_EQUIPAM } from '../lib/itens/modelo'
 import { frasesDoItem, SEM_ARMA_QUE_ACEITA, type ItemDaFrase } from '../lib/itens/editorDoItem'
 import { SISTEMAS_EMBUTIDOS } from '../lib/sistemaOnePiece'
+import type { CondicaoPropria } from '../types/map'
 import type { InventoryCharacter, InventorySlot } from './inventario'
 
 /**
@@ -47,8 +48,12 @@ function nomeDoAtributoEmbutido(id: string): string {
  * O CARTÃO INTEIRO DO ITEM (decisão 18): as regras em frases, as mesmas do editor do mestre
  * (`frasesDoItem`), lidas da regra em instantâneo que a vaga leva (A1). Sem a regra (vaga dada antes
  * dela, ou pego de pino), nada: o cartão fica no tipo e no efeito, como antes.
+ *
+ * LC-3c (g) do laboratório: `criadas` = as condições criadas pelo mestre que chegaram à tela do jogador
+ * (`lib/condicoes/recebidasDoMestre.ts`), para a peça Condição dizer o que a criada faz ("perde 7 de vida"),
+ * não "o mestre narra". Vazia = só as de fábrica, como antes.
  */
-export function regrasDaVaga(slot: Pick<InventorySlot, 'nome' | 'tipo' | 'regra' | 'luzDoItem' | 'acervoId' | 'key' | 'aceita'>): string[] {
+export function regrasDaVaga(slot: Pick<InventorySlot, 'nome' | 'tipo' | 'regra' | 'luzDoItem' | 'acervoId' | 'key' | 'aceita'>, criadas: readonly CondicaoPropria[] = []): string[] {
   if (slot.regra === undefined) return []
   const item: ItemDaFrase = {
     ...slot.regra,
@@ -62,6 +67,7 @@ export function regrasDaVaga(slot: Pick<InventorySlot, 'nome' | 'tipo' | 'regra'
     nomeDoAtributo: nomeDoAtributoEmbutido,
     // O jogador não vê o Acervo: as armas que aceitam a munição ficam para o mestre contar.
     armasQueAceitam: () => [],
+    criadas,
   }).filter((frase) => frase !== SEM_ARMA_QUE_ACEITA)
 }
 

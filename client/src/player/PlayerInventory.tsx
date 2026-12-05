@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { lerCondicoesRecebidas, seguirCondicoesRecebidas } from '../lib/condicoes/recebidasDoMestre'
 import { HEALTH_BAR_COLORS } from '../pixi/drawTokenHealth'
 import { TOKEN_CONDITION_LABELS, TOKEN_CONDITION_SYMBOLS } from '../lib/tokenConditions'
 import { simboloDaCondicaoPropria } from '../lib/condicoesProprias'
@@ -561,11 +562,13 @@ function Grid({ owner, slots, index, slotRef, describedBy, onSelect, onKeyDown }
  * o que ele faz (a frase do efeito) e o estado da vaga.
  */
 function CartaoDaVaga({ slot }: { slot: InventorySlot }) {
+  // LC-3c (g): as criadas que o host mandou (as que a ficha dele nomeia): a frase da bala diz o que a criada faz.
+  const criadas = useSyncExternalStore(seguirCondicoesRecebidas, lerCondicoesRecebidas)
   if (slot.kind === 'moedas') return null
   const tipo = rotuloDoTipo(slot)
   const estado = estadoDaVaga(slot)
   const aceita = slot.aceita.map((m) => m.nome).join(', ')
-  const regras = regrasDaVaga(slot)
+  const regras = regrasDaVaga(slot, criadas)
   if (tipo === null && estado === '' && slot.efeitoResumo === undefined && aceita === '' && regras.length === 0) return null
   return (
     <dl className="pp-inv__cartao">
