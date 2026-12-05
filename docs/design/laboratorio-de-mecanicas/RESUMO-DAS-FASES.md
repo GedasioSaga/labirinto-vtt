@@ -16,6 +16,8 @@ Contagem (refeita no P1 do bloco 16, 04/12, por script: as linhas `| id |` do `P
 
 **Fechamento do bloco 18 (F9, 05/12), contagem refeita por script (a última marca "Situação" de cada linha `| id |` do §5 do `PLANO.md`): 66 linhas, 65 Feitas, 0 Em parte, 1 Aberta.** As 6, 9, 9b e 13c fecharam no bloco 18 (decisões 46, 45, 47 e 50, 49). Aberta: só a 20e (o app instalado, a próxima versão e o deploy do Worker; espera você pedir a versão). A F9 rodou os três `tsc`, a suíte inteira (22515 verdes, 0 vermelho), o `desempenho` (2 vermelhos de tempo, verdes sozinhos) e 67 jornadas (113 testes verdes, depois do conserto de 1 vermelho antigo, `c3f9be86a`); o registro está no §6 L11 do `PLANO.md`, "FEITA na F9".
 
+**Fechamento do bloco 19 (F10, 05/12), contagem refeita por script: 66 linhas, 65 Feitas, 0 Em parte, 1 Aberta.** A 6 fechou inteira no bloco 19 (a mochila fora da batalha, decisão 53), e as 3 sobras do auditor do bloco 18 também (os menus de contra com as passivas, decisão 54; a jornada da chave "Dá a volta"; o 3×3 com a semente 2026, decisão 55). Aberta: só a 20e (o app instalado, a próxima versão e o deploy do Worker; espera você pedir a versão). A F10 rodou os três `tsc` (exit 0), a suíte inteira (22524 verdes, 0 vermelho), o `desempenho` (209 verdes, 0 vermelho) e 23 jornadas (30 testes verdes, 0 vermelho), sem conserto de código; o registro está no §6 L11 do `PLANO.md`, "FEITA na F10".
+
 ## Tabela, na ordem da fila
 
 | Fase | O que mudou para o mestre e os jogadores | Situação | Versão | Commits |
