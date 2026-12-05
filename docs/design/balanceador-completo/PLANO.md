@@ -1159,7 +1159,17 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     found" (`:100:23`); verde sem ela, "1 passed" (porta 1470, Edge). Print `provas/B7d-c2-01-aviso-sem-rank-1280.png`.
     Visto no print, sem ser desta linha: com as duas fichas iguais, "Os aliados perdem 71% das lutas" e 41% batem no teto
     de 30 turnos (o lado que começa? a meta conta o teto como derrota?); registrado aqui para não se perder, sem dono
-    ainda (o auditor do bloco decide se vira linha).
+    ainda (o auditor do bloco decide se vira linha). **FECHADO no bloco 18 (05/12, trilha Balanceador, dono
+    `programador-frontend`, `94dd44612`).** Medido com as fichas da jornada (atributos 20, 400 de vida, desarmados),
+    100 lutas por caso, o robô do bloco 18 (aliados a inimigos e no teto): com o mapa e a Agilidade sem rank, 38% a 27% e 35% no teto; sem o mapa, 29% a 39% e 32% no teto;
+    com rank e mapa, 29% a 23% e 48% no teto. O teto vem sem o mapa também, e em toda luta alguém age a cada vez (20 de
+    dano por acerto, 10 na defesa, contra 400 de vida): é o equilíbrio das fichas (dados), não robô parado, e não é a
+    causa do robô parado no mapa (lá eram os caídos; aqui é 1 contra 1). O lado que começa não pesa (as vitórias trocam
+    de lado entre os casos, dentro do ruído de 100 lutas). O defeito era a frase: "Os aliados perdem" mostrava `1 -
+    vitória`, com o teto contado como derrota (29% de vitória virava "perdem 71%"). Agora conta só as derrotas, diz à
+    parte as lutas sem vencedor e só aparece quando perdem mais do que vencem (`ResultadoDoBalanco.tsx`, `recomendar`).
+    Teste `ResultadoDoBalanco.semLimite.test.tsx` (2), vermelho antes: "expected [ false, true, true ] to deeply equal
+    [ true, false, false ]". Decisão do Claude 44 (c) do laboratório.
   - (e) a opção "o mestre dá a Bônus na vez" (L3 FORA (e)): só se o dono pedir.
   - (f) **EM PARTE no bloco 17 (05/12, linha 13c, `cd0c8cfe6`).** Medido como na B7d (as personas 6x6 da `personas.testkit`,
     a Simples, sem e com o mapa intercalados luta a luta, a ordem trocando, as mesmas sementes 1 a 30; o motor empacotado
@@ -2666,3 +2676,21 @@ Atributos ×0,2 e Técnicas ×0,1, semente 4242, 10 lutas. **Sem o mapa** a luta
 roda como `it.fails` e vai ficar vermelho quando o robô (`robo.ts` / `roboDoTerreno.ts`) ou o mapa consertar. Aí o
 `fails` sai e o (d) da bateria pode voltar a usar o mapa. O recorte: por que a Presa enfraquecida, no mapa, passa a vez
 sem andar nem atacar (alcance, custo de SP das técnicas a ×0,1, ou a escolha de alvo com Atributos ×0,2).
+
+**FEITO no bloco 18 (05/12, trilha Balanceador, `768c4340d`).** A causa era o andar do robô, não a procura nem
+o alcance: as Presas fracas andam 1 casa por vez (Agilidade 9), o Bastião derruba quem chega (40 de dano em 30 de vida),
+e quem cai fica na casa dele, como na Arena (`casaOcupadaNaArena` conta todo token). O andar (`destinoDoAndar`,
+`movimentoDoRobo.ts`) só aceitava a casa que fica mais perto do alvo na conta do xadrez; com as casas da frente tapadas
+por caídos (e por colegas), nenhuma ficava, e a ficha passava a vez sem andar. Na 2ª luta da semente 4242 o Bastião ficou
+na beira de cima, em (5,0), com os 5 vizinhos ocupados por Presas caídas: nem ele saía, nem a Presa de pé chegava, e as
+10 lutas bateram no teto. Conserto, na opção nova **`contornar` ("Dá a volta")**, ligada só no `OPCOES_DO_BALANCEADOR`
+(o site, o duelo, a luta v4 e as 100 lutas seguem sem): (1) quando nenhuma casa do limite fica mais perto no xadrez, o
+andar vai pela distância a pé, dando a volta nas ocupadas (`passosAteOAlvo`, busca em largura a partir do alvo); (2) no
+andar do robô a casa de quem caiu não tapa (`ocupadaNoAndar` no mapa do robô, `caiuNaMesa` e o `pisavel` do
+`mesa.andar`, `lutaAutomatica.ts` e `mesaEmMemoria.ts`): o robô passa e para nela, como o mestre arrastaria o corpo para o
+lado. Só o (1) deixava 4 de 10 lutas no teto (os cercos completos); com os dois, 0 de 10. O caso
+`roboParadoNoMapa.test.ts` perdeu o `it.fails`: vermelho com `contornar: false` ("AssertionError: expected 10 to be less
+than 5"), verde com a opção. Guarda: com a opção ligada, `personas6x6Mapa` e `personas6x6EspertaMapa` mudavam (as
+personas também se cercam de caídos); o `lutaAutomatica.igual.test.ts` diz `contornar: false` nas constantes
+(`ANDAR_DE_ANTES`) e nenhum hash mudou (5 de 5 verdes). Decisão do Claude 44 do laboratório (§9). O (d) da bateria do
+"Achar os números" segue sem mapa: ela mede a procura, e a luta parada já tem o caso dela (decisão 44 (d)).
