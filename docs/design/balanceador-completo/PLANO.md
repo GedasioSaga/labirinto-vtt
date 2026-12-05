@@ -2665,7 +2665,9 @@ antes (com (h1) e (h2) em 12 turnos, impossíveis por qualquer procura) deu 7 de
    `cca17fa03`):** medido na tela, não passava (40 a 45 s; 58,4 s com a máquina dividida); com 8 workers no "Achar",
    30,5 a 38,0 s, a mesma proposta. Ver "O 3×3 na tela, medido", no fim desta parte.
 5. A meta de 10 turnos do (i) não cabe: com o HP no mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga ainda
-   leva a luta a ~14 turnos. A bateria pede 15.
+   leva a luta a ~14 turnos. A bateria pede 15. **Mudou no bloco 19 (`7009f5357`):** com o resgate do ajuste fino, o
+   (i-10) chega a 11,4 turnos e 52% com os Atributos no máximo (×6) e virou alcançável na bateria; ver o FEITO do
+   "Achado, com dono" no fim desta parte.
 
 ### Rodada 2 (05/12): uma régua só, os cenários difíceis de volta
 
@@ -2793,3 +2795,42 @@ procura mudaria as medidas da bateria. O recorte: por que a reta da força para 
 Técnicas já no máximo ×8 e os Atributos subindo; o HP no mínimo ×0,1 a ×0,15); o caso entra na bateria como o (i) com a
 semente 2026, visto vermelho, e só fecha com a conferência dentro da régua ou com o porquê certo na tela (o botão no
 limite, não "a luta não muda mais nesse rumo").
+
+**FEITO no bloco 19 (05/12, trilha Balanceador, etapa achar-3x3-semente-2026, `7009f5357`; decisão 55 do laboratório):
+fechou pelo jeito (a), a procura acha os números dentro da régua do pedido.**
+
+- **Por que parava** (as 27 tentativas da semente 2026, gravadas por um diagnóstico de descarte, já apagado): não era o
+  degrau dos botões nem o limite. A força estava longe da borda (HP ×0,15 numa faixa de ×0,1 a ×25; Atributos ×3,03 de
+  ×0,2 a ×6). A procura grossa (22 tentativas de 40 lutas) fechou as 3 voltas em 12,5 turnos e 70%. O ajuste fino (160
+  lutas) só tem 3 tentativas por reta: na da força cercou a vitória entre 78% (Atributos ×3,52) e 21% (×4,76) e não
+  sobrou tentativa para dividir o cerco; a da duração parou em 14,6 turnos e 67%, a proposta. Sobravam 1.120 lutas no
+  teto da procura (1.680 de 2.800). Sondas de 160 lutas na mesma semente: Atributos ×4,3 dão 12,9 turnos e 54%; HP ×0,2
+  com Atributos ×4,3, 12,6 turnos e 26%. A meta estava dentro do cerco.
+- **O conserto** (`resgatarForaDaRegua`, `balanceador.ts`): o ajuste fino terminou fora da régua (`TOLERANCIA_DO_PEDIDO`,
+  sem mudar) e ainda cabem lutas no teto: mais voltas pelas retas em 160 lutas, do ponto mais perto, com 5 tentativas por
+  reta (`TENTATIVAS_NO_RESGATE`: cercar e ainda dividir). Para quando entra na régua, quando o teto acaba ou quando uma
+  volta não aproxima. Dentro da régua nada roda: a procura de quem já chegava fica a mesma, medida a medida (a volta
+  extra da Rodada 2, que rodava para todos, tinha tirado o (i) da régua).
+- **Teste:** o cenário `(i-2026)` na bateria (`achar.extremos.test.ts`), visto VERMELHO antes do conserto:
+  `AssertionError: o (i) com a semente da tela (2026): 15 turnos e 50%: (i-2026) hoje 31.0t 0% -> 14.1t 64% | hp ×0.148, atributos ×3.03, tecnicas ×8 | 27 tent. | 229.8 s | avisos longe: expected 1.35 to be less than or equal to 1`.
+  Depois: 14,8 turnos e 54% (HP ×0,159, Atributos ×3,27, Técnicas ×8), 29 tentativas (2.000 lutas), sem aviso.
+- **A bateria inteira antes e depois** (`--project lento`, `--maxWorkers=2`, `ACHAR_RELATORIO`), cenário a cenário: 17
+  iguais tentativa a tentativa ((a) a (h5) fora (h1-12) e (h2-12), mais (i) e (j2); a mensagem do `7009f5357` diz 18 por
+  erro de conta); (h1-12), (h2-12) e (j1) com a mesma proposta, a
+  mesma conferência e o mesmo aviso, com 4 tentativas a mais cada (o resgate anda e não aproxima; (h1-12) levou 21,5 s
+  contra 24,5 s antes, na máquina dividida); `(i-2026)` passou. **O (i-10) melhorou:** de 13,6 turnos e 78% (aviso
+  `longe`) para 11,4 turnos e 52% (HP ×0,11, Atributos ×6, Técnicas ×8), dentro da régua. Ele era "impossível" na bateria
+  e virou alcançável, com o porquê no cenário; no código antigo a distância dele era 2,8 réguas (vermelho como
+  alcançável), agora 0,93 (verde, 159,9 s). Fim: 22 cenários verdes (21 da rodada de depois mais o (i-10) de novo).
+- **Na tela:** a jornada `achar-os-numeros-extremos.spec.ts` ganhou no 3×3 a conferência dentro da régua e nenhum "Não
+  cheguei a". Vista VERMELHA com o `balanceador.ts` do HEAD: `Error: Em 200 lutas novas com estes números: a luta dura 14,1 turnos (...) e os aliados vencem 64% (...)`,
+  `expect(received).toBeLessThanOrEqual(expected)` na linha 156. Verde com o conserto: `2 passed (1.5m)`, `[3x3] 43.6 s na
+  tela` (29 tentativas, 2.000 lutas + 200), abaixo de 60 s; o vermelho, com o código antigo, levou 37,3 s (são 320 lutas
+  a mais, +17%). Edge, `--workers=1`, `--trace=off`, Vite de dev sem HMR na 1471. Print
+  `provas/achar-os-numeros-03-tres-contra-tres.png` refeito: "Confiança alta: a mediana deu 14,8 turnos para 15 pedidos e
+  a vitória deu 54% para 50%". Os prints 01 e 02 (o caso do dono, sem mudança) voltaram ao HEAD.
+- **Guarda e tipos:** `lutaAutomatica.igual.test.ts` 5/5, "treino, duelo e luta v4: o mesmo hash de antes"; nenhum
+  arquivo do motor mudou. `tsc` -p ., -p ../lobby/nuvem/tsconfig.json e -p tsconfig.e2e.json: exit 0, saída vazia.
+  `balanceadorTecnicas`, `divisaoDasLutas` e os testes de `components/livros`: 9/9.
+- Não é mecânica de jogo (é a procura do balanceador): não há linha nova na cobertura do robô. O diagrama da área
+  (`combate-tres-entradas`) não desenha a procura por dentro: sem nota.
