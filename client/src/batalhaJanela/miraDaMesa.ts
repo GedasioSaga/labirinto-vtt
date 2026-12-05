@@ -3,8 +3,9 @@ import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { golpeDeAjuda, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
 import { acaoDaMiraDoGolpe, corDoGolpe } from '../components/batalha/MiraDoGolpe'
 import { alcanceDaMira, direcaoAoAbrirAMira } from '../components/batalha/regraDaMira'
-import { useMiraNoMapa, type MiraNoMapa } from '../stores/batalha/miraNoMapa'
+import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { useMapStore } from '../stores/mapStore'
+import type { CliqueNoMapaDaMesa } from './tipos'
 
 /**
  * A MIRA DA MESA NO MAPA (sobra do alcance, 23/11/2026). O golpe e os alvos que o mestre escolhe na Mesa
@@ -93,6 +94,44 @@ function pararDeSeguirOMapa(): void {
 }
 
 /**
+ * MIRA TRAVADA NA MESA (pedido de 04/12/2026, a trava de 6e26a4cae levada à Mesa em 05/12): o último clique no
+ * mapa principal (casa fora das fichas, sem arrasto: `ouvirCliqueNoMapa`) com a mira da mesa no chão. Vai no
+ * espelho; a mesa vira a forma para o lado do clique e trava. `vez` sobe a cada clique, para o mesmo lado contar
+ * de novo. `null` = nenhum clique ainda.
+ */
+let ultimoClique: CliqueNoMapaDaMesa | null = null
+let pararDeOuvirOClique: (() => void) | null = null
+const avisarDoClique = new Set<() => void>()
+
+function ouvirOCliqueDaMesa(): void {
+  if (pararDeOuvirOClique !== null) return
+  pararDeOuvirOClique = ouvirCliqueNoMapa((lado) => {
+    // Outra mira no chão (o menu da vez aberto depois): o clique é dela, não da mesa.
+    if (postaPelaMesa === null || useMiraNoMapa.getState().local !== postaPelaMesa) return
+    ultimoClique = { lado, vez: (ultimoClique?.vez ?? 0) + 1 }
+    for (const avisar of avisarDoClique) avisar()
+  })
+}
+
+function pararDeOuvirOCliqueDaMesa(): void {
+  pararDeOuvirOClique?.()
+  pararDeOuvirOClique = null
+}
+
+/** O último clique no mapa com a mira da mesa no chão (vai no espelho); `null` = nenhum. */
+export function cliqueNoMapaDaMesa(): CliqueNoMapaDaMesa | null {
+  return ultimoClique
+}
+
+/** Chama `aoClicar` a cada clique no mapa que vira a mira da mesa (o espelho sai de novo). Devolve o desligar. */
+export function ouvirCliqueDaMesa(aoClicar: () => void): () => void {
+  avisarDoClique.add(aoClicar)
+  return () => {
+    avisarDoClique.delete(aoClicar)
+  }
+}
+
+/**
  * Põe a mira da mesa no mapa; `null` apaga a que a mesa pôs (e só ela). `refazer` (a mesma conta com a mesa
  * de agora) faz a mira seguir a ficha que anda com ela no ar; ausente = a mira fica como veio.
  */
@@ -101,6 +140,7 @@ export function mostrarMiraDaMesa(mira: MiraNoMapa | null, refazer?: () => MiraN
   if (mira !== null) {
     postaPelaMesa = mira
     mostrar(mira)
+    ouvirOCliqueDaMesa()
     if (refazer === undefined) {
       pararDeSeguirOMapa()
       return
@@ -110,6 +150,7 @@ export function mostrarMiraDaMesa(mira: MiraNoMapa | null, refazer?: () => MiraN
     return
   }
   pararDeSeguirOMapa()
+  pararDeOuvirOCliqueDaMesa()
   if (postaPelaMesa !== null && local === postaPelaMesa) mostrar(null)
   postaPelaMesa = null
 }

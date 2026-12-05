@@ -29,7 +29,7 @@ import { useBatalhaStore } from '../stores/batalhaStore'
 import { useToastStore } from '../stores/toastStore'
 import { escolherItemDaCarta, itensNoEspelho } from './menuDaCartaNoEspelho'
 import { ligarOMenuDoMapa, menuDoMapaAberto } from './telaDaMesa'
-import { ladoDoMouseNaMiraDaMesa, miraDaMesaNoChao, mostrarMiraDaMesa } from './miraDaMesa'
+import { cliqueNoMapaDaMesa, ladoDoMouseNaMiraDaMesa, miraDaMesaNoChao, mostrarMiraDaMesa } from './miraDaMesa'
 import type { AjusteDoGolpe, AlcanceDoPedido, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, LinhaNoEspelho, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa,PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
 
 /**
@@ -467,6 +467,7 @@ export function espelhoOP(sceneKey: string): EspelhoDaBatalha | null {
     avisos: [],
     contra: contraNoEspelho(mesa, turnos),
     ladoNoMapa: ladoDoMouseNaMiraDaMesa(),
+    cliqueNoMapa: cliqueNoMapaDaMesa(),
     temCaminhos: Object.values(cena.caminhos).some((blocos) => blocos > 0),
     podeOrdenar: turnos.cartas.length > 1,
     // Aberto pela vez do NPC ou pelo contra-ataque dele (que acontece também na vez do jogador): a chave é a da vez de agora.

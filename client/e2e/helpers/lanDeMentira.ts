@@ -145,8 +145,14 @@ export async function mestreAbreAMesa(mestre: Page, mesa: MesaDeMentira): Promis
               }
               return Array.from(filhos.entries()).map(([name, isDirectory]) => ({ name, isDirectory, isFile: !isDirectory, isSymlink: false }))
             }
+            case 'abrir_janela_batalha': {
+              // A Mesa da batalha "em outra janela" (05/12, mira travada na Mesa): a janela à parte do Tauri vira um popup do
+              // navegador, no mesmo endereço e no mesmo canal da sessão (como em task-jornada-esquecidos-alcance.spec.ts).
+              const janela = window.open(`/batalha.html?sessao=${encodeURIComponent(String(campo('sessao')))}`, 'labirinto-batalha', 'popup,width=1200,height=800')
+              return janela !== null
+            }
             default:
-              // Parar a sala, expulsar, abrir janela: nada disso muda o que as jornadas leem.
+              // Parar a sala, expulsar: nada disso muda o que as jornadas leem.
               return null
           }
         },

@@ -1,11 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as TeclaDoReact, type ReactNode, type RefObject } from 'react'
 import type { LadoDaMira } from '../lib/batalha/area'
-import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, textoDaAreaNaMira } from '../components/batalha/ladosDaMira'
+import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from '../components/batalha/ladosDaMira'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
 import { iniciais } from '../components/FichaPecas'
 import { escolhaDoSaltoNaMesa, saltosNaMesa } from './saltosDaMesa'
 import { textoDoAbrirMao, textoDoUso, tirouVinte, trilhaDoContra } from './trilhaDoContra'
-import type { AjusteDoGolpe, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, ItemDaCartaNoEspelho, LanceDaMesa, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
+import type { AjusteDoGolpe, AlvoNoEspelho, CartaNoEspelho, CliqueNoMapaDaMesa, ContraNoEspelho,EspelhoDaBatalha, GolpeNoEspelho, ItemDaCartaNoEspelho, LanceDaMesa, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, TelaDoMenuDoMapa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
 
 /**
@@ -324,6 +324,8 @@ interface EscolhaProps {
   onMira?: AoMirar
   /** Item 16: o lado do mouse no mapa do app (a forma que olha vira com ele, como no menu da vez); `null` = nenhum. */
   ladoNoMapa: LadoDaMira | null
+  /** MIRA TRAVADA NA MESA (05/12/2026): o último clique no mapa do app com a mira da mesa no chão; `null` = nenhum. */
+  cliqueNoMapa: CliqueNoMapaDaMesa | null
 }
 
 /** `lance`: o alcance (o lado, o "usar mesmo assim") e, no golpe que salta com escolha, os saltos (L8e). */
@@ -333,7 +335,7 @@ type AoLancar = (golpe: GolpeNoEspelho, alvos: readonly string[], ajuste: Ajuste
 type AoMirar = (escolha: { golpe: string; alvos: readonly string[]; direcao?: LadoDaMira } | null) => void
 
 /** O golpe e o alvo da vez do NPC (e do contra-ataque dele): a lista, os alvos em duas colunas, o ajuste do dano e o Lançar. */
-function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, desligado, onLancar, menuDoMapa, onMira, ladoNoMapa }: EscolhaProps) {
+function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, desligado, onLancar, menuDoMapa, onMira, ladoNoMapa, cliqueNoMapa }: EscolhaProps) {
   const idDoAjuste = useId()
   const idDoFora = useId()
   const [escolhido, setEscolhido] = useState<string | null>(() => golpeAoAbrir(golpes, sugestao)?.chave ?? null)
@@ -415,9 +417,33 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
   const direcaoAgora = useRef(direcao)
   direcaoAgora.current = direcao
   const vira = golpe?.lado?.vira === true
+  // MIRA TRAVADA NA MESA (pedido de 04/12/2026, a regra do menu da vez de 6e26a4cae): a forma segue o mouse no mapa só
+  // até a primeira escolha de quem usa (a seta, o clique no mapa, marcar ou desmarcar um alvo). Depois só a seta ou o
+  // clique no mapa a viram. Presa ao golpe: trocar de golpe volta a seguir o mouse, como o lado volta ao de abrir.
+  const [travadaNo, setTravadaNo] = useState<string | null>(null)
+  const travada = golpe !== null && travadaNo === golpe.chave
+  const travadaAgora = useRef(travada)
+  travadaAgora.current = travada
+  const travar = () => {
+    if (golpe !== null) setTravadaNo(golpe.chave)
+  }
+  /** A seta ou o clique no mapa: vira a forma e trava. */
+  const escolherLado = (lado: LadoDaMira) => {
+    travar()
+    virar(lado)
+  }
+  const escolherAgora = useRef(escolherLado)
+  escolherAgora.current = escolherLado
   useEffect(() => {
-    if (ladoNoMapa !== null && vira && ladoNoMapa !== direcaoAgora.current) virarAgora.current(ladoNoMapa)
+    if (ladoNoMapa !== null && vira && !travadaAgora.current && ladoNoMapa !== direcaoAgora.current) virarAgora.current(ladoNoMapa)
   }, [ladoNoMapa, vira])
+  // O clique no mapa do app (só os que vieram depois desta escolha abrir): vira para o lado do clique e trava.
+  const cliqueVisto = useRef(cliqueNoMapa?.vez ?? 0)
+  useEffect(() => {
+    if (cliqueNoMapa === null || cliqueNoMapa.vez === cliqueVisto.current) return
+    cliqueVisto.current = cliqueNoMapa.vez
+    if (vira) escolherAgora.current(cliqueNoMapa.lado)
+  }, [cliqueNoMapa, vira])
 
   // Item 16: quem usa andou com a escolha aberta: a área remarca da casa nova, como no menu da vez (conserto de 25/11).
   const casaDaArea = golpe?.area?.casa ?? null
@@ -435,6 +461,8 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
   const alternar = (id: string) => {
     setMiraApagada(false)
     setForaDoAlcance(null)
+    // MIRA TRAVADA NA MESA: marcar ou desmarcar é escolha de quem usa; o mouse não vira mais a forma.
+    travar()
     if (umSo) {
       setMarcados([id])
       return
@@ -535,12 +563,14 @@ function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado, deslig
           <div className="mb-lados" data-oito={golpe?.lado?.diagonal === true ? 'sim' : undefined}>
             {(golpe?.lado?.diagonal === true ? LADOS_COM_DIAGONAL : LADOS_DA_AREA).map((lado) => (
               <label key={lado.direcao} className="mb-op mb-op--lado" title={lado.rotulo} data-lado={lado.direcao}>
-                <input type="radio" className="mb-sr" name={`mb-lado-${chave}`} checked={direcao === lado.direcao} onChange={() => virar(lado.direcao)} />
+                {/* MIRA TRAVADA: a seta já escolhida (sem `onChange`) também trava. */}
+                <input type="radio" className="mb-sr" name={`mb-lado-${chave}`} checked={direcao === lado.direcao} onChange={() => escolherLado(lado.direcao)} onClick={travar} />
                 <span aria-hidden="true">{lado.seta}</span>
                 <span className="mb-sr">{lado.rotulo}</span>
               </label>
             ))}
           </div>
+          {travada && direcao !== null && <p className="mb-nota" data-forma-travada>{`Travado ${NOME_DO_LADO[direcao]} · clique numa seta ou no mapa para virar`}</p>}
         </fieldset>
       )}
       {golpe !== null && golpe.alvo !== 'nenhum' && (
@@ -755,10 +785,11 @@ interface ContraProps {
   onAbrirMao: () => void
   onMira?: AoMirar
   ladoNoMapa: LadoDaMira | null
+  cliqueNoMapa: CliqueNoMapaDaMesa | null
 }
 
 /** O contra-ataque: a única hora em que a ação não é de quem tem a vez. Quem tirou 20 escolhe o golpe; depois a vez volta. */
-function TrocaDoContra({ contra, agora, ocupado, desligado, menuDoMapa, onContra, onAbrirMao, onMira, ladoNoMapa }: ContraProps) {
+function TrocaDoContra({ contra, agora, ocupado, desligado, menuDoMapa, onContra, onAbrirMao, onMira, ladoNoMapa, cliqueNoMapa }: ContraProps) {
   const passos = trilhaDoContra(contra)
   return (
     <div className="mb-troca" data-contra data-entra>
@@ -795,6 +826,7 @@ function TrocaDoContra({ contra, agora, ocupado, desligado, menuDoMapa, onContra
             menuDoMapa={menuDoMapa}
             onMira={onMira}
             ladoNoMapa={ladoNoMapa}
+            cliqueNoMapa={cliqueNoMapa}
           />
           <div className="mb-troca__acoes">
             <button type="button" className="mb-bt mb-bt--fantasma" disabled={ocupado || desligado} onClick={onAbrirMao} title="O contra-ataque vira o movimento: arraste a ficha no mapa, se quiser.">
@@ -1246,6 +1278,8 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   const soOnePiece = espelho.sistema === 'op'
   // Item 16: o mouse no mapa do app vira a forma da mira da mesa (ausente no Dragon Ball, que não tem alcance).
   const ladoNoMapa = espelho.ladoNoMapa ?? null
+  // MIRA TRAVADA NA MESA (05/12/2026): o clique no mapa do app vira a forma e trava (ausente no Dragon Ball).
+  const cliqueNoMapa = espelho.cliqueNoMapa ?? null
   const reagindo = new Set(vivos.flatMap((item) => (item.golpe === null ? [] : [item.golpe.alvo])))
   // O Passar a vez trava enquanto falta reação ou contra-ataque; o mestre responde daqui ou usa o "Seguir sem esperar"
   // (o jogador que sumiu). Se o motor ainda recusar o passar com o pedido de pé, a frase dele aparece no status.
@@ -1315,6 +1349,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
           menuDoMapa={menuDoMapa}
           onMira={mirarNoMapa('contra', contra.golpeId)}
           ladoNoMapa={ladoNoMapa}
+          cliqueNoMapa={cliqueNoMapa}
           onContra={(golpe, alvos, ajuste, alcance) =>
             pedir(
               'contra',
@@ -1365,6 +1400,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
             menuDoMapa={menuDoMapa}
             onMira={mirarNoMapa('vez', atual.chave)}
             ladoNoMapa={ladoNoMapa}
+            cliqueNoMapa={cliqueNoMapa}
             onLancar={(golpe, alvos, ajuste, alcance) =>
               pedir(
                 'agir',

@@ -303,6 +303,17 @@ export interface EspelhoDaBatalha {
    * mira no chão é a da mesa; a forma que olha vira com ele, como no menu da vez. `null` ou ausente = nenhum.
    */
   ladoNoMapa?: LadoDaMira | null
+  /**
+   * MIRA TRAVADA NA MESA (05/12/2026): o último clique no mapa do app com a mira da mesa no chão. A mesa vira a
+   * forma para `lado` e trava (o mouse não vira mais) quando `vez` muda. `null` ou ausente = nenhum clique.
+   */
+  cliqueNoMapa?: CliqueNoMapaDaMesa | null
+}
+
+/** O clique no mapa do app que vira a mira da mesa: o lado do clique e a vez (sobe a cada clique). */
+export interface CliqueNoMapaDaMesa {
+  lado: LadoDaMira
+  vez: number
 }
 
 /** As chaves do combate, guardadas no computador do mestre (as mesmas do painel da batalha). */

@@ -9,7 +9,7 @@ import { useMapStore } from '../stores/mapStore'
 import { useRpgStore } from '../stores/rpgStore'
 import { aplicarPedidoDBT, espelhoDBT } from './espelhoDBT'
 import { aplicarPedidoOP, espelhoOP } from './espelhoOP'
-import { ladoDoMouseNaMiraDaMesa, mostrarMiraDaMesa } from './miraDaMesa'
+import { cliqueNoMapaDaMesa, ladoDoMouseNaMiraDaMesa, mostrarMiraDaMesa, ouvirCliqueDaMesa } from './miraDaMesa'
 import { abrirOLivroDaBatalha, useTelaDaMesa } from './telaDaMesa'
 import type { EspelhoDaBatalha, PedidoDaMesa, RespostaDaMesa } from './tipos'
 
@@ -83,6 +83,8 @@ function referencias(): readonly unknown[] {
     travasDeixadas(),
     // O mouse no mapa vira a forma da mira da mesa (só o lado: a casa em foco correndo não refaz o espelho).
     ladoDoMouseNaMiraDaMesa(),
+    // MIRA TRAVADA NA MESA (05/12/2026): o clique no mapa vira e trava a forma da mira da mesa.
+    cliqueNoMapaDaMesa(),
   ]
 }
 
@@ -116,6 +118,8 @@ export function assinarEspelho(aoMudar: (espelho: EspelhoDaBatalha | null) => vo
     ouvirCameraDaBatalha(conferir),
     ouvirMudoDoCombate(conferir),
     ouvirDeixadas(conferir),
+    // O clique no mapa não muda store nenhuma: avisa à parte.
+    ouvirCliqueDaMesa(conferir),
   ]
   antes = referencias()
   aoMudar(espelhoAgora())
