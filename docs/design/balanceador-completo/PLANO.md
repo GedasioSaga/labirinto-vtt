@@ -751,7 +751,10 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
       (`lib/batalha/leituraDaFicha.ts:641`) nunca põe `mecanica` nelas: `cartaoMontado(arma)` é sempre falso na batalha, e
       a opção (`robo.ts:410`) não tem o que ligar. Decisão do Claude: não tirar a opção do menu (o dono pediu; cortar é
       dele) e registrar aqui. Rumo: na B10, ou ligar a opção ao item com "Ao acertar" montado (o Bumerangue), ou dizer no
-      menu que ela não tem arma a ligar hoje. Dono: `programador-frontend`, na **B10**.
+      menu que ela não tem arma a ligar hoje. Dono: `programador-frontend`, na **B10**. **FEITA no bloco 17 (04/12,
+      `bca2767d6`; linhas 10 e 11c do laboratório, decisão 38 (b)): a frase da opção diz que hoje ela não muda a luta,
+      porque desde a E6a nenhuma arma da batalha é montada; a asserção está em `lib/treino/opcoesDoRobo.b10h.test.ts`,
+      vista vermelha (`expected [ false, false ] to deeply equal [ true, true ]`).**
 - **Sobras do fechamento 2 (30/11; fonte: o retorno do G2 no workflow do fechamento, commits 6e0129a7 e c1b24782, e o
   do G1).** O G2 fechou os 5 testes vermelhos sem dono (`coisaERegra` 2, `gruposDaBiblioteca` 2,
   `FichaDePersonagemDialog:176`: 95fe3d74, e9fc4146, e1d7e8e2) e os 3 bugs de 28/11 (o golpe Híbrido sem teto de alvos e
@@ -1843,6 +1846,18 @@ ms com mapa).
     ou outro caminho de candidatos). O diff e o caso estão em `tmp/rel-bloco-16/b10h-f-fogo-do-vagn-em-andamento.patch` e
     `tmp/rel-bloco-16/roboDoFogo.b10h.test.ts.txt` (o caso: `expected [ true, +0 ] to deeply equal [ true, 10 ]`). Os três
     arquivos voltaram ao HEAD; nada da (f) foi commitado.
+    **(f) FEITO no bloco 17 (04/12, `201a556bd`).** A 2ª chamada não era do host nem de outro caminho de candidatos: o Vagn
+    de `vagnCom()` tem a Ignição na aba das transformações, e o robô a liga antes do golpe (ação livre, 1 ataque a mais,
+    opção `formas`); com ela ligada, a regra veta o fogo (`respostaVetada`, "apagado com a Ignição ligada") e o
+    `semARespostaVetada` troca o "Sim" pelo "Não" (55). O robô estava certo; o caso misturava a fórmula com o veto. O caso
+    (`lib/treino/roboDoFogo.b10h.test.ts`) agora usa o Vagn sem a aba das transformações (isola a fórmula: a Esperta 65, a
+    Simples 55) e confere, no mesmo teste, que com a Ignição já ligada o veto vence a escolha da Esperta (55). Visto vermelho
+    sem o conserto (`robo.ts` do HEAD): `expected [ true, +0, true ] to deeply equal [ true, 10, true ]`; verde com ele. O
+    patch do bloco 16 entrou como estava (a marca `escolha?: true` na `PerguntaNaHora` e no `PERGUNTA_DO_FOGO`, exceção da
+    trilha LAB 2 escrita com os dois arquivos limpos; `comAFormulaQueDaMais` em `robo.ts`). Linha nova na cobertura:
+    `COBERTURA_DA_PERGUNTA_DE_ESCOLHA` (`escolha`, pela opção `estrategia`), também lida pelo inventário
+    (`coberturasDaTabela` em `inventarioDaLuta.ts`). O guarda (`lutaAutomatica.igual.test.ts`) passou com os hashes
+    antigos (5 testes). Decisão 22 abaixo.
   - **(d) o resto:** "Ficou da B10-robô" (a) os prints (o "Quanto dura" a 1280 com o Assistente e a frase da meta; também a
     sobra da B4 (2)), (b) a armadilha à vista como parede contra o robô, (c) a Muralha "num ponto", (e) a troca e o Resgate
     sem medir a casa de chegada; e a condição que sangra contada na técnica que a pôs. Não começados.
@@ -2169,7 +2184,10 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
    Desde a E6a nenhuma arma da batalha é montada (`armasDaVaga` em `lib/batalha/leituraDaFicha.ts` não leva `mecanica`).
    Por isso a chave "Arma montada" do menu não muda luta nenhuma e não há caso de robô possível sem mexer na leitura da
    mochila, que é da trilha LAB. Recorte para a trilha LAB, se o dono quiser a arma montada de volta: `armasDaVaga` levar a
-   `mecanica` do item do Acervo. Depois disso, um caso em `roboDosItens.test.ts`.
+   `mecanica` do item do Acervo. Depois disso, um caso em `roboDosItens.test.ts`. **FEITA no bloco 17 (04/12,
+   `bca2767d6`), pelo recomendado (decisão 38 (b) do laboratório): a opção ficou e a frase diz "hoje não muda a luta: desde
+   a E6a nenhuma arma da batalha é montada (quando houver, ataca pelo dano das peças dela)", com a asserção num teste do
+   menu vista vermelha. Trazer a arma montada de volta continua sendo escolha do dono, e não há pedido dele para isso.**
 
 ##### Ficou da B10-robô (dono `programador-frontend`, B10 ou etapa nova)
 
@@ -2327,6 +2345,13 @@ Feito só a parte do robô e da tela. A publicação continua para quando o dono
     fora da conta do robô (a vista do mapa não tem a frente das fichas), o host o aplica. O apoio "em si" que gasta SP ou a
     reação só prepara quando nenhum golpe os gasta (o golpe prepara batendo). Fora do golpe, a técnica vai com as respostas
     padrão também na tabela à mão (a 1ª opção, o mínimo no número), menos a vetada pela forma ligada.
+22. B10h (f), bloco 17 (04/12): a Esperta escolhe pela fórmula só na pergunta marcada `escolha` (hoje o "Imbuir fogo?"
+    do Vagn e do Siegfried); a pergunta de fato fica como veio. O veto da forma ligada vence a escolha (o robô não pede o
+    que a regra tira). A Esperta não pesa "ligar a forma que veta a resposta" contra "ficar sem ela": no Vagn a Ignição dá
+    1 ataque a mais (`ataquesExtras: '1'` em `lib/batalha/fichasDaFatiaD.testkit.ts`), e 2 golpes de 55 passam 1 de 65,
+    então ligar segue sendo a escolha certa. As duas fichas com o fogo vetado por forma (Vagn e Siegfried, a Ignição) são
+    as únicas da tabela à mão com `respostaVetada` em pergunta de escolha; sem pedido do dono, a conta da forma contra a
+    resposta não entra (decisão do Claude, desfazível).
 
 ---
 
