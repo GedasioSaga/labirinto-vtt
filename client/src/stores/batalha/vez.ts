@@ -8,7 +8,7 @@ import { chaveDaVez, combateVazio, type SeloDaBatalha } from '../../lib/batalha/
 import { combatesNoComecoDaVez } from '../../lib/batalha/acumuladorNaBatalha'
 import { comAVezDoDonoContada, comBandosEmDia, semBandosVazios } from '../../lib/batalha/invocacao'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
-import { bonusDaBatalha, criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDosQueAcabaram } from '../../lib/batalha/selos'
+import { criarSelo, entradaDoSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDosQueAcabaram } from '../../lib/batalha/selos'
 import {
   efeitosDaVez,
   ehLembreteDaSaida,
@@ -221,7 +221,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       mesa,
       personagemId,
       (atual, sistemaDaMesa) => {
-        lidas = ajustesDaRecuperacao(atual, sistemaDaMesa, (cura) => curaComOsSelos(cura, selos, tokenId), bonusDaBatalha(selos, tokenId))
+        lidas = ajustesDaRecuperacao(atual, sistemaDaMesa, (cura) => curaComOsSelos(cura, selos, tokenId), bonusDaBatalhaNaCena({ selos, combate: depois.combate }, tokenId, atual, sistemaDaMesa))
         return lidas.map(({ ajuste }) => ajuste)
       },
       quemNaFicha(autor),

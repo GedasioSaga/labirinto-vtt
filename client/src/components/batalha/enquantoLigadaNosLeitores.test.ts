@@ -26,6 +26,7 @@ import { novoCartao, type CartaoDaFicha, type Personagem } from '../../lib/perso
 import { cartaoComAMecanica, problemaNoEditor } from './editor/gravarNoCartao'
 import { reducoesNoRecorte } from './dadosDaFaixa'
 import { alvosDoDarDano, saidasTiradasPelasRacas, type MesaDoMestre } from './mesaDoMestre'
+import { atributoDeAgora } from '../../stores/batalha/selos'
 
 const FORMA = { id: 'c-forma-sombria', nome: 'Forma Sombria' }
 const ENQUANTO_A_FORMA: SoSe = [{ id: 's1', tipo: 'ligada', cartao: FORMA }]
@@ -77,6 +78,11 @@ describe('o "Enquanto a técnica X ligada" nos leitores (L4, 9b-SOS (e))', () =>
       const dono = brakkaCom([FORCA_DA_FORMA], ligada)
       return (bonusDaBatalhaNaCena(cenaCom(dono), 'tok-brakka', dono, SISTEMA_DO_LABORATORIO)['forca'] ?? []).reduce((soma, parte) => soma + parte.delta, 0)
     }
+    // A Força de agora, a base da queda em % do Diminui atributo (`atributoDeAgora`, store): 20 da ficha + 20 da passiva.
+    const forcaDeAgora = (ligada: boolean): number => {
+      const dono = brakkaCom([FORCA_DA_FORMA], ligada)
+      return atributoDeAgora(cenaCom(dono), 'tok-brakka', dono, SISTEMA_DO_LABORATORIO)('forca')
+    }
     const saidasDa = (ligada: boolean) => {
       const dono = brakkaCom([RACA_DA_FORMA], ligada)
       const atacante = comAs(bastiao.ficha, [passivaCom('Olhar da Forma', bastiao.ficha, [{ ...RACA_DA_FORMA, corta: false, naoDesviaQuem: 'alvo' }])])
@@ -89,10 +95,12 @@ describe('o "Enquanto a técnica X ligada" nos leitores (L4, 9b-SOS (e))', () =>
     const recorte = (selos: string[]): Pick<EstadoParaJogador, 'cartas' | 'meus'> => ({ cartas: [{ id: 'carta-brakka', tokenId: 'tok-brakka', nome: jogador.nome, lado: 'eu', personagemId: jogador.id, selos: selos.map((nome) => ({ nome, turnos: 2 })) }], meus: [] })
     expect({
       forca: [forcaDa(true), forcaDa(false)],
+      forcaDeAgora: [forcaDeAgora(true), forcaDeAgora(false)],
       saidas: [saidasDa(true), saidasDa(false)],
       jogador: [['Fúria'], []].map((selos) => reducoesNoRecorte(jogador, SISTEMA_DO_LABORATORIO, recorte(selos), 'tok-brakka').map((reducao) => reducao.porcento)),
     }).toEqual({
       forca: [20, 0],
+      forcaDeAgora: [80, 60],
       saidas: [
         { doDono: ['esquiva', 'contra'], peloAtacante: ['esquiva'] },
         { doDono: [], peloAtacante: [] },

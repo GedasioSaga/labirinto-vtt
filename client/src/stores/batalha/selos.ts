@@ -17,7 +17,6 @@ import type { CondicaoPropria } from '../../types/map'
 import type { Ajuste } from '../../lib/ajusteDaFicha'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import {
-  bonusDaBatalha,
   totalDoBonus,
   criarSelo,
   ehNomeDeSelo,
@@ -70,8 +69,8 @@ import type { NucleoDaBatalha } from './nucleo'
  * Bug de 28/11/2026: a queda em % do Diminui atributo (e da condição) vira número com o atributo de AGORA de quem leva:
  * a ficha mais os mods da batalha (o Cansaço do Overload, outra queda), nunca abaixo de 0. O token sem ficha perde 0.
  */
-export function atributoDeAgora(turnos: TurnosDaCena, tokenId: string, dele: Personagem | undefined): (atributo: string) => number {
-  const bonus = bonusDaBatalha(turnos.selos, tokenId)
+export function atributoDeAgora(turnos: TurnosDaCena, tokenId: string, dele: Personagem | undefined, sistema: SistemaDeRpg | null): (atributo: string) => number {
+  const bonus = bonusDaBatalhaNaCena(turnos, tokenId, dele, sistema)
   return (atributo) => (dele === undefined ? 0 : Math.max(0, valorDoRank(dele, atributo) + totalDoBonus(bonus, atributo)))
 }
 /** Kit magnético (lacuna 8): a linha dos selos que o "um alvo por vez" tirou da ficha anterior. */
@@ -358,7 +357,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
   ): { selos: SeloDaBatalha[]; parte: Reversao; notas: string[] } | null => {
     const dele = onde.personagemId === null ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === onde.personagemId)
     // Agarrão completo (30/11): e o Efeito na vez pelo atributo de quem pôs, em número (`vezEmNumeros`).
-    const resolvido = vezEmNumeros(quedaEmNumeros(pedidoComACondicao(pedido, criadas(), quem.quemPos), atributoDeAgora(turnos, onde.tokenId, dele)), atributoDeQuemPos(turnos, quem.quemPos))
+    const resolvido = vezEmNumeros(quedaEmNumeros(pedidoComACondicao(pedido, criadas(), quem.quemPos), atributoDeAgora(turnos, onde.tokenId, dele, mesaDoRpg().sistema)), atributoDeQuemPos(turnos, quem.quemPos))
     const selo = criarSelo(onde.tokenId, resolvido, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), ...(quem.origem === undefined ? {} : { origem: quem.origem }) })
     const entrada = entradaDoSelo(turnos.selos, selo, { comPilhas: comPilhasDaMesa(criadas(), null, atributoDeQuemPos(turnos, quem.quemPos)) })
     const gravada = selosDaEntrada(entrada)
@@ -657,7 +656,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const dele = personagemId === null || personagemId === undefined ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId)
     if (dele === undefined) return null
     const doToken = tokenId ?? turnos.cartas.find((carta) => carta.personagemId === dele.id && carta.extra === undefined)?.tokenId ?? ''
-    return atributoDeAgora(turnos, doToken, dele)
+    return atributoDeAgora(turnos, doToken, dele, mesaDoRpg().sistema)
   }
 
   /** D10: o selo com queda em % já em números, pelo atributo do alvo (o token sem ficha perde 0). Sem queda em %: o MESMO pedido. */
@@ -665,7 +664,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     // Nº 5 das pendências do rework: as quedas a mais da condição em % também (`temQuedaEmPorcento`).
     if (!temQuedaEmPorcento(pedido)) return pedido
     const dele = alvo.personagemId === null ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === alvo.personagemId)
-    return quedaEmNumeros(pedido, atributoDeAgora(turnos, alvo.tokenId, dele))
+    return quedaEmNumeros(pedido, atributoDeAgora(turnos, alvo.tokenId, dele, mesaDoRpg().sistema))
   }
 
   /**
@@ -799,7 +798,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       const personagemId = turnos.cartas.find((carta) => carta.tokenId === tokenId)?.personagemId ?? null
       // D10: a queda em % da condição (Enfraquecido) em números com o atributo de quem leva (o token sem ficha perde 0).
       const dele = personagemId === null ? undefined : personagens.find((candidato) => candidato.id === personagemId)
-      const pedidoComRegra = quedaEmNumeros(pedidoComACondicao({ ...selo, natureza: naturezaDosMods(selo.mods) }, criadas(), null), atributoDeAgora(turnos, tokenId, dele))
+      const pedidoComRegra = quedaEmNumeros(pedidoComACondicao({ ...selo, natureza: naturezaDosMods(selo.mods) }, criadas(), null), atributoDeAgora(turnos, tokenId, dele, mesaDoRpg().sistema))
       const novo = criarSelo(tokenId, pedidoComRegra, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos) })
       // "Ao entrar": a Contra-condição, o "se ganhar de novo" e as pilhas; barrado, igual ou no teto = nada muda.
       const entrada = entradaDoSelo(turnos.selos, novo, { comPilhas: comPilhasDaMesa(criadas()) })

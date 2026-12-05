@@ -146,7 +146,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
    */
   const pelaFichaDeQuemPos = (turnos: TurnosDaCena, pedido: SeloDoGolpe, personagemId: string | null, tokenId: string): SeloDoGolpe => {
     const dele = personagemId === null ? undefined : mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId)
-    return dele === undefined ? pedido : vezEmNumeros(pedido, atributoDeAgora(turnos, tokenId, dele))
+    return dele === undefined ? pedido : vezEmNumeros(pedido, atributoDeAgora(turnos, tokenId, dele, mesaDoRpg().sistema))
   }
 
   const comAurasEmDia = (sceneKey: string, cena: BatalhaDaCena): BatalhaDaCena => {
