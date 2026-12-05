@@ -2911,7 +2911,8 @@ label.lb-switch[data-dica-linha='aberta'] > span:first-child::after,
   overflow-wrap: anywhere;
 }
 
-/* As etiquetas do item e da ficha (kit magnético, CampoDeEtiquetas): os chips de cima e a linha de pôr mais uma. */
+/* As etiquetas da ficha, do item e do alvo da técnica (kit magnético, CampoDeEtiquetas): os chips das postas em cima e,
+   embaixo, o conjunto para escolher (pedido de 04/12/2026), numa caixa funda que rola, com o "+ Nova etiqueta" no pé. */
 .lb-etq__lista {
   display: flex;
   flex-wrap: wrap;
@@ -2921,16 +2922,254 @@ label.lb-switch[data-dica-linha='aberta'] > span:first-child::after,
   list-style: none;
 }
 
-.lb-etq__nova {
+.lb-etq__caixa {
   display: flex;
-  align-items: center;
-  gap: var(--lb-space-2);
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-stone-sunken);
+  overflow: hidden;
+}
+
+/* Uns cinco nomes à vista; o resto rola dentro da caixa, sem arrastar a ficha junto. */
+.lb-etq__conjunto {
+  max-height: 15rem;
+  margin: 0;
+  padding: var(--lb-space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.lb-etq__linha {
+  display: flex;
+  align-items: stretch;
   min-width: 0;
 }
 
-.lb-etq__nova > .lb-input {
+.lb-etq__opcao {
+  display: flex;
   flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--lb-space-2);
   min-width: 0;
+  min-height: var(--lb-control-touch);
+  padding: var(--lb-space-2);
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--lb-motion-fast) var(--lb-motion-ease),
+    color var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-etq__opcao[aria-pressed='true'] {
+  color: var(--lb-color-parchment);
+}
+
+.lb-etq__opcao:focus-visible,
+.lb-etq__acao:focus-visible,
+.lb-etq__apagar:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: -2px;
+}
+
+.lb-etq__opcao:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* A marca: o quadrado das várias (a ficha, o item) e a bolinha da uma só (o alvo da técnica). */
+.lb-etq__marca {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 4px;
+  background: var(--lb-color-stone-raised);
+  color: var(--lb-color-brass-contrast);
+  transition:
+    background var(--lb-motion-fast) var(--lb-motion-ease),
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    box-shadow var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-etq__marca > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lb-etq__marca--uma {
+  border-radius: var(--lb-radius-full);
+}
+
+.lb-etq__opcao[aria-pressed='true'] > .lb-etq__marca {
+  border-color: var(--lb-color-brass);
+  background: var(--lb-color-brass);
+}
+
+.lb-etq__opcao[aria-pressed='true'] > .lb-etq__marca--uma {
+  box-shadow: inset 0 0 0 3px var(--lb-color-stone-raised);
+}
+
+.lb-etq__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lb-etq__nome {
+  font-size: var(--lb-font-size-sm);
+  font-weight: var(--lb-font-weight-medium);
+  line-height: var(--lb-font-leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.lb-etq__selo {
+  margin-left: var(--lb-space-2);
+  font-size: var(--lb-font-size-xs);
+  font-weight: var(--lb-font-weight-regular);
+  color: var(--lb-color-parchment-dim);
+}
+
+/* Quem lê a etiqueta: o ponto de latão marca a que faz efeito; "nenhuma regra lê ainda" fica sem ele. */
+.lb-etq__quem {
+  font-size: var(--lb-font-size-xs);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment-dim);
+  overflow-wrap: anywhere;
+}
+
+.lb-etq__quem--faz::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: var(--lb-radius-full);
+  background: var(--lb-color-brass);
+  vertical-align: 1px;
+}
+
+/* Apagar do catálogo (só a criada que nada usa): o mesmo × da ficha do jogador, que acende em perigo. */
+.lb-etq__apagar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--lb-control-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--lb-motion-fast) var(--lb-motion-ease),
+    color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-etq__apagar > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lb-etq__apagar:active {
+  transform: scale(0.97);
+}
+
+.lb-etq__vazio {
+  padding: var(--lb-space-2);
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+  overflow-wrap: anywhere;
+}
+
+/* O pé da caixa: o "+ Nova etiqueta" e, aberto, o nome com o "Criar etiqueta «X»". */
+.lb-etq__acao {
+  display: flex;
+  align-items: center;
+  min-height: var(--lb-control-touch);
+  padding: 0 var(--lb-space-3);
+  border: 0;
+  border-top: 1px solid var(--lb-color-line);
+  background: transparent;
+  color: var(--lb-color-brass);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  font-weight: var(--lb-font-weight-medium);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-etq__acao:active:not(:disabled) {
+  background: var(--lb-color-brass-soft);
+}
+
+.lb-etq__acao:disabled {
+  color: var(--lb-color-parchment-dim);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.lb-etq__criar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-1);
+  padding: var(--lb-space-2);
+  border-top: 1px solid var(--lb-color-line);
+}
+
+.lb-etq__criar > .lb-etq__acao {
+  padding: 0 var(--lb-space-2);
+  border-top: 0;
+  border-radius: var(--lb-radius-sm);
+}
+
+.lb-etq__criar > .lb-etq__acao:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lb-etq__ja {
+  font-size: var(--lb-font-size-xs);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment-dim);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-etq__opcao:hover:not(:disabled) {
+    background: var(--lb-color-stone-hover);
+  }
+
+  .lb-etq__acao:hover:not(:disabled) {
+    background: var(--lb-color-brass-soft);
+  }
+
+  .lb-etq__apagar:hover {
+    background: var(--lb-color-ember-soft);
+    color: var(--lb-color-ember);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-etq__apagar:active,
+  .lb-etq__criar > .lb-etq__acao:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* 24 px, o alvo mínimo da casa (WCAG 2.5.8), encostado na borda direita do

@@ -3,12 +3,11 @@ import { alcanceDaMecanica } from '../../../lib/batalha/alcanceDoCartao'
 import { corDoAlcance } from '../../../lib/batalha/alcance/cor'
 import { descreverAlcance } from '../../../lib/batalha/alcance/forma'
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { ETIQUETA_MAX } from '../../../lib/batalha/etiquetas'
 import { CASAS_MAX, alcanceAceitaOValor, areaAceitaOValor, type AlvoDaMecanica, type QuemOAlvoPega } from '../../../lib/batalha/mecanica/modelo'
 import { alvoComForma, ehAjuda, formaNova, ladoValido, motivoDoQuem, trocarQuem } from '../../../lib/batalha/mecanica/modelos'
 import { fraseDoAlvo, fraseDoQueOAlvoPrecisa } from '../../../lib/batalha/mecanica/resumo'
 import { valorDaFicha, valoresDaFicha, type ValorDaFicha } from '../../../lib/batalha/valoresDaFicha'
-import { ListaDeEtiquetas, useEtiquetasSugeridas } from '../../SugestoesDeEtiqueta'
+import { CampoDeEtiquetas } from '../../SugestoesDeEtiqueta'
 import { EscolhaDaForma } from '../alcance/EscolhaDaForma'
 import { ANEL_MINIMO, FORMAS_NA_TELA, alvoNaForma, formaNaTelaDoAlvo } from '../alcance/formaNaTela'
 import { Bloco, CampoInteiro, Escolha, Marcar, Texto, type BlocosProps } from './controles'
@@ -197,8 +196,7 @@ function textoOuNada(texto: string): string | undefined {
  * ainda: a caixa fica aberta para escrever (apagar o texto para trocar não a fecha).
  */
 function SoEmQuemTem({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Mudar }) {
-  const listaId = useId()
-  const etiquetas = useEtiquetasSugeridas()
+  const idBase = useId()
   const { exigeSelo: selo, exigeEtiqueta: etiqueta } = alvo
   const [aberta, setAberta] = useState(selo !== undefined || etiqueta !== undefined)
   const marcada = aberta || selo !== undefined || etiqueta !== undefined
@@ -220,10 +218,18 @@ function SoEmQuemTem({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Mudar
         <>
           <div className="lb-mec__linha lb-mec__linha--recuo">
             <Texto rotulo="O selo" valor={selo ?? ''} maximo={NOME_DO_SELO_MAX} placeholder="Ex.: Polarizado" onChange={(texto) => trocar(textoOuNada(texto), etiqueta)} />
-            <Texto rotulo="ou a etiqueta" valor={etiqueta ?? ''} maximo={ETIQUETA_MAX} placeholder="Ex.: Metálico" lista={etiquetas.length === 0 ? undefined : listaId} onChange={(texto) => trocar(selo, textoOuNada(texto))} />
-            <ListaDeEtiquetas id={listaId} etiquetas={etiquetas} />
           </div>
-          <p className="lb-field__hint">Basta um dos dois. A etiqueta é a da ficha ou de um item equipado (o Sabre Metálico). Vazio, vale em qualquer um.</p>
+          {/* O mesmo seletor da ficha e do item (pedido de 04/12/2026), com uma etiqueta só: marcar outra troca. */}
+          <div className="lb-mec__linha--recuo">
+            <CampoDeEtiquetas
+              idBase={`${idBase}-etiqueta`}
+              rotulo="ou a etiqueta"
+              maximo={1}
+              etiquetas={etiqueta === undefined ? [] : [etiqueta]}
+              dica="Basta um dos dois. A etiqueta é a da ficha ou de um item equipado (o Sabre Metálico). Nenhum, vale em qualquer um."
+              onMudar={(lista) => trocar(selo, lista[0])}
+            />
+          </div>
         </>
       )}
     </>

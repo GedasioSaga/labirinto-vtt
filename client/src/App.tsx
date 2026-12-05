@@ -39,6 +39,7 @@ import { useTelaDaMesa } from './batalhaJanela/telaDaMesa'
 import { iniciarMesaDaBatalha } from './batalhaJanela/controleDaJanela'
 import { mesaDaAventura } from './stores/mesaDaAventura'
 import { mundoComAsCondicoesCriadas, seguirAPastaDasCondicoes } from './stores/condicoesPropriasStore'
+import { ligarOConjuntoDeEtiquetas, seguirAPastaDasEtiquetas } from './stores/etiquetasCriadasStore'
 import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
 import { gravarTentativasAgora } from './stores/tentativasNasFechadurasStore'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -2238,6 +2239,11 @@ function App() {
   // A lista de condições criadas mora na pasta aberta (`condicoes.json`): segue a pasta a cada abertura.
   // Só no app (Tauri): no navegador não há disco, e a lista fica neste computador.
   useEffect(() => (isTauri() ? seguirAPastaDasCondicoes() : undefined), [])
+
+  // O seletor de etiquetas (pedido de 04/12/2026): as técnicas, as condições, as fichas, o Acervo e o catálogo de
+  // etiquetas do mestre. O catálogo mora na pasta aberta (`etiquetas.json`), como a lista de condições; sem Tauri, neste computador.
+  useEffect(() => ligarOConjuntoDeEtiquetas(), [])
+  useEffect(() => (isTauri() ? seguirAPastaDasEtiquetas() : undefined), [])
 
   // Fechaduras (G3): as tentativas da página Jogos moram na pasta da aventura; fechar o app não as apaga. Só no app (Tauri).
   useEffect(() => (isTauri() ? seguirAPastaDasTentativas(reportFileError) : undefined), [])
