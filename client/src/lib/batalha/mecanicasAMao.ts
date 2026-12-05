@@ -754,7 +754,8 @@ const IGNICAO_DO_SIEG = 'cart_d6374db1-54d6-4859-9938-1765e2684c38'
 /** F2b (Ignição, resposta do Vagn): "o atributo de velocidade vai receber o buff de 1.2x". */
 const FATOR_DA_IGNICAO = 1.2
 /** Imbuir Fogo (Controle do Fogo da raça): interruptor na mira, +10 de dano, sem custo (Vagn e Siegfried). */
-const PERGUNTA_DO_FOGO: PerguntaNaHora = { chave: 'fogo', texto: 'Imbuir fogo? (+10 de dano)', para: 'quemUsa', tipo: 'opcoes', opcoes: SIM_OU_NAO }
+/** B10h do balanceador: o fogo é escolha de quem usa (`escolha`): o robô Esperto pesa a fórmula que ele troca (o do Vagn). */
+const PERGUNTA_DO_FOGO: PerguntaNaHora = { chave: 'fogo', texto: 'Imbuir fogo? (+10 de dano)', para: 'quemUsa', tipo: 'opcoes', opcoes: SIM_OU_NAO, escolha: true }
 /** F2b: o fogo do Siegfried soma por cima da fórmula (a arma que ele escolhe na mira muda a base; o +10 fica). */
 const FOGO_SOMA_10: MudancaDaResposta = { chave: 'fogo', valor: 'sim', soma: 10 }
 /** "apagado com a Ignição ligada": a Ignição tira o Controle do Fogo. */

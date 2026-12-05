@@ -1,7 +1,7 @@
 import { tecnicasNoMenu, type TecnicaNoMenu } from '../batalha/acoes'
 import { lerMarca } from '../batalha/marca'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
-import { mecanicaDoCartao } from '../batalha/mecanicasAMao'
+import { mecanicaDoCartao, perguntasDoCartao } from '../batalha/mecanicasAMao'
 import type { Efeito, JeitoDoMover, MecanicaV1 } from '../batalha/mecanica/modelo'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
 import type { Personagem } from '../personagem'
@@ -12,6 +12,7 @@ import {
   COBERTURA_DA_CONDICAO,
   COBERTURA_DA_MESA,
   COBERTURA_DA_MURALHA,
+  COBERTURA_DA_PERGUNTA_DE_ESCOLHA,
   COBERTURA_DA_RESPOSTA_DA_TABELA,
   COBERTURA_DAS_FORMAS,
   COBERTURA_DAS_PECAS,
@@ -81,13 +82,16 @@ function coberturasDaTecnica(tecnica: TecnicaNoMenu): Cobertura[] {
 /**
  * B10g ("Ficou da B10f" (b)): a técnica da TABELA À MÃO (`mecanicasAMao.ts`) com a resposta que muda o golpe: a `soma` e a
  * fórmula trocada (`dano`) têm a linha `COBERTURA_DA_RESPOSTA_DA_TABELA`. Antes o inventário só lia o cartão montado, e a
- * linha nunca chegava ao "O que ficou de fora" (a jornada da B10g a viu de fora com a linha `pula`).
+ * linha nunca chegava ao "O que ficou de fora" (a jornada da B10g a viu de fora com a linha `pula`). B10h (f), bloco 17: a
+ * pergunta de escolha (`escolha`) cuja resposta troca a fórmula tem a linha `COBERTURA_DA_PERGUNTA_DE_ESCOLHA`.
  */
 function coberturasDaTabela(cartao: TecnicaNoMenu['cartao']): Cobertura[] {
   const mudancas = mecanicaDoCartao(cartao)?.respostasMudam ?? []
+  const escolheAFormula = perguntasDoCartao(cartao).some((pergunta) => pergunta.tipo === 'opcoes' && pergunta.escolha === true && mudancas.some((mudanca) => mudanca.chave === pergunta.chave && mudanca.dano !== undefined))
   return [
     ...(mudancas.some((mudanca) => mudanca.soma !== undefined) ? [COBERTURA_DA_RESPOSTA_DA_TABELA.soma] : []),
     ...(mudancas.some((mudanca) => mudanca.dano !== undefined) ? [COBERTURA_DA_RESPOSTA_DA_TABELA.dano] : []),
+    ...(escolheAFormula ? [COBERTURA_DA_PERGUNTA_DE_ESCOLHA.escolha] : []),
   ]
 }
 

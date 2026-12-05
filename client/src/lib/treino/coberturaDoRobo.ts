@@ -7,6 +7,7 @@ import type { ComoMarca } from '../batalha/marca'
 import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
+import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
 import type { GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
@@ -511,13 +512,25 @@ export const COBERTURA_DA_RESPOSTA = {
  * mandava sem respostas, e o host não refaz a padrão: o "+10" do fogo do Siegfried (`soma`) e a fórmula trocada pela resposta
  * (`dano`, o "vital") nunca valiam. Agora vai como na montada (`respostasDoGolpe` em robo.ts): a Esperta escolhe a de mais
  * `soma` que paga; a Simples manda a 1ª que cabe; a resposta que a forma ligada veta (o fogo com a Ignição) troca pela 1ª
- * que fica. O `dano` vale nas duas, lido com a resposta que vai (`danoNoAlvo`), mas nenhuma escolhe pela fórmula: a tabela
- * não separa a escolha do fato ("acertou o ponto vital?"). O caso: `lib/treino/roboDaL10.test.ts`, B10f (b1) e (b2).
+ * que fica. O `dano` vale nas duas, lido com a resposta que vai (`danoNoAlvo`). Escolher pela fórmula só na pergunta de
+ * escolha (`COBERTURA_DA_PERGUNTA_DE_ESCOLHA`, abaixo); a de fato ("acertou o ponto vital?") fica como veio. O caso:
+ * `lib/treino/roboDaL10.test.ts`, B10f (b1) e (b2).
  */
 export const COBERTURA_DA_RESPOSTA_DA_TABELA = {
   soma: pelaOpcao('estrategia'),
   dano: SEMPRE,
 } satisfies Record<keyof Pick<MudancaDaResposta, 'soma' | 'dano'>, Cobertura>
+
+/**
+ * B10h ("Ficou da B10f" (f), feita no bloco 17): a marca `escolha` da Pergunta na hora (a resposta é escolha de quem usa,
+ * como o "Imbuir fogo?", e não fato do golpe). Na Esperta, a resposta que troca a fórmula do dano (`dano` em
+ * `respostasMudam`, o fogo do Vagn: "Espírito + 20 + 10") vale pelo dano lido com ela (`comAFormulaQueDaMais` em robo.ts);
+ * a forma ligada que veta a resposta (a Ignição) continua vencendo. A Simples segue na 1ª que cabe. O caso:
+ * `lib/treino/roboDoFogo.b10h.test.ts`.
+ */
+export const COBERTURA_DA_PERGUNTA_DE_ESCOLHA = {
+  escolha: pelaOpcao('estrategia'),
+} satisfies Record<keyof Pick<Extract<PerguntaNaHora, { tipo: 'opcoes' }>, 'escolha'>, Cobertura>
 
 /**
  * B10h ("Ficou da B10f" (g)): a técnica da tabela à mão FORA do golpe (cura, apoio, Debuff, terreno, preparo). Antes só o
@@ -1225,6 +1238,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   resposta: COBERTURA_DA_RESPOSTA,
   respostaDaTabela: COBERTURA_DA_RESPOSTA_DA_TABELA,
   tabelaForaDoGolpe: COBERTURA_DA_TABELA_FORA_DO_GOLPE,
+  perguntaDeEscolha: COBERTURA_DA_PERGUNTA_DE_ESCOLHA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,

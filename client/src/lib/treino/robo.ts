@@ -855,11 +855,39 @@ function spDaTecnicaDoRobo(tecnica: TecnicaDoRobo): number {
  * Sem perguntas: `undefined`. B10g ("Ficou da B10f" (a)): a resposta de preço em balas paga com as da bala do pedido (`bala`,
  * a mesma conta do host); sem bala, 0 (o host recusa "custa 3, você tem 0"), e a resposta de balas fica de fora.
  */
-function respostasDoGolpe(vez: VezDoRobo, tecnica: TecnicaDoRobo, bala: BalaDaArma | null): RespostasDoPedido | undefined {
+function respostasDoGolpe(vez: VezDoRobo, tecnica: TecnicaDoRobo, arma: ArmaDaFicha | null, bala: BalaDaArma | null): RespostasDoPedido | undefined {
   const tem: QueQuemUsaTem = { ...recursosDoRobo(vez.personagem, vez.sistema), balas: balasParaAResposta(bala === null ? [] : [bala]) }
   const spDaTecnica = spDaTecnicaDoRobo(tecnica)
-  const escolhidas = vez.opcoes.estrategia === 'esperta' ? respostasDeMaisDano(tecnica.cartao, tem, spDaTecnica) : respostasQueCabem(tecnica.cartao, tem, spDaTecnica)
-  return escolhidas === undefined ? undefined : semARespostaVetada(tecnica.cartao, escolhidas, vez.personagem.cartoesAtivos)
+  const esperta = vez.opcoes.estrategia === 'esperta'
+  const escolhidas = esperta ? respostasDeMaisDano(tecnica.cartao, tem, spDaTecnica) : respostasQueCabem(tecnica.cartao, tem, spDaTecnica)
+  if (escolhidas === undefined) return undefined
+  const pelaFormula = esperta ? comAFormulaQueDaMais(vez, tecnica, arma, bala, escolhidas) : escolhidas
+  return semARespostaVetada(tecnica.cartao, pelaFormula, vez.personagem.cartoesAtivos)
+}
+
+/**
+ * B10h ("Ficou da B10f" (f)), a Esperta: na pergunta que é ESCOLHA de quem usa (`escolha`, o "Imbuir fogo?"), a resposta que
+ * troca a fórmula do dano (`dano` em `respostasMudam`, o fogo do Vagn: "Espírito + 20 + 10") vale pelo dano lido com ela;
+ * empate, a de antes. A pergunta de fato ("acertou o ponto vital?") fica como veio: o robô não mente o dado.
+ */
+function comAFormulaQueDaMais(vez: VezDoRobo, tecnica: TecnicaDoRobo, arma: ArmaDaFicha | null, bala: BalaDaArma | null, respostas: RespostasDoPedido): RespostasDoPedido {
+  const regras = mecanicaDoCartao(tecnica.cartao)?.respostasMudam ?? []
+  const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus, ...(bala === null ? {} : { bala }) }
+  const certas: Record<string, string | number> = { ...respostas }
+  for (const pergunta of perguntasDoCartao(tecnica.cartao)) {
+    if (pergunta.tipo !== 'opcoes' || pergunta.escolha !== true || !regras.some((regra) => regra.chave === pergunta.chave && regra.dano !== undefined)) continue
+    const lidoCom = (valor: string | number | undefined): number => {
+      const lido = danoDaTecnica(tecnica.cartao, formula, valor === undefined ? certas : { ...certas, [pergunta.chave]: valor })
+      return lido.tipo === 'valor' ? lido.valor : Number.NEGATIVE_INFINITY
+    }
+    let melhor = { valor: certas[pergunta.chave], dano: lidoCom(certas[pergunta.chave]) }
+    for (const opcao of pergunta.opcoes) {
+      const dano = opcao.motivo === undefined ? lidoCom(opcao.valor) : Number.NEGATIVE_INFINITY
+      if (dano > melhor.dano) melhor = { valor: opcao.valor, dano }
+    }
+    if (melhor.valor !== undefined) certas[pergunta.chave] = melhor.valor
+  }
+  return certas
 }
 
 /**
@@ -918,7 +946,7 @@ function tecnicasDeGolpe(vez: VezDoRobo, alvo: Lutador): GolpeCandidato[] {
       if (!utilizavel(tecnica, personagem, sistema) || papelDaTecnica(tecnica, esperta) !== 'golpe') continue
       const armaId = arma?.id ?? null
       const bala = balaDaTecnica(vez, tecnica, arma)
-      const daVez = respostasDoGolpe(vez, tecnica, bala)
+      const daVez = respostasDoGolpe(vez, tecnica, arma, bala)
       const pedidoCom = (alvos: readonly PedidoDeAlvo[]): PedidoDeAcao => pedidoDaTecnica(tecnica, sistema, armaId, alvos, tecnica.perfurante, vez.imbuir, daVez, bala?.id)
       const golpe = golpeNosAlvos(vez, tecnica, arma, alvo, pedidoCom)
       const barrado: { barrado?: true } = esperta && barradoNoMenu(vez, tecnica.cartao) ? { barrado: true } : {}

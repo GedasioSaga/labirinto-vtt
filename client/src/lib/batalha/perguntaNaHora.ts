@@ -42,8 +42,13 @@ export type QuemResponde = 'quemUsa' | 'mestre'
  * "Gastar quantas Cargas?" do requisito que escolhe na hora, em que o NPC e o robô ficam com o teto.
  */
 export type PerguntaNaHora =
-  /** L4 (ACU): `padrao` = a opção que vale sem resposta (a pergunta da subida do acumulador; o NPC e o robô ficam com ela). */
-  | { chave: string; texto: string; para: QuemResponde; tipo: 'opcoes'; opcoes: readonly OpcaoDaPergunta[]; padrao?: string }
+  /**
+   * L4 (ACU): `padrao` = a opção que vale sem resposta (a pergunta da subida do acumulador; o NPC e o robô ficam com ela).
+   * B10h do balanceador ("Ficou da B10f" (f); marca escrita pela trilha Balanceador, com o arquivo limpo): `escolha` = a
+   * resposta é ESCOLHA de quem usa (o "Imbuir fogo?"), não um fato do golpe ("acertou o ponto vital?"); o robô Esperto pode
+   * pesar a fórmula que ela troca. Ausente = fato (o robô fica na padrão).
+   */
+  | { chave: string; texto: string; para: QuemResponde; tipo: 'opcoes'; opcoes: readonly OpcaoDaPergunta[]; padrao?: string; escolha?: true }
   | { chave: string; texto: string; para: QuemResponde; tipo: 'numero'; minimo: number; maximo: number; padrao?: number }
 
 /** As respostas que o fio aceita: até `RESPOSTAS_MAX`, chave e texto curtos, número inteiro de 0 a `RESPOSTA_NUMERO_MAX`. `null` = torto. */
