@@ -14,6 +14,8 @@ Contagem (refeita no P1 do bloco 16, 04/12, por script: as linhas `| id |` do `P
 
 **Nota da linha 13c (bloco 18, trilha Balanceador, 05/12):** a 13c passou de Em parte para Feita (o (f), decisão 49; `c93a1e5e2`, `515503c7b`). Sobre a contagem do Fechamento do bloco 17 (61/4/1), só por ela: 62 Feitas, 3 Em parte, 1 Aberta (as outras etapas do bloco 18 somam as delas).
 
+**Fechamento do bloco 18 (F9, 05/12), contagem refeita por script (a última marca "Situação" de cada linha `| id |` do §5 do `PLANO.md`): 66 linhas, 65 Feitas, 0 Em parte, 1 Aberta.** As 6, 9, 9b e 13c fecharam no bloco 18 (decisões 46, 45, 47 e 50, 49). Aberta: só a 20e (o app instalado, a próxima versão e o deploy do Worker; espera você pedir a versão). A F9 rodou os três `tsc`, a suíte inteira (22515 verdes, 0 vermelho), o `desempenho` (2 vermelhos de tempo, verdes sozinhos) e 67 jornadas (113 testes verdes, depois do conserto de 1 vermelho antigo, `c3f9be86a`); o registro está no §6 L11 do `PLANO.md`, "FEITA na F9".
+
 ## Tabela, na ordem da fila
 
 | Fase | O que mudou para o mestre e os jogadores | Situação | Versão | Commits |
