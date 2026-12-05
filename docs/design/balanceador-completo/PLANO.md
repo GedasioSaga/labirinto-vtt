@@ -2661,7 +2661,9 @@ antes (com (h1) e (h2) em 12 turnos, impossíveis por qualquer procura) deu 7 de
    de 1 turno (e 6 pontos de vitória), mais justo. O aviso fala do ajuste fino (16,1, em 160 lutas) e a frase de cima
    da conferência (16,3, em 200 lutas novas): os dois números aparecem.
 4. **Tempo do 3×3.** O (i) passa de 60 s na tela. Um teto por tempo deixaria a procura dependente da máquina (as
-   sementes fixas deixariam de dar o mesmo resultado): ficou o teto por lutas.
+   sementes fixas deixariam de dar o mesmo resultado): ficou o teto por lutas. **FEITO no bloco 18 (05/12,
+   `cca17fa03`):** medido na tela, não passava (40 a 45 s; 58,4 s com a máquina dividida); com 8 workers no "Achar",
+   30,5 a 38,0 s, a mesma proposta. Ver "O 3×3 na tela, medido", no fim desta parte.
 5. A meta de 10 turnos do (i) não cabe: com o HP no mínimo (×0,1) e as Técnicas no máximo (×8), a cura da Clériga ainda
    leva a luta a ~14 turnos. A bateria pede 15.
 
@@ -2689,6 +2691,9 @@ baixa" e, em vermelho, "Não cheguei a 15 turnos").
    estimativa é 60 a 90 s. Não medi na tela: o disco de mentira da jornada só tem as fichas do caso do dono. Cortar
    lutas nas tentativas longe da meta mudaria todas as medidas da bateria (as sementes fixas), e o teto por tempo
    deixaria a procura dependente da máquina. Ficou o teto por lutas: 2.800 de procura + 480 do fino + 200 da conferência.
+   **Medido no bloco 18 (05/12):** a estimativa errou para cima. Na tela, com 4 workers, 40 a 45 s (58,4 s com a
+   máquina dividida); com 8 workers no "Achar" (`cca17fa03`), 30,5 a 38,0 s, a mesma proposta. Ver "O 3×3 na tela,
+   medido", no fim desta parte.
 
 5. **Com o código final:** a jornada `achar-os-numeros-extremos.spec.ts` passou (1 passed, 1,1 min) e o print 01 foi
    refeito: "Confiança média: ficou a 1,3 turno da meta de duração e a 5 pontos da meta de vitória", sem vermelho. O
@@ -2727,3 +2732,54 @@ desligar "Dá a volta", Testar a luta e ver "Desligado por você: Dá a volta" n
 do menu, até 2 prints. Não coube nos passos da etapa. Verdes nesta etapa: o guarda (5 de 5, nenhum hash mudou), a bateria
 do "Achar os números" (21 de 21) e o resto de `lib/treino` com a tela do balanceador (72 de 73 arquivos; o 73º, o
 `coberturaDoRobo.test.ts`, ficou vermelho sem a linha da opção e verde com ela, `2c3a7533c`).
+
+### O 3×3 na tela, medido (bloco 18, 05/12, trilha Balanceador, `cca17fa03`)
+
+O "O que ficou" (4) e a Rodada 2 (4) diziam: o (i), 3×3 com cura, Escudo e companion, deve levar 60 a 90 s na tela (estimado
+pela bateria num worker só, sem medir na tela). **Medido, não passava de 60 s; ficou mais rápido mesmo assim, com a mesma
+proposta.**
+
+- **A jornada só de cliques** (`e2e/achar-os-numeros-extremos.spec.ts`, 2º teste): o disco de mentira ganhou as fichas do
+  (i) (Brakka, Rosa e Bastião contra Clériga, Mira com a loba Presa e Kael Fera), meta 15 turnos e 50%, os cinco botões
+  ligados, a semente da tela (2026). O tempo é o que a tela escreve embaixo do título ("27 tentativas (1.680 lutas) + 200
+  lutas novas para conferir · 30,5 s"), o da procura no worker; a jornada reprova acima de 60 s. Print
+  `provas/achar-os-numeros-03-tres-contra-tres.png`.
+- **Antes (4 workers, `d326d57b1`):** 40,1 / 44,0 / 44,6 s com a máquina sem outra carga pesada (CPU de 8% a 36% no
+  começo) e **58,4 s** com uma bateria do vitest rodando ao lado. Não passava de 60 s, mas a folga com a máquina dividida
+  era de 1,6 s.
+- **No lib** (o mesmo (i) com a semente 2026, `acharNumeros` num worker só, vitest, outra jornada ao lado): 300,3 s, 27
+  tentativas, 1.880 lutas, 160 ms por luta em média e 952 ms a mais longa (as de 31 rodadas, o teto, que são todas as
+  lutas de hoje: a luta neutra do 3×3 nunca acaba). A bateria (semente 4242) segue nos 221 a 348 s de antes: ela roda
+  num worker só por cenário e não mudou.
+- **Onde vai o tempo** (perfil `node --cpu-prof`, 40 lutas do 3×3, 20 de hoje e 20 da proposta): plano, como o da 13c (f).
+  A maior função própria é `agirComACarta` com 3,2%; o robô (`jogadaDoRobo`, `abateDaVez`, `candidatosNoAlvo`) soma ~43%
+  do tempo total, espalhado. A mensagem de cada medida ao worker (reler as fichas, o catálogo e o ajuste) custa menos que o
+  ruído da medida (0,5 ms de clone, a releitura some dentro dos ~100 ms de uma luta). Cortar o motor mexeria nos hashes
+  sem um alvo que pague; o que sobrava era a divisão das lutas entre os workers.
+- **O corte:** o "Achar os números" usa até 8 workers (`WORKERS_DO_ACHAR_NO_MAXIMO`, `divisaoDasLutas.ts`; os núcleos
+  menos 1, e 1 com 4 GB ou menos, como antes); o "Testar" segue com até 4. As lutas continuam divididas por índice e
+  juntadas na ordem do índice, então a proposta é a mesma byte a byte: teste novo em `divisaoDasLutas.test.ts` (8 workers
+  dão a mesma proposta que 1), vermelho no HEAD com `AssertionError: expected [ 4, 4, 1, 4 ] to deeply equal [ 8, 5, 1, 4 ]`
+  e verde depois. Nenhum arquivo do motor mudou: nenhum hash do guarda se mexe.
+- **Depois (8 workers), alternado com o antes na mesma hora:** 36,0 / 35,2 / 37,5 / 38,0 / 32,8 / 32,3 / 32,4 s e, com o
+  código final, **30,5 s** (a jornada do caso do dono passou junto: 2 passed, 1,1 min). Mediana 34,0 s contra 44,0 s:
+  **0,77x**. A proposta e a conferência iguais em todas as rodadas: HP ×0,15, Atributos ×3,03, Técnicas ×8; 14,1 turnos e
+  64% (de 57% a 70%).
+- **A memória:** pico privado do Edge da jornada (o processo e os filhos, amostra a cada 0,7 s) de 1,42 / 1,40 GB com 4
+  workers para 1,99 / 2,04 GB com 8: **+0,6 GB, só durante a procura**. Dentro do teto de ~1,5 GB a mais da B2.
+- **O que medi e não ficou:** servir cada medida em fila (o worker que entrega pega a próxima parte, em partes que
+  encolhem). No papel, com o tempo de cada luta do lib, a fila tirava 8% (4 workers) a 13% (8 workers) da espera pelo
+  worker que pegou as lutas de 31 rodadas. Na tela não apareceu: com 4 workers, 48,4 / 41,9 s contra 44,0 / 44,6 s sem
+  fila; com 8, 32,3 / 32,4 s contra 30,7 / 32,9 s sem fila. Ganho não comprovado não paga 40 linhas a mais: saiu.
+- **Para medir de novo:** o Vite de dev numa porta livre, sem HMR (`tmp/rel-sobras/vite-sem-hmr.config.ts`), e
+  `LAB_PORTA=<porta> LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=msedge npx playwright test e2e/achar-os-numeros-extremos.spec.ts -g "3×3" --workers=1 --trace=off`;
+  o tempo sai na linha `[3x3]` e na anotação do teste.
+
+**Achado, com dono (trilha Balanceador, o "Achar os números"; nada fora do repo):** com a semente da tela (2026) o (i)
+não chega à régua do pedido: a conferência dá 14,1 turnos (dentro de ±1,5) e **64% de vitória (fora dos ±10 pontos)**, e a
+tela diz "Confiança baixa" e "Não cheguei a 50% de vitória: o mais perto foi 67%" (está no print 03). Com a semente da
+bateria (4242) o mesmo cenário passa (16,1 turnos e 59%). Não é do tempo (antes e depois dão a mesma proposta) e mexer na
+procura mudaria as medidas da bateria. O recorte: por que a reta da força para em 64-67% no 3×3 com a semente 2026 (as
+Técnicas já no máximo ×8 e os Atributos subindo; o HP no mínimo ×0,1 a ×0,15); o caso entra na bateria como o (i) com a
+semente 2026, visto vermelho, e só fecha com a conferência dentro da régua ou com o porquê certo na tela (o botão no
+limite, não "a luta não muda mais nesse rumo").
