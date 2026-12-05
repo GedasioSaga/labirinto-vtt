@@ -5596,6 +5596,16 @@ Decisão 48.
     boneco do ensaio (só soma com selo de mod); o teto de 2 testes por caso foi para o contra e o item, onde o número da
     tela é o que vale. Os três estão no tsc e na área da batalha verdes. (f) **Diagramas:** nenhum do `INDEX.md` desenha
     o bônus do menu nem a conta do item; a estrutura das áreas desenhadas não mudou.
+55. **Bloco 19, trilha Balanceador, etapa achar-3x3-semente-2026 (05/12/2026), decisões do Claude (o dono não responde;
+    o recomendado):** (a) **O jeito (a), não o (b):** as tentativas da semente 2026 mostram a força longe do limite (HP
+    ×0,15, Atributos ×3,03 de até ×6) e a meta dentro de um cerco que o ajuste fino não teve tentativa para dividir; dizer
+    "o botão chegou no limite" seria falso. (b) **O resgate só roda fora da régua** (`resgatarForaDaRegua`,
+    `7009f5357`): quem já chegava fica igual medida a medida (17 dos outros 21 cenários da bateria), e a volta extra para
+    todos da Rodada 2 já tinha tirado o (i) da régua. (c) **Sem regra para pular o resgate na borda:** (h1-12), (h2-12) e
+    (j1) gastam 4 tentativas a mais com a mesma proposta e o mesmo aviso; uma regra a mais para poupar segundos de cenário
+    impossível não paga. (d) **O (i-10) virou alcançável** na bateria (11,4 turnos e 52%), com o porquê no cenário. (e)
+    **A jornada do 3×3 confere a régua na tela**, além dos 60 s (43,6 s com o resgate). Desfazível: tirar a chamada de
+    `resgatarForaDaRegua` em `buscarNumeros`. Registro no plano do balanceador, FEITO do "Achado, com dono" (`8256652d7`).
 
 ## 10. O que o dono vai perceber
 - **Primeiro, a Arena:** empurrão e puxão mexem as fichas, zonas e auras aparecem no chão, os companions entram, as
