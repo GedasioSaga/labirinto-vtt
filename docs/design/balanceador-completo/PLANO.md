@@ -2694,3 +2694,9 @@ than 5"), verde com a opção. Guarda: com a opção ligada, `personas6x6Mapa` e
 personas também se cercam de caídos); o `lutaAutomatica.igual.test.ts` diz `contornar: false` nas constantes
 (`ANDAR_DE_ANTES`) e nenhum hash mudou (5 de 5 verdes). Decisão do Claude 44 do laboratório (§9). O (d) da bateria do
 "Achar os números" segue sem mapa: ela mede a procura, e a luta parada já tem o caso dela (decisão 44 (d)).
+**Ficou do bloco 18 (dono `programador-frontend`, trilha Balanceador, nada fora do repo):** a chave nova "Dá a volta" do
+"O que considerar" (sai sozinha da lista `OPCOES_NO_MENU`) não ganhou jornada só de cliques: abrir Comparar e balancear,
+desligar "Dá a volta", Testar a luta e ver "Desligado por você: Dá a volta" no resultado, vista vermelha com a linha fora
+do menu, até 2 prints. Não coube nos passos da etapa. Verdes nesta etapa: o guarda (5 de 5, nenhum hash mudou), a bateria
+do "Achar os números" (21 de 21) e o resto de `lib/treino` com a tela do balanceador (72 de 73 arquivos; o 73º, o
+`coberturaDoRobo.test.ts`, ficou vermelho sem a linha da opção e verde com ela, `2c3a7533c`).
