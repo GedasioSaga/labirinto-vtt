@@ -221,7 +221,7 @@ export function recarregarForaDaBatalha(mochila: readonly CarriedItem[], armaVag
  * à capacidade, sem tirar nem pôr nada na mochila. A bala é a que o pente já tem; vazio, a primeira que
  * a arma aceita (sem lista, a primeira munição da mochila). 0 = sem o campo, como o último tiro deixa.
  */
-export function mochilaComPenteAjustado(mochila: readonly CarriedItem[], armaVagaId: string, n: number, acervo: Pick<AcervoDaMochila, 'item'>): CarriedItem[] | Recusa {
+export function mochilaComPenteAjustado(mochila: readonly CarriedItem[], armaVagaId: string, n: number, acervo: AcervoDaMochila): CarriedItem[] | Recusa {
   const arma = mochila.find((item) => item.id === armaVagaId)
   if (arma === undefined) return { recusa: SAIU_DA_MOCHILA }
   const pente = penteDaArma(arma, acervo)
@@ -231,8 +231,13 @@ export function mochilaComPenteAjustado(mochila: readonly CarriedItem[], armaVag
   const balaId = arma.pente?.balaId ?? pente.aceita[0] ?? balasParaOPente(mochila, armaVagaId, acervo)[0]?.itemId
   if (balaId === undefined) return { recusa: `Diga no Acervo que bala ${arma.nome} aceita: sem ela, o pente não sabe o que leva.` }
   // Rodada 3: a regra da bala segue no pente (a que ele já tinha; vazio, a da vaga da bala), para quem joga sem o Acervo.
+  // Linha 20 (b) do laboratório (05/12): sem nenhuma das duas (o pente à mão sem a pilha da bala, ou o pente antigo sem
+  // a cópia), a do Acervo de agora; antes o jogador e o Worker atiravam "0 sem bala" no "Dano da Bala" e no Atacar.
   const daMochila = mochila.find((item) => item.itemId === balaId)
-  const copia: BalaNoPente = arma.pente?.balaId === balaId ? { regra: arma.pente.regra, nome: arma.pente.nome } : { regra: daMochila?.regra, nome: daMochila?.nome }
+  const jaNoPente = arma.pente?.balaId === balaId ? arma.pente : undefined
+  const regraConhecida = jaNoPente?.regra ?? daMochila?.regra
+  const doAcervo = regraConhecida === undefined ? acervo.paraDar(balaId) : undefined
+  const copia: BalaNoPente = { regra: regraConhecida ?? doAcervo?.regra, nome: jaNoPente?.nome ?? daMochila?.nome ?? doAcervo?.nome }
   const ajustado: PenteDaVaga = { balaId, n, ...(copia.regra === undefined ? {} : { regra: copia.regra }), ...(copia.nome === undefined ? {} : { nome: copia.nome }) }
   return mochila.map((item) => (item === arma ? { ...item, pente: ajustado } : item))
 }

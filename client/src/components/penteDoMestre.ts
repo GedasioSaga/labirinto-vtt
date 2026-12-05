@@ -76,7 +76,7 @@ export function marcarArmaPadraoPeloMestre(mochila: MochilaQueGrava, acervo: Pic
  * nada na mochila (`mochilaComPenteAjustado`), com o aviso e o Desfazer. O mesmo número: nada a gravar.
  * Devolve o motivo de não ter ajustado, ou `null`.
  */
-export function ajustarPentePeloMestre(mochila: MochilaQueGrava, acervo: Pick<AcervoDaMochila, 'item'>, armaVagaId: string, n: number): string | null {
+export function ajustarPentePeloMestre(mochila: MochilaQueGrava, acervo: AcervoDaMochila, armaVagaId: string, n: number): string | null {
   const antes = mochila.mochilaDeAgora()
   const arma = antes.find((vaga) => vaga.id === armaVagaId)
   if (arma === undefined) return SAIU_DA_MOCHILA
