@@ -107,6 +107,7 @@ import {
   parseChatMessage,
   parseClueMessage,
   parseColecoesMessage,
+  parseCondicoesCriadasMessage,
   parseDestinationsMessage,
   parseDiceRolled,
   parseElsewhere,
@@ -293,7 +294,7 @@ import {
   type MiraNaMesaNoFio,
 } from '../net/protocoloDaBatalha'
 import type { EfeitoParaJogador, EstadoParaJogador } from '../lib/batalha/vistaDoJogador'
-import { receberCondicoesDoMestre } from '../lib/condicoes/recebidasDoMestre'
+import { receberCondicoesDoMestre, receberCriadasDasFichas } from '../lib/condicoes/recebidasDoMestre'
 import {
   parseBatalhaDBTAliados,
   parseBatalhaDBTEfeitos,
@@ -5174,6 +5175,8 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         forgetTrade()
         // FICHA DE PERSONAGEM: o pedido que estava no ar não terá resposta; a tela continua com o rascunho.
         perderEnvioDePersonagem()
+        // LINHA 6 DO LABORATÓRIO: o host conta as criadas que mandou POR CONEXÃO e só manda a lista que tem alguma.
+        receberCriadasDasFichas([])
         // AJUSTE RÁPIDO: idem, e a ficha otimista volta ao que a mesa tem.
         perderAjustes()
         // LIVRO DE REGRAS: idem — as partes que faltavam morreram com a conexão.
@@ -5508,6 +5511,14 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         // Vale também aguardando, como o caderno: a coleção é do jogador, não da cena.
         const msg = parseColecoesMessage(data)
         if (msg !== null) setState({ colecoes: msg.colecoes })
+        return
+      }
+      case 'condicoes.criadas': {
+        // LINHA 6 DO LABORATÓRIO (a (g) da LC-3c fora da batalha): as criadas que as fichas dele nomeiam, com ou sem
+        // batalha; a mochila diz o que a criada faz. Vale também aguardando: é das fichas dele, não da cena.
+        if (isTable) return
+        const msg = parseCondicoesCriadasMessage(data)
+        if (msg !== null) receberCriadasDasFichas(msg.condicoes)
         return
       }
       // FICHA DE PERSONAGEM: valem também aguardando — a ficha é do jogador, não da cena.

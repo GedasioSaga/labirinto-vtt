@@ -4,11 +4,9 @@ import { acoesDosSelos, comandadaPeloMestre, porcentoDoDeslocamento, provocacaoD
 import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe, type SaidaPagando } from './condicoesNaVez'
 import { PILHAS_MAX, PILHAS_MIN, type TipoDaCondicao } from '../condicoes/modelo'
 import { montarCondicao } from '../condicoes/montadaDaAntiga'
-import { condicaoDoCatalogoPeloNome } from '../condicoes/catalogo'
+import { idsDasCriadasNasFichas } from '../condicoes/criadasNasFichas'
 import { condicaoParaOJogador } from '../condicoes/paraOJogador'
 import { traduzirCondicao } from '../condicoes/traducao'
-import { nomesNaFicha } from '../condicoes/usos'
-import { efeitosAoAcertar } from './aoAcertarDoItem'
 import type { CondicaoPropria } from '../../types/map'
 import { etiquetasDaFicha } from './etiquetas'
 import { ehImagemDaMesa, ehRefDeMidia } from '../midia'
@@ -631,34 +629,11 @@ function criadaDoSelo(selo: SeloDaBatalha, criadas: readonly CondicaoPropria[] |
  */
 function criadasDoRecorte(cartas: readonly CartaParaJogador[], ctx: ContextoDoJogador): CondicaoPropria[] {
   const marcadas = new Set(cartas.flatMap((carta) => (carta.selos ?? []).map((selo) => selo.criada)))
-  const nomeadas = idsDasCriadasNasMinhasFichas(ctx)
+  // LC-3c (g): a régua única (`idsDasCriadasNasFichas`, a mesma da mensagem `condicoes.criadas` fora da batalha), só com
+  // `meusPersonagens`: a ficha do aliado e a do NPC não entram (o que ela nomeia é dela, não dele).
+  const minhasFichas = ctx.personagens.filter((personagem) => ctx.meusPersonagens.has(personagem.id))
+  const nomeadas = idsDasCriadasNasFichas(minhasFichas, ctx.condicoesCriadas ?? [])
   return (ctx.condicoesCriadas ?? []).filter((criada) => marcadas.has(criada.id) || nomeadas.has(criada.id)).map(condicaoParaOJogador)
-}
-
-/**
- * LC-3c (g): os ids das criadas que as fichas dele nomeiam, pelo percurso único dos nomes (`nomesNaFicha`: os cartões, a
- * mochila e o gatilho das postas) mais a bala que está só no pente (a cópia da regra, rodada 3: a vaga da munição já saiu
- * da mochila). Só `meusPersonagens`: a ficha do aliado e a do NPC não entram (o que ela nomeia é dela, não dele). O nome
- * vale como na batalha (`condicaoDoCatalogoPeloNome`): o de uma de fábrica fica com a de fábrica.
- */
-function idsDasCriadasNasMinhasFichas(ctx: ContextoDoJogador): Set<string> {
-  const ids = new Set<string>()
-  const criadas = ctx.condicoesCriadas ?? []
-  if (criadas.length === 0) return ids
-  const nomes = new Set<string>()
-  for (const personagem of ctx.personagens) {
-    if (!ctx.meusPersonagens.has(personagem.id)) continue
-    nomesNaFicha(personagem, (achado) => {
-      nomes.add(achado.nome)
-      return null
-    })
-    for (const vaga of personagem.mochila ?? []) for (const condicao of efeitosAoAcertar(vaga.pente?.regra).condicoes) nomes.add(condicao.nome)
-  }
-  for (const nome of nomes) {
-    const achada = condicaoDoCatalogoPeloNome(nome, criadas)
-    if (achada?.criada === true) ids.add(achada.id)
-  }
-  return ids
 }
 
 /**

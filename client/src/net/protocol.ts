@@ -1,5 +1,7 @@
-import type { CarriedItem, HazardKind, MapData, MarcaRumo, PinCard, RegionPoint } from '../types/map'
+import type { CarriedItem, CondicaoPropria, HazardKind, MapData, MarcaRumo, PinCard, RegionPoint } from '../types/map'
 import { cleanItemName } from '../lib/items'
+import { lerCatalogoDeCondicoes } from '../lib/condicoesProprias'
+import { condicaoParaOJogador } from '../lib/condicoes/paraOJogador'
 import { isCoinAmount, TRADE_FROM_MAX_LENGTH, TRADE_ITEMS_MAX } from '../lib/troca'
 import type { PlayerHazard } from '../lib/hazards'
 import type { CaminhosDaBatalha } from '../lib/batalha/caminhoAndado'
@@ -2230,6 +2232,20 @@ export interface ColecoesMessage {
 }
 
 /**
+ * LINHA 6 DA FILA DO LABORATÓRIO (a (g) da LC-3c fora da batalha, bloco 19):
+ * as condições criadas pelo mestre que as fichas DELE nomeiam (o pente, a
+ * mochila, os cartões; `lib/condicoes/criadasNasFichas.ts`), no recorte do
+ * jogador: sem o "Confira" e sem a origem. A da ficha de outro jogador e a do
+ * NPC não vão. Mandada na entrada (se houver), quando a lista do mestre muda e
+ * quando a ficha dele muda; substitui a lista inteira. A mochila lê daqui o que
+ * a criada faz ("perde 7 de vida"), não "o mestre narra".
+ */
+export interface CondicoesCriadasMessage {
+  type: 'condicoes.criadas'
+  condicoes: CondicaoPropria[]
+}
+
+/**
  * Um colega (ou o mestre por ele) passou o mapa: o trecho que `from` explorou
  * já está na memória de quem recebe e vem no snapshot seguinte. Só o nome de
  * quem passou — nem cena, nem posição.
@@ -2447,6 +2463,7 @@ export type HostMessage =
   | SecretCheckMessage
   | SecretCheckClosedMessage
   | ColecoesMessage
+  | CondicoesCriadasMessage
   | MapShareHostMessage
   | TokenActionHostMessage
   | MyNotesHostMessage
@@ -3348,6 +3365,16 @@ export function parseColecoesMessage(value: unknown): ColecoesMessage | null {
     parsed.push(colecao)
   }
   return { type: 'colecoes', colecoes: parsed }
+}
+
+/**
+ * Valida `condicoes.criadas` que o jogador recebe: tolerante como a lista da
+ * batalha (a criada torta sai calada, o teto é o do catálogo) e de novo no
+ * recorte do jogador (`condicaoParaOJogador`), nunca do fio. Sem lista, recusa.
+ */
+export function parseCondicoesCriadasMessage(value: unknown): CondicoesCriadasMessage | null {
+  if (!isRecord(value) || value.type !== 'condicoes.criadas' || !Array.isArray(value.condicoes)) return null
+  return { type: 'condicoes.criadas', condicoes: lerCatalogoDeCondicoes(value.condicoes).map(condicaoParaOJogador) }
 }
 
 /** PASSAR O MAPA: valida `map.shared`, `map.share.result` e `map.given` que o jogador recebe. Campo a mais sai. */

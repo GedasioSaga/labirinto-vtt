@@ -38,7 +38,7 @@ import { AbrirAMesaDaBatalha, MenuDaVezSobPedido, TelaDaBatalhaNoApp, useLugarDa
 import { useTelaDaMesa } from './batalhaJanela/telaDaMesa'
 import { iniciarMesaDaBatalha } from './batalhaJanela/controleDaJanela'
 import { mesaDaAventura } from './stores/mesaDaAventura'
-import { mundoComAsCondicoesCriadas, seguirAPastaDasCondicoes } from './stores/condicoesPropriasStore'
+import { mundoComAsCondicoesCriadas, seguirAPastaDasCondicoes, useCondicoesPropriasStore } from './stores/condicoesPropriasStore'
 import { ligarOConjuntoDeEtiquetas, seguirAPastaDasEtiquetas } from './stores/etiquetasCriadasStore'
 import { seguirAPastaDasTentativas } from './lib/fechaduras/tentativasNoDisco'
 import { gravarTentativasAgora } from './stores/tentativasNasFechadurasStore'
@@ -1371,6 +1371,15 @@ function App() {
     () =>
       useRpgStore.subscribe((state, previous) => {
         if (state.biblioteca !== previous.biblioteca) notificarPontes((ponte) => ponte.notifyMapChanged())
+      }),
+    [],
+  )
+  // LINHA 6 DO LABORATÓRIO: o mestre criou, editou ou apagou uma condição criada: quem tem ficha que a nomeia recebe a
+  // lista nova (`condicoes.criadas`) e a pastilha dela, sem esperar outra edição.
+  useEffect(
+    () =>
+      useCondicoesPropriasStore.subscribe((state, previous) => {
+        if (state.catalogo !== previous.catalogo) notificarPontes((ponte) => ponte.notifyMapChanged())
       }),
     [],
   )

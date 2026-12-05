@@ -320,6 +320,7 @@ import { barrasParaJogador, type BarrasParaJogador } from '../lib/vidaDaFicha'
 import { danoDoAjusteNaVida } from '../lib/batalha/danoPelaFicha'
 import { formasVisiveisDoMapa, retratoNoToken, type FormasVisiveis } from '../lib/mudarFicha'
 import { pastilhasDasFichasDoMapa, type PastilhasDasFichas } from '../lib/condicoes/pastilhas'
+import { criadasNasFichas } from '../lib/condicoes/criadasNasFichas'
 import { lerAura } from '../lib/auras'
 import { mochilaComAVagaAcesa } from '../lib/luzDoItem'
 import type { ContaNaSala } from '../lib/contasDosJogadores'
@@ -2522,6 +2523,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // mil caracteres) não viaja a cada recorte. Ausente = nada enviado.
   // LOBBY: `personagens` é também a BASE da edição do jogador, e `marca` a rev da nuvem de quando eles saíram.
   const personagensEnviados = new Map<string, { sistema: SistemaDeRpg | null; personagens: readonly Personagem[]; tokens: string; marca: MarcaDaBase }>()
+  // LINHA 6 DA FILA DO LABORATÓRIO (`condicoes.criadas`), por clientId: as fichas e a lista do mestre de quando a
+  // conta saiu (as mesmas referências pulam a conta) e o texto do que saiu. Ausente = nada enviado (vale o vazio).
+  const criadasEnviadas = new Map<string, { personagens: readonly Personagem[]; criadas: readonly CondicaoPropria[] | undefined; texto: string }>()
   // CABINE DE TRANSPORTE — por playerId: o último "Chamar a cabine". Só o kick apaga.
   const lastCabineCallAt = porJogador.registrar('jogador', new Map<string, number>())
   // Por playerId: ajuste do mestre sobre `options.visionRadius`; só o kick apaga.
@@ -4946,6 +4950,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     // FICHA DE PERSONAGEM: a conexão nova não tem nada; numa aventura, o sistema e os personagens dele saem inteiros.
     personagensEnviados.delete(clientId)
     outbound.push(...personagensUpdate(clientId, playerId, world))
+    // LINHA 6: as criadas que as fichas dele nomeiam, se houver (o `welcome` zera a lista dele).
+    criadasEnviadas.delete(clientId)
+    outbound.push(...criadasUpdate(clientId, playerId, world))
     // BATALHA F1: a conexão nova não tem faixa. Numa cena em batalha, os aliados e
     // o recorte da ordem saem já, depois do mapa (as cartas são fichas dele).
     outbound.push(...batalhaNoHost.entrou(conexaoNaBatalha(clientId, playerId, world), world.rpg))
@@ -7713,7 +7720,29 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     for (const clientId of personagensEnviados.keys()) {
       if (!byClient.has(clientId)) personagensEnviados.delete(clientId)
     }
-    return [...byClient].flatMap(([clientId, playerId]) => personagensUpdate(clientId, playerId, world))
+    for (const clientId of criadasEnviadas.keys()) {
+      if (!byClient.has(clientId)) criadasEnviadas.delete(clientId)
+    }
+    return [...byClient].flatMap(([clientId, playerId]) => [...personagensUpdate(clientId, playerId, world), ...criadasUpdate(clientId, playerId, world)])
+  }
+
+  /**
+   * LINHA 6 DA FILA DO LABORATÓRIO (a (g) da LC-3c fora da batalha): as criadas que as fichas DELE nomeiam
+   * (`criadasNasFichas`, a régua do recorte da batalha), só as fichas que são dele de verdade (`personagensDoJogador`:
+   * sem a emprestada, sem o NPC do mestre), no recorte do jogador. Sai só quando muda (a entrada, a lista do mestre, a
+   * ficha dele); o mapa solto (sem `rpg`) manda o vazio a quem tinha alguma.
+   */
+  const criadasUpdate = (clientId: string, playerId: string, world: HostWorld): Outbound[] => {
+    const enviada = criadasEnviadas.get(clientId)
+    const rpg = world.rpg
+    const personagens = rpg === undefined ? [] : personagensDoJogador(playerId, world, rpg).personagens
+    const criadas = rpg?.condicoesCriadas
+    if (enviada !== undefined && enviada.criadas === criadas && mesmasReferencias(enviada.personagens, personagens)) return []
+    const condicoes = criadas === undefined ? [] : criadasNasFichas(personagens, criadas)
+    const texto = JSON.stringify(condicoes)
+    const antes = enviada === undefined ? '[]' : enviada.texto
+    criadasEnviadas.set(clientId, { personagens, criadas, texto })
+    return texto === antes ? [] : [{ clientId, msg: { type: 'condicoes.criadas', condicoes } }]
   }
 
   /** Mais um pedido de ficha do jogador na janela; `false` = passou do teto (`PERSONAGEM_PEDIDOS_POR_JANELA`). */
@@ -7753,7 +7782,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const personagemAceito = (clientId: string, playerId: string, reqId: string, world: HostWorld, rpg: RpgDoMundo, aplicado: AppliedPersonagem): HostResult => {
     const depois = mundoComPersonagem(world, rpg, aplicado.personagem, aplicado.ligarTokenId)
     const criado = aplicado.ligarTokenId === undefined ? undefined : aplicado.personagem.id
-    return { outbound: [...personagensUpdate(clientId, playerId, depois), resultadoDePersonagem(clientId, reqId, true, criado)], applyPersonagem: aplicado }
+    return { outbound: [...personagensUpdate(clientId, playerId, depois), ...criadasUpdate(clientId, playerId, depois), resultadoDePersonagem(clientId, reqId, true, criado)], applyPersonagem: aplicado }
   }
 
   /** Mais um pedido do livro na janela; `false` = passou do teto (`LIVRO_PEDIDOS_POR_JANELA`). */
