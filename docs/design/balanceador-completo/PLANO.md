@@ -1192,6 +1192,33 @@ tipos mínimos do Node dela, `e2e/node-minimo.d.ts`). Nenhuma regra mudou; nenhu
     01/12 e hoje (empacotar o motor em commits do meio, do jeito acima, e comparar intercalado) e cortar nela, sem mudar
     os hashes, até a meta da B7d passar de novo; o "B7 (3)" de `cemLutas.desempenho.test.ts` (a razão do mapa) segue
     como portão (0,90x aqui).
+    **FEITO no bloco 18 (05/12, trilha Balanceador, linha 13c, dono `otimizador-performance`, `c93a1e5e2`; decisão 49 do
+    laboratório).** Medido como pedido: o motor empacotado por commit (a ferramenta `medida-intercalada/`: `build.mjs`
+    empacota com o esbuild fora do repo, não é build do app; `run.mjs` intercala luta a luta, a ordem girando, 3 de
+    aquecimento; `alta.ps1` põe prioridade alta e amostra a CPU da máquina), as personas 6x6 na Simples, sementes 1 a N.
+    (1) **Não há piora de código entre 01/12 e hoje.** 100 lutas, o motor de 01/12 (`e2a3ab56a`, o que mediu 21,8 s em
+    01/12) contra o HEAD `703118ac1` com `contornar: false` (as mesmas lutas: hash `4241c03f96e07d40` sem o mapa e
+    `248e05886a633234` com, iguais nos dois), duas rodadas: 35,4 s / 30,9 s contra 34,6 s / 30,5 s (sem / com o mapa; CPU
+    da máquina 41%) e 26,7 s / 23,5 s contra 26,1 s / 23,2 s (31%): **o HEAD é 0,98x sem o mapa e 0,99x com**. Com 30
+    lutas, mais duas rodadas: 1,01x e 0,98x. (2) **A piora existiu e já está cortada:** o commit antes dos cortes do bloco
+    17 (`745fa5e97`) media 1,07x e 1,10x o de 01/12 (30 lutas, duas rodadas). A bissecção por quartos dos ~127 commits do
+    motor no meio (`84af6b47f`, `4a621d3c9`, `50097ba47` e, dentro do 1º quarto, `e83e53d18`, `3dc76b41c`, `5f61e0c35`)
+    deu a piora espalhada (as mecânicas novas, 1% a 5% cada, dentro do ruído de ±8% entre rodadas), sem um commit que
+    se corte sozinho; os 3 cortes do bloco 17 (`cd0c8cfe6`, 0,91x) a devolveram. (3) **Os 22 s medem a máquina, não o
+    código:** o mesmo bundle de 01/12 deu hoje 26,7 s, 33,8 s, 35,4 s, 37,0 s, 40,8 s e 43,7 s por 100 lutas, conforme a
+    carga (CPU da máquina de 15% a 60%) e o núcleo (preso nos núcleos P, 42,4 s; nos E, 52,0 s; na mesma hora). (4) **A
+    meta na forma que mede o código (decisão 49):** o HEAD até 1,0x o motor de 01/12 (`e2a3ab56a`) medido intercalado, 100
+    lutas, prioridade alta. A meta da B7d era "não piorar o medido hoje" (01/12); os 22 s eram esse medido naquela hora.
+    Passa: 0,98x e 0,99x. O "B7 (3)" (a razão do mapa) segue portão: 0,89x (23,2 / 26,1). O padrão do balanceador com o
+    "Dá a volta" do bloco 18 (outras lutas com o mapa, hash `a2e4c8917c5f1377`) custa 10,5 ms por rodada contra 9,9 sem a
+    opção (+4%, a busca em largura): fica, é a mecânica pedida. (5) **Corte novo: nenhum.** O perfil do HEAD
+    (`node --cpu-prof`, 12 lutas) segue plano: por arquivo, `lib/treino/robo.ts` 14% do tempo próprio,
+    `stores/batalha/golpe.ts` 8,5%, `stores/batalha/nucleo.ts` 7%, `lib/batalha/golpe.ts` 5,9%; por função, nenhuma passa
+    de 4,2% (`agirComACarta`). O que daria no robô (guardar `lutadoresDePe` e `caidosDoLado` por vista, 3% a 4%) fica
+    abaixo do ganho de 20% que paga a complexidade e não é piora. Nenhum arquivo de código mudou; o guarda
+    `lutaAutomatica.igual.test.ts` verde ("5 passed"). **Para medir de novo:** `node
+    docs/design/balanceador-completo/medida-intercalada/build.mjs e2a3ab56a HEAD` e `alta.ps1 <saída.txt> 100 2 e2a3ab56a
+    <HEAD curto>`, com `EXTRA` apontando um JSON `{ "<HEAD curto>": { "contornar": false } }` (as mesmas lutas).
   - Visto na jornada, fora desta trilha (sem dono aqui; registrado para não se perder): ao abrir o app, a página lança
     "TypeError: Cannot read properties of undefined (reading 'unregisterListener')" em `src/sonsJanela/controleDaJanela.ts:228`
     e `:272` (no `parar`), sem derrubar a tela.
