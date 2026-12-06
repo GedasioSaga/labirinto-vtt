@@ -772,13 +772,20 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       if (peca.marca) forma.marca = marcaDaPeca(peca.marcaComo === undefined ? PECA_DE_PARTIDA.marca : { ...PECA_DE_PARTIDA.marca, ...peca.marcaComo })
       // §1 linha 6: a condição que vem quando a forma acaba (`fadigaCond`; ausente = a Fadiga). Os números próprios valem com ela.
       const nomeDaFadiga = peca.fadigaCond ?? NOME_DA_FADIGA
-      if (peca.fadiga && peca.fadigaMods.length > 0) forma.fadiga = seloDeAtributos(nomeDaFadiga, peca.fadigaTurnos, peca.fadigaMods)
+      // Transformações (M1, D1): a Fadiga que tira X% de todos os atributos; o motor faz a conta com a ficha ao acabar.
+      if (peca.fadiga && peca.fadigaPorcento !== undefined) {
+        forma.fadiga = { nome: nomeDaFadiga, turnos: peca.fadigaTurnos, natureza: 'debuff' }
+        forma.fadigaPorcento = peca.fadigaPorcento
+        if (peca.fadigaMaximos === true) forma.fadigaMaximos = true
+      } else if (peca.fadiga && peca.fadigaMods.length > 0) forma.fadiga = seloDeAtributos(nomeDaFadiga, peca.fadigaTurnos, peca.fadigaMods)
       else if (peca.fadiga) forma.fadiga = { nome: nomeDaFadiga, turnos: peca.fadigaTurnos, natureza: 'debuff' }
       // L10b (FRM): as partes novas vão como gravadas (o motor as lê em stores/batalha/formas.ts).
       if (peca.aoLigar !== undefined) forma.aoLigar = peca.aoLigar
       if (peca.escudo !== undefined) forma.escudo = peca.escudo
       if (peca.acabaQuando !== undefined) forma.acabaQuando = peca.acabaQuando
       if (peca.aoAcabar !== undefined) forma.aoAcabar = peca.aoAcabar
+      // M1 (D12): o Desfazer fica bloqueado até o fim da batalha.
+      if (peca.travada === true) forma.travada = true
       linha.forma = forma
       if (peca.dura > 0) linha.duraVezesDoDono = peca.dura
       if (mecanica.limite.overload === true && peca.naoErra) linha.golpesSaoOverload = true

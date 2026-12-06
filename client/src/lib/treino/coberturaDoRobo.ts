@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
@@ -562,7 +562,25 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
   escudo: pelaOpcao('formas'),
   acabaQuando: pelaOpcao('formas'),
   aoAcabar: NO_MAPA,
-} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar'>, Cobertura>
+  /**
+   * Transformações (M1, D1; docs/design/transformacoes/PLANO.md): a Fadiga que tira X% de todos os atributos. O robô liga a
+   * forma pela opção `formas` e o motor põe a Fadiga quando ela acaba (`desligarAForma`). O caso: roboDasTransformacoes.test.ts (a).
+   */
+  fadigaPorcento: pelaOpcao('formas'),
+  /** M1 (D1): o máximo de HP e SP junto. O motor ainda não o aplica (pendência do PLANO, dono M2); a leitura já o guarda na 15. */
+  fadigaMaximos: pelaOpcao('formas'),
+  /** M1 (D12): o Desfazer recusado; o robô Esperto não desfaz a forma travada pelo custo (`formaQueTiraOSpDoGolpe`). O caso: (b). */
+  travada: pelaOpcao('formas'),
+} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada'>, Cobertura>
+
+/**
+ * Transformações (M1, D2): como o atributo da forma muda. A soma é a de sempre; o multiplica vai no cartão (`Modificador.vezes`)
+ * e a ficha o conta em `atributoComposto`, então o robô o vê ao ligar a forma pela opção `formas`. O caso: transformacao.m1.test.ts (D2).
+ */
+export const COBERTURA_DO_MOD_DA_FORMA = {
+  soma: SEMPRE,
+  multiplica: pelaOpcao('formas'),
+} satisfies Record<'soma' | NonNullable<ModDaForma['modo']>, Cobertura>
 
 /**
  * B10b do balanceador (o que o laboratório mandou, "Ficou da L9" do plano do laboratório): as leituras da ficha que a
@@ -1281,6 +1299,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   tabelaForaDoGolpe: COBERTURA_DA_TABELA_FORA_DO_GOLPE,
   perguntaDeEscolha: COBERTURA_DA_PERGUNTA_DE_ESCOLHA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
+  modDaForma: COBERTURA_DO_MOD_DA_FORMA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,

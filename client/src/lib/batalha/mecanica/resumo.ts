@@ -851,7 +851,8 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
   const partes = [
     peca.dura === 0 ? 'fica até desligar' : `dura ${turnosNaFrase(peca.dura)}`,
     peca.acoes === 0 ? '' : `ataca ${peca.acoes + 1} vezes em cada vez`,
-    peca.mods.map((mod) => `${comSinal(mod.valor)} de ${nomeDoAtributoNaFrase(mod.atributo, ficha)}`).join(', '),
+    // M1 (D2): o "multiplica" diz "x1,2 de Agilidade".
+    peca.mods.map((mod) => `${mod.modo === 'multiplica' ? `x${(mod.valor / 100).toLocaleString('pt-BR')}` : comSinal(mod.valor)} de ${nomeDoAtributoNaFrase(mod.atributo, ficha)}`).join(', '),
     peca.danoRecebido === 0 ? '' : `leva ${Math.abs(peca.danoRecebido)}% ${peca.danoRecebido < 0 ? 'menos' : 'mais'} de dano`,
     peca.deslocamento === 0 ? '' : `anda ${comSinal(peca.deslocamento)} casas${peca.deslocamentoMax > 0 ? ` (no máximo ${peca.deslocamentoMax})` : ''}`,
     mecanica.limite.overload === true && peca.naoErra ? 'os golpes também não erram' : '',
@@ -860,9 +861,19 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     peca.escudo === undefined ? '' : `Escudo da forma ${peca.escudo}`,
     peca.aoLigar === undefined ? '' : `ao ligar, ${fraseDoEfeitoDaForma(peca.aoLigar)}`,
     peca.acabaQuando === undefined ? '' : `acaba quando ${fraseDoFimDaForma(peca.acabaQuando)}`,
+    // M1 (D12).
+    peca.travada === true ? 'não desliga antes do fim da batalha' : '',
   ].filter((parte) => parte !== '')
   const aoAcabar = peca.aoAcabar === undefined ? '' : ` Ao acabar, ${fraseDoEfeitoDaForma(peca.aoAcabar)}.`
-  return `${abre}${primeiraMaiuscula(partes.join('; '))}.${aoAcabar}${fadigaDaFormaNaFrase(forma?.fadiga, ficha)}`
+  // M1 (D1): a Fadiga em % é contada com a ficha ao acabar: a frase diz a regra, sem os números.
+  const fadiga = forma?.fadiga !== undefined && forma.fadigaPorcento !== undefined ? fadigaEmPorcentoNaFrase(forma.fadiga, forma.fadigaPorcento, forma.fadigaMaximos === true) : fadigaDaFormaNaFrase(forma?.fadiga, ficha)
+  return `${abre}${primeiraMaiuscula(partes.join('; '))}.${aoAcabar}${fadiga}`
+}
+
+/** M1 (D1): " Quando acaba: Fadiga por 2 turnos, perde 50% de todos os atributos." */
+function fadigaEmPorcentoNaFrase(fadiga: SeloDoGolpe, porcento: number, maximos: boolean): string {
+  const turnos = fadiga.turnos === null ? '' : ` por ${turnosNaFrase(fadiga.turnos)}`
+  return ` Quando acaba: ${fadiga.nome}${turnos}, perde ${porcento}% de todos os atributos${maximos ? ' e do máximo de HP e SP' : ''}.`
 }
 
 const QUEM_NA_FRASE_DA_FORMA: Readonly<Record<EfeitoDaForma['quem'], string>> = { inimigos: 'nos inimigos', aliados: 'nos aliados', todos: 'em todos' }

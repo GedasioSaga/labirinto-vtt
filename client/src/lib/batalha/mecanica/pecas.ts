@@ -351,7 +351,20 @@ export interface PecaRaca {
 export interface ModDaForma {
   atributo: string
   valor: number
+  /**
+   * Transformações (M1, D2, mecânica 15): `multiplica` = o `valor` é % do atributo (120 = x1,2; de 101 a 300), feito
+   * depois das somas. Só nos atributos da forma (a Fadiga só soma). Ausente = soma, como antes.
+   */
+  modo?: 'multiplica'
 }
+
+/** Transformações (M1, D2): o "multiplica" da forma vai de 101% a 300% (x1,01 a x3). */
+export const MULTIPLICA_DA_FORMA_MIN = 101
+export const MULTIPLICA_DA_FORMA_MAX = 300
+/** Transformações (M1, D1): a Fadiga que tira X% de todos os atributos, de 10% a 90% (o editor nasce com 50). */
+export const FADIGA_PORCENTO_MIN = 10
+export const FADIGA_PORCENTO_MAX = 90
+export const FADIGA_PORCENTO_PADRAO = 50
 
 /** L10b (FRM): quem a área da forma pega em volta de quem a liga (quem liga nunca entra). */
 export type QuemNaAreaDaForma = 'inimigos' | 'aliados' | 'todos'
@@ -429,6 +442,16 @@ export interface PecaTransformacao {
   acabaQuando?: FimDaForma
   /** L10b: ao acabar (pelo "Dura", pelo Desfazer ou pelo "acaba quando"), a área em volta do dono. A Fadiga segue nos campos dela. */
   aoAcabar?: EfeitoDaForma
+  /**
+   * Transformações (M1, D1, mecânica 15): a Fadiga tira X% de TODOS os atributos do sistema (de 10 a 90), pelos turnos
+   * dela, no lugar dos `fadigaMods`. A conta usa a ficha sem os bônus da forma, para baixo. HP e SP atuais não mudam.
+   * Só com `fadiga`. Ausente = os `fadigaMods` (a Fadiga de antes, -10 de Agilidade).
+   */
+  fadigaPorcento?: number
+  /** M1 (D1): com o `fadigaPorcento`, também o máximo de HP e SP cai X% (o atual acima do novo máximo é cortado e não volta). */
+  fadigaMaximos?: true
+  /** M1 (D12): "Não deixa desligar antes do fim da batalha": só o Desfazer fica bloqueado (o "Dura", o "acaba quando", a descida e o Encerrar desligam). */
+  travada?: true
 }
 
 /** Uma linha do "Muda atributo". */
@@ -851,7 +874,8 @@ export function pecasDo<F extends FamiliaDaPeca>(pecas: readonly PecaDaMecanica[
  */
 export function modificadoresDaPecaDaForma(mecanica: { readonly pecas?: readonly PecaDaMecanica[] }): Modificador[] | null {
   const forma = pecasDo(mecanica.pecas, 'transformacao').at(-1)
-  return forma === undefined ? null : forma.mods.map((mod) => ({ atributo: atributoNoMotor(mod.atributo), delta: mod.valor }))
+  // M1 (D2): o "multiplica" vai como `vezes` com delta 0 (o app de antes e o site leem 0: a forma fica sem o bônus, nada quebra).
+  return forma === undefined ? null : forma.mods.map((mod) => (mod.modo === 'multiplica' ? { atributo: atributoNoMotor(mod.atributo), delta: 0, vezes: mod.valor } : { atributo: atributoNoMotor(mod.atributo), delta: mod.valor }))
 }
 
 // ─── A leitura ──────────────────────────────────────────────────────────────
@@ -1254,11 +1278,16 @@ function lerRaca(peca: Cru, onde: string): PecaRaca {
   return lida
 }
 
-function modsDaForma(valor: unknown, minimo: number, onde: string): ModDaForma[] {
+function modsDaForma(valor: unknown, minimo: number, onde: string, comMultiplica = false): ModDaForma[] {
   const mods = lista(valor, minimo, MODS_DA_FORMA_MAX, onde).map((item, i): ModDaForma => {
     const ondeDele = `${onde} (atributo ${i + 1})`
     const peca = registro(item, ondeDele)
-    soChaves(peca, ['atributo', 'valor'], ondeDele)
+    soChaves(peca, comMultiplica ? ['atributo', 'valor', 'modo'] : ['atributo', 'valor'], ondeDele)
+    // M1 (D2): o "multiplica" (só nos atributos da forma), em % de 101 a 300; sem a chave, a soma de antes.
+    if (peca.modo !== undefined) {
+      umDe(peca.modo, ['multiplica'] as const, `${ondeDele} (como muda)`)
+      return { atributo: atributo(peca.atributo, ondeDele), valor: inteiro(peca.valor, MULTIPLICA_DA_FORMA_MIN, MULTIPLICA_DA_FORMA_MAX, `${ondeDele} (quantos %)`), modo: 'multiplica' }
+    }
     const valorLido = inteiro(peca.valor, -200, 200, `${ondeDele} (quanto)`)
     if (valorLido === 0) torta(`${ondeDele}: o quanto não pode ser 0`)
     return { atributo: atributo(peca.atributo, ondeDele), valor: valorLido }
@@ -1284,9 +1313,23 @@ function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
 }
 
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
   const lida = lerTransformacaoDeAntes(peca, onde, partida)
+  // Transformações (M1, mecânica 15): cada chave nova só quando gravada (a forma de antes lê e regrava igual).
+  if (peca.fadigaPorcento !== undefined) {
+    if (!lida.fadiga) torta(`${onde}: o "perde X% de todos os atributos" só vale com a Fadiga ligada`)
+    lida.fadigaPorcento = inteiro(peca.fadigaPorcento, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_MAX, `${onde} (quanto a Fadiga tira, em %)`)
+  }
+  if (peca.fadigaMaximos !== undefined) {
+    if (peca.fadigaMaximos !== true) torta(`${onde}: o "também o máximo de HP e SP" é ligado ou fica de fora`)
+    if (lida.fadigaPorcento === undefined) torta(`${onde}: o "também o máximo de HP e SP" só vale com o "perde X% de todos os atributos"`)
+    lida.fadigaMaximos = true
+  }
+  if (peca.travada !== undefined) {
+    if (peca.travada !== true) torta(`${onde}: o "não deixa desligar" é ligado ou fica de fora`)
+    lida.travada = true
+  }
   // L10b (FRM, versão 13): cada parte nova só quando gravada; a forma de antes lê igual (nenhuma chave nova).
   if (peca.aoLigar !== undefined) lida.aoLigar = efeitoDaForma(peca.aoLigar, `${onde} (ao ligar)`)
   if (peca.escudo !== undefined) lida.escudo = inteiro(peca.escudo, 1, ESCUDO_DA_FORMA_MAX, `${onde} (Escudo da forma)`)
@@ -1358,7 +1401,7 @@ function lerTransformacaoDeAntes(peca: Cru, onde: string, partida: PecaTransform
     tipo: 'transformacao',
     dura: inteiro(peca.dura ?? partida.dura, 0, 20, `${onde} (quanto dura)`),
     acoes: inteiro(peca.acoes ?? partida.acoes, 0, 3, `${onde} (ações a mais)`),
-    mods: peca.mods === undefined ? partida.mods : modsDaForma(peca.mods, 0, `${onde} (atributos)`),
+    mods: peca.mods === undefined ? partida.mods : modsDaForma(peca.mods, 0, `${onde} (atributos)`, true),
     danoRecebido: inteiro(peca.danoRecebido ?? partida.danoRecebido, -90, 200, `${onde} (dano recebido)`),
     deslocamento: inteiro(peca.deslocamento ?? partida.deslocamento, -6, 6, `${onde} (deslocamento)`),
     deslocamentoMax: inteiro(peca.deslocamentoMax ?? partida.deslocamentoMax, 0, 12, `${onde} (deslocamento máximo)`),

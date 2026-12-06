@@ -321,8 +321,9 @@ function mesmasPecas(a: readonly PecaDaCondicao[], b: readonly PecaDaCondicao[])
  * ganhar de novo, como a de fábrica. `null` = forma sem Fadiga, ou com os mesmos números da de fábrica
  * (aí não há regra própria: os turnos são só de quem põe).
  */
-export function legadoDaFadiga(forma: Pick<PecaTransformacao, 'fadiga' | 'fadigaTurnos' | 'fadigaMods'>): LegadoDaCondicao | null {
-  if (!forma.fadiga) return null
+export function legadoDaFadiga(forma: Pick<PecaTransformacao, 'fadiga' | 'fadigaTurnos' | 'fadigaMods'> & Partial<Pick<PecaTransformacao, 'fadigaPorcento'>>): LegadoDaCondicao | null {
+  // Transformações (M1, D1): a Fadiga em % de todos os atributos não vira peças (a conta é do motor, com a ficha): o editor mostra a frase.
+  if (!forma.fadiga || forma.fadigaPorcento !== undefined) return null
   const montagem = novaMontagem()
   pecasDaFadiga(montagem, forma.fadigaMods)
   const deFabrica = condicaoDaFabrica('fadiga')

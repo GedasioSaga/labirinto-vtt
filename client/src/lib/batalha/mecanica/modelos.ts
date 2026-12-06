@@ -7,7 +7,7 @@ import { formaDoAlcanceGuardada } from '../alcanceDoCartao'
 import { CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, type LeituraDaAcao, type LeituraDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
 import { leituraDaTecnica } from '../leituraDaTecnica'
 import { formulaDaMecanica } from '../mecanicasAMao'
-import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, criticoNaCondicaoDaTecnica, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
+import { CD_MAX, FORMULA_MAX, LIMITE_MAX, golpeQueVale, lerMecanica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao15, criticoNaCondicaoDaTecnica, REGRA_DE_PARTIDA, testeRolado, VERSAO_GRAVADA, type AlvoDaMecanica, alcanceAceitaOValor, areaAceitaOValor, centroDaArea, type CdDoTeste, type Custo, type FormaDoAlvo, type MecanicaV1, type Numero, type NumeroSimples, type QuemOAlvoPega, type ReacaoDaMecanica, type Teste, type UsoDaMecanica, type Efeito } from './modelo'
 import { ELEMENTOS_DE_FABRICA, PECA_DE_PARTIDA, pecasParaGuardar, type FamiliaDaPeca, type PecaDaMecanica, type PecaTransformacao } from './pecas'
 import type { FichaDaPrevia } from './resumo'
 
@@ -682,7 +682,10 @@ export function guardarMecanica(mecanica: MecanicaV1): MecanicaGuardada {
   // Laboratório (L7 MOV): os rumos novos do Mover gravam 13.
   // L10d: e a condição posta com o crítico de peça grava 13 (a 0.6.22 a lê); o que entrou depois da 0.6.22 (o bando do
   // Reviver, as partes novas da Transformação) grava 14.
-  const versionada = precisaDaVersao14(mecanica)
+  // Transformações (M1): as partes novas da forma (a Fadiga em %, o multiplica, o "não deixa desligar") gravam 15.
+  const versionada = precisaDaVersao15(mecanica)
+    ? { ...comPecas, versao: 15 }
+    : precisaDaVersao14(mecanica)
     ? { ...comPecas, versao: 14 }
     : precisaDaVersao13(mecanica) || criticoNaCondicaoDaTecnica(mecanica)
     ? { ...comPecas, versao: 13 }

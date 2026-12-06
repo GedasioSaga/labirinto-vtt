@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { NOME_DO_SELO_MAX } from '../../../../lib/batalha/combate'
 import type { Limite } from '../../../../lib/batalha/mecanica/modelo'
-import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, MODS_DA_FORMA_MAX, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
+import { CASAS_DA_FORMA_MAX, DANO_DA_FORMA_MAX, ESCUDO_DA_FORMA_MAX, FADIGA_PORCENTO_MAX, FADIGA_PORCENTO_MIN, FADIGA_PORCENTO_PADRAO, MODS_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MAX, MULTIPLICA_DA_FORMA_MIN, NOME_CURTO_MAX, NOME_DA_FADIGA, PECA_DE_PARTIDA, QUEM_NA_AREA_DA_FORMA, type EfeitoDaForma, type FimDaForma, type MarcaDaForma, type ModDaForma, type PecaTransformacao, type SaidaDaForma } from '../../../../lib/batalha/mecanica/pecas'
 import { NOMES_DOS_TIPOS_DE_DANO, TIPOS_DE_DANO } from '../../../../lib/condicoes/modelo'
 import { SoSe } from '../../blocos/SoSe'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
@@ -33,7 +33,19 @@ function limiteComUsos(limite: Limite, usos: number | null): Limite {
   return usos === null ? resto : { ...resto, usosPorBatalha: usos }
 }
 
-function ListaDeMods({ rotulo, mods, sinal, aoMudar }: { rotulo: string; mods: readonly ModDaForma[]; sinal: 1 | -1; aoMudar: (mods: ModDaForma[]) => void }) {
+/** M1 (D2): o "multiplica" novo nasce em x1,2 (a Ignição). */
+const MULTIPLICA_DE_PARTIDA = 120
+const COMO_MUDA: readonly { valor: 'soma' | 'multiplica'; rotulo: string }[] = [
+  { valor: 'soma', rotulo: 'Soma' },
+  { valor: 'multiplica', rotulo: 'Multiplica' },
+]
+
+/** M1 (D2): a linha do atributo troca entre somar e multiplicar (o número volta ao de partida de cada um). */
+function modComOModo(mod: ModDaForma, modo: 'soma' | 'multiplica', sinal: 1 | -1): ModDaForma {
+  return modo === 'multiplica' ? { atributo: mod.atributo, valor: MULTIPLICA_DE_PARTIDA, modo } : { atributo: mod.atributo, valor: sinal * MOD_DE_PARTIDA }
+}
+
+function ListaDeMods({ rotulo, mods, sinal, aoMudar, comMultiplica = false }: { rotulo: string; mods: readonly ModDaForma[]; sinal: 1 | -1; aoMudar: (mods: ModDaForma[]) => void; comMultiplica?: boolean }) {
   const livre = STATUS_DAS_PECAS.find((opcao) => !mods.some((mod) => mod.atributo === opcao.valor))
   const nomeDe = (atributo: string) => STATUS_DAS_PECAS.find((opcao) => opcao.valor === atributo)?.rotulo ?? atributo
   return (
@@ -50,7 +62,17 @@ function ListaDeMods({ rotulo, mods, sinal, aoMudar }: { rotulo: string; mods: r
                 opcoes={STATUS_DAS_PECAS.filter((opcao) => opcao.valor === mod.atributo || !mods.some((outro) => outro.atributo === opcao.valor))}
                 onChange={(atributo) => aoMudar(trocado(mods, indice, { ...mod, atributo }))}
               />
-              <Numero rotulo={`${rotulo}: quanto`} valor={mod.valor} minimo={-200} maximo={200} semZero onChange={(valor) => aoMudar(trocado(mods, indice, { ...mod, valor }))} />
+              {comMultiplica && (
+                <Escolher rotulo={`${rotulo}: como muda`} valor={mod.modo ?? 'soma'} opcoes={COMO_MUDA} onChange={(modo) => aoMudar(trocado(mods, indice, modComOModo(mod, modo, sinal)))} />
+              )}
+              {mod.modo === 'multiplica' ? (
+                <>
+                  <Numero rotulo={`${rotulo}: quantos %`} valor={mod.valor} minimo={MULTIPLICA_DA_FORMA_MIN} maximo={MULTIPLICA_DA_FORMA_MAX} onChange={(valor) => aoMudar(trocado(mods, indice, { ...mod, valor }))} />
+                  <Texto>{`% (x${(mod.valor / 100).toLocaleString('pt-BR')})`}</Texto>
+                </>
+              ) : (
+                <Numero rotulo={`${rotulo}: quanto`} valor={mod.valor} minimo={-200} maximo={200} semZero onChange={(valor) => aoMudar(trocado(mods, indice, { ...mod, valor }))} />
+              )}
               <Tirar rotulo={`Tirar ${nomeDe(mod.atributo)}`} onClick={() => aoMudar(semOItem(mods, indice))} />
             </li>
           ))}
@@ -164,7 +186,7 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
       </Frase>
       <TecnicasDaForma arredores={arredores} />
       <Campo rotulo="Muda os atributos enquanto durar (os Modificadores da aba Transformações)">
-        <ListaDeMods rotulo="Muda" mods={peca.mods} sinal={1} aoMudar={(mods) => aoMudar({ ...peca, mods })} />
+        <ListaDeMods rotulo="Muda" mods={peca.mods} sinal={1} comMultiplica aoMudar={(mods) => aoMudar({ ...peca, mods })} />
       </Campo>
       <Frase>
         <Texto>Dano recebido</Texto>
@@ -200,6 +222,10 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         )}
       </Frase>
       <AcabaQuando peca={peca} aoMudar={aoMudar} arredores={arredores} />
+      <Frase>
+        {/* M1 (D12): só o Desfazer fica bloqueado; o "Dura", o "acaba quando", a descida de Parte e o Encerrar desligam. */}
+        <Caixa rotulo="Não deixa desligar antes do fim da batalha" marcado={peca.travada === true} onChange={(marcado) => aoMudar(comTravada(peca, marcado))} />
+      </Frase>
       <Texto forte>Ao acabar</Texto>
       <AreaDaForma rotulo="Ao acabar" efeito={peca.aoAcabar} aoMudar={(aoAcabar) => aoMudar(comParte(peca, 'aoAcabar', aoAcabar))} />
       <Frase>
@@ -213,9 +239,33 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
           </>
         )}
       </Frase>
-      {peca.fadiga && <FadigaDaForma peca={peca} aoMudar={aoMudar} />}
+      {peca.fadiga && (
+        <Frase sub>
+          {/* M1 (D1): a Fadiga que tira X% de todos os atributos, no lugar das peças dela. */}
+          <Caixa rotulo="Perde uma parte de todos os atributos" marcado={peca.fadigaPorcento !== undefined} onChange={(marcado) => aoMudar(comFadigaEmPorcento(peca, marcado ? FADIGA_PORCENTO_PADRAO : undefined))} />
+          {peca.fadigaPorcento !== undefined && (
+            <>
+              <Numero rotulo="Quanto a Fadiga tira, em %" valor={peca.fadigaPorcento} minimo={FADIGA_PORCENTO_MIN} maximo={FADIGA_PORCENTO_MAX} onChange={(fadigaPorcento) => aoMudar({ ...peca, fadigaPorcento })} />
+              <Texto>% de cada atributo (HP e SP atuais não mudam)</Texto>
+            </>
+          )}
+        </Frase>
+      )}
+      {peca.fadiga && peca.fadigaPorcento === undefined && <FadigaDaForma peca={peca} aoMudar={aoMudar} />}
     </>
   )
+}
+
+/** M1 (D12): a caixa "não deixa desligar"; desligada, a chave sai (a forma de antes regrava igual). */
+function comTravada(peca: PecaTransformacao, travada: boolean): PecaTransformacao {
+  const { travada: _antes, ...sem } = peca
+  return travada ? { ...sem, travada: true } : sem
+}
+
+/** M1 (D1): a Fadiga em %; sem ela (ou sem a Fadiga), o "também o máximo" sai junto (o leitor recusa um sem o outro). */
+function comFadigaEmPorcento(peca: PecaTransformacao, porcento: number | undefined): PecaTransformacao {
+  const { fadigaPorcento: _porcento, fadigaMaximos: _maximos, ...sem } = peca
+  return porcento === undefined ? sem : { ...sem, fadigaPorcento: porcento }
 }
 
 /** L10b (FRM): o que cada opção nova põe quando a caixa liga (a área de 2 casas nos inimigos, 20 de dano, 50 de Escudo). */
@@ -367,7 +417,8 @@ function comMarca(peca: PecaTransformacao, marca: boolean): PecaTransformacao {
 
 /** A Fadiga liga e desliga; desligada, a condição escolhida sai (o leitor recusa `fadigaCond` sem a Fadiga). */
 function comFadiga(peca: PecaTransformacao, fadiga: boolean): PecaTransformacao {
-  const { fadigaCond: _fadigaCond, ...sem } = peca
+  // M1 (D1): sem a Fadiga, o "perde X%" e o "também o máximo" saem junto (o leitor os recusa sem ela).
+  const { fadigaCond: _fadigaCond, fadigaPorcento: _fadigaPorcento, fadigaMaximos: _fadigaMaximos, ...sem } = peca
   return fadiga ? { ...peca, fadiga } : { ...sem, fadiga }
 }
 

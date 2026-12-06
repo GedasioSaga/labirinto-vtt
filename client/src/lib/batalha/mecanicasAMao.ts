@@ -485,6 +485,12 @@ export interface FormaAMao {
   escudo?: number
   acabaQuando?: FimDaForma
   aoAcabar?: EfeitoDaForma
+  /** Transformações (M1, D1): com a `fadiga`, ela tira este % de todos os atributos (a conta é do motor, ao acabar). Ausente = os mods da `fadiga`. */
+  fadigaPorcento?: number
+  /** M1 (D1): e o máximo de HP e SP também. */
+  fadigaMaximos?: true
+  /** M1 (D12): o Desfazer não desliga antes do fim da batalha. */
+  travada?: true
 }
 
 /**

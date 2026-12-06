@@ -65,10 +65,13 @@ import { lerSoSe, type SoSe } from '../requisitos/soSe'
 // L10d (laboratório, "Ficou da L10b" (4)): a 13 saiu na 0.6.22 (`b69bacad8`), que recusa como "mecânica inválida" as chaves
 // que entraram depois (o "Entra no bando" do Reviver da L6g e as partes novas da Transformação da L10b). A 14 é a 13 com
 // elas, e a 0.6.22 lê a 14 como "atualize o app". Quem grava usa a 14 só com `precisaDaVersao14`.
-export const VERSAO_DA_MECANICA = 14
+// T-M1 (docs/design/transformacoes/PLANO.md): a 15 é a 14 com as partes novas da Transformação (a Fadiga em %, o multiplica,
+// o "não deixa desligar"; M2 a M4 somam as delas). A 0.6.25 lê a 14 e diz "atualize o app" na 15. Quem grava usa a 15 só com
+// `precisaDaVersao15`.
+export const VERSAO_DA_MECANICA = 15
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).
@@ -845,6 +848,14 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.respostas.some((resposta) => resposta.custo?.recurso === 'balas')))) return true
   // L10b (FRM): o "ao ligar", o Escudo da forma, o "acaba quando" e o "ao acabar" da Transformação.
   return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.aoLigar !== undefined || peca.escudo !== undefined || peca.acabaQuando !== undefined || peca.aoAcabar !== undefined))
+}
+
+/**
+ * Versão 15 (Transformações, M1 a M4): o que entrou depois da 0.6.25, que lê a 14. M1: a Fadiga que tira X% de todos os
+ * atributos (e o máximo de HP e SP), o "multiplica" do atributo da forma e o "não deixa desligar antes do fim da batalha".
+ */
+export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas'>>): boolean {
+  return (mecanica.pecas ?? []).some((peca) => peca.tipo === 'transformacao' && (peca.fadigaPorcento !== undefined || peca.fadigaMaximos !== undefined || peca.travada !== undefined || peca.mods.some((mod) => mod.modo !== undefined)))
 }
 
 /** O crítico de peça na condição que a técnica põe (a variação ou a criada nela). */
@@ -2086,6 +2097,8 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe, o 2º golpe que salta, e o preço da resposta só existem na versão 13 da mecânica, e esta é a ${versao}`)
   // L10d: a 14 com o que entrou depois da 0.6.22; a 13 gravada com elas por uma versão de teste continua lida.
   if (versao < 13 && precisaDaVersao14(mecanica)) torta(`o "Entra no bando" do Reviver, o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação e o "há metal ali?" do Mover só existem na versão 14 da mecânica, e esta é a ${versao}`)
+  // T-M1: a 15 com as partes novas da Transformação (a 0.6.25 lê a 14).
+  if (versao < 15 && precisaDaVersao15(mecanica)) torta(`a Fadiga que tira uma parte de todos os atributos, o "multiplica" do atributo e o "não deixa desligar" da Transformação só existem na versão 15 da mecânica, e esta é a ${versao}`)
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
@@ -2111,7 +2124,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : versao === 13 ? 13 : 14) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : versao === 13 ? 13 : versao === 14 ? 14 : 15) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro
