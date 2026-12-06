@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { AlvoDaMecanica, ArmadilhaDaZona, Custo, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
+import type { AlvoDaMecanica, ArmadilhaDaZona, Custo, Efeito, EvolucaoDaMecanica, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaImbuir, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
@@ -149,6 +149,14 @@ export const COBERTURA_DO_DEVOLVE = {
    * roboDaReacao.test.ts "L5f DEV (a)" (robô).
    */
   comReacao: pelaOpcao('reacoes'),
+  /**
+   * P10 (migração das habilidades): o rebate (a linha `rebate`). O motor joga na saída Contra: quem reage não toma o golpe e o
+   * que chegou + a soma volta em quem atacou (`reagirComTecnicaNaCena`, stores/batalha/golpe.ts, a regra lida pelo cartão
+   * montado de quem reage, R2); o "perto" monta `porPerto` pelo mapa (`quemRebatePor`). O robô rebate por perto com a
+   * técnica montada (B7b, `reacaoPorPerto` em lib/treino/roboDaReacao.ts, com o `mapa` também ligado). Casos:
+   * roboDaMigracao.p10p12.test.ts (P10, robô) e stores/batalhaFabrica.migracaoP10P12.test.ts (P10, motor).
+   */
+  doQueChega: pelaOpcao('reacoes'),
 } satisfies Record<Exclude<keyof PecaDevolve, 'tipo' | 'divide' | 'soma'>, Cobertura>
 
 /**
@@ -609,6 +617,27 @@ export const COBERTURA_DA_CARGA_POR_VEZ = {
 export const COBERTURA_DO_DRENO_DO_SELO = {
   drenoNoFimDaVez: MOTOR,
 } satisfies Record<keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'drenoNoFimDaVez'>, Cobertura>
+
+/**
+ * P11 (migração das habilidades): o selo da passiva que reforça o dono (a linha `contraOSeloDaPassiva`). Em todo golpe do
+ * dono, o motor soma o dano em quem tem o selo que ele pôs na opção principal (`somaContraOSelo` com os cartões do dono, em
+ * lib/batalha/golpe.ts, R2). Ninguém decide. Caso: stores/batalhaFabrica.migracaoP10P12.test.ts (P11).
+ */
+export const COBERTURA_DO_SELO_QUE_REFORCA = {
+  danoDoDonoContra: MOTOR,
+} satisfies Record<keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'danoDoDonoContra'>, Cobertura>
+
+/**
+ * P12 (migração das habilidades): a Evolução que pede o selo e a que volta (as linhas `evoluirPede` e
+ * `voltaDepoisDoOverload`). O host recusa o Evoluir sem o selo da passiva pedida (`motivoDoEvoluir`, pelo cartão, em
+ * lib/batalha/escolhaEEvolucao.ts; o robô não evolui) e, depois da evoluída (Overload) usada, a base sai livre de novo no
+ * menu que o robô lê (`motivoDaTecnica` em lib/batalha/acoes.ts, pelo cartão). Casos: stores/batalhaFabrica.migracaoP10P12.test.ts
+ * (P12, motor) e roboDaMigracao.p10p12.test.ts (P12, o menu do robô).
+ */
+export const COBERTURA_DA_EVOLUCAO_DA_PECA = {
+  pedeOSeloDe: MOTOR,
+  voltaDepoisDoOverload: MOTOR,
+} satisfies Record<keyof EvolucaoDaMecanica, Cobertura>
 
 /**
  * B10f ("Ficou da B10e" (b)): a resposta da Pergunta na hora da técnica da TABELA À MÃO (`respostasMudam`). Antes o robô a
@@ -1460,6 +1489,8 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   corpoACorpoSemRaca: COBERTURA_DO_CORPO_A_CORPO_SEM_RACA,
   cargaPorVez: COBERTURA_DA_CARGA_POR_VEZ,
   drenoDoSelo: COBERTURA_DO_DRENO_DO_SELO,
+  seloQueReforca: COBERTURA_DO_SELO_QUE_REFORCA,
+  evolucaoDaPeca: COBERTURA_DA_EVOLUCAO_DA_PECA,
   imbuirDaPeca: COBERTURA_DO_IMBUIR_DA_PECA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   modDaForma: COBERTURA_DO_MOD_DA_FORMA,

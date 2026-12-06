@@ -1943,17 +1943,23 @@ export function alvoTemOPedido(pedido: { nome?: string; etiqueta?: string }, sel
  * passiva que ELE pôs ali na opção principal (`opcao` ausente) de um cartão
  * com `contraOSeloDaPassiva`. 0 = nenhum.
  */
-export function somaContraOSelo(selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'cartaoId' | 'donoId' | 'opcao'>[] | undefined, alvoTokenId: string, donoPersonagemId: string | null): number {
+export function somaContraOSelo(selos: readonly Pick<SeloDaBatalha, 'tokenId' | 'cartaoId' | 'donoId' | 'opcao'>[] | undefined, alvoTokenId: string, donoPersonagemId: string | null, cartoesDoDono: readonly ChaveDaMecanica[] = []): number {
   if (donoPersonagemId === null) return 0
   return (selos ?? []).reduce((soma, selo) => {
-    if (selo.tokenId !== alvoTokenId || selo.donoId !== donoPersonagemId || selo.cartaoId === undefined || selo.opcao !== undefined) return soma
-    return soma + (mecanicaDoCartao(selo.cartaoId)?.contraOSeloDaPassiva?.dano ?? 0)
+    const { cartaoId } = selo
+    if (selo.tokenId !== alvoTokenId || selo.donoId !== donoPersonagemId || cartaoId === undefined || selo.opcao !== undefined) return soma
+    // P11 (migração das habilidades, R2): a passiva MONTADA pelo cartão da ficha do dono; sem ele, pelo id, como antes.
+    const chave = cartoesDoDono.find((candidata) => idDaChave(candidata) === cartaoId) ?? cartaoId
+    return soma + (mecanicaDoCartao(chave)?.contraOSeloDaPassiva?.dano ?? 0)
   }, 0)
 }
 
-/** F2 (fatia F, CAÇA): por que o Evoluir não vale sem o selo da passiva pedida (posto pelo dono, na opção principal), ou `null`. */
-export function motivoDoEvoluirPelaMecanica(cartaoId: string, selos: readonly Pick<SeloDaBatalha, 'cartaoId' | 'donoId' | 'opcao'>[] | undefined, donoPersonagemId: string): string | null {
-  const pede = mecanicaDoCartao(cartaoId)?.evoluirPede
+/**
+ * F2 (fatia F, CAÇA): por que o Evoluir não vale sem o selo da passiva pedida (posto pelo dono, na opção principal), ou
+ * `null`. P12 (migração das habilidades, R2): pelo cartão, também a técnica montada (pelo id, só a tabela à mão).
+ */
+export function motivoDoEvoluirPelaMecanica(cartao: ChaveDaMecanica, selos: readonly Pick<SeloDaBatalha, 'cartaoId' | 'donoId' | 'opcao'>[] | undefined, donoPersonagemId: string): string | null {
+  const pede = mecanicaDoCartao(cartao)?.evoluirPede
   if (pede === undefined) return null
   const ligada = (selos ?? []).some((selo) => selo.cartaoId === pede.cartaoId && selo.donoId === donoPersonagemId && selo.opcao === undefined)
   return ligada ? null : pede.motivo

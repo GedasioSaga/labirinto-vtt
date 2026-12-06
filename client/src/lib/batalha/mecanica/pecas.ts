@@ -827,7 +827,24 @@ export interface PecaDevolve {
    * (como o golpe do contra-ataque); ausente = volta direto, sem reação. Só com `porcento` e sem `revida`.
    */
   comReacao?: true
+  /**
+   * Migração das habilidades (P10, versão 15): o REBATE. Na saída Contra, quem reage não toma o golpe e o dano que chegou,
+   * mais a `soma` (o atributo de quem reage), volta em quem atacou (a linha `rebate` da tabela à mão). `perto`: a área em
+   * volta de quem reage onde o golpe Overload em QUALQUER alvo também pergunta a ele (o "sim" anula o golpe naquele alvo).
+   * Não junta com as outras voltas (`porcento`, `de`, `quando`, `revida`) nem com a defesa da Reação; `escolha` e `divide`
+   * não valem nele. Ausente = a peça de antes.
+   */
+  doQueChega?: RebateDaPeca
 }
+
+/** P10: a área do "perto" do rebate: o quadrado de lado N à frente de quem reage, ou o raio de N casas em volta. */
+export type PertoDoRebate = { tipo: 'frente'; lado: number } | { tipo: 'raio'; casas: number }
+/** P10: o rebate da peça Devolve; sem `perto`, só quando o golpe é em quem reage. */
+export interface RebateDaPeca {
+  perto?: PertoDoRebate
+}
+/** P10: o teto do lado (ou do raio) do "perto". */
+export const PERTO_DO_REBATE_MAX = 15
 
 /**
  * L3 (laboratório, o Devolve o golpe combinável): o que volta em quem atacou depois da defesa. `porcento` (1 a 100) de
@@ -1926,7 +1943,7 @@ export function invocacaoDaVersao8(peca: PecaInvocacao): boolean {
 }
 
 function lerDevolve(peca: Cru, onde: string): PecaDevolve {
-  soChaves(peca, ['tipo', 'escolha', 'divide', 'soma', 'porcento', 'de', 'quando', 'revida', 'comReacao'], onde)
+  soChaves(peca, ['tipo', 'escolha', 'divide', 'soma', 'porcento', 'de', 'quando', 'revida', 'comReacao', 'doQueChega'], onde)
   const partida = PECA_DE_PARTIDA.devolve
   const lida: PecaDevolve = {
     tipo: 'devolve',
@@ -1948,7 +1965,27 @@ function lerDevolve(peca: Cru, onde: string): PecaDevolve {
     if (lida.porcento === undefined || lida.revida === true) torta(`${onde} (com a reação de quem atacou) só vale na parte em %, sem o revide`)
     lida.comReacao = true
   }
+  // P10 (migração das habilidades): o rebate é outra volta (o que chegou + a soma); não junta com as da L3.
+  if (peca.doQueChega !== undefined) {
+    if (devolveCombinavel(lida)) torta(`${onde}: o rebate (o que chegou volta) não junta com as outras voltas`)
+    lida.doQueChega = rebateLido(peca.doQueChega, `${onde} (rebate)`)
+  }
   return lida
+}
+
+/** P10: o rebate da peça Devolve, com o "perto" opcional (à frente de lado N, ou o raio de N casas). */
+function rebateLido(valor: unknown, onde: string): RebateDaPeca {
+  const cru = registro(valor, onde)
+  soChaves(cru, ['perto'], onde)
+  if (cru.perto === undefined) return {}
+  const perto = registro(cru.perto, `${onde} (perto)`)
+  const tipo = umDe(perto.tipo, ['frente', 'raio'] as const, `${onde} (perto)`)
+  if (tipo === 'frente') {
+    soChaves(perto, ['tipo', 'lado'], `${onde} (perto)`)
+    return { perto: { tipo, lado: inteiro(perto.lado, 1, PERTO_DO_REBATE_MAX, `${onde} (lado do perto)`) } }
+  }
+  soChaves(perto, ['tipo', 'casas'], `${onde} (perto)`)
+  return { perto: { tipo, casas: inteiro(perto.casas, 1, PERTO_DO_REBATE_MAX, `${onde} (casas do perto)`) } }
 }
 
 /** Kit magnético (PLANO.md D8): os Valores da ficha, de 1 a 6, nome só de letras, sem repetir nem usar o que a fórmula já lê. */

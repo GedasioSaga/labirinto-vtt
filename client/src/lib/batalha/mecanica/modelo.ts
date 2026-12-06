@@ -394,6 +394,21 @@ export interface DrenoNoFimDaVez {
   donoHpPorcento: number
 }
 
+/**
+ * Migração das habilidades (P12): o que a Evolução da técnica pede e faz, além do "Evolui para" do cartão. `pedeOSeloDe`:
+ * o id da passiva da mesma ficha cujo selo, posto pelo dono na opção principal, tem de estar em alguém para evoluir (a
+ * linha `evoluirPede`); `voltaDepoisDoOverload`: depois da evoluída (Overload) usada, esta volta, sem evoluir de novo (a
+ * linha `voltaDepoisDoOverload`). Ausente = a evolução de antes. Versão 15.
+ */
+export interface EvolucaoDaMecanica {
+  pedeOSeloDe?: string
+  voltaDepoisDoOverload?: true
+}
+/** P12: o teto do id da passiva pedida (os ids de cartão têm ~41 letras; a cópia soma o sufixo). */
+export const ID_DA_PASSIVA_MAX = 120
+/** P11: o teto do dano a mais do dono contra quem tem o selo da passiva. */
+export const DANO_CONTRA_O_SELO_MAX = 999
+
 /** Versão 3 (fase B do alcance): como o selo mexe no alcance. 'soma' = +N ou -N casas; 'teto' = no máximo N casas. */
 export type MexeNoAlcance = MudancaDoAlcance['mexe']
 
@@ -451,7 +466,11 @@ export type Efeito =
    */
   /** L4 (EMQ, nº 9b): `lado` = o selo do alvo só nos inimigos ou só nos aliados entre os alvos acertados (ausente = em todos). */
   /** Migração das habilidades (P9): `drenoNoFimDaVez`, só no selo do alvo e na técnica de um selo só (`DrenoNoFimDaVez`). */
-  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade; lado?: LadoDoEfeito; drenoNoFimDaVez?: DrenoNoFimDaVez } & PedidoDaCondicaoPosta)
+  /**
+   * Migração das habilidades (P11): `danoDoDonoContra`, só no selo do alvo da PASSIVA: +N de dano em todo golpe do dono em
+   * quem tem o selo que ele pôs na opção principal (a linha `contraOSeloDaPassiva`). Ausente = nada, como antes. Versão 15.
+   */
+  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade; lado?: LadoDoEfeito; drenoNoFimDaVez?: DrenoNoFimDaVez; danoDoDonoContra?: number } & PedidoDaCondicaoPosta)
   /** Fase 5: recuperar SP, dar Escudo (a Barreira) e curar quem usa (`em: 'quemUsa'`, o golpe que cura quem bate). */
   /** Fase 7: `quanto` pela parte do máximo do alvo (a Poção Suprema, 50% do HP máximo); HP e SP juntos no mesmo alvo (o Elixir). */
   /** L4 (EMQ): `lado` = só nos inimigos ou só nos aliados entre os alvos (a cura no alvo; ausente = em todos). */
@@ -603,6 +622,8 @@ export interface MecanicaV2 {
    * (`linhaDasPecas`, leitura.ts). Ausente = sem peça nova (a lista vazia é lida como ausente).
    */
   pecas?: readonly PecaDaMecanica[]
+  /** Migração das habilidades (P12, versão 15): o que a Evolução pede e o "volta depois do Overload". Ausente = a de antes. */
+  evolucao?: EvolucaoDaMecanica
 }
 
 // ─── Versão 4: o tipo do golpe (EDITOR.md §3.1 e §3.2) ─────────────────────
@@ -902,7 +923,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M4: a aura da forma (`aura`) e quem controla (`controle`, `atacaAliados`).
  * M3b: o dano do 1º golpe do invocado (`primeiroDano`).
  */
-export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo' | 'efeitos' | 'custos'>>): boolean {
+export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo' | 'efeitos' | 'custos' | 'evolucao'>>): boolean {
+  // Migração das habilidades (P10 a P12): o rebate do Devolve, o selo da passiva que reforça o dono e a Evolução que pede e volta.
+  if (mecanica.evolucao !== undefined || (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.doQueChega !== undefined)) return true
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.danoDoDonoContra !== undefined)) return true
   // Migração das habilidades (P7 a P9): o corpo a corpo sem a raça, a mantida que dá carga e o dreno no fim da vez.
   if (mecanica.alvo?.corpoACorpoSemRaca === true || (mecanica.custos ?? []).some((custo) => custo.cargaPorVez !== undefined)) return true
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.drenoNoFimDaVez !== undefined)) return true
@@ -1781,7 +1805,7 @@ function efeito(valor: unknown, indice: number): Efeito {
     case 'zona':
       return zonaLida(peca, onde)
     case 'selo': {
-      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', 'lado', 'drenoNoFimDaVez', ...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
+      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', 'lado', 'drenoNoFimDaVez', 'danoDoDonoContra',...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
       const lido: Efeito = { tipo, nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome do selo)`), duracao }
       if (peca.natureza !== undefined) lido.natureza = umDe(peca.natureza, ['buff', 'debuff'] as const, `${onde} (natureza)`)
@@ -1807,6 +1831,11 @@ function efeito(valor: unknown, indice: number): Efeito {
         if (em !== 'alvo') torta(`${onde}: o dreno no fim da vez só vale no selo do alvo`)
         if (lido.porTurno?.recurso === 'sp' && lido.porTurno.sinal !== 'da') torta(`${onde}: o dreno no fim da vez não junta com o "tira SP por vez" do selo`)
         lido.drenoNoFimDaVez = drenoNoFimDaVezLido(peca.drenoNoFimDaVez, onde)
+      }
+      // P11 (migração das habilidades): o reforço do dono é contra quem tem o selo (o alvo); só a passiva o põe (`mecanicaLida`).
+      if (peca.danoDoDonoContra !== undefined) {
+        if (em !== 'alvo') torta(`${onde}: o dano a mais do dono contra o selo só vale no selo do alvo`)
+        lido.danoDoDonoContra = inteiro(peca.danoDoDonoContra, 1, DANO_CONTRA_O_SELO_MAX, `${onde} (dano a mais do dono contra quem tem o selo)`)
       }
       if (peca.gatilho !== undefined) {
         const gatilho = gatilhoLido(peca.gatilho)
@@ -2007,10 +2036,12 @@ function reacaoDaPeca(valor: unknown): ReacaoDaMecanica {
 }
 
 /** As regras da reação com o resto (seção 2 do SISTEMA): uma pede a outra; o selo em quem atacou só existe nela. */
-function conferirReacao(mecanica: Pick<MecanicaV2, 'uso' | 'reacao' | 'efeitos'>): void {
+function conferirReacao(mecanica: Pick<MecanicaV2, 'uso' | 'reacao' | 'efeitos' | 'pecas'>): void {
   const deReacao = mecanica.uso === 'reacao' || mecanica.uso === 'ativaOuReacao'
   if (mecanica.reacao !== undefined && !deReacao) torta('a reação montada precisa de "Quando usa": no lugar da reação')
-  if (deReacao && mecanica.reacao === undefined) torta('"no lugar da reação" precisa dizer o que a técnica faz com o golpe')
+  // P10 (migração das habilidades): o rebate já diz o que a técnica faz com o golpe (quem reage não o toma, e ele volta).
+  const rebate = (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.doQueChega !== undefined)
+  if (deReacao && mecanica.reacao === undefined && !rebate) torta('"no lugar da reação" precisa dizer o que a técnica faz com o golpe')
   if (!deReacao && mecanica.efeitos.some((efeito) => efeito.tipo === 'selo' && efeito.em === 'atacante')) torta('selo em quem atacou só vale na técnica de reação')
   // Só no lugar da reação, a técnica nunca roda na vez: efeito da vez nela não faria nada (só o selo em quem atacou e o lembrete à mão).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((efeito) => !(efeito.tipo === 'aMao' || (efeito.tipo === 'selo' && efeito.em === 'atacante')))) aindaNaoRoda('efeito da vez numa técnica só de reação')
@@ -2145,8 +2176,22 @@ function golpeDaPeca(valor: unknown, mecanica: Pick<MecanicaV2, 'alvo' | 'uso' |
   return golpe
 }
 
+/** P12 (migração das habilidades): a passiva pedida para evoluir (o id dela) e o "volta depois do Overload"; vazio = torto. */
+function evolucaoLida(valor: unknown): EvolucaoDaMecanica {
+  const peca = registro(valor, 'evolução')
+  soChaves(peca, ['pedeOSeloDe', 'voltaDepoisDoOverload'], 'evolução')
+  const lida: EvolucaoDaMecanica = {}
+  if (peca.pedeOSeloDe !== undefined) lida.pedeOSeloDe = texto(peca.pedeOSeloDe, ID_DA_PASSIVA_MAX, 'a passiva que a evolução pede').trim()
+  if (peca.voltaDepoisDoOverload !== undefined) {
+    if (peca.voltaDepoisDoOverload !== true) torta('o "volta depois do Overload" da evolução é sim ou ausente')
+    lida.voltaDepoisDoOverload = true
+  }
+  if (lida.pedeOSeloDe === undefined && lida.voltaDepoisDoOverload === undefined) torta('a evolução da mecânica precisa pedir a passiva ou voltar depois do Overload')
+  return lida
+}
+
 function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): MecanicaV2 {
-  soChaves(peca, ['versao', 'acao', 'custos', 'limite', 'alvo', 'teste', 'dano', 'efeitos', 'uso', 'reacao', 'custoEmItem', 'golpe', 'pecas'], 'mecânica', 'mecânica')
+  soChaves(peca, ['versao', 'acao', 'custos', 'limite', 'alvo', 'teste', 'dano', 'efeitos', 'uso', 'reacao', 'custoEmItem', 'golpe', 'pecas', 'evolucao'], 'mecânica', 'mecânica')
   // Fase ED1: o tipo do golpe só existe na 4 (o app de antes lê a 4 como "atualize o app"; quem grava usa a 4 só com `precisaDaVersao4`).
   if (versao < 4 && peca.golpe !== undefined) torta(`o tipo do golpe só existe na versão 4 da mecânica, e esta é a ${versao}`)
   const custos = lista(peca.custos ?? [], CUSTOS_MAX, 'custos').map(custo)
@@ -2180,6 +2225,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   }
   if (peca.reacao !== undefined) mecanica.reacao = reacaoDaPeca(peca.reacao)
   if (peca.custoEmItem !== undefined) mecanica.custoEmItem = custoEmItemDaPeca(peca.custoEmItem)
+  if (peca.evolucao !== undefined) mecanica.evolucao = evolucaoLida(peca.evolucao)
   if (peca.golpe !== undefined) {
     const golpe = golpeDaPeca(peca.golpe, mecanica)
     if (golpe !== undefined) mecanica.golpe = golpe
@@ -2224,7 +2270,11 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
     if (mecanica.reacao?.devolve !== undefined && mecanica.pecas.some((item) => item.tipo === 'devolve')) torta('o Devolve o golpe e o "devolve" da reação dizem a mesma coisa: fica só a peça')
     // P5 (migração das habilidades): o selo das respostas é o selo do golpe; o fixo dos Efeitos venceria (`seloDaMecanica`) e ele sumiria.
     if (mecanica.pecas.some((item) => item.tipo === 'seloPelasRespostas') && mecanica.efeitos.some((item) => item.tipo === 'selo' && item.em === undefined)) torta('o Selo pelas respostas já é o selo do golpe: tire a condição no alvo dos Efeitos')
+    // P10: o rebate tira o golpe inteiro de quem reage (a saída Contra); a defesa da Reação trocaria as saídas e ele nunca viria.
+    if (mecanica.reacao !== undefined && mecanica.pecas.some((item) => item.tipo === 'devolve' && item.doQueChega !== undefined)) torta('o rebate do Devolve o golpe não usa a defesa da Reação: tire a defesa (quem reage não toma o golpe)')
   }
+  // P11: o selo que reforça o dono é o da passiva (a linha `contraOSeloDaPassiva` é da passiva que o dono liga).
+  if (mecanica.uso !== 'passiva' && mecanica.efeitos.some((item) => item.tipo === 'selo' && item.danoDoDonoContra !== undefined)) torta('o dano a mais do dono contra o selo só vale no selo da passiva')
   return mecanica
 }
 

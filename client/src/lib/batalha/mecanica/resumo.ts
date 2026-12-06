@@ -1047,6 +1047,13 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return fraseDaInvocacao(peca, ficha)
     case 'devolve': {
       const soma = peca.soma === '' ? '' : ` + ${nomeDoAtributoNaFrase(peca.soma, ficha)}`
+      // P10 (migração das habilidades): o rebate (a saída Contra), com o "perto" do golpe Overload em outro alvo.
+      if (peca.doQueChega !== undefined) {
+        const { perto } = peca.doQueChega
+        const area = perto === undefined ? '' : perto.tipo === 'frente' ? `no quadrado ${perto.lado}×${perto.lado} à frente de quem reage` : `a até ${perto.casas} casas de quem reage`
+        const pertoNaFrase = area === '' ? '' : ` Também quando um golpe Overload cai em alguém ${area}: o "sim" anula o golpe nele e rebate.`
+        return `Na reação (Contra), rebate: quem reage não toma o golpe, e o dano que chegou${soma} volta em quem bateu.${pertoNaFrase}`
+      }
       // L3: a peça nova diz a volta inteira (a mesma frase do botão da caixa REAÇÃO), com "quem reage escolhe" na frente.
       if (devolveCombinavel(peca)) {
         const volta = textoDaVolta({ divididoPor: peca.divide, de: peca.de ?? 'tomou', quando: peca.quando ?? 'sempre', revida: peca.revida === true, ...(peca.porcento === undefined ? {} : { porcento: peca.porcento }), ...(soma === '' ? {} : { soma: nomeDoAtributoNaFrase(peca.soma, ficha) }) })
@@ -1112,8 +1119,20 @@ export function resumoDaMecanica(mecanica: MecanicaV1, ficha?: FichaDaPrevia): s
     ...frasesDaReacao(mecanica, ficha),
     ...mecanica.efeitos.filter((efeito) => daVez || (efeito.tipo === 'selo' && efeito.em === 'atacante')).map((efeito) => fraseDoEfeito(efeito, mecanica, ficha)),
     ...frasesDasPecas(mecanica, ficha),
+    ...frasesDoSeloDaPassivaEDaEvolucao(mecanica),
     ...(limite === null ? [] : [limite]),
   ]
+}
+
+/** P11 e P12 (migração das habilidades): o selo da passiva que reforça o dono e o que a Evolução pede e faz. */
+function frasesDoSeloDaPassivaEDaEvolucao(mecanica: MecanicaV1): string[] {
+  const frases: string[] = []
+  for (const efeito of mecanica.efeitos) {
+    if (efeito.tipo === 'selo' && efeito.danoDoDonoContra !== undefined) frases.push(`Com o selo ${efeito.nome} (posto na opção principal), todo golpe do dono em quem o tem soma +${efeito.danoDoDonoContra} de dano.`)
+  }
+  if (mecanica.evolucao?.pedeOSeloDe !== undefined) frases.push('Para evoluir, o selo da passiva pedida tem de estar em alguém (posto pelo dono, na opção principal).')
+  if (mecanica.evolucao?.voltaDepoisDoOverload === true) frases.push('Depois da evoluída (Overload) usada, esta volta, sem evoluir de novo.')
+  return frases
 }
 
 /** Fase 4: o que a técnica faz no lugar da reação, em frases (o golpe que chega, o que volta, a cura). */

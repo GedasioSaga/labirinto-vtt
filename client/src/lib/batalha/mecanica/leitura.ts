@@ -177,6 +177,12 @@ export function reacaoNaTabela(reacao: ReacaoDaMecanica): ReacaoAMao {
   return lida
 }
 
+/**
+ * P12 (migração das habilidades): o motivo do Evoluir recusado sem o selo da passiva pedida. Genérico: a linha não sabe o
+ * nome da passiva (só o id), como o veto da resposta da P1.
+ */
+export const MOTIVO_DO_EVOLUIR_PEDE = 'Para evoluir, a passiva pedida tem de estar ligada (na opção principal) em alguém'
+
 /** O motivo da reação montada marcada "só o mestre" (o jogador vê o botão apagado e pede a ele). */
 export const MOTIVO_SO_O_MESTRE_NA_REACAO = 'Só o mestre usa esta reação: peça a ele'
 
@@ -512,6 +518,13 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   // P9 (migração das habilidades): o dreno no fim da vez do selo vai à linha (o motor o lê pelo cartão de quem pôs o selo).
   const comDreno = mecanica.efeitos.find((efeito) => efeito.tipo === 'selo' && efeito.drenoNoFimDaVez !== undefined)
   if (comDreno !== undefined && comDreno.tipo === 'selo' && comDreno.drenoNoFimDaVez !== undefined) linha.drenoNoFimDaVez = { ...comDreno.drenoNoFimDaVez }
+  // P11 (migração das habilidades): o selo da passiva que reforça o dono (o motor acha a regra pelo cartão da ficha do dono).
+  const reforco = mecanica.efeitos.find((efeito) => efeito.tipo === 'selo' && efeito.danoDoDonoContra !== undefined)
+  if (reforco !== undefined && reforco.tipo === 'selo' && reforco.danoDoDonoContra !== undefined) linha.contraOSeloDaPassiva = { dano: reforco.danoDoDonoContra }
+  // P12 (migração das habilidades): a Evolução que pede o selo da passiva e a que volta depois do Overload.
+  const { evolucao } = mecanica
+  if (evolucao?.pedeOSeloDe !== undefined) linha.evoluirPede = { cartaoId: evolucao.pedeOSeloDe, motivo: MOTIVO_DO_EVOLUIR_PEDE }
+  if (evolucao?.voltaDepoisDoOverload === true) linha.voltaDepoisDoOverload = true
   // Kit magnético (E3): o Mover (um por técnica: o primeiro vale; o Impacto com casas já virou Mover em `pecasParaOMotor`).
   const mover = mecanica.efeitos.find((efeito) => efeito.tipo === 'mover')
   if (mover !== undefined && mover.tipo === 'mover') linha.mover = moverDaLinha(mover)
@@ -863,6 +876,13 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       linha.invocacao = invocacaoDaPeca(peca)
       return
     case 'devolve': {
+      // P10 (migração das habilidades): o rebate vai ao campo da tabela à mão (`rebate`, que o motor joga na saída Contra), e
+      // sem o `devolve` (a peça de rebate não divide nem escolhe). A soma é o atributo da peça, como a fórmula da tabela ("Força").
+      if (peca.doQueChega !== undefined) {
+        const perto: FormaDaArea | undefined = peca.doQueChega.perto === undefined ? undefined : { ...peca.doQueChega.perto }
+        linha.rebate = { soma: peca.soma === '' ? '0' : nomeDoAtributoDaPeca(peca.soma), ...(perto === undefined ? {} : { perto }) }
+        return
+      }
       const devolve: DevolveAMao = { escolha: peca.escolha, divididoPor: peca.divide }
       if (peca.soma !== '') devolve.soma = nomeDoAtributoDaPeca(peca.soma)
       // L3: a peça nova leva a volta inteira (a de antes segue pelo ÷ de sempre).

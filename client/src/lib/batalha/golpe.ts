@@ -1420,7 +1420,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const somados = mecanica?.danoSoEm === undefined ? somadosSemLado : danoSoNoLado(ctx, somadosSemLado, mecanica.danoSoEm)
   // F2 (fatia F, Melodia): +20 em cada alvo que o dono analisou (o selo da passiva dele na opção principal).
   const pedidos = somados.map((alvo) => {
-    const contra = alvo.dano === null ? 0 : somaContraOSelo(ctx.turnos.selos, alvo.tokenId, ctx.carta.personagemId)
+    // P11 (migração das habilidades, R2): com os cartões do dono, a passiva montada também soma.
+    const contra = alvo.dano === null ? 0 : somaContraOSelo(ctx.turnos.selos, alvo.tokenId, ctx.carta.personagemId, cartoes)
     return contra === 0 || alvo.dano === null ? alvo : { ...alvo, dano: alvo.dano + contra }
   })
   // F2 (revisão da fatia D, Campo): a técnica que dá carga por vez não gasta a guardada (nem a usa).

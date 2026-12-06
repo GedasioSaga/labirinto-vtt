@@ -1105,7 +1105,8 @@ function evolucaoNaTela(cartao: CartaoDaFicha, todas: readonly CartaoDaFicha[], 
     return { ...base, marca: 'Evolui', dica: `Evolui nesta batalha: ${vira}` }
   }
   // F2b (revisão da fatia F, CAÇA AS BRUXAS!): depois da evoluída usada (Overload, 1 por batalha) a base volta; a dica não manda mais para ela.
-  if (para !== null && overloadUsado && mecanicaDoCartao(cartao.id)?.voltaDepoisDoOverload === true) return { ...base, marca: 'Evoluiu', dica: `${para} já foi usada (Overload, 1 por batalha): esta técnica volta, sem evoluir de novo` }
+  // P12 (migração das habilidades, R2): pelo cartão, a técnica montada também volta.
+  if (para !== null && overloadUsado && mecanicaDoCartao(cartao)?.voltaDepoisDoOverload === true) return { ...base, marca: 'Evoluiu', dica: `${para} já foi usada (Overload, 1 por batalha): esta técnica volta, sem evoluir de novo` }
   if (para !== null) return { ...base, marca: 'Evoluiu', dica: `Evoluiu nesta batalha: use ${para}` }
   return { ...base, marca: 'Evoluída', dica: base.overload ? 'Evoluída nesta batalha: vale o efeito da Evolução, como Overload' : 'Evoluída nesta batalha: vale o efeito da Evolução' }
 }

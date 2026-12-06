@@ -482,7 +482,8 @@ export function motivoDoEvoluir(ctx: ContextoDaEvolucao, pedido: PedidoDeEvoluca
   const cartao = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao
   if (cartao !== undefined && blocoDoCartao(cartao) !== null) return null
   // F2 (fatia F, CAÇA AS BRUXAS!): "Melodia ativada e o caminho do dano ativo" = a Melodia ligada na opção do +20.
-  return motivoDoEvoluirPelaMecanica(pedido.cartaoId, turnos.selos, personagem.id)
+  // P12 (migração das habilidades, R2): pelo cartão, a técnica montada também pede o selo.
+  return motivoDoEvoluirPelaMecanica(cartao ?? pedido.cartaoId, turnos.selos, personagem.id)
 }
 
 /**

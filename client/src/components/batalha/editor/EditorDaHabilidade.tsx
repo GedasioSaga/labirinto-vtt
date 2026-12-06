@@ -582,7 +582,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
               </Linha>
               {daFicha && (
                 <Linha prefixo={prefixo} linha="evolucao" nome="Evolução" dica="vira outra versão" brilho={brilhoDe('evolucao')}>
-                  <LinhaDaEvolucao cartao={cartao} tecnicas={tecnicas} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} />
+                  <LinhaDaEvolucao cartao={cartao} tecnicas={tecnicas} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} mecanica={rascunho} aoMudarAMecanica={(nova) => mudarNaLinha(nova)} />
                 </Linha>
               )}
               {daFicha && podeOcultar && (

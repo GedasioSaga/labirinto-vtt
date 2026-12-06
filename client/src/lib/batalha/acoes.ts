@@ -272,7 +272,8 @@ export function motivoDaTecnica(
   const evolucao = motivoDaEvolucao(cartao, tecnicasDe(personagem, sistema), combate?.evoluidas)
   // F2 (fatia F, CAÇA AS BRUXAS!): depois da evoluída (Overload) usada, a base volta.
   // REQUISITOS D (§8): com bloco, a volta é a do "Para evoluir" (dura um uso, `basesQueVoltamAoUsar`), não a da tabela.
-  const voltou = combate?.overload === true && blocoDoCartao(cartao) === null && mecanicaDoCartao(cartao.id)?.voltaDepoisDoOverload === true
+  // P12 (migração das habilidades, R2): pelo cartão, a técnica montada também volta.
+  const voltou = combate?.overload === true && blocoDoCartao(cartao) === null && mecanicaDoCartao(cartao)?.voltaDepoisDoOverload === true
   if (evolucao !== null && !voltou) return evolucao
   if (tecnica.overload && combate?.overload === true) return MOTIVO_DO_OVERLOAD_USADO
   // REQUISITOS C (§6): o motivo do portão dos requisitos (calculado por quem chama), antes de recarga, usos, custo e ação.

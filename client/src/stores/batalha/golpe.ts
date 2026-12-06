@@ -558,12 +558,16 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   const portaDaReacaoComTecnica = (sceneKey: string, turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo: AlvoDoGolpe, autor: AutorDaAcao, pedido: PedidoDeTecnica): PortaDaReacao => {
     // F2 (fatia B, o "perto" do Aplauso): quem reage no lugar do alvo é um dos `porPerto` dele, só com a técnica que rebate e só rebatendo.
     const { por } = pedido
-    if (por !== undefined && (!(alvo.porPerto ?? []).includes(por) || pedido.saida !== 'contra' || rebatePertoDe(pedido.cartaoId) === null)) return { tipo: 'recusa', motivo: MOTIVO_DO_REBATE_DE_PERTO }
+    if (por !== undefined && (!(alvo.porPerto ?? []).includes(por) || pedido.saida !== 'contra')) return { tipo: 'recusa', motivo: MOTIVO_DO_REBATE_DE_PERTO }
     const reageTokenId = por ?? alvo.tokenId
     const personagemId = por === undefined ? alvo.personagemId : (personagemDoTokenNa(turnos)(por) ?? null)
     if (personagemId === null) return { tipo: 'recusa', motivo: MOTIVO_FICHA_SEM_PERSONAGEM }
     const { personagens, sistema } = mesaDoRpg()
     const personagem = personagens.find((candidato) => candidato.id === personagemId) ?? null
+    // P10 (migração das habilidades, R2): o "perto" pelo CARTÃO da ficha de quem rebate (a técnica montada não está na
+    // tabela à mão); sem a ficha, pelo id, como antes.
+    const cartaoDoPerto = (personagem === null || sistema === null ? undefined : tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao) ?? pedido.cartaoId
+    if (por !== undefined && rebatePertoDe(cartaoDoPerto) === null) return { tipo: 'recusa', motivo: MOTIVO_DO_REBATE_DE_PERTO }
     const combateAntes = turnos.combate?.[personagemId]
     // REQUISITOS D: a técnica na reação passa pelo mesmo portão do golpe, com o retrato "na reação" (o pedido ao aliado e o
     // "o mestre decide" não valem nela) e o alvo dela = quem atacou. O pedido da reação não leva respostas: a caixa recusa.
@@ -723,7 +727,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
         novos = comOSelado(novos, selado)
       }
       // F2 (fatia B, Aplauso da May): a técnica que REBATE devolve o dano que chegou + a Força dela em quem atacou, na hora (no lugar do contra-ataque).
-      const rebate = depois.saida === 'contra' && depois.tecnica !== undefined ? mecanicaDoCartao(depois.tecnica.cartaoId)?.rebate : undefined
+      // P10 (migração das habilidades, R2): pelo cartão da ficha de quem reage (`cartaoDaReacao`), a técnica montada também rebate.
+      const rebate = depois.saida === 'contra' && depois.tecnica !== undefined ? mecanicaDoCartao(depois.tecnica.cartaoId === pedido.cartaoId ? cartaoDaReacao : depois.tecnica.cartaoId)?.rebate : undefined
       // F2 (fatia D, Armadura Humana "Atacar"): toma o golpe inteiro e devolve o que tomou ÷ 7 (para baixo) em quem atacou, sem reação.
       const dividido = feita.devolveDividido === undefined || feita.devolveDividido <= 0 ? 0 : Math.floor((depois.danoFinal ?? 0) / feita.devolveDividido)
       // L3 (o Devolve combinável): a volta da peça nova (o golpe inteiro, o que tomou ou o que a defesa segurou), só quando o

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { DANO_MAX, NOME_DO_GOLPE_MAX, NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
-import { centroDaArea, CURAS_NO_ALVO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CURA, NOMES_QUE_TIRA_MAX, SELOS_NO_GOLPE_MAX, TEXTO_A_MAO_MAX, type Efeito, type Numero, type NumeroSimples, type Recurso } from '../../../lib/batalha/mecanica/modelo'
+import { centroDaArea, CURAS_NO_ALVO_MAX, DANO_CONTRA_O_SELO_MAX, EFEITOS_MAX, FORMULA_MAX, MAXIMO_DA_CURA, NOMES_QUE_TIRA_MAX, SELOS_NO_GOLPE_MAX, TEXTO_A_MAO_MAX, type Efeito, type Numero, type NumeroSimples, type Recurso } from '../../../lib/batalha/mecanica/modelo'
 import { ehAjuda } from '../../../lib/batalha/mecanica/modelos'
 import { CASAS_DO_INVOCADO_MAX } from '../../../lib/batalha/mecanica/pecas'
 import { fraseDoEfeito } from '../../../lib/batalha/mecanica/resumo'
@@ -171,6 +171,26 @@ function DrenoDoSelo({ selo, onChange }: { selo: SeloDaPeca; onChange: (selo: Se
   )
 }
 
+/** P11 (migração das habilidades): o dano a mais de todo golpe do dono em quem tem o selo da passiva (na opção principal). */
+const REFORCO_DO_SELO_DE_PARTIDA = 20
+function ReforcoDoSelo({ selo, onChange }: { selo: SeloDaPeca; onChange: (selo: SeloDaPeca) => void }) {
+  const reforco = selo.danoDoDonoContra
+  const trocar = (sim: boolean) => {
+    const { danoDoDonoContra: _antes, ...sem } = selo
+    onChange(sim ? { ...sem, danoDoDonoContra: REFORCO_DO_SELO_DE_PARTIDA } : sem)
+  }
+  return (
+    <div className="lb-mec__linha--recuo">
+      <Marcar rotulo="Todo golpe do dono em quem tem o selo soma dano" marcado={reforco !== undefined} onChange={trocar} />
+      {reforco !== undefined && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          <CampoInteiro rotulo="Dano a mais do dono" valor={reforco} minimo={1} maximo={DANO_CONTRA_O_SELO_MAX} depois="de dano" onChange={(danoDoDonoContra) => onChange({ ...selo, danoDoDonoContra })} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps, 'mecanica' | 'ficha' | 'onChange'>) {
   const listaId = useId()
   const { efeitos } = mecanica
@@ -237,6 +257,10 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
           {/* P9 (migração das habilidades): o dreno no fim da vez de quem tem o selo; só no selo do alvo e na técnica de um selo só. */}
           {selo.em === undefined && (selos.length === 1 || selo.drenoNoFimDaVez !== undefined) && (
             <DrenoDoSelo selo={selo} onChange={(novo) => trocarEfeitos(efeitos.map((efeito, j) => (j === indice ? novo : efeito)))} />
+          )}
+          {/* P11 (migração das habilidades): na passiva, o selo do alvo reforça todo golpe do dono em quem o tem. */}
+          {selo.em === undefined && mecanica.uso === 'passiva' && (
+            <ReforcoDoSelo selo={selo} onChange={(novo) => trocarEfeitos(efeitos.map((efeito, j) => (j === indice ? novo : efeito)))} />
           )}
           {/* L4 (EMQ, nº 9b): o selo do alvo também escolhe o lado, como a cura e o tirar condições. */}
           {pegaTodos && selo.em === undefined && (
