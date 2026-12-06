@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { AlvoDaMecanica, ArmadilhaDaZona, Custo, Efeito, EvolucaoDaMecanica, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaMarca, PecaGatilho, PecaImbuir, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaMarca, PecaGatilho, PecaImbuir, PecaInvocacao, PecaLigada, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
@@ -115,6 +115,13 @@ export const COBERTURA_DAS_PECAS = {
    * (`ajudas` em robo.ts: o nome do selo em `seloQueFica`, o efeito em `ajudaComEfeito`). Caso: roboDaMigracao.p4p6.test.ts (P5).
    */
   seloPelasRespostas: pelaOpcao('apoio'),
+  /**
+   * Migração das habilidades (rodada 2, M2): o Liga à mão. A passiva segue o caminho da de texto com os números das peças
+   * (`ligadaDoCartao` em lib/batalha/mecanica/leitura.ts, lido por `passivasDe`, `motivoDaPassiva` e `seloDaOpcaoDaPassiva` em
+   * lib/batalha/passivas.ts e pelo Ativar e o Aplicar de stores/batalha/passivas.ts); o robô a ativa quando o lembrete bate,
+   * pela opção das passivas. As partes em `COBERTURA_DA_LIGADA`. Caso: lib/treino/roboDaMigracao.m2.test.ts.
+   */
+  ligada: pelaOpcao('passivas'),
   /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
   acumulador: MOTOR,
 } satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>
@@ -1056,6 +1063,18 @@ export const COBERTURA_DO_ATAQUE_DO_ITEM = {
 } satisfies Record<keyof Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo'>, Cobertura>
 
 /**
+ * M2 (migração das habilidades, rodada 2): as partes do Liga à mão. O lembrete (rodada N, vida abaixo de N%) o robô responde
+ * com o Ativar pela opção das passivas (`respostasDoLembrete` e `ativarPassiva` em robo.ts; casos (a) e (b) de
+ * roboDaMigracao.m2.test.ts); o "a cada vez" é o lembrete por turno que o robô sempre aplica (soma no mesmo selo; caso (a));
+ * as opções do Ativar o robô não escolhe: `ativarPassiva` manda sempre a principal.
+ */
+export const COBERTURA_DA_LIGADA = {
+  lembra: pelaOpcao('passivas'),
+  aCadaVez: SEMPRE,
+  opcoes: pula('opção do Ativar da passiva: o robô ativa sempre a principal (ativarPassiva em robo.ts não manda a opção); escolher a opção é de quem joga'),
+} satisfies Record<keyof Omit<PecaLigada, 'tipo'>, Cobertura>
+
+/**
  * B5: as escolhas da mira que o robô faz no lugar de quem joga: a bala do tiro (a de mais dano que a mochila tem), o
  * Atacar com a arma montada (pelo dano das peças) e o custo que a tela perguntaria (o valor de partida dela). Os casos:
  * lib/treino/roboDosItens.test.ts.
@@ -1557,6 +1576,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   itens: COBERTURA_DOS_ITENS,
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
   ataqueDoItem: COBERTURA_DO_ATAQUE_DO_ITEM,
+  ligada: COBERTURA_DA_LIGADA,
   escolhasDaMira: COBERTURA_DAS_ESCOLHAS_DA_MIRA,
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,

@@ -931,6 +931,8 @@ export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | '
   if (mecanica.alvo?.forma.tipo === 'varios' && mecanica.alvo.forma.somaInteira === true) return true
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.nome.length > NOME_DO_SELO_MAX)) return true
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'marca' && peca.cd !== undefined)) return true
+  // Migração das habilidades (rodada 2, M2): a passiva que liga à mão (opções, selo até tirar e o "a cada vez" que soma).
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'ligada')) return true
   // Migração das habilidades (P10 a P12): o rebate do Devolve, o selo da passiva que reforça o dono e a Evolução que pede e volta.
   if (mecanica.evolucao !== undefined || (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.doQueChega !== undefined)) return true
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.danoDoDonoContra !== undefined)) return true

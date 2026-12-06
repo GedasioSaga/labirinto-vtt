@@ -21,12 +21,12 @@ import {
 } from './combate'
 import { lembreteDoSangramento, sangramentosDoToken } from './condicoes'
 import { chaveDoCustoDaForma, custoPorTurno, formasComCustoPorTurno, mantidasComCusto, motivoDoCustoPorTurno } from './custoPorTurno'
-import { varianteDoPedido } from './escolhaEEvolucao'
+import { cartaoDaVariante, varianteDoPedido, type VarianteDaHabilidade } from './escolhaEEvolucao'
 import { normalizar } from './formula'
 import { motivoDoAtivarDaMarca, passivaDaMarca, textoDoCustoDaMarca } from './marca'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, CAMPO_DO_TEMPO, ehOverload, lerCusto, lerTempo, recursoDoCusto, tecnicaPorId, tecnicasComForma, vezesDeRecarga, type LeituraDoCusto, type LeituraDoTempo } from './leituraDaFicha'
-import { pecasDoCartao } from './mecanica/leitura'
-import { GATILHO_ANTES_DO_DANO, GATILHOS_DE_PERTO, type DeQuemDoGatilho, type QuandoOGatilhoDispara } from './mecanica/pecas'
+import { custoDasPecas, ligadaDoCartao, pecasDoCartao, tempoDasPecas, type PassivaLigadaDasPecas } from './mecanica/leitura'
+import { atributoNoMotor, GATILHO_ANTES_DO_DANO, GATILHOS_DE_PERTO, type DeQuemDoGatilho, type ModDaForma, type PecaLigada, type QuandoOGatilhoDispara } from './mecanica/pecas'
 import { textoDoLimiteDoAnula, type RegraDoAnula } from './anulaODano'
 import { mecanicaDoCartao, type GatilhoAMao } from './mecanicasAMao'
 import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
@@ -152,7 +152,10 @@ function textoDoRequisito(texto: string): string {
  * Mecânicas gerais (tudo "Passiva") = sempre; Olhar artístico (Efeito "Ao
  * atingir inimigos com disparos...") = requisito.
  */
-export function gatilhoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'>): GatilhoDaPassiva {
+export function gatilhoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>): GatilhoDaPassiva {
+  // M2 (migração das habilidades): a montada que liga à mão lembra pela peça, nunca pelo texto.
+  const ligada = ligadaDoCartao(cartao)
+  if (ligada !== null) return gatilhoDaLigada(ligada.peca)
   const outrosExtras = cartao.extras.filter((extra) => {
     const nome = normalizar(extra.nome)
     return nome !== NOME_DO_EXTRA_DO_GATILHO && nome !== NOME_DO_EXTRA_DO_REQUISITO
@@ -241,7 +244,10 @@ export type AlvoDaPassiva = 'dono' | 'oponente'
 const SINAL_DO_OPONENTE = /\bescolhendo (?:um|o|uma|a) (?:oponente|inimigo|alvo)\b|\bcontra (?:um|o) (?:oponente|inimigo)\b/
 
 /** Melodia ("escolhendo um oponente") = oponente; o resto, o dono. A tela deixa trocar. */
-export function alvoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos'>): AlvoDaPassiva {
+export function alvoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>): AlvoDaPassiva {
+  // M2: a montada que liga à mão: o alvo "si" fica no dono; o resto, no oponente escolhido no Ativar.
+  const ligada = ligadaDoCartao(cartao)
+  if (ligada !== null) return ligada.mecanica.alvo.quem === 'si' ? 'dono' : 'oponente'
   const textos = [cartao.campos[CAMPO_DO_EFEITO] ?? '', cartao.campos[CAMPO_DA_ACAO] ?? '']
   return textos.some((texto) => SINAL_DO_OPONENTE.test(normalizar(texto))) ? 'oponente' : 'dono'
 }
@@ -271,7 +277,9 @@ function nomeDoSeloDaPassiva(nome: string): string {
  * Fortaleza (Efeito "Passiva") = Fortaleza, sem mods; os +10 de FOR vêm a
  * cada Aplicar.
  */
-export function seloDaPassiva(cartao: Pick<CartaoDaFicha, 'nome' | 'campos'>, sistema: SistemaDeRpg): SeloPedido {
+export function seloDaPassiva(cartao: Pick<CartaoDaFicha, 'nome' | 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>, sistema: SistemaDeRpg): SeloPedido {
+  const ligada = ligadaDoCartao(cartao)
+  if (ligada !== null) return seloDaLigada(ligada, cartao.nome)
   const imediato = frasesDe(cartao.campos[CAMPO_DO_EFEITO] ?? '')
     .filter((frase) => !ehPorTurno(frase))
     .join('. ')
@@ -308,7 +316,9 @@ function recursoDoPorTurno(normal: string): RecursoDoPorTurno | null {
  * Fortaleza ("recupera 30 de HP no início de cada turno", "vai ganhando 10
  * de força a cada turno") = HP +30, FOR +10. `null` = nada a repetir.
  */
-export function efeitoPorTurno(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'>, sistema: SistemaDeRpg): EfeitoPorTurno | null {
+export function efeitoPorTurno(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>, sistema: SistemaDeRpg): EfeitoPorTurno | null {
+  const ligada = ligadaDoCartao(cartao)
+  if (ligada !== null) return porTurnoDaLigada(ligada.peca)
   const textos = [cartao.campos[CAMPO_DO_EFEITO] ?? '', cartao.campos[CAMPO_DO_TEMPO] ?? '', ...cartao.extras.map((extra) => extra.valor)]
   const recursos: RecursoDoPorTurno[] = []
   const mods: ModDoSelo[] = []
@@ -408,7 +418,7 @@ const PASSIVA_SEM_NOME = 'Passiva sem nome'
 
 /** É passiva: o Tipo (campo, ou deduzido da Ação "Passiva..."), ou a passiva montada (D6, `uso: 'passiva'`). */
 export function ehPassiva(cartao: Pick<CartaoDaFicha, 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>): boolean {
-  return lerTipo(cartao).tipo === 'passiva' || ehPassivaMontada(cartao)
+  return lerTipo(cartao).tipo === 'passiva' || ehPassivaMontada(cartao) || ligadaDoCartao(cartao) !== null
 }
 
 /** A vida do personagem está abaixo de `porcento`% do máximo. Sem vida no sistema: não. */
@@ -444,8 +454,10 @@ function turnos(n: number): string {
 }
 
 /** O custo confirmado na tela vale sobre o da ficha, no recurso que a ficha diz (SP por padrão), como no golpe. */
-export function custoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos'>, personagem: Personagem, custo: number | null): LeituraDoCusto {
-  const lido = lerCusto(cartao.campos[CAMPO_DO_CUSTO] ?? '', personagem)
+export function custoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>, personagem: Personagem, custo: number | null): LeituraDoCusto {
+  // M2: a montada que liga à mão paga o custo da mecânica (a fórmula sem a ficha inteira fica para a tela perguntar).
+  const ligada = ligadaDoCartao(cartao)
+  const lido = ligada === null ? lerCusto(cartao.campos[CAMPO_DO_CUSTO] ?? '', personagem) : custoDasPecas(ligada.mecanica, personagem, () => null)
   if (custo === null) return lido
   return { tipo: 'valor', recurso: lido.tipo === 'nada' ? 'sp' : lido.recurso, valor: custo, porTurno: false }
 }
@@ -505,7 +517,7 @@ export function passivasDe(personagem: Personagem, sistema: SistemaDeRpg, cena: 
       const ativa = cena.ativas.has(cartao.id)
       const nome = cartao.nome.trim() || PASSIVA_SEM_NOME
       const custo = custoDaPassiva(cartao, personagem, null)
-      const tempo = lerTempo(cartao.campos[CAMPO_DO_TEMPO] ?? '')
+      const tempo = tempoDaPassiva(cartao)
       const overload = ehOverload(cartao)
       const alvo = alvoDaPassiva(cartao)
       const teto = alvo === 'dono' && cena.selosNoDono !== undefined ? motivoDoTeto(nome, cena.selosNoDono, 0) : null
@@ -787,8 +799,63 @@ export function motivoDaPassiva(ctx: ContextoDaPassiva, pedido: PedidoDePassiva)
   const custo = custoDaPassiva(cartao, personagem, pedido.custo)
   if (custo.tipo === 'pergunta') return 'Confirme o custo'
   const nome = cartao.nome.trim() || PASSIVA_SEM_NOME
-  const uso = motivoDoUso({ cartao, custo, tempo: lerTempo(cartao.campos[CAMPO_DO_TEMPO] ?? ''), overload: ehOverload(cartao) }, personagem, sistema, combate)
+  const uso = motivoDoUso({ cartao, custo, tempo: tempoDaPassiva(cartao), overload: ehOverload(cartao) }, personagem, sistema, combate)
   return uso ?? motivoDoTeto(nome, selosDoToken(turnos.selos, alvoTokenId).length, turnos.selos?.length ?? 0)
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Migração das habilidades (rodada 2, M2): a passiva montada que liga à mão
+// ───────────────────────────────────────────────────────────────────────────
+
+/** M2: o lembrete do Ativar sem a parte "lembra" da peça: nunca lembra (como o requisito da de texto); o Ativar vale sempre. */
+const TEXTO_DO_SO_A_MAO = 'Ativar à mão'
+
+/** M2: o gatilho do lembrete do Liga à mão ("a partir da rodada N", "vida abaixo de N%"), o mesmo da passiva de texto. */
+function gatilhoDaLigada(peca: PecaLigada): GatilhoDaPassiva {
+  if (peca.lembra === undefined) return { tipo: 'requisito', texto: TEXTO_DO_SO_A_MAO }
+  return peca.lembra.quando === 'rodada' ? { tipo: 'rodada', rodada: peca.lembra.n } : { tipo: 'vida', abaixoDe: peca.lembra.n }
+}
+
+function modsDaLigada(mods: readonly ModDaForma[]): ModDoSelo[] {
+  return mods.map((mod) => ({ alvo: atributoNoMotor(mod.atributo), delta: mod.valor }))
+}
+
+/** M2: o selo principal (até desligar): o nome e os mods fixos do 1º selo dos Efeitos; sem ele, o nome curto da passiva. */
+function seloDaLigada(ligada: PassivaLigadaDasPecas, nomeDaPassiva: string): SeloPedido {
+  const efeito = ligada.mecanica.efeitos.find((candidato) => candidato.tipo === 'selo')
+  if (efeito === undefined || efeito.tipo !== 'selo') return { nome: nomeDoSeloDaPassiva(nomeDaPassiva), turnos: null }
+  const mods = (efeito.mods ?? []).flatMap((mod): ModDoSelo[] => ('fixo' in mod.delta ? [{ alvo: mod.alvo, delta: mod.delta.fixo }] : []))
+  const selo: SeloPedido = { nome: efeito.nome, turnos: null }
+  return mods.length === 0 ? selo : { ...selo, mods }
+}
+
+/** M2: o Aplicar do começo da vez: HP e SP (nessa ordem, como o texto dá) e os mods que somam no MESMO selo. */
+function porTurnoDaLigada(peca: PecaLigada): EfeitoPorTurno | null {
+  const vez = peca.aCadaVez
+  if (vez === undefined) return null
+  const recursos: RecursoDoPorTurno[] = []
+  if (vez.hp !== 0) recursos.push({ recurso: 'hp', delta: vez.hp })
+  if (vez.sp !== 0) recursos.push({ recurso: 'sp', delta: vez.sp })
+  return { recursos, mods: modsDaLigada(vez.mods) }
+}
+
+/** O Tempo da passiva (usos, recarga, Overload): o das peças na que liga à mão; o do texto nas outras. */
+export function tempoDaPassiva(cartao: Pick<CartaoDaFicha, 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>): LeituraDoTempo {
+  const ligada = ligadaDoCartao(cartao)
+  return ligada === null ? lerTempo(cartao.campos[CAMPO_DO_TEMPO] ?? '') : tempoDasPecas(ligada.mecanica)
+}
+
+/**
+ * O selo que o Ativar põe com a opção escolhida (`null` ou a principal = o da passiva). M2: na que liga à mão, a opção leva
+ * o MESMO nome e só os mods dela; na de texto, o selo lido do texto da opção (Tipos de habilidade F4).
+ */
+export function seloDaOpcaoDaPassiva(cartao: CartaoDaFicha, variante: VarianteDaHabilidade | null, sistema: SistemaDeRpg): SeloPedido {
+  if (variante === null || variante.principal) return seloDaPassiva(cartao, sistema)
+  const ligada = ligadaDoCartao(cartao)
+  if (ligada === null) return seloDaPassiva(cartaoDaVariante(cartao, variante), sistema)
+  const opcao = (ligada.peca.opcoes ?? []).find((candidata) => candidata.nome === variante.chave)
+  const selo: SeloPedido = { nome: seloDaLigada(ligada, cartao.nome).nome, turnos: null }
+  return opcao === undefined || opcao.mods.length === 0 ? selo : { ...selo, mods: modsDaLigada(opcao.mods) }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -797,7 +864,8 @@ export function motivoDaPassiva(ctx: ContextoDaPassiva, pedido: PedidoDePassiva)
 
 /** D6: a passiva montada (`uso: 'passiva'`): o gatilho e o efeito vêm das peças (a linha, D3), nunca do texto. */
 export function ehPassivaMontada(cartao: Partial<Pick<CartaoDaFicha, 'mecanica'>>): boolean {
-  return cartao.mecanica !== undefined && pecasDoCartao(cartao)?.uso === 'passiva'
+  // M2: a que liga à mão segue pelo caminho da passiva de texto (Ativar, opções, Aplicar), com os números das peças.
+  return cartao.mecanica !== undefined && pecasDoCartao(cartao)?.uso === 'passiva' && ligadaDoCartao(cartao) === null
 }
 
 /** D6: os gatilhos ("Dispara sozinha") da passiva montada, na ordem do cartão; passiva de texto = []. */

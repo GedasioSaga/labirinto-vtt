@@ -8,7 +8,7 @@ import type { SoSe } from '../requisitos/soSe'
 import type { AtributosDaPassivaAMao, DevolveAMao, VoltaDoGolpe, DiminuiAMao, EfeitoDoGatilhoAMao, ElementoAMao, FormaAMao, GatilhoAMao, InvocacaoAMao, LimpezaAMao, MarcaAMao, MecanicaAMao, MudancaDaResposta, RacaAMao, ReacaoAMao, ResisteAMao, SaidaDaReacaoAMao, UltraAMao } from '../mecanicasAMao'
 import type { ArmadilhaDaZonaNoGolpe, ForaDaVezDoGolpe, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
-import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, precoDaResposta, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
+import { atributoNoMotor, devolveCombinavel, NOME_DA_FADIGA, nomeDoAtributoDaPeca, PECA_DE_PARTIDA, pecasDo, precoDaResposta, type CondicaoDaPeca, type PecaDaMecanica, type PecaDiminui, type PecaGatilho, type PecaInvocacao, type PecaLigada, type PecaMarca, type PecaStatus, type PedidoDaCondicaoPosta } from './pecas'
 import type { ReacaoDoTipo } from '../tiposDaHabilidade'
 import { lerMecanicaParaOMotor, pecasParaOMotor } from './golpe'
 import { avisoDaMecanica, centroDaArea, testeRolado, VERSAO_DA_MECANICA, VIDA_DO_PORCENTO, type Custo, type ArmadilhaDaZona, type FormaDoAlvo, type MecanicaLida, type MecanicaV1, type MultiplicadorExtra, type Numero, type NumeroSimples, type Porcento, type ReacaoDaMecanica } from './modelo'
@@ -65,6 +65,20 @@ export function cartaoMontado(cartao: Pick<CartaoDaFicha, 'mecanica'>): boolean 
 export function pecasDoCartao(cartao: Pick<CartaoDaFicha, 'mecanica'>): MecanicaV1 | null {
   const lida = mecanicaLidaDoCartao(cartao)
   return lida.tipo === 'pecas' ? lida.mecanica : null
+}
+
+/** Migração das habilidades (rodada 2, M2): a passiva montada que liga à mão, com a mecânica dela; `null` = não é. */
+export interface PassivaLigadaDasPecas {
+  mecanica: MecanicaV1
+  peca: PecaLigada
+}
+
+/** M2: a peça Liga à mão da passiva montada (`uso: 'passiva'`, mecânica válida); `null` = o cartão não a tem. */
+export function ligadaDoCartao(cartao: Partial<Pick<CartaoDaFicha, 'mecanica'>>): PassivaLigadaDasPecas | null {
+  if (cartao.mecanica === undefined) return null
+  const mecanica = pecasDoCartao({ mecanica: cartao.mecanica })
+  const peca = mecanica?.uso === 'passiva' ? pecasDo(mecanica.pecas, 'ligada')[0] : undefined
+  return mecanica === null || peca === undefined ? null : { mecanica, peca }
 }
 
 /**

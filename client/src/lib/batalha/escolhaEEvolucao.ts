@@ -4,6 +4,7 @@ import { CUSTO_MAX, EVOLUIDAS_MAX, NOME_DO_GOLPE_MAX, type CombateDoPersonagem, 
 import { lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
 import { CAMPO_DO_EFEITO, ehOverload, recursoDoCusto, tecnicaPorId, tecnicasDe, type LeituraDoCusto } from './leituraDaFicha'
 import { mecanicaDoCartao, motivoDoEvoluirPelaMecanica } from './mecanicasAMao'
+import { ligadaDoCartao } from './mecanica/leitura'
 import { lerDuracao, lerMods, seloComMods } from './selos'
 import { lerTipo, seloSugeridoDaTecnica } from './tiposDaHabilidade'
 import { cartaDaVez, type TurnosDaCena } from './turnos'
@@ -148,9 +149,12 @@ function chaveUnica(nome: string, usadas: Set<string>): string {
  * Cirugia (extra "Efeito 2": "Cirugia - Pode fazer isso 1 vez")]; Aplauso do
  * Deus do Trovão = só a principal (os extras "Ação" e "Reação" não são opção).
  */
-export function variantesDe(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & { id?: string }): VarianteDaHabilidade[] {
+export function variantesDe(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & { id?: string } & Partial<Pick<CartaoDaFicha, 'mecanica'>>): VarianteDaHabilidade[] {
   const principal: VarianteDaHabilidade = { chave: VARIANTE_PRINCIPAL, rotulo: VARIANTE_PRINCIPAL, texto: (cartao.campos[CAMPO_DO_EFEITO] ?? '').trim(), principal: true }
   const opcoes = [principal]
+  // Migração das habilidades (rodada 2, M2): a passiva montada que liga à mão tem as opções da peça, nunca as do texto.
+  const ligada = ligadaDoCartao(cartao)
+  if (ligada !== null) return [principal, ...(ligada.peca.opcoes ?? []).map((opcao) => ({ chave: opcao.nome, rotulo: rotuloDaOpcao(opcao.nome, opcao.nome), texto: opcao.nome, principal: false }))]
   // F2 (fatia F, Medicina): as outras opções são só fora da batalha (a Cirurgia sai do menu e o host recusa).
   if (cartao.id !== undefined && mecanicaDoCartao(cartao.id)?.soAPrincipal === true) return opcoes
   const usadas = new Set([normalizar(VARIANTE_PRINCIPAL)])
@@ -163,12 +167,12 @@ export function variantesDe(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & {
 }
 
 /** A habilidade tem "um ou outro": duas opções ou mais (a marca "2 opções" na tira). */
-export function temEscolha(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'>): boolean {
+export function temEscolha(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>): boolean {
   return variantesDe(cartao).length > 1
 }
 
 /** A opção do pedido (`variante`), pela chave exata de `variantesDe`; `null` = não é opção desta habilidade. */
-export function varianteDoPedido(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & { id?: string }, chave: string): VarianteDaHabilidade | null {
+export function varianteDoPedido(cartao: Pick<CartaoDaFicha, 'campos' | 'extras'> & { id?: string } & Partial<Pick<CartaoDaFicha, 'mecanica'>>, chave: string): VarianteDaHabilidade | null {
   return variantesDe(cartao).find((variante) => variante.chave === chave) ?? null
 }
 

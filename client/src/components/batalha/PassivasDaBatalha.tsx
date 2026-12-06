@@ -5,9 +5,9 @@ import { aplicarPassaPeloEscudo, ehLembreteDaSaida, ehSaidaSemOSelo, motivoDaEsc
 import { alvoNoMotor } from '../../lib/condicoes/traducao'
 import { ehLembreteDoCustoDaForma, type CustoDaFormaNaTela } from '../../lib/batalha/custoPorTurno'
 import { BONUS_DA_PREPARACAO, NOME_DA_PREPARACAO, ehLembreteDaPreparacao } from '../../lib/batalha/preparacao'
-import { cartaoDaVariante, temEscolha, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
+import { temEscolha, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
 import { CAMPO_DO_EFEITO, type LeituraDoCusto } from '../../lib/batalha/leituraDaFicha'
-import { gatilhosDaPassiva, passivasDe, passivasLigadas, seloDaPassiva, textoDoPorTurno, type EstadoDaPassiva, type PassivaNaTira } from '../../lib/batalha/passivas'
+import { gatilhosDaPassiva, passivasDe, passivasLigadas, seloDaOpcaoDaPassiva, textoDoPorTurno, type EstadoDaPassiva, type PassivaNaTira } from '../../lib/batalha/passivas'
 import { numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { alvosDeMod, ehNomeDeSelo, selosDoToken } from '../../lib/batalha/selos'
 import type { CartaDaOrdem, TurnosDaCena } from '../../lib/batalha/turnos'
@@ -488,7 +488,7 @@ export function PainelDaPassiva({ passiva, tokenId, alvos, sistema, aplicarLivre
     if (chave === opcaoChave) return
     const variante = variantesDe(passiva.cartao).find((candidata) => candidata.chave === chave)
     if (variante === undefined) return
-    const selo = variante.principal || sistema === null ? passiva.selo : seloDaPassiva(cartaoDaVariante(passiva.cartao, variante), sistema)
+    const selo = variante.principal || sistema === null ? passiva.selo : seloDaOpcaoDaPassiva(passiva.cartao, variante, sistema)
     setErro(null)
     setOpcaoChave(chave)
     setSeloNome(selo.nome)

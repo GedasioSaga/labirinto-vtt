@@ -39,7 +39,7 @@ import { ajusteDoRecurso, numeroDoRecurso } from '../../lib/batalha/recursosDaBa
 import { ehLembreteDaPreparacao, NOME_DA_PREPARACAO, seloDaPreparacao } from '../../lib/batalha/preparacao'
 import { danoComAsReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { custoPorTurno, textoDoCustoPorTurno } from '../../lib/batalha/custoPorTurno'
-import { cartaoDaVariante, comEvoluida, custoDaEvolucao, evolucaoDe, motivoDoEvoluir, portaoDoEvoluir, varianteDoPedido, type ContextoDaEvolucao } from '../../lib/batalha/escolhaEEvolucao'
+import { comEvoluida, custoDaEvolucao, evolucaoDe, motivoDoEvoluir, portaoDoEvoluir, varianteDoPedido, type ContextoDaEvolucao } from '../../lib/batalha/escolhaEEvolucao'
 import { acoesDaCarta, ajustesDoCusto, custoEmSp, depoisDaTecnica, textoDaRolagem } from '../../lib/batalha/golpe'
 import { cabeAcao } from '../../lib/batalha/acoes'
 import { gastarNaVez } from './recargaDoPente'
@@ -56,12 +56,13 @@ import {
   lembreteDe,
   modsSomados,
   motivoDaPassiva,
-  seloDaPassiva,
+  seloDaOpcaoDaPassiva,
+  tempoDaPassiva,
   selosDaPassiva,
   semLembretes,
   textoDoPorTurno,
 } from '../../lib/batalha/passivas'
-import { CAMPO_DO_TEMPO, ehOverload, lerTempo, recursoDoCusto, recursoDoEscudo, tecnicaPorId, tecnicasDe } from '../../lib/batalha/leituraDaFicha'
+import { ehOverload, recursoDoCusto, recursoDoEscudo, tecnicaPorId, tecnicasDe } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoDano } from '../../lib/batalha/reacao'
 import { nomeDoAutor, novoIdDeLinha, semOLigarDeGraca, type ParteDaFicha, type Reversao } from '../../lib/batalha/registro'
 import type { AutorDaAcao, CartaDaOrdem, TurnosDaCena } from '../../lib/batalha/turnos'
@@ -395,7 +396,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
       const custo = custoDaPassiva(cartao, personagem, pedido.custo)
       // Tipos de habilidade F4: a opção escolhida (Melodia); sem selo editado, o selo sai do texto dela.
       const variante = pedido.variante === undefined ? null : varianteDoPedido(cartao, pedido.variante)
-      const pedidoDoSelo = pedido.selo === undefined ? seloDaPassiva(variante === null ? cartao : cartaoDaVariante(cartao, variante), sistema) : seloPedidoValido(pedido.selo, sistema)
+      const pedidoDoSelo = pedido.selo === undefined ? seloDaOpcaoDaPassiva(cartao, variante, sistema) : seloPedidoValido(pedido.selo, sistema)
       const alvoTokenId = pedido.alvoTokenId ?? carta.tokenId
       if (pedidoDoSelo === null) return false
       const onde = { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), origem: nomeNaBatalha(personagem, cartao, cartao.nome) }
@@ -407,7 +408,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
       if (selos === null) return false
       // Usos e recarga do Tempo, o lembrete fora e a chave do gatilho em `lembradas` (ativada à mão antes do gatilho não lembra depois).
       const chave = chaveDoGatilho(cartao.id, gatilhoDaPassiva(cartao))
-      const usada = semLembretes(depoisDaTecnica(combateBase, { cartao, tempo: lerTempo(cartao.campos[CAMPO_DO_TEMPO] ?? ''), overload: ehOverload(cartao), custo }), cartao.id)
+      const usada = semLembretes(depoisDaTecnica(combateBase, { cartao, tempo: tempoDaPassiva(cartao), overload: ehOverload(cartao), custo }), cartao.id)
       const combate = chave === null ? usada : comLembrada(usada, chave)
       if (combate !== combateBase) partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: combate })
       const doCusto = mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoCusto(atual, sistemaDaMesa, custo), quem)

@@ -111,13 +111,13 @@ export function atributoNoMotor(id: string): string {
 // ─── Os tipos ───────────────────────────────────────────────────────────────
 
 /** As famílias guardadas na `mecanica` (o Acumulador do protótipo mora no `cartao.acumulador`, D9). */
-export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas'
+export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas' | 'ligada'
 
 /**
  * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha e o
  * Resiste no fim; a migração das habilidades (P5), o Selo pelas respostas depois deles.
  */
-export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas']
+export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada']
 
 /**
  * Kit magnético (PLANO.md D7, E3): contra o quê o teste é ("teste contra deslocamento"), no teste da técnica, no do
@@ -913,7 +913,41 @@ export interface PecaResiste {
   soSe?: SoSe
 }
 
-export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas
+/** Migração das habilidades (rodada 2, M2): o teto das opções do Ativar, do "a partir da rodada N" e do HP/SP a cada vez. */
+export const OPCOES_DA_LIGADA_MAX = 3
+export const RODADA_DA_LIGADA_MAX = 99
+export const RECURSO_A_CADA_VEZ_MAX = 999
+
+/** M2: uma opção do Ativar além da principal: o selo leva só os mods dela e a marca da opção (o nome é a chave do pedido). */
+export interface OpcaoDaLigada {
+  nome: string
+  mods: readonly ModDaForma[]
+}
+
+/** M2: o que o Aplicar faz no começo de cada vez do dono, enquanto a passiva está ligada: HP e SP (negativo tira) e os mods. */
+export interface ACadaVezDaLigada {
+  hp: number
+  sp: number
+  /** Somam no MESMO selo da passiva a cada Aplicar, sem fim (Força +10, +10, +10 = +30), em vez de um selo novo por vez. */
+  mods: readonly ModDaForma[]
+}
+
+/**
+ * Migração das habilidades (rodada 2, M2): "Liga à mão", a passiva que o dono ATIVA (como a passiva de texto de hoje):
+ * o Ativar vale em qualquer rodada, cobra o custo e conta os usos da mecânica e põe UM selo da passiva até desligar
+ * (natureza passiva), no dono (alvo "si") ou no oponente escolhido. O nome e os mods do selo principal vêm do 1º selo
+ * dos Efeitos (sem ele, o nome da passiva). Tudo opcional: `lembra` = o lembrete do Ativar ("a partir da rodada N" ou
+ * "vida abaixo de N%"; ausente = só à mão); `aCadaVez` = o Aplicar do começo da vez; `opcoes` = as opções do Ativar.
+ * Não junta com o Dispara sozinha nem com a Marca (cada uma tem o próprio Ativar). Versão 15.
+ */
+export interface PecaLigada {
+  tipo: 'ligada'
+  lembra?: { quando: 'rodada' | 'vidaAbaixo'; n: number }
+  aCadaVez?: ACadaVezDaLigada
+  opcoes?: readonly OpcaoDaLigada[]
+}
+
+export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas | PecaLigada
 
 /** A peça de uma família. */
 export type PecaDa<F extends FamiliaDaPeca> = Extract<PecaDaMecanica, { tipo: F }>
@@ -982,6 +1016,7 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   valor: { tipo: 'valor', valores: [{ nome: 'Campo', n: 2 }] },
   resiste: { tipo: 'resiste', contra: ['deslocamento'], como: 'vantagem' },
   seloPelasRespostas: { tipo: 'seloPelasRespostas', nome: 'Bênção', natureza: 'buff', turnos: { minimo: 1, maximo: 3 } },
+  ligada: { tipo: 'ligada' },
 }
 
 /**
@@ -1085,6 +1120,7 @@ const ONDE: Readonly<Record<FamiliaDaPeca, string>> = {
   valor: 'os Valores da ficha',
   resiste: 'o Resiste',
   seloPelasRespostas: 'o Selo pelas respostas',
+  ligada: 'o Liga à mão',
 }
 
 /** O filtro de golpe da peça (o mesmo leitor do acumulador); torto = a peça inteira é inválida. */
@@ -2043,6 +2079,42 @@ function lerResiste(peca: Cru, onde: string): PecaResiste {
   return lida
 }
 
+/** M2: o Liga à mão (o lembrete, o "a cada vez" que tem de fazer algo e as opções com nome e mods, sem nome repetido). */
+function lerLigada(peca: Cru, onde: string): PecaLigada {
+  soChaves(peca, ['tipo', 'lembra', 'aCadaVez', 'opcoes'], onde)
+  const lida: PecaLigada = { tipo: 'ligada' }
+  if (peca.lembra !== undefined) {
+    const ondeDoLembrete = `${onde} (lembrete)`
+    const lembra = registro(peca.lembra, ondeDoLembrete)
+    soChaves(lembra, ['quando', 'n'], ondeDoLembrete)
+    const quando = umDe(lembra.quando, ['rodada', 'vidaAbaixo'] as const, `${ondeDoLembrete} (quando)`)
+    lida.lembra = { quando, n: quando === 'rodada' ? inteiro(lembra.n, 1, RODADA_DA_LIGADA_MAX, `${ondeDoLembrete} (rodada)`) : inteiro(lembra.n, 1, 99, `${ondeDoLembrete} (% da vida)`) }
+  }
+  if (peca.aCadaVez !== undefined) {
+    const ondeDaVez = `${onde} (a cada vez)`
+    const vez = registro(peca.aCadaVez, ondeDaVez)
+    soChaves(vez, ['hp', 'sp', 'mods'], ondeDaVez)
+    const aCadaVez: ACadaVezDaLigada = {
+      hp: inteiro(vez.hp ?? 0, -RECURSO_A_CADA_VEZ_MAX, RECURSO_A_CADA_VEZ_MAX, `${ondeDaVez} (HP)`),
+      sp: inteiro(vez.sp ?? 0, -RECURSO_A_CADA_VEZ_MAX, RECURSO_A_CADA_VEZ_MAX, `${ondeDaVez} (SP)`),
+      mods: modsDaForma(vez.mods ?? [], 0, `${ondeDaVez} (atributos)`),
+    }
+    if (aCadaVez.hp === 0 && aCadaVez.sp === 0 && aCadaVez.mods.length === 0) torta(`${ondeDaVez}: não faz nada (ponha HP, SP ou um atributo)`)
+    lida.aCadaVez = aCadaVez
+  }
+  if (peca.opcoes !== undefined) {
+    const opcoes = lista(peca.opcoes, 1, OPCOES_DA_LIGADA_MAX, `${onde} (opções)`).map((item, i): OpcaoDaLigada => {
+      const ondeDela = `${onde} (opção ${i + 1})`
+      const opcao = registro(item, ondeDela)
+      soChaves(opcao, ['nome', 'mods'], ondeDela)
+      return { nome: texto(opcao.nome, NOME_DO_GOLPE_MAX, `${ondeDela} (nome)`).trim(), mods: modsDaForma(opcao.mods, 1, `${ondeDela} (atributos)`) }
+    })
+    if (new Set(opcoes.map((opcao) => opcao.nome)).size !== opcoes.length) torta(`${onde}: duas opções com o mesmo nome`)
+    lida.opcoes = opcoes
+  }
+  return lida
+}
+
 /** O nome do valor sem acento, sem caixa e com um espaço entre as palavras (a comparação de nomes). */
 export function chaveDoValor(nome: string): string {
   return nome.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim()
@@ -2062,6 +2134,7 @@ const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => Pe
   valor: lerValor,
   resiste: lerResiste,
   seloPelasRespostas: lerSeloPelasRespostas,
+  ligada: lerLigada,
 }
 
 function pecaLida(valor: unknown, indice: number): PecaDaMecanica {
@@ -2117,6 +2190,11 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
       case 'raca':
       case 'resiste':
         if (!passiva) return `${nome} só vale na passiva`
+        break
+      // M2 (migração das habilidades): o Liga à mão é o Ativar da passiva; o Dispara sozinha e a Marca têm o deles.
+      case 'ligada':
+        if (!passiva) return `${nome} só vale na passiva`
+        if (pecas.some((outra) => outra.tipo === 'gatilho' || outra.tipo === 'marca')) return `${nome} não junta com o Dispara sozinha nem com a Marca (cada um tem o próprio Ativar)`
         break
       case 'transformacao':
         if (uso !== 'manter' && !overload) return `${nome} só vale na "Ligar e manter" ou na Overload`

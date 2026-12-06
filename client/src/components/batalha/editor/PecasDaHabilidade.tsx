@@ -38,7 +38,7 @@ interface PecasDaHabilidadeProps {
 }
 
 /** O jeito de usar que cada família pede (`motivoDasPecasComOUso`); `null` = vale em vários. */
-const USO_QUE_PEDE: Readonly<Partial<Record<FamiliaDaPeca, UsoDaMecanica>>> = { gatilho: 'passiva', raca: 'passiva', imbuir: 'manter', transformacao: 'manter', devolve: 'reacao' }
+const USO_QUE_PEDE: Readonly<Partial<Record<FamiliaDaPeca, UsoDaMecanica>>> = { gatilho: 'passiva', raca: 'passiva', ligada: 'passiva', imbuir: 'manter', transformacao: 'manter', devolve: 'reacao' }
 
 /** Por que a família não entra mais (o teto da lista, uma por família, até 5 gatilhos); `null` = entra. */
 function motivoDeNaoCaber(familia: FamiliaDaPeca, pecas: readonly PecaDaMecanica[]): string | null {

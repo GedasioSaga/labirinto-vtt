@@ -14,7 +14,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, precoDaResposta, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaSeloPelasRespostas, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, precoDaResposta, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type ModDaForma, type PecaLigada, type PecaSeloPelasRespostas, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
@@ -1077,7 +1077,26 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
     }
     case 'seloPelasRespostas':
       return fraseDoSeloPelasRespostas(peca, ficha)
+    case 'ligada':
+      return fraseDaLigada(peca, ficha)
   }
+}
+
+/** M2 (migração das habilidades): "Liga à mão: o dono ativa em qualquer rodada (lembra a partir da rodada 3); o selo fica até desligar. ..." */
+function fraseDaLigada(peca: PecaLigada, ficha?: FichaDaPrevia): string {
+  const comSinal = (valor: number): string => `${valor > 0 ? '+' : ''}${valor}`
+  const mods = (lista: readonly ModDaForma[]): string => lista.map((mod) => `${mod.atributo === 'reacao' ? 'dado de reação' : nomeDoAtributoNaFrase(atributoNoMotor(mod.atributo), ficha)} ${comSinal(mod.valor)}`).join(', ')
+  const { lembra } = peca
+  const quando = lembra === undefined ? '' : lembra.quando === 'rodada' ? ` (lembra a partir da rodada ${lembra.n})` : ` (lembra com a vida abaixo de ${lembra.n}%)`
+  const frases = [`Liga à mão: o dono ativa em qualquer rodada${quando}; o selo fica até desligar.`]
+  const vez = peca.aCadaVez
+  if (vez !== undefined) {
+    const partes = [vez.hp === 0 ? '' : `${comSinal(vez.hp)} de HP`, vez.sp === 0 ? '' : `${comSinal(vez.sp)} de SP`, vez.mods.length === 0 ? '' : `${mods(vez.mods)} somando no mesmo selo, sem fim`]
+    frases.push(`A cada começo da vez, enquanto ligada: ${partes.filter((parte) => parte !== '').join('; ')}.`)
+  }
+  const opcoes = peca.opcoes ?? []
+  if (opcoes.length > 0) frases.push(`No Ativar, escolhe a principal ou ${opcoes.map((opcao) => `${opcao.nome} (o selo com ${mods(opcao.mods)})`).join(' ou ')}.`)
+  return frases.join(' ')
 }
 
 /** P5 (migração das habilidades): "Ao usar, a batalha pergunta quantos turnos (de 1 a 9) e qual atributo ganha (...)". */
