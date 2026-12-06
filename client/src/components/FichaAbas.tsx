@@ -21,7 +21,11 @@ import { CampoNumero, ImagemOuIniciais } from './FichaPecas'
 import { MecanicaLida, type QuemEditaAMecanica } from './batalha/MecanicaDaTecnica'
 import { HabilidadeNaFicha } from './batalha/editor/HabilidadeNaFicha'
 import { cartaoNovoNoEditor } from './batalha/editor/emBranco'
-import { camposGeradosDaAba } from '../lib/batalha/mecanica/textoGerado'
+import { CAMPOS_GERADOS_DA_FORMA, camposGeradosDaAba } from '../lib/batalha/mecanica/textoGerado'
+import { formaDecididaPeloMestre } from '../lib/batalha/mecanica/formaDoMestre'
+import { CAMPO_DO_GRUPO } from '../lib/batalha/transformacao'
+import { ABA_DAS_TRANSFORMACOES } from '../lib/livros/catalogo'
+import { ImagemDoCartao } from './habilidades/ImagemDoCartao'
 import { AlcanceDoCartaoDeTexto } from './batalha/alcance/AlcanceDoCartaoDeTexto'
 import { FonteDaArmaContexto, SeloDaFonteDaArma } from './fonteDaArma'
 import type { CarriedItem } from '../types/map'
@@ -445,6 +449,13 @@ function LinhasDoCartao({ linhas, denso }: { linhas: { rotulo: string; valor: st
 /** Os campos de texto que a técnica montada troca pelas peças (o Efeito fica: descreve o golpe). */
 const CAMPOS_TROCADOS_PELAS_PECAS: ReadonlySet<string> = new Set([CAMPO_DA_ACAO, CAMPO_DO_CUSTO, CAMPO_DO_TEMPO, CAMPO_DO_DANO])
 
+/**
+ * D9 (o cartão único, protótipo das transformações, seção 4): a forma montada troca pelas peças os campos que o app
+ * escreve nela (`textoDoCartao`), porque o quadro MECÂNICA já diz tudo com o número da ficha. O Grupo fica como linha
+ * (o protótipo o mostra; é por ele que a forma se troca com as outras). Descrição e Requisito são do dono e ficam.
+ */
+const CAMPOS_DA_FORMA_TROCADOS_PELAS_PECAS: ReadonlySet<string> = new Set([CAMPO_DA_ACAO, CAMPO_DO_EFEITO, CAMPO_DO_CUSTO, ...CAMPOS_GERADOS_DA_FORMA.filter((id) => id !== CAMPO_DO_GRUPO)])
+
 interface CartaoLidoProps {
   cartao: CartaoDaFicha
   aba: AbaDoSistema
@@ -481,11 +492,17 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
   const montada = aba.id === ABA_DAS_TECNICAS && pecasDoCartao(cartao) !== null
   // Arma montada: o resumo da mecânica (MecanicaLida) diz o que ela faz; o Efeito em texto ao lado poderia dizer outra coisa.
   const armaMontada = ehArma && pecasDoCartao(cartao) !== null
+  // D9: a forma também tem o quadro MECÂNICA. A de texto com o "o mestre decide os números" (C6) não tem peças: segue pelos campos.
+  const ehDaAbaDasFormas = aba.id === ABA_DAS_TRANSFORMACOES
+  const formaMontada = ehDaAbaDasFormas && pecasDoCartao(cartao) !== null
   const abaLida = ehArma
     ? { ...aba, campos: aba.campos.filter((campo) => campo.id !== CAMPO_DA_CATEGORIA && !(semTiro && campo.id === CAMPO_DA_CAPACIDADE) && !(armaMontada && campo.id === CAMPO_DO_EFEITO)) }
     : montada
       ? { ...aba, campos: aba.campos.filter((campo) => !CAMPOS_TROCADOS_PELAS_PECAS.has(campo.id)) }
-      : aba
+      : formaMontada
+        ? { ...aba, campos: aba.campos.filter((campo) => !CAMPOS_DA_FORMA_TROCADOS_PELAS_PECAS.has(campo.id)) }
+        : aba
+  const comMecanica = aba.id === ABA_DAS_TECNICAS || ehArma || (ehDaAbaDasFormas && !formaDecididaPeloMestre(cartao))
   const tecnica = aba.id === ABA_DAS_TECNICAS
   // ARMAS-FONTE-UNICA §6: a arma ligada ao livro diz de onde vem (só na janela do mestre, que dá o contexto).
   const fonteDe = useContext(FonteDaArmaContexto)
@@ -493,9 +510,8 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
   return (
     <li className="lb-cartao" data-ativo={ativo && aba.modificadores === true ? '' : undefined}>
       <div className="lb-cartao__corpo">
-        {aba.imagem === true && (
-          <div className="lb-cartao__imagem"><ImagemOuIniciais imagem={cartao.imagem} nome={cartao.nome} /></div>
-        )}
+        {/* D9: imagem só quando há imagem; sem ela, nada de quadrado com a inicial (o texto usa a largura toda). */}
+        {aba.imagem === true && <ImagemDoCartao imagem={cartao.imagem} className="lb-cartao__imagem" />}
         <div className="lb-cartao__texto">
           <div className="lb-cartao__topo">
             <h4 className="lb-cartao__nome">{cartao.nome}</h4>
@@ -536,7 +552,7 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
               {campo.valor}
             </p>
           ))}
-          {(aba.id === ABA_DAS_TECNICAS || ehArma) && <MecanicaLida cartao={cartao} ficha={{ personagem, sistema }} />}
+          {comMecanica && <MecanicaLida cartao={cartao} ficha={{ personagem, sistema }} />}
           {tecnica && testando && (
             <Suspense fallback={null}>
               <PainelDeEnsaio cartao={cartao} quemUsa={personagem} sistema={sistema} onFechar={fecharTeste} embutido />

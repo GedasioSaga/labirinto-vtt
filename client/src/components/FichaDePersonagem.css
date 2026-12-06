@@ -985,9 +985,18 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * D9, o cartão único: a coluna dos rótulos tem a mesma largura em todo cartão (não é medida cartão a cartão), então a
+ * técnica e a forma lado a lado começam o valor no mesmo x e "Ataques extras:" não empurra o texto. Em `em` para
+ * acompanhar o tamanho da letra; "Usos por batalha:", o rótulo mais longo das abas, cabe numa linha só.
+ */
+.lb-cartao {
+  --lb-cartao-rotulo: 9.5em;
+}
+
 .lb-cartao__linhas {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--lb-cartao-rotulo, 9.5em) minmax(0, 1fr);
   column-gap: var(--lb-space-2);
   row-gap: 3px;
   margin: var(--lb-space-2) 0 0;
@@ -995,7 +1004,9 @@
   line-height: var(--lb-font-leading-normal);
 }
 
+/* As técnicas dentro da forma ou da arma: lista curta e densa, o rótulo volta a ter a largura dele. */
 .lb-cartao__linhas--denso {
+  grid-template-columns: auto minmax(0, 1fr);
   margin-top: 3px;
   row-gap: 1px;
   font-size: var(--lb-font-size-sm);

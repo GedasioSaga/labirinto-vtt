@@ -18,7 +18,7 @@ import { PecaDoMestreNaForma } from '../batalha/FormasDoMestre'
 import { SeloDeOculta } from '../batalha/HabilidadeOculta'
 import type { QuemEditaAMecanica } from '../batalha/MecanicaDaTecnica'
 import { EscolherDoLivro, type EstadoDaEscolha, type LivroDaFicha } from '../EscolherDoLivro'
-import { ImagemOuIniciais } from '../FichaPecas'
+import { ImagemDoCartao } from './ImagemDoCartao'
 import { TrazerDeOutraFicha } from '../TrazerDeOutraFicha'
 import {
   abaDoCartaoNovo,
@@ -393,11 +393,8 @@ function LinhaDaHabilidade({ linha, cru, personagem, vista, sistema, ficha, aba,
     <li className="lb-habs__linha" data-nova={nova ? '' : undefined}>
       <div className="lb-habs__topo">
         <button type="button" className="lb-habs__abrir" disabled={onAbrir === undefined} aria-label={onAbrir === undefined ? undefined : `Abrir ${semNome ? 'a habilidade sem nome' : cartao.nome} no editor`} onClick={() => onAbrir?.(cartao.id)}>
-          {aba.imagem === true && (
-            <span className="lb-habs__imagem">
-              <ImagemOuIniciais imagem={cartao.imagem} nome={cartao.nome} />
-            </span>
-          )}
+          {/* D9: imagem só quando há imagem, como no cartão lido; sem ela, nada de quadrado com a inicial. */}
+          {aba.imagem === true && <ImagemDoCartao imagem={cartao.imagem} className="lb-habs__imagem" />}
           <span className="lb-habs__texto">
             <span className="lb-habs__nome">
               <strong data-sem-nome={semNome ? '' : undefined}>{nome}</strong>
