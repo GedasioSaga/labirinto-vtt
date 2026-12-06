@@ -8,7 +8,8 @@ import { alvoDoMaximo, recursoDoAlvoDoMaximo } from './selos'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, ehOverload, lerAcao, lerCusto, tecnicaPorId } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
 import { mecanicaDoCartao, partesEmOrdem, sobeDeParte, usosContamOAdicional, vezesDaForma, type FormaAMao } from './mecanicasAMao'
-import { mesmaReferencia, type QuemUsaNoContexto } from './requisitos/contexto'
+import { mesmaReferencia, type ContextoDosRequisitos, type QuemUsaNoContexto } from './requisitos/contexto'
+import { motivoDosRequisitosNoMenu } from './requisitos/portao'
 import { enquantoVale } from './requisitos/soSe'
 import type { ControleDaForma, EfeitoDaForma, FimDaForma } from './mecanica/pecas'
 import type { TipoDeAura } from '../auras'
@@ -406,6 +407,12 @@ export interface FormaNoMenu {
   motivo: string | null
   /** R6: os "Usos por batalha" acabaram (`motivoDosUsosDaForma`); ausente ou `null` = ainda pode. Vale também na forma Livre. */
   motivoDosUsos?: string | null
+  /**
+   * Transformações, Fechamento da rodada 2 (pendência 29): o que apaga o Ativar com QUALQUER ação, como o host recusa (o
+   * Overload já usado, o "só liga por", a ordem das Partes, o custo acima do máximo e o "Para ligar" que falta, como a
+   * Concentração da Carregada). Ausente ou `null` = nada disso.
+   */
+  motivoDaFicha?: string | null
 }
 
 /**
@@ -463,7 +470,14 @@ export function motivoDoCustoDaForma(cartao: Pick<CartaoDaFicha, 'campos'>, pers
  * batalha" e o Overload já usado (1 por batalha) apagam o Ativar, com a
  * mesma frase que o host usa ao recusar (`podeAgir`).
  */
-export function formasNoMenu(personagem: Personagem, sistema: SistemaDeRpg, acoes: AcoesDaVez | null, combate?: Pick<CombateDoPersonagem, 'usos' | 'overload'>): FormaNoMenu[] {
+export function formasNoMenu(
+  personagem: Personagem,
+  sistema: SistemaDeRpg,
+  acoes: AcoesDaVez | null,
+  combate?: Pick<CombateDoPersonagem, 'usos' | 'overload'>,
+  /** O retrato do menu (as cargas, a vida): o "Para ligar" que FALTA apaga o Ativar. Ausente = não confere (o robô, como antes). */
+  requisitos?: ContextoDosRequisitos,
+): FormaNoMenu[] {
   return cartoesQueLigam(personagem, sistema).map((cartao) => {
     const ligada = personagem.cartoesAtivos.includes(cartao.id)
     const motivoDosUsos = ligada ? null : motivoDosUsosDaForma(cartao, combate?.usos)
@@ -473,7 +487,7 @@ export function formasNoMenu(personagem: Personagem, sistema: SistemaDeRpg, acoe
       ? null
       : formaEhOverload(cartao) && combate?.overload === true
         ? MOTIVO_DO_OVERLOAD_USADO
-        : (motivoDoSoLigaPor(blocoDoCartao(cartao)) ?? motivoDaOrdemDasPartes(personagem, sistema, cartao) ?? motivoDoCustoDaForma(cartao, personagem, sistema))
+        : (motivoDoSoLigaPor(blocoDoCartao(cartao)) ?? motivoDaOrdemDasPartes(personagem, sistema, cartao) ?? motivoDoCustoDaForma(cartao, personagem, sistema) ?? motivoDosRequisitosNoMenu(cartao.requisitos, 'usar', requisitos))
     const acaoDaFicha = acaoDaForma(cartao)
     // A prévia é a própria ativação feita no ar (o histórico e o relógio não importam aqui).
     const previa = ligada ? null : ativarForma(personagem, sistema, cartao.id, '', 0)
@@ -489,6 +503,7 @@ export function formasNoMenu(personagem: Personagem, sistema: SistemaDeRpg, acoe
       tecnicas: cartao.subcartoes.map((subcartao) => subcartao.nome),
       motivo: motivoDosUsos ?? motivoDaFicha ?? motivoDaForma({ ligada }, acaoDaFicha, acoes),
       motivoDosUsos,
+      motivoDaFicha,
     }
   })
 }

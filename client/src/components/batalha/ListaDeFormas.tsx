@@ -114,7 +114,8 @@ export function PainelDaForma({ forma, acoes, personagemId, onAtivar, onDesfazer
   const descricao = descricaoDaForma(forma)
   // A ação Livre não pesa na economia da vez; os usos acabados apagam o Ativar sempre.
   // Transformações (M1, D12): a forma ligada que "não deixa desligar antes do fim da batalha" apaga o Desfazer com o motivo.
-  const motivo = forma.ligada ? motivoDaFormaTravada(forma.cartao, nome) : (forma.motivoDosUsos ?? (acao === null ? ESCOLHA_A_ACAO : motivoDaForma(forma, acao, acoes)))
+  // Rodada 2 (pendência 29): o que o host recusa com qualquer ação (o "Para ligar" que falta, o Overload usado) também apaga.
+  const motivo = forma.ligada ? motivoDaFormaTravada(forma.cartao, nome) : (forma.motivoDosUsos ?? forma.motivoDaFicha ?? (acao === null ? ESCOLHA_A_ACAO : motivoDaForma(forma, acao, acoes)))
   const comImagem = forma.imagem !== null
   const usos = usosDaForma(forma.cartao)
   const deslocamento = textoDoDeslocamento(forma)
