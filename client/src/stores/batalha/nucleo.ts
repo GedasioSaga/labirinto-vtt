@@ -49,7 +49,7 @@ import { type EfeitoNovo, type FichasDaMesa, fichasDaMesa, type LinhaNova, comMu
 import { atributoDeAgora, comPilhasDaMesa, criarSeloComACondicao, pedidoComACondicao, selosDaEntrada } from './selos'
 import type { CondicaoPropria } from '../../types/map'
 import { desfazerReversao, devolverFichasDaAcao, reacoesComTecnicaDe, contrasDaReversao } from './desfazer'
-import { mexerNaFicha, reversaoDaFicha } from './naMesa'
+import { mexerNaFicha, reversaoDaFicha, semOsDaFormaDesligada } from './naMesa'
 import { chamarInvocacaoPeloGatilho, ligarFormaPeloGatilho, tecnicaSemAlvoPeloNome } from './formaPeloGatilho'
 import { comAMudancaDoMaximo, formaPeloNome, mudancasDosMaximos, type SelosECartas } from '../../lib/batalha/transformacao'
 
@@ -1073,8 +1073,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
         if (voltou !== undefined) registro = linhaAtualizada(registro, voltou.linhaId, textoDoGolpe(voltou, nomeDoToken), [])
       }
     }
+    // Transformações, rodada 2 (motor-4): a forma que esta linha ligou desligou; os invocados "enquanto a forma" que os
+    // ataques seguintes chamaram saem agora (e o "Colocar" deles), sem esperar a próxima vez do dono.
+    const semOsDaForma = semOsDaFormaDesligada(mesa, sceneKey, feito.cena.turnos)
     // Invocação: o invocado que saiu ou voltou leva a carta do bando junto (some sem ninguém, volta com o mesmo id).
-    const turnos = comBandosEmDia(feito.cena.turnos, nomeDoBandoNa(feito.cena.turnos, mesaDoRpg().personagens))
+    const turnos = comBandosEmDia(semOsDaForma, nomeDoBandoNa(semOsDaForma, mesaDoRpg().personagens))
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }

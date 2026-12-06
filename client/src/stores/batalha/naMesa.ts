@@ -282,6 +282,23 @@ export function semOsQueAcabaram(mesa: MesaDaBatalha, sceneKey: string, turnos: 
   return { turnos: novos, partes, nomes }
 }
 
+/**
+ * Transformações, rodada 2 (motor-4): os invocados "enquanto a forma" cuja forma não está mais ligada no dono saem do
+ * mapa agora, e o "Colocar" deles que esperava sai também, sem esperar a próxima vez do dono (o Desfazer da linha que
+ * ligou a forma, fora de ordem, desliga a forma e deixava os Lobos dos ataques seguintes no mapa). Sem parte de reversão:
+ * quem chama é o `desfazerLinha`, e uma linha desfeita não se refaz. Nenhum = os MESMOS turnos.
+ */
+export function semOsDaFormaDesligada(mesa: MesaDaBatalha, sceneKey: string, turnos: TurnosDaCena): TurnosDaCena {
+  const acabou = (dele: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>): boolean => dele.dura === 'forma' && tempoDoInvocadoAcabou(dele, turnos, false)
+  let novos = turnos
+  for (const invocado of turnos.invocados ?? []) {
+    if (acabou(invocado)) novos = tirarDoMapa(mesa, sceneKey, novos, invocado).turnos
+  }
+  const esperando = (novos.invocacoes ?? []).filter((pendente) => !(pendente.dura === 'forma' && acabou({ dura: 'forma', cartaoId: pendente.cartaoId, donoPersonagemId: pendente.donoPersonagemId })))
+  if (esperando.length !== (novos.invocacoes ?? []).length) novos = { ...novos, invocacoes: esperando }
+  return novos
+}
+
 /** " · Lobo saiu do mapa" para o texto da linha; ninguém saiu = vazio. */
 export function textoDosQueSairam(nomes: readonly string[]): string {
   return nomes.length === 0 ? '' : ` · ${nomes.join(', ')} ${nomes.length === 1 ? 'saiu' : 'saíram'} do mapa`
