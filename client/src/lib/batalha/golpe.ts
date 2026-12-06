@@ -128,7 +128,7 @@ import {
   type MecanicaAMao,
 } from './mecanicasAMao'
 import { distanciaEntreFichas, dividirDano, ladoReto, pegadaDaCasa, type Casa, type Direcao, type PegadaNaGrade } from './area'
-import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, type MultiplicadoresDasPecas } from './mecanica/leitura'
+import { cartaoMontado, extrasNoAlvo, formulaDoDanoDasPecas, multiplicadoresDasPecas, pecasDoCartao, reacaoDasPecas, divisaoDasPecas, selosDasPecas, selosDasPecasDoItem, somaInteiraNaDivisao, type MultiplicadoresDasPecas } from './mecanica/leitura'
 import { soSeVale } from './requisitos/soSe'
 import { armaPadraoEntre } from './mecanica/arma'
 import { danoUsaArma, lerMecanica, type LadoDoEfeito, type SaltoDoGolpe, type TipoQueBate, type TipoQueCausa } from './mecanica/modelo'
@@ -1414,7 +1414,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const pelaVida = tecnica === null || personagem === null || sistema === null ? daTela : comDanoPelaVida(ctx, tecnica.cartao, { personagem, sistema, arma, acumuladores: combateDe(ctx).acumuladores }, respostas, daTela)
   // F2 (fatia F, Lua Incandescente): a base dividida entre os marcados, para baixo (71 em 3 = 23 em cada).
   // Construtor C1: na técnica montada a divisão vem depois dos multiplicadores, dentro de `danoQueChega` (`multiplicadoresNoGolpe`).
-  const pedidosDoDano = mecanica?.divide === undefined || montada ? pelaVida : comDanoDividido(pelaVida, mecanica.divide.teto)
+  // Migração das habilidades (M1): a montada com as somas inteiras divide aqui, como a linha à mão (e não de novo lá).
+  const pedidosDoDano = mecanica?.divide === undefined || (montada && !somaInteiraNaDivisao(pecas)) ? pelaVida : comDanoDividido(pelaVida, mecanica.divide.teto)
   const somadosSemLado = mecanica?.seloSoNosAliados === true ? comSomaNoDano(semDanoNosAliados(ctx, pedidosDoDano), soma) : comSomaNoDano(pedidosDoDano, soma)
   // L4 (EMQ): o dano só no lado que a técnica montada diz (a Luz Sagrada: nos inimigos; o aliado da área só cura).
   const somados = mecanica?.danoSoEm === undefined ? somadosSemLado : danoSoNoLado(ctx, somadosSemLado, mecanica.danoSoEm)

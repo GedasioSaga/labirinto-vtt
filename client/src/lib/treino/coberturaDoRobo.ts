@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { AlvoDaMecanica, ArmadilhaDaZona, Custo, Efeito, EvolucaoDaMecanica, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaImbuir, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaMarca, PecaGatilho, PecaImbuir, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
@@ -626,6 +626,35 @@ export const COBERTURA_DO_DRENO_DO_SELO = {
 export const COBERTURA_DO_SELO_QUE_REFORCA = {
   danoDoDonoContra: MOTOR,
 } satisfies Record<keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'danoDoDonoContra'>, Cobertura>
+
+/**
+ * M1 (migração das habilidades, rodada 2): o dano dividido com as somas inteiras em cada alvo (a linha `divide`, como a tabela
+ * à mão). O motor divide a base antes das somas (`comDanoDividido` e depois `comSomaNoDano`, em lib/batalha/golpe.ts) e não
+ * divide de novo nos multiplicadores (`divisaoDasPecas`, `somaInteiraNaDivisao` em lib/batalha/mecanica/leitura.ts); o robô a
+ * usa como a outra que divide. Caso: lib/treino/roboDaMigracao.m1.test.ts (a).
+ */
+export const COBERTURA_DA_SOMA_INTEIRA = {
+  somaInteira: MOTOR,
+} satisfies Record<keyof Pick<Extract<FormaDoAlvo, { tipo: 'varios' }>, 'somaInteira'>, Cobertura>
+
+/**
+ * M1 (migração das habilidades, rodada 2): o nome do selo do efeito, agora também o nome INTEIRO de uma condição de fábrica ou
+ * das fichas acima do teto do selo (`nomeDoSeloDoEfeito` em lib/batalha/mecanica/modelo.ts). O motor põe o selo da linha como o
+ * da tabela (`seloDaMecanica` em lib/batalha/mecanicasAMao.ts) e as regras saem do catálogo pelo nome (`comportamentoDoSelo` em
+ * lib/batalha/condicoes.ts); o robô usa a técnica como as outras. Caso: roboDaMigracao.m1.test.ts (b).
+ */
+export const COBERTURA_DO_NOME_DO_SELO = {
+  nome: MOTOR,
+} satisfies Record<keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'nome'>, Cobertura>
+
+/**
+ * M1 (migração das habilidades, rodada 2): a CD do teste da Marca na passiva. Na resposta "teste" ao "Marcar?", o motor rola
+ * d20 + o atributo contra a CD da peça (`marcaDaPassivaMontada` em lib/batalha/marca.ts); o robô tenta o teste primeiro
+ * (`RESPOSTAS_DA_MARCA` em robo.ts, a resposta `teste` de `COBERTURA_DAS_RESPOSTAS_DA_MARCA`). Caso: roboDaMigracao.m1.test.ts (c).
+ */
+export const COBERTURA_DA_CD_DA_MARCA = {
+  cd: pelaOpcao('marca'),
+} satisfies Record<keyof Pick<PecaMarca, 'cd'>, Cobertura>
 
 /**
  * P12 (migração das habilidades): a Evolução que pede o selo e a que volta (as linhas `evoluirPede` e
@@ -1490,6 +1519,9 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   cargaPorVez: COBERTURA_DA_CARGA_POR_VEZ,
   drenoDoSelo: COBERTURA_DO_DRENO_DO_SELO,
   seloQueReforca: COBERTURA_DO_SELO_QUE_REFORCA,
+  somaInteira: COBERTURA_DA_SOMA_INTEIRA,
+  nomeDoSelo: COBERTURA_DO_NOME_DO_SELO,
+  cdDaMarca: COBERTURA_DA_CD_DA_MARCA,
   evolucaoDaPeca: COBERTURA_DA_EVOLUCAO_DA_PECA,
   imbuirDaPeca: COBERTURA_DO_IMBUIR_DA_PECA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,

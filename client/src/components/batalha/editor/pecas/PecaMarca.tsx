@@ -5,7 +5,7 @@ import { Caixa, Escolher, Frase, Nota, Numero, Segmentos, Texto, TextoCurto } fr
 import { PagaETesta } from './PagaETesta'
 import type { PropsDaPeca } from './registro'
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
-import type { PecaDa } from '../../../../lib/batalha/mecanica/pecas'
+import { CD_DA_MARCA_MAX, type PecaDa } from '../../../../lib/batalha/mecanica/pecas'
 import type { ValeEmDoGolpe } from '../../../../lib/batalha/requisitos/modelo'
 import { turnos } from './vocabulario'
 
@@ -20,6 +20,15 @@ const ROTULOS_DA_MARCA = { paga: 'SP para marcar', como: 'Paga e/ou testa', test
 function comVantagem(peca: PecaDa<'marca'>, com: boolean): PecaDa<'marca'> {
   const { vantagem: _vantagem, ...sem } = peca
   return com ? { ...sem, vantagem: true } : sem
+}
+
+/** M1: a CD com que a caixa "o teste tem CD" nasce (a de Percepção mais comum nas fichas). */
+const CD_DE_PARTIDA = 15
+
+/** Migração das habilidades (M1): liga a CD do teste (com o número de partida) ou a tira; sem teste, nunca há CD. */
+function comCd(peca: PecaDa<'marca'>, cd: number | undefined): PecaDa<'marca'> {
+  const { cd: _cd, ...sem } = peca
+  return cd === undefined || peca.teste === '' ? sem : { ...sem, cd }
 }
 
 /** O "só em" da marca; todo golpe = sem o campo. */
@@ -74,9 +83,15 @@ export function PecaMarca({ peca, mecanica, aoMudar }: PropsDaPeca<'marca'>) {
           teste={peca.teste}
           como={peca.como}
           aoPagar={(paga) => aoMudar({ ...peca, paga })}
-          aoTestar={(teste) => aoMudar({ ...peca, teste })}
+          aoTestar={(teste) => aoMudar(comCd({ ...peca, teste }, peca.cd))}
           aoEscolherComo={(como) => aoMudar({ ...peca, como })}
         />
+      )}
+      {naPassiva && peca.teste !== '' && (
+        <Frase sub>
+          <Caixa rotulo="O teste tem CD (a batalha rola)" marcado={peca.cd !== undefined} onChange={(com) => aoMudar(comCd(peca, com ? CD_DE_PARTIDA : undefined))} />
+          {peca.cd !== undefined && <Numero rotulo="CD do teste para marcar" valor={peca.cd} minimo={1} maximo={CD_DA_MARCA_MAX} onChange={(cd) => aoMudar(comCd(peca, cd))} />}
+        </Frase>
       )}
       {perguntando && pedido === 'ou' && <Nota>Na hora, quem marca escolhe: pagar o SP ou fazer o teste.</Nota>}
       <Frase>

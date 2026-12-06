@@ -9,6 +9,7 @@ import { lerAjusteDaCondicao } from '../../condicoes/leitura'
 import { pecasComCritico, type AjusteDaCondicao, type CondicaoNaHabilidade } from '../../condicoes/modelo'
 import { lerCondicaoNaHabilidade } from '../../condicoes/variacao'
 import { lerSoSe, type SoSe } from '../requisitos/soSe'
+import { ehNomeDoCatalogo } from '../../condicoes/fabrica'
 
 /**
  * AS PEÇAS DA TÉCNICA MONTADA (construtor de mecânicas, fatia C1; seção 1 de
@@ -158,7 +159,9 @@ export interface Limite {
  */
 export type FormaDoAlvo =
   | { tipo: 'um' }
-  | { tipo: 'varios'; max: number; dividirDano?: true }
+  // `somaInteira` (migração das habilidades, M1): com o dano dividido, a base se divide antes das somas (resposta, raça, todo
+  // golpe), que vão inteiras em cada alvo, como a linha `divide` da tabela à mão; ausente = a divisão depois de tudo (C1).
+  | { tipo: 'varios'; max: number; dividirDano?: true; somaInteira?: true }
   // `diagonal`: "Inclui diagonal" (29/11/2026), a linha também nas 4 diagonais; ausente = só os 4 lados (as técnicas de antes).
   | { tipo: 'linha'; casas: number; diagonal?: true }
   | { tipo: 'quadrado'; lado: number; centro: 'si' | 'frente' | 'ponto' }
@@ -924,6 +927,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M3b: o dano do 1º golpe do invocado (`primeiroDano`).
  */
 export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo' | 'efeitos' | 'custos' | 'evolucao'>>): boolean {
+  // Migração das habilidades (M1): as somas inteiras do dano dividido, o selo com o nome inteiro de uma do catálogo e a CD da Marca.
+  if (mecanica.alvo?.forma.tipo === 'varios' && mecanica.alvo.forma.somaInteira === true) return true
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.nome.length > NOME_DO_SELO_MAX)) return true
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'marca' && peca.cd !== undefined)) return true
   // Migração das habilidades (P10 a P12): o rebate do Devolve, o selo da passiva que reforça o dono e a Evolução que pede e volta.
   if (mecanica.evolucao !== undefined || (mecanica.pecas ?? []).some((peca) => peca.tipo === 'devolve' && peca.doQueChega !== undefined)) return true
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.danoDoDonoContra !== undefined)) return true
@@ -1228,6 +1235,16 @@ function texto(valor: unknown, maximo: number, onde: string): string {
   return valor
 }
 
+/**
+ * Migração das habilidades (M1): o nome do selo do efeito, até `NOME_DO_SELO_MAX`, ou o nome INTEIRO (letra por letra) de uma
+ * condição de fábrica ou das fichas, que pode passar disso ("Preso no Campo de Contenção", 27): o selo posto é o mesmo da
+ * linha à mão, que já leva esse nome. O teto do selo não muda (o pedido do jogador e os nomes montados seguem nele).
+ */
+function nomeDoSeloDoEfeito(valor: unknown, onde: string): string {
+  if (typeof valor === 'string' && valor.length > NOME_DO_SELO_MAX && ehNomeDoCatalogo(valor)) return valor
+  return texto(valor, NOME_DO_SELO_MAX, onde)
+}
+
 function lista(valor: unknown, maximo: number, onde: string): unknown[] {
   if (!Array.isArray(valor)) torta(`${onde} não é uma lista`)
   if (valor.length > maximo) torta(`${onde} passa de ${maximo}`)
@@ -1312,10 +1329,13 @@ function forma(valor: unknown): FormaDoAlvo {
       soChaves(peca, ['tipo', 'casas'], 'alvo')
       return { tipo, casas: inteiro(peca.casas, 1, CASAS_MAX, 'casas') }
     case 'varios': {
-      soChaves(peca, ['tipo', 'max', 'dividirDano'], 'alvo')
+      soChaves(peca, ['tipo', 'max', 'dividirDano', 'somaInteira'], 'alvo')
       const lida: FormaDoAlvo = { tipo, max: inteiro(peca.max, 2, CASAS_MAX, 'máximo de alvos') }
       if (peca.dividirDano === true) lida.dividirDano = true
       else if (peca.dividirDano !== undefined) torta('dividir o dano só aceita "sim"')
+      if (peca.somaInteira === true && lida.dividirDano !== true) torta('as somas inteiras em cada alvo só valem com o dano dividido')
+      if (peca.somaInteira === true) lida.somaInteira = true
+      else if (peca.somaInteira !== undefined) torta('as somas inteiras em cada alvo só aceitam "sim"')
       return lida
     }
     case 'linha': {
@@ -1807,7 +1827,7 @@ function efeito(valor: unknown, indice: number): Efeito {
     case 'selo': {
       soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', 'lado', 'drenoNoFimDaVez', 'danoDoDonoContra',...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
-      const lido: Efeito = { tipo, nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome do selo)`), duracao }
+      const lido: Efeito = { tipo, nome: nomeDoSeloDoEfeito(peca.nome, `${onde} (nome do selo)`), duracao }
       if (peca.natureza !== undefined) lido.natureza = umDe(peca.natureza, ['buff', 'debuff'] as const, `${onde} (natureza)`)
       if (peca.porTurno !== undefined) lido.porTurno = porTurnoDoSelo(peca.porTurno, onde)
       // Fase 4: o selo em quem atacou (a reação confere que é dela). Fase 5: em quem usa (a postura); 'alvo' é o de sempre.

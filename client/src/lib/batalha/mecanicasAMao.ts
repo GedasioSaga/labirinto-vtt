@@ -454,6 +454,8 @@ export interface MarcaAMao {
   pergunta?: PerguntaNaHora
   custoEmSp?: number
   teste?: string
+  /** Migração das habilidades (M1): a CD do `teste` na passiva montada (`PecaMarca.cd`); ausente = sem CD (só o "rolei fora"). */
+  cd?: number
   /** Pedido de 27/11/2026: com o SP e o teste, 'e' (os dois) ou 'ou' (um dos dois, na hora). Ausente = 'e'. */
   como?: ComoPagaAMarca
   /** Kit magnético (lacuna 6): o golpe de quem aproveita sai com vantagem (o marcado reage com desvantagem). */

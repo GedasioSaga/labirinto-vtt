@@ -248,10 +248,22 @@ export function extrasNoAlvo(condicionais: readonly MultiplicadorExtra[], vale: 
   return { extras: valem.map((extra) => extra.vezes), soma: valem.reduce((total, extra) => total + (extra.soma ?? 0), 0) }
 }
 
-/** O dano divide entre os marcados (com o teto de alvos); `null` = cada um toma o golpe inteiro. */
+/**
+ * O dano divide entre os marcados depois das somas e dos multiplicadores (com o teto de alvos); `null` = cada um toma o
+ * golpe inteiro, ou (M1) a base já se dividiu antes das somas (`somaInteiraNaDivisao`), que não dividem de novo.
+ */
 export function divisaoDasPecas(mecanica: MecanicaV1): number | null {
   const { forma } = mecanica.alvo
-  return forma.tipo === 'varios' && forma.dividirDano === true ? forma.max : null
+  return forma.tipo === 'varios' && forma.dividirDano === true && forma.somaInteira !== true ? forma.max : null
+}
+
+/**
+ * Migração das habilidades (M1): a técnica montada que divide a BASE entre os marcados e soma depois, inteiro em cada alvo
+ * (a resposta, a raça, o de todo golpe), como a linha `divide` da tabela à mão (`comDanoDividido` e `comSomaNoDano`).
+ */
+export function somaInteiraNaDivisao(mecanica: MecanicaV1 | null): boolean {
+  const forma = mecanica?.alvo.forma
+  return forma?.tipo === 'varios' && forma.dividirDano === true && forma.somaInteira === true
 }
 
 /** A forma do alvo como a área de hoje (`area.ts`) a desenha; `null` = alvo marcado à mão. */
@@ -686,6 +698,8 @@ function marcaDaPeca(peca: PecaMarca): MarcaAMao {
   // a pergunta "Marcar?" depois do acerto pede os dois em qualquer "quando" (`passivaDaMarca`).
   if (peca.paga > 0) marca.custoEmSp = peca.paga
   if (peca.teste !== '') marca.teste = peca.teste
+  // Migração das habilidades (M1): a CD do teste da passiva (a batalha rola d20 + o atributo contra ela).
+  if (peca.cd !== undefined) marca.cd = peca.cd
   if (peca.como !== undefined) marca.como = peca.como
   // Kit magnético (lacuna 6): a vantagem e o "só em" da marca.
   if (peca.vantagem === true) marca.vantagem = true

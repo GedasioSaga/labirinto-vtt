@@ -54,6 +54,14 @@ function QuantosAlvos({ alvo, onChange }: { alvo: AlvoDaMecanica; onChange: Muda
         <>
           <CampoInteiro rotulo="Até" valor={forma.max} minimo={2} maximo={CASAS_MAX} depois="alvos" onChange={(max) => onChange(alvoComForma(alvo, { ...forma, max }))} />
           <Marcar rotulo="Dividir o dano entre eles" marcado={forma.dividirDano === true} onChange={(sim) => onChange(alvoComForma(alvo, sim ? { ...forma, dividirDano: true } : { tipo: 'varios', max: forma.max }))} />
+          {/* Migração das habilidades (M1): só a base se divide; as somas (resposta, raça, todo golpe) vão inteiras em cada alvo. */}
+          {forma.dividirDano === true && (
+            <Marcar
+              rotulo="Somas inteiras em cada alvo (só a base se divide)"
+              marcado={forma.somaInteira === true}
+              onChange={(sim) => onChange(alvoComForma(alvo, sim ? { ...forma, somaInteira: true } : { tipo: 'varios', max: forma.max, dividirDano: true }))}
+            />
+          )}
         </>
       )}
     </>

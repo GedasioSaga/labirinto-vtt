@@ -58,6 +58,8 @@ export const AVISO_DO_GATILHO_MAX = 80
 export const NOME_CURTO_MAX = 24
 /** Teto do id de atributo (o mesmo `ATRIBUTO_MAX` do modelo). */
 export const ATRIBUTO_DA_PECA_MAX = 64
+/** M1: teto da CD do teste da Marca (o mesmo `CD_MAX` do modelo, que importa este arquivo). */
+export const CD_DA_MARCA_MAX = 99
 /** M3 (D6): o teto do id da forma dona da Passiva (o id do cartão). */
 const ID_DA_FORMA_MAX = 120
 /** Elementos do Imbuir: os 7 de fábrica e alguns próprios. */
@@ -615,6 +617,11 @@ export interface PecaMarca {
   /** Só no "pergunta": o SP para marcar e o teste ('' = sem teste). */
   paga: number
   teste: string
+  /**
+   * Migração das habilidades (M1): a CD do `teste` (1 a `CD_DA_MARCA_MAX`), só na passiva com teste: a batalha rola d20 + o
+   * atributo contra ela. Ausente = sem CD, como antes (o teste é da mesa: só o "rolei fora").
+   */
+  cd?: number
   /**
    * Pedido de 27/11/2026 ("paga x e/ou passa num teste"): com os dois, 'e' = paga E passa; 'ou' = quem marca
    * escolhe na hora (pagar OU fazer o teste). Ausente = 'e', como antes (`lib/batalha/comoMarca.ts`).
@@ -1721,16 +1728,20 @@ function desviaDaMarca(peca: Cru, onde: string): Pick<PecaMarca, 'desvDesv'> {
 }
 
 function lerMarca(peca: Cru, onde: string): PecaMarca {
-  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so', 'desvDesv'], onde)
+  soChaves(peca, ['tipo', 'quando', 'paga', 'teste', 'cd', 'como', 'nome', 'vezes', 'quem', 'some', 'turnos', 'vantagem', 'so', 'desvDesv'], onde)
   const partida = PECA_DE_PARTIDA.marca
   // Condições personalizáveis (§1 linha 4): o x1 vale sozinho, e a versão o confere (`precisaDaVersao7`: na 6, só com a vantagem).
   const vezes = inteiro(peca.vezes ?? partida.vezes, 1, 5, `${onde} (vezes o dano)`)
+  const teste = texto(peca.teste ?? partida.teste, ATRIBUTO_DA_PECA_MAX, `${onde} (teste)`, true)
+  // Migração das habilidades (M1): a CD só com um teste (a passiva confere o uso, `motivoDasPecasComOUso`).
+  if (peca.cd !== undefined && teste === '') torta(`${onde} (CD do teste) precisa de um teste`)
   return {
     ...vantagemESo(peca, onde),
     tipo: 'marca',
     quando: umDe(peca.quando ?? partida.quando, ['aoAcertar', 'pergunta', 'tiro'] as const, `${onde} (quando marca)`),
     paga: inteiro(peca.paga ?? partida.paga, 0, 200, `${onde} (SP para marcar)`),
-    teste: texto(peca.teste ?? partida.teste, ATRIBUTO_DA_PECA_MAX, `${onde} (teste)`, true),
+    teste,
+    ...(peca.cd === undefined ? {} : { cd: inteiro(peca.cd, 1, CD_DA_MARCA_MAX, `${onde} (CD do teste)`) }),
     // Aditivo: a peça de antes, sem o campo, continua 'e' (lida sem ele, gravada sem ele).
     ...(peca.como === undefined ? {} : { como: umDe(peca.como, ['e', 'ou'] as const, `${onde} (paga e/ou testa)`) }),
     nome: texto(peca.nome ?? partida.nome, NOME_DO_SELO_MAX, `${onde} (nome)`),
@@ -2117,6 +2128,8 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         // Pedido de 27/11/2026 (o Olhar Artístico): a passiva marca quem o dono ACERTA (a pergunta "Marcar?" sai depois
         // do acerto, como a passiva de marca de texto); só a técnica de reação pura não tem acerto do dono para marcar.
         if (uso === 'reacao') return `${nome} não vale na técnica só de reação`
+        // Migração das habilidades (M1): só a passiva rola o teste da marca contra a CD (`marcaDaPassivaMontada`).
+        if (peca.cd !== undefined && !passiva) return `${nome}: a CD do teste só vale na passiva`
         break
       case 'invocacao':
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`

@@ -358,6 +358,14 @@ const PREFIXOS_DAS_FICHAS: Readonly<Record<string, readonly string[]>> = {
 
 const DAS_FICHAS_POR_ID: ReadonlyMap<string, CondicaoDeFabrica> = new Map(LISTA_DAS_FICHAS.map((condicao) => [condicao.id, condicao]))
 
+/**
+ * Migração das habilidades (M1): o nome INTEIRO, letra por letra, de uma de fábrica ou das fichas. O selo do efeito da
+ * técnica montada aceita esse nome acima do teto do selo (`nomeDoSeloDoEfeito` em lib/batalha/mecanica/modelo.ts).
+ */
+export function ehNomeDoCatalogo(nome: string): boolean {
+  return LISTA_DA_FABRICA.some((condicao) => condicao.nome === nome) || LISTA_DAS_FICHAS.some((condicao) => condicao.nome === nome)
+}
+
 /** A das fichas deste id; `null` = não é das fichas. */
 export function condicaoDasFichas(id: string): CondicaoDeFabrica | null {
   return DAS_FICHAS_POR_ID.get(id) ?? null

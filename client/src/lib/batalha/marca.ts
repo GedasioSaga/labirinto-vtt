@@ -95,7 +95,8 @@ function marcaDaPassivaMontada(cartao: Partial<Pick<CartaoDaFicha, 'mecanica'>> 
   if (peca === null) return null
   const atributoId = peca.teste === undefined ? null : atributoNoMotor(peca.teste)
   const atributo = atributoId === null ? undefined : sistema.atributos.find((candidato) => candidato.id === atributoId)
-  const teste = atributoId === null || peca.teste === undefined ? null : { atributoId, nome: atributo?.nome ?? nomeDoAtributoDaPeca(peca.teste), cd: null }
+  // Migração das habilidades (M1): a CD da peça (ausente = sem CD: só o "rolei fora", como antes).
+  const teste = atributoId === null || peca.teste === undefined ? null : { atributoId, nome: atributo?.nome ?? nomeDoAtributoDaPeca(peca.teste), cd: peca.cd ?? null }
   return { tipo: 'passiva', sp: peca.custoEmSp ?? null, teste, ...(peca.como === undefined ? {} : { como: peca.como }), peca }
 }
 

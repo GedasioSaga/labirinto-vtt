@@ -282,7 +282,8 @@ function fraseDaForma(mecanica: MecanicaV1): string {
       if (mecanica.alvo.estado === 'caido') return `${verbo} 1 ${um} caído (0 de vida).`
       return `${verbo} 1 ${um}.`
     case 'varios':
-      return `${verbo} até ${forma.max} ${varios}${forma.dividirDano === true ? ', e o dano se divide entre eles' : ''}.`
+      // Migração das habilidades (M1): com as somas inteiras, só a base se divide.
+      return `${verbo} até ${forma.max} ${varios}${forma.dividirDano !== true ? '' : forma.somaInteira === true ? ', e a base do dano se divide entre eles (as somas vão inteiras em cada um)' : ', e o dano se divide entre eles'}.`
     case 'linha':
       return `${verbo} todos os ${varios} numa linha reta de ${forma.casas} ${forma.casas === 1 ? 'casa' : 'casas'}.`
     case 'quadrado':
@@ -1041,7 +1042,9 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       const pede = textoDoPedidoDaMarca(pedidoDaMarca(peca.paga, peca.teste, peca.como), `paga ${peca.paga} SP`, `testa ${nomeDoAtributoNaFrase(peca.teste, ficha)}`)
       const abre = peca.quando === 'aoAcertar' ? 'Ao acertar' : peca.quando === 'tiro' ? 'Ao acertar à distância' : `Ao acertar, a batalha pergunta "Marcar?"${pede === '' ? '' : ` (${pede})`} e`
       // Kit magnético (lacuna 6) e condições personalizáveis (D3): o x1, a vantagem, o "só em" e o que a marca herda, do selo dela.
-      return `${abre} ${fraseDaMarca(marcaDaPecaNaFrase(peca), ficha)}.`
+      // Migração das habilidades (M1): a CD do teste da passiva (a batalha rola contra ela).
+      const cd = peca.cd === undefined ? '' : ` O teste de ${nomeDoAtributoNaFrase(peca.teste, ficha)} para marcar é contra CD ${peca.cd}.`
+      return `${abre} ${fraseDaMarca(marcaDaPecaNaFrase(peca), ficha)}.${cd}`
     }
     case 'invocacao':
       return fraseDaInvocacao(peca, ficha)
