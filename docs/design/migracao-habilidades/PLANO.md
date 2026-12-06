@@ -1,0 +1,148 @@
+# Migração das técnicas e armas dos jogadores para o sistema de peças
+
+Plano da fila `migracao-habilidades` (06/12/2026). **Sem texto de ficha aqui** (o repo é público): o detalhe carta por
+carta (o que a mesa joga hoje, as peças de cada uma, os cenários de prova) mora FORA DO GIT, em
+`tmp/migracao-habilidades/plano-cartas.md`; as diferenças entre a regra de hoje e o texto da ficha, em
+`tmp/migracao-habilidades/diferencas.md`. Cada etapa atualiza só a própria linha da fila (§5), só com números.
+
+## 1. Objetivo (literal)
+
+Pedido do dono (06/12, fim do PEDIDOS.md): "Uma pergunta de todos os jogadores as habilidades deles, voce tem como migrar
+para o nosso novo sistema? quando clico em editar eles parecem esta com o istema antigo."
+
+Respostas dele: alcance = "Tecnicas e armas" (as das fichas dos JOGADORES; NPC fica de fora, menos a técnica de NPC
+que o conversor já monta); peça que falta = "Criar a peca que falta" (personalizável, no balanceador); conferência =
+"A cada tecnica feita e bom testar para ver se esta funcionando tudo certinho."
+
+Pronto = cada técnica de texto dos jogadores gravada com mecânica (peças) no rpg.json da campanha, abrindo no editor
+com peças, com prova de que joga IGUAL à regra de hoje (ou a diferença explicada); ou o motivo exato de não estar.
+
+## 2. O que existe hoje (levantamento da etapa Plano)
+
+- Técnicas sem mecânica: **41** (40 de 10 fichas de jogador + 1 de NPC). Destas, **31** têm linha na tabela à mão
+  (`lib/batalha/mecanicasAMao.ts`: a batalha lê a linha por cima do texto; o conversor NUNCA as converte), **5** o
+  conversor já monta, **5** ficam no texto (3 passivas, 1 invocação, 1 Tipo que a batalha leria diferente).
+- Armas dos jogadores: **10** cartões na aba Armas. A batalha NÃO os lê: o Atacar lê a vaga equipada da mochila, e a
+  regra dela é o item do Acervo (blocos ataque, pente, arremesso, Ao acertar: o sistema novo de itens), e a aba Armas
+  fica escondida quando o sistema tem mochila (`components/FichaAbas.tsx:183-186`). 8 itens já dizem o mesmo que o
+  cartão; 2 têm regra só no texto que a batalha de hoje não faz (vão para a lista do dono).
+- Com mecânica, a batalha lê só as peças (`linhaDoCartaoMontado` -> `linhaDasPecas`, `lib/batalha/mecanica/leitura.ts:444`).
+  Campos da linha à mão que as peças de hoje NÃO produzem e que as cartas dos jogadores usam: a resposta que troca a
+  fórmula do dano, a resposta vetada por forma ligada, o selo montado pelas respostas (com pergunta de número), o selo só
+  nos aliados, o Atacar reforçado enquanto o selo dura, a pergunta em todo golpe do dono sem ligar a técnica, a técnica
+  sem alvo, subir a Parte da forma, o rebate, o dreno no fim da vez, o reforço do dono contra o selo da passiva, o
+  "evoluir pede" e o "volta depois do Overload", a disputa no acerto (com e sem reação do alvo), dobrar os debuffs, a
+  mantida que dá Concentração e o corpo a corpo que não soma a raça. O motor JÁ aplica todos eles (pela tabela): a peça
+  nova só os leva da peça para a linha.
+
+## 3. Decisões (do Claude; o dono não responde perguntas nesta fila)
+
+- **D1** A tabela à mão fica como está (outras campanhas e o guarda `lutaAutomatica.igual.test.ts` dependem dela). A
+  carta migrada ganha `mecanica` e a batalha deixa de ler a linha dela (tudo ou nada por carta).
+- **D2** Equivalência = o provador (§4): a mesma situação de batalha com a carta de hoje e com a montada dá o mesmo
+  resultado. Onde a regra de hoje e o texto da ficha discordam, vale a regra de hoje e a diferença vai para a lista do dono.
+- **D3** Armas: nada a montar nem a gravar no rpg.json (já estão no sistema de itens). As 2 diferenças (um multiplicador no
+  golpe furtivo e um efeito ao acertar com limite de usos, que a batalha de hoje não faz) vão para a lista do dono; o
+  efeito ao acertar já existe como peça de ITEM (editar no Acervo), "usos por combate" de arma não existe (fila própria,
+  se ele quiser).
+- **D4** Peça nova = campo OPCIONAL (ausente = o de antes), chave nova em `precisaDaVersao15` (sem versão 16), linha em
+  `lib/treino/coberturaDoRobo.ts` apontando o código do motor que a aplica + caso de robô visto vermelho, controle
+  liga/desliga com valor no editor de peças, frase no resumo. Junta opção parecida na mesma peça (uma coisa, um lugar).
+- **D5** As peças novas levam a peça para o MESMO campo da linha que a tabela usa (o motor já sabe jogar): nada de motor
+  novo, salvo onde o leitor procura a linha só pelo id da carta (`mecanicaDoCartao(id)` vê só a tabela; ex.: o selo que
+  guarda o `cartaoId` de quem o pôs). Aí o leitor passa a achar a carta MONTADA da ficha de quem pôs (§7, R2).
+- **D6** Base de cada montagem: a proposta do conversor quando ele monta; senão as peças a partir do zero (ou de um
+  modelo do editor), sempre pelo caminho do Salvar do editor (mestre).
+- **D7** A técnica de NPC que entra (a que o conversor já monta) é a prova do montador e do provador nesta etapa.
+- **D8** Passivas sem linha (3) entram com as peças de hoje (Dispara sozinha, Marca, passiva sem efeito); a prova delas
+  só vale EXERCITADA (a carta aparece no registro de algum cenário), senão o montador escreve o cenário que a usa.
+- **D9** Lotes de peças em ordem de cartas servidas: P1-P3, P4-P6, P7-P9, P10-P12 (as de maior risco por último).
+
+## 4. Como provar cada carta (pedido do dono)
+
+Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `client/`):
+- `montador.ts`: `montarCarta(rpg, { cartaoId, mecanica: (ctx) => MecanicaV1 })` monta UMA carta pelo Salvar do editor
+  (`cartaoComAMecanica` mestre + `cartaoComTextoGerado` + `comOCartaoGravado`), confere a leitura (lerMecanica com
+  peças, versão, o editor abre com peças, a batalha acha a linha) e `gravarCarta` grava `cartas/<cartaoId>.json`.
+  `ctx.convertida` = a proposta do conversor; `ctx.modelo(id)` = um modelo pronto do editor. Não escreve no rpg.json.
+- `provador.ts`: `provarCarta(rpg, montada, cenarios?)` roda cada cenário DUAS vezes no motor de verdade (o duelo em modo
+  livre: `criarDuelo` + `aplicarJogada`, a mesma loja da batalha da mesa, o d20 pela semente fixa), com a carta de hoje
+  e com a montada, o dono de recursos cheios, bonecos iguais nas mesmas casas; compara vida/SP/escudo de todos, selos,
+  recargas, usos, Overload, carga, posições, golpes e o registro; `gravarProva` grava `provas/<cartaoId>.txt`.
+  Cenários de partida pela carta de hoje: cada combinação de respostas, alvo que não reage e robô que reage, reagir
+  com a carta em cada saída, área com 2 inimigos, aliado quando o selo é dos aliados, passiva com 100% e 40% de vida.
+  O que o duelo não vê (alcance, área desenhada, lembrete da mira) sai na diferença da linha, para explicar.
+- Montador por ficha: copia `exemplo-montador.ts` para um arquivo seu, importa os dois (sem editá-los), monta, prova,
+  grava. Prova da etapa Plano: a técnica de NPC montada pelo conversor PROVADA (2 cenários iguais) e a mesma com o dano
+  trocado acusada DIFERENTE pelo provador; o `tsc` dos 4 scripts (config do client) limpo.
+
+## 5. A fila
+
+| Etapa | O que faz | Estado |
+|---|---|---|
+| Plano | levantamento, desenho das peças, provador e montador | feito: 41 técnicas e 10 armas lidas; 12 peças novas; 1 carta provada |
+| Peças novas P1-P3 | resposta (fórmula, vetada, escolha); teste no acerto e dobra debuffs; sem alvo | a fazer |
+| Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | a fazer |
+| Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | a fazer |
+| Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | a fazer |
+| Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (17 cartas sem peça nova já podem) |
+| Gravar | rpg.json com backup, app fechado; aviso para a nuvem | a fazer |
+| Fechamento | 3 tsc, suíte inteira 1 vez, jornadas | a fazer |
+| Auditar | verificador contra o pedido literal | a fazer |
+
+## 6. Peças novas
+
+Cada uma: campo opcional na peça (`lib/batalha/mecanica/pecas.ts` ou `modelo.ts`), leitura e validação (com a frase do
+erro), `precisaDaVersao15`, tradução para o campo da linha em `linhaDasPecas`/`comAPeca` (`mecanica/leitura.ts`), frase
+do resumo, controle no editor de peças, linha no `coberturaDoRobo.ts` + caso de robô vermelho, 1 a 3 testes com fichas
+inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalente; o motor aplicando pela carta montada).
+
+- **P1 Resposta da Pergunta: fórmula, vetada, escolha** (8 cartas). Na resposta: `formula?` (troca a fórmula do dano
+  -> `MudancaDaResposta.dano`); `naoValeCom?` (a forma, por referência de carta: a resposta não vale com ela ligada ->
+  `respostaVetada`, uma por técnica); na pergunta: `escolha?` (a resposta é escolha de quem usa -> `PerguntaNaHora.escolha`,
+  o robô Esperto pesa). Motor: já aplica os três.
+- **P2 Teste no acerto e dobra os debuffs** (5). No teste de resistência e na disputa: `noAcerto?: 'semReacao' |
+  'comReacao'` (-> `disputa.quando: 'acerto'`; `semReacao` só no primeiro); na resistência: `seFalhar?: 'dobraDebuffs'`
+  (-> `seQuemUsaVence.dobraOsDebuffs`). Ausente = o teste no uso, sem reação, como hoje.
+- **P3 Sem alvo** (2). `alvo.semAlvo?: true` (-> `semAlvo`): a mira abre sem ninguém e aceita lançar.
+- **P4 Sobe a Parte da forma** (1). Efeito sem número (-> `sobeDeParte`): usar liga a Parte seguinte do grupo da forma.
+- **P5 Selo pelas respostas** (2). Peça nova: nome, natureza, turnos perguntados (número, mínimo e
+  máximo), atributo perguntado (a lista de atributos que entram) e a fórmula do quanto, `soNosAliados?`, `reforcaOAtacar?`
+  (golpes, fórmula somada, condição no acerto). Gera as 2 perguntas, `seloDasRespostas`, `seloSoNosAliados`, `ataqueBasico`.
+- **P6 Imbuir sem ligar** (1). No Imbuir: `sempre?: true` (vale sem a técnica ligada, em todo golpe do dono, com 1
+  elemento -> `emTodoGolpe`, com o rótulo do elemento). Sem ela, a carta montada perde a pergunta que hoje vale em todo
+  golpe do dono (R3).
+- **P7 Corpo a corpo sem a raça** (1). `alvo.corpoACorpoSemRaca?: true` (-> `corpoACorpo: { somaDaRaca: false }`).
+- **P8 Mantida dá carga** (1). No custo por vez: `cargaPorVez?: true` (-> `mantida.cargaPorVez`).
+- **P9 Dreno no fim da vez** (1). No selo da técnica: `drenoNoFimDaVez?` (SP que o alvo perde, SP que o dono ganha, %
+  do HP máximo que o dono perde -> `drenoNoFimDaVez`). Motor: conferir o leitor pelo selo (R2).
+- **P10 Rebate** (1). Na peça Devolve: `doQueChega?` com fórmula somada e `perto?` (a área onde o golpe Overload em
+  qualquer alvo também dispara) -> `rebate`.
+- **P11 Selo que reforça o dono** (1). No selo posto pela passiva: `danoDoDonoContra?: number` (-> `contraOSeloDaPassiva`).
+  Motor: conferir o leitor pelo selo (R2).
+- **P12 Evoluir pede o selo e volta** (1). No "Evolui para" da técnica: `pedeOSeloDe?` (a carta da passiva, por
+  referência) e `voltaDepoisDoOverload?` (-> `evoluirPede`, `voltaDepoisDoOverload`). Depende da P11 (a mesma passiva).
+
+## 7. Riscos
+
+- **R1** O provador usa o duelo (o motor do Lobby): o que só a mira e o menu do app fazem (alcance, área desenhada,
+  lembrete, pergunta de escolha) não entra no "igual"; sai na diferença da linha e precisa de explicação por carta.
+- **R2** Leitores que acham a mecânica só pelo id da carta (o selo guarda o `cartaoId` de quem o pôs) veem só a tabela:
+  com a carta montada eles dão `null` e a regra some em silêncio. As peças P5, P9, P11 e P12 conferem isso no motor; o
+  provador pega com `depois` (vezes passando) e o cenário que usa o selo.
+- **R3** Uma linha à mão pode carregar regra de OUTRA coisa (a pergunta em todo golpe do dono mora numa técnica):
+  montar a técnica sem a peça que leva essa regra a apaga de todos os golpes do dono. A P6 cobre o caso conhecido.
+- **R4** Técnicas de reação com duas saídas, ou "reação ou ação" junto com "manter": pode faltar peça que o plano não
+  previu. O montador devolve "não montada" com a falta exata; vira linha aqui, com dono.
+- **R5** Passiva "igual" sem exercitar não prova nada: o provador marca NÃO EXERCITADA e o montador escreve o cenário.
+- **R6** A campanha é ligada ao Lobby: abrir o app iguala as fichas à nuvem e pode desfazer a gravação no disco (a
+  etapa Gravar prepara o aviso da nuvem).
+- **R7** O guarda `lutaAutomatica.igual.test.ts` não pode mudar: as peças novas são opcionais e as fichas do guarda não
+  as usam.
+
+## 8. Pendências com dono
+
+- As diferenças da lista do dono (`tmp/migracao-habilidades/diferencas.md`, fora do git): dono = o dono da mesa decide;
+  enquanto isso vale a regra de hoje.
+- Arma: "usos por combate" como peça de item e o multiplicador no golpe furtivo: fila própria, se o dono pedir (dono:
+  Claude, ao abrir).
