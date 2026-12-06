@@ -63,7 +63,23 @@ export type AtaqueDoItem = {
   /** Quantos alvos; 1 = um só. */
   alvos: number
   alcance?: AlcanceNoItem
+  /**
+   * Migração das habilidades, etapa Armas (06/12/2026): quantas vezes o Atacar com a arma sai por batalha ("3 usos por
+   * combate"). O contador mora em `combate.usos` da arma e some com a batalha; acabou, o Atacar com ela não sai.
+   * Ausente = sem limite (como antes).
+   */
+  usosPorCombate?: number
+  /**
+   * Etapa Armas: o multiplicador do golpe furtivo ("3x de dano em um ataque furtivo"). No Atacar, o dano de cada alvo
+   * com Surpresa multiplica por isto, depois do ×1,5 da Surpresa. Ausente = só a Surpresa (como antes).
+   */
+  furtivo?: number
 }
+
+/** Etapa Armas: o teto dos usos por combate da arma e o do multiplicador do golpe furtivo. */
+export const USOS_POR_COMBATE_MAX = 20
+export const FURTIVO_MIN = 2
+export const FURTIVO_MAX = 10
 
 /** A parte que bate da Híbrida (o `ataque` é o tiro). */
 export type GolpeDoItem = {

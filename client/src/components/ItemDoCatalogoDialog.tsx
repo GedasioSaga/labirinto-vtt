@@ -33,7 +33,7 @@ import { avisoDaPeca, MolduraDaPeca } from './batalha/editor/pecas/MolduraDaPeca
 import { RegraDeAntes } from './batalha/editor/pecas/RegraDeAntes'
 import { entradaDaPeca } from './batalha/editor/pecas/registro'
 import type { MecanicaV1 } from '../lib/batalha/mecanica/modelo'
-import { DURACAO_DA_PECA_MAX, duracaoDoTexto, ROTULO_DO_TIPO, TIPOS_DO_ITEM, TIPOS_QUE_EMPILHAM, TURNOS_DA_PECA, PARTES_DO_EQUIPAMENTO, type AtaqueDoItem, type BalaDoItem, type BonusDoEquipamento, type ConfiraDoItem, type TipoDoItem } from '../lib/itens/modelo'
+import { DURACAO_DA_PECA_MAX, duracaoDoTexto, FURTIVO_MAX, FURTIVO_MIN, ROTULO_DO_TIPO, USOS_POR_COMBATE_MAX, TIPOS_DO_ITEM, TIPOS_QUE_EMPILHAM, TURNOS_DA_PECA, PARTES_DO_EQUIPAMENTO, type AtaqueDoItem, type BalaDoItem, type BonusDoEquipamento, type ConfiraDoItem, type TipoDoItem } from '../lib/itens/modelo'
 import {
   ACOES_DA_RECARGA,
   ACOES_DO_ITEM,
@@ -75,6 +75,10 @@ import { CloseIcon } from './icons'
 import { PinImageDrop } from './PinImageDrop'
 import { DarAFichas } from './DarAFichas'
 import './ItemDoCatalogoDialog.css'
+
+/** Etapa Armas: o número com que cada regra nasce ao ligar (o Boomerang do texto: 3 usos; a adaga: ×3 no furtivo). */
+const USOS_DE_PARTIDA = 3
+const FURTIVO_DE_PARTIDA = 3
 
 /**
  * O EDITOR DO ITEM (docs/design/itens-rework/PLANO.md, etapa E2; protótipo aprovado
@@ -341,6 +345,27 @@ function CamposDoAtaque({ tipo, ataque, atributos, onMudar }: { tipo: TipoDoItem
         <CampoEscolha rotulo="Soma no ataque" valor={ataque.soma} opcoes={[{ valor: '', rotulo: 'Nada' }, ...atributos]} onMudar={(soma) => onMudar({ ...ataque, soma })} />
         <CampoEscolha rotulo="Ação" valor={ataque.acao} opcoes={comoOpcoes(ACOES_DO_ITEM)} onMudar={(acao) => onMudar({ ...ataque, acao })} />
         <CampoInteiro rotulo="Alvos" valor={ataque.alvos} minimo={1} maximo={ALVOS_MAX} onChange={(alvos) => onMudar({ ...ataque, alvos })} />
+      </div>
+      {/* Migração das habilidades, etapa Armas: as duas regras que liga e desliga, cada uma com o seu número. */}
+      <div className="lb-edi-grade">
+        <Marcar
+          rotulo="Usos por combate: acabou, a arma não ataca até a próxima batalha"
+          marcado={ataque.usosPorCombate !== undefined}
+          onChange={(liga) => {
+            const { usosPorCombate: _antes, ...sem } = ataque
+            onMudar(liga ? { ...sem, usosPorCombate: USOS_DE_PARTIDA } : sem)
+          }}
+        />
+        {ataque.usosPorCombate !== undefined && <CampoInteiro rotulo="Usos" valor={ataque.usosPorCombate} minimo={1} maximo={USOS_POR_COMBATE_MAX} onChange={(usosPorCombate) => onMudar({ ...ataque, usosPorCombate })} />}
+        <Marcar
+          rotulo="Golpe furtivo: com Surpresa, o dano multiplica (depois do ×1,5 da Surpresa)"
+          marcado={ataque.furtivo !== undefined}
+          onChange={(liga) => {
+            const { furtivo: _antes, ...sem } = ataque
+            onMudar(liga ? { ...sem, furtivo: FURTIVO_DE_PARTIDA } : sem)
+          }}
+        />
+        {ataque.furtivo !== undefined && <CampoInteiro rotulo="Multiplica por" valor={ataque.furtivo} minimo={FURTIVO_MIN} maximo={FURTIVO_MAX} onChange={(furtivo) => onMudar({ ...ataque, furtivo })} />}
       </div>
       <CampoDoAlcance
         valor={forma}

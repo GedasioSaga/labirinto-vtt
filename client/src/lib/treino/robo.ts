@@ -374,9 +374,12 @@ export function danoNoTeto(valor: number): number {
   return Math.min(DANO_MAX, Math.max(0, Math.floor(valor)))
 }
 
-/** As armas que o robô pode usar: as equipadas (itens refeitos, E6a) que não são de dano à mão nem estão de pente vazio. */
+/**
+ * As armas que o robô pode usar: as equipadas (itens refeitos, E6a) que não são de dano à mão nem estão de pente vazio.
+ * Etapa Armas (migração das habilidades): nem a que já gastou os usos por combate (o host recusaria o Atacar).
+ */
 function armasUtilizaveis(personagem: Personagem, combate: CombateDoPersonagem | undefined): ArmaDaFicha[] {
-  return armasDe(personagem).filter((arma) => arma.aMao !== true && motivoDaArmaNaMao(arma, combate?.recargas[arma.id] ?? 0) === null)
+  return armasDe(personagem).filter((arma) => arma.aMao !== true && motivoDaArmaNaMao(arma, combate?.recargas[arma.id] ?? 0, combate?.usos[arma.id] ?? 0) === null)
 }
 
 /**

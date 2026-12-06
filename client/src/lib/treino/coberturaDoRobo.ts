@@ -10,7 +10,7 @@ import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
 import type { AgarraDaCondicao, BloqueioDaCondicao, ContaDaVez, CriticoDaPecaDaCondicao, FamiliaDaPecaDaCondicao, PecaDaCondicao, TipoDaSaida } from '../condicoes/modelo'
-import type { GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
+import type { AtaqueDoItem, GatilhoDaCondicao, TipoDoItem } from '../itens/modelo'
 import type { PecaDoItem } from '../itens/pecasDoItem'
 import type { Requisito, SubidaDoAcumulador } from '../batalha/requisitos/modelo'
 import type { BotaoDoAjuste } from './balanceadorComum'
@@ -1043,6 +1043,19 @@ export const COBERTURA_DAS_PECAS_DO_ITEM = {
 } satisfies Record<PecaDoItem['tipo'], Cobertura>
 
 /**
+ * Etapa Armas (migração das habilidades, rodada 2): os dois campos novos do ataque do item. `usosPorCombate`: o host recusa o
+ * Atacar com a arma depois de N nesta batalha (`motivoDosUsosDaArma` em lib/batalha/leituraDaFicha.ts, lido por `podeAgir`; o
+ * uso conta em `combate.usos` da arma em `lancarGolpe`, lib/batalha/golpe.ts); o robô deixa a arma esgotada de fora
+ * (`armasUtilizaveis` em robo.ts) e segue com outra, ou a mão nua. Caso: lib/treino/roboDaMigracao.armas.test.ts. `furtivo`:
+ * o motor multiplica o dano em cada alvo com Surpresa (`furtivoNoAtacar` em lib/batalha/golpe.ts; o caso do motor:
+ * stores/batalhaFabrica.armasDaMigracao.test.ts), mas o robô nunca marca Surpresa no Atacar (`surpresa: false` em robo.ts).
+ */
+export const COBERTURA_DO_ATAQUE_DO_ITEM = {
+  usosPorCombate: SEMPRE,
+  furtivo: pula('golpe furtivo da arma: vale só no Atacar com Surpresa, e o robô não marca Surpresa na mira (só a Aparência Inofensiva a dá; aí o motor multiplica)'),
+} satisfies Record<keyof Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo'>, Cobertura>
+
+/**
  * B5: as escolhas da mira que o robô faz no lugar de quem joga: a bala do tiro (a de mais dano que a mochila tem), o
  * Atacar com a arma montada (pelo dano das peças) e o custo que a tela perguntaria (o valor de partida dela). Os casos:
  * lib/treino/roboDosItens.test.ts.
@@ -1543,6 +1556,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   selosComRegra: COBERTURA_DOS_SELOS_COM_REGRA,
   itens: COBERTURA_DOS_ITENS,
   pecasDoItem: COBERTURA_DAS_PECAS_DO_ITEM,
+  ataqueDoItem: COBERTURA_DO_ATAQUE_DO_ITEM,
   escolhasDaMira: COBERTURA_DAS_ESCOLHAS_DA_MIRA,
   pedidos: COBERTURA_DOS_PEDIDOS,
   andar: COBERTURA_DO_ANDAR,

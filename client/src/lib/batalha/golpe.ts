@@ -691,7 +691,8 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
       // ITENS REFEITOS, E6a: a arma de pente atira só com bala no pente e fora da espera da recarga.
       // E6b: o arremesso só sai com um na mão (a pilha com algum, o boomerang de volta).
       // Antes da bala do pedido: o pente zerado perde a bala, e o pedido de antes (a mesma bala) ouviria "Bala não encontrada".
-      const doPente = arma === null ? null : motivoDaArmaNaMao(arma, combate.recargas[arma.id] ?? 0)
+      // Etapa Armas (migração das habilidades): e os usos por combate da arma do item (o contador em `combate.usos` da arma).
+      const doPente = arma === null ? null : motivoDaArmaNaMao(arma, combate.recargas[arma.id] ?? 0, combate.usos[arma.id] ?? 0)
       if (doPente !== null) return doPente
       if (pedido.balaId !== undefined && (arma === null || balaDaArma(arma, pedido.balaId) === null)) return 'Bala não encontrada na arma'
       // MUNIÇÃO (decisão do mestre de 16/11: "Bloqueia o tiro"): a bala ligada à mochila com 0 não atira, aqui e no host.
@@ -890,6 +891,16 @@ interface MultiplicadoresNoGolpe extends MultiplicadoresDasPecas {
   dividirPor?: number
   /** Laboratório L4 (SOS): os extras com "só se" que este alvo cumpre (ausente = nenhum "só se"). */
   noAlvo?: (tokenId: string) => { extras: number[]; soma: number }
+}
+
+/**
+ * Etapa Armas (migração das habilidades): o golpe furtivo da arma do item, ×N em cada alvo com Surpresa, depois do ×1,5 dela
+ * (a ordem de `danoQueChega`). `undefined` = a arma não tem (ou não é o Atacar com a arma do item).
+ */
+function furtivoNoAtacar(arma: Pick<ArmaDaFicha, 'furtivo'> | null, surpresaEm: (tokenId: string) => boolean): MultiplicadoresNoGolpe | undefined {
+  const vezes = arma?.furtivo
+  if (vezes === undefined) return undefined
+  return { surpresa: true, extras: [], noAlvo: (tokenId) => (surpresaEm(tokenId) ? { extras: [vezes], soma: 0 } : { extras: [], soma: 0 }) }
 }
 
 /**
@@ -1433,7 +1444,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const inofensiva = deTodoGolpe.surpresaEmQuemNaoViu !== null && contra === null
   const surpresaEm = (tokenId: string): boolean => pedido.surpresa || (inofensiva && !viram.has(tokenId))
   const surpresosPelaAparencia = inofensiva && !pedido.surpresa && pedidos.some((alvo) => !viram.has(alvo.tokenId))
-  const multiplicadores = multiplicadoresNoGolpe(ctx, pecas, pedidos.length)
+  // Etapa Armas: no Atacar com a arma do item (não a montada), o golpe furtivo dela multiplica o dano em cada alvo com Surpresa.
+  const multiplicadores = multiplicadoresNoGolpe(ctx, pecas, pedidos.length) ?? furtivoNoAtacar(pedido.tipo === 'atacar' && daArma === null ? arma : null, surpresaEm)
   const alvos = alvosDoGolpe(ctx, pedidos, carga, surpresaEm, overload, reacao, multiplicadores)
   const golpe: GolpeDaBatalha = {
     id: ids.golpe,
@@ -1582,6 +1594,8 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
   const rotulosDoDono = surpresosPelaAparencia && deTodoGolpe.surpresaEmQuemNaoViu !== null ? [...deTodoGolpe.rotulos, `Surpresa (${deTodoGolpe.surpresaEmQuemNaoViu})`] : deTodoGolpe.rotulos
   if (rotulosDoDono.length > 0) golpe.variante = [golpe.variante, ...rotulosDoDono].filter((marca): marca is string => marca !== undefined).join(', ').slice(0, NOME_DO_GOLPE_MAX)
   let combateNovo = tecnica === null ? combate : depoisDaTecnica(combate, tecnica)
+  // Etapa Armas (migração das habilidades): o Atacar com a arma do item de "usos por combate" conta um uso (o contra-ataque também).
+  if (pedido.tipo === 'atacar' && daArma === null && arma !== null && arma.usosPorCombate !== undefined) combateNovo = { ...combateNovo, usos: { ...combateNovo.usos, [arma.id]: (combateNovo.usos[arma.id] ?? 0) + 1 } }
   // F2b (Aparência Inofensiva, lei: "em quem nunca o viu lutar"): num golpe dele (com "Sim" ou "Não"), os alvos e todos
   // que estão na ordem agora o viram lutar; a Surpresa não vale mais neles. A carta do bando não é token: fica de fora.
   const presentes = ctx.turnos.cartas.filter((carta) => carta.bando === undefined && carta.tokenId !== ctx.carta.tokenId).map((carta) => carta.tokenId)

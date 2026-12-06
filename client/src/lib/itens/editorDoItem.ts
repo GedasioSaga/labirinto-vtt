@@ -548,6 +548,15 @@ function frasesDasPecas(item: ItemDaFrase, onde: OndeDaPeca, criadas: readonly C
     .map((peca) => fraseDaPeca(peca, onde, mecanica, criadas))
 }
 
+/** Etapa Armas (migração das habilidades): as duas regras do ataque do item, em frase, logo depois da linha do ataque. */
+function frasesDasRegrasDoAtaque(ataque: Pick<AtaqueDoItem, 'usosPorCombate' | 'furtivo'>): string[] {
+  const f: string[] = []
+  const usos = ataque.usosPorCombate
+  if (usos !== undefined) f.push(usos === 1 ? 'Ataca 1 vez por batalha; depois, só na próxima.' : `Ataca ${usos} vezes por batalha; depois, só na próxima.`)
+  if (ataque.furtivo !== undefined) f.push(`No golpe furtivo (com Surpresa), o dano multiplica por ${ataque.furtivo}, depois do ×1,5 da Surpresa.`)
+  return f
+}
+
 /** "O que acontece": o item em frases curtas, pelo tipo, como o cartão de papel do protótipo. */
 export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] {
   const f: string[] = []
@@ -556,6 +565,7 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
     const { ataque, pente } = item
     if (ataque === undefined) return
     f.push(`${item.tipo === 'hibrida' ? 'Ou atira' : 'Atira'}: ${ondeAcerta(ataque.alcance)} (${ataque.acao}). Dano ${danoComSoma(ataque.dano, ataque.soma, ctx)}.`)
+    f.push(...frasesDasRegrasDoAtaque(ataque))
     if (pente !== undefined) {
       const balas = pente.aceita.map(ctx.nomeDoItem).filter((atual): atual is string => atual !== null)
       f.push(`Cada tiro gasta 1 bala do pente (cabem ${pente.capacidade}): ${balas.length > 0 ? `aceita ${juntar(balas)}, e o efeito da bala vale junto` : 'nenhuma munição marcada ainda'}.`)
@@ -565,6 +575,7 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
   switch (item.tipo) {
     case 'corpo':
       if (item.ataque !== undefined) f.push(`Ataca: ${ondeAcerta(item.ataque.alcance)} (${item.ataque.acao}). Dano ${danoComSoma(item.ataque.dano, item.ataque.soma, ctx)}${item.ataque.alvos > 1 ? `, em até ${item.ataque.alvos} alvos` : ''}.`)
+      if (item.ataque !== undefined) f.push(...frasesDasRegrasDoAtaque(item.ataque))
       f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))
       break
     case 'fogo':
@@ -578,6 +589,7 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
       break
     case 'arremesso':
       if (item.ataque !== undefined) f.push(`É jogado: ${ondeAcerta(item.ataque.alcance)} (${item.ataque.acao}). Dano ${danoComSoma(item.ataque.dano, item.ataque.soma, ctx)}.`)
+      if (item.ataque !== undefined) f.push(...frasesDasRegrasDoAtaque(item.ataque))
       if (item.arremesso?.volta === true) f.push(`Volta para a mão (${textoDaRecarga(item.arremesso.recarga)}): não se gasta.`)
       else f.push(`Gasta 1 ${nome} da mochila a cada vez; o próximo vai para a mão com ${textoDaRecarga(item.arremesso?.recarga)}.`)
       f.push(...frasesDasPecas(item, 'acerto', ctx.criadas ?? []))

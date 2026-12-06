@@ -313,6 +313,10 @@ export interface ArmaDaFicha extends CartaoDaFicha {
   alvos?: number
   /** Kit magnético (PLANO.md D5): as etiquetas do item da arma (o arremesso é a arma); ausente = nenhuma. */
   etiquetas?: readonly string[]
+  /** Migração das habilidades, etapa Armas: os usos por combate do ataque do item (`motivoDosUsosDaArma`). Ausente = sem limite. */
+  usosPorCombate?: number
+  /** Etapa Armas: o multiplicador do golpe furtivo do ataque do item (no alvo com Surpresa, depois dela). Ausente = nenhum. */
+  furtivo?: number
 }
 
 /** O arremesso equipado como a batalha o lê. */
@@ -656,6 +660,9 @@ function armasDaVaga(vaga: CarriedItem, mochila: readonly CarriedItem[]): ArmaDa
     ...(vaga.armaPadrao === true ? { armaPadrao: true as const } : {}),
     ...(blocos.ataque === undefined ? {} : { alvos: Math.max(1, blocos.ataque.alvos) }),
     ...(blocos.etiquetas === undefined ? {} : { etiquetas: blocos.etiquetas }),
+    // Etapa Armas (migração das habilidades): os usos por combate e o golpe furtivo valem no ataque do item (o tiro da Híbrida, não o golpe dela).
+    ...(blocos.ataque?.usosPorCombate === undefined ? {} : { usosPorCombate: blocos.ataque.usosPorCombate }),
+    ...(blocos.ataque?.furtivo === undefined ? {} : { furtivo: blocos.ataque.furtivo }),
   }
   const principal: ArmaDaFicha = temEfeitoAoAcertar(aoAcertar) ? { ...marcada, aoAcertar } : marcada
   if (tipo === 'arremesso') {
@@ -738,9 +745,23 @@ export function motivoDoArremesso(arma: Pick<ArmaDaFicha, 'nome' | 'arremesso'>,
   return null
 }
 
-/** O que trava a arma equipada agora, fora a ação: o pente (E6a) ou o arremesso (E6b). `null` = está na mão e pronta. */
-export function motivoDaArmaNaMao(arma: Pick<ArmaDaFicha, 'nome' | 'pente' | 'arremesso'>, rodadasDaEspera: number): string | null {
-  return motivoDoPente(arma, rodadasDaEspera) ?? motivoDoArremesso(arma, rodadasDaEspera)
+/**
+ * Migração das habilidades, etapa Armas: a arma com "usos por combate" que já atacou todas as vezes desta batalha
+ * (`usadas` = `combate.usos[arma.id]`). `null` = ainda tem uso (ou a arma não tem limite).
+ */
+export function motivoDosUsosDaArma(arma: Pick<ArmaDaFicha, 'nome' | 'usosPorCombate'>, usadas: number): string | null {
+  const teto = arma.usosPorCombate
+  if (teto === undefined || usadas < teto) return null
+  const nome = arma.nome.trim() || 'A arma'
+  return teto === 1 ? `${nome}: o uso deste combate já foi` : `${nome}: os ${teto} usos deste combate já foram`
+}
+
+/**
+ * O que trava a arma equipada agora, fora a ação: o pente (E6a), o arremesso (E6b) ou os usos por combate (etapa
+ * Armas; `usadas` ausente = 0). `null` = está na mão e pronta.
+ */
+export function motivoDaArmaNaMao(arma: Pick<ArmaDaFicha, 'nome' | 'pente' | 'arremesso' | 'usosPorCombate'>, rodadasDaEspera: number, usadas = 0): string | null {
+  return motivoDoPente(arma, rodadasDaEspera) ?? motivoDoArremesso(arma, rodadasDaEspera) ?? motivoDosUsosDaArma(arma, usadas)
 }
 
 /** A bala da arma pelo id. `null` = a arma não tem essa bala. */

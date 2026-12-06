@@ -1,7 +1,10 @@
 import type { PecasDoEfeito } from '../../types/map'
 import {
+  FURTIVO_MAX,
+  FURTIVO_MIN,
   PARTES_DO_EQUIPAMENTO,
   TIPOS_DO_ITEM,
+  USOS_POR_COMBATE_MAX,
   type AlcanceNoItem,
   type ArremessoDoItem,
   type AtaqueDoItem,
@@ -120,7 +123,10 @@ function ataqueLido(value: unknown): AtaqueDoItem | undefined {
   const acao = textoCurto(value.acao)
   const alvos = inteiroEntre(value.alvos, 1, ALVOS_MAX)
   if (dano === null || soma === null || acao === null || alvos === null) return undefined
-  return { dano, soma, acao, alvos, ...alcanceLido(value.alcance) }
+  // Etapa Armas (migração das habilidades): os dois campos opcionais; torto = como ausente (o item de antes abre igual).
+  const usos = value.usosPorCombate === undefined ? null : inteiroEntre(value.usosPorCombate, 1, USOS_POR_COMBATE_MAX)
+  const furtivo = value.furtivo === undefined ? null : inteiroEntre(value.furtivo, FURTIVO_MIN, FURTIVO_MAX)
+  return { dano, soma, acao, alvos, ...alcanceLido(value.alcance), ...(usos === null ? {} : { usosPorCombate: usos }), ...(furtivo === null ? {} : { furtivo }) }
 }
 
 function golpeLido(value: unknown): GolpeDoItem | undefined {
