@@ -206,9 +206,33 @@ export function comOCartaoMovido(personagem: Personagem, abaId: string, id: stri
   return comAba(personagem, abaId, novos)
 }
 
-/** A ficha com os cartões novos no fim da aba (o "+ Habilidade", o "Trazer", o "Escolher do livro"). */
+/**
+ * A ficha com os cartões novos no fim da aba (o "+ Habilidade", o "Trazer", o "Escolher do livro"). M3b-2 (pendência 11): a
+ * Passiva de uma forma que chega sem essa forma na ficha entra como Passiva comum (`semVinculoSolto`).
+ */
 export function comCartoesNovos(personagem: Personagem, abaId: string, novos: readonly CartaoDaFicha[]): Personagem {
-  return comAba(personagem, abaId, [...cartoesDaAba(personagem, abaId), ...novos])
+  return comAba(personagem, abaId, [...cartoesDaAba(personagem, abaId), ...novos.map((cartao) => semVinculoSolto(cartao, personagem))])
+}
+
+/**
+ * M3b-2 (pendência 11, risco 4): a Passiva "liga sozinha" trazida de outra ficha leva o id da forma de lá (`PecaGatilho.daForma`).
+ * Sem uma forma desse id nesta ficha, ela perde o vínculo ao entrar e vira Passiva comum: o editor volta a abri-la, o chip
+ * "da forma X" some, e nenhuma forma daqui a refaz nem a tira. Com a forma do mesmo id (ou sem `daForma`): o MESMO cartão.
+ */
+function semVinculoSolto(cartao: CartaoDaFicha, personagem: Personagem): CartaoDaFicha {
+  const mecanica = pecasDoCartao(cartao)
+  const pecas = mecanica?.pecas ?? []
+  const gatilho = pecas.find((peca) => peca.tipo === 'gatilho')
+  if (mecanica === null || gatilho?.tipo !== 'gatilho' || gatilho.daForma === undefined) return cartao
+  const formaId = gatilho.daForma.id
+  const temAForma = Object.values(personagem.abas).some((cartoes) => cartoes.some((outro) => outro.id === formaId && temPecaDeForma(outro)))
+  if (temAForma) return cartao
+  const comuns = pecas.map((peca) => {
+    if (peca.tipo !== 'gatilho' || peca.daForma === undefined) return peca
+    const { daForma: _solta, ...comum } = peca
+    return comum
+  })
+  return { ...cartao, mecanica: guardarMecanica({ ...mecanica, pecas: comuns }) }
 }
 
 /** A aba de um cartão que acabou de chegar: com a peça Transformação, a das formas (D5); senão a pedida. */

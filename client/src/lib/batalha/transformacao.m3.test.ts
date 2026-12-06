@@ -6,10 +6,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
-import { comOCartaoGravado, semOCartao } from '../../components/habilidades/listaDaFicha'
+import { comCartoesNovos, comOCartaoGravado, semOCartao } from '../../components/habilidades/listaDaFicha'
 import { formaMontada, SISTEMA_DO_LABORATORIO } from '../laboratorio/personas.testkit'
 import { ABA_DAS_TRANSFORMACOES } from '../livros/catalogo'
 import { cartoesDaAba, novoCartao, type CartaoDaFicha, type Personagem } from '../personagem'
+import { copiaDoCartao } from '../trazerDeOutraFicha'
 import { ABA_DAS_TECNICAS } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
 import { ficha } from './fichasDaFatiaB.testkit'
@@ -102,6 +103,20 @@ describe('M3, D6: a forma que liga sozinha mantém a Passiva por baixo', () => {
     const semGatilho = comOCartaoGravado(comPassiva, lugar, { ...formaMontada('Despertar', dono, {}), id: despertar.id })
     const removida = semOCartao(comPassiva, lugar, despertar.id)?.personagem ?? comPassiva
     expect([passivasDaForma(comPassiva, despertar.id).length, passivasDaForma(semGatilho, despertar.id).length, passivasDaForma(removida, despertar.id).length]).toEqual([1, 0, 0])
+  })
+
+  it('M3b-2 (pendência 11): a Passiva trazida de outra ficha sem a forma do mesmo id perde o vínculo ao entrar; com a forma, fica', () => {
+    const despertar = formaMontada('Despertar', dono, { ligaSozinha: { quando: 'vidaAbaixo', n: 30, vezes: 'umaPorBatalha', pergunta: false } })
+    const daRyoko = comOCartaoGravado(comAForma(despertar), lugar, despertar)
+    const passiva = cartoesDaAba(daRyoko, ABA_DAS_TECNICAS)[0]
+    if (passiva === undefined) throw new Error('o Salvar não criou a Passiva')
+    const outra = ficha('Kael', ATRIBUTOS, { hp: 300, sp: 100, escudo: 0 }, {})
+    const naOutra = comCartoesNovos(outra, ABA_DAS_TECNICAS, [copiaDoCartao(passiva)])
+    const naMesma = comCartoesNovos(comAForma(despertar), ABA_DAS_TECNICAS, [passiva])
+    const gatilhoDe = (personagem: Personagem) => pecasDoCartao(cartoesDaAba(personagem, ABA_DAS_TECNICAS)[0] ?? novoCartao(''))?.pecas?.find((peca) => peca.tipo === 'gatilho')
+    const daOutra = gatilhoDe(naOutra)
+    const daMesma = gatilhoDe(naMesma)
+    expect([daOutra?.tipo === 'gatilho' && daOutra.daForma === undefined, daOutra?.tipo === 'gatilho' && daOutra.quando, daMesma?.tipo === 'gatilho' && daMesma.daForma?.id === despertar.id]).toEqual([true, 'vidaAbaixo', true])
   })
 })
 
