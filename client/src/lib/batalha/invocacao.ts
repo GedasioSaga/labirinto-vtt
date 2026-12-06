@@ -849,14 +849,22 @@ export function invocadoDaPendencia(
  * L2 (§3.2, "Saída"): o tempo do invocado acabou. "Enquanto ligada" = a técnica de onde ele veio não está mais mantida
  * no dono (parou, ou ele não pagou); "N vezes do dono" só se lê no começo da vez do dono (`naVezDoDono`): G1, as vezes
  * dele desde o Colocar (`vezesDoDono` menos `desdeAVez`, a carta extra conta) chegaram a `vezes`; o de antes, sem
- * `desdeAVez`, pela rodada (`desde + vezes`). Sem duração, nunca.
+ * `desdeAVez`, pela rodada (`desde + vezes`). Sem duração, nunca. `ligadosDoDono` = os cartões ligados na ficha do dono
+ * (`Personagem.cartoesAtivos`; a ficha que não existe mais = nenhum).
  */
-export function tempoDoInvocadoAcabou(invocado: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>, turnos: Pick<TurnosDaCena, 'rodada' | 'combate' | 'formas'>, naVezDoDono: boolean): boolean {
+export function tempoDoInvocadoAcabou(
+  invocado: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>,
+  turnos: Pick<TurnosDaCena, 'rodada' | 'combate'>,
+  naVezDoDono: boolean,
+  ligadosDoDono: readonly string[],
+): boolean {
   const { dura } = invocado
   if (dura === undefined) return false
   if (dura === 'ligada') return !(turnos.combate?.[invocado.donoPersonagemId]?.mantidas ?? []).includes(invocado.cartaoId)
   // M3 (D4): a rede de segurança do "enquanto a forma" (quem tira na hora é o `desligarAForma`): a forma dele não está ligada.
-  if (dura === 'forma') return turnos.formas?.[invocado.donoPersonagemId]?.cartaoId !== invocado.cartaoId
+  // Rodada 2 (motor-3): ligada = na ficha do dono; `turnos.formas` guarda só a última forma ligada (a da imagem na carta), e
+  // duas formas de grupos diferentes ficam ligadas juntas.
+  if (dura === 'forma') return !ligadosDoDono.includes(invocado.cartaoId)
   if (!naVezDoDono) return false
   if (dura.desdeAVez === undefined) return turnos.rodada >= dura.desde + dura.vezes
   return (turnos.combate?.[invocado.donoPersonagemId]?.vezesDoDono ?? 0) - dura.desdeAVez >= dura.vezes

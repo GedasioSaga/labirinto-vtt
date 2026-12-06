@@ -15,7 +15,7 @@ import { mecanicaDoModeloNovo } from '../lib/batalha/mecanica/modelos'
 import { PECA_DE_PARTIDA, type PecaInvocacao, type PecaTransformacao } from '../lib/batalha/mecanica/pecas'
 import type { VezEsperada } from '../lib/batalha/ponte'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
-import { SISTEMA_DO_LABORATORIO } from '../lib/laboratorio/personas.testkit'
+import { formaMontada, SISTEMA_DO_LABORATORIO } from '../lib/laboratorio/personas.testkit'
 import { ABA_DAS_TRANSFORMACOES } from '../lib/livros/catalogo'
 import { novoCartao, type CartaoDaFicha, type Personagem } from '../lib/personagem'
 import { lutadoresDe } from '../lib/treino/fichasDeTreino.testkit'
@@ -27,9 +27,9 @@ const MESTRE: AutorDaAcao = { tipo: 'mestre' }
 const ATRIBUTOS = { forca: 20, agilidade: 30, percepcao: 20, resistencia: 20, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20 }
 
 /** A Caçada montada pelo editor: 20 SP por vez, +1 ação Simples, Fadiga de 50% e o Lobo "enquanto a forma", um por ataque. */
-function cacada(dono: Personagem, custoPorVez: number): CartaoDaFicha {
+function cacada(dono: Personagem, custoPorVez: number, grupo?: string): CartaoDaFicha {
   const base = mecanicaDoModeloNovo('aCacadaComeca', SISTEMA_DO_LABORATORIO)
-  const forma: PecaTransformacao = { ...PECA_DE_PARTIDA.transformacao, dura: 0, acoes: 1, mods: [], naoErra: false, fadiga: true, fadigaPorcento: 50 }
+  const forma: PecaTransformacao = { ...PECA_DE_PARTIDA.transformacao, dura: 0, acoes: 1, mods: [], naoErra: false, fadiga: true, fadigaPorcento: 50, ...(grupo === undefined ? {} : { grupo }) }
   const lobo: PecaInvocacao = { ...PECA_DE_PARTIDA.invocacao, nome: 'Lobo', vida: 40, dano: 20, casas: 3, max: 3, dura: 'forma', porAtaque: true }
   const custos = custoPorVez === 0 ? [] : [{ recurso: 'sp' as const, quanto: { fixo: custoPorVez }, quando: 'porTurno' as const }]
   const montado = cartaoComAMecanica(novoCartao('A Caçada'), { ...base, uso: 'manter', acao: 'livre', custos, limite: {}, pecas: [forma, lobo] }, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
@@ -37,16 +37,18 @@ function cacada(dono: Personagem, custoPorVez: number): CartaoDaFicha {
   return montado
 }
 
-function batalha(custoPorVez: number): { loja: LojaDaBatalha; mesa: MesaEmMemoria; forma: CartaoDaFicha } {
+/** `comOutra`: a Caçada no grupo Caça e a Pele de Ferro no grupo Pele (as duas ficam ligadas juntas). */
+function batalha(custoPorVez: number, comOutra = false): { loja: LojaDaBatalha; mesa: MesaEmMemoria; forma: CartaoDaFicha; outra: CartaoDaFicha } {
   const base = ficha('Kael', ATRIBUTOS, { hp: 900, sp: 200, escudo: 0 }, {})
-  const forma = cacada(base, custoPorVez)
-  const kael = { ...base, abas: { ...base.abas, [ABA_DAS_TRANSFORMACOES]: [forma] } }
+  const forma = cacada(base, custoPorVez, comOutra ? 'Caça' : undefined)
+  const outra = formaMontada('Pele de Ferro', base, { grupo: 'Pele' })
+  const kael = { ...base, abas: { ...base.abas, [ABA_DAS_TRANSFORMACOES]: comOutra ? [forma, outra] : [forma] } }
   const alvo = ficha('Alvo', { ...ATRIBUTOS, agilidade: 10 }, { hp: 3000, sp: 100, escudo: 0 }, {})
   const mesa = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: kael, lado: 'a' }, { ficha: alvo, lado: 'b' }]), undefined, true)
   const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
   const tokens = mesa.tokens()
   loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
-  return { loja, mesa, forma }
+  return { loja, mesa, forma, outra }
 }
 
 function cena(loja: LojaDaBatalha): BatalhaDaCena {
@@ -76,6 +78,10 @@ function carta(loja: LojaDaBatalha, nome: string): { id: string; tokenId: string
 function ligaEAtaca(loja: LojaDaBatalha, forma: CartaoDaFicha): void {
   const vez = naVezDe(loja, 'Kael')
   expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'transformar', cartaoId: forma.id, acao: 'livre', trocarImagem: false }), 'ligar').toBe(true)
+  atacaOAlvo(loja, vez)
+}
+
+function atacaOAlvo(loja: LojaDaBatalha, vez: VezEsperada): void {
   const golpe: PedidoDeAcao = { tipo: 'atacar', armaId: null, alvos: [{ tokenId: carta(loja, 'Alvo').tokenId, dano: 10 }], surpresa: false, perfurante: false }
   expect(loja.getState().agir(CENA, MESTRE, vez, golpe), 'atacar').toBe(true)
   const esperando = cena(loja).turnos.golpes?.[0]
@@ -134,5 +140,19 @@ describe('Rodada 2 (Conserto 1): o que a forma trouxe sai com ela', () => {
     const ligou = cena(loja).registro.find((candidata) => candidata.tipo === 'transformacao' && candidata.texto.includes('A Caçada'))
     expect(loja.getState().desfazer(CENA, ligou?.id ?? '', MESTRE), 'desfazer a linha que ligou').toBe(true)
     expect([antes, sobras(loja).lobos]).toEqual([1, 0])
+  })
+
+  it('motor-3: com a Caçada e a Pele de Ferro (outro grupo) ligadas, o ataque segue chamando o Lobo e a vez do Kael não o tira', () => {
+    const { loja, mesa, forma, outra } = batalha(0, true)
+    ligaEAtaca(loja, forma)
+    colocarOLobo(loja)
+    const vez = naVezDe(loja, 'Kael')
+    expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'transformar', cartaoId: outra.id, acao: 'livre', trocarImagem: false }), 'ligar a Pele').toBe(true)
+    atacaOAlvo(loja, vez)
+    const depoisDoAtaque = sobras(loja)
+    naVezDe(loja, 'Alvo')
+    naVezDe(loja, 'Kael')
+    const ligadas = mesa.personagens().find((personagem) => personagem.nome === 'Kael')?.cartoesAtivos
+    expect([ligadas, depoisDoAtaque.pendentes, sobras(loja).lobos]).toEqual([[forma.id, outra.id], 1, 1])
   })
 })

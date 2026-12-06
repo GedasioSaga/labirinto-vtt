@@ -72,8 +72,8 @@ describe('M3, D4: a invocação presa à forma', () => {
 
   it('o Lobo "enquanto a forma" acaba quando a forma dele não está mais ligada no dono', () => {
     const lobo = { dura: 'forma' as const, cartaoId: 'cartao_cacada', donoPersonagemId: 'alexei' } // as const: fixa o literal da duração
-    const ligada: TurnosDaCena = { ...turnosVazios(), formas: { alexei: { cartaoId: 'cartao_cacada', imagem: null } } }
-    expect([tempoDoInvocadoAcabou(lobo, ligada, false), tempoDoInvocadoAcabou(lobo, turnosVazios(), false)]).toEqual([false, true])
+    // Rodada 2 (motor-3): ligada = na ficha do dono (os cartões ligados dele), não a última forma da carta.
+    expect([tempoDoInvocadoAcabou(lobo, turnosVazios(), false, ['cartao_cacada']), tempoDoInvocadoAcabou(lobo, turnosVazios(), false, [])]).toEqual([false, true])
   })
 })
 

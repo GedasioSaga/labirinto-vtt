@@ -272,8 +272,9 @@ export function semOsQueAcabaram(mesa: MesaDaBatalha, sceneKey: string, turnos: 
   let novos = turnos
   const partes: Reversao[] = []
   const nomes: string[] = []
+  const ligadosDoDono = mesa.personagens().find((personagem) => personagem.id === donoPersonagemId)?.cartoesAtivos ?? []
   for (const invocado of turnos.invocados ?? []) {
-    if (invocado.donoPersonagemId !== donoPersonagemId || !tempoDoInvocadoAcabou(invocado, turnos, naVezDoDono)) continue
+    if (invocado.donoPersonagemId !== donoPersonagemId || !tempoDoInvocadoAcabou(invocado, turnos, naVezDoDono, ligadosDoDono)) continue
     const tirado = tirarDoMapa(mesa, sceneKey, novos, invocado)
     novos = tirado.turnos
     partes.push(tirado.parte)
@@ -289,7 +290,9 @@ export function semOsQueAcabaram(mesa: MesaDaBatalha, sceneKey: string, turnos: 
  * quem chama é o `desfazerLinha`, e uma linha desfeita não se refaz. Nenhum = os MESMOS turnos.
  */
 export function semOsDaFormaDesligada(mesa: MesaDaBatalha, sceneKey: string, turnos: TurnosDaCena): TurnosDaCena {
-  const acabou = (dele: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>): boolean => dele.dura === 'forma' && tempoDoInvocadoAcabou(dele, turnos, false)
+  const personagens = mesa.personagens()
+  const ligadosDe = (personagemId: string): readonly string[] => personagens.find((personagem) => personagem.id === personagemId)?.cartoesAtivos ?? []
+  const acabou = (dele: Pick<InvocadoNaBatalha, 'dura' | 'cartaoId' | 'donoPersonagemId'>): boolean => dele.dura === 'forma' && tempoDoInvocadoAcabou(dele, turnos, false, ligadosDe(dele.donoPersonagemId))
   let novos = turnos
   for (const invocado of turnos.invocados ?? []) {
     if (acabou(invocado)) novos = tirarDoMapa(mesa, sceneKey, novos, invocado).turnos
