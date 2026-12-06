@@ -90,6 +90,12 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Fechamento | 3 tsc, suíte inteira 1 vez, jornadas | feito (06/12): 3 tsc exit 0, sem saída (client, nuvem, e2e), depois do último conserto; suíte inteira 1 vez (vitest, 2 workers, 2533 arquivos, 7259 s): 22836 testes verdes, 18 pulados, 1 vermelho de fora (um teste de tempo de textura, `moveisMt3.test.ts`: 185 ms contra o teto de 100 ms com a máquina carregada; verde 2 de 2 sozinho); jornadas só de cliques: as 3 das peças (P1-P3, P4-P6, P7-P9) verdes, a da P10-P12 nova (vista vermelha com o editor de antes) e a do Fechamento nova, de conferência (a carta com linha na tabela à mão abre só como texto; a montada com a P1 abre com as peças e, na Arena, sai pela fórmula da resposta), as 5 verdes (`b3ee54cfd`); 2 pendências de editor fechadas (P4 e P9, `7c53e674b`, teste visto vermelho); guarda intocado (`git diff 9c8a599fa..HEAD` vazio); seguem abertas no §8, com dono: P6, P11 e P12 |
 | Auditar | verificador contra o pedido literal | a fazer |
 
+### Rodada 2 (as 6 cartas não montadas da rodada 1 e as peças que faltaram)
+
+| Etapa | O que faz | Estado |
+|---|---|---|
+| M1 dividir, nome do selo, CD da Marca | 3 peças (ou opções) que faltaram; montar e provar as 3 cartas que esperavam por elas | feito (06/12, `57b3739c9`): (a) `somaInteira` no Alvo vários que divide, (b) o selo do efeito aceita o nome inteiro de uma condição do catálogo acima do teto, (c) `cd` na Marca da passiva; versão 15, 3 linhas no `coberturaDoRobo.ts`, frase do resumo e controle no editor; 6 testes do repo (3 de leitura, 3 de robô) vistos vermelhos com a saída guardada em `tmp/`; 3 tsc exit 0, sem saída (client, nuvem, e2e); guarda intocado. Cartas: 3 de 3 montadas e provadas pelo Salvar do editor, em `tmp/` (Balmung e Olhar artístico com motivo já na lista do dono; Campo de Contenção igual em tudo, selo incluído); a gravação no rpg.json é da etapa Gravar. Jornada só de cliques escrita e NÃO rodada (§8) |
+
 ## 6. Peças novas
 
 Cada uma: campo opcional na peça (`lib/batalha/mecanica/pecas.ts` ou `modelo.ts`), leitura e validação (com a frase do
@@ -175,6 +181,19 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   - P12: mora na mecânica (`evolucao`), não no cartão; o motivo do Evoluir recusado é genérico (a linha não sabe o nome da
     passiva). R2: o portão do Evoluir, o motivo da técnica e o menu passaram a ler pelo cartão. Vale como a tabela de hoje: SEM
     o grupo "Para evoluir" (com ele, os requisitos mandam).
+- **M1 (rodada 2) Dividir com as somas inteiras, nome do selo do catálogo, CD da Marca.** Decisões do Claude:
+  - (a) No Alvo vários que divide, não na resposta: a linha `divide` da tabela divide só a base e põe TODAS as somas depois
+    (resposta, raça, todo golpe, o "Ao acertar" do item), então a opção no Alvo é a equivalente exata. `somaInteira` (só com
+    `dividirDano`) faz o motor dividir no mesmo ponto da linha à mão (`comDanoDividido` e depois `comSomaNoDano`) e não dividir de
+    novo nos multiplicadores (`divisaoDasPecas`); os multiplicadores da montada (carga, extras) valem sobre o valor de cada alvo,
+    como na linha. Caixa "Somas inteiras em cada alvo (só a base se divide)" embaixo de "Dividir o dano entre eles".
+  - (b) O nome, não o id: sem campo novo, o selo do efeito aceita acima de `NOME_DO_SELO_MAX` só o nome INTEIRO, letra por
+    letra, de uma condição de fábrica ou das fichas (`ehNomeDoCatalogo`). O teto não mudou (o pedido do jogador, a marca e os
+    outros nomes de peça seguem nele). Mais seguro para a rede: o selo posto é o mesmo que a linha à mão já põe (27 letras no
+    estado), nada novo viaja. A versão 15 é pedida pelo tamanho do nome. O editor já gravava o nome inteiro ao escolher a
+    condição no catálogo (`comACondicao`); faltava a leitura aceitar.
+  - (c) `cd` (1 a 99) só na passiva e só com teste (a leitura recusa fora disso); sem ela, o de antes (só o "rolei fora"). A
+    caixa "O teste tem CD (a batalha rola)" nasce com 15; tirar o teste tira a CD.
 
 ## 7. Riscos
 
@@ -218,3 +237,10 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Auditar).
 - Editor (P11): a passiva sem efeito esconde a linha Efeitos, então a caixa do reforço só aparece com um selo já posto
   (dono: Claude, fila de acabamento do editor, depois do Auditar).
+- Jornada M1 (`e2e/migracao-habilidades-m1-pelo-editor.spec.ts`, as caixas do (a) e o selo do (b) pelo editor): escrita e NÃO
+  vista vermelha nem verde. Nesta árvore, agora, o app não abre a tela inicial no Playwright ("Carregar Mapa existente" não
+  aparece) e a jornada P7-P9, verde no Fechamento, falha do mesmo jeito: há mudanças sem commit de outra fila (itens) em
+  `client/src`. Rodar vermelha com o `BlocoDoAlvo.tsx` de antes de `57b3739c9` e depois verde, quando a árvore assentar (dono:
+  Claude, a etapa de jornadas/Fechamento da rodada 2).
+- Jornada da CD da Marca (c): não escrita. O laboratório não tem persona com passiva de Marca, e montar uma pelo editor (trocar o
+  uso e pôr a peça) não coube nesta etapa; a leitura e o robô estão cobertos pelos testes do repo (dono: Claude, a mesma etapa).
