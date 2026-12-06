@@ -118,5 +118,13 @@ describe('M3, D6: a forma que liga sozinha mantém a Passiva por baixo', () => {
     const daMesma = gatilhoDe(naMesma)
     expect([daOutra?.tipo === 'gatilho' && daOutra.daForma === undefined, daOutra?.tipo === 'gatilho' && daOutra.quando, daMesma?.tipo === 'gatilho' && daMesma.daForma?.id === despertar.id]).toEqual([true, 'vidaAbaixo', true])
   })
+
+  it('Rodada 2, dados-1: a forma de nome com mais de 24 letras grava uma Passiva que se lê; salvar de novo não duplica; remover a tira', () => {
+    const longa = formaMontada('Despertar do Dragão Negro', dono, { ligaSozinha: { quando: 'vidaAbaixo', n: 30, vezes: 'umaPorBatalha', pergunta: false } })
+    const uma = comOCartaoGravado(comAForma(longa), lugar, longa)
+    const duas = comOCartaoGravado(uma, lugar, longa)
+    const removida = semOCartao(duas, lugar, longa.id)?.personagem ?? duas
+    expect([passivasDaForma(duas, longa.id), cartoesDaAba(duas, ABA_DAS_TECNICAS).length, cartoesDaAba(removida, ABA_DAS_TECNICAS).length]).toEqual([[{ quando: 'vidaAbaixo', efeito: { tipo: 'foraDaVez', acao: { tecnica: 'Despertar do Dragão Negro' }, deGraca: true } }], 1, 0])
+  })
 })
 

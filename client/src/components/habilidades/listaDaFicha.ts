@@ -5,7 +5,7 @@ import { formaDecididaPeloMestre } from '../../lib/batalha/mecanica/formaDoMestr
 import { lerMecanica, type MecanicaLida, type MecanicaV2 } from '../../lib/batalha/mecanica/modelo'
 import { guardarMecanica, mecanicaDaPassivaDaForma } from '../../lib/batalha/mecanica/modelos'
 import { pecasDoCartao } from '../../lib/batalha/mecanica/leitura'
-import { PECA_DE_PARTIDA, type PecaGatilho } from '../../lib/batalha/mecanica/pecas'
+import { NOME_CURTO_MAX, PECA_DE_PARTIDA, type PecaGatilho } from '../../lib/batalha/mecanica/pecas'
 import type { FichaDaPrevia } from '../../lib/batalha/mecanica/resumo'
 import { fraseDoPapel, modificadoresDaPecaDaForma } from '../../lib/batalha/mecanica/textoGerado'
 import { ocultasDaAba } from '../../lib/habilidadeOculta'
@@ -311,6 +311,21 @@ function gatilhoDaForma(cartao: CartaoDaFicha, formaId: string): PecaGatilho | n
   return gatilho?.tipo === 'gatilho' && gatilho.daForma?.id === formaId ? gatilho : null
 }
 
+/** O nome da forma sem nome, no chip "da forma X" (o leitor recusa o nome vazio). */
+const NOME_DA_FORMA_SEM_NOME = 'forma'
+
+/**
+ * Rodada 2 (dados-1): o nome da forma no `daForma` da Passiva, no teto do leitor (`NOME_CURTO_MAX`, 24 letras; o nome do
+ * cartão vai até 60). O nome ali é só o do chip "da forma X" (quem liga é o id); acima do teto, a Passiva não se lia e cada
+ * Salvar criava mais uma. Sem cortar um par de surrogates ao meio.
+ */
+function nomeCurtoDaForma(nome: string): string {
+  const numaLinha = nome.replace(/[\r\n]+/g, ' ').trim()
+  const cortado = numaLinha.slice(0, NOME_CURTO_MAX)
+  const semMetade = /[\uD800-\uDBFF]$/.test(cortado) ? cortado.slice(0, -1) : cortado
+  return semMetade.trim() || NOME_DA_FORMA_SEM_NOME
+}
+
 /** M3 (D6): a ficha sem a Passiva que a forma `formaId` mantinha (nenhuma = a MESMA ficha). */
 function semAPassivaDaForma(personagem: Personagem, formaId: string): Personagem {
   const tecnicas = cartoesDaAba(personagem, ABA_DAS_TECNICAS)
@@ -330,7 +345,7 @@ export function comAPassivaDaForma(personagem: Personagem, forma: CartaoDaFicha)
   if (transformacao?.tipo !== 'transformacao') return semAPassivaDaForma(personagem, forma.id)
   const { ligaSozinha } = transformacao
   if (ligaSozinha === undefined) return semAPassivaDaForma(personagem, forma.id)
-  const gatilho: PecaGatilho = { tipo: 'gatilho', ...ligaSozinha, daForma: { id: forma.id, nome: forma.nome }, efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: forma.nome }, deGraca: true }] }
+  const gatilho: PecaGatilho = { tipo: 'gatilho', ...ligaSozinha, daForma: { id: forma.id, nome: nomeCurtoDaForma(forma.nome) }, efeitos: [{ tipo: 'foraDaVez', acao: { tecnica: forma.nome }, deGraca: true }] }
   const tecnicas = cartoesDaAba(personagem, ABA_DAS_TECNICAS)
   const antes = tecnicas.find((cartao) => gatilhoDaForma(cartao, forma.id) !== null)
   const passiva: CartaoDaFicha = { ...(antes ?? novoCartao(`${forma.nome}: liga sozinha`)), mecanica: guardarMecanica(mecanicaDaPassivaDaForma(gatilho)) }
