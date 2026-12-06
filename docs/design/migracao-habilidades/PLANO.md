@@ -83,7 +83,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Plano | levantamento, desenho das peças, provador e montador | feito: 41 técnicas e 10 armas lidas; 12 peças novas; 1 carta provada |
 | Peças novas P1-P3 | resposta (fórmula, vetada, escolha); teste no acerto e dobra debuffs; sem alvo | feito (`9b508e49d`): 3 peças, versão 15, 3 tabelas no `coberturaDoRobo.ts`; 6 testes do repo e 1 jornada só de cliques, todos vistos vermelhos; 3 tsc exit 0; guarda intocado (P1-P3 no §6) |
 | Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | feito (`22ee40a51`, `8672adf09`): 1 efeito, 1 peça e 1 campo, versão 15, 3 linhas no `coberturaDoRobo.ts`; 5 testes do repo e 1 jornada só de cliques, vistos vermelhos; 3 tsc exit 0; guarda intocado (P4-P6 no §6) |
-| Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | a fazer |
+| Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | feito (`4fdf42b03`, `ea314019c`): 1 campo no alvo, 1 no custo por vez e 1 no selo, versão 15, 3 tabelas no `coberturaDoRobo.ts`; 5 testes do repo e 1 jornada só de cliques, vistos vermelhos; 3 tsc exit 0; guarda intocado (P7-P9 no §6) |
 | Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | a fazer |
 | Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (20 cartas sem peça nova já podem; 21 esperam as peças) |
 | Gravar | rpg.json com backup, app fechado; aviso para a nuvem | a fazer |
@@ -140,6 +140,21 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
 - **P8 Mantida dá carga** (1). No custo por vez: `cargaPorVez?: true` (-> `mantida.cargaPorVez`).
 - **P9 Dreno no fim da vez** (1). No selo da técnica: `drenoNoFimDaVez?` (SP que o alvo perde, SP que o dono ganha, %
   do HP máximo que o dono perde -> `drenoNoFimDaVez`). Motor: conferir o leitor pelo selo (R2).
+  Feito P7-P9 (decisões do Claude):
+  - P7: é uma opção da caixa "Golpe corpo a corpo" (sem a caixa, a leitura recusa). O golpe continua corpo a corpo nos
+    filtros (a pergunta "só corpo a corpo" da raça vem); os leitores do motor (`somaCorpoACorpo`, `corpoACorpoDe`) já
+    recebiam o cartão.
+  - P8: só no custo por vez (a técnica mantida); a "Ligar e manter" sem custo não tem a caixa. R2: `manterNaVez`
+    (`custoPorTurno.ts`) olhava só o id e passou a receber o cartão (o lembrete de `stores/batalha/formas.ts` manda o
+    cartão); `gastaACarga` já recebia.
+  - P9: mora no selo do alvo (a caixa fica embaixo do selo, nos Efeitos), na técnica de UM selo só (o motor drena por selo
+    da técnica em quem sai da vez: com dois, drenaria duas vezes) e não junta com o "tira SP por vez" de antes do selo
+    (legado, sem campo na tela): uma coisa, um lugar. Pelo menos um dos 3 números maior que 0. O selo posto não leva o dreno
+    (a linha `drenoNoFimDaVez` é a da tabela; o selo sai sem `drenaSp`). R2: o leitor do fim da vez (`stores/batalha/vez.ts`)
+    olhava só o id; agora acha o cartão na ficha de quem pôs o selo e lê a linha por ele (sem essa ficha, pelo id, como
+    antes). Visto na luta do robô (ficha inventada): usar de novo no mesmo alvo empilha o selo de nome fora do catálogo e
+    cada um drena. O caminho que põe o selo é o mesmo da carta da tabela, mas não conferi com ela: o montador confere com 2
+    usos no cenário (o provador compara os dois lados).
 - **P10 Rebate** (1). Na peça Devolve: `doQueChega?` com fórmula somada e `perto?` (a área onde o golpe Overload em
   qualquer alvo também dispara) -> `rebate`.
 - **P11 Selo que reforça o dono** (1). No selo posto pela passiva: `danoDoDonoContra?: number` (-> `contraOSeloDaPassiva`).
@@ -176,3 +191,5 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
 - Editor (P4): a técnica com dano ou com outro efeito mostra a caixa "Sobe a Parte da forma" livre; quem recusa é a
   leitura (`conferirEfeitos`, não conferido pela tela). Melhor: a caixa apagada com o motivo nesses casos (dono: Claude,
   no Fechamento).
+- Editor (P9): com o dreno marcado num selo, o "+ Outro selo" continua livre e quem recusa o segundo selo é a leitura
+  (`conferirEfeitos`, não conferido pela tela). Melhor: o botão apagado com o motivo (dono: Claude, no Fechamento).
