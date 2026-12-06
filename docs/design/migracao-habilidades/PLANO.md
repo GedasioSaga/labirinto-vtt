@@ -97,6 +97,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | M1 dividir, nome do selo, CD da Marca | 3 peças (ou opções) que faltaram; montar e provar as 3 cartas que esperavam por elas | feito (06/12, `57b3739c9`): (a) `somaInteira` no Alvo vários que divide, (b) o selo do efeito aceita o nome inteiro de uma condição do catálogo acima do teto, (c) `cd` na Marca da passiva; versão 15, 3 linhas no `coberturaDoRobo.ts`, frase do resumo e controle no editor; 6 testes do repo (3 de leitura, 3 de robô) vistos vermelhos com a saída guardada em `tmp/`; 3 tsc exit 0, sem saída (client, nuvem, e2e); guarda intocado. Cartas: 3 de 3 montadas e provadas pelo Salvar do editor, em `tmp/` (Balmung e Olhar artístico com motivo já na lista do dono; Campo de Contenção igual em tudo, selo incluído); a gravação no rpg.json é da etapa Gravar. Jornada só de cliques escrita e NÃO rodada (§8) |
 | Armas | as 2 regras de arma que só existiam no texto, como peças do ITEM (D3), e a conferência das 10 armas contra o item do Acervo | feito em parte (06/12, `ec8a4c2a5`): 2 campos opcionais no ataque do item, `usosPorCombate` (o host recusa o Atacar depois de N na batalha; contador em `combate.usos` da arma) e `furtivo` (×N no alvo com Surpresa, depois do ×1,5); controle liga/desliga com número no editor do item, frase no "O que acontece", 2 linhas no `coberturaDoRobo.ts` (usos: o robô deixa a arma esgotada de fora; furtivo: pula, o robô não marca Surpresa); 3 testes do repo (2 do motor, 1 do robô) vistos vermelhos com a saída guardada em `tmp/`; guarda intocado. tsc: nenhum erro nos arquivos desta etapa, mas os 3 projetos dão erro nos arquivos sem commit de outra fila (M2: família `ligada`). Itens preparados pelo Salvar do editor, NÃO gravados, em `tmp/migracao-habilidades/itens/` (Boomerang: 3 usos + Atordoado no acerto; Apunhaladora: ×3), provados no Atacar de verdade; o que a Gravar faz para não desfazer: `itens/NUVEM.md`. Conferência das outras 8: só 3 batem (§8). Jornada escrita e NÃO rodada (§8) |
 | M2 passivas | as peças de passiva que faltaram (o atributo que soma num selo só; opções no Ativar, Ativar à mão em qualquer rodada e o selo até tirar); montar e provar Fortaleza e Melodia | feito (06/12, `85a273a93`): peça nova "Liga à mão" (`ligada`, versão 15) com `lembra` (rodada N ou vida abaixo de N%), `aCadaVez` (HP, SP e atributos que somam no MESMO selo a cada Aplicar, sem fim) e `opcoes` (nome e atributos de cada opção do Ativar); a passiva com ela segue o caminho da passiva de texto (tira, Ativar em qualquer rodada, lembrete, Aplicar) com os números das peças (`ligadaDoCartao`); frase do resumo, controle no editor (`PecaLigada.tsx`, cada parte liga e desliga), `COBERTURA_DAS_PECAS.ligada` e `COBERTURA_DA_LIGADA` (as opções: pula, o robô ativa a principal); testes `pecasDaMigracao.m2.test.ts` (2) e `roboDaMigracao.m2.test.ts` (2), vistos vermelhos; as 2 cartas montadas pelo Salvar do editor e PROVADAS iguais em todos os cenários da tentativa (fora do git); jornada da peça pendente (§8) |
+| M3 reação de partida | a peça que faltou: a técnica na vez OU no lugar da reação, sem defesa própria, que reage pelas saídas de partida pagando o custo e a recarga dela; montar e provar a carta que esperava por ela | feito (06/12, `507e1c7d2`): peça nova "Reage como sempre" (`reageComoSempre`, versão 15) com `sugerida` opcional (a saída que já vem marcada no botão da caixa REAÇÃO; ausente = nenhuma, quem reage escolhe); só vale "no lugar da reação" (ou na vez e no lugar da reação), não junta com a defesa montada nem com o Devolve; `conferirReacao` aceita a técnica de reação com ela; `saidasDaTecnica` dá as saídas de sempre com a marcada da peça (`reageComoSempreDoCartao`), e o resto (custo, recarga, registro, "(à mão)") é o caminho da técnica de texto de hoje; frase do resumo, controle no editor (`PecaReageComoSempre.tsx`), `COBERTURA_DAS_PECAS.reageComoSempre` e `COBERTURA_DO_REAGE_COMO_SEMPRE` (a marcada: pela opção das reações); testes `pecasDaMigracao.m3.test.ts` (2) e `roboDaMigracao.m3.test.ts` (2), vistos vermelhos com a saída guardada em `tmp/`; client e nuvem tsc exit 0 sem saída; guarda intocado. A carta montada pelo Salvar do editor e PROVADA igual nos 11 cenários da tentativa, inclusive os 3 de "reagir com a carta" que saíam diferentes (fora do git). Jornada escrita como rascunho fora do git e NÃO rodada: o app de dev não abre (§8) |
 
 ## 6. Peças novas
 
@@ -213,6 +214,19 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
     põe o MESMO nome de selo só com os atributos dela e a marca da opção (não soma o reforço da P11 nem libera a evolução, como hoje).
   - Sem teto no "a cada vez" (opcional na fila): hoje não há teto e nenhuma carta pede; entra como campo opcional se aparecer.
   - Não junta com o Dispara sozinha nem com a Marca (cada um tem o próprio Ativar); a fórmula no custo fica para a tela perguntar.
+- **M3 (rodada 2) Reage como sempre (a técnica "Reação/Ação" sem defesa própria).** Decisões do Claude:
+  - A peça leva ao MESMO caminho que a batalha já aplica (D4): a técnica de texto "Reação/Ação X" de hoje entra na caixa REAÇÃO
+    sem linha `reacao` na tabela e dá as saídas de sempre (`SAIDAS_DA_TECNICA`: o d20, esquivar, defender, contra-atacar, tomar
+    cheio), pagando o custo e a recarga (`reagirComTecnica`, `depoisDaTecnica`). A montada com a peça segue esse caminho; a
+    linha da batalha continua SEM `reacao`. O efeito da técnica não roda na reação (como hoje).
+  - Uma escolha só, a saída marcada (`sugerida`): é o que a técnica de texto lia do texto (`modoDaReacao`); na montada vem da
+    peça, nunca do texto (tudo ou nada por carta). Ela decide o "(à mão)" do registro e a saída que o robô usa. A montagem pôs a
+    MESMA marcada que a batalha de hoje lê do texto da carta.
+  - Sem lista de saídas para escolher (uma coisa, um lugar): uma saída só já é a defesa montada ("Anula", "Fica com N%",
+    "Toma") ou o d20 próprio ("rola"); a peça nova é a das saídas de sempre. Por isso ela não junta com a defesa montada nem
+    com o Devolve o golpe (cada um diz o que a técnica faz com o golpe).
+  - No editor, pôr a peça numa técnica "na vez" troca o "Quando usa" para "Reação (ou na vez)" (o mesmo jeito do Devolve e do
+    Liga à mão).
 
 ## 7. Riscos
 
@@ -290,3 +304,17 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   da rodada 2). Motor, leitura e robô cobertos pelos 4 testes do repo; as 2 cartas provadas no motor de verdade.
 - Cartas M2 (Fortaleza e Melodia): montadas e provadas só em `tmp/migracao-habilidades/cartas/`; gravar no rpg.json é da etapa
   Gravar (dono: Claude, etapa Gravar da rodada 2).
+- O APP DE DEV NÃO ABRE (conferido no navegador na M3, 06/12; sonda em `tmp/migracao-habilidades/sonda-m3.log`, Vite sem HMR):
+  `ReferenceError: Cannot access 'CORES_DE_CONDICAO' before initialization` em `corDaPaleta` (`lib/condicoesProprias.ts`),
+  chamado do topo de `lib/condicoes/fabrica.ts` (`fabricada`): `fabrica.ts` roda enquanto `condicoesProprias.ts` ainda está no
+  meio da avaliação, ou seja, um ciclo de import. A aresta nova provável é `mecanica/modelo.ts` importando `ehNomeDoCatalogo`
+  de `condicoes/fabrica.ts` (desde `57b3739c9`, M1); o caminho de `condicoesProprias.ts` até o motor NÃO foi rastreado
+  (candidato: o import de `itens/pecasDoItem.ts`, que importa `mecanica/pecas.ts`). Os testes e o tsc não pegam. Antes de publicar qualquer versão, conferir se o app empacotado abre e
+  quebrar o ciclo (dono: Claude, a etapa de jornadas/Fechamento da rodada 2; não mexido na M3 por ser fora da peça).
+- Jornada M3 (o "Reage como sempre" pelo "Pôr peça", "esquivar" marcada, salvar e reabrir): escrita como rascunho FORA do git
+  (`tmp/migracao-habilidades/jornada-m3-rascunho.spec.ts`) e NÃO rodada, pelo app que não abre (acima). Copiar para
+  `client/e2e/`, rodar vermelha com o `registro.ts` de antes de `507e1c7d2` (sem o botão no "Pôr peça") e depois verde (dono:
+  Claude, a etapa de jornadas/Fechamento da rodada 2). Motor, leitura e robô cobertos pelos 4 testes do repo; a carta provada
+  no motor de verdade.
+- Carta M3: montada e provada só em `tmp/migracao-habilidades/cartas/`; gravar no rpg.json é da etapa Gravar (dono: Claude,
+  etapa Gravar da rodada 2).
