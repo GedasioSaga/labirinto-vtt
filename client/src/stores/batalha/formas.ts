@@ -7,6 +7,7 @@ import {
   chaveDaVez,
   combateVazio,
   FORMAS_PENDENTES_MAX,
+  MODS_POR_SELO_MAX,
   type CombateDoPersonagem,
   type FormaPendente,
   type PedidoDeAcao,
@@ -14,6 +15,7 @@ import {
   type AcaoDaForma,
   type FormaNaBatalha,
   type NumeroDaForma,
+  type SeloDoGolpe,
 } from '../../lib/batalha/combate'
 import { comAcoesDaForma, gastarAcao, semAcoesDaForma } from '../../lib/batalha/acoes'
 import { comADonaDesligada } from '../../lib/batalha/acumuladorNaBatalha'
@@ -21,7 +23,7 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
-import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
 import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import {
@@ -119,7 +121,25 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
     if (montada !== null) {
       // D10: a forma montada deixa a Fadiga da peça no dono (no lugar do cansaço de antes) e leva as ações a mais que deu.
       const fadiga = montada.forma.fadiga
-      if (fadiga !== undefined && sistema !== null) {
+      const porcento = montada.forma.fadigaPorcento
+      if (fadiga !== undefined && sistema !== null && porcento !== undefined && dona !== undefined) {
+        // Transformações (M1, D1): a Fadiga que tira X% de todos os atributos. Não passa por `pedidoDaFadiga` (que troca pela
+        // de fábrica e jogaria fora o número). A conta usa a ficha sem a forma (os bônus dela não entram); os grupos de
+        // `MODS_POR_SELO_MAX`, como o cansaço do Overload (o One Piece tem 8 atributos = 2 selos).
+        const semAForma: Personagem = { ...dona, cartoesAtivos: dona.cartoesAtivos.filter((id) => id !== cartaoId) }
+        const mods = modsDaFadigaEmPorcento(semAForma, sistema, porcento)
+        const textos: string[] = []
+        for (let inicio = 0; inicio < mods.length; inicio += MODS_POR_SELO_MAX) {
+          const pedido: SeloDoGolpe = { nome: fadiga.nome, turnos: fadiga.turnos, natureza: 'debuff', mods: mods.slice(inicio, inicio + MODS_POR_SELO_MAX), cartaoId }
+          const selo = criarSelo(tokenId, pedidoComACondicao(pedido, catalogoDaMesa(mesa), personagemId), { id: novoIdDeSelo(), rodada: novos.rodada, ...ondeNaVez(novos), origem: fadiga.nome })
+          const selos = comSeloNovo(novos.selos, selo)
+          if (selos === null) break
+          partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
+          novos = { ...novos, selos }
+          textos.push(textoDoSeloComMods(selo, sistema))
+        }
+        if (textos.length > 0) nota = `: ${textos.join(' · ')}`
+      } else if (fadiga !== undefined && sistema !== null) {
         // Rework das condições (E5): a Fadiga é a de fábrica (a peça só dá os turnos); sem ela no catálogo, a da peça, como antes (`pedidoDaFadiga`).
         const pedido = { ...pedidoDaFadiga(fadiga), cartaoId }
         const resolvido = quedaEmNumeros(pedidoComACondicao(pedido, catalogoDaMesa(mesa), personagemId), (atributo) => (dona === undefined ? 0 : valorDoRank(dona, atributo)))

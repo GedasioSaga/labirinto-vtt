@@ -2,7 +2,7 @@ import { aplicarAjustes, atributoComposto, cartoesQueLigam, maximoComposto, temM
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { MOTIVO_DO_OVERLOAD_USADO, motivoDaAcao, motivoDoCustoAcimaDoMaximo, type AcoesDaVez, type MovimentoDaForma } from './acoes'
-import { NUMEROS_DA_FORMA_MAX, type AcaoDaForma, type CombateDoPersonagem, type FormaNaBatalha, type NumeroDaForma, type SeloDoGolpe } from './combate'
+import { NUMEROS_DA_FORMA_MAX, type AcaoDaForma, type CombateDoPersonagem, type FormaNaBatalha, type ModDoSelo, type NumeroDaForma, type SeloDoGolpe } from './combate'
 import { normalizar } from './formula'
 import { CAMPO_DA_ACAO, CAMPO_DO_CUSTO, ehOverload, lerAcao, lerCusto, tecnicaPorId } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
@@ -102,6 +102,23 @@ export function acoesAMaisDaForma(cartao: CartaoDaForma): number {
 /** D10: a Fadiga que a forma montada deixa no dono quando acaba; `null` = nenhuma. A forma montada nunca deixa o cansaço antigo do Overload. */
 export function fadigaDaForma(cartao: CartaoDaForma): SeloDoGolpe | null {
   return formaMontada(cartao)?.forma.fadiga ?? null
+}
+
+/**
+ * Transformações (M1, D1): os mods da Fadiga que tira `porcento`% de TODOS os atributos do sistema, com os números da ficha
+ * `semAForma` (a ficha depois do desfazer, sem os bônus da forma), para baixo, como a queda em % fixada (`quedaFixada`).
+ * Atributo em 0 ou abaixo fica de fora. HP e SP atuais não entram.
+ */
+export function modsDaFadigaEmPorcento(semAForma: Personagem, sistema: SistemaDeRpg, porcento: number): ModDoSelo[] {
+  return sistema.atributos.flatMap((atributo) => {
+    const tira = Math.trunc((Math.max(0, atributoComposto(semAForma, atributo.id).total) * porcento) / 100)
+    return tira === 0 ? [] : [{ alvo: atributo.id, delta: -tira }]
+  })
+}
+
+/** M1 (D12): o motivo do Desfazer recusado na forma "não deixa desligar antes do fim da batalha"; `null` = desliga. */
+export function motivoDaFormaTravada(cartao: CartaoDaForma, nome: string): string | null {
+  return formaMontada(cartao)?.forma.travada === true ? `${nome} só desliga no fim da batalha` : null
 }
 
 /** R6: a forma liga e desliga sem gastar ação (Ação "Livre"). E5: a montada, pela ação da forma (a Overload de transformação é Livre). */
