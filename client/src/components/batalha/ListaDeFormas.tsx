@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import type { AcoesDaVez } from '../../lib/batalha/acoes'
 import { ACOES_DA_FORMA, type AcaoDaForma, type PedidoDeAcao } from '../../lib/batalha/combate'
 import { armazemDoAparelho, gravarEscolhaDaImagem, lerEscolhaDaImagem } from '../../lib/batalha/escolhaDaImagem'
-import { acoesAMaisDaForma, ataquesExtrasDaForma, deslocamentoDaForma, fadigaDaForma, formaLivre, formaMontada, motivoDaForma, reducaoDaForma, usosDaForma, type FormaNoMenu } from '../../lib/batalha/transformacao'
+import { acoesAMaisDaForma, ataquesExtrasDaForma, deslocamentoDaForma, fadigaDaForma, formaLivre, formaMontada, motivoDaForma, motivoDaFormaTravada, reducaoDaForma, usosDaForma, type FormaNoMenu } from '../../lib/batalha/transformacao'
 import { formaDecididaPeloMestre } from '../../lib/batalha/mecanica/formaDoMestre'
 import { formatarNumero, textoDaAcao, type PipDaVez } from './dadosDoMenu'
 import { CabecaDaVez, Tira, andarComSetas, semRolarDeLado } from './ListaDeTecnicas'
@@ -113,7 +113,8 @@ export function PainelDaForma({ forma, acoes, personagemId, onAtivar, onDesfazer
   const nome = nomeDaForma(forma)
   const descricao = descricaoDaForma(forma)
   // A ação Livre não pesa na economia da vez; os usos acabados apagam o Ativar sempre.
-  const motivo = forma.ligada ? null : (forma.motivoDosUsos ?? (acao === null ? ESCOLHA_A_ACAO : motivoDaForma(forma, acao, acoes)))
+  // Transformações (M1, D12): a forma ligada que "não deixa desligar antes do fim da batalha" apaga o Desfazer com o motivo.
+  const motivo = forma.ligada ? motivoDaFormaTravada(forma.cartao, nome) : (forma.motivoDosUsos ?? (acao === null ? ESCOLHA_A_ACAO : motivoDaForma(forma, acao, acoes)))
   const comImagem = forma.imagem !== null
   const usos = usosDaForma(forma.cartao)
   const deslocamento = textoDoDeslocamento(forma)
@@ -127,6 +128,10 @@ export function PainelDaForma({ forma, acoes, personagemId, onAtivar, onDesfazer
     evento?.preventDefault()
     if (esperando) return
     if (forma.ligada) {
+      if (motivo !== null) {
+        setErro(motivo)
+        return
+      }
       setErro(onDesfazer() ? null : 'Não desfez: sem conexão com o mestre, ou a forma já foi desligada.')
       return
     }

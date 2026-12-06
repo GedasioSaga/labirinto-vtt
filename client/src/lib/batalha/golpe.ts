@@ -142,7 +142,7 @@ import { BLOCOS_POR_RANK_PADRAO, type RegrasDaBatalha } from './regrasDoCampo'
 import { bonusDaBatalha, nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { lerTipo, naturezaDoTipo, reacaoDoTipo, type ReacaoDoTipo, type TipoDaHabilidade } from './tiposDaHabilidade'
 import { acoesDosSelos, curaDoDanoDosSelos, motivoDoBloqueio, motivoDoNaoAlvo, motivoDoProvocado, porcentoDoDeslocamento, provocacaoDe, travaDoToken } from './condicoes'
-import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
+import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, formaNaVez, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte } from './transformacao'
 import { cartaDaVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from './turnos'
 
 /**
@@ -677,7 +677,10 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
     case 'destransformar': {
       const { personagem, sistema } = ctx
       if (personagem === null || sistema === null) return 'Ficha sem personagem não se transforma'
-      return personagem.cartoesAtivos.includes(pedido.cartaoId) ? null : 'A forma não está ativa'
+      if (!personagem.cartoesAtivos.includes(pedido.cartaoId)) return 'A forma não está ativa'
+      // Transformações (M1, D12): a forma "não deixa desligar antes do fim da batalha" recusa o Desfazer (o host, o menu e o robô).
+      const ligada = formaDaFicha(personagem, sistema, pedido.cartaoId)
+      return ligada === null ? null : motivoDaFormaTravada(ligada, ligada.nome)
     }
     case 'atacar': {
       const arma = armaDoPedido(ctx, pedido.armaId)

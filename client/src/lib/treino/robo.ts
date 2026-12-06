@@ -39,7 +39,7 @@ import { ehLembreteDaSaida } from '../batalha/condicoesNaVez'
 import type { RegrasDaBatalha } from '../batalha/regrasDoCampo'
 import { bonusDaBatalha, bonusDaReacao, seloPedidoValido, selosDoToken } from '../batalha/selos'
 import { seloSugeridoDaTecnica } from '../batalha/tiposDaHabilidade'
-import { formasNoMenu, type FormaNoMenu } from '../batalha/transformacao'
+import { formasNoMenu, motivoDaFormaTravada, type FormaNoMenu } from '../batalha/transformacao'
 import { ehLembreteDoCustoDaForma, formasComCustoPorTurno } from '../batalha/custoPorTurno'
 import { cartaDaVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../batalha/turnos'
 import { reacaoDoRobo, reacaoDosInvocados } from '../arena/reacaoDoBoneco'
@@ -1408,7 +1408,8 @@ function formaQueTiraOSpDoGolpe(personagem: Personagem, sistema: SistemaDeRpg, c
   const maisBarato = Math.min(...custos)
   if (!Number.isFinite(maisBarato) || sp.atual < maisBarato) return null
   for (const { cartao, custo } of formasComCustoPorTurno(personagem, sistema)) {
-    if (custo.recurso !== 'sp') continue
+    // Transformações (M1, D12): a forma que não deixa desligar antes do fim da batalha não se desfaz (o motor recusaria).
+    if (custo.recurso !== 'sp' || motivoDaFormaTravada(cartao, cartao.nome) !== null) continue
     const esperando = (combate?.lembretes ?? []).some((lembrete) => lembrete.cartaoId === cartao.id && ehLembreteDoCustoDaForma(lembrete))
     if (esperando && sp.atual - custo.valor < maisBarato) return cartao.id
   }
