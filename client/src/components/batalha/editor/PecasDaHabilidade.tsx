@@ -11,7 +11,7 @@ import type { MudarNoEditor } from './mudarNoEditor'
 import { avisoDaPeca, MolduraDaPeca } from './pecas/MolduraDaPeca'
 import { useVariavelCss } from './pecas/controlesDaPeca'
 import { Glifo } from './pecas/glifos'
-import { entradaDaPeca, ORDEM_NA_TELA, REGISTRO_DAS_PECAS, type ArredoresDaPeca } from './pecas/registro'
+import { entradaDaPeca, fazDaPeca, ORDEM_NA_TELA, REGISTRO_DAS_PECAS, type ArredoresDaPeca } from './pecas/registro'
 
 /**
  * AS PEÇAS NO EDITOR (rework das habilidades, E6; protótipo aprovado, `blocoPecas`): as peças da
@@ -53,10 +53,18 @@ function motivoDeNaoCaber(familia: FamiliaDaPeca, pecas: readonly PecaDaMecanica
  * ela pede não quebra as outras, a Ação troca junto (com o aviso que diz isso).
  */
 function comAPecaNova(mecanica: MecanicaV1, peca: PecaDaMecanica): { mecanica: MecanicaV1; trocouPara: UsoDaMecanica | null } {
-  const pecas = [...(mecanica.pecas ?? []), peca]
-  const overload = mecanica.limite.overload === true
+  return comOUsoQueAPecaPede(mecanica, [...(mecanica.pecas ?? []), peca], peca)
+}
+
+/** A peça cabe na Ação de agora da mecânica. */
+function cabeNaAcao(mecanica: MecanicaV1, pecas: readonly PecaDaMecanica[]): boolean {
+  return motivoDasPecasComOUso(pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true }) === null
+}
+
+/** A mecânica com a lista de peças; se `peca` (já na lista) não cabe na Ação de agora, troca para a que ela pede, quando as outras deixam. */
+function comOUsoQueAPecaPede(mecanica: MecanicaV1, pecas: readonly PecaDaMecanica[], peca: PecaDaMecanica): { mecanica: MecanicaV1; trocouPara: UsoDaMecanica | null } {
   const junto: MecanicaV1 = { ...mecanica, pecas }
-  if (motivoDasPecasComOUso([peca], { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload }) === null) return { mecanica: junto, trocouPara: null }
+  if (cabeNaAcao(mecanica, [peca])) return { mecanica: junto, trocouPara: null }
   const pede = USO_QUE_PEDE[peca.tipo]
   // A forma Overload já vale (Overload de transformação): só a Transformação fora dela pede o "Ligar e manter".
   if (pede === undefined) return { mecanica: junto, trocouPara: null }
@@ -67,10 +75,45 @@ function comAPecaNova(mecanica: MecanicaV1, peca: PecaDaMecanica): { mecanica: M
 
 const NOME_DO_USO: Readonly<Record<UsoDaMecanica, string>> = { ativa: 'na vez', reacao: 'Reação', ativaOuReacao: 'Reação (ou na vez)', passiva: 'Passiva', manter: 'Ligar e manter' }
 
+/** A mecânica com a lista de peças (vazia = a chave sai). */
+function comAsPecas(mecanica: MecanicaV1, pecas: readonly PecaDaMecanica[]): MecanicaV1 {
+  if (pecas.length > 0) return { ...mecanica, pecas }
+  const { pecas: _fora, ...sem } = mecanica
+  return sem
+}
+
+/**
+ * M4 (migração das habilidades, P6): a troca da Ação que uma peça fez (ao entrar ou ao mudar), guardada para desfazer
+ * sozinha quando a peça deixa de pedir aquela Ação (o Imbuir que passa a valer sem ligar). `antes` = a mecânica de antes
+ * da troca; `depois` = a de logo depois.
+ */
+interface TrocaDaAcao {
+  familia: FamiliaDaPeca
+  antes: MecanicaV1
+  depois: MecanicaV1
+}
+
+/** O resto da mecânica (fora as peças), para saber se algo mudou desde a troca. */
+function semAsPecas(mecanica: MecanicaV1): string {
+  const { pecas: _pecas, ...resto } = mecanica
+  return JSON.stringify(resto)
+}
+
+/**
+ * A troca desfeita, ou `null` (fica): a peça que trocou cabe de novo na Ação de antes, com as outras. Sem nada mudado fora
+ * das peças desde a troca, volta a mecânica de antes (o dano, o alcance e o acerto que a troca tirou); senão, só a Ação.
+ */
+function semATroca(troca: TrocaDaAcao, atual: MecanicaV1, pecas: readonly PecaDaMecanica[], peca: PecaDaMecanica): MecanicaV1 | null {
+  if (peca.tipo !== troca.familia || atual.uso !== troca.depois.uso || !cabeNaAcao(troca.antes, pecas)) return null
+  if (semAsPecas(atual) === semAsPecas(troca.depois)) return comAsPecas(troca.antes, pecas)
+  return comAsPecas(trocarUso(atual, troca.antes.uso ?? 'ativa'), pecas)
+}
+
 export function PecasDaHabilidade({ mecanica, cartao, personagem, sistema, onMudar, onMudarCartao, onMudarOutroCartao, prefixo }: PecasDaHabilidadeProps) {
   // Só a peça que acabou de entrar anima (as que já estavam, ao abrir, não).
   const [novaEm, setNovaEm] = useState<number | 'acumulador' | null>(null)
   const [comAcumulador, setComAcumulador] = useState(false)
+  const [troca, setTroca] = useState<TrocaDaAcao | null>(null)
   const pecas = mecanica.pecas ?? []
   const acumulador = lerAcumulador(cartao.acumulador).acumulador ?? undefined
   const mostraAcumulador = acumulador !== undefined || comAcumulador
@@ -91,12 +134,27 @@ export function PecasDaHabilidade({ mecanica, cartao, personagem, sistema, onMud
     },
   }
 
-  const comPecas = (lista: readonly PecaDaMecanica[]): MecanicaV1 => {
-    if (lista.length > 0) return { ...mecanica, pecas: lista }
-    const { pecas: _fora, ...sem } = mecanica
-    return sem
+  const comPecas = (lista: readonly PecaDaMecanica[]): MecanicaV1 => comAsPecas(mecanica, lista)
+  // M4 (P6): a peça mudou; se ela deixa de pedir a Ação que trocou, a troca se desfaz; se passa a pedir outra, a Ação troca.
+  const trocarNa = (indice: number, peca: PecaDaMecanica) => {
+    const lista = pecas.map((atual, i) => (i === indice ? peca : atual))
+    const nome = entradaDaPeca(peca.tipo).nome
+    const desfeita = troca === null ? null : semATroca(troca, mecanica, lista, peca)
+    if (troca !== null && desfeita !== null) {
+      setTroca(null)
+      onMudar(desfeita, `${nome} não pede mais ${NOME_DO_USO[troca.depois.uso ?? 'ativa']}: a Ação voltou a ${NOME_DO_USO[desfeita.uso ?? 'ativa']}.`)
+      return
+    }
+    const anterior = pecas[indice]
+    const cabia = anterior !== undefined && cabeNaAcao(mecanica, [anterior])
+    const { mecanica: depois, trocouPara } = cabia ? comOUsoQueAPecaPede(mecanica, lista, peca) : { mecanica: comPecas(lista), trocouPara: null }
+    if (trocouPara === null) {
+      onMudar(depois)
+      return
+    }
+    setTroca({ familia: peca.tipo, antes: mecanica, depois })
+    onMudar(depois, `${nome} pede a Ação ${NOME_DO_USO[trocouPara]}: a Ação virou ${NOME_DO_USO[trocouPara]}.`)
   }
-  const trocarNa = (indice: number, peca: PecaDaMecanica) => onMudar(comPecas(pecas.map((atual, i) => (i === indice ? peca : atual))))
   const mover = (indice: number, para: number) => {
     const lista = [...pecas]
     const [peca] = lista.splice(indice, 1)
@@ -117,6 +175,7 @@ export function PecasDaHabilidade({ mecanica, cartao, personagem, sistema, onMud
   const por = (familia: FamiliaDaPeca) => {
     const { mecanica: depois, trocouPara } = comAPecaNova(mecanica, pecaNova(familia))
     setNovaEm(pecas.length)
+    if (trocouPara !== null) setTroca({ familia, antes: mecanica, depois })
     const nome = entradaDaPeca(familia).nome
     onMudar(depois, trocouPara === null ? `${nome} entrou: ajuste os números na peça.` : `${nome} entrou e a Ação virou ${NOME_DO_USO[trocouPara]}, que esta peça pede.`)
   }
@@ -145,7 +204,7 @@ export function PecasDaHabilidade({ mecanica, cartao, personagem, sistema, onMud
                 // A família e a posição: subir e descer trocam a peça de lugar sem perder o que ela tem na tela.
                 key={`${peca.tipo}-${indice}`}
                 id={`${prefixo}-peca-${indice}`}
-                entrada={entrada}
+                entrada={{ ...entrada, faz: fazDaPeca(peca) }}
                 aviso={avisoDaPeca(peca, mecanica)}
                 nova={novaEm === indice}
                 {...(indice > 0 ? { onSubir: () => mover(indice, indice - 1) } : {})}

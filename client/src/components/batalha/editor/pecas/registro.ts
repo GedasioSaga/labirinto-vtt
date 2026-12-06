@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { MecanicaV1 } from '../../../../lib/batalha/mecanica/modelo'
-import type { FamiliaDaPeca, PecaDa } from '../../../../lib/batalha/mecanica/pecas'
+import type { FamiliaDaPeca, PecaDa, PecaDaMecanica } from '../../../../lib/batalha/mecanica/pecas'
 import type { AcumuladorDaFicha, Referencia } from '../../../../lib/batalha/requisitos/modelo'
 import type { CartaoDaFicha, Personagem, RequisitosGuardados } from '../../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../../lib/sistemaDeRpg'
@@ -194,4 +194,13 @@ export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergun
 /** A entrada de uma família, sempre presente (o registro está completo). */
 export function entradaDaPeca<F extends FamiliaDaPeca>(familia: F): PecaNaTela<F> {
   return FAMILIAS[familia]
+}
+
+/** M4 (migração das habilidades, P6): o Imbuir que vale sem ligar não fala em "enquanto estiver ligado". */
+const FAZ_DO_IMBUIR_SEM_LIGAR = 'A cada golpe do dono, ele escolhe se põe o elemento, sem ligar a técnica.'
+
+/** A frase do que a peça faz, no topo da moldura: a do registro, ou a da opção que muda o jeito dela valer. */
+export function fazDaPeca(peca: PecaDaMecanica): string {
+  if (peca.tipo === 'imbuir' && peca.sempre === true) return FAZ_DO_IMBUIR_SEM_LIGAR
+  return entradaDaPeca(peca.tipo).faz
 }
