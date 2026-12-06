@@ -1,10 +1,13 @@
 import type { CondicaoPropria, MapData, OrigemDaCondicao, Token } from '../types/map'
 import { lerPecasDaCondicao, lerPrazoDaCondicao, lerSaidasDaCondicao, lerTipoDaCondicao } from './condicoes/leitura'
 import { chaveDaCondicao, CONFIRA_DA_CONDICAO_MAX, ehIdDeCondicao, pecasComCritico } from './condicoes/modelo'
-import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, reservaDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
+import { CORES_DE_CONDICAO, DESENHO_NOVO_ORDEM, ehDesenhoDoRework, type DesenhoDoRework } from './condicoes/paletaEDesenho'
+import { desenhoDoIcone, ehIconeDoCatalogo, nomeDoIcone, type IdDoIcone } from './iconesDeCondicao/catalogo'
 import { gatilhoLido } from './itens/pecasDoItem'
 import { parseHexColor } from './tokenColor'
 import { CONDITION_INK, TOKEN_CONDITION_SYMBOLS, type ConditionSymbol, type ConditionSymbolPoint } from './tokenConditions'
+
+export { camposDoDesenho, CORES_DE_CONDICAO, corDaPaleta, DESENHO_NOVO_ORDEM, RESERVA_DO_DESENHO, type NomeDaCorDeCondicao } from './condicoes/paletaEDesenho'
 
 /**
  * CONDIÇÃO CRIADA PELO MESTRE (pedido de 09/11/2026): além das cinco de
@@ -67,22 +70,15 @@ export function ehSimboloDeCondicao(value: unknown): value is SimboloDeCondicao 
 // OS 10 DESENHOS NOVOS (rework das condições, PLANO.md §2, E1; decisão 11 do protótipo)
 // ───────────────────────────────────────────────────────────────────────────
 
-/**
- * Os desenhos que entraram no rework das condições. Moram no campo `desenho` da condição, e o
- * `simbolo` guarda um dos 14 de antes como RESERVA (`RESERVA_DO_DESENHO`): o app de antes, o mapa aberto
- * noutro computador e a tela de quem joga ainda sem a versão nova desenham a reserva, e a pastilha não
- * some (o leitor de antes recusa símbolo fora da biblioteca dele).
- */
-type DesenhoDoRework = 'caveira' | 'raiz' | 'ampulheta' | 'calado' | 'espiral' | 'olhoRiscado' | 'lua' | 'bomba' | 'onda' | 'fantasma'
+// Os 10 do rework (o tipo, a ordem, a reserva), os campos que gravam um desenho e a paleta moram no módulo folha
+// `condicoes/paletaEDesenho.ts` (a fábrica os usa no topo do módulo; aqui, no meio de um ciclo de import, ainda não
+// existiriam). Reexportados daqui: quem importava deste arquivo segue igual.
 
 /**
  * Qualquer desenho que mora no campo `desenho`: os 10 do rework e os do catálogo grande de 28/11/2026
  * (`lib/iconesDeCondicao/`), com a mesma reserva no `simbolo`.
  */
 export type DesenhoNovoDeCondicao = DesenhoDoRework | IdDoIcone
-
-/** A ordem dos 10 desenhos do rework no formulário (depois dos 14 de antes). */
-export const DESENHO_NOVO_ORDEM: readonly DesenhoDoRework[] = ['caveira', 'raiz', 'ampulheta', 'calado', 'espiral', 'olhoRiscado', 'lua', 'bomba', 'onda', 'fantasma']
 
 /** O nome que o leitor de tela diz e a dica mostra em cada desenho do rework (os do catálogo: `nomeDoIcone`). */
 export const DESENHO_NOVO_NOMES: Record<DesenhoDoRework, string> = {
@@ -96,24 +92,6 @@ export const DESENHO_NOVO_NOMES: Record<DesenhoDoRework, string> = {
   bomba: 'Bomba',
   onda: 'Onda',
   fantasma: 'Fantasma',
-}
-
-/** O desenho de antes que vai no `simbolo` de cada desenho novo: o mais parecido na biblioteca dos 14. */
-export const RESERVA_DO_DESENHO: Record<DesenhoDoRework, SimboloDeCondicao> = {
-  caveira: 'xis',
-  raiz: 'rede',
-  ampulheta: 'desce',
-  calado: 'xis',
-  espiral: 'estrela',
-  olhoRiscado: 'olho',
-  lua: 'estrela',
-  bomba: 'chama',
-  onda: 'gota',
-  fantasma: 'olho',
-}
-
-function ehDesenhoDoRework(value: unknown): value is DesenhoDoRework {
-  return typeof value === 'string' && DESENHO_NOVO_ORDEM.some((desenho) => desenho === value)
 }
 
 /** Um desenho do campo `desenho` que este app conhece; o de fora (de uma versão mais nova) cai na reserva. */
@@ -137,15 +115,6 @@ export function nomeDoDesenho(desenho: DesenhoDeCondicao): string {
 export function desenhoDaCondicao(condicao: Pick<CondicaoPropria, 'simbolo' | 'desenho'>): DesenhoDeCondicao {
   if (ehDesenhoNovoDeCondicao(condicao.desenho)) return condicao.desenho
   return ehSimboloDeCondicao(condicao.simbolo) ? condicao.simbolo : 'alvo'
-}
-
-/**
- * Os campos que gravam um desenho: o novo vai no `desenho`, com a reserva no `simbolo`; o de antes vai
- * só no `simbolo` (sem `desenho`). Uma regra só para o editor, a fábrica e "Usar como modelo".
- */
-export function camposDoDesenho(desenho: DesenhoDeCondicao): { simbolo: SimboloDeCondicao; desenho?: DesenhoNovoDeCondicao } {
-  if (ehDesenhoDoRework(desenho)) return { simbolo: RESERVA_DO_DESENHO[desenho], desenho }
-  return ehIconeDoCatalogo(desenho) ? { simbolo: reservaDoIcone(desenho), desenho } : { simbolo: desenho }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -481,31 +450,6 @@ const DESENHOS_NOVOS: Record<DesenhoDoRework, Desenho> = {
   fantasma: soODesenho(TOKEN_CONDITION_SYMBOLS.invisivel),
 }
 
-/**
- * A paleta do formulário. Tons claros e chapados, na família das pastilhas de
- * fábrica, para o desenho escuro ler por cima; "Outra cor" aceita qualquer uma.
- */
-export const CORES_DE_CONDICAO: readonly { valor: string; nome: NomeDaCorDeCondicao }[] = [
-  { valor: '#ff8a5c', nome: 'Laranja' },
-  { valor: '#ef6f6c', nome: 'Vermelho' },
-  { valor: '#f29ac2', nome: 'Rosa' },
-  { valor: '#b39ddb', nome: 'Roxo' },
-  { valor: '#7fb8f0', nome: 'Azul' },
-  { valor: '#5fd0c5', nome: 'Turquesa' },
-  { valor: '#8fd28a', nome: 'Verde' },
-  { valor: '#c9a27a', nome: 'Terra' },
-  // Rework das condições (decisão 11 do protótipo): as duas que faltavam ao Eletrocutado, ao Aéreo e ao Cego.
-  { valor: '#f0d35c', nome: 'Amarelo' },
-  { valor: '#b9b1a3', nome: 'Cinza' },
-]
-
-/** O nome de uma cor da paleta. */
-export type NomeDaCorDeCondicao = 'Laranja' | 'Vermelho' | 'Rosa' | 'Roxo' | 'Azul' | 'Turquesa' | 'Verde' | 'Terra' | 'Amarelo' | 'Cinza'
-
-/** O `#rrggbb` de uma cor da paleta pelo nome (a fábrica escreve "Verde", não o número). */
-export function corDaPaleta(nome: NomeDaCorDeCondicao): string {
-  return CORES_DE_CONDICAO.find((cor) => cor.nome === nome)?.valor ?? CORES_DE_CONDICAO[0].valor
-}
 
 /** Desenho claro por cima de cor escura ("Outra cor" deixa o mestre escolher preto). */
 const TINTA_CLARA = '#f4f1e8'

@@ -1,5 +1,8 @@
 import type { CondicaoPropria, TokenCondition } from '../../types/map'
-import { camposDoDesenho, corDaPaleta, type DesenhoDeCondicao, type NomeDaCorDeCondicao } from '../condicoesProprias'
+// Só o tipo vem de `condicoesProprias.ts`: a paleta e os campos do desenho vêm do módulo folha, porque esta fábrica monta
+// as condições no topo e `condicoesProprias.ts` chega até aqui por um ciclo de import (`cicloDeImport.test.ts`).
+import type { DesenhoDeCondicao } from '../condicoesProprias'
+import { camposDoDesenho, corDaPaleta, type NomeDaCorDeCondicao } from './paletaEDesenho'
 import type { GatilhoDaCondicao } from '../itens/modelo'
 import { TOKEN_CONDITION_LABELS, TOKEN_CONDITION_ORDER } from '../tokenConditions'
 import {
