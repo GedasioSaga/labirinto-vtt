@@ -85,7 +85,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | a fazer |
 | Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | a fazer |
 | Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | a fazer |
-| Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (17 cartas sem peça nova já podem) |
+| Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (20 cartas sem peça nova já podem; 21 esperam as peças) |
 | Gravar | rpg.json com backup, app fechado; aviso para a nuvem | a fazer |
 | Fechamento | 3 tsc, suíte inteira 1 vez, jornadas | a fazer |
 | Auditar | verificador contra o pedido literal | a fazer |
