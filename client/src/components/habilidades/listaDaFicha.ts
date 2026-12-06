@@ -13,6 +13,7 @@ import { ABA_DAS_TRANSFORMACOES, ehMecanicaDeForma } from '../../lib/livros/cata
 import { cartoesDaAba, novoCartao, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import { abaDoSistema, type AbaDoSistema, type SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import type { QuemEditaNoEditor } from '../batalha/editor/gravarNoCartao'
+import { comOsGruposEmDia } from '../batalha/editor/pecas/ligacoes'
 
 /**
  * A LISTA DE HABILIDADES DA FICHA (rework das habilidades, E7; PLANO.md D5 e decisões 15 e 16 do
@@ -135,8 +136,9 @@ export function cartaoNoLugar(personagem: Personagem, lugar: LugarNaLista, id: s
  */
 export function comOCartaoGravado(personagem: Personagem, lugar: LugarNaLista, novo: CartaoDaFicha, comAbaDasFormas = true): Personagem {
   // M3 (D6): a forma que liga sozinha leva junto a Passiva por baixo (cria, atualiza ou tira); o resto, como antes.
+  // M2b (pendência 6): a Parte nova no grupo entra no "Um destes" das técnicas que valiam em todas as Partes de antes.
   const gravado = comOCartaoGravadoSo(personagem, lugar, novo, comAbaDasFormas)
-  return gravado === personagem || lugar.paiId !== null ? gravado : comAPassivaDaForma(gravado, novo)
+  return gravado === personagem || lugar.paiId !== null ? gravado : comOsGruposEmDia(comAPassivaDaForma(gravado, novo), novo)
 }
 
 function comOCartaoGravadoSo(personagem: Personagem, lugar: LugarNaLista, novo: CartaoDaFicha, comAbaDasFormas: boolean): Personagem {

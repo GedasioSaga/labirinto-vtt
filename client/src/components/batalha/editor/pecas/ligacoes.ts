@@ -212,6 +212,29 @@ export function comATecnicaNoGrupo(cartao: CartaoDaFicha, forma: Referencia, par
   return comUsar(cartao, [...sem, novo])
 }
 
+/**
+ * M2b (pendência 6 do PLANO): a ficha com a forma `forma` (já gravada) somada ao "Um destes" das técnicas que valiam em
+ * TODAS as outras Partes do grupo dela (duas ou mais): a Parte nova entra sem o dono lembrar de marcar a caixa de novo.
+ * Técnica que valia só em parte do grupo, ou regra montada à mão nos Requisitos, fica como está. Nada muda = a MESMA ficha.
+ */
+export function comOsGruposEmDia(personagem: Personagem, forma: CartaoDaFicha): Personagem {
+  const grupo = grupoDaForma(forma)
+  if (grupo === null) return personagem
+  const ela = referenciaDoCartao(forma)
+  const partes = partesDoGrupo(personagem, ela, grupo)
+  const outras = partes.filter((parte) => !mesmaReferencia(parte, ela))
+  if (outras.length < 2) return personagem
+  const refeita = (cartao: CartaoDaFicha): CartaoDaFicha => {
+    const subcartoes = cartao.subcartoes.map(refeita)
+    const comSubs = subcartoes.every((sub, i) => sub === cartao.subcartoes[i]) ? cartao : { ...cartao, subcartoes }
+    if (comSubs.acumulador !== undefined || !valeNoGrupo(comSubs, outras) || valeNoGrupo(comSubs, partes)) return comSubs
+    return comATecnicaNoGrupo(comSubs, ela, partes, true)
+  }
+  const tecnicas = personagem.abas[ABA_DAS_TECNICAS] ?? []
+  const novas = tecnicas.map(refeita)
+  return novas.every((cartao, i) => cartao === tecnicas[i]) ? personagem : { ...personagem, abas: { ...personagem.abas, [ABA_DAS_TECNICAS]: novas } }
+}
+
 /** A peça B3 "Numa forma <forma>" com "não" (a forma tranca a técnica enquanto dura). */
 function ehForaDaForma(peca: ValorJson, forma: Referencia): boolean {
   if (!ehObjetoJson(peca) || peca.tipo !== 'naForma' || peca.nao !== true) return false
