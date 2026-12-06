@@ -96,6 +96,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 |---|---|---|
 | M1 dividir, nome do selo, CD da Marca | 3 peças (ou opções) que faltaram; montar e provar as 3 cartas que esperavam por elas | feito (06/12, `57b3739c9`): (a) `somaInteira` no Alvo vários que divide, (b) o selo do efeito aceita o nome inteiro de uma condição do catálogo acima do teto, (c) `cd` na Marca da passiva; versão 15, 3 linhas no `coberturaDoRobo.ts`, frase do resumo e controle no editor; 6 testes do repo (3 de leitura, 3 de robô) vistos vermelhos com a saída guardada em `tmp/`; 3 tsc exit 0, sem saída (client, nuvem, e2e); guarda intocado. Cartas: 3 de 3 montadas e provadas pelo Salvar do editor, em `tmp/` (Balmung e Olhar artístico com motivo já na lista do dono; Campo de Contenção igual em tudo, selo incluído); a gravação no rpg.json é da etapa Gravar. Jornada só de cliques escrita e NÃO rodada (§8) |
 | Armas | as 2 regras de arma que só existiam no texto, como peças do ITEM (D3), e a conferência das 10 armas contra o item do Acervo | feito em parte (06/12, `ec8a4c2a5`): 2 campos opcionais no ataque do item, `usosPorCombate` (o host recusa o Atacar depois de N na batalha; contador em `combate.usos` da arma) e `furtivo` (×N no alvo com Surpresa, depois do ×1,5); controle liga/desliga com número no editor do item, frase no "O que acontece", 2 linhas no `coberturaDoRobo.ts` (usos: o robô deixa a arma esgotada de fora; furtivo: pula, o robô não marca Surpresa); 3 testes do repo (2 do motor, 1 do robô) vistos vermelhos com a saída guardada em `tmp/`; guarda intocado. tsc: nenhum erro nos arquivos desta etapa, mas os 3 projetos dão erro nos arquivos sem commit de outra fila (M2: família `ligada`). Itens preparados pelo Salvar do editor, NÃO gravados, em `tmp/migracao-habilidades/itens/` (Boomerang: 3 usos + Atordoado no acerto; Apunhaladora: ×3), provados no Atacar de verdade; o que a Gravar faz para não desfazer: `itens/NUVEM.md`. Conferência das outras 8: só 3 batem (§8). Jornada escrita e NÃO rodada (§8) |
+| M2 passivas | as peças de passiva que faltaram (o atributo que soma num selo só; opções no Ativar, Ativar à mão em qualquer rodada e o selo até tirar); montar e provar Fortaleza e Melodia | feito (06/12, `85a273a93`): peça nova "Liga à mão" (`ligada`, versão 15) com `lembra` (rodada N ou vida abaixo de N%), `aCadaVez` (HP, SP e atributos que somam no MESMO selo a cada Aplicar, sem fim) e `opcoes` (nome e atributos de cada opção do Ativar); a passiva com ela segue o caminho da passiva de texto (tira, Ativar em qualquer rodada, lembrete, Aplicar) com os números das peças (`ligadaDoCartao`); frase do resumo, controle no editor (`PecaLigada.tsx`, cada parte liga e desliga), `COBERTURA_DAS_PECAS.ligada` e `COBERTURA_DA_LIGADA` (as opções: pula, o robô ativa a principal); testes `pecasDaMigracao.m2.test.ts` (2) e `roboDaMigracao.m2.test.ts` (2), vistos vermelhos; as 2 cartas montadas pelo Salvar do editor e PROVADAS iguais em todos os cenários da tentativa (fora do git); jornada da peça pendente (§8) |
 
 ## 6. Peças novas
 
@@ -196,6 +197,23 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   - (c) `cd` (1 a 99) só na passiva e só com teste (a leitura recusa fora disso); sem ela, o de antes (só o "rolei fora"). A
     caixa "O teste tem CD (a batalha rola)" nasce com 15; tirar o teste tira a CD.
 
+- **M2 (rodada 2) Liga à mão (as passivas Fortaleza e Melodia).** Decisões do Claude:
+  - Uma peça só, no lugar das duas da fila ((a) o atributo que soma num selo e (b) opções, Ativar à mão e selo até tirar): as
+    duas cartas de hoje são passivas de texto que o dono ATIVA (o Ativar em qualquer rodada, o lembrete pelo texto, o selo de
+    natureza passiva até desligar, a opção do Ativar e o Aplicar de cada começo da vez que soma no mesmo selo). O menor desenho
+    que as deixa iguais é a passiva montada seguir ESSE caminho com os números das peças: `ehPassivaMontada` exclui a que tem a
+    peça, e os leitores da passiva (`gatilhoDaPassiva`, `alvoDaPassiva`, `seloDaPassiva`, `efeitoPorTurno`, `custoDaPassiva`,
+    `tempoDaPassiva`, `variantesDe`, `seloDaOpcaoDaPassiva`) leem a peça primeiro. A chave do lembrete (a da rodada, a da vida), o
+    registro e o robô ficam os de hoje; pelo gatilho (Dispara sozinha) a chave, a frase do lembrete e o Ativar fora da rodada
+    mudavam. O "soma num selo só" é o Aplicar da passiva (`modsSomados`), então o teto de 8 selos não entra.
+  - O selo vem dos Efeitos (uma coisa, um lugar): o nome e os atributos fixos do 1º selo dos Efeitos (onde a P11 já mora);
+    sem selo nos Efeitos, o nome curto da passiva (como a de texto). O alvo vem do Alvo ("si" = no dono; o resto, um
+    oponente escolhido); o custo e os usos, da mecânica. O selo é sempre até desligar, de natureza passiva.
+  - A opção do Ativar tem o nome como chave do pedido (a mesma regra do extra "Opção ..." de hoje: o rótulo tira o "Opção") e
+    põe o MESMO nome de selo só com os atributos dela e a marca da opção (não soma o reforço da P11 nem libera a evolução, como hoje).
+  - Sem teto no "a cada vez" (opcional na fila): hoje não há teto e nenhuma carta pede; entra como campo opcional se aparecer.
+  - Não junta com o Dispara sozinha nem com a Marca (cada um tem o próprio Ativar); a fórmula no custo fica para a tela perguntar.
+
 ## 7. Riscos
 
 - **R1** O provador usa o duelo (o motor do Lobby): o que só a mira e o menu do app fazem (alcance, área desenhada,
@@ -263,3 +281,12 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   Claude, a etapa de jornadas/Fechamento da rodada 2).
 - Jornada da CD da Marca (c): não escrita. O laboratório não tem persona com passiva de Marca, e montar uma pelo editor (trocar o
   uso e pôr a peça) não coube nesta etapa; a leitura e o robô estão cobertos pelos testes do repo (dono: Claude, a mesma etapa).
+- Jornada M2 (a peça Liga à mão pelo editor: pôr a peça numa técnica, que troca a Ação para passiva, ligar "Opções no Ativar",
+  salvar e reabrir): NÃO escrita. Nesta árvore o app segue sem abrir no Playwright (sonda de 06/12 com a jornada M1, Vite sem
+  HMR na 5199: "Carregar Mapa existente" não aparece; saída em `tmp/migracao-habilidades/m2-sonda-m1.log`). Ciclo provável
+  (não conferido no navegador): `mecanica/modelo.ts` importa `ehNomeDoCatalogo` de `condicoes/fabrica.ts`, que importa
+  `condicoesProprias.ts` (onde mora `CORES_DE_CONDICAO`). Escrever e rodar vermelha com o `registro.ts` de antes de
+  `85a273a93` (sem a peça no "Pôr peça") e depois verde, quando a tela abrir (dono: Claude, a etapa de jornadas/Fechamento
+  da rodada 2). Motor, leitura e robô cobertos pelos 4 testes do repo; as 2 cartas provadas no motor de verdade.
+- Cartas M2 (Fortaleza e Melodia): montadas e provadas só em `tmp/migracao-habilidades/cartas/`; gravar no rpg.json é da etapa
+  Gravar (dono: Claude, etapa Gravar da rodada 2).
