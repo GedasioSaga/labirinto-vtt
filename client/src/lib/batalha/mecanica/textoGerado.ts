@@ -74,6 +74,8 @@ const COR_DO_EFEITO: Readonly<Record<Efeito['tipo'], CorDoPedaco | null>> = {
   reviver: 'cura',
   mover: null,
   foraDaVez: null,
+  // P4 (migração das habilidades): subir a Parte da forma não pinta pedaço.
+  sobeDeParte: null,
   aMao: null,
 }
 

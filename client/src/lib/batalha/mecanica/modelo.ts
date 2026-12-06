@@ -449,6 +449,12 @@ export type Efeito =
    * custo; `de` = quem usa, ou o alvo (o aliado ou a criatura). Um por técnica; só na vez (no lugar da reação, é o "revida" do Devolve).
    */
   | { tipo: 'foraDaVez'; acao: AcaoForaDaVez; deGraca: boolean; de: 'quemUsa' | 'alvo' }
+  /**
+   * Migração das habilidades (docs/design/migracao-habilidades/PLANO.md, P4): usar a técnica liga a Parte SEGUINTE do grupo
+   * da forma de onde ela vem (a técnica é subcartão da Parte ligada), no lugar do golpe (`linha.sobeDeParte`, o Ativar da
+   * Parte em stores/batalha/formas.ts). Sem número; um por técnica, sem dano nem outro efeito, só na vez. Versão 15.
+   */
+  | { tipo: 'sobeDeParte' }
   /** Porta de escape: o app não executa nada, só lembra o mestre. */
   | { tipo: 'aMao'; texto: string }
 
@@ -873,7 +879,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M4: a aura da forma (`aura`) e quem controla (`controle`, `atacaAliados`).
  * M3b: o dano do 1º golpe do invocado (`primeiroDano`).
  */
-export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo'>>): boolean {
+export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo' | 'efeitos'>>): boolean {
+  // Migração das habilidades (P4 a P6): o "sobe a Parte da forma", a peça Selo pelas respostas e o Imbuir sem ligar.
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'sobeDeParte')) return true
+  if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'seloPelasRespostas' || (peca.tipo === 'imbuir' && peca.sempre !== undefined))) return true
   // Migração das habilidades (P1 a P3): a fórmula, o veto e a escolha da Pergunta; o teste no acerto e o "dobra os debuffs"; o sem alvo.
   if (mecanica.alvo?.semAlvo === true || (mecanica.teste !== undefined && testeRolado(mecanica.teste) && (mecanica.teste.noAcerto !== undefined || (mecanica.teste.tipo === 'resistencia' && mecanica.teste.seFalhar !== undefined)))) return true
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'pergunta' && peca.perguntas.some((pergunta) => pergunta.escolha !== undefined || pergunta.respostas.some((resposta) => resposta.formula !== undefined || resposta.naoValeCom !== undefined)))) return true
@@ -1716,8 +1725,11 @@ function efeito(valor: unknown, indice: number): Efeito {
   const peca = registro(valor, onde)
   const novo = typeof peca.tipo === 'string' && Object.hasOwn(EFEITOS_QUE_AINDA_NAO_RODAM, peca.tipo) ? EFEITOS_QUE_AINDA_NAO_RODAM[peca.tipo] : undefined
   if (novo !== undefined) aindaNaoRoda(novo)
-  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'foraDaVez', 'aMao'] as const, onde)
+  const tipo = umDe(peca.tipo, ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'foraDaVez', 'sobeDeParte', 'aMao'] as const, onde)
   switch (tipo) {
+    case 'sobeDeParte':
+      soChaves(peca, ['tipo'], onde)
+      return { tipo }
     case 'mover':
       return moverLido(peca, onde)
     case 'zona':
@@ -1858,9 +1870,11 @@ function conferirReviver(efeitos: readonly Efeito[], alvoLido: AlvoDaMecanica, t
 
 /** Um de cada: selo, cura e tirar selos (a fatia C5 abre mais de um selo). */
 function conferirEfeitos(efeitos: readonly Efeito[], quem: QuemOAlvoPega, temDano: boolean): void {
-  for (const tipo of ['tirarSelos', 'dreno', 'foraDaVez'] as const) {
+  for (const tipo of ['tirarSelos', 'dreno', 'foraDaVez', 'sobeDeParte'] as const) {
     if (efeitos.filter((item) => item.tipo === tipo).length > 1) torta(`mais de um efeito "${tipo}"`)
   }
+  // P4 (migração das habilidades): subir a Parte é o Ativar da Parte seguinte, no lugar do golpe: o dano e os outros efeitos não rodariam.
+  if (efeitos.some((item) => item.tipo === 'sobeDeParte') && (temDano || efeitos.length > 1)) torta('"sobe a Parte da forma" liga a Parte seguinte no lugar do golpe: não junta com dano nem com outro efeito')
   // Fase 5: vários selos no mesmo golpe (até 3, decisão C4); em quem usa, um só.
   const selos = efeitos.filter((item) => item.tipo === 'selo')
   if (selos.length > SELOS_NO_GOLPE_MAX) torta(`mais de ${SELOS_NO_GOLPE_MAX} selos no mesmo golpe`)
@@ -2146,12 +2160,16 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 11 && precisaDaVersao11(mecanica)) torta(`o "ao derrubar", o "ao esquivar", o "de quem" e o "age fora da vez" do gatilho só existem na versão 11 da mecânica, e esta é a ${versao}`)
   // L3 (FORA): só na vez. No lugar da reação, a ação fora da vez é o "revida com um golpe" da peça Devolve (uma coisa, um lugar).
   if (mecanica.uso === 'reacao' && mecanica.efeitos.some((item) => item.tipo === 'foraDaVez')) torta('"age fora da vez" só na vez; no lugar da reação, use o "revida com um golpe" do Devolve o golpe')
+  // P4: a subida é o pedido da técnica na vez (`subidaDoPedido`); a passiva e a reação não pedem.
+  if ((mecanica.uso === 'passiva' || mecanica.uso === 'reacao') && mecanica.efeitos.some((item) => item.tipo === 'sobeDeParte')) torta('"sobe a Parte da forma" só na técnica usada na vez, não na passiva nem na reação')
   if (versao < 9 && precisaDaVersao9(mecanica)) torta(`o símbolo digitado da condição criada na técnica só existe na versão 9 da mecânica, e esta é a ${versao}`)
   if (mecanica.pecas !== undefined) {
     const motivo = motivoDasPecasComOUso(mecanica.pecas, { ...(mecanica.uso === undefined ? {} : { uso: mecanica.uso }), overload: mecanica.limite.overload === true })
     if (motivo !== null) torta(motivo)
     // Uma coisa, um lugar: o que a reação devolve mora na peça Devolve OU no "devolve" da reação, nunca nos dois.
     if (mecanica.reacao?.devolve !== undefined && mecanica.pecas.some((item) => item.tipo === 'devolve')) torta('o Devolve o golpe e o "devolve" da reação dizem a mesma coisa: fica só a peça')
+    // P5 (migração das habilidades): o selo das respostas é o selo do golpe; o fixo dos Efeitos venceria (`seloDaMecanica`) e ele sumiria.
+    if (mecanica.pecas.some((item) => item.tipo === 'seloPelasRespostas') && mecanica.efeitos.some((item) => item.tipo === 'selo' && item.em === undefined)) torta('o Selo pelas respostas já é o selo do golpe: tire a condição no alvo dos Efeitos')
   }
   return mecanica
 }

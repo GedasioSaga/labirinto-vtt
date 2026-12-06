@@ -522,6 +522,8 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   // L3 do laboratório (FORA): o "Age fora da vez" (um por técnica).
   const fora = mecanica.efeitos.find((efeito) => efeito.tipo === 'foraDaVez')
   if (fora !== undefined && fora.tipo === 'foraDaVez') linha.foraDaVez = foraDaVezDaLinha(fora)
+  // P4 (migração das habilidades): usar liga a Parte seguinte da forma (`subidaDeParte`, pelo cartão montado).
+  if (mecanica.efeitos.some((efeito) => efeito.tipo === 'sobeDeParte')) linha.sobeDeParte = true
   const item = mecanica.custoEmItem
   if (item !== undefined) {
     linha.gastaItem = item.nome
@@ -553,6 +555,27 @@ export function chaveDaPerguntaDaPeca(indice: number): string {
   return `pecaPergunta${indice + 1}`
 }
 export const CHAVE_DA_MARCA = 'pecaMarca'
+/**
+ * P5 (migração das habilidades): as chaves das 2 perguntas do Selo pelas respostas (uma peça por técnica). A do número vai
+ * ao registro como veio ("turnos: 3", `rotulosDasRespostas`), a mesma da tabela à mão.
+ */
+export const CHAVE_DOS_TURNOS_DO_SELO = 'turnos'
+export const CHAVE_DO_ATRIBUTO_DO_SELO = 'pecaSeloAtributo'
+/** P6: a chave da pergunta do Imbuir sem ligar (a de todo golpe do dono) e a resposta que imbui. */
+export const CHAVE_DO_IMBUIR_SEMPRE = 'pecaImbuirSempre'
+export const RESPOSTA_DE_IMBUIR = 'sim'
+
+/** P6: o Imbuir sem ligar como a pergunta de todo golpe ("Imbuir eletricidade? (+20 de dano, -10 SP)"; "Não" é grátis). */
+function emTodoGolpeDoImbuir(elemento: ElementoAMao): NonNullable<MecanicaAMao['emTodoGolpe']> {
+  const rotulo = elemento.rotulo.trim().toLocaleLowerCase('pt-BR')
+  const preco = [elemento.dano === 0 ? '' : `${elemento.dano > 0 ? '+' : ''}${elemento.dano} de dano`, elemento.custoEmSp === 0 ? '' : `-${elemento.custoEmSp} SP`].filter((parte) => parte !== '').join(', ')
+  const opcoes: OpcaoDaPergunta[] = [
+    { valor: RESPOSTA_SEM_IMBUIR, rotulo: 'Não' },
+    { valor: RESPOSTA_DE_IMBUIR, rotulo: 'Sim' },
+  ]
+  const pergunta: PerguntaNaHora = { chave: CHAVE_DO_IMBUIR_SEMPRE, texto: `Imbuir ${rotulo}?${preco === '' ? '' : ` (${preco})`}`, para: 'quemUsa', tipo: 'opcoes', opcoes }
+  return { pergunta, valor: RESPOSTA_DE_IMBUIR, dano: elemento.dano, custoEmSp: elemento.custoEmSp, rotulo, ...(elemento.desvantagemNoAlvo === true ? { desvantagemNoAlvo: true } : {}) }
+}
 /** P1: por que o host recusa a resposta que a forma ligada veta (a frase do `respostaVetada` da peça). */
 export function motivoDaRespostaVetadaDaPeca(resposta: string): string {
   return `Com a forma ligada não dá para responder "${resposta}"`
@@ -763,6 +786,12 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       })
       // Sem elemento ligado, não pergunta nada (o resumo diz).
       if (elementos.length === 0) return
+      // P6 (migração das habilidades): sem ligar, a pergunta de todo golpe do dono (o mesmo `emTodoGolpe` da tabela à mão).
+      const [unico] = elementos
+      if (peca.sempre === true && unico !== undefined) {
+        linha.emTodoGolpe = emTodoGolpeDoImbuir(unico)
+        return
+      }
       const opcoes: OpcaoDaPergunta[] = [{ valor: RESPOSTA_SEM_IMBUIR, rotulo: 'Não' }, ...elementos.map((elemento) => ({ valor: elemento.valor, rotulo: elemento.rotulo }))]
       linha.imbuir = { pergunta: { chave: CHAVE_DO_IMBUIR, texto: 'Imbuir?', para: 'quemUsa', tipo: 'opcoes', opcoes }, elementos, ...(peca.valeEm === undefined ? {} : { valeEm: peca.valeEm }) }
       return
@@ -851,6 +880,19 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       if (enquanto.length > 0) resiste.enquanto = enquanto
       if (peca.testaSempre !== undefined) resiste.testaSempre = { atributoId: atributoNoMotor(peca.testaSempre.atributo), cd: peca.testaSempre.cd }
       linha.resiste = resiste
+      return
+    }
+    // P5 (migração das habilidades): as 2 perguntas, o selo montado com elas, o "só nos aliados" e o Atacar reforçado,
+    // nos MESMOS campos da tabela à mão (o motor os acha pelo cartão: `seloDaMecanica`, `ataqueComOSelo`).
+    case 'seloPelasRespostas': {
+      const turnos: PerguntaNaHora = { chave: CHAVE_DOS_TURNOS_DO_SELO, texto: `Quantos turnos dura ${peca.nome}?`, para: 'quemUsa', tipo: 'numero', minimo: peca.turnos.minimo, maximo: peca.turnos.maximo }
+      const atributo: PerguntaNaHora[] =
+        peca.atributo === undefined ? [] : [{ chave: CHAVE_DO_ATRIBUTO_DO_SELO, texto: `Qual atributo ganha ${peca.nome}?`, para: 'quemUsa', tipo: 'opcoes', opcoes: peca.atributo.opcoes.map((id) => ({ valor: atributoNoMotor(id), rotulo: nomeDoAtributoDaPeca(id) })) }]
+      linha.perguntas = [...(linha.perguntas ?? []), turnos, ...atributo]
+      linha.seloDasRespostas = { nome: peca.nome, natureza: peca.natureza, turnosDe: CHAVE_DOS_TURNOS_DO_SELO, ...(peca.atributo === undefined ? {} : { mod: { atributoDe: CHAVE_DO_ATRIBUTO_DO_SELO, formula: peca.atributo.formula } }) }
+      if (peca.soNosAliados === true) linha.seloSoNosAliados = true
+      const reforco = peca.reforcaOAtacar
+      if (reforco !== undefined) linha.ataqueBasico = { enquanto: peca.nome, golpes: reforco.golpes, soma: reforco.formula, selo: seloDaCondicao(reforco.condicao) }
       return
     }
     // O "Muda atributo" já virou selo dos Efeitos na leitura do motor (`pecasParaOMotor`, golpe.ts). L4 (SOS 1): na

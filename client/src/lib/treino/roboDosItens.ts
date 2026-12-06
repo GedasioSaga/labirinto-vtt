@@ -4,7 +4,7 @@ import { danoSugeridoDoAtaque } from '../batalha/golpe'
 import { cartaoDoItem, fichaComOItem, vagasDeUsarNaBatalha, type VagaComEfeito } from '../batalha/itemNaBatalha'
 import { motivoSemMunicao, type ArmaDaFicha, type BalaDaArma } from '../batalha/leituraDaFicha'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
-import { chavesDoDono, imbuirLigado, ligadasDoDono, respostasPadrao, type ElementoAMao } from '../batalha/mecanicasAMao'
+import { chavesDoDono, imbuirLigado, imbuirSempreDoDono, ligadasDoDono, respostasPadrao, type ElementoAMao } from '../batalha/mecanicasAMao'
 import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
 import type { TurnosDaCena } from '../batalha/turnos'
 import { quantidadeDe } from '../items'
@@ -117,13 +117,17 @@ function spDeAgora(personagem: Personagem, sistema: SistemaDeRpg): number {
  * "Não", e o golpe não arrisca a recusa).
  */
 export function respostaDoImbuir(personagem: Personagem, sistema: SistemaDeRpg, turnos: TurnosDaCena, reservaDeSp: number): RespostasDoPedido | undefined {
-  const imbuir = imbuirLigado(chavesDoDono(personagem), ligadasDoDono(turnos.selos, personagem.id, personagem.cartoesAtivos))
-  if (imbuir === null || imbuir.valeEm !== undefined) return undefined
+  const chaves = chavesDoDono(personagem)
+  const imbuir = imbuirLigado(chaves, ligadasDoDono(turnos.selos, personagem.id, personagem.cartoesAtivos))
   const sobra = spDeAgora(personagem, sistema) - reservaDeSp
   let melhor: ElementoAMao | null = null
-  for (const elemento of imbuir.elementos) {
+  for (const elemento of imbuir === null || imbuir.valeEm !== undefined ? [] : imbuir.elementos) {
     if (elemento.custoEmSp > sobra) continue
     if (melhor === null || elemento.dano > melhor.dano) melhor = elemento
   }
-  return melhor === null ? undefined : { [imbuir.pergunta.chave]: melhor.valor }
+  const respostas: Record<string, string> = imbuir === null || melhor === null ? {} : { [imbuir.pergunta.chave]: melhor.valor }
+  // Migração das habilidades (P6): o Imbuir sem ligar (a pergunta de todo golpe da peça): "Sim" quando o SP dele cabe no que sobra.
+  const sempre = imbuirSempreDoDono(chaves).find((emTodo) => emTodo.custoEmSp <= sobra - (melhor?.custoEmSp ?? 0))
+  if (sempre !== undefined) respostas[sempre.pergunta.chave] = sempre.valor
+  return Object.keys(respostas).length === 0 ? undefined : respostas
 }

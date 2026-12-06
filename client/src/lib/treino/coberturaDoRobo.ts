@@ -5,7 +5,7 @@ import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
 import type { AlvoDaMecanica, ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
-import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
+import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaImbuir, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
 import type { MantidaAMao, MecanicaAMao, MudancaDaResposta } from '../batalha/mecanicasAMao'
@@ -108,9 +108,25 @@ export const COBERTURA_DAS_PECAS = {
   devolve: pelaOpcao('reacoes'),
   valor: MOTOR,
   resiste: MOTOR,
+  /**
+   * Migração das habilidades (P5): o selo pelas respostas. O motor monta o selo com as respostas (`seloDaMecanica` pelo cartão,
+   * lib/batalha/golpe.ts) e reforça o Atacar com o selo num aliado (`ataqueComOSelo` pelas `chavesDoDono`); o robô manda as
+   * respostas de partida (o mínimo de turnos, o 1º atributo) e, na técnica de ajuda, a põe no aliado pela opção do apoio
+   * (`ajudas` em robo.ts: o nome do selo em `seloQueFica`, o efeito em `ajudaComEfeito`). Caso: roboDaMigracao.p4p6.test.ts (P5).
+   */
+  seloPelasRespostas: pelaOpcao('apoio'),
   /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
   acumulador: MOTOR,
 } satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>
+
+/**
+ * Migração das habilidades (P6): o Imbuir sem ligar vira a pergunta de todo golpe do dono (`emTodoGolpe` da linha, somado e
+ * cobrado por `extraDeTodoGolpe` em lib/batalha/golpe.ts). O robô responde "Sim" quando o SP cabe depois do golpe mais forte
+ * (`respostaDoImbuir` em roboDosItens.ts, pela opção do Imbuir); desligada, "Não". Caso: roboDaMigracao.p4p6.test.ts (P6).
+ */
+export const COBERTURA_DO_IMBUIR_DA_PECA = {
+  sempre: pelaOpcao('imbuir'),
+} satisfies Record<keyof Pick<PecaImbuir, 'sempre'>, Cobertura>
 
 /**
  * L3 do laboratório (o Devolve o golpe combinável): cada opção da peça nova. O caso do robô: roboDaReacao.test.ts, "L3 do
@@ -316,6 +332,13 @@ export const COBERTURA_DOS_EFEITOS = {
    * lib/batalha/foraDaVez.test.ts.
    */
   foraDaVez: pelaOpcao('contraAtaque'),
+  /**
+   * Migração das habilidades (docs/design/migracao-habilidades/PLANO.md, P4): a técnica montada que sobe a Parte da forma.
+   * O motor troca o pedido dela pelo Ativar da Parte seguinte (`subidaDoPedido` em stores/batalha/formas.ts, pelo cartão em
+   * `subidaDeParte`, lib/batalha/transformacao.ts); o robô a manda no preparo da vez, pela opção das formas (`formas` em
+   * robo.ts), quando o menu não a apaga. Caso: lib/treino/roboDaMigracao.p4p6.test.ts (P4).
+   */
+  sobeDeParte: pelaOpcao('formas'),
   aMao: pula('efeito à mão: o app só lembra o mestre, e a luta de teste não tem mestre'),
 } satisfies Record<Efeito['tipo'], Cobertura>
 
@@ -1406,6 +1429,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   perguntaDaPeca: COBERTURA_DA_PERGUNTA_DA_PECA,
   testeDaTecnica: COBERTURA_DO_TESTE_DA_TECNICA,
   semAlvo: COBERTURA_DO_SEM_ALVO,
+  imbuirDaPeca: COBERTURA_DO_IMBUIR_DA_PECA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   modDaForma: COBERTURA_DO_MOD_DA_FORMA,
   ligacoesDaForma: COBERTURA_DAS_LIGACOES_DA_FORMA,

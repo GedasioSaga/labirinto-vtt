@@ -1,5 +1,5 @@
 import type { CartaoDaFicha, Personagem } from '../personagem'
-import { linhaDoCartaoMontado, pecasDoCartao, pecasUsamACarga, RESPOSTA_DE_MARCAR_PAGANDO, RESPOSTA_DE_MARCAR_PELO_TESTE, RESPOSTA_SEM_IMBUIR } from './mecanica/leitura'
+import { CHAVE_DO_IMBUIR_SEMPRE, linhaDoCartaoMontado, pecasDoCartao, pecasUsamACarga, RESPOSTA_DE_MARCAR_PAGANDO, RESPOSTA_DE_MARCAR_PELO_TESTE, RESPOSTA_SEM_IMBUIR } from './mecanica/leitura'
 import type { ComoPagaAMarca } from './comoMarca'
 import type { RegraDoAnula } from './anulaODano'
 import { CONDICAO_DO_TIPO } from './mecanica/golpe'
@@ -1454,6 +1454,14 @@ export function extraDeTodoGolpe(cartoesDoDono: readonly ChaveDaMecanica[], resp
 }
 
 /**
+ * Migração das habilidades (P6): o Imbuir sem ligar das peças do dono (a pergunta de todo golpe que a peça Imbuir com "vale
+ * sem ligar" põe, `CHAVE_DO_IMBUIR_SEMPRE`), para o robô responder; o de todo golpe da tabela à mão fica de fora, como antes.
+ */
+export function imbuirSempreDoDono(cartoesDoDono: readonly ChaveDaMecanica[]): EmTodoGolpeAMao[] {
+  return emTodoGolpeDo(cartoesDoDono).filter((emTodo) => emTodo.pergunta.chave === CHAVE_DO_IMBUIR_SEMPRE)
+}
+
+/**
  * F2b (Aparência Inofensiva): o dono tem cartão que faz Surpresa em quem não o
  * viu lutar? Com ele, todo alvo dos golpes dele passa a tê-lo visto
  * (`CombateDoPersonagem.viramLutar`), com a resposta "Sim" ou não.
@@ -1805,9 +1813,12 @@ export function partesEmOrdem(cartaoId: string): boolean {
   return mecanicaDoCartao(cartaoId)?.partesEmOrdem === true
 }
 
-/** F2 (fatia E, Fúria do Dragão): usar a técnica liga a Parte seguinte. */
-export function sobeDeParte(cartaoId: string): boolean {
-  return mecanicaDoCartao(cartaoId)?.sobeDeParte === true
+/**
+ * F2 (fatia E, Fúria do Dragão): usar a técnica liga a Parte seguinte. Migração das habilidades (P4, R2): pelo CARTÃO, para
+ * a técnica montada (o efeito "sobe a Parte da forma") valer; pelo id, só a tabela à mão, como antes.
+ */
+export function sobeDeParte(cartao: ChaveDaMecanica): boolean {
+  return mecanicaDoCartao(cartao)?.sobeDeParte === true
 }
 
 /** F2 (fatia E, Recuperação de forças): a técnica de reação vale também contra golpe Overload. */

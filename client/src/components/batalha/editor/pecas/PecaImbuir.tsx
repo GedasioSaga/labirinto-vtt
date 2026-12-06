@@ -89,8 +89,22 @@ export function PecaImbuir({ peca, aoMudar, arredores }: PropsDaPeca<'imbuir'>) 
   const gravar = (lista: readonly ElementoDaPeca[]) => aoMudar({ ...peca, elementos: emOrdem(lista) })
   const alternar = (fabrica: ElementoDaPeca) => {
     const ligado = elementos.some((elemento) => elemento.id === fabrica.id)
-    if (ligado) gravar(elementos.filter((elemento) => elemento.id !== fabrica.id))
+    // P6: sem ligar, um elemento só e sem condição: o novo troca o de antes.
+    if (peca.sempre === true && !ligado) {
+      const { condicao: _condicao, ...semCondicao } = fabrica
+      gravar([semCondicao])
+    } else if (ligado) gravar(elementos.filter((elemento) => elemento.id !== fabrica.id))
     else if (!cheio) gravar([...elementos, fabrica])
+  }
+  // P6: ligar o "vale sem ligar" deixa o 1º elemento sem a condição e tira o "Vale em" (a leitura recusa os dois sem ligar).
+  const alternarSempre = (sim: boolean) => {
+    const { sempre: _antes, valeEm: _vale, ...sem } = peca
+    if (!sim) {
+      aoMudar(_vale === undefined ? sem : { ...sem, valeEm: _vale })
+      return
+    }
+    const primeiro = elementos.slice(0, 1).map(({ condicao: _condicao, ...semCondicao }) => semCondicao)
+    aoMudar({ ...sem, elementos: primeiro, sempre: true })
   }
   const porProprio = () => {
     if (cheio) return
@@ -133,8 +147,11 @@ export function PecaImbuir({ peca, aoMudar, arredores }: PropsDaPeca<'imbuir'>) 
         </ul>
       )}
       <Nota>Um elemento por golpe. "Não" é sempre uma das respostas; recusar não gasta SP.</Nota>
-      {/* Kit magnético (lacuna 14): em que golpes do dono a pergunta "Imbuir?" vem (o mesmo filtro do acumulador). */}
-      <FiltroDoGolpe
+      {/* Migração das habilidades (P6): sem ligar, a pergunta vale em todo golpe do dono enquanto o cartão está na ficha. */}
+      <Caixa rotulo="Vale sem ligar a técnica: em todo golpe do dono, com um elemento só, sem condição" marcado={peca.sempre === true} onChange={alternarSempre} />
+      {peca.sempre !== true && (
+        // Kit magnético (lacuna 14): em que golpes do dono a pergunta "Imbuir?" vem (o mesmo filtro do acumulador).
+        <FiltroDoGolpe
         rotulo="Vale em"
         frase="Pergunta nos golpes"
         vale={peca.valeEm}
@@ -143,7 +160,8 @@ export function PecaImbuir({ peca, aoMudar, arredores }: PropsDaPeca<'imbuir'>) 
           const { valeEm: _antes, ...sem } = peca
           aoMudar(valeEm === undefined ? sem : { ...sem, valeEm })
         }}
-      />
+        />
+      )}
     </>
   )
 }

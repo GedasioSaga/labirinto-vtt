@@ -697,7 +697,8 @@ export function subidaDeParte(personagem: Personagem, sistema: SistemaDeRpg, car
   const bloco = tecnica === undefined ? null : blocoDoCartao(tecnica)
   // Bug de 28/11/2026: o bloco que não diz nada da subida (só o requisito do marco do acumulador) não apaga a da tabela à mão.
   const peloBloco = bloco?.aoUsar?.sobeParte === true
-  if (!peloBloco && !sobeDeParte(cartaoId)) return null
+  // Migração das habilidades (P4, R2): a tabela pelo cartão achado, para a técnica montada com "sobe a Parte" valer.
+  if (!peloBloco && !sobeDeParte(tecnica ?? cartaoId)) return null
   if (dona === undefined || !personagem.cartoesAtivos.includes(dona.id)) return { motivo: MOTIVO_FORMA_DESLIGADA }
   const grupo = formasDoGrupo(personagem, sistema, dona)
   const indice = grupo.findIndex((forma) => forma.id === dona.id)

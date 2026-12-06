@@ -1448,6 +1448,12 @@ function formas(vez: VezDoRobo): PedidoDeAcao[] {
     if (custaOGolpe(forma.acaoDaFicha) && !preparo) continue
     lista.push({ tipo: 'transformar', cartaoId: forma.cartao.id, acao: forma.acaoDaFicha, trocarImagem: false })
   }
+  // Migração das habilidades (P4): a técnica montada que sobe a Parte da forma ligada (o efeito "sobe a Parte"). O menu já
+  // apaga a que não sobe (`motivo`: forma desligada, última Parte); a store a troca pelo Ativar da Parte seguinte.
+  for (const tecnica of tecnicasDeApoio(vez)) {
+    if (pecasDoCartao(tecnica.cartao)?.efeitos.some((efeito) => efeito.tipo === 'sobeDeParte') !== true || !utilizavel(tecnica, vez.personagem, vez.sistema)) continue
+    lista.push(pedidoForaDoGolpe(vez, tecnica, []))
+  }
   return lista
 }
 
@@ -1471,7 +1477,8 @@ function seloQueFica(cartao: TecnicaNoMenu['cartao'], sistema: SistemaDeRpg): st
   const daMira = seloDaMira(cartao, sistema)
   if (daMira !== null) return daMira.nome
   const pecas = pecasDoCartao(cartao)
-  return pecas === null ? null : (seloDasPecas(pecas)?.nome ?? null)
+  // Migração das habilidades (P5): o selo pelas respostas tem nome fixo (as respostas mudam só os turnos e o atributo).
+  return pecas === null ? null : (seloDasPecas(pecas)?.nome ?? mecanicaDoCartao(cartao)?.seloDasRespostas?.nome ?? null)
 }
 
 /** A ficha já tem o selo desta técnica (pelo cartão que o pôs, ou pelo nome). */
@@ -1498,6 +1505,10 @@ function seloQueOGolpePoe(cartao: TecnicaNoMenu['cartao'], sistema: SistemaDeRpg
  * a ajuda sem selo não mudam nada: são um nome na ficha.
  */
 function ajudaComEfeito(cartao: TecnicaNoMenu['cartao'], sistema: SistemaDeRpg): boolean {
+  // Migração das habilidades (P5): o selo das respostas sai sem o número aqui (a resposta e a ficha só no golpe), mas soma
+  // no atributo perguntado e reforça o Atacar do dono: muda conta.
+  const linha = mecanicaDoCartao(cartao)
+  if (linha?.seloDasRespostas?.mod !== undefined || linha?.ataqueBasico !== undefined) return true
   const selo = seloQueOGolpePoe(cartao, sistema)
   if (selo === null) return false
   return (selo.mods ?? []).length > 0 || danoPorVezDoSelo(selo) !== null || comportamentoDoSelo(selo.nome) !== null

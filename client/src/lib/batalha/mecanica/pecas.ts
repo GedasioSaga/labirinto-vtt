@@ -109,10 +109,13 @@ export function atributoNoMotor(id: string): string {
 // ─── Os tipos ───────────────────────────────────────────────────────────────
 
 /** As famílias guardadas na `mecanica` (o Acumulador do protótipo mora no `cartao.acumulador`, D9). */
-export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste'
+export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas'
 
-/** As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha e o Resiste no fim. */
-export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste']
+/**
+ * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha e o
+ * Resiste no fim; a migração das habilidades (P5), o Selo pelas respostas depois deles.
+ */
+export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas']
 
 /**
  * Kit magnético (PLANO.md D7, E3): contra o quê o teste é ("teste contra deslocamento"), no teste da técnica, no do
@@ -271,7 +274,40 @@ export interface PecaImbuir {
   elementos: readonly ElementoDaPeca[]
   /** Kit magnético (PLANO.md D4, lacuna 14): em que golpes a pergunta "Imbuir?" vem (o filtro de golpe). Ausente = todo golpe, como antes. */
   valeEm?: ValeEmDoGolpe
+  /**
+   * Migração das habilidades (docs/design/migracao-habilidades/PLANO.md, P6): vale SEM ligar a técnica, em todo golpe do
+   * dono (Atacar e técnicas) enquanto o cartão está na ficha, com UM elemento sem condição e sem "Vale em": a pergunta
+   * "Imbuir <elemento>? (+N de dano, -M SP)" (`linha.emTodoGolpe`). Em qualquer jeito de usar. Ausente = só com a técnica
+   * "Ligar e manter" ligada, como antes. Versão 15.
+   */
+  sempre?: true
 }
+
+/** P6: o Imbuir sem ligar pede um elemento só (a pergunta de todo golpe é "Sim ou Não"). */
+export const ELEMENTOS_DO_IMBUIR_SEMPRE = 1
+
+/**
+ * Migração das habilidades (P5): o selo pelas respostas. Ao usar, a batalha pergunta quantos turnos (número de `minimo` a
+ * `maximo`) e, com `atributo`, qual atributo ganha (as `opcoes`) e o quanto (a `formula`, lida na ficha de quem usa); o selo
+ * `nome` sai com isso (`linha.seloDasRespostas`). `soNosAliados` = o selo só nos aliados marcados e o dano só nos outros
+ * (`seloSoNosAliados`). `reforcaOAtacar` = enquanto o selo posto por este cartão está num aliado, o Atacar do dono vira
+ * `golpes` golpes, cada um com a `formula` a mais no dano e a `condicao` no acerto (`ataqueBasico`). Uma por técnica.
+ */
+export interface PecaSeloPelasRespostas {
+  tipo: 'seloPelasRespostas'
+  nome: string
+  natureza: 'buff' | 'debuff'
+  turnos: { minimo: number; maximo: number }
+  atributo?: { opcoes: readonly string[]; formula: string }
+  soNosAliados?: true
+  reforcaOAtacar?: { golpes: number; formula: string; condicao: CondicaoDaPeca }
+}
+
+/** P5: tetos do Selo pelas respostas (os turnos perguntados, os atributos oferecidos, os golpes do Atacar reforçado, a fórmula). */
+export const TURNOS_DO_SELO_PERGUNTADO_MAX = 99
+export const ATRIBUTOS_DO_SELO_MAX = 8
+export const GOLPES_DO_ATACAR_REFORCADO_MAX = 5
+export const FORMULA_DA_PECA_MAX = 200
 
 /**
  * Quando o gatilho dispara (`GATILHOS` do protótipo). Pedido de 27/11/2026: `aoSerAtingido` = "Ao ser
@@ -853,7 +889,7 @@ export interface PecaResiste {
   soSe?: SoSe
 }
 
-export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste
+export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas
 
 /** A peça de uma família. */
 export type PecaDa<F extends FamiliaDaPeca> = Extract<PecaDaMecanica, { tipo: F }>
@@ -921,6 +957,7 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   devolve: { tipo: 'devolve', escolha: true, divide: 7, soma: 'forca' },
   valor: { tipo: 'valor', valores: [{ nome: 'Campo', n: 2 }] },
   resiste: { tipo: 'resiste', contra: ['deslocamento'], como: 'vantagem' },
+  seloPelasRespostas: { tipo: 'seloPelasRespostas', nome: 'Bênção', natureza: 'buff', turnos: { minimo: 1, maximo: 3 } },
 }
 
 /**
@@ -1023,6 +1060,7 @@ const ONDE: Readonly<Record<FamiliaDaPeca, string>> = {
   devolve: 'o Devolve o golpe',
   valor: 'os Valores da ficha',
   resiste: 'o Resiste',
+  seloPelasRespostas: 'o Selo pelas respostas',
 }
 
 /** O filtro de golpe da peça (o mesmo leitor do acumulador); torto = a peça inteira é inválida. */
@@ -1188,16 +1226,64 @@ function elemento(valor: unknown, onde: string): ElementoDaPeca {
 }
 
 function lerImbuir(peca: Cru, onde: string): PecaImbuir {
-  soChaves(peca, ['tipo', 'elementos', 'valeEm'], onde)
+  soChaves(peca, ['tipo', 'elementos', 'valeEm', 'sempre'], onde)
   // Kit magnético: o "Vale em" do Imbuir (aditivo; "todo golpe" sem etiqueta é o mesmo que sem o campo).
   const vale = peca.valeEm === undefined ? undefined : valeEm(peca.valeEm, onde)
   const comVale = vale === undefined || (vale.em === 'todo' && vale.etiqueta === undefined) ? {} : { valeEm: vale }
-  if (peca.elementos === undefined) return { ...PECA_DE_PARTIDA.imbuir, ...comVale }
-  const elementos = lista(peca.elementos, 0, ELEMENTOS_MAX, `${onde} (elementos)`).map((item, i) => elemento(item, `${onde} (elemento ${i + 1})`))
+  const lida: PecaImbuir = peca.elementos === undefined ? { ...PECA_DE_PARTIDA.imbuir, ...comVale } : { tipo: 'imbuir', elementos: elementosDoImbuir(peca.elementos, onde), ...comVale }
+  if (peca.sempre === undefined) return lida
+  // P6 (migração das habilidades): o Imbuir sem ligar vira a pergunta de todo golpe do dono, "Sim ou Não" com um número só.
+  if (peca.sempre !== true) torta(`${onde}: "vale sem ligar" é sim ou ausente`)
+  if (lida.elementos.length !== ELEMENTOS_DO_IMBUIR_SEMPRE) torta(`${onde}: sem ligar, o Imbuir tem um elemento só`)
+  if (lida.elementos.some((item) => item.condicao !== undefined)) torta(`${onde}: sem ligar, o elemento não põe condição (tire a condição dele)`)
+  if (lida.valeEm !== undefined) torta(`${onde}: sem ligar, o Imbuir vale em todo golpe do dono (tire o "Vale em")`)
+  return { ...lida, sempre: true }
+}
+
+function elementosDoImbuir(valor: unknown, onde: string): ElementoDaPeca[] {
+  const elementos = lista(valor, 0, ELEMENTOS_MAX, `${onde} (elementos)`).map((item, i) => elemento(item, `${onde} (elemento ${i + 1})`))
   const deFabrica = elementos.filter((item) => item.id !== 'proprio').map((item) => item.id)
   if (new Set(deFabrica).size !== deFabrica.length) torta(`${onde}: o mesmo elemento duas vezes`)
   if (new Set(elementos.map((item) => item.nome.trim().toLocaleLowerCase('pt-BR'))).size !== elementos.length) torta(`${onde}: dois elementos com o mesmo nome`)
-  return { tipo: 'imbuir', elementos, ...comVale }
+  return elementos
+}
+
+/** P5 (migração das habilidades): o Selo pelas respostas. */
+function lerSeloPelasRespostas(peca: Cru, onde: string): PecaSeloPelasRespostas {
+  soChaves(peca, ['tipo', 'nome', 'natureza', 'turnos', 'atributo', 'soNosAliados', 'reforcaOAtacar'], onde)
+  // O disco guarda só o que difere da peça de partida (`pecaParaGuardar`): o que falta é o dela.
+  const partida = PECA_DE_PARTIDA.seloPelasRespostas
+  const turnos = registro(peca.turnos ?? partida.turnos, `${onde} (turnos perguntados)`)
+  soChaves(turnos, ['minimo', 'maximo'], `${onde} (turnos perguntados)`)
+  const minimo = inteiro(turnos.minimo, 1, TURNOS_DO_SELO_PERGUNTADO_MAX, `${onde} (o mínimo de turnos)`)
+  const lida: PecaSeloPelasRespostas = {
+    tipo: 'seloPelasRespostas',
+    nome: texto(peca.nome ?? partida.nome, NOME_DO_SELO_MAX, `${onde} (nome do selo)`),
+    natureza: umDe(peca.natureza ?? partida.natureza, ['buff', 'debuff'] as const, `${onde} (positivo ou negativo)`),
+    turnos: { minimo, maximo: inteiro(turnos.maximo, minimo, TURNOS_DO_SELO_PERGUNTADO_MAX, `${onde} (o máximo de turnos)`) },
+  }
+  if (peca.atributo !== undefined) {
+    const atributo = registro(peca.atributo, `${onde} (atributo perguntado)`)
+    soChaves(atributo, ['opcoes', 'formula'], `${onde} (atributo perguntado)`)
+    const opcoes = lista(atributo.opcoes, 1, ATRIBUTOS_DO_SELO_MAX, `${onde} (os atributos que entram)`).map((item, i) => texto(item, ATRIBUTO_DA_PECA_MAX, `${onde} (atributo ${i + 1})`))
+    // A Velocidade é a Agilidade no motor: as duas na lista dariam a mesma resposta.
+    if (new Set(opcoes.map(atributoNoMotor)).size !== opcoes.length) torta(`${onde}: o mesmo atributo duas vezes`)
+    lida.atributo = { opcoes, formula: texto(atributo.formula, FORMULA_DA_PECA_MAX, `${onde} (o quanto o atributo ganha)`) }
+  }
+  if (peca.soNosAliados !== undefined) {
+    if (peca.soNosAliados !== true) torta(`${onde}: "só nos aliados" é sim ou ausente`)
+    lida.soNosAliados = true
+  }
+  if (peca.reforcaOAtacar !== undefined) {
+    const reforco = registro(peca.reforcaOAtacar, `${onde} (Atacar reforçado)`)
+    soChaves(reforco, ['golpes', 'formula', 'condicao'], `${onde} (Atacar reforçado)`)
+    lida.reforcaOAtacar = {
+      golpes: inteiro(reforco.golpes, 1, GOLPES_DO_ATACAR_REFORCADO_MAX, `${onde} (golpes do Atacar)`),
+      formula: texto(reforco.formula, FORMULA_DA_PECA_MAX, `${onde} (o dano a mais de cada golpe)`),
+      condicao: condicao(reforco.condicao, `${onde} (Atacar reforçado)`),
+    }
+  }
+  return lida
 }
 
 const QUANDOS: readonly QuandoOGatilhoDispara[] = ['inicio', 'comeco', 'rodada', 'vidaAbaixo', 'aoReceber', 'aoAcertar', 'aoCair', 'aoSerAtingido', 'aoDerrubar', 'aoEsquivar', 'inimigoEntra', 'inimigoSai']
@@ -1927,6 +2013,7 @@ const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => Pe
   devolve: lerDevolve,
   valor: lerValor,
   resiste: lerResiste,
+  seloPelasRespostas: lerSeloPelasRespostas,
 }
 
 function pecaLida(valor: unknown, indice: number): PecaDaMecanica {
@@ -1975,7 +2062,8 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
     const nome = ONDE[peca.tipo]
     switch (peca.tipo) {
       case 'imbuir':
-        if (uso !== 'manter') return `${nome} só vale na técnica "Ligar e manter"`
+        // P6 (migração das habilidades): o Imbuir sem ligar vale com o cartão na ficha, em qualquer jeito de usar.
+        if (uso !== 'manter' && peca.sempre !== true) return `${nome} só vale na técnica "Ligar e manter" (ou marque "vale sem ligar")`
         break
       case 'gatilho':
       case 'raca':
@@ -2011,6 +2099,8 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
         break
       case 'pergunta':
       case 'diminui':
+      // P5: as perguntas do selo saem ao usar, como as da Pergunta na hora.
+      case 'seloPelasRespostas':
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
         break
     }

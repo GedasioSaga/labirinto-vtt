@@ -34,7 +34,7 @@ const QUAIS_TIRA: readonly Opcao<QuaisTira>[] = [
 ]
 
 /** A ordem fixa dos efeitos (a ficha gravada sai sempre igual; os selos guardam a ordem entre eles). */
-const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'foraDaVez', 'aMao']
+const ORDEM: readonly Efeito['tipo'][] = ['selo', 'cura', 'tirarSelos', 'dreno', 'reviver', 'mover', 'zona', 'foraDaVez', 'sobeDeParte', 'aMao']
 
 type ForaDaPeca = Extract<Efeito, { tipo: 'foraDaVez' }>
 type PodeForaDaVez = 'qualquer' | 'atacar' | 'tecnica'
@@ -348,6 +348,13 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
         onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'foraDaVez', sim ? foraDaVezDePartida(noAliado) : null)}
       />
       {fora !== undefined && <PecasDoForaDaVez fora={fora} noAliado={noAliado} onChange={(novo) => trocarUm((efeito) => efeito.tipo === 'foraDaVez', novo)} />}
+      {/* Migração das habilidades (P4): a técnica da Parte da forma que liga a Parte seguinte (sem dano nem outro efeito: a leitura confere). */}
+      <Marcar
+        rotulo="Sobe a Parte da forma: liga a Parte seguinte do grupo"
+        marcado={efeitos.some((efeito) => efeito.tipo === 'sobeDeParte')}
+        bloqueio={efeitos.some((efeito) => efeito.tipo === 'sobeDeParte') ? null : cheioOu(soReacao || mecanica.uso === 'passiva' ? 'Só na técnica usada na vez.' : null)}
+        onChange={(sim) => trocarUm((efeito) => efeito.tipo === 'sobeDeParte', sim ? { tipo: 'sobeDeParte' } : null)}
+      />
       <div className="lb-mec__lembretes">
         {lembretes.map((lembrete, numero) => (
           <div key={lembrete.indice} className="lb-mec__linha">

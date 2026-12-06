@@ -14,7 +14,7 @@ import type { MarcaAMao } from '../mecanicasAMao'
 import { regrasDaMarca } from '../marca'
 import { ADJETIVO_DO_TIPO, condicaoDoTipo, fraseDoEmpurrao, NOME_DO_TIPO, pecasParaOMotor } from './golpe'
 import { formulaDoNumero, linhaDasPecas, mantidaParaNaMecanica, seloDaCondicao, seloDaPeca, selosDasPecas } from './leitura'
-import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, precoDaResposta, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
+import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca, precoDaResposta, textoDaVolta, type CategoriaDoTeste, type CondicaoDaPeca, type DeQuemDoGatilho, type EfeitoDaForma, type EfeitoDoGatilho, type FimDaForma, type PecaDaMecanica, type NumeroDaInvocacao, type PecaDiminui, type PecaInvocacao, type PecaMarca, type PecaSeloPelasRespostas, type PecaTransformacao, type QuandoOGatilhoDispara, type RespostaDaPeca } from './pecas'
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
@@ -717,6 +717,9 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       return fraseDaZona(efeito, ficha)
     case 'foraDaVez':
       return fraseDoForaDaVez(efeito)
+    // P4 (migração das habilidades): a técnica que é subcartão de uma Parte da forma.
+    case 'sobeDeParte':
+      return 'Liga a Parte seguinte do grupo da forma de onde a técnica vem (no lugar do golpe; na última Parte, não sobe).'
     case 'aMao':
       return `À mão (o app lembra o mestre): ${efeito.texto.trim()}`
   }
@@ -987,6 +990,8 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       const elementos = peca.elementos.map((elemento) => `${elemento.nome} (${[`${comSinal(elemento.dano)} de dano`, elemento.condicao === undefined ? '' : condicaoNaFrase(elemento.condicao, ficha), elemento.desvantagem ? 'o alvo reage com desvantagem' : '', `${elemento.sp} SP`].filter((parte) => parte !== '').join(', ')})`)
       // Kit magnético (lacuna 14): o "Vale em" do Imbuir ("só nos golpes corpo a corpo").
       const emQue = peca.valeEm === undefined ? '' : ` (${fraseDoValeEm(peca.valeEm)})`
+      // P6 (migração das habilidades): sem ligar, a pergunta vale em todo golpe do dono enquanto o cartão está na ficha.
+      if (peca.sempre === true) return `Sem ligar a técnica, em todo golpe do dono (Atacar e técnicas) a batalha pergunta "Imbuir ${peca.elementos[0]?.nome.trim().toLocaleLowerCase('pt-BR') ?? ''}?": ${elementos.join('; ')}. Ou "Não", que não gasta nada.`
       return `Enquanto ligada, a cada golpe do dono${emQue} a batalha pergunta "Imbuir?": ${elementos.join('; ')}. Ou "Não", que não gasta nada.`
     }
     case 'gatilho': {
@@ -1049,7 +1054,20 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       const frase = `${como}${sempre}.`
       return peca.enquanto === undefined ? `${frase.charAt(0).toLocaleUpperCase('pt-BR')}${frase.slice(1)}` : `Enquanto ${peca.enquanto.acumulador.nome} ${peca.enquanto.nivel} ou mais: ${frase}`
     }
+    case 'seloPelasRespostas':
+      return fraseDoSeloPelasRespostas(peca, ficha)
   }
+}
+
+/** P5 (migração das habilidades): "Ao usar, a batalha pergunta quantos turnos (de 1 a 9) e qual atributo ganha (...)". */
+function fraseDoSeloPelasRespostas(peca: PecaSeloPelasRespostas, ficha?: FichaDaPrevia): string {
+  const { atributo, reforcaOAtacar: reforco } = peca
+  const qual = atributo === undefined ? '' : ` e qual atributo ganha (${atributo.opcoes.map((id) => nomeDoAtributoNaFrase(atributoNoMotor(id), ficha)).join(', ')}), que soma ${atributo.formula}`
+  const onde = peca.soNosAliados === true ? ' só nos aliados marcados (o dano vai só nos outros)' : ' no alvo'
+  const pergunta = `Ao usar, a batalha pergunta quantos turnos (de ${peca.turnos.minimo} a ${peca.turnos.maximo})${qual}: ${peca.nome} (${peca.natureza === 'buff' ? 'positiva' : 'negativa'})${onde}.`
+  if (reforco === undefined) return pergunta
+  const golpes = reforco.golpes === 1 ? 'ganha' : `vira ${reforco.golpes} golpes, cada um com`
+  return `${pergunta} Enquanto ${peca.nome} estiver num aliado, o Atacar do dono ${golpes} + ${reforco.formula} de dano e ${condicaoNaFrase(reforco.condicao, ficha)} no acerto.`
 }
 
 /** Versão 5 (PLANO.md decisão 2): as frases das peças novas, na ordem do cartão (o cartão se escreve sozinho). */
