@@ -782,6 +782,12 @@ interface QuemNaFrase {
 }
 const O_DONO: QuemNaFrase = { quem: 'o dono', de: 'do dono' }
 
+/** M3b-2 (D6): o quando da forma que liga sozinha e quantas vezes, como a frase da peça Gatilho ("quando a vida do dono cair abaixo de 30% (uma vez por batalha)"). */
+function fraseDoLigaSozinha(ligaSozinha: NonNullable<PecaTransformacao['ligaSozinha']>): string {
+  const vezes = ligaSozinha.vezes === 'umaPorBatalha' ? ' (uma vez por batalha)' : ligaSozinha.vezes === 'umaPorRodada' ? ' (uma vez por rodada)' : ''
+  return `${QUANDO_O_GATILHO[ligaSozinha.quando](ligaSozinha.n, O_DONO)}${vezes}`
+}
+
 function quemNaFrase(deQuem: DeQuemDoGatilho | undefined): QuemNaFrase {
   if (deQuem === undefined) return O_DONO
   const quem = deQuem.tipo === 'criaturas' ? 'uma criatura do dono' : `um aliado a até ${deQuem.casas} ${deQuem.casas === 1 ? 'casa' : 'casas'}`
@@ -867,7 +873,8 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     forma?.marca === undefined ? '' : `cada ataque ${fraseDaMarca(marcaDaLinhaNaFrase(forma.marca), ficha)}`,
     peca.escudo === undefined ? '' : `Escudo da forma ${peca.escudo}`,
     // M3 (D6).
-    peca.ligaSozinha === undefined ? '' : 'liga sozinha pelo gatilho dela (a Passiva por baixo)',
+    // M3b-2: a frase diz o quando e quantas vezes (antes: só "pelo gatilho dela").
+    peca.ligaSozinha === undefined ? '' : `liga sozinha ${fraseDoLigaSozinha(peca.ligaSozinha)} (a Passiva por baixo)`,
     // M3 (D3).
     peca.escudoDe === undefined ? '' : `Escudo da forma igual a ${nomeDoAtributoNaFrase(peca.escudoDe, ficha)} de quem liga`,
     peca.aoLigar === undefined ? '' : `ao ligar, ${fraseDoEfeitoDaForma(peca.aoLigar)}`,
