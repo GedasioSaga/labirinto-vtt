@@ -116,8 +116,33 @@ function composto(base: number, modificador: number, cartoes: ParcelaDoCartao[])
   return { base, modificador, cartoes, total: base + modificador + cartoes.reduce((soma, parcela) => soma + parcela.delta, 0) }
 }
 
+/** Transformações (M1, D2): os cartões ligados que MULTIPLICAM o atributo, na ordem da ficha (o `vezes` de cada um, em %). */
+function multiplicadoresDosCartoes(personagem: Personagem, chave: string): { nome: string; vezes: number }[] {
+  if (personagem.cartoesAtivos.length === 0) return []
+  const ligados = new Set(personagem.cartoesAtivos)
+  return cartoesDaFicha(personagem)
+    .filter((cartao) => ligados.has(cartao.id))
+    .flatMap((cartao) => cartao.modificadores.flatMap((mod) => (mod.atributo === chave && mod.vezes !== undefined ? [{ nome: cartao.nome, vezes: mod.vezes }] : [])))
+}
+
 export function atributoComposto(personagem: Personagem, atributoId: string): ValorComposto {
-  return composto(numeroDaFicha(personagem.atributos, atributoId), numeroDaFicha(personagem.modificadoresDosAtributos, atributoId), parcelasDosCartoes(personagem, atributoId))
+  const valor = composto(numeroDaFicha(personagem.atributos, atributoId), numeroDaFicha(personagem.modificadoresDosAtributos, atributoId), parcelasDosCartoes(personagem, atributoId))
+  const multiplicadores = multiplicadoresDosCartoes(personagem, atributoId)
+  if (multiplicadores.length === 0) return valor
+  // M1 (D2): total = trunc((base + somas) × produto das vezes). Cada cartão entra como a parcela do que a conta dele somou
+  // (as parcelas continuam fechando o total). A conta em inteiros (% sobre 100) não erra no ponto flutuante (50 × 1,2 = 60).
+  const cartoes = [...valor.cartoes]
+  let numerador = 1
+  let denominador = 1
+  let antes = valor.total
+  for (const { nome, vezes } of multiplicadores) {
+    numerador *= vezes
+    denominador *= 100
+    const agora = Math.trunc((valor.total * numerador) / denominador)
+    cartoes.push({ nome, delta: agora - antes })
+    antes = agora
+  }
+  return { ...valor, cartoes, total: antes }
 }
 
 /** O número que vai na tabela de rank: o TOTAL do atributo (decisão do usuário, 08/10/2026). Trocar a regra é mexer só aqui. */

@@ -38,7 +38,11 @@ const GASTO_POR_TURNO_NO_REQUISITO = /\bgasta (\d+) ?(?:de )?(sp|hp) \(? ?por tu
  * O custo que repete a cada vez: o do campo Custo quando é "por turno"; senão
  * o gasto por turno escrito no Requisito. Acima de 0; `null` = não repete.
  */
-export function custoPorTurno(cartao: Pick<CartaoDaFicha, 'campos'>, personagem: Personagem): CustoPorTurno | null {
+export function custoPorTurno(cartao: Pick<CartaoDaFicha, 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>, personagem: Personagem): CustoPorTurno | null {
+  // Transformações (M1, D10): a forma montada (Overload ou "Ligar e manter" com a peça Transformação) com o custo "por vez"
+  // na mecânica: o lugar certo vence o texto (o campo Custo guarda só o "ao usar" quando há os dois).
+  const daMecanica = custoPorTurnoDaFormaMontada(cartao)
+  if (daMecanica !== null) return daMecanica
   const lido = lerCusto(cartao.campos[CAMPO_DO_CUSTO] ?? '', personagem)
   if (lido.tipo === 'valor' && lido.porTurno) return lido.valor > 0 ? lido : null
   const noRequisito = GASTO_POR_TURNO_NO_REQUISITO.exec(normalizar(cartao.campos[CAMPO_DO_REQUISITO] ?? ''))
@@ -46,6 +50,16 @@ export function custoPorTurno(cartao: Pick<CartaoDaFicha, 'campos'>, personagem:
   if (noRequisito === null || numero === undefined) return null
   const valor = Number.parseInt(numero, 10)
   return valor > 0 ? { tipo: 'valor', recurso: noRequisito[2] === 'hp' ? 'hp' : 'sp', valor, porTurno: true } : null
+}
+
+/** M1 (D10): o custo "por vez" (fixo, acima de 0) da mecânica de uma forma montada; `null` = não é forma montada, ou não tem. */
+function custoPorTurnoDaFormaMontada(cartao: Partial<Pick<CartaoDaFicha, 'mecanica'>>): CustoPorTurno | null {
+  if (cartao.mecanica === undefined) return null
+  const pecas = pecasDoCartao({ mecanica: cartao.mecanica })
+  if (pecas === null || !(pecas.pecas ?? []).some((peca) => peca.tipo === 'transformacao')) return null
+  const porTurno = pecas.custos.find((custo) => custo.quando === 'porTurno')
+  if (porTurno === undefined || !('fixo' in porTurno.quanto) || porTurno.quanto.fixo <= 0) return null
+  return { tipo: 'valor', recurso: porTurno.recurso, valor: porTurno.quanto.fixo, porTurno: true }
 }
 
 /** A chave do lembrete do custo da forma, ou da técnica mantida (a do "a cada turno" da passiva é `cartaoId:turno`). */

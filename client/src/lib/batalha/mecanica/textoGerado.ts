@@ -385,7 +385,8 @@ function tecnicaComTexto(antes: CartaoDaFicha, depois: CartaoDaFicha, sistema: S
 function comOsModsDaForma(cartao: CartaoDaFicha, mecanica: MecanicaV1): CartaoDaFicha {
   const mods = modificadoresDaPecaDaForma(mecanica)
   if (mods === null) return cartao
-  const iguais = mods.length === cartao.modificadores.length && mods.every((mod, indice) => cartao.modificadores[indice]?.atributo === mod.atributo && cartao.modificadores[indice]?.delta === mod.delta)
+  // M1 (D2): o `vezes` do multiplica também conta (o delta dele é sempre 0).
+  const iguais = mods.length === cartao.modificadores.length && mods.every((mod, indice) => cartao.modificadores[indice]?.atributo === mod.atributo && cartao.modificadores[indice]?.delta === mod.delta && cartao.modificadores[indice]?.vezes === mod.vezes)
   return iguais ? cartao : { ...cartao, modificadores: mods }
 }
 

@@ -48,6 +48,11 @@ export const NOME_DO_TEXTO_DE_ANTES = 'Texto de antes'
 export interface Modificador {
   atributo: string
   delta: number
+  /**
+   * Transformações (M1, D2): a forma que MULTIPLICA o atributo, em % (120 = x1,2), com `delta` 0. A conta vem depois das
+   * somas (`atributoComposto`). Ausente = só soma, como antes. O app de antes e o site leem o delta 0: a forma fica sem o bônus.
+   */
+  vezes?: number
 }
 
 /**
@@ -584,7 +589,9 @@ function extraDoArquivo(value: unknown): CampoExtra | null {
 function modificadorDoArquivo(value: unknown): Modificador | null {
   if (!isRecord(value) || typeof value.atributo !== 'string') return null
   if (typeof value.delta !== 'number' || !Number.isFinite(value.delta)) return null
-  return { atributo: value.atributo, delta: value.delta }
+  // M1 (D2): o "multiplica" da forma; número torto fica de fora (o cartão volta a só somar).
+  const vezes = typeof value.vezes === 'number' && Number.isInteger(value.vezes) && value.vezes > 0 ? value.vezes : undefined
+  return vezes === undefined ? { atributo: value.atributo, delta: value.delta } : { atributo: value.atributo, delta: value.delta, vezes }
 }
 
 /** Imagem só como referência de mídia ou embutida: caminho de disco ou URL cai para `null`. */
