@@ -4,7 +4,7 @@ import { CUSTO_MAX, EVOLUIDAS_MAX, NOME_DO_GOLPE_MAX, type CombateDoPersonagem, 
 import { lerDano, normalizar, type ContextoDaFormula, type LeituraDoDano } from './formula'
 import { CAMPO_DO_EFEITO, ehOverload, recursoDoCusto, tecnicaPorId, tecnicasDe, type LeituraDoCusto } from './leituraDaFicha'
 import { mecanicaDoCartao, motivoDoEvoluirPelaMecanica } from './mecanicasAMao'
-import { ligadaDoCartao } from './mecanica/leitura'
+import { ligadaDoCartao, linhaDoCartaoMontado } from './mecanica/leitura'
 import { lerDuracao, lerMods, seloComMods } from './selos'
 import { lerTipo, seloSugeridoDaTecnica } from './tiposDaHabilidade'
 import { cartaDaVez, type TurnosDaCena } from './turnos'
@@ -480,11 +480,15 @@ export function motivoDoEvoluir(ctx: ContextoDaEvolucao, pedido: PedidoDeEvoluca
   const naFicha = motivoDoEvoluirNaFicha(personagem, sistema, turnos.combate?.[personagem.id]?.evoluidas, pedido)
   if (naFicha !== null) return naFicha
   // REQUISITOS C: a base com o grupo "Para evoluir" manda (cinza com o motivo; o mestre força); sem ele, a tabela à mão.
+  // M4 (P12): o grupo que passa não encerra a conferência: a técnica montada ainda pede o selo (abaixo).
   const portao = portaoDoEvoluir(ctx, pedido)
-  if (portao.tipo !== 'livre') return motivoDoPortao(portao)
+  const doPortao = portao.tipo === 'livre' ? null : motivoDoPortao(portao)
+  if (doPortao !== null) return doPortao
   // REQUISITOS D (§8): cartão com bloco (mesmo sem o grupo "Para evoluir") não lê a tabela à mão.
+  // M4 (migração das habilidades, P12): mas a técnica MONTADA lê as peças dela com ou sem bloco: o grupo "Para evoluir"
+  // que a tela cria ao escolher a evoluída não apaga o "pede o selo" (o grupo confere primeiro; passou, o selo).
   const cartao = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao
-  if (cartao !== undefined && blocoDoCartao(cartao) !== null) return null
+  if (cartao !== undefined && blocoDoCartao(cartao) !== null && linhaDoCartaoMontado(cartao) === null) return null
   // F2 (fatia F, CAÇA AS BRUXAS!): "Melodia ativada e o caminho do dano ativo" = a Melodia ligada na opção do +20.
   // P12 (migração das habilidades, R2): pelo cartão, a técnica montada também pede o selo.
   return motivoDoEvoluirPelaMecanica(cartao ?? pedido.cartaoId, turnos.selos, personagem.id)

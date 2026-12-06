@@ -17,7 +17,7 @@ import {
 } from './leituraDaFicha'
 import { danoDaTecnica, leituraDaTecnica } from './leituraDaTecnica'
 import { armaLida } from './mecanica/arma'
-import { cartaoMontado } from './mecanica/leitura'
+import { cartaoMontado, linhaDoCartaoMontado } from './mecanica/leitura'
 import type { MecanicaV1 } from './mecanica/modelo'
 import { itensQueSobram, mecanicaDoCartao, perfuranteDaMecanica, respostasPadrao } from './mecanicasAMao'
 import { lerTipo, type LeituraDoTipo } from './tiposDaHabilidade'
@@ -273,7 +273,9 @@ export function motivoDaTecnica(
   // F2 (fatia F, CAÇA AS BRUXAS!): depois da evoluída (Overload) usada, a base volta.
   // REQUISITOS D (§8): com bloco, a volta é a do "Para evoluir" (dura um uso, `basesQueVoltamAoUsar`), não a da tabela.
   // P12 (migração das habilidades, R2): pelo cartão, a técnica montada também volta.
-  const voltou = combate?.overload === true && blocoDoCartao(cartao) === null && mecanicaDoCartao(cartao)?.voltaDepoisDoOverload === true
+  // M4 (migração das habilidades): com bloco, a técnica MONTADA ainda volta pelas peças dela (a tabela à mão, não).
+  const linhaDaVolta = blocoDoCartao(cartao) === null ? mecanicaDoCartao(cartao) : linhaDoCartaoMontado(cartao)
+  const voltou = combate?.overload === true && linhaDaVolta?.voltaDepoisDoOverload === true
   if (evolucao !== null && !voltou) return evolucao
   if (tecnica.overload && combate?.overload === true) return MOTIVO_DO_OVERLOAD_USADO
   // REQUISITOS C (§6): o motivo do portão dos requisitos (calculado por quem chama), antes de recarga, usos, custo e ação.

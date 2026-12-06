@@ -129,7 +129,7 @@ function comAEvolucao(mecanica: MecanicaV1, evolucao: EvolucaoDaMecanica): Mecan
 /**
  * P12 (migração das habilidades): o que a Evolução da técnica montada pede e faz (a mecânica, não o cartão): o selo de uma
  * passiva da ficha, posto pelo dono na opção principal, em alguém; e o "volta depois do Overload". Valem como a regra da
- * tabela à mão: sem o grupo "Para evoluir" (com ele, os requisitos acima mandam).
+ * tabela à mão, com ou sem o grupo "Para evoluir" (M4: com ele, os requisitos acima conferem primeiro; passou, o selo).
  */
 function EvolucaoDaMecanicaNaLinha({ mecanica, outras, aoMudar }: { mecanica: MecanicaV1; outras: readonly CartaoDaFicha[]; aoMudar: (mecanica: MecanicaV1) => void }) {
   const evolucao = mecanica.evolucao ?? {}
@@ -160,7 +160,7 @@ function EvolucaoDaMecanicaNaLinha({ mecanica, outras, aoMudar }: { mecanica: Me
       <label className="lb-ed__rot">
         <input type="checkbox" checked={evolucao.voltaDepoisDoOverload === true} onChange={(evento) => aoMudar(comAEvolucao(mecanica, comVolta(evento.target.checked)))} /> Depois da evoluída (Overload) usada, esta volta, sem evoluir de novo
       </label>
-      <p className="lb-ed__dica">O selo e o "volta" valem sem o grupo "Para evoluir" (com ele, os requisitos mandam).</p>
+      <p className="lb-ed__dica">O selo e o "volta" valem também com os requisitos acima: o Evoluir confere os requisitos primeiro e, cumpridos, o selo.</p>
     </div>
   )
 }
