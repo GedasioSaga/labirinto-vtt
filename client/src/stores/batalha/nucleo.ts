@@ -767,7 +767,10 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     // L5 (GAT): o "Age fora da vez" do gatilho: o dono ganha a ação guardada (o contra-ataque de hoje, L3), que o Desfazer
     // da linha tira (a parte "golpe" com o id da ação). O golpe fora da vez não gera outro; o teto das guardadas vale.
     const foraDaVezDoGatilho = (efeito: { so?: SoForaDaVez; deGraca?: true }): string => {
-      if (disparo.doForaDaVez === true) return 'ninguém age fora da vez: o golpe fora da vez não gera outro'
+      // M3b-2 (pendência 28, D6): ligar a forma na hora não é agir; o golpe fora da vez que deixou a vida abaixo de N% não
+      // segura o Despertar (antes, a "uma por batalha" se gastava aqui e a forma não ligava mais).
+      const formaNaHora = typeof efeito.so === 'object' && formaPeloNome(mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId) ?? personagem, sistema, efeito.so.tecnica) !== null
+      if (disparo.doForaDaVez === true && !formaNaHora) return 'ninguém age fora da vez: o golpe fora da vez não gera outro'
       // L5c: "só a técnica X" de forma ou de Invocação sai na hora, sem o menu (a forma liga; a invocação vira a pendência).
       const naHora = typeof efeito.so === 'object' ? tecnicaNaHora(efeito.so.tecnica, efeito.deGraca !== true) : null
       if (naHora !== null) return naHora

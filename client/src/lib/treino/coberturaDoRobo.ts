@@ -587,7 +587,8 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
   /**
    * M3 (D6): a forma que liga sozinha. O Salvar mantém a Passiva por baixo (`comAPassivaDaForma`, listaDaFicha.ts) e o motor a
    * dispara pelo gatilho de passiva de sempre, sem a opção `formas`. Os casos: (g) ("Ao ser atingido") e, na M3b-2, (k) (o
-   * Despertar pela vida abaixo de 50%: o "Age fora da vez, só a técnica" da forma sai na hora, pelo motor, sem o menu).
+   * Despertar pela vida abaixo de 50%: o "Age fora da vez, só a técnica" da forma sai na hora, pelo motor, sem o menu). O
+   * golpe fora da vez que deixa a vida abaixo de N% também liga a forma (pendência 28): lib/batalha/transformacao.m3b2.test.ts.
    */
   ligaSozinha: SEMPRE,
   /**
