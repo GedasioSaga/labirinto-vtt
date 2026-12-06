@@ -15,7 +15,7 @@ import { Caixa, Campo, Escolher, EscolherCondicao, Frase, Mais, Nota, Numero, Po
 import { FiltroDoGolpe } from './ValeEmDoMedidor'
 import { RegraDeAntes } from './RegraDeAntes'
 import { Glifo } from './glifos'
-import { comATecnicaNaForma, pedeAForma, tecnicasDaFicha } from './ligacoes'
+import { comATecnicaNaForma, comATecnicaNoGrupo, comATecnicaTrancada, partesDoGrupo, pedeAForma, tecnicasDaFicha, trancaAForma, valeNoGrupo } from './ligacoes'
 import type { ArredoresDaPeca, PropsDaPeca } from './registro'
 import { STATUS_DAS_PECAS, semOItem, trocado, turnos, vezes } from './vocabulario'
 
@@ -91,9 +91,10 @@ function ListaDeMods({ rotulo, mods, sinal, aoMudar, comMultiplica = false }: { 
  * As técnicas da forma (D8): as que pedem "Numa forma <esta>" nos Requisitos delas. A lista mora lá;
  * aqui ela aparece e, com a ficha em volta, liga e desliga pelo requisito da técnica.
  */
-function TecnicasDaForma({ arredores }: { arredores: ArredoresDaPeca | undefined }) {
+function TecnicasDaForma({ arredores, grupo }: { arredores: ArredoresDaPeca | undefined; grupo: string }) {
   if (arredores === undefined) return <Nota>Cada técnica da forma pede «Numa forma» nos Requisitos dela: só dá para usar enquanto a forma durar.</Nota>
   const forma = arredores.cartao
+  const partes = partesDoGrupo(arredores.personagem, forma, grupo)
   const tecnicas = tecnicasDaFicha(arredores.personagem, forma.id)
   const daForma = tecnicas.filter((cartao) => pedeAForma(cartao, forma))
   const outras = tecnicas.filter((cartao) => !daForma.includes(cartao))
@@ -123,6 +124,52 @@ function TecnicasDaForma({ arredores }: { arredores: ArredoresDaPeca | undefined
         />
       )}
       <span className="lb-pc__nota-curta">grava «Numa forma {forma.nome || 'esta'}» nos Requisitos de cada uma</span>
+      {/* Transformações (M2, D5): a cópia única vale em todas as Partes do grupo ("Um destes" com o B3 de cada Parte). */}
+      {mudar !== undefined && partes.length >= 2 && daForma.length > 0 && (
+        <Caixa
+          rotulo="As mesmas técnicas valem em todos os níveis do grupo"
+          marcado={daForma.every((cartao) => valeNoGrupo(cartao, partes))}
+          onChange={(marcado) => daForma.forEach((cartao) => mudar(comATecnicaNoGrupo(cartao, forma, partes, marcado)))}
+        />
+      )}
+    </Frase>
+  )
+}
+
+/**
+ * Transformações (M2): as técnicas que a forma TRANCA enquanto dura. Um lugar só: o requisito da técnica (B3 "Numa forma
+ * <esta>" com "não"); o menu do mestre e do jogador a apaga com o motivo, e o host recusa, pelos requisitos de sempre.
+ */
+function TrancaEnquantoDura({ arredores }: { arredores: ArredoresDaPeca | undefined }) {
+  if (arredores?.aoMudarOutroCartao === undefined) return null
+  const mudar = arredores.aoMudarOutroCartao
+  const forma = arredores.cartao
+  const tecnicas = tecnicasDaFicha(arredores.personagem, forma.id).filter((cartao) => !pedeAForma(cartao, forma))
+  const trancadas = tecnicas.filter((cartao) => trancaAForma(cartao, forma))
+  const outras = tecnicas.filter((cartao) => !trancadas.includes(cartao))
+  return (
+    <Frase>
+      <Texto>Tranca enquanto dura (não dá para usar com a forma ligada):</Texto>
+      {trancadas.length === 0 && <Texto>nenhuma</Texto>}
+      {trancadas.map((cartao) => (
+        <span key={cartao.id} className="lb-pc__etq lb-pc__etq--selo">
+          {cartao.nome.trim()}
+          <button type="button" className="lb-pc__etq-x" aria-label={`Destrancar ${cartao.nome.trim()}`} title="Tira o «fora da forma» dos Requisitos dela" onClick={() => mudar(comATecnicaTrancada(cartao, forma, false))}>
+            <Glifo nome="x" />
+          </button>
+        </span>
+      ))}
+      {outras.length > 0 && (
+        <PorDaLista
+          rotulo="Técnica trancada"
+          opcoes={outras.map((cartao) => ({ valor: cartao.id, rotulo: cartao.nome.trim() }))}
+          onPor={(id) => {
+            const cartao = outras.find((candidato) => candidato.id === id)
+            if (cartao !== undefined) mudar(comATecnicaTrancada(cartao, forma, true))
+          }}
+        />
+      )}
+      <span className="lb-pc__nota-curta">grava «fora da forma {forma.nome || 'esta'}» nos Requisitos de cada uma</span>
     </Frase>
   )
 }
@@ -184,7 +231,8 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         <Numero rotulo="Ações a mais" valor={peca.acoes} minimo={0} maximo={3} onChange={(acoes) => aoMudar({ ...peca, acoes })} />
         <Texto>{peca.acoes > 0 ? `(ataca ${peca.acoes + 1} vezes por vez)` : '(age normal)'}</Texto>
       </Frase>
-      <TecnicasDaForma arredores={arredores} />
+      <TecnicasDaForma arredores={arredores} grupo={peca.grupo} />
+      <TrancaEnquantoDura arredores={arredores} />
       <Campo rotulo="Muda os atributos enquanto durar (os Modificadores da aba Transformações)">
         <ListaDeMods rotulo="Muda" mods={peca.mods} sinal={1} comMultiplica aoMudar={(mods) => aoMudar({ ...peca, mods })} />
       </Campo>
@@ -202,6 +250,21 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
         <TextoCurto rotulo="Grupo da forma" valor={peca.grupo} maximo={NOME_CURTO_MAX} placeholder="Dragão" vazioVale onChange={(grupo) => aoMudar({ ...peca, grupo })} />
         <span className="lb-pc__nota-curta">formas do mesmo grupo trocam uma pela outra</span>
       </Frase>
+      {peca.grupo.trim() !== '' && (
+        <Frase>
+          {/* Transformações (M2, D5): sem recurso para a vez; ausente = desce uma Parte sem cobrar, como antes. */}
+          <Texto>Sem recurso para pagar a vez:</Texto>
+          <Segmentos
+            rotulo="Sem recurso para pagar a vez"
+            valor={peca.semRecurso ?? 'desceSemCobrar'}
+            opcoes={[
+              { valor: 'desceECobra', rotulo: 'desce e cobra a Parte de baixo' },
+              { valor: 'desceSemCobrar', rotulo: 'desce sem cobrar' },
+            ]}
+            onChange={(como) => aoMudar(comSemRecurso(peca, como === 'desceECobra'))}
+          />
+        </Frase>
+      )}
       {overload && (
         <Frase>
           <Caixa rotulo="Os golpes enquanto durar também não erram (só outra Overload defende)" marcado={peca.naoErra} onChange={(naoErra) => aoMudar({ ...peca, naoErra })} />
@@ -257,6 +320,12 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
 }
 
 /** M1 (D12): a caixa "não deixa desligar"; desligada, a chave sai (a forma de antes regrava igual). */
+/** M2 (D5): a peça com ou sem o "desce e cobra a Parte de baixo" (sem = a chave sai, como antes). */
+function comSemRecurso(peca: PecaTransformacao, desceECobra: boolean): PecaTransformacao {
+  const { semRecurso: _antes, ...sem } = peca
+  return desceECobra ? { ...sem, semRecurso: 'desceECobra' } : sem
+}
+
 function comTravada(peca: PecaTransformacao, travada: boolean): PecaTransformacao {
   const { travada: _antes, ...sem } = peca
   return travada ? { ...sem, travada: true } : sem

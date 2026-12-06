@@ -786,6 +786,8 @@ function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: MecanicaV
       if (peca.aoAcabar !== undefined) forma.aoAcabar = peca.aoAcabar
       // M1 (D12): o Desfazer fica bloqueado até o fim da batalha.
       if (peca.travada === true) forma.travada = true
+      // M2 (D5): sem recurso, desce e cobra a Parte de baixo.
+      if (peca.semRecurso !== undefined) forma.semRecurso = peca.semRecurso
       linha.forma = forma
       if (peca.dura > 0) linha.duraVezesDoDono = peca.dura
       if (mecanica.limite.overload === true && peca.naoErra) linha.golpesSaoOverload = true

@@ -491,6 +491,8 @@ export interface FormaAMao {
   fadigaMaximos?: true
   /** M1 (D12): o Desfazer não desliga antes do fim da batalha. */
   travada?: true
+  /** M2 (D5): sem recurso para a vez, desce e paga a Parte de baixo (`parteQuePaga`). Ausente = desce sem cobrar. */
+  semRecurso?: 'desceECobra'
 }
 
 /**

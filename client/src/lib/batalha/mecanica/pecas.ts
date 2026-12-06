@@ -452,6 +452,12 @@ export interface PecaTransformacao {
   fadigaMaximos?: true
   /** M1 (D12): "Não deixa desligar antes do fim da batalha": só o Desfazer fica bloqueado (o "Dura", o "acaba quando", a descida e o Encerrar desligam). */
   travada?: true
+  /**
+   * Transformações (M2, D5, mecânica 15): sem recurso para pagar o custo por vez, a forma desce para a Parte de baixo do
+   * grupo E paga o custo dela na mesma vez; sem recurso de novo, desce outra (até a base). Ausente = desce uma Parte sem
+   * cobrar, como antes.
+   */
+  semRecurso?: 'desceECobra'
 }
 
 /** Uma linha do "Muda atributo". */
@@ -1313,7 +1319,7 @@ function marcaDaForma(valor: unknown, onde: string): MarcaDaForma {
 }
 
 function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
-  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada'], onde)
+  soChaves(peca, ['tipo', 'dura', 'acoes', 'mods', 'danoRecebido', 'deslocamento', 'deslocamentoMax', 'grupo', 'naoErra', 'marca', 'fadiga', 'fadigaTurnos', 'fadigaMods', 'marcaComo', 'fadigaCond', 'aoLigar', 'escudo', 'acabaQuando', 'aoAcabar', 'fadigaPorcento', 'fadigaMaximos', 'travada', 'semRecurso'], onde)
   const partida = PECA_DE_PARTIDA.transformacao
   const lida = lerTransformacaoDeAntes(peca, onde, partida)
   // Transformações (M1, mecânica 15): cada chave nova só quando gravada (a forma de antes lê e regrava igual).
@@ -1330,6 +1336,8 @@ function lerTransformacao(peca: Cru, onde: string): PecaTransformacao {
     if (peca.travada !== true) torta(`${onde}: o "não deixa desligar" é ligado ou fica de fora`)
     lida.travada = true
   }
+  // M2 (D5): vale também sem grupo (sem Parte de baixo, sai da forma, como antes); o editor só oferece com grupo.
+  if (peca.semRecurso !== undefined) lida.semRecurso = umDe(peca.semRecurso, ['desceECobra'] as const, `${onde} (sem recurso para pagar a vez)`)
   // L10b (FRM, versão 13): cada parte nova só quando gravada; a forma de antes lê igual (nenhuma chave nova).
   if (peca.aoLigar !== undefined) lida.aoLigar = efeitoDaForma(peca.aoLigar, `${onde} (ao ligar)`)
   if (peca.escudo !== undefined) lida.escudo = inteiro(peca.escudo, 1, ESCUDO_DA_FORMA_MAX, `${onde} (Escudo da forma)`)

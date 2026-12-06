@@ -571,7 +571,23 @@ export const COBERTURA_DA_FORMA_DA_PECA = {
   fadigaMaximos: pelaOpcao('formas'),
   /** M1 (D12): o Desfazer recusado; o robô Esperto não desfaz a forma travada pelo custo (`formaQueTiraOSpDoGolpe`). O caso: (b). */
   travada: pelaOpcao('formas'),
-} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada'>, Cobertura>
+  /**
+   * M2 (D5): sem recurso para a vez, a forma desce e paga a Parte de baixo (`parteQuePaga`, custoPorTurno.ts). O robô responde
+   * "Aplicar" ao lembrete do custo da forma ligada pela opção `formas`; o motor desce e cobra. O caso: roboDasTransformacoes.test.ts (c).
+   */
+  semRecurso: pelaOpcao('formas'),
+} satisfies Record<keyof Pick<PecaTransformacao, 'aoLigar' | 'escudo' | 'acabaQuando' | 'aoAcabar' | 'fadigaPorcento' | 'fadigaMaximos' | 'travada' | 'semRecurso'>, Cobertura>
+
+/**
+ * Transformações (M2): as ligações que a peça da forma grava nos Requisitos das técnicas (ligacoes.ts; um lugar só: o
+ * requisito). A técnica de cópia única do grupo ("Um destes" só com B3 de cada Parte) e a trancada enquanto a forma dura
+ * (B3 com "não") são requisitos: o menu do robô (`tecnicasNoMenu`) os lê como lê qualquer requisito, com a forma ligada pela
+ * opção `formas`. Casos: ligacoes.test.ts (motor e menu) e roboDasTransformacoes.test.ts (d) (a trancada não sai na vez).
+ */
+export const COBERTURA_DAS_LIGACOES_DA_FORMA = {
+  copiaUnicaNoGrupo: pelaOpcao('formas'),
+  trancaEnquantoDura: pelaOpcao('formas'),
+} satisfies Record<'copiaUnicaNoGrupo' | 'trancaEnquantoDura', Cobertura>
 
 /**
  * Transformações (M1, D2): como o atributo da forma muda. A soma é a de sempre; o multiplica vai no cartão (`Modificador.vezes`)
@@ -1300,6 +1316,7 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   perguntaDeEscolha: COBERTURA_DA_PERGUNTA_DE_ESCOLHA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   modDaForma: COBERTURA_DO_MOD_DA_FORMA,
+  ligacoesDaForma: COBERTURA_DAS_LIGACOES_DA_FORMA,
   leiturasDaEsperta: COBERTURA_DAS_LEITURAS_DA_ESPERTA,
   opcoesDoDanoCura: COBERTURA_DAS_OPCOES_DO_DANO_CURA,
   contasDaVez: COBERTURA_DAS_CONTAS_DA_VEZ,

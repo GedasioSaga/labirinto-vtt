@@ -1,6 +1,9 @@
+import { normalizar } from '../../../../lib/batalha/formula'
 import { ABA_DAS_TECNICAS } from '../../../../lib/batalha/leituraDaFicha'
 import { mesmaReferencia } from '../../../../lib/batalha/requisitos/contexto'
 import type { ObjetoJson, Referencia, ValorJson } from '../../../../lib/batalha/requisitos/modelo'
+import { grupoDaForma } from '../../../../lib/batalha/transformacao'
+import { ABA_DAS_TRANSFORMACOES } from '../../../../lib/livros/catalogo'
 import type { CartaoDaFicha, Personagem } from '../../../../lib/personagem'
 import { contadorComOGasto, ehObjetoJson, gastoDoContador, idNovo, referenciaJson, type GastoDoContador } from '../../blocos/requisitosNaTela'
 import { blocoCru, comUsar, todosCru } from '../requisitosDoCartao'
@@ -14,7 +17,8 @@ import { blocoCru, comUsar, todosCru } from '../requisitosDoCartao'
  *
  * Só olha a raiz "Todos estes" do `usar` (a ligação que a peça grava). Um B3 ou A4 dentro de "Um
  * destes", com "não ter" ou com "e gasta" é outra regra, montada à mão nos Requisitos: a peça não
- * mostra nem mexe.
+ * mostra nem mexe. Transformações (M2): as duas exceções que a peça da forma grava ela mesma, o "Um destes" formado SÓ
+ * por B3 sem "não" (a cópia única do grupo) e o B3 da própria forma com "não" (a forma tranca a técnica enquanto dura).
  *
  * Puro: devolve o cartão novo; quem grava é o editor (`ArredoresDaPeca.aoMudarOutroCartao`).
  */
@@ -87,9 +91,12 @@ export function comOGastoNoNivel(cartao: CartaoDaFicha, acumulador: Referencia, 
   return comUsar(cartao, todos.map((outra) => (outra === atual ? peca : outra)))
 }
 
-/** A técnica pede a forma (B3) na raiz dos Requisitos. */
+/**
+ * A técnica pede a forma (B3) na raiz dos Requisitos. Transformações (M2, D5): ou num "Um destes" da cópia única do grupo
+ * (só B3 sem "não"), que cita a forma.
+ */
 export function pedeAForma(cartao: CartaoDaFicha, forma: Referencia): boolean {
-  return todosCru(blocoCru(cartao), 'usar').some((peca) => ehNaForma(peca, forma))
+  return todosCru(blocoCru(cartao), 'usar').some((peca) => ehNaForma(peca, forma) || umDestesComAForma(peca, forma))
 }
 
 /** O nível que a técnica pede do acumulador (A4), ou `null` (não pede). */
@@ -98,12 +105,14 @@ export function nivelQuePede(cartao: CartaoDaFicha, acumulador: Referencia): num
   return ehObjetoJson(peca) && typeof peca.nivel === 'number' ? peca.nivel : null
 }
 
-/** A técnica com o B3 "Numa forma <forma>" (liga) ou sem ele (desliga). Já como pedido = o MESMO cartão. */
+/**
+ * A técnica com o B3 "Numa forma <forma>" (liga) ou sem ele (desliga). Já como pedido = o MESMO cartão. M2 (D5): desligar
+ * a técnica de cópia única tira também o "Um destes" do grupo que cita a forma (ela sai do grupo inteiro).
+ */
 export function comATecnicaNaForma(cartao: CartaoDaFicha, forma: Referencia, liga: boolean): CartaoDaFicha {
   const todos = todosCru(blocoCru(cartao), 'usar')
-  if (liga === todos.some((peca) => ehNaForma(peca, forma))) return cartao
-  const peca: ObjetoJson = { id: idNovo(), tipo: 'naForma', forma: referenciaJson(forma) }
-  return comUsar(cartao, liga ? [...todos, peca] : todos.filter((outra) => !ehNaForma(outra, forma)))
+  if (liga === pedeAForma(cartao, forma)) return cartao
+  return comUsar(cartao, liga ? [...todos, b3(forma)] : todos.filter((outra) => !ehNaForma(outra, forma) && !umDestesComAForma(outra, forma)))
 }
 
 /** A técnica liberada no nível `nivel` do acumulador (A4; o gasto que já tinha fica), ou sem a liberação (`null`). */
@@ -129,4 +138,95 @@ export function comOGastoAte(cartao: CartaoDaFicha, acumulador: Referencia, ate:
   if (!ehObjetoJson(atual)) return cartao
   const peca = ate === null ? contadorComOGasto(atual, 'nivel', 1) : contadorComOGasto(atual, 'ate', ate)
   return comUsar(cartao, todos.map((outra) => (outra === atual ? peca : outra)))
+}
+
+// ─── Transformações, etapa M2 (docs/design/transformacoes/PLANO.md, D5 e a forma que tranca) ──────────────────────────
+
+/** O B3 "Numa forma <forma>" novo (com "não" = fora da forma). */
+function b3(forma: Referencia, nao = false): ObjetoJson {
+  return nao ? { id: idNovo(), tipo: 'naForma', nao: true, forma: referenciaJson(forma) } : { id: idNovo(), tipo: 'naForma', forma: referenciaJson(forma) }
+}
+
+/**
+ * M2 (D5): as formas do "Um destes" que a peça grava na técnica de cópia única: SÓ B3 "Numa forma <Parte>" sem "não", dois ou
+ * mais. Qualquer outra coisa dentro (outro tipo, "não", B3 sem forma) = regra montada à mão nos Requisitos: `null`, a peça
+ * não mostra nem mexe (risco 3 do PLANO).
+ */
+function formasDoUmDestes(peca: ValorJson): Referencia[] | null {
+  if (!ehObjetoJson(peca) || !Array.isArray(peca.umDestes) || peca.umDestes.length < 2) return null
+  const formas: Referencia[] = []
+  for (const opcao of peca.umDestes) {
+    if (!ehObjetoJson(opcao) || opcao.tipo !== 'naForma' || opcao.nao === true) return null
+    const ref = referenciaDoJson(opcao.forma)
+    if (ref === null) return null
+    formas.push(ref)
+  }
+  return formas
+}
+
+/** O "Um destes" da cópia única cita a forma. */
+function umDestesComAForma(peca: ValorJson, forma: Referencia): boolean {
+  return formasDoUmDestes(peca)?.some((dela) => mesmaReferencia(dela, forma)) === true
+}
+
+/**
+ * M2 (D5): as Partes do grupo `grupo` na ordem da aba Transformações (a ordem em que a forma desce), com a forma `forma` no
+ * lugar dela (ou no fim, se ainda não está gravada): é ela quem está sendo editada, com o grupo de agora. Sem grupo = nenhuma.
+ */
+export function partesDoGrupo(personagem: Pick<Personagem, 'abas'>, forma: Referencia, grupo: string): Referencia[] {
+  const chave = normalizar(grupo.trim())
+  if (chave === '') return []
+  const partes: Referencia[] = []
+  let comEla = false
+  for (const cartao of personagem.abas[ABA_DAS_TRANSFORMACOES] ?? []) {
+    if (cartao.id === forma.id) {
+      partes.push(forma)
+      comEla = true
+      continue
+    }
+    const dela = grupoDaForma(cartao)
+    if (dela !== null && normalizar(dela.trim()) === chave && cartao.nome.trim() !== '') partes.push(referenciaDoCartao(cartao))
+  }
+  return comEla ? partes : [...partes, forma]
+}
+
+/** M2 (D5): a técnica vale em TODAS as Partes `partes` (o "Um destes" da cópia única cita cada uma). */
+export function valeNoGrupo(cartao: CartaoDaFicha, partes: readonly Referencia[]): boolean {
+  if (partes.length < 2) return false
+  return todosCru(blocoCru(cartao), 'usar').some((peca) => {
+    const formas = formasDoUmDestes(peca)
+    return formas !== null && partes.every((parte) => formas.some((dela) => mesmaReferencia(dela, parte)))
+  })
+}
+
+/**
+ * M2 (D5): a técnica de cópia única em todas as Partes do grupo (liga: os B3 das Partes e o "Um destes" velho saem, entra um
+ * "Um destes" com o B3 de cada Parte, na ordem do grupo) ou só na forma `forma` de novo (desliga). Já como pedido = o MESMO cartão.
+ */
+export function comATecnicaNoGrupo(cartao: CartaoDaFicha, forma: Referencia, partes: readonly Referencia[], liga: boolean): CartaoDaFicha {
+  if (liga === valeNoGrupo(cartao, partes)) return cartao
+  const todos = todosCru(blocoCru(cartao), 'usar')
+  const doGrupo = (peca: ValorJson): boolean => partes.some((parte) => ehNaForma(peca, parte) || umDestesComAForma(peca, parte))
+  const sem = todos.filter((peca) => !doGrupo(peca))
+  const novo: ObjetoJson = liga ? { id: idNovo(), umDestes: partes.map((parte) => b3(parte)) } : b3(forma)
+  return comUsar(cartao, [...sem, novo])
+}
+
+/** A peça B3 "Numa forma <forma>" com "não" (a forma tranca a técnica enquanto dura). */
+function ehForaDaForma(peca: ValorJson, forma: Referencia): boolean {
+  if (!ehObjetoJson(peca) || peca.tipo !== 'naForma' || peca.nao !== true) return false
+  const ref = referenciaDoJson(peca.forma)
+  return ref !== null && mesmaReferencia(ref, forma)
+}
+
+/** M2: a forma `forma` tranca a técnica enquanto dura (o B3 com "não" na raiz dos Requisitos dela). */
+export function trancaAForma(cartao: CartaoDaFicha, forma: Referencia): boolean {
+  return todosCru(blocoCru(cartao), 'usar').some((peca) => ehForaDaForma(peca, forma))
+}
+
+/** M2: a técnica trancada pela forma (liga: grava o B3 "Numa forma <forma>" com "não") ou destrancada. Já como pedido = o MESMO cartão. */
+export function comATecnicaTrancada(cartao: CartaoDaFicha, forma: Referencia, liga: boolean): CartaoDaFicha {
+  if (liga === trancaAForma(cartao, forma)) return cartao
+  const todos = todosCru(blocoCru(cartao), 'usar')
+  return comUsar(cartao, liga ? [...todos, b3(forma, true)] : todos.filter((peca) => !ehForaDaForma(peca, forma)))
 }

@@ -7,9 +7,12 @@
  * M1 (a) D1: a forma de 1 vez com a Fadiga em 50%: quando ela acaba, a Agilidade do robô cai pela metade (40 -> 20), contada
  *        sem o bônus da forma.
  * M1 (b) D12: a forma travada com custo por vez que tiraria o SP do golpe: o robô Esperto não a desfaz (o motor recusaria).
+ * M2 (c) D5: sem SP para a Parte 3, a forma com "desce e cobra" fica na Parte 2 e paga o custo dela na mesma vez.
+ * M2 (d): a técnica trancada pela forma (B3 com "não") não sai da vez do robô enquanto a forma está ligada.
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
+import { comATecnicaTrancada } from '../../components/batalha/editor/pecas/ligacoes'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
 import { mecanicaDoModeloNovo } from '../batalha/mecanica/modelos'
 import { PECA_DE_PARTIDA, type PecaTransformacao } from '../batalha/mecanica/pecas'
@@ -43,11 +46,11 @@ const fadigaDe = (luta: LutaEmAndamento, nome: string) => {
   return (luta.cena().turnos.selos ?? []).filter((selo) => selo.tokenId === tokenId && selo.nome === 'Fadiga')
 }
 
-/** A "Ligar e manter" montada pelo Salvar do editor, com 10 SP por vez e a peça pedida. */
-function formaComCustoPorVez(nome: string, dono: Personagem, partes: Partial<PecaTransformacao>): CartaoDaFicha {
+/** A "Ligar e manter" montada pelo Salvar do editor, com `sp` SP por vez (10 de partida) e a peça pedida. */
+function formaComCustoPorVez(nome: string, dono: Personagem, partes: Partial<PecaTransformacao>, sp = 10): CartaoDaFicha {
   const base = mecanicaDoModeloNovo('aCacadaComeca', SISTEMA_DO_LABORATORIO)
   const peca: PecaTransformacao = { ...PECA_DE_PARTIDA.transformacao, dura: 0, acoes: 0, mods: [], naoErra: false, fadiga: false, ...partes }
-  const montado = cartaoComAMecanica(novoCartao(nome), { ...base, uso: 'manter', acao: 'livre', custos: [{ recurso: 'sp', quanto: { fixo: 10 }, quando: 'porTurno' }], limite: {}, pecas: [peca] }, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
+  const montado = cartaoComAMecanica(novoCartao(nome), { ...base, uso: 'manter', acao: 'livre', custos: [{ recurso: 'sp', quanto: { fixo: sp }, quando: 'porTurno' }], limite: {}, pecas: [peca] }, 'mestre', { personagem: dono, sistema: SISTEMA_DO_LABORATORIO })
   if (montado === null) throw new Error(`o editor recusou ${nome}`)
   return montado
 }
@@ -70,5 +73,29 @@ describe('Transformações na luta de teste', () => {
     const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: comAs(comAForma(base, brasa), [corte]), lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: { ...SEM_MAPA, estrategia: 'esperta' } })
     andarAte(luta, () => false)
     expect([textos(luta).some((texto) => texto.includes('ativa Brasa')), textos(luta).filter((texto) => texto.includes('desfaz Brasa'))]).toEqual([true, []])
+  })
+
+  it('M2 (c) D5: grupo 0/10/20 SP por vez, "desce e cobra": com 15 SP na Parte 3 o robô fica na Parte 2 e paga 10', () => {
+    const base = lutador('Kael', 900, 15)
+    const pecaDoGrupo: Partial<PecaTransformacao> = { grupo: 'Dragão', semRecurso: 'desceECobra' }
+    const grupo = [formaMontada('Parte 1', base, pecaDoGrupo), formaComCustoPorVez('Parte 2', base, pecaDoGrupo, 10), formaComCustoPorVez('Parte 3', base, pecaDoGrupo, 20)]
+    const naParte3: Personagem = { ...base, abas: { ...base.abas, transformacoes: grupo }, cartoesAtivos: [grupo[2]?.id ?? ''] }
+    const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: naParte3, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: SEM_MAPA })
+    andarAte(luta, () => textos(luta).some((texto) => texto.includes('para manter Parte 3')))
+    expect(textos(luta).find((texto) => texto.includes('para manter Parte 3'))).toContain('volta para Parte 2 (paga 10 SP)')
+  })
+
+  it('M2 (d): a técnica trancada pela forma não sai na vez do robô com a forma ligada (sem a tranca, sai)', () => {
+    const base = lutador('Kael', 900, 200)
+    const brasa = formaMontada('Brasa', base, {})
+    const corte = tecnica('Corte', base, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 60) }))
+    const soco = tecnica('Soco', base, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 10) }))
+    const usouOCorte = (comCorte: CartaoDaFicha): boolean => {
+      const naBrasa: Personagem = { ...comAs(comAForma(base, brasa), [comCorte, soco]), cartoesAtivos: [brasa.id] }
+      const luta = comecarLuta({ sistema: SISTEMA_DO_LABORATORIO, lutadores: lutadoresDe([{ ficha: naBrasa, lado: 'a' }, { ficha: lutador('Alvo', 3000, 200), lado: 'b' }]), semente: SEMENTE, opcoes: SEM_MAPA })
+      andarAte(luta, () => textos(luta).filter((texto) => texto.includes('Soco') || texto.includes('Corte')).length >= 3)
+      return textos(luta).some((texto) => texto.includes('Corte'))
+    }
+    expect([usouOCorte(corte), usouOCorte(comATecnicaTrancada(corte, { id: brasa.id, nome: brasa.nome }, true))]).toEqual([true, false])
   })
 })

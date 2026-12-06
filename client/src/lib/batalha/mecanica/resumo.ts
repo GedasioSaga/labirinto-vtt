@@ -857,6 +857,8 @@ function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, fic
     peca.deslocamento === 0 ? '' : `anda ${comSinal(peca.deslocamento)} casas${peca.deslocamentoMax > 0 ? ` (no máximo ${peca.deslocamentoMax})` : ''}`,
     mecanica.limite.overload === true && peca.naoErra ? 'os golpes também não erram' : '',
     peca.grupo.trim() === '' ? '' : `troca com as formas do grupo ${peca.grupo.trim()}`,
+    // M2 (D5).
+    peca.semRecurso === 'desceECobra' ? 'sem recurso para a vez, desce para a Parte de baixo e paga o custo dela' : '',
     forma?.marca === undefined ? '' : `cada ataque ${fraseDaMarca(marcaDaLinhaNaFrase(forma.marca), ficha)}`,
     peca.escudo === undefined ? '' : `Escudo da forma ${peca.escudo}`,
     peca.aoLigar === undefined ? '' : `ao ligar, ${fraseDoEfeitoDaForma(peca.aoLigar)}`,

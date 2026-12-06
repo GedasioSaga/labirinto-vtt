@@ -6,7 +6,7 @@ import { normalizar } from './formula'
 import { CAMPO_DO_CUSTO, CAMPO_DO_TEMPO, lerCusto, lerTempo, recursoDoCusto, tecnicaPorId, tecnicasComForma, type LeituraDoCusto } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
 import { mantidaDe } from './mecanicasAMao'
-import { CAMPO_DO_REQUISITO, parteAnterior } from './transformacao'
+import { CAMPO_DO_REQUISITO, descerUmaParte, formaMontada, parteAnterior } from './transformacao'
 import type { TurnosDaCena } from './turnos'
 
 /**
@@ -184,6 +184,35 @@ export function textoDasCondicoesQueSairam(condicoes: readonly Pick<CondicaoDaMa
   return partes.join('; ')
 }
 
+/** M2 (D5): para onde a forma sem recurso para a vez desce, e o que paga lá. */
+export interface DescidaSemRecurso {
+  /** A ficha depois da descida, SEM o `custo` cobrado (quem grava cobra, como no Aplicar). */
+  personagem: Personagem
+  /** A Parte que ficou ligada; `null` = voltou para a base (saiu da forma). */
+  parte: CartaoDaFicha | null
+  /** O custo da vez que a Parte de baixo paga; `null` = nenhum (ela não custa, ou a forma não tem o "desce e cobra"). */
+  custo: CustoPorTurno | null
+}
+
+/**
+ * Transformações (M2, D5): a forma ligada `cartao` sem recurso para pagar a vez. Sem a opção (`semRecurso` ausente, ou forma
+ * de texto): desce UMA Parte e não cobra (`descerUmaParte`, o de antes). Com "desce e cobra" (lido da forma que não pagou):
+ * desce uma Parte de cada vez, com a ficha de depois de cada descida, até a Parte cujo custo dá para pagar (ou que não custa);
+ * sem Parte abaixo, sai da forma. `null` = a forma não estava ligada. Um lugar só: a store e a faixa do lembrete leem daqui.
+ */
+export function parteQuePaga(personagem: Personagem, sistema: SistemaDeRpg, cartao: CartaoDaFicha, quem = '', quando = 0): DescidaSemRecurso | null {
+  const cobra = formaMontada(cartao)?.forma.semRecurso === 'desceECobra'
+  let descida = descerUmaParte(personagem, sistema, cartao.id, quem, quando)
+  while (descida !== null) {
+    const { personagem: depois, anterior } = descida
+    if (!cobra || anterior === null) return { personagem: depois, parte: anterior, custo: null }
+    const custo = custoPorTurno(anterior, depois) ?? custoDaFormaMantida(anterior, depois)
+    if (custo === null || motivoDoCustoPorTurno(depois, sistema, custo) === null) return { personagem: depois, parte: anterior, custo }
+    descida = descerUmaParte(depois, sistema, anterior.id, quem, quando)
+  }
+  return null
+}
+
 /** "SP insuficiente: custa 20, você tem 5"; `null` = dá para pagar (ou o sistema não tem o recurso). */
 export function motivoDoCustoPorTurno(personagem: Personagem, sistema: SistemaDeRpg, custo: CustoPorTurno): string | null {
   const recurso = recursoDoCusto(sistema, custo.recurso)
@@ -230,7 +259,8 @@ export function custosDasFormasNaTela(personagem: Personagem | null | undefined,
   const formas = formasComCustoPorTurno(personagem, sistema).map(({ cartao, custo }) => {
     const item = noTexto(cartao, custo, 'a forma')
     if (motivoDoCustoPorTurno(personagem, sistema, custo) !== null) {
-      const anterior = parteAnterior(personagem, sistema, cartao)
+      // M2 (D5): com "desce e cobra", a Parte que paga (`parteQuePaga`, a mesma conta da store); sem, a de baixo, como antes.
+      const anterior = formaMontada(cartao)?.forma.semRecurso === 'desceECobra' ? (parteQuePaga(personagem, sistema, cartao)?.parte ?? null) : parteAnterior(personagem, sistema, cartao)
       item.semRecurso = { voltaPara: anterior === null ? null : anterior.nome.trim() || 'a Parte anterior' }
     }
     return item

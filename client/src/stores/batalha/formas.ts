@@ -23,7 +23,7 @@ import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez, quedaEmNumeros, textoDoSeloComMods } from '../../lib/batalha/selos'
 import { pedidoDaFadiga } from '../../lib/condicoes/seloResultante'
 import { criarSeloComACondicao, pedidoComACondicao } from './selos'
-import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, descerUmaParte, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
+import { acaoDaForma, acoesAMaisDaForma, ajustesDoEscudoDaForma, ativarForma, desfazerForma, duracaoDaForma, formaDaFicha, formaEhOverload, formaMontada, formaQueATecnicaLiga, modsDaFadigaEmPorcento, porqueAFormaAcaba, subidaDeParte, usosDaForma, type FichaNaCena } from '../../lib/batalha/transformacao'
 import type { EfeitoDaForma } from '../../lib/batalha/mecanica/pecas'
 import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import {
@@ -47,8 +47,10 @@ import {
   motivoDoCustoPorTurno,
   motivoDoPedidoDoCusto,
   pararAMantida,
+  parteQuePaga,
   textoDasCondicoesQueSairam,
   textoDoCustoPorTurno,
+  type CustoPorTurno,
 } from '../../lib/batalha/custoPorTurno'
 import { ajustesDoCusto, custoEmSp, podeAgir, portaoDoPedido, type ContextoDoGolpe } from '../../lib/batalha/golpe'
 import { gastarOsRequisitos, notaDaLinha } from './gastosDosRequisitos'
@@ -516,17 +518,25 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       texto = `${dono} mantém ${nome} (paga ${textoDoCustoPorTurno(custo, sistema)})`
     } else {
       // Sem recurso (resposta da Ryoko): desce uma Parte. O cartão vem primeiro na reversão, como no Ativar da forma.
+      // Transformações (M2, D5): com "desce e cobra", desce até a Parte que paga e cobra o custo dela na mesma vez
+      // (`parteQuePaga`); sem a opção, `parteQuePaga` é a descida de antes (uma Parte, sem cobrar).
       // Num objeto: a atribuição dentro do callback não estreita a variável de fora.
-      const descida: { anterior: CartaoDaFicha | null } = { anterior: null }
+      const descida: { anterior: CartaoDaFicha | null; custo: CustoPorTurno | null } = { anterior: null, custo: null }
       const fichaMudou = trocarFicha(mesa, personagemId, (atual, sistemaDaMesa) => {
-        const feita = descerUmaParte(atual, sistemaDaMesa, cartao.id, quem, Date.now())
-        descida.anterior = feita?.anterior ?? null
+        const feita = parteQuePaga(atual, sistemaDaMesa, cartao, quem, Date.now())
+        descida.anterior = feita?.parte ?? null
+        descida.custo = feita?.custo ?? null
         return feita?.personagem ?? null
       })
       if (fichaMudou === null || fichaMudou === 'recusada') return false
-      partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: semOLembrete })
+      const custoDeBaixo = descida.custo
+      const doCustoDeBaixo = custoDeBaixo === null ? null : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoCusto(atual, sistemaDaMesa, custoDeBaixo), quem)
+      const pago = custoDeBaixo !== null && doCustoDeBaixo !== null && doCustoDeBaixo !== 'recusada' ? { custo: custoDeBaixo, linha: reversaoDaFicha(personagemId, doCustoDeBaixo) } : null
+      const combate: CombateDoPersonagem = pago !== null && custoEmSp(pago.custo) && semOLembrete.gastouSp !== true ? { ...semOLembrete, gastouSp: true } : semOLembrete
+      partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: combate })
       partes.push(...reversaoDaFicha(personagemId, [...fichaMudou.filter((parte) => parte.parte === 'cartao'), ...fichaMudou.filter((parte) => parte.parte !== 'cartao')]))
-      novos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: semOLembrete } }
+      if (pago !== null) partes.push(...pago.linha)
+      novos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: combate } }
       // A imagem da forma na carta: passa para a Parte anterior (se a de agora mostrava imagem) ou sai.
       const formaAntes = turnos.formas?.[personagemId] ?? null
       if (formaAntes !== null && formaAntes.cartaoId === cartao.id) {
@@ -537,9 +547,16 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
         else formas[personagemId] = { cartaoId: voltou.id, imagem: formaAntes.imagem === null ? null : voltou.imagem }
         novos = { ...novos, formas }
       }
+      // M2 (D5): o SP que a Parte de baixo paga sobe o acumulador "a cada N SP gastos", como no Aplicar.
+      if (pago !== null) {
+        const rastreado = rastrear(novos, [], pago.linha)
+        partes.push(...rastreado.partes)
+        novos = rastreado.turnos
+      }
       const destino = descida.anterior
       const recurso = recursoDoCusto(sistema, custo.recurso)?.nome ?? custo.recurso.toUpperCase()
-      texto = `${dono} sem ${recurso} para manter ${nome}: ${destino === null ? 'sai da forma' : `volta para ${nomeNaBatalha(personagem, destino, 'a Parte anterior')}`}`
+      const pagou = pago === null ? '' : ` (paga ${textoDoCustoPorTurno(pago.custo, sistema)})`
+      texto = `${dono} sem ${recurso} para manter ${nome}: ${destino === null ? 'sai da forma' : `volta para ${nomeNaBatalha(personagem, destino, 'a Parte anterior')}${pagou}`}`
     }
     const atual = cenaDe(sceneKey) ?? cena
     gravarCena(sceneKey, comMudanca(atual, novos, { tipo: 'transformacao', texto, autor, tokenIds: [carta.tokenId], personagemIds: [personagemId], reversao: { tipo: 'composta', partes } }))
