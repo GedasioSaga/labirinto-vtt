@@ -1104,10 +1104,18 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   const algumRelogio = contra !== null || pendentes.some((item) => item.desde !== null) || (espelho?.vez != null && !espelho.vez.npc && espelho.vez.desde !== null)
   const agora = useAgora(algumRelogio)
 
+  // A MESA ESPERA O ESPELHO (pendência 22 das transformações, 06/12/2026): o espelho chega até `ESPELHO_A_CADA_MS`
+  // (mesa.ts) depois do pedido. Nesse meio a mesa ainda mostrava a vez que já tinha passado, com os botões acesos: o
+  // Passar a vez seguinte saía com a chave velha ("A vez já mudou") e o "Lançar" era o da carta de antes. Depois de um
+  // passar ou de um golpe aceitos (os dois sempre mudam a batalha), a mesa fica ocupada até chegar o espelho seguinte.
+  const [esperaOEspelho, setEsperaOEspelho] = useState<EspelhoDaBatalha | null>(null)
+
   const pedir = async (chave: string, pedido: PedidoDaMesa, feito: string | null): Promise<RespostaDaMesa> => {
+    const espelhoDoPedido = espelho
     setOcupado(chave)
     try {
       const resposta = await enviar(pedido)
+      if (resposta.ok && (pedido.acao === 'passar' || pedido.acao === 'agir')) setEsperaOEspelho(espelhoDoPedido)
       // Item 16: a recusa só pelo alcance não vai ao status: a escolha abre a pergunta "usar mesmo assim?" com o porquê.
       const status = resposta.ok ? (feito === null ? null : { texto: feito, erro: false }) : resposta.foraDoAlcance === true ? null : { texto: resposta.motivo ?? 'Não deu.', erro: true }
       setStatus(status)
@@ -1274,7 +1282,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
 
   const { sceneKey } = espelho
   const vez = espelho.vez
-  const ocupadoAgora = ocupado !== null
+  const ocupadoAgora = ocupado !== null || esperaOEspelho === espelho
   const soOnePiece = espelho.sistema === 'op'
   // Item 16: o mouse no mapa do app vira a forma da mira da mesa (ausente no Dragon Ball, que não tem alcance).
   const ladoNoMapa = espelho.ladoNoMapa ?? null

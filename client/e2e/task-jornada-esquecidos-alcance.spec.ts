@@ -86,7 +86,7 @@ function mapa(): MapData {
 function disco(): Record<string, string> {
   const atributos = { forca: 40, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }
   const habilidades = [cartao('cart_tiro', TIRO, TECNICA_DO_TIRO), cartao('cart_tiro_livre', TIRO_LIVRE, TECNICA_DO_TIRO_LIVRE), cartao('cart_rosa', ROSA, TECNICA_DA_ROSA)]
-  const npc = (id: string, nome: string, abas?: object) => ({ id, tipo: 'npc', nome, atributos: { ...atributos, agilidade: 5 }, recursos: { hp: 2000, sp: 50 }, maximos: { hp: 2000, sp: 50 }, ...(abas === undefined ? {} : { abas }) })
+  const npc = (id: string, nome: string, abas?: object, agilidade = 5) => ({ id, tipo: 'npc', nome, atributos: { ...atributos, agilidade }, recursos: { hp: 2000, sp: 50 }, maximos: { hp: 2000, sp: 50 }, ...(abas === undefined ? {} : { abas }) })
   const aventura = {
     version: 1,
     id: 'adv_alcance',
@@ -98,7 +98,9 @@ function disco(): Record<string, string> {
       { id: 'p-ana', tipo: 'jogador', nome: ANA, atributos: { ...atributos, agilidade: 60 }, recursos: { hp: 800, sp: 200 }, maximos: { hp: 800, sp: 200 }, abas: { habilidades } },
       npc('p-lobo', 'Lobo'),
       // O Corvo também tem a Rosa: a Mesa da batalha do mestre oferece as 8 setas dela (29/11/2026).
-      npc('p-corvo', 'Corvo', { habilidades: [cartao('cart_rosa_corvo', ROSA, TECNICA_DA_ROSA)] }),
+      // Agilidade 6 (pendência 22 das transformações, 06/12/2026): com 5 e 5 o d20 do desempate sorteava Lobo ou Corvo
+      // depois da Ana, e o "Pôr selo" lá embaixo só passava com o Lobo fora da vez (a carta da vez não leva as marcas).
+      npc('p-corvo', 'Corvo', { habilidades: [cartao('cart_rosa_corvo', ROSA, TECNICA_DA_ROSA)] }, 6),
     ],
   }
   return {
