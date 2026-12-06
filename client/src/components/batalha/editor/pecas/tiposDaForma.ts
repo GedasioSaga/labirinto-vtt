@@ -1,6 +1,8 @@
 import type { MecanicaV1 } from '../../../../lib/batalha/mecanica/modelo'
 import type { RequisitosGuardados } from '../../../../lib/personagem'
 import { trocarUso } from '../../../../lib/batalha/mecanica/modelos'
+import { frasesDosRequisitos } from '../../../../lib/batalha/requisitos/frases'
+import { lerRequisitos } from '../../../../lib/batalha/requisitos/ler'
 import { NOME_CURTO_MAX, type LigaSozinha, type PecaTransformacao } from '../../../../lib/batalha/mecanica/pecas'
 import { fraseDaPeca, type FichaDaPrevia } from '../../../../lib/batalha/mecanica/resumo'
 import { mecanicaNaCategoria } from '../acaoNaTela'
@@ -184,5 +186,17 @@ export function fraseDaForma(peca: PecaTransformacao, mecanica: MecanicaV1, arre
   const tranca = tecnicas.filter((cartao) => !pedeAForma(cartao, esta) && trancaAForma(cartao, esta)).map((cartao) => cartao.nome.trim())
   if (libera.length > 0) frases.push(`Libera ${listaComE(libera)} (só enquanto durar).`)
   if (tranca.length > 0) frases.push(`Enquanto dura, fica sem ${listaComE(tranca)}.`)
+  // Rodada 2 (pendência 26): o "Para ligar" do cartão (a Concentração da Carregada, a vida abaixo de N%, o nível anterior).
+  const paraLigar = fraseDoParaLigar(arredores.requisitosDoCartao)
+  if (paraLigar !== null) frases.push(paraLigar)
   return frases
+}
+
+/** "Para ligar: concentração 2 ou mais, gasta 2." — a seção "Para ligar" dos requisitos numa frase só; `null` = nada pedido. */
+function fraseDoParaLigar(requisitos: RequisitosGuardados | undefined): string | null {
+  if (requisitos === undefined) return null
+  const { bloco } = lerRequisitos(requisitos)
+  if (bloco === null) return null
+  const linhas = frasesDosRequisitos(bloco, true, true).flatMap((secao) => (secao.titulo === 'Para ligar' || secao.titulo === 'Forma' ? secao.linhas : []))
+  return linhas.length === 0 ? null : `Para ligar: ${linhas.join('; ')}.`
 }

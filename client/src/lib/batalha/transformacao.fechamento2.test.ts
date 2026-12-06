@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { ficha } from './fichasDaFatiaB.testkit'
 import { formaMontada } from '../laboratorio/personas.testkit'
 import { SISTEMA_DO_TESTE } from '../treino/fichasDeTreino.testkit'
-import { formasNoMenu } from './transformacao'
+import { formasNoMenu, nomeDaFormaLigada } from './transformacao'
+import type { CartaoDaFicha } from '../personagem'
 
 const ATRIBUTOS = { forca: 30, agilidade: 40, percepcao: 20, resistencia: 20, intuicao: 20, espirito: 20, carisma: 20, determinacao: 20 }
 const CONCENTRACAO_2 = { v: 1, usar: { todos: [{ id: 'rcarga', tipo: 'concentracao', n: 2, gasta: true }] } }
@@ -25,5 +26,17 @@ describe('Fechamento da rodada 2 (pendência 29): o "Para ligar" no menu da form
     const comCarga = (carga: number) => formasNoMenu(kael, SISTEMA_DO_TESTE, null, undefined, { quemUsa: { tokenId: 'tok_kael', nome: 'Kael', carga } })[0]?.motivoDaFicha ?? null
     const semRetrato = formasNoMenu(kael, SISTEMA_DO_TESTE, null)[0]?.motivoDaFicha ?? null
     expect([/concentra/i.test(comCarga(0) ?? ''), /concentra/i.test(comCarga(1) ?? ''), comCarga(2), semRetrato]).toEqual([true, true, null, null])
+  })
+})
+
+describe('Fechamento da rodada 2 (pendência 24): a etiqueta da forma ligada fora da batalha na carta da ordem', () => {
+  it('ligada pela ficha (fora de turnos.formas), a carta diz o nome; desligada ou oculta, nada', () => {
+    const kael = kaelComACarregada()
+    const forma = kael.abas.transformacoes[0]
+    if (forma === undefined) throw new Error('sem a forma')
+    const ligada = { ...kael, cartoesAtivos: [forma.id] }
+    const escondida: CartaoDaFicha = { ...forma, oculta: true }
+    const oculta = { ...ligada, abas: { ...ligada.abas, transformacoes: [escondida] } }
+    expect([nomeDaFormaLigada(undefined, ligada), nomeDaFormaLigada(undefined, kael), nomeDaFormaLigada(undefined, oculta)]).toEqual(['Modo Sábio', null, null])
   })
 })

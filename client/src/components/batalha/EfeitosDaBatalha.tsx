@@ -379,8 +379,9 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     }
     const onde = motor.posicao(consultar, efeito.tokenId)
     if (onde === null) return
-    // F3: a forma desfeita e o selo que acabou: o texto curto sobre a ficha.
-    if (efeito.tipo === 'forma') return tocarAviso(motor, onde, `${efeito.forma} desfeito`, 'forma', reduzido)
+    // F3: a forma desfeita e o selo que acabou: o texto curto sobre a ficha. Rodada 2 (pendência 24, o letreiro): "acabou" para
+    // as duas, que não tem gênero ("EXAUSTÃO DESFEITO" saía no masculino para forma de nome feminino).
+    if (efeito.tipo === 'forma') return tocarAviso(motor, onde, `${efeito.forma} acabou`, 'forma', reduzido)
     if (efeito.tipo === 'selo') return tocarAviso(motor, onde, `${efeito.nome} acabou`, 'selo', reduzido)
     if (efeito.tipo === 'reacao') tocarNoQuadro('dado')
     if (efeito.tipo === 'reacao') return tocarDado(motor, onde, efeito.d20, efeito.modificador, efeito.total, reduzido)
@@ -781,7 +782,7 @@ async function tocarTransformacao(motor: Palco, quem: string, imagem: string | n
   el.remove()
 }
 
-/** O texto curto sobre a ficha ("PUNHO NEGRO DESFEITO", "ATORDOADO ACABOU"): sobe de leve, segura e some subindo. */
+/** O texto curto sobre a ficha ("PUNHO NEGRO ACABOU", "ATORDOADO ACABOU"): sobe de leve, segura e some subindo. */
 async function tocarAviso(motor: Palco, onde: { x: number; y: number; raio: number }, conteudo: string, tipo: 'forma' | 'selo', reduzido: boolean) {
   const el = motor.criar('bt-ef-aviso')
   el.dataset.tipo = tipo

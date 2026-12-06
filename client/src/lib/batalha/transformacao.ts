@@ -761,12 +761,12 @@ export function formasQueDesligamNoFim(personagemIds: Iterable<string>, personag
 
 /** O nome da forma ativada pelo menu, enquanto o cartão segue ligado (a carta mostra "PUNHO NEGRO"). */
 export function nomeDaFormaLigada(forma: FormaNaBatalha | undefined, personagem: Personagem | undefined): string | null {
-  if (forma === undefined || personagem === undefined || !personagem.cartoesAtivos.includes(forma.cartaoId)) return null
-  for (const cartoes of Object.values(personagem.abas)) {
-    const cartao = cartoes.find((candidato) => candidato.id === forma.cartaoId)
-    if (cartao !== undefined) return cartao.nome
-  }
-  return null
+  if (personagem === undefined) return null
+  const cartoes = Object.values(personagem.abas).flat()
+  if (forma !== undefined && personagem.cartoesAtivos.includes(forma.cartaoId)) return cartoes.find((candidato) => candidato.id === forma.cartaoId)?.nome ?? null
+  // Rodada 2 (pendência 24): a forma ligada pela ficha antes da batalha não entra em `turnos.formas`; a carta mostra a montada
+  // (a peça Transformação diz que o cartão é forma) que está ligada na ficha; a oculta não sai (a carta vai ao jogador).
+  return cartoes.find((cartao) => personagem.cartoesAtivos.includes(cartao.id) && cartao.oculta !== true && formaMontada(cartao) !== null)?.nome ?? null
 }
 
 // ─── L10b (FRM): a área da forma, o Escudo da forma e o "acaba quando" ────────
