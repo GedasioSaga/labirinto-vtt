@@ -55,6 +55,9 @@ test('a técnica e a forma leem no mesmo esqueleto, e a forma montada mostra o q
   const xForma = await xDoNome(forma)
   expect(Math.abs(xTecnica - xForma), `o texto começa em ${xTecnica} na técnica e em ${xForma} na forma`).toBeLessThan(1)
   await expect(forma.locator('.lb-cartao__imagem')).toHaveCount(0)
+  // O tipo embaixo do nome separa a técnica da forma na lista misturada.
+  await expect(tecnica.locator('.lb-cartao__tipo')).toHaveText('Habilidade')
+  await expect(forma.locator('.lb-cartao__tipo')).toHaveText('Transformação')
   await tecnica.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${PROVAS}/T1-01-tecnica-e-forma-mesmo-esqueleto-1280.png` })
   await pedra.getByRole('button', { name: 'Fechar', exact: true }).click()

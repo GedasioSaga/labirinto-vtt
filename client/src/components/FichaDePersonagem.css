@@ -976,6 +976,17 @@
   overflow-wrap: anywhere;
 }
 
+/* D9: o nome e, embaixo, o tipo (Habilidade, Transformação, Transformação, Overload), nos dois cartões. */
+.lb-cartao__titulo {
+  min-width: 0;
+}
+
+.lb-cartao__tipo {
+  margin: 2px 0 0;
+  font-size: var(--lb-font-size-xs);
+  color: var(--lb-color-parchment-faint);
+}
+
 .lb-cartao__paragrafo {
   margin: 6px 0 0;
   font-size: var(--lb-font-size-md);

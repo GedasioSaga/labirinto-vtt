@@ -9,7 +9,7 @@ import { abaDoSistema, type AbaDoSistema, type CampoDoCartao, type SistemaDeRpg 
 import type { Ajuste } from '../lib/ajusteDaFicha'
 import { EXTRAS_DA_EVOLUCAO, nomeDaNovaOpcao, sugestaoDeEvolucao, temExtrasDaEvolucao } from '../lib/batalha/escolhaEEvolucao'
 import { CAMPO_DO_ATRIBUTO_DO_ATAQUE, CAMPO_DO_DANO } from '../lib/batalha/formula'
-import { ABA_DAS_ARMAS, ABA_DAS_BALAS, ABA_DAS_TECNICAS, CAMPO_DA_ACAO, CAMPO_DA_CAPACIDADE, CAMPO_DA_CATEGORIA, CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, CAMPO_DO_TEMPO } from '../lib/batalha/leituraDaFicha'
+import { ABA_DAS_ARMAS, ABA_DAS_BALAS, ABA_DAS_TECNICAS, ehOverload, CAMPO_DA_ACAO, CAMPO_DA_CAPACIDADE, CAMPO_DA_CATEGORIA, CAMPO_DO_CUSTO, CAMPO_DO_EFEITO, CAMPO_DO_TEMPO } from '../lib/batalha/leituraDaFicha'
 import { cartaoMontado, pecasDoCartao } from '../lib/batalha/mecanica/leitura'
 import { perdeuARegraAoSerTrazida } from '../lib/batalha/mecanicasAMao'
 import { CampoDeDano } from './CampoDeDano'
@@ -504,6 +504,8 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
         : aba
   const comMecanica = aba.id === ABA_DAS_TECNICAS || ehArma || (ehDaAbaDasFormas && !formaDecididaPeloMestre(cartao))
   const tecnica = aba.id === ABA_DAS_TECNICAS
+  // D9: o tipo embaixo do nome nos dois cartões (protótipo): na lista Habilidades a técnica e a forma vêm misturadas.
+  const tipoDoCartao = tecnica || ehDaAbaDasFormas ? `${aba.item}${ehDaAbaDasFormas && ehOverload(cartao) ? ', Overload' : ''}` : null
   // ARMAS-FONTE-UNICA §6: a arma ligada ao livro diz de onde vem (só na janela do mestre, que dá o contexto).
   const fonteDe = useContext(FonteDaArmaContexto)
   const fonte = ehArma && fonteDe !== null ? fonteDe(cartao.itemId) : null
@@ -514,7 +516,14 @@ function CartaoLido({ cartao, aba, sistema, personagem, ativo, onLigar, onRevela
         {aba.imagem === true && <ImagemDoCartao imagem={cartao.imagem} className="lb-cartao__imagem" />}
         <div className="lb-cartao__texto">
           <div className="lb-cartao__topo">
-            <h4 className="lb-cartao__nome">{cartao.nome}</h4>
+            {tipoDoCartao === null ? (
+              <h4 className="lb-cartao__nome">{cartao.nome}</h4>
+            ) : (
+              <div className="lb-cartao__titulo">
+                <h4 className="lb-cartao__nome">{cartao.nome}</h4>
+                <p className="lb-cartao__tipo">{tipoDoCartao}</p>
+              </div>
+            )}
             {ehArma && cartao.armaPadrao === true && <span className="lb-ficha__chip lb-ficha__chip--padrao">Padrão</span>}
             {categoria !== null && <span className="lb-ficha__chip lb-ficha__chip--categoria">{categoria}</span>}
             {atributos.length > 0 && <span className="lb-ficha__chip lb-ficha__chip--atributos">{atributos.join(' · ')}</span>}
