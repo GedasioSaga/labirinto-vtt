@@ -95,6 +95,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 | Etapa | O que faz | Estado |
 |---|---|---|
 | M1 dividir, nome do selo, CD da Marca | 3 peças (ou opções) que faltaram; montar e provar as 3 cartas que esperavam por elas | feito (06/12, `57b3739c9`): (a) `somaInteira` no Alvo vários que divide, (b) o selo do efeito aceita o nome inteiro de uma condição do catálogo acima do teto, (c) `cd` na Marca da passiva; versão 15, 3 linhas no `coberturaDoRobo.ts`, frase do resumo e controle no editor; 6 testes do repo (3 de leitura, 3 de robô) vistos vermelhos com a saída guardada em `tmp/`; 3 tsc exit 0, sem saída (client, nuvem, e2e); guarda intocado. Cartas: 3 de 3 montadas e provadas pelo Salvar do editor, em `tmp/` (Balmung e Olhar artístico com motivo já na lista do dono; Campo de Contenção igual em tudo, selo incluído); a gravação no rpg.json é da etapa Gravar. Jornada só de cliques escrita e NÃO rodada (§8) |
+| Armas | as 2 regras de arma que só existiam no texto, como peças do ITEM (D3), e a conferência das 10 armas contra o item do Acervo | feito em parte (06/12, `ec8a4c2a5`): 2 campos opcionais no ataque do item, `usosPorCombate` (o host recusa o Atacar depois de N na batalha; contador em `combate.usos` da arma) e `furtivo` (×N no alvo com Surpresa, depois do ×1,5); controle liga/desliga com número no editor do item, frase no "O que acontece", 2 linhas no `coberturaDoRobo.ts` (usos: o robô deixa a arma esgotada de fora; furtivo: pula, o robô não marca Surpresa); 3 testes do repo (2 do motor, 1 do robô) vistos vermelhos com a saída guardada em `tmp/`; guarda intocado. tsc: nenhum erro nos arquivos desta etapa, mas os 3 projetos dão erro nos arquivos sem commit de outra fila (M2: família `ligada`). Itens preparados pelo Salvar do editor, NÃO gravados, em `tmp/migracao-habilidades/itens/` (Boomerang: 3 usos + Atordoado no acerto; Apunhaladora: ×3), provados no Atacar de verdade; o que a Gravar faz para não desfazer: `itens/NUVEM.md`. Conferência das outras 8: só 3 batem (§8). Jornada escrita e NÃO rodada (§8) |
 
 ## 6. Peças novas
 
@@ -216,8 +217,26 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
 
 - As diferenças da lista do dono (`tmp/migracao-habilidades/diferencas.md`, fora do git): dono = o dono da mesa decide;
   enquanto isso vale a regra de hoje.
-- Arma: "usos por combate" como peça de item e o multiplicador no golpe furtivo: fila própria, se o dono pedir (dono:
-  Claude, ao abrir).
+- Arma: "usos por combate" e o multiplicador no golpe furtivo: feitos na etapa Armas da rodada 2 (`ec8a4c2a5`). Decisões do
+  Claude: (a) os dois são campos do ATAQUE do item (valem no Atacar, no tiro da Híbrida, não no golpe dela); (b) acabaram os
+  usos = o Atacar com a arma não sai (o que o texto pede), sem a opção "ataca sem o efeito" (nenhum texto pede); o contador é
+  o `combate.usos` de sempre, pela arma, e some com a batalha; o contra-ataque com a arma também conta; (c) o furtivo vem
+  DEPOIS do ×1,5 da Surpresa (soma, não troca), como o "furtivo ×3" das técnicas; vale em cada alvo com Surpresa, a da
+  Aparência Inofensiva também.
+- Gravar os itens das 2 armas no Acervo e nas vagas (`tmp/migracao-habilidades/itens/<itemId>.json`, passos em
+  `itens/NUVEM.md`: o Acervo não vai à nuvem, a `regra` da vaga vai; gravar só a vaga é desfeito na abertura): dono = etapa
+  Gravar, com o app fechado.
+- Arma de dano 0 com "Ao acertar" (o Boomerang): o alvo não reage (golpe sem dano = sem reação), então o Atordoado pega em
+  todo acerto; o cartão de antes deixava o alvo rolar o d20. Falta a opção "o alvo reage mesmo sem dano" no ataque do item
+  (dono: Claude, a próxima fila de peças de item; a diferença está na lista do dono).
+- Armas com "Soma no ataque: Nada" no item (6 de 10, de 2 fichas): o cartão da aba Armas, sem atributo, era lido como Força
+  + dano; o item dá só o dano. Não gravo sem o dono, porque muda o que a mesa joga hoje (como o limite de 1 alvo); os itens
+  com Força estão preparados e provados em `tmp/migracao-habilidades/itens/pendente-do-dono/` (dono: o dono da mesa decide).
+- Jornada da etapa Armas (`e2e/migracao-armas-editor-do-item.spec.ts`): escrita, NÃO vista vermelha nem verde. Nesta árvore
+  o app não abre no Playwright: a página dá `ReferenceError: Cannot access 'CORES_DE_CONDICAO' before initialization`
+  (ordem de import circular; provável causa o import novo de `condicoes/fabrica` em `mecanica/modelo.ts`, de `57b3739c9`; esta
+  etapa não pôs import novo entre módulos). Rodar vermelha com o `ItemDoCatalogoDialog.tsx` de antes de `ec8a4c2a5` e depois
+  verde, quando a tela abrir (dono: Claude, a etapa de jornadas/Fechamento da rodada 2).
 - Editor (P6): o Imbuir entra pedindo "Ligar e manter" e troca a Ação; quem marca "Vale sem ligar" volta a Ação à mão
   (a jornada P4-P6 faz isso). Melhor: marcar "Vale sem ligar" desfazer a troca sozinho, e o subtítulo da peça ("enquanto
   estiver ligado") mudar junto. Não coube no Fechamento: a Ação de antes da troca não fica guardada em lugar nenhum (desfazer
