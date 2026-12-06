@@ -166,6 +166,11 @@ export interface BatalhaNoHost {
    * o host segue o ajuste de sempre. Sem `reqId`: quem responde é o pedido da ficha.
    */
   danoPelaFicha(conexao: ConexaoNaBatalha, personagemId: string, valor: number): boolean
+  /**
+   * Transformações, rodada 2 (rede-1): o personagem tem carta na ordem da batalha da cena da conexão. Nela, a forma liga
+   * e desliga só pelo menu da batalha (custo, ação, limite, a trava D12 e o controle D7), não pelo botão da ficha.
+   */
+  naOrdemDaBatalha(conexao: ConexaoNaBatalha, personagemId: string): boolean
   /** F2: as armas levadas, só de personagem dele com carta na ordem; troca quando quiser (Q8). */
   armas(conexao: ConexaoNaBatalha, msg: BatalhaArmasMessage): RespostaDaBatalha
   /** Zerar a concentração: só de personagem dele com carta na ordem, a qualquer hora (não só na vez). */
@@ -796,6 +801,11 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       // A mesma posse do `dano`: a ficha DELE de verdade, deste personagem, na ordem.
       const tokenId = [...lugar.meusTokens].find((meu) => lugar.personagemDaFicha.get(meu) === personagemId && naOrdem(cena, meu))
       return tokenId !== undefined && ponte.darDano(lugar.sceneKey, autorDe(conexao), tokenId, valor)
+    },
+
+    naOrdemDaBatalha(conexao, personagemId) {
+      const daCena = cenaDa(conexao)
+      return daCena !== null && daCena.cena.turnos.cartas.some((carta) => carta.personagemId === personagemId)
     },
 
     armas(conexao, msg) {

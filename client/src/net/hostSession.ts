@@ -7941,6 +7941,10 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       const recortes = broadcastsFeitos === broadcastsAntes ? batalhaNoHost.sync(conexoesNaBatalha(world), world.rpg) : []
       return { outbound: [...recortes, resultadoDePersonagem(clientId, msg.reqId, true)] }
     }
+    // Transformações, rodada 2 (rede-1): na ordem da batalha, a forma (o cartão que liga) só liga e desliga pelo menu da
+    // batalha; pela ficha, desligaria a forma travada (D12) ou no controle do mestre/robô (D7) e ligaria sem custo nem ação.
+    const mexeNaForma = msg.ajustes.some((ajuste) => ajuste.parte === 'cartao')
+    if (mexeNaForma && batalhaNoHost.naOrdemDaBatalha(conexaoNaBatalha(clientId, alvo.playerId, world), alvo.atual.id)) return { outbound: [resultadoDePersonagem(clientId, msg.reqId, false)] }
     const personagem = aplicarAjustes(alvo.atual, sistema, msg.ajustes, quem, now())
     if (personagem === alvo.atual) return { outbound: [resultadoDePersonagem(clientId, msg.reqId, true)] }
     // LOBBY (§5.1, §5.6): o valor novo sai da ficha de AGORA, então a base também (sem a marca da conexão). Antes do registro da batalha: a recusa não deixa linha.
