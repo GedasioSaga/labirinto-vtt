@@ -17,6 +17,7 @@
  */
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import { CARTOES_DO_KIT_MAGNETICO, fichaComOKitMagnetico } from '../../components/batalha/editor/kitMagnetico'
+import { comATecnicaNaForma } from '../../components/batalha/editor/pecas/ligacoes'
 import type { CondicaoPropria } from '../../types/map'
 import type { Caracteristica } from '../caracteristicas/tipos'
 import type { CondicaoNaHabilidade } from '../condicoes/modelo'
@@ -282,6 +283,17 @@ export const PARTES_DO_URSO: Partial<PecaTransformacao> = { aoLigar: { casas: 2,
 // muda, e a Arena não mostra dois "Kael".
 const kaelFeraBase = base('Kael Fera', { espirito: 50 }, 500)
 export const kaelFera: PersonaDoLaboratorio = { ficha: { ...kaelFeraBase, abas: { ...kaelFeraBase.abas, transformacoes: [formaMontada('Urso', kaelFeraBase, PARTES_DO_URSO)] } }, estilo: 'invocador de armaduras (vira Urso)' }
+
+// Transformações (M2, docs/design/transformacoes/PLANO.md): o Kael Dragão da jornada da forma em níveis pelo editor. Grupo
+// Dragão: Fogo 1 e Fogo 2 (Ligar e manter, ação livre); o Sopro pede "Numa forma Fogo 1"; a Patada não pede nada. Outro nome
+// e fora das PERSONAS, como o Kael Fera: o estresse e o balanço não mudam.
+const kaelDragaoBase = base('Kael Dragão', { espirito: 50 }, 500)
+const FOGO_1 = formaMontada('Fogo 1', kaelDragaoBase, { grupo: 'Dragão' })
+const FOGO_2 = formaMontada('Fogo 2', kaelDragaoBase, { grupo: 'Dragão' })
+const SOPRO = comATecnicaNaForma(tecnica('Sopro', kaelDragaoBase, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 40) })), { id: FOGO_1.id, nome: FOGO_1.nome }, true)
+const PATADA = tecnica('Patada', kaelDragaoBase, (golpe) => ({ ...golpe, custos: [], dano: comDano(golpe, 20) }))
+const kaelDragaoComAsTecnicas = comAs(kaelDragaoBase, [SOPRO, PATADA])
+export const kaelDragao: PersonaDoLaboratorio = { ficha: { ...kaelDragaoComAsTecnicas, abas: { ...kaelDragaoComAsTecnicas.abas, transformacoes: [FOGO_1, FOGO_2] } }, estilo: 'forma em níveis (Fogo 1 e Fogo 2)' }
 
 // L10 ("Ficou da L10" (b)): a Lyra da jornada do editor (PCU), com 35 de vida e o Pacto Variável de respostas de graça; o
 // mestre põe o preço em HP no editor, por cliques. Outro nome e fora das PERSONAS, como o Kael Fera.
@@ -570,4 +582,4 @@ export const ferra: PersonaDoLaboratorio = { ficha: comOKitMagnetico(ferraBase, 
 const lastroBase = base('Lastro', { forca: 30, resistencia: 30 }, 600)
 export const lastro: PersonaDoLaboratorio = { ficha: comOKitMagnetico(lastroBase, 1), estilo: 'kit magnético (a Âncora com Carga 1)' }
 
-export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha, clerigaDaLuz.ficha, ferra.ficha, lastro.ficha]
+export const FICHAS_DO_LABORATORIO: readonly Personagem[] = [...PERSONAS.map((uma) => uma.ficha), presa.ficha, vagn.ficha, ragnar.ficha, recruta.ficha, kaelDePedra.ficha, bastiaoProvocador.ficha, yumeEncantadora.ficha, morvathErguedor.ficha, yumeSubstituta.ficha, copiaIlusoria.ficha, geomanteDoVortice.ficha, bastiaoDoResgate.ficha, geomanteDaMuralha.ficha, bastiaoSentinela.ficha, rosaDoRicochete.ficha, lyraDaRuna.ficha, rosaGuiada.ficha, kaelFera.ficha, kaelDragao.ficha, lyraDoPacto.ficha, bastiaoVigia.ficha, sombraDaPunhalada.ficha, clerigaDaLuz.ficha, ferra.ficha, lastro.ficha]
