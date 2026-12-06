@@ -4,7 +4,7 @@ import type { SELOS_COM_REGRA } from '../batalha/condicoes'
 import type { EscolhaDaSaida } from '../batalha/condicoesNaVez'
 import type { RecursoDaVariavel } from '../batalha/formula'
 import type { ComoMarca } from '../batalha/marca'
-import type { AlvoDaMecanica, ArmadilhaDaZona, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
+import type { AlvoDaMecanica, ArmadilhaDaZona, Custo, Efeito, FormaDoAlvo, JeitoDoMover, LadoDoEfeito, MoverDaMecanica, MultiplicadorExtra, SaltoDoGolpe, Teste, TipoDoGolpe, UsoDaMecanica, ZonaDaMecanica } from '../batalha/mecanica/modelo'
 import type { DeQuemDoGatilho, EfeitoDoGatilho, FamiliaDaPeca, ModDaForma, PecaComEnquanto, PecaDevolve, PecaGatilho, PecaImbuir, PecaInvocacao, PedidoDaCondicaoPosta, PecaTransformacao, PerguntaDaPeca, QuandoOGatilhoDispara, RespostaDaPeca } from '../batalha/mecanica/pecas'
 import type { MesaDaBatalha } from '../batalha/mesa'
 import type { PerguntaNaHora } from '../batalha/perguntaNaHora'
@@ -581,6 +581,34 @@ export const COBERTURA_DO_TESTE_DA_TECNICA = {
 export const COBERTURA_DO_SEM_ALVO = {
   semAlvo: MOTOR,
 } satisfies Record<keyof Pick<AlvoDaMecanica, 'semAlvo'>, Cobertura>
+
+/**
+ * P7 (migração das habilidades): o golpe corpo a corpo sem a raça (a linha `corpoACorpo` com `somaDaRaca: false`). O motor
+ * não soma o corpo a corpo da raça (`somaCorpoACorpo` pelo cartão, em lib/batalha/golpe.ts) e o golpe passa nos filtros
+ * "só corpo a corpo" (`corpoACorpoDe`, `emTodoGolpeDo` em lib/batalha/mecanicasAMao.ts); o robô o usa como os outros.
+ * Caso: lib/treino/roboDaMigracao.p7p9.test.ts (P7).
+ */
+export const COBERTURA_DO_CORPO_A_CORPO_SEM_RACA = {
+  corpoACorpoSemRaca: MOTOR,
+} satisfies Record<keyof Pick<AlvoDaMecanica, 'corpoACorpoSemRaca'>, Cobertura>
+
+/**
+ * P8 (migração das habilidades): a técnica mantida que dá carga (a linha `mantida.cargaPorVez`). Cada vez mantida soma +1 de
+ * Concentração (`manterNaVez` pelo cartão, em lib/batalha/custoPorTurno.ts, chamado no lembrete de stores/batalha/formas.ts) e
+ * usar não gasta a guardada (`gastaACarga`); o robô sempre mantém (`respostasDoLembrete`). Caso: roboDaMigracao.p7p9.test.ts (P8).
+ */
+export const COBERTURA_DA_CARGA_POR_VEZ = {
+  cargaPorVez: MOTOR,
+} satisfies Record<keyof Pick<Custo, 'cargaPorVez'>, Cobertura>
+
+/**
+ * P9 (migração das habilidades): o dreno no fim da vez do selo (a linha `drenoNoFimDaVez`). No fim da vez de quem tem o selo,
+ * o motor tira o SP dele, dá o SP a quem pôs e tira a parte do HP máximo de quem pôs (stores/batalha/vez.ts, a regra lida pelo
+ * cartão da ficha de quem pôs, R2). Ninguém decide. Caso: roboDaMigracao.p7p9.test.ts (P9).
+ */
+export const COBERTURA_DO_DRENO_DO_SELO = {
+  drenoNoFimDaVez: MOTOR,
+} satisfies Record<keyof Pick<Extract<Efeito, { tipo: 'selo' }>, 'drenoNoFimDaVez'>, Cobertura>
 
 /**
  * B10f ("Ficou da B10e" (b)): a resposta da Pergunta na hora da técnica da TABELA À MÃO (`respostasMudam`). Antes o robô a
@@ -1429,6 +1457,9 @@ export const TABELAS_DA_COBERTURA: Readonly<Record<string, Readonly<Record<strin
   perguntaDaPeca: COBERTURA_DA_PERGUNTA_DA_PECA,
   testeDaTecnica: COBERTURA_DO_TESTE_DA_TECNICA,
   semAlvo: COBERTURA_DO_SEM_ALVO,
+  corpoACorpoSemRaca: COBERTURA_DO_CORPO_A_CORPO_SEM_RACA,
+  cargaPorVez: COBERTURA_DA_CARGA_POR_VEZ,
+  drenoDoSelo: COBERTURA_DO_DRENO_DO_SELO,
   imbuirDaPeca: COBERTURA_DO_IMBUIR_DA_PECA,
   formaDaPeca: COBERTURA_DA_FORMA_DA_PECA,
   modDaForma: COBERTURA_DO_MOD_DA_FORMA,

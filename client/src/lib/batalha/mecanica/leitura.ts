@@ -460,7 +460,8 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   for (const custo of mecanica.custos) {
     if (custo.quando === 'aoUsar' && 'porcento' in custo.quanto && custo.quanto.de === 'maximo') linha.custoDoMaximo = { recurso: custo.recurso, porcento: custo.quanto.porcento }
     // A técnica mantida: o "por vez" é sempre fixo (a leitura confere).
-    if (custo.quando === 'porTurno' && 'fixo' in custo.quanto) linha.mantida = { custoPorVez: { recurso: custo.recurso, valor: custo.quanto.fixo } }
+    // P8 (migração das habilidades): a carga por vez mantida vai ao mesmo campo da tabela à mão (`manterNaVez`, `gastaACarga`).
+    if (custo.quando === 'porTurno' && 'fixo' in custo.quanto) linha.mantida = { custoPorVez: { recurso: custo.recurso, valor: custo.quanto.fixo }, ...(custo.cargaPorVez === true ? { cargaPorVez: true } : {}) }
     // O "depois" em HP fixo é o "Técnica Incompleta" da Sai Dai Rin: cobra ao lançar, sem bloquear.
     if (custo.quando === 'depois' && custo.recurso === 'hp' && 'fixo' in custo.quanto) linha.custoEmHp = custo.quanto.fixo
   }
@@ -506,7 +507,11 @@ export function linhaDasPecas(nome: string, mecanica: MecanicaV1): MecanicaAMao 
   const { exigeSelo, exigeEtiqueta } = mecanica.alvo
   if (exigeSelo !== undefined || exigeEtiqueta !== undefined) linha.soContraOSelo = { ...(exigeSelo === undefined ? {} : { nome: exigeSelo }), ...(exigeEtiqueta === undefined ? {} : { etiqueta: exigeEtiqueta }), motivo: motivoDoAlvoExigido(exigeSelo, exigeEtiqueta) }
   // Kit magnético (lacuna 5): a caixa "Golpe corpo a corpo" soma o corpo a corpo da raça, como as técnicas à mão.
-  if (mecanica.alvo.corpoACorpo === true) linha.corpoACorpo = { somaDaRaca: true }
+  // P7 (migração das habilidades): o "sem somar a raça" (o texto da técnica já escreve o bônus), como o Chute da tabela à mão.
+  if (mecanica.alvo.corpoACorpo === true) linha.corpoACorpo = { somaDaRaca: mecanica.alvo.corpoACorpoSemRaca !== true }
+  // P9 (migração das habilidades): o dreno no fim da vez do selo vai à linha (o motor o lê pelo cartão de quem pôs o selo).
+  const comDreno = mecanica.efeitos.find((efeito) => efeito.tipo === 'selo' && efeito.drenoNoFimDaVez !== undefined)
+  if (comDreno !== undefined && comDreno.tipo === 'selo' && comDreno.drenoNoFimDaVez !== undefined) linha.drenoNoFimDaVez = { ...comDreno.drenoNoFimDaVez }
   // Kit magnético (E3): o Mover (um por técnica: o primeiro vale; o Impacto com casas já virou Mover em `pecasParaOMotor`).
   const mover = mecanica.efeitos.find((efeito) => efeito.tipo === 'mover')
   if (mover !== undefined && mover.tipo === 'mover') linha.mover = moverDaLinha(mover)

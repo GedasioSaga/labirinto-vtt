@@ -5,7 +5,7 @@ import { CARGA_MAX, type CombateDoPersonagem, type CondicaoDaMantida, type Lembr
 import { normalizar } from './formula'
 import { CAMPO_DO_CUSTO, CAMPO_DO_TEMPO, lerCusto, lerTempo, recursoDoCusto, tecnicaPorId, tecnicasComForma, type LeituraDoCusto } from './leituraDaFicha'
 import { pecasDoCartao } from './mecanica/leitura'
-import { mantidaDe } from './mecanicasAMao'
+import { mantidaDe, type ChaveDaMecanica } from './mecanicasAMao'
 import { CAMPO_DO_REQUISITO, descerUmaParte, formaMontada, parteAnterior } from './transformacao'
 import type { TurnosDaCena } from './turnos'
 
@@ -122,9 +122,12 @@ export function comAMantida(combate: CombateDoPersonagem, cartaoId: string): Com
   return mantidas.includes(cartaoId) ? combate : { ...combate, mantidas: [...mantidas, cartaoId] }
 }
 
-/** F2 (revisão da fatia D): mais uma vez mantida. A técnica que dá carga por vez (Campo) soma +1 de Concentração, até 3. */
-export function manterNaVez(combate: CombateDoPersonagem, cartaoId: string): CombateDoPersonagem {
-  if (mantidaDe(cartaoId)?.cargaPorVez !== true || combate.carga >= CARGA_MAX) return combate
+/**
+ * F2 (revisão da fatia D): mais uma vez mantida. A técnica que dá carga por vez (Campo) soma +1 de Concentração, até 3.
+ * P8 (migração das habilidades): pelo cartão (a técnica montada acha a carga nas peças dela; o id acha só a tabela à mão).
+ */
+export function manterNaVez(combate: CombateDoPersonagem, cartao: ChaveDaMecanica): CombateDoPersonagem {
+  if (mantidaDe(cartao)?.cargaPorVez !== true || combate.carga >= CARGA_MAX) return combate
   const carga: CombateDoPersonagem['carga'] = combate.carga === 0 ? 1 : combate.carga === 1 ? 2 : 3
   return { ...combate, carga }
 }

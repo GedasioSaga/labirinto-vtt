@@ -18,7 +18,7 @@ import { atributoNoMotor, devolveCombinavel, levaEnquanto, nomeDoAtributoDaPeca,
 import { valoresDaFicha } from '../valoresDaFicha'
 import { fraseDoValeEm } from '../requisitos/frases'
 import { fraseDoSoSe } from '../requisitos/soSe'
-import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type ArmadilhaDaZona, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TesteNoAcerto, type TipoComRegra, type TipoDoGolpe } from './modelo'
+import { TESTE_DO_TIPO_DE_PARTIDA, type AlvoDaMecanica, type CdDoTeste, type Custo, type DrenoNoFimDaVez, type DuracaoDoSelo, type Efeito, type GolpeDaMecanica, type LadoDoEfeito, type MecanicaV1, type MoverDaMecanica, type PegaDaZonaDaMecanica, type ZonaDaMecanica, type ArmadilhaDaZona, type Numero, type NumeroDaCd, type NumeroSimples, type QuemOAlvoPega, type QuemRolaNoTeste, type TesteNoAcerto, type TipoComRegra, type TipoDoGolpe } from './modelo'
 
 /**
  * O RESUMO EM FRASES da técnica montada (construtor de mecânicas, fatia C2;
@@ -229,7 +229,9 @@ export function frasesDosOutrosCustos(mecanica: MecanicaV1, ficha?: FichaDaPrevi
   const porTurno = mecanica.custos.find((custo) => custo.quando === 'porTurno')
   // Bug do dono (30/11/2026): a mantida ligada à condição que pôs diz que para sozinha.
   const para = porTurno !== undefined && mantidaParaNaMecanica(mecanica) ? '; para sozinha quando a condição sai do alvo' : ''
-  if (porTurno !== undefined) frases.push(`Enquanto mantida, custa ${custoNaFrase(porTurno, ficha)} a cada vez (o mestre aplica ou pula)${para}.`)
+  // P8 (migração das habilidades): a mantida que dá carga.
+  const carga = porTurno?.cargaPorVez === true ? '; cada vez mantida dá +1 de Concentração (até 3), e usar não gasta a guardada' : ''
+  if (porTurno !== undefined) frases.push(`Enquanto mantida, custa ${custoNaFrase(porTurno, ficha)} a cada vez (o mestre aplica ou pula)${para}${carga}.`)
   const depois = mecanica.custos.find((custo) => custo.quando === 'depois')
   if (depois !== undefined) frases.push(`Depois de usar, perde ${custoNaFrase(depois, ficha)}.`)
   return frases
@@ -247,7 +249,8 @@ const QUEM: Readonly<Record<Exclude<QuemOAlvoPega, 'si'>, readonly [string, stri
 export function fraseDoAlvo(mecanica: MecanicaV1): string {
   const frase = comAAreaDoValor(fraseDaForma(mecanica), mecanica.alvo)
   // Kit magnético (lacuna 5): a caixa corpo a corpo.
-  const corpo = mecanica.alvo.corpoACorpo === true ? ' Golpe corpo a corpo.' : ''
+  // P7 (migração das habilidades): o corpo a corpo que não soma a raça.
+  const corpo = mecanica.alvo.corpoACorpo !== true ? '' : mecanica.alvo.corpoACorpoSemRaca === true ? ' Golpe corpo a corpo (sem somar o corpo a corpo da raça).' : ' Golpe corpo a corpo.'
   // Migração das habilidades (P3): a técnica sem alvo (a mira abre sem ninguém).
   if (mecanica.alvo.semAlvo === true) return `Sem alvo: sai sem ninguém marcado.${corpo}`
   // Fase 6: o alcance (o alvo escolhido ou o centro da área longe). Fase B do alcance: o anel diz "de N a M".
@@ -674,6 +677,14 @@ function noLado(lado: LadoDoEfeito | undefined): string {
 }
 
 /** Bloco 6: uma frase por efeito. */
+/** P9 (migração das habilidades): o dreno no fim da vez de quem tem o selo; vazio sem ele. */
+function fraseDoDreno(dreno: DrenoNoFimDaVez | undefined): string {
+  if (dreno === undefined) return ''
+  const doDono = [dreno.donoSp > 0 ? `ganha ${dreno.donoSp} de SP` : '', dreno.donoHpPorcento > 0 ? `perde ${dreno.donoHpPorcento}% do HP máximo` : ''].filter((parte) => parte !== '')
+  const noAlvo = dreno.alvoSp > 0 ? `quem tem o selo perde ${dreno.alvoSp} de SP` : ''
+  return ` No fim de cada vez de quem tem o selo: ${[noAlvo, doDono.length === 0 ? '' : `quem pôs ${doDono.join(' e ')}`].filter((parte) => parte !== '').join('; ')}.`
+}
+
 export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const ajuda = mecanica.alvo.quem === 'aliados' || mecanica.alvo.quem === 'si'
   switch (efeito.tipo) {
@@ -685,7 +696,7 @@ export function fraseDoEfeito(efeito: Efeito, mecanica: MecanicaV1, ficha?: Fich
       const { nome, oracoes } = fraseDoSeloDoEfeito(efeito, ficha)
       const comeco = noAtacante ? `Ao reagir, marca quem atacou: ${nome}` : emQuemUsa ? `Quem usa ganha ${nome}` : ajuda ? `Dá ${nome}` : `${quandoOSeloPega(mecanica)}: ${nome}`
       const duracao = emQuemUsa ? (typeof efeito.duracao === 'number' ? `por ${efeito.duracao} ${efeito.duracao === 1 ? 'vez' : 'vezes'} dele` : duracaoDoSelo(efeito.duracao, true)) : duracaoDoSelo(efeito.duracao, ajuda && !noAtacante)
-      return `${comeco} ${duracao}${entreParenteses(oracoes)}${noLado(efeito.lado)}.`
+      return `${comeco} ${duracao}${entreParenteses(oracoes)}${noLado(efeito.lado)}.${fraseDoDreno(efeito.drenoNoFimDaVez)}`
     }
     case 'cura': {
       // Fase 7 (itens): a parte do máximo do alvo ("Cura 50% do HP máximo"); 100% enche.

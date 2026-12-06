@@ -149,6 +149,28 @@ function PecasDaCura({ cura, comConcentracao, onChange }: { cura: CuraDaPeca; co
   )
 }
 
+/** P9 (migração das habilidades): o dreno no fim de cada vez de quem tem o selo (SP do alvo, SP e % do HP máximo de quem pôs). */
+const DRENO_DO_SELO_DE_PARTIDA: NonNullable<SeloDaPeca['drenoNoFimDaVez']> = { alvoSp: 10, donoSp: 10, donoHpPorcento: 0 }
+function DrenoDoSelo({ selo, onChange }: { selo: SeloDaPeca; onChange: (selo: SeloDaPeca) => void }) {
+  const dreno = selo.drenoNoFimDaVez
+  const trocar = (sim: boolean) => {
+    const { drenoNoFimDaVez: _antes, ...sem } = selo
+    onChange(sim ? { ...sem, drenoNoFimDaVez: DRENO_DO_SELO_DE_PARTIDA } : sem)
+  }
+  return (
+    <div className="lb-mec__linha--recuo">
+      <Marcar rotulo="Dreno no fim de cada vez de quem tem o selo" marcado={dreno !== undefined} onChange={trocar} />
+      {dreno !== undefined && (
+        <div className="lb-mec__linha lb-mec__linha--recuo">
+          <CampoInteiro rotulo="Quem tem o selo perde" valor={dreno.alvoSp} minimo={0} maximo={DANO_MAX} depois="SP" onChange={(alvoSp) => onChange({ ...selo, drenoNoFimDaVez: { ...dreno, alvoSp } })} />
+          <CampoInteiro rotulo="Quem pôs ganha" valor={dreno.donoSp} minimo={0} maximo={DANO_MAX} depois="SP" onChange={(donoSp) => onChange({ ...selo, drenoNoFimDaVez: { ...dreno, donoSp } })} />
+          <CampoInteiro rotulo="Quem pôs perde" valor={dreno.donoHpPorcento} minimo={0} maximo={100} depois="% do HP máximo" onChange={(donoHpPorcento) => onChange({ ...selo, drenoNoFimDaVez: { ...dreno, donoHpPorcento } })} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps, 'mecanica' | 'ficha' | 'onChange'>) {
   const listaId = useId()
   const { efeitos } = mecanica
@@ -212,6 +234,10 @@ export function BlocoDosEfeitos({ mecanica, ficha, onChange }: Pick<BlocosProps,
             ficha={ficha}
             onChange={(novo) => trocarEfeitos(efeitos.map((efeito, j) => (j === indice ? novo : efeito)))}
           />
+          {/* P9 (migração das habilidades): o dreno no fim da vez de quem tem o selo; só no selo do alvo e na técnica de um selo só. */}
+          {selo.em === undefined && (selos.length === 1 || selo.drenoNoFimDaVez !== undefined) && (
+            <DrenoDoSelo selo={selo} onChange={(novo) => trocarEfeitos(efeitos.map((efeito, j) => (j === indice ? novo : efeito)))} />
+          )}
           {/* L4 (EMQ, nº 9b): o selo do alvo também escolhe o lado, como a cura e o tirar condições. */}
           {pegaTodos && selo.em === undefined && (
             <div className="lb-mec__linha lb-mec__linha--recuo">

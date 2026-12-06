@@ -705,7 +705,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       const doCusto = semCusto ? [] : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoCusto(atual, sistemaDaMesa, custo), quemNaFicha(autor))
       // Bug 11: o custo recusado não aplica (o lembrete fica esperando).
       if (doCusto === 'recusada') return false
-      const mantido = manterNaVez(semOLembrete, cartao.id)
+      const mantido = manterNaVez(semOLembrete, cartao)
       const combate: CombateDoPersonagem = !semCusto && custoEmSp(custo) && mantido.gastouSp !== true ? { ...mantido, gastouSp: true } : mantido
       partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: combate }, ...reversaoDaFicha(personagemId, doCusto))
       novos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: combate } }

@@ -129,6 +129,11 @@ export interface Custo {
    * técnica mantida para. Ausente = quando parar, como a técnica gravada antes.
    */
   esperaAoUsar?: true
+  /**
+   * Migração das habilidades (P8): só no `porTurno`. Cada vez mantida dá +1 de Concentração (até 3), e usar a técnica não
+   * gasta a guardada (`MantidaAMao.cargaPorVez`, o mesmo campo da tabela à mão). Ausente = não dá carga, como antes. Versão 15.
+   */
+  cargaPorVez?: true
 }
 
 /**
@@ -189,6 +194,12 @@ export interface AlvoDaMecanica {
    * passa no filtro de golpe "corpo a corpo". Ausente = não é.
    */
   corpoACorpo?: true
+  /**
+   * Migração das habilidades (P7): só com o `corpoACorpo`. O golpe conta como corpo a corpo (os filtros "só corpo a corpo"
+   * valem), mas NÃO soma o corpo a corpo da raça (o texto da técnica já escreve o bônus). Ausente = soma, como a caixa de
+   * antes. Versão 15.
+   */
+  corpoACorpoSemRaca?: true
   /**
    * Versão 6 (kit magnético, lacuna 4): só vale em quem tem esta etiqueta (a ficha ou um item equipado).
    * Junto do `exigeSelo`, basta um dos dois (o "Polarizado ou Metálico" da Repulsão). Ausente = em qualquer um.
@@ -372,6 +383,17 @@ export interface PorTurnoDoSelo {
   paraQuemUsa?: number
 }
 
+/**
+ * Migração das habilidades (P9): o que o selo da técnica tira e dá no fim de cada vez de quem o tem (o alvo perde `alvoSp`
+ * de SP; quem pôs ganha `donoSp` de SP e perde `donoHpPorcento`% do HP máximo dele). É a linha `drenoNoFimDaVez` da tabela
+ * à mão: o motor a lê pelo cartão de quem pôs o selo. Não junta com o "tira SP por vez" de antes do selo (`porTurno`). Versão 15.
+ */
+export interface DrenoNoFimDaVez {
+  alvoSp: number
+  donoSp: number
+  donoHpPorcento: number
+}
+
 /** Versão 3 (fase B do alcance): como o selo mexe no alcance. 'soma' = +N ou -N casas; 'teto' = no máximo N casas. */
 export type MexeNoAlcance = MudancaDoAlcance['mexe']
 
@@ -428,7 +450,8 @@ export type Efeito =
    * com a regra de antes do selo (`natureza`, `porTurno`, `mods`, `regra`, `alcance`). Mais as pilhas e a força.
    */
   /** L4 (EMQ, nº 9b): `lado` = o selo do alvo só nos inimigos ou só nos aliados entre os alvos acertados (ausente = em todos). */
-  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade; lado?: LadoDoEfeito } & PedidoDaCondicaoPosta)
+  /** Migração das habilidades (P9): `drenoNoFimDaVez`, só no selo do alvo e na técnica de um selo só (`DrenoNoFimDaVez`). */
+  | ({ tipo: 'selo'; nome: string; duracao: DuracaoDoSelo; natureza?: 'buff' | 'debuff'; porTurno?: PorTurnoDoSelo; em?: Exclude<EmQuem, 'alvo'>; mods?: readonly ModDaPeca[]; regra?: RegraDoSelo; alcance?: AlcanceDoSelo; pega?: TesteDoTipo; gatilho?: GatilhoDaCondicao; ajuste?: AjusteDaCondicao; propria?: CondicaoNaHabilidade; lado?: LadoDoEfeito; drenoNoFimDaVez?: DrenoNoFimDaVez } & PedidoDaCondicaoPosta)
   /** Fase 5: recuperar SP, dar Escudo (a Barreira) e curar quem usa (`em: 'quemUsa'`, o golpe que cura quem bate). */
   /** Fase 7: `quanto` pela parte do máximo do alvo (a Poção Suprema, 50% do HP máximo); HP e SP juntos no mesmo alvo (o Elixir). */
   /** L4 (EMQ): `lado` = só nos inimigos ou só nos aliados entre os alvos (a cura no alvo; ausente = em todos). */
@@ -879,7 +902,10 @@ export function precisaDaVersao14(mecanica: Partial<Pick<MecanicaV2, 'efeitos' |
  * M4: a aura da forma (`aura`) e quem controla (`controle`, `atacaAliados`).
  * M3b: o dano do 1º golpe do invocado (`primeiroDano`).
  */
-export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo' | 'efeitos'>>): boolean {
+export function precisaDaVersao15(mecanica: Partial<Pick<MecanicaV2, 'pecas' | 'teste' | 'alvo' | 'efeitos' | 'custos'>>): boolean {
+  // Migração das habilidades (P7 a P9): o corpo a corpo sem a raça, a mantida que dá carga e o dreno no fim da vez.
+  if (mecanica.alvo?.corpoACorpoSemRaca === true || (mecanica.custos ?? []).some((custo) => custo.cargaPorVez !== undefined)) return true
+  if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'selo' && efeito.drenoNoFimDaVez !== undefined)) return true
   // Migração das habilidades (P4 a P6): o "sobe a Parte da forma", a peça Selo pelas respostas e o Imbuir sem ligar.
   if ((mecanica.efeitos ?? []).some((efeito) => efeito.tipo === 'sobeDeParte')) return true
   if ((mecanica.pecas ?? []).some((peca) => peca.tipo === 'seloPelasRespostas' || (peca.tipo === 'imbuir' && peca.sempre !== undefined))) return true
@@ -1214,7 +1240,7 @@ function quantoDoCusto(valor: unknown, onde: string): Custo['quanto'] {
 function custo(valor: unknown, indice: number): Custo {
   const onde = `custo ${indice + 1}`
   const peca = registro(valor, onde)
-  soChaves(peca, ['recurso', 'quanto', 'quando', 'paraComACondicao', 'esperaAoUsar'], onde)
+  soChaves(peca, ['recurso', 'quanto', 'quando', 'paraComACondicao', 'esperaAoUsar', 'cargaPorVez'], onde)
   const lido = quantoDoCusto(peca.quanto, onde)
   const quando = umDe(peca.quando, ['aoUsar', 'porTurno', 'depois'] as const, `${onde} (quando)`)
   // A técnica mantida cobra o mesmo número a cada vez (`MantidaAMao.custoPorVez`): só o fixo cabe nela.
@@ -1226,7 +1252,9 @@ function custo(valor: unknown, indice: number): Custo {
   const { paraComACondicao, esperaAoUsar } = peca
   // Pedido do dono (30/11/2026): "a espera começa ao usar" também só existe na técnica mantida.
   if (esperaAoUsar !== undefined && (esperaAoUsar !== true || quando !== 'porTurno')) torta(`${onde}: "a espera começa ao usar" só vale na técnica mantida`)
-  const espera: Pick<Custo, 'esperaAoUsar'> = esperaAoUsar === true ? { esperaAoUsar: true } : {}
+  // P8 (migração das habilidades): a carga por vez mantida também só existe na técnica mantida.
+  if (peca.cargaPorVez !== undefined && (peca.cargaPorVez !== true || quando !== 'porTurno')) torta(`${onde}: "cada vez mantida dá Concentração" só vale na técnica mantida`)
+  const espera: Pick<Custo, 'esperaAoUsar' | 'cargaPorVez'> = { ...(esperaAoUsar === true ? { esperaAoUsar: true } : {}), ...(peca.cargaPorVez === true ? { cargaPorVez: true } : {}) }
   if (paraComACondicao === undefined) return { recurso, quanto: lido, quando, ...espera }
   if (typeof paraComACondicao !== 'boolean' || quando !== 'porTurno') torta(`${onde}: "para quando a condição sair do alvo" só vale na técnica mantida, sim ou não`)
   return { recurso, quanto: lido, quando, paraComACondicao: paraComACondicao === true, ...espera }
@@ -1307,6 +1335,11 @@ function alvoDaVersao6(peca: Record<string, unknown>, lido: AlvoDaMecanica): Alv
     if (lido.quem === 'si') torta('"em si" não é golpe corpo a corpo')
     comSeis.corpoACorpo = true
   }
+  // P7 (migração das habilidades): o "sem somar a raça" é uma opção da caixa corpo a corpo.
+  if (peca.corpoACorpoSemRaca !== undefined) {
+    if (peca.corpoACorpoSemRaca !== true || comSeis.corpoACorpo !== true) torta('o "sem somar a raça" só vale no golpe corpo a corpo, sim ou ausente')
+    comSeis.corpoACorpoSemRaca = true
+  }
   if (peca.exigeEtiqueta !== undefined) {
     const etiqueta = etiquetaLida(peca.exigeEtiqueta)
     if (etiqueta === null) torta(`a etiqueta que o alvo precisa ter tem de 1 a ${ETIQUETA_MAX} letras`)
@@ -1325,7 +1358,7 @@ function alvoDaVersao6(peca: Record<string, unknown>, lido: AlvoDaMecanica): Alv
 
 function alvo(valor: unknown): AlvoDaMecanica {
   const peca = registro(valor, 'alvo')
-  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor', 'semAlvo'], 'alvo', 'alvo')
+  soChaves(peca, ['quem', 'forma', 'exigeSelo', 'alcance', 'alcanceMinimo', 'estado', 'corpoACorpo', 'corpoACorpoSemRaca', 'exigeEtiqueta', 'alcanceDoValor', 'areaDoValor', 'semAlvo'], 'alvo', 'alvo')
   const quem = umDe(peca.quem, ['inimigos', 'aliados', 'todos', 'si', 'escolha'] as const, 'quem o alvo pega')
   const lida = forma(peca.forma)
   // Construtor C3: a área marca os inimigos, os aliados (a cura em área) ou todos; "em si" não tem área.
@@ -1661,6 +1694,19 @@ function porTurnoDoSelo(valor: unknown, onde: string): PorTurnoDoSelo {
   return lido
 }
 
+/** P9 (migração das habilidades): os 3 números do dreno no fim da vez (pelo menos um maior que 0). */
+function drenoNoFimDaVezLido(valor: unknown, onde: string): DrenoNoFimDaVez {
+  const peca = registro(valor, `${onde} (dreno no fim da vez)`)
+  soChaves(peca, ['alvoSp', 'donoSp', 'donoHpPorcento'], `${onde} (dreno no fim da vez)`)
+  const lido: DrenoNoFimDaVez = {
+    alvoSp: inteiro(peca.alvoSp, 0, DANO_MAX, `${onde} (SP que o alvo perde)`),
+    donoSp: inteiro(peca.donoSp, 0, DANO_MAX, `${onde} (SP que quem pôs ganha)`),
+    donoHpPorcento: inteiro(peca.donoHpPorcento, 0, 100, `${onde} (% do HP máximo que quem pôs perde)`),
+  }
+  if (lido.alvoSp === 0 && lido.donoSp === 0 && lido.donoHpPorcento === 0) torta(`${onde}: o dreno no fim da vez precisa de pelo menos um número`)
+  return lido
+}
+
 /** Teto da regra do selo em % (+200 = toma o triplo). */
 const REGRA_DO_SELO_MAX = 200
 
@@ -1735,7 +1781,7 @@ function efeito(valor: unknown, indice: number): Efeito {
     case 'zona':
       return zonaLida(peca, onde)
     case 'selo': {
-      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', 'lado', ...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
+      soChaves(peca, ['tipo', 'nome', 'duracao', 'natureza', 'porTurno', 'em', 'mods', 'regra', 'alcance', 'pega', 'gatilho', 'ajuste', 'propria', 'lado', 'drenoNoFimDaVez', ...CHAVES_DO_PEDIDO_DA_CONDICAO], onde, 'selo')
       const duracao = peca.duracao === 'ateTirar' || peca.duracao === 'proximoGolpe' ? peca.duracao : inteiro(peca.duracao, 1, TURNOS_DO_SELO_MAX, `${onde} (duração)`)
       const lido: Efeito = { tipo, nome: texto(peca.nome, NOME_DO_SELO_MAX, `${onde} (nome do selo)`), duracao }
       if (peca.natureza !== undefined) lido.natureza = umDe(peca.natureza, ['buff', 'debuff'] as const, `${onde} (natureza)`)
@@ -1755,6 +1801,12 @@ function efeito(valor: unknown, indice: number): Efeito {
       if (peca.lado !== undefined) {
         if (em !== 'alvo') torta(`${onde}: o lado só vale no selo do alvo`)
         lido.lado = umDe(peca.lado, LADOS_DO_EFEITO, `${onde} (em quem)`)
+      }
+      if (peca.drenoNoFimDaVez !== undefined) {
+        // P9 (migração das habilidades): o dreno é de quem tem o selo, no fim da vez dele; um dreno só (o "tira SP por vez" de antes é outro).
+        if (em !== 'alvo') torta(`${onde}: o dreno no fim da vez só vale no selo do alvo`)
+        if (lido.porTurno?.recurso === 'sp' && lido.porTurno.sinal !== 'da') torta(`${onde}: o dreno no fim da vez não junta com o "tira SP por vez" do selo`)
+        lido.drenoNoFimDaVez = drenoNoFimDaVezLido(peca.drenoNoFimDaVez, onde)
       }
       if (peca.gatilho !== undefined) {
         const gatilho = gatilhoLido(peca.gatilho)
@@ -1879,6 +1931,8 @@ function conferirEfeitos(efeitos: readonly Efeito[], quem: QuemOAlvoPega, temDan
   const selos = efeitos.filter((item) => item.tipo === 'selo')
   if (selos.length > SELOS_NO_GOLPE_MAX) torta(`mais de ${SELOS_NO_GOLPE_MAX} selos no mesmo golpe`)
   if (selos.filter((item) => item.em === 'quemUsa').length > 1) torta('mais de um selo em quem usa')
+  // P9 (migração das habilidades): o motor drena por selo que a técnica pôs em quem sai da vez; com outro selo, drenaria de novo.
+  if (selos.some((item) => item.drenoNoFimDaVez !== undefined) && selos.length > 1) torta('o dreno no fim da vez vale na técnica de um selo só')
   // Fase 5: uma cura no alvo e uma em quem usa (o golpe que cura quem bate). Fase 7: no alvo, HP e SP juntos (o Elixir), cada recurso uma vez.
   const curas = efeitos.filter((item) => item.tipo === 'cura')
   const noAlvo = curas.filter((item) => item.em === undefined)

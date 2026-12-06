@@ -300,10 +300,14 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         const corte = recurso === 'hp' && ganhou !== 0 ? notaDosSelosNaCura(cena.turnos.selos, saindo.tokenId) : ''
         textos.push(`${selo.nome} em ${nomeDe(saindo.personagemId)}: ${ganhou === 0 ? 'já cheio' : `+${ganhou} ${recurso === 'hp' ? 'HP' : 'SP'}${corte}`}`)
       }
-      const dreno = selo.tokenId !== saindo.tokenId ? undefined : selo.drenaSp !== undefined ? { alvoSp: selo.drenaSp.quanto, donoSp: selo.drenaSp.paraQuemUsa, donoHpPorcento: 0 } : selo.cartaoId !== undefined ? mecanicaDoCartao(selo.cartaoId)?.drenoNoFimDaVez : undefined
       const cartaoDoSelo = selo.cartaoId
-      if (dreno === undefined || cartaoDoSelo === undefined) continue
+      if (selo.tokenId !== saindo.tokenId || cartaoDoSelo === undefined) continue
       const dono = personagens.find((candidato) => chavesDoDono(candidato).some((chave) => idDaChave(chave) === cartaoDoSelo))
+      // P9 (migração das habilidades, R2): o dreno da linha pelo CARTÃO da ficha de quem pôs (a técnica montada não está na
+      // tabela à mão); sem a ficha dele, pelo id, como antes.
+      const chaveDoSelo = (dono === undefined ? undefined : chavesDoDono(dono).find((chave) => idDaChave(chave) === cartaoDoSelo)) ?? cartaoDoSelo
+      const dreno = selo.drenaSp !== undefined ? { alvoSp: selo.drenaSp.quanto, donoSp: selo.drenaSp.paraQuemUsa, donoHpPorcento: 0 } : mecanicaDoCartao(chaveDoSelo)?.drenoNoFimDaVez
+      if (dreno === undefined) continue
       const tirou = mexer(saindo.personagemId, 'sp', -dreno.alvoSp)
       const partesDoDono: string[] = []
       if (dono !== undefined) {

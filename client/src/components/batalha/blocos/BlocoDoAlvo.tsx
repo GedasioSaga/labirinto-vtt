@@ -244,8 +244,13 @@ export function BlocoDoAlvo({ mecanica, ficha, onChange, naArma = false }: Pick<
   const valores = valoresDaFicha(ficha.personagem)
   const trocarAlvo = (novo: AlvoDaMecanica) => onChange({ ...mecanica, alvo: novo })
   const trocarCorpo = (sim: boolean) => {
-    const { corpoACorpo: _antes, ...sem } = alvo
+    const { corpoACorpo: _antes, corpoACorpoSemRaca: _semRaca, ...sem } = alvo
     trocarAlvo(sim ? { ...sem, corpoACorpo: true } : sem)
+  }
+  // P7 (migração das habilidades): o golpe corpo a corpo que não soma a raça (o texto da técnica já escreve o bônus).
+  const trocarSemRaca = (sim: boolean) => {
+    const { corpoACorpoSemRaca: _antes, ...sem } = alvo
+    trocarAlvo(sim ? { ...sem, corpoACorpoSemRaca: true } : sem)
   }
   // Migração das habilidades (P3): "Sem alvo" só no alvo escolhido, sem caído nem teste rolado (a leitura recusa o resto).
   const semAlvoCabe = (alvo.forma.tipo === 'um' || alvo.forma.tipo === 'varios') && alvo.estado === undefined && !testeRolado(mecanica.teste)
@@ -276,7 +281,16 @@ export function BlocoDoAlvo({ mecanica, ficha, onChange, naArma = false }: Pick<
           {!naArma && (
             <>
               <Marcar rotulo="Golpe corpo a corpo" marcado={alvo.corpoACorpo === true} onChange={trocarCorpo} />
-              {alvo.corpoACorpo === true && <p className="lb-field__hint">Soma o corpo a corpo da raça e passa nos filtros «Só corpo a corpo» (acumulador, gatilho, marca).</p>}
+              {alvo.corpoACorpo === true && (
+                <div className="lb-mec__linha--recuo">
+                  <Marcar rotulo="Sem somar o corpo a corpo da raça" marcado={alvo.corpoACorpoSemRaca === true} onChange={trocarSemRaca} />
+                  <p className="lb-field__hint">
+                    {alvo.corpoACorpoSemRaca === true
+                      ? 'Não soma o corpo a corpo da raça (o bônus já está na técnica), mas passa nos filtros «Só corpo a corpo» (acumulador, gatilho, marca).'
+                      : 'Soma o corpo a corpo da raça e passa nos filtros «Só corpo a corpo» (acumulador, gatilho, marca).'}
+                  </p>
+                </div>
+              )}
               {(semAlvoCabe || alvo.semAlvo === true) && <Marcar rotulo="Sem alvo" marcado={alvo.semAlvo === true} onChange={trocarSemAlvo} />}
               {alvo.semAlvo === true && <p className="lb-field__hint">A mira abre sem ninguém marcado e aceita lançar assim (posicionar, subir a forma).</p>}
             </>

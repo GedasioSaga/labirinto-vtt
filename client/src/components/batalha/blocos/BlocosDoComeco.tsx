@@ -103,6 +103,19 @@ export function BlocoDoCusto({ mecanica, onChange }: Pick<BlocosProps, 'mecanica
           <CampoInteiro rotulo="A cada vez" valor={porTurno.quanto.fixo} minimo={0} maximo={CUSTO_MAX} depois={porTurno.recurso.toUpperCase()} onChange={(fixo) => trocar('porTurno', { ...porTurno, quanto: { fixo } })} />
         </div>
       )}
+      {porTurno !== undefined && (
+        <div className="lb-mec__linha--recuo">
+          {/* P8 (migração das habilidades): a mantida que dá carga, como o Campo da tabela à mão. */}
+          <Marcar
+            rotulo="Cada vez mantida dá +1 de Concentração (até 3); usar não gasta a guardada"
+            marcado={porTurno.cargaPorVez === true}
+            onChange={(sim) => {
+              const { cargaPorVez: _antes, ...semCarga } = porTurno
+              trocar('porTurno', sim ? { ...semCarga, cargaPorVez: true } : semCarga)
+            }}
+          />
+        </div>
+      )}
       {porTurno !== undefined && comCondicao && (
         <div className="lb-mec__linha--recuo">
           <Marcar rotulo="Para quando a condição sair do alvo (e Parar tira a condição)" marcado={mantidaParaNaMecanica(mecanica)} onChange={(sim) => trocar('porTurno', { ...porTurno, paraComACondicao: sim })} />
