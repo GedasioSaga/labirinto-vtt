@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformações (protótipo)</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --lb-fundo: #1b1510;
+  --lb-fundo-painel: #211a13;
+  --lb-fundo-alto: #2a2119;
+  --lb-fundo-hover: #33281c;
+  --lb-campo: #15100b;
+  --lb-filete: rgba(239, 230, 212, 0.09);
+  --lb-filete-forte: rgba(239, 230, 212, 0.17);
+  --lb-creme: #efe6d4;
+  --lb-creme-dim: #bfb39e;
+  --lb-creme-tenue: #978c79;
+  --lb-latao: #e0a84b;
+  --lb-latao-claro: #f4c477;
+  --lb-latao-suave: rgba(224, 168, 75, 0.13);
+  --lb-latao-filete: rgba(224, 168, 75, 0.34);
+  --lb-latao-contraste: #1f1606;
+  --lb-dano: #ec7a68;
+  --lb-dano-suave: rgba(236, 122, 104, 0.15);
+  --lb-cura: #8cc095;
+  --lb-cura-suave: rgba(140, 192, 149, 0.15);
+  --lb-selo: #b8a0de;
+  --lb-selo-suave: rgba(184, 160, 222, 0.16);
+  --lb-agua: #86b6d6;
+  --f-display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif;
+  --f-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --f-num: Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Small', 'Segoe UI', system-ui, sans-serif;
+  --t-xs: 11.5px;
+  --t-sm: 12.5px;
+  --t-md: 14px;
+  --t-lg: 16px;
+  --t-titulo: 34px;
+  --r-p: 6px;
+  --r-m: 10px;
+  --r-g: 14px;
+  --r-total: 999px;
+  --sombra-foco: 0 0 0 2px var(--lb-fundo), 0 0 0 4px var(--lb-latao);
+  --bisel: inset 0 1px 0 rgba(255, 240, 210, 0.07);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --rapido: 120ms;
+  --rot-largura: 132px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-padding-top: 64px; }
+body { min-height: 100vh; font-family: var(--f-texto); font-size: var(--t-md); line-height: 1.5; color: var(--lb-creme); background: var(--lb-fundo); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+button:disabled { cursor: not-allowed; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, legend { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+ul, ol { list-style: none; }
+:focus-visible { outline: none; box-shadow: var(--sombra-foco); }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* faixa do protótipo (não é do app) */
+.proto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 36px; padding: 6px 24px; background: #110d09; border-bottom: 1px dashed var(--lb-filete-forte); font-size: var(--t-sm); color: var(--lb-creme-tenue); }
+.proto strong { color: var(--lb-creme-dim); font-weight: 600; }
+
+/* cabeçalho com o caminho */
+.topo { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 22px; padding: 0 24px; background: linear-gradient(180deg, #221a12, #1d1610); border-bottom: 1px solid var(--lb-filete); }
+.marca { display: flex; align-items: center; gap: 9px; font-family: var(--f-display); font-size: 19px; white-space: nowrap; }
+.marca svg { width: 22px; height: 22px; color: var(--lb-latao); }
+.caminho { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.caminho a { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 12px; color: var(--lb-creme-tenue); font-weight: 500; text-decoration: none; white-space: nowrap; border-radius: var(--r-p); transition: color var(--rapido) ease; }
+.caminho a b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--lb-filete-forte); font: 600 11px / 1 var(--f-num); }
+.caminho a[aria-current='true'] { color: var(--lb-creme); }
+.caminho a[aria-current='true'] b { border-color: var(--lb-latao); color: var(--lb-latao-claro); }
+@media (hover: hover) and (pointer: fine) { .caminho a:hover { color: var(--lb-creme); } }
+
+.pg { max-width: 1280px; margin: 0 auto; padding: 34px 24px 120px; }
+
+/* abertura */
+.abertura { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; align-items: end; padding-bottom: 26px; border-bottom: 1px solid var(--lb-filete); }
+.abertura h1 { font-family: var(--f-display); font-size: var(--t-titulo); font-weight: 400; line-height: 1.08; max-width: 22ch; text-wrap: balance; }
+.abertura p { margin-top: 10px; max-width: 68ch; font-size: 15px; color: var(--lb-creme-dim); }
+.contagem { display: grid; gap: 8px; min-width: 300px; }
+.contagem li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; font-size: var(--t-sm); color: var(--lb-creme-dim); }
+.contagem .num { font-size: 26px; line-height: 1; text-align: right; color: var(--lb-creme); }
+
+/* blocos */
+.bloco { padding-top: 40px; }
+.bloco__cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: baseline; margin-bottom: 18px; }
+.bloco__n { grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--lb-latao-filete); background: var(--lb-latao-suave); color: var(--lb-latao-claro); font: 600 14px / 1 var(--f-num); align-self: start; margin-top: 2px; }
+.bloco__tit { font-family: var(--f-display); font-size: 25px; font-weight: 400; line-height: 1.2; }
+.bloco__sub { max-width: 76ch; color: var(--lb-creme-dim); }
+
+/* primitivos */
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: var(--r-p); background: var(--lb-fundo-alto); border: 1px solid var(--lb-filete-forte); color: var(--lb-creme); font-weight: 500; white-space: nowrap; box-shadow: var(--bisel); transition: transform var(--rapido) var(--ease-out), background-color var(--rapido) ease, border-color var(--rapido) ease; }
+.bt:active:not(:disabled) { transform: scale(0.97); }
+.bt:disabled { opacity: 0.45; }
+.bt--primario { background: linear-gradient(180deg, var(--lb-latao-claro), var(--lb-latao)); border-color: rgba(0, 0, 0, 0.35); color: var(--lb-latao-contraste); font-weight: 650; }
+.bt--fantasma { background: transparent; border-color: transparent; box-shadow: none; color: var(--lb-creme-dim); }
+.bt--p { min-height: 30px; padding: 0 10px; font-size: var(--t-sm); }
+.bt .ic { width: 15px; height: 15px; }
+@media (hover: hover) and (pointer: fine) {
+  .bt:hover:not(:disabled) { border-color: var(--lb-latao-filete); background-color: var(--lb-fundo-hover); }
+  .bt--primario:hover:not(:disabled) { background: linear-gradient(180deg, #f8cf8a, #e6b05a); }
+  .bt--fantasma:hover:not(:disabled) { background: rgba(255, 236, 200, 0.06); border-color: transparent; color: var(--lb-creme); }
+}
+.entrada { min-height: 32px; padding: 4px 9px; border-radius: var(--r-p); background: var(--lb-campo); border: 1px solid var(--lb-filete-forte); color: var(--lb-creme); transition: border-color var(--rapido) ease; }
+.entrada:focus-visible { border-color: var(--lb-latao); box-shadow: 0 0 0 3px var(--lb-latao-suave); }
+.entrada--n { width: 64px; text-align: right; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.entrada--txt { width: 200px; }
+select.entrada { padding-right: 28px; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--lb-creme-tenue) 50%), linear-gradient(135deg, var(--lb-creme-tenue) 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+select.entrada option { background: var(--lb-fundo-painel); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: var(--r-m); background: var(--lb-campo); border: 1px solid var(--lb-filete); }
+.seg button { min-height: 28px; padding: 0 11px; border-radius: 7px; color: var(--lb-creme-dim); font-size: var(--t-sm); font-weight: 500; transition: background-color var(--rapido) ease, color var(--rapido) ease; }
+.seg button[aria-checked='true'] { background: var(--lb-fundo-alto); color: var(--lb-creme); box-shadow: inset 0 0 0 1px var(--lb-latao-filete), var(--bisel); }
+.seg button:disabled { opacity: 0.4; }
+@media (hover: hover) and (pointer: fine) { .seg button:hover:not([aria-checked='true']):not(:disabled) { color: var(--lb-creme); } }
+.caixa { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 30px; }
+.caixa input { width: 17px; height: 17px; margin: 0; accent-color: var(--lb-latao); flex: none; }
+.nota { font-size: var(--t-sm); color: var(--lb-creme-tenue); }
+.etiqueta { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 8px; border-radius: var(--r-total); font-size: var(--t-xs); font-weight: 500; background: rgba(255, 236, 200, 0.06); color: var(--lb-creme-dim); white-space: nowrap; }
+
+/* os três selos (a mesma lógica de cor do app: musgo = o app faz, latão = confira, tracejado = ainda não vale) */
+.selo { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px 0 7px; border-radius: var(--r-total); font-size: var(--t-xs); font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.selo .ic { width: 12px; height: 12px; stroke-width: 2; }
+.selo--existe { background: var(--lb-cura-suave); color: var(--lb-cura); border-color: rgba(140, 192, 149, 0.3); }
+.selo--escondido { background: var(--lb-latao-suave); color: var(--lb-latao-claro); border-color: var(--lb-latao-filete); }
+.selo--novo { background: transparent; color: var(--lb-selo); border: 1px dashed rgba(184, 160, 222, 0.6); }
+
+/* 1. galeria dos tipos */
+.galeria { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tipo { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; min-height: 236px; padding: 14px 16px 14px; border-radius: var(--r-g); background: var(--lb-fundo-painel); border: 1px solid var(--lb-filete); text-align: left; transition: border-color var(--rapido) ease, background-color var(--rapido) ease, transform var(--rapido) var(--ease-out); }
+.tipo:active { transform: scale(0.985); }
+.tipo[aria-pressed='true'] { border-color: var(--lb-latao); background: linear-gradient(180deg, #2a2016, var(--lb-fundo-painel) 70%); }
+.tipo[data-selo='novo'] { border-style: dashed; border-color: rgba(184, 160, 222, 0.32); }
+.tipo[data-selo='novo'][aria-pressed='true'] { border-color: var(--lb-selo); }
+.tipo__cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tipo__ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3b2f20, #241b12 70%); border: 1px solid var(--lb-latao-filete); color: var(--lb-latao-claro); box-shadow: var(--bisel); }
+.tipo__ic .ic { width: 18px; height: 18px; stroke-width: 1.5; }
+.tipo__nome { font-family: var(--f-display); font-size: 20px; font-weight: 400; line-height: 1.15; }
+.tipo__frase { font-size: 13.5px; color: var(--lb-creme-dim); line-height: 1.45; }
+.tipo__ex { font-size: var(--t-sm); color: var(--lb-creme-tenue); line-height: 1.45; }
+.tipo__ex b { color: var(--lb-creme-dim); font-weight: 600; }
+.tipo__onde { font-size: var(--t-xs); line-height: 1.4; color: var(--lb-latao-claro); padding-top: 8px; border-top: 1px dashed var(--lb-filete-forte); }
+.tipo[data-selo='novo'] .tipo__onde { color: var(--lb-selo); }
+.tipo[data-selo='existe'] .tipo__onde { color: var(--lb-cura); }
+@media (hover: hover) and (pointer: fine) {
+  .tipo:hover { border-color: var(--lb-latao-filete); }
+  .tipo[data-selo='novo']:hover { border-color: rgba(184, 160, 222, 0.6); }
+}
+
+/* 2. editor */
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+.editor__form { display: grid; gap: 14px; min-width: 0; }
+.ed-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px; border-radius: var(--r-g); background: var(--lb-fundo-painel); border: 1px solid var(--lb-filete); }
+.ed-nome label { font-size: var(--t-sm); color: var(--lb-creme-dim); }
+.ed-nome .entrada { width: 260px; font-family: var(--f-display); font-size: 18px; }
+.parte { padding: 16px 18px 14px; border-radius: var(--r-g); background: var(--lb-fundo-painel); border: 1px solid var(--lb-filete); }
+.parte__tit { display: flex; align-items: center; gap: 10px; float: left; width: 100%; margin-bottom: 10px; font-family: var(--f-display); font-size: 20px; font-weight: 400; }
+.parte__tit small { font-family: var(--f-texto); font-size: var(--t-sm); color: var(--lb-creme-tenue); }
+.parte__n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--lb-fundo-alto); border: 1px solid var(--lb-filete-forte); font: 600 12px / 1 var(--f-num); color: var(--lb-creme-dim); }
+.parte > .lin:first-of-type { clear: both; }
+.lin { display: grid; grid-template-columns: var(--rot-largura) minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 0; border-top: 1px solid var(--lb-filete); }
+.lin__rot { padding-top: 6px; font-size: var(--t-sm); font-weight: 500; color: var(--lb-creme-dim); }
+.lin__ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.lin__ctl .nota { flex-basis: 100%; }
+.lin__ctl .nota--junto { flex-basis: auto; }
+.origem { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; padding: 0 7px; border-radius: 4px; font-size: var(--t-xs); white-space: nowrap; }
+.origem::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.origem--fora { color: var(--lb-latao-claro); background: var(--lb-latao-suave); }
+.origem--nova { color: var(--lb-selo); border: 1px dashed rgba(184, 160, 222, 0.55); }
+.origem--info { color: var(--lb-creme-tenue); background: rgba(255, 236, 200, 0.05); }
+.lin[data-origem='nova'] { background: linear-gradient(90deg, rgba(184, 160, 222, 0.05), transparent 60%); }
+.mods { display: grid; gap: 6px; flex-basis: 100%; }
+.mod { display: flex; align-items: center; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 11px; border-radius: var(--r-total); border: 1px solid var(--lb-filete-forte); color: var(--lb-creme-dim); font-size: var(--t-sm); transition: background-color var(--rapido) ease, border-color var(--rapido) ease, color var(--rapido) ease; }
+.chip[aria-pressed='true'] { background: var(--lb-latao-suave); border-color: var(--lb-latao-filete); color: var(--lb-creme); }
+.chip--grupo { cursor: default; }
+.chip--grupo[data-esta] { border-color: var(--lb-latao); color: var(--lb-latao-claro); }
+.chip--grupo + .seta { color: var(--lb-creme-tenue); font-size: var(--t-xs); }
+
+.resumo { position: sticky; top: 66px; display: grid; gap: 14px; }
+.papel-resumo { padding: 16px 18px 18px; border-radius: var(--r-g); background: var(--lb-fundo-painel); border: 1px solid var(--lb-filete); }
+.papel-resumo__cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.papel-resumo__tit { font-family: var(--f-display); font-size: 19px; font-weight: 400; }
+.papel-resumo__nome { font-size: var(--t-sm); color: var(--lb-creme-tenue); margin-bottom: 10px; }
+.frases { display: grid; gap: 10px; }
+.frases h4 { font-size: var(--t-xs); font-weight: 600; color: var(--lb-creme-tenue); margin-bottom: 3px; }
+.frases ul { display: grid; gap: 3px; }
+.frases li { position: relative; padding-left: 13px; font-size: 13.5px; line-height: 1.5; color: var(--lb-creme); }
+.frases li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--lb-creme-tenue); }
+.frases li[data-origem='fora']::before { background: var(--lb-latao); }
+.frases li[data-origem='nova'] { color: var(--lb-selo); }
+.frases li[data-origem='nova']::before { background: transparent; border: 1px dashed var(--lb-selo); width: 6px; height: 6px; }
+.legenda-origem { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--r-m); border: 1px dashed var(--lb-filete-forte); font-size: var(--t-sm); color: var(--lb-creme-dim); }
+.legenda-origem li { display: flex; align-items: center; gap: 8px; }
+.etq-app { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--r-total); font: 500 var(--t-xs) / 1.6 var(--f-num); letter-spacing: 0.02em; background: var(--lb-cura-suave); color: var(--lb-cura); }
+.etq-app[data-tom='fora'] { background: var(--lb-latao-suave); color: var(--lb-latao-claro); }
+.etq-app[data-tom='nova'] { background: transparent; color: var(--lb-selo); box-shadow: inset 0 0 0 1px rgba(184, 160, 222, 0.55); }
+
+/* 3. o cartão (o lb-cartao do app, nas cores do protótipo) */
+.vitrine-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
+.vitrine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: var(--r-g); background: #17110c; border: 1px solid var(--lb-filete); }
+.vitrine__col-tit { font-size: var(--t-xs); font-weight: 600; color: var(--lb-creme-tenue); margin-bottom: 6px; }
+.cartao { padding: 12px 16px 14px; border: 1px solid var(--lb-filete-forte); border-radius: var(--r-m); background: #1e1812; }
+.cartao[data-ativo] { border-color: var(--lb-latao); }
+.cartao__corpo { display: flex; gap: 12px; }
+.cartao__imagem { flex: none; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--lb-filete-forte); border-radius: var(--r-p); background: var(--lb-fundo-alto); }
+.cartao__imagem--iniciais { font: 600 18px / 1 var(--f-num); color: var(--lb-creme-tenue); letter-spacing: 0.04em; }
+.cartao__imagem svg { width: 100%; height: 100%; }
+.cartao__texto { flex: 1; min-width: 0; }
+.cartao__topo { display: flex; align-items: flex-start; gap: 10px; }
+.cartao__nome { font-size: var(--t-md); font-weight: 600; color: var(--lb-creme); overflow-wrap: anywhere; }
+.cartao__tipo { font-size: var(--t-xs); color: var(--lb-creme-tenue); padding-top: 2px; }
+.cartao__acao { margin-left: auto; min-height: 28px; padding: 0 10px; border: 1px solid var(--lb-filete-forte); border-radius: var(--r-p); background: var(--lb-fundo-alto); color: var(--lb-creme-dim); font: 600 var(--t-sm) / 1 var(--f-num); transition: transform var(--rapido) var(--ease-out); }
+.cartao__acao:active { transform: scale(0.97); }
+.cartao__acao[aria-pressed='true'] { border-color: var(--lb-latao); background: var(--lb-latao-suave); color: var(--lb-latao-claro); }
+.cartao__par { margin-top: 6px; font-size: var(--t-md); line-height: 1.5; color: var(--lb-creme-dim); }
+.cartao__mods { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.cartao__mod { padding: 1px 6px; border-radius: 4px; font: 600 var(--t-sm) / 1.5 var(--f-num); background: var(--lb-cura-suave); color: var(--lb-cura); }
+.cartao__mod[data-sinal='menos'] { background: var(--lb-dano-suave); color: var(--lb-dano); }
+.cartao__linhas { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 3px; margin-top: 8px; font-size: var(--t-md); }
+.cartao__linhas[data-fixo] { grid-template-columns: var(--rot-largura) minmax(0, 1fr); }
+.cartao__linhas dt { font-weight: 500; color: var(--lb-creme-tenue); }
+.cartao__linhas dd { color: var(--lb-creme); overflow-wrap: anywhere; }
+.mec { margin-top: 10px; display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--lb-filete-forte); border-radius: var(--r-m); background: #18120d; }
+.mec__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mec__tit { font: 500 var(--t-xs) / 1.6 var(--f-num); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lb-creme-tenue); }
+.mec ul { display: grid; gap: 2px; font-size: var(--t-md); line-height: 1.5; color: var(--lb-creme); max-width: 65ch; }
+.muda { margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.muda li { padding: 10px 12px; border-radius: var(--r-m); border: 1px solid var(--lb-filete); font-size: var(--t-sm); color: var(--lb-creme-dim); }
+.muda b { display: block; color: var(--lb-creme); font-weight: 600; margin-bottom: 2px; }
+.vitrine[data-quando='antes'] .so-depois, .vitrine[data-quando='depois'] .so-antes { display: none; }
+
+/* 4. batalha */
+.batalha { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+.mapa { position: relative; display: grid; place-items: center; min-height: 340px; border-radius: var(--r-g); border: 1px solid var(--lb-filete); overflow: hidden;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28) 1px, transparent 1px) 0 0 / 48px 48px,
+    radial-gradient(ellipse at 50% 45%, #4a3d2c, #2b2219 75%); }
+.mapa__rodape { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.ficha { position: relative; width: 96px; height: 96px; }
+.ficha__disco { position: relative; z-index: 2; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 3px solid #d9cdb4; background: #2a2119; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); transition: border-color 200ms ease; }
+.ficha__disco svg { display: block; width: 100%; height: 100%; }
+.ficha__arte { transition: opacity 220ms ease; }
+.ficha__arte--forma { position: absolute; inset: 0; opacity: 0; }
+.ficha[data-imagem] .ficha__arte--forma { opacity: 1; }
+.ficha__anel { position: absolute; z-index: 3; inset: -7px; border-radius: 50%; border: 2px solid var(--lb-latao-claro); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 14px rgba(244, 196, 119, 0.45); opacity: 0; transform: scale(0.9); transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-out); pointer-events: none; }
+.ficha[data-ligada] .ficha__anel { opacity: 1; transform: scale(1); }
+.ficha[data-fadiga] .ficha__disco { border-color: var(--lb-dano); }
+.ficha__aura { position: absolute; z-index: 1; inset: -34px; border-radius: 50%; opacity: 0; transform: scale(0.85); transition: opacity 220ms var(--ease-out), transform 260ms var(--ease-out); pointer-events: none; }
+.ficha[data-aura] .ficha__aura { opacity: 1; transform: scale(1); }
+.ficha__aura::before, .ficha__aura::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+.ficha__aura::before { background: radial-gradient(circle, var(--a1) 0 34%, transparent 66%); filter: blur(6px); animation: pulsa 2.4s ease-in-out infinite alternate; }
+.ficha__aura::after { inset: 10px; background: conic-gradient(from 0deg, transparent 0 8%, var(--a2) 12%, transparent 20% 34%, var(--a1) 40%, transparent 48% 60%, var(--a2) 66%, transparent 74% 86%, var(--a1) 92%, transparent 98%); -webkit-mask: radial-gradient(circle, transparent 50%, #000 54%, #000 68%, transparent 72%); mask: radial-gradient(circle, transparent 50%, #000 54%, #000 68%, transparent 72%); animation: gira 7s linear infinite; }
+@keyframes gira { to { transform: rotate(1turn); } }
+@keyframes pulsa { from { opacity: 0.55; transform: scale(0.96); } to { opacity: 0.95; transform: scale(1.04); } }
+.ficha__selo { position: absolute; z-index: 4; left: 50%; bottom: -30px; transform: translateX(-50%); white-space: nowrap; background: #2a2016; border: 1px solid var(--lb-latao-filete); }
+.ficha[data-fadiga] .ficha__selo { border-color: rgba(236, 122, 104, 0.45); background: #2a1814; }
+.painel-b { display: grid; align-content: start; gap: 14px; padding: 16px 18px; border-radius: var(--r-g); background: var(--lb-fundo-painel); border: 1px solid var(--lb-filete); min-width: 0; }
+.painel-b__cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.painel-b__tit { font-family: var(--f-display); font-size: 20px; font-weight: 400; }
+.estado { min-height: 46px; padding: 10px 12px; border-radius: var(--r-m); background: var(--lb-campo); border: 1px solid var(--lb-filete); font-size: 13.5px; color: var(--lb-creme); }
+.estado b { color: var(--lb-latao-claro); font-weight: 600; }
+.recursos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font-size: var(--t-sm); color: var(--lb-creme-dim); }
+.barra { position: relative; width: 160px; height: 8px; border-radius: 4px; background: var(--lb-campo); border: 1px solid var(--lb-filete-forte); overflow: hidden; }
+.barra i { position: absolute; inset: 0; transform-origin: left; background: var(--lb-agua); transition: transform 240ms var(--ease-out); }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--lb-latao-filete); transition: background-color 150ms ease; }
+.pips i[data-cheio] { background: var(--lb-latao); }
+.tira { display: flex; flex-wrap: wrap; gap: 4px; }
+.vez { display: grid; place-items: center; align-content: center; gap: 1px; width: 52px; height: 52px; border-radius: var(--r-p); border: 1px solid var(--lb-filete); background: var(--lb-campo); color: var(--lb-creme-tenue); transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease; }
+.vez b { font: 600 15px / 1 var(--f-num); color: var(--lb-creme-dim); }
+.vez small { font-size: 10.5px; line-height: 1.1; }
+.vez[data-fase='forma'] { background: var(--lb-latao-suave); border-color: var(--lb-latao-filete); color: var(--lb-latao-claro); }
+.vez[data-fase='forma'] b { color: var(--lb-latao-claro); }
+.vez[data-fase='fadiga'] { background: var(--lb-dano-suave); border-color: rgba(236, 122, 104, 0.35); color: var(--lb-dano); }
+.vez[data-fase='fadiga'] b { color: var(--lb-dano); }
+.vez[data-quando='passou'] { opacity: 0.45; }
+.vez[data-quando='futuro'] { border-style: dashed; background: transparent; }
+.vez[data-quando='agora'] { box-shadow: 0 0 0 2px var(--lb-fundo-painel), 0 0 0 4px var(--lb-creme); }
+.tira-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--t-xs); color: var(--lb-creme-tenue); }
+.tira-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.tira-leg i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--lb-filete-forte); }
+.tira-leg i[data-fase='forma'] { background: var(--lb-latao-suave); border-color: var(--lb-latao-filete); }
+.tira-leg i[data-fase='fadiga'] { background: var(--lb-dano-suave); border-color: rgba(236, 122, 104, 0.35); }
+.tira-leg i[data-fase='futuro'] { border-style: dashed; }
+.controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.motivo { font-size: var(--t-sm); color: var(--lb-dano); }
+
+.rodape { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--lb-filete); font-size: var(--t-sm); color: var(--lb-creme-tenue); }
+
+@media (max-width: 1100px) {
+  .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .editor { grid-template-columns: minmax(0, 1fr); }
+  .resumo { position: static; }
+  .muda { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .batalha { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .abertura { grid-template-columns: minmax(0, 1fr); }
+  .galeria, .vitrine, .muda { grid-template-columns: minmax(0, 1fr); }
+  .lin { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  :root { --rot-largura: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ficha__aura::before, .ficha__aura::after { animation: none; }
+  .ficha__anel, .ficha__aura { transform: none; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-raio" viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></symbol>
+  <symbol id="i-chave" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8" rx="4"/><circle cx="16" cy="12" r="2.4"/></symbol>
+  <symbol id="i-gatilho" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-troca" viewBox="0 0 24 24"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></symbol>
+  <symbol id="i-niveis" viewBox="0 0 24 24"><path d="M4 20h4v-5H4zM10 20h4v-9h-4zM16 20h4V5h-4z"/></symbol>
+  <symbol id="i-carga" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-despertar" viewBox="0 0 24 24"><path d="M12 3c1.5 3.5 5 5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .3 1.6 1.2 2.5 2.2 2.5C11 8.5 11 6 12 3z"/></symbol>
+  <symbol id="i-furia" viewBox="0 0 24 24"><path d="M4 7l4 2M20 7l-4 2M7 15c1.5-1.4 3.2-2 5-2s3.5.6 5 2M8.5 11.5h.01M15.5 11.5h.01"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-seguir" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M14 5l7 7-7 7"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></symbol>
+</svg>
+
+<div class="proto"><strong>Protótipo para decidir.</strong> Nada aqui grava no app: os botões mostram como ficaria. Os selos dizem o que o código de hoje já faz.</div>
+
+<header class="topo">
+  <div class="marca"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><use href="#i-despertar"/></svg>Transformações</div>
+  <nav class="caminho" aria-label="Partes do protótipo">
+    <a href="#tipos" aria-current="true"><b>1</b>Tipo</a>
+    <a href="#editor"><b>2</b>Editor</a>
+    <a href="#cartao"><b>3</b>Cartão na lista</a>
+    <a href="#batalha"><b>4</b>Na batalha</a>
+  </nav>
+</header>
+
+<main class="pg">
+  <div class="abertura">
+    <div>
+      <h1>A Overload é só um dos jeitos de se transformar</h1>
+      <p>O app já liga forma por gatilho, cobra por turno, troca forma dentro do grupo e sobe de nível. O problema é que metade disso mora em outro cartão (uma Passiva, os Requisitos) e a aba Transformações não mostra. Escolha um tipo, mexa no editor e veja o cartão e a batalha mudarem junto.</p>
+    </div>
+    <ul class="contagem" aria-label="Quantos tipos de cada selo">
+      <li><span class="num" id="n-existe">3</span><span><span class="selo selo--existe"><svg class="ic"><use href="#i-check"/></svg>já existe</span> e aparece na forma</span></li>
+      <li><span class="num" id="n-escondido">4</span><span><span class="selo selo--escondido"><svg class="ic"><use href="#i-olho"/></svg>existe mas escondido</span> em outro cartão</span></li>
+      <li><span class="num" id="n-novo">1</span><span><span class="selo selo--novo"><svg class="ic"><use href="#i-mais"/></svg>novo (proposta)</span> precisa de código</span></li>
+    </ul>
+  </div>
+
+  <!-- 1. tipos -->
+  <section class="bloco" id="tipos" aria-labelledby="t-tipos">
+    <div class="bloco__cab">
+      <span class="bloco__n">1</span>
+      <h2 class="bloco__tit" id="t-tipos">Que tipo de transformação?</h2>
+      <p class="bloco__sub">Clique num tipo para montar uma forma de exemplo no editor. Você pode mexer em tudo depois: o tipo é só o ponto de partida.</p>
+    </div>
+    <div class="galeria" id="galeria"></div>
+  </section>
+
+  <!-- 2. editor -->
+  <section class="bloco" id="editor" aria-labelledby="t-editor">
+    <div class="bloco__cab">
+      <span class="bloco__n">2</span>
+      <h2 class="bloco__tit" id="t-editor" tabindex="-1">Editor da transformação</h2>
+      <p class="bloco__sub">Quatro partes, na ordem em que a forma acontece na mesa. A frase do lado é o que o app vai fazer sozinho; a cor do ponto diz onde aquilo mora hoje.</p>
+    </div>
+    <div class="editor">
+      <div class="editor__form">
+        <div class="ed-nome">
+          <label for="f-nome">Nome da forma</label>
+          <input id="f-nome" class="entrada" maxlength="40" autocomplete="off">
+          <span class="etiqueta" id="f-tipo-etq"></span>
+        </div>
+
+        <fieldset class="parte" aria-labelledby="pt-liga">
+          <legend class="parte__tit" id="pt-liga"><span class="parte__n">1</span>Como liga</legend>
+          <div class="lin">
+            <span class="lin__rot" id="r-jeito">Jeito</span>
+            <div class="lin__ctl">
+              <div class="seg" role="radiogroup" aria-labelledby="r-jeito" data-campo="jeito">
+                <button type="button" role="radio" data-v="quando">Quando eu quiser</button>
+                <button type="button" role="radio" data-v="overload">Overload</button>
+                <button type="button" role="radio" data-v="gatilho">Sozinha, por gatilho</button>
+              </div>
+              <p class="nota" id="n-jeito"></p>
+            </div>
+          </div>
+          <div class="lin" id="l-acao">
+            <span class="lin__rot" id="r-acao">Ligar gasta</span>
+            <div class="lin__ctl">
+              <div class="seg" role="radiogroup" aria-labelledby="r-acao" data-campo="acao">
+                <button type="button" role="radio" data-v="livre">Livre</button>
+                <button type="button" role="radio" data-v="bonus">Bônus</button>
+                <button type="button" role="radio" data-v="simples">Simples</button>
+                <button type="button" role="radio" data-v="completa">Completa</button>
+                <button type="button" role="radio" data-v="movimento">Movimento</button>
+              </div>
+              <p class="nota" id="n-acao"></p>
+            </div>
+          </div>
+          <div class="lin" id="l-gatilho" data-origem="fora">
+            <span class="lin__rot">Gatilho</span>
+            <div class="lin__ctl">
+              <select class="entrada" id="f-gatilho" aria-label="Quando liga sozinha">
+                <option value="vida">Vida abaixo de</option>
+                <option value="atingido">Ao ser atingido (antes do dano)</option>
+                <option value="recebe">Ao receber dano</option>
+                <option value="aliadoCai">Quando um aliado cai</option>
+                <option value="inicio">No começo da batalha</option>
+              </select>
+              <span id="g-n"><input class="entrada entrada--n" id="f-gatilhoN" type="number" min="1" max="99" aria-label="Porcentagem da vida"> %</span>
+              <div class="seg" role="radiogroup" aria-label="Quantas vezes o gatilho liga" data-campo="gatilhoVezes">
+                <button type="button" role="radio" data-v="sempre">toda vez</button>
+                <button type="button" role="radio" data-v="batalha">1 por batalha</button>
+              </div>
+              <label class="caixa"><input type="checkbox" id="f-pergunta">Pergunta antes de ligar</label>
+              <span class="origem origem--fora" title="Hoje: uma Passiva separada, peça Gatilho, efeito «Liga uma forma»">hoje mora numa Passiva</span>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Custo ao ligar</span>
+            <div class="lin__ctl">
+              <input class="entrada entrada--n" id="f-custoLigar" type="number" min="0" max="999" aria-label="Custo ao ligar">
+              <select class="entrada" id="f-custoLigarR" aria-label="Recurso do custo ao ligar"><option>SP</option><option>HP</option></select>
+              <span class="nota nota--junto">0 = não custa</span>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Custo por turno</span>
+            <div class="lin__ctl">
+              <input class="entrada entrada--n" id="f-custoTurno" type="number" min="0" max="999" aria-label="Custo por turno">
+              <select class="entrada" id="f-custoTurnoR" aria-label="Recurso do custo por turno"><option>SP</option><option>HP</option></select>
+              <span class="nota nota--junto">a cada vez do dono; sem o recurso, desliga</span>
+            </div>
+          </div>
+          <div class="lin" id="l-usos">
+            <span class="lin__rot">Limite</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-usosLiga">Pode ligar só</label>
+              <input class="entrada entrada--n" id="f-usos" type="number" min="1" max="20" aria-label="Vezes por batalha">
+              <span class="nota nota--junto" id="n-usos">vezes por batalha</span>
+            </div>
+          </div>
+          <div class="lin" data-origem="fora">
+            <span class="lin__rot">Para ligar, precisa</span>
+            <div class="lin__ctl">
+              <select class="entrada" id="f-requisito" aria-label="O que precisa para ligar">
+                <option value="nenhum">Nada</option>
+                <option value="anterior">Estar na forma anterior do grupo</option>
+                <option value="concentracao">Concentração guardada</option>
+                <option value="vida">Vida abaixo de</option>
+              </select>
+              <span id="req-n"><input class="entrada entrada--n" id="f-reqN" type="number" min="1" max="99" aria-label="Quanto"> <span id="req-suf"></span></span>
+              <span class="origem origem--fora" title="Hoje: Requisitos da forma, bloco «Para ligar»">hoje mora nos Requisitos</span>
+              <p class="nota" id="n-req"></p>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Ao ligar</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-aoLigar">Efeito em volta</label>
+              <span id="aoLigar-campos"><input class="entrada entrada--n" id="f-aoLigarDano" type="number" min="1" max="999" aria-label="Dano ao ligar"> de dano em
+                <select class="entrada" id="f-aoLigarQuem" aria-label="Quem a área pega ao ligar"><option value="inimigos">inimigos</option><option value="aliados">aliados</option><option value="todos">todos</option></select>
+                a até <input class="entrada entrada--n" id="f-aoLigarCasas" type="number" min="1" max="10" aria-label="Casas ao ligar"> casas</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="parte" aria-labelledby="pt-dura">
+          <legend class="parte__tit" id="pt-dura"><span class="parte__n">2</span>Enquanto dura</legend>
+          <div class="lin">
+            <span class="lin__rot">Atributos</span>
+            <div class="lin__ctl">
+              <div class="mods" id="mods"></div>
+              <button type="button" class="bt bt--p" id="add-mod"><svg class="ic"><use href="#i-mais"/></svg>Atributo</button>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Ações a mais</span>
+            <div class="lin__ctl">
+              <input class="entrada entrada--n" id="f-acoes" type="number" min="0" max="3" aria-label="Ações a mais em cada vez">
+              <span class="nota nota--junto" id="n-acoes"></span>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Dano recebido</span>
+            <div class="lin__ctl">
+              <input class="entrada entrada--n" id="f-dano" type="number" min="-90" max="200" aria-label="Dano recebido em porcentagem"> %
+              <span class="nota nota--junto">negativo = leva menos</span>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Deslocamento</span>
+            <div class="lin__ctl">
+              <input class="entrada entrada--n" id="f-desloc" type="number" min="-6" max="6" aria-label="Deslocamento em casas"> casas (negativo = anda menos)
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Escudo</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-escudoLiga">Escudo da forma</label>
+              <input class="entrada entrada--n" id="f-escudo" type="number" min="1" max="9999" aria-label="Quanto de Escudo">
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Técnicas da forma</span>
+            <div class="lin__ctl">
+              <div class="chips" id="tecnicas" role="group" aria-label="Técnicas que só dá para usar na forma"></div>
+              <p class="nota">Cada uma ganha «Numa forma» nos Requisitos: só dá para usar enquanto durar.</p>
+            </div>
+          </div>
+          <div class="lin" id="l-naoErra">
+            <span class="lin__rot">Acerto</span>
+            <div class="lin__ctl"><label class="caixa"><input type="checkbox" id="f-naoErra">Os golpes enquanto durar também não erram</label></div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Marca</span>
+            <div class="lin__ctl"><label class="caixa"><input type="checkbox" id="f-marca">Cada ataque deixa uma marca no alvo</label></div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Aparência</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-imagem">Troca a imagem do token e do retrato</label>
+              <span class="origem origem--info" title="Hoje: a caixa aparece na hora de Ativar, na batalha, e o app lembra a escolha">já existe, escolhida ao Ativar</span>
+            </div>
+          </div>
+          <div class="lin" data-origem="nova">
+            <span class="lin__rot">Aura</span>
+            <div class="lin__ctl">
+              <select class="entrada" id="f-aura" aria-label="Aura enquanto a forma durar"></select>
+              <span class="origem origem--nova" title="Hoje a aura é posta à mão no token, sem ligação com a forma">proposta</span>
+            </div>
+          </div>
+          <div class="lin" data-origem="nova">
+            <span class="lin__rot" id="r-controle">Quem controla</span>
+            <div class="lin__ctl">
+              <div class="seg" role="radiogroup" aria-labelledby="r-controle" data-campo="controle">
+                <button type="button" role="radio" data-v="voce">Quem tem a ficha</button>
+                <button type="button" role="radio" data-v="mestre">O mestre</button>
+                <button type="button" role="radio" data-v="robo">O robô</button>
+              </div>
+              <span class="origem origem--nova">proposta</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="parte" aria-labelledby="pt-acaba">
+          <legend class="parte__tit" id="pt-acaba"><span class="parte__n">3</span>Como acaba</legend>
+          <div class="lin">
+            <span class="lin__rot" id="r-dura">Dura</span>
+            <div class="lin__ctl">
+              <div class="seg" role="radiogroup" aria-labelledby="r-dura" data-campo="duraModo">
+                <button type="button" role="radio" data-v="turnos">alguns turnos</button>
+                <button type="button" role="radio" data-v="sempre">até desligar</button>
+              </div>
+              <span id="dura-n"><input class="entrada entrada--n" id="f-dura" type="number" min="1" max="20" aria-label="Quantos turnos"> turnos do dono depois de ligar</span>
+            </div>
+          </div>
+          <div class="lin" id="l-trava" data-origem="nova">
+            <span class="lin__rot">Desligar</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-trava">Não deixa desligar antes do fim da batalha</label>
+              <span class="origem origem--nova" title="Hoje toda forma desliga com o Desfazer (ação livre)">proposta</span>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Acaba antes se</span>
+            <div class="lin__ctl">
+              <label class="caixa" id="c-acabaEscudo"><input type="checkbox" data-acaba="escudo">o Escudo da forma zerar</label>
+              <label class="caixa"><input type="checkbox" data-acaba="dano">tomar dano</label>
+              <label class="caixa"><input type="checkbox" data-acaba="cura">receber cura</label>
+              <label class="caixa"><input type="checkbox" data-acaba="agir">agir</label>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Grupo</span>
+            <div class="lin__ctl">
+              <input class="entrada entrada--txt" id="f-grupo" maxlength="24" placeholder="Zoan" aria-label="Grupo da forma">
+              <span class="nota nota--junto">formas do mesmo grupo trocam uma pela outra</span>
+              <div class="chips" id="grupo-formas" aria-label="Formas deste grupo na ficha"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="parte" aria-labelledby="pt-depois">
+          <legend class="parte__tit" id="pt-depois"><span class="parte__n">4</span>Depois</legend>
+          <div class="lin">
+            <span class="lin__rot">Fadiga</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-fadiga">Quando acaba, vem</label>
+              <span id="fadiga-campos"><input class="entrada entrada--txt" id="f-fadigaNome" maxlength="24" aria-label="Nome da condição" style="width:120px"> por
+                <input class="entrada entrada--n" id="f-fadigaTurnos" type="number" min="1" max="10" aria-label="Turnos da Fadiga"> turnos</span>
+              <div class="mods" id="fmods"></div>
+              <button type="button" class="bt bt--p" id="add-fmod"><svg class="ic"><use href="#i-mais"/></svg>Tira atributo</button>
+            </div>
+          </div>
+          <div class="lin">
+            <span class="lin__rot">Ao acabar</span>
+            <div class="lin__ctl">
+              <label class="caixa"><input type="checkbox" id="f-aoAcabar">Efeito em volta</label>
+              <span id="aoAcabar-campos"><input class="entrada entrada--n" id="f-aoAcabarDano" type="number" min="1" max="999" aria-label="Dano ao acabar"> de dano em
+                <select class="entrada" id="f-aoAcabarQuem" aria-label="Quem a área pega ao acabar"><option value="inimigos">inimigos</option><option value="aliados">aliados</option><option value="todos">todos</option></select>
+                a até <input class="entrada entrada--n" id="f-aoAcabarCasas" type="number" min="1" max="10" aria-label="Casas ao acabar"> casas</span>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="resumo" aria-labelledby="t-resumo">
+        <div class="papel-resumo">
+          <div class="papel-resumo__cab">
+            <h3 class="papel-resumo__tit" id="t-resumo">O que o app vai fazer</h3>
+            <span class="etq-app" id="etq-resumo"></span>
+          </div>
+          <p class="papel-resumo__nome" id="resumo-nome"></p>
+          <div class="frases" id="frases" aria-live="polite"></div>
+        </div>
+        <ul class="legenda-origem" aria-label="Onde cada parte mora hoje">
+          <li><span class="origem" style="color:var(--lb-creme-tenue)">na peça</span>já está no editor da forma</li>
+          <li><span class="origem origem--fora">outro cartão</span>funciona, mas mora em outro lugar</li>
+          <li><span class="origem origem--nova">proposta</span>ainda não existe no app</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. cartão -->
+  <section class="bloco" id="cartao" aria-labelledby="t-cartao">
+    <div class="bloco__cab">
+      <span class="bloco__n">3</span>
+      <h2 class="bloco__tit" id="t-cartao">O cartão na lista Habilidades</h2>
+      <p class="bloco__sub">A técnica e a forma lado a lado, como na ficha. Hoje cada uma segue a regra da aba de onde veio; a proposta é um esqueleto só para as duas.</p>
+    </div>
+    <div class="vitrine-cab">
+      <div class="seg" role="radiogroup" aria-label="Antes ou depois" data-campo="quando">
+        <button type="button" role="radio" data-v="antes">Antes (hoje)</button>
+        <button type="button" role="radio" data-v="depois">Depois (proposta)</button>
+      </div>
+      <label class="caixa so-depois-ctl"><input type="checkbox" id="f-temImagem">A forma tem imagem</label>
+    </div>
+    <div class="vitrine" id="vitrine" data-quando="depois">
+      <div><p class="vitrine__col-tit">Técnica</p><div id="cartao-tecnica"></div></div>
+      <div><p class="vitrine__col-tit">Transformação (a forma do editor)</p><div id="cartao-forma"></div></div>
+    </div>
+    <ul class="muda">
+      <li><b>Rótulos do mesmo tamanho</b>A coluna da esquerda tem largura fixa nos dois cartões; «Ataques extras:» não empurra mais o texto.</li>
+      <li><b>Quadro MECÂNICA nos dois</b>A forma também diz em frases o que o app faz, com o mesmo selo da técnica.</li>
+      <li><b>Imagem só quando existe</b>Sem imagem, nada de quadrado com a inicial: o texto usa a largura toda. Com imagem, aparece nos dois.</li>
+      <li><b>Um botão por cartão</b>Ativar na forma e Testar na técnica, no mesmo lugar, do mesmo tamanho.</li>
+    </ul>
+  </section>
+
+  <!-- 4. batalha -->
+  <section class="bloco" id="batalha" aria-labelledby="t-batalha">
+    <div class="bloco__cab">
+      <span class="bloco__n">4</span>
+      <h2 class="bloco__tit" id="t-batalha">Prévia na batalha</h2>
+      <p class="bloco__sub">A mesma forma do editor, num token de teste. Ligue e avance as vezes do dono para ver quando acaba e quando vem a Fadiga.</p>
+    </div>
+    <div class="batalha">
+      <div class="mapa" aria-label="Token de teste no mapa">
+        <div class="ficha" id="ficha">
+          <div class="ficha__aura" id="ficha-aura" aria-hidden="true"></div>
+          <div class="ficha__disco">
+            <svg class="ficha__arte" viewBox="0 0 96 96" aria-hidden="true">
+              <rect width="96" height="96" fill="#3a2e22"/>
+              <circle cx="48" cy="38" r="15" fill="#c9b89a"/>
+              <path d="M18 96c3-22 15-32 30-32s27 10 30 32z" fill="#8a7458"/>
+              <path d="M33 34c2-10 9-14 15-14s13 4 15 14c-5-4-10-5-15-5s-10 1-15 5z" fill="#4a3a29"/>
+            </svg>
+            <svg class="ficha__arte ficha__arte--forma" viewBox="0 0 96 96" aria-hidden="true">
+              <defs><radialGradient id="g-forma" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#5a3f1c"/><stop offset="1" stop-color="#1f1609"/></radialGradient></defs>
+              <rect width="96" height="96" fill="url(#g-forma)"/>
+              <circle cx="48" cy="38" r="15" fill="#e8c88f"/>
+              <path d="M18 96c3-22 15-32 30-32s27 10 30 32z" fill="#b98a3e"/>
+              <path d="M30 36c1-13 9-20 18-20s17 7 18 20l-6-6-4 5-4-7-4 7-4-5z" fill="#f4c477"/>
+              <circle cx="42.5" cy="39" r="1.8" fill="#fff4d6"/><circle cx="53.5" cy="39" r="1.8" fill="#fff4d6"/>
+            </svg>
+          </div>
+          <div class="ficha__anel" aria-hidden="true"></div>
+          <span class="ficha__selo etiqueta" id="ficha-selo" hidden></span>
+        </div>
+      </div>
+      <div class="painel-b">
+        <div class="painel-b__cab">
+          <h3 class="painel-b__tit">Kael <span class="nota" id="b-forma-nome"></span></h3>
+          <div class="recursos">
+            <span>SP <span class="num" id="b-sp"></span></span>
+            <span class="barra" aria-hidden="true"><i id="b-sp-barra"></i></span>
+            <span id="b-carga-bloco" hidden>Concentração <span class="pips" id="b-pips" aria-hidden="true"><i></i><i></i><i></i></span> <span class="num" id="b-carga"></span></span>
+          </div>
+        </div>
+        <p class="estado" id="b-estado" aria-live="polite"></p>
+        <div>
+          <div class="tira" id="b-tira" aria-label="Vezes do dono"></div>
+        </div>
+        <div class="tira-leg">
+          <span><i data-fase="forma"></i>com a forma</span>
+          <span><i data-fase="fadiga"></i>Fadiga</span>
+          <span><i></i>normal</span>
+          <span><i data-fase="futuro"></i>o que vem</span>
+        </div>
+        <div class="controles">
+          <button type="button" class="bt" id="b-concentrar" hidden><svg class="ic"><use href="#i-carga"/></svg>Concentrar</button>
+          <button type="button" class="bt bt--primario" id="b-ligar"></button>
+          <button type="button" class="bt" id="b-proxima"><svg class="ic"><use href="#i-seguir"/></svg>Próxima vez</button>
+          <button type="button" class="bt" id="b-desligar" hidden>Desligar</button>
+          <button type="button" class="bt bt--fantasma" id="b-recomecar"><svg class="ic"><use href="#i-voltar"/></svg>Recomeçar</button>
+          <span class="motivo" id="b-motivo" role="status"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="rodape">Fontes do código de cada selo: docs/design/transformacoes/README.md. Protótipo de 06/12/2026.</p>
+</main>
+
+<script>
+'use strict';
+
+const ATRIBUTOS = ['Força', 'Agilidade', 'Percepção', 'Resistência', 'Intuição', 'Espírito', 'Carisma'];
+const AURAS = [
+  { v: '', n: 'Nenhuma', a1: '', a2: '' },
+  { v: 'fogo', n: 'Fogo', a1: 'rgba(255,138,61,.75)', a2: '#ffd36b' },
+  { v: 'chamas-negras', n: 'Chamas negras', a1: 'rgba(70,40,90,.85)', a2: '#8b5cf6' },
+  { v: 'almas-roxas', n: 'Almas roxas', a1: 'rgba(150,110,230,.7)', a2: '#d8c6ff' },
+  { v: 'fogo-raios-roxos', n: 'Fogo com raios roxos', a1: 'rgba(255,138,61,.7)', a2: '#b8a0de' },
+  { v: 'trevas', n: 'Trevas', a1: 'rgba(40,28,60,.9)', a2: '#5b4b7a' },
+  { v: 'eletrica-amarela', n: 'Elétrica amarela', a1: 'rgba(255,224,102,.6)', a2: '#fff7c2' },
+  { v: 'eletrica-azul', n: 'Elétrica azul', a1: 'rgba(108,199,255,.6)', a2: '#d6f1ff' },
+  { v: 'vermelha', n: 'Vermelha', a1: 'rgba(236,75,75,.7)', a2: '#ff9a8a' },
+  { v: 'multicolorida', n: 'Multicolorida', a1: 'rgba(200,140,255,.6)', a2: '#8cf0c0' },
+];
+const TECNICAS = ['Tiros Múltiplos', 'Bala de Canhão', 'Chuva de Chumbo'];
+const ACOES = { livre: 'Livre', bonus: 'Bônus', simples: 'Simples', completa: 'Completa', movimento: 'Movimento' };
+const SP_MAX = 60;
+const MENOS = '−';
+
+const SELOS = {
+  existe: { nome: 'já existe', ic: 'i-check' },
+  escondido: { nome: 'existe mas escondido', ic: 'i-olho' },
+  novo: { nome: 'novo (proposta)', ic: 'i-mais' },
+};
+
+function base() {
+  return {
+    nome: '', jeito: 'quando', acao: 'livre',
+    custoLigar: 0, custoLigarR: 'SP', custoTurno: 0, custoTurnoR: 'SP',
+    usos: 0, gatilho: 'vida', gatilhoN: 30, gatilhoVezes: 'batalha', pergunta: false,
+    requisito: 'nenhum', reqN: 2, aoLigar: null,
+    mods: [], acoes: 0, dano: 0, desloc: 0, escudo: 0, tecnicas: [], naoErra: false, marca: false,
+    imagem: true, aura: '', controle: 'voce',
+    dura: 3, trava: false, acaba: { escudo: false, dano: false, cura: false, agir: false },
+    grupo: '', grupoFormas: [], grupoEsta: -1,
+    fadiga: false, fadigaNome: 'Fadiga', fadigaTurnos: 2, fadigaMods: [], aoAcabar: null,
+  };
+}
+
+const TIPOS = [
+  { id: 'overload', nome: 'Overload', ic: 'i-raio', selo: 'existe',
+    frase: 'Um estouro de poder, 1 vez por batalha. Ligar não erra e ninguém desvia.',
+    ex: '<b>Pistoleiro</b>: 5 turnos atacando 2 vezes; depois, Fadiga.',
+    onde: 'Na peça Transformação, com Overload na linha Ação.',
+    forma: { nome: 'Pistoleiro', jeito: 'overload', dura: 5, acoes: 1, naoErra: true, tecnicas: ['Tiros Múltiplos'], fadiga: true, fadigaTurnos: 10, fadigaMods: [{ a: 'Agilidade', v: -10 }], imagem: true } },
+  { id: 'manter', nome: 'Ligar e manter', ic: 'i-chave', selo: 'existe',
+    frase: 'Liga quando quiser e fica valendo até desligar ou por alguns turnos. Pode custar ao ligar e a cada vez.',
+    ex: '<b>Gear Second</b> (One Piece): 10 SP ao ligar, 5 SP por turno.',
+    onde: 'É o que o «+ Transformação» cria hoje: Ligar e manter, sem Overload.',
+    forma: { nome: 'Gear Second', jeito: 'quando', acao: 'bonus', custoLigar: 10, custoTurno: 5, dura: 0, mods: [{ a: 'Agilidade', v: 8 }, { a: 'Força', v: 4 }], desloc: 2, fadiga: true, fadigaTurnos: 3, fadigaMods: [{ a: 'Agilidade', v: -5 }] } },
+  { id: 'gatilho', nome: 'Por gatilho', ic: 'i-gatilho', selo: 'escondido',
+    frase: 'Liga sozinha quando algo acontece, sem gastar ação: vida baixa, ao ser atingido, um aliado cai, começo da batalha.',
+    ex: '<b>Pele de Pedra</b>: liga ao ser atingido, antes do dano, e o golpe já sai cortado.',
+    onde: 'Hoje: uma Passiva separada com o gatilho «Liga uma forma». A forma não mostra.',
+    forma: { nome: 'Pele de Pedra', jeito: 'gatilho', gatilho: 'atingido', gatilhoVezes: 'batalha', dura: 3, dano: -50, desloc: -1, mods: [{ a: 'Resistência', v: 10 }], imagem: true } },
+  { id: 'grupo', nome: 'Troca no grupo', ic: 'i-troca', selo: 'existe',
+    frase: 'Formas do mesmo grupo trocam uma pela outra: ligar a fera desliga a híbrida.',
+    ex: '<b>Zoan</b> (One Piece): humano, híbrido e fera.',
+    onde: 'Na peça Transformação, campo Grupo.',
+    forma: { nome: 'Forma Híbrida', jeito: 'quando', acao: 'bonus', dura: 0, mods: [{ a: 'Força', v: 10 }, { a: 'Resistência', v: 5 }], grupo: 'Zoan', grupoFormas: ['Forma Humana', 'Forma Híbrida', 'Forma Fera'], grupoEsta: 1 } },
+  { id: 'niveis', nome: 'Em níveis', ic: 'i-niveis', selo: 'escondido',
+    frase: 'Cada nível pede o anterior ligado e custa mais. Sem SP para manter, desce um nível.',
+    ex: '<b>Super Saiyajin 2</b> (Dragon Ball): só sobe a partir do Super Saiyajin.',
+    onde: 'Hoje: Grupo na peça + «Uma Parte por vez» nos Requisitos. A ficha do Dragon Ball Tales tem estágios próprios.',
+    forma: { nome: 'Super Saiyajin 2', jeito: 'quando', acao: 'livre', custoLigar: 9, custoTurno: 4, dura: 0, requisito: 'anterior', mods: [{ a: 'Força', v: 20 }, { a: 'Agilidade', v: 12 }], grupo: 'Saiyajin', grupoFormas: ['Super Saiyajin', 'Super Saiyajin 2', 'Super Saiyajin 3'], grupoEsta: 1 } },
+  { id: 'carregada', nome: 'Carregada', ic: 'i-carga', selo: 'escondido',
+    frase: 'Concentra antes de ligar: cada Concentrar guarda 1 carga, e a forma pede algumas e gasta todas.',
+    ex: '<b>Modo Sábio</b>: 2 vezes concentrando, depois liga.',
+    onde: 'Hoje: requisito «Concentração» no «Para ligar» da forma (até 3 cargas).',
+    forma: { nome: 'Modo Sábio', jeito: 'quando', acao: 'simples', requisito: 'concentracao', reqN: 2, dura: 4, mods: [{ a: 'Percepção', v: 15 }, { a: 'Espírito', v: 10 }], fadiga: true, fadigaTurnos: 2, fadigaMods: [{ a: 'Percepção', v: -5 }] } },
+  { id: 'despertar', nome: 'Despertar', ic: 'i-despertar', selo: 'escondido',
+    frase: 'Liga uma vez, num momento extremo, e fica até o fim da batalha.',
+    ex: '<b>Despertar</b> da Akuma no Mi, quando a vida cai abaixo de 25%.',
+    onde: 'Hoje: Passiva com «vida abaixo de» 1 por batalha + forma «até desligar». Falta travar o Desligar.',
+    forma: { nome: 'Despertar', jeito: 'gatilho', gatilho: 'vida', gatilhoN: 25, gatilhoVezes: 'batalha', dura: 0, trava: true, mods: [{ a: 'Força', v: 20 }, { a: 'Espírito', v: 20 }], escudo: 50 } },
+  { id: 'descontrole', nome: 'Descontrole', ic: 'i-furia', selo: 'novo',
+    frase: 'Muito forte, mas cobra o controle: enquanto dura, quem decide as ações é o mestre ou o robô.',
+    ex: '<b>Fúria</b>: liga quando um aliado cai; ataca qualquer um por perto.',
+    onde: 'Não existe: nenhuma forma tira o controle de quem tem a ficha.',
+    forma: { nome: 'Fúria', jeito: 'gatilho', gatilho: 'aliadoCai', gatilhoVezes: 'batalha', dura: 3, acoes: 1, dano: 20, mods: [{ a: 'Força', v: 25 }], controle: 'mestre', fadiga: true, fadigaTurnos: 2, fadigaMods: [{ a: 'Força', v: -10 }], aura: 'vermelha' } },
+];
+
+let tipoAtual = 'overload';
+let f = Object.assign(base(), structuredClone(TIPOS[0].forma));
+let quando = 'depois';
+let temImagem = false;
+let testando = false;
+let sim = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const turnos = (n) => (n === 1 ? '1 turno' : `${n} turnos`);
+const vezes = (n) => (n === 1 ? '1 vez' : `${n} vezes`);
+const sinal = (v) => (v >= 0 ? `+${v}` : `${MENOS}${Math.abs(v)}`);
+const listaE = (itens) => (itens.length <= 1 ? itens.join('') : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`);
+const listaOu = (itens) => (itens.length <= 1 ? itens.join('') : `${itens.slice(0, -1).join(', ')} ou ${itens[itens.length - 1]}`);
+const modsTexto = (mods) => mods.map((m) => `${m.a} ${sinal(m.v)}`).join(', ');
+const auraDe = (v) => AURAS.find((a) => a.v === v) || AURAS[0];
+
+/* ---------- 1. galeria ---------- */
+function montarGaleria() {
+  const cont = { existe: 0, escondido: 0, novo: 0 };
+  $('galeria').innerHTML = TIPOS.map((t) => {
+    cont[t.selo] += 1;
+    const s = SELOS[t.selo];
+    return `<button type="button" class="tipo" data-tipo="${t.id}" data-selo="${t.selo}" aria-pressed="${t.id === tipoAtual}">
+      <span class="tipo__cab"><span class="tipo__ic"><svg class="ic"><use href="#${t.ic}"/></svg></span><span class="selo selo--${t.selo}"><svg class="ic"><use href="#${s.ic}"/></svg>${s.nome}</span></span>
+      <span class="tipo__nome">${t.nome}</span>
+      <span style="display:grid;gap:6px;align-content:start"><span class="tipo__frase">${t.frase}</span><span class="tipo__ex">Exemplo: ${t.ex}</span></span>
+      <span class="tipo__onde">${t.onde}</span>
+    </button>`;
+  }).join('');
+  $('n-existe').textContent = cont.existe;
+  $('n-escondido').textContent = cont.escondido;
+  $('n-novo').textContent = cont.novo;
+  $('galeria').addEventListener('click', (e) => {
+    const bt = e.target.closest('.tipo');
+    if (!bt) return;
+    escolherTipo(bt.dataset.tipo);
+  });
+}
+
+function escolherTipo(id) {
+  const t = TIPOS.find((x) => x.id === id);
+  tipoAtual = id;
+  f = Object.assign(base(), structuredClone(t.forma));
+  document.querySelectorAll('.tipo').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipo === id)));
+  recomecarSim();
+  tudo();
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('editor').scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'start' });
+  $('t-editor').focus({ preventScroll: true });
+}
+
+/* ---------- 2. editor ---------- */
+function setSeg(campo, valor) {
+  document.querySelectorAll(`.seg[data-campo="${campo}"] [role="radio"]`).forEach((b) => {
+    const sim = b.dataset.v === valor;
+    b.setAttribute('aria-checked', String(sim));
+    b.tabIndex = sim ? 0 : -1;
+  });
+}
+
+function aoSeg(campo, valor) {
+  if (campo === 'jeito') {
+    f.jeito = valor;
+    // A Overload trava em Livre e em 1 por batalha (a tela mostra o 1; o `usos` do dono volta quando ela sai).
+    if (valor === 'overload') f.acao = 'livre';
+    else f.naoErra = false;
+  } else if (campo === 'acao') f.acao = valor;
+  else if (campo === 'gatilhoVezes') f.gatilhoVezes = valor;
+  else if (campo === 'controle') f.controle = valor;
+  else if (campo === 'duraModo') { f.dura = valor === 'sempre' ? 0 : (f.dura > 0 ? f.dura : 3); if (valor === 'turnos') f.trava = false; }
+  else if (campo === 'quando') { quando = valor; }
+  if (campo !== 'quando') recomecarSim();
+  tudo();
+}
+
+function ligarSegs() {
+  document.querySelectorAll('.seg[data-campo]').forEach((grupo) => {
+    grupo.addEventListener('click', (e) => {
+      const b = e.target.closest('[role="radio"]');
+      if (!b || b.disabled) return;
+      aoSeg(grupo.dataset.campo, b.dataset.v);
+    });
+    grupo.addEventListener('keydown', (e) => {
+      if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      const bts = [...grupo.querySelectorAll('[role="radio"]:not(:disabled)')];
+      const i = bts.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const prox = bts[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + bts.length) % bts.length];
+      aoSeg(grupo.dataset.campo, prox.dataset.v);
+      grupo.querySelector(`[data-v="${prox.dataset.v}"]`).focus();
+    });
+  });
+}
+
+function numero(el, min, max) {
+  const v = Math.round(Number(el.value));
+  if (!Number.isFinite(v)) return min;
+  return Math.min(max, Math.max(min, v));
+}
+
+function ligarCampos() {
+  const n = (id, chave, min, max) => $(id).addEventListener('change', () => { f[chave] = numero($(id), min, max); recomecarSim(); tudo(); });
+  $('f-nome').addEventListener('input', () => { f.nome = $('f-nome').value; desenharSaidas(); });
+  n('f-custoLigar', 'custoLigar', 0, 999);
+  n('f-custoTurno', 'custoTurno', 0, 999);
+  n('f-gatilhoN', 'gatilhoN', 1, 99);
+  n('f-reqN', 'reqN', 1, 99);
+  n('f-acoes', 'acoes', 0, 3);
+  n('f-dano', 'dano', -90, 200);
+  n('f-desloc', 'desloc', -6, 6);
+  n('f-escudo', 'escudo', 1, 9999);
+  n('f-dura', 'dura', 1, 20);
+  n('f-fadigaTurnos', 'fadigaTurnos', 1, 10);
+  n('f-usos', 'usos', 1, 20);
+  $('f-custoLigarR').addEventListener('change', (e) => { f.custoLigarR = e.target.value; tudo(); });
+  $('f-custoTurnoR').addEventListener('change', (e) => { f.custoTurnoR = e.target.value; tudo(); });
+  $('f-gatilho').addEventListener('change', (e) => { f.gatilho = e.target.value; recomecarSim(); tudo(); });
+  $('f-requisito').addEventListener('change', (e) => {
+    f.requisito = e.target.value;
+    if (f.requisito === 'concentracao') f.reqN = Math.min(3, Math.max(1, f.reqN));
+    if (f.requisito === 'vida' && f.reqN < 5) f.reqN = 30;
+    recomecarSim(); tudo();
+  });
+  $('f-pergunta').addEventListener('change', (e) => { f.pergunta = e.target.checked; tudo(); });
+  $('f-usosLiga').addEventListener('change', (e) => { f.usos = e.target.checked ? 2 : 0; recomecarSim(); tudo(); });
+  $('f-naoErra').addEventListener('change', (e) => { f.naoErra = e.target.checked; tudo(); });
+  $('f-marca').addEventListener('change', (e) => { f.marca = e.target.checked; tudo(); });
+  $('f-imagem').addEventListener('change', (e) => { f.imagem = e.target.checked; tudo(); });
+  $('f-aura').addEventListener('change', (e) => { f.aura = e.target.value; tudo(); });
+  $('f-trava').addEventListener('change', (e) => { f.trava = e.target.checked; recomecarSim(); tudo(); });
+  $('f-escudoLiga').addEventListener('change', (e) => { f.escudo = e.target.checked ? 50 : 0; if (!e.target.checked) f.acaba.escudo = false; tudo(); });
+  $('f-grupo').addEventListener('input', (e) => { f.grupo = e.target.value; f.grupoFormas = []; f.grupoEsta = -1; desenharGrupo(); desenharSaidas(); });
+  $('f-fadiga').addEventListener('change', (e) => {
+    f.fadiga = e.target.checked;
+    if (f.fadiga && f.fadigaMods.length === 0) f.fadigaMods = [{ a: 'Agilidade', v: -5 }];
+    recomecarSim(); tudo();
+  });
+  $('f-fadigaNome').addEventListener('input', (e) => { f.fadigaNome = e.target.value; desenharSaidas(); });
+  document.querySelectorAll('[data-acaba]').forEach((c) => c.addEventListener('change', () => { f.acaba[c.dataset.acaba] = c.checked; tudo(); }));
+  for (const parte of ['aoLigar', 'aoAcabar']) {
+    $(`f-${parte}`).addEventListener('change', (e) => { f[parte] = e.target.checked ? { casas: 2, quem: 'inimigos', dano: 20 } : null; tudo(); });
+    $(`f-${parte}Dano`).addEventListener('change', (e) => { f[parte].dano = numero(e.target, 1, 999); tudo(); });
+    $(`f-${parte}Casas`).addEventListener('change', (e) => { f[parte].casas = numero(e.target, 1, 10); tudo(); });
+    $(`f-${parte}Quem`).addEventListener('change', (e) => { f[parte].quem = e.target.value; tudo(); });
+  }
+  $('add-mod').addEventListener('click', () => { f.mods.push({ a: ATRIBUTOS.find((a) => !f.mods.some((m) => m.a === a)) || 'Força', v: 5 }); desenharMods(); desenharSaidas(); focarUltimo('mods'); });
+  $('add-fmod').addEventListener('click', () => { f.fadigaMods.push({ a: ATRIBUTOS.find((a) => !f.fadigaMods.some((m) => m.a === a)) || 'Força', v: -5 }); desenharMods(); desenharSaidas(); focarUltimo('fmods'); });
+  $('tecnicas').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    const t = b.dataset.t;
+    f.tecnicas = f.tecnicas.includes(t) ? f.tecnicas.filter((x) => x !== t) : [...f.tecnicas, t];
+    desenharTecnicas(); desenharSaidas();
+  });
+}
+
+function focarUltimo(id) {
+  const sel = $(id).querySelectorAll('select');
+  if (sel.length) sel[sel.length - 1].focus();
+}
+
+function desenharListaDeMods(id, lista, rotulo) {
+  $(id).innerHTML = lista.map((m, i) => `<div class="mod">
+    <select class="entrada" data-i="${i}" data-k="a" aria-label="${rotulo} ${i + 1}: atributo">${ATRIBUTOS.map((a) => `<option${a === m.a ? ' selected' : ''}>${a}</option>`).join('')}</select>
+    <input class="entrada entrada--n" type="number" min="-99" max="99" value="${m.v}" data-i="${i}" data-k="v" aria-label="${rotulo} ${i + 1}: quanto">
+    <button type="button" class="bt bt--fantasma bt--p" data-tirar="${i}" aria-label="Tirar ${esc(m.a)}"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>`).join('');
+}
+
+function ligarListaDeMods(id, pegar) {
+  $(id).addEventListener('change', (e) => {
+    const el = e.target;
+    const i = Number(el.dataset.i);
+    const lista = pegar();
+    if (!lista[i]) return;
+    if (el.dataset.k === 'a') lista[i].a = el.value;
+    else lista[i].v = numero(el, -99, 99) || 0;
+    desenharSaidas();
+  });
+  $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tirar]');
+    if (!b) return;
+    pegar().splice(Number(b.dataset.tirar), 1);
+    desenharMods(); desenharSaidas();
+  });
+}
+
+function desenharMods() {
+  desenharListaDeMods('mods', f.mods, 'Atributo');
+  desenharListaDeMods('fmods', f.fadigaMods, 'Fadiga tira');
+}
+
+function desenharTecnicas() {
+  $('tecnicas').innerHTML = TECNICAS.map((t) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${f.tecnicas.includes(t)}">${t}</button>`).join('');
+}
+
+function desenharGrupo() {
+  const el = $('grupo-formas');
+  if (f.grupoFormas.length === 0) { el.innerHTML = ''; el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = f.grupoFormas.map((nome, i) => `<span class="chip chip--grupo"${i === f.grupoEsta ? ' data-esta' : ''}>${esc(nome)}${i === f.grupoEsta ? ' (esta)' : ''}</span>${i < f.grupoFormas.length - 1 ? `<span class="seta">${f.requisito === 'anterior' ? 'sobe para' : 'ou'}</span>` : ''}`).join('');
+}
+
+function sincronizarEditor() {
+  $('f-nome').value = f.nome;
+  const tipo = TIPOS.find((t) => t.id === tipoAtual);
+  $('f-tipo-etq').textContent = `Partiu de: ${tipo.nome}`;
+  setSeg('jeito', f.jeito);
+  setSeg('acao', f.acao);
+  setSeg('gatilhoVezes', f.gatilhoVezes);
+  setSeg('controle', f.controle);
+  setSeg('duraModo', f.dura > 0 ? 'turnos' : 'sempre');
+  setSeg('quando', quando);
+
+  const over = f.jeito === 'overload';
+  const gat = f.jeito === 'gatilho';
+  $('n-jeito').textContent = over
+    ? 'Overload de transformação: 1 por batalha, liga como ação Livre no começo da vez e já age. Ligar não erra.'
+    : gat ? 'Liga fora da vez, sem gastar ação, quando o gatilho acontece. Hoje isso pede uma Passiva à parte.' : 'Quem tem a ficha liga no Ativar, na vez dele.';
+  $('l-acao').hidden = gat;
+  document.querySelectorAll('.seg[data-campo="acao"] button').forEach((b) => { b.disabled = over && b.dataset.v !== 'livre'; });
+  $('n-acao').textContent = over ? 'A Overload liga sempre como Livre, no começo da vez.' : (f.acao === 'livre' ? 'Livre: liga e desliga sem gastar ação.' : '');
+  $('n-acao').hidden = $('n-acao').textContent === '';
+  $('l-gatilho').hidden = !gat;
+  $('f-gatilho').value = f.gatilho;
+  $('g-n').hidden = f.gatilho !== 'vida';
+  $('f-gatilhoN').value = f.gatilhoN;
+  $('f-pergunta').checked = f.pergunta;
+  $('f-custoLigar').value = f.custoLigar;
+  $('f-custoLigarR').value = f.custoLigarR;
+  $('f-custoTurno').value = f.custoTurno;
+  $('f-custoTurnoR').value = f.custoTurnoR;
+  $('f-usosLiga').checked = over || f.usos > 0;
+  $('f-usosLiga').disabled = over;
+  $('f-usos').hidden = !(over || f.usos > 0);
+  $('f-usos').disabled = over;
+  $('f-usos').value = over ? 1 : f.usos;
+  $('n-usos').textContent = over ? 'por batalha (regra da Overload)' : f.usos > 0 ? `${f.usos === 1 ? 'vez' : 'vezes'} por batalha` : 'algumas vezes por batalha (sem a caixa, liga sempre que puder pagar)';
+  $('f-requisito').value = f.requisito;
+  $('req-n').hidden = !(f.requisito === 'concentracao' || f.requisito === 'vida');
+  $('f-reqN').max = f.requisito === 'concentracao' ? 3 : 99;
+  $('f-reqN').value = f.reqN;
+  $('req-suf').textContent = f.requisito === 'concentracao' ? 'cargas (gasta ao ligar)' : '%';
+  $('n-req').textContent = {
+    nenhum: '',
+    anterior: 'Uma Parte por vez: precisa da forma anterior do mesmo grupo ligada, e ligar esta troca pela anterior.',
+    concentracao: 'Cada ação Concentrar guarda 1 carga, até 3.',
+    vida: '',
+  }[f.requisito];
+  $('n-req').hidden = $('n-req').textContent === '';
+  for (const parte of ['aoLigar', 'aoAcabar']) {
+    const e = f[parte];
+    $(`f-${parte}`).checked = e !== null;
+    $(`${parte}-campos`).hidden = e === null;
+    if (e) { $(`f-${parte}Dano`).value = e.dano; $(`f-${parte}Casas`).value = e.casas; $(`f-${parte}Quem`).value = e.quem; }
+  }
+  $('f-acoes').value = f.acoes;
+  $('n-acoes').textContent = f.acoes > 0 ? `ataca ${f.acoes + 1} vezes em cada vez` : 'age normal';
+  $('f-dano').value = f.dano;
+  $('f-desloc').value = f.desloc;
+  $('f-escudoLiga').checked = f.escudo > 0;
+  $('f-escudo').hidden = f.escudo === 0;
+  if (f.escudo > 0) $('f-escudo').value = f.escudo;
+  $('l-naoErra').hidden = !over;
+  $('f-naoErra').checked = f.naoErra;
+  $('f-marca').checked = f.marca;
+  $('f-imagem').checked = f.imagem;
+  $('f-aura').value = f.aura;
+  $('dura-n').hidden = f.dura === 0;
+  if (f.dura > 0) $('f-dura').value = f.dura;
+  $('l-trava').hidden = f.dura > 0;
+  $('f-trava').checked = f.trava;
+  $('c-acabaEscudo').hidden = f.escudo === 0;
+  document.querySelectorAll('[data-acaba]').forEach((c) => { c.checked = f.acaba[c.dataset.acaba]; });
+  $('f-grupo').value = f.grupo;
+  $('f-fadiga').checked = f.fadiga;
+  $('fadiga-campos').hidden = !f.fadiga;
+  $('fmods').hidden = !f.fadiga;
+  $('add-fmod').hidden = !f.fadiga;
+  $('f-fadigaNome').value = f.fadigaNome;
+  $('f-fadigaTurnos').value = f.fadigaTurnos;
+  desenharMods();
+  desenharTecnicas();
+  desenharGrupo();
+}
+
+/* ---------- a frase do app ---------- */
+const GATILHO_FRASE = {
+  vida: () => `quando a vida cai abaixo de ${f.gatilhoN}%`,
+  atingido: () => 'ao ser atingido, antes do dano (o mesmo golpe já sai com a forma)',
+  recebe: () => 'ao receber dano',
+  aliadoCai: () => 'quando um aliado cai',
+  inicio: () => 'no começo da batalha',
+};
+const GATILHO_CURTO = {
+  vida: () => `a vida cai abaixo de ${f.gatilhoN}%`,
+  atingido: () => 'Kael é atingido',
+  recebe: () => 'Kael recebe dano',
+  aliadoCai: () => 'um aliado cai',
+  inicio: () => 'a batalha começa',
+};
+const nomeForma = () => (f.nome.trim() || 'a forma');
+const recurso = (r) => r;
+
+function frasesDaForma() {
+  const liga = [];
+  const dura = [];
+  const acaba = [];
+  const depois = [];
+  const fora = (t) => ({ t, o: 'fora' });
+  const nova = (t) => ({ t, o: 'nova' });
+  const peca = (t) => ({ t, o: 'peca' });
+
+  if (f.jeito === 'overload') liga.push(peca('Overload: liga como ação Livre no começo da vez e já age; 1 por batalha. Ligar não erra e ninguém desvia.'));
+  else if (f.jeito === 'gatilho') liga.push(fora(`Liga sozinha ${GATILHO_FRASE[f.gatilho]()}, sem gastar ação${f.gatilhoVezes === 'batalha' ? ', 1 vez por batalha' : ''}${f.pergunta ? '; pergunta antes' : ''}.`));
+  else liga.push(peca(f.acao === 'livre' ? 'Liga quando quiser, sem gastar ação.' : `Liga quando quiser, gastando a ação ${ACOES[f.acao]}.`));
+  const custos = [];
+  if (f.custoLigar > 0) custos.push(`${f.custoLigar} ${recurso(f.custoLigarR)} ao ligar`);
+  if (f.custoTurno > 0) custos.push(`${f.custoTurno} ${recurso(f.custoTurnoR)} a cada vez enquanto durar`);
+  if (custos.length) liga.push(peca(`Custa ${listaE(custos)}.`));
+  else liga.push(peca('Não custa nada.'));
+  if (f.jeito !== 'overload' && f.usos > 0) liga.push(peca(`Liga no máximo ${vezes(f.usos)} por batalha.`));
+  if (f.requisito === 'anterior') {
+    const ant = f.grupoEsta > 0 ? f.grupoFormas[f.grupoEsta - 1] : 'a forma anterior do grupo';
+    liga.push(fora(`Só liga com ${ant} ligada, e troca por ela: um nível por vez.`));
+  } else if (f.requisito === 'concentracao') liga.push(fora(`Pede ${f.reqN} ${f.reqN === 1 ? 'carga' : 'cargas'} de Concentração e gasta ao ligar.`));
+  else if (f.requisito === 'vida') liga.push(fora(`Só liga com a vida abaixo de ${f.reqN}%.`));
+  if (f.aoLigar) liga.push(peca(`Ao ligar: ${f.aoLigar.dano} de dano em ${f.aoLigar.quem} a até ${f.aoLigar.casas} casas.`));
+
+  const efeitos = [];
+  if (f.mods.length) efeitos.push(modsTexto(f.mods));
+  if (f.acoes > 0) efeitos.push(`ataca ${f.acoes + 1} vezes em cada vez`);
+  if (f.jeito === 'overload' && f.naoErra) efeitos.push('os golpes também não erram');
+  if (f.dano < 0) efeitos.push(`leva ${Math.abs(f.dano)}% menos dano`);
+  if (f.dano > 0) efeitos.push(`leva ${f.dano}% mais dano`);
+  if (f.desloc !== 0) efeitos.push(`${f.desloc > 0 ? 'anda' : 'anda'} ${Math.abs(f.desloc)} ${Math.abs(f.desloc) === 1 ? 'casa' : 'casas'} ${f.desloc > 0 ? 'a mais' : 'a menos'}`);
+  if (f.escudo > 0) efeitos.push(`ganha ${f.escudo} de Escudo ao ligar`);
+  if (f.marca) efeitos.push('cada ataque deixa uma marca (o próximo golpe dele nela dá 2× o dano)');
+  if (efeitos.length) dura.push(peca(`${efeitos[0].charAt(0).toUpperCase()}${efeitos[0].slice(1)}${efeitos.length > 1 ? `; ${efeitos.slice(1).join('; ')}` : ''}.`));
+  else dura.push(peca('Não muda nada: ligue um atributo ou uma ação a mais.'));
+  if (f.tecnicas.length) dura.push(peca(`Libera ${listaE(f.tecnicas)}: só dá para usar enquanto durar.`));
+  if (f.imagem) dura.push(peca('O token e o retrato trocam para a imagem da forma.'));
+  if (f.aura) dura.push(nova(`O token ganha a aura ${auraDe(f.aura).n} enquanto durar.`));
+  if (f.controle === 'mestre') dura.push(nova('Enquanto dura, quem escolhe as ações é o mestre.'));
+  if (f.controle === 'robo') dura.push(nova('Enquanto dura, o robô escolhe as ações (o mestre pode corrigir).'));
+
+  if (f.dura > 0) acaba.push(peca(`Dura ${turnos(f.dura)} do dono depois de ligar.`));
+  else if (f.trava) acaba.push(nova('Fica até o fim da batalha: não dá para desligar antes.'));
+  else acaba.push(peca('Dura até desligar (desligar é ação livre); no fim da batalha desliga sozinha.'));
+  if (f.custoTurno > 0) acaba.push(peca(f.requisito === 'anterior' && f.grupoEsta > 0 ? `Sem ${f.custoTurnoR} para pagar, desce para ${f.grupoFormas[f.grupoEsta - 1]}.` : `Sem ${f.custoTurnoR} para pagar, desliga.`));
+  const saidas = [];
+  if (f.acaba.escudo && f.escudo > 0) saidas.push('o Escudo da forma zerar');
+  if (f.acaba.dano) saidas.push('tomar dano');
+  if (f.acaba.cura) saidas.push('receber cura');
+  if (f.acaba.agir) saidas.push('agir');
+  if (saidas.length) acaba.push(peca(`Acaba antes se ${listaOu(saidas)}.`));
+  if (f.grupo.trim()) acaba.push(peca(`Grupo ${f.grupo.trim()}: ligar outra forma do grupo troca uma pela outra.`));
+
+  if (f.fadiga) depois.push(peca(`Quando acaba: ${f.fadigaNome.trim() || 'Fadiga'} por ${turnos(f.fadigaTurnos)}${f.fadigaMods.length ? ` (${modsTexto(f.fadigaMods)})` : ''}.`));
+  if (f.aoAcabar) depois.push(peca(`Ao acabar: ${f.aoAcabar.dano} de dano em ${f.aoAcabar.quem} a até ${f.aoAcabar.casas} casas.`));
+  if (!f.fadiga && !f.aoAcabar) depois.push(peca('Nada: volta ao normal na hora.'));
+  return { liga, dura, acaba, depois };
+}
+
+function etiquetaDaForma(g) {
+  const todas = [...g.liga, ...g.dura, ...g.acaba, ...g.depois];
+  const novas = todas.filter((x) => x.o === 'nova').length;
+  const foras = todas.filter((x) => x.o === 'fora').length;
+  if (novas > 0) return { t: novas === 1 ? 'Precisa de 1 coisa nova' : `Precisa de ${novas} coisas novas`, tom: 'nova' };
+  if (foras > 0) return { t: 'O app faz tudo, com partes fora da forma', tom: 'fora' };
+  return { t: 'O app faz tudo', tom: '' };
+}
+
+function desenharResumo() {
+  const g = frasesDaForma();
+  const etq = etiquetaDaForma(g);
+  $('etq-resumo').textContent = etq.t;
+  $('etq-resumo').dataset.tom = etq.tom;
+  $('resumo-nome').textContent = nomeForma();
+  const bloco = (tit, itens) => `<div><h4>${tit}</h4><ul>${itens.map((x) => `<li data-origem="${x.o}">${esc(x.t)}</li>`).join('')}</ul></div>`;
+  $('frases').innerHTML = bloco('Como liga', g.liga) + bloco('Enquanto dura', g.dura) + bloco('Como acaba', g.acaba) + bloco('Depois', g.depois);
+}
+
+/* ---------- 3. cartões ---------- */
+function arteDaForma() {
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="g-arte" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#6a4a1f"/><stop offset="1" stop-color="#1f1609"/></radialGradient></defs>
+    <rect width="64" height="64" fill="url(#g-arte)"/><circle cx="32" cy="25" r="10" fill="#e8c88f"/><path d="M12 64c2-15 10-21 20-21s18 6 20 21z" fill="#b98a3e"/>
+    <path d="M20 24c1-9 6-13 12-13s11 4 12 13l-4-4-3 3-3-5-2 5-3-5-3 5z" fill="#f4c477"/></svg>`;
+}
+
+/** Como no app: o nome do botão é fixo ("Ativar X", "Testar X") e o estado vai no aria-pressed. */
+function botaoCartao(texto, aria, pressionado) {
+  return `<button type="button" class="cartao__acao" aria-pressed="${pressionado}" aria-label="${esc(aria)}" data-alterna>${texto}</button>`;
+}
+
+function botaoTestar() {
+  return botaoCartao(testando ? 'Fechar teste' : 'Testar', `Testar ${TECNICA.nome} no boneco`, testando);
+}
+
+function botaoAtivar(nome, ativo) {
+  return botaoCartao(ativo ? 'Ativa' : 'Ativar', `Ativar ${nome}`, ativo);
+}
+
+function notaDoTeste() {
+  return testando ? '<p class="nota" style="margin-top:8px">No app, aqui abre o boneco de teste: a técnica roda numa cópia da ficha e nada muda nela.</p>' : '';
+}
+
+function avisoNoCartao() {
+  return sim.aviso ? `<p class="motivo" style="margin-top:6px">${esc(sim.aviso)}</p>` : '';
+}
+
+function linhas(pares, fixo) {
+  const vis = pares.filter(([, v]) => v !== '' && v !== null);
+  if (!vis.length) return '';
+  return `<dl class="cartao__linhas"${fixo ? ' data-fixo' : ''}>${vis.map(([r, v]) => `<dt>${r}:</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+}
+
+function chipsMods(mods) {
+  if (!mods.length) return '';
+  return `<div class="cartao__mods">${mods.map((m) => `<span class="cartao__mod" data-sinal="${m.v >= 0 ? 'mais' : 'menos'}">${m.a.slice(0, 3).toUpperCase()} ${sinal(m.v)}</span>`).join('')}</div>`;
+}
+
+function quadroMec(frases, etq) {
+  return `<div class="mec"><div class="mec__cab"><span class="mec__tit">Mecânica</span><span class="etq-app"${etq.tom ? ` data-tom="${etq.tom}"` : ''}>${esc(etq.t)}</span></div>
+    <ul>${frases.map((x) => `<li>${esc(x.t ?? x)}</li>`).join('')}</ul></div>`;
+}
+
+const TECNICA = {
+  nome: 'Tiros Múltiplos',
+  desc: 'Esvazia o tambor num leque de tiros rápidos.',
+  frases: ['Ataque Simples à distância, até 8 casas.', 'Dispara 3 vezes; cada tiro rola o acerto.', 'Dano: Agilidade + 10, Perfurante.', 'Custa 15 SP.'],
+};
+
+function textoDeHoje() {
+  // O cartão de hoje: a "Descrição" é o texto que o editor gera das peças, num parágrafo só.
+  const g = frasesDaForma();
+  const t = [...g.liga, ...g.dura, ...g.acaba, ...g.depois].filter((x) => x.o !== 'nova').map((x) => x.t);
+  return `Transformação: ${t.join(' ')}`;
+}
+
+function desenharCartoes() {
+  const ativo = sim && sim.fase === 'forma';
+  const nome = nomeForma();
+  // ANTES: a regra de cada aba (a técnica sem imagem, com MECÂNICA e Testar; a forma com a inicial, Ativar e rótulos medidos por cartão).
+  const tecAntes = `<article class="cartao so-antes"><div class="cartao__corpo"><div class="cartao__texto">
+      <div class="cartao__topo"><h4 class="cartao__nome">${TECNICA.nome}</h4>${botaoTestar()}</div>
+      <p class="cartao__par">${TECNICA.desc}</p>
+      ${linhas([['Tipo', 'Tiro']], false)}
+      ${quadroMec(TECNICA.frases, { t: 'O app faz tudo', tom: '' })}
+      ${notaDoTeste()}
+    </div></div></article>`;
+  const iniciais = nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?';
+  const formaAntes = `<article class="cartao so-antes"${ativo ? ' data-ativo' : ''}><div class="cartao__corpo">
+      <div class="cartao__imagem cartao__imagem--iniciais" aria-hidden="true">${temImagem ? arteDaForma() : esc(iniciais)}</div>
+      <div class="cartao__texto">
+        <div class="cartao__topo"><h4 class="cartao__nome">${esc(nome)}</h4>${botaoAtivar(nome, ativo)}</div>
+        ${avisoNoCartao()}
+        <p class="cartao__par">${esc(textoDeHoje())}</p>
+        ${chipsMods(f.mods)}
+        ${linhas([
+          ['Tipo', f.jeito === 'overload' ? 'Overload' : 'Transformação'],
+          ['Ataques extras', f.acoes > 0 ? String(f.acoes) : ''],
+          ['Usos por batalha', f.jeito === 'overload' ? '1' : f.usos > 0 ? String(f.usos) : ''],
+          ['Grupo', f.grupo.trim()],
+        ], false)}
+      </div></div></article>`;
+
+  // DEPOIS: um esqueleto só. Imagem só quando existe; rótulos de largura fixa; MECÂNICA nos dois; um botão no mesmo lugar.
+  const tecDepois = `<article class="cartao so-depois"><div class="cartao__corpo"><div class="cartao__texto">
+      <div class="cartao__topo"><div><h4 class="cartao__nome">${TECNICA.nome}</h4><p class="cartao__tipo">Técnica</p></div>${botaoTestar()}</div>
+      <p class="cartao__par">${TECNICA.desc}</p>
+      ${linhas([['Tipo', 'Tiro'], ['Requisito', f.tecnicas.includes(TECNICA.nome) ? `Numa forma: ${nome}` : '']], true)}
+      ${quadroMec(TECNICA.frases, { t: 'O app faz tudo', tom: '' })}
+      ${notaDoTeste()}
+    </div></div></article>`;
+  const g = frasesDaForma();
+  const etq = etiquetaDaForma(g);
+  const frasesCurtas = [...g.liga, ...g.dura, ...g.acaba, ...g.depois];
+  const formaDepois = `<article class="cartao so-depois"${ativo ? ' data-ativo' : ''}><div class="cartao__corpo">
+      ${temImagem ? `<div class="cartao__imagem" aria-hidden="true">${arteDaForma()}</div>` : ''}
+      <div class="cartao__texto">
+        <div class="cartao__topo"><div><h4 class="cartao__nome">${esc(nome)}</h4><p class="cartao__tipo">Transformação${f.jeito === 'overload' ? ', Overload' : ''}</p></div>${botaoAtivar(nome, ativo)}</div>
+        ${avisoNoCartao()}
+        ${chipsMods(f.mods)}
+        ${linhas([['Tipo', TIPOS.find((t) => t.id === tipoAtual).nome], ['Grupo', f.grupo.trim()], ['Técnicas', f.tecnicas.join(', ')]], true)}
+        ${quadroMec(frasesCurtas, etq)}
+      </div></div></article>`;
+  $('cartao-tecnica').innerHTML = tecAntes + tecDepois;
+  $('cartao-forma').innerHTML = formaAntes + formaDepois;
+  $('vitrine').dataset.quando = quando;
+}
+
+/* ---------- 4. batalha ---------- */
+function recomecarSim() {
+  sim = { fase: 'antes', sp: SP_MAX, carga: 0, naForma: 0, fadRest: 0, usados: 0, historico: [], aviso: '' };
+}
+
+function motivoDeNaoLigar() {
+  if (sim.fase === 'forma') return 'A forma já está ligada.';
+  const limite = f.jeito === 'overload' ? 1 : f.usos;
+  if (limite > 0 && sim.usados >= limite) return `Já ligou ${vezes(sim.usados)} nesta batalha (limite ${limite}).`;
+  if (f.requisito === 'concentracao' && sim.carga < f.reqN) return `Precisa de ${f.reqN} ${f.reqN === 1 ? 'carga' : 'cargas'} de Concentração: use Concentrar.`;
+  if (f.custoLigar > 0 && f.custoLigarR === 'SP' && sim.sp < f.custoLigar) return `Sem SP: ligar custa ${f.custoLigar}.`;
+  return '';
+}
+
+function ligar() {
+  const motivo = motivoDeNaoLigar();
+  if (motivo) { sim.aviso = motivo; desenharBatalha(); return; }
+  if (f.custoLigarR === 'SP') sim.sp -= f.custoLigar;
+  if (f.requisito === 'concentracao') sim.carga = 0;
+  sim.usados += 1;
+  sim.fase = 'forma';
+  sim.naForma = 0;
+  sim.historico.push({ fase: 'forma', rot: 'Liga', n: '0' });
+  const gat = f.jeito === 'gatilho';
+  sim.aviso = '';
+  sim.estado = `<b>${esc(nomeForma())}</b> ${gat ? `ligou sozinha: ${esc(GATILHO_CURTO[f.gatilho]())}` : 'ligou'}${f.custoLigar > 0 ? `, pagando ${f.custoLigar} ${f.custoLigarR}` : ''}.${f.jeito === 'overload' ? ' Liga no começo da vez e já age nela.' : ''}${f.escudo > 0 ? ` Ganhou ${f.escudo} de Escudo.` : ''}`;
+  desenharTudoDaBatalha();
+}
+
+function acabar(motivo) {
+  if (f.fadiga) {
+    sim.fase = 'fadiga';
+    sim.fadRest = f.fadigaTurnos;
+    sim.estado = `${motivo} Vem <b>${esc(f.fadigaNome.trim() || 'Fadiga')}</b> por ${turnos(f.fadigaTurnos)}${f.fadigaMods.length ? ` (${esc(modsTexto(f.fadigaMods))})` : ''}.`;
+  } else {
+    sim.fase = 'normal';
+    sim.estado = `${motivo} Kael volta ao normal.`;
+  }
+  if (f.aoAcabar) sim.estado += ` Ao acabar: ${f.aoAcabar.dano} de dano em ${f.aoAcabar.quem} a até ${f.aoAcabar.casas} casas.`;
+}
+
+function proximaVez() {
+  sim.aviso = '';
+  if (sim.fase === 'forma') {
+    if (f.custoTurno > 0 && f.custoTurnoR === 'SP' && sim.sp < f.custoTurno) {
+      if (desceDeNivel()) {
+        // Em níveis: sem SP, a forma desce uma Parte (custoPorTurno.ts); a anterior segue ligada, sem Fadiga.
+        sim.fase = 'normal';
+        sim.historico.push({ fase: 'forma', rot: 'desce', n: '↓' });
+        sim.estado = `Sem SP para pagar ${f.custoTurno}: desce para <b>${esc(f.grupoFormas[f.grupoEsta - 1])}</b>, que segue ligada. O protótipo acompanha só esta forma.`;
+      } else fimNaVez(`Sem SP para pagar ${f.custoTurno}: a forma desliga.`);
+      desenharTudoDaBatalha();
+      return;
+    }
+    sim.naForma += 1;
+    if (f.dura > 0 && sim.naForma > f.dura) {
+      fimNaVez(`Passaram os ${turnos(f.dura)}: a forma acabou.`);
+      desenharTudoDaBatalha();
+      return;
+    }
+    if (f.custoTurno > 0 && f.custoTurnoR === 'SP') sim.sp -= f.custoTurno;
+    sim.historico.push({ fase: 'forma', rot: f.dura > 0 ? `de ${f.dura}` : 'mantém', n: String(sim.naForma) });
+    const partes = [];
+    if (f.custoTurno > 0) partes.push(`paga ${f.custoTurno} ${f.custoTurnoR}`);
+    if (f.acoes > 0) partes.push(`ataca ${f.acoes + 1} vezes`);
+    if (f.controle !== 'voce') partes.push(f.controle === 'mestre' ? 'o mestre escolhe as ações' : 'o robô escolhe as ações');
+    const falta = f.dura > 0 ? f.dura - sim.naForma : null;
+    sim.estado = `Vez ${sim.naForma}${f.dura > 0 ? ` de ${f.dura}` : ''} com <b>${esc(nomeForma())}</b>${partes.length ? `: ${esc(partes.join(', '))}` : ''}.${falta === 0 ? ' É a última: na próxima vez ela acaba.' : falta !== null ? ` ${falta === 1 ? 'Falta 1 vez' : `Faltam ${falta} vezes`}.` : ''}`;
+  } else if (sim.fase === 'fadiga') {
+    const nomeF = esc(f.fadigaNome.trim() || 'Fadiga');
+    if (sim.fadRest <= 0) {
+      sim.fase = 'normal';
+      sim.historico.push({ fase: 'normal', rot: 'Normal', n: '' });
+      sim.estado = `${nomeF} acabou. Kael volta ao normal.`;
+    } else {
+      const n = f.fadigaTurnos - sim.fadRest + 1;
+      sim.historico.push({ fase: 'fadiga', rot: 'Fadiga', n: String(n) });
+      sim.fadRest -= 1;
+      sim.estado = sim.fadRest === 0 ? `${nomeF}: última vez (${n} de ${f.fadigaTurnos}). Na próxima, Kael volta ao normal.` : `${nomeF}: vez ${n} de ${f.fadigaTurnos}${f.fadigaMods.length ? `, ${esc(modsTexto(f.fadigaMods))}` : ''}.`;
+    }
+  } else {
+    sim.historico.push({ fase: 'normal', rot: 'Normal', n: '' });
+    sim.estado = sim.fase === 'antes' ? 'Uma vez normal, sem a forma.' : 'Kael segue normal.';
+  }
+  desenharTudoDaBatalha();
+}
+
+function desceDeNivel() {
+  return f.requisito === 'anterior' && f.grupoEsta > 0 && f.grupoFormas.length > 0;
+}
+
+/** A forma acaba no começo de uma vez: essa vez já conta como a 1ª da Fadiga. */
+function fimNaVez(motivo) {
+  acabar(motivo);
+  if (sim.fase === 'fadiga') {
+    sim.historico.push({ fase: 'fadiga', rot: 'Fadiga', n: '1' });
+    sim.fadRest -= 1;
+  } else sim.historico.push({ fase: 'normal', rot: 'Normal', n: '' });
+}
+
+function desligar() {
+  if (sim.fase !== 'forma' || f.trava) return;
+  sim.historico.push({ fase: 'normal', rot: 'Desliga', n: '' });
+  acabar('Kael desligou a forma (ação livre).');
+  desenharTudoDaBatalha();
+}
+
+function concentrar() {
+  if (sim.carga >= 3) { sim.aviso = 'Concentração já está no máximo (3).'; desenharBatalha(); return; }
+  sim.carga += 1;
+  sim.aviso = '';
+  sim.historico.push({ fase: 'normal', rot: 'Concentra', n: '' });
+  sim.estado = `Kael se concentrou: ${sim.carga} ${sim.carga === 1 ? 'carga' : 'cargas'}${sim.carga >= f.reqN ? '. Já dá para ligar.' : ` de ${f.reqN}.`}`;
+  desenharTudoDaBatalha();
+}
+
+function futuro() {
+  // O que vem, se ninguém desligar: o resto da forma, a Fadiga e a volta ao normal.
+  const vem = [];
+  if (sim.fase === 'normal') return vem;
+  let semSp = false;
+  if (sim.fase === 'antes' || sim.fase === 'forma') {
+    const ja = sim.fase === 'forma' ? sim.naForma : 0;
+    let sp = sim.fase === 'forma' ? sim.sp : sim.sp - (f.custoLigarR === 'SP' ? f.custoLigar : 0);
+    if (sim.fase === 'antes') vem.push({ fase: 'forma', rot: 'Liga', n: '0' });
+    const pagaTurno = f.custoTurno > 0 && f.custoTurnoR === 'SP';
+    const ate = f.dura > 0 ? f.dura : ja + 6;
+    for (let i = ja + 1; i <= ate; i += 1) {
+      if (pagaTurno) {
+        if (sp < f.custoTurno) { semSp = true; break; }
+        sp -= f.custoTurno;
+      }
+      vem.push({ fase: 'forma', rot: f.dura > 0 ? `de ${f.dura}` : 'mantém', n: String(i) });
+    }
+    if (f.dura === 0 && !semSp) vem.push({ fase: 'forma', rot: f.trava ? 'até o fim' : 'até desligar', n: '…' });
+    if (semSp && desceDeNivel()) return [...vem, { fase: 'forma', rot: 'desce', n: '↓' }];
+    if (semSp && !f.fadiga) vem.push({ fase: 'normal', rot: 'Sem SP', n: '' });
+  }
+  if (f.fadiga && !(f.dura === 0 && f.trava)) {
+    const de = sim.fase === 'fadiga' ? f.fadigaTurnos - sim.fadRest + 1 : 1;
+    for (let i = de; i <= f.fadigaTurnos; i += 1) vem.push({ fase: 'fadiga', rot: i === 1 && semSp ? 'Sem SP' : 'Fadiga', n: String(i) });
+  }
+  vem.push(f.dura === 0 && f.trava && sim.fase !== 'fadiga' ? { fase: 'normal', rot: 'fim da batalha', n: '' } : { fase: 'normal', rot: 'Normal', n: '' });
+  return vem;
+}
+
+function celula(c, quandoFoi) {
+  return `<span class="vez" data-fase="${c.fase}" data-quando="${quandoFoi}" title="${esc(c.rot)}"><b>${esc(c.n || '·')}</b><small>${esc(c.rot)}</small></span>`;
+}
+
+function desenharBatalha() {
+  const fase = sim.fase;
+  const ficha = $('ficha');
+  const naForma = fase === 'forma';
+  ficha.toggleAttribute('data-ligada', naForma);
+  ficha.toggleAttribute('data-imagem', naForma && f.imagem);
+  ficha.toggleAttribute('data-aura', naForma && f.aura !== '');
+  ficha.toggleAttribute('data-fadiga', fase === 'fadiga');
+  const a = auraDe(f.aura);
+  if (a.a1) {
+    $('ficha-aura').style.setProperty('--a1', a.a1);
+    $('ficha-aura').style.setProperty('--a2', a.a2);
+  }
+  const selo = $('ficha-selo');
+  selo.hidden = !(naForma || fase === 'fadiga');
+  selo.textContent = naForma ? nomeForma() : (f.fadigaNome.trim() || 'Fadiga');
+  selo.style.color = naForma ? 'var(--lb-latao-claro)' : 'var(--lb-dano)';
+  $('b-forma-nome').textContent = naForma ? `em ${nomeForma()}` : fase === 'fadiga' ? `com ${f.fadigaNome.trim() || 'Fadiga'}` : '';
+  $('b-sp').textContent = `${sim.sp}/${SP_MAX}`;
+  $('b-sp-barra').style.transform = `scaleX(${Math.max(0, sim.sp) / SP_MAX})`;
+  const conc = f.requisito === 'concentracao';
+  $('b-carga-bloco').hidden = !conc;
+  $('b-concentrar').hidden = !conc || naForma;
+  $('b-carga').textContent = `${sim.carga}/3`;
+  $('b-pips').querySelectorAll('i').forEach((p, i) => p.toggleAttribute('data-cheio', i < sim.carga));
+  const ligar = $('b-ligar');
+  ligar.textContent = f.jeito === 'gatilho' ? `Simular: ${GATILHO_CURTO[f.gatilho]()}` : f.jeito === 'overload' ? 'Ligar a Overload' : f.requisito === 'anterior' && f.grupoEsta > 0 ? `Subir para ${nomeForma()}` : `Ligar ${nomeForma()}`;
+  ligar.disabled = naForma;
+  $('b-desligar').hidden = !(naForma && f.dura === 0);
+  $('b-desligar').disabled = f.trava;
+  $('b-desligar').textContent = f.trava ? 'Desligar (travado até o fim)' : 'Desligar';
+  $('b-motivo').textContent = sim.aviso;
+  if (!sim.estado) {
+    sim.estado = f.jeito === 'gatilho'
+      ? `Kael está normal. A forma liga sozinha quando ${esc(GATILHO_CURTO[f.gatilho]())}.`
+      : f.requisito === 'concentracao' ? `Kael está normal. Para ligar, precisa de ${f.reqN} ${f.reqN === 1 ? 'carga' : 'cargas'} de Concentração.` : 'Kael está normal. Ligue a forma para começar.';
+  }
+  $('b-estado').innerHTML = sim.estado;
+  const passadas = sim.historico.slice(-10);
+  const agora = passadas.length ? passadas.length - 1 : -1;
+  const vem = futuro();
+  $('b-tira').innerHTML = passadas.map((c, i) => celula(c, i === agora ? 'agora' : 'passou')).join('') + vem.slice(0, 18 - passadas.length).map((c) => celula(c, 'futuro')).join('');
+}
+
+function desenharTudoDaBatalha() {
+  desenharBatalha();
+  desenharCartoes();
+}
+
+/* ---------- tudo ---------- */
+function desenharSaidas() {
+  desenharResumo();
+  desenharCartoes();
+  desenharBatalha();
+}
+
+function tudo() {
+  sincronizarEditor();
+  desenharSaidas();
+}
+
+function ligarVitrine() {
+  $('f-temImagem').addEventListener('change', (e) => { temImagem = e.target.checked; desenharCartoes(); });
+  $('vitrine').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-alterna]');
+    if (!b) return;
+    if (b.textContent.trim() === 'Testar' || b.textContent.trim() === 'Fechar teste') {
+      testando = !testando;
+      desenharCartoes();
+      return;
+    }
+    if (sim.fase === 'forma') {
+      if (f.trava) { sim.aviso = 'Esta forma não deixa desligar antes do fim da batalha.'; desenharTudoDaBatalha(); }
+      else desligar();
+    } else ligar();
+  });
+}
+
+function ligarBatalha() {
+  $('b-ligar').addEventListener('click', ligar);
+  $('b-proxima').addEventListener('click', proximaVez);
+  $('b-desligar').addEventListener('click', desligar);
+  $('b-concentrar').addEventListener('click', concentrar);
+  $('b-recomecar').addEventListener('click', () => { recomecarSim(); desenharTudoDaBatalha(); });
+}
+
+function ligarCaminho() {
+  const links = [...document.querySelectorAll('.caminho a')];
+  const alvos = links.map((l) => document.querySelector(l.getAttribute('href')));
+  const obs = new IntersectionObserver((entradas) => {
+    entradas.forEach((en) => {
+      if (!en.isIntersecting) return;
+      links.forEach((l) => l.setAttribute('aria-current', String(l.getAttribute('href') === `#${en.target.id}`)));
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  alvos.forEach((a) => obs.observe(a));
+}
+
+$('f-aura').innerHTML = AURAS.map((a) => `<option value="${a.v}">${a.n}</option>`).join('');
+montarGaleria();
+ligarSegs();
+ligarCampos();
+ligarListaDeMods('mods', () => f.mods);
+ligarListaDeMods('fmods', () => f.fadigaMods);
+ligarVitrine();
+ligarBatalha();
+ligarCaminho();
+recomecarSim();
+tudo();
+</script>
+</body>
+</html>
