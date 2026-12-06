@@ -82,7 +82,7 @@ Ferramentas FORA DO GIT em `tmp/migracao-habilidades/` (rodam pelo esbuild, em `
 |---|---|---|
 | Plano | levantamento, desenho das peças, provador e montador | feito: 41 técnicas e 10 armas lidas; 12 peças novas; 1 carta provada |
 | Peças novas P1-P3 | resposta (fórmula, vetada, escolha); teste no acerto e dobra debuffs; sem alvo | feito (`9b508e49d`): 3 peças, versão 15, 3 tabelas no `coberturaDoRobo.ts`; 6 testes do repo e 1 jornada só de cliques, todos vistos vermelhos; 3 tsc exit 0; guarda intocado (P1-P3 no §6) |
-| Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | a fazer |
+| Peças novas P4-P6 | sobe a Parte da forma; selo pelas respostas; Imbuir sem ligar | feito (`22ee40a51`, `8672adf09`): 1 efeito, 1 peça e 1 campo, versão 15, 3 linhas no `coberturaDoRobo.ts`; 5 testes do repo e 1 jornada só de cliques, vistos vermelhos; 3 tsc exit 0; guarda intocado (P4-P6 no §6) |
 | Peças novas P7-P9 | corpo a corpo sem a raça; mantida dá carga; dreno no fim da vez | a fazer |
 | Peças novas P10-P12 | rebate; selo que reforça o dono; evoluir pede e volta | a fazer |
 | Montagem por ficha | até 3 em paralelo; cada carta montada e provada | a fazer (20 cartas sem peça nova já podem; 21 esperam as peças) |
@@ -112,7 +112,7 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   sem teste rolado nem caído (o alcance mede quem for marcado); no balanceador é do motor (o host aceita pedido sem alvos) e o
   robô a usa como as outras. O motivo do veto da peça é genérico ("Com a forma ligada não dá para responder ..."): a linha não
   sabe o nome da forma. Pendente (dono: etapa P4-P6): a técnica sem alvo e sem dano (subir a Parte) só ganha papel no robô
-  com a P4.
+  com a P4. Fechada na P4 (o robô manda a técnica montada que sobe a Parte, abaixo).
 - **P4 Sobe a Parte da forma** (1). Efeito sem número (-> `sobeDeParte`): usar liga a Parte seguinte do grupo da forma.
 - **P5 Selo pelas respostas** (2). Peça nova: nome, natureza, turnos perguntados (número, mínimo e
   máximo), atributo perguntado (a lista de atributos que entram) e a fórmula do quanto, `soNosAliados?`, `reforcaOAtacar?`
@@ -120,6 +120,22 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
 - **P6 Imbuir sem ligar** (1). No Imbuir: `sempre?: true` (vale sem a técnica ligada, em todo golpe do dono, com 1
   elemento -> `emTodoGolpe`, com o rótulo do elemento). Sem ela, a carta montada perde a pergunta que hoje vale em todo
   golpe do dono (R3).
+  Feito P4-P6 (decisões do Claude):
+  - P4: o leitor da subida (`sobeDeParte` em `mecanicasAMao.ts`, chamado por `subidaDeParte`) passou a receber o cartão, não
+    só o id (R2). O efeito não junta com dano nem com outro efeito e não vale na passiva nem só na reação (a técnica vira o
+    Ativar da Parte seguinte). No robô, só a técnica MONTADA que sobe a Parte entra nas formas (opção "formas"); a tabela à
+    mão segue como antes, para o guarda não mudar.
+  - P5: as chaves das perguntas são `turnos` (a mesma da tabela à mão, que o registro mostra como "turnos: 3") e
+    `pecaSeloAtributo` (a da tabela é outra: o montador manda as duas no cenário). Os textos das perguntas são gerados
+    ("Quantos turnos dura X?", "Qual atributo ganha X?"). A peça não junta com um selo no alvo nos Efeitos (seria o selo
+    duas vezes) e não vale na passiva nem só na reação. A condição do Atacar reforçado é obrigatória (a linha à mão a
+    pede). O motor achou o selo pelo cartão (`ataqueComOSelo` e `seloDaMecanica` já recebem os cartões do dono, R2). No
+    robô, o nome do selo montado entra no `seloQueFica` (não repõe o selo que o aliado já tem) e a técnica conta como ajuda
+    com efeito. Ficha gravada com só o que difere da partida: o leitor completa nome, natureza e turnos pela partida.
+  - P6: sem ligar, o Imbuir tem um elemento só, sem condição e sem "Vale em" (a linha `emTodoGolpe` leva um só). A chave
+    da pergunta é `pecaImbuirSempre` (a da tabela à mão é outra); o robô responde "Sim" quando o SP cabe depois do golpe
+    mais forte, junto com o Imbuir ligado (`respostaDoImbuir`). Duas técnicas do mesmo dono com "Imbuir sem ligar"
+    dividiriam a chave: caso que nenhuma ficha tem hoje.
 - **P7 Corpo a corpo sem a raça** (1). `alvo.corpoACorpoSemRaca?: true` (-> `corpoACorpo: { somaDaRaca: false }`).
 - **P8 Mantida dá carga** (1). No custo por vez: `cargaPorVez?: true` (-> `mantida.cargaPorVez`).
 - **P9 Dreno no fim da vez** (1). No selo da técnica: `drenoNoFimDaVez?` (SP que o alvo perde, SP que o dono ganha, %
@@ -154,3 +170,9 @@ inventadas vistos vermelhos (a linha das peças igual à linha à mão equivalen
   enquanto isso vale a regra de hoje.
 - Arma: "usos por combate" como peça de item e o multiplicador no golpe furtivo: fila própria, se o dono pedir (dono:
   Claude, ao abrir).
+- Editor (P6): o Imbuir entra pedindo "Ligar e manter" e troca a Ação; quem marca "Vale sem ligar" volta a Ação à mão
+  (a jornada P4-P6 faz isso). Melhor: marcar "Vale sem ligar" desfazer a troca sozinho, e o subtítulo da peça ("enquanto
+  estiver ligado") mudar junto (dono: Claude, no Fechamento).
+- Editor (P4): a técnica com dano ou com outro efeito mostra a caixa "Sobe a Parte da forma" livre; quem recusa é a
+  leitura (`conferirEfeitos`, não conferido pela tela). Melhor: a caixa apagada com o motivo nesses casos (dono: Claude,
+  no Fechamento).
